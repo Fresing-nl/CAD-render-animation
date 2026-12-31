@@ -193,12 +193,13 @@ def test_tyres_clear_of_the_narrowest_frame(start, what, own):
     clear(start, (("TYRE", "TYRE BLOCK"), "wheel_"), (what, ("body", "raised")), LOCKS, own=own)
 
 
-def test_steering_rods_go_with_a_machine_that_drives(monkeypatch):
+def test_steering_rods_go_with_a_machine_that_drives(monkeypatch, tmp_path):
     """Set up to drive on its wheels: the rods, the steering arms follow the wheels' steering and do not go round with their rolling."""
     import fresing_render
     from fresing_render.blender import joints, vehicle_rig, vehicles
     real = M.model_of
-    monkeypatch.setattr(M, "model_of", lambda p, level, split, budget: real(p, "light", split, budget))         # (only the joints matter)
+    monkeypatch.setattr(M, "model_of", lambda p, level, split, budget: real(p, "near", split, budget))          # (light leaves the rods out)
+    monkeypatch.setattr(vehicles, "_folder", lambda: str(tmp_path))                                             # these shapes are for nobody else
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fresing_render.register()
     try:

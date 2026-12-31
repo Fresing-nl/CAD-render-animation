@@ -9,7 +9,7 @@ from functools import lru_cache
 import numpy as np
 
 from .. import kit
-from ..kit import Door, Model
+from ..kit import Door, Model, cross, prism, solid
 from ..machine_arm import Node, Put, Ram, Rig, hose
 from ..machine_frame import Mount, Plan, Shape
 from . import telehandler_inside as I
@@ -22,7 +22,7 @@ MOST = {"body": (49000, 10500, 1250), "cab": (48000, 9300, 1300), "wheel": (7500
         "carriage": (7800, 1900, 160), "forks": (5100, 1500, 60), "leg": (5200, 1500, 110), "lamp": (1300, 330, 40), "sign": (420, 420, 0)}
 FLOOR = {"close": 160, "near": 60, "light": 24}
 WB, FACE, REAR, WIDE, TOP, NOSE = 2.75, 1.94, -4.325, 2.44, 2.69, 1.0                     # as drawn
-BACK = .036                             # the carriage stands this much further back than drawn: a tool's hooks reach that far
+BACK = .0285                            # the carriage stands this much further back than drawn: a tool's hooks reach that far
 RAISED = 73.0
 FRONT = 106.0                           # its carriage tips so far forward against the boom: further its links meet the head
 
@@ -120,7 +120,14 @@ def body(v) -> Model:
     rest = group("weight+rest", level)
     ps = named(group("chassis", level), but=("LEG BRACKET",)) + named(group("engine", level), but=OF_DRIVE) + named(group("wheels", level), "FENDER") + named(group("shell", level), *OF_FRAME)
     ps += [p for p in named(rest, but=("LETTERS", *OF_DRIVE)) if not _on_roof(p)] + named(group("boom", level), "RAM FOOT", "PIN", "FITTING BLOCK", "GREASE")
-    out = f.model(thin(ps, level, "body"), [q for q in rest.lamps if q.kind != "work" and "beacon" not in q.name])
+    # only the cab's panes give way when the machine is lower or higher: the tower and the boom's pin in it stay where the boom is; the beam with the legs is as wide as their hinges stand
+    f.z = (f.z[0], f.z[0])
+    f.same = all(abs(a - b).max() < 1e-6 for a, b in (f.x, f.y))
+    g = Fit(v)
+    g.y, g.z, g.same = (f.y[0], f.y[0]), f.z, False
+    ps = thin(ps, level, "body")
+    out = f.model([p for p in ps if p.name != "FRONT BEAM"], [q for q in rest.lamps if q.kind != "work" and "beacon" not in q.name])
+    out.parts += g.model([p for p in ps if p.name == "FRONT BEAM"]).parts
     x = lambda q: f.one((q, 0, 0))[0]                                                            # noqa: E731
     w = f.one((0, 1.0, 0))[1]
     out.boxes = [((x(1.0) - x(-3.5), .50, .56), ((x(1.0) + x(-3.5)) / 2, 0.0, .68)), ((.82, 2 * w, .66), (x(-3.92), 0.0, 1.05)), ((1.72, .92, .94), (x(-1.28), -(w + .285) / 2 - .10, 1.10))]
@@ -195,12 +202,13 @@ def wheel(v) -> Model:
 
 
 TYRES = ((.645, .41), (.575, .445))      # the site ones' and the turning ones': radius, width
+TALL, ROUND = .64, .42                   # half the gap between the yoke's ears; how far they go round the upright pin: both x the axle's gauge
 MOST_TURN = 42.0                         # degrees the inner wheel turns: further its tie rod would touch the rim
 
 
 def hub_numbers(R, w) -> tuple:
     """(the axle's gauge its castings are drawn from, how far the turning hub goes out from the upright pin to the wheel's disc)."""
-    return .155 * R, .031 * w / drawn().W
+    return .155 * R, .0475 * w / drawn().W                         # (to the boss in the pocket behind the wheel's hub, in which yoke and knuckle turn)
 
 
 def steered_by(ahead, y, R, w):
@@ -209,12 +217,12 @@ def steered_by(ahead, y, R, w):
     r, root = hub_numbers(R, w)
     beam, c, rim = r * .88, .062 * R, .298 / drawn().R * R
     # the rim's inner edge lies .1 w further out than the tyre's side, where ``fitted`` looks for it: with the outer wheel turned it stands .018 further ahead
-    return Link(round(.03 * R, 4), round(beam + c + .003, 4), round(c, 4), round(root, 4), round(r * .74, 4), round(beam, 4), round(math.sqrt(rim * rim - (beam + c * 1.48 + .003) ** 2) + .018, 4), round(.325 * R, 4))
+    return Link(round(.03 * R, 4), round(beam + c + .003, 4), round(c, 4), round(root, 4), round(r * TALL, 4), round(beam, 4), round(math.sqrt(rim * rim - (beam + c * 1.48 + .003) ** 2) + .018, 4), round(.325 * R, 4))
 
 
-def turns_by(base, y) -> dict:
-    """How far each way of steering goes, so that the inner wheel turns ``MOST_TURN``: ``Plan.angle``."""
-    k = 1 / math.tan(math.radians(MOST_TURN))
+def turns_by(base, y, room=.870) -> dict:
+    """How far each way of steering goes, so that the inner wheel turns ``MOST_TURN``: ``Plan.angle``. A machine so narrow that its wheels stand nearer to the middle than ``room`` steers less: the tyres would touch the frame."""
+    k = 1 / math.tan(math.radians(MOST_TURN - 190 * max(0.0, room - y)))
     a = {s: math.floor(math.degrees(math.atan(1 / (k + y / far))) * 2) / 2 for s, far in (("front", base), ("all", base / 2))}
     return {**a, "crab": 32.0}
 
@@ -230,18 +238,26 @@ def axle(v) -> Model:
         return Model([kit.rbox("AXLE", "castiron", (.24 * R, 2 * e, .26 * R), (0, 0, 0), 0, 0)])
 
     def one(T):
-        n, close = 24 if T.close() else 14, T.close()
+        n, close = 20 if T.close() else 14, T.close()
         ps = [T.revolve("AXLE", "castiron", [(0, -e), (r * .80, -e), (r * .88, -e * .75), (r * .88, e * .75), (r * .80, e), (0, e)], n, "y"),
               T.revolve("AXLE HOUSING", "castiron", [(0, -r * 1.9), (r * .62, -r * 1.9), (r * .66, -r * 1.5), (r * 1.15, -r * 1.05), (r * 1.40, -r * .55), (r * 1.46, 0), (r * 1.40, r * .55), (r * 1.15, r * 1.05), (r * .66, r * 1.5), (r * .62, r * 1.9), (0, r * 1.9)], n, "x").moved(t=(0, 0, -r * .62))]
-        t, o = r * .74, r * 1.02
-        c = [(e - .02, -r * .78), (e + .035, -o), (y + r * .30, -o), (y + r * .52, -o + .010), (y + r * .52, -t), (y - r * 1.02, -t), (y - r * 1.17, -t * .72), (y - r * 1.17, t * .72), (y - r * 1.02, t), (y + r * .52, t), (y + r * .52, o - .010), (y + r * .30, o), (e + .035, o), (e - .02, r * .78)]
+        t, o = r * TALL, r * .89
+        c = [(e - .02, -r * .78), (e + .035, -o), (y + r * .5, -o), (y + r * .5, -t), (y - r * 1.02, -t), (y - r * 1.17, -t * .72), (y - r * 1.17, t * .72), (y - r * 1.02, t), (y + r * .5, t), (y + r * .5, o), (e + .035, o), (e - .02, r * .78)]
         for s in (1, -1):
-            ps.append(T.slab("AXLE YOKE", "castiron", [(s * a, b) for a, b in c][::s], kit.FRONT, -r * .62, r * .62, .008 if close else 0, seg=1))
+            # from above each ear narrows to a round end about its pin: the wheel turns round it with a pocket in its hub
+            a = np.linspace(-math.pi / 2, math.pi / 2, 13 if close else 7)
+            top = [(-r * .62, e - .03), (-r * .62, y - r * .95), *((r * ROUND * math.sin(q), y + r * ROUND * math.cos(q)) for q in a), (r * .62, y - r * .95), (r * .62, e - .03)]
+            ps.append(solid("AXLE YOKE", "castiron", prism(cross([(s * a, b) for a, b in c][::s]), kit.FRONT, -1, 1) ^ prism(cross([(a, s * b) for a, b in top][::-s]), kit.TOP, -1, 1), 40))
             for u in (1, -1):
-                ps.append(T.tube("KINGPIN", "castiron", [(0, s * y, u * (t - .010)), (0, s * y, u * (o + r * .08))], r * .50, 16 if close else 8))
-                ps += [q for f in (-1, 1) if close for q in T.bolt((f * r * .24, s * y, u * (o + r * .08)), (0, 0, u), .010, washer=False)]
+                ps.append(T.tube("KINGPIN", "castiron", [(0, s * y, u * (t - .010)), (0, s * y, u * (o + r * .06))], r * .34, 16 if close else 8))
             # the drive shaft's joint, its middle on the pins' line, seen between the ears; the hub's housing goes round it
-            ps += [T.tube("DRIVE JOINT", "greased", [(0, s * (e - .01), 0), (0, s * (y - r * .20), 0)], r * .34, 10 if close else 6), T.revolve("DRIVE JOINT", "seal", [(0, -r * .52), (r * .42, -r * .40), (r * .58, 0), (r * .42, r * .40), (0, r * .52)], 12 if close else 8, "y").moved(t=(0, s * (y - r * .72), 0))]
+            ps += [T.tube("DRIVE JOINT", "greased", [(0, s * (e - .01), 0), (0, s * (y - r * .20), 0)], r * .34, 10 if close else 6), T.revolve("DRIVE JOINT", "seal", [(0, -r * .52), (r * .42, -r * .40), (r * .58, 0), (r * .42, r * .40), (0, r * .52)], 12 if close else 6, "y").moved(t=(0, s * (y - r * .72), 0))]
+        if R == TYRES[0][0]:                                           # the site ones': a cradle through each of the frame's plates, the tube lies in it, held down by two bolts
+            q = np.linspace(math.pi, 2 * math.pi, 15 if close else 9)
+            o = [(r * 1.45, 0), (r * .8815, 0), *((r * .8815 * math.cos(a), r * .8815 * math.sin(a)) for a in q[::-1][1:-1]), (-r * .8815, 0), (-r * 1.45, 0), (-r * 1.35, -r * 1.52), (r * 1.35, -r * 1.52)]
+            for s in (1, -1):
+                ps.append(T.slab("AXLE CRADLE", "body", o, kit.SIDE, *sorted((s * .222, s * .292)), 0))
+                ps += [b for f in (-1, 1) if close for b in T.bolt((f * r * 1.17, s * .277, 0), (0, 0, 1), .012)]
         return ps
     out = _at_level(v, one)
     if not v.steered:                                                  # its wheels turn with nothing: their hubs are the axle's own
@@ -374,7 +390,7 @@ def rig(v, base, moves) -> Rig:
     lines, x0 = [], px - T.PIVOT[0]
     w = T.SECTION[0][0]
     for k in range(3):
-        lines.append(hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x0 - 2.90 - .062 * k, .300 + .022 * k, 1.545)), (.33, 0, .94), ("boom", L(.29 + .06 * k, w + .062, .046)), (0, 1, 0), .0125, 1.06))
+        lines.append(hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x0 - 2.90 - .062 * k, .300 + .022 * k, 1.545)), (.33, 0, .94), ("boom", L(.41 - .06 * k, w + .062, .046)), (0, 1, .3 - .3 * k), .0125, 1.12 - .06 * k))      # one inside the other: 58 mm apart over the whole travel
     lines += I.lines(S, T.AXIS, names, L, out / (n - 1))
     marks = [("boom", L(.40, 0, .166)), ("boom", L(-.20, 0, .10))] + [(names[k], L(S[k][4], 0, T.AXIS + S[k][2] + S[k][1] + .013)) for k in range(n)] + [(names[1], L(s1, 0, .14)), (last, L(along((1.602, 1.342))[0] + d, 0, along((1.602, 1.342))[2]))]
     head = ("head", tuple((knee + [FACE + BACK - T.KNEE[0], 0, .012 - T.KNEE[1]]).tolist()))
@@ -397,7 +413,7 @@ def _tube(T, v, S, k, n, mat):
         s0 = -.10
     if T.light():
         return [T.slab("BOOM", mat, o, kit.FRONT, s0, s1, 0)]
-    bore, cuts = T.soft(box(I.WALL), [max(q - I.WALL, .008) for q in r], 9.0 if T.close() else 22.5), I.slots(S, T.AXIS, k)
+    bore, cuts = T.soft(box(I.WALL), [max(q - I.WALL, .008) for q in r], 15.0 if T.close() else 22.5), I.slots(S, T.AXIS, k)
     nose, heel = [c for c in cuts if c[1] == s1], [c for c in cuts if c[1] != s1]
     a, b = max([c[1] for c in heel], default=s0), min([c[0] for c in nose], default=s1)
     ps = [T.slab("BOOM", mat, o, kit.FRONT, a, b, 0 if nose else .0025, holes=[bore], seg=1)]

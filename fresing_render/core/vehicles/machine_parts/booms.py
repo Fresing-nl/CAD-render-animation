@@ -41,6 +41,7 @@ LOW, HIGH = -4.0, 75.0
 UNDER = .30                             # the forks' underside below the head's pin
 NOSE, PIN = .16, .31                    # the head's pin beyond the last section's end
 TURNS = 150.0                           # degrees one cylinder can tip the forks
+TOWER = .278                            # the outside of the plate a turning one's boom hangs in, from the middle
 DEAD = 14.0                             # … and how far it stays from pulling straight at the pin
 FORMS = ("box", "eight", "u")
 WORDS = {2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven"}
@@ -231,14 +232,16 @@ def rig(v, base) -> Rig:
     lines = []
     g = pipes or -1
     if own(v, "bhoses", 1):                                            # to the boom beside its foot: from an angle on the chassis to one on the boom's cheek
-        a, b = (x + (.36 if v.ring else .16), y, z - h * .5 - .30 * s), (x + .55, y, z - h * .15)
-        lines += [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (a[0], y + g * (w * .5 + .13 + .03 * k), a[2])), (-.1 if v.ring else -.6, 0, 1), ("boom", (b[0], y + g * (w * .5 + .13 + .03 * k), b[2])), (-1, 0, 0), .012, 1.10) for k in range(2)]
-        for node, p, way, foot in ((base, a, "z", .0 if v.ring else .066), ("boom", b, "x", -.002)):
-            puts.append(Put("ram_ears", {"r": .012, "high": 0.0, "wide": round(w, 4), "part": 3, "sizes": (round(w * .5 + foot, 4), round(w * .5 + .13, 4), .03, g, way)}, node, p, "arm"))
+        a, b, off = (x + .16, y, z - h * .5 - .30 * s), (x + .55, y, z - h * .15), w * .5 + .13
+        if v.ring:                                                    # outside the tower's plate, from its foot; the one on the boom reaches over the plate's edge
+            a, b, off = (x + .10, y, z0 - .30), (x + .80, y, z + h * .40), TOWER + .055
+        lines += [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (a[0], y + g * (off + .03 * k), a[2])), (-.1 if v.ring else -.6, 0, 1), ("boom", (b[0], y + g * (off + .03 * k), b[2])), (-1, 0, 0), .012, 1.10) for k in range(2)]
+        for node, p, way, foot in ((base, a, "z", TOWER - .002 if v.ring else w * .5 + .066), ("boom", b, "x", w * .5 - .002)):
+            puts.append(Put("ram_ears", {"r": .012, "high": 0.0, "wide": round(w, 4), "part": 3, "sizes": (round(foot, 4), round(off, 4), .03, g, way)}, node, p, "arm"))
     cx, cz = on_cheek(q["pin"], q["drop"] - low)
     hy = ww * .4 + T.TIP[1]
     px, py, pz = parked_at(fx - back_of(v), ww * .4, fz + hooks_at(v)[2])
-    lines += [hose(f"head_hose_{k + 1}", "Hose to the head", last, (last, (pin[0] + cx + T.TIP[0], y + hy * (1 - 2 * k), pin[2] + cz)), (1, 0, -.4), ("head", (pin[0] + px, y + py * (1 - 2 * k), pin[2] + pz)), (-.6, 0, 1), .010, 1.12) for k in range(2)]
+    lines += [hose(f"head_hose_{k + 1}", "Hose to the head", last, (last, (pin[0] + cx + T.TIP[0], y + hy * (1 - 2 * k), pin[2] + cz)), (1, .5 - k, -.4), ("head", (pin[0] + px, y + py * (1 - 2 * k), pin[2] + pz)), (-.6, .5 - k, 1), .010, 1.06) for k in range(2)]
     moves = [Move("raise", "Boom at", down(v), up(v), "°", .5, down(v)), Move("extend", "Boom out", 0.0, round(out, 2), "m", .05), Move("tip", "Forks tipped up", max(MOVES[2].lo, -math.floor(front - 45.0)), round(back + down(v)), "°", 1.0)]
     return Rig(moves, nodes, puts, rams, lines, ("head", (pin[0] + fx, 0.0 if own(v, "bmid", 0) else y, pin[2] + fz)), marks)
 
@@ -318,7 +321,16 @@ def section(m, v):
     form, mat = FORMS[int(form)], paint(tone, min(v.part, 1))
     T.section(m, "BOOM", mat, 0, L, h, w, t, form, open_=(True, True), deep=99.0)
     if v.part < 2:                                                    # the collar at its mouth, the pads the next one runs on
-        T.collar(m, L, h, w, mat, form, inner=(h - d, w - .9 * d), grow=.013)
+        if m.light:
+            m.add(rbox("BOOM COLLAR", mat, (.09, w + .026, h + .026), (L - .045, 0, 0), 0, 0))
+        else:                                                         # (all in, each stands clear ahead of the pads of the one before)
+            T.collar(m, L, h + .0015, w + .0015, mat, form, inner=(h - d, w - .9 * d), grow=.012, long=.09 if v.part == 0 else .058)
+            for k, p in enumerate(m.parts):                             # (the pads a hair further in: they stood 2 mm in the ring)
+                if p.name == "WEAR PAD":
+                    lo, hi = p.V.min(0), p.V.max(0)
+                    q = (lo + hi) / 2
+                    p = p if m.close else rbox("WEAR PAD", "plastic", tuple(hi - lo), tuple(q), 0, 0)
+                    m.parts[k] = p.moved(t=(0, 0, -math.copysign(.0004, q[2])) if abs(q[2]) > (h - d) / 2 else (0, -math.copysign(.0004, q[1]), 0))
     if v.part and mat == "body":                                       # what the pads of the section before have rubbed off
         T.lanes(m, .10, L - (.12 if v.part == 1 else .02), h, w, form)
     if v.part == 0:
@@ -399,7 +411,10 @@ def gooseneck(m, v, mat):
         m.add(K.pin((A[0], -gap - .028, A[1]), (A[0], gap + .028, A[1]), max(.018, rr * .5)))
     b = max(.085, min(.125, .30 * h))
     m.two(turned("HEAD BOSS", mat, [(0, .012), (b * .62, .012), (b * .68, .007), (b * .68, 0), (0, 0)], 32 if m.close else 16).moved(t=(P[0], half - .001, P[1])))
-    m.add(K.pin((P[0], -half - .062, P[1]), (P[0], half + .062, P[1]), .036))
+    if where == 0:                                                    # the cylinder's rod passes between the two halves of the head's pin when the forks are tipped right forward
+        m.add([p for q in (1, -1) for p in K.pin((P[0], q * (rr * .56 + .006), P[1]), (P[0], q * (half + .062), P[1]), .036) if p.name == "PIN" or abs(p.V[:, 1]).mean() > half])
+    else:
+        m.add(K.pin((P[0], -half - .062, P[1]), (P[0], half + .062, P[1]), .036))
     c = on_cheek(B, D)
     for q in (1, -1):
         T.coupling(m, (L + B + c[0], q * half, -D + c[1]), q)
@@ -419,7 +434,7 @@ def head(m, v):
     o = rounded([(-.075, -.03), (-.03, -.085), (x - .10, min(-.10, zl - .05)), (x - .015, zl - .05), (x - .015, zu + .02), (x - .07, zu + .02), (.075, .055), (-.02, .080), (-.07, .045)], [.05, .05, .10, .01, .01, .06, .10, .04, .04], n)
     m.two(slab("FORK HEAD", mat, o, SIDE, y - .012, y + .014, .004))
     # ---- the lever between them, on the boss
-    yl = half - .026
+    yl = half - .021
     c = np.array((lx, lz))
     r = np.linalg.norm(c)
     u = c / r
@@ -427,8 +442,8 @@ def head(m, v):
     if yl > .02:
         e = rounded([tuple(-u * .06 + p * .060), tuple(-u * .06 - p * .060), tuple(c * .6 - p * .056), tuple(c + u * .045 - p * .034), tuple(c + u * .045 + p * .034), tuple(c * .6 + p * .056)], [.05, .05, .1, .03, .03, .1], n)
         w0 = min(.030 * s, yl - .003)
-        ys = yl
-        m.two(slab("TIP LEVER", mat, e, SIDE, ys - min(.018, w0 * .8), ys, .003))
+        ys = yl                                                       # as thick as the eye of the cylinder's rod leaves room for
+        m.two(slab("TIP LEVER", mat, e, SIDE, ys - min(.018, w0 * .8, max(.009, yl - .9 * ram_r(v, v.wide, s) - .0015)), ys, .003))
         m.add(K.pin((lx, -ys - .004, lz), (lx, ys + .004, lz), .024))
     # ---- where the hoses for the tool are plugged in: a block on the outside of each arm, its stub on top
     if m.near:

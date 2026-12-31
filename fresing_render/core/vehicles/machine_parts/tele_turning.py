@@ -19,8 +19,8 @@ UP, AHEAD = .36, 1.48                   # the site cab stands this much higher h
 MOST = {"upper": (32500, 4900, 1350), "lower": (34500, 6400, 1350), "beam": (2600, 1300, 80)}
 END0, END1 = .685, 1.105                # the crossed legs' housing: from here to here ahead of the front axle
 PIVOT, HIGH0 = .52, .59                 # a leg's pin: this far on the other side, this high
-ROOT, BOX = -.20, 1.49                  # its box, from the pin
-TUCK, STOWED, FOOT, LIFT = 1.57, 13.0, .10, .20      # the foot's pin from the leg's pin as it drives · that angle · the pin over the sole · how high the legs lift it
+ROOT, BOX = -.20, 1.34                  # its box, from the pin
+TUCK, STOWED, FOOT, LIFT = 1.57, 13.0, .145, .20      # the foot's pin from the leg's pin as it drives · that angle · the pin over the sole · how high the legs lift it
 
 
 def ring_x(v) -> float:
@@ -37,7 +37,7 @@ def plan(g) -> Plan:
     x0, x1 = f.one((-2.33, 0, 0))[0], f.one((-.62, 0, 0))[0]
     mounts = {"back": Mount((g.rear - .002, 0.0, 1.86), (-1, 0, 0), .62), "hood": Mount((c - 1.60, -.74, 2.225), (0, 0, 1), .30), "side_l": Mount((c, g.width / 2 - .002, 1.24), (0, 1, 0), .30)}
     return Plan(g.rear, e, .375, 1.165 + UP, 1.60, X[:2], (x1 - x0, .92), (g.rear + b.get("pin", .26), 0.0, b.get("pinz", 2.40)), .45, g.face, ring=(c, 0.0, 1.44), legs=((END0, END1), (-g.wheelbase - END1, -g.wheelbase - END0)), leg_z=HIGH0,
-                mounts=mounts, look=LOOK, carriage=1.24, link=T17.steered_by, angle=T17.turns_by(g.wheelbase, (g.width - g.w1) / 2), exhaust=(g.rear + 1.22, -.63, 2.215), solids=((-g.wheelbase - e, e, g.width / 2, 0.0, 1.42, False), (g.rear, c + .9, g.width / 2 - .05, 1.47, 2.1, True), (x0, x1, g.width / 2, 1.47, g.top, True)))
+                mounts=mounts, look=LOOK, carriage=1.24, link=T17.steered_by, angle=T17.turns_by(g.wheelbase, (g.width - g.w1) / 2, .935), exhaust=(g.rear + 1.22, -.63, 2.215), solids=((-g.wheelbase - e, e, g.width / 2, 0.0, 1.42, False), (g.rear, c + .9, g.width / 2 - .05, 1.47, 2.1, True), (x0, x1, g.width / 2, 1.47, g.top, True)))
 
 
 class Fit(T17.Fit):
@@ -152,14 +152,19 @@ def housing(m, v, s, wb):
     top = [(-.50, 1.372), (.50, 1.372), (.50, 1.352), (-.50, 1.352)]
     a, b = sorted((X(END0 + .010), X(END1 - .010)))
     m.add(slab("LEG HOUSING", "body", top, FRONT, a, b, .003))
-    m.two(tube("LEG PIVOT PIN", "castiron", [(X(END0 - .015), PIVOT, HIGH0), (X(END1 + .018), PIVOT, HIGH0)], .040, 24 if m.close else 12))
-    m.two(tube("LEG CYLINDER PIN", "castiron", [(X(END0 - .010), RAM[0], RAM[1]), (X(END1 + .014), RAM[0], RAM[1])], .022, 18 if m.close else 10))
     if not m.near:
         return
+    # each leg's pin ends between the two legs, in a plate that hangs from the cover: the other leg swings past its end
+    a, b = sorted((X(MID - .010), X(MID + .010)))
+    hang = rounded([(-.565, .555), (.565, .555), (.565, .628), (.14, .70), (.12, 1.362), (-.12, 1.362), (-.14, .70), (-.565, .628)], [.03, .03, .03, .04, 0, 0, .04, .03], 4 if m.close else 1)
+    m.add(slab("LEG HOUSING", "body", hang, FRONT, a, b, .003))
+    m.add(tube("LEG PIVOT PIN", "castiron", [(X(MID - .010), -s * PIVOT, HIGH0), (X(END1 + .018), -s * PIVOT, HIGH0)], .040, 24 if m.close else 12),
+          tube("LEG PIVOT PIN", "castiron", [(X(END0 - .015), s * PIVOT, HIGH0), (X(MID + .010), s * PIVOT, HIGH0)], .040, 24 if m.close else 12))
+    m.two(tube("LEG CYLINDER PIN", "castiron", [(X(END0 - .010), RAM[0], RAM[1]), (X(END1 + .014), RAM[0], RAM[1])], .022, 18 if m.close else 10))
     xo, to = X(END1), (s, 0, 0)
     m.add([p for p in vents((X(END1 - .018), 0, 1.125), to, (0, 1, 0), .70, .19, 9 if m.close else 5)])
     for y, z, r in ((PIVOT, HIGH0, .072), (RAM[0], RAM[1], .042))[:2 if m.close else 1]:
-        for q in (1, -1):
+        for q in (1, -1) if r < .05 else (-s,):
             ring = turned("PIVOT BOSS", "body", [(.040 if r > .05 else .022, 0), (.040 if r > .05 else .022, .012), (r - .005, .012), (r, .007), (r, 0)] if m.close else [(.040, .012), (r, .012), (r, 0)], 32 if m.close else 18)
             m.add(ring.moved(np.array([[0, s, 0], [-s, 0, 0], [0, 0, 1.0]]), (xo - s * .001, q * y, z)))
     for q in (1, -1):                                                  # eyes to tie it down on a lorry, marked yellow
@@ -186,7 +191,7 @@ def chassis(m, v):
     m.add(slab("FRAME DECK", "chassis", rounded([(e, -.50), (e, .50), (.30, .60), (-wb - .30, .60), (-wb - e, .50), (-wb - e, -.50), (-wb - .30, -.60), (.30, -.60)][::-1], .04, n), TOP, 1.285, 1.345, .006))
     k = 72 if m.close else 40                                          # the ring: a race on the frame, one under the floor, the seal between them, grease pressed out below it
     m.add(turned("SLEW RING", "greypaint", [(.55, 1.34), (.70, 1.34), (.70, 1.392), (.694, 1.396), (.55, 1.396)], k).moved(UPRIGHT, (c, 0, 0)), *([turned("SLEW SEAL", "seal", [(.60, 1.394), (.684, 1.394), (.687, 1.401), (.684, 1.410), (.60, 1.410)], k).moved(UPRIGHT, (c, 0, 0))] if m.near else ()),
-          turned("SLEW RING", "steel", [(.55, 1.408), (.660, 1.408), (.665, 1.412), (.665, 1.458), (.55, 1.458)], k).moved(UPRIGHT, (c, 0, 0)))
+          turned("SLEW RING", "steel", [(.55, 1.408), (.660, 1.408), (.665, 1.412), (.665, 1.458), (.55, 1.458)], k).moved(UPRIGHT, (c, 0, 0)) if m.near else None)
     if m.near:
         # over the pinion that turns it: a guard bent round the ring, bolted to the frame
         for q in (1, -1):
@@ -206,7 +211,7 @@ def chassis(m, v):
         m.add(rbox("TANK BRACKET", "chassis", (x1 - x0 - .30, y0 - .39, .10), ((x0 + x1) / 2, q * (y0 + .41) / 2, 1.20), .006, 1))
     if m.near:
         for k, h in enumerate((.42, .70)):
-            m.add(rbox("STEP", "zinc", (.40, .165, .020), (x1 - .41, W - .098, h), .004, 1), *few([rbox("STEP EDGE", "zinc", (.38, .008, .030), (x1 - .41, W - y, h), .002, 1) for y in (.022, .175)]))
+            m.add(rbox("STEP", "zinc", (.424, .165, .020), (x1 - .41, W - .098, h), .004, 1), *few([rbox("STEP EDGE", "zinc", (.38, .008, .030), (x1 - .41, W - y, h), .002, 1) for y in (.022, .175)]))
         xs = x0 + .13
         m.add(tube("FILLER CAP", "black", [(x0 + .17, W - .014, .98), (x0 + .17, W + .020, .98)], [.052, .046], 28 if m.close else 14))
         lid = rounded([(xs, .50), (x1 - .16, .50), (x1 - .075, 1.02), (x1 - .075, 1.27), (xs - .055, 1.27), (xs - .055, 1.02)], .03, n)
@@ -247,11 +252,8 @@ def upper(m, v):
     floor = [(xc - .16, .27), (xc - .16, W - .05), (xc - .30, W), (x0 + .74, W), (x0 + .60, .60), (x0 + .60, -.60), (x0 + .74, -W), (c + .70, -W), (c + .95, -W + .22), (c + .95, .27)]
     b = dict(v.n)
     if m.near:                                                        # the lifting cylinder lies in a slot that runs out through the front edge
-        floor[-1:] = [(c + .95, -.105), (px + 1.42, -.105), (px + 1.42, .105), (c + .95, .105), (c + .95, .27)]
-    ways = []                                                         # under the tall boom its two hoses come up through the floor
-    if b.get("bh", .48) > .5:
-        ways += [K.circle(px + .36, -(b.get("bw", .36) * .5 + .13 + .03 * k), .0135, 14) for k in range(2)]
-    m.add(slab("TURNTABLE", "chassis", rounded(floor[::-1], .05, n), TOP, z0, z1, .008, holes=ways if m.near else ()))
+        floor[-1:] = [(c + .95, -.142), (px + 1.86, -.142), (px + 1.80, -.105), (px + 1.42, -.105), (px + 1.42, .105), (px + 1.80, .105), (px + 1.86, .142), (c + .95, .142), (c + .95, .27)]           # (wider where the ears on the boom come down)
+    m.add(slab("TURNTABLE", "chassis", rounded(floor[::-1], .05, n), TOP, z0, z1, .008))
     # ---- the tower
     R = .17
     o = rounded([(c + .92, z0 + .03), (c + .92, z1 + .07), (c - .35, z1 + .15), (px + .62, pz - .16), (px + R * .85, pz + R * .8), (px, pz + R), (px - R * .9, pz + R * .7), (x0 + .02, pz - .20), (x0 + .02, z0 + .16), (x0 + .16, z0 + .03)][::-1],
@@ -260,6 +262,7 @@ def upper(m, v):
     m.two(slab("TOWER", "body", o, SIDE, y, y + .028, .005, holes=[slot] if m.near and px + .9 < c - .4 else ()))
     if m.near:
         m.two(turned("PIN BOSS", "body", [(0, 0), (0, .020), (.080, .020), (.090, .012), (.090, 0)], 36 if m.close else 18).moved(t=(px, y + .027, pz)))
+        m.add(*(tube("SUPPLY PIPE", "steel", [(px + .10, -(.333 + .03 * k), z1 - .004), (px + .10, -(.333 + .03 * k), pz - .331)], .010, 10 if m.close else 3) for k in range(2)))          # to the boom's two hoses
         m.two(*(p for a in (30, 150, 270) for p in few(bolt((px + .060 * math.cos(math.radians(a)), y + .047, pz + .060 * math.sin(math.radians(a))), (0, 1, 0), .012))))
     xr, zr, rr = px + b.get("bfx", 1.6), pz + b.get("bfz", -.73), b.get("br", .085)                 # the lifting cylinder's foot
     ear = rounded([(xr - .16, z1 - .01), (xr + .16, z1 - .01), (xr + .055, zr + .03), (xr, zr + .062), (xr - .055, zr + .03)], [0, 0, .04, .04, .04], n)
@@ -387,7 +390,7 @@ def rig(v, base) -> Rig:
     return Rig([MOVES[0]], nodes, puts, rams, marks=marks)
 
 
-LANES = ((.948, 1.040), (.762, .854))   # the two legs lie one behind the other: each one's middle, its cylinder's middle
+LANES, MID = ((.948, 1.040), (.762, .854)), .855   # the two legs lie one behind the other: each one's middle, its cylinder's middle
 
 
 def fits(v) -> list:
@@ -408,10 +411,14 @@ def leg(m, v):
     co = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], .012, 4 if m.close else 1)          # the collars' own, coarser
     t = .010
     ring = [rounded([(-w / 2 + t, -h / 2 + t), (w / 2 - t, -h / 2 + t), (w / 2 - t, h / 2 - t), (-w / 2 + t, h / 2 - t)], .006, 2)]
-    ps = slab("LEG BOX" if v.part == 0 else "LEG BEAM", mat, o, XZ, a, b, .003, holes=ring if m.near and v.part < 2 else ())
-    m.add(ps)
+    if v.part == 0 and m.near:                                        # hollow, bored through for its pin
+        M = prism(cross(o), XZ, a, b) - prism(cross(ring[0]), XZ, a - .01, b + .01)
+        m.add(solid("LEG BOX", mat, M - prism(cross(K.circle(0, 0, .041, 32 if m.close else 10)), YZ, -w, w), 24))
+    else:
+        m.add(slab("LEG BOX" if v.part == 0 else "LEG BEAM", mat, o, XZ, a, b, .003, holes=ring if m.near and v.part < 2 else ()))
     if v.part == 0:
-        m.add(turned("LEG BOSS", mat, [(.041, -w / 2 - .012), (.041, w / 2 + .012), (.088, w / 2 + .012), (.088, -w / 2 - .012), (.041, -w / 2 - .012)], 32 if m.close else 10 if m.near else 6).moved(ACROSS))
+        lo, hi = (-w / 2 - .012, w / 2 + .001) if v.side > 0 else (-w / 2 - .001, w / 2 + .012)            # (ACROSS turns it round: thick on the cylinder's side, for the frame's plate stands close on the other)
+        m.add(turned("LEG BOSS", mat, [(.041, lo), (.041, hi), (.088, hi), (.088, lo), (.041, lo)], 32 if m.close else 10 if m.near else 6).moved(ACROSS))
         if m.near:
             c = slab("LEG COLLAR", mat, K.grown(co, .010), XZ, b - .10, b, .003 if m.close else 0, holes=[K.grown(co, -.002)] if m.close else (), seg=1)
             m.add(c)
@@ -424,7 +431,7 @@ def leg(m, v):
     if m.near:                                                        # its end marked, and what stops it: a plate bolted over the mouth
         if v.part:
             g = -.0009
-            m.add(slab("LEG BAND", "signal", K.grown(co, -g), XZ, b - .105 if v.part == 1 else b - .20, b - .040 if v.part == 1 else b - .135, 0))
+            m.add(slab("LEG BAND", "signal", K.grown(co, -g), XZ, b - .105 if v.part == 1 else b - .20, b - .040 if v.part == 1 else b - .135, 0, holes=[K.grown(co, -.002)]))
         else:
             m.add(slab("LEG STOP", "steel", rect(-.034, h / 2 + .008, .034, h / 2 + .030, .004, 1), XZ, b - .012, b, 0), *(p for x in (-.020, .020) for p in few(bolt((x, b, h / 2 + .019), (0, 1, 0), .010, washer=False))))
     if v.part == 2:                                                   # its end: two cheeks round the foot's pin
@@ -448,11 +455,11 @@ def foot(m, v):
     if m.near:
         m.add(slab("FOOT SOLE", "rubber", rect(-.164, -.154, .164, .154, .028, n), TOP, -FOOT, -FOOT + .016, 0))
     e = rounded([(-.135, -FOOT + .031), (-.045, .020), (0, .040), (.045, .020), (.135, -FOOT + .031)], [.004, .03, .035, .03, .004], n)
-    for q in (1, -1):
+    for q in (1, -1) if m.near else ():
         m.add(slab("FOOT EAR", "body", e, YZ, *sorted((q * .040, q * .056)), .003 if m.close else 0))
     if m.near:
         for q in (1, -1):
-            m.add(rbox("FOOT RIB", "body", (.085, .012, .040), (q * .098, 0, -FOOT + .052), .003, 1 if m.close else 0))
+            m.add(rbox("FOOT RIB", "body", (.085, .012, .024), (q * .098, 0, -FOOT + .044), .003, 1 if m.close else 0))
 
 
 SIZES = ("wheelbase", "width", "tyre_r", "tyre_w", "rear", "arm", "n", "lifts")

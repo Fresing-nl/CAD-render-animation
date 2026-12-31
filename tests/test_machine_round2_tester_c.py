@@ -62,8 +62,8 @@ def test_the_tipping_rod_does_not_go_through_the_head_s_pin(start):
 
 
 def test_the_pin_s_keeper_does_not_stand_in_the_carriage():
-    """The plate that keeps the pin is on the boom, the arm it stands in (8 mm, its bolt too) turns."""
-    clear("site_12m", ("PIN KEEPER", "boom_"), ("CARRIAGE ARM", "head"), {**OUT, "tip": .5}, first="close", then="close")
+    """The plate that keeps the pin stood 8 mm in the arm that turns; it is bolted to that arm now and turns with it."""
+    clear("site_12m", ("PIN KEEPER", "head"), ("CARRIAGE ARM", "head"), {**OUT, "tip": .5}, first="close", then="close")
 
 
 @pytest.mark.parametrize("start", ("rotating_16m", "rotating_30m"))
@@ -156,12 +156,13 @@ def test_the_drive_shaft_reaches_the_front_axle():
 
 
 @pytest.mark.parametrize("start", ("site_17m", "rotating_25m"))
-def test_the_tie_rods_hold_on_when_it_drives(start, monkeypatch):
-    """Set up to drive: at full lock the tie rods end 14 to 18 mm beside the ball on the rod across the axle (in the machine's own poses they meet it)."""
+def test_the_tie_rods_hold_on_when_it_drives(start, monkeypatch, tmp_path):
+    """Set up to drive: at full lock the tie rods ended 14 to 18 mm beside the ball on the rod across the axle (in the machine's own poses they meet it)."""
     import fresing_render
     from fresing_render.blender import joints, vehicle_rig, vehicles
     real = M.model_of
-    monkeypatch.setattr(M, "model_of", lambda p, level, split, budget: real(p, "light", split, budget))
+    monkeypatch.setattr(M, "model_of", lambda p, level, split, budget: real(p, "near", split, budget))         # (light leaves the rods out)
+    monkeypatch.setattr(vehicles, "_folder", lambda: str(tmp_path))                                         # these shapes are for nobody else
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fresing_render.register()
     try:
