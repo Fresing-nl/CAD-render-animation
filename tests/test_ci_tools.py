@@ -2374,23 +2374,22 @@ def test_the_locations_test_starts_with_the_first_starts_own_folders():
 
 
 def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
-    """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once, in the
-    tour's order, and their projects cover every set; Windows leaves all six out as it left the one."""
+    """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once and
+    make every project once (task 0879b: dealt out in turn); Windows leaves all six out as it left the one."""
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import ci_pccheck_lines
     L = _layout()
     ids = [f"tour.make_{k}" for k in range(1, 7)]
     assert all(i in L.lines("F") for i in ids) and "tour.make" not in L.lines("F")
     assert all(i in ci_pccheck_lines.WINDOWS_SKIPS for i in ids) and "tour.make" not in ci_pccheck_lines.WINDOWS_SKIPS
-    from fresing_render.core import pccheck_files        # task 0585d1: the line lives in pccheck/lines/<area>.py
-    src = "\n".join(t for _n, t in pccheck_files.sources(L.CHECKS))
-    begins = [float(x) for x in re.search(r"begins = \(([\d., ]+)\)", src)[1].split(",")]
-    assert "TOUR_MAKE_PARTS = 6" in src and "for share in begins[k - 1:k + 1]" in src
-    # task 1022: parts of about the same time, each beginning where the one before ends, from the first stop to the last
-    assert len(begins) == 7 and begins == sorted(set(begins)) and (begins[0], begins[-1]) == (0.0, 1.0)
-    from fresing_render.pccheck.lines import workspaces
-    parts = [workspaces._tour_make_part(k)[0] for k in range(1, 7)]
-    assert [f"tour.{st.id}" for p in parts for st in p] == [i for i, _ in L.tour_stops()] and all(parts)
+    from fresing_render.blender import tour
+    from fresing_render.pccheck import checks  # noqa: F401  (first: it loads the lines in their order)
+    from fresing_render.pccheck.lines import workspaces as W
+    parts = [W._tour_make_part(k) for k in range(1, len(ids) + 1)]
+    assert W.TOUR_MAKE_PARTS == len(ids)
+    assert sorted(f"tour.{st.id}" for mine, _sets in parts for st in mine) == sorted(i for i, _ in L.tour_stops())
+    assert sorted(s for _mine, sets in parts for s in sets) == sorted(tour.SETS)
+    assert all({st.set for st in mine} <= set(sets) for mine, sets in parts)
 
 
 # ------------------------------------------------------- task 0654: every task number, never a second version claim

@@ -29,6 +29,6 @@ it off; a picture goes off on the time line. All of these are in MP4 videos only
 - **Another time:** drag the bar. A label you drag goes to another step.
 - **Longer or shorter:** drag the right end of a picture or the end card, the left end of the title card.
 - **Off:** hold the mouse over it and press **X**. The picture or the label itself stays in its list.
-- **You do not see them?** The time line is too low: drag its top edge up. The keys always get the room first, and
+- **You do not see them?** Click **More rows** in the time line header or drag its top edge up. The keys always get the room first, and
   the time line says when something does not fit.
 - The **title card** comes before the film, so it stands **left of 0 seconds**: scroll the time line a little.

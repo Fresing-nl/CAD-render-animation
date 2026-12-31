@@ -4,7 +4,9 @@
 <img class="panel" src="img/panel_7_queue.png" alt="7 Render queue">
 
 The queue renders pictures and videos with a second copy of the app in the background. Keep working,
-or close the app and let it run overnight: the PC stays awake while it renders.
+or close the app and let it run overnight. To queue a film for later, select it in **6 Animation**, then open
+**7 Render queue** and click the button with the animation’s name. It shows as waiting. Click **Start queue**
+to render the waiting jobs or pick **Start later**.
 
 <a id="queue-pc"></a>
 **One queue for the whole PC.** Jobs you add in any project wait in the same list: open another project and its
@@ -15,8 +17,12 @@ the box under the list says which project a job belongs to. A job of another pro
 Each job takes a copy of its project at the moment you add it, so it renders the project as it was then, also when
 you close the project or keep working on it (the project you have open when the queue starts renders as it is at
 that moment, as before). A project moved or deleted before its job's turn: that job shows **Failed** with one line
-("The project 'crane' was moved or deleted before its turn …") and the other jobs go on. A project made with an older
-version brings its own queue into the PC's queue once, when you open it (one line says so).
+("The project 'crane' was moved or deleted before its turn …") and the other jobs go on.
+
+**Sharing a project.** The list stays on this PC. On another PC you see that PC's queue. To share a project
+saved with an older version, use **Save Copy** here and send the new copy. You can leave every job waiting.
+Earlier files and backups still hold whatever the old version saved.
+
 <a id="kit-films"></a>
 **A demo kit's films.** A [demo kit](#demo-kits) may end with its films for the queue. When **Make it** is done they
 wait in this PC's queue like jobs you added ("1 film of the demo is waiting in the render queue …"): **Start queue**
@@ -139,7 +145,7 @@ again** makes it again from the frames.
 - **−** removes the selected job, also a waiting one while the queue runs (the queue then leaves it out) and after
   **Stop now** (it does not come back).
   The brush removes all finished jobs.
-- **Open log** shows the time per frame and any errors. A picture whose saved scene was deleted, or a
+- **Open log (time per frame, errors)** shows where a job stopped and why. A picture whose saved scene was deleted, or a
   renderer that could not start, shows as **Failed** with the reason.
 - The queue belongs to the PC: open another project while it renders and the list still shows it rendering (also
   after closing and starting the app again). There is only ever one renderer, so two queues never share the graphics

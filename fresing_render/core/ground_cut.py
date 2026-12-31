@@ -25,6 +25,7 @@ SAY = "It shows how it works. It is no calculation of depth, forces or stability
 STEP = 0.5                          # m between two points of a bending line (a straight one has one piece)
 MOST = 4000                         # points at most: a longer line gets longer pieces
 MARGIN = 0.08                       # m: the cut face stands this far behind what is under the ground
+BESIDE = 8.0                        # m beside the line at most: what lies farther off belongs to something else
 LEAST = 0.30                        # m under the ground: what goes less deep (a track, a wheel) is not "under the ground"
 SIDES = ("LEFT", "RIGHT")
 NOWHERE = -1e6                      # "the slot is finished up to here" before anything is dug
@@ -341,6 +342,28 @@ def under(points, line: Line, ground, least: float = LEAST) -> tuple | None:
         return None
     u = line.to_su(p[m, :2])[:, 1]
     return float(u.min()), float(u.max()), float(p[m, 2].min())
+
+
+def along_edges(a, b, step: float) -> np.ndarray:
+    """Points on the edges a[i] – b[i] ((n, 3) each) that are longer than ``step``, at most ``step`` apart, without their ends."""
+    a, b = np.asarray(a, np.float64).reshape(-1, 3), np.asarray(b, np.float64).reshape(-1, 3)
+    n = np.maximum(np.ceil(np.linalg.norm(b - a, axis=1) / step).astype(np.int64), 1) - 1
+    k = np.repeat(np.arange(len(a)), n)
+    t = (np.arange(len(k)) - np.repeat(np.cumsum(n) - n, n) + 1) / (n[k] + 1)
+    return a[k] + t[:, None] * (b[k] - a[k])
+
+
+def nose(x, z, ground: float, at: float) -> float:
+    """How far ahead of ``at`` a part's lower edge (x, z: ``underside``) comes up out of the ground. All of it over the ground (a tool
+    that is lifted): the front of its lowest part."""
+    x, z = np.asarray(x, np.float64), np.asarray(z, np.float64)
+    under_ = np.flatnonzero(z <= ground)
+    if not len(under_):
+        return float(x[np.flatnonzero(z <= z.min() + 0.02)[-1]]) - at
+    k = int(under_[-1])
+    if k + 1 == len(x):
+        return float(x[k]) - at
+    return float(x[k] + (x[k + 1] - x[k]) * (ground - z[k]) / (z[k + 1] - z[k])) - at
 
 
 def smooth(v, step: float, over: float) -> np.ndarray:

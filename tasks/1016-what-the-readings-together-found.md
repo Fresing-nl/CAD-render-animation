@@ -44,3 +44,43 @@ The same review, "Contradictory units": a table whose `units` say `kg lb m` is r
 ---
 
 ## Reports
+
+### 1016b – Each hook carries its own gear
+
+Built on `task/1016b-each-hook-its-own-gear` from `main` at `81467f07e`, with 0999a including 0982 at `6760b4199` merged first. Only this branch was pushed. Queue left to the lead.
+
+Repeated all three findings before changing the calculations. Linux, Blender 5.2.3 as a Python module, two AT-100s at 50% of the played lift.
+
+- The hook with the 40.50 kg chain changed from **99.66% green to 100.27% red** on either side. Its share was 2,039.65 kg plus the chain and the 1,000 kg block against 3,072 kg allowed. The 3.51 kg wire stays on the other hook. At the limit itself the check passes and one gram above it fails.
+- With the 800 kg spreader each hook went from 3,815.4 to **3,415.4 kg**. Each carries 2,400 kg of beam and spreader, 15.4 kg of legs and its block. That gives 17.79% of the chart, 23.72% of the tandem limit and 282.91 kg line pull.
+- Swapping starts with no direct holds used to leave both keys unchanged. Both now change, the drawing asks for Propose again and the refreshed checks flag both crossed ropes red. An incomplete assignment clears the old bars until repaired.
+
+Each set item counts once. Gear shared by several hooks is divided equally among just those hooks. The hang solver distributes the spreader bodies. Direct holds use the assigned points and their own leg lengths. Propose includes the gear when comparing boom positions. Changing the point connections also changes the keys.
+
+Local checks passed on Linux. 12 new tests, 154 in multi-crane core, independent and break tests, 33 in app, 0688, table, sets and plan sheets. The new tests cover two and three cranes, level and 5° tilted, with and without a spreader, including a third crane outside the shared pair. Hand calculations check chart, line pull and tandem use. The original cases failed with the full table. For speed the new tests sample 0%, 50% and 100% and skip weld detection. The existing table tests run unchanged. Local precheck passed.
+
+One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52805288587) for `9cf7fcb4d` passed on the first attempt. 163 jobs passed including the verdict, 8 skipped. No rerun.
+
+No new sling strength checks. The user still checks sling and shackle ratings separately. Starts were swapped through the Blender data functions. No manual Windows session. The user instructions are in `changes/1016b.md` within the assigned area. No subagents.
+
+Codex GPT-6. The brief requested GPT-6.3 Astra · High. The exact picker label and effort are unavailable here. High was appropriate given the false green and the need to verify the load paths independently.
+
+### 1016c – Units in sling tables · second AI · 30 Dec 2026
+
+**Branch** `task/1016c-units-in-sling-tables` · code `9a131b49d` · **first GitHub run red, superseded below**.
+Codex (GPT-6). The brief's GPT-6.3 Astra · High was appropriate for a lifting limit and stored checks.
+The session did not expose the exact model variant or effort setting.
+
+- Repeated the review first. Swapping `kg lb m` to `lb kg m` changed the chain from 1.428816 to 3.15 t and the wire rope from 1.973127 to 4.35 t. Both passed without a warning.
+- One reader now rejects conflicting mass or length units in either order, names both once and says to write only one. Repeats keep their scale. Tested file import, picker, gear window, plan list and a load already on the hook. Refresh clears the affected ratings and shows the reason on grey checks without rewriting the set or hang.
+- A saved sling has the table's id, name and version, but no original unit text. Only a matching version in the available library can reveal a conflict. An absent folder or a different version leaves the saved values alone. After correcting the file, pick the size again to update the saved limit.
+- Checked crane charts and supports, own gear, shackles, repeated CSV headers, wave columns and tilt tables. Separate tilt columns and individual cells may still state their own units where the reader converts each separately. Updated the guide and What's new.
+- Linux locally, including Blender 5.2.3 as a module. The first regression run had 24 failures before the fix. Afterward 1,010 core, 126 app and 34 guide tests passed, including retries. The drag timing passed alone at 0.412 ms per step after 0.584 ms in the group. Used a writable test cache and served the guide over localhost because Chromium blocked local files. Precheck passed.
+- One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52774284899). 158 jobs passed. The Make a crane timer in r22 reached 1.52 s against 1.50 s. Linux suite 49 timed out at 19 min. All 44 tests in its six lifting and gear files passed locally in 252 s. GitHub refused the failed-jobs retry (HTTP 403) and the separate r22 retry. The lead can use **Re-run failed jobs** on that run. No second full run, queue or push to main.
+
+### 1016c – Continuation, 31 Dec 2026
+
+- Merged main at `30e585ce2` into the task branch in `eaebbad70`. The lift check keeps the current gear inputs, cable and landing checks from main. It also checks for conflicting units in the matching table of a hung load.
+- Linux with Blender 5.2.3 as a module, 260 sling, library and lift path tests passed. Five focused cases passed separately, including four with new assertions on when to reuse a result and one for the sea chart after a chain size change. Precheck passed after committing the merge.
+- One new full run requested by the lead after 1027, the second overall. See the [branch runs](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1016c-units-in-sling-tables) for the verdict. Queue and merge stay with the lead.
+- Codex (GPT-6), exact variant and effort unavailable. The requested High effort fits the risk of showing an old lifting limit.

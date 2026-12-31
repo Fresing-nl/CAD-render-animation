@@ -98,3 +98,20 @@ def test_crossings_are_found():
     a, b = L.Line(0, 0, 0, [(200, 0, 0)]), L.Line(100, -100, math.pi / 2, [(200, 0, 0)])
     got = L.cross(a, b)
     assert len(got) == 1 and np.allclose(got[0][:2], (100, 100), atol=1e-6)
+
+
+def test_a_few_places_on_a_long_line_are_found_the_same():
+    """``locate`` leaves out the chords that cannot be the nearest (task 0904d): the numbers stay the same to the last bit."""
+    r = np.random.default_rng(3)
+    p, h = [(0.0, 0.0)], 0.0
+    for i in range(12):
+        h += (0.5 if i % 3 else -0.8)
+        p.append((p[-1][0] + 300 * np.cos(h), p[-1][1] + 300 * np.sin(h)))
+    ln = L.from_corners([tuple(map(float, q)) for q in p], [0] * 11, None, lambda _t, room, _r: (250.0, 0.0, 0.0))
+    P, S = ln.chords()
+    for far in (1.0, 20.0, 400.0):
+        for m in r.uniform(0, ln.length, 6):
+            q = ln.at(float(m))[0] + r.normal(0, far, (40, 2))
+            want = ln._refine(L.nearest(P, S, q[:, 0], q[:, 1])[0], q[:, 0], q[:, 1])
+            for a, b in zip(ln.locate(q[:, 0], q[:, 1]), want):
+                assert (a == b).all()

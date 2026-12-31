@@ -23,7 +23,7 @@ RES, STRIP, LANE, HARD = 2.0, 0.6, 3.6, 3.3
 L1 = RES + STRIP                       # the inner lane's left edge
 LE = L1 + 2 * LANE                     # the outer lane's outer edge: a slip road's lane starts here
 HALF = LE + HARD                       # 13.1
-SLIP = 2.8                             # half a slip road: a lane of 3.6 m, 2.0 m beside it
+SLIP = 2.8                             # from a slip road's line to its lane's inner edge; half of it where it meets a junction
 SLIP_LANE = 3.6
 VERGE = 1.5                            # m beside the pavement before a bank (> a 1 m ground cell's diagonal)
 DECK = 1.2                             # m: a bridge's depth
@@ -35,8 +35,25 @@ MAT_CONCRETE = 9                       # a bridge's (the slot after a junction's
 TRACK_AT = 2.0                         # the uv across a lane: this + m from its middle (the asphalt's look draws the wheels' tracks)
 DASH = (3.0, 9.0)                      # m: a lane line's dash and gap
 BLOCK = (3.0, 3.0)                     # … a slip lane's block line
-BEAM, BEAM_UP, BEAM_DOWN = 0.6, 0.12, 0.45
+BEAM, BEAM_UP, BEAM_DOWN = 0.75, 0.12, 0.45
+RAIL_AT = 0.75                         # m from the asphalt's edge to a guard rail's posts: its face 0.62 off (``interchange_rules.ACROSS``)
+RAILING_AT = 0.65                      # … to a bridge's railing: its bars 0.60 off
 CONCRETE = (0.36, 0.355, 0.34)
+PIER = 0.5                             # m: half a pier
+
+
+def lanes_edge(n: int = 2) -> float:
+    """The outer lane's outer edge of a motorway with ``n`` lanes each way (task 0629f; two: ``LE``)."""
+    return L1 + n * LANE
+
+
+def lanes_of(road) -> int:
+    """A motorway's lanes each way: 2 to 4."""
+    return min(max(int(road.lanes) // 2, 2), 4)
+
+
+def motorway_width(n: int) -> float:
+    return round(2.0 * (lanes_edge(n) + HARD), 3)
 
 from . import roads as R  # noqa: E402
 from . import road_look as L  # noqa: E402
@@ -131,6 +148,8 @@ class Strip:
         self.ends = ends
         self.marks = marks
         self.lows = []                 # what its decks pass over: (x, y, dir x, dir y, height, room in the middle)
+        self.depth = DECK              # m from its road to a deck's underside
+        self.piers = None              # [(station, columns N x 2, foot, way (dx, dy))] worked out already (``foot`` over its plane), instead of ``lows``
         self._boxes = None
 
     # ---- reading ------------------------------------------------------------------------------------------------------
@@ -149,7 +168,11 @@ class Strip:
 
     def edge(self, s, o):
         """The pavement's edge on the side of ``o`` (m from the line, > 0)."""
-        return np.where(o >= 0, self.of("left", s), self.of("right", s))
+        l, r = self.of("left", s), self.of("right", s)
+        e = np.where(o >= 0, l, r)
+        if (np.minimum(l, r) < 0).any():                     # it starts beside its own line (a slip road out of a slip road):
+            e = np.where(np.minimum(l, r) < 0, np.abs(o) - np.maximum(o - l, -o - r), e)      # |o| - e stays the way outside it
+        return e
 
     def on_deck(self, s) -> np.ndarray:
         out = np.zeros(np.shape(s), bool)
@@ -199,33 +222,47 @@ class Strip:
     def locate(self, x, y, far: float):
         """(the points within ``far`` m as indices, station, offset in driving terms, m past an end) for flat arrays."""
         best = np.full(x.shape, far * far)
-        at = np.full(x.shape, -1, np.int64)
+        s = np.full(x.shape, np.nan)
         if not x.size:
             return np.zeros(0, np.int64), *(np.zeros(0),) * 3
         x0, x1, y0, y1 = x.min(), x.max(), y.min(), y.max()
-        for a, b, q in self.boxes():
-            if q[0] - far > x1 or q[2] + far < x0 or q[1] - far > y1 or q[3] + far < y0:
-                continue
-            n = np.nonzero((x >= q[0] - far) & (x <= q[2] + far) & (y >= q[1] - far) & (y <= q[3] + far))[0]
+        mx, my = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+        near = [w for w in self.boxes() if not (w[2][0] - far > x1 or w[2][2] + far < x0 or w[2][1] - far > y1 or w[2][3] + far < y0)]
+        near.sort(key=lambda w: max(w[2][0] - mx, mx - w[2][2], 0.0) ** 2 + max(w[2][1] - my, my - w[2][3], 0.0) ** 2)
+        for a, b, q in near:                              # (the nearest first: a box further off than what a point has is not asked)
+            ox, oy = np.abs(x - 0.5 * (q[0] + q[2])) - 0.5 * (q[2] - q[0]), np.abs(y - 0.5 * (q[1] + q[3])) - 0.5 * (q[3] - q[1])
+            np.maximum(ox, 0.0, out=ox)
+            np.maximum(oy, 0.0, out=oy)
+            n = np.nonzero(ox * ox + oy * oy <= best)[0]
             if not len(n):
                 continue
-            P, D = self.xy[a:b], self.xy[a + 1:b + 1] - self.xy[a:b]
+            c = np.arange(a, b, max(1, (b - a) // 8))          # (chords of about 4 m: onto the bend itself below)
+            e = np.append(c[1:], b)
+            P, D = self.xy[c], self.xy[e] - self.xy[c]
             px, py = x[n][:, None] - P[None, :, 0], y[n][:, None] - P[None, :, 1]
-            u = np.clip((px * D[:, 0] + py * D[:, 1]) / (D * D).sum(1), 0.0, 1.0)
-            d2 = (px - u * D[:, 0]) ** 2 + (py - u * D[:, 1]) ** 2
+            u = np.minimum(np.maximum((px * D[:, 0] + py * D[:, 1]) / (D * D).sum(1), 0.0), 1.0)
+            px, py = px - u * D[:, 0], py - u * D[:, 1]
+            d2 = px * px + py * py
             j = d2.argmin(1)
-            d2 = d2[np.arange(len(n)), j]
+            i = np.arange(len(n))
+            d2, u = d2[i, j], u[i, j]
             m = d2 < best[n]
-            best[n[m]], at[n[m]] = d2[m], a + j[m]
-        n = np.nonzero(at >= 0)[0]
-        i = at[n]
+            j = j[m]
+            best[n[m]], s[n[m]] = d2[m], self.s[c[j]] + u[m] * (self.s[e[j]] - self.s[c[j]])
+        n = np.nonzero(np.isfinite(s))[0]
+        s = s[n]
         X, Y = x[n], y[n]
-        s = self.s[i] + ((X - self.xy[i, 0]) * self.t[i, 0] + (Y - self.xy[i, 1]) * self.t[i, 1])
-        for _ in range(3):                                # onto the bend itself
-            c, t, k = self.line.at(s)
-            vx, vy = X - c[:, 0], Y - c[:, 1]
+        go = np.arange(len(n))
+        for _ in range(3):                                # onto the bend itself: the points that still move
+            q = s[go]
+            c, t, k = self.line.at(q)
+            vx, vy = X[go] - c[:, 0], Y[go] - c[:, 1]
             o = t[:, 0] * vy - t[:, 1] * vx
-            s = s + (vx * t[:, 0] + vy * t[:, 1]) / np.maximum(1.0 - k * o, 0.2) * ((s >= 0) & (s <= self.line.length))
+            ds = (vx * t[:, 0] + vy * t[:, 1]) / np.maximum(1.0 - k * o, 0.2) * ((q >= 0) & (q <= self.line.length))
+            s[go] = q + ds
+            go = go[np.abs(ds) >= 1e-4]
+            if not len(go):
+                break
         a, b = self.span
         sc = np.clip(s, a, b)
         c, t, _k = self.line.at(sc)
@@ -271,11 +308,28 @@ class Strip:
 
             def lane(s):                                    # the outer line: one lane from the inner edge, less in a taper
                 w = np.interp(s, *mk["lane"]) if "lane" in mk else np.full(np.shape(s), SLIP_LANE)
-                return f("left", s) - w
-            return [(lambda s: -f("right", s), A), (lambda s: np.maximum(lane(s) - 0.15, -f("right", s)), (A, every)),
-                    (lambda s: np.maximum(lane(s), -f("right", s)), A), (lambda s: f("left", s) - SLIP_LANE / 2, A),
-                    (lambda s: f("left", s) - 0.3, (A, left)),
+                return np.full(np.shape(s), SLIP) - w
+            right = every
+            for a, b in mk.get("open_right", ()):           # (where another slip road leaves or joins)
+                right = np.array([q for u, v in right for q in ((u, min(v, a)), (max(u, b), v)) if q[1] > q[0]]).reshape(-1, 2)
+            return [(lambda s: -f("right", s), A), (lambda s: np.maximum(lane(s) - 0.15, -f("right", s)), (A, right)),
+                    (lambda s: np.maximum(lane(s), -f("right", s)), A), (lambda s: np.full(np.shape(s), SLIP - SLIP_LANE / 2), A),
+                    (lambda s: np.full(np.shape(s), SLIP - 0.3), (A, left)), (lambda s: np.full(np.shape(s), SLIP), A),
                     (lambda s: f("left", s), None)]
+        if self.kind == "ring":                              # one way, two lanes (a large roundabout)
+            right = every
+            for a, b in mk.get("open_right", ()):
+                right = np.array([q for u, v in right for q in ((u, min(v, a)), (max(u, b), v)) if q[1] > q[0]]).reshape(-1, 2)
+            gap = np.vstack([dashes(max(a, lo), min(b, hi), 1.0, 1.0) for a, b in mk.get("open_right", ())
+                             if min(b, hi) > max(a, lo)] or [np.zeros((0, 2))])
+            line = np.vstack([right, gap])
+            line = line[np.argsort(line[:, 0])]
+            return [(lambda s: -f("right", s), A), (lambda s: -f("right", s) + 0.30, (A, line)), (lambda s: -f("right", s) + 0.45, A),
+                    (lambda s: -0.5 * f("right", s), A), (lambda s: np.full(np.shape(s), -0.06), (A, dashes(lo, hi, 3.0, 3.0))),
+                    (lambda s: np.full(np.shape(s), 0.06), A), (lambda s: 0.5 * f("left", s), A),
+                    (lambda s: f("left", s) - 0.45, (A, every)), (lambda s: f("left", s) - 0.30, A), (lambda s: f("left", s), None)]
+        if self.kind == "park":                              # a service area's car park: plain asphalt, its bays are laid on it
+            return [(lambda s: -f("right", s), A), (lambda s: np.zeros(np.shape(s)), A), (lambda s: f("left", s), None)]
         if self.kind == "road":
             mid = dashes(lo, hi, *DASH)
             return [(lambda s: -f("right", s), A), (lambda s: -f("right", s) + 0.15, (A, every)),
@@ -289,11 +343,16 @@ class Strip:
         def second(s):                                       # how much of the second lane there is
             return np.interp(s, *mk["lanes"]) if "lanes" in mk else np.ones(np.shape(s))
 
+        more = int(mk.get("n", 2)) - 1                       # the lanes beside the fast one
+
         def lane1(s):
             return res(s) + STRIP + LANE
 
         def outer(s):
-            return lane1(s) + LANE * second(s)
+            return lane1(s) + more * LANE * second(s)
+
+        def lane(s, i, side, sg, d=0.0):                      # the line after lane ``i``
+            return sg * cap(lane1(s) + (i - 1) * LANE * second(s) + d, s, side)
         ds = dashes(lo, hi, *DASH)
         ds = ds[second(0.5 * (ds[:, 0] + ds[:, 1])) > 0.98] if len(ds) else ds
         line = {}
@@ -305,10 +364,13 @@ class Strip:
         G = L.MAT_GRASS if mk.get("green", True) else R.MAT_WALK
 
         def half(side, sg):
+            mid = []
+            for i in range(1, more + 1):
+                mid += [(lambda s, i=i: lane(s, i, side, sg, -0.075), (A, ds)), (lambda s, i=i: lane(s, i, side, sg, 0.075), A),
+                        (lambda s, i=i: 0.5 * (lane(s, i, side, sg) + lane(s, i + 1, side, sg)), A)]
             return [(lambda s: sg * res(s), A), (lambda s: sg * (res(s) + STRIP - 0.2), (A, every)),
-                    (lambda s: sg * (res(s) + STRIP), A), (lambda s: sg * (lane1(s) - 0.5 * LANE), A),
-                    (lambda s: sg * (lane1(s) - 0.075), (A, ds)), (lambda s: sg * (lane1(s) + 0.075), A),
-                    (lambda s: sg * 0.5 * (lane1(s) + cap(outer(s), s, side)), A), (lambda s: sg * cap(outer(s), s, side), (A, line[side])),
+                    (lambda s: sg * (res(s) + STRIP), A), (lambda s: sg * (lane1(s) - 0.5 * LANE), A), *mid,
+                    (lambda s: sg * cap(outer(s), s, side), (A, line[side])),
                     (lambda s: sg * cap(outer(s) + 0.2, s, side), A), (lambda s: sg * f(side, s), None)]
         left, right = half("left", 1.0), half("right", -1.0)
         back = [(right[i][0], right[i - 1][1]) for i in range(len(right) - 1, 0, -1)] + [(right[0][0], G)]
@@ -318,14 +380,19 @@ class Strip:
         """The offsets of its lanes' middles at stations ``s``."""
         f, mk = self.of, self.marks
         if self.kind == "slip":
-            return [f("left", s) - SLIP_LANE / 2]
-        if self.kind == "road":
+            return [np.full(np.shape(s), SLIP - SLIP_LANE / 2)]
+        if self.kind in ("road", "ring"):
             return [0.5 * f("left", s), -0.5 * f("right", s)]
+        if self.kind == "park":
+            return [np.zeros(np.shape(s))]
         res = np.interp(s, *mk["reserve"]) if "reserve" in mk else np.full(np.shape(s), RES)
         two = np.interp(s, *mk["lanes"]) if "lanes" in mk else np.ones(np.shape(s))
         a = res + STRIP + 0.5 * LANE
-        b = np.where(two > 0.5, res + STRIP + LANE * (1.0 + 0.5 * two), a)
-        return [a, b, -a, -b]
+        out = [a, -a]
+        for i in range(1, int(mk.get("n", 2))):
+            b = np.where(two > 0.5, res + STRIP + LANE * (0.5 + (i - 0.5) * two + 0.5), a)
+            out += [b, -b]
+        return out
 
     def ribbon(self, M: Mesh, z) -> None:
         """Its faces into ``M``; ``z(s, o, P)`` = the height drawn at stations, offsets and points."""
@@ -432,32 +499,33 @@ def half_deck(low_half: float, sin: float = 1.0, wide: float = 0.0, up: float = 
     return (low_half + BANK * (up - DECK) + 0.3 + wide * cos) / max(sin, 0.2)
 
 
-def slope_under(ze, into, d, free=1.0):
+def slope_under(ze, into, d, free=1.0, depth=DECK):
     """The ground under a bridge ``into`` m past its end, ``d`` m outside the road's edge (< 0: under the deck): 1 : 2 down from
     the deck's underside; beside it the approach's bank rounds off (where nothing else goes on there: ``free``)."""
     side = T.smoothstep(BEAM, 2.6, d) * np.maximum(1.0 - into / 6.0, 0.0) * free
-    return ze - DECK * (1.0 - side) - (into + np.maximum(d - VERGE, 0.0)) / BANK
+    return ze - depth * (1.0 - side) - (into + np.maximum(d - VERGE, 0.0)) / BANK
 
 
 def deck(M: Mesh, st: Strip, s0: float, s1: float, z, beside=None, lows=(), ends=(True, True)) -> None:
-    """The bridge under ``st`` from ``s0`` to ``s1``: ``z(s, o, P)`` = the road's surface; ``beside(P)`` = points where another
+    """The bridge under ``st`` from ``s0`` to ``s1``: ``z(s, o, P)`` = the road's surface; ``beside(P, s)`` = points (at stations ``s``) where another
     pavement goes on (no beam, no railing there); ``lows`` = [(x, y, dir x, dir y, height, half the room in the middle)] roads
     below; ``ends``: does the bridge end there, on an abutment."""
+    deep = st.depth
     n = max(3, int(math.ceil((s1 - s0) / 4.0)) + 1)
     s = np.linspace(s0, s1, n)
     E = {sg: st.of("left" if sg > 0 else "right", s) for sg in (1.0, -1.0)}
     free = {}
     for sg in (1.0, -1.0):
         P = st.place(s, sg * (E[sg] + 0.8))
-        free[sg] = np.ones(n, bool) if beside is None else ~beside(P)
+        free[sg] = np.ones(n, bool) if beside is None else ~beside(P, s)
     w = {sg: np.where(free[sg], BEAM, 0.0) for sg in E}
     u = {sg: np.where(free[sg], BEAM_UP, -0.02) for sg in E}
-    d = {sg: np.where(free[sg], BEAM_DOWN, DECK) for sg in E}
+    d = {sg: np.where(free[sg], BEAM_DOWN, deep) for sg in E}
     inn = {sg: np.where(free[sg], 1.2, 0.0) for sg in E}
 
     def ring(rows):                                          # (offset, over the road) round the cross-section
-        return [(-E[-1.0] - w[-1.0], u[-1.0]), (-E[-1.0] - w[-1.0], -d[-1.0]), (-E[-1.0] + inn[-1.0], np.full(n, -DECK)),
-                (E[1.0] - inn[1.0], np.full(n, -DECK)), (E[1.0] + w[1.0], -d[1.0]), (E[1.0] + w[1.0], u[1.0]),
+        return [(-E[-1.0] - w[-1.0], u[-1.0]), (-E[-1.0] - w[-1.0], -d[-1.0]), (-E[-1.0] + inn[-1.0], np.full(n, -deep)),
+                (E[1.0] - inn[1.0], np.full(n, -deep)), (E[1.0] + w[1.0], -d[1.0]), (E[1.0] + w[1.0], u[1.0]),
                 (E[1.0], u[1.0]), (E[1.0], np.full(n, -0.02)), (-E[-1.0], np.full(n, -0.02)), (-E[-1.0], u[-1.0])]
     pts = ring(s)
     rings = np.empty((n, len(pts), 3))
@@ -471,7 +539,7 @@ def deck(M: Mesh, st: Strip, s0: float, s1: float, z, beside=None, lows=(), ends
     M.sweep(rings if st.hand > 0 else rings[:, ::-1], MAT_CONCRETE, CONCRETE, uv=uv if st.hand > 0 else uv[:, ::-1])
     for sg in (1.0, -1.0):
         for a, b in _runs(free[sg]):
-            o = sg * (E[sg][a:b + 1] + BEAM / 2)
+            o = sg * (E[sg][a:b + 1] + RAILING_AT)
             P = st.place(s[a:b + 1], o)
             railing(M, np.column_stack([P, z(s[a:b + 1], np.clip(o, -E[-1.0][a:b + 1], E[1.0][a:b + 1]), P) + BEAM_UP]))
     for at, way, on in ((s0, -1.0, ends[0]), (s1, 1.0, ends[1])):   # an abutment, its side walls beside the road
@@ -483,8 +551,16 @@ def deck(M: Mesh, st: Strip, s0: float, s1: float, z, beside=None, lows=(), ends
         zt = float(z(np.array([at]), np.zeros(1), st.place(np.array([at]), 0.0))[0])
         q = np.array([[st.place(ss[k:k + 1], o)[0] for o in (o0, o1)] for k in (0, 1)])
         corners = [q[0, 0], q[0, 1], q[1, 1], q[1, 0]]
-        low = zt - DECK - 2.2
-        _block(M, corners, low, [zt - DECK + 0.05, zt - DECK + 0.05, zt - 0.03, zt - 0.03])
+        low = zt - deep - 2.2
+        _block(M, corners, low, [zt - deep + 0.05, zt - deep + 0.05, zt - 0.03, zt - 0.03])
+    if st.piers is not None:                                 # worked out for the whole layout: they stand on no road
+        for at, C, foot, way in st.piers:
+            if s0 < at < s1:
+                _nq, cs, co, _a = st.locate(C[:, 0], C[:, 1], 60.0)
+                if len(cs) == len(C):
+                    top = z(np.full(len(C), at), co, C)     # (``foot``: over the plane the road lies on)
+                    _pier(M, C, top - deep, top - st.of("h", at) + foot, way)
+        return
     for x, y, dx, dy, zl, room in lows:                      # piers beside or between the carriageways below
         if room < 0.9:
             continue
@@ -501,19 +577,25 @@ def deck(M: Mesh, st: Strip, s0: float, s1: float, z, beside=None, lows=(), ends
         nq, cs, co, _a = st.locate(C[:, 0], C[:, 1], 60.0)
         if len(nq) < len(C):
             continue
-        zt = z(cs, co, C) - DECK
-        a = np.arange(16) * (2 * math.pi / 16)
-        for (cx, cy), top in zip(C, zt):
-            rr = 0.5
-            ring_ = np.array([[[cx + rr * math.cos(-v), cy + rr * math.sin(-v), h] for v in a] for h in (zl - 0.5, top - 0.7)])
-            M.sweep(ring_, MAT_CONCRETE, CONCRETE, caps=False,
-                    uv=np.array([[[v * rr, h] for v in a] for h in (0.0, top - zl)]))
-        e = np.array([dx, dy]) * sg
-        A, B = C[0] - e * 0.8, C[-1] + e * 0.8
-        nv = np.array([-e[1], e[0]]) * 0.6
-        top = float(zt.min())
-        _block(M, [A - nv, B - nv, B + nv, A + nv], top - 0.8, [float(zt[0]) + 0.03, float(zt[-1]) + 0.03,
-                                                              float(zt[-1]) + 0.03, float(zt[0]) + 0.03])
+        zt = z(cs, co, C) - deep
+        _pier(M, C, zt, np.full(len(C), zl - 0.5), np.array([dx, dy]) * sg)
+
+
+def _pier(M: Mesh, C, tops, foot, way) -> None:
+    """Round columns on ``C`` (N x 2) from ``foot`` up to a crossbeam under the deck's underside (``tops``); ``way`` = the
+    crossbeam's direction. One column alone carries a hammer head."""
+    a = np.arange(16) * (2 * math.pi / 16)
+    rr = PIER if len(C) > 1 else 0.8
+    for (cx, cy), top, low in zip(C, tops, foot):
+        ring_ = np.array([[[cx + rr * math.cos(-v), cy + rr * math.sin(-v), h] for v in a] for h in (low, top - 0.7)])
+        M.sweep(ring_, MAT_CONCRETE, CONCRETE, caps=False,
+                uv=np.array([[[v * rr, h] for v in a] for h in (0.0, top - low)]))
+    e = np.asarray(way, float)
+    A, B = C[0] - e * (0.8 if len(C) > 1 else 1.9), C[-1] + e * (0.8 if len(C) > 1 else 1.9)
+    nv = np.array([-e[1], e[0]]) * (0.6 if len(C) > 1 else 0.9)
+    top = float(tops.min())
+    _block(M, [A - nv, B - nv, B + nv, A + nv], top - 0.8, [float(tops[0]) + 0.03, float(tops[-1]) + 0.03,
+                                                          float(tops[-1]) + 0.03, float(tops[0]) + 0.03])
 
 
 def _block(M: Mesh, corners, low: float, tops) -> None:
@@ -541,8 +623,9 @@ def _block(M: Mesh, corners, low: float, tops) -> None:
 def strip_of(road) -> Strip:
     """A road of ``core/roads.py`` as a strip."""
     ln = road.line()
-    return Strip(road.id, ln, 0.0, road.edge, road.edge, "dual" if road.kind == R.MOTORWAY else "road",
-                 1.0 if road.drive == "right" else -1.0, [d[:2] for d in road.decks], ends=(True, True))
+    big = road.kind == R.MOTORWAY
+    return Strip(road.id, ln, 0.0, road.edge, road.edge, "dual" if big else "road", 1.0 if road.drive == "right" else -1.0,
+                 [d[:2] for d in road.decks], ends=(True, True), **({"n": lanes_of(road)} if big else {}))
 
 
 def _high(road, t, q, o) -> np.ndarray:
@@ -574,7 +657,7 @@ def motorway(road, t=None) -> dict:
 
 def _bank_rails(M: Mesh, road, t, q) -> None:
     for sg in (1.0, -1.0):
-        o = sg * (road.edge + 0.7)
+        o = sg * (road.edge + RAIL_AT)
         on = _high(road, t, q, o) & ~road.on_deck(q)
         P = road.place(q, np.full(q.shape, o))
         for a, b in _runs(on):
@@ -615,7 +698,7 @@ def drawn(t, st, rds=None) -> dict | None:
             m = merged([m, bridges_of(st, t)])
             m["ribbon"] = n                                  # (its points stand first)
         return m
-    return merged(st.meshes())
+    return merged(st.meshes(t))
 
 
 def merged(parts: list) -> dict | None:

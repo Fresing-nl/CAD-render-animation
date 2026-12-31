@@ -171,8 +171,13 @@ class Shop(Bench):
     def set_at(self, at, R=None):
         """What is added inside is drawn round 0 and put at ``at``."""
         n0, l0 = len(self.out), len(self.lamps)
+        before = set(self.doors)
         yield
         R, t = np.eye(3) if R is None else R, np.array([-at[0], at[1], at[2]], float)
+        # A hinge drawn in this local frame (the folding chute end) travels with its parts.
+        for node in self.doors.keys() - before:
+            h = self.doors[node]
+            self.doors[node] = replace(h, pivot=tuple(R @ h.pivot + t))
         self.out[n0:] = [s.moved(R, t) for s in self.out[n0:]]
         self.lamps[l0:] = [replace(s, at=tuple(float(c) for c in R @ np.asarray(s.at) + t), aim=tuple(float(c) for c in R @ np.asarray(s.aim))) for s in self.lamps[l0:]]
 

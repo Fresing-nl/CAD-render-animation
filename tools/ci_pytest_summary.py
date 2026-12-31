@@ -25,8 +25,10 @@ import xml.etree.ElementTree as ET
 # runners have none – with the groups balanced anew it shared a group with another skip and failed the run
 # task 0520: + the side panel's preference test (task 0481a), which Blender as a Python module always skips – the
 # groups balanced anew put it beside the meshopt test's skip and failed the run
+# task 0879b: + the meshopt test itself, always skipped where Blender is a Python module: it met lifting's "past its chart" the same way
 EXPECTED_SKIPS = ("EEVEE cannot start here (no GL context)", "no real Blender here",
-                  "no browser (GitHub's Linux runners)", "no preferences in Blender as a module")
+                  "no browser (GitHub's Linux runners)", "no preferences in Blender as a module",
+                  "Blender's meshopt bridge not found")
 
 
 def file_seconds(path: str) -> dict[str, float]:

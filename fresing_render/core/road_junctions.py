@@ -1228,8 +1228,8 @@ def _shorten(r: R.Road, i: int, by: float) -> None:
 def settle(t: T.Terrain) -> None:
     """After any change of a road or a junction: planes, what each road must know of them, its heights, the side roads
     on it – until nothing changes – then the checks. Called inside ``roads._change``."""
-    if not junctions(t) and not any(r.nodes for r in R.roads(t)):
-        return
+    if getattr(t, "_road_wait", False) or not junctions(t) and not any(r.nodes for r in R.roads(t)):
+        return                                       # (``_road_wait``: a road is in pieces for a moment, more changes follow)
     for _ in range(12):
         tidy(t)
         _refit(t)

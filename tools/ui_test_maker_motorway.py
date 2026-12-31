@@ -7,7 +7,9 @@ ground, with simulated clicks and keys in the window's view:
 * **Interchange > Diamond**: one click on the motorway puts it in its line, the ground grows, the motorway goes on from its end (the other end lay inside);
 * its middle **dragged**; a road drawn on from one of its ends with a click on the dot;
 * **Ctrl+Z** takes the road, the drag and the interchange back one by one, Ctrl+Shift+Z brings the interchange back;
-* **X** over its middle takes it away and the motorway is one road again; the Map.
+* **X** over its middle takes it away and the motorway is one road again; the Map;
+* a country road drawn over the motorway at an angle, **What fits here**: a click on the crossing opens the list, Enter takes its first
+  row – it stands on the two roads at their angle (task 0629f); the **dot on its slip road** dragged outwards: larger; Ctrl+Z twice.
 
 Pictures (the whole 1920 x 1080 screen) go to $UITEST_OUT/img; the maker window alone as <name>_window.png (the guide's).
 
@@ -19,12 +21,13 @@ Pictures (the whole 1920 x 1080 screen) go to $UITEST_OUT/img; the maker window 
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "maker_motorway",
-    "checks": 13,
+    "checks": 18,
     "run": "app",
     "about": ("Real app: motorways, bridges and interchanges in the Surroundings maker's Roads step (task 0629e) on a "
               "1920 x 1080 screen – a motorway drawn with clicks, a lane over it on a bridge, a diamond put into the motorway "
               "with one click, its middle dragged, a road drawn on from its end, undone and redone step by step, taken away "
-              "with X (ui_test_maker_motorway.py)"),
+              "with X; What fits here on a crossing of two roads, the first of its list made, its size dragged (task 0629f) "
+              "(ui_test_maker_motorway.py)"),
 }
 
 import importlib
@@ -565,6 +568,119 @@ def s_x3():
     check("X over its middle takes it away: one motorway again", not ivs() and list(roads()) == [S["motorway"]]
           and roads()[S["motorway"]].joins == ("", "")
           and abs(roads()[S["motorway"]].line().length - S["long"]) < 1.0, f"{list(roads())} {said()}")
+    return 0.3
+
+
+# ---- task 0629f: What fits here, the size ----
+
+@step
+def s_cross():
+    sc = bpy.context.scene
+    S["alone"] = snap()
+    with ov("WINDOW"):
+        OR().draw(sc, "road", [(30.0, -330.0), (-150.0, 110.0)])
+        bpy.ops.ed.undo_push(message="Country road")
+    S["two"] = snap()
+    up = next(r for r in roads().values() if r.kind == "road")
+    a, b, _z = up.decks[0]
+    S["cross"] = tuple(float(c) for c in up.line().at([0.5 * (a + b)])[0][0])
+    OR().pick(sc, "")
+    look(S["cross"], 700.0, 42.0)
+    with ov("WINDOW"):
+        r = bpy.ops.fresing.interchange_fits("INVOKE_DEFAULT", place=True)
+    check("What fits here waits for a click in the view", "RUNNING_MODAL" in r, str(r))
+    return 1.0
+
+
+@step
+def s_fits():
+    move(*view_xy((S["cross"][0] + 40.0, S["cross"][1] + 30.0)))
+    click(*view_xy(S["cross"]))
+    return 2.5
+
+
+@step
+def s_fits2():
+    rows = mod("blender.ops_maker_interchange").FITS["rows"]
+    good = [d for d in rows if d["why"] is None]
+    S["first"] = good[0] if good else {"form": ""}
+    size = [d["long"] * d["wide"] for d in good]
+    check("a click on the crossing: the shapes that fit, smallest first", len(good) >= 4 and size == sorted(size), str(rows))
+    crop_window(shot("fits"), "maker_roads_fits")
+    q = view_xy(S["cross"])
+    move(q[0] + 6, q[1] + 1)
+    move(*q)
+    return 0.6
+
+
+@step
+def s_fits3():
+    key("RET", view_xy(S["cross"]))
+    return 4.0
+
+
+@step
+def s_fits4():
+    if not ivs():
+        S["f"] = S.get("f", 0) + 1
+        if S["f"] < 40:
+            return "again"
+    iv = (ivs() or [None])[0]
+    check("Enter takes the first of the list: it stands on the two roads, at their angle", iv is not None
+          and iv.form == S["first"]["form"] and math.dist(iv.at, S["cross"]) < 1.0 and min(abs(iv.angle - 67.8), abs(iv.angle - 112.2)) < 1.0
+          and len(roads()) >= 2 and all(iv.id in r.joins for r in roads().values()), f"{iv and (iv.form, iv.at, iv.angle)} "
+          f"{S['first']} {S['cross']} {list(roads())} {said()}")
+    S["put"] = snap()
+    if iv is None:
+        return 0.3
+    S["spot"] = OR().size_spot(iv)
+    look(((S["spot"][0] + iv.at[0]) * 0.5, (S["spot"][1] + iv.at[1]) * 0.5), 620.0, 20.0)
+    return 1.0
+
+
+@step
+def s_size():
+    iv = ivs()[0]
+    c, z = iv.at, iv.z
+    out = [S["spot"][i] + (S["spot"][i] - c[i]) * 0.25 for i in (0, 1)]
+    q, to = view_xy(S["spot"][:2], S["spot"][2]), view_xy(out, z)
+    move(q[0] + 50, q[1] + 30)
+    move(*q)
+    ev("LEFTMOUSE", "PRESS", *q)
+    for k in (0.4, 1.0):
+        move(q[0] + (to[0] - q[0]) * k, q[1] + (to[1] - q[1]) * k)
+    ev("LEFTMOUSE", "RELEASE", *to)
+    return 4.0
+
+
+@step
+def s_size2():
+    if snap() == S["put"]:
+        S["z"] = S.get("z", 0) + 1
+        if S["z"] < 40:
+            return "again"
+    iv = ivs()[0]
+    check("the dot on its slip road dragged outwards: it is larger, its roads stay on it", 1.03 < iv.size < 2.0
+          and all(iv.id in r.joins for r in roads().values()) and MR().ground_missing(bpy.context.scene, most=800) == 0,
+          f"{iv.size} {said()}")
+    shot("size")
+    S["free"] = view_xy((iv.at[0] + 60.0, iv.at[1] + 160.0))
+    move(*S["free"])
+    key("Z", S["free"], ctrl=True)
+    return 3.0
+
+
+@step
+def s_size3():
+    S["v1"] = snap() == S["put"]
+    key("Z", S["free"], ctrl=True)
+    return 3.0
+
+
+@step
+def s_size4():
+    check("Ctrl+Z twice: its size, then the interchange – the two roads are there again, the one over the other", S["v1"]
+          and snap() == S["two"] and not ivs(), f"{S['v1']} {list(roads())} {said()}")
     return 0.3
 
 
