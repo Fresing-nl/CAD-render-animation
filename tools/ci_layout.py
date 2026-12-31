@@ -69,7 +69,11 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # Task 1022 (30 Dec 2026): 8.0, now the whole job with its set-up (it was 9.2 – 9.9 with it, and 4 to 15 pieces a run took over
 # 13 minutes): times without the machine's speed, two files at a time for all that is long, and no whole machine for a file
 # that only waits by the clock.
+# Task 1022 (31 Dec 2026): 8.0 is what it aims at. Every number above was raised by hand once new tests had made a run too
+# wide (178 jobs, ci_precheck.layout_too_big), and each time it had turned finished work red first. `fitting` does it now: the
+# next fifth of a minute at which the run fits, up to MOST_MIN (the slowest machine took 1.7 x a piece's plan: 17 of its 19).
 TARGET_MIN = 8.0
+MOST_MIN = 10.0
 PCC_TARGET_MIN = 7.6               # pieces of the PC check and the tour in the real app (7.0 while a piece was red after 10 min)
 # The Windows pieces' target (None: TARGET_MIN). Task 0656a (28 Dec 2026): 7.6 – they wait for the build too, so at 8 they set
 # the run's planned length to exactly the 10 min of tests/test_ci_tools.py and every task with a new check broke it; 9.6 now,
@@ -354,14 +358,31 @@ def fill_missing(times, ids, title, notes):
         notes.append(f"{title} without a time, planned at {seconds:g} s each – {', '.join(missing)}")
 
 
-def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None = None, pick: dict | None = None,
+def fitting(times: dict | None = None, lt: dict | None = None, root: str = ROOT, too_big=None) -> dict:
+    """The full run's plan at the smallest target, from TARGET_MIN up in fifths of a minute, that is not too wide."""
+    if too_big is None:
+        import ci_precheck
+        too_big = ci_precheck.layout_too_big
+    target = TARGET_MIN
+    while True:
+        p = plan(target, times, lt, root=root)
+        if target >= MOST_MIN or not too_big(summary(p)["jobs"]):
+            return p
+        target = round(target + 0.2, 1)
+
+
+def plan(target: float | None = None, times: dict | None = None, lt: dict | None = None, pick: dict | None = None,
          win_target: float | None = None, root: str = ROOT) -> dict:
     """The matrices of a run: {"pytest", "demo", "realapp", "windows": [...], "jobs": [{"kind", "name", "minutes"}]}.
 
     ``pick`` (lane and catch-up runs): {"pytest": files (demo files too), "real": real-app test keys – ``pccheck`` /
     ``pccheckheavy`` / ``tour`` mean every Full / Heavy line / stop –, "windows": parts (WIN_PARTS) or True for all,
     "selftest": bool}; None =
-    everything (the full run)."""
+    everything (the full run). ``target`` None: TARGET_MIN, for a full run as much longer as it needs (``fitting``)."""
+    if target is None:
+        if pick is None:
+            return fitting(times, lt, root)
+        target = TARGET_MIN
     times = ci_groups.load_times() if times is None else times
     lt = load() if lt is None else lt
     win_target = target if win_target is None else win_target
@@ -685,7 +706,7 @@ def cover_problems(p: dict, root: str = ROOT) -> list[str]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--target", type=float, default=TARGET_MIN, help="minutes of work per job")
+    ap.add_argument("--target", type=float, default=None, help="minutes of work per job (else: as few as fit)")
     ap.add_argument("--table", action="store_true", help="several targets side by side")
     ap.add_argument("--json", action="store_true", help="the matrices as JSON (one line)")
     ap.add_argument("--fits", action="store_true", help="only: has a full run of this tree too many jobs? exit 3 = yes")

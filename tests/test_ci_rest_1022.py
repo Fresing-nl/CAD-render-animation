@@ -300,7 +300,9 @@ def a_real_piece(monkeypatch, tmp_path, capsys, plays, only="", pcc=(), round_=1
 
     def run(cmd, env, log, limit, ask=None):
         ids = env.get("FRESING_PCCHECK_ONLY", "").split(",")
-        secs, text, rows = plays[ids[0] if ids != [""] else os.path.basename(env["UITEST_OUT"])]
+        if "demobuild" in cmd:
+            ids = ["demobuild"]
+        secs, text, rows, *code = plays[ids[0] if ids != [""] else os.path.basename(env["UITEST_OUT"])]
         if ask:
             asked.append(ask)
         if rows is not None:
@@ -309,7 +311,7 @@ def a_real_piece(monkeypatch, tmp_path, capsys, plays, only="", pcc=(), round_=1
                 fh.write("Fresing Render PC check 0.2.0\n" + rows)
         took = limit if secs is None or secs > limit else secs
         now[0] += took
-        return None if secs is None or secs > limit else 0, took, text
+        return None if secs is None or secs > limit else (code or [0])[0], took, text
     monkeypatch.setattr(R, "run", run)
     monkeypatch.setattr(R, "install", lambda *a, **k: None)
     for k in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY", "FR_REACH_PARTS"):
@@ -368,6 +370,28 @@ def test_a_pc_check_line_that_failed_before_is_red(monkeypatch, tmp_path, capsys
 def test_a_pc_check_that_does_not_stop_is_ended_and_handed_over_whole(monkeypatch, tmp_path, capsys):
     code, log, left = a_real_piece(monkeypatch, tmp_path, capsys, {"a.one": (None, "[1/4] One …\n", None)}, pcc=[PIECE])
     assert code == 0 and left == [{"pcc": "full", "ids": PIECE["ids"]}]
+
+
+DEMO = {"pcc": "tour", "ids": ["tour.looks", "tour.demo"], "with": []}
+
+
+@pytest.mark.parametrize("round_, minutes, red", [(1, 6.0, False), (2, 6.0, False), (2, 19.0, True)])
+def test_the_demo_project_a_piece_makes_first_has_the_pieces_clock_too(monkeypatch, tmp_path, capsys, round_, minutes, red):
+    """Task 0988's build before the tour stop "Demo" had a limit of its own: a slow machine ended the piece with an error."""
+    code, log, left = a_real_piece(monkeypatch, tmp_path, capsys, {"demobuild": (None, "", None)}, pcc=[DEMO],
+                                   round_=round_, minutes=minutes)
+    assert (code, left) == ((0, [{"pcc": "tour", "ids": DEMO["ids"]}]) if round_ == 1 else (1, None)), log
+    assert bool(mt.failing_names(log)) == red == ("the demo project did not end in" in log)
+    assert ci_rest.out_of_time(log) == (["tour#1"] if round_ == 2 and not red else [])
+
+
+def test_a_demo_project_that_is_not_made_is_red_and_one_that_is_goes_on(monkeypatch, tmp_path, capsys):
+    rows = "[ OK ] tour.looks 1.0 s\n[ OK ] tour.demo 1.0 s\n"
+    for wrong in (0, 3):
+        plays = {"demobuild": (110.0, "", None, wrong), "tour.looks": (60.0, "RESULT 2/2\n", rows)}
+        code, log, left = a_real_piece(monkeypatch, tmp_path, capsys, plays, pcc=[DEMO])
+        assert left is None and code == (1 if wrong else 0), log
+        assert bool(mt.failing_names(log)) == bool(wrong) == ("was not made (exit code 3)" in log)
 
 
 def test_a_pc_check_line_that_hangs_is_named_in_the_new_piece(monkeypatch, tmp_path, capsys):

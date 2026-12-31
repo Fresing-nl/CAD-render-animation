@@ -239,13 +239,13 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
     p = L.plan()
     assert L.cover_problems(p) == []
     s = L.summary(p)
-    assert max(j["minutes"] for j in p["jobs"]) <= 8.05, s["longest"]          # task 1022: no piece over 8 minutes
-    assert s["wall"] <= 10 and s["jobs"] >= 80 and not _pre().layout_too_big(s["jobs"])        # the rule (task 0792)
+    assert L.TARGET_MIN == 8 and max(j["minutes"] for j in p["jobs"]) <= p["target"] + 0.05, s["longest"]    # task 1022
+    assert s["wall"] <= max(10, p["target"] + 1) and s["jobs"] >= 80 and not _pre().layout_too_big(s["jobs"])        # the rule (task 0792)
     assert sum(g["selftest"] for g in p["pytest"]) == 1
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
     for g in p["pytest"]:                       # plain: an XDIST_PLAIN file, a timer, or an item too long for 4 cores
-        assert g["xdist"] or g["minutes"] > (L.TARGET_MIN - L.PYTEST_START) / L.XDIST_SLOWDOWN \
+        assert g["xdist"] or g["minutes"] > (p["target"] - L.PYTEST_START) / L.XDIST_SLOWDOWN \
             or any(L.plain_reason(f) for f in g["files"].split()), g
         if g["xdist"]:
             assert not any(L.plain_reason(f) for f in g["files"].split()), g
@@ -1894,6 +1894,21 @@ def test_when_a_layout_has_too_many_jobs():
     assert 178 == 2 * (P.SLOTS - P.MERGE_RESERVE) // 5    # n = 2 x (slots - reserve - 2 n): from the two numbers alone
 
 
+def test_pieces_grow_by_themselves_when_new_tests_make_a_run_too_wide():
+    """Task 1022: five tasks had raised the pieces' length by hand after a run with too many jobs had turned finished work
+    red (0848 … 0870d, 1004). A third more tests: still a run that fits, its pieces no longer than they must be."""
+    L, P = _layout(), _pre()
+    now = L.plan()
+    times = _groups().load_times()
+    more = {"pytest_files": {f: v * 1.33 for f, v in L.usual(times["pytest_files"], times["pytest_history"]).items()}}
+    p = L.plan(times=more)
+    assert now["target"] < p["target"] <= L.MOST_MIN and L.cover_problems(p) == []
+    assert not P.layout_too_big(L.summary(p)["jobs"]) and max(j["minutes"] for j in p["jobs"]) <= p["target"] + 0.05
+    assert P.layout_too_big(L.summary(L.plan(round(p["target"] - 0.2, 1), times=more))["jobs"])        # no longer than it must be
+    assert L.fitting(too_big=lambda n: "always")["target"] == L.MOST_MIN                                # it ends
+    assert L.plan(pick={"pytest": ["tests/test_ci_rest_1022.py"], "real": [], "windows": ()})["target"] == L.TARGET_MIN
+
+
 def test_ten_tasks_building_each_get_a_full_runs_jobs():
     """Task 0583s, in 0583a's terms: with other full runs going, a work-in-progress full run still runs wide (task
     0583d: ~125 jobs a run – two others beside it; lane runs, a few jobs each, fit beside them)."""
@@ -2271,16 +2286,16 @@ def test_long_files_run_two_at_a_time():
     L = _layout()
     assert 'each -n "$WORKERS"' in _workflow_text()
     p = L.plan()
-    longest = L.TARGET_MIN - L.SETUP["pytest"] - L.PYTEST_START
     duo = [g for g in p["pytest"] if g["workers"] == L.DUO_WORKERS]
     assert len(duo) >= 10
     for g in p["pytest"] + p["demo"]:
         assert g["workers"] in (1, 2, 4) and g["xdist"] == (g["workers"] > 1), g
     for g in duo:
         assert not g["selftest"] and not any(L.plain_reason(f) for f in g["files"].split()), g
-        assert g["minutes"] <= round(L.TARGET_MIN, 1), g
+        assert g["minutes"] <= p["target"], g
     assert L._xdist_span([4.0, 4.0], 2) == max(4.0 * 2 / L.DUO_SPEEDUP, 4.0 * L.DUO_SLOWDOWN)
     assert L._xdist_span([4.0, 4.0, 1.0], 2) > L._xdist_span([4.0, 4.0], 2)           # a third file waits
+    longest = L.TARGET_MIN - L.SETUP["pytest"] - L.PYTEST_START          # a few files picked: never longer pieces
     # made-up times: which file goes where
     root_files = _groups().test_files()
     demo = set(_groups().demo_files(root_files))
@@ -2413,7 +2428,7 @@ def test_the_locations_test_starts_with_the_first_starts_own_folders():
     assert '"fresing_locations.json"' in runner[at:runner.index("if key ==", at + 10)]
 
 
-def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
+def test_learning_hub_pc_check_line_is_six_lines_over_every_stop(monkeypatch):
     """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once and
     make every project once (task 0879b: dealt out in turn); Windows leaves all six out as it left the one."""
     sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -2430,6 +2445,13 @@ def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
     assert sorted(f"tour.{st.id}" for mine, _sets in parts for st in mine) == sorted(i for i, _ in L.tour_stops())
     assert sorted(s for _mine, sets in parts for s in sets) == sorted(tour.SETS)
     assert all({st.set for st in mine} <= set(sets) for mine, sets in parts)
+    # task 1022: dealt out by the sets' seconds: no part much longer than the others, and a new set moves no other
+    cost = [sum(W.TOUR_SECS.get(s, W.TOUR_NEW_SECS) for s in sets) for _mine, sets in parts]
+    assert max(cost) <= 1.15 * sum(cost) / len(cost), cost
+    monkeypatch.setitem(tour.SETS, "a_new_set", next(iter(tour.SETS.values())))
+    now = [W._tour_make_part(k)[1] for k in range(1, len(ids) + 1)]
+    assert sorted(len(set(b) - set(a)) for (_m, a), b in zip(parts, now)) == [0, 0, 0, 0, 0, 1]
+    assert all(set(a) <= set(b) for (_m, a), b in zip(parts, now))
 
 
 # ------------------------------------------------------- task 0654: every task number, never a second version claim
