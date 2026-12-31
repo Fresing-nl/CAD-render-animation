@@ -11,6 +11,7 @@ At a side (``Draw(v, "side")``) across = along the vehicle, x. ``over(a, b)`` = 
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -201,9 +202,8 @@ class Draw:
 
     def _bend(self, p, over):
         V, N, T = self.bent(p.V, p.N, p.T, over)
-        q = Part(p.name, p.mat, V, T, N, p.node, p.lamp)
-        q.zone = p.zone
-        return self._side(q)
+        # After bending, a surface of revolution no longer has a straight axis.
+        return self._side(replace(p, V=V, T=T, N=N, uv=None, spin_axis=()))
 
     def fix(self, *parts, at=(0.0, 0.0), out=0.0, over=None, turn=None, lamp=""):
         """Shapes that keep their form, set at a place on the surface."""
@@ -221,9 +221,7 @@ class Draw:
     def _side(self, p):
         if self.look != "side":
             return p
-        q = Part(p.name, p.mat, p.V[:, [1, 0, 2]], p.T[:, ::-1], p.N[:, [1, 0, 2]], p.node, p.lamp, uv=p.uv)
-        q.zone = p.zone
-        return q
+        return p.moved(((0, 1, 0), (1, 0, 0), (0, 0, 1)))
 
     def bent(self, V, N, T, over=None):
         V, N, T = np.asarray(V, float), np.asarray(N, float), np.asarray(T, int)
@@ -341,9 +339,7 @@ def squeezed(parts, most, off):
             if e > 0:
                 if not len(F):
                     continue
-                q = part(p.name, p.mat, P, F, 40, p.node)
-                q.lamp, q.zone = p.lamp, p.zone
-                p = q
+                p = p.remeshed(P, F, 40)
         out.append(p)
     if triangles(out) > most:                                                  # still too many: the smallest go, never a lamp
         size = lambda p: np.linalg.norm(np.ptp(p.V, 0))                                                                # noqa: E731

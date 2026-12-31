@@ -171,12 +171,57 @@ each single part under More.
 
 # 0904d – Turnouts and crossings, all kinds, that move
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on b, and p's part 2 · **Area:** new `core/rail_points_shapes.py`, `blender/rail_points.py`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, his OK 30 Dec · **Area:** new `core/rail_points_shapes.py`, `blender/rail_points.py`
 
 Every kind of p's part 2 in b's look: tapered blades that lie against the rail, frog, check rails, long sleepers, rods, machine with its cover, hand lever with its weight, lantern, heaters. **They move:** one joint a turnout (0 – 100 %), a step on the time line, set by itself for a train's way (0905e). Turntable and traverser turn and slide with what stands on them. **Pictures and a clip for his OK:** a scissors crossover and a double slip from close by, blades going over.
 
 **Lead, 28 Dec – can start from `main` (his OK on 0904b is there):** read `tasks/0904/RAIL-API.md`, `LOOK-API.md`, `REF-track.md` part 2. He wants **all** kinds, and does not know the names: every kind gets a plain name, one sentence "what it is for" and a picture, for 0904c's page. Tracks cannot be drawn in the app yet (0904c): make shapes, joints and
 the step's core with a scene of 0904a's; the button comes with 0904c. Hand-over note `tasks/0904/POINTS-API.md`. Beside you runs 0904f (masts over turnouts are his).
+
+**Report (28 Dec 2026).** Built; the pictures and the clip wait for his OK: `tasks/0904_page/d/index.html`. How the next tasks use it:
+`tasks/0904/POINTS-API.md`. Nothing to see in the app yet (0904c makes the page), so no version, guide, tour stop or PC-check line.
+
+- **Kinds:** 16, each with a plain name, a sentence what it is for and a picture (`core/rail_kinds.py`): turnout, fast turnout (its point moves too), wye, three-way,
+  crossover, scissors crossover, crossing, single and double slip, tram turnout, two tracks slid into each other, turntable, traverser, derailer, expansion joint,
+  buffer stop (six sorts). They stand for all rows of `rail_types.POINTS`. **Left out:** a turnout where two gauges part (very rare; `RT.LATER`).
+- **Drawn:** blades that lie against the rail, frogs, check rails, plates, long sleepers, rods in a hollow of the stones, machine, hand lever with its weight, lantern, heating;
+  stones between it all; the street's paving with its grooves; the pit of a turntable, also dug in the terrain.
+- **They move:** a value from 0 to 1 per drive (a turntable an angle, a traverser metres), keyed on the time line, or one of the app's own joints (0 – 100 %), or
+  set by itself for a train's trip (`ride_keys`, from 0905's drive). No Python while it plays or renders. What stands on a bridge moves with it.
+- **Tested:** a calculated wheel rolls over every kind, straight and bent, both ways: no flange touches, no gap is too wide; a blade set wrong is noticed. No sleeper in
+  another, every thing a closed body, the choices, the joint, keys, undo and loading. Eight rounds, 1,000 random steps with undo, in the real Blender: no fault, no crash. (One earlier round, on the unfinished code, stopped once in `set_points` with "no tracks" while things still stood there; it never came back and its cause was not found.)
+- **Measured** (4-core web machine, no graphics card, beside 25,000 objects): one turnout 0.2 s, a scissors crossover 1 s, a net with 68 turnouts and crossings on 18 km
+  27 s, once (11 s of it the drawing; it was over 100 s before `Line.locate` was made quicker). A frame when one ordinary part moves 71 – 84 ms, one turnout going over 92 ms, 60 of them 94 ms.
+- **Changed in others' files:** 0904a's `rail_types`, `rail_points`, `rail_net` (moving frog, expansion joint, gauntlet track), `rail_bed` (pit, ground under paving), `rail_line` (`locate`
+  quicker, the same numbers); 0904b's `rail_track`, `rails.py`.
+- **Not there:** a big net is laid again as a whole after every change of one turnout (11 s for 68; 0904c will notice it while drawing). Small dents in the stones where a turnout begins.
+- **Not done:** no photo of a real turnout was laid beside the pictures; he judges by eye. No independent tester: the brief asked for none.
+- **Model:** Opus, High: right.
+- **Runs:** two full runs. The first had one red test, `test_rail_shapes`: it counted the sleepers that lie in a turnout's stones as missing; the test was wrong, not the drawing. The second (8fa0bb32a, with that test corrected) is green; its piece 67 hung while it fetched the code and was run once more alone.
+- **His page** is also at https://claude.ai/artifact/64jv8W2VHtHT8oSLphNrWN (only he can open it).
+
+**Report, 30 Dec 2026 – his OK ("Good, now or later more variations for different areas of the world": 0904h), and what was mended after it.**
+
+- **Two trains in a row** (second AI, 0976e): keys were worked out per train, so the second train's took the first one's away and the blades moved under it. Now all trains of
+  the film go into one call (`ride_keys(scene, trips)`, `core/rail_meet.py`); two trains at one place at the same time are said in words. **0905e2 must call it that way**: `POINTS-API.md`.
+- **Found with it:** a turntable turned the short way with a hard start while the train on it turned the long way softly – up to half a turn apart. Now they turn as one.
+- **In the app since 0904c:** `main` merged, and its example looked at. **Mended there:** beside a dam the edge of a turnout's stones hung in the air (up to 0.64 m, worst
+  under the point machine); now it runs into the ground. A test measures it.
+- **No button sets a turnout yet:** the page has only the row that picks which turnout it is. Setting it, moving it on the time line, and lever, lantern or buffer stop are
+  there for the other tasks to call (`POINTS-API.md`), not for him to click. A brief for that is the lead's; the guide says "comes with a later update".
+- **Measured** (4-core web machine, the example: 6 tracks, 1.7 km, 4 turnouts): letting go of a dragged track 1.1 – 1.4 s (0904c measured 0.8 s with the plain turnouts), first drawing 4.3 s.
+- **Tested here:** the rail tests, the page's 23 clicks in the real app, the PC-check line, guide and function list. The app's example picture in the guide is new.
+- **For 0904h's page** (second AI, 0992m, on the pictures): the four slips and crossovers from straight above at one scale; light on the drive-side blade; hand lever and rod in one picture;
+  the grooves of a square crossing and a tram turnout from close by; buffer stops also from behind.
+- **With 0904g (bridges, tunnels, walls) on one track:** its finished, green branch is merged in here (it is ahead in the queue; both changed how a track is drawn). Looked at together: a
+  turnout's stones hung out under the deck, and on open timbers they floated. Now they stay in the trough, in the tunnel and behind the wall, and a steel bridge gets a deck with stones where
+  a turnout lies on it, with a sentence that says so (`rail_works.Site.stones`). Tested for every kind of bridge, tunnel and wall. **Queued only when 0904g is on `main`.**
+- **Runs:** five full runs. The third (52791880474), the merge with the mends: 170 of 171 jobs green at once, no test red; piece 45 ran into its 19 minutes three times over
+  `test_train_frame.py`, which takes as long without this task. The fourth (52816651677), with that test cut and 0904g in it, was green (piece r42 once more alone: a slow machine).
+  While it waited for 0904g, 1027 landed the same cut in seven files: a conflict in the test. `main`'s way is taken, this task's own files `test_train_drawn_1 … 4`
+  and their recorded times are gone on purpose (queued with `--as-merged` for that; 1027's seven files check all 83 sorts); hence the fifth, on the merge.
+  The fifth (52866346042, 56c380e4ce) is green; its piece r45 once more alone: the render-server test found the server still tidying up, here 25 of 25.
+  0904g landed with 0.2.741; no conflict with `main`.
 
 # 0904e – Level crossings
 

@@ -6,6 +6,7 @@ New lines of this area go at the end of this file with the next free ``order=`` 
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import time
@@ -461,17 +462,52 @@ def panel_side_look(ctx):
 
 # Task 0583d: the Learning hub's check was one line of 7.4 min on GitHub (the longest of the PC check). It is six lines
 # now – each makes a sixth of the projects and does Go and the number check of their stops; together they make every
-# project once and try every stop, as the one line did. Task 0879b: the projects are dealt out in turn, no longer cut by the
-# stops' order – neighbours are alike (the sea, the ground, the cables), so part 3 had 304 s of making and part 6 38 s.
+# project once and try every stop, as the one line did. Task 0879b: whole sets are dealt out, no longer the row of stops.
 TOUR_MAKE_PARTS = 6           # four parts took 50–290 s on a web machine (the sets differ a lot): six
+# Task 1022: dealt out by the seconds each set takes (made + its stops' Go; TOUR_SECS below), no longer every sixth: that
+# gave 120 to 410 s a part, and one new set moved all those behind it. A set not listed here counts as TOUR_NEW_SECS and
+# goes where the least is; it moves no other. Each part prints its sets' seconds (TOUR_SET_SECS in GitHub's log).
+TOUR_NEW_SECS = 15.0
+TOUR_SECS = {                 # a web machine, 31 Dec 2026, three programs side by side: GitHub takes about 0.7 of it
+    "air": 5, "atc": 1, "ball_ends": 4, "basics": 1, "beach_waves": 40, "bg_workshop": 4, "bodies": 13,
+    "cable_run": 85, "cablelift": 53, "cables": 6, "cams": 3, "car_parks": 9, "chains": 3, "clash": 5,
+    "coolant": 3, "copies": 2, "copy": 3, "crane": 33, "crane_setup": 17, "cutaway": 1, "cylinder": 4,
+    "decals": 4, "deck_cranes": 9, "doublearm": 9, "drive": 3, "drive_sea": 20, "drums": 5, "faces": 13,
+    "film": 1, "film_shots": 6, "findjoints": 4, "fine_sea": 13, "finishes": 7, "flex_avoid": 13,
+    "flex_drawn": 14, "float": 18, "float_hits": 166, "free_way": 3, "from_project": 5, "gantry": 6,
+    "ground_cut": 18, "ground_drag": 12, "groundcables": 11, "hoses": 4, "house": 3, "import": 2,
+    "into_sea": 18, "lamps": 4, "lay": 18, "lay_film": 11, "leave_out": 3, "libraries": 2, "lifting": 94,
+    "lifting_make": 37, "lifting_mixed": 17, "lifting_mixed_beam": 10, "lifting_steel": 7,
+    "lifting_two_hooks": 18, "lifting_wrap": 16, "lifting_wrap_across": 6, "lifting_wrap_spreader": 24,
+    "linkage": 4, "liquid": 38, "liquid4": 74, "liquid5": 34, "liquid_lab": 23, "looks": 13, "made_chains": 5,
+    "maker": 6, "maker_doors": 24, "maker_generate": 7, "maker_presets": 3, "marine": 3, "marks": 2,
+    "measure": 1, "mesh": 2, "mill": 6, "moving_cable": 10, "moving_water": 16, "multi_lift": 55,
+    "multi_sea": 10, "multi_window": 12, "operator": 8, "outdoor": 12, "outdoor_beach": 12,
+    "outdoor_buildings": 5, "painted": 3, "parts": 8, "paste_across": 7, "pattern": 2, "people": 5, "place": 2,
+    "platforms": 5, "print_model": 10, "productvideo": 3, "props": 2, "rail_tracks": 8, "rail_works": 7,
+    "ready_joints": 3, "ring_lift": 3, "road_interchange": 16, "road_junctions": 10, "road_shapes": 21,
+    "road_vehicles": 58, "rotary4": 11, "rotary5": 8, "sea_cable": 12, "second_end": 11, "sequence": 1,
+    "sequenceframe": 3, "served": 8, "ship_at_sea": 17, "ship_own_cranes": 4, "shots": 1, "sits_on": 1,
+    "slot": 25, "soil": 27, "soil_look": 19, "spool": 6, "stand": 2, "swashplate": 4, "swivel": 5,
+    "tensioner": 7, "test_drive": 6, "toolpath": 22, "tools": 2, "tracks": 4, "tracksets": 13, "trackstones": 7,
+    "trailers": 100, "transporters": 19, "under_water": 16, "update": 6, "vehicle_drive": 12,
+    "vehicle_presets": 20, "vehicle_ride": 7, "vehicle_tyres": 3, "vehicles": 3, "vessel": 98,
+    "vessel_work": 14, "wading": 133, "water": 5, "waycover": 4, "waycover2": 4, "weather": 22, "welds": 6,
+    "winch": 4, "winch_sea": 43, "workshop_crane": 2, "workshop_garage": 4, "workshop_jibs": 8}
 
 
 def _tour_make_part(k: int):
-    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: every sixth set, in the order of
-    their first stops (sets no stop lives in come last), and all the stops that live in them."""
+    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: whole sets, the longest first into
+    the part with the least so far, and all the stops that live in them (sets no stop lives in are dealt out too)."""
     from ...blender import tour
     stops = list(tour.STOPS)
-    sets = tuple(dict.fromkeys([st.set for st in stops] + list(tour.SETS)))[k - 1::TOUR_MAKE_PARTS]
+    order = list(dict.fromkeys([st.set for st in stops] + list(tour.SETS)))
+    known = sorted((s for s in order if s in TOUR_SECS), key=lambda s: (-TOUR_SECS[s], s))
+    load, part = [0.0] * TOUR_MAKE_PARTS, {}
+    for s in known + [s for s in order if s not in TOUR_SECS]:
+        part[s] = i = load.index(min(load))
+        load[i] += TOUR_SECS.get(s, TOUR_NEW_SECS)
+    sets = tuple(s for s in order if part[s] == k - 1)
     return [st for s in sets for st in stops if st.set == s], sets
 
 
@@ -487,10 +523,11 @@ def _tour_make(ctx, k: int):
     ctx.metric("make", time.time() - t0, "s")
     _check(not out["errors"], "; ".join(f"{tour.SETS[s].title}: {v}" for s, v in out["errors"].items()))
     _check(set(out["files"]) == set(sets), f"made {len(out['files'])} of the {len(sets)} projects")
-    bad = []
+    bad, secs = [], dict(out["seconds"])
     for st in stops:
         from .. import runner
         runner.check_cancel()
+        t1 = time.time()
         tour.open_set(folder, __version__, st.set)
         try:
             warnings = tour.apply(st, bpy.context.scene)
@@ -499,6 +536,8 @@ def _tour_make(ctx, k: int):
             st.check(bpy.context.scene)
         except Exception as exc:  # noqa: BLE001 - every stop is tried; the failures are listed
             bad.append(f"{st.number}. {st.title}: {exc}")
+        secs[st.set] += time.time() - t1
+    print("TOUR_SET_SECS " + json.dumps({s: round(v, 1) for s, v in secs.items()}), flush=True)
     _check(not bad, " | ".join(bad[:4]))
     return f"{len(out['files'])} projects and {len(stops)} stops in {time.time() - t0:.0f} s"
 
@@ -577,6 +616,75 @@ def tour_go_shows(ctx):
     _check(hasattr(bpy.ops.fresing, "tour_test") and "OK / Problem" in ops_tour.FRESING_OT_tour_test.bl_label,
            "Help has no Test the app – OK / Problem… entry")
     return f"web 3D file in {time.time() - t1:.0f} s, {len(live)} look stops with Live preview, all in {time.time() - t0:.0f} s"
+
+
+@line("panel.ai_link", "The link for your own AI app: only this PC, only with its code, only what the project allows", "0.2.743",
+      what="The link is opened for a moment and a test program asks through it, as an AI app would. Without the right code "
+           "it is turned away. At No AI every question is refused, at Text only a picture is refused, and a change waits "
+           "on its card and changes nothing. Then the link is closed and nothing listens any more", order=2355)
+def panel_ai_link(ctx):
+    import tempfile
+    import threading
+
+    import bpy
+
+    from ...blender import ai_level, helper_link, workspaces
+    from ...blender import review_proposals as P
+    from ...core import helper_link as core
+    from ...core import helper_tools as H
+    scene = ctx.fresh(CRANE_A)
+    workspaces.use_all(scene)
+    _check(not helper_link.is_open(), "the link is open before this test opened it")
+    said, failed = [], []
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "ai_link.blend"))
+        scene = bpy.context.scene
+        was, helper_link.S["folder"] = helper_link.S["folder"], os.path.join(folder, "link")
+        try:
+            why = helper_link.start()
+            _check(not why, why)
+            door = helper_link.S["door"]
+            door.wait_s = 0.2
+
+            def asked(work):
+                """``work`` in a thread, as another program; the link is looked at here, as the app's timer does."""
+                def run():
+                    try:
+                        said.append(work())
+                    except Exception as exc:  # noqa: BLE001 - told below
+                        failed.append(exc)
+                t = threading.Thread(target=run, daemon=True)
+                t.start()
+                end = time.time() + 30.0
+                while t.is_alive() and time.time() < end:
+                    door.poll()
+                    time.sleep(0.002)
+                _check(not failed, f"the test program could not ask: {failed}")
+                _check(not t.is_alive(), "no answer from the link within 30 s")
+                return said.pop()
+
+            _check(asked(lambda: core.knock(door.port, b'{"hello": "a guess"}\n')) == b"",
+                   "a program without the code got an answer")
+            client = core.Client(door.folder, "PC check", alive=lambda _pid: True)
+            for level, tool, args, want in (
+                    (H.NO_AI, "model_summary", {}, "No AI"), (H.TEXT, "view_picture", {}, "Text only"),
+                    (H.TEXT, "find_parts", {"words": "boom"}, "BOOM"), (H.TEXT, "hide_parts", {"parts": ["COVER"]}, P.WAITING)):
+                ai_level.write(level, True, "2026-12-01")
+                t0 = time.perf_counter()
+                got = asked(lambda: client.call(tool, args))  # noqa: B023 - asked at once
+                if tool == "find_parts":
+                    ctx.metric("a question through the link", (time.perf_counter() - t0) * 1000.0, "ms")
+                text = " ".join(b.get("text", "") for b in got["content"])
+                _check(want in text and len(got["content"]) == 1, f"{tool} at {level}: {text[:200]}")
+            _check(len(P.waiting()) == 1 and not any(o.hide_render for o in scene.objects if o.name.startswith("COVER")),
+                   "the change did not wait on its card")
+            client.close()
+            port = door.port
+        finally:
+            helper_link.stop()
+            helper_link.S["folder"] = was
+        _check(core.knock(port, b"") is None, "the port is still open after the link was closed")
+    return "a stranger turned away, No AI and Text only refused, a change waited on its card, closed again"
 
 
 @line("panel.addon_guard", "A program that lets others in: the app warns and the Client view stays off", "0.2.613",

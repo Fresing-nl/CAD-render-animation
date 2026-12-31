@@ -555,9 +555,13 @@ file holds the name of the Windows user who saved it last, so that a colleague c
 **A separate table:** change the **name** and save. The old table stays as it is, and slings made from it are never
 offered the new one as a newer version.
 
-**A table made outside the app** (the .json file) must say its units: `"units": {"mass": "t", "length": "m"}`, with t, kg or lb
-and m, mm or ft. The app shows and saves tonnes and metres. A table without units is refused, and so is a load that
-cannot be right for the sling's size (500 t on a strap of 40 × 6 mm: that was kg).
+**A table made outside the app** must give one mass unit (t, kg or lb) and one length unit (m, mm or ft) in the .json file,
+for example `"units": {"mass": "kg", "length": "m"}`. Repeating a unit is fine. If two units disagree, the app names both
+and leaves the table out of the picker. Slings from that version stay in place with grey checks. Correct the file, click
+**Refresh** under **8 Lifting plan > Equipment** and pick the size again to update the saved load limit.
+
+The app shows and saves tonnes and metres. It also refuses missing units and loads that cannot be right for the sling's
+size, such as 500 t on a strap of 40 × 6 mm.
 
 A warning under the list (a WLL in another colour than EN's) is there to check that everyone on site knows your code; a
 row that is wrong is marked in red and nothing is saved until it is right.
@@ -727,10 +731,17 @@ block when they are odd. The AT-100's hook block hangs in 14 falls over 7 head a
 **What the plate says, the rope carries.** Every crane of the library has as many falls, a winch and a rope as a real crane
 of its size: falls x line pull, less the friction of the sheaves, is at least the load on the hook block's plate, and the
 rope breaks at 4.5 times the line pull or more. The largest hang on **two ropes** from two winches side by side: AT-500,
-CC-750 and CC-1600, each with 26 falls per rope (52 in all). On the boom's upper side the rope runs over guide rollers.
+CC-750 and CC-1600, each with 26 falls per rope (52 in all). As the boom moves, the rope leaves the
+current layer on the drum and follows the grooves of the guide rollers. On a loader crane a second roller at the
+tip brings the rope back to the head sheave when the arm folds.
 
-A crane placed with an older version keeps the rope it has; its line pull then reads "not checked". Remove it and place it
-again to get the new falls. (Cranes from before the reeving keep their rope in one piece until you press **Reeve the rope**
+**Saved cranes keep their wheels and rope.** To get the larger wheels and the moving contact points, remove the
+crane and place it again. **Reeve the rope** alone leaves the original wheels in place. Check the hook block
+has room to pass the carrier, truck bed and outriggers before lowering it. The hook can reach the ground
+in the drawing even where the truck stands in its way.
+
+If a crane was placed before its number of falls changed, its line pull reads "not checked". Remove it and
+place it again to get the new falls. (Cranes from before the reeving keep their rope in one piece until you press **Reeve the rope**
 under Equipment.)
 
 **Line pull (C10)** = gross load / (total falls × E). Work out the reeving efficiency E for **one rope**.

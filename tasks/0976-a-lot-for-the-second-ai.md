@@ -103,6 +103,55 @@ Look through every ship and boat on `main` for both. A hull has no hole at any l
 
 ## Reports
 
+### 0979 – Five faults fixed, clearance findings for the lead
+
+Resumed on the wider brief and merged main through e03e47e09 (0974 included).
+All five tests in `tests/test_vehicle_faults.py` failed before and pass after.
+[Before and after](0979/compare.png) shows projections of the generated meshes.
+Grey shows the rest position. The crew cab row uses the joined model, the mixer row the Blender turn, and the wheel row culls back faces.
+
+- Forklift doors turned inwards. Both now turn out about the rear edge, including the open choice.
+- Truck and van rims leaned away from the seat. The tilt and steering axes now agree. The two early designs in `designs/truck_draft.py` and `designs/van_draft.py` build their own wheels and needed the same change.
+- With a crew cab and swap body the joined rear cab hinge was at x = −9.285 m instead of −0.5 m. The scene keeps the first pivot, so the centre seal could travel with the cab. `bodies/swap.py` now gives the trailer kit's complete leaves their existing truck keys at source. Saved door choices and the truck's 262° travel stay the same. No change to assembly or file format.
+- A quarter turn of the mixer drum translated all coordinates 90 m in the core. Blender used the vertical axis for a tuple. Both now use the given direction. In `bodies/_special.py` the local chute hinge also had to travel with its parts.
+- All Light rim triangles faced in. The profile now runs the other way. `kit.py` also orients closed profiles, including brake discs and beacons, and cab simplification handles inverted four-face remnants. `machine_parts/bodies.py` retains the forklift wheel cutouts at Light, removing a 341 mm overlap. `bake.py` invalidates the old geometry cache.
+
+**Open part of the brief.** The 5 mm rule is not met across the catalogue. [Measurements](0979/contacts.md) list 30 Light and 43 Near designs. This includes solid representations of sleeves and pins as well as contacts such as the regional bus door against its mirror. Reworking bus, trailer and machine mechanisms goes beyond the five fixes. Please separate the joints that should overlap from the shapes needing changes before accepting the clearance requirement.
+
+The automated sweep uses all 146 designs at seed 3, Light, ten steps per moving hinge or slide. It checks for duplicate hinge definitions before joining and signed volume on closed parts. Each child is measured against its immediate parent in their common frame. It samples vertices, so it cannot exclude edge-only crossings or an inverted island inside a larger joined mesh. The 30 remaining Light cases matched main at e03e47e09. These are explicit expected failures after checking for new or deeper contacts. Run with `--runxfail` for the strict result. I also ran a separate Near diagnostic over the same list. No negative total volumes remained on closed parts in either sweep.
+
+Codex (GPT-6, exact variant and effort unavailable). The five fixes fit Medium. I would use High for the clearance work.
+
+Precheck passed. Local tests of the five faults, mixer, bodies, chassis and cabs passed (158). The sweep with the five faults gave 121 passes and 30 expected failures. The first full run 52589574658 found one more issue. The town crew cab's simplified arch flare cut into the tyre by 4.54 mm at −30°, above the 4 mm limit. I tightened the simplification tolerance on that cab family only. The 21 town and site checks passed after narrowing the change. The recorded Near contact depths are unchanged.
+
+[Full run 52599075467](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52599075467) on f252ea5 passed the vehicle checks including suite 70. One unrelated timing test failed in [Linux suite 76](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52599075467/job/162762626271). `test_auto_joints.py::test_stress_model_steady` took 11.15 scaled seconds against 10.0. Locally it passed on 11,228 parts at 3.20 scaled seconds and +119 MB. GitHub refused the failed-job rerun (HTTP 403). Please rerun the failed jobs on that run. No timing limits changed. The 5 mm findings above still need the lead's decision.
+
+#### After train run 52656725927
+
+Merged main through 421334144. Reproduced the 0891b forklift failure at the first of ten steps. The nearest point went from 533 to 429 mm from the centre. With the corrected sign it goes to 541 mm. Both rear-hinged doors now swing out 75°, and the open choice turns the driver's door +72°. Raised the closed cab module's shape version for cached models.
+
+On the 3.5 t cab the handle is at the front and both hinge blocks are at the rear. The pane seals travel with the glass. The perimeter rubber stays around the fixed opening. The drawing's hinge pins are staggered, so the single upright pivot at x = −1.395 m remains an approximation.
+
+The second door in `places.py` is correct. Its hinge is in front, so −75° swings the left door out. The detailed 17 m telehandler has a rear hinge that leans with the wall, so +95° is correct. The test discovers door-equipped places through the machine registry and checks both the ten-step swing and the open choice across seven kinds and 21 sizes in total. The separate 17 m drawing gets its own ten-step check.
+
+Precheck passed. Locally 27 vehicle fault checks and the 0891b open-door case passed. The Light sweep gave 116 passes and the same 30 expected failures listed above. The clearance question remains open. Codex (GPT-6, exact variant and effort unavailable). Medium fits this follow-up.
+
+One [full run 52667261755](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52667261755) after the return, green on 57405cd78. READY FOR THE LEAD: 0979 on `task/0979-vehicle-faults`.
+
+#### After train 0.2.738
+
+Merged main through 49d75141f. Repeated the failure in `diesel_fast` with 4.005 m at Close and 3.95827 m at Near, a difference of 46.7 mm. The locomotive uses the aerial in `trains/cab_box.py`. The passenger cab drawing in `trains/cab_rail.py` also lost height on some builds.
+
+`trains/_look.within` uses `coarse.ladder` to remove points in stages. It could fold the top onto the slope. Capped profiles now carry their axis through moves and mirrors. The train and vehicle kit thinners can remove points around each end ring but cannot move them onto another ring. The original outward winding, 30 mm limit and triangle budgets stay in place.
+
+[Heights before and after](0979/heights.md) for 13 train cab builds and 62 individual profiles. The diesel aerial now reaches 3.977 m at both Near and Light, up from 3.950 m. Under fixed thinning targets, 16 profiles lost height at Near and 22 at Light before the fix. All kept their height afterward.
+
+Local checks passed. 275 in `test_train_frame.py` and `test_trains*.py`, 18 in `test_train_looks.py`, 149 in the two 0979 files with the same 30 expected clearance failures, and precheck. All six new axis and level cases failed with end protection disabled. Codex (GPT-6, exact variant and effort unavailable). Medium fit this follow-up.
+
+[Run 52805799656](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52805799656) passed the train tests but my axis lookup rejected the concrete pump’s `-y` in five truck tests. Reproduced locally, then made the axis follow the same branches as the mesh and added Near and Light coverage for `-y`. No change to how the pump places its fittings. After the fix, all 151 truck frame tests passed, plus 133 in the special truck bodies, vehicle faults and diesel train case together.
+
+[Corrected run 52814158542](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52814158542) on cb4cac560 passed the pytest suites, including both truck suites, but the overall verdict is red. [Linux 44](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52814158542/job/163485156233) passed its pytest verdict and timed out at 19 minutes during the packaged self-test. [Windows update](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52814158542/job/163486631703) failed at stop d with `(77, False)`, the missing lock also reported in task 1003. GitHub refused both the failed-jobs rerun and individual job reruns (HTTP 403). Please rerun failed jobs on this run before queueing. No installer or CI changes.
+
 ### 0981 – Move selected to group counts each part once
 
 - **Fix.** “Move selected to group…” uses the same selection walk as “Put selected in.” With a cover subassembly, its plate and three screws (one hidden and one linked copy), the old code reported seven for four. It now reports four in either selection order. “Put ticked in group” reports three for the three matching screws. The test checks which objects actually changed group, and the guide and What's new describe the count.

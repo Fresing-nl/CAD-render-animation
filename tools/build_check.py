@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict, replace
+from functools import lru_cache
 import itertools
 import json
 from pathlib import Path
@@ -69,7 +70,14 @@ def _mobile(name):
     return limits, state
 
 
-def _reeve(layout, data, falls, motions, parts):
+@lru_cache(maxsize=32)
+def _layers(falls, diameter, radius, width, travel):
+    from fresing_render.core import lifting_reeve as rv
+    spec = rv.Reeving(falls, 0., 0., 0., 0., diameter, radius, width)
+    return rv.drum_table(spec, travel)
+
+
+def _reeve(layout, data, falls, motions, parts, *, mesh=True):
     """Same frames and drawing as blender/lifting_rope, without a scene."""
     from fresing_render.core import lifting_reeve as rv
     from fresing_render.core.vehicles import kit
@@ -90,11 +98,20 @@ def _reeve(layout, data, falls, motions, parts):
     H, D = frames["head"], frames["drum"]
     dh = H[:3, :3].T @ (D[:3, 3]-H[:3, 3])
     hd = D[:3, :3].T @ (H[:3, 3]-D[:3, 3])
+    rd = spec.drum_r + spec.rope_d/2
+    live = bool(data.get("head_centre"))
+    if live:
+        travel = hoist["limits"][1] / 1000
+        table = _layers(spec.falls, spec.rope_d, spec.drum_r, spec.drum_w, travel)
+        down = (H[:3, 3] - frames["block"][:3, 3]) @ H[:3, 2]
+        rest = (hoist["point"][2] - layout.hook_point[2] - data["block_above_hook"]) / 1000
+        rd = max(rd, np.interp(down - rest, table.hoist, table.outside) - spec.rope_d/2)
     wheels = [(i, (p.V.min(0) + p.V.max(0))/2) for i, p in enumerate(parts)
               if p.name.endswith(("SHEAVE", "GUIDE ROLLER", "WINCH DRUM"))]
     ropes = []
     for k in range(spec.ropes):
-        drawing = rv.path(spec, dh, hd, rope=k)
+        # --source can point to a checkout from before moving contacts.
+        drawing = rv.path(spec, dh, hd, drum_out=rd, rope=k, frames=frames) if live else rv.path(spec, dh, hd, rope=k)
         path, contacts = [], []
         side = -1 if spec.ropes > 1 and k == 0 else 1
         # Derive the anchor from the hardware, independently of the drawn end.
@@ -113,23 +130,30 @@ def _reeve(layout, data, falls, motions, parts):
             start = len(path)
             path.extend(M[:3, :3] @ p + M[:3, 3] for _, p in group)
             role, name = key, key
+            axis = M[:3, 1]
             if key == "drum":
-                r, y = spec.drum_r + spec.rope_d/2, drawing[0][1][1]
+                r, y = rd, drawing[0][1][1]
             elif key.startswith("guide"):
                 g = spec.guides[int(key.split()[1])-1]
+                if live and g.under:
+                    axis = -axis
                 role, name, r, y = "guide", g.name, g.r, side*g.y
             elif len(path) == len(drawing):
                 role, name, r, y = "anchor", "dead end", 0., 0.
             else:
                 r, y = getattr(spec, key + "_r"), next(lanes[key])
             centre = M[:3, 3] + y*M[:3, 1] if r else target
-            index = min(wheels, key=lambda pair: np.linalg.norm(centre-pair[1]))[0] if wheels and r else None
-            wheel = check.Wheel(name, tuple(centre), tuple(M[:3, 1]), r, role, index)
+            # A crawler's hoist drum is supplied by Blender. Its auxiliary
+            # winch in the STEP file is on a different shaft.
+            matches = wheels if role != "drum" else [w for w in wheels if parts[w[0]].name == "HOIST WINCH DRUM"]
+            index = min(matches, key=lambda pair: np.linalg.norm(centre-pair[1]))[0] if matches and r else None
+            wheel = check.Wheel(name, tuple(centre), tuple(axis), r, role, index)
             contacts.append((wheel, start, len(path)-1))
         order = ("drum", *(g.name for g in spec.guides),
                  *("head" if i % 2 == 0 else "block" for i in range(spec.falls)), "dead end")
         ropes.append(check.Rope(len(parts), np.array(path), spec.rope_d, tuple(contacts), order, falls//spec.ropes))
-        parts.append(kit.tube(f"HOIST LINE {k+1}", "steel", path, spec.rope_d/2, 8))
+        if mesh:  # tangent-only tests need just the centreline
+            parts.append(kit.tube(f"HOIST LINE {k+1}", "steel", path, spec.rope_d/2, 8))
     return ropes
 
 

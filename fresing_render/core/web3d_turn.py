@@ -139,6 +139,9 @@ class _Page:
         return r.get("result", {}).get("value")
 
 
+START_S = 60.0            # s a browser may take to open its debugging connection, and again to answer there
+
+
 def _port(profile: str, proc, seconds: float) -> int:
     end = time.time() + seconds
     path = os.path.join(profile, "DevToolsActivePort")
@@ -154,6 +157,22 @@ def _port(profile: str, proc, seconds: float) -> int:
             pass
         time.sleep(0.1)
     raise RuntimeError("the browser opened no debugging connection")
+
+
+def _targets(port: int, seconds: float = START_S, each: float = 10.0) -> list:
+    """The browser's open pages. Its port is open before it answers there: on a busy PC the first question can go
+    unanswered for more than 10 s (task 1022: 12 runs red for it in five days), so it is asked again until ``seconds``."""
+    # never through a proxy: urllib takes Windows' system proxy, and 127.0.0.1 is not bypassed there
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    end = time.monotonic() + seconds
+    while True:
+        try:
+            with opener.open(f"http://127.0.0.1:{port}/json/list", timeout=each) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except (OSError, ValueError):
+            if time.monotonic() >= end:
+                raise
+            time.sleep(0.2)
 
 
 def turn(page_path: str, browser: str = "", query: str = "", seconds: float = 6.0, size=(1600, 900),
@@ -182,11 +201,7 @@ def turn(page_path: str, browser: str = "", query: str = "", seconds: float = 6.
         raise RuntimeError(f"the browser could not be started ({exc})") from exc
     ws = None
     try:
-        port = _port(profile, proc, 30.0)
-        # never through a proxy: urllib takes Windows' system proxy, and 127.0.0.1 is not bypassed there
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open(f"http://127.0.0.1:{port}/json/list", timeout=10) as r:
-            targets = json.loads(r.read().decode("utf-8"))
+        targets = _targets(_port(profile, proc, START_S))
         target = next((t for t in targets if t.get("type") == "page" and t.get("webSocketDebuggerUrl")), None)
         if target is None:
             raise RuntimeError("the browser showed no page")

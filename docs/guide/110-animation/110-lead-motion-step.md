@@ -3,8 +3,8 @@
 
 <img class="panel" src="img/panel_6_lead_step.png" alt="A Lead motion step: Boom up and out, from 0 % to 100 %">
 
-The step **Lead motion** moves one of the machine's lead motions (above, 4 Motion > Lead motions) – pick it from the
-short list, set **To** (in %) and the **Duration**: "Boom up and out, 0 → 100 % in 6 s". **From where it is** starts
+In **6 Animation**, click **+** beside **Steps** and choose **Lead motion**. Pick a motion you made in **4 Motion >
+Lead motions**, then set **To** (in %) and the seconds beside **Lasts**. For example, "Boom up and out, 0 → 100 % in 6 s". **From where it is** starts
 where the joints are at that moment of the animation (after the steps before it): the step finds the slider position
 their places fit, and starts there. Untick it to type **From**. The box lists the joints it moves, and the line under
 it says where the step starts – before you build: "Starts at 45 % – where the joints are".

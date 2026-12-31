@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.742"
+__version__ = "0.2.748"
 
 _modules = []
 
@@ -365,6 +365,8 @@ def register():
     ops_maker_generate.register_props()      # task 0860b: the Generate… page's form (window manager)
     from .blender import place_fetch
     place_fetch.register()                   # task 0863b: a real place's folder goes along at Save As; a load ends a fetch
+    from .blender import ops_real_place
+    ops_real_place.register()                # task 0863c: Real place's page: the check picture, its square, the making
     from .blender import auto_joints
     auto_joints.register()                   # task 0754: another project or an undo ends the proposals shown
     from .blender import free_way
@@ -389,6 +391,9 @@ def register():
     helper.register()                        # task 0835h: a helper's conversation ends with its project
     from .blender import review_proposals
     review_proposals.register()              # task 0780: a helper's cards follow undo, saving and loading
+    from .blender import ai_level, helper_link
+    ai_level.register()                      # task 0781: Ctrl+Z leaves what AI may see of the project as it is
+    helper_link.register()                   # task 0781: the link for the user's AI app, only while its setting is on
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -547,6 +552,9 @@ def unregister():
     from .blender import review_try
     review_try.unregister_handlers()         # task 0777
     from .blender import ops_review
+    from .blender import ai_level, helper_link
+    helper_link.unregister()                 # task 0781: the port closed, its file gone
+    ai_level.unregister()
     from .blender import helper
     helper.unregister()                      # task 0835h
     from .blender import review_proposals
@@ -574,6 +582,8 @@ def unregister():
     maker_terrain.unregister()
     from .blender import maker_site, maker_site_view
     maker_site_view.unregister()
+    from .blender import ops_real_place
+    ops_real_place.unregister()              # task 0863c
     from .blender import maker_roads_view
     maker_roads_view.unregister()
     from .blender import maker_rails_view

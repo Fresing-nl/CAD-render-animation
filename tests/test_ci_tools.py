@@ -272,12 +272,13 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
     p = L.plan()
     assert L.cover_problems(p) == []
     s = L.summary(p)
-    assert s["wall"] <= 10 and s["jobs"] >= 80 and not _pre().layout_too_big(s["jobs"])        # the rule (task 0792)
+    assert L.TARGET_MIN == 8 and max(j["minutes"] for j in p["jobs"]) <= p["target"] + 0.05, s["longest"]    # task 1022
+    assert s["wall"] <= max(10, p["target"] + 1) and s["jobs"] >= 80 and not _pre().layout_too_big(s["jobs"])        # the rule (task 0792)
     assert sum(g["selftest"] for g in p["pytest"]) == 1
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
     for g in p["pytest"]:                       # plain: an XDIST_PLAIN file, a timer, or an item too long for 4 cores
-        assert g["xdist"] or g["minutes"] > (L.TARGET_MIN - L.PYTEST_START) / L.XDIST_SLOWDOWN \
+        assert g["xdist"] or g["minutes"] > (p["target"] - L.PYTEST_START) / L.XDIST_SLOWDOWN \
             or any(L.plain_reason(f) for f in g["files"].split()), g
         if g["xdist"]:
             assert not any(L.plain_reason(f) for f in g["files"].split()), g
@@ -290,14 +291,20 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
 
 def test_a_file_that_measures_time_runs_plain(tmp_path):
     """Task 0583a (run of b0ee9ee): time boxes failed under xdist (four workers on four cores) – a file whose text names
-    a timer or a "time box" runs plain by itself; XDIST_PLAIN keeps its own reasons."""
+    a timer and compares what it read with a limit runs plain by itself (task 1022: not one that only waits by the clock,
+    and not one on the yardstick - 212 files ran alone, half of them for a wait); XDIST_PLAIN keeps its own reasons."""
     L = _layout()
     (tmp_path / "tests").mkdir()
-    for name, text in (("t_timer", "t0 = time.perf_counter()"), ("t_box", "# a time box against a slow-down"),
-                       ("t_mono", "time.monotonic()"), ("t_plain", "assert 1 + 1 == 2")):
+    head, box = "import time\nimport steady\ndef test_x():\n    t0 = ", "\n    go()\n    assert "
+    texts = {"t_timer": f"{head}time.perf_counter(){box}time.perf_counter() - t0 < 2\n",
+             "t_mono": f"{head}time.monotonic(){box}2.0 > time.monotonic() - t0\n",
+             "t_wait": "import time\ndef test_x():\n    t0 = time.time()\n    while time.time() - t0 < 60 and not done():\n"
+                       "        time.sleep(0.1)\n    assert done()\n",
+             "t_yard": f"{head}steady.start(){box}steady.since(t0) < 2\n", "t_plain": "assert 1 + 1 == 2"}
+    for name, text in texts.items():
         (tmp_path / "tests" / f"test_{name}.py").write_text(text, encoding="utf-8")
-    got = {n: L.plain_reason(f"tests/test_{n}.py", str(tmp_path)) for n in ("t_timer", "t_box", "t_mono", "t_plain")}
-    assert got["t_timer"] and got["t_box"] and got["t_mono"] and not got["t_plain"]
+    got = {n for n in texts if L.plain_reason(f"tests/test_{n}.py", str(tmp_path))}
+    assert got == {"t_timer", "t_mono"}
     assert L.plain_reason(next(iter(L.XDIST_PLAIN))) == next(iter(L.XDIST_PLAIN.values()))
     # the three files of that run: each in a plain piece
     p = L.plan()
@@ -398,6 +405,8 @@ def test_real_app_pieces_run_their_lines_only(monkeypatch, tmp_path):
     the lines they need, FRESING_TOUR_SETS = its sets, and wants exactly that many lines back."""
     import ci_real_app as R
     calls = []
+
+    monkeypatch.delenv("FR_LEFT_TO", raising=False)                      # no job's clock (task 1022)
 
     def fake_run(cmd, env, log, secs):
         calls.append((cmd, dict(env)))
@@ -1052,9 +1061,9 @@ def test_workflow_real_pack_job_tags_and_by_hand_check():
     assert '    branches: ["**"]\n    tags-ignore: ["assets-*"]\n    paths-ignore:' in on and "    tags:" not in on
     job = text[text.index("\n  real-pack:\n"):text.index("\n  verdict:\n")]
     assert "    needs: precheck\n    if: ${{ needs.precheck.outputs.realpack == 'true' }}\n" in job
-    assert "needs: [precheck, suite, demo, real-app, build, windows, windows-late, real-pack]" in text
+    assert "needs: [precheck, suite, demo, real-app, rest-plan, suite-rest, real-app-rest, build, windows, windows-late, real-pack]" in text
     assert "realpack: ${{ steps.pre.outputs.realpack }}" in text
-    assert "rp_ok && ok=true ;;" in text
+    assert "rp_ok && rest_ok && ok=true ;;" in text
     assert "secrets." not in job and "fresing-assets-src" not in job          # no secret, nothing private
     assert "key: assets-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.sha256 }}" in job
     assert "sha256sum -c pack.sha256" in job and "tools/assets_check.py --pin installer/assets_pin.json" in job
@@ -1561,7 +1570,7 @@ def test_workflow_runs_catchup_and_stale_modes():
     assert "demo-make" not in text and 'python tests/demo_made.py "$RUNNER_TEMP/demo-made"' in jobs["demo"]
     pre = text[text.index("\n  precheck:\n"):text.index("\n  suite:\n")]
     assert "actions: write" in pre and "fetch-depth: 300" in pre               # cancels itself; merge-base reach
-    assert "catchup) [ \"$PRE$BUILD\" = \"successsuccess\" ] && lane_ok && rp_ok && ok=true ;;" in text
+    assert "catchup) [ \"$PRE$BUILD\" = \"successsuccess\" ] && lane_ok && rp_ok && rest_ok && ok=true ;;" in text
     assert "' (catch-up)'" in text and "tests/test_tour_versions.py" in jobs["build"]
 
 
@@ -1767,6 +1776,21 @@ def test_when_a_layout_has_too_many_jobs():
     assert all(P.layout_too_big(n) for n in range(179, 400))
     assert "179 jobs" in P.layout_too_big(179) and "TARGET_MIN" in P.layout_too_big(179)
     assert 178 == 2 * (P.SLOTS - P.MERGE_RESERVE) // 5    # n = 2 x (slots - reserve - 2 n): from the two numbers alone
+
+
+def test_pieces_grow_by_themselves_when_new_tests_make_a_run_too_wide():
+    """Task 1022: five tasks had raised the pieces' length by hand after a run with too many jobs had turned finished work
+    red (0848 … 0870d, 1004). A third more tests: still a run that fits, its pieces no longer than they must be."""
+    L, P = _layout(), _pre()
+    now = L.plan()
+    times = _groups().load_times()
+    more = {"pytest_files": {f: v * 1.33 for f, v in L.usual(times["pytest_files"], times["pytest_history"]).items()}}
+    p = L.plan(times=more)
+    assert now["target"] < p["target"] <= L.MOST_MIN and L.cover_problems(p) == []
+    assert not P.layout_too_big(L.summary(p)["jobs"]) and max(j["minutes"] for j in p["jobs"]) <= p["target"] + 0.05
+    assert P.layout_too_big(L.summary(L.plan(round(p["target"] - 0.2, 1), times=more))["jobs"])        # no longer than it must be
+    assert L.fitting(too_big=lambda n: "always")["target"] == L.MOST_MIN                                # it ends
+    assert L.plan(pick={"pytest": ["tests/test_ci_rest_1022.py"], "real": [], "windows": ()})["target"] == L.TARGET_MIN
 
 
 def test_ten_tasks_building_each_get_a_full_runs_jobs():
@@ -2126,8 +2150,8 @@ def test_xdist_pieces_list_their_files_longest_first_and_fit_on_four_workers():
     it ran 20 min (planned 11). tests.yml runs --no-loadscope-reorder and the planner lists files longest first."""
     import json as _json
     L = _layout()
-    assert "--no-loadscope-reorder" in _workflow_text()
-    times = _json.load(open(os.path.join(ROOT, "tools", "ci_times.json"), encoding="utf-8"))
+    assert "python tools/test_reach.py each" in _workflow_text()     # it starts the files in the order given (task 1022)
+    times = _groups().load_times()                                   # with what a new file states itself (SECS)
     secs = L.usual(times["pytest_files"], times["pytest_history"])
     big = L.usual(L.load()["pytest_big"], L.load()["_history"]["pytest_big"])
     for g in L.plan()["pytest"]:
@@ -2141,29 +2165,33 @@ def test_xdist_pieces_list_their_files_longest_first_and_fit_on_four_workers():
 
 def test_long_files_run_two_at_a_time():
     """Task 1004 (29 Dec 2026: a train of 180 jobs, two over the limit): a file too long for a piece of four ran alone on
-    four cores though it uses 1.35 of them; now two at a time. A file that measures time still runs by itself, and so
-    does one too long even for two at a time."""
+    four cores though it uses 1.35 of them; now two at a time. A file that measures time still runs by itself; one too
+    long even for two at a time is cut until it fits there (task 1022: alone it kept four cores for one test)."""
     L = _layout()
-    assert "-n $WORKERS --dist loadfile" in _workflow_text() and 'each -n "$WORKERS"' in _workflow_text()
+    assert 'each -n "$WORKERS"' in _workflow_text()
     p = L.plan()
-    longest = L.TARGET_MIN - L.PYTEST_START
     duo = [g for g in p["pytest"] if g["workers"] == L.DUO_WORKERS]
     assert len(duo) >= 10
     for g in p["pytest"] + p["demo"]:
         assert g["workers"] in (1, 2, 4) and g["xdist"] == (g["workers"] > 1), g
     for g in duo:
         assert not g["selftest"] and not any(L.plain_reason(f) for f in g["files"].split()), g
-        assert g["minutes"] <= round(L.TARGET_MIN, 1), g
+        assert g["minutes"] <= p["target"], g
     assert L._xdist_span([4.0, 4.0], 2) == max(4.0 * 2 / L.DUO_SPEEDUP, 4.0 * L.DUO_SLOWDOWN)
     assert L._xdist_span([4.0, 4.0, 1.0], 2) > L._xdist_span([4.0, 4.0], 2)           # a third file waits
+    longest = L.TARGET_MIN - L.SETUP["pytest"] - L.PYTEST_START          # a few files picked: never longer pieces
     # made-up times: which file goes where
     root_files = _groups().test_files()
-    free = [f for f in root_files if not L.plain_reason(f) and f not in _groups().demo_files(root_files)][:4]
+    demo = set(_groups().demo_files(root_files))
+    free = [f for f in root_files if f not in demo and not L.plain_reason(f)][:4]
     mins = [longest / L.XDIST_SLOWDOWN - 0.1, longest / L.XDIST_SLOWDOWN + 0.1, longest / L.DUO_SLOWDOWN - 0.1,
             longest / L.DUO_SLOWDOWN + 0.1]
     times = {"pytest_files": {f: m * 60 for f, m in zip(free, mins)}}
     got = L.plan(times=times, lt={}, pick={"pytest": free})["pytest"]
-    assert [next(g["workers"] for g in got if f in g["files"].split()) for f in free] == [4, 2, 2, 1]
+    assert [next(g["workers"] for g in got if f in g["files"].split()) for f in free[1:]] == [2, 2, 2]
+    one = [L.plan(times=times, lt={}, pick={"pytest": [f]})["pytest"] for f in free]          # each by itself
+    assert [{g["workers"] for g in p} for p in one] == [{4}, {2}, {2}, {2}]
+    assert not any(g["shards"] for p in one[:3] for g in p) and one[3][0]["shards"]            # too long even for two: cut
 
 
 def test_times_of_a_piece_count_how_many_files_ran_at_a_time():
@@ -2284,7 +2312,7 @@ def test_the_locations_test_starts_with_the_first_starts_own_folders():
     assert '"fresing_locations.json"' in runner[at:runner.index("if key ==", at + 10)]
 
 
-def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
+def test_learning_hub_pc_check_line_is_six_lines_over_every_stop(monkeypatch):
     """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once and
     make every project once (task 0879b: dealt out in turn); Windows leaves all six out as it left the one."""
     sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -2301,6 +2329,13 @@ def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
     assert sorted(f"tour.{st.id}" for mine, _sets in parts for st in mine) == sorted(i for i, _ in L.tour_stops())
     assert sorted(s for _mine, sets in parts for s in sets) == sorted(tour.SETS)
     assert all({st.set for st in mine} <= set(sets) for mine, sets in parts)
+    # task 1022: dealt out by the sets' seconds: no part much longer than the others, and a new set moves no other
+    cost = [sum(W.TOUR_SECS.get(s, W.TOUR_NEW_SECS) for s in sets) for _mine, sets in parts]
+    assert max(cost) <= 1.15 * sum(cost) / len(cost), cost
+    monkeypatch.setitem(tour.SETS, "a_new_set", next(iter(tour.SETS.values())))
+    now = [W._tour_make_part(k)[1] for k in range(1, len(ids) + 1)]
+    assert sorted(len(set(b) - set(a)) for (_m, a), b in zip(parts, now)) == [0, 0, 0, 0, 0, 1]
+    assert all(set(a) <= set(b) for (_m, a), b in zip(parts, now))
 
 
 # ------------------------------------------------------- task 0654: every task number, never a second version claim
