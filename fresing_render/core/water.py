@@ -35,6 +35,7 @@ import numpy as np
 
 from . import sea as S
 from . import terrain as T
+from . import water_kinds
 
 FREEBOARD = 0.15        # m: a pond's berm / a river's levee stands this much above its water
 LEVEE = 2.0             # m: a river's low bank where the ground beside it is lower than its water
@@ -245,8 +246,15 @@ def _id(v, what: str) -> str:
 # ---------------------------------------------------------------------------------------------------------- stamps
 
 class _Body(T.Stamp):
-    """What the three kinds share: the cache ``sync`` fills for ``keep`` (the wet points of the body, their window)."""
+    """What the three kinds share: the cache ``sync`` fills for ``keep`` (the wet points of the body, their window) and
+    ``look`` = which water it is (task 1035i, ``water_kinds.Pick.text``; "" = as it always was, and then not stored)."""
     order = 80                       # after roads (30) and bumps (40), before the pad (90): the machine stays level
+
+    def to_data(self) -> dict:
+        d = super().to_data()
+        if not d.get("look"):
+            d.pop("look", None)
+        return d
 
     def keep(self, X, Y, reach: float = 0.0):
         """0 on the water and ``BANK_REACH`` + ``reach`` (≤ ``KEEP_REACH_MAX``) round it, 1 elsewhere – as the last
@@ -393,6 +401,7 @@ class Pond(_Body):
     berm: float = 2.0                # m round the outline where low ground is lifted to level + FREEBOARD
     dig: bool = True
     id: str = "pond 1"
+    look: str = ""
 
     def check(self):
         _id(self.id, "A pond")
@@ -408,6 +417,7 @@ class Pond(_Body):
         if _area(P) < 1.0:
             raise WaterError("A pond's outline needs an area of at least 1 m²")
         self.outline = tuple(tuple(float(v) for v in p) for p in P)
+        self.look = str(self.look or "")
         self.level = _level(self.level, "A pond's water level")
         self.depth = _size(self.depth, "A pond's depth", "A pond needs a depth above 0")
         self.bank = _size(self.bank, "A pond's bank", "A pond's bank needs a slope above 0")
@@ -456,6 +466,7 @@ class Lake(_Body):
     seed: tuple = (0.0, 0.0)
     level: float = -0.5
     id: str = "lake 1"
+    look: str = ""
 
     def check(self):
         _id(self.id, "A lake")
@@ -466,6 +477,7 @@ class Lake(_Body):
         if len(sd) != 2:
             raise WaterError("A lake needs the point it fills round: x and y")
         self.seed = tuple(_num(v, "A lake's point") for v in sd)
+        self.look = str(self.look or "")
         self.level = _level(self.level, "A lake's water level")
 
     def bounds(self):
@@ -496,6 +508,7 @@ class River(_Body):
     into: str = ""
     meets: float | None = None
     id: str = "river 1"
+    look: str = ""
 
     def check(self):
         _id(self.id, "A river")
@@ -505,6 +518,7 @@ class River(_Body):
         if _arc(P)[-1] <= 0.0:
             raise WaterError("A river needs a length: its points all lie on one spot")
         self.points = tuple(tuple(float(v) for v in p) for p in P)
+        self.look = str(self.look or "")
         try:
             lv = tuple(_level(v, "A river's water level") for v in self.levels)
         except TypeError:
@@ -1376,8 +1390,8 @@ def spec_of(b: Body, stamp, bft: float, toward_deg: float, step: float) -> S.Spe
     cur = (0.0, 0.0)
     if isinstance(stamp, River):        # one mean current: a bend needs the shader's flow coordinates (DESIGN S3)
         cur = (stamp.speed(), stamp.toward())
-    return S.Spec(hs=hs, tp=tp, gamma=gamma, toward=toward_deg, depth=0.0, current=cur, colours=FRESH, foam=0.0,
-                  wind_bft=float(bft))
+    return S.Spec(hs=hs, tp=tp, gamma=gamma, toward=toward_deg, depth=0.0, current=cur, foam=0.0,
+                  colours=water_kinds.colours(getattr(stamp, "look", "")) or FRESH, wind_bft=float(bft))
 
 
 # ------------------------------------------------------------------------------------------------- the sea's shore

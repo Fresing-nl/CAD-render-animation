@@ -231,7 +231,8 @@ def cut(scene, bid: str) -> bool:
         return False
     out = cut_out(scene, bid)
     _write_body(scene, MT.current(scene), b, ob, out)
-    _DRAWN.setdefault(_key(MT.collection(scene)), {})[bid] = (b, out)
+    drawn = _DRAWN.setdefault(_key(MT.collection(scene)), {})
+    drawn[bid] = (b, out, *drawn.get(bid, ())[2:])
     return True
 
 
@@ -254,10 +255,13 @@ def _rows(body, stamp, scene, step, drift: float | None = None) -> tuple:
     return spec, S.sines(spec, ROWS), bft, toward
 
 
-def _mat_key(rows, bft: float, toward: float, falls_too: bool = False) -> str:
+def _mat_key(rows, bft: float, toward: float, falls_too: bool = False, wear=None) -> str:
     """What a body's material is made from: its rows to 3 significant digits, the wind (a lake a little larger keeps
-    its material while its waves are the same)."""
+    its material while its waves are the same); ``wear`` = the water picked for it (task 1035i, ``water_look.wear``)."""
     vals = [f"{v:.3g}" for r in rows for v in r] + [f"{bft:.1f}", f"{toward:.0f}", str(ROWS), "d1", *(["f1"] if falls_too else [])]
+    if wear is not None:
+        from . import water_look
+        vals.append(water_look.key(*wear))
     return hashlib.sha1(" ".join(vals).encode()).hexdigest()[:16]
 
 
@@ -307,10 +311,11 @@ def _sea_tags_off(mat) -> None:
         del mat[k]
 
 
-def _material(scene, body, spec, rows, bft: float, toward: float, falls_too: bool = False):
-    """A new material for the body: the sea's water with its own rows, taken over, + the depth layer."""
+def _material(scene, body, spec, rows, bft: float, toward: float, falls_too: bool = False, wear=None):
+    """A new material for the body: the sea's water with its own rows, taken over, + the depth layer, or the water picked
+    for it (``wear``, task 1035i)."""
     from . import surroundings as SU
-    key = _mat_key(rows, bft, toward, falls_too)
+    key = _mat_key(rows, bft, toward, falls_too, wear)
     t0 = time.perf_counter()
     sea = SU._water_material(scene, "WIND", False, True, (bft, toward), own=rows, spec_key="fresh " + key, spec=spec)
     mat = sea if not sea.users else sea.copy()
@@ -318,10 +323,14 @@ def _material(scene, body, spec, rows, bft: float, toward: float, falls_too: boo
     mat.name = f"FR water · {body.id}"
     mat[MAT_TAG] = body.id
     mat[MAT_KEY] = key
-    _depth_layer(mat)
+    if wear is None:
+        _depth_layer(mat)
+    else:
+        from . import water_look
+        water_look.dress(mat, *wear, name=body.id)
     for fn in LOOKS if falls_too else ():
         fn(mat)
-    mat.diffuse_color = (*W.FRESH[0], 1.0)
+    mat.diffuse_color = (*(spec.colours or W.FRESH)[0], 1.0)
     TIMES["material"] = time.perf_counter() - t0
     STATS["materials"] += 1
     return mat
@@ -412,7 +421,11 @@ def shore(scene, t: T.Terrain | None = None):
 
 def wetness(t: T.Terrain, w: W.Water, sh=None) -> np.ndarray:
     """Per grid point 0 (dry) … 1 (wet): under ``water.STILL_BAND`` above still water, under the sea's set-up + R2
-    at its shore, fading out over ``FADE``."""
+    at its shore, fading out over ``FADE``. A water that was picked (task 1035i) has no band: the ground draws one half wet
+    as a rough white mirror – a rim like salt –, and where a picked water is shallow its bed shows by itself."""
+    if any(getattr(t.stamp(b.id), "look", "") for b in w.bodies):
+        w = W.Water([b for b in w.bodies if not getattr(t.stamp(b.id), "look", "")], w.version, w.step)
+
     def wet(hb, band):
         return np.clip((band + FADE - hb) / FADE, 0.0, 1.0).astype(np.float32)
 
@@ -509,17 +522,24 @@ def refresh_steps(scene, new: bool = True, sea=()):
                     drawn.pop(b.id, None)
                 out = cuts.get(b.id, ())
                 last = drawn.get(b.id)
-                if last is not None and last[0] is b and last[1] == out and len(ob.data.vertices):
-                    continue
                 st = t.stamp(b.id)
+                about = ""                                       # task 1035i: the water picked for it, and what runs into it
+                if getattr(st, "look", ""):
+                    from ..core import water_field
+                    about = water_field.about(t, st)
+                if last is not None and last[0] is b and last[1] == out and last[2:] in ((), (about,)) and len(ob.data.vertices):
+                    continue
                 _write_body(scene, t, b, ob, out)
                 wrote.append(b.id)
                 mat = ob.data.materials[0] if len(ob.data.materials) else None
                 if new and st is not None:
                     spec, rows, bft, toward = _rows(b, st, scene, t.step, drifts.get(b.id))
-                    if mat is None or mat.get(MAT_KEY) != _mat_key(rows, bft, toward, b.id in drifts):
-                        _give_material(ob, _material(scene, b, spec, rows, bft, toward, b.id in drifts))
-                drawn[b.id] = (b, out)
+                    wear = None
+                    if getattr(st, "look", ""):
+                        wear = water_field.layout(t, b, st, toward)
+                    if mat is None or mat.get(MAT_KEY) != _mat_key(rows, bft, toward, b.id in drifts, wear):
+                        _give_material(ob, _material(scene, b, spec, rows, bft, toward, b.id in drifts, wear))
+                drawn[b.id] = (b, out, about)
                 n += 1
                 yield
             if new and obs:                                  # bodies gone: their objects, meshes and materials too

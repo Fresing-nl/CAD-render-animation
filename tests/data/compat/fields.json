@@ -20566,7 +20566,8 @@
    "files": [
     "blender/maker_falls_look.py",
     "blender/plant_close.py",
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/water_look.py"
    ],
    "kind": "derived"
   },
@@ -20588,6 +20589,7 @@
     "blender/maker_falls_look.py",
     "blender/maker_water.py",
     "blender/moving_water_look.py",
+    "blender/water_look.py",
     "core/falls.py",
     "core/water.py"
    ],
@@ -20721,7 +20723,8 @@
   "fr_env_version": {
    "files": [
     "blender/soil_look.py",
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/water_look.py"
    ],
    "kind": "stamp"
   },
@@ -22292,7 +22295,8 @@
    "files": [
     "blender/chain_make.py",
     "blender/doublearm.py",
-    "blender/joints.py"
+    "blender/joints.py",
+    "blender/lifting_zones.py"
    ],
    "kind": "derived"
   },
@@ -24796,7 +24800,8 @@
    "files": [
     "blender/maker_scatter.py",
     "blender/surroundings.py",
-    "blender/underwater.py"
+    "blender/underwater.py",
+    "blender/water_look.py"
    ],
    "kind": "choice"
   },
@@ -24987,6 +24992,20 @@
     "core/functions/scene.py"
    ],
    "kind": "name"
+  },
+  "fr_sea_water": {
+   "files": [
+    "blender/surroundings.py",
+    "blender/water_look.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_sea_water_n": {
+   "files": [
+    "blender/surroundings.py",
+    "blender/water_look.py"
+   ],
+   "kind": "derived"
   },
   "fr_sea_weather": {
    "files": [
@@ -25824,7 +25843,8 @@
     "blender/maker_falls_look.py",
     "blender/shore_sand.py",
     "blender/surroundings.py",
-    "blender/underwater.py"
+    "blender/underwater.py",
+    "blender/water_look.py"
    ],
    "kind": "derived"
   },
@@ -25974,7 +25994,8 @@
   },
   "fr_toward": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/water_look.py"
    ],
    "kind": "derived"
   },
@@ -26800,6 +26821,12 @@
     "blender/maker_water.py"
    ],
    "kind": "derived"
+  },
+  "fr_water_look": {
+   "files": [
+    "blender/water_look.py"
+   ],
+   "kind": "stamp"
   },
   "fr_waterline_z": {
    "files": [

@@ -199,16 +199,17 @@ def water(river, name: str):
     if out is None or not out.inputs["Surface"].links:
         return mat
     b = _NB(nt)
-    two = b.sep(_two(b, "fr_df"))
+    outs = [o for o in nt.nodes if o.bl_idname == "ShaderNodeOutputMaterial" and o.inputs["Surface"].links]    # a picked water
+    two = b.sep(_two(b, "fr_df"))                                              # (task 1035i) has one more, for Cycles
     for n in [n for n in nt.nodes if n.bl_idname == "ShaderNodeAttribute" and n.attribute_name == "fr_depth"]:
         for ln in list(n.outputs["Fac"].links):             # the river's own depth comes from the same layer
             nt.links.new(two[0], ln.to_socket)
     mix, stir = b.sep(_two(b, "fr_mix"))[:2]
     normal = _with_ripples(b, mix, stir, _two(b, "fr_uv"))
-    base = out.inputs["Surface"].links[0].from_socket
     soil = b.sep(_two(b, "fr_sc"))
-    base = _muddy(b, base, soil[0], soil[1], mix, normal)
-    b.put(out.inputs["Surface"], _foam(b, two[1], base))
+    for o in outs:
+        base = _muddy(b, o.inputs["Surface"].links[0].from_socket, soil[0], soil[1], mix, normal)
+        b.put(o.inputs["Surface"], _foam(b, two[1], base))
     return mat
 
 
