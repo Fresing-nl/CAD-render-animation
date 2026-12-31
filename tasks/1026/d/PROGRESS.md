@@ -1,5 +1,7 @@
 # 1026d – Ships and water
 
+**31 Dec · 19:59 Amsterdam** – All 253 local checks passed. The same 239 ship and water cases fit in 22 timed files. The precheck and growth test passed. One full run requested for the lead to check. [Report](../../1026-the-sea-makes-room.md#reports)
+
 **31 Dec · 19:31 Amsterdam** – All 239 water and ship tests passed. The precheck passed but the test with a third more work wanted 181 jobs of 178. I’m timing the longest files separately and splitting the river film from the other hull tests.
 
 **31 Dec · 18:56 Amsterdam** – 104 tests passed in the first 11 files. Fast-boat Undo ran in a separate process with the Blender 5.2.3 Python module. Next I’ll check how the longer files fit in the full run.

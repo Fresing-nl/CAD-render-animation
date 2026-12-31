@@ -58,6 +58,20 @@ Proposals B and a small D of the reading: what goes down lifts the water round i
 
 ### 1026d · The white line goes along
 
+#### 31 December evening · Follow-up to run 52984919444
+
+**Seven together.** Merged main `9e85f675c` through 0.2.752 into the task branch, including 0.2.750. All seven Done rows and What's new entries remain. Kept the quay foam and truck cab questions and rebuilt the tour. All 156 sets, 378 stops and 1,022 guide questions from both sides appear once. The only step differences were the same 11 crane curves reported below. Main had no change to that reference. Kept the branch copy.
+
+**Why the run stopped.** The local precheck skips the timing rule. I ran it separately for a full push on this branch. It named 19 files before and none of ours afterwards. The remaining warning concerns files already on main.
+
+**Timing.** The first measurements shared the machine. The normal plan fit, but the test with a third more work wanted 181 jobs of 178. Repeated the six longest files individually with `tools/ci_status.py --time`. Three still exceeded four minutes. Separated the river film from the other hull checks and split both big-ship files by subject. Reran all six pieces. The 22 files now take at most 229 seconds each here. The growth test passed with the original limits. No change to app code or the planner in this follow-up.
+
+**253 tests passed locally** on Linux, four CPUs, Blender 5.2.3 as a Python module. All 239 ship and water cases still collected once. Compared all 189 test functions including decorators before and after the moves. Their code is identical. Another 14 checks covered tour and PC references, guide questions, timing and job planning. The local precheck passed with 178 jobs. It compared versions with main only.
+
+**Undo.** The standalone Blender archive and checksum returned HTTP 403. A temporary launcher ran the unchanged fast-boat script in a separate background process using the module and factory settings. All three Undo and Redo rounds passed. The standalone executable, Windows and GPU remain unverified.
+
+**Handoff.** One new full run requested after the red precheck. Only the running row went to main. This workspace allows Git over HTTPS for selected repositories and blocks the GitHub Actions API. The lead needs to check the verdict. No queue or merge into main. Assigned GPT-6.3 Astra · High. This session identifies GPT-6 without a visible picker suffix or effort. Medium would have sufficed for this timing follow-up. No subagents.
+
 #### 31 December afternoon · Follow-up to run 52968536672
 
 **All seven together.** Brought main `ebfa21b77` into the task branch after 1022 landed in 0.2.748. Kept the far shore update before the deck flood and final edge update, and kept both the 0890f report and the 0890f3 brief. Main's whole Learning hub sets stay. The shared list tool again reported the same 11 crane curves described below. Main had no change to the stored step reference since the fork. Kept the branch reference, including its ship settings.
