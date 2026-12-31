@@ -663,6 +663,9 @@ class Layout:
             m = self.mod[e]
             if m.make is not None:
                 out.append(Piece(m, values(m, {}, {**self.facts, "end": e, "end_z": m.height[2], "reach": m.reach}), (s * self.length / 2, 0.0, 0.0), (s, s), kind="end"))
+            if self.sp["kind"] == "rail_tram" and m.support in ("rests", "carries"):       # what one body of a tram stands on the other with
+                j = F.module("shape", "tram_joint")
+                out.append(Piece(j, values(j, {}, {**self.facts, "reach": m.reach, "carries": m.support == "carries"}), (s * self.length / 2, 0.0, 0.0), (s, s), kind="end"))
         wheels, beam = F.module("shape", "wheelset"), F.module("shape", "beam")
         for s in self.supports:
             turn = (-1, -1) if s.turned else (1, 1)

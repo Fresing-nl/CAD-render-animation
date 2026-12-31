@@ -96,7 +96,7 @@ def one(s, v, foot, knee, h, rod0, rod1, d, ax, base, x0, x1, red):
         u = u if u[2] > 0 else -u
         s.put(*G.braid(P(knee - d * .19, y) + n * .036, P(knee + ax * .19, y) + u * .030, .085, .024, .005, across=(0, 1, 0), bow=(.8, k * .5, .5)))
         s.put(*G.braid(P(h - ax * .17, k * .030), (h[0] - .02, k * .345, h[1] - .034), .050, .020, .004, across=(0, 1, 0), bow=(0, 0, -1)))
-    s.put(M.turned("GUIDE ROD EYE", "castiron", [(0, -.010), (.016, -.010), (.016, .010), (0, .010)], 20).moved(t=P(knee + [0, .06], .055)), M.turned("GUIDE ROD EYE", "castiron", [(0, -.010), (.016, -.010), (.016, .010), (0, .010)], 20).moved(t=P(h + [0, .06], .055)))
+    s.put(M.turned("GUIDE ROD EYE", "castiron", [(0, -.010), (.016, -.010), (.016, .010), (0, .010)], 20).moved(t=P(knee + [0, .06], .066)), M.turned("GUIDE ROD EYE", "castiron", [(0, -.010), (.016, -.010), (.016, .010), (0, .010)], 20).moved(t=P(h + [0, .06], .066)))
     # the bellows' air: a white hose in a coil, so that no current runs along it, down to a cock in the roof
     y = -.30
     t = np.linspace(0, 2 * math.pi * 6, 97)

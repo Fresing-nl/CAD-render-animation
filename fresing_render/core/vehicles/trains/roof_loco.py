@@ -150,7 +150,9 @@ def _pantograph(v):
     L = np.linalg.norm(head - knee)
     s.put(tube("UPPER ARM", "galv", [P(knee, 0), P(knee + ax * L * .10, 0), P(knee + ax * L * .92, 0), P(head, 0)], np.array([.048, .046, .030, .029]), v.pick(18, 9, 5)))
     s.put(M.slab("ARM GUSSET", "galv", [(-.012, -.20), (.012, -.20), (.012, .20), (-.012, .20)], TOP, -.028, .028, .003, seg=1).moved(t=P(head - ax * .055, 0)))
-    s.put(tube("HEAD GUIDE ROD", "galv", [P(knee + [0, .060], .055), P(head + [0, .060], .055)], .0085, v.pick(8, 5, 4)))
+    s.put(tube("HEAD GUIDE ROD", "galv", [P(knee + [0, .060], .066), P(head + [0, .060], .066)], .0085, v.pick(8, 5, 4)))
+    if v.near:                                                   # held on a lever at each end
+        s.put(*(M.slab("GUIDE LEVER", "galv", [(float(q[0]) - .014, float(q[1])), (float(q[0]) + .014, float(q[1])), (float(q[0]) + .010, float(q[1]) + .070), (float(q[0]) - .010, float(q[1]) + .070)], SIDE, .049, .057, 0) for q in (knee, head)))
     if v.close:
         for t in (.12, .88):
             s.put(tube("ARM CLAMP", "zinc", [P(knee + ax * L * t, 0), P(knee + ax * L * (t + .012), 0)], .052 - .018 * t, 14))
