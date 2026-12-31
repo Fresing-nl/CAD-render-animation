@@ -23765,6 +23765,18 @@
    ],
    "kind": "derived"
   },
+  "fr_ra_about": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_across": {
+   "files": [
+    "blender/rail_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ra_age": {
    "files": [
     "blender/rail_looks.py"
@@ -23783,9 +23795,21 @@
    ],
    "kind": "derived"
   },
+  "fr_ra_go": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ra_kind": {
    "files": [
     "blender/rails.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_pin": {
+   "files": [
+    "blender/rail_points.py"
    ],
    "kind": "derived"
   },
@@ -23843,6 +23867,18 @@
    ],
    "kind": "derived"
   },
+  "fr_rail_at": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_rail_base": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rail_beside": {
    "files": [
     "blender/rail_beside.py"
@@ -23879,11 +23915,23 @@
    ],
    "kind": "derived"
   },
+  "fr_rail_bridge": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rail_country": {
    "files": [
     "blender/maker_rails.py"
    ],
    "kind": "choice"
+  },
+  "fr_rail_joint": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "name"
   },
   "fr_rail_key": {
    "files": [
@@ -23917,9 +23965,27 @@
    ],
    "kind": "choice"
   },
+  "fr_rail_points": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_rail_set": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rail_shape": {
    "files": [
     "blender/rails.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_where": {
+   "files": [
+    "blender/rail_points.py"
    ],
    "kind": "derived"
   },
@@ -26303,6 +26369,7 @@
     "blender/plant_close.py",
     "blender/props_scale.py",
     "blender/rail_beside.py",
+    "blender/rail_points.py",
     "blender/rails.py",
     "blender/showroom_looks.py",
     "blender/transporter.py",

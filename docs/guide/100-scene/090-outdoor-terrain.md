@@ -440,6 +440,12 @@ It looks right in a picture. It is no design tool: a real track is worked out by
 - Click the **end** of a track: the new one goes on from it.
 - Draw **across** a track: a crossing.
 
+<img src="img/rail_turnout.jpg" alt="The first turnout of a yard beside a main line: its blades, long wooden sleepers, and beside it on a heap of stones the machine that moves the blades">
+
+Each one is drawn as it is built: blades that lie against the rail, check rails, long sleepers, and beside it the machine that moves the blades –
+or a hand lever in a yard on wooden sleepers. A yard's tracks end at buffer stops. All turnouts lie straight on for now; setting them, and
+moving them in a film, comes with a later update.
+
 Click a turnout or crossing in the list to pick another one. A flatter turnout is longer and lets trains run faster. **Cut loose** (More) takes a
 track off its turnout again.
 
