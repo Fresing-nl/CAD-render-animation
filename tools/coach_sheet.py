@@ -57,7 +57,7 @@ def pit(scene, half=100.0):
         ob.name, ob.scale = "pit", (2 * half, y1 - y0, z1 - z0)
         ob.data.materials.append(looks)
     for y in (1, -1):                                              # in the walls, and beside the car near the ground
-        for at, tilt, size, watt in (((-9.0, y * .60, -.55), 40, .16, 650), ((-9.0, y * 2.6, -.45), 60, .5, 900)):
+        for at, tilt, size, watt in (((-9.0, y * .60, -.55), 40, .16, 420), ((-9.0, y * 2.6, -.45), 60, .5, 600)):
             lamp = bpy.data.objects.new("pit lamp", bpy.data.lights.new("pit lamp", "AREA"))
             lamp.data.shape, lamp.data.size, lamp.data.size_y, lamp.data.energy, lamp.data.color = "RECTANGLE", 26.0, size, watt, (1.0, .95, .88)
             lamp.location, lamp.rotation_euler, lamp.visible_camera = at, (math.radians(180 + y * tilt), 0, 0), False

@@ -381,7 +381,7 @@ def disc(R, r0, w, bore, vents=30, ties=6, hub=.055, mat="discrust", inner="cast
     return out + M.around(tie, ties, .26)
 
 
-def caliper(rp, w, reach, name="BRAKE CALIPER", mat=B, act=.055, pad=.105):
+def caliper(rp, w, reach, name="BRAKE CALIPER", mat=B, act=.055, pad=.105, seal=True):
     """Local: the disc turns about y at 0, ``w`` thick; its pads bear on it at −x, ``rp`` from the axle, 65 high … a yoke round its rim, the actuator behind, two ears at x = −``reach``
     for the bolts of the bracket that takes the brake's force. The hose goes to ``caliper_port``."""
     h = w / 2
@@ -393,11 +393,11 @@ def caliper(rp, w, reach, name="BRAKE CALIPER", mat=B, act=.055, pad=.105):
         arm = rounded([(-rp + .018, -.030), (-rp + .018, .030), (-rp - .055, .058), (-reach + .075, .050), (-reach + .075, -.050), (-rp - .055, -.058)], [.012, .012, .02, .015, .015, .02], 4)
         out.append(M.slab(name, mat, arm, SIDE, *s(h + .025, h + .058), .008, seg=2))
         out += M.bolt((-rp - .018, k * (h + .057), .022), (0, k, 0), .012) + M.bolt((-rp - .018, k * (h + .057), -.022), (0, k, 0), .012)
-    x0, x1 = -reach + .035, -reach + .110                          # the yoke's back, outside the disc's rim
+    x0, x1 = -reach + .035, -reach + .100                          # the yoke's back, outside the disc's rim
     out.append(M.slab(name, mat, rounded([(x0, -.062), (x1, -.050), (x1, .050), (x0, .062)], .012, 3), SIDE, -h - .056, h + .056, .010, seg=2))
     out += [M.turned("BRAKE ACTUATOR", "chassis", [(0, h + .054), (act * .94, h + .054), (act, h + .058), (act, h + .072), (act * .86, h + .082), (act * .40, h + .085), (act * .36, h + .092), (0, h + .092)], 36).moved(t=(-reach + .072, 0, 0)),
             *lay(M.around(lay(M.bolt((0, 0, 0), (0, 1, 0), .007, washer=False), (act * .86, h + .072, 0)), 8), (-reach + .072, 0, 0)),
-            M.turned("ACTUATOR SEAL", "rubber", [(0, -h - .054), (act * .7, -h - .054), (act * .66, -h - .062), (0, -h - .062)], 28).moved(t=(-reach + .072, 0, 0))]
+            *([M.turned("ACTUATOR SEAL", "rubber", [(0, -h - .054), (act * .7, -h - .054), (act * .66, -h - .062), (0, -h - .062)], 28).moved(t=(-reach + .072, 0, 0))] if seal else [])]
     for z in (.048, -.048):                                         # ears with their pins
         out += [M.turned(name + " EAR", mat, [(.012, -.030), (.027, -.030), (.027, .030), (.012, .030)], 22).moved(t=(-reach + .012, 0, z)), *stud((-reach + .012, 0, z), (0, 1, 0), .012, .092)]
     out.append(rbox(name + " EAR", mat, (.040, .052, .150), (-reach + .030, 0, 0), .006, 1))

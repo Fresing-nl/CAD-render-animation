@@ -279,8 +279,8 @@ def brake(X, r, yy, D, bx, bz, top, trailer=False, high=.070):
     reach = D / 2 + .105
     q = G.lay(G.caliper(rp, w, reach), (X, yy, r))
     q += G.caliper_seat(bx - .010, X - reach + .012, r, yy, bz - high, bz + high)
-    p = V3(X, yy, r) + G.caliper_port(rp, w, reach)
-    q += G.cable([p, p + V3(-.002, .030, .004), p + V3(-.060, .038, .070), (bx + .045, yy + .075, bz + .100), (bx - .055, yy + .060, bz + .098)], .010, ("hose", "hose"))
+    p, e = V3(X, yy, r) + G.caliper_port(rp, w, reach), .115 if yy > -.5 else -.010                       # beside the roll bar's seat
+    q += G.cable([p, p + V3(-.002, .030, .004), p + V3(-.060, .038, .070), (bx + .045, yy + e, bz + .100), (bx - .055, yy + e + .015, bz + .098)], .010, ("hose", "hose"))
     return q
 
 
@@ -428,11 +428,11 @@ def small(v, old, shoes=False):
            *(M.slab("SEAT RIB", B, [(y + k * (h - .012), z0 + .030), (y + k * (h - .012), z1 - .008), (y + k * R * 1.16, z1 - .008), (y + k * R * 1.16, z1 - .026)], FRONT, a - .005, a + .005, .002, seg=1) for k in (1, -1) for a in (-.075, .075)),
            G.bead([(R * 1.0, y + h + .001, z1 - .014), (-R * 1.0, y + h + .001, z1 - .014)]))
     # ---- upright dampers, small stops
-    dx, dy = -.330 if old else .345, y + h + .034
+    dx, dy = -.450 if old else .345, y + h + .034
     s.both(G.damper("LIFT DAMPER", (dx, dy, z0 + .050), (dx, dy, top - .030), .027, wide=.036), rbox("DAMPER LUG", B, (.050, .024, .060), (dx, y + h + .002, z0 + .050), .004, 1), M.slab("DAMPER LUG", "chassis", G.outline_of((dx, top - .030, .026), (dx, top - .008, .030)), SIDE, dy - .028, dy - .019, .002, seg=1),
            rbox("DAMPER LUG", "chassis", (.110, .070, .010), (dx, dy, top - .001), .002, 1))
     # ---- the magnet brakes, hung from shelves at the cross beams
-    mm, hx = X - math.sqrt((r + .028) ** 2 - (r - .19) ** 2) - .035, xb + wb + .080
+    mm, hx = X - math.sqrt((r + .028) ** 2 - (r - .19) ** 2) - .035, xb + wb + (.080 if not old else .015)
     seat = .312
     s.both(G.lay(magnet_set(mm, hx, seat, xb, .232, rail, y - h if not old else y + h, old), (0, 0, 0)))
     # ---- sand, guard, pipes
@@ -461,9 +461,9 @@ def small(v, old, shoes=False):
     if not old:
         services_low(s, y, h, top, r)
         if shoes:
-            shoe_gear(s, X, r, y + .175, 1.30 + g, r + .10, y + h, top + .02)
+            shoe_gear(s, X, r, y + .175, 1.30 + g, r + .10, y + h + .0205, top + .02)
     else:
-        services_low(s, y, h, top, r, .50, 1)
+        services_mid(s, y - h, top, r)
     return s.ready()
 
 
@@ -484,6 +484,14 @@ def magnet_set(m, hx, seat, xb, over, rail, face, old, low=.098, high=.186):
         x1 = xb - .020
         q += [rbox("MAGNET LUG", "blackpaint", (.056, .012, .052), (.030, rail - .052, z), .003, 1), *G.link("MAGNET LINK", (.030, yy, z), (x1, yy, z), .010, .021, .034, reach=.052), *G.clevis((x1, yy, z), (x1 - .036, yy, over + .004), (x1 + .036, yy, over + .004), .020, (0, 1, 0), .040, .008, "MAGNET LUG")]
     return q
+
+
+def services_mid(s, f, top, r):
+    """The old tram's: the frame lies between the wheels, so the hoses come down near the pivot, where the car hardly moves, to a tee on the beam's inner face ``f``."""
+    s.both(rbox("CABLE BRACKET", "galv", (.15, .006, .060), (0, .262, top - .016), .002, 1), rbox("CABLE BRACKET", "galv", (.15, .044, .006), (0, .243, top + .014), .002, 1), rbox("BRAKE VALVE", "alu", (.130, .034, .045), (0, f - .006, r - .040), .005, 1),
+           rbox("BRAKE LEVER", "tap_yellow", (.014, .006, .070), (.045, f - .026, r - .055), .002, 1))
+    for k, rr in ((-.045, .011), (0, .011), (.045, .007)):
+        s.both(G.cable([(k, .266, top - .018), (k, .248, top - .026), (k, .238, top - .11), (k, .252, r + .070), (k, .330, r - .020), (k, f - .060, r - .050), (k, f - .014, r - .040)], rr, ("hose", "hose") if rr > .01 else ("gland", "gland")))
 
 
 def services_low(s, y, h, top, r, x=.62, side=1):
@@ -602,8 +610,8 @@ def long_drive(X, r, y, h, g, top):
 
 def stub_brake(X, r, y, h, yd, top):
     """The front left trailing wheel's disc outside the frame: its caliper towards the middle on a console from the side beam."""
-    rp, w, reach = .162, .060, .305
-    q = G.lay(G.caliper(rp, w, reach, act=.045, pad=.088), (X, yd, r))
+    rp, w, reach = .162, .060, .316
+    q = G.lay(G.caliper(rp, w, reach, act=.045, pad=.088, seal=False), (X, yd, r))
     x1 = X - reach + .012
     q += G.caliper_seat(x1 - .075, x1, r, yd, r - .150, r + .020)
     q += [rbox("CALIPER CONSOLE", B, (.016, .175, .170), (x1 - .082, yd - .040, r - .065), .003, 1), M.slab("CALIPER CONSOLE", B, [(y + h - .014, .122), (yd + .046, .122), (yd + .046, .136), (y + h - .014, .136)], FRONT, x1 - .150, x1 - .078, .003, seg=1),
