@@ -44,3 +44,8 @@ and cab shapes. Whoever lands second keeps c's version.
 **Model:** Opus · High – right: new geometry in 42 sizes. Too many programs ran at once on four cores; checks took 5 to 8 times as long. Three at a time is the most that helps.
 
 **Runs:** run 52706352378 (30 Dec, all tests because the times table changed): five red pieces. Three of ours, mended: the turning telehandlers 1 – 3,000 triangles over their limit, a forklift's wheels that had got the telehandler's limit. Two that did not come back in the next run: `test_ship_moves.py` ran out of time on a slow machine; "About opens in a window of its own" in the real app. Run 52712584627, the first `[full run]`: three red pieces of ours – an excavator's wheels asked for a look they do not have, a pallet could not be put on a telehandler's (and the finished forklift's) forks because both are drawn in one piece, and long test files that ran out of time together on slow machines (cut into more files; `test_machine_tools.py` is as slow on `main`). All mended, then the second `[full run]`: run 52719489016, green.
+
+## Round 2 (owner: "More details, look at real ones.") – state 31 Dec 2026, not finished
+
+Built and merged on the branch: the rows of `tasks/1024/d/REF.md` for all fifteen kinds, and the independent tester's three lists. Still to do: the full round of the machine tests on this state, the lead's checker on all 31 starts once more,
+`tools/ci_times.json` for the new test files, the pictures and the page again, this section with its numbers. Then the owner's OK on the page; only after that `main`, one `[full run]`, the queue.
