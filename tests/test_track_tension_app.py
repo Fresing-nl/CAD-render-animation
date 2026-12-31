@@ -1,7 +1,7 @@
 """A hydraulic track tensioner in Blender (task 0922c): the example machine whose idler, fork and rod are parts of the CAD
 model, a track the app made with a cylinder it draws, and what must not change with the tick off."""
 
-SECS = 97      # until a run has recorded it (task 1022)
+SECS = 136      # until a run has recorded it (task 1022)
 import json
 import os
 
@@ -331,3 +331,13 @@ def test_tension_is_only_solved_when_ground_changes(monkeypatch):
     assert asked == [(0.0, 0.1), (0.01, 0.1), (0.01, 0.2)]
     assert np.allclose(pins, run)
     assert np.allclose(slides, TC.K.eased(run, ground[:, 1] * 0.1, ch.stroke))
+
+
+def test_tensioner_only_keys_axes_that_move(scene):
+    """The example slides along one local axis. No constant curves on the other two (1036c)."""
+    sliding = [ob for ob in scene.objects if TC.SLID in ob]
+    assert len(sliding) == 6
+    for ob in sliding:
+        curves = [fc for fc in animation._bag(ob).fcurves if fc.data_path == "delta_location"]
+        assert len(curves) == 1, (ob.name, [(fc.array_index, len(fc.keyframe_points)) for fc in curves])
+        assert len({key.co[1] for key in curves[0].keyframe_points}) > 1

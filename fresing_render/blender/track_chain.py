@@ -487,8 +487,10 @@ def _slide(scene, d: Drawn, u) -> None:
         own = json.loads(ob[SLID]) if SLID in ob else [float(q) for q in ob.delta_location]       # (one the user gave it stays)
         ob[SLID] = json.dumps(own)
         cb = animation._channelbag(ob, "OBJECT")
-        for i in range(3):
-            animation._write(cb, "delta_location", i, [(int(f) + 1, own[i] + float(v[i] * u[f]), "LINEAR", "AUTO") for f in at])
+        # Rotating into the part's axes can leave a trace on the two that stand still.
+        # Keep each component above one millionth of the largest, whatever the model scale.
+        for i in np.flatnonzero(np.abs(v) > np.max(np.abs(v)) * 1e-6):
+            animation._write(cb, "delta_location", int(i), [(int(f) + 1, own[i] + float(v[i] * u[f]), "LINEAR", "AUTO") for f in at])
 
 
 def _under(ob, names: set) -> bool:
