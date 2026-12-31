@@ -150,3 +150,26 @@ the app; `docs/SURROUNDINGS.md` only links to where free ones can be found.)
 | 7 | CC BY-SA 4.0 pictures of Thor and the CEB press sit in a GPL repository | CC BY-SA 4.0 stays on them; fine as long as the credit lines stay (they are on the page and in `site/CREDITS.md`) | nothing now; keep the credits when the page changes |
 | 8 | No contact address in `SECURITY.md` and `CONTRIBUTING.md` | none was given in the start line, so GitHub's private report form is the only private route | give an address if you want one |
 | 9 | **Helvetica widths** in `core/pdf.py` (task 0412): checked against ReportLab's copy, not at Adobe's AFM files (not reachable here); Adobe's Core 14 AFM files allow use and copying with their notice | 112 numbers of font metrics, no font file | a later task with network to adobe.com checks the AFM notice and adds it here if it asks for one |
+
+## 1034b · Comparison photographs
+
+In `tasks/1034_page/b/` only. Wikimedia Commons, resized to JPEG. Marked-up copies in the outline plates retain the respective photograph licences. Each name links to the original and its licence record.
+
+- [radio1](https://commons.wikimedia.org/wiki/File:Citizens_Band_CB_Cobra_18_WX_ST_II_without_microphone.jpeg) · Zuzu · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0)
+- [radio2](https://commons.wikimedia.org/wiki/File:Citizens_Band_CB_Cobra_18_WX_ST_II_with_SO239_antenna_connector.jpeg) · Zuzu · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0)
+- [radio3](https://commons.wikimedia.org/wiki/File:Citizens_Band_CB_Cobra_18_WX_ST_II_with_microphone.jpeg) · Zuzu · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0)
+- [gloves1](https://commons.wikimedia.org/wiki/File:Cowhide_leather_gloves_P1000271.jpg) · el cajon yacht club · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0)
+- [gloves2](https://commons.wikimedia.org/wiki/File:Cowhide_leather_gloves_P1000231.jpg) · el cajon yacht club · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0)
+- [gloves3](https://commons.wikimedia.org/wiki/File:Cowhide_leather_gloves_P1000228.jpg) · el cajon yacht club · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0)
+- [bag1](https://commons.wikimedia.org/wiki/File:Duffel_bag_on_the_floor_next_to_a_chair_%289XiN0r2NWSM%29.jpg) · Erol Ahmed erol · [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en)
+- [bag2](https://commons.wikimedia.org/wiki/File:QWSTION_SIMPLE-HOLDALL_RAW-BLEND-LEATHER_FRONT.jpg) · QWSTION · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+- [bag3](https://commons.wikimedia.org/wiki/File:Reisetasche_%28fcm%29.jpg) · Photograph: Frank C. Müller, Baden-Baden · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0)
+- [bike1](https://commons.wikimedia.org/wiki/File:Azor_Oma_Oklahoma_R3D_Violet_Matt.jpg) · Andrej Shadura · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0)
+- [bike2](https://commons.wikimedia.org/wiki/File:Gazelle_Miss_Grace_54cm_at_Flying_Pigeon_LA.jpg) · Umberto Brayj · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0)
+- [bike3](https://commons.wikimedia.org/wiki/File:V%C3%A9lo_Hollandais_classique.jpg) · Brunobuisson · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+- [grill1](https://commons.wikimedia.org/wiki/File:Weber_bbq_in_HDR_%283757801996%29.jpg) · Sander van der Wel from Netherlands · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0)
+- [grill2](https://commons.wikimedia.org/wiki/File:Charcoal_Kettle_Grills.jpg) · Owen Kelly, aka Lightfusegetaway at en.wikipedia · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0)
+- [grill3](https://commons.wikimedia.org/wiki/File:New_baby_BBQ_2_%289284218972%29.jpg) · Andy / Andrew Fogg from near Cambridge, UK · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0)
+- [chair1](https://commons.wikimedia.org/wiki/File:Klappstuhl_Holz.JPG) · 4028mdk09 · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0)
+- [chair2](https://commons.wikimedia.org/wiki/File:Freisitz_Klappstuhl_Klapptisch.JPG) · 4028mdk09 · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0)
+- [chair3](https://commons.wikimedia.org/wiki/File:Folding_ikea_chairs.jpg) · Victuallers · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0)
