@@ -944,9 +944,19 @@ angle**, standing still and while tilting.
    competent person; 0 = not entered, the pressure is then not checked) and the **mat** under each outrigger pad
    (0 = the pad itself).
 6. **Check along the path**: the app builds the animation and works out every check at its keys and **between them**,
-   where it looks for each check's worst moment (a golden-section search round the highest points) – not at every
+   where it looks for the worst use or smallest gap (a golden-section search round the highest points) – not at every
    frame: on the test tour's lift 55 moments in about 50 ms instead of 813 frames in 0.7–0.9 s, with the same worst
    values. Showing another frame afterwards changes nothing about the result.
+
+**Room on the crane.** A hook can be above ground and still be inside the crane. **Check along the path** looks
+for the first place the hook block, including its wheels, the hoist rope or the box around the hanging load
+runs into the crane carrying it. A red sentence names the part, the frame and the measured overlap. Choose
+**Show it** to go to that frame. The lift stays as you set it. **Now (the pose shown)** checks the current position too.
+
+A load can rest on the truck bed. The bed counts if the load box goes into it. For an irregular load, an empty
+corner of the box can reach steel before the load itself. Look at the shape there. The check follows the still
+lift, samples more closely near steel and can miss a very brief contact. The overlap alone does not tell you how far
+to move the hook. Check an older plan again to include this warning.
 
 <a id="lifting-at-sea"></a>
 **On a ship at sea** ([Vessel motion](#vessel-motion) on) the check takes the ship's motion into the **Clearance**: what
