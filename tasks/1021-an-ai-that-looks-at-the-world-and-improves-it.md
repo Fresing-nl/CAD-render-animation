@@ -59,6 +59,17 @@ You are the AI this is about. Take 0863c's branch in a detached copy, make six i
 
 Briefed by the lead when they can start. **c's proof:** a real model improves five invented places from a list of known differences and from nothing; an agent that knows nothing picks the better of each pair; the owner sees before and after on one page, with what it cost in pictures and minutes.
 
+# 1021e – No edit is lost, no answer is wrong (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1021e-edits-hold`, from 1021a's finished branch `claude/compassionate-albattani-bcmlvt` with 1015a's (`claude/wizardly-hamilton-edl371`, green) and 1020a's (`task/1020a-world-check`) merged in · **Area:** `core/world_edits.py`, `core/world_draw.py`, `core/world_names.py`, `core/world_tools.py`; in `core/real_place.py`, `core/place_extras.py`, `core/place_crossings.py`, `core/world_check.py` only the lines named; tests, `tasks/1021/WORLD-API.md` · no button. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+From `tasks/1007/l/REVIEW-2nd.md`, faults **2, 3, 4, 8**. Each repeated first, a test each that fails before.
+1. **A house that was turned by hand is seen** (its real outline, whatever corner it starts at), so that no AI run lays its own over it. What the notes cannot hold (ground colours, gardens, paint) is said as "kept only by the question", never as nothing changed.
+2. **"Take the hedge away" takes it away:** the map's number goes along until the piece is built; "done" is said after the place is finished, not before.
+3. **A marking chosen by hand or by an accepted card stays** when the country's defaults come after it, or the card says beforehand why it cannot.
+4. **The check's answer can be read by the AI:** plain fields, each row with the piece that can be edited or "cannot be edited".
+5. The same way round for all kinds of the first lot: lay, write, finish, read back, compare: a table of kind by kind, right or said.
+One `[full run]`, `--no-version`, "READY FOR THE LEAD: 1021e". Lands after 1021a, 1015a and 1020a. **1021b waits for it.**
+
 ---
 
 ## Reports
