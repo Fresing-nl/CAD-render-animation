@@ -30,6 +30,7 @@ from bpy.app.handlers import persistent
 from ..core import place_fit as PF
 from ..core import terrain as T
 from ..core.words import plural
+from . import place_changes
 
 BUILDER = "FR place being made"
 BUILDER_TAG = "fr_place_making"
@@ -52,9 +53,9 @@ class PlaceRefused(RuntimeError):
 
 
 class Job:
-    """One place being made. ``state``: running, done, failed, stopped."""
+    """One place being made. ``state``: running, waiting, done, failed, stopped."""
 
-    def __init__(self, scene, make, square=None, country=None, region=None, on_done=None, credit=()):
+    def __init__(self, scene, make, square=None, country=None, region=None, on_done=None, credit=(), approved=None):
         self.gardens = bool(scene.fresing.maker.place_gardens)             # task 1015a
         self.scene_uid = scene.session_uid
         self.make, self.square, self.country, self.region = make, square, country, region
@@ -66,6 +67,8 @@ class Job:
         self.far = self.land = None             # task 0863d: what the far land is made from; it
         self.t0 = time.perf_counter()
         self.ticked = 0.0                                # when the last step ended (``tick``)
+        self.approved = _stamp(scene) if approved is None else approved
+        self.waiting = []
         self._stop = False
         self._end = ""                          # what the thread ended with
         self._steps = None
@@ -84,10 +87,10 @@ class Job:
     @property
     def putting(self) -> bool:
         """Blender data is being made (the first part only works in a thread)."""
-        return self.running and self._steps is not None
+        return (self.running or self.state == "waiting") and self._steps is not None
 
     def cancel(self, why: str = "") -> bool:
-        if not self.running or self.switched:
+        if (not self.running and not self.waiting) or self.switched:
             return False
         self._stop, self.error = True, why
         th = self._thread
@@ -128,9 +131,11 @@ class Job:
             self.ready.notes.append("the far land is not there: " + place_far.sentence(ex))
 
     def _finish(self, state: str) -> None:
-        if self.state != "running":
+        if self.state not in ("running", "waiting"):
             return
         self.state = state
+        self.approved = None
+        self.waiting = []
         if self._steps is not None:
             self._steps.close()
             self._steps = None
@@ -160,7 +165,7 @@ def job() -> Job | None:
 
 
 def busy() -> bool:
-    return _JOB[0] is not None and _JOB[0].running
+    return _JOB[0] is not None and _JOB[0].state in ("running", "waiting")
 
 
 def _check(scene) -> None:
@@ -173,13 +178,13 @@ def _check(scene) -> None:
         raise PlaceRefused("This is the Client view: nothing in the project can be changed")
 
 
-def start(scene, make, square=None, country=None, region=None, on_done=None, credit=(), *, far=None, photo=None) -> Job:
+def start(scene, make, square=None, country=None, region=None, on_done=None, credit=(), *, far=None, photo=None, approved=None) -> Job:
     """Make a place in the background; ``make()`` gives the ``Place`` (``place_store.Kept.make``). ``PlaceRefused`` when it
     may not start. ``on_done(job)`` in the main thread when it stands. ``far`` = (``place_store.Kept``, with the satellite photo?):
     the far land too. ``photo`` = the photo from above for its ground (``place_nl.Photo``)."""
     _check(scene)
     TIMES.clear()
-    j = _JOB[0] = Job(scene, make, square, country, region, on_done, credit)
+    j = _JOB[0] = Job(scene, make, square, country, region, on_done, credit, approved)
     j.far, j.photo = far, photo
     j._thread.start()
     if not bpy.app.background and not bpy.app.timers.is_registered(tick):
@@ -193,6 +198,8 @@ def make_now(scene, make, square=None, country=None, region=None, credit=(), *, 
     j._thread.join()
     while j.running:
         step(j)
+    if j.waiting:
+        j.cancel("The place changed while it was being made. Press Make again")
     if j.state != "done":
         raise PlaceRefused(j.error or "Stopped: nothing was changed")
     return j.result
@@ -204,13 +211,19 @@ def _scene(j: Job):
 
 def step(j: Job, budget: float = 0.0) -> None:
     """The main thread's next few hundredths of a second (``budget`` s when that is more)."""
-    if not j.running:
+    if not j.running and not j.waiting:
         return
-    if not j.switched and (scene := _scene(j)) is not None:
+    if not j.switched:
+        scene = _scene(j)
+        if scene is None:
+            j.cancel()
+            return
         from . import maker_workshop
         if maker_workshop.locked(scene):
             j.cancel("Stopped: the Client view was switched on. Nothing in the project changed")
             return
+    if j.waiting:
+        return
     if j._steps is None:
         if not j._end:
             return
@@ -231,6 +244,8 @@ def step(j: Job, budget: float = 0.0) -> None:
         while j.switched or time.perf_counter() - t0 < max(STEP_S, budget):
             t1 = time.perf_counter()
             words, share = next(j._steps)
+            if j.waiting:
+                return
             dt = time.perf_counter() - t1
             TIMES["put"][words] = TIMES["put"].get(words, 0.0) + dt
             if dt > 0.1:
@@ -264,6 +279,8 @@ def tick():
     step(j, min(0.15, time.perf_counter() - j.ticked - TICK) if j.ticked else 0.0)
     redraw()
     j.ticked = time.perf_counter()
+    if j.waiting:
+        return 0.2
     return (TICK if j.putting else 0.1) if j.running else None
 
 
@@ -435,6 +452,14 @@ def _put(scene, j: Job):
                 yield W4, clock.up("parts")
     # ---- the switch
     yield "Putting it in the project", 0.96
+    # No yield between the last comparison and unlinking. An answer approves exactly
+    # what the question described, even if another edit gives the same count.
+    while (now := _stamp(scene)) != j.approved:
+        rows = changes(scene, now) if stands(scene) else own_things(scene)
+        j.waiting = rows or place_changes.changed(j.approved, now) or ["changes to the place"]
+        j.approved = now
+        j.state = "waiting"
+        yield "Waiting for your choice", 0.96
     j.switched = True
     _switch(scene, tmp, j)
     yield "Putting it in the project", 0.98
@@ -492,6 +517,7 @@ def _switch(scene, tmp, j: Job) -> None:
     from . import maker_scatter as MS
     from . import maker_terrain as MT
     from . import maker_workshop as MW
+    place_changes.keep_own(scene)
     took = MT._took(MT.collection(scene))
     if MT.collection(scene) is not None:
         MT.remove(scene, put_back=False)
@@ -501,6 +527,7 @@ def _switch(scene, tmp, j: Job) -> None:
         _drop_collections([old])
     if MW.has_workshop(scene):
         MW.remove(scene)
+    release_picks(scene)
     st, new = MW.state(scene), MW.state(tmp)
     was = MW.collection(scene, make=False)
     if was is not None and not len(was.objects):
@@ -527,6 +554,11 @@ def _switch(scene, tmp, j: Job) -> None:
         scene[MR.CHOSEN] = j.ready.country
     bpy.data.scenes.remove(tmp)
     MS._drop_unused()
+
+
+def release_picks(scene) -> None:
+    mk = scene.fresing.maker
+    mk.pick = mk.site_pick = mk.road_pick = mk.water_pick = ""
 
 
 def _parts(scene) -> list:
@@ -581,7 +613,7 @@ def _after(scene, j: Job):
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
         "credit": list(j.credit),
         "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
-        "roofs": int(pl.counts.get("roofs") or 0), "stamp": _stamp(scene)})
+        "roofs": int(pl.counts.get("roofs") or 0), "stamp": _stamp(scene, fresh=True), "bounds": place_changes.bounds(scene)})
     if j.photo is not None:
         do("The photo from above", set_photo, scene, j.photo)
         if faults and faults[-1].startswith("The photo"):
@@ -638,14 +670,11 @@ def _remember(scene) -> None:
         coll[MT.TOOK] = json.dumps(took)
 
 
-def _stamp(scene) -> dict:
+def _stamp(scene, fresh=False) -> dict:
     from . import maker_scatter as MS
     from . import maker_terrain as MT
     from . import maker_workshop as MW
-    from . import maker_falls as MF
-    falls = MF.collection(scene)
-    return PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene),
-                    str(falls.get(MF.DATA) or "") if falls is not None else "")
+    return place_changes.stamp(scene, PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene)), fresh)
 
 
 def _put_down(scene, pl) -> None:
@@ -773,10 +802,10 @@ def stands(scene) -> bool:
     return coll is not None and coll.get(PART) is not None and bool(made(scene))
 
 
-def changes(scene) -> list:
+def changes(scene, now=None) -> list:
     """What the user changed since the place was made, in words (reads the whole ground: for a button, not for a draw)."""
     was = made(scene).get("stamp")
-    return PF.changed(was, _stamp(scene)) if was else []
+    return place_changes.changed(was, now if now is not None else _stamp(scene)) if was else []
 
 
 def own_things(scene) -> list:
@@ -988,7 +1017,8 @@ def _save_pre(*_args) -> None:
 @persistent
 def _load_pre(*_args) -> None:
     j, _JOB[0] = _JOB[0], None
-    if j is not None and j.running:
+    if j is not None and (j.running or j.waiting):
+        j.waiting = []
         _OPENED[0] = j
         j._stop = True
         j._steps = None
@@ -1014,7 +1044,9 @@ def _load_post(*_args) -> None:
             break
 
 
-HANDLERS = (("undo_pre", _undo_pre), ("redo_pre", _undo_pre), ("save_pre", _save_pre), ("load_pre", _load_pre),
+HANDLERS = (("save_pre", place_changes.before_save), ("save_post", place_changes.after_refill),
+            ("load_post", place_changes.after_refill), ("save_post_fail", place_changes.failed_save),
+            ("undo_pre", _undo_pre), ("redo_pre", _undo_pre), ("save_pre", _save_pre), ("load_pre", _load_pre),
             ("load_post", _load_post), ("load_post_fail", _load_failed), ("undo_post", _undo_post), ("redo_post", _undo_post), ("render_init", sign))
 
 
@@ -1027,7 +1059,10 @@ def register():
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
-            lst.append(fn)
+            if fn == place_changes.before_save:
+                lst.insert(0, fn)
+            else:
+                lst.append(fn)
 
 
 def unregister():

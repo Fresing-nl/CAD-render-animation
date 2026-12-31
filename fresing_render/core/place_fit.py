@@ -314,15 +314,36 @@ def _plain(v):
     return v
 
 
+def falls_number(text: str) -> int:
+    """The choices of the waterfalls and rapids (``core/falls.to_text``) as one number; 0 = there are none."""
+    return _crc(text) if (text or "").strip() not in ("", "[]") else 0
+
+
+def read_stamp(was: dict | None) -> dict:
+    """A kept ``stamp`` in today's form (task 1031b): ``extras`` = the settings of bridges, quays, fences and gardens (a
+    number each), ``pieces`` = the drawn objects (``place_changes``: a row each), ``falls`` = the waterfalls' choices. Two
+    tasks wrote ``pieces`` before, one the settings (1015a), one the rows (1025, and the falls' own text as ``drops``)."""
+    was = dict(was or {})
+    if was and "extras" not in was:
+        rows = was.pop("pieces", None) or {}
+        was["extras"] = {k: v for k, v in rows.items() if not isinstance(v, list)}
+        objects = {k: v for k, v in rows.items() if isinstance(v, list)}
+        if objects or "groups" in was:                         # (no rows: nobody noted the objects then)
+            was["pieces"] = objects
+    if "drops" in was:
+        was["falls"] = falls_number(str(was.pop("drops") or ""))
+    return was
+
+
 def stamp(t: T.Terrain | None, layers, ws, region: str = "", falls: str = "") -> dict:
     """What stands, in a few numbers: per stamp and building one, the ground's own heights and paint one each. ``falls`` = the
     choices of the waterfalls and rapids on it (``maker_falls.DATA``: they go with the ground, task 1015a)."""
-    d: dict = {"stamps": {}, "pieces": {}, "falls": _crc(falls) if falls.strip() not in ("", "[]") else 0, "rooms": {}, "ground": 0, "paint": 0, "plants": 0}
+    d: dict = {"stamps": {}, "extras": {}, "falls": falls_number(falls), "rooms": {}, "ground": 0, "paint": 0, "plants": 0}
     if t is not None:
         for st in t.stamps:
             if st.KIND in ("pad", "building", "yard"):          # (they follow the machine and the houses)
                 continue
-            d["pieces" if isinstance(st, XP.DRAWN) else "stamps"][st.id] = _crc(_plain(st.to_data()))
+            d["extras" if isinstance(st, XP.DRAWN) else "stamps"][st.id] = _crc(_plain(st.to_data()))
         d["ground"] = _crc(np.round(np.asarray(t.base, np.float32), 3).tobytes())
         d["paint"] = _crc((np.round(np.asarray(t.paint, np.float32), 2).tobytes(),
                            _plain([(s.kind, s.look) for s in t.slots])))
@@ -352,11 +373,12 @@ ADDED = (("columns", "columns"), ("mezzanines", "mezzanines"), ("cranes", "crane
 def changed(was: dict, now: dict) -> list:
     """What differs between two ``stamp``s, in words the user knows ([] = nothing)."""
     out = []
+    was, now = read_stamp(was), read_stamp(now)
     a, b = was.get("stamps", {}), now.get("stamps", {})
     n = sum(1 for k in a.keys() | b.keys() if a.get(k) != b.get(k))
     if n:
         out.append(plural(n, "street, crossing or water", "streets, crossings or waters"))
-    a, b = was.get("pieces", {}), now.get("pieces", {})
+    a, b = was.get("extras", {}), now.get("extras", {})
     n = sum(1 for k in a.keys() | b.keys() if a.get(k) != b.get(k))
     if n:
         out.append(plural(n, "bridge, quay, fence or garden", "bridges, quays, fences or gardens"))

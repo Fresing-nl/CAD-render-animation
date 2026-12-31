@@ -89,9 +89,14 @@ that would hang too low over what passes under it is refused.
 
 <img src="img/real_place_pieces.png" alt="Brick houses in a row with hedges, low fences, slab paths to the doors and a small wooden shed, seen from above the gardens">
 
-**Again, or another size.** If you changed something by hand since the place was made (a waterfall you added counts too), the page names it and asks: **Replace** or
-**Keep it**. The map and the heights are kept in the folder `<project>_place` beside your project; give it along
-when you give the project to a colleague who wants to make the place again.
+**Again, another size or a different spot.** Press **Make it again**. If your edits would go, the page lists them.
+Even a colour you put on one face counts, a hedge you made higher or a waterfall you added. Press **Show changes in the view** to see where they are. **Keep mine** leaves
+your work in place. **Put it down anyway** replaces it. If you change something else while the app works, the new place
+waits for your answer before the old one goes. **Esc** cancels while it waits.
+
+**Ctrl+Z** brings back the old place with your edits. Pick the building or part again after replacing, Undo or Redo.
+The map and heights stay in the folder `<project>_place` beside your project. Give that folder to a colleague who wants to
+make the place again.
 
 **How long it takes** stands under **Make this place** once the map is there. On a 4-core machine without a graphics card a
 village of 700 x 700 m took about 20 seconds, 1 km² of dense town a minute and a half and 4 km² of countryside about one minute; 4
