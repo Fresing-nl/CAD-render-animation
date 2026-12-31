@@ -514,7 +514,37 @@ def _trailer_parts(spec, out: list) -> list:
 
 
 def _phi(spec, axle, side, xs) -> np.ndarray:
-    return np.array([wheel_turn(spec, axle, side, curve_of(spec, float(v)))[0] for v in xs])
+    ways = np.array([wheel_turn(spec, axle, side, curve_of(spec, float(v)))[0] for v in xs])
+    return _by_its_rods(spec, axle, side, xs, ways) if (axle.get("rack") or {}).get("linked") else ways
+
+
+def _by_its_rods(spec, axle, side, xs, own) -> np.ndarray:
+    """A machine whose two wheels hang on one rod (task 0891d): the wheel inside the bend goes as the ground wants, the other one as the rod and its tie rod let it."""
+    other = "R" if side == "L" else "L"
+    if any(not {"tie_in", "tie_out"} <= set(axle["sides"].get(s, {}).get("points", {})) for s in "LR"):
+        return own
+    ways = np.array([wheel_turn(spec, axle, other, curve_of(spec, float(v)))[0] for v in xs])
+    out = own.copy()
+    for k in np.nonzero(np.abs(ways) > np.abs(own))[0]:
+        u = _shift_at(axle, other, ways[k])
+        lo, hi = 0.0, 1.3 * ways[k]
+        if (_shift_at(axle, side, lo) - u) * (_shift_at(axle, side, hi) - u) > 0:
+            continue
+        up = _shift_at(axle, side, hi) > _shift_at(axle, side, lo)
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if (_shift_at(axle, side, mid) < u) == up else (lo, mid)
+        out[k] = (lo + hi) / 2
+    return out
+
+
+def _shift_at(axle, s, f) -> float:
+    """How far the rod across the axle stands to the left when this side's wheel is turned by ``f`` and its tie rod keeps its length."""
+    pt = axle["sides"][s]["points"]
+    p, pin = king_pin(axle, s)
+    a, o = np.asarray(pt["tie_in"], float), np.asarray(pt["tie_out"], float)
+    q = (turn_about(p, pin, f) @ np.append(o, 1.0))[:3]
+    return q[1] - a[1] - (1.0 if o[1] >= a[1] else -1.0) * math.sqrt(max(0.0, float((o - a) @ (o - a)) - (q[0] - a[0]) ** 2 - (q[2] - a[2]) ** 2))
 
 
 def _axle(spec, i, axle, out, xs) -> None:
@@ -659,15 +689,7 @@ def _damper_on_beam(spec, i, axle, s, out) -> None:
 
 def rack_shift(spec, i, axle, s, xs) -> np.ndarray:
     """How far (m, + = left) the rack must slide so this side's tie rod keeps its length while the wheel steers."""
-    pt = axle["sides"][s]["points"]
-    p, pin = king_pin(axle, s)
-    a, o = np.asarray(pt["tie_in"], float), np.asarray(pt["tie_out"], float)
-    L2, sg = float((o - a) @ (o - a)), 1.0 if o[1] >= a[1] else -1.0
-    out = []
-    for f in _phi(spec, axle, s, xs):
-        q = (turn_about(p, pin, f) @ np.append(o, 1.0))[:3]
-        out.append(q[1] - a[1] - sg * math.sqrt(max(0.0, L2 - (q[0] - a[0]) ** 2 - (q[2] - a[2]) ** 2)))
-    return np.array(out)
+    return np.array([_shift_at(axle, s, f) for f in _phi(spec, axle, s, xs)])
 
 
 def _rack_rows(spec, i, axle, xs) -> np.ndarray:
