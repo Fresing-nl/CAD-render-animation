@@ -83,7 +83,7 @@ KINDS = [
      [("Hinowa Goldlift 17.80", "https://www.hinowa.de/wp-content/uploads/2018/07/Technische-Daten-Goldlift-1780-IIIS.pdf"), ("Teupen Leo 30 T", "https://www.luibl.eu/wp-content/uploads/2022/10/teupen_leo_30_t_datenblatt.pdf")]),
     ("trailer", "Lift on a trailer, 12 and 15 m", "Towed behind a van; its basket rides behind the axle.",
      usual("trailer_15m", "trailer_12m", [("On its legs, the arms still folded", {"to_legs": 100}, "corner"), ("All the way up", {"stand": "up"}, "corner")], second=REAR),
-     [("Length (15 / 12 m)", "7,160 / 5,500", "7,230 / 5,620"), ("Width", "1,680 / 1,450", "1,680 / 1,470"), ("Height", "2,080 / 1,940", "2,140 / 1,950"), ("Between the feet", "4,370", "4,350"), ("Floor goes up to (15 / 12 m)", "15,090 / 10,360", "14,980 / 10,150")],
+     [("Length (15 / 12 m)", "7,160 / 5,500", "7,230 / 5,620"), ("Width", "1,680 / 1,450", "1,740 / 1,510"), ("Height", "2,080 / 1,940", "2,140 / 1,950"), ("Between the feet", "4,370", "4,350"), ("Floor goes up to (15 / 12 m)", "15,090 / 10,360", "14,980 / 10,150")],
      [("Genie TZ-50", "https://www.genielift.com/docs/default-source/product-specifications/trailer-mountain-booms/en-au/tz-50-product-specifications-2019.pdf")]),
 ]
 LEFT_OUT = ("Telehandlers over 35 t", "Boom lifts over 45 m", "Scissor lifts on tracks", "Platforms that climb a wall or a mast on a building", "Platforms for glass panes", "Lifts on a van or truck (road vehicles, not these machines)")

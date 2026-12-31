@@ -78,13 +78,14 @@ that hung on nothing, a loose axle on the site telehandler, a rough-ground sciss
 **Found by looking at the pictures, by no test:** wheels with large holes in the disc at medium distance. `test_a_wheel_s_disc_has_no_holes` now looks through every wheel, close up and at medium distance.
 
 **Tests on the web machine (4 cores):** 58 files of the machines and vehicles in one round on one state; two had red ones (five: our simpler hub 2 mm too short; two: a test file that could not run alone), mended; what the last change to the wheels
-touched ran again: __AGAIN__. Triangles close up at most 200,000, medium 60,000, light 6,000; at most 20 uneven places on the paint. **Not yet run for round 2:** GitHub, Windows, the real app.
+touched ran again, 11 files, all green. Triangles close up at most 200,000, medium 60,000, light 6,000; at most 20 uneven places on the paint. **Not yet run for round 2:** GitHub, Windows, the real app.
 
 **Left open**
 - With the broom on it, the site 17 m and the turning 25 and 30 m come over 200,000 triangles close up (up to 218,500; the broom alone is about 20,000). They are drawn all the same.
 - On very narrow machines of one's own size the wheels steer a little less (site 12 m 1 degree, turning 16 m 10 degrees); the app does not say so.
 - The bent 18 m lift's cylinder in the boom has no valve that holds the load: none fits in.
 - The bars of the bale clamp stand 46 mm in their housing (older, 0891h's).
+- The trailer lifts are 1,740 and 1,510 mm wide on the road, their sheets say 1,680 and 1,450: the new sliding shoes of the feet stand out 30 mm a side.
 - What round 1 left open still holds, the old scissor lift and the old farm telehandler above all.
 
 **Subagents:** four of Claude's – site and turning telehandlers; boom lifts, spiders, trailers; scissor and mast lifts; the tester. The session did the compact, farm and heavy ones, every shared file, the drive, the merging and the page.
