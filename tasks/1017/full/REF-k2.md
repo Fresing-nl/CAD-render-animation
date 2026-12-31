@@ -60,3 +60,64 @@ All sizes in this section are **estimates for drawing**, except the linked catal
 | Rotary latch 85 × 55 × 30, striker Ø9 on 60 × 35 plate | Lower sill backing plate, spring pawl, adjustable U on lid, buffers and secondary hook. Twin catches for wide corners as an alternative. | Pillar handle → Ø6 Bowden sheath clipped and anchored at ends → inner wire to release arm, return spring to case. Optional lock actuator and closed switch to cab controller. |
 | Cab lift pump 175 × 215 × 120, socket for 550 lever | Frame bracket by step, protective flap, reservoir, selector and pump shaft. Separate from hatch stays and rear cab locks. Optional 120 × 60 pendant in cradle under grille. | Selector/manifold → Ø12 pressure hoses to hydraulic unlock where fitted and ram at rail, return from opposite port to reservoir. Both eyes pivot. Powered version has fused feed to motor/relay, pendant lead to control, latch switch to dash. Fixed bonnet cab has none. |
 
+
+## 1017c1 checked against all 40 rows
+
+At [ba983da08](https://github.com/Fresing-nl/CAD-render-animation/commit/ba983da085f003aa1b545f4ccfc286243f49d1c4), see the existing [bare wall](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/tasks/1017_page/c1/bay.jpg), [raised lid](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/tasks/1017_page/c1/open.jpg), [open lid of fuse board](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/tasks/1017_page/c1/service.jpg) and [tilt](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/tasks/1017_page/c1/tilt.jpg). Three known concerns from the brief are the cooler, weather protection and even spacing. The following locates their causes and the other gaps.
+
+**Line key** in [vehicles](https://github.com/Fresing-nl/CAD-render-animation/tree/ba983da085f003aa1b545f4ccfc286243f49d1c4/fresing_render/core/vehicles) — S [service](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/fresing_render/core/vehicles/cab_behind/service.py), B [bulkhead](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/fresing_render/core/vehicles/cab_behind/bulkhead.py), C [cooling](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/fresing_render/core/vehicles/cab_behind/cooling.py), L [lights](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/fresing_render/core/vehicles/cab_behind/lights.py), I [impact](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/fresing_render/core/vehicles/cab_behind/impact.py), R [cab_room](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/fresing_render/core/vehicles/cab_room.py), K [cab_kit](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/fresing_render/core/vehicles/cab_kit.py). In _front.py 43–56 boxes take full sizes, turned pieces and lines take radii. “Right” means a plausible visible feature. It gives no assurance of load capacity or swept clearance.
+
+### Four checks that change the layout
+
+1. **Look straight through the fins.** R574–601 picks the largest GRILLE or SLOT bounding rectangle, ignoring INTAKE. It assigns 32 depth and uses the default cab parent (R461). C10–16 caps the face at 820 × 238, fins 10 deep, then closes it with a solid 4 back. B49–59 has another continuous pressing. K680–701 creates a floor even for a recessed opening. On the round and electric upper panels the call explicitly sets hole=False. Cutting just the fin backing still leaves the other obstructions. K812–819's simple cooler is outside the R384–388 replacement list. Retire that proxy at Full when fitting the frame pack. Keep dark returns **around** the duct so a joint stays dark without plugging the inlet.
+2. **Project the two outside wiper feet onto the wall.** S49–58 and 121–128 give two outputs symmetric about zero, at most ±725, plus a centre crank. On the round cab the outer pair is at −60 and +860. Even changing the length of the tie bar cannot shift its midpoint from 0 to +400. No intermediate transmission reaches the feet. The three 76° drives and the −76° child link require coordinated motion. In parts.py 278–303 each node with no supplied fraction stays at rest relative to its parent. A crank-only request would rotate the link with it.
+3. **Look edge-on at the shut electrical cover.** S96–114 board front is 9 + 18/2 = 18 ahead of carrier. Lid inner face is 40 − 4/2 = 38. That leaves **20 of open side** with relays between faces. There really is a hinged lid. Closing it cannot seal the perimeter. The [picture maker lines 36–67 and 141](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/tasks/1017_page/c1/pictures.py#L36-L67) deliberately opens it for the close view.
+4. **Compare just the three heights.** S122–164 gives bottle centres 147, 147, 130 above the three hatch bases below. The filter and board move together. The upper tray disappears when the drive height falls to 530 or less, including site and electric. The posts and plugs remain, with no replacement route across the short fronts. A step, off-centre duct, one bundled run and a clear hand space would break the symmetry for physical reasons.
+
+| c1 row | Reading and shortest check | What to keep or change |
+|---|---|---|
+| 1 Screen gutter | Partial, S143–147,188. Top strip 690 × 14, separate lower lip only on tall wall. | Give the screen runoff a shallow fall and two exits clear of plugs. Leave open ends or drains. |
+| 2 Panel seal | Right in part, B63–65 posts, K614 skirt, long_round.py 145. | Keep lower light trap. Trace one compressible contact round corners, with a separate duct seal. |
+| 3 Hinge cheeks | Partial, S179–187. 42 × 72 brackets at ±370 and paired Ø10 links. | Keep pivots, replace rod-like fixed cheeks with bent plates, add a lid-side bolted foot. |
+| 4 Hinge pin | Right Ø12 × 50, S184. Retention missing. | Show bushes and end clip. Add support independent of pin. |
+| 5 Inner rib | Missing as a hinge reinforcement, B27–35 reshapes the return, S187 ends at a short arm. | Run a 24 deep hat section between lid feet, with doublers at stay and lock. |
+| 6 Wiper carrier | Wrong place, S45,128. Rail 60 high × 10 deep floating well below required exit line. | Mount on cowl cross rail and feed arm positions back to linkage. |
+| 7 Motor | Too flat, S46–47,60–62. Can 110 × 49 with only 18 depth. | Recess round motor and worm drive. Keep plug, lead and gland. |
+| 8 Crank pin | Plausible Ø14 stud, 22 throw, S48–56. | Add spherical socket and offset link planes. |
+| 9 Tie rod | Right Ø9, wrong endpoints, S57–58. | Use actual rocker spacing and separate motor link. Drive together. |
+| 10 Spindles | Wrong place, S49–55, K907–914. Ø16 stub only 8 long. | Continue through cowl bosses to arm nuts at coordinates below. |
+| 11 Washer fill | Right kind of lid, S18–29. Solid forward-facing boss remains when lid opens. | Give washer a hollow angled throat and tether or hinge. |
+| 12 Bottle shoulder | Wrong capacity as complete tank, S13–17. | Keep straps and seam on a deeper moulding or show only remote neck. |
+| 13 Pump | Partial, S35–40. 50 × 25 × 12 block on face. | Extend pump into low well, with grommet, barb and separate two-way plug. |
+| 14 Feed hose | Right Ø6 pump → clipped tee → paired jets, S63–82. | Route behind moving rods, with bends around carrier edge. |
+| 15 Jets | Wrong place, S64,77–80. At drive +39, axis forward under lid. | Pass to the outer cowl, angle towards glass or feed arm nozzles. |
+| 16 Coolant neck | Wrong closure, S11–29 copies washer hinge and solid boss. | Screw/pressure design with a genuine bore, relief and warning mark. |
+| 17 Level marks | Too neat, S16–17. Both get three identical ticks at 21 pitch. | Two meaningful marks beside visible liquid and sender. Hide if remote. |
+| 18 Return bend | Incomplete, S30–34. One Ø12 line to wall. | Add bottom feed and bleed destinations, clamps, protected relief outlet. |
+| 19 Pollen filter | Too exposed, S87–94. 248 × 120 tray, pleats just 6 deep. | Covered cartridge on a real plenum. Show paper only with service lid off. |
+| 20 Intake slats | Too neat, S91–92. Four to six bars by trim at 14 pitch. | Downward weather blades, trap and drain. Size by air path. |
+| 21 Filter seal | Wrong shape, S88. Solid 233 × 106 × 4 pad behind paper. | Perimeter gasket around clear aperture through tray and wall. |
+| 22 Fuse block | Wrong enclosure, S96–114. | Move dry or add a sealed tub. Keep latch and put legend inside lid. |
+| 23 Blades | Right 12 wide, too regular, S97–104. 16/18/20 by trim, repeating four colours. | Fit by actual loads with spare blanks, relays and puller. |
+| 24 Harness | Incomplete, S110–114,148–164. Three Ø7 parallel runs end socket to socket. | Branch to devices, use earth stud, blank unused ways, put clips beside branches. |
+| 25 Horn dish | Plausible Ø84 and strap, S129–138. Location chosen by free height. | Low bracket with sound exit, nut and clearance for vibration. |
+| 26 Terminals | Partial, S139–140. Short line to wall, no distinct terminal pair. | Booted spades or keyed two-pin at rear edge, downward drip. |
+| 27 Bulkhead | Partial, B49–73. Continuous 3 skin and applied ribs. | Keep returns. Provide formed openings, local bosses and dry boundaries. |
+| 28 Heat shield | Right layering, B74–83. 2 sheet, 12 mat and four buttons on every variant. | Fit near heat source. On electric use splash/acoustic treatment where appropriate. |
+| 29 Gland | Partial, B84–86. Ø98 boot and gland on opposite sides at ±506. | Join actual cable bundle. Reserve driver side for real column through-boot. |
+| 30 Latch | Incomplete, S166–178. Release cable, clips and moving hook, no matching lid loop in S. | Add striker, spring, fixed sheath stop, handle and lid buffers. |
+| 31 Grille tabs | Missing on cassette, C31–40 are core mounts and mesh. | Give removable grille its own hooked tabs, screws and adjacent returns. |
+| 32 Screen | Right kind, C37–40. Vertical pitch 32/23/18 by trim and horizontal 15. | Provide lift-out rim and fasteners ahead of live core, grit at bottom. |
+| 33 Air guide | Incomplete, C14,31,35–36. Two narrow baffles, foam and a blocked rear. | Continuous tapered open throat, corner seals, lower drain. |
+| 34 Cooler | Wrong place for main pack, C9–36, R593–601. Two Ø12 stubs end at unions. | Use frame stack and separate circuits. Auxiliary unit needs a real inlet and outlet too. |
+| 35 Lamp tub | Partial, L15–28. Body depth 11/18, feet, gasket and separate plug. | Continue the rear shell to front optics. Give period round lamps a steel bowl. |
+| 36 Rear cap | Right Ø80 twist grip, L30–33. Only turns 38°. | Provide axial withdrawal and bulb access. No LED driver on old sealed beam. |
+| 37 Aim screw | Plausible Ø10 with ears, L21–28. | Show fixed third pivot and actual support at the wing or lamp cradle. |
+| 38 Bumper beam | Right distinction, I11–33. Bowed section 84 × 80 or old channel doubler. | Preserve centre duct area, take shoes to actual rail ends. |
+| 39 Tow lug | Partial, I49–52. Ø60 ring lies flat on end of socket, hole along vehicle axis. | Use projecting shank and eye across pull, with removable access cover. |
+| 40 Guard | Variant-aware, I34–48,57–58. 67 × 62 member omitted with skid. | Check hanger ends and actual guard path separately on skid version. No strength inference. |
+
+**Absent from the 40.** The oil pipe and its optional stick, clutch supply, steering reservoir, covered body interfaces, lift pump/pendant, stays, outlet side of heater intake and electric thermal group all need explicit decisions. S117–192 has no powertrain selection. Omissions such as a front dipstick or a front pump can be correct if their alternatives exist elsewhere. K1611 already provides a tilt cylinder. Leave room for its hoses.
+
+**Why a collision check can miss this.** [Existing front checks](https://github.com/Fresing-nl/CAD-render-animation/blob/ba983da085f003aa1b545f4ccfc286243f49d1c4/tests/test_cab_front.py#L27-L74) include containment, selected group overlap, names, washer contacts and flap pivot. They even require the washer cap to follow steering hand. A sealed-off air path, a short stub and a tiny tank can satisfy those conditions. This is a reading of the assertions only.
+
