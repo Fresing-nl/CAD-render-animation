@@ -323,3 +323,27 @@ The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands afte
 4. The checker at every pose: no row without its reason.
 5. **Page** `tasks/0890_page/<e4 or e5>/` with the four lines of `tasks/OWNER-PAGES.md`: whole from three sides, eye height on deck, ten places from 3 m, day and dusk, a photo link below each; an agent that did not build her compares.
 One `[full run]`, "READY FOR THE LEAD: 0890e4 / 0890e5". Queued after his OK.
+
+## Report 0890e5 – Offshore production ship (31 Dec 2026)
+
+**Second AI** · `task/0890e5-production-ship` · [Picture page](0890_page/e5/README.md) · [Layout and row list](layout/0890e5.md) · [Progress](0890/e5/PROGRESS.md). Built from main with the cutter and checker branches included as requested. Waiting for the owner's OK. No menu entry until 0890g.
+
+**What changed.** The single deck load has given way to a storage hull, oil cells, process banks, refuge, helicopter deck, stern reel and flare. Choose length, through turret or spread mooring gear, fill percentage and port crane on its rest or raised. The through well is cut from both the plated hull and its displacement. The swivels pass the lines between the two sides of the bearing. The side alternative has no well and no turn. A curved liner carries each drum. Separate fill and export headers meet the final separator and stern meter. The weight of each cell follows its liquid centre. Foundations and outfit use estimated weights.
+
+**Compared with the [reading](1024/i/REF.md).** All ten recognition features. Of the 84 rows, 50 have the principal assembly drawn, 22 are partial and 12 are absent. The compact drawing is broader than the 32.01 m reference and has two short cranes. The two larger sets follow the 52 and 56 m beams. The extra bays take utilities. These are original drawings. No ship names, logos or reference photos were put on the ship or copied to the repository.
+
+| Hull × beam × depth, m | Usual risers | Oil at 80%, t | Draught empty / 80% / full, m | Displacement at 80%, t |
+| --- | --- | ---: | --- | ---: |
+| 215 × 35 × 18 | Turret | 19,872 | 9.900 / 12.022 / 12.856 | 74,658 |
+| 270 × 52 × 27 | Turret | 74,691 | 14.500 / 17.594 / 19.292 | 204,006 |
+| 322 × 56 × 29.5 | Side | 129,538 | 15.600 / 19.331 / 21.649 | 294,725 |
+
+**Pictures.** The ship picture tool rendered the three sizes, both ends and profile, a grey view, deck and bridge, eleven places at three metres and dusk. Photo links below the pictures give the setting. The app window itself was not tested. One independent agent, `photo_comparison`, compared the middle ship with real photos in two passes, then checked the revised head and both other sizes. I corrected the turret hanger, the bridle pins, launch supports, boarding access, shared balcony lines and missing export connection. I added upper skids, boot stripe, drains, better stern access and a clearer boom. The second pass spotted the sheave cheeks ending in empty space. I tied both ends of the lattice to the pins, made the head and pendant pins rise with the boom and rendered that view again. The reviewer confirmed that the gap was gone. The owner will still see fewer pipes high up, less gear round the reel and fewer lit floors at dusk than in the photos.
+
+**Tests and measurements.** Linux cloud machine, four cores, Blender through bpy. The frame found the winch motor outside its reserved room. I allowed for it, the turret flange and the raised sheaves. A sea lift first passed through an oil cell and now stands in the wing. The parts list test required the eight units in SHIP-API. The largest Normal drawing first exceeded its allowance by 165 triangles. After corrections the 53 production tests, 65 ship frame tests and seven ship note tests passed across the local runs and targeted reruns. The hull checks include a solid probe through the well and the measured displacement of the closed mesh. The sweep of lengths also covered the changes of bay count and both choices of riser support.
+
+**Checker.** The initial findings included loose luff wires, the main line through the boom, a bridge floor and fittings on the escape boats. After corrections, zero findings in 90 samples with repeated units expanded. Three sizes × both crane settings × Close-up, Normal and Light × five steps from the low to high joint settings together. Normal also passed at rest for the three opposite mooring choices and with the turret turned 137° where fitted on the usual ships. These are sampled checks. Far has only the silhouette. Maximum triangle counts over the six drawings were 282,882 / 77,974 / 6,902 / 314 against 400,000 / 80,000 / 8,000 / 400.
+
+**Still open.** No anchors on a seabed, receiving tanker or hawser transfer, no auxiliary whip and only the two fixed crane positions. No fluid or stability simulation. See the layout for the exact rows. The lead handles review, queue and merge after the owner's OK. The repository precheck passed. One full run requested with the final push. Its result belongs with the handoff.
+
+**Model and effort.** The brief specifies GPT-6.3 Astra · High. This session identifies itself as Codex in the GPT-6 family and does not expose the exact picker name or effort. High was appropriate for the geometry, motion and displacement checks.
