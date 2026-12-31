@@ -10,6 +10,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 task 1023f · task/1023f-wheels-and-rail-mended · 78ba24e80277a10b452dfee39f1b16aa9b154d20 · run 52875936985 · queued 31 Dec 14:50
+task 1018u · task/1018u-styles-in-one · f1dd1c527d1b0200a03d4d0de98fe0816b975893 · run 52969350729 · no version · queued 31 Dec 14:51
 
 ## On the train
 
