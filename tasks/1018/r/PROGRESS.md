@@ -1,5 +1,8 @@
 # 1018r · The close-up house made one
 
+- 31 Dec 01:30 UTC · The number is in view, the duplicate letter flap is gone and the planter now sits outside the bay. All ten Italian shops passed the support check. Next I’ll compare street times and check the remaining views.
+  ![House 01 at 1m](../../1018_page/r/01-1m.jpg) ![House 03 at 3m](../../1018_page/r/03-3m.jpg)
+
 - 31 Dec 01:23 UTC · All 69 additions also passed the close check. The windows and stone now share a house, and I’m checking the Italian shutters for loose hinges.
   ![House 04 at 3m](../../1018_page/r/04-3m.jpg) ![House 08 at 3m](../../1018_page/r/08-3m.jpg)
 
