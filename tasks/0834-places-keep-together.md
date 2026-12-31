@@ -430,6 +430,8 @@ Not looked at in the running app or on Windows by hand.
 - An older project gets the new ground beside its roads at the next change of the ground there; until then it is drawn as saved.
 
 **Model · effort:** Opus · Medium, as in the brief; right. No subagents.
-**Runs:** one `[full run]`, 52817593525, green. Its job "test suite 45 + packaged self-test" was cut off at its 19-minute
+**Runs:** two `[full run]`s. 52817593525: green. Its job "test suite 45 + packaged self-test" was cut off at its 19-minute
 limit (`tests/test_train_frame.py` alone took 17 minutes on a slow runner; all 33 files of the piece were green) and was
 run again by itself.
+A second `[full run]`, 52874171288, green the first time: `main` (0.2.740) clashed in one line of imports in
+`blender/maker_site.py`; both stay (31 Dec).
