@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 1018i · task/1018i-what-houses-grow · 832256fc94d6cb31ba812192551544af9f177fe3 · run 52818124869 · no version · queued 31 Dec 01:10
-task 1018q · task/1018q-house-keeps-changes · 91241b4d54c7f4db806072dd141b78601c0c0778 · run 52856769944 · no version · queued 31 Dec 01:10
-task 1013e · task/1013e-queue-stays-on-the-pc · be7cdc62445f5f55a3f583bfe527f811fd42124e · run 52817937078 · queued 31 Dec 01:13
-task 1029 · task/1029-lesson-test-steady · f757a4ff0d1ea642cb504737f18473e32620a8b1 · run 52855527886 · no version · queued 31 Dec 01:49
-task 1018j · task/1018j-windows-doors · 4834f9c14fea4a1423747a1a1965a8503fa5f549 · run 52849480951 · no version · queued 31 Dec 01:50
-task 1018k · task/1018k-roofs · 70072f9561de9692078b9e34c1be8065d136cb19 · run 52849506759 · no version · queued 31 Dec 01:50
 task 1018l · task/1018l-stone-and-railings · 13266e84ca4a80552b99e4f700ea598c36be3ccd · run 52837139274 · no version · queued 31 Dec 01:51
 task 1018m · task/1018m-sunshades-and-terraces · 1850328f438a4dab29e24d9744276127587232e6 · run 52850010428 · no version · queued 31 Dec 01:52
 task 1018n · task/1018n-looks-close-up · 84c5bb0cd33575cd263393f848b05fc66b7e0581 · run 52856828195 · no version · queued 31 Dec 01:52
@@ -24,10 +18,16 @@ task 1022 · claude/serene-feynman-okbctn · c802eb179cb329595b38d7be5cb0758ceec
 task 0629f · claude/fervent-dirac-y9p7j6 · 0fbe1f5fa5e4309dd7e7c123fc8db7c5b26b6784 · run 52879120933 · queued 31 Dec 04:04
 task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c1506e20e · run 52866346042 · queued 31 Dec 04:21
 
+## On the train
+
+train 0.2.744 · train/0.2.744 · 7d189a53c7e7bcf42362b14b4b3694e5c0f52b19 · tasks 1018i, 1018q, 1013e, 1029 · started 31 Dec 05:48
+task 1018i · task/1018i-what-houses-grow · 832256fc94d6cb31ba812192551544af9f177fe3 · run 52818124869 · no version · queued 31 Dec 01:10
+task 1018q · task/1018q-house-keeps-changes · 91241b4d54c7f4db806072dd141b78601c0c0778 · run 52856769944 · no version · queued 31 Dec 01:10
+task 1013e · task/1013e-queue-stays-on-the-pc · be7cdc62445f5f55a3f583bfe527f811fd42124e · run 52817937078 · queued 31 Dec 01:13
+task 1029 · task/1029-lesson-test-steady · f757a4ff0d1ea642cb504737f18473e32620a8b1 · run 52855527886 · no version · queued 31 Dec 01:49
+
 ## Left the train
 
-- 30 Dec 15:31 train 0.2.737 landed on main: tasks 0843b, 0925, 0855c, 0904c, 1000g, 1010 (8a59871)
-- 30 Dec 16:24 train 0.2.738 (tasks 0979, 1000e, 1000f, 0986, 0958, 1013b) red in run 52771620729 (tests/test_train_frame.py::test_a_sort_is_drawn_inside_its_size_and_its_limits), no single task named: the next train takes at most 3
 - 30 Dec 17:23 train 0.2.738 (tasks 0979, 1000e, 1000f) red in run 52780939813 (tests/test_train_frame.py::test_a_sort_is_drawn_inside_its_size_and_its_limits, Linux - test suite 45 + packaged self-test stopped at its 19 minutes), no single task named: the next train takes at most 1
 - 30 Dec 18:27 task 0979 sent back: train 0.2.738 (tasks 0979) red in run 52791605380 (tests/test_train_frame.py::test_a_sort_is_drawn_inside_its_size_and_its_limits) – fix, push, wait for green, queue again
 - 30 Dec 19:03 train 0.2.738 landed on main: tasks 1000e, 1000f, 0986, 0958, 1013b, 0989 (23b9e13)
@@ -56,3 +56,5 @@ task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c150
 - 31 Dec 05:11 task 1018c sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 31 Dec 05:11 task 1013f sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
 - 31 Dec 05:46 task 1012 sent back: train 0.2.744 (tasks 1018i, 1018q, 1012, 1013e) red in run 52899763131 (tests/test_rail_net.py::test_ten_kilometres_with_sixty_turnouts_within_two_seconds, tests/test_tour.py::test_the_pieces_take_every_set, tests/test_tour.py::test_the_recorded_seconds_name_real_sets, tests/test_tour_go_1.py, tests/test_tour_go_10.py, 8 more failing tests) – fix, push, wait for green, queue again
+- 31 Dec 05:48 task 1018j sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
+- 31 Dec 05:48 task 1018k sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
