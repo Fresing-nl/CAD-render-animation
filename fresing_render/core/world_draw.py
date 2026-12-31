@@ -155,7 +155,7 @@ def write(laid, place, plants: bool = True) -> Written:
     _fences(laid, place, out, rects)
     if rects:
         t.refresh_areas(rects)
-        if plants:
+        if plants and not place.scatter.deferred:
             tiles = set()
             for r in rects:
                 win = t.window(*r, pad=2)

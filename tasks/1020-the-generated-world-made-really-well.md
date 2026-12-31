@@ -164,6 +164,34 @@ Same review, "Time and memory" and fix row **13**: 1 km² takes 204 s, 4 km² 1,
 4. **The same place to the last corner** as before, on 1007l's eight places and its two towns: a stored fingerprint, not a look.
 **Aim:** 4 km² in 470 s, 1 km² in 90 s, memory not more. Each step with its own number before and after; a step that gives under 3 % is left out. One `[full run]`, `changes/1020l.md`, "READY FOR THE LEAD: 1020l".
 
+## Report 1020l – A quicker town
+
+**Branch** `task/1020l-quicker-place` from `6d1a8df86`. Only the running row went to main. The lead queues and merges.
+
+**What changed**  Crossings reuse the same ground, road searches and junction readings for one unchanged terrain. A bank refreshes its affected tiles. Gardens paint their own windows and check only the ground near a hedge. A fence alone needs no height pass. A place made inside `work_out` grows plants after the exclusions and reports the fitted counts. Standalone maps and callers supplying a finished place still work. The early size warning can omit the tree estimate because it precedes growth.
+
+**The ten places**  Run [the comparison](../tests/quicker_place.py) in a fresh Linux process per place. [The stored reference](../tests/data/place/1020l.json) comes from main, with 1007l’s invented inputs, one metre, grass on, NL and an empty edit layer. All 90 comparisons passed, with no rounding or tolerance. The nine groups include ground arrays and stamps, road vertices and faces, extras, houses, plant points, water, street and land plans, both inspections and rail data. The port revealed seven vertices up to 22 cm out where a slanting join extends past its bank. Those joins now keep the whole query. This measures the current main code, including its rail preparation. Network, Blender, rendering and hashing are outside the clock.
+
+| Elapsed seconds, except peak | 1 km² main | branch | 4 km² main | branch |
+|---|---:|---:|---:|---:|
+| Input through catalogue and edits | 26.3 | 13.7 | 113.4 | 65.6 |
+| Crossings and ground | 49.4 | 19.8 | 929.6 | 123.5 |
+| Extras | 38.5 | 4.9 | 234.8 | 23.2 |
+| Final plants | 15.5 | 2.6 | 65.1 | 17.3 |
+| Street and extra meshes | 49.5 | 16.9 | 455.7 | 88.1 |
+| Water and houses | 7.0 | 2.2 | 23.8 | 10.0 |
+| Plans and both inspections | 26.9 | 7.9 | 46.2 | 39.7 |
+| **Total** | 213.1 | 68.0 | 1,868.6 | 367.4 |
+| Peak MiB | 610 | 602 | 2,055 | 2,048 |
+
+Python 3.13, Linux, four CPU quota, one BLAS thread, peak process RSS. Main shared the machine with other local work. The branch columns are quiet repeats. In a separate pair alongside the area tests, the branch took 74.1 and 432.7 seconds at 603 and 2,050 MiB. Both runs used the same inputs. Other work affects the comparison, especially the 4 km² crossing time. 1007l recorded 204 / 1,404 seconds and 644 / 2,278 MiB. The two towns still have 1,150 / 5,002 buildings, 651 / 2,758 extras and 1,292 / 4,838 street rows.
+
+**Separate timings**  Two runs each in opposite orders, mean seconds on a 500 m square. Sharing exact grid readings cut the refresh from 4.97 to 2.14. Skipping impossible candidates cut the plant pass from 2.03 to 1.84. Growing once cut total growth from 1.59 to 0.84. On a 700 m square, sharing the stamp order across the seven road readings cut fitting from 0.338 to 0.228. Grouping the house pads at a junction cut its checks from 2.51 to 2.30. The results matched each time. Splitting 26 ribbons, 137 extras and 128 plant tiles across two or four threads took 9.19 or 9.10 seconds against 7.54 with one. Peak rose from 265 to 322 MiB. Left out under the 3% rule.
+
+**1031c memory**  Replayed its village on the 1031b starting code and `abe6ec354` with Blender 5.2.3. Peak rose from 1,858 to 3,158 MiB. Before Blender received the pieces, live memory was already 641 versus 1,462 MiB. The extras added 768,400 versus 9,675,419 vertices. The twelve largest meshes were gardens. Garden 119 alone had 307,362 vertices. Investigate the detailed garden edges in `extra_pieces.py` first. The 92 extra objects cannot explain the earlier rise. No detail removed here.
+
+**Checks**  2,029 passed across 30 files after reruns, including the nasty maps, both interchange suites, world edits, gardens with true roofs, Blender place creation and the save-time check in isolation. Interchange layouts need the plain stamp list when they have no terrain grid. One local skip for real undo, which needs the Blender 5.2.3 executable. Guide built and local precheck passed. The one full run starts with this push. See the [branch checks](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1020l-quicker-place) for the verdict. The brief specified GPT-6.3 Astra · High. This session identifies itself as Codex (GPT-6) and does not expose the exact picker or effort. High suited the geometry checks. No subagents.
+
 ---
 
 ## Reports

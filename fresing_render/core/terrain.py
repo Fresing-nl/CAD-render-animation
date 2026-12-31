@@ -198,6 +198,7 @@ class Stamp:
     KIND = ""
     order = 50
     tight = False                          # True: it changes nothing at all outside its ``bounds``
+    skip_distant = False                   # True: skip a disjoint batch, but keep the whole batch if it overlaps
     keep_near = False                      # True: ``keep`` is 1 further than its reach + 2 m from its ``areas``
 
     def bounds(self) -> tuple[float, float, float, float]:
@@ -579,7 +580,7 @@ class Terrain:
                 for j in range(max(0, c), min(ny_t, d + 1))}
 
     # ---- working out h / shares -------------------------------------------------------------------------------------
-    def _refresh(self, win, stamps=None) -> None:
+    def _refresh(self, win, stamps=None, *, mark=True) -> None:
         """h and shares in ``win`` from base / paint + the stamps (``stamps``: only these, in their order – those that
         reach this window); the window's tiles are dirty."""
         rows, cols = win
@@ -613,7 +614,8 @@ class Terrain:
                 W = w2
         self.h[rows, cols] = h
         self.shares[:, rows, cols] = W
-        self._dirty(win, normals=True)
+        if mark:
+            self._dirty(win, normals=True)
 
     def _dirty(self, win, normals: bool = False) -> None:
         """The tiles of ``win`` must be written again. A height change also turns the normals of the points next to it
@@ -662,6 +664,10 @@ class Terrain:
             yield
         finally:
             self._still = was
+            if was is None:
+                self._fine = None
+                self._guards = None
+                self._grid_fields = None
 
     def _work_out(self, tiles) -> None:
         """h / shares of whole ``tiles`` from base / paint + the stamps, tile by tile, each stamp only on the tiles its
@@ -681,8 +687,16 @@ class Terrain:
             for k in mine:
                 if k in on:
                     on[k].append(st)
+        # No reader should see hundreds of different versions of the same
+        # roads while buildings on successive tiles look up their neighbours.
         for k in tiles:
-            self._refresh(self.tile_window(*k), on[k])
+            self._dirty(self.tile_window(*k), normals=True)
+        self._grid_fields = {}
+        try:
+            for k in tiles:
+                self._refresh(self.tile_window(*k), on[k], mark=False)
+        finally:
+            self._grid_fields = None
 
     def _changed(self, win, base: bool = True) -> None:
         """A brush changed base (or, with ``base`` False, only paint) in ``win``: stamps that follow the ground widen
@@ -925,7 +939,8 @@ class Terrain:
         """The stamps that can keep something off these points, in their order (task 0863a: a town's 300 buildings and
         every road were asked for every tile's plants). Only a stamp that says so (``keep_near``) is left out, by its
         ``areas``."""
-        key = (self.version, list(map(id, self.stamps)))
+        still = getattr(self, "_still", None)
+        key = (self.version, still or list(map(id, self.stamps)))
         had = getattr(self, "_keep_boxes", None)
         if had is None or had[0] != key:
             far = [(-np.inf, -np.inf, np.inf, np.inf)]
@@ -935,7 +950,15 @@ class Terrain:
         b, r = had[1], max(float(np.max(reach)), 0.0) + 2.0
         on = ((b[:, 0] - r <= np.max(X)) & (b[:, 2] + r >= np.min(X)) & (b[:, 1] - r <= np.max(Y))
               & (b[:, 3] + r >= np.min(Y)))
-        return [self.stamps[i] for i in np.unique(had[2][on]).tolist()]
+        # A thin band of scrub may have just a few candidates in a tile.
+        # Its bounding rectangle crosses many more gardens than the points do.
+        selected = np.flatnonzero(on)
+        if np.ndim(X) == 1 and np.shape(X) == np.shape(Y) and 1 < np.size(X) and len(selected) * np.size(X) <= 100000:
+            left, bottom, right, top = b[selected].T
+            hit = ((left[:, None] - r <= X) & (right[:, None] + r >= X)
+                   & (bottom[:, None] - r <= Y) & (top[:, None] + r >= Y))
+            selected = selected[hit.any(axis=1)]
+        return [self.stamps[i] for i in np.unique(had[2][selected]).tolist()]
 
     # ---- reading (any points; vectorised) ----------------------------------------------------------------------------
     def _fidx(self, x, y):
@@ -959,14 +982,49 @@ class Terrain:
         diagonals); outside the area the nearest edge's."""
         return self._bilinear(self.h, x, y)
 
+    def _fine_index(self):
+        """Only for the duration of a still block. Keep stamp order even where
+        two roads and a building overlap. Unbounded stamps see every point."""
+        index = getattr(self, "_fine", None)
+        if index is None or index[0] != self.version:
+            stamps = [s for s in sorted(self.stamps, key=lambda s: s.order) if type(s).shape is not Stamp.shape]
+            everywhere = (-np.inf, -np.inf, np.inf, np.inf)
+            bounds = [s.bounds() if s.tight or s.skip_distant else everywhere for s in stamps]
+            index = self._fine = (self.version, stamps, np.array(bounds).reshape(-1, 4).T, {})
+        return index
+
     def height_fine(self, x, y):
         """Height at any points with the stamps worked out AT those points (0598's 5 cm fine tiles: a bump between
         grid points is exact): the base bilinear, then every stamp."""
         X = np.asarray(x, float)
         Y = np.asarray(y, float)
+        if getattr(self, "_still", None) is None or not X.size or not Y.size:
+            H = self._bilinear(self.base, X, Y).astype(np.float64)
+            for st in sorted(self.stamps, key=lambda s: s.order):
+                H = st.shape(X, Y, H)
+            return H
+        _, stamps, (left, bottom, right, top), cache = self._fine_index()
+        # A caller can edit its result in place (joined kerbs). Save private copies
+        # of small batches only, and release them at the end of the still block.
+        key = None
+        if X.size + Y.size <= 4096:
+            key = (X.shape, Y.shape, X.tobytes(), Y.tobytes())
+            if key in cache:
+                return cache[key].copy()
         H = self._bilinear(self.base, X, Y).astype(np.float64)
-        for st in sorted(self.stamps, key=lambda s: s.order):
-            H = st.shape(X, Y, H)
+        hit = (left <= X.max()) & (right >= X.min()) & (bottom <= Y.max()) & (top >= Y.min())
+        for i in np.flatnonzero(hit):
+            st = stamps[i]
+            if st.tight and X.shape == Y.shape and X.size > 64:
+                m = (X >= left[i]) & (X <= right[i]) & (Y >= bottom[i]) & (Y <= top[i])
+                if m.any():
+                    H[m] = st.shape(X[m], Y[m], H[m])
+            else:
+                H = st.shape(X, Y, H)
+        if key is not None and H.size <= 2048:
+            if len(cache) >= 128:
+                cache.clear()
+            cache[key] = H.copy()
         return H
 
     def normal(self, x, y):

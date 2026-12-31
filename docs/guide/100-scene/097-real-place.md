@@ -18,8 +18,9 @@ the ground afterwards, one by one.
 4. **3 Is this the spot?** The map is drawn in the window's view with a green square on it. **Drag** the square to move it, a side
    or a corner to size it (**Esc** while you drag: as it was). Then press **Get what is missing**: only what is new is
    fetched.
-5. **4 Make.** Press **Make this place**. First everything is worked out while you go on working, then the pieces are put down;
-   the bar shows how far it is and **Cancel** leaves the project as it was. **Ctrl+Z** takes the whole place away in one step.
+5. **4 Make.** Press **Make this place**. You can go on working while the place is worked out. Trees and bushes grow
+   once the crossings, paths and gardens are in place. Then the pieces are put down. The bar shows how far it is.
+   **Cancel** leaves the project as it was. **Ctrl+Z** takes the whole place away in one step.
 6. **5 The machine.** Press **Click where the machine goes** and click on the ground. **Level** keeps it upright, **With the
    slope** lets it lean with the ground. Making the place puts the machine on its ground too (over water: on the nearest dry
    ground). An animation you built is taken off by that: press **Build & play** again.

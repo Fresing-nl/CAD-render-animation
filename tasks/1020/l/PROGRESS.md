@@ -1,5 +1,8 @@
 # 1020l – A town in a third of the time
 
+**18:41 UTC** · On their own the two towns took 68.0 and 367.4 seconds. All 90 comparisons passed. Local tests gave 2,029 passes and one skip.
+[Report and timings](../../1020-the-generated-world-made-really-well.md#report-1020l--a-quicker-town). The final push starts the full checks for the lead.
+
 **18:19 UTC** · Both towns now beat the time targets, at 74 and 433 seconds. Both match every stored result and use a little less memory.
 The motorway and nasty-map checks pass too. Next, finish the app checks and repeat the timings with the machine quiet.
 
