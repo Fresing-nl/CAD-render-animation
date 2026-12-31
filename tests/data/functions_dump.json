@@ -10336,11 +10336,12 @@
 "lifting_path"
 ],
 "pccheck": [
-"lifting.path"
+"lifting.path",
+"lifting.hook_room"
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "0.2.709",
+"changed": "next",
 "workspaces": [
 "lifting"
 ],

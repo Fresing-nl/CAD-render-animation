@@ -7150,6 +7150,22 @@
    "code": "64723ed13d0a3054"
   },
   {
+   "id": "lifting.hook_room",
+   "title": "Lifting plan: the hook meets its own crane",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Lower the AT-40 hook through the deck and lift clear again. Check along the path names the steel in the way and Show it goes to the first overlap.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_hook_room",
+   "code": "f9d7df9f7f0ea636"
+  },
+  {
    "id": "looks.true_colours",
    "title": "True colours: a CAD yellow is that yellow in the picture",
    "since": "0.2.730",
@@ -8930,6 +8946,7 @@
   "lifting_hang",
   "lifting_heave_unit",
   "lifting_hook",
+  "lifting_hook_room",
   "lifting_hooks",
   "lifting_in_hook",
   "lifting_load_swings",
@@ -9691,6 +9708,7 @@
    "looks.condition",
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
+   "lifting.hook_room",
    "looks.true_colours",
    "structure.parts",
    "structure.parts_own",
@@ -10362,6 +10380,7 @@
     "looks.condition",
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
+    "lifting.hook_room",
     "looks.true_colours",
     "structure.parts",
     "structure.parts_own",
@@ -11228,6 +11247,7 @@
    "looks.condition",
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
+   "lifting.hook_room",
    "looks.true_colours",
    "structure.parts",
    "structure.parts_own",

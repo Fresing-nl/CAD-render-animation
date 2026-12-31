@@ -256,3 +256,32 @@ def test_propose_compares_boom_positions_with_the_gear_on_the_hook(monkeypatch):
     monkeypatch.setattr(MM.lifting, "crane_use", record)
     c.hook_to((-4, 1.5, 6), c.start, load_kg=2040)
     assert gross and all(kg == pytest.approx(2040 + 40.5 + 1000) for kg in gross)
+
+
+def test_each_hooks_own_gear_and_room():
+    """Add a crossbar to East at the lighter hook, without changing either motion."""
+    _, _, ML, _ = fixtures._mods()
+    sc, _, it, lift = _played()
+    mid = lift.moment(50, exact=True)
+    for crane in lift.cranes:
+        _check_crane(crane, mid, 40.50 if crane.key == "West" else 3.51, 0.16)
+    clear = ML.check(sc, it)
+    assert all("ROOM" not in f.worst for f in clear.worst.values())
+
+    from mathutils import Vector
+    east = ML._crane(sc, "East")
+    saddle = lift.hooks(lift.joint_values(50))["East"]
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    bar = bpy.context.object
+    bar.name = "East crossbar"
+    bar.parent = east.root
+    bar.location = east.root.matrix_world.inverted() @ Vector(saddle + (0., 0., .5))
+    bpy.context.view_layer.update()
+    result = ML.check(sc, it)
+    assert "ROOM" not in result.worst["West"].worst
+    hit = result.worst["East"].worst["ROOM"]
+    assert hit.status == "red" and 0 <= hit.t <= 50 and hit in result.rows["East"]
+    assert "East crossbar" in hit.words and "hook block" in hit.words
+    from fresing_render.blender import multi_window
+    assert (hit.t, "East hook room", "room:East") in multi_window.events_of(it)
+    assert any("East" in w and "slider" in w and "overlaps" in w for w in result.problems)

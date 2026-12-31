@@ -671,6 +671,24 @@ def check(scene, it) -> MM.Checked:
     from . import lifting_multi_sea
     lift.sea = lifting_multi_sea.sea_of(scene, it)
     ck = lift.check()
+    # Follow the same played joints as each hook's load check. A shared
+    # beam does not hang rigidly from either block.
+    from . import lifting_room
+    for name, found in ck.worst.items():
+        times = lift.keys() + [t for t, _ in found.moments]
+        room = lifting_room.check(scene, _crane(scene, name), None,
+                                  lambda t, key=name: lift.joint_values(t)[key], times, slider=True)
+        if room is None:
+            continue
+        room.words = f"{name} – {room.words}"
+        found.worst[room.id] = room
+        ck.rows[name] = MM.ordered(found.worst)
+        if room.t is not None:
+            found.moments.append((room.t, room.status))
+            found.moments.sort()
+            ck.events.append(LMC.Event(float(room.t), f"{name} hook room", {"id": f"room:{name}"}))
+        ck.problems.append(room.words)
+    ck.events.sort(key=lambda e: e.at)
     have = {e.event: e.name for e in it.events}
     it.events.clear()
     for e in ck.events:

@@ -742,6 +742,11 @@ LIVE_STILL = 0.3                       # s: the live clearance is worked out onc
 _LIVE_CLR: dict = {"key": None, "seen": 0.0, "row": None, "row_key": None, "timer": False}
 
 
+def live_ready(key) -> bool:
+    """Also defer the crane's own clearance until the pose stands still."""
+    return _LIVE_CLR["row_key"] == key
+
+
 def live_row(scene, crane, load, key, force: bool = False):
     """The clearance row at the pose shown – worked out once the pose (``key``) has stood still ``LIVE_STILL`` s (a
     drag costs nothing): until then grey, with the reason."""
