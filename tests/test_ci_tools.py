@@ -243,7 +243,6 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
     assert s["wall"] <= max(10, p["target"] + 1) and s["jobs"] >= 80 and not _pre().layout_too_big(s["jobs"])        # the rule (task 0792)
     assert sum(g["selftest"] for g in p["pytest"]) == 1
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
-    assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
     for g in p["pytest"]:                       # plain: an XDIST_PLAIN file, a timer, or an item too long for 4 cores
         assert g["xdist"] or g["minutes"] > (p["target"] - L.PYTEST_START) / L.XDIST_SLOWDOWN \
             or any(L.plain_reason(f) for f in g["files"].split()), g
@@ -1085,8 +1084,12 @@ def test_only_known_reasons_can_skip(tmp_path):
     assert verdict(node, reason + " unexpectedly")[2] == 1
     assert "Listed skip ran" in verdict(node, None)[0]
 
-    # Reproduce the collision even when today's plan puts the two files in different jobs.
-    xml.write_text("""<testsuite tests="2">
+    # 1017s piece 58 contained all four files. Its old allowance was one.
+    xml.write_text("""<testsuite tests="4">
+        <testcase classname="tests.test_lifting_with_rest" name="test_hook_past_the_charts_radius_warns"/>
+        <testcase classname="tests.test_web3d_xview_blender" name="test_the_page_plays_a_views_slider">
+            <skipped message="no browser (GitHub's Linux runners): the page's sum is checked above in Python"/>
+        </testcase>
         <testcase classname="tests.test_print_files" name="test_random_prints_with_independent_reader">
             <skipped message="could not import 'trimesh': No module named 'trimesh'"/>
         </testcase>
@@ -1094,6 +1097,9 @@ def test_only_known_reasons_can_skip(tmp_path):
             <skipped message="Blender's meshopt bridge not found"/>
         </testcase></testsuite>""")
     assert ci_pytest_summary.main([str(xml)]) == 0
+    assert "Listed skip ran – tests.test_lifting_with_rest" in ci_pytest_summary.summarize(xml)[0]
+    xml.write_text(xml.read_text().replace(reason, "unlisted reason"))
+    assert ci_pytest_summary.main([str(xml)]) == 1
 
 
 def test_thirty_new_files_do_not_break_the_suite(tmp_path, monkeypatch):

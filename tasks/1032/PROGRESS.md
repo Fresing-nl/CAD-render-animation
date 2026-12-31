@@ -1,5 +1,7 @@
 # 1032 – Three tests that turn good work red
 
+14:52 UTC – Local checks passed after removing seven duplicate rows. Reproduced piece 58 and checked all 13 browser and window skips from the green branch locally. Original logs unavailable. Full run requested.
+
 14:39 UTC – Brought in 1022 from main. All three failures reproduced. Checking the fixes against the two earlier branches while the Actions logs are unavailable.
 
 12:38 UTC – Precheck passed. All four new sets built and logged their times. The plan has 171 jobs, the longest suite takes 8 minutes by plan. Full run requested for the lead.

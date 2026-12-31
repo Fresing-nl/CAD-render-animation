@@ -46,3 +46,21 @@ The packaged test stays in its job. Its last three times were 110, 140 and 112 s
 **Verification.** Local precheck passed against main. The CI tools, handover and local-run tests first gave 253 passes, one skip (no Xvfb here) and nine failures at the two shared variables. After the fix all nine passed in a 35-test rerun including the new Heavy handover case. Five tour checks passed, plus the four-set build. The broader lifting, workshop and rail run passed all 128 tests. All 48 tests in the final focused workshop, hook and rail run passed. These checks cover Python work. A slowdown entirely inside native Blender code can escape the counts.
 
 One final push requests the full run. This environment permits Git access to the selected repository and blocks GitHub's Actions API, so I cannot verify its conclusion here. No queue or merge into main.
+
+### Afternoon follow-up after 52966138462
+
+31 Dec · GPT-6 Codex. The requested picker setting was GPT-6.3 Astra · Medium. The session does not expose the exact picker or effort. Medium suited this follow-up. No subagents.
+
+Brought main with 1022 into this branch, including its whole-set balancing and automatic choice of job length. On the same Linux machine, the current main plan has 177 jobs and this branch has 176 (157 Linux, 16 Windows and 3 other jobs). The longest planned Linux test suite is 8.2 minutes on both.
+
+- Only the exact skip message decides whether a skip is known. Names still tell us when a listed test runs. A new test can need the same browser or Windows window. A changed message, a missing message or a missing bpy still fails.
+- Measurements under one second give neither a warning nor a failure. The reported 0.8 s against 0.1 s now passes. At 1.0 s against that same median it fails. Longer jobs keep both thresholds.
+- Merge ecca6b62c kept both parents' identical five-second print_model entries in different positions. The 1012/1022 side had 8d777e75d's row after cablelift. Main had bd9b7819d's row higher up. Kept main's position. All three checks failed locally before the fixes.
+
+**Piece 58 of 52968385994.** Rebuilt the plan from 1017s (3268b0f69). Ran its four files with the relevant skip conditions. Of 43 cases, 40 passed including the crane's reach check. The browser, trimesh and meshopt checks skipped. On that same JUnit file the old summary gave “2 tests were skipped (at most 1 allowed)”. This branch gave zero unexpected skips and named the crane test that ran. The regression test repeats those outcomes and then changes one reason to prove the job fails.
+
+The list reader stops at the first duplicate. After print_model it found under_water. Checking every key found six more repeated rows in all. Five agreed. For road_vehicles I kept 1012's measured 38.04 s over the earlier 9 s. The table now has 148 unique keys. A comparison against 15ae4b176 found no earlier value lost or changed. All 22 shared-list tests and four tour checks passed together.
+
+**Run 52958806783.** This Cloud environment allows Git access to the selected repository but blocks the Actions API. I could not replay the full historical logs of either run. I checked out the test sources at 0ef96840c and ran the ten files with the browser and Windows window skips. The summary accepted all 13 skips with zero unexpected ones. Of 104 cases, 90 passed immediately. The one failure was a missing site/style.css in my temporary checkout. It passed separately with that file restored from the same commit.
+
+**Local checks.** Precheck passed (release listing unavailable). The broader CI, handover, local runner and shared-list run had 290 passes, one Xvfb skip and the duplicate under_water fixed and retested above. Six focused checks passed, then both updated regression tests passed again with the piece 58 example. This is the second full-run request after the first red run. Its result still needs checking on GitHub. No queue or merge into main.
