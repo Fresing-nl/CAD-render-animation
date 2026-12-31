@@ -590,6 +590,10 @@ def joints(model, steering=30):
             moves[name] = _Spin(d.pivot, tuple(axis), turns, d.on)
         elif d.how == "slide":
             moves[name] = Move(d.pivot, d.far, "slide", 0, 1, d.on)
+        elif d.how == "spin":
+            moves[name] = Move(d.pivot, d.far[1:], "turn", 0, 360 * d.far[0], d.on, free=True)
+        elif isinstance(d.how, tuple):
+            moves[name] = Move(d.pivot, d.how, "turn", 0, d.far, d.on)
         else:
             # Vehicle parts._swung tips +X upwards for the named Y hinge.
             # Explicit axes and boat moves use ordinary right-handed turns.

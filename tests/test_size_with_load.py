@@ -54,7 +54,13 @@ def test_size(scene):
     select(a, b)
     ctx = bpy.context
     obs = measure.size_parts(ctx)
-    assert len(obs) == 44                     # 39 + the cab on its springs: cab, what stands under it, front hatch, two mirrors (0886)
+    # The tractor gained 13 moving pieces. Both ends of the shaft and
+    # the suspension belong to the tractor, even when it turns.
+    tractor = [o.get(V.PART) for o in obs if V.of(o) == a]
+    assert len(obs) == 57 and len(tractor) == 39 and sum(V.of(o) == b for o in obs) == 18
+    assert {"shaft_1", "shaft_1.end", "plate", "flange", "axle2.stay"} <= set(tractor)
+    assert all(f"axle{i}.{part}.{side}" in tractor for i in (1, 2) for part in ("arm", "steady") for side in ("L", "R"))
+    assert {"cab", "cab_links", "hatch", "mirror_l", "mirror_r"} <= set(tractor)
     assert measure.selection_size(ctx) == pytest.approx((20.22, 3.114, 4.288), abs=.005)
     assert measure.selection_size(ctx) == pytest.approx(corners(obs), abs=.005)
     assert "with load, straight" in measure.size_line(ctx)

@@ -139,6 +139,9 @@ like that: `kit.true_sides(part)` turns what is inside out and mends the normals
 
 ## 6. Tests for a part
 
+First of all, before you change anything: `~/venv/bin/python tests/cab_prints.py --record` when `tests/test_cab_full.py` says that the prints wait (somebody raised `bake.CODE`). From then on
+they show you whether an older level moved.
+
 `tests/test_cab_room.py` takes every part that is on the shelf, in every cab and size, driven from the left and from the right:
 - `cab_room.misplaced(part, place, room)` – it stays in its place, out of the walls and the engine tunnel, and behind the skin;
 - seats, dashboard, wheel and bunk do not touch each other; all inside ≤ 350,000, all behind ≤ 250,000 triangles;

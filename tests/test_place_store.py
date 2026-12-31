@@ -89,7 +89,8 @@ def test_every_server_named_in_the_code_is_in_the_table():
 
 def test_an_address_outside_the_table_is_none_of_its_rows():
     for s in P.SOURCES:
-        assert P.in_table(s.base + "x") == s.key
+        assert P.allowed(s.base + "x", s.key)
+        assert P.BY_KEY[P.in_table(s.base + "x")].base == s.base        # (the fine heights stand in two rows: one server)
     host = P.BY_KEY["map"].base.split("/")[2]
     for bad in (f"https://{host}.evil.org/api/x", f"http://{host}/api/x", f"https://{host}/other", f"https://{host}/api/../x",
                 f"https://{host}/api/%2e%2e/x", f"https://{host}/api/a b", f"https://{host}/api/é", ""):
@@ -150,7 +151,8 @@ def test_the_question_to_the_map_server():
         assert f'way["{key}"];' in q
     points = re.search(r'node\["railway"~"\^\(([a-z_|]+)\)\$"\];', q)[1].split("|")    # task 0906a: turnouts, buffers, signals …
     assert {"switch", "buffer_stop", "level_crossing", "signal", "turntable"} <= set(points) and points == sorted(points)
-    assert "relation[" in q and all('["type"="multipolygon"]' in r for r in q.splitlines() if r.startswith("relation"))
+    relations = [r for r in q.splitlines() if r.startswith("relation")]
+    assert relations and all(r == 'relation["type"="building"];' or '["type"="multipolygon"]' in r for r in relations)
     assert "nature_reserve" in q and "coastline" not in q and "bay" not in q.replace("leisure", "")
     assert q.count("(") == q.count(")") and q.count("[") == q.count("]") and q.count('"') % 2 == 0 and q.isascii()
     big = P.query(P.Square.of(52, 4.5, 12000))
@@ -283,12 +285,12 @@ def test_stopped_or_failed_while_writing_changes_nothing(srv, tmp_path, monkeypa
 
 
 def test_a_place_that_was_read_is_never_a_newer_apps_loss(srv, tmp_path):
-    """A source this app does not know (a later version's photo) is passed over, the rest is used."""
+    """A source this app does not know (of a later version) is passed over, the rest is used."""
     sq = P.Square.of(LAT, LON, 400)
     f = P.write(str(tmp_path / "a_place"), sq, three(srv, sq)[:1])
     p = Path(f, P.PLACE_JSON)
     d = json.loads(p.read_text(encoding="utf-8"))
-    d["sources"].append({"key": "photo", "files": [{"name": "photo.jpg", "bytes": 3}]})
+    d["sources"].append({"key": "snow", "files": [{"name": "snow.jpg", "bytes": 3}]})
     p.write_text(json.dumps(d), encoding="utf-8")
     assert P.load(f).map.things
 
@@ -423,8 +425,8 @@ def test_what_cannot_be_read_never_opens_a_door():
     assert setup(real_place_servers=["x"]).real_place == "off"
     s = setup(real_place_servers={"map": "https://Käse.example.org:8443/höhe/a%20b/"})
     assert s.real_place_servers["map"] == "https://xn--kse-qla.example.org:8443/h%C3%B6he/a%20b/"
-    s = setup(real_place_servers={"photo": "https://x.org/"})
-    assert s.real_place == "" and "photo" in s.notes[0]
+    s = setup(real_place_servers={"snow": "https://x.org/"})
+    assert s.real_place == "" and "snow" in s.notes[0]
 
 
 def test_the_set_up_file_keeps_it(tmp_path):
@@ -446,3 +448,43 @@ def test_the_map_is_kept_packed_as_it_came():
     m = mapdata.read(SV.MAP)
     assert P.map_got(raw, m, "x").files.popitem()[1] == raw
     assert gzip.decompress(P.map_got(SV.MAP, m, "x").files.popitem()[1]) == SV.MAP
+
+
+def test_the_box_holds_the_whole_square_up_to_where_the_maps_end():
+    """Task 0976h: near a pole the box did not even hold its own middle; beyond 85 degrees there is no map: refused."""
+    import numpy as np
+    from fresing_render.core import geo, real_place
+    for lat in (-85.0, -60.0, 0.0, 52.0, 71.2, 80.0, 85.0):
+        for lon in (0.0, 5.0, 179.999):
+            for side in (100.0, 1000.0, real_place.SIZE_MOST):
+                sq = P.Square.of(lat, lon, side)
+                s, w, n, e = sq.box()
+                x0, y0, x1, y1 = real_place.rect_of(side, side)
+                x, y = (g.ravel() for g in np.meshgrid(np.linspace(x0, x1, 41), np.linspace(y0, y1, 41)))
+                la, lo = geo.Local(lat, lon).ll(x, y)
+                assert s <= la.min() and la.max() <= n and s < lat < n
+                assert (((lo - w) % 360.0) <= ((e - w) % 360.0)).all()
+    for lat in (89.999, 90.0, -90.0, 85.01, -86.0):
+        with pytest.raises(P.PlaceStoreError, match="Pole: the maps end at 85 degrees"):
+            P.Square.of(lat, 0.0, 1000.0)
+        with pytest.raises(P.PlaceStoreError, match="Pole"):
+            P.Square.from_data({"lat": lat, "lon": 0.0, "width": 1000.0, "depth": 1000.0})
+
+
+def test_more_map_details_and_old_download(tmp_path):
+    sq = P.Square.of(LAT, LON, 1000)
+    q = P.query(sq)
+    assert 'relation["type"="building"];' in q and 'way["building:part"];' in q
+    assert 'relation["type"="multipolygon"]["building:part"];' in q
+    for word in ("waterfall", "rapids", "lock_gate", "sluice_gate", "peak", "earth_bank", "chimney", "artwork"):
+        assert any(word in line for line in q.splitlines() if line.startswith("node"))
+    assert 'relation["historic"]' not in q and "out count;" in q
+    old = dict(generator="Overpass API", elements=[dict(type="node", id=1, lat=LAT, lon=LON, tags={"natural": "tree"})])
+    data = json.dumps(old).encode()
+    folder = str(tmp_path / "old")
+    P.write(folder, sq, [P.map_got(data, mapdata.read(data), "test")])
+    kept = P.load(folder)
+    assert kept.map.of("tree") and any("Get it again" in n for n in kept.make().notes)
+    old["elements"].insert(0, {"type": "count", "id": 0, "tags": {"total": "1"}})
+    fresh = mapdata.read(json.dumps(old).encode())
+    assert fresh.credit == kept.map.credit and not any("Get it again" in n for n in fresh.notes)

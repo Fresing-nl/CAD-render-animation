@@ -6,6 +6,7 @@ New lines of this area go at the end of this file with the next free ``order=`` 
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import time
@@ -461,17 +462,52 @@ def panel_side_look(ctx):
 
 # Task 0583d: the Learning hub's check was one line of 7.4 min on GitHub (the longest of the PC check). It is six lines
 # now – each makes a sixth of the projects and does Go and the number check of their stops; together they make every
-# project once and try every stop, as the one line did. Task 0879b: the projects are dealt out in turn, no longer cut by the
-# stops' order – neighbours are alike (the sea, the ground, the cables), so part 3 had 304 s of making and part 6 38 s.
+# project once and try every stop, as the one line did. Task 0879b: whole sets are dealt out, no longer the row of stops.
 TOUR_MAKE_PARTS = 6           # four parts took 50–290 s on a web machine (the sets differ a lot): six
+# Task 1022: dealt out by the seconds each set takes (made + its stops' Go; TOUR_SECS below), no longer every sixth: that
+# gave 120 to 410 s a part, and one new set moved all those behind it. A set not listed here counts as TOUR_NEW_SECS and
+# goes where the least is; it moves no other. Each part prints its sets' seconds (TOUR_SET_SECS in GitHub's log).
+TOUR_NEW_SECS = 15.0
+TOUR_SECS = {                 # a web machine, 31 Dec 2026, three programs side by side: GitHub takes about 0.7 of it
+    "air": 5, "atc": 1, "ball_ends": 4, "basics": 1, "beach_waves": 40, "bg_workshop": 4, "bodies": 13,
+    "cable_run": 85, "cablelift": 53, "cables": 6, "cams": 3, "car_parks": 9, "chains": 3, "clash": 5,
+    "coolant": 3, "copies": 2, "copy": 3, "crane": 33, "crane_setup": 17, "cutaway": 1, "cylinder": 4,
+    "decals": 4, "deck_cranes": 9, "doublearm": 9, "drive": 3, "drive_sea": 20, "drums": 5, "faces": 13,
+    "film": 1, "film_shots": 6, "findjoints": 4, "fine_sea": 13, "finishes": 7, "flex_avoid": 13,
+    "flex_drawn": 14, "float": 18, "float_hits": 166, "free_way": 3, "from_project": 5, "gantry": 6,
+    "ground_cut": 18, "ground_drag": 12, "groundcables": 11, "hoses": 4, "house": 3, "import": 2,
+    "into_sea": 18, "lamps": 4, "lay": 18, "lay_film": 11, "leave_out": 3, "libraries": 2, "lifting": 94,
+    "lifting_make": 37, "lifting_mixed": 17, "lifting_mixed_beam": 10, "lifting_steel": 7,
+    "lifting_two_hooks": 18, "lifting_wrap": 16, "lifting_wrap_across": 6, "lifting_wrap_spreader": 24,
+    "linkage": 4, "liquid": 38, "liquid4": 74, "liquid5": 34, "liquid_lab": 23, "looks": 13, "made_chains": 5,
+    "maker": 6, "maker_doors": 24, "maker_generate": 7, "maker_presets": 3, "marine": 3, "marks": 2,
+    "measure": 1, "mesh": 2, "mill": 6, "moving_cable": 10, "moving_water": 16, "multi_lift": 55,
+    "multi_sea": 10, "multi_window": 12, "operator": 8, "outdoor": 12, "outdoor_beach": 12,
+    "outdoor_buildings": 5, "painted": 3, "parts": 8, "paste_across": 7, "pattern": 2, "people": 5, "place": 2,
+    "platforms": 5, "print_model": 10, "productvideo": 3, "props": 2, "rail_tracks": 8, "rail_works": 7,
+    "ready_joints": 3, "ring_lift": 3, "road_interchange": 16, "road_junctions": 10, "road_shapes": 21,
+    "road_vehicles": 58, "rotary4": 11, "rotary5": 8, "sea_cable": 12, "second_end": 11, "sequence": 1,
+    "sequenceframe": 3, "served": 8, "ship_at_sea": 17, "ship_own_cranes": 4, "shots": 1, "sits_on": 1,
+    "slot": 25, "soil": 27, "soil_look": 19, "spool": 6, "stand": 2, "swashplate": 4, "swivel": 5,
+    "tensioner": 7, "test_drive": 6, "toolpath": 22, "tools": 2, "tracks": 4, "tracksets": 13, "trackstones": 7,
+    "trailers": 100, "transporters": 19, "under_water": 16, "update": 6, "vehicle_drive": 12,
+    "vehicle_presets": 20, "vehicle_ride": 7, "vehicle_tyres": 3, "vehicles": 3, "vessel": 98,
+    "vessel_work": 14, "wading": 133, "water": 5, "waycover": 4, "waycover2": 4, "weather": 22, "welds": 6,
+    "winch": 4, "winch_sea": 43, "workshop_crane": 2, "workshop_garage": 4, "workshop_jibs": 8}
 
 
 def _tour_make_part(k: int):
-    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: every sixth set, in the order of
-    their first stops (sets no stop lives in come last), and all the stops that live in them."""
+    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: whole sets, the longest first into
+    the part with the least so far, and all the stops that live in them (sets no stop lives in are dealt out too)."""
     from ...blender import tour
     stops = list(tour.STOPS)
-    sets = tuple(dict.fromkeys([st.set for st in stops] + list(tour.SETS)))[k - 1::TOUR_MAKE_PARTS]
+    order = list(dict.fromkeys([st.set for st in stops] + list(tour.SETS)))
+    known = sorted((s for s in order if s in TOUR_SECS), key=lambda s: (-TOUR_SECS[s], s))
+    load, part = [0.0] * TOUR_MAKE_PARTS, {}
+    for s in known + [s for s in order if s not in TOUR_SECS]:
+        part[s] = i = load.index(min(load))
+        load[i] += TOUR_SECS.get(s, TOUR_NEW_SECS)
+    sets = tuple(s for s in order if part[s] == k - 1)
     return [st for s in sets for st in stops if st.set == s], sets
 
 
@@ -487,10 +523,11 @@ def _tour_make(ctx, k: int):
     ctx.metric("make", time.time() - t0, "s")
     _check(not out["errors"], "; ".join(f"{tour.SETS[s].title}: {v}" for s, v in out["errors"].items()))
     _check(set(out["files"]) == set(sets), f"made {len(out['files'])} of the {len(sets)} projects")
-    bad = []
+    bad, secs = [], dict(out["seconds"])
     for st in stops:
         from .. import runner
         runner.check_cancel()
+        t1 = time.time()
         tour.open_set(folder, __version__, st.set)
         try:
             warnings = tour.apply(st, bpy.context.scene)
@@ -499,6 +536,8 @@ def _tour_make(ctx, k: int):
             st.check(bpy.context.scene)
         except Exception as exc:  # noqa: BLE001 - every stop is tried; the failures are listed
             bad.append(f"{st.number}. {st.title}: {exc}")
+        secs[st.set] += time.time() - t1
+    print("TOUR_SET_SECS " + json.dumps({s: round(v, 1) for s, v in secs.items()}), flush=True)
     _check(not bad, " | ".join(bad[:4]))
     return f"{len(out['files'])} projects and {len(stops)} stops in {time.time() - t0:.0f} s"
 

@@ -40,7 +40,7 @@ def _dormers(site, rule):
     p, key = site.p, site.key
     if p.roof.type not in ("hip", "gable", "halfhip", "mansard") or p.taper != 1:
         return False
-    roles = ("back",) if key == "rear_lift" else ("front", "back", "side")
+    roles = ("back",) if key == "rear_lift" or site.b.style == "gb_byelaw" else ("front", "back", "side")
     slope = math.tan(math.radians(p.roof.pitch))
     for i, length in site.edges_for(*roles):
         count = 3 if key == "dormer_row" else 1

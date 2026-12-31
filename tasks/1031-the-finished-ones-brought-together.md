@@ -44,6 +44,17 @@ Report: what each clash was and how it was settled, one line each; "READY FOR TH
 - **After the last merge:** the page Real place in the real app; the three places of 0863c, the Dutch one of 0863f and one of 1007l's made again: seconds, memory, objects, longest standstill beside the numbers in their reports; the world check (1020a) on all five: its list, and what of it is new. Change ten things by hand in each, make it again, open it again: nothing lost, nothing asked twice.
 - One `[full run]`, report, queue with `--also` for all that are in. What stayed out stands in the report's first line.
 
+# 1031c – Gardens, yards, fences, streets and land, all in one (31 Dec, 15:40, lead)
+
+**The owner, 31 Dec:** the garden layout goes in with today's things ("yes"); they are drawn again later by the way he picks in 1034.
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Starts:** when 1031b's full run is green · **Branch:** `task/1031c-gardens-and-streets`, from `task/1031b-real-places` (or `main` when it has landed) · every push `[skip ci]`, the last one `[full run]`
+1. **Merge in this order,** tests of the area after each: `task/1015g-gardens-fit-together` (it holds 1015c, d, e, f whole), `task/1028a-street-things`, `task/1028b-land-things`.
+2. **What meets** (tried by the lead, 31 Dec): with 1031b only the guide `100-scene/097-real-place.md` (both texts stay), `compat/fields.json`, the stored tour (`merge_train.py --settle`). 1028a and b meet 1015g in `core/garden_things/__init__.py`: three shelves, each found by itself, no name twice; b also in `tools/colour_inventory.py` and `tests/test_garden_things.py`: all rows stay. The task file of 1028: `main`'s, with both reports.
+3. **Names, places, sizes and choices of every thing are kept as they are:** 1034 replaces only how a thing is drawn. Say in `tasks/1015/THINGS-API.md` which call that is, so that one file a thing can be exchanged.
+4. **Used by 1031b's streets and land** (1020b, c ask for things by name): each name they ask for is found now; what is still missing stands in the report.
+5. One real place made with everything on: seconds, objects, memory beside 1031b's numbers; no thing in another, in a door, on a road or in water (1020a's check).
+"READY FOR THE LEAD: 1031c". The lead queues it with `--also 1015c,1015d,1015e,1015f,1015g,1028a,1028b`.
+
 ---
 
 ## Reports
@@ -72,3 +83,76 @@ All five branches joined in order on `task/1031a-small-ones` from `5d6618620`. T
 - **Suite 65** · The square-front hatch went 8.14 mm into the cowl lip. Moved its hinge forward 30 mm. The sweep and a new triangle test pass. All three Close-up cab sizes cleared the lip at every degree from 0 to 100.
 - **Suite 57** · The new checker found a jet pipe going through a solid clamp and folded faces at the pump unions and girder elbows. Cut a seat for the pipe and gave the bends room. The 14 ship repair tests pass, including the pipe on deck, out and digging.
 - **Windows install** · Timed out at 15 minutes without a self-test report. No change to Windows or CI. The second full run repeats it along with the three corrected suites. All 27 dredger tests also passed locally and the guide rebuilt.
+
+### 1031b, first half: 0863f with 0863c and 0863d on `main` (31 Dec 2026, Opus · High)
+
+In: 0863c, 0863d, 0863f, on `main` 0.2.746. Queued by itself; the rest of 1031b follows on its own branch.
+
+- **One clash of meaning:** `core/workshop_site.BuildingStamp.shape`. 0863c gave it an early way out for a house far away (speed), `main` had
+  0834i's measuring beside a street. Both stay, the early way out first; a new test compares the two ways point by point.
+- **Checked here:** the 13 test files of the three tasks, all green. The test of a square kilometre of town in ten seconds is red on this
+  machine when other programs run and green alone.
+- **Runs:** one `[full run]` (52967075365). One piece was red once: `test_server_0990b`, random interruption no. 90 of the server's films. The change
+  touches none of the files it uses. The same test was green on this machine, and that one job was green when run again. It fails at random: worth a look.
+- **Not tried:** the Dutch roof service itself (as 0863f's report says), Windows by hand, a graphics card.
+
+### 1031b: the rest, all of them in one (31 Dec 2026, Opus · High)
+
+**Out: 0906b ("Railways" in Real place). His OK on its pictures is still open on `main`; its branch `claude/happy-carson-hpsg2t` is untouched and goes in alone.
+Everything else is in:** 1015a, 1021a, 1020a, 1021e, 1025, 0850b, 1020b, 1020c, 1020j, 0906c, in that order, on `main` 0.2.747. Of 1020b and 1020c the app cannot
+draw bins, street cabinets, skips, car parks and the lines of sports grounds yet: the page counts them under "Not drawn yet" (1028a).
+
+**New in the app** (page Real place, box 4 Make, both off, a place that stands stays as it is): **Street things** (Off, Few, Usual, Many) and **Land in detail**.
+Ditches, tracks and crops are written into the ground, fences stand as pieces that can be changed, lamps, signs, cars, bollards and single trees are one object each.
+A PC check line, a guide section with a picture, a new picture of the page. No tour stop of its own.
+
+**Where the tasks met, and how it was settled**
+- *One word for two things.* 1015a and 1025 both kept a record called `pieces` in the project, with different contents. Now `extras`, `pieces` and `falls`; both older
+  forms are read. Tests: a hedge made higher is asked about while the place is built, after saving and opening and after Undo; a weir counts once.
+- *Houses and streets.* 1021a (written before 0834i) put a house back without telling it which ground it stands on. After saving and opening, its bank ran over the
+  street: 1,156 ground points, up to 0.58 m. Mended, and a copied ground now has its own houses. 1021e's test of 5,000 rows found it; a second test holds the copy.
+- *Falls and 3D page.* The page takes both 0850b's falls and 1015a's pieces. Trees of the new choices stay off it: 17 of them would fill it.
+- *0906c without 0906b.* Its reader and maker are in, nothing asks ProRail for anything yet.
+- *Found while building the two choices:* a field's ground was worked out but not written down (a test found it); two of about 700 lamps on a steep hill stood 21 and
+  37 cm in the bank (the world check found one). Both mended, each with a test.
+
+**The five places** (invented; web machine, 4 cores, no graphics card, Blender as a module, one at a time). 0863c's report has times for other squares only, so "before"
+is the same place made with 0863f's code of today.
+
+| Place | Seconds: before → now → both choices on | Longest standstill (s) | Most memory (GB) | Objects |
+| --- | --- | --- | --- | --- |
+| Village 700 m, 301 buildings (0863c) | 23 → 29 → 34 | 1.0 → 1.1 → 2.0 | 1.9 → 1.9 → 2.0 | 2,087 → 2,361 → 3,206 |
+| Harbour 900 m (0863c) | 10 → 11 → 15 | 0.8 → 0.8 → 1.1 | 1.8 → 1.8 → 1.9 | 430 → 437 → 1,066 |
+| Dunes 900 m (0863c) | 15 → 16 → 18 | 0.9 → 1.0 → 1.0 | 2.1 → 2.1 → 2.4 | 611 → 646 → 732 |
+| Dutch dyke village 460 m, 40 true roofs (0863f) | 12 → 13 → 15 | 1.4 → 1.4 → 1.4 | 1.5 → 1.5 → 1.5 | 484 → 517 → 654 |
+| Village on a hill 700 m (1007l) | 25 → 31 → 36 | 1.2 → 1.2 → 1.9 | 1.9 → 1.9 → 2.0 | 2,087 → 2,361 → 3,206 |
+
+**The world check on them** (both choices off → on; numbers of findings; 1007l's table in brackets)
+| Place | Off | On | New when on |
+| --- | --- | --- | --- |
+| Village | 11 (9) | 2 (3) | two like cars in sight of each other |
+| Harbour | 13 (13) | 31 (33) | 21 pairs of like cars, 8 rows of cars at even distances |
+| Dunes | 2 (2) | 1 (1) | two like cars |
+| Dyke village | 8 | 5 | nothing |
+| Hill | 11 (10) | 2 (22) | two like cars |
+
+1007l's 19 feet above or under the pavement on the hill are gone, and the two fruit trees 11 cm apart. Left as found: six like roofs in a row (village, hill); in the
+dyke village a house of the invented map stands across its street. The like cars in the harbour are the planner's choice: 1020k.
+
+**Ten changes by hand in each place** (both choices on): a building moved, one taken away, a wall coloured, a wall deleted, a hedge made higher or a piece removed, a
+street coloured, the ground raised, a track added, plants rubbed out, a lamp or tree moved; the harbour has no plants: one more thing deleted; the hill also a weir.
+Saved and opened: all there, the same question. Make it again: asked once. **Keep mine**: nothing lost. **Put it down anyway**: a new place, nothing asked after it,
+also after saving and opening. The Dutch place was made again without the page's question (its data does not come through the page here). One fault found: a deleted
+lamp was not named once a building had changed too (mended, with a test; the question itself came).
+
+**Checked here:** the page in the real app 34 of 34 (4.8 min; both new choices stand in box 4, a look at the picture); about 60 test files of the joined
+tasks; `test_map_to_pieces` "ten seconds" and `test_nasty_rails` "one line" are red with other programs running and green alone. PC check line `maker.place_things`: OK, 28 s.
+**Not tried:** Windows by hand, a graphics card, a real fetch, 4 km² with both choices on (a place takes 4,000 loose things, the page says the rest).
+
+**Full runs:** 52975995856 stopped by hand's own next push (the lamp not named, above). 52976832565 red in two pieces: the app's own search did not find the new guide
+section by its question (mine: its words were missing in `docs/SEARCH-WORDS.md`), and the lifting-gear canvas drew 190 pieces in 157.6 ms where 150 is allowed (by the
+clock; nothing of it is changed here). 52981074797: green, no job run again.
+
+**For others:** 1020k (planners): like cars in a row; the hedge of an orchard. 1028a draws bins, cabinets, skips, car parks, sports lines: add the kind in
+`core/place_things.py` (`LATER` → a shape) and `blender/maker_things.py`. 0906b: merge `main`, its tick belongs beside the two new ones in box 4.
+**Model and effort:** right; no subagents. Branches that can go once this has landed: those named in the rows of the joined tasks, but not `claude/happy-carson-hpsg2t`.

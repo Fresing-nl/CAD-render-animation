@@ -111,7 +111,7 @@
 
 # 0903b – The parts for the two truck cabs
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (26 Dec; start from 0883b's branch, merge a's: row in `TASKS.md`)
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, WAITING FOR YOU: his OK on the page (26 Dec)
 **Area:** `core/vehicles/cab_parts/`, `tasks/0903_page/b/`; `cab_kit.py` only by additions at the end; from `cabs/long_round.py` and `cabs/site.py` only what is taken out into parts
 **Where it runs:** where pictures can be looked at (as 0883b)
 
@@ -125,6 +125,42 @@ First take today's front of both cabs apart into a's slots, looking the same as 
 
 Bull bars and everything hung on come from 0883f; test each bumper with them.
 **Then "WAITING FOR YOU:"** page: every option of every slot as a small picture on its cab; twelve whole fronts that go together, by day and at dusk with their lamps on; the grey picture; tick, remark, Copy bar.
+
+### Report 0903b (26 Dec 2026)
+
+**Made.** Both cabs' fronts are apart in slots and look as before (same camera: fewer than 0.05 % of the picture's points differ). Every kind of place has real parts, drawn new for these cabs' openings, one shape shared by all that wear it:
+
+| | Long distance, round nose | Building site |
+| --- | --- | --- |
+| Bumpers | smooth, deep lip, rough roads, closed | steel in three, short, tow beam, plough plate, front step |
+| Headlamps · fog lamps | halogen, xenon, LED strip, LED matrix · round, square, LED row, cornering, blank | the same parts |
+| Upper · lower grille | 4 + closed + winter · 3 + closed + winter | the same |
+| Hatch · visor · mirrors | 3 · none, flat, deep, tinted, with lamps · two-piece, one-piece, long arm, cameras | the same |
+| Steps · arch edges · deflectors | 3, lit or not · 3 · none, short, long, adjustable roof one | 3 · 3 · short, adjustable |
+
+Colours, chrome edges, caps, surrounds and guards are choices of the part. **For his OK:** `tasks/0903_page/b/index.html`: before and now, twelve whole fronts (day, dusk, grey), every choice small on its cab (307 pictures).
+
+- Nobody has to choose. Refused in a sentence: the adjustable roof deflector on a high roof, a grille in a hatch that is shut, a bull bar where the plough plate hangs.
+- Bull bar: tried on every bumper; it stands before it and in none. Only the plain bull bar exists here; 0883f's other hung-on things were not on this branch.
+- The real ones: `tasks/0903/REF-parts.md` (links; not found: winter cover, lamp guard, long mirror arm). Nothing was measured on a maker's drawing. The plough plate follows no standard: EN 15432 was not read.
+- How they are drawn, the picture tools: `tasks/layout/0903b.md`.
+
+**Mended on the way**
+- `slots._cut`: a cab that draws its far shape itself was thinned a second time, slice by slice (seen only with 0883b part 2 and 0903a together).
+- The building-site cab's side marker lamp on the short cabs moved up 16 cm: it was hidden in the arch edge.
+- The mirror over the windscreen no longer swings with the door.
+- 0883b's own dusk picture shows only the daytime lamps: that picture yard has no sun for the lamps to go by. This page switches them on.
+- 0903a's plain parts are off the cabs' shelf; tests put them back.
+
+**Measured** (4-core web machine): a part takes 0.1 – 7 s to draw once at close, under 4 s at normal; each within the slots' limits.
+
+**Open**
+- **A random truck draws these parts now**, but not their own choices (0903d). So more shapes are drawn in the tests: `test_truck_frame.py` takes 458 s (recorded 115); its times and those of the slots' tests are recorded anew, `test_slots*.py` are cut into five files. `test_truck_frame.py` (0883e's) should be cut too.
+- **The counts merge driver hangs** on this branch's merge of `main` (stopped after 2 minutes; `tests/data/compat/fields.json`). Git's own way took seconds: `git -c merge.frcounts.driver='git merge-file %A %O %B' merge origin/main`, then `merge_train.py --settle`. The train may meet it too.
+- **Not queued:** the brief stops for his OK, and this branch holds 0883b and 0903a, which wait for 0883e and 0887a on `main`.
+
+**Subagents:** none. **Model · effort:** Opus · High, right: shapes that have to fit an opening.
+**Runs:** three on GitHub, all full (the branch holds two whole tasks, so no lane run was possible). 51877103591: one test red, `test_another_type_another_build` of 0903a: going from the building site to the round nose loses nothing any more, the test wanted a sentence; it now asks for one exactly when something is lost. 51883986162: red because the recorded times made 185 jobs, 178 are allowed (`main` alone stood at 175); `ci_layout.TARGET_MIN` is 7 minutes now: 167 jobs. In the same run one job hung while fetching the code and one Windows machine was too slow; both passed next time. 51889449464 (commit 7fb32af): **green**, 171 jobs, 37 minutes.
 
 # 0903c – The parts for the large van
 
@@ -143,3 +179,14 @@ Roof bars, bull bar, work lamps, beacons, light bars: 0887f; test each bumper wi
 2. **His own presets** are saved with 0883m's "Save as mine…": the whole vehicle, or only its parts and things to put on another.
 3. **Random** starts from the use (0883l), takes the presets that go with it, then changes a few single parts: dented or odd parts seldom and only on old ones; both sides alike; a fleet has the same front with small differences.
 4. **Prove it:** 10,000 random trucks and 5,000 vans pass a's checks; a table how often each part came; 60 + 48 pictures looked at one by one by one who did not build it: "would somebody buy it like this?"; the odd ones named and mended. Then the line-up for the owner.
+
+**To `main` (30 Dec, his OK).** Branch and `main` were four days apart; 0883c and 0883d had put parts of their own into the same slots.
+- **One shelf now.** These parts also fit the town and region cab (grilles, lower grilles, headlamps, mirrors); the parts of the town and square cab fit these two (3 grilles, 2 mirrors, 2 visors, 2 headlamps). All 33 new combinations looked at in small pictures: right. No new shape was drawn. Not offered: these parts on the square, the electric and the old cab (they have their own; visors and mirrors stood up to 12 cm out of their place).
+- **Renamed:** this task's `steel_three` is `steel_site` (0883c has a bumper of that name), `grilles.py` is `grilles_filled.py`. 0883c's lamps and short visor say how much room they need: too large for the round nose.
+- **The tool box panel** (0976g): 4 mm thick, both edges rounded by 3 mm, so nothing was left. Drawn again; `test_truck_frame.py` now asks of every piece in every size that no part of it is empty.
+- **The suction excavator (0894e)** stood with its rear platform and legs in the last wheels on trucks with two steered front axles (low frame, or larger tyres): the body did not say that its last 86 cm hang lower than the frame. It says so now (`hangs`), and the frame leaves room. Found by 1 of the 500 random trucks of `test_truck_frame.py` once the draw had the new parts in it; now 0 of 500, and 0 of 36 pairs of axles, tyres and frame heights.
+  **Open, asked 30 Dec:** Random's frozen table version 3 (`tests/data/truck_uses.json`, on `main` since 0.2.736) holds one such excavator, number 174 of 400, body 6.5 m: it cannot keep that length and stand clear of its wheels (it becomes 7.3 m; a text with 6.5 m on that truck now says the frame ends 0.73 m behind the last axle and needs 1.53), so `test_truck_uses.py::test_a_version_never_changes` is red with the mending. Without it `test_truck_frame.py::test_no_two_things_stand_in_one_place` is red (seed 478). Not recorded again without a yes: the rule in `tasks/0883/USES.md` says a version on `main` does not change. Versions 1 and 2 stay as they are.
+- 0903a's plain parts stay off the cabs' shelf, for all six cabs. A place with nothing but plain parts (steps of the old cab, fog lamps and lower grille of the square one) has no choice for now.
+- **Not done, seen in 0883's report:** behind the open doors of these two cabs stands a black wall; 0883c and d each name one call that mends it. It changes what one sees, and 1017 does the inside: left to 1017.
+- His page is left as he saw it.
+**Runs of this round:** @RUNS2@

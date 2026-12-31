@@ -12,16 +12,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Left the train
 
-- 31 Dec 00:40 train 0.2.740 landed on main: tasks 0941, 0988, 1006i, 1006e, 1018a, 0999a (c8714d5)
-- 31 Dec 00:46 task 0886 sent back: a conflict with main in fresing_render/core/vehicles/modular.py – merge main into your branch, push, queue again
-- 31 Dec 00:46 task 0863d sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/blender/maker_workshop.py, fresing_render/core/brand.py – merge main into your branch, push, queue again
-- 31 Dec 01:46 task 0629f sent back: tests/test_road_interchange_shapes_tester.py::test_one_change_of_the_largest_shapes_takes_a_second fails on main with this task alone, and passes on main without it «AssertionError: (1.2018401915850225, 1.27827252424805, 4.60748810742712)» (train 0.2.741, run 52865121363, search 52872629826) – merge main into your branch, fix, push, wait for green, queue again
-- 31 Dec 01:46 train 0.2.741: tasks 0904f, 0818c, 0904g wait again in front, together
-- 31 Dec 01:49 task 0850b sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/blender/maker_workshop.py, fresing_render/core/brand.py – merge main into your branch, push, queue again
-- 31 Dec 02:35 train 0.2.741 (tasks 0904f, 0818c, 0904g, 0879b, 1016b) red in run 52874161559 (no test named in the logs), no single task named: the next train takes at most 2
-- 31 Dec 03:51 train no version landed on main: tasks 0904f, 0818c (74c02f9)
-- 31 Dec 04:19 train 0.2.741 landed on main: tasks 0904g, 0879b, 1016b, 1020d, 1013a, 1000j (0920613)
-- 31 Dec 04:20 task 1020j sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/blender/maker_workshop.py, fresing_render/core/brand.py – merge main into your branch, push, queue again
 - 31 Dec 04:20 task 1017a waits for the next train: a conflict with task(s) 0905g, 0905d2, 1023a, 0834i in fresing_render/blender/tour_sets/road_vehicles.py, fresing_render/core/vehicles/own.py, fresing_render/pccheck/lines/scene.py, which are not on main yet
 - 31 Dec 04:48 train 0.2.742 landed on main: tasks 0905g, 0905d2, 1023a, 0834i (d7df9e6)
 - 31 Dec 04:50 task 1017a sent back: a conflict with main in fresing_render/blender/tour_sets/road_vehicles.py, fresing_render/core/vehicles/own.py, fresing_render/pccheck/lines/scene.py – merge main into your branch, push, queue again
@@ -42,3 +32,13 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 - 31 Dec 06:55 train 0.2.745 landed on main: tasks 0629f, 0904d (4be45c6)
 - 31 Dec 12:59 train no version landed on main: tasks 1018r (2beaac2)
 - 31 Dec 13:21 train 0.2.746 landed on main: tasks 0979, 1023h, 1005, 1016c (2a17011)
+- 31 Dec 14:37 train 0.2.747 landed on main: tasks 0863f (012a305)
+- 31 Dec 14:58 train 0.2.748 landed on main: tasks 1022 (f6cbfae)
+- 31 Dec 15:39 train 0.2.749 (tasks 1023f, 1018u, 0888g) red in run 52977875720 (tests/test_wheels_rail_fits.py::test_fits), no single task named: the next train takes at most 1 (with each task alone the test passes)
+- 31 Dec 16:00 train 0.2.749 landed on main: tasks 1023f (28edfeb)
+- 31 Dec 16:44 task 0888g sent back: tests/test_wheels_rail_fits.py::test_fits[bus-10231-GAS PIPE] fails on main with this task alone, and passes on main without it «assert False» (train 0.2.750, run 52986969183, search 52992279774) – merge main into your branch, fix, push, wait for green, queue again
+- 31 Dec 16:44 train 0.2.750: tasks 1018u, 0818d, 1031b, 1023j wait again in front, together
+- 31 Dec 16:49 task 1031a sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md, tests/test_workspaces_independent.py – merge main into your branch, push, queue again
+- 31 Dec 17:29 train 0.2.750 landed on main: tasks 1018u, 0818d, 1031b, 1023j (483e2e4)
+- 31 Dec 17:55 train 0.2.751 landed on main: tasks 1018x, 1035q (57652b9)
+- 31 Dec 18:20 train 0.2.752 landed on main: tasks 1019c (f318903)

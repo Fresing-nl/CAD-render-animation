@@ -24,6 +24,7 @@ on any processor).
 
 from __future__ import annotations
 
+import copy
 import math
 import weakref
 from dataclasses import dataclass, field
@@ -527,6 +528,14 @@ class _BesideRoads:
     def on_ground(self, t):
         self._on = weakref.ref(t)
 
+    def __deepcopy__(self, memo):
+        """In a copied terrain a stamp stands on the copy (task 1031b): it kept the roads of the terrain it was copied from."""
+        new = memo[id(self)] = self.__class__.__new__(self.__class__)
+        for k, v in self.__dict__.items():
+            twin = memo.get(id(v())) if k == "_on" and v() is not None else None
+            new.__dict__[k] = v if k == "_on" and twin is None else weakref.ref(twin) if k == "_on" else copy.deepcopy(v, memo)
+        return new
+
     def _own(self, X, Y):
         """How far (m) the points lie outside what is built: walls, aprons, slab."""
         raise NotImplementedError
@@ -642,7 +651,20 @@ class BuildingStamp(_BesideRoads, T.Stamp):
             x1, y1 = max(x1, ox + far), max(y1, oy + far)
         return (x0, y0, x1, y1)
 
+    def _away(self, X, Y) -> bool:
+        """No point lies in its box (task 0863c: a street's ribbon asked each of a town's 300 houses for every point)."""
+        if not np.size(X) or not self.polys:
+            return False
+        key = (self.polys, self.reach, self.slope, self.strip, self.aprons)
+        kept = self.__dict__.get("_box")
+        if kept is None or kept[0] != key:
+            kept = self.__dict__["_box"] = (key, self.bounds())
+        x0, y0, x1, y1 = kept[1]
+        return bool(np.max(X) < x0 or np.min(X) > x1 or np.max(Y) < y0 or np.min(Y) > y1)
+
     def shape(self, X, Y, H):
+        if self._away(X, Y):
+            return H
         d = _shape_dist(X, Y, self.polys)
         own = np.maximum(d - (self.strip - GRAVEL), 0.0)           # (``_own``)
         k = T._fall(self.reach + self.slope, self.reach, d)

@@ -10,6 +10,9 @@ and nothing else, so equal values are one shape: vehicles that share a wheel or 
 module draws once, for ``close``; for ``near`` it leaves out what stands behind ``if v.close:`` and is thinned to its limit; ``light`` is the outline
 (``if v.near:`` is what both better ones have).
 
+**Full** (task 1017a, ``tasks/1017/FULL-API.md``): one more above ``close``, made only when somebody asks for it and not a distance: nothing is left
+out because it is hidden. A module that has more to show says ``full=True`` and draws it behind ``if v.full:``; one that does not shares its Close-up.
+
 ``Frame`` answers ``spec.py`` for a design put together: which choices there are, what fits, what gives way when something new is chosen.
 """
 from __future__ import annotations
@@ -29,6 +32,9 @@ from . import kit, spec as SP
 from .spec import entry
 
 LEVELS = ("close", "near", "light", "far")
+FULL = "full"                           # never in ``LEVELS``: those go by the distance and have a limit each in every ``budget``
+# the most triangles of one thing at "Full", by its ``Piece.kind``; the rest keep their Close-up limit. ("inside" and "behind": one slot of a cab.)
+FULL_MOST = {"cab": 300000, "wheel": 30000, "body": 120000, "crane": 90000, "thing": 30000, "axle": 60000, "rails": 80000, "part": 20000, "inside": 45000, "behind": 45000}
 _LINE = re.compile(r"^MODULES?\s*[:=]", re.M)
 _FACT = re.compile(r"^FACTS\s*[:=]", re.M)
 
@@ -50,6 +56,7 @@ class Module:
     spots: Optional[Callable] = None    # spots(v) -> [spots.Spot]: where the user's own logo goes besides the flat sides
     budget: tuple = ()                  # triangles (close, near, light) when it needs others than its kind's: a large smooth casting; () = its kind's
     close: bool = True                  # False: it has no Close-up yet, the level above ``light`` is then ``near``
+    full: bool = False                  # True: it draws more at "Full" (``if v.full:``); False: its Close-up stands there
     role = "thing"
 
     def tonnes(self, v) -> float:
@@ -63,7 +70,7 @@ class Values:
     def __init__(self, module: Module, got: dict, level="near", split=False):
         self.__dict__.update(got)
         self._module, self._got = module, got
-        self.level, self.split, self.close, self.near = level, split, level == "close", level != "light"
+        self.level, self.split, self.close, self.near, self.full = level, split, level in ("close", FULL), level != "light", got.get("full", level == FULL)      # (a ship's hull has a choice of that name: its own)
 
     def __getattr__(self, name):
         if name.startswith("__"):
@@ -142,7 +149,7 @@ class Shelf:
         bad = [a for a in m.asks if a not in self.facts]
         if bad:
             raise ValueError(f"{m.role} '{m.id}' asks for '{bad[0]}': there is no such fact")
-        if {f.id for f in m.fields} & (set(m.asks) | {"close", "near", "split", "level", "pick", "key", "at"}):
+        if {f.id for f in m.fields} & (set(m.asks) | {"close", "near", "split", "level", "pick", "key", "at"} | ({"full"} if m.full else set())):
             raise ValueError(f"{m.role} '{m.id}': a choice of its own has the name of a fact")
         got[m.id] = m
         self.clear()
@@ -231,24 +238,47 @@ class Piece:
         return M
 
 
+def level_of(m: Module, level: str) -> str:
+    """The level a module really draws when it is asked for this one: what is the same shape is one file and one mesh."""
+    level = "close" if level == FULL and not m.full else level
+    return "near" if level == "close" and not m.close else level
+
+
+def most_of(m: Module, budget: dict, kind: str, level: str) -> int:
+    """The most triangles of a module at a level."""
+    own = (m.budget or budget.get(kind) or (FULL_MOST[kind],))
+    return max(FULL_MOST.get(kind, 0), own[0]) if level == FULL else own[LEVELS.index(level)]
+
+
 def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
     """The module's shape in its own coordinates, thinned to its limit. ``budget`` = {kind: (close, near, light)}."""
-    if level == "close" and not p.module.close:
-        level = "near"
-    with kit.at_level(level):
+    level = level_of(p.module, level)
+    with kit.at_level("close" if level == FULL else level):
         m = p.module.make(p.v.at(level, split))
         if p.kind == "crane":                                         # (painted by itself: ``paint.numbers``' ``cr``)
             for q in m.parts:
                 q.zone = 3
         for q in m.parts if getattr(p.module, "zone", 0) else ():     # (a train's body has a colour of its own beside its cabs')
             q.zone = q.zone or p.module.zone
-        most = (p.module.budget or budget[p.kind])[LEVELS.index(level)]
+        most = most_of(p.module, budget, p.kind, level)
         if not m.made:
             m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
-        if p.share and p.share[LEVELS.index(level)] < 1:
-            from .trains._look import thinned
-            m.parts = thinned(m.parts, int(kit.triangles(m.parts) * p.share[LEVELS.index(level)]), level)
+        if p.share and level != FULL and p.share[LEVELS.index(level)] < 1:
+            share = p.share[LEVELS.index(level)]
+            limit = int(kit.triangles(m.parts) * share)
+            if callable(budget.get("whole")):
+                # Below half detail even the small repeated parts must share
+                # the cut. A loaded bed can have 640 boxes of 108 faces each.
+                m.parts = kit.within(m.parts, limit, least=60 if share < .5 else 150)
+            else:
+                from .trains._look import thinned
+                m.parts = thinned(m.parts, limit, level)
     return placed(m, replace(p, at=(0.0, 0.0, 0.0), turn=(1, -1), node="body", prefix="", tag="", hinge=None)) if p.mirrored else m
+
+
+def pieces_at(lay, level: str) -> list:
+    """The pieces of a vehicle at a level: at "Full" some kinds have more of them (a truck's cab: what stands in it)."""
+    return lay.full_pieces() if level == FULL and hasattr(lay, "full_pieces") else lay.pieces()
 
 
 def fair(pieces: list, count, budget: dict) -> list:
@@ -257,6 +287,8 @@ def fair(pieces: list, count, budget: dict) -> list:
     whole = budget.get("whole")
     if not whole:
         return pieces
+    if callable(whole):
+        return whole(pieces, count)
     total = dict.fromkeys(LEVELS, 0)
     for p in pieces:
         for level, n in count(p).items():
@@ -344,8 +376,15 @@ def renamed(have, more) -> dict:
 def joined(pieces: list, axles: list, level: str, split: bool, budget: dict) -> kit.Model:
     """The whole vehicle as one model: for tests and tools; the scene shows its pieces (``blender/vehicles.py``)."""
     out = kit.Model([], None, axles=axles)
-    for p in fair(pieces, lambda p: {level: kit.triangles(model_of(p, level, split, budget).parts)}, budget) if budget.get("whole") else pieces:
-        m = spun(model_of(p, level, split, budget), p)
+    first = {}
+
+    def counted(p):
+        if p.key not in first:
+            first[p.key] = model_of(p, level, split, budget)
+        return {level: kit.triangles(first[p.key].parts)}
+
+    for p in fair(pieces, counted, budget) if level != FULL and budget.get("whole") else pieces:
+        m = spun(first.get(p.key) or model_of(p, level, split, budget), p)
         new = renamed([q.name for q in out.lamps], [q.name for q in m.lamps])
         for q in m.parts:
             a, _, b = q.lamp.rpartition(":")
@@ -441,6 +480,7 @@ class Frame:
     sprays = True                       # its wheels throw the road's dirt up
     words = SP                          # whose texts of choices these are: ``core/boats`` has its own ``spec``
     noun = "vehicle"
+    full = False                        # True: it has more to show at "Full"
     limits: tuple = ({}, {})            # triangles per ``Piece.kind``: {kind: (close, near, light)}, {kind: far}
     order: tuple = ()                   # the choices in the order in which they give way; what is not named goes first
     size_fields: tuple = ()             # what may give way when the vehicle is larger than the law allows

@@ -56,11 +56,25 @@ def _lamps_of(data) -> list:
     return [Lamp(**{k: tuple(v) if isinstance(v, list) else v for k, v in d.items()}) for d in data["meta"]["lamps"]]
 
 
-def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: str = "", split: bool = False) -> Whole:
+def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: str = "", split: bool = False, top: str = "near") -> Whole:
+    """``top`` = "full": the best level is the one above Close-up (task 1017a); its arrays are called "near:…" all the same, and there is no far shape."""
+    def _shape(*a):
+        return _shape_at(*a, top)
     shapes, rows, lamps, seen, doors, pivots, steer, logo, places, placed, every, along = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], [], [], [], {}
     sprung: dict = {}
     spots, first = [], {}
-    pieces = modular.fair(pieces, lambda p: counted(_shape(first, p, budget, far_budget, folder, split)[0].data), budget) if budget.get("whole") else pieces
+    if top != modular.FULL and budget.get("whole"):
+        def counts(p):
+            got = counted(_shape(first, p, budget, far_budget, folder, split)[0].data)
+            # Close-up is stored in the near arrays for display.
+            return {"close": got["near"]} if top == "close" and "near" in got else got
+
+        pieces = modular.fair(pieces, counts, budget)
+        # Reuse the measurements of unaltered pieces, particularly a whole cab.
+        for p in pieces:
+            key = p.key if modular.level_of(p.module, top) == "near" else f"{p.key} {modular.level_of(p.module, top)}"
+            if key in first:
+                shapes[key] = first[key]
     for p in pieces:
         p = p.for_instance()
         s, own = _shape(shapes, p, budget, far_budget, folder, split)
@@ -116,7 +130,7 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
     tiles = {k: [(*q[1:5], round(q[5], 4), *q[6:]) for (p, _s), q in zip(on_sides, (q for q in places if q[0] == "tile")) if p.turn[1] == k] for k in (1, -1)}
     places = [q for q in places if q[0] != "tile"] + lettering.along_side(tiles)
     out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo, "places": places, "spots": spots, **({"on": along} if along else {}), **({"springs": sprung} if sprung else {})})
-    if not split:
+    if not split and top == "near":
         out.far = _far(placed, axles, lamps["body"], far_budget.get("most", LIMIT))
     return out
 
@@ -166,8 +180,15 @@ def counted(data: dict) -> dict:
     return out
 
 
-def _shape(shapes, p, budget, far_budget, folder, split):
-    s = shapes.get(p.key)
+def _shape_at(shapes, p, budget, far_budget, folder, split, top):
+    level = modular.level_of(p.module, top)
+    key = p.key if level == "near" else f"{p.key} {level}"             # what draws no more at Full is the same shape as ever
+    s = shapes.get(key)
+    if s is None and level != "near":
+        got = bake.cached_piece(p, budget, 0, folder, split, (level,))
+        data = {"near" + k[len(level):] if k != "meta" else k: a for k, a in got.items()}
+        data["meta"] = {**got["meta"], "names": {"near" + k[len(level):]: n for k, n in got["meta"]["names"].items()}}
+        s = shapes[key] = Shape(key, p.kind, p.module.label, data)
     if s is None:
         s = shapes[p.key] = Shape(p.key, p.kind, p.module.label, bake.cached_piece(p, budget, 0 if split else far_budget.get(p.kind, 0), folder, split))
     return s, _lamps_of(s.data)

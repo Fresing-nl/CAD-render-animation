@@ -793,7 +793,10 @@ def _make(scene, rig_i: int, top, sp: dict, plan: list, parts: dict, own: dict, 
             if p.leader and p.key not in own:
                 j = joints.find(scene, made[p.key][0])
                 if p.xs is None:
-                    joints.set_follows(scene, j, made[p.leader][0], ratio=p.ratio)
+                    per = lambda key, r: math.degrees(r) / 1000.0 if p.kind == "ROTATE" and joints.find(scene, made[key][0]).kind == "SLIDE" else r      # noqa: B023, E731 (as typed: degrees per mm)
+                    joints.set_follows(scene, j, made[p.leader][0], ratio=per(p.leader, p.ratio))
+                    if p.second:
+                        joints.set_second(scene, joints.find(scene, made[p.key][0]), made[p.second][0], ratio=per(p.second, p.ratio2))
                 else:
                     joints.set_table(scene, j, made[p.leader][0], p.xs, p.ys, OWNER + rig_of(scene, rig_i).name)
         for k, n in aside.items():                      # what the user put on a joint made before stays on the new one

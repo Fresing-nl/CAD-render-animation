@@ -65,6 +65,14 @@ def test_a_version_never_changes():
         assert digest(int(v)) == want, f"version {v} of the table draws other trucks than it did: give what is new the number VERSION + 1 (tasks/0883/USES.md)"
 
 
+def test_a_short_frame_only_from_version_five():
+    # The 6.45 m suction excavator first fits the 8x4 on its short frame.
+    for version, length in ((3, None), (4, None), (5, 6.45)):
+        sp = trucks(1, {"version": version}, first=1869)[0]
+        assert (sp["body"], sp["axles"], sp["body_length"]) == ("suction_dig", "8x4", length)
+        assert not V.problems(sp)
+
+
 def test_a_later_version_leaves_the_older_one_alone(monkeypatch):
     before = trucks(60, {"version": 1})
     more = U.Use("new", "New", {"town": 99}, (U.Way(1, {"truck_town": 1}, "box", {"4x2": 1}, since=U.VERSION + 1),), 99, since=U.VERSION + 1)

@@ -17,12 +17,15 @@ a new version beside the old one (``_VERSIONS``), and ``tests/data/building_gold
 from __future__ import annotations
 
 import math
+from copy import deepcopy
+from itertools import product
 
 from . import building as B
 from . import building_kinds as K
 from . import building_roof as BR
 from . import building_shape as S
 from . import building_styles as ST
+from .building_styles import layout as LAY
 from .building import BuildingError, Building, Opening, Part, Roof, Wall
 from .workshop_gen import Rng
 
@@ -75,6 +78,9 @@ def _wishes(fixed) -> dict:
     if fixed is not None and not isinstance(fixed, dict):
         raise BuildingError(f"What is fixed is {fixed!r} – named wishes are needed ({', '.join(WISHES)}).")
     for k, v in (fixed or {}).items():
+        if k == "layout":
+            out[k] = deepcopy(v)
+            continue
         if k not in WISHES:
             raise BuildingError(f"{k!r} cannot be fixed (there are {', '.join(WISHES)}).")
         what, *allowed = WISHES[k]
@@ -136,7 +142,7 @@ def _plan(r: Rng, s: dict, fixed: dict, holds, left: list) -> tuple:
     if s.get("shape") in ("round", "octagon"):
         if "d" in fixed or "plan" in fixed:
             left.append("A round building has no depth or shape of its own: only its width counts.")
-        n = 8 if s["shape"] == "octagon" else 12 if w < 6 else 16
+        n = 8 if s["shape"] == "octagon" else s.get("layout", {}).get("sides", 12 if w < 6 else 16)
         c = S.ring(0, 0, w / 2 / math.cos(math.pi / n), n)
         k = min(range(n), key=lambda i: (round((c[i][1] + c[(i + 1) % n][1]) / 2, 6), i))       # the facet at the front
         return [(round(x + w / 2, 3), round(y + w / 2, 3)) for x, y in c[k:] + c[:k]], []
@@ -236,7 +242,12 @@ def _heights(r: Rng, s: dict, fixed: dict, main: bool) -> tuple:
         g = fixed.get("ground_h", h if "h" in fixed or "ground_h" not in s else g)
     elif "ground_h" not in s:
         g = h
-    return [g] + [h] * (n - 1), plinth, knee
+    heights = [g] + [h] * (n - 1)
+    if "layout" in s:
+        for i, level in enumerate(s["layout"].get("levels", ())[:n]):
+            if not main or "h" not in fixed and (i or "ground_h" not in fixed):
+                heights[i] = level.get("h", heights[i])
+    return heights, plinth, knee
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -280,6 +291,10 @@ class _Fronts:
         self.edges = B.wall_edges(p)
         self.floors = B.floors(p)
         self.rows: list = []
+        self.layout = LAY.of(b, p)
+        self.pier = self.layout.get("pier", PIER if p.body != "round" else .02)
+        self.divisions = []
+        self.reserved = set() if self.layout else None
         n = len(p.heights)
         for i, e in enumerate(self.edges):
             role = p.walls[i].role
@@ -294,6 +309,14 @@ class _Fronts:
                 while k > 1 and size / k < pier:
                     k -= 1
                 rows.append(["W" if role in ("front", "back", "yard") else B.BLANK] * min(k, 200))
+            if i == main_wall and "bays" in self.layout and role == "front" and p.body == "walls":
+                weights = self.layout["bays"]
+                if size * min(weights) / sum(weights) >= self.pier + .2:
+                    rows = [["W"] * len(weights) for _ in range(n)]
+                    self.divisions = LAY.limits(self.layout, S.length(e), s["margin"], len(weights))
+                else:
+                    b.left_out.append(f"{p.id}: the front is too narrow for these bays.")
+                    del self.layout["bays"]
             self.rows.append(rows)
         self.gables = ["" for _ in self.edges]
 
@@ -320,6 +343,11 @@ class _Fronts:
         r, at = self.r, q.get("at", "every")
         if isinstance(at, dict):
             at = _share(r, at)
+        if at in ("near front", "near back"):
+            a, c = self.edges[i]
+            u, v = self.edges[self.main]
+            first = S.to_edge(a, u, v)[0] <= S.to_edge(c, u, v)[0]
+            return [0 if first == (at == "near front") else n - 1]
         if at == "every":
             return list(range(n))
         if at in ("first", "last"):
@@ -379,10 +407,53 @@ class _Fronts:
                     x = _share(r, put) if isinstance(put, dict) else put
                     row[k] = x[(m if q.get("at") == "every" or "at" not in q else 0) % len(x)] if len(x) > 1 else x
 
+    def width(self, i, k, default):
+        return self.divisions[k + 1] - self.divisions[k] if self.divisions and i == self.main else default
+
+    def join(self):
+        if self.layout.pop("lobby", False) and self.rows[self.main]:
+            # Centre the double entrance on the actual frontage, also on a mapped lot.
+            count = len(self.rows[self.main][0])
+            if count >= 2:
+                first = (count - 2) // 2
+                self.layout.setdefault("runs", []).append(dict(kind="entrance", storey=0, first=first, last=first+1))
+        for r in self.layout.get("runs", ()):
+            if r["kind"] not in LAY.WIDE:
+                continue
+            st, first, last = r["storey"], r["first"], r["last"]
+            i = self.main
+            row = self.rows[i][st] if st < len(self.p.heights) else []
+            if last >= len(row):
+                continue
+            edges = LAY.limits(self.layout, S.length(self.edges[i]), self.s["margin"], len(row))
+            a, c = edges[first] + self.pier/2, edges[last + 1] - self.pier/2
+            ch = LAY.WIDE[r["kind"]]
+            o = self.b.openings[ch]
+            z = self.floors[st] + o.sill
+            if c - a < o.w or o.sill + .8 * o.h > self.p.heights[st] - .2 or any(
+                    a < u1 - .02 and c > u0 + .02 and z < high and z + o.h > low for u0, u1, low, high in self.blocked[i]):
+                continue
+            row[first:last + 1] = ch + "-" * (last - first)
+            self.reserved.update((i, st, k) for k in range(first, last + 1))
+        if "runs" in self.layout:
+            good = []
+            for r in self.layout.pop("runs"):
+                if r["kind"] not in LAY.WIDE or (self.main, r["storey"], r["first"]) in self.reserved:
+                    good.append(r)
+                else:
+                    self.b.left_out.append(f'{self.p.id}: no room for the {r["kind"]} across those bays.')
+            if good:
+                self.layout["runs"] = good
+
     def free(self, i: int, st: int, k: int, n: int, w: float, z0: float, z1: float) -> bool:
         size = S.length(self.edges[i])
         m = self.s["margin"]
         mid = m + (k + 0.5) * (size - 2 * m) / n
+        if self.layout:
+            if (i, st, k) in self.reserved:
+                return False
+            if self.divisions and i == self.main:
+                mid = (self.divisions[k] + self.divisions[k + 1]) / 2
         for u0, u1, b0, b1 in self.blocked[i]:
             if mid + w / 2 > u0 + 0.02 and mid - w / 2 < u1 - 0.02 and z1 > b0 and z0 < b1 - 1e-6:
                 return False
@@ -427,6 +498,37 @@ def _openings(b: Building, s: dict, r: Rng) -> None:
         b.openings[ch] = Opening(o["kind"], w, size(o["h"], c), size(o["sill"], d), share, words)
 
 
+def shop_ends(b):
+    """Can the front door and display trade places? Only the explicit
+    'end' rule, on a clear two-bay wall with no dependent layout or edits."""
+    if (b.kind != "shop" or len(b.parts) != 1 or b.edits or b.things or b.dropped or
+            "layout" in b.details or "growth" in b.more or b.made.get("given")):
+        return False
+    p = b.parts[0]
+    if not p.walls or not p.walls[0].rows or p.walls[0].rows[0] not in ("DS", "SD"):
+        return False
+    rules = K.spec(b.kind, *ST._style_of(b))["rows"]
+    return (any(r.get("on") == "main" and r.get("rows") == "ground" and r.get("put") == "D"
+                and r.get("at") == "end" and r.get("over") == "S" for r in rules)
+            and not any(r.get("at") in ("door", "beside door") for r in rules))
+
+
+def shape_choices(src, words, keys):
+    """Only draws the style actually offers, with the generated choice first."""
+    variants = {}
+    for key in keys:
+        v = src.get(key)
+        if isinstance(v, dict) and words.get(key) in v:
+            values = [x for x in v if v[x] > 0 and x != words[key]]
+        elif isinstance(v, list) and key in ("leaves", "bars", "bars_across"):
+            values = [x for x in range(math.ceil(v[0]), math.floor(v[1])+1) if x != words[key]]
+        else:
+            continue
+        if values:
+            variants[key] = [words[key], *values]
+    return [dict(zip(variants, vs)) for vs in product(*variants.values())] if variants else []
+
+
 def _fit(b: Building, p: Part, f: _Fronts, s: dict) -> None:
     """What is wider than its bay, stands before a neighbour or higher than its storey gives way."""
     for i, wall in enumerate(p.walls):
@@ -437,6 +539,7 @@ def _fit(b: Building, p: Part, f: _Fronts, s: dict) -> None:
                 continue
             k = B.shrink(p, f.floors[st])
             bay = (n_wall * k - 2 * s["margin"]) / n
+            gap = f.pier if i == f.main else .02 if p.body == "round" else PIER
             z = f.floors[st]
             for m, ch in enumerate(row):
                 if ch == B.BLANK:
@@ -447,13 +550,15 @@ def _fit(b: Building, p: Part, f: _Fronts, s: dict) -> None:
                     o = b.openings.get(c)
                     if o is None:
                         continue
-                    if st and o.kind in ("door", "gate", "shop"):
+                    if st and o.kind in ("door", "gate", "shop") and not (
+                            i == f.main and o.kind == "door" and LAY.step(f.layout, st, m)):
                         c = "W" if ch != "W" else B.BLANK
                         o = b.openings["W"]
                         if c == B.BLANK:
                             break
-                    w = max(o.w, o.share * bay)
-                    if w + (PIER if p.body != "round" else 0.02) <= bay + 1e-9 and o.sill + 0.8 * o.h <= p.heights[st] - 0.2 \
+                    width = f.width(i, m, bay) if f.divisions else bay
+                    w = max(o.w, o.share * width)
+                    if w + gap <= width + 1e-9 and o.sill + 0.8 * o.h <= p.heights[st] - 0.2 \
                             and f.free(i, st, m, n, w, z + o.sill, z + o.sill + o.h):
                         break
                 else:
@@ -461,7 +566,7 @@ def _fit(b: Building, p: Part, f: _Fronts, s: dict) -> None:
                 row[m] = c
 
 
-def _fit_heights(b: Building) -> None:
+def _fit_heights(b: Building, keep=()) -> None:
     """Every window, door and gate fits under the ceiling of the lowest storey it stands in."""
     room: dict = {}
     for p in b.parts:
@@ -477,7 +582,7 @@ def _fit_heights(b: Building) -> None:
             o.h = most
     for ch in [c for c in b.openings if c not in room and not any(c in w.gable for p in b.parts for w in p.walls)
                and not any(c == d["letter"] for p in b.parts for d in p.roof.dormers)]:
-        if ch not in "WD":
+        if ch not in "WD" and ch not in keep:
             del b.openings[ch]                          # not used: not kept
 
 
@@ -611,6 +716,25 @@ def _dormers(b: Building, p: Part, s: dict, r: Rng, main: int, faces) -> None:
     q = s["dormers"]
     yes, n = r.u() < q["chance"], _whole(r, q["count"])
     w, h, back = _between(r, q["w"]), _between(r, q["h"]), r.u() < 0.35
+    if "bay" in q or "face" in q:
+        if not yes or not n or q["letter"] not in b.openings:
+            return
+        i = main if q.get("face", "front") == "front" else max(
+            (j for j, wall in enumerate(p.walls) if wall.role == "back"),
+            key=lambda j: S.length(B.wall_edges(p)[j]), default=None)
+        if i is not None and p.walls[i].rows:
+            wall = p.walls[i]
+            count = len(wall.rows[-1])
+            if count:
+                edges = LAY.limits(LAY.of(b, p) if i == main else {}, S.length(B.wall_edges(p)[i]), wall.margin, count)
+                for k in ([q["bay"]] if "bay" in q else range(min(n, count))):
+                    if k < count:
+                        d = dict(wall=i, at=round((edges[k] + edges[k + 1]) / 2, 3), w=w, h=h, form=q["form"], letter=q["letter"])
+                        if dormer_holds(p, d, faces) and all(abs(x["at"] - d["at"]) > w + .1 for x in p.roof.dormers):
+                            p.roof.dormers.append(d)
+        if not p.roof.dormers:
+            b.left_out.append(f"{p.id}: no room for the dormer on the chosen bay and slope.")
+        return
     if not yes or p.roof.type in ("flat", "spire", "barrel", "mono") or q["letter"] not in b.openings:
         return
     walls = [main] + [i for i, x in enumerate(p.walls) if x.role in ("back",) and back]
@@ -623,13 +747,24 @@ def _dormers(b: Building, p: Part, s: dict, r: Rng, main: int, faces) -> None:
                 p.roof.dormers.append(d)
 
 
+def dormer_space(p, dormer):
+    """Plan of the cheeks, including the cap where it runs back into the slope."""
+    a, b = B.wall_edges(p)[dormer["wall"]]
+    dx, dy = S.direction((a, b))
+    centre, half = dormer["at"], dormer["w"] / 2 + .12
+    run = (dormer["h"] + .95) / max(.05, math.tan(math.radians(p.roof.pitch)))
+    return [(a[0]+u*dx-v*dy, a[1]+u*dy+v*dx)
+            for u, v in ((centre-half, 0), (centre+half, 0), (centre+half, run), (centre-half, run))]
+
+
 def _chimneys(p: Part, s: dict, r: Rng, party: set, faces, over: list) -> None:
     q = s["chimneys"]
     yes, n = r.u() < q["chance"], _whole(r, q["count"])
-    a, c = _between(r, q["size"]), _between(r, q["size"])
+    a, c = _between(r, q.get("w", q["size"])), _between(r, q.get("d", q["size"]))
     above, u = _between(r, q["above"]), r.u()
-    if not yes or p.roof.type in ("spire",) or p.body != "walls":
+    if q["at"] == "shared" or not yes or p.roof.type in ("spire",) or p.body != "walls":
         return
+    over = over + [dormer_space(p, d) for d in p.roof.dormers]
     top = B.eaves(p) + (BR.height(faces) - B.eaves(p) if p.roof.type != "flat" else 0.0)
     ridge = [(x, y) for f in faces for x, y, z in f.points if z > top - 0.02] if p.roof.type != "flat" else []
     if ridge:
@@ -661,6 +796,32 @@ def _chimneys(p: Part, s: dict, r: Rng, party: set, faces, over: list) -> None:
 # ----------------------------------------------------------------------------------------------------------------------
 # neighbours
 # ----------------------------------------------------------------------------------------------------------------------
+
+def shared_stack(b):
+    """One owner for a pair. Rebuild only on the actual overlap of the two walls."""
+    p = b.parts[0]
+    b.made["pair"] = True
+    q = K.spec(b.kind, *ST._style_of(b))["chimneys"]
+    rng = _rng(b.made.get("design", b.made["number"]), "chimneys main")
+    if rng.u() >= q["chance"] or not _whole(rng, q["count"]) or p.body != "walls":
+        return
+    w = _between(rng, q.get("w", q["size"]))
+    d = _between(rng, q.get("d", q["size"]))
+    above = _between(rng, q["above"])
+    edges = B.wall_edges(p)
+    for i, lo, hi, _, away in b.made.get("near", ()):
+        if i >= len(edges) or away > .01 or p.walls[i].role != "party" or hi-lo < d + .2:
+            continue
+        (x, y), (nx, _) = edges[i][0], S.outward(edges[i])
+        if nx > .99999:
+            mid = y + (lo+hi)/2
+            space = S.rect(x-w/2-.3, mid-d/2-.3, x+w/2+.3, mid+d/2+.3)
+            if any(S.overlap(space, dormer_space(p, dormer)) for dormer in p.roof.dormers):
+                continue
+            b.made["shared_stack"] = True
+            p.roof.chimneys.append([x, round(y + (lo+hi)/2, 3), w, d, above])
+            return
+
 
 def _neighbours(v) -> list:
     """[(outline, height)] of what was given as neighbours; height 0 = not known."""
@@ -820,6 +981,8 @@ def _split(r: Rng, s: dict, p: Part, n_front: int) -> Part | None:
 def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dict, outline, yards, fronts, walls_near,
             avoid, ground=None) -> Building:
     s = K.spec(kind, style, version)
+    if "layout" in fixed:
+        s = {**s, "layout": fixed["layout"]}
     given = outline is not None
     b = Building(kind, style, wall=s["wall"])
     left = b.left_out
@@ -852,7 +1015,7 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
         outline, yards = _plan(rs, s, fixed, lambda w, d: _size_holds(w, d, s, kind, (style, version), heights, left), left)
         fronts = list(fronts) if fronts else list(range(len(outline))) if s["fronts"] == "all" else [0]
     main = Part("main", outline, yards, heights, plinth, knee, body=s.get("body", "walls") if not given or
-                s.get("body") != "round" else "walls")
+                s.get("body") != "round" or s.get("layout", {}).get("inscribe") else "walls")
     if "taper" in s:
         main.taper = _between(_rng(design, "taper"), s["taper"], 0.01)
     b.parts = [main]
@@ -906,8 +1069,12 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
                     x += size + _between(rp, q.get("gap_to", 0.5))
                     x = round(x, 3)
                     pid = q["id"] if k == 0 else f"{q['id']}{k + 1}"
-                    b.parts.append(Part(pid, [(round(a - main_box[0] + x, 3), c) for a, c in outline], [], list(heights), plinth,
-                                        body=main.body, taper=main.taper))
+                    width = _between(rp, q["w"]) if "w" in q and main.body == "round" else size
+                    scale = width / (main_box[2] - main_box[0])
+                    cy = (main_box[1] + main_box[3]) / 2
+                    ring = [(round((a - main_box[0])*scale + x, 3), round(cy + (c-cy)*scale, 3)) for a, c in outline]
+                    b.parts.append(Part(pid, ring, [], list(heights), plinth, body=main.body, taper=main.taper))
+                    size = width
                     specs[pid] = t
                 continue
             if side in ("front", "back", "left", "right"):
@@ -926,7 +1093,7 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
                 o = _beside(rp, q, box, main_box[2] - main_box[0], side)
             pid = q["id"] + ("" if q["side"] != "both" else f"_{side}")
             hs, _p, kn = _heights(rp, t, {}, False)
-            if q["side"] != "top" and "h" not in q and "ground_h" not in q and len(hs) <= len(heights):
+            if "levels" not in q.get("layout", {}) and q["side"] != "top" and "h" not in q and "ground_h" not in q and len(hs) <= len(heights):
                 hs = heights[:len(hs)]                          # its floors lie level with the main part's
             if "more" in q:
                 hs = heights + [heights[-1] if len(heights) > 1 else t_low(heights)] * _whole(rp, q["more"])
@@ -939,7 +1106,8 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
                         for x, y in o):
                 left.append(f"There is no room for the {q['id']}.")
                 continue
-            b.parts.append(Part(pid, o, [], hs, 0.0 if q.get("body") == "posts" else plinth, kn, body=q.get("body", "walls")))
+            base = _p if "plinth" in q else 0.0 if q.get("body") == "posts" else plinth
+            b.parts.append(Part(pid, o, [], hs, base, kn, body=q.get("body", "walls")))
             specs[pid] = t
 
     # ---- roles and roofs: from the ground up
@@ -1033,12 +1201,41 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
                 else:
                     p.roof.overhang = round(min(p.roof.overhang, max(0.0, away - 0.01)), 2)
         own = _between(rf, t["bay"]) if p is not main else bay
+        if t.get("layout"):
+            data = deepcopy(t["layout"])
+            if "axes" in data and not LAY.grid(p, data["axes"]):
+                left.append(f"{p.id}: the post axes do not fit under this roof.")
+                del data["axes"]
+            if p.body != "walls":
+                for word in ("bays", "pier", "runs", "steps", "thresholds", "corners", "verges"):
+                    if word in data:
+                        left.append(f"{p.id}: {word} needs a straight wall.")
+                        del data[word]
+            if p.body != "round":
+                for word in ("angles", "profile", "sealed", "inscribe"):
+                    if word in data:
+                        left.append(f"{p.id}: {word} needs a round wall.")
+                        del data[word]
+            b.details.setdefault("layout", {})[p.id] = data
+            b.details.setdefault("layout_front", {})[p.id] = t["main_wall"]
         f = _Fronts(b, p, t, design, t["main_wall"], own, ground_bay if p is main else own,
                     side_bay if p is main else own, blocked, 0.0 if p.body == "round" else pier)
         if _deep(p, t) or p.id == "wing" and any(w.role == "joint" for w in p.walls):    # front and back alone light too little
             t = {**t, "rows": [*t["rows"], {"on": "side", "put": "W", "over": "-", "at": "every"}]}
         f.lay(t["rows"])
         _fit(b, p, f, t)
+        if f.layout:
+            if p.body == "round" and f.layout.get("sealed"):
+                for rows in f.rows:
+                    rows[:] = [[] for _ in rows]
+            if p.body == "round" and "angles" in f.layout:
+                for r in f.layout["angles"]:
+                    if r["storey"] < len(p.heights):
+                        for rows in f.rows:
+                            rows[r["storey"]] = []
+            f.near = walls_near if p is main else []
+            f.join()
+            LAY.fit_steps(f)
         laid.append((p, f, t))
     _front_door(b, laid, s)
     _light(b, laid, left)
@@ -1055,7 +1252,11 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
             if w.gable and any(o.storey < 0 and o.u1 > u0 and o.u0 < u1 and o.z0 < z1 for o in B.openings(b, p, i)
                                for u0, u1, _z0, z1 in [*B.covers(b, p, i), *f.blocked[i]]):
                 w.gable = ""                                    # a tower or a neighbour stands in front of it
-    _fit_heights(b)
+    chosen = {t["dormers"]["letter"] for p, f, t in laid if "face" in t["dormers"] or "bay" in t["dormers"]}
+    for _, f, _ in laid:
+        if f.layout:
+            chosen.update(r["put"] for r in f.layout.get("angles", ()))
+    _fit_heights(b, chosen)
     for p, f, t in laid:
         for i, w in enumerate(p.walls):
             if w.gable and not gable_holds(b, p, i, faces[p.id]):
@@ -1069,23 +1270,27 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
         for p in b.parts:
             p.roof.dormers = [d for d in p.roof.dormers if d["letter"] in b.openings]
 
+    if "layout" in b.details:
+        for p, f, t in laid:
+            LAY.finish(b, p, f, left)
+
     # ---- the looks
     _colours(b, s, _rng(design, "looks"), _rng(n, "own looks"), avoid)
     _details(b, s, _rng(design, "details"))
     for p in b.parts:
-        for slot, v in sorted(specs[p.id].get("looks", {}).items()):
+        for slot, v in sorted(specs.get(p.id, s).get("looks", {}).items()):
             x = _rng(design, f"looks {_family(p.id)} {slot}")
             p.looks[slot] = _share(x, v) if isinstance(v, dict) else v
     rg = _rng(design, "plot")
     b.plot = {"front": _between(rg, s["setback"], 0.25), "fence": _share(rg, s["fence"])}
-    if b.plot["front"] < 0.5:
+    if b.plot["front"] < 0.5 or s.get("layout", {}).get("apron"):
         b.plot["fence"] = "none"
 
     # ---- the frame: its nearest left corner is the origin (a drawn one; a given outline stays where it is)
     b.__dict__["whole"] = (outline, yards)
     if not given and not ground:
         x0 = min(q[0] for p in b.parts for q in p.outline)
-        y0 = min(q[1] for p in b.parts if p.body != "posts" or kind == "petrol" for q in p.outline)
+        y0 = min(q[1] for p in b.parts if p.body != "posts" or kind == "petrol" or p is main for q in p.outline)
         if x0 or y0:
             for p in b.parts:
                 p.outline = [(round(x - x0, 3) + 0.0, round(y - y0, 3) + 0.0) for x, y in p.outline]
@@ -1140,7 +1345,7 @@ def _light(b: Building, laid: list, left: list) -> None:
                     row[k] = "W"
                     bay = (S.length(f.edges[i]) - 2 * t["margin"]) / n
                     z = f.floors[st]
-                    if o.w + PIER <= bay and f.free(i, st, k, n, o.w, z + o.sill, z + o.sill + o.h):
+                    if o.w + (f.pier if i == f.main else PIER) <= f.width(i, k, bay) and f.free(i, st, k, n, o.w, z + o.sill, z + o.sill + o.h):
                         done = True
                         break
                     row[k] = B.BLANK
@@ -1153,6 +1358,8 @@ def _light(b: Building, laid: list, left: list) -> None:
 def _front_door(b: Building, laid: list, s: dict) -> None:
     """A part that stands before the front door sends it to the next bay, or into its own front."""
     if not any("D" in (q["put"] if isinstance(q["put"], (str, dict)) else "") and q.get("on") in ("main", "front") for q in s["rows"]):
+        return
+    if "layout" in b.details and any(f.layout.get("steps") for p, f, _ in laid if not p.on):
         return
     ground = [x for x in laid if not x[0].on and x[0].body != "posts"]
     if any(b.openings[c].kind in ("door", "shop") for p, f, _t in ground for i, w in enumerate(p.walls) if w.role == "front"
@@ -1167,7 +1374,7 @@ def _front_door(b: Building, laid: list, s: dict) -> None:
         n = len(row)
         bay = (S.length(f.edges[i]) - 2 * t["margin"]) / max(1, n)
         for k in sorted(range(n), key=lambda k: (row[k] not in "W-", k)):
-            if o.w + PIER <= bay + 1e-9 and f.free(i, 0, k, n, o.w, z, z + min(o.h, p.heights[0] - 0.2)):
+            if o.w + f.pier <= f.width(i, k, bay) + 1e-9 and f.free(i, 0, k, n, o.w, z, z + min(o.h, p.heights[0] - 0.2)):
                 row[k] = "D"
                 return
 
@@ -1175,9 +1382,16 @@ def _front_door(b: Building, laid: list, s: dict) -> None:
 def _ways_in(b: Building, laid: list, fronts: list, left: list) -> None:
     """The building can be entered from outside."""
     p, f, t = laid[0]
+    if "layout" in b.details and not K.needs_entry(b):
+        return
+    if p.body == "round" and any(r["storey"] == 0 and r["put"] in b.openings and
+                                b.openings[r["put"]].kind in B.WAYS_IN for r in f.layout.get("angles", ())):
+        return
     for q, g, _t in laid:
         if q.on or q.body == "posts":
             continue
+        if g.layout.get("steps"):
+            return
         for i, w in enumerate(q.walls):
             if w.role != "yard" and g.rows[i] and any(b.openings[c].kind in ("door", "gate") for c in g.rows[i][0] if c in b.openings):
                 return
@@ -1197,7 +1411,8 @@ def _ways_in(b: Building, laid: list, fronts: list, left: list) -> None:
             n = len(row)
             bay = (size - 2 * t["margin"]) / n
             for k in range(n):
-                if o.w + (PIER if p.body != "round" else 0.02) <= bay + 1e-9 and f.free(i, 0, k, n, o.w, z, z + o_h):
+                gap = f.pier if i == f.main else .02 if p.body == "round" else PIER
+                if o.w + gap <= f.width(i, k, bay) + 1e-9 and f.free(i, 0, k, n, o.w, z, z + o_h):
                     row[k] = ch
                     return
     left.append("No wall is free for a door.")
@@ -1323,6 +1538,11 @@ def _make(kind, number, style, outline, yards, fronts, neighbours, fixed, design
     if kind not in K.kinds(style):
         raise BuildingError(f"There is no kind {kind!r} (there are {', '.join(K.kinds(style))}).")
     fixed = _wishes(fixed)
+    if "layout" in fixed:
+        problems = LAY.problems(fixed["layout"], set(K.spec(kind, style, style_version)["openings"]))
+        if problems:
+            raise BuildingError(" ".join(problems))
+    site_plot = None
     given = outline is not None
     holes = []
     if given:
@@ -1330,6 +1550,14 @@ def _make(kind, number, style, outline, yards, fronts, neighbours, fixed, design
         outline, holes = _ground(outline, yards, kind, style)
         if fronts:
             fronts = _same_walls(before, outline, fronts)
+        spec = K.spec(kind, style, style_version)
+        layout = fixed.get("layout", spec.get("layout", {}))
+        if spec.get("body") == "round" and layout.get("inscribe"):
+            site_plot = {"outline": [list(q) for q in outline], "yards": [[list(q) for q in y] for y in holes],
+                         "fronts": list(fronts or [])}
+            width = fixed.get("w", _between(_rng(design, "size"), spec["w"]))
+            outline = LAY.inscribe(outline, holes, width, layout.get("profile", ()), layout.get("sides"))
+            holes, fronts = [], [0]
     elif fronts is not None or yards:
         raise BuildingError("Fronts and yards belong to a given outline.")
     if given:
@@ -1376,6 +1604,8 @@ def _make(kind, number, style, outline, yards, fronts, neighbours, fixed, design
         m["fixed"] = fixed
     if avoid:
         m["avoid"] = sorted(avoid)
+    if site_plot:
+        m["site_plot"] = site_plot
     if given:
         m["given"] = True
         m["fronts"] = [int(i) for i in (fronts or [])]
@@ -1414,6 +1644,8 @@ def _turn_round(b: Building, stays: bool = False) -> None:
     for p in b.parts:
         long = [S.length(e) for e in B.wall_edges(p)]
         old = [_old_wall(B.rings(p), i) for i in range(len(long))]
+        if "layout" in b.details:
+            LAY.mirror(b, p, old)
         p.outline, *p.yards = [_turned(r, wide) for r in B.rings(p)]
         p.walls = [Wall(w.role, [x[::-1] for x in w.rows], w.gable[::-1], w.margin) for w in (p.walls[i] for i in old)]
         q = p.roof
@@ -1485,14 +1717,34 @@ def _of(b: Building, number: int, design, style: str, kind: str, fixed: dict, ve
         if ground:
             ground = {"outline": [tuple(q) for q in ground["outline"]], "yards": [[tuple(q) for q in r] for r in ground.get("yards", [])],
                       "box": ground["box"], "other": (kind, style) != (b.kind, b.style)}
-    new = _make(kind, number, style, o if given else None, ys if given else (), m.get("fronts") or None, beside_it, fixed, design,
+    plot = m.get("site_plot", {})
+    if plot:
+        if not isinstance(plot, dict) or not all(k in plot for k in ("outline", "yards", "fronts")):
+            raise BuildingError("The original plot cannot be read.")
+        o, ys = plot["outline"], plot["yards"]
+    new = _make(kind, number, style, o if given else None, ys if given else (), plot.get("fronts", m.get("fronts")) or None, beside_it, fixed, design,
                 m.get("avoid", ()), stand, rules, version, m.get("mirror", False), ground)
+    # Settling another party wall must not repaint the street's chosen front.
+    # An old house with no plan follows the original generation path.
+    same_plan = (m.get("planned") and number == m["number"] and design == m.get("design")
+                 and (style, kind, version) == (b.style, b.kind, m["style_version"]) and fixed == m.get("fixed", {}))
+    if same_plan:
+        for ch, opening in new.openings.items():
+            if ch in b.openings:
+                opening.words.update(b.openings[ch].words)
+        new.details.update({k: v for k, v in b.details.items() if k in ST.DETAIL_WORDS})
+        if m.get("shop_end") and shop_ends(new):
+            new.parts[0].walls[0].rows[0] = b.parts[0].walls[0].rows[0]
+            new.made["shop_end"] = True
+        new.made["planned"] = True
+    if m.get("pair") and K.spec(kind, style, version)["chimneys"]["at"] == "shared":
+        shared_stack(new)
     for k in ("stay", "beside"):
         if m.get(k):
             new.made[k] = True
     new.at, new.turn, new.level = list(b.at), b.turn, b.level
     new.plot = {**new.plot, **{k: v for k, v in b.plot.items() if k not in ("front", "fence")}}
-    if m.get("stay"):
+    if m.get("stay") or same_plan:
         new.plot = dict(b.plot)
     new.more = dict(b.more)
     return new
@@ -1543,7 +1795,7 @@ def _lay_on(b: Building, edits: dict) -> Building:
     for path in sorted(edits, key=lambda k: (k.startswith("things/"), k.startswith("openings/"))):
         value = edits[path]
         try:
-            _set(b, path, value)
+            _set(b, path, value, replay=True)
         except BuildingError:
             b.dropped[path] = value
             continue
@@ -1553,13 +1805,13 @@ def _lay_on(b: Building, edits: dict) -> Building:
 
 
 ON_IT = "Another building stands on the same ground."
-REMAKE = ("kind", "style", *WISHES)
+REMAKE = ("kind", "style", "layout", *WISHES)
 
 
 def change(b: Building, path: str, value) -> Building:
     """A change by hand, kept by every "Again". ``path`` is
 
-    * a wish (``storeys``, ``roof``, ``year`` … ``WISHES``), ``style`` or ``kind``: the same number is made again with it;
+    * a wish (``storeys``, ``roof``, ``year`` … ``WISHES``), ``layout`` for the whole main layout, ``style`` or ``kind``: the same number is made again with it;
     * a place in a front (``main/0/1/2``, ``main/1/g/0``) with a letter;
     * ``things/<place>`` with what stands there ("" = nothing);
     * any other value by its name: ``looks/wall``, ``openings/W/w``, ``openings/W/head``, ``details/eaves``,
@@ -1604,7 +1856,7 @@ def _whole_name(x: str) -> int:
     return int(x)
 
 
-def _set(b: Building, path: str, value) -> None:
+def _set(b: Building, path: str, value, *, replay=False) -> None:
     if not isinstance(path, str):
         raise BuildingError(f"{path!r} is no name of a value.")
     p = path.split("/")
@@ -1627,6 +1879,13 @@ def _set(b: Building, path: str, value) -> None:
             raise none
         if not isinstance(value, str) or len(value) != 1:
             raise BuildingError(f"{value!r} is no letter.")
+        if replay and p[2] != "g" and int(p[2]) > 0 and value != B.BLANK:
+            # When a floor comes back the steps may still be missing.
+            kind = (b.openings[value].kind if value in b.openings else
+                    K.spec(b.kind, *ST._style_of(b))["openings"].get(value, {}).get("kind"))
+            if kind in ("door", "gate") and (int(p[1]) != LAY.main(b, q) or
+                                             not LAY.step(LAY.of(b, q), int(p[2]), int(p[3]))):
+                raise none
         if value != B.BLANK and value not in b.openings:
             o = K.spec(b.kind, *ST._style_of(b))["openings"].get(value) if isinstance(value, str) else None
             if o is None:

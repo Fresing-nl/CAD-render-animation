@@ -119,7 +119,12 @@ def test_close_materials_are_local_to_the_nearest_building():
 
 
 def test_shop_sign_and_lamps_clear_the_brackets():
-    b = G.make("shop", 75, "it_old_town")
+    # The Italian style now has narrow shops and no automatic signs.
+    # Give both shop windows a sign and a bracketed balcony directly above.
+    b = G.make("shop", 75, "it_old_town", fixed={"w": 8.5})
+    for bay in (1, 2):
+        b = G.change(b, f"main/0/1/{bay}", "B")
+        b = G.change(b, f"things/main/0/0/{bay}", "sign")
     b.care = "old"
     d = D.draw(H.grow(b), "full")
     boards = [p for p in d.puts if p.key[0] == "life/sign" and d.place(p.tag)[0].startswith("main/0/")]

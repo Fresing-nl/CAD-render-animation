@@ -3455,7 +3455,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_multi_lift",
-   "code": "a67fb9039aa5bf52"
+   "code": "c55ee38e1d4fd686"
   },
   {
    "id": "web3d.lifting",
@@ -3599,7 +3599,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_surroundings",
-   "code": "49fff5eae022eed4"
+   "code": "c9599826293e3a54"
   },
   {
    "id": "web3d.around",
@@ -3615,7 +3615,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_around",
-   "code": "eb464045eacf3d48"
+   "code": "a440a35b3c8dcff3"
   },
   {
    "id": "scene.vessel_motion",
@@ -3647,7 +3647,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_sea_type",
-   "code": "4136942f76cac5cd"
+   "code": "bc3e4f39a04f37aa"
   },
   {
    "id": "scene.vessel_on_type",
@@ -4111,7 +4111,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_wake_line",
-   "code": "f5bedbb2766c7c5e"
+   "code": "7b22818df77eb2b9"
   },
   {
    "id": "web3d.sail",
@@ -4127,7 +4127,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_sail_line",
-   "code": "9fa8051626d7219d"
+   "code": "a90319e8d8be1d32"
   },
   {
    "id": "camera.more_moves",
@@ -5445,7 +5445,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_search",
-   "code": "8ac1dfa597fdc0bc"
+   "code": "6c014badc92d05a3"
   },
   {
    "id": "app.lessons",
@@ -6670,6 +6670,22 @@
    "code": "37a54118a31d8032"
   },
   {
+   "id": "scene.plants_region",
+   "title": "Surroundings maker: the plants of another part of the world (Region, From a place…)",
+   "since": "0.2.750",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: From a place… with a port in Taiwan (Tropical coast) and then the Region list's Mediterranean, every painted place kept, back to no region gives the plants as before, the region kept after saving and opening; rendered small (processor, draft): judge stone pines, cypresses and olives, nothing pink or floating",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_plants_region",
+   "code": "a2a3b3327ab9c342"
+  },
+  {
    "id": "scene.roads_edit",
    "title": "Outdoor > Roads: a road drawn, joined, dragged, pinned; it follows a brush stroke",
    "since": "0.2.631",
@@ -6846,6 +6862,38 @@
    "code": "2a1bc86e0f470d45"
   },
   {
+   "id": "maker.real_place",
+   "title": "Real place: a village made from a map file, the machine on its meadow",
+   "since": "0.2.747",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place…: the invented village that ships with the app read from its map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, houses –, stopped halfway first (the project must be as it was), made, the test crane put on the meadow; rendered small (processor, draft): judge the houses along the street, the crane on the grass, the small line that names OpenStreetMap at the top left",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_real_place",
+   "code": "f27ab425159036d1"
+  },
+  {
+   "id": "scene.falling_water",
+   "title": "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them",
+   "since": "0.2.750",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 7 Water: a stream down a slope behind the test crane, two drops made in it (2 m and 1 m, the function the click calls), a waterfall at the first and a weir with a gate at the second (the time), one setting changed, saved and opened again with the same falls; rendered small (processor, draft): judge white water falling over dark rock with foam below it, a concrete weir further down, no gap in the river",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "falling_water_line",
+   "code": "1c6df962f91af9f3"
+  },
+  {
    "id": "scene.road_interchange",
    "title": "Outdoor > Roads: a motorway with an interchange, and a bridge",
    "since": "0.2.729",
@@ -6878,6 +6926,22 @@
    "code": "4370e8e50d7764fb"
   },
   {
+   "id": "maker.real_place_far",
+   "title": "The far land behind a real place: hills, woods, towns and a lake to the horizon",
+   "since": "0.2.747",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it (nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last houses, the lake, the town and the mountains in the haze",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_real_place_far",
+   "code": "1b7bfac74aa268e9"
+  },
+  {
    "id": "scene.road_shapes",
    "title": "Outdoor > Roads: two roads that cross, what fits there, and a change of shape",
    "since": "0.2.745",
@@ -6908,6 +6972,38 @@
    "limit": 0.0,
    "fn": "scene_car_parks",
    "code": "977e92bb08bc3782"
+  },
+  {
+   "id": "maker.place_pieces",
+   "title": "Bridges, quays, fences and gardens of a real place",
+   "since": "0.2.750",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_place_pieces",
+   "code": "3fa82115fd026ee2"
+  },
+  {
+   "id": "maker.place_things",
+   "title": "Street things and Land in detail of a real place",
+   "since": "0.2.750",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented village once more, 300 x 300 m, made with Street things on Usual and Land in detail on: lamps, parked cars, bollards and street trees, each an object of its own; one lamp moved and one car deleted (the page must say so before a new Make); rendered small (processor, draft): judge whether the cars stand on the street and the lamps on the pavement",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_place_things",
+   "code": "680b61d2a8bad903"
   },
   {
    "id": "scene.rail_tracks",
@@ -7276,6 +7372,22 @@
    "limit": 0.0,
    "fn": "scene_vehicles_row",
    "code": "a0830930c0e61ee8"
+  },
+  {
+   "id": "scene.vehicles_full",
+   "title": "A truck in full detail: made, back to Automatic, the one beside it unchanged",
+   "since": "0.2.752",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "One of two equal trucks gets Quality > Full detail as on the vehicle page, goes back to Automatic and gets it again, with the times; saved and opened; rendered small (processor, draft): judge the open driver's door: floor, seat, dashboard and the door's inside, no dark wall behind it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles_full",
+   "code": "6465fde9f186d5cf"
   },
   {
    "id": "scene.vehicles_train",
@@ -8073,7 +8185,7 @@
    "not_shown": "What the graphics card draws (the check runs without a window)",
    "limit": 0.0,
    "fn": "heavy_slot",
-   "code": "08fc992c8fbde58e"
+   "code": "5405588d3b3da56f"
   },
   {
    "id": "stress.model",
@@ -8753,6 +8865,8 @@
   "TOOLPATH",
   "TOOLS_PROGRAM",
   "TOUR_MAKE_PARTS",
+  "TOUR_NEW_SECS",
+  "TOUR_SECS",
   "TRACKS",
   "WAYCOVER",
   "WAYCOVER_OWNER",
@@ -8894,6 +9008,7 @@
   "edits_kept",
   "faces_painted",
   "faces_undo",
+  "falling_water_line",
   "files_model_name",
   "files_name",
   "find_in",
@@ -9013,10 +9128,15 @@
   "maker_kept",
   "maker_looks",
   "maker_mezzanine",
+  "maker_place_pieces",
+  "maker_place_things",
   "maker_plan",
   "maker_plants",
   "maker_plants_brush",
+  "maker_plants_region",
   "maker_presets",
+  "maker_real_place",
+  "maker_real_place_far",
   "maker_roofs",
   "maker_small_cranes",
   "maker_terrain",
@@ -9185,6 +9305,7 @@
   "scene_under_water",
   "scene_vehicle_lamps",
   "scene_vehicles",
+  "scene_vehicles_full",
   "scene_vehicles_own",
   "scene_vehicles_row",
   "scene_vehicles_train",
@@ -9678,6 +9799,7 @@
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
+   "scene.plants_region",
    "scene.roads_edit",
    "app.switch",
    "scene.screens",
@@ -9689,10 +9811,15 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "maker.real_place",
+   "scene.falling_water",
    "scene.road_interchange",
    "scene.beach_waves",
+   "maker.real_place_far",
    "scene.road_shapes",
    "scene.car_parks",
+   "maker.place_pieces",
+   "maker.place_things",
    "scene.rail_tracks",
    "scene.rail_works",
    "app.client_pin",
@@ -9716,6 +9843,7 @@
    "scene.vehicles",
    "scene.vehicles_own",
    "scene.vehicles_row",
+   "scene.vehicles_full",
    "scene.vehicles_train"
   ],
   "ci_layout.lines.H": [
@@ -10350,6 +10478,7 @@
     "scene.plants",
     "scene.roads",
     "scene.plants_brush",
+    "scene.plants_region",
     "scene.roads_edit",
     "app.switch",
     "scene.screens",
@@ -10361,10 +10490,15 @@
     "scene.water",
     "maker.generate",
     "maker.beach",
+    "maker.real_place",
+    "scene.falling_water",
     "scene.road_interchange",
     "scene.beach_waves",
+    "maker.real_place_far",
     "scene.road_shapes",
     "scene.car_parks",
+    "maker.place_pieces",
+    "maker.place_things",
     "scene.rail_tracks",
     "scene.rail_works",
     "app.client_pin",
@@ -10388,6 +10522,7 @@
     "scene.vehicles",
     "scene.vehicles_own",
     "scene.vehicles_row",
+    "scene.vehicles_full",
     "scene.vehicles_train"
    ],
    "heavy": [
@@ -10481,6 +10616,7 @@
     "tour.road_vehicles",
     "tour.vehicle_own",
     "tour.vehicle_row",
+    "tour.vehicle_full",
     "tour.vehicle_train",
     "tour.maker_plan",
     "tour.maker_workshop",
@@ -10489,17 +10625,22 @@
     "tour.outdoor_photo",
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
+    "tour.outdoor_region",
     "tour.roads",
     "tour.road_junctions",
     "tour.water_bodies",
     "tour.outdoor_buildings",
     "tour.road_interchange",
     "tour.water_edge",
+    "tour.falling_water",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.real_place",
     "tour.road_shapes",
+    "tour.real_place_far",
     "tour.beach_waves",
     "tour.car_parks",
+    "tour.real_place_pieces",
     "tour.rail_tracks",
     "tour.rail_works",
     "tour.maker_workshop_inside",
@@ -11217,6 +11358,7 @@
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
+   "scene.plants_region",
    "scene.roads_edit",
    "app.switch",
    "scene.screens",
@@ -11228,10 +11370,15 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "maker.real_place",
+   "scene.falling_water",
    "scene.road_interchange",
    "scene.beach_waves",
+   "maker.real_place_far",
    "scene.road_shapes",
    "scene.car_parks",
+   "maker.place_pieces",
+   "maker.place_things",
    "scene.rail_tracks",
    "scene.rail_works",
    "app.client_pin",
@@ -11255,6 +11402,7 @@
    "scene.vehicles",
    "scene.vehicles_own",
    "scene.vehicles_row",
+   "scene.vehicles_full",
    "scene.vehicles_train"
   ]
  }

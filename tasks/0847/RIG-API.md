@@ -40,6 +40,8 @@ Parts are named by their part ID (`build.PROP_UID`). `python3` check of the form
 | `travel` | [down, up] in metres; left out = a quarter of the tyre's radius each way |
 | `knuckle` | what steers and goes up and down but does not roll (upright, brake caliper) |
 | roles | `lower_arm`, `upper_arm`, `arm`, `damper_low`, `damper_high`, `spring`, `tie_rod`; axle: `beam.parts`, `beam.springs` (leaf springs: ride along), `beam.track_rod` |
+| `beam.hung` | (0896b) what is pinned to the frame and goes with a rigid axle: a list of `{"parts", "at", "to", "name", "on", "bends"}` – `at` = its pin, `to` = its point on the axle, `on` = the number of the axle the pin rides on (else the frame), `bends` = a spring (left out of the clash check). Each becomes a joint that follows both wheels' travel |
+| `plate` | (0896b) the fifth wheel: `{"parts", "at", "most"}`, turns about Y; a drive with a trailer lays it against the trailer |
 | `points` | needed: wishbone `lca_in_f/_in_r/_out`, `uca_in_f/_in_r/_out` · strut `lca_…` + `strut_top` · trailing `arm_pivot` (+ `arm_axis`). Extra: `kingpin` + `kingpin_top` (a point and one above it), `spring_low/_top` (damper's two ends), `tie_in`, `tie_out` |
 
 A plain vehicle needs only `wheel` (and `steered`): without a knuckle the wheel steers about its own middle.

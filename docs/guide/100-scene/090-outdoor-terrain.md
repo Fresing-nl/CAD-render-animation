@@ -1,5 +1,5 @@
 <a id="outdoor-terrain"></a>
-### Surroundings maker, Outdoor: the ground round the machine
+### Outdoor: the ground round the machine
 
 <img src="img/maker_terrain.png" alt="The Surroundings maker's Outdoor tab: the steps on the left – Ground area, Shape, Ground, View – and the test crane on its level pad on the new ground">
 
@@ -154,12 +154,35 @@ and gets the new shapes when it is opened.
 The test tour's stop "Trees, bushes, rocks and grass"
 shows a painted example.
 
+<a id="plants-region"></a>
+#### Plants of another part of the world
+
+The layers show the Dutch plants until you pick a **region**. In step **5 Plants and rocks** click **Region** and
+choose from the list: each region has a small picture of its plants. Every layer changes at once, the places you painted
+stay, and Ctrl+Z takes it back. The first time a region is picked, growing its plants takes a few seconds (the mouse
+shows that the app is busy).
+
+**From a place…** does the choosing for you: paste a map link, or type coordinates such as `24.25 N 120.52 E`, and click
+**Use its plants**. A port in Taiwan gets palms and mangroves, a town near Utrecht beeches and limes. Nothing is sent over
+the internet: the app knows the regions of the earth itself. At sea it takes the nearest land within 300 km.
+
+The regions, from the north to the south:
+
+<img src="img/outdoor_regions_cold.jpg" alt="Six regions round the test crane: northern forest, temperate inland, North Sea coast and dunes, Mediterranean, East Asia, mountain and tundra">
+
+The warm and dry regions:
+
+<img src="img/outdoor_regions_warm.jpg" alt="Eight regions round the test crane: tropical coast, rain forest, monsoon Asia, savanna, desert and Gulf coast, American desert, Australia, prairie and steppe">
+
+**Ice** (Antarctica, Greenland) has no plants. **Dutch plants** at the top of the list brings the plants of before back. With **More**, the picked
+layer's plants and their shares are listed under the settings. Rocks and props from the picker do not change.
+
 <a id="plants-brush"></a>
 #### The Plants and rocks step: add a layer and paint it
 
 Step **5 Plants and rocks** of the **Outdoor** tab:
 
-<img src="img/maker_plants.png" alt="Step 5 Plants and rocks: the list of layers, each with its colour, name, number of plants and an eye; Add and Remove; Density, Size, Shuffle, Show in the view; the Plants brush's Paint and Erase with Size and Strength">
+<img src="img/maker_plants.png" alt="Step 5 Plants and rocks: Region and From a place…, the list of layers, each with its colour, name, number of plants and an eye; Add and Remove; Density, Size, Shuffle, Show in the view; the Plants brush's Paint and Erase with Size and Strength">
 
 1. **Add ▾** – pick **Broadleaf trees**, **Conifers**, **Bushes**, **Boulders**, **Stones** or **Grass**. The new layer
    shows in the list with its colour, its name and how many plants it has (grass says "near the camera": it has no

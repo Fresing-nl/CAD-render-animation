@@ -37,6 +37,7 @@ import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "tests")]
+import ui_wait  # noqa: E402
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_server"))
 os.makedirs(OUT, exist_ok=True)
 LOG = open(os.path.join(OUT, "ui_test_server.log"), "w")
@@ -367,6 +368,10 @@ wait_until("it goes on by itself and is done", lambda: job().status == "DONE", 2
 
 @step
 def s_done():
+    # the row says Done as soon as everything is here; the server's copy goes a moment later, then the queue ends (task 1022)
+    if ui_wait.more("the server's copy is deleted and the queue has ended", lambda: S["farm"].runs() == []
+                    and not mod("blender.ops_server").server_runs(bpy.context.scene)):
+        return "again"
     out = job().output
     check("all frames are back, and the video", frames() == ["frame_0001.png", "frame_0002.png"] and os.path.isfile(out),
           f"{frames()} {out}")

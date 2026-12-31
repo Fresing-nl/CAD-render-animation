@@ -13,7 +13,7 @@ from __future__ import annotations
 import contextlib
 import math
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import manifold3d as m3
 import numpy as np
@@ -174,6 +174,7 @@ class Part:
     zone: int = 0                            # paint: 0 = the cab, 1 = the body behind it, 2 = its rear (hatching), 3 = a crane, 4 = a drum or tank in a colour of its own, 5 = its second colour, 6 = the working part
     uv: np.ndarray | None = None             # per point, only the number plate: 0 … 1 across and up
     spin_axis: tuple = ()                    # capped surface of revolution, for thinning after placement
+    panel: bool = False                      # cut from the skin with both its sides (level "Full"): ``cab_kit.panels`` lists them
 
     def moved(self, R=None, t=(0, 0, 0), name=None, node=None):
         R = np.eye(3) if R is None else np.asarray(R, float)
@@ -181,7 +182,12 @@ class Part:
         if np.linalg.det(R) < 0:
             T = T[:, ::-1]
         axis = tuple(R @ self.spin_axis) if self.spin_axis else ()
-        return Part(name or self.name, self.mat, V, T, N, node or self.node, self.lamp, self.zone, self.uv, axis)
+        return Part(name or self.name, self.mat, V, T, N, node or self.node, self.lamp, self.zone, self.uv, axis, self.panel)
+
+    def remeshed(self, V, T, angle=35):
+        """The same part with new triangles. Only the old per-vertex UVs no longer apply."""
+        V, T, N = auto_smooth(V, T, angle)
+        return replace(self, V=V, T=T, N=N, uv=None)
 
     def end_rings(self, vertices):
         """A point on an end ring may go onto another on that ring, never down the slope. A pole stays put."""
@@ -203,7 +209,7 @@ class Part:
 @dataclass
 class Door:
     """What opens: the hinge's place, how (``"z"`` = turns about an upright hinge, ``"y"`` = tips about one across, ``"x"`` = swings up about one along the vehicle, ``"slide"``) and how far
-    (degrees, or metres along x, y, z). ``on`` = the part it sits on and goes along with (a tailgate on the body that tips)."""
+    (degrees, or metres along x, y, z); ``"spin"`` = turns round and round, ``far`` = (turns for each turn of what drives it, x, y, z of the axis). ``on`` = the part it sits on and goes along with (a tailgate on the body that tips)."""
     pivot: tuple
     how: str | tuple                    # tuple: a right-handed turn about a sloping axis
     far: object
@@ -249,7 +255,20 @@ def join(parts, name=None, mat=None, node=None):
         V.append(p.V), T.append(p.T + n), N.append(p.N)
         n += len(p.V)
     p = parts[0]
-    return Part(name or p.name, mat or p.mat, np.concatenate(V), np.concatenate(T), np.concatenate(N), node or p.node, p.lamp, p.zone)
+    # A mixed group has no single axis or panel identity.
+    axis = p.spin_axis if p.spin_axis and all(q.spin_axis == p.spin_axis for q in parts) else ()
+    if axis and len(parts) > 1:
+        # Parallel cylinders may stand apart. Only one pair of end rings can
+        # describe the joined mesh, so check both end planes and their centres.
+        ends = []
+        for v in V:
+            if len(v):
+                along = v @ axis
+                ends.append([v[abs(along - x) <= 1e-7].mean(0) for x in (along.min(), along.max())])
+        if len(ends) != len(parts) or np.ptp(ends, axis=0).max() > 1e-7:
+            axis = ()
+    return Part(name or p.name, mat or p.mat, np.concatenate(V), np.concatenate(T), np.concatenate(N),
+                node or p.node, p.lamp, p.zone, spin_axis=axis, panel=all(q.panel for q in parts))
 
 
 FLATS = [False]            # True: a big flat face keeps its own way out and the bevel beside it bends all the way (task 0891b; machines)
@@ -528,6 +547,45 @@ def weld(V, T, eps=2e-5):
     re = np.full(len(first), -1)
     re[used] = np.arange(len(used))
     return V[first[used]], re[T]
+
+
+def together(n: int, T) -> np.ndarray:
+    """Per triangle a number of the piece it belongs to: what hangs together by its points (``n`` points, welded)."""
+    mark = np.arange(n)
+    while len(T):
+        new = mark.copy()
+        np.minimum.at(new, T.ravel(), np.repeat(mark[T].min(1), 3))
+        new = new[new]
+        if (new == mark).all():
+            break
+        mark = new
+    return mark[T[:, 0]] if len(T) else np.zeros(0, int)
+
+
+def true_sides(p: "Part") -> "Part":
+    """Every face looks out and is lit from the side it looks to (task 1017a). Blender draws both sides of a face and turns a normal that points the wrong way; a game does neither: a
+    closed piece that is inside out is hollow there, and a small triangle at a rolled edge whose normals point against it is a bright dot. A closed piece that is inside out is turned;
+    a corner whose normal points against its face gets the face's own."""
+    if not len(p.T):
+        return p
+    P, T, N = p.V.astype(float), p.T.copy(), p.N.astype(float).copy()
+    f = lambda T: np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])                                              # noqa: E731
+    key = np.unique(np.round(P / 2e-5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
+    W, of = key[T], together(int(key.max()) + 1, key[T])
+    v = np.einsum("ij,ij->i", P[T[:, 0]] - P.mean(0), f(T))
+    for k in np.unique(of):
+        m = of == k
+        if v[m].sum() < -1e-9 and not loops(W[m][(W[m][:, 0] != W[m][:, 1]) & (W[m][:, 1] != W[m][:, 2]) & (W[m][:, 0] != W[m][:, 2])]):
+            T[m] = T[m][:, ::-1]
+            u = np.unique(T[m])
+            if np.einsum("ij,ij->i", f(T[m]), N[T[m]].mean(1)).sum() < 0:
+                N[u] = -N[u]
+    F = f(T)
+    F /= np.maximum(np.linalg.norm(F, axis=1, keepdims=True), 1e-18)
+    i, c = np.nonzero(np.einsum("ijk,ik->ij", N[T], F) < 0)                                  # these corners get a point of their own
+    old = T[i, c]
+    T[i, c] = len(P) + np.arange(len(i))
+    return replace(p, V=np.concatenate([p.V, p.V[old]]), N=np.concatenate([N, F[i]]).astype(p.N.dtype), T=T, uv=None if p.uv is None else np.concatenate([p.uv, p.uv[old]]))
 
 
 def loops(T):
@@ -928,8 +986,7 @@ def thinned(p: Part, ratio, angle=35):
     """A finished shape with fewer triangles, its shine taken from the full one."""
     V, T = weld(p.V, p.T, 1e-6)
     V, T = decimate(V, T, int(ratio * len(T)), rings=p.end_rings(V))
-    q = part(p.name, p.mat, V, T, angle, p.node)
-    q.lamp, q.zone, q.spin_axis = p.lamp, p.zone, p.spin_axis
+    q = p.remeshed(V, T, angle)
     near = BVHTree.FromPolygons(p.V.tolist(), p.T.tolist()).find_nearest
     t = p.T[[near(v)[2] for v in q.V.tolist()]]
     w = 1 / (np.linalg.norm(p.V[t] - q.V[:, None], axis=2) + 1e-6)
@@ -943,12 +1000,12 @@ def thinned(p: Part, ratio, angle=35):
 PAINT = ("EDGE", "PANEL", "CAB DOOR", "FRONT DOOR", "SLIDING DOOR", "REAR DOOR", "BONNET", "BUMPER", "FLAP")             # where a coarse triangle shows in the reflection
 
 
-def within(parts, limit, keep=("BODY", "CAB", "LETTERS", "INNER SHELL", "BOX WALL", "BOX WALL INNER", "BOX LINING", "BOX SIDE RIBS", "BOX FRONT", "REAR WALL", "ROOF SHEET"), skin=("BUMPER", "PANEL", "GLASS", "SCREEN", "BONNET", "DOOR", "COWL", "TRIM", "STRIP", "TAIL", "COVER", "PLATE")):
+def within(parts, limit, keep=("BODY", "CAB", "LETTERS", "INNER SHELL", "BOX WALL", "BOX WALL INNER", "BOX LINING", "BOX SIDE RIBS", "BOX FRONT", "REAR WALL", "ROOF SHEET"), skin=("BUMPER", "PANEL", "GLASS", "SCREEN", "BONNET", "DOOR", "COWL", "TRIM", "STRIP", "TAIL", "COVER", "PLATE"), *, least=150):
     """Thin the parts with the most triangles until the whole is within ``limit`` (the same shape once, however often used)."""
     n = triangles(parts)
     if n <= limit:
         return parts
-    can = [p for p in parts if len(p.T) >= (150 if limit > 9000 else 40) and p.name not in keep and not any(w in p.name for w in (PAINT if limit > 9000 else skin))]
+    can = [p for p in parts if len(p.T) >= (least if limit > 9000 else 40) and p.name not in keep and not any(w in p.name for w in (PAINT if limit > 9000 else skin))]
     c = triangles(can)
     if not c:
         return parts

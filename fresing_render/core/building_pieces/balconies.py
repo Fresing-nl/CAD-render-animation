@@ -18,7 +18,7 @@ def railing(m, word, path, z0, z1, level, said=None) -> None:
         return
     fn = find("rail", word, said)
     if fn:
-        on = False                                                       # the post at a corner stands there once
+        on = path[0] == path[-1]  # A closed guard ends on its first post.
         for p, q in zip(path, path[1:]):
             if math.dist(p, q) > .05:
                 fn(m, p, q, z0, z1, level, on)
@@ -39,7 +39,7 @@ def _bars(m, p, q, z0, z1, level, on=False, fancy=False) -> None:
         w = .016 if thick else r
         a = (p[0] + d[0] * (t - w), p[1] + d[1] * (t - w))
         b = (p[0] + d[0] * (t + w), p[1] + d[1] * (t + w))
-        m.plank(a, b, -w, w, z0 if thick else z0 + .085, z1 - .035, RAIL, skip="u" if thick else "ud" if level > 1 else "udlr")
+        m.plank(a, b, -w, w, z0 if thick else z0 + .085, z1 - .035, RAIL, skip="u" if thick else "ud")
     if fancy and level > 1:
         for i in range(k):                                               # a ring under the rail, a curl in every second gap below
             t = n * (i + .5) / k

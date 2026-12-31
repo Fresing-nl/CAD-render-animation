@@ -363,6 +363,9 @@ def test_doors_open_outwards_and_the_parts_add_up(kind, design):
             elif d.how == "z":
                 # it stands out behind, or it is folded right round and lies outside the body's side (0883g)
                 assert opened[:, 0].min() < shut[:, 0].min() - .5 or np.abs(opened[:, 1]).min() > half - .01, (kind, node)
+            elif d.how == "spin":                                     # it turns where it is
+                far = lambda P: np.linalg.norm(np.cross(P - d.pivot, d.far[1:]), axis=1)                      # noqa: E731
+                assert abs(np.linalg.norm(d.far[1:]) - 1) < 1e-6 and np.allclose(far(shut), far(opened), atol=1e-6)
             else:
                 assert opened[:, 0].min() < shut[:, 0].min() - .8                # (a body that tips over the rear reaches less far back than a tailgate)
 

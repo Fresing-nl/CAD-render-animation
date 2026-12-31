@@ -1000,8 +1000,7 @@ class Stairs:
         if self.twin:
             o, flip, t = self.twin
             q = o.to(much, want).moved(np.diag([1, flip, 1]), t, node=p.node)
-            q.mat, q.lamp, q.zone = p.mat, p.lamp, p.zone
-            return q
+            return replace(p, V=q.V, T=q.T, N=q.N, uv=q.uv)
         if not self.got:
             key = np.round(p.V / 1e-6).astype(np.int64)
             _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
@@ -1030,8 +1029,7 @@ class Stairs:
     def shown(self, V, T):
         """The thinned triangles as a piece, its shine from the full shape."""
         p = self.p
-        q = part(p.name, p.mat, V, T, 35, p.node)
-        q.lamp, q.zone = p.lamp, p.zone
+        q = p.remeshed(V, T)
         if self.tree is None:                                                                   # (thinning keeps points where they were: each has its own shine)
             key = np.round(p.V / 1e-6).astype(np.int64)
             self.tree = {}
@@ -1358,7 +1356,9 @@ class Van:
         if not near:
             return
         h = float(B.side(np.array([wall]), np.array([1.2]))[0]) - .06
-        out += [rbox("FLOOR", "interior", (dash + .50 - wall, 2 * h - .1, .04), ((dash + .50 + wall) / 2, 0, floor), .005, 1)]
+        # Leave the front wheel houses open, including the swept corners at full lock.
+        side = [(wall, h - .05), (-.46, h - .05), (-.34, .54), (dash + .50, .54)]
+        out.append(plate("FLOOR", "interior", side + [(x, -y) for x, y in reversed(side)], TOP, floor - .02, floor + .02, .005))
         ys = np.linspace(-(h - .03), h - .03, 21)
         path = np.stack([dash - .10 * (ys / h) ** 2, ys, np.full(21, sill)], 1)
         sec = [(-.62, .02), (-.30, -.030), (-.05, -.045), (.05, -.035), (.075, .01), (.06, .10), (.02, .13), (.02, .33), (-.06, .46), (-.60, .46)]
@@ -1425,8 +1425,10 @@ class Van:
         e = floor - .13
         if tank:
             out.append(soft_box("FUEL TANK", "black", (.78, .52, .20), (-1.15, .34, floor - .13), taper=.05, r=.05))
+        # Cable equaliser clamped to the rear axle, with the inlet facing forward.
+        out.append(rbox("BRAKE EQUALISER", "steel", (.07, .13, .065), (-wb + .045, .30, z + .025), .005, 1))
         out += [rbox("ENGINE TRAY", "black", (.50, 1.10, .04), (.52, 0, .235), .015, 1),
-                rbox("ENGINE", "castiron", (.46, .58, .42), (.36, .02, .60), .05, 1), tube("HANDBRAKE HOSE", "black", [(-.8, .05, floor - .03), (-wb + .4, .08, floor - .04), (-wb + .06, .30, z + .06)], .008, 6, spline=4)]
+                rbox("ENGINE", "castiron", (.46, .58, .42), (.36, .02, .60), .05, 1), tube("HANDBRAKE HOSE", "black", [(-.8, .05, floor - .03), (-wb + .4, .08, floor - .04), (-wb + .08, .30, z + .03)], .008, 6, spline=4)]
         for x in np.arange(-.75, -wb + .55, -.62):
             out.append(rbox("CROSS MEMBER", "chassis", (.07, 2 * width - .50, .05), (x, 0, floor - .045), .010, 1))
 

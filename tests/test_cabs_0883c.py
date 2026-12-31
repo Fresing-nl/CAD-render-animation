@@ -8,7 +8,7 @@ bpy = pytest.importorskip("bpy")
 import numpy as np                                                   # noqa: E402
 
 from fresing_render.core import lamps as L, vehicles as V             # noqa: E402
-from fresing_render.core.vehicles import cab_kit, slots as SL, truck_frame as TF   # noqa: E402
+from fresing_render.core.vehicles import cab_kit, kit, slots as SL, truck_frame as TF   # noqa: E402
 
 KINDS = ("long_square", "town")
 DOORS = ("door_fl", "door_fr", "door_rl", "door_rr")
@@ -51,6 +51,23 @@ def test_there_is_a_choice(kind):
         assert not [p for p in mine(kind, slot) if V.why_not(new(kind), slot, p)]
 
 
+def positive_share(y):
+    """Fraction of each triangle on the positive side of the centre plane.
+
+    At the lone vertex on one side, multiply the two fractions of the
+    edges up to the plane. The other side gets the rest of the triangle.
+    """
+    lo, mid, hi = np.sort(y, axis=1).T
+    share = np.where(lo >= 0, 1., 0.)
+    share[(lo == 0) & (hi == 0)] = .5
+    cut = (lo < 0) & (hi > 0)
+    one = cut & (mid <= 0)
+    two = cut & (mid > 0)
+    share[one] = hi[one] ** 2 / ((hi[one] - lo[one]) * (hi[one] - mid[one]))
+    share[two] = 1 - lo[two] ** 2 / ((lo[two] - hi[two]) * (lo[two] - mid[two]))
+    return share
+
+
 @pytest.mark.parametrize("level", ["close", "near", "light"])
 @pytest.mark.parametrize("kind", KINDS)
 def test_left_is_as_right(kind, level):
@@ -59,14 +76,15 @@ def test_left_is_as_right(kind, level):
         for i in mine(kind, slot):
             f = TF.FRAME.layout(new(kind, **{slot: i})).parts.fits[slot]
             area = {}
-            for p in f.part.make(f.v.at(level, False)).parts:
-                if p.name.endswith(" PLATE") or p.name in ("GRILLE", "BUMPER BACK"):                   # (flat ones: their triangles go across the middle)
-                    continue
+            with kit.at_level(level):
+                parts = f.part.make(f.v.at(level, False)).parts
+            for p in parts:
                 a, y = p.V[p.T], p.V[p.T][:, :, 1]
                 s = np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1) / 2
                 q = area.setdefault(p.name, [0.0, 0.0])
-                q[0] += s[y.min(1) > 1e-4].sum()
-                q[1] += s[y.max(1) < -1e-4].sum()
+                right = positive_share(y)
+                q[0] += (s * right).sum()
+                q[1] += (s * (1 - right)).sum()
             assert not {n: v for n, v in area.items() if abs(v[0] - v[1]) > (.07 if level == "light" else .03) * max(v)}, i
 
 
