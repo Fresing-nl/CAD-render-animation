@@ -1,5 +1,8 @@
 # 1017l · Cab materials
 
+**01:27 UTC** · The area run passed 100 tests and the final focused run passed 30. The guide for the next cab parts and the report are ready. The lead can check the GitHub result and show the pictures to the owner.
+![Worn leather at the shoulder and grips](../../1017_page/l/cedar-worn.jpg)
+
 **01:23 UTC** · [All 44 finishes, ten seat and wheel sets and three stages of wear](../../1017_page/l/README.md) are ready to compare. I softened the old leather’s cracks after the second look. Next come the final checks and report.
 ![Forest green leather and oak](../../1017_page/l/forest.jpg)
 
