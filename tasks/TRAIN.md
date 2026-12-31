@@ -9,6 +9,14 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0979 · task/0979-vehicle-faults · cb4cac560ef1b64b2512379ef3d2973e0e291332 · run 52814158542 · queued 31 Dec 12:39
+task 1023h · task/1023h-knuckle · 1b7b97514fe3183b2938d2c91d76155ebd2234d5 · run 52888687526 · queued 31 Dec 12:40
+task 1005 · task/1005-guide-together · 1c8c7b346ed620d951b42451c3b841d7b2396ae2 · run 52876942806 · queued 31 Dec 12:44
+task 1016c · task/1016c-units-in-sling-tables · 1e4e4855b3393acfd3badc837b88a60aa6ef20f6 · run 52876078216 · queued 31 Dec 12:56
+
+## On the train
+
+train no version · train/no-version-31-Dec-1240 · 0e91f8c2221a939e4af099508d5af283c672d833 · tasks 1018r · started 31 Dec 12:40
 task 1018r · task/1018r-list-is-picture · 9e9724d7330f8c5faefaae0dcdcfbf204c164bc6 · run 52880053802 · no version · queued 31 Dec 12:38
 
 ## Left the train

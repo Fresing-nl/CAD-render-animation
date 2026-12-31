@@ -130,6 +130,8 @@ Beside you the others work in the same folders: only your own files; a shared nu
 5. **One set of choices for a user:** "Work truck", "Comfort", "Show truck" for the whole cab in one click, then piece by piece; one guide section; names the same in all six.
 6. **His answer (31 Dec):** good, goes in; "have everything fit together" is this task's first duty. More types, materials and accessories are l – r, not here. **b1's red run besides:** `test_vehicle_full::test_a_lamp_only_full_has`, the PC check `heavy.web3d_turn`; **b4's:** the vehicle page's real-app test (`ui_test_truck_page.py`).
 7. **Pictures of the whole cab,** `tasks/1017_page/j/`: driver's eye, through each door, from the bunk, hatch open, tilted, day and night, three sets, 50 cm at eight places; an agent that did not build it compares with photos. The lead shows him.
+8. **Added 31 Dec, 13:00: 1017l and 1017m are finished too and come in last,** each as one merge of its own, so that either can stay out if he says no: `task/1017l-cab-materials` (from b2; it lacks a row for its files in `tools/colour_inventory.py`; its other red is b2's), `task/1017m-things-in-the-cab` (from b4; `test_cab_full::test_nothing_changed_below`, and suite 79 stopped at its 19 minutes: look whether `test_cab_things.py` is too long). m's places against the real seats, dash and bunk of b1 – b3: m tried them with the older ones only. Materials go on the pieces in n and r, not here.
+9. **Not here:** what the three readings k1 – k3 found (n, o, q). Only what would make two of your six parts stand in each other is mended now: the two tilt bearings, chassis against cab, one of them in the low cab's seat rail (k3, row 1); the added cooler through the old bonnet's fan ring (k2, row 1).
 One `[full run]`, report, "READY FOR THE LEAD: 1017j". The lead queues it with `--also` for 1019c's and the six numbers as needed.
 
 # His answer to the cab's six parts (31 Dec, 01:40)
@@ -179,9 +181,55 @@ One `[full run]`, "READY FOR THE LEAD: 1017l". The lead shows him.
 7. Pictures `tasks/1017_page/m/`: name plates from outside, day and night, and from the driver's eye; four cabs from empty to full; twelve things at 30 cm; photo links.
 One `[full run]`, "READY FOR THE LEAD: 1017m". The lead shows him.
 
-# 1017n1, n2, o, q, r
+# 1017n1, n2, o, q, r – The next round (complete, 31 Dec, 13:00; all wait for 1017j, "READY" on its branch is enough)
 
-Briefed by the lead when j and their reading are there. **r** is what he asked for as a whole: "stock interior to fully detailed and redone interiors in all kinds of parts materials and colours": five steps from stock to redone and ten interiors as one click, each piece still changeable, Random that keeps style, "Save as mine".
+**His words:** "want even more options, much customization and options for materials and different types and have everything fit together … stock interior to fully detailed and redone interiors in all kinds of parts materials and colours … the technical space in hood should be more realistic and accurate. And check the engineering details for the frame parts behind the panels."
+**All:** second AI, one chat a part · **Model:** GPT-6.3 Astra · High · from `task/1017j-one-cab` · every push `[skip ci]`, only the last one `[full run]` instead · no maker's name or badge · all 19 sizes, both sides, or a sentence why a size cannot have it · 1023g's checker without a new row · inside 350,000, behind 250,000 triangles · lower levels unchanged · saved trucks unchanged · pictures `tasks/1017_page/<part>/` with photo links, an agent that did not build it compares · the lead shows him · "READY FOR THE LEAD: 1017<part>"
+**Order: q first** (it moves what the others are fixed to: floor, posts, hinges); **o, n1, n2 can run beside it** and take q's branch in once before their run; r last.
+
+## 1017q – The frame behind the panels, mended
+
+**Branch** `task/1017q-frame-that-holds` · **Area:** `cab_kit.py`, `truck_space.py`, `chassis/rails.py`, `cab_room.py` (floor, mounts), `cab_behind/_mounts.py`, `door.py`, `roof.py`, `impact.py`, `steps.py`
+`tasks/1017/full/REF-k3.md`: its ten fix rows in their order (row 8 with o, row 10 is 1031a's). **Rows 1 – 5 are the task:** 1. one tilt pivot a side for chassis and cab, no second bearing in the low cab's seat rail, pin axes together through the whole tilt; 2. a closed ring of posts and sills with a floor that carries both rows of seat bolts; 3. springs, rear locks and tilt cylinder that hold without a jump, true stroke and stop; 4. door hinges whose pins stand still in the cab (they wander up to 74 mm today), check strap, lock that meets its keeper; 5. steps, guard and towing eyes with steel all the way to the rails. Then 6, 7, 9.
+Each row: k3's own measurement before and after for `long_round`, `site`, `electric`, and a test over all 19. The door through 0 – 100 %, the cab through its tilt, 25 steps each: nothing in each other. Drawing only: no claim of strength.
+**Pictures:** the bare frame of three cabs from four sides, grey and in primer; door open, cab tilted, steps from below; a cut through sill, post and roof.
+
+## 1017o – The technical space, built again
+
+**Branch** `task/1017o-under-the-hatch` · **Area:** `cab_behind/service.py`, `bulkhead.py`, `cooling.py`, `lights.py`, `cabs/old_bonnet.py`, new files in `cab_behind/`
+`tasks/1017/full/REF-k2.md`: its three layouts with sizes ("Three dimensioned layouts"), the 40 rows, the six fix rows. **What the driver reaches is one thing, what holds the fluid another:** fillers and dipstick where a hand comes, tanks behind and below them with a true volume (the washer tank holds 0.6 l today), the cooler pack on the frame, where air gets to it; the wiper drive on both feet, a full sweep with every pin fastened; fuses dry; every hose and cable from a thing to a thing, clipped, with slack where the cab tilts; hatch stays, lock, striker, seals, drain. Electric trucks have what they really have there. `old_bonnet`: the whole engine bay, engine one piece from above and below. Not laid out too evenly.
+**Pictures:** hatch shut, half, open on `long_round`, `site`, `electric` at 3 m, 1 m, 50 cm; bonnet open from both sides; new, used, old.
+
+## 1017n1 – More types: driver's place, seats, floor · 1017n2 – More types: bunks, lockers, roof, tables
+
+**Branches** `task/1017n1-types-in-front`, `task/1017n2-types-behind` · **Area:** `cab_inside/`, a file a type
+`tasks/1017/full/REF-k1.md`, "Shapes worth separating", each with its sizes and its "check at the edges". **n1:** steering wheels 6, columns 3, dashboards 6, instruments 4, seats 6, bases 4 and arm rests 3, gear controls 5, consoles 5, floors 6, door linings 4. **n2:** roof linings 5, lower beds 6, upper beds 3, lockers 7, curtains and pelmets 6, tables 6, cold storage 5. What b1 – b4 have counts; a colour or a size is no type.
+1. A type stands only in a cab where it fits with the others chosen (seat through its way, door shelf, hatch, bunk down, knees, view); what does not fit is grey **with its reason**, and what would have to change is named.
+2. Each says what it may be made of (`tasks/1017/MATERIAL-API.md`, 1017l), with a standard; sewn work from l's helper follows the piece.
+3. The app's person sits, reaches wheel, lever and pedals, lies in each bed.
+4. Pictures: every type at 50 cm on a sheet; ten cabs that mix them; three from the driver's eye.
+
+## 1017s – The personal things and the letters, drawn as they are (starts now, does not wait for j)
+
+**Branch** `task/1017s-things-drawn-true`, from `task/1017m-things-in-the-cab` · **Area:** `cab_things_list/`, `cab_things.py` only for the letters · one `[full run]`
+The lead on m's pictures (31 Dec): the places, the amounts and the rules work, but at 30 cm most of the 43 things look like toys: thick, round, one colour, spotless, no writing, no wear. And the letters on the plates are made of blocks and dots.
+1. **Letters first.** Real outlines from the fonts the app already ships or may use (`THIRD-PARTY-NOTICES.md`; a new one only after its licence is read at its source): a number-plate kind, a round sans, a serif, a script, a narrow one, a stencil. Engraved is cut in, neon is a bent tube with its ends and holders, wood is routed, lacquer is raised, the pennant is stitched. Accents, long names and what a font lacks as m made it.
+2. **All 43 against photos** (`tasks/1017/full/REF-k1.md`, "Personal kit and accessories": sizes and pictures): true thickness and edges, the parts one knows a thing by (hinge, seam, cable with its plug, screw, label without a brand, dial, stitching), materials from 1017l where it is cloth, leather or wood, a true colour range in place of one accent for all.
+3. **Used:** by the cab's own wear and dirt: rubbed edges, a stain, a cable that hangs, papers that curl; new when the cab is new.
+4. **Ten more** that k1 found often and m lacks, by k1's own order of how often.
+5. Limits as in m; far away a thing is as light as today; names, places and saved choices of m stay.
+**Pictures** `tasks/1017_page/s/`: each thing before beside after at 30 cm, eight plates by day and night from the road and from 50 cm, the cab at "Lived in". "READY FOR THE LEAD: 1017s". It goes into 1017j when that is still open, otherwise after it.
+
+## 1017r – From stock to fully redone, in one click
+
+**Branch** `task/1017r-whole-interiors` · **Starts:** n1, n2 READY · **Area:** new `core/vehicles/cab_sets.py`, the vehicle page, guide, lesson, tour, PC check · `changes/1017r.md`
+1. **Five steps** (k1 "Five degrees of refit"): As delivered · Set up for work · Retrimmed · Built in · Fully redone. A slider or five pictures; each step keeps what he chose by hand.
+2. **Ten whole interiors** (k1 "Ten whole interiors"), named by what they are, never by a maker or a real truck; each as a picture; every piece still changeable after it; what a cab cannot take is replaced by the nearest and said.
+3. **Materials and colours:** main, second and accent for the whole cab at once, then piece by piece; stitch, pattern, thread.
+4. **Accessories** (1017m) with their own amount, tidy to lived in; wear and dirt apart from both.
+5. **Random that keeps a style**; "Save as mine", in other trucks and projects too; names never go along (1017m's rule).
+6. Simple first: he sees step, interior, three colours. All else behind "More".
+**Pictures:** one cab in five steps from the same eye; the ten; two in detail at 30 cm; day and night. **He judges here whether his wish is met.**
 
 ---
 
