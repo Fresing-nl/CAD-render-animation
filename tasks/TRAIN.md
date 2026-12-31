@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 1031a · task/1031a-small-ones · 0f6c235d395e01ca5a1fb69f01b35bece509532c · run 52985881274 · queued 31 Dec 16:09
 
 ## On the train
 
