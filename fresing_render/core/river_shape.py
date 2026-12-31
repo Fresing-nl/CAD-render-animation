@@ -10,7 +10,7 @@ import numpy as np
 from . import falls, falls_from_map as steps, real_water, river_data as data, water
 
 # Longitudinal spacing, half-section subdivisions, rows per fall
-DETAIL = {"near": (.35, 40, 72), "normal": (1.5, 16, 36), "far": (6., 6, 12)}
+DETAIL = {"near": (.35, 40, 72), "normal": (2.4, 16, 36), "far": (6., 6, 12)}
 
 
 @dataclass
@@ -24,6 +24,7 @@ class Reach:
     depths: np.ndarray
     speeds: np.ndarray
     drops: list
+    discharge: np.ndarray
     ends: list = field(default_factory=list)
     pieces: list = field(default_factory=list)
     meshes: dict = field(default_factory=dict)
@@ -40,12 +41,14 @@ def _line(points, ground, widths):
     s = water._arc(xy)
     keep = np.r_[True, np.diff(s) > 1e-5]
     s, xy, z = s[keep], xy[keep], z[keep]
-    if s[-1] < .01:
+    if len(s) < 2 or s[-1] < .01:
         raise ValueError("A river needs two different points")
     if widths is not None:
         widths = np.broadcast_to(np.asarray(widths, float), keep.shape)[keep]
         good = np.isfinite(widths) & (widths > 0)
         widths = np.interp(s, s[good], widths[good]) if good.any() else None
+    if s[-1] > 100000:
+        raise ValueError("Clip the river to the local place first")
     if callable(ground):
         s0 = s
         s = np.unique(np.r_[s, np.linspace(0, s[-1], int(np.ceil(s[-1]/15))+1)])
@@ -102,11 +105,21 @@ def build(name, points, ground, *, tags=None, features=(), reach=None, widths=No
     spacing, half, rows = DETAIL[detail]
     stage = float(np.clip(change.get("stage", stage), -1, 1))
     offset = np.asarray(change.get("offset", (0., 0., 0.)), float)
-    if not np.isfinite([stage, tide, *wind, *offset]).all() or (lake is not None and not np.isfinite(lake)):
+    if offset.shape != (3,) or np.shape(wind) != (2,) or not np.isfinite([stage, tide, *wind, *offset]).all() or (lake is not None and not np.isfinite(lake)):
         raise ValueError("River settings must be finite")
     s, p, z, widths = _line(points, ground, widths)
     stream = tags.get("waterway") == "stream"
-    flow = data.flow(reach, area_km2, runoff_mm, change.get("discharge"), .15 if stream else 8.)
+    # Several matched reaches can share the same fitted line, including
+    # their changing discharge. Interpolate between sample stations.
+    samples = reach if isinstance(reach, (tuple, list)) else [reach]
+    readings = []
+    for row in samples or [None]:
+        at = float((row or {}).get("along", 0.))
+        if not np.isfinite(at) or (readings and at <= readings[-1][0]):
+            raise ValueError("Give discharge samples in downstream order")
+        value = data.flow(row, area_km2, runoff_mm, change.get("discharge"), .15 if stream else 8.)
+        readings.append((at, value))
+    flow = readings[0][1]
     slope = (z[0]-z[-1])/s[-1]
     measured = real_water.metres(tags.get("width"))
     source = "outline" if widths is not None else "map" if measured else "guess"
@@ -120,20 +133,24 @@ def build(name, points, ground, *, tags=None, features=(), reach=None, widths=No
         widths = np.clip(widths, .1, water.WIDTH_MAX)
     typical = np.median(widths) if widths is not None else data.sections(flow.q, slope)[0]
     drops = steps.detect(name, s, p, z, typical, features, edits)
+    if detail != "near" and typical < 4 and not drops:
+        half = 6 if detail == "normal" else 4
     u = _stations(s, drops, spacing, rows)
     # Estimate free-channel slope outside the falls, so one cliff does not
     # turn the whole valley into white water.
     free = max(1., s[-1]-sum(d.toe-d.along for d in drops))
     grade = max(0., (z[0]-z[-1]-sum(d.height for d in drops))/free)
-    w, depth, speed = data.sections(flow.q, grade, None if widths is None else np.interp(u, s, widths))
-    w, depth, speed = [np.full_like(u, a) for a in (w, depth, speed)]
+    if any(d.kind == "rapids" for d in drops):
+        grade = max(grade, (z[0]-z[-1]-sum(d.height for d in drops if d.kind != "rapids"))/s[-1])
+    q = np.interp(u, [at for at, _ in readings], [v.q for _, v in readings])
+    w, depth, speed = data.sections(q, grade, None if widths is None else np.interp(u, s, widths))
     tidal = tags.get("tidal") == "yes"
     delta = tags.get("delta") == "yes"
     if widths is None:
         w *= 1 + .055*np.sin(7*u/typical+seed) + .08*np.cos(u/typical)
         if tidal or delta:
             w *= 1 + (1.5 if delta else 1.)*(u/u[-1])**2
-        w, depth, speed = data.sections(flow.q, grade, w)
+        w, depth, speed = data.sections(q, grade, w)
     xy, fwd, bend = _bend(s, p, u, w)
     # Stage changes the water over a fixed bed. A receiving lake pins the join.
     base = steps.profile(s, z, u, drops, lake)
@@ -144,13 +161,16 @@ def build(name, points, ground, *, tags=None, features=(), reach=None, widths=No
     if lake is not None:
         raised = np.maximum(raised, lake)
         raised[-1] = lake
-    dry = flow.q == 0 or (tags.get("intermittent") == "yes" and stage <= -.95)
+    dry = not q.any() or (tags.get("intermittent") == "yes" and stage <= -.95)
     levels = raised + offset[2]
-    r = Reach(name, flow, u, xy+offset[:2], levels, w, depth, speed, drops)
+    r = Reach(name, flow, u, xy+offset[:2], levels, w, depth, speed, drops, q)
     r.sources = dict(width=source, flow=flow.source, depth="guess", speed="guess",
-                     bed="guess", level="fitted ground", stage=stage)
+                     bed="guess", level="fitted ground", stage=stage,
+                     samples=[(at, v.reach, v.source) for at, v in readings])
     if dry:
         r.speeds[:] = 0.
+    if not dry and np.max(np.abs(levels)) > water.LEVEL_MAX:
+        raise ValueError("River level out of range")
     for i in (0, -1):
         across = np.array([-fwd[i, 1], fwd[i, 0]]) * w[i]/2
         r.ends.append(dict(line=[(r.xy[i]-across).tolist(), (r.xy[i]+across).tolist()],
@@ -188,14 +208,21 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
     pos = r.xy[:, None] + lateral[:, :, None]*normal[:, None]
     x, y = pos.transpose(2, 0, 1)
     riffle = np.cos(u*np.pi/(3*np.median(w))+seed)
-    relief = falls.fbm(x*.63, y*.63, seed=seed, octaves=3)
+    # Sub-metre grain is unresolved in the two cheaper meshes. Sample
+    # only a few long waves there instead of evaluating 3D noise at every vertex.
+    def relief_at(x, y, seed, octaves=4):
+        if detail == "near":
+            return falls.fbm(x, y, seed=seed, octaves=octaves)
+        return .26*np.sin(1.7*x+2.9*y+seed) + .21*np.sin(4.3*y-2.6*x-seed)
+
+    relief = relief_at(x*.63, y*.63, seed=seed, octaves=3)
     # A left turn scours the right bank. The dry crescent grows on the left.
     cut = np.clip(bend[:, None]*1.8, -1, 1)*a
     shape = (1-a*a)*(1-.24*riffle-.92*cut)
     shape += 1.65*np.maximum(-cut, 0)*np.exp(-((abs(a)-.71)/.27)**2)*(1-a**8)
     bars = _bars(r, a, tags, seed)
     bars = np.maximum(bars, np.maximum(cut, 0)*1.13 * np.exp(-((abs(a)-.71)/.32)**2))
-    bars *= 1 + .26*falls.fbm(x*.16, y*.16, seed=seed+3, octaves=2)
+    bars *= 1 + .26*relief_at(x*.16, y*.16, seed=seed+3, octaves=2)
     bed = base[:, None] - depth*(shape-1.44*bars) + np.minimum(.14, .25*depth)*relief
     for ring in islands:
         mask = water._inside(x, y, ring)
@@ -257,25 +284,24 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
         pool = np.where(downstream >= 0, np.exp(-downstream**2), 0.)
         bed -= pool*(1-a*a)*min(3., d.height*.24)
         foam = np.maximum(foam, pool*np.clip(1.-a*a+.65*relief, 0, 1))
-        if not dry and h > .01:
+        if not dry and h > .01 and detail != "far":
             start, end = np.r_[r.xy[i], r.levels[i]], np.r_[r.xy[j], r.levels[j]]
             r.points[d.id] = steps.spray(d, start, end, r.widths[i], wind,
                                          np.random.default_rng([seed, k]), detail)
-    bank = np.clip(.22+.39*depth, .32, 3.)*(1 + .38*falls.fbm(u*.14, 0., seed=seed))
-    bank = np.maximum(bank, (r.levels-base)[:, None]+.12)
+    bank = np.clip(.22+.39*depth, .32, 3.)*(1 + .38*relief_at(u*.14, 0., seed=seed))
+    bank = np.maximum(bank, .12)
     # Three bank vertices each side. The middle projects over the scoured foot.
     cross = np.column_stack([np.full(len(u), b) for b in (-1, 1)])
     lip = np.maximum(-cross*bend[:, None], 0)*np.minimum(.42, w*.12)
-    bank_noise = falls.fbm(u*.34, cross*3., seed=seed)
+    bank_noise = relief_at(u*.34, cross*3., seed=seed)
     bank = bank*(1+.56*bank_noise)
     # A scoured bank reaches the water with little or no exposed beach.
     toe = 1.-.86*np.clip(-cross*bend[:, None]*2, 0, 1)
     edge = w/2
     spans = np.stack([edge+.18*bank*toe, edge+.24*bank*toe-lip, edge+1.3*bank*toe], axis=1)
-    spans = np.broadcast_to(spans, (len(u), 3, 2))
     rim = r.xy[:, None, None] + (spans*cross[:, None])[:, :, :, None]*normal[:, None, None]
     rim_z = bank_level[:, None, None] + bank[:, None, :]*np.array([.22, .72, 1.])[None, :, None]
-    rim_z = rim_z + .16*falls.fbm(*rim.transpose(3, 0, 1, 2), seed=seed)
+    rim_z = rim_z + .16*relief_at(*rim.transpose(3, 0, 1, 2), seed=seed)
     coords = np.concatenate([rim[:, ::-1, 0], r.xy[:, None]+(a*w/2)[:, :, None]*normal[:, None], rim[:, :, 1]], axis=1)
     floor = np.column_stack([rim_z[:, ::-1, 0], bed, rim_z[:, :, 1]])
     stone = np.pad(wet, ((0, 0), (3, 3)), mode="edge")
@@ -321,7 +347,7 @@ def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, r
         dx, dy, dz = edit.get("offset", (0, 0, 0))
         x, y = coords[i, j]
         x, y, z = x+dx, y+dy, floor[i, j]+dz
-        if reserved and reserved(x, y, radius):
+        if not np.isfinite(x+y+z) or (reserved and reserved(x, y, radius)):
             return
         cell = int(x//4), int(y//4)
         for a in range(cell[0]-1, cell[0]+2):
@@ -342,12 +368,14 @@ def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, r
         side = 0 if bend[i] > 0 else 1
         angle = np.arctan2(-normal[i, 0], normal[i, 1])
         if grain == "boulder" and rng.random() < .64:
-            for n in range(5):
+            sizes = rng.uniform(.22, .76, 5)
+            visible = range(5) if detail == "near" or edits else range(int(k % 3 == 0))
+            for n in visible:
                 row = min(len(r.s)-1, i+n)
-                if not avoid[row]:
+                key = f"{r.id}/bank/{k}/{n}"
+                if not avoid[row] and (detail == "near" or (k % 3 == 0 and n == 0) or key in edits):
                     j = 2 if side == 0 else cols-3
-                    put(f"{r.id}/bank/{k}/{n}", "boulder", row, j,
-                        min(.19*r.widths[i], rng.uniform(.22, .76)), angle+n)
+                    put(key, "boulder", row, j, min(.19*r.widths[i], sizes[n]), angle+n)
         if abs(bend[i]) > .12 and rng.random() < .33:
             put(f"{r.id}/roots/{k}", "roots", i, 1 if not side else cols-2,
                 min(.65, r.widths[i]*.16), angle + side*np.pi)
@@ -368,9 +396,12 @@ def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, r
                 put(f"{d.id}/ledge/{m}/{k}", "boulder", i, j, size, rng.random()*6)
     count = min(30000, int(r.s[-1]*np.median(r.widths)*2)+1)
     samples = rng.random((count, 4))
-    for k, (t, a, b, turn) in enumerate(samples):
-        if detail == "normal" and k % 6:
-            continue
+    stride = 1 if detail == "near" else 18
+    keep = range(0, count, stride)
+    if edits and stride > 1:
+        keep = sorted(set(keep).union(k for k in range(count) if f"{r.id}/stone/{k}" in edits))
+    for k in keep:
+        t, a, b, turn = samples[k]
         i = np.searchsorted(r.s, t*r.s[-1])
         if avoid[i]:
             continue

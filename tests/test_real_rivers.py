@@ -1,4 +1,6 @@
 """1035h. Invented reaches in local metres. No requests."""
+
+SECS = 5      # until a run has recorded it (task 1022)
 import numpy as np
 import pytest
 
@@ -145,3 +147,104 @@ def test_bed_edits_and_clearance():
     assert all(v["at"][0]-v["radius"] >= 55 and v["id"] != p["id"] for v in c.pieces)
     for m in river.shapes(a.pieces).values():
         assert np.isfinite(m["V"]).all() and m["F"].max() < len(m["V"])
+
+
+def test_outline_and_map_features():
+    from fresing_render.core import geo, mapdata
+    local = geo.Local(44., -30.)
+    line = [(0., 0.), (20., 0.), (40., 0.)]
+    mid, width = data.outline_sections(line, [(-1, -3), (41, -3), (41, 5), (-1, 5)])
+    np.testing.assert_array_equal(width, 8.)
+    np.testing.assert_array_equal(mid[:, 1], 1.)
+    ll = np.column_stack(local.ll(np.array([18., 18.]), np.array([-50., 20.])))
+    tag = mapdata.Thing("way/9", "water_feature", "weir", {"waterway": "weir"}, points=ll)
+    features = data.features_on(mid, [tag], local)
+    r = river.build("way", mid, [3, 2, 1], features=features, widths=width)
+    assert r.drops[0].along == pytest.approx(18., abs=.01)
+    assert r.drops[0].source == "ground guess"
+
+
+def test_nasty_streams():
+    import test_nasty_maps as nasty
+    local = nasty.geo.Local(nasty.LAT, nasty.LON)
+    seen = set()
+    for name, (draw, ground) in nasty.MAPS.items():
+        parsed = nasty.M.read(nasty.answer(draw))
+        for way in parsed.of("river"):
+            if way.what not in ("river", "stream"):
+                continue
+            seen.add(name)
+            xy = np.column_stack(local.xy(*way.points.T))
+            if np.linalg.norm(xy[-1]-xy[0]) < .01:
+                # The place fitter handles rings as standing water.
+                continue
+            r = river.build(way.id, xy, ground if ground is not None else 0., tags=way.tags, detail="far")
+            assert np.isfinite(grid(r)).all() and np.all(np.diff(r.levels) <= 0)
+    assert {"rivers", "shore", "slope"} <= seen
+
+
+def test_twenty_random_maps():
+    from types import SimpleNamespace
+    import test_nasty_maps as nasty
+    from fresing_render.core import world_check as check
+
+    local = nasty.geo.Local(nasty.LAT, nasty.LON)
+    for seed in range(20):
+        rng = np.random.default_rng(seed)
+        xy = list(zip(range(-80, 81, 10), rng.uniform(-2, 2, 17)))
+        tag = {"waterway": "stream", "width": str(rng.uniform(3., 7.))}
+        raw = nasty.answer(lambda m: m.way(xy, **tag))
+        way, = nasty.M.read(raw).of("river")
+        points = np.column_stack(local.xy(*way.points.T))
+        r = river.build(way.id, points, -points[:, 0]*rng.uniform(.001, .055),
+                        tags=way.tags, reserved=lambda x, y, radius: abs(x) <= 4+radius, seed=seed)
+        assert np.all(np.diff(r.levels) <= 0)
+        # 1020a samples at feet. Read the actual bed vertices at those places.
+        bed = grid(r).reshape(-1, 3).astype(float)
+
+        def height(x, y):
+            if np.ndim(x) > 1:  # world_check also samples long sight lines
+                return np.interp(x, r.xy[:, 0], r.levels)
+
+            ix = ((np.asarray(x)[..., None]-bed[:, 0])**2 +
+                  (np.asarray(y)[..., None]-bed[:, 1])**2).argmin(axis=-1)
+            return bed[ix, 2]
+
+        terrain = nasty.T.Terrain.new(200, 200, 1.)
+        terrain.height = height
+        pl = SimpleNamespace(terrain=terrain, sea=None, workshop=None, scatter=None)
+        road = check.Piece("crossing", "road", line=((0., -10., 0.), (0., 10., 0.)), width=8.)
+        pieces = [check.Piece(p["id"], "river detail", p["at"], p["radius"], p["radius"])
+                  for p in r.pieces]
+        assert pieces and all(abs(p.at[0]) > 4+p.radius for p in pieces)
+        # Bed stones are meant to be submerged. Stranded wood and root
+        # anchors must stand on a dry bank. Check each against the local
+        # water level, including the low end of a sloping reach.
+        for item in r.pieces:
+            if item["kind"] in ("wood", "roots"):
+                x, y, z = item["at"]
+                ix = np.argmin((r.xy[:, 0]-x)**2+(r.xy[:, 1]-y)**2)
+                assert z >= r.levels[ix]-.15
+        faults = check.check(pl, pieces=[road, *pieces])
+        assert not [f for f in faults if f.code in {"overlap", "street", "floating", "buried", "water"}]
+
+
+def test_more_flow_after_a_tributary():
+    rows = [{"along": 40, "DIS_AV_CMS": 1, "HYRIV_ID": 1},
+            {"along": 80, "DIS_AV_CMS": 4, "HYRIV_ID": 2}]
+    r = channel(reach=rows)
+    assert r.discharge[0] == 1 and r.discharge[-1] == 4
+    np.testing.assert_allclose(r.speeds*r.depths*r.widths*2/3, r.discharge)
+    assert len(r.sources["samples"]) == 2
+    assert np.all(np.diff(r.s) > 0) and np.all(np.diff(r.levels) <= 0)
+    assert (channel(reach=rows, edits={"way": {"discharge": 3}}).discharge == 3).all()
+
+
+def test_long_rapid_keeps_its_length_and_bad_heights_are_handled():
+    r = river.build("run", [(0, 0), (50, 0), (120, 0)], [22, np.nan, 0])
+    assert len(r.drops) == 1 and r.drops[0].kind == "rapids"
+    assert r.drops[0].toe == 120
+    with pytest.raises(ValueError):
+        river.build("x", [(0, 0), (0, 0)], [1, 0])
+    with pytest.raises(ValueError):
+        river.build("x", [(0, 0), (2, 0)], [np.inf, np.nan])

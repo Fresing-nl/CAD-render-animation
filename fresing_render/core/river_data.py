@@ -69,8 +69,8 @@ def sections(q, slope, width=None):
     grade = np.clip(slope, .00005, .25)
     roughness = .031 + .025 * np.minimum(1., np.sqrt(grade / .03))
     if width is None:
-        width = np.clip(4 * max(.01, q)**.5 * (grade / .001)**-.12, .5, 2000.)
-    mean = (max(q, .01) * roughness / (width * np.sqrt(grade)))**.6
+        width = np.clip(4 * np.maximum(.01, q)**.5 * (grade / .001)**-.12, .5, 2000.)
+    mean = (np.maximum(q, .01) * roughness / (width * np.sqrt(grade)))**.6
     return width, 1.5 * mean, q / (width * mean)
 
 

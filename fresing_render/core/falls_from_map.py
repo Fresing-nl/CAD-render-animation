@@ -36,6 +36,7 @@ def detect(name, s, xy, ground, width, features, edits):
     """Use a mapped feature once, even if the same cliff spans several DEM cells."""
     candidates = []
     anchors = []
+    rapid_length = {}
     for item in features:
         tags = item["tags"]
         kind = tags.get("waterway")
@@ -67,7 +68,10 @@ def detect(name, s, xy, ground, width, features, edits):
             continue
         kind = "waterfall" if height >= 2 and height > .45*length else "rapids"
         at = (s[i]+s[j])*.5 if kind == "waterfall" else s[i]
-        candidates.append((f"{name}/step/{i}", kind, at, height, "ground guess", ""))
+        key = f"{name}/step/{i}"
+        if kind == "rapids":
+            rapid_length[key] = length
+        candidates.append((key, kind, at, height, "ground guess", ""))
 
     out = []
     for key, kind, at, h, source, style in sorted(candidates, key=lambda a: a[2]):
@@ -81,6 +85,8 @@ def detect(name, s, xy, ground, width, features, edits):
         if h > 300:
             h, source = 300., source + " (limited)"
         at = float(np.clip(edit.get("along", at), 0, s[-1]))
+        if not np.isfinite(at):
+            raise ValueError("Give a finite distance for the drop")
         style = edit.get("style", style).replace("_", " ")
         if style not in STYLES:
             style = "curtain" if width > 1.5*h else "veil" if h > 6*width else "block"
@@ -92,7 +98,7 @@ def detect(name, s, xy, ground, width, features, edits):
         if end-at < 1e-4:
             continue
         run = min(40., 5*h) if kind == "rapids" else (2.4 if style == "steps" else 1.6)*np.sqrt(2*h/falls.G)
-        result.append(Drop(key, kind, at, min(end, at+run), float(h), source, style))
+        result.append(Drop(key, kind, at, min(end, at+rapid_length.get(key, run)), float(h), source, style))
     return result
 
 
