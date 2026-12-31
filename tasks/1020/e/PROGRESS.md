@@ -1,5 +1,9 @@
 # 1020e – The ground
 
+**31 Dec 19:11 CET** · Eight sets are ready, including the river, station and farmland. Look at the road next to the water. I’m finishing the village, terraces, port and building site.
+![Road and river from the first five cameras](river-1.jpg)
+![Approach to the station](station-1.jpg)
+
 **31 Dec 19:02 CET** · The shallow dip catches the reflection after rain. The eight close views took 7.3% longer together and held the same 16 ground pictures. Next I’ll finish checking the maps.
 ![Cracked clay](dry2.jpg)
 ![Reflection in the hollow](wet2.jpg)
