@@ -29,7 +29,7 @@ def hull_of(lay):
 
 def test_schemes_are_eight_and_their_numbers_are_kept():
     assert [(s[0], s[1]) for s in SS.SCHEMES] == [
-        ("BLUE", 0), ("RED", 1), ("RED_CREAM", 2), ("ORANGE", 3), ("GREEN", 4), ("BLACK", 5), ("WHITE", 6), ("SKY_BLUE", 7)]
+        ("BLUE", 0), ("RED", 1), ("RED_CREAM", 2), ("ORANGE", 3), ("GREEN", 4), ("BLACK", 5), ("WHITE", 6), ("SKY_BLUE", 7), ("BLACK_BLUE", 10)]
     for _id, _n, _label, colours, _tip in SS.SCHEMES:
         assert set(colours) == set(SS.PAINT_KEYS)
         assert all(0.0 <= c <= 1.0 for v in colours.values() for c in v)
