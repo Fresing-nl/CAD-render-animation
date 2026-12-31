@@ -197,7 +197,12 @@ def _lining(d):
     s = np.unique(np.r_[d.s, [x+o for x in d.bays for o in (-12, -6, 0, 6, 12)]])
     inner, outer = _rings(d, s), _rings(d, s, -WALL)
     mat = "tile" if c.use == "path" else "rock" if c.kind == "rock" else "lining"
-    d.grid(inner, mat)
+    if mat == "lining" and c.shape != "round":
+        d.grid(inner[:, :2], mat)
+        d.grid(inner[:, 1:-1], "soffit")
+        d.grid(inner[:, -2:], mat)
+    else:
+        d.grid(inner, mat)
     d.grid(outer[:, ::-1], "shell")
     d.grid(inner[:, [0, -1]], c.surface)
     for i in (0, -1):
@@ -220,19 +225,30 @@ def _lining(d):
             return np.stack(np.broadcast_arrays(s, y, z), 1)
         d.grid(np.stack((row(foot, 0), row(foot, kerb-.025), row(foot+.025*side, kerb),
                          row(edge, kerb)), 1), "kerb")
+        for i in (0, -1):
+            d.add([[s[i], foot, 0], [s[i], edge[i], 0], [s[i], edge[i], kerb],
+                   [s[i], foot+.025*side, kerb], [s[i], foot, kerb-.025]],
+                  [np.array([[0, 1, 2, 3]]), np.array([[0, 3, 4]])], "kerb")
         if c.use == "canal":
             continue
         d.strip(s, side*(w+.018), .004, .085, "drain")
         if c.use == "road":
             d.strip(s, side*(w-.12), .006, .12, "white")
+            if c.shape != "round":
+                for z, height, finish in ((.15, .41, "plinth"), (1.03, .065, "band"), (3.15, .025, "joint")):
+                    y = edge-side*.014
+                    d.grid(np.stack((row(y, z), row(y, z+height)), 1), finish)
         if d.near:
-            for x in d.rng.uniform(.25, L-.25, int(L/5)+2):
+            for x in d.rng.uniform(.25, L-.25, int(L/9)+1):
                 high = d.rng.uniform(.5, min(2.4, c.height))
                 z = np.linspace(.16, high, 6)
                 e = _rings(d, np.array([x]))[0, 0 if side < 0 else -1, 1]
-                width = d.rng.uniform(.04, .24)*np.linspace(.12, 1, len(z))
-                y = e*(c.side(z)-.016)/c.half
-                d.grid(np.stack([np.column_stack((x+sg*width, y, z)) for sg in (-1, 1)]), "damp")
+                for _ in range(4):
+                    width = d.rng.uniform(.004, .031, len(z))
+                    z[0] = d.rng.uniform(.16, z[1])
+                    y = e*(c.side(z)-.009)/c.half
+                    a = x+d.rng.uniform(-.1, .1)
+                    d.grid(np.stack([np.column_stack((a+sg*width, y, z)) for sg in (-1, 1)]), "damp")
     if c.use == "road" and c.width >= 5:
         for x in np.arange(.3, L-.1, 9):
             b = min(x+3, L)
@@ -280,15 +296,13 @@ def _equipment(d):
     if path:
         return
     s = d.s
-    for sg in (-1, 1):
-        if sg > 0:
-            continue  # keep the emergency door side clear
-        y = sg*(c.side(2.95)-.11)
-        d.strip(s, y, 2.95, .22, "tray")
-        d.box(np.arange(.4, L, 3), y, 2.91, .05, .26, .08, "steel")
-        for i in range(3 if d.near else 1):
-            q = np.column_stack((s, np.full_like(s, y+.06*(i-1)), np.full_like(s, 2.99)))
-            d.bars(q[:-1], q[1:], tube(.036, 8), [0, 0, 1], "cable")
+    # Keep the emergency door side clear.
+    y = .11-c.side(2.95)
+    d.strip(s, y, 2.95, .22, "tray")
+    d.box(np.arange(.4, L, 3), y, 2.91, .05, .26, .08, "steel")
+    for i in range(3 if d.near else 1):
+        q = np.column_stack((s, np.full_like(s, y+.06*(i-1)), np.full_like(s, 2.99)))
+        d.bars(q[:-1], q[1:], tube(.036, 8), [0, 0, 1], "cable")
     for x in np.arange(14, L-2, 40):
         if all(abs(x-b) > 13 for b in d.bays):
             _sign(d, x, c.side(2.2)-.08, 2.2)
@@ -319,6 +333,8 @@ def _path(d):
             y = side*(c.side(z)-.015)
             d.grid(np.stack([np.column_stack((d.s, np.full_like(d.s, y), np.full_like(d.s, z+dz)))
                              for dz in (0, .009)]), "grout")
+        if d.near and c.shape == "box":
+            d.box(np.arange(.6, L, .6), side*(c.half-.006), c.height/2, .007, .01, c.height, "grout")
         x = np.linspace(0, L, math.ceil(L/.15)+1)
         for i, mat in enumerate(("blue", "aqua", "ochre")):
             z = 1.12+.32*np.sin(x*1.1 + side)+.17*np.sin(.39*x)+.155*i
@@ -353,12 +369,13 @@ def _mouth(d, end, ground):
     length = max(6., rise/.05)
     if length > 240:
         raise ValueError("There is no room for a ramp at this depth.")
-    left, right = -w, w+extra
+    gap = 0 if city or c.kind == "twin" else .70
+    left, right = -w-gap, w+gap+extra
     cut = [[u, d.offset+y, 0] for u, y in ((x, left), (x, right), (x+sg*length, right), (x+sg*length, left))]
     d.out.cuts.append(d.r.xyz(cut)[:, :2])
     s = np.linspace(0, length, math.ceil(length/.5)+1)
     a, z = x+sg*s, rise*s/length
-    d.strip(a, 0, z, 2*w, c.surface)
+    d.strip(a, 0, z, 2*(w+gap), c.surface)
     if c.use == "road":
         for side in (-1, 1):
             d.strip(a, side*(c.width/2-.12), z+.006, .12, "white")
@@ -372,8 +389,17 @@ def _mouth(d, end, ground):
             return np.column_stack((a, np.full_like(a, y+offset*side), level))
         d.grid(np.stack((row(0, z-.12), row(0, top), row(.32, top), row(.32, upper-.2)), 1),
                "rock" if c.kind == "rock" else "wall")
+        for i in (0, -1):
+            d.grid(np.array([[row(0, z-.12)[i], row(.32, z-.12)[i]],
+                             [row(0, top)[i], row(.32, top)[i]]]), "wall")
         if city:
             d.grid(np.stack((row(-.04, top), row(-.04, top+.09), row(.36, top+.09), row(.36, top)), 1), "coping")
+            if not d.far:
+                for dz in (.55, 1.1):
+                    rail = row(.14, top+dz)
+                    d.bars(rail[:-1], rail[1:], tube(.035), [0, 0, 1], "steel")
+                posts = row(.14, top+.55)[::4]
+                d.box(posts[:, 0], posts[:, 1], posts[:, 2], .06, .06, 1.1, "steel")
     if path:
         count = max(1, math.ceil(rise/.16))
         step = rise/count
@@ -384,7 +410,14 @@ def _mouth(d, end, ground):
             d.box(u-sg*.135, w+extra/2, (i+1)*step+.003, .046, extra, .006, "white")
         stop = 1.1+.32*count
         d.box(x+sg*(length+stop)/2, w+extra/2, rise-.08, length-stop, extra, .16, "concrete")
-        d.box(x+sg*length/2, w, rise/2, length, .14, rise+.18, "wall")
+        # Open landing beside the ramp. The divider follows the stair pitch.
+        run = np.array([1.1, stop, length])
+        for yy in (w-.07, w+.07):
+            d.grid(np.stack([np.column_stack((x+sg*run, np.full(3, yy), h))
+                             for h in (np.zeros(3), np.array([.16, rise+.12, rise+.12]))]), "wall")
+        d.box(x+sg*(length+stop)/2, w, rise+.12, length-stop, .17, .08, "coping")
+        d.box(x+sg*np.arange(stop, length, 2), w, rise+.66, .05, .05, 1.1, "steel")
+        d.box(x+sg*(length+stop)/2, w, rise+1.2, length-stop, .06, .06, "steel")
         for y in (w+.12, right-.12):
             d.bars([[x+sg*1.1, y, .94]], [[x+sg*stop, y, rise+.94]], tube(.035), [0, 0, 1], "steel")
             for u in np.linspace(1.1, stop, math.ceil((stop-1.1)/1.4)+1):
@@ -420,6 +453,9 @@ def _mouth(d, end, ground):
     rim[:, 0] += sg*.22
     d.grid(np.stack((lip, rim, front, border)), mat)
     d.box(x+sg*.16, extra/2, top+.08, .56, 2*reach+extra+.24, .16, "coping", .028)
+    # Close the returns below the feet of projecting rings.
+    for i in (0, -1):
+        d.grid(np.stack((np.array([lip[i], border[i]]), np.array([rim[i], front[i]]))), mat)
     if c.kind == "gallery":
         d.box(x+sg*3, 0, h+.21, 6, 2*w+.8, .42, "concrete", .04)
         for side in (-1, 1):
@@ -432,11 +468,13 @@ def _mouth(d, end, ground):
                 a = np.stack((p, b))
                 outer = lip[i:i+2]
                 face = np.stack((a, outer))
-                face = face*.963 + face.mean(axis=1, keepdims=True)*.037
+                face = face*.976 + face.mean(axis=1, keepdims=True)*.024
                 face[:, :, 0] += sg*d.rng.uniform(.285, .34)
                 d.grid(face, "stone" + str(i%3))
                 d.grid(np.stack((a, face[0])), "masonry")
                 d.grid(np.stack((outer, face[1])), "masonry")
+                for j in (0, 1):
+                    d.grid(np.stack((np.stack((a[j], outer[j])), face[:, j])), "masonry")
         else:
             chain = []
             for t in np.linspace(0, 1, 9):
