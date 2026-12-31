@@ -132,6 +132,10 @@ Read `tasks/1020/REF-far.md` ("Brief for h", the twenty objects, the four ways o
 5. **A test that measures it:** along both sides of every joint: step ≤ 10 mm, slope changes ≤ 1.5 %, no gap, no two faces in one plane, colour the same; on 0863a's nasty maps and 20 by chance.
 **Page for his OK:** each seam from eye height and from 10 m, before beside after. Then "WAITING FOR YOU:"; one `[full run]`, queue.
 
+## Design 1020i
+
+The worker owns code, tests, renders and the report on `task/1020i-seams`. An independent agent checks the render pairs against the bridge photos from 1015p and the brief, read only. The worker handles corrections. All distances on the meshes are in metres. The checks use road faces and the last terrain cell at each edge.
+
 # 1020j – The first mends of the judge's list
 
 **Who:** second AI · **Branch:** `task/1020j-first-mends`, **from 0863d's finished branch** `claude/nice-bardeen-0jhuyl` (0863c is in it; both queued) · **Area:** only the lines named in `tasks/1020/REF-judged.md`. Three others change `real_place.py` and `make_place.py` (0863f, 1015a, 0820c): small changes, own functions, no moving of lines
