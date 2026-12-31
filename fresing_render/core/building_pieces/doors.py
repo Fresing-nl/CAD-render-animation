@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from . import pieces
 from . import around as A
 from .mesh import rise, top_at
@@ -117,6 +119,8 @@ def panels(op, x0, x1, z0, z1, y, rows, cols=2, look=LEAF, stile=0.11, glazed_fr
                 pts = [(i[0][0], i[0][1]), (i[1][0], i[1][1]), (i[2][0], i[2][1]), (i[3][0], i[3][1])]
                 if op.word("glass", "clear") in ("leaded", "stained"):
                     leads(op, i[0][0], i[1][0], i[0][1], i[2][1], y + .018, None)
+                if op.close and op.words.get("joinery")==5:
+                    pane(op, pts, y+.014, ("panel","glass"))
                 pane(op, pts, y + .022, ("glass", "frosted"))
                 op.tag("door")
                 continue
@@ -138,11 +142,129 @@ def panels(op, x0, x1, z0, z1, y, rows, cols=2, look=LEAF, stile=0.11, glazed_fr
                 m.face([(x, y + .014, z) for x, z in i], look)
 
 
-def leaf_of(op, x0, x1, z1, y) -> None:
+def layout(op, width, top):
+    """Keep enough solid stile for the lock and rails above and below it."""
+    k = op.words.get("joinery")
+    if k and width >= (0.68 if k in (1, 4, 7) else 0.46) and top >= 1.79:
+        return k
+
+
+def _joinery(op, k, a, b, top, y, right):
+    """Stiles, fields and rails tile the face, leaving actual holes for lights and mail."""
+    m, c = op.shared, (a + b) / 2
+    op.tag("door")
+
+    def solid(x, u, z, t):
+        if u - x < 0.0001 or t - z < 0.0001:
+            return
+        if op.full:
+            m.box(x, u, y, y + 0.028, z, t, LEAF, skip="blrud")
+        else:
+            m.face([(x, y, z), (u, y, z), (u, y, t), (x, y, t)], LEAF)
+
+    def field(x, u, z, t, glass=False):
+        if not op.full and not glass:
+            return solid(x, u, z, t)
+        bevel = 0.016 if op.full else 0
+        edge = [(x, z), (u, z), (u, t), (x, t)]
+        inner = [(x + bevel, z + bevel), (u - bevel, z + bevel), (u - bevel, t - bevel), (x + bevel, t - bevel)]
+        if op.full:
+            m.ring(edge, inner, y, y + 0.019, LEAF, y_front_in=y + 0.009)
+        if glass:
+            if op.close:
+                pane(op, inner, y + 0.012, ("panel", "glass"))
+            pane(op, inner, y + 0.019, ("glass", "frosted"))
+            op.tag("door")
+        else:
+            raised = [(x + 0.034, z + 0.034), (u - 0.034, z + 0.034), (u - 0.034, t - 0.034), (x + 0.034, t - 0.034)]
+            m.ring(inner, raised, y + 0.019, y + 0.019, LEAF, y_front_in=y + 0.006)
+            m.face([(xx, y + 0.006, zz) for xx, zz in raised], LEAF)
+
+    def row(z, t, count, glass=False):
+        dx = (r - l + 0.044) / count
+        for i in range(count):
+            x = l + i * dx
+            if i:
+                solid(x - 0.044, x, z, t)
+            field(x, x + dx - 0.044, z, t, glass)
+
+    l, r = a + 0.092, b - 0.092
+    if k == 6:
+        n = max(3, round((b - a) / 0.119))
+        if not op.full:
+            return solid(a, b, 0, top)
+        for i in range(n):
+            m.box(a + i * (b - a) / n + 0.001, a + (i + 1) * (b - a) / n - 0.001, y, y + 0.026, 0.01, top, LEAF)
+        for z in (0.19, top - 0.33):
+            m.box(a + 0.016, b - 0.016, y - 0.027, y, z, z + 0.14, LEAF)
+        brace = [(a + 0.016, 0.33), (a + 0.136, 0.33), (b - 0.016, top - 0.33), (b - 0.136, top - 0.33)]
+        if right:
+            brace = [(a + b - x, z) for x, z in reversed(brace)]
+        m.slab(brace, y - 0.027, y, LEAF)
+        return
+    if k == 5:
+        for lo, hi in ((0.01, 1.097), (1.103, top)):
+            panels(op, a, b, lo, hi, y, 1, 1, stile=0.082, glazed_from=0 if lo > 1 else None)
+        m.box(a, b, y - 0.024, y, 1.089, 1.127, LEAF)
+        return
+    solid(a, l, 0.01, top)
+    solid(r, b, 0.01, top)
+    if k == 3:
+        solid(l, r, 0.01, 0.41)
+        edge = l if right else r - 0.175
+        solid(l, edge, 0.41, top - 0.17)
+        field(edge, edge + 0.175, 0.41, top - 0.17, True)
+        solid(edge + 0.175, r, 0.41, top - 0.17)
+        solid(l, r, top - 0.17, top)
+    elif k == 7:
+        dx = (r - l) / 3
+        for i in range(3):
+            x, z = l + i * dx, top - 0.57 + i * 0.095
+            solid(x, x + dx, 0.01, z)
+            field(x, x + 0.145, z, z + 0.145, True)
+            solid(x + 0.145, x + dx, z, z + 0.145)
+            solid(x, x + dx, z + 0.145, top)
+    else:
+        solid(l, r, 0.01, 0.18)
+        solid(l, r, top - 0.105, top)
+        if k == 2:
+            row(0.18, 0.735, 1)
+            row(0.925, top - 0.105, 2)
+            if (
+                not op.close
+                or op.use in ("shop", "public", "work")
+                or op.words.get("no_flap")
+                or b - a <= 0.56
+                or op.words.get("back")
+                or op.word("leaves", 1) != 1
+            ):
+                return solid(l, r, 0.735, 0.925)
+            solid(l, r, 0.735, 0.811)
+            solid(l, r, 0.849, 0.925)
+            solid(l, c - 0.1125, 0.811, 0.849)
+            solid(c + 0.1125, r, 0.811, 0.849)
+            m.box(c - 0.1125, c + 0.1125, y + 0.026, y + 0.029, 0.811, 0.849, ("dark", ""))
+        else:
+            z = top - (0.395 if k == 1 else 0.785)
+            row(0.18, z - 0.095, 3)
+            solid(l, r, z - 0.095, z)
+            if k == 1:
+                dx = min(0.255, (r - l) / 2)
+                solid(l, c - dx, z, top - 0.105)
+                solid(c + dx, r, z, top - 0.105)
+                field(c - dx, c + dx, z, top - 0.105, True)
+            else:
+                row(z, top - 0.105, 2, True)
+
+
+def leaf_of(op, x0, x1, z1, y, right=False) -> None:
     """One leaf by its ``panel`` word, its foot 1 cm above the step."""
     m, word = op.shared, op.word("panel", "flush")
     z0 = 0.01
     op.tag("door")
+    joinery = layout(op, x1-x0, z1)
+    if joinery:
+        return _joinery(op, joinery, x0, x1, z1, y, right)
     own = pieces().get(f"leaf/{word}")
     if own:                                                              # a leaf a style brought with it
         own(op, x0, x1, z1, y)
@@ -247,8 +369,10 @@ def _fittings(op, a, b, top, y, n):
     if op.word("opens") in ("slide", "roll"):
         return
     op.tag("hinge")
+    joinery = layout(op, (b-a)/n-.003, top)
+    heights = (.21, .94, 1.26, top-.18) if joinery == 5 else (.21, top*.56, top-.18)
     for x, sign in ((a, 1), (b, -1))[:min(2, n)]:
-        for i, z in enumerate((.21, top*.56, top-.18)):
+        for i, z in enumerate(heights):
             metal = METAL if i == 2 and old else finish
             for side in (-1, 1):
                 d = side*.019
@@ -266,6 +390,10 @@ def _fittings(op, a, b, top, y, n):
     if busy and w > .49:
         # Pivot on the head, shoe on the leaf. The arms meet at the outside elbow.
         x = a+.17
+        if joinery:
+            for cx in (a+.365,a+.407):
+                _screw(m,cx,y-.045,top+.016,black)
+            m.lathe([(.008,top+.001),(.008,top+.003)],finish,(x+.11,y-.19),caps=(True,True))
         m.box(a+.052, a+.287, y-.058, y, top-.077, top-.017, METAL, skip="b")
         m.box(a+.063, a+.276, y-.061, y-.058, top-.068, top-.026, ("frame", "steel dark"), skip="b")
         m.box(a+.356, a+.416, y-.045, y-.018, top+.003, top+.031, METAL, skip="b")
@@ -282,17 +410,40 @@ def _fittings(op, a, b, top, y, n):
                 for z in (.039, .163):
                     _screw(m, x, y-.003, z)
     x, sign = (b-.065, -1) if n == 1 else (a+w*(n//2)+.05, 1)
-    m.box(x-.02, x+.02, y-.007, y, .91, 1.112, finish, skip="b")
-    for z in (.925, 1.096):
+    # The lower latch plate must clear the weather lip on the stable door.
+    plate_top = 1.078 if joinery == 5 else 1.112
+    m.box(x-.02, x+.02, y-.007, y, .91, plate_top, finish, skip="b")
+    for z in (.925, 1.062 if joinery == 5 else 1.096):
         _screw(m, x, y-.007, z, black)
     m.tube([(x, y-.007, 1.048), (x, y-.047, 1.048), (x+sign*.012, y-.061, 1.048),
             (x+sign*.114, y-.061, 1.048), (x+sign*.121, y-.055, 1.048)], .010, finish, n=10, caps=(False, True))
     m.tube([(x, y-.007, .96), (x, y-.014, .96)], .012, black, n=12, caps=(False, True))
-    m.tube([(x, y-.014, .96), (x, y-.016, .96)], .0085, METAL, n=12, caps=(False, True))
-    m.box(x-.0013, x+.0013, y-.017, y-.016, .954, .966, ("dark", ""), skip="b")
+    if joinery:
+        # Recessed slot in the plug, with a proud rim around the escutcheon.
+        m.tube([(x,y-.014,.96),(x,y-.021,.96)],.0085,METAL,n=16)
+        rim = [(x+.0085*math.cos(t*math.pi/8),.96+.0085*math.sin(t*math.pi/8)) for t in range(16)]
+        slot = [(x+.0014*math.cos(t*math.pi/8),.96+.006*math.sin(t*math.pi/8)) for t in range(16)]
+        m.ring(rim,slot,y-.021,y-.016,METAL)
+        m.face([(u,y-.016,v) for u,v in slot],("dark",""))
+    else:
+        m.tube([(x, y-.014, .96), (x, y-.016, .96)], .0085, METAL, n=12, caps=(False, True))
+        m.box(x-.0013, x+.0013, y-.017, y-.016, .954, .966, ("dark", ""), skip="b")
+    if joinery and joinery != 2:
+        return
     if n == 1 and w > .56 and op.kind == "door" and not op.words.get("back") and not busy and not op.words.get("no_flap"):
         panel = op.word("panel", "flush")
-        if panel in ("panelled", "boarded", "flush", "half_glazed", "sunburst"):
+        if joinery == 2:
+            c = (a+b)/2
+            m.ring([(c-.15,.791),(c+.15,.791),(c+.15,.869),(c-.15,.869)],
+                   [(c-.1125,.811),(c+.1125,.811),(c+.1125,.849),(c-.1125,.849)],
+                   y-.009,y+.026,finish,out=True)
+            m.box(c-.116,c+.116,y-.016,y-.009,.806,.854,finish)
+            m.tube([(c-.12,y-.016,.854),(c+.12,y-.016,.854)],.004,finish,caps=(True,True))
+            m.tube([(c-.106,y-.009,.8),(c-.098,y-.041,.78),(c,y-.045,.772),
+                    (c+.098,y-.041,.78),(c+.106,y-.009,.8)],.0065,finish)
+            for x in (c-.137,c+.137):
+                _screw(m,x,y-.009,.83,black)
+        elif panel in ("panelled", "boarded", "flush", "half_glazed", "sunburst"):
             z = .83
             if panel in ("half_glazed", "panelled"):
                 rows = 2 if panel == "half_glazed" else 3 if top < 2.35 else 4
@@ -321,7 +472,7 @@ def door(op) -> None:
     w = (b - a) / n
     for k in range(n):
         gap = .0015 if op.full else 0.0
-        leaf_of(op, a + w * k + gap, a + w * (k + 1) - gap, top, ly)
+        leaf_of(op, a + w * k + gap, a + w * (k + 1) - gap, top, ly, right=k > 0)
     if op.full:
         op.tag("door")
         op.shared.face([(a, ly + .03, 0), (b, ly + .03, 0), (b, ly + .03, top), (a, ly + .03, top)], ("dark", ""))
@@ -340,7 +491,7 @@ def door(op) -> None:
                 op.shared.box(op.w + .12, op.w + .14, -.028, -.022, 1.27, 1.29, ("frame", "plastic white"), skip="b")
             op.tag("handle")                                            # the letter box's flap
             c = a + w * .5
-            if not op.close and not op.words.get("no_flap") and op.word("panel") != "half_glazed" and n == 1:
+            if not op.close and layout(op, w-.003, top) in (None, 2) and not op.words.get("no_flap") and op.word("panel") != "half_glazed" and n == 1:
                 op.shared.box(c - .13, c + .13, ly - .008, ly + .004, .80, .86, METAL, skip="b")
     if op.kind != "gate" or op.floor > .12:
         steps(op, *(op.words.get("leaf_x", (0.0, op.w)) if op.words.get("leaf_x") else (0.0, op.w)))

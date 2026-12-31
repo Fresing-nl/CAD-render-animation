@@ -1,5 +1,9 @@
 # 1018w1 · Windows and doors
 
+**15:28 UTC** · All six streets were counted. Door leaves went from seven to fourteen and window divisions from nine to eighteen. [Report and timings](../../1018-buildings-of-every-kind.md#report-1018w1).
+Local checks passed. The lead has the [pictures for review](../../1018_page/w1/README.md) and the last push asks for the full run.
+![The T light with one leaf ajar](../../1018_page/w1/W01.jpg)
+
 **15:23 UTC** · [The whole picture page](../../1018_page/w1/README.md) is ready. Here is the same walk past 40 houses.
 The checker found no new rows. I’m repeating the timing without keeping the scene between pictures.
 ![Walking past the old row](../../1018_page/w1/street00.jpg) ![Walking past the new row](../../1018_page/w1/street10.jpg)
