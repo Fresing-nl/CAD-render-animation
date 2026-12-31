@@ -114,21 +114,21 @@ def test_a_ray_knows_which_truck_it_met(scene):
 def test_a_truck_in_parts_drives_and_is_as_large(scene):
     sp = truck("site", axles="8x4", body="tipper")
     whole, parts = B.add(scene, sp, (0, 0, 0)), B.add(scene, sp, (0, 8, 0), parts=True)
-    names = {o[B.PART] for o in parts.children if B.PART in o}
+    names = {o[B.PART] for o in parts.children_recursive if B.PART in o}
     axles = F.FRAME.layout(sp).axle_list()
     assert names >= {"body", "steer", "door_fl", "door_fr", *(w for a in axles for w in a.wheels.values())}
     size = []
     for v in (whole, parts):
         B.set_level(v, "NEAR")
-        got = [x for ob in (v, *v.children) for x in met(scene, ob)]
+        got = [x for ob in (v, *v.children_recursive) for x in met(scene, ob)]
         pts = np.concatenate([np.array([c.co for c in o.data.vertices]) @ m[:3, :3].T + m[:3, 3] - np.array(v.matrix_world.translation) for o, m in got])
         size.append((pts.min(0), pts.max(0)))
     assert np.allclose(size[0], size[1], atol=5e-3)
-    wheel = next(o for o in parts.children if o.get(B.PART) == "wheel_l3")
+    wheel = next(o for o in parts.children_recursive if o.get(B.PART) == "wheel_l3")
     assert np.allclose(wheel.location, (axles[2].x, wheel.location.y, axles[2].r * .978), atol=.01)
     text = json.loads(json.dumps(B.rig(parts)))
     assert len(text["axles"]) == 4
-    carried = [q.name for ob in (parts, *parts.children) for q in lamps.lamps_of(ob) if lamps.GLOW not in ob]
+    carried = [q.name for ob in (parts, *parts.children_recursive) for q in lamps.lamps_of(ob) if lamps.GLOW not in ob]
     assert sorted(set(carried)) == sorted({q.name for q in lamps.lamps_of(whole)})
 
 

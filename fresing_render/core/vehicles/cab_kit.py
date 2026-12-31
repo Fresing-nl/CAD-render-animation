@@ -1071,6 +1071,10 @@ def as_module(kind: str, v, size: str = "", **more):
     """The cab as the frame of a truck wants it (``tasks/0883/TRUCK-API.md``): ``make(v)`` of a file in ``cabs/`` -> kit.Model."""
     from .kit import Model
     c = cab(kind, size or v.cab_size, v.level, split=v.split, open_doors=("door_fl",) if v.doors == "driver" else (), **more)
+    if v.split:                                                                       # in parts: the cab moves on its springs (task 0886)
+        from . import cab_move
+        parts, doors, springs = cab_move.split(c, kind)
+        return Model(parts, skin=c.skin, lamps=c.lamps, doors=doors, logo=c.logo, steer=c.steer, made=True, springs=springs)
     return Model(c.parts, skin=c.skin, lamps=c.lamps, doors=c.doors, logo=c.logo, steer=c.steer, made=True)
 
 

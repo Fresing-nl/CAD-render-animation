@@ -238,6 +238,6 @@ def _slots():
         side_slot(B, "mirrors", .900, 2.080, (-.14, -.46, .36, .42), drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.12, .42), **kw))
 
 
-MODULE = Module("town", "Town and region, low cab", lambda v: cab_kit.as_module("town", v), version=2, asks=("doors",), seam=seam, sizes=("day", "long_day", "sleeper", "crew"),
+MODULE = Module("town", "Town and region, low cab", lambda v: cab_kit.as_module("town", v), version=2, moves=("HATCH", "GRILLE", "BADGE"), asks=("doors",), seam=seam, sizes=("day", "long_day", "sleeper", "crew"),
                 tyre=(.37, .43), lift=(-.125, .12), gives=("air_intake",), tonnes=-.80, colour="RAL 6018", often=4, waist=lambda v: 1.10, slots=_slots(), hinges={"door_fl": Door((.985, 1.075, 0), "z", -78)}, about="Truck for town and region, low to climb into", offered=True,
                 usual={"axles": "4x2", "body": "box", "tyre": "245/70R17.5", "rim": "steel", "height": "low", "left": ("battery", "side_guard"), "right": ("tank", "side_guard")})

@@ -262,6 +262,6 @@ def _slots():
         side_slot(B, "markers", -.550, 1.180, (-.07, -.025, .07, .025), drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), **kw))
 
 
-MODULE = Module("long_square", "Long distance, square front", lambda v: cab_kit.as_module("long_square", v, free=v.free), version=2, asks=("doors", "free"), seam=seam, sizes=("sleeper", "day", "high"),
+MODULE = Module("long_square", "Long distance, square front", lambda v: cab_kit.as_module("long_square", v, free=v.free), version=2, moves=("HATCH", "GRILLE", "BADGE"), asks=("doors", "free"), seam=seam, sizes=("sleeper", "day", "high"),
                 tyre=(.46, .55), gives=("side_fairings", "air_intake"), tonnes=.30, colour="RAL 3020", often=3, waist=lambda v: 1.17, slots=_slots(), hinges={"door_fl": Door((1.045, 1.200, 0), "z", -74)}, about="Long-distance truck of 10 to 20 years ago", offered=True,
                 usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "steel", "left": ("battery", ["tank", {"style": "drum"}]), "right": ("battery", ["tank", {"style": "alu"}])})

@@ -58,6 +58,7 @@ def _lamps_of(data) -> list:
 
 def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: str = "", split: bool = False) -> Whole:
     shapes, rows, lamps, seen, doors, pivots, steer, logo, places, placed, every, along = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], [], [], [], {}
+    sprung: dict = {}
     spots, first = [], {}
     pieces = modular.fair(pieces, lambda p: counted(_shape(first, p, budget, far_budget, folder, split)[0].data), budget) if budget.get("whole") else pieces
     for p in pieces:
@@ -71,6 +72,8 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
             steer = _posed(p, s, own, split, rows, lamps, seen, pivots, doors) or steer
             continue
         m = s.data["meta"]
+        if m.get("springs"):
+            sprung = {**m["springs"], "mid": list(on(p, m["springs"]["mid"]))}
         here = placed_lamps(own, p)
         new = renamed(seen, [q.name for q in here])
         seen |= set(new.values())
@@ -112,7 +115,7 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
     on_sides = [(p, s) for p, s in placed if any(q[0] == "tile" for q in s.data["meta"].get("places", ()))]                    # (a bus: its sides are many pieces)
     tiles = {k: [(*q[1:5], round(q[5], 4), *q[6:]) for (p, _s), q in zip(on_sides, (q for q in places if q[0] == "tile")) if p.turn[1] == k] for k in (1, -1)}
     places = [q for q in places if q[0] != "tile"] + lettering.along_side(tiles)
-    out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo, "places": places, "spots": spots, **({"on": along} if along else {})})
+    out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo, "places": places, "spots": spots, **({"on": along} if along else {}), **({"springs": sprung} if sprung else {})})
     if not split:
         out.far = _far(placed, axles, lamps["body"], far_budget.get("most", LIMIT))
     return out

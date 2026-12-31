@@ -358,6 +358,6 @@ def hinges(v):
     return {"door_fl": Door((1.075 + ROWS[v.cab_size].dx, 1.195, 0), "z", -82 if low else -79)}
 
 
-MODULE = Module("electric", "Electric, closed face", lambda v: cab_kit.as_module("electric", v, free=v.free), version=2, asks=("doors", "free"), seam=seam, sizes=("sleeper", "day", "high", "low_entry"),
+MODULE = Module("electric", "Electric, closed face", lambda v: cab_kit.as_module("electric", v, free=v.free), version=2, moves=("HATCH", "GRILLE", "LIGHT LINE"), asks=("doors", "free"), seam=seam, sizes=("sleeper", "day", "high", "low_entry"),
                 tyre=(.46, .54), tonnes=.90, colour="RAL 9016", often=1.5, waist=lambda v: 1.17 if v.cab_size != "low_entry" else .92, about="Battery truck with a closed, smooth face", offered=True,
                 usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "cover", "left": ("traction", "skirts"), "right": ("traction", "skirts")}, slots=SLOTS, hinges=hinges)

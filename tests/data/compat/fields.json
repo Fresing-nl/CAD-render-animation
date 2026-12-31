@@ -17344,8 +17344,20 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRVehicleRig.ride_cab_firm": {
+   "default": 0.5,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRVehicleRig.ride_firm": {
    "default": 0.5,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRVehicleRig.ride_idle": {
+   "default": 0.0,
    "file": "blender/props.py",
    "kind": "derived",
    "type": "FLOAT"
@@ -26191,6 +26203,7 @@
   },
   "fr_v_at": {
    "files": [
+    "blender/vehicle_cab.py",
     "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
@@ -26232,6 +26245,7 @@
   },
   "fr_v_sg": {
    "files": [
+    "blender/vehicle_cab.py",
     "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
@@ -26327,6 +26341,7 @@
   },
   "fr_vehicle_of": {
    "files": [
+    "blender/vehicle_cab.py",
     "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
@@ -26390,6 +26405,7 @@
     "blender/rails.py",
     "blender/showroom_looks.py",
     "blender/transporter.py",
+    "blender/vehicle_cab.py",
     "blender/vehicle_pieces.py",
     "blender/vehicles.py"
    ],

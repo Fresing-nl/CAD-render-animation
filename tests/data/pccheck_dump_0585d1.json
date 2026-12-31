@@ -1994,6 +1994,22 @@
    "code": "674cb51bff91829e"
   },
   {
+   "id": "motion.vehicle_cab",
+   "title": "A truck's cab on its own springs: a bump, a bend, hard braking, the engine idling, the cab tilted",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "One of the app's tractors drives over a speed bump, round a bend and brakes hard: its cab must bob, lean and nod, then its front hatch opens and the cab tilts forward with nothing in its way. Stop puts everything back; the cab's share of Build is timed; rendered small (processor, draft): judge the tilted cab, its cylinder and hoses",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicle_cab",
+   "code": "607f05317c4a811a"
+  },
+  {
    "id": "motion.hose_clash",
    "title": "Every hose in the clash check",
    "since": "0.2.374",
@@ -9050,6 +9066,7 @@
   "motion_tracks",
   "motion_trailers",
   "motion_transporters",
+  "motion_vehicle_cab",
   "motion_vehicle_drive",
   "motion_vehicle_presets",
   "motion_vehicle_ride",
@@ -9359,6 +9376,7 @@
    "motion.trailers",
    "motion.vehicle_tyres",
    "motion.track_drive",
+   "motion.vehicle_cab",
    "motion.hose_clash",
    "motion.gcode",
    "gcode.round",
@@ -10029,6 +10047,7 @@
     "motion.trailers",
     "motion.vehicle_tyres",
     "motion.track_drive",
+    "motion.vehicle_cab",
     "motion.hose_clash",
     "motion.gcode",
     "gcode.round",
@@ -10557,6 +10576,7 @@
     "tour.vehicle_drive_live",
     "tour.lay_window",
     "tour.lay_touchdown",
+    "tour.vehicle_cab",
     "tour.vehicle_drive_truck",
     "tour.transporter_corner",
     "tour.lay_whole",
@@ -10893,6 +10913,7 @@
    "motion.trailers",
    "motion.vehicle_tyres",
    "motion.track_drive",
+   "motion.vehicle_cab",
    "motion.hose_clash",
    "motion.gcode",
    "gcode.round",

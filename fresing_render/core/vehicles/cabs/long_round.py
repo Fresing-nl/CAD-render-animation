@@ -213,6 +213,6 @@ def seam(v):
     return Seam(back=-.845, roof=3.92 if v.cab_size == "sleeper" else max(z) + .05, front=1.62, width=2.51, frame=1.02, side=-.95, behind=.21, mounts=mounts)
 
 
-MODULE = Module("long_round", "Long distance, round nose", lambda v: cab_kit.as_module("long_round", v, free=v.free), version=2, asks=("doors", "free"), seam=seam, sizes=("high", "sleeper", "extra_high"),
+MODULE = Module("long_round", "Long distance, round nose", lambda v: cab_kit.as_module("long_round", v, free=v.free), version=2, moves=("HATCH", "GRILLE", "CORNER VANE", "VANE STAY"), asks=("doors", "free"), seam=seam, sizes=("high", "sleeper", "extra_high"),
                 tyre=(.46, .54), gives=("side_fairings", "air_intake"), tonnes=.35, longer=.25, colour="RAL 5005", often=5, waist=lambda v: 1.17, about="Today's long-distance truck with the longer nose", offered=True,
                 usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "alloy", "left": (["tank", {"style": "alu"}], "skirts"), "right": (["tank", {"style": "alu"}], "battery", "skirts")})
