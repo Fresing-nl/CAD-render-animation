@@ -114,6 +114,14 @@ def _cut(p, f, how_long, rounds=14, most=MOST):
     return p, np.concatenate([*done, f])
 
 
+def _off_the_edge(shape, cells: int = 5):
+    """No piece reaches the square's edge: the ground is lowered under a piece, the land outside is not, and between them the
+    eye would look through a slit."""
+    on = np.zeros(shape, bool)
+    on[cells:-cells, cells:-cells] = True
+    return on
+
+
 def _grid_of(square) -> MS.Measured:
     return MS.Measured(square.h, square.rect[0], square.rect[1], square.step)
 
@@ -136,6 +144,7 @@ def skin(shape, square, fine: Fine | None = None, near: float = 0.0, part=None, 
             want |= (x[None] - e[0]) ** 2 + (y[:, None] - e[1]) ** 2 + (square.h - e[2]) ** 2 < near ** 2
     if shape.sea is not None:
         want &= square.h > shape.sea - 6.0
+    want = want & _off_the_edge(want.shape)
     if not want.any():
         return None
     much = _wall_edits(edits, x, y)
@@ -579,7 +588,7 @@ def _moraine(c: dict) -> dict:
 def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
     """The ice as a surface of its own, with crevasses across its flow where it bends over a step and along its sides, dirt
     lines down its length; None: no ice here."""
-    ice = square.cover["ice"]
+    ice = square.cover["ice"] * _off_the_edge(square.h.shape)
     if ice.max() < 0.5:
         return None
     ny, nx = square.h.shape

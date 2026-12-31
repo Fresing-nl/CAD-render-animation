@@ -306,3 +306,23 @@ def test_no_boulder_and_no_rock_where_something_else_stands():
     assert not bad(left) and len(all_) - 40 < len(left) < len(all_)
     assert set(left.ids) <= set(all_.ids)
     assert sum(sq.cover.values()) == pytest.approx(1.0, abs=1e-5) and sq.wall[off].max() == 0
+
+
+def test_no_slit_where_a_wall_or_the_ice_crosses_the_edge_of_the_square():
+    """The land outside is not lowered: so the ground under a piece must be back at its own height on the square's edge."""
+    for kind, up, month in (("volcano", 0.0, 7.0), ("high_alps", 650.0, 8.5)):
+        pl = P.make(kind, 1 + P.KINDS.index(kind), up=up)
+        sh = MS.Shape(MS.Measured(pl.z, pl.x0, pl.y0, pl.step, pl.ice), kind, pl.lat, month, 1, sea=pl.sea)
+        if kind == "volcano":                                    # through the middle of the cone
+            j, i = np.unravel_index(int(np.argmax(pl.z)), pl.z.shape)
+        else:                                                    # through the middle of the glacier
+            jj, ii = np.nonzero(pl.ice)
+            n = int(np.argmin((jj - jj.mean()) ** 2 + (ii - ii.mean()) ** 2))
+            j, i = int(jj[n]), int(ii[n])
+        x, y = pl.x0 + i * pl.step, pl.y0 + j * pl.step
+        sq = sh.square((x, y - 256.0, x + 512.0, y + 256.0), 2.0)
+        piece = MW.skin(sh, sq, MW.Fine(base=8.0)) if kind == "volcano" else MW.glacier(sh, sq, 4.0)
+        cut = (sq.wall > 0.5) if kind == "volcano" else (sq.cover["ice"] > 0.5)
+        assert cut[:, 0].any(), kind                             # (the case is there at all)
+        u = piece.under
+        assert max(u[0].max(), u[-1].max(), u[:, 0].max(), u[:, -1].max()) == 0.0, kind
