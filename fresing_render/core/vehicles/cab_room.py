@@ -780,7 +780,9 @@ def fields(sp: dict, shelf: Optional[Shelf] = None) -> tuple:
                 fam.setdefault(m.choice, m)
         if len(fam) > 1:
             out.append(Field(i, label, (Option(STANDARD, "Standard", 10.0), *(Option(k, FAMILIES.get(k, m.label), 0.0) for k, m in fam.items())), True, GROUP))
-            m = fam.get(sp.get(i))
+            # A saved choice reaches this lookup before the layout validates its type.
+            choice = sp.get(i)
+            m = fam.get(choice) if isinstance(choice, str) else None
             out += [replace(f, id=f"{i}_{f.id}", group=GROUP) for f in m.fields] if m else []
     return tuple(out)
 

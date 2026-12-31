@@ -1,4 +1,6 @@
 """1017b2 · seat options, attachments, stops and occupant space."""
+import json
+
 import bpy  # noqa: F401
 import numpy as np
 import pytest
@@ -35,6 +37,16 @@ def named(ps, label):
 def tree(p):
     from mathutils.bvhtree import BVHTree
     return BVHTree.FromPolygons(p.V.tolist(), p.T.tolist(), all_triangles=True)
+
+
+def test_malformed_seat_choices_are_reported_on_read():
+    saved = json.loads(spec.write(spec.new("truck", design="truck_town", seed=3)))
+    for slot in (*FRONT, CREW):
+        for bad in (["comfort_seat"], {"cover": "sand"}):
+            sp = spec.read(json.dumps({**saved, slot: bad}))
+            assert spec.problems(sp)
+            assert truck_frame.FRAME.layout(sp).one(slot) == room.STANDARD
+            assert not any(f.id.startswith(slot + "_") for f in room.fields(sp))
 
 
 def test_choices_round_trip_and_moving_chain():
