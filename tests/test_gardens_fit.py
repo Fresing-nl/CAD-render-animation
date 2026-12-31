@@ -1,4 +1,6 @@
 """1015g. Exercise the real catalogues together, including the final contact planes."""
+
+SECS = 61      # until a run has recorded it (task 1022)
 import json
 
 import bpy  # noqa: F401  the yard's lettering uses mathutils

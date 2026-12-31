@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+SECS = 97      # until a run has recorded it (task 1022)
+
 import ast
 import json
 from pathlib import Path

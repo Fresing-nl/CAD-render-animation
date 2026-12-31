@@ -1,4 +1,6 @@
 """1031c. Check the names used by both planners against the real drawing callbacks."""
+
+SECS = 14      # until a run has recorded it (task 1022)
 import json
 
 import bpy  # noqa: F401

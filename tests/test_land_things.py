@@ -1,5 +1,7 @@
 """Public contract for the land families, 1028b."""
 
+SECS = 167      # until a run has recorded it (task 1022)
+
 import itertools
 import json
 

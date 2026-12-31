@@ -1,6 +1,8 @@
 """1015e independent tests. Use projections of convex footprints to catch even a
 thin path through an object. None of the planner's clipping code is used here."""
 
+SECS = 12      # until a run has recorded it (task 1022)
+
 import json
 import math
 import sys

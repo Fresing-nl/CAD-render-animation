@@ -186,8 +186,8 @@ took 118.28 s for 3,298. Other tests shared the four CPU cores. Each column give
 | Update the view layer | 1,671.1 | 2,940.1 |
 | Finish sky, sea and cameras | 1,860.0 | 3,144.6 |
 
-The first large difference appears in
-`place_fit.work_out` under “streets”, where the planner also builds the garden shapes. In a separate run without Blender,
+The first large difference appears in `place_fit.work_out` under “streets”, where the planner also builds the garden
+shapes. In a separate run without Blender,
 the peak went from 322.5 MiB just before the first `extra_pieces.shape` call to 1,040.5 MiB by the start of “water”.
 On main it stayed at 319.9 MiB through that loop.
 
@@ -218,9 +218,16 @@ Regenerated the shared records. Both PC checks passed in Blender 5.2.3 on Linux 
 found 108 gardens, 45 with a shed. The street and land check found 250 things including 46 cars and 41 lamps.
 The `real_place_pieces` tour stop passed its Go and check test.
 
-**For the lead** check the second full run on `task/1031c-gardens-and-streets`. This workspace permits Git over HTTPS
-but blocks the GitHub Actions and releases APIs. No Windows, GPU or live map test here. The train owns version and tour
-stamps. Once green, use `--also 1015c,1015d,1015e,1015f,1015g,1028a,1028b`. This worker did not queue or merge into main.
+After the merge, the full-run timing check named 12 new files. `ci_status.py --time` ran all 978 tests successfully
+and recorded 2 to 192 seconds per file. The timing check now finds no missing time on this branch. Its remaining
+warnings concern files already on main. Another 49 planner and scene tests passed, including changing one fence,
+moving a lamp, saving, reopening, rebuilding and removing the place.
+
+The local precheck passed in full mode with 174 jobs planned. The timing check was also called with the branch
+name and `[full run]`, as it is on GitHub.
+
+**For the lead** the second full run is on `task/1031c-gardens-and-streets`. No local Windows, GPU or live map test.
+The train owns version and tour stamps. Once green, use `--also 1015c,1015d,1015e,1015f,1015g,1028a,1028b`. This worker did not queue or merge into main.
 
 **Model and effort** requested GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex and does not expose
 the picker variant or effort. High was appropriate for the geometry and compatibility checks. No subagents.

@@ -1,5 +1,7 @@
 # 1031c – Gardens, yards, fences and street things in one
 
+31 Dec 17:54 UTC · All 978 tests in 12 timed files and 49 more checks passed. The local precheck passed with 174 jobs planned. [Full run on GitHub](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1031c-gardens-and-streets). The lead handles the queue.
+
 31 Dec 17:48 UTC · Both Blender PC checks and the garden tour stop passed. The village peaked at 3,145 MiB just before the last ground refresh. [Step figures for 1020l](../../1031-the-finished-ones-brought-together.md#1031c--gardens-yards-fences-and-street-things-in-one-31-dec-2026). Next are the last two timings and precheck.
 
 31 Dec 17:38 UTC · Brought in main 0.2.752. The tour and PC check keep their release dates and the old dry stone wall example. Timing the 12 new test files and measuring peak memory at each village step.

@@ -1,4 +1,6 @@
 """1015e. All plots invented. Metres."""
+
+SECS = 2      # until a run has recorded it (task 1022)
 import json
 import math
 

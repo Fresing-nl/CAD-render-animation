@@ -1,5 +1,7 @@
 """Street collection coverage and the 1015c placement and rendering contract."""
 
+SECS = 63      # until a run has recorded it (task 1022)
+
 import json
 
 import bpy

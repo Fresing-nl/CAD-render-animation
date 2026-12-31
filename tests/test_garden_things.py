@@ -1,6 +1,8 @@
 """Things for gardens (task 1015c), no scene: every thing in every choice draws at the three levels within its limits and its size."""
 from __future__ import annotations
 
+SECS = 91      # until a run has recorded it (task 1022)
+
 import itertools
 import json
 

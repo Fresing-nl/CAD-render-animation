@@ -1,6 +1,8 @@
 """Things for gardens (task 1015c) in a Blender scene: one mesh used many times, changing, taking one out of many, what 2,000 of them cost."""
 from __future__ import annotations
 
+SECS = 80      # until a run has recorded it (task 1022)
+
 import json
 import math
 import sys

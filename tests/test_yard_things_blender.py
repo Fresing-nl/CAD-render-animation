@@ -1,6 +1,8 @@
 """Things for quays, ports and yards (task 1015d) in a Blender scene: one mesh used many times, changing, taking one out, what 2,000 of them cost."""
 from __future__ import annotations
 
+SECS = 48      # until a run has recorded it (task 1022)
+
 import math
 import sys
 import time

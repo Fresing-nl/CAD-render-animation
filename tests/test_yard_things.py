@@ -1,6 +1,8 @@
 """Things for quays, ports and yards (task 1015d): every one in every choice against its limits, its size and the ground it stands on."""
 from __future__ import annotations
 
+SECS = 192      # until a run has recorded it (task 1022)
+
 import itertools
 import json
 

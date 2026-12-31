@@ -1,4 +1,6 @@
 """1015e. Verify working space using the exported polygons."""
+
+SECS = 4      # until a run has recorded it (task 1022)
 import json
 
 import pytest
