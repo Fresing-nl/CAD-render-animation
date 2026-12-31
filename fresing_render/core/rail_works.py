@@ -285,8 +285,10 @@ class Site:
         if self.kind.group == "bridge":
             s = z - self.under(self.span or self.length) - FREE
             rise = np.maximum(off - self.beside - 0.6, 0.0) / cut
-            slope = np.maximum(s - into / fill, np.minimum(H, s)) if not getattr(self.make, "STEEP", False) else np.minimum(H, s)     # (an arch's end is a wall)
-            new = np.minimum(out, slope + rise)
+            new = np.minimum(H, s + rise)                  # the land as it was, dug away where the train or the beams need it: nothing of the dam stays beside the bridge
+            if not upright(self.kind.id):                  # (else its end is a wall down to the ground)
+                new = np.maximum(new, s - into / fill)
+            new = np.minimum(out, new)
             return np.where(on, new, out)
         from . import terrain as T
         fade = T.smoothstep(reach, reach - 3.0, d)
@@ -521,6 +523,12 @@ def soffit(site: Site, u, at) -> np.ndarray:
     return f(site, u, at) if f is not None else np.full(u.shape, site.under())
 
 
+def upright(kind: str) -> bool:
+    """A bridge that ends in walls down to the ground, not on the dam's slope."""
+    k = WK.BRIDGE.get(kind)
+    return getattr(k, "STEEP", False) or getattr(k, "UPRIGHT", False)
+
+
 def cannot(site: Site, busy=(), hard: bool = False) -> str:
     """Why this kind cannot stand here, in a sentence ("" = it can). ``hard``: only what no such bridge can carry, which is refused."""
     k = site.kind
@@ -598,7 +606,7 @@ def extent(w: N.Worked, kind: str, tid: str, m: float, ground=None, busy=None) -
                 near = [r for r in parts if s[r[0]] - 20.0 <= m <= s[r[-1]] + 20.0]
                 if near:                                   # over what lies there, with room for the slopes at both ends
                     r = min(near, key=lambda r: abs(0.5 * (s[r[0]] + s[r[-1]]) - m))
-                    pad = [2.0 + SLOPE * max(float(z[j] - f - g[j]) - 1.2, 0.0) for j in (r[0], r[-1])]
+                    pad = [2.0 + SLOPE * max(float(z[j] - f - g[j]) - 1.2, 0.0) if not hasattr(WK.BRIDGE[k.id], "UPRIGHT") else 4.0 for j in (r[0], r[-1])]
                     a, b = float(s[r[0]]) - pad[0], float(s[r[-1]]) + pad[1]
                     more = 0.5 * max(k.least - (b - a), 0.0)
                     return _inside(t, a - more, b + more)

@@ -8,6 +8,7 @@ pier – in water."""
 from __future__ import annotations
 
 import math
+import zlib
 
 import numpy as np
 
@@ -22,7 +23,7 @@ SHARES = {                       # thing: (few, usual, many) %
     "refuge": (25, 60, 90), "stairs": (25, 65, 90), "trough": (45, 85, 100), "drains": (30, 75, 95), "plates": (35, 75, 95), "fence": (45, 85, 100), "noise": (8, 25, 60),
     "guard": (20, 55, 90), "ivy": (20, 55, 90), "bushes": (30, 75, 100), "stones": (35, 70, 95), "reeds": (40, 80, 100), "marks": (5, 30, 65), "cabinet": (25, 60, 90), "net": (5, 35, 60),
 }
-MUCH = {"few": 0.4, "usual": 1.0, "many": 1.9}
+MUCH = {"few": 0.4, "usual": 1.0, "many": 2.6}
 RAILED = ("concrete", "beams", "concrete_arch", "stayed")           # their edge is a concrete walkway with a railing
 
 
@@ -38,10 +39,11 @@ class _Put:
         self.tracks = list(s.w.tracks.values())
 
     def rng(self, what, i=0):
-        return np.random.default_rng([self.seed, sum(map(ord, what)), i])
+        return np.random.default_rng([self.seed, zlib.crc32(what.encode()), i])
 
     def there(self, what, i=0) -> bool:
-        return self.rng(what, i).random() * 100.0 < SHARES[what][self.level]
+        """Drawn once per work and spread evenly over its places: 65 in 100 is two in three of its corners, never none by bad luck."""
+        return (self.rng(what).random() + 0.6180340 * i) % 1.0 * 100.0 < SHARES[what][self.level]
 
     def free(self, P, tracks=2.6, water=True) -> np.ndarray:
         """Where nothing else is: (n, 2) places no road, no track and – ``water`` – no water covers."""
@@ -348,17 +350,17 @@ def _corner(q, u, way, sg, j, masonry):
             mesh_fence(m, P[:k], q.ground, r)
     if q.there("bushes", j):
         n = max(1, int(round(r.uniform(3, 6) * q.much)))
-        x, y = r.uniform(0.6, 11.0, n), s.half + 1.6 + r.random(n) * max(RW.SLOPE * abs(high) + 1.5, 3.0)
+        x, y, wide = r.uniform(0.6, 15.0, 48), s.half + 1.6 + r.random(48) * max(RW.SLOPE * abs(high) + 1.5, 3.0), r.uniform(0.45, 1.25, 48)       # (always as many drawn: More only adds)
         P = base[:2] + out[:2] * y[:, None] + back[:2] * x[:, None]
-        for c in P[q.free(P, 4.2)]:
-            bush(m, np.array([*c, float(q.h([c])[0])]), r.uniform(0.45, 1.15), r, 0.25 * r.random())
+        for i in np.flatnonzero(q.free(P, 4.2))[:n]:
+            bush(m, np.array([*P[i], float(q.h([P[i]])[0])]), wide[i], q.rng("bush", 100 * j + int(i)), 0.25 * r.random())
     if q.there("stones", j) and high > 0.8:
         n = int(26 * q.much)
         x, y = -r.uniform(0.2, 4.5, n), r.uniform(-1.5, max(RW.SLOPE * high * 0.55, 2.0), n)       # on the slope under the bridge's edge
         P = base[:2] + out[:2] * (s.beside * 0.7 + y)[:, None] + back[:2] * x[:, None]
         P = P[q.free(P)]
         z = q.h(P)
-        ok = z < f - 0.4 if not masonry else np.zeros(len(z), bool)
+        ok = z < f - 0.4 if not RW.upright(s.kind.id) else np.zeros(len(z), bool)
         stones(m, np.column_stack([P, z])[ok], r.uniform(0.09, 0.26, int(ok.sum())), r)
 
 
@@ -395,7 +397,7 @@ def _end_wall(q, u, way, i, masonry):
 
 
 def _piers(q):
-    """On and round the piers: paint, a height plate over a road, blocks that keep cars off, stones where water runs."""
+    """On and round the piers: paint, bushes, a height board over a road, stones where water runs."""
     m, s = q.m, q.s
     if s.kind.id in ("trestle", "culvert"):
         return
@@ -432,9 +434,11 @@ def _piers(q):
                     marks(m, np.array([*(o + left * 0.5 * (y0 + y1) + t * sd * (0.5 * thick + 0.052))[:2], low]), left, t * sd, w_, r.uniform(0.9, 1.5), r)
         if high > 2.0 and q.there("bushes", 20 + i):
             for sd in (1.0, -1.0)[: 1 + (q.level > 0)]:
-                c = (o + left * ((y1 + 0.9) if sd > 0 else (y0 - 0.9)) + t * r.uniform(-1.2, 1.2))[:2]
-                if q.free([c], 3.4)[0] and sd * r.random() > -0.6:
-                    bush(m, np.array([*c, float(q.h([c])[0])]), r.uniform(0.35, 0.8), r, 0.2)
+                for _k in range((1, 2, 4)[q.level]):
+                    d = r.uniform(0.7, 1.2 + 0.7 * q.level)
+                    c = (o + left * ((y1 + d) if sd > 0 else (y0 - d)) + t * r.uniform(-1.6, 1.6))[:2]
+                    if q.free([c], 3.4)[0]:
+                        bush(m, np.array([*c, float(q.h([c])[0])]), r.uniform(0.35, 0.8 + 0.2 * q.level), r, 0.2)
     roads = [x for x in RW.crossed(s, q.things) if x[3] == "road"]
     for k, (x0, x1, zr, _w, _f) in enumerate(roads):          # how high a car may be, on both faces of the bridge
         if not q.there("plates", 30 + k):
@@ -453,16 +457,24 @@ def _piers(q):
             else:
                 continue
             c = np.array([*(o + left * yy)[:2], hz])
-            plate(m, c, t, left * sg, 0.62, 0.40, 3)
-            for v in np.arange(-2.6, 2.61, 0.52):             # a row of yellow and black along its lower edge
-                if abs(v) > 0.45:
-                    b = c + t * v + Z * 0.0
-                    kk = int(round((v + 2.6) / 0.52)) % 2
-                    _flat_plate(m, b, t, left * sg, 0.52, 0.22, 0 if kk else 1)
+            _height_board(m, c, t, left * sg, 5.4 if not getattr(s.make, "STEEP", False) else 2.6)
 
 
-def _flat_plate(m, c, along, normal, w, h, k):
-    V = np.array([c + along * w * a + Z * h * b + normal * 0.004 for a, b in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))])
+def _height_board(m, c, along, normal, wide):
+    """One long yellow board with black slanting bars, a white plate for the height on its middle."""
+    m.boxes([c], along * 0.5 * wide, normal * 0.012, Z * 0.13, "zinc")
+    c = c + normal * 0.0115
+    _flat_plate(m, c, along, normal, wide - 0.02, 0.24, 0)
+    k = max(1, int(wide / 0.62))
+    for i in range(k):
+        v = (i - 0.5 * (k - 1)) * (wide - 0.35) / k
+        if abs(v) > 0.40:
+            _flat_plate(m, c + along * v + normal * 0.002, along, normal, 0.24, 0.24, 1, slant=0.22 if v > 0 else -0.22)
+    plate(m, c + normal * 0.012, along, normal, 0.62, 0.40, 3)
+
+
+def _flat_plate(m, c, along, normal, w, h, k, slant=0.0):
+    V = np.array([c + along * (w * a + slant * b) + Z * h * b + normal * 0.004 for a, b in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))])
     t = float(np.cross(V[1] - V[0], V[2] - V[0]) @ normal) < 0
     m.add(V, [np.array([[3, 2, 1, 0] if t else [0, 1, 2, 3]])], "sign", np.tile([0.0, 0.0, 0.1 * k], (4, 1)), np.zeros(4), closed=False)
 
@@ -600,6 +612,8 @@ def _mouth(q, e):
         ok = q.free(P, 4.3)
         for c in P[ok]:
             bush(m, np.array([*c, float(q.h([c])[0])]), r.uniform(0.4, 1.1), r, 0.25 * r.random())
+    if q.there("net", e.i) and e.kind in ("rock", "gallery", "stone"):
+        _catch_net(q, e, r)
     if q.there("stones", e.i) and e.kind not in ("ramp", "gallery"):
         n = int(22 * q.much)
         x, side_ = r.uniform(max(e.front, fr) + 0.4, e.front + 14.0, n), np.where(r.random(n) < 0.5, 1.0, -1.0)
@@ -609,3 +623,25 @@ def _mouth(q, e):
         P = p[:, :2] + nn * y[:, None]
         P = P[q.free(P, 3.45)]
         stones(m, np.column_stack([P, q.h(P)]), r.uniform(0.05, 0.19, len(P)), r)
+
+
+def _catch_net(q, e, r):
+    """Steel posts with a net across the slope over the mouth: it catches stones that come down."""
+    m = q.m
+    y = np.arange(e.W - 5.0, e.E + 5.01, 3.6)
+    P = np.array([e.put(v, 0.0, -1.6)[:2] for v in y])
+    z = q.h(P)
+    ok = z > e.o[2] + e.T + 0.2
+    if ok.sum() < 3:
+        return
+    o = np.column_stack([P, z])[ok]
+    top = o + e.t * 0.55 + Z * 1.75
+    m.bars(o - Z * 0.5 - e.t * 0.14, top, i_beam(0.10, 0.12, 0.010, 0.007), e.left, "zinc")
+    m.bars(top, o - e.t * 2.4 + Z * (q.h((o - e.t * 2.4)[:, :2]) - o[:, 2])[:, None], tube(0.012, 6), Z, "zinc")
+    f = np.linspace(0.06, 1.0, 14)
+    for w in f:
+        x = o + (top - o) * w
+        m.bars(x[:-1], x[1:], tube(0.0035 if w < 1.0 else 0.010, 6), Z, "zinc")
+    k = np.linspace(0.0, len(o) - 1.0, int(np.linalg.norm(o[-1] - o[0]) / 0.14))
+    a, b = (np.stack([np.interp(k, np.arange(len(o)), v[:, i]) for i in range(3)], 1) for v in (o, top))
+    m.bars(a + Z * 0.05, b, tube(0.0035, 6), e.left, "zinc")

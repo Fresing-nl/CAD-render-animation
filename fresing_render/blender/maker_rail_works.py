@@ -133,6 +133,8 @@ def fits(scene, tid: str, m: float, stretch=None) -> tuple:
     a, b = stretch if stretch is not None else RW.extent(w, "concrete", tid, m, M.ground(scene), RWB.busy(scene, tid, w))
     got = FT.bridge(w, tid, a, b, lambda s: RWB.things(scene, s, w), ground, RWB.step(scene))
     more = dict(got.settings)
+    if stretch is None and RW.upright(got.kind) and hasattr(WK.BRIDGE[got.kind], "UPRIGHT"):
+        a, b = RW.extent(w, got.kind, tid, m, M.ground(scene), RWB.busy(scene, tid, w))
     return got.kind, (more.pop("a", a), more.pop("b", b)), more, got.why
 
 

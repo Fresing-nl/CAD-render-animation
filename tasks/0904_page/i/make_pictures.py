@@ -208,7 +208,112 @@ def mouth(kind):
     shot("mouth_" + kind, (x - away - 6.0, -5.5, z + 2.0), (x, 0.0, z + 3.9), 25)
 
 
-MORE = {}
+def plants(rows):
+    """[(kind, x, y, radius)] painted with the app's own plants."""
+    from fresing_render.blender import maker_scatter as MS
+    sc, ids = bpy.context.scene, {}
+    for kind, x, y, r in rows:
+        if kind not in ids:
+            ids[kind] = MS.add_layer(sc, kind).id
+        MS.paint(sc, ids[kind], x, y, r)
+
+
+def old_town():
+    """An old line on a dam through a town: brick arches over one street, a low steel bridge over the next."""
+    sc = bpy.context.scene
+    ground(lambda x, y: 0.4 * rolls(x, y), 300.0, 200.0)
+    road(0.0)
+    road(46.0, "road")
+    tracks(8.2, 2, half=145.0)
+    add("brick_arch", 0.0, stretch=(-30.0, 16.0), span=15.0, stuff="many", care="old")
+    add("half_through", 46.0, stretch=(33.0, 61.0), span=28.0, look="green", stuff="many", care="old")
+    plants([("broadleaf", -40, 34, 14), ("broadleaf", 20, 42, 12), ("broadleaf", 78, 30, 14), ("broadleaf", -55, -30, 12), ("bush", 24, -16, 5), ("bush", -26, -20, 6), ("grass", 10, -28, 24)])
+    light(sc, "tunnel")
+    shot("old_town", (15.5, -31.0), (3.0, 0.0, 4.4), 24, (False, True))
+    shot("old_town_steel", (40.0, -25.0), (47.0, 0.0, 5.0), 26)
+
+
+def high_valley():
+    """A mountain line: out of the hill through cut stone, straight onto many arches over a river."""
+    sc = bpy.context.scene
+    f = lambda x, y: (-21.0 * np.exp(-0.7 * ((x - 45.0) / 58.0) ** 4) + 20.0 * np.exp(-((x + 95.0) / 52.0) ** 4) * np.clip(1.0 - (np.abs(y) / 96.0) ** 3, 0.0, 1.0) + 1.6 * rolls(x, y))    # noqa: E731
+    ground(f, 360.0, 210.0)
+    river(8.0, deep=1.5, x0=45.0)
+    tracks(1.4, 2, half=170.0)
+    add("tunnel", -95.0, mouth="stone", look="stone", stuff="many", care="used")
+    add("viaduct", 45.0, stretch=(-22.0, 112.0), stuff="many", care="used")
+    plants([("conifer", -60, 45, 22), ("conifer", -20, 58, 18), ("conifer", 110, 45, 20), ("conifer", 60, 70, 18), ("broadleaf", 20, 30, 10), ("broadleaf", 80, 30, 12), ("bush", 0, -28, 10), ("bush", 78, -26, 10),
+            ("grass", 40, -40, 26), ("boulder", 40, -20, 8)])
+    light(sc, "viaduct")
+    shot("high_valley", (92.0, -66.0, -6.0), (18.0, 0.0, -6.5), 23)
+
+
+def wide_water():
+    """A main line of today over wide water: one long lattice span, a round road bridge beside it left out."""
+    sc = bpy.context.scene
+    ground(dip(6.0, 62.0, 6), 380.0, 220.0)
+    river(44.0, deep=1.8)
+    tracks(2.8, 2, half=180.0)
+    add("warren", 0.0, stretch=(-54.0, 54.0), span=108.0, look="grey", stuff="many", care="used")
+    wires("de_main")
+    plants([("broadleaf", -84, 40, 18), ("broadleaf", 88, 36, 16), ("broadleaf", 60, 60, 14), ("bush", 66, -24, 9), ("bush", -66, -20, 9), ("grass", 74, -34, 18)])
+    light(sc, "warren")
+    shot("wide_water", (76.0, -44.0), (10.0, 0.0, 4.5), 24)
+    # from the driver's seat of a passing train
+    t = _train(-90.0, -2.0, -40.0, 2.75, 2.8)
+    shot("train_bridge", *t, 24)
+
+
+def new_line():
+    """A fast new line: a hood before the tunnel, a concrete bridge over a road."""
+    sc = bpy.context.scene
+    f = lambda x, y: -6.6 * np.clip((x + 20.0) / 30.0, 0.0, 1.0) + 19.0 * np.exp(-((x + 105.0) / 52.0) ** 4) * np.clip(1.0 - (np.abs(y) / 96.0) ** 3, 0.0, 1.0) + 0.6 * rolls(x, y)      # noqa: E731
+    ground(f, 380.0, 210.0)
+    road(62.0, "road")
+    tracks(1.2, 2, half=180.0, use="high_speed")
+    add("tunnel", -105.0, mouth="hood", stuff="many", care="fresh")
+    add("concrete", 62.0, stretch=(4.0, 116.0), span=28.0, stuff="many", care="fresh")
+    wires("nl_fast")
+    plants([("broadleaf", 20, 46, 14), ("broadleaf", 110, 44, 16), ("conifer", -70, 60, 18), ("conifer", -40, 70, 14), ("bush", 34, -22, 7), ("bush", 92, -22, 7), ("grass", 74, -30, 22)])
+    light(sc, "concrete")
+    shot("new_line", (88.0, -46.0), (32.0, 0.0, -1.0), 23)
+    shot("train_tunnel", *_train(-22.0, -2.0, -62.0, 3.0, 1.2), 26)
+
+
+def _train(x, y, to, up, z):
+    """The eye of a driver ``up`` m over the rails, looking along the track."""
+    return (x, y - 0.35, z + up), (to, y + 0.6, z + up - 0.35)
+
+
+def care():
+    """The same bridge freshly done up, used and old."""
+    from fresing_render.blender import maker_rail_works as K
+    sc = bpy.context.scene
+    ground(dip(7.0, 34.0, 4), 260.0, 190.0)
+    river(7.0, deep=1.4)
+    tracks(1.8, 2, half=125.0)
+    wid = add("girder", 0.0, look="green")
+    light(sc, "girder")
+    for c in ("fresh", "used", "old"):
+        K.change(sc, wid, care=c)
+        shot("care_" + c, (17.0, -17.0), (3.5, 0.0, -2.0), 28)
+
+
+def amount():
+    """The same bridge with few, the usual and many things round it."""
+    from fresing_render.blender import maker_rail_works as K
+    sc = bpy.context.scene
+    ground(lambda x, y: 0.4 * rolls(x, y), 260.0, 190.0)
+    road()
+    tracks(7.2, 2, half=125.0)
+    wid = add("concrete", 0.0, stretch=(-42.0, 42.0))
+    light(sc, "concrete")
+    for c in ("few", "usual", "many"):
+        K.change(sc, wid, stuff=c)
+        shot("amount_" + c, (56.0, -30.0), (36.0, -2.0, 3.0), 23)
+
+
+MORE = {f.__name__: f for f in (old_town, high_valley, wide_water, new_line, care, amount)}
 
 
 def main(argv):

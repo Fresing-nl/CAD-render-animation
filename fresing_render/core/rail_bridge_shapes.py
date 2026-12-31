@@ -299,6 +299,8 @@ def abutment(m, s, u, way, ground, under):
     if s.deck == "timber":                                 # it holds the last stones before the open timbers
         block(r_ - 0.20, r_, W, E, down - 0.05, z - 0.22, "concrete")
     s_ = z - under - RW.FREE
+    if getattr(s.make, "UPRIGHT", False):                  # the dam's slopes fall beside a wall that reaches the ground
+        s_ = min(s_, float(np.median(g)) + 0.15)
     fall = max(zw - s_, 0.6)
     for e, sg in ((E, 1.0), (W, -1.0)):                    # shoulders
         out = RW.SLOPE * fall

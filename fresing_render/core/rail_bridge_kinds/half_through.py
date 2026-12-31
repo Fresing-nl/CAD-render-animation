@@ -10,6 +10,7 @@ KIND = Kind("half_through", "Track between two girders", "Two high steel walls c
             decks=("ballast", "timber"), years=(1890, 9999), countries=("uk", "nl", "de"), for_what=("road", "track"), posts="past")
 WIDER = 0.62
 FLOOR = 0.52
+UPRIGHT = True                    # its ends are high walls: it stands where there is no room for slopes
 
 
 def beam(s, span):
