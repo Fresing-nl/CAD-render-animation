@@ -91,3 +91,22 @@ The assignment says **GPT-6.3 Astra · High**. This Codex session identifies its
 **Scope.** The Drive test uses a second moored model to retain an outline on terrain. The separate outline exclusion in 1011c point 5 remains. With no outline this task keeps a ticked ship local. Flood water inside the hull belongs to 1026a. The pictures cover the repaired departures and stop. No full movie or GPU comparison.
 
 **Checks.** 96 distinct tests passed locally across focused runs. The 86 in wake nodes, wake app, wake waves and the two moving-water hull suites took 918.77 s. The additional shared-window test, five harbour/wake tests, one Drive test and three tour checks passed separately. The guide built. The combined tour reference was regenerated. The saved-field check passed after recording 0838d's two mesh attributes `fr_wr` and `fr_wz` as derived. Local checks for tasks, groups, counts, functions, compatibility and pending version stamps gave no errors. The last push requests one [full run]. GitHub Actions status is unavailable in this workspace. The lead has the branch for review, queue and merge.
+
+#### 31 December – follow-up on run 52857948648
+
+**Detailed sea.** Repeated the failure in `test_sea_in_place`. On the first Hs edit the last two node groups swapped places. Wake waves and Water's edge both tried to be last. The wake builders now use 1026d's order. `core/sea_order.py`, `blender/wake_waves.py` and `blender/wake_fast.py` match 1026d at `74a6db4b0` byte for byte. The original identity and read-count checks stay. The test also requires Wake waves before Water's edge before the first edit.
+
+**The ten-minute PC check.** Reconstructed the first PC piece from the branch's full plan. It held only `tour.make_3`. I timed that line locally to completion under Blender 5.2.3 as a Python module. It took **1,099.7 s**, including 562.3 s to create its 36 projects. All 62 stops worked. The two moving-water plans for the tracked machine on the beach took 5.74 s together. The check never called `wake.mapped` for a hull. The harbour handover cannot account for this overrun.
+
+The six lines still cover all 368 stops in order, once each, including every project's build. The new boundaries at Sea cable and Drums separate the beach crossing, the big ships and the cable lessons. The coverage test now calls the real split and caught all three together before the change. The planner reserves a separate PC piece for each changed line. Previously it would have put 49 other lines with part 2 and 18 with part 4 based on the old timings. No change to the ten-minute limit or recorded history. The full plan here went from 164 to 165 jobs, one more on Linux. Its estimated duration stayed at 10.0 minutes.
+
+| PC line | Stops | Projects | Build, s | Whole line, s |
+| --- | --- | ---: | ---: | ---: |
+| tour.make_2 | 62–147 | 39 | 223.4 | 508.2 |
+| tour.make_3 | 148–174 | 13 | 251.4 | 553.7 |
+| tour.make_4, shared machine | 175–245 | 35 | 422.9 | 628.3 |
+| tour.make_4, alone | 175–245 | 35 | 288.3 | 489.1 |
+
+All three lines finished with every check OK. Wall times are single measurements on a four-CPU Linux workspace. Other Blender processes shared the machine during the original run and the first pass of each revised line. Part 4 exceeded 600 s on that pass. I repeated it alone, as each PC piece runs sequentially on its runner. The local PC runner let the longer lines finish so I could see their results. Timing on GitHub remains to be checked in the combined run.
+
+**Verification.** 20 distinct local tests passed. These include the full `test_sea_in_place` file, the two 1026d order tests and its 25 kn sync, Undo and reopen test, both PC reference tests and four checks of the plan and coverage. I fetched main at `f31b5372e` and followed the lead's answer. Every follow-up push carries `[skip ci]`. No separate run, queue or merge.
