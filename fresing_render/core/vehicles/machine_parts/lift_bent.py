@@ -100,7 +100,7 @@ def way_up(P, zr) -> dict:
     piv, foot, r = q["pivot"], q["foot"], lambda x, z: (round(x, 4), S.side_of(s), round(z, 4))                                              # noqa: E731
     if a["kind"] == "one":
         A, t, up = q["base"][0], q["tower"][0], a["h"] / 2 + .042
-        return {"root": r(A[0] + ONE[0], A[1] + ONE[1]), "first": (r(A[0] - ONE[5], A[1] + up), r(t[0] + .12, A[1] + up)), "in": r(t[0] - .05, t[1] + .26), "out": r(piv[0] + .01, piv[1] - .12), "back": (round(piv[0] + .01, 4), -round(a["tb"] + .058, 4), round(piv[1] - .12, 4))}
+        return {"root": r(A[0] + ONE[0], A[1] + ONE[1]), "first": (r(A[0] - ONE[5], A[1] + up), r(t[0] + .12, A[1] + up)), "in": r(t[0] - .02, t[1] + .28), "out": r(piv[0] + .01, piv[1] - .12), "back": (round(piv[0] + .01, 4), -round(a["tb"] + .058, 4), round(piv[1] - .12, 4))}
     B, k1, k2, b = q["base"][1], q["knee"][1], q["knee"][2], q["tower"][1]
     return {"root": r(B[0] + .02, max(zr + .14, over_weight(P, B[0]) + .055)), "first": (r(B[0] + OFF, B[1]), r(k1[0] - OFF, B[1])), "second": (r(b[0] + OFF, b[1]), r(k2[0] - OFF, b[1])), "in": r(foot[0] + a["inlet"][0], foot[1] + a["inlet"][1]), "out": r(b[0] - .06, piv[1] + .005), "back": (round(piv[0] - .01, 4), -S.side_of(s), round(piv[1] - .17, 4))}
 
@@ -111,7 +111,7 @@ def lines_up(P, base, zr) -> list:
     tie = lambda i, name, on, a, da, b, db, slack=1.06 if two else ONE[4]: S.tied(i, name, on, a, da, b, db, .008, slack)                                # noqa: E731
     f0, f1 = W["first"]
     if not two:
-        return [tie("riser_hose", "Hoses to the lower arm", base, (base, W["root"]), (ONE[2], 0, 1), ("riser", f0), (1, 0, ONE[3])), tie("tower_hose", "Hoses to the riser's head", "riser", ("riser", f1), (-1, 0, .3), ("lift_tower", W["in"]), (0, 0, -1), .95)]
+        return [tie("riser_hose", "Hoses to the lower arm", base, (base, W["root"]), (ONE[2], 0, 1), ("riser", f0), (1, 0, ONE[3])), tie("tower_hose", "Hoses to the riser's head", "riser", ("riser", f1), (-1, 0, .15), ("lift_tower", W["in"]), (-.3, 0, -1), 1.0)]
     s0, s1 = W["second"]
     return [tie("riser_hose", "Hoses to the lower arm", base, (base, W["root"]), (-.4, 0, 1), ("riser_bar", f0), (-1, 0, 0)), tie("knee_hose", "Hoses over the knuckle", "riser_bar", ("riser_bar", f1), (1, 0, 0), ("riser_2_bar", s1), (1, 0, 0)),
             tie("tower_hose", "Hoses to the riser's head", "riser_2_bar", ("riser_2_bar", s0), (-1, 0, 0), ("lift_tower", W["in"]), (-1, 0, .1), 1.12)]
@@ -240,7 +240,7 @@ def tower(m, v):
     m.box(-.1, .1, (y1 + tb) / 2, min(foot[1], b[1]), top, (y1 - tb) / 2)
     if m.near:                                                               # its fittings: the riser's hoses end, the boom's begin; two pipes between them
         one = a["kind"] == "one"
-        i, u = ((-.05, .26), (piv[0] + .01, piv[1] - .12)) if one else ((foot[0] + a["inlet"][0], foot[1] + a["inlet"][1]), (b[0] - .06, piv[1] + .005))
+        i, u = ((-.02, .28), (piv[0] + .01, piv[1] - .12)) if one else ((foot[0] + a["inlet"][0], foot[1] + a["inlet"][1]), (b[0] - .06, piv[1] + .005))
         ys = S.side_of(s)
         S.port(m, (i[0], ys, i[1]), (0, 0, 1) if one else (1, 0, 0), tb + .008, pitch=.018)
         S.port(m, (u[0], ys, u[1]), (0, 0, 1), tb + .008, pitch=.018)

@@ -43,7 +43,7 @@ LOOKS = {
                     basket=(1.83, .76), arms=dict(kind="two", y=.335, w=.10, h=.16, bar=.235, bar_w=.045, p0=.195, p1=.402, tb=.105, x0=-1.58, x1=1.48, low=(1.17, 1.34), high=(2.04, 1.86), hi=60.0, foot=(.27, -.45), inlet=(-.22, .14), s=1.40, d=(1.20, .20)), exhaust=(-1.62, -.55), name="14 J"),
     "bent_18": look(wb=2.49, wide=2.49, top=2.54, zr=1.00, ring=-1.245, hood=[(-2.46, 1.08), (-.07, 1.08), (-.11, 2.02), (-.28, 2.16), (-.95, 2.30), (-2.30, 2.36), (-2.46, 2.22)], plan=[(-.06, .42), (-.24, .82), (-.72, 1.10), (-1.30, 1.17), (-1.85, 1.07), (-2.26, .80), (-2.46, .42)],
                     slot=(-.27, .52), skirt=(1.08, 1.40), soft=.075, press=(-1.94, -.46, 1.48, 2.02), seams=(-2.02,), pane=(-1.77, -1.37, 1.55, 1.92), chassis=(-2.84, .35, .42, .41, .92), weight=(-2.42, -2.10, 1.08, 1.19), pivot=(-2.24, 2.18), stow=-5.7, most=66.5, low=-20.0, r0=6.20, out=4.00, n=2, h=.27, w=.20, u=.12, c=.25, jib=1.50, jib_rest=-56.0,
-                    basket=(2.44, .91), arms=dict(kind="two", y=.375, w=.11, h=.18, bar=.268, bar_w=.05, p0=.222, p1=.448, tb=.128, x0=-2.30, x1=.70, low=(1.32, 1.51), high=(2.42, 2.22), hi=76.0, foot=(.02, -.50), inlet=(-.10, .07), s=1.50, d=(1.50, .20)), exhaust=(-1.90, -.62), name="18 J", yaw=90.0),
+                    basket=(2.44, .91), arms=dict(kind="two", y=.375, w=.11, h=.18, bar=.268, bar_w=.05, p0=.222, p1=.448, tb=.128, x0=-2.30, x1=.70, low=(1.32, 1.51), high=(2.42, 2.22), hi=76.0, foot=(.02, -.50), inlet=(-.10, .07), s=1.50, d=(1.50, .20)), exhaust=(-1.90, -.62), name="18 J", yaw=90.0, gap=.235),
     "straight_14": look(wb=2.46, wide=2.49, top=2.51, zr=.98, ring=-1.23, hood=[(-3.33, 1.02), (-.66, 1.02), (-.70, 1.76), (-.86, 1.85), (-1.70, 2.05), (-3.18, 2.02), (-3.33, 1.90)], plan=[(-.66, .62), (-1.00, 1.05), (-1.80, 1.10), (-3.16, 1.10), (-3.34, .88)],
                         slot=(-.30, .30), skirt=(1.02, 1.22), press=(-2.88, -.90, 1.32, 1.86), seams=(-2.96,), pane=(-2.72, -2.30, 1.43, 1.82), chassis=(-2.80, .34, .36, .42, .92), weight=(-3.30, -2.98, 1.02, 1.66), pivot=(-2.85, 2.38), stow=-17.0, most=75.0, low=-17.0, r0=6.35, out=3.45, n=2, h=.26, w=.20, jib=1.42, jib_rest=2.0,
                         basket=(2.44, .91), mast=(-3.06, -2.00), foot=(-.86, 1.30, .86), exhaust=(-2.40, -.62), name="14 S"),
@@ -126,7 +126,7 @@ def wheel(m, v):
     m.add(turned("RIM", "rim", rounded(dish, rs, 10 if m.close else 4), 64 if m.close else 40))
     hub = q * .30
     long = .5 * w - d - .012
-    m.add(turned("WHEEL HUB", "blackpaint" if not smooth else "chassis", [(0, d + long), (hub * .55, d + long), (hub * .72, d + long - .012), (hub * .78, d + .024), (hub * 1.02, d + .020), (hub * 1.02, d - .014), (0, d - .014)], 32))
+    m.add(turned("WHEEL HUB", "blackpaint" if not smooth else "chassis", [(0, d + long + .004), (hub * .32, d + long + .004), (hub * .34, d + long), (hub * .57, d + long), (hub * .72, d + long - .012), (hub * .78, d + .024), (hub * 1.02, d + .020), (hub * 1.02, d - .014), (0, d - .014)], 32))
     m.add(K.around(bolt((q * .41, d + .034 * u, 0), (0, 1, 0), .016, washer=False) if m.close else [rbox("BOLT", "zinc", (.024, .016, .024), (q * .41, d + .023, 0), 0, 0)], NUTS))
     if m.close:
         m.add(K.around([rbox("HUB BOLT", "zinc", (.013, .008, .013), (hub * .50, d + long + .003, 0), .001, 0)], 6), rbox("VALVE", "zinc" if not smooth else "rim", (.010, .040, .010), (q * .74, d + .012, 0), .002, 0) if not smooth else None)
@@ -326,8 +326,11 @@ def slide_out(m, v, x0, x1, half, z0, z1, zw, free):
     for x, e in ((0.0, x1), (-wb, x0)):
         g = 1 if x > -1 else -1
         b, a = sorted((e - g * .10, x - g * .01))
+        c, s_ = math.cos(deg(TURNS["rear"])), math.sin(deg(TURNS["rear"]))
+        most = (v.width - v.tyre_w) / 2 - v.tyre_w / 2 * c - v.tyre_r * 1.02 * s_ - .025      # so far in come the tyres as they turn
+        n0, n1, n2, n3 = (max(.03, u - max(0.0, .46 - most)) for u in (.18, .30, .42, .46))
         for q in BOTH:                                                     # two long beams from the box to the cross member
-            t = [(b, q * .18), (a, q * .30), (a, q * .46), (b, q * .42)] if g > 0 else [(b, q * .30), (a, q * .18), (a, q * .42), (b, q * .46)]
+            t = [(b, q * n0), (a, q * n1), (a, q * n3), (b, q * n2)] if g > 0 else [(b, q * n1), (a, q * n0), (a, q * n2), (b, q * n3)]
             m.add(slab("LONG BEAM", mat, rounded(t[::q], .01, 2), TOP, zw - .13, zw + .15, .008))
         y = min(free - .16, .74)
         steer = steered(v)[0 if x > -1 else 1]
@@ -532,6 +535,9 @@ def hoods(m, v, P):
     long = 0.0 if s.square else .20
     side_o, plan_o, front_o = eased(side, sr, long, seg), eased(whole(plan), .05 if s.square else .34, long, seg), front
     lo, hi = P.y(s.slot[0]), P.y(s.slot[1])
+    if s.mast:                                                               # on a narrow one still room for the bundles beside the boom
+        hi = max(hi, V.side_of(s) + .045)
+        lo = min(lo, -hi)
     n0 = len(m.parts)
     r = .012 if s.square else .060
     big = max(zip(cuts, cuts[1:]), key=lambda q: q[0] - q[1])
@@ -721,7 +727,8 @@ def in_slot(m, v, P, g, k0):
     w = .16 if s.axles != "narrow" else .08
     m.add(rbox("VALVE BLOCK", "zinc", (.34, w, room), (x - .30, y, zt + room / 2), .006, 1), *(revolve("VALVE COIL", "blackpaint", [(0, 0), (.022, 0), (.022, .05), (0, .05)], 16, "z").moved(t=(x - .42 + .06 * k, y, zt + room)) for k in range(n)))
     if not s.arms:
-        m.add(revolve("SLEW MOTOR", "castiron", [(0, 0), (.09, 0), (.09, .12), (.065, .14), (.065, .30), (.05, .32), (0, .32)], 24 if m.close else 12, "z").moved(t=(x + .30, y - .12, zt)))
+        ym = -(ram_r(s) + .115)                                              # beside the lifting cylinder
+        m.add(revolve("SLEW MOTOR", "castiron", [(0, 0), (.09, 0), (.09, .12), (.065, .14), (.065, .30), (.05, .32), (0, .32)], 24 if m.close else 12, "z").moved(t=(x + .30, ym, zt)))
     if m.close:
         for k in range(4):
             m.add(K.hose([(x - .14, y - .05 + .03 * k, zt + .04), (x + .02, y - .05 + .035 * k, zt + .055), (x + .16 + .05 * k, y + .02, zt + .02)], .010))
@@ -945,7 +952,7 @@ def front_end(s, look_, on, pin, angle, foot, lo, hi) -> Rig:
     cx, cz = crank(s, lo, hi)
     nodes = [Node("lift_level", "Level head", on, pin, "y", lambda p, at: -angle(p))]
     puts = [Put("lift_level", {"long": round(.22 * q, 4) if s.jib else 0.0, "high": round(.12 * q, 4), "drop": round(.22 * q, 4), "scale": q, "back": round(cx, 4), "up": round(cz, 4)}, "lift_level", pin, "arm")]
-    rams = [Ram("level", "Level cylinder of the basket", (on, foot), ("lift_level", (x + cx, y, z + cz)), round(.029 * q, 4))]
+    rams = [Ram("level", "Level cylinder of the basket", (on, foot), ("lift_level", (x + cx, y, z + cz)), round(.029 * q, 4), (0.0, -1.0, 0.0))]            # (its ports look away from the boom)
     moves, lines, head, h = [], [], "lift_level", pin
     yc = side_y(q)                                                           # the lines' middle on the right cheeks: block, bundle, pipes
     block = (block_x(q, s.jib), .05)                                                  # the fittings on the level head's cheek, from its pin
@@ -1110,11 +1117,13 @@ def head(m, v):
         if v.count:
             cheek_block(m, x, yc, zc, -y - .008)
         zm = (z0 + z1) / 2                                                   # its motor's ports, two short hoses to them from the block
-        xm = a - r - .010 if v.count else .158 * q - .020
-        m.add(rbox("ROTATOR PORTS", "zinc", (.040, .060, .040), (xm, 0, zm), .003, 1))
-        if m.close:                                                          # through a rubber ring in the cheek, between the cheeks to the motor behind
-            xh = x + .040
-            m.add(rbox("HOSE GROMMET", "rubber", (.036, .022, .048), (xh, -y, zc), .006, 1), *(V.run([(x + .024, yc + e * .01125, zc), (xh, yc + e * .01125, zc + e * .009), (xh, -.080 * q, zc + e * .009), (xm - .050, e * .014, zm), (xm - .020, e * .014, zm)], .0065, bend=.014) for e in BOTH))
+        xh, xb, x1 = (.036, .036, a - r + .010) if v.count else (.020, .062, .150 * q)       # they go in over the ends of what turns on the head's pin: between it and the link bars, or before the boom's nose
+        m.add(rbox("ROTATOR PORTS", "zinc", (x1 - xb + .016, .060, .040), ((x1 + xb - .016) / 2, 0, zm), .003, 1))
+        if m.close:
+            zh = .083                                                        # through a rubber ring in the cheek, and down to the motor behind
+            if v.count:
+                m.add(rbox("HOSE GROMMET", "rubber", (.040, .022, .026), (xh, -y, zh), .006, 1))
+            m.add(*(V.run([(x + .024, yc + e * .01125, zc), (x + .034, yc + e * .01125, zc), (xh - e * .008, yc + e * .01125, zh), *([(xh - e * .008, 0, zh), (xh - e * .008, 0, zm + .020)] if v.count else [(xh - e * .008, e * .010, zh), (xb, e * .010, zh), (xb, e * .010, zm + .020)])], .0065, bend=.014) for e in BOTH))
         px, pz = (0.0 if v.count else .06 * q), v.up                         # the post the loom to the basket is clamped to
         if v.count or pz > .1 * q:
             m.add(rbox("LOOM POST", "zinc", (.040, .006, pz - .03 * q + .02), (px, y + .011, (pz + .03 * q) / 2), .001, 0), rbox("LOOM POST", "zinc", (.040, .048, .006), (px, y + .032, pz - .010), .001, 0))
