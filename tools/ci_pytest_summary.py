@@ -38,6 +38,8 @@ EXPECTED_SKIPS = {
         "no real Blender here",
     "tests.test_lifting_with_rest::test_hook_past_the_charts_radius_warns":
         "the AT-40 does not reach past its chart",
+    "tests.test_local_run::test_screens_start_side_by_side":
+        "no Xvfb on this machine",
     "tests.test_loops_app::test_undo_and_redo_in_an_app_of_its_own":
         "no real Blender here",
     "tests.test_loops_independent::test_undo_at_random_in_a_real_blender":

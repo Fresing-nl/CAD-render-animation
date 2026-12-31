@@ -220,9 +220,8 @@ def test_the_pieces_take_every_set():
     assert len(files) == PARTS, sorted(files)
 
 
-def _box(sets):
+def _box(recorded):
     """The tour's original aggregate allowance per piece (0792, 0877a)."""
-    recorded = sum(_times(sets)[0].values())
     return max(1.25 * recorded, recorded + 55.0)
 
 
@@ -248,8 +247,9 @@ def check_build(built, sets, record_property):
     # A first observation cannot fail an otherwise healthy piece. Keep the aggregate check for known sets.
     measured = [k for k in sets if k not in missing]
     total = sum(samples[f"tour_set.{k}"] for k in measured)
-    if total >= _box(measured):
-        failures.append(f"Tour builds took {total:.1f} scaled CPU s, aggregate limit {_box(measured):.1f} s")
+    limit = _box(sum(seconds[k] for k in measured))
+    if total >= limit:
+        failures.append(f"Tour builds took {total:.1f} scaled CPU s, aggregate limit {limit:.1f} s")
     assert not failures, "\n".join(failures)
 
 

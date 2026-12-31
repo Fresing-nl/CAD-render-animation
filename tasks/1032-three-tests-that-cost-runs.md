@@ -15,3 +15,34 @@ Read `docs/dev/github-runs.md`, `docs/dev/ci.md`, 1012's report. In the two nigh
 Say in the report how many jobs a full run has before and after, and its longest suite. "READY FOR THE LEAD: 1032".
 
 ## Report
+
+31 Dec · `task/1032-tests-that-cost-runs` · no version. The brief specified GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and does not expose the picker or effort. Medium seemed appropriate for the checks. The two prerequisite branches needed an extra integration test.
+
+**Full plan** on the combined starting tree (1012 a677a4edc, 1022 8c8b57e67, main c3e35abf6) and after 1032, including setup and excluding any jobs needed for unfinished work.
+
+| | Before | After |
+| --- | ---: | ---: |
+| Jobs | 172 | 171 |
+| Linux test and real-app jobs | 152 | 152 |
+| Windows jobs | 17 | 16 |
+| Longest test suite | 8.0 min | 8.0 min |
+| Suite 52 including packaged self-test | 7.8 min | 7.8 min |
+
+The packaged test stays in its job. Its last three times were 110, 140 and 112 seconds. 1022 already stops pytest four minutes earlier for it, on top of the four minutes for closing the job. The unfinished pytest files go to new jobs. The test with 30 added files (1–842 seconds) checks coverage, the 14-minute ceiling and skip handling. The same test name and exact reason travel together across jobs. A different reason or test fails, even alone. A listed test that runs appears in the summary. I also checked the actual JUnit output for trimesh and meshopt together.
+
+**Film** went first in d16c6c20e. 1022 had waited for a picture. The interruption can now happen before it. Only a full receiving disk with STOPPED, the make-room and Render again message, retained manifest and fingerprint, and no evidence of any picture qualifies. Earlier pictures must survive byte for byte. Holding both workers at the fingerprint verified the empty folder, then Render again recovered all 12 pictures and the video and cleared the server copy. All 23 server tests passed, including the 100 interruptions. No app change.
+
+**New times.** The Linux and Windows plans use the median of the other lines in the same group and list the estimates. That saved one Windows job. The four unrecorded sets drive_sea, rail_tracks, rail_works and road_shapes built together in Blender 5.2.3 in a 78 s test. The summary named all four at the 5 s planning median. JUnit passed all four measurements to the log. The first observation cannot fail the aggregate check. The existing green full run recording step supplies the history for later plans. I kept main's whole-set Learning hub split and 1022's newer timing tables. I separated 1012's Heavy warnings and failures from 1022's clock and unfinished work, which had used the same two variable names.
+
+**Work checks** on Linux, using steady.steps to count app function calls and loop jumps. I ran the hanging and rail operations twice inside the counter. For each workshop phase I added the actual counts from two fresh mill scenes and replayed the assertion. Repeating a call on an already built room reused work. Each doubled case below failed independently.
+
+| Work | One | Two | Must be below |
+| --- | ---: | ---: | ---: |
+| Hang four chains | 32,609 | 65,218 | 48,000 |
+| Walls | 177,016 | 353,952 | 260,000 |
+| Doors | 63,395 | 126,790 | 92,000 |
+| Rail network (1022's check) | 1,661,954 | 3,323,908 | 2,500,000 |
+
+**Verification.** Local precheck passed against main. The CI tools, handover and local-run tests first gave 253 passes, one skip (no Xvfb here) and nine failures at the two shared variables. After the fix all nine passed in a 35-test rerun including the new Heavy handover case. Five tour checks passed, plus the four-set build. The broader lifting, workshop and rail run passed all 128 tests. All 48 tests in the final focused workshop, hook and rail run passed. These checks cover Python work. A slowdown entirely inside native Blender code can escape the counts.
+
+One final push requests the full run. This environment permits Git access to the selected repository and blocks GitHub's Actions API, so I cannot verify its conclusion here. No queue or merge into main.
