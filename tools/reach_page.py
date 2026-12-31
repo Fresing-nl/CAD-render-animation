@@ -146,6 +146,13 @@ NEW: dict = {                                                         # {kind: [
 }
 
 
+LIST = ("The lead held every kind beside real ones and wrote down 74 points. 56 are done, 1 is solved another way, 9 are done in part, 8 are not done.", (     # tasks/1024/d/REF.md, its rows
+    ("Done", "What could not work came first: steering, sliding booms, chains and hoses, cylinders, legs and feet, ways into the baskets."),
+    ("Another way", "The straight boom lift's cylinder lies inside the boom, not on top of it."),
+    ("In part", "Tow pockets on the heavy ones; small signs instead of the second large name; the joint inside the wheel and the shafts to the axles on all but the site ones; oil and fuel caps; the emergency pull on the scissor lifts; the bending cable at the basket's turning head; pedals on some; a camera screen."),
+    ("Not done", "What lies behind covers that do not open: the turning drive and its oil joint, switches on the legs, fan, air filter and exhaust, battery, hood hinges, and the inside of the scissor lift's two side trays.")))
+
+
 def page() -> str:
     import vehicle_sheet as VS
     e = html.escape
@@ -157,6 +164,7 @@ def page() -> str:
         out.append(f'<section class="d" id="{i}"><label class="h"><input type="checkbox" data-id="{i}" value="{k}"><h2>{k}. {e(title)}</h2></label><p>{e(about)}</p>{"<p><b>New since your last look</b></p><ul>" + "".join(f"<li>{e(q)}</li>" for q in NEW[i]) + "</ul>" if NEW.get(i) else ""}<div class="two">{figs}</div>'
                    f'<div class="wide"><table><thead><tr><th>mm</th><th>Real</th><th>Ours</th></tr></thead><tbody>{rows}</tbody></table></div>{f"<p class=src>Real ones to compare with: {src}</p>" if src else ""}'
                    f'<label>Anything to change? <input type="text" data-n="{k}" placeholder="Leave empty when it is good"></label></section>')
+    out.append(f'<section class="d"><h2>The list of details</h2><p>{e(LIST[0])}</p><ul>' + "".join(f"<li><b>{e(a)}:</b> {e(q)}</li>" for a, q in LIST[1]) + "</ul></section>")
     if LEFT_OUT:
         out.append("<section class=\"d\"><h2>Left out</h2><ul>" + "".join(f"<li>{e(q)}</li>" for q in LEFT_OUT) + "</ul></section>")
     style = VS.STYLE + (":root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}.two{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin-bottom:14px}"
