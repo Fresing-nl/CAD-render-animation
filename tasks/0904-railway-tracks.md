@@ -218,7 +218,10 @@ the step's core with a scene of 0904a's; the button comes with 0904c. Hand-over 
   a turnout lies on it, with a sentence that says so (`rail_works.Site.stones`). Tested for every kind of bridge, tunnel and wall. **Queued only when 0904g is on `main`.**
 - **Runs:** five full runs. The third (52791880474), the merge with the mends: 170 of 171 jobs green at once, no test red; piece 45 ran into its 19 minutes three times over
   `test_train_frame.py`, which takes as long without this task. The fourth (52816651677), with that test cut and 0904g in it, was green (piece r42 once more alone: a slow machine).
-  While it waited for 0904g, 1027 landed the same cut in seven files: a conflict in the test. `main`'s way is taken, this task's own files are gone; hence the fifth, on the merge.
+  While it waited for 0904g, 1027 landed the same cut in seven files: a conflict in the test. `main`'s way is taken, this task's own files `test_train_drawn_1 … 4`
+  and their recorded times are gone on purpose (queued with `--as-merged` for that; 1027's seven files check all 83 sorts); hence the fifth, on the merge.
+  The fifth (52866346042, 56c380e4ce) is green; its piece r45 once more alone: the render-server test found the server still tidying up, here 25 of 25.
+  0904g landed with 0.2.741; no conflict with `main`.
 
 # 0904e – Level crossings
 
