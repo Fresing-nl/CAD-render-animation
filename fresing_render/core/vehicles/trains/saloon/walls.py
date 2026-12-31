@@ -102,6 +102,7 @@ def rail(room, a, b, z):
 
 def coves(room):
     """The lids along the ceiling's edge, one beside the other, each with two locks; closed at a door that reaches higher than they begin."""
+    from .signs import on_cove
     P, st = room.P, room.st
     line, _end = cove(room)
     high = P.door_z[1] > heads(room)[1] + .01
@@ -113,14 +114,22 @@ def coves(room):
         room.both(R.run("ROOM COVE GROUND", "room_dirt", line + [.006, .006], a, b, (0.0, None)))
         for x in (a, b):
             if abs(x) < room.x1 - .02:
-                out = np.concatenate([line, [[line[0, 0] + .02, room.top + .004]]])
+                out = closed(room, line, room.top + .004)
                 room.both(M.slab("ROOM COVE END", st["panel"], out, FRONT, x - .003, x + .003, .001, seg=1))
         if room.style == "shell":                                                        # two locks in every lid's lower edge
             for k in range(n):
                 for u in (.16, .84):
-                    room.both(R.turned("ROOM COVE LOCK", "room_steel", [(0, .0005), (.005, .0005), (.0055, .0022), (.011, .0018), (.012, 0)], "z", at=(a + (b - a) * (k + u) / n, line[0, 1] - .045, -line[0, 0] - .0008), n=16).moved(np.array([[1., 0, 0], [0, 0, -1], [0, -1, 0]])))
+                    for side in (1, -1):
+                        Rm, t, tall = on_cove(room, a + (b - a) * (k + u) / n, side)
+                        room.put(*R.laid([R.turned("ROOM COVE LOCK", "room_steel", [(0, .0005), (.005, .0005), (.0055, .0022), (.011, .0018), (.012, 0)], "z", at=(0, .014 - tall / 2, 0), n=16)], Rm, t))
     if high:
         doorheads(room)
+
+
+def closed(room, line, top):
+    """A lid's outline shut along the lining behind it, wherever that leans to."""
+    z = np.linspace(top, line[0, 1], 7)[:-1]
+    return np.concatenate([line, [[max(room.wall.half(q) + .008, line[-1, 0] + .001), q] for q in z]])
 
 
 def doorheads(room):
@@ -136,7 +145,7 @@ def doorheads(room):
         room.both(R.run("ROOM DOOR CASE", room.st["panel"], line, a, b, (0.0, None)))
         for q in (a, b):
             if abs(q) < room.x1 - .02:
-                room.both(M.slab("ROOM DOOR CASE END", room.st["panel"], np.concatenate([line, [[w + .02, cz]]]), FRONT, q - .003, q + .003, .001, seg=1))
+                room.both(M.slab("ROOM DOOR CASE END", room.st["panel"], closed(room, line, cz), FRONT, q - .003, q + .003, .001, seg=1))
 
 
 def glazing(room, clear):
@@ -166,21 +175,23 @@ def ends(room, shut, sides=(1, -1)):
     """The wall across at each end: panels beside and over the way through, its frame, a kick plate, where the car has one a door with a long pane."""
     P, st, f = room.P, room.st, room.bed
     a, h = P.way
-    way = rounded([(-a, f - .02), (a, f - .02), (a, f + h), (-a, f + h)], [0, 0, .07, .07], 6)
+    r = .07 if room.style != "old" else .12
+    e = .032 if room.style != "old" else .018                                             # how wide the frame's lip is: under the old round roof there is little room
+    way = rounded([(-a, f - .02), (a, f - .02), (a, f + h), (-a, f + h)], [0, 0, r, r], 6)
     O = across(room)
     whole = cross(O)
     for k in sides:
         x = k * (room.L - .100)
         at = lambda ps, x=x, k=k: [p.moved(np.diag([-k, 1.0, 1.0]) if k > 0 else None, (x, 0, 0)) for p in ps]          # noqa: E731  drawn looking to +x, its face at x = 0
         ps = []
-        for c in (whole - cross(M.grown(way, .030))).decompose():
+        for c in (whole - cross(M.grown(way, e - .002))).decompose():
             for m, (lo, hi) in ((0, (f + .16, f + h + .034)), (1, (f + h + .038, room.top + .02))):
                 q = c ^ cross([(-3, lo), (3, lo), (3, hi), (-3, hi)])
                 ps += [M.slab("ROOM END PANEL", st["panel"], np.asarray(o), FRONT, -.012, 0, .0025, seg=1) for o in q.to_polygons() if len(o) > 2]
             q = c ^ cross([(-3, f), (3, f), (3, f + .156), (-3, f + .156)])
             ps += [M.slab("ROOM END KICK", "room_alu", np.asarray(o), FRONT, -.012, -.002, .001, seg=1) for o in q.to_polygons() if len(o) > 2]
-        frame = [(-a, f), (-a, f + h - .07), *way_top(a, f + h), (a, f + h - .07), (a, f)]
-        ps.append(bar("ROOM WAY FRAME", "room_alu", [(0, y, z) for y, z in frame], [(-.032, .006), (-.030, -.006), (.030, -.006), (.032, .006), (.032, .030), (-.032, .030)], up=[(0, -math.copysign(1, y) if z < f + h - .07 else -y / a * .3, 0 if z < f + h - .07 else -1) for y, z in frame], angle=30))
+        frame = [(-a, f), (-a, f + h - r), *way_top(a, f + h, r), (a, f + h - r), (a, f)]
+        ps.append(bar("ROOM WAY FRAME", "room_alu", [(0, y, z) for y, z in frame], [(-e, .006), (.002 - e, -.006), (e - .002, -.006), (e, .006), (e, .030), (-e, .030)], up=[(0, -math.copysign(1, y) if z < f + h - r else -y / a * .3, 0 if z < f + h - r else -1) for y, z in frame], angle=30))
         ps.append(rbox("ROOM WAY SILL", "room_alu", (.070, 2 * a, .006), (-.010, 0, f + .002), .002, 1))
         if shut:
             ps += passage_door(room, a, h)

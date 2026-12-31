@@ -57,6 +57,7 @@ def metro(w, st):
     arm = rounded([(-.060, .300), (.120, .315), (.330, .352), (.400, .388), (.400, .404), (.300, .398), (.105, .372), (.030, .420), (-.015, .60), (-.060, .60)], [.004, .06, .10, .006, .006, .1, .06, .06, .006, .006], 4)
     for y in (-.120, .120):
         out.append(M.slab("ROOM SEAT BRACKET", "room_alu", arm, SIDE, y - .006, y + .006, .002, seg=1))
+        out.append(rbox("ROOM SEAT BLOCK", "room_rubber", (.044, .030, .034), (.350, y, .418), .003, 1))                 # the shell lies on them
         out.append(R.screw((.345, y, .3835), (-.35, 0, -.94)) if y < 0 else R.screw((.20, y, .3480), (0, 0, -1)))
     out.append(rbox("ROOM SEAT RAIL", "room_alu", (.040, 2 * w + .001, .060), (-.045, 0, .335), .006, 2))
     return out
@@ -80,7 +81,7 @@ def old(w, st):
     out += [tube("ROOM SEAT GRIP", "room_steel", M.through([(-.020, -t, .74), (-.062, -t, .90), (-.092, -t + .012, .985), (-.100, -t + .06, 1.010), (-.100, t - .06, 1.010), (-.092, t - .012, .985), (-.062, t, .90), (-.020, t, .74)], .03), .0125, 12)]
     for k in (1, -1):
         out.append(rbox("ROOM SEAT GRIP FOOT", "room_steel", (.012, .036, .070), (-.022, k * t, .770), .004, 1))
-    out += [revolve("ROOM SEAT FOOT", st["trim"], [(0, 0), (.150, 0), (.152, .006), (.146, .012), (.105, .020), (.066, .060), (.050, .16), (.050, .30), (.075, .36), (.120, .392), (0, .392)], 28, "z").moved(t=(.235, 0, 0))]
+    out += [revolve("ROOM SEAT FOOT", st["trim"], [(0, 0), (.150, 0), (.152, .006), (.146, .012), (.105, .020), (.066, .060), (.050, .16), (.050, .32), (.075, .383), (.120, .4155), (0, .4155)], 28, "z").moved(t=(.235, 0, 0))]
     for a in np.radians((45, 135, 225, 315)):
         out += M.bolt((.235 + .125 * math.cos(a), .125 * math.sin(a), .013), (0, 0, 1), .009, "room_steel")
     return out
@@ -99,17 +100,8 @@ def bench(w, st):
 KIND = {"shell": metro, "bench": bench, "back": tram, "old": old}
 
 
-def flap(w, st):
-    """A seat that folds up against the wall, folded: its underside looks into the room, a hinge below."""
-    C = R.Curve([(.060, .47), (.075, .62), (.082, .78), (.070, .885)])
-    out = [R.sheet("ROOM FOLD SEAT", st["shell"], C, w, thick=.012, r=.05, puff=.006, soft_=.02, ns=16, nv=11), R.sheet("ROOM FOLD SEAT PAD", st["cloth"], C, w - .012, thick=.022, r=.045, lift=-.024, ns=12, nv=9),
-           tube("ROOM FOLD HINGE", "room_steel", [(.045, -w + .01, .455), (.045, w - .01, .455)], .011, 12)]
-    out += [rbox("ROOM FOLD HINGE", "room_alu", (.050, .050, .060), (.020, k * (w - .06), .455), .006, 2) for k in (1, -1)]
-    return out
-
-
 # --------------------------------------------------------------------------------------------- where they stand
-def chairs(room, seats, benches, folds):
+def chairs(room, seats, benches):
     """Every seat of the car. ``seats`` = [(x, y, z, way)] looking along it, ``benches`` = {side: [(x, y, z, 1)]} with their backs to the wall."""
     from .._city import turned
     from .._inside import many
@@ -118,8 +110,6 @@ def chairs(room, seats, benches, folds):
     out = many(one, seats)
     for k in (1, -1):
         out += many(turned(one, -k), benches[k])
-        if folds.get(k):
-            out += many(turned(flap(w - .01, st), -k), folds[k])
     return out
 
 
@@ -148,10 +138,15 @@ def under_benches(room, benches):
                 slots(out, a + .06, b - .06, front + k * .030, front + k * .048, f + .255, f + .155, k)
                 out += [M.slab("ROOM BENCH END", st["wall"], rounded([(back, f + .002), (front + k * .100, f + .002), (front + k * .060, f + .10), (front, f + .345), (y, f + .38), (back, f + .92)][::k], .012, 2), R_FRONT, q - .009, q + .009, .003, seg=1) for q in (a - .009, b + .009)]
             else:
-                out.append(rbox("ROOM BENCH BEAM", "room_alu", (b - a - .02, .050, .080), ((a + b) / 2, back - k * .026, f + .335), .008, 2))
+                deep = abs(k * room.wall.half(f + .335) - back) + .053                       # to the wall, wherever that stands at this height
+                out.append(rbox("ROOM BENCH BEAM", "room_alu", (b - a - .02, deep, .080), ((a + b) / 2, back - k * (.051 - deep / 2), f + .335), .008, 2))
+                if room.style == "back":                                                     # two arms carry each seat's frame
+                    for q in np.arange(x0, x1 + .01, .45):
+                        out += [M.slab("ROOM BENCH ARM", "room_alu", rounded([(back - k * .045, f + .300), (back - k * .120, f + .310), (back - k * .400, f + .365), (back - k * .400, f + .382), (back - k * .045, f + .382)][::k], .006, 2), R_FRONT, q + d - .006, q + d + .006, .002, seg=1) for d in (-.12, .12)]
                 for x in np.arange(a + .12, b, .45):
                     out += M.bolt((x, back - k * .0515, f + .335), (0, -k, 0), .009, "room_steel")
-                grille(out, room, a + .03, b - .03, back, f, k)
+                if f - room.bed < .1:                                                        # (not on the box over the wheels)
+                    grille(out, room, a + .03, b - .03, back, f, k)
             arms(out, room, k, y, z, x0, x1, W)
     return out
 
@@ -194,7 +189,7 @@ R_FRONT = np.array([[0., 0, 1], [1, 0, 0], [0, 1, 0]])
 
 
 def legs(room, places, pairs):
-    """What the seats in fours stand on. ``places`` = [(x, y, z, way)]: a foot at the aisle, by the wall a bracket."""
+    """What the seats in fours stand on. ``places`` = [(x of its middle, y, z, way)]: a foot at the aisle, by the wall a bracket."""
     from .._inside import many
     st = room.st
     foot = [M.slab("ROOM SEAT LEG", "room_alu", rounded([(.070, .380), (.330, .380), (.250, .30), (.232, .035), (.330, .010), (.330, 0), (.070, 0), (.070, .010), (.168, .035), (.150, .30)], [.004, .004, .06, .05, .004, .002, .002, .004, .05, .06], 4), SIDE, -.022, .022, .005, seg=2),
@@ -205,9 +200,9 @@ def legs(room, places, pairs):
     for x, y, z, way in places:                                          # from the seat at the aisle to the bracket at the wall
         sgn = math.copysign(1, y)
         edge, wall = abs(y) - .20 + .02, room.wall.half(z + .366) - .004
-        beams.append(rbox("ROOM SEAT BEAM", "room_alu", (.040, wall - edge, .036), (x + .20 * way, sgn * (wall + edge) / 2, z + .366), .006, 2))
-        beams.append(rbox("ROOM SEAT BRACKET", "room_alu", (.070, .010, .110), (x + .20 * way, sgn * (wall - .004), z + .345), .004, 1))
-    return many(foot, places) + beams
+        beams.append(rbox("ROOM SEAT BEAM", "room_alu", (.040, wall - edge, .036), (x, sgn * (wall + edge) / 2, z + .366), .006, 2))
+        beams.append(rbox("ROOM SEAT BRACKET", "room_alu", (.070, .010, .110), (x, sgn * (wall - .004), z + .345), .004, 1))
+    return many([p.moved(t=(-.20, 0, 0)) for p in foot], places) + beams
 
 
 __all__ = ["chairs", "legs", "rows", "under_benches"]

@@ -15,7 +15,7 @@ from .ui_vehicles import _menu, _short, draw_types, field_row, lock_button
 
 ACROSS = 5                                 # pictures beside each other
 FULL_COSTS = ("Each different truck: about 40 MB more in the project,", "10 to 60 seconds longer to make once; renders as fast")      # measured: the report of task 1017a
-ROOM_COSTS = ("Each different car: 10 to 40 MB more in the project,", "10 seconds to 2 minutes longer to make once")      # measured: the report of task 0905h
+ROOM_COSTS = ("Each different car: 10 to 40 MB more in the project,", "10 seconds to 3 minutes longer to make once")      # measured: the report of task 0905h
 LAST: dict = {"icon": 0, "of": None}       # the large picture shown before: it stays until the next one is there
 
 

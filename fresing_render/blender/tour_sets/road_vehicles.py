@@ -115,7 +115,7 @@ def _check_inside(_scene):
 
 
 stop("vehicle_inside", LOOK, "road_vehicles", "Vehicles: camera inside a tram",
-     "Try it: press Add vehicle…, then Trains, pick a tram and Place it. Click the tram, then choose Camera inside > From a seat; the first time takes up to two minutes. Press 0 on the number "
+     "Try it: press Add vehicle…, then Trains, pick a tram and Place it. Click the tram, then choose Camera inside > From a seat; the first time takes 10 seconds to 3 minutes. Press 0 on the number "
      "pad: you sit in it, with seats, posts, doors and lamps round you and the street outside. For people in it press Change… and choose them under Inside. Only this tram has its inside; "
      "Automatic beside Quality takes it away. The check asks four cars for their places, without the scene.",
      where=places.where("FRESING_PT_road_vehicles") + " > Camera inside", since="next", shot="Vehicles: pick, change, many", check=_check_inside, order=291.85)

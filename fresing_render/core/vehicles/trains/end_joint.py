@@ -24,11 +24,11 @@ def joint(v):
     s, x, n = Look(v, LIMITS["end"]), -v.reach, v.pick(20, 8, 4)
     w = .55
     if not v.near:
-        s.box("END BEAM", B, (x - .118, x - .002), (-w, w), (LOW + .004, .196), 0, 0)
+        s.box("END BEAM", B, (x - .118, x - .002), (-w, w), (LOW + .004, .204), 0, 0)
         s.box("JOINT ARM", B, (x - .11, .10), (-.16, .16), (LOW if v.carries else SPLIT, SPLIT if v.carries else HIGH), 0, 0)
         return s.ready()
     # the beam across under the body's end, the arm from it to the pin: wide at its root, round about the pin
-    s.put(M.slab("END BEAM", B, rounded([(x - .118, LOW + .004), (x - .002, LOW + .004), (x - .002, .196), (x - .118, .196)], .010, v.pick(3, 1, 1)), SIDE, -w, w, v.pick(.003, 0, 0), seg=1))
+    s.put(M.slab("END BEAM", B, rounded([(x - .118, LOW + .004), (x - .002, LOW + .004), (x - .002, .204), (x - .118, .204)], .010, v.pick(3, 1, 1)), SIDE, -w, w, v.pick(.003, 0, 0), seg=1))
     r = SEAT + .022
     a = math.degrees(math.atan2(.300 - r, -x))
     out = np.array([(x - .010, -.300), *M.arc(0, 0, r, -90 - a * .8, 90 + a * .8, n), (x - .010, .300)])
@@ -45,7 +45,7 @@ def joint(v):
             tri = [(x - .004, z1 - .001), (x + .110, z1 - .001), (x - .004, .168)] if v.carries else [(x - .004, LOW + .008), (x + .110, z0 + .001), (x - .004, z0 + .001)]
             s.put(M.slab("JOINT RIB", B, tri, SIDE, y - .005, y + .005, 0))
         for y in (-.48, -.36, .36, .48):
-            s.put(rbox("BEAM LUG", B, (.05, .06, .010), (x - .140, y, .191), .002, 0), *M.bolt((x - .146, y, .186), (0, 0, -1), .014))
+            s.put(rbox("BEAM LUG", B, (.05, .06, .034), (x - .140, y, .203), .002, 0), *M.bolt((x - .146, y, .186), (0, 0, -1), .014))
         if v.full:
             s.put(*G.bead([(x + .001, -.290, z1 + .001), (x + .001, .290, z1 + .001)]), *G.bead([(x + .001, -.290, z0 - .001), (x + .001, .290, z0 - .001)]))
             if v.carries:                                   # grease goes to the seat through a pipe from the side; the lock plate that keeps the pin

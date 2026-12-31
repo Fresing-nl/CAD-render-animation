@@ -51,6 +51,7 @@ def test_the_inside_is_there_whole(design):
     assert known <= set(K.LOOKS) | set(K.GLASS) and len(known) > 12
     assert all(np.isfinite(p.V).all() and np.isfinite(p.N).all() for p in m.parts)
     assert not {p.name for p in m.parts if p.mat.startswith("room_") and (np.abs(p.V[:, 0]).max() > P.L + .02 or np.abs(p.V[:, 1]).max() > P.S.w + .02)}
+    assert not {p.name for p in m.parts if p.mat.startswith("room_") and (p.V[:, 2].min() < P.foot - .02 or p.V[:, 2].max() > P.high + .02)}          # (the locks of the ceiling's lids lay 3 m under the car)
     assert {q.name for q in m.lamps} >= {"inside_00", "inside_01"} and {p.lamp for p in m.parts} >= {"inside_00:face", "inside_01:face"}
 
 

@@ -241,7 +241,7 @@ coupled on your PC its shapes are made first, up to a minute; the bar at the bot
 
 - **From a seat** looks across the car, **At the door** along it past the posts, **Along the whole car** from one end to the other, **Behind the driver** over the desk at the way ahead
   (in a car that has a cab).
-- The car then gets **Full detail**: seats with their cloth, posts and straps, doors with their buttons, lamps, signs, the driver's cab. The first time takes up to two minutes; the bar at the
+- The car then gets **Full detail**: seats with their cloth, posts and straps, doors with their buttons, lamps, signs, the driver's cab. The first time takes 10 seconds to 3 minutes; the bar at the
   bottom shows how far it is. The other cars of the train stay light.
 - Press **0** on the number pad to look through the camera. It rides along when the train drives. Move it as any other camera.
 - People: press **Change…** and choose how many under **Inside**. For the evening set the lamps of the car with **Lamps**.

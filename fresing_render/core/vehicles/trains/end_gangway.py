@@ -32,7 +32,8 @@ def sleeve(name, mat, rings, angle):
 
 def door(s, v, z0, z1):
     """The end wall inside the passage: two sliding leaves with tall panes, a light floor plate, a lamp's glow above."""
-    s.box("PASSAGE WALL", "rail_wall", (-.004, .006), (-1.05, 1.05) if v.wide > 2.75 else (-.70, .70), (z0 - .10, z1 + .16), 0, 0)
+    w = 1.05 if v.wide > 2.75 else .70
+    s.put(M.slab("PASSAGE WALL", "rail_wall", M.rect(-w, z0 - .10, w, z1 + .16), FRONT, -.004, .006, 0, holes=[M.rect(-.46, z0 + .02, .46, z1 - .02)], seg=1))          # one looks through its panes into the next car
     for k in (1, -1):
         s.put(M.slab("PASSAGE DOOR", "rail_shell", M.rect(min(k * .008, k * .47), z0, max(k * .008, k * .47), z1, .012, 2), FRONT, .006, .020, v.pick(.003, 0, 0), seg=1),
               M.slab("PASSAGE PANE", "pane", M.rect(min(k * .10, k * .38), z0 + .55, max(k * .10, k * .38), z1 - .14, .05, v.pick(5, 2, 1)), FRONT, .020, .022, 0))
@@ -163,7 +164,7 @@ def gangway(v):
         if v.full:
             pass
         elif tram:
-            s.box("PASSAGE FLOOR", "rail_floor", (-.02, d), (-half + .12, half - .12), (v.floor - .03, v.floor), 0, 0)
+            s.box("PASSAGE FLOOR", "rail_floor", (-.02, d + .012), (-half + .12, half - .12), (v.floor - .03, v.floor), 0, 0)
         else:
             door(s, v, z0 + .12, min(z1 - .13, z0 + .12 + 2.0))
     foot = z0 - (.045 if tram and v.near else 0)
@@ -186,9 +187,10 @@ def gangway(v):
     if tram:                                                                         # low over the street there is no room: a tram's wires go from roof to roof
         z = max(z1 + .14, v.high - .27)
         if v.close:                                                                  # a damper from roof to roof, so that the bodies do not nod
-            s.put(tube("ROOF DAMPER", "greypaint", [(-.06, 0, z + .02), (d, 0, z + .02)], .042, 18), tube("ROOF DAMPER", "zinc", [(-.10, 0, z + .02), (-.05, 0, z + .02)], .024, 12))
-        for y in (.30, .37, .44, -.36, -.43):
-            s.put(M.hose([(-.10, y, z), (.02, y, z + .015), (d * .6, y, z - .035), (d, y, z - .045)], .016))
+            s.put(tube("ROOF DAMPER", "greypaint", [(-.06, 0, z + .02), (d * .72, 0, z + .02)], .042, 18), tube("ROOF DAMPER", "zinc", [(-.10, 0, z + .02), (-.05, 0, z + .02)], .024, 12), tube("ROOF DAMPER", "worn", [(d * .70, 0, z + .02), (d + .012, 0, z + .02)], .022, 14))
+        for y in (.30, .37, .44, -.30, -.37, -.44):                              # the same on both sides: the next car's meet them
+            s.put(M.hose([(-.10, y, z), (.02, y, z + .015), (d * .6, y, z - .035), (d + .012, y, z - .045)], .016))
+            s.close(tube("HOSE COUPLING", "zinc", [(d - .040, y, z - .0445), (d + .012, y, z - .045)], .0215, 12))
             s.close(M.slab("SOCKET", "blackpaint", M.rect(y - .030, z - .03, y + .030, z + .03, .008, 2), FRONT, -.13, -.07, .004, seg=1))
     for y, sag in () if tram else ((.98, .20), (1.06, .26), (-1.02, .22)) if half < .95 else ((.55, .16), (.66, .22), (-.60, .18)):          # wires to the next car
         z = z0 - .08 if half > .95 else z0 + .10

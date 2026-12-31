@@ -26,23 +26,22 @@ def lamps(room):
 
 
 def bay_of(room, benches, seats):
-    """Room for a wheelchair: beside a door, on the right, three seats of a bench that fold up, or a stretch without seats -> (x0, x1, side), the seats left."""
+    """Room for a wheelchair: beside a door, on the right, a stretch without seats -> (x0, x1, side), the seats left."""
     P = room.P
     if room.style not in ("shell", "back") or len(P.doors) < 2:
-        return None, benches, seats, {}
+        return None, benches, seats
     first = len(P.doors) // 2 - (1 if len(P.doors) > 2 else 0)
     free = lambda a, b: a > -P.L + .20 and all(b < x - h or a > x + h for x, h in P.doors)        # noqa: E731
     got = [(x - h - 1.61, x - h - .16) for x, h in (P.doors[first], *P.doors) if free(x - h - 1.61, x - h - .16)]
     if not got:
-        return None, benches, seats, {}
+        return None, benches, seats
     (x0, x1), side = got[0], -1
     inside = lambda q: x0 - .30 < q[0] < x1 + .20 and q[1] * side > 0                         # noqa: E731
     if any(a < x1 and b > x0 for a, b, *_ in P.housings()):
-        return None, benches, seats, {}
-    gone = [q for q in benches[side] if inside(q)]
+        return None, benches, seats
     benches = {**benches, side: [q for q in benches[side] if not inside(q)]}
     seats = [q for q in seats if not inside(q)]
-    return (x0, x1, side), benches, seats, {side: gone[:0]}
+    return (x0, x1, side), benches, seats
 
 
 def backstop(room, bay):
@@ -57,9 +56,10 @@ def backstop(room, bay):
     room.put(M.slab("ROOM BAY PAD", room.st["cloth"], pad, FRONT, x + .012, x + .062, .018, seg=4), M.slab("ROOM BAY PAD BACK", room.st["trim"], M.grown(pad, .012), FRONT, x - .008, x + .014, .004, seg=2))
     for y in (m - .12, m + .12):
         room.put(*[p for p in R_post(room, [(x - .02, y, f), (x - .02, y, f + 1.26)])])
-    y = side * (room.wall.half(f + .86) - .055)
-    yw = side * (room.wall.half(f + .86) + .004)
-    room.put(tube("ROOM BAY RAIL", room.st["post"], [(x0 + .22, yw, f + .86), (x0 + .22, y + side * .012, f + .86), (x0 + .235, y, f + .86), (x1 - .135, y, f + .86), (x1 - .12, y + side * .012, f + .86), (x1 - .12, yw, f + .86)], .015, 14))
+    low = min(.86, room.P.sill - .06)                                                     # its feet stand on the wall under the window
+    y = side * (min(room.wall.half(f + .86), room.wall.half(f + low)) - .055)
+    yw = side * (room.wall.half(f + low) + .004)
+    room.put(tube("ROOM BAY RAIL", room.st["post"], M.through([(x0 + .22, yw, f + low), (x0 + .22, y, f + low), *([(x0 + .22, y, f + .86)] if low < .80 else []), (x1 - .12, y, f + .86 if low < .80 else f + low), *([(x1 - .12, y, f + low)] if low < .80 else []), (x1 - .12, yw, f + low)], .03), .015, 14))
 
 
 def R_post(room, pts):
@@ -90,16 +90,22 @@ def folk(room, seats, benches):
     places = [(q, 0) for q in seats] + [(q, -s) for s in (1, -1) for q in benches[s]]
     for i in sorted(rng.permutation(len(places))[:round(len(places) * full)]):
         (x, y, z, way), turn = places[i]
+        knee = x if turn else x + .55 * way
+        if any(a - .2 < knee < b + .2 and (turn or lid > z + .02 and abs(y) + .2 > side) for a, b, side, lid in P.housings()):
+            continue                                                                       # the box over the wheel leaves no room for the feet
         who.append((True, x, y, z, turn, way, None))
     y, z = rail(P)
     grip = z - .205 - room.bed
     for i, (x, h) in enumerate(P.doors):
         if room.L - abs(x) < 1.1 or P.bed - P.entry > .12:
             continue
-        n = {"few": 1, "many": 3}[room.v.people]
-        spots = [(x - .40, -.08, 0, 1, (.33, .08, 1.22)), (x + .55 * h, .20, 1, 1, (.27, .0, grip)), (x + .42, .10, 0, -1, (.35, .10, 1.34))]
+        n = {"few": 1, "many": 3}[room.v.people]                                     # round the post, a step apart
+        spots = [(x - .40, -.08, 0, 1, (.33, .08, 1.22)), (x + .03, .47, -1, 1, (.38, .02, 1.28)), (x + .42, .06, 0, -1, (.35, .06, 1.34))]
         for q in [spots[(i + j) % 3] for j in range(n)]:
             who.append((False, q[0], q[1], room.bed, *q[2:]))
+    from .eyes import places as looks                                                     # nobody where a camera may stand
+    free = [e.at for e in looks(P)]
+    who = [q for q in who if all(np.hypot(q[1] - x, q[2] - y) > (.62 if q[0] else .72) for x, y, _z in free)]
     out, most = [], max(6000, min(22000, MOST_PEOPLE // max(1, len(who))))
     for i, (sits, x, y, z, turn, way, hold) in enumerate(who):
         ps = list(person(int(order[i % 12]), sits, hold, most // 1000 * 1000))
@@ -114,7 +120,8 @@ def fill(s, A, P, v, holes):
     first = len(s.out)
     lit = lamps(room)
     F.floor(room)
-    F.boxes(room)
+    got = placed(P, v) if v.inside != "empty" else None
+    F.boxes(room, got)
     W.walls(room, holes)
     W.ends(room, P.shut)
     O.ceiling(room, lit)
@@ -122,9 +129,8 @@ def fill(s, A, P, v, holes):
     Q.posts(room)
     bay = None
     if v.inside != "empty":
-        got = placed(P, v)
-        bay, benches, seats, folds = bay_of(room, got.benches, got.seats)
-        s.put(*C.chairs(room, seats, benches, folds), *C.under_benches(room, benches), *C.legs(room, got.legs, 0), *folk(room, seats, benches))
+        bay, benches, seats = bay_of(room, got.benches, got.seats)
+        s.put(*C.chairs(room, seats, benches), *C.under_benches(room, benches), *C.legs(room, [q for q in got.legs if not (bay and bay[0] - .45 < q[0] < bay[1] + .35 and q[1] * bay[2] > 0)], 0), *folk(room, seats, benches))
         if bay:
             backstop(room, bay)
     G.signs(room, bay)

@@ -171,7 +171,10 @@ def signs(room, bay=None):
             z = (zd + .045 + room.top) / 2
             for side in (1, -1):
                 Rm = np.stack([np.array([side, 0, 0.]), [0, 0, 1.], [0, -side, 0.]], 1)
-                put(*R.laid(info(.70, .13) if (i + (side > 0)) % 2 else line_map(min(1.10, 2 * h - .1), .13), Rm, (x, side * y, z)))
+                shows = (i + (side > 0)) % 2
+                put(*R.laid(info(.70, .13) if shows else line_map(min(1.10, 2 * h - .1), .13), Rm, (x, side * y, z)))
+                if room.style == "back" and shows:                                        # no case behind it: it hangs from the ceiling
+                    put(*[rbox("ROOM INFO STEM", "room_alu", (.030, .022, room.top + .004 - z - .055), (x + u, side * (y + .026), (room.top + .004 + z + .055) / 2), .004, 2) for u in (-.22, .22)])
     # ---- notices on the panes' posts and the walls beside the doors
     for i, (x, h) in enumerate(P.doors):
         for side in (1, -1):

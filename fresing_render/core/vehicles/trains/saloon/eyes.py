@@ -28,29 +28,33 @@ def plan_of(sp):
     return make(_city.Say(v, toilet="no", decks="one", panes="band" if v.panes == "band" else "single")), piece
 
 
+def places(P) -> list:
+    """The places in the saloon, in the car body's own metres: on a seat, beside a door, at the end."""
+    from .._city import placed
+    f, L, out = P.bed, P.L, []
+    seats = placed(P, P.v)
+    row = [(x, y, z, 0) for x, y, z, _w in seats.benches[1]] + [(x, y, z, w) for x, y, z, w in seats.seats if y > 0]
+    if row and P.v.inside != "empty":
+        x, y, z, way = min(row, key=lambda q: abs(q[0] + L * .42))
+        out.append(Eye("seat", "From a seat", "Sits on a seat and looks across the car", (x + .10 * way, y - (.16 if way == 0 else 0), z + 1.18), (x + 2.6 * (way or 1), -.55, z + 1.02), 17.0))
+    if P.doors:
+        x, h = min(P.doors, key=lambda q: abs(q[0]))
+        far = -L + .6 if x + L > L - x else L - .6
+        s = 1 if far > x else -1
+        out.append(Eye("door", "At the door", "Stands beside a door and looks along the car", (max(-L + .45, min(L - .45, x - s * .42)), .34, f + 1.62), (far, -.45, f + 1.15), 18.0))
+    out.append(Eye("end", "Along the whole car", "Stands at one end, in the middle, and looks to the other end", (-L + .42, .22, f + 1.66), (L, -.10, f + 1.02), 18.0))
+    return out
+
+
 def eyes(sp) -> list:
     """The places a camera may take in this car, the best one first."""
     got = plan_of(sp)
     if got is None:
         return []
-    from .._city import placed
     P, piece = got
-    x0, y0, z0 = piece.at
-    put = lambda *p: (p[0] + x0, p[1] + y0, p[2] + z0)                                    # noqa: E731
-    f, L = P.bed, P.L
-    out = []
-    seats = placed(P, P.v)
-    row = [(x, y, z, 0) for x, y, z, _w in seats.benches[1]] + [(x, y, z, w) for x, y, z, w in seats.seats if y > 0]
-    if row:
-        x, y, z, way = min(row, key=lambda q: abs(q[0] + L * .42))
-        to = (x + 2.6 * (way or 1), -.55, z + 1.02)
-        out.append(Eye("seat", "From a seat", "Sits on a seat and looks across the car", put(x + .10 * way, y - (.16 if way == 0 else 0), z + 1.18), put(*to), 17.0))
-    if P.doors:
-        x, h = min(P.doors, key=lambda q: abs(q[0]))
-        far = -L + .6 if x + L > L - x else L - .6
-        s = 1 if far > x else -1
-        out.append(Eye("door", "At the door", "Stands beside a door and looks along the car", put(max(-L + .45, min(L - .45, x - s * .42)), .34, f + 1.62), put(far, -.45, f + 1.15), 18.0))
-    out.append(Eye("end", "Along the whole car", "Stands at one end, in the middle, and looks to the other end", put(-L + .42, .22, f + 1.66), put(L, -.10, f + 1.02), 18.0))
+    put = lambda p: tuple(a + b for a, b in zip(p, piece.at))                             # noqa: E731
+    f = P.bed + piece.at[2]
+    out = [e._replace(at=put(e.at), to=put(e.to)) for e in places(P)]
     seat = {"cab_metro": .37, "cab_tube": .17, "cab_tram": .30, "cab_round": .17}                       # where the driver sits before the cab's back wall
     for p in spec_pieces(sp):
         if p.kind == "head" and p.module.id in seat:
@@ -66,4 +70,4 @@ def spec_pieces(sp) -> list:
     return FRAME.layout(sp).pieces()
 
 
-__all__ = ["Eye", "eyes"]
+__all__ = ["Eye", "eyes", "places"]

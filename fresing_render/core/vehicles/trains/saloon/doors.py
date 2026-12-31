@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from ... import machine_kit as M
-from ...kit import plate, rounded, tube
+from ...kit import plate, rbox, rounded, tube
 from .._side import box, grown
 from . import _room as R
 from .walls import heads
@@ -90,6 +90,8 @@ def controls(room, x, h):
     if not flush or room.style in ("back", "old"):
         zd = z if not flush else P.door_z[1] - .035
         w = W.half(zd) - (.050 if not flush else .085)
+        if room.style == "back":                                                          # no case there: a small one of their own, up into the ceiling's edge
+            room.both(rbox("ROOM DOOR LAMP BOX", room.st["panel"], (.46, .056, .060), (x + .06, w, zd + .030), .006, 2))
         room.both(M.slab("ROOM DOOR LAMP", "room_lit_amber", rounded([(x - .10, w - .012), (x + .10, w - .012), (x + .10, w + .012), (x - .10, w + .012)], .011, 4), R.TOP, zd - .0035, zd + .006, .002, seg=2),
                   R.turned("ROOM DOOR BUZZER", "room_dark", [(0, .001), (.012, .001), (.014, .003), (.020, .0025), (.021, 0)], "z", n=20).moved(np.diag([1., -1, -1]), (x + .20, w, zd + .002)))
 

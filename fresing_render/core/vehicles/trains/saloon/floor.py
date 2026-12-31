@@ -112,23 +112,44 @@ def sill_low(room, x0, x1, z):
         room.both(rbox("ROOM DOOR SILL RIB", "room_alu", (w - .02, .004, .002), (m, y0 + .012 + .0145 * k, z + .006), .0008, 1))
 
 
-def boxes(room):
-    """Over the wheels: a box with the floor's sheet on its top and rounded edges."""
-    P, st, f = room.P, room.st, room.bed
+def boxes(room, got=None):
+    """Over the wheels: a box with the floor's sheet on its top and rounded edges. ``got``: the seats on it, in a low tram the box reaches out below them."""
+    P, f = room.P, room.bed
     for x0, x1, y0, lid in P.housings():
         a, b = max(x0, room.x0 - .01), min(x1, room.x1 + .01)
-        y1 = room.wall.half(lid) - .001
-        line = R.soft([(y0, f + UP - .02), (y0, lid), (y1, lid)], .022, 5)
-        room.both(R.run("ROOM WHEEL BOX", st["panel"], line, a, b, (0.0, lid + 1.0)), rbox("ROOM WHEEL BOX TRIM", "room_alu", (b - a - .01, .004, .030), ((a + b) / 2, y0 - .0022, lid - .034), .0015, 1))
-        for k, x in ((-1, a), (1, b)):
-            if abs(x) < room.x1 - .02:
-                room.both(M.slab("ROOM WHEEL BOX END", st["panel"], rounded([(y0 + .001, f), (y1 + .02, f), (y1 + .02, lid), (y0 + .001, lid)], [0, 0, 0, .022], 5), FRONT, x - .003, x + .003, .001, seg=1))
-        if b - a > 1.2:                                                                  # a lid one lifts off to reach the wheel
-            m = (a + b) / 2
-            room.both(M.slab("ROOM WHEEL HATCH", st["panel"], rounded([(m - .42, f + .115), (m + .42, f + .115), (m + .42, lid - .065), (m - .42, lid - .065)], .02, 3), np.array([[1., 0, 0], [0, 0, 1], [0, 1, 0]]), y0 - .004, y0 + .001, .0015, seg=1))
-            for x in (m - .38, m + .38):
-                for z in (f + .135, lid - .085):
-                    room.both(R.screw((x, y0 - .004, z), (0, -1, 0)))
+        for k in (1, -1):
+            y = reach(got, x0, x1, y0, k) if lid - f > .25 else y0
+            room.put(*[p if k > 0 else p.mirrored() for p in one_box(room, a, b, y, lid)])
+
+
+def reach(got, x0, x1, y0, k):
+    """How far into the aisle a tall box goes: below the seats on it, and as far as the feet of who sits there."""
+    if got is None:
+        return y0
+    mine = [abs(y) - .25 for x, y, *_ in got.seats if x0 < x < x1 and y * k > 0] + [abs(y) - .66 for x, y, *_ in got.benches[k] if x0 - .2 < x < x1 + .2]
+    return min([y0, *(max(.17, q) for q in mine)])
+
+
+def one_box(room, a, b, y0, lid):
+    """The box on the left side, from a to b."""
+    st, f = room.st, room.bed
+    y1 = room.wall.half(lid) - .001
+    line = R.soft([(y0, f + UP - .02), (y0, lid), (y1, lid)], .022, 5)
+    out = [R.run("ROOM WHEEL BOX", st["panel"], line, a, b, (0.0, lid + 1.0)), rbox("ROOM WHEEL BOX TRIM", "room_alu", (b - a - .01, .004, .030), ((a + b) / 2, y0 - .0022, lid - .034), .0015, 1)]
+    for x in (a, b):
+        if abs(x) < room.x1 - .02:
+            out.append(M.slab("ROOM WHEEL BOX END", st["panel"], rounded([(y0 + .001, f), (y1 + .02, f), (y1 + .02, lid), (y0 + .001, lid)], [0, 0, 0, .022], 5), FRONT, x - .003, x + .003, .001, seg=1))
+    if b - a > 1.2:                                                                      # a lid one lifts off to reach the wheel
+        m = (a + b) / 2
+        out.append(M.slab("ROOM WHEEL HATCH", st["panel"], rounded([(m - .42, f + .115), (m + .42, f + .115), (m + .42, lid - .065), (m - .42, lid - .065)], .02, 3), np.array([[1., 0, 0], [0, 0, 1], [0, 1, 0]]), y0 - .004, y0 + .001, .0015, seg=1))
+        for x in (m - .38, m + .38):
+            for z in (f + .135, lid - .085):
+                out += _each(R.screw((x, y0 - .004, z), (0, -1, 0)))
+    return out
+
+
+def _each(p):
+    return list(p) if isinstance(p, (list, tuple)) else [p]
 
 
 def hatches(room):

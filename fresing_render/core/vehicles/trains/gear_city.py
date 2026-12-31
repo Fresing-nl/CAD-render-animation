@@ -279,7 +279,7 @@ def tram(v):
         s.put(M.slab("BOGIE MIDDLE", B, rounded(pit.beam_line(y - h + .008, .140, .270, rail=(.655 + g, .790 + g), over=.245, dip=(.632, .360), end=(.800 + g, .118)), .012, v.pick(2, 1, 1)), FRONT, x - .07, x + .07, v.pick(.005, 0, 0), seg=1))
     for x in (.40, -.40):
         layer(s, v, x, .775 + g, .092, .360, top)
-        s.both(revolve("SPRING PAD", "chassis", [(0, top - .001), (.085, top - .001), (.085, top + .030), (0, top + .030)], v.pick(20, 8, 5), "z").moved(t=(x, .775 + g, 0)))
+        s.both(revolve("SPRING PAD", "chassis", [(0, top - .001), (.085, top - .001), (.085, top + .087), (0, top + .087)], v.pick(20, 8, 5), "z").moved(t=(x, .775 + g, 0)))
     for x in (X, -X):
         s.put(M.slab("AXLE BRIDGE", B, [(-.660, .112), (.660, .112), (.660, .200), (.600, .200), (.565, .168), (-.565, .168), (-.600, .200), (-.660, .200)], FRONT, x - .060, x + .060, v.pick(.006, 0, 0), seg=1))
         s.both(M.slab("BRIDGE CHEEK", B, [(x - .060, .196), (x + .060, .196), (x + .085, r), (x + .055, r + .072), (x - .055, r + .072), (x - .085, r)], SIDE, .612 + g, .654 + g, v.pick(.006, 0, 0), seg=1))

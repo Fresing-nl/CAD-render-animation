@@ -33,7 +33,8 @@ class Metro(City):
         if v.wheel_r + r < self.bed - .06:
             return []
         half = math.sqrt(max(.01, r * r - (self.bed - .06 - v.wheel_r) ** 2)) + .045
-        return sorted((x + q - half, x + q + half, v.gauge / 2 - .20, round(v.wheel_r + r + .025, 3)) for x in {v.front_x, v.rear_x} for q in v.axles_x if abs(x + q) < self.L - .1)
+        near = lambda x, k: min([x + k * half] + [d - k * (h + .02) for d, h in self.doors if (d - x) * k > 0], key=lambda e: e * k)          # noqa: E731  never into a doorway
+        return sorted((near(x + q, -1), near(x + q, 1), v.gauge / 2 - .145, round(v.wheel_r + r + .025, 3)) for x in {v.front_x, v.rear_x} for q in v.axles_x if abs(x + q) < self.L - .1)
 
     def slabs(self, x0, x1, half):
         out, x = [], x0

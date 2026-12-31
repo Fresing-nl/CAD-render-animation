@@ -319,7 +319,7 @@ def stripes(s, A, P, v):
         A.panel("BODY MOULDING", m, c, d=.012, r=.006 if v.close else 0, deep=.014)
     for a in P.arches():
         A.panel("WHEEL RIM", "chassis", (grown(a, .022, 24) - a) ^ box(-L, S.at_z(P.foot), L, 3), d=.008, r=.003 if v.close else 0, deep=.012)
-    for x, h in P.doors:                                                          # the steps inside, seen through the lower panes
+    for x, h in () if v.full else P.doors:                                        # the steps inside, seen through the lower panes
         n = max(1, round((P.bed - P.entry) / .22))
         for k in range(n):
             y = P.S.w - .10 - .26 * (k + .5)

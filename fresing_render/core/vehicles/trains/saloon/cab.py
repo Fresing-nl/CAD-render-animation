@@ -367,6 +367,7 @@ def seat(s, x, fl, st):
     head = C.R.Curve([(-.052, 1.040), (-.058, 1.10), (-.070, 1.18), (-.084, 1.235)])
     pads += [C.R.sheet("ROOM SEAT PAD", "room_black", head, .135, thick=.014, r=.045, lift=.004, puff=.028, soft_=.030, ns=14, nv=13), *[tube("CAB SEAT STEM", "room_steel", [(-.070, y, .98), (-.074, y, 1.12)], .006, 10) for y in (.05, -.05)]]
     out = [p for p in pads]
+    out += [tube("CAB SEAT PIN", "room_dark", [(.0, y * .78, .655), (.0, y, .655)], .012, 12) for y in (.290, -.290)]
     for y in (.290, -.290):                                                          # the arm rests turn on a pin at the back
         out += [rbox("CAB SEAT ARM", "room_black", (.300, .052, .038), (.135, y, .660), .016, 3), rbox("CAB SEAT ARM", "room_dark", (.310, .020, .026), (.130, y, .634), .006, 2), revolve("CAB SEAT PIN", "room_dark", [(0, .028), (.020, .026), (.024, .018), (.024, -.018), (0, -.020)], 20, "y").moved(np.diag((1., math.copysign(1, -y), 1)), (-.022, y * .925, .636))]
     out += [rbox("CAB SEAT PAN", "room_dark", (.360, .400, .028), (.215, 0, .352), .008, 2), tube("CAB SEAT LEVER", "room_steel", [(.36, .13, .344), (.455, .13, .336), (.462, .10, .335), (.462, -.02, .335)], .0055, 8, spline=3),
@@ -376,7 +377,7 @@ def seat(s, x, fl, st):
         fold += [(.118, .335 - .037 * i), (.150, .3165 - .037 * i)]
     a = np.linspace(0, 2 * math.pi, 40, endpoint=False)
     sq = (np.abs(np.cos(a)) ** 5 + np.abs(np.sin(a)) ** 5) ** (-1 / 5)
-    out.append(M.loft("CAB SEAT BOOT", "room_rubber", [np.column_stack([.215 + np.cos(a) * sq * r, np.sin(a) * sq * r * .96, np.full(40, h)]) for r, h in fold], angle=30))
+    out.append(M.loft("CAB SEAT BOOT", "room_rubber", [np.column_stack([.215 + np.cos(a) * sq * r, np.sin(a) * sq * r * .96, np.full(40, h)]) for r, h in [*fold, (.122, .108)]], angle=30))
     out.append(rbox("CAB SEAT FOOT", "room_dark", (.360, .330, .022), (.215, 0, .098), .006, 2))
     for y in (.130, -.130):
         out += [bar("CAB SEAT RAIL", "room_black", [(.005, y, .052), (.425, y, .052)], [(-.030, -.024), (.030, -.024), (.030, -.012), (.020, -.012), (.020, -.018), (-.020, -.018), (-.020, -.012), (-.030, -.012)], np.array([(0, 0, 1.0)] * 2)), rbox("CAB SEAT SLIDE", "room_steel", (.340, .026, .034), (.215, y, .070), .003, 1)]
@@ -616,6 +617,7 @@ def fill(s, q, c, v, sh, X, seen):
     y = min(.42, free(x, (zt,)) - .05)
     if y > .2:
         blind(s, x, zt, -y, y, .085)
+        s.put(*[rbox("BLIND BRACKET", "room_dark", (.022, .008, up - zt - .02), (x, k * (y + .006), (up + zt + .02) / 2), .002, 1) for k in (1, -1)])
     trims(s, q, seen)
     # ---- the driver, a hand on the lever
     for k in H.sitting(4, tuple(np.array(grip) - (xs, 0, fl))):

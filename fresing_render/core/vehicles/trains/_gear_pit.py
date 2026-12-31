@@ -163,10 +163,10 @@ def metro(v, shoes):
         s.put(M.slab("TUBE TIE", B, rounded([(-tx, -.030), (tx, -.030), (tx, .030), (-tx, .030)], .005, 1), SIDE, yy - .012, yy + .012, .003, seg=1).moved(t=(0, 0, tz)), G.bead([(-tx + tr, yy + .013, tz + .028), (tx - tr, yy + .013, tz + .028)]), G.bead([(-tx + tr, yy + .013, tz - .028), (tx - tr, yy + .013, tz - .028)]))
     # ---- the bearer under the car on the two air springs
     z1 = hi - dip + .03
-    beam = [(-.70, .765), (.70, .765), (.80, top + .012), (1.24, top + .012), (1.24, top + .048), (-1.24, top + .048), (-1.24, top + .012), (-.80, top + .012)]
+    beam = [(-.70, .765), (.70, .765), (.80, top + .012), (1.24, top + .012), (1.24, top + .049), (-1.24, top + .049), (-1.24, top + .012), (-.80, top + .012)]
     s.put(G.web(rounded(beam, [.03, .03, .03, 0, 0, 0, 0, .03], 4), -.21, .21, name="CAR BEARER", frame=FRONT, bead_on=()))
     s.both(G.lay(G.air_spring(.265, z1, top - .002), (0, y, 0)), revolve("SPRING PAD", "rubber", [(0, top - .002), (.200, top - .002), (.200, top + .013), (0, top + .013)], 36, "z").moved(t=(0, y, 0)))
-    s.both(*(M.bolt((a, y + b, top + .048 - .036), (0, 0, -1), .016) for a in (.17, -.17) for b in (.215, -.225)))
+    s.both(*(M.bolt((a, y + b, top + .049 - .036), (0, 0, -1), .016) for a in (.17, -.17) for b in (.215, -.225)))
     # ---- the pivot and its two rods, side stops, the damper across, the roll bar
     x1, zr = traction(s, .150, .400, .300, .060, .770)
     for k in (1, -1):
@@ -426,6 +426,9 @@ def flat_frame(s, outline, y, h, holes=()):
     s.both(G.web(outline, y - h, y + h, lip=.012, inset=.013, holes=holes))
 
 
+BEARER = .098                                                                # from the springs up to the low floor
+
+
 def small(v, old, shoes=False):
     """Between small wheels under a low floor: a flat frame outside the wheels, rubber springs at the axles – or, the old tram's, a frame inside them with coils and iron blocks on the treads."""
     s, r, X, top = Look(v, LIMITS["bogie"]), v.wheel_r, v.axles_x[0], v.gear_high
@@ -462,6 +465,8 @@ def small(v, old, shoes=False):
     s.both(revolve("SPRING SEAT", B, [(0, z1 - .012), (R * 1.24, z1 - .012), (R * 1.24, z1 + .002), (0, z1 + .002)], 40, "z").moved(t=(0, y, 0)), G.lay(G.layer_spring(R, z1 + .002, top, 4 if not old else 6), (0, y, 0)),
            *(M.slab("SEAT RIB", B, [(y + k * (h - .012), z0 + .030), (y + k * (h - .012), z1 - .008), (y + k * R * 1.16, z1 - .008), (y + k * R * 1.16, z1 - .026)], FRONT, a - .005, a + .005, .002, seg=1) for k in (1, -1) for a in (-.075, .075)),
            G.bead([(R * 1.0, y + h + .001, z1 - .014), (-R * 1.0, y + h + .001, z1 - .014)]))
+    if not old:                                                              # the car's own beam that stands on the two springs
+        s.put(G.web(rounded([(-1.12, top + .001), (1.12, top + .001), (1.12, top + BEARER), (-1.12, top + BEARER)], .006, 1), -.13, .13, name="CAR BEARER", frame=FRONT, bead_on=()))
     # ---- upright dampers, small stops
     dx, dy = -.450 if old else .345, y + h + .034
     s.both(G.damper("LIFT DAMPER", (dx, dy, z0 + .050), (dx, dy, top - .030), .027, wide=.036), rbox("DAMPER LUG", B, (.050, .024, .060), (dx, y + h + .002, z0 + .050), .004, 1), M.slab("DAMPER LUG", "chassis", G.outline_of((dx, top - .030, .026), (dx, top - .008, .030)), SIDE, dy - .028, dy - .019, .002, seg=1),
@@ -557,7 +562,7 @@ def tram(v):
         s.put(cross_beam(x, y - h + .008, .070, .140, .270, rail=(.655 + g, .790 + g), over=over, dip=(.632, .360), end=(.800 + g, .118)))
     sx, sy = .400, .775 + g
     for x in (sx, -sx):
-        s.both(G.lay(G.layer_spring(.098, .360, top, 7), (x, sy, 0)), revolve("SPRING PAD", "chassis", [(0, top - .001), (.085, top - .001), (.085, top + .030), (0, top + .030)], 28, "z").moved(t=(x, sy, 0)))
+        s.both(G.lay(G.layer_spring(.098, .360, top, 7), (x, sy, 0)), revolve("SPRING PAD", "chassis", [(0, top - .001), (.085, top - .001), (.085, top + .104), (0, top + .104)], 28, "z").moved(t=(x, sy, 0)))
     # ---- the bridges between the stubs, each held lengthwise by two rods
     for x in (X, -X):
         s.put(M.slab("AXLE BRIDGE", B, rounded([(-.665, .112), (.665, .112), (.665, .200), (.600, .200), (.565, .168), (-.565, .168), (-.600, .200), (-.665, .200)], .014, 3), FRONT, x - .062, x + .062, .010, seg=2))
@@ -569,7 +574,7 @@ def tram(v):
         s.both(G.link("BRIDGE ROD", a, b, .013, .026, .036, reach=.060), G.clevis(a, a + V3(k * .044, 0, -.030), a + V3(k * .044, 0, .012), .024, (0, 1, 0), .044, .010, "BRIDGE LUG"), G.clevis(b, (k * (xb + .068), .420, .160), (k * (xb + .068), .420, .235), .024, (0, 1, 0), .044, .010, "BRIDGE LUG"))
     # ---- the rod that pulls the car, from the front cross beam to a bracket under its floor
     a, b = V3(xb - .115, 0, .205), V3(-.190, 0, .205)
-    s.put(G.link("TRACTION ROD", a, b, .024, .032, .056, reach=.100), G.clevis(a, (xb - .068, 0, .165), (xb - .068, 0, .245), .032, (0, 1, 0), .066, .014, "TRACTION LUG"), G.clevis(b, (-.250, 0, .292), (-.130, 0, .292), .032, (0, 1, 0), .066, .014, "CAR BRACKET", "chassis"),
+    s.put(G.link("TRACTION ROD", a, b, .024, .032, .056, reach=.100), G.clevis(a, (xb - .068, 0, .165), (xb - .068, 0, .245), .032, (0, 1, 0), .066, .014, "TRACTION LUG"), G.clevis(b, (-.250, 0, .292), (-.130, 0, .292), .032, (0, 1, 0), .066, .014, "CAR BRACKET", "chassis"), rbox("CAR BRACKET", "chassis", (.15, .16, .055), (-.190, 0, .3325), .004, 1),
           rbox("CAR BRACKET", "chassis", (.17, .20, .014), (-.190, 0, .299), .003, 1), *(M.bolt((-.190 + k * .066, j * .078, .292), (0, 0, -1), .013) for k in (1, -1) for j in (1, -1)))
     # ---- dampers between car and frame, the magnets
     s.both(G.damper("LIFT DAMPER", (0, sy + .035, .262), (0, sy + .035, top - .032), .028, wide=.036), G.clevis((0, sy + .035, .262), (-.045, sy + .035, z1 - .006), (.045, sy + .035, z1 - .006), .026, (0, 1, 0), .046, .010, "DAMPER LUG"),
