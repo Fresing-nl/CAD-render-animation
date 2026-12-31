@@ -8544,7 +8544,7 @@
 "scene.rail_works"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.741",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8578,7 +8578,7 @@
 "scene.rail_works"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.741",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -12699,7 +12699,7 @@
 "motion.cable_run"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.741",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -12727,7 +12727,7 @@
 "motion.cable_run"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.741",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -12751,7 +12751,7 @@
 "motion.cable_run"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.741",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

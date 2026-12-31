@@ -7,7 +7,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("rail_works", "Railway bridges and tunnels", "test_crane_a.step", added="next", order=498.85)
+@tour_set("rail_works", "Railway bridges and tunnels", "test_crane_a.step", added="0.2.741", order=498.85)
 def build_rail_works(b: Build):
     from .. import cameras, maker_rail_works as K
     K.example(b.scene)
@@ -25,4 +25,4 @@ stop("rail_works", LOOK, "rail_works", "A railway bridge and a tunnel",
      "hollow. The street passes under the bridge without a bump, and you can look into the tunnel. Open Fresing > Surroundings maker…, Outdoor, step 10 "
      "Railway tracks. Click the bridge in the view: two squares show its ends. Drag one along the track. Then pick another picture under Bridges, tunnels, "
      "walls and more, press Put it on a track and click on the track. Ctrl+Z takes every change back.",
-     where="Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)", since="next", check=_check, models=ALL, order=296.985)
+     where="Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)", since="0.2.741", check=_check, models=ALL, order=296.985)

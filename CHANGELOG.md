@@ -5,6 +5,52 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.741 – 31 Dec 2026 – A whole cable run in one line (0879b) · Railway bridges, tunnels and tracks in a hall (0904g) · Separate 3D prints for projects with the same name (1000j) · Lifting at sea (1013a) · Each crane carries its own gear (1016b)
+
+### A whole cable run in one line (task 0879b)
+
+- New in 4 Motion: **Cable run**. Draw one line from the sea to land, and the machine drives it: it digs the slot, lays its cables, turns where it must and ends at an open pit.
+- The app reads the ground under the line and makes the sections by itself: in the water, beach, dune gap, inland. Each has its own depth (0 to 10 m) and speed.
+- A place that is too tight for the tool shows red, with how wide the bend is and how wide it must be. **Round it** makes it wider. **Lift, turn, lower** lets the machine turn on the spot there.
+- Change the line in the view: drag a dot, press on the line for a new one, X deletes it, a right click for more.
+- Tracks leave churned ground where the machine turned, and torn grass lies beside the slot. Soil dug from a beach looks like sand, inland like soil.
+- The film comes in short pieces with their own cameras. Each piece can go to the render queue as a video of its own.
+- Build is faster for cables that lie side by side on the ground.
+- Cables stay in the guide when the machine turns 90 degrees or more on the spot. Before, they lay metres beside it.
+- At a turn on the spot the cables lie in an open bow, and a low bank of soil covers it afterwards. Build says when a cable bends tighter than it may.
+- Tracks and wheels leave no holes in the ground when the film runs fast.
+- After a turn the slot begins where the cables go down, not only at the tool.
+- At the pit you see the guide come up off the cables' ends, in one picture.
+- Grass far behind a beach has its own colour again. It was drawn too dark, with lighter squares where the ground is dug.
+- No more black patches on a terrain in renders after parts have dug in it.
+- The slot stays open round the cable guide by itself, also in a bend, and Build says when your own number is too small for it.
+- Cables lie on the slot's bottom, also when the guide ends above it.
+- No white foam on the floor of a slot that is dug on land deeper than the sea.
+
+### Railway bridges, tunnels and tracks in a hall (task 0904g)
+
+- **Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks, Bridges, tunnels, walls and more**: pick a picture, press **Put it on a track** and click
+  on the track. Concrete bridge, steel beam bridge, steel lattice bridge, tunnel, retaining walls, drains and stairs.
+- It gets the length the ground, the road or the water asks for. A track that is too low over a road is lifted, and the page says by how much.
+- Click one in the view to pick it; drag its ends along the track, change its look, or remove it.
+- For a hall: an **inspection pit** with lamps and steps, **wheelset stands**, and **Doors where it enters the hall**. For a quay: a **port crane's rails**.
+
+### Separate 3D prints for projects with the same name (task 1000j)
+
+- **Model for 3D printing** keeps each project's files together, even when recovering an old assets pack.
+- The size is for the assembled model. Make spreads the pieces over the beds. The joint trial now shows which parts get thicker and which a pin or thread replaces.
+- Each copy counts at its own size. The sheet says when the minimum wall leaves a part out.
+
+### Lifting at sea (task 1013a)
+
+- **Chart at sea** uses the next higher column even a centimetre above a chart height. The plan sheet shows the wave height and the column used. It counts the hook block only once.
+- **Check along the path** checks all six ship rows at every frame of the lift. A single frame over a limit now counts even in a long film. Run the check again for a saved lift at sea.
+
+### Each crane carries its own gear (task 1016b)
+
+- In **8 Lifting plan > Multi-crane lift**, the chart, line pull and tandem limit now count the slings and shackles on each hook. A heavy chain could previously look within the limit when another crane held a light wire. A spreader shared by the cranes counts once.
+- After changing which hook holds which start, press **Propose** again to redraw the slings, then **Check**. The share bars and rope angles update for the new connections.
+
 ## 0.2.740 – 30 Dec 2026 – The look into the ground reads the right depth (0941) · Check the lift on the sheet (0982) · Keep your work when repeating a lesson or making a demo (0988) · What the hook carries (0999a) · Save and Restore recognise a colleague’s changes (1006e) · Removing a yard gives the ground back (1006i)
 
 ### The look into the ground reads the right depth (task 0941)

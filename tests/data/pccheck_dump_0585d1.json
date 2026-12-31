@@ -2596,7 +2596,7 @@
   {
    "id": "motion.cable_run",
    "title": "A cable run: two cables from the beach to an open pit",
-   "since": "next",
+   "since": "0.2.741",
    "modes": [
     "full"
    ],
@@ -6880,7 +6880,7 @@
   {
    "id": "scene.rail_works",
    "title": "Railway bridges and tunnels: a tunnel, a bridge over a street, a steel bridge, one changed",
-   "since": "next",
+   "since": "0.2.741",
    "modes": [
     "full"
    ],

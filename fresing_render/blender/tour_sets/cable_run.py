@@ -11,7 +11,7 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 ANIM = "Cable run"
 
 
-@tour_set("cable_run", "A cable run inland", "test_run_box.step", added="next", order=269)
+@tour_set("cable_run", "A cable run inland", "test_run_box.step", added="0.2.741", order=269)
 def build_cable_run(b: Build):
     from .. import cable_run
     from .. import cable_run_example as X
@@ -50,5 +50,5 @@ stop("cable_run", MOTION, "cable_run", "Two cables from beach to pit",
      "lies torn beside the slot. The cables lie in an open bow there. At the end they come out of the guide one after the other, and then "
      "they lie ready in an open pit. In 4 Motion > Cable run, Everything goes through stands beside a tick. Drag a dot of the line "
      "sideways until it turns red, then press Round it.",
-     where=places.where("FRESING_PT_cable_run"), animation=ANIM, play=True, since="next", check=_check_run,
+     where=places.where("FRESING_PT_cable_run"), animation=ANIM, play=True, since="0.2.741", check=_check_run,
      auto="clip", order=679)

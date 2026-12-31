@@ -3923,7 +3923,7 @@ def motion_slot(ctx):
             f"{len(r['lies'])} places of the cable checked")
 
 
-@line("motion.cable_run", "A cable run: two cables from the beach to an open pit", "next", (F,),
+@line("motion.cable_run", "A cable run: two cables from the beach to an open pit", "0.2.741", (F,),
       what="A plain box on two tracks goes from the app's beach through the dunes into the grass: it digs a narrow slot, lays two cables, lifts its "
            "tool and turns on the spot, and opens a pit at the end. A bend that is too tight is found, said with its radius and rounded; "
            "the film is in pieces, the ground and the cables are there after a jump as after playing; rendered small (processor, draft): "
