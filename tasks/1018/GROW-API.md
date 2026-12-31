@@ -16,12 +16,16 @@ for item in H.items(house):
     print(item["id"], item["year"], item["outline"])
 assert not H.check(house)
 house = H.change(house, "rear_extension", {"year": 1985, "storeys": 1})
+house = G.change(house, "plot/fence", "none")
 house = H.change(house, "aerial", None)
-house = H.again(house)
+house = G.again(house)
+assert house.plot["fence"] == "none"
+assert "aerial" not in {i["id"] for i in H.items(house)}
 ```
 
 - A new 1018a Building each time. Use `B.to_data` and `B.from_data` as usual.
-  Use `H.again` for another number. Pass local XY polygons for roads and neighbours
+  On a grown house, `G.again` and `H.again` do the same thing.
+  Pass local XY polygons for roads and neighbours
   (the latter can also have heights as in 1018a). Give the actual footprints wherever known.
 - Draw the resulting parts, rows, roof dormers and chimneys as usual. Items in
   `H.items(house)` are in year order. Each has a stable `id` (the rule name),
@@ -85,6 +89,17 @@ Green rectangles in plan are the space reserved for new pieces. Street 1023 has
    Keep the outer roof continuous up to that edge with the given flashing in metres.
    Edge 0 drains away from the join. A carport uses the posts body. Only one
    new ground wing is tried successfully per house. Existing parts remain obstacles.
+
+   A closed porch now gives its outside door in `slot`, for example
+   `grow_closed_porch/0/0/0`. The two endpoints of `detail.front_door` are
+   the jambs in local XY metres, in the order of the outside edge. Use that
+   segment for the path and project it onto the street boundary for the gate
+   and hedge gap. The points follow the final door width and bay. The former
+   main wall slot stays in `detail.moved`. A conservatory requests
+   `glass glass_home` for its roof. Send the second word to the material
+   catalogue under field `glass`. A drawing that treats all roof words as
+   opaque roof finishes still needs to route this request to glass.
+
 2. On shallow projections, `outline` gives the envelope. `detail.u` gives the span
    along the wall. `slots` names the openings incorporated into a piece. Keep them
    open. For example, shutters occupy the two leaves outside the clear width,
@@ -127,12 +142,37 @@ The original design comes first. The dated list records additions, including
 their period's frames and opening pattern. The four periods change at 1920,
 1960 and 1995. Dates and finishes are illustrative.
 
-`H.grow` retains the source drawing and choices in the building's existing
-`more` dictionary. To change the original design, work on the source first.
-`H.again` applies the stored choices to the next 1018a design. A row's automatic
-1018a annex is resolved per house here, so one household in three requests a
-rear room. A hand-edited annex stays. A footprint, protected opening or an
-earlier reservation may rule a room out.
+## Keeping changes together (1018q)
+
+Start with `G.make`. After the first `H.grow`, always pass the returned
+house to the next call. Use `G.change` for a building path, `H.change` for
+a growth id, and `G.beside` to update neighbours for both the walls and the additions.
+`H.grow` updates just the site options supplied. Its `fixed` replaces
+the request for each id supplied. `H.change` patches the options of one
+request, so changing only the depth keeps a chosen year. A removal
+(`None` for a growth id or `""` for a life slot) is a choice too.
+
+The recipe lives in the existing `more["growth"]`. Its `base` is the
+ungrown building, including number, kind, style, site, fixed wishes,
+edits and pending edits. Its `options` hold the site and growth choices.
+The house and its dated `items` are the result. Both Again calls change
+the source number first. If the year of construction moves past the
+growth end year, the end year moves with it. To save and open, use
+`B.to_data` and `B.from_data` as before. No extra save step is needed.
+
+- A building change that cannot be placed stays in `house.dropped`.
+  Show `G.said(house)` and `house.left_out` for the named changes and
+  reasons. An edit to a grown part waits on the source until growth
+  creates that part again. A thing on a deleted bay waits for the bay.
+- A growth request that cannot be placed stays in `options["fixed"]`
+  and is named in `left_out`. A hand-set chimney or dormer list takes
+  precedence over additions, even when the list is empty. A row draws
+  its optional annex per household. A hand-edited annex stays.
+- Keep the complete house together. Before replacing a grown house,
+  both modules check that replaying its recipe gives the house in hand.
+  They also recognise the original 1018i result. A mismatch raises
+  `B.BuildingError` without changing the input. Preserve that input and
+  show the sentence. Do not retry on the older base alone.
 
 `H.check` returns the usual list of faults, including a changed recipe or a
 bad joint, fall or outlet. Supply road and neighbour polygons in the house's
