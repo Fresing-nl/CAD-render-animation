@@ -424,3 +424,21 @@ Rebuild the pictures with `~/venv/bin/python tasks/1017_page/c1/pictures.py`. Th
 **Limits.** Dimensions and hidden routes are estimates. The lid tilts over the existing closed roof sheet. The connector boot ends on the door, with no flexible run across the pillar. The lift, check strap, lock, vent and catch have model joints and stops, without new dashboard controls. The pictures use cutaways and studio lighting, including a light over the night tread. I checked the cab assemblies separately from the other builders' work. A driver moving through the furnished cab and all combinations of accessories remain unverified.
 
 **Handoff.** Codex (GPT-6). The brief names GPT-6.3 Astra · High. The session does not expose the exact picker label or effort. High was appropriate for the geometry and independent checks. Only the running row went to main (`09da234e3`). The reference push was `4e096738e` with [skip ci]. This report accompanies the final [full run] push as requested. The lead has the picture review, queue and merge.
+
+### 1017l – The materials of a cab
+
+**31 Dec 2026** · `task/1017l-cab-materials` from 1017b2 at `3011a6579` · [Owner sheet](1017_page/l/README.md) · [Material API](1017/MATERIAL-API.md) · [Progress](1017/l/PROGRESS.md)
+
+**Built.** 44 finishes, including six weaves, four hard plastic grains and six woods in both matt and lacquer. Each piece declares allowed families and a standard. The choice holds a stable key, sewing pattern, up to three colours and stitch length. Unknown choices return a warning. A curved panel can carry a seam, double seam, welt, raised diamonds, padded channels or covered buttons. Thread follows the bent length. The ten example seats use 28,704–33,404 triangles apiece. The helper checks the remaining allowance before adding detail.
+
+**Wear and memory.** Grain, sheen, recesses and scuffs are procedural. The shader reads vehicle dirt, mud, salt, age and the cab share. A grip or shoulder patch polishes at a different rate from a sheltered edge. The Blender test read roughness from two patches using the vehicle controls. All 44 shaders together added zero images, so cab picture memory stays at 1×. The review JPEGs are separate from the app.
+
+**Pictures.** The same seat and panel at 1 m and 30 cm, day and lamp, plus ten seat and wheel sets and two extra wear views. All 56 JPEGs are below 300 kB. Headless Chromium opened every selection at 390 and 1360 pixels wide. The links go to eight real cab photos. All renders use our own shapes. Grain and stitch sizes are design estimates.
+
+**Independent check.** The read-only cab_comparison agent compared the renders to all eight photos. It found false stripes at 1 m, shallow-looking button pulls, regular cracking and thread corners lit from the wrong side on a tight bend. I averaged unresolved repeats, deepened the folds, varied the hide and split the thread normals. The repeat comparison confirmed the folds and distance views, and 60 further bends had no reversed corners. I softened the old leather’s cracks further after that check. It still represents a deliberately distressed finish.
+
+**Handoff.** 1017n and 1017r choose and apply the finishes on the actual parts. The existing vehicle shelf picks up base looks. The handover shows how to draw the detailed shader and supply the contact patches. No cab part, control, project field or user guide changed here. The display wheel and the hard finishes on the test seat serve only for comparison. The lead has the owner check the pictures before queueing.
+
+**Model.** The brief names GPT-6.3 Astra · High. This session identifies itself as Codex on GPT-6 without exposing the exact picker variant or effort. High was appropriate for the geometry and render checks.
+
+**Verification.** On Linux with Blender 5.2.3, the area run passed 100 tests across materials, sewing, vehicle discovery, 1017b2 seats, vehicle paint and saved fields. The final focused run passed 30 tests, including five additional checks on triangle allowances. Local CI precheck passed. This environment permits Git pushes and blocks the GitHub API, so the release lookup and remote verdict are unavailable here. One full run requested on the final push. No queue or merge.
