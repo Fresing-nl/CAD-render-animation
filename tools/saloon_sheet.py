@@ -108,6 +108,24 @@ def houses(scene, half=70.0, night=False):
             box((.55, .22, .10), (x + 7, s * 5.1, 5.2), look("street lamp", (1, .80, .52), .5, 25 if night else 1))
 
 
+def grey(scene):
+    """Everything of one grey but what is seen through and what gives light: a grey lamp would leave the car dark."""
+    import bpy
+    clay = look("clay", (.42, .42, .42), .75)
+    names = {}
+    for ob in scene.objects:
+        for slot in ob.material_slots:
+            m = slot.material
+            if m is None:
+                continue
+            if m.name not in names:
+                n = m.name.lower()
+                names[m.name] = n.endswith("pane") or any(w in n for w in ("lamp", "lit", "clear", "glass", "window"))
+            if not names[m.name]:
+                slot.link = "OBJECT"
+                slot.material = clay
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("car")
@@ -137,7 +155,7 @@ def main():
     T.DIRT[0] = a.dirt
     T.PAINT.update(json.loads(a.paint))
     t, scene = time.time(), S.ready(a.samples)
-    cam, sun = S.stage(scene, a.night or a.outside == "tunnel", a.plain)
+    cam, sun = S.stage(scene, a.night or a.outside == "tunnel", False)
     scene.view_settings.exposure += a.ev
     cam.data.clip_start = .02
     if a.outside == "tunnel" or a.night:
@@ -157,7 +175,7 @@ def main():
     longs = [F.FRAME.layout(T.model(n.lstrip("="), "light", "body", **c)[0]).length for n, _l, c in row]
     x = longs[0] if a.before else 0.0
     for (n, level, c), long in zip(row, longs):
-        ob = T.put(scene, n.lstrip("="), level, "", "DRIVING", a.plain, "", **c)
+        ob = T.put(scene, n.lstrip("="), level, "", "DRIVING", False, "", **c)
         ob.location.x = x - long / 2
         ob.rotation_euler.z = math.pi if n[0] == "=" else 0
         for q in scene.objects:
@@ -170,6 +188,8 @@ def main():
             sp = SP.change(SP.new(SP.design(n).kind, design=n), **c)
             a.cam += [f"{e.id} {g(e.at)} {g(e.to)} {e.lens:g} .62" for e in eyes(sp) if e.id in a.eyes.split(",")]
         x -= long
+    if a.plain:
+        grey(scene)
     os.makedirs(a.out, exist_ok=True)
     print(f"ready after {time.time() - t:.0f} s")
     if a.keep:

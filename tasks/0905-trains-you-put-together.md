@@ -261,6 +261,8 @@ still there. Then: merge `main`, wait for green, `merge_train.py --queue --task 
 
 ### Report 0905h (31 Dec 2026) – built; waits for his OK on the pictures; no full run yet
 
+[The page](https://claude.ai/artifact/PAvwGKygF93rPvg7unXZ7h), its source `tasks/0905_page/h/`.
+
 **There now.** Full detail for metro cars and trams: the saloon drawn whole (`core/vehicles/trains/saloon/`, note `tasks/layout/0905h.md`), four cabs, the bogies built up from motor to wheel, the passage and
 the bearing between two tram bodies, roofs. **Camera inside** on the vehicle's panel puts a camera on a seat, at a door, at the end or behind the driver; it rides with the car, and the car gets Full detail in the
 same step. Materials for half a metre, new to worn by the known slider. People sit, stand at the post or hold a strap; nobody where a camera may stand. Function, tour stop, PC check line, guide section and question are in.
@@ -286,7 +288,7 @@ hoses and damper meet; posts reach the floor; straps end where their rail ends.
 | Tram, middle body | 437,908 | 11.4 MB | 18 s | 188 MB |
 | Old tram | 1,307,086 | 30.1 MB | 36 s | 356 MB |
 
-A picture of 560 pixels with 10 samples took 12–40 s on the processor, one of the page (1400 pixels, 48 samples) 2–4 minutes. On a graphics card: not measured.
+A picture of 560 pixels with 10 samples took 12–40 s on the processor, one of the page (1400 pixels, 48 samples) 2.5–13 minutes while the tests ran beside it. On a graphics card: not measured.
 
 **Which other cars would gain from these pieces** (not done): regional and double-deck cars – sills, emergency release, door guides; intercity cars – the seats' brackets, ceiling lids, lamp trays; sets with shared bogies – the
 sliding plate in the passage; electric stock – motor coupling, return brush, hose loop to the body, the collector's checks.
@@ -302,5 +304,5 @@ new function: `functions_dump.json`, `pccheck_dump_0585d1.json`.
 elbows. Small gaps of 5–20 mm at ceiling edges, a tilt handle and window catches. The camera button was tried in the bpy module and by the PC check's trial, not on Windows. Speed on the owner's PC: only he can tell.
 
 **Helpers.** Two builders (bogies, roofs and joints; cabs and people), one independent checker who had not written any of it. All tests had passed when the checker found seats in the air in the short trams, a camera inside a
-passenger and parts through the old tram's roof; mending that turned up locks drawn 3 m under the metro and the underside through its springs – now each has a test. The machine restarted once; the helpers' open work was saved and
+passenger and parts through the old tram's roof; mending that turned up locks drawn 3 m under the metro and the underside through its springs, and only the finished pictures showed a black strip over the doors of two cars and a floor plate drawn twice in one place, black from below – now each has a test. The machine restarted once; the helpers' open work was saved and
 merged by hand. Model Opus, effort High: right for the shapes and the bogies; the texts and page needed less.

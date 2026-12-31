@@ -39,6 +39,9 @@ class Metro(City):
     def slabs(self, x0, x1, half):
         out, x = [], x0
         for a, b, y, _z in self.housings():
+            a, b = max(a, x0), min(b, x1)                                                   # only what lies in the stretch asked for
+            if b - a < .02:
+                continue
             out += [(x, a, half)] * (a - x > .02) + [(a, b, y)]
             x = b
         return out + [(x, x1, half)] * (x1 - x > .02)

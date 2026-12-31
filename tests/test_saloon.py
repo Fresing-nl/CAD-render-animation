@@ -142,3 +142,35 @@ def test_a_ticket_box_and_the_straps_hang_on_something():
         m, P, _p = body(design, "close")
         strap = corners(m, "STRAP").reshape(-1, 3)
         assert not len(strap) or np.abs(strap[:, 0]).max() < P.L - .3, design                                      # (its rail ends there)
+
+
+@pytest.mark.parametrize("design", CARS)
+def test_nothing_gapes_over_the_doors(design):
+    """Over the round-tunnel metro's doors a strip a hand wide had no cover: one saw black."""
+    m, P, _p = body(design)
+    from mathutils.bvhtree import BVHTree
+    ps = [p for p in m.parts if len(p.T)]
+    at = np.cumsum([0] + [len(p.V) for p in ps])
+    own = np.concatenate([[i] * len(p.T) for i, p in enumerate(ps)])
+    tree = BVHTree.FromPolygons(np.concatenate([p.V for p in ps]).tolist(), np.concatenate([p.T + a for p, a in zip(ps, at)]).tolist())
+    for x, h in P.doors:
+        for k in (1, -1):
+            for y in np.arange(.60, P.S.half(P.door_z[1]) - .02, .02):                     # straight up beside the door
+                hit = tree.ray_cast((x + .1, k * y, P.bed + 1.4), (0, 0, 1))
+                name = ps[own[hit[2]]].name if hit[0] is not None else "nothing"
+                assert name not in ("nothing", "BODY BACK", "ROOF SKIN", "ROOF BACK", "ROOM CEILING GROUND"), (design, x, k, round(float(y), 2), name)
+
+
+@pytest.mark.parametrize("design", CARS)
+def test_no_part_is_drawn_twice_in_the_same_place(design):
+    """The small metro's thin floor lay twice in one place: its pictures from below were black there."""
+    m, _P, _p = body(design)
+    seen, twice = {}, []
+    for p in m.parts:
+        if not len(p.T):
+            continue
+        c = np.round(p.V[p.T].mean(1), 4) + 0.0
+        k = (p.name, c[np.lexsort(c.T)].tobytes())
+        twice += [k] * (k in seen)
+        seen[k] = 1
+    assert not twice, (design, len(twice), sorted({k[0] for k in twice}))

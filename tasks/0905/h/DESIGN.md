@@ -2,7 +2,7 @@
 
 **The level.** "Inside" is the level **Full** that the trucks brought (1017a): `v.full` is True and `v.close` / `v.near` are True as well. Never in the
 distances; a car shows it when it is asked for (its `quality`) or when the film's camera stands in it. `train_frame.BUDGET.full` = its limits:
-body 900,000 · head 420,000 · bogie 200,000 · set 45,000 · thing 60,000 triangles. Module says `full=True` and draws behind `if v.full:`.
+body 1,500,000 · head 420,000 · bogie 200,000 · set 45,000 · thing 60,000 triangles. Module says `full=True` and draws behind `if v.full:`.
 What the other four distances draw stays as it was, except where a fault of the reading is mended (then small, inside the old limits).
 
 **Who owns which file**

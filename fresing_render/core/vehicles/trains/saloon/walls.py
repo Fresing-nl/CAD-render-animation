@@ -136,10 +136,17 @@ def doorheads(room):
     """Over a door as high as the ceiling's edge: a case for its drive, or only the ceiling's own edge in a round car."""
     P, cz = room.P, room.top
     zd = P.door_z[1] - .035
-    if room.style == "bench" or cz - zd < .06:
+    if room.style == "bench":                                                            # along the round roof from the door's frame to the ceiling's edge
+        z = np.linspace(P.door_z[1] + .012, cz - .014, 6)
+        line = [(room.wall.half(q) + .001, q) for q in z] + [(cove(room)[1], cz)]
+        for x, h in P.doors:
+            room.both(R.run("ROOM DOOR CASE", room.st["panel"], np.array(line), max(x - h - .056, room.x0), min(x + h + .056, room.x1), (0.0, None)))
+        return
+    if cz - zd < .06:
         return
     w = room.wall.half(zd)
-    line = R.soft([(w + .02, zd), (w - .150, zd + .004), (w - .170, zd + .040), (w - .185, cz)], [.02, .03], 5)
+    e = cove(room)[1] if room.style == "old" else w - .185                                  # there the ceiling begins farther in
+    line = R.soft([(w + .02, zd), (w - .150, zd + .004), (w - .170, zd + .040), *([(w - .180, cz - .010)] if e < w - .19 else []), (e, cz)], [.02, .03], 5)
     for x, h in P.doors:
         a, b = max(x - h - .10, room.x0), min(x + h + .10, room.x1)
         room.both(R.run("ROOM DOOR CASE", room.st["panel"], line, a, b, (0.0, None)))

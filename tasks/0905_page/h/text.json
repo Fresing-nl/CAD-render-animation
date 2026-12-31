@@ -19,7 +19,7 @@
  {"value": "Metro for a round tunnel", "title": "Metro for a round tunnel", "four": [
    "A small car that fills a round tunnel, with a low floor and its wheels under the seats.",
    "The curved walls, the benches over the wheels, blue posts. The wheels no longer come through the floor.",
-   "The space inside the doors is a wall, not a pocket the door slides into. Nobody sits where the wheel boxes leave no room for feet.",
+   "The doors do not open yet: 0905f. Nobody sits where the wheel boxes leave no room for feet.",
    "Nothing is mended first, unless you say so."],
   "big": [["tube_end", "From the end of the car"]], "grids": [[2, [["tube_end_grey", "The same in grey"]]]]},
  {"value": "Tram and its cab", "title": "Low-floor tram and its cab", "four": [
