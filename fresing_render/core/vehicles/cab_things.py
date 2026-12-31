@@ -252,6 +252,11 @@ def prepare(lay):
     """Called once on a new truck layout, after all ordinary choices have been checked."""
     if "cab_items" not in getattr(lay, "f", {}) or lay.sp.get("quality") != "full":
         return
+    # A change of display quality leaves the truck's original choices intact. Resolve
+    # the newly visible defaults here, only on the private layout used to draw the page.
+    for f in lay.f.values():
+        if f.group == GROUP and f.sort == "one":
+            lay.sp.setdefault(f.id, modular.first(f))
     lay.said["cab_number"] = 0
     if not (lay.sp.get("cab_items") or lay.sp.get("cab_plates") or lay.one("cab_load") != "standard"):
         return

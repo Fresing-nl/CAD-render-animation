@@ -511,6 +511,9 @@ class Page:
             if back is not None:
                 new, said = back[0], [*back[1], *(w for w in said if not w.startswith("The trailer went"))]
         new, more = settled(new)
+        if choices.keys() == {"quality"} and new["kind"] == "truck":
+            # Opening the Full controls must not turn unseen defaults into saved choices.
+            new = {k: v for k, v in new.items() if k in self.sp or not spec.quiet(k, v)}
         if new.get("quality", "") is None:                               # (back to automatic: as if it was never said)
             new = {k: v for k, v in new.items() if k != "quality"}
         if "paint" in choices and combo.runs_on(self.sp):                # (it has a paint of its own from now on)

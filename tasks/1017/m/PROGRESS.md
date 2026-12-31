@@ -1,5 +1,8 @@
 # 1017m – Accessories and name plates in the cab
 
+**02:54 UTC** · GitHub caught twelve unchosen settings left behind by a quality switch. Fixed and checked through the Blender controls. All 71 local checks passed, as did the packaged test that ran out of time on GitHub. Next is the corrective full run.
+![The cab with a few items](../../1017_page/m/few.jpg)
+
 **01:33 UTC** · All 70 local checks passed. Both versions of the truck reopened with their lights. The [report](../../1017-trucks-in-full-detail.md#1017m--accessories-and-name-plates-in-the-cab--second-ai) is ready for the lead after the GitHub checks.
 ![Full arrangement](../../1017_page/m/full.jpg) ![Cut metal plate](../../1017_page/m/plate-engraved.jpg)
 

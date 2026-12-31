@@ -240,3 +240,20 @@ def test_preset_plates_can_be_edited_and_removed():
     assert p.take("cab_plates", 1) and p.take("cab_plates", 0)
     assert spec.value(p.sp, "cab_plates") == []
     assert not any(q.key == "plate" for q in truck_frame.FRAME.layout(p.sp).cab_fittings)
+
+
+def test_full_detail_switch_alone_preserves_truck_page_choices():
+    """Same two comparisons as s_grille in tools/ui_test_truck_page.py."""
+    p = page.Page(spec.new("truck", design="truck_town"))
+    before = dict(p.sp)
+    assert p.quality("full")
+    assert p.sp == {**before, "quality": "full"}
+    assert spec.value(p.sp, "in_floor") == "standard"
+    assert spec.value(p.sp, "cab_load") == "standard"
+    assert spec.value(p.sp, "cab_number") == 0
+    assert spec.value(p.sp, "cab_plates") == []
+    assert p.quality("") and p.sp == before
+    assert p.quality("full") and p.choose("in_floor", "show_floor")
+    assert p.add("cab_plates", "driver") and p.choose("cab_plates.0.name", "Miko")
+    saved = dict(p.sp)
+    assert p.quality("") and p.quality("full") and p.sp == saved

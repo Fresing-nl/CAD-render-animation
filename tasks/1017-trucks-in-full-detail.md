@@ -242,3 +242,11 @@ An independent tester compared the pictures with real cabs and checked contact i
 **For the lead**
 
 Recheck sight lines, the bunk, moving seats, side pockets and roof attachments with the other cab branches joined in 1017j. These checks cover the specified floor and controls base. They do not prove every possible hand-picked combination, every support export or the Windows GPU result. The brief specified GPT-6.3 Astra · High. The runtime identifies itself as Codex on GPT-6 without a finer picker label or effort setting. High was appropriate for the fitting, lettering and privacy checks.
+
+**Correction after the first full run**
+
+[Run 52879449875](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52879449875) passed Linux suite 64, which contains the new cab tests. The real truck page in r47 failed the two quality comparisons. Starting with an Automatic town truck and switching to Full added twelve keys to the record, eight trim defaults and four accessory defaults. Switching back left the keys in place. The page now drops newly introduced, unchosen defaults on a truck quality switch. The layout resolves them for display. This is the second small change in `page.py`.
+
+Added a test for the exact two comparisons, default labels and keeping an explicitly chosen floor and plate. It failed before the correction and passed afterwards. The two comparisons also passed through the registered Blender 5.2.3 operators in background mode. An accented name entered through the window manager survived both switches. After the correction 59 cab, Full detail and truck checks and 12 vehicle page and preset checks passed locally. The on-screen test runs on GitHub.
+
+Linux job 45 passed its test verdict, then reached its 19-minute job limit during the packaged self-test. A local package check first encountered read-only Documents and render folders. With a temporary home the extension installed and the packaged Linux self-test passed with the three expected no-GPU skips. The corrective push uses the replacement `[full run]` allowed for a failed check.
