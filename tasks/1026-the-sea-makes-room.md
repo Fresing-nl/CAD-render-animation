@@ -85,3 +85,45 @@ At 6 → 25 → 35 → 25 kn, then edge → wake waves → fast boat → edge, t
 **Checks.** 69 distinct local tests passed across the sea order, water edge, wake, wading and flood selections. Before the fix a manual −3 m move left the measured centre at 0.002 m and a cached sync left the edge ahead of Shore. Both regression tests now pass. All 720 insertion orders passed. The 25 kn test compares the actual coordinates after each sync, undo/redo and reopening. The prop test covers a move by hand, parent keys added after Fit, jumps in both directions, reopening and a full set of moving slots. The public crate covers a built step. The harbour test now requires Moves immediately before the edge. The user guide built and the local function, compatibility, test group, stamp and task-list checks passed.
 
 **Run and effort.** One final `[full run]` push. The cloud workspace permits Git over HTTPS for selected repositories and blocks the GitHub Actions API, so the lead needs to check the verdict. Assigned GPT-6.3 Astra · High. The session identifies GPT-6 and does not expose the picker suffix or effort. High was appropriate for the interactions between independently updated node groups. No subagents.
+
+### 1026c – A ship's deck floods every time
+
+Second AI · 30 Dec 2026 · `task/1026c-every-flood` from 0890f round 2 (`d5a802d83`, includes 0864a). Assigned GPT-6.3 Astra · High. High suited the geometry and the risk of a wrong film after a successful Build. The session identifies Codex, GPT-6. I could not verify the picker suffix or effort.
+
+Build checks both sides of the actual deck rim, including the end corners, against the fitted sea. It records each crossing, its front and when the ship rises. A frame points straight to its crossing in the existing hidden mesh. No new playback handler or solver. Storage grows with the number of entries. For a partial flood a packed image records the first arrival at each plate. Clear restores the shared paint. A full crossing keeps the float-on's wet band and runoff.
+
+**1007k repeated before and after** on the public 217 m heavy transport ship, 25 fps.
+
+| Fault | Before | After |
+| --- | --- | --- |
+| 2 · [Fourth dip](1026/c/repeat.png) | At 226, 676 and 1126 the middle 40 × 20 m had 38,140, 38,142 and 38,141 sea vertices. At 1576 it had zero. | The first three counts held. At 1576 there were 38,147, median 1.424 m above the plates, also after jumping back. Nine entries in one continuous heave track each selected their own front. |
+| 3 · [Bow up 3°, Deeper 0](1026/c/trim.png) | At 300 the deck at x = −78 m was 0.794 m under. No front or wet parts. I counted 72 sea vertices in the dry strip at −30 ± 1 m, within 10 m of centre, versus 329 in the review. | A front at the stern, 43 parts with wet keys, zero sea vertices in that strip. With trim and heel together the exact low corner started the event a frame before the inside grid point. |
+| 4 · [Deeper 0.03 m](1026/c/partial.png) | Build tried to fit 26 values into 25 places. No wet keys at 301. | No warning, 43 parts keyed. At 301 the sea had reached −90 m and left −30 m dry. Both stern cases reopened with identical evaluated coordinates. Clear removed the extra paint and image. |
+| 5 · Fit at 180 after reopening the four-tug float-on | Sea 0 → −5.463 m, steel still 0 m, no warning. | Big ships warns. Undo restored the sea coordinates and cleared the warning. A separate 0.4 m move followed by Build updated the stored level and cleared the warning. |
+
+The three extra calls approved by the owner are in `blender/ui_ship_moves.py` (Big ships), `blender/render.py` (still) and `blender/queue.py` (animation). Both render paths check after the surroundings are applied. The decision stays in `blender/ship_moves.py`. The animation test forced a change after its own rebuild. No job was queued. The guard covers app renders. Blender's own F12 bypasses it. I also reopened a round-two bake, checked that the old three-entry data prompts for Build and stops a render, then rebuilt it and checked that the warning cleared.
+
+**Checks.** All five original regression cases failed on round 2. All six cases in `test_ship_every_flood.py` passed here, including the added nine-entry case. Another 34 passed in `test_ship_works.py` and `test_ship_flood.py`. I stopped a wider run during the separate fleet and joints suite (`test_ship_moves.py`). The guide built and the layout check gave 163 jobs with room for 15. Updated Big ships and What's new.
+
+**0890f comparison.** `tools/ship_clip.py --only 3 --width 256 --samples 2` with separate output folders. First, middle and last of each of eight shots matched in every decoded RGB pixel, 24/24. I also compared evaluated sea coordinates at ten float-on frames. Maximum difference 0 m. The three pairs above use the same cameras before and after, Cycles CPU at 384 × 216, four samples.
+
+**Seconds on Linux, Blender 5.2.3 Python module, CPU.** Same saved scenes loaded separately. Round 2 already had its own nodes. The first Build here creates the replacement nodes. The next Build reuses them. Jump times are median wall seconds for `scene.frame_set` on the same frames before and after the first Build (four jumps per case, seven for the float-on). Single runs on a shared machine.
+
+| Scene | Build before | First Build here | Next Build here | Jump before → after |
+|---|---:|---:|---:|---:|
+| Four dips | 4.40 | 13.87 | 4.98 | 0.124 → 0.218 |
+| Trim only | 0.40 | 7.79 | 1.60 | 0.030 → 0.265 |
+| Trim and 0.03 m | 1.28 | 8.41 | 1.99 | 0.107 → 0.137 |
+| Float-on | 8.51 | 14.55 | 6.78 | 0.313 → 0.249 |
+
+The fourth dip and trim now draw water where the old scene skipped it. The partial case used to stop with an error. Frame jumps in those scenes cost more.
+
+**Limits and handoff.** Checked panel drawing with a test layout in Blender's Python module. No Windows GUI, GPU or full-length movie check. The desktop had Blender 4.3.2 and the 5.2.3 download returned HTTP 403. One `[full run]` requested with this branch push. Git access here excludes the Actions API, so the verdict is unverified. Lead to review and land after 0890f. No queue or merge.
+
+#### 31 December – Lead's follow-up on run 52857649648
+
+Reproduced all three failures. The PC check builds the film before adding the sea. Build had recorded the ship's home height (0 m) as if a sea were already there. The first sea arrived at −3.467 m and triggered the warning. A sea present at Build still sets the reference immediately. Otherwise the first sea to receive the front sets it once, including the wet steel. Moving that sea later still stops the render. The extended regression failed before the fix.
+
+The unchanged `motion.big_ships` PC check passed in 17.9 s on Linux with Blender 5.2.3 LTS (Python module, Cycles CPU), including the picture and Stop. Windows remains for the combined run. Marked `fr_ship_arrivals` as derived in `tests/data/compat/fields.json` and classified the deck's data texture in `tools/colour_inventory.py`.
+
+All 36 local tests passed across `test_ship_flood.py`, `test_ship_every_flood.py`, `test_compat_fields.py` and `test_colour_inventory.py`. The follow-up carries `[skip ci]` for the lead's combined run. No separate run, queue or merge.

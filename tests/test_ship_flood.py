@@ -226,3 +226,18 @@ def test_a_sea_that_lies_lower_than_the_film_took_it(scene):
     assert P[out, 2].mean() < lim.deck - 1
     on = (P[:, 0] > x0 + 2) & (P[:, 0] < x1 - 2) & (np.abs(P[:, 1]) < y1 - 2)
     assert not (P[on, 2] > lim.deck - .3).any()
+
+    # The first sea after Build sets the reference level (PC check motion.big_ships).
+    S.check_water(scene)
+    sea = wading.sea_object(scene)
+    level = sea.matrix_world.translation.z
+    assert it.top[SW.SEA] == level
+    assert {ob[SW.SEA] for ob in scene.objects if SW.WET in ob} == {level}
+    sea.location.z += .4
+    bpy.context.view_layer.update()
+    SF.sync(scene)
+    with pytest.raises(RuntimeError, match="sea level changed"):
+        S.check_water(scene)
+    sea.location.z -= .4
+    bpy.context.view_layer.update()
+    S.check_water(scene)

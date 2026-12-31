@@ -114,7 +114,11 @@ class FRESING_PT_big_ships(_Panel, bpy.types.Panel):
         gap(layout)
         info = f"{B.title(BB.spec(top))}. "
         info += f"Her deck lies {lim.deck:.1f} m over the water; she may go {lim.most:.1f} m deeper, {lim.most - lim.deck:.1f} m of water over it. " if lim.sinks else "Her deck does not go under water. "
-        hint(layout, context, info + M.SAID)
+        warning = S.water_warning(scene)
+        if warning:
+            wrap(layout, context, warning, icon="ERROR", alert=True)
+        else:
+            hint(layout, context, info + M.SAID)
 
 
 def draw_step(context, box, col, scene, b) -> None:

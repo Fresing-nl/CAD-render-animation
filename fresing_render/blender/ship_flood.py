@@ -22,8 +22,7 @@ MOD = "Flood"
 GROUP, LOOK, NODE = "FR ship flood", "FR ship flood look", "fr_ship_flood"
 TAG = "fr_ship_flood"
 NUMBERS = "fr_ship_flood_numbers"      # on the deck's carrier: the modifier's numbers
-VERSION = 1                            # raise it when a node changes
-FLOODS = 3                             # times the sea comes over her deck in one film
+VERSION = 2                            # raise it when a node changes
 LOOPS = 14
 FINE, ROUND = 1.1, 3.0                 # m: the sea's faces on her deck, round her
 EDGE = 1.4                             # m inside her edge over which the sea goes over into the water on her deck
@@ -32,7 +31,7 @@ AGAIN = 2.6                            # s a patch of the foam's pattern is carr
 CLEAR = .55                            # m of water through which a third of the plates' colour is seen
 # (Level = the still sea in the sea's own coordinates: always 0, wherever it is moved to)
 PACK = 50.0                            # the swell's drift: two numbers in one
-NUMS = ("Level", "Deck", "FPS", "X", "Y", "Size", "NX", "NY", "SX", "SY", "SSize", "SNX", "SNY", "SFirst", "SEvery", "SCount", *(f"{w} {i + 1}" for i in range(FLOODS) for w in ("Begin", "Rise", "End")))
+NUMS = ("Level", "Deck", "FPS", "X", "Y", "Size", "NX", "NY", "SX", "SY", "SSize", "SNX", "SNY", "SFirst", "SEvery", "SCount", "Begin 1", "Timeline")
 
 
 def carriers(scene) -> list:
@@ -59,9 +58,14 @@ def bake(scene, root, lay, lim, water, S, fps: float, on_it=None) -> tuple:
     f, a = lay.form, lay.areas["main"]
     side = lambda x: f.side(x, 0.0)                                        # noqa: E731
     g = F.grid(f.edge, side, float(a.x0), float(a.x1), float(f.bow), float(lay.beam), float(lim.deck), things(lay, lim))
-    fl = F.floods(g, S, water.high, fps, (lambda i: on_it(g, i)) if on_it is not None else None)[:FLOODS]
+    fl = F.floods(g, S, water.high, fps, (lambda i: on_it(g, i)) if on_it is not None else None)
     vol = np.zeros(len(S))
+    on = (g.inside > 0) & g.main & ~g.solid
     for q in fl:
+        # A sheet across the whole deck can only run off after a complete crossing.
+        if (q.came[on] >= F.NEVER).any():
+            water.high[q.begin - 1:q.end] = 0.
+            water.runs[q.begin - 1:q.end] = 0.
         vol += F.on_deck(g, q, S, water.high, fps)
     corners = [(x, y) for b in things(lay, lim) for x in b[:2] for y in b[2:4]]
     sw = F.swell(g, side, S, corners, vol, fps, float(f.stern), float(f.bow), float(lay.beam))
@@ -88,13 +92,18 @@ def _write(scene, root, g, fl, sw, water, fps) -> None:
     n = g.inside.size
     flat = lambda a: np.asarray(a, float).ravel()                          # noqa: E731
     rows = [np.c_[flat(g.inside), flat(g.keel), flat(F.share(g) * g.main)]]
+    # One direct lookup per picture regardless of the number of entries. A zero row means dry.
+    timeline = np.c_[water.high, np.zeros((len(water.high), 2))]
     for q in fl:
-        gy, gx = np.gradient(np.where(q.came >= F.NEVER, 0, q.came))
+        timeline[q.begin - 1:q.end, 1:] = len(rows), q.rise
+        # A dry point stays at least DRY below its plate through the last frame.
+        # A finite bound keeps the interpolated edge smooth beside that point.
+        came = np.minimum(q.came, q.end + fps * F.DRY / F.LEAN)
+        gy, gx = np.gradient(came)
         d = np.maximum(np.hypot(gx, gy), 1e-6)
-        rows += [np.c_[flat(q.came), flat(q.gone), np.zeros(n)], np.c_[flat(gx / d), flat(gy / d), np.zeros(n)]]
-    for _ in range(FLOODS - len(fl)):
-        rows += [np.full((n, 3), F.NEVER), np.zeros((n, 3))]
-    rows.append(np.c_[water.high, np.zeros((len(water.high), 2))])
+        rows += [np.c_[flat(came), flat(q.gone), np.zeros(n)], np.c_[flat(gx / d), flat(gy / d), np.zeros(n)]]
+    start = n * len(rows)
+    rows.append(timeline)
     deck = _carrier(scene, root, "FLOOD", "Flood, deck", np.concatenate(rows))
     if sw is None:
         P, s = np.zeros((4, 3)), (0.0, 0.0, 1.0, 1, 1, 0, 1, 1)
@@ -104,8 +113,7 @@ def _write(scene, root, g, fl, sw, water, fps) -> None:
         s = (sw.x0, sw.y0, sw.dx, sw.nx, sw.ny, sw.first, sw.every, len(sw.eta))
     swell = _carrier(scene, root, "SWELL", "Flood, swell", P)
     nums = [0.0, g.deck, fps, g.x0, g.y0, g.dx, g.nx, g.ny, *s]
-    for i in range(FLOODS):
-        nums += [fl[i].begin, fl[i].rise, fl[i].end] if i < len(fl) else [F.NEVER] * 3
+    nums += [fl[0].begin if fl else F.NEVER, start]
     deck[NUMBERS] = json.dumps([round(float(v), 5) for v in nums])
     deck["fr_ship_swell"] = swell
     sync(scene)
@@ -124,7 +132,7 @@ def dry(scene) -> None:
 
 def sync(scene) -> None:
     """The sea's modifiers and the look, as the built film wants them."""
-    from . import wading, water_edge
+    from . import ship_water, wading, water_edge
     sea = wading.sea_object(scene)
     if sea is None:
         return
@@ -138,6 +146,11 @@ def sync(scene) -> None:
             detach(m)
         return
     for name, (deck, root) in zip(names, have):
+        nums = json.loads(deck[NUMBERS])
+        if len(nums) != len(NUMS):
+            # A saved three-entry bake has no timeline. Keep its own nodes until Build.
+            continue
+        ship_water.first_sea(root, sea)
         mod = sea.modifiers.get(name)
         if mod is None:
             mod = sea.modifiers.new(name, "NODES")
@@ -149,7 +162,6 @@ def sync(scene) -> None:
         for k, v in (("Ship", root), ("Numbers", deck), ("Swell", deck.get("fr_ship_swell"))):
             if socks[k].value != v:
                 socks[k].value = v
-        nums = json.loads(deck[NUMBERS])
         for k, v in zip(NUMS, nums):
             wading._set(socks[k], v)
     for m in mats:
@@ -272,16 +284,11 @@ def _tree():
     frame = b.new("GeometryNodeInputSceneTime").outputs["Frame"]
     deck, swell = points("Numbers"), points("Swell")
     win, first, u, v, wide, many = spot("")
-    nr = add(m("GREATER_THAN", frame, sub(gin["Begin 2"], .001)), m("GREATER_THAN", frame, sub(gin["Begin 3"], .001)))      # which flood
-
-    def of_it(w):
-        a = mix(m("GREATER_THAN", nr, .5), gin[w + " 1"], gin[w + " 2"])
-        return mix(m("GREATER_THAN", nr, 1.5), a, gin[w + " 3"])
-    row = add(1.0, mul(nr, 2.0))
+    now = b.sep(deck(add(gin["Timeline"], hi_(sub(frame, 1.0), 0.0))))
+    high, row = now["X"], now["Y"]
     base = four(deck, first, u, v, wide)
     front = four(deck, m("MULTIPLY_ADD", many, row, first), u, v, wide)
     way = four(deck, m("MULTIPLY_ADD", many, add(row, 1.0), first), u, v, wide)
-    high = b.sep(deck(m("MULTIPLY_ADD", many, float(1 + 2 * FLOODS), hi_(sub(frame, 1.0), 0.0))))["X"]
     swin, sfirst, su, sv, swide, smany = spot("S")
     when = lo_(hi_(div(sub(frame, gin["SFirst"]), hi_(gin["SEvery"], 1.0)), 0.0), hi_(sub(gin["SCount"], 1.0001), 0.0))
     k0 = m("FLOOR", when)
@@ -308,14 +315,14 @@ def _tree():
     plate = b.sep(through(ship, b.comb(q["X"], q["Y"], gin["Deck"])))["Z"]
     H_ = sub(gin["Level"], plate)
     wave = sub(z, gin["Level"])
-    live = mul(m("GREATER_THAN", frame, sub(of_it("Begin"), .5)), m("LESS_THAN", frame, add(of_it("End"), .5)))
+    live = m("GREATER_THAN", row, .5)
     age = div(sub(frame, front["X"]), gin["FPS"])
     came = mul(mul(live, main), m("GREATER_THAN", age, 0.0))
     full = sub(1.0, m("EXPONENT", mul(hi_(age, 0.0), -1.0 / F.FILL)))
     sinks = add(mul(hi_(H_, 0.0), full), mul(mul(F.THIN, b.ramp(age, 0.0, .3)), b.ramp(H_, 0.0, .05)))
     sinks = mix(m("GREATER_THAN", H_, 0.0), H_, sinks)                       # (a sea that lies lower than her film took it: nothing comes over)
     rises = add(mul(H_, full), mul(high, much))
-    rise = m("GREATER_THAN", frame, sub(of_it("Rise"), .5))
+    rise = m("GREATER_THAN", frame, sub(now["Z"], .5))
     d = add(mix(rise, sinks, rises), mul(mul(wave, full), b.ramp(H_, 0.0, F.CALM)))
     before = lo_(add(H_, wave), hi_(mul(age, F.LEAN), -F.DRY))
     none = lo_(add(H_, wave), -F.DRY)

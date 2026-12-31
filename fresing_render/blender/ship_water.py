@@ -12,7 +12,7 @@ import math
 import bpy
 import numpy as np
 
-from ..core import boats as core, ship_moves as M, thin_keys
+from ..core import boats as core, ship_flood as F, ship_moves as M, thin_keys
 from . import boats as BB, transporter as T
 from .lamps import _N, _seconds
 
@@ -376,13 +376,16 @@ def _shown(show) -> list:
     return [(1, not bool(show[0]), "CONSTANT", "AUTO")] + [(int(f) + 1, not bool(show[f]), "CONSTANT", "AUTO") for f in np.nonzero(np.diff(show))[0] + 1]
 
 
-def keys(k, scene, item, root, lay, lim, water, S_, n: int, fps: float, on_it=None) -> None:
+def keys(k, scene, item, root, lay, lim, water, S_, n: int, fps: float, on_it, level: float) -> None:
     """The deck's water and her wet steel at every picture."""
     from mathutils import Matrix
 
     from . import ship_flood, ship_moves as S
     old = [o for o in S.help_of(scene, root) if o[S.HELP] in ("FILM", "FALLS")]
-    runs = water is not None and item.water and water.high.max() > .02
+    active = water is not None and (water.wet.max() >= .02 or water.out.min() < -F.LEAST)
+    if active:
+        g, fl, _sw = ship_flood.bake(scene, root, lay, lim, water, S_, fps, on_it)
+    runs = active and water.high.max() > .02
     if runs:
         film, falls = _ensure(scene, root, lay, lim)
         up = water.high > .012
@@ -402,26 +405,91 @@ def keys(k, scene, item, root, lay, lim, water, S_, n: int, fps: float, on_it=No
     else:
         for o in old:
             k.vkeys[o.name] = [(1, True, "CONSTANT", "AUTO")]
-    if water is None or water.wet.max() < .02 or not item.water:
+    if not active:
         for o in S.help_of(scene, root, "FLOOD") + S.help_of(scene, root, "SWELL"):
             drop(o)
         ship_flood.sync(scene)
         return
-    _g, fl, _sw = ship_flood.bake(scene, root, lay, lim, water, S_, fps, on_it)
     deck = np.zeros(n)
-    if fl:                                                              # her deck turns dark once the sea has been all over it: before, the front is still on its way
-        on = (_g.inside > 0) & _g.main
-        met = int(min(fl[0].came[on].max(), fl[0].end))
+    on = (g.inside > 0) & g.main & ~g.solid
+    first = np.full(g.inside.shape, F.NEVER)
+    partial = False
+    for q in fl:
+        met = int(q.came[on].max(initial=0))
+        if not met:
+            continue
+        if met > q.end:
+            np.minimum(first, q.came, out=first)
+            partial = True
+            continue
+        # The usual full-deck shot keeps its one second transition. If an earlier
+        # front stopped short, the first full one can still wet the rest.
+        start = max(met - 1 - int(fps), 0)
         deck[met - 1:] = water.shine[met - 1:]
-        deck[max(met - 1 - int(fps), 0):met] = np.linspace(0, 1, min(int(fps) + 1, met))
-    level = float(root.matrix_world.translation.z)
+        deck[start:met] = np.linspace(0, 1, met - start)
+        break
+    wet = water.wet
+    if partial:
+        _partial(root, g, first)
+    elif fl:
+        # On a complete immersion the continuous band round the hull follows
+        # the waterline amidships, as in the original float-on.
+        wet = np.maximum.accumulate(np.maximum(-S_[:, 2, 3], 0.))
+
     for ob in BB._own(root)[0]:
         if ob.type != "MESH" or not len(ob.data.vertices):
             continue
         ob[SEA] = level
-        _prop(ob, WET, water.wet, .02)
+        _prop(ob, WET, wet, .02)
         _prop(ob, SHINE, water.shine, .01)
         _prop(ob, FLAT, deck, .01)
+
+
+def first_sea(root, sea):
+    """A film built before its first sea gets a reference level when the front is attached."""
+    if SEA in root:
+        return
+    level = float(sea.matrix_world.translation.z)
+    root[SEA] = level
+    for ob in BB._own(root)[0]:
+        if WET in ob:
+            ob[SEA] = level
+            ob.update_tag()
+
+
+def _partial(root, g, first):
+    """First wet picture at each plate. The shared hull mesh and its paint stay untouched."""
+    from . import ship_looks
+    body = next((o for o in BB._own(root)[0] if o[BB.PART] == "body"), None)
+    if body is None:
+        return
+    slot = next((s for s in body.material_slots if s.link == "DATA" and s.name == "FR boat laydeck"), None)
+    if slot is None:
+        return
+    image = bpy.data.images.new("Flood, first arrival", width=g.nx + 1, height=g.ny + 1, float_buffer=True, is_data=True)
+    pixels = np.ones((first.size, 4), np.float32)
+    pixels[:, 0] = first.ravel()
+    image.pixels.foreach_set(pixels.ravel())
+    image.pack()
+    mat = bpy.data.materials.new("Flood, deck paint")
+    mat["fr_ship_arrivals"] = image
+    mat.use_nodes = True
+    b = _N(mat.node_tree)
+    mat.node_tree.nodes.clear()
+    ship_looks.fill(b, "laydeck", b.new("ShaderNodeOutputMaterial").inputs[0], (image, g))
+    slot.link, slot.material = "OBJECT", mat
+
+
+def _restore_paint(ob):
+    for slot in ob.material_slots:
+        mat = slot.material
+        if slot.link == "OBJECT" and mat and "fr_ship_arrivals" in mat:
+            image = mat["fr_ship_arrivals"]
+            slot.material, slot.link = None, "DATA"
+            if not mat.users:
+                bpy.data.materials.remove(mat)
+            if image and not image.users:
+                bpy.data.images.remove(image)
 
 
 def _home(ob) -> str:
@@ -436,7 +504,11 @@ def dry(scene) -> None:
         root = S.top_of(scene, it)
         if root is None:
             continue
+        if SEA in root:
+            del root[SEA]
         for ob in BB._own(root)[0]:
+            if ob[BB.PART] == "body":
+                _restore_paint(ob)
             for q in (WET, SHINE, SEA, FLAT):
                 if q in ob:
                     del ob[q]

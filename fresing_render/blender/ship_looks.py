@@ -42,7 +42,7 @@ def lit(b):
     return b.m("ADD", b.m("COMPARE", level, 1.0, .1), b.m("MULTIPLY", b.m("COMPARE", level, -1.0, .1), _dusk(b)))
 
 
-def sea_wet(b, col, rough):
+def sea_wet(b, col, rough, arrived=None):
     """(colour, roughness) of steel the sea has been over (task 0890f): dark and shining up to where the water stood, running dry in patches from above, a
     white line where it stands now. The numbers a picture come from ``ship_water.keys``; a ship that never went under has none of them and looks as before."""
     from .boats import _mix, _noise
@@ -59,7 +59,10 @@ def sea_wet(b, col, rough):
     below = b.m("SUBTRACT", 1.0, b.step(b.m("SUBTRACT", high, b.m("ADD", to, b.m("MULTIPLY", runs, .25))), -.06, .06))
     left = b.step(b.m("SUBTRACT", much, b.m("MULTIPLY", b.m("SUBTRACT", runs, .30), 1.1)), .25, .55)
     upright = b.m("SUBTRACT", 1.0, b.step(b.m("ABSOLUTE", b.split(g.outputs["True Normal"])[2]), .35, .75))      # (a flat deck lies near the water all over at once)
-    deck = b.m("MAXIMUM", upright, b.attr("INSTANCER", "fr_ship_flat"))   # what looks up is not wet before the sea has run over it
+    flat = b.attr("INSTANCER", "fr_ship_flat")
+    if arrived is not None:
+        flat = b.m("MAXIMUM", flat, arrived)
+    deck = b.m("MAXIMUM", upright, flat)
     share = b.m("MULTIPLY", b.m("MULTIPLY", on, deck), b.m("MULTIPLY", below, left))
     foam = b.m("MULTIPLY", on, b.m("SUBTRACT", 1.0, b.step(b.m("ABSOLUTE", b.m("SUBTRACT", b.m("SUBTRACT", z, sea), b.m("MULTIPLY", b.m("SUBTRACT", runs, .4), .5))), .03, .16)))
     foam = b.m("MULTIPLY", foam, upright)
@@ -68,7 +71,7 @@ def sea_wet(b, col, rough):
     return col, b.m("ADD", b.m("MULTIPLY", rough, b.m("SUBTRACT", 1.0, share)), b.m("MULTIPLY", share, .13))
 
 
-def fill(b, key: str, out) -> None:
+def fill(b, key: str, out, arrivals=None) -> None:
     """The nodes of ``key`` into the material builder ``b``, ending in the socket ``out``."""
     from .boats import WEAR, _bump, _mix, _noise, _paint, _surface
     rest = b.attr("GEOMETRY", "rest", "Vector")
@@ -175,7 +178,17 @@ def fill(b, key: str, out) -> None:
     col = _paint(b, looks.SHIP[key])
     big, mid, fine = _noise(b, rest, .085, 4.0, .6), _noise(b, rest, .9, 5.0, .62), _noise(b, rest, 7.0, 4.0, .65)
     if key == "laydeck":
-        link(_deck(b, rest, x, y, col, wear, big, mid, fine), out)
+        arrived = None
+        if arrivals is not None:
+            image, grid = arrivals
+            # Pixel centres coincide with the deck grid. Sample only the nearest plate so
+            # an unreachable neighbour never supplies an arrival time.
+            tex = b.new("ShaderNodeTexImage", image=image, interpolation="Closest", extension="EXTEND")
+            uv = b.v("SUBTRACT", rest, (grid.x0 - .5 * grid.dx, grid.y0 - .5 * grid.dx, 0.))
+            b.put(tex.inputs["Vector"], b.v("DIVIDE", uv, ((grid.nx + 1) * grid.dx, (grid.ny + 1) * grid.dx, 1.)))
+            when = b.split(tex.outputs["Color"])[0]
+            arrived = b.m("GREATER_THAN", b.attr("VIEW_LAYER", "frame_current"), when)
+        link(_deck(b, rest, x, y, col, wear, big, mid, fine, arrived), out)
         return
     belly, waterline, key = key == "belly", key == "shell", "shell" if key in ("belly", "topside") else key                  # (the same plates, in the paint for under water: the shape says where it ends)
     hull = key in ("shell", "brow")
@@ -228,7 +241,7 @@ def fill(b, key: str, out) -> None:
     link(_surface(b, col, rough, 0.0, .10 if key == "shell" else .22, normal), out)
 
 
-def _deck(b, rest, x, y, col, wear, big, mid, fine):
+def _deck(b, rest, x, y, col, wear, big, mid, fine, arrived):
     """A deck that is loaded, welded on, ground off and loaded again."""
     from .boats import _bump, _mix, _noise, _surface
     seams = b.m("MAXIMUM", _seam(b, y, 3.0, .040, 1.5), _butts(b, x, b.m("ADD", y, 301.5), 12.0, 3.0, .040))
@@ -254,7 +267,7 @@ def _deck(b, rest, x, y, col, wear, big, mid, fine):
     c = _mix(b, b.m("MULTIPLY", seams, .50), c, b.v("SCALE", c, scale=.38))
     rough = b.m("SUBTRACT", .84, b.m("MULTIPLY", wet, .58))
     h = b.m("ADD", b.m("MULTIPLY", seams, .006), b.m("ADD", b.m("MULTIPLY", _noise(b, rest, .35, 2.0), .02), b.m("MULTIPLY", _noise(b, rest, 45.0, 3.0), b.m("SUBTRACT", .003, b.m("MULTIPLY", wet, .0035)))))
-    c, rough = sea_wet(b, c, rough)
+    c, rough = sea_wet(b, c, rough, arrived)
     return _surface(b, c, rough, normal=_bump(b, h, 1.0, 1.0))
 
 

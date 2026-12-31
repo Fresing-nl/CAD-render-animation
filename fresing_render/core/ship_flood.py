@@ -45,6 +45,7 @@ class Grid:
     main: np.ndarray             # (…) her low deck; elsewhere her hull is closed over it
     keel: np.ndarray             # (…) m inside her waterline as she floats
     deck: float
+    rim: np.ndarray               # (2, m) x and half breadth of the open edge, including both ends
     slow: np.ndarray | None = None   # (…) 0 … 1 the share of its speed the front keeps there
 
     @property
@@ -56,13 +57,23 @@ class Grid:
         return self.y0 + self.dx * np.arange(self.ny + 1)
 
 
+def spacing(beam):
+    return float(np.clip(beam / 44, .5, 1.25))
+
+
+def rim(edge, x0, x1, dx):
+    """Samples of the two edges including the exact corners, outside the clear loading rectangle."""
+    along = np.r_[np.arange(x0, x1, dx), x1]
+    return np.array([along, [float(edge(v)) for v in along]])
+
+
 def grid(edge, side, x0: float, x1: float, bow: float, beam: float, deck: float, things, dx: float | None = None) -> Grid:
     """``edge(x)`` = half her deck's breadth, ``side(x)`` = half her breadth at the water; her low deck from ``x0`` (open) to ``x1`` (her house);
     ``things`` = (x0, x1, y0, y1) boxes that stand on it."""
-    dx = dx or float(np.clip(beam / 44, .5, 1.25))
+    dx = dx or spacing(beam)
     m = 3
     nx, half = int(math.ceil((bow - x0) / dx)) + 2 * m, int(math.ceil(beam / 2 / dx)) + m
-    g = Grid(x0 - m * dx, -half * dx, dx, nx, 2 * half, None, None, None, None, deck)
+    g = Grid(x0 - m * dx, -half * dx, dx, nx, 2 * half, None, None, None, None, deck, rim(edge, x0, x1, dx))
     x, y = g.x, np.abs(g.y)[:, None]
     on = np.clip(x, x0, bow - 1e-3)
     e, s = (np.array([float(f(v)) for v in on]) for f in (edge, side))
@@ -212,9 +223,8 @@ def floods(g: Grid, S, high, fps: float, on_it=None) -> list:
     L = over(g, S)
     n = len(L)
     on = (g.inside > 0) & g.main
-    J, I = np.nonzero(on & (g.inside <= 1.5 * g.dx))
-    X, Y = g.x[I], g.y[J]
-    top = (L[:, :1] * X + L[:, 1:2] * Y + L[:, 2:]).max(1)
+    X, Y = g.rim
+    top = (L[:, :1] * X + np.abs(L[:, 1:2]) * Y + L[:, 2:]).max(1)
     wet = top > LEAST
     out, s = [], share(g)
     A = np.flatnonzero(np.diff(np.r_[0, wet.astype(int), 0]))
@@ -232,12 +242,16 @@ def floods(g: Grid, S, high, fps: float, on_it=None) -> list:
         H = L[a:b, 0, None, None] * g.x + L[a:b, 1, None, None] * g.y[:, None] + L[a:b, 2, None, None]
         last = b - 1 - _first((H[::-1] > 0).reshape(b - a, -1)).reshape(came.shape)
         F = np.minimum.accumulate(np.r_[high[b - 1:end], 0.0]) if end > b - 1 else np.zeros(1)
-        dry = np.array([np.searchsorted(-F, -GONE / v) for v in s.ravel()]).reshape(s.shape) + b - 1      # (F falls)
+        dry = np.searchsorted(-F, -GONE / s) + b - 1      # (F falls)
         gone = np.where(b >= n, NEVER, np.maximum(dry, last) + 1.0)
-        never = came >= NEVER
-        gone = np.where(never & on, came, gone)
-        ok = on & ~h.solid & ~never
-        out.append(Flood(int(a) + 1, end + 1, rise + 1, _filled(came, ok) if ok.any() else came, _filled(gone, ok) if ok.any() else gone))
+        # Interpolate across towers and beyond the outline only. A free plate that
+        # the water never reached is a known dry point, even on the last frame.
+        known = on & ~h.solid
+        came[came > b] = NEVER
+        gone[came >= NEVER] = NEVER
+        came, gone = _filled(came, known), _filled(gone, known)
+        last_frame = end if end == n or wet[end] else end + 1
+        out.append(Flood(int(a) + 1, last_frame, rise + 1, came, gone))
     return out
 
 
