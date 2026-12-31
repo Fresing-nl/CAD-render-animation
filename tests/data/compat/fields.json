@@ -19454,6 +19454,7 @@
     "blender/ops_import.py",
     "blender/reimport.py",
     "blender/tour_sets/import.py",
+    "blender/update_losses.py",
     "pccheck/stress.py"
    ],
    "kind": "derived"
@@ -20097,6 +20098,7 @@
   "fr_deep": {
    "files": [
     "blender/maker_falls_look.py",
+    "blender/plant_close.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -21102,6 +21104,7 @@
     "blender/build.py",
     "blender/lessons/mill.py",
     "blender/props.py",
+    "blender/reimport.py",
     "blender/tour_sets/marks.py",
     "pccheck/lines/milling.py"
    ],
@@ -21131,6 +21134,7 @@
     "blender/tour_sets/finishes.py",
     "blender/tour_sets/flex_drawn.py",
     "blender/ui.py",
+    "blender/update_losses.py",
     "blender/workshop_crane.py",
     "pccheck/lines/looks.py"
    ],
@@ -21181,6 +21185,7 @@
     "blender/lessons/basics.py",
     "blender/logic.py",
     "blender/pattern.py",
+    "blender/reimport.py",
     "blender/review_proposals.py",
     "blender/soil.py",
     "blender/tree.py",
@@ -21613,7 +21618,8 @@
     "blender/lightbake.py",
     "blender/linkages.py",
     "blender/reimport.py",
-    "blender/review_things.py"
+    "blender/review_things.py",
+    "blender/update_losses.py"
    ],
    "kind": "derived",
    "why": "a late id review links go by (task 0776) and a light bake's; without it a link finds its thing by name and asks"
@@ -22466,6 +22472,7 @@
     "blender/merged.py",
     "blender/reimport.py",
     "blender/ui_xviews.py",
+    "blender/update_losses.py",
     "blender/xviews.py"
    ],
    "kind": "derived"
@@ -25020,6 +25027,12 @@
    ],
    "kind": "derived"
   },
+  "fr_tone": {
+   "files": [
+    "blender/plant_close.py"
+   ],
+   "kind": "derived"
+  },
   "fr_tool_table_abs": {
    "files": [
     "blender/gcode.py"
@@ -25483,6 +25496,7 @@
    "files": [
     "blender/moving_water.py",
     "blender/moving_water_look.py",
+    "blender/plant_close.py",
     "blender/soil_draw.py"
    ],
    "kind": "derived"
@@ -25732,6 +25746,7 @@
     "blender/float_wet.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py",
+    "blender/plant_close.py",
     "blender/props_scale.py",
     "blender/rail_beside.py",
     "blender/rails.py",
@@ -25985,6 +26000,7 @@
   },
   "fr_wcrane_part": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/web3d_drawn.py",
     "blender/workshop_crane.py"
