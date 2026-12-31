@@ -336,6 +336,7 @@ def test_go_mark_note_and_copy_buttons(built, tmp_path):
     # Go to a stop of another project opens it (in the app the stop is then set up after loading)
     assert bpy.ops.fresing.tour_go(stop="cylinder") == {"FINISHED"}
     assert bpy.context.scene[tour.TAG] == "cylinder"
+    assert tour.load_results(folder, "9.9.9")["current"] == "cylinder"
     from fresing_render.blender import ops_tour
     ops_tour._PENDING.clear()
 
@@ -462,6 +463,12 @@ def test_the_crane_opens_clean_for_a_customer(built):
     names = [ob.name for ob in bpy.context.scene.objects if ob.get("fr_camera")]
     assert names and not [n for n in names if n.startswith("Tour")], f"row 16: {names}"
     assert {"Three-quarter view", "Exploded", "Soft background", "Upright"} <= set(names)
+
+
+def test_the_brochure_stop_shows_the_whole_crane_after_a_stop_that_selects(built):
+    """The brochure picture frames what is selected (task 1000c), and the stop before may leave a part selected (task 0879b)."""
+    check_go(built, "joint")
+    check_go(built, "brochure")
 
 
 def test_the_queue_stop_adds_its_jobs_at_go(built):
@@ -896,9 +903,7 @@ def test_the_backup_stop_asks_nothing(built):
 # task 0447: the Learning hub for learners
 # ---------------------------------------------------------------------------
 
-def test_view_asks_before_an_unsaved_project_goes_but_not_inside_the_hub(monkeypatch):
-    """B3 row 1 (lost work): View has the same question as Show me / Build it yourself; B4 row 27: the hub's own
-    project asks nothing for a selection."""
+def test_view_asks_before_leaving_any_dirty_project(monkeypatch):
     from types import SimpleNamespace
 
     from fresing_render.blender import ops_learning, tour
@@ -912,7 +917,8 @@ def test_view_asks_before_an_unsaved_project_goes_but_not_inside_the_hub(monkeyp
     assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"RUNNING_MODAL"} and asked
     asked.clear()
     monkeypatch.setattr(tour, "is_tour", lambda sc: True)
-    assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"FINISHED"} and not asked
+    assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"RUNNING_MODAL"} and asked
+    asked.clear()
     monkeypatch.setattr(tour, "is_tour", lambda sc: False)
     fake.data.is_dirty = False
     assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"FINISHED"} and not asked

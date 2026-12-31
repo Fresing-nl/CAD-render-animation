@@ -2343,7 +2343,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "view_print_model",
-   "code": "74d61c9ecd4ab698"
+   "code": "7ea743d851b84b7d"
   },
   {
    "id": "motion.lead_motion",
@@ -2591,7 +2591,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_ground_cut",
-   "code": "2a0cdb71d6980a5a"
+   "code": "49c217c7746d3c5f"
   },
   {
    "id": "motion.slot",
@@ -2608,6 +2608,22 @@
    "limit": 0.0,
    "fn": "motion_slot",
    "code": "d539ff3006434034"
+  },
+  {
+   "id": "motion.cable_run",
+   "title": "A cable run: two cables from the beach to an open pit",
+   "since": "0.2.741",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A plain box on two tracks goes from the app's beach through the dunes into the grass: it digs a narrow slot, lays two cables, lifts its tool and turns on the spot, and opens a pit at the end. A bend that is too tight is found, said with its radius and rounded; the film is in pieces, the ground and the cables are there after a jump as after playing; rendered small (processor, draft): judge the two cable ends in the open pit",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_cable_run",
+   "code": "9456b92ad32df86b"
   },
   {
    "id": "animation.hand_keys",
@@ -5727,7 +5743,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Makes the Learning hub's projects for this group of stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
+   "what": "Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5743,7 +5759,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Makes the Learning hub's projects for this group of stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
+   "what": "Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5759,7 +5775,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Makes the Learning hub's projects for this group of stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
+   "what": "Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5775,7 +5791,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Makes the Learning hub's projects for this group of stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
+   "what": "Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5791,7 +5807,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Makes the Learning hub's projects for this group of stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
+   "what": "Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5807,7 +5823,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Makes the Learning hub's projects for this group of stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
+   "what": "Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5830,6 +5846,22 @@
    "limit": 0.0,
    "fn": "tour_go_shows",
    "code": "675b385cca01e3ed"
+  },
+  {
+   "id": "panel.ai_link",
+   "title": "The link for your own AI app: only this PC, only with its code, only what the project allows",
+   "since": "0.2.743",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The link is opened for a moment and a test program asks through it, as an AI app would. Without the right code it is turned away. At No AI every question is refused, at Text only a picture is refused, and a change waits on its card and changes nothing. Then the link is closed and nothing listens any more",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "panel_ai_link",
+   "code": "7e75290f6c241a77"
   },
   {
    "id": "demo.kit",
@@ -6779,7 +6811,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "road_junctions_line",
-   "code": "d7ccf5d7addb0e04"
+   "code": "5987f7a88d81d3aa"
   },
   {
    "id": "scene.screens_ready",
@@ -6859,7 +6891,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "road_interchange_line",
-   "code": "d333e0c4592ceb20"
+   "code": "592023f6fd09031f"
   },
   {
    "id": "scene.beach_waves",
@@ -6876,6 +6908,22 @@
    "limit": 0.0,
    "fn": "scene_beach_waves",
    "code": "4370e8e50d7764fb"
+  },
+  {
+   "id": "scene.road_shapes",
+   "title": "Outdoor > Roads: two roads that cross, what fits there, and a change of shape",
+   "since": "0.2.745",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step (task 0629f) through its own functions, on the test crane's terrain, which grows for it: a motorway, a country road drawn over it at an angle, What fits here (the shapes with their size, height and metres of bridge), a half cloverleaf put on the two roads; then larger, the motorway on top, three lanes each way (the time of each), and another shape. No hole and no ground showing through; every sentence about a limit; rendered small (processor, draft): judge the two loops beside the bridge, the roundabouts, the signs at the exits and the arrows on the exit lanes",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "road_shapes_line",
+   "code": "856f480f014a6df1"
   },
   {
    "id": "scene.car_parks",
@@ -6908,6 +6956,22 @@
    "limit": 0.0,
    "fn": "scene_rail_tracks",
    "code": "8ddc7b56eeb0baeb"
+  },
+  {
+   "id": "scene.rail_works",
+   "title": "Railway bridges and tunnels: a tunnel, a bridge over a street, a steel bridge, one changed",
+   "since": "0.2.741",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, Put it on a track through its own functions, beside the test crane on its terrain: a tunnel through a hill, a concrete bridge over a street, a steel one over a hollow; the steel one made a lattice bridge (the time) and back; saved and opened again; rendered small (processor, draft): judge the open tunnel mouth, no ground on the street, the track without a gap on the bridges",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_rail_works",
+   "code": "d29fdc86827a845b"
   },
   {
    "id": "app.client_pin",
@@ -7244,6 +7308,22 @@
    "limit": 0.0,
    "fn": "scene_vehicles_row",
    "code": "a0830930c0e61ee8"
+  },
+  {
+   "id": "scene.vehicles_train",
+   "title": "Train: put together, saved as one, put down on one click, two wagons less, at random by use",
+   "since": "0.2.742",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the vehicle page's rules a locomotive gets five container wagons and one in two halves; saved as one file and read back; the whole train put down twice, with the time of the first and the second one; two wagons fewer, still coupled; a train at random for every use; rendered small (processor, draft): judge the gaps between the vehicles and the containers on the wagons",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles_train",
+   "code": "3af93c436986c043"
   },
   {
    "id": "heavy.scene",
@@ -8995,6 +9075,7 @@
   "motion_apart_on_the_way",
   "motion_big_ships",
   "motion_cable_lift",
+  "motion_cable_run",
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
@@ -9048,6 +9129,7 @@
   "own_time_eevee",
   "own_time_preview",
   "panel_addon_guard",
+  "panel_ai_link",
   "panel_app_layout",
   "panel_client_unlock",
   "panel_folds",
@@ -9093,6 +9175,7 @@
   "review",
   "road_interchange_line",
   "road_junctions_line",
+  "road_shapes_line",
   "roads_edit_line",
   "roads_line",
   "rules_switch",
@@ -9116,6 +9199,7 @@
   "scene_outdoor_look",
   "scene_props",
   "scene_rail_tracks",
+  "scene_rail_works",
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
@@ -9136,6 +9220,7 @@
   "scene_vehicles",
   "scene_vehicles_own",
   "scene_vehicles_row",
+  "scene_vehicles_train",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
@@ -9380,6 +9465,7 @@
    "motion.wading",
    "motion.ground_cut",
    "motion.slot",
+   "motion.cable_run",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
@@ -9579,6 +9665,7 @@
    "tour.make_5",
    "tour.make_6",
    "tour.go_shows",
+   "panel.ai_link",
    "demo.kit",
    "panel.addon_guard",
    "demo.cancel",
@@ -9640,8 +9727,10 @@
    "maker.beach",
    "scene.road_interchange",
    "scene.beach_waves",
+   "scene.road_shapes",
    "scene.car_parks",
    "scene.rail_tracks",
+   "scene.rail_works",
    "app.client_pin",
    "lifting.sling_table",
    "lifting.steel_table",
@@ -9662,7 +9751,8 @@
    "scene.moving_water_hulls",
    "scene.vehicles",
    "scene.vehicles_own",
-   "scene.vehicles_row"
+   "scene.vehicles_row",
+   "scene.vehicles_train"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -10049,6 +10139,7 @@
     "motion.wading",
     "motion.ground_cut",
     "motion.slot",
+    "motion.cable_run",
     "animation.hand_keys",
     "animation.together",
     "animation.real_speed",
@@ -10248,6 +10339,7 @@
     "tour.make_5",
     "tour.make_6",
     "tour.go_shows",
+    "panel.ai_link",
     "demo.kit",
     "panel.addon_guard",
     "demo.cancel",
@@ -10309,8 +10401,10 @@
     "maker.beach",
     "scene.road_interchange",
     "scene.beach_waves",
+    "scene.road_shapes",
     "scene.car_parks",
     "scene.rail_tracks",
+    "scene.rail_works",
     "app.client_pin",
     "lifting.sling_table",
     "lifting.steel_table",
@@ -10331,7 +10425,8 @@
     "scene.moving_water_hulls",
     "scene.vehicles",
     "scene.vehicles_own",
-    "scene.vehicles_row"
+    "scene.vehicles_row",
+    "scene.vehicles_train"
    ],
    "heavy": [
     "heavy.scene",
@@ -10424,6 +10519,7 @@
     "tour.road_vehicles",
     "tour.vehicle_own",
     "tour.vehicle_row",
+    "tour.vehicle_train",
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
@@ -10439,10 +10535,12 @@
     "tour.water_edge",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.road_shapes",
     "tour.moving_water_harbour",
     "tour.beach_waves",
     "tour.car_parks",
     "tour.rail_tracks",
+    "tour.rail_works",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -10525,6 +10623,7 @@
     "tour.cable_lift",
     "tour.vehicle_ride_truck",
     "tour.into_the_sea",
+    "tour.cable_run",
     "tour.crane_road",
     "tour.vehicle_tyres",
     "tour.sea_cable",
@@ -10913,6 +11012,7 @@
    "motion.wading",
    "motion.ground_cut",
    "motion.slot",
+   "motion.cable_run",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
@@ -11112,6 +11212,7 @@
    "tour.make_5",
    "tour.make_6",
    "tour.go_shows",
+   "panel.ai_link",
    "demo.kit",
    "panel.addon_guard",
    "demo.cancel",
@@ -11173,8 +11274,10 @@
    "maker.beach",
    "scene.road_interchange",
    "scene.beach_waves",
+   "scene.road_shapes",
    "scene.car_parks",
    "scene.rail_tracks",
+   "scene.rail_works",
    "app.client_pin",
    "lifting.sling_table",
    "lifting.steel_table",
@@ -11195,7 +11298,8 @@
    "scene.moving_water_hulls",
    "scene.vehicles",
    "scene.vehicles_own",
-   "scene.vehicles_row"
+   "scene.vehicles_row",
+   "scene.vehicles_train"
   ]
  }
 }

@@ -53,7 +53,8 @@ WORDS = {"point": "Point {n} of {road}: drag to move it · X deletes it · right
          "line": "Press on {road}'s line to put a point in, and drag it",
          "road": "Click to pick {road}",
          "middle": "{road}: drag to move it, its roads come along · right click pins its height",
-         "ring": "{road}'s edge: drag it for its size"}
+         "ring": "{road}'s edge: drag it for its size",
+         "size": "{road}: drag this dot for its size, wider or tighter bends"}
 DRAG = "Let go to keep it · Esc puts it back"
 
 
@@ -143,6 +144,11 @@ def _ground(scene, spot):
     return hit
 
 
+def _top(iv) -> float:
+    """The upper road over the plane at the middle."""
+    return max(iv.layout().level)
+
+
 def find(scene, event, area):
     """What a press here would take: ("point", i) | ("line", station) of the picked road, ("road", id) of another
     one, or None; and the ground point under the mouse."""
@@ -156,9 +162,10 @@ def find(scene, event, area):
     r, on, j = OR.picked(scene), J.over(OR.terrain(scene), g[0], g[1]), OR.picked_junction(scene)
     iv = OR.picked_interchange(scene)
     if iv is not None:                                   # task 0629e
-        q = _site()._pixel(area, (*iv.at, iv.z + iv.up + OR.LIFT))
-        if q is not None and math.dist((q.x, q.y), spot[2:]) <= POINT_PX:
-            return ("middle", iv.id), g
+        for what, at in (("middle", (*iv.at, iv.z + _top(iv) + OR.LIFT)), ("size", OR.size_spot(iv))):
+            q = _site()._pixel(area, at)
+            if q is not None and math.dist((q.x, q.y), spot[2:]) <= POINT_PX:
+                return (what, iv.id), g
     if j is not None:
         q = _site()._pixel(area, (*j.at, j.z + OR.LIFT))
         if q is not None and math.dist((q.x, q.y), spot[2:]) <= POINT_PX:
@@ -378,11 +385,10 @@ class InterchangeHold(Hold):
         iv = OR.interchange(scene, iid)
         super().__init__(scene, iid, 0, tuple(iv.at), g)
         self.off = (0.0, 0.0)                            # (its middle lies on the bridge: the ground under the mouse is it)
-        self.form = (iv.form, iv.turn, iv.speed, iv.drive)
+        self.form, self.more = iv.form, OR.outline_of(iv)
 
     def light(self) -> None:
-        f, turn, speed, drive = self.form
-        OR.LIGHT.update(road=None, dots=[], bad=bool(self.bad), rings=[], lines=OR.outline(f, self.xy, turn, speed, drive))
+        OR.LIGHT.update(road=None, dots=[], bad=bool(self.bad), rings=[], lines=OR.outline(self.form, self.xy, **self.more))
 
     def due(self, now: float) -> bool:
         return False
@@ -411,6 +417,40 @@ class InterchangeHold(Hold):
         return True
 
 
+class SizeHold(InterchangeHold):
+    """Its size (task 0629f): the outline grows with the mouse's distance from the middle; worked out at the release."""
+
+    def __init__(self, scene, iid: str, g):
+        super().__init__(scene, iid, g)
+        iv = OR.interchange(scene, iid)
+        self.middle, self.was, self.size = tuple(iv.at), float(iv.size), float(iv.size)
+        self.from_ = max(math.dist(self.middle, g[:2]), 1.0)
+
+    def light(self) -> None:
+        self.size = round(min(max(self.was * math.dist(self.middle, self.xy) / self.from_, 0.5), 2.5) / 0.05) * 0.05
+        OR.LIGHT.update(road=None, dots=[], bad=bool(self.bad), rings=[],
+                        lines=OR.outline(self.form, self.middle, bigger=self.size / self.was, **self.more))
+
+    def follow(self) -> None:
+        self.changed, self.did = True, ""
+        try:
+            self.did = OR.change_interchange(self.scene, self.rid, self.snap, size=round(self.size, 2))
+            self.bad = ""
+        except T.TerrainError as exc:
+            self.bad = " ".join(str(exc).split())
+        self.shown = self.xy
+
+    def words(self) -> None:
+        _say(f"Size {self.size:.2f} (1 = what its speed asks for) · release to make it · Esc puts it back")
+
+    def drop(self) -> bool:
+        self.follow()
+        words = OR.problems(self.scene, OR.interchange(self.scene, self.rid))
+        OR.say(self.bad or (words[0] if words else self.did), bad=bool(self.bad or words))
+        OW._push("Interchange put back" if self.bad else "Resize an interchange")
+        return not self.bad
+
+
 def take(scene, event, area):
     """The press: a Hold, "picked" (another road was picked) or None (not ours)."""
     what, g = find(scene, event, area)
@@ -422,6 +462,10 @@ def take(scene, event, area):
         return "picked"
     if what[0] == "middle" and OR.interchange(scene, what[1]) is not None:
         h = InterchangeHold(scene, what[1], g)
+        h.pressed = (event.mouse_x, event.mouse_y)
+        return h
+    if what[0] == "size":
+        h = SizeHold(scene, what[1], g)
         h.pressed = (event.mouse_x, event.mouse_y)
         return h
     if what[0] in ("middle", "ring"):
@@ -707,7 +751,9 @@ def draw_view() -> None:
         iv = OR.picked_interchange(scene) if scene.fresing.maker.tab == "OUTDOOR" else None
         if iv is not None and h is None:                 # task 0629e: its middle, and the ends a road goes on from
             on = STATE["hover"] is not None and STATE["hover"][0] == "middle"
-            _dots([(*iv.at, iv.z + iv.up + OR.LIFT)], WARM if on else (LIGHT if iv.follow else PINNED), 11.0 if on else 9.0)
+            _dots([(*iv.at, iv.z + _top(iv) + OR.LIFT)], WARM if on else (LIGHT if iv.follow else PINNED), 11.0 if on else 9.0)
+            on = STATE["hover"] is not None and STATE["hover"][0] == "size"
+            _dots([OR.size_spot(iv)], WARM if on else LIGHT, 11.0 if on else 9.0)
         if iv is not None or (OR.drawing() is not None and MR.interchanges(scene)):
             _dots([(*p.at, q.port_z(p) + OR.LIFT) for q in ([iv] if iv is not None else MR.interchanges(scene))
                    for p in q.ports()], PINNED, 8.0)

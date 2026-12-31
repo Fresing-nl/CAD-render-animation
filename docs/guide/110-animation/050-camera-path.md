@@ -5,7 +5,8 @@
 
 <img class="panel" src="img/panel_6_camera_path.png" alt="A Camera step Fly a path: a path through the saved cameras, looking at the trolley">
 
-Add a **Camera** step and pick one of the three buttons on its second row:
+In **6 Animation**, click **+** beside **Steps** and choose **Camera**. **Ride along**, **Fly a path** and
+**Watch part** are on the second row of the step.
 
 - **Ride along**: the camera sits on a part and moves with it – on the carriage while it cuts, at the boom tip,
   on the vessel. Select the part (click it in the view, or pick it in 2 Structure), then **Use selected**.

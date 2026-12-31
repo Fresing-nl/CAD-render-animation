@@ -8,6 +8,10 @@ and is carried by wind and current. Her propellers, the white water behind them 
 
 You need the **Open sea** or the **Vessel deck** (5 Scene & Render > Background & surroundings), at the right water height.
 
+For a still, set the position of the car ramp or suction pipe before building the ship.
+The wires meet the fittings in that position. To move the equipment in a film, set its
+wires to **None**. Fixed lines would stay behind.
+
 **Along a line**
 
 1. Select the ship. In 4 Motion > **Drive along a path**, press **Draw a path…**, click over the water and press **Enter**.

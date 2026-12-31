@@ -35,7 +35,7 @@ positions the part may swing a little beside the straight way: add a step in bet
 by 2.8°, at 45° by nearly 10°. The app works that out for the angle the two shafts are drawn at. Has the first shaft a joint
 already (a motor)? Then that one is used, and the universal joint follows it. Two shafts at more than 60° are refused.
 
-**A screw.** The app takes the usual pitch for the spindle's size; type the real one under **Pitch** and pick **Right-hand** or
+**A screw.** The app takes the usual pitch for the spindle's size; type the real one under **Pitch (mm)** and pick **Right-hand** or
 **Left-hand**. **Moves** says what goes: **Both** – the spindle turns and the nut slides (a machine's spindle); **Spindle** – it
 turns through a nut that stands still (a jack); **Nut** – it turns along a spindle that stands still.
 

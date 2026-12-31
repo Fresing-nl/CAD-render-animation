@@ -16,7 +16,7 @@ import re
 from dataclasses import dataclass, field
 
 from .. import part_file as PF
-from . import paint, spec
+from . import combination, paint, spec, train_row
 
 EXT = ".frvehicle"
 FORMAT = 1
@@ -95,16 +95,13 @@ def _own_mark(sp):
 
 def kits_of(sp: dict) -> list:
     """The names of the logos on it, on what hangs behind it too."""
-    out = []
-    while isinstance(sp, dict):
-        k = (sp.get("paint") or {}).get("kit")
-        out += [str(k)] if k and str(k) not in out else []
-        sp = sp.get("trailer")
-    return out
+    return list(dict.fromkeys(str(q["paint"]["kit"]) for q in _whole(sp) if (q.get("paint") or {}).get("kit")))
 
 
 def with_kits(sp: dict, names: dict) -> dict:
     """The vehicle with its logos called otherwise: {name: new name}."""
+    if train_row.is_rail(sp) and train_row.KEY in sp:
+        return train_row.mapped(sp, lambda q: with_kits(q, names))
     out = dict(sp)
     k = (sp.get("paint") or {}).get("kit")
     if k and str(k) in names:
@@ -160,11 +157,15 @@ class File:
 
 def _at_rest(sp: dict) -> dict:
     """Its lamps as usual, those behind it too."""
+    if train_row.is_rail(sp) and train_row.KEY in sp:
+        return train_row.mapped(sp, _at_rest)
     return {**sp, "state": spec.DEFAULTS["state"], **({"trailer": _at_rest(sp["trailer"])} if isinstance(sp.get("trailer"), dict) else {})}
 
 
 def _whole(sp) -> list:
     """It and what hangs behind it, front to back."""
+    if isinstance(sp, dict) and train_row.is_rail(sp):
+        return [c["v"] for c in train_row.cars(sp)]
     out = []
     while isinstance(sp, dict):
         out.append(sp)
@@ -174,6 +175,8 @@ def _whole(sp) -> list:
 
 def _kit_named(sp: dict) -> dict:
     """Own logo without a kit's name gets the name of the kit it shows on this PC, on what hangs behind it too."""
+    if train_row.is_rail(sp) and train_row.KEY in sp:
+        return train_row.mapped(sp, _kit_named)
     if isinstance(sp.get("trailer"), dict):
         sp = {**sp, "trailer": _kit_named(sp["trailer"])}
     kit = next(iter(kit_names()), "") if kit_names and sp.get("mark") == "logo" and not sp["paint"].get("kit") else ""
@@ -227,13 +230,15 @@ def read_file(data: str, app: str = "") -> File:
         raise OwnError(f"This vehicle was saved by a newer Fresing Render ({str(d.get('app'))[:20]}): update the app to use it. {bad[0]}" if newer else
                        f"This vehicle cannot be made: {bad[0][:1].lower() + bad[0][1:]}")
     unnamed = [q for q in _whole(sp) if q.get("mark") == "logo" and not q["paint"].get("kit")]
-    for q in unnamed:
-        q["mark"] = "none"                            # never resolve an unnamed saved logo to another PC's first kit
+    if unnamed:                                       # never resolve an unnamed saved logo to another PC's first kit
+        sp = combination.mapped(sp, lambda q: {**q, "mark": "none"} if q.get("mark") == "logo" and not q["paint"].get("kit") else q)
     return File(_at_rest(sp), _logos(d.get("logos")), str(d.get("app") or ""), newer, bool(unnamed))
 
 
 def _strange(sp: dict) -> list:
     """What everything after it takes for granted."""
+    if train_row.is_rail(sp) and train_row.KEY in sp and not train_row.faults({**sp}):
+        return next((bad for q in _whole(sp) for bad in (_strange(q),) if bad), [])
     pt = sp.get("paint")
     if not isinstance(pt, dict) or pt.get("scheme") not in paint.SCHEMES:
         return ["This app does not know its paint"]
@@ -340,11 +345,14 @@ _READY: dict = {}
 
 
 def ready(group: str = "") -> list:
-    """[(id, name, vehicle)] of the vehicles that come with the app, of one type. One that this version cannot make is left out."""
+    """[(id, name, vehicle)] of the vehicles that come with the app, of one type ("" = all but trains). One that this version cannot make is left out."""
     if not _READY:
         with open(READY_FILE, encoding="utf-8") as f:
             for r in json.load(f):
                 sp = spec.read(json.dumps(r["vehicle"]))
                 if sp is not None and not spec.problems(sp):
                     _READY[r["id"]] = (r["name"], sp)
+    if group == "rail":                                                   # (trains: by their rules, core/vehicles/train_uses.py)
+        from . import train_uses
+        return train_uses.ready()
     return [(i, n, dict(sp)) for i, (n, sp) in _READY.items() if not group or spec.get(sp["kind"]).group == group]

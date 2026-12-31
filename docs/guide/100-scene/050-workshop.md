@@ -8,7 +8,8 @@ and lamps. It is scenery – it never moves and is never part of the clash check
 under step 1 always says how the building stands: **No workshop yet**, **No problems.** or the first problem in words
 (a wall too short for its door, a room too small) with "(and 2 more)"; step 10 lists them all.
 
-**Simple** – the quickest way: **Start from** A rectangle, type **Width**, **Depth** and **Eaves** (the height of the
+Open **Fresing > Surroundings maker…** and choose **Workshop**. On the **Simple** page set **Start from** to
+**A rectangle**, type **Width**, **Depth** and **Eaves** (the height of the
 walls), pick the **Roof** (flat, pitched, mono-pitch) and how many **Doors**, tick **Overhead crane** if the hall should have
 one, and press **Make the workshop**; the view shows the whole hall. You get
 one hall with roller doors spread along its long wall and one personnel door beside them, a small shed gets personnel
@@ -27,8 +28,7 @@ something in the view opens its step):
 end, a crossing, a corner or a wall nearby (a ring and its name show where). Each click ends a wall and starts the
 next; click the first corner again to close the room, Enter to stop, Backspace takes the last corner back, Ctrl clicks
 without catching, Esc stops. **Thickness** and **Side** (the clicked line is the wall's inside, centre or outside)
-come before the clicks. A wall drawn from one wall to another splits the room in two. **Walls from layer…** reads the
-walls from a layer of your DXF plan (pairs of parallel lines 8–60 cm apart are walls, their gaps are openings) –
+come before the clicks. A wall drawn from one wall to another splits the room in two. After loading a DXF in **1 Floor plan**, **Walls from layer…** reads the walls from one of its layers (pairs of parallel lines 8–60 cm apart are walls, their gaps are openings) –
 replacing the workshop, or added to it. **Pick** (a click on a corner or wall in the view) shows its settings here: a
 corner's place, a wall's thickness, height, plinth; press and drag a corner and its walls follow. On a big model
 (over 5,000 objects) only the outlines move while you drag, and the walls are made once you let go.

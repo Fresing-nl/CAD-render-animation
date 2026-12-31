@@ -10,14 +10,16 @@ and closes the covers.
 
 **Set it up**
 
-1. In 4 Motion > **Way covers**, press **Add way cover**. Every cover of the machine is one line in the
+1. Open **4 Motion > Way covers**. With a slide joint already made, press **Add way cover**. If there is no
+   slide joint yet, select the carriage and press **Add the axis joint**, then click a hole or face to set the
+   direction. This adds the first cover and picks its axis for you. Every cover of the machine is one line in the
    **Covers** list: a cover on each side of the table is two covers (name them "X left" and "X right" with a
    double-click), and covers on other axes are more lines. **+** next to the list adds the next one, **−** removes
    the chosen one. Everything below the list belongs to the chosen cover.
 2. Step **1 Axis**: pick the **slide joint** the cover follows (the machine axis,
-   made in Joints above). A machine without a joint yet: click the carriage and press **Make one from the
+   made in Joints above). If the field is empty, you can make a slide joint here: click the carriage and press **Make one from the
    selection**, then click a hole or face for the direction. Two covers on one axis both pick the same joint.
-3. Step **2 Sections**: press **Add section**, click the parts of one cover section in the 3D view – any number of
+3. Step **2 Sections (fixed end first)**: press **Add section**, click the parts of one cover section in the 3D view – any number of
    parts or subassemblies – and press Enter (Esc cancels). Do the same for every section, starting at the **fixed end** and working towards the
    moving end (the carriage). The arrows next to the list change the order; **−** takes a section out; **Select
    the section's parts** shows which parts it holds. A part can be in one section (of one cover) only, and a
@@ -50,7 +52,7 @@ Tick **Housing counts** for those: the first section stays, the others share the
 five sections over 500 mm give 0, 125, 250, 375 and 500 mm.
 
 **Changing it later.** Adding, removing or reordering sections, changing the travel, Flip and Housing counts
-re-share the travel at once. Sections you added since **Make it** need **Make it** once more. **−** next to the
+re-share the travel at once. Press **Make it (new sections)** for any new sections. The button then reads **Make it again**. **−** next to the
 Covers list (**Remove this cover**) removes the chosen cover: its sections' joints go and their parts go back;
 the axis joint, the carriage and the other covers stay as they are.
 

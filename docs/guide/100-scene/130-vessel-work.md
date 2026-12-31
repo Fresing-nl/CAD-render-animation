@@ -11,7 +11,7 @@ boiling jets out beside the hull – and the
 propellers turn with it. It works on the **Open sea** and the **Vessel deck**, with **Foam** ticked (Background &
 surroundings). Without a sea the panel shows one line and the button **Use the Open sea**.
 
-1. Open **Thrusters** and press **Find thrusters**: the app looks for joints whose names say propeller (screw,
+1. In **5 Scene & Render > Vessel at work**, open **Thrusters** and press **Find thrusters**: the app looks for joints whose names say propeller (screw,
    schroef, Schraube) and reads what kind each one is – an **Azimuth** (a propeller in a pod that steers round on
    its own upright joint: that joint is its **Steer joint**), a **Tunnel** thruster (pushes water to port or
    starboard through a tunnel across the hull) or a **Shaft** propeller (only pushes ahead). Not found? Pick the
@@ -22,11 +22,11 @@ surroundings). Without a sea the panel shows one line and the button **Use the O
      backwards.
 2. Pick what the vessel does:
    - **Still**: no wake, no jets, the propellers stop.
-   - **Ahead** at **Speed (kn)** (the same vessel speed as in Weather & time): a wake behind the stern (**Trail**,
+   - **Ahead** at **Speed** in knots (the same vessel speed as in Weather & time): a wake behind the stern (**Trail**,
      below), the waves of a ship – a wedge of about 19.5° each side behind the bow, narrower behind a
-     [fast boat](#vessel-work-fast), their crests 2πV²/g apart (about 10 m at 8 knots); they are real height in the sea and
-     get lower the farther they run out – white water rolling off the bow and along the sides,
-     as wide as suits the size of the hull; from a ship thin threads of foam peel off, run along her side and break. The propellers
+     [fast boat](#vessel-work-fast), their crests 2πV²/g apart (about 10 m at 8 knots). The waves rise above the sea and
+     get lower the farther they run out. White water rolls off the bow and along the sides,
+     as wide as suits the size of the hull. Thin threads of foam peel off, run along her side and break. The propellers
      push, the azimuths point aft: each leaves its own stream of white water right behind the stern, whiter and longer
      the harder it pushes; further back they run together. A narrow, ragged belt of foam lies along the
      hull, and loose white patches drift past along a line on each side of the wake.

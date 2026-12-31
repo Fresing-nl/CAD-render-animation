@@ -144,4 +144,3 @@ def test_the_second_vessel_is_driven_and_the_first_lies_still():
 def water(sc) -> float:
     from fresing_render.blender import vessel_motion as VM
     return float(VM.hull(sc)["water"])
-

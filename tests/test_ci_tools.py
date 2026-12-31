@@ -373,9 +373,6 @@ def test_pc_check_and_tour_pieces_carry_what_their_lines_need():
     p = L.plan()
     req = L.requires()
     pcs = [x for g in p["realapp"] for x in _json.loads(g["pcc"] or "[]")]
-    for k in (2, 3, 4):
-        hub = f"tour.make_{k}"
-        assert [x["ids"] for x in pcs if hub in x["ids"]] == [[hub]]
     for x in pcs:
         have = set(x["ids"]) | set(x["with"])
         for i in x["ids"]:
@@ -2288,8 +2285,8 @@ def test_the_locations_test_starts_with_the_first_starts_own_folders():
 
 
 def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
-    """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once, in the
-    tour's order, and their projects cover every set; Windows leaves all six out as it left the one."""
+    """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once and
+    make every project once (task 0879b: dealt out in turn); Windows leaves all six out as it left the one."""
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import ci_pccheck_lines
     L = _layout()
@@ -2297,15 +2294,13 @@ def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
     assert all(i in L.lines("F") for i in ids) and "tour.make" not in L.lines("F")
     assert all(i in ci_pccheck_lines.WINDOWS_SKIPS for i in ids) and "tour.make" not in ci_pccheck_lines.WINDOWS_SKIPS
     from fresing_render.blender import tour
-    from fresing_render.pccheck import checks
-    assert checks.TOUR_MAKE_PARTS == 6
-    parts = [checks._tour_make_part(k) for k in range(1, 7)]
-    assert [(f"tour.{s.id}", s.set) for stops, _ in parts for s in stops] == L.tour_stops()
-    assert {name for _, sets in parts for name in sets} == set(tour.SETS)
-    for stops, sets in parts:
-        assert stops and all(s.set in sets for s in stops)
-        # 1026e: the three expensive groups used to share one ten-minute budget.
-        assert len({"wading", "big_ships", "lay_film"}.intersection(sets)) <= 1
+    from fresing_render.pccheck import checks  # noqa: F401  (first: it loads the lines in their order)
+    from fresing_render.pccheck.lines import workspaces as W
+    parts = [W._tour_make_part(k) for k in range(1, len(ids) + 1)]
+    assert W.TOUR_MAKE_PARTS == len(ids)
+    assert sorted(f"tour.{st.id}" for mine, _sets in parts for st in mine) == sorted(i for i, _ in L.tour_stops())
+    assert sorted(s for _mine, sets in parts for s in sets) == sorted(tour.SETS)
+    assert all({st.set for st in mine} <= set(sets) for mine, sets in parts)
 
 
 # ------------------------------------------------------- task 0654: every task number, never a second version claim

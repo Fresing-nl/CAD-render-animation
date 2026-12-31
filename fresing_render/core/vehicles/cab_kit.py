@@ -1060,7 +1060,7 @@ def cab(kind: str, size: str = "", level: str = "near", **choices) -> CabModel:
         n, k = len(m.cab), len(m.cab) + len(m.fixed)
         tag = {id(p): 0 if i < n else 1 if i < k else 2 for i, p in enumerate(m.parts)}
         if level == "near":
-            got = fewer(m.parts, NEAR, tag)
+            got = fewer(m.parts, NEAR, tag, flare=.3 if kind == "town" else .6)
         else:
             got, m.off = far_off(m.parts, level, tag)
         m.cab, m.fixed, m.ties = ([p for p, t in got if t == q] for q in (0, 1, 2))
@@ -1196,7 +1196,7 @@ def far_off(parts, level, tag):
     return out, off
 
 
-def fewer(parts, limit, tag):
+def fewer(parts, limit, tag, flare=.6):
     """The same cab at Normal with at most ``limit`` triangles: the small things left out, the skin as it was drawn, every other shape as coarse as it may be by how far it
     is then really off – the same distance for all, more in the shade and behind the panes. (A share of its triangles leaves a big shape rough and a small one a splinter.)"""
     from .coarse import once, pick
@@ -1209,7 +1209,9 @@ def fewer(parts, limit, tag):
         if len(p.T) <= 12 or p.uv is not None or getattr(p, "even", False) or p.name.endswith((" MESH", " SLAT", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW")):
             todo.append((p, 1.0, None))
             continue
-        todo.append((p, 3.0 if p.name.startswith((*UNDER, *HIDDEN)) else .6 if p.name.startswith(ROUND) else 1.0, once(seen, p.V, _one(p.V)[p.T], np.zeros(len(p.T), int), .0008, .02, grow=1.45)))
+        # A long chord across the town cab arch can cut into the tyre at full steering travel.
+        weight = flare if p.name == "ARCH FLARE" else 3.0 if p.name.startswith((*UNDER, *HIDDEN)) else .6 if p.name.startswith(ROUND) else 1.0
+        todo.append((p, weight, once(seen, p.V, _one(p.V)[p.T], np.zeros(len(p.T), int), .0008, .02, grow=1.45)))
     off = .0008
     while sum(len(p.T) if k is None else len(pick(k, off * w, whole=True)[2]) for p, w, k in todo) > limit and off < .03:
         off *= 1.06
@@ -1218,6 +1220,11 @@ def fewer(parts, limit, tag):
         if k is not None:
             e, P, F, _lab, _used = pick(k, off * w, whole=True)
             if e > 0:
+                # A slim damper rod or spring plate may collapse to an inverted tetrahedron.
+                if len(F) == 4 and len(np.unique(F)) == 4:
+                    a, b, c = (P[F] - P[F[0, 0]]).transpose(1, 0, 2)
+                    if np.sum(a * np.cross(b, c)) < 0:
+                        F = F[:, ::-1]
                 q = part(p.name, p.mat, P, F, 40, p.node)
                 q.lamp, q.zone = p.lamp, p.zone
                 tag[id(q)] = tag[id(p)]
@@ -1523,7 +1530,7 @@ class Cab:
         deep = front - dash
         sec = [(-deep, -.02), (-.03, -.055), (.06, -.060), (.14, -.045), (.18, .02), (.20, .11), (.13, .27), (.10, .50), (-.24, .50)]
         out.append(self.kept(S, bar("DASHBOARD", "interior", path, sec, [-1.0, 0, 0], angle=30)))
-        a = -.95
+        a = .95
         c, d = math.cos(a), math.sin(a)
         out += [soft_box("INSTRUMENTS", "dark", (.20, .54, .13), (dash - .10, sy, sill + .10), near=near, r=.05), rbox("INSTRUMENTS", "gloss", (.015, .40, .10), (dash - .205, sy, sill + .09), .008, 1),
                 rbox("INSTRUMENTS", "gloss", (.02, .30, .17), (dash - .215, .12, sill - .01), .008, 1)]
@@ -1531,7 +1538,7 @@ class Cab:
             out += [p.moved(t=(seats[0], y, seat_z)) for p in seat(w=.52, near=near)]
         out += [p.moved([[c, 0, d], [0, 1, 0], [-d, 0, c]], (wheel, sy, sill + .05)) for p in steering(.225)]
         out.append(tube("STEERING COLUMN", "dark", [(wheel + .01, sy, sill + .01), (dash - .06, sy, sill - .25)], .045, 8))
-        self.steer = ((wheel, sy, sill + .05), (-c, 0, -d))
+        self.steer = ((wheel, sy, sill + .05), (-c, 0, d))
         if bunk:
             z = seat_z + .52
             out += [rbox("BUNK", "seat", (.66, 2 * h - .16, .15), (rear + .36, 0, z), .05, 2), rbox("BUNK BASE", "trim", (.66, 2 * h - .16, z - .08 - floor), (rear + .36, 0, (z - .08 + floor) / 2), .02, 1),

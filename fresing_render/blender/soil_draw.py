@@ -532,9 +532,9 @@ def _dressed(scene, obs) -> None:
 class Pool:
     """The tile objects of a scene. ``of`` = tile -> object number; the numbers are the order they were made in."""
 
-    def __init__(self, scene, cell: float, z0: float, kind: str, mats=(), seabed=None):
+    def __init__(self, scene, cell: float, z0: float, kind: str, mats=(), seabed=None, sand: tuple = ()):
         self.seabed = seabed                       # (the seabed's object, when this is the seabed: not dug, it looks as that)
-        self.floor = _floor_of(seabed)
+        self.floor, self.sand = _floor_of(seabed), sand                # (``soil_look.on_sand``)
         self.scene, self.cell, self.z0 = scene, float(cell), float(z0)
         self.look = bool(mats)
         self.coll = home(scene)
@@ -579,7 +579,7 @@ class Pool:
     def materials(self, kind: str, mats) -> None:
         """Slot 0 the soil, then the terrain's (what is not dug keeps its look); on a bed slot 1 = where it is dug."""
         over = next((m for m in mats if GL.mixer(m) is not None), None) if self.look else None
-        want = [material(kind, over=over, bed=self.seabed), *(mats if self.look else (material(kind, True, bed=self.seabed),))]
+        want = [material(kind, over=over, bed=self.seabed, sand=self.sand if over is not None else ()), *(mats if self.look else (material(kind, True, bed=self.seabed),))]
         me = self.mesh
         while len(me.materials) > len(want):
             me.materials.pop()
@@ -740,13 +740,17 @@ class Look:
             me, n = ob.data, T.TILE + 1
             got = {}
             for name, prop, wide in ((GL.LEVELS[0], "color", 4), (GL.LEVELS[1], "color", 4), (GL.TINT, "color", 4),
-                                     (GL.VARY, "color", 4), (GL.WET, "value", 1), (SHORE, "color", 4),
-                                     ("custom_normal", "vector", 3)):
+                                     (GL.VARY, "color", 4), (GL.WET, "value", 1), (SHORE, "color", 4)):
                 a = me.attributes.get(name)
                 v = np.zeros(n * n * wide, np.float32)
                 if a is not None and len(a.data) == n * n:
                     a.data.foreach_get(prop, v)
                 got[name] = v.reshape(n, n, wide)
+            # (never ``attributes["custom_normal"].data``: asking for it makes Blender 5.2.3 move the numbers while the normals it keeps for the
+            # mesh still point at the old place – black patches in renders later, whatever lies in memory there: task 0879b)
+            v = np.zeros(n * n * 3, np.float32)
+            me.vertex_normals.foreach_get("vector", v)
+            got["custom_normal"] = v.reshape(n, n, 3)
             v = np.zeros(T.TILE * T.TILE, np.int32)
             me.polygons.foreach_get("material_index", v)
             got["face"] = v.reshape(T.TILE, T.TILE)

@@ -41,7 +41,7 @@ import sys
 import zipfile
 from dataclasses import dataclass, field
 
-from . import assets_pack as ap
+from . import assets_pack as ap, print_set
 from .picture_file import _NO_FLUSH
 from .repo import REPO as _REPO                         # task 0384
 
@@ -565,14 +565,14 @@ def _is_copy(src: str, to: str) -> bool:
         return False
 
 
-def _place_for(src: str, root: str, rel: str) -> tuple[str, bool]:
+def _place_for(src: str, root: str, rel: str, *, separate: bool = False) -> tuple[str, bool]:
     """(the path in ``root`` that ``src`` goes to as ``rel``, a copy of it is there already): with " (own)", " (own 2)" …
     in the name where something else has it – a file that is another one, and for a folder on the way anything that is no
     folder, or a link (task 0990a: what lies behind a link may be ``src`` itself)."""
     at, names = root, rel.split("/")
     for i, name in enumerate(names):
         folder = i < len(names) - 1
-        stem, ext = (name, "") if folder else os.path.splitext(name)
+        stem, ext = (name, "") if folder or separate else os.path.splitext(name)
         to, n = os.path.join(at, name), 0
         while os.path.lexists(to):
             if folder and os.path.isdir(to) and not _is_link(to):
@@ -623,11 +623,34 @@ def _copy_whole(src: str, dest: str, tries: int = 5) -> tuple:
 def _carry(old: str, new: str, own: list, links: list) -> tuple[list[str], list[str], dict]:
     """(copied: their names in ``new``, not copied, {name: (size, time)} of the files of ``old`` that are in ``new`` now)."""
     done, failed, safe = [], [], {}
-    for rel in own:
+    # A print list names files relative to itself. Even identical files must belong to
+    # separate sets: replacing one project later removes every unchanged file on its list.
+    lists = {f for f in own if f.endswith("/" + print_set.LIST)}
+    prints = {f.rsplit("/", 1)[0] for f in lists}
+    folders = {}
+
+    def place(src, rel):
+        bits = rel.split("/")
+        for i in range(1, len(bits)):
+            folder = "/".join(bits[:i])
+            if folder in prints:
+                if folder not in folders:
+                    dest, _ = _place_for("", new, folder, separate=True)
+                    os.makedirs(dest)
+                    folders[folder] = os.path.relpath(dest, new).replace(os.sep, "/")
+                rel = "/".join([folders[folder], *bits[i:]])
+                break
+        return _place_for(src, new, rel)
+
+    # As in print_set.seal, publish the list last. A failed copy leaves the
+    # original in place for the next start, without announcing a broken set.
+    for rel in sorted(own, key=lists.__contains__):
+        if rel in lists and any(f.startswith(rel.rsplit("/", 1)[0] + "/") for f in failed):
+            continue
         src = _full(old, rel)
         was = _stamp(src)
-        dest, there = _place_for(src, new, rel)
         try:
+            dest, there = place(src, rel)
             if not there:
                 was = _copy_whole(src, dest)
                 done.append(os.path.relpath(dest, new).replace(os.sep, "/"))
@@ -635,8 +658,8 @@ def _carry(old: str, new: str, own: list, links: list) -> tuple[list[str], list[
         except OSError:
             failed.append(rel)
     for rel in links:
-        dest = _place_for("", new, rel)[0]
         try:
+            dest = place("", rel)[0]
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             os.rename(_full(old, rel), dest)
             done.append(os.path.relpath(dest, new).replace(os.sep, "/"))

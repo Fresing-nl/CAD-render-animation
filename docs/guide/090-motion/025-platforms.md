@@ -14,12 +14,15 @@ app finds the cylinders between them, and you get sliders for where the **platfo
 2. **The base:** in the main window, click the part the cylinders stand on (the ring or plate with their lower sockets) and press
    **Use clicked**.
 3. **The platform:** click the part they carry and press **Use clicked**. **Rides on it** lists what goes along; parts that are missing: click them
-   and press **Clicked rides along**. **Its front** says which way *forward* is.
-4. **Its cylinders:** three or six, each with a ball at both ends. One without a tick was not certain, and the line under it says why. One is missing? Click
-   its barrel or rod and press **Add clicked**.
+   and press **Clicked rides along**. Under **Its front looks along**, choose the direction the platform faces.
+4. On **Its cylinders**, check the ticked cylinders. Use three or six, each with a ball at both ends. An unticked row
+   says why the app was unsure. To add a missing cylinder, click its barrel or rod and press **Add clicked**.
 5. **Check and try:** press **Set it up**.
 
 **Move it**
+
+Three cylinders give you height and tilt. Six cylinders under a platform also let you shift it sideways
+or forward, and turn it.
 
 | Slider | What it does |
 | --- | --- |

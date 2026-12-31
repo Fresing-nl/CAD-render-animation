@@ -190,7 +190,7 @@ class FRESING_OT_demo_make(bpy.types.Operator):
         if title:
             col.label(text="It is made in the background (a few minutes); you can keep working.")
             if demo.exists(folder, _version(), title if info is not None else ""):
-                col.label(text="A demo of this version is there already: it is replaced.", icon="INFO")
+                col.label(text="The earlier demo stays. Open demo project will open the new one.", icon="INFO")
         col.separator()
         col.prop(self, "folder")
 
@@ -231,26 +231,24 @@ class FRESING_OT_demo_make(bpy.types.Operator):
             self.report({"ERROR"}, "Blender's program was not found")
             return {"CANCELLED"}
         from ..pccheck import ops as pc_ops
-        os.makedirs(folder, exist_ok=True)
-        for f in (demo.result_path(folder),):
-            try:
-                os.remove(f)
-            except OSError:
-                pass
-        log = os.path.join(folder, "Make demo log.txt")
         from ..core import proctree
+        fh = None
         try:
-            fh = open(log, "w", encoding="utf-8", errors="replace")
+            folder = demo.build_folder(folder)
+            log = os.path.join(folder, "Make demo log.txt")
+            fh = open(log, "x", encoding="utf-8", errors="replace")
             cmd = [exe, "--background", "--python", pc_ops.LAUNCHER, "--", "demobuild", folder]
             if info is not None:
                 cmd += ["--kit", info.id]                                      # task 0228
             tree = proctree.Tree(cmd, cwd=os.path.dirname(exe), stdout=fh, stderr=subprocess.STDOUT)
         except OSError as exc:
+            if fh is not None:
+                fh.close()
             self.report({"ERROR"}, f"Could not start making the demo project: {exc}")
             return {"CANCELLED"}
         _BUILD.clear()
         self._run = next(_RUNS)
-        _BUILD.update(op=self._run, proc=tree.proc, tree=tree, folder=folder, version=version, log=log, fh=fh,
+        _BUILD.update(op=self._run, proc=tree.proc, tree=tree, folder=folder, version=version, private=True, log=log, fh=fh,
                       started=time.time(), title=kit_title, kit=info.id if info is not None else "")
         _BUILD["seen"] = time.time()
         if not bpy.app.timers.is_registered(_watch):
@@ -282,6 +280,7 @@ def wrap_up(context, report) -> None:
     text)``). Called once, by the Make it button's modal or – when Blender dropped that modal (another project was
     opened meanwhile) – by the watch timer or the next Make it (task 0371)."""
     folder, version = _BUILD.get("folder", ""), _BUILD.get("version", _version())
+    private = _BUILD.get("private", False)
     title = _BUILD.get("title", "")
     cancelled = bool(_BUILD.get("cancel_at"))
     try:
@@ -306,14 +305,23 @@ def wrap_up(context, report) -> None:
         report({"INFO"}, f"Demo project ready ({res.get('seconds', 0):.0f} s): Help > Open demo project"
                          + (f". {queue.qs.films_in_words(n)}" if n else ""))
         return
-    left = demo.remove(folder, version)              # a stopped build leaves nothing behind
+    path = os.path.join(folder, version)
+    left = ""
+    if private:
+        left = demo.discard_build(path)
+    else:
+        try:
+            os.rmdir(path)  # no proof of ownership: only an empty directory
+        except OSError:
+            if os.path.lexists(path):
+                left = f"kept {path}"
     if cancelled or res.get("cancelled"):
-        report({"WARNING"}, "Demo project cancelled: nothing was left behind" if not left else
+        report({"WARNING"}, "Demo project cancelled. Earlier projects are unchanged." if not left else
                f"Demo project cancelled, but {left}")
         return
     why = res.get("error") or "it stopped half-way"
-    report({"ERROR"}, f"The demo project could not be made ({why[:200]}). Nothing was left behind except its log: "
-                      f"{log}")
+    report({"ERROR"}, f"The demo project could not be made ({why[:200]}). Log: {log}"
+                      + (f". {left}" if left else ""))
 
 
 def _print_report(kind, text) -> None:
@@ -467,7 +475,7 @@ class FRESING_OT_demo_cancel(bpy.types.Operator):
     def execute(self, context):
         folder, version = _BUILD["folder"], _BUILD["version"]
         try:
-            with open(demo.cancel_path(folder, version), "w", encoding="utf-8") as fh:
+            with open(demo.cancel_path(folder, version), "x", encoding="utf-8") as fh:
                 fh.write("cancel\n")
         except OSError:
             pass                                    # the folder may not be there yet: it is stopped instead
@@ -488,7 +496,7 @@ class FRESING_OT_demo_open(bpy.types.Operator):
     filepath: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
 
     def invoke(self, context, event):
-        if bpy.data.is_dirty and not demo.is_demo(context.scene):
+        if bpy.data.is_dirty:
             return context.window_manager.invoke_confirm(
                 self, event, title="Open the demo project?", confirm_text="Open",
                 message="This project has changes that are not saved: they are lost. Open the demo anyway?")

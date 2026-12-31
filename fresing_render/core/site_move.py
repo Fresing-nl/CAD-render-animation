@@ -445,16 +445,10 @@ def stands_on(t, ws: W.Workshop, b: S.Building) -> str:
     roads, water, tracks = [], [], []
     X, Y = S._samples(b.polys, max(t.step, 0.5), b.wall_half)
     for st in t.stamps:
-        if st.KIND == "road":
-            try:
-                pts = [tuple(p[:2]) for p in st.points]
-                h = float(st.width) / 2.0
-            except (TypeError, ValueError):
-                continue
-            d = np.full(X.shape, np.inf)
-            for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
-                d = np.minimum(d, S._dist_seg(X, Y, ax, ay, bx, by))
-            if bool((d <= h).any()):
+        if st.KIND in S.ROAD_KINDS:                        # task 0834i: the road as drawn – its bends, its pavements
+            x0, y0, x1, y1 = st.bounds()
+            if (X.max() >= x0 and X.min() <= x1 and Y.max() >= y0 and Y.min() <= y1
+                    and bool((S._off_road(st, X, Y, 1.0) <= 0.0).any())):
                 roads.append(st.id)
         elif st.KIND == "rails":                           # task 0904c
             from . import rail_ways
