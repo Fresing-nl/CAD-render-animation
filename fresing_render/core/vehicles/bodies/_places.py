@@ -38,7 +38,7 @@ def walls(v, lay, high, wide, top=.22, over=False, unit=None) -> dict:
         out[i] = P.Wall(i, L, H, flip=s < 0, under=lay.beside_frame(s, .12, L - .12))
     lift = next((p for p in lay.puts if p.field == "rear" and p.thing.id == "tail_lift"), None)
     kept = (P.Keep(0, wide, -1, up(1.78 + FLOOR), "the tail lift stands there when it is put away"),) if lift is not None and lift.own.get("kind") != "under" else ()
-    out["rear"] = P.Wall("rear", wide, H, kept, "" if v.rear == "wall" else "The rear is one large door; with a closed wall there (Rear) things can be set in it", ends=(.11, .11))
+    out["rear"] = P.Wall("rear", wide, H, kept, "" if getattr(v, "rear", "wall") == "wall" else "The rear is one large door; with a closed wall there (Rear) things can be set in it", ends=(.11, .11))
     kept = [P.Keep(0, wide, -1, up(lay.top - lay.frame_z + .02), "the cab stands there")]
     if unit:
         kept.append(P.Keep(wide / 2 - unit[0] - .03, wide / 2 + unit[0] + .03, up(unit[1] - .06), up(unit[2] + .06), "the cooling unit hangs there"))
@@ -60,17 +60,18 @@ def above(sort: str) -> float:
 
 def tops(v) -> float:
     """How far what stands on the roof reaches above it (put away)."""
-    return max([0.0] + [above(i["sort"]) for i in v.places or () if i["wall"] == "roof"])
+    said = [(i["sort"], i["wall"]) if isinstance(i, dict) else (i[0], i[1].get("wall")) for i in v.places or ()]      # (worked out, or still as it was said)
+    return max([0.0] + [above(q) for q, w in said if w == "roof"])
 
 
 def shows(v) -> bool:
     """Can one look inside?"""
-    return v.open != "closed" or any(i["open"] > 0 and P.sort_of(i["sort"]).hole or i["sort"] == "window" for i in v.places or ())
+    return v.open not in ("closed", "ramp") or any(i["open"] > 0 and P.sort_of(i["sort"]).hole or i["sort"] == "window" for i in v.places or ())
 
 
 def share(v, i) -> float:
     """How far it stands open, 0 … 1: its own, or what the whole body says."""
-    all_of = {"left": ("side", "all"), "right": ("side", "all"), "rear": ("rear", "all")}.get(i.wall, ("all",))
+    all_of = {"left": ("side", "all", "half", "set"), "right": ("side", "all", "half", "set"), "rear": ("rear", "all", "half", "set")}.get(i.wall, ("all",))
     return max(i.open, 1.0 if v.open in all_of and P.sort_of(i.sort).opens and not (i.sort == "window" and i.hinge == "fixed") else 0.0)
 
 
@@ -133,7 +134,7 @@ class Things:
     def __init__(self, b, v):
         self.b, self.v = b, v
         self.items = [P.item_of(d, k) for k, d in enumerate(v.places or ())]
-        b.busy, b.few = v.close and len(self.items) > 7, not v.close and (b.few or len(self.items) > 5 or v.cargo != "none" and shows(v))                          # many things: rounder edges only from close by
+        b.busy, b.few = v.close and len(self.items) > 7, not v.close and (b.few or len(self.items) > 5 or getattr(v, "cargo", "none") != "none" and shows(v))                          # many things: rounder edges only from close by
 
     def on(self, wall):
         return [i for i in self.items if i.wall == wall]
@@ -183,7 +184,7 @@ def spans(a, e, holes, z0, z1, m=.06) -> list:
     for h0, h1, q0, q1 in sorted(holes):
         if q0 - m < z1 and z0 < q1 + m:
             if h0 - m > at:
-                out.append((at, h0 - m))
+                out.append((at, min(e, h0 - m)))
             at = max(at, h1 + m)
     return [(x, y) for x, y in [*out, (at, e)] if y - x > .03]
 
@@ -275,18 +276,19 @@ def rear_wall(b, things, frame_mat, mat="body", **kw) -> tuple:
 def rear_of(b, v, things, behind, frame_mat, tape_y=None, face=-.0105, **kw) -> tuple:
     """The rear as it was chosen: doors, a roller door, or a closed wall with things in it; and the body's reflecting tape. ``face`` = where the sides' face
     lies against the body's own width."""
-    if v.rear == "wall":
+    kind = getattr(v, "rear", "wall")
+    if kind == "wall":
         fr = rear_wall(b, things, frame_mat, **{k: kw[k] for k in ("post", "head", "sill", "brow") if k in kw})
     else:
-        if v.rear == "double" and things.last() > b.L - 1.35:                # (else its leaves lie along the sides: something stands there)
+        if kind == "double" and things.last() > b.L - 1.35:                # (else its leaves lie along the sides: something stands there)
             kw["far"] = -100
-        fr = rear(b, v.rear, behind, frame_mat, **kw)
+        fr = rear(b, kind, behind, frame_mat, **kw)
     y, z = (b.h - .009, .188) if tape_y is None else tape_y
     red = (fr[0], FLOOR + .10, fr[2] - .07)
     n = len(b.out), len(b.lamps)
-    tape(b, y, z, (b.L + .010, *red) if v.rear == "double" and not behind else None, b.h + face)
+    tape(b, y, z, (b.L + .010, *red) if kind == "double" and not behind else None, b.h + face)
     _corners_give_way(b, things, *n)
-    if v.rear == "wall":
+    if kind == "wall":
         tape_wall(b, things, *red)
     return fr
 
@@ -638,7 +640,7 @@ def window(b, i, z0, z1, k, node):
         for c in (d + .10, e - .10):
             fix.rod("WINDOW HINGE", "black", [(c - .05, py, pz), (c + .05, py, pz)], .010, 5, 5)
     for c, s in ((d + .10, 1), (e - .10, -1)):
-        f.box("WINDOW STAY", "black", (c - .024, c + .024), (y - .004, y + .010), (z0 + .012, z0 + .034), .004)                             # the catch inside
+        f.box("WINDOW STAY", "black", (c - .024, c + .024), (y - .004, y + .012), (z0 + .012, z0 + .034), .004)                             # the catch inside
         if fix.close:
             f.rod("WINDOW STAY", "stainless", [(c, y + .015, z0 + .023), (c, y + .0185, z0 + .023)], .009, 12)
         if k > 0:

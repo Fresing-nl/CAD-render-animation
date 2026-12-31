@@ -23,7 +23,7 @@ WHITE, BLUE, GREEN, SAND, RED = "#e9e9e6", "#1f4e79", "#4f7a4a", "#c9b48a", "#9b
 def truck(**choices):
     from fresing_render.core import vehicles as V
     sp = V.new("truck", design=choices.pop("design", "truck_town"), dirt=0.0, seed=3)
-    order = ("body", "body_length", "body_height", "body_rear")
+    order = ("body", "body_cars", "body_decks", "body_length", "body_height", "body_rear")
     sp = V.change(sp, **{n: choices[n] for n in order if n in choices})
     rest = {n: v for n, v in choices.items() if n not in order}
     return V.change(sp, **rest) if rest else sp
@@ -81,6 +81,7 @@ def shoot(shots, folder, wide=960, samples=20, say=print):
         C.aim(cam, p, q, lens)
         away = math.atan2(p[1] - q[1], p[0] - q[0]) + math.radians(opt.get("sun", 42))        # over the camera's shoulder
         sun.rotation_euler = (math.radians(52), 0, away + math.pi / 2)
+        scene.view_settings.exposure = .45 + opt.get("brighter", 0.0)
         r.resolution_x, r.resolution_y = opt.get("wide", wide), round(opt.get("wide", wide) * opt.get("shape", .75))
         r.filepath = os.path.join(folder, name + ".jpg")
         bpy.ops.render.render(write_still=True)
