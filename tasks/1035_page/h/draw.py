@@ -17,7 +17,7 @@ from fresing_render.core import falls, plant_shapes, river_shape as river
 
 SITES = {"veil": (34, 5, "veil"), "tail": (18, 8, "horse tail"),
          "steps": (13, 12, "steps"), "curtain": (11, 40, "curtain"),
-         "grey": (11, 40, "curtain"), "bench": (300, 58, "block"),
+         "grey": (13, 12, "steps"), "bench": (300, 58, "block"),
          "ten": (10, 12, "block")}
 
 
@@ -33,7 +33,7 @@ def site(view):
                "tail": ((27, 2, 1.65), (2, 0, 7.5), 24),
                "steps": ((22, -9, 8), (3, 0, 6), 25),
                "curtain": ((33, -18, 4), (2, 0, 4), 25),
-               "grey": ((31, 24, 23), (2, 0, 5), 28),
+               "grey": ((17, 12, 17), (2, 0, 5), 29),
                "bench": ((440, 130, 140), (4, 0, 140), 26),
                "ten": ((19, 6, 5), (1, 0, 5), 26)}[view]
     else:
@@ -201,7 +201,11 @@ def scene(view, width, samples):
             effects.append(ob)
     sc.frame_set(37)
     if view == "grey":
-        sc.view_layers[0].material_override = bpy.data.materials.new("clay")
+        clay = bpy.data.materials.new("clay")
+        clay.diffuse_color = (.18, .18, .18, 1)
+        sc.view_layers[0].material_override = clay
+        sc.view_settings.exposure = -1.6
+        sky.sun_rotation = -.4
     return sc, water, wet, effects
 
 
@@ -213,7 +217,7 @@ def render(view, dest, width, samples):
         ob.data.materials[0] = mat if active else wet
         ob.modifiers[0].show_render = active
         for p in effects:
-            p.hide_render = not active
+            p.hide_render = not active or view == "grey"
         sc.render.filepath = str(dest/(view+("" if active else "-plain")+".jpg"))
         start = time.perf_counter()
         bpy.ops.render.render(write_still=True)
