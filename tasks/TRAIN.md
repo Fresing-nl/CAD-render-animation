@@ -10,17 +10,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.750 · train/0.2.750 · 9a56bdb4f042e64b624bfe85a1b0b03637fb3171 · tasks 1018u, 0818d, 1031b, 1023j · started 31 Dec 16:49
-task 1018u · task/1018u-styles-in-one · f1dd1c527d1b0200a03d4d0de98fe0816b975893 · run 52969350729 · no version · queued 31 Dec 14:51
-task 0818d · claude/nice-sagan-f6d5ul · bffca0826d0c5ea3f13ae1950fa6fdde4c8035c2 · run 52974983126 · queued 31 Dec 15:02
-task 1031b · task/1031b-real-places · 7fcb2ac4c075eb52dac4986c47b0707a19116f28 · run 52984675558 · queued 31 Dec 15:59
-task 1023j · task/1023j-web-ropes · e233634d26a6b6ff69da9e4bab448fe45807c18d · run 52983554805 · queued 31 Dec 16:00
-
 ## Left the train
 
-- 31 Dec 03:51 train no version landed on main: tasks 0904f, 0818c (74c02f9)
 - 31 Dec 04:19 train 0.2.741 landed on main: tasks 0904g, 0879b, 1016b, 1020d, 1013a, 1000j (0920613)
 - 31 Dec 04:20 task 1020j sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/blender/maker_workshop.py, fresing_render/core/brand.py – merge main into your branch, push, queue again
 - 31 Dec 04:20 task 1017a waits for the next train: a conflict with task(s) 0905g, 0905d2, 1023a, 0834i in fresing_render/blender/tour_sets/road_vehicles.py, fresing_render/core/vehicles/own.py, fresing_render/pccheck/lines/scene.py, which are not on main yet
@@ -50,3 +41,4 @@ task 1023j · task/1023j-web-ropes · e233634d26a6b6ff69da9e4bab448fe45807c18d �
 - 31 Dec 16:44 task 0888g sent back: tests/test_wheels_rail_fits.py::test_fits[bus-10231-GAS PIPE] fails on main with this task alone, and passes on main without it «assert False» (train 0.2.750, run 52986969183, search 52992279774) – merge main into your branch, fix, push, wait for green, queue again
 - 31 Dec 16:44 train 0.2.750: tasks 1018u, 0818d, 1031b, 1023j wait again in front, together
 - 31 Dec 16:49 task 1031a sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md, tests/test_workspaces_independent.py – merge main into your branch, push, queue again
+- 31 Dec 17:29 train 0.2.750 landed on main: tasks 1018u, 0818d, 1031b, 1023j (483e2e4)
