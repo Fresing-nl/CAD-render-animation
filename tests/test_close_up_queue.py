@@ -1,6 +1,8 @@
 """Task 0918: the queue's film, a piece of it, one that is stopped and the Time test – which forms are there at each frame, and
 that nothing of them is left."""
 
+SECS = 40      # until a run has recorded it (task 1022)
+
 import os
 
 import pytest

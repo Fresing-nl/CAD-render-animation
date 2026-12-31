@@ -1,5 +1,7 @@
 """Task 0918: the rule which thing shows its Close-up form, and the two shapes it is proved on (no Blender)."""
 
+SECS = 8      # until a run has recorded it (task 1022)
+
 import ast
 import inspect
 import math

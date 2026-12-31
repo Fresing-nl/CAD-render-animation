@@ -1,6 +1,8 @@
 """Task 0918: Close-up forms in Blender – shown in renders only, at their places, taken out without a trace; by hand, in a
 film shot by shot, after a save, an undo, a copy and a change; the load's gear; the page's levels."""
 
+SECS = 138      # until a run has recorded it (task 1022)
+
 import json
 import math
 import os
@@ -414,10 +416,13 @@ def test_brand_new_has_no_mark(scene):
     """Task 0921: no material of a form has wear of its own: each amount is one of the numbers."""
     from fresing_render.blender import close_looks as CL
     from fresing_render.core import condition as CO
-    assert set(CL._WHERE) == set(CO.KEYS) - {"slide"}
+    from fresing_render.blender import condition
     for m in (CL.paint("t", (0.5, 0.1, 0.1)), CL.zinc("t"), CL.steel("t"), CL.rubber("t"), CL.paper("t")):
-        names = {n.attribute_name for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeAttribute" and n.attribute_type == "INSTANCER"}
-        assert names and names <= set(CO.PROPS)
+        groups = [n for n in m.node_tree.nodes if n.type == "GROUP" and n.node_tree.name == condition.NUMBERS]
+        assert len(groups) == 1
+        assert set() < {k.name for k in groups[0].outputs if k.is_linked} <= set(CO.KEYS)
+        names = {n.attribute_name for n in groups[0].node_tree.nodes if n.type == "ATTRIBUTE" and n.attribute_type == "INSTANCER"}
+        assert {CO.EDGE, CO.RUST, CO.USED, CO.VARY} <= names
         bpy.data.materials.remove(m)
 
 

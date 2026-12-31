@@ -306,7 +306,7 @@ def _draw_crane(layout, context, scene, c):
     if vehicle_presets.road_layout(c) is not None:
         layout.operator("fresing.crane_road", icon="AUTO")
         gap(layout)
-    from . import ops_condition                      # task 0807b: New, Slightly worn, Worn out
+    from . import ops_condition                      # tasks 0807b, 0921a: how worn it is
     if not c.in_ship:                                 # (a crane of the ship's own model wears with her: 3 Looks)
         ops_condition.draw_crane(layout, c)
     gap(layout)
@@ -658,6 +658,8 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             col.prop(ld, "gear_detail", text="Detail")          # task 0918
         hint(layout, context, f"Rigging {_t(RG.rigging_mass(ld))} (slings, shackles, spreader): added to the gross "
                               "load.")
+        from . import ops_condition                      # task 0921a
+        ops_condition.draw_gear(layout, ld)
         gap(layout)
         if lifting.active_crane(scene) is None:
             missing(layout, context, "No crane yet: place one under Equipment.")

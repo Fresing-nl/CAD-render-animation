@@ -502,32 +502,51 @@ bare steel weld and its heat zone rust first). Rust in corners and at worn edges
 web 3D model the rust patches of bare steel keep their colour, the corners and edges do not.
 
 <a id="condition"></a>
-### New, Slightly worn, Worn out
+### How worn, how dirty
 
-<img src="img/condition.jpg" alt="The same sample crane new, slightly worn and worn out">
+<img src="img/condition.jpg" alt="The same sample crane brand new, used, and old and rusty">
 
-A row **Condition** in **3 Looks**, and in **8 Lifting plan > Equipment** for the crane picked there, makes a whole machine
-look its age:
+**3 Looks > How worn, how dirty** says how old something looks: the thing you picked, a group, or the whole scene. It works for
+every machine, crane and piece of lifting gear, your own CAD models too.
 
-1. Click a part of the machine (with one machine in the project that is not needed).
-2. Click **New**, **Slightly worn** or **Worn out**.
+<img src="img/panel_3_wear.png" alt="The panel How worn, how dirty: for whom, the ready ones, six sliders">
 
-- **Slightly worn**: duller paint, chipped edges, slide marks on the boom sections, dust on the wheels and the low parts, a
-  first touch of rust.
-- **Worn out**: faded paint, dirt from the ground up, bare steel where parts run and scrape, rust with streaks below.
-- **Every part wears its own way**: boom and outrigger sections get bright slide marks along their length, tracks and
-  sheaves are rubbed bright on their edges, winches and the slewing ring are greasy. Rust comes first at the exhaust, the
-  outrigger feet, the lugs and pins, the counterweight and the frame; a cab rusts late, and glass, tyres, wood and a chrome
-  cylinder rod never. The app goes by the part names, and by the look for a part whose name says nothing.
-- **The hoist rope** of a crane gets old, dark grease and rust in stretches; the rust travels with the rope as the hook goes
-  up and down.
+1. Click a part in the 3D view.
+2. Say what it is for: **Picked** (only what you picked), **Group** (the whole machine; the button under it offers its
+   sub-assemblies, your own groups and the lifting gear of a load), or **Scene** (everything in the project).
+3. Click a ready one: **Brand new**, **Nearly new**, **Used**, **Worn**, **Old and rusty**, **Dusty from the store** or **Muddy
+   from the site**.
+4. Drag the sliders to change it. The 3D view follows. Untick a slider for none of it; it keeps its place for later.
 
-It is for that machine only: another machine in the same colours stays new, and the material groups keep their own **Wear**
-and **Rust**. A new colour or material on a worn machine is worn too, and a model update keeps it. **New** gives the exact
-look from before. Dirt stays on a part when the machine moves. Chipped edges show in Cycles pictures, not in the Material
-preview. The web 3D model gives every worn part one duller, browner tone, without spots and streaks.
-A close shot of a worn machine takes up to about 1.5 times as long to render; other machines with the same looks take
-longer too while a worn one is in the project.
+| Slider | What it does |
+| --- | --- |
+| **Paint worn off** | chipped edges, scratches and slide marks down to the bare steel |
+| **Rust** | rust in patches and streaks, only where steel can rust |
+| **Faded** | paint gone pale and dull, rubber gone grey |
+| **Dirt and mud** | mud and road dirt, from the ground up |
+| **Dust** | dust on everything that looks up |
+| **Grease** | a dark, greasy film on winches, ropes and what slides |
+
+**Differences** makes things of one kind unlike each other: at 0 all are alike, higher up one has hardly any rust and the next a lot.
+
+- **The nearest choice wins**: a part's own, then its sub-assembly's or machine's, then its group's, then the scene's. The line
+  under the buttons says whose choice you see ("Follows the scene"). The round arrow beside it takes this choice away, so that it follows again.
+- **Everything in it follows** takes away the choices of single parts inside the machine, group or scene.
+- **Make a group of the picked** puts any parts or machines in a group of your own. Type its name in the field that appears; the
+  cross takes the group apart.
+- **Show wear and dirt**, at the top: untick it to see everything brand new, in the view and in pictures. Your choices stay.
+- **What it starts with**: your imported CAD models are brand new. Cranes, lifting gear and boxes from the app's library start
+  nearly new, with a little dust. As soon as you choose something for the scene, both follow the scene.
+- **Every part wears its own way**: boom and outrigger sections get bright slide marks, tracks and sheaves are rubbed bright on
+  their edges, winches are greasy. Rust comes first at the exhaust, the outrigger feet, the lugs and pins and the frame; glass,
+  tyres, wood and a chrome cylinder rod never rust. The app goes by the part names, and by the look for a name that says nothing.
+- **The hoist rope** of a crane gets old, dark grease and rust in stretches, which travel with the rope.
+
+The material groups keep their own **Wear** and **Rust**. A new colour on a worn machine is worn too, and a copy and a model update keep
+the choice. **Brand new** gives the exact look from before. Dirt stays on a part when the machine moves. Chipped edges show in rendered
+pictures, not in the Material preview. The 3D web page gives every worn part one duller, browner tone, without spots and streaks.
+A close shot of a worn machine takes longer to render, up to about twice as long; when all is brand new it costs nothing extra. **8 Lifting plan >
+Equipment** has the same ready ones for the crane picked there (**Condition**) and for the lifting gear of a load.
 
 <a id="rule-sets"></a>
 ### Rule sets

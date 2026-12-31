@@ -1851,6 +1851,8 @@ def _hang(scene, crane, load, h, used) -> object:
         load.rig_result = json.dumps(got, default=float)
     lifting._READ.clear()
     lifting._update()
+    from . import condition                              # task 0921a: as worn as the load's gear was chosen
+    condition.follow_gear(scene, load)
     return h
 
 

@@ -32,7 +32,7 @@
 
 # 0921a – The sliders, and everything that has a Condition today
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, waits for the owner's OK on the pictures · **Branch:** `claude/wonderful-ride-xpsg1d`
 **Area:** `core/condition.py`, `blender/condition.py`, `ops_condition.py`, new `ui_condition.py` (a sub-panel of 3 Looks), tests, tour, PC check, guide. **Not:** the Close-up looks and vehicles (b)
 
 1. **First, on `main` early (`[skip ci]`): `tasks/0921/WEAR-API.md`**, one page: the six numbers, the names a material reads them by, how a thing gets them, how the ten kinds of `condition.KEYS` hang on the six. Four sessions draw looks right now and wait for it (0825c, 0860c, 0860d, 0918).
@@ -44,6 +44,49 @@
 
 **Measure:** render time of a hoist at Brand new, Used and Old; a scene whose things are all new costs nothing extra.
 **Done when:** pictures of one hoist, one crane and one CAD machine at five steps **for the owner's OK ("WAITING FOR YOU:")** · tests, tour stop, guide, PC check · one green `[full run]`, `changes/0921a.md`, report, queued.
+
+## Report 0921a (26 Dec 2026)
+
+**What changed.** New panel **3 Looks > How worn, how dirty**: six sliders with ticks, seven ready ones, Differences; for what is picked, its
+group (machine, sub-assembly, a group of his own, the lifting gear of a load) or the whole scene; whose choice counts, one button back, "Show
+wear and dirt". Library cranes, lifting gear and boxes start nearly new, imported CAD models brand new; both follow the scene once it has a
+choice. The row Condition in 3 Looks went into the panel; 8 Lifting plan keeps it for its crane and has it for a load's gear.
+How it works: `tasks/0921/WEAR-API.md`, `tasks/layout/0921a.md`.
+
+**The risk (point 4) is gone.** The thing's own numbers reach shared Close-up instances in Cycles and in EEVEE, but only as an *Instancer*
+attribute (as *Object* they read 0). Tried on 0918's shackle: three things, one shared form, each its own wear. A test keeps it.
+
+**Older choices:** New, Slightly worn (now Used) and Worn out (now Old and rusty) give the same numbers for every role (test).
+
+**Pictures** (`tasks/0921/steps_hoist.jpg`, `steps_crane.jpg`, `steps_mill.jpg`; tool: `tools/wear_pictures.py`): a chain hoist, the KB-20 and the test
+mill at Brand new · Nearly new · Used · Worn · Old and rusty.
+
+**Measured on the 4-core web machine, processor only** (1000 px, 40 samples, seconds a picture):
+
+| | Brand new | Nearly new | Used | Worn | Old and rusty |
+| --- | --- | --- | --- | --- | --- |
+| Chain hoist, close | 13.6 | 28.3 | 27.1 | 29.3 | 27.7 |
+| KB-20 on the quay | 29.7 | 52.4 | 54.1 | 56.6 | 51.0 |
+| Test mill | 22.2 | 36.5 | 36.5 | 37.5 | 37.3 |
+
+- All brand new costs nothing extra: the hoist 13.2 – 14.4 s, with the wear taken out of the looks altogether 13.4 – 14.3 s.
+- **Any wear costs about 1.7 – 2 times**, a little as much as a lot, and library cranes now start nearly new, so a crane shot renders slower than before
+  until he picks Brand new. On his RTX 3090 not measured.
+- A slider step: one part 2 – 5 ms, a crane of 333 parts 24 ms. A made-up scene of 11,500 parts: the scene's slider writes only the scene (0.3 ms) and Blender's
+  own update takes 80 – 118 ms; one part in it 43 ms; **the whole 11,500-part machine as a group 0.41 s**.
+
+**Tests:** `tests/test_wear_0921a.py` (18: nearest wins, save / open, undo, copy, model update, 3D page, shared forms, library crane, a weld), older ones kept; PC check line `looks.wear`;
+tour stop "condition", guide and its pictures. No new tour stop: the tour is at its limit of 320.
+
+**Runs:** two full runs. The first (51986077137) was red on three things of this task, all fixed: a weld made before its paint got wear stayed new
+(now it wears with the part and is not made anew for it), the 3D page's test of sling colours (slings are nearly new now), and the guide's search put this panel
+before a group's own Wear; one clash-tour piece also ran into its 15 minutes, as in train 0.2.689. The second is 51991403927 on 48a58e85: one runner hung while
+fetching the code, before any test; only that job ran again. Model Opus, effort Medium: right. No subagents.
+
+**Open, for 0921b / the lead**
+- 0918's and 0825c's Close-up looks still have their own built-in wear; they read `condition.numbers` from now on.
+- Half the cost may be saved with a light version of the wear nodes for "Nearly new" (only dust and grease); worth a small task if his PC feels it.
+- Bolts from the parts library start brand new. A thing's Normal and Close-up form have the spots in other places (as much of them).
 
 # 0921b – The same sliders for everything else
 

@@ -102,10 +102,11 @@ stop("lifting_make", MOTION, "lifting_make", "Lifting: a crane from numbers",
      where="8 Lifting plan > Equipment > Make a crane…", since="0.2.159", changed="0.2.369",
      check=_check_lifting_make, models=ALL, order=860)
 
-stop("condition", MOTION, "lifting_make", "Looks: a machine worn out",
-     "The same crane from closer: worn out. Its paint is faded, the wheels and low parts are dirty, bright slide marks "
+stop("condition", MOTION, "lifting_make", "Looks: a machine old and rusty",
+     "The same crane from closer: old and rusty. Its paint is faded, the wheels and low parts are dirty, bright slide marks "
      "run along the boom and outrigger beams, there is rust on the exhaust, the outrigger feet, the frame and the racks, and the hoist rope is greasy. On the deck and along the "
-     "side it carries its gear: slings and shackles, mats, chests, cones, jerrycans. Click New, Slightly worn or Worn out "
-     "under Condition: only this crane changes.",
-     where="8 Lifting plan > Equipment > Condition (any machine: 3 Looks > Condition)", since="0.2.656",
+     "side it carries its gear: slings and shackles, mats, chests, cones, jerrycans. Open How worn, how dirty in "
+     "3 Looks and click the crane: click Used, then drag Rust and Dirt and mud; only this crane changes. Untick Show wear and "
+     "dirt: all is brand new until you tick it again. Under Scene the same sliders are for everything that has no choice of its own.",
+     where="3 Looks > How worn, how dirty (the crane's: 8 Lifting plan > Equipment > Condition)", since="0.2.656", changed="next",
      check=_check_condition, models=ALL, order=865)

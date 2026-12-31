@@ -4,18 +4,15 @@ thing's own coordinates (metres), shifted per copy (*Object Info → Random*), s
 ``paint(name, colour)`` … give a new material each time; ``blender/close_up`` takes it out with the form. They read the
 point attribute ``fr_wear`` (``wear``): paint chips where it is + 1, dirt stays where it is − 1.
 
-**How much** is never in here (the rule of task 0921): every material reads the thing's own numbers, ``core/condition``'s
-``USED``, ``EDGE`` and ``RUST`` on the drawn object, through ``_Tree.much`` (``tasks/0921/WEAR-API.md``; once 0921a's
-``condition.numbers`` is there it is the one place to change). All 0 or no numbers: brand new, no mark at all."""
+The shared wear node reads the host, including the scene sliders and Show wear and dirt."""
 
 from __future__ import annotations
 
 import bpy
 import numpy as np
 
-from ..core import condition as CO
 from ..core import gear_hardware as HW
-from . import condition
+from . import condition, materials
 from . import surroundings as sur
 
 WEAR = "fr_wear"
@@ -24,8 +21,6 @@ STEEL = (0.42, 0.41, 0.40)
 RUST = (0.115, 0.043, 0.018)
 PRIMER = (0.19, 0.19, 0.185)
 DUST = (0.33, 0.30, 0.26)
-_WHERE = {"fade": (CO.USED, 0), "dirt": (CO.USED, 1), "dust": (CO.USED, 2), "edge": (CO.EDGE, 0), "scrape": (CO.EDGE, 1),
-          "polish": (CO.EDGE, 2), "rust": (CO.RUST, 0), "streak": (CO.RUST, 1), "grease": (CO.RUST, 2)}
 
 
 def wear(me, _m, rows) -> None:
@@ -48,16 +43,10 @@ class _Tree(sur._NT):
         w = self.node("ShaderNodeAttribute", _attribute_name=WEAR, _attribute_type="GEOMETRY").outputs["Fac"]
         self.edge = self.math("MAXIMUM", w, 0.0)
         self.crease = self.math("MAXIMUM", self.math("MULTIPLY", w, -1.0), 0.0)
-        self._three: dict = {}
+        self.amounts = condition.numbers(materials._Nodes(self.nt))
 
     def much(self, key: str):
-        """0 … 1: how much of this kind of wear the thing has (a key of ``core/condition.KEYS``). The form is an instance: its
-        numbers stand on the object that shows it."""
-        prop, i = _WHERE[key]
-        if prop not in self._three:
-            a = self.node("ShaderNodeAttribute", _attribute_name=prop, _attribute_type="INSTANCER").outputs["Vector"]
-            self._three[prop] = self.node("ShaderNodeSeparateXYZ", Vector=a).outputs
-        return self._three[prop][i]
+        return self.amounts[key]
 
     def some(self, *keys, k: float = 1.0):
         """0 … 1: the largest of these, times ``k``."""

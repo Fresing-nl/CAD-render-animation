@@ -64,8 +64,8 @@ jerrycans, wheel chocks, air tanks and batteries, a fire extinguisher, and a win
 boom head. The gear is as heavy as the crane: light yellow, grey and red slings and small shackles on 40 t, thick orange slings, 85 t shackles
 and thick mats on 500 t. A small crane carries less. This gear is only for the picture: the sample masses and the load chart leave it out.
 
-**Condition** under the crane makes it **New**, **Slightly worn** or **Worn out** – see
-[New, Slightly worn, Worn out](#condition). A crane that is drawn in a ship's own model wears with the ship, so it has no such line.
+**Condition** under the crane makes it brand new, used, old and rusty or muddy; a new crane starts nearly new – see
+[How worn, how dirty](#condition). A crane that is drawn in a ship's own model wears with the ship, so it has no such line.
 
 You can film the **crawler cranes** (CC) from a few metres: boom and jib in sections pinned at the
 corners, pendant bars that slide between their ropes as the boom goes up and down, an A-frame, a cab you can look into, a

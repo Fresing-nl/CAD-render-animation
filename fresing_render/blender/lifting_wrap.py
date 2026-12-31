@@ -1158,6 +1158,8 @@ def put_on(scene, ld, hook=None) -> dict:
                 p["length"] = float(L)               # (not through its update: that would work the set out again)
     obs = [] if blocked else draw(scene, ld, res)
     sp = [] if blocked else draw_spreader(scene, ld, res)
+    from . import condition                              # task 0921a: as worn as the load's gear was chosen
+    condition.follow_gear(scene, ld)
     return {"result": res, "objects": obs, "spreader": sp, "words": words(res), "blocked": blocked,
             "ms": (time.perf_counter() - t0) * 1000.0}
 
