@@ -1,5 +1,9 @@
 # 1018g1 · Dutch and British streets
 
+**31 Dec 02:33 Amsterdam** · [All three streets by day and at dusk](../../1018_page/g1/README.md). All ten g1 tests passed. Automatic chimney placement and two shared checks on older buildings need follow-up in the [report](../../1018-buildings-of-every-kind.md#reports).
+
+![Estate](../../1018_page/g1/nl_seventies_day.jpg) ![Current row](../../1018_page/g1/nl_today_day.jpg) ![Brick terrace](../../1018_page/g1/gb_byelaw_dusk.jpg)
+
 **31 Dec 02:25 Amsterdam** · The awning is gone so the turned brick heads show. The lighter door sets off the Dutch sidelight. Next are the streets by day and at dusk.
 
 ![Dutch entrance](../../1018_page/g1/nl_today_near.jpg) ![British entrance](../../1018_page/g1/gb_byelaw_near.jpg)
