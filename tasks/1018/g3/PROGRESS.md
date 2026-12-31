@@ -1,5 +1,8 @@
 # 1018g3 · Offices and flats
 
+**01:27 UTC · [All 31 pictures](../../1018_page/g3/README.md)** · Day, dusk and grey views, with a photograph to compare below each. All 1,500 buildings passed the drawing sample. The wider tests are finishing.
+![Office street at dusk](../../1018_page/g3/campus-evening.jpg)
+
 **01:25 UTC · Flats.** The top of the stair is visible and the ground floor has smaller store windows between the gates. The two sides show shared walkways and private balconies.
 ![Access side](../../1018_page/g3/gallery-eye.jpg) ![Balcony side](../../1018_page/g3/gallery-rear.jpg)
 
