@@ -10,6 +10,8 @@ from .. import machine_kit as M
 from ..kit import FRONT, SIDE, TOP, rbox, revolve, rounded, tube
 from ..train_frame import Thing
 from ..trains_plain.things import LONG
+from . import _roof_full as whole
+from . import gear_parts as G
 from ._look import LIMITS, Look, drawn
 
 CITY = ("rail_metro", "rail_tram")
@@ -158,6 +160,7 @@ def flat(v):
 
 
 # --------------------------------------------------------------------------------------------- the old pantograph
+LEVER = math.radians(60)                            # the spring's lever on a shaft, on from the lower arm
 LOW, UP, FOOT, APEX = .86, 1.150, .40, .10          # the lower and the upper arm; half the distance of the shafts, of the pins under the head
 MID = -1.22
 
@@ -167,7 +170,7 @@ def scissors(v, base):
     s, n, red = Look(v, LIMITS["thing"], drop=("PANTO BOLT",)), v.pick(12, 7, 4), "tap_yellow"
     w = float(v.head_wide) / 2 - .016
     z0 = base + .105
-    want = max(.12, (base + .30 if v.up == "no" else min(v.reach_up, z0 + LOW + UP * .96)) - .065 - z0)
+    want = max(.12, (base + .30 if v.up == "no" else min(v.reach_up, z0 + LOW + UP * .96)) - .078 - z0)
 
     def at(t):
         kx, kz = FOOT + LOW * math.cos(t), LOW * math.sin(t)
@@ -190,9 +193,10 @@ def scissors(v, base):
         return s.ready()
     # ---- the frame
     from .roof_loco import insulator
+    ribbed = insulator if not v.full else whole.insulator
     for x in (x0 + .06, x1 - .06):
         for y in (wy, -wy):
-            s.put(insulator((x, y, .012), base - .012), M.slab("INSULATOR FOOT", "roofgrey", M.arc(x, y, .085, 0, 360, v.pick(20, 10, 5) + 1)[:-1], TOP, 0, .014, .003))
+            s.put(ribbed((x, y, .012), base - .012, .062, 6, .034), M.slab("INSULATOR FOOT", "roofgrey", M.arc(x, y, .085, 0, 360, v.pick(20, 10, 5) + 1)[:-1], TOP, 0, .014, .003))
         s.box("PANTO FRAME", red, (x - .03, x + .03), (-wy, wy), (base, base + .055), .006, 0)
     for y in (wy, -wy):
         s.box("PANTO FRAME", red, (x0, x1), (y - .032, y + .032), (base, base + .060), .006, 0)
@@ -203,22 +207,35 @@ def scissors(v, base):
             s.put(tube("LOWER ARM", red, [(f[0], y, f[1]), (q[0], y * .96, q[1])], np.array([.030, .022]), n), tube("UPPER ARM", red, [(q[0], y * .96, q[1]), (e[0], y * .80, e[1])], np.array([.017, .014]), v.pick(10, 6, 4)))
             if v.near:
                 s.put(revolve("PANTO KNEE", "castiron", [(0, -.030), (.032, -.030), (.036, -.02), (.036, .02), (.032, .030), (0, .030)], v.pick(16, 8, 5), "y").moved(t=(q[0], y * .96, q[1])),
-                      rbox("SHAFT LUG", red, (.09, .05, .14), (f[0], y * 1.02, f[1] - .035), .010, 1))
+                      *([] if v.full else [rbox("SHAFT LUG", red, (.09, .05, .14), (f[0], y * 1.02, f[1] - .035), .010, 1)]))
         if v.near:                                                                         # crossed rods, a rod from knee to knee
-            s.put(tube("CROSS ROD", red, [(q[0], .385, q[1]), (e[0], -.32, e[1])], .0085, v.pick(7, 5, 3)), tube("CROSS ROD", red, [(q[0], -.385, q[1]), (e[0], .32, e[1])], .0085, v.pick(7, 5, 3)), tube("KNEE ROD", red, [(q[0], -.385, q[1]), (q[0], .385, q[1])], .011, v.pick(7, 5, 3)))
+            o = np.array([-(e[1] - q[1]), e[0] - q[0]]) / UP * .012                          # the two pass each other 24 mm apart
+            s.put(*(tube("CROSS ROD", red, [(q[0] + j * o[0], j * .385, q[1] + j * o[1]), (e[0] + j * o[0], -j * .32, e[1] + j * o[1])], .0085, v.pick(7, 5, 3)) for j in (1, -1)), tube("KNEE ROD", red, [(q[0], -.385, q[1]), (q[0], .385, q[1])], .011, v.pick(7, 5, 3)))
     if v.near:
         for y in (.20, -.20):                                                              # the springs that lift it, along the frame
-            a, b = MID - FOOT + .05, MID + FOOT - .05
-            s.put(tube("LIFT SPRING", "zinc", [(a + .1, y, z0 + .01), (b - .1, y, z0 + .01)], .030, v.pick(12, 7, 4)), tube("SPRING ROD", "chassis", [(a, y, z0 + .01), (b, y, z0 + .01)], .011, 6))
-            if v.close:
-                for x in np.linspace(a + .11, b - .11, 18):
-                    s.put(tube("LIFT SPRING", "zinc", [(x, y + .032 * math.cos(q_), z0 + .01 + .032 * math.sin(q_)) for q_ in np.linspace(0, 2 * math.pi, 10)[:-1]], .005, 4, closed=True))
+            c = np.array([math.cos(lo + LEVER), math.sin(lo + LEVER)]) * .075      # a lever on each shaft: pulled together they lift the arms
+            a, b, z = MID - FOOT - c[0], MID + FOOT + c[0], z0 + c[1]
+            for x, f in ((a, MID - FOOT), (b, MID + FOOT)):
+                s.put(M.slab("SPRING LEVER", red, [(f - .022, z0), (f + .022, z0), (x + .016, z + .014), (x - .016, z + .014)], SIDE, y - .006, y + .006, 0), tube("ROD PIN", "zinc", [(x, y - .018, z), (x, y + .018, z)], .009, v.pick(10, 6, 4)))
+            s.put(tube("SPRING ROD", "chassis", [(a, y + .012, z), (a + .17, y + .012, z)], .010, 6), tube("SPRING ROD", "chassis", [(b, y + .012, z), (b - .17, y + .012, z)], .010, 6))
+            if v.full:
+                s.put(*(p.moved(np.array([[0, 0, 1.0], [0, 1, 0], [-1, 0, 0]]), (0, y + .012, z)) for p in G.coil("LIFT SPRING", (0, 0), .026, .0055, a + .13, b - .13, 22, "zinc")))
+            else:
+                s.put(tube("LIFT SPRING", "zinc", [(a + .13, y + .012, z), (b - .13, y + .012, z)], .026, v.pick(12, 7, 4)))
+            if v.close and not v.full:
+                for x in np.linspace(a + .14, b - .14, 18):
+                    s.put(tube("LIFT SPRING", "zinc", [(x, y + .012 + .028 * math.cos(q_), z + .028 * math.sin(q_)) for q_ in np.linspace(0, 2 * math.pi, 10)[:-1]], .005, 4, closed=True))
         s.put(tube("DOWN ROPE", "hose", [(x1 - .05, .06, base + .06), (x1 + .10, .06, base + .02), (x1 + .22, .06, .015)], .008, 5, spline=3))
     s.put(tube("HEAD SHAFT", red, [(H[0], -.36, H[1]), (H[0], .36, H[1])], .016, n), tube("HEAD SHAFT", red, [(H[0] - APEX, .0, H[1]), (H[0] + APEX, .0, H[1])], .014, 6))
     for y in (.32, -.32):
         s.put(tube("HEAD SHAFT", red, [(H[0] - APEX, y, H[1]), (H[0] + APEX, y, H[1])], .013, 6))
-    from .roof_loco import _head
-    _head(s, v, w, H, n)
+    if v.full:
+        whole.head(s, w, float(H[0]), float(H[1]))
+        whole.four(s, v, x0, x1, wy, base, z0, [((MID + k * FOOT, z0), (MID + k * kx, z0 + kz), (MID + k * APEX, z0 + top)) for k in (1, -1)], H, red)
+        whole.frame_bolts(s, [(x, y) for x in (x0 + .06, x1 - .06) for y in (wy, -wy)], base + .060, base)
+    else:
+        from .roof_loco import _head
+        _head(s, v, w, H, n)
     lead(s, v, x0, wy, base)
     s.boxes.append(((x1 - x0, .9, .10), (MID, 0, base + .10)))
     s.boxes.append(((.10, 2 * w, .06), (MID, 0, float(H[1]) + .05)))
@@ -229,6 +246,8 @@ def lead(s, v, x0, wy, base):
     """The cable that brings the current down: from the frame in a bow to a sealed gland in the roof; beside it the arrester against lightning."""
     if not v.near:
         return
+    if v.full:
+        return whole.cable_down(s, x0, base)
     from .roof_loco import insulator
     y = .22
     s.put(tube("ROOF CABLE", "hose", [(x0 + .02, y, base + .03), (x0 - .10, y, base + .06), (x0 - .17, y - .02, base - .08), (x0 - .15, y - .04, .09), (x0 - .15, y - .04, .02)], .019, v.pick(10, 7, 4), spline=v.pick(5, 3, 0)),

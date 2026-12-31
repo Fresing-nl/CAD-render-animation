@@ -41,6 +41,29 @@ def street(scene, half=100.0):
         ob.data.materials.append(m)
 
 
+def pit(scene, half=100.0):
+    """The inspection pit instead of stones and sleepers: only the rails stay; a concrete floor 1.45 m under them, walls under the rails, a row of lamps along each."""
+    import bpy
+    for ob in list(scene.objects):
+        if ob.type == "MESH" and ob.name.split(".")[0] in ("stones", "sleepers", "bed", "floor", "clips"):
+            bpy.data.objects.remove(ob)
+    looks = bpy.data.materials.new("pit")
+    looks.use_nodes = True
+    b = next(q for q in looks.node_tree.nodes if q.bl_idname == "ShaderNodeBsdfPrincipled")
+    b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = (.32, .32, .31, 1), .8
+    for y0, y1, z0, z1 in ((-.62, .62, -1.60, -1.45), (.62, .90, -1.60, -.16), (-.90, -.62, -1.60, -.16), (.90, 16.0, -.90, -.75), (-16.0, -.90, -.90, -.75)):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, (y0 + y1) / 2, (z0 + z1) / 2))
+        ob = bpy.context.object
+        ob.name, ob.scale = "pit", (2 * half, y1 - y0, z1 - z0)
+        ob.data.materials.append(looks)
+    for y in (1, -1):                                              # in the walls, and beside the car near the ground
+        for at, tilt, size, watt in (((-9.0, y * .60, -.55), 40, .16, 420), ((-9.0, y * 2.6, -.45), 60, .5, 600)):
+            lamp = bpy.data.objects.new("pit lamp", bpy.data.lights.new("pit lamp", "AREA"))
+            lamp.data.shape, lamp.data.size, lamp.data.size_y, lamp.data.energy, lamp.data.color = "RECTANGLE", 26.0, size, watt, (1.0, .95, .88)
+            lamp.location, lamp.rotation_euler, lamp.visible_camera = at, (math.radians(180 + y * tilt), 0, 0), False
+            scene.collection.objects.link(lamp)
+
+
 def main():
     argv = [("=" + a[1:]) if a.startswith("-rail_") else a for a in sys.argv[1:]]
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -60,6 +83,7 @@ def main():
     p.add_argument("--dusk", action="store_true")
     p.add_argument("--lit", action="store_true", help="by day with the light inside on, as metro trains and trams drive")
     p.add_argument("--street", action="store_true", help="the rails lie in a street")
+    p.add_argument("--pit", action="store_true", help="no floor and no sleepers: the rails over an inspection pit with lamps in its walls")
     p.add_argument("--ev", type=float, default=0.0, help="brighter by so many stops: a camera inside a car")
     p.add_argument("--grey", action="store_true")
     a = p.parse_args(argv)
@@ -77,6 +101,8 @@ def main():
     T.track(scene, 100.0)
     if a.street:
         street(scene)
+    if a.pit:
+        pit(scene)
     x, L = 0.0, F.LAMPS
     for i, n in enumerate(a.cars):
         turned, n = n[0] == "=", n.lstrip("=")
