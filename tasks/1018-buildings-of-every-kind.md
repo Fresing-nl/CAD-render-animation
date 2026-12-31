@@ -151,7 +151,8 @@ shared wall goes, and which end of a fence has the way in. All three stand in DR
 house far away may show a gap (1018d).
 
 **Runs:** the branch's run before the owner's answer (52818283511) went through in full and was red in two lists this task had not filled in (what a project stores; which files hold colours): both
-filled in. The first `[full run]` (52833834420) never started, GitHub was short of machines; it was taken over by one with the two lists. **For 1018j - n:** take this branch once more before your own `[full run]`, or
+filled in. The first `[full run]` (52833834420) never started, GitHub was short of machines; it was taken over by one with the two lists. That one (52834831375) was green but for suite 45, which
+stopped at its 19 minutes twice with every test passed: `tests/test_train_frame.py` alone took 990 s (task 1027 cuts it up); only that piece was run again. **For 1018j - n:** take this branch once more before your own `[full run]`, or
 the same two are red with you.
 **Model:** Opus, effort High: right for the drawing; the pictures and the page needed less.
 
@@ -648,3 +649,66 @@ I started with q and brought j, k, l, m and n together on this branch. The runni
 | 1018r | 9.085, 8.271, 8.676 | 8.676 |
 
 **1.125×** by the median, within 1.15×. Scene preparation took longer with the close meshes and materials. The first pair alone was over the limit. The benchmark uses the same generated street as k, separate from the ten grown houses above.
+### 1018t – What the styles need from the core (31 Dec 2026)
+
+**Branch** `task/1018t-core-for-styles` from `b36b9ed75` with 1018q and 1018c.
+[Words, fit rules and examples](1018/BUILDING-API.md#9-what-a-style-can-place-1018t)
+went onto the branch first. The owner reserved main for the running line.
+
+**What changed.** Styles can divide a front into unequal bays with solid piers,
+choose each floor's height, reveal thickness and finish, span bays with one
+guard, canopy, shop or entrance, and lead steps up or down to a landing.
+Rows share one stack per pair. Open frames have their own axes. Dormers take
+a face and bay. Walls can have end boards, separate cladding and different
+gable overhangs. Round walls take angular cuts across facet boundaries and
+can change slope at each floor. The generator records requests that do not
+fit. The check reports conflicts after edits. A fixed layout survives Again.
+
+**Alongside g1–g5.** The requests available from g1, g3, g4 and g5 also led
+to rectangular shared stacks, a gallery open at a supplied stair landing,
+post pads and knees, fitting a tank to land, blank shells, clear aprons, gate
+thresholds and a separate floor level for the staff wing. A style can supply
+one piece for the whole drawing. In a separate copy the actual g5 piece ran
+on its three styles at all four levels within the triangle limits and left
+the input unchanged. No WANTED-g2 file at `086ba1b34`.
+The gallery exit assumes a landing at the wall end. Individual style details
+such as escape stairs, curtain wall fins, tank equipment, street furniture
+and rules for later growth remain with their drawing and growth tasks.
+
+**For the lead.** Two small changes outside the file list keep the geometry
+consistent. `building.py` delegates placement in `B.openings` so growth, the
+check and drawing see the same cuts. In `building_pieces/roofs.py` keep the
+per-end verge and the fix for duplicate underside faces on open frames
+when bringing in 1018k. New geometry lives in `building_styles/layout.py`
+and `building_pieces/style_parts.py`. The drawing test allows the actual
+reach of requested projections. It found coincident roof faces, an
+unclosed beam and a canopy too close to a deck. All three are fixed.
+
+**Comparisons.** The brief says 114 stored buildings. The fixture at the
+start and on main has 44 entries. All 44 match without rewriting it.
+A separate comparison against the starting code matched all 114 generated
+buildings (19 kinds × Dutch, British and Italian styles × numbers 5 and 217),
+and all 1,000 grown buildings. `tools/building_same.py` matched all 684
+drawings at block, light and full. In three interleaved runs of 10,000 calls
+to `G.make` on Linux, cycling the 19 kinds and three styles, the median
+was 15.64 s against 16.53 s before (0.95×, limit 1.10×).
+
+**Hand changes.** The 1018q test ran 5,000 sequences on rows, open barns and
+towers, checking the whole building after every step. All 35,061 steps passed,
+including 11,846 hand changes. There were 17,327 steps with unplaced growth
+requests and 632 with edits held for a place that was missing. The long
+run preceded the last style requests. The regular tests repeat 36 sequences
+and exercise the added controls, including mirroring and the only door upstairs.
+
+**Model and effort.** The brief specifies GPT-6.3 Astra · High. The session
+identifies itself as GPT-6 Codex without a visible picker variant or effort.
+High was appropriate for the geometry and the risk of losing hand changes.
+No subagents ran.
+
+**Handover.** All 585 building tests passed, including 43 new cases.
+The 23 warnings concern Blender's existing `Material.use_nodes` call.
+The local precheck passed offline with the release lookup disabled.
+The final push requests one `[full run]`. Git access here does not include
+the Actions API. The lead can check the
+[GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018t-core-for-styles).
+No version change, queue or merge. Use `--no-version`.

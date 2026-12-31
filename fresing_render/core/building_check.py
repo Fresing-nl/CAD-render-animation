@@ -17,6 +17,7 @@ from . import building_gen as G
 from . import building_kinds as K
 from . import building_shape as S
 from . import building_styles as ST
+from .building_styles import layout as LAY
 
 MOST = 60                      # sentences; what is broken in a hundred places is said once with its number
 AREA_MOST = 40000.0            # m² of one part
@@ -81,7 +82,7 @@ def _fine(v, lo: float, hi: float) -> bool:
 def _sound(out, b) -> bool:
     """False: what follows would only be nonsense."""
     try:
-        return _numbers(out, b)
+        return _numbers(out, b) and ("layout" not in b.details or _layouts(out, b))
     except Exception as e:                               # noqa: BLE001
         out.say("read", "", f"The building holds something that cannot be read ({type(e).__name__}: {e}).")
         return False
@@ -200,10 +201,72 @@ def _spec(b) -> dict:
     return K.spec(b.kind, *ST._style_of(b))
 
 
+def _layouts(out, b):
+    layouts = b.details["layout"]
+    fronts = b.details.get("layout_front", {})
+    if not isinstance(layouts, dict) or not isinstance(fronts, dict):
+        out.say("layout", "", "The layouts need part names.")
+        return False
+    for pid, data in layouts.items():
+        p = B.part(b, pid)
+        i = fronts.get(pid, 0)
+        if p is None or type(i) is not int or not 0 <= i < len(p.walls):
+            out.say("layout", pid, f"{pid}: the layout has no such front.")
+            return False
+        problems = LAY.problems(data, set(b.openings))
+        if problems:
+            for problem in problems:
+                out.say("layout", pid, problem)
+            return False
+        rows = p.walls[i].rows
+        for r in data.get("cladding", ()):
+            if not LAY.exposed(p, r["wall"]):
+                out.say("cladding", pid, "That cladding needs an exposed wall.")
+        if "axes" in data and not LAY.grid(p, data["axes"]):
+            out.say("axes", pid, "The posts would stand outside the roof or in each other.")
+        if "bays" in data and any(len(row) != len(data["bays"]) for row in rows):
+            out.say("bays", pid, "The row has a different number of bays from the front.")
+        for r in data.get("runs", ()):
+            st = r["storey"]
+            if st >= len(rows) or r not in LAY.runs(data, st, rows[st]):
+                out.say("run", pid, f'The {r["kind"]} no longer fits those bays.')
+        for r in data.get("thresholds", ()):
+            if not any(o.storey == 0 and o.bay == r["bay"] and o.kind in ("gate", "door") for o in B.openings(b, p, i)):
+                out.say("threshold", pid, "The threshold has no gate or door.")
+        for r in data.get("steps", ()):
+            door = next((o for o in B.openings(b, p, i) if o.storey == r["storey"] and o.bay == r["bay"]), None)
+            if not door or door.kind != "door" or door.u1 - door.u0 > r.get("w", 1.4) + .001:
+                out.say("steps", pid, "The landing needs a door that fits its width.")
+        if "angles" in data:
+            for r in data["angles"]:
+                st, ch = r["storey"], r["put"]
+                cuts = LAY.angle_pieces(p, r["angle"], st, b.openings[ch].w) if st < len(p.heights) else []
+                if p.body != "round" or not cuts or any(st >= len(p.walls[j].rows) or p.walls[j].rows[st] != ch for j, _, _ in cuts):
+                    out.say("angle", pid, "The opening no longer fits the chosen angle.")
+        if "profile" in data:
+            prev, scale = p, 1
+            for st, ratio in enumerate(data["profile"]):
+                part = B.part(b, f"{pid}_stage{st}") if st else p
+                if not part or part.body != "round" or abs(part.taper - ratio / scale) > .001 or st and part.on != prev.id:
+                    out.say("profile", pid, "The shell no longer follows its taper.")
+                    break
+                prev, scale = part, ratio
+    return True
+
+
+def _stage(b, p, q):
+    if not q or p.body != "round" or q.body != "round" or "_stage" not in p.id:
+        return False
+    root, _, st = p.id.rpartition("_stage")
+    base = B.part(b, root)
+    return base and st.isdigit() and int(st) < len(LAY.of(b, base).get("profile", ()))
+
+
 def _parts(out, b) -> None:
     for i, p in enumerate(b.parts):
         thin = S.narrowest(p.outline, p.yards)
-        if p.body == "walls" and not p.on and thin < 2 * b.wall + 1.0:
+        thickness = max([b.wall, *(level.get("wall", b.wall) for level in LAY.of(b, p).get("levels", ())[:len(p.heights)])])
+        if p.body == "walls" and not p.on and thin < 2 * thickness + 1.0:
             out.say("thin", p.id, f"{_name(p)} is {thin:.1f} m wide at its thinnest – nobody can stand between its walls.")
         for q in b.parts[:i]:
             if bool(q.on) == bool(p.on) and q.on == p.on and S.overlap(p.outline, q.outline, 0.08) and not (p.yards or q.yards):
@@ -213,6 +276,12 @@ def _parts(out, b) -> None:
                 out.say("floats", p.id, f"{_name(p)}: the ground floor is {p.base:.1f} m above the ground.", p.base > 4)
             continue
         q = B.part(b, p.on)
+        if _stage(b, p, q):
+            rim = B.rings_at(q, B.eaves(q))[0]
+            if abs(p.base-B.eaves(q)) > .002 or len(rim) != len(p.outline) or any(
+                    math.dist(a, c) > .002 for a, c in zip(rim, p.outline)):
+                out.say("profile", p.id, "The two sections of the shell no longer meet.")
+            continue
         if q is None or q is p or q.on:
             out.say("on", p.id, f"{_name(p)} stands on {p.on!r}, and there is no such part.")
             continue
@@ -276,6 +345,7 @@ def _wall(out, b, p, i, name, long, placed) -> None:
         once("party", placed[0], "a window or door in a wall shared with the neighbour.")
     if p.walls[i].role == "joint":
         once("covered", placed[0], "a window or door in a wall inside the building.")
+    layout = LAY.of(b, p) if i == LAY.main(b, p) else {}
     before = None
     for o in placed:
         n = long * B.shrink(p, o.z0)
@@ -283,11 +353,14 @@ def _wall(out, b, p, i, name, long, placed) -> None:
             once("wide", o, f"the {o.kind} is wider than the wall.")
         if before is not None and before.storey == o.storey and o.u0 < before.u1 - 1e-3:
             once("wide", o, f"the {o.kind} runs into the one beside it.")
+        if before and layout and before.storey == o.storey and o.storey >= 0 and p.body == "walls" and \
+                o.u0 - before.u1 < layout.get("pier", G.PIER) - .001:
+            once("pier", o, "there is too little wall between these openings.")
         before = o
         if o.storey >= 0:
             if o.z1 > floors[o.storey + 1] - 0.02:
                 once("high", o, f"the {o.kind} is higher than its storey ({o.z1 - floors[o.storey]:.1f} of {p.heights[o.storey]:.1f} m).")
-            if o.storey > 0 and o.kind in ("door", "gate"):
+            if o.storey > 0 and o.kind in ("door", "gate") and not LAY.step(layout, o.storey, o.bay):
                 once("air", o, f"a {o.kind} opens into the air.")
         for u0, u1, z0, z1 in covered:
             if o.u1 > u0 + 0.02 and o.u0 < u1 - 0.02 and o.z1 > z0 and o.z0 < z1 - 0.02:
@@ -295,6 +368,8 @@ def _wall(out, b, p, i, name, long, placed) -> None:
 
 
 def _ways_in(out, b) -> None:
+    if "layout" in b.details and not K.needs_entry(b):
+        return
     doors = blocked = closed = 0
     yard = gate = False
     for p in b.parts:
@@ -302,8 +377,12 @@ def _ways_in(out, b) -> None:
             continue
         es = B.wall_edges(p)
         for i, w in enumerate(p.walls):
-            for o in B.openings(b, p, i) if w.rows and set(w.rows[0]) - {B.BLANK} else ():
-                if o.storey or o.kind not in B.WAYS_IN:
+            steps = LAY.of(b, p).get("steps") if "layout" in b.details and i == LAY.main(b, p) else None
+            if not w.rows or not (set(w.rows[0]) - {B.BLANK} or steps):
+                continue
+            for o in B.openings(b, p, i):
+                reached = steps and o.kind == "door" and LAY.step(LAY.of(b, p), o.storey, o.bay)
+                if (o.storey and not reached) or o.kind not in B.WAYS_IN:
                     continue
                 if o.kind == "shop" and b.openings[o.letter].sill > 0.25:
                     continue
@@ -431,6 +510,9 @@ def _roofs(out, b) -> None:
         for k, c in enumerate(r.chimneys):
             if len(c) != 5 or not all(_fine(v, -1e5, 1e5) for v in c) or min(c[2:4]) < 0.15 or max(c[2:4]) > 6 or not 0 <= c[4] <= 30:
                 out.say("chimney", p.id, f"{me}: chimney {k + 1} cannot be read.")
+            elif k == 0 and p.id == "main" and b.made.get("shared_stack"):
+                if not any(w.role == "party" and S.to_edge(c[:2], *edge)[0] < .001 for w, edge in zip(p.walls, B.wall_edges(p))):
+                    out.say("chimney", p.id, "The shared chimney is off the party wall.")
             elif not S.inside_shape(c[:2], p.outline, p.yards):
                 out.say("chimney", p.id, f"{me}: chimney {k + 1} stands beside the building.")
 

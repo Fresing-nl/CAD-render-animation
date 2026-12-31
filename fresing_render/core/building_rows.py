@@ -117,6 +117,8 @@ def row(number: int, kind: str = "row", style: str = "", count: int = 0, fixed: 
         b.at = [round(v, 3) for v in S.in_world([(x, 0.0)], at, turn)[0]]
         b.turn, b.level = float(turn), float(level)
         b.made["stay"] = True                                   # "Again" keeps its ground
+        if s["chimneys"]["at"] == "shared" and k % 2 == 0 and k + 1 < len(first):
+            G.shared_stack(b)
         out.append(b)
     return out
 

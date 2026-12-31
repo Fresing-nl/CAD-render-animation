@@ -445,9 +445,14 @@ def openings(b: Building, p: Part, wall: int) -> list:
     w = p.walls[wall]
     e = wall_edges(p)[wall]
     n = S.length(e)
-    out = []
-    for st, (row, z) in enumerate(zip(w.rows, floors(p))):
-        out += _row(b, row, st, n * shrink(p, z), w.margin, z)
+    out = None
+    if "layout" in b.details:
+        from .building_styles import layout
+        out = layout.openings(b, p, wall, n)
+    if out is None:
+        out = []
+        for st, (row, z) in enumerate(zip(w.rows, floors(p))):
+            out += _row(b, row, st, n * shrink(p, z), w.margin, z)
     if w.gable:
         out += _row(b, w.gable, -1, n * shrink(p, eaves(p)), w.margin, eaves(p))
     return out

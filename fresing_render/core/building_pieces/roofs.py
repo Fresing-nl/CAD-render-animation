@@ -189,6 +189,8 @@ def overhangs(sh: Shell, faces, raised) -> tuple:
             E[i] = max(o, .03)
         else:
             E[i] = 0.0 if i in raised else (max(r.verge, .02) if r.type != "mono" else max(r.verge, min(r.overhang, .3)))
+            if i in r.ends and i not in raised:
+                E[i] = getattr(sh, "layout", {}).get("verges", {}).get(sh.role[i], E[i])
     for i in range(n):                                               # an edge between two inner corners must not turn round
         if sh.n[i] + sh.past(i, True, E[i], E[sh.next[i]]) - sh.past(i, False, E[i], E[sh.prev[i]]) < .05:
             return [0.0] * n, tan
@@ -340,7 +342,7 @@ def sloped(sh: Shell, faces, raised) -> Cover:
             sh.tag("verge" if side else "eaves", slot)
             under = [a0, b0, b1, a1]
             under = [q for i, q in enumerate(under) if math.dist(q, under[i - 1]) > 1e-4]
-            if len(under) > 2:
+            if len(under) > 2 and not (p.body == "posts" and "axes" in getattr(sh, "layout", {})):
                 sh.m.face(under, ("frame", "{gutter}") if sh.det.get("eaves") != "rafters" else ("beam", "timber dark"))
             s = math.dist(a1, b1)
             up, along = (b1[2] - a1[2]) / s, math.dist(a1[:2], b1[:2]) / s

@@ -276,7 +276,14 @@ def reach(b, p, level) -> dict:
         bal = max(bal, float((w.get("balcony") or {}).get("d", 0)))
         if w.get("over", "none") != "none":
             over = max(over, float(w.get("over_d", .9)))
-    return {"hang": max(r.overhang * (1.42 if r.type == "spire" else 1.0), r.verge) if r.type != "flat" or r.parapet <= .05 else 0.0, "box": box, "balcony": bal, "over": max(over, .9)}
+    layout = b.details.get("layout", {}).get(p.id, {})
+    for run in layout.get("runs", ()):
+        if run["kind"] == "canopy":
+            over = max(over, run.get("d", 1.2))
+        if run["kind"] in ("balcony", "gallery"):
+            bal = max(bal, run.get("d", 1.2))
+    verge = max([r.verge, *layout.get("verges", {}).values()])
+    return {"hang": max(r.overhang * (1.42 if r.type == "spire" else 1.0), verge) if r.type != "flat" or r.parapet <= .05 else 0.0, "box": box, "balcony": bal, "over": max(over, .9)}
 
 
 def bounds(F, b, level) -> list:
@@ -297,6 +304,14 @@ def bounds(F, b, level) -> list:
                     "box": r["box"] + .35, "balcony": r["balcony"] + .25, "rail": max(.3, r["balcony"] + .25, r["box"] + .25), "canopy": r["over"] + .5, "porch": r["over"] + .5, "awning": r["over"] + .9, "step": 2.6,
                     "ledge": max(.2, r["box"] + .2), "lintel": max(.15, r["box"] + .2), "surround": max(.25, r["box"] + .2), "frame": max(.2, r["box"] + .15), "glass": max(.1, r["box"] + .1, r["over"] + .1),
                     "shutter": .45, "hinge": .45, "sign": 1.2, "scaffold": 2.0, "post": max(r["over"] + .3, r["balcony"] + .3)}.get(k, max(1.4, r["balcony"] + .5, r["over"] + .5))
+            if k == "chimney" and p.id == "main" and b.made.get("pair"):
+                most += max((c[2]/2 for c in p.roof.chimneys), default=0.)
+            if k == "tiles" and "verges" in b.details.get("layout", {}).get(p.id, {}):
+                most = max(most, r["hang"] + .1)
+            if k == "step":
+                for step in b.details.get("layout", {}).get(p.id, {}).get("steps", ()):
+                    rise = abs(B.floors(p)[step["storey"]] - step.get("ground", 0))
+                    most = max(most, step.get("landing", 1.) + math.ceil(rise/.18)*step.get("going", .28))
             x = d[w == k]
             if x.max() > most + 1e-6:
                 j = np.flatnonzero(m)[np.flatnonzero(w == k)[x.argmax()]]

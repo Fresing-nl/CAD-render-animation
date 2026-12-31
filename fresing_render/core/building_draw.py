@@ -24,7 +24,7 @@ from . import building_kinds as K
 from . import building_grow as G
 from . import building_shape as S
 from . import building_styles as ST
-from .building_pieces import ARC, BLOCK, CLOSE, FULL, LIGHT, SHARED_MOST, STEP, WHAT, WHATS, Pack, opening, single
+from .building_pieces import ARC, BLOCK, CLOSE, FULL, LIGHT, SHARED_MOST, STEP, WHAT, WHATS, Pack, opening, pieces, single
 from .building_pieces import boxes as PB
 from .building_pieces import edges as ED
 from .building_pieces import fences as FE
@@ -33,6 +33,7 @@ from .building_pieces import growth
 from .building_pieces import looks as LK
 from .building_pieces import roofs as RO
 from .building_pieces import shell as SH
+from .building_pieces import style_parts as SP
 from .building_pieces.mesh import Mesh, outline, rise
 
 MOST = {BLOCK: 200, LIGHT: 4000, FULL: 60000, CLOSE: 400000}    # triangles; at CLOSE without the shared pieces (each of them: SHARED_MOST)
@@ -242,14 +243,15 @@ class _House:
 
     # ------------------------------------------------------------------------------------------------ the whole
     def draw(self) -> Drawn:
-        parts = self.b.parts if self.level > BLOCK or self.thin < 2 else [_fewer(p, min(3, self.thin)) for p in self.b.parts]
+        parts = self.b.parts if self.level > BLOCK or self.thin < 2 else [
+            p if SP.layout.of(self.b, p).get("angles") else _fewer(p, min(3, self.thin)) for p in self.b.parts]
         shells = [SH.Shell(self, p) for p in parts]
         self.drop = _shared_walls(self.b, shells) if len(shells) > 1 else {}
         for sh in shells:
             sh.care = self.care
             _part(self, sh)
             self.done(sh)
-        plot = FE.front(self)
+        plot = None if SP.layout.of(self.b, self.b.parts[0]).get("apron") else FE.front(self)
         if plot is not None and plot.N:
             q = plot.pack()
             q.looks = self.resolve(q.looks, self.b.parts[0])
@@ -264,6 +266,16 @@ class _House:
 
 
 def draw(b: B.Building, level=FULL) -> Drawn:
+    """Finish the selected drawing once, when a style supplies a whole-building piece."""
+    d = _draw(b, level)
+    dress = pieces().get("building/" + b.style)
+    if dress is None:
+        return d
+    result = dress(b, d)
+    return d if result is None else result
+
+
+def _draw(b: B.Building, level=FULL) -> Drawn:
     """The building at one level. Never more triangles than ``MOST``: a large one gets simpler windows, from the top down."""
     level = LEVELS.get(level, level)
     most = MOST[level]
@@ -338,6 +350,7 @@ def _shared_walls(b, shells) -> dict:
 
 def _part(h: _House, sh) -> None:
     p, b = sh.p, h.b
+    SP.prepare(sh)
     faces = B.roof_faces(p)
     if faces is None:
         h.said.add(f"The roof of {p.id} cannot stand on this outline: it is flat.")
@@ -372,11 +385,13 @@ def _part(h: _House, sh) -> None:
     def gaps_of(i):
         return lambda z0, z1: [(g[0], g[1]) for g in blocked[i] if g[2] < z1 and g[3] > z0]
     if p.body == "posts":
-        if h.level > BLOCK or h.thin < 3:
+        if (h.level > BLOCK or h.thin < 3) and not SP.posts(sh):
             _posts(sh)
     else:
         for i in range(len(sh.edges)):
             _wall(h, sh, i, holes[i], up.get(i), crowns.get(i), gone[i], gaps_of(i))
+    if sh.continues:
+        return
     roof = (p.id, "roof")
     start = len(sh.m.V) - 2*len(sh.m.N)
     if roof in h.reduced:
@@ -395,6 +410,8 @@ def _part(h: _House, sh) -> None:
                 if sh.role[i] not in ("party", "joint") and p.body == "walls" and p.roof.type != "spire" and p.taper == 1.0:
                     ED.eaves_course(sh, c, i)
         RO.dormers(sh, c)
+    if sh.layout:
+        SP.extras(sh, holes)
     RO.chimneys(sh, c)
     ED.downpipes(sh, c, dict(enumerate(blocked)))
     if sh.close:
@@ -460,6 +477,8 @@ def _holes(h: _House, sh, i, crown=None) -> list:
         own = h.b.openings[q.letter].words
         if own:
             w.update(own)
+        if sh.layout:
+            SP.opening(sh, i, q, w)
         shift = 0.0
         if p.taper != 1.0:                                                  # a wall that leans: x along its foot
             zf = sh.floors[q.storey] if q.storey >= 0 else sh.eaves
@@ -578,6 +597,9 @@ def _wall(h: _House, sh, i, holes, gable, crown, gone, gaps) -> None:
         if z > ze:
             return "gable", ("gable", "{gable}")
         return "wall", ("wall", "{wall}")
+    if "levels" in sh.layout or "cladding" in sh.layout:
+        looks = SP.finishes(sh, i, breaks, looks)
+        breaks = sorted(set(breaks))
     grid = h.thin >= 3 if h.level == LIGHT else h.thin >= 3
     cut, zones = [(a, c, -99.0, z if z >= top - 1e-6 else z) for a, c, z in gone], []
     flat = h.level == BLOCK or grid
@@ -786,7 +808,7 @@ def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
     words = {k: v for k, v in w.items() if k not in ("kind", "w", "h", "sill", "share", "else", "beside", "recess", "shutters")}
     floor = 0.0
     if q.kind in ("door", "shop", "gate"):
-        floor = max(0.0, o.z0) if ground else 0.0
+        floor = max(0.0, o.z0) if ground and not w.get("landing") else 0.0
     if words.get("approach"):
         floor = 0.0
     left, right, up = o.left, o.right, o.up
