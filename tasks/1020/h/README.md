@@ -36,6 +36,14 @@ Follow the lines from the bottom. The difference in shadows still gives the edge
 
 The avenue has room. Look past the first crowns for the roof of leaves and the breaks in the tree line.
 
+## Across the edge and back
+
+[Watch both passes (MP4, 18 seconds)](crossing.mp4)
+
+![Start, crossing and finish on the outward and return legs](flight.jpg)
+
+Each camera travels 310 m at a height of 38 m. The second looks back down the road towards the square. Watch the spacing of the trees and the two blue lines. The road markings soften in the distance. The shadows start again as the camera comes home. This is a small, one-sample preview with a simplified foreground.
+
 ## The same ridge under opposite suns
 
 ![Looking away from the sun](away.jpg)

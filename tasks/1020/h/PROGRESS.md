@@ -1,5 +1,9 @@
 # 1020h – The far land, round 2
 
+**31 Dec · 18:03 UTC** · [The flight](crossing.mp4) crosses the edge both ways. The lines carry on. The shadows still change at the joint.
+Next, finish the Heavy check and record the limits in the report.
+![Three frames in each direction](flight.jpg)
+
 **31 Dec · 17:54 UTC** · The two 50 m cameras and the three most frequent problems from the study are in the [comparison](README.md).
 The two flights are rendering. The first turn timing is too noisy to judge.
 ![Same bank before and after](port-pair.jpg)
