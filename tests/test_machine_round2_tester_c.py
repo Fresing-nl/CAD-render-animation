@@ -155,7 +155,7 @@ def test_the_drive_shaft_reaches_the_front_axle():
     assert all(X.gap([a], [b for b in joints if b is not a] + X.bits(lay, "DRIVE SHAFT", "body")) <= .003 for a in joints)
 
 
-@pytest.mark.parametrize("start", ("site_17m", "rotating_25m"))
+@pytest.mark.parametrize("start", ("site_17m", "rotating_25m", "bent_14m", "straight_40m"))
 def test_the_tie_rods_hold_on_when_it_drives(start, monkeypatch, tmp_path):
     """Set up to drive: at full lock the tie rods ended 14 to 18 mm beside the ball on the rod across the axle (in the machine's own poses they meet it)."""
     import fresing_render
@@ -175,13 +175,13 @@ def test_the_tie_rods_hold_on_when_it_drives(start, monkeypatch, tmp_path):
         for turn in (-.48, .2, .48):
             joints.set_value(vehicle_rig.joints_of(scene, rig)["steer"], turn)
             bpy.context.view_layer.update()
-            for i in ("fl", "fr", "rl", "rr"):
+            for i in [i for i in ("fl", "fr", "rl", "rr") if f"steer_link_{i}" in rigged.nodes]:
                 ball = np.array([*rigged.nodes[f"steer_link_{i}"].at, 1.0])                     # where the tie rod holds on the rod
                 a, b = ((np.array(parts[n].matrix_world) @ np.linalg.inv(was[n]) @ ball)[:3] for n in (f"steer_link_{i}", f"steer_rod_{i[0]}"))
                 off[turn, i] = round(float(np.linalg.norm(a - b)) * 1000, 1)
                 k, w = ((np.array(parts[n].matrix_world) @ np.linalg.inv(was[n]))[:3, :3] @ [0, 1, 0] for n in (f"knuckle_{i}", f"wheel_{i}"))
                 assert np.allclose(k, w, atol=1e-4), "the knuckle steers with its wheel"
-        assert max(off.values()) <= 3, f"{start}: mm between tie rod and rod: {off}"
+        assert off and max(off.values()) <= 3, f"{start}: mm between tie rod and rod: {off}"
     finally:
         fresing_render.unregister()
 

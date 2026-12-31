@@ -5,14 +5,13 @@ import os
 import random
 import sys
 
-import bpy
 import numpy as np
 import pytest
 
 sys.path.insert(0, os.path.dirname(__file__))
 import test_machine_round2_tester as X                           # noqa: E402
 
-from fresing_render.core.vehicles import machine_frame as F, modular as M                                  # noqa: E402
+from fresing_render.core.vehicles import machine_frame as F                                  # noqa: E402
 
 X.KIND.update({"bent": "boom_lift_bent", "straight": "boom_lift_straight", "boom_old": "boom_lift_old", "spider": "spider", "trailer": "trailer_lift"})
 DOWN = {"legs": 1.0}
@@ -36,56 +35,14 @@ def clear(start, a, b, ps, level="near", most=.002, own=(), of=None):
 
 
 # ----------------------------------------------------------------------------------------------------------------------- steering
-@pytest.mark.parametrize("start", ("bent_11m", "bent_14m", "straight_20m", "straight_40m", "boom_old_12m"))
-def test_a_steered_wheel_stays_on_its_axle(start):
-    """A steered wheel turns about its own middle, not about the pin at the end of the axle: at full lock its hub has left the axle altogether (35 to 159 mm of air) and holds on nothing."""
-    far = {}
-    for s in (0.0, .5, 1.0):
-        lay = X.stood(start, (), (("steer", s),))
-        for w in ("wheel_rl", "wheel_rr"):
-            far[w, s] = round(X.gap(X.bits(lay, "HUB", w, only="spindle"), X.bits(lay, ("AXLE", "STEERING PIN"), "body", only="axle")) * 1000, 1)
-    assert max(far.values()) <= 3, f"{start}: mm between the hub and the axle at each share of the steering: {far}"
-
-
+# (A steered wheel stood 35 to 159 mm off its axle at full lock; it has a knuckle now: ``test_machine_lift_steer.test_wheel_knuckle_and_axle_hang_together``.)
 @pytest.mark.parametrize("start", ("bent_11m", "bent_14m", "straight_40m", "boom_old_12m"))
 def test_the_steering_arm_does_not_roll_with_the_wheel(start):
     """``wheel_rl`` rolls when the machine drives, and the arm (or plate) the cylinder pushes on is a piece of it: it goes round like a spoke, through the axle and the cylinder."""
     assert not [pc.node for pc in X.stood(start).pieces() if pc.module.id in ("lift_steer_arm", "lift_steer_plate") and pc.node.startswith("wheel_")]
 
 
-@pytest.mark.parametrize("start", ("bent_14m", "straight_40m"))
-def test_the_steering_cylinder_holds_together_when_it_drives(start, monkeypatch, tmp_path):
-    """Set up to drive on its wheels: the rod goes with the wheel, round with its rolling too (300 to 420 mm out of the barrel after a quarter turn), and the barrel stays where it is (up to 172 mm)."""
-    import fresing_render
-    from fresing_render.blender import joints, vehicle_rig, vehicles
-    real = M.model_of
-    monkeypatch.setattr(M, "model_of", lambda p, level, split, budget: real(p, "near", split, budget))          # (light leaves the rods out)
-    monkeypatch.setattr(vehicles, "_folder", lambda: str(tmp_path))                                             # these shapes are for nobody else
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    fresing_render.register()
-    try:
-        scene, lay, out = bpy.context.scene, X.stood(start), {}
-        top = vehicles.add(scene, X.spec(start), parts=True)
-        parts = {o.get(vehicles.PART): o for o in vehicles._own_objects(top)}
-        rig = vehicle_rig.set_up(scene, top, vehicles.rig(top))
-        bpy.context.view_layer.update()
-        was = {k: np.array(parts[k].matrix_world) for k in parts if k and k.startswith("ram_steer_r")}
-        s = lay.rig.solve(lay.pose)
-        for how, turn in (("steer", .4), ("2L.roll", math.pi / 2)):
-            joints.set_value(vehicle_rig.joints_of(scene, rig)[how], turn)
-            bpy.context.view_layer.update()
-            for r in lay.rig.rams:
-                if r.id.startswith("steer_r"):
-                    a, b = (np.append(s.at(*q), 1.0) for q in (r.a, r.b))
-                    move = lambda n: np.array(parts[n].matrix_world) @ np.linalg.inv(was[n])                            # noqa: E731
-                    barrel, rod = move(f"ram_{r.id}"), move(f"ram_{r.id}_rod")
-                    d = ((barrel @ b) - (barrel @ a))[:3]
-                    out[how, r.id] = round(float(np.linalg.norm(np.cross((rod @ b - barrel @ a)[:3], d / np.linalg.norm(d)))) * 1000)
-            joints.set_value(vehicle_rig.joints_of(scene, rig)[how], 0.0)
-            bpy.context.view_layer.update()
-    finally:
-        fresing_render.unregister()
-    assert out and max(out.values()) <= 3, f"{start}: mm the rod's eye is off its barrel's axis: {out}"
+# (Driving pulled its steering cylinder apart by up to 420 mm; one cylinder across the axle and two tie rods now: ``test_machine_round2_tester_c.test_the_tie_rods_hold_on_when_it_drives``.)
 
 
 # ----------------------------------------------------------------------------------------------------------------------- the trailer lifts and the spiders
@@ -134,7 +91,7 @@ def test_the_rear_leg_brackets_of_the_trailer_lift_stay_out_of_its_frame():
     ("spider_30m", (("CYLINDER PORT", "CYLINDER PIPE", "ROD EYE"), "ram_raise"), ("BOOM", "boom"), {**WORK, "raise": 0.0}),
     ("spider_30m", (("CYLINDER", "CYLINDER GLAND", "ROD EYE"), "ram_riser"), ("RISER", "riser"), {"legs": 1.0, "riser": 1.0, "raise": .5}),
     ("straight_40m", (("CYLINDER PORT", "CYLINDER PIPE"), "ram_level"), ("BOOM", "boom_4"), {"raise": 1.0}),
-    ("bent_18m", ("HOLDING VALVE", "ram_extend"), ("BOOM", "boom_2"), {}),
+    ("bent_18m", (("CYLINDER PORT", "CYLINDER PIPE", "CYLINDER CLIP"), "ram_extend"), ("BOOM", "boom_2"), {}),
     ("straight_20m", ("CYLINDER PIPE", "ram_extend"), ("PUSH YOKE", "boom_2"), {"raise": .5}),
     ("trailer_12m", (("HOLDING VALVE", "HOLDING VALVE INSERT"), "ram_riser"), ("HOSE", "upper"), {}),
 ))
@@ -191,7 +148,7 @@ def test_the_slewing_motor_passes_the_boom_cylinder():
     ("boom_old_12m", {"top": 2.24}, ("CYLINDER PISTON", "ram_raise_rod"), ("CYLINDER", "ram_raise"), {}),
     ("boom_old_12m", {"wheelbase": 1.98, "width": 2.07, "top": 2.24}, (("HOSE", "HOSE SLEEVE"), "boom_hose"), ("HOOD", "upper"), {}),
     ("straight_40m", {"top": 2.75}, ("CYLINDER", "ram_raise"), ("SLEW MOTOR", "upper"), {}),
-    ("bent_14m", {"steer": "all"}, (("CYLINDER ROD", "CYLINDER PISTON", "CYLINDER"), "ram_steer_f"), ("TYRE BLOCK", "wheel_f"), {"steer": 0.0}),
+    ("bent_14m", {"steer": "all"}, (("STEERING CYLINDER ROD", "TIE ROD", "STEERING ARM"), ("steer_rod_f", "steer_link_f", "knuckle_f")), ("TYRE BLOCK", "wheel_f"), {"steer": 0.0}),
 ))
 def test_a_machine_as_one_types_it_fits_too(start, own, a, b, ps):
     """Choices the app takes without a word: the 40 m one's steered tyres in its narrow frame (33 mm), the trailer's lower cylinder through the turntable (32 mm), the narrow spider's leg pins in each
