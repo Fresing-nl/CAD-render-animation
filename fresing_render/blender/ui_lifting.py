@@ -1143,6 +1143,8 @@ def _draw_rows(layout, context, rows, go: bool, stale: bool = False):
     body = fold(layout, "fr_lifting_words" if go else "fr_lifting_words_now", "In words", icon="TEXT", closed=True)
     if body is not None:
         for r in rows:
+            if r.id == "ROOM":  # already in words above
+                continue
             wrap(body, context, r.words, icon=STATUS_ICON[r.status], alert=r.status == core.RED and not stale)
             if r.value or r.limit:
                 hint(body, context, f"Worst value {r.value or '–'} · limit {r.limit or '–'}"

@@ -252,13 +252,13 @@ def _live_rows(scene, crane, load, force, now):
     except Exception as exc:  # noqa: BLE001
         return str(exc)
     _LIVE["at"] = now
-    if _LIVE["key"] == key and _LIVE["rows"] is not None:
+    from . import lifting_zones
+    if _LIVE["key"] == key and _LIVE["rows"] is not None and (not force or lifting_zones.live_ready(key)):
         return _LIVE["rows"]
     try:
         from . import lifting_landing
         lifting.check_joints(scene, crane)
         rows = checks(scene, crane, load, clearance=False, plan_key=key[1]).at(lifting_landing.values(scene, crane))
-        from . import lifting_zones                  # task 0349: once the pose stands still
         rows.append(lifting_zones.live_row(scene, crane, load, key, force=force))
         if lifting_zones.live_ready(key):
             from . import lifting_room
@@ -646,7 +646,8 @@ def _check_steps(scene, crane, load, build: bool, reference: bool):
     from . import lifting_room
     # The hook continues to move while the load stands. Do not clip its travel.
     raw = reader(scene, crane, clip=False)[0]
-    room = lifting_room.check(scene, crane, load, raw, [*keys, *(t for t, _ in found.moments)], free)
+    times = [t for t in keys if f0 <= t <= f1] + [t for t, _ in found.moments]
+    room = lifting_room.check(scene, crane, load, raw, times)
     if room is not None:
         found.worst[room.id] = room
         if room.t is not None:
@@ -671,7 +672,11 @@ def _check_steps(scene, crane, load, build: bool, reference: bool):
         out["view_error"] = str(exc)
     if reference:
         t0 = time.perf_counter()
-        ref = P.every(rows_at, np.arange(f0, f1 + 0.5))
+        frames = np.arange(f0, f1 + 0.5)
+        ref = P.every(rows_at, frames)
+        reference_hit = lifting_room.check(scene, crane, load, raw, frames, every=True)
+        if reference_hit is not None:
+            ref.worst[reference_hit.id] = reference_hit
         out["every"] = {"evaluations": ref.evaluations, "seconds": round(time.perf_counter() - t0, 4),
                         "rows": [r.to_dict() for r in P.ordered(ref.worst)]}
     from ..core import units as U

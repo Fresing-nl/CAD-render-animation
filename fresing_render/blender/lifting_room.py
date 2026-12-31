@@ -10,9 +10,11 @@ from collections import defaultdict
 from functools import cached_property
 
 import numpy as np
+from mathutils import Matrix, Quaternion, Vector
 
 from ..core import clash, clash_pairs, lifting, lifting_path as P, lifting_shapes as shapes, units_text as ut
-from . import build, cylinders, lifting as L, lifting_hook_choice, lifting_rig, lifting_rope as rope, lifting_zones as zones, swing
+from . import build, cylinders, lifting as L, lifting_hook_choice, lifting_landing, lifting_rig
+from . import lifting_rope as rope, lifting_zones as zones, paths, swing
 
 # Mesh and pose rounding at a bed on which the load stands must not be a clash.
 TOUCH = 0.0005
@@ -84,10 +86,12 @@ class Room:
         self.head, self.ends, self.radius, self.lead = None, None, 0., None
         self.steel = defaultdict(list)
         self.pins = {}
+        self.landing = None
         self.block, self.load = [], []
         self.now = L.values(scene, crane)
         root = np.linalg.inv(np.array(crane.root.matrix_world))
         self.scale = 1 / np.linalg.norm(root[:3, 0])
+        pre = L.prefix(crane)
         upright = swing.Still(scene)
         zero = {None: root}
 
@@ -104,7 +108,6 @@ class Room:
         fixed = lifting_hook_choice.in_use(crane)
         if not fixed and rope.is_reeved(crane):
             self.head, self.ends, self.radius, self.lead = _falls(rig, crane)
-        pre = L.prefix(crane)
         hanging = load is not None and load.rig_state == "HUNG" and load.hung_on == crane.name
         carried = {o.name for o in L.load_parts(load)} if hanging else set()
         for ob in L.crane_objects(scene, crane):
@@ -138,7 +141,10 @@ class Room:
                     m = np.linalg.inv(lifting_rig.rest_matrix(load)) @ np.array(load.box.matrix_world)
                     pts = clash.transform(np.linalg.inv(m), pts)
                 box = shapes.box((pts.min(0) + pts.max(0)) / 2, np.ptp(pts, axis=0))
-                self.load.append(Part(LOAD, at_zero(self.hoist) @ lifting_rig.still_matrix(load) @ m, shape=box))
+                hang = at_zero(self.hoist) @ lifting_rig.still_matrix(load)
+                self.load.append(Part(LOAD, hang @ m, shape=box))
+                if load.hang and lifting_landing.BASIS in load.hang:
+                    self.landing = _landing(load.hang, hang)
 
     def _hit(self, part, kind, rel, ends):
         """Only a measured intersection counts, never overlapping bounds."""
@@ -155,27 +161,23 @@ class Room:
                     if d > TOUCH:
                         return d
 
-    def _poses(self, values, loads, only=None):
+    def _poses(self, values, times, only=None):
         """Relative matrices for all times in one pass over the joints."""
         n = len(values)
 
-        def columns(rows):
-            return {k: np.array([v[k] for v in rows]) for k in rows[0]}
-
-        given = columns(values)
+        given = {k: np.array([v[k] for v in values]) for k in values[0]}
         cache = {}
 
-        def transforms(joint, poses=given):
+        def transforms(joint):
             if isinstance(joint, tuple):
                 base, frame, tip, pin = self.pins[joint]
                 return _cylinder(transforms(base) @ frame, transforms(tip) @ pin, joint[1])
-            if poses is given and joint in cache:
+            if joint in cache:
                 return cache[joint]
-            R, t = self.rig.transforms(joint, poses)
+            R, t = self.rig.transforms(joint, given)
             m = np.tile(np.eye(4), (n, 1, 1))
             m[:, :3, :3], m[:, :3, 3] = R, t * .001
-            if poses is given:
-                cache[joint] = m
+            cache[joint] = m
             return m
 
         hook = transforms(self.hoist)
@@ -183,7 +185,7 @@ class Room:
         for kind, parts in ((BLOCK, self.block), (LOAD, self.load)):
             if parts:
                 lo, hi = np.min([p.lo for p in parts], 0), np.max([p.hi for p in parts], 0)
-                m = hook if kind == BLOCK or loads is None else transforms(self.hoist, columns(loads))
+                m = hook @ self.landing(times) if kind == LOAD and self.landing else hook
                 bodies[kind] = (m, clash.corners(lo[None], hi[None])[0], 0.)
         if self.head:
             bodies[FALL] = (transforms(self.head), self.ends[:, 0], self.radius)
@@ -206,12 +208,12 @@ class Room:
                                       + bottom[:, None, :3, 3]), axis=2).reshape(n, -1, 3)
                 yield joint, kind, rel, moved, margin
 
-    def at(self, values, load_values=None, time=None):
-        return self._scan([time], [values], [load_values] if load_values is not None else None)
+    def at(self, values, time=None):
+        return self._scan([time], [values])
 
-    def _scan(self, times, values, loads, only=None):
+    def _scan(self, times, values, only=None):
         first = None
-        for joint, kind, rel, moved, r in self._poses(values, loads, only):
+        for joint, kind, rel, moved, r in self._poses(values, times, only):
             lo, hi = moved.min(1) - r, moved.max(1) + r
             parts = self.steel[joint] if only is None else only[joint][kind]
             for part in parts:
@@ -226,7 +228,7 @@ class Room:
                         break
         return first
 
-    def along(self, read, times, free):
+    def along(self, read, times):
         """Search in time order. Test the swept boxes, then sample the actual
         curves more closely only where steel could cut through them."""
         # A fast slew may go round a corner between two clear keys. Split
@@ -238,16 +240,22 @@ class Room:
         for i, (a, b) in enumerate(zip(values, values[1:])):
             degrees = sum(abs(b.get(k, 0.) - a.get(k, 0.)) for k in angles)
             if degrees > 1:
-                extra.extend(np.linspace(times[i], times[i+1], int(degrees) + 2)[1:-1])
+                extra.extend(np.linspace(times[i], times[i + 1], int(degrees) + 2)[1:-1])
         if extra:
             times = np.sort(np.r_[times, extra])
             values = [read(t) for t in times]
         if len(times) == 1:
-            return self.at(values[0], read(free(times[0])), times[0])
-        loads = [read(free(t)) if free(t) != t else v for t, v in zip(times, values)] if self.load else None
+            return self.at(values[0], times[0])
+        # Limit the space for the lane arrays on very long films.
+        for start in range(0, len(times) - 1, 512):
+            hit = self._sweep(read, times[start:start + 513], values[start:start + 513])
+            if hit:
+                return hit
+
+    def _sweep(self, read, times, values):
         steps = np.zeros(len(times) - 1, int)
         near = defaultdict(lambda: defaultdict(list))
-        for joint, kind, rel, moved, r in self._poses(values, loads):
+        for joint, kind, rel, moved, r in self._poses(values, times):
             low, high = moved.min(1), moved.max(1)
             lo = np.minimum(low[:-1], low[1:]) - r - STEP
             hi = np.maximum(high[:-1], high[1:]) + r + STEP
@@ -268,11 +276,30 @@ class Room:
                 near[joint][kind].append(part)
                 steps[which] = np.maximum(steps[which], 1 + (travel[which] / STEP).astype(int))
         for i in np.flatnonzero(steps):
-            for start in range(0, steps[i]+1, 64):
-                tt = times[i] + (times[i+1]-times[i]) * np.arange(start, min(start+64, steps[i]+1)) / steps[i]
-                hit = self._scan(tt, [read(t) for t in tt], [read(free(t)) for t in tt] if self.load else None, near)
+            for start in range(0, steps[i] + 1, 64):
+                tt = times[i] + (times[i + 1] - times[i]) * np.arange(start, min(start + 64, steps[i] + 1)) / steps[i]
+                hit = self._scan(tt, [read(t) for t in tt], near)
                 if hit:
                     return hit
+
+
+def _landing(emp, hang):
+    """The hang's own baked keys while the slings go tight or slack. Replace
+    its free-hanging basis with the keyed basis, keeping swing out of both."""
+    before = hang @ np.linalg.inv(np.array(lifting_landing._basis(emp)))
+    after = np.linalg.inv(hang)
+    curves = {(fc.data_path, fc.array_index): fc for fc in paths._fcurves(emp)}
+    xyz = [curves["location", i] for i in range(3)]
+    quat = [curves["rotation_quaternion", i] for i in range(4)]
+
+    def basis(t):
+        if t is None:
+            return np.array(emp.matrix_basis)
+        position = Vector([fc.evaluate(t) for fc in xyz])
+        rotation = Quaternion([fc.evaluate(t) for fc in quat]).normalized()
+        return np.array(Matrix.LocRotScale(position, rotation, None))
+
+    return lambda times: before @ np.array([basis(t) for t in times]) @ after
 
 
 def _cylinder(frame, pin, rod):
@@ -319,6 +346,8 @@ def _outside(part, moved, margin):
     if not lengths.min():
         return False
     v /= lengths[:, :, None]
+    if len(part.mesh.t) * len(lengths[0]) > 500_000:
+        return False                     # avoid a large lanes × triangles allocation
     low, high = part.mesh.tbox
     # Each inequality is rate * s >= need (lane, triangle, xyz).
     lower, upper = 0., lengths.max(0)[:, None]
@@ -361,13 +390,19 @@ def _rope_depth(part, a, b, radius):
     return 0.
 
 
-def check(scene, crane, load, read=None, times=None, free=None):
+def check(scene, crane, load, read=None, times=None, *, every=False):
     """No extra row on a clear lift."""
-    from . import lifting_landing
     try:
         room = Room(scene, crane, load)
         if read is None:
-            return room.at(room.now, lifting_landing.values(scene, crane))
-        return room.along(read, times, free)
+            return room.at(room.now)
+        if every:                  # reference run, only at the given frames
+            for i in range(0, len(times), 512):
+                frames = times[i:i + 512]
+                hit = room._scan(frames, [read(t) for t in frames])
+                if hit:
+                    return hit
+            return None
+        return room.along(read, times)
     except (ValueError, KeyError, ArithmeticError, RuntimeError) as exc:
         return P.Row("ROOM", "Hook room", words=f"Hook room not checked – {exc}.")
