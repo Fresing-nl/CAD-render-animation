@@ -1058,6 +1058,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1035j | **Green of every kind** – 32 land recipes, eight park layouts and one month for the whole place. Core and pictures for the owner. Real place follows in 1035z. tasks/1035-the-whole-world.md | train |
 | 1031b | **Real places, all of them in one** – 1015a, 1020a, b, c, j, 1021a, e, 1025, 0850b and 0906c joined and tried on five places; new on the page Real place: **Street things** (Few, Usual, Many) and **Land in detail**, both off until asked for; ten changes by hand in each place: nothing lost, nothing asked twice. Out: 0906b (his OK on its pictures). Open: bins, street cabinets, skips, car parks and sports lines are not drawn yet (1028a); tasks/1031-the-finished-ones-brought-together.md | train |
 | 1015a | **A real place looks lived in** – bridges with piers and railings, tunnels, quay walls with bollards and fenders, fences, walls and hedges with gates, gardens behind the houses (a guess, a tick switches them off); each piece can be clicked, changed or removed; tasks/1015-a-real-place-looks-lived-in.md | train |
 | 1025 | **Nothing is lost when a place is made again** – the page looks once more just before the old place goes, names every change down to a colour on one face, and can keep yours; tasks/1025-nothing-is-lost-when-a-place-is-made-again.md | train |

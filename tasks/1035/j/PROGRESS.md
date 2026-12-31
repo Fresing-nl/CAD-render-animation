@@ -1,5 +1,9 @@
 # 1035j · Green of every kind
 
+**15:42 UTC** · [The 23 views](../../1035_page/j/README.md) and [report](../../1035-the-whole-world.md#reports) are ready for the lead. One stand in April and October below.
+![April](../../1035_page/j/april.jpg)
+![October](../../1035_page/j/october.jpg)
+
 **15:39 UTC** · The three square-kilometre plans are within budget. The Blender checks passed. Next is the last look at the page.
 ![Mangrove edge](../../1035_page/j/mangrove.jpg)
 ![Reed bed](../../1035_page/j/reed_bed.jpg)
