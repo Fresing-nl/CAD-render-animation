@@ -1502,6 +1502,9 @@ def again(b: Building, number: int | None = None, design: int | None = None) -> 
     """Another number – the next one – on the same ground, with everything fixed and every change by hand. A house of a row
     keeps the row's design unless ``design`` gives another; one that has neighbours keeps its outline. What no longer fits
     stands in ``dropped``."""
+    if "growth" in b.more:
+        from . import building_grow
+        return building_grow.again(b, number, design)
     if not b.made:
         raise BuildingError("This building was drawn by hand: there is no number to make again.")
     m = _made(b)
@@ -1514,6 +1517,9 @@ def again(b: Building, number: int | None = None, design: int | None = None) -> 
 def beside(b: Building, neighbours) -> Building:
     """The same building with other neighbours: ``neighbours`` = outlines, each alone or as (outline, height), in the
     building's own frame. Walls that touch one become shared walls, windows that would look at one go."""
+    if "growth" in b.more:
+        from . import building_grow
+        return building_grow._beside(b, neighbours)
     if not b.made:
         return b
     m = _made(b)
@@ -1533,13 +1539,16 @@ def beside(b: Building, neighbours) -> Building:
 
 
 def _lay_on(b: Building, edits: dict) -> Building:
-    for path, value in edits.items():
+    # A slot can introduce a letter, and a thing needs its slot. File key order is immaterial.
+    for path in sorted(edits, key=lambda k: (k.startswith("things/"), k.startswith("openings/"))):
+        value = edits[path]
         try:
             _set(b, path, value)
         except BuildingError:
             b.dropped[path] = value
             continue
         b.edits[path] = value
+        b.dropped.pop(path, None)
     return b
 
 
@@ -1560,6 +1569,9 @@ def change(b: Building, path: str, value) -> Building:
     ``building_check.check``."""
     if not isinstance(path, str):
         raise BuildingError(f"{path!r} is no name of a value.")
+    if "growth" in b.more:
+        from . import building_grow
+        return building_grow._change_source(b, path, value)
     if path in REMAKE and b.made:
         m = _made(b)
         fixed = dict(m.get("fixed", {}))
@@ -1576,6 +1588,13 @@ def change(b: Building, path: str, value) -> Building:
     _set(new, path, value)
     new.edits[path] = value
     new.dropped.pop(path, None)
+    # A hand-edited bay can disappear and return without a new number.
+    thing = "things/" + path
+    if value == B.BLANK and thing in new.edits:
+        new.things.pop(path, None)
+        new.dropped[thing] = new.edits.pop(thing)
+    elif thing in new.dropped:
+        _lay_on(new, {thing: new.dropped[thing]})
     return new
 
 

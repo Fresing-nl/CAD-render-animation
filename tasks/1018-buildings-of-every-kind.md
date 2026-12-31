@@ -300,3 +300,112 @@ a round outline of 36 corners is now simplified (no window fits in a piece of 1.
 - Nothing was seen in Blender or at a graphics card: drawing is 1018c, looks 1018b.
 
 **Runs:** one `[full run]` (52784556159), green the first time, 21.8 min; no version, no other push before it. **Model:** Opus · High – right for the roofs and the rows; the styles alone would do with Medium.
+
+### 1018i – What houses grow (30 Dec 2026)
+
+**Branch** `task/1018i-what-houses-grow`, from finished 1018a `dfe877cd8`.
+[Drawing note and 60 photo links](1018/GROW-API.md) · [two streets of 40](1018/growth.svg).
+The Dutch street has 13 new rear rooms, the Italian one 12. Neither has a plain
+box or identical neighbours. Only the links to the source pictures are here.
+
+**For 1018c.** Call `building_grow.grow` after 1018a, draw the resulting
+building and its dated items, then use `building_grow.things` for life.
+69 rules in three families cover rooms, wall pieces and roof work. The core
+keeps hand changes and removals through save, reload and Again. It accepts a
+single new ground wing per drawing. Shallow projections, a basement or exposed
+plinth and small fittings are drawing data. A rear lift uses a broad shed
+dormer. Water checks cover the modelled fall, joint, flashing and outlet.
+Pass the actual street and neighbour polygons when known. Otherwise only
+setback and nearby wall spans are available. Dates, sizes and shares are
+estimates. No Blender drawing, app change, version or change to 1018a or 1018c.
+
+**Tests on Linux.** 338 passed in `tests/test_building*.py`. The independent
+tester wrote `tests/test_building_grow_break.py` from the interface in a
+separate worktree. Its first run found three L wings too close to windows
+on a return wall. I added clearance checks along the other walls and a
+regression test. The same 20,000 random buildings then passed across all
+19 kinds in both styles, including 6,662 restricted sites, 4,440 new parts
+and 1,543 removal checks. Seed 101801, four processes. To repeat, run
+`python tests/test_building_grow_break.py --count 20000 --workers 4`.
+Two more streets of 200 each (number 1018) had no check faults, empty lists
+of additions or identical adjacent lists. Rear rooms fitted 60 Dutch and
+52 Italian houses. One in three is the chance before space checks.
+
+**Handover.** All pushes including the early note went only to this branch
+as requested. No running line or note pushed to main. The lead queues it.
+The brief specified GPT-6.3 Astra · High. High suits the geometry and the
+independent test. This Codex session identifies itself as GPT-6 and does
+not expose the exact picker name or effort.
+
+**CI.** Local precheck passed. One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52818124869)
+on `832256fc9` finished red after 97.7 minutes. 160 jobs passed, including
+Linux test suites 33 and 34 containing the two new test files. Linux suite
+45 with the packaged self-test hit its 19-minute limit. It contains no
+building tests. Windows install p8 reported no answer from Edge after 45 s
+in `web3d.sail`. GitHub denied the failed-job retry with HTTP 403.
+**For the lead**, open the run and choose **Re-run jobs → Re-run failed jobs**
+before queueing. The two timeouts still need a green result.
+
+### 1018q – Design
+
+The builder owns building_gen.py, building_grow.py, growth volumes.py,
+tests/test_building_recipe.py and GROW-API.md. Use the existing Building and
+file interface. Check the source against the current house before using it.
+Apply building changes to that source, grow from its saved options and retry
+hand edits to added parts. Keep unplaced choices in dropped or left_out.
+Both change and again functions, grow and a JSON round trip must agree.
+
+The independent tester owns tests/test_building_recipe_break.py in a separate
+worktree. Track choices independently across 5,000 random sequences of 2–12
+steps over all kinds and styles. Check each result and repeatability.
+
+### 1018q – Report
+
+**Branch** `task/1018q-house-keeps-changes` from 1018i at `56f44450e`.
+[How to use it](1018/GROW-API.md#keeping-changes-together-1018q).
+
+Both edit paths and both Again calls use the same source and growth choices.
+A mismatch stops the change with a sentence and leaves the house intact.
+The source keeps a request even when its part or bay disappears. The result
+names pending edits in `dropped` and unplaced additions in `left_out`.
+Fences, names, life slots and removals survive the next change and a file
+round trip. A neighbour can block an extension even beyond window range.
+
+**For drawing (1018r).** Read the closed porch's outer door slot and
+`detail.front_door` endpoints for the path and gate. Route the conservatory's
+`glass glass_home` to the glass field. I checked the request with
+`building_looks.resolve` from 1018n at `166faf7b7`. It returned `glass_home`
+with no warning. Drawing and the rendered result remain outside 1018q.
+
+**Compatibility.** I saved 50 houses with the original 1018i code, including
+25 closed porches and 24 conservatories. All 50 opened with the same data,
+passed the growth check and accepted a name change followed by a removal.
+The 1018a file interface and format are unchanged.
+
+**Tests on Linux.** 441 passed on the final code, 338 existing building
+tests and 103 new ones. The first 22 focused checks failed before the
+fix. The independent tester wrote `tests/test_building_recipe_break.py`
+in a separate worktree. Its short sample failed on 74 of 76 combinations
+before the fix. Its separate probes also caught automatic chimneys and
+dormers returning to cleared lists, and an awning left on a blank bay.
+Both have regression tests. I ran the example in the API note as well.
+
+**Independent breaker.** Seed 101817, 5,000 sequences of 2–12 actions,
+19 kinds × 4 styles including plain. All 35,061 steps passed the hand
+choice checks and a same-number comparison of the whole house. They
+included 3,976 JSON round trips, 3,901 removals and 3,871 Again calls.
+13,783 steps had unplaced growth requests and 1,314 had pending edits.
+The long run used the first implementation. The final 441 checks include
+the 76-sequence sample and focused tests for the later roof, awning
+and neighbour fixes.
+
+**Handover.** Local precheck passed offline, with the release lookup
+disabled. One `[full run]` requested on the final push. This environment
+allows Git over HTTPS but blocks the Actions API, so the lead still needs
+the [GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018q-house-keeps-changes).
+Only the running line went to main. No version, queue or merge.
+
+**Model and effort.** The brief specified GPT-6.3 Astra · High. This
+session identifies itself as GPT-6 Codex and does not expose the exact
+picker variant or effort. High was appropriate for the risk of losing
+an edit silently across two generators and a file round trip.
