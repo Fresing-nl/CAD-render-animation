@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from fresing_render.core import mountain_shape as MS
+
 STEP = 30.0
 
 
@@ -240,8 +242,13 @@ def make(kind: str, seed: int = 1, size: float = 6600.0, up: float = 0.0) -> Pla
         cx, cy = n * 0.52, n * 0.56
         r_ = np.hypot(i - cx, j - cy) * STEP
         cone = 2400 * np.exp(-r_ / 2050)
-        rim = 2400 * math.exp(-230 / 2050)
-        cone = np.where(r_ < 230, rim - 95 * (1 - (r_ / 230) ** 2), cone) + rough * 0.5
+        rim = 2400 * math.exp(-170 / 2050)
+        cone = np.where(r_ < 170, rim - 85 * (1 - (r_ / 170) ** 2), cone) + rough * 0.5
+        turn = np.arctan2(j - cy, i - cx)
+        cone -= 75 * np.exp(-((turn - 0.9) / 0.30) ** 2) * np.exp(-((r_ - 190) / 130) ** 2)                      # the notch in its rim
+        rr = np.random.default_rng((seed, 59))
+        ring = np.interp((turn / (2 * math.pi) % 1.0) * 46 + 0.6 * _noise(n, n, 20, seed + 58, 2), np.arange(-3, 50), np.concatenate([(q := rr.uniform(0, 1, 46))[-3:], q, q[:4]]))
+        cone -= 46 * np.abs(2 * ring - 1) ** 0.7 * np.clip((r_ - 230) / 300, 0, 1) * np.exp(-r_ / 1700)           # the grooves that run out from it
         for q in range(7):
             rr = np.random.default_rng((seed, 60 + q))
             t, dd, s = rr.uniform(0, 6.28), rr.uniform(1500, 3100), rr.uniform(110, 230)
@@ -252,8 +259,14 @@ def make(kind: str, seed: int = 1, size: float = 6600.0, up: float = 0.0) -> Pla
         w = np.clip((r_ - 300) / 700, 0, 1)
         z, lat = cone * (1 - w) + w * (0.3 * cone + 0.7 * z) + 950, 28.3
     elif kind == "tropical":
-        z, _a = _wear(rough, 27 * up, 0.14, 60, low, seed, diffuse=0.012, steep=1.15, head=2.0)
-        z, lat = z * 1050 / np.percentile(z, 99.7) + 20 + 40 * along, -17.5
+        z, _a = _wear(rough, 27 * up, 0.14, 60, low, seed, diffuse=0.004, steep=1.75, head=1.0)
+        z = z * 1250 / np.percentile(z, 99.7)
+        gy, gx = np.gradient(_blur(z, 1), STEP)                                  # upright flutes side by side
+        q = np.hypot(gx, gy) + 1e-6
+        j, i = np.mgrid[:n, :n] * STEP
+        c, _s = MS._stripes(i.astype(float), j.astype(float), -gy / q, gx / q, 118.0, seed + 90)
+        z = z + 24 * np.clip(q - 0.35, 0, 0.9) * (1.0 - 2.0 * np.sqrt(np.clip(0.5 - 0.5 * c, 0, 1)))
+        z, lat = z + 20 + 40 * along, -17.5
     elif kind == "wooded_range":
         z, _a = _wear(rough, 9 * up, 0.12, 50, low, seed, diffuse=0.16, steep=0.42)
         z, lat = _blur(z * 540 / np.percentile(z, 99.7) + 330 + 70 * along, 1), 48.4

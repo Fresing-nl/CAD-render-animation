@@ -186,9 +186,10 @@ def skin(shape, square, fine: Fine | None = None, near: float = 0.0, part=None, 
         push = push * rim - 0.30 * (1.0 - rim) + 0.05
         way = N * np.array([1.0, 1.0, 0.55]) * wall[:, None] + N * (1 - wall[:, None])
         way /= np.sqrt((way * way).sum(1))[:, None]
+        tone = tones(shape, p, bed, crack * wall, out / max(shape.k.stick, 0.1))
+        tone[:, :3] += (fallen(shape, p, soft(gx), soft(gy)) - tone[:, :3]) * share["scree"][:, None]
         return (p + way * push[:, None], np.column_stack([share[k] for k in ("rock", "scree", "turf", "soil")]).astype(np.float32),
-                np.column_stack([share["snow"], share["ice"], np.clip(soft(square.wet), 0, 1), crack * wall]).astype(np.float32),
-                tones(shape, p, bed, crack * wall, out / max(shape.k.stick, 0.1)))
+                np.column_stack([share["snow"], share["ice"], np.maximum(np.clip(soft(square.wet), 0, 1), _tide(shape, p)), crack * wall]).astype(np.float32), tone)
     got = stand(p)
     for _ in range(2):                                                # the side of a block is long though its foot is short: cut there too
         v = got[0]
@@ -271,6 +272,23 @@ def _spots(x, y, z, size, seed, more):
     return (MS.noise(x, y, size, seed, more) + MS.noise(x + 0.3 * y, z, size, seed + 1, more) + MS.noise(y - 0.3 * x, z, size, seed + 2, more)) / 1.5
 
 
+def fallen(shape, p, gx, gy) -> np.ndarray:
+    """The colour of scree at points: every slide left a streak down the slope, lighter or darker, finer or coarser."""
+    q = np.sqrt(gx * gx + gy * gy) + 1e-6
+    x, y = p[:, 0], p[:, 1]
+    a, _ = MS._parts(lambda *v: MS._stripes(*v, 15.0, shape.seed + 230), len(p), x, y, -gy / q, gx / q)
+    b, _ = MS._parts(lambda *v: MS._stripes(*v, 5.5, shape.seed + 231), len(p), x, y, -gy / q, gx / q)
+    v = 0.92 + 0.26 * a * MS.smooth(-0.6, 0.6, MS.noise(x, y, 60.0, shape.seed + 232, 2)) + 0.17 * b + 0.22 * MS.noise(x, y, 85.0, shape.seed + 233, 3)
+    return np.asarray(shape.k.scree_col) * np.clip(v, 0.35, 1.7)[:, None]
+
+
+def _tide(shape, p):
+    """0 … 1: the dark band the water keeps wet on a shore."""
+    if shape.sea is None:
+        return np.zeros(len(p))
+    return MS.smooth(1.9, 0.9, p[:, 2] - shape.sea + 0.5 * MS.noise(p[:, 0], p[:, 1], 6.0, shape.seed + 235, 2))
+
+
 def tones(shape, p, bed=None, crack=None, face=None) -> np.ndarray:
     """The rock's colour (linear) at points: its layer, its block, fresh and old faces, water streaks down the wall;
     alpha: how far up the height lets grass grow on its ledges."""
@@ -293,6 +311,11 @@ def tones(shape, p, bed=None, crack=None, face=None) -> np.ndarray:
         o = MS.noise(x, y, 60.0, shape.seed + 224) + 0.9 * MS.noise(0.55 * z + x, 0.55 * z - y, 38.0, shape.seed + 225, 2)   # each starts and ends somewhere
         s = (k.streak * MS.smooth(0.16, 0.42, s) * MS.smooth(-0.05, 0.45, o))[:, None] * 0.8
         c = c * (1 - s) + dark * s
+    stain, share = k.stain
+    if share > 0:                                                     # fresh or rusty faces: patches with a border, longer down the wall
+        s = _spots(x, y, 0.6 * z, 21.0, shape.seed + 236, 4)
+        s = (MS.smooth(0.42 - 1.0 * share, 0.50 - 1.0 * share, s) * 0.75)[:, None]
+        c = c * (1 - s) + np.asarray(stain) * s
     if crack is not None:
         c = c * (1.0 - 0.55 * np.clip(crack, 0, 1))[:, None]
     grow = 1.0 - MS.smooth(shape.tree + 300.0, shape.tree + 800.0, z + shape.above)       # may something green grow on its ledges
@@ -314,11 +337,11 @@ def boulder(number: int, points: int = 3) -> tuple:
     dot = v @ n.T
     with np.errstate(divide="ignore"):
         reach = np.where(dot > 0.05, far / np.maximum(dot, 0.05), 9.0)
-    s = 26.0
+    s = 42.0
     d = -np.log(np.exp(-s * np.minimum(reach, 3.0)).sum(1)) / s          # the nearest plane, its edges rounded
     p = v * d[:, None]
     q = p * 1.0
-    bump = MS.noise(q[:, 0] + q[:, 2], q[:, 1] - q[:, 2], 0.33, number + 11, 3) * 0.035 + MS.noise(q[:, 0] - q[:, 2], q[:, 1] + 0.7 * q[:, 2], 0.09, number + 12, 2) * 0.012
+    bump = MS.noise(q[:, 0] + q[:, 2], q[:, 1] - q[:, 2], 0.33, number + 11, 4) * 0.050 + MS.noise(q[:, 0] - q[:, 2], q[:, 1] + 0.7 * q[:, 2], 0.09, number + 12, 2) * 0.012
     p = p * (1.0 + bump / np.maximum(d, 0.1))[:, None] * r.uniform((0.85, 0.75, 0.65), (1.25, 1.1, 0.95))
     return p.astype(np.float32), f
 
@@ -545,11 +568,12 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
     c1, s1 = MS._stripes(X, Y, sx, sy, 27.0, shape.seed + 403)
     c2, s2 = MS._stripes(X, Y, sx, sy, 13.0, shape.seed + 404)
     much = np.clip(over + along, 0, 1) * MS.smooth(-0.35, 0.3, MS.noise(p[:, 0], p[:, 1], 75.0, shape.seed + 405, 2))
-    much = np.clip(much + 0.6 * MS.smooth(0.15, 0.5, MS.noise(p[:, 0], p[:, 1], 210.0, shape.seed + 413, 2)), 0, 1)        # fields of them, bare ice between
+    much = np.clip(much + 0.8 * MS.smooth(-0.05, 0.4, MS.noise(p[:, 0], p[:, 1], 210.0, shape.seed + 413, 2)), 0, 1)        # fields of them, bare ice between
     ends = MS.smooth(-0.30, 0.05, MS.noise(p[:, 0], p[:, 1], 38.0, shape.seed + 414, 2))                  # each only some tens of metres long
     w1 = MS.smooth(0.90 - 0.12 * much, 0.97, c1) * much * ends
     w2 = MS.smooth(0.86 - 0.10 * much, 0.96, c2) * MS.smooth(0.5, 0.9, much) * MS.smooth(0.1, -0.2, MS.noise(p[:, 0], p[:, 1], 26.0, shape.seed + 415, 2))
-    deep = np.maximum(w1, 0.7 * w2)
+    thin = MS.smooth(0.55, 0.95, c2) * MS.smooth(-0.25, 0.2, MS.noise(p[:, 0], p[:, 1], 30.0, shape.seed + 416, 2))      # hair cracks and melted furrows all over
+    deep = np.maximum(np.maximum(w1, 0.7 * w2), 0.22 * thin)
     inside = MS.smooth(0.1, 0.8, at(ice.astype(float)))
     base = MS._parts(lambda u, v: g.grid(square.h, u, v), len(p), p[:, 0], p[:, 1])
     # the stones the walls drop on it travel with it: grey sides, and dark bands that keep their distance from the margin
@@ -564,8 +588,8 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
         dirt = np.maximum(dirt, 0.95 * MS.smooth(wide, 0.35 * wide, edge_) * there)
         ridge = np.maximum(ridge, MS.smooth(1.3 * wide, 0.0, off) * there)
     dirt = np.clip(dirt, 0, 1) * (1 - 0.8 * deep)
-    lump = 0.9 * MS.noise(p[:, 0], p[:, 1], 34.0, shape.seed + 406, 3) + 0.55 * np.abs(MS.noise(p[:, 0], p[:, 1], 9.0, shape.seed + 412, 3)) * (edge < 3.0)
-    v = np.column_stack([p[:, 0], p[:, 1], base + inside * (0.5 + lump + 2.2 * ridge - 5.5 * deep) - 0.3 * (1 - inside)])
+    lump = 1.2 * MS.noise(p[:, 0], p[:, 1], 34.0, shape.seed + 406, 3) + 0.55 * np.abs(MS.noise(p[:, 0], p[:, 1], 9.0, shape.seed + 412, 3)) * (edge < 3.0)
+    v = np.column_stack([p[:, 0], p[:, 1], base + inside * (0.5 + lump + 4.5 * ridge - 5.5 * deep) - 0.3 * (1 - inside)])
     snow = np.clip(at(square.cover["snow"]) + MS.smooth(0.0, 0.5, 0.35 * MS.noise(p[:, 0], p[:, 1], 90.0, shape.seed + 408, 3)
                    + (p[:, 2] + shape.above - _ice_line(shape)) / 350.0), 0, 1)
     under = np.where(MS._blur((ice > 0.5).astype(float), 2) > 0.98, 7.0, 0.0)
@@ -589,9 +613,14 @@ def ground(shape, square, under=None) -> Mesh:
     f = np.concatenate([np.stack([a, a + 1, a + nx + 1], 1), np.stack([a, a + nx + 1, a + nx], 1)])
     p = np.column_stack([X.ravel(), Y.ravel(), square.h.ravel()])
     c = square.cover
+    tone = MS._parts(lambda q: tones(shape, q), len(p), p)
+    gy, gx = np.gradient(MS._blur(square.h, max(int(round(3.0 / square.step)), 1)), square.step)
+    w = np.flatnonzero(c["scree"].ravel() > 0.01)
+    if len(w):
+        tone[w, :3] += (fallen(shape, p[w], gx.ravel()[w], gy.ravel()[w]) - tone[w, :3]) * c["scree"].ravel()[w][:, None]
     at = {"cover": np.column_stack([c[k].ravel() for k in ("rock", "scree", "turf", "soil")]).astype(np.float32),
-          "white": np.column_stack([c["snow"].ravel(), c["ice"].ravel(), square.wet.ravel(), np.zeros(ny * nx)]).astype(np.float32),
-          "tone": MS._parts(lambda q: tones(shape, q), len(p), p)}
+          "white": np.column_stack([c["snow"].ravel(), c["ice"].ravel(), np.maximum(square.wet.ravel(), _tide(shape, p)), np.zeros(ny * nx)]).astype(np.float32),
+          "tone": tone}
     return Mesh(np.column_stack([X.ravel(), Y.ravel(), z.ravel()]).astype(np.float32), f.astype(np.int32), at)
 
 

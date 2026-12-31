@@ -28,7 +28,7 @@ import numpy as np
 from . import mountain_kinds as MK
 
 OFF = 2.0                   # m: the most a measured point is missed by
-_KEEP = 1.85                # … what the shape itself allows (the rest: the grid between the points, rounding)
+_KEEP = 1.5                # … what the shape itself allows (the rest: the grid between the points, rounding)
 FLAT = (7.0, 20.0)          # deg of the measured land: up to the first nothing is added, from the second on all of it
 SCREE_CELL = 15.0           # m: the grid on which stones fall
 LAYERS = ("rock", "scree", "turf", "soil", "snow", "ice")
@@ -71,6 +71,22 @@ def noise(x, y, size, seed=0, octaves=1, gain=0.5):
         amp *= gain
         size = size * 0.5
     return out / tot
+
+
+def _planes(u, v, seed):
+    """-1 … 1 at points: a value by chance at every corner of a grid, and flat between them (two triangles a cell)."""
+    i, j = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64)
+    u, v = u - i, v - j
+    a, b, c, d = _hash(i, j, 0, seed), _hash(i + 1, j, 0, seed), _hash(i + 1, j + 1, 0, seed), _hash(i, j + 1, 0, seed)
+    one = np.where(u > v, a + (b - a) * u + (c - b) * v, a + (c - d) * u + (d - a) * v)
+    two = np.where(u + v < 1.0, a + (b - a) * u + (d - a) * v, c + (d - c) * (1.0 - u) + (b - c) * (1.0 - v))
+    return 2.0 * np.where(_hash(i, j, 1, seed) > 0.5, one, two) - 1.0
+
+
+def facets(x, y, size, seed=0):
+    """-1 … 1: flat faces about ``size`` m across that meet in straight, sharp edges, as rock breaks (``noise`` is cloth)."""
+    u, v = x / size, y / size
+    return _planes(u + 0.33 * _planes(u + 0.5, v + 0.5, seed + 1), v + 0.33 * _planes(u + 0.5, v + 0.5, seed + 2), seed)
 
 
 def _parts(fn, n, *arrays):
@@ -370,16 +386,17 @@ class Shape:
                 out = out + w * k.bed_share * self._stair(x, y, m.grid(m.z, x, y) + out)
         # ---- bare rock is broken: ribs, corners and hollows between the gullies
         crag = smooth(k.soil[0] - 2.0, k.soil[1] + 3.0, deg) * (1.0 - scree) * (1.0 - ice) * (1.0 - 0.6 * k.smooth)
-        for size, tall in ((46.0, 3.0), (21.0, 2.2), (9.5, 1.2)):
+        ca, sa = math.cos(math.radians(k.dip[1] + 20.0)), math.sin(math.radians(k.dip[1] + 20.0))          # (the edges keep to the rock's own directions)
+        for size, tall in ((52.0, 6.5), (23.0, 3.8), (10.0, 1.9)):
             seen = smooth(2.0, 3.6, size / np.maximum(spacing, 0.1))
             if not seen.any():
                 break
-            q = noise(x + 6.0 * wx + 0.8 * _z, y + 6.0 * wy - 0.8 * _z, size, seed + 45, 1)      # (with the height: else it would run down the wall as flutes)
-            out = out + seen * crag * tall * (0.45 - 1.7 * np.abs(q))
+            u, v = x + 0.8 * _z, y - 0.8 * _z                      # (with the height: else it would run down the wall as flutes)
+            out = out + seen * crag * tall * facets((u * ca + v * sa) * 1.35, v * ca - u * sa, size, seed + 45)
         # ---- unevenness of the ground itself
         seen = smooth(6.0, 3.4, spacing)
         if seen.any():
-            out = out + seen * go * (1.0 - ice) * (0.55 - 0.3 * soft) * noise(x, y, 13.0, seed + 51, 2)
+            out = out + seen * go * (1.0 - ice) * ((0.55 - 0.2 * soft) * noise(x, y, 13.0, seed + 51, 2) + 0.30 * soft * noise(x, y, 5.5, seed + 52, 2))
         return out * self.strength
 
     def _stair(self, x, y, z):
@@ -602,9 +619,9 @@ class Shape:
             lay = lay * smooth(0.0, 0.55, at + 0.12)                       # a groove between two layers
             q2 = q @ self.axes.T
             q2[:, 2] = b                                                   # blocks end at the layer they are in
-            wob = noise(x + z, y - z, 23.0, self.seed + 81, 2)
-            q2[:, 0] += 2.2 * wob
-            q2[:, 1] += 2.2 * noise(x - z, y + z, 23.0, self.seed + 82, 2)
+            wob = facets(x + z, y - z, 31.0, self.seed + 81)
+            q2[:, 0] += 1.4 * wob
+            q2[:, 1] += 1.4 * facets(x - z, y + z, 31.0, self.seed + 82)
             out, crack, wt, tot = lay * 0.9, np.zeros(len(q)), 1.0, 0.9
             for o, j in enumerate(k.joint):
                 seen = smooth(1.2, 2.4, j / np.maximum(size, 0.01))
@@ -690,7 +707,7 @@ def _blocks(q, size, upright, tilt, seed, soft=0.05):
                 second = np.where(near, first, np.minimum(second, d))
                 val = np.where(near, face, val)
                 first = np.where(near, d, first)
-    edge = 1.0 - smooth(0.0, min(0.10 + 0.05 / size, 0.2), second - first)
+    edge = 1.0 - smooth(0.0, min(0.055 + 0.04 / size, 0.12), second - first)
     val = val + 0.5 * (other - val) * (1.0 - smooth(0.0, 1.0, (second - first) / np.maximum(soft, 1e-3)))
     return np.clip(val, 0.0, 1.0), edge
 

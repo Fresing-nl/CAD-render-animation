@@ -87,36 +87,49 @@ def _nodes(b, k, inst: bool = False) -> dict:
     # cracks: long, nearly straight, broken off, across the layers in two directions; and the thin layers themselves
     d, w = math.radians(k.dip[0]), math.radians(k.dip[1])
     ax = (math.sin(d) * math.sin(w), math.sin(d) * math.cos(w), math.cos(d))
-    over_ = m("MULTIPLY_ADD", coarse, 0.5, b.vec("DOT_PRODUCT", at, ax))                 # m up through the layers
+    over_ = m("MULTIPLY_ADD", coarse, 0.08, b.vec("DOT_PRODUCT", at, ax))                 # m up through the layers
     thin = 0.0
     for n, way in enumerate(((0.80, 0.55, 0.24), (-0.50, 0.84, 0.20))):
         gap = k.joint[-1] * (1.1 + 0.6 * n)
-        v = m("ADD", m("DIVIDE", b.vec("DOT_PRODUCT", at, way), gap), m("MULTIPLY", _noise(b, at, 0.30 / gap, 3.0, 0.5), 1.3))
+        v = m("ADD", m("DIVIDE", b.vec("DOT_PRODUCT", at, way), gap), m("MULTIPLY", _noise(b, at, 0.30 / gap, 3.0, 0.5), 0.5))
         v = m("MULTIPLY", m("ABSOLUTE", m("SUBTRACT", m("FRACT", v), 0.5)), gap)
         here = _step(b, _noise(b, b.vec("ADD", at, (0.0, 31.0 + n, 7.0)), 0.5 / gap, 1.0), 0.50, 0.62)
         thin = m("MAXIMUM", thin, m("MULTIPLY", m("SUBTRACT", 1.0, _step(b, v, 0.002, 0.018)), here))
-    leaf = _noise(b, b.vec("ADD", b.vec("SCALE", at, scale=0.10), _up(b, over_, 3.4)), 1.0, 6.0, 0.70)
+    leaf = _noise(b, b.vec("ADD", b.vec("SCALE", at, scale=0.05), _up(b, over_, 1.7)), 1.0, 3.0, 0.55) if k.plates > 0 and not inst else 0.5
+    grit, pit = _noise(b, at, 38.0, 3.0, 0.7), _step(b, _noise(b, at, 13.0, 3.0, 0.6), 0.58, 0.72)            # crystals a finger wide, small hollows
+    if inst:
+        thin = 0.0                                          # (a loose stone has broken along its cracks already)
     face = _cells(b, b.vec("ADD", at, b.vec("SCALE", (1.0, 0.7, 1.3), scale=m("MULTIPLY", coarse, 1.6))), 1.9 / k.joint[-1]).outputs["Color"]
     f1, f2, _f3 = b.split(face)
     relief = m("ADD", m("MULTIPLY", m("SUBTRACT", coarse, 0.5), 0.10 * g), m("MULTIPLY", m("SUBTRACT", fine, 0.5), 0.016 * g))
-    relief = m("ADD", relief, m("MULTIPLY", f1, 0.022 * g * (1.0 - 0.8 * k.smooth)))
+    relief = m("ADD", relief, m("MULTIPLY", f1, 0.036 * g * (1.0 - 0.8 * k.smooth)))
     relief = m("SUBTRACT", relief, m("MULTIPLY", thin, 0.05))
-    relief = m("ADD", relief, m("MULTIPLY", _step(b, leaf, 0.38, 0.62), (0.055 if not inst else 0.012) * k.plates))
+    relief = m("ADD", relief, m("SUBTRACT", m("MULTIPLY", grit, 0.007 * g), m("MULTIPLY", pit, 0.010 * g)))
+    if k.plates > 0 and not inst:
+        relief = m("ADD", relief, m("MULTIPLY", _step(b, leaf, 0.42, 0.58), 0.07 * k.plates))
     c = b.mix("RGBA", 1.0, tone, (1, 1, 1, 1), "MULTIPLY")
-    shade = m("ADD", 0.62, m("ADD", m("MULTIPLY", fine, 0.42), m("ADD", m("MULTIPLY", f2, 0.16), m("MULTIPLY", m("SUBTRACT", leaf, 0.5), (1.1 if not inst else 0.4) * k.plates))))
+    shade = m("ADD", -0.13, m("ADD", m("MULTIPLY", fine, 1.05), m("ADD", m("MULTIPLY", f2, 0.20), m("MULTIPLY", grit, 1.0))))
+    shade = m("MULTIPLY", shade, m("SUBTRACT", 1.0, m("MULTIPLY", pit, 0.28)))
+    if k.plates > 0 and not inst:
+        shade = m("ADD", shade, m("MULTIPLY", m("SUBTRACT", leaf, 0.5), 0.6 * k.plates))
     shade = m("MULTIPLY", shade, m("SUBTRACT", 1.0, m("MULTIPLY", thin, 0.35)))
     c = b.vec("SCALE", c, scale=shade)
     if not inst:                                             # seen from afar: light and dark faces, water that ran down, sharp at any distance
         broad = _noise(b, at, 0.085, 9.0, 0.66, 0.3)
         c = b.vec("SCALE", c, scale=m("ADD", 0.18, m("MULTIPLY", broad, 1.64)))
-        run = _noise(b, b.vec("ADD", b.vec("MULTIPLY", at, (1.0, 1.0, 0.05)), b.vec("SCALE", (0.3, 0.3, 0.0), scale=coarse)), 0.16, 6.0, 0.62)
-        some = _step(b, _noise(b, at, 0.022, 3.0, 0.55), 0.42, 0.62)
-        run = m("MULTIPLY", m("MULTIPLY", _step(b, run, 0.53, 0.66), some), m("SUBTRACT", 1.0, _step(b, up, 0.45, 0.75)))
+        run = _noise(b, b.vec("ADD", b.vec("MULTIPLY", at, (1.0, 1.0, 0.05)), b.vec("SCALE", (0.12, 0.12, 0.0), scale=coarse)), 0.30, 6.0, 0.66)
+        some = _step(b, _noise(b, at, 0.022, 3.0, 0.55), 0.36, 0.52)
+        run = m("MULTIPLY", m("MULTIPLY", _step(b, run, 0.52, 0.59), some), m("SUBTRACT", 1.0, _step(b, up, 0.45, 0.75)))
         c = b.mix("RGBA", m("MULTIPLY", run, min(0.95 * k.streak, 0.85)), c, _rgb(k.rock[2]))
     lich, much = k.lichen
     if much > 0:
-        spots = _step(b, m("ADD", m("MULTIPLY", _noise(b, at, 3.3, 5.0, 0.7), 0.6), m("MULTIPLY", coarse, 0.4)), 0.56 - 0.12 * much, 0.66 - 0.10 * much)
-        c = b.mix("RGBA", m("MULTIPLY", spots, 0.25 + 0.6 * much), c, _rgb(lich))
+        at_ = 0.60 - 0.12 * much
+        spots = _step(b, m("ADD", m("MULTIPLY", _noise(b, at, 2.6, 7.0, 0.74), 0.72), m("MULTIPLY", coarse, 0.28)), at_, at_ + 0.035)
+        c = b.mix("RGBA", m("MULTIPLY", spots, 0.45 + 0.4 * much), c, _rgb(lich))
+    if inst and k.ledge > 0.8:                               # moss on what looks up
+        moss = _step(b, m("ADD", up, m("MULTIPLY", m("SUBTRACT", m("ADD", m("MULTIPLY", coarse, 0.5), m("MULTIPLY", _noise(b, at, 2.1, 5.0, 0.7), 0.5)), 0.5), 3.2)), 0.72, 0.90)
+        c = b.mix("RGBA", m("MULTIPLY", moss, 0.85), c, b.vec("SCALE", _rgb(k.turf[0])[:3], scale=m("ADD", 0.45, m("MULTIPLY", grit, 1.0))))
+        relief = m("ADD", relief, m("MULTIPLY", moss, m("ADD", 0.02, m("MULTIPLY", grit, 0.03))))
     rough = m("ADD", 0.72, m("MULTIPLY", fine, 0.25))
     if inst:
         return {"color": c, "rough": rough, "relief": relief}
@@ -127,7 +140,7 @@ def _nodes(b, k, inst: bool = False) -> dict:
     small = _cells(b, at, 1.0 / max(s0, 0.03))
     b1, b2, _ = b.split(big.outputs["Color"])
     v1, _v2, _ = b.split(small.outputs["Color"])
-    stone = b.vec("SCALE", b.mix("RGBA", 0.15, _rgb(k.scree_col), tone), scale=m("ADD", 0.42, m("ADD", m("MULTIPLY", b1, 0.52), m("MULTIPLY", v1, 0.42))))
+    stone = b.vec("SCALE", tone, scale=m("ADD", 0.42, m("ADD", m("MULTIPLY", b1, 0.52), m("MULTIPLY", v1, 0.42))))
     dark = m("ADD", m("MULTIPLY", _step(b, big.outputs[0], 0.35, 0.75), 0.42), m("MULTIPLY", _step(b, small.outputs[0], 0.3, 0.8), 0.30))
     stone = b.vec("SCALE", stone, scale=m("SUBTRACT", 1.0, dark))
     lie = m("SUBTRACT", m("MULTIPLY", b2, 0.30 * (s0 * s1) ** 0.5), m("MULTIPLY", big.outputs[0], 0.55 * (s0 * s1) ** 0.5))
@@ -147,13 +160,29 @@ def _nodes(b, k, inst: bool = False) -> dict:
     clump = b.mix("FLOAT", away, _noise(b, at, 0.33, 1.5, 0.5), clump)
     grass = b.mix("RGBA", m("MULTIPLY", _step(b, m("ADD", m("MULTIPLY", clump, 0.6), m("MULTIPLY", wide, 0.4)), 0.49, 0.58), 0.55), grass, _rgb(green, 0.45))
     grass = b.vec("SCALE", grass, scale=m("ADD", 0.45, m("ADD", m("MULTIPLY", tuft, 0.62), m("MULTIPLY", blade, 0.50))))
+    lift = m("ADD", m("MULTIPLY", m("SUBTRACT", clump, 0.55), 0.40), m("ADD", m("MULTIPLY", tuft, 0.11), m("MULTIPLY", blade, 0.035)))
+    if k.treads > 0:                                         # small steps along the slope, each some metres long
+        level = b.new("ShaderNodeSeparateXYZ")
+        b.links.new(at, level.inputs[0])
+        v = m("ADD", m("MULTIPLY", level.outputs[2], 0.75), m("MULTIPLY", _noise(b, at, 0.07, 5.0, 0.6), 6.0))
+        v = _step(b, m("ABSOLUTE", m("SUBTRACT", m("FRACT", v), 0.5)), 0.30, 0.47)
+        v = m("MULTIPLY", m("MULTIPLY", v, k.treads), m("MULTIPLY", _step(b, up, 0.96, 0.88), _step(b, _noise(b, at, 0.03, 4.0, 0.6), 0.42, 0.56)))
+        grass = b.vec("SCALE", grass, scale=m("SUBTRACT", 1.0, m("MULTIPLY", v, 0.42)))
+        lift = m("SUBTRACT", lift, m("MULTIPLY", v, 0.16))
+    if k.bush > 0:                                           # shrub against shrub: domes, light on top, dark between
+        for size, part in ((k.bush, 0.75), (0.42 * k.bush, 0.45)):
+            dome = _cells(b, b.vec("ADD", at, b.vec("SCALE", (1.0, 1.0, 1.0), scale=m("MULTIPLY", tuft, 0.35 * size))), 1.0 / size)
+            r1, _r2, _r3 = b.split(dome.outputs["Color"])
+            d = m("MULTIPLY", dome.outputs[0], dome.outputs[0])
+            grass = b.vec("SCALE", grass, scale=m("MULTIPLY", m("ADD", 1.0 - 0.45 * part, m("MULTIPLY", r1, 0.9 * part)), m("SUBTRACT", 1.15, m("MULTIPLY", d, 1.35 * part))))
+            lift = m("ADD", lift, m("MULTIPLY", m("SUBTRACT", 0.6, d), m("MULTIPLY", m("ADD", 0.4, r1), 0.42 * size)))
     earth = b.vec("SCALE", b.mix("RGBA", m("MULTIPLY", b1, 0.35), _rgb(k.soil_col), _rgb(k.scree_col)), scale=m("ADD", 0.55, m("ADD", m("MULTIPLY", fine, 0.5), m("MULTIPLY", coarse, 0.4))))
 
-    def over(share, wide_=0.18):
+    def over(share, wide_=0.07):
         """0 … 1 with a sharp but frayed border where ``share`` passes a half."""
         return _step(b, m("ADD", share, m("MULTIPLY", edge, 1.1)), 0.5 - wide_, 0.5 + wide_)
     base, height = c, relief
-    for share, col, h in ((scree, stone, lie), (soil, earth, m("MULTIPLY", fine, 0.02)), (turf, grass, m("ADD", m("MULTIPLY", m("SUBTRACT", clump, 0.55), 0.40), m("ADD", m("MULTIPLY", tuft, 0.11), m("MULTIPLY", blade, 0.035))))):
+    for share, col, h in ((scree, stone, lie), (soil, earth, m("MULTIPLY", fine, 0.02)), (turf, grass, lift)):
         first = share is turf
         if share is not soil:                                   # nothing green and no loose stone hangs under a block
             share = m("MULTIPLY", share, _step(b, m("ADD", up, m("MULTIPLY", edge, 0.25)), 0.22, 0.44))
@@ -172,9 +201,10 @@ def _nodes(b, k, inst: bool = False) -> dict:
     old = b.mix("RGBA", _step(b, _noise(b, at, 0.09, 5.0, 0.65), 0.35, 0.65), (0.50, 0.56, 0.60, 1), (0.36, 0.44, 0.50, 1))
     old = b.mix("RGBA", m("MULTIPLY", crack, 0.92), old, (0.045, 0.16, 0.24, 1))
     dust = _step(b, m("ADD", m("MULTIPLY", _noise(b, at, 0.05, 9.0, 0.7), 0.7), m("MULTIPLY", tuft, 0.3)), 0.44, 0.66)
-    old = b.mix("RGBA", m("MULTIPLY", dust, 0.42), old, (0.20, 0.205, 0.20, 1))
-    muck = m("MULTIPLY", wet, _step(b, m("ADD", m("MULTIPLY", fine, 0.5), m("MULTIPLY", tuft, 0.5)), 0.30, 0.62))
+    old = b.mix("RGBA", m("MULTIPLY", dust, 0.55), old, (0.20, 0.205, 0.20, 1))
+    muck = m("MULTIPLY", wet, _step(b, m("ADD", m("MULTIPLY", fine, 0.5), m("MULTIPLY", tuft, 0.5)), 0.16, 0.46))
     old = b.mix("RGBA", m("MULTIPLY", muck, 0.92), old, b.vec("SCALE", _rgb(k.scree_col)[:3], scale=0.40))
+    old = b.vec("SCALE", old, scale=m("ADD", 0.72, m("MULTIPLY", _noise(b, at, 0.012, 4.0, 0.6), 0.50)))      # old and fresh ice, from afar
     f = over(ice, 0.10)
     base = b.mix("RGBA", f, base, old)
     height = b.mix("FLOAT", f, height, m("ADD", m("MULTIPLY", tuft, 0.05), m("MULTIPLY", fine, 0.015)))
@@ -216,6 +246,18 @@ def _bump(b, relief):
     return n.outputs[0]
 
 
+def _plain(b, k, loose: bool):
+    """The ground's colour without any detail (the shares per point only)."""
+    col = b.mix("RGBA", 0.35, _rgb(k.rock[0]), _rgb(k.rock[1]))
+    if loose:
+        return col
+    _rock, scree, turf = b.split(b.attribute(COVER).outputs["Color"])
+    snow, ice, _wet = b.split(b.attribute(WHITE).outputs["Color"])
+    for share, c in ((scree, _rgb(k.scree_col)), (turf, _rgb(k.turf[0])), (b.attribute(COVER).outputs["Alpha"], _rgb(k.soil_col)), (ice, (0.40, 0.46, 0.50, 1)), (snow, (0.82, 0.84, 0.87, 1))):
+        col = b.mix("RGBA", share, col, c)
+    return col
+
+
 def material(kind, loose: bool = False) -> bpy.types.Material:
     """The rock's (``loose``: a boulder's) material of a kind; one per kind in the file."""
     k = MK.kind(kind)
@@ -233,8 +275,15 @@ def material(kind, loose: bool = False) -> bpy.types.Material:
     b.links.new(got["rough"], p.inputs["Roughness"])
     p.inputs["Specular IOR Level"].default_value = 0.30
     b.links.new(_bump(b, got["relief"]), p.inputs["Normal"])
+    # light that has bounced off something else sees plain colours: all the detail there costs time and shows nowhere
+    ray = b.new("ShaderNodeLightPath")
+    plain, seen = b.new("ShaderNodeBsdfDiffuse"), b.new("ShaderNodeMixShader")
+    b.links.new(_plain(b, k, loose), plain.inputs["Color"])
+    b.links.new(b.math("MAXIMUM", ray.outputs["Is Camera Ray"], ray.outputs["Is Glossy Ray"]), seen.inputs[0])
+    b.links.new(plain.outputs[0], seen.inputs[1])
+    b.links.new(p.outputs[0], seen.inputs[2])
     o = b.new("ShaderNodeOutputMaterial")
-    b.links.new(p.outputs[0], o.inputs["Surface"])
+    b.links.new(seen.outputs[0], o.inputs["Surface"])
     mat.diffuse_color = _rgb(k.rock[0])
     mat[TAG] = VERSION
     return mat
