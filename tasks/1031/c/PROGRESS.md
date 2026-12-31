@@ -1,5 +1,7 @@
 # 1031c – Gardens, yards, fences and street things in one
 
+31 Dec 17:48 UTC · Both Blender PC checks and the garden tour stop passed. The village peaked at 3,145 MiB just before the last ground refresh. [Step figures for 1020l](../../1031-the-finished-ones-brought-together.md#1031c--gardens-yards-fences-and-street-things-in-one-31-dec-2026). Next are the last two timings and precheck.
+
 31 Dec 17:38 UTC · Brought in main 0.2.752. The tour and PC check keep their release dates and the old dry stone wall example. Timing the 12 new test files and measuring peak memory at each village step.
 
 31 Dec 15:51 UTC · All 62 planner, catalogue and scene tests passed. The village has 3,298 objects. No blocked doors, overlaps, road obstructions or objects in water. Peak memory rose by 1,255 MiB. [Report and figures](../../1031-the-finished-ones-brought-together.md#1031c--gardens-yards-fences-and-street-things-in-one-31-dec-2026). Next is the full run for the lead to check.

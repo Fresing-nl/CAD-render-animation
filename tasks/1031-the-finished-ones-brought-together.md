@@ -168,7 +168,33 @@ Each ran in a fresh process. Other checks shared the machine, so the times are i
 | 1031c here | 112.22 | 3,298 | 3,146.1 MiB | 5.76 s |
 
 Peak memory rose by 1,255.3 MiB. It was already 3,168.3 MiB in a separate build after 1015g, before the street and land shelves.
-The extra memory has not been traced to a single component.
+
+**For 1020l, evening measurement.** The peak comes in `make_place._after`, at the end of “Sky, sea and cameras”.
+Both builds reached it between the 0.995 progress update and the call to `surroundings.refresh_ground`.
+That call added nothing to the peak. The difference was already present when the scene went into the project.
+
+Same offline village again on Linux with Blender 5.2.3. Main 0.2.752 took 107.77 s for 3,206 objects and this branch
+took 118.28 s for 3,298. Other tests shared the four CPU cores. Each column gives the process peak so far in MiB.
+
+| Last step completed | Main 0.2.752 | 1031c |
+| --- | ---: | ---: |
+| Plan plants | 739.7 | 739.9 |
+| Plan streets, including garden shapes | 739.7 | 1,466.1 |
+| Build streets | 848.7 | 1,661.6 |
+| Build bridges, quays, fences and gardens | 858.7 | 2,144.8 |
+| Put the scene in the project | 1,181.7 | 2,474.5 |
+| Update the view layer | 1,671.1 | 2,940.1 |
+| Finish sky, sea and cameras | 1,860.0 | 3,144.6 |
+
+The first large difference appears in
+`place_fit.work_out` under “streets”, where the planner also builds the garden shapes. In a separate run without Blender,
+the peak went from 322.5 MiB just before the first `extra_pieces.shape` call to 1,040.5 MiB by the start of “water”.
+On main it stayed at 319.9 MiB through that loop.
+
+The shape arrays still held by the plan total 872.9 MiB here against 53.9 MiB on main. Gardens with hedges alone
+account for 825.6 MiB against 10.0 MiB, including 820.9 MiB at Normal detail in this build. These are sums of array
+sizes, separate from the process peaks. No memory changes here. Run `python3 tasks/1031/c/village.py` in a fresh
+Linux Blender Python environment to see the peaks at the planner and scene steps and the five largest groups of shapes.
 
 The 92 extra objects are 70 bins and 22 cabinets. There was no skip in this village. 1020a checked the scene with all 933 loose
 objects at their actual positions and 100 views. No overlap, blocked door, road obstruction or object in water was reported.
@@ -183,12 +209,18 @@ The same two warnings appeared in both builds. Two cars on Church Lane share a p
   Repeated the 18 compatibility checks and the Undo script. The guide built with both sections.
 - The joined planners and maker passed seven catalogue, 16 street, 29 land and ten scene and placement tests.
   Checked all 17 profiles including the default against the street requests and the three fitted models.
-- Local full precheck passed with 178 jobs planned. The cloud workspace can push this repository over Git but cannot read
-  releases or Actions through the GitHub API. One final `[full run]` requested. Its result needs checking on GitHub.
-  No Windows, GPU or live map test here. The train owns version and tour stamps.
 
-**For the lead** after 1031b lands and the full run is green, use `--also 1015c,1015d,1015e,1015f,1015g,1028a,1028b`
-with `task/1031c-gardens-and-streets`. No queue or landing by this worker.
+**Evening follow-up, 31 Dec**
+
+The first full run (52994111789) stopped in precheck for missing test times. Merged main 0.2.752 (`8bf314264`)
+into this branch. The tour and PC check keep their 0.2.750 introductions and the dry stone wall example with age 0.8.
+Regenerated the shared records. Both PC checks passed in Blender 5.2.3 on Linux with CPU renders. The garden check
+found 108 gardens, 45 with a shed. The street and land check found 250 things including 46 cars and 41 lamps.
+The `real_place_pieces` tour stop passed its Go and check test.
+
+**For the lead** check the second full run on `task/1031c-gardens-and-streets`. This workspace permits Git over HTTPS
+but blocks the GitHub Actions and releases APIs. No Windows, GPU or live map test here. The train owns version and tour
+stamps. Once green, use `--also 1015c,1015d,1015e,1015f,1015g,1028a,1028b`. This worker did not queue or merge into main.
 
 **Model and effort** requested GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex and does not expose
 the picker variant or effort. High was appropriate for the geometry and compatibility checks. No subagents.

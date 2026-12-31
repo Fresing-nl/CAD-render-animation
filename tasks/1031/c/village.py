@@ -10,16 +10,18 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 
 import bpy  # noqa: E402
+import numpy as np  # noqa: E402
 import make_test_places as samples  # noqa: E402
 import fresing_render  # noqa: E402
-from fresing_render.blender import make_place, maker_things, world_check as live  # noqa: E402
-from fresing_render.core import place_land, place_street, world_check  # noqa: E402
+from fresing_render.blender import make_place, maker_things, surroundings, world_check as live  # noqa: E402
+from fresing_render.core import extra_pieces, place_land, place_street, world_check  # noqa: E402
 
 
 def measure():
     plans = []
     peaks = {}
     say, put = make_place.Job._say, make_place._put
+    refresh = surroundings.refresh_ground
     phase = "Start"
 
     def mark(name):
@@ -31,11 +33,21 @@ def measure():
         phase = f"Plan {key}"
         say(job, key, share)
 
+    def ground(*args, **kwargs):
+        mark("Before ground refresh")
+        result = refresh(*args, **kwargs)
+        mark("After ground refresh")
+        return result
+
     def building(scene, job):
         mark(phase)
         for words, share in put(scene, job):
             # Each yield follows the work. Keep the last reading for each step.
-            mark(f"Build {words}")
+            # In _after, 0.98 is the first view layer update, before sky and cameras.
+            if words == "Sky, sea and cameras":
+                mark(f"{words} ({share:g})")
+            else:
+                mark(f"Build {words}")
             yield words, share
 
     def record(build):
@@ -50,6 +62,7 @@ def measure():
     maker.place_gardens, maker.place_street, maker.place_land = True, "USUAL", True
     with (patch.object(place_street, "build", record(place_street.build)),
           patch.object(place_land, "build", record(place_land.build)),
+          patch.object(surroundings, "refresh_ground", ground),
           patch.object(make_place.Job, "_say", planning),
           patch.object(make_place, "_put", building)):
         start = time.perf_counter()
@@ -58,12 +71,24 @@ def measure():
         while job.running:
             make_place.step(job)
         assert job.state == "done", job.error
+        elapsed = time.perf_counter() - start
         mark("Done")
         for name, peak in peaks.items():
             print(f"{name}: {peak:.1f} MiB peak so far")
-        print(f"{time.perf_counter() - start:.2f} s, {len(scene.objects)} objects, "
-              f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:.1f} MiB peak, "
+        print(f"{elapsed:.2f} s, {len(scene.objects)} objects, "
+              f"{peaks['Done']:.1f} MiB peak, "
               f"{make_place.TIMES['longest']:.2f} s longest step", flush=True)
+
+    # Array sizes describe the shapes still held by the plan, separate from process peaks.
+    sizes = Counter()
+    for piece in extra_pieces.pieces(job.ready.place.terrain):
+        mesh = job.ready.pieces.get(piece.id)
+        if mesh is not None:
+            key = type(piece).__name__, getattr(piece, "style", "")
+            sizes[key] += sum(a.nbytes for a in vars(mesh).values() if isinstance(a, np.ndarray))
+    print(f"Shape arrays: {sum(sizes.values()) / 2**20:.1f} MiB")
+    for key, size in sizes.most_common(5):
+        print(*key, f"{size / 2**20:.1f} MiB")
 
     # Live reads terrain, water, plants and buildings. Add every loose solid at its actual foot.
     objects = maker_things.objects(scene)
