@@ -1,4 +1,7 @@
 # 0890e5 · Offshore production ship
+**02:45** · All three sizes checked, both crane positions and 90 movement samples clear. The [24 pictures](../../0890_page/e5/README.md) are ready for your look. The lead handles the queue after your OK.
+![The finished ship](stern.jpg) ![Looking along the outside at dusk](evening.jpg)
+
 **02:40** · [All three ships and the close views](../../0890_page/e5/README.md). The reviewer found a missing join at the crane head and checked the repair. Finishing the checks with the crane up and down.
 ![215 m ship](compact.jpg) ![322 m ship](spread.jpg)
 ![Side risers](porch.jpg) ![Crane head and its end frame](pulley.jpg)
