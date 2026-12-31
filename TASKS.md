@@ -840,13 +840,9 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0903d | **Presets, and random over all parts, trucks and vans** (owner 25 Dec) | worker | Opus · Medium | open – after 0903b, c and 0883f | tasks/0903-change-any-part.md |
 | 0904e | **Level crossings that close for a train** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | open – after 0904c, d, and 0629e on `main` | tasks/0904-railway-tracks.md |
 | 0904f2 | **Masts in more detail (his words 30 Dec); beside the track: signals, platforms, buffer stops, fences** – pictures for his OK (owner 25 Dec; 0904f's part 2) | worker | Opus · High | **built, waits for his OK on the pictures** (31 Dec), then one full run and the train | tasks/0904-railway-tracks.md |
-| 0904h | **Turnouts, crossings and track as each part of the world has them** (owner 30 Dec) – pictures for his OK | worker | Opus · Medium | **his yes (31 Dec): goes in with 1036a** – `claude/fervent-wright-qa0m6c` | tasks/0904-railway-tracks.md |
 | 0904i | **Railway bridges and tunnels of many kinds, with what stands on and round them** (owner 30 Dec) – pictures for his OK | worker | Opus · High | **built** (31 Dec) – `claude/kind-babbage-qirxht`; **WAITING FOR YOU:** his OK on the pictures (his page: https://claude.ai/artifact/Q8dyiw1rxKufwoAtTVE6oi), then one full run and the train | tasks/0904-railway-tracks.md |
 | 0905c | **Locomotives and wagons, all kinds** (owner 25 Dec) | worker | Opus · High | split into **0905c1, 0905c2** (lead 28 Dec) | tasks/0905-trains-you-put-together.md |
-| 0905c1 | **Locomotives: heavy electric, diesel, shunter** built; still open: two-way yard loco, an old one | worker | Opus · High | **his yes (31 Dec): goes in with 1036a** – `claude/gifted-gates-abjfkh` | tasks/0905-trains-you-put-together.md |
-| 0905c2 | **Goods wagons, all kinds** – pictures for his OK | worker | Opus · High | **his yes (31 Dec): goes in with 1036a** – `claude/epic-sagan-cjqipb` | tasks/0905-trains-you-put-together.md |
 | 0905d | **Passenger trains, metro, trams** (owner 25 Dec) | worker | Opus · High | split into **0905d1, 0905d2** (lead 28 Dec) | tasks/0905-trains-you-put-together.md |
-| 0905e2 | **Trains drive on the tracks in the app: in three clicks or by hand** – clip for his OK (owner 25 Dec; 0905e's part in the app, a row of its own, as 0905e's goes when the core lands; 0905f, 0907a and 0907d wait for this one) | worker | Opus · High | **his yes (31 Dec): goes in with 1036a** – `claude/gracious-clarke-k68n2l` | tasks/0905-trains-you-put-together.md |
 | 0905f | **Couple, shunt, load and unload, doors, pantograph** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | open – after 0905e2 (that after 0904c); brief later (lead) | tasks/0905-trains-you-put-together.md |
 | 0905h | **Metro and trams: an inside to render in, and what drives them** (owner 30 Dec) – pictures for his OK | worker | Opus · High | **waits for the owner's OK** – pictures ready (31 Dec): [page](https://claude.ai/artifact/PAvwGKygF93rPvg7unXZ7h), branch `claude/kind-hopper-8zh00t`; no full run yet; goes in after 1019c | tasks/0905-trains-you-put-together.md |
 | 0906b | **"Railways" in Real place** – pictures for his OK (owner 25 Dec) | worker | Opus · Medium | **built, read: good; goes in with 1031b** (31 Dec) – his OK on the pictures is still open – `claude/happy-carson-hpsg2t` | tasks/0906-real-railways-from-the-map.md |
@@ -985,7 +981,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1035m | **Other special buildings: castle, station hall, stadium, museum …** – pictures for his OK | – | – | waits: 1035l, 1018y3; brief later (lead) (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035n | **Landmarks from recipes: the first twelve** (owner 31 Dec) – pictures for his OK | – | – | waits: his pick on 1035p; 1035e, k; brief later (lead) (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035z | **All of 1035 in Real place, with ticks; six places measured** – pictures for his OK | – | – | waits: 1035a – l, 1020i, k, l; brief later (lead) (31 Dec) | tasks/1035-the-whole-world.md |
-| 1036a | **His yes, joined: railways** (0904h, 0905c1, c2, e2) | second AI | GPT-6.3 Astra · High | **running** (second AI) – `task/1036a-railways` | tasks/1036-his-yes-of-31-december.md |
 | 1036b | **His yes, joined: truck bodies, fire trucks, truck cranes, buses** (0893b, 0894d, 0897a, 0888g) | second AI | GPT-6.3 Astra · High | **open – can start** (from 1019c’s green branch, or `main` when it has landed) (31 Dec) | tasks/1036-his-yes-of-31-december.md |
 | 1036c | **His yes, joined: driving over bumps, crane onto the site, track tensioner, trailer moves** (0847d, f, 0922c, 0884j) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1036-his-yes-of-31-december.md |
 | 1036d | **His yes, joined: telehandlers and platforms, ship manoeuvres** (0891d, 0843c) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (31 Dec) | tasks/1036-his-yes-of-31-december.md |
@@ -1098,6 +1093,11 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1036a | **Railways in one** – regional tracks, locomotives, wagons and train journeys together · tasks/1036-his-yes-of-31-december.md | train |
+| 0904h | **Regional railway tracks, turnouts and crossings** – nine looks and eight more kinds of track · tasks/0904-railway-tracks.md | train |
+| 0905c1 | **Three detailed locomotives** – heavy electric, diesel and shunter. Two-way yard locomotive and old locomotive still open · tasks/0905-trains-you-put-together.md | train |
+| 0905c2 | **Seventeen goods wagons** – open, hopper, tank, coil, flat and closed · tasks/0905-trains-you-put-together.md | train |
+| 0905e2 | **Trains drive on tracks in the app** – send a train in three clicks or drive it by hand · tasks/0905-trains-you-put-together.md | train |
 | 1035q | **The map is asked for more: building parts, waterfalls, locks, cliffs, steps** – core; tasks/1035-the-whole-world.md | 0.2.751 |
 | 1018x | **No two alike beside one another** – street and square planning, with before and after counts · tasks/1018-buildings-of-every-kind.md | 0.2.751 |
 | 1018u | **Fifteen styles and their core in one, older faults mended**; tasks/1018-buildings-of-every-kind.md | 0.2.750 |

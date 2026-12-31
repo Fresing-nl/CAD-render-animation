@@ -289,12 +289,15 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | how far can a joint go before it hits something | #joint-limits |
 | cross section of the ground, cutaway of the soil, look under the ground, inside the trench, burial depth, depth of burial, how deep is the cable, how deep the cable lies, show the depth of the cable, cable in the ground, underground, depth line, depth scale | #look-into-the-ground |
 | soil layers, strata, ground layers, earth layers, ground water, water table, geology | #look-into-the-ground-layers |
+| change the colours of the marks in the ground | #look-into-the-ground-marks |
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
 | spmt, modular transporter, self-propelled, transporter, heavy haul, move a ship section, many wheels, axle lines, load-out, load onto a barge | #heavy-transporters |
 | car, truck, lorry, van, trailer | #add-vehicles |
 | side door, truck door, truck window, serving hatch, awning, market truck, sliding door of a truck | #truck-doors |
 | put a trailer behind my truck, how wide a road does a truck with a trailer need, truck with a trailer, truck and trailer, semi-trailer truck, articulated lorry, artic, tractor unit, change the trailer, hang a trailer on, combination, turning circle of a truck, oplegger, vrachtwagen met oplegger, Sattelzug, Auflieger | #truck-and-trailer |
 | put a train together, make a goods train, add a wagon to a train, random train, container train, ready-made train, put a train on the track, locomotive with wagons, railway wagons in a yard, freight train, passenger train, trein samenstellen, goederentrein, wagons, Zug zusammenstellen, Güterzug, Rangierbahnhof | #trains |
+| train, goods train, locomotive, animate a train, train animation, trein, Zug, bogies turn, set the points, turnout position | #train-drive |
+| gantry crane on rails, portal crane on rails, rail crane, machine on rails, kraan op rails, Kran auf Schienen | #train-own |
 | save my own truck, my own vehicle, keep a vehicle, save as mine, vehicle library, ready-made truck, frvehicle | #own-vehicles |
 | traffic, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
 | why is the sand wet, wet sand, surf, breaking waves, breakers, swash, wash, waves on the shore, waves run up, branding, nat zand, golven op het strand | #beach-waves |

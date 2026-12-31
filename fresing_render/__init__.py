@@ -189,12 +189,16 @@ def register():
     vehicle_drive.register()                 # task 0847g: its wheels turn and steer on a drive (after the ride's hook)
     from .blender import vehicle_combos
     vehicle_combos.register()                # task 0884c: what hangs behind it comes along (the last hook of a drive)
+    from .blender import rail_drive
+    rail_drive.register()                    # task 0905e2: a train is no ground, it is carried by a film
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
     from .blender import cable_run
     from .blender import run_dots
     run_dots.register()
     cable_run.register()                     # task 0879b: a cable run's line is a drive, its pit and marks go into the live ground
+    from .blender import rail_drive_view
+    rail_drive_view.register()               # task 0905e2: the ways of trains
     from .blender import ops_vehicles
     ops_vehicles.register()                  # task 0836g: the page's colours and dirt
     from .blender import ops_parts, parts_arrows
@@ -705,8 +709,12 @@ def unregister():
     from .blender import run_dots
     run_dots.unregister()
     cable_run.unregister()                   # task 0879b
+    from .blender import rail_drive_view
+    rail_drive_view.unregister()             # task 0905e2
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
+    from .blender import rail_drive
+    rail_drive.unregister()                  # task 0905e2
     from .blender import cable_lift
     cable_lift.unregister()                  # task 0870d
     from .blender import vehicle_combos

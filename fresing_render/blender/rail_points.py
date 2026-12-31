@@ -365,7 +365,17 @@ def key(scene, node: str, drive: int, keys, clear: bool = True) -> int:
     return len(keys)
 
 
-def ride_keys(scene, trips) -> list:
+BEFORE = "fr_rail_before_drive"    # the position before Build, put back at Stop
+
+
+def clear_ride(scene) -> None:
+    for ob in objects(scene).values():
+        if BEFORE in ob:
+            _write(ob, ob[BEFORE])
+            del ob[BEFORE]
+
+
+def ride_keys(scene, trips, *, building: bool = False) -> list:
     """What the trains' trips ask of the turnouts, turntables and traversers, as keys; the keys these had go, the others stay as they are.
     ``trips`` = [(ride, second of it -> frame)]: **all trains of the film at once** – one trip alone does not know that another train still
     stands on the blades. Returns what the user should know, in words (two trains in the same place)."""
@@ -376,6 +386,13 @@ def ride_keys(scene, trips) -> list:
     keys, words = RM.together(w, trips, {node: places(ob) for (node, _d), ob in have.items() if is_bridge(ob)})
     for (node, drive), rows in keys.items():
         if (node, drive) in have:
+            if building:
+                # The Build owns these keys. Keep a hand-keyed action for Stop, also on a joint.
+                from . import animation
+                ob = have[node, drive]
+                j = joint_of(scene, ob)
+                ob[BEFORE] = value(scene, node, drive)
+                animation._channelbag(j.motion if j is not None else ob, "OBJECT")
             key(scene, node, drive, rows)
     return words
 

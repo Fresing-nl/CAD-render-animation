@@ -43,13 +43,13 @@ def _faces(root) -> tuple:
     return tuple((M @ Matrix.Translation((x, 0.0, 0.0))).translation for x in (long, -long))
 
 
-def those(scene, root) -> list:
-    """The train this vehicle stands in, front to rear; [root] when it stands alone."""
+def those(scene, root, *, available=None) -> list:
+    """The train this vehicle stands in, front to rear. Motion excludes vehicles already driving."""
     m = mark(root)
     if m is None or SP.design_of(B.spec(root)) is None:
         return [root]
     by: dict = {}
-    for o in B.vehicles(scene):
+    for o in B.vehicles(scene) if available is None else available:
         q = mark(o)
         if q is not None and q[0] == m[0] and SP.design_of(B.spec(o)) is not None:
             by.setdefault(q[1], []).append(o)
