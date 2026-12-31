@@ -134,7 +134,7 @@ def wheel(m, v):
     lug = [(.52, 1.00), (.34, .68), (.10, .34), (-.24, -.04), (.12, -.04), (.60, .42), (.90, 1.00)]
     other = [(u + .5, -y) for u, y in lug[::-1]]
     if m.close:
-        m.add(K.tyre(R, w, rim, [(lug, 0), (other, 0)], 17, R * .062, crown=.09, n=44))
+        m.add(K.tyre(R, w, rim, [(lug, 0), (other, 0)], 17, R * .062, crown=.09, n=40))
     elif m.near:
         t = K.tyre(R, w, rim, [([(.40, .92), (-.10, .0), (.30, .0), (.80, .92)], 0), ([(1.30, -.92), (.80, .0), (.40, .0), (.90, -.92)], 0)], 15, R * .062, crown=.09, n=28)
         m.add(t)
@@ -278,7 +278,7 @@ def deck(m, v):
     signs(m, [(f"FR {v.count}", .095, (-.80, s * hw, .076), (0, s, 0)) for s in BOTH] + [("load", .090, (x0 + .75, s * hw, .076), (0, s, 0)) for s in BOTH])
 
 
-@drawn("arm", limits=(14900, 4000, 240))
+@drawn("arm", limits=(20000, 4000, 240))
 def deck_out(m, v):
     """An end that slides out, 0 = the middle of the platform's front edge at the floor; ``part`` 2 = the rear one, turned round."""
     hw, L, zf = v.wide / 2, v.ahead + C.TAIL, .034
