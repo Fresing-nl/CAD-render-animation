@@ -96,10 +96,12 @@ def test_one_click_makes_the_hall_with_its_crane(sc):
     assert hook.z == pytest.approx(hi[2] + MC.PLACE_ABOVE, abs=0.02)
     assert (hook.x, hook.y) == pytest.approx(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2), abs=0.02)
     lm.position = 0.0
-    # the cut-away: walls and contents, never a floor or the yard (F5), never the crane
-    cut = {ob.name for ob in bpy.data.objects if BG.CUT_R in ob or "fr_cut_r" in ob} - {SB.root_object().name}
-    assert obs["wall wAB"].name in cut and obs["roof r1"].name in cut and "FR Workshop: contents" in cut
-    assert not any(obs[n].name in cut for n in obs if n.startswith(BG.NEVER_CUT)) and "FR Workshop: yard" not in cut
+    # the doll's house (tests/test_bg_workshop_view.py): walls and roof, never a floor or the yard (F5), never the crane
+    from fresing_render.blender import bg_workshop_view as VIEW
+    cut = {ob.name for ob in bpy.data.objects if any(ob.get(VIEW.V, ()))}
+    assert obs["wall wAB"].name in cut and obs["roof r1"].name in cut and "FR Workshop: contents back" in cut
+    assert not any(obs[n].name in cut for n in obs if n.startswith(VIEW.NEVER))
+    assert not cut & {"FR Workshop: yard", "FR Workshop: land", "FR Workshop: contents"}
     assert not any(ob.name in cut for c in croot.users_collection for ob in c.objects)
     # nothing is made again when nothing changed
     from fresing_render.blender import world
@@ -143,7 +145,7 @@ def test_a_hall_changed_in_the_maker_stays(sc):
     s.background = "SKY"
     assert MW.state(sc).workshop == text and list(MC.roots(sc)) == ["k1"] and len(s.lead_motions) == 1
     assert not any(ob.name.startswith("FR Workshop:") for ob in SB._objects(sc))      # (the open ground has trees)
-    assert not any(BG.CUT_R in ob for ob in MW.objects(sc).values())
+    assert not any(k in ob for ob in MW.objects(sc).values() for k in ("fr_hall_c", "fr_hall_v"))
     s.background = KIND                                                      # and it is still his when it comes back
     assert MW.state(sc).workshop == text and BG.line(sc) == BG.CHANGED
 
@@ -166,7 +168,7 @@ def test_the_users_own_workshop_stays_and_gets_a_crane(sc, crane):
     assert (MW.state(sc).workshop == text) == crane and len(sc.fresing.lead_motions) == (0 if crane else 1)
     kinds = {ob[SB.TAG]: len(ob.data.vertices) for ob in SB._objects(sc)}
     assert kinds["contents"] > 0 and kinds["yard"] == 0
-    assert not any(BG.CUT_R in ob for ob in MW.objects(sc).values())
+    assert not any(k in ob for ob in MW.objects(sc).values() for k in ("fr_hall_c", "fr_hall_v"))
     sc.fresing.background = "COLOR"
     assert MW.has_workshop(sc) and len(MC.roots(sc)) == 1                    # it is his: it stays
 
@@ -291,8 +293,10 @@ def test_a_look_picked_in_the_maker_is_cut_too(sc):
     sc.fresing.background = KIND
 
     def bare():
-        return [m.name for ob in BG._hall_objects(sc) for m in ob.data.materials if m and BG.GROUP not in m.node_tree.nodes]
-    assert BG._hall_objects(sc) and bare() == []
+        return [m.name for ob in cut for m in ob.data.materials if m and VIEW.GROUP not in m.node_tree.nodes]
+    from fresing_render.blender import bg_workshop_view as VIEW
+    cut = [ob for ob in bpy.data.objects if any(ob.get(VIEW.V, ())) and ob.type == "MESH"]
+    assert len(cut) > 15 and bare() == []
     maker_looks.set_weather(sc, "old")
     assert bare() == [] and core.touched(MW.get(sc)) is False
 
