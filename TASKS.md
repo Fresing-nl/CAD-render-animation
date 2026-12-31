@@ -949,7 +949,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018f | **The step Buildings on the Outdoor tab** (0755 B5) | worker | Opus · Medium | open – after 1018d, e; brief later (lead) | tasks/1018-buildings-of-every-kind.md |
 | 1018g | **Styles in five lots, side by side** – a page each for his OK | worker | Opus · Medium | **goes on as 1018g1 – g5** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018g1 | **Styles: Dutch seventies, Dutch today, British brick terrace** – pictures for his OK | second AI | GPT-6.3 Astra · Medium | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
-| 1018g2 | **Styles: Italian old town made better, Andalusian, Portuguese tiles** – pictures for his OK | second AI | GPT-6.3 Astra · Medium | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
+| 1018g2 | **Styles: Italian old town made better, Andalusian, Portuguese tiles** – pictures for his OK | second AI | GPT-6.3 Astra · Medium | **built, shared drawing faults open, for lead review** (31 Dec) – `task/1018g2-southern-streets` | tasks/1018-buildings-of-every-kind.md |
 | 1018g3 | **Styles: office slab, office of today, flats of the sixties** – pictures for his OK | second AI | GPT-6.3 Astra · Medium | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018g4 | **Styles: round silos, open shed, lighthouse** – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018g5 | **Styles: sheet warehouse, port office, tank farm** – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |

@@ -304,6 +304,16 @@ First, in the first third: the words in `BUILDING-API.md` on `main` (`[skip ci]`
 
 ## Reports
 
+### 1018g2 – Southern streets
+
+**For lead review, hold the queue.** [18 pictures with reference links](1018_page/g2/README.md) · [progress](1018/g2/PROGRESS.md) · [shared faults, reproduction and requests for 1018t](1018/styles/WANTED-g2.md). Branch `task/1018g2-southern-streets` from the combined 1018q and 1018c base `b36b9ed75`. No version or app controls.
+
+- **Built** — Tuscan rows with an occasional high light, a balcony over the entrance and short top windows. Andalusian rows of two or three floors, shops up to four, 35 cm ledges and an occasional square glazed bay. Porto houses with three files above a side entrance or shop, 50 cm balcony and six tiled fronts in ten by weight. The available tile material still gives staggered courses. The long rail and square repeat need shared work.
+- **Pictures** — Read the 44 linked photos. The independent photo checker found conspicuous cooling units in Italy, washing covering the Spanish rails and brick-like tiles in Portugal. Reduced units and washing, used ornate rails above Spanish shops, lightened Porto stone and removed home awnings. Blender 5.2.3 CPU renders use 1018b finishes from `365d2ca72` locally. Twenty buildings per street. No reference photos copied.
+- **Checks** — Local precheck passed. The first building suite had 600 passes and three failures. Focused rerun after changes, 92 passed, two failed. All 15 g2 tests passed, including the revised shop eaves and school plinth. The remaining 1018c sample failures are British flats 3001 (rail back) and shop 7001 (board on timber). Both reproduce unchanged on the base. Adding ids changes the seeds selected by that test. A trial with four-storey Andalusian rows exposed an upper door returning after a hand edit. The lower residential range avoids that case. The same issue remains reproducible with a shop and needs a core fix. Against the starting revision 114 plain, Dutch and British examples and their growth matched byte for byte. Of 44 stored examples only Italian row 217, shop 217 and the custom shop changed.
+- **Stress** — 500 per style, half skew plots and half attached, with growth. All 1,500 passed core and growth checks. All 4,500 block, light and full drawings passed the triangle, finite coordinate, face count and missing piece checks. The independent 1018c judge, rotating levels at 150 rays, still flagged **201 of 1,500 houses** (47 Italian, 94 Andalusian, 60 Portuguese). It found visible backs, especially light rails, coincident surfaces and chimney clashes. Using flush plinths and simple surrounds reduced Italian cases from 77 to 47. Shared fixes remain outside g2.
+- **Run** — One final `[full run]` requested. This environment allows selected Git repositories over HTTPS and blocks the Actions API, so no remote verdict claimed. No queue or merge. The brief names GPT-6.3 Astra · Medium. The session identifies GPT-6 Codex without a verifiable picker label or effort. Medium suits the data work. The cross-style drawing failures need a separate geometry pass.
+
 ### 1018a – the core (30 Dec 2026)
 
 **What there is now.** Pure Python, nothing in the app yet (no button, no version). The note for 1018b – g: `tasks/1018/BUILDING-API.md`.
