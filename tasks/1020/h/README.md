@@ -14,6 +14,10 @@ The two rows of trees and the ditches follow the road. Look left of the road for
 
 The map gives the ground use and the bank. The warehouses, tanks, ship and cranes are guesses. Look for the opening under the boom and the reflection of the hull.
 
+[Watch the camera turn around the quay (MP4, 12 seconds)](harbour.mp4)
+
+The camera follows a 76° arc 80 m above the basin and apron. The ship, buildings and cranes stay in their places. Look for how the gaps between the uprights change. The low sample count leaves some shimmer on the water and fine lines.
+
 ## The three most frequent problems in the study
 
 The study ranked problems across 72 views. These are one example each of the top three, looking north from 280 m inside the edge with a 60° horizontal view.

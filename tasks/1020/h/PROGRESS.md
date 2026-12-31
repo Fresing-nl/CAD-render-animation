@@ -1,5 +1,9 @@
 # 1020h – The far land, round 2
 
+**31 Dec · 18:14 UTC** · [Turn around the harbour](harbour.mp4). All 88 local tests passed across the runs. The ten difficult maps stayed within the limit.
+Next, repeat the timing in shorter turns, then send the report and code together for the full check.
+![The same ship and three cranes from five directions](harbour.jpg)
+
 **31 Dec · 18:03 UTC** · [The flight](crossing.mp4) crosses the edge both ways. The lines carry on. The shadows still change at the joint.
 Next, finish the Heavy check and record the limits in the report.
 ![Three frames in each direction](flight.jpg)
