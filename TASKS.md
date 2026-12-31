@@ -929,7 +929,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018v1 | **How many kinds are there really: windows, doors, roofs** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (31 Dec), its conclusions read by the lead → 1018w1 – w5, x – `tasks/1018/variety/v1.md` | tasks/1018-buildings-of-every-kind.md |
 | 1018v2 | **How many kinds are there really: walls, shops, terraces, looks** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (31 Dec), its conclusions read by the lead → 1018w1 – w5, x – `tasks/1018/variety/v2.md` | tasks/1018-buildings-of-every-kind.md |
 | 1018w | **More kinds, more detail, in five parts (w1 – w5)** – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1018u READY; brief complete (31 Dec) | tasks/1018-buildings-of-every-kind.md |
-| 1018x | **No two alike beside one another: windows, doors, fences, terraces, over 30 m** | second AI | GPT-6.3 Astra · High | waits: 1018u READY; brief 31 Dec | tasks/1018-buildings-of-every-kind.md |
 | 1018u | **Fifteen styles and their core in one, older faults mended** | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1019p | **Under the truck: does every line go somewhere, does every part do its work? The reading** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec): `tasks/1019/REF-connections.md` | tasks/1019-under-the-truck-as-in-real-life.md |
 | 1019a | **Under the truck, everything is connected and works as in real life** (owner 30 Dec) – pictures and clip for his OK | worker | Opus · High | open – after 0896a and 0896b on `main`, and 1019p's file | tasks/1019-under-the-truck-as-in-real-life.md |
@@ -1071,6 +1070,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1018x | **No two alike beside one another** – street and square planning, with before and after counts · tasks/1018-buildings-of-every-kind.md | train |
 | 0979 | **What the game trial found in the vehicles**: doors into the cab, steering wheels, two doors with one name, the mixer's axes, a rim inside out; tasks/0976-a-lot-for-the-second-ai.md | 0.2.746 |
 | 1023h | **The knuckle boom's cylinder goes round the outer boom** (1023b); tasks/1023-a-built-thing-checks-itself.md | 0.2.746 |
 | 1005 | **The guide in one piece** (0995 a – j together, both searches); tasks/1005-the-guide-in-one-piece.md | 0.2.746 |

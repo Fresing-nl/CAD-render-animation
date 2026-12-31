@@ -294,6 +294,34 @@ Both readings end with the same rule (v1 "A repeat rule with a real 30 m boundar
 5. Report: v1's and v2's tables again, before and after.
 "READY FOR THE LEAD: 1018x".
 
+## Report 1018x · 31 Dec 2026
+
+**Result.** Across five walks of 200 houses, matching front pairs under 30 m fell from **529 to 13**. All 13 are on the plain street. Next-door matches fell from **651 to zero for entrances** and **483 to zero for fences**. An entrance includes the cover above it. A common leaf, pane or rail still occurs often.
+
+[The same eight houses before and after, above and at dusk](1018/x/PROGRESS.md) · [v1 and v2 tables, both passes](1018/x/COUNTS.md) · [Each remaining pair with places, distance and reason](1018/x/REPEATS.md) · [How to plan a place](1018/BUILDING-API.md#6a-plan-new-fronts-before-drawing-1018x)
+
+The figures below give pairs before → after. Next door means consecutive houses on the same pavement. Windows count separately on each storey. The shared column counts deliberate matches over all layers in the longer walk. Those matches stay out of the three neighbour columns.
+
+|Walk|Whole fronts under 30 m, first 40|Whole fronts under 30 m, first 200|Windows next door, 200|Entrances next door, 200|Fences next door, 200|Shared, 200|
+|---|---:|---:|---:|---:|---:|---:|
+|Dutch 1930s rows|29 → 0|187 → 0|8 → 2|187 → 0|188 → 0|393|
+|British 1930s semis|0 → 0|1 → 0|64 → 63|168 → 0|148 → 0|296|
+|Italian old town|0 → 0|0 → 0|167 → 18|70 → 0|0 → 0|0|
+|Plain rows|51 → 1|341 → 13|56 → 56|182 → 0|134 → 0|580|
+|Mixed shop walk|0 → 0|0 → 0|50 → 34|44 → 0|13 → 0|0|
+
+**What still needs shapes.** There are 1,269 deliberate layer matches. Of the 339 other remaining next-door matches, 173 are window groups, 108 roofs, 18 balconies, 18 rails, 14 shop groups and 8 bays. Each has one compatible construction in the current selection. Even the first 40 mixed fronts have five window matches, all at the plain houses 1030–1034. Give those houses a second compatible window division first. For the whole front, the plain row beginning at 0 m has no fences and three entrance treatments. The front at 3.08 m repeats at 21.52 m. More distinct entrances would help there. The search revisits up to five choices with 64 trials per repair. A remaining match records what this search could find, without claiming a global minimum.
+
+**What the drawing shows.** The combined 1018u output is the baseline. Its inventory differs in places from the earlier separate j–n readings. Across v1 the drawn sets of openings rose from 70 to 83, with the same nine ordinary window divisions and seven door leaves. The v2 sample still has terraces on 22 fronts and only one furniture design. In a separate run of six identical occupied Dutch shops, the display and door trade ends on a clear two-bay wall where the style allows either end. All six still draw occupied terraces, alternating sides after a file round trip. This changes their position. It adds no furniture or pavement. No new shapes, renderer changes or camera choices.
+
+**Where it happens.** On `task/1018x-no-twins` from 1018u `f1dd1c527`, rows, streets and closed blocks settle first. The planner compares the front centres in plan, including opposite sides and corners. It keeps existing shared construction, fixed plots and hand edits, and records the chosen words and layout in the building. A rounded door with an existing top light counts once even if two style words describe it. For separate roads and real-place squares the caller gives `plan_area` the connected plots and crossing pavements before splitting them for display. An extension needs accepted neighbours as fixed context. Loading an existing house does no planning. No user control or guide step changed.
+
+**Time and compatibility.** 10,058 houses took 23.02 s on 1018u and 20.77 s here, **0.90×** against the 1.10× limit. Python 3.13 on Linux, Xeon Platinum 8573C, generation and planning before drawing. Use 25 two-sided straight streets of 1,700 m, 80 m apart, numbers 1018–1042, cycling the four v1 styles and kinds. A shared design reuses the first footprint of each hand for the siting pass. Each final house is built separately. With planning off, all 1,000 sample building records matched the base.
+
+**Checks.** The building and style run passed 488 tests. After the final comparison and replay changes, 341 focused tests passed. All 15 planner tests passed separately, including the added square-boundary case on irregular outlines. The original eight-house piece reuse test now exercises its original uniform row with planning off. A planned row has 18 distinct pieces in 68 placements at eight houses, up from 16 pieces. The planned case uses twelve houses and the same two sharing thresholds. Local full-run precheck passed with the release lookup unavailable. One GitHub `[full run]` requested for the finished branch. The Actions result is unverified here. Only the running line went to main. No queue entry or merge.
+
+**Model and effort.** The brief specified GPT-6.3 Astra · High. The runtime identifies itself as GPT-6 Codex and does not expose the picker name or effort. High was appropriate for comparing generated and drawn shapes, checking seams and timing the larger sample. One session, no subagents.
+
 # 1018u – Fifteen styles and their core in one (31 Dec, lead)
 
 **Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018u-styles-in-one`, from `task/1018r-list-is-picture` (it is on `main` by the time you are done: merge `main` last) · every push `[skip ci]`, only the last one `[full run]` instead · `--no-version` · **queued by the lead after his OK on the pictures of g1 – g5**

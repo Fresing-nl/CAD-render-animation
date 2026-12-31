@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 from copy import deepcopy
+from itertools import product
 
 from . import building as B
 from . import building_kinds as K
@@ -495,6 +496,37 @@ def _openings(b: Building, s: dict, r: Rng) -> None:
         else:
             w = size(o["w"], a)
         b.openings[ch] = Opening(o["kind"], w, size(o["h"], c), size(o["sill"], d), share, words)
+
+
+def shop_ends(b):
+    """Can the front door and display trade places? Only the explicit
+    'end' rule, on a clear two-bay wall with no dependent layout or edits."""
+    if (b.kind != "shop" or len(b.parts) != 1 or b.edits or b.things or b.dropped or
+            "layout" in b.details or "growth" in b.more or b.made.get("given")):
+        return False
+    p = b.parts[0]
+    if not p.walls or not p.walls[0].rows or p.walls[0].rows[0] not in ("DS", "SD"):
+        return False
+    rules = K.spec(b.kind, *ST._style_of(b))["rows"]
+    return (any(r.get("on") == "main" and r.get("rows") == "ground" and r.get("put") == "D"
+                and r.get("at") == "end" and r.get("over") == "S" for r in rules)
+            and not any(r.get("at") in ("door", "beside door") for r in rules))
+
+
+def shape_choices(src, words, keys):
+    """Only draws the style actually offers, with the generated choice first."""
+    variants = {}
+    for key in keys:
+        v = src.get(key)
+        if isinstance(v, dict) and words.get(key) in v:
+            values = [x for x in v if v[x] > 0 and x != words[key]]
+        elif isinstance(v, list) and key in ("leaves", "bars", "bars_across"):
+            values = [x for x in range(math.ceil(v[0]), math.floor(v[1])+1) if x != words[key]]
+        else:
+            continue
+        if values:
+            variants[key] = [words[key], *values]
+    return [dict(zip(variants, vs)) for vs in product(*variants.values())] if variants else []
 
 
 def _fit(b: Building, p: Part, f: _Fronts, s: dict) -> None:
@@ -1692,6 +1724,19 @@ def _of(b: Building, number: int, design, style: str, kind: str, fixed: dict, ve
         o, ys = plot["outline"], plot["yards"]
     new = _make(kind, number, style, o if given else None, ys if given else (), plot.get("fronts", m.get("fronts")) or None, beside_it, fixed, design,
                 m.get("avoid", ()), stand, rules, version, m.get("mirror", False), ground)
+    # Settling another party wall must not repaint the street's chosen front.
+    # An old house with no plan follows the original generation path.
+    same_plan = (m.get("planned") and number == m["number"] and design == m.get("design")
+                 and (style, kind, version) == (b.style, b.kind, m["style_version"]) and fixed == m.get("fixed", {}))
+    if same_plan:
+        for ch, opening in new.openings.items():
+            if ch in b.openings:
+                opening.words.update(b.openings[ch].words)
+        new.details.update({k: v for k, v in b.details.items() if k in ST.DETAIL_WORDS})
+        if m.get("shop_end") and shop_ends(new):
+            new.parts[0].walls[0].rows[0] = b.parts[0].walls[0].rows[0]
+            new.made["shop_end"] = True
+        new.made["planned"] = True
     if m.get("pair") and K.spec(kind, style, version)["chimneys"]["at"] == "shared":
         shared_stack(new)
     for k in ("stay", "beside"):
@@ -1699,7 +1744,7 @@ def _of(b: Building, number: int, design, style: str, kind: str, fixed: dict, ve
             new.made[k] = True
     new.at, new.turn, new.level = list(b.at), b.turn, b.level
     new.plot = {**new.plot, **{k: v for k, v in b.plot.items() if k not in ("front", "fence")}}
-    if m.get("stay"):
+    if m.get("stay") or same_plan:
         new.plot = dict(b.plot)
     new.more = dict(b.more)
     return new

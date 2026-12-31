@@ -22,6 +22,7 @@ from . import building_gen as G
 from . import building_kinds as K
 from . import building_shape as S
 from . import building_styles as ST
+from . import building_twins as T
 from .building import BuildingError
 from .workshop_gen import Rng
 
@@ -34,6 +35,25 @@ MOST = 400                            # buildings of one street
 class Street:
     buildings: list = field(default_factory=list)
     left_out: list = field(default_factory=list)          # sentences
+    repeats: list = field(default_factory=list)
+    runs: list = field(default_factory=list)              # each pavement in walking order
+
+
+def plan_area(streets=(), tiles=(), *, runs=(), fixed=(), groups=()):
+    """Plan a connected place once, after siting and before splitting for display.
+    Give streets built with plan=False. Map tiles hold the actual buildings.
+    Runs can span tiles or join the ends of two separate roads.
+    """
+    buildings = {}
+    walks = list(runs)
+    for road in streets:
+        walks.extend(road.runs)
+        buildings.update((id(b), b) for b in road.buildings)
+    for tile in tiles:
+        buildings.update((id(b), b) for b in tile)
+    fixed = list(fixed)
+    buildings.update((id(b), b) for b in fixed)
+    return T.plan(buildings.values(), runs=walks, fixed=fixed, groups=groups)
 
 
 def own_number(number: int, k: int) -> int:
@@ -73,7 +93,7 @@ def _shapes(b, dx: float) -> list:
 
 
 def row(number: int, kind: str = "row", style: str = "", count: int = 0, fixed: dict | None = None, at=(0.0, 0.0),
-        turn: float = 0.0, level: float = 0.0, width: float = 0.0, avoid=(), before=(), after=()) -> list:
+        turn: float = 0.0, level: float = 0.0, width: float = 0.0, avoid=(), before=(), after=(), *, plan=True, repeats=None) -> list:
     """The houses of one row from left to right, seen from the street. ``count`` 0 = as many as the kind has; ``width`` =
     the room there is (fewer houses, never narrower ones; [] = not one fits). ``before`` / ``after`` = outlines at its ends,
     in the row's frame. A kind without shared walls gives one building."""
@@ -96,8 +116,14 @@ def row(number: int, kind: str = "row", style: str = "", count: int = 0, fixed: 
     for k in range(count):
         n = own_number(number, k)
         turned = bool(s["mirror"]) and k % 2 == 1
-        b = G.make(kind, n, style, fixed=fixed, design=number if alike else None, avoid=() if alike and k else tuple(looks),
-                   mirror=turned)
+        # Only the footprint and eaves are needed in this pass. A shared
+        # design has one of each hand. The second pass still makes every
+        # dwelling with its own number, care, openings and neighbours.
+        if alike and k >= 2:
+            b = first[int(turned)][0]
+        else:
+            b = G.make(kind, n, style, fixed=fixed, design=number if alike else None,
+                       avoid=() if alike and k else tuple(looks), mirror=turned)
         w = _width(b)
         if width and x + w > width + 1e-6:
             break
@@ -111,7 +137,7 @@ def row(number: int, kind: str = "row", style: str = "", count: int = 0, fixed: 
         near = [q for j in (k - 1, k + 1) if 0 <= j < len(first) for q in _shapes(first[j][0], first[j][1])]
         around = [([(a - x, c) for a, c in q], h) for q, h in near] + \
                  [([(a - x, c) for a, c in q], 0.0) for q in (*before, *after)]
-        if around:
+        if around or alike and k >= 2:
             b = G.make(kind, n, style, fixed=fixed, design=number if alike else None, avoid=() if alike and k else keep,
                        walls_near=G.near(*G.whole(b), around), mirror=turned)
         b.at = [round(v, 3) for v in S.in_world([(x, 0.0)], at, turn)[0]]
@@ -124,6 +150,10 @@ def row(number: int, kind: str = "row", style: str = "", count: int = 0, fixed: 
             if abs(B.eaves(p) - B.eaves(q)) < .01:
                 G.shared_stack(b)
         out.append(b)
+    if plan and len(out) > 1:
+        found = T.plan(out, runs=[out])
+        if repeats is not None:
+            repeats.extend(found)
     return out
 
 
@@ -169,7 +199,7 @@ def choose_styles(number: int, styles, kinds: dict, place: str = "", year: int =
 
 
 def street(path, number: int, kinds=None, styles=None, width: float = 9.0, sides=(1, -1), place: str = "", year: int = 0,
-           setting: str = "", clear=(), fixed: dict | None = None, levels=None) -> Street:
+           setting: str = "", clear=(), fixed: dict | None = None, levels=None, *, plan=True) -> Street:
     """Buildings along a road: ``path`` = its middle line, ``width`` = from one plot to the other (road and pavements).
     ``sides`` 1 = left of the path, -1 = right. ``kinds`` and ``styles`` = names with their shares (no styles: what fits the
     place, year and setting). ``clear`` = outlines nothing may stand on. ``levels(x, y)`` = the ground's height."""
@@ -194,7 +224,9 @@ def street(path, number: int, kinds=None, styles=None, width: float = 9.0, sides
     count = 0
     wide = max((G._pair(K.spec(k, i).get("w", 10.0))[1] for k in kinds for i, _v in mix if k in K.kinds(i)), default=10.0)
     pieces = _stretches(pts, min(4.0, 1.0 + (wide + 10.0) ** 2 / 640))      # long enough for the widest house in a bend of 80 m
-    for side in sides:
+    runs = []
+    for side in sorted(sides, reverse=True):
+        runs.append([])
         r = Rng(number, f"building/street side {side}")
         avoid: set = set()
         back = {}                                                # one building line for a kind, along the whole side
@@ -215,7 +247,7 @@ def street(path, number: int, kinds=None, styles=None, width: float = 9.0, sides
                 spec = K.spec(kind, style)
                 gap = G._between(r, spec["gap"])
                 own = own_number(number, 1000 * (2 if side > 0 else 1) + count)
-                group = row(own, kind, style, fixed=fixed, width=long - s, avoid=avoid)
+                group = row(own, kind, style, fixed=fixed, width=long - s, avoid=avoid, plan=False)
                 if not group:
                     s += 2.0
                     if tries > 60:
@@ -231,6 +263,8 @@ def street(path, number: int, kinds=None, styles=None, width: float = 9.0, sides
                 if got is None:
                     s += 2.5
                     continue
+                indices = range(count, count+len(got))
+                runs[-1].extend(indices if side > 0 else reversed(indices))
                 for (b, shape), y in zip(got, lines):
                     b.plot = {**b.plot, "front": round(back[kind] + bow + y - ahead, 2)}
                     if back[kind] < 0.5:
@@ -243,6 +277,13 @@ def street(path, number: int, kinds=None, styles=None, width: float = 9.0, sides
                 avoid = {group[-1].looks["wall"], group[0].looks["wall"]}
                 s += sum(_width(b) for b in group) + max(gap, 0.0)
     _settle(out.buildings)
+    for indices in runs:
+        run = [out.buildings[i] for i in indices]
+        if len(run) > 2 and pts[0] == pts[-1]:
+            run.append(run[0])
+        out.runs.append(run)
+    if plan:
+        out.repeats = T.plan(out.buildings, runs=out.runs)
     if not out.buildings:
         out.left_out.append("The street is too short for a building.")
     if count >= MOST:
@@ -347,7 +388,7 @@ def _near(a, b, gap: float) -> bool:
 # ----------------------------------------------------------------------------------------------------------------------
 
 def block(outline, number: int, kinds=None, style: str = "", corner: str = "shop", depth: float = 0.0, storeys=None,
-          chamfer: float = 0.0, fixed: dict | None = None, height_steps: int = 1) -> list:
+          chamfer: float = 0.0, fixed: dict | None = None, height_steps: int = 1, *, plan=True, repeats=None) -> list:
     """The houses of a city block: the outline (its streets on every side) is closed with houses round an open yard. The
     corner houses have a front at both streets; between them stand houses of ``kinds`` (names with shares). ``storeys`` =
     a number, or none: the kind's; houses differ from it by up to ``height_steps``. ``chamfer`` = m cut off the corners.
@@ -450,4 +491,8 @@ def block(outline, number: int, kinds=None, style: str = "", corner: str = "shop
         b.at, b.turn = [round(at[0], 3), round(at[1], 3)], round(turn, 4)
         b.plot = {"front": 0.0, "fence": "none"}
         out.append(b)
+    if plan:
+        found = T.plan(out, runs=[out + out[:1]])
+        if repeats is not None:
+            repeats.extend(found)
     return out

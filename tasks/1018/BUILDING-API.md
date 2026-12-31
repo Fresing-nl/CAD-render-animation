@@ -11,6 +11,7 @@ For 1018b (looks), c (drawing), d (thousands), e (place), f (step), g (styles). 
 | `building_styles/<id>.json` | the styles as data, found by themselves; `__init__.py` = the words they may use, and their check |
 | `building_life.py` | age, care, what people add, what is behind a window |
 | `building_rows.py` | rows, streets, city blocks |
+| `building_twins.py` | neighbouring fronts, shared work and the 30 m check |
 | `building_check.py` | what is wrong, in plain sentences |
 | `building_roof.py`, `building_shape.py` | roofs over any outline; plain 2D geometry |
 
@@ -184,6 +185,60 @@ everything laid together (never change what comes back). `ST.fitting(kind, place
 - `R.block(outline, number, kinds, style, corner="shop", depth=0, storeys=None, chamfer=0)` → `[Building]` round an open yard; too small → `BuildingError`.
 - Buildings of your own outlines (OSM): `G.make(…, outline, fronts, neighbours)`; `G.near(outline, yards, neighbours)` → `[[wall, u0, u1, height, m away]]`. Under
   0.3 m = a shared wall, under 2 m no window looks at it, above the neighbour's height it does.
+
+### 6a. Plan new fronts before drawing (1018x)
+
+`row`, `street` and `block` plan the finished placement once by default. A street
+returns `repeats` and `runs` as well. A run is one pavement in walking order.
+Pass `repeats=[]` (keep the list) to a row or block for its findings. Use
+`plan=False` for the old choices, or to defer planning until the neighbouring
+streets and squares are in place.
+
+For a real place, make all the new houses on their actual plots first. Keep
+one Building per plot. Supply the pavements in physical order across square
+boundaries. Close a loop by repeating the first house at the end. Include a
+short pair as a run where the end of one street leads into the next.
+
+```python
+# Both streets were made with plan=False. Map tiles hold the actual buildings.
+notes = R.plan_area([west, east], [square_a, square_b],
+                    runs=[map_pavement, [west.runs[0][-1], east.runs[0][0]]],
+                    fixed=stored, groups=[(["terrace", "shade"], one_cafe)])
+```
+
+Plan the connected place **once**, then split the result for drawing, cameras,
+export or storage. The order of the input streets and squares does not matter.
+When extending a place, include accepted houses from the 30 m margin and
+the next plot even across a wide gap as `fixed`. They stay as they were.
+Independent calls without the other side of a seam cannot see each other.
+For an edit or Again on a single plot, pass the other houses as fixed.
+A standalone `G.make` or reading a file never invokes the planner.
+
+- `building_twins.plan(buildings, runs=..., groups=..., fixed=...)` works on the
+  given objects. Include fixed members in buildings too. `audit=True` counts
+  without changing anything. `describe(b)` returns shapes by (part, wall).
+  Parallel front walls of a projecting gable and its main house count together.
+- Next door compares windows on each floor, entrance, bay and cap, shutters,
+  roof group, fence, balcony, rail, shop, terrace and shade separately. The
+  whole comparison includes their arrangement, storeys and wall treatment.
+  Front centres **less than 30 m** apart in plan count, including opposite
+  sides and corners. The number locates a choice. It never counts as a shape.
+- In an `alike` design the windows, bay, balcony, rail and roof belong together.
+  A style can put a family name such as `"window"` in its existing `own` list
+  to release it, or `"share/fence"` to share a private layer too. The layer
+  names are in `building_twins.FAMILIES`. Existing look slots in `own` still
+  select individual colours. A group supplied above marks a known shared
+  construction such as a single canopy. It does not impose a new design.
+- Keep the returned **Building** data for a planned front. The number alone
+  cannot reconstruct the neighbours' choices. They live in opening words,
+  details, wall rows and plot, with `planned` and, for a moved display,
+  `shop_end` in the generation record. No edit is invented. A grown building
+  is fixed context. Plan before growth.
+- Each `Repeat` has `family`, `here`, `other`, `metres`, `reason` and
+  `intentional`. A place is (x, y, style, kind, number, part, wall).
+  Filter intentional rows separately. A remaining match means the available
+  list and bounded local search found no better arrangement. Keep the house
+  and use the locations to decide where another construction is needed.
 
 ## 7. Life
 
