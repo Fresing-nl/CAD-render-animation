@@ -807,11 +807,12 @@ def _head(idb, kind: str, ids: dict) -> str:
 
 def _built_curves(scene) -> dict:
     """{curve key: (ID, F-curve)} of the keys Build wrote."""
+    from . import ground_cut
     ids = _joint_ids(scene)
     out = {}
     for kind, idb in _built_ids(scene):
         cb = _bag(idb)
-        if cb is None:
+        if cb is None or ground_cut.own_keys(idb):    # (task 0941: the look into the ground writes them after Build, and anew)
             continue
         head = _head(idb, kind, ids)
         for fc in cb.fcurves:
@@ -844,6 +845,12 @@ def _alt(scene, key: str, idb) -> str:
         if j.motion is not None and j.motion == idb:
             return f"N:{j.name}:{key.split(':', 2)[2]}"
     return ""
+
+
+def _window_key(key: str) -> bool:
+    """A kept edit of the look into the ground's own keys, from a project saved before task 0941: nobody made it."""
+    from . import ground_cut
+    return key.startswith(f"OB:{ground_cut.D.COLL} {ground_cut.WINDOW}")
 
 
 def _find(now: dict, aliases: dict, key: str, info: dict) -> str:
@@ -1164,6 +1171,7 @@ def _keep_edits(scene, kept: dict, warnings: list) -> list[str]:
     aliases = _aliases(scene, now)
     windows = _read_windows(scene)
     keep, lost = set(), {}
+    kept = {k: {key: v for key, v in (rows or {}).items() if not _window_key(key)} for k, rows in kept.items()}
     for key, (name, packed, was, *more) in (kept.get("edits") or {}).items():
         info = more[1] if len(more) > 1 and isinstance(more[1], dict) else {}
         now_key = _find(now, aliases, key, info)
@@ -1749,6 +1757,7 @@ def has_keys(scene) -> bool:
 STALE = "fr_anim_stale"            # on the scene: a step of the built animation got another start, length or motion
 #                                    since its Build (task 0422, 0456 row 4): "changed – Build & play"
 TEST_OLD = "fr_test_old"           # on an animation: the id of its time test made before such a change (it goes)
+BUILDS: list = []                    # the names of the animations Build works on now (task 0843b: what their steps drive)
 _BAKING = [0]                      # Build itself sets the length of G-code and sequence steps: no change of the user's
 
 
@@ -2468,6 +2477,7 @@ def bake(scene, anim) -> dict:
     from . import review_try
     review_try.gate(scene, "Build")              # task 0777: a tried value never goes into the film's keys
     _BAKING[0] += 1
+    BUILDS.append(anim.name)
     _NOTED.append({"obs": set(), "cams": set()})
     from . import chain_make, clamps
     try:
@@ -2488,6 +2498,7 @@ def bake(scene, anim) -> dict:
     finally:
         clamps.drop_pending()
         _BAKING[0] -= 1
+        BUILDS.pop()
         noted = _NOTED.pop()
         if (noted["obs"] or noted["cams"]) and BUILT not in scene:
             if CLEAN in scene:                     # (a Build that failed half way: the next clear looks everywhere)
@@ -2798,7 +2809,8 @@ def _bake(scene, anim) -> dict:
     if wx_blocks or s.weather.enabled:      # (task 0299: lightning flashes also without a Weather & time step)
         from . import weather
         warnings += weather.bake(scene, anim, wx_blocks, lambda t: frame_of(anim, t), f_end)
-    if vw_blocks or len(s.vessel_work.thrusters):
+    from . import drive_sea
+    if vw_blocks or len(s.vessel_work.thrusters) or drive_sea.steps(scene):
         from . import vessel_work            # task 0154: the propellers turn, the channels follow the steps
         warnings += vessel_work.bake(scene, anim, vw_blocks, lambda t: frame_of(anim, t), jkeys, jstate,
                                      f_end, fps)

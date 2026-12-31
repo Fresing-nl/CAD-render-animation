@@ -73,6 +73,10 @@ class Piece:
     plate: int = 0
     order: int = 0
     loose: bool = False                               # touches nothing of its body
+    sides: list = field(default_factory=list)         # printed in place: [(body, solid)] that turn in each other
+    tone: str = ""                                    # two colours at a time: "light" or "dark"
+    full: bool = False                                # … and printed solid, on a bed of its own
+    also: list = field(default_factory=list)          # … [(another piece it is glued onto, "with which side")]
 
 
 # ---- who touches whom ----------------------------------------------------------------------------------------------
@@ -455,13 +459,17 @@ def way_in(B, others: list, far: float = 2000.0) -> tuple | None:
     return None
 
 
+CRUMB = 10.0                       # mm³: a cube of 2.2 mm
+
+
 def _whole(m, share: float = 0.06) -> bool:
-    """Still one piece (bits under ``share`` of it do not count)."""
+    """Still one piece (bits under ``share`` of it do not count, as long as they are crumbs: an arm with a joint's tongue was
+    2.4 % of its body and went without a word, task 1010)."""
     c = m.decompose()
     if len(c) < 2:
         return not m.is_empty()
     v = sorted((x.volume() for x in c), reverse=True)
-    return sum(v[1:]) < share * v[0]
+    return sum(v[1:]) < min(share * v[0], CRUMB)
 
 
 def _still(q, r, pk) -> bool:
@@ -918,6 +926,83 @@ class Bed:
     apart: float = 3.0
 
 
+def ground(m, up, layer: float = 0.1) -> float:
+    """mm² of the first layer when ``up`` points up."""
+    q = moved(m, turn_up(up))
+    return q.slice(box_of(q)[0][2] + layer).area()
+
+
+STAND = 20.0                                          # mm² of first layer that hold a piece down by itself
+
+
+def lay_down(p, space) -> tuple:
+    """``lay`` for a piece: an eye upright, unless the piece would then stand on next to nothing (task 1010)."""
+    ways = [q[1] for q in p.lies]
+    up, score = lay(p.solid, ways, space)
+    if score < -1e8 and ways:
+        p.notes.append("too long for the printer with its eyes upright: print it with 4 walls")
+        up, score = lay(p.solid, (), space)
+    on = ground(p.solid, up)
+    if on < STAND:
+        got = max(((ground(p.solid, c), n, c) for n, c in enumerate(beds_of(p.solid, space))), default=(0.0, 0, up),
+                  key=lambda e: e[:2])
+        if got[0] > 2.0 * on and got[0] - on > 3.0:
+            up = got[2]
+            if ways and score > -1e8:
+                p.notes.append("laid on its broad side to hold on the bed: print it with 4 walls, its eye is weaker so")
+            on = got[0]
+    a, b = box_of(moved(p.solid, turn_up(up)))
+    if on < STAND and on < 0.5 * float((b - a)[:2].prod()) or (b - a)[2] > 8 * math.sqrt(max(on, 1e-6)):
+        p.notes.append(f"only {on:.0f} mm² of it touch the bed: print it with a brim")
+    return up, score
+
+
+def beds_of(m, space) -> list:
+    """The directions that could point up: every big flat face down, and the plain ones; only what the printer has room for."""
+    V, T = as_mesh(m)
+    n = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    A = np.linalg.norm(n, axis=1)
+    n, A = n[A > 1e-9] / A[A > 1e-9, None], A[A > 1e-9]
+    u, inv = np.unique(np.round(n * 20).astype(int), axis=0, return_inverse=True)
+    area = np.bincount(inv.ravel(), A)
+    cand = [np.array(w, float) for w in WAYS]
+    for i in np.argsort(-area)[:8]:
+        s = (n[inv.ravel() == i] * A[inv.ravel() == i, None]).sum(0)
+        cand.append(-s / np.linalg.norm(s))
+    out = []
+    for c in cand:
+        q = V @ turn_up(c)[:3, :3].T
+        if space is None or stood(q.max(0) - q.min(0), space):
+            out.append(c)
+    return out
+
+
+def ceilings(m) -> list:
+    """[(height, mm across)] of the flat undersides of a piece as it lies: what a printer has to bridge or support."""
+    V, T = as_mesh(m)
+    n = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    A = np.linalg.norm(n, axis=1)
+    low = V[:, 2].min()
+    z = V[T][:, :, 2].mean(1)
+    f = (A > 1e-9) & (n[:, 2] < -0.98 * A) & (z > low + 0.3)
+    if not f.any():
+        return []
+    mf = _mf()
+    out = []
+    at = np.round(z[f] / 0.2).astype(int)
+    for k in np.unique(at):
+        P = V[T[f][at == k]][:, ::-1, :2]                      # (seen from below they turn the other way round)
+        c = mf.CrossSection([q for q in P], mf.FillRule.NonZero)
+        d = 0.0
+        for w in (8.0, 12.0, 16.0, 24.0, 32.0, 48.0, 64.0, 96.0):
+            if c.offset(-w / 2, mf.JoinType.Miter, 2.0).is_empty():
+                break
+            d = w
+        if d:
+            out.append((k * 0.2 - low, d))
+    return out
+
+
 def room(bed: Bed, cell: float = 2.0) -> list:
     """How big one piece may be: [(x, y, z)] – the whole bed below the corners the maker keeps free, or beside them. In
     whole cells of ``pack``, so what fits here finds its place there."""
@@ -926,8 +1011,8 @@ def room(bed: Bed, cell: float = 2.0) -> list:
     if not bed.keep_off:
         return [(x, y, z)]
     m = e / 2
-    x0, y0 = (min(q[i] for q in bed.keep_off) // cell * cell for i in (0, 1))
-    x1, y1 = (math.ceil(max(q[i] for q in bed.keep_off) / cell) * cell for i in (2, 3))
+    x0, y0 = (min(q[i] for q in bed.keep_off) // cell * cell - m for i in (0, 1))
+    x1, y1 = (math.ceil(max(q[i] for q in bed.keep_off) / cell) * cell + m for i in (2, 3))
     out = [(max(x0 - m, x + m - x1), y, z), (x, max(y0 - m, y + m - y1), z)]
     return [q for q in out if min(q) > 0] or [(x, y, z)]
 
@@ -943,15 +1028,11 @@ def pack(pieces: list, bed: Bed, cell: float = 2.0) -> int:
         m[:e] = m[nx - e:] = True
         m[:, :e] = m[:, ny - e:] = True
         for x0, y0, x1, y1 in bed.keep_off:
-            m[int(x0 // cell):int(math.ceil(x1 / cell)), int(y0 // cell):int(math.ceil(y1 / cell))] = True
+            m[max(0, int(x0 // cell) - e):int(math.ceil(x1 / cell)) + e, max(0, int(y0 // cell) - e):int(math.ceil(y1 / cell)) + e] = True
         return m
     todo = []
     for p in pieces:
-        up, score = lay(p.solid, [q[1] for q in p.lies], room(bed))
-        if score < -1e8:
-            up, score = lay(p.solid, (), room(bed))
-            if p.lies:
-                p.notes.append("too long for the printer with its eyes upright: print it with 4 walls")
+        up, _score = lay_down(p, room(bed))
         M = turn_up(up)
         q = moved(p.solid, M)
         a, b = box_of(q)
@@ -1046,14 +1127,20 @@ def clean(pieces: list, crumb: float = 0.6) -> list:
     """Each piece one body: crumbs a cut left go, a bigger bit becomes a piece of its own."""
     out = []
     for p in pieces:
-        cs = sorted((c for c in p.solid.decompose() if c.volume() > 0), key=lambda c: -c.volume())
-        if len(cs) > 1:
-            p.solid = cs[0]
+        kept = []
+        for body, m in p.sides or [(p.body, p.solid)]:
+            every = m.decompose()
+            cs = sorted((c for c in every if c.volume() > 0), key=lambda c: -c.volume())
+            if len(every) > 1 and cs:                          # (a hollow nobody can reach is a body turned inside out: filled)
+                m = cs[0]
             for c in cs[1:]:
                 a, b = box_of(c)
                 if c.volume() > crumb and np.sort(b - a)[1] > 0.8:
-                    q = Piece(p.name, c, p.body, p.key, p.colour, [], goal=p, loose=True)
-                    out.append(q)
+                    out.append(Piece(p.name, c, body, p.key, p.colour, [], goal=p, loose=True))
+            kept.append((body, m))
+        if p.sides:
+            p.sides = kept
+        p.solid = kept[0][1] if len(kept) == 1 else _mf().Manifold.compose([m for _b, m in kept])
         out.append(p)
     return out
 
@@ -1063,9 +1150,12 @@ def number(pieces: list) -> None:
     for i, p in enumerate(pieces, 1):
         p.order = i
     for p in pieces:
-        g = p.goal
-        while g is not None and g.became:
-            a, b = box_of(p.solid)
-            mid = (a + b) / 2
-            g = min(g.became, key=lambda q: np.linalg.norm(np.clip(mid, *box_of(q.solid)) - mid))
-        p.into = f"{g.order}. {g.name}" if g is not None and g is not p else ""
+        names = []
+        for g, side in [(p.goal, "the side that stays" if p.also else "")] + p.also:
+            while g is not None and g.became:
+                a, b = box_of(p.solid)
+                mid = (a + b) / 2
+                g = min(g.became, key=lambda q: np.linalg.norm(np.clip(mid, *box_of(q.solid)) - mid))
+            if g is not None and g is not p:
+                names.append(f"{g.order}. {g.name}" + (f" ({side})" if side else ""))
+        p.into = " and ".join(names)

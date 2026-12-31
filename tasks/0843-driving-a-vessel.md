@@ -63,3 +63,46 @@ was stopped at its 15 minutes and passed in 11.5 minutes when that job was run a
 minutes and do not touch this work; the track sets do drive with it: they pass on the web machine too (48 tests). **For the lead:** that
 piece is planned at 6.6 minutes and is close to the limit.
 **Model:** Opus · High – right: the pilot in current and wind took most of the work and several rounds.
+
+## Report 0843b – from drive to film (30 Dec 2026)
+
+**Result:** a ship can be driven in the app. Select her, draw a line over the water or press **Drive it yourself…** and sail her with the
+arrow keys; **Drives as > Vessel** has eight kinds (tug, crew transfer vessel, supply vessel, cable-layer …), sailed at the length of your
+ship. One **Drive** step carries her over the waves with everything on board; her propellers turn and steer, the streams of white water
+and the wake follow. A model that is no vessel yet becomes one, with an undo step of its own. On land "Vessel" is not offered.
+
+**New:** `blender/drive_sea.py`; hooks in `drive.py`, `drive_live.py`, `vessel_sail.py`, `vessel_work.py`, `animation.py`; test tour set "Drive a
+ship" (two stops), PC check line `scene.drive_ship`, guide section "Drive a ship" with a picture, function entry, a guide question.
+No new saved field: everything is worked out again from the paths, steps and vessels. Hand-over for 0843c: **`tasks/0843/SEA-API.md`**.
+
+**Measured (web machine, 4 cores, no graphics card):**
+
+| | |
+| --- | --- |
+| Ship in the built film beside the drive | at most 2 mm (tour film, 128 m, 58 s) |
+| Build of that film, 1,488 frames | about 9 s |
+| A take driven with made keys plays as driven | yes; put back exactly |
+| Real app (new test, real key presses): drive, Enter, 2 × Ctrl+Z, 2 × redo, Esc, draw on the water, Build, Ctrl+Z | 19 of 19 checks |
+| The four slowest vessel tests against the code before | 38.7 s, before 46.0 s: not slower |
+
+Steady turn, crash stop, holding in 1 m/s and the quick taps are 0843a's tests of the same ship; they still pass.
+
+**Also changed**
+- 0838c's streams counted the current twice behind a ship that sails in a current (seen only with a current): corrected.
+- "It keeps within … of the path" is said only when the distance shows on a thing of that size (from 1.3 m for a 44 m ship).
+
+**Left open**
+- **She sails slowly on short lines:** asked for 12 knots on 128 m she reaches 7, as she gathers way and brakes like a real ship. A film that
+  has to start at speed needs a longer line, or its first seconds cut off.
+- One wake and one set of streams for the whole sea: with two driven ships Build says which one has them.
+- No contact: she sails through a quay; two ships that meet are said by Build. Towing and pushing on are 0843c.
+- Water jets and outboards use the stream of a shaft propeller.
+- Not tried on a graphics card, nor with a game controller at sea (the same code as on land).
+
+**Independent check:** none by a subagent (the brief names none); the second AI's review after the merge.
+**GitHub runs:** two full runs. The first (52663686826) was red on four tests, all from this task: two frozen lists (tour stops, PC-check lines) not
+written again, and two code rules (an array put into a dictionary field, an animation read after its list may have changed). Those four are
+quick to run locally and should have been. The second (52666860309, on ab5fc1b2a) is green on its second attempt: one job was run again for
+`tests/test_render_server.py::test_a_bad_card_sits_out_the_other_goes_on` (FAILED instead of DONE), which this task does not touch; it passed
+in the first run and on the web machine. **For the lead:** cause not looked for.
+**Model:** Opus · Medium – right.

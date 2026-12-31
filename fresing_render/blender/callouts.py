@@ -346,23 +346,24 @@ def draws_at(scene, size, seconds: float | None = None, anim=None, font_path: st
 
 
 def track_for_animation(scene, anim, body_frames: int, fps: int, size, font_path: str = "", progress=None,
-                        should_stop=None) -> dict[int, list[C.LabelDraw]]:
-    """Labels of every frame of the animation: {frame 1..n: [LabelDraw]}. Steps through the frames (the points ride
-    on their parts), so it must run after the animation is baked."""
+                        should_stop=None, *, first=1, last=None) -> dict[int, list[C.LabelDraw]]:
+    """Label times follow the film. Output keys count from the piece’s first frame. The points ride
+    on their parts, so it must run after the animation is baked."""
     s = scene.fresing
     out: dict[int, list[C.LabelDraw]] = {}
     if not any_labels(scene):
         return out
     boxes = PartBoxes(scene)
-    for f in range(1, body_frames + 1):
+    last = body_frames if last is None else last
+    for i, f in enumerate(range(first, last + 1), 1):
         if should_stop is not None and should_stop():
             break
         scene.frame_set(f)
         d = draws_at(scene, size, (f - 1) / fps, anim, font_path, boxes)
         if d:
-            out[f] = d
-        if progress is not None and f % 20 == 0:
-            progress(f / body_frames)
+            out[i] = d
+        if progress is not None and i % 20 == 0:
+            progress(i / (last - first + 1))
     return out
 
 
