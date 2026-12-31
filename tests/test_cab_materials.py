@@ -139,3 +139,86 @@ def test_all_finishes_and_patterns_keep_the_same_selection():
             else:
                 assert piece.read(json.loads(json.dumps(piece.write(choice)))) == (choice, "")
                 assert choice.palette() == tuple(map(cab.linear, (*choice.colours, finish.colours[2])))
+
+
+def test_different_veneer_cuts_keep_one_figure_through_the_coat():
+    import numpy as np
+    from fresing_render.core.vehicles import kit
+
+    def cut(name, material):
+        return cab_surface.cuts(kit.rbox(name, material, (.025, .48, .16), r=.01, seg=4))
+
+    first = cut("LEFT", "cab_oak")
+    second = cut("RIGHT", "cab_oak")
+    assert not np.array_equal(first, second)
+    assert np.allclose(first, cut("LEFT", "cab_oak_lacquered"))
+    # Moving the cut along the log must not stretch any triangle or change its width.
+    assert np.allclose(np.diff(first, axis=1), np.diff(second, axis=1), atol=1e-6)
+    assert np.array_equal(cut("LEFT", "cab_plain"), cut("RIGHT", "cab_plain"))
+
+
+def test_lacquer_has_a_continuous_surface_above_the_grain():
+    mat = bpy.data.materials.new("Cabinet")
+    try:
+        for key, finish in cab.BOOK.items():
+            if finish.family == "wood":
+                mat.node_tree.nodes.clear()
+                coat = cab_surface.shader(_N(mat.node_tree), cab.Choice(key), footprint=.04).node
+                assert coat.inputs["Coat Normal"].is_linked == bool(finish.coat)
+                assert coat.inputs["Normal"].links[0].from_node.type == "BUMP"
+    finally:
+        bpy.data.materials.remove(mat)
+
+
+def test_fine_cut_preserves_the_original_distance_colours(tmp_path):
+    """Read the actual dye at 10 cm and 3 m, independently of lights or display."""
+    import addon_utils
+    import numpy as np
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    s = bpy.context.scene
+    s.render.engine = "CYCLES"
+    s.cycles.samples, s.cycles.use_denoising = 2, False
+    s.render.image_settings.file_format, s.render.image_settings.color_depth = "OPEN_EXR", "32"
+    s.render.filepath = str(tmp_path / "cuts.exr")
+    camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Lens"))
+    s.collection.objects.link(camera)
+    s.camera = camera
+    camera.data.type, camera.data.ortho_scale = "ORTHO", .024
+    camera.data.clip_start = .001
+    keys = [k for k, m in cab.BOOK.items() if m.family == "wood" or m.kind in cab.FIBRES or k == "cab_grip"]
+    assert len(keys) == 19
+    s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 480, 12 * len(keys), 100
+    expected = []
+    for i, key in enumerate(keys):
+        y = (i - len(keys)/2)*.0006
+        mesh = bpy.data.meshes.new(key)
+        coords = [(x, v, 0) for x, v in ((-.012, y), (.012, y), (.012, y+.0006), (-.012, y+.0006))]
+        mesh.from_pydata(coords, [], [(0, 1, 2, 3)])
+        mesh.attributes.new("rest", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.array(coords, "f").ravel())
+        s.collection.objects.link(bpy.data.objects.new(key, mesh))
+        mat = bpy.data.materials.new(key)
+        mesh.materials.append(mat)
+        mat.node_tree.nodes.clear()
+        b = _N(mat.node_tree)
+        shader = cab_surface.shader(b, cab.Choice(key, colours=("#000000", "#FFFFFF")), footprint=.05)
+        emission = b.new("ShaderNodeEmission")
+        b.put(emission.inputs[0], shader.node.inputs["Base Color"].links[0].from_socket)
+        b.put(b.new("ShaderNodeOutputMaterial").inputs[0], emission.outputs[0])
+        expected.append(.464375 if cab.BOOK[key].family == "wood" else .275 if key == "cab_grip" else .5)
+
+    def dye(distance):
+        camera.location.z = distance
+        bpy.ops.render.render(write_still=True)
+        im = bpy.data.images.load(s.render.filepath)
+        result = np.array(im.pixels[:]).reshape(len(keys), 12, 480, 4)[:, 2:-2, 2:-2, 0]
+        bpy.data.images.remove(im)
+        return result
+
+    near = dye(.1)
+    assert np.all(near.std(axis=(1, 2)) > .025)
+    # The diamond field repeats every 28 pixels (1.4 mm), unlike random grain.
+    grip = near[keys.index("cab_grip")]
+    assert np.mean(abs(grip[:, :-28]-grip[:, 28:])) < np.mean(abs(grip[:, :-28]-grip[:, 21:-7])) * .35
+    assert np.allclose(dye(3.1), np.array(expected)[:, None, None], atol=.002)
