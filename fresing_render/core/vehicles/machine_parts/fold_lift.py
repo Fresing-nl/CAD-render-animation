@@ -301,7 +301,7 @@ def leg_at(g, k, p) -> tuple:
 
 @lru_cache(64)
 def _rests(h, foot, r, way) -> float:
-    dish = [(foot - .034, 0.0, r + .004), (.043, 0.0, .036)] if way < 0 else [(foot - .031, 0.0, r), (foot - .041, r + SHOE - .012, r + SHOE + way)]
+    dish = [(foot - .034, 0.0, r + .004), (.048, 0.0, .036)] if way < 0 else [(foot - .031, 0.0, r), (foot - .041, r + SHOE - .012, r + SHOE + way)]
     for a in np.arange(UPRIGHT, -60.0, -.5):
         t, ok = math.radians(90.0 - a), True
         for d, s0, s1 in dish:                                               # what stands highest on the foot, from its middle to its edge: along the leg and square to it
@@ -316,7 +316,8 @@ def _rests(h, foot, r, way) -> float:
 def rest_at(g) -> float:
     """The leg's angle over the ground from which its foot hangs level. With the leg folded up further the foot lies against its stop and stands beside the leg's end, its sole outwards: hanging level it would
     stand in the leg."""
-    return _rests(beam_size(g, g["parts"] - 1)[0], g["foot"], g["pad"], shoe_way(g) if g["parts"] == 1 else -1.0)
+    a = _rests(beam_size(g, g["parts"] - 1)[0], g["foot"], g["pad"], shoe_way(g) if g["parts"] == 1 else -1.0)
+    return max(a, leg_at(g, 0, TOUCH)[1] + .5)                              # (level before it touches, whatever its size)
 
 
 def shoe_way(g) -> float:
@@ -636,9 +637,9 @@ def foot(m, v):
     g = T.LOOKS[v.look].legs
     f, r = g["foot"], g["pad"]
     n = 40 if m.close else 20 if m.near else 9
-    eye_ = [tube("FOOT EYE", "chassis", [(0, -.024, 0), (0, .024, 0)], .030, 20 if m.close else 9), rbox("FOOT EYE", "chassis", (.046, .040, .040), (0, 0, -.024), .004, 1)]
+    eye_ = [tube("FOOT EYE", "chassis", [(0, -.024, 0), (0, .024, 0)], .030, 20 if m.close else 9), rbox("FOOT EYE", "chassis", (.046, .040, .046), (0, 0, -.027), .004, 1)]
     if v.part == 0:
-        m.add(revolve("FOOT PLATE", "chassis", [(0, -f + .012), (r, -f + .012), (r + .004, -f + .020), (r - .004, -f + .028), (r * .5, -f + .034), (.036, -.043), (0, -.043)], n, "z"),
+        m.add(revolve("FOOT PLATE", "chassis", [(0, -f + .012), (r, -f + .012), (r + .004, -f + .020), (r - .004, -f + .028), (r * .5, -f + .034), (.036, -.048), (0, -.048)], n, "z"),
               revolve("FOOT SOLE", "rubber", [(0, -f), (r * .94, -f), (r * .94, -f + .013), (0, -f + .013)], n, "z"), *eye_)
         return
     y, x = r * .80, r + shoe_way(g) / 2 + SHOE                               # half the plate's width; half the shoe's length

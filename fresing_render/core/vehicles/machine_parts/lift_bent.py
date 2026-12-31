@@ -84,7 +84,7 @@ def riser(P, base) -> tuple:
 OFF = .20                                 # a bundle over a joint begins and ends so far from its pins
 
 
-ONE = (.22, -.10, .6, .2, 1.12, .24)          # a single riser's bundle over its lower pin: its fittings from that pin, how it leaves them, how long it is, where the arm's pipes begin
+ONE = (.23, -.20, 0.0, -.2, 1.08, .24)          # a single riser's bundle over its lower pin: its fittings from that pin, how it leaves them, how long it is, where the arm's pipes begin
 
 
 def over_weight(P, x) -> float:
@@ -171,7 +171,10 @@ def arm(m, v):
         m.box(0, L, w / 2, -h / 2, h / 2)
         return
     e = h * .50
-    m.add(slab("RISER BOOM", "body", rounded([(-e, -h / 2), (L + e, -h / 2), (L + e, h / 2), (-e, h / 2)], h * .46, 8 if m.close else 4), SIDE, -w / 2, w / 2, min(.012, w * .2)))
+    o, soft = [(-e, -h / 2), (L + e, -h / 2), (L + e, h / 2), (-e, h / 2)], h * .46
+    if w < .08 and len(v.sizes):                                           # a narrow one's hoses run over its front pin, and folded that is the machine's highest: lower there
+        o, soft = [(-e, -h / 2), (L + e, -h / 2), (L + e, h * .32), (L - .03, h * .32), (L - .16, h / 2), (-e, h / 2)], [h * .46, h * .30, h * .30, .05, .05, h * .46]
+    m.add(slab("RISER BOOM", "body", rounded(o, soft, 8 if m.close else 4), SIDE, -w / 2, w / 2, min(.012, w * .2)))
     m.box(0, L, w / 2, -h / 2, h / 2)
     if v.r:
         g = 1 if v.up > 0 else -1
