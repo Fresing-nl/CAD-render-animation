@@ -121,8 +121,16 @@ thing; a kind of its own calls `vehicle_ride.ride(k, b, item, ob, track, f0)` af
   (`insert(0, …)`), never after. `core/vehicle_roll.rolled(place, plan, key, values, r)` = one wheel's angle per picture from the vehicle frame's places.
   `vehicle_drive.vehicle_of(scene, thing)` = the vehicle a thing *is*; `drive.MEASURES` / `MODELS` make it drive with its own axles.
   `vehicle_rig.AFTER_SET_UP.append(fn)`, `fn(scene, rig, had)` = called when a vehicle was set up.
-- Ground: every mesh `ground_drag.Ground` sees, and the terrain's `terrain.height` as drawn. A finer terrain (0847d's
-  `height_fine`) goes in at `vehicle_ride.fine`.
+- Ground: every mesh `ground_drag.Ground` sees, props too (a speed bump), and the terrain through `vehicle_terrain.feel` (0847d).
+
+**The terrain** (0847d; `core/terrain_marks.py`, `blender/vehicle_terrain.py`). `terrain_marks.height(t, x, y)` = the terrain + its potholes and
+ruts + its kinds' own unevenness; `marks` = holes and ruts only (m, 0 or below, ridges above). `vehicle_terrain.write(scene)` draws the fine
+ground under every drive of a made vehicle (called by the ride); `add_holes`, `add_ruts`, `fill` = one change each. `grip(ground, x, y, z)` =
+share of a dry road's grip. `ford(t, xy, z)` = (depth m, place) of the water wheels at those heights go through – 0862d starts here.
+
+**A road** (`core/road_way.py`, `blender/drive_road.py`). A drive's `extra["road"]` = the route: `{"road", "dir", "from", "turns", "to", "made"}`.
+`road_way.walk(t, route)` → `Way` (dense line, `exits` to choose); `drive_road.add(scene, ob, route)` = a drive on it. A lane that changes a
+drive's points itself lets the route go (`drive_road.own` compares them with `made`).
 
 ## 5. Coupling (0847b)
 

@@ -216,13 +216,74 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 
 # 0847d – On the terrain and along a road (V6)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0847c, 0800, 0629d · **Area:** new `blender/vehicle_terrain.py`; `core/terrain.py` (new stamps only), the picker's props (additive)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built · **Area:** new `blender/vehicle_terrain.py`; `core/terrain.py` (new stamps only), the picker's props (additive)
 
 1. Heights, slope and kind of ground from the terrain; mud is rougher than asphalt; grip slows bends. Fine ground under a drive is **drawn** too, so no wheel floats or sinks in the picture.
 2. **Drive along this road:** right click on a road → a path in its lane, on the side its country drives on; it follows when the road changes. Crossings and roundabouts: which way, by a click.
 3. **Bumps, both ways** (his pick): speed bumps and kerbs as props that wheels feel; potholes and ruts as brush strokes with their real depth in mm.
 4. Water on a ford: the wheels go through it, the depth is said; splashes are not here.
 5. Pictures and a clip for the owner's OK: road with a hump, muddy track with ruts, potholed yard.
+
+## Report 0847d (25 Dec 2026)
+
+**What is there.** *Drive along this road* (right click on a road, or **Along a road…** in Drive along a path): the vehicle keeps to its lane, on the side
+that country drives on; the way out of a crossing or roundabout is a click; the path moves along when the road is moved, until a point of the path is
+dragged by hand. Surroundings maker > Outdoor, step **10 Bumps and ruts**: potholes and ruts brushed in with their depth in mm, Fill up. **Speed bump here** on
+a road (one per lane), props **Speed bump** and **Kerb stones**. Kinds of ground feel different (asphalt flat, mud roughest) and mud slows bends. The ground
+under a drive and under every mark is drawn in 5 or 10 cm squares with the heights the wheels feel. Through water the wheels stand on the bottom;
+Build says how deep. All worked out at Build and keyed.
+
+**Measured (web machine, 4 cores)**
+
+| What | Result |
+| --- | --- |
+| Wheels against the ground **as it is drawn** (rays from above) | street -4 to 5 mm, yard with 90 mm potholes -3 to 5 mm, truck in 120 mm ruts and a ford -13 to 23 mm |
+| Springs move | street 36 mm, yard 55 mm, track 85 mm |
+| A 1.3 km drive along a road, Build | 9 s |
+| Beside 25,000 other parts | a brush stroke 0.8 – 1.1 s, Build of a drive 3.2 – 3.8 s |
+
+**Found on the way and fixed:** a turn at a crossing cut over its raised islands (a wheel in the air): turns now stay clear of kerbs and islands; a gap of 21 mm between
+felt and drawn ground at tile borders; fine ground left behind empty after Fill up.
+
+**Tests:** `test_terrain_marks.py`, `test_road_way.py` (no Blender), `test_vehicle_terrain.py` (drawn = felt, save and open, a road moved, refusals, ford), real app
+`ui_test_vehicle_road.py` (12 checks), tour set "On the terrain and along a road" (3 stops, 0 clashes), PC check `motion.vehicle_road`.
+No independent-check subagent ran (the brief names none).
+
+**Clip:** `0847d/clip.mp4` in the private repository `Fresing-nl/fresing-render-clips`, made by `make_road_clip.py`; the wheels are turned by the app itself (0847g).
+
+**Left open**
+- `test_terrain_save_breakers::test_real_undo_and_redo…` and `test_maker_water::test_real_undo_redo…` fail on this web machine, on `main` as well (same lines); see Runs for GitHub.
+- The clash check of the test car's animations takes 35 – 50 s each (in 0847c's set too): its steering parts, not the ground.
+- Potholes and ruts cannot go into a paved yard or a building's floor (said in words). No splashes (0862d).
+- Not tried: a graphics card, the owner's PC.
+
+**Runs:** 1 (51689990995, slow: GitHub short of runners): 9 of 171 jobs red, five causes, all mine and fixed: the water's depth counted as a warning (it is now a note
+of Build: `info["notes"]`, `k.notes`), a tour title too long, a guide file without a heading of its own, and the step before a save that asked for a look-only
+project too early (the safety copy of a newer project was not made). 2 (51695266814): with the fixes: green, every job.
+
+**Model and effort:** Opus · Medium – right.
+
+### Second lot (28 Dec 2026, after the second AI's look at the clip)
+
+1. **The car drove on the red cycle strip.** Cause: a road's lane was half of its whole width, with no thought for the cycle lanes on it. Now the lanes share the part
+   between the strips, and the drive knows how wide its vehicle is (`route["wide"]`): it moves towards the middle as far as it must to keep off the red. A street of
+   6.5 m with two strips has 3.0 m of grey: the test car fits, its left side then stands a little over the middle, as cars drive on such streets. A truck
+   too wide for the grey drives near the middle and still touches the red. One rule for everything that asks for a lane (`roads.lane_middle`), so the
+   vehicle sets (0836g) get it too. The speed bumps still reach over the strips.
+   Tests: one strip on the left, one on the right, two, none; driving on the right and on the left; four road widths; and whole ways through a crossing. The app's roads
+   have two strips or none; one strip is tested in the rule itself only. A drive along a road made before gets the new lane when its road changes or it is made again.
+2. **The car's rear was cut off in the yard:** the camera stands further back and aims at the middle of the car. The truck on the
+   muddy track touched the picture's edge the same way: mended too.
+
+3. **Braking for a corner is a note now, no warning,** on a drive along a road. From a lane nearer the middle the left turn at the crossing is tighter: the car goes
+   round it at about 8 km/h, and Build counted that as a warning.
+
+Merging `main` (0869b had taken the name `ground_marks` for something else): the potholes and ruts are `terrain_marks` now, and the page's step is **10**, after Car parks.
+
+**Runs of the second lot:** 1 (52396595001): red – the corner counted as a warning, "traffic on the road" at place 4 in the search, the clash test of the three drives
+over its time (their wheels turn since 0847g; the whole drives checked by hand: 0 clashes, GitHub now looks at the start, the bump or the deepest holes and the
+tightest bend), and one job that hung in `git fetch`. 2 (52409630980): one red test from a note on `main` (`test_bus_note`), mended there. 3 (52416267493): **green**, with that `main`; its 16 Windows jobs
+first stopped because GitHub refused their question whether the installer was built (403), re-run without a new push. Waits for the owner's OK on the clip.
 
 ---
 

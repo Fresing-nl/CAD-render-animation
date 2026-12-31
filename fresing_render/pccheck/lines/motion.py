@@ -3261,6 +3261,59 @@ def proposals(ctx):
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
 
 
+@line("motion.vehicle_road", "Vehicles on the terrain: along a road over a speed bump, over potholes, through ruts and a ford", "next",
+      what="The test site: a street with a speed bump and potholes, a gravel yard full of potholes, a muddy track with ruts through "
+           "water. The test car takes the street – in its lane, left at the crossing – and the yard, the test truck the track. Rays "
+           "from above measure every wheel against the ground as it is drawn; the street is moved and the path must follow; "
+           "rendered small (processor, draft): judge the wheels in the potholes", order=717)
+def motion_vehicle_road(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, build, drive, drive_road, maker_roads, render
+    from ...blender.tour_sets import vehicle_road as T
+    from ...blender.tour_sets.vehicle_ride import side_camera
+    notes = []
+    for key, stands in (("car", (30.0, 10.0)), ("truck", (-44.0, 34.0))):
+        scene = ctx.fresh(os.path.join(DATA, f"test_{key}.step"))
+        s = scene.fresing
+        t0 = time.time()
+        T.site(scene)
+        if key == "car":
+            ctx.metric("vehicle site: ground, roads, yard, ford, marks", time.time() - t0, "s")
+        t = drive_road.terrain(scene)
+        root = build.model_roots(scene)[0]
+        root.location = (*stands, float(t.height(*(np.array([v]) for v in stands))[0]) + 0.1)
+        bpy.context.view_layer.update()
+        made = T.set_up(scene, *((root, None) if key == "car" else (None, root)))
+        for name, a in made.items():
+            t0 = time.time()
+            info = animation.bake(scene, a)
+            said = [w for w in info["warnings"] if "bends slow it" not in w]
+            ctx.metric(f"vehicle on the {name}: Build", time.time() - t0, "s")
+            _check(not said, "Build says: " + "; ".join(said[:2]))
+            if name == "track":
+                _check(any("goes through water up to" in w for w in info["notes"]), "Build does not say how deep the water is")
+                notes.append(T.check_ford(scene))
+            notes.append(f"{name}: " + T.check(scene, f"Test {key}", 0.02))
+            if name == "yard":
+                scene.frame_set(75)
+                side_camera(_Scene(scene), "PC check yard", *T.VIEWS["yard"], 30.0)
+                _small_output(s)
+                s.use_gpu = False
+                path = os.path.join(ctx.work, "vehicle_road.png")
+                render.render_still(scene, s, "draft", filepath=path)
+                ctx.picture(path, "vehicle_road", "The test car on a yard with potholes (processor, draft)")
+            animation.clear_keys(scene)
+        if key == "car":
+            item = drive.items(scene)[0]
+            a = np.array(drive.read(item).pieces[0].points[0], float)
+            maker_roads.drag_point(scene, maker_roads.roads(scene)[0].id, 0, (-58.0, -26.0))
+            b = np.array(drive.read(item).pieces[0].points[0], float)
+            _check(b[1] - a[1] > 1.0, "the path did not move along with the road")
+            notes.append(f"the road moved, the path went {b[1] - a[1]:.1f} m along")
+
+
 @line("motion.vehicle_drive", "A car drives a figure of eight: its wheels steer and roll without slipping", "0.2.682",
       what="The test car is set up on its wheels and drives along a painted eight. Every wheel is followed picture by picture: its "
            "rim must go exactly as far as its middle, its front wheels must steer both ways, Stop puts everything back; rendered "

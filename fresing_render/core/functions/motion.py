@@ -142,6 +142,12 @@ fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'),
    title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
    pccheck=("motion.drive",), since="0.2.652")
+# task 0847d: in a road's lane, through its crossings
+fn(id="motion.drive_road", order=2328.5, task_ws=('animator', 'builder', 'video'), short="Along a road",
+   title="Drive along this road: in its lane, on the country's side, the way out of a crossing or roundabout with a click",
+   family="motion", panel="FRESING_PT_drive", button="fresing.drive_road", guide="drive-road", tour=("vehicle_road_street",),
+   pccheck=("motion.vehicle_road",), since="next",
+   manual_estimate=("use", 420, "click a path point by point in the middle of the lane, round every bend and roundabout"))
 # task 0847e
 fn(id="motion.drive_blur", order=2329.1, task_ws=('animator', 'video'), short="Motion blur",
    title="Motion blur for a drive: rims do not seem to turn backwards", family="motion", panel="FRESING_PT_animation",
