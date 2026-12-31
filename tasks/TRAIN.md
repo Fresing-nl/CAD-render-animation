@@ -10,6 +10,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 task 1018r · task/1018r-list-is-picture · 9e9724d7330f8c5faefaae0dcdcfbf204c164bc6 · run 52880053802 · no version · queued 31 Dec 12:38
+task 0979 · task/0979-vehicle-faults · cb4cac560ef1b64b2512379ef3d2973e0e291332 · run 52814158542 · queued 31 Dec 12:39
 
 ## Left the train
 
