@@ -13,14 +13,8 @@ task 1023f · task/1023f-wheels-and-rail-mended · 78ba24e80277a10b452dfee39f1b1
 task 1018u · task/1018u-styles-in-one · f1dd1c527d1b0200a03d4d0de98fe0816b975893 · run 52969350729 · no version · queued 31 Dec 14:51
 task 0888g · claude/keen-sagan-d7uyk8 · bf00780d6daa15a2ff5fe9647f7b6a68d547e508 · run 52972317746 · queued 31 Dec 14:51
 
-## On the train
-
-train 0.2.748 · train/0.2.748 · 4da4f72afb06e6703af77320b8b7051093f6d7d9 · tasks 1022 · started 31 Dec 14:39
-task 1022 · claude/serene-feynman-okbctn · cb0073634d8882204da956cb02d1e33a35473503 · run 52969116964 · queued 31 Dec 14:29
-
 ## Left the train
 
-- 31 Dec 00:46 task 0886 sent back: a conflict with main in fresing_render/core/vehicles/modular.py – merge main into your branch, push, queue again
 - 31 Dec 00:46 task 0863d sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/blender/maker_workshop.py, fresing_render/core/brand.py – merge main into your branch, push, queue again
 - 31 Dec 01:46 task 0629f sent back: tests/test_road_interchange_shapes_tester.py::test_one_change_of_the_largest_shapes_takes_a_second fails on main with this task alone, and passes on main without it «AssertionError: (1.2018401915850225, 1.27827252424805, 4.60748810742712)» (train 0.2.741, run 52865121363, search 52872629826) – merge main into your branch, fix, push, wait for green, queue again
 - 31 Dec 01:46 train 0.2.741: tasks 0904f, 0818c, 0904g wait again in front, together
@@ -50,3 +44,4 @@ task 1022 · claude/serene-feynman-okbctn · cb0073634d8882204da956cb02d1e33a354
 - 31 Dec 12:59 train no version landed on main: tasks 1018r (2beaac2)
 - 31 Dec 13:21 train 0.2.746 landed on main: tasks 0979, 1023h, 1005, 1016c (2a17011)
 - 31 Dec 14:37 train 0.2.747 landed on main: tasks 0863f (012a305)
+- 31 Dec 14:58 train 0.2.748 landed on main: tasks 1022 (f6cbfae)
