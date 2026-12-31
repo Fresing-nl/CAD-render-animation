@@ -190,6 +190,16 @@ Across `test_web3d_rope`, `test_lifting_tangents`, `test_lifting_rope_way` and `
 
 This is the second full run for 1023j after the first exposed the stale comparisons. Git-only access here excludes the Actions API. No queue entry or merge. No subagents. Codex reports GPT-6 without a verifiable picker label or effort setting. The brief's Medium effort fits this correction.
 
+#### 1023j · Afternoon follow-up · 31 Dec 2026
+
+Brought main through `c5b73c538` into the task branch, including 1022. Kept both branches’ reports. Reproduced both list failures from [run 52965427306](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52965427306). Regenerated each list with its test’s `--write` command. The diff and a separate JSON comparison against main showed exactly two changed values. The PC check’s `web3d.multi_lift` code fingerprint and the tour’s `multi_lift` set fingerprint now cover the corrected rope comparison. The only tour function changed was the page check. No app, test logic or tolerance changes this afternoon.
+
+**Render server.** Tried `ci_real_app.py --only renderserver` once after bringing in main. It stopped before the checks. The installed Blender 4.3.2 rejected the extension, which requires 5.2, and the virtual display failed to open. The official Blender 5.2.3 download returned HTTP 403. All nine panel tests passed with bpy 5.2.3 and a local receiver, including Remove and the row disappearing. The full real-app sequence including server cleanup still needs the GitHub result. Left the server untouched.
+
+**Local results.** All five split-list tests passed, including both earlier failures. Together with the web rope and lifting tangent tests, 71 passed and two direct-file browser checks skipped because the browser probe failed. With the panel tests, 80 passed in total. Git diff checks passed.
+
+**Handoff.** Third full run for 1023j, requested after the second exposed the stale lists. This environment permits Git access only for GitHub, so the Actions verdict is for the lead to check. No queue entry or merge into main. No subagents. Codex identifies as GPT-6. The picker label and effort are unavailable here. The brief’s Medium effort suited this correction.
+
 ### 1023e – Ships mended
 
 **Branch** `task/1023e-ships-mended`, from main 224de922d with 1023a merged. Only [the findings](https://github.com/Fresing-nl/CAD-render-animation/blob/6ed0c9d72/tasks/1023/FOUND-e.md) went to main, with `[skip ci]`. No queue entry.

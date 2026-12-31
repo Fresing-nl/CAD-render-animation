@@ -1,5 +1,7 @@
 # 1023j · Web crane ropes
 
+14:40 UTC · Both lists pass. 80 local tests passed, two browser checks skipped. The real-app server check needs GitHub because local Blender is too old.
+
 14:37 UTC · Reproduced both failures and refreshed the two lists. Only the multi-crane PC check and tour fingerprints changed. Checking the ropes and render-server panel now.
 
 12:33 UTC · PC check passed within 0.14 mm. Learning hub and all 82 tests passed, including two with Chromium reading the page in memory. Direct file opening awaits GitHub.
