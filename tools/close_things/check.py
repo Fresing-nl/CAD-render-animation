@@ -110,7 +110,7 @@ def cameras():
     for t, rows in photos.PHOTOS.items():
         for n, w, h, p in rows:
             pts, px = [a[1] for a in p], [a[2] for a in p]
-            q = fit.solve(pts, px, w, h)
+            q = fit.solve(pts, px, w, h, **photos.KNOWN.get(t, {}))
             d, mm = fit.report(q, pts, px, w, h)
             size = max(np.ptp([a for a in pts if a[0] != "ring"], 0))
             i = int(mm.argmax())

@@ -356,14 +356,22 @@ def build(seed=4, colour=CLOTH, dark=CLOTH_D, strap=True):
     if K.LEVEL < 2:
         t = np.arange(-zl, zl, TOOTH_P * K.level(1, 4, 4))
         teeth = []
-        one = K.rect(TOOTH * .62, TOOTH_P * .56 * K.level(1, 4, 4), .35, 45)
+        one = K.rect(TOOTH * .66, TOOTH_P * .70 * K.level(1, 4, 4), .35, 45)
+        # the closed chain is one stiff ribbon: its line and its lean change slowly, whatever the cloth beside it does
+        xx = np.arange(-zl - 30, zl + 31, 2.)
+        cc, nq = sk.at(np.zeros(len(xx)), xx, -.4), sk.normal(np.zeros(len(xx)), xx)
+        gk = np.exp(-.5 * (np.arange(-12, 13) * 2. / 7.) ** 2)
+        gk /= gk.sum()
+        cc, nq = (np.stack([np.convolve(np.pad(a[:, i], 12, mode="reflect", reflect_type="odd"), gk, "valid") for i in range(3)], -1) for a in (cc, nq))
+        on = lambda a, q: np.array([np.interp(q, xx, a[:, i]) for i in range(3)])
         for i, x in enumerate(t):
             o = 1 if i % 2 else -1
             m_ = np.eye(4)
-            c = sk.at(o * TOOTH * .19, x, -.4)
-            nn = sk.normal(np.array(0.), np.array(x))
-            ax = unit(sk.at(0, x + 2) - sk.at(0, x - 2))
+            nn = unit(on(nq, x))
+            ax = unit(on(cc, x + 2) - on(cc, x - 2))
             si = unit(np.cross(nn, ax))
+            nn = np.cross(ax, si)
+            c = on(cc, x) + si * o * TOOTH * .17
             q = one[:, :1] * si + one[:, 1:] * ax + c
             top = q + nn * 1.1
             tip = c + (q - c) * .72 + nn * 1.5
@@ -393,7 +401,14 @@ def build(seed=4, colour=CLOTH, dark=CLOTH_D, strap=True):
     bits.append(tab)
     # ---- end tabs, hooks and the shoulder strap
     hooks = []
-    tops = {}
+    tops, downs = {}, {}
+
+    def pane(side, y, z, near=24.):
+        """How far out the end panel stands (|x|) round a place."""
+        e = ends[side].reshape(-1, 3)
+        d = np.hypot(e[:, 1] - y, e[:, 2] - z)
+        i = d < max(near, d.min() + 1)
+        return np.abs(e[i, 0]).max()
     for side in (0, 1):
         sg = -1 if side == 0 else 1
         e = Skin(np.concatenate((ends[side], ends[side][:, -2::-1]), 1), G, 2.)
@@ -406,16 +421,20 @@ def build(seed=4, colour=CLOTH, dark=CLOTH_D, strap=True):
         g = K.sweep(ln, K.rect(3.4, 2, .3, 45), up=(0, 1, 0), size=np.c_[np.ones(10), w_])
         bits.append(g)
         r_at = ln[-1] + n_ * .5
-        ring = d_ring(r_at + (0, 0, -1.), np.array((0, 1., 0)), unit(np.array((sg * .35, 0, -1.))), 24, 15, 3.2)
+        fall = at(.34) - at(.66)                         # the panel's own slope under the tab: ring and hook lie on it
+        lean = unit(unit(np.array((fall[0], 0, fall[2]))) + n_ * .22)
+        downs[side] = lean
+        ring = d_ring(r_at + (0, 0, -1.), np.array((0, 1., 0)), lean, 24, 15, 3.2)
         rings.append(ring)
         metal.append(K.rivet(4.2).at(K.look((sg, 0, .1), ln[4] + n_ * 1.6)))
-        tops[side] = r_at + unit(np.array((sg * .35, 0, -1.))) * 14
+        tops[side] = r_at + lean * 14
     if strap:
         for side in (0, 1):
             sg = -1 if side == 0 else 1
             p = tops[side]
             # snap hook: eye, swivel, gate
-            dn = unit(np.array((sg * .16, 0, -1.)))
+            dn = unit(downs[side] + np.array((-sg * .06, 0, 0)))
+            p = p + np.array((sg, 0, 0)) * max(0, max(pane(side, p[1], (p + dn * q)[2]) + 6.5 - abs((p + dn * q)[0]) for q in (15, 30, 46)))
             hook = K.curve(np.array([(3.5, 0, -20), (7.5, 0, -13), (7.5, 0, -4), (3, 0, 3.2), (-3, 0, 3.2), (-7.2, 0, -3), (-7.2, 0, -7)]), 40)
             gate = np.array([(-7.0, 0, -8), (-6.2, 0, -14), (-2.5, 0, -20)])
             stem = K.lathe([(0, -32), (4.6, -32), (4.9, -30), (4.9, -27.5), (3.4, -26.5), (3.4, -25), (5.2, -24), (5.4, -20), (4, -18.6), (0, -18.6)], 24)
@@ -434,6 +453,10 @@ def build(seed=4, colour=CLOTH, dark=CLOTH_D, strap=True):
         pts = [b_, b_ + (8, 6, -30), b_ + (22, 14, -95), (b_[0] + 58, b_[1] + 40, 22), (b_[0] + 92, 105, 4.6), (b_[0] + 40, 215, 2.6), (120, 262, 2.6), (-60, 236, 2.6), (-230, 250, 2.6),
                (a_[0] - 60, 190, 2.6), (a_[0] - 84, 90, 5.), (a_[0] - 52, 34, 24), a_ + (-20, 12, -92), a_ + (-7, 5, -30), a_]
         path = K.curve(np.array(pts), K.level(260, 110, 48))
+        for _ in range(3):                                   # it hangs in front of the end panel, never in it
+            push = np.array([max(0., pane(int(q[0] > 0), q[1], q[2]) + 4.5 - abs(q[0])) if q[2] > 12 and abs(q[1]) < 150 and abs(q[0]) > 150 else 0. for q in path])
+            path[:, 0] += np.sign(path[:, 0]) * push
+            path[1:-1] = path[1:-1] * .4 + (path[:-2] + path[2:]) * .3
         # the strap's flat side: out from the bag where it hangs, up where it lies
         hang = np.clip((path[:, 2] - 4) / 60, 0, 1)
         t = np.gradient(path, axis=0)

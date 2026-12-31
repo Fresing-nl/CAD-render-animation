@@ -401,10 +401,10 @@ def wood(name, light_, dark, ring=5.5, oil=.45, grey=.0, pore=.6, soil=.3, depth
     wx, wy, _ = b.xyz(w.outputs[1])
     wx, wy = b.mul(b.op("SUBTRACT", wx, .5), 46.), b.mul(b.op("SUBTRACT", wy, .5), 46.)
     # the tree's heart lies some 70 mm beside the board
-    cy = b.add(b.op("PINGPONG", b.add(y, 400.), 90.), 25., wx)
-    cz = b.add(b.op("PINGPONG", b.add(z, 400.), 60.), 12., wy)
+    cy = b.add(b.mul(b.op("SINE", b.op("DIVIDE", y, 28.6)), 42.), 70., wx)
+    cz = b.add(b.mul(b.op("SINE", b.op("DIVIDE", z, 21.)), 28.), 42., wy)
     rad = b.op("SQRT", b.add(b.mul(cy, cy), b.mul(cz, cz)))
-    a = b.op("FRACT", b.op("DIVIDE", b.add(rad, b.mul(b.noise(1., 2, vec=b.rest((.006, .03, .03))), 4.)), ring))
+    a = b.op("FRACT", b.op("DIVIDE", b.add(rad, b.mul(b.noise(1., 2, vec=b.rest((.0011, .02, .02))), 4.)), ring))
     late = b.mul(b.step(a, .25, .92), b.inv(b.step(a, .94, 1.)))
     fibre = b.noise(1., 4, .62, vec=b.rest((.012, 1.7, 1.7)))
     streak = b.noise(1., 3, .55, vec=b.rest((.003, .12, .12)))

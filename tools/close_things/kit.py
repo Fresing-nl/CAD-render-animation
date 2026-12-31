@@ -630,12 +630,26 @@ def bake(ob):
     return ob
 
 
+def _straight(me, most=6.):
+    """place -> rest as one matrix, for a part that is not bent (else None)."""
+    a = me.attributes.get("rest")
+    if a is None:
+        return None
+    p, r = np.empty(len(me.vertices) * 3), np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", p)
+    a.data.foreach_get("vector", r)
+    p, r = np.c_[p.reshape(-1, 3), np.ones(len(me.vertices))], r.reshape(-1, 3)
+    m = np.linalg.lstsq(p, r, rcond=None)[0]
+    return m if np.abs(p @ m - r).max() < most else None
+
+
 def cut(ob, cutter, mode="DIFFERENCE"):
     """Drilled or milled away: the cutter is a Geo (mm)."""
     c = add("cutter", cutter, None, smooth=0)
     c.parent = None
     bpy.context.view_layer.update()
     c.matrix_world = ob.matrix_world.copy()          # drawn in the part's own place
+    fit = _straight(ob.data)
     m = ob.modifiers.new("c", "BOOLEAN")
     m.object, m.operation, m.solver = c, mode, "EXACT"
     mats = list(ob.data.materials)
@@ -643,6 +657,13 @@ def cut(ob, cutter, mode="DIFFERENCE"):
     ob.data.materials.clear()
     for x in mats:
         ob.data.materials.append(x)
+    if fit is not None:                              # Blender does not carry ``rest`` to the cut's new points: the grain would swirl there
+        me = ob.data
+        p = np.empty(len(me.vertices) * 3)
+        me.vertices.foreach_get("co", p)
+        r = np.c_[p.reshape(-1, 3), np.ones(len(me.vertices))] @ fit
+        a = me.attributes.get("rest") or me.attributes.new("rest", "FLOAT_VECTOR", "POINT")
+        a.data.foreach_set("vector", r.ravel())
     bpy.data.objects.remove(c)
     return ob
 

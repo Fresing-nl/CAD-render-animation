@@ -50,6 +50,42 @@ SHOTS = {                       # name: camera, looks at, lens, f-number, pictur
 EXPOSURE = {"garden": .35, "cab": .6}
 
 
+FLOOR = {"radio": ("wood_table_001", 1.2), "gloves": ("white", 1.), "bag": ("wood_floor", 2.)}   # under the pictures from the photos' cameras
+
+
+def as_photo(what, i, folder, w, n, tag=""):
+    """The thing with the camera worked out from the photo ``photos.PHOTOS[what][i]``: the same view, the photo's shape."""
+    import bpy
+    import fit
+    from mathutils import Matrix
+    from photos import KNOWN, PHOTOS
+    S.fresh()
+    K.LEVEL = 0
+    garden = what in GARDEN
+    if garden:
+        scenes.terrace(fence=False)
+    else:
+        scenes.room(*FLOOR[what])
+    name, pw, ph, p = PHOTOS[what][i]
+    if what == "gloves":
+        k = dict(faces=("palm", "palm"), lay=(((0, 0, 0), 0, 1), ((152, 0, 0), 2, -1)))
+    else:
+        k = {"radio": dict()}.get(what, {})
+    r = importlib.import_module(what).build(**k)
+    bpy.context.view_layer.update()
+    q = fit.solve([a[1] for a in p], [a[2] for a in p], pw, ph, **KNOWN.get(what, {}))
+    cam = fit.camera(q, pw, ph)
+    base = r
+    if what == "gloves":
+        base = next(o for o in r.children_recursive if o.name.startswith("glove L") and o.type == "EMPTY")
+    if what == "radio":
+        lo, _ = S.box_of(r)
+        r.location.z = -lo[2]
+        bpy.context.view_layer.update()
+    cam.matrix_world = Matrix(base.matrix_world) @ cam.matrix_world
+    S.shoot(os.path.join(folder, f"{what}_photo{i + 1}{tag}.jpg"), w, round(ph * w / pw), n, EXPOSURE["garden"] if garden else -.15)
+
+
 def world(p, name):
     (x, y, z), t = PLACE[name]
     c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
@@ -64,6 +100,14 @@ def put(name, **k):
 
 
 def main(what, folder, names=None, w=1600, n=96, tag=""):
+    like = [x for x in names or () if x.startswith("photo")]
+    for x in like:
+        t = time.time()
+        as_photo(what, int(x[5:]) - 1, folder, w, n, tag)
+        print("SHOT", what, x, round(time.time() - t), "s", flush=True)
+    names = [x for x in names or [] if x not in like]
+    if like and not names:
+        return
     S.fresh()
     K.LEVEL = 0
     garden = what in GARDEN or what == "terrace"

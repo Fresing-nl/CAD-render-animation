@@ -39,8 +39,8 @@ def see(q, pts, w, h):
     return np.c_[w / 2 + f * c[:, 0] / z, h / 2 - f * c[:, 1] / z], z, f
 
 
-def solve(pts, px, w, h, lens=None, tries=36, far=(600, 9000), middle=None):
-    """Best camera over many starts (Levenberg-Marquardt). lens: known focal length in picture widths."""
+def solve(pts, px, w, h, lens=None, tries=36, far=(600, 9000), middle=None, level=False):
+    """Best camera over many starts (Levenberg-Marquardt). lens: known focal length in picture widths; level: held straight."""
     px = np.array(px, float)
     m = np.array(middle if middle is not None else np.mean([p for p in pts if p[0] != "ring"] or [(0, 0, 300)], 0), float)
     best = None
@@ -53,7 +53,7 @@ def solve(pts, px, w, h, lens=None, tries=36, far=(600, 9000), middle=None):
             d = np.clip(f0 * w * span / size, *far)
             eye = m + d * np.array((math.sin(a) * math.cos(up), -math.cos(a) * math.cos(up), math.sin(up)))
             q = np.r_[eye, a, -up, 0., math.log(f0)]
-            free = np.array((1, 1, 1, 1, 1, 1, 0 if lens else 1), bool)
+            free = np.array((1, 1, 1, 1, 1, 0 if level else 1, 0 if lens else 1), bool)
             step = np.array((1, 1, 1, 1e-4, 1e-4, 1e-4, 1e-4))
             res = lambda q: np.r_[(see(q, pts, w, h)[0] - px).ravel(), 25 * (q[6] - math.log(f0)) if not lens else 0.]
             mu, e = 1e-2, res(q)

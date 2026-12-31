@@ -10,6 +10,16 @@ import looks as L
 import stage as S
 
 
+def room(floor="wood_floor", size=1.6, sky="brown_photostudio_02", turn=20, light=.9):
+    """A plain floor or table top with window light from one side: for the pictures from a photo's own camera."""
+    S.sky(sky, light, turn)
+    if floor == "white":
+        S.flat(L.plastic("pale board", (.72, .70, .68), .55, grain=.8, depth=.01, dust=.15), 6, 6, (0, 0, 0), name="floor")
+    else:
+        S.flat(S.ground_look(floor, size, bump=.6), 6, 6, (0, 0, 0), name="floor")
+    S.lamp((-1.6, 1.2, 2.2), (0, 0, 0), 60, .9, (1, .95, .88), "AREA")
+
+
 def terrace(sun=2.6, fence=True, sky="residential_garden", turn=40, seed=3):
     """Paving of concrete stones, a board fence 1.8 m high behind it, a strip of gravel between, an afternoon sun."""
     S.sky(sky, .85, turn)

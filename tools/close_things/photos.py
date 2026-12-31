@@ -93,3 +93,5 @@ PHOTOS = {
             ("crotch, last", (33.5, 156, 10), (368, 307)), ("hem, left", (-66, 0, 6), (160, 648)), ("hem, right", (66, 0, 6), (394, 644))]),
     ],
 }
+
+KNOWN = {"gloves": dict(lens=2.), "bag": dict(level=True)}     # flat gloves say nothing about the lens, a soft bag nothing about a camera held askew
