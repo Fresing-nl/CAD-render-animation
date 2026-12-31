@@ -30,6 +30,7 @@ task 1018i · task/1018i-what-houses-grow · 832256fc94d6cb31ba812192551544af9f1
 task 1018q · task/1018q-house-keeps-changes · 91241b4d54c7f4db806072dd141b78601c0c0778 · run 52856769944 · no version · queued 31 Dec 01:10
 task 1012 · task/1012-two-limits-by-the-clock · a677a4edc11d33e7858e2c1c49b63b22ff4fb461 · run 52826247305 · no version · queued 31 Dec 01:13
 task 1013e · task/1013e-queue-stays-on-the-pc · be7cdc62445f5f55a3f583bfe527f811fd42124e · run 52817937078 · queued 31 Dec 01:13
+task 1013f · task/1013f-server-files · 4f48c9dd475eb348fe1e5652267ba502f3fbe28d · run 52826397968 · queued 31 Dec 01:29
 
 ## On the train
 
