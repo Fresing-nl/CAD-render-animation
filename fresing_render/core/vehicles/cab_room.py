@@ -396,6 +396,7 @@ DRAWN = {"in_dashboard": ("DASHBOARD",), "in_instruments": ("INSTRUMENTS@own",),
          "in_rear_seats": ("SEAT@second",), "in_floor": ("FLOOR",), "in_tunnel": ("ENGINE TUNNEL@inside",), "in_linings": (), "in_roof": (),
          "in_lockers_front": ("ROOF SHELF",), "in_bunk_low": ("BUNK@low", "PILLOW"), "in_bunk_high": ("BUNK@high",), "in_under_bunk": ("BUNK BASE@low",), "in_curtains": ("CURTAIN",),
          "behind_engine_wall": ("FRONT WALL",),
+         "behind_grille": ("COOLER FAN", "COOLER FRAME", "COOLER TUBE", "COOLER@inside"),
          "behind_hatch": ("FILLER NECK", "FILLER CAP", "WIPER ROD", "WIPER MOTOR", "HEATER GRILLE", "HEATER BLADE"),
          "behind_door": (), "behind_roof": (), "behind_steps": ("STEP LIGHT",)}
 HALF = {"driver": lambda r, c, _p: c[1] * r.hand > .10 and not _second(r, c), "passenger": lambda r, c, _p: c[1] * r.hand <= .10 and not _second(r, c), "second": lambda r, c, _p: _second(r, c),
@@ -500,7 +501,7 @@ def _places(r: Room) -> dict:
     a = math.radians(52.0)                                                             # along the column, just under the wheel
     put("in_stalks", (wheel[0] + .06 * math.cos(a), wheel[1], wheel[2] - .06 * math.sin(a)), .50, .16, .20, x=(-.10, .10), z=(-.10, .10), says={"lean": 52.0})
     # Leave space beside the seat cushion even where the tunnel extends underneath it.
-    put("in_levers", (hip[0] + .24, h * min(s["tunnel_half"] - .10, abs(hip[1]) - .355), s["tunnel_top"]), .16, .30, .40, x=(-.15, .15))
+    put("in_levers", (hip[0] + .24, h * min(s["tunnel_half"] - .10, abs(hip[1]) - .390), s["tunnel_top"]), .16, .30, .40, x=(-.15, .15))
     foot = min(float(r.ahead(hip[1], fl + .10)), float(r.ahead(hip[1], fl + .30)))
     free = abs(hip[1]) - s["tunnel_half"], around(heel[0] + .15, fl + .05, fl + .35) - abs(hip[1])      # to the tunnel, to the wall
     # The front spring head and damper eye sit beside the tunnel (Cab.suspension).
@@ -520,8 +521,12 @@ def _places(r: Room) -> dict:
     # The simple under-bunk box can project past the mattress in a short sleeper.
     base_size, base_at = laid(r.body, r.given)["BUNK BASE"]
     low_back = hip[0] - base_at[0] - base_size[0] / 2 if s["bunk"] else behind
+    side = [np.asarray(o) for n, look, o in s["windows"] if look == "side"]
+    rail = max(float(o[:, 1].max()) for o in side) + .04
+    # When a raised head restraint reaches the divider rail, stop the seat before its front edge.
+    stop = min(behind, .20) if s["bunk"] and rail < hip[2] + .87 else behind
     for slot, p in (("in_driver_seat", hip), ("in_passenger_seat", pas)):
-        put(slot, (p[0], p[1], fl), wide, behind + .42, float(r.above(p[0] - .1, abs(p[1]))) - fl - .03, x=(-down(behind), .45), says={"hip_high": s["hip_high"], "back": down(behind), "low_back": down(low_back, .001), "tunnel_half": s["tunnel_half"], "foot": down(min(abs(p[1]) - s["tunnel_half"] - .01, wide / 2))})
+        put(slot, (p[0], p[1], fl), wide, behind + .42, float(r.above(p[0] - .1, abs(p[1]))) - fl - .03, x=(-down(behind), .45), says={"hip_high": s["hip_high"], "back": down(stop), "low_back": down(low_back, .001), "tunnel_half": s["tunnel_half"], "foot": down(min(abs(p[1]) - s["tunnel_half"] - .01, wide / 2))})
     if s["rear_seats"]:
         x = rear
         put("in_rear_seats", (x, 0, fl), 2 * min(around(x + k, fl + .3, fl + 1.0) for k in (.0, .45, .95)) - .04, .95, float(r.above(x + .2)) - fl - .03, says={"hip_high": s["hip_high"], "tunnel_half": s["tunnel_half"]})
@@ -576,8 +581,6 @@ def _places(r: Room) -> dict:
         says={"base": zb - fl if s["bunk"] else 0, "tunnel_high": s["tunnel_top"] - fl,
               "wall": _line((z - fl, x - x0) for z, x in zip(zs, r.behind(0.0, zs, x0 + .3))),
               "openings": tuple((n, _line((y, z - fl) for y, z in o)) for n, look, o in s["windows"] if look == "back")})
-    side = [np.asarray(o) for n, look, o in s["windows"] if look == "side"]
-    rail = max(float(o[:, 1].max()) for o in side) + .04
     if hip[0] - .22 - x0 > .10:
         mount = float(r.across(hip[0] - .246, rail - .082))
         put("in_curtains", (hip[0] - .22, 0, rail), 2 * float(r.across(hip[0], rail)) - .06, hip[0] - .22 - x0, rail - s["dash_top"] + .15,
@@ -719,7 +722,7 @@ def misfit(m: Inner, p: Place) -> str:
 
 def choose(p: Place, choice: str = "") -> tuple:
     """(the part that stands there, "") or (None, why not). ``choice`` = a family; "" = the most common one. Of a family the largest that fits comes."""
-    every = [m for m in SHELF.list("inner") if m.slot == p.slot]
+    every = _modules().get(p.slot, ())
     if not every:
         return None, ""
     choice = choice or every[0].choice
@@ -839,13 +842,16 @@ class Stand:
     v: Values
 
 
+STANDARD = "standard"
+
+
 def wanted(lay) -> dict:
     """{slot: family} of what was chosen by hand."""
     got = {i: lay.one(i) for i in SLOTS if i in lay.f}
     return {i: c for i, c in got.items() if c not in ("", STANDARD)}
 
 
-def filled(r: Room, want: Optional[dict] = None, own: Callable = lambda slot, m: {}) -> tuple:
+def filled(r: Room, want: Optional[dict] = None, own: Callable = lambda slot, m: {}, style: str = STANDARD) -> tuple:
     """([Stand], [(slot, why it does not go there)]) for a cab: in every slot the family chosen in ``want``, else its most common one; a slot without a part, or
     one whose place another part takes, keeps the simple piece. ``own(slot, part)`` = the part's own choices."""
     want, there, out, no = want or {}, places(r), {}, []
@@ -853,7 +859,10 @@ def filled(r: Room, want: Optional[dict] = None, own: Callable = lambda slot, m:
         if i not in there:
             no.append((i, f"{SLOTS[i]}: this cab has no place for it"))
     for i, p in there.items():
-        m, why = choose(p, want.get(i, ""))
+        choice = want.get(i, "")
+        if not choice and style in STYLES:
+            choice = next((m.choice for m in _modules().get(i, ()) if m.label == STYLES[style]), "")
+        m, why = choose(p, choice)
         if why and i in want:
             no.append((i, why))
             m = choose(p)[0]
@@ -873,37 +882,60 @@ def filled(r: Room, want: Optional[dict] = None, own: Callable = lambda slot, m:
     return list(out.values()), no
 
 
-STANDARD = "standard"
 FRONT_SLOTS = ("behind_engine_wall", "behind_hatch", "behind_grille", "behind_lamps", "behind_bumper")
 
 
-def fields(sp: dict, shelf: Optional[Shelf] = None) -> tuple:
-    """A choice for every slot that has more than one family to choose from, and the chosen one's own."""
-    out = []
-    for i, label in SLOTS.items():
-        # Trim is picked at Full. Keep the choices of an Automatic truck stable (also for a random seed).
-        # A saved choice still belongs to the truck when the driver goes back to Automatic.
-        if i in ("in_floor", "in_tunnel", "in_pedals", "in_levers", "in_linings", "in_roof", "in_lamps", "in_things"):
-            if sp.get("design") and sp.get("quality") != "full" and i not in sp:
-                continue
-        fam: dict = {}
-        for m in (shelf or SHELF).list("inner"):
-            if m.slot == i:
-                fam.setdefault(m.choice, m)
+GROUP = "Inside the cab"
+FAMILIES: dict = {}
+STYLES = {"work": "Work truck", "comfort": "Comfort", "show": "Show truck"}
+WHOLE = Field("cab_set", "Whole cab", (Option(STANDARD, "Standard", 10.0),
+              *(Option(k, label, 0.) for k, label in STYLES.items())), True, GROUP)
+
+
+@functools.lru_cache(None)
+def _modules():
+    out = {}
+    for m in SHELF.list("inner"):
+        out.setdefault(m.slot, []).append(m)
+    return out
+
+
+def _families(shelf):
+    slots = {i: {} for i in SLOTS}
+    for m in shelf.list("inner"):
+        slots[m.slot].setdefault(m.choice, m)
+    for i, fam in slots.items():
         if len(fam) > 1:
-            out.append(Field(i, label, (Option(STANDARD, "Standard", 10.0), *(Option(k, FAMILIES.get(k, m.label), 0.0) for k, m in fam.items())), True, GROUP))
-            # A saved choice reaches this lookup before the layout validates its type.
-            choice = sp.get(i)
-            m = fam.get(choice) if isinstance(choice, str) else None
-            out += [replace(f, id=f"{i}_{f.id}", group=GROUP) for f in m.fields] if m else []
+            options = (Option(STANDARD, "Standard", 10.0), *(Option(k, FAMILIES.get(k, m.label), 0.0) for k, m in fam.items()))
+            own = {k: tuple(replace(f, id=f"{i}_{f.id}", group=GROUP) for f in m.fields) for k, m in fam.items()}
+            yield Field(i, SLOTS[i], options, True, GROUP), own
+
+
+@functools.lru_cache(None)
+def _choices():
+    return tuple(_families(SHELF))
+
+
+SHELF.changed.extend((_choices.cache_clear, _modules.cache_clear))
+
+
+def fields(sp: dict, shelf: Optional[Shelf] = None) -> tuple:
+    """Only Full offers a new interior. Keep saved choices when switching back to Automatic."""
     from . import cab_things
+    full = not sp.get("design") or sp.get("quality") == "full"
+    out = [WHOLE] if full or "cab_set" in sp else []
+    for field, own in _families(shelf) if shelf else _choices():
+        if not full and field.id not in sp:
+            continue
+        out.append(field)
+        # A saved choice reaches this lookup before the layout validates its type.
+        choice = sp.get(field.id)
+        if isinstance(choice, str):
+            out.extend(own.get(choice, ()))
     return (*out, *cab_things.fields(sp))
 
 
-GROUP = "Inside the cab"                # (shown at full detail)
-FAMILIES: dict = {}                     # {family: its name in the list}, when that is not its first member's
-AS_USUAL.update(SLOTS)
-AS_USUAL.add("drive")
+AS_USUAL.update((*SLOTS, "cab_set", "drive"))
 DRIVE = Field("drive", "Steering wheel", (Option(STANDARD, "On the left", 1.0), Option("right", "On the right", 0.0)), True, "Cab")
 
 

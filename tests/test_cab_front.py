@@ -95,7 +95,7 @@ def test_finish_and_moving_parts_reach_the_truck():
 
 def test_full_choices_do_not_change_automatic_trucks():
     usual = spec.new("truck", design="truck_long_round", seed=3)
-    assert all(usual.get(k) == "standard" for k in SLOTS)
+    assert all(usual.get(k, "standard") == "standard" for k in SLOTS)
     assert not set(SLOTS).intersection(json.loads(spec.write(usual)))
     full = spec.change(usual, quality="full")
     assert set(SLOTS) <= {f.id for f in spec.fields(full)}

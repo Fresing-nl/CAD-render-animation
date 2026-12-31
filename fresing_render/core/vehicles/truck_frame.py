@@ -413,6 +413,10 @@ class TruckFrame(Frame):
 
     def change(self, sp, choices) -> tuple:
         choices = self._motor(choices)
+        if "cab_set" in choices:
+            # Apply the whole set in one edit. Personal things, plates and drive are independent.
+            sp = {k: v for k, v in sp.items() if k not in CR.SLOTS and not k.startswith(tuple(i + "_" for i in CR.SLOTS))}
+
         short = ["body_" + i for i in body_of({**sp, **choices}).short]
         quick = [i for i in short if choices.get(i) is not None]
         now = choices.get("body_places")

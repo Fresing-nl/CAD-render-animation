@@ -53,8 +53,8 @@ def make(v):
     pennant = form == "pennant"
     flag = form == "flag"
     metal = form == "engraved"
-    bg = {"engraved": "cab_nickel", "wood": "cab_walnut", "pennant": finish("cab_twill", "cab_felt")}.get(form, v.ground)
-    rim = {"registration": "black", "lacquer": "chrome", "wood": "cab_walnut", "neon": "gloss",
+    bg = {"engraved": "cab_nickel", "wood": "cab_plate_walnut", "pennant": finish("cab_twill", "cab_plate_felt")}.get(form, v.ground)
+    rim = {"registration": "black", "lacquer": "chrome", "wood": "cab_plate_walnut", "neon": "gloss",
            "backlit": "bezel", "pennant": "cab_honey"}.get(form, "cab_nickel")
     for s in (-1, 1):
         y = s*w*.31

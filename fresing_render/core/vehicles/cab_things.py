@@ -99,7 +99,7 @@ def places(r):
     # Two strips below the brow and a short passenger-side return. Keep at least 60 mm
     # above the driver's horizontal sight line, including the lowest tip of any fringe.
     brow = r.screen_high-.012
-    for name, y, w in (("visor", .49, .50), ("header", -.14, .72), ("pillar", -.67, .30)):
+    for name, y, w in (("visor", .43, .40), ("header", -.14, .72), ("pillar", -.84, .25)):
         y = y*h
         a = float(r.ahead(abs(y)+w/2, brow))-.05
         add(name, (a, y, brow), (.082, w, max(0., min(.186, brow-r.eye[2]-.06))), "Header clip")
@@ -120,13 +120,17 @@ def places(r):
     if not r.rear_seats:
         base = max(r.floor+.66, r.says.get("bunk_z", 0)+.16)
         top = min(r.says.get("bunk_high_z", 10)-.16, float(r.above(r.back+.16))-.12)
-        add("wall", (r.back+.057, 0, base), (.10, min(.54, 2*edge), max(0., min(.32, top-base))), "Wall cleat")
+        add("wall", (r.back+.104, 0, base), (.10, min(.54, 2*edge), max(0., min(.32, top-base))), "Wall cleat")
     if r.bunk:
         bed = ps["in_bunk_low"]
-        add("bunk", (r.back+bed.deep/2, -.24, bed.at[2]+.137),
-            (bed.deep-.09, min(1.13, bed.wide-1.0), .20), "Bunk shelf mat")
+        add("bunk", (r.back+bed.deep/2, -.24*h, bed.at[2]+.144),
+            (bed.deep-.09, min(1.13, bed.wide-1.0), .20), "Bunk shelf mat", "in_bunk_low.lift")
     rx = r.hip[0]+.305
-    add("roof", (rx, 0, float(r.above(rx))-.031), (.112, .58, .08), "Roof screws")
+    from .cab_inside._trim import surface
+    ceiling = ps["in_roof"]
+    height = surface(ceiling.says["canopy"])
+    low = min(height(rx + dx - ceiling.at[0], y) for dx in (-.056, 0., .056) for y in (0., .29))
+    add("roof", (rx, 0, ceiling.at[2] + low - .030), (.112, .58, .08), "Roof screws")
     r._thing_mounts = out
     return out
 
@@ -344,7 +348,7 @@ def pieces(lay, base):
             if q.place.name == "wall":
                 reach = (x-float(r.behind(y, z))+.018)*1000
             data.update(thing=q.key, fixing=q.place.fixing, reach=round(reach, 2), door=(), side=-r.hand)
-            if q.place.on != "body":
+            if q.place.on.startswith("door_"):
                 node, side = q.place.on, -r.hand
                 info = r.doors["door_fl"]
                 pivot = tuple(a*s-b for a,s,b in zip(info["hinge"], (1,side,1), q.at))
@@ -352,5 +356,5 @@ def pieces(lay, base):
                 data["door"] = (node, pivot, info["how"], side*info["far"], fraction)
                 prefix = ""
         at = tuple(a+b for a,b in zip(cab.at, q.at))
-        out.append(modular.Piece(module, modular.Values(module, data), at, kind="inside", prefix=prefix, shelf="truck"))
+        out.append(modular.Piece(module, modular.Values(module, data), at, node=q.place.on if q.place.name == "bunk" else "body", kind="inside", prefix=prefix, shelf="truck"))
     return out

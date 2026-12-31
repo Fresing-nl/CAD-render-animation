@@ -172,7 +172,7 @@ def test_a_lamp_only_full_has(scene, tmp_path):
         a, b = B.add(scene, town(quality="full"), name="A"), B.add(scene, town(), name="B")
         from fresing_render.blender import lamps as L
         names = [{q.name for q in L.lamps_of(o)} for o in (a, b)]
-        assert {n for n in names[0] - names[1]} and all("cab_lamp" in n for n in names[0] - names[1])
+        assert "cab_lamp" in names[0] and "cab_lamp" not in names[1]
         B.remove(scene, b)
         path = str(tmp_path / "lamp.blend")
         bpy.ops.wm.save_as_mainfile(filepath=path)

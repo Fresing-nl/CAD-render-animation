@@ -5,7 +5,7 @@ from functools import partial
 import numpy as np
 
 from .. import kit
-from ..cab_room import Inner
+from ..cab_room import Inner, STYLES
 from ..spec import Field, Option
 
 
@@ -28,7 +28,7 @@ def finishes(slot, make, labels, asks=(), colours=("grey", "trim", "brass"), mov
         out.append(
             Inner(
                 f"{style}_{slot}",
-                f"{style.title()} – {label}",
+                STYLES[style],
                 partial(make, style=style),
                 slot=f"in_{slot}",
                 asks=asks,

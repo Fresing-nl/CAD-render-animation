@@ -19,7 +19,7 @@ def make(v, trim):
     cloth, shell, edge, pull = finish(v, trim)
     out, doors = [], {}
     front, back = v.deep-.08, .055
-    inner, outer = v.tunnel_half+.012, min(v.wide/2-.065, 1.01)
+    inner, outer = v.tunnel_half+.012, min(v.wide/2-.065, .99)
     width = outer-inner
     for s in (-1, 1):
         y = s*(inner+outer)/2
@@ -49,7 +49,7 @@ def make(v, trim):
     h, length = v.high-z-.029, min(.46, front-back)
     travel = min(.35, length-.09)
     # Narrow cabs have a smaller aisle between the two seat backs.
-    half = .192 if v.wide < 2 else .245
+    half = .123 if v.wide < 2 else .245
     doors["drawer"] = Door((front, 0, z), "slide", (travel, 0, 0))
     tray(out, "DRAWER", "grey", front-length, front, 0, 2*half, z+.017, h, .009, "drawer")
     for s in (-1, 1):
