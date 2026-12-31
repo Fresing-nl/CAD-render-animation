@@ -23,6 +23,8 @@ import xml.etree.ElementTree as ET
 EXPECTED_SKIPS = {
     "tests.test_compat_projects::test_a_kept_project_opens_in_this_version":
         "got empty parameter set for (folder)",
+    "tests.test_place_0863f_independent::test_a_photo_that_is_not_whole_is_not_taken[the first quarter]":
+        "could not import 'OpenImageIO': No module named 'OpenImageIO'",
     "tests.test_print_files::test_random_prints_with_independent_reader":
         "could not import 'trimesh': No module named 'trimesh'",
     "tests.test_deck_cranes_independent::test_undo_and_redo_at_every_step":
@@ -114,7 +116,33 @@ EXPECTED_SKIPS = {
     "tests.test_workspaces::test_keep_sections_as_i_left_them":
         "no add-on preferences in this run",
 }
-KNOWN_REASONS = frozenset(EXPECTED_SKIPS.values())
+# Optional readers and platform checks. Keep pinned requirements, the app's own
+# modules and the real pack out of this list: missing those breaks a full run.
+KNOWN_REASONS = frozenset(EXPECTED_SKIPS.values()) | {
+    "could not import 'lxml': No module named 'lxml'",
+    "could not import 'networkx': No module named 'networkx'",
+    "could not import 'resource': No module named 'resource'",
+    "node is not installed", "no node", "no node on this machine",
+    "no PowerShell (pwsh) on this machine",
+    "pwsh is not installed here (GitHub's Linux runners have it)",
+    "a read-only folder is only read-only to a user who is not root",
+    "rights that hold for this user",
+    "links need a right of their own on Windows", "links need rights there",
+    "a controller may be plugged in",
+    "the stand-in is a script", "the fake browser is a script with a #! line",
+    "the workflow's shell is bash", "needs Linux with bash",
+    "the verdict runs on Linux", "the pieces that load ci_shard run on Linux",
+    "the signal that makes Python write its threads is Linux",
+    "os.fork", "needs SIGSTOP", "kill -9", "kills with a signal", "process groups",
+    "memory read with ru_maxrss (kB on Linux)",
+    "/proc", "/proc: Linux", "reads /proc (Linux, WSL2)",
+    "read from /proc/meminfo here; Windows: CI",
+    "the family is read from /proc here; Windows: CI",
+    "process groups and /proc: Linux",
+    "process groups and /proc: Linux (Windows: the job object, on GitHub's Windows)",
+}
+# tests.yml installs the STEP reader only in the full test environment.
+DOCS_ONLY = "could not import 'OCP': No module named 'OCP'"
 
 
 def file_seconds(path: str) -> dict[str, float]:
@@ -139,6 +167,7 @@ def summarize(path: str, title: str = "") -> tuple[str, list[tuple[str, str]], i
     failed: list[tuple[str, str]] = []
     unexpected, ran = [], []
     expected = 0
+    reasons = KNOWN_REASONS | {DOCS_ONLY} if title == "documentation checks" else KNOWN_REASONS
     seconds = sum(float(s.get("time", 0)) for s in suites)
     for case in root.iter("testcase"):
         name = f"{case.get('classname', '')}::{case.get('name', '')}"
@@ -150,9 +179,9 @@ def summarize(path: str, title: str = "") -> tuple[str, list[tuple[str, str]], i
                 break
         sk = case.find("skipped")
         if sk is None:
-            if name.partition("[")[0] in EXPECTED_SKIPS:
+            if name in EXPECTED_SKIPS or name.partition("[")[0] in EXPECTED_SKIPS:
                 ran.append(name)
-        elif sk.get("type") == "pytest.xfail" or sk.get("message") in KNOWN_REASONS:
+        elif sk.get("type") == "pytest.xfail" or sk.get("message") in reasons:
             expected += 1
         else:
             unexpected.append(f"{name} – {sk.get('message') or 'no reason'}")

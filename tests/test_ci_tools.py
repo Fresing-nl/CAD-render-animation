@@ -1102,6 +1102,38 @@ def test_only_known_reasons_can_skip(tmp_path):
     assert ci_pytest_summary.main([str(xml)]) == 1
 
 
+def test_optional_imports_and_platform_skips(tmp_path):
+    xml = tmp_path / "piece.xml"
+
+    def check(message, title="piece 58"):
+        xml.write_text(f'<testsuite tests="1"><testcase classname="tests.test_place_0863f_independent" '
+                       f'name="test_a_photo_that_is_not_whole_is_not_taken[the first quarter]">'
+                       f'<skipped message="{message}"/></testcase></testsuite>')
+        return ci_pytest_summary.summarize(xml, title)[2]
+
+    for package in ("OpenImageIO", "lxml", "networkx"):
+        assert check(f"could not import '{package}': No module named '{package}'") == 0
+    assert check("could not import 'OpenImageIO': No module named 'numpy'") == 1
+    for reason in ("node is not installed", "no node", "needs SIGSTOP", "rights that hold for this user"):
+        assert check(reason) == 0
+        assert check(reason + " unexpectedly") == 1
+    # The other photo case always runs. Only report a change for the listed parameter.
+    xml.write_text("""<testsuite tests="2">
+        <testcase classname="tests.test_place_0863f_independent"
+                  name="test_a_photo_that_is_not_whole_is_not_taken[no picture in it]"/>
+        <testcase classname="tests.test_place_0863f_independent"
+                  name="test_a_photo_that_is_not_whole_is_not_taken[the first quarter]"/>
+        </testsuite>""")
+    summary = ci_pytest_summary.summarize(xml)[0]
+    assert "[the first quarter]" in summary and "[no picture in it]" not in summary
+
+    ocp = "could not import 'OCP': No module named 'OCP'"
+    assert check(ocp, "documentation checks") == 0
+    assert check(ocp) == 1
+    for package in ("bpy", "numpy", "manifold3d", "pypdfium2", "unknown"):
+        assert check(f"could not import '{package}': No module named '{package}'") == 1
+
+
 def test_thirty_new_files_do_not_break_the_suite(tmp_path, monkeypatch):
     import ci_groups
     import ci_rest

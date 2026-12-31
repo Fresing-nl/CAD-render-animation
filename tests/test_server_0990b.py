@@ -211,6 +211,46 @@ def test_newer_run_cannot_discard_an_older_picture(place, tmp_path):
     assert one.read_bytes() == png(9) and one.with_name("fingerprint.txt").read_text() == "same"
 
 
+def record_pictures(tmp):
+    # The server may legitimately delete made.txt with the run. Keep an independent
+    # record outside it, so even a picture made AFTER the interruption must arrive.
+    worker = tmp / "fake.py"
+    source = worker.read_text(encoding="utf-8")
+    mark = '        open(os.path.join(run, "made.txt")'
+    assert mark in source
+    witness = '        open(os.path.join(os.path.dirname(__file__), "made_%d" % f), "a").close()'
+    worker.write_text(source.replace(mark, witness + "\n" + mark), encoding="utf-8")
+
+
+def check_released(place, tmp, outcome, before):
+    # A failed job can release its copy only after every picture it made arrived.
+    assert outcome["status"] == "FAILED"
+    assert not place.farm.runs()
+    made = {int(p.name[5:]) for p in tmp.glob("made_*")}
+    assert {int(p.stem[6:]) for p in before} <= made
+    assert frames(tmp) == sorted(made)
+    folder = tmp / "out/film_job1"
+    assert (folder / "fingerprint.txt").read_text() == "same"
+    for n in made:
+        assert (folder / f"frame_{n:04d}.png").read_bytes() == png(n)
+    missing = sorted(set(range(1, N + 1)) - made)
+    assert missing
+    noun = "picture" if len(missing) == 1 else "pictures"
+    assert outcome["message"] == (f"The server stopped before this job was done. "
+                                  f"Not here: {noun} {SE.number_words(missing)} of 1–{N}")
+    assert not (tmp / "out/film_job1.mp4").exists()
+    render_again(place, tmp)
+
+
+def render_again(place, tmp):
+    place.faults()
+    q = make_queue(tmp, "again")
+    place.send(q).wait(30)
+    assert job(q)["status"] == "DONE" and whole(tmp)
+    assert (tmp / "out/film_job1.mp4").read_bytes() == b"video"
+    assert not place.farm.runs()
+
+
 def check_kept(tmp, run, outcome, disk, before):
     folder = run / "out/job1/film_job1"
     assert run.is_dir() and (run / "manifest.json").is_file()
@@ -248,12 +288,33 @@ def test_full_disk_before_first_picture(place, tmp_path):
     check_kept(tmp_path, run, job(q), True, set())
 
     worker.write_text(source, encoding="utf-8")
-    place.faults()
-    q = make_queue(tmp_path, "again")
+    render_again(place, tmp_path)
+
+
+def test_restart_with_a_late_claim_for_picture_one(place, tmp_path):
+    record_pictures(tmp_path)
+    # Stop after the server accepted the job, before either card makes a picture.
+    worker = tmp_path / "fake.py"
+    source = worker.read_text(encoding="utf-8")
+    loop = "    for f in share.film(1, N, path):"
+    worker.write_text(source.replace(loop, "    time.sleep(60)\n" + loop), encoding="utf-8")
+    q = make_queue(tmp_path)
+    run = started(place, q)
+    until(lambda: (run / "claims/frames_job1.json").exists())
+    place.farm.off()
+    # Model a dying worker claiming 1 just after the new server swept old claims.
+    # Restart with one card so no other exit can free the claim mid-loop.
+    place.farm.cards = 1
+    claim = "    S.Share(share.folder, jid, 0).take(1)"
+    worker.write_text(source.replace(loop, claim + "\n" + loop), encoding="utf-8")
+    place.farm.on()
+    until(lambda: (run / "over.json").exists())
+    before = set((run / "out/job1/film_job1").glob("frame_????.png"))
+    assert sorted(int(f.stem[6:]) for f in before) == list(range(2, N + 1))
     place.send(q).wait(30)
-    assert job(q)["status"] == "DONE" and whole(tmp_path)
-    assert (tmp_path / "out/film_job1.mp4").read_bytes() == b"video"
-    assert not place.farm.runs()
+    assert job(q)["message"] == "The server stopped before this job was done. Not here: picture 1 of 1–12"
+    worker.write_text(source, encoding="utf-8")
+    check_released(place, tmp_path, job(q), before)
 
 
 def interrupted(tmp, seed):
@@ -266,6 +327,7 @@ def interrupted(tmp, seed):
     p = Place(tmp)
     sender = None
     try:
+        record_pictures(tmp)
         q = make_queue(tmp, tell={"slow": 0.06})
         sender = p.send(q, lack="0.5")
         # The receiver first writes the manifest in a temporary .new directory.
@@ -298,6 +360,8 @@ def interrupted(tmp, seed):
         if outcome["status"] == "DONE":
             assert whole(tmp) and (tmp / "out/film_job1.mp4").read_bytes() == b"video"
             assert not run.exists()
+        elif server and seed % 2 and not run.exists():
+            check_released(p, tmp, outcome, before)
         else:
             check_kept(tmp, run, outcome, seed % 2 == 0, before)
     except Exception as exc:

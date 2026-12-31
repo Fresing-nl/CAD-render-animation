@@ -1,5 +1,7 @@
 # 1032 – Three tests that turn good work red
 
+17:44 UTC – All 100 interruptions passed. Render again recovered all 12 pictures and the film. Checked every importorskip and skipif on main. Precheck and all 210 CI and shared-list tests passed. Full run requested.
+
 17:38 UTC – Reproduced the exact message for picture 1. Pictures 2–12 arrived before cleanup. Checking Render again and all 100 interruptions. The original photo test reproduced the OpenImageIO skip.
 
 14:52 UTC – Local checks passed after removing seven duplicate rows. Reproduced piece 58 and checked all 13 browser and window skips from the green branch locally. Original logs unavailable. Full run requested.

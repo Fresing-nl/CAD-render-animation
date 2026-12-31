@@ -64,3 +64,21 @@ The list reader stops at the first duplicate. After print_model it found under_w
 **Run 52958806783.** This Cloud environment allows Git access to the selected repository but blocks the Actions API. I could not replay the full historical logs of either run. I checked out the test sources at 0ef96840c and ran the ten files with the browser and Windows window skips. The summary accepted all 13 skips with zero unexpected ones. Of 104 cases, 90 passed immediately. The one failure was a missing site/style.css in my temporary checkout. It passed separately with that file restored from the same commit.
 
 **Local checks.** Precheck passed (release listing unavailable). The broader CI, handover, local runner and shared-list run had 290 passes, one Xvfb skip and the duplicate under_water fixed and retested above. Six focused checks passed, then both updated regression tests passed again with the piece 58 example. This is the second full-run request after the first red run. Its result still needs checking on GitHub. No queue or merge into main.
+
+### Evening follow-up after 52985299604
+
+31 Dec · GPT-6 Codex. The brief asks for GPT-6.3 Astra · Medium. The exact picker setting and effort are unavailable here. Medium suited the work. No subagents.
+
+**Seed 69 had a third possible outcome.** “Not here: picture 1 of 1–12” means 2–12 had arrived. The sender lists every missing number. An empty delivery would say “pictures 1–12”. The test waits for a published manifest before interrupting the server. Seed 69 stops the server about 260 ms later and briefly blocks reads of picture 12.
+
+I reproduced the exact FAILED sentence and absent server folder. I stopped the server after it accepted the job, then simulated a claim for picture 1 left after restart. The worker saw 1 taken, made 2–12 and could not finish the video. The sender verified all eleven files and reported the gap. A failed job can acknowledge its partial output. The server checks the receipt against every file on disk before deleting the run (sender.release, Run.confirmed, Farm.receive). No finished picture was lost. Render again brought all twelve correct pictures and the video. Seed 69 itself finished normally locally. The original log is unavailable, so the late claim is a reproduction, not proof of what held picture 1 on that runner.
+
+The old assertion failed on that reproduction. The test now keeps a separate record of pictures made outside the server folder. Only after a server interruption on the read-fault path may a failed job release its folder. The test checks the record against the PC files byte for byte, the fingerprint, the exact missing numbers, the absence of a video and a successful retry. I tried marking 1 as made, corrupting 2 and removing 2. Each failed the check. Disk-full cases still require the server folder. No app change.
+
+**Skip audit.** On main at 07e8f4959 I examined all 1,157 importorskip calls (15 imports) and 64 skipif calls. The real photo test produced the reported OpenImageIO skip. Its JUnit file failed the old summary and passed the new one. Only the first-quarter parameter is listed for reporting. Added exact reasons for optional print readers, resource, platform, permissions and external tools. Missing pinned packages, the app module and an absent real pack still fail. Only the documentation job may lack OCP. An unexpected import error inside an optional package still fails.
+
+**Plan on Linux.** Main had 173 jobs and this branch has 172 (153 Linux, 16 Windows, 3 other). The longest planned Linux test suite is 8.4 minutes on both.
+
+**Local checks.** All 24 server tests passed, including 100 interruptions. Seeds 30 and 46 stopped with the disk-full message. All 210 CI and shared-list tests passed, plus seven focused tour, lifting, workshop and rail tests. Four final checks passed together after isolating the late claim on one restarted card and testing parameter reporting. Precheck passed against main with release listing unavailable. It named the four new untimed tour stops and planned each at 5.1 s.
+
+This is the third full-run request, after the two red runs above. The Cloud repository connection permits Git and blocks the Actions API, so the lead still needs the hosted verdict. No version change, queue or merge into main.
