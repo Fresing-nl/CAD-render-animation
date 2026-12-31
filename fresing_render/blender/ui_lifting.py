@@ -908,7 +908,8 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
             state = "Not checked yet."
         elif stale:
             state = {LP.OLDER_SEA_WORDS: "Check again: the ship's motion counts now.",
-                     LP.OLDER_SHIP_WORDS: "Check again: the ship has rows of her own now."}.get(
+                     LP.OLDER_SHIP_WORDS: "Check again: the ship has rows of her own now.",
+                     LP.OLDER_RULES_WORDS: "Check again: the hook and load need room on the crane."}.get(
                          LP.older_words(scene), "Check again: ship and quay count now.") if LP.older(scene) else \
                 "Changed since the check: check again."
         else:
@@ -1119,6 +1120,11 @@ def _draw_rows(layout, context, rows, go: bool, stale: bool = False):
     from . import lifting_path as LP
     col = layout.column(align=True)
     for r in rows:
+        if r.id == "ROOM":
+            wrap(col, context, r.words, icon=STATUS_ICON[r.status], alert=r.status == core.RED and not stale)
+            if go and r.t is not None:
+                col.operator("fresing.lifting_path_go", text="Show it", icon="VIEWZOOM").check = r.id
+            continue
         row = col.row(align=True)
         row.alert = r.status == core.RED and not stale
         sp = row.split(factor=0.55, align=True)

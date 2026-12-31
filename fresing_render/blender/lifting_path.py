@@ -260,6 +260,11 @@ def _live_rows(scene, crane, load, force, now):
         rows = checks(scene, crane, load, clearance=False, plan_key=key[1]).at(lifting_landing.values(scene, crane))
         from . import lifting_zones                  # task 0349: once the pose stands still
         rows.append(lifting_zones.live_row(scene, crane, load, key, force=force))
+        if lifting_zones.live_ready(key):
+            from . import lifting_room
+            room = lifting_room.check(scene, crane, load)
+            if room is not None:
+                rows.append(room)
         from . import lifting_ship_rows as SHIP      # task 0858e: a crane on a vessel, the ship's six rows
         st = SHIP.stand(scene, crane)
         if st is not None:
@@ -532,7 +537,7 @@ def _key_now(scene, crane, load, anim) -> str:
     return json.dumps(k, default=str)
 
 
-def reader(scene, crane):
+def reader(scene, crane, *, clip=True):
     """(values at a frame, the key frames, (first, last frame)) of the crane's driven joints along the built
     animation: read from their keys, no frame is set."""
     from . import paths
@@ -555,7 +560,7 @@ def reader(scene, crane):
     free = lifting_landing.clipped(scene, crane)       # task 0852m: while the load stands, as when it comes free
 
     def at(frame: float) -> dict:
-        out, frame = dict(still), free(frame)
+        out, frame = dict(still), free(frame) if clip else frame
         for n, (fc, f) in curves.items():
             out[n] = float(fc.evaluate(frame)) * f
         return out
@@ -638,6 +643,15 @@ def _check_steps(scene, crane, load, build: bool, reference: bool):
     for cid, row in found.worst.items():
         if row.t is not None and not (sea is not None and cid == "CLR"):         # (the ship moves on while the load stands)
             row.t = free(row.t)
+    from . import lifting_room
+    # The hook continues to move while the load stands. Do not clip its travel.
+    raw = reader(scene, crane, clip=False)[0]
+    room = lifting_room.check(scene, crane, load, raw, [*keys, *(t for t, _ in found.moments)], free)
+    if room is not None:
+        found.worst[room.id] = room
+        if room.t is not None:
+            found.moments.append((room.t, room.status))
+            found.moments.sort()
     t_search = time.perf_counter() - t0
     if stood and (landed or not wrong):              # (the film shown stood on the ground: both ends are looked at below)
         gnd = None
@@ -762,7 +776,7 @@ OLDER_WORDS = ("checked before the clearance counted the quay, the ship and her 
 OLDER_SHIP_WORDS = "checked before the ship's own rows (chart at sea, rope lean, winch) were there – Check along the path again"
 OLDER_SEA_WORDS = "checked before the clearance followed the ship's motion – Check along the path again"
 
-RULES = 1                              # task 0962: the rules the rows along a path are worked out by. Raise it when a row would
+RULES = 2                              # task 0962: the rules the rows along a path are worked out by. Raise it when a row would
                                        # come out otherwise: a path checked before is then out of date
 OLDER_RULES_WORDS = "checked by the rules of an older version – Check along the path again"
 

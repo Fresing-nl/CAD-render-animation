@@ -1,5 +1,7 @@
 # 1023i – The lifting plan says where the hook cannot go
 
+01:16 UTC · All 141 blocked settings now warn, including the KB-20 return rope through the floor. All twelve cranes stayed quiet at rest and set up. Next I’ll repeat the checks with the cylinder pins moving and measure the time.
+
 01:08 UTC · Reproduced the missing warning in Blender on the AT-40. Next I’ll check the moving parts against the crane’s steel.
 
 01:05 UTC · Started from the finished crane ropes. Next I’ll replay the 141 positions and check how the plan finds a blocked lift.
