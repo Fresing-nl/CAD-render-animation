@@ -6,7 +6,7 @@ from __future__ import annotations
 from ..core.vehicles.looks import saloon
 from .vehicle_paint import _Calc
 
-VERSION = 3                          # raise it when a surface changes: the material is then made anew
+VERSION = 5                          # raise it when a surface changes: the material is then made anew
 KINDS = saloon.ROOM
 
 
@@ -302,14 +302,14 @@ def _skin(r):
 def _hair(r):
     """Strands: thin light and dark lines from the crown down."""
     k = r.k
-    n = r.noise(120.0, 4.0, .75, stretch=(6.0, 6.0, .55))
-    col = r.mix(r.b.step(n, .30, .72), tuple(q * .35 for q in r.col), tuple(min(1.0, q * 1.7) for q in r.col))
-    return r.shade(col, k.add(r.rough, k.mul(k.sub(n, .5), .25)), normal=r.bump(n, .0022, .85), **{"Specular IOR Level": .55, "Sheen Weight": .15})
+    n = k.add(k.mul(r.noise(210.0, 3.0, .7, stretch=(3.2, 3.2, .16)), .6), k.mul(r.noise(46.0, 3.0, .6, stretch=(2.4, 2.4, .30)), .4))
+    col = r.mix(r.b.step(n, .36, .66), tuple(q * .28 for q in r.col), tuple(min(1.0, q * 1.75) for q in r.col))
+    return r.shade(col, k.add(r.rough, k.mul(k.sub(n, .5), .25)), normal=r.bump(n, .0045, .8), **{"Specular IOR Level": .28})
 
 
 def _woven(kind):
     """Clothes: (weave's step in metres, how the threads run, depth, sheen)."""
-    step, slant, deep, sheen = {"denim": (.0011, 1.0, .0004, .15), "twill": (.0009, 1.0, .0003, .12), "wool": (.0030, .0, .0012, .50), "knit": (.0046, .0, .0018, .45), "nylon": (.0007, .0, .0001, .10)}[kind]
+    step, slant, deep, sheen = {"denim": (.0011, 1.0, .0003, .06), "twill": (.0009, 1.0, .0002, .05), "wool": (.0022, .0, .0007, .12), "knit": (.0040, .0, .0014, .12), "nylon": (.0007, .0, .0001, .10)}[kind]
 
     def make(r):
         k, b = r.k, r.b
