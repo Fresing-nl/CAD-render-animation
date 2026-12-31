@@ -283,6 +283,21 @@ fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, sto
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
+fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made as ground, streets, water, plants and buildings",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.place_make", guide="real-place",
+   tour=("real_place",), pccheck=("maker.real_place", "maker.place_things"), since="0.2.747", changed="0.2.750", short="Real place",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 28800, "find heights and a map of the site, model the ground, streets and buildings from them"))  # task 0863c
+fn(id="scene.place_pieces", order=1519.5, title="A real place's bridges, tunnels, quays, fences, hedges and gardens, changed one by one",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.extra_change", guide="real-place-pieces",
+   tour=("real_place_pieces",), pccheck=("maker.place_pieces",), since="0.2.750", short="Place pieces",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "model the bridges, quay walls, fences and gardens of a site and fit them to its ground"))  # task 1015a
+fn(id="scene.far_land", order=1519.1, title="The far land: real hills, woods, fields, towns and sea behind a real place, to the horizon",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.place_far", guide="far-land",
+   tour=("real_place_far",), pccheck=("maker.real_place_far",), since="0.2.747", short="The far land",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "find heights and a photo of the land around, model hills to the horizon and join them to the ground"))  # task 0863d
 fn(id="scene.car_parks", order=1518.2, title="Car parks: bays, lanes, trees, lamps and barriers, multi-storeys with ramps, filled with vehicles",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.car_park_add", guide="car-parks",
    tour=("car_parks",), pccheck=("scene.car_parks",), since="0.2.686", short="Car parks",
@@ -328,6 +343,11 @@ fn(id="scene.plants_brush", order=1516, title="Plants and rocks step: add layers
    tour=("outdoor_plants_tab",), pccheck=("scene.plants_brush",), since="0.2.592", short="Plants brush",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "scatter trees and rocks by hand and move them one by one where they should stand"))  # task 0628c
+fn(id="scene.plants_region", order=1516.5, title="Plants of the world: Region and From a place… for the plant layers",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_region_place", guide="plants-region",
+   tour=("outdoor_region",), pccheck=("scene.plants_region",), since="0.2.750", short="Plant region",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "find which trees grow there, and model or download them for every layer"))  # task 0818d
 fn(id="scene.water_pond", order=1517, title="Water: draw a pond on the ground, its banks dug in", family="scene",
    panel="FRESING_PT_maker_window", button="fresing.water_draw", guide="water-pond", tour=("water_bodies",),
    pccheck=("scene.water",), since="0.2.619", short="Draw a pond",
@@ -342,6 +362,16 @@ fn(id="scene.water_lake", order=1517.6, title="Water: fill a hollow with a lake 
    panel="FRESING_PT_maker_window", button="fresing.water_draw", guide="water-lake", tour=("water_bodies",),
    since="0.2.619", short="Fill a lake", workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "fit a water surface into a hollow and trim its shore"))                # task 0631d
+fn(id="scene.falling_water", order=1517.7, title="Falling water: a waterfall, a weir or a rapid where a river drops",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.fall_kind", guide="water-falls", tour=("falling_water",),
+   pccheck=("scene.falling_water",), since="0.2.750", short="Waterfall, weir", headline=True,
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "model a rock ledge or a weir and simulate the water that falls over it"))   # task 0850b
+fn(id="scene.water_drop", order=1517.8, title="Water: make a drop in a river, as high as you like", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.fall_drop", guide="water-drop", tour=("falling_water",),
+   pccheck=("scene.falling_water",), since="0.2.750", short="Make a drop",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 900, "cut a step into the river's bed and level the water on both sides"))      # task 0850b
 fn(id="scene.water_shore", order=1517.9, title="Water: a wet edge on the ground round it, up the beach with a sea",
    family="scene", panel="FRESING_PT_maker_window", prop="water_level", guide="water-shore", tour=("water_edge",),
    pccheck=("scene.water",), since="0.2.619", short="Wet shore",

@@ -26,14 +26,17 @@ thinned evenly (every k-th plant in the core's tile order); kept per scene until
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 import bpy
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 
+from ..core import geo
+from ..core import plant_regions as R
 from ..core import scatter as S
 from ..core import terrain as T
 from ..core import units
-from . import maker_scatter, maker_window
+from . import form_window, maker_scatter, maker_window
 
 
 KIND_ITEMS = [(k.id, k.words, f"A layer of {k.words.lower()}") for k in S.KINDS.values()]
@@ -44,6 +47,8 @@ DOTS = 2000                       # at most this many dots a layer on the Map
 SIZE_MIN, SIZE_MAX = 0.25, 4.0    # the Size setting: × the kind's own sizes
 COLOURS = {"broadleaf": (0.16, 0.55, 0.12), "conifer": (0.05, 0.36, 0.24), "bush": (0.50, 0.78, 0.22),
            "boulder": (0.55, 0.55, 0.55), "stones": (0.80, 0.78, 0.72), "grass": (0.72, 0.86, 0.30)}
+PICTURES = Path(__file__).resolve().parents[1] / "data" / "region_pictures"    # tools/make_region_pictures.py
+NONE_WORDS = "Dutch plants"
 PROP_COLOUR = (0.92, 0.55, 0.15)  # a layer that scatters a prop from the picker
 RING_PAINT = (0.45, 0.95, 0.35)
 RING_ERASE = (1.0, 0.35, 0.35)
@@ -54,6 +59,7 @@ MOVES = {"MOUSEMOVE", "INBETWEEN_MOUSEMOVE"}
 _PICKED: dict = {}                # scene name -> layer id
 _DOTS: dict = {}                  # scene name -> (key, [(layer id, colour, xy float32 (n, 2))])
 _TOOL = {"op": None, "ring": None, "colour": RING_PAINT, "handle": None, "erase": False}
+_ICONS = {"pc": None}
 
 
 def _mt():
@@ -228,6 +234,81 @@ def library_props() -> list:
     except Exception:  # noqa: BLE001 - no libraries: none to offer
         return []
     return [it for it in got if not it.builtin and it.on_pc and getattr(it, "file", "")]
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# the region of the world (task 0818d)
+
+
+def region_words(region: str) -> str:
+    return R.REGIONS[region][0] if region in R.REGIONS else NONE_WORDS
+
+
+def region_picture(region: str) -> int:
+    """The icon of the region's small picture (0 where pictures cannot be made: a background run, no region)."""
+    if bpy.app.background or region not in R.REGIONS:
+        return 0
+    try:
+        from bpy.utils import previews
+        if _ICONS["pc"] is None:
+            _ICONS["pc"] = previews.new()
+        pc = _ICONS["pc"]
+        if region not in pc:
+            pc.load(region, str(PICTURES / f"{region}.jpg"), "IMAGE")
+        return pc[region].icon_id
+    except Exception:  # noqa: BLE001 - a menu never breaks over a picture
+        return 0
+
+
+def free_pictures() -> None:
+    if _ICONS["pc"] is not None:
+        from bpy.utils import previews
+        try:
+            previews.remove(_ICONS["pc"])
+        except Exception:  # noqa: BLE001
+            pass
+        _ICONS["pc"] = None
+
+
+def set_plants_region(context, region: str) -> bool:
+    """Every plant layer at once gets the region's plants (``maker_scatter.set_region``). The first time a region is
+    picked its plants are grown, which takes some seconds: the mouse shows that the app is busy. No undo step (the
+    caller's)."""
+    wm, win = context.window_manager, context.window
+    if win is not None:
+        win.cursor_set("WAIT")
+    wm.progress_begin(0.0, 1.0)
+    try:
+        wm.progress_update(0.3)
+        changed = maker_scatter.set_region(context.scene, region)
+    finally:
+        wm.progress_end()
+        if win is not None:
+            win.cursor_set("DEFAULT")
+    _DOTS.pop(context.scene.name, None)
+    maker_window.redraw()
+    return changed
+
+
+def region_from_place(context, lat: float, lon: float):
+    """The plants of the region at ``lat``, ``lon`` (task 0636's areas from a map call this too). Returns the
+    ``plant_regions.Place``; refused in words (``ScatterError``) where no plants are known – nothing changes then."""
+    place = R.region_at(lat, lon)
+    if not place.region:
+        raise S.ScatterError(place.words)
+    set_plants_region(context, place.region)
+    return place
+
+
+def mix_lines(scene) -> list:
+    """What the picked layer grows in the region, [(plant name, share in percent)], the most first ([] without a region
+    or for rocks and picker props)."""
+    sc = maker_scatter.live(scene)
+    ly = picked_layer(scene)
+    if sc is None or ly is None or sc.bare(ly):
+        return []
+    mix = sc.mix_of(ly)
+    return [(p.name, round(100.0 * s)) for p, s in zip(mix.plants, mix.shares)] if mix is not None else []
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -698,6 +779,115 @@ class FRESING_OT_plants_brush(bpy.types.Operator):
         return {"RUNNING_MODAL"}
 
 
+class FRESING_OT_plants_region(bpy.types.Operator):
+    """Gives every plant layer the plants of this region of the world: the places you painted stay, only the plants
+    change. The first time takes some seconds. Ctrl+Z takes it back"""
+    bl_idname = "fresing.plants_region"
+    bl_label = "Region"
+    bl_options = {"REGISTER", "UNDO"}
+
+    region: StringProperty(name="Region", options={"SKIP_SAVE"},
+                           description="The region's id; empty: no region, the Dutch plants")
+
+    @classmethod
+    def description(cls, context, properties):
+        rid = getattr(properties, "region", "")
+        if rid in R.REGIONS:
+            words, note = R.REGIONS[rid]
+            return f"{words}: {note}. The painted places stay, the plants become this region's. Ctrl+Z takes it back"
+        return "No region: every layer shows the Dutch plants again, in the same painted places. Ctrl+Z takes it back"
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and _mt().current(context.scene) is not None
+
+    def execute(self, context):
+        try:
+            changed = set_plants_region(context, self.region)
+        except S.ScatterError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        if not changed:
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"Plants of: {region_words(self.region)}")
+        return {"FINISHED"}
+
+
+class FRESING_OT_plants_region_place(bpy.types.Operator):
+    """Picks the region from a place on earth: paste a map link or type coordinates, and every plant layer gets the
+    plants that grow there. Nothing is sent over the internet. Ctrl+Z takes it back"""
+    bl_idname = "fresing.plants_region_place"
+    bl_label = "Plants of a place"
+    bl_options = {"REGISTER", "UNDO"}
+    fr_form = "window"
+
+    place: StringProperty(name="Place", options={"SKIP_SAVE"},
+                          description="A map link, or coordinates such as 24.25 N 120.52 E")
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and _mt().current(context.scene) is not None
+
+    def invoke(self, context, event):
+        return form_window.open(self, context, width=420, title="Plants of a place", confirm="Use its plants")
+
+    def draw(self, context):
+        col = self.layout.column()
+        col.prop(self, "place", text="")
+        row = col.row()
+        row.active = False
+        row.label(text="A map link, or coordinates such as 24.25 N 120.52 E")
+
+    def execute(self, context):
+        got = geo.read_place(self.place)
+        if got.status != "ok":
+            self.report({"WARNING"}, got.message)
+            return {"CANCELLED"}
+        try:
+            place = region_from_place(context, got.lat, got.lon)
+        except (S.ScatterError, R.RegionError) as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"Plants of {geo.in_words(got.lat, got.lon)}: {place.words}")
+        return {"FINISHED"}
+
+
+class FRESING_OT_plants_region_list(bpy.types.Operator):
+    """The regions of the world, each with a small picture of its plants: click one and every plant layer gets its
+    plants"""
+    bl_idname = "fresing.plants_region_list"
+    bl_label = "Region"
+    fr_form = "popup"            # a list to pick from: one click, as a search list
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and _mt().current(context.scene) is not None
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_popup(self, width=520)
+
+    def draw(self, context):
+        now = maker_scatter.region(context.scene)
+        ids = ("", *R.REGIONS)
+        half = (len(ids) + 1) // 2
+        split = self.layout.split(factor=0.5)
+        for part in (ids[:half], ids[half:]):
+            col = split.column(align=True)
+            for rid in part:
+                line = col.row(align=True)
+                icon = region_picture(rid)
+                if icon:
+                    line.template_icon(icon_value=icon, scale=2.0)
+                else:
+                    line.label(text="", icon="BLANK1")
+                button = line.column(align=True)
+                button.scale_y = 2.0 if icon else 1.0
+                button.operator("fresing.plants_region", text=region_words(rid), depress=rid == now).region = rid
+
+    def execute(self, context):
+        return {"FINISHED"}
+
+
 class FRESING_MT_plants_add(bpy.types.Menu):
     """The plants step's Add ▾: the six kinds and a prop from the picker"""
     bl_idname = "FRESING_MT_plants_add"
@@ -712,4 +902,5 @@ class FRESING_MT_plants_add(bpy.types.Menu):
 
 
 CLASSES = (FRESING_OT_plants_add, FRESING_OT_plants_add_prop, FRESING_OT_plants_remove, FRESING_OT_plants_pick,
-           FRESING_OT_plants_shuffle, FRESING_OT_plants_view, FRESING_OT_plants_brush, FRESING_MT_plants_add)
+           FRESING_OT_plants_shuffle, FRESING_OT_plants_view, FRESING_OT_plants_brush, FRESING_MT_plants_add,
+           FRESING_OT_plants_region, FRESING_OT_plants_region_place, FRESING_OT_plants_region_list)

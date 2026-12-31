@@ -5,6 +5,92 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.750 – 31 Dec 2026 – Trees of the world (0818d) · Waterfalls, weirs and rapids in a river (0850b) · A real place looks lived in (1015a) · Clear walks and visible paths in Real place (1020j) · Crane ropes follow the rollers on the 3D web page (1023j) · Keep your edits when making a real place again (1025) · Street things and land in detail in a real place (with 1020a, 1020b, 1020c, 1021a, 1021e, 0906c) (1031b)
+
+### Trees of the world (task 0818d)
+
+- **Surroundings maker > Outdoor > 5 Plants and rocks**: a new row **Region** gives all your plant layers the trees,
+  bushes and grasses of one of 15 parts of the world, each with a small picture. The places you painted stay.
+- **From a place…**: paste a map link or type coordinates and the app picks the region for you.
+- With **More** you see which plants the picked layer grows there, and how much of each. Ctrl+Z takes it back.
+
+### Waterfalls, weirs and rapids in a river (task 0850b)
+
+- **Falling water:** in **Surroundings maker** > **Outdoor** > **7 Water**, pick a river. Each place where it drops has a row, and a mark in the view. Choose **Nothing**, **Rapid**, **Waterfall** or **Weir**, how much water, and **Simple** or **Detailed**. Under **More**: stones, mist, a weir's gate, and Shuffle for other rocks.
+- The falling water moves by itself at any frame, with nothing to calculate first. It follows the river when you change its level or the ground.
+- **Make a drop:** set a height, click on the river, and it drops there. It works on the streams of a real place too.
+- A river's button is now called **Remove the river**, so it is not mistaken for the drop's.
+- **3D web page:** with the tick **Ground** the falls go along as a still picture; their drops and mist stay behind, and the line under Export says so.
+
+### A real place looks lived in (task 1015a)
+
+- **Real place…** now builds the map's **bridges** with piers and railings, **tunnels** that go down to a dark opening, **quay walls** with bollards, fenders and ladders, jetties on piles, and the **fences, walls and hedges** of the map with gates where a street or path goes through.
+- Houses that stand alone or in a row get a **garden**: lawn, hedge or low fence, a path to the door, now and then a shed. The map does not know them, so they are a guess: **Gardens behind the houses** switches them off.
+- What cannot be built (a bridge that would need a pier in a street or in the water) stays open and is named at the bottom of the page.
+- Click any of these pieces to change or remove it: fold **Bridges, quays, fences, gardens** on the page.
+- A waterfall or rapid you added yourself is now named before **Make it again** replaces the place.
+
+### Clear walks and visible paths in Real place (task 1020j)
+
+- **Outdoor** keeps grass off paving, footways and drives. Narrow paths keep their mapped surface down the middle, even on a coarse grid.
+- A dashed line separates two motorway lanes. A single-lane slip road keeps its edge lines.
+- Real place recognises mapped bridges over narrow canals, leaves bridge heights out of the building count and keeps crop names supplied by the map.
+
+### Crane ropes follow the rollers on the 3D web page (task 1023j)
+
+- **3D web page** Move a slider or play the Film and the hoist rope follows the working layer of the drum and the rollers on the boom. Export the page again to update an older copy.
+
+### Keep your edits when making a real place again (task 1025)
+
+- **Make this place** checks again just before the new place goes down. You can see which pieces would change, including colours on individual faces, and keep your work instead.
+- Personal objects and copies of workshop parts stay. After a replacement, Undo or Redo, pick the building or part again.
+
+### Street things and land in detail in a real place (with 1020a, 1020b, 1020c, 1021a, 1021e, 0906c) (task 1031b)
+
+- Outdoor tab, page Real place, box 4 Make: **Street things** (Few, Usual, Many) puts lamps, signs, parked cars, trees and bollards along the streets. Each is an object of its own you can move or delete.
+- **Land in detail** works out the land between the streets: wheel tracks, ditches, fences and hedges in the fields, orchards in rows, rides in the woods, paths and trees in the parks.
+- Both are off until you switch them on, and a place that stands already stays as it is. What the map does not say is a guess, and the page names what the app cannot draw yet.
+- A bridge, hedge, waterfall, lamp or car you changed by hand is asked about once before the place is made again, also after you saved and opened the project.
+
+## 0.2.749 – 31 Dec 2026 – Wheel clearance and connections on vehicles and trains (task 1023f)
+
+- Legacy telehandlers can build their tyres at Close-up. The diesel forklift has room for its fork bars and large vans have cutouts for the front wheels.
+- The crawler pendants, grab hoses, transporter couplings, bus bottle line and silo air pipe now meet their fittings. Trucks have more room for the rear dampers and a revised sensor cable and air intake.
+- Container wagons have mounted plates and connected brake rods. Coaches have upper roll link mounts and connected underfloor pipes. The fixed drawbar and automatic coupler air pipes have supports at the vehicle end.
+
+## 0.2.748 – 31 Dec 2026 – The PC check waits for a slow PC (task 1022)
+
+- **PC check:** the lines that open a 3D web page give the browser up to two minutes, and ask it again when it does not
+  answer at once. On a busy PC they no longer fail for that.
+- **PC check, Heavy:** the line of the slot dug in the ground allows for a slower graphics card.
+
+## 0.2.747 – 31 Dec 2026 – A real place from the map (0863c) · The far land behind a real place (0863d) · The Netherlands in detail (0863f)
+
+### A real place from the map (task 0863c)
+
+- **Surroundings maker > Outdoor > Real place…**: paste a link from OpenStreetMap, Google Maps, Bing or Apple Maps (or type coordinates), pick how large, and the app makes that spot: ground with its real heights, streets with crossings and roundabouts, water, plants and buildings. Every piece can be changed afterwards like one you made by hand.
+- The page first shows which servers it asks and what they are sent (only the corners of the square). Nothing goes out before you press **Yes, fetch it**. **From files…** works without a network.
+- The map is drawn first: drag the green square to the right spot and size, then **Make this place**. **Cancel** works at any moment, **Ctrl+Z** takes the whole place away in one step.
+- On the Dutch coast the dunes, the beach and the sea bed come in as measured, with the water at low, mean or high tide.
+- **Click where the machine goes** puts the machine on the ground, level or with the slope.
+- Pictures, videos, PDF pages and 3D pages of such a place name whose map and heights it is made from, as their makers ask: a small line the app writes by itself.
+
+### The far land behind a real place (task 0863d)
+
+- **Surroundings maker > Outdoor > Real place…, box 6 The far land**: a real place no longer ends at its square. Behind it the real hills, woods, fields, towns, lakes and the sea go on for 30 km, in haze with the distance.
+- **Get the far land** adds it to a place you made earlier; only what is missing is fetched. Take **Land to the horizon** off and it is gone.
+- **Satellite photo on it** colours the far land from a satellite photo; the app asks you before it gets it. The ground close by never shows it.
+- It follows the ground at the square's edge when you change that by hand. You cannot click it by accident, and it does not count for shadows, the clash check or **Fit**.
+- The line that names whose data a picture shows is always written whole now, also when it is long.
+
+### The Netherlands in detail (task 0863f)
+
+- **Real place…** in the Netherlands: the ground now has its true dykes, ditches and mounds, from heights measured from the air.
+- Each building gets **its own roof** – flat, two slopes, hipped or one slope, as high as it really is – as a building you can change. The page says how many, for example "812 of 1,150 roofs from data"; the others stay a guess.
+- New tick **Photo from above on the ground** (off from the start): seen from high up (more than 60 m above the ground) the ground wears a photo of the spot. Lower down the app's own grounds stay. The view shows it when it is set to Rendered.
+- **Get it again** never leaves you with less than you had: what does not come stays as it was.
+- The page asks once more for your yes, because these are new servers. Their makers are named in your pictures by themselves. Outside the Netherlands and on its border nothing changes.
+
 ## 0.2.746 – 31 Dec 2026 – Vehicle doors, steering wheels and mixer movement (0979) · The guide in one piece (1005) · Conflicting units in lifting tables (1016c) · The knuckle cylinder clears the outer boom (1023h)
 
 ### Vehicle doors, steering wheels and mixer movement (task 0979)

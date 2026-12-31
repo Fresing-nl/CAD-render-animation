@@ -69,11 +69,17 @@ HOOK = "step hook: "
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "extra_pick": "It only remembers which piece of a place was clicked, in this session; the ground is read for the look under the "
+                  "mouse and stands already (task 1015a)",
     "add_drag": "Letting go presses the row's own button at that moment (fresing.key_add, called with its undo step): one "
                 "step, as a click; the drag itself writes nothing (task 0856d)",
     "close_ask": "Its answers save, close or open a project; for Test drive… a new project is made: Blender's undo starts anew there, "
                  "and the test drive pushes its own first step (task 0916a)",
     "close_go": "The question's buttons: see close_ask (task 0916a)",
+    "place_make": "starts the job of make_place.py; ops_real_place._made pushes the one step when the place stands, and a "
+                  "stopped job leaves nothing (task 0863c)",
+    "place_far": "starts the job of place_far.py, which pushes the one step when the far land stands; a stopped job leaves nothing "
+                 "(task 0863d)",
     "copy": "It writes a file outside the project. With a value being tried, the old value stands in the project while "
             "the file is written and the try stands again before it ends: nothing is changed (task 0835h)",
     "copy_key": "It presses Copy: see there (task 0835h)",
@@ -167,6 +173,10 @@ EXCEPTIONS: dict[str, str] = {
 }
 EXCEPTIONS["interchange_fits"] = "It only looks what fits and opens the list; its rows (interchange_put) have the undo step. The path " \
     "found is the ground read again after an undo or an opened file, which every page of the maker does (task 0629f)"
+EXCEPTIONS.update(dict.fromkeys(
+    ("place_files", "place_get", "place_metres"),
+    "Task 0863f: starts the fetch; when it is done ops_real_place._fetched lays the photo that was missing on the place that stands and pushes "
+    "the one step right after it"))
 EXCEPTIONS.update(dict.fromkeys(
     ("veh_back", "veh_lock", "veh_lock_group", "veh_logo_file", "veh_over", "veh_own_bring", "veh_own_copy", "veh_own_delete", "veh_own_rename",
      "veh_alike", "veh_cars", "veh_couple", "veh_hang", "veh_hold", "veh_one_paint", "veh_row", "veh_turn", "veh_uncouple", "veh_take_off", "veh_paint", "veh_pick", "veh_put", "veh_random", "veh_save", "veh_set", "veh_show", "veh_wish", "veh_word"),

@@ -578,7 +578,9 @@ def test_one_line_does_not_take_longer_than_a_whole_place(one):
     """1 km² with a dozen tracks within 5 s (the task's own limit): then one line of 1 km by itself too."""
     got = []
     t, y = steady.best(lambda: got.append(RM.rails(one())), 2)
-    assert steady.scaled(t, y) < 5.0
+    # task 1022: the work counted (bent 1.19, eight 5.84 million on 30 Dec 2026); 5 s was red for 5.0 - 5.1 s of the same work
+    assert steady.steps(lambda: RM.rails(one()))[0] < (1_800_000 if one is bent else 8_800_000)
+    assert steady.scaled(t, y) < 12.0
     r = got[0]
     assert F.faults(r, one()) == []
 
@@ -608,3 +610,29 @@ def test_bad_input_to_the_call_is_said_in_words():
         with pytest.raises(L.RailError):
             RM.rails(m, country=country)
     assert RR.make([], [], RP.rect_of(1000, 1000)).net.tracks == ()
+
+
+def test_a_yard_whose_lines_each_carry_the_number_of_all_tracks_is_drawn_once():
+    """0906c: "tracks=8" on every one of eight drawn tracks tells of the neighbours, also on the short lines between turnouts."""
+    from fresing_render.core import real_rails as RR
+    from fresing_render.core.mapdata import Thing
+    tags = {"railway": "rail", "tracks": "4", "usage": "main"}
+    lines, points = [], []
+
+    def line(name, places, keys, **more):
+        p = np.array(places, float)
+        lines.append((Thing(name, "rail", "rail", {**tags, **more}, p, tuple(keys)), p))
+    for i in range(4):                                     # four tracks 4.5 m apart, cut where the crossovers join
+        y = 4.5 * i
+        x = [-400.0, -60.0 + 80.0 * i, 20.0 + 80.0 * i, 400.0]
+        for k in range(3):
+            line(f"m{i}{k}", [(x[k], y), (x[k + 1], y)], [(i, k), (i, k + 1)])
+    for i in range(3):                                     # a crossover from each to the next
+        line(f"c{i}", [(20.0 + 80.0 * i, 4.5 * i), (20.0 + 80.0 * i + 45.0, 4.5 * i + 4.5)], [(i, 2), (i + 1, 9)], service="crossover")
+    r = RR.make(lines, points, (-500.0, -100.0, 500.0, 100.0), 52.0, 5.0, "NL")
+    long = sum(w.length for i, w in r.worked.tracks.items() if "/" not in i)
+    assert long < 4 * 800.0 + 3 * 80.0, r.notes
+    alone = [(Thing("one", "rail", "rail", {**tags, "tracks": "2"}, np.array([(-300.0, 0.0), (300.0, 0.0)]), ("a", "b")),
+              np.array([(-300.0, 0.0), (300.0, 0.0)]))]
+    two = RR.make(alone, [], (-500.0, -100.0, 500.0, 100.0), 52.0, 5.0, "NL")
+    assert len(two.worked.tracks) == 2                     # one line for two tracks: still two

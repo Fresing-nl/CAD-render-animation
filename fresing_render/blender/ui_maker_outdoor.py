@@ -75,6 +75,8 @@ def swatch(rgb) -> dict:
 
 
 def free_icons() -> None:
+    from . import ops_maker_scatter
+    ops_maker_scatter.free_pictures()
     if _ICONS["pc"] is not None:
         from bpy.utils import previews
         try:
@@ -122,6 +124,8 @@ def draw_area(col, context, t, more: bool) -> None:
         row.operator("fresing.terrain_make", text="Make it again (replaces it)", icon="FILE_REFRESH")
     from . import ops_maker_coast
     ops_maker_coast.draw_buttons(col, context)    # task 0873a: a beach instead of a flat ground
+    from . import ui_real_place                   # task 0863c: a real place instead, on a page of its own
+    ui_real_place.draw_line(col, context)
     if more and t is not None:
         row = col.row(align=True)
         row.operator("fresing.terrain_grow", icon="FULLSCREEN_ENTER")
@@ -264,6 +268,9 @@ def draw_plants(col, context, t, more: bool) -> None:
         _hint(col, context, "Add a layer of trees, bushes, rocks or grass, then paint where it grows with the Plants "
                             "brush. Nothing stands until you paint.")
     sc = MS.live(scene)
+    r = col.row(align=True)                       # task 0818d: the region of the world – always drawn
+    r.operator("fresing.plants_region_list", text=f"Region: {P.region_words(MS.region(scene))}", icon="WORLD_DATA")
+    r.operator("fresing.plants_region_place", text="From a place…")
     lst = col.column(align=True)
     for row in rows:
         r = lst.row(align=True)
@@ -292,6 +299,12 @@ def draw_plants(col, context, t, more: bool) -> None:
         c.active = bool(rows)
         c.prop(o, "plants_full_view")
         c.prop(o, "plants_cull_view")
+        lines = P.mix_lines(scene)
+        if lines:
+            c = col.column(align=True)
+            c.label(text=f"Grows in this region ({P.picked_layer(scene).name}):")
+            for name, share in lines:
+                c.label(text=f"    {name} · {share} %")
     # the Plants brush
     running = P.running()
     r = col.row(align=True)
@@ -343,6 +356,10 @@ def draw(layout, context) -> None:
     """The Outdoor tab's page."""
     scene = context.scene
     if scene is None:
+        return
+    from . import ui_real_place
+    if ui_real_place.is_open(scene):              # task 0863c
+        ui_real_place.draw(layout, context)
         return
     more = scene.fresing.maker.mode == "MORE"
     t = OPS.terrain(scene)

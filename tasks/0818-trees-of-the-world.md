@@ -75,7 +75,7 @@ Pick a place on earth and the right plants grow there. A port in Taiwan does not
 
 # 0818d – In the app: Region
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – waits: 0818c (0629c is done) · **Area:** `ops_maker_scatter.py`, the Plants step in `ui_maker_outdoor.py`, `core/functions/scene.py`, tour set, PC check, guide
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** done (31 Dec, queued for the merge train) · **Branch:** claude/nice-sagan-f6d5ul · **Area:** `ops_maker_scatter.py`, the Plants step in `ui_maker_outdoor.py`, `core/functions/scene.py`, tour set, PC check, guide
 
 One row **Region** above the plant layers: a list with a small picture each, and **From a place…** (a map link or coordinates, through `core/geo.read_place`). The region changes the look of all layers at once, Ctrl+Z takes it back, painted places stay. Under More: the kinds with their share. One new saved choice (`fields.json`). Tour stop, PC-check line, function entry, guide section with a picture per region. 0636's R5 calls the same function.
 
@@ -239,3 +239,29 @@ One `[full run]`, 52787781176: green at the first try, 171 jobs, 43 minutes.
 b) close-up rows for the other trees of this set, his "after my OK the other kinds" – not done here, as the answer of 30 Dec asks to bring this to
 `main`; c) the same for the Dutch and temperate sets (what they need: above). No version: the regions come into the app with 0818d.
 **Model and effort:** Opus, as given; right for the shapes.
+
+## Report – 0818d (done)
+
+**What the owner has now** (Surroundings maker > Outdoor > 5 Plants and rocks):
+- A row **Region: …** opens a list of the 15 regions, each with a small picture, plus **Dutch plants** (as before). Every
+  layer changes at once, painted places stay, Ctrl+Z takes it back.
+- **From a place…**: a map link or coordinates; no network. At sea more than 300 km from land it says so and changes nothing.
+- With **More**: the picked layer's plants and their shares.
+- PC check line `scene.plants_region`, tour stop `outdoor_region`, function entry, guide section with a picture per region,
+  the guide's panel picture renewed.
+- For 0636's R5: `ops_maker_scatter.region_from_place(context, lat, lon)`.
+
+**Tested** (4-core web machine): the new tests (buttons; real Blender undo and redo), the real app (`maker_plants`, 13 checks),
+the PC check line: first pick of a region 5.9 s (one run, processor). GitHub `[full run]` green. Not measured: the owner's graphics card.
+
+**Differences from the brief:** the region is stored with the plants (0818a's field), no new field. The list is a small popup, not a
+menu (a menu could not lay out the pictures). The mix under More is read-only. No lesson: the learning set has none for plants.
+
+**Frozen lists written again** (on purpose): tour, PC check and function dumps; the two new windows in `test_client_view_frozen.py`
+(neither works in the Client view).
+
+**Left open:** the close-up forms of 0818c still wait for 0918's switch.
+
+**GitHub runs:** two full runs: the first red in four test pieces (the frozen lists above and a decimal `order=` on the PC check
+line, both mine), the second green. **Subagents:** none. **Model and effort:** Sonnet · Medium fitted.
+

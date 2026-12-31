@@ -885,3 +885,22 @@ No version change, queue or merge. Use `--no-version`.
 **Handover.** One final `[full run]` push. This environment permits Git over HTTPS and blocks the Actions API. The lead needs the [GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018g3-offices-flats) and the owner's picture approval before queueing with `--no-version`. Only the running row went to main. No queue or merge into main.
 
 **Model and effort.** The brief specified GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. Medium suited this data and rendering work. One independent photo reader, no parallel edits.
+
+# 1018y1 – y3 – Many more types of everything, with their real sizes (findings only; 31 Dec, lead)
+
+**The owner, 31 Dec, on the fifteen styles (OK):** "Looks good. And want many more types of everything, to make for real variation like different silos and Lighthouses that looks different and get the size from the real thing."
+**Who:** second AI, three chats side by side · **Model:** GPT-6.3 Astra · High · **Writes:** `tasks/1018/types/y1.md`, `y2.md`, `y3.md`, pushed alone to `main` with `[skip ci]`; no code, no run. Not what 1018w1 – w5 do (more kinds of windows, roofs, walls **on** a house): here it is whole buildings that differ in shape.
+
+| Part | What |
+| --- | --- |
+| **y1** | Silos and stores: steel grain bins, concrete silos in rows and with a head house, farm silos of concrete, wood, enamelled steel, clamps, cement and sand silos at a works, feed silos on legs, tank farms (fixed roof, floating roof, ball, bullet, double wall), gas holders, water towers, chimneys, cooling towers |
+| **y2** | Lighthouses and all that stands high by the water: brick, stone, cast iron, skeleton, concrete, on a house, on a pier head, on a rock in the sea, screw piles, caisson; harbour lights, beacons, leading marks, radar and pilot towers, port control towers; and windmills, church towers, watch towers |
+| **y3** | The other styles of g1 – g5 and every sheet of `styles/p1.md` – `p5.md` not built yet: how many shapes does each have really? Warehouses, sheds, port offices, office blocks, flats, terraces, farms, schools, stations: the types inside each, by what a passer-by sees from 100 m |
+
+1. **At least 12 real ones for each kind, by name and place,** as different as they come, old and new, small and large, several countries. For each: height, width or diameter, number of storeys or rings, slope, colour bands, year; **each number with its source** (operator, register, drawing, monument list) or "measured in a photo, ± x". Links to two photos each; no photo in the repository.
+2. **From them the types:** what one sees as another building (shape, not colour or size), its parts in words of the building core (`BUILDING-API.md`, 1018t's words), and what the core cannot say yet.
+3. **What goes with what:** the sizes a type really has as a table (smallest, usual, largest; height against width; which top on which body; which country and age), so that a random one is always one that could stand there. No free mixing: name what never occurs.
+4. **Beside it:** what always stands with it (stairs, pipes, elevators, fence, keeper's house, fog horn).
+5. **In order of use** for films of ports, offshore bases, coasts and works; how many share one new piece; a proposal of lots for building (1018z1 …), files and size.
+6. Nothing that is one maker's sign or a protected work as a whole: take the type.
+"READY FOR THE LEAD: 1018y<n>". The lead writes 1018z from it; built after 1018u is on `main`.

@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.746"
+__version__ = "0.2.750"
 
 _modules = []
 
@@ -332,6 +332,8 @@ def register():
     shore_maps.register()                    # task 0842b: the waves on the terrain's own coast, made in the background
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
+    from .blender import maker_extras
+    maker_extras.register()                  # task 1015a: bridges, quays, fences, gardens: the same
     from .blender import maker_scatter
     from .blender import ocean_floor
     ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
@@ -357,6 +359,8 @@ def register():
     maker_roads_view.register()              # task 0629c: a road's points taken hold of in the view
     from .blender import maker_rails_view
     maker_rails_view.register()              # task 0904c: … and a railway track's
+    from .blender import maker_falls_view
+    maker_falls_view.register()              # task 0850b: the marks where a river drops, a click picks one
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
@@ -365,6 +369,8 @@ def register():
     ops_maker_generate.register_props()      # task 0860b: the Generate… page's form (window manager)
     from .blender import place_fetch
     place_fetch.register()                   # task 0863b: a real place's folder goes along at Save As; a load ends a fetch
+    from .blender import ops_real_place
+    ops_real_place.register()                # task 0863c: Real place's page: the check picture, its square, the making
     from .blender import auto_joints
     auto_joints.register()                   # task 0754: another project or an undo ends the proposals shown
     from .blender import free_way
@@ -562,6 +568,8 @@ def unregister():
     review_motions.unregister()              # task 0778
     from .blender import maker_coast
     maker_coast.unregister()
+    from .blender import maker_extras
+    maker_extras.unregister()                # task 1015a
     from .blender import maker_roads
     maker_roads.unregister()
     from .blender import rail_beside
@@ -580,10 +588,14 @@ def unregister():
     maker_terrain.unregister()
     from .blender import maker_site, maker_site_view
     maker_site_view.unregister()
+    from .blender import ops_real_place
+    ops_real_place.unregister()              # task 0863c
     from .blender import maker_roads_view
     maker_roads_view.unregister()
     from .blender import maker_rails_view
     maker_rails_view.unregister()
+    from .blender import maker_falls_view
+    maker_falls_view.unregister()
     maker_site.unregister()
     from .blender import maker_looks
     maker_looks.unregister()

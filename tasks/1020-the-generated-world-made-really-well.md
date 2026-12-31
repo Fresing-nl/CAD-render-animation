@@ -45,6 +45,33 @@ A function that goes over a made place and gives a list: **what · where (point)
 4. Each kind has a limit that can be set, a test place that has the fault and one like it that has not. **Few false ones count more than finding all:** on 0863a's six places at most 5 % false, looked at one by one.
 5. 1 km² of town in under 10 s on the 4-core machine, beside 25,000 parts.
 
+## Report 1020a – The world check
+
+**Branch** `task/1020a-world-check`, from 0863c `f3de48ce5` with the brief from main. [How to call it and what each limit means](1020/CHECK-API.md). The lead queues it. No change to the panel, guide, version or task list.
+
+**Built.** The same read-only check takes a Place, a worked-out place or the current Blender scene. It covers 12 physical faults, eight signs of repetition or emptiness and a street comparison. Each finding names the piece and gives a point, severity, view and remedy. Extra pieces can include 1020b/c's planned solids and wires. The 100 seeded street samples give visible counts by kind within 10, 50 and 200 m. The comparison uses the lower ends of [1020p's estimates](https://github.com/Fresing-nl/CAD-render-animation/blob/12efe6261d15c49c5ad376b2a14f862ef6d43f8d/tasks/1020/REF-judged.md), marked as guesses.
+
+**Individual check.** I looked at all 56 findings, one local plan per finding, with the piece data, lengths, finishes and counts. These were the six invented 0863a maps made with 0863c, 600 street samples in total. Numbers below follow `python tests/world_check_places.py` in the test venv.
+
+| Place | Findings checked in order |
+| --- | --- |
+| Village | 1 six matching roofs. 2–11 little street furniture even where there are houses. |
+| Port | 1–6 long clear edges. 7 bare paving at (445, 276). 8–13 no street items in sight. |
+| Industrial | 1–8 clear edges. 9 unmarked parking area. 10 bare paving at (359, 28). 11–18 no street items in sight. |
+| River | 1, 2, 4–6 matching roofs. 3 and 7 matching walls. 8–9 clear edges. 10–12 little street furniture. |
+| Coast | 1 clear edge along Dune Street. 2 no street items in sight. |
+| Farmland | No findings. An unlit country lane can be right. |
+
+I counted port 7 and industrial 10 against the check. Both really are bare, but there may be good reason to keep working space clear. **2 of 56, or 3.6%**, on these examples after tuning. This is a judgement on the six test places. The earlier pass treated bushes around tree trunks as clashes and some farm drives like access to a factory. Both are corrected.
+
+**Tests and time.** 136 local tests passed, including a bad and a near-good case per rule, changed limits, a real Blender edit, and all 110 nasty-map tests with the check also called after each successful make. Local precheck passed. On Linux, Blender 5.2.3 as a Python module, four CPU cores available, `python tests/world_check_places.py --town` gave **2.186 s and 2.043 s** for the check alone, identical results. 1 km², 1,150 buildings, 71 roads, 206 trees, 5,312 bushes and 25,000 additional linked mesh objects, 32,411 objects in all. The added parts all used one cube mesh.
+
+**GitHub.** Two runs. The [first code push](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52802911716) ran broadly with 0863c in the branch. Only the Windows installer job failed, on “Render server on this PC” after 60 s. The [final full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52808041191) on `e82ad7388` passed, including that Windows job. No installer or server changes.
+
+**Limits.** It checks local access, sight lines to representative points, building and object footprints, trunk heights and supplied surfaces. It can miss a way round an obstruction, a crown grazing a roof or detail hidden in a mesh. Suggested eyes can need adjusting. A moved or reshaped footprint changes its geometry key. Incoming plan ids are kept. Real place does not yet make every kind of piece, so paired tests supply the rest.
+
+**Model and effort.** The brief specifies GPT-6.3 Astra · High. This session identifies itself as Codex, GPT-6, without a verifiable picker label or effort setting. High was appropriate for the geometry, timing and false-alarm checks. No subagents.
+
 # 1020b – Along the street
 
 **Who:** second AI · **Branch:** `task/1020b-along-the-street`, from 0863c's finished branch · **Area:** new `core/place_street.py`, `core/place_street_rules.json`, tests, `tasks/1020/STREET-API.md`
@@ -162,3 +189,25 @@ does not expose the exact picker or effort. Medium suited the tables. No subagen
 **GitHub.** Two successful runs, no retries. [First working tables](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52802522439)
 on `332b755fc` and the [final full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52806501210)
 on `24821e1b5` (163 passed, 8 skipped). Ready for the lead to queue.
+
+### 1020b – Along the street · core ready for the lead
+
+Built on `task/1020b-along-the-street` from 0863c `f3de48ce5`, bringing in the brief from main. Last code commit `f469757b6`. Pushed only to this branch. No queue or change to the live task list.
+
+- [Street API and wanted list](1020/STREET-API.md). Seeded rows of lamps and trees, bins, cabinets, bollards, signs and approach marks, bays, parked cars, work vans and skips. The planner uses fitted road geometry, local way tags and 1020p's weekday estimates. It reserves access, sight triangles, dropped kerbs, bus stops and supplied 0884b swept paths. Edits and deletions use lasting IDs. The caller retains the edits. No new models or looks.
+- **Map limits.** Use the original map answers for tagged nodes. 0863c's parsed map drops stop and furniture nodes and its online query does not request all of them. A house with no door gets a guessed way out. Missing assets, including bus shelters, bicycle stands, road covers and street-name plates, have sizes and uses in the wanted list. A marked need is never drawn as another object.
+- **Linux, four cores, Python 3.13.** The new test first failed at import. All 16 street tests passed. All 110 tests in `test_nasty_maps.py` passed with a local wrapper also planning each of the 60 places made, checking finite JSON and unique piece IDs. Task list and test group checks passed. In a separate copy with 1015a `eda81465c` and 1020d `332b755fc`, ran the planner after `place_fit.work_out` on all six invented maps. Village 474, port 703, industrial 671, river 194, coast 99 and farmland 17 pieces. Checked the data, no rendered views.
+- **1 km² town.** Three fresh builds of `make_test_places.big("town", 1000)` with 1,150 buildings and 15.19 km of streets. Compared `real_place.make` from parsed data with that same build plus both planners. Street read the original bytes, land used the parsed map. Tested with separate copies of 1020c `bea4f2120` and 1020d `332b755fc`. Median times were 20.32 s for the base, 1.59 s for streets and 1.01 s for land. Combined ratios 1.128, 1.142 and 1.149, under 1.20. The town gave 2,882 street pieces but only one land piece. This measures planning on that town, not Blender or land-heavy scenes. All 16 tests passed again with 1020d present.
+- **Next dependency.** 1015a is still awaiting approval on main at `4f2c449bb`. The maker call, Street things tick and Few · Usual · Many controls, guide, lane check of the app and one `[full run]` remain for that step. No full run requested. GitHub Actions results could not be read here under the Git-only repository connection. No Windows or GPU check.
+- **Model.** Codex, GPT-6. The brief specified GPT-6.3 Astra · High. The session does not expose the exact picker variant or effort. High was appropriate for the geometry and the map exceptions. No subagents.
+
+### 1020c – The land between · 30 Dec 2026
+
+**Core ready for the lead** on `task/1020c-the-land-between`, from 0863c `f3de48ce5` with the brief from main. [Land API](1020/LAND-API.md) covers the two inputs, editable records and missing pieces. Only this branch was pushed. No queue entry.
+
+- The planner reads the original map alongside the made place. It plans seasonal fields and shared boundaries, grazing land, fruit and vine rows, woods, heath, banks, park and play areas, sports grounds, allotments, cemetery plots, parking and school yards. It flags inferred gaps and distinguishes mapped crops and bearings from guesses. Changes and deletions are reapplied by id.
+- Existing assets only. The wanted list gives sizes and uses for troughs, benches, swings, goals, hoops, nets, grave markers, crops and vines. Ground paints stand in for crops and low shrubs for vines. No new shapes, looks or project fields.
+- **284 distinct tests passed locally** across `test_place_land` (29), `test_map_to_pieces` (93), `test_nasty_maps`, `test_make_place` and `test_place_parts` (162 together). The planner ran on all ten nasty maps without changing saved data. Checked edits, slopes, holes, plant and paint ids, fence, marking and parking settings. The six invented places produced 365, 1, 61, 43, 38 and 279 records in village, port, industrial, river, coast and farmland order. Local checks of test groups, functions, compatibility, counts, task list and stamps passed.
+- **1 km² town on four Linux cores** with 1,150 buildings and 71 roads. One `real_place.make` took 35.17 s. Adding the median of three paired runs of 1020b `f469757b6` and 1020c `f5237e7b1` gave 40.54 s, **1.153×** against the 1.2× limit. Used the same parsed map, NL, 1020d `332b755fc` available, other tests running. This town had 2,882 street pieces and just one land mask. The farmland plan alone took 1.26 s. Core timings exclude drawing.
+- **Open for the lead.** 1015a still awaits approval on main (`ffa97c41b`). The shared maker lines, **Land in detail** tick, app checks, guide and What's new follow that dependency. One `[full run]` requested on `f5237e7b1`. Its verdict is unverified here because the Cloud environment permits Git transport only and no workflow reader is available.
+- Second AI, Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. The exact picker label and effort were unavailable to verify. High was appropriate for the geometry and repeatability checks. No subagents.

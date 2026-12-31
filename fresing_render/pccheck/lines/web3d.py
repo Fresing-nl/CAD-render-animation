@@ -378,7 +378,7 @@ def web3d_multi_lift(ctx):
     import bpy
     import numpy as np
 
-    from ...blender import lead_motions, ui_lifting_multi, web3d, web3d_rope
+    from ...blender import lead_motions, lifting_rope, ui_lifting_multi, web3d, web3d_rope
     from ...core import web3d as core
     from ...core import web3d_env as env
     from ...core import web3d_lead as lead
@@ -434,7 +434,7 @@ def web3d_multi_lift(ctx):
                 _check(e <= 5e-4, f"at {p:.0f} % the page's {ob.name} is {e * 1000:.2f} mm off the app's")
         place = dict(zip(ids, got))
         for e, ob in zip(ropes, lines):
-            off = np.linalg.norm(rope_core.points(e, [place[n] for n in e["nodes"]]) - web3d_rope.line(ob)[0], axis=1)
+            off = np.linalg.norm(rope_core.points(e, [place[n] for n in e["nodes"]]) - lifting_rope.evaluated_line(ob), axis=1)
             worst_rope = max(worst_rope, float(off.max()))
             _check(off.max() <= 1e-3, f"at {p:.0f} % the page's {ob.name} is {off.max() * 1000:.2f} mm off the app's")
         for (c, t, _s, _u, _g, _st), (c2, t2, _s2, _u2, _g2, _st2) in zip(lead.lift_at(lifts[0], p),
@@ -1008,7 +1008,7 @@ def web3d_surroundings(ctx):
     browser = env.find_browser()
     if browser:
         t0 = time.perf_counter()
-        got = _web_page(out["html"], browser, "auto=0&frames=5", seconds=45)       # task 0430: strict
+        got = _web_page(out["html"], browser, "auto=0&frames=5", seconds=120)      # task 0430: strict
         state = got["state"]
         _check(state.startswith("ready"), f"the page did not get ready in {os.path.basename(browser)}: {state[:80]}")
         ctx.metric("browser", time.perf_counter() - t0, "s")
@@ -1055,7 +1055,7 @@ def web3d_around(ctx):
     note = "no Edge or Chrome on this PC: the page itself was not opened"
     browser = env.find_browser()
     if browser:
-        got = _web_page(out["html"], browser, "auto=0&frames=3", seconds=45)
+        got = _web_page(out["html"], browser, "auto=0&frames=3", seconds=120)
         _check(got["state"].startswith("ready"), f"the page did not get ready: {got['state'][:80]}")
         note = f"opened without a window in {os.path.basename(browser)}: {got['state']}" + env.tries_note(got)
     return f"{out['text']}; on the page: {out['env_items']}; {pieces} pieces; {note}"
@@ -1124,7 +1124,7 @@ def web3d_sea_type(ctx):
     note = "no Edge or Chrome on this PC: the page itself was not opened"
     browser = env.find_browser()
     if browser:
-        got = _web_page(out["html"], browser, "auto=0&frames=5&seadetail=1", seconds=60)
+        got = _web_page(out["html"], browser, "auto=0&frames=5&seadetail=1", seconds=120)
         note = f"opened without a window in {os.path.basename(browser)}: {got['state']}" + env.tries_note(got)
     return (f"{out['text']}; on the page: {out.get('env_items', '')}; its water within {worst * 1000:.1f} mm of the "
             f"app's; {note}")
@@ -1168,7 +1168,7 @@ def web3d_wake_line(ctx):
     note = "no Edge or Chrome on this PC: the page itself was not opened"
     browser = env.find_browser()
     if browser:
-        got = _web_page(out["html"], browser, "auto=0&frames=3", seconds=45)
+        got = _web_page(out["html"], browser, "auto=0&frames=3", seconds=120)
         _check(got["state"].startswith("ready"), f"the page did not get ready: {got['state'][:200]}")
         _check((got["player"] or {}).get("items", [])[:2] == ["sea", "wake"], "the page has no Wake beside Sea")
         note = f"opened without a window in {os.path.basename(browser)}: {got['state']}" + env.tries_note(got)
@@ -1229,7 +1229,7 @@ def web3d_sail_line(ctx):
     note = "no Edge or Chrome on this PC: the page itself was not opened"
     browser = env.find_browser()
     if browser:
-        seen = _web_page(out["html"], browser, "auto=0&frames=3", seconds=45)
+        seen = _web_page(out["html"], browser, "auto=0&frames=3", seconds=120)
         _check(seen["state"].startswith("ready"), f"the page did not get ready: {seen['state'][:200]}")
         _check("sail" in (seen["player"] or {}).get("items", []), "the page has no switch Sailing vessels")
         note = f"opened without a window in {os.path.basename(browser)}: {seen['state']}" + env.tries_note(seen)

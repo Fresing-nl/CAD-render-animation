@@ -469,7 +469,8 @@ def _is_ground(ob) -> bool:
         return role not in NOT_GROUND_ENV
     if ob.get(build.PROP_KIND) in build.MODEL_KINDS:
         return not _soft(ob)
-    if ob.get("fr_prop") or ob.get("fr_ws_part") or ob.get("fr_road") is not None or ob.get("fr_house"):
+    if ob.get("fr_prop") or ob.get("fr_ws_part") or ob.get("fr_road") is not None or ob.get("fr_house") \
+            or str(ob.get("fr_extra", "")).startswith(("bridge", "quay", "jetty", "footbridge")):
         return True
     if ob.name == world.FLOOR_NAME:
         return True
@@ -694,6 +695,7 @@ class Ground:
         """The height of the first thing the mouse's ray meets (the dragged thing left out), or None."""
         o, d = np.asarray(origin, dtype=np.float64), np.asarray(direction, dtype=np.float64)
         d = d / (np.linalg.norm(d) or 1.0)
+        far += float(np.linalg.norm(o))                    # (a flat view starts its rays as far up as it sees)
         best, z = far, None
         if self.terrain is not None:
             p = self.terrain.ray(o, d, far)
@@ -790,6 +792,8 @@ def ground_name(ob) -> str:
         return "the workshop"
     if ob.get("fr_road") is not None:
         return "the road"
+    if ob.get("fr_extra") is not None:
+        return f"the {str(ob['fr_extra']).rstrip(' 0123456789')}"
     if ob.get("fr_prop"):
         return f"'{ob.name}'"
     if ob.get(build.PROP_KIND) in build.MODEL_KINDS:
