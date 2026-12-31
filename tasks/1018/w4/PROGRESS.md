@@ -1,5 +1,8 @@
 # 1018w4 · Shops, awnings and terraces
 
+**16:21 Amsterdam** · The walk now shows 11 shop forms, 9 shades and 6 terrace layouts. The picture test and local checks passed. [Report](../../1018-buildings-of-every-kind.md#report-1018w4--shops-awnings-and-terraces--31-dec-2026) · [Pictures for your OK](../../1018_page/w4/README.md). Next is the lead's review.
+![Tables under a shared wall blind](../../1018_page/w4/v4-cloud.jpg)
+
 **16:17 Amsterdam** · [The picture page](../../1018_page/w4/README.md) shows ten fronts, three stops on the walk and the fittings up close. The outside reader also spotted a hanger and a crowded doorbell. Both are fixed. Next come the last checks and the report.
 ![Along the 40 shops under cloud](../../1018_page/w4/walk1-cloud.jpg)
 
