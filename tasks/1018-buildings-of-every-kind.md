@@ -304,6 +304,35 @@ First, in the first third: the words in `BUILDING-API.md` on `main` (`[skip ci]`
 
 ## Reports
 
+### 1018g4 – Silos, open sheds, lighthouse (31 Dec 2026)
+
+[19 views with the reference photographs linked below them](1018_page/g4/README.md) · [First and revised views](1018/g4/PROGRESS.md) · [What the shared code still needs](1018/styles/WANTED-g4.md)
+
+**For the owner's eye.** Look first at the pipes against the sky, the floor under the shed braces and the lantern from the access road. The independent photo comparison agent `photo_comparison` saw three cans with a hidden lift, closed-looking bays and a tower with no visible lantern or shore. I moved the common feed head forward, opened the space behind the posts, varied the stacks, added the shore and included a longer approach. From 12 m away the gallery still hides the lantern. The page has eye-level views at 12 and 3 m, an overhead view, grey geometry and two views of each 20-plot setting. The fields, yards and open stretches of coast count as plots.
+
+**What changed.** Three style files and four drawing modules. No edit to the shared generator, drawing, growth or test code. The base is b36b9ed75 with 1018q and 1018c. The new pieces register under `building/<style>`. Use `g4_parts.draw(b, level)` on this base. With 1018t a3bca6a93 the ordinary drawing call includes them. Pictures made with Blender and the 1018b materials from 365d2ca72. No version or app change.
+
+- `round_store` gives three 16 m cells with a 600 mm gap, hatches, hoops, repairs, ladders, ribbed cones, a guarded walk and one lift with three fill lines. Diameters vary between banks. A supplied plot can replace the round wall with a straight-sided outline.
+- `field_shed` has 180 mm posts, stone feet and timber knees. The 18.6 m example has five open bays and one 2.6 m sliding gate. A 2.5 m leaf keeps the last bay usable on narrower plots. The interim open recess shares 1.545 m of floor. The wall check treats a clear view past 1.6 m as a missing wall. A full 6.5 m interior needs the open frame and its check.
+- `coast_light` has seven 4 m storeys to the gallery, one broad painted band, open guard rails, brackets, twelve panes, an optic and a seamed cap. Two landing slits face forward until cuts can turn around the tower. No navigational signal.
+
+**Checks.** Run `PYTHONPATH=. ~/venv/bin/python tests/test_building_g4.py` with bpy. Numbers 0–499 per style include 100 skew plots, 100 row requests and 300 ordinary examples. These kinds stand alone even in a row request. Separate street tests check neighbours. Both the unmodified growth defaults and growth with the roofs reserved pass the core checks. For the drawing sweep use `H.grow(b, forbid=g4_parts.ROOF_EXCLUSIONS)`. The default rules otherwise give 214 silo chimneys and 317 shed chimneys. The test passes the finished mesh to the unchanged 1018c judge on the older base.
+
+All 4,500 drawings passed across the final sweeps, including the revised ladder rails, catwalk posts and narrow gate. Peak triangle counts follow.
+
+| Building | Block | Light | Full |
+| --- | ---: | ---: | ---: |
+| Silos | 198 | 3,176 | 19,944 |
+| Shed | 102 | 1,012 | 3,874 |
+| Lighthouse | 188 | 2,188 | 14,658 |
+| 1018c limit | 200 | 4,000 | 60,000 |
+
+All 46 g4 tests passed on this branch and in a separate checkout with the 1018t drawing call. All 684 stored drawings matched with `tools/building_same.py`. The wider local run of the core, styles, drawing, drawing judge and g4 tests returned 249 passes and two failures. The expanded g4 suite was run separately after that.
+
+**Before the lead queues anything.** The wider local sample exposes two existing faults because it takes example numbers and drawing levels from the sorted list of styles. The Italian shop at 7003 has overlapping surrounds and the British row house at 2002 has an antenna inside the chimney. Both reproduce on the untouched base and on 1018t without g4. [Exact calls and measurements](1018/styles/WANTED-g4.md#wider-drawing-sample). Leave the source repairs and stable sampling with their owners. The last push requests the full run. Check its result and obtain the owner's OK on the pictures before queueing.
+
+**Model and effort.** The brief assigned GPT-6.3 Astra · High. This session identifies itself as GPT-6 and does not expose the picker or effort setting. High was appropriate for the geometry and the independent drawing checks.
+
 ### 1018a – the core (30 Dec 2026)
 
 **What there is now.** Pure Python, nothing in the app yet (no button, no version). The note for 1018b – g: `tasks/1018/BUILDING-API.md`.
