@@ -7,15 +7,15 @@ import math
 import numpy as np
 
 from ... import machine_kit as M
-from ...kit import Part, bar, part, revolve, tube
+from ...kit import FRONT, TOP, Part, bar, part, revolve, tube                               # noqa: F401
 from .._side import Side, box, grown, union                                       # noqa: F401
 from ..body_car import WALL
 
 # what each sort of inside is made of: the posts, cloth, walls, floor, the seats' shells
-STYLE = {"shell": dict(post="room_steel", cloth="room_cloth", wall="room_wall", panel="room_panel", floor="room_floor", shell="room_shell", trim="room_dark"),
-         "bench": dict(post="room_blue", cloth="room_cloth", wall="room_wall", panel="room_panel", floor="room_floor", shell="room_shell", trim="room_dark"),
-         "back": dict(post="room_yellow", cloth="room_cloth", wall="room_wall", panel="room_panel", floor="room_floor", shell="room_shell", trim="room_dark"),
-         "old": dict(post="room_red", cloth="room_cloth_b", wall="room_wall", panel="room_panel", floor="room_lino", shell="room_shell", trim="room_dark")}
+STYLE = {"shell": dict(post="room_steel", cloth="room_cloth", wall="room_wall", panel="room_panel", floor="room_floor", shell="room_shell", trim="room_dark", leaf="room_alu"),
+         "bench": dict(post="room_blue", cloth="room_cloth", wall="room_wall", panel="room_panel", floor="room_floor", shell="room_shell", trim="room_dark", leaf="room_panel"),
+         "back": dict(post="room_yellow", cloth="room_cloth", wall="room_wall", panel="room_panel", floor="room_floor", shell="room_shell", trim="room_dark", leaf="room_panel"),
+         "old": dict(post="room_red", cloth="room_cloth_b", wall="room_wall", panel="room_panel", floor="room_lino", shell="room_shell", trim="room_dark", leaf="room_red")}
 
 
 class Inner:
@@ -44,10 +44,21 @@ def turned_over(c):
     return c.mirror((0, 1))
 
 
+class Lining(Side):
+    """``aim`` = turn every ring so that it looks at the middle of its own window from the room."""
+    aim = False
+
+    def lay_out(self, p, both=True):
+        if self.aim:
+            m = p.V.mean(0)
+            faced(p, m + np.array([0, -math.copysign(.10, m[1]), 0]))
+        return super().lay_out(p, both)
+
+
 class Wall:
     """Panels, sheets and rings on the lining, ``off`` behind the outer sheet. Outlines are (x, s) as the outside's; ``d`` > 0 stands into the room."""
     def __init__(self, S, v, put, off=WALL):
-        self.S, self.off, self.side = S, off, Side(Inner(S, off), v, put)
+        self.S, self.off, self.side = S, off, Lining(Inner(S, off), v, put)
         q = np.linspace(S.first, S.end, 900)
         self._s, (y, z) = q, S.yz(q)
         ny, nz = S.way(q)
@@ -76,9 +87,11 @@ class Wall:
             return None
         return self.side.panel(name, mat, turned_over(c), self._turn(d), r=r, deep=deep, **kw)
 
-    def ring(self, name, mat, c, section, d=0.0, **kw):
+    def ring(self, name, mat, c, section, d=0.0, aim=False, **kw):
         if not c.is_empty():
+            self.side.aim = aim
             self.side.ring(name, mat, turned_over(c), section, d, **kw)
+            self.side.aim = False
 
     def box(self, x0, z0, x1, z1, r=0.0, n=5):
         """An outline between two heights on the lining."""
@@ -211,7 +224,8 @@ def piping(name, mat, C, half, s0, s1, r=.035, lift=.012, thick=.0035, dish=None
     c = np.stack([r * (1 - np.cos(q)), r * (1 - np.sin(q))], 1)                                    # (along, across) from the corner
     side = [(s0 + b, half - a) for a, b in c[::-1]][::-1]
     pts = [(s, y) for s, y in side] + [(s, half) for s in np.linspace(s0 + r, s1 - r, 9)[1:-1]] + [(s1 - (s - s0), y) for s, y in side[::-1]]
-    ring = np.array(pts + [(s, -y) for s, y in pts[::-1]])
+    row = np.linspace(-(half - r), half - r, 9)[1:-1]
+    ring = np.array(pts + [(s1, y) for y in row[::-1]] + [(s, -y) for s, y in pts[::-1]] + [(s0, y) for y in row])
     P, N = C.at(ring[:, 0])
     b = np.zeros(len(ring)) if dish is None else np.array([dish(s / C.long, y / half) for s, y in ring])
     V = np.column_stack([P[:, 0] + N[:, 0] * (lift + b), ring[:, 1], P[:, 1] + N[:, 1] * (lift + b)])
@@ -259,8 +273,18 @@ def screw(at, out, r=.0045, mat="room_steel"):
     return p.moved(M._turn(out), at)
 
 
+TURN = {"y": np.eye(3), "z": np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]]), "x": np.array([[0., 1, 0], [-1, 0, 0], [0, 0, 1]])}
+
+
+def turned(name, mat, prof, axis="z", n=32, at=(0, 0, 0)):
+    """A turned part, its profile [(radius, along the axis)]."""
+    p = M.turned(name, mat, prof, n)
+    p = p if axis == "y" else p.moved(TURN[axis])
+    return p.moved(t=at) if any(at) else p
+
+
 def laid(parts, R, t):
     return [p.moved(R, t) for p in parts]
 
 
-__all__ = ["Curve", "Inner", "Part", "Room", "STYLE", "Wall", "bar", "boot", "faced", "laid", "loop", "piping", "post", "run", "screw", "sheet", "sleeve", "soft", "spread"]
+__all__ = ["Curve", "Inner", "Part", "Room", "STYLE", "Wall", "bar", "boot", "faced", "laid", "loop", "piping", "post", "run", "screw", "sheet", "sleeve", "soft", "spread", "turned"]
