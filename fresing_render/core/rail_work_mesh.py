@@ -11,7 +11,7 @@ import math
 
 import numpy as np
 
-MATS = ("concrete", "steel", "timber", "wall", "zinc", "rubber", "rail", "lamp", "paint", "dark")
+MATS = ("concrete", "steel", "timber", "wall", "zinc", "rubber", "rail", "lamp", "paint", "dark", "stone", "brick", "leaf", "moss", "rock", "sign", "marks")
 MAT = {m: i for i, m in enumerate(MATS)}
 
 

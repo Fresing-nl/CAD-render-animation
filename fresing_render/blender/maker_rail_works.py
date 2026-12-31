@@ -62,7 +62,7 @@ def add(scene, kind: str, tid: str, m: float, stretch=None, lift: bool = True, *
     if tid not in w.tracks:
         raise RailError("Click on a track: it goes there")
     like = next((k for k in reversed(net.works) if k.kind == kind), None)
-    seen = {f: getattr(like, f) for f in ("side", "look", "deck", "span")} if like is not None else {}
+    seen = {f: getattr(like, f) for f in ("side", "look", "deck", "span", "mouth", "mouth2", "stuff", "care", "clean")} if like is not None else {}
     wid = net.free_id("w")
 
     def make(w):
