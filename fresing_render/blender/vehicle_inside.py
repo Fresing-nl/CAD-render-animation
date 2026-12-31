@@ -52,14 +52,15 @@ class FRESING_OT_veh_inside(O._Selected, bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        says = {"seat": "Sits on a seat and looks across the car", "door": "Stands beside a door and looks along the car", "end": "Stands at one end and looks along the whole car"}
+        says = {"seat": "Sits on a seat and looks across the car", "door": "Stands beside a door and looks along the car", "end": "Stands at one end and looks along the whole car",
+                "cab": "Stands in the driver's cab and looks over the desk at the way ahead"}
         return says.get(properties.place, cls.__doc__) + ". The camera rides with the car. The car gets Full detail: the first time that takes up to a minute"
 
     def execute(self, context):
         root, scene = O.selected(context)[0], context.scene
         eye = next((e for e in places(root) if e.id == self.place), None)
         if eye is None:
-            self.report({"WARNING"}, "This car has no such place")
+            self.report({"WARNING"}, "This car has no driver's cab" if self.place == "cab" else "This car has no such place")
             return {"CANCELLED"}
         sp, name, says = B.spec(root), root.name, "The camera is inside the car. Press 0 on the number pad to look through it"
         if SP.is_full(sp):
@@ -80,7 +81,7 @@ class FRESING_MT_veh_inside(bpy.types.Menu):
     bl_description = "Puts a camera inside a metro car or a tram: on a seat, at a door, or looking along the car"
 
     def draw(self, context):
-        for k, text in (("seat", "From a seat"), ("door", "At the door"), ("end", "Along the whole car")):
+        for k, text in (("seat", "From a seat"), ("door", "At the door"), ("end", "Along the whole car"), ("cab", "Behind the driver")):
             self.layout.operator("fresing.veh_inside", text=text, icon="CAMERA_DATA").place = k
 
 

@@ -51,7 +51,19 @@ def eyes(sp) -> list:
         s = 1 if far > x else -1
         out.append(Eye("door", "At the door", "Stands beside a door and looks along the car", put(max(-L + .45, min(L - .45, x - s * .42)), .34, f + 1.62), put(far, -.45, f + 1.15), 18.0))
     out.append(Eye("end", "Along the whole car", "Stands at one end, in the middle, and looks to the other end", put(-L + .42, .22, f + 1.66), put(L, -.10, f + 1.02), 18.0))
+    seat = {"cab_metro": .37, "cab_tube": .17, "cab_tram": .30, "cab_round": .17}                       # where the driver sits before the cab's back wall
+    for p in spec_pieces(sp):
+        if p.kind == "head" and p.module.id in seat:
+            (tx, ty), xs, up = p.turn, seat[p.module.id], f + (.10 if p.module.id == "cab_tram" else .06)
+            there = lambda x, y, z, p=p, tx=tx, ty=ty, up=up: (p.at[0] + tx * x, p.at[1] + ty * y, p.at[2] + up + z)            # noqa: E731
+            out.append(Eye("cab", "Behind the driver", "Stands in the driver's cab and looks over the desk at the way ahead", there(.09, .24, 1.66), there(xs + .85, -.10, .74), 15.0))
+            break
     return out
+
+
+def spec_pieces(sp) -> list:
+    from ...train_frame import FRAME
+    return FRAME.layout(sp).pieces()
 
 
 __all__ = ["Eye", "eyes"]

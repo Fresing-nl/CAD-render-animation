@@ -62,7 +62,8 @@ def test_every_car_one_can_ride_in_has_places(design):
     P, piece = plan_of(sp)
     got = eyes(sp)
     assert "end" in {e.id for e in got}
-    for e in got:
+    assert ("cab" in {e.id for e in got}) == (design in ("rail_metro_end", "rail_metro_tube", "rail_tram_end", "rail_tram_old"))
+    for e in (e for e in got if e.id != "cab"):
         x, y, z = (a - b for a, b in zip(e.at, piece.at))
         assert abs(x) < P.L - .15 and abs(y) < P.S.half(z) - .15 and P.bed + .9 < z < P.ceiling - .15, e
 

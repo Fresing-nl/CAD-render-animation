@@ -24,6 +24,7 @@ def joint(v):
     s, x, n = Look(v, LIMITS["end"]), -v.reach, v.pick(20, 8, 4)
     w = .55
     if not v.near:
+        s.box("END BEAM", B, (x - .118, x - .002), (-w, w), (LOW + .004, .196), 0, 0)
         s.box("JOINT ARM", B, (x - .11, .10), (-.16, .16), (LOW if v.carries else SPLIT, SPLIT if v.carries else HIGH), 0, 0)
         return s.ready()
     # the beam across under the body's end, the arm from it to the pin: wide at its root, round about the pin

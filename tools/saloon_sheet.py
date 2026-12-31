@@ -126,7 +126,7 @@ def main():
     p.add_argument("--dirt", type=float, default=.12)
     p.add_argument("--ev", type=float, default=1.3)
     p.add_argument("--plain", action="store_true", help="grey, without the materials")
-    p.add_argument("--eyes", default="", help="the app's own places for a camera: seat,door,end")
+    p.add_argument("--eyes", default="", help="the app's own places for a camera: seat,door,end,cab")
     p.add_argument("--keep", default="", help="also save the scene here")
     a = p.parse_args()
     import bpy
