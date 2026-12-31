@@ -1,5 +1,8 @@
 # 1020l – A town in a third of the time
 
+**18:19 UTC** · Both towns now beat the time targets, at 74 and 433 seconds. Both match every stored result and use a little less memory.
+The motorway and nasty-map checks pass too. Next, finish the app checks and repeat the timings with the machine quiet.
+
 **18:07 UTC** · All ten references are stored. The first large town matched them in 611 seconds, down from 1,869 with other work running.
 Next, finish the road tests and time both towns on their own.
 
