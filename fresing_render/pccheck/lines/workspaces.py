@@ -459,19 +459,21 @@ def panel_side_look(ctx):
         panels.OPEN.update(kept)
 
 
-# Task 0583d: the Learning hub's check was one line of 7.4 min on GitHub (the longest of the PC check). It is six lines
-# now – each makes the projects of a sixth of the stops (in the tour's order) and does Go and the number check of
-# those stops; together they make every project and try every stop, as the one line did.
-TOUR_MAKE_PARTS = 6           # four parts took 50–290 s on a web machine (the sets differ a lot): six
+# Task 0583d: together these six lines make every Learning hub project and try every stop in order.
+TOUR_MAKE_PARTS = 6
 
 
 def _tour_make_part(k: int):
-    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: a sixth of the stops in the
-    tour's order and the sets they live in; the last part also makes any set no stop lives in."""
+    """Stops and sets of part k. The last part also makes any set no stop lives in."""
     from ...blender import tour
     stops = list(tour.STOPS)
     n = TOUR_MAKE_PARTS
-    mine = stops[(k - 1) * len(stops) // n: k * len(stops) // n]
+    cuts = [i * len(stops) // n for i in range(n + 1)]
+    # 1026e: equal counts put the beach crossing, big ships and the cable lessons in one ten-minute
+    # piece. Split at project boundaries so those builds run in parts 2, 3 and 4 respectively.
+    ids = [st.id for st in stops]
+    cuts[2], cuts[3] = ids.index("sea_cable"), ids.index("drums")
+    mine = stops[cuts[k - 1]:cuts[k]]
     sets = {st.set for st in mine}
     if k == n:
         sets |= set(tour.SETS) - {st.set for st in stops}
@@ -507,7 +509,7 @@ def _tour_make(ctx, k: int):
             if stops else f"{len(out['files'])} projects in {time.time() - t0:.0f} s")
 
 
-_TOUR_MAKE_WHAT = ("Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does "
+_TOUR_MAKE_WHAT = ("Makes the Learning hub's projects for this group of stops (a small project per test model) and does "
                    "Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub "
                    "renders them). The six parts together make every project and try every stop")
 

@@ -440,6 +440,12 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
     want = lambda k: real_keys is None or PCC[k] in real_keys  # noqa: E731
     if want("full"):
         full = lines("F")
+        # 1026e: the three redistributed Learning hub lines each need a piece to themselves.
+        # Reserve its capacity even when the recorded time still describes the old stops.
+        pcc_lin = dict(pcc_lin)
+        for k in (2, 3, 4):
+            hub = f"tour.make_{k}"
+            pcc_lin[hub] = max(pcc_lin.get(hub, 0), cap_line * 60)
         cut("full", full, full)
     if want("heavy"):
         heavy = lines("H")

@@ -1,5 +1,8 @@
 # 1026e – From harbour water to wake and back
 
+**31 Dec, 01:12 UTC** · Parts 2 and 3 passed in 508 and 554 seconds with the new split.
+All 368 stops still run once in order. The three changed parts each get their own ten minutes. Part 4 is still running.
+
 **31 Dec, 00:59 UTC** · The wake now stays before the water’s edge on the first edit and later edits.
 All 14 sea and order checks passed, including Undo and reopening. I’m testing the Learning hub split with the same ten-minute limit.
 
