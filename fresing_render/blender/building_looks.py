@@ -440,7 +440,7 @@ def _palette(t, key, colour, build):
     from types import SimpleNamespace
     name = f"{PREFIX}finish {key} {t.surface} v1"
     tree = bpy.data.node_groups.get(name)
-    if tree is None or tree.library or not tree.get("fr_finish"):
+    if tree is None or tree.library or not tree.nodes.get("FR finish"):
         tree = bpy.data.node_groups.new(name, "ShaderNodeTree")
         tree.interface.new_socket(name="Tint", in_out="INPUT", socket_type="NodeSocketColor")
         for label, kind in (("Colour", "Color"), ("Height", "Float"), ("Roughness", "Float")):
@@ -452,7 +452,7 @@ def _palette(t, key, colour, build):
         outputs = writer.n("NodeGroupOutput")
         for i, value in enumerate(values):
             writer.put(outputs.inputs[i], value)
-        tree["fr_finish"] = True
+        outputs.name = "FR finish"
     node = t.n("ShaderNodeGroup", _node_tree=tree, Tint=lin(colour))
     return node.outputs["Colour"], node.outputs["Height"], node.outputs["Roughness"]
 
@@ -1156,7 +1156,7 @@ def r_steel(t: H, lk, c, p, age):
         rub = t.m("MULTIPLY", rub, t.m("LESS_THAN", contact, 0))
         rust = t.m("MULTIPLY", rust, t.m("SUBTRACT", 1, rub))
         col = t.mix(rub, col, t.scale_col(col, 1.6))
-        if c == BL.colour_of("#a1834a", lk):
+        if c == BL.colour_of(BL.BRASS, lk):
             rust = 0  # brass furniture shares the steel slot
     col = t.mix(rust, col, t.scale_col(lin((0.42, 0.22, 0.12)), t.rng(n, 0.55, 0.8, 1.2, 0.6)))
     gloss = t.m("MULTIPLY_ADD", rub, -.21, .36) if t.close else .36
@@ -1769,8 +1769,6 @@ def material(field_name: str, choice: str = "", age: str = "lived", *, close=Fal
     mat.diffuse_color = (*(lin(res.colour) if res.colour else (0.10, 0.12, 0.14)), 1.0)
     if close:
         mat["fr_house_close"] = True
-        mat["fr_house_recipe"] = res.recipe
-        mat["fr_house_surface"] = surface
     mat["fr_house_key"] = res.key
     mat["fr_house_age"] = age
     mat["fr_house_version"] = VERSION
@@ -1902,6 +1900,22 @@ def _panes(me, faces, starts, counts, xyz, vi, local, section, slots, tags, anch
     me.polygons.foreach_set('material_index', slots)
 
 
+def _recipe(mat):
+    """Read the existing look key. Special glass and cloth have no joinery sections."""
+    if mat and mat.get("fr_house_close"):
+        look = BL.LOOK.get(mat.get("fr_house_key", "").partition(":")[0])
+        if look:
+            return look.recipe
+    return ""
+
+
+def _surface(mat):
+    """The variant is already part of the cache name, after the close marker."""
+    if mat and mat.get("fr_house_close"):
+        return mat.name.partition(" close ")[2].partition(".")[0]
+    return ""
+
+
 def _register(me, xyz, vi, counts, slots, local, section, anchors):
     """Use the existing close fields for each trade's own measurements, in object metres."""
     from .buildings import SLOT
@@ -1912,7 +1926,7 @@ def _register(me, xyz, vi, counts, slots, local, section, anchors):
     me.attributes[SLOT].data.foreach_get('value', tags)
     what, place = tags % STEP, tags // STEP
     starts = counts.cumsum() - counts
-    surfaces = [mat.get('fr_house_surface', '') if mat else '' for mat in me.materials]
+    surfaces = [_surface(mat) for mat in me.materials]
     panes = np.flatnonzero(np.isin(slots, [i for i, s in enumerate(surfaces) if s in ('pane', 'guard')]))
     if len(panes):
         _panes(me, panes, starts, counts, xyz, vi, local, section, slots, tags, anchors)
@@ -1921,7 +1935,7 @@ def _register(me, xyz, vi, counts, slots, local, section, anchors):
         return np.repeat(starts[faces] - np.cumsum(counts[faces]) + counts[faces],
                          counts[faces]) + np.arange(counts[faces].sum())
 
-    metal = [i for i, mat in enumerate(me.materials) if mat and mat.get('fr_house_recipe') == 'metal']
+    metal = [i for i, mat in enumerate(me.materials) if _recipe(mat) == 'metal']
     local[loops(np.isin(slots, metal)), 2] = 0
     _drainage(what, place, loops, xyz, vi, local)
     _fittings(what, place, loops, xyz, vi, local, section, starts, counts)
@@ -2125,9 +2139,9 @@ def close_mesh(me, age="lived"):
                 slots[hit] = k
     me.polygons.foreach_set("material_index", slots)
     recipes = {"wood_piece", "painted_wood", "louvre", "door_panel", "board_leaf", "steel", "plastic", "alu", "metal"}
-    members = np.array([bool(m and m.get('fr_house_recipe') in recipes) for m in me.materials])
+    members = np.array([_recipe(m) in recipes for m in me.materials])
     measured = {"pane", "guard", "tile", "awning", "tooled"}
-    if members.any() or any(m and m.get("fr_house_surface") in measured for m in me.materials):
+    if members.any() or any(_surface(m) in measured for m in me.materials):
         _sections(me, members)
 
 

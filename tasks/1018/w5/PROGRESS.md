@@ -5,6 +5,9 @@
 - **Not part of it:** The shapes of roofs, windows, walls and shops belong to 1018w1–w4.
 - **Next:** The lead shows all five sets together for the owner’s decision.
 
+31 Dec · 17:35 UTC · GitHub caught a colour outside the palette and two unnecessary saved fields. I fixed both and reran the two affected groups locally. Both passed. Next is the corrective full run.
+![The same brass grip, now using the shared palette](../../1018_page/w5/latch-sun-after.jpg)
+
 31 Dec · 15:58 UTC · The mixed walk now shows 16 wall finishes where it showed 7. Both 200-house streets passed the time check. The slowest view took 9.7% longer. [Report and limits](../../1018-buildings-of-every-kind.md#1018w5--looks)
 ![The same street under cloud](../../1018_page/w5/it_old_town-40-cloud-after.jpg)
 

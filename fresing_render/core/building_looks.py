@@ -55,6 +55,7 @@ PAINT = {"white": "#e9e8e2", "cream": "#ddd3b7", "green": "#234435", "blue": "#2
          "grey": "#5a6063", "black": "#222427", "brown": "#50362a"}
 WOOD = {"natural": "#a37b4f", "brown": "#5b4030", "black": "#26221f", "red": "#7a2c20", "white": "#dedbd2",
         "grey": "#8b8880", "yellow": "#c99a48"}
+BRASS = "#a1834a"  # Old door furniture in building_pieces.doors uses this tint in the steel slot.
 METAL = {"zinc": "#8b9194", "anthracite": "#3a3f43", "copper": "#6f9a88", "aluminium": "#a8abad", "brown": "#4a3c33"}
 BRICK_TONES = {"red": "#8c4c39", "orange": "#a65f3f", "brown": "#5c3e34", "yellow": "#b89a68", "grey": "#85817a",
                "dark": "#403835"}

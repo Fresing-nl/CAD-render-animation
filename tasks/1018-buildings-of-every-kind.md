@@ -811,7 +811,9 @@ Both skies on both streets were inside 1.10× when isolated. The Italian cloud v
 - An independent agent compared both skies with the photographs. It caught the repeated white triangles under brick joints, strong wear at the foot of every door panel, a gap in the gutter sample and noise on glass. I localised salts and handle wear, restored a granular mortar edge, kept wear off raised panel feet, continued the gutter lip and raised glass sampling. The repeat comparison confirmed the grid and speckles were gone, the patched cloth and brass read in both skies and the 3 m brickwork was clean. The first shop example drew doors, so the final comparison uses a fixed display. The plug is round, the gutter mouth has a dark shadow and fine glass and trowel marks fade under cloud. Grey shows the common outline. The lead will take the pictures to the owner for approval.
 
 
-**Handover.** One final `[full run]` push on the task branch. The local precheck could not read GitHub releases through the network proxy. The lead can [check the branch run](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1018w5-looks). Only the running line went to main.
+**Full run and correction.** [The first run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52995120201) at `5bc77efca` found two inventory failures. Moved the existing brass tint to the core palette. Removed two redundant saved material properties and read the recipe and finish from the existing look key and cache name. No changes to the compatibility list. The local reruns passed all 59 focused tests, all 759 tests in group 52 and 1,429 in group 60 with one skip. The picture measurements above precede this metadata correction. The shader calculations are unchanged.
+
+**Handover.** [Corrective full run on this branch](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1018w5-looks). Only the running line went to main. No queue entry or merge.
 
 ### 1018r · The close-up house made one · 31 December 2026
 

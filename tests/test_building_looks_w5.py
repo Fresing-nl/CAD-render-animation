@@ -143,7 +143,7 @@ def test_tail_tracks_the_pipe_and_avoids_other_metal():
     me = B.mesh("outlet", m.pack(), .37, "old")
     L.close_mesh(me, "old")
     rail, tiles = list(me.polygons)[-2:]
-    assert me.materials[tiles.material_index].get("fr_house_surface") == "tile"
+    assert me.materials[tiles.material_index].name.endswith(" close tile")
     local = me.attributes[BL.LOCAL].data
     assert all(local[i].vector[2] == 0 for i in rail.loop_indices)
     for i in tiles.loop_indices:
@@ -162,7 +162,7 @@ def test_tool_marks_do_not_depend_on_the_colour_or_an_age():
             sheet(m, "wall", ("wall", f"{key} {tone}"))
             me = B.mesh("wall", m.pack(), .58, age)
             L.close_mesh(me, age)
-            assert me.materials[0]["fr_house_surface"] == finish
+            assert me.materials[0].name.endswith(" close " + finish)
             assert BL.LOCAL not in me.attributes
 
 
