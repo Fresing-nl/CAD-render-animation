@@ -1,5 +1,7 @@
 # 1023i – The lifting plan says where the hook cannot go
 
+01:32 UTC · The 18 focused tests passed, including a fall through a 3 mm plate and a parked fixed hook. Ten checks each beside 600 parts averaged 4.230 s before and 4.339 s after. Next I’ll repeat the timing and finish the report.
+
 01:26 UTC · The saved crate really enters the front left outrigger. Rays through the two meshes show 5.5 mm shared vertically at Show it and 81.3 mm four frames later. The PC check found the deck and went back to it. Next I’ll time the plan beside 600 parts.
 
 ![Two sections through the crate and outrigger](crate.jpg)
