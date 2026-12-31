@@ -134,7 +134,7 @@ def wheel(m, v):
     lug = [(.52, 1.00), (.34, .68), (.10, .34), (-.24, -.04), (.12, -.04), (.60, .42), (.90, 1.00)]
     other = [(u + .5, -y) for u, y in lug[::-1]]
     if m.close:
-        m.add(K.tyre(R, w, rim, [(lug, 0), (other, 0)], 17, R * .062, crown=.09, n=44))
+        m.add(K.tyre(R, w, rim, [(lug, 0), (other, 0)], 17, R * .062, crown=.09, n=40))
     elif m.near:
         t = K.tyre(R, w, rim, [([(.40, .92), (-.10, .0), (.30, .0), (.80, .92)], 0), ([(1.30, -.92), (.80, .0), (.40, .0), (.90, -.92)], 0)], 15, R * .062, crown=.09, n=28)
         m.add(t)
@@ -149,12 +149,20 @@ def wheel(m, v):
         m.add(K.turned("FOAM PLUG", "rubber", [(0, .004), (.012, .004), (.014, 0), (0, 0)], 12, 32).moved(t=(q * .84, h * .455, 0)))
 
 
-@drawn("axle", limits=(900, 300, 16))
+@drawn("axle", limits=(1300, 420, 30))
 def knuckle(m, v):
-    """The arm on the left front wheel that its cylinder turns, 0 = the wheel's middle."""
-    o = rounded([(-.195, -v.long - .030), (-.125, -v.long - .030), (.045, -v.long + .075), (.045, -v.long + .130), (-.045, -v.long + .130)], .025, 4 if m.near else 1)
+    """What the left front wheel turns on: a fork over the king pin's sleeve inside its rim, its web on the wheel's hub (``wide``), and the arm its cylinder pushes; 0 = the wheel's middle."""
+    if v.long <= 0:                                                   # the sleeve, on the axle's end
+        m.add(revolve("KING PIN SLEEVE", "castiron", [(0, -.0775), (v.wide * .6, -.0775), (v.wide * .6, .0775), (0, .0775)], 18 if m.close else 8, "z"))
+        return
+    b = 1 if m.near else 0
+    m.add(rbox("STEER YOKE", "castiron", (.10, .010, .1935), (0, v.wide - .005, -.00175), .002 * b, b), rbox("STEER YOKE", "castiron", (.10, v.wide + .035, .016), (0, (v.wide - .035) / 2, .087), .003 * b, b),
+          rbox("STEER YOKE", "castiron", (.10, v.wide + .035, .0195), (0, (v.wide - .035) / 2, -.08875), .003 * b, b))
+    if m.near:
+        m.add(revolve("KING PIN CAP", "castiron", [(0, .095), (v.wide * .7, .095), (v.wide * .7, .103), (0, .105)], 18 if m.close else 9, "z"))
+    o = rounded([(-.195, -v.long - .030), (-.125, -v.long - .030), (.045, -v.long + .075), (.045, .010), (-.045, .010), (-.045, -v.long + .130)], .015, 4 if m.near else 1)
     m.add(*(slab("STEER EAR", "castiron", o, TOP, z, z + .012, .003 if m.near else 0) for z in (-.1715, -.1105)))                      # a fork over the cylinder's eye
-    m.add(rbox("STEER EAR", "castiron", (.10, .060, .2165), (0, -v.long + .105, -.06325), .012, 1 if m.near else 0))
+    m.add(rbox("STEER EAR", "castiron", (.08, .060, .049), (0, -.030, -.135), .004 * b, b))
     if m.near:
         m.add(revolve("STEER EAR PIN", "zinc", [(0, -.1755), (.0095, -.1755), (.0095, -.0985), (.015, -.0985), (.015, -.092), (0, -.092)], 18 if m.close else 9, "z").moved(t=(-.160, -v.long, 0)))
 
@@ -322,7 +330,8 @@ def rig(v, base) -> Rig:
     got = scissor_rig(v, base).add(Rig([], own))
     for s, t, i in ((1, "left", "l"), (-1, "right", "r")):
         got.rams.append(Ram(f"steer_{i}", f"Steering cylinder, {t}", (base, (-.160, s * .200, z - .135)), (f"yoke_{i}", (-.160, s * (y - .235), z - .135)), .026, (0.0, 0.0, 1.0)))
-        got.puts.append(Put("scissor_knuckle", {"long": .235}, f"yoke_{i}", (0.0, s * y, z), "axle", (1, s)))
+        for on, long in ((f"yoke_{i}", .235), (base, 0.0)):
+            got.puts.append(Put("scissor_knuckle", {"long": long, "wide": round(v.tyre_w * .14, 4)}, on, (0.0, s * y, z), "axle", (1, s)))
     return got
 
 
@@ -337,8 +346,8 @@ def poses(v, pose):
 STANDS = {"half": {"lift": .5, "legs": 1.0}, "up": {"lift": 1.0, "legs": 1.0}, "out": {"lift": .8, "deck": 1.0, "deck_rear": 1.0, "legs": 1.0}}
 MODULES = (Arm("scissor_rough", "Scissor, rough ground", None, moves=(LIFT, DECK, DECK_REAR), stands=STANDS, poses=poses, **{**HOW, "version": 1, "rig": rig}), Body("scissor_rough_frame", "Frame with two trays", frame, budget=BODY_MOST, asks=BODY),
            Legs("scissor_legs", "Four legs that push down", None, asks=("width", "legs", "leg_z", "nose", "rear"), room=lambda v: .30, pairs=2, rig=leg_rig, raises=lambda v: (RISE, lambda p: max(0.0, (p["legs"] / 100 - .7) / .3)), moves=(Move("legs", "Legs down", 0.0, 100.0, "%", 5.0),)),
-           Run("scissor_rough_run", "Four wheels with lugs", None, asks=runs.ROWS, wheels=runs.four, steers=("front",), angle={"front": 30.0}, wheel="scissor_rough_wheel"),
-           Shape("scissor_rough_wheel", "Wheel with lugs, white disc", wheel, budget=(8000, 1500, 110), asks=("tyre_r", "tyre_w")), Shape("scissor_knuckle", "Steering arm", knuckle, budget=(900, 300, 16), asks=("long",)),
+           Run("scissor_rough_run", "Four wheels with lugs", None, asks=runs.ROWS, wheels=runs.four, steers=("front",), angle={"front": 30.0}, wheel="scissor_rough_wheel", hubs=False),
+           Shape("scissor_rough_wheel", "Wheel with lugs, white disc", wheel, budget=(8000, 1500, 110), asks=("tyre_r", "tyre_w")), Shape("scissor_knuckle", "Steering arm", knuckle, budget=(1300, 420, 30), asks=("long", "wide")),
            Shape("scissor_leg_box", "Leg's housing", leg_box, budget=(5000, 1200, 110), asks=("side", "long")), Shape("scissor_leg_beam", "Beam between two legs", leg_beam, budget=(1600, 500, 60), asks=("long", "wide", "side")),
            Shape("scissor_leg_foot", "Leg's foot", leg_foot, budget=(1600, 500, 40), asks=("high",)), Shape("scissor_rough_deck", "Platform", deck, version=2, budget=(20000, 4600, 300), asks=("long", "wide", "sizes", "count", "ahead")),
            Shape("scissor_rough_out", "Platform's end", deck_out, version=2, budget=(20000, 4000, 240), asks=("wide", "ahead", "part", "sizes")))
