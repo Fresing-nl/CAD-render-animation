@@ -12,14 +12,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 task 0629f · claude/fervent-dirac-y9p7j6 · 0fbe1f5fa5e4309dd7e7c123fc8db7c5b26b6784 · run 52879120933 · queued 31 Dec 04:04
 task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c1506e20e · run 52866346042 · queued 31 Dec 04:21
 
-## On the train
-
-train no version · train/no-version-31-Dec-0610 · a5ae638ef8039918740eb51c7386db6d1c610d6d · tasks 1018n · started 31 Dec 06:10
-task 1018n · task/1018n-looks-close-up · 84c5bb0cd33575cd263393f848b05fc66b7e0581 · run 52856828195 · no version · queued 31 Dec 01:52
-
 ## Left the train
 
-- 30 Dec 22:30 train 0.2.739 landed on main: tasks 0987b, 0894f, 0888d, 0990b, 1006c (c87027a)
 - 30 Dec 22:38 task 0863c sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/core/brand.py, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
 - 30 Dec 23:38 task 1016a sent back: tests/test_vehicle_bridges.py::test_diamond fails on main with this task alone, and passes on main without it «assert (1051.75, -7.7902950894534415) == approx((1051....7103 ± 0.001))» (train 0.2.740, run 52845704512, search 52853918285) – merge main into your branch, fix, push, wait for green, queue again
 - 30 Dec 23:38 train 0.2.740: tasks 0941, 0988, 1006i, 1006e wait again in front, together
@@ -49,3 +43,4 @@ task 1018n · task/1018n-looks-close-up · 84c5bb0cd33575cd263393f848b05fc66b7e0
 - 31 Dec 06:10 task 0863f sent back: a conflict with main in fresing_render/core/workshop_site.py – merge main into your branch, push, queue again
 - 31 Dec 06:10 task 0886 sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
 - 31 Dec 06:10 task 1022 sent back: a conflict with main in fresing_render/pccheck/lines/workspaces.py, tests/test_ci_tools.py – merge main into your branch, push, queue again
+- 31 Dec 06:31 train no version landed on main: tasks 1018n (897e925)
