@@ -826,7 +826,7 @@ class _Maker:
 
     def roads(self) -> None:
         self.t.base = self.h.astype(np.float32)
-        self.net = PR.lay(self.t, self.w.dry, self.streets, self.fact, self.names)
+        self.net = PR.lay(self.t, self.w.dry, self.streets, self.fact, self.names, close=self.close_roads)
         self.place.crossings = self.net.crossings
         for why, (n, m) in self.net.dropped.items():
             self.leave(f"streets {why}", n, m)
@@ -911,12 +911,19 @@ class _Maker:
         for n, h in enumerate(self.hs.each):
             h.id = f"r{n + 1}"
         self.levels()
+        real = {}
+        if self.roofs is not None:                         # their true roofs (task 0863f)
+            from . import place_nl_houses
+            real = place_nl_houses.fit(self.hs.each, self.roofs, self.place.zero)
         H.build(self.hs, self.place.workshop, self.t.step, self.names)
         for h in self.hs.each:
             H.height_facts(h, self.fact)
             if h.how == "box":
                 self.fact(h.name, "outline", "a rectangle", "guess", "its outline in the map is no closed simple shape or has "
                           "too many corners", h.thing.id)
+        if real:
+            real["read"] = self.place.counts["roofs"] = sum(bool(h.fits) for h in self.hs.each)
+            self.place.notes += place_nl_houses.words(real)
         for why, n in self.hs.dropped.items():
             self.leave(f"buildings {why}", n)
         self.t.stamps += self.hs.stamps
@@ -956,6 +963,7 @@ class _Maker:
                 c = h.ring.mean(0)
                 j, i = g.cell(c[0], c[1])
                 lv = float(ground[j, i])
+            h.under = lv
             a, b = P.cut_segments(h.ring, np.roll(h.ring, -1, 0), 2.0)
             j, i = g.cell(a[:, 0], a[:, 1])
             e = edge[j, i]
@@ -964,7 +972,8 @@ class _Maker:
                 lv = float(road_z[j, i][q].min()) + 0.1
                 on_street += bool(e.min() < -1.0)
             for no in self._water_near(h.ring):            # its pad never cuts the bank of the water beside it
-                lv = max(lv, self.w.bodies[no - 1].level + TB.BANK_ABOVE)
+                h.least = max(h.least, self.w.bodies[no - 1].level + TB.BANK_ABOVE)
+            lv = max(lv, h.least)
             h.level = lv + 0.05
         self.on_street = on_street
         lo = np.array([h.ring.min(0) for h in houses]) - 0.4
@@ -1180,7 +1189,7 @@ class _Maker:
     def close(self) -> Place:
         pl, t = self.place, self.t
         n = {ly.id: pl.scatter.count(ly.id) for ly in pl.scatter.layers}
-        pl.counts = {"roads": len(self.net.roads), "road_m": round(sum(r.line().length for r in self.net.roads)),
+        pl.counts = {**pl.counts, "roads": len(self.net.roads), "road_m": round(sum(r.line().length for r in self.net.roads)),
                      "crossings": len(pl.crossings), "bridges": len(pl.bridges), "tunnels": len(pl.tunnels),
                      "buildings": len(self.hs.each), "waters": len(self.w.bodies), "rivers": len(self.w.rivers),
                      "trees": n.get("woods", 0) + n.get("conifers", 0) + n.get("trees", 0), "bushes": n.get("scrub", 0),
@@ -1207,7 +1216,8 @@ def _digits(s: str) -> int:
 
 def make(m: M.MapData, lat: float, lon: float, width: float = 1000.0, depth: float | None = None, step: float | None = None,
          ground=None, cover=None, surface_model: bool = False, grass: bool | None = None, coast=None,
-         rails: bool = False, country: str | None = None, prorail=None) -> Place:
+         rails: bool = False, country: str | None = None, prorail=None, roofs=None,
+         close_roads: bool = False) -> Place:
     """The place round (``lat``, ``lon``), ``width`` x ``depth`` metres. ``ground`` = the heights above the sea at the
     terrain's points (``geotiff.Ground`` or a rows x columns array; None = level ground), ``cover`` = the 10 m land-cover
     codes the same way (None = grass where the map says nothing), ``surface_model``: the heights hold roofs and tree tops.
@@ -1215,11 +1225,13 @@ def make(m: M.MapData, lat: float, lon: float, width: float = 1000.0, depth: flo
     ``place_nl.join``) in place of ``ground``: its bed and its water level are kept instead of the classes' depths. ``rails``:
     the railway as real tracks (``Place.rails``, ``core/real_rails.py``; False = its gravel bed only), ``country`` = whose
     railway ("NL" …; None = by the place), ``prorail`` = the Netherlands' railways as ProRail has them (``place_prorail.read``,
-    task 0906c): in the map's place."""
+    task 0906c): in the map's place. ``roofs`` = the buildings' true roofs (``place_nl_houses.Roofs``). ``close_roads``:
+    the heights are true to the dyke: a street's way down from it stays near them (``roads.Road.close``)."""
     if not isinstance(m, M.MapData):
         raise PlaceError("The map must be read first (mapdata.read)")
     k = _Maker(m, lat, lon, width, width if depth is None else depth, step, ground, cover, surface_model, grass, coast,
                rails, country, prorail)
+    k.roofs, k.close_roads = roofs, close_roads
     for part in ("sort", "heights", "land", "quays", "waters", "rivers", "rails", "ways", "roads", "stamps", "houses", "paint",
                  "plants"):
         getattr(k, part)()

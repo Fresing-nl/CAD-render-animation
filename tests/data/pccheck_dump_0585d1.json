@@ -2575,7 +2575,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_ground_cut",
-   "code": "2a0cdb71d6980a5a"
+   "code": "49c217c7746d3c5f"
   },
   {
    "id": "motion.slot",
@@ -6846,6 +6846,22 @@
    "code": "4370e8e50d7764fb"
   },
   {
+   "id": "maker.real_place_far",
+   "title": "The far land behind a real place: hills, woods, towns and a lake to the horizon",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it (nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last houses, the lake, the town and the mountains in the haze",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_real_place_far",
+   "code": "1b7bfac74aa268e9"
+  },
+  {
    "id": "scene.car_parks",
    "title": "Car parks: bays on a deck of your own model, a car park, a multi-storey",
    "since": "0.2.686",
@@ -8921,6 +8937,7 @@
   "maker_plants_brush",
   "maker_presets",
   "maker_real_place",
+  "maker_real_place_far",
   "maker_roofs",
   "maker_small_cranes",
   "maker_terrain",
@@ -9587,6 +9604,7 @@
    "maker.real_place",
    "scene.road_interchange",
    "scene.beach_waves",
+   "maker.real_place_far",
    "scene.car_parks",
    "scene.rail_tracks",
    "app.client_pin",
@@ -10253,6 +10271,7 @@
     "maker.real_place",
     "scene.road_interchange",
     "scene.beach_waves",
+    "maker.real_place_far",
     "scene.car_parks",
     "scene.rail_tracks",
     "app.client_pin",
@@ -10383,6 +10402,7 @@
     "tour.moving_water",
     "tour.outdoor_beach",
     "tour.real_place",
+    "tour.real_place_far",
     "tour.beach_waves",
     "tour.car_parks",
     "tour.rail_tracks",
@@ -11110,6 +11130,7 @@
    "maker.real_place",
    "scene.road_interchange",
    "scene.beach_waves",
+   "maker.real_place_far",
    "scene.car_parks",
    "scene.rail_tracks",
    "app.client_pin",

@@ -10,7 +10,7 @@ Pictures (the whole 1920 x 1080 screen) go to $UITEST_OUT/img.
 
 META = {
     "key": "real_place",
-    "checks": 24,
+    "checks": 30,
     "run": "app",
     "about": ("Real app: Real place (task 0863c) on a 1920 x 1080 screen – a link typed, the list of servers and the yes, the "
               "check picture with its square dragged by hand, Cancel in the middle, the place made and undone, the machine "
@@ -290,7 +290,7 @@ def s_start():
     S["srv"] = srv = Server()
     P = mod("core.place_store")
     from dataclasses import replace
-    for k, at in (("map", "/api/"), ("heights", "/heights/"), ("cover", "/cover/")):       # the public servers, played here
+    for k, at in (("map", "/api/"), ("heights", "/heights/"), ("cover", "/cover/"), ("photo", "/photo/")):       # the public servers, played here
         P.BY_KEY[k] = replace(P.BY_KEY[k], base=srv.url + at)
     F().policy = lambda: P.Policy("ask")
     page, S["faults"] = mod("blender.ui_real_place"), []
@@ -537,8 +537,73 @@ def s_sure():
     fres("place_keep")
     check("the page was drawn whole every time", not S["faults"], str(S["faults"][:2]))
     check("Keep it: nothing is made", not PM().busy() and not OP().state(bpy.context.scene)["sure"])
-    p = bpy.context.preferences
-    p.system.use_region_overlap = S["overlap"]
+    PL = mod("blender.place_far")
+    sc = bpy.context.scene
+    check("the far land came with the place (task 0863d)", PL.stands(sc) and PL.gap(sc) < 0.01, str(PL.about(sc).get("notes")))
+    for o in sc.objects:
+        o.select_set(False)
+    with ov("WINDOW"):
+        r3 = MW().area_of(mwin()).spaces.active.region_3d
+        r3.view_perspective, r3.view_distance = "PERSP", 900.0
+    return 0.6
+
+
+@step
+def s_far_click():
+    a = MW().area_of(mwin())
+    r = region(a)
+    click(r.x + r.width // 2, r.y + int(r.height * 0.9))                 # (behind the square)
+    return 0.6
+
+
+@step
+def s_far_clicked():
+    sc, PL = bpy.context.scene, mod("blender.place_far")
+    far = set(PL.objects(sc).values())
+    check("a click on the far land picks nothing of it", far and not any(o.select_get() for o in far)
+          and bpy.context.view_layer.objects.active not in far)
+    with ov("TOOLS"):
+        r = region(MW().area_of(mwin()), "TOOLS")
+        for _ in range(12):
+            bpy.ops.view2d.scroll_down(deltay=200)
+    return 0.6
+
+
+@step
+def s_far_off():
+    S["far"] = shot("rp_7_far")
+    sc = bpy.context.scene
+    sc.fresing.maker.place_far = False
+    with ov("WINDOW"):
+        bpy.ops.ed.undo_push(message="Land to the horizon")
+    check("the tick off: the far land is gone, the place stays", not mod("blender.place_far").stands(sc) and PM().stands(sc))
+    return 0.5
+
+
+@step
+def s_far_undo():
+    undo()
+    return 1.0
+
+
+@step
+def s_far_back():
+    sc = bpy.context.scene
+    check("Ctrl+Z brings it back", mod("blender.place_far").stands(sc) and sc.fresing.maker.place_far)
+    n = len(S["srv"].seen)
+    sc.fresing.maker.place_photo = True
+    r = fres("place_far")
+    check("the satellite photo is asked about first", r != {"FINISHED"} and len(S["srv"].seen) == n
+          and [x["key"] for x in F().question(OP().square(sc), OP().far_wants(sc, OP().square(sc)))["rows"]][-1] == "photo", str(r))
+    return 0.6
+
+
+@step
+def s_far_asked():
+    shot("rp_8_photo")
+    bpy.context.scene.fresing.maker.place_photo = False
+    check("box 6 was drawn whole every time", not S["faults"], str(S["faults"][:2]))
+    bpy.context.preferences.system.use_region_overlap = S["overlap"]
     return 0.2
 
 
