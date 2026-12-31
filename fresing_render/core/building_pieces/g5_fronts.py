@@ -4,7 +4,7 @@ import math
 
 from .. import building as B
 from .. import building_shape as S
-from . import BLOCK
+from . import BLOCK, LIGHT, STEP, WHAT
 from .shell import free
 
 STEEL = ("frame", "steel grey")
@@ -117,6 +117,36 @@ def working_rail(b):
     return "B" in b.openings and not any(k.startswith("openings/B/") for k in b.edits)
 
 
+def seals(d, slots, put):
+    """Fit the light door and its side pane after 1018c has decided where each fits."""
+    pack = d.mesh
+    at = 0
+    for tag, count in zip(pack.tag, pack.N):
+        at += int(count)
+        if tag % STEP != WHAT["glass"] or count != 4:
+            continue
+        slot = d.slots[tag//STEP]
+        if slot not in slots:
+            continue
+        a, b, c, e = pack.V[at-count:at]
+        width, height = math.dist(a, b), float(c[2]-a[2])
+        if min(width, height) > .05 and abs(e[2]-c[2]) < .001:
+            put("g5/seal", slot, tuple(a.tolist()), S.direction((a[:2].tolist(), b[:2].tolist())), round(width, 4), round(height, 4))
+
+
+def seal(op, w, h):
+    """At light the flat frame stops 2–5 mm short of the glass. Full already has a deep frame."""
+    if op.level != LIGHT:
+        return
+    op.tag("frame")
+    look = ("frame", "{frame}")
+    m = op.shared
+    for z in (0, h):
+        m.box(-.01, w+.01, -.009, .014, z-.011, z+.011, look)
+    for x in (0, w):
+        m.box(x-.011, x+.011, -.008, .015, .009, h-.009, look)
+
+
 def office(b, p, i, edge, openings, wall):
     n = S.length(edge)
     upper = [q for q in openings if q.storey == 1 and q.kind in ("window", "balcony")]
@@ -183,5 +213,5 @@ def watch(op, a, b, z):
             m.box(u-.021, u+.021, -.88, .01, z+h-.021, z+h+.021, STEEL)
 
 
-PIECES = {"g5/watch": watch, "g5/dock": dock, "g5/sheet": sheet, "g5/skylights": skylights, "g5/visor": visor,
+PIECES = {"g5/seal": seal, "g5/watch": watch, "g5/dock": dock, "g5/sheet": sheet, "g5/skylights": skylights, "g5/visor": visor,
           "g5/mullion": mullion}

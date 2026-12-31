@@ -304,6 +304,28 @@ First, in the first third: the words in `BUILDING-API.md` on `main` (`[skip ci]`
 
 ## Reports
 
+### 1018g5 – Port and industry
+
+31 Dec 2026 · `task/1018g5-port-industry` · [19 pictures and the comparison photos](1018_page/g5/README.md) · [Progress](1018/g5/PROGRESS.md) · [Requests for 1018t](1018/styles/WANTED-g5.md)
+
+**What changed** · Three style files and their own drawing pieces on the combined 1018q and 1018c base `b36b9ed75`. The branch leaves the shared generator, drawing and growth code alone. The table gives triangles for number 11, before growth.
+
+| Kind and style | What to look for | Block | Light | Full |
+| --- | --- | ---: | ---: | ---: |
+| industry · `sheet_depot` | 48.6 × 24 m, four 2.7 × 3 m doors above a 1.25 m dock, end office, shallow roof with strips of light | 194 | 1,696 | 12,132 |
+| office · `quay_office` | Glazed road entrance, 3.6 and 3.3 m floors, upper watch room, short gallery, 900 mm brow and aerial on the flat version | 180 | 1,502 | 4,044 |
+| silo · `liquid_store` | 36 m across and 13 m high, fixed 8° cone, plated shell, 800 mm cover, outside stair and interrupted rim rail | 190 | 2,436 | 5,208 |
+
+**Handoff** · On this base use `building_pieces.g5_port.draw(b, level)`, as in [the render script](1018_page/g5/pictures.py). For ordinary `building_draw.draw` to include the fittings, land 1018t's whole-building call first. Tried it in an isolated copy with `a3bca6a93`. It picked up all three registered functions and drew these examples without warnings.
+
+**Photo check** · Read the 36 views in 1018p5 C, A and D. One independent agent, `photo_check`, compared the first renders with the references and changed no files. The shelters looked like black frames, the platform looked domestic and the tank showed flats with a rail across the stair. Added overlapping curtains and a projecting hood, lightened the door, carried the dark watch-room band around the corners, opened up the gallery and made a gap at the tank landing. Rendered the pictures again in Blender 5.2.3. The sixteen sides are still visible.
+
+**Tests** · 632 local building tests passed across the area runs and the two added regressions. With `G5_CASES=500` the new test runs seed 10185 through 500 per style. Each includes 100 skew plots, 100 row placements, 100 mirrors and 200 ordinary draws. These freestanding styles return one building per row call. The core and growth checks passed on all 1,500. The 1018c judge found no faults in 4,500 block, light and full drawings after repairs. The last office rerun split the same 500 cases across four processes. Two fixed sightlines now check the seals between the flat light frame and the glass of the door and side pane. Checked the 44 stored examples and also compared 114 old examples with the starting code (19 kinds × 3 styles × numbers 217 and 1018). The saved recipes, grown data, looks and mesh arrays at all three levels matched.
+
+**For the lead** · The mixed yards are staged examples. The utility plot has a simple service building. Plot selection, a round shell on a supplied footprint, a smoother shell, the floating deck, mixed dock levels and the two-pane window return are in the linked requests. On supplied plots the core follows the boundary. The tank's automatic X still marks the round cover. One upper glazed opening on the water is a sliding door onto the platform. Close work belongs to 1018j–n. No version change. Owner picture OK before the lead queues with `--no-version`.
+
+**Effort** · The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose the exact picker or effort. High was appropriate for the geometry and the drawing checks. One final full run requested.
+
 ### 1018a – the core (30 Dec 2026)
 
 **What there is now.** Pure Python, nothing in the app yet (no button, no version). The note for 1018b – g: `tasks/1018/BUILDING-API.md`.

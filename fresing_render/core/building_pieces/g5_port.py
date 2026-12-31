@@ -10,7 +10,7 @@ import numpy as np
 
 from .. import building as B
 from .. import building_shape as S
-from . import BLOCK, FULL, STEP, WHAT, Pack, single
+from . import BLOCK, FULL, LIGHT, STEP, WHAT, Pack, single
 from . import g5_fronts, g5_tank, looks
 
 KINDS = {"sheet_depot": "industry", "quay_office": "office", "liquid_store": "silo"}
@@ -90,6 +90,10 @@ def dress(b, d):
             if p.body == "round":
                 g5_tank.fit(b, p, put)
         else:
+            if b.style == "quay_office" and level == LIGHT:
+                slots_of_doors = {q.slot(p.id, i) for i in range(len(p.walls))
+                                  for q in B.openings(b, p, i) if q.letter == "D"}
+                g5_fronts.seals(d, slots_of_doors, put)
             for i, edge in enumerate(B.wall_edges(p)):
                 if p.walls[i].role in ("joint", "party", "yard"):
                     continue
