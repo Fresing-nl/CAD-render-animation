@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.739"
+__version__ = "0.2.742"
 
 _modules = []
 
@@ -191,6 +191,10 @@ def register():
     vehicle_combos.register()                # task 0884c: what hangs behind it comes along (the last hook of a drive)
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
+    from .blender import cable_run
+    from .blender import run_dots
+    run_dots.register()
+    cable_run.register()                     # task 0879b: a cable run's line is a drive, its pit and marks go into the live ground
     from .blender import ops_vehicles
     ops_vehicles.register()                  # task 0836g: the page's colours and dirt
     from .blender import ops_parts, parts_arrows
@@ -334,6 +338,8 @@ def register():
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
     from .blender import rails
     rails.register()                         # task 0904b: railway tracks, after the terrain's own handlers
+    from .blender import rail_beside
+    rail_beside.register()                   # task 0904f: what stands beside and hangs above them, after the tracks
     from .blender import maker_rails
     maker_rails.register()                   # task 0904c: tracks laid over changed ground again, after the roads
     from .blender import soil
@@ -552,7 +558,10 @@ def unregister():
     maker_coast.unregister()
     from .blender import maker_roads
     maker_roads.unregister()
-    from .blender import maker_rails, rails, ui_maker_rails
+    from .blender import rail_beside
+    rail_beside.unregister()
+    from .blender import maker_rails, rails, ui_maker_rails, ui_rail_works
+    ui_rail_works.unregister()
     ui_maker_rails.unregister()
     maker_rails.unregister()
     rails.unregister()
@@ -674,6 +683,10 @@ def unregister():
     place_sun.unregister()                   # task 0863e
     from .blender import drive_live
     drive_live.unregister()                  # task 0846d
+    from .blender import cable_run
+    from .blender import run_dots
+    run_dots.unregister()
+    cable_run.unregister()                   # task 0879b
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
     from .blender import cable_lift

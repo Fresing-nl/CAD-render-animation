@@ -183,6 +183,70 @@ Briefed by the lead when they can start. **g** builds on `tasks/0911/GAME-EXPORT
 10. Tests, `changes/<part>.md`, one `[full run]`, report below, "READY FOR THE LEAD: 1017<part>".
 Beside you the others work in the same folders: only your own files; a shared number (`cab_room._places`, `FAMILIES`) only in your slots' lines.
 
+# 1017j – The cab's six parts made one (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1017j-one-cab`, from 1019c's finished branch `task/1019c-trucks-in-one` (1017a, 0896a, 0896b, 0903b) · **Starts:** when 1019c's run is green (his OK is there, 31 Dec); page "Truck cab in full detail" (https://claude.ai/artifact/4eTXJUXDM6dnpBRFv8U1TZ) · `changes/1017j.md` in place of the six
+**Merge in:** `task/1017b1-drivers-place`, `task/1017b2-seats-and-belts`, `task/1017b3-sleeper`, `task/1017b4-floor-controls`, `task/1017c1-behind-front`, `task/1017c2-door-roof-steps`. Their chats do not go on after what stands in `tasks/answers/2026-12-31.md`. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+1. **One fault stood in all six runs** (52860836157, 52861162267, 52860847708, 52859576138): `cab_room.fields` looks a stored list up in a table (`unhashable type: 'list'`, `test_truck_frame::test_nonsense_never_crashes`). b2 has mended it: its way is taken once.
+2. **More choices drew other trucks by chance** (`test_no_two_things_stand_in_one_place`: wheel in the gas tank, sweeper in the hydrogen tanks, loader in the container; b2 shows it on 1017a without any new choice). They are real clashes: mend them at the frame, do not leave seeds out. New choices also change which truck a number draws: the table of uses gets a new version, old numbers keep their truck (1019c's reds). b4's `test_saved_and_opened` (one object too many after opening), b2's `test_nothing_changed_below` (fog lamp's rim, wheel).
+3. **All six in one cab,** all 19 sizes, both sides, each set and 200 mixtures by chance: seat through its whole way against pedals, console, bunk box; knees and hands of the app's person at wheel, pedals, levers; bunk down and up; door, hatch and tilt with everything in; door lining (b4) on the door's frame (c2); tunnel cover against bunk box; floor against engine and tank of 0896a. The checker (1023g's) on ten whole trucks: no row of the cab without its reason.
+4. **Limits:** inside 350,000, behind 250,000 triangles, counted with all six; times to make a truck at Full and to turn the view, before and after; lower levels unchanged.
+5. **One set of choices for a user:** "Work truck", "Comfort", "Show truck" for the whole cab in one click, then piece by piece; one guide section; names the same in all six.
+6. **His answer (31 Dec):** good, goes in; "have everything fit together" is this task's first duty. More types, materials and accessories are l – r, not here. **b1's red run besides:** `test_vehicle_full::test_a_lamp_only_full_has`, the PC check `heavy.web3d_turn`; **b4's:** the vehicle page's real-app test (`ui_test_truck_page.py`).
+7. **Pictures of the whole cab,** `tasks/1017_page/j/`: driver's eye, through each door, from the bunk, hatch open, tilted, day and night, three sets, 50 cm at eight places; an agent that did not build it compares with photos. The lead shows him.
+One `[full run]`, report, "READY FOR THE LEAD: 1017j". The lead queues it with `--also` for 1019c's and the six numbers as needed.
+
+# His answer to the cab's six parts (31 Dec, 01:40)
+
+"looks pretty good, want even more options, much customization and options for materials and different types and have everything fit together. And better materials and detailed objects. And accessories and personalisation parts and accessories. Also name tags to place in windshield for driver and passengers. Want to be able to have stock interior to fully detailed and redone interiors in all kinds of parts materials and colours. And the technical space in hood should be more realistic and accurate. And check the engineering details for the frame parts behind the panels"
+→ The six go in as the base, joined by **1017j** ("everything fits together"). Then:
+
+| Part | What | Starts |
+| --- | --- | --- |
+| **k1** | Reading: interiors from stock to fully redone, types, materials, accessories, name plates | **now** |
+| **k2** | Reading: the technical space under the front hatch, as it really is | **now** |
+| **k3** | Reading: the engineering of what lies behind the panels | **now** |
+| **l** | Materials of a cab: leather, cloth, wood, metal, lacquer, with stitching and patterns | **now**, from b2's branch |
+| **m** | Accessories, personal things and name plates | **now**, from b4's branch |
+| **n1, n2** | More types of every piece inside (n1 driver's place and seats, n2 bunks, lockers, floor, roof) | j, k1 |
+| **o** | The technical space built again | j, k2 |
+| **q** | The frame behind the panels, mended | j, k3 |
+| **r** | From stock to fully redone: whole interiors in one click, at random, saved as his own | j, l, m, n |
+
+# 1017k1, k2, k3 – Three readings (findings only)
+
+**Who:** second AI, one chat a part · **Model:** GPT-6.3 Astra · High · no code, no branch, no test run · **File:** `tasks/1017/full/REF-<part>.md`, to `main` with `[skip ci]` early and again as it grows · links only, no pictures of others, no maker's name or badge in what is proposed for the app
+**k1 – Interiors, stock to redone.** 60 photos opened: stock cabs of seven makers, owner-driver trucks, show trucks (Dutch, Scandinavian, Italian, British, American style). 1. Every piece one can choose or change: how many real **types** that differ in shape (wheels, dashboards, seats, consoles, floors, headliners, beds, lockers, curtains, tables, fridges), each with what differs in mm. 2. **Materials:** which on which piece, stitch and pattern (diamonds, pipes, buttons, perforated), piping, wood, carbon, brushed and polished metal, paint; how each wears. 3. **Accessories and personal things:** at least 80, with size, where and how they are held, how often: table over the dash, coffee maker, microwave, television, extra lamps and light strips, cups, trays, phone and tablet holders, radio set with its hand piece, mascots, pennants, fringe, curtains in the screen, mats, cushions, helmets and vests, papers, bottles, shoes. 4. **Name plates in the windscreen** for driver and passengers: sizes, forms, plates with lamps, where they stand, how they are held, lettering kinds, what the driver's view must keep free. 5. **Five steps** from stock to fully redone, and ten whole interiors that belong together.
+**k2 – Under the hatch.** On cab-over trucks with the front hatch open, at least six makers, service sheets where one can open them: what is really there and what is not (coolant and washer filler, oil filler and dipstick, clutch and steering fluid, wiper motor and linkage, heater intake and filter, condenser or cooler, horns, fuse and relay boxes, bus connectors, hatch stays and lock, cab lift pump), each with size in mm, place, bracket, hose and cable from where to where, what differs between makers, sizes and electric trucks; and for `old_bonnet` the whole engine bay. Then **row by row against 1017c1's branch** (`task/1017c1-behind-front`): right, wrong, missing, in the wrong place, too neat. A drawing with sizes for three cabs (`long_round`, `site`, `electric`). Known already: the cooler sits where it gets no air, the fuse board looks into the weather, everything is arranged too evenly.
+**k3 – Behind the panels, as an engineer.** The structure of c1, c2 and 1017a (branches `task/1017c1-behind-front`, `task/1017c2-door-roof-steps`), against how cabs are really built: sections and thickness of pillars, sills, roof bows and door beams, how each load gets from hinge, lock, step, seat belt, bunk, mirror and cab mount into the next part, flanges, spot welds, bolts, holes for paint and water, crash and roll-over parts, cab mounts, tilt hinge and lock. For each part: what carries what · is it held at all its ends · could it be pressed, welded and put together in some order · gaps for tools and movement · sizes against a source or "guess". With 1023g's checker (`task/1023g-checker-better`) and by hand on three cabs. Worst first: would fall off or tear · could not be built · could not move · looks wrong. Fix rows: file, part, mm, size of the work.
+"READY FOR THE LEAD: 1017k1 / k2 / k3".
+
+# 1017l – The materials of a cab
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1017l-cab-materials`, from `task/1017b2-seats-and-belts` · **Area:** new `core/vehicles/looks/cab_*.py`, new helper `core/vehicles/cab_inside/_sewn.py`, tests, `tasks/1017/MATERIAL-API.md`. Not the six parts themselves: r and n put them on. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+1. **At least 40,** in families: leather (smooth, grained, perforated, old), imitation leather, velour and plush, woven cloth in six patterns, suede kind, rubber and sprayed skin, hard plastics in four grains, felt and carpet, wood (six kinds, matt and lacquered), carbon, brushed, polished and painted metal, piano lacquer, clear plastic. Each true at 30 cm: grain in mm, gloss, how light runs over folds, how it wears **where** it is touched.
+2. **Sewn work as shape:** seam, double seam, piping, diamonds, pipes, buttons, that bulge and follow the piece; stitch length and thread colour as choices.
+3. **One way for a piece to say "what may I be made of"** (a list of families, a standard) and for a user to choose material, pattern and up to three colours; what is stored is small and lasts.
+4. New to worn and clean to dirty by the app's own sliders. No picture files of others; picture memory of a cab at most 1.5 x today's.
+5. Sheet and pictures `tasks/1017_page/l/`: every material on the same seat and panel, 30 cm and 1 m, day and lamp; ten seats and wheels made with them; photo links; an agent that did not build it compares.
+One `[full run]`, "READY FOR THE LEAD: 1017l". The lead shows him.
+
+# 1017m – Accessories, personal things and name plates
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1017m-things-in-the-cab`, from `task/1017b4-floor-controls` · **Area:** new `core/vehicles/cab_things.py` (the places), new folder `core/vehicles/cab_things_list/` (one file a thing, found by itself), their looks, in `cab_room.py` and `modular.py` only the call; tests, `tasks/1017/THINGS-API.md`, `changes/1017m.md`, guide text in the report (1017j joins the guide). Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+1. **Places, not one slot:** on the dash (several), foot of the windscreen left, middle and right, sun visor, over the screen, mirror pillar, console, door pocket, back wall, bunk shelf, under the roof, floor. Each place says how much room there is and what a thing is held by. **As many things as fit;** what does not fit is said in a sentence; nothing in the driver's view, at pedals, wheel, lever, airbag, door or bunk's way.
+2. **Name plates first (his wish):** for driver and up to three passengers, own text typed in, at the foot of the windscreen, readable from outside; at least eight forms (number-plate kind, engraved metal, wood, lacquer, lit from behind, neon kind, small flag plate, cloth pennant), six letterings from the app's own fonts, colours, size; long names get smaller letters, never cut off; accents and other scripts work or are said. The names are the user's own words: stored in his project only, never in a report or a file for support (`python3 tools/notes.py report`), not on trucks made at random (those take invented first names).
+3. **At least 40 things** in the first round: table over the dash, coffee maker, cup and holder, phone and tablet holder, radio set with hand piece, television, light strips, extra switches panel, trays, tissues, bottle, papers and clip board, lunch box, cushions, blanket, mats, slippers, helmet, vest, gloves, sunglasses, fringe and short curtains in the screen, pennants, a small tree with scent, dice, invented mascots, a model truck of our own, photo frame with an invented picture. Own shapes; no brand, no known figure.
+4. They stand true: cable to a socket, foot or pad, sag, small crookedness by number. Detailed at 30 cm. What swings or lights is a move or a lamp.
+5. **Tidy to lived in:** one choice "nothing · a few · lived in · full", by number, that belongs together; every thing also by hand.
+6. All cabs of 1017a, both sides; inside with everything ≤ 350,000 triangles; a new saved field follows `docs/dev/project-format.md`.
+7. Pictures `tasks/1017_page/m/`: name plates from outside, day and night, and from the driver's eye; four cabs from empty to full; twelve things at 30 cm; photo links.
+One `[full run]`, "READY FOR THE LEAD: 1017m". The lead shows him.
+
+# 1017n1, n2, o, q, r
+
+Briefed by the lead when j and their reading are there. **r** is what he asked for as a whole: "stock interior to fully detailed and redone interiors in all kinds of parts materials and colours": five steps from stock to redone and ten interiors as one click, each piece still changeable, Random that keeps style, "Save as mine".
+
 ---
 
 ## Reports

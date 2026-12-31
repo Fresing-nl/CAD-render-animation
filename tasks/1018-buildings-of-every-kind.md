@@ -200,11 +200,103 @@ End with "READY FOR THE LEAD: 1018s".
 5. From the same reading, in your files: the front door that moves with a closed porch says where it stands now (fault 5, half of it: `volumes.py`), so that path, gate and hedge can follow it; roof glass asks for a glass that exists (fault 6, with the name in `building_looks.py` as it is there).
 Tests, one `[full run]`, report, "READY FOR THE LEAD: 1018q".
 
-# 1018r – What stands in the list stands in the picture, once
+# 1018r – What stands in the list stands in the picture, once (complete, 31 Dec)
 
-**Status:** waits for 1018j, k, l and m (the same files) and 1018q · second AI · GPT-6.3 Astra · High
-From `tasks/1007/i/REVIEW-2nd.md`: 46 of 69 things a house grows are never drawn (2 – 4), removed panels still show (3), doors open onto air above a porch (picture 1), the hedge crosses the way to a moved door (5), falls and flat dormers differ from the sums. Every entry of the dated list is drawn once, by its id, where it says; what is taken away is gone at every level; a door above ground has what stands before it. Brief completed by the lead when j – m are in.
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018r-list-is-picture`, from `task/1018q-house-keeps-changes` with `task/1018j-windows-doors`, `k-roofs`, `l-stone-and-railings`, `m-sunshades-and-terraces`, `n-looks-close-up` merged in (all green, his OK, queued) · **Area:** `core/building_draw.py`, `core/building_pieces/`, `core/building_life.py`, `blender/buildings.py`, `blender/building_looks.py`, tests, `tasks/1018/DRAW-API.md`. Not in the app yet: `--no-version`. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+**The first time the five close-up parts, what houses grow and what stays when changed by hand are one house.** From `tasks/1007/i/REVIEW-2nd.md`:
+1. **Every entry of the dated list is drawn once,** by its id, where it says (46 of 69 things a house grows are never drawn, 2 – 4); what is taken away is gone at every level (removed panels still show, 3). A test goes through every rule of `building_grow` and names what has no drawing.
+2. A door above ground has what stands before it (stairs, landing, guard); a path and gate lead to where the door really is, a closed porch moves it (5); falls and flat dormers as the sums say.
+3. **What the five reports left:** no house over 400,000 triangles at close (stone alone reaches 335,301, roofs add up to 80,000): the dearest thing goes down a step, never away · 49 shutters of `it_old_town` shops hang on nothing (number 10, piece 14) · 1018n's `add_close` is called where the level is chosen · the dormer's sill must not jump 200 mm when the level changes.
+4. **What the lead saw:** stone, sill and step all carry the same dark speckles: each its own grain and size, some none; the edges of **every** brick crumble at 1 m: only old and wet ones do, by the house's care.
+5. Pictures `tasks/1018_page/r/`: ten houses of the three styles from 1 m, 3 m and the street, new and old, sun and overcast. An agent that did not build it compares with photos. The street of 200 at most 1.15 x 1018c's time.
+One `[full run]`, "READY FOR THE LEAD: 1018r". The lead shows him.
+
+# 1018v1, v2 – How many kinds are there really? (31 Dec; findings only)
+
+**The owner on 1018j – n, 31 Dec, 01:40:** "looks pretty good, Could make even larger assets variability. And even more details each for extra realism." They go in; this is the next round.
+**Who:** second AI, one chat a part · **Model:** GPT-6.3 Astra · High · no code, no branch, no test run · **File:** `tasks/1018/variety/<part>.md`, to `main` with `[skip ci]` early and again as it grows
+**v1:** windows, doors, shutters, bays, what stands behind the glass, roofs, tiles, gutters, chimneys, dormers · **v2:** walls, stone, corners, steps, balconies, railings, fences, sunshades, parasols, shops, terraces, what people add, and the looks of all
+1. **Count what there is:** for each piece the kinds that differ in **shape** (not colour or size) on the branches of 1018j – n; how many different ones an eye meets in a street of 40 and in one of 200, and after how many metres the first twin shows.
+2. **Count what is real:** 15 streets of eight countries in photos, 60 opened: how many kinds of each piece in 100 m, how alike neighbours are, what is never alike (repairs, additions, what stands before it).
+3. **The list of kinds to add,** at least 12 a piece where it matters: name, what differs in mm, where and how often it stands, from which age, what it is drawn from of what is there. In the order of how much variety it brings for its work.
+4. **The next details:** what `tasks/1018/close/REF-j.md` – `REF-n.md` still have undone, row by row, and what a photo from 1 m shows beyond them: at least 40 rows with pieces in mm.
+5. **Variety without new shapes:** mirrored, half open, repaired, one of a pair replaced, crooked, another height; what gives most for nothing, and the rule that stops two alike within 30 m.
+6. A proposal for w1 – w5: which kinds and rows each, and the limits in triangles and memory that go with them.
+"READY FOR THE LEAD: 1018v1 / v2".
+
+# 1018w1 – w5 – More kinds, more detail (31 Dec; waits for 1018r on its branch and for v1, v2)
+
+The same five parts, files and rules as 1018j – n. Each builds the kinds and rows of its list from the top; at least twice as many shapes as today for what one meets most; a street of 40 without two windows, doors, fences or terraces alike beside one another unless the row is alike in reality. Brief completed by the lead from v1 and v2. **Pictures for his OK.**
+
+# 1018g1 – g5 – Styles, the first lot (31 Dec, lead; fifteen styles, five chats side by side)
+
+**Who:** second AI, one chat a part · **Branch:** `task/1018<part>-…`, from `task/1018q-house-keeps-changes` with 1018c's `claude/sweet-einstein-tow22t` merged in (all queued) · **Area:** one new file a style in `core/building_styles/`, new pieces only in new files `core/building_pieces/<part>_*.py`, looks only as data; tests in files of your own. **Not:** `building_gen.py`, `building_draw.py`, `building_grow.py`, `building_rows.py` and the files of 1018j – n: what is missing there goes to 1018t (`tasks/1018/styles/WANTED-<part>.md`). Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+**The lead's pick from the five readings, by what films of ports, offshore bases, works and building sites need first; the owner may change it.**
+
+| Part | Styles (ids of the reading) | Read | Model · effort |
+| --- | --- | --- | --- |
+| **g1** | `nl_seventies`, `nl_today`, `gb_byelaw` | `tasks/1018/styles/p1.md` | GPT-6.3 Astra · Medium |
+| **g2** | `it_old_town` made better, `es_andalucia`, `pt_azulejo` | `p2.md` | GPT-6.3 Astra · Medium |
+| **g3** | `town_ribbon`, `town_campus`, `town_gallery` | `p3.md` | GPT-6.3 Astra · Medium |
+| **g4** | round silos, open shed, lighthouse | `p4.md` | GPT-6.3 Astra · High |
+| **g5** | `sheet_depot`, `quay_office`, `liquid_store` | `p5.md` | GPT-6.3 Astra · High |
+
+1. **Read** `BUILDING-API.md`, `DRAW-API.md`, `GROW-API.md`, your sheet and its photos again; the traps the reading names (letters that are dropped, heights capped for all storeys, kinds that put sizes back) are tried first.
+2. **The ten things of the sheet, in its order.** A thing the core cannot do yet: the reading's interim choice, and a line in your WANTED file with size and place. Nothing faked as a picture on a wall.
+3. **New pieces** (silo top, tank rim and stair, lantern and gallery, dock bay, visor) hold at block, light and full by 1018c's limits; close comes later.
+4. **Shown** in `tasks/1018_page/<part>/`: each style as one building at eye height from 12 m and from 3 m, from above, a street or yard of 20 with the neighbours the sheet gives, day and dusk, one grey; a link to a photo below each. An agent that did not make them names the first thing that gives each away; that is mended first. The four lines of `tasks/OWNER-PAGES.md`.
+5. **Checked:** 500 of each by chance, on odd plots and in rows, with what they grow; the core's check and 1018c's drawing check without a fault; the stored buildings of the other styles the same.
+No names, signs, crests or whole fronts of real buildings. One `[full run]`, `--no-version`, report, "READY FOR THE LEAD: 1018<part>". **Queued after his OK on the pictures.**
+
+# 1018t – What the styles need from the core (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018t-core-for-styles`, from the same start as g1 – g5 · **Area:** `core/building_gen.py`, `building_styles/__init__.py`, `building_rows.py`, `building_kinds.py`, `building_check.py`; in `building_draw.py` only what hands a new thing to its piece (1018j changes that file too: small, own functions); new pieces in new files; `tasks/1018/BUILDING-API.md`, tests. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+The five readings each end with a list of what a style cannot say (`tasks/1018/styles/p1.md` – `p5.md`: "cannot specify", "Pieces outside"). **Those that stand in three lists or more come first:**
+1. bays of unequal width in one front, with a pier between; 2. each storey its own height, wall and finish; 3. a balcony, gallery or canopy that runs over several bays, with a first and a last bay and one rail; 4. one entrance or shop front over several bays; 5. steps with a landing outside, to a door above ground, also down to a lower one; 6. one chimney for two houses; 7. posts on axes of their own, open frames; 8. a dormer tied to a bay and to front or back; 9. ends of cladding, corner boards, verges that differ; 10. openings by angle on round walls, a taper in several parts.
+**Rules:** the 114 stored buildings and 1018i's grown ones stay the same number for number (new words only when a style uses them) · hand changes survive (1018q's breaker runs over the new words) · each word in the note with an example and what happens where it does not fit · the check knows it · 10,000 buildings at most 1.1 x the time.
+First, in the first third: the words in `BUILDING-API.md` on `main` (`[skip ci]`), so that g1 – g5 can use them if they are not finished. Then the WANTED files of g1 – g5 when they are there. One `[full run]`, `--no-version`, "READY FOR THE LEAD: 1018t".
 
 ---
 
 ## Reports
+
+### 1018a – the core (30 Dec 2026)
+
+**What there is now.** Pure Python, nothing in the app yet (no button, no version). The note for 1018b – g: `tasks/1018/BUILDING-API.md`.
+Drawn sheets, no Blender: [every kind in both styles](1018/sheet-kinds.png), [rows, streets, blocks in three styles](1018/sheet-streets.png).
+
+- **19 kinds** (`core/building_kinds.py`) from a detached house to a silo, each with its limits; **3 styles** as data files (`core/building_styles/`): Dutch thirties,
+  Italian old town, and British thirties, **written from the note alone** by a helper who did not read the maker's code.
+- **Form** (`core/building.py`): any outline up to 60 corners, with yards; 1 – 40 storeys; parts beside and on top; fronts as rows of letters; roofs flat, gable, hip, half
+  hip, mansard, gambrel, one slope, spire, barrel over any shape, each proved to cover its outline once. Saved: 1.2 kB on average.
+- **Number → the same building**, kept by 114 stored buildings (`tests/data/building_golden.json`); hand changes survive "Again", are named in words, and what no
+  longer fits is said.
+- **Rows, streets, blocks**: a terrace alike but each its own door and care, pairs turned to each other, streets round bends with both sides, corner houses with two fronts,
+  no window into a neighbour's wall.
+- **Age, care, what people add** are worked out from the number, not stored; shop signs are blank boards.
+- **The check** says in plain sentences what cannot be (25 or so kinds of fault: a window in a shared wall, no door, no room for a stair, a hole in the roof …).
+- More modules than the brief named: `building_shape`, `building_roof`, `building_life`, `building_check`, `building_rows`, and `tools/building_sheet.py`.
+
+**Measured** (the 4-core web machine, one process): 10,000 buildings of all kinds in three styles in 9 – 12 s, 11.4 s with their data written out (the aim was 20 s); the tester measured 6.8 s on
+the same kind of machine when nothing else ran. 5,851 houses along streets in 14 s, their neighbours looked at.
+
+**Tests:** 220 (66 the core, 54 the styles, 100 the tester's own with a judge of their own), about a minute together. Beside them, by hand: 3,040 buildings of every kind in every
+style, 10,800 "Again" beside a neighbour and the tester's long run (5,000 buildings and what hangs on them), all without a fault.
+
+**Helpers.** *Style writer:* a style that can be recognised in 26 steps, 0 faults; its 14 gaps in the note are filled, and the core learned from it: a part may have looks of
+its own, a bay window its own wall look and a small gable, a door may stand back in a porch, floors of a wing lie level with the house, `styles` takes a list.
+*Tester:* read the note, wrote its own judge and tried about 18,000 buildings, 30,000 houses in rows, streets and blocks, 3,000 chains of hand changes and 8,000 spoilt
+files. **19 findings; 43 of its 100 checks failed** while all of mine passed. The worst: a street along a road that a map draws in short pieces stayed empty; "Again" beside a
+neighbour or in a row crashed or made the house wider than its plot; a narrow neighbour on a long wall was not noticed; gable windows and eaves went into the neighbour; a round
+house had no door; absurd wishes gave way in silence; a style file with a slip crashed instead of naming it. All 19 are fixed and all 100 checks pass. **One check was changed:**
+a round outline of 36 corners is now simplified (no window fits in a piece of 1.4 m), so the check walks along the corners the building has, not along 36.
+
+**Open, for the next parts**
+- The styles' sizes and shares are mostly from memory and marked "NOT CHECKED"; 1018p's sources come after this. Until the first release that shows buildings the rules may
+  still change and the stored buildings be written again; after it a better rule is a new version beside the old one.
+- Not possible yet: bays of different width in one front, half-timbering on one storey only, a bay window running through two storeys as one box (two boxes that meet do it).
+- A kind a style does not know (a petrol station in an old town) keeps its own shape and colours on purpose.
+- A lorry's gate in a hall is 3 – 4 m high: low for a real one, for the styles of 1018g.
+- Nothing was seen in Blender or at a graphics card: drawing is 1018c, looks 1018b.
+
+**Runs:** one `[full run]` (52784556159), green the first time, 21.8 min; no version, no other push before it. **Model:** Opus · High – right for the roofs and the rows; the styles alone would do with Medium.

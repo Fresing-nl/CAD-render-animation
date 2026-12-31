@@ -5,6 +5,113 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.742 – 31 Dec 2026 – No ground through a road beside a building (0834i) · Metro and trams in full detail, behind the scenes (0905d2) · Trains on the vehicle page (0905g)
+
+### No ground through a road beside a building (task 0834i)
+
+- **Outdoor > Buildings**: a building or yard put down beside a road, a crossing or a roundabout no longer tilts the road, and no ground comes through it any more. The bank between the two takes the room there is.
+- Where there is no room, both pages say it with the names and what to do: a building on a road, the paved strip before a door on a road, a yard that hides a road, or a wall too close beside a road at another height.
+- "Stands on" now goes by the road as it is drawn, with its bends and pavements, and names crossings and roundabouts too.
+
+### Metro and trams in full detail, behind the scenes (task 0905d2)
+
+- Behind the scenes: a metro, a small metro for a round tunnel, a low-floor tram and an old tram in full detail, with seats, people and light inside. You can choose them once trains are finished.
+
+### Trains on the vehicle page (task 0905g)
+
+- **5 Scene & Render > Vehicles > Add vehicle…** has a new type: **Trains**. Put a train together from locomotives, wagons and trains in one piece: a line for each kind, how many of it,
+  what couples behind it; the page says how long and heavy it is and whether the locomotive can pull it.
+- **Random by use:** container train, bulk, mixed goods, regional, intercity, work train, night train and more. Every wagon has its own dirt, number and containers.
+- **Ready trains** to start from, and **Save as mine…** keeps a whole train as one.
+- **One click puts the whole train down**, near a track of the project on its rails, also in a bend. White lamps in front, red ones at the rear. **Change…** opens all of it again.
+- **Many at once…** has two new ways: wagons in rows, and wagons left on the project's yard, port and factory tracks.
+- Trains do not drive on the tracks yet: that comes later.
+
+## 0.2.741 – 31 Dec 2026 – A whole cable run in one line (0879b) · Railway bridges, tunnels and tracks in a hall (0904g) · Separate 3D prints for projects with the same name (1000j) · Lifting at sea (1013a) · Each crane carries its own gear (1016b)
+
+### A whole cable run in one line (task 0879b)
+
+- New in 4 Motion: **Cable run**. Draw one line from the sea to land, and the machine drives it: it digs the slot, lays its cables, turns where it must and ends at an open pit.
+- The app reads the ground under the line and makes the sections by itself: in the water, beach, dune gap, inland. Each has its own depth (0 to 10 m) and speed.
+- A place that is too tight for the tool shows red, with how wide the bend is and how wide it must be. **Round it** makes it wider. **Lift, turn, lower** lets the machine turn on the spot there.
+- Change the line in the view: drag a dot, press on the line for a new one, X deletes it, a right click for more.
+- Tracks leave churned ground where the machine turned, and torn grass lies beside the slot. Soil dug from a beach looks like sand, inland like soil.
+- The film comes in short pieces with their own cameras. Each piece can go to the render queue as a video of its own.
+- Build is faster for cables that lie side by side on the ground.
+- Cables stay in the guide when the machine turns 90 degrees or more on the spot. Before, they lay metres beside it.
+- At a turn on the spot the cables lie in an open bow, and a low bank of soil covers it afterwards. Build says when a cable bends tighter than it may.
+- Tracks and wheels leave no holes in the ground when the film runs fast.
+- After a turn the slot begins where the cables go down, not only at the tool.
+- At the pit you see the guide come up off the cables' ends, in one picture.
+- Grass far behind a beach has its own colour again. It was drawn too dark, with lighter squares where the ground is dug.
+- No more black patches on a terrain in renders after parts have dug in it.
+- The slot stays open round the cable guide by itself, also in a bend, and Build says when your own number is too small for it.
+- Cables lie on the slot's bottom, also when the guide ends above it.
+- No white foam on the floor of a slot that is dug on land deeper than the sea.
+
+### Railway bridges, tunnels and tracks in a hall (task 0904g)
+
+- **Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks, Bridges, tunnels, walls and more**: pick a picture, press **Put it on a track** and click
+  on the track. Concrete bridge, steel beam bridge, steel lattice bridge, tunnel, retaining walls, drains and stairs.
+- It gets the length the ground, the road or the water asks for. A track that is too low over a road is lifted, and the page says by how much.
+- Click one in the view to pick it; drag its ends along the track, change its look, or remove it.
+- For a hall: an **inspection pit** with lamps and steps, **wheelset stands**, and **Doors where it enters the hall**. For a quay: a **port crane's rails**.
+
+### Separate 3D prints for projects with the same name (task 1000j)
+
+- **Model for 3D printing** keeps each project's files together, even when recovering an old assets pack.
+- The size is for the assembled model. Make spreads the pieces over the beds. The joint trial now shows which parts get thicker and which a pin or thread replaces.
+- Each copy counts at its own size. The sheet says when the minimum wall leaves a part out.
+
+### Lifting at sea (task 1013a)
+
+- **Chart at sea** uses the next higher column even a centimetre above a chart height. The plan sheet shows the wave height and the column used. It counts the hook block only once.
+- **Check along the path** checks all six ship rows at every frame of the lift. A single frame over a limit now counts even in a long film. Run the check again for a saved lift at sea.
+
+### Each crane carries its own gear (task 1016b)
+
+- In **8 Lifting plan > Multi-crane lift**, the chart, line pull and tandem limit now count the slings and shackles on each hook. A heavy chain could previously look within the limit when another crane held a light wire. A spreader shared by the cranes counts once.
+- After changing which hook holds which start, press **Propose** again to redraw the slings, then **Check**. The share bars and rope angles update for the new connections.
+
+## 0.2.740 – 30 Dec 2026 – The look into the ground reads the right depth (0941) · Check the lift on the sheet (0982) · Keep your work when repeating a lesson or making a demo (0988) · What the hook carries (0999a) · Save and Restore recognise a colleague’s changes (1006e) · Removing a yard gives the ground back (1006i)
+
+### The look into the ground reads the right depth (task 0941)
+
+- **Depth line**: it finds the cable wherever it lies across the slot, also in a bend and for cables the app made. Before, it was
+  often missing there. The number is the depth of the cable's top under the ground right above it, also just under the surface.
+- **Behind everything**: the cut now also stands behind long parts that only pass through the opening, and behind cables and
+  hoses the app made. It is worked out again when you choose another **Opening**.
+- A tool lifted over the ground no longer makes the opening vanish.
+- Another unit for distances shows on the scale and the depth line at once.
+- **Build & play** no longer says that you changed the keys of the ground cut by hand when you did not.
+
+### Check the lift on the sheet (task 0982)
+
+- **8 Lifting plan** greys out old checks and says why. Picking a crane also selects its load when one hangs on its hook. The sheet shows the current pose. Changing the shape of the landing bed calls for a new check. A change to its motion keys counts even at the first frame.
+- Moving the centre of gravity or replacing gear in the library calls for **Hang on the hook** again. The checks name missing limits and still show an overloaded link when the slings cannot reach.
+
+### Keep your work when repeating a lesson or making a demo (task 0988)
+
+- Each demo gets a fresh folder. Cancelling leaves the last finished demo available. Repeating the first lesson saves a numbered copy.
+- The Learning hub asks before leaving unsaved changes. Stopping a lesson keeps renders you added yourself.
+- Practice checks now look at the camera flight, timing and queued quality, captions and labels in the exported page, the selected cutter and the crane's move and turn. Do it for me corrects an early release.
+- The PC check marks a missing demo as skipped. Go opens the side panel for Travel check and driving with a controller.
+
+### What the hook carries (task 0999a)
+
+- **Lift path & checks** and the lift plan count the hanging cable and its gear at each frame. With the cable weight missing, the affected checks say why they have no figure. **Chart at sea** and the printed plan count a new chain or rope size as soon as you pick it.
+- Changing the hole, plate or shackle calls for **Hang on the hook** again. If the set’s master link cannot go round the hook, **Hook fit** stays red on the sheet with both sizes.
+
+### Save and Restore recognise a colleague’s changes (task 1006e)
+
+- **Save** and **Restore** keep a colleague’s version even when its size and time match yours. You can find it under **Fresing > Restore a backup…**.
+- A backup made together with a save can reuse the checked file. The app reads the copy back before it appears in the list.
+- **Add model from project…** shows the updated part counts after you move parts between models and save, even with the part tree closed.
+
+### Removing a yard gives the ground back (task 1006i)
+
+- In **Outdoor**, drawing and removing a yard could slow down every picture afterwards. Removing the yard now frees its unused looks and leaves the parts list alone.
+
 ## 0.2.739 – 30 Dec 2026 – Double-deckers and two buses of thirty years ago (0888d) · Booms, recovery and road works made again, four new trucks (0894f) · The queue keeps the view you chose (0987b) · The render server waits for every picture (0990b) · Continue a film after a stop (1000h) · The opening follows the digging tool round corners (1006c)
 
 ### Double-deckers and two buses of thirty years ago (task 0888d)

@@ -87,7 +87,7 @@ def spreader_set(turned=False):
     return g, (s1, s2), ends, sp
 
 
-def _scene(graph, ends, points=((-4.0, 0.0, 1.0), (4.0, 0.0, 1.0))):
+def _scene(graph, ends, points=((-4.0, 0.0, 1.0), (4.0, 0.0, 1.0)), width=0.6):
     """Two AT-100s (as test_lifting_multi_app), a 12 t beam, its two lift points picked for the set's ends."""
     BL, RG, ML, S = _mods()
     from mathutils import Vector
@@ -96,7 +96,7 @@ def _scene(graph, ends, points=((-4.0, 0.0, 1.0), (4.0, 0.0, 1.0))):
     c2 = BL.place(bpy.context, os.path.join(T.DATA, "lifting", "AT-100"), (6.0, -10.0, 0.0), 0.0, "East")
     for c in (c1, c2):
         BL.apply_pose(sc, c, "Set up")
-    ld = BL.new_box(sc, (9.0, 0.6, 1.0), 12.0, location=(0.0, 0.0, 0.0), name="Beam")
+    ld = BL.new_box(sc, (9.0, width, 1.0), 12.0, location=(0.0, 0.0, 0.0), name="Beam")
     T._update()
     box = ld.box
     for co, nid in zip(points, ends):

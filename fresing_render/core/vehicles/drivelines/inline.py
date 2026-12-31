@@ -525,4 +525,3 @@ def engine(kind):
         b.boxes.append(((k.L, 2 * k.wide, k.top + k.pan), (k.L / 2, 0, (k.top - k.pan) / 2)))
         return b.done()
     return make
-

@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, LOOK, _check, _shot, stop, tour_set
 
 
-@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="0.2.728", order=490.5)
+@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="0.2.742", order=490.5)
 def build_road_vehicles(b: Build):
     """Task 0836g: a queue made in one go, one of it changed by hand, and one that was put down alone."""
     from .. import ops_vehicles
@@ -79,4 +79,23 @@ stop("vehicle_full", LOOK, "road_vehicles", "Vehicles: a truck in full detail",
      "Try it: click a truck of the queue, press Change…, open Condition and pick Driver's door open, then press Full detail beside Quality, near the end of the page, and Change. The bar at the "
      "bottom shows how far it is; the first time takes up to a minute. Go close and look in at the door: the floor, the seats and the dashboard are there, and the door has an inside. "
      "For the one truck the film is about: the others stay as they are. Automatic brings back the light one.",
-     where=places.where("FRESING_PT_road_vehicles") + " > Change… > Quality", since="next", shot="Vehicles: pick, change, many", check=_check_full, order=291.8)
+     where=places.where("FRESING_PT_road_vehicles") + " > Change… > Quality", since="next", shot="Vehicles: pick, change, many", check=_check_full, order=291.75)
+
+
+def _check_train(_scene):
+    from ...core.vehicles import page as PG, spec as SP, train_row as R, train_uses as U
+    got = U.ready()
+    _check(bool(got) and not any(SP.problems(sp) for _i, _n, sp in got), "a ready train does not hold together")
+    p = PG.Page(R.made(R.item("rail_electric")))
+    _check(p.couple("rail_container_60", 12) and p.couple("unit:container_90"), "wagons do not couple behind a locomotive")
+    _check(not p.couple("unit:regional") and bool(p.said), "a train in one piece couples to a goods wagon")
+    for k, u in enumerate(U.uses()):
+        _check(not SP.problems(U.random_train(k, u.id)), f"{u.label} at random does not hold together")
+    return f"{R.said(p.whole)}; {len(U.uses())} sorts at random, {len(got)} ready trains"
+
+
+stop("vehicle_train", LOOK, "road_vehicles", "Vehicles: put a train together",
+     "Try it: press Add vehicle…, then Trains. The box at the top is the train, front first: click a line to change it, How many makes it longer, Add behind it… shows what "
+     "couples there. Choose under What is it for? a mixed goods train and press Random a few times. Then Place it: one click puts the whole train down. The check puts "
+     "one together on the page's rules, without the scene.",
+     where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Trains > Add behind it…", since="0.2.742", shot="Vehicles: pick, change, many", check=_check_train, order=291.8)
