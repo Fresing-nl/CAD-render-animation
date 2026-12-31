@@ -1056,6 +1056,10 @@ def _joint_motor_changed(self, context):
         return
     _BUSY.add(key)
     try:
+        # A manual edit takes ownership, even if Motor is turned off and on again.
+        # The spindle's automatic tick uses joints.set_motor without this callback.
+        if "fr_auto_spindle_limits" in self:
+            del self["fr_auto_spindle_limits"]
         if self.is_motor and self.kind != "ROTATE":
             self.is_motor = False
         joints.set_motor(context.scene, self, self.is_motor)
@@ -5211,9 +5215,9 @@ class FRClash(bpy.types.PropertyGroup):
                     "misses' is ticked")
     check_hoses: BoolProperty(
         name="Check hoses", default=True,
-        description="Also list a hose or cable of 4 Motion > Hoses and drag chains that goes further into a part than "
-                    "the clash depth, with the frames. Every hose is checked against the parts near it, except the "
-                    "parts its ends and clips sit on. Then press Check for clashes again")
+        description="Check hoses and cables from Hoses and drag chains, and cables on the ground from Cables and paths, "
+                    "against nearby parts. Build checks for tight bends and cables crossing in the same guide. "
+                    "After changing this, press Check for clashes again")
     model_overlaps: BoolProperty(
         name="Overlaps in the model itself", default=False,
         description="Also list parts that stand still against each other but are drawn into each other in the CAD "

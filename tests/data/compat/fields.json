@@ -18747,7 +18747,6 @@
     "blender/panel_cache.py",
     "blender/product_video.py",
     "blender/props.py",
-    "blender/queue.py",
     "blender/rebake.py",
     "blender/review_proposals.py",
     "blender/states.py",
@@ -18927,6 +18926,13 @@
     "blender/joints.py",
     "blender/product_video.py",
     "blender/section.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_auto_spindle_limits": {
+   "files": [
+    "blender/gcode.py",
+    "blender/props.py"
    ],
    "kind": "derived"
   },
@@ -19979,6 +19985,12 @@
   "fr_cut_slot": {
    "files": [
     "blender/machining.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cut_unit": {
+   "files": [
+    "blender/ground_cut_marks.py"
    ],
    "kind": "derived"
   },
@@ -23257,6 +23269,12 @@
    "files": [
     "blender/surroundings.py",
     "blender/vehicle_sets.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_queue_drives": {
+   "files": [
+    "blender/queue.py"
    ],
    "kind": "derived"
   },

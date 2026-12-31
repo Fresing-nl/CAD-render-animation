@@ -36,9 +36,9 @@ All rules of 0883, 0885 (depth!) and 0903 hold: built like real ones after photo
 | --- | --- | --- | --- | --- |
 | **p** | What real ones have inside, behind the panels and on the frame (findings only) | GPT-6.3 Astra · High | **now** | – |
 | **a** | The way: the level Full, the cab's room as numbers, slots inside and behind | Opus · High | **now** | – |
-| **b** | The inside, first cab (`long_round`, three sizes) | Opus · High | a's note on `main` | pictures |
-| **c** | Behind the panels, the same cab | Opus · High | a's note on `main` | pictures |
-| **d** | On and under the frame: engine whole, air, brakes, steering, cables | Opus · High | a's note; 0896a and 0896b on `main` (**his OK on both is open**) | pictures |
+| **b1 – b4** | The inside, in four parts side by side (brief at the end) | GPT-6.3 Astra · High | **now**, from a's branch | pictures, each |
+| **c1, c2** | Behind the panels, in two parts | GPT-6.3 Astra · High | **now**, from a's branch | pictures, each |
+| **d** | On and under the frame: engine whole, air, brakes, steering, cables | Opus · High | 1019c, then 1019a on `main` | pictures |
 | **e** | The other five cabs, 16 sizes; split in two when it starts | Opus · High | his OK on b and c | pictures |
 | **f** | Accessories inside and outside fixed for real, sets, Random | Opus · Medium | b, c; 0883f and 0903b on `main` | line-up |
 | **g** | "For a game": one truck as files another program can take | Opus · High | a's note, and his list of what the BeamNG chat needs | – |
@@ -91,6 +91,46 @@ Everything of p's point 4, on 0896a's engines and 0896b's axles, for every wheel
 # 1017e, f, g
 
 Briefed by the lead when they can start. **g** builds on `tasks/0911/GAME-EXPORT.md` (one file for the shape, one for what moves, couples and weighs) and on the list from his BeamNG chat; it says what is measured and what is a guess (weights!). It makes no mod: that is the other project's.
+
+# 1017b1 – b4, c1, c2 – Inside and behind the panels, in six parts side by side (30 Dec, night; in place of one long b and c)
+
+**Who:** second AI, one chat a part · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1017<part>-…`, from 1017a's finished branch `claude/ecstatic-maxwell-bhkjic` · **queued never by you:** the lead shows him the pictures first
+**GitHub is short of test machines (30 Dec: 1,000 pieces waiting).** Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+
+| Part | What | Slots (files of your own in `core/vehicles/cab_inside/` or `cab_behind/`) |
+| --- | --- | --- |
+| **b1** | The driver's place: dashboard, instruments, screens, wheel, stalks | `in_dashboard`, `in_instruments`, `in_screen`, `in_wheel`, `in_stalks` |
+| **b2** | Seats and belts, for driver, passenger and crew | `in_driver_seat`, `in_passenger_seat`, `in_rear_seats` (you alone may change `cab_room.DRIVER`) |
+| **b3** | Where one sleeps and stows: bunks, lockers, fridge, back wall, curtains | `in_bunk_low`, `in_bunk_high`, `in_under_bunk`, `in_lockers_front`, `in_lockers_rear`, `in_back_wall`, `in_curtains` |
+| **b4** | Floor, tunnel, pedals, levers, linings, roof lining, lamps, the small things of a driver | `in_floor`, `in_tunnel`, `in_pedals`, `in_levers`, `in_linings`, `in_roof`, `in_lamps`, `in_things` |
+| **c1** | Behind the front: engine-side wall, hatch open, grille, lamps, bumper | `behind_engine_wall`, `behind_hatch`, `behind_grille`, `behind_lamps`, `behind_bumper` |
+| **c2** | Behind doors, roof and steps | `behind_door`, `behind_roof`, `behind_steps` |
+
+**Read:** `tasks/1017/FULL-API.md` on the branch, whole · `tasks/1017/REF-inside.md`, your part · `tasks/1007/j/REVIEW-2nd.md`, "Before each starts", 1017b or c.
+1. **Look first:** 20 photos of real ones, opened, with close ones, of at least four makers; `tasks/1017/full/REF-<part>.md`, to `main` with `[skip ci]` early: 40 rows in the order one sees them, pieces in mm, how fixed, material, wear, source. Links only.
+2. **Build from the top of your list,** for a modern long-distance truck, in **three sets** (work truck, comfort, show truck) and every piece to be chosen by itself. First `long_round` in its three sizes, then all 19 cabs by a's rules, left and right drive: nothing is stretched, a button keeps its size.
+3. **It holds at 50 cm:** gaps, seams, folded edges, screws, thickness; cloth that sags and creases where one sits; grain; dirt and shine where hands and feet go. New to worn by the app's own sliders. Colours as choices.
+4. **It works:** what moves is a piece with its hinge and its true stop (seat on its rail and air spring, arm rest, bunk up, locker lid, pedal, lever, stalk, wheel, latch, window lift, wiper arm). **It is fixed to something:** hoses, cables and rods begin and end in a named part (c: the washer hose goes from bottle to jet).
+5. **Everybody fits:** the app's driver sits, reaches the wheel, pedals and levers, gets in through the door, lies on the bunk; knees and heels go through nothing.
+6. **Screens and gauges** (b1) are readable, invented, lit with the ignition; night light inside (b4).
+7. Limits: a slot 45,000 triangles, all inside 350,000, all behind 250,000 (count the others' share as a's table says); nothing changes at the other levels (`tests/cab_prints.py`).
+8. The checker (1023a's branch) on `long_round`, `site` and `electric`: nothing in each other, nothing in the air, no light through a joint.
+9. **Pictures** in `tasks/1017_page/<part>/`, 1600 wide: driver's eye, from the open door, from the bunk (c: hatch or door open, each panel taken off), 50 cm close, day and night, one grey, each set; below each a link to a photo of a real one. An agent that did not build it says what is the photo's equal and what is not; that is mended first.
+10. Tests, `changes/<part>.md`, one `[full run]`, report below, "READY FOR THE LEAD: 1017<part>".
+Beside you the others work in the same folders: only your own files; a shared number (`cab_room._places`, `FAMILIES`) only in your slots' lines.
+
+# 1017j – The cab's six parts made one (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1017j-one-cab`, from 1019c's finished branch `task/1019c-trucks-in-one` (1017a, 0896a, 0896b, 0903b) · **Starts:** when 1019c's run is green and the owner has answered the page "Truck cab in full detail" (https://claude.ai/artifact/4eTXJUXDM6dnpBRFv8U1TZ) · `changes/1017j.md` in place of the six
+**Merge in:** `task/1017b1-drivers-place`, `task/1017b2-seats-and-belts`, `task/1017b3-sleeper`, `task/1017b4-floor-controls`, `task/1017c1-behind-front`, `task/1017c2-door-roof-steps`. Their chats do not go on after what stands in `tasks/answers/2026-12-31.md`. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+1. **One fault stood in all six runs** (52860836157, 52861162267, 52860847708, 52859576138): `cab_room.fields` looks a stored list up in a table (`unhashable type: 'list'`, `test_truck_frame::test_nonsense_never_crashes`). b2 has mended it: its way is taken once.
+2. **More choices drew other trucks by chance** (`test_no_two_things_stand_in_one_place`: wheel in the gas tank, sweeper in the hydrogen tanks, loader in the container; b2 shows it on 1017a without any new choice). They are real clashes: mend them at the frame, do not leave seeds out. New choices also change which truck a number draws: the table of uses gets a new version, old numbers keep their truck (1019c's reds). b4's `test_saved_and_opened` (one object too many after opening), b2's `test_nothing_changed_below` (fog lamp's rim, wheel).
+3. **All six in one cab,** all 19 sizes, both sides, each set and 200 mixtures by chance: seat through its whole way against pedals, console, bunk box; knees and hands of the app's person at wheel, pedals, levers; bunk down and up; door, hatch and tilt with everything in; door lining (b4) on the door's frame (c2); tunnel cover against bunk box; floor against engine and tank of 0896a. The checker (1023g's) on ten whole trucks: no row of the cab without its reason.
+4. **Limits:** inside 350,000, behind 250,000 triangles, counted with all six; times to make a truck at Full and to turn the view, before and after; lower levels unchanged.
+5. **One set of choices for a user:** "Work truck", "Comfort", "Show truck" for the whole cab in one click, then piece by piece; one guide section; names the same in all six.
+6. **His remarks** from the page (`tasks/answers/`), first of all.
+7. **Pictures of the whole cab,** `tasks/1017_page/j/`: driver's eye, through each door, from the bunk, hatch open, tilted, day and night, three sets, 50 cm at eight places; an agent that did not build it compares with photos. The lead shows him.
+One `[full run]`, report, "READY FOR THE LEAD: 1017j". The lead queues it with `--also` for 1019c's and the six numbers as needed.
 
 ---
 

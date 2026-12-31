@@ -61,8 +61,15 @@ def _essentials(scene):
 
 
 def _save(scene):
-    path = os.path.join(L.lessons_folder(), SAVED + ".blend")
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    folder = L.lessons_folder()
+    os.makedirs(folder, exist_ok=True)
+    n = 1
+    while True:
+        name = SAVED if n == 1 else f"{SAVED} ({n})"
+        path = os.path.join(folder, name + ".blend")
+        if not any(os.path.lexists(path + suffix) for suffix in ("", "1", "@")):
+            break
+        n += 1
     _ok(bpy.ops.wm.save_as_mainfile(filepath=path), "Save")
 
 
@@ -304,12 +311,14 @@ lesson(Lesson(
              more="The arrows beside the fields move it one step; G moves it with the mouse (X, Y or Z keeps it on "
                   "one axis, type a number, click to place). Back to the CAD place puts it where the file has it. "
                   + L.METRIC_NOTE,
-             select=(ROOT,), do=_move, done=lambda sc: abs(_numbers(sc)[0]) > 100.0,
+             select=(ROOT,), do=_move,
+             # Turning about the box centre changes the X of the model origin.
+             done=seen("basics_place.moved", lambda sc: abs(_numbers(sc)[0] - MOVE_MM) < 0.1),
              point={"panel": "FRESING_PT_place", "prop": "x"}),
         Step("structure.place", "Turn it a quarter turn",
              "Type 90 in Turn Z: the crane turns about the middle of its box.",
              more="R turns it with the mouse. Put on the floor sets its lowest point on the floor.",
-             select=(ROOT,), do=_turn_it, done=lambda sc: abs(_numbers(sc)[5]) > 5.0,
+             select=(ROOT,), do=_turn_it, done=lambda sc: abs(_numbers(sc)[5] - TURN_DEG) < 0.1,
              point={"panel": "FRESING_PT_place", "prop": "rz"}),
         Step("structure.move", "Lock it again",
              "Click the lock again: the crane stays where you put it.",

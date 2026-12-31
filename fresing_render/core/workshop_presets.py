@@ -497,6 +497,17 @@ class Saved:
     plan_lines: object = None           # task 0625a: a PDF page's line art, float32 (n, 4) – None for others
 
 
+def _plan_name(name) -> bool:
+    import os
+    return (isinstance(name, str) and "/" not in name and "\\" not in name and "\0" not in name
+            and name.lower().startswith("plan.") and os.path.splitext(name.lower())[1] in PLAN_EXTS)
+
+
+def _check_size(name: str, size: int, limit: int) -> None:
+    if size > limit:
+        raise PresetError(f"'{name}' in this file is larger than a saved workshop may hold.")
+
+
 def write(path: str, ws: W.Workshop, detail: str = "full", plan: dict | None = None, plan_bytes: bytes = b"",
           app: str = "", source: dict | None = None, picture: bool = True, plan_lines=None) -> str:
     """Write ``path`` (``.frsurr``) next to its place and move it over (a reader never sees half a file)."""
@@ -505,10 +516,11 @@ def write(path: str, ws: W.Workshop, detail: str = "full", plan: dict | None = N
     from . import lifting_pictures as LP
     if not path.lower().endswith(EXT):
         path += EXT
-    if plan is not None and plan_bytes:
-        ext = str(plan.get("file", "")).lower()
-        if not ext.startswith("plan.") or os.path.splitext(ext)[1] not in PLAN_EXTS:
+    if plan_bytes:
+        name = plan.get("file") if isinstance(plan, dict) else None
+        if not _plan_name(name):
             raise PresetError("The floor plan can only be kept as a picture or a DXF.")
+        _check_size(name, len(plan_bytes), MAX_PLAN)
     data = {"format": FORMAT, "kind": KIND, "name": ws.name, "saved": time.strftime("%Y-%m-%d %H:%M"),
             "app": app, "detail": detail, "workshop": W.to_data(ws),
             "plan": plan if plan_bytes else None, "source": source or {}}
@@ -518,14 +530,20 @@ def write(path: str, ws: W.Workshop, detail: str = "full", plan: dict | None = N
     os.close(fd)
     try:
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr(JSON_NAME, json.dumps(data, indent=1, ensure_ascii=False, sort_keys=True))
+            raw = json.dumps(data, indent=1, ensure_ascii=False, sort_keys=True).encode("utf-8")
+            _check_size(JSON_NAME, len(raw), MAX_JSON)
+            zf.writestr(JSON_NAME, raw)
             if picture:
-                zf.writestr(PICTURE, LP.png_bytes(top_picture(ws)), compress_type=zipfile.ZIP_STORED)
+                png = LP.png_bytes(top_picture(ws))
+                _check_size(PICTURE, len(png), MAX_PICTURE)
+                zf.writestr(PICTURE, png, compress_type=zipfile.ZIP_STORED)
             if plan_bytes:
                 zf.writestr(plan["file"], plan_bytes, compress_type=zipfile.ZIP_STORED
                             if not plan["file"].lower().endswith(".dxf") else zipfile.ZIP_DEFLATED)
                 if plan_lines is not None and len(plan_lines):
-                    zf.writestr(PLAN_LINES, lines_bytes(plan_lines))
+                    lines = lines_bytes(plan_lines)
+                    _check_size(PLAN_LINES, len(lines), MAX_PLAN)
+                    zf.writestr(PLAN_LINES, lines)
         os.replace(tmp, path)
     except BaseException:
         try:
@@ -546,8 +564,7 @@ def _member(zf: zipfile.ZipFile, name: str, limit: int) -> bytes:
         info = zf.getinfo(name)
     except KeyError:
         return b""
-    if info.file_size > limit:
-        raise PresetError(f"'{name}' in this file is larger than a saved workshop may hold.")
+    _check_size(name, info.file_size, limit)
     with zf.open(info) as f:
         data = f.read(limit + 1)
     if len(data) > limit:
@@ -593,8 +610,7 @@ def read(path: str, with_plan: bool = True) -> Saved:
             plan_bytes = b""
             if plan is not None:
                 pf = plan.get("file")
-                if not isinstance(pf, str) or "/" in pf or "\\" in pf or not pf.lower().startswith("plan.") \
-                        or os.path.splitext(pf.lower())[1] not in PLAN_EXTS:
+                if not _plan_name(pf):
                     plan = None                       # a plan we do not know how to read: left out, said by the caller
                 elif with_plan:
                     plan_bytes = _member(zf, pf, MAX_PLAN)
