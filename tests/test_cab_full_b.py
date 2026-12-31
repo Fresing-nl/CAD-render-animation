@@ -1,4 +1,6 @@
 """Task 1017a: the level "Full" of a truck: what stands in its cab, the side it is driven from, open doors, panels one by one."""
+
+SECS = 156      # until a run has recorded it (task 1022)
 import dataclasses
 import functools
 import json

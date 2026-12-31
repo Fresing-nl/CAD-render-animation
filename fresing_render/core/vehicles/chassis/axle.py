@@ -114,7 +114,7 @@ def wheel_end(b, v, z, y, s, node):
         b.add(*[rbox("BRAKE CALIPER RIB", "castiron", (.080, .10, .012), (0, 0, 0), 0, 0, node).moved(R, m + R @ np.array([deep - .040, -s * .01, q])) for q in (-.07, 0.0, .07)],
               S.bolts("BRAKE CALIPER BOLT", "steel", [m + R @ np.array([deep - .12, -s * .105, q]) for q in (-.075, .075)], (0, -s, 0), .024, .015, node),
               S.hose("BRAKE HOSE", "black", [lever + [0, -s * .06, .08], lever + [-.05, -s * .16, .16], [-.16, s * .30, v.frame_z - .27], [-.22, s * .36, v.frame_z - .20]], .0075, node="body"),
-              S.hose("SENSOR CABLE", "black", [m + [-.04, -s * .06, -.03], m + [-.13, -s * .16, .02], [-.13, s * .36, v.frame_z - .24]], .0045, 5, node="body"))
+              S.hose("SENSOR CABLE", "black", [(.090, s * (y + .01 if v.steered else disc - .08), z + .015), m + [.135, -s * .16, .06], [.135, s * .42, v.frame_z - .24]], .0045, 5, node="body"))
 
 
 # --------------------------------------------------------------------------------------------- the whole axle

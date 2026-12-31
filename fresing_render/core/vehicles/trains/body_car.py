@@ -599,7 +599,7 @@ def under(s, A, P, v):
         locker(s, v, kinds[k % 6], x, pitch / 2 - .13, zb - .115, w, k)
     if v.near:
         for y, r, m in ((.50, .020, "galv"), (.42, .013, "copper"), (-.46, .020, "galv")):
-            s.put(tube("PIPE", m, [(a0, y, zb - .09), (a1, y, zb - .09)], r, v.pick(8, 5, 3)))
+            s.put(tube("PIPE", m, [(a0, y, zb), (a0, y, zb - .055), (a0 + .035, y, zb - .09), (a1 - .035, y, zb - .09), (a1, y, zb - .055), (a1, y, zb)], r, v.pick(8, 5, 3)))
 
 
 def beside(s, v, P, zb):

@@ -1,5 +1,7 @@
 """What drives a truck (task 0896a): which engine belongs where, what does not go together, the limits of every level, shafts from gearbox to every
 driven axle, what turns, nothing cut into, and the same engines by themselves on a stand, a pallet, in the hook."""
+
+SECS = 111      # until a run has recorded it (task 1022)
 import itertools
 
 import numpy as np

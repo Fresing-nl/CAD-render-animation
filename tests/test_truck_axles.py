@@ -1,4 +1,6 @@
 """Driven axles, springs and axle sets of a truck (task 0896b): what goes together, how high it stands, and that nothing comes off when an axle moves."""
+
+SECS = 111      # until a run has recorded it (task 1022)
 import os
 import sys
 

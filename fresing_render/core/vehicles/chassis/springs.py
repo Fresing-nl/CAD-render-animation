@@ -127,7 +127,10 @@ def points(v) -> dict:
     back = -1 if v.lead else 1
     # On steel front springs the damper stands upright beside the exhaust bend.
     upright = v.springs == "hydraulic" or (v.first and v.springs == "steel")
-    out = {"spring_low": [back * DAMP[0], DAMP[1], z + DAMP[2]], "spring_top": [back * DAMP[0] * (1.0 if upright else 1.5), WIDE + .055, zf - .07]}
+    # With dual tyres hang the shock on the inside of the channel,
+    # clear of its lower flange even at full suspension travel.
+    low, high = (.285, .285) if v.twin else (DAMP[1], WIDE + .055)
+    out = {"spring_low": [back * DAMP[0], low, z + DAMP[2]], "spring_top": [back * DAMP[0] * (1.0 if upright else 1.5), high, zf - .07]}
     if v.steered:
         out.update(kingpin=[0.0, y, z - .10], kingpin_top=[0.0, y - .012, z + .10], tie_out=[-.20, y - .03, z - .09])
     return out
@@ -211,16 +214,19 @@ def dampers(b, v, z, c):
     for s, side in ((1, ".L"), (-1, ".R")):
         a, e = [np.array(p[k]) * [1, s, 1] for k in ("spring_low", "spring_top")]
         b.add(*S.damper(a, e, .034, ("damper_low" + side, "damper_high" + side), 14 if c else 7, c))
-        if v.springs != "independent":
+        if v.twin:
+            b.add(rbox("DAMPER BRACKET", "castiron", (.17, .05, .05), (a[0] * .64, a[1], a[2] - .02), .006, 1, "beam"))
+        elif v.springs != "independent":
             b.add(rbox("DAMPER BRACKET", "castiron", (.07, .055, .05), (a[0], a[1] - s * .032, a[2] - .005), .012, 1 if c else 0, "beam"))
         damper_top(b, a if v.springs != "independent" else None, e, s, c)
 
 
 def damper_top(b, a, e, s, c):
     if c:
+        outward = -s if abs(e[1]) < WIDE else s
         b.add(S.bracket("DAMPER BRACKET", "castiron", rounded([(e[0] - .06, e[2] - .06), (e[0] + .06, e[2] - .06), (e[0] + .05, e[2] + .05), (e[0] - .05, e[2] + .05)], .02, 2), *sorted((s * WIDE, s * (WIDE + .016)))),
-              tube("DAMPER PIN", "steel", [(e[0], s * WIDE, e[2]), (e[0], e[1] + s * .045, e[2])], .013, 8),
-              S.bolts("DAMPER NUT", "steel", [(e[0], e[1] + s * .030, e[2])], (0, s, 0), .026, .016), *([S.bolts("DAMPER NUT", "steel", [(a[0], a[1] + s * .030, a[2])], (0, s, 0), .026, .016, "beam")] if a is not None else []),
+              tube("DAMPER PIN", "steel", [(e[0], s * WIDE, e[2]), (e[0], e[1] + outward * .045, e[2])], .013, 8),
+              S.bolts("DAMPER NUT", "steel", [(e[0], e[1] + outward * .030, e[2])], (0, outward, 0), .026, .016), *([S.bolts("DAMPER NUT", "steel", [(a[0], a[1] + s * .030, a[2])], (0, s, 0), .026, .016, "beam")] if a is not None else []),
               S.bolts("FRAME BOLT", "chassis", S.pattern(e[0], e[2] - .005, .075, .065, s * (WIDE + .016)), (0, s, 0), .018, .012))
 
 

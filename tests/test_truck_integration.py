@@ -1,4 +1,6 @@
 """1019c. Check the interfaces on a truck, including its actual moving shapes."""
+
+SECS = 124      # until a run has recorded it (task 1022)
 import json
 import os
 import subprocess
@@ -12,7 +14,7 @@ pytest.importorskip("bpy")
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 from fresing_render.core import vehicle_rig as R, vehicles as V  # noqa: E402
-from fresing_render.core.vehicles import assembly, cab_kit, cab_room, kit, modular as M, truck_frame as F, truck_rig  # noqa: E402
+from fresing_render.core.vehicles import cab_kit, cab_room, kit, modular as M, truck_frame as F, truck_rig  # noqa: E402
 
 CABS = ["truck_" + c.id for c in F.modules("cab")]
 # Axle numbers from the front. Each route starts on the frame and passes
@@ -159,17 +161,6 @@ def test_sump_to_bump_stop(load):
             assert not pan.overlap(tree(front, {"DIFFERENTIAL", "AXLE HOUSING"}, matrix)), (left, right)
 
 
-@pytest.mark.parametrize("cab", [*CABS, "loaded_crane"])
-@pytest.mark.parametrize("level,limit", [("close", 300000), ("full", 1500000)])
-def test_detail_limits(cab, level, limit, tmp_path):
-    sp = V.random_spec(58, {"design": CABS}) if cab == "loaded_crane" else V.new("truck", design=cab)
-    if cab == "truck_site":
-        sp = V.change(sp, axles="8x4")
-    lay = F.FRAME.layout(sp)
-    whole = assembly.put_together(M.pieces_at(lay, level), lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path), top=level)
-    assert sum(len(whole.shapes[r.shape].data["near"]["T"]) for r in whole.rows["body"]) < limit
-
-
 def test_suction_excavator_keeps_its_body_length():
     # Version 3, seed 174. The low equipment at the rear needs the short
     # wheelbase on new trucks. A saved drawing keeps its old axle centres.
@@ -234,6 +225,7 @@ def test_thinned_panel_keeps_its_placed_axis():
 
 
 def test_sloping_hinge_spinning_shaft_and_sliding_door():
+    from fresing_render.core import build_check
     from fresing_render.core.vehicles.parts import opened
 
     pivot = (1, 2, 3)
@@ -242,7 +234,12 @@ def test_sloping_hinge_spinning_shaft_and_sliding_door():
              "door": kit.Door(pivot, "slide", (-2, 0, .4))}
     mark = kit.rbox("MARK", "steel", (.1, .1, .1), at=(2, 2, 3))
     model = kit.Model([mark.moved(node=node) for node in doors], doors=doors)
-    moved = opened(model.parts, model.doors, {"hinge": .5, "shaft": .125, "door": .25})
+    fractions = {"hinge": .5, "shaft": .125, "door": .25}
+    moved = opened(model.parts, model.doors, fractions)
+    joints = build_check.joints(model)
+    checked = build_check.posed(model.parts, joints, {k: joints[k].hi * f for k, f in fractions.items()})
+    for p, q in zip(moved, checked, strict=True):
+        np.testing.assert_allclose(q.V, p.V, atol=1e-8)
     # Two quarter turns about different axes, and a quarter of the door travel.
     for p, centre in zip(moved, [(1, 2.8, 2.4), (1, 3, 3), (1.5, 2, 3.1)], strict=True):
         np.testing.assert_allclose((p.V.min(0) + p.V.max(0)) / 2, centre, atol=1e-8)

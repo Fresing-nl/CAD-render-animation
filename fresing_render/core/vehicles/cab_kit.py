@@ -881,7 +881,7 @@ class Shell:
             L.append(dress(self.S, "DOOR HANDLE LOCK", "steel", P[0] - N[0] * .020, N[0], (.022, .022, .020), .008))
         self.cab.pair(L)
 
-    def flare(self, over, half=1.0, w=.085, out=.030, mat="black", to=-.62):
+    def flare(self, over, half=1.0, w=.085, out=.030, mat="black", to=-.62, lip=.030):
         """The wheel arch as a piece on top: a moulding with a body of its own along the line ``over`` (x, z), thick at the wheel and thin at the door."""
         a = np.asarray(over, float)[::1 if self.near else 4]
         a = a[a[:, 0] > to]
@@ -893,7 +893,7 @@ class Shell:
         t = np.gradient(P, axis=0)
         side = np.cross(N, t)
         sign = 1.0 if np.einsum("ij,ij->i", side[:, [0, 2]], a - c).mean() > 0 else -1.0
-        sec = [(-.060, -.030), (out - .012, -.030), (out, -.018), (out * .92, .010), (out * .55, w * .62), (.006, w), (-.006, w)]
+        sec = [(-.060, -lip), (out - .012, -lip), (out, .012 - lip), (out * .92, .010), (out * .55, w * .62), (.006, w), (-.006, w)]
         p = bar("ARCH FLARE", mat, P, [(q, sign * v) for q, v in sec], N, angle=28)
         self.out += [p, p.mirrored()]
 
@@ -1950,6 +1950,15 @@ def behind_hatch(c: Cab, s: Shell, z, half, blue=True):
 def intake_bellows(c: Cab, x, y, z0, z1, r=.075, to=.16):
     """The air pipe under the stack on the back wall: a rubber bellows that stays on the frame, then a bend inwards to the filter."""
     k = 1 if y > 0 else -1
+    # The inlet opens into a horizontal filter canister on the chassis side.
+    inlet = y - k * to
+    c.fixed.append(revolve("AIR FILTER", "black", [(0, 0), (r, 0), (1.3 * r, .03), (1.3 * r, .20), (r, .22), (0, .22)],
+                           18 if c.close else 9, "y").moved(t=(x, inlet - (.22 if k > 0 else 0), z0)))
+    # A saddle below the filter reaches the outer web of the chassis rail.
+    rail = .42
+    span = abs(inlet) - .10 - rail
+    c.fixed.append(rbox("FILTER BRACKET", "chassis", (.04, span, .15),
+                        (x - .062, k * (rail + span / 2), z0 - .125), .004, int(c.close)))
     if c.away:
         c.fixed.append(tube("AIR PIPE", "black", [(x, y, z1), (x, y, z0 + .05), (x, y - k * .05, z0 + .005), (x, y - k * to, z0)], r * .95, 4 if c.far else 6))
         return
