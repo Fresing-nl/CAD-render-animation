@@ -34,7 +34,7 @@ task 1013f · task/1013f-server-files · 4f48c9dd475eb348fe1e5652267ba502f3fbe28
 
 ## On the train
 
-train 0.2.741 · train/0.2.741 · 8e50f934ec1f6e8553471924c63f3e5b4d0c1ad8 · tasks 0904f, 0818c, 0629f, 0904g · started 31 Dec 00:46
+train 0.2.741 · train/0.2.741 · 8e50f934ec1f6e8553471924c63f3e5b4d0c1ad8 · tasks 0904f, 0818c, 0629f, 0904g · started 31 Dec 00:46 · re-runs 1
 task 0904f · claude/hopeful-brown-t9vzhl · 1e79689532e56f878a09bae2ef2e5b8dbe6fa43a · run 52787453420 · no version · queued 30 Dec 17:43
 task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf995b6500 · run 52787781176 · no version · queued 30 Dec 17:52
 task 0629f · claude/fervent-dirac-y9p7j6 · da0f7bf58dcace3d268edf8752bfc591c4ba722b · run 52793652686 · queued 30 Dec 18:18
