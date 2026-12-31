@@ -4,7 +4,7 @@ import html, pathlib, sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = pathlib.Path(__file__).resolve().parents[4]
+ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from fresing_render.core import water_kinds as K  # noqa: E402
 
@@ -27,9 +27,9 @@ def labelled(im):
     w, h = im.size
     im = im.crop((0, 0, w, int(h * 0.865)))
     d = ImageDraw.Draw(im)
-    f = ImageFont.load_default(size=int(h * 0.05))
-    for x, t in ((0.235, "0.5 m"), (0.5, "2 m"), (0.765, "6 m")):
-        d.text((x * w, h * 0.055), t, font=f, anchor="mm", fill="white", stroke_width=max(h // 200, 2), stroke_fill="#0b2a33")
+    f = ImageFont.load_default(size=int(h * 0.075))
+    for x, t in ((0.085, "0.5 m"), (0.5, "2 m"), (0.93, "6 m")):
+        d.text((x * w, h * 0.79), t, font=f, anchor="mm", fill="white", stroke_width=max(h // 200, 2), stroke_fill="#0b2a33")
     return im
 
 
@@ -57,8 +57,11 @@ def basin(kind, words=None, name=None):
 def photo(scene, words):
     key, file, maker, lic = FREE[scene]
     im = Image.open(PHOTOS / (key + ".jpg")).convert("RGB")
+    w, h = im.size                                                 # cut to the shape of our pictures
+    a, b = min(w, int(h * 1.6)), min(h, int(w / 1.6))
+    im = im.crop(((w - a) // 2, (h - b) // 2, (w - a) // 2 + a, (h - b) // 2 + b))
     return figure(im, "photo_" + key, "Photo: " + words, False,
-                  f' <a href="{COMMONS}{file}">{html.escape(maker)}, {lic}, Wikimedia Commons</a>')
+                  f' <a href="{COMMONS}{file}">{html.escape(maker)}, {lic}, Wikimedia Commons</a>, cut to size')
 
 
 def part(key, title, text, *groups):
@@ -71,22 +74,22 @@ FRESH = ("SPRING", "GLACIER", "ALPINE", "PEAT", "RIVER", "FLOOD", "CANAL", "DITC
 SEAS = ("HARBOUR", "ESTUARY", "NORTH_SEA", "FJORD", "MEDITERRANEAN", "LAGOON", "OCEAN")
 
 PARTS = [
-    part("same", "1. All nineteen over the same bed", "Three basins side by side: 0.5, 2 and 6 m deep. The same pale sand, stones, black-and-white disc and red-and-white post in every picture; only what is in the water differs.",
+    part("same", "1. All nineteen over the same bed", "Three basins side by side: 0.5, 2 and 6 m deep. The same pale sand, stones, black-and-white disc and red-and-white post in every picture; only what is in the water differs (the pool has its tiles). The clear ones look alike in shallow water, as in nature: they part where it is deep.",
          ("Lakes, rivers, ditches and pools", "three", [basin(k) for k in FRESH]), ("Seas and coasts", "three", [basin(k) for k in SEAS])),
     part("tarn", "2. A lake in the mountains", "Every land here is invented and drawn by the app itself, with its own ground, plants, sky and sun.",
-         ("", "two", [pic("tarn_eye", "At eye height"), photo("tarn", "Lake Tahoe, United States"), pic("tarn_air", "From 30 m up"), pic("tarn_eye_grey", "Grey, the bare shapes")])),
+         ("", "two", [pic("tarn_eye", "At eye height"), photo("tarn", "Lake Tahoe, United States"), pic("tarn_air", "From 40 m up"), pic("tarn_eye_grey", "Grey, the bare shapes")])),
     part("glacier", "3. The same lake under a glacier", "One word changed: the water. The stones are lost a hand under the surface.",
          ("", "two", [pic("tarn_eye_glacier", "At eye height"), photo("glacier", "Lake Pukaki, New Zealand")])),
     part("peat", "4. A brook in the moor", "Golden over the shallow bed, red-brown and then black where it is deeper.",
-         ("", "two", [pic("peat_eye", "At eye height"), photo("peat", "a stream in Florida, United States"), pic("peat_air", "From 30 m up")])),
+         ("", "three", [pic("peat_eye", "At eye height"), photo("peat", "a stream in Florida, United States"), pic("peat_air", "From 30 m up")])),
     part("ditch", "5. A polder ditch in July", "Duckweed, with dark water in the holes.",
-         ("", "two", [pic("ditch_eye", "At eye height"), photo("ditch", "duckweed on still water"), pic("ditch_air", "From 30 m up")])),
+         ("", "three", [pic("ditch_eye", "At eye height"), photo("ditch", "duckweed on still water"), pic("ditch_air", "From 16 m up")])),
     part("bay", "6. A coral bay", "The turquoise is worked out, not picked: clear water over white sand gives it, and it turns blue where the bed falls away.",
-         ("", "two", [pic("bay_eye", "At eye height"), photo("bay", "Balos, Crete"), pic("bay_air", "From 30 m up")])),
-    part("mouth", "7. A brown river runs into a blue sea", "The two mix over some hundred metres, without a line.",
-         ("", "two", [pic("mouth_eye", "At eye height"), pic("mouth_air", "From 30 m up"), photo("mouth", "the mouth of the Kodori, Black Sea"), pic("mouth_top", "Straight from above, 200 m up")])),
-    part("meet", "8. One river from clear to dark", "It starts as clear mountain water on the left and ends as peat water on the right.",
-         ("", "two", [pic("meet_top", "Straight from above"), pic("meet_air", "From 40 m up"), pic("meet_eye", "At eye height, where it starts"), pic("meet_down", "At eye height, where it ends")])),
+         ("", "three", [pic("bay_eye", "At eye height"), photo("bay", "Balos, Crete"), pic("bay_air", "From 30 m up")])),
+    part("mouth", "7. A river in flood runs into a clear lake", "The two mix over some hundred metres, without a line.",
+         ("", "two", [pic("mouth_eye", "At eye height"), photo("mouth", "the mouth of the Kodori, Black Sea"), pic("mouth_air", "From 30 m up"), pic("mouth_top", "Straight from above")])),
+    part("meet", "8. One river from clear to dark", "It starts as clear mountain water and ends as peat water.",
+         ("", "two", [pic("meet_eye", "At eye height, where it starts"), pic("meet_down", "At eye height, where it ends"), pic("meet_air", "From 40 m up, half way"), pic("meet_top", "Straight from above")])),
     part("cover", "9. What lies on the water", "Each of these can be given to any water, from a little to a lot.",
          ("", "three", [basin("CANAL", "Leaves in autumn", "canal_leaves"), basin("RIVER", "Pollen in spring", "river_pollen"), basin("HARBOUR", "A film of oil", "harbour_oil"),
                         basin("CANAL", "Thin ice", "canal_thin"), basin("CANAL", "Thick ice with snow", "canal_thick"), basin("RIVER", "Foam along the wind", "river_foam")])),
@@ -100,7 +103,7 @@ CSS = """:root{color-scheme:light dark;--bg:light-dark(#fff,#10191c);--ink:light
 main{padding:28px max(4vw,16px)}h2{font-size:26px;line-height:1.15;margin:0}h3{font-size:18px;margin:16px 0 8px}p{margin:0 0 12px;max-width:75ch}
 .d{border-top:2px solid var(--line);padding:22px 0 30px}.h{display:flex;gap:14px;align-items:center;cursor:pointer;margin-bottom:8px;min-height:44px}.h input{width:28px;height:28px;flex:none;accent-color:var(--brick)}
 .one,.two,.three,.four{display:grid;gap:16px;margin-bottom:14px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.four{grid-template-columns:repeat(4,minmax(0,1fr))}
-.one{max-width:900px}figure{margin:0}.wide{grid-column:1/-1}img{display:block;width:100%;height:auto;border-radius:3px}figcaption{font-size:15px;color:var(--soft);margin-top:4px}
+.one{max-width:900px}figure{margin:0}.wide{grid-column:1/-1}img{display:block;width:100%;height:auto;border-radius:3px}figcaption{font-size:15px;color:var(--soft);margin-top:4px}figcaption a{color:inherit}
 input[type=text]{font:16px "IBM Plex Sans",system-ui,sans-serif;padding:11px 12px;border:1px solid var(--soft);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
 :is(input,button,a):focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 #bar{position:fixed;inset:auto 0 0 0;background:#0b2a33;color:#fff;padding:10px 16px}#bar .in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}#out{font-size:14px;max-height:4.4em;overflow:auto;overflow-wrap:anywhere}

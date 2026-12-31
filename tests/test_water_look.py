@@ -6,6 +6,8 @@ and that nothing at all changes until one is picked. Blender as a Python module.
 
 from __future__ import annotations
 
+SECS = 75      # until a run has recorded it (task 1022)
+
 import numpy as np
 import pytest
 
@@ -156,6 +158,7 @@ def test_what_lies_on_the_water_is_in_both_engines_pictures(on):
     MW().move(sc, "pond 1", look=K.pick("CANAL", cover=K.Cover()).text())
     bare = {o.target: len(feeds(o.inputs["Surface"])) for o in outs(look(sc, "pond 1"))}
     assert set(bare) == {"ALL", "CYCLES"}
+    assert look(sc, "pond 1").surface_render_method == "BLENDED"       # dithered, EEVEE shows the bed without the water's colour
     MW().move(sc, "pond 1", look=K.pick("CANAL", cover=K.Cover(**{on: 0.4})).text())
     more = {o.target: len(feeds(o.inputs["Surface"])) for o in outs(look(sc, "pond 1"))}
     assert all(more[k] > bare[k] for k in bare)

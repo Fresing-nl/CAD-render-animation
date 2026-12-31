@@ -212,7 +212,7 @@ def dress(mat, p: K.Pick, field=None, depth: bool = True, name: str = "", crest:
     if on.oil:                                                                  # drawn out in streaks, thin at the rim
         streak = b.vec("MULTIPLY", P, (0.10, 0.42, 1.0))
         film = b.ramp(_noise(b, streak, 1.0, 7.0, 0.66).outputs["Fac"], 0.60 - 0.36 * on.oil, 0.86 - 0.36 * on.oil, smooth=True)
-        calm = b.math("MULTIPLY", calm, b.math("MULTIPLY_ADD", film, -0.6, 1.0))
+        calm = b.math("MULTIPLY", calm, b.math("MULTIPLY_ADD", film, -0.35, 1.0))
     if on.duckweed or on.ice:
         calm = b.math("MULTIPLY", calm, 1.0 - 0.75 * on.duckweed if not on.ice else 0.0)
     if isinstance(calm, bpy.types.NodeSocket) or calm != 1.0:
@@ -243,6 +243,10 @@ def dress(mat, p: K.Pick, field=None, depth: bool = True, name: str = "", crest:
     # ---- its own colour, and what is left of the bed
     there = b.vec("ADD", b.vec("SCALE", down, scale=slant), up)
     lost = b.vec("SUBTRACT", (1.0, 1.0, 1.0), _exp(b, there, way))
+    if clear < 0.6 and depth:                                                   # mud and algae drift in clouds, metres wide
+        warp = b.vec("SCALE", b.vec("SUBTRACT", _noise(b, P, 0.10, 1.0).outputs["Color"], (0.5, 0.5, 0.5)), scale=9.0)
+        cloud = _noise(b, b.vec("ADD", P, warp), 0.22, 4.0, 0.55).outputs["Fac"]
+        deep = b.vec("SCALE", deep, scale=b.ramp(cloud, 0.32, 0.68, 0.80, 1.16, smooth=True))
     own = b.vec("MULTIPLY", deep, lost)
     glow = o.glow if field is None else b.vec("SCALE", deep, scale=2.6)
     if field is None:
@@ -298,7 +302,7 @@ def dress(mat, p: K.Pick, field=None, depth: bool = True, name: str = "", crest:
             o_.is_active_output = False
         b.put(o_.inputs["Surface"], s)
     out.is_active_output = True
-    mat.surface_render_method = "DITHERED"
+    mat.surface_render_method = "BLENDED"                       # EEVEE's dithered see-through keeps no colour: a golden bed was grey
     mat[TAG] = key(p, field)
     mat["fr_deep"], mat["fr_scatter"] = list(o.deep), list(o.glow)
     return mat
@@ -349,9 +353,9 @@ def _cover(b, on, froth, P, time, normal, toward, princ, film) -> list:
         warp = b.vec("SCALE", b.vec("SUBTRACT", _noise(b, P, 0.5, 3.0).outputs["Color"], (0.5, 0.5, 0.5)), scale=3.0)
         at = b.vec("MULTIPLY", b.vec("ADD", b.comb(along, aside, 0.0), warp), (0.16, 0.75, 1.0))
         t = _over(on.scum, 0.10)
-        veil = b.ramp(_noise(b, at, 1.0, 8.0, 0.66).outputs["Fac"], t - 0.03, t + 0.17, 0.0, 0.9, smooth=True)
-        fleck = b.ramp(_noise(b, P, 22.0, 4.0, 0.6).outputs["Fac"], 0.38, 0.62, 0.45, 1.0)
-        tone = _mix(b, _noise(b, P, 1.7, 4.0).outputs["Fac"], (0.085, 0.165, 0.020), (0.330, 0.370, 0.090))
+        veil = b.ramp(_noise(b, at, 1.0, 8.0, 0.66).outputs["Fac"], t + 0.02, t + 0.12, 0.0, 1.0, smooth=True)
+        fleck = b.ramp(_noise(b, P, 22.0, 4.0, 0.6).outputs["Fac"], 0.36, 0.52, 0.55, 1.0)
+        tone = _mix(b, _noise(b, P, 1.7, 4.0).outputs["Fac"], (0.130, 0.230, 0.014), (0.400, 0.440, 0.050))
         out.append((b.math("MULTIPLY", veil, fleck), _solid(b, tone, 0.6)))
     if on.foam:
         from .moving_water_look import FROTH, _pattern
@@ -381,6 +385,7 @@ def _cover(b, on, froth, P, time, normal, toward, princ, film) -> list:
         green = _mix(b, b.math("GREATER_THAN", r1, 0.965), green, (0.26, 0.23, 0.06))
         crowd = b.ramp(_noise(b, P, 0.33, 7.0, 0.66).outputs["Fac"], 0.30, 0.70, 0.55, 1.25)        # thick heaps and thin places
         green = b.vec("SCALE", green, scale=crowd)
+        green = b.vec("SCALE", green, scale=b.ramp(_noise(b, P, 26.0, 3.0, 0.7).outputs["Fac"], 0.34, 0.66, 0.55, 1.35))   # heaps, 4 cm
         out.append((b.math("MULTIPLY", here, frond),
                     _solid(b, green, 0.65, b.math("SUBTRACT", b.math("MULTIPLY", r2, 0.6), cell.outputs["Distance"]), 0.002,
                            Specular_IOR_Level=0.15)))                   # (a leaf of cells full of air: hardly a shine at a low look)
@@ -437,7 +442,7 @@ def _cover(b, on, froth, P, time, normal, toward, princ, film) -> list:
             rib = b.math("MAXIMUM", b.ramp(v_, 0.0, 0.05, 1.0, 0.0),
                          b.ramp(b.math("PINGPONG", b.math("MULTIPLY_ADD", v_, 0.9, u_), 0.13), 0.0, 0.03, 0.5, 0.0))
             tone = _mix(b, b.math("MULTIPLY", rib, 0.5), hue.outputs[0], (0.42, 0.30, 0.10))
-            out.append((leaf, _solid(b, tone, 0.38, b.math("MULTIPLY", v_, 0.7), 0.008)))
+            out.append((leaf, _solid(b, tone, 0.6, b.math("MULTIPLY", v_, 0.7), 0.008, Specular_IOR_Level=0.2)))
     return [(*k, i >= thin) for i, k in enumerate(out)]
 
 

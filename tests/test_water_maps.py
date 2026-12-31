@@ -2,6 +2,8 @@
 worked out for the drawing is a number everywhere. No Blender, no network."""
 from __future__ import annotations
 
+SECS = 28      # until a run has recorded it (task 1022)
+
 import random
 
 import numpy as np

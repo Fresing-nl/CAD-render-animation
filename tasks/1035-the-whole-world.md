@@ -225,3 +225,32 @@ Page: each type from the street, 3 m close, and four in their village.
 ---
 
 ## Reports
+
+### 1035i – Waters that look different (Opus · High; 31 Dec 2026, pictures for his OK)
+
+**What is there.** Nineteen waters, each made of five numbers (algae, mud, glacier flour, peat brown, red salt life); colour, clarity and
+what a metre takes away are worked out from measured curves, and so is what the bed gives. Foam, duckweed, leaves, pollen, oil, floating
+algae, thin and thick ice lie on any of them; wind roughens a water, banks and woods calm it. Waters that meet are mixed with billows
+over tens of metres; a river can change along its way. The app guesses the water from the map, the country, the ground, the height and
+the month, and says so; the user picks another or types the clarity in metres. How to use it, and the list "For z": `tasks/1035/i-API.md`;
+sources and photographs: `tasks/1035/REF-i.md`.
+
+**Measured** (16–24 samples, 640 x 400, Cycles on the 4-core web machine, today's water = 1): lake 1.06, ditch 0.99, river in flood 1.02,
+moor brook 1.11, a sea one looks into 1.14 (today's sea lets no light through). **Two of five are a little over the 1.1 asked for.** Memory: no new geometry.
+
+**Looked at twice** by an agent that did not write it, beside the photographs. Mended: orange mud, purple peat, a North Sea too clear,
+foam like torn paper and in bars, oil like a map, equal ripples everywhere, a shore like mist, duckweed like paint, algae like smoke.
+EEVEE was tried in the real Blender (moor and spring basins, small, no graphics card): the bed was grey, now it has the water's colour;
+on a graphics card nobody has seen it yet. Left: the sea's edge has no foam or wet sand; very clear waters look alike over 2 m of water (so they do outside).
+
+**Not as the brief says**
+* Four files changed in more places than where `FRESH` is read: `surroundings.py` and `underwater.py` (the sea and the under-water view take
+  the picked water), `moving_water_look.py` (two outputs), `maker_water.py` (the pick on a body). Each only acts once a water is picked.
+* A picked water has no dark wet rim on its bank: today's rim draws a white line round every pond (a fault of its own, for the lead).
+* A river cannot end in the sea today, only in a lake; the page shows the lake. The brown fan in the sea works.
+* From under the surface: the sea and the quay only. A lake or a river has no under-water view yet.
+* 1020a's world check looks at pieces that stand wrong; this part adds no pieces, so there is nothing for it to look at. The nasty maps
+  and twenty maps by chance run through the new rule.
+
+**Tests.** The new files and all tests that name the changed files pass on the web machine. The `[full run]`, the queue and `--no-version`
+come after his OK. **Effort:** High was right (physics and shader in one); no run on GitHub so far.

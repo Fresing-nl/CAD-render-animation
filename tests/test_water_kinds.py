@@ -2,6 +2,8 @@
 what is in it, so the tests ask for what one sees: which colour, how far down, no line where two meet."""
 from __future__ import annotations
 
+SECS = 2      # until a run has recorded it (task 1022)
+
 import math
 
 import numpy as np

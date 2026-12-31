@@ -146,7 +146,7 @@ def _work_out(v: np.ndarray):
     # peat and leaf water takes blue, then green: what is left is a red no screen has. An eye and a film see brown, so the green
     # goes with the red at last
     tea = both[:, 2] > both[:, 1]
-    both[:, 1] = np.where(tea, np.minimum(both[:, 1], 1.7 * both[:, 0]), both[:, 1])
+    both[:, 1] = np.where(tea, np.minimum(both[:, 1], 1.45 * both[:, 0]), both[:, 1])
     down, up = both * part, both * (1.0 - part)
     clearest = kd.min(axis=1)
     rrs = above[np.arange(len(kd)), np.argmin(kd, axis=1)]
@@ -281,9 +281,9 @@ KINDS = {k.id: k for k in (
     _K("ESTUARY", "Estuary", "Where a river meets the tide: the finest mud never settles, grey-brown",
        Stuff(algae=5.0, silt=75.0, brown=0.9), (0.1, 0.6), "mud", Cover(foam=0.10), (0.68, 0.64, 0.54), sea=True),
     _K("NORTH_SEA", "North Sea", "The southern North Sea off the coast: grey-green",
-       Stuff(algae=3.5, silt=4.0, brown=0.12), (1.5, 8), "sand", sea=True),
+       Stuff(algae=4.5, silt=9.0, brown=0.18), (1, 6), "sand", sea=True),
     _K("FJORD", "Norwegian fjord", "Deep and dark: river water with a little brown over clear sea water",
-       Stuff(algae=0.8, silt=0.30, brown=0.12), (5, 12), "rock", sea=True),
+       Stuff(algae=0.6, silt=0.25, brown=0.08), (5, 12), "rock", sea=True),
     _K("MEDITERRANEAN", "Mediterranean", "Clear and deep blue, turquoise in the bays",
        Stuff(algae=0.10, silt=0.02, brown=0.014), (20, 45), "sand", sea=True),
     _K("LAGOON", "Coral lagoon", "Shallow clear sea over white coral sand: turquoise by itself",
@@ -293,7 +293,7 @@ KINDS = {k.id: k for k in (
     _K("SALT", "Salt lake", "No river runs out of it: milky blue-green over a white crust",
        Stuff(algae=0.5, silt=0.4, flour=3.2, brown=0.03), (0.5, 4), "salt", Cover(foam=0.12)),
     _K("PINK", "Pink salt lake", "A salt pan so salt that only red life is left in it",
-       Stuff(algae=0.5, silt=0.3, flour=30.0, brown=0.04, red=1.8), (0.1, 1), "salt", Cover(foam=0.10)),
+       Stuff(algae=0.5, silt=0.3, flour=36.0, brown=0.16, red=1.6), (0.1, 1), "salt", Cover(foam=0.10)),
     _K("POOL", "Swimming pool", "Filtered tap water over blue-white tiles",
        Stuff(algae=0.02, silt=0.03, brown=0.008), (20, 80), "pool"),
 )}

@@ -98,10 +98,10 @@ def tiles():
         nt = m.node_tree
         at, br = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeTexBrick")
         br.offset, br.inputs["Scale"].default_value = 0.0, 1.0
-        br.inputs["Brick Width"].default_value = br.inputs["Row Height"].default_value = 0.15
-        br.inputs["Mortar Size"].default_value = 0.004
+        br.inputs["Brick Width"].default_value = br.inputs["Row Height"].default_value = 0.30
+        br.inputs["Mortar Size"].default_value = 0.012
         br.inputs["Color1"].default_value, br.inputs["Color2"].default_value = (0.42, 0.60, 0.65, 1), (0.50, 0.66, 0.70, 1)
-        br.inputs["Mortar"].default_value = (0.62, 0.66, 0.66, 1)
+        br.inputs["Mortar"].default_value = (0.16, 0.30, 0.34, 1)
         nt.links.new(at.outputs["Position"], br.inputs["Vector"])
         nt.links.new(br.outputs["Color"], next(n for n in nt.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled").inputs["Base Color"])
     return m
@@ -111,7 +111,7 @@ def stage():
     sc = bpy.context.scene
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
-    sand = mat("sand", (0.30, 0.25, 0.17), 0.9, 2.2, 0.02)
+    sand = mat("sand", (0.46, 0.41, 0.31), 0.9, 2.2, 0.02)
     wall = mat("wall", (0.33, 0.32, 0.30), 0.8, 3.0, 0.01)
     walk = mat("walk", (0.42, 0.41, 0.38), 0.8, 5.0, 0.004)
     white, black, red = mat("white", (0.8, 0.8, 0.78)), mat("black", (0.02, 0.02, 0.02)), mat("red", (0.55, 0.03, 0.02))
@@ -159,7 +159,7 @@ def stage():
     box("under", -total / 2, 0, -6.6, total / 2 + 2 * WIDE, LONG, -6.5, sand)
     for s in (-1, 1):
         box("side", *sorted((s * (total / 2 + WALL + (2 * WIDE if s > 0 else 0)), s * 30))[:1], -6, -6.4, sorted((s * (total / 2 + WALL + (2 * WIDE if s > 0 else 0)), s * 30))[1], LONG + 30, 0.10, walk)
-    hs, tp, g = S.wind_sea(1.4, 40.0)
+    hs, tp, g = S.wind_sea(1.0, 40.0)
     spec = S.Spec(hs=hs, tp=tp, gamma=g, toward=25.0, depth=0.0, colours=W.FRESH, foam=0.0, wind_bft=1.4)
     for ob in sc.collection.objects:                               # the walls throw no shadow: the bed at 6 m gets the sun a lake's bed gets
         if ob.name.split(".")[0] in ("wall", "front", "back", "side"):
@@ -169,7 +169,8 @@ def stage():
     for i, d in enumerate(DEPTHS):
         x0 = -total / 2 + i * (WIDE + WALL)
         k = len(V)
-        V += [(x0, 0, 0), (x0 + WIDE * (3 if i == 2 else 1), 0, 0), (x0 + WIDE * (3 if i == 2 else 1), LONG, 0), (x0, LONG, 0)]
+        xe, m = x0 + WIDE * (3 if i == 2 else 1), WALL / 2           # (it goes on under the walls: the sun comes through them)
+        V += [(x0 - m, -5, 0), (xe + m, -5, 0), (xe + m, LONG + 9, 0), (x0 - m, LONG + 9, 0)]
         F.append((k, k + 1, k + 2, k + 3))
         D += [d] * 4
     w = mesh("water", V, F, None)
@@ -241,6 +242,8 @@ def main():
         w.data.materials.clear()
         w.data.materials.append(m)
         for ob in bpy.data.objects:                                # a pool has its own tiles; everything else the same sand
+            if ob.name.split(".")[0] == "stone":
+                ob.hide_render = kind == "POOL"
             if ob.name.split(".")[0] in ("bed", "wall"):
                 ob.material_slots[0].link = "OBJECT"
                 ob.material_slots[0].material = tiles() if kind == "POOL" else ob.data.materials[0]

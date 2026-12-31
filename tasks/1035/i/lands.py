@@ -36,7 +36,7 @@ def build(name, sc):
     """The ground (its base heights) and the water of a scene; returns (camera places, the sun's height and turn)."""
     from fresing_render.blender import maker_terrain as MT
     from fresing_render.blender import maker_water as MW
-    size = {"mouth": 480.0, "meet": 360.0, "tarn": 300.0, "bay": 260.0}.get(name, 120.0)
+    size = {"mouth": 480.0, "meet": 360.0, "tarn": 300.0, "bay": 520.0}.get(name, 120.0)
     t = T.Terrain.new(size, size, 0.5 if size < 200 else 1.0, centre=(0.0, 0.0))
     ny, nx = t.shape
     X, Y = np.meshgrid(t.origin[0] + np.arange(nx) * t.step, t.origin[1] + np.arange(ny) * t.step)
@@ -48,12 +48,11 @@ def build(name, sc):
     add = []
     if name in ("polder", "ditch"):
         w = 11.0 if name == "polder" else 4.6
-        mid = 1.5 * np.sin(y / 40.0)
         h = 0.10 * n + 0.05
-        add.append(W.River(points=R(((1.5 * math.sin(a / 40.0), a) for a in range(-56, 57, 14))), levels=(-0.55,) * 9, width=w,
+        add.append(W.River(points=R(((5.0 * math.sin(a / 21.0), a) for a in range(-56, 57, 14))), levels=(-0.55,) * 9, width=w,
                            depth=1.6 if name == "polder" else 0.8, bank=1.1, id="river 1",
                            look=K.pick("CANAL" if name == "polder" else "DITCH").text()))
-        view = {"eye": ((-w / 2 - 1.6, -30, 1.65), (3.0, 6, -0.6), 28), "air": ((-22, -50, 26), (0, 2, -1), 32), "top": ((0, 0, 60), (0, 0.01, 0), 35)}
+        view = {"eye": ((-w / 2 - 6.5, -30, 1.75), (1.0, -8, -0.6), 28), "air": ((-13, -40, 16), (2, -8, -1), 28), "top": ((0, 0, 60), (0, 0.01, 0), 35)}
         sun = (38, 150)
     elif name == "pond":
         h = 0.5 * n + 0.2
@@ -78,18 +77,19 @@ def build(name, sc):
                            bank=2.2, id="river 1", look=K.pick("PEAT").text()))
         view = {"eye": ((-3.6, -22, 1.6), (1.2, -13, -0.7), 26), "air": ((-10, -46, 26), (0, 0, 0), 32), "top": ((0, 0, 60), (0, 0.01, 0), 35)}
         sun = (40, 150)
-    elif name in ("bay", "mouth"):
+    elif name == "mouth":                                          # a river in flood runs into a clear lake
+        d = np.hypot(x * 0.72, y + 70) + 9 * np.sin(x / 31.0) + 5 * np.sin(x / 13.0 + 2)
+        h = 0.05 * np.maximum(d - 122, 0) + 1.1 * n * s(118, 150, d) - 9.0 * s(124, 40, d) + 0.05 * noise(X, Y, 3.0, 9)
+        add.append(W.Lake(seed=(0.0, -70.0), level=-0.9, id="lake 1", look=K.pick("ALPINE").text()))
+        add.append(W.River(points=R(((14, 236), (-10, 190), (8, 140), (2, 100), (0, 60), (0, 22))), levels=(0.6, 0.1, -0.4, -0.7, -0.88, -0.9),
+                           width=16.0, depth=2.0, id="river 1", into="lake 1", meets=-0.9, look=K.pick("FLOOD").text()))
+        view = {"eye": ((-12.5, 58, 2.6), (4, 22, -1.5), 24), "air": ((-34, 128, 34), (6, 10, -1), 28), "top": ((0, 0, 260), (0, 0.01, 0), 27)}
+        sun = (45, 20)
+    elif name == "bay":
         shore = 18 * np.sin(x / 55.0) + 8 * np.sin(x / 21.0 + 1)
         q = -(y - shore)                                            # m out of the shore line (the sea lies to -y)
-        h = np.where(q < 0, 0.045 * -q + 0.35 * n * s(0, 25, -q), -0.050 * q - 0.0002 * q * q) - 1.0 + 0.05 * n
-        if name == "mouth":
-            line = np.array(((0.0, 60.0), (0.0, 28.0), (2.0, 5.0), (6.0, -40.0), (10.0, -90.0)))      # its bed goes on under the sea
-            off = np.abs(x - np.interp(-y, -line[:, 1], line[:, 0]))
-            w_ = 8.0 + 0.35 * np.maximum(10.0 - y, 0.0)
-            h = np.where(y < 18, np.minimum(h, h + (-3.0 - h) * s(1.25 * w_, 0.7 * w_, off) * s(17, 9, y) * s(-110, -40, y)), h)
-            add.append(W.River(points=R(((10, 230), (-8, 150), (6, 80), (0, 26), (0, 2))), levels=(1.2, 0.4, -0.1, -0.55, -1.45), width=16.0,
-                               depth=2.0, id="river 1", look=K.pick("FLOOD").text()))
-        view = {"eye": ((-14, 11, 1.7), (8, -14, -1.6), 26) if name == "bay" else ((-16, 26, 2.2), (6, -14, -1.6), 26), "air": ((-10, 60, 30), (6, -30, -1), 30), "top": ((0, -40, 200), (0, -39.99, 0), 32)}
+        h = np.where(q < 0, 0.045 * -q + 0.35 * n * s(0, 25, -q), -np.minimum(0.028 * q + 0.00012 * q * q, 16.0)) - 1.0 + 0.05 * n
+        view = {"eye": ((-14, 11, 1.7), (8, -14, -1.6), 26), "air": ((-10, 60, 30), (6, -30, -1), 30), "top": ((0, -40, 200), (0, -39.99, 0), 32)}
         sun = (52, 20)
     else:                                                          # meet
         h = 1.6 * n + 0.4
@@ -98,12 +98,11 @@ def build(name, sc):
                            depth=2.2, id="river 1", look=K.pick("SPRING", stops=((0.05, "SPRING", 6.0), (0.55, "RIVER", 1.6), (1.0, "PEAT", 0.0))).text()))
         view = {"eye": ((-138, -28.5, 2.6), (-120, -18, -1.2), 26), "down": ((110, 11, 2.6), (128, 20, -1.6), 26), "air": ((-20, -75, 42), (10, 0, 0), 28), "top": ((0, 0, 330), (0, 0.01, 0), 40)}
         sun = (45, 150)
-    W.FREEBOARD = -1.0 if name == "mouth" else 0.15                # no bank across the mouth (a river knows no sea to end in yet)
     t.base[:] = h
     t.h[:] = t.base
     if name in ("tarn", "bay", "mouth", "peat", "meet"):
         slot = {"tarn": 1, "bay": 2, "mouth": 2, "peat": 6, "meet": 1}[name]
-        level = {"tarn": -0.9, "bay": -1.0, "mouth": -1.0}.get(name, -0.2)
+        level = {"tarn": -0.9, "bay": -1.0, "mouth": -0.9}.get(name, -0.2)
         near = s(level + (3.5 if name != "tarn" else 2.0), level + 0.5, h + 0.5 * noise(X, Y, 6.0, 31)) if name in ("tarn", "bay", "mouth") else 0 * X
         if name in ("peat", "meet"):
             r = add[0]
@@ -205,14 +204,14 @@ def main():
                 at.foreach_set("color", v.astype(np.float32).ravel())
                 ob.data.update()
         basin.engine(sc, a)
-        if name in ("bay", "mouth"):
+        if name == "bay":
             s = sc.fresing
             s.env_detail, s.background, s.sea_moving, s.sea_foam = "DETAILED", "SEA", True, True
             from fresing_render.blender import sea_settings
             sea_settings.apply_type(sc, "TROPICAL")
             s.water_level, s.sea_depth = -1.0, 12.0
             if not a.old:
-                L.set_sea(sc, K.pick("LAGOON" if name == "bay" else "MEDITERRANEAN"))
+                L.set_sea(sc, K.pick("LAGOON"))
             world.apply(sc, s)
         else:
             s = sc.fresing

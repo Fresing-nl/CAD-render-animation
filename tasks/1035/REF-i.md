@@ -16,9 +16,9 @@ water here is five numbers – algae, mud, glacier flour, brown peat water, red 
 | Algae, what they take | 0.06 · chlorophyll^0.65, shape by colour | measured: Prieur & Sathyendranath 1981; shape Ciotti & Cullen 2002 |
 | Algae, what they scatter | 0.416 · chlorophyll^0.766 | measured: Morel & Maritorena 2001 |
 | Blue-green bloom | dip at 622 nm | measured shape: Simis 2005; strength with the amount: guess |
-| Mud | scatters 0.5 m² per g, takes 0.024 m² per g at 443 nm | measured: Babin 2003 gives 0.5 and 0.041 with a wide spread; the pale side of it is a guess that fits the photographs |
+| Mud | scatters 0.5 m² per g, takes 0.019 m² per g at 443 nm, a small part of it at every colour | measured: Babin 2003 gives 0.5 and 0.041 with a wide spread; the pale, grey side of it is a guess that fits the photographs |
 | Thrown back of what mud scatters | 1.9 % | measured: Petzold, harbour water |
-| Peat and leaf water | falls off with 0.016 per nm | usual reports: 0.014–0.018 |
+| Peat and leaf water | falls off with 0.016 per nm | usual reports: 0.014–0.018; for the screen the green is held to 1.45 times the red's loss (guess): the true rest is a red no screen shows |
 | Glacier flour | scatters 0.9 m² per g, takes hardly any | guess: finer than clay and without soil |
 | Red salt life | takes green at 500 and 535 nm | the pigment's two known peaks, from memory, not checked at a source; amount: guess |
 | From below to above the surface | Lee 1998, 2002 | published formula |
@@ -33,23 +33,23 @@ Two numbers in a row "used": what the five numbers give, which must lie in the r
 
 | Water | Used (m) | Range (m) | Where from |
 | --- | --- | --- | --- |
-| Mountain spring | 32 | 25 – 80 | measured: Blue Lake, New Zealand 70 – 80 ([Water clarity](https://en.wikipedia.org/wiki/Water_clarity)); small springs lower: guess |
-| Glacier milk | 0.6 | 0.2 – 3 | guess from photographs; why it is turquoise: [NASA Earth Observatory](https://earthobservatory.nasa.gov/) on glacier flour |
-| Alpine lake | 8.4 | 6 – 18 | measured: Tahoe 16.2 in 2019, Gun Lake 21.8, Waldo Lake 47.9 are the clear end |
+| Mountain spring | 26 | 20 – 80 | measured: Blue Lake, New Zealand 70 – 80 ([Water clarity](https://en.wikipedia.org/wiki/Water_clarity)); small springs lower: guess |
+| Glacier milk | 0.59 | 0.2 – 3 | guess from photographs; why it is turquoise: [NASA Earth Observatory](https://earthobservatory.nasa.gov/) on glacier flour |
+| Alpine lake | 8.9 | 6 – 18 | measured: Tahoe 16.2 in 2019, Gun Lake 21.8, Waldo Lake 47.9 are the clear end |
 | Peat water | 1.4 | 0.6 – 2.5 | measured: Minnesota lakes with this much brown stay under 2 m (Brezonik 2019) |
-| Lowland river | 0.95 | 0.4 – 1.5 | guess inside the usual reports for the Rhine's arms |
-| River in flood | 0.03 | 0.03 – 0.2 | from its mud: 420 g per m³ (guess in the usual hundreds) |
-| Dutch canal | 1.2 | 0.4 – 1.2 | guess, typical polder water |
-| Ditch with duckweed | 1.0 | 0.3 – 1 | guess |
+| Lowland river | 0.93 | 0.4 – 1.5 | guess inside the usual reports for the Rhine's arms |
+| River in flood | 0.04 | 0.03 – 0.2 | from its mud: 420 g per m³ (guess in the usual hundreds) |
+| Dutch canal | 1.3 | 0.4 – 1.3 | guess, typical polder water |
+| Ditch with duckweed | 0.95 | 0.3 – 1 | guess |
 | Algae pond | 0.33 | 0.1 – 0.5 | from 190 mg per m³ of chlorophyll, itself a guess |
 | Harbour | 1.6 | 0.8 – 2.5 | guess |
 | Estuary | 0.22 | 0.1 – 0.6 | measured: Scheldt 1 – 791 g mud per m³; Dutch Wadden Sea under 0.1 – 4.6, nearly all under 1.7 ([study](https://hmr.biomedcentral.com/articles/10.1007/s10152-010-0191-6)) |
-| North Sea | 5.6 | 4 – 10 | guess for open water in the south |
-| Norwegian fjord | 6.7 | 5 – 12 | measured that brown river water rules its colour; the metres: guess |
+| North Sea | 1.6 | 1 – 6 | guess for the southern water off the coast; the open north is clearer: type the metres |
+| Norwegian fjord | 8.9 | 5 – 12 | measured that brown river water rules its colour; the metres: guess |
 | Mediterranean | 23 | 20 – 45 | usual reports |
-| Coral lagoon | 16 | 12 – 30 | guess |
+| Coral lagoon | 17 | 12 – 30 | guess |
 | Open ocean | 38 | 30 – 65 | measured record 80 (Weddell Sea) |
-| Salt lake, pink salt lake | 2.9, 0.9 | 0.5 – 4, 0.1 – 1 | guess |
+| Salt lake, pink salt lake | 2.9, 0.22 | 0.5 – 4, 0.1 – 1 | guess |
 | Swimming pool | 33 | 20 – 80 | guess: tap water, filtered |
 
 ## What the photographs say
