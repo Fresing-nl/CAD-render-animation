@@ -328,6 +328,11 @@ fn(id="scene.plants_brush", order=1516, title="Plants and rocks step: add layers
    tour=("outdoor_plants_tab",), pccheck=("scene.plants_brush",), since="0.2.592", short="Plants brush",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "scatter trees and rocks by hand and move them one by one where they should stand"))  # task 0628c
+fn(id="scene.plants_region", order=1516.5, title="Plants of the world: Region and From a place… for the plant layers",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_region_place", guide="plants-region",
+   tour=("outdoor_region",), pccheck=("scene.plants_region",), since="next", short="Plant region",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "find which trees grow there, and model or download them for every layer"))  # task 0818d
 fn(id="scene.water_pond", order=1517, title="Water: draw a pond on the ground, its banks dug in", family="scene",
    panel="FRESING_PT_maker_window", button="fresing.water_draw", guide="water-pond", tour=("water_bodies",),
    pccheck=("scene.water",), since="0.2.619", short="Draw a pond",

@@ -175,6 +175,28 @@ stop("outdoor_plants_tab", LOOK, "outdoor", "The Plants and rocks step",
      shot="Trees, bushes, rocks and grass", since="0.2.592", check=_check_plants_tab, order=296.75)
 
 
+def _check_region(scene):
+    from .. import maker_scatter, ops_maker_scatter as P
+    from ...core import plant_regions as R
+    missing = [r for r in R.REGIONS if not (P.PICTURES / f"{r}.jpg").is_file()]
+    if missing:
+        raise RuntimeError(f"the Region list has no picture for {', '.join(missing)}")
+    place = R.region_at(24.25, 120.52)
+    if place.region != "tropic_coast":
+        raise RuntimeError(f"a port in Taiwan gave '{place.region}'")
+    return f"{len(R.REGIONS)} regions with a picture; now: {P.region_words(maker_scatter.region(scene))}"
+
+
+stop("outdoor_region", LOOK, "outdoor", "Plants of another region",
+     "The same view as \"Trees, bushes, rocks and grass\". Open Fresing > Surroundings maker…, Outdoor, 5 Plants and "
+     "rocks: the row says \"Region: Dutch plants\". Click it: a list of 15 regions, each with a small "
+     "picture. Pick Mediterranean: stone pines, cypresses and olives stand where the trees stood; Ctrl+Z brings the "
+     "Dutch ones back. From a place…: type 24.25 N 120.52 E (a port in Taiwan) and click Use its plants: the palms and "
+     "mangroves of the tropical coast. With More, the picked layer's plants and their shares show under the list.",
+     where="Fresing > Surroundings maker… (Outdoor > 5 Plants and rocks)", shot="Trees, bushes, rocks and grass",
+     since="next", check=_check_region, order=296.76)
+
+
 stop("roads", LOOK, "outdoor", "Roads on the ground",
      "Seen from above a corner: a grey street with kerbs and light pavements on both sides runs past the crane, a white "
      "dashed line down its middle. A side street joins it from the south at a slant – its kerbs and pavements turn "
