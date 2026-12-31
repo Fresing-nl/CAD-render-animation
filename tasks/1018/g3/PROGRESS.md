@@ -1,5 +1,8 @@
 # 1018g3 · Offices and flats
 
+**01:25 UTC · Flats.** The top of the stair is visible and the ground floor has smaller store windows between the gates. The two sides show shared walkways and private balconies.
+![Access side](../../1018_page/g3/gallery-eye.jpg) ![Balcony side](../../1018_page/g3/gallery-rear.jpg)
+
 **01:19 UTC · Two offices.** The slab has paler bands. The newer building has a paved approach and a recessed entrance. The next check follows the gallery doors from the street.
 ![Slab](../../1018_page/g3/ribbon-eye.jpg) ![Newer office](../../1018_page/g3/campus-eye.jpg)
 
