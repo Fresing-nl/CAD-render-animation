@@ -164,7 +164,7 @@ def e_cornice(sh, c, i, E, ze, left, right) -> None:
         _far(sh, i, o, E, zt - h, zt, left, right, TRIM)
         return
     # Stop the return just behind the verge board at a gable end.
-    l2, r2 = [end if end == "mitre" else min(max(0., end-.01), .06) for end in (left, right)]
+    l2, r2 = [end if end == "mitre" else min(end-.01, .06) for end in (left, right)]
     sh.tag("eaves", sh.p.id)
     _moulding(sh, i, o, zt, h, l2, r2)
     if sh.close:

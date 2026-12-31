@@ -49,7 +49,7 @@ def problems(data, letters, where="layout"):
             elif name == "profile" and any(not .3 <= c / a <= 1.5 for a, c in zip(value, value[1:])):
                 errors.append(f"{w} changes too sharply between floors.")
             continue
-        if name in ("sealed", "apron", "inscribe", "fins"):
+        if name in ("sealed", "apron", "inscribe", "fins", "lobby"):
             if not isinstance(value, bool):
                 errors.append(f"{w} must be true or false.")
             continue

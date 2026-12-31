@@ -15,11 +15,10 @@ def _cell(m, p, x, y, r, z, top):
     n = len(p.outline)
     outer = r / math.cos(math.pi / n)
     # The first course is interrupted at the door. Start the continuous hoops above it.
-    for j in range(3 if m.full else 8, int(z / .8) + 1, 1 if m.full else 8):
+    for j in range(3 if m.full else 12, int(z / .8) + 1, 1 if m.full else 12):
         h = j * .8 - .08
         profile = [(outer + .028, h), (outer + .028, h + .046)]
-        if m.full:
-            profile = [(outer - .01, h), *profile, (outer - .01, h + .046)]
+        profile = [(outer - .01, h), *profile, (outer - .01, h + .046)]
         m.lathe(profile, ZINC, (x, y), n, caps=(False, False))
     m.mark(p.id, "vent")
     m.lathe([(.28, top - .27), (.28, top + .45)], DARK, (x, y), 12 if m.full else 6)
@@ -110,7 +109,7 @@ def silos(b, d):
     head, back = walk + 5.3, cy - radius - .60
     cx += radius*.72
     m.mark("plot", "post")
-    m.box(cx-.31, cx+.31, back-.32, back+.32, 0, head, DARK)
+    m.box(cx-.31, cx+.31, back-.32, back+.32, 0, head, DARK, skip="du")
     m.box(cx-.77, cx+.77, back-.69, back+.69, head-.45, head+.92, STEEL)
     for p, x, y, _, _, top in bins:
         m.mark("plot", "vent")

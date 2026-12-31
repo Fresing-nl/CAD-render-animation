@@ -1,16 +1,14 @@
 """1018g4. Whole-building pieces for 1018t, called once after the ordinary shells.
 
 A feed bridge needs every cell, a lantern both parts and a braced front all
-its openings. Until the core dispatches building/<style>, use draw below.
+its openings. The drawing dispatches the registered style once per building.
 """
 import numpy as np
 
+from ..building_grow import ROOF_EXCLUSIONS as ROOF_EXCLUSIONS
 from . import BLOCK, FULL, STEP, WHAT, pieces
 from .looks import choice
 from .mesh import Mesh, Pack
-
-
-from ..building_grow import ROOF_EXCLUSIONS
 
 
 class Detail(Mesh):

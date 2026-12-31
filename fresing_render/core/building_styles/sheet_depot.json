@@ -18,19 +18,20 @@
   "life": {"washing": 0, "flower box": 0, "chairs": 0, "shutters closed": 0, "scaffold": 0, "sign": 0},
   "kinds": {
     "industry": {
-      "layout": {"apron": true, "thresholds": [{"bay": 0, "z": 0}, {"bay": 7, "z": 0}]},
+      "layout": {"apron": true, "thresholds": [{"bay": 0, "z": 0}, {"bay": 6, "z": 0}, {"bay": 7, "z": 0}]},
       "w": 48.6, "d": 24, "plan": {"rect": 1}, "storeys": 1, "h": 8, "plinth": 1.25,
       "bay": 6, "ground_bay": 6, "setback": 38, "gap": 16.8, "margin": 0.3,
       "roofs": {"gable": 4, "flat": 1}, "ridge": {"along": 1}, "pitch": 6, "overhang": 0.18, "verge": 0,
       "details": {"form": "panels", "eaves": "none", "downpipes": "square", "ridge": "cap", "plinth_h": 1.25},
       "openings": {
+        "g": {"kind": "gate", "sill": 0, "w": 3.8, "h": 4.2, "depth": 0.15, "panel": "sheet", "opens": "roll"},
         "G": {"w": 2.7, "h": 3, "depth": 0.15, "panel": "sheet", "opens": "roll"},
         "W": {"w": 2.4, "h": 1.2, "depth": 0.1, "sill": 1.4, "opens": "fixed", "ledge": "none"},
         "D": {"panel": "half_glazed", "over": "none"}, "X": {"panel": "flush"}
       },
       "rows": [
         {"on": ["front", "side", "back", "yard"], "over": "*", "put": "-"},
-        {"on": "main", "rows": "ground", "over": "*", "put": "D-GGGG-X", "min": 7},
+        {"on": "main", "rows": "ground", "over": "*", "put": "D-GGGGgX", "min": 7},
         {"on": "main", "rows": "ground", "over": "-", "put": "G", "at": "middle"},
         {"on": "back", "rows": "ground", "over": "*", "put": "X", "at": "last"}
       ],

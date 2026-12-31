@@ -410,6 +410,12 @@ class _Fronts:
         return self.divisions[k + 1] - self.divisions[k] if self.divisions and i == self.main else default
 
     def join(self):
+        if self.layout.pop("lobby", False) and self.rows[self.main]:
+            # Centre the double entrance on the actual frontage, also on a mapped lot.
+            count = len(self.rows[self.main][0])
+            if count >= 2:
+                first = (count - 2) // 2
+                self.layout.setdefault("runs", []).append(dict(kind="entrance", storey=0, first=first, last=first+1))
         for r in self.layout.get("runs", ()):
             if r["kind"] not in LAY.WIDE:
                 continue
@@ -1744,7 +1750,7 @@ def _lay_on(b: Building, edits: dict) -> Building:
     for path in sorted(edits, key=lambda k: (k.startswith("things/"), k.startswith("openings/"))):
         value = edits[path]
         try:
-            _set(b, path, value)
+            _set(b, path, value, replay=True)
         except BuildingError:
             b.dropped[path] = value
             continue
@@ -1805,7 +1811,7 @@ def _whole_name(x: str) -> int:
     return int(x)
 
 
-def _set(b: Building, path: str, value) -> None:
+def _set(b: Building, path: str, value, *, replay=False) -> None:
     if not isinstance(path, str):
         raise BuildingError(f"{path!r} is no name of a value.")
     p = path.split("/")
@@ -1828,6 +1834,13 @@ def _set(b: Building, path: str, value) -> None:
             raise none
         if not isinstance(value, str) or len(value) != 1:
             raise BuildingError(f"{value!r} is no letter.")
+        if replay and p[2] != "g" and int(p[2]) > 0 and value != B.BLANK:
+            # When a floor comes back the steps may still be missing.
+            kind = (b.openings[value].kind if value in b.openings else
+                    K.spec(b.kind, *ST._style_of(b))["openings"].get(value, {}).get("kind"))
+            if kind in ("door", "gate") and (int(p[1]) != LAY.main(b, q) or
+                                             not LAY.step(LAY.of(b, q), int(p[2]), int(p[3]))):
+                raise none
         if value != B.BLANK and value not in b.openings:
             o = K.spec(b.kind, *ST._style_of(b))["openings"].get(value) if isinstance(value, str) else None
             if o is None:

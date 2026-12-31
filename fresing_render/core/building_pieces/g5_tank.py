@@ -30,7 +30,11 @@ def fit(b, p, put):
             if q.letter == "X" and standard_cover(b):
                 put("g5/cover", q.slot(p.id, i), (*edge[0], 0), S.direction(edge), (q.u0+q.u1)/2, q.z0, q.u1-q.u0, q.z1-q.z0)
     if radius >= 3 and eaves > 2 and not any(w.role in ("joint", "party") for w in p.walls):
-        put("g5/rim", p.id, (cx, cy, 0), (1, 0), round(radius, 3), eaves, n)
+        # At block the body keeps every third vertex. Follow its first
+        # corner after mirroring as well as on an ordinary plot.
+        x, y = p.outline[0]
+        angle = math.atan2(y - cy, x - cx)
+        put("g5/rim", p.id, (cx, cy, 0), (1, 0), round(radius, 3), eaves, n, round(angle, 6))
         put("g5/stair", p.id, (cx, cy, 0), (1, 0), round(radius, 3), eaves, n)
 
 
@@ -51,11 +55,9 @@ def cover(op, x, bottom, width, height):
             m.tube([(u, -.105, h), (u, -.17, h)], .019, DARK, 6, caps=(True, True))
 
 
-def rim(op, r, z, n):
+def rim(op, r, z, n, start=0):
     m = op.shared
     # The generator's diameter is measured across flats.
-    if op.level == BLOCK:
-        n = min(n, 16)
     scale = 1/math.cos(math.pi/n)
 
     def collar(bottom, top, out, look):
@@ -64,7 +66,12 @@ def rim(op, r, z, n):
 
     op.tag("coping")
     if op.level == BLOCK:
-        m.lathe([((r+.045)*scale, z-.45), ((r+.045)*scale, z)], BRIGHT, n=n, caps=(False, False))
+        points = [(math.cos(start + math.tau*i/n), math.sin(start + math.tau*i/n))
+                  for i in range(0, n, 3 if n >= 24 else 1)]
+        for a, b in S.edges(points):
+            m.face([(x * radius, y * radius, h) for (x, y), radius, h in (
+                (a, r*scale+.04, z-.45), (b, r*scale+.04, z-.45),
+                (b, r*scale-.01, z), (a, r*scale-.01, z))], BRIGHT)
         return
     collar(z-.45, z-.09, .055, BRIGHT)
     op.tag("plinth")

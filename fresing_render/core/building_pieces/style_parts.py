@@ -41,7 +41,7 @@ def opening(sh, i, q, words):
         elif run["kind"] == "canopy":
             words["over"] = "none"
         elif run["kind"] == "entrance":
-            words.update(leaves=2, panel="glazed", opens="slide", beside="none")
+            words.update(leaves=max(2, words.get("leaves", 2)), panel="glazed", opens="slide", beside="none")
     if layout.step(sh.layout, q.storey, q.bay):
         words["landing"] = True
 
@@ -187,7 +187,10 @@ def extras(sh, holes):
             sh.tag("canopy" if canopy else "balcony", slot)
             m = Mesh(sh.m.tag)
             if sh.level < LIGHT and h.thin >= 2:
-                m.face([(a, -d, z-.15), (c, -d, z-.15), (c, -d, z), (a, -d, z)], FRAME if canopy else CONCRETE)
+                edge = [(a, -d, z-.15), (c, -d, z-.15), (c, -d, z), (a, -d, z)]
+                m.face(edge, FRAME if canopy else CONCRETE)
+                if h.thin < 4:
+                    m.face([(x, y+.00004, t) for x, y, t in reversed(edge)], FRAME if canopy else CONCRETE)
             else:
                 m.box(a, c, -d, 0, z-.15, z, FRAME if canopy else CONCRETE, skip="b")
             if not canopy and sh.near:

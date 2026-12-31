@@ -11,10 +11,13 @@ from fresing_render.core import building_styles as ST
 def test_bank_and_staff_doors():
     b = G.make("industry", 17, "sheet_depot")
     hall, office = b.parts
-    assert hall.walls[0].rows == ["D-GGGG-X"]
+    assert hall.walls[0].rows == ["D-GGGGgX"]
     assert not hall.walls[1].rows and not hall.walls[3].rows
     assert office.walls[0].rows == ["WWD", "WWW"]
     gates = [g for g in B.openings(b, hall, 0) if g.kind == "gate"]
+    road = gates.pop()
+    assert (road.u1-road.u0, road.z0, road.z1) == pytest.approx((3.8, 0, 4.2))
+    assert office.base == 0
     assert len(gates) == 4
     for g in gates:
         assert (g.u1-g.u0, g.z0, g.z1) == pytest.approx((2.7, 1.25, 4.25))

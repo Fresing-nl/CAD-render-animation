@@ -27,7 +27,8 @@
     "parts": [{"id": "stairs", "side": "left", "at": "front", "w": [4.5, 6], "d": [5.5, 7.5], "more": 1,
                "roofs": {"flat": 1}, "rows": [{"on": ["front", "side", "back"], "put": "C", "over": "*", "at": "middle"},
                 {"on": "front", "rows": "ground", "put": "D", "over": "*", "at": "middle"},
-                {"on": "main", "rows": "upper", "put": "a", "over": "*", "at": "last"}]}],
+                {"on": "main", "rows": "upper", "put": "a", "over": "*", "at": "last"},
+                {"on": "main", "rows": "top", "put": "C", "over": "a", "at": "last"}]}],
     "rows": [
       {"on": "main", "rows": "ground", "put": "GNNN", "over": "*"},
       {"on": "main", "rows": "ground", "put": "D", "over": "G", "at": "first"}

@@ -193,6 +193,9 @@ def place(s, rule):
                 continue
             depth = extra.get("run", s.d) if mode == "step" else s.d
             ring = s.box(i, a, b, depth)
+            # Leave a clear view out through the two glazed returns.
+            if key in ("bay_window", "oriel") and not s.clear(s.box(i, a-.35, b+.35, depth+.15), z, top):
+                continue
             if not s.clear(ring, z, top) or not s.returns_clear(i, ring, z, top):
                 continue
             slots = [o.slot(p.id, i) for o in used]

@@ -365,7 +365,14 @@ def _fitting(m, item, w, d, level):
                 z + (t - z) * j / n,
                 z + (t - z) * (j + 1) / n,
                 ("wall", info["wall"]) if key == "brick_band" else STONE,
+                skip=("d" if j else "") + ("u" if j+1 < n else ""),
             )
+            if j:
+                front = .2 * d * (n-j-1)
+                height = z + (t-z) * j / n
+                m.face([(0, front, height), (0, front+.2*d, height),
+                        (w, front+.2*d, height), (w, front, height)],
+                       ("wall", info["wall"]) if key == "brick_band" else STONE)
     elif key == "corner_stones":
         m.tag += WHAT["corner"]
         n = max(1, round(t / info["block_h"])) if level > LIGHT else max(2, round(t))

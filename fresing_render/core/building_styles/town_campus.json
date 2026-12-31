@@ -10,7 +10,7 @@
   ],
   "openings": {}, "details": {},
   "kinds": {"office": {
-    "layout": {"fins": true, "runs": [{"kind": "entrance", "first": 5, "last": 6, "storey": 0}],
+    "layout": {"fins": true, "lobby": true,
                "corners": {"w": 0.15, "d": 0.08}},
     "plan": {"rect": 7, "L": 3}, "w": [30, 42], "d": 18, "margin": 0, "bay": 3,
     "storeys": [3, 8], "ground_h": 4.5, "h": 3.8, "setback": 10, "plinth": 0.12, "light": 10,
@@ -21,7 +21,7 @@
       "W": {"w": 2.7, "h": 2.55, "sill": 0.45, "depth": 0.12, "leaves": 2,
             "opens": "fixed", "ledge": "none", "frame": 0.06},
       "S": {"glass": "mirror", "w": 2.52, "h": 3.85, "sill": 0.18, "depth": 0.24, "top": 0.28},
-      "D": {"w": 2.5, "h": 3.85, "panel": "glazed", "leaves": 2, "recess": 1.2, "over": "none", "top": 0.32},
+      "D": {"w": 2.5, "h": 3.85, "panel": "glazed", "leaves": 4, "recess": 1.2, "over": "none", "top": 0.32},
       "L": {"head": "flat"}
     },
     "rows": [{"on": "main", "rows": "ground", "put": "S", "over": "W"}]

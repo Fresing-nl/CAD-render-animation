@@ -971,6 +971,9 @@ def _window_things(h, sh, i, o, things, all_, level) -> None:
             h.one(sh, i, "life/flower box", w, which % 2, x=o.x0, z=o.z0 + .1, slot=slot, level=level)
         elif what == "aircon":
             low = o.z0 - .85 if o.q.storey > 0 else max(o.z0 - .85, .32)
+            if i == sh.front and any(r["kind"] in SP.layout.DECKS and r["storey"] == o.q.storey
+                                     and r["first"] <= o.q.bay <= r["last"] for r in sh.runs):
+                low = max(low, sh.floors[o.q.storey] + .1)
             if low > o.z0 - .58:
                 continue
             under = [r for r in sh.blocked[i] if r[0] < o.x0 + .95 and r[1] > o.x0 and r[2] < o.z0 - .3 and r[3] > low - .3]

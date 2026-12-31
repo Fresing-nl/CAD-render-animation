@@ -416,8 +416,11 @@ def _verge(sh, g, a, b, lift, word, N) -> None:
         lip = [rows[0][2], rows[1][2]] + [
             tuple(q[j] + inn[j]*.15 + (lift-.01 if j == 2 else 0) for j in range(3)) for q in reversed(p)]
         m.face(lip if not flip else lip[::-1], RIDGE)
-        f = [rows[0][0], rows[0][1], rows[0][2], (p[0][0] + inn[0] * .15, p[0][1] + inn[1] * .15, p[0][2] + inn[2] * .15 + lift - .01)]
-        m.face(f if not flip else f[::-1], ("ridge", "{roof}"))
+        # Close the return under the projecting nose and at the uphill end.
+        feet = [tuple(q[j] + inn[j]*.15 + (lift-.01 if j == 2 else 0) for j in range(3)) for q in p]
+        for face in ([*rows[0], feet[0]], [feet[1], *reversed(rows[1])],
+                     [feet[0], feet[1], rows[1][0], rows[0][0]]):
+            m.face(face[::-1] if flip else face, RIDGE)
 
 
 def _dot3(a, b):

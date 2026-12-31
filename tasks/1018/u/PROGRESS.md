@@ -1,5 +1,9 @@
 # 1018u – Fifteen building styles in one
 
+31 Dec 12:55 UTC · The repeat check flagged 11 houses out of 1,500, down from 201. All fifteen styles draw at close range. Next I will finish the picture book and the report.
+
+![Porto at three metres, before and after](../../1018_page/u/pt_azulejo-3m.jpg)
+
 31 Dec 12:46 UTC · All six named faults now pass. The gallery reaches its stair and the bins have 48 sides. Before is on the left. Next comes the repeat check on 1,500 southern houses.
 
 ![Gallery and stair](../../1018_page/u/town_gallery-12m.jpg)
