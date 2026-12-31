@@ -27,6 +27,7 @@ task 0781 · claude/ecstatic-heisenberg-k2b3c2 · a8c4d15c11af0702e3d61c9905e32e
 task 1023d · task/1023d-crane-ropes · 26e9964f9b854446df7005ec7a7ffa8a246586e0 · run 52852483161 · queued 31 Dec 01:09
 task 1023e · task/1023e-ships-mended · e7bc73aa77c75c4c0206252ed8bc90042aede72e · run 52855892388 · queued 31 Dec 01:09
 task 1018i · task/1018i-what-houses-grow · 832256fc94d6cb31ba812192551544af9f177fe3 · run 52818124869 · no version · queued 31 Dec 01:10
+task 1018q · task/1018q-house-keeps-changes · 91241b4d54c7f4db806072dd141b78601c0c0778 · run 52856769944 · no version · queued 31 Dec 01:10
 
 ## On the train
 
