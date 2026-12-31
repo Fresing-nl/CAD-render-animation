@@ -2285,21 +2285,22 @@ def test_the_locations_test_starts_with_the_first_starts_own_folders():
 
 
 def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
-    """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once, in the
-    tour's order, and their projects cover every set; Windows leaves all six out as it left the one."""
+    """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once and
+    make every project once (task 0879b: dealt out in turn); Windows leaves all six out as it left the one."""
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import ci_pccheck_lines
     L = _layout()
     ids = [f"tour.make_{k}" for k in range(1, 7)]
     assert all(i in L.lines("F") for i in ids) and "tour.make" not in L.lines("F")
     assert all(i in ci_pccheck_lines.WINDOWS_SKIPS for i in ids) and "tour.make" not in ci_pccheck_lines.WINDOWS_SKIPS
-    from fresing_render.core import pccheck_files        # task 0585d1: the line lives in pccheck/lines/<area>.py
-    src = "\n".join(t for _n, t in pccheck_files.sources(L.CHECKS))
-    assert "TOUR_MAKE_PARTS = 6" in src and 'stops[(k - 1) * len(stops) // n: k * len(stops) // n]' in src
-    stops = [i for i, _ in L.tour_stops()]
-    n = 6
-    parts = [stops[(k - 1) * len(stops) // n: k * len(stops) // n] for k in range(1, n + 1)]
-    assert sum(parts, []) == stops
+    from fresing_render.blender import tour
+    from fresing_render.pccheck import checks  # noqa: F401  (first: it loads the lines in their order)
+    from fresing_render.pccheck.lines import workspaces as W
+    parts = [W._tour_make_part(k) for k in range(1, len(ids) + 1)]
+    assert W.TOUR_MAKE_PARTS == len(ids)
+    assert sorted(f"tour.{st.id}" for mine, _sets in parts for st in mine) == sorted(i for i, _ in L.tour_stops())
+    assert sorted(s for _mine, sets in parts for s in sets) == sorted(tour.SETS)
+    assert all({st.set for st in mine} <= set(sets) for mine, sets in parts)
 
 
 # ------------------------------------------------------- task 0654: every task number, never a second version claim

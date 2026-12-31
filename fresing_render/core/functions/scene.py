@@ -67,6 +67,9 @@ fn(id="scene.vehicles_own", order=1476, title="Save as mine: your own vehicles, 
 fn(id="scene.vehicles_row", order=1477, title="Truck and trailer together: what fits, the bend it needs, one paint, saved as one", short="Truck + trailer",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_hang", guide="truck-and-trailer", tour=("vehicle_row",),
    pccheck=("scene.vehicles_row",), since="0.2.728", workspaces=("offshore", "product", "education", "lifting"))   # task 0884m
+fn(id="scene.vehicles_train", order=1478, title="Trains: put together, at random by use, ready ones, on the rails in one click; wagons in a yard", short="Trains",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_couple", guide="trains", tour=("vehicle_train",),
+   pccheck=("scene.vehicles_train",), since="0.2.742", workspaces=("offshore", "product", "education", "lifting"))   # task 0905g
 fn(id="scene.vehicles_paint", order=1475, title="Vehicle paint: ready paints, a drum's or a tail's own colour, your logo or name", short="Vehicle paint",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_paint", guide="vehicle-paint", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.711", workspaces=("offshore", "product", "education", "lifting"))             # task 0894b
@@ -295,6 +298,16 @@ fn(id="scene.rail_yard", order=1518.36, title="Yard…: a ladder of railway trac
    tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway yard",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 7200, "work out where each turnout of the ladder lies and lay every track"))  # task 0904c
+fn(id="scene.rail_works", order=1518.362, title="Railway bridges, tunnels, retaining walls, drains and stairs: put on a track with one click", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.rail_work_put", guide="railway-bridges",
+   tour=("rail_works",), pccheck=("scene.rail_works",), since="0.2.741", short="Railway bridges",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "model the bridge with its piers and railings, or the portal and the tube, and fit the ground to it"))  # task 0904g
+fn(id="scene.rail_hall", order=1518.364, title="Railway track in a hall or on a quay: inspection pit, wheelset stands, doors, a port crane's rails", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.rail_doors", guide="railway-hall",
+   tour=("rail_works",), pccheck=("scene.rail_works",), since="0.2.741", short="Track in a hall",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "cut the pit into the floor, model its walls, lamps and stairs, the wheels and the doors"))  # task 0904g
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
    tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.667", short="Plants and rocks",

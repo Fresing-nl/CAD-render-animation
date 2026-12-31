@@ -251,6 +251,12 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | drive into the water | #drive-into-sea |
 | how deep can the machine go | #drive-into-sea |
 | wet tracks | #drive-into-sea |
+| cable run | #cable-run |
+| landfall | #cable-run |
+| open pit | #cable-run |
+| smallest bend | #cable-run-tight |
+| the bend is too tight for my cable guide | #cable-run-tight |
+| turn on the spot | #cable-run-tight |
 | dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
@@ -273,6 +279,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | car, truck, lorry, van, trailer | #add-vehicles |
 | side door, truck door, truck window, serving hatch, awning, market truck, sliding door of a truck | #truck-doors |
 | put a trailer behind my truck, how wide a road does a truck with a trailer need, truck with a trailer, truck and trailer, semi-trailer truck, articulated lorry, artic, tractor unit, change the trailer, hang a trailer on, combination, turning circle of a truck, oplegger, vrachtwagen met oplegger, Sattelzug, Auflieger | #truck-and-trailer |
+| put a train together, make a goods train, add a wagon to a train, random train, container train, ready-made train, put a train on the track, locomotive with wagons, railway wagons in a yard, freight train, passenger train, trein samenstellen, goederentrein, wagons, Zug zusammenstellen, Güterzug, Rangierbahnhof | #trains |
 | save my own truck, my own vehicle, keep a vehicle, save as mine, vehicle library, ready-made truck, frvehicle | #own-vehicles |
 | traffic, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
 | why is the sand wet, wet sand, surf, breaking waves, breakers, swash, wash, waves on the shore, waves run up, branding, nat zand, golven op het strand | #beach-waves |

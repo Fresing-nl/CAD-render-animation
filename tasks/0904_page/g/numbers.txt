@@ -1,0 +1,8 @@
+What | two tracks | with a tunnel and a lattice bridge
+Moving one part, in the 3D view's update | 60 ms | 62 ms
+One small test picture (192 × 108) | 2.6 s | 2.7 s
+Memory | 2.4 GB | 2.5 GB
+Putting the tunnel on the track | – | 0.5 s
+Putting the bridge on the track | – | 0.7 s
+Another look for the bridge | – | 0.4 s
+Moving one end of the bridge | – | 0.6 s

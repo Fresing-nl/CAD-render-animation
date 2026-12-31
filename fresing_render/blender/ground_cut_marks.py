@@ -30,6 +30,69 @@ BIT = 0.4                             # m: how wide a piece of a plate is, at mo
 OUT = 0.03                            # m: the marks stand this far in front of what they lie on
 
 
+def _lies(b, r, gi, s, near) -> tuple:
+    """(is it in the ground there, the ground's height over it, the height of its top) for the thing at metres ``s`` of the line: its mesh
+    cut by the upright plane across the line. Every corner of that section is where an edge of the mesh goes through the plane, so
+    the highest one is its top: no ray that can miss a thin cable or start inside a shallow one. What comes up through
+    the ground has no top in it: a tool or a guide is read at its foot, a cable the app made not at all."""
+    thing = b.info(gi["Thing"])
+    move = thing.outputs["Transform"]
+    real = b.new("GeometryNodeRealizeInstances")
+    b.links.new(thing.outputs["Geometry"], real.inputs[0])
+    ends = b.new("GeometryNodeInputMeshEdgeVertices")
+    p, q = (b.moved(ends.outputs[f"Position {i}"], move) for i in (1, 2))
+    middle, ahead, side = r.at(near, s, 0.0), near[1], near[2]         # (both ways are level: heights fall out)
+    a, c = (b.vec("DOT_PRODUCT", b.vec("SUBTRACT", v, middle), ahead) for v in (p, q))
+    cut = b.new("GeometryNodeMeshToPoints")
+    cut.mode = "EDGES"
+    b.links.new(real.outputs[0], cut.inputs["Mesh"])
+    b.put(cut.inputs["Selection"], b.math("ABSOLUTE", b.math("SUBTRACT", b.less(a, 0.0), b.less(c, 0.0))))
+    b.put(cut.inputs["Position"], b.vec("ADD", p, b.vec("SCALE", b.vec("SUBTRACT", q, p), scale=b.math("DIVIDE", a, b.math("SUBTRACT", a, c)))))
+    at = b.new("GeometryNodeInputPosition").outputs[0]
+    own, u, _near = r.su(at)
+    ground = r.ground(s, u)
+    _x, _y, z = b.parts(at)
+    off = b.math("MAXIMUM", b.more(b.math("ABSOLUTE", b.math("SUBTRACT", own, s)), 0.5),    # (another leg of the way: not this place)
+                 b.math("MAXIMUM", b.more(b.math("ABSOLUTE", u), G.BESIDE), b.more(z, ground)))
+    few = b.new("GeometryNodeDeleteGeometry")
+    b.links.new(cut.outputs[0], few.inputs["Geometry"])
+    b.put(few.inputs["Selection"], off)
+    size = b.new("GeometryNodeAttributeDomainSize")
+    size.component = "POINTCLOUD"
+    b.links.new(few.outputs[0], size.inputs[0])
+
+    def read(value, out, where=None):
+        n = b.new("GeometryNodeAttributeStatistic")
+        b.links.new(few.outputs[0], n.inputs["Geometry"])
+        if where is not None:
+            b.put(n.inputs["Selection"], where)
+        b.put(n.inputs["Attribute"], value)
+        return n.outputs[out]
+    down = b.math("SUBTRACT", ground, z)
+    least, most = read(down, "Min"), read(down, "Max")
+    u_top = read(u, "Mean", b.less(down, b.math("ADD", least, 1e-4)))
+    u_foot = read(u, "Mean", b.more(down, b.math("SUBTRACT", most, 1e-4)))
+    # does it come up through the ground there? A look across, just over the ground
+    wide = 4.0
+    left, right = (b.xyz(*b.parts(r.at(near, s, v))[:2], b.math("ADD", r.ground(s, v), 0.005))
+                   for v in (b.math("SUBTRACT", u_top, wide), b.math("ADD", u_top, wide)))
+    across = b.vec("SUBTRACT", right, left)
+    ray = b.new("GeometryNodeRaycast")
+    inv = b.new("FunctionNodeInvertMatrix")
+    b.links.new(move, inv.inputs[0])
+    b.links.new(real.outputs[0], ray.inputs["Target Geometry"])
+    b.put(ray.inputs["Source Position"], b.moved(left, inv.outputs[0]))
+    turn = b.new("FunctionNodeTransformDirection")
+    b.links.new(across, turn.inputs[0])
+    b.links.new(inv.outputs[0], turn.inputs[1])
+    b.links.new(turn.outputs[0], ray.inputs["Ray Direction"])
+    b.put(ray.inputs["Ray Length"], b.vec("LENGTH", turn.outputs[0]))
+    through = ray.outputs["Is Hit"]
+    over = r.ground(s, b.pick(through, u_top, u_foot))
+    there = b.math("MULTIPLY", b.more(size.outputs["Point Count"], 0.5), b.math("SUBTRACT", 1.0, b.math("MULTIPLY", through, gi["Lies Loose"])))
+    return there, over, b.math("SUBTRACT", over, b.pick(through, least, most))
+
+
 def _nodes(b, gi):
     """``gm_p`` of a point = (metres to the reader's right, how far down, metres up), ``gm_k`` STAFF: down in metres from the
     ground there; DEPTH: down as a share 0 … 1 of the dimension line; WATER: down from the water's level; ``gm_u``: which lies
@@ -77,22 +140,11 @@ def _nodes(b, gi):
     far = b.math("ADD", share_a, b.math("DIVIDE", gi["Water Reach"], long_))       # (the end of the water's word)
     no_water = b.math("MULTIPLY", b.less(long_, b.math("MULTIPLY", gi["Length"], 0.99)),
                       b.math("MAXIMUM", b.less(far, 0.0), b.more(far, 1.0)))
-    ground_a, ground_b = r.ground(s_a, u), r.ground(s_b, u)
-    # how deep the thing lies there: a look straight down onto it
-    thing = b.info(gi["Thing"])
-    inv = b.new("FunctionNodeInvertMatrix")
-    b.links.new(thing.outputs["Transform"], inv.inputs[0])
-    x, y, _z = b.parts(r.at(near_b, s_b, gi["Thing Beside"]))
-    ray = b.new("GeometryNodeRaycast")
-    b.links.new(thing.outputs["Geometry"], ray.inputs["Target Geometry"])
-    b.put(ray.inputs["Source Position"], b.moved(b.xyz(x, y, b.math("SUBTRACT", ground_b, 0.05)), inv.outputs[0]))
-    down = b.new("FunctionNodeTransformDirection")
-    b.put(down.inputs[0], (0.0, 0.0, -1.0))
-    b.links.new(inv.outputs[0], down.inputs[1])
-    b.links.new(down.outputs[0], ray.inputs["Ray Direction"])
-    b.put(ray.inputs["Ray Length"], 200.0)
-    _x, _y, hit = b.parts(b.moved(ray.outputs["Hit Position"], thing.outputs["Transform"]))
-    low = b.pick(gi["To Thing"], r.row("gc_dug", s_b), b.pick(ray.outputs["Is Hit"], 1e5, hit))
+    ground_a = r.ground(s_a, u)
+    # how deep the thing lies there, wherever it lies across the slot; the ground is the one right over it
+    there, over_it, top_it = _lies(b, r, gi, s_b, near_b)
+    ground_b = b.pick(gi["To Thing"], r.ground(s_b, 0.0), over_it)
+    low = b.pick(gi["To Thing"], r.row("gc_dug", s_b), b.pick(there, 1e5, top_it))
     deep = b.math("SUBTRACT", ground_b, low)
 
     p, k, over = b.named("gm_p", "FLOAT_VECTOR"), b.named("gm_k"), b.named("gm_u")
@@ -195,7 +247,7 @@ def _nodes(b, gi):
 def group():
     return D._group("FR ground cut marks", (
         ("Line", "Object"), ("Ledge", "Float"), ("Length", "Float"), ("Staff At", "Float"), ("Water Beside", "Float"), ("Water Reach", "Float"), ("Water", "Float"), ("Dimension", "Bool"), ("Dimension At", "Float"),
-        ("Scale Left", "Float"), ("Scale Right", "Float"), ("Number Left", "Float"), ("Number Right", "Float"), ("Thing", "Object"), ("To Thing", "Bool"), ("Thing Beside", "Float"),
+        ("Scale Left", "Float"), ("Scale Right", "Float"), ("Number Left", "Float"), ("Number Right", "Float"), ("Thing", "Object"), ("To Thing", "Bool"), ("Lies Loose", "Bool"),
         ("Size", "Float"), ("Unit", "Float"), ("Decimals", "Int"), ("Before", "String"), ("Word", "String"),
         ("Font", "Font"), ("Text", "Material"), ("Behind", "Material"), ("Plate", "Bool"), ("Edge", "Bool"), ("Bold", "Bool")), _nodes)
 
@@ -298,6 +350,17 @@ def unit(scene) -> tuple:
         return 1.0 / float(u.scale), str(u.word)
     except Exception:  # noqa: BLE001 – a mark without a unit's own word is still a mark
         return 1.0, "m"
+
+
+def unit_changed(scene) -> bool:
+    """The user's unit for distances is another one: the marks are written in it. (Nothing is worked out again.)"""
+    from . import ground_cut as C
+    ob = C.part(scene, C.MARKS, new=False) if C.wanted(scene) else None
+    m = ob.modifiers.get(D.MOD) if ob is not None else None
+    if m is None or ob.data.get("fr_cut_unit") == unit(scene)[1]:
+        return False
+    C.changed(scene, solve_again=False)
+    return True
 
 
 def things(scene):
@@ -484,13 +547,9 @@ def write(scene, p, line, back: float, ledge: float, deep: float, face, wet: flo
         widest = pen.measure(before + "".join("8" if c.isdigit() else c for c in f"{deep / per:.2f}") + f" {word}")
         ob.data["fr_cut_number"] = (0.75 + 2 * 0.32) * size + widest
         f.write(ob.data, mats)
+        ob.data["fr_cut_unit"] = word
         ob.data["fr_cut_key"] = key
     thing = things(scene)
-    beside = back + 0.5 * ledge
-    if thing is not None:
-        mine = [q for q in getattr(p, "found", ()) if q[3] == soil.shown_name(thing)]
-        if mine:
-            beside = 0.5 * (mine[0][0] + mine[0][1])
     # the scale's end of the opening: the left or the right of the picture, whichever way the machine goes
     q = p.line.at(np.array([p.about, p.about + 1.0, p.about]), np.array([0.0, 0.0, 1.0]))
     along, near = q[1] - q[0], q[2] - q[0]
@@ -514,7 +573,7 @@ def write(scene, p, line, back: float, ledge: float, deep: float, face, wet: flo
         "Water": float(wet) if water else 0.0, "Dimension": bool(s.mark),
         "Dimension At": share(float(s.mark_at)),
         "Scale Left": a_left + 0.3 * size, "Scale Right": a_right + 0.3 * size, "Number Left": 0.85 * size,
-        "Number Right": float(ob.data["fr_cut_number"]), "Thing": thing, "To Thing": thing is not None, "Thing Beside": float(beside),
+        "Number Right": float(ob.data["fr_cut_number"]), "Thing": thing, "To Thing": thing is not None, "Lies Loose": thing is not None and C.build.model_root_of(thing) is None,
         "Size": float(size), "Unit": per, "Decimals": 2, "Before": before, "Word": f" {word}",
         "Font": font, "Text": mats[TEXT], "Behind": mats[BEHIND], "Plate": s.plate == "PLATE", "Edge": s.plate == "OUTLINE",
         "Bold": bool(s.bold)})

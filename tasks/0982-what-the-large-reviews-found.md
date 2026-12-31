@@ -174,6 +174,38 @@ the safety copy `kept`).
 **b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. **Also** `tasks/0998/b/REVIEW-2nd.md` **1**: only the earlier pictures this job and this range need go to the server. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
 **Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
 
+## 0988 – Report
+
+Reproduced 0977h 1–10 on `200ee0c55`. The demo now builds in a fresh directory, including its log and result. Open finds the newest finished copy. Older builds use disk space until you remove them. Cancel during a retry reaches the active build. Lesson saves and automatic client exports avoid existing files, including the page's zip and working model. The hub asks before dropping edits and a failed Go leaves the stop alone. Stop, leaving and exit only take out renders added by lesson actions.
+
+The three cameras, Film name, flight, cut, return and queued Draft are checked. The client lesson reads captions and labels from the exported Film. The mill checks the actual cutter and stock. Place checks +1000 mm before the turn changes the origin, then +90°. Do it for me holds and releases again at 511. A missing demo is skipped in the PC check. Both panel links, the lesson count and the four guide pages were corrected.
+
+Two extra files were needed. `blender/tour_sets/film.py` starts the sample with the same cameras as its lesson. `tools/ui_test_demo_kits.py` follows the active build and checks that cancelling keeps the earlier demo. Neither was assigned to a running task.
+
+Linux, headless Blender 5.2.3. All 49 task tests passed. All 34 lessons ran with Do it for me. For the 215 cards we tried an unrelated action and another card's mark before the correct action, or a group without a model for the automatic imports. Ten neighboring files per lesson stayed byte for byte the same. The specific wrong choices above were tried separately. This does not cover every possible mistake or screen click.
+
+The wider lesson, learning, practice, function and tour selection passed 140 of 141 in the process started before the placement fix. Both placement tests passed in a fresh process. Demo, cancel and kit tests passed 68 of 69 before the retry fix. All four build, cancel and failure checks passed on rerun. Both demo copies reopened in Blender. Seven tour stops, Go and the mill check passed, as did the queue cleanup tests, six guide checks, guide build and local precheck.
+
+One `[full run]` requested on `task/0988-lessons-cost-nothing`. The cloud checkout allows Git but blocks the GitHub API, so the Actions verdict is unverified. No local Windows or graphical Blender 5.2.3 run. The installed desktop Blender is 4.3.2. No queue or merge.
+
+Codex GPT-6. The brief assigned GPT-6.3 Astra · Medium. The exact picker label and runtime effort were unavailable. Medium was adequate for these fixes. No subagents.
+
+### 0988 follow-up after run 52588802017
+
+Making the same kit again replaces its unstarted films across build folders. Started and finished jobs stay. Reopening a previously handed-in copy leaves the new film alone. This required the shared hand-in code in `core/queue_store.py`.
+
+The automatic tour builds the hub only. Its Linux test driver now makes a small vessel demo in a separate home folder for the piece that checks it. A missing demo on a user's PC still counts as skipped. The card already passes the new hub's path. The UI test now confirms leaving the edited Materials sample and checks the exact file from the card. Regenerated the function and tour lists with both split tests' `--write` commands.
+
+Linux, headless Blender 5.2.3. The demo build followed by the hub build and tour.demo passed with 33 joints and 59 seconds. 37 focused tests passed, including both lists, kit films, queue storage and missing-demo handling. Local precheck passed. The graphical tests and Windows still need the full run. No merge or queue.
+
+### 0988 – Midday follow-up after the train returned the branch
+
+Continued from d4193e0df and merged main 13a2fd9ab. Reproduced the step 12 failure in lay_film. In 0987a (d715284cd), Hide part names began stripping Film captions and labels too. Do it for me now includes names for this sample export and restores the setting even on failure. The card and guide explain the manual choice. The exporter is unchanged. The lesson still checks both items in the actual page.
+
+Linux, headless Blender 5.2.3. Five focused tests passed, including the returned case and failures with either privacy setting. The first PC check could not write to the read-only home. With a writable home, app.lesson_lay_film passed all 12 steps in 30.5 s and ticked the practice path. Ten guide source tests and local precheck passed.
+
+One new [full run] requested at a8b10a276. This workspace allows Git but blocks the Actions API, so the remote verdict is unverified. Only the task branch was pushed. Codex GPT-6, exact picker and effort unavailable. The assigned Medium level was adequate. No subagents.
+
 ## Report 0984a – the program that is written
 
 Reproduced all six on 200ee0c55. Both approaches reached Z11 at rapid, including the 2 mm allowance case. The new programs approach at feed and keep every rapid above even the raw block. The reader checks the rounded moves before writing. A selected holder is checked at its widest radius against a conservative stock grid across tools. Only fully swept cells count as cleared. A short T2 holder failed on intact stock and passed after T1 cleared it. This can refuse a tight but possible cut. Start with the tip clear. Check the actual machine, spindle, clamps, changer and program in the control’s simulation first.
@@ -228,3 +260,118 @@ Merged main da0128772. Both the size check and the preview use the turned pieces
 Repeated the lead's logo case. Repainting replaced the 60 × 33 picture with 573 × 281 lettering. Change now reuses the picture packed on that vehicle while the kit stays the same. Tested save, reopen, repaint, change axles and explicitly select two files with the same kit name. The chosen pictures came back at 101 and 60 px. Ten distinct local tests passed, including both bus instances, the page preview and train logos. Guide and local precheck passed.
 
 One post-merge full run [52666708140](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666708140) on defa1c788. 157 jobs passed. The only test failure was [r44](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666708140/job/162990156010), the unrelated lifting-gear canvas timing at 190 nodes (157.6 ms, limit 150 ms). The verdict failed with it. GitHub refused the single-job retry and returned HTTP 403 for Re-run failed jobs. The lead needs to retry r44 on this run before queueing.
+
+### 0987b – The queue keeps what was queued
+
+Started at 1000h, b57a02e31. GPT-6 Codex, requested GPT-6.3 Astra · Medium. The exact picker
+settings are unavailable. Medium suited the brief. No subagents.
+
+- Repeated all six of 0977f. The two pictures both used 85 mm and both paints came out blue.
+  After saving and reopening the queue copy, the renderer now sees 35 and 85 mm and the red and
+  blue shaders in order, also for paint on a built film. The ordinary camera stays editable. The
+  queue removes its hidden copy with the job. Zooming from 35 to 120 mm now measures again.
+- The 72 frames at 6–9 s still counted after shortening a 10 s film. Tried 2 s and 8 s. Neither
+  the film nor its Time test will render a shortened substitute. The row tells you to choose
+  the piece again, even with a time still in the cache.
+- Lift disappeared at frame 13 though it was on screen through 36. We now cut the finished
+  caption times to the piece. A one-frame Time test missed Boom and could also miss a caption.
+  Both now appear. The row warns when PNG frames leave labels and weld symbols out.
+- 0977a. The 11-frame piece visited all 500 frames for labels. Now it visits 51–61 at their
+  original times. The closed ground at frame 1 already worked. A real queue render now checks
+  the still against the first and last film pictures. The slide instructions already say to
+  Shift+click the moving subassemblies and avoid the top row in 060-cables.md.
+- 0998b 4. At frame 266 the changed trolley route went through silently. The saved view now
+  remembers a digest of its film's drive steps. A change warns in progress and on the row.
+  The drive can still move the part. Older views have no digest to compare.
+- Other files needed were quick_look.py, which shared the caption and label calculations,
+  and the queue and Time test guides (120-queue.md and 150-queue-time-test.md) for what the
+  user sees. The compatibility inventory records the derived drive check. No version change.
+
+**30 Dec.** The 12 new regression cases failed before their fixes. The wider queue, film,
+Quick look, label and video checks passed locally (114 in the largest group). Run 52665946870
+also exercised the original 1000h panel and failed in renderserver. Merged the corrected
+1000h at 3e7db330e. The other failure was in the simulated PNG renderer for pacing. Repeated
+all four failures locally. The fixture has no add-on settings and now supplies the answer
+that there are no labels. The nine pacing checks and both label cases then passed.
+
+Linux, bpy 5.2.3 CPU. After the merge, 33 queue, ground, compatibility and panel checks passed.
+Precheck and all 24 guide checks passed, including Chromium with the HTML loaded in memory.
+No missing tooltips. No local Windows or GPU check. One replacement full run authorized after
+the failed checkpoint.
+
+**Run 52669209052 on 252c0848f.** The panel and pacing checks passed. 157 jobs passed.
+GitHub stopped Linux test suite 49 after 19 minutes and cancelled the run. Ran all 32 files
+locally in separate processes. 595 cases passed. Two undo tests for loops and deck cranes
+skipped because the local standalone Blender is 4.3.2 and only the Python module is 5.2.3.
+GitHub refused the job retry with HTTP 403. The lead needs to retry
+[only suite 49 and its verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52669209052/job/163001856799).
+
+## Report 0990b – every picture before deletion
+
+**Repeated before the fix.** Started at d63cecd9d with 0966 (7f43d834a) merged as directed. The regression
+tests failed there. With the range note gone, the queue said Saved with no frames (0975b 9). With frame 1
+unreadable on the server and frame 6 in its place here, the six-frame Blender crane also said Saved (10).
+A directory in place of a PNG and an edit of the same size both fooled the old checks. Restart after a full
+disk lost the first job's remaining frames when the second finished (11). Receiving a stamp removed 9876
+even through a folder link (3). Both extra spellings of img0002.png went along (12), as did frame 765 from
+the superseded folder for a request for 1–2 (0998b 1).
+
+**What changed.** The PC reads the results back and returns their names and SHA-256 checksums together.
+The server checks the settled run against them, saves the receipt before deletion and checks any leftovers
+again after a restart. A bare delete, age, a missing list and a newer run cannot authorize deletion.
+The PC remembers a failed delivery across restarts. A late mismatch also clears the Saved fallback the panel
+reads. The old random test exposed a timing gap between listing a film and listing its files. We now take
+one snapshot and test the exact ordering that failed.
+
+Only the rendering card knows the built film's range. It asks for missing numbers after checking the film.
+The PC checks the stamp and any previous receipt, skips links and sends each matching frame once. If the PC
+is away the card goes on rendering after eight seconds without a delivery. Conflicting pictures stay under
+Earlier files, with the path in the job. A numbered texture now keeps Blender's padding.
+
+**Use together.** Update both PC and server. An unconfirmed run can now use space beyond seven days.
+The guide and both copies of COMPANY-USE.md needed the new retention and transfer rules. No other app files
+outside the brief changed. No subagents. Codex GPT-6. The requested GPT-6.3 Astra · High fits the risk of
+losing pictures across two processes. The exact picker variant and effort were unavailable.
+
+**Checks.** All 261 render server, panel and notice cases passed across the area run and focused reruns,
+including the six-frame crane, the original 100 random faults and the new 100 interrupted films. In the new
+test each film loses the sender or receiver at a seeded instant. Fifty get a full PC disk and fifty an unreadable
+server picture. On the last run 42 arrived complete with the expected bytes and video. The server kept the
+other 58 with the reason in the job (33 full disks, 25 unreadable pictures). The test now waits for the
+published run, since the server renames its temporary folder. A separate failing test caught a change of
+project while sending earlier frames. The PC now checks the stamp again before each upload.
+
+The guide, About and library tests passed (74). Built the guide and checked it in headless Chromium using
+the generated HTML in memory because this computer blocks local file URLs. The guide still warns about its
+size and one search ranking. Tested on Linux with Blender 5.2.3 on CPU. Windows and GPU were not tried here.
+The stamp check and local full precheck passed. This environment permits Git access to the repository but
+blocks the GitHub API, including the release list and Actions results. One `[full run]` requested on
+`task/0990b-server-every-picture`. Lead to check that run is green before queueing.
+
+## Report 0982 – checks for the lift on the sheet
+
+Started from main d63cecd9d with 0858e (16ac832ad). Reproduced all seven before the fix. The table covers both missing-limit cases separately. It reads the panel rows, live checks, bar, film status, gear window and list where present, drawing moments, PDF inputs and the written HTML sheet.
+
+1. Heavy now gets its own 309% red at the pose shown. The saved 18% belongs to the other box. Changing crane, load or path greys the old rows and removes their numbers and jump targets.
+2. The hang remembers the resolved library items. A shackle changed from 8.5 to 1 t under the same name invalidates the old 29%. Hang again gives 143% red.
+3. The centre travels with the load. Moving it on the load expires the old 60% and 79%. Hang again gives 109% red. Both changes survived save and reopen.
+4. The 0.70 m slings cannot reach. The 1.6 t link still shows 125% red.
+5. The missing master link or shackle limit is named. The 45% and 29% green disappeared.
+6. Simulated older saved rows with 43% green. The panel now says older rules and shows grey. The film drops the old moments. Updated the 0962 rules fixture and 0930b test because stale amber and red also lose their colours.
+7. Landing motion keys on obstacles and parents count in the existing scene pass. The sinking bed invalidates the path even at frame 1. Checking again finds 0.60 m above the bed.
+
+Linux, Blender 5.2.3 as a Python module, AMD EPYC 9V74, four CPUs. AT-40 beside 600 parts, 80 distinct, ground drawing on, 6.98 → 4.68 ms per drag step, off 4.39 → 2.21 ms. Zero scene passes during motion in both. Single runs with differing cache warmth, no claim of a speed-up. 138 distinct local checks passed across the lifting, gear and drawing groups, including the reopen test rerun with matching code in both processes. Guide built. Precheck passed without the GitHub release lookup. One [full run] requested with the branch push. No Windows run locally or physical lift test. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker and effort unavailable. High suits the risk. No subagents.
+
+### Follow-up on 30 December
+
+I checked run 52634700901 against the lead's answers. Three failures belonged to this change. The library folder test is tracked by 1008.
+
+- Reproduced Off grey with Active green in the three-crane example. Both the example and the Equipment button now select the one load hanging from that crane. With no unique hung load the user's load choice stays. The example restores both selections even if a check fails. The PC check and a saved and reopened tour measured Off ±1.76 m, Passive ±0.32 m and Active ±0.13 m.
+- Updated the empty box test and its explanation. The key has twelve entries, including the resolved inputs and the rules. An old hang needs a fresh check.
+- Reproduced the 1.10 m false gap on the copied deck. The landing stamp was counting the crane's own motion twice, once before the film flag and swing were set. The crane's keys stay in the crane check. A second test cleared the landing cache with the beam already on the deck. A ray through the scene could skip a touching face, so lifting_landing now asks the placed meshes directly. The original 0962 test is unchanged. The new test sees the deck under the beam and then reports a real 0.40 m gap when the deck drops.
+
+On Linux with Blender 5.2.3 the 28 selected lifting, gear and reopen tests passed, as did the tour's ship_checks, the PC check and the three landing cases including the forced lookup. The guide built. After the reset I saved the work on the branch with CI skipped as requested, then requested one repair run for all three fixes together.
+
+### 0982 in the 0999a branch after 1000i
+
+The copied deck and 4 m slot passed together. A bed lowered by a shape key now expires the path. Check again gives the 0.60 m gap in red. On the final code the 600-part drag test recorded zero scene passes during motion. The combined [run 52764961049](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52764961049) passed after the Linux suite 40 timeout and retry. See [0999a and 0982 together](0999-overloads-that-stay-green.md#0999a-and-0982-together-after-1000i) for the measurements and the sea chart fix. Only the 0999a branch was pushed.

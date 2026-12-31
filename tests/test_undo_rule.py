@@ -77,6 +77,7 @@ EXCEPTIONS: dict[str, str] = {
     "copy": "It writes a file outside the project. With a value being tried, the old value stands in the project while "
             "the file is written and the try stands again before it ends: nothing is changed (task 0835h)",
     "copy_key": "It presses Copy: see there (task 0835h)",
+    "queue_again": "Retry with waiting jobs calls queue_start for its film checks. Only the queue row changes here (1000h)",
     "queue_start": "It looks at the waiting films first and hands over to fresing.film_check, which has its own step; "
                    "the button is pressed again after it, at the top (task 0852h)",
     "queue_start_later": "It hands the waiting films over to fresing.film_check, as queue_start (task 0852h)",
@@ -166,7 +167,7 @@ EXCEPTIONS: dict[str, str] = {
 }
 EXCEPTIONS.update(dict.fromkeys(
     ("veh_back", "veh_lock", "veh_lock_group", "veh_logo_file", "veh_over", "veh_own_bring", "veh_own_copy", "veh_own_delete", "veh_own_rename",
-     "veh_hang", "veh_hold", "veh_one_paint", "veh_row", "veh_take_off", "veh_paint", "veh_pick", "veh_put", "veh_random", "veh_save", "veh_set", "veh_show", "veh_wish", "veh_word"),
+     "veh_alike", "veh_cars", "veh_couple", "veh_hang", "veh_hold", "veh_one_paint", "veh_row", "veh_turn", "veh_uncouple", "veh_take_off", "veh_paint", "veh_pick", "veh_put", "veh_random", "veh_save", "veh_set", "veh_show", "veh_wish", "veh_word"),
     "Task 0883m: the vehicle page changes no project; for its pictures the letters and the brand kit's logo are read for a moment and removed again in the same "
     "call: the project is left as its last undo step says"))
 

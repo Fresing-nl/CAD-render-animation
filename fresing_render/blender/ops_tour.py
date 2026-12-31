@@ -232,7 +232,7 @@ class FRESING_OT_tour_open(bpy.types.Operator):
     test: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, default=False)      # task 0447: opened by the tester's entry
 
     def invoke(self, context, event):
-        if bpy.data.is_dirty and not tour.is_tour(context.scene):
+        if bpy.data.is_dirty:
             return context.window_manager.invoke_confirm(
                 self, event, title="Open the Learning hub?", confirm_text="Open",
                 message="This project has changes that are not saved: they are lost. Open the Learning hub anyway?")
@@ -315,6 +315,23 @@ def _find_update(wm, context):
         pick(context, st.id)
 
 
+def open_sample(path, st, report):
+    """Leave no deferred Go after a failed open. On screen, _after_load schedules the setup."""
+    if st is not None:
+        _PENDING["stop"] = st.id
+    try:
+        result = bpy.ops.wm.open_mainfile(filepath=path)
+    except RuntimeError as exc:
+        _PENDING.pop("stop", None)
+        report({"ERROR"}, str(exc))
+        return {"CANCELLED"}
+    if result != {"FINISHED"} or bpy.app.background:
+        _PENDING.pop("stop", None)
+    if result == {"FINISHED"} and bpy.app.background and st is not None:
+        pick(bpy.context, st.id)
+    return result
+
+
 class FRESING_OT_tour_go(bpy.types.Operator):
     """Set this stop up: opens its project if needed, its saved scene and camera, builds and plays its animation,
     selects its part and looks through the camera. Then look and press OK or Problem"""
@@ -325,26 +342,32 @@ class FRESING_OT_tour_go(bpy.types.Operator):
 
     stop: StringProperty(options={"HIDDEN"})
 
+    def invoke(self, context, event):
+        st = tour.find(self.stop)
+        folder, version = tour.tour_of_file(context.scene)
+        if st and folder and bpy.data.is_dirty:
+            path = tour.set_path(folder, version, st.set)
+            if os.path.normcase(os.path.abspath(bpy.data.filepath)) != os.path.normcase(path):
+                return context.window_manager.invoke_confirm(
+                    self, event, title="Open another sample?", confirm_text="Go",
+                    message="Unsaved changes will be lost. Cancel and save a copy to keep them.")
+        return self.execute(context)
+
     def execute(self, context):
         st = tour.find(self.stop)
         folder, version = tour.tour_of_file(context.scene)
         if st is None or not folder:
             self.report({"ERROR"}, "Open the Learning hub first (Fresing > Open the Learning hub)")
             return {"CANCELLED"}
-        data = tour.load_results(folder, version)
-        data["current"] = st.id
-        tour.save_results(folder, version, data)
-        _show_number(context, st.number)
         path = tour.set_path(folder, version, st.set)
         if os.path.normcase(os.path.abspath(bpy.data.filepath)) != os.path.normcase(path):
             if not os.path.isfile(path):
                 self.report({"ERROR"}, f"'{os.path.basename(path)}' is missing: make the Learning hub again")
                 return {"CANCELLED"}
-            _PENDING["stop"] = st.id
             if context.screen and context.screen.is_animation_playing:
                 bpy.ops.screen.animation_cancel(restore_frame=False)
-            bpy.ops.wm.open_mainfile(filepath=path)
-            return {"FINISHED"}          # the stop is set up after loading (_after_load)
+            return open_sample(path, st, self.report)
+        pick(context, st.id)
         warnings = tour.apply(st, context.scene)
         made = ""
         if st.makes:                                  # task 0521 (T2): the stop's file is made by Go (5–40 s)

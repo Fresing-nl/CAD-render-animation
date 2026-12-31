@@ -561,6 +561,9 @@
 "machines.vehicle_tyres",
 "machines.vehicles",
 "make.parts_list",
+"motion.cable_run",
+"motion.cable_run_film",
+"motion.cable_run_tight",
 "motion.drive",
 "motion.drive_blur",
 "motion.drive_device",
@@ -947,6 +950,9 @@
 "machines.waycover_two",
 "make.instructions",
 "make.parts_list",
+"motion.cable_run",
+"motion.cable_run_film",
+"motion.cable_run_tight",
 "motion.drive",
 "motion.drive_device",
 "motion.drive_live",
@@ -1103,6 +1109,9 @@
 "learn.window",
 "looks.light_look",
 "make.parts_list",
+"motion.cable_run",
+"motion.cable_run_film",
+"motion.cable_run_tight",
 "motion.drive",
 "motion.drive_blur",
 "motion.drive_device",
@@ -6747,6 +6756,35 @@
 "short": "Truck + trailer"
 },
 {
+"id": "scene.vehicles_train",
+"title": "Trains: put together, at random by use, ready ones, on the rails in one click; wagons in a yard",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_couple",
+"text": "",
+"prop": "",
+"guide": "trains",
+"tour": [
+"vehicle_train"
+],
+"pccheck": [
+"scene.vehicles_train"
+],
+"lesson": "",
+"since": "0.2.742",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Trains"
+},
+{
 "id": "animation.people",
 "title": "People walk, carry and meet",
 "family": "animation",
@@ -8517,6 +8555,74 @@
 ],
 "headline": false,
 "short": "Railway yard"
+},
+{
+"id": "scene.rail_works",
+"title": "Railway bridges, tunnels, retaining walls, drains and stairs: put on a track with one click",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_work_put",
+"text": "",
+"prop": "",
+"guide": "railway-bridges",
+"tour": [
+"rail_works"
+],
+"pccheck": [
+"scene.rail_works"
+],
+"lesson": "",
+"since": "0.2.741",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"model the bridge with its piers and railings, or the portal and the tube, and fit the ground to it"
+],
+"headline": false,
+"short": "Railway bridges"
+},
+{
+"id": "scene.rail_hall",
+"title": "Railway track in a hall or on a quay: inspection pit, wheelset stands, doors, a port crane's rails",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_doors",
+"text": "",
+"prop": "",
+"guide": "railway-hall",
+"tour": [
+"rail_works"
+],
+"pccheck": [
+"scene.rail_works"
+],
+"lesson": "",
+"since": "0.2.741",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"cut the pit into the floor, model its walls, lamps and stairs, the wheels and the doors"
+],
+"headline": false,
+"short": "Track in a hall"
 },
 {
 "id": "scene.moving_water",
@@ -10589,7 +10695,8 @@
 "prop": "",
 "guide": "web3d",
 "tour": [
-"web3d"
+"web3d",
+"travel_check"
 ],
 "pccheck": [
 "web3d.export",
@@ -11991,7 +12098,8 @@
 "guide": "drive-path",
 "tour": [
 "drive",
-"drive_dots"
+"drive_dots",
+"drive_device"
 ],
 "pccheck": [
 "motion.drive"
@@ -12602,6 +12710,82 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Cut the sea open"
+},
+{
+"id": "motion.cable_run",
+"title": "A cable run inland: one line from the sea to an open pit – the machine digs, lays its cables, turns and lifts where it must",
+"family": "motion",
+"panel": "FRESING_PT_cable_run",
+"fold": "",
+"button": "fresing.run_draw",
+"text": "",
+"prop": "",
+"guide": "cable-run",
+"tour": [
+"cable_run"
+],
+"pccheck": [
+"motion.cable_run"
+],
+"lesson": "",
+"since": "0.2.741",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+7200,
+"draw the way, work out every bend, key the tool's depth, the turns and the pit, and join the pieces by hand"
+],
+"headline": true,
+"short": "Cable run"
+},
+{
+"id": "motion.cable_run_tight",
+"title": "Where a cable run is too tight for the tool: red in the view, rounded or lifted, turned and lowered with one click",
+"family": "motion",
+"panel": "FRESING_PT_cable_run",
+"fold": "",
+"button": "fresing.run_mend",
+"text": "Round it",
+"prop": "",
+"guide": "cable-run-tight",
+"tour": [
+"cable_run"
+],
+"pccheck": [
+"motion.cable_run"
+],
+"lesson": "",
+"since": "0.2.741",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Too tight"
+},
+{
+"id": "motion.cable_run_film",
+"title": "The film of a cable run in short pieces, each with its own camera; time jumps between them",
+"family": "motion",
+"panel": "FRESING_PT_cable_run",
+"fold": "",
+"button": "fresing.run_queue",
+"text": "",
+"prop": "",
+"guide": "cable-run-film",
+"tour": [
+"cable_run"
+],
+"pccheck": [
+"motion.cable_run"
+],
+"lesson": "",
+"since": "0.2.741",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Run in pieces"
 },
 {
 "id": "view.measure",

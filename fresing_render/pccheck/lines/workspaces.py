@@ -460,22 +460,19 @@ def panel_side_look(ctx):
 
 
 # Task 0583d: the Learning hub's check was one line of 7.4 min on GitHub (the longest of the PC check). It is six lines
-# now – each makes the projects of a sixth of the stops (in the tour's order) and does Go and the number check of
-# those stops; together they make every project and try every stop, as the one line did.
+# now – each makes a sixth of the projects and does Go and the number check of their stops; together they make every
+# project once and try every stop, as the one line did. Task 0879b: the projects are dealt out in turn, no longer cut by the
+# stops' order – neighbours are alike (the sea, the ground, the cables), so part 3 had 304 s of making and part 6 38 s.
 TOUR_MAKE_PARTS = 6           # four parts took 50–290 s on a web machine (the sets differ a lot): six
 
 
 def _tour_make_part(k: int):
-    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: a sixth of the stops in the
-    tour's order and the sets they live in; the last part also makes any set no stop lives in."""
+    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: every sixth set, in the order of
+    their first stops (sets no stop lives in come last), and all the stops that live in them."""
     from ...blender import tour
     stops = list(tour.STOPS)
-    n = TOUR_MAKE_PARTS
-    mine = stops[(k - 1) * len(stops) // n: k * len(stops) // n]
-    sets = {st.set for st in mine}
-    if k == n:
-        sets |= set(tour.SETS) - {st.set for st in stops}
-    return mine, tuple(s for s in tour.SETS if s in sets)
+    sets = tuple(dict.fromkeys([st.set for st in stops] + list(tour.SETS)))[k - 1::TOUR_MAKE_PARTS]
+    return [st for s in sets for st in stops if st.set == s], sets
 
 
 def _tour_make(ctx, k: int):
@@ -503,8 +500,7 @@ def _tour_make(ctx, k: int):
         except Exception as exc:  # noqa: BLE001 - every stop is tried; the failures are listed
             bad.append(f"{st.number}. {st.title}: {exc}")
     _check(not bad, " | ".join(bad[:4]))
-    return (f"{len(out['files'])} projects in {time.time() - t0:.0f} s, stops {stops[0].number}–{stops[-1].number}"
-            if stops else f"{len(out['files'])} projects in {time.time() - t0:.0f} s")
+    return f"{len(out['files'])} projects and {len(stops)} stops in {time.time() - t0:.0f} s"
 
 
 _TOUR_MAKE_WHAT = ("Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does "
