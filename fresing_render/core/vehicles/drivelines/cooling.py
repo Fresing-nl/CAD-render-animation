@@ -70,7 +70,15 @@ def cooling(v):
         b.add(rbox("WATER TANK", "plate_white", (.13, .44, .15), (xr - .02, -.10, top + .095), .035, 3 if c else 1), S.turned("WATER TANK CAP", "black", [(0, 0), (.032, 0), (.034, .004), (.034, .024), (0, .028)], (xr - .02, -.24, top + .165), (xr - .02, -.24, 9), 16))
         if c:
             b.add(rbox("TANK BRACKET", "chassis", (.120, .40, .006), (xr - .02, -.10, top + .019), .002, 1), *[rbox("TANK BRACKET", "chassis", (.100, .035, .024), (xr - .01, y, top + .006), .003, 1) for y in (.05, -.25)], *[S.strap("TANK STRAP", "rubber", rounded([(xr - .087, top + .018), (xr + .047, top + .018), (xr + .047, top + .172), (xr - .087, top + .172)], .036, 5), y, .022, .003, "y") for y in (.03, -.19)])
-            D.pipe(b, "WATER HOSE", "rubber", [(xr - .05, -.27, top + .03), (xr - .09, -.29, top - .02), (xr - .12, -.31, top - .10), tuple(P["water_out"] + [.05, -.06, .02])], .012, 9, 4)
+            if v._got.get("low_elbow"):
+                # The lowered tank no longer clears the fan on a straight run.
+                # Follow the outer rim, then turn in behind the rotating blades.
+                path = [(xr-.05, -.27, top+.03), (xr-.07, -.345, top+.018),
+                        (xr-.10, -.360, top-.015), (fan[0]-.065, -.356, fan[2]+.19),
+                        tuple(P["water_out"] + [.020, 0, .050])]
+            else:
+                path = [(xr - .05, -.27, top + .03), (xr - .09, -.29, top - .02), (xr - .12, -.31, top - .10), tuple(P["water_out"] + [.05, -.06, .02])]
+            D.pipe(b, "WATER HOSE", "rubber", path, .012, 9, 4)
     # the hoses: water above and below on the right, charge air in silicone sleeves
     n1 = lambda *q: [tuple(float(i) for i in a) for a in q]                                            # noqa: E731
     y1 = W / 2 - .030
@@ -79,13 +87,23 @@ def cooling(v):
             e = np.array([xr - .030, -y1 + .035, z])
             D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.05, -.02, 0], [(a[0] + e[0]) / 2, -.268, a[2] * .6 + z * .4], [e[0] - .06, -.272, z], e), .024, 14, 5, True)
     elif "water_out" in P and not v.under:
-        # Keep the hose beside the ring instead of arching over the cover.
-        over, side = (-.045, -.19) if v._got.get("low_elbow") else (.065, -.24)
         a, e = P["water_out"], np.array([xr - .030, -y1, top - .12])
-        D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.020, 0, .050], [fan[0] - .080, side, fan[2] + r + min(-.01, over)], [fan[0] + .03, side + .01, fan[2] + r + over], e + [-.09, .03, .02], e), .030, 14, 5, True)
+        if v._got.get("low_elbow"):
+            path = n1(a, a + [.020, 0, .050], [fan[0]-.075, -.295, fan[2]+.15],
+                      [fan[0], -.377, fan[2]+.105], [xr-.095, -.378, e[2]+.025],
+                      [xr-.046, -.355, e[2]], e)
+        else:
+            path = n1(a, a + [.020, 0, .050], [fan[0] - .080, -.24, fan[2] + r - .01], [fan[0] + .03, -.23, fan[2] + r + .065], e + [-.09, .03, .02], e)
+        D.pipe(b, "WATER HOSE", "rubber", path, .024, 14, 5, True)
     if "water_in" in P and "charge_in" in P:
         a, e = P["water_in"], np.array([xr - .030, -y1, zc - H / 2 + .13])
-        D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.012, -.010, -.05], [fan[0] - .085, -W / 2 + .035, min(a[2] - .15, fan[2] - r + .02)], [(fan[0] + xr) / 2, -W / 2 + .022, e[2] + .01], e), .030, 14, 5, True)
+        # With the header lowered the return port can face the bottom of the fan.
+        # Stay outside both the blade tips and their ring until past the rotor.
+        side = -max(W / 2 + .040, r + .067) if v._got.get("low_elbow") else None
+        path = n1(a, a + [.012, -.010, -.05],
+                  [fan[0] - .085, side or -W / 2 + .035, min(a[2] - .15, fan[2] - r + .02)],
+                  [(fan[0] + xr) / 2, side or -W / 2 + .022, e[2] + .01], e)
+        D.pipe(b, "WATER HOSE", "rubber", path, .030, 14, 5, True)
     if not v.under:
         for k, s, z in (("charge_in", 1, .30), ("charge_out", -1, .30)) if "charge_in" in P else ():
             a, e = P[k], np.array([xc - .02, s * (W / 2 - .042), zc + H * z])

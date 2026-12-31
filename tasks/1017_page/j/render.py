@@ -23,12 +23,16 @@ def layout(style):
 
 
 @lru_cache(None)
-def fitted(style):
+def fitted(style, instruments=False):
     lay = layout(style)
     r = lay.room
     c = original(r.kind, r.size)
     pieces = modular.pieces_at(lay, "full")
     base = next(p for p in pieces if p.kind == "cab")
+    if instruments:
+        # The wheel has its own detail. Take it off for the dial close-up.
+        wheel = next(st.part.id for st in lay.inner[0] if st.place.slot == "in_wheel")
+        pieces = [p for p in pieces if p.module.id != wheel]
     added = modular.joined([p for p in pieces if p.kind in ("inside", "behind")], [], "full", True, F.BUDGET)
     gone = {st.place.slot for st in lay.inner[0]}
     from fresing_render.core.vehicles.cab_behind import bulkhead, _mounts
@@ -56,7 +60,7 @@ def chassis():
 def shoot(name, style, eye, target, lens=22, *, doors=0., hatch=0., tilt=0., night=False, close=False):
     if sys.argv[1:] and name not in sys.argv[1:]:
         return
-    c = fitted(style)
+    c = fitted(style, name == "instruments")
     pose = dict(door_fl=doors, door_fr=doors)
     if hatch:
         pose["behind_hatch.flap"] = hatch
@@ -64,6 +68,12 @@ def shoot(name, style, eye, target, lens=22, *, doors=0., hatch=0., tilt=0., nig
     ps = replace(c, cab=body).posed(hatch=hatch, tilt=tilt)
     if hatch or tilt:
         ps += chassis()
+    if name == "door":
+        pull = next(p for p in ps if p.name == "DOOR PULL" and p.V[:, 1].mean() > 0)
+        target = tuple(pull.V.mean(0) - (0., 0., .046))
+    if name == "bed":
+        pillow = min((p for p in ps if p.name == "BUNK PILLOW"), key=lambda p: p.V[:, 2].mean())
+        target = tuple(pillow.V.mean(0) + (.065, -.135, -.014))
     if close:
         eye = Vector(target) + (Vector(eye)-Vector(target)).normalized() * .50
     print(name, tuple(eye), target, flush=True)
@@ -103,7 +113,7 @@ def shoot(name, style, eye, target, lens=22, *, doors=0., hatch=0., tilt=0., nig
     cam = bpy.data.objects.new("Camera", data)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    cab_sheet.aim(cam, eye, target, lens)
+    cab_sheet.aim(cam, eye, target, 40 if name == "instruments" else lens)
     data.clip_start = .016
     r = layout(style).room
     if tilt or hatch:
@@ -151,6 +161,6 @@ if __name__ == "__main__":
         ("pedals", (x+.29,y,z+.12), (r.heel[0]+.12,y,fl+.14)),
         ("levers", (x-.09,-.18,z+.46), (x+.20,R.places(r)["in_levers"].at[1],r.tunnel_top+.245)),
         ("seat", (x+.39,y+.62,z+.54), (x+.005,y,z+.17)),
-        ("bed", (x,-.15,z+.69), (r.back+.34,-.19,r.bunk_z+.10)),
-        ("door", (x+.42,.12,z+.47), (x+.25,1.08,z+.04))]:
+        ("bed", (x-.27,-.32,z+.64), (r.back+.34,-.19,r.bunk_z+.10)),
+        ("door", (x-.09,.25,z+.61), (x+.25,1.08,z+.04))]:
         shoot(name, "show", pos, point, 30, close=True)

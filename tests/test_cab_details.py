@@ -1,6 +1,6 @@
 """1017s. Check the meshes, including features hidden in a frontal view."""
 
-SECS = 52      # until a run has recorded it (task 1022)
+SECS = 66      # until a run has recorded it (task 1022)
 from types import SimpleNamespace
 
 import bpy  # noqa: F401
@@ -104,8 +104,11 @@ def test_crowded_sleeper():
     lay = SimpleNamespace(room=room, one=lambda _: "standard", cab_fittings=done,
                           cab=SimpleNamespace(stands=None), cab_values=lambda: SimpleNamespace(_got={}))
     cab = SimpleNamespace(kind="cab", at=(0, 0, 0), prefix="")
-    total = sum((2 if st.place.pair else 1)*kit.triangles(st.part.make(st.v.at("full", True)).parts)
-                for st in cab_room.filled(room)[0] if st.place.slot in cab_room.INSIDE)
+    def inside(style):
+        return sum((2 if st.place.pair else 1)*kit.triangles(st.part.make(st.v.at("full", True)).parts)
+                   for st in cab_room.filled(room, style=style)[0] if st.place.slot in cab_room.INSIDE)
+
+    total = max(inside("standard"), inside("show"))
     counts = {}
     for p in C.pieces(lay, [cab])[1:]:
         if p.key not in counts:

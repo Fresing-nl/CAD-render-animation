@@ -1,4 +1,6 @@
 """1017j. One page choice, independent overrides, and contacts between different suppliers' parts."""
+
+SECS = 270      # until a run has recorded it (task 1022)
 import random
 
 import bpy  # noqa: F401

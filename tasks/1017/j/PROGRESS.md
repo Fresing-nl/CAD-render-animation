@@ -1,5 +1,8 @@
 # 1017j – The truck cab in one
 
+**31 Dec · 15:39 UTC** The driver can reach the controls in all 38 layouts. The packed Show truck now meets the limit. The coolant hoses clear the fan blades in the three stepped cabs. I’m repeating the checks on the complete trucks.
+![Lever grips](../../1017_page/j/levers.jpg) ![Seat](../../1017_page/j/seat.jpg) ![Bunk](../../1017_page/j/bed.jpg) ![Door](../../1017_page/j/door.jpg)
+
 **31 Dec · 15:23 UTC** The low cabs now have a raised engine cover. The seat release, armrest and brake lever have more room. I’ve added 1017t’s finishes and the latest 1019c fittings. The checks on ten whole trucks are running.
 ![Tilt](../../1017_page/j/tilt.jpg) ![Wheel](../../1017_page/j/wheel.jpg) ![Screen](../../1017_page/j/screen.jpg) ![Pedals](../../1017_page/j/pedals.jpg)
 
