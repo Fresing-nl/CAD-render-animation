@@ -200,6 +200,7 @@ def skin(shape, square, fine: Fine | None = None, near: float = 0.0, part=None, 
             break
         f = np.concatenate([keep, new])
         got = tuple(np.concatenate(q) for q in zip(got, stand(p[was:])))
+    got = (_even(got[0], f, fine), *got[1:])
     under = np.where(MS._blur((inner > 0.75).astype(float), 1) > 0.999, 1.2 + 0.75 * shape.k.stick, 0.0)
     return Mesh(got[0].astype(np.float32), f.astype(np.int32), dict(zip(("cover", "white", "tone"), got[1:])), under)
 
@@ -244,6 +245,33 @@ def _wall_edits(edits, x, y):
         out[np.ix_(j == b, i == a)] = v
     n = max(int(round(4.0 / max(x[1] - x[0], 0.1))), 1)
     return np.where(out <= 0.0, 0.0, MS._blur(out, n))
+
+
+def _even(v, f, fine, rounds: int = 3):
+    """Block edges without teeth: an edge runs across the mesh, so its points jump to and fro between two faces. Points whose
+    sides are drawn out long go to the middle of their neighbours; flat faces stay as they are."""
+    a = np.concatenate([f[:, 0], f[:, 1], f[:, 2]])
+    b = np.concatenate([f[:, 1], f[:, 2], f[:, 0]])
+    n = len(v)
+    d = np.sqrt(((v[a] - v[b]) ** 2).sum(1))
+    long_ = np.zeros(n)
+    np.maximum.at(long_, a, d)
+    np.maximum.at(long_, b, d)
+    w = MS.smooth(1.05, 1.9, long_ / fine(v))
+    # (a point on the piece's own rim stays: it lies in the ground)
+    key = np.minimum(a, b).astype(np.int64) * n + np.maximum(a, b)
+    one, at, count = np.unique(key, return_index=True, return_counts=True)
+    rim = at[count == 1]
+    w[a[rim]] = w[b[rim]] = 0.0
+    use = (w[a] > 0) | (w[b] > 0)
+    a, b = a[use], b[use]
+    many = np.maximum(np.bincount(a, minlength=n) + np.bincount(b, minlength=n), 1)
+    v = np.asarray(v, float).copy()
+    for _ in range(rounds):
+        for c in range(3):
+            mid = (np.bincount(a, v[b, c], n) + np.bincount(b, v[a, c], n)) / many
+            v[:, c] += w * 0.75 * (mid - v[:, c])
+    return v
 
 
 def stones_relief(p, size, seed):
