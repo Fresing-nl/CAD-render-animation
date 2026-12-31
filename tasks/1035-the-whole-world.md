@@ -144,6 +144,26 @@ Page: a Dutch street, a park, a wood, a mountain trail, a promenade.
 **These members are the landmarks' too** (n): each is called with plain numbers and no road is needed.
 Page: each kind from the bank, from the deck and from a boat; grey ones.
 
+## Report of 1035e (31 Dec 2026, Opus · High; the right choice: shapes that must fit each other)
+
+**What changed:** twelve kinds of great bridge, one file a kind (`core/bridge_kinds/`), the choice and its numbers (`core/bridge_plan.py`), the members the landmarks can take too
+(`core/bridge_members.py`), deck, piers, abutments, signals and marks (`core/bridge_deck.py`), the mesh at three levels (`core/bridge_build.py`), the great bridges of a Real place
+(`core/bridge_place.py`), objects, looks and joints (`blender/bridge_pieces.py`, `blender/bridge_looks.py`). Only new files. Hand-over: `tasks/1035/e-API.md` with "For z"; sources:
+`tasks/1035/REF-e.md`; page: `tasks/1035_page/e/`. No button in the app, no new saved field.
+
+**Tested and measured** (web machine, 4 cores, no graphics card)
+- 1,400 m suspension bridge: 385,000 triangles near, 20,000 far (limits 400,000 and 20,000).
+- 1 km² place without the bridges 14 s and +1.7 GB; a bridge on it 0.04 s to plan, 1.0 s for the first (with its materials), 0.2 s after that, no memory that could be measured: far inside 1.15x.
+- The free way for ships is measured on the finished shapes, open and closed; nothing that moves touches what stands at 30, 45, 60, 80 and 100 % open; every level is a sound mesh.
+- The nasty maps and 20 maps by chance through the world check: no fault. 281 random inputs: 225 refused with a sentence, none crashed.
+- Two looks by an agent that did not write it, beside photos: 25 points each. After the first: sloping end posts, laced members, bearings, dressed stones, period lamps, calm concrete.
+  After the second: signals on posts of their own, level barriers, truss feet and shoes, the lift's wheel beams and winch room, hinges and braces of the draw bridge, bigger tower feet, the canal's railing.
+  Not mended: dirt and repairs on the road, rows of small rivets on every joint plate, rust that starts at the joints only, plants in the stone.
+
+**Runs:** none on GitHub (every push `[skip ci]`); the one `[full run]` comes after the owner's OK. `main` (0.2.752, with 1031b) is merged in; the tests ran again on that.
+
+**Open:** ratios without a source are marked as a guess in the plan. Railway kinds are 0904i's. The window with kind, numbers and slider, and the fit to real roads, are 1035z's ("For z").
+
 # 1035f – Drives and the ground round every building
 
 **Starts:** when 1031c says READY (its gardens and drives are the base) · **Branch:** `task/1035f-drives`, from 1031c's · **Area:** new `core/place_forecourt.py`, tests, note, page
@@ -225,23 +245,3 @@ Page: each type from the street, 3 m close, and four in their village.
 ---
 
 ## Reports
-
-### 1035e – Great bridges (31 Dec 2026, Opus · High; the right choice: shapes that must fit each other)
-
-**What changed:** twelve kinds of great bridge, one file a kind (`core/bridge_kinds/`), the choice and its numbers (`core/bridge_plan.py`), the members the landmarks can take too
-(`core/bridge_members.py`), deck, piers, abutments, signals and marks (`core/bridge_deck.py`), the mesh at three levels (`core/bridge_build.py`), the great bridges of a Real place
-(`core/bridge_place.py`), objects, looks and joints (`blender/bridge_pieces.py`, `blender/bridge_looks.py`). Only new files. Hand-over: `tasks/1035/e-API.md` with "For z"; sources:
-`tasks/1035/REF-e.md`; page: `tasks/1035_page/e/`. No button in the app, no new saved field.
-
-**Tested and measured** (web machine, 4 cores, no graphics card)
-- 1,400 m suspension bridge: 385,000 triangles near, 20,000 far (limits 400,000 and 20,000).
-- 1 km² place without the bridges 14 s and +1.7 GB; a bridge on it 0.04 s to plan, 1.0 s for the first (with its materials), 0.2 s after that, no memory that could be measured: far inside 1.15x.
-- The free way for ships is measured on the finished shapes, open and closed; nothing that moves touches what stands at 30, 45, 60, 80 and 100 % open; every level is a sound mesh.
-- The nasty maps and 20 maps by chance through the world check: no fault. 281 random inputs: 225 refused with a sentence, none crashed.
-- Two looks by an agent that did not write it, beside photos: 25 points each. After the first: sloping end posts, laced members, bearings, dressed stones, period lamps, calm concrete.
-  After the second: signals on posts of their own, level barriers, truss feet and shoes, the lift's wheel beams and winch room, hinges and braces of the draw bridge, bigger tower feet, the canal's railing.
-  Not mended: dirt and repairs on the road, rows of small rivets on every joint plate, rust that starts at the joints only, plants in the stone.
-
-**Runs:** none on GitHub (every push `[skip ci]`); the one `[full run]` comes after the owner's OK. The branch stands on 1031b's: it can go in only when 1031b is in.
-
-**Open:** ratios without a source are marked as a guess in the plan. Railway kinds are 0904i's. The window with kind, numbers and slider, and the fit to real roads, are 1035z's ("For z").
