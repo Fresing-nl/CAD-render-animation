@@ -159,3 +159,75 @@ Each row lists alternatives. For a cab fitted with none of a piece, leave the mo
 | Tables · 6 | Contoured passenger board 720 × 335 × 18. Bridge over centre recess 490 × 290 on 70 feet. Slide-out 460 × 335 × 22. Fold-down 580 × 365 × 26. Swing arm 480 × 360 on 370 radius. Dinette 700 × 630 × 32 on removable leg. | Check knees, vents and airbag zone. Cut underside to dash. Swing and slide versions need parked open and latched shut positions. |
 | Cold storage · 5 | Under-bed drawer 440 × 730 × 250 P. Top-opening tunnel chest 330 × 510 × 390. Upright hinged 420 × 470 × 560. Portable strapped box 310 × 420 × 360. Tall two-door sleeper unit 480 × 520 × 920. | Check ventilation, compressor location, handle and latch depth, lid lift and power. A 700-deep bed does not conceal a 730-deep box without another 30 plus service space. |
 
+## Surfaces, seams and use
+
+Read c35 against c45 for a shaped bolster versus a quilt, c53 against c54 for a loose cover versus an upholstered door, c69 against c93 for shallow versus deep pulls. These are appearance and wear estimates for an original cab. Wear follows contact even after cleaning. Dust, crumbs, wet boots and fresh coffee can occur in a new cab.
+
+| Finish | Place and scale at close range | Change in use |
+|---|---|---|
+| Plain weave, salt-and-pepper, diagonal twill | Seat centres, bunks, door inserts. Respectively 1 crossing, 2–3 fleck and 3–5 diagonal repeat. Turn pattern across cut panel edges. | Pale raised fibres on outer bolster, compressed dark seat centre, loose threads along seams. |
+| Narrow stripes, check, broken chevron | Fleet seats or curtain inserts. 8 stripe, 22 square, 15 zigzag repeat. Centre on back and pan, truncate at piping. | Repeat stays fixed as cloth fades across window side, distorts on stretched front edge. |
+| Velour, plush, suede-like microfibre | Seat middle 1 pile, pelmet 3–6 pile, close roof and pillar nap under 1. Light changes with brushing direction. | Flattened under thigh, finger tracks at tiebacks, dusty pale upper folds. |
+| Smooth or pebbled leather | Grip rim, pull, arm pad, outer bolster. Soft 1–3 grain cells, broad reflected light on rolls. Hide bends around corners. | Satin becomes glossy at thumb and elbow. Fine cracks across exit fold, pigment goes first at outer bead, slack hollows in old pan. |
+| Perforated facing | Seat or wheel sides. Ø1–1.5 holes on 3–5 centres stop 10–18 before seam. Dark backing follows curvature. | Holes darken with debris, edges soften and stretch where thigh slides. |
+| Coated imitation leather | Padded walls, headliner, seat sides, wipeable tunnel. Finer repeated grain with a sharper glint. | Cracks at tight turn, coating lifts to reveal textile, seam holes elongate. |
+| Hard mouldings | Dash, console, door bin, switch. Four useful scales from fine matte 0.2 to 0.5 stipple, 1.2 pebble and 2.5 crinkle. | Nail scratches inside pulls, whitish knocks on bins, polished switch tops, sun chalking on upper dash. |
+| Sprayed soft skin | Thin matte dash brow or arm ledge, broader edge radius 5–15. | Rubs through on corners, fingerprints by display, waviness at sunlit edge. |
+| Rubber and vinyl floor | Ribbed 8–14 pitch mat, 2–4 relief. Smooth moulded vinyl turns up 50 at wall. | Heel polishes through ribs first, grit stays in valleys, pale salt line at step. |
+| Felt, loop carpet, deep cut carpet | Locker backing 3, bound mat 6–10, sleeper island 15–22. Keep high pile out of pedal well. | Fuzz on drawer lip, flattened toe and heel, darker compressed furniture footprints, frayed binding. |
+| Wood and veneer | Pale ash straight streaks, oak open rays, beech fine flecks, cherry warm fine grain, walnut broad arches, burl irregular islands. Table, drawer or thin inset. Continue grain across paired doors cut together, turn it at lipping. | Matte oils darken under wrists, clear lacquer shows swirls and white edge chips. Ring on table, sun fade around fixed tray. Printed burl can peel at edge. |
+| Carbon weave | Narrow centre surround or console face, 2–4 diagonal bundle under clear coat. Turn with layup across return. | Fine scratches in clear layer, milky chip on edge, intact weave below. Printed film wears to base. |
+| Brushed alloy | Broad fascia strips, step and handles. Parallel fine lines along extrusion, elongated highlight across grain. | Cross-grain key scratches, brighter rounded contact patches, grime around screw heads. |
+| Polished or plated metal | Gauge bezels, spoke edges, latch, lamp rings. Narrow reflection of sky above and dark panel below. | Fine circular wiping marks, prints, pits or flaking plating on old edges. No rust on exposed aluminium. |
+| Painted steel, colour lacquer, gloss black | Thin edge return on steel dash, body-colour pod, mirror-like device surround. Keep screen-facing top matte to suppress reflection. | Paint chips to primer at bolt or key, rust only on exposed ferrous substrate. Gloss black shows swirls very early. |
+| Clear, smoked and frosted plastic | 2–4 gauge lens, screen, display case and diffusing lamp. Distinct second reflection at rim. | Hairlines in wiping arcs, haze opposite sun, dust line under bezel. Frost spreads light while an engraved edge catches it. |
+| Curtain cloth and mesh | Opaque lined drape, two tones at turned hem, 55–95 fold pitch. Net bunk guard 25–45 openings, bound perimeter. | Faded outer face, crushed waist at tie, slight centre sag and stretched net knots. |
+
+**Construction details.** Stitch length 3–4 on cloth, 4–6 on heavy trim, thread about 0.5–1, double rows 5–9 apart. Plain join sinks 1–2. Folded seam raises one side. Welting wraps a 3–6 cord, turns the corner and gets scuffed before the centre. Rim lacing crosses the inner circumference at 5–8 pitch. Use matching thread on dark utility trim or one contrasting line shared with door, wheel and bunk. Keep airbag breaks, belt exits, speakers and ventilation clear.
+
+| Relief | Pattern in mm | How it ends and wears |
+|---|---|---|
+| Flat stitched diamonds | 45 × 70 or 75 × 110 diagonals over 4–8 wadding | Pinch down along each diagonal. Cut at panel edge with a 15 plain band. Peaks polish first. |
+| Padded pipes | 35–65 vertical channels, crown 8–15 high, transverse channels on seat pan | Sew into flat perimeter strip. Flatten nearest door and under thighs. |
+| Deep button tuft | 110 × 150 centres, Ø18–26 button recessed 20–40 | Folds radiate toward pull, not a row of discs on a flat sheet. Creases collect dust and crowns lighten. A missing button relaxes adjacent folds. |
+| Bound edge and fringe | 15–25 binding, hanging bundles every 8–14, 45 or 75 P long | Stitch to both faces where visible through glass. Reduce spacing in gathered folds. Lower strands kink and separate. |
+
+**Three wear passes.** First burnish the hand at the wheel, latch and lever and compress the heel patch. Next crease the outboard cushion and dull the door sill. Last expose backing at a few raised edges and slacken frequently opened storage. Leave a replacement seat, the unused passenger arm and hidden mattress bottom cleaner. Compare daylight across a rolled seam with a reading light along it. Cloth gives a broad change, polished rings a sharp moving highlight.
+
+## Names at the foot of the screen
+
+Four more enlarged windscreen views bring the ledger to 91 photos. Read these from outside and check what the unseen driver would lose. Do not copy the graphics.
+
+| View | Reading |
+|---|---|
+| [Renault, frontal](https://commons.wikimedia.org/wiki/File:Renault_Magnum_520,_Route_66_%283%29.jpg) | A wiper cuts right through a long coloured strip on one side. A much taller arched entry number sits on the other. The top of the dash is at different heights beneath them. |
+| [Rome display](https://commons.wikimedia.org/wiki/File:Motodays_2016@Nuova_Fiera_di_Roma_65.JPG) | Small objects form a vertical string from the middle of the header. Low rectangular papers and round edge stickers use different portions of the view. |
+| [British Truckfest](https://commons.wikimedia.org/wiki/File:Truckfest_2003_-_geograph.org.uk_-_1522968.jpg) | Split screen. A low rectangular display occupies part of one pane while an emblem hangs higher on the other. The centre bar and bonnet cut the available view again. |
+| [US-style show conventional](https://commons.wikimedia.org/wiki/File:Show_trucks_5_%2814528129226%29.jpg) | White show sheet partly behind a blade, dash colour visible beside it, sky reflection masking the opposite pane. |
+
+Zoom d76 to distinguish a long framed sign, two small trophies and a tall event card. In d53 the light fringe alone traces the scallops against the glass. In d71 the white number sheet overwhelms the low lettering. The identification of an object as a personal name needs more than a rectangle seen in a windscreen.
+
+**Two measured product formats.** [Engraved acrylic](https://www.gravurmeile.de/en/truckdriver-nameplate-size-m-30x10cm) 300 × 100 P, two suction cups, 15 LEDs, outline or filled engraving, 12 or 24 V plug options and USB choice. [Larger lighted plate](https://schilderqueen.de/pages/truckerschild-saugnapf) 420 × 130 × 10 P, clear and black 5 layers, four cups, aluminium rail, USB and colour control. Width × height × thickness here excludes feet, rail, cable and cups.
+
+| Form | Example face and edge in mm | Support and light |
+|---|---|---|
+| Embossed strip | 400 × 85 × 1, rolled 5 rim, letters stand 2 proud | Two padded slots on base. Invent a border without official markings. |
+| Engraved satin metal | 260 × 65 × 2, clipped 12 corners | Two turned-down feet in fastened shelf rail, dark paint fill |
+| Routed wood | 320 × 80 × 14, rounded crown +18 | Tongue in 45 deep cradle, pale incised face |
+| Lacquered panel | 340 × 90 × 6, radius 20 corners | Twin end pegs to retained plinth, distinct shadow line at letters |
+| Edge-lit clear script | 300 × 100 P, 5 clear sheet, 18 high channel | Two cups with visible studs. Illuminate engraving and edge from bottom, clear elsewhere. |
+| Backlit silhouette | 420 × 130 P face with estimated 28 deep box | Diffuser behind cut-out, opaque back, bracket to shelf. Separate from the thinner published example. |
+| Neon-like continuous line | 350 × 105 × 20, Ø7 diffuser | Clear backing on two low clips, concealed return lead and dark gaps at breaks |
+| Little flag | 175 × 90 × 3, 35 side field | Low pinned base, invented colour blocks, no pole in view |
+| Cloth pennant | 135 wide × 155 drop to point, 10 braid | Two loops on short low crossbar, text high in wide part. Stow if it swings into view. |
+
+**One driver and up to three passengers.** Begin with the driver on the wheel side and first passenger opposite, at the lowest available shelf, facing out. Give any further passengers adjacent separate feet towards the middle only if clear. Mirror the places for right drive, preserving text direction. Four 300 faces with three 20 gaps already need 1260 uninterrupted length, four 420 faces need 1740. Split around obstructions. Allow 25–45 extra depth for cup stems or 45–80 for bases and 25 for a lead turn. Follow local glass rake, keep feet on solid supports and cup lips against the pane. A heavy board on suction alone is a poor candidate. Clip the lead along the sill to a matching outlet, outside defroster and airbag paths. Lamps face out with an opaque cabin side. Show lighting off for driving, no flashing defaults.
+
+**Type.** Use six families available in the project (plain bold sans, condensed block, round sans, slab serif, italic sport and connected script where supported). Start capitals around 55–70 high on a 100 face, with 12 clear around the ink and further room for fasteners. Measure shaped text with accents, joins and descenders. Fit the widest ink and tallest mark together. Reduce evenly, offer a wider clear location or indicate illegibility. Never crop, mirror, strip marks or substitute boxes silently. Preserve right-to-left shaping. Check both direct daylight and light bloom from outside. User wording stays only in its project and out of support notes and reports. Random displays use invented first names only.
+
+**View first.** [GB HGV inspection manual, 23, Glass and View of the Road](https://assets.publishing.service.gov.uk/media/69c501a923fcbcd838a6f6f9/hgv-inspection-manual.pdf) and [government guidance](https://www.gov.uk/government/publications/stickers-or-other-items-in-front-and-rear-windscreens/view-to-the-front-and-windscreen-obscuration) cover material interference ahead and to the sides and mandatory mirror visibility. The swept area matters, including the 350-wide zone centred on the wheel. The unswept corners give no blanket permission. This is a jurisdictional example, not certification or a universal safe strip.
+
+1. Compare bare and dressed screen from low and high seated eyes, through the adjusted seat range. Include the near road, a person close ahead or beside the cab, junctions, signs, mirrors, camera monitors and side glass.
+2. Combine the table, its load, names, wiring, fringe at full drop, moving pendants and curtain stacks. Check reflected lettering by night, sensor apertures and air outlets. A 100-high plate 800 from the eye can consume about 7° even before adding feet.
+3. If any needed view goes, relocate or stow the offending piece. If uncertain, keep the arrangement parked only. The driver-side name may have no usable driving position. Show arrangements can return when stationary. Never sacrifice a view to fill all four places.
+
