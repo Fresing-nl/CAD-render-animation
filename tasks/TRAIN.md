@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train 0.2.752 · train/0.2.752 · 63c70139b2e4260773902343f0a697a6e274f3d8 · tasks 1019c · started 31 Dec 17:56
 task 1019c · task/1019c-trucks-in-one · e2b5f44fd576bc97e5182ca0c97e27d67375e8a9 · run 52994085958 · queued 31 Dec 17:45
 
 ## Left the train
