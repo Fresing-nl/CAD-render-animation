@@ -130,4 +130,11 @@ are those of the lower rail (no text of theirs says it; it matters only where a 
 `[full run]` (52789982666). `test_map_to_pieces.py::test_a_square_kilometre_of_town_in_ten_seconds` went over its limit once on the web machine beside other
 tests; alone it takes 10 – 12 s here and on 0863c's own code alike.
 
+**31 Dec, with 0863f:** the run above was green, but 0863c now lands with 0863f, which changes the same place code. Its branch (5303cc0a7) is merged in here:
+the sources of 0863c, d, f and 0906c are asked for together (`place_store.wants(…, rails=, far=, photo=, air=)`); the railway needs *some* of the square in the
+Netherlands (`_some_dutch`), the fine ground *all* of it (`_dutch`); what was there of ProRail stays when a second fetch fails; `Kept.credits(rails=False)`
+leaves ProRail's line out (for 0906b: pass the tick). A picture with every Dutch source, the 30 m heights and ProRail names the longest source by its makers' names only:
+Blender writes 511 bytes. Amersfoort and Utrecht measured again: 0.013 m and 0.012 m off on average, as before. Still to do when 0863f is on `main`:
+merge `main`, one `[full run]`, queue.
+
 **Model:** Opus, High: right (new geometry against real data).

@@ -796,11 +796,21 @@ def test_only_near_the_shore_and_never_past_the_organisations_own_servers():
 RAILS = P.KEYS + (P.RAIL_NL,)
 
 
-def test_the_dutch_railways_come_in_when_they_are_wanted(srv):
+def test_the_dutch_railways_come_in_when_they_are_wanted(srv, monkeypatch):
     sq = srv.railway()
     assert P.wants(sq, F.policy()) == P.KEYS                                 # not without the tick
     want = P.wants(sq, F.policy(), rails=True)
     assert want == RAILS
+    real, now, most = F._once, [], []
+
+    def once(*args):
+        now.append(1)
+        most.append(len(now))
+        try:
+            return real(*args)
+        finally:
+            now.pop()
+    monkeypatch.setattr(F, "_once", once)
     row = F.question(sq, want)["rows"][-1]
     assert row["key"] == "rail_nl" and "corners of the square" in row["sends"]
     j = fetch(want, sq)
@@ -809,7 +819,7 @@ def test_the_dutch_railways_come_in_when_they_are_wanted(srv):
     assert {p.split("?")[0].split("/", 2)[2] for p in asked} == {a.path + "/query" for a in SV.PR.LAYERS}
     more = [p for p in asked if "resultOffset=" in p]                        # a long list comes in several answers
     assert more and len(srv.rail["height"]["features"]) > 80
-    assert srv.most == 1                                                     # one question at a time
+    assert max(most) == 1 and len(most) == len(srv.seen)                     # one question at a time (counted at the app's side)
     box = SV.PR.box_of(sq.lat, sq.lon, sq.width, sq.depth)                   # what goes out: the square, nothing else
     for p in asked:
         d = dict(SV.urllib.parse.parse_qsl(p.partition("?")[2]))
@@ -908,12 +918,23 @@ def test_a_square_across_the_border_has_prorails_tracks_and_not_the_fine_ground(
     assert "rail_nl" in want and not set(P.NL) & set(want) and P.expect(sq, want).mb > 0
 
 
+def test_the_railway_on_the_netherlands_own_fine_ground(srv):
+    """Tasks 0863f and 0906c in one place: the ground stands true to the dyke, the tracks lie where ProRail has them, and the
+    streets still meet them."""
+    sq = srv.railway()
+    k = fetch(RAILS, sq).kept
+    plain = k.make(rails=True)
+    k.fine, k.surface = True, False
+    fine = k.make(rails=True)
+    assert len(fine.rails.given) == len(plain.rails.given) == 7 and fine.counts["roads"] == plain.counts["roads"]
+    assert "ProRail, CC BY 4.0" in fine.credit and fine.counts["buildings"] == plain.counts["buildings"]
+
+
 def test_prorail_down_the_second_time_leaves_what_was_there(srv):
     sq = srv.railway()
     assert fetch(RAILS, sq).state == "done"
     srv.play["rail_nl"] = [("code", 500)]
-    j = F.start(scene(), sq, RAILS, again=("rail_nl",))
-    SV.until(lambda: j.state != "running")
+    j = fetch(RAILS, sq, again=("rail_nl",))
     assert j.state == "done" and "What was there of it stays" in j.note and j.kept.prorail.tracks, (j.error, j.note)
 
 
