@@ -782,7 +782,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0890g | **Ships at random by use, in the distance, on the page, twelve ready ones** (owner 25 Dec) | worker | Opus · Medium | open – after 0890b and two of 0890c – e | tasks/0890-big-ships-you-put-together.md |
 | 0890i | **More ships: cargo and inland** (owner 29 Dec) – a page to pick from first | worker | Opus · High | open – later, after 0890g; brief later (lead) | tasks/0890-big-ships-you-put-together.md |
 | 0891c | **All forklifts and warehouse trucks** – twenty kinds (owner 25 Dec) | worker | Opus · High | built, `[full run]` green (26 Dec, run 52022274245), **waits for the owner: the pictures** https://claude.ai/artifact/FA1y7VDqyCjzR8CGw3vtLv · **queues when 0891b is on `main`** (no version) – `claude/magical-davinci-veqamn` | tasks/0891-machines-you-put-together.md |
-| 0891d | **Telehandlers, and platforms that lift people** (owner 25 Dec) | worker | Opus · High | **his yes (31 Dec): goes in with 1036d** – `claude/amazing-newton-jpvler` | tasks/0891-machines-you-put-together.md |
 | 0891e | **Port machines: reach stacker, empty handler, terminal tractor …** (owner 25 Dec) | worker | Opus · High | built, **page ready for the owner's OK** (26 Dec), then its `[full run]` – `claude/sharp-ride-4fr0r9`, from `claude/blissful-goodall-75q6rt` (0891b, holds 0891a) + 0891h's; queues when 0891a, b and h are on `main` | tasks/0891-machines-you-put-together.md |
 | 0891f | **Digging and loading: wheel loaders, backhoe loaders, skid steers, dumpers** – excavators: 0908 (owner 25 Dec) | worker | Opus · High | **his answer 31 Dec: more detail, real engineering and hydraulics** → round 3 = 1037c; not queued before – `claude/elegant-davinci-jsod0d` | tasks/0891-machines-you-put-together.md |
 | 0891g | **Building site, the rest: bulldozer, roller, grader, drill …** (owner 25 Dec) | worker | Opus · Medium | built, waits: 1037c (it stands on 0891f’s shapes) – `claude/intelligent-einstein-52qvg0` | tasks/0891-machines-you-put-together.md |
@@ -881,7 +880,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0838e | **The wake: tour, guide, lesson** | worker | Sonnet · Low | open – after 0838c, d | tasks/0838-wake-round-2.md |
 | 0839d | **Foam, wake and waves for each vessel** – pictures for his OK | worker | Opus · Medium | open – after 0838c (his pick; same files) and 0837a (`blender/surroundings.py`; 0842b, 0841 are in) | tasks/0839-vessels-that-sail.md |
 | 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, d (c done) | tasks/0839-vessels-that-sail.md |
-| 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | **his yes (31 Dec): goes in with 1036d** – `claude/blissful-hopper-xg6u6f` | tasks/0843-driving-a-vessel.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | running (26 Dec) – `claude/exciting-bohr-2u50v9`: the test program for his PC is made, **waits for the owner's "Wheel result.txt"**; then the wheel · owner 26 Dec: he does not have the wheel at hand, tries it later | tasks/0846-the-drive-tool.md |
 | 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | **his yes (31 Dec): goes in with 1036c** – `claude/loving-turing-21cwm4` | tasks/0847-vehicles-on-their-wheels.md |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | **his yes (31 Dec): goes in with 1036c** – `claude/wizardly-euler-syo9k8` | tasks/0847-vehicles-on-their-wheels.md |
@@ -988,7 +986,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1036a | **His yes, joined: railways** (0904h, 0905c1, c2, e2) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1036-his-yes-of-31-december.md |
 | 1036b | **His yes, joined: truck bodies, fire trucks, truck cranes, buses** (0893b, 0894d, 0897a, 0888g) | second AI | GPT-6.3 Astra · High | **open – can start** (from 1019c’s green branch, or `main` when it has landed) (31 Dec) | tasks/1036-his-yes-of-31-december.md |
 | 1036c | **His yes, joined: driving over bumps, crane onto the site, track tensioner, trailer moves** (0847d, f, 0922c, 0884j) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1036-his-yes-of-31-december.md |
-| 1036d | **His yes, joined: telehandlers and platforms, ship manoeuvres** (0891d, 0843c) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (31 Dec) | tasks/1036-his-yes-of-31-december.md |
 | 1036e | **His yes, joined: close-up, wear, edge light, lifting gear, fittings, workshop things** (0918, 0921a, 0825c, 0855b, 0860c, d) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1036-his-yes-of-31-december.md |
 | 1036f | **His yes, joined: workshop background, many buildings, yards** (0639b, 0820c, 0860h) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1036-his-yes-of-31-december.md |
 | 1036g | **The houses’ five parts made one** (1018w1 – w5, with 1018x) | second AI | GPT-6.3 Astra · High | waits: his OK on the five parts, 1018x on `main` (31 Dec) | tasks/1036-his-yes-of-31-december.md |
@@ -1098,6 +1095,9 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1036d | **Platforms and ship manoeuvres in one** (0891d and 0843c) · tasks/1036-his-yes-of-31-december.md | train |
+| 0891d | **Telehandlers and platforms that lift people** – 31 ready machines in the library · tasks/0891-machines-you-put-together.md | train |
+| 0843c | **Ready manoeuvres** – come alongside, push on, turn, tow and hold place · tasks/0843-driving-a-vessel.md | train |
 | 1035q | **The map is asked for more: building parts, waterfalls, locks, cliffs, steps** – core; tasks/1035-the-whole-world.md | 0.2.751 |
 | 1018x | **No two alike beside one another** – street and square planning, with before and after counts · tasks/1018-buildings-of-every-kind.md | 0.2.751 |
 | 1018u | **Fifteen styles and their core in one, older faults mended**; tasks/1018-buildings-of-every-kind.md | 0.2.750 |

@@ -70,3 +70,28 @@ In this order: `claude/loving-feynman-r6oiq5` (0918, the rule the others follow)
 - Together they may cost no more than 1.15 x of 1018u's street of 40 houses in triangles, memory and time at Normal; Close-up is measured. One page with the six streets, all parts on, before and after.
 
 ## Reports
+
+### d – Platforms and ships · 31 December 2026
+
+Both included on `task/1036d-platforms-and-ships`. First 0891d (`56debfab6`), then 0843c (`2cab72bad`), from main `2222be5e6`. The lead can take 1036d with `--also 0891d,0843c`. No queue or merge to main here.
+
+**Clashes**
+- 0891d · `vehicle_rig.py` lists and checks both main's parts hung on an axle and the machine's steering rack.
+- `machine_parts/places.py` keeps main's version 3 closed cab and adds the telehandler cabin and canopy with their own limits.
+- `modular.py` keeps main's Full level and sharing rules. Its triangle limit now accepts a function of the piece's values too.
+- `test_machine_tools.py` keeps main's forklift group. The two new files call the shared checks on the other machines only. The broom and plough ground check runs once.
+- 0843c · `TASKS.md` keeps main's newer ship and wake rows. The three tasks here each have one Done row.
+- `tour_sets/drive_sea.py` keeps both released stops intact and adds just the manoeuvres set and stop. No 1026d edits.
+- `pccheck/lines/scene.py` keeps the released ship check and adds the manoeuvres check with its own “next”.
+- `compat/fields.json` keeps main's road fields and adds the derived tow-line key.
+- `pccheck_dump_0585d1.json` rebuilt with both ship checks.
+- `tour_dump_0585d3.json` rebuilt with both sets.
+- `steps_0585g/dump.json.gz` keeps main's snapshot. Settlement flagged 11 unrelated crane curves. Rebuilding the two crane sets on the unmodified main code reproduced all 11 local differences exactly.
+
+**Checks** · 1,650 passed across 39 machine files, plus a focused run of 51 rig and fork checks. All 55 ship tests and five tour checks passed. With main's sea and Blender 5.2.3 as a module the workboat came alongside, pushed on a pile, turned, held place and towed a barge. The PC check measured 4.04 cm to the quay and a 178° turn. The guide built with one manoeuvres anchor. Local precheck passed, with releases unavailable.
+
+**Timing and limits** · Ran `ci_status.py --time`. Kept main's recorded times and the 35 new machine times from 0891d. Added both new ship test times. The standalone Blender 5.2.3 download returned 403. For the window test I used Blender 4.3.2 under Xvfb with local registration and property compatibility changes outside the repository. The default cube blocked the path on the first attempt. Starting empty as in the app gave 11/11 in 153 s, used for planning. That older Blender lacks the point shader for the path overlay. The packaged app, overlay and Windows remain for GitHub. One final full run requested. This workspace has no Actions result access.
+
+**Scope** · Nothing left out of either approved branch. The machine library retains its original visibility settings pending the machine page. No 1037 work. No subagents. The brief specified GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and does not expose the effort setting. Medium fits this integration.
+
+READY FOR THE LEAD: 1036d

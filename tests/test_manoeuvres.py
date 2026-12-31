@@ -1,6 +1,8 @@
 """Task 0843c: the ready manoeuvres without Blender – every kind of vessel comes up to a quay and a turbine, touches it and does
 not go into it; the tow line is never longer than it is; the bow slips above 1.5 m of water movement and not below."""
 
+SECS = 223      # until a run has recorded it (task 1022)
+
 import json
 import math
 

@@ -7,7 +7,7 @@ the dot turns further; a second model is taken in tow with a click.
     ~/venv/bin/python tools/ci_real_app.py --only manoeuvres --blender <blender> --wheels <linux wheels dir> --out <dir>"""
 
 META = {
-    "key": "manoeuvres",
+    "secs": 153, "key": "manoeuvres",
     "checks": 11,
     "run": "app",
     "about": ("Real app: a ready manoeuvre with a click on a quay, thrown away with Esc, undone, redone, a turn after it, its dot turned with the "
