@@ -95,8 +95,8 @@ def bridge(w: N.Worked, tid: str, a: float, b: float, things_of, ground=None, st
     else:
         old = _old(w, tid, seed)
         group = ("old overseas" if overseas else "old") if old else "new"
-        what = f"a {dry[0][3]} below" if dry else "water below" if wet else "a dip below" if deep > 1.5 else "a short stretch with nothing below it"
-        why = f"{what}, on an old line" if old else what
+        what = f"a {dry[0][3]} below" if dry else "water below" if wet else "a dip below" if deep > 1.5 else "flat ground"
+        why = "an old line" if old else what
     for kind in (*pick(SHARE[group], seed), "beams", "concrete"):
         if kind == "trestle" and not overseas:
             continue

@@ -495,6 +495,8 @@ its frame, on other bridges its masts stand on the deck. Strength is not worked 
 <a id="railway-bridge-kinds"></a>
 #### Which bridge, which tunnel mouth
 
+<img src="img/rail_bridge_kinds.jpg" alt="Four of the kinds: brick arches over a street, a stone viaduct over a valley, a steel lattice bridge over wide water, a tunnel mouth of cut stone">
+
 After the click the page says which one the app took and why. To change it, click the bridge in the view, then its picture on the page.
 
 | What lies there | What fits |

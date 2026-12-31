@@ -327,7 +327,7 @@ Owner, 30 Dec, on 0904d: "now or later more variations for different areas of th
 # 0904i – Railway bridges and tunnels of many kinds, with what stands on and round them
 
 **Started by:** owner, 30 Dec 2026, on 0904g: "Looks ok, but these should also have a lot of different variations and objects that can spawn and look more realistic."
-**Who:** worker · **Model:** Opus · effort High (new shapes) · **Status:** waits for 0904f and 0904g on `main` and for `tasks/1024/g/REF.md` · **Area:** `core/rail_works.py`, `core/rail_tunnel_shapes.py`, new `core/rail_bridge_kinds/`, `core/rail_works_things.py`, `core/rail_wire*.py` only for point 1, tests, page `tasks/0904_page/i/`. Read `tasks/0904/WORKS-API.md`
+**Who:** worker · **Model:** Opus · effort High (new shapes) · **Status:** built, waits for his OK on the pictures (31 Dec) · **Area:** `core/rail_works.py`, `core/rail_tunnel_shapes.py`, new `core/rail_bridge_kinds/`, `core/rail_works_things.py`, `core/rail_wire*.py` only for point 1, tests, page `tasks/0904_page/i/`. Read `tasks/0904/WORKS-API.md`
 
 1. **First what is wrong today** (`tasks/1007/g/REVIEW-2nd.md`): the overhead line goes through the tunnel's roof and its posts stand in the walls. In a tunnel the wire hangs low from the roof, or the tunnel is as high as its wire needs; on a truss it hangs from the truss. With the numbers of all kinds of wire, tested on a line of 3 km.
 2. **At least 12 kinds of bridge and 8 of tunnel mouth** of the reading, each a file of its own that says for which spans, ages and countries it fits. One is proposed by itself from what it crosses; every one can be chosen.
@@ -336,3 +336,25 @@ Owner, 30 Dec, on 0904d: "now or later more variations for different areas of th
 5. **Age and care:** rust runs, soot at old mouths, moss, streaks, graffiti (invented, can be switched off), patched concrete, fresh paint.
 6. The levels and limits of 0904g; a bridge of 200 m at Normal stays under them.
 **Page for his OK** (`tasks/OWNER-PAGES.md`): each kind from eye height, the same track, and four put together with everything round them; from a passing train; a grey picture. Then "WAITING FOR YOU:"; one `[full run]`, report, queue.
+
+**Design (worker, 31 Dec).** One file per kind (`core/rail_bridge_kinds/`, `core/rail_tunnel_kinds/`), found by themselves; the shared shapes in `rail_bridge_shapes.py`, `rail_bridge_truss.py`,
+`rail_bridge_arches.py`. `rail_work_fits.py` proposes, `rail_works_things.py` puts what stands there, `rail_wire_fixed.py` keeps the wire out of roofs and walls. Five new saved choices per work, all
+empty = as before. Notes: `tasks/layout/0904i.md`, `tasks/0904/WORKS-API.md` ("Since 0904i"), sources `tasks/0904/REF-track.md` part 8.
+
+**Report (31 Dec), before his OK.** His page: https://claude.ai/artifact/Q8dyiw1rxKufwoAtTVE6oi (`tasks/0904_page/i/`). Branch `claude/kind-babbage-qirxht`.
+
+- **Point 1:** in tunnels and on lattice bridges the wire hangs from above, posts stand on decks or brackets; every kind of line tried on 3 km with bridges and tunnels, over every bridge, into every mouth.
+- **Points 2, 3:** 17 kinds of bridge, 8 mouths. "The one that fits" is the first choice on the page and says why; what cannot carry its distance is refused with a sentence. The seven faults named in
+  `tasks/1024/g/REF.md` ("What cannot work as drawn") are mended; tracks at unequal heights get a deck with stones.
+- **Points 4, 5:** Few · Usual · Many (more only adds); as the track, fresh, used, old; paint by others can be switched off.
+- **Point 6, measured** (4-core test machine, no graphics card, 25,000 simple parts, bridge of 200 m): `tasks/0904_page/i/numbers.txt`. Moving a part stays under 0904g's 62 ms; a picture 2.7–2.8 s (2.7),
+  memory 2.6 GB (2.5), putting the heaviest bridge 1.0 s (0.7). So **not under every one** of 0904g's numbers, whose bridge was 52 m; 0904g's own measurement run again on this code: 55 ms, 2.8 s, 2.5 GB,
+  bridge 0.5 s, tunnel 0.8 s (0.6 s since only the materials in use are made).
+- **Also mended:** the dam's slope lay on the street beside a bridge; the pictures of three PC-check lines about railways showed the test crane.
+- **Brings along:** guide section and three pictures, tour stop `rail_work_kinds`, PC-check line and function `scene.rail_work_kinds`, `changes/0904i.md`.
+- **Tested here:** the area's tests, the two PC-check lines, the real app 28 of 28. No GitHub run yet (`[skip ci]`); no test on Windows or a graphics card. `main` is not merged in yet; 0904f2 and 0904h touch
+  `rail_wire.py`, `rail_wire_parts.py`, `rail_track.py`, the guide file and `fields.json` too.
+- **Not done, on purpose:** the lift and swing bridge do not move and their wire has no gap; no strength is worked out; which distances fit and how often a thing stands there are estimates.
+- **After his OK:** his remarks, `main` merged, one `[full run]`, this report finished, `merge_train.py --queue --task 0904i`.
+- **Model:** Opus · High was right (new shapes). No subagent: the brief asks for none.
+
