@@ -1,5 +1,8 @@
 # 0890e4 · Backhoe dredger
 
+**02:38 CET** · The photo check spotted waves inside the barge. Here is the dry hold, plus the small ship at the bottom of its cut. Next come the time sliders and the complete checker results.
+![View from the stern](../../0890_page/e4/aft.jpg) ![Small ship digging](../../0890_page/e4/small.jpg)
+
 **02:30 CET** · The barge now settles as spoil lands. The feet and bucket held their places through the sliding part of the step. Next I’ll check the close views and both sliders.
 ![48 metre dredger alongside](../../0890_page/e4/bow.jpg) ![Looking aft](../../0890_page/e4/side.jpg)
 
