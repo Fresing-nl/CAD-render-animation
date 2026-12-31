@@ -608,3 +608,29 @@ def test_bad_input_to_the_call_is_said_in_words():
         with pytest.raises(L.RailError):
             RM.rails(m, country=country)
     assert RR.make([], [], RP.rect_of(1000, 1000)).net.tracks == ()
+
+
+def test_a_yard_whose_lines_each_carry_the_number_of_all_tracks_is_drawn_once():
+    """0906c: "tracks=8" on every one of eight drawn tracks tells of the neighbours, also on the short lines between turnouts."""
+    from fresing_render.core import real_rails as RR
+    from fresing_render.core.mapdata import Thing
+    tags = {"railway": "rail", "tracks": "4", "usage": "main"}
+    lines, points = [], []
+
+    def line(name, places, keys, **more):
+        p = np.array(places, float)
+        lines.append((Thing(name, "rail", "rail", {**tags, **more}, p, tuple(keys)), p))
+    for i in range(4):                                     # four tracks 4.5 m apart, cut where the crossovers join
+        y = 4.5 * i
+        x = [-400.0, -60.0 + 80.0 * i, 20.0 + 80.0 * i, 400.0]
+        for k in range(3):
+            line(f"m{i}{k}", [(x[k], y), (x[k + 1], y)], [(i, k), (i, k + 1)])
+    for i in range(3):                                     # a crossover from each to the next
+        line(f"c{i}", [(20.0 + 80.0 * i, 4.5 * i), (20.0 + 80.0 * i + 45.0, 4.5 * i + 4.5)], [(i, 2), (i + 1, 9)], service="crossover")
+    r = RR.make(lines, points, (-500.0, -100.0, 500.0, 100.0), 52.0, 5.0, "NL")
+    long = sum(w.length for i, w in r.worked.tracks.items() if "/" not in i)
+    assert long < 4 * 800.0 + 3 * 80.0, r.notes
+    alone = [(Thing("one", "rail", "rail", {**tags, "tracks": "2"}, np.array([(-300.0, 0.0), (300.0, 0.0)]), ("a", "b")),
+              np.array([(-300.0, 0.0), (300.0, 0.0)]))]
+    two = RR.make(alone, [], (-500.0, -100.0, 500.0, 100.0), 52.0, 5.0, "NL")
+    assert len(two.worked.tracks) == 2                     # one line for two tracks: still two

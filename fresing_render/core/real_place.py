@@ -119,6 +119,7 @@ class Place:
     seconds: dict = field(default_factory=dict)
     sea_points: object = None                      # rows x columns: where the terrain's points are sea (task 0863c), None = none
     rails: object = None                           # ``real_rails.Rails``: the tracks of ``make(…, rails=True)``
+    sea_points: object = None                      # rows x columns: where the terrain's points are sea (task 0863c), None = none
     coast: object = None                           # the joined land and sea bed (``place_nl.Coast``), when it was given
     raw: Raw = field(default_factory=Raw)          # for ``core/place_extras.py``
 
@@ -315,9 +316,10 @@ def _why(e: Exception) -> str:
 
 class _Maker:
     def __init__(self, m: M.MapData, lat, lon, width, depth, step, ground, cover, surface_model, grass, coast=None, rails=False,
-                 country=None):
+                 country=None, prorail=None):
         self.m = m
         self.with_rails, self.country, self.tracks = rails, country, None
+        self.prorail = prorail                             # ``place_prorail.Railway``: the Netherlands' own tracks
         self.loc, self.width, self.depth, step = _checked(lat, lon, width, depth, step)
         self.t = T.Terrain.new(self.width, self.depth, step, (0.0, 0.0))
         self.g = P.Grid.of(self.t)
@@ -586,20 +588,32 @@ class _Maker:
     def rails(self) -> None:
         """The map's railway lines as tracks (``core/real_rails.py``) with their heights. When that goes wrong the place is
         still made, with the lines' gravel as without them."""
-        if not self.with_rails or not (self.by["rail"] or self.by["rail_old"]):
+        if not self.with_rails or not (self.by["rail"] or self.by["rail_old"] or self.prorail is not None and self.prorail.tracks):
             return
+        from . import place_prorail as NL
         from . import real_rails as RR
 
         port = (lambda x, y: self.port[self.g.cell(x, y)]) if self.port.any() else None
         roads = self.by["road"]
+        got = None
+        if self.prorail is not None:                       # the Netherlands: ProRail's own in the map's place (task 0906c)
+            try:
+                lines, points, known, notes = NL.with_map(self.prorail, self.by["rail"], self.by["rail_point"], self.rect)
+                got = RR.make(lines, points, self.rect, self.loc.lat0, self.loc.lon0, self.country, port, roads, self.by["rail_old"],
+                              known)
+                self.place.notes += notes
+            except Exception as e:                         # (the map has a railway too)
+                self.place.warnings.append(f"ProRail's railway could not be drawn ({_why(e)}): the map's is.")
         try:
-            got = RR.make(self.by["rail"], self.by["rail_point"], self.rect, self.loc.lat0, self.loc.lon0, self.country, port,
-                          roads, self.by["rail_old"])
+            got = got or RR.make(self.by["rail"], self.by["rail_point"], self.rect, self.loc.lat0, self.loc.lon0, self.country, port,
+                                 roads, self.by["rail_old"])
         except Exception as e:                             # (a RailError in words; any other fault must not cost the place)
             self.place.warnings.append(f"The railway could not be drawn from this map ({_why(e)}): only its gravel bed is.")
             return
         self.tracks = got
         self.place.rails = got
+        if got.given:
+            self.place.credit = " · ".join([self.place.credit, f"Railways: {NL.CREDIT}"])
         self._rail_heights(False)
 
     def _rail_heights(self, trams: bool) -> None:
@@ -607,7 +621,8 @@ class _Maker:
 
         ground, water = self._dry, self._wet
         try:
-            RH.lay(self.tracks, self._street_top if trams else ground, None if trams else water, trams)
+            RH.lay(self.tracks, self._street_top if trams else ground, None if trams else water, trams,
+                   None if self.flat else self.place.zero)
         except Exception as e:
             RH.taken_out(self.tracks)
             self.place.warnings.append(f"The railway's heights could not be worked out ({_why(e)}): its tracks lie level.")
@@ -1369,19 +1384,21 @@ def _digits(s: str) -> int:
 
 def make(m: M.MapData, lat: float, lon: float, width: float = 1000.0, depth: float | None = None, step: float | None = None,
          ground=None, cover=None, surface_model: bool = False, grass: bool | None = None, coast=None,
-         rails: bool = False, country: str | None = None, roofs=None, close_roads: bool = False) -> Place:
+         rails: bool = False, country: str | None = None, prorail=None, roofs=None,
+         close_roads: bool = False) -> Place:
     """The place round (``lat``, ``lon``), ``width`` x ``depth`` metres. ``ground`` = the heights above the sea at the
     terrain's points (``geotiff.Ground`` or a rows x columns array; None = level ground), ``cover`` = the 10 m land-cover
     codes the same way (None = grass where the map says nothing), ``surface_model``: the heights hold roofs and tree tops.
     ``grass``: a layer of grass (None = up to 1 km²). ``coast`` = land and sea bed as one measured ground (task 0873b,
     ``place_nl.join``) in place of ``ground``: its bed and its water level are kept instead of the classes' depths. ``rails``:
     the railway as real tracks (``Place.rails``, ``core/real_rails.py``; False = its gravel bed only), ``country`` = whose
-    railway ("NL" …; None = by the place). ``roofs`` = the buildings' true roofs (``place_nl_houses.Roofs``). ``close_roads``:
+    railway ("NL" …; None = by the place), ``prorail`` = the Netherlands' railways as ProRail has them (``place_prorail.read``,
+    task 0906c): in the map's place. ``roofs`` = the buildings' true roofs (``place_nl_houses.Roofs``). ``close_roads``:
     the heights are true to the dyke: a street's way down from it stays near them (``roads.Road.close``)."""
     if not isinstance(m, M.MapData):
         raise PlaceError("The map must be read first (mapdata.read)")
     k = _Maker(m, lat, lon, width, width if depth is None else depth, step, ground, cover, surface_model, grass, coast,
-               rails, country)
+               rails, country, prorail)
     k.roofs, k.close_roads = roofs, close_roads
     for part in ("sort", "heights", "land", "quays", "waters", "rivers", "rails", "ways", "roads", "stamps", "houses", "paint",
                  "plants"):

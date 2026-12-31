@@ -39,7 +39,7 @@ import uuid
 import bpy
 from bpy.app.handlers import persistent
 
-from ..core import geotiff, mapdata, place_nl, place_nl_houses, place_store
+from ..core import geotiff, mapdata, place_nl, place_nl_houses, place_prorail, place_store
 from ..core.place_store import EVERY, FAR, KEYS, ROW, PlaceStoreError, Square
 from ..core.repo import REPO_URL
 from . import place_photo
@@ -57,6 +57,7 @@ RANGE_TOTAL_S = 180.0                   # one part of a height file, all of it
 MAP_TOTAL_S = 900.0
 MAP_MOST = mapdata.FILE_MOST
 RANGE_MOST = 300_000_000                # bytes of one source's parts together
+PAGE_MOST = 40_000_000                  # … of one answer about the Dutch railways
 ROOFS_MOST = 300_000_000                # … of the roofs' pages
 ROOFS_LEAST = 0.99                      # of the buildings the server counts: fewer is not used, a few less is said
 TRIES = 3                               # a busy server is asked three times in all
@@ -69,11 +70,12 @@ _NAMES = {"map": "map server", "heights": "server for the heights", "cover": "se
           "coast_land": "server for the Dutch land heights", "coast_bed": "server for the Dutch sea bed",
           "nl_land": "server for the Dutch ground heights", "nl_roofs": "server for the Dutch roofs",
           "nl_photo": "server for the Dutch photo from above",
+          "rail_nl": "server for the Dutch railways",
           "far_heights": "server for the heights", "far_cover": "server for the land cover", "photo": "server for the satellite photo"}
 # a place is made without these when they fail (``place_store.MAYBE``): what is said then
 _WITHOUT = {**dict.fromkeys(place_store.COAST, "The shore is made without it"),
             "nl_land": "The ground is made from the 30 m heights", "nl_roofs": "The roofs are a guess",
-            "nl_photo": "The place is made without the photo"}
+            "nl_photo": "The place is made without the photo", "rail_nl": "The railway is the map's"}
 _BIG = threading.Lock()                 # one request at a time, also when a stopped one still hangs
 _JOB: list = [None]
 _PARTS: dict = {}                       # what came whole of the last square: {(square key, source, server): Got}
@@ -418,7 +420,7 @@ class Job:
                 before = {k: g for k, g in last.items() if not self._anew(k)}
         gots, known, new = [], None, False
         weight = {"map": 0.6, "heights": 0.25, "cover": 0.1, "coast_land": 0.15, "coast_bed": 0.1, "nl_land": 0.15,
-                  "nl_roofs": 0.4, "nl_photo": 0.2, "far_heights": 0.12, "far_cover": 0.05, "photo": 0.4}
+                  "nl_roofs": 0.4, "nl_photo": 0.2, "rail_nl": 0.2, "far_heights": 0.12, "far_cover": 0.05, "photo": 0.4}
         whole, at = sum(weight[k] for k in self.want), 0.0
         shore = None                                # is there a shore in the square? the map says it (task 0863c)
         for key in EVERY:
@@ -444,6 +446,12 @@ class Job:
                 known = known or mapdata.read(list(gots[0].files.values()))
                 if not known.of("building"):
                     gots.append(place_store.got(key, {}, origin="not asked: no building in this square"))
+                    new = True
+                    continue
+            if key == place_store.RAIL_NL:          # the same for a railway (task 0906c)
+                known = known or mapdata.read(list(gots[0].files.values()))
+                if not place_store.railway(known, sq):
+                    gots.append(place_store.got(key, {}, origin="not asked: no railway in this square"))
                     new = True
                     continue
             part = (sq.key, key, self.policy.base(key))
@@ -785,6 +793,48 @@ def _dutch_land(job, key: str, share) -> place_store.Got:
     return place_store.got(key, files, origin=origin, sizes=sizes)
 
 
+def _rail_nl(job, key: str, share) -> place_store.Got:
+    """The Dutch railways: one list per kind of thing (``place_prorail.LAYERS``), each in as many answers as it takes. Without
+    the tracks, their heights and turnouts there is nothing; of the rest is said what did not come."""
+    sq = job.square
+    base, box = job.policy.base(key), place_prorail.box_of(sq.lat, sq.lon, sq.width, sq.depth)
+    files, without, came, most = {}, [], 0, len(place_prorail.LAYERS)
+    for i, layer in enumerate(place_prorail.LAYERS):
+        job._say(f"The Dutch railways: {layer.words}…", share[0] + (share[1] - share[0]) * i / most)
+        if len(without) >= 2:                              # it has a bad day: what is there is enough
+            without.append(layer.words)
+            continue
+        rows = []
+        try:
+            for _ in range(place_prorail.MOST_PAGES):
+                st, hd, data = _asked(job, key, base + place_prorail.question(layer.key, box, len(rows)),
+                                      most=PAGE_MOST, total=RANGE_TOTAL_S)
+                came += len(data)
+                if came > RANGE_MOST:
+                    raise Refused(_too_big(job, key))
+                if _is_page(data, hd):
+                    raise Refused(_page_words(job, key))
+                if st != 200:
+                    raise Refused(_bad_status(job, key, st))
+                try:
+                    more, again = place_prorail.page(layer.key, data)
+                except place_prorail.ProRailError as ex:
+                    raise Refused(f"{_server(job, key)} gave something the app cannot use ({ex}): try again later") from None
+                rows += more
+                if not again:
+                    break
+            else:
+                raise Refused(_too_big(job, key))
+        except Refused:
+            if layer.need:
+                raise
+            without.append(layer.words)
+            continue
+        files[place_prorail.file_name(layer.key)] = place_prorail.pack(rows)
+    origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
+    return place_store.got(key, files, origin=origin, **({"without": without} if without else {}))
+
+
 def _dutch_roofs(job, key: str, share) -> place_store.Got:
     """The Dutch roofs, page after page: of every answer only the roof faces are kept (``place_nl_houses.pack``)."""
     base = job.policy.base(key)
@@ -900,7 +950,7 @@ def _parts(job, key: str, share) -> place_store.Got:
 
 
 _WHOLE = {"coast_land": _dutch_land, "nl_land": _dutch_land, "nl_roofs": _dutch_roofs,
-          "nl_photo": _dutch_photo}
+          "nl_photo": _dutch_photo, "rail_nl": _rail_nl}
 
 
 def _reading(job, key, call, *args):
