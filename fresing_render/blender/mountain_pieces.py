@@ -124,11 +124,13 @@ def _nodes(b, k, inst: bool = False) -> dict:
         # the joints between its blocks as thin dark lines, sharp at any distance (the blocks themselves are drawn only near)
         q = b.vec("MULTIPLY", b.vec("ADD", at, b.vec("SCALE", (1.0, 1.3, 0.8), scale=m("MULTIPLY", coarse, 1.2))), (1.0, 1.0, 1.0 / max(k.upright, 0.5)))
         lines = 0.0
-        for size, dark in ((k.joint[0], 0.55), (k.joint[1], 0.38)):
+        for size, dark in ((k.joint[0], 0.46), (k.joint[1], 0.26)):
             v = _cells(b, q, 1.0 / size, "DISTANCE_TO_EDGE", 0.9).outputs[0]
             lines = m("MAXIMUM", lines, m("MULTIPLY", m("SUBTRACT", 1.0, _step(b, v, 0.010, 0.055)), dark))
+        gaps = _step(b, _noise(b, at, 0.09, 3.0), 0.42, 0.60)      # (never a closed net: a joint runs out)
+        lines = m("MULTIPLY", lines, gaps)
         away = _step(b, b.new("ShaderNodeCameraData").outputs["View Distance"], 25.0, 140.0)
-        c = b.vec("SCALE", c, scale=m("SUBTRACT", 1.0, m("MULTIPLY", m("MULTIPLY", lines, away), 1.0 - 0.6 * k.smooth)))
+        c = b.vec("SCALE", c, scale=m("SUBTRACT", 1.0, m("MULTIPLY", m("MULTIPLY", lines, away), (1.0 - 0.6 * k.smooth) * k.joints_far)))
         if k.holes > 0:
             v = _cells(b, b.vec("ADD", at, b.vec("SCALE", (1.0, 1.0, 1.0), scale=m("MULTIPLY", coarse, 0.7))), 1.3)
             r1, _r2, _r3 = b.split(v.outputs["Color"])

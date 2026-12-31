@@ -230,6 +230,16 @@ def camera(view, shape, square, seed=1):
                     on = (px > x[0]) & (px < x[-1]) & (py > y[0]) & (py < y[-1])
                     rise.append(float(np.degrees(np.arctan2(square.at(H, px[on], py[on]) - ez, t[on])).max()) if on.any() else 0.0)
                 score = -0.6 * max(min(rise) - 28.0, 0.0) + min(h[1] - ez, 14.0) - 0.35 * max(foot - 25.0, 0) - 5.0 * dy * (1 if shape.lat >= 0 else -1)
+                r, seen = np.arange(1.5, 24.0, 1.0), []                          # … and it is the wall that fills the picture, no hump before it
+                for turn in (-24.0, -8.0, 8.0, 24.0):
+                    v = math.atan2(-dy * 0.86 + dx * 0.5, -dx * 0.86 - dy * 0.5) + math.radians(turn)
+                    P, Q = ex + r * math.cos(v), ey + r * math.sin(v)
+                    e = np.degrees(np.arctan2(square.at(H, P, Q) - ez - 2.7, r))
+                    on = square.at(square.wall, P, Q) > 0.6
+                    for up in (-4.0, 6.0, 18.0):
+                        hit = np.flatnonzero(e >= up)
+                        seen.append(bool(len(hit) and on[hit[0]]))
+                score += 14.0 * float(np.mean(seen))
                 if best is None or score > best[0]:
                     best = (score, ex, ey, ez, dx, dy)
         _s, ex, ey, ez, dx, dy = best

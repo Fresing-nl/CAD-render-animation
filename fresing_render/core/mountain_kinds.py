@@ -69,6 +69,7 @@ class Kind:
     grain: float = 1.0                      # how rough close by
     stain: tuple = ((0.2, 0.12, 0.07), 0.0) # rust or ochre where a piece broke off: colour, share of the rock
     holes: float = 0.0                      # hollows that water has eaten into it (limestone)
+    joints_far: float = 1.0                 # how much of its cracks still shows from far away
     bush: float = 0.0                       # m: the green is not grass but shrub and fern of this size
     treads: float = 0.0                     # small level steps across grassy slopes (sheep and frost)
 
@@ -122,7 +123,7 @@ KINDS: dict[str, Kind] = {k.id: k for k in (
          "Sandstone in thin plates, black desert varnish running down, sand in every corner.",
          gully=(80.0, 34.0, 15.0), cut=(0.13, 0.13, 0.10), crest=0.4, vee=0.9, soil=(34.0, 43.0), wall=46.0,
          beds=((46.0, 0.95), (5.0, 0.2), (3.0, 0.75), (7.0, 0.25), (4.0, 0.7), (6.0, 0.2)), stairs=((30.0, 0.9), (18.0, 0.15), (52.0, 1.0), (24.0, 0.25), (16.0, 0.8), (22.0, 0.1)), bed_share=0.9, dip=(1.0, 40.0), fold=3.0,
-         joint=(13.0, 4.5, 1.4), tilt=0.05, plates=0.9, stick=3.8, upright=3.4, scree=0.35, stone=(0.10, 1.2), field=0.06, blocks=14.0, ledge=0.0,
+         joint=(13.0, 4.5, 1.4), tilt=0.05, plates=0.9, joints_far=0.25, stick=3.8, upright=3.4, scree=0.35, stone=(0.10, 1.2), field=0.06, blocks=14.0, ledge=0.0,
          snow=0.0, tree_shift=900.0, tree_width=400.0, wood=(), dwarf=(("sagebrush", 0.6), ("creosote", 0.4)), stream=0.0,
          rock=((0.400, 0.158, 0.076), (0.520, 0.245, 0.130), (0.120, 0.052, 0.034)),
          tint=((0.96, 0.92, 0.90), (0.80, 0.68, 0.64), (1.12, 1.18, 1.22), (0.86, 0.74, 0.70), (1.05, 1.25, 1.45), (0.74, 0.62, 0.58)),
