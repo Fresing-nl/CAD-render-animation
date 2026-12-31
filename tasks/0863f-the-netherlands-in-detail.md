@@ -1,6 +1,6 @@
 # 0863f – A real place from map data: the Netherlands in detail
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** the session's
 **Started by:** lead, 30 Dec 2026, 14:4x · **Area:** `core/place_nl.py` (adds), new `core/place_nl_houses.py`; rows in `core/place_store.py` `SOURCES`, functions in `blender/place_fetch.py` through `_asked`; what `real_place.make` takes in (heights, roofs), `docs/COMPANY-USE.md`, tests, guide. **Not:** beyond the square (0863d), fronts of houses (1015b), bridges, quays and fences (1015a), halls (0820c)
 
 **Starts from 0863c's finished branch** `claude/exciting-shannon-ssw60e` (green, queued): merge it in first when it is not on `main` yet. Queue only when it **is** on `main`.
@@ -81,7 +81,8 @@ Roofs (invented): 50 of 50 from data, 19 of them steeper than 45° and drawn at 
 - 52777349582 red (the functions' list, an undo step), 52781128467 green, before the owner's page. 52818421704 red: one test without its invented
   server, which passed here only because the real name cannot be looked up here; name look-ups are stopped in the tests now.
 - 52856108913 green, on `main` with 0.2.739 (one piece run again: `test_server_0990b.py::test_100_interrupted_films`, a random order of 0990b's test,
-  nothing of this task). Meanwhile 0.2.740 landed and clashed in `ground_looks.py` and `maker_workshop.py`: `main` merged in, one more `[full run]`.
+  nothing of this task). Meanwhile 0.2.740 landed and clashed in `ground_looks.py` and `maker_workshop.py`: `main` merged in, one more `[full run]`: 52867248973 green.
+- Queued with 0863c and 0863d in it (`--also`, the lead, 31 Dec): their own branches were sent back by the train and need nothing more.
 
 ## Open
 - The roof service with a real answer (the owner's five steps). Roofs steeper than 45° (the Workshop tab's own limit).
