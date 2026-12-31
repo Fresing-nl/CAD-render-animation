@@ -32,17 +32,8 @@ task 1022 · claude/serene-feynman-okbctn · c802eb179cb329595b38d7be5cb0758ceec
 task 0629f · claude/fervent-dirac-y9p7j6 · 0fbe1f5fa5e4309dd7e7c123fc8db7c5b26b6784 · run 52879120933 · queued 31 Dec 04:04
 task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c1506e20e · run 52866346042 · queued 31 Dec 04:21
 
-## On the train
-
-train 0.2.742 · train/0.2.742 · 6812f8a3cb6c3b7477e2a19ecf89b10794996ef7 · tasks 0905g, 0905d2, 1023a, 0834i · started 31 Dec 04:20 · re-runs 1
-task 0905g · claude/exciting-allen-imlyla · 8c8b6c663c9ba390a4141cf30927b921fe033444 · run 52817483643 · queued 30 Dec 21:38
-task 0905d2 · claude/confident-fermat-21tvd9 · 629541ca197380b067ee5f887be0aaa15ad9066c · run 52820301393 · queued 30 Dec 21:43
-task 1023a · task/1023a-a-built-thing-checks-itself · 1f2579e9bd2739075317a7ddf633ba12b6e123c3 · run 52819073235 · no version · queued 30 Dec 21:48
-task 0834i · claude/fervent-volta-ee9pbl · 3e38840d8090676c8d2ff15de02105273b34f3c9 · run 52874171288 · queued 30 Dec 21:52
-
 ## Left the train
 
-- 30 Dec 11:44 train 0.2.734 landed on main: tasks 0990a, 1003, 1000d, 1006d, 1006b, 1008 (4d110b9)
 - 30 Dec 12:28 task 0988 sent back: tests/test_0988.py::test_each_card_waits_for_its_own_answer fails on main with this task alone, and passes on main without it «AssertionError: ('The 3D page with the Film', 'The step was done, but the project does not show it yet')» (train 0.2.735, run 52734317689, search 52739378457) – merge main into your branch, fix, push, wait for green, queue again
 - 30 Dec 12:28 train 0.2.735: tasks 1006j, 0994a, 1000i, 1000a, 0890e2 wait again in front, together
 - 30 Dec 12:56 train 0.2.735 landed on main: tasks 1006j, 0994a, 1000i, 1000a, 0890e2, 0892b (a212a06)
@@ -72,3 +63,4 @@ task 0834i · claude/fervent-volta-ee9pbl · 3e38840d8090676c8d2ff15de02105273b3
 - 31 Dec 04:19 train 0.2.741 landed on main: tasks 0904g, 0879b, 1016b, 1020d, 1013a, 1000j (0920613)
 - 31 Dec 04:20 task 1020j sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/blender/maker_workshop.py, fresing_render/core/brand.py – merge main into your branch, push, queue again
 - 31 Dec 04:20 task 1017a waits for the next train: a conflict with task(s) 0905g, 0905d2, 1023a, 0834i in fresing_render/blender/tour_sets/road_vehicles.py, fresing_render/core/vehicles/own.py, fresing_render/pccheck/lines/scene.py, which are not on main yet
+- 31 Dec 04:48 train 0.2.742 landed on main: tasks 0905g, 0905d2, 1023a, 0834i (d7df9e6)
