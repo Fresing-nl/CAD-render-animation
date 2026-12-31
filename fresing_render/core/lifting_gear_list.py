@@ -64,7 +64,11 @@ def label(kind: str, node: dict) -> str:
     if kind == "shackle":
         return ("D shackle" if node.get("style") == "d" else "Bow shackle")
     if kind in ("chain", "wire") and node.get("diameter"):
-        return f"{title} {float(node['diameter']):g} mm"      # a name keeps its size in mm (0536e: names stay metric)
+        words = f"{title} {float(node['diameter']):g} mm"     # a name keeps its size in mm (0536e: names stay metric)
+        std = node.get("std")
+        if isinstance(std, dict) and clean(std.get("name")):      # task 0657e: a company's own size
+            words += (f" grade {node['grade']}" if kind == "chain" and node.get("grade") else "") + f" – {clean(std['name'])}"
+        return words
     if kind == "hoist":
         ref = str(node.get("ref") or "")
         return "Lever hoist" if clean(ref).startswith("LH") else "Chain hoist"
@@ -96,11 +100,24 @@ def table_colour(colour) -> str:
         return c.upper()
 
 
+def shape(g) -> str:
+    """What a set is made of: how many of each piece hang under what – its sizes and lengths do not count (task 0930b)."""
+    g = LS.flatten(LS.as_graph(g))
+    pairs = [f"{g.kind(g.parent(n['id'])) if g.parent(n['id']) else ''}>{n.get('kind', '')}" for n in g.nodes]
+    return ",".join(f"{p}*{pairs.count(p)}" for p in sorted(set(pairs)))
+
+
+def named(g, name: str) -> None:
+    """Start a set as ``name`` (a card's title, a saved set's): it keeps that name while it is made of the same pieces."""
+    g.extra["name"], g.extra["name_of"] = name, shape(g)
+
+
 def set_name(g) -> str:
-    """The set's name: the one it was started with (a card, a saved set), else what it is – '4-leg chain set'."""
+    """The set's name: the one it was started with (a card, a saved set) while it is still made of the same pieces, else
+    what it is – '4-leg chain set'."""
     g = LS.as_graph(g)
     own = clean(g.extra.get("name"))
-    if own:
+    if own and g.extra.get("name_of") in (None, shape(g)):
         return own
     kinds = [n.get("kind") for n in g.nodes]
     legs = [n for n in g.nodes if n.get("kind") in LS.LEGS]
@@ -109,7 +126,9 @@ def set_name(g) -> str:
     if "hoist" in kinds:
         return "Hoist set" + (f", {len(legs)} legs" if legs else "")
     if legs:
-        word = {"chain": "chain", "wire": "wire rope", "round_sling": "round sling"}.get(legs[0].get("kind"), "")
+        of = {n.get("kind") for n in legs}
+        word = {"chain": "chain", "wire": "wire rope", "round_sling": "round sling",
+                "web_sling": "web sling"}.get(legs[0].get("kind"), "") if len(of) == 1 else ""
         return f"{len(legs)}-leg {word} set".replace("  ", " ")
     return "Lifting gear set" if g.nodes else "no set"
 

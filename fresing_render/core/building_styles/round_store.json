@@ -1,0 +1,31 @@
+{
+ "id": "round_store", "version": 1, "name": "Round storage silos",
+ "about": "A bank of grain bins with shallow cones, a common lift head and feed pipes to separate lids.",
+ "places": ["NL", "DE", "GB", "US", "AU"], "years": [1930, 2026], "settings": ["country", "port", "industrial"],
+ "fits": {"silo": 1}, "beside": ["field_shed"], "never_beside": [],
+ "sources": [
+  "30 Dec 2026, tasks/1018/styles/p4.md §2. Trial dimensions in metres within the broad ranges in https://en.wikipedia.org/wiki/Silo#Tower_silo",
+  "Feed pipes and roofs, 31 Dec 2026, https://commons.wikimedia.org/wiki/File:Grain_bin.jpg and https://commons.wikimedia.org/wiki/File:Nebraska_grain_silo_RAAM_2015_by_Don_Ramey_Logan.jpg"
+ ],
+ "openings": {"x": {"kind": "door", "w": 0.6, "h": 1.6, "sill": 0.1, "depth": 0.08, "panel": "sheet"}}, "details": {"eaves": "none", "downpipes": "none"}, "own": [],
+ "life": {"washing": 0, "flower box": 0, "dish": 0, "solar": 0, "vents": 0, "antenna": 0, "roof window": 0, "scaffold": 0},
+ "colours": [{"share": 1, "wall": {"brick red": 2, "brick brown": 1, "render_smooth white": 3, "concrete grey": 1},
+              "roof": {"tiles_concrete dark": 2, "tiles_interlock red": 1}, "frame": "timber white"}],
+ "kinds": {"silo": {
+ "colours": [
+  {"share": 60, "wall": "sheet grey", "roof": "sheet grey", "frame": "steel grey", "door": "steel dark", "trim": "steel grey", "base": "concrete grey"},
+  {"share": 25, "wall": "concrete grey", "roof": "sheet white", "frame": "steel grey", "door": "steel grey", "trim": "steel dark", "base": "concrete grey"},
+  {"share": 15, "wall": "sheet blue", "roof": "sheet white", "frame": "steel white", "door": "steel white", "trim": "steel grey", "base": "concrete grey"}
+ ],
+  "layout": {"apron": true, "inscribe": true, "sides": 48, "angles": [{"storey": 0, "angle": 0, "put": "X"}]},
+  "w": [7, 9], "h": 16, "plinth": 0, "bay": 1.5, "pitch": 28, "overhang": 0.08, "setback": 18,
+  "details": {"eaves": "none", "downpipes": "none", "ridge": "none", "plinth_h": 0.09},
+  "openings": {
+   "X": {"w": 0.6, "h": 1.5, "sill": 0.1, "depth": 0.08, "panel": "sheet"},
+   "D": {"w": 0.6, "h": 1.5, "sill": 0.1, "depth": 0.08, "panel": "sheet", "over": "none"}
+  },
+  "rows": [{"on": "main", "rows": "ground", "min": 2, "put": "x", "over": "X"}],
+  "without": ["next"],
+  "parts": [{"id": "next", "side": "right", "like": "main", "w": [6, 8], "count": 2, "gap_to": 0.6, "chance": 1}]
+ }}
+}

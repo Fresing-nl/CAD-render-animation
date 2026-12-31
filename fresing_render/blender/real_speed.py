@@ -177,12 +177,15 @@ def needs(scene, anim) -> dict:
     key = _key(scene, anim)
     if _KEPT.get("key") == key:
         return _KEPT["needs"]
-    out = {}
-    w = Walk(scene, anim)
-    for i, b in sorted(((i, b) for i, b in enumerate(anim.blocks) if b.enabled), key=lambda ib: ib[1].start):
-        out[i] = w.step(b)
+    out = travel(scene, anim, ((i, b, b.start) for i, b in enumerate(anim.blocks) if b.enabled))
     _KEPT.update(key=key, needs=out)
     return out
+
+
+def travel(scene, anim, rows) -> dict:
+    """Needs for (row, step, start) in list order. A ghost can supply its proposed steps without changing the cache."""
+    w = Walk(scene, anim)
+    return {i: w.step(b) for i, b, start in sorted(rows, key=lambda row: row[2])}
 
 
 def again() -> None:

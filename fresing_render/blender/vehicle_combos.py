@@ -210,77 +210,159 @@ def set_hang(scene, rig, what: str, kind: str, at) -> None:
             stale(scene, c)
 
 
-def ready(scene, ob):
-    """The vehicle on its wheels that ``ob`` is; one of the app's own is put on them. RuntimeError in words."""
+class _Draft:
+    """A vehicle that is not on its wheels yet, read as a rig is: what it will be once ``_commit`` puts it on them. ``shape``: its moving parts – for one
+    that is one mesh they are made already, beside it, and nothing of the user's knows them yet (``drop`` takes them away again)."""
+    uid = ""
+
+    def __init__(self, top, shape, text: dict):
+        self.top, self.shape, self.name, self.text = top, shape, top.name, text
+        self.data = self.made = VR._text(text)
+
+
+def drop(scene, *rigs) -> None:
+    """What was only looked at goes: the scene is as it was."""
+    from . import vehicles
+    for d in rigs:
+        if isinstance(d, _Draft) and d.shape != d.top:
+            vehicles.remove(scene, d.shape)
+            logic.drop_tree_cache()
+
+
+def look(scene, ob):
+    """The vehicle on its wheels that ``ob`` is, or what one of the app's own will be on them (``_Draft``: ``drop`` or ``_commit`` it). Nothing of the
+    scene is changed. RuntimeError in words."""
+    from . import vehicles
+    top = _top(scene, ob)
+    rig = rig_of(scene, top)
+    if rig is not None:
+        return rig
+    if top is None or not vehicles.is_vehicle(top):
+        name = drive.shown_name(build.model_root_of(ob) or ob) if ob is not None else "This"
+        raise RuntimeError(f"'{name}' does not stand on its wheels yet: press Set up a vehicle… in 4 Motion first")
+    shape = top if top.type != "MESH" else vehicles.add(scene, vehicles.spec(top), name=top.name, parts=True)
+    logic.drop_tree_cache()                                         # (as many objects as after the last one that was dropped: the kept tree would be believed)
+    try:
+        d = _Draft(top, shape, vehicles.rig(shape))
+        _can_stand(scene, shape, d.text)
+    except (KeyError, ValueError, RuntimeError) as exc:
+        if shape != top:
+            vehicles.remove(scene, shape)
+            logic.drop_tree_cache()
+        if isinstance(exc, KeyError):                               # (copied with Shift+D without its hidden joints: the wheels stayed with the first one)
+            raise RuntimeError(f"'{drive.shown_name(top)}' is a copy without its wheels: delete it and put a new one down from the list of vehicles") from exc
+        raise RuntimeError(str(exc)) from exc
+    return d
+
+
+def _top(scene, ob):
     from . import vehicles
     top = ob
     while top is not None and VR.of_top(scene, top) is None and not vehicles.is_vehicle(top) and top.parent is not None:
         top = top.parent
-    rig = rig_of(scene, top)
-    if rig is not None:
-        return rig
-    if top is not None and vehicles.is_vehicle(top):
-        if top.type == "MESH":
-            top = _to_parts(scene, top)
-        try:
-            text = vehicles.rig(top)
-        except KeyError as exc:                                     # (copied with Shift+D without its hidden joints: the wheels stayed with the first one)
-            raise RuntimeError(f"'{drive.shown_name(top)}' is a copy without its wheels: delete it and put a new one down from the list of vehicles") from exc
-        return VR.set_up(scene, top, text, name=top.name)
-    name = drive.shown_name(build.model_root_of(ob) or ob) if ob is not None else "This"
-    raise RuntimeError(f"'{name}' does not stand on its wheels yet: press Set up a vehicle… in 4 Motion first")
+    return top
 
 
-def _to_parts(scene, root):
-    """One of the app's vehicles that is one mesh, as moving parts at the same place: on what it stands on, with what stands on it, in its collections."""
-    from . import lamps, vehicles
-    sp, W, name = vehicles.spec(root), root.matrix_world.copy(), root.name
-    mine = [it for it in drive.items(scene) if it.thing == root]
-    load = [(o, o.matrix_parent_inverse.copy()) for o in root.children if not _of_the_app(o)]
-    up = (root.parent, root.parent_type, root.parent_bone, root.matrix_parent_inverse.copy(), root.matrix_basis.copy(), root.rotation_mode)
-    cols = list(root.users_collection)
-    own = {k: root[k] for k in root.keys() if k not in (vehicles.TEXT,) and not k.startswith(("fr_v_", "fr_lamp", "fr_vehicle"))}
-    flags = {k: getattr(root, k) for k in ("hide_render", "hide_select")}
-    locks = {k: tuple(getattr(root, k)) for k in ("lock_location", "lock_rotation", "lock_scale")}
-    new = vehicles.add(scene, sp, name=name, parts=True)
-    for o, inv in load:                                             # (before the old one goes: it takes everything below it along)
-        o.parent, o.matrix_parent_inverse = new, inv
-    for con in root.constraints:
-        new.constraints.copy(con)
-    vehicles.remove(scene, root)
-    new.name = name
-    new.rotation_mode = up[5]
-    if up[0] is not None:
-        new.parent, new.parent_type, new.parent_bone, new.matrix_parent_inverse = up[:4]
-    new.matrix_basis = up[4]
-    for o in lamps._family(new):
-        if o in [q[0] for q in load] or not _of_the_app(o) and o != new:
-            continue
-        for col in cols:
-            if o.name not in col.objects:
+def _can_stand(scene, top, sp: dict) -> None:
+    """RuntimeError when ``vehicle_rig.set_up`` would not take this text."""
+    bad = V.problems(sp) or [n.text for n in V.check(sp) if n.bad]
+    if bad:
+        raise RuntimeError(bad[0])
+    try:
+        plan = V.tidy(V.plan(sp))
+    except V.NoFit as exc:
+        raise RuntimeError(str(exc)) from exc
+    parts = {VR._uid(o): o for o in VR.parts_below(top)}
+    if any(k not in parts for k in V.all_parts(sp)):
+        raise KeyError("a wheel")
+    why = V.unusable(plan) or next((VR._shared_words(n) for n in VR._shared(scene, top, sp)), "")
+    for j in plan:
+        why = why or joints.check_members(scene, [parts[k] for k in j.parts], top, allow_empty=True)
+    if why:
+        raise RuntimeError(why)
+
+
+def _commit(scene, *rigs) -> list:
+    """The drafts among them are put on their wheels. -> the top objects of all. RuntimeError: then each is as it was."""
+    tops = {id(d): d.top for d in rigs}
+    drafts, done = [d for d in rigs if isinstance(d, _Draft)], []
+    try:
+        for d in sorted(drafts, key=lambda d: d.shape != d.top):    # (one that is one mesh was tried on its parts: those come last)
+            if d.shape != d.top:
+                _swap(scene, d.top, d.shape)
+                tops[id(d)] = d.top = d.shape
+            VR.set_up(scene, d.shape, d.text, name=d.name)
+            done.append(d.shape)
+    except RuntimeError:
+        for top in done:
+            VR.take_off(scene, VR.of_top(scene, top))
+        drop(scene, *drafts)
+        raise
+    return [tops[id(d)] for d in rigs]
+
+
+def ready(scene, ob):
+    """The vehicle on its wheels that ``ob`` is; one of the app's own is put on them. RuntimeError in words – then nothing was changed."""
+    return VR.of_top(scene, _commit(scene, look(scene, ob))[0])
+
+
+def _swap(scene, root, new) -> None:
+    """One of the app's vehicles that is one mesh gives its place to ``new``, the same one in moving parts: on what it stands on, in its collections,
+    with its keys. What the user put on it, what looks at it, follows it or names it goes over (task 0938)."""
+    from . import vehicle_loads, vehicles
+    W, name = root.matrix_world.copy(), root.name
+    going = vehicle_loads.split(root)[0]
+    cols = list(dict.fromkeys(root.users_collection))
+    with vehicle_loads.aside(root) as instead:
+        instead[name] = new
+        _keys_over(root, new)
+        for con in root.constraints:
+            new.constraints.copy(con)
+        for k in root.keys():
+            if k != vehicles.TEXT and not k.startswith(("fr_v_", "fr_lamp", "fr_vehicle")) and k not in new:
+                new[k] = root[k]
+        for k in ("hide_select", "rotation_mode", "lock_location", "lock_rotation", "lock_scale", "delta_location", "delta_rotation_euler",
+                  "delta_rotation_quaternion", "delta_scale"):
+            setattr(new, k, getattr(root, k))
+        if root.parent is not None:
+            new.parent, new.parent_type, new.parent_bone = root.parent, root.parent_type, root.parent_bone
+            new.parent_vertices = root.parent_vertices
+            new.matrix_parent_inverse = root.matrix_parent_inverse
+        new.matrix_basis = root.matrix_basis
+        # An empty's visibility is not inherited by its meshes. Follow the animated
+        # switch in both directions, including when we coupled on a hidden frame.
+        animated = {path for path in ("hide_render", "hide_viewport") if vehicles._moves(root, path)}
+        for o in vehicle_loads.split(new)[0]:
+            for path in ("hide_render", "hide_viewport"):
+                if o != new and path in animated and not vehicles._moves(o, path):
+                    driver = o.driver_add(path).driver
+                    driver.type = "AVERAGE"
+                    target = driver.variables.new().targets[0]
+                    target.id, target.data_path = new, path
+                elif getattr(root, path):
+                    setattr(o, path, True)
+            for col in list(o.users_collection) if cols else ():
+                col.objects.unlink(o)
+            for col in cols if o != new else ():
                 col.objects.link(o)
-        for col in [q for q in o.users_collection if q not in cols] if cols else ():
-            col.objects.unlink(o)
-        if flags["hide_render"]:
-            o.hide_render = True
-    new.hide_select = flags["hide_select"]
-    for k, v in locks.items():
-        setattr(new, k, v)
-    for k, v in own.items():
-        if k not in new:
-            new[k] = v
-    for it in mine:
-        it.thing = new
+        root.user_remap(new)                                        # (into its collections and its selection too: linked there before, it would be in them twice)
+        bpy.data.batch_remove(going)
+        new.name = name
+    vehicles.tidy()
+    logic.drop_tree_cache()
     bpy.context.view_layer.update()
     if not np.allclose(np.array(new.matrix_world, float), np.array(W, float), atol=1e-4):
         new.matrix_world = W
         bpy.context.view_layer.update()
-    return new
 
 
-def _of_the_app(o) -> bool:
-    """A lamp, a logo, a wheel of the app's own vehicle – not something the user put on it."""
-    return any(str(k).startswith(("fr_vehicle", "fr_lamp", "fr_v_")) for k in o.keys()) or o.get(build.PROP_KIND) == HELPER_KIND
+def _keys_over(old, new) -> None:
+    """The keys, the drivers and the tracks of ``old`` on ``new`` too."""
+    if old.animation_data is None:
+        return
+    # Blender copies the complete AnimData, including strip control curves, modifiers and drivers.
+    with bpy.context.temp_override(active_object=old, selected_editable_objects=[old, new]):
+        bpy.ops.object.make_links_data(type="ANIMATION")
 
 
 def meshes(top) -> list:
@@ -306,9 +388,10 @@ def _ends(scene, rig) -> tuple:
     """(x of its front, of its rear, its width) in the vehicle's frame."""
     got = _ENDS.get(rig.made)
     if got is None:
-        M = np.linalg.inv(np.array(logic.world(rig.top), float) @ np.array(VR.frame(rig), float))
+        top = getattr(rig, "shape", rig.top)
+        M = np.linalg.inv(np.array(logic.world(top), float) @ np.array(VR.frame(rig), float))
         lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
-        for me, W in meshes(rig.top):
+        for me, W in meshes(top):
             P = corners(me) @ (M @ W).T
             lo, hi = np.minimum(lo, P[:, :3].min(0)), np.maximum(hi, P[:, :3].max(0))
         if not np.isfinite(lo).all():
@@ -327,22 +410,27 @@ def trailers(scene, cs) -> list:
 
 def trailer_of(scene, c) -> T.Trailer:
     """The trailer of a pair as the sums want it. ValueError in words."""
-    from . import vehicles
     rig, pull = rig_of(scene, c.trailer), rig_of(scene, c.puller)
     if rig is None or pull is None:
         raise ValueError(f"'{drive.shown_name(c.trailer if rig is None else c.puller)}' does not stand on its wheels any more: couple them again")
+    return _hung(scene, pull, rig, c.steers)
+
+
+def _hung(scene, pull, rig, steers: str) -> T.Trailer:
+    """``rig`` behind ``pull`` for the sums, its axles steering as ``steers`` says. ValueError in words."""
+    from . import vehicles
     have = coupling(pull)
-    key = (rig.made, c.steers, have["kind"] if have else "")
+    key = (rig.made, steers, have["kind"] if have else "")
     got = _MADE.get(key)
     if got is None:
         try:
-            sp = vehicles.spec(c.trailer) if vehicles.is_vehicle(c.trailer) else None
+            sp = vehicles.spec(rig.top) if vehicles.is_vehicle(rig.top) else None
             d = vehicles.SP.design_of(sp) if sp else None
             lay = d.frame.layout(sp) if d is not None and d.frame is not None else None
             if lay is not None and hasattr(lay, "drive"):
-                got = C.trailer(lay.drive(), c.steers)
+                got = C.trailer(lay.drive(), steers)
             else:
-                got = C.of_rig(dict(VR.spec(rig), name=rig.name), bool(have and have["kind"] == C.FIFTH), _ends(scene, rig)[:2], _ends(scene, rig)[2], c.steers)
+                got = C.of_rig(dict(VR.spec(rig), name=rig.name), bool(have and have["kind"] == C.FIFTH), _ends(scene, rig)[:2], _ends(scene, rig)[2], steers)
         except ValueError as exc:
             got = str(exc)
         if len(_MADE) > 60:
@@ -363,7 +451,15 @@ def why_not(scene, puller_rig, trailer_rig) -> str:
         s = np.linalg.norm(np.array(logic.world(rig.top), float)[:3, :3] @ np.array(VR.frame(rig), float)[:3, :3], axis=0)
         if np.abs(s - 1.0).max() > 2e-3:
             return f"'{rig.name}' is scaled in the scene: two vehicles are coupled at their own size"
-    return C.meets(coupling(puller_rig), hitch(trailer_rig), puller_rig.name, trailer_rig.name)
+    why = C.meets(coupling(puller_rig), hitch(trailer_rig), puller_rig.name, trailer_rig.name)
+    from . import vehicles
+    from ..core.vehicles import trailer_space
+    if not why and vehicles.is_vehicle(puller_rig.top) and vehicles.is_vehicle(trailer_rig.top):
+        a, b = vehicles.spec(puller_rig.top), vehicles.spec(trailer_rig.top)
+        da, db = vehicles.SP.design_of(a), vehicles.SP.design_of(b)
+        if a["kind"] == "truck" and da and da.frame and db and db.frame and (vehicles.SP.trait(b, "hitch") or (None,))[0] == "fifth_wheel":
+            return trailer_space.pin_limit(da.frame.layout(a), db.frame.layout(b))
+    return why
 
 
 def _up(scene, ob) -> list:
@@ -520,12 +616,15 @@ def couple(scene, puller, trailer, angle: float | None = None):
     """The trailer hangs behind the puller from now on: brought to it, its legs up, its hoses on. -> the pair. RuntimeError in words – then
     nothing was changed."""
     from . import combo_hoses
+
+    def fits(a, b):
+        was = next((c for c in living(scene) if c.puller == a.top and c.on and c.trailer != b.top), None)
+        if was is not None:
+            raise RuntimeError(f"'{a.name}' pulls '{drive.shown_name(was.trailer)}' already: uncouple that first")
+        _train_fits(scene, a, b)
+    a, b = _both(scene, puller, trailer, fits)
     drive.still(scene)
-    a, b = _both(scene, puller, trailer)
     puller, trailer = a.top, b.top
-    was = next((c for c in living(scene) if c.puller == puller and c.on and c.trailer != trailer), None)
-    if was is not None:
-        raise RuntimeError(f"'{a.name}' pulls '{drive.shown_name(was.trailer)}' already: uncouple that first")
     alive = {c.name for c in living(scene)}
     for name in [c.name for c in pairs(scene) if c.trailer == trailer and c.puller != puller or c.name not in alive]:      # (by name: the list moves up)
         remove(scene, get(scene, name), legs=False)
@@ -557,28 +656,53 @@ def couple(scene, puller, trailer, angle: float | None = None):
     return c
 
 
-def _both(scene, puller, trailer) -> tuple:
-    """(the rig that pulls, the trailer's), both on their wheels; RuntimeError in words when they do not go together – then nothing was changed."""
+def _both(scene, puller, trailer, fits=None, way=None) -> tuple:
+    """(the rig that pulls, the trailer's), both on their wheels; RuntimeError in words when they do not go together – then nothing was changed.
+    ``fits(a, b)`` looks at more before anything is changed, ``way(a, b)`` once a built animation is off; both may refuse."""
     a, b = _known(scene, puller), _known(scene, trailer)
     if a is not None and b is not None and a[0] != b[0]:
         why = C.meets(a[1], b[2], drive.shown_name(a[0]), drive.shown_name(b[0]))
         if why:
             raise RuntimeError(why)
-    a = ready(scene, puller).top                                    # (objects: the second set-up moves the list of rigs in memory)
-    b = ready(scene, trailer).top
-    a, b = VR.of_top(scene, a), VR.of_top(scene, b)
-    why = why_not(scene, a, b)
-    if why:
-        raise RuntimeError(why)
-    return a, b
+    a = look(scene, puller)
+    try:
+        b = look(scene, trailer)
+    except RuntimeError:
+        drop(scene, a)
+        raise
+    try:
+        why = why_not(scene, a, b)
+        if why:
+            raise RuntimeError(why)
+        (fits or (lambda a, b: _train_fits(scene, a, b, alone=True)))(a, b)
+        if way is not None or isinstance(a, _Draft) or isinstance(b, _Draft):
+            drive.still(scene)
+        if way is not None:
+            way(a, b)
+    except (RuntimeError, ValueError) as exc:
+        drop(scene, a, b)
+        raise RuntimeError(str(exc)) from exc
+    a, b = _commit(scene, a, b)                                     # (objects: the second set-up moves the list of rigs in memory)
+    return VR.of_top(scene, a), VR.of_top(scene, b)
+
+
+def _train_fits(scene, a, b, alone: bool = False) -> None:
+    """ValueError in words when ``b`` cannot hang behind ``a``, with what hangs before and behind them as the film starts (``alone``: only these two)."""
+    lead = a.top if alone else lead_of(scene, a.top)
+    front = []
+    for c in chain(scene, lead) if lead != a.top else ():
+        front.append(trailer_of(scene, c))
+        if c.trailer == a.top:
+            break
+    c = next((c for c in living(scene) if c.trailer == b.top and c.puller == a.top), None)
+    qs = [*front, _hung(scene, a, b, c.steers if c is not None else C.OWN), *(() if alone else (trailer_of(scene, c) for c in chain(scene, b.top)))]
+    T._train(_model(scene, lead, a if lead == a.top else None), [*qs[:-1], replace(qs[-1], dolly=False)])
 
 
 def _known(scene, ob):
     """(its top, where it pulls, where it is pulled) of a vehicle, also of one that is not on its wheels yet; None = to be seen."""
     from . import vehicles
-    top = ob
-    while top is not None and VR.of_top(scene, top) is None and not vehicles.is_vehicle(top) and top.parent is not None:
-        top = top.parent
+    top = _top(scene, ob)
     rig = rig_of(scene, top)
     if rig is not None:
         return top, coupling(rig), hitch(rig)
@@ -599,15 +723,15 @@ def _free(scene, base: str) -> str:
     return name
 
 
-def _model(scene, puller):
-    """What pulls, as a model: of its path, else of a truck made from its own wheels."""
+def _model(scene, puller, rig=None):
+    """What pulls, as a model: of its path, else of a truck made from its own wheels. ``rig``: when it is known, also one not on its wheels yet."""
     from ..core import drive_models
-    item = next((it for it in drive.items(scene) if it.thing == puller), None)
+    item = next((it for it in drive.items(scene) if it.thing == puller), None) if not isinstance(rig, _Draft) else None
     if item is not None:
         m = drive.model_of(item)
         if hasattr(m, "hitch"):
             return m
-    rig = rig_of(scene, puller)
+    rig = rig if rig is not None else rig_of(scene, puller)
     if rig is None:
         raise ValueError(f"'{drive.shown_name(puller)}' does not stand on its wheels")
     if hitch(rig) is not None:                                      # a trailer that pulls the next one
@@ -987,6 +1111,7 @@ def _run(k, item, ob, track, f0: int, a: int, e: int, cs: list, label: str, end:
             k.combos_ride[c.name] = (int(frames[-1]), r.state)
             _keys(k, c, rig, r.place, frames, label)
             _joints(k, c, q, rig, sp, js, B.units[body], r, turn, first, n, more, label)
+            _plate(k, pull, pull_rig, frames, r.place, first, n, label)
             m_ = len(T.units(q))
             kept[c.name] = [C.wrap(v) for v in B.angles[-1][ang:ang + m_].tolist()]
             ang += sum(1 for o in B.of if o == i)
@@ -996,6 +1121,16 @@ def _run(k, item, ob, track, f0: int, a: int, e: int, cs: list, label: str, end:
             LAST[c.trailer.name] = (first, r)
             pull, pull_rig = c.trailer, rig
     k.last_key = max(k.last_key, f0 + e)
+
+
+def _plate(k, pull, pull_rig, frames, place, first: int, n: int, label: str) -> None:
+    """The fifth wheel's plate lies against the trailer: it rocks with it where the road bends up or down (task 0896b)."""
+    j = VR.joint(k.scene, pull_rig, "plate")
+    if j is None or j.follows:
+        return
+    up = np.einsum("nji,nj->ni", np.asarray(VD._places(k, pull, pull_rig, frames), float)[:, :3, :3], np.asarray(place, float)[:, :3, 2])      # the trailer's up, seen from the truck
+    most = float((VR.spec(pull_rig).get("plate") or {}).get("most") or .26)
+    drive.joint_keys(k, j, label, first, np.clip(np.arctan2(up[:, 0], up[:, 2]), -most, most)[:n])
 
 
 def _ways(ws, at, pin, h) -> list:
@@ -1155,12 +1290,12 @@ SCENE_PROPS = {"combos": CollectionProperty(type=FRCombo)}
 
 # ------------------------------------------------------------------------------------- fetch it, back it in
 
-def stands_at(scene, ob) -> tuple:
-    """(x, y, heading, angles) of what pulls where the last path of the film leaves it – or where it stands."""
+def stands_at(scene, ob, rig=None) -> tuple:
+    """(x, y, heading, angles) of what pulls where the last path of the film leaves it – or where it stands (``rig``: as in ``_model``)."""
     last = next((it for _b, it in reversed(_steps(scene)) if it.thing == ob), None)
     if last is None:
-        A = _frame(rig_of(scene, ob))
-        line = V.turn_line(VR.spec(rig_of(scene, ob)))
+        rig = rig if rig is not None else rig_of(scene, ob)
+        A, line = _frame(rig), V.turn_line(VR.spec(rig))
         p = A @ np.array([line, 0.0, 0.0, 1.0])
         return float(p[0]), float(p[1]), math.atan2(A[1, 0], A[0, 0]), [v for c in chain(scene, ob) for v in C.read(c.data)["angles"]]
     t = drive.track_of(scene, last)
@@ -1218,28 +1353,31 @@ def back_in(scene, ob, dock=None, way=None):
 
 def fetch(scene, ob, trailer, ahead: float = 12.0):
     """The truck drives to the front of a standing trailer, backs under it and couples: one path. -> (item, pair)."""
-    drive.still(scene)
     on = end_on(scene)
     got = _known(scene, trailer)
     why = _elsewhere(scene, got[0], ob, on) if got is not None else ""
     if why:
         raise RuntimeError(why)
-    a, b = _both(scene, ob, trailer)
-    if chain(scene, a.top, on):
-        raise RuntimeError(f"'{a.name}' pulls a trailer already: uncouple that first")
-    B, sp = _frame(b), VR.spec(a)
-    h = math.atan2(B[1, 0], B[0, 0])
-    pin = (B @ np.r_[np.array(hitch(b)["at"], float), 1.0])[:2]
-    e = np.array([math.cos(h), math.sin(h)])
-    end = pin - e * (coupling(a)["at"][0] - V.turn_line(sp))
-    x, y, _h, _angles = stands_at(scene, a.top)
-    there = [(x, y), tuple(end + e * ahead)]
-    try:
+    found: list = []
+
+    def fits(a, b):
+        if chain(scene, a.top, on):
+            raise RuntimeError(f"'{a.name}' pulls a trailer already: uncouple that first")
+        _train_fits(scene, a, b, alone=True)
+
+    def way(a, b):
+        B, sp = _frame(b), VR.spec(a)
+        h = math.atan2(B[1, 0], B[0, 0])
+        pin = (B @ np.r_[np.array(hitch(b)["at"], float), 1.0])[:2]
+        e = np.array([math.cos(h), math.sin(h)])
+        end = pin - e * (coupling(a)["at"][0] - V.turn_line(sp))
+        x, y, _h, _angles = stands_at(scene, a.top, a)
+        there = [(x, y), tuple(end + e * ahead)]
         d = D.drawn(VD.kind_of(a) or "truck", there, end_dir=tuple(e))
         back = D.drawn(d.kind, [there[-1], tuple(end)], start_dir=tuple(-e), end_dir=tuple(-e)).pieces[0]
-        d = replace(d, pieces=[*d.pieces, replace(back, reverse=True)])
-    except ValueError as exc:
-        raise RuntimeError(str(exc)) from exc
+        found.append(replace(d, pieces=[*d.pieces, replace(back, reverse=True)]))
+    a, b = _both(scene, ob, trailer, fits, way)
+    d = found[0]
     c = pair_for(scene, a.top, b.top)
     c.on = False
     item, _a, _b = _new_path(scene, a.top, d, {"events": [["END", C.PICK, c.name]]})

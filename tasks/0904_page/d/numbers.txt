@@ -1,0 +1,6 @@
+One turnout, laid once | 0.2 s
+A scissors crossover, laid once | 1 s
+A big yard: 68 turnouts and crossings, 18 km of track, laid once | 27 s
+The view when one ordinary part moves (for comparison) | 71 – 84 ms
+The view when one turnout goes over | 92 ms
+The view when 60 turnouts go over at the same time | 94 ms

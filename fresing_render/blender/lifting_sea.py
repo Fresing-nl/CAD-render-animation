@@ -24,10 +24,11 @@ from ..core import lifting as core
 STRETCH = 120.0                     # s: a full stretch of waves (as the Vessel motion panel's "Over 2 minutes")
 STEP = 0.5                          # s: the waves are looked at this often in it …
 FINE = 0.05                         # s: … and this often round the worst moment found
+READ = 0.1                          # s: the motions are read this often for it, straight between two (within about 1 mm)
 POSES = 3                           # of the path's poses, those closest to what does not ride along
 CLOSE = 1e-3                        # m: a motion read here must give the place shown now this well
 UNKNOWN = "what moves on the water in its own way (it counts as it lies now)"
-WINCH = "the rope the winch pays out against the waves (the hook counts as with Winch at sea on Off)"      # task 0858d
+WINCH = "the ropes the winches pay out against the waves (the load hangs on several cranes)"      # task 0858d, 0858e
 
 
 def on(scene) -> bool:
@@ -253,13 +254,60 @@ class Clearance:
             for c in (self.clr, self.only):
                 if c is not None and UNKNOWN not in c.unseen:
                     c.unseen = [*c.unseen, UNKNOWN]
-        if crane.sea_mode != "OFF":
+        self._winch(crane, load)
+        self._at: dict = {}
+        self.table = None                                  # while ``steps`` works: every motion read before its first stop
+
+    def _read(self, start: float) -> None:
+        """The motions over ``STRETCH`` from ``start``, as numbers (straight between two: within about 1 mm)."""
+        self._at.clear()
+        t, M = np.arange(start, start + STRETCH + 2 * READ, READ), {}
+        for g in self.ways:
+            M[g] = np.empty((len(t), 4, 4))
+            for i, s in enumerate(t):
+                self.seconds = float(s)
+                M[g][i] = self._between(g)
+        self._at.clear()
+        self.table = t, M
+
+    def _winch(self, crane, load) -> None:
+        """What the winch pays out against the waves (task 0858e): along the film its own curve, for the waves after it worked
+        out for the pose. A load on several cranes hangs from all their winches: then it is only said."""
+        from . import lifting_multi as ML
+        from . import winch_sea as WS
+        self.crane, self.hoist, self.rope = crane, WS.hoist(self.scene, crane), WS.rope(self.scene, crane)
+        if self.rope is None:
+            return
+        self.name = self.hoist.name[len(WS.lifting.prefix(crane)):]
+        if load is not None and ML.of_load(self.scene, load) is not None:
+            self.rope = None
             for c in {id(c): c for c in (self.clr, self.only) if c is not None}.values():
                 c.unseen = [*c.unseen, WINCH]
-        self._at: dict = {}
+
+    def _roped(self, values: dict, mm: float) -> dict:
+        return {**values, self.name: values.get(self.name, 0.0) + mm}
+
+    def _held(self, frame: float, start: float):
+        """What the winch pays out while the crane stands still in the pose of ``frame``, over ``STRETCH`` from the second
+        ``start``: (seconds, mm of the hoist joint)."""
+        from . import winch_sea as WS
+        with WS.slack(self.scene):
+            tips, hooks, axes = WS._film_places(self.scene, [self.hoist], max(int(round(frame)), 1))[self.hoist.name]
+        i = min(max(int(round(frame)), 1), len(tips)) - 1
+        fps = 1.0 / _seconds(self.scene, 1.0)
+        got = WS._work(self.scene, self.crane, self.hoist, tips[i], hooks[i], int(np.ceil((start + STRETCH) * fps)) + 1, False)
+        if "paid" not in got:
+            return None
+        down = -1.0 if np.asarray(axes)[i if np.ndim(axes) == 2 else ..., 2] > 0.0 else 1.0
+        return np.asarray(got["frames"]) / fps, 1000.0 * down * np.asarray(got["paid"], float)
 
     def _between(self, g) -> np.ndarray:
         """The crane's motion as seen from group ``g`` now."""
+        if self.table is not None:
+            t, M = self.table[0], self.table[1][g]
+            x = min(max((self.seconds - t[0]) / (t[1] - t[0]), 0.0), len(t) - 1.0)
+            i = min(int(x), len(t) - 2)
+            return M[i] + (x - i) * (M[i + 1] - M[i])
         k = (g, self.frame, self.seconds)
         got = self._at.get(k)
         if got is None:
@@ -298,14 +346,30 @@ class Clearance:
 
     def row(self, values, frame: float):
         self.frame, self.seconds = float(frame), _seconds(self.scene, frame)
-        return self.clr.row(values)
+        return self.clr.row(values if self.rope is None else self._roped(values, self.rope(self.seconds)))
 
     def stretch(self, at_vals, found) -> dict | None:
+        """``steps`` to its end."""
+        from ..core.lifting_ship_path import run
+        return run(self.steps(at_vals, found))
+
+    def steps(self, at_vals, found):
+        """``_steps``; the scene is read before the first stop, what comes after works with numbers only."""
+        try:
+            return (yield from self._steps(at_vals, found))
+        finally:
+            self.table = None
+
+    def _steps(self, at_vals, found):
         """The waves after the film: the poses of the path closest to what does not ride along, each over ``STRETCH``
         seconds of waves from the film's start. None: everything rides along, a ship that sails (her motion is the
-        film's), or the film itself is that long."""
+        film's), or the film itself is that long. A generator that gives the share done (task 0858e)."""
         times = [t for t, _s in found.moments]
-        if self.only is None or self.keyed or not times:
+        if self.keyed or not times:
+            return None
+        if self.rope is not None:
+            return (yield from self._stretch_winch(at_vals, times))
+        if self.only is None:
             return None
         if _seconds(self.scene, times[-1] - times[0]) >= STRETCH:
             return None
@@ -317,20 +381,73 @@ class Clearance:
                 poses.append(t)
             if len(poses) >= POSES:
                 break
-        start = _seconds(self.scene, times[0])
+        start, pose = _seconds(self.scene, times[0]), {t: at_vals(t) for t in poses}
+        self.frame = float(times[0])
+        self._read(start)
+        yield 0.0
 
         def worst(t, seconds) -> tuple:
-            vals, self.frame, best = at_vals(t), float(t), None
+            vals, self.frame, best = pose[t], float(t), None
             for s in seconds:
                 self.seconds = float(s)
                 r = self.only.row(vals)
                 if best is None or r.key > best[0].key:
                     best = (r, t, self.seconds)
             return best
-        best = max((worst(t, np.arange(start, start + STRETCH, STEP)) for t in poses), key=lambda b: b[0].key)
+        all_ = []
+        for t in poses:
+            for s in range(0, int(STRETCH), 10):
+                all_.append(worst(t, np.arange(start + s, start + min(s + 10, STRETCH), STEP)))
+                yield len(all_) / (len(poses) * STRETCH / 10 + 1)
+        best = max(all_, key=lambda b: b[0].key)
         s0 = best[2]
         fine = worst(best[1], np.arange(max(start, s0 - STEP), min(start + STRETCH, s0 + STEP), FINE))
         best = max((best, fine), key=lambda b: b[0].key)
+        return {"row": best[0], "t": best[1], "poses": len(poses)}
+
+
+    def _stretch_winch(self, at_vals, times):
+        """``stretch`` with a winch that works: the hook moves over the crane's own deck too, so everything is looked at. The
+        poses: those closest with the winch at the ends of what it pays out."""
+        if _seconds(self.scene, times[-1] - times[0]) >= STRETCH:
+            return None
+        start, fps = _seconds(self.scene, times[0]), 1.0 / _seconds(self.scene, 1.0)
+        first = self._held(times[0], start)
+        if first is None:
+            return None
+        ends = (float(first[1].min()), float(first[1].max()))
+        self.frame, self.seconds = float(times[0]), start
+        near = sorted(((max(self.clr.row(self._roped(at_vals(t), mm)).key for mm in ends), t) for t in times), reverse=True)
+        poses: list = []
+        for _k, t in near:
+            if all(abs(t - p) >= fps for p in poses):
+                poses.append(t)
+            if len(poses) >= POSES:
+                break
+        best, held = None, [(at_vals(t), self._held(t, start)) for t in poses]
+        self._read(start)
+        yield 0.2
+        for n, (t, (vals, (sec, mm))) in enumerate(zip(poses, held)):
+            on = (sec >= start) & (sec <= start + STRETCH)
+            sec, mm, self.frame = sec[on], mm[on], float(t)
+
+            def look(s):
+                self.seconds = float(s)
+                return self.clr.row(self._roped(vals, float(np.interp(s, sec, mm)))), t, float(s)
+            if self.others:
+                all_ = []
+                for i, s in enumerate(np.arange(start, start + STRETCH, STEP)):
+                    all_.append(look(s))
+                    if i % 20 == 19:
+                        yield 0.2 + 0.8 * (n + i / (STRETCH / STEP)) / len(poses)
+                got = max(all_, key=lambda b: b[0].key)
+                got = max((got, *(look(s) for s in np.arange(max(start, got[2] - STEP), got[2] + STEP, FINE))),
+                          key=lambda b: b[0].key)
+            else:                                              # (all of it goes with the ship: only what is paid out counts)
+                k = np.unique(np.argsort(mm)[np.linspace(0, len(mm) - 1, 25).round().astype(int)])
+                got = max((look(sec[i]) for i in k), key=lambda b: b[0].key)
+            if best is None or got[0].key > best[0].key:
+                best = got
         return {"row": best[0], "t": best[1], "poses": len(poses)}
 
 

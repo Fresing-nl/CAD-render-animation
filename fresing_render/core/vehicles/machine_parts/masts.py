@@ -7,6 +7,7 @@ far as the one before it. ``lowered`` = the table of the maker's sheet as a rule
 from __future__ import annotations
 
 from ..kit import Model
+from . import forklift_35 as F35
 from ._kit import SIDE, back_of, TOP, Arm, Bench, Field, Line, Move, Node, Number, Option, Put, Ram, Rig, Shape, hose, np, over, plate, rbox, revolve, rounded
 
 FOOT = .07                              # the rails' lower end above the ground
@@ -34,6 +35,11 @@ def lifts(n, free, h1, s) -> float:
     return (h1 - FOOT - stays(n, free, s)) * n if free == "small" else (h1 * (1 + 1 / (n - 1)) - FOOT - stays(n, free, s)) * (n - 1) - CARRIAGE * s
 
 
+def finished(v) -> bool:
+    """The mast of the finished look: two sections, small free lift."""
+    return v.look == F35.LOOK and int(v.stages) == 2 and v.free == "small"
+
+
 def work(v):
     n, s, bad = int(v.stages), scale(v), []
     free = v.free
@@ -46,7 +52,7 @@ def work(v):
     lift = v.height
     if lift is None:
         room = min(v.top, 9 if v.door is None else v.door - .02)
-        lift = max(2.0, min(most, np.floor((lifts(n, free, room, s) + 1e-6) / .05) * .05))
+        lift = max(2.0, min(most, np.floor(((F35.lifts(room) if finished(v) else lifts(n, free, room, s)) + 1e-6) / .05) * .05))
     elif lift > most + 1e-6:
         bad.append((f"{('Two', 'Three', 'Four')[n - 2]} sections lift to at most {most:g} m, not {lift:g}", ("height", "stages")))
     return {"height": round(float(lift), 3)}, bad
@@ -74,10 +80,14 @@ def shape(v):
 
 
 def high(v) -> float:
+    if finished(v):
+        return F35.lowered(v.height)
     return lowered(int(v.stages), "full" if int(v.stages) > 2 else v.free, v.height, scale(v))
 
 
 def rig(v, base) -> Rig:
+    if finished(v):
+        return F35.mast_rig(v, base, MOVES)
     s, deep, wall, wide, x0, n = shape(v)
     free, lift = "full" if n > 2 else v.free, v.height
     h1 = high(v)
@@ -105,17 +115,17 @@ def rig(v, base) -> Rig:
     nodes += [Node("carriage", "Fork carriage", last, (v.face, 0.0, FOOT), "slide", lambda p, at: up(p)[1]), Node("side", "Side shift", "carriage", (v.face, 0.0, FOOT + .2), "slide", lambda p, at: p["side"], (0.0, 1.0, 0.0))]
     puts += [Put("carriage", {"wide": round(min(v.width * .92, 2.4), 3), "high": round(.46 * s, 3), "long": round(v.face - x0 - deep * .35, 3), "thick": round(.05 * s, 3), "bend": round(inner, 3)}, "carriage", (v.face - back_of(v), 0.0, .05), "arm"),
              Put("shift_plate", {"wide": round(min(v.width * .92, 2.4), 3), "high": round(.46 * s, 3), "thick": round(.05 * s, 3)}, "side", (v.face - back_of(v), 0.0, .05), "arm")]
-    yt = beside_front(v)[0]
-    puts += [Put("mast_eye", {"long": round(x0, 3), "wide": round(wide - 2 * (.55 * wall + .035 * s + .008 + .18 * wall), 3), "r": round(min(v.tyre_r * .24, .14) * 1.5, 3), "thick": round(wall * .18, 3), "bend": round(wide, 3), "sizes": (round(yt, 4), round(.34 * s, 4), round(x0 - .022 - .027 * s, 4), round(.030 * s, 4))}, "mast", (0.0, 0.0, v.tyre_r), "arm"),
-             Put("tilt_foot", {"wide": round(yt, 3), "long": round(.10 * s + .06, 3), "r": round(.030 * s, 4), "bend": round(max(.036 * s, v.nose - .051 * s - .05 - (x0 - .36 * s - .10)) if v.tyre_r + .28 * s > v.floor - .04 else .036 * s, 3)}, base, (x0 - .36 * s - .10, 0.0, v.tyre_r + .30 * s), "arm")]
+    real = v.look == F35.LOOK                                         # the finished truck has its own places for them
+    yt, foot, pin, y = F35.cylinders(v) if real else (beside_front(v)[0], (x0 - .36 * s - .10, v.tyre_r + .30 * s), (x0 - .022 - .027 * s, v.tyre_r + .34 * s), wide / 2 - wall * .55)
+    puts += [Put("mast_eye", {"long": round(x0, 3), "wide": round(wide - 2 * (.55 * wall + .035 * s + .008 + .18 * wall), 3), "r": round(min(v.tyre_r * .24, .14) * 1.5, 3), "thick": round(wall * .18, 3), "bend": round(wide - (.06 if real else 0), 3), "sizes": (round(yt, 4), round(pin[1] - v.tyre_r, 4), round(pin[0], 4), round(.030 * s, 4))}, "mast", (0.0, 0.0, v.tyre_r), "arm"),
+             Put("mast35_ears", {"wide": round(v.arm_wide / .946, 4)}, base, (0.0, 0.0, 0.0), "arm") if real else Put("tilt_foot", {"wide": round(yt, 3), "long": round(.10 * s + .06, 3), "r": round(.030 * s, 4), "bend": round(max(.036 * s, v.nose - .051 * s - .05 - (x0 - .36 * s - .10)) if v.tyre_r + .28 * s > v.floor - .04 else .036 * s, 3)}, base, (foot[0], 0.0, foot[1]), "arm")]
     r = .028 * s                                                      # the lifting cylinders behind the rails
-    y = wide / 2 - wall * .55
     xc = x0 - r - .026                                                # clear of the cross members
     for q, t in ((1, "left"), (-1, "right")):
         rams.append(Ram(f"lift_{t}", f"Lifting cylinder, {t}", ("mast", (xc, q * y, FOOT + .05)), ("mast_2", (xc, q * y, FOOT + L - .06)), r))
         puts.append(Put("ram_head", {"long": round(x0 - xc + .03, 3), "r": round(r, 4)}, "mast_2", (xc, q * y, FOOT + L - .06), "arm"))
         puts.append(Put("ram_head", {"long": round(x0 - xc + .03, 3), "r": round(r, 4)}, "mast", (xc, q * y, FOOT + .05 - 2.05 * r), "arm"))
-        rams.append(Ram(f"tilt_{t}", f"Tilting cylinder, {t}", (base, (x0 - .36 * s - .10, q * yt, v.tyre_r + .30 * s)), ("mast", (x0 - .022 - .027 * s, q * yt, v.tyre_r + .34 * s)), .030 * s))
+        rams.append(Ram(f"tilt_{t}", f"Tilting cylinder, {t}", (base, (foot[0], q * yt, foot[1])), ("mast", (pin[0], q * yt, pin[1])), .030 * s))
     # chains and hoses: over the wheel on a section, from the one before it to the one after it
     rc = deep * .27
     xw = x0 + deep * .55
@@ -223,7 +233,7 @@ def ram_head(v):
 
 
 MODULES = (
-    Arm("mast", "Mast", None, asks=("lifts", "top", "door", "width", "arm_wide", "face", "tyre_r", "nose", "floor"), work=work, rig=rig, moves=MOVES, head="carriage", high=high, wide=.48, gives=("lifts_forks",),
+    Arm("mast", "Mast", None, version=2, asks=("lifts", "top", "door", "width", "arm_wide", "face", "tyre_r", "nose", "floor", "look"), work=work, rig=rig, moves=MOVES, head="carriage", high=high, wide=.48, gives=("lifts_forks",),
         stands={"half": {"lift": .5}, "up": {"lift": 1.0}, "out": {"lift": 1.0}},
         fields=(Field("stages", "Sections", (Option("2", "Two", 5), Option("3", "Three", 4), Option("4", "Four", .6))), Number("height", "Lifts to", 2.0, 9.0, .05),
                 Field("free", "Lifts without growing", (Option("small", "A little", 4), Option("full", "Full free lift", 2))))),

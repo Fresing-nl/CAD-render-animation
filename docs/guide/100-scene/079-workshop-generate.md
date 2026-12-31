@@ -9,7 +9,8 @@ roof, doors, windows, crane, lamps, looks – round your machine, with its free 
 1. Click a **kind**: **Shed**, **Small shop**, **Machine** shop, **Fabrication** hall, **Assembly** hall, **Warehouse** or
    **Shipyard** hall. Point at a tile for its full name.
 2. Pick a size: **Small**, **Medium**, **Large**, or **Typed** and give the **Length** and **Width** yourself.
-3. Press **Generate**.
+3. Press **Generate**. The hall appears in the view. Press **×** beside **Generate a workshop** to return to the
+   workshop controls.
 
 Not quite it?
 

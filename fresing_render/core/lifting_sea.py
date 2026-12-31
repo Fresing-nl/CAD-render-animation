@@ -150,6 +150,8 @@ class Numbers:
     film: bool = False            # of the built film, else of ten minutes of this sea
     bare: float | None = None     # ± m: how far the hook would move with the winch Off, over what it holds against
     notes: list = field(default_factory=list)
+    works: float = 1.0            # task 0936: the share of the time the winch gives rope; 0 = it waits for its load to hang
+    steady: float | None = None   # ± m: what the winch alone leaves at the hooks it works for (None: ``hook``)
 
 
 def numbers(u, left, at_limit: float, start: int, film: bool = False) -> Numbers:
@@ -160,6 +162,10 @@ def numbers(u, left, at_limit: float, start: int, film: bool = False) -> Numbers
 def words(n: Numbers, mode: str, against: str = "") -> str:
     """The panel's line. It says what moves, never whether that is good enough."""
     where = " in this film" if n.film else ""
+    if mode != K.OFF and n.hook is not None and n.works <= 0.0:
+        return (f"The hook moves ±{ut.dist(n.hook, 2)} with the ship{where}: the load does not hang yet, and the winch waits for that")
+    if n.works < 1.0:
+        where += " while the load hangs"
     if mode == K.OFF or n.hook is None:
         return f"The hook moves ±{ut.dist(n.tip, 2)} with the boom's tip{where}"
     text = f"The hook still moves ±{ut.dist(n.hook, 2)}{where} (the boom's tip ±{ut.dist(n.tip, 2)})"
@@ -171,9 +177,10 @@ def words(n: Numbers, mode: str, against: str = "") -> str:
     else:
         text += "; the winch keeps below its limit"
     bare = n.tip if n.bare is None else n.bare
-    if mode != K.PASSIVE and n.hook >= 0.9 * bare > 0.0:
+    left = n.hook if n.steady is None else n.steady
+    if mode != K.PASSIVE and left >= 0.9 * bare > 0.0:
         text += ". It is too slow for this sea: with the winch Off the hook moves about as much, or less"
-    elif mode == K.PASSIVE and n.hook >= 0.9 * bare > 0.0:
+    elif mode == K.PASSIVE and left >= 0.9 * bare > 0.0:
         text += ". It does not hold this sea: with the winch Off the hook moves about as much, or less"
     return text
 

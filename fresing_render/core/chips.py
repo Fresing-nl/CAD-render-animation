@@ -547,6 +547,7 @@ def profile_height(profile: list, radius: float):
 
     def f(r):
         return np.interp(r, rs, zs)
+    f.rings = pts
     return f
 
 
@@ -591,15 +592,43 @@ class WorkField:
         ab = pb[:2] - pa[:2]
         L2 = float(ab @ ab)
         if L2 > 1e-18:
-            s = np.clip(((X - pa[0]) * ab[0] + (Y - pa[1]) * ab[1]) / L2, 0.0, 1.0)
+            projection = ((X - pa[0]) * ab[0] + (Y - pa[1]) * ab[1]) / L2
+            s = np.clip(projection, 0.0, 1.0)
         else:
             s = np.ones_like(X) if pb[2] <= pa[2] else np.zeros_like(X)
         cx, cy = pa[0] + s * ab[0], pa[1] + s * ab[1]
         r = np.hypot(X - cx, Y - cy)
         z = np.where(r <= radius, pa[2] + s * (pb[2] - pa[2]) + prof(np.minimum(r, radius)), np.inf)
-        for q in (pa, pb):                               # the ends of a ramp can reach lower
-            rq = np.hypot(X - q[0], Y - q[1])
-            z = np.minimum(z, np.where(rq <= radius, q[2] + prof(np.minimum(rq, radius)), np.inf))
+        if L2 > 1e-18 and abs(pb[2] - pa[2]) > 1e-12:
+            # From the perpendicular foot, search towards the deeper end.
+            # On a profile segment of slope q the height at distance x is
+            # constant + q*hypot(d,x) - grade*x. Its minimum is at a rim,
+            # the end of the move, or where q*x/hypot(d,x) == grade.
+            length = math.sqrt(L2)
+            dz = pb[2] - pa[2]
+            grade = abs(dz) / length
+            d = np.abs((X - pa[0]) * ab[1] - (Y - pa[1]) * ab[0]) / length
+            direction = -1 if dz > 0 else 1
+
+            def consider(distance):
+                nonlocal z, s
+                t = np.clip(projection + direction * distance / length, 0.0, 1.0)
+                reach = np.hypot(d, (t - projection) * length)
+                depth = pa[2] + t * dz + prof(np.minimum(reach, radius))
+                lower = (reach <= radius + 1e-12) & (depth < z)
+                z = np.where(lower, depth, z)
+                s = np.where(lower, t, s)
+
+            rings = getattr(prof, "rings", ())
+            for (za, ra), (zb, rb) in zip(rings, rings[1:]):
+                if rb <= ra:
+                    continue
+                q = (zb - za) / (rb - ra)
+                if rb < radius:
+                    consider(np.sqrt(np.maximum(0, rb * rb - d * d)))
+                if q > grade:
+                    consider(d * grade / math.sqrt(q * q - grade * grade))
+            consider(np.sqrt(np.maximum(0, radius * radius - d * d)))
         if self.floor is not None:
             z = np.maximum(z, self.floor[iy0:iy1, ix0:ix1])
         bot = self.bottom[iy0:iy1, ix0:ix1]

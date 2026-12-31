@@ -47,6 +47,10 @@
 | a card that gets nowhere 3 times in a row | sits the run out |
 | a Blender the graphics driver does not let go | its card waits; the others go on; only such cards left for 60 s: the run ends in words |
 | the server's disk is full | the job stops with that reason; nothing is counted twice, the server goes on |
+| a run whose list cannot be read now (task 0945) | it stays; tried again every 5 s (`farm.unread`), the PC gets a 500 and keeps asking |
+| a run whose list is damaged | nothing is rendered, its pictures stay for `--keep-days` |
+| a finished file that cannot be read | 423 for the file, its name in the answer's `held`; the PC waits 3 minutes, then the job fails and names it, the run stays |
+| something that cannot be deleted | tried again every 5 s, also after a new start (`farm.trash`, `store.left`); the PC is told (`deleted: false`) |
 | a version whose Blender is not where `apps.json` says | the run ends in words, the next one starts |
 
 ## Between the two
@@ -60,9 +64,9 @@ HTTP/1.1, `Authorization: Bearer <key>`, `parts.PROTOCOL` = 1 (raise it when eit
 | `POST /missing` `[sha…]` · `PUT /part/<sha>` | which parts it lacks · one part, `r` + bytes or `z` + zlib |
 | `POST /frames` `[job…]` | the frames an older run of these jobs has |
 | `POST /runs` | starts a run (`parts.check_manifest` = what is allowed in it) |
-| `GET /runs/<id>?since=N` | the jobs' states and the finished files from the Nth on, with sha256 |
+| `GET /runs/<id>?since=N` | the jobs' states and the finished files from the Nth on, with sha256; `films` = each job's frames, `held` = files that cannot be read now |
 | `GET /runs/<id>/file/<name>?from=N` | a finished file, from byte N |
-| `GET /runs/<id>/log` · `POST …/stop`, `…/stop_now`, `…/stop/<job>` · `DELETE /runs/<id>[?all]` | |
+| `GET /runs/<id>/log` · `POST …/stop`, `…/stop_now`, `…/stop/<job>` · `DELETE /runs/<id>[?all]` | the last one: `{"deleted": false}` = not all of it yet; `all` = this project's files too, no other's |
 
 ## What it cannot do (words for the user are there where it refuses)
 

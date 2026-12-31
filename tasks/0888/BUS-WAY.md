@@ -37,12 +37,13 @@ Read `tasks/0887/VAN-WAY.md` first (it all counts here too), then `BUS-API.md` (
 - `resample` closes a line unless told `False`.
 - Road lamps have places (R48: `lamps.places`): position lamps within 0.40 m of the side, indicators below 1.50 m – the second pair high up is allowed on a bus and left out of the test by its name (`turn_high`, `stop_high`). A lit sign is the kind `sign`.
 - Bays follow the doors: another door pattern gives other bays. Do not tune the picture of one length only; look at two.
-- An end takes 5 – 8 s at each level, so tests keep made shapes in one folder (`kept` in `tests/test_bus_frame.py`).
+- An end takes 5 – 8 s at each level, so tests keep made shapes in one folder (`kept` in `tests/test_bus_frame_d.py`).
 - What hangs on the side stays behind the front's joint (x < -0.5): the front goes back round the corner.
 
 ## Triangles (whole bus: 300,000 / 60,000 / 6,000 / 300)
 
 The city bus: about 105,000 at Close-up, 47,000 at Normal, 3,200 in Traffic. Limits per piece: `bus_frame.BUDGET`.
+**An end far over its limit gets ugly and slow:** the coach's rear had 7,000 at Normal; thinning went round 30 times (22 s), wore the window's edge down from 2,068 to 33 triangles and still kept the panels. With 9,500 it takes 8 s and keeps 600. Print the seconds of each end at each level; more than 8 s = look at its limit.
 
 ## A coach (what was new against the city bus)
 
@@ -60,3 +61,14 @@ Worked example: `buses/coach_ends.py` (ends), `bus_parts/high.py` (sides of a hi
 ## What the owner wants on every type (28 Dec 2026)
 
 Everything that differs on real ones is a choice with a plain name; flaps and covers open, with something behind them. **It is built and works on every type; c and d only do the lines under "Choices and what opens" in `BUS-API.md`.** Draw your front, rear and sides; do not make these a second time.
+
+## Two decks and old ones (what was new, 0888d)
+
+Worked examples: `buses/double_coach_ends.py`, `double_city_ends.py` (two decks), `old_city_ends.py`, `old_coach_ends.py` (panes in rubber); sides in `bus_parts/decks.py` and `old_sides.py`; `REF-buses.md` part 7.
+
+- **Lay the outline over the photo before you look at details.** With the photo worked out as a camera, draw our outline into it: the measured heights were all right while the coach's face was one flat lean. The real one has a kink where the two screens meet.
+- **The skin must reach the roof's line in every piece**, corner glass too: `_double.closed` instead of `End.meet` when glass goes up to the roof. Look at the roof's edge straight from behind, and at the levels Normal and Traffic.
+- **Turned edges of glass only at Close-up** (`_double.rim`).
+- **Two decks cost twice:** the side panes, not the ends, eat the triangles. At Normal: frames with 4 points, corners with one step, no catches.
+- **An old bus is drawn by its frames**: rubber 30 mm wide round every pane, sheets that end at mouldings, rivets along the joints, a real step between bumper and body. The old one looks new until the paint is worn.
+- **Left-hand traffic mirrors the whole bus**; look once whether plate, sign and number still read.

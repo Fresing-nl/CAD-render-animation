@@ -1,5 +1,6 @@
 """Check along the path (task 0833d) of a crane whose winch works at sea (task 0858d): the clearance is that of a hook that
-goes with the ship, it says so, and another frame of the film does not make the result out of date."""
+goes with the ship and with the rope its winch pays out (task 0858e), and another frame of the film does not make the result out
+of date."""
 
 import os
 import sys
@@ -11,7 +12,7 @@ import sea_winch_scenes as W  # noqa: E402
 from test_lifting_sea import LS, registered  # noqa: E402,F401
 
 
-def test_the_path_is_checked_as_with_the_winch_off_and_says_so(LS):
+def test_the_winch_is_in_the_clearance_and_a_frame_is_no_change(LS):
     from fresing_render.blender import lifting_path as LP, lifting_sea as SEA
     sc = W.on_deck()
     c = W.crane(sc)
@@ -31,7 +32,7 @@ def test_the_path_is_checked_as_with_the_winch_off_and_says_so(LS):
             W.update()
             assert not LP.stale(sc), (mode, f)
     print(seen)
-    assert [seen[m][1] for m in ("OFF", "ACTIVE", "PASSIVE")] == [False, True, True]
+    assert not any(seen[m][1] for m in seen)
     if seen["OFF"][0] is not None:
         assert seen["ACTIVE"][0] == pytest.approx(seen["OFF"][0], abs=2e-3)
 

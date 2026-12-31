@@ -992,6 +992,43 @@ def refresh(scene) -> list[str]:
     return out
 
 
+def travel_over(scene, item, frames) -> np.ndarray:
+    """Metres of chain run at each of ``frames``, from the speed joint's keys (nothing is played)."""
+    from . import paths, tracks
+    top, k, c, _why = tracks.speed_map(scene, item)
+    if top is None:
+        return np.zeros(len(frames))
+    fc = next((f for f in paths._fcurves(top.motion) if f.data_path == f'["{joints.VALUE}"]'), None)
+    if fc is None:
+        return np.full(len(frames), k * joints.get_value(top) + c)
+    return k * np.array([fc.evaluate(float(f)) for f in frames]) + c
+
+
+def after_build(scene, frames: int) -> list[str]:
+    """The end of a Build (task 0920): a made digging chain that digs but does not run in the film, or runs so fast that it moves on by whole
+    links from picture to picture. Warnings."""
+    from . import soil, tracks
+    out = []
+    fps = scene.render.fps / scene.render.fps_base
+    first = scene.frame_start
+    for item in scene.fresing.tracks:
+        if not is_made(item) or not item.enabled or not tracks._alive(scene, item.run):
+            continue
+        m, _st = solved(item)
+        d = travel_over(scene, item, range(first, first + max(2, int(frames))))
+        name = tracks.label(item)
+        if np.ptp(d) < 1e-6:
+            if item.make.what == C.CHAIN and soil.wanted(scene) and soil.row_of(scene, item.run) is not None:
+                out.append(f"'{name}' digs but stands still in this film: pick it in 4 Motion > Tracks and belts and press "
+                           "Add a Run motor step")
+        elif C.strobes(d, m.pitch):
+            now = float(np.median(np.abs(np.diff(d)[np.abs(np.diff(d)) > 1e-6]))) * fps
+            now, good = (ut.old(v, "speed", "m_s", 2) for v in (now, C.clear_speed(now, m.pitch, fps)))
+            out.append(f"'{name}' runs {now}, almost whole links from picture to picture: it seems to stand still in the "
+                       f"film. At {good} it is seen running")
+    return out
+
+
 def undraw(scene, item) -> None:
     """What only a made chain has: its shapes, and the block shows again."""
     from . import tracks

@@ -6,8 +6,8 @@ A **kind** (``Kind``: van, truck, …) lists its **fields** (cab, body, doors �
 ``write`` / ``read`` turn it into the text a project stores. Whoever shows choices asks ``options(sp, field)``: only what
 fits is in it. Everything the app does not know (a newer app's words) is kept as it is.
 
-**Three sorts of field** (task 0883a): ``Field`` = one of a list, ``Number`` = metres, litres, tonnes from … to (None = automatic: it follows
-the other choices), ``Several`` = any of a list, also more than once, each with choices of its own (None = the usual ones). Which fields a vehicle
+**Four sorts of field** (tasks 0883a, 0888b): ``Field`` = one of a list, ``Number`` = metres, litres, tonnes from … to (None = automatic: it follows
+the other choices), ``Several`` = any of a list, also more than once, each with choices of its own (None = the usual ones), ``Text`` = words he types (None = automatic). Which fields a vehicle
 has may depend on its choices: ask ``fields(sp)``, never ``kind.fields``. A design with a ``frame`` is put together from modules
 (``truck_frame.py``): that object then answers what fits.
 
@@ -89,6 +89,50 @@ class Number:
         """The nearest value there is (``how`` = math.floor: the next one down)."""
         n = how((min(self.hi, max(self.lo, v)) - self.lo) / self.step + (1e-6 if how is math.floor else 0))
         return round(min(self.hi, self.lo + n * self.step), 4)
+
+
+@dataclass(frozen=True)
+class Text:
+    """Something the user types: a number, a name, where a bus goes. None = automatic (``words.automatic`` on a train, ``value(sp, id)`` on a bus).
+    Two rules for what may be typed, each kind of vehicle names its own: ``signs`` = those the material can write, small letters and spaces are taken
+    too (trains, ``words.py``); ``letters`` = exactly these (a bus: each has a shape of its own). Neither = any."""
+    id: str
+    label: str
+    most: int = 20
+    group: str = ""
+    signs: str = ""
+    shape: bool = False                 # True: another text is another shape (the lamps of a bus's sign)
+    options: tuple = ()
+    letters: str = ""
+    blank: bool = False                 # "" is a choice of its own: nothing stands there; else an empty field = automatic
+    sort = "text"
+
+    def ids(self) -> tuple:
+        return ()
+
+    def takes(self, v) -> bool:
+        return v is None or isinstance(v, str) and len(v.upper() if self.signs else v) <= self.most and v.isprintable() and not self._strange(v)
+
+    def _strange(self, v: str) -> str:
+        """The first one of it that cannot be written there."""
+        return next((c for c in v if self.letters and c not in self.letters or self.signs and c != " " and set(c.upper()) - set(self.signs)), "")
+
+    def range(self) -> str:
+        """What it may be, in words."""
+        return f"at most {self.most} " + ("letters and digits, and - . / & + ' ( ) :" if self.signs else "letters")
+
+    def why(self, v) -> str:
+        """Why these words cannot stand there; "" = they can."""
+        if self.takes(v):
+            return ""
+        if self.signs and isinstance(v, str) and len(v) <= self.most < len(v.upper()):
+            return f"at most {self.most} signs in capitals"
+        c = self._strange(v) if isinstance(v, str) and len(v) <= self.most and v.isprintable() else ""
+        return f"the sign \"{c}\" cannot be written there; {self.range()}" if c else self.range() + ("" if not isinstance(v, str) or v.isprintable() else ", in one line")
+
+    def tidy(self, v):
+        """As it is kept: no spaces round it; nothing typed = automatic, or nothing where that is a choice (``blank``)."""
+        return None if v is None else " ".join(str(v).split()) or ("" if self.blank else None)
 
 
 @dataclass(frozen=True)
@@ -372,7 +416,7 @@ def options(sp: dict, name: str) -> list:
     if name == "design":
         return [Option(d.id, d.title, d.weight) for d in designs_of(sp.get("kind", "-")) if not why_not(sp, "design", d.id)]
     f = field_of(sp, name)
-    return [o for o in f.options if not why_not(sp, name, o.id)] if f and f.sort != "number" else []
+    return [o for o in f.options if not why_not(sp, name, o.id)] if f and f.sort not in ("number", "text") else []
 
 
 def legal(sp: dict) -> list:
@@ -505,7 +549,7 @@ def _fit(sp: dict, keep: tuple = ()) -> dict:
 
 # --------------------------------------------------------------------------------------------- the text
 DEFAULTS = {"dirt": .25, "state": "AUTO", "seed": 0}
-_FREE = ("design", "paint", "dirt", "state", "seed", "plate", "trailer", "made", "use")        # what every vehicle has beside its fields
+_FREE = ("design", "paint", "dirt", "state", "seed", "plate", "trailer", "made", "use", "quality")        # what every vehicle has beside its fields
 _COMMON = (*_FREE, "fmt", "kind")
 
 
@@ -521,6 +565,9 @@ def new(kind: str, **choices) -> dict:
         sp["plate"] = paint.plate_text(sp["seed"])
     if k.group == "machine" and "paint" not in choices and design_of(sp).colour:       # nobody paints a machine white (0889a)
         sp["paint"] = {"scheme": "one", "c1": design_of(sp).colour}
+    if paint.old_bus(sp) and "paint" not in choices:                                        # nor does an old bus stand there as new (0888d)
+        sp["paint"] = {"scheme": "one", "c1": design_of(sp).colour or "RAL 9001", "wear": "worn"}
+        sp["dirt"] = choices.get("dirt", paint.WEAR["worn"][1])
     return _dated(sp)
 
 
@@ -539,6 +586,8 @@ def change_said(sp: dict, **choices) -> tuple:
     be however the rest gives way."""
     k = get(sp["kind"])
     choices = copy.deepcopy(choices)                                  # (a list that the caller changes later is not the vehicle's)
+    if choices.get("quality") not in (None, FULL):
+        raise ValueError(f"Quality: there is no '{str(choices['quality'])[:40]}', only full detail or automatic")
     if choices.get("trailer") is not None:
         wrong = behind_it({**sp, "trailer": choices["trailer"]})
         if wrong:
@@ -576,6 +625,25 @@ AS_USUAL: set = set()                                                 # choices 
 def quiet(k: str, v) -> bool:
     """Does this choice of a vehicle put together from modules say no more than that nobody chose?"""
     return v is None or k in AS_USUAL and v == "standard"
+
+
+FULL = "full"
+
+
+def is_full(sp: dict) -> bool:
+    """Is this vehicle to be shown in full detail (task 1017a)? ``sp["quality"]``: not there = by itself, as its size in the picture asks for."""
+    return sp.get("quality") == FULL and can_be_full(sp)
+
+
+def can_be_full(sp: dict) -> bool:
+    """Has it more to show at "Full" than at the other levels?"""
+    d = _framed(sp)
+    return d is not None and bool(getattr(d, "full", False))
+
+
+def usual_quality(sp: dict) -> dict:
+    """The vehicle without what was said about its quality: what is kept as a vehicle of one's own, or put down in numbers, begins as any other."""
+    return {k: v for k, v in sp.items() if k != "quality"}
 
 
 def write(sp: dict) -> str:

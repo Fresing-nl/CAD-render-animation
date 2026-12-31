@@ -1,8 +1,8 @@
 """Real-app test, task 0871: File > Model for 3D printing… with real keys.
 
-The invented tracked machine with its ten joints, only the crane and what it stands on shown. The window opens, says how
-big the model gets and what gets thicker; 1 : 100 is changed to 1 : 150 and the words follow; Return starts the making,
-Esc cancels it (the program is gone, no temporary folder left); made again, the files are there and pass their check, the
+A plain crawler crane with its four joints. The window opens, says how big the model gets, what gets thicker and what is
+left out; 1 : 100 is changed to 1 : 150 and the words follow; the joints are tried before Make; Return starts the making,
+Esc cancels it (the program is gone, no temporary folder and no half set left); made again, the files are there and pass their check, the
 second window opens with the joints that work; Esc closes it. Guide pictures of both windows when GUIDE_OUT is set.
 
 Install the extension and the app template first (see ui_test_app.py), then run:
@@ -13,7 +13,7 @@ Screenshots and ui_test_print_model.log go to $UITEST_OUT (default ~/fresing_ui_
 
 META = {
     "key": "printmodel",
-    "checks": 20,
+    "checks": 24,
     "run": "app",
     "about": ("Real app: File > Model for 3D printing: the window's words follow the scale, Return makes, Esc cancels the "
               "making, made again the crane slews, lifts and bends and the files pass their check; the second window lists "
@@ -35,7 +35,7 @@ import form_shots  # noqa: E402
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_print_model"))
 os.makedirs(OUT, exist_ok=True)
 LOG = open(os.path.join(OUT, "ui_test_print_model.log"), "w")
-MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_print.step")
+MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_print_crane.step")
 RESULTS = []
 S = {}
 TMP = tempfile.mkdtemp(prefix="fr_print é ")
@@ -162,21 +162,10 @@ def temp_folders():
 @step
 def s_project():
     sc = bpy.context.scene
-    pm, build = mod("blender.print_model"), mod("blender.build")
-    pm.set_up_test_model(sc)
-    keep = ("CRANE.ASM", "CHASSIS FRAME", "DECK PLATE")
-    for o in list(sc.objects):
-        up, names = o, []
-        while up is not None:
-            names.append(str(up.get(build.PROP_NAME, "")))
-            up = up.parent
-        if o.type == "MESH" and not any(n in keep for n in names):
-            o.hide_set(True)
+    mod("blender.print_model").set_up_test_model(sc)
     s = sc.fresing.printing
     s.folder = TMP
     s.title = "Test crane" if os.environ.get("GUIDE_OUT") else "Crane é"
-    for j in sc.fresing.joints:
-        j.print_moves = j.name.startswith("Crane") or j.name == "Hook"
     with override():
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(TMP, "print project.blend"))
     r = invoke()
@@ -194,7 +183,28 @@ def s_window():
     S["100"] = ops().size_words(sc, r)[1]
     w = ops().before_words(sc, r)
     check("it says what gets thicker", any("DECK PLATE" in t for t in w["thick"]), str(w["thick"])[:200])
+    check("it says what is left out", w["gone"] == ["20 × BOLT M24x80"], str(w["gone"]))
+    name, what = ops().place_words(sc, 100.0)
+    check("it says which folder it goes to", name.endswith("for 3D printing") and "nothing is replaced" in what, f"{name}: {what}")
     check("no joint is too small at 1 : 100", not w["joints"], str(w["joints"]))
+    redraw()
+    return 1.0
+
+
+def tried():
+    r = ops().reading(bpy.context)
+    line = ops().trial_line(bpy.context.scene, r)
+    if line != S.get("line"):
+        S["line"] = line
+        log("the line says:", line)
+    return line[1] == "CHECKMARK" and "all 4 joints" in line[0]
+
+
+wait_until("the joints are tried before Make, by themselves", tried, 90)       # task 1010
+
+
+@step
+def s_drawn():
     redraw()
     return 1.0
 
@@ -233,6 +243,8 @@ wait_until("Esc cancels the making", lambda: not ops().STATE["running"], 10)
 def s_cancelled():
     check("its program is gone", S["pid"].poll() is not None)
     check("no temporary folder is left", not temp_folders(), str(temp_folders()))
+    left = [f for f in os.listdir(TMP) if f.startswith(("~", "Crane", "Test crane"))]
+    check("no half set is left beside it", not left, str(left))
     check("it says so", "cancelled" in bpy.context.scene.fresing.last_message, bpy.context.scene.fresing.last_message)
     invoke()
     return 0.5
@@ -257,7 +269,7 @@ def s_made():
     got, folder = ops().STATE["result"], ops().STATE["folder"]
     log(f"made in {time.time() - S['t']:.0f} s: {bpy.context.scene.fresing.last_message}")
     works = {j["name"] for j in got["joints"] if j["least"] is None or j["least"] > 0.1}
-    check("the crane slews, lifts and bends", {"Crane slew", "Crane boom", "Crane knuckle", "Hook"} <= works, str(works))
+    check("the crane slews, lifts and bends", {"Slew", "Boom", "Boom bend", "Hook"} <= works, str(works))
     check("every file passes its check", not got["wrong"], str(got["wrong"]))
     missing = [f for f in got["files"] if not os.path.isfile(os.path.join(folder, f))]
     check("every file is there", got["files"] and not missing, str(missing))

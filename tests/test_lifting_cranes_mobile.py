@@ -29,6 +29,19 @@ def addon():
 @pytest.mark.parametrize("name", ["AT-40", "AT-100", "AT-250", "AT-500"])
 def test_mobile_crane_in_the_app(name, tmp_path):
     r = LR.Rigged(name, out=str(tmp_path))
+    # The second section's collar slides past the stand at the mouth.
+    # A foot cut only at the CAD position can hang down into its travel.
+    stands = sorted(r.m.by_name["ROPE GUIDE STAND"],
+                    key=lambda ob: max((ob.matrix_world @ v.co).x for v in ob.data.vertices))
+    assert len(stands) == 3
+    mouth = stands[1]
+    section = r.part("BOOM SECTION 2")
+    base = r.part("BOOM BASE SECTION")
+    lip = max((base.matrix_world @ v.co).x for v in base.data.vertices)
+    roof = max((section.matrix_world @ v.co).z for v in section.data.vertices)
+    stand = [mouth.matrix_world @ v.co for v in mouth.data.vertices]
+    foot = max(p.x for p in stand if p.z <= roof + 0.1 * r.scale())
+    assert (lip - foot) / r.scale() >= 14.9  # 15 mm, allowing for the imported mesh
     assert r.n_joints == len(r.sheet["joints"]) and r.n_cylinders == len(r.sheet["cylinders"])
     assert r.n_poses == len(r.sheet["poses"]) >= 3
     assert r.axis_error[0] <= 0.01 and r.axis_error[1] <= 0.1

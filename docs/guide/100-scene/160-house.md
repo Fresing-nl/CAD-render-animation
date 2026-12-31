@@ -14,11 +14,10 @@ folder): three storeys, a gable roof with windows and doors, furnished rooms, a 
 moments in summer and winter. (The small brick-box `sample-house.hpscene` is kept for the tests.)
 
 1. In House Planner: **Export to Fresing Render**. It saves a `.hpscene` file.
-2. In Fresing Render: **File > Import House Planner scene…** (in Full access: File > Import > House Planner scene
-   (.hpscene)…) and pick that file. The house comes in
-   with its rooms, furniture, lamps and plot; it is saved next to your project in a folder "<house> house". Save the
-   project first, so the files land next to it. Importing again replaces the house (a new export of the same house
-   lines up with the old one).
+2. In Fresing Render, save your project first. Then choose **File > Import House Planner scene...** (in Full access,
+   **File > Import > House Planner scene (.hpscene)…**) and pick the `.hpscene` file. The house comes in with its
+   rooms, furniture, lamps and plot. Its files go next to the saved project in a folder named "<house> house".
+   Import a fresh export of the same house to replace and line it up with the old one.
 3. Open **5 Scene & Render > House from House Planner**. It shows the house's title and plan version, the light
    House Planner asked for (**Soft light baked, sun live** or **Everything baked**) and the quality – these are set in
    House Planner's export dialog, not here.

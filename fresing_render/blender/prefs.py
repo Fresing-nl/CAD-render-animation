@@ -254,7 +254,7 @@ def draw_updates(layout, p) -> None:
         from . import online
         online.draw(box, bpy.context)
     url, source = updates.index_url()
-    box.label(text=f"Update address: {url}" + ("" if source == "GitHub" else f"  (from {source})"))
+    box.label(text=f"Update address: {url or 'set, but cannot be read'}" + ("" if source == "GitHub" else f"  (from {source})"))
     state = updates._check.get("state")
     if state == "available":
         box.label(text=f"Update available: {updates._check.get('version')} – Update now in the Fresing tab",

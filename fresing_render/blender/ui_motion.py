@@ -1560,6 +1560,12 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                 box.progress(factor=job.progress / 100.0, text=queue.left_words(scene, job))
             ui_server.draw_job(box, context, scene, job)            # task 0878b: nothing without a render server
             if job.status == "WAITING":
+                if own and job.kind == "ANIMATION":
+                    from . import email_clip
+                    clip = email_clip.find(scene)
+                    if clip is not None and job.animation == clip.name:
+                        for line in email_clip.card_lines(scene, clip=clip):
+                            wrap(box, context, line, inset=12)
                 wrap(box, context, queue.waiting_words(scene, job), icon="TIME", inset=12)
                 took = queue.expected_words(scene, job)         # task 0852g
                 if took:
@@ -1568,6 +1574,10 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                 row = box.row(align=True)
                 row.scale_y = MEDIUM
                 row.operator("fresing.queue_again", text="Render again", icon="FILE_REFRESH").job_id = job.job_id
+                if not running and not queue.delay_pending() and any(
+                        j.status == "WAITING" and queue.may_change(scene, j) for j in s.queue):
+                    op = box.operator("fresing.queue_again", text="Retry and start waiting jobs", icon="PLAY")
+                    op.job_id, op.with_waiting = job.job_id, True
             if job.message and not (job.status == "WAITING" and job.message == "Waiting"):
                 text = job.message
                 film = s.animations.get(job.animation) if job.kind == "TEST" else None
@@ -1583,6 +1593,9 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                 row.scale_y = MEDIUM
                 row.operator("fresing.queue_open", text="Open", icon="PLAY" if job.kind == "ANIMATION" else "IMAGE")
                 row.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = job.output
+                if (job.kind == "ANIMATION" and job.status == "DONE" and job.output.lower().endswith(".mp4")
+                        and not queue.client_view(scene)):
+                    box.operator("fresing.queue_customer_copy", icon="FILE_TICK").job_id = job.job_id
         gap(layout)
         from . import film_check
         ui_server.draw_render_on(layout, context, scene, running)   # task 0878b

@@ -405,6 +405,11 @@ def _give_mats_now(me, mats: list) -> None:
 
 
 def _face_slots(me, arr: dict) -> None:
+    if (idx := _slot_indices(me, arr)) is not None:
+        me.polygons.foreach_set("material_index", idx)
+
+
+def _slot_indices(me, arr: dict):
     """Each quad's material = the slot with the largest share at its four corners (as drawn: ``w0`` / ``w1``) – its
     ground alone where all four hold no other (``one``), else the one that mixes."""
     if len(me.materials) < 2:
@@ -419,7 +424,7 @@ def _face_slots(me, arr: dict) -> None:
         one = arr["one"][f].reshape(-1, 4).all(1) & (who == who[:, :1]).all(1)
         idx[one] = who[one, 0] + T.SLOTS
     np.minimum(idx, len(me.materials) - 1, out=idx)
-    me.polygons.foreach_set("material_index", idx)
+    return idx
 
 
 def _put_meta(coll, t: T.Terrain) -> None:
@@ -535,7 +540,11 @@ def _read(scene, coll) -> T.Terrain | None:
         _REFUSED[_key(scene, coll)] = (_store_mark(store), msg)
         return None
     t.take_dirty()
-    _sync_tiles(coll, t, new=False)
+    # Undo already restored complete real-place tiles, including hand-painted
+    # faces. Giving them all the first tile's slots would erase that work.
+    from . import make_place
+    if make_place.PART not in coll or set(full) != set(t.tile_ids()) or len(have) != len(full):
+        _sync_tiles(coll, t, new=False)
     _put_meta(coll, t)
     return t
 
@@ -1190,6 +1199,35 @@ def grow(scene, metres: float) -> int:
     return made
 
 
+def make_room(scene, rect, step: float = 1.0) -> str:
+    """Task 0629e: the ground made to cover ``rect`` (x0, y0, x1, y1), with a point every ``step`` m where it is finer now.
+    What was painted, dug and put on it stays. Returns what was done in words ('' = it was there already)."""
+    t = current(scene)
+    if t is None:
+        return ""
+    x0, y0, x1, y1 = t.rect
+    if rect[0] >= x0 and rect[1] >= y0 and rect[2] <= x1 and rect[3] <= y1:
+        return ""
+    coll = collection(scene)
+    less = t.step < step
+    if less:
+        t = t.coarser(step)
+    k = t.step * T.TILE
+    t.grow((math.floor(rect[0] / k), math.floor(rect[1] / k), math.ceil(rect[2] / k), math.ceil(rect[3] / k)))
+    if less:                                         # the same tile numbers lie elsewhere now: every tile written again
+        for (tx, ty), ob in _tile_map(coll).items():
+            if ob.data is not None:
+                ob.data.clear_geometry()
+            ob.location = (tx * k, ty * k, 0.0)
+        _CACHE[_key(scene, coll)] = t
+    _sync_tiles(coll, t)
+    _put_meta(coll, t)
+    _flush(scene)
+    update(scene)
+    _see_all(scene)
+    return f"The ground is {summary(scene)} detail now, to make room"
+
+
 def summary(scene) -> str:
     """"256 × 256 m · 0.5 m" (numbers in the user's units), or "" without a terrain."""
     t = current(scene)
@@ -1283,9 +1321,9 @@ def give_back_the_floor(scene) -> str:
     if "floor" in took and s.floor == "NONE":
         values["floor"] = took["floor"]
         said.append("the background's floor is back")
-    if "background" in took and s.background == "SKY":
+    if "background" in took and (s.background == "SKY" or s.background == "SEA" and took.get("sea")):
         values["background"] = took["background"]
-        said.append("the studio background is back")
+        said.append("the background is as it was" if took.get("place") else "the studio background is back")
     if not values:
         return ""
     look_was = _look_name(s)

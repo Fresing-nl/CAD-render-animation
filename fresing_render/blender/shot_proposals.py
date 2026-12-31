@@ -866,6 +866,8 @@ class FRESING_OT_shot_light(bpy.types.Operator):
             with props.keep_look():              # task 0834f: a proposal never changes the outdoor Look
                 for k, v in values.items():
                     setattr(s, k, v)
+            from . import view_colours
+            view_colours.by_the_app(s)           # task 0855a
         finally:
             s.live_update = live
         world.apply(scene, s)

@@ -112,6 +112,8 @@ def test_put_on_and_hang(model, case, capsys):
     hole = np.array(beam.matrix_world @ Vector(tuple(ld.points[0].co)))
     V = np.array([sh.matrix_world @ v.co for v in sh.data.vertices])
     assert np.linalg.norm(V - hole, axis=1).min() < 0.03
+    leg = next(o for o in got.spreader if o.name.endswith("Leg 1") and "Top" not in o.name)
+    assert len(leg.data.materials) > 1, "a plain chain: no coupling link on its pin (task 0825b)"
     if os.environ.get("P0656_BLEND"):
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.environ["P0656_BLEND"], case + ".blend"), copy=True)
     GW.take_off(sc, ld)

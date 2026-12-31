@@ -1735,6 +1735,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         meta = {"name": mesh_names[mid], "tris": 0, "palette": [], "bbox": None,
                 "axes": ax if res is not None else [], "axis_faces": af if res is not None else [],
                 "axis_radii": [round(float(v), 9) for v in ar] if res is not None else []}
+        if err:
+            meta["failed"] = str(err)[:200]              # task 0983: this part is a hole in the cache (``unread_ids``)
         if keys[mid] and res is not None:
             meta["key"] = keys[mid]
         if simple[mid]:

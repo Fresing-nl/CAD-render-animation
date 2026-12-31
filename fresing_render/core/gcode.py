@@ -279,6 +279,7 @@ class Program:
     # program's time without it (s)
     accel: bool = False
     plain_duration: float = 0.0
+    external_calls: bool = False  # includes a missing file which may appear before the next Build
 
     @property
     def duration(self) -> float:
@@ -723,6 +724,7 @@ class Reader:
         self.plane = 17
         self.feed_mode = 94
         self.feed = 0.0
+        self.angular_feed = 0.0
         self.speed = 0.0
         self.spin = 0                                                # +1 M3, -1 M4, 0 off
         self.tool = 0
@@ -865,19 +867,20 @@ class Reader:
         self.pos = list(b)
         self.rot = list(rb)
 
-    def _feed_rate(self, length: float, inverse_f) -> float:
-        """mm/min for a feed move (G93: from the F on the line)."""
+    def _feed_rate(self, length: float, inverse_f, angular=False) -> float:
+        """mm/min or degrees/min for rotation alone. G93 is inverse time."""
+        feed = self.angular_feed if angular else self.feed
         if self.feed_mode == 93:
             if not inverse_f:
                 self.problem("G93 F", "G93 (inverse time) needs an F on every feed line: shown at the last feed")
-                return max(self.feed, 1e-6)
+                return max(feed, 1e-6)
             return length * inverse_f                         # F = 1 / minutes
         if self.feed_mode == 95:
             if self.speed <= 0:
                 self.problem("G95 S", "G95 (feed per turn) with the spindle at 0 rpm: shown at the rapid speed")
                 return 0.0
-            return self.feed * self.speed
-        return self.feed
+            return feed * self.speed
+        return feed
 
     def feed_to(self, target, inverse_f=None, cycle: str = "", rot=None) -> None:
         a = tuple(self.pos)
@@ -889,7 +892,7 @@ class Reader:
             return
         # LinuxCNC: F is along X/Y/Z when they move; a move of the rotary axes only takes F as degrees per minute
         span = length if length >= 1e-9 else turn
-        f = self._feed_rate(span, inverse_f)
+        f = self._feed_rate(span, inverse_f, angular=length < 1e-9)
         limit = self._axis_time(a, b, ra, rb)
         if f <= 0:
             self.problem("F0", "A feed move without a feed (F): shown at the rapid speed")
@@ -937,9 +940,11 @@ class Reader:
                 return
             ou, ov = (x * self._k() if x is not None else None for x in off)
             if self.arc_absolute:                        # G90.1: the centre in program coordinates
+                if ou is None or ov is None:
+                    self.problem("arc centre", "G90.1 needs both centre coordinates. Arc skipped")
+                    return
                 o = self.offset()
-                cu = (ou + o[i]) if ou is not None else a[i]
-                cv = (ov + o[j]) if ov is not None else a[j]
+                cu, cv = ou + o[i], ov + o[j]
             else:
                 cu = a[i] + (ou or 0.0)
                 cv = a[j] + (ov or 0.0)
@@ -972,7 +977,7 @@ class Reader:
         length = math.hypot(rm * abs(sweep), b[k] - a[k])
         f = self._feed_rate(length, inverse_f)
         vmax = min(self.rapid[i], self.rapid[j])
-        limit = length / vmax * 60.0
+        limit = max(length / vmax, abs(b[k] - a[k]) / self.rapid[k]) * 60.0
         ra, rb = self._turn(rot)
         limit = max(limit, max(abs(rb[n] - ra[n]) / self.rot_rapid[n] for n in range(3)) * 60.0)
         if f <= 0:
@@ -1040,6 +1045,7 @@ class Reader:
             if self.feed_mode == 93:
                 inverse_f = words["f"]
             else:
+                self.angular_feed = words["f"]
                 self.feed = words["f"] * self._k()
         if "s" in words:
             self.speed = abs(words["s"])
@@ -1177,7 +1183,8 @@ class Reader:
         if self.motion == 800 and has_axis and motion is None:
             self.problem("G80 axis", "Axis words after G80 (cycles off) without G0/G1: no motion mode, "
                          "line skipped")
-        elif has_axis or (motion in (20, 30) and ("p" in words)):
+        elif has_axis or (self.motion in (20, 30) and any(key in words for key in "ijkr")) or (
+                motion in (20, 30) and "p" in words):
             if machine and self.motion not in (0, 10):
                 self.problem("G53 mode", "G53 only works with G0 or G1: line skipped")
             elif self.motion == 0:
@@ -1464,7 +1471,7 @@ def read(text: str, g54=(0.0, 0.0, 0.0), rapid=(5000.0, 5000.0, 5000.0), home=(0
         for text_ in com:
             info = tool_from_comment(text_)
             if info is not None:
-                old = rd.prog.tools.get(info.number)
+                old = (tools or {}).get(info.number)
                 if old is not None and old.source == "table":      # the table's sizes win, the comment says what
                     info.diameter = old.diameter or info.diameter
                     info.length = old.length or info.length
@@ -1487,6 +1494,7 @@ def read(text: str, g54=(0.0, 0.0, 0.0), rapid=(5000.0, 5000.0, 5000.0), home=(0
 
 def _load_sub(rd, name: str):
     """A subroutine file <name>.ngc next to the program: its code lines, or None."""
+    rd.prog.external_calls = True
     if not rd.base_dir:
         return None
     for fn in (f"{name}.ngc", f"{name}.NGC", f"{name}.nc"):

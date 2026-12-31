@@ -14,7 +14,7 @@ turn and steer, the hoses bend along. The buttons are in 4 Motion > **Drive alon
 When the truck and the trailer are both selected, one press couples them. The app checks that they belong together: a king pin
 needs a fifth wheel, an eye needs a hook, and the heights must agree. When it cannot be, a sentence says why.
 
-Draw the truck's path as always ([Drive along a path](#drive-path)) and press **Build & play**. Moved by hand, the truck takes
+Draw the truck's path ([Drive along a path](#drive-path)), press **Add to animation**, then click **Build & play**. Moved by hand, the truck takes
 its trailer along too. A second trailer hangs on the first one when that has a coupling: click the first trailer, then
 **Couple a trailer…**.
 
@@ -75,6 +75,8 @@ Two trailers behind each other cannot be backed in this way.
 | Red | Something of your scene stands in the way |
 
 The text under the button says how wide it gets, and what is in the way. After a change of the path or the trailer, press the
-button again. **×** takes the strip away.
+button again. A fitting attached with **Fix it to…** rides along and stays out of the red check. A loose part in
+the same place can still turn the strip red. Press the button again after fixing or freeing a fitting.
+**×** takes the strip away.
 
 It is a picture and no approval: for a real transport, the carrier's own survey counts.

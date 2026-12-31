@@ -3,7 +3,7 @@
 
 <img src="img/maker_presets.jpg" alt="The ready-made assembly hall round the test mill: a flat roof high up, columns along the walls, rows of lamps">
 
-**Simple** page, **Start from** ▾ **A preset**. The list holds four ready-made halls – **Factory**, **CNC**,
+On the **Workshop** tab choose **Simple**, then **Start from** > **A preset**. The list holds four ready-made halls – **Factory**, **CNC**,
 **Assembly** and **Warehouse** – and every workshop you, your department or your company saved, each with a picture from
 above. Pick one; the line under the list says its rooms, size and doors. A ready-made hall takes its size from the
 machine: untick **Size by the machine** (or just type) to set **Width**, **Depth** and **Eaves** yourself. **Make the
@@ -14,7 +14,8 @@ changed on the **More** page afterwards.
 
 - **Save as my workshop…** – give it a name and pick where it goes (**Save in**: your own folder, or a department or
   company folder you may write to). The floor plan goes into the file with it, unless you untick **Keep the floor plan in
-  it**. It stays a workshop: whoever uses it can change its walls, doors and cranes.
+  it**. A plan above 64 MiB stops the save and leaves the previous file intact. Untick **Keep the floor plan in it**
+  to save without the plan. It stays a workshop: whoever uses it can change its walls, doors and cranes.
 - **Save as environment…** – a finished hall for your asset library: it shows in the **Environments** list, and others put
   it round their machine without using the Surroundings maker. It is saved as it stands (doors, cranes, lamps) and can
   not be changed there.

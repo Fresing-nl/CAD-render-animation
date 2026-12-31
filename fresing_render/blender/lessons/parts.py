@@ -152,10 +152,17 @@ def _bolts(scene):
         put(scene, "bolt_set", "", HOLE_RAY)
 
 
-def _bolted(scene) -> bool:
+def _foot_bolts(scene):
+    from ...core.parts.fasteners import hole_warning
     from .. import parts
-    return any(parts.settings(r)["n"] == 4 and getattr(parts.host(r), "get", lambda *_: "")("fr_name") == "PEDESTAL"
-               for r in of(scene, "bolt_set"))
+    for root in of(scene, "bolt_set"):
+        s, host = parts.settings(root), parts.host(root)
+        if host is not None and host.get("fr_name") == "PEDESTAL" and s["n"] == 4 and s["points"]:
+            yield hole_warning(s["d"], 26)             # the four holes in make_test_crane.py
+
+
+def _bolted(scene) -> bool:
+    return any(not warning for warning in _foot_bolts(scene))
 
 
 def _pipe(scene):
@@ -164,7 +171,8 @@ def _pipe(scene):
 
 
 def _piped(scene) -> bool:
-    return any(s["dn"] == 100 and s["run"] != "straight" for s in _sets(scene, "pipe"))
+    from ..parts_example import pipe_ok
+    return any(pipe_ok(s) for s in _sets(scene, "pipe"))
 
 
 def _motor(scene):
@@ -276,6 +284,9 @@ def _step(scene):
 
 def _why_hole(scene) -> str:
     if of(scene, "bolt_set") and not _bolted(scene):
+        warning = next(_foot_bolts(scene), "")
+        if warning:
+            return warning + ". Choose M24 or smaller"
         return ("click inside one of the four empty holes of the yellow foot, not beside it: the bolts then take every "
                 "hole. Undo, or Do it for me")
     return ""
@@ -315,10 +326,10 @@ PARTS = lesson(Lesson(
                   "a size first to choose another: M20, socket, nut.",
              parts=("PEDESTAL",), do=_bolts, done=_bolted, why=_why_hole, point=ADD),
         Step("structure.parts", "A pipe with a bend",
-             "Add a part… > Pipe with flanges, type DN 100, press L and click three points on the floor in front of the "
-             "crane: the pipe runs through them with a bend and a flange at each end.",
-             more="For more corners take Pipe along a line: up to 40 points, Enter ends it, Backspace takes the last one "
-                  "back.",
+             "Add a part… > Pipe with flanges. Type DN 100, press Enter, then L. Click the floor in front of the crane. "
+             "Move right, type 2000 and click. Move towards the crane, type 1000 and click.",
+             more="The two lengths in mm run to and from the bend. For more corners take Pipe along a line. "
+                  "Enter ends it, Backspace takes the last point back.",
              do=_pipe, done=_piped, point=ADD),
         Step("structure.parts", "A motor",
              "Add a part… > Electric motor, type 4 kW and click on the floor to the right of the pipe.",

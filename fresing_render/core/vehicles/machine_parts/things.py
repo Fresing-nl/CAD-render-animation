@@ -7,16 +7,22 @@ from __future__ import annotations
 from ..kit import Model
 from ..machines import beacon, lamp
 from ..parts import mirror as mirror_of
+from . import forklift_35 as F35
 from ._kit import FRONT, Bench, Field, Option, Thing, math, np, plate, rbox, revolve, tube  # noqa: F401
 
 
 def the_beacon(v):
     m = Model([])
+    if v.look == F35.LOOK:
+        beacon(m, (.030, 0, .009), .050, .092)
+        return m
     beacon(m, (0, 0, 0), .055, .11)
     return m
 
 
 def work(v, look=1, name="work"):
+    if v.look == F35.LOOK:
+        return F35.lamp(v, look, name)
     m = Model([])
     lamp(m, name, "work", (0, 0, .070), .055, look, "square", (0, 0, 0), 12)
     return m
@@ -84,8 +90,8 @@ def number(v):
 
 
 MODULES = (
-    Thing("beacon", "Beacon", the_beacon, weight=4, mount=("roof_rear", "roof_front", "hood"), wide=lambda v: .13, at=.6, high=lambda v: .15), Thing("work_front", "Work lamps in front", work, weight=5, mount=("roof_front",), wide=lambda v: .14, both=True, high=lambda v: .13),
-    Thing("work_rear", "Work lamps at the back", lambda v: work(v, -1, "work_rear"), weight=3, mount=("roof_rear", "hood"), wide=lambda v: .14, both=True, high=lambda v: .13), Thing("spot", "Blue spot behind it", spot, weight=1, mount=("roof_rear",), wide=lambda v: .10, at=-.6, high=lambda v: .10),
+    Thing("beacon", "Beacon", the_beacon, version=2, asks=("look",), weight=4, mount=("roof_rear", "roof_front", "hood"), wide=lambda v: .13, at=lambda v: -.5 if v.look == F35.LOOK else .6, high=lambda v: .15), Thing("work_front", "Work lamps in front", work, version=2, asks=("half", "look"), budget=F35.MOST["lamp"], weight=5, mount=("roof_front",), wide=lambda v: .14, both=True, high=lambda v: .13),
+    Thing("work_rear", "Work lamps at the back", lambda v: work(v, -1, "work_rear"), version=2, asks=("half", "look"), budget=F35.MOST["lamp"], weight=3, mount=("roof_rear", "hood"), wide=lambda v: .14, both=True, high=lambda v: .13), Thing("spot", "Blue spot behind it", spot, weight=1, mount=("roof_rear",), wide=lambda v: .10, at=-.6, high=lambda v: .10),
     Thing("tail", "Rear lamps", tail, weight=3, mount=("hood", "roof_rear"), wide=lambda v: .10, both=True, high=lambda v: .10), Thing("mirror_l", "Mirror on the left", mirror, weight=3, mount=("post_l",), wide=lambda v: .16), Thing("camera", "Camera at the back", camera, weight=1, mount=("roof_rear", "hood"), wide=lambda v: .08, high=lambda v: .07),
     Thing("extinguisher", "Fire extinguisher", extinguisher, weight=2, mount=("post_rear",), wide=lambda v: .13), Thing("fire_guard", "Fire guard over the engine", fire_guard, weight=.4, asks=("half",), mount=("hood",), wide=lambda v: 1.7 * v.half * .8, needs=(("engine", "A fire guard goes over an engine: this one has a battery"),)),
     Thing("marks", "Striped plates at the back", marks, weight=1, mount=("back",), wide=lambda v: .16, both=True), Thing("number", "Fleet number", number, weight=1, mount=("side_l", "back"), wide=lambda v: .36))

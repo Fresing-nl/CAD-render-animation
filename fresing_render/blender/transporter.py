@@ -8,8 +8,9 @@ nothing runs in Python while it plays.
 **Its numbers** come from ``core/heavy_ride.ride``: once for how it stands now (``stand``), at Build for every picture (``bake``), after the steps have
 said where it drives (the Drive steps) and what the bed does (the Bed steps, ``steps/bed.py``) and before any key is written.
 
-**A load** it was told of rides along from the moment the bed touches it until it is set down (``_carry``): keys on the load itself. Two
-transporters under one load: the second one keeps its distance behind the first on the same way, the load lies on both.
+**A load** it was told of rides along from the moment the bed touches it until it is set down (``transporter_load.py``): keys on the load itself. Two
+transporters under one load: their middles keep their distance, the one in front on the way leads (backwards that is the rear one), both beds make
+one plane and the load lies on it (``core/heavy_pair.py``).
 
 The choices are ``scene.fresing.transporters`` (``transporter_settings.py``); the tables, the keys and what was found out are worked out again.
 """
@@ -24,10 +25,11 @@ from mathutils import Matrix, Vector
 
 from ..core import heavy_bed as B
 from ..core import heavy_drive as H
+from ..core import heavy_pair as HP
 from ..core import heavy_ride as R
 from ..core import vehicles as core
 from ..core.vehicles import assembly, spec as SP, spmt, spmt_frame as F
-from . import build, drive as DR, lamps, vehicle_pieces as pieces, vehicles as V
+from . import build, drive as DR, lamps, vehicle_loads, vehicle_pieces as pieces, vehicles as V
 
 KIND = H.KIND
 WHEELS = "wheels"                   # the wheels' object: vehicles.PART
@@ -382,7 +384,7 @@ def top_of(scene, item):
 
 
 def part_of(root, part: str):
-    return next((o for o in lamps._family(root) if o.get(V.PART) == part), None) if root is not None else None
+    return next((o for o in vehicle_loads.split(root)[0] if o.get(V.PART) == part), None) if root is not None else None
 
 
 def of(scene, ob):
@@ -391,10 +393,10 @@ def of(scene, ob):
     return next((it for it in items(scene) if it.top == root), None) if root is not None else None
 
 
-def loads(scene, item) -> list:
+def loads(scene, item, others=()) -> list:
     """The things it carries that still stand in the scene."""
     out = []
-    for q in item.loads:
+    for q in (q for it in (item, *others) for q in it.loads):
         try:
             if q.thing is not None and scene.objects.get(q.thing.name) == q.thing and q.thing not in out:
                 out.append(q.thing)
@@ -453,24 +455,26 @@ def let_drive(scene, root):
     bad = SP.problems(sp)
     if bad:
         raise ValueError(bad[0])
-    if root.type == "EMPTY":
-        bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
-        new = root
-    else:
-        new = bpy.data.objects.new("FR", None)
-        V._collection(scene).objects.link(new)
-        for k in root.keys():
-            new[k] = root[k]
-        new.matrix_world = root.matrix_world
-        name = root.name
-        bpy.data.batch_remove(lamps._family(root))
-        new.name = name
-    new.empty_display_size = .5
-    new[build.PROP_KIND], new[build.PROP_UID] = "assembly", f"vehicle {new.name}"
-    _make_parts(scene, new)
-    _painted(scene, new, sp)
-    lamps.add(scene, new, sp["state"], seed=SP.draw(sp["seed"], "flash", new.name))
-    V.tidy()
+    with vehicle_loads.aside(root) as instead:                         # task 0931: what stands on it is not of its parts
+        if root.type == "EMPTY":
+            bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
+            new = root
+        else:
+            new = bpy.data.objects.new("FR", None)
+            V._collection(scene).objects.link(new)
+            for k in root.keys():
+                new[k] = root[k]
+            new.matrix_world = root.matrix_world
+            name = root.name
+            bpy.data.batch_remove(lamps._family(root))
+            new.name = name
+            instead[name] = new
+        new.empty_display_size = .5
+        new[build.PROP_KIND], new[build.PROP_UID] = "assembly", f"vehicle {new.name}"
+        _make_parts(scene, new)
+        _painted(scene, new, sp)
+        lamps.add(scene, new, sp["state"], seed=SP.draw(sp["seed"], "flash", new.name))
+        V.tidy()
     it = items(scene).add()
     it.name, it.top = _free(scene, new.name), new
     it["height"] = machine(new)[0].height
@@ -503,21 +507,29 @@ def become(scene, root, sp: dict, height=None) -> dict:
     V._check(sp)
     if height is None and sp.get("height") != old.get("height"):
         height = sp.get("height")
-    root[V.TEXT] = SP.write(sp)
-    if SP.shape_key(sp) != SP.shape_key(old):
-        bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
-        _make_parts(scene, root)
-        lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name))
-        for it in DR.items(scene):
-            if it.thing == root:
-                DR.look(scene, it)
-    elif sp["state"] != old["state"]:
-        lamps.set_state(root, sp["state"])
-    _painted(scene, root, sp)
-    V.tidy()
-    _tidy()
+    if SP.shape_key(sp) != SP.shape_key(old) and any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in vehicle_loads.split(root)[0]):
+        raise ValueError("a joint of yours sits on its bed: remove that joint first, the bed is made anew")
+    had, drawn = part_of(root, "body"), machine(root)[1].drawn
+    bed_at = had.matrix_basis.copy() if had is not None else None
+    with vehicle_loads.aside(root):                                    # task 0938: what the user put on the bed hangs on the new one, where it was
+        root[V.TEXT] = SP.write(sp)
+        if SP.shape_key(sp) != SP.shape_key(old):
+            bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
+            _make_parts(scene, root)
+            lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name))
+            for it in DR.items(scene):
+                if it.thing == root:
+                    DR.look(scene, it)
+        elif sp["state"] != old["state"]:
+            lamps.set_state(root, sp["state"])
+        _painted(scene, root, sp)
+        V.tidy()
+        _tidy()
+        bed = part_of(root, "body")
+        if bed is not None and bed_at is not None:                     # its deck where the old one was: what lies on it goes up and down with it from there
+            bed.matrix_basis = bed_at @ Matrix.Translation((0.0, 0.0, drawn - machine(root)[1].drawn))
     it = of(scene, root)
-    if it is not None:
+    if it is not None:                                                 # (what hangs on it hangs on it again: else the wheels would stand on that)
         t = machine(root)[1].t
         it["height"] = min(max(float(it.height if height is None else height), t.low), t.high)
         bpy.context.view_layer.update()
@@ -650,7 +662,32 @@ def _model(item, _drive):
     if not is_transporter(root):
         return H.Transporter()
     _lay, m = machine(root)
-    return m.model(height=float(m.drawn), start=before(item))
+    apart, share = _with_it(item)
+    return m.model(height=float(m.drawn), start=before(item), apart=apart, top=H.top_with(share))
+
+
+def _with_it(item) -> tuple:
+    """(metres to the farthest one that goes along with it, how much of what they may carry lies on them in this drive: 0 … 1 and more)."""
+    from . import animation, transporter_load as L
+    scene, root = item.id_data, item.thing
+    it = of(scene, root) if isinstance(scene, bpy.types.Scene) else None
+    if it is None:
+        return 0.0, 0.0
+    all_ = [it, *(o for o in items(scene) if o.with_ == it.name and top_of(scene, o) is not None)]
+    at = [DR.home_world(scene, o.top) @ np.array([*machine(o.top)[1].middle, 0.0, 1.0]) for o in all_] if len(all_) > 1 else []
+    apart = max((float(np.hypot(*(p - at[0])[:2])) for p in at[1:]), default=0.0)
+    if not any(len(o.loads) for o in all_):
+        return apart, 0.0
+    a, names, laden, first = animation.active(scene), {o.name for o in all_}, None, None
+    for b in sorted((b for b in a.blocks if b.enabled), key=lambda b: b.start) if a is not None else ():
+        if b.kind == "DRIVE" and b.drive == item.name:
+            break
+        if b.kind == "BED" and b.bed_of in names and b.bed_load != "KEEP":
+            laden = b.bed_load == "TAKE"
+    if laden is None and a is not None:                                 # nothing taken or left yet: on it from the start, unless the film takes it later
+        first = next((b.bed_load for b in sorted((b for b in a.blocks if b.enabled and b.kind == "BED" and b.bed_of in names and b.bed_load != "KEEP"), key=lambda b: b.start)), None)
+        laden = first != "TAKE"
+    return apart, L.on_lines(scene, it)["share"] if laden else 0.0
 
 
 def before(item):
@@ -686,7 +723,7 @@ def before(item):
 
 def _made_from(item) -> bytes:
     """What of the film before it a drive's plan hangs on (``drive.MADE_FROM``)."""
-    return before(item).round(4).tobytes() if DR.read(item).kind == KIND and is_transporter(item.thing) else b""
+    return before(item).round(4).tobytes() + np.round(_with_it(item), 3).tobytes() if DR.read(item).kind == KIND and is_transporter(item.thing) else b""
 
 
 def _measure(_scene, _item, ob):
@@ -793,89 +830,134 @@ def bake(k, f_end: int) -> None:
             k.warnings.append(f"'{it.name}' has lost its bed or its wheels: press Ctrl+Z until they are back, or remove it and put it down again")
             continue
         mine.append(it)
-    partner = {it.name: get(scene, it.with_) for it in mine}
-    moved = {it.name for it in mine if it.top.name in k.okeys or it.name in beds}
-    todo = [it for it in mine if it.name in moved or (partner[it.name] is not None and partner[it.name].name in moved)]
+    # (one that goes along with a third goes along with whom that one follows; two that follow each other: the first of the list leads)
+    lead = {}
+    for it in mine:
+        up, seen = it, {it.name}
+        while (o := get(scene, up.with_)) is not None and o.name not in seen and o in mine:
+            up = o
+            seen.add(o.name)
+        lead[it.name] = up.name if up != it and lead.get(up.name) != it.name else None
+    pairs = {it.name: [o for o in mine if lead[o.name] == it.name] for it in mine if lead[it.name] is None}
+    todo = [[get(scene, name), *two] for name, two in pairs.items() if any(o.top.name in k.okeys or o.name in beds for o in (get(scene, name), *two))]
     if not todo:
         return
-    from . import vessel_motion
+    from . import transporter_load as L, vessel_motion
     with vessel_motion.at_rest(scene):
         ground = _ground(scene)
         cast = caster(scene, ground)
         fps = float(scene.render.fps)
-        todo.sort(key=lambda it: partner[it.name] is not None)          # (one that goes along with another comes after it)
-        done: dict = {}
-        for it in todo:
-            lead = partner[it.name]
-            with_it = done.get(lead.name) if lead is not None else None
-            try:
-                done[it.name] = _one(k, it, beds.get(it.name) or (beds.get(lead.name) if lead is not None else None) or [], f_end, fps, ground, cast, with_it)
-            except ValueError as exc:
-                k.warnings.append(f"'{it.name}': {exc}")
-        for it in todo:                                                  # two under one load: their beds keep it level together
-            q, lead = done.get(it.name), partner[it.name]
-            one = done.get(lead.name) if lead is not None else None
-            if q is not None and one is not None and one is not q:
-                _level_both(one, q, _most(lead), cast, fps)
-        for q in done.values():
-            _write(k, q, f_end)
-        for it in todo:
-            if partner[it.name] is None and it.name in done:
-                two = [done[o.name] for o in todo if partner[o.name] is not None and partner[o.name].name == it.name and o.name in done]
-                _carry(k, it, beds.get(it.name, []), done[it.name], two, f_end, ground)
+        for one, *two in todo:
+            steps = beds.get(one.name) or next((beds[o.name] for o in two if o.name in beds), [])
+            for o in two:
+                own = [q for q in beds.get(o.name, []) if not any(q[0] < r[1] and r[0] < q[1] and q[2:5] == r[2:5] for r in steps)] if steps is not beds.get(o.name) else []
+                if own:
+                    k.warnings.append(f"'{own[0][6]}': '{o.name}' goes along with '{one.name}', so its bed goes as the Bed steps of '{one.name}' say; this step does nothing")
+            q = _one(k, one, steps, f_end, fps, ground, cast)
+            got = [q]
+            for o in two:
+                try:
+                    got.append(_start(k, o, q, f_end, ground))
+                except ValueError as exc:
+                    k.warnings.append(f"'{o.name}': {exc}")
+                    got.append(_one(k, o, beds.get(o.name, []), f_end, fps, ground, cast) if o.top.name in k.okeys or o.name in beds else None)
+            along = [r for r in got[1:] if r is not None and "ride" not in r]
+            if along:
+                _together(k, q, along, cast, fps)
+            for r in got:
+                if r is not None:
+                    _write(k, r, f_end)
+            L.carry(k, one, loads(scene, one, [r["item"] for r in along]), steps, q, along, f_end, ground)
 
 
-def _one(k, item, beds, n, fps, ground, cast, lead) -> dict:
-    """One transporter through the whole film. ``lead`` = what this function gave for the one it goes along with."""
+def _one(k, item, beds, n, fps, ground, cast) -> dict:
+    """One transporter through the whole film, by itself."""
     scene, root = k.scene, item.top
     lay, m = machine(root)
     W = _world_rows(k, root, n)
     mid = W @ np.array([*m.middle, 0.0, 1.0])
-    x, y, h, z = mid[:, 0], mid[:, 1], _heading(W), mid[:, 2]
-    if lead is not None:
-        d = np.array([lead["x"][0] - x[0], lead["y"][0] - y[0]])
-        apart = float(np.hypot(*d))
-        ahead = d @ np.array([math.cos(lead["h"][0]), math.sin(lead["h"][0])]) > 0
-        if not ahead:
-            raise ValueError(f"it goes along with '{lead['item'].name}' and has to stand behind it: put it there first")
-        x, y, h2 = H.behind(lead["x"], lead["y"], lead["h"], apart)
-        x, y, h2 = np.array(x), np.array(y), np.unwrap(h2)
-        off = math.hypot(x[0] - mid[0, 0], y[0] - mid[0, 1])
-        if off > .15:
-            k.warnings.append(f"'{item.name}' stands {100 * off:.0f} cm beside the way of '{lead['item'].name}': it starts on the way")
-        h = h2
-        z = lead["z"]
-    x, y, h = H.calm(x, y, h, fps)
-    rootW = np.tile(np.eye(4), (n, 1, 1))
-    c, s = np.cos(h), np.sin(h)
-    rootW[:, 0, 0], rootW[:, 0, 1], rootW[:, 1, 0], rootW[:, 1, 1] = c, -s, s, c
-    rootW[:, :3, 3] = np.stack([x, y, z], -1) - np.einsum("nij,j->ni", rootW[:, :3, :3], np.array([*m.middle, 0.0]))
-    ask = _asked(item, m, beds, n)
-    gone = np.r_[0.0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
-    ship = _ship(scene, item, ground)
-    r = R.ride(m, x, y, h, ask[:, 0], (ask[:, 1], ask[:, 2]), _most(item), cast, float(z[0]), fps, None, ship, gone)
-    return {"item": item, "m": m, "lay": lay, "x": x, "y": y, "h": h, "z": z, "root": rootW, "ask": ask, "gone": gone, "ride": r, "ship": ship}
+    x, y, h = H.calm(mid[:, 0], mid[:, 1], _heading(W), fps)
+    q = {"item": item, "m": m, "lay": lay, "x": x, "y": y, "h": h, "z": mid[:, 2], "ask": _asked(item, m, beds, n), "ship": _ship(scene, item, ground), "up": 0.0, "off": (0.0, 0)}
+    q["gone"] = _gone(x, y)
+    q["ride"] = _ride(q, cast, fps)
+    return q
 
 
-def _level_both(one, two, most: float, cast, fps) -> None:
-    """The beds of two under one load, worked out again so the load on them stays as level as it was asked."""
-    apart = math.hypot(one["x"][0] - two["x"][0], one["y"][0] - two["y"][0])
-    a, b = one["ride"].bed, two["ride"].bed
-    slope = one["ask"][:, 1]
-    if apart < .5 or np.abs(a.z - b.z - slope * apart).max() < 5e-4:
-        return
-    *both, more = B.together(a, b, apart, slope, most, fps)
-    for q, shared in zip((one, two), both):
-        q["ride"] = R.ride(q["m"], q["x"], q["y"], q["h"], q["ask"][:, 0], (q["ask"][:, 1] + more, q["ask"][:, 2]), max(most, _most(q["item"])), cast, float(q["z"][0]), fps, None,
-                           q["ship"], q["gone"], shared)
+def _gone(x, y) -> np.ndarray:
+    return np.r_[0.0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
+
+
+def _ride(q, cast, fps, plane=None):
+    ask = q["ask"]
+    return R.ride(q["m"], q["x"], q["y"], q["h"], ask[:, 0] + q["up"], (ask[:, 1], ask[:, 2]), _most(q["item"]), cast, float(q["z"][0]), fps, None, q["ship"], q["gone"], plane)
+
+
+def _start(k, item, lead, n, ground) -> dict:
+    """One that goes along with ``lead`` (what ``_one`` gave), where it stands at first. ValueError in words."""
+    lay, m = machine(item.top)
+    W = _world_rows(k, item.top, n)[0]
+    x, y, z = (W @ np.array([*m.middle, 0.0, 1.0]))[:3]
+    d = np.array([lead["x"][0] - x, lead["y"][0] - y])
+    if d @ np.array([math.cos(lead["h"][0]), math.sin(lead["h"][0])]) <= .5:
+        raise ValueError(f"it goes along with '{lead['item'].name}' and has to stand behind it: put it there first")
+    up = float(min(max(item.height, m.t.low), m.t.high) - min(max(lead["item"].height, lead["m"].t.low), lead["m"].t.high))
+    return {"item": item, "m": m, "lay": lay, "z": z + lead["z"] - lead["z"][0], "ask": lead["ask"], "ship": _ship(k.scene, item, ground), "up": up, "off": (0.0, 0),
+            "at": (float(x), float(y), math.atan2(W[1, 0], W[0, 0]))}
+
+
+def _together(k, one, two, cast, fps) -> None:
+    """Those that go along with ``one`` get their ways, and all their beds one plane: the load on them is stiff."""
+    from ..core.drive import length_text
+    x, y, h = one["x"], one["y"], one["h"]
+    two.sort(key=lambda q: math.hypot(q["at"][0] - x[0], q["at"][1] - y[0]))
+    far = two[-1]
+    f = HP.follow(x, y, h, far["at"])
+    if f.off > HP.OFF:
+        k.warnings.append(f"'{far['item'].name}' cannot stay on the way under the same load: at {length_text(float(one['gone'][f.frame]))} it comes {f.off:.1f} m beside it. "
+                          "Make that bend wider")
+    level = math.hypot(far["at"][0] - x[0], far["at"][1] - y[0])
+    stiff = None                                                        # m between the two middles, on the load
+    a0 = f.angle[0]
+    for turn in range(6):
+        # (a load that leans is shorter seen from above)
+        long = level if stiff is None else stiff / np.sqrt(1.0 + slope ** 2)
+        fx, fy = f.place(x, y, long)
+        for q in two:
+            if q is far:
+                q["x"], q["y"], q["h"] = fx, fy, f.heading
+            else:                                                       # one between them stands still on the load
+                dx, dy = q["at"][0] - x[0], q["at"][1] - y[0]
+                u, v = -(dx * math.cos(a0) + dy * math.sin(a0)) / level, dy * math.cos(a0) - dx * math.sin(a0)
+                q["x"], q["y"] = x + u * (fx - x) - v * np.sin(f.angle), y + u * (fy - y) + v * np.cos(f.angle)
+                q["h"] = q["at"][2] + (1 - u) * (h - h[0]) + u * (f.heading - f.heading[0])
+            q["gone"] = _gone(q["x"], q["y"])
+        all_ = [one, *two]
+        for q in all_:
+            if turn == 0 and "ride" not in q:
+                q["ride"] = _ride(q, cast, fps)
+        parts = [HP.Part(q["m"], q["x"], q["y"], q["h"], q["ride"].ground, q["up"], q["item"].name) for q in all_]
+        P = HP.plane(parts, f.angle, one["ask"][:, 0], (one["ask"][:, 1], one["ask"][:, 2]), _most(one["item"]), fps, one["gone"])
+        slope = P.long
+        if stiff is None:
+            stiff = level * math.sqrt(1.0 + float(slope[0]) ** 2)
+        hangs = max(float(q["ride"].bed.hangs.max()) for q in all_)
+        if turn > 1 and (P.said or hangs <= .004 or turn == 5):         # (the ground is asked where the arms then stand: mostly it is right after two)
+            break
+        for q, bed in zip(all_, P.beds):
+            q["ride"] = _ride(q, cast, fps, bed)
+    one["ride"].said += P.said or ([f"a line hangs up to {1000 * hangs:.0f} mm over the ground"] if hangs > .004 else [])
 
 
 def _write(k, q, n: int) -> None:
     """One transporter's places and angles as keys."""
-    item, m, r, rootW, ship, z = q["item"], q["m"], q["ride"], q["root"], q["ship"], q["z"]
+    item, m, r, ship = q["item"], q["m"], q["ride"], q["ship"]
     root = item.top
+    rootW = np.tile(np.eye(4), (n, 1, 1))
+    c, s = np.cos(q["h"]), np.sin(q["h"])
+    rootW[:, 0, 0], rootW[:, 0, 1], rootW[:, 1, 0], rootW[:, 1, 1] = c, -s, s, c
+    rootW[:, :3, 3] = np.stack([q["x"], q["y"], q["z"]], -1) - np.einsum("nij,j->ni", rootW[:, :3, :3], np.array([*m.middle, 0.0]))
     _write_table(part_of(root, WHEELS), r)
-    bed = np.stack([bed_matrix(m, *q) for q in zip(r.bed.z - rootW[:, 2, 3], r.bed.a, r.bed.b)]) if np.ptp(r.bed.z - rootW[:, 2, 3]) + np.ptp(r.bed.a) + np.ptp(r.bed.b) > 1e-9 else \
+    bed = np.stack([bed_matrix(m, *p) for p in zip(r.bed.z - rootW[:, 2, 3], r.bed.a, r.bed.b)]) if np.ptp(r.bed.z - rootW[:, 2, 3]) + np.ptp(r.bed.a) + np.ptp(r.bed.b) > 1e-9 else \
         np.tile(bed_matrix(m, float(r.bed.z[0] - rootW[0, 2, 3]), float(r.bed.a[0]), float(r.bed.b[0])), (n, 1, 1))
     _set_rows(k, root, rootW)
     body = part_of(root, "body")
@@ -886,7 +968,7 @@ def _write(k, q, n: int) -> None:
     if ship is not None:
         _ship_keys(k, item, ship, n)
     SAID[item.name] = list(r.said)
-    k.warnings += [f"'{item.name}': {q}" for q in r.said]
+    k.warnings += [f"'{item.name}': {t}" for t in r.said]
     STATS[item.name] = {"slide": r.slide, "hangs": float(r.bed.hangs.max()), "lean": float(np.degrees(np.arctan(np.hypot(r.bed.a, r.bed.b).max()))), "quick": math.degrees(r.quick)}
     q.update(bed=np.einsum("nij,njk->nik", rootW, bed))
 
@@ -1036,103 +1118,6 @@ def touch(solids, moved, bed, m, lay) -> float:
     return best
 
 
-def _drop(scene, objs, moved, ground) -> float:
-    """Metres the load can go straight down from where ``moved`` (4, 4: its movement since it stood at home) has brought it until it
-    stands on something."""
-    from . import ground_drag as GD
-    th = GD.Thing(scene, objs)
-    feet = np.c_[th.under.pts, np.ones(len(th.under.pts))] @ np.linalg.inv(th.B).T @ moved.T
-    if len(feet) > 4000:
-        feet = feet[np.argsort(feet[:, 2])[:4000]]
-    z, _who = ground.under(feet[:, :2], feet[:, 2] + .02)
-    return float((feet[:, 2] - z).min())
-
-
-def _frame(one, two, f: int) -> np.ndarray:
-    """Where what lies on the bed(s) is carried at picture ``f``: one bed's own place; between two beds the line from one middle to the other."""
-    if not two:
-        return one["bed"][f]
-    p = [q["bed"][f] @ np.array([*q["m"].middle, q["m"].drawn, 1.0]) for q in (one, *two)]
-    x = p[0][:3] - p[-1][:3]
-    x /= np.linalg.norm(x)
-    y = sum(q["bed"][f][:3, 1] for q in (one, *two))
-    zz = np.cross(x, y)
-    zz /= np.linalg.norm(zz)
-    out = np.eye(4)
-    out[:3, :3], out[:3, 3] = np.stack([x, np.cross(zz, x), zz], 1), (p[0][:3] + p[-1][:3]) / 2
-    return out
-
-
-def _carry(k, item, beds, one, two, n, ground) -> None:
-    """The load's own way through the film: it stands, it is lifted, rides along, is set down."""
-    scene = k.scene
-    objs = loads(scene, item)
-    acts = [b for b in beds if b[5] != "KEEP"]
-    if not acts and not objs:
-        return
-    if not objs:
-        k.warnings.append(f"'{acts[0][6]}': '{item.name}' has no load: select the thing and press Add selected in 4 Motion > Heavy transporters")
-        return
-    moved = np.tile(np.eye(4), (n, 1, 1))                              # what has moved it since it stood at home
-    solids = _solids(scene, objs)
-    on = None                                                           # (its place in the beds' frame)
-    label = f"'{item.name}'"
-    if (not acts or acts[0][5] == "LEAVE") and _rests(scene, objs, solids, moved[0], one, two, ground):
-        on = np.linalg.inv(_frame(one, two, 0))                         # it stands on the bed from the start
-        for f in range(n):
-            moved[f] = _frame(one, two, f) @ on
-    for f0, f1, height, _a, _b, act, name in acts:
-        i0, i1 = min(f0, n) - 1, min(f1, n) - 1
-        if act == "TAKE" and on is None:
-            now = moved[i0]
-            gaps = [touch(solids, now, q["bed"][i0], q["m"], q["lay"]) for q in (one, *two)]
-            gap = min(gaps)
-            if not math.isfinite(gap):
-                k.warnings.append(f"'{name}': no load over the bed there: drive under it first")
-                continue
-            if gap < -.02:
-                k.warnings.append(f"'{name}': the bed is already {-1000 * gap:.0f} mm into the load: lower it before it drives under")
-            rise = np.min([q["bed"][i0:, 2, 3] + q["bed"][i0:, 2, :2] @ np.array(q["m"].middle) for q in (one, *two)], axis=0)
-            up = np.nonzero(rise - rise[0] >= gap - 1e-6)[0]
-            if not len(up) or up[0] > i1 - i0 + int(k.scene.render.fps):
-                need = height + gap - float(rise[i1 - i0] - rise[0])
-                k.warnings.append(f"'{name}': the bed stops {1000 * (gap - float(rise[i1 - i0] - rise[0])):.0f} mm under the load: raise it to {need:.2f} m or more")
-                continue
-            c = i0 + int(up[0])
-            F0 = _frame(one, two, c).copy()
-            F0[2, 3] -= float(rise[c - i0] - rise[0]) - gap             # (it touched between two pictures)
-            on = np.linalg.inv(F0) @ now
-            for f in range(c, n):
-                moved[f] = _frame(one, two, f) @ on
-        elif act == "LEAVE" and on is not None:
-            drop = _drop(scene, objs, moved[i0], ground)
-            low = np.min([q["bed"][i0:, 2, 3] + q["bed"][i0:, 2, :2] @ np.array(q["m"].middle) for q in (one, *two)], axis=0)
-            fall = low[0] - low
-            down = np.nonzero(fall >= drop - 1e-6)[0]
-            if not len(down) or down[0] > i1 - i0 + int(k.scene.render.fps):
-                k.warnings.append(f"'{name}': the load still hangs {1000 * (drop - float(fall[i1 - i0])):.0f} mm over what it should stand on: lower the bed further")
-                continue
-            c = i0 + int(down[0])
-            rest = moved[c].copy()
-            rest[2, 3] += float(fall[c - i0]) - drop
-            moved[c:] = rest
-            ship = one["ship"]
-            if ship is not None and np.abs(ship.down).max() > 1e-6 and _on_ship(ship, one, c):
-                S = _ship_rows(ship, None, n)
-                moved[c:] = S[c:] @ np.linalg.inv(S[c]) @ rest
-            on = None
-    if np.abs(moved - np.eye(4)).max() < 1e-9:
-        return
-    for ob in objs:
-        _set_rows(k, ob, moved @ np.array(ob.matrix_world, float), label)
-
-
-def _rests(scene, objs, solids, now, one, two, ground) -> bool:
-    """Does the load stand on the bed (or the beds), and on nothing else?"""
-    gap = min(touch(solids, now, q["bed"][0], q["m"], q["lay"]) for q in (one, *two))
-    return abs(gap) < .02 and _drop(scene, objs, now, ground) > .03
-
-
 def _moved_box(M, lo, hi) -> tuple:
     c = np.array([[x, y, z, 1.0] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) @ M.T
     return c[:, :3].min(0), c[:, :3].max(0)
@@ -1155,6 +1140,8 @@ def carried_names() -> set:
 
 def after_clear(scene) -> None:
     """Stop, or Build's own clear: everything stands where it stood, the arms on the ground there."""
+    from . import transporter_load
+    transporter_load.forget(scene)
     back = [o for o in scene.objects if HOME in o]
     for ob in back:
         try:
@@ -1183,7 +1170,8 @@ def stand_all(scene) -> None:
 def register():
     DR.MODELS[KIND] = _model
     DR.SPEEDS[KIND] = SPEED
-    from . import transporter_ways
+    from . import transporter_ways, ui_transporter
+    ui_transporter.watch_loads(True)
     DR.NEW[KIND] = transporter_ways.fits_on
     for hooks, fn in ((DR.MEASURES, _measure), (DR.PLACES, _places), (DR.NOT_GROUND, not_ground), (DR.DRIVEN, carried_names), (DR.MADE_FROM, _made_from)):
         if fn not in hooks:
@@ -1191,6 +1179,8 @@ def register():
 
 
 def unregister():
+    from . import ui_transporter
+    ui_transporter.watch_loads(False)
     DR.MODELS.pop(KIND, None)
     DR.SPEEDS.pop(KIND, None)
     DR.NEW.pop(KIND, None)

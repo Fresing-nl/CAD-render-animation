@@ -145,7 +145,7 @@ def test_wet_up_to_the_water_and_slowly_dry():
     P[:, 2, 3] = np.concatenate([np.linspace(1.5, 0.0, 100), np.zeros(100), np.linspace(0, 3.0, 100), np.full(100, 3.0)])
 
     def wet(P, level):
-        high, film = A.wet_paths(P[:, None], [(-1, -1, -1)], [(1, 1, 1)], np.full((len(P), 1), level), 0.04)
+        high, _way, film = A.wet_paths(P[:, None], [(-1, -1, -1)], [(1, 1, 1)], np.full((len(P), 1), level), 0.04)
         return high[:, 0], film[:, 0]
     high, film = wet(P, 0.0)
     assert film[0] == 0.0 and high[0] <= -1.0
@@ -158,6 +158,77 @@ def test_wet_up_to_the_water_and_slowly_dry():
     F_ = np.repeat(np.diag([1.0, -1, -1, 1])[None], 50, 0)
     high, _film = wet(F_, -0.5)
     assert high[-1] < 0
+
+
+def turned(z, a=0.0):
+    M = np.eye(4)
+    M[1:3, 1:3] = [[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]
+    M[2, 3] = z
+    return M
+
+
+def wet_at(got, k, p):
+    """Is the place ``p`` of the only part marked wet in picture ``k``?"""
+    high, way, film = got
+    return film[k, 0] > 0.05 and way[k, 0] @ np.asarray(p, float) <= high[k, 0]
+
+
+def test_the_wet_mark_turns_with_the_part():
+    """0874's review: dipped, lifted clear and rolled over, the dipped side dried at once and the other one was wet."""
+    P = [turned(0.0)] * 5 + [turned(3.0)] * 3 + [turned(3.0, a) for a in np.linspace(0, math.pi, 10)] + [turned(3.0, math.pi)] * 5
+    got = A.wet_paths(np.array(P)[:, None], [(-1, -1, -1)], [(1, 1, 1)], np.full((len(P), 1), -0.5), 0.1)
+    assert got[2][-1, 0] > 0.95
+    for k in range(4, len(P)):
+        assert wet_at(got, k, (0, 0, -1)) and not wet_at(got, k, (0, 0, 1)), k
+    # in again with the other side down: wet all over soon, and after a while up to the water only
+    P += [turned(0.0, math.pi)] * 8000
+    got = A.wet_paths(np.array(P)[:, None], [(-1, -1, -1)], [(1, 1, 1)], np.full((len(P), 1), -0.5), 0.1)
+    assert wet_at(got, 60, (0, 0, -0.9)) and wet_at(got, 60, (0, 0, 1))
+    assert not wet_at(got, -1, (0, 0, -1)) and wet_at(got, -1, (0, 0, 0.5)) and abs(got[0][-1, 0] + 0.44) < 0.02
+
+
+def test_a_mark_never_jumps_and_never_leaves_the_water_line_dry():
+    """Parts that rock, roll and bob: what is under water is wet (a side that just went in within GROWS seconds)."""
+    rng = np.random.default_rng(5)
+    n, dt = 600, 0.1
+    t = np.arange(n) * dt
+    lo, hi = np.array([[-2.0, -0.5, -0.3]]), np.array([[1.0, 0.5, 0.9]])
+    C = np.array([[(lo, hi)[a][0, 0], (lo, hi)[b][0, 1], (lo, hi)[c][0, 2]] for a in (0, 1) for b in (0, 1) for c in (0, 1)])
+    for rolls in (0.1, 0.35, 12.0):
+        a = rolls * np.sin(0.3 * t + rng.uniform(0, 6)) * (1 if rolls < 1 else t / t[-1])
+        P = np.array([turned(z, q) for z, q in zip(0.6 * np.sin(0.7 * t), a)])
+        high, way, film = A.wet_paths(P[:, None], lo, hi, np.zeros((n, 1)), dt)
+        assert np.abs(np.linalg.norm(way, axis=2) - 1).max() < 1e-9 and np.isfinite(high).all()
+        if rolls < 0.2:
+            world = np.einsum("nij,cj->nci", P[:, :3, :3], C)[..., 2] + P[:, 2, 3][:, None]
+            assert ((C @ way[:, 0].T).T[world < 0] <= np.repeat(high, 8, 1)[world < 0] + 1e-6).all(), rolls
+            assert film[-1, 0] > 0.9
+
+
+def test_a_short_dip_is_found_and_the_first_contact_stays():
+    """0874's review: a triangular dip of 5 m between two of the 24 looks gave "no wave reaches it"; a deck that goes under
+    later lost the place where a wave first touched it."""
+    hs, tp, gamma = S.wind_sea(4.0)
+    waves = A.Waves(S.drawn(S.Spec(hs=hs, tp=tp, gamma=gamma, wind_bft=4.0)), 0.0)
+    x = np.arange(0.0, 115.01, 0.5)
+    deck = [(a, b, 6.4) for a in (-1, 0, 1) for b in (-1, 0, 1)]
+
+    def way(ground):
+        P = np.repeat(np.eye(4)[None], len(x), 0)
+        P[:, 0, 3], P[:, 2, 3] = x, ground(x, 0)
+        return A.how_deep(P, deck, ground, waves, minutes=1)
+    d = way(lambda x, y: -5.4 - 0.85 * np.clip(1 - np.abs(np.asarray(x) - 52.5) / 2.5, 0, 1))
+    assert d.touch == 51.0 and abs(d.room - 0.15) < 1e-6
+    d = way(lambda x, y: -0.08 * np.asarray(x))
+    assert d.room < 0 and 50 < d.touch < 80
+    assert "under water" in A.deep_words(d) and f"a wave reaches the deck after {d.touch:.0f} m" in A.deep_words(d)
+
+
+def test_all_moments_at_once_are_the_moments_one_by_one():
+    waves = A.Waves(S.drawn(S.Spec(hs=1.0, tp=6.0, gamma=3.3, wind_bft=4.0)), 2.0)
+    x, y, t = np.linspace(0, 50, 40), np.linspace(3, -9, 40), np.arange(0, 20, 0.45)
+    one = np.max([waves.at(x, y, q, np.full(40, -8.0))[0] for q in t], 0)
+    assert np.abs(waves.highest(x, y, t, np.full(40, -8.0)) - one).max() < 1e-9
 
 
 @pytest.mark.parametrize("deep", (2.0, 6.0, 10.0))
@@ -200,7 +271,7 @@ def test_where_a_wave_first_reaches_the_deck():
 def test_broken_numbers_are_said_or_left_out():
     P = np.repeat(np.eye(4)[None, None], 5, 0)
     P[2, 0, 2, 3] = np.nan
-    high, film = A.wet_paths(P, [[-1, -1, -1]], [[1, 1, 1]], np.zeros((5, 1)), 0.2, dries=0.0)
+    high, _way, film = A.wet_paths(P, [[-1, -1, -1]], [[1, 1, 1]], np.zeros((5, 1)), 0.2, dries=0.0)
     assert np.isfinite(high).all() and film[-1, 0] == 1.0
     Q = np.repeat(np.eye(4)[None], 4, 0)
     Q[1, 1, 3] = np.nan
@@ -229,3 +300,49 @@ def test_the_open_sea_without_a_coast():
     assert np.hypot(u, v).max() < 2.5 and math.isfinite(float(u.sum()))
     still = A.Waves(waves.sea, 2.0, moving=False)
     assert np.array_equal(still.at(x, x, 0.0, -8 + 0 * x)[0], still.at(x, x, 9.0, -8 + 0 * x)[0])
+
+
+def test_the_sea_counts_from_its_own_place():
+    """The sea is drawn from the machine's middle: at a place in the world the machine meets the wave that is drawn there."""
+    d = S.drawn(S.Spec(hs=1.0, tp=6.0, gamma=3.3, wind_bft=4.0))
+    x, y, bed = np.linspace(-20, 20, 50), np.linspace(5, 30, 50), np.full(50, -8.0)
+    here, there = A.Waves(d, 0.0), A.Waves(d, 0.0, place=(4.0, 1.5))
+    for a, b in zip(there.at(x + 4.0, y + 1.5, 3.0, bed), here.at(x, y, 3.0, bed)):
+        assert np.allclose(a, b)
+    assert here.key() != there.key()
+
+
+@pytest.mark.parametrize("bft", (3.0, 6.0, 9.0))
+def test_the_wash_never_comes_higher_than_the_strip_that_is_asked(coast, bft):
+    """Task 0963: only ground a wave can reach is asked – so nowhere may one come higher than ``Waves.wash`` says."""
+    t = coast[0]
+    hs, tp, gamma = S.wind_sea(bft)
+    spec = S.Spec(hs=hs, tp=tp, gamma=gamma, wind_bft=bft, toward=0.0)
+    d = S.drawn(spec)
+    waves = A.Waves(d, 0.0, (U.pack(Q.make(t, 0.0, spec)), d.rows))
+    rng = np.random.default_rng(int(bft))
+    x, y = rng.uniform(0.0, 60.0, 1500), rng.uniform(-50, 50, 1500)
+    bed = np.asarray(t.height(x, y), float)
+    x, y, bed = x[bed > 0], y[bed > 0], bed[bed > 0]
+    high = waves.highest(x, y, np.arange(0.0, 90.0, 0.45), bed)
+    wet = high > bed
+    assert wet.any() and (bed[wet] < waves.wash(x, y)[wet]).all() and (high[wet] <= waves.wash(x, y)[wet]).all()
+
+
+def test_the_wash_counts_for_the_deck_as_looking_at_every_moment_does(coast):
+    """Task 0963 (0959a 5): a low deck over the sand above the still water. Every height of the deck, along the beach."""
+    t, _shore, waves = coast
+    ground = lambda x, y: np.asarray(t.height(x, y), float)      # noqa: E731
+    times, seen = np.arange(0.0, 60.0, 0.45), set()
+    for x in np.arange(0.5, 14.0, 1.5):
+        for up in (0.0, 0.05, 0.1, 0.3):
+            P = np.eye(4)[None].copy()
+            P[0, :3, 3] = x, 3.0, ground([x], [3.0])[0]
+            deck = np.array([(a, b, up) for a in (-0.1, 0, 0.1) for b in (-0.2, 0, 0.2)])
+            Q_ = deck + P[0, :3, 3]
+            bed = ground(Q_[:, 0], Q_[:, 1])
+            high = waves.highest(Q_[:, 0], Q_[:, 1], times, bed)
+            plain = bool(((high > bed) & (high >= Q_[:, 2])).any())
+            assert (A.how_deep(P, deck, ground, waves, minutes=1).touch is not None) == plain, (x, up)
+            seen.add(plain)
+    assert seen == {True, False}

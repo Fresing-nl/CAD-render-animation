@@ -1,11 +1,9 @@
 """A crane's reeved hoist rope on the web 3D page (task 0613c), no Blender: the numbers and the page's twin.
 
-The app draws the rope (task 0232, ``blender/lifting_rope.py``) as one line whose points belong to three groups –
-drum, boom head, hook block –, each moved rigidly by one joint. The page gets the same line: ``ST.ropes`` holds one
-entry per rope, every point in the coordinates of a **part of the page that rides on the same joint** (the head and
-block sheaves; for the drum's point a part of the superstructure). Wherever the sliders (lead motions), the animation
-or the Film put those parts, the page joins the points again and draws a tube along them (fr_page.js ``setupRopes``) –
-the falls get longer and shorter as in the app, with no clip and no key of the rope's own in the file.
+Each run of points rides on a page part carried by the same joint as its hook. With moving contacts
+(1023j), the last node tracks the winding. The leading points are placeholders replaced at each pose
+using the wheels (carrier index, point count, local centre, signed radius in m, lane in m), the head's
+local axis and outward direction. The falls, older ropes and slings use their hook points directly.
 
 An entry: ``{"r": radius m, "sides": n, "color": [r, g, b] linear, "metal", "rough", "nodes": [glTF node ids],
 "runs": [[index into nodes, number of points], …] along the line, "p": [x, y, z, x, …]}``. ``points`` gives the line in
@@ -54,4 +52,33 @@ def points(e: dict, places) -> np.ndarray:
     p = np.asarray(e["p"], np.float64).reshape(-1, 3)
     at = np.repeat([r[0] for r in e["runs"]], [r[1] for r in e["runs"]])
     m = places[at]
-    return np.einsum("nij,nj->ni", m[:, :3, :3], p) + m[:, :3, 3]
+    line = np.einsum("nij,nj->ni", m[:, :3, :3], p) + m[:, :3, 3]
+    if "wheels" in e:
+        _lead(e, places, line)
+    return line
+
+
+def _lead(e, places, line):
+    """Moving contacts from drum to first fall. See lifting_reeve._lead and fr_page.js ropeLead."""
+    wheels = e["wheels"]
+    head = places[wheels[-1][0], :3, :3]
+
+    def unit(v):
+        return v / np.linalg.norm(v)
+
+    x, axis = (unit(head @ e[k]) for k in ("plumb", "axis"))
+    z = unit(np.cross(x, axis))
+    centres = np.array([places[g, :3] @ [*c, 1] for g, _, c, _, _ in wheels])
+    radii = np.array([w[3] for w in wheels])
+    radii[0] = max(radii[0], np.linalg.norm(places[-1, :3, 0]) - e["r"])
+    delta = np.diff(centres, axis=0)
+    dx, dz = delta @ x, delta @ z
+    cosine = -np.diff(radii) / np.hypot(dx, dz)
+    angles = np.r_[np.arctan2(dz, dx) + np.arccos(np.clip(cosine, -1, 1)), 0.]
+    first = 0
+    for i, (_, count, _, _, lane) in enumerate(wheels):
+        sweep = angles[i-1] - angles[i] if i else 0.
+        a = angles[i] + np.linspace(np.arctan2(np.sin(sweep), np.cos(sweep)), 0., count)
+        offset = np.outer(np.cos(a), x) + np.outer(np.sin(a), z)
+        line[first:first+count] = centres[i] + lane * axis + radii[i] * offset
+        first += count

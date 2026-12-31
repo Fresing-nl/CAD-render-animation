@@ -125,7 +125,7 @@ merge `main` if any is left, then `--queue`.
 
 # 0888b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** his OK on 0887b's first van is there (25 Dec); starts after 0887b part 2's green run (from its branch; p's glass table is there)
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (29 Dec), full run 52494197800 green; the merge train lands it · **Branch:** `claude/nifty-wright-x9ghjh`
 **Area:** `core/vehicles/buses/city.py`, `coach.py`, new `bus_kit.py`, `tasks/0888_page/b/`, `tasks/0888/BUS-WAY.md`; takes the pane, frame and lamp tools of 0887b and 0883b, never a second copy
 **Where it runs:** where pictures can be looked at (as 0887b)
 
@@ -138,12 +138,117 @@ Type **1 (city bus)** first, then type **2 (touring coach)**: together they have
 
 **After the city bus stop once: "WAITING FOR YOU:"** page `tasks/0888_page/b/index.html`: front corner, front, side with doors shut and open, rear corner; close at the screen, a door and a lamp; the grey picture; the glass table with outlines real / ours; two lengths; by day and at dusk with the inside lit; links to the real ones; a tick, a remark, a Copy bar; every table as HTML, checked at 390 px. The coach goes on the same page after his answer.
 
+### Report 0888b (29 Dec 2026)
+
+**What there is now.** The electric city bus (his OK 28 Dec) and the touring coach are drawn as real ones, each at several lengths, with everything he asked for in `tasks/answers/2026-12-28.md`. Page: `tasks/0888_page/b/index.html`
+(coach, and the new choices of the city bus: 40 pictures); the city bus he said OK to stays in `city.html`. How to draw the next types: `tasks/0888/BUS-WAY.md`, `BUS-API.md` (both on `main`). Nothing is on offer in the app yet
+(`offered=False`, as 0888a left it): that is 0888g.
+
+**His wishes, each a choice the vehicle window draws by itself:**
+- **Mirrors:** cameras, on arms, on the side pillars, one of each; on the coach hanging from the roof's edge besides. Housing black or in the bus's colour. None reaches into the glass or an opening door (tested).
+- **More to choose:** typed destination sign with amber, white or green lamps, bus number, bumper, wheel covers, four kinds of doors, sliding panes, roof units with or without covers, bicycle rack, advertising frame. Paint schemes, company
+  names and logo are 0883k's: they now find the free paint on sides made of many pieces.
+- **What opens, 0 – 100 %:** motor cover, flaps along the sill, luggage flaps on arms, covers of batteries and air conditioning, charging lid or filler, front flap, driver's window; behind each there is something: drive, engine, batteries, fuses, suitcases.
+
+**Measured** (4-core web machine, no graphics card)
+
+| What | City bus | Coach |
+| --- | --- | --- |
+| Glass and body against photos | 42 of 43 numbers inside what is allowed | 25 of 26 |
+| Outside | second door 88 mm wider (both doors use one size) | rear edge of the driver's window 110 mm (allowed 50): the bay beside the driver is as wide as the front door |
+| Triangles, 12 m, whole bus: Close-up / Normal / Traffic | 157,000 / 44,000 / 3,100 | 170,000 / 47,000 / 3,400 |
+
+The limits are 300,000 / 60,000 / 6,000; tests hold each piece to its own. Where a photo cannot be read to 30 mm, the table allows more and says so (window joints of the coach: 80 mm). The coach's joints lie 44 – 76 mm forward of the real ones.
+
+**The independent look** (one subagent, did not build it): once at the city bus, once at the coach. On the coach: "at a glance it reads as a coach", and ten giveaways. Worked on: roof edge, height of the rear window, notches at the corners, mirrors, joints of
+the band under the windows, driver's window, roof housing, bumper colour, beads at the rear, lower edge. **It has not seen the result.** Left as they are: the top front corner is a little tight from the side (0.50 m between front and door), the
+gloss of the paint (shared by all vehicles). In the striped sky one spike of 2° shows above the crease at the rear; paint does not show it.
+
+**For the lead**
+- **Thin dark lines in a windscreen:** the invisible cards that carry the glow of the lamps (`blender/lamps.py`, "FR lamp glow") are drawn with the lamps off too, and their edges showed as thin dark dashes in a pane behind them, from straight ahead. My pictures
+  hide them (`tools/van_sheet.py`). I did not look at it in the app or on other vehicles; it may show there: a small task for the lamps.
+- **0888f:** its flaps and mine use the same hinge; whoever lands second settles the two lists (`Opens` in `bus_open.py`).
+- **The coach's rear at Normal** had 7,000 triangles; thinning went round 30 times (21 s) and wore the window's edge down from 2,068 to 33 triangles. With 9,500 (the coach only; the articulated city bus is near its 60,000): 8 s, and the edge keeps about 600.
+- **Raised limits:** a unique piece may have 160,000 triangles close, a side piece 86 in Traffic, a mirror reaches .39 m.
+- 0910's test of smooth surfaces is not on `main` yet and so has not run on these two.
+- Seats and driver's place are simple: 0888e.
+- **`class Text` (your finding, 0950c):** now one class in `spec.py` that knows both rules, for buses and trains; its place and its lines are the ones 0905b's branch has, so git stops there instead of keeping two. Tried in a copy with 0905b
+  (`29285b9cc`) merged: `test_train_texts.py` and the buses' text tests are green. The try-out showed a second pair nobody had seen: the looks `copper` and `brass` stood in `looks/buses.py` and in the trains' files with other values, which stops the app
+  when it loads the looks; the buses take the trains' values. 0888c and 0888d: merge this branch's newest push.
+  Trying the typed fields in Blender showed a fault of mine: a typed sign or number could not be read back by the window (`Layout.value`); mended, with a test that goes the whole way from the field to the bus.
+- **The plan of a full run (shared, `tools/ci_layout.py`, `ci_times.json`).** `main` stood at 178 jobs, the most the rule allows; with buses and trains it was 179 and `test_ci_tools.py` red. The pieces that stopped at 15 min were planned at 8: 16 test files take 2.2 – 5 times what was written down (`test_parts.py` 148 s → 624 s, `test_tour_go_8.py` 161 s → 611 s, in 0905b's run too) and 42 had no time. Written down now: the fastest of two runs of the night × 0.7 (GitHub was slow); with 0905b and `main` 0.2.716 it is 176 jobs at 0870d's 8.8 min. Whoever does 0956 may want to look at why those two files grew so much.
+
+**Runs and model.** Five times `[full run]` before 0905b was on `main`: 52411456605 cancelled (`main` got 0.2.708 with changes in the same vehicle code minutes later) · 52412494926: suite 14 stopped at 15 min, seven Windows pieces waited for the installer · 52424254719: 177 pieces green, suite 14 stopped at 15 min with all its 715 tests passed, twice · 52437314489 (0905b's finished branch merged in): two pieces stopped at 15 min and one right finding, 179 jobs · 52442086077 with that mended: suite 61 stopped at 15 min twice, all its finished files passed (`test_tour_clash_3.py` 500 s and `test_bus_frame.py` 350 s, written down as 241 and 227; both corrected, the second cut in two: `test_bus_frame_d.py`). With 0905b (0.2.716) merged in one more, 52494197800: 175 of 176 pieces green at the first go, one hung at fetching the code and was run again: green. Before the first, 1,506 tests of buses, vans, trucks and vehicles ran here; two were lists that did not know the new things, both mended.
+**My mistake:** I pushed `BUS-API.md` to `main` with this branch's triangle limits, and a test on `main` compares that table with the code there: `main`'s full runs were red from 28 Dec 22:38 until I put `main`'s numbers back (29 Dec). A note that a test reads goes to `main` only as far as it is true for `main`.
+**Model:** Opus, High: right for the shapes; the page and the choices would have done with Medium. The session grew very long (coach, choices and covers together): next time one type per session.
+
 # 0888c – The look: regional, articulated · 0888d – The look: double-decker, old one
 
 **Who:** worker each · **Model:** Opus · effort High · **Status:** open – can start (his OK on b 28 Dec, `BUS-WAY.md` is on `main`): merge `claude/nifty-wright-x9ghjh` first (and its later pushes: kinds of mirrors, covers that open), queue after 0888b; section 0888b in `tasks/answers/2026-12-28.md` holds for yours too
 **Area:** one file per type; `bus_kit.py` only by additions at the end
 
 The way of b with `BUS-WAY.md`. **c:** regional with the step up in floor and window line behind the second door; articulated with a bellows of real folds that bends and tips, and its turntable below. **d:** double-decker as coach and as city bus, stairs seen through the glass, upper screen; the old one with flat or two-part screen in rubber, windows in frames with sliding tops, riveted or ribbed sides, tired paint, as city bus and as coach.
+
+**For c, from d (30 Dec):** merge `main` once d is on it; the wheels are mended in the shared files, nothing to raise.
+
+### Report 0888d (29 and 30 Dec 2026)
+
+**What there is now.** The double-decker as coach (`double_coach`) and as city bus (`double_city`, with a taller body only for driving on the left), and a city bus and a coach of about 1990 (`old_city`, 12 and 18 m; `old_coach`, 10 and 12 m), drawn as real ones, each at two lengths. His OK: 29 Dec, no remark.
+Page: `tasks/0888_page/d/index.html` (68 pictures, glass tables, outlines ours / real). Nothing is on offer in the app yet (`offered=False`): that is 0888g.
+
+- **Double-deckers:** the belt between the decks, the upper screen, stairs that show through the glass, lights for the upper deck.
+- **Old ones:** flat or two-part screen in rubber, windows in frames with sliding tops, rivets, ribs, mouldings; nobody chose a paint: worn, in the colours of their time.
+
+**Measured** (4-core web machine, no graphics card)
+
+| Bus | Glass, doors and body against photos | Outside what is allowed |
+| --- | --- | --- |
+| Double-decker city bus | 25 of 25 | – |
+| Double-decker coach | 22 of 22 | – |
+| Old city bus | 19 of 22 | front door 555 and 304 mm closer to the axle (its two edges); 109 mm too long: the bumpers come on top of the 12 m |
+| Old coach | 13 of 17 | front door 353 and 355 mm too far forward, its upper edge 68 mm low; 106 mm too long |
+
+Triangles of a whole bus at Normal: 45,504 – 58,436 (limit 60,000); in Traffic under 5,300 (limit 6,000).
+
+**His point, "front left wheel off the road at Far" (`0976/g`), for all vehicles.** Measured at every wheel of the ready vehicles of 13 kinds, before → after, lowest point of the wheel against the road:
+
+| Level | Before | After |
+| --- | --- | --- |
+| Far | 10 – 41 mm above | 2 – 12 mm in the road, as at Normal (a tyre is pressed in by that much) |
+| Traffic | up to 23 mm above | 0 – 12 mm in the road |
+
+Cause: at Far an octagon with its corners at the tyre's radius, so its flat side lay higher; in Traffic a wheel of ten corners stood on a flat side as well. Mended in `far.py` (`octagon`) and `kit.revolve`; on the small car trailer the thinning took the corner it stood on, so that wheel is now made
+within its limit. `tests/test_wheels_on_road.py`: 15 tests, all red on the code before. `bake.CODE` is 6: every vehicle's shapes are made again once, at its first use.
+A dragged vehicle was set on the lowest corner of its tyres, so it now stood 12 mm too high: found by the full run, mended in `ground_drag.py`, with a test for five kinds (`test_vehicle_sets.py`, 1 mm).
+
+**The independent look** (one subagent that did not build them, round 3) saw all four; its findings were worked on before the page. It has not seen the result.
+
+**For the lead**
+- **The old buses' front doors** cannot stand where the real ones have them while all types share one frame (`bus_frame.py`); he saw it on the page and said OK.
+- Known and left: the middle door of the double-decker opens in front of an open luggage flap; mud flaps and exhaust are plain; the inside is simple (0888e).
+- **A transporter's wheels (0889) at Normal** have 18 corners and stand 6 mm over the road; at Close-up, Traffic and Far they touch it. Its grooves lie on those flat sides, so I left it.
+- **0888c, 0903, 0836e:** merge `main` after this one: wheels are mended in the shared files, nothing to do in yours. A new kind of vehicle goes into `KINDS` of `test_wheels_on_road.py`.
+- **0979 and this one both raise `bake.CODE` from 5 to 6.** Mended here: a second mark (`w1`) stands behind the number, so stored shapes are made again whichever lands first.
+- **Bus tests:** each shape was drawn two or three times; now once per file (`tests/bus_shapes.py`): 590 s → 260 s for the files changed. The ends' limits are checked on the real buses only (`bus_shapes.over`), no longer a second time in `test_bus_frame.py` (479 s on GitHub → about 90 s, estimated from 32 s here).
+- **`tests/queue_wait.py` (shared):** `test_video`'s queue test was red twice in run 52527852859: the renderer was ended after 300 s in total beside four heavy files (262 s in the run before, 88 s alone here). The 300 s now count from the last thing it wrote, 540 s at most; one test for that.
+- **The full run's size:** `TARGET_MIN` is `main`'s 8.8 again; `ci_times.json` is `main`'s with my own files' times. With `main` of 30 Dec 13:00: 160 jobs, 10.0 min.
+- **Two crashes of Blender, not from this task:** `soil` in the real app (also 0835k, 25 Dec) and `test_stale_panels_0875a` (also 0887a, 26 Dec), each once in run 52602823062 and green in the next. `soil` has now been seen twice.
+
+**30 Dec: sent back by the train, closed truck bodies in the tyres** (number 207 of `test_truck_frame.py`; box, furniture, refrigerated, curtain, drinks, livestock)
+
+- **Cause:** on a low frame, tyres of 315/80 reach 98 mm over the frame, the body's edge began 40 mm over it. The fault stood in the bodies before; the test only saw it when 0893d's narrower shell and my wheels came together.
+- **Mended:** the edge rail is cut out over each tyre and the cross bearers are flat there, 20 mm clear. On other trucks the body stays as it was and stays one shape for every wheelbase (168 stored fingerprints equal; the curtain's strap hooks sit 45 mm higher on all).
+- **Brothers found with a sharper measure** (the drawn surface against the round tyre): the step of a side door hung 31 cm in a wheel (now beside it, or none); the curtain's hem, rail and hooks; the drinks body's wall; a lifted axle under a low frame came through the floor (that choice is now refused, in a sentence).
+- **Tested:** `tests/test_body_over_tyres.py` (15 tests), number 207, all 500 of the old test, and 2,001 further trucks by chance (375 with a closed body): no closed body in a tyre.
+
+**For the lead, from those 2,000 (all on `main` without this task too, not mended here):** a container's body in the rear tyres on a low frame (1136, 1909); a tank in the swap body (641, 2264); the sweeper's gear in the hydrogen tanks (625, 861); a crane in the tipper (1114) and in the container (2378). Numbers are seeds of `test_truck_frame.wild`. And: twin tyres of 385 mm can be chosen; there are none in reality, and the inner ones stand in the body's beams.
+**With 0894e, found before queueing** by trying this branch together with every task that waited on 30 Dec 13:30: number 61, the gas truck's side sill 52 mm in the rear tyres. Its branch is merged in here and the sill hangs higher where the tyres reach up; its cabinet at the tail still stands up to 242 mm in the last axle's tyres on 8x4 with a long wheelbase (a follow-up for 0894: `hangs` in `bodies/tank_gas.py`).
+**1006a:** seven bodies and `bake.CODE`'s mark changed here: its list `vehicle_shapes.json` needs them.
+
+**Runs:** 7, too many. 52495162974, 52508249654, 52515129807: my bus tests too long (two pieces over 15 min), runners lost. 52522282900: the plan one job too large. 52527852859: the video queue test. 52602823062: the dragged vehicle (mine), the plan (10.1 of 10 min), the two crashes above, one piece stopped at its 19 min.
+52618794759: all green but one Windows piece, where Edge gave no answer to the web 3D page's check (`heavy.web3d_turn`, nothing of this task); that piece alone was run again. The train then turned red five times on number 207 and on the plan. 30 Dec: `[full run]` 52747227637 green after both were mended; one more with 0894e in it, 52752632276.
+
+**Model:** Opus, High: right for the four fronts and the measuring; the page, the pictures and the test times would have done with Medium. The session grew very long: two types per session would have been better.
 
 # 0888e – Inside
 

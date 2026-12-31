@@ -205,6 +205,7 @@ class Picture:
         self.cam = None
         self._hide: dict = {}
         self._basis: dict = {}
+        self._items = None
 
     def __enter__(self):
         sc, rd = self.scene, self.rd
@@ -247,23 +248,26 @@ class Picture:
 
     def place(self, state: dict) -> list:
         """Every piece as ``state`` says ({piece uid: placed | new | hidden}); returns the objects drawn."""
+        from . import xview_places
         rd = self.rd
         drawn = []
+        shares: dict = {}
         for puid, objs in rd.objects.items():
             word = state.get(puid, "placed")
             share = _share(rd, puid, rd.members[puid][0]) if word == "new" and rd.members.get(puid) else 0.0
             for mu in rd.members.get(puid, ()):
-                ob = rd.mdl.by_uid.get(mu)
-                off = rd.plan.get(mu)
-                if ob is None or off is None:
-                    continue
-                if ob.name not in self._basis:
-                    self._basis[ob.name] = ob.matrix_basis.copy()
-                xviews._set_basis(ob, xviews.placed(ob, off[0], share, rd.spins.get(mu)))
+                shares[mu] = share
             for ob in objs:
                 self._set_hide(ob, word == "hidden" or self._hide.get(ob.name, False))
                 if word != "hidden" and ob.type == "MESH" and not self._hide.get(ob.name, False):
                     drawn.append(ob)
+        # task 1000a: as the window and the film place them (a part a joint carries too)
+        if self._items is None:
+            self._items = xview_places.items(rd.mdl, rd.view.kind, rd.plan, rd.spins, xviews._natural)
+        for it in self._items:
+            if it.ob.name not in self._basis:
+                self._basis[it.ob.name] = it.ob.matrix_basis.copy()
+            xviews._set_basis(it.ob, it.at(lambda uid: shares.get(uid, 0.0)), it.piece)
         bpy.context.view_layer.update()
         return drawn
 
@@ -300,6 +304,8 @@ class Picture:
                 xviews._S[k].update(v)
             else:
                 xviews._S[k] = v
+        for it in self._items or ():
+            xviews.hold(it.ob)
         bpy.context.view_layer.update()
         return False
 

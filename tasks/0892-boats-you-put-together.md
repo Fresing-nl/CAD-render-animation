@@ -80,6 +80,52 @@ As 0890p, for the types under c – f: per type two or three real ones of differ
 3. **Smooth where a real one is smooth:** when `tasks/0885/SMOOTH.md` is on `main` (0891b part 2 makes the check), run it over hull, house, fenders and crane. Small dents between the frames of a welded hull are meant and stay, named with their reason. Do not wait for it.
 4. **Then the steel work boat** on the same page; it stops for his OK.
 
+## Report of 0892b (both parts)
+
+**Chat / date:** Claude Code on the web, branch `claude/focused-volta-1xodbn`, 25 – 30 Dec 2026. Opus · High: right for it (a new look, geometry, a frame of another task).
+
+**What changed**
+- **Crew vessel** (his OK 25 Dec): modules of 0890a's frame – `ship_parts/boat_crew_foredeck.py`, `boat_work_gear.py`, type `designs/ctv_long_foredeck_2.py`; the kit `boat_kit.py`, looks in `looks.py` + `blender/boats.py`,
+  people in work clothes, `tools/boat_pictures.py`. The way for the others: `tasks/0892/BOAT-WAY.md`.
+- **Steel work boat, 16.8 m (16 – 20 m)** (his OK 29 Dec): `ship_parts/boat_steel_work.py` (hull with bulwark, wheelhouse, propellers in rings), type `designs/work_boat_2.py`, the crane of the crew vessel.
+- **The seven boats of round 1** stay in the code, no longer offered. The page: `tasks/0892_page/b/index.html`.
+- **Touched outside the boats' own files:** `ship_frame.py` (a module's own triangle limits, its far shape, a type's own limit for the whole), `ship_space.py`, `bake.py` (`CODE` 2), `tests/test_ship_frame.py` (a name may lie on
+  a bulwark), `tools/ci_times.json` (the ship tests' real times).
+
+**Tested and measured** (web machine, 4 cores)
+
+| | Crew vessel | Work boat |
+| --- | --- | --- |
+| Sizes of the outline against the drawing | 45, all ≤ 50 mm | 57, all ≤ 50 mm |
+| Windows | ≤ 30 mm, 2° | 15 sizes ≤ 21 mm, lean the same |
+| Triangles as shown (limit 200,000 / 80,000 / 8,000 / 400) | 188,885 / 74,618 / 6,914 / 234 | 147,313 / 62,472 / 5,840 / 210 |
+| … heaviest set-up | 195,616 / 77,975 / 7,427 / 256 | 160,383 / 67,790 / 6,852 / 234 |
+| Water she pushes away against what is said | ≤ 10 % | ≤ 10 %, 91.6 t (the real one 90 t) |
+
+- Full run of the crew vessel in the frame: 51863979346, green; one piece (r12: the crane Set-up window, 0 windows) was red once and green when run again. Nothing of this task is in it.
+- Work boat: run 51870069420 found two faults (the crane's hoses 27 cm outside its room on this smaller size; the name's check did not know her bulwark) – both repaired; both are in the full run below.
+- **After his OK, `main` merged (30 Dec):** the second AI's finding `0976/d` is mended: a letter that ran over the stem stopped the whole boat (0892f's fire boat, KORVENDAL, 22 m). `letters` now moves the text along, then makes it smaller,
+  and leaves a letter out only when there is no place at all; the log says so. Tried on 0892f's branch: KORVENDAL has all nine letters on both bows in full size, two other fire boats came out as before, and so did every name and sign
+  of the two boats here. `K.patch` had the same fault, mended too. Tests: `tests/test_boat_kit.py`, the last four.
+- Two things the merge brought: the big ships use the words `lining`, `skin` and `cloth` for other colours – the boats' own are now `boat_lining` …, turned over in `dressed`; and what moves must be there at every level (0969) – the crew
+  vessel's rescue arm was missing at Light.
+- Full run of both boats: 52655162689 (30 Dec), green; one piece (Windows b2, `heavy.web3d_turn`: Edge did not start in time) was red once and green when run again. Nothing of this task is in it.
+- **Queued with `--as-merged`:** the tool named ten rows of `tests/data/compat/fields.json` (moving water, `fr_kind`) as lost in the merge. Nothing was taken out: no commit of this task touches that file, and at the green commit all of
+  `tests/data` is the same as on the `main` that was merged (`git diff d1ac05ae -- tests/data` is empty). The likely reason: branch and `main` have two common ancestors (0890a's branch was merged into this one before it landed).
+- **Smooth surfaces** (`tasks/0885/SMOOTH.md`; its tool is not on `main` yet, run from a copy). Real fault found and repaired: the ends of every rubber strip on both boats were shaded wrong (up to 47°). What is left, with its
+  reason: crew vessel – the mouth of the bow thruster's tunnel, the round edges of the bow fender's blocks (about 5°), the eaves under the roof, the roof's slight crown; work boat – 7 places: three bends of a round bar (≤ 4 mm), the
+  neck of a ball fender. Dents between frames are drawn by the paint's look, not by the mesh: meant.
+- **Someone who did not build them looked:** crew vessel – one helper, twice; work boat – one helper, once, after round 4. Its list for the work boat: roof window sunk in the roof; bow fender like a tube on a slab; casings like wooden
+  boxes; stern eye not in its plate; wheelhouse empty; no anchor; bare winch drums and posts; the black side like metal; streaks on house and bulwark; the sea too green with foam at a boat that lies still; and as a boat: draught marks that
+  disagree, tyres on nothing, a door without a step, a drum in the way, a hook one does not know as one, flat rudders, exhausts closed. **Done:** all but the sea and foam (the picture tool's), the flat rudders and the people's faces.
+  The empty wheelhouse was a fault of the kit: the house was solid behind its upper panes.
+
+**Open points**
+- The crew vessel's steps in depth: roof edge 211 mm (real 160), house front 391 (340), bow fender 1,051 (990).
+- People close by still look like models; the water of the pictures is the tool's own – 0892g brings the app's sea.
+- A boat narrower than 5.6 m has no room for the work boat's house: her choices stop there. **The frame leaves out what does not fit without a word** (0890a): for 0892g / h it should say so.
+- The seven round-1 boats can go when 0892c – f have replaced them.
+
 # 0892c – f – All the types
 
 **Who:** one worker each · **Status:** his OK on b's crew vessel is there (25 Dec), 0890a's note and p's table too; start when `tasks/0892/BOAT-WAY.md` is on `main`, from b's branch · smooth check (`tasks/0885/SMOOTH.md`) before he sees a boat, when it is there · **Area:** own files in `core/boats/`; `boat_kit.py` only by additions at the end

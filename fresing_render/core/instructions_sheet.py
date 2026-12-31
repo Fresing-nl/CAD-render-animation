@@ -115,6 +115,21 @@ def _items(bill) -> dict:
     return items_of(bill)
 
 
+def _wrap(text, width, size):
+    """Wrap words, splitting a long unspaced identifier at character boundaries."""
+    rows = []
+    for line in pdf.wrap(text, width, size):
+        start, used = 0, 0.0
+        for i, char in enumerate(line):
+            advance = pdf.text_width(char, size)
+            if used + advance > width and i > start:
+                rows.append(line[start:i])
+                start, used = i, 0.0
+            used += advance
+        rows.append(line[start:])
+    return rows
+
+
 def _line_rows(page, x, y, width, lines, items, size=9.0, bottom: float = 14.0) -> float:
     """Item · count x name rows from y down to ``bottom``; returns the y under the last."""
     lead = size * 1.45 / pdf.MM
@@ -123,15 +138,20 @@ def _line_rows(page, x, y, width, lines, items, size=9.0, bottom: float = 14.0) 
             page.text(x + 8.0, y, f"… and {len(lines) - k} more (see the parts list)", size - 1, colour=GREY)
             return y - lead
         item = items.get(line_key(ln), "")
+        text = f"{ln.count} x {ln.name}" + (f"  ({ln.note})" if ln.note else "")
+        rows = _wrap(text, width - 9.0, size)
+        files = _wrap(ln.file, width - 9.0, 6.5) if ln.file else []
+        if y - lead * (len(rows) + 0.8 * len(files) - 1) < bottom:
+            page.text(x + 8.0, y, f"Item {item} onwards: see parts list", size - 1, colour=GREY)
+            return y - lead
         page.circle((x + 3.0, y + 1.1), 2.6, stroke=GREEN, width=0.3)
         page.text(x + 3.0, y, str(item), 7, bold=True, align="center", colour=GREEN)
-        text = f"{ln.count} x {ln.name}" + (f"  ({ln.note})" if ln.note else "")
-        for i, row in enumerate(pdf.wrap(text, width - 9.0, size)):
-            page.text(x + 8.0, y, row, size, bold=(i == 0 and False))
+        for row in rows:
+            page.text(x + 8.0, y, row, size)
             y -= lead
-        if ln.file:
-            page.text(x + 8.0, y + lead * 0.35, ln.file, 6.5, colour=GREY)
-            y -= lead * 0.55
+        for row in files:
+            page.text(x + 8.0, y, row, 6.5, colour=GREY)
+            y -= lead * 0.8
     return y
 
 
@@ -158,19 +178,35 @@ def build(steps, bill, info: Info, paper: str = "A4", per_page: int = 1) -> pdf.
     p.text(x, y, "Item · count x part", 7, colour=GREY)
     p.text(x + w, y, "Step", 7, align="right", colour=GREY)
     y -= 5.0
+
+    def continuation():
+        page = doc.page(size)
+        pages.append(page)
+        top = page.h - M - 6.0
+        page.text(M, top, "Parts list (continued)", 9, bold=True)
+        return page, M, page.w - 2 * M, top - 8.0
+
+    lead = 4.5
     for item, ln, nums in bill:
-        if y < 18.0:                               # on to the next page
-            p = doc.page(size)
-            pages.append(p)
-            y = p.h - M - 6.0
-            x, w = M, p.w - 2 * M
-            p.text(x, y, "Parts list (continued)", 9, bold=True)
-            y -= 8.0
-        p.circle((x + 3.0, y + 1.1), 2.6, stroke=GREEN, width=0.3)
-        p.text(x + 3.0, y, str(item), 7, bold=True, align="center", colour=GREEN)
-        p.text(x + 8.0, y, pdf.wrap(f"{ln.count} x {ln.name}", w - 22.0, 8.5)[0], 8.5)
-        p.text(x + w, y, ", ".join(str(n) for n in nums[:4]) + (" …" if len(nums) > 4 else ""), 8, align="right")
-        y -= 6.2
+        text = f"{ln.count} x {ln.name}"
+        steps_text = ", ".join(str(n) for n in nums[:4]) + (" …" if len(nums) > 4 else "")
+        gap = max(22.0, 11.0 + pdf.text_width(steps_text, 8))
+        rows = _wrap(text, w - gap, 8.5)
+        if y - lead * (len(rows) - 1) < 18.0:
+            p, x, w, y = continuation()
+            rows = _wrap(text, w - gap, 8.5)
+        for i, row in enumerate(rows):
+            # Only a single identifier taller than a full sheet can cross a page.
+            continued = y < 18.0
+            if continued:
+                p, x, w, y = continuation()
+            if i == 0 or continued:
+                p.circle((x + 3.0, y + 1.1), 2.6, stroke=GREEN, width=0.3)
+                p.text(x + 3.0, y, str(item), 7, bold=True, align="center", colour=GREEN)
+                p.text(x + w, y, steps_text, 8, align="right")
+            p.text(x + 8.0, y, row, 8.5)
+            y -= lead
+        y -= 6.2 - lead
 
     # the steps
     n = len(steps)

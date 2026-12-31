@@ -4,7 +4,7 @@ One material per thing for every track there is; how a track looks travels with 
 
 - on the sleepers and stones (Geometry Nodes instances) as instance attributes: ``AGE`` 0 new … 1 worn out, ``USE`` 0 no train
   for years … 1 many a day, ``DIRT`` 0 … 1 (oil and sand, yards), ``STONE_A`` / ``STONE_B`` the two colours its stones go between,
-  ``TONE`` 0 … 1 a number of the sleeper's own;
+  ``TONE`` 0 … 1 a number of the sleeper's own, ``ACROSS`` > 0 metres from the track's middle where the thing's own do not say it (in turnouts);
 - on the rails and the bed (meshes) as properties of the object with the same names; a point's place is in ``PLACE`` (on a
   rail: where across the running surface, metres along; on the bed: metres to the left, metres along).
 
@@ -19,9 +19,9 @@ from ..core import rail_shapes as S
 from ..core.rail_profiles import LIP
 from .ground_looks import Nodes
 
-VERSION = 1
+VERSION = 2
 KEY = "fr_rail_look"
-AGE, USE, DIRT, TONE = "fr_ra_age", "fr_ra_use", "fr_ra_dirt", "fr_ra_tone"
+AGE, USE, DIRT, TONE, ACROSS = "fr_ra_age", "fr_ra_use", "fr_ra_dirt", "fr_ra_tone", "fr_ra_across"
 STONE_A, STONE_B = "fr_ra_a", "fr_ra_b"
 PLACE = "fr_ra_place"            # points of a rail or a bed
 OWN = "fr_ra_u"                  # points: a stone's own number 0 … 1
@@ -107,7 +107,9 @@ def _place(b):
     n = b.new("ShaderNodeCombineXYZ")
     b.put(n.inputs[0], b.math("MULTIPLY", b.own(TONE), 37.0))
     b.put(n.inputs[1], b.math("MULTIPLY", b.own(TONE), 91.0))
-    return b.vec("ADD", at, n.outputs[0]), x, y, z, b.math("ABSOLUTE", y), b.new("ShaderNodeNewGeometry").outputs["Position"]
+    told = b.own(ACROSS)
+    ay = b.mix("FLOAT", b.math("GREATER_THAN", told, 0.0), b.math("ABSOLUTE", y), told)
+    return b.vec("ADD", at, n.outputs[0]), x, y, z, ay, b.new("ShaderNodeNewGeometry").outputs["Position"]
 
 
 def _dusty(b, colour, ay, world, much=1.0):
@@ -365,8 +367,47 @@ def _weed(b):
     b.links.new(m.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
 
 
+def _paint(b, new, old, rough=0.42):
+    """Painted steel: dust on what faces up, streaks and chips of rust as it gets older."""
+    at, _x, _y, _z, _ay, world = _place(b)
+    age = b.own(AGE)
+    n1, n2 = b.noise(world, 6.0, 5.0, 0.62), b.noise(world, 45.0, 4.0, 0.65)
+    c = b.col(age, new, old)
+    c = b.vec("SCALE", c, scale=b.ramp(n1, 0.25, 0.75, 0.84, 1.08))
+    drip = b.times(b.noise(world, 1.0, 3.0, 0.6, (38.0, 38.0, 2.0)), age)
+    c = b.vec("SCALE", c, scale=b.math("SUBTRACT", 1.0, b.math("MULTIPLY", b.ramp(drip, 0.20, 0.55), 0.35)))
+    dust = b.times(b.up(), b.math("MULTIPLY_ADD", age, 0.45, 0.10), b.ramp(n1, 0.3, 0.7, 0.5, 1.0))
+    c = b.col(dust, c, (0.125, 0.100, 0.075))
+    chip = b.math("MULTIPLY", b.ramp(b.math("ADD", n2, b.math("MULTIPLY", n1, 0.6)), 0.98, 1.05), b.ramp(age, 0.35, 0.9))
+    c = b.col(chip, c, (0.095, 0.045, 0.025))
+    return b.done(c, b.math("MULTIPLY_ADD", b.math("MAXIMUM", dust, chip), 0.45, rough), b.bump(b.math("MULTIPLY", chip, -1.0), 0.0006, 0.5))
+
+
+def _lamp(b):
+    """White glass, a little light behind it."""
+    s = _paint(b, (0.80, 0.79, 0.74), (0.62, 0.59, 0.50), 0.25)
+    s.inputs["Emission Color"].default_value = (1.0, 0.86, 0.62, 1.0)
+    s.inputs["Emission Strength"].default_value = 0.35
+
+
+def _glass(b):
+    s = b.done((0.020, 0.026, 0.030), 0.06)
+    s.inputs["Specular IOR Level"].default_value = 0.8
+
+
+def _sand(b):
+    world = b.new("ShaderNodeNewGeometry").outputs["Position"]
+    c = b.col(b.ramp(b.noise(world, 1.6, 6.0), 0.3, 0.7), (0.300, 0.225, 0.135), (0.480, 0.385, 0.255))
+    fine = b.noise(world, 260.0, 3.0, 0.75)
+    c = b.vec("SCALE", c, scale=b.ramp(fine, 0.3, 0.7, 0.72, 1.18))
+    b.done(c, 0.95, b.bump(fine, 0.004, 0.9))
+
+
 _MAKE = {"rail": _rail, "concrete": _concrete, "timber": _timber, "steel": _steel, "pad": _pad, "stone": _stone, "fines": _fines,
-         "paving": _paving, "rubber": _rubber, "weed": _weed, "steel_sleeper": _steel, "bed": _bed, "asphalt": _asphalt}
+         "paving": _paving, "rubber": _rubber, "weed": _weed, "steel_sleeper": _steel, "bed": _bed, "asphalt": _asphalt,
+         "box": lambda b: _paint(b, (0.270, 0.285, 0.280), (0.205, 0.205, 0.190)), "yellow": lambda b: _paint(b, (0.700, 0.390, 0.020), (0.470, 0.265, 0.040)),
+         "red": lambda b: _paint(b, (0.420, 0.020, 0.014), (0.270, 0.040, 0.028)), "white": lambda b: _paint(b, (0.720, 0.710, 0.680), (0.500, 0.480, 0.420)),
+         "black": lambda b: _paint(b, (0.016, 0.016, 0.017), (0.036, 0.033, 0.030)), "lamp": _lamp, "glass": _glass, "sand": _sand}
 ON_MESH = ("rail", "bed", "paving", "rubber", "asphalt")      # drawn by objects of their own; the rest are instances
 
 
@@ -382,6 +423,7 @@ def material(what: str):
     _MAKE[what](_B(m.node_tree, what not in ON_MESH))
     m.diffuse_color = {"rail": (0.30, 0.22, 0.18, 1), "concrete": (0.40, 0.39, 0.37, 1), "timber": (0.17, 0.14, 0.11, 1), "steel": (0.18, 0.11, 0.08, 1),
                        "stone": (0.27, 0.25, 0.23, 1), "bed": (0.22, 0.20, 0.18, 1), "paving": (0.42, 0.41, 0.39, 1), "weed": (0.10, 0.17, 0.05, 1),
-                       "steel_sleeper": (0.16, 0.10, 0.07, 1), "asphalt": (0.10, 0.10, 0.10, 1)}.get(what, (0.10, 0.09, 0.08, 1))
+                       "steel_sleeper": (0.16, 0.10, 0.07, 1), "asphalt": (0.10, 0.10, 0.10, 1), "box": (0.52, 0.54, 0.53, 1), "yellow": (0.85, 0.62, 0.10, 1), "red": (0.65, 0.10, 0.08, 1),
+                       "white": (0.85, 0.84, 0.82, 1), "lamp": (0.9, 0.88, 0.8, 1), "sand": (0.68, 0.60, 0.48, 1)}.get(what, (0.10, 0.09, 0.08, 1))
     m[KEY] = VERSION
     return m

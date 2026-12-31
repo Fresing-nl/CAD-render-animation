@@ -305,9 +305,11 @@ def radius_of(item, c) -> float:
     return max(r, 1e-6)
 
 
-def _ratio_radius(item, c) -> float:
+def _ratio_radius(item, c, radius=None) -> float:
     """Where the cable's speed is the wheel's rim speed: the cable's middle on a sheave, its skin (as CAD drew
     it) on a roller."""
+    if radius is not None:
+        return radius if c.kind == "SHEAVE" else max(radius - 0.5 * float(item.diameter), 1e-6)
     if c.kind == "SHEAVE":
         return radius_of(item, c)
     cad = float(item.cad_diameter) if item.cad_diameter > 0.0 else float(item.diameter)

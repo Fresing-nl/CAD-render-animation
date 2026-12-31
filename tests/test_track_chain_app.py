@@ -271,3 +271,21 @@ def test_tracks_that_are_not_ticked_stand_on_the_soil(saved):  # noqa: F811
     assert track_soil.sinks(scene, rig, TR.spec(rig)) is None                    # no live ground
     ops_soil.tick(scene, [uid(scene, "TEST.TRACKSETS#1/TRACK SET.ASM#1/SET BEAM#1")], press=False)
     assert track_soil.sinks(scene, rig, TR.spec(rig)) == 0.0
+
+
+def test_only_the_tracks_that_press_go_in(saved):  # noqa: F811
+    """0933a's review: one set of the machine ticked as pressing sank all eight tracks, six of them 60 mm without a print."""
+    scene, rig = opened(saved)
+    ops_soil.tick(scene, [uid(scene, "TEST.TRACKSETS#1/TRACK SET.ASM#1")], press=True)
+    scene.fresing.soil.kind = "MUD"
+    drive(scene, rig.top, [(0, 0), (1.5, 0)], 1.5)
+    deep, level = track_soil.PRESSES["MUD"], scene.fresing.soil.level
+    press = track_soil.presses(scene, TR.spec(rig))
+    assert sum(map(sum, press)) == 2 and sum(map(len, press)) == 8
+    scene.frame_set(scene.frame_end)
+    got = {}
+    for s, on in zip(TR.spec(rig)["sets"], press):
+        for t, p in zip(s["tracks"], on):
+            got.setdefault(p, []).append(low(scene, [TR.track_item(scene, t["key"])]) - level)
+    assert np.abs(np.array(got[True]) + deep).max() < 0.006, got
+    assert np.abs(np.array(got[False])).max() < 0.006, got

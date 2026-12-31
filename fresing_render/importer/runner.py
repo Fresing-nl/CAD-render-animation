@@ -67,6 +67,29 @@ def cache_is_valid(cache_dir: str) -> bool:
     return not side_files_changed(head)
 
 
+def unread_ids(info: dict) -> set:
+    """The mesh numbers of a STEP cache's parts that could not be meshed (task 0983): they have no box and no triangles
+    (``failed``, the reason, is there from 0983 on; caches written before it are read the same way)."""
+    if info.get("source_kind") == "mesh":
+        return set()
+    return {i for i, m in enumerate(info.get("meshes") or ())
+            if isinstance(m, dict) and ("failed" in m or (m.get("bbox", 0) is None and not m.get("tris")))}
+
+
+def unread_parts(cache_dir: str) -> list:
+    """The names of the parts a stored import has a hole for: those the mesher could not read ([]: it is whole)."""
+    try:
+        with open(os.path.join(cache_dir, "tree.json"), encoding="utf-8") as fh:
+            info = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    ids = unread_ids(info)
+    if not ids:
+        return []
+    return sorted({str(n.get("name") or "") for n in info.get("nodes") or () if n.get("kind") == "part"
+                   and n.get("mesh") in ids}, key=str.lower)
+
+
 def side_files_changed(head: dict) -> bool:
     """A mesh model's MTL, textures or .bin changed (size or time), or one that was missing is there now: the cache
     is old (task 0139, 0131 row 13). The main file is in the cache's key."""
@@ -159,14 +182,19 @@ class ImportJob:
 
     @property
     def cached(self) -> bool:
-        return cache_is_valid(self.cache_dir)
+        """Is this very file stored already, whole? A stored import with a part the mesher could not read is not (task
+        0983): the file is read again, the parts that were read come from it (``command``)."""
+        return cache_is_valid(self.cache_dir) and (self.mesh or not unread_parts(self.cache_dir))
 
     def command(self) -> list[str]:
         """The reader's command line."""
         if not self.mesh:
             cmd = [python_executable(), READER, self.step_path, self.tmp_dir, "--quality", self.quality]
-            if self.reuse and os.path.abspath(self.reuse) != os.path.abspath(self.cache_dir):
-                cmd += ["--reuse", self.reuse]
+            reuse = self.reuse
+            if not update_full() and cache_is_valid(self.cache_dir):
+                reuse = self.cache_dir               # task 0983: stored, with a hole: only what is missing is meshed
+            if reuse and (reuse == self.cache_dir or os.path.abspath(reuse) != os.path.abspath(self.cache_dir)):
+                cmd += ["--reuse", reuse]
             if self.leave:
                 cmd += ["--leave", self.leave_file]
             return cmd
@@ -273,15 +301,21 @@ class ImportJob:
     def _move_into_place(self) -> None:
         """Rename the finished '.partial-…' folder to the cache folder (retry: virus scanners hold new files). When
         another import of the same file put a finished cache there first, that one is used (it may be read right
-        now) and this job's copy is removed."""
+        now) and this job's copy is removed. One with a part that could not be read is not whole (task 0983): the new
+        one takes its place, unless that has more such parts."""
         import time
+        mine = None if self.mesh else len(unread_parts(self.tmp_dir))
         for attempt in range(10):
             try:
                 if cache_is_valid(self.cache_dir):
-                    shutil.rmtree(self.tmp_dir, ignore_errors=True)
-                    break
-                if os.path.isdir(self.cache_dir):
-                    shutil.rmtree(self.cache_dir, ignore_errors=True)
+                    there = 0 if self.mesh else len(unread_parts(self.cache_dir))
+                    if not there or (mine or 0) > there:
+                        shutil.rmtree(self.tmp_dir, ignore_errors=True)
+                        break
+                if os.path.isdir(self.cache_dir):    # aside first: a folder half deleted is no cache at all
+                    aside = f"{self.cache_dir}.partial-old-{secrets.token_hex(4)}"
+                    os.replace(self.cache_dir, aside)
+                    shutil.rmtree(aside, ignore_errors=True)
                 os.replace(self.tmp_dir, self.cache_dir)
                 break
             except OSError:

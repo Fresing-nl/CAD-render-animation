@@ -882,9 +882,9 @@ def _reconcile_new(t, g, load, new, ids):
 
 
 def sling_numbers(kind: str, numbers: dict | None) -> dict | None:
-    """Task 0657b: a new round or web sling takes the Default row of the company's sling table in use (its colour and
-    size stamped into the node, ``sling_tables.new_numbers``); every other piece keeps ``numbers``."""
-    if kind not in ("round_sling", "web_sling"):
+    """Task 0657b: a new sling – since 0657e a chain or a wire rope too – takes the Default row of the company's sling table
+    in use (its colour and size stamped into the node, ``sling_tables.new_numbers``); every other piece keeps ``numbers``."""
+    if kind not in LS.LEGS:
         return numbers
     from . import sling_tables
     return sling_tables.new_numbers(kind, numbers)

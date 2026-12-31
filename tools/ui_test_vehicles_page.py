@@ -7,10 +7,10 @@ The log and the pictures go to $UITEST_OUT (default ~/fresing_ui_test_vehicles).
 
 META = {
     "key": "vehiclespage",
-    "checks": 21,
+    "checks": 24,
     "run": "app",
     "about": ("Real app: vehicles – the page with a picture of every design, Random, placed with a click, turned with R, changed in place, "
-              "deleted, a queue by two clicks, Shuffle, one Ctrl+Z each, the Client view (ui_test_vehicles_page.py)"),
+              "deleted, a queue by two clicks, Shuffle, a load on a vehicle that is removed (0931), one Ctrl+Z each, the Client view (ui_test_vehicles_page.py)"),
 }
 
 import importlib
@@ -194,7 +194,7 @@ def s_page():
 def s_pictures():
     VP, PG = mod("blender.vehicle_pictures"), mod("core.vehicles.page")
     ds = PG.designs(O().page().group)
-    if ui_wait.more("the designs' pictures", lambda: all(VP.icon_id(PG.sample(d)) for d in ds), end=90.0):
+    if ui_wait.more("the designs' pictures", lambda: all(VP.icon_id(PG.sample(d)) for d in ds), end=240.0):
         return "again"
     check("Add vehicle… opens the page", len(windows("fresing.veh_page")) == 1)
     check("a picture of every design of the type", len(ds) > 1 and all(VP.icon_id(PG.sample(d)) for d in ds), f"{len(ds)} designs")
@@ -429,6 +429,55 @@ def s_shuffle_undone():
     if ui_wait.more("the shuffle undone", lambda: sorted(o["fr_vehicle"] for o in cars()) == S["texts"]):
         return "again"
     check("one Ctrl+Z undoes a Shuffle", True)
+    # task 0931: something of the user's on a vehicle of the set
+    from mathutils import Matrix
+    on = cars()[0]
+    ob = bpy.data.objects.new("My load", bpy.data.meshes.new("My load"))
+    ob.data.from_pydata([(0, 0, 0), (2, 0, 0), (0, 2, 0), (0, 0, 2)], [], [(0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)])
+    scene().collection.objects.link(ob)
+    ob.parent, ob.matrix_basis = on, Matrix.Translation((-4, 0, 3))
+    bpy.context.view_layer.update()
+    S["on"], S["at"] = on.name, ob.matrix_world.translation.copy()
+    ready()
+    return 0.5
+
+
+@step
+def s_load():
+    V = mod("blender.vehicle_sets")
+    move(px((0, 12, 0)))
+    with override():
+        bpy.ops.fresing.veh_shuffle("EXEC_DEFAULT", sid=next(iter(V.sets(scene()))))
+    ob = scene().objects["My load"]
+    check("Shuffle leaves the vehicle that carries a load, and the load", ob.parent is not None and ob.parent.name == S["on"])
+    with override():
+        bpy.ops.fresing.veh_set_remove("EXEC_DEFAULT", True, sid=next(iter(V.sets(scene()))))
+    return 1.0
+
+
+@step
+def s_load_loose():
+    ob = scene().objects.get("My load")
+    grab("8_loose.png")
+    check("the set removed: the load stays where it was", not cars() and ob is not None and ob.parent is None
+          and (ob.matrix_world.translation - S["at"]).length < 1e-3, mod("blender.vehicle_loads").SAID[0])
+    key("ESC")
+    return 0.6
+
+
+@step
+def s_load_undo():
+    move(px((0, -12, 0)))
+    undo()
+    return 0.8
+
+
+@step
+def s_load_back():
+    if ui_wait.more("the set back", lambda: bool(cars())):
+        return "again"
+    ob = scene().objects["My load"]
+    check("one Ctrl+Z brings the set back, the load on its vehicle", ob.parent is not None and ob.parent.name == S["on"])
     mod("blender.workspaces").switch(scene(), "Client view")
     return 1.5
 

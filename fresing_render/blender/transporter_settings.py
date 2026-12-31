@@ -46,8 +46,11 @@ class FRTransporter(bpy.types.PropertyGroup):
                             description="How many degrees the bed may lean when the ground asks for more than the wheels' stroke. 0 keeps the load level: wheels that "
                                         "cannot reach the ground then hang, and it says where")
     loads: CollectionProperty(type=FRTransporterLoad)
-    with_: StringProperty(name="Goes along with", description="Two transporters under one long load: this one keeps its distance behind the other, on the same way. Leave it "
-                                                              "empty for one that goes its own way")
+    load_t: FloatProperty(name="Weight", default=0.0, min=0.0, max=50000.0, precision=1, step=100,
+                          description="What the load weighs in all, in tonnes. 0: it is estimated from the shapes and their materials. The heavier it is, the slower the transporter drives")
+    load_about: FloatProperty(options={"HIDDEN"})                    # tonnes, estimated from the shapes (transporter_load.weigh)
+    with_: StringProperty(name="Goes along with", description="Two transporters under one long load: this one stands behind the other and keeps its distance. Going back it "
+                                                              "leads. Leave it empty for one that goes its own way")
     ship: PointerProperty(name="Ship", type=bpy.types.Object, description="A ship or barge it drives onto. Pick it to let it go down a little as the wheels come on")
     ship_gives: FloatProperty(name="Goes down", default=0.0, min=0.0, max=2.0, unit="LENGTH", precision=3,
                               description="How far the ship goes down with the whole transporter on it. 0: its ballast keeps it where it is")

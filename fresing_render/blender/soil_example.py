@@ -131,7 +131,7 @@ def look(scene) -> dict:
     for i in run.pool.of.values():
         p = np.empty(len(run.pool.pics[i].pixels), np.float32)
         run.pool.pics[i].pixels.foreach_get(p)
-        p = p.reshape(D.ROWS, D.N, 4)[D.N:]
+        p = p.reshape(D.ROWS, D.N, 4)[D.N:2 * D.N]
         prints += int((p[..., 2] % 2.0 > 0.25).sum())
         wet += int((p[..., 3] > 0.3).sum())
     c = np.empty(len(run.bits.im.pixels), np.float32)

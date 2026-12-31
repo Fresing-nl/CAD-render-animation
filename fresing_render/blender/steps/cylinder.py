@@ -9,15 +9,29 @@ def label(b) -> str:
     return f"Move {b.cylinder}" if b.cylinder else "Move cylinder"
 
 
-def _outside(stroke, full):
-    return stroke < -1e-6 or stroke > full + 1e-6
+def _rated(c, stroke):
+    return min(max(stroke, 0.0), c.full_stroke)
+
+
+def _reach(c, j, d, stroke, wanted, value):
+    """Compare with the length at the final angle, including the drive's own geometric stop."""
+    from .. import joints
+    actual = d.length_at(value) - c.closed_length
+    if abs(actual - stroke) <= 1e-5 and abs(_rated(c, stroke) - stroke) <= 1e-6:
+        return None
+    if joints.outside_limits(j, wanted):
+        why = f"'{j.name}' reaches its limit"
+    elif abs(actual - _rated(c, stroke)) > 1e-5:
+        why = "the arm cannot move any further"
+    else:
+        why = "the cylinder reaches its end"
+    return stroke, actual, why
 
 
 def bake(k, b, f0, f1) -> None:
     """Keys for a Move cylinder step: the stroke eases from -> to, the arm's joint gets its value on
     every frame (exact: the joint's angle is not a straight line of the stroke)."""
-    from ...core import units
-    from .. import animation, cylinders, joints
+    from .. import animation, clamps, cylinders, joints
     scene, warnings, jstate = k.scene, k.warnings, k.jstate
     block_label = animation.block_label
     c = cylinders.find(scene, b.cylinder) if b.cylinder else None
@@ -40,21 +54,25 @@ def bake(k, b, f0, f1) -> None:
     k.busy_until[j.name] = max(k.busy_until.get(j.name, 0), f0 + span)
     k.jwin.setdefault(j.name, []).append((f0, f0 + span))
     k.jsid.setdefault(j.name, []).append(k.cur_step[0])
-    closed, full = c.closed_length, c.full_stroke
-    s0 = d.length_at(jstate[j.name]) - closed if b.use_from else b.from_stroke
-    s1 = b.to_stroke
-    if _outside(s0, full) or _outside(s1, full):
-        warnings.append(f"'{block_label(b)}': the stroke goes beyond 0 … {units.show(full, 'size', mdec=0)}; it stops "
-                        "at the end of the cylinder")
-    s0, s1 = min(max(s0, 0.0), full), min(max(s1, 0.0), full)
+    closed = c.closed_length
+    start = d.length_at(jstate[j.name]) - closed if b.use_from else b.from_stroke
+    s0, s1 = _rated(c, start), _rated(c, b.to_stroke)
+    cuts = []
     keys = k.jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
     v = jstate[j.name]
     go = animation.ease_of(b, span / animation.fps_of(k.anim))
     for f in range(f0, f0 + span + 1):
         stroke = s0 + (s1 - s0) * go((f - f0) / span)
-        v = joints.clamp(j, d.value_for(closed + stroke))
+        wanted = d.value_for(closed + stroke)
+        v = joints.clamp(j, wanted)
+        if f == f0 or f == f0 + span:
+            cut = _reach(c, j, d, start if f == f0 else b.to_stroke, wanted, v)
+            if cut and cut not in cuts:
+                cuts.append(cut)
         k.merge(keys, f, v, "LINEAR" if f < f0 + span else "CONSTANT")
     jstate[j.name] = v
+    if cuts:
+        clamps.note_stroke(b, j, cuts)
 
 
 def ways(w, b):
@@ -70,9 +88,9 @@ def ways(w, b):
         d = cylinders.drive(w.scene, c, j)
     except RuntimeError:
         return None
-    closed, full = c.closed_length, c.full_stroke
+    closed = c.closed_length
     s0 = d.length_at(w.at[j.name]) - closed if b.use_from else b.from_stroke
-    s0, s1 = min(max(s0, 0.0), full), min(max(b.to_stroke, 0.0), full)
+    s0, s1 = _rated(c, s0), _rated(c, b.to_stroke)
     return Way({j.name: [joints.clamp(j, d.value_for(closed + s0 + (s1 - s0) * i / PIECES)) for i in range(PIECES + 1)]})
 
 
@@ -127,7 +145,23 @@ def _track(scene, b) -> tuple:
 
 
 def _check(scene, b) -> str:
-    return _arm(scene, b)[1]
+    from .. import clamps, cylinders, joints
+    j, why = _arm(scene, b)
+    if j is None:
+        return why
+    c = cylinders.find(scene, b.cylinder)
+    try:
+        d = cylinders.drive(scene, c, j)
+        start = d.length_at(joints.get_value(j)) - c.closed_length if b.use_from else b.from_stroke
+        cuts = []
+        for stroke in (start, b.to_stroke):
+            wanted = d.value_for(c.closed_length + _rated(c, stroke))
+            cut = _reach(c, j, d, stroke, wanted, joints.clamp(j, wanted))
+            if cut and cut not in cuts:
+                cuts.append(cut)
+        return clamps.stroke_text(cuts)
+    except RuntimeError as exc:
+        return str(exc)
 
 
 TIME_LINE = OnTimeLine(STATE, _track, check=_check)

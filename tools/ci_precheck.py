@@ -1183,6 +1183,34 @@ def share(merge: bool, claim: dict | None, busy: int, n_jobs: int, slots: int = 
     return 0 if n_jobs <= width else width
 
 
+def own_wait(run_id: str, api=gh_api, env=os.environ) -> float:
+    """Task 0956: how long this run's precheck waited for a machine, in seconds (its first step's time, JOB_T0, less the
+    start of this attempt of the run); 0.0 when it cannot be read. The one sign of a short GitHub that every run has –
+    the merge path does not count the jobs, and at the worst hour of 29 Dec 2026 the count got no answer at all."""
+    from datetime import datetime
+    try:
+        t0 = float(env.get("JOB_T0") or 0)
+        run = api(f"repos/{REPO}/actions/runs/{run_id}")
+        began = datetime.fromisoformat((run.get("run_started_at") or run["created_at"]).replace("Z", "+00:00"))
+        return max(0.0, t0 - began.timestamp()) if t0 else 0.0
+    except Exception:
+        return 0.0
+
+
+def windows_after_build(waited: float, census: dict, width: int, slots: int = SLOTS) -> str:
+    """Task 0956: '' = the Windows pieces start with the build and prepare meanwhile (task 0583a: a quiet run is ~1.5 min
+    shorter); else why they are asked for only after the build: GitHub is short of machines, the build would wait for one
+    itself and 16 Windows machines would stand idle until it has it. Checked on 25 runs of 28 – 29 Dec: right for every
+    build that waited over 2 minutes but one of the train's (own wait 13 s, its build 2.7 min)."""
+    if waited > WAIT_SEEN_S:
+        return f"this precheck itself waited {waited / 60:.0f} min for a machine"
+    if census.get("ceiling"):
+        return f"{census['waiting_long']} jobs have waited over a minute for a machine"
+    if census.get("waiting") and census["busy"] + width > slots:
+        return f"{census['waiting']} jobs wait for a machine and this run does not fit beside them"
+    return ""
+
+
 def beside_two(n_jobs: int) -> tuple[int, int]:
     """(jobs at once, jobs held back) of a full run of ``n_jobs`` that starts beside two others of the same size while a
     claim is held – the busiest moment the layout is made for."""
@@ -1200,8 +1228,19 @@ def layout_too_big(n_jobs: int) -> str:
     if held <= width:
         return ""
     return (f"a full run has {n_jobs} jobs: beside two others {width} run at once and {held} wait, more than one more "
-            f"round. Raise ci_layout.TARGET_MIN (fewer, longer pieces) or record the times of a green full run "
+            f"round, also with pieces of ci_layout.MOST_MIN. Raise it and TARGET_MIN (fewer, longer pieces) or record the times of a green full run "
             f"(python3 tools/ci_status.py --run <id> --record), see tasks/0792")
+
+
+def room_line(n_jobs: int) -> str:
+    """Task 1004: how many jobs a full run may still grow – each branch sees it before the train finds out. 29 Dec 2026: a
+    train of six tasks came to 180 jobs, two over, and stood red after an hour."""
+    n = n_jobs
+    while not layout_too_big(n + 1):
+        n += 1
+    if layout_too_big(n_jobs):
+        return f"a full run has {n_jobs} jobs, too many: {layout_too_big(n_jobs)}"
+    return f"a full run has {n_jobs} jobs, room for {n - n_jobs} more (at most {n})"
 
 
 def split_width(width: int, counts: dict[str, int]) -> dict[str, int]:
@@ -1230,6 +1269,36 @@ def split_width(width: int, counts: dict[str, int]) -> dict[str, int]:
             break
         out[k] += 1
     return out
+
+
+def untimed(event: str, ref: str, sha: str, mode: str, message: str | None = None, new=None, root: str = ROOT) -> tuple[list, list]:
+    """(problems, warnings): test files and real-app tests with no recorded time that state none (task 1022). The planner
+    takes 30 s for such a file; one of 197 s among them ran its piece out of time. A fault in a branch's ``[full run]``
+    for the files the branch brings; a warning for everybody else's, and on a train and ``main`` (nobody waits there for it)."""
+    import ci_groups
+    import ci_layout
+    import ci_real_app
+    if mode != "full":
+        return [], []
+    names = ci_groups.without_time(ci_groups.load_times(root=root), root)
+    have = ci_layout.load().get("real_app", {})
+    names += ["tools/" + t[1] for k, t in ci_real_app.TESTS.items() if k not in have and k not in ci_real_app.PCC_TESTS]
+    if not names:
+        return [], []
+    branch = event == "push" and ref.startswith("refs/heads/") and ref != "refs/heads/main" and not ref.startswith("refs/heads/train/")
+    message = git("log", "-1", "--format=%B", sha) if message is None else message
+    if new is None:
+        # what main has is not the branch's: asked of main's newest commit alone (a short clone knows no common past; the
+        # first way blamed a branch for five files other tasks had landed). No main at all = nobody is blamed.
+        there = set(git("ls-tree", "-r", "--name-only", "origin/main", "--", "tests", "tools").split()) if branch else set()
+        new = [n for n in names if n not in there] if there else []
+    mine = [n for n in names if n in new] if branch and "[full run]" in message else []
+    rest = [n for n in names if n not in mine]
+    return ([f"no time known for {', '.join(mine)}: run `python3 tools/ci_status.py --time {' '.join(mine)}` – it runs them here, "
+             "writes the seconds at the top of each, and says what to cut (task 1022: without one the planner guesses, and a piece "
+             "runs out of time)"] if mine else [],
+            [f"no time recorded or stated for {', '.join(rest[:12])}{' …' if len(rest) > 12 else ''}: planned at "
+             f"{ci_groups.NEW_FILE_SECS:.0f} s each (`python3 tools/ci_status.py --time <file>`)"] if rest else [])
 
 
 def full_run_warnings(event: str, ref: str, sha: str, message: str | None = None, api=gh_api) -> list[str]:
@@ -1438,8 +1507,15 @@ def main(argv=None) -> int:
     if plan:
         pytest_m, real_m, demo_m, win_m, build = plan["pytest"], plan["realapp"], plan["demo"], plan["windows"], plan["build"]
         jobs_m = plan.get("jobs", [])
+    if args.github and not problems:
+        p, late_times = untimed(args.event, ref, sha, mode)
+        problems += p
+        mode = "failed" if p else mode
+    else:
+        late_times = []
     if mode not in ("full", "lane", "catchup"):
         jobs_m = []
+    late = ""                                         # task 0956: why the Windows pieces start after the build
     if mode == "stale":
         pytest_m, real_m, demo_m, win_m, build = [], [], [], [], False
         cancelled = cancel_own_run(args.run)
@@ -1448,7 +1524,7 @@ def main(argv=None) -> int:
     realpack = real_pack_wanted(mode, plan)
 
     # task 0400: the merge path first – width of this run, and the warnings
-    claim, par, merge_why, warns, notices, jobs_line = None, {}, "", [], [], ""
+    claim, par, merge_why, warns, notices, jobs_line = None, {}, "", late_times, [], ""
     n_jobs = len(pytest_m) + len(demo_m) + len(real_m) + len(win_m) + (1 if build else 0)
     if args.github and not problems:
         try:
@@ -1471,6 +1547,8 @@ def main(argv=None) -> int:
                                       "windows": len(win_m)})
             merge_why += (f": {width} jobs at once ({busy} slots busy in other runs, {slots} in all)" if width else
                           f": all {n_jobs} jobs at once" + ("" if merge else f" ({busy} slots busy in other runs)"))
+        if win_m and mode in ("full", "lane", "catchup"):
+            late = windows_after_build(own_wait(args.run, gh.part(AFTER_LIMIT)), census, width or n_jobs)
         if count:
             jobs_line = width_line(census, width, n_jobs)
         elif mode in ("full", "lane", "catchup"):
@@ -1505,8 +1583,13 @@ def main(argv=None) -> int:
         out += [f"- **Mode: {mode}** – {why}"]
         if merge_why:
             out += [f"- **Width:** {merge_why} (task 0400: the merge path first)"]
+        if late:
+            out += [f"- **Windows after the build:** {late} (task 0956)"]
         if jobs_line:
             out += [f"- **Jobs at once:** {jobs_line}"]
+        if full_p["jobs"]:
+            out += [f"- **Room for new tests:** {room_line(ci_layout.summary(full_p)['jobs'])} (task 1004), "
+                    f"pieces of {full_p['target']:.1f} min, longer by themselves when more come (up to {ci_layout.MOST_MIN:.0f}; task 1022)"]
         out += [f"- **Time:** {clock.summary(gh.calls)}"]
         out += [""]
         if mode == "full":
@@ -1545,6 +1628,7 @@ def main(argv=None) -> int:
             fh.write(f"pytest={json.dumps(pytest_m)}\nrealapp={json.dumps(real_m)}\ndemo={json.dumps(demo_m)}\n")
             fh.write(f"windows={json.dumps(win_m)}\nbuild={'true' if build else 'false'}\n")
             fh.write(f"realpack={'true' if realpack else 'false'}\n")
+            fh.write(f"winlate={'true' if late else 'false'}\n")
             fh.write(f"par={json.dumps(par)}\n")
     return 1 if problems else 0
 

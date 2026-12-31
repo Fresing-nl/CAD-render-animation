@@ -27,6 +27,8 @@ def draw(tmp_path_factory):
     river.use_nodes = True
     b = river.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value, b.inputs["Specular IOR Level"].default_value = (0, 0, 0, 1), 0.0
+    nm = river.node_tree.nodes.new("ShaderNodeBump")
+    river.node_tree.links.new(nm.outputs["Normal"], b.inputs["Normal"])
     me.materials.append(L.water(river, "Water look"))
     w = bpy.data.worlds.new("White")
     w.use_nodes = True
@@ -64,6 +66,16 @@ def test_no_foam_is_the_river(draw):
         assert np.abs(a.mean() - draw(0.0).mean()) < 0.002
     finally:
         me.materials[0] = look
+
+
+def test_every_shiny_layer_has_the_ripples(draw):
+    """The muddy water once had none: it showed the sun as glowing sticks."""
+    nt = bpy.data.materials["Water look"].node_tree
+    shiny = [n for n in nt.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"]
+    river = nt.nodes["Principled BSDF"]
+    assert len(shiny) >= 3                                # the river's, the mud, the foam
+    if river.inputs["Normal"].is_linked:
+        assert all(n.inputs["Normal"].is_linked for n in shiny)
 
 
 def test_thin_foam_is_lace_and_much_foam_is_dense(draw):

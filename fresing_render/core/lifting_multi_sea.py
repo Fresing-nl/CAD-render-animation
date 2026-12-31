@@ -22,6 +22,7 @@ import numpy as np
 from . import lifting, lifting_path as LP, lifting_sea as LS, lifting_ship as K, units_text as ut
 
 BETWEEN, SEA = "BETWEEN", "SEA"
+HALF_WAY = "with the load half way"  # task 0936: the one place of the lift's slider the two sides are compared at, everywhere
 TITLES = {BETWEEN: "Between the two sides", SEA: "The load at sea"}
 STILL = ""                         # the side of what does not move
 WORD = {K.OFF: "Off", K.PASSIVE: "Passive", K.ACTIVE: "Active", K.TENSION: "Constant tension"}
@@ -171,10 +172,12 @@ class Between:
     left: float                   # ± m up and down as the winches are set
     held: bool = False            # a winch holds against the other side
     minutes: float = 10.0
+    at: str = ""                  # where the lift stood, in words ("" = as it stands now)
 
     def words(self) -> str:
         """The panel's and the sheet's line. It says what moves, never whether that is good enough."""
-        t = (f"{self.a} on {self.a_side} and {self.b} on {self.b_side}: in {self.minutes:g} minutes of this sea their hooks move "
+        at = f", {self.at}" if self.at else ""
+        t = (f"{self.a} on {self.a_side} and {self.b} on {self.b_side}{at}: in {self.minutes:g} minutes of this sea their hooks move "
              f"±{ut.dist(self.up, 2)} up and down and ±{ut.dist(self.side, 2)} sideways against each other")
         if self.held:
             t += f"; the winch leaves ±{ut.dist(self.left, 2)} up and down"
@@ -363,6 +366,8 @@ class Sea:
         """At the middle of the slider."""
         if self._between is None:
             self._between = (between(self.parts, lift.hooks(lift.joint_values(50.0)), self.dt, self.n, self.start),)
+            if self._between[0] is not None:
+                self._between[0].at = HALF_WAY
         return self._between[0]
 
     def added(self, lift, p: float) -> dict:
@@ -453,6 +458,8 @@ class Sea:
             return row
         row.use = c1.use
         hs = float((self.charts or {}).get(crane.key) or 0.0)
+        if hs > 0.0:                                       # task 0936: the column that is read, not the waves typed
+            hs = _column(crane, lift.joint_values(a.p)[crane.key], a.most, hs)
         head += f"; that is {c1.use * 100.0:.0f} % of its chart"
         if hs > 0.0:
             row.words = f"{head} for waves of {ut.dist(hs)}, which may count the motion already – amber."
@@ -462,3 +469,13 @@ class Sea:
         else:
             row.words = f"{head}. A load that is jerked off its place pulls more: not counted – amber."
         return row
+
+
+def _column(crane, values: dict, share_kg: float, hs: float) -> float:
+    """The wave height (m) of the chart column – an A-frame: of the table – that gives the use at waves of ``hs``."""
+    ro = crane.readout(values, share_kg)
+    if ro.chart is not None:
+        got = ro.chart.config.get("hs")
+    else:
+        got = min((float(t.hs) for t in crane.charts if getattr(t, "hs", None) is not None and t.hs >= hs - 1e-9), default=None)
+    return float(got) if got is not None else hs

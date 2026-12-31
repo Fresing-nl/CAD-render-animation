@@ -1620,8 +1620,9 @@ def _seat_id(scene, ob) -> str:
 
 
 def _axis_print(scene, j) -> list:
+    from . import xviews
     seat = j.frame.parent if j.frame is not None else None
-    return [j.kind, _flat(j.frame.matrix_basis) if j.frame is not None else [], _seat_id(scene, seat)]
+    return [j.kind, _flat(xviews.own_basis(j.frame)) if j.frame is not None else [], _seat_id(scene, seat)]
 
 
 def _joint_on(scene, j) -> list:

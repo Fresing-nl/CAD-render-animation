@@ -400,8 +400,9 @@ what the top shows counts), the web 3D model.
 
 <img class="panel" src="img/panel_4_toolpath.png" alt="Make a toolpath: stock and finished part, the roughing and finishing tool, leave stock, step-down, stepover, scallop height, pass direction, Detail, Coolant, Make toolpath and its result">
 
-No CAM program yet? The app writes one itself: a block turns into your part in a roughing and a finishing pass,
-never into the part. Good for a video of a part that has not been programmed in Fusion CAM.
+The app can write a roughing and finishing program for a video of your part.
+**Before machining, always check the program in the control’s own simulation first.**
+Check the start position above the raw block, work zero, tool lengths, tool changes, travel and clamps.
 
 <img src="img/view_toolpath.png" alt="The toolpath test model after the program the app made: the block cut down to the part with its rounded boss, dome and pocket; the stock under the overhanging cap stays">
 
@@ -422,7 +423,8 @@ never into the part. Good for a video of a part that has not been programmed in 
 <a id="toolpath-file"></a>
 **Show in folder** (under Make toolpath) opens the folder with the program selected, to copy it to the machine.
 **Save as…** writes it under a name and in a folder you pick (a USB stick, the network); the step keeps its own file
-next to the project. Without the file (the project moved) Save as… writes the copy the project keeps.
+next to the project. Before you save the project, each program has its own temporary folder.
+If the file is missing or differs, playback and Save as… use the copy kept in the project.
 
 The settings
 
@@ -434,28 +436,32 @@ The settings
   face; the lines are set that close (a Ø10 ball: 0.63 mm apart).
 - **Pass direction**: the direction of the lines (0° = along X).
 - **Detail**: **Draft** is quickest (fewer lines and moves); **Normal**; **Fine** follows round shapes closest. The
-  tool never goes into the part at any of them.
+  finish follows the surface within the selected tolerance.
 - **Coolant**: flood (M8), mist (M7), the air-blast code of the CNC machine, or none.
 - **Speeds and feeds** (fold): left at 0 they are worked out from the stock material (aluminium, steel or POM,
   read from the stock's material in 3 Looks or picked) and the tool's diameter and flutes, at most 15,000 rpm.
+  Positive values you enter are used directly. A ramp runs at half the feed.
 
 How it cuts
 
-- **Roughing** goes down level by level. Each level is cleared in lines across (zigzag), then the tool goes once
-  round the part's walls, so the walls carry an even layer for the finish. Between areas it lifts just over the
-  material, and it goes into material on a ramp (3°), never straight down.
+- **Roughing** covers the full width of the block. Each level is cleared in lines across (zigzag), then the tool
+  goes once round the walls. It uses a 3° ramp where there is room. With **Roughing** set to **None**, the stock
+  outside the finishing passes stays. Start with a block already roughed to shape in that case.
+- Rapid moves stay above the raw block. The tool approaches the cut and lifts out at feed speed.
 - **Finishing** runs lines across the whole part at the pass direction. The tool follows the part's top within the
   detail's tolerance; on the test model it went at most 0.007 mm into it (the limit is 0.01 mm).
 - **Holes through the part** are not drilled: the tool goes over them, the stock in them stays.
 - **Undercuts** (faces that look down, under an overhang) cannot be reached from the top: the stock under them
   stays, and the result says so ("Undercut: … mm²").
-- Only 3 axes, from the top (+Z of the work zero). The holder and spindle are not checked while the path is made:
-  run 6 Animation > **Clash check** on the built animation.
+- Only 3 axes, from the top (+Z of the work zero). Before writing, the app reads back the moves and checks
+  the holder selected in **Tools** against the stock. It counts uncertain material as still there. If the holder
+  might touch, check the tool and its stick-out. Run 6 Animation > **Clash check** on the built animation
+  for the spindle, fixtures and other machine parts.
 
-Make toolpath again after changing a setting: the same step gets the new program. If you changed the program file
-by hand since, the app asks first.
+Make toolpath again after changing a setting. The same step gets the new program. If a different file already
+exists at the destination, the app asks before replacing it, even on the first Make.
 
-Measured on the 4-core web test machine, test model (block 120 × 80 × 40 mm with a pocket, rounded boss, dome and
+Earlier measurements before the extra clearance moves on the 4-core web test machine, test model (block 120 × 80 × 40 mm with a pocket, rounded boss, dome and
 an overhanging cap; flat Ø10 roughing, ball Ø10 finishing; reading the path before the cut: 1–2 s):
 
 | Detail | Moves | Making it | Cut to the end in the view |

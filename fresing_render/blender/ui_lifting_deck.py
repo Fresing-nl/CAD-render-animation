@@ -27,15 +27,16 @@ def draw(layout, context, scene, c) -> None:
     if frame:
         layout.prop(c, "hold")
         layout.prop(c, "tilting")
-    _waves(layout, c)
+    _waves(layout, scene, c)
     if o.key != LDK.GROUND:
         _at_sea(layout, context, scene, c)
+        _limits(layout, context, c)
     if not frame:
         _areas(layout, context, scene, c)
     _winch(layout, context, c)
 
 
-def _waves(layout, c) -> None:
+def _waves(layout, scene, c) -> None:
     hs = LR.wave_heights(lifting.charts_of(c))
     if not hs:
         return
@@ -46,6 +47,29 @@ def _waves(layout, c) -> None:
     for v in hs[:6]:
         op = row.operator("fresing.lifting_setup_value", text=ut.dist(v), depress=abs(v - c.hs) < 1e-6)
         op.key, op.value = "hs", v
+    from . import lifting_ship_rows as SHIP
+    st = SHIP.stand(scene, c)                       # task 0858e: the sea of the scene, beside the chart's own
+    if st is not None and not st.why:
+        s = SHIP.sea(scene, st.ship)
+        near = min(hs, key=lambda v: abs(v - s.hs))
+        op = layout.operator("fresing.lifting_setup_value", text=f"As the sea of the scene: {ut.dist(s.hs, 1)}", icon="MOD_OCEAN")
+        op.key, op.value = "hs", near if abs(near - s.hs) <= SHIP.SAME_SEA else s.hs
+
+
+def _limits(layout, context, c) -> None:
+    """Task 0858e: what this lift allows, for the ship's rows of the checks."""
+    from . import lifting_ship_rows as SHIP
+    miss = SHIP.missing_limits(c)
+    body = fold(layout, "fr_lifting_sea_limits", "Limits at sea", icon="MOD_OCEAN", closed=True,
+                state="not all entered" if miss else "")
+    if body is None:
+        return
+    col = split_props(body)
+    col.prop(c, "sea_allowed", text="Hook may move ±")
+    col.prop(c, "sea_daf", text="Dynamic factor")
+    col.prop(c, "sea_stiffness", text="Stiffness, t/m")
+    hint(body, context, (f"Not entered: {', '.join(miss)} – those rows of the checks stay grey." if miss else
+                         "All are entered.") + " They come from the engineer who plans the lift.")
 
 
 def _at_sea(layout, context, scene, c) -> None:

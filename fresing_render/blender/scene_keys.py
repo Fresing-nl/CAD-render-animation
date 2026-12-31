@@ -23,6 +23,7 @@ import json
 from dataclasses import dataclass, field
 
 from ..core import key_states as core
+from ..core.surroundings import SEA_KINDS
 from ..core.words import plural
 from . import animation, build, key_states as ks, logic, states
 
@@ -372,7 +373,7 @@ def only_once(scene, anim, shot) -> list[str]:
     """What the saved scene has otherwise than the film and what no step can change, in words."""
     from . import section
     now, then, start = _world(scene, anim), _data(shot.world), _start(scene, anim)
-    sky = {"SKY", "SEA", "DECK", "QUAY"}
+    backgrounds = {now.get("background"), then.get("background")}
 
     def other(keys) -> bool:
         return any(k in now and k in then and states._differs(now[k], then[k]) for k in keys)
@@ -381,11 +382,11 @@ def only_once(scene, anim, shot) -> list[str]:
     if _looks(scene, start) != _looks(scene, shot):
         out.append("paint scheme")
     light = [k for k in then if k not in SEA and k not in ELSEWHERE and not k.startswith("sea_") and k != "ship"]
-    if not {now.get("background"), then.get("background")} & sky:
+    if not backgrounds & {"SKY", *SEA_KINDS}:
         light = [k for k in light if k != "sky_weather"]
     if other(light):
         out.append("light and background")
-    if "SEA" in (now.get("background"), then.get("background")) and other(
+    if backgrounds.intersection(SEA_KINDS) and other(
             [k for k in then if k in SEA or k.startswith("sea_")]):
         out.append("sea state")
     if other(["ship"]):

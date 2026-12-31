@@ -34,7 +34,7 @@ def rear(half: float, low: float, top: float, how: str = "contour", middle: floa
     """Strips on the left half of the rear (the right half is its mirror image): [(middle y, middle z, along y, along z)], ``half`` = its outer edge."""
     out = [((middle + half) / 2, low, half - middle, TAPE)] if how else []
     if how == "contour":
-        out += [((middle + half) / 2, top - TAPE / 2, half - middle, TAPE), (half - TAPE / 2, (low + top) / 2, TAPE, top - low - 2 * TAPE + TAPE / 2)]
+        out += [((middle + half) / 2, top - TAPE / 2, half - middle, TAPE), (half - TAPE / 2, (low + top) / 2 - TAPE / 4, TAPE, top - low - 1.5 * TAPE)]
     return out
 
 

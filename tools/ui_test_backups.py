@@ -277,7 +277,8 @@ def s_restore_check():
     check("the project file opened again", bpy.data.filepath == STATE["project"], bpy.data.filepath)
     check("the restored project has the backup's Empty", any(o.type == "EMPTY" for o in bpy.data.objects))
     check("the restored project is the backup, not the work", bpy.context.scene.get("mark") != "work now")
-    check("the work before Restore was kept as a backup", len(files()) == len(STATE["before_restore"]) + 1,
+    kept = sorted(set(files()) - set(STATE["before_restore"]))     # task 0983: the file as last saved AND the work since
+    check("the work before Restore was kept as a backup", len(kept) == 2 and all("[before Restore]" in f for f in kept),
           str(files()))
     b = mod("blender.backups")
     core = mod("core.backups")
@@ -334,7 +335,7 @@ def s_question_unsaved():
 def s_turned_down():
     b, core = mod("blender.backups"), mod("core.backups")
     handled = core.load_state(b.state_path())["handled"]
-    check("Esc turns it down: not asked again", os.path.basename(STATE["unsaved"]) in handled, str(handled))
+    check("Esc turns it down: not asked again", core.file_key(STATE["unsaved"]) in handled, str(handled))
     found, _mt = b.offer()
     check("nothing more to ask", found is None)
     return 0.5

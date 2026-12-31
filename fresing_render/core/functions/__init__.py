@@ -96,7 +96,8 @@ NO_CLIENT = ("import.", "learn.", "help.tour", "help.demo", "help.start_here", "
              "make.parts_list",      # task 0711: the full list with masses is not for a customer at the PC
              "scene.ship",           # task 0837b: the ship is chosen by the maker of the project (blender/ship.draw)
              "scene.shots",          # task 0784: it makes cameras; the customer looks through the ones there are
-             "panel.client_pin")     # task 0733: the row that LOCKS the Client view is not offered inside it
+             "panel.client_pin",     # task 0733: the row that LOCKS the Client view is not offered inside it
+             "panel.ai_level")       # task 0781: the Client view says the level in words, it does not change it
 # Families the side panel always shows (no tick): without them there is nothing to work on.
 ALWAYS = ("import", "looks", "scene", "help", "panel")
 
@@ -121,13 +122,16 @@ READING = {
     "cutaway",            # task 0220: the old anchor of the Slice section (old links still land)
     "lifting-at-sea",     # task 0833d: what the lift's path check does with the ship's motion (reading)
     "web3d-colours",      # task 0369: why the page's colours are the renders' (reading, no function of its own)
+    "real-place-credits",  # task 0863c: the line the app writes into pictures of a real place by itself (reading)
+    "real-place-things",  # task 1031b: street things and land in detail (two settings of Make, part of the real place)
+    "real-place-netherlands",  # task 0863f: what a place in the Netherlands has more (reading, part of the real place)
     "vessel-on-type", "vessel-work-current",   # task 0403: how the vessel / its wake follow an ocean type (reading)
     "learn-basics", "learn-workspaces", "learn-samples",   # task 0304: the Learn window's chapters (each lesson's
                           # functions have their own sections)
     "chain-cad-links",    # task 0376: what the panel says of a chain of CAD links (reading, part of flex.chain_types)
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
     "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
-    "print-window", "print-gap", "print-joints", "print-pieces", "print-base",   # task 0871: parts of import.print_model
+    "print-window", "print-gap", "print-week", "print-joints", "print-pieces", "print-base",   # task 0871: parts of import.print_model
     "setup-assets",       # task 0507: the set-up file's "assets" block (reading, part of settings.locations)
     "setup-units",        # task 0536c: the set-up file's "units" block (reading, part of settings.locations)
     "sea-horizon",        # task 0405: the sea follows the camera, the curved horizon (reading: nothing to set)

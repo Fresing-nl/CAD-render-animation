@@ -10,6 +10,7 @@ The examples below are run by `tests/test_truck_note.py`. Metres and tonnes ever
 - A module says three things: **how much room it takes, what it needs, how it is drawn**. Places, wheelbase, weights, refusals and what gives way are worked out for it (`truck_space.py`).
 - It draws itself **in its own coordinates**, from what it asked for and nothing else. Equal values = one mesh, shared by every truck.
 - A body's `hangs` = metres at its rear end where it hangs down beside the frame (a refuse body's hopper 1.45; 0883i): the last axle then stands that much further forward, and nothing hangs on the frame's sides there.
+- A body's `over` = metres it reaches behind the frame's end (a mixer's hopper and chute 1.10; 0894b): the frame then ends close behind the last axle and the wheelbase takes the rest, down to `Axles.short` (8x4: 4.25) where an axle set has one; a short body stands wholly on its frame. The layout says how much is really left in `la.over`. `clear` = more air than the usual 50 mm between cab and body (mixer .15: its tank and hoses stand there).
 - No module names another. When two do not go together, say so with tags (`needs`, `gives`).
 
 | Folder in `core/vehicles/` | What | Class | Whose |

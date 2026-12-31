@@ -13,7 +13,7 @@ The log and the pictures go to $UITEST_OUT (default ~/fresing_ui_test_test_drive
 
 META = {
     "key": "test_drive",
-    "checks": 21,
+    "checks": 22,
     "run": "app",
     "about": ("Real app: Test drive – the window, the question about the open project, the car on the drive ground with keys and a "
               "made-up controller, back to the start, Enter, Build & play, another vehicle (ui_test_test_drive.py)"),
@@ -345,6 +345,24 @@ def s_crane_2():
 def s_page():
     check("Esc: it stands at the start, nothing kept", live() is None and not len(scene().fresing.drives)
           and math.dist(place(TD().driven(scene()))[:2], TD().G.START[:2]) < 0.01)
+    with bpy.context.temp_override(window=view()[0]):
+        bpy.ops.mesh.primitive_cube_add()                            # the user's own work, no kept drive (task 0938)
+        bpy.ops.ed.undo_push(message="A cube")
+    call("test_drive_change", "EXEC_DEFAULT", vehicle="car")
+    return 1.4
+
+
+@step
+def s_asked_3():
+    grab("8b_question.png")
+    check("work of your own is asked about too, with no kept drive", TD().now(scene())[0] == "crane" and live() is None
+          and any(o.name.startswith("Cube") for o in scene().objects))
+    key("ESC")
+    return 0.8
+
+
+@step
+def s_settings():
     call("settings", "INVOKE_DEFAULT", tab="devices")
     return 1.5
 

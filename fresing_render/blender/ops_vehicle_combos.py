@@ -261,13 +261,12 @@ class FRESING_OT_combo_at_end(_Op, bpy.types.Operator):
             raise RuntimeError("Pick a path first")
         ob = scene.objects.get(self.trailer) if self.trailer else None
         if self.what == "PICK" and ob is None:
-            VC.ready(scene, item.thing)
-            t = DR.track_of(scene, item)
-            rig = VC.rig_of(scene, item.thing)
-            line = VC.V.turn_line(VC.VR.spec(rig))
-            cp = VC.coupling(rig)
+            rig = VC.look(scene, item.thing)                       # (nothing is changed before a trailer is found: task 0938)
+            line, cp, name = VC.V.turn_line(VC.VR.spec(rig)), VC.coupling(rig), rig.name
+            VC.drop(scene, rig)
             if cp is None:
-                raise RuntimeError(C.meets(None, None, rig.name, ""))
+                raise RuntimeError(C.meets(None, None, name, ""))
+            t = DR.track_of(scene, item)
             h = float(t.heading[-1])
             p = np.array([t.x[-1] + (cp["at"][0] - line) * math.cos(h), t.y[-1] + (cp["at"][0] - line) * math.sin(h)])
             on = VC.coupled_at(scene, item)

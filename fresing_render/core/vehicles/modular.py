@@ -10,6 +10,9 @@ and nothing else, so equal values are one shape: vehicles that share a wheel or 
 module draws once, for ``close``; for ``near`` it leaves out what stands behind ``if v.close:`` and is thinned to its limit; ``light`` is the outline
 (``if v.near:`` is what both better ones have).
 
+**Full** (task 1017a, ``tasks/1017/FULL-API.md``): one more above ``close``, made only when somebody asks for it and not a distance: nothing is left
+out because it is hidden. A module that has more to show says ``full=True`` and draws it behind ``if v.full:``; one that does not shares its Close-up.
+
 ``Frame`` answers ``spec.py`` for a design put together: which choices there are, what fits, what gives way when something new is chosen.
 """
 from __future__ import annotations
@@ -29,6 +32,9 @@ from . import kit, spec as SP
 from .spec import entry
 
 LEVELS = ("close", "near", "light", "far")
+FULL = "full"                           # never in ``LEVELS``: those go by the distance and have a limit each in every ``budget``
+# the most triangles of one thing at "Full", by its ``Piece.kind``; the rest keep their Close-up limit. ("inside" and "behind": one slot of a cab.)
+FULL_MOST = {"cab": 300000, "wheel": 30000, "body": 120000, "crane": 90000, "thing": 30000, "axle": 60000, "rails": 80000, "part": 20000, "inside": 45000, "behind": 45000}
 _LINE = re.compile(r"^MODULES?\s*[:=]", re.M)
 _FACT = re.compile(r"^FACTS\s*[:=]", re.M)
 
@@ -47,7 +53,10 @@ class Module:
     gives: tuple = ()                   # the tags it brings
     mass: object = 0.0                  # tonnes, or mass(v)
     moving: dict = field(default_factory=dict)      # {node: plain name} of what moves in it: {"ramps": "Ramps"}
+    spots: Optional[Callable] = None    # spots(v) -> [spots.Spot]: where the user's own logo goes besides the flat sides
+    budget: tuple = ()                  # triangles (close, near, light) when it needs others than its kind's: a large smooth casting; () = its kind's
     close: bool = True                  # False: it has no Close-up yet, the level above ``light`` is then ``near``
+    full: bool = False                  # True: it draws more at "Full" (``if v.full:``); False: its Close-up stands there
     role = "thing"
 
     def tonnes(self, v) -> float:
@@ -57,10 +66,11 @@ class Module:
 class Values:
     """What a module draws from: its own choices, what it asked for, and ``level`` / ``close`` / ``near`` / ``split``. Asking for more is an
     error, so that equal values always mean one shape."""
+    says: dict = {}                     # the texts of its own (``words.piece``): they stand beside the shape
     def __init__(self, module: Module, got: dict, level="near", split=False):
         self.__dict__.update(got)
         self._module, self._got = module, got
-        self.level, self.split, self.close, self.near = level, split, level == "close", level != "light"
+        self.level, self.split, self.close, self.near, self.full = level, split, level in ("close", FULL), level != "light", got.get("full", level == FULL)      # (a ship's hull has a choice of that name: its own)
 
     def __getattr__(self, name):
         if name.startswith("__"):
@@ -115,7 +125,10 @@ def _known(n, facts) -> tuple:
 def values(m: Module, own: dict, facts: dict) -> Values:
     """``own`` = the module's choices, ``facts`` = the vehicle's; only what the module asked for goes in."""
     got = {n: _known(n, facts) for n in m.asks}
-    return Values(m, {**{n: v[0] for n, v in got.items() if v}, **{f.id: plain_number(own.get(f.id, first(f))) for f in m.fields}})
+    out = Values(m, {**{n: v[0] for n, v in got.items() if v}, **{f.id: plain_number(own.get(f.id, first(f))) for f in m.fields if f.sort != "text"}})
+    if any(f.sort == "text" for f in m.fields):                       # (what is written on it changes no shape: ``words.py``)
+        out.__dict__["says"] = {f.id: own.get(f.id) for f in m.fields if f.sort == "text"}
+    return out
 
 
 # --------------------------------------------------------------------------------------------- where the modules are found
@@ -136,7 +149,7 @@ class Shelf:
         bad = [a for a in m.asks if a not in self.facts]
         if bad:
             raise ValueError(f"{m.role} '{m.id}' asks for '{bad[0]}': there is no such fact")
-        if {f.id for f in m.fields} & (set(m.asks) | {"close", "near", "split", "level", "pick", "key", "at"}):
+        if {f.id for f in m.fields} & (set(m.asks) | {"close", "near", "split", "level", "pick", "key", "at"} | ({"full"} if m.full else set())):
             raise ValueError(f"{m.role} '{m.id}': a choice of its own has the name of a fact")
         got[m.id] = m
         self.clear()
@@ -204,10 +217,19 @@ class Piece:
     tag: str = ""                       # added to the names of what moves in it: the same door shape twice on one bus is "leaf_a_1" and "leaf_a_2"
     hinge: Optional[kit.Door] = None    # ``node`` is a body of its own that turns about this (the rear half of a bus that bends)
     on: str = ""                        # what ``node`` goes along with (a wheel of that half)
+    says: tuple = ()                    # the texts of this one thing, for the material (``words.piece``): no part of its shape
+    share: tuple = ()                   # (close, near, light): how much of its triangles it keeps, 1 = all, so that the whole vehicle stays inside its limit (``fair``)
+
+    def for_instance(self):
+        """Bake reflected lettering through placed() before instancing it in the scene or on the page."""
+        if self.kind == "sign" and self.turn[0] * self.turn[1] < 0:
+            return replace(self, mirrored=True, turn=(self.turn[0], -self.turn[1]))
+        return self
 
     @property
     def key(self) -> str:
-        return f"{self.kind}{'@' if self.shelf else ''}{self.shelf}/{self.module.id}.{self.module.version}{'m' if self.mirrored else ''} {self.v.key()}"
+        zone = getattr(self.module, "zone", 0)
+        return f"{self.kind}{'@' if self.shelf else ''}{self.shelf}/{self.module.id}.{self.module.version}{'m' if self.mirrored else ''}{f'z{zone}' if zone else ''} {self.v.key()}{f' share {self.share}' if self.share else ''}"
 
     @property
     def matrix(self) -> np.ndarray:
@@ -216,19 +238,63 @@ class Piece:
         return M
 
 
+def level_of(m: Module, level: str) -> str:
+    """The level a module really draws when it is asked for this one: what is the same shape is one file and one mesh."""
+    level = "close" if level == FULL and not m.full else level
+    return "near" if level == "close" and not m.close else level
+
+
+def most_of(m: Module, budget: dict, kind: str, level: str) -> int:
+    """The most triangles of a module at a level."""
+    own = (m.budget or budget.get(kind) or (FULL_MOST[kind],))
+    return max(FULL_MOST.get(kind, 0), own[0]) if level == FULL else own[LEVELS.index(level)]
+
+
 def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
     """The module's shape in its own coordinates, thinned to its limit. ``budget`` = {kind: (close, near, light)}."""
-    if level == "close" and not p.module.close:
-        level = "near"
-    with kit.at_level(level):
+    level = level_of(p.module, level)
+    with kit.at_level("close" if level == FULL else level):
         m = p.module.make(p.v.at(level, split))
         if p.kind == "crane":                                         # (painted by itself: ``paint.numbers``' ``cr``)
             for q in m.parts:
                 q.zone = 3
-        most = budget[p.kind][LEVELS.index(level)]
+        for q in m.parts if getattr(p.module, "zone", 0) else ():     # (a train's body has a colour of its own beside its cabs')
+            q.zone = q.zone or p.module.zone
+        most = most_of(p.module, budget, p.kind, level)
         if not m.made:
             m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
+        if p.share and level != FULL and p.share[LEVELS.index(level)] < 1:
+            share = p.share[LEVELS.index(level)]
+            limit = int(kit.triangles(m.parts) * share)
+            if callable(budget.get("whole")):
+                # Below half detail even the small repeated parts must share
+                # the cut. A loaded bed can have 640 boxes of 108 faces each.
+                m.parts = kit.within(m.parts, limit, least=60 if share < .5 else 150)
+            else:
+                from .trains._look import thinned
+                m.parts = thinned(m.parts, limit, level)
     return placed(m, replace(p, at=(0.0, 0.0, 0.0), turn=(1, -1), node="body", prefix="", tag="", hinge=None)) if p.mirrored else m
+
+
+def pieces_at(lay, level: str) -> list:
+    """The pieces of a vehicle at a level: at "Full" some kinds have more of them (a truck's cab: what stands in it)."""
+    return lay.full_pieces() if level == FULL and hasattr(lay, "full_pieces") else lay.pieces()
+
+
+def fair(pieces: list, count, budget: dict) -> list:
+    """The same pieces, each with a little less when all of them together are over ``budget["whole"]`` (close, near, light). ``count(piece)`` = its
+    triangles as {level: number}, only the levels that are made. What is inside the limit stays as it is, to the last corner."""
+    whole = budget.get("whole")
+    if not whole:
+        return pieces
+    if callable(whole):
+        return whole(pieces, count)
+    total = dict.fromkeys(LEVELS, 0)
+    for p in pieces:
+        for level, n in count(p).items():
+            total[level] += n
+    share = tuple(1 if total[k] <= most else int(98 * most / total[k]) / 100 for k, most in zip(LEVELS, whole))
+    return pieces if min(share) == 1 else [replace(p, share=share) for p in pieces]
 
 
 def swapped(name: str) -> str:
@@ -256,17 +322,33 @@ def placed_logo(logo, p: Piece) -> list:
     return [(s * p.turn[1], x * p.turn[0] + p.at[0], z + p.at[2], w, h, y) for s, x, z, w, h, y in logo]
 
 
+def readable(q: kit.Part, about=None) -> kit.Part:
+    """Letters that were mirrored, turned back about their own middle (or that of ``about``: a badge of several pieces, about its tile's)."""
+    a = about or q
+    n = np.cross(a.V[a.T[:, 1]] - a.V[a.T[:, 0]], a.V[a.T[:, 2]] - a.V[a.T[:, 0]])
+    n = n[np.linalg.norm(n, axis=1).argmax()]                         # (its largest face: the way it looks)
+    u = np.cross([0, 0, 1.0], n)
+    u /= np.linalg.norm(u)
+    c = (a.V.max(0) + a.V.min(0)) / 2
+    return replace(q, V=q.V - 2 * ((q.V - c) @ u)[:, None] * u, N=q.N - 2 * (q.N @ u)[:, None] * u, T=q.T[:, ::-1])
+
+
 def placed(m: kit.Model, p: Piece) -> kit.Model:
     """The model where the piece stands on the vehicle."""
     if isinstance(p, Posed) and not p.mirrored:                       # (a mirrored one is on its way to a shape of its own)
         return stood(m, p)
     R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
-    out = replace(m, parts=[], far=[q.moved(R, t) for q in m.far], axles=[])
+    out, tile = replace(m, parts=[], far=[q.moved(R, t) for q in m.far], axles=[]), None
     for q in m.parts:
         r = q.moved(R, t, node=p.node if q.node == "body" else p.prefix + q.node + p.tag)
         if flip and r.lamp:
             a, _, b = r.lamp.rpartition(":")
             r.lamp = f"{swapped(a)}:{b}"
+        if flip and r.name.endswith(("SIGN LAMPS", "BUS NUMBER", "NUMBER PLATE")):     # letters stay readable on the other side
+            r = readable(r)
+        elif flip and r.name == "BADGE":
+            tile = r if r.mat == "chrome" and (tile is None or np.linalg.norm(r.V.mean(0) - tile.V.mean(0)) > .2) else tile
+            r = readable(r, tile)
         out.parts.append(r)
     out.lamps, out.logo = placed_lamps(m.lamps, p), placed_logo(m.logo, p)
     out.boxes = [(size, on(p, a)) for size, a in m.boxes]
@@ -294,8 +376,15 @@ def renamed(have, more) -> dict:
 def joined(pieces: list, axles: list, level: str, split: bool, budget: dict) -> kit.Model:
     """The whole vehicle as one model: for tests and tools; the scene shows its pieces (``blender/vehicles.py``)."""
     out = kit.Model([], None, axles=axles)
-    for p in pieces:
-        m = spun(model_of(p, level, split, budget), p)
+    first = {}
+
+    def counted(p):
+        if p.key not in first:
+            first[p.key] = model_of(p, level, split, budget)
+        return {level: kit.triangles(first[p.key].parts)}
+
+    for p in fair(pieces, counted, budget) if level != FULL and budget.get("whole") else pieces:
+        m = spun(first.get(p.key) or model_of(p, level, split, budget), p)
         new = renamed([q.name for q in out.lamps], [q.name for q in m.lamps])
         for q in m.parts:
             a, _, b = q.lamp.rpartition(":")
@@ -311,7 +400,7 @@ def joined(pieces: list, axles: list, level: str, split: bool, budget: dict) -> 
     return out
 
 
-def piece_file(p: Piece, level: str, split: bool, code: int, what: str) -> str:
+def piece_file(p: Piece, level: str, split: bool, code, what: str) -> str:
     h = hashlib.sha256(f"{code}|{level}|{int(split)}|{p.key}".encode()).hexdigest()[:16]
     return f"{what}_{p.kind}_{p.module.id}_{h}.npz"
 
@@ -371,6 +460,8 @@ def shown(f, v) -> str:
     """A value in words: "2.9 m", "steel box", "fuel tank and tool box"."""
     if f.sort == "number":
         return f"{v:g} {f.unit}".strip()
+    if f.sort == "text":
+        return f"'{v}'" if v else "nothing"
     names = {o.id: small(o.label) for o in f.options}
     if f.sort == "several":
         return " and ".join(names.get((entry(e) or ("",))[0], "?") for e in v) or "nothing"
@@ -384,6 +475,7 @@ class Frame:
     sprays = True                       # its wheels throw the road's dirt up
     words = SP                          # whose texts of choices these are: ``core/boats`` has its own ``spec``
     noun = "vehicle"
+    full = False                        # True: it has more to show at "Full"
     limits: tuple = ({}, {})            # triangles per ``Piece.kind``: {kind: (close, near, light)}, {kind: far}
     order: tuple = ()                   # the choices in the order in which they give way; what is not named goes first
     size_fields: tuple = ()             # what may give way when the vehicle is larger than the law allows
@@ -459,7 +551,7 @@ class Frame:
         if f.sort == "several" and entry(option) is not None:
             option = [*self.layout(sp).listed(name), option]
         if not f.takes(option):
-            return f"{f.label}: {f.range()}" if f.sort == "number" else f"{f.label}: at most {f.most}" if f.sort == "several" and isinstance(option, list) and len(option) > f.most \
+            return f"{f.label}: {f.why(option)}" if f.sort == "text" else f"{f.label}: {f.range()}" if f.sort == "number" else f"{f.label}: at most {f.most}" if f.sort == "several" and isinstance(option, list) and len(option) > f.most \
                 else "This vehicle does not have that choice"
         old = {c.text for c in self.faults(sp)}
         return next((c.text for c in self.faults(self.settle({**sp, name: option}, sp)) if c.text not in old), "")
@@ -506,9 +598,9 @@ class Frame:
             if f is None and n not in self.words._FREE:
                 raise ValueError(f"{k.title} has no choice '{n}'")
             if f is not None and not f.takes(v):
-                raise ValueError(f"{f.label}: {f.range()}" if f.sort == "number" else f"{k.title}: {f.label}: '{strange(f, v)}' is not known")
+                raise ValueError(f"{f.label}: {f.why(v)}" if f.sort == "text" else f"{f.label}: {f.range()}" if f.sort == "number" else f"{k.title}: {f.label}: '{strange(f, v)}' is not known")
             if f is not None and v is not None:
-                t[n] = v
+                t[n] = f.tidy(v) if f.sort == "text" else v
         if not set(choices) - {"paint", "dirt", "state", "seed", "plate", "made"}:
             return t, lost
         fresh = {}
@@ -538,6 +630,8 @@ class Frame:
                     out.append(f"{f.label}: {w} instead of {u}")
             elif mine and not other and f.sort == "one" and g is None and not (f.id.partition("_")[0] in self.prefixes and f.id not in self.prefixes):
                 out.append(f"{f.label}: this one has no such choice")
+            elif mine and not other and f.sort == "text":
+                out.append(f"{f.label}: {shown(f, a)} is not there any more")
             elif mine and not other and f.sort == "number":
                 out.append(f"{f.label} follows the rest again" if g is not None else f"{f.label}: {shown(f, a)} is not there any more")
             elif mine and not other and f.sort == "several" and not any(q.partition(" went")[0] in [o.label for o in f.options] for q in said if " went" in q):
@@ -596,7 +690,7 @@ class Frame:
                 m = self.shelf.get("thing", now[k][0])
                 out.append(([*v[:k], *v[k + 1:]], f"{m.label if m else now[k][0]} went: {small(why)}"))
             return out
-        if name in keep:
+        if name in keep or f.sort == "text":                          # (words are in nobody's way)
             return []
         if f.sort == "number":
             return [(None, f"{f.label} follows the rest again: {small(why)}")] if v is not None else []

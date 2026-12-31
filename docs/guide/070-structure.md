@@ -126,8 +126,7 @@ When it cannot move, the status bar at the bottom says why at once and nothing s
 Good to know: **Go to pose** puts subassemblies back where that pose had them – save the pose again after a move
 (4 Motion > Poses & exploded views). To move something **for good** (it stays through poses and Build), use
 [Place](#place) instead. A part with a joint keeps moving with its joint.
-Clicking twice on the same spot selects the next part behind it (Blender's own): click once, or on empty space
-first.
+For a part behind the part you can see, use [Pick from list](#pick-from-list).
 
 <a id="place"></a>
 ### Move, turn and remove: Place
@@ -253,7 +252,8 @@ brings them back at any time.
 outside Full access **Ctrl+C** / **Ctrl+V** – make a second one of a model, a subassembly or parts, **with its joints
 and mechanisms**:
 
-1. Select what you want twice (click it, or its row in 2 Structure) and click **Copy** (or press **Ctrl+C**).
+1. Select the part, subassembly or top row of the model in **2 Structure**. Click **Copy** in **Place**, or press
+   **Ctrl+C** with the mouse over the view outside Full access.
 2. Click **Paste** (or **Ctrl+V**): the copy stands **beside the original** (along X, a tenth of its width
    between). Right-click a spot and **Paste here**:
    it stands there (the middle of its box over the spot, on it).
@@ -277,8 +277,8 @@ original – the window names them: add them on the copy where you need them.
 **Model updates:**
 
 - A copy of a **whole model** is a second one of the same model: when you update the original to a new revision of
-  its STEP file (1 Import > Update model), the copy is updated too – and the other way round. Each keeps its own
-  place, joint positions and work.
+  its STEP file (**1 Import > Update to new revision…**), the copy is updated too, and the other way round. Each keeps
+  its own place, joint positions and work.
 - A copy of a **subassembly or parts** becomes a model of its own (its own top row in 2 Structure) with its own parts.
   It stays as it is when the original is updated, and it cannot be updated itself: update the original, then copy it
   again.
@@ -342,7 +342,7 @@ distance next week.
    or in 2 Structure > **Patterns**. A small window opens and the view shows an **outline** for every copy.
 2. Choose what the copies are:
    - **Light copies** show the original: its looks, the pose it is in, what is hidden. Move the original's joints – by
-     hand or in an animation – and all light copies move too. Each is **one object**, so a hundred cost almost nothing.
+     hand or in an animation – and all light copies move too. Each adds one object.
      They cannot be posed or painted on their own.
    - **Working copies** have their own parts, joints and looks, as [Copy and Paste](#copy-paste) makes them.
 
@@ -370,7 +370,8 @@ the pattern** (it becomes a machine of its own) or **Leave this one out**. **Put
 
 - Move the original and the light copies move along; a model update of the original shows in them at once. Remove the
   original and its light copies go too (the window says so); working copies stay.
-- Light copies are in every picture, video and render-queue job. They are **not** in the clash check, the web 3D model and
+- Light copies are in every picture, video and render-queue job. **Parts list (CSV)…** counts their parts and masses
+  too. Tick **Hidden parts too** for hidden copies. Light copies are **not** in the clash check, the web 3D model and
   mesh exports, and they are not copied to another project. Those places say so: use working copies there.
 - **Each on the ground** puts every copy on the floor height; it does not follow hills yet.
 
@@ -388,8 +389,8 @@ lever, castor, pressure gauge, sensor and light fitting. A button box and a sign
 
 **Put one on your machine**
 
-1. **2 Structure > Parts library > Add a part…** opens the [Assets window](#assets-window) on its tab **Parts**. Find works in
-   English, Dutch and German ("bout", "Schraube", "bolt").
+1. Open **2 Structure > Parts library** and click **Add a part…**. The [Assets window](#assets-window) opens on
+   its tab **Parts**. **Find** works in English, Dutch and German ("bout", "Schraube", "bolt").
 2. Double-click a picture. The window closes and the part hangs on your mouse. (The pictures under the button are the ones you
    used last: one click takes them.)
 3. Move over the machine and **click where it goes**:
@@ -409,6 +410,10 @@ While it hangs on the mouse:
 | **Backspace** | takes back a letter, or the last point |
 | **Esc** or the right button | stops, nothing is left behind |
 
+Press **Enter** after a size before using **R** or **L**. If a part has an example starting with that letter, the app
+waits for more letters. Type `RHS 200 x 100 x 8`, `L 100 x 10 x 2000` or `right` in one go. For the shortcut alone,
+press **Enter** after the letter, click or wait a moment.
+
 It is one step back with **Ctrl+Z**. On a big machine (25,000 parts) putting one in takes some 3 to 6 seconds; the text by
 the mouse says how long before it starts.
 
@@ -426,7 +431,7 @@ In the Assets window the tab **Parts** shows the pictures of all kinds together,
 
 | Part | Type for example | Goes on |
 | --- | --- | --- |
-| Bolts for a hole pattern | `8 x M16 on 240, clamps 40` · `12 x M20 on 295` | a face |
+| Bolts for a hole pattern | `8 x M16 on 240, clamps 40` · `12 x M20 on 295` | a face, a hole pattern |
 | Countersunk screw | `M8 x 25` · `M12` | a face, a shaft or hole |
 | Eye bolt (swing bolt) | `M12 x 75` · `M20` | a face, a shaft or hole |
 | Hexagon bolt | `M12 x 50` · `M20` | a face, a shaft or hole |
@@ -491,7 +496,7 @@ In the Assets window the tab **Parts** shows the pictures of all kinds together,
 | Electric motor | `4 kW` · `132M flange` | a face |
 | Gear pair | `m4 24:48` · `m6 12:36 x 60` | a face, a shaft or hole |
 | Hydraulic cylinder | `80/45 x 500` · `50/28 x 300, 120 out, balls` | a face, a line |
-| In-line gearbox | `132, 25:1, motor 100` · `100, 10:1, shaft` | a face |
+| In-line gearbox | `132, 25:1, motor 100` · `100, 10:1, shaft` | a face, a motor shaft |
 | Jaw coupling | `28 x 38` · `LM7 42 x 48` | a face, a shaft or hole |
 | Rack and gear | `m4 24 x 1000` · `m6 20 x 2000` | a face, a shaft or hole |
 | Shaft with keys | `50 x 600` · `80 x 1500 one key` | a face, a shaft or hole, a line |
@@ -558,13 +563,15 @@ Three things to know when a part does not land where you meant it:
 Pick **Bolts for a hole pattern**, move **inside one hole** of the flange or foot and click: every hole that belongs to it gets a
 bolt, with a washer and a nut. The thread is the biggest that goes through the smallest hole, the length follows from how thick the
 part is. When there is no room behind the holes, the bolts screw into the part (no nuts). Type first to choose other things:
-*M20*, *socket*, *stud*, *nuts*. Selected afterwards, all of it is under **All sizes**. A click on a flat face instead of in a
+*M20*, *socket*, *stud*, *nuts*, *washers*. A thread you type stays chosen, even *M16*. If the smallest hole is too small,
+the message gives both sizes in mm. Type a smaller thread or click to put the bolts in anyway. Selected afterwards, all of it is under **All sizes**. A click on a flat face instead of in a
 hole puts the set there with the pattern you type: *8 x M16 on 240, clamps 40*.
 
 <a id="parts-drive"></a>
 #### A pipe line, a motor and a gearbox
 
-- **A pipe with a bend:** pick **Pipe with flanges**, press **L** and click three points (start, corner, end). Flanges and bolts are
+- **A pipe with a bend:** pick **Pipe with flanges**, type `DN 100`, press **Enter**, then **L**. Click the start, move along the first
+  leg, type `2000` and click the corner. Move in the new direction, type `1000` and click the end. Flanges and bolts are
   at both ends; **All sizes** takes them off. For more corners use **Pipe along a line**: up to 40 points, **Enter** ends it.
 - **A motor and its gearbox:** put the **Electric motor** down, then pick the **In-line gearbox** and click on the motor's shaft end.
   The gearbox takes the motor's flange, and the two turn together. Drag the motor's joint in [4 Motion > Joints](#move-joints).
@@ -636,12 +643,11 @@ The parts library is not there in the Client view.
 <a id="paste-across"></a>
 ### Paste in another project
 
-**Copy** works across projects too: copy a model, subassembly or parts in one project, open another project, and
-**Paste** (or **Ctrl+V**) there.
+To paste a copied model, subassembly or part into another project, keep the app that copied it open until you paste.
 
 1. In the first project select what you want and click **Copy** (or press **Ctrl+C**).
-2. Open the other project (or switch to a **second Fresing Render window** on the same PC) and click **Paste** (or
-   press **Ctrl+V**).
+2. Open the other project in the same window, or switch to a **second Fresing Render window** on this PC.
+   Use **2 Structure > Place > Paste**, or press **Ctrl+V** over the view outside Full access.
 3. It comes with everything [Add model from project](#from-project) brings – its **joints, cylinders, mechanisms,
    way covers, hoses, cables with their drums and carousels, labels, logos, welds** and its **looks** – and stands at
    **its own coordinates** (where it stood in its own project). **Paste here** (right-click) puts it where you
@@ -710,8 +716,9 @@ Removes parts that are never seen (inside parts, tiny screws), so renders get fa
 
 Saves which parts are hidden, under a name such as "Without cover".
 
-1. Hide parts (the eye in the tree, or **Hide**).
-2. Click **+** and type a name.
-3. Later, **Use** hides and shows the parts exactly as saved. ↻ overwrites the selected set with what is
-   hidden now, − removes the set.
+1. Hide the parts you want out of sight with the eye in the tree, or select them and click **Hide**.
+2. Open **2 Structure > Visibility sets** and click **+**. In **Save visibility set**, type a **Name** and
+   click **Save**. Select the new row to see how many parts the set hides.
+3. Later, click **Use** on that row to restore the saved visibility. Select a row and click ↻ to replace its
+   saved visibility with what is hidden now, or − to remove the set.
 

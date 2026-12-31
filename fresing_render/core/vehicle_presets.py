@@ -104,6 +104,8 @@ def read(data: str) -> Preset:
         d = json.loads(data)
     except (ValueError, RecursionError):
         raise PresetError("This file cannot be read: it is damaged, or no vehicle preset") from None
+    if isinstance(d, dict) and d.get("fresing") == "vehicle":              # (0883m: same ending, another thing)
+        raise PresetError("This is a vehicle made in Fresing Render, no set-up of wheels: open it in 5 Scene & Render > Vehicles > Add vehicle…, under Mine")
     if not isinstance(d, dict) or d.get("fresing") != KIND:
         raise PresetError("This is no vehicle preset (.frvehicle) of Fresing Render")
     f = d.get("format")

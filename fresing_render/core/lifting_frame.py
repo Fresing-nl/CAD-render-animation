@@ -513,7 +513,11 @@ def _columns(cells: list, where: str, errors: list, hs) -> list:
         elif re.search(r"\bhs\b|wave|sea state", c, re.I):
             errors.append(f"{where}: cannot read the wave height in '{c}' (write it like 'Hs 1.5 m').")
             return []
-        u = LL._column_unit(rest)
+        try:
+            u = LL._column_unit(rest)
+        except LL.UnitConflict as exc:
+            errors.append(f"{where}: {exc}")
+            return []
         if u is not None and u not in lifting.MASS_UNITS:
             errors.append(f"{where}: unknown mass unit '{u}' (use t, kg or lb).")
             u = None
@@ -601,8 +605,10 @@ def csv_tables(text: str, mass_unit: str = "t") -> tuple[list, list]:
 # ---------------------------------------------------------------------------------------------------------------------
 # the lift's way: out, over, down
 
-def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0, speeds: dict | None = None):
-    """The steps from the hook where it is to ``target`` for a frame: up clear, tilt, down (``lifting_path.Proposal``).
+def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0, speeds: dict | None = None,
+            least_mm: float | None = None):
+    """The steps from the hook where it is to ``target`` for a frame: up clear, tilt, down (``lifting_path.Proposal``;
+    ``least_mm`` as there).
     ``speeds`` as in ``lifting_path.propose``; the winch's own, when known, holds for the rope it pays out while tilting."""
     from . import lifting_path as P
     cur = {k: float(v) for k, v in values.items()}
@@ -635,6 +641,8 @@ def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0, s
     a0, a1 = cur.get(tilt, 0.0), end.values[tilt]
     if abs(a1 - a0) > 0.05:
         z = max(float(rig.hook(cur) @ up), float(T @ up)) + max(clearance_mm, 0.0)
+        if least_mm is not None:
+            z = max(z, float(least_mm))
         ks = [a0 + (a1 - a0) * k / P.SUB for k in range(P.SUB + 1)]
         # as high as the rope lets it on the whole way
         def room(v):

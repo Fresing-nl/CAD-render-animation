@@ -126,7 +126,7 @@ def quay(scene, gives: float = .12, y: float = 0.0):
 
 
 def long(scene, y: float = 0.0):
-    """Two transporters carry a tank of 36 m round a corner: the second one on the first one's way."""
+    """Two transporters carry a tank of 36 m round a corner, the second one on the first one's way, then a bit back: there the second one leads."""
     name = _film(scene, "Long tank round a corner")
     first = T.add(scene, at=(12.0, y, 0.0), name="Front transporter", lines=6, trains="two", beside="coupled", height=1.4)
     second = T.add(scene, at=(-12.0, y, 0.0), name="Rear transporter", lines=6, trains="two", beside="coupled", height=1.4)
@@ -136,9 +136,13 @@ def long(scene, y: float = 0.0):
     tank = _thing(scene, "Long tank", [("shell", [("x", x - 18.0, x + 18.0, y, 4.4, 2.2)], _look("red", RED)), ("cradles", cradles, _look("blue", BLUE))], (x, y, 1.55))
     stands(scene, [(x + a, y) for a in (-5.0, 5.0)], 2.2, 0.0, "Trestle")
     W.add_loads(scene, first, [tank])
+    first.load_t = 300.0
     bpy.context.view_layer.update()
     W.bed(scene, first, 1.7, "TAKE")
     W.corner(scene, first, 90.0, 26.0, 22.0, 26.0)
+    ex, ey, z, h, _high = W.last(scene, first)
+    end = np.array([ex, ey])
+    W.go(scene, first, [W.line(end, end - 14.0 * np.array([math.cos(h), math.sin(h)]), reverse=True)], z)
     return scene.fresing.animations[name], first, tank
 
 

@@ -183,8 +183,7 @@ def test_roughing_levels_and_leave_stock(model):
 
 
 def test_roughing_ramps_into_material(model):
-    """No straight plunge into material: a downward feed move steeper than the ramp only comes down through air
-    (the last CLEAR + 0.2 mm above the material)."""
+    """Feed from above the raw block to each ramp, then descend at the ramp angle."""
     rough = model[4].passes[0]
     prev = None
     ramps = 0
@@ -193,7 +192,9 @@ def test_roughing_ramps_into_material(model):
             run = math.hypot(m.p[0] - prev[0], m.p[1] - prev[1])
             drop = prev[2] - m.p[2]
             if run < 1e-9 or math.degrees(math.atan2(drop, run)) > tp.RAMP_DEG + 0.01:
-                assert drop <= tp.CLEAR + 1e-6, (prev, m.p)
+                if drop > tp.CLEAR + 1e-6:
+                    assert prev[2] == pytest.approx(model[1][:, :, 2].max() + tp.CLEAR)
+                    assert m.feed == rough.cut.plunge and run < 1e-9
             else:
                 ramps += 1
         prev = m.p
@@ -258,3 +259,113 @@ def test_coolant_and_speeds():
 def test_part_outside_the_stock():
     with pytest.raises(tp.ToolpathError):
         tp.run(box(100, 100, 0, 110, 110, 10), box(0, 0, 0, 20, 20, 20), *_specs(), tp.Settings())
+
+
+def _block(width=20, **options):
+    r, f = _specs()
+    return tp.run(box(-15, -15, 0, 15, 15, 10), box(-width, -width, 0, width, width, 20),
+                  r if options.pop("both", False) else None, f if options.get("leave") else r,
+                  tp.Settings(**options))
+
+
+@pytest.mark.parametrize("both,top", [(False, 20), (True, 12.12)])
+def test_first_approach_over_remaining_stock(both, top):
+    result = _block(both=both, leave=2 if both else 0, detail="NORMAL" if both else "DRAFT")
+    moves = gcode.read(result.text, start=(0, 0, 25)).moves
+    approach = next(m for m in moves if m.kind == "FEED" and m.tool == (2 if both else 1))
+    assert approach.a[2] >= top
+
+
+def test_wide_stock_roughs_the_outer_rim():
+    result = _block(width=50, both=True, leave=0.3)
+    edges = [m for m in gcode.read(result.text).moves if m.kind == "FEED" and max(m.a[2], m.b[2]) <= 0.001]
+    pts = np.concatenate([np.linspace(m.a, m.b, 101) for m in edges])
+    for x in (-49, 49):
+        for y in (-49, 49):
+            assert np.min(np.hypot(pts[:, 0] - x, pts[:, 1] - y)) < 5
+
+
+def test_manual_speeds():
+    result = _block(finish_rpm=5, finish_feed=2)
+    cuts = [m for m in gcode.read(result.text).moves if m.kind == "FEED"]
+    assert {m.spindle for m in cuts} == {5}
+    assert {m.feed for m in cuts} == {1, 2}
+
+
+def test_project_name_in_comment():
+    result = _block(name="Plate (2): toolpath made by Fresing Render")
+    assert not gcode.read(result.text).problems
+
+
+def test_short_holder_refused():
+    tool = tools.default("FLAT", 1)
+    tool.holder, tool.stick_out = "ER", 0.005
+    with pytest.raises(tp.ToolpathError, match="holder"):
+        tp.run(box(-15, -15, 0, 15, 15, 10), box(-20, -20, 0, 20, 20, 20), None, tool, tp.Settings())
+
+
+def test_bad_rapid_in_second_tool_is_refused():
+    result = _block(both=True, leave=2)
+    result.text = result.text.replace("T2 M6\n", "T2 M6\nG0 Z11\n")
+    with pytest.raises(tp.ToolpathError, match="Rapid"):
+        tp.check_program(result, box(-20, -20, 0, 20, 20, 20))
+
+
+@pytest.mark.parametrize("kind", ["FLAT", "BALL", "BULL", "FACE"])
+def test_random_solid_sweeps(kind):
+    """100 random solid pairs. Test the complete swept solids against the
+    finished part and every rapid against even the UNTOUCHED block. Reject
+    disjoint bounding boxes cheaply, intersect the rest with Manifold.
+    """
+    import manifold3d as mf
+    from fresing_render.core import machining
+
+    rng = np.random.default_rng(984)
+    rough = tools.default(kind, 1)
+    rough.diameter, rough.insert_size = 0.008, 0.004
+    for i in range(25):
+        finish = tools.default(("FLAT", "BALL", "BULL")[i % 3], 2)
+        finish.diameter = 0.006
+        x, y, z = rng.uniform([5, 5, 1], [10, 10, 4])
+        u, v, w = [x, y, z] + rng.uniform(1, 7, 3)
+        part = box(-x, -y, 0, x, y, z)
+        stock = box(-u, -v, 0, u, v, w)
+        solids = [mf.Manifold.cube((2*a, 2*b, c)).translate((-a, -b, 0)) for a, b, c in ((x, y, z), (u, v, w))]
+        settings = tp.Settings(detail="DRAFT", angle=rng.uniform(-90, 90), step_down=2)
+        result = tp.run(part, stock, rough, finish, settings)
+        program = gcode.read(result.text, start=(0, 0, w + tp.SAFE))
+        assert not program.problems and program.ended
+        cutters = {s.number: machining.Cutter(tools.cutting_tool(s), "FAST") for s in (rough, finish)}
+        seen = set()
+        for m in program.moves:
+            if not m.moving:
+                continue
+            seen.add(m.tool)
+            cutter = cutters[m.tool]
+            rapid = m.kind == "RAPID"
+            a, b, c = (u, v, w) if rapid else (x, y, z)
+            radius = cutter.reach / MM
+            low, high = np.minimum(m.a, m.b), np.maximum(m.a, m.b)
+            if low[2] >= c or low[0] >= a + radius or high[0] <= -a - radius or (
+                    low[1] >= b + radius or high[1] <= -b - radius):
+                continue
+            swept, _ = cutter.sweep(np.array(m.a) * MM, np.array(m.b) * MM, (0, 0, 1))
+            hit = solids[int(rapid)] ^ swept.scale((1000, 1000, 1000))
+            assert hit.status() == mf.Error.NoError
+            assert hit.volume() < 1e-8, (kind, i, m, hit.volume())
+        assert seen == {1, 2}
+
+
+def test_custom_air_switches():
+    result = _block(coolant="AIR", air_on=101, air_off=102)
+    assert "M101" in result.text and "M102" in result.text
+
+
+def test_holder_can_enter_only_after_previous_tool_clears_stock():
+    part, stock = box(-15, -15, 0, 15, 15, 10), box(-20, -20, 0, 20, 20, 20)
+    rough, finish = tools.default("FLAT", 1), tools.default("FLAT", 2)
+    finish.holder, finish.stick_out, finish.holder_diameter = "ER", 0.004, 0.012
+    settings = tp.Settings(detail="DRAFT")
+    with pytest.raises(tp.ToolpathError, match="T2 holder"):
+        tp.run(part, stock, None, finish, settings)
+    assert tp.run(part, stock, rough, finish, settings).text

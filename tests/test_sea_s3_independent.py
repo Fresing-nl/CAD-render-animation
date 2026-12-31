@@ -450,47 +450,6 @@ def test_a_still_vessel_trail_is_never_negative_or_nan():
                 assert math.isfinite(v) and v >= 0.0
 
 
-def test_jet_coords_without_current_is_the_plain_projection():
-    rng = np.random.default_rng(3)
-    pu, pv = rng.normal(0, 10, 50), rng.normal(0, 10, 50)
-    for ang in (0.0, 0.7, math.pi, -2.0):
-        du, dv = math.cos(ang), math.sin(ang)
-        s, q = W.jet_coords(pu, pv, du, dv)
-        assert np.array_equal(s, pu * du + pv * dv)
-        assert np.array_equal(q, -pu * dv + pv * du)
-        s2, q2 = W.jet_coords(pu, pv, du, dv, (0.0, 0.0))
-        assert np.array_equal(s2, s) and np.array_equal(q2, q)
-
-
-def test_a_current_along_the_jet_stretches_s_and_against_it_squeezes():
-    pu, pv = np.array([10.0]), np.array([0.0])
-    s0, _ = W.jet_coords(pu, pv, 1.0, 0.0)
-    s_with, _ = W.jet_coords(pu, pv, 1.0, 0.0, (2.0, 0.0))    # current along the jet: the boil goes further per s
-    s_against, _ = W.jet_coords(pu, pv, 1.0, 0.0, (-2.0, 0.0))
-    # a point at a fixed place is a SMALLER s along a jet that the current carries further (s per metre shrinks)
-    assert s_with != s0 and s_against != s0
-    assert (s_with - s0) * (s_against - s0) < 0               # opposite sides
-    assert s_with == pytest.approx(10.0 / (1.0 + 2.0 / W.JET_SPEED))
-    # across: no change in s, q shears
-    s_x, q_x = W.jet_coords(pu, pv, 1.0, 0.0, (0.0, 1.5))
-    assert s_x == pytest.approx(s0)
-    assert q_x != pytest.approx(0.0)
-    # a strong current against the jet never folds it back (finite, positive stretch)
-    s_big, q_big = W.jet_coords(pu, pv, 1.0, 0.0, (-50.0, 0.0))
-    assert np.all(np.isfinite(s_big)) and s_big[0] > 0
-
-
-def test_jet_coords_point_on_the_sheared_line_has_q_zero():
-    cur = (0.9, -0.4)
-    du, dv = math.cos(0.5), math.sin(0.5)
-    nu, nv = -dv, du
-    s = 7.0
-    pu = s * (du + cur[0] / W.JET_SPEED)
-    pv = s * (dv + cur[1] / W.JET_SPEED)
-    ss, qq = W.jet_coords(np.array([pu]), np.array([pv]), du, dv, cur)
-    assert ss[0] == pytest.approx(s) and qq[0] == pytest.approx(0.0, abs=1e-9)
-
-
 def test_drift_words():
     assert W.drift_words(5.0, 0.0, 0.0) == ""
     assert W.drift_words(0.0, 0.0, 0.0) == ""

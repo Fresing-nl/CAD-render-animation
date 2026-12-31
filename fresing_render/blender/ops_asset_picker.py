@@ -175,6 +175,12 @@ class FRESING_OT_asset_pick(bpy.types.Operator):
             if why:
                 self.report({"WARNING"}, why)
             return {"CANCELLED"}
+        if it.kind == "vehicle":                     # task 0883m: the same
+            from . import ops_truck_page
+            why = ops_truck_page.start_key(it.key)
+            if why:
+                self.report({"WARNING"}, why)
+            return {"CANCELLED"}
         return run_use(context, self, it)
 
 

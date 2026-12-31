@@ -68,6 +68,7 @@ class Track:
     shape: list
     name: str = ""
     chain: object = None        # core.track_chain.Chain (x forward, z up in machine coordinates): its shoes give
+    ground: object = None       # a ``Raster`` of its own, where it stands on another ground than the ride's (task 0934)
 
 
 @dataclass
@@ -233,6 +234,7 @@ class _Rows:
     step: float
     span: int                               # points along the part that lies flat
     fine: tuple = None                      # a track that gives: see ``_fine_points``
+    ground: object = None                   # ``Track.ground``
 
 
 def _fine_points(t: Track, pts, k: int, rows: int, u) -> tuple:
@@ -263,7 +265,7 @@ def _ground_rows(t: Track) -> _Rows:
     lead[:, :, 0] -= step * np.arange(more, 0, -1)[:, None]
     tail[:, :, 0] += step * np.arange(1, more + 1)[:, None]
     fine = _fine_points(t, pts.reshape(-1, 3), k, rows, u) if t.chain is not None else None
-    return _Rows(np.concatenate([lead, pts, tail]), more, step, max(int(flat / step + 1e-6), 1), fine)
+    return _Rows(np.concatenate([lead, pts, tail]), more, step, max(int(flat / step + 1e-6), 1), fine, t.ground)
 
 
 def bridged(h, span: int, lean=0.0, most: float = 9.0):
@@ -378,8 +380,9 @@ def _closer(g: _Rows, s: Set, ground, xy, at, Rs, z, lean, share):
 def _read(s: Set, rows, ground, xy, at, Rs, z, lean, moves=None, shares=None):
     """Heights (n, m) under the set's footprint, hollows shorter than a track bridged; a track that gives: less what it gives
     (``shares``: per track (n,), the share of its slack each stone may take)."""
-    out = []
+    out, every = [], ground
     for j, g in enumerate(rows):
+        ground = every if g.ground is None else g.ground
         kk, nr = g.at.shape[:2]
         most = (math.tan(max(s.up, s.down)) + 0.05) * g.step
         rel = np.einsum("nij,mj->nmi", Rs[:, :2], g.at.reshape(-1, 3) - np.asarray(s.pivot, float))
@@ -1044,7 +1047,7 @@ def profiles(m: Machine, r: Ride, ground, frames=None) -> list:
     set's own upright plane as drawn, the highest place across a shoe; H only for the ``k`` rough frames (the others lie on one
     even slope). None for a track without a chain."""
     fr = np.arange(len(r.place)) if frames is None else np.asarray(frames)
-    out = []
+    out, every = [], ground
     R, T = r.place[fr][:, :3, :3], r.place[fr][:, :3, 3]
     for i, s in enumerate(m.sets):
         Rs = np.einsum("nij,njk->nik", R, _set_axes(r.tilt[fr, i], r.side[fr, i]))
@@ -1057,6 +1060,7 @@ def profiles(m: Machine, r: Ride, ground, frames=None) -> list:
             if t.chain is None:
                 one.append(None)
                 continue
+            ground = every if t.ground is None else t.ground
             pts, k, rows, _u, _flat = _track_points(t)
             P = T[:, None, :2] + at[:, None, :2] + np.einsum("nij,mj->nmi", Rs[:, :2], pts - piv)
             h = ground(P, T[:, 2])
@@ -1124,7 +1128,7 @@ def stands(m: Machine, r: Ride, ground, frames=None, bridge: bool = True) -> lis
                 h = _read(s, [_ground_rows(t)], ground, T[:, :2], at, Rs, T[:, 2], lean)
             else:
                 rel = np.einsum("nij,mj->nmi", Rs[:, :2], pts - piv)
-                h = ground(T[:, None, :2] + at[:, None, :2] + rel, T[:, 2])
+                h = (ground if t.ground is None else t.ground)(T[:, None, :2] + at[:, None, :2] + rel, T[:, 2])
             one.append(z - h)
         out.append(one)
     return out

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import functools
 import json
+from types import SimpleNamespace
 
 import bpy
 from mathutils import Matrix, Vector
@@ -24,6 +25,7 @@ from ..core import sea_types as _sea_types
 from ..core import surroundings as _env
 from ..core import underwater as _under
 from ..core import units
+from ..core.view_colours import OLDER
 
 # ---------------------------------------------------------------------------
 # helpers
@@ -685,6 +687,8 @@ def _shows_ship(data) -> bool:
 def settings_json(s, keys) -> str:
     if "background" in keys and s.is_property_set("env_look"):
         keys = tuple(keys) + ("env_look",)       # task 0638: only once it was chosen (a new project's stays open)
+    if "exposure" in keys and s.exposure_auto != OLDER:
+        keys = tuple(keys) + ("exposure_auto",)  # task 0855a: is the Exposure the app's own (a new project)
     if "background" in keys and s.is_property_set("water_edge"):
         keys = tuple(keys) + ("water_edge",)     # task 0864a: the same
     if "background" in keys and s.background == "QUAY" and s.env_look == "REAL":
@@ -730,6 +734,8 @@ def apply_settings_json(scene, text: str) -> None:
         data["weather"] = {"enabled": False}  # saved before Weather & time (task 0109): no weather
     if data.get("background") in OUTDOOR and "env_look" not in data:
         data["env_look"] = "PLAIN"           # saved before the real grounds, ship and quay (task 0638)
+    if "exposure" in data and "exposure_auto" not in data and s.exposure_auto != OLDER:
+        data["exposure_auto"] = OLDER        # saved in an older project (task 0855a): as it was seen there
     if data.get("background") in ("SEA", "DECK", "QUAY") and "water_edge" not in data:
         data["water_edge"] = False           # … before the wet edges (task 0864a): its picture stays
     live = s.live_update
@@ -818,7 +824,7 @@ def save_shot(scene, name: str, scheme: str = CURRENT, pose: str = CURRENT, visi
         shot.own_scheme.looks.clear()
         for g in s.groups:
             look = shot.own_scheme.looks.add()
-            look.group, look.material, look.color = g.name, g.material, g.color
+            look.group, look.material, look.color, look.key = g.name, g.material, g.color, g.mat_key
     if pose == CURRENT:
         capture_pose(scene, shot.own_pose)
     if visibility == CURRENT:
@@ -935,10 +941,9 @@ def apply_shot(scene, name: str, output: bool = True) -> list[str]:
     animation.clear_keys(scene)            # animation keys would override the scene's pose and visibility
     # looks
     if shot.scheme == CURRENT:
-        for look in shot.own_scheme.looks:
-            g = s.groups.get(look.group)
-            if g is not None:
-                g.material, g.color = look.material, look.color
+        from .props import held_looks
+        with held_looks():
+            L._scheme_looks(scene, s, shot.own_scheme)
         L.refresh_group_materials(scene)
     elif shot.scheme:
         if not L.apply_scheme(scene, shot.scheme):
@@ -975,6 +980,89 @@ def apply_shot(scene, name: str, output: bool = True) -> list[str]:
     s.bounds_valid = False
     remember_seen(scene)                            # (the scene's values: not the owner's own change, task 0160)
     return warnings
+
+
+# ---------------------------------------------------------------------------
+# a picture of a built film's frame (task 0952)
+# ---------------------------------------------------------------------------
+
+POSE_SAME = 1e-4             # rad, m: a joint or a place this near is the same (a film built again: the last digits differ)
+
+
+class _Rows(list):
+    """Stands in for a list of a pose or a visibility set, so what stands now is read by the same code that saves it."""
+
+    def add(self):
+        self.append(SimpleNamespace())
+        return self[-1]
+
+
+def _same_pose(scene, pose) -> bool:
+    """Do the parts stand as ``pose`` says?"""
+    now = SimpleNamespace(joints=_Rows(), places=_Rows())
+    capture_pose(scene, now)
+
+    def near(a, b):
+        return len(a) == len(b) and all(abs(x - y) <= POSE_SAME + 2e-6 * abs(y) for x, y in zip(a, b))
+    for mine, want in ((({v.joint: (v.value,) for v in now.joints}), {v.joint: (v.value,) for v in pose.joints}),
+                       ({p.uid: p.matrix for p in now.places}, {p.uid: tuple(p.matrix) for p in pose.places})):
+        if set(mine) != set(want) or not all(near(mine[k], want[k]) for k in want):
+            return False
+    return True
+
+
+def _put_the_rest(scene, shot) -> None:
+    """What the user changed since the picture was added is put back as it was then: looks, hidden parts, cuts, weather,
+    background and size. What is still the same is left alone – setting it would work the film's things out again."""
+    from . import section
+    from .props import held_looks
+    s = scene.fresing
+    changed = [k for k in shot.own_scheme.looks if (g := s.groups.get(k.group)) is not None
+               and (g.material, tuple(g.color), g.mat_key) != (k.material, tuple(k.color), k.key)]
+    if changed:
+        with held_looks():
+            logic._scheme_looks(scene, s, SimpleNamespace(looks=changed))
+        logic.refresh_group_materials(scene)
+    now = SimpleNamespace(hidden=_Rows())
+    capture_visibility(scene, now)
+    if {h.uid for h in now.hidden} != {h.uid for h in shot.own_visibility.hidden}:
+        apply_visibility_data(scene, shot.own_visibility)
+    if shot.cuts != section.capture(scene):
+        section.apply_saved(scene, shot.cuts)
+    for text, keys in ((shot.output, OUTPUT_KEYS), (shot.world, WORLD_KEYS)):
+        if text != settings_json(s, keys):
+            apply_settings_json(scene, text)
+
+
+def show_film_frame(scene, name: str, film: str, frame: int, say=None) -> bool:
+    """The hidden scene ``name`` that "Current view" stored at ``frame`` of the built animation ``film``: shown as that
+    film's own frame, with its keys. ``apply_shot`` takes the keys off, and what Build made then stands for the pose alone: a
+    cable in the ground, tracks, the ground dug so far, a load that swings. An animation taken off since is built again.
+    False: its parts do not stand as they did then (its steps were changed, or a part was moved by hand)."""
+    from . import animation
+    s = scene.fresing
+    there = s.animations.get(film)
+    again = there is not None and s.anim_baked != film       # (built, and not known by that name: it was renamed)
+    if again:
+        if say is not None:
+            say(f"Building '{film}' again for this picture")
+        animation.bake(scene, there)
+    elif not s.anim_baked:
+        return False
+    scene.frame_set(frame)
+    bpy.context.view_layer.update()
+    if not _same_pose(scene, s.shots[name].own_pose):
+        return False
+    _put_the_rest(scene, s.shots[name])
+    scene.frame_set(1)                                        # the film's floor: under the model as it starts (task 0060)
+    logic.update_bounds(scene)
+    scene.frame_set(frame)                                    # (a part shown again: its keys say whether it is there now)
+    shot = s.shots[name]
+    show_shot_view(scene, shot)
+    if shot.camera is not None and shot.camera.name in scene.objects:
+        scene.camera = shot.camera
+    s.active_shot = name
+    return True
 
 
 def remap_uids(scene, mapping: dict) -> None:

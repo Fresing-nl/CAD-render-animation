@@ -545,7 +545,7 @@ def items(kind: str) -> list:
     """Every item of ``kind`` from the sources listed now, Fresing first (``core.SOURCES``' order)."""
     out = []
     for key, _label in picker_sources():
-        if kind == "part" and key not in ("pack", "company", "department", "mine"):
+        if kind in ("part", "vehicle") and key not in ("pack", "company", "department", "mine"):
             continue                             # task 0859b/i: parts that resize are the app's own and the ones kept from them
         try:
             got = _SOURCE_HOOKS[key]["entries"](kind) or []
@@ -553,6 +553,8 @@ def items(kind: str) -> list:
             print(f"Fresing Render: the asset source {key} was not read:", exc)
             got = []
         out.extend(got)
+    if kind == "vehicle":                        # task 0883m: the user's own first
+        out.sort(key=lambda it: it.source == "pack")
     return out
 
 

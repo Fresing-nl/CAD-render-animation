@@ -1000,8 +1000,7 @@ class Stairs:
         if self.twin:
             o, flip, t = self.twin
             q = o.to(much, want).moved(np.diag([1, flip, 1]), t, node=p.node)
-            q.mat, q.lamp, q.zone = p.mat, p.lamp, p.zone
-            return q
+            return replace(p, V=q.V, T=q.T, N=q.N, uv=q.uv)
         if not self.got:
             key = np.round(p.V / 1e-6).astype(np.int64)
             _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
@@ -1030,8 +1029,7 @@ class Stairs:
     def shown(self, V, T):
         """The thinned triangles as a piece, its shine from the full shape."""
         p = self.p
-        q = part(p.name, p.mat, V, T, 35, p.node)
-        q.lamp, q.zone = p.lamp, p.zone
+        q = p.remeshed(V, T)
         if self.tree is None:                                                                   # (thinning keeps points where they were: each has its own shine)
             key = np.round(p.V / 1e-6).astype(np.int64)
             self.tree = {}
@@ -1047,15 +1045,17 @@ class Stairs:
         return q
 
 
-def fewer(parts, level="near", limit=0):
+def fewer(parts, level="near", limit=0, fine=(), quick=()):
     """The same van with at most ``limit`` triangles (0 = ``MOST``): small things left out, then every piece thinned until all are the same little bit off,
-    twice as much on what is no paint, four times inside or below (but the lining keeps clear of every recess). Outline, lamps and places stay."""
+    twice as much on what is no paint, four times inside or below (but the lining keeps clear of every recess). Outline, lamps and places stay.
+    ``fine`` = names that stay as exact as paint (a bus's large panes).
+    ``quick`` = (where it begins away from close, the least it grows each time): bigger strides, half the time, a few triangles fewer than it could have."""
     if level != "close":
         parts = [p for p in parts if p.lamp or not p.name.startswith(SMALL if level == "near" else SMALL + FAR) and not p.name.endswith((" RUBBER", " DOTS"))]
     limit = limit or MOST[level]
     if triangles(parts) <= limit:
         return parts
-    ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else .35 if p.name in ("SIDE PANEL", "BODY") and level == "near" else 1.5 if p.name == "ROOF" and level == "near" else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
+    ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else .35 if (p.name in ("SIDE PANEL", "BODY") or p.name in fine) and level == "near" else 1.5 if p.name == "ROOF" and level == "near" else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
     steps, kinds = [Stairs(p, .12 if (p.mat == "body" or "GUARD" in p.name) and level == "near" else .050, .77 if p.mat == "body" and level != "light" else -1.0, .012 if p.mat == "body" and level == "near" else 0) for p in parts], {}
     for q in steps:
         group = kinds.setdefault((q.p.name, len(q.p.T), len(q.p.V)), [])
@@ -1063,9 +1063,12 @@ def fewer(parts, level="near", limit=0):
             group.append(q)
     all_ = lambda e: [q.to(e * k) if k else q.p for q, k in zip(steps, ease)]                                   # noqa: E731
     e = {"close": 2.6e-7, "near": 6.5e-6}.get(level, 1.5e-5)                                        # begins where it is known to be too many still
+    least = 1.06 if level == "light" else 1.15
+    if quick and level != "close":
+        e, least = quick[0] * (1 if level == "near" else 4), quick[1]
     out = all_(e)
-    while triangles(out) > limit:
-        e *= min(2.0, max(1.06 if level == "light" else 1.15, (triangles(out) / limit) ** (1.1 if level == "light" else 2.5)))
+    while triangles(out) > limit and e < 1:                                                         # (what is kept whole may be more than the limit by itself)
+        e *= min(2.0, max(least, (triangles(out) / limit) ** (1.1 if level == "light" else 2.5)))
         out = all_(e)
     return out
 
@@ -1348,12 +1351,14 @@ class Van:
         out, S, B, near = self.out, s.S, s.B, self.near
         sx, sy = seats
         wx, wz, lean = wheel
-        c, d = math.cos(-lean), math.sin(-lean)
+        c, d = math.cos(lean), math.sin(lean)
         self.steer = ((wx, sy, wz), (-math.cos(lean), 0, math.sin(lean)))
         if not near:
             return
         h = float(B.side(np.array([wall]), np.array([1.2]))[0]) - .06
-        out += [rbox("FLOOR", "interior", (dash + .50 - wall, 2 * h - .1, .04), ((dash + .50 + wall) / 2, 0, floor), .005, 1)]
+        # Leave the front wheel houses open, including the swept corners at full lock.
+        side = [(wall, h - .05), (-.46, h - .05), (-.34, .54), (dash + .50, .54)]
+        out.append(plate("FLOOR", "interior", side + [(x, -y) for x, y in reversed(side)], TOP, floor - .02, floor + .02, .005))
         ys = np.linspace(-(h - .03), h - .03, 21)
         path = np.stack([dash - .10 * (ys / h) ** 2, ys, np.full(21, sill)], 1)
         sec = [(-.62, .02), (-.30, -.030), (-.05, -.045), (.05, -.035), (.075, .01), (.06, .10), (.02, .13), (.02, .33), (-.06, .46), (-.60, .46)]
@@ -1420,8 +1425,10 @@ class Van:
         e = floor - .13
         if tank:
             out.append(soft_box("FUEL TANK", "black", (.78, .52, .20), (-1.15, .34, floor - .13), taper=.05, r=.05))
+        # Cable equaliser clamped to the rear axle, with the inlet facing forward.
+        out.append(rbox("BRAKE EQUALISER", "steel", (.07, .13, .065), (-wb + .045, .30, z + .025), .005, 1))
         out += [rbox("ENGINE TRAY", "black", (.50, 1.10, .04), (.52, 0, .235), .015, 1),
-                rbox("ENGINE", "castiron", (.46, .58, .42), (.36, .02, .60), .05, 1), tube("HANDBRAKE HOSE", "black", [(-.8, .05, floor - .03), (-wb + .4, .08, floor - .04), (-wb + .06, .30, z + .06)], .008, 6, spline=4)]
+                rbox("ENGINE", "castiron", (.46, .58, .42), (.36, .02, .60), .05, 1), tube("HANDBRAKE HOSE", "black", [(-.8, .05, floor - .03), (-wb + .4, .08, floor - .04), (-wb + .08, .30, z + .03)], .008, 6, spline=4)]
         for x in np.arange(-.75, -wb + .55, -.62):
             out.append(rbox("CROSS MEMBER", "chassis", (.07, 2 * width - .50, .05), (x, 0, floor - .045), .010, 1))
 

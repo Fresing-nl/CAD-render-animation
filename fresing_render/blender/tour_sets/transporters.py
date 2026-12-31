@@ -12,7 +12,7 @@ FILMS = {"yard": ("transporter_corner", "Section round a corner", 0.0, (11.0, 7.
          "long": ("transporter_long", "Long tank round a corner", 90.0, (28.0, 16.0, 1.0), (82.0, -26.0, 36.0))}
 
 
-@tour_set("transporters", "Modular transporters at work", added="0.2.703", order=271)
+@tour_set("transporters", "Modular transporters at work", added="0.2.703", changed="0.2.737", order=271)
 def build_transporters(b: Build):
     from mathutils import Vector
 
@@ -41,6 +41,28 @@ def check_film(scene, what: str, up: float, went: float):
     return f"the load went {got['went']:.1f} m, stayed level to {got['lean']:.2f}°, wheels roll to {got['slide']:.2f}°"
 
 
+def check_long(scene):
+    """The same for the two under the tank, and that they go back in the end without coming nearer to each other."""
+    from mathutils import Vector
+
+    from .. import transporter as T
+    said = check_film(scene, "long", .14, 50.0)
+    one = next(it for it in T.items(scene) if it.name == "Front transporter")
+    two = next(it for it in T.items(scene) if it.with_ == one.name)
+    keep, ways, apart = scene.frame_current, [], []
+    for f in (scene.frame_end, scene.frame_end - 10 * scene.render.fps, 1):
+        scene.frame_set(f)
+        P = [(q.top.matrix_world @ Vector((*T.machine(q.top)[1].middle, 0.0))).xy for q in (one, two)]
+        ways.append(P[0])
+        apart.append((P[0] - P[1]).length)
+    scene.frame_set(scene.frame_end)
+    looks = one.top.matrix_world.to_3x3().col[0].xy.copy()
+    scene.frame_set(keep)
+    _check((ways[0] - ways[1]).dot(looks) < -1.0, "the two do not drive back at the end")
+    _check(max(apart) - min(apart) < .005, f"the two come {1000 * (max(apart) - min(apart)):.0f} mm nearer to each other")
+    return said + ", both back at the end"
+
+
 stop("transporter_corner", MOTION, "transporters", "A transporter rounds a corner",
      "Press Build & play. The transporter lowers its bed, drives under the red section on its yellow stands, lifts it 15 cm, takes it round "
      "the corner with every wheel pair steered to its own angle, sets it down on the stands there and drives out.",
@@ -53,6 +75,7 @@ stop("transporter_barge", MOTION, "transporters", "Over a ramp onto a barge",
      check=lambda scene: check_film(scene, "quay", -.2, 40.0), auto="clip", order=686)
 stop("transporter_long", MOTION, "transporters", "Two transporters under one tank",
      "Press Build & play. The front transporter lifts and leads, the rear one keeps its distance and follows on the same way; the tank lies on "
-     "both and turns with them round the corner.",
+     "both and turns with them round the corner. At the end they drive 14 m back: now the rear one leads and the front one follows, and the "
+     "tank stays level on both.",
      where=places.where("FRESING_PT_transporters"), animation=FILMS["long"][1], play=True, since="0.2.703",
-     check=lambda scene: check_film(scene, "long", .14, 50.0), auto="clip", order=687)
+     check=lambda scene: check_long(scene), auto="clip", order=687)

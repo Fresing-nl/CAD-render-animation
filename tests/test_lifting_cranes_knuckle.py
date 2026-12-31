@@ -43,3 +43,29 @@ def test_knuckle_crane_in_the_app(name, tmp_path):
     assert LR.rope_follows(r, work) <= 20.0
     assert LR.rope_follows(r, {**work, "Hoist": work.get("Hoist", 0.0) + 3000.0}) <= 20.0
     assert LR.pads_lowest_mm(r) <= 3.0
+    _check_knuckle_clearance(r)
+
+
+def _check_knuckle_clearance(r):
+    """1023h. Include the pin axes in the real rig, especially after slew.
+    Draft facets must leave room for the pins even on the largest crane."""
+    from mathutils.bvhtree import BVHTree
+
+    def surface(obj):
+        return BVHTree.FromPolygons([obj.matrix_world @ v.co for v in obj.data.vertices],
+                                    [t.vertices[:] for t in obj.data.loop_triangles], all_triangles=True)
+
+    for knuckle, slew in ((-50, 0), (-45.97, 77.49), (-5, -180), (40, 200)):
+        # Seed 10232 and both ends of the fold, in the app's joint units.
+        values = {"Main boom": 39.8, "Knuckle": knuckle, "Slew": slew, "Extension": 65.08,
+                  "Stabilisers": 12.04, "Legs": 114.97, "Hoist": 1906.81}
+        r.set(values)
+        barrel = surface(r.part("KNUCKLE CYLINDER BARREL"))
+        rod = surface(r.part("KNUCKLE CYLINDER ROD"))
+        assert not barrel.overlap(rod), values
+        for part in ("MAIN BOOM", "OUTER BOOM", "CYLINDER PIN"):
+            for obj in r.m.by_name[part]:
+                other = surface(obj)
+                assert not barrel.overlap(other), (part, values)
+                assert not rod.overlap(other), (part, values)
+        assert r.hook_world_mm() == pytest.approx(r.C.hook_point(r.layout, values), abs=1.0)

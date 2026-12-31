@@ -59,7 +59,9 @@ def test_steps_and_numbers(lift):
     assert titles[0] == "Pick" and "Slew" in titles and titles[-1] == "Lower", titles
     assert len(titles) == len(set(titles)) and not any("/" in t[-4:] for t in titles), titles   # 1/6 … 6/6: one step
     frames = [s.frame for s in st]
-    assert frames == sorted(frames) and frames[0] == float(sc.frame_start)
+    assert frames == sorted(frames)
+    from fresing_render.blender import lifting_landing                 # the Pick: where the load comes off the ground (0962)
+    assert frames[0] == (lifting_landing.span(sc, c)[0] or float(sc.frame_start))
     at, _keys, _f = LP.reader(sc, c)
     rig = BL.rig_of(c)
     ck = LP.checks(sc, c, ld, clearance=False)
@@ -71,7 +73,8 @@ def test_steps_and_numbers(lift):
         assert m["hook_height"] == pytest.approx(z, abs=1e-3)              # the crane stands on its ground
         assert m["tip_height"] > m["hook_height"] and m["tail_swing"] > 1.0
         assert m["spread_long"] > m["spread_trans"] > 3.0
-        forces = sorted(round(p.force) for p in Z.footprint(ck, vals))
+        step = LP.at_frame(sc, c, ld, ck, s.frame)
+        forces = sorted(round(p.force) for p in Z.footprint(step, vals))
         assert sorted(round(p["force_kN"] * 1000.0) for p in m["pads"]) == forces
         kinds = {g.kind for g in s.groups}
         assert {"carrier", "outrigger", "superstructure", "counterweight", "boom", "hook", "load"} <= kinds, kinds

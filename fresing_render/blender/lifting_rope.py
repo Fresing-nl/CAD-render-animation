@@ -9,7 +9,7 @@ sheaves (``core/lifting_reeve.path``) to the dead end. The app draws it itself:
   telescoping or slewing moves the hooked points: the falls get longer or shorter by themselves, in the view, in a
   Build, in renders and in the render queue – no Python runs per frame, and scripts may be off.
 * **The sheaves**: "FR head sheaves <crane>" (child of the hook swing's motion) and "FR block sheaves <crane>" (child
-  of the hoist's motion), one disc per sheave (4 + 4 on the AT-100).
+  of the hoist's motion), one disc per sheave (7 + 7 on the AT-100).
 * **The drum**: a joint "<crane> · Hoist drum" (moves nothing of the CAD model, sits on the slew) that follows the
   hoist by a table from ``core/spool.py``'s layers (``lifting_reeve.drum_table``): hook 1 m up = falls metres wound on.
   "FR drum <crane>" (barrel, flanges, spokes) turns with it; "FR drum rope <crane>" is the rope on it, its outside
@@ -18,6 +18,9 @@ sheaves (``core/lifting_reeve.path``) to the dead end. The app draws it itself:
 Task 0833e: a big crane's block hangs on **two ropes** ("FR rope <crane>" and "FR rope <crane> 2") from two winches on one
 shaft, so one drum joint turns both; a rope that runs over guide rollers on its way along the boom (the file's ``guides``) has
 a vertex group more for every joint such rollers ride on.
+
+Task 1023d: built-in wheel centres follow the joints. Geometry Nodes place the moving tangents and arcs
+between the winding layer and the first fall. The remaining falls stay on the head and block hooks.
 
 Task 0858d: the drum turns with **all the rope paid out**: the hoist's value, an A-frame's payout and what a winch at sea gives
 and takes (``follow_winch``: one driver that adds them up before the table). A drum that is a part of the crane's own model
@@ -129,7 +132,13 @@ def _tube_tree(name: str, radius: float):
     b = flex._Nodes(ng)
     gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
     curve = b.new("GeometryNodeMeshToCurve")
-    b.link(gin.outputs[0], curve.inputs["Mesh"])
+    # Hook weights and interpolation fields live on the centreline only.
+    # Do not copy each one eight times to the surface of the tube.
+    clear = b.new("GeometryNodeRemoveAttribute")
+    clear.inputs["Pattern Mode"].default_value = "Wildcard"
+    clear.inputs["Name"].default_value = "*"
+    b.link(gin.outputs[0], clear.inputs["Geometry"])
+    b.link(clear.outputs[0], curve.inputs["Mesh"])
     circle = b.new("GeometryNodeCurvePrimitiveCircle")
     circle.inputs["Resolution"].default_value = 8
     circle.inputs["Radius"].default_value = float(radius)
@@ -156,7 +165,11 @@ def _tube_tree(name: str, radius: float):
     b.link(keep.outputs[0], tube.inputs["Curve"])
     b.link(circle.outputs["Curve"], tube.inputs["Profile Curve"])
     tube.inputs["Fill Caps"].default_value = True
-    b.link(flex._slot(b, flex._shade(b, tube.outputs[0])), gout.inputs[0])
+    # Curve to Mesh already marks the two cap rims sharp. Smoothing
+    # the faces alone avoids recomputing every edge angle on every move.
+    smooth = b.new("GeometryNodeSetShadeSmooth", domain="FACE")
+    b.link(tube.outputs[0], smooth.inputs[0])
+    b.link(flex._slot(b, smooth.outputs[0]), gout.inputs[0])
     return ng
 
 
@@ -228,6 +241,12 @@ def _reeve(scene, crane) -> dict:
     falls = falls_of(data)
     rv = RV.from_data(sp, falls)
     unreeve(scene, crane, keep_cad=True)
+    # Installing the drum table clears the bake (joints.set_table).
+    # Do that before reading the wheel frames, so the hook inverses,
+    # drum and node offsets are all bound in the same pose.
+    from . import animation
+    if not joints.in_batch(scene) and animation.has_keys(scene):
+        animation.clear_keys(scene)
     lifting._update()
     vals = lifting.values(scene, crane)
     fr = _frames(scene, crane, rig, sp, vals)
@@ -244,11 +263,12 @@ def _reeve(scene, crane) -> dict:
     made = []
     # the rope – or two, task 0833e
     tube = _tube_tree("FR rope tube " + crane.name, rv.rope_d / 2.0 * s)
+    drums = _drum(scene, crane, rig, rv, D, s, targets["drum"], coll)
     n_pts = 0
     for k in range(rv.ropes):
-        pts = RV.path(rv, local(H, D[:3, 3]), local(D, H[:3, 3]), rope=k)
+        pts = RV.path(rv, local(H, D[:3, 3]), local(D, H[:3, 3]), rope=k, frames={key: m for key, (m, _) in fr.items()})
         n_pts += len(pts)
-        made.append(_draw_rope(ROPE + crane.name + (f" {k + 1}" if k else ""), pts, fr, targets, s, tube, coll))
+        made.append(_draw_rope(ROPE + crane.name + (f" {k + 1}" if k else ""), pts, fr, targets, s, tube, coll, rv, k, drums[-1]))
     # the sheaves: one disc per sheave, a little bigger than the rope's middle
     smat = _material("sheave")
     for key, M, prefix_ in (("head", H, HEAD), ("block", B, BLOCK)):
@@ -265,7 +285,7 @@ def _reeve(scene, crane) -> dict:
             _keep_on(ob, targets[key])
             made.append(ob)
     # the drum: a joint that turns with the hoist by a table, the barrel and the rope on it
-    made += _drum(scene, crane, rig, rv, D, s, targets["drum"], coll)
+    made += drums
     for ob in made:
         ob[TAG] = crane.name
         ob.hide_select = True
@@ -284,7 +304,133 @@ def _reeve(scene, crane) -> dict:
             "guessed": bool(sp.get("guessed"))}
 
 
-def _draw_rope(name: str, pts, fr: dict, targets: dict, s: float, tube, coll):
+def _tangents(rope, pts, fr, targets, rv, which, coil, s):
+    """Solve the common tangents after the hooks, before sweeping the tube.
+
+    Object transforms and winding radius are single values. Only the choice
+    of wheel and the interpolation along its arc are fields. No Python
+    handlers, driver expressions or per-frame mesh rebuilds are needed.
+    """
+    from . import flex
+    wheels = list(RV.lead_wheels(rv, which, rv.drum_r))
+    end = next(i for i, (k, _) in enumerate(pts) if k == "block")
+    slots = {key: i for i, (key, *_) in enumerate(wheels)}
+    ids = [slots[k] for k, _ in pts[:end]]
+    # Keep a fixed topology. First and last points are always the two contacts.
+    times = np.zeros(len(pts))
+    for k in range(1, len(wheels)):
+        first, count = ids.index(k), ids.count(k)
+        times[first:first+count] = np.linspace(0., 1., count)
+    for name, kind, values in (("fr_wheel", "INT", ids + [0] * (len(pts) - end)),
+                               ("fr_arc", "FLOAT", times)):
+        attr = rope.data.attributes.new(name, kind, "POINT")
+        attr.data.foreach_set("value", np.asarray(values, np.int32 if kind == "INT" else np.float32))
+
+    ng = bpy.data.node_groups.new("FR tangents " + rope.name, "GeometryNodeTree")
+    for io in ("INPUT", "OUTPUT"):
+        ng.interface.new_socket("Geometry", in_out=io, socket_type="NodeSocketGeometry")
+    b = flex._Nodes(ng)
+
+    def wire(value, socket):
+        if isinstance(value, bpy.types.NodeSocket):
+            b.link(value, socket)
+        else:
+            socket.default_value = value
+
+    def math_node(op, *args):
+        node = b.new("ShaderNodeMath", operation=op)
+        for arg, socket in zip(args, node.inputs):
+            wire(arg, socket)
+        return node.outputs[0]
+
+    def vec(op, a, other=None):
+        node = b.new("ShaderNodeVectorMath", operation=op)
+        wire(a, node.inputs[0])
+        if other is not None:
+            wire(other, node.inputs["Scale" if op == "SCALE" else 1])
+        return node.outputs["Value" if op in ("LENGTH", "DOT_PRODUCT") else "Vector"]
+
+    info = {}
+    for ob in {targets[key] for key, *_ in wheels} | {coil}:
+        node = b.new("GeometryNodeObjectInfo", transform_space="RELATIVE")
+        node.inputs["Object"].default_value = ob
+        info[ob] = node.outputs
+
+    def transform(key, direction=None):
+        ob = targets[key]
+        kind = "Direction" if direction is not None else "Point"
+        node = b.new("FunctionNodeTransform" + kind)
+        M = np.linalg.inv(np.array(ob.matrix_world)) @ fr[key][0]
+        node.inputs[0].default_value = M[:3, 3 if direction is None else direction]
+        b.link(info[ob]["Transform"], node.inputs["Transform"])
+        return node.outputs[0]
+
+    axis = vec("NORMALIZE", transform("head", 1))
+    plumb = vec("NORMALIZE", transform("head", 0))
+
+    def rotate(v, angle):
+        node = b.new("ShaderNodeVectorRotate", rotation_type="AXIS_ANGLE")
+        b.link(v, node.inputs["Vector"])
+        b.link(axis, node.inputs["Axis"])
+        b.link(angle, node.inputs["Angle"])
+        return node.outputs[0]
+
+    # The winding frame (X, Z, Y) is reflected. Blender decomposes the
+    # transform with signed scales. Its X magnitude is the outside radius.
+    split = b.new("ShaderNodeSeparateXYZ")
+    b.link(info[coil]["Scale"], split.inputs[0])
+    rd = math_node("MAXIMUM", (rv.drum_r + rv.rope_d/2) * s,
+                   math_node("SUBTRACT", math_node("ABSOLUTE", split.outputs[0]), rv.rope_d/2 * s))
+    centres = [transform(key) for key, *_ in wheels]
+    radii = [rd] + [r*s for _, r, _, _ in wheels[1:]]
+    normals = []
+    for i, (a, z) in enumerate(zip(centres, centres[1:])):
+        delta = vec("SUBTRACT", z, a)
+        if i and radii[i] == radii[i+1]:
+            normal = vec("NORMALIZE", vec("CROSS_PRODUCT", delta, axis))
+        else:
+            # In the wheel plane rotate the line of centres by acos((r1-r2)/distance).
+            diff = math_node("SUBTRACT", radii[i+1], radii[i])
+            angle = math_node("ARCCOSINE", math_node("DIVIDE", diff, vec("LENGTH", delta)))
+            normal = vec("SCALE", rotate(vec("NORMALIZE", delta), angle), -1.)
+        normals.append(normal)
+    # Interpolate by angle, taking the short arc across the atan2 seam.
+    normals.append(plumb)
+    start = [normals[0], *normals[:-1]]
+
+    def field(name, kind):
+        node = b.new("GeometryNodeInputNamedAttribute", data_type=kind)
+        node.inputs["Name"].default_value = name
+        return node.outputs["Attribute"]
+
+    wheel = field("fr_wheel", "INT")
+
+    def select(values, kind="VECTOR"):
+        node = b.new("GeometryNodeIndexSwitch", data_type=kind)
+        while len(node.index_switch_items) < len(values):
+            node.index_switch_items.new()
+        b.link(wheel, node.inputs[0])
+        for arg, socket in zip(values, list(node.inputs)[1:]):
+            wire(arg, socket)
+        return node.outputs[0]
+
+    a, z = select(start), select(normals)
+    sine = vec("DOT_PRODUCT", axis, vec("CROSS_PRODUCT", a, z))
+    sweep = math_node("ARCTAN2", sine, vec("DOT_PRODUCT", a, z))
+    angle = math_node("MULTIPLY", field("fr_arc", "FLOAT"), sweep)
+    offset = vec("SCALE", rotate(a, angle), select(radii, "FLOAT"))
+    lane = vec("SCALE", axis, select([y*s for _, _, y, _ in wheels], "FLOAT"))
+    pos = vec("ADD", select(centres), vec("ADD", offset, lane))
+    move = b.new("GeometryNodeSetPosition")
+    b.link(b.new("NodeGroupInput").outputs[0], move.inputs["Geometry"])
+    b.link(math_node("LESS_THAN", b.new("GeometryNodeInputIndex").outputs[0], end), move.inputs["Selection"])
+    b.link(pos, move.inputs["Position"])
+    b.link(move.outputs[0], b.new("NodeGroupOutput").inputs[0])
+    mod = rope.modifiers.new("FR rope tangents", "NODES")
+    mod.node_group = ng
+
+
+def _draw_rope(name: str, pts, fr: dict, targets: dict, s: float, tube, coll, rv, which, coil):
     """One rope's object: its line (``core/lifting_reeve.path``), a hook on every joint that carries points of it, the tube."""
     world = [fr[f][0] @ np.r_[p * s, 1.0] for f, p in pts]
     me = bpy.data.meshes.new(name)
@@ -312,6 +458,8 @@ def _draw_rope(name: str, pts, fr: dict, targets: dict, s: float, tube, coll):
         m.vertex_group = key
         m.falloff_type = "NONE"
         m.matrix_inverse = targets[key].matrix_world.inverted() @ rope.matrix_world
+    if rv.head_centre and rv.guides:
+        _tangents(rope, pts, fr, targets, rv, which, coil, s)
     gn = rope.modifiers.new("FR rope tube", "NODES")
     gn.node_group = tube
     return rope
@@ -552,26 +700,25 @@ def rope_objects(crane) -> list:
 
 
 def evaluated_points(scene, crane) -> np.ndarray:
-    """The rope's middle line as Blender has it now (world, m): the polyline after the hooks."""
-    ob = rope_object(crane)
-    dg = bpy.context.evaluated_depsgraph_get()
-    ev = ob.evaluated_get(dg)
-    # the hooks' result is the mesh before the tube: read it from a copy without the tube
-    keep = ob.modifiers["FR rope tube"].show_viewport
-    ob.modifiers["FR rope tube"].show_viewport = False
+    """The first rope's centreline on this crane, in world metres."""
+    return evaluated_line(rope_object(crane))
+
+
+def evaluated_line(ob) -> np.ndarray:
+    """Read one rope after hooks and moving tangents, before the tube is swept (world metres)."""
+    tube = ob.modifiers["FR rope tube"]
+    keep = tube.show_viewport
+    tube.show_viewport = False
     try:
         lifting._update()
         ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        me = ev.to_mesh()
-        co = np.zeros(len(me.vertices) * 3)
-        me.vertices.foreach_get("co", co)
-        ev.to_mesh_clear()
+        co = np.empty(len(ev.data.vertices) * 3, np.float32)
+        ev.data.vertices.foreach_get("co", co)
+        M = np.array(ev.matrix_world)
+        return co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
     finally:
-        ob.modifiers["FR rope tube"].show_viewport = keep
+        tube.show_viewport = keep
         lifting._update()
-    M = np.array(ob.matrix_world)
-    co = co.reshape(-1, 3)
-    return (M[:3, :3] @ co.T).T + M[:3, 3]
 
 
 def falls_drawn(scene, crane) -> int:

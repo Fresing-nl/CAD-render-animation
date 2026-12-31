@@ -13,7 +13,7 @@ click five parts; the app finds the rest, and you get four sliders.
 1. In 4 Motion > **Swashplates**, press **Swashplate…**. The [Set-up window](#setup-window) opens.
 2. **The five parts:** in the main window click the **housing** (what stands still under the rings) and press the blue button. Do the same with
    the **mast**, the **tilting ring** (the lower one), the **turning ring** (the upper one) and **one blade**. The button always names the part
-   it waits for. **The helicopter's front** says which way *forward* is.
+   it waits for. Under **The helicopter's front looks along**, choose the direction the helicopter faces.
 3. **What was found:** the ball the rings tilt on, the cylinders under them, the scissor links or the pin that keep the rings from turning, and
    every blade with its link. A line without a tick was not certain, and the line under it says why. The arrow shows it in the model. One is
    missing? Click its link, cylinder or scissor link and press **Add clicked**. **Moves along** says what goes with the mast, the rings and the

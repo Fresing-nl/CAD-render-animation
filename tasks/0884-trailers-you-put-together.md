@@ -295,6 +295,34 @@ As 0883l, **from what it is for:** about 25 uses with their kinds, lengths, axle
 
 Groups for a trailer: Kind · Length and bed · Axles and steering · Front · Things · Load · Paint · Condition. **Truck and trailer side by side as one combination:** add, swap or take off a trailer; what does not fit is grey with its sentence. The bend it needs is drawn from above in a small picture. Random for the truck, the trailer or both, with locks. **Save as mine** for a trailer or the whole combination, with loads and moves; Mine / Department / Company. Starter set: twenty from 0836d1 and ten combinations he approves.
 
+### Report (0884m, 29 Dec 2026)
+
+**What there is now**
+- **Truck and trailer on one page.** With a truck on it, **Add a trailer…** shows all twenty trailers. Each of the two has a row: its name (click = change that one), Random, a lock, Another…, take off. One large picture shows both; the box says how long they are together. The core and the files can hold a third vehicle; no trailer on offer can pull another one yet.
+- **What does not fit is grey, with its sentence**, both ways: a trailer behind this truck, and a choice on the trailer that would not go with the truck. Picked anyway, the truck gives way and says so (box → tractor, frame height, axles); the trailer moves its legs back or gets up to 0.5 m shorter rather than going away.
+- **The bend from above**, with the tightest circle, the road it takes and whether it goes round the legal ring (25 m across, 7.2 m of road; one semi-trailer by the king-pin rule of (EU) 1230/2012, **written from memory, not opened at the source**). It is a steady circle at 40° of steering, trailer axles that steer are counted as fixed.
+- **Random** for one or for both, always two that fit; locks are each vehicle's own. **Truck's paint on both**: one paint, one line from the bumper to the rear.
+- **Save as mine…**: the whole combination, or only the one that is changed; Mine / Department / Company as before.
+- **One click puts both down, coupled**, on wheels that turn. **Change…** from either of them: another trailer, none, or one more; one Ctrl+Z each. While something drives along a path only paint, dirt and lamps change, said in words.
+- **Groups of a trailer** as in the brief (Load and Front are groups of their own now).
+- **Starter set:** the twenty of 0836d1 are the pictures under Add a trailer… and Trailers > Designs already, so they are not listed twice; **ten combinations** under Ready-made and in the Assets window.
+
+Pictures: `tasks/0884/img/0884m-page.jpg`, `0884m-trailers.jpg`, `0884m-ten.jpg` (**the ten are for the owner to look at**: each is one entry in `data/ready_vehicles.json`, easy to change or take out).
+
+**Measured on the 4-core web machine**
+- another trailer in the large picture: 0.3 – 0.4 s when its shape is there; a combination at random: 0.02 s for one, 0.07 s for both; the bend 7 ms.
+- put down: about 1.7 s. **The first time a cab is coupled on a PC its shapes with turning wheels are made: about 33 s in the helper programs** (64 s in the app's test, with other tests running), with the progress in the bar at the bottom. Before that was prepared, the app stood still for 32 s: the old couple button of 0884c still does so at a cab's first time (open).
+
+**Tested:** `tests/test_vehicle_combination.py`, `tests/test_vehicle_trains.py`, one more in `test_vehicle_ahead.py`; real app `truckrow` (15 checks, among them both Ctrl+Z); PC check line, tour stop. Found while testing and mended: choosing 6 x 2 dropped the trailer for 1 cm too much length; Mine said 0 right after a combination was saved while the trailer was the one shown; a choice that is pictures on the truck and a number on the trailer broke the page; and the worst one, seen only in the PC check's picture: **a second pair in the project lost its wheels when its trailer was changed** – an older gap in `joints.py` (a part's own place was noted once per project), mended there with two tests.
+
+**Left open**
+- **Moves are not saved with it:** the ready moves are 0884j, not on `main` yet. What is open, tipped or loaded is saved.
+- "What is it for?" for trailers comes with 0884l; Random picks trailers without a use until then.
+- Coupling with the button of 0884c prepares nothing ahead (the 32 s above): a small follow-up, `when_ready(…, parts=True)` in `ops_vehicle_combos.py`.
+- Not looked at on the owner's PC.
+
+**Model:** Opus · Medium was right. No subagents. **Runs:** 2 full runs: the first red in 4 pieces, all from the new tour stop (its title too long, no scene named); the second green (that, and the wheels' repair); a third because `main` had changed `own.py` meanwhile (0974) and the train cannot settle code (one Windows piece of it re-run: Blender itself did not start on that machine).
+
 ## Smooth surfaces: what 0910 found here (26 Dec 2026)
 
 The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.

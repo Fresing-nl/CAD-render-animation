@@ -652,6 +652,41 @@ def test_the_round_part_templates():
     assert all(p.endswith(": pick the spot on the part.") for p in LS.problems(LS.template("2 round part")))
 
 
+@pytest.mark.parametrize("source", ["builtin", "project", "own"])
+def test_two_padeyes_take_two_drops_even_on_a_copy(source):
+    from fresing_render.core import lifting_own as LO
+
+    beam = LS.default_lookup("builtin:SB-10")
+    items = {LO.project_ref("Yard beam"): LO.project_copy(beam)["item"], "my/beam": beam}
+    lookup = LS.chain_lookup(items.get, LS.default_lookup)
+    ref = {"builtin": "builtin:SB-10", "project": LO.project_ref("Yard beam"), "own": "my/beam"}[source]
+    g = LS.beam_round_part_set(ref)
+    [sp] = _ids(g, "spreader")
+    drop = TD.decide(g, sp, "chain", lookup=lookup)
+    assert not drop.ok and "takes 2 below" in drop.message
+    assert TD.cap(g, sp, lookup=lookup) == 2
+    assert LS.problems(g, solving=False, lookup=lookup) == []
+    branch = TD.copy_branch(g, g.children(sp)[0])
+    decision, added = TD.paste_branch(g, branch, sp, lookup=lookup)
+    assert not decision.ok and added is None and len(g.outs(sp)) == 2
+
+    # A set already over capacity is caught by the same rule, even without a drop.
+    g.link(sp, g.add("chain"), 2)
+    assert any("takes 2 links below it, not 3" in p for p in LS.problems(g, solving=False, lookup=lookup))
+
+
+def test_own_spreader_with_a_free_third_padeye_takes_a_chain():
+    g = LS.beam_round_part_set("my/three")
+    [sp] = _ids(g, "spreader")
+    bottom = [[x, 0, 0] for x in (-2, 2, 0)]
+    lookup = {"my/three": {"rigging": {"bottom": bottom}}}.get
+    assert TD.cap(g, sp, lookup=lookup) == 3
+    drop = TD.decide(g, sp, "chain", lookup=lookup)
+    assert drop.ok and drop.how == "add"
+    TD.apply(g, drop, "chain")
+    assert not TD.decide(g, sp, "chain", lookup=lookup).ok
+
+
 def test_an_old_set_that_already_mixes_ends_can_still_be_edited():
     g = LS.round_part_set(1)
     p = g.add("lift_point", name="Z")

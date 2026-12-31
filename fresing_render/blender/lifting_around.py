@@ -67,7 +67,7 @@ def arrays(p) -> tuple:
 
 def counts(ob) -> bool:
     """An object the app made for itself ("FR …") that stands in the scene as a thing: part of the clearance."""
-    return any(ob.get(t) is not None for t in (ENV_TAG, "fr_prop", "fr_ws_part", "fr_terrain_tile", "fr_road",
+    return any(ob.get(t) is not None for t in (ENV_TAG, "fr_prop", "fr_ws_part", "fr_terrain_tile", "fr_road", "fr_extra",
                                                "fr_scatter_layer")) \
         or ob.get(build.PROP_KIND) == "part" or ob.get("fr_house") == "part" or ob.get("fr_weather") == "mast"
 

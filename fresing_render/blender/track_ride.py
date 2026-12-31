@@ -1113,9 +1113,9 @@ def _height(rig) -> float:
     return max((s["pivot"][2] for s in sp["sets"]), default=1.0)
 
 
-def ground_under(scene, rig, ground) -> T.Raster:
+def ground_under(scene, rig, ground, pressed: bool = True) -> T.Raster:
     """The ground as the core reads it: once per 10 cm, from a little over the machine's pivots; three times finer where it is
-    bent and round every small thing on it (task 0922a)."""
+    bent and round every small thing on it (task 0922a). ``pressed``: live ground as the tracks that press go into it."""
     small = _small(ground)
     for fn in GROUNDS:
         cast = fn(scene, rig)
@@ -1125,7 +1125,7 @@ def ground_under(scene, rig, ground) -> T.Raster:
     head = max(HEAD, min(0.3 * math.hypot(a, b), 3.0 * _height(rig))) + 0.5       # (a storey of the raster is 1 m: ± 0.5)
 
     from . import track_soil
-    soil = track_soil.pressed(scene, rig, spec(rig), getattr(ground, "ground", ground))
+    soil = track_soil.pressed(scene, rig, spec(rig), getattr(ground, "ground", ground), pressed)
 
     def cast(xy, z):
         h, who = ground.under(xy, z + head)
@@ -1150,6 +1150,13 @@ def ride_along(scene, rig, ground, xy, heading, z0) -> T.Ride:
     sp = spec(rig)
     drawn = track_chain.chains(scene, rig, sp)
     m = track_chain.give_to(S.machine(sp), drawn)
+    from . import track_soil
+    press = track_soil.presses(scene, sp)
+    if press is not None and any(map(any, press)) and not all(map(all, press)):          # (task 0934: only those ticked go in)
+        firm = ground_under(scene, rig, ground, pressed=False)
+        for s, on in zip(m.sets, press):
+            for t, p in zip(s.tracks, on):
+                t.ground = None if p else firm
     ride = T.ride(m, xy, heading, raster, z0)
     ride.over = (m, raster, drawn)                                # (what ``track_chain.bake`` lays the shoes on)
     STATS.update(casts=raster.casts, frames=len(xy))

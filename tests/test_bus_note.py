@@ -60,4 +60,5 @@ def test_the_last_example_runs():
 def test_the_table_of_limits_is_the_code_s():
     for word, kind in (("| front |", "front"), ("| rear |", "rear"), ("| a bay |", "side"), ("| a door |", "door"), ("| two seats |", "seat"), ("| a thing |", "thing")):
         row = [r for r in TEXT.splitlines() if r.startswith(word)][-1]
-        assert [int(c.replace(",", "")) for c in row.split("|")[2:6]] == [*F.BUDGET[kind], F.FAR[kind]]
+        assert [int(c.replace(",", "")) for c in row.split("|")[2:6]] == [*F.BUDGET[kind], F.FAR[kind]], \
+            f"'{kind}': the table in tasks/0888/BUS-API.md and BUDGET in core/vehicles/bus_frame.py differ; the note goes to main with its code"

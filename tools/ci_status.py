@@ -45,8 +45,8 @@ background let sessions end their turn while they held the version claim (0389 s
 Prints the mode of the run (full / docs / reuse, chosen by the precheck job, task 0036), each job with its
 time, the run's total, a flag for a job that took more than 1.5 x its planned minutes (task 0583a: the precheck's
 PLAN_MINUTES line; else its recorded time), and for a failed job
-the failing step, the error annotations and the last lines of its log. Exit code: 0 = all jobs passed, 1 = something failed, 2 = still running
-or no run found, 3 = this branch's task lost the version claim (task 0438). Uses the `gh` command (set up in the chats); only the GitHub API paths for runs,
+the failing step, the error annotations and the last lines of its log. Exit code: 0 = all jobs passed, 1 = something failed
+(--wait: or GitHub started no run in 5 minutes, task 0956), 2 = still running or no run found, 3 = this branch's task lost the version claim (task 0438). Uses the `gh` command (set up in the chats); only the GitHub API paths for runs,
 jobs, job logs and annotations are needed.
 """
 
@@ -58,12 +58,14 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
 from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
 REPO = os.environ.get("GITHUB_REPOSITORY") or _repo.REPO
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def _jobs(api, run_id, latest: bool = False) -> list:
@@ -161,6 +163,7 @@ def still_running_note() -> str:
             f"{WAIT_CALL_MIN:g} min). Do not end your turn while you hold the version claim (CLAUDE.md section 2).")
 
 
+NO_RUN_S = 5 * 60                                # task 0956: --wait says after this long that GitHub started no run
 TASK_LIST_GRACE = 90                             # s: --wait looks this long for a run before "task list only: no run"
 TIMES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci_times.json")
 LAYOUT_TIMES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci_layout_times.json")
@@ -264,6 +267,7 @@ def show(run, log_filter: str | None) -> int:
             if not log_filter:
                 lines = [ln for ln in _log(job["id"]).splitlines() if ln.strip()]
                 errors = [i for i, ln in enumerate(lines) if "##[error]" in ln]
+                errors = [i for i in errors if "has timed out after" not in lines[i]] or errors   # 0956: a checkout tried again
                 end = errors[0] + 1 if errors else len(lines)      # the lines that lead to the first error
                 tail = lines[max(0, end - 40):end]
                 print("         --- the log up to the first error ---")
@@ -326,13 +330,21 @@ def _log(job_id: int) -> str:
 HISTORY = 3                                       # runs whose file times are kept; the slowest of them balances the groups
 DURATION = re.compile(r"^\s*(?P<secs>\d+(?:\.\d+)?)s (?P<when>call|setup|teardown)\s+(?P<node>tests/\S+::\S+)\s*$")
 BIG_SECS = 20.0                                   # single pytest tests this long are kept (pytest_big: cutting a file)
+LOGGED = ("Linux - test suite", "Linux - real app", "Windows - install")      # the jobs whose logs hold recorded times
 LAYOUT_KINDS = ("real_app", "pcc_linux", "pcc_windows", "pytest_big")
 XDIST_ON = re.compile(r"^\s*XDIST: true\s*$", re.M)   # the env line of an xdist piece's pytest step
+WORKERS_LINE = re.compile(r"^\s*WORKERS: (\d+)\s*$", re.M)      # task 1004: how many files at a time
 
 
-def _one_core(secs: float) -> float:
+def workers_of(text: str) -> int:
+    """How many test files a pytest piece ran at a time, by the env lines of its log (before task 1004: 4 or 1)."""
+    m = WORKERS_LINE.search(text)
+    return int(m.group(1)) if m else 4 if XDIST_ON.search(text) else 1
+
+
+def _one_core(secs: float, workers: int) -> float:
     import ci_layout
-    return ci_layout.one_core(secs)
+    return ci_layout.one_core(secs, workers)
 
 
 def layout_times_of(jobs, log) -> dict:
@@ -341,11 +353,10 @@ def layout_times_of(jobs, log) -> dict:
     lines of BIG_SECS and more, call + setup of one test)."""
     out = {k: {} for k in LAYOUT_KINDS}
     for j in jobs:
-        if j.get("conclusion") != "success" or not j["name"].startswith(("Linux - test suite", "Linux - real app",
-                                                                        "Windows - install")):
+        if j.get("conclusion") != "success" or not j["name"].startswith(LOGGED):
             continue
         text = log(j["id"])
-        xd = XDIST_ON.search(text) is not None
+        n = workers_of(text)
         for line in text.splitlines():
             line = line.strip()
             if line.startswith("REALAPP_SECS "):
@@ -357,7 +368,7 @@ def layout_times_of(jobs, log) -> dict:
             elif (m := DURATION.match(line)) and m.group("when") != "teardown":
                 node = m.group("node")
                 secs = float(m.group("secs"))
-                out["pytest_big"][node] = round(out["pytest_big"].get(node, 0.0) + (_one_core(secs) if xd else secs), 1)
+                out["pytest_big"][node] = round(out["pytest_big"].get(node, 0.0) + _one_core(secs, n), 1)
     out["pytest_big"] = {k: v for k, v in out["pytest_big"].items() if v >= BIG_SECS}
     return out
 
@@ -412,6 +423,42 @@ def add_file_times(files: dict, got: dict) -> None:
         files[name] = round(files.get(name, 0.0) + secs, 1)
 
 
+FILE_ROW = re.compile(r"^(?:ok |RED) (tests/\S+) ([\d.]+) s, ([\d.]+) s of processor\s*$")
+
+
+def file_rows(text: str) -> tuple[dict, dict]:
+    """({file: seconds}, {file: seconds of processor}) of one suite job's log (task 1022): the lines of
+    ``test_reach.py each``, which hold the whole time of the file's process – pytest's own sums (``PYTEST_FILE_SECS``,
+    for older logs) leave out its start, 2 – 3 s for every file."""
+    wall, cpu = {}, {}
+    for line in text.splitlines():
+        if m := FILE_ROW.match(line):
+            add_file_times(wall, {m[1]: float(m[2])})
+            add_file_times(cpu, {m[1]: float(m[3])})
+    if not wall:
+        for line in text.splitlines():
+            if line.startswith("PYTEST_FILE_SECS "):
+                add_file_times(wall, json.loads(line[len("PYTEST_FILE_SECS "):]))
+    return wall, cpu
+
+
+def machine_speed(cpu: dict, known: dict) -> float:
+    """How much processor time this job's machine needed for one second of the usual (task 1022: 0.7 to 1.6 on GitHub's
+    machines – recorded as they were, a file that met a slow one was planned 1.5 x too long, one that met a fast one too
+    short, and three of those in one piece ran out of its time). 1.0 when the job has too little to compare."""
+    both = [(cpu[f], known[f]) for f in cpu if known.get(f, 0.0) >= 5.0]
+    if sum(k for _, k in both) < 30.0:
+        return 1.0
+    # the middle, weighted by the files' time: one file that really changed does not move it
+    both.sort(key=lambda b: b[0] / b[1])
+    half, run = sum(k for _, k in both) / 2, 0.0
+    for c, k in both:
+        run += k
+        if run >= half:
+            return min(3.0, max(0.33, c / k))
+    return 1.0
+
+
 def merge_file_times(times: dict, files: dict) -> None:
     """Add one run's seconds per test file. `pytest_history` keeps the last HISTORY values per file and
     `pytest_files` (what tools/ci_groups.py balances by) is the slowest of them, so one fast run (or a runner that
@@ -445,15 +492,24 @@ def record(run, fresh=()) -> int:
         m = _minutes(j.get("started_at"), j.get("completed_at"))
         if j.get("conclusion") == "success" and m is not None and m > 0.05:
             times.setdefault("jobs", {})[j["name"]] = round(m, 1)
-    files = {}
+    from concurrent.futures import ThreadPoolExecutor
+    want = [j["id"] for j in jobs if j.get("conclusion") == "success" and j["name"].startswith(LOGGED)]
+    with ThreadPoolExecutor(8) as ex:                      # ~160 logs: a minute instead of six
+        logs = dict(zip(want, ex.map(_log, want)))
+    files, cpus = {}, {}
+    speeds: list[float] = []
+    rows = {j["id"]: file_rows(logs[j["id"]]) for j in jobs if j["id"] in logs and j["name"].startswith("Linux - test suite")}
+    seen = [f for wall, _ in rows.values() for f in wall]
+    whole = {f: t for f, t in times.get("pytest_cpu", {}).items() if seen.count(f) == 1}       # not one cut over jobs
     for j in jobs:
         if j["name"].startswith("Linux - test suite") and j.get("conclusion") == "success":
-            text = _log(j["id"])
-            xd = XDIST_ON.search(text) is not None         # task 0583a: times under xdist -> one-core times
-            for line in text.splitlines():
-                if line.startswith("PYTEST_FILE_SECS "):
-                    got = json.loads(line[len("PYTEST_FILE_SECS "):])
-                    add_file_times(files, {k: _one_core(v) if xd else v for k, v in got.items()})
+            text = logs[j["id"]]
+            n = workers_of(text)                           # task 0583a: times under xdist -> one-core times
+            got, cpu = rows[j["id"]]
+            v = machine_speed(cpu, whole)
+            speeds.append(v)
+            add_file_times(files, {k: _one_core(t, n) / v for k, t in got.items()})
+            add_file_times(cpus, {k: t / v for k, t in cpu.items()})
             if j["name"].endswith("packaged self-test"):
                 steps = [s for s in j["steps"] if s["name"].startswith("Packaged self-test")]
                 m = _minutes(steps[0].get("started_at"), steps[0].get("completed_at")) if steps else None
@@ -464,7 +520,13 @@ def record(run, fresh=()) -> int:
     for key in forget(lt, times, fresh):
         print(f"Forgot the older times of {key}")
     merge_file_times(times, files)
-    layout = layout_times_of(jobs, _log)
+    for f, t in cpus.items():                              # the middle of what it was and what it is
+        have = times.setdefault("pytest_cpu", {})
+        have[f] = round((have[f] + t) / 2 if f in have and f not in (fresh or ()) else t, 1)
+    if speeds:
+        print(f"The machines of the suite's pieces took {min(speeds):.2f} to {max(speeds):.2f} times the usual processor "
+              "time: taken out of the files' times")
+    layout = layout_times_of(jobs, logs.__getitem__)
     merge_layout_times(lt, layout, ran_files=files)
     lt["recorded_from"] = f"run {run['id']} ({run['head_branch']} @ {run['head_sha'][:7]}, {run['created_at'][:10]})"
     with open(LAYOUT_TIMES, "w", encoding="utf-8") as fh:
@@ -477,6 +539,76 @@ def record(run, fresh=()) -> int:
         fh.write("\n")
     print(f"Recorded {len(jobs)} jobs and {len(files)} test files from run {run['id']} into {TIMES}")
     return 0
+
+
+def state_time(path: str, secs: float) -> None:
+    """Write the seconds a test file states until a run has recorded it: ``SECS = 40`` after the docstring of a pytest
+    file, ``"secs": 40`` in a real-app script's META."""
+    import ast
+    with open(path, encoding="utf-8", newline="") as fh:
+        text = fh.read()
+    n = max(1, int(-(-secs // 1)))
+    if os.path.basename(path).startswith("test_"):
+        import ci_groups
+        new, k = ci_groups.SECS_MARK.subn(lambda m: m[0].replace(m[1], str(n), 1), text)
+        if not k:
+            body = ast.parse(text).body
+            at = 0
+            for x in body:                                # after the docstring and "from __future__"
+                if (isinstance(x, ast.Expr) and isinstance(x.value, ast.Constant) or
+                        isinstance(x, ast.ImportFrom) and x.module == "__future__"):
+                    at = x.end_lineno
+                else:
+                    break
+            lines = text.splitlines(keepends=True)
+            new = "".join(lines[:at]) + ("\n" if at else "") + f"SECS = {n}      # until a run has recorded it (task 1022)\n" + \
+                "".join(lines[at:])
+    else:
+        new, k = re.subn(r'(?m)^(\s*)"secs": \d+,', rf'\g<1>"secs": {n},', text, count=1)
+        if not k:
+            new, k = re.subn(r'(?m)^(META = \{)(\s*)', rf'\g<1>\g<2>"secs": {n}, ', text, count=1)
+        if not k:
+            raise SystemExit(f"{path} has no META to write its seconds into")
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        fh.write(new)
+
+
+RUNNER_YARD = 0.10        # s: tests/steady.py's yardstick on the middle one of GitHub's machines (30 Dec 2026)
+
+
+def time_files(files) -> int:
+    """``--time``: each file run by itself, its seconds as GitHub's usual machine would take, written at its top."""
+    sys.path.insert(0, os.path.join(ROOT, "tests"))
+    import ci_layout
+    bad = 0
+    for f in files:
+        rel = os.path.relpath(os.path.abspath(f), ROOT).replace(os.sep, "/")
+        py = sys.executable
+        speed = float(subprocess.run([py, "-c", "import steady; print(steady.yard())"], cwd=os.path.join(ROOT, "tests"),
+                                     capture_output=True, text=True, check=True).stdout)
+        t0 = time.monotonic()
+        if rel.startswith("tests/"):
+            code = subprocess.run([py, "-m", "pytest", rel, "-q"], cwd=ROOT).returncode
+            secs = time.monotonic() - t0
+        else:
+            import ci_real_app
+            key = (ci_real_app.read_meta(os.path.join(ROOT, rel)) or {}).get("key", "")
+            home = os.path.expanduser("~")
+            r = subprocess.run([py, "tools/ci_real_app.py", "--only", key, "--blender", os.path.join(
+                home, "blender-5.2.3", "blender-5.2.3-linux-x64", "blender"), "--wheels", os.path.join(home, "linux-wheels"),
+                "--out", os.path.join(tempfile.gettempdir(), "fr_time_" + key)], cwd=ROOT, capture_output=True, text=True)
+            code, m = r.returncode, re.search(r"(?m)^REALAPP_SECS (\{.*\})", r.stdout)
+            secs = float(json.loads(m[1]).get(key, 0.0)) if m else 0.0
+        if code or not secs:
+            print(f"{rel}: not green here (exit code {code}) – no time written")
+            bad = 1
+            continue
+        secs *= max(1.0, RUNNER_YARD / speed)
+        state_time(os.path.join(ROOT, rel), secs)
+        most = 60 * ci_layout.TARGET_MIN / 2
+        print(f"{rel}: {secs:.0f} s on GitHub's usual machine, written at its top" + (
+            f" – long: cut it into files of under {most:.0f} s (CLAUDE.md, \"A long test file\")" if secs > most else ""))
+    return bad
 
 
 # ---------------------------------------------------------------------------------------------- the version claim
@@ -1288,6 +1420,8 @@ def main() -> int:
     ap.add_argument("--log", metavar="JOB_NAME_PART")
     ap.add_argument("--record", action="store_true", help="copy this green full run's times into tools/ci_times.json "
                     "and tools/ci_layout_times.json")
+    ap.add_argument("--time", nargs="+", metavar="FILE", help="task 1022: run these new test files (tests/test_x.py, "
+                    "tools/ui_test_x.py) here and write their seconds at their top, for the plan")
     ap.add_argument("--fresh", action="append", metavar="TEST",
                     help="with --record: forget the older times of this test file, single test, real-app test or "
                          "PC-check line first (one made shorter on purpose; repeat for several)")
@@ -1310,6 +1444,8 @@ def main() -> int:
                          "= still waiting, call again; exit 1 = out of the queue (red, or not green yet)")
     ap.add_argument("--why", help="with --unclaim: why the claim goes back unmerged (written in the queue's log)")
     args = ap.parse_args()
+    if args.time:
+        return time_files(args.time)
     if args.claim and args.when_free:
         return claim_when_free(args)
     if args.claim or args.unclaim or args.claimed or args.check:
@@ -1334,7 +1470,37 @@ def main() -> int:
     return wait(args)
 
 
+def on_github(sha: str) -> bool:
+    """Has GitHub this commit? (False only when it says no.)"""
+    try:
+        gh(f"repos/{REPO}/commits/{sha}")
+    except RuntimeError as exc:
+        return not any(w in str(exc) for w in ("404", "422", "Not Found", "No commit found"))
+    return True
+
+
+SKIP_WORDS = ("[skip ci]", "[ci skip]", "[no ci]", "[skip actions]", "[actions skip]")      # GitHub starts no run for these
+
+
+def no_run_note(sha: str, minutes: float) -> str:
+    """Task 0956: what --wait says when GitHub has started no run (seen 29 Dec 2026, task 0883m, dbf2a72a)."""
+    if not on_github(sha):
+        return f"No run for {sha[:8]}: this commit is not on GitHub – push it, then wait again."
+    subject = _git("log", "-1", "--format=%B", sha)
+    skip = next((w for w in SKIP_WORDS if w in subject), "")
+    if skip:
+        return f"No run for {sha[:8]}, and none will come: its commit message holds {skip}."
+    # an empty commit starts none either (tried 29 Dec 2026, d5116d2e0): paths-ignore skips a push that changes no file
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD")
+    return (f"NO RUN: GitHub has started no run for {sha[:8]} in {minutes:.0f} min; calling again does not help "
+            "(it lost the push, or the push brought only task-list files: those get none). An older commit's run does "
+            "not count for this one, and an empty commit starts none. Start a full run of the branch's newest commit "
+            "by hand, then wait again:\n"
+            f"  gh api -X POST repos/{REPO}/actions/workflows/{WORKFLOW}/dispatches -f ref={branch}")
+
+
 def wait(args) -> int:
+    asked = time.time()
     end = time.time() + 60 * (args.wait_min if args.wait_min is not None else WAIT_CALL_MIN)
     grace = time.time() + TASK_LIST_GRACE
     while True:
@@ -1349,6 +1515,9 @@ def wait(args) -> int:
                   "tests skip. The run of the commit before it counts.")
             return 0
         if run is None:
+            if args.wait and not args.run and time.time() - asked >= NO_RUN_S:
+                print(no_run_note(commit_of(args), (time.time() - asked) / 60))
+                return 1
             if args.wait and time.time() < end:
                 time.sleep(15)
                 continue

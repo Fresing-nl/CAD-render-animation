@@ -44,13 +44,16 @@ fn(id="scene.ship", order=1454, title="Ship: her paint and set-up, a company sch
    family="scene", panel="FRESING_PT_scene", button="fresing.ship_random", guide="ship-setup", tour=("ship_setup",),
    pccheck=("scene.ship_setup",), since="0.2.661")             # task 0837b
 fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
-   lesson="ws_quick:2", since="0.2.12")
+   lesson="ws_quick:2", since="0.2.12", changed="0.2.730")
+fn(id="scene.true_colours", order=1461, title="Use the new colours: paint comes out in its own CAD colour", short="True colours",
+   family="scene", panel="FRESING_PT_scene", prop="true_colours", guide="true-colours", tour=("true_colours",),
+   pccheck=("looks.true_colours",), since="0.2.730")             # task 0855a
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
    guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17", changed="0.2.344",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.vehicles", order=1472, title="Vehicles: vans, trucks and trailers chosen from pictures, or at random", short="Vehicles",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="add-vehicles", tour=("road_vehicles",),
-   pccheck=("scene.vehicles",), since="0.2.705", workspaces=("offshore", "product", "education", "lifting"),
+   pccheck=("scene.vehicles",), since="0.2.705", changed="0.2.713", workspaces=("offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "model a real-looking van or truck with its lamps, plates and lettering and stand it on the ground"))
 fn(id="scene.truck_doors", order=1473, title="Doors, windows and hatches where you want them in a truck's body", short="Truck doors",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="truck-doors", tour=("road_vehicles",),
@@ -58,6 +61,21 @@ fn(id="scene.truck_doors", order=1473, title="Doors, windows and hatches where y
 fn(id="scene.vehicles_many", order=1474, title="Many vehicles at once: on a road, in a queue, in parking bays, on the quay", short="Many vehicles",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_many", guide="many-vehicles", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.705", workspaces=("offshore", "product", "education", "lifting"))
+fn(id="scene.vehicles_own", order=1476, title="Save as mine: your own vehicles, for every project, your department or your company", short="Own vehicles",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_save", guide="own-vehicles", tour=("vehicle_own",),
+   pccheck=("scene.vehicles_own",), since="0.2.713", workspaces=("offshore", "product", "education", "lifting"))   # task 0883m
+fn(id="scene.vehicles_row", order=1477, title="Truck and trailer together: what fits, the bend it needs, one paint, saved as one", short="Truck + trailer",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_hang", guide="truck-and-trailer", tour=("vehicle_row",),
+   pccheck=("scene.vehicles_row",), since="0.2.728", workspaces=("offshore", "product", "education", "lifting"))   # task 0884m
+fn(id="scene.vehicles_full", order=1477.5, title="A truck in full detail: everything inside the cab, panels with both their sides", short="Full detail",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_quality", guide="full-detail", tour=("vehicle_full",),
+   pccheck=("scene.vehicles_full",), since="0.2.752", workspaces=("offshore", "product", "education", "lifting"))   # task 1017a
+fn(id="scene.vehicles_train", order=1478, title="Trains: put together, at random by use, ready ones, on the rails in one click; wagons in a yard", short="Trains",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_couple", guide="trains", tour=("vehicle_train",),
+   pccheck=("scene.vehicles_train",), since="0.2.742", workspaces=("offshore", "product", "education", "lifting"))   # task 0905g
+fn(id="scene.vehicles_paint", order=1475, title="Vehicle paint: ready paints, a drum's or a tail's own colour, your logo or name", short="Vehicle paint",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_paint", guide="vehicle-paint", tour=("road_vehicles",),
+   pccheck=("scene.vehicles",), since="0.2.711", workspaces=("offshore", "product", "education", "lifting"))             # task 0894b
 fn(id="scene.props_detail", order=1490, title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
@@ -151,6 +169,10 @@ fn(id="scene.beach", order=1505.5, title="Beach…: dunes, dry and wet beach, sa
    tour=("outdoor_beach",), pccheck=("maker.beach",), since="0.2.674", short="Beach",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 7200, "shape, paint and plant a beach by hand and lay the sea in it"))   # task 0873a
+fn(id="scene.beach_waves", order=1505.7, title="Waves on your beach: they break, run up and leave the ground wet",
+   family="scene", panel="FRESING_PT_scene", prop="type", guide="beach-waves",
+   tour=("beach_waves",), pccheck=("scene.beach_waves",), since="0.2.709", short="Waves on a beach",
+   workspaces=("offshore", "product", "education"))                                               # task 0842c
 fn(id="scene.terrain_brushes", order=1506, title="Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_brush", guide="terrain-brushes",
    since="0.2.474", changed="0.2.638", short="Shape the ground",
@@ -233,11 +255,52 @@ fn(id="scene.road_country", order=1516.95, title="Roads: how junctions look per 
    tour=("road_junctions",), pccheck=("scene.road_junctions",), since="0.2.653", short="Road country",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "look up a country's markings and signs, model and place them at every junction"))   # task 0629d
+fn(id="scene.interchange", order=1517.2, headline=True,
+   title="Roads: a motorway interchange, one of thirteen shapes, put down with two clicks, its bridges and slip roads with it",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.interchange_draw", guide="roads-interchanges",
+   tour=("road_interchange", "road_shapes"), pccheck=("scene.road_interchange", "scene.road_shapes"), since="0.2.729",
+   changed="0.2.745", short="Interchanges",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 28800, "lay out the slip roads, model the bridge, rails and lines and shape the banks into the ground"))
+fn(id="scene.interchange_fits", order=1517.25, title="Roads: What fits here - the interchanges for a place or two roads that cross, smallest first",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.interchange_fits", guide="roads-fits", tour=("road_shapes",),
+   pccheck=("scene.road_shapes",), since="0.2.745", short="What fits here", workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "work out by hand which shapes fit the angle, the height and the land"))      # task 0629f
+fn(id="scene.interchange_size", order=1517.35, title="Roads: an interchange larger or smaller, its heights, lanes and which road is on top",
+   family="scene", panel="FRESING_PT_maker_window", prop="interchange_size", guide="roads-size", tour=("road_shapes",),
+   pccheck=("scene.road_shapes",), since="0.2.745", short="Size and height",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "work out the bends, lengths and heights again and move every road"))      # task 0629f
+fn(id="scene.motorway", order=1517.4, title="Roads: a motorway, two lanes each way with hard shoulders and guard rails", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.road_draw", guide="roads-motorway", tour=("road_interchange",),
+   pccheck=("scene.road_interchange",), since="0.2.729", short="Motorway",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 5400, "model the carriageways, rails and lines and shape the ground to them"))
+fn(id="scene.road_bridge", order=1517.5, title="Roads: one road over another on a bridge, or a crossing made a bridge and back",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.road_bridge", guide="roads-bridges",
+   tour=("road_interchange",), pccheck=("scene.road_interchange",), since="0.2.729", short="Bridges",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "model a bridge with piers and railings and build the banks up to it"))      # task 0629e
 fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.site_add", guide="outdoor-buildings",
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
+fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made as ground, streets, water, plants and buildings",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.place_make", guide="real-place",
+   tour=("real_place",), pccheck=("maker.real_place", "maker.place_things"), since="0.2.747", changed="0.2.750", short="Real place",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 28800, "find heights and a map of the site, model the ground, streets and buildings from them"))  # task 0863c
+fn(id="scene.place_pieces", order=1519.5, title="A real place's bridges, tunnels, quays, fences, hedges and gardens, changed one by one",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.extra_change", guide="real-place-pieces",
+   tour=("real_place_pieces",), pccheck=("maker.place_pieces",), since="0.2.750", short="Place pieces",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "model the bridges, quay walls, fences and gardens of a site and fit them to its ground"))  # task 1015a
+fn(id="scene.far_land", order=1519.1, title="The far land: real hills, woods, fields, towns and sea behind a real place, to the horizon",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.place_far", guide="far-land",
+   tour=("real_place_far",), pccheck=("maker.real_place_far",), since="0.2.747", short="The far land",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "find heights and a photo of the land around, model hills to the horizon and join them to the ground"))  # task 0863d
 fn(id="scene.car_parks", order=1518.2, title="Car parks: bays, lanes, trees, lamps and barriers, multi-storeys with ramps, filled with vehicles",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.car_park_add", guide="car-parks",
    tour=("car_parks",), pccheck=("scene.car_parks",), since="0.2.686", short="Car parks",
@@ -248,6 +311,31 @@ fn(id="scene.slots_here", order=1518.3, title="Slots here: parking bays and lane
    tour=("car_parks",), pccheck=("scene.car_parks",), since="0.2.686", short="Slots here",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "draw bays and lanes on the surface round everything that stands on it"))  # task 0895c
+fn(id="scene.rail_tracks", order=1518.35, title="Railway tracks: drawn with clicks, 34 kinds, turnouts and crossings that fit, trams in a street",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.rail_draw", guide="railway-tracks",
+   tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway tracks",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "look up rails, sleepers and turnouts, model them and lay them along a curve on the ground"))  # task 0904c
+fn(id="scene.rail_turnouts", order=1518.355, title="Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick",
+   family="scene", panel="FRESING_PT_maker_window", prop="rail_row", guide="railway-turnouts",
+   tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway turnouts", changed="0.2.745",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "work out a turnout's bend, frog and long sleepers and model them where the tracks part"))  # task 0904c
+fn(id="scene.rail_yard", order=1518.36, title="Yard…: a ladder of railway tracks from one track, in two clicks",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.rail_yard", guide="railway-yard",
+   tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway yard",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "work out where each turnout of the ladder lies and lay every track"))  # task 0904c
+fn(id="scene.rail_works", order=1518.362, title="Railway bridges, tunnels, retaining walls, drains and stairs: put on a track with one click", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.rail_work_put", guide="railway-bridges",
+   tour=("rail_works",), pccheck=("scene.rail_works",), since="0.2.741", short="Railway bridges",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "model the bridge with its piers and railings, or the portal and the tube, and fit the ground to it"))  # task 0904g
+fn(id="scene.rail_hall", order=1518.364, title="Railway track in a hall or on a quay: inspection pit, wheelset stands, doors, a port crane's rails", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.rail_doors", guide="railway-hall",
+   tour=("rail_works",), pccheck=("scene.rail_works",), since="0.2.741", short="Track in a hall",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "cut the pit into the floor, model its walls, lamps and stairs, the wheels and the doors"))  # task 0904g
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
    tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.667", short="Plants and rocks",
@@ -258,6 +346,11 @@ fn(id="scene.plants_brush", order=1516, title="Plants and rocks step: add layers
    tour=("outdoor_plants_tab",), pccheck=("scene.plants_brush",), since="0.2.592", short="Plants brush",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "scatter trees and rocks by hand and move them one by one where they should stand"))  # task 0628c
+fn(id="scene.plants_region", order=1516.5, title="Plants of the world: Region and From a place… for the plant layers",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_region_place", guide="plants-region",
+   tour=("outdoor_region",), pccheck=("scene.plants_region",), since="0.2.750", short="Plant region",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "find which trees grow there, and model or download them for every layer"))  # task 0818d
 fn(id="scene.water_pond", order=1517, title="Water: draw a pond on the ground, its banks dug in", family="scene",
    panel="FRESING_PT_maker_window", button="fresing.water_draw", guide="water-pond", tour=("water_bodies",),
    pccheck=("scene.water",), since="0.2.619", short="Draw a pond",
@@ -272,6 +365,16 @@ fn(id="scene.water_lake", order=1517.6, title="Water: fill a hollow with a lake 
    panel="FRESING_PT_maker_window", button="fresing.water_draw", guide="water-lake", tour=("water_bodies",),
    since="0.2.619", short="Fill a lake", workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "fit a water surface into a hollow and trim its shore"))                # task 0631d
+fn(id="scene.falling_water", order=1517.7, title="Falling water: a waterfall, a weir or a rapid where a river drops",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.fall_kind", guide="water-falls", tour=("falling_water",),
+   pccheck=("scene.falling_water",), since="0.2.750", short="Waterfall, weir", headline=True,
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "model a rock ledge or a weir and simulate the water that falls over it"))   # task 0850b
+fn(id="scene.water_drop", order=1517.8, title="Water: make a drop in a river, as high as you like", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.fall_drop", guide="water-drop", tour=("falling_water",),
+   pccheck=("scene.falling_water",), since="0.2.750", short="Make a drop",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 900, "cut a step into the river's bed and level the water on both sides"))      # task 0850b
 fn(id="scene.water_shore", order=1517.9, title="Water: a wet edge on the ground round it, up the beach with a sea",
    family="scene", panel="FRESING_PT_maker_window", prop="water_level", guide="water-shore", tour=("water_edge",),
    pccheck=("scene.water",), since="0.2.619", short="Wet shore",

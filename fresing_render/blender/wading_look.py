@@ -84,6 +84,7 @@ def detach(mat) -> None:
 # ---------------------------------------------------------------------------------------------------- wet parts, sand
 
 WET = "FR wet"
+WET_VERSION = 2                  # of its nodes (2, task 0934: the mark belongs to the part, ``fr_wet_way``)
 WET_NODE = "fr_wet_node"
 WET_ON = "fr_wet_on"             # on a material: it has the node (``materials.build_nodes`` puts it back)
 REST = "fr_wet_rest"             # on a track link's mesh: where its points were made (its links go round; the sand stays on them)
@@ -93,13 +94,13 @@ INS = {"Colour": "Base Color", "Metallic": "Metallic", "Roughness": "Roughness",
 
 def wet_group():
     """Colour, metallic, roughness and coat in, the same out where the part is wet or sandy (numbers on the part)."""
-    ng = next((g for g in bpy.data.node_groups if g.library is None and g.get(TAG) == f"wet {VERSION}"), None)
+    ng = next((g for g in bpy.data.node_groups if g.library is None and g.get(TAG) == f"wet {WET_VERSION}"), None)
     if ng is not None:
         return ng
     from . import surroundings as S
-    from .wading_machine import FILM, HIGH, SAND
+    from .wading_machine import FILM, HIGH, SAND, WAY
     ng = live_made.made("node_groups", bpy.data.node_groups.new(WET, "ShaderNodeTree"))
-    ng[TAG] = f"wet {VERSION}"
+    ng[TAG] = f"wet {WET_VERSION}"
     for io in ("INPUT", "OUTPUT"):
         for name in INS:
             ng.interface.new_socket(name, in_out=io, socket_type="NodeSocketColor" if name == "Colour" else "NodeSocketFloat")
@@ -124,14 +125,16 @@ def wet_group():
     film, high, sand = own(FILM), own(HIGH), own(SAND)
     P = b.new("ShaderNodeNewGeometry").outputs["Position"]
     here = b.new("ShaderNodeTexCoord").outputs["Object"]
-    up = b.new("ShaderNodeVectorTransform", vector_type="VECTOR", convert_from="WORLD", convert_to="OBJECT")
-    up.inputs[0].default_value = (0.0, 0.0, 1.0)
-    up = b.vec("NORMALIZE", up.outputs[0])
-    over = b.math("SUBTRACT", b.vec("DOT_PRODUCT", here, up), high)                    # metres over the wet edge (own metres)
+    # the part's own places: a track's link is asked where it was made, its points run round the loop
+    rest = b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name=REST).outputs["Vector"]
+    made = b.math("GREATER_THAN", b.vec("LENGTH", rest), 1e-6)
+    mine = b.vec("ADD", b.vec("SCALE", rest, scale=made), b.vec("SCALE", here, scale=b.math("SUBTRACT", 1.0, made)))
+    way = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name=WAY).outputs["Vector"]
+    over = b.math("SUBTRACT", b.vec("DOT_PRODUCT", mine, way), high)                   # metres over the wet edge (own metres)
     flat = b.vec("MULTIPLY", P, (1.0, 1.0, 0.12))
     runs = noise(flat, 9.0, 3.0)                                                       # the edge runs down in tongues
     under = b.ramp(b.math("MULTIPLY_ADD", b.math("SUBTRACT", runs, 0.5), 0.5, over), -0.05, 0.03, 1.0, 0.0, smooth=True)
-    patchy = noise(here, 5.0, 4.0)                                                     # it dries in patches
+    patchy = noise(mine, 5.0, 4.0)                                                     # it dries in patches
     left = b.ramp(b.math("SUBTRACT", b.math("MULTIPLY", film, 1.25), patchy), 0.0, 0.3, smooth=True)
     left = b.math("MAXIMUM", left, b.math("GREATER_THAN", film, 0.97))
     wet = b.math("MULTIPLY", under, left)
@@ -147,11 +150,8 @@ def wet_group():
     rough = mix(b.math("MULTIPLY", wet, 0.85), rough0, 0.06)
     metal, coat = gin["Metallic"], b.math("MAXIMUM", gin["Coat"], b.math("MULTIPLY", wet, 0.5))
     # sand: caked in clods, thick where little rubs it off, thin on what looks up
-    rest = b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name=REST).outputs["Vector"]
-    made = b.math("GREATER_THAN", b.vec("LENGTH", rest), 1e-6)
     who = b.new("ShaderNodeObjectInfo").outputs["Random"]
-    q = b.vec("ADD", b.vec("ADD", b.vec("SCALE", rest, scale=made), b.vec("SCALE", here, scale=b.math("SUBTRACT", 1.0, made))),
-              b.vec("SCALE", (37.0, 17.0, 29.0), scale=who))
+    q = b.vec("ADD", mine, b.vec("SCALE", (37.0, 17.0, 29.0), scale=who))
     clod = b.math("ADD", b.math("MULTIPLY", noise(q, 7.0, 5.0), 0.65), b.math("MULTIPLY", noise(q, 45.0, 3.0), 0.35))
     cover = b.ramp(b.math("ADD", clod, b.math("MULTIPLY", sand, 0.62)), 0.70, 0.78, smooth=True)
     cover = b.math("MULTIPLY", cover, b.math("GREATER_THAN", sand, 0.001))
@@ -178,7 +178,10 @@ def wet_wire(mat) -> bool:
     if bsdf is None:
         return False
     mat[WET_ON] = True
-    if nt.nodes.get(WET_NODE) is not None:
+    n = nt.nodes.get(WET_NODE)
+    if n is not None:
+        if n.node_tree is None or n.node_tree.get(TAG) != f"wet {WET_VERSION}":          # (of a film built before)
+            n.node_tree = wet_group()
         return True
     n = nt.nodes.new("ShaderNodeGroup")
     n.node_tree = wet_group()
@@ -222,8 +225,7 @@ def wet_unwire_all() -> None:
         a = me.attributes.get(REST) if me.library is None else None
         if a is not None:
             me.attributes.remove(a)
-    ng = bpy.data.node_groups.get(WET)
-    if ng is not None and not ng.users:
+    for ng in [g for g in bpy.data.node_groups if g.library is None and str(g.get(TAG, "")).startswith("wet ") and not g.users]:
         bpy.data.node_groups.remove(ng)
 
 

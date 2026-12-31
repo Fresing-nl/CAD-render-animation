@@ -161,9 +161,9 @@ def _grounded(m: Machine, C, h, turn, ground, z0, afloat, fps) -> tuple:
 
 
 def ride(m: Machine, x, y, h, height, lean=(0.0, 0.0), most=0.0, ground=None, z0: float = 0.0, fps: float = 25.0, start=None, afloat=None, metres=None,
-         shared=None) -> Ride:
+         plane=None) -> Ride:
     """The bed's middle at ``x``, ``y`` looking to ``h`` at every frame; ``height``, ``lean``, ``most`` as for ``heavy_bed.level``. ``ground(points, from) ->
-    (heights, what)``. ``start`` = how the pairs stand at first (radians), ``shared`` as for ``level``."""
+    (heights, what)``. ``start`` = how the pairs stand at first (radians), ``plane`` = (z, a, b) a frame: the bed is held there (``heavy_pair.plane``)."""
     x, y, h = (np.asarray(v, float) for v in (x, y, h))
     n, k = len(x), len(m.places)
     ground = ground or flat(z0)
@@ -176,7 +176,8 @@ def ride(m: Machine, x, y, h, height, lean=(0.0, 0.0), most=0.0, ground=None, z0
         turn = H.late(w.turn, w.stretches, fps)
         C = H.axles(T, h, turn, off)
         g, tip, stands, blocked = _grounded(m, C, h, turn, ground, z0, afloat, fps)
-        bed = B.level(g, m.places, t.low, t.high, asked, lean, most, fps, m.numbers, metres, shared, say=False)
+        bed = B.on_plane(g, m.places, t.low, t.high, *plane) if plane is not None else \
+            B.level(g, m.places, t.low, t.high, asked, lean, most, fps, m.numbers, metres, say=False)
         pose = B.linkage(t, bed.pairs, m.drawn, m.pivots)
         was, off = off, pose["x"]
         if np.abs(off - was).max() < 1e-3:
@@ -184,8 +185,8 @@ def ride(m: Machine, x, y, h, height, lean=(0.0, 0.0), most=0.0, ground=None, z0
     if np.abs(off - was).max() > 1e-6:
         w = H.steer(x, y, h, m.places, off, m.sides, start, m.close, fps=fps)
         turn = H.late(w.turn, w.stretches, fps)
-    if bed.hangs.max() > .004:
-        bed = B.level(g, m.places, t.low, t.high, asked, lean, most, fps, m.numbers, metres, shared)
+    if plane is None and bed.hangs.max() > .004:
+        bed = B.level(g, m.places, t.low, t.high, asked, lean, most, fps, m.numbers, metres)
     lay = bed.a[:, None] * -np.sin(turn) + bed.b[:, None] * np.cos(turn)
     # (the shapes hang on the arm: what the arm turns the wheels do not roll)
     left, right = (v - (pose["arm"] - pose["arm"][:1]) for v in H.rolls(T, h, turn, off, m.wheel, t.r))

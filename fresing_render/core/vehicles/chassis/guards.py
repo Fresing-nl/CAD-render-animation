@@ -28,12 +28,26 @@ def path(r, z, top, s, y, a0, a1, n):
     return np.stack([r * np.cos(a), np.full(n, s * y), z + np.minimum(r * np.sin(a), top)], 1), np.stack([np.cos(a), 0 * a, np.sin(a)], 1)
 
 
-def guard(b, v):
-    c, near = b.v.close, b.near
+def sizes(v) -> tuple:
+    """(half its width, y of its middle, the round's radius)."""
     w = (2 * v.tyre_w + .03) / 2 + .015 if v.twin else max(.18, v.tyre_w / 2 + .035)
     y = v.track - (v.tyre_w / 2 + .015 if v.twin else 0)
-    w = min(w, 1.262 - y)
-    r, z = v.tyre_r + AIR, v.axle_z
+    return min(w, 1.262 - y), y, v.tyre_r + AIR
+
+
+def spots(v) -> list:
+    """Where the user's own logo goes: on the flap behind the wheel, seen from the rear."""
+    if v.steered and not v.twin:
+        return []
+    from ..spots import Spot
+    w, y, r = sizes(v)
+    z1, z0 = v.axle_z + .05, .28
+    return [Spot("flaps", (-r - .021 - (.02 if v.guards == "metal" else 0.0), s * y, (z0 + z1) / 2), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), 1.7 * w, .85 * (z1 - z0)) for s in (1, -1)]
+
+
+def guard(b, v):
+    c, near = b.v.close, b.near
+    (w, y, r), z = sizes(v), v.axle_z
     top = max(v.frame_z - z - .025, v.tyre_r + .022)                  # low bodies: flat on top, close over the tyre
     steer = v.steered and not v.twin
     if not near:

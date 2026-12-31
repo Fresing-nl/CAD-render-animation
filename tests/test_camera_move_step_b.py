@@ -465,3 +465,23 @@ def test_shake_speed_on_a_plain_step(scene):
     assert raw(scene) != was
     b.cam_shake_speed = 1.0
     assert raw(scene) == was
+
+
+def test_follow_warnings_belong_to_their_own_step(scene):
+    cameras.add_camera(scene, "ISO", name="Start")
+    a = film(scene)
+    turn_boom(scene, a, deg=35.0, seconds=3.0)
+    part = boom_end(scene)
+    ready(scene, a, "FOLLOW", part, start=0, seconds=3)
+    ready(scene, a, "FOLLOW", part, start=4, seconds=3)
+
+    def check():
+        built(scene, a)
+        assert "STILL" in dict(camera_moves.words(scene, a, a.blocks[2]))
+        assert "STILL" not in dict(camera_moves.words(scene, a, a.blocks[1]))
+
+    check()
+    root = build.model_roots(scene)[0]
+    path = os.path.join(HERE, "data", "test_crane_b.step")
+    assert bpy.ops.fresing.import_step(filepath=path, quality="draft", update_root=root.name) == {"FINISHED"}
+    check()

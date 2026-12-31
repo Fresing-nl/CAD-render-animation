@@ -1,0 +1,140 @@
+{
+  "id": "gb_byelaw",
+  "version": 1,
+  "name": "British brick terrace",
+  "about": "Paired front doors tight to the pavement, arched heads, pale sills and pots on a low slate ridge.",
+  "places": ["GB"],
+  "years": [1875, 1914],
+  "settings": ["town", "city", "port"],
+  "fits": {"row": 1},
+  "beside": ["gb_thirties"],
+  "never_beside": [],
+  "sources": [
+    "30 Dec 2026, tasks/1018/styles/p1.md. Dimensions, selection years, colours and chances are scene estimates unless noted.",
+    "Paired entries and turned brickwork, checked 31 Dec 2026 https://commons.wikimedia.org/wiki/File:Canterbury_8918c.JPG"
+  ],
+  "openings": {
+    "e": {
+      "kind": "window", "w": 1.65, "h": 1.6, "sill": 0.67, "depth": 0.11, "opens": "sash",
+      "leaves": 1, "frame": 0.06, "else": "W", "box": {"form": "cant", "d": 0.55, "roof": "pitched"}
+    },
+    "W": {
+      "kind": "window",
+      "w": 1.12,
+      "h": 1.6,
+      "sill": 0.67,
+      "depth": 0.11,
+      "opens": "sash",
+      "leaves": 1,
+      "bars_across": 1,
+      "head": "segment",
+      "lintel": "arch",
+      "ledge": "stone"
+    },
+    "n": {
+      "kind": "window",
+      "w": 0.84,
+      "h": 1.34,
+      "sill": 0.86,
+      "depth": 0.11,
+      "opens": "sash",
+      "leaves": 1,
+      "bars_across": 1,
+      "head": "segment",
+      "lintel": "arch",
+      "ledge": "stone",
+      "else": "W"
+    },
+    "D": {"w": 1, "h": 2.15, "panel": "panelled", "over": "fanlight", "depth": 0.2, "head": "segment", "lintel": "arch"}
+  },
+  "details": {"eaves": "gutter", "chimney_top": "pots", "ridge": "cap"},
+  "own": ["door"],
+  "colours": [
+    {
+      "share": 55,
+      "wall": "brick red",
+      "roof": "slate dark",
+      "flat": "bitumen dark",
+      "base": "brick dark",
+      "trim": "stone white",
+      "frame": "timber white",
+      "door": {"paint blue": 1, "paint green": 1},
+      "gutter": "iron black",
+      "rail": "steel black",
+      "chimney": "brick red"
+    },
+    {
+      "share": 25,
+      "wall": "brick brown",
+      "roof": "slate grey",
+      "flat": "bitumen dark",
+      "base": "brick dark",
+      "trim": "stone white",
+      "frame": "timber white",
+      "door": {"paint blue": 1, "paint green": 1},
+      "gutter": "iron black",
+      "rail": "steel black",
+      "chimney": "brick red"
+    },
+    {
+      "share": 20,
+      "wall": "render_smooth cream",
+      "roof": "slate dark",
+      "flat": "bitumen dark",
+      "base": "brick dark",
+      "trim": "stone white",
+      "frame": "timber white",
+      "door": {"paint blue": 1, "paint green": 1},
+      "gutter": "iron black",
+      "rail": "steel black",
+      "chimney": "brick red"
+    }
+  ],
+  "life": {"solar": 0.2, "awning": 0},
+  "all": {
+    "w": 4.5,
+    "d": 8,
+    "storeys": 2,
+    "ground_h": 2.85,
+    "h": 2.7,
+    "plinth": 0.15,
+    "bay": 1.95,
+    "margin": 0.3,
+    "roofs": {"gable": 1},
+    "ridge": {"along": 1},
+    "pitch": [34, 40],
+    "overhang": 0.1,
+    "verge": 0,
+    "parapet": 0.22,
+    "setback": [0, 0.5],
+    "fence": {"none": 1},
+    "alike": true,
+    "mirror": true,
+    "chimneys": {"chance": 1, "count": 1, "at": "shared", "w": 0.9, "d": 0.65, "above": 0.95},
+    "dormers": {"chance": 0.04, "face": "back", "bay": 0, "w": 1.25, "h": 1.2, "letter": "W"},
+    "rows": [
+      {"on": "main", "rows": "ground", "put": "W", "at": "every", "over": "*"},
+      {"on": "main", "rows": "ground", "put": "D", "at": "first", "over": "*"},
+      {"on": "side", "rows": "all", "put": "-", "at": "every", "over": "*"},
+      {"on": "side", "rows": "gable", "put": "-", "at": "every", "over": "*"},
+      {"on": "main", "rows": "upper", "put": "n", "at": "door", "over": "*"}
+    ],
+    "without": ["annex"],
+    "parts": [
+      {
+        "id": "return",
+        "side": "back",
+        "at": "front",
+        "w": 2.1,
+        "d": 3.2,
+        "storeys": 1,
+        "h": 2.7,
+        "roofs": {"mono": 1},
+        "pitch": 12,
+        "overhang": 0.08,
+        "rows": [{"on": "back", "rows": "ground", "put": "X", "at": "first", "over": "*"}]
+      }
+    ]
+  },
+  "kinds": {"row": {"group": [6, 14], "party": 2}}
+}

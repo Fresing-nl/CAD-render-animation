@@ -476,3 +476,48 @@ def test_the_click_child_measures_a_real_window(tmp_path):
     assert ans["objects"] >= 60 and ans["top"]["selected"] == 60 and ans["level 1"]["selected"] == 20
     for key in ("part", "level 1", "top"):
         assert ans[key]["redraw"] > 0 and ans[key]["undo"] >= 0 and ans[key]["update"] >= 0, key
+
+
+@pytest.mark.parametrize("kinds, expected", [
+    (["part", "assembly", "part"], 1),
+    (["other", "assembly", "assembly", "part"], 3),
+    (["assembly", "other", "part", "part"], 3),
+])
+def test_top_level_stops_when_it_cannot_be_a_wrapper(kinds, expected):
+    reads = []
+
+    class Child:
+        def __init__(self, kind):
+            self.kind = kind
+
+        def get(self, key):
+            assert key == build.PROP_KIND
+            reads.append(self.kind)
+            return self.kind
+
+    root = object()
+    children = [Child(k) for k in kinds]
+    from types import SimpleNamespace
+    t = SimpleNamespace(children=lambda ob: children if ob is root else [])
+    assert logic.top_level(root, t) is root
+    assert reads == kinds[:expected]
+
+
+def test_joint_centre_only_needs_a_tree_for_assemblies(tree, monkeypatch):
+    from fresing_render.blender import ops_motion
+    original = logic.Tree
+    made = []
+
+    def make():
+        made.append(original())
+        return made[-1]
+
+    monkeypatch.setattr(logic, "Tree", make)
+    tree["SKIN"].location.x = 2
+    bpy.context.view_layer.update()
+    assert tuple(ops_motion._centre_of([tree["SKIN"]])) == pytest.approx((2.05, 0.05, 0))
+    assert tuple(ops_motion._centre_of([tree["SKIN"], tree["NUT"]])) == pytest.approx((1.05, 0.05, 0))
+    assert not made
+    objs = [tree["ARM"], tree["COVER"], tree["PLATE"]]
+    assert tuple(ops_motion._centre_of(objs)) == pytest.approx((1.05, 0.05, 0))
+    assert len(made) == 1

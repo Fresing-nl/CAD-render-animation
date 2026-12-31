@@ -63,6 +63,15 @@ def music_length(anim) -> float:
     return _LENGTHS[key]
 
 
+def _music_span(anim, end: float) -> tuple[float, float]:
+    """The end of the video and the full track length, before the time line clips the bar."""
+    return end + (anim.fin_end_seconds if anim.fin_end_on else 0.0), music_length(anim)
+
+
+def _music_duration(start: float, last: float, length: float) -> float:
+    return max(0.0, min(last - start, length) if length else last - start)
+
+
 def _text(callout) -> str:
     return " ".join(callout.text.replace("\\n", " ").split()) or "Label"
 
@@ -113,10 +122,9 @@ def _bars(scene, anim, steps: list) -> tuple[list, list]:
                 add(LABEL, _text(c), b.start, max(b.end - b.start, 0.5), i)
     if _mp4(anim) and anim.music_on and video.music_path(anim):
         start = anim.music_start - lead_in(anim)
-        last = end + (anim.fin_end_seconds if anim.fin_end_on else 0.0)
-        long = music_length(anim)
-        if start < last:
-            add(MUSIC, "Music", start, min(last - start, long) if long else last - start)
+        duration = _music_duration(start, *_music_span(anim, end))
+        if duration:
+            add(MUSIC, "Music", start, duration)
     return out, what
 
 
@@ -286,6 +294,8 @@ class ExtraDrag(ops_anim_bars.KeyDrag):
         self.bars, self.rows, self.bar = steps, rows, placed.bar
         self.extras = list(bars(scene, a, steps))
         self.kind, self.which = what_is(scene, a, self.index)
+        if self.kind == MUSIC:
+            self.music = _music_span(a, animation.length_seconds(a))
         self.sign = self._sign(a)
         self.moved, self.copy = False, False
         self.ghost = self.result = self.scrub = None
@@ -331,6 +341,8 @@ class ExtraDrag(ops_anim_bars.KeyDrag):
                 want = b.start + length
             else:
                 start = want
+                if self.kind == MUSIC:
+                    length = _music_duration(start, *self.music)
         self.want = want
         now = core.replace(b, start=start, duration=length)
         self._show(now, want, words(a, now))
@@ -348,7 +360,8 @@ class ExtraDrag(ops_anim_bars.KeyDrag):
 
     def _show(self, now, at: float, text: str, ok: bool = True) -> None:
         self.ghost = anim_bars.Ghost(self.bars, self.index, at, text, ok, self.rows)
-        self.ghost.extras = [now if x.index == self.index else x for x in self.extras]
+        self.ghost.extras = [now if x.index == self.index else x for x in self.extras
+                             if x.index != self.index or now.duration > 0]
         self.now = now
 
     def said(self) -> str:

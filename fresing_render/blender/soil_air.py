@@ -119,6 +119,7 @@ class Dust:
     def __init__(self, scene, kind: str):
         from . import soil_draw as D
         self.kind, self.air, self.shown = kind, None, None
+        self.sea = None                  # (``wading.key``, the drawn sea, the ground under it)
         self.last = None
         c = D.home(scene)
         self.ob = next((o for o in c.objects if o.get(D.TAG) == ROLE), None)
@@ -157,6 +158,21 @@ class Dust:
         self.ob.scale = (1.0, 1.0, 1.0)
         self._show(False)
 
+    def surface(self, scene, run, air, k):
+        """f(x, y) -> the water's height there in picture ``k`` as the sea is drawn, waves too (the core's coordinates)."""
+        from . import maker_water, wading
+        if maker_water.sea_level(scene) is None:
+            return None
+        key = (wading.key(scene), air.water)
+        if self.sea is None or self.sea[0] != key:
+            self.sea = (key, wading.waves(scene))
+        waves, h, t = self.sea[1], run.shift(), wading.seconds(scene, scene.frame_start + k)
+
+        def at(x, y):
+            bed = run.undug(x.ravel(), y.ravel())
+            return air.water + waves.at(x.ravel() - h, y.ravel() - h, t, bed)[0].reshape(x.shape)
+        return at
+
     def draw(self, scene, run, k, whole: bool) -> None:
         """The dust of picture ``k`` into the volume."""
         from . import soil_draw as D
@@ -165,14 +181,18 @@ class Dust:
             if not self.ob.hide_render:
                 self.clear()
             return
-        if (k, whole) == self.last:
-            return
-        self.last = (k, whole)
-        cell = (CLOUD_CELL if air.water is not None and air.down > 0 else DUST_CELL) * (1.0 if whole else 2.0)
+        surface = self.surface(scene, run, air, k) if air.down > 0 else None
         cam = scene.camera.matrix_world.translation if scene.camera is not None else None
+        look = None if cam is None else (cam.x, cam.y)
+        now = (k, whole, look, self.sea[0] if surface is not None else None)
+        if now == self.last:
+            return
+        self.last = now
+        cell = (CLOUD_CELL if air.water is not None and air.down > 0 else DUST_CELL) * (1.0 if whole else 2.0)
         P = air.at(k)
-        got = A.box(P, cell, A.sees(s.dust), 3.0 / s.sight if s.sight > 0 else 0.0, None if cam is None else (cam.x, cam.y),
-                    A.MOST if whole else VIEW_MOST)
+        most = A.MOST if whole else VIEW_MOST
+        cell = A.cell_of(P, cell, look, most)
+        got = A.box(P, cell, A.sees(s.dust), 3.0 / s.sight if s.sight > 0 else 0.0, look, most, surface)
         self._show(True)
         if got is None:
             got = np.zeros((2, 2, 2), np.float32), np.zeros(3)

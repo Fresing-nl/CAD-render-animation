@@ -25,6 +25,7 @@ def _metric(decimals=None, unit="m", sign="."):
 # the choices of Settings > Units a length can be written in: name -> the choice
 CHOICES = {"metric": U.METRIC_CHOICE, "m, 0 decimals": _metric(0), "m, 1 decimal": _metric(1), "m, 2 decimals": _metric(2),
            "m, 3 decimals": _metric(3), "comma": _metric(1, sign=","), "mm": _metric(unit="mm"), "km": _metric(unit="km"),
+           "km, 0 decimals": _metric(0, "km"), "inches": _metric(unit="in"),
            "feet": FEET, "feet + inches": U.IMPERIAL_CHOICE,
            "feet + half inches": U.Choice(U.IMPERIAL.copy(fraction=2), decimal=".")}
 
@@ -84,8 +85,8 @@ def _kept_hangs():
 
 
 def sweep(seeds, choices) -> dict:
-    """{"off": sets off level, "offered": lengths offered, "bad": [(seed, choice, words, degrees)]}."""
-    got = {"off": 0, "offered": 0, "bad": []}
+    """Check both the lengths offered and the refusals, including whole-link chains."""
+    got = {"off": 0, "offered": 0, "none": 0, "links": 0, "bad": []}
     for seed in seeds:
         ends, pts = lift(seed)
         done, said_in = {}, {}
@@ -95,7 +96,19 @@ def sweep(seeds, choices) -> dict:
                     mx = hang(ends, pts)
                     if mx.tilt <= X.TILT_SAID or mx.problems:
                         break
-                    said_in[name] = X.tilt_words(mx)
+                    words = X.tilt_words(mx)
+                    assert ("would level it" in words) == bool(mx.levels), (seed, name, words)
+                    if not mx.levels:
+                        reason = "whole links" if mx.links else "no length"
+                        assert reason in words and not mx.said and not lengths_in(words, U.current()), (seed, name, words)
+                        got["links" if mx.links else "none"] += 1
+                    said_in[name] = words
+        # Whole kilometres try every metric step down to 1 mm. A working metric
+        # length must never turn into advice to move a sling in that setting.
+        if "km, 0 decimals" in said_in and "would level it" not in said_in["km, 0 decimals"]:
+            for name, words in said_in.items():
+                if CHOICES[name].unit("distance").key in ("mm", "m", "km"):
+                    assert "would level it" not in words, (seed, name, words, said_in["km, 0 decimals"])
         for name, words in said_in.items():
             got["off"] += name == choices[0]
             if "would level it" not in words:

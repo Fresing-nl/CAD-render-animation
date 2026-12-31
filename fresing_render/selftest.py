@@ -294,8 +294,13 @@ def main(report_path: str | None = None) -> bool:
         where = "GitHub" if source == "GitHub" else url
         if not bpy.app.online_access:
             return f"skipped: Blender's online access is off, so the app does not look for updates ({where})"
-        res = core.check(url, __version__, tuple(bpy.app.version), timeout=20)
+        if not url:                                 # task 0944: set by somebody, never replaced by GitHub
+            raise RuntimeError(f"{core.ADDRESS_UNREADABLE} ({source})")
+        res = core.check(url, __version__, tuple(bpy.app.version), timeout=20,
+                         allowed=lambda: bpy.app.online_access)
         state = res.get("state")
+        if state == "off":
+            return f"skipped: Blender's online access is off, so the app does not look for updates ({where})"
         if state == "error":
             if source == "GitHub" and "HTTP 404" in res.get("message", ""):
                 return "GitHub answers; no version published there yet"

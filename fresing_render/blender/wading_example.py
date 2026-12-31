@@ -1,6 +1,6 @@
-"""The example of a machine that drives from the beach into the sea and digs there (task 0874): the invented machine of
-test_wading.step (tools/make_test_wading.py) on 0873a's beach, set up as a user would. Shared by the test tour, the PC check, the
-tests, the guide's pictures and the clip."""
+"""The example of a machine that drives from the beach into the sea and digs there (task 0874): the plain box on two
+long tracks of test_sea_box.step (tools/make_test_sea_box.py) on 0873a's beach, set up as a user would. Shared by the test tour, the
+PC check, the tests and the guide's picture."""
 
 from __future__ import annotations
 
@@ -11,12 +11,13 @@ import numpy as np
 
 from . import build
 
-MODEL = "test_wading.step"
+MODEL = "test_sea_box.step"
 ANIMATION = "Into the sea"
 SPEED = 1.2                                  # m/s
-DOWN = -1.35                                 # m the tool goes down: its share stands 0.85 m in the ground
+SHARE_X = -5.2                               # m, as in the model's maker: the share behind the box
+DOWN = -1.35                                 # m the share goes down: it stands 0.85 m in the ground
 SECONDS = 20.0
-DIGS = 11.0                                  # s: the tool starts to go down
+DIGS = 11.0                                  # s: the share starts to go down
 SEA = 3.0                                    # Beaufort
 SETTINGS = {"along": 120.0, "sea": 90.0, "bars": 0, "slope": 12.0}
 
@@ -29,9 +30,9 @@ def named(scene, name: str):
 
 
 def set_up(scene, seconds: float = SECONDS, digs: bool = True, bft: float = SEA, water: bool = True, coast=None,
-           before: float = 0.36) -> dict:
-    """Beach, sea, machine, its drive (``before``: the share of its way on the dry side), the tool and the ticks. Nothing is
-    built. -> {"animation", "drive", "step", …}."""
+           before: float = 0.36, frame: str = "BOX LID", share: bool = True) -> dict:
+    """Beach, sea, machine, its drive (``before``: the share of its way on the dry side), the share and the ticks (``frame``, ``share``:
+    for a test's model with another frame and no share). Nothing is built. -> {"animation", "drive", "step", …}."""
     from mathutils import Matrix, Vector
 
     from ..core import coast as C
@@ -52,14 +53,13 @@ def set_up(scene, seconds: float = SECONDS, digs: bool = True, bft: float = SEA,
     place.move(scene, [root], Matrix.Rotation(0.5 * math.pi, 4, "Z"))              # its front to the sea
     ground_drag.drag_to(scene, [root], x, start, ground_drag.G.UPRIGHT)
     bpy.context.view_layer.update()
-    deck = named(scene, "HIGH DECK")
-    rig = TR.pick_frame(scene, [deck])
-    rig.name = "Wader"
+    rig = TR.pick_frame(scene, [named(scene, frame)])
+    rig.name = "Sea box"
     rig = TR.set_up(scene, rig)
-    share = named(scene, "SHARE")
-    m = named(scene, "TOOL.ASM").matrix_world
-    joints.create(scene, "SLIDE", [named(scene, "TOOL.ASM")], m @ Vector((-2.1, 0, 0.5)), (m.to_3x3() @ Vector((0, 0, 1))).normalized(),
-                  name="Tool")
+    if share:
+        m = named(scene, "SHARE.ASM").matrix_world
+        joints.create(scene, "SLIDE", [named(scene, "SHARE.ASM")], m @ Vector((SHARE_X, 0, 0.5)),
+                      (m.to_3x3() @ Vector((0, 0, 1))).normalized(), name="Share")
     item = drive.add(scene, rig.top, [(x, start), (x, start + way)])
     d = drive.read(item)
     d.preset = "Excavator"
@@ -67,12 +67,12 @@ def set_up(scene, seconds: float = SECONDS, digs: bool = True, bft: float = SEA,
     item.speed = SPEED
     a, b = drive.add_step(scene, item)
     a.name, a.tail, a.fps = ANIMATION, 0.0, "25"
-    if digs:
+    if digs and share:
         s.soil.kind, s.soil.falls, s.soil.falls_time = "WET", 25.0, 30.0       # (the sea works at the trench)
-        ops_soil.tick(scene, [share])
-        ops_soil.tick(scene, [o for o in scene.objects if o.get(build.PROP_NAME) == "TRACK SET.ASM"], press=True)
+        ops_soil.tick(scene, [named(scene, "SHARE")])
+        ops_soil.tick(scene, [o for o in scene.objects if o.get(build.PROP_NAME) == "TRACK.ASM"], press=True)
         k = a.blocks.add()
-        k.kind, k.joint, k.start, k.duration = "JOINT", "Tool", DIGS * seconds / SECONDS, 2.5
+        k.kind, k.joint, k.start, k.duration = "JOINT", "Share", DIGS * seconds / SECONDS, 2.5
         k.easing, k.use_from, k.to_dist = "SMOOTH", True, DOWN
     if water:
         moving_water.add(scene, [rig.top])

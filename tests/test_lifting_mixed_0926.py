@@ -18,6 +18,38 @@ from test_lifting_mixed import _end, _point
 def test_the_offered_lengths_level_the_load_as_they_read():
     got = S.sweep(range(0, 50), list(S.CHOICES))
     assert got["bad"] == [] and got["off"] >= 30 and got["offered"] >= 200, got
+    assert got["none"] > 0 and got["links"] > 0, got
+
+
+@pytest.mark.parametrize("name, extra", [("mm", 0), ("m, 0 decimals", 3), ("m, 2 decimals", 1), ("km", 3),
+                                         ("km, 0 decimals", 6), ("inches", 1), ("feet", 2),
+                                         ("feet + inches", 1), ("feet + half inches", 4)])
+def test_length_search_stops_at_the_first_step_of_a_millimetre_or_finer(name, extra):
+    with U.using(S.CHOICES[name]):
+        assert list(X._length_steps()) == list(range(extra + 1))
+
+
+def test_whole_kilometres_still_find_the_two_lengths_to_a_millimetre():
+    ends = [_end("A", -1.0, 3.4)]
+    pts = [_point("1", 1.2, 0.12, L=3.0, pitch=0.0), _point("2", 1.4, -0.12, L=2.7, pitch=0.0)]
+    with U.using(S.CHOICES["km, 0 decimals"]):
+        mx = S.hang(ends, pts)
+        words = X.tilt_words(mx)
+        said = S.lengths_in(words, U.current())
+        assert said == pytest.approx({"1": 2.025, "2": 2.146}), words
+        assert said == mx.levels
+        assert S.off_after(ends, pts, said) <= X.TILT_SAID
+
+
+def test_off_centre_point_alone_cannot_level_the_load():
+    # Without the second point across the beam, changing length cannot correct the sideways tilt.
+    ends = [_end("A", -1.0, 3.4)]
+    pts = [_point("1", 1.2, 0.12, L=3.0, pitch=0.0)]
+    for name in ("inches", "km, 0 decimals"):
+        with U.using(S.CHOICES[name]):
+            mx = S.hang(ends, pts)
+            assert not mx.problems and mx.tilt > X.TILT_SAID
+            assert not mx.levels and not mx.said and "no length" in X.tilt_words(mx)
 
 
 def test_the_reviews_case_is_said_with_the_decimals_it_needs():

@@ -8,12 +8,14 @@ container** (ribbed walls, door bars), **Euro pallet** (two layers of taped boxe
 (1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas) and **Tool trolley**. No
 brand names or logos anywhere.
 
-1. Click one: it stands next to the machine **on the camera's side**, on the floor, facing the camera, and is selected.
+1. Open **5 Scene & Render > Props for scale**. Click a prop button or **More…** to browse the library. When you add
+   a prop it stands next to the machine **on the camera's side**, on the floor, facing the camera, and is selected.
    When it would be cut off – or, next to a small product, fill the picture – the camera moves back until both fit (the
    person keeps its real size). Without a camera it stands in a row along the machine's right-hand side.
 2. Move it with the arrows in the view (or press G); R turns it, X deletes it. **Fit model in frame** (5 Scene &
    Render > Camera) counts the props that are shown.
-3. **Show props** hides or shows them all (a saved scene remembers it); **Remove all** takes them out of the project.
+3. Once you add a prop, **Show props** hides or shows them all (a saved scene remembers it). **Remove all** opens a
+   confirmation to take the props out of the project.
 
 <img class="shot" src="img/props_lineup.jpg" alt="Every prop and three people">
 
@@ -130,29 +132,123 @@ update's report: press **Place again** and click a flat face of its part.
 Vans, trucks and trailers that look real from close by, with lamps that work. The app makes them itself: legal lengths and heights, no badges, and
 number plates that exist nowhere.
 
-1. **Add vehicle…** opens a page. Pick the **type** on top, then a **design** from the pictures.
-2. Set its choices on the right: length, axles, what is on it, the paint, dirt and lamps. The large picture follows. A greyed choice does not fit with
-   the others – its tooltip says why. **Auto** lets the app work a number out.
-3. Or press **Random**, as often as you like. The small locks keep what must stay: lock the paint and Random only changes the rest.
+When you frame a close view, you can see the clearance above a van’s front tyres and the gap between a diesel forklift’s front guards and the fork bars. On a container wagon, look behind the wheels for the brake rods and their levers.
+
+1. **Add vehicle…** opens a page. Pick the **type** on top, then a **design** from the pictures – or one of the **Ready-made** ones.
+2. Set its choices on the right, group by group: cab, front, axles and length, what is on the frame, the body, crane, things, wheels, paint, condition.
+   Press the button of a choice and the left side shows **a picture of every option on your vehicle**; click one. The large picture follows. A greyed
+   choice does not fit with the others – its tooltip says why. **Auto** lets the app work a number out. On a truck you can also change single parts of
+   the front: bumper, headlamps, fog lamps, grilles, hatch, sun visor, mirrors, steps, wheel arch edges and air deflectors, each with its own colours.
+3. Or press **Random**, as often as you like. **What is it for?** and **Where?** make it a builder's truck, one for a port, one that fits in a town …
+   **Random: only …** in a group changes that group alone. The small locks keep what must stay. **Back** brings back the last ten steps.
 4. **Place it: click where it goes.** The vehicle hangs on the mouse and stands on the ground, leaning with a slope. **R** turns it 15° (Shift+R the
    other way); beside a road of the terrain it turns with the lane. Click puts it down, Esc stops.
 
-**The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
-a few minutes. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.
+<a id="vehicle-paint"></a>
+**Ready paints, your own name or logo.** A concrete mixer, the refuse trucks, tanks, sweeper, gritter and the like have more under **Paint**:
 
-<img class="shot" src="img/vehicles_page.jpg" alt="The page: type, a picture of every design, the choices">
+- **Ready paints** – cab, frame and body in colours that go together, each shown as a picture of your vehicle. Every colour can be changed after that.
+- Colours of their own for parts of the body: the drum, its second colour, the hopper and chute; the container, its frames, the tail. The mixer's
+  **Drum's paint** chooses the look: one colour, two colours, bands, rings, fields, a stripe that winds round, bare steel.
+- **Your logo or name** – type a name, or press **Logos…** and click the logo of a brand kit. **Stands on** says where: the sides, the doors, the rear, the
+  drum (it turns with it), the water tank, the mud flaps. Only places this vehicle has are shown: a water tank that stands upright at the side has none. When a
+  change takes the last place away, the logo goes to the drum or the sides, and the line under the picture says so.
+
+**Special trucks at work.** Many bodies – refuse, vacuum, sweeper, suction excavator, feed, gas – have **Stands** under **Body**: on the road, at work or emptied. Doors and lids open with
+their own choices. Two bodies work with the truck's own crane: **Glass and bottle banks** and **Refuse, with crane for underground containers**. Set **Crane** to a loader crane first, with
+its boom at work and turned to 0°, then **Stands** to emptying. When the hook hangs too low or beside the hopper, the line under the picture says which height or reach it needs.
+
+**The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
+a few minutes. The pictures of a van's choices also take a while the first time. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.
+
+<img class="shot" src="img/vehicles_page.jpg" alt="The page: type, a picture of every body on this truck, the choices">
+
+<a id="full-detail"></a>
+**A truck in full detail.** **Quality** on the page is at **Automatic**: each vehicle is drawn as finely as its size in the picture asks for. For the one truck the
+film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
+behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
+
+**Under the cab.** **Full detail** also shows the whole engine, fan and coolers. Return to **Automatic** to use the setting you kept under **Condition** → **Under the cab**.
+An older truck keeps its shape at Normal until you change how it is built.
+
+**Drive.** Choose the engine, gearbox and power take-off here. On a battery truck choose **Electric motors at the axle** under **Engine** to put the motors on the driven axles.
+For a central motor, choose the electric drive in the frame. Under **Axles and length**, choose which axles drive, the reduction and the springs for the front and rear.
+The shafts move with the axles. A driven front axle needs a higher frame so its differential clears the oil pan.
+
+**Cab parts.** On the long-distance and building-site cabs you can change the bumper, headlamps, grille, hatch, visor, mirrors, steps, wheel arches and air deflectors separately.
 
 <a id="truck-doors"></a>
 **Doors and windows in a truck's body.** On a box, a refrigerated or a furniture body open **Body** and press **Add…** beside **Doors and windows**: a
 hinged, double or sliding door, a roller shutter, a hatch, a flap, a window, a vent, a lamp, a ladder, an awning or a step. It takes a free place by itself. Then set
 its **Wall**, how far **From the front** it stands (in the rear and front wall: from the left), its size and how far it is **Open**; the X takes it out. Up to 16 in one body. What cannot stand there is refused, and the line
 under the picture says why. For things in the rear choose **Closed wall** at **Rear** first; for a window above the cab the body must be higher than the cab. **More of the body** has the lashing
-rails, lamps inside, a partition, a second floor and a roof that lets light in.
+rails, lamps inside, a partition, a second floor and a roof that lets light in. Inside lamps move clear of roof openings.
+With **Sheets between posts**, posts move clear of work lamps. If there is too little room, move a fitting or choose fewer posts.
 
-**Change it later:** click the vehicle and press **Change…**. It keeps its place, its direction and its lamps. **Another at random** changes it at once.
-With several selected, only what you choose on the page changes on each of them; tick **Each its own, at random** to make them all different.
-**Lamps** sets the lamps of everything selected. A truck with its trailer hung on stands on its axles, with joints: its paint, dirt and lamps can be
-changed, its shape cannot; Delete in the view removes it. Drag a vehicle over the ground as you drag a machine; **X** deletes it.
+**Paint.** The button beside **Scheme** shows your vehicle in every scheme: one colour, stripes, a swoosh to the rear, two colours that fade … Each
+colour can be typed as a RAL number or picked. Give it a **company name** that exists nowhere, or **your logo**: the logo of a brand kit, or a picture file,
+as large as you like. **Parts with a colour of their own** paints the frame, the wheels, the crane or
+the curtain differently. **Condition** goes from new to muddy.
+
+<a id="own-vehicles"></a>
+**Save as mine…** keeps the vehicle for every project: type a name and choose a place – yours, your department's or your company's. Its
+picture is made by itself. Your own ones are under **Mine** on the page, and first in the Assets window's tab **Vehicles**, where a click puts them on the
+mouse. The arrow beside a name copies, renames or deletes it, or shows its file: one small file (`.frvehicle`) that you can send to a colleague, who
+presses **Bring one in…**. **Your logo goes along in that file**; the line after saving says how large it is. At your colleague's it becomes a brand kit of
+that name, or "Sample (2)" when there is another logo called Sample. The app also says so when a logo could not come along, or when a newer Fresing Render
+saved the file. A vehicle you saved before this version has no logo in its file yet: take it, press **Save over**, then send it.
+
+If two files use the same name for different logos, **Save as mine…** copies the picture from the file you chose.
+Once you place the vehicle, its picture stays with it when you change the paint or body, even if the original file is gone.
+
+**Save over** changes the saved one; vehicles that already stand in a project stay as they are. After **Random** there is another vehicle on the page, so it is
+greyed; **Back** brings yours again. **Random: only mine** picks
+from what you saved, **half mine** every second time. This works for every type of vehicle.
+
+<a id="truck-and-trailer"></a>
+**Truck and trailer together.** With a truck on the page, press **Add a trailer…** in the box at the top and pick one of the pictures. What does not fit now is
+grey; hold the mouse over it for the reason. Pick it anyway and the truck gives way where it can – its box goes, for example – and a line says what changed.
+
+<img class="shot" src="img/vehicles_row.jpg" alt="The page with a truck and its trailer: a row for each, the bend from above, both in one picture">
+
+- **Which one do you change?** Click its name in the box: the choices and the paint below are then for that one.
+- **Another…** swaps the trailer, **X** takes it off.
+- **Random** beside a name makes only that one anew; **Random: truck and trailer** makes both, always two that fit. The lock beside a name keeps that one as it is.
+- **Truck's paint on both** lets the truck's paint run on over the trailer. Paint the trailer, and it has its own again.
+- **The bend** shows the tightest circle from above. The figures beside it show the road this pair needs inside a circle 25 m across.
+  If it needs more than 7.20 m, the trailer cuts into the island, even when the distance from the king pin to the axles meets the legal rule.
+- **Save as mine…** keeps both as one; **Only the one I change** saves the truck or the trailer alone. Under **Ready-made** stand ten combinations to start from.
+
+**Place it** puts both down with one click, coupled and on their wheels, ready to [drive along a path](#drive-path). To change it later, click either of them and press
+**Change…**. You can swap the trailer or take it off and keep the truck's tyre settings. If a part would go that a driver or a camera
+uses, read the warning before pressing **Change** again. When you couple two vehicles already in the scene, the same fifth-wheel load limit applies as on the page. While it drives along a path only its paint, dirt and lamps can be changed. The first time a design is
+coupled on your PC its shapes are made first, up to a minute; the bar at the bottom shows it.
+
+<a id="trains"></a>
+**Trains.** Pick the type **Trains** on top. The box at the top is the whole train, its front first, a line for each kind of vehicle.
+
+<img class="shot" src="img/vehicles_train.jpg" alt="The page with a goods train: its lines, the pictures of what can be coupled on, the choices of the wagon">
+
+- **Start** from a train under **Ready-made**, or choose under **What is it for?** – container, bulk, mixed goods, regional, intercity, work train and more – and press
+  **Random** as often as you like. A use that is greyed has no vehicles in this version yet.
+- **Click a line** to change it; the choices and the paint below are then for that one. **How many** makes the line longer or shorter; a train in one piece has buttons for its cars.
+- **Add behind it…** shows every locomotive, wagon and train. What is grey does not couple there; hold the mouse over it for the reason. **Designs** puts another in the place of the line.
+- The arrows turn a line round, **X** takes it out.
+- **Change all alike** gives your choice to every vehicle of that kind, and a paint to the whole train in one piece. **Only this one** and the arrows beside it step from wagon to wagon.
+- The words under the list say how long and heavy it is, how fast it may go and whether the locomotive can pull it.
+- **Save as mine…** keeps the whole train as one.
+
+**Place it** puts the whole train down with one click; the first vehicle hangs on the mouse. Near a [railway track](#railway-tracks) of the project it stands on the rails, also in a bend; **R** turns it round
+there. When the track is too short the line at the mouse says by how much. All of it is selected afterwards. To come back to it later, click one vehicle and press **Select the whole train**;
+**Change…** opens the whole train from any of its vehicles and keeps its front where it is. A wagon you move away is no longer part of it. A train does not drive along the tracks yet: that comes later.
+
+It looks right, but it is no design tool: sizes and weights are those of usual vehicles, and nobody has checked it against railway rules.
+
+**Change it later:** click the vehicle and press **Change…**. It keeps its place, its direction and its lamps; from here you can save it as yours too.
+**Another at random** changes it at once. With several selected, only what you choose on the page changes on each of them; **Give** gives them one whole
+group instead, for example all the paint, or everything. Tick **Each its own, at random** to make them all different.
+**Lamps** sets the lamps of everything selected. A vehicle that stands on its axles with joints but has no trailer keeps its shape: its paint, dirt and lamps can be
+changed; Delete in the view removes it. Drag a vehicle over the ground as you drag a machine; **X** deletes it.
 
 Vehicles in a project stay as they were made. When a newer version of the app has a better shape of that design, the button **Newest shape** appears.
 
@@ -162,16 +258,26 @@ Vehicles in a project stay as they were made. When a newer version of the app ha
 **Many at once…** puts a whole row of them down:
 
 - **Along a road** – on the lanes of the terrain's roads (Outdoor tab), driving the right way with their lamps on. You choose the distance between
-  them; heavy vehicles keep to the outer lane.
+  them. Heavy vehicles keep to the outer lane. On a motorway that’s the lane beside the hard shoulder in each direction, whether traffic drives on the left or the right.
 - **Queue at a gate** – choose how many, then click the gate and where the tail goes. On a road the queue follows its lane.
 - **In parking bays** – click both ends of a line; the bays lie beside it, square or slanting. Lamps off. What is wider than a bay stays out.
 - **On the quay** – along the back of the real quay (Background & surroundings > The real quay).
+- **Wagons in rows** – railway wagons, coupled in short groups, in rows beside each other: click both ends of the first row.
+- **Wagons on the tracks** – the same on the yard, port and factory tracks of your project, clear of the turnouts. Choose goods wagons, container wagons, or coaches and trains.
 
 Choose which types are among them and how they are painted: as on the road, all white, one colour, or your company's brand kit. Vans in such a row have
 four different bodies per design, so you wait for them only once; colours, number plates and dirt differ on each. For another body, change that van.
 
 Each set has its own box in the panel. **Shuffle** makes other vehicles on the same places, each time you press it; what you changed or moved yourself
-stays, and what you deleted stays away. **Settings…** changes the set.
+stays, and what you deleted stays away. A small change counts too: its lamps switched, a few millimetres aside, a slight turn. A vehicle that carries
+something of yours – a load, a machine, a lamp, a camera – stays as well. **Settings…** changes the set.
+
+**What you put on a vehicle is yours.** Change the vehicle and it stays on it, in the same place. A part you gave movement, such as a mixer's drum that turns, keeps
+it with another paint or shape. Has the new vehicle no such part, the app says so first and changes nothing; press **Change** again to go on.
+Remove the vehicle or its whole set and what you put on it stays where it stood; one line tells you what was let loose.
+A thing that also has a parent of its own keeps it and still follows it: the app then leaves a small empty, "… stand", where the vehicle held it. Keep that empty.
+The same goes for a thing with keys, or a camera, that follows a vehicle by one of Blender's own constraints (Copy Location, Track To …): the constraint stays and points
+at such a stand, so nothing jumps at any frame.
 
 **Change the quay's plain vehicles** appears when the real quay has its simple vans and flat-beds: it makes them vehicles of this page, on the same
 places. Tick **Plain vehicles** to have the simple ones back.

@@ -38,7 +38,7 @@ There are three ways in:
 
 - **Sliders**: **Height**, **Distance**, **How close**, **How high**, **How far**, **Lag**, **Turns sharp** and **Speed** are
   sliders: drag them, or double-click to type a number. The small arrow at the end of the row has the ready choices, such as Close,
-  Normal and Roomy; picking one sets the slider to it. **Person's eye** is under the arrow of **Height**: the camera then stands at 1.7 m.
+  Normal and Roomy; picking one sets the slider to it. For a move with **Height**, open that row’s arrow and pick **Person’s eye** for a camera 1.7 m above the ground.
 - **From side**: where the camera starts, seen from above (-90° = the front). Turn the view to where you want it to start
   and click the eye button. The arrow beside it goes back to the move's own side.
 - **A part** (Orbit, Loop, Push in, Pull out): select a part or a subassembly and click **Use selected**. The camera then goes round that part, or in on

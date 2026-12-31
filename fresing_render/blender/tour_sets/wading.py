@@ -1,6 +1,6 @@
 """Test tour set "wading": a machine that drives from the beach into the sea and digs there (task 0874) – its build and its stop.
 
-The invented machine of tools/make_test_wading.py on the app's own beach (``wading_example.set_up``, shared with the PC check's
+The plain box on two tracks of tools/make_test_sea_box.py on the app's own beach (``wading_example.set_up``, shared with the PC check's
 motion.wading)."""
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ ANIM = "Into the sea"
 SECONDS = 6.0
 
 
-@tour_set("wading", "Into the sea", "test_wading.step", added="0.2.698", order=268)
+@tour_set("wading", "Into the sea", "test_sea_box.step", added="0.2.698", changed="0.2.730", order=268)
 def build_wading(b: Build):
     from .. import wading_example as X
     got = X.set_up(b.scene, seconds=SECONDS, before=0.1)
@@ -41,10 +41,10 @@ def _check_wading(scene):
 
 
 stop("into_the_sea", MOTION, "wading", "From the beach into the sea",
-     "Press Build & play and wait until the bars are full. The machine drives from the wet sand into the sea and lowers its "
-     "tool. The tracks stay on the ground under water, small waves and foam run round them, the tool leaves a trench on the sea "
+     "Press Build & play and wait until the bars are full. A plain box on two tracks drives from the wet sand into the sea "
+     "and lowers the share behind it. The tracks stay on the ground under water, small waves and foam run round them, the share leaves a trench on the sea "
      "bed. What came under water is dark and shines, the tracks carry sand. In 4 Motion > Drive along a path, In the sea: the "
-     "line says how deep the water gets and how much room is left under the deck. Cut the sea open here shows the tracks and the "
-     "tool under water.",
+     "line says how deep the water gets and how much room is left under the box's lid. Cut the sea open here shows the tracks and the "
+     "share under water.",
      where=places.where("FRESING_PT_drive"), animation=ANIM, play=True, since="0.2.698", check=_check_wading,
      auto="clip", order=678)

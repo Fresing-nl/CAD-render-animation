@@ -225,6 +225,7 @@ class Hold:
         self.own = own                                                   # a kept part (``core/part_file.Kept``), or None
         self.name = own.name if own is not None else self.kind.label
         s = own.settings() if own is not None else s
+        self.chosen = set(s or {})                                      # choices the hole pattern must keep
         self.base = self.kind.settle(s or {}).s                          # as typed or as it starts; a spot changes a copy
         self.scene = scene.name
         self.turn = 0.0
@@ -246,7 +247,7 @@ class Hold:
     def aim(self, scene, dg, o, d, exact: bool = False) -> None:
         """The mouse's ray is (``o``, ``d``) now."""
         if not self.line:
-            self.spot = PP.under(scene, dg, o, d, self.kind.id, self.base, self.turn)
+            self.spot = PP.under(scene, dg, o, d, self.kind.id, self.base, self.turn, chosen=self.chosen)
             return
         self.next, self.next_on = self._point(scene, dg, o, d, exact)
         self._through()
@@ -308,15 +309,19 @@ class Hold:
         return self.spot is not None
 
     # -- the keys
-    def type(self, char: str) -> bool:
-        what = H.key(self.typing, char, self.lines)
+    def _command(self, what: str, char: str) -> None:
         if what == "turn":
             self.turn = (self.turn + (-15.0 if char == "R" else 15.0)) % 360.0
         elif what == "line":
             self.line, self.points, self.next, self.spot, self.length = not self.line, [], None, None, None
-        elif what == "text":
+
+    def type(self, char: str) -> bool:
+        what = H.key(self.typing, char, self.lines, self.kind.tries)
+        if what == "text":
             self.typing += char
             self.typed_at = time.perf_counter()
+        else:
+            self._command(what, char)
         return bool(what)
 
     def back(self) -> None:
@@ -335,25 +340,39 @@ class Hold:
             return False
         quiet = time.perf_counter() - self.typed_at
         if quiet > DONE:
+            if self._shortcut():
+                return self.take()
             self.typing = ""
             return True
-        if quiet < TYPED or self.typing == self.drawn:
+        if quiet < TYPED or self.typing == self.drawn or self._shortcut():
             return False
         was = self.typing
         self.take()
         self.typing = self.drawn = was
         return True
 
+    def _shortcut(self) -> str:
+        if len(self.typing) == 1:
+            what = H.key("", self.typing, self.lines)
+            if what in ("line", "turn"):
+                return what
+        return ""
+
     def take(self) -> bool:
-        """What was typed becomes its size. False = nothing was typed."""
+        """What was typed becomes its size. A lone shortcut still works on Enter, click or timeout."""
+        shortcut = self._shortcut()
         text, self.typing, self.drawn = self.typing.strip(), "", ""
+        if shortcut:
+            self._command(shortcut, text)
+            return True
         if not text:
             return False
         L = H.only_length(text) if self.line and self.points else None
         if L is not None:
             self.length, self.note = L * parts.MM, ""
             return True
-        t = H.read(self.kind, text, self.base)
+        options = {"chosen": self.chosen} if self.kind.id == "bolt_set" else {}
+        t = H.read(self.kind, text, self.base, **options)
         self.base, self.note, self.anyway = t.s, t.note, t.anyway
         return True
 

@@ -19,6 +19,7 @@ Read `SHIP-API.md` first, then `ship_parts/heavy_hull.py` and `heavy_house.py`. 
 - **Rails, ladders, doors, bollards of people's size, very many of them.** They are units: drawn once, they cost nothing. Whatever repeats (a drum with its rope) becomes a `Unit`.
 - **Wear by use**, not by noise: hard-edged squares where loads stood, more at one end; rust that runs from seams; clean plates between.
 - **No bare wall behind a wing or beside a boat:** galleries, brackets, stairs, pipes, a cable tray, lamps.
+- **What an independent look finds first** (0890d): a stern standing in the water with sharp corners; house and funnel as two loose towers; a door high up without a landing; windows at random on a new house; gear on the foredeck in one heap; a raised bow that ends in a cut.
 - **Dark behind every opening**: rooms behind windows (`steel_house.Walls` cuts them and puts the room there), pipes with a dark inside, louvres with depth.
 
 **The pieces to use again**: `steel_house.py` – `Walls` (windows, doors, louvres in one outline; `row(shut=…)` keeps windows clear of doors and boxes), `deck_plate`, `parapet`, `awning`, `stairs`, `pipes`, `cabinet`, `rooms_lit` (one lamp that lights the cabins from dusk). `heavy_hull.py` – `lettering` / `_name` (block letters that follow the side), `metres`, `decal`, `_anchors` with bolster, `_bulwark`, `_notches`. `heavy_gear.py` – `drum_winch`, `chain`, unit `rope_drum`.

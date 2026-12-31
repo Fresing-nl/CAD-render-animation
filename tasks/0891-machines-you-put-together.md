@@ -134,6 +134,62 @@ For each number: opened at the maker's (link), from a search only, or an estimat
 6. **Into the frame:** merge 0891a's branch (`claude/busy-hawking-o7mpj7`, or 0891h's when that is green); the forklift's pieces as modules by `MACHINE-API.md`, same `id`s. A test keeps the check's numbers.
 7. **Land the forklift alone:** `[full run]` green → report, queue when 0891a is on `main`. **Then** the telehandler, checked the same way before he sees it; it stops for his OK.
 
+## Report 0891b, part 1 and 2: the diesel forklift (26 Dec 2026)
+
+**What there is.** The 3.5 t diesel forklift with closed cab, drawn after a real one (Linde H35, own colour, name, badge, fins and lamps), with a smooth back; a check for smooth surfaces; the forklift as pieces of 0891a's frame.
+Page: `tasks/0891_page/b/index.html`. `offered=False`: **nothing shows in the app yet**, so no version, no What's new, no tour stop, no PC-check line, no guide text.
+
+- **The check, `tools/smooth_check.py`:** a list of places with size and piece, striped lights from all sides, a map grey with red. It finds nothing on a true cylinder, ball and ring, and it found the places the lead had named. The forklift at Close-up went from **439 places to 63**, small ones on dark parts and edges; Normal has 135. `tests/test_forklift_35.py` keeps these numbers.
+- **The cause of the bumps** was as the lead read it: the outline was made of flats of 9°, and every flat showed. The back is now one long curve whose bend changes evenly, one shoulder, one line over the fins, one wheel arch.
+- **Measured against the data sheet:** sizes within 5 mm, but the raised mast 52 mm lower. Outlines, largest distance: guard 14.6 mm, door 17.4, back of the counterweight 17.0, wheel arch 13.2, from above 17.9 (20 allowed). Windscreen 24 – 30 mm narrower (30 allowed).
+- **Triangles:** Close-up 195,522 (200,000 allowed), Normal 56,935 (60,000), Traffic under 6,000.
+- **In the frame:** `machine_parts/forklift_35.py`; other masts, a roof guard or half cab, gas or electric fit on it. How: `tasks/layout/0891b.md`.
+- **Two notes on `main`:** `tasks/0891/MACHINE-WAY.md` (how to draw a machine after a real one) and `tasks/0885/SMOOTH.md` (how to use the check).
+
+**Tested here (4-core web machine):** 664 tests of the vehicles, the frame and the check. **On GitHub:** full run 51878765167 green.
+
+**The independent check:** a subagent that had not built it looked at the third round and named ten faults (hoses ending in the air, torn mirrors, tyres like gear wheels …). All ten were mended; it has not looked again.
+
+**Left open**
+- The raised mast ends 52 mm lower than on the sheet; the sheet does not say where that comes from.
+- Axles are the frame's plain ones; rear lamps and beacon sit a few cm from the drawing.
+- `tests/test_library_keep.py::test_mine_has_the_two_folders` can fail by chance on a slow runner: `core/locations.Reach.state` waits only 50 ms for its helper thread. Not from this task and not changed here; a small task for the Library lane.
+- **The telehandler** (points 1 – 5 of the brief's second half) goes on as **0891b2** on the same branch and stops for the owner's OK.
+
+**Runs:** one full run. Its first go had one chance failure (above) and three pieces that GitHub stopped at 15 minutes while they were still fetching the code, before any test; the four were run again and passed. One earlier push with `[full run]` started nothing, because it changed only the task list.
+**Model:** Opus · High – right for the shapes; most time went into comparing with the real one and into the check.
+
+
+## Report 0891b2: the 4 t / 17 m telehandler (26 Dec 2026; the owner's OK 29 Dec: lands with the forklift, as 0891b)
+
+**Built:** `machine_looks/telehandler_site.py`, drawn after a real one (`tasks/0891/REF-telehandler.md`). Moves: boom up, four sections out, forks tilt, stabilisers down; cylinders and hoses follow. Page: `tasks/0891_page/b/index.html`.
+
+- **Sizes against the data sheet:** all within 4 mm, but the width with the stabilisers down 25 mm less. Lift height 16,704 mm (sheet 16,700). The reach fits when it is measured to the middle of a load, 0.6 m out on the forks; the sheet does not say to where it measures.
+- **Outlines, largest distance (20 mm asked):** nine of ten 13.8 – 19.8 mm; the folded stabiliser **22.5 mm** at one corner of its foot. Glass within 30 mm (the door's upper pane 29.5 narrower).
+- **A reading corrected:** the counterweight's first read point lay behind the tower's side plate, so inside the machine's outline, and gave 37.7 mm. The line now starts where the edge comes out (looked at on the drawing): 15.4 mm.
+- **Triangles:** Close-up 198,452 (200,000 allowed), Normal 59,892 (60,000), Traffic 5,970 (6,000).
+- **Smooth check:** 143 places at Close-up, 238 at Normal (the forklift: 63 at Close-up): most on seals, dark edges and inside; a few small ones at the counterweight, the tank and the engine box.
+- **The independent check** (a subagent that had not built it, after the third round) named 15 faults: hoses and a stay ending in the air, a gap behind the cab, arms running through the head, glitter at the glass … 14 mended, one left open (next line); it has not looked again.
+
+**Left open**
+- Nothing stops a pose that cannot be: with the boom fully down and fully out the forks go 1.04 m under the ground. Limits that depend on each other belong to 0891d.
+
+**Tested here (4-core web machine):** 40 tests – its own 14, the forklift's and the looks' 26 –, all passed.
+
+### Landing, 29 Dec 2026 (`tasks/answers/2026-12-29.md`, "Tenth part")
+
+- **The lift lugs (0976f), repeated and mended:** with the forks between 0 and 30 mm both lugs stood 15 – 17 mm in the outer rails and 18 – 20 mm in their tie. The outer rails now end 71 mm under the inner ones and the tie is notched there, so the lugs pass over them; the upper rollers went down with the rails. Test: `test_forklift_35.py::test_nothing_cuts_the_mast_in_the_first_of_its_lift` (five masts, 0 / 30 / 70 mm; three of the five failed before). The lowered mast is still 2.42 m high, measured at the inner rails now. The telehandler has no such place: nothing cuts at the first 2 % of its lift, reach and legs.
+- **`main` merged in:** 0915's files kept; from here only the finished look: `look` on a rig, a piece's own triangle limit, the forks as one more shape in 0891h's `forks.py` (the plain ones when they are spread or carry a load). `machine_kit.py`, `smooth_check.py` and `machine_sheet.py` on `main` were this branch's older ones (`8cba78504`); the newest are in.
+- **Found while merging:** from far away the raised mast was missing (0891h's forks no longer stood in for it): the inner rails and the two forks have their simple shape there now.
+- **Too many triangles with some tools:** 0891h's broom, bags on moving forks and others brought the forklift up to 62,780 at Normal (60,000 allowed). Counterweight 12,800 → 10,900, cab 12,700 → 9,000, body and wheels a little less. Its back stays as smooth: 19 places of the 32 its test allows (at 9,900 it was 35: do not go lower).
+- **A material was lost in the merge** (the red of belts and stripes): only putting the machine in a scene showed it. Back in `looks/machine_red.py`; both looks' tests now ask for every material.
+- **Telehandler:** three hoses inside the boom ran through the inner section when it is in; lifted. The three loops outside bent to a radius of 5 – 48 mm; they now leave their block sideways, 122 mm at the tightest at any lift (`test_the_hoses_to_the_boom_bend_like_hoses`). The page he OK'd shows the old loops.
+- **Tested here before the run:** the machines' tests (frame, joints, loads, stand, tools, pieces, note), `test_vehicle_found`, `test_train_note`, the forklift's and the looks' 31 and the telehandler's 15; all passed after the mending.
+- **Runs:** one full run for the landing (52606716328): green at the first go, 179 jobs passed and 8 skipped (release jobs and the like), 81 minutes from start to end with the wait for machines. Test files on GitHub: `test_forklift_35` 224 s, `test_telehandler_site` 184 s, `test_machine_looks` 158 s, `test_smooth_check` 9 s (`tools/ci_times.json` has estimates: 230, 110, 110, 45; to be recorded with the next change there).
+- **Queued with `--as-merged`:** the branch's own row 0891b2 (the telehandler) was taken out of `TASKS.md` on purpose; both machines land under the one row 0891b, and `main` has no row 0891b2.
+- **Model:** Opus · High, right for this kind of work.
+- **For 0891c:** `forks.py`, `machine_arm.py`, `machine_space.py` carry the same lines as on its branch, but for the plain forks when they carry a load. `forklift_35.py`: keep `main`'s limits (its 9,900 for the counterweight brings bumps back).
+
 # 0891c – g – All the kinds
 
 **Who:** one worker each · **Status:** his OK on b's forklift is there (25 Dec); start when b's part 2 has put `MACHINE-WAY.md` and `tasks/0885/SMOOTH.md` on `main` (d also after his OK on the telehandler), from b's branch · **every kind passes the smooth check before he sees it** · **Area:** own files in `machine_kinds/` and `machine_parts/`; `machine_kit.py` only by additions at the end
