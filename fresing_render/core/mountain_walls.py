@@ -247,7 +247,7 @@ def _wall_edits(edits, x, y):
     return np.where(out <= 0.0, 0.0, MS._blur(out, n))
 
 
-def _even(v, f, fine, rounds: int = 3):
+def _even(v, f, fine, rounds: int = 2):
     """Block edges without teeth: an edge runs across the mesh, so its points jump to and fro between two faces. Points whose
     sides are drawn out long go to the middle of their neighbours; flat faces stay as they are."""
     a = np.concatenate([f[:, 0], f[:, 1], f[:, 2]])
@@ -257,7 +257,7 @@ def _even(v, f, fine, rounds: int = 3):
     long_ = np.zeros(n)
     np.maximum.at(long_, a, d)
     np.maximum.at(long_, b, d)
-    w = MS.smooth(1.05, 1.9, long_ / fine(v))
+    w = MS.smooth(1.3, 2.4, long_ / fine(v))
     # (a point on the piece's own rim stays: it lies in the ground)
     key = np.minimum(a, b).astype(np.int64) * n + np.maximum(a, b)
     one, at, count = np.unique(key, return_index=True, return_counts=True)

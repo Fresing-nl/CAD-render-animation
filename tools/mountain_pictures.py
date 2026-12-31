@@ -669,13 +669,18 @@ def main() -> None:
     sc.collection.objects.link(so)
     if a.grey:
         mat = bpy.data.materials.new("grey")
-        mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.45, 0.45, 0.45, 1)
+        mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.20, 0.20, 0.20, 1)
         mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
         bpy.context.view_layer.material_override = mat
     else:
         os.makedirs(a.out, exist_ok=True)
         c = horizon(bpy, w, way, os.path.join(os.path.abspath(a.out), f"{a.kind}_{a.view}"))
         say("air", c.round(3))
+        if a.view == "air" and "plain" in bpy.data.materials:                   # the made-up land ends in the air, not on a floor with its shadow
+            t = bpy.data.materials["plain"].node_tree
+            e = t.nodes.new("ShaderNodeEmission")
+            e.inputs[0].default_value = (*(float(v) for v in c), 1)
+            t.links.new(e.outputs[0], next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
         haze(bpy, tuple(float(v) for v in c), {"desert_table": 30000.0, "tropical": 27000.0, "wooded_range": 13000.0, "volcano": 32000.0, "fjord_wall": 30000.0}.get(a.kind, 28000.0) * (1.6 if a.view in ("air", "ice") else 1.0),
              tuple(float(v) for v in c * (1.0 if a.view != "low" else 1.2)), sun)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
@@ -692,7 +697,9 @@ def main() -> None:
     r.resolution_x, r.resolution_y, r.resolution_percentage = a.width, int(a.width * 9 / 16), 100
     sc.view_settings.view_transform = "AgX"
     sc.view_settings.look = "AgX - Medium High Contrast"
-    sc.view_settings.exposure = {"desert_table": 0.05, "volcano": 0.75, "south_limestone": 0.05, "fjord_wall": 0.3, "british_hills": 0.25, "tropical": 0.75}.get(a.kind, 0.4) + (0.3 if a.view == "close" and a.kind != "desert_table" else 0.0) - (0.45 if a.view == "ice" else 0.0)
+    sc.view_settings.exposure = {"desert_table": 0.05, "volcano": 0.75, "south_limestone": 0.05, "fjord_wall": 0.3, "british_hills": 0.25, "tropical": 0.75}.get(a.kind, 0.4) + (0.3 if a.view == "close" and a.kind != "desert_table" else 0.0) - (0.45 if a.view == "ice" else 0.0) + ({"south_limestone": 1.3, "tropical": 1.1, "desert_table": 0.0, "volcano": 0.2}.get(a.kind, 0.7) if a.view == "low" else 0.0)
+    if a.grey:
+        sc.view_settings.exposure = 0.1
     r.image_settings.file_format, r.image_settings.quality = "JPEG", 90
     os.makedirs(a.out, exist_ok=True)
     name = a.name or f"{a.kind}_{a.view}" + ("_grey" if a.grey else "") + ("_plain" if a.plain else "")

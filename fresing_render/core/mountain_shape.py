@@ -641,7 +641,7 @@ class Shape:
                 seen = smooth(1.8, 3.6, j / np.maximum(size, 0.01))
                 if not seen.any():
                     break
-                v, c = _blocks(q2, j, k.upright, k.tilt, self.seed + 90 + o, np.maximum(3.0 * size, 0.03) / j)     # (narrower than the mesh = a comb of teeth)
+                v, c = _blocks(q2, j, k.upright, k.tilt, self.seed + 90 + o, np.maximum(1.8 * size, 0.025) / j)     # (narrower than the mesh = a comb of teeth)
                 g = wt * seen * (1.0 - 0.75 * k.smooth * (o > 0)) * (1.0 if o < 3 else 0.7)
                 c = c * seen
                 out = out + g * v
