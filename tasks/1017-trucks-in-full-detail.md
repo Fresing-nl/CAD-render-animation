@@ -330,3 +330,49 @@ The final push requests one [full run](https://github.com/Fresing-nl/CAD-render-
 **Guide text for the existing Full detail section** — In a sleeper choose **Inside the cab** and pick **Work truck**, **Comfort** or **Show truck** for each piece. Then choose its **Trim colour**. Under **Curtains and blinds**, choose **Drawn** to screen the bed or **Tied back** to see it through the door. The [illustrated guide](1017_page/b3/README.md#try-it-in-the-truck-maker) and [What's new](../changes/1017b3.md) are on this branch. The shared guide section is left for the lead when combining the cab parts.
 
 **Handoff** — Requested model and effort were GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex and does not expose a more precise picker label or effort. High was appropriate for the geometry and motion checks. One final push requests `[full run]`. Git access here does not expose the Actions result. No queue, merge or version change.
+
+### 1017b4 · Floor, pedals, levers and linings · second AI
+
+[Pictures for the owner's look](1017_page/b4/README.md) · [Local comparison page](1017_page/b4/index.html) · [40 observations from 21 photos](1017/full/REF-b4.md)
+
+Built on 1017a at `ff759d29f` on `task/1017b4-floor-controls`. Only the running line went to main (`a43f83170`). The reference sheet went to the task branch first, as the owner requested. No queue or merge.
+
+**What changed**
+
+- All eight slots have separate Work, Comfort and Show choices with their own trim colours. Standard gives Work. The floor follows the toe board, with insulation, heel patches and a grooved sill. The engine cover has hollow shoulders, seal, cap and screws. The side trim follows the openings. The headliner follows the crown across and along the roof.
+- The two pedals hinge at the floor. The accelerator stays on the driver's right. The selector and park control move to the inboard side of the driver's seat. Travel is 15° on the brake, 12° on the accelerator, 14° on the selector, 13° on the park lever and 5 mm on its release. The dimensions and stops are design estimates.
+- Position lamps light the night strips. Cab light runs the diffuser and the two optional reading lights. The passenger tray holds papers or a phone, a pen, and in Show a folded pair of sunglasses. Existing materials carry the app's condition settings. The guide and What's new describe the choices.
+- The 1600 × 1000 pictures show the three long rounded cabs in Cycles. Each view has a link to a real example. The comparison uses the same sleeper at Close-up and Full. Day and night use studio fill. Work and Comfort use clean base materials, Show the full shaders. The shots are for visual review. Some predate hidden changes to the stops and pan. The views through the open door were taken again after fitting the sill.
+
+**Independent look and corrections**
+
+The comparison agent opened the real photographs and checked the renders and meshes independently. The tread proportions, mat border and tunnel shoulders read well. The cap, gaiters, lighting fit and sender hardware needed work. Added R N D lettering, opened the gaiter throats, seated the reading lights, moved the buffers clear of the senders and ran the leads from sender to grommet. The agent measured the arm-to-buffer gaps in mm at rest, half and full travel. Brake 10.45 / 5.48 / 0.32, accelerator 8.49 / 4.46 / 0.32. The tests also check the stem stops inside both gaiters.
+
+**Checks**
+
+- The first choice test failed on the missing floor field. Local runs passed using Blender's Python module. The first combined run of `test_cab_trim.py` and `test_cab_room.py` passed 171 cases. The expanded trim suite passed all 49 and the last pan adjustment passed the 18 affected cases again. The 46 cases in `test_cab_light.py` and `test_cab_full.py` passed, including lower-level prints and joint rays. Four targeted `test_vehicle_full.py` cases passed (Full and back, split parts, lamp save and reopen, page selection). Ruff passed on the new Python files. The guide built. Both picture pages were checked for all 28 images, source links and dimensions, and the HTML controls were exercised in Node.
+- All 19 sizes, both driving sides and all three sets were checked for fit, materials and travel. The app's standard person reached each pedal and grip separately in all six long-round seating positions, with heel and knee clearances checked. A mixed right-hand specification with a blue carpet edge survived writing and reading. Across the three sets the largest single slot was the headliner at 18,768 triangles (limit 45,000). The eight parts together peaked at 54,452. The extra-high Show interior including the other 1017a parts had 78,188 (limit 350,000).
+- 1023a at `ccce9b7a8`, detailed inspection of Show trucks, first closed and then both front doors open with the five controls at their stops. No finding named a b4 part. Other findings, closed / open, were long_round high 48 / 46, site day 11 / 11, electric low_entry 28 / 28 and town day 9 / 9. Examples include brake hoses at chassis rails and lamp cables at rear lamp arms.
+- A separate triangle intersection check caught thin contacts. The pan now clears the door pockets and leaves space around the damper and tilt arm. The electric low deck rises over the wheel crown. The underside is open to the inverter and engine under the tunnel. Rechecked the town spring head after extending the opening under the seat.
+
+**For the lead**
+
+The pictures still show 1017a's seats, dashboard, wheel, bed and door fittings. The old bunk box occupies the rear of the tunnel and a curtain touches a side seam in the high cab. Recheck with b1–b3 and c2 together. The original inner shell stays behind the fitted panels to close the reveals. The last roof bay meets that skin. Other bays leave about 11–14 mm behind them in the high cab, and the wall clips reach the room boundary with about 20 mm to the old skin. No hidden backing frame was added. Entry and lying down with the final furniture, every accessory with the cab tilted and hatch open, and wear at every slider setting remain unverified. The lead shows the pictures before queueing.
+
+**After the first full run**
+
+[Run 52860847708](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52860847708) found two cab regressions. The first changed the field list of new Automatic trucks and let a damaged choice reach a dictionary lookup. The eight finish fields now appear at Full and retain saved choices in Automatic. An invalid list or dictionary goes through the normal problem report. Both failing truck tests passed after the change. The 500 seeded trucks in `test_truck_frame.wild` wrote identical specifications to 1017a, checked one by one.
+
+The changed random sample exposed three exterior clashes. Replaying the same exteriors on an untouched `ff759d29f` reproduced all three. For the lead's frame work, the seeds below are from `f3a890b6d`.
+
+| Seed | Truck | Contact |
+| --- | --- | --- |
+| 17 | Site day 6×4 sweeper, right brush down | Sweep gear and hydrogen pack |
+| 66 | Electric sleeper 4×2, XS loader behind the cab, jib in bed position | Loader and swap body |
+| 136 | Site day 6×2 steered, axle down, single tyres, propane | Wheels and tank |
+
+**Lamp helper on save.** The owner approved one small change in `fresing_render/blender/vehicle_pieces.py`. In `full_library` each Full shape keeps a reference to its lamp carrier. That is the only change in this file. Before the fix, `test_full_cab_lamps_survive_reopening` saved and reopened the Comfort truck, found the dome, both reading lights and both night lights, then failed because the carrier had gone. Looking up the library recreated it (73 objects became 74 in the existing test). The new test now finds the saved object, checks that the library reuses it and verifies its removal with the truck.
+
+After correction all 151 truck frame tests, all 14 Full vehicle tests and the combined 60 cab trim and truck pieces tests passed locally. The first run also reported a Windows Edge timeout on `web3d.surroundings` after 45 seconds. No web export code changed. The corrective push carries the replacement `[full run]` allowed after a red run. Check the current commit's Actions result before taking it forward.
+
+The brief specified GPT-6.3 Astra · High. The runtime identifies itself as Codex on GPT-6 and does not expose a more precise picker label or effort setting. High was appropriate for the geometry and travel checks.
