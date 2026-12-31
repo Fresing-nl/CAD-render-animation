@@ -372,6 +372,29 @@ def _trs(nd: dict, m: np.ndarray) -> None:
         nd["scale"] = [float(v) for v in s[0]]
 
 
+def _layer_changes(scene, coils):
+    """Sample both ends of each winding change. A uniform hoist clip can miss a whole transition."""
+    from . import joints
+    out = {}
+    for coil in coils:
+        if not coil.animation_data:
+            continue
+        fc = coil.animation_data.drivers.find("scale", index=0)
+        if not fc:
+            continue
+        drum = next((j for j in scene.fresing.joints if j.motion == coil.parent), None)
+        table = joints.table_of(drum) if drum else None
+        if table is None:
+            continue
+        # The angle and winding drivers use the same abscissae (joints._table_driver).
+        xs, _, k = joints.table_keys(*table)
+        ys = np.array([p.co.y for p in fc.keyframe_points])
+        if len(xs) == len(ys):
+            i = np.flatnonzero(np.diff(ys))
+            out[drum.follows] = xs[np.r_[i, i + 1]] / k
+    return out
+
+
 def read(job) -> dict | None:
     """Writes one clip per joint the lead motions use into ``job.gltf`` and returns the page's block
     ``{t, joints, motions}`` (None when the project has no lead motion that can move a part the file holds).
@@ -402,6 +425,8 @@ def read(job) -> dict | None:
         ranges[n] = _span(m, lo, hi)
     ranges.update({n: jmod.reach_of(scene, jmod.find(scene, n), ranges) for n, (top, _m) in fol.items() if top is None})
     names = sorted(ranges, key=lambda n: order.index(n) if n in order else len(order))
+    windings = {r["nodes"][-1] for r in job._ropes if "wheels" in r}
+    layers = _layer_changes(scene, [ob for ob, node in pairs if node in windings])
     reads = []
     with _held(scene) as current, _freed(scene, fol, current):
         _follow(scene)
@@ -410,6 +435,9 @@ def read(job) -> dict | None:
         for name in names:
             lo, hi = ranges[name]
             vs = core.values(lo, hi, _steps(scene, name, lo, hi, baked))    # task 0613a: a read every 5° of a turn
+            if name in layers:
+                x = layers[name]
+                vs = np.unique(np.r_[vs, x[(x > lo) & (x < hi)]])
             mats = np.empty((len(vs), len(obs), 4, 4))
             for i, v in enumerate(vs):
                 _put(scene, {name: float(v)})
@@ -444,10 +472,11 @@ def read(job) -> dict | None:
         for n in np.where(moved[k])[0]:
             ob, node = pairs[n]
             _trs(job.gltf.doc["nodes"][node], rest[n])
-            t, q, _s = w3.decompose(mats[:, n])
-            tr = keys_core.node_track(t, q, None, reach=reach[n], frames=times, packed=job.gltf.compress)
+            t, q, scale = w3.decompose(mats[:, n])
+            tr = keys_core.node_track(t, q, scale if node in windings else None, reach=reach[n],
+                                      frames=times, packed=job.gltf.compress)
             kept += len(tr.keys)
-            for path in ("translation", "rotation"):
+            for path in ("translation", "rotation", "scale"):
                 if path in tr.paths:
                     tracks.append((node, path, tr.paths[path][0], "LINEAR", times[tr.keys], tr.how(path)))
         if not tracks:
