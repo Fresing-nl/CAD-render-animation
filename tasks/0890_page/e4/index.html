@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backhoe dredger · 0890e4</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1180px;padding:4vw;background:#f6f5f0;color:#142e37;font:17px/1.5 system-ui,sans-serif}
+h1,h2{letter-spacing:-.035em;line-height:1.12}h1{font-size:clamp(34px,6vw,68px);margin:.2em 0 .5em}h2{font-size:1.7em;margin:1.5em 0 .7em}
+header{max-width:880px}header p{margin:.5em 0}b,small,a{color:#006668}small{font-weight:bold;letter-spacing:.13em}
+img,canvas{display:block;width:100%;height:auto}figure{margin:0 0 1.4em;background:white;break-inside:avoid}
+figcaption{padding:12px 16px}a{display:block;font-size:.88em}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,385px),1fr));gap:18px}
+article:first-of-type figure:first-child{grid-column:1/-1}
+section{margin:1em 0;padding:16px;background:#102e39;color:#fff}section p{margin:.45em 0}
+input{width:100%;accent-color:#ffc156;min-height:32px}button,select{background:#ffbf56;border:0;border-radius:4px;padding:.5em .9em;font:inherit;color:#102e39;cursor:pointer}
+output{font-variant-numeric:tabular-nums}label{display:block}footer{margin:2em 0;padding:1.5em 0;border-top:2px solid #006668}
+</style></head><body><header><small>0890e4　/　OFFSHORE WORK</small><h1>Backhoe dredger</h1>
+<p><b>Meant to reach</b>　Show a backhoe dredger that can dig, load a barge and move to the next cut on three legs.</p>
+<p><b>Reached</b>　ONE of the three work ships here, the backhoe in three sizes. Follow a 34-second scoop and a six-minute step in either direction.</p>
+<p><b>Not part of it</b>　The other two ships and the menus (0890g) are separate. These views leave out disturbed water, hull trim and folding the longest legs for transport.</p>
+<p><b>Next</b>　After your OK the lead can put this ship in line. The first thing to check is the shape and reach of the arm.</p>
+</header><h2>Follow the cut</h2>
+<p>Side and plan views of the 48 m ship, sampled from the same pin positions as the model. Drag either slider. The hatched bed stays still as the pontoon travels.</p>
+<section><canvas id="cut" width="1040" height="768" aria-label="Bucket and receiving hold"></canvas>
+<label for="scoop">Scoop　<output id="scoopValue"></output></label><input id="scoop" type="range" min="0" max="340" value="120">
+<button type="button" id="scoopPlay">Play scoop</button></section>
+<section><canvas id="travel" width="1040" height="350" aria-label="Support transfer and walking carriage"></canvas>
+<label for="step">Step　<output id="stepValue"></output></label><input id="step" type="range" min="0" max="360" value="165">
+<button type="button" id="stepPlay">Play at 12×</button>
+<select aria-label="Travel direction" id="direction"><option value="astern">← Astern</option><option value="ahead">Bow first →</option></select></section>
+<h2>The 48 m pontoon</h2><article>
+<figure><a href="bow.jpg"><img src="bow.jpg" alt="Two guides at the bow and a walking guide aft"></a><figcaption>Two guides at the bow and a walking guide aft<a href="https://commons.wikimedia.org/wiki/File:Vessel_in_Port_Oriel.jpg">Compare with photograph P5 ↗</a></figcaption></figure>
+<figure><a href="side.jpg"><img src="side.jpg" alt="With the bucket clear of the water"></a><figcaption>With the bucket clear of the water<a href="https://commons.wikimedia.org/wiki/File:Ship_Baltic_Digger_-_IMO_8639510_-_%2851666894614%29.jpg">Compare with photograph P16 ↗</a></figcaption></figure>
+<figure><a href="aft.jpg"><img src="aft.jpg" alt="The receiving hold runs along the port side"></a><figcaption>The receiving hold runs along the port side<a href="https://commons.wikimedia.org/wiki/File:Ship_Baltic_Digger_-_IMO_8639510_-_%2851667087980%29.jpg">Compare with photograph P21 ↗</a></figcaption></figure>
+<figure><a href="deck.jpg"><img src="deck.jpg" alt="At eye height on the starboard walk"></a><figcaption>At eye height on the starboard walk<a href="https://commons.wikimedia.org/wiki/File:Dredger_Zenne_-_panoramio.jpg">Compare with photograph P116 ↗</a></figcaption></figure>
+<figure><a href="grey.jpg"><img src="grey.jpg" alt="Below the waterline with all three legs down"></a><figcaption>Below the waterline with all three legs down<a href="https://commons.wikimedia.org/wiki/File:Merikuokka_dredger_and_Palko_barges.jpg">Compare with photograph P3 ↗</a></figcaption></figure>
+<figure><a href="dusk.jpg"><img src="dusk.jpg" alt="The barge and working deck at dusk"></a><figcaption>The barge and working deck at dusk<a href="https://commons.wikimedia.org/wiki/File:Ship_Baltic_Digger_-_IMO_8639510_-_%2851665402587%29.jpg">Compare with photograph P8 ↗</a></figcaption></figure>
+</article>
+<h2>Three metres away</h2><article>
+<figure><a href="drive.jpg"><img src="drive.jpg" alt="Pinned end of the horizontal walking ram"></a><figcaption>Pinned end of the horizontal walking ram<a href="https://commons.wikimedia.org/wiki/File:DJN_Group_Backhoe_Dredger_Mimar_Sinan_in_Colon_2016_0695.jpg">Compare with photograph P24 ↗</a></figcaption></figure>
+<figure><a href="walk.jpg"><img src="walk.jpg" alt="The aft guide and its moving service lines"></a><figcaption>The aft guide and its moving service lines<a href="https://commons.wikimedia.org/wiki/File:Drague_%C3%A0_pelle_-BUCEPHALUS-_en_quai_au_port_de_Casablanca.jpg">Compare with photograph P23 ↗</a></figcaption></figure>
+<figure><a href="scale.jpg"><img src="scale.jpg" alt="Front guide, scales and climbing locks"></a><figcaption>Front guide, scales and climbing locks<a href="https://commons.wikimedia.org/wiki/File:Merikuokka_dredger_and_Palko_barges.jpg">Compare with photograph P3 ↗</a></figcaption></figure>
+<figure><a href="hinge.jpg"><img src="hinge.jpg" alt="Heel fork and lifting rams"></a><figcaption>Heel fork and lifting rams<a href="https://commons.wikimedia.org/wiki/File:Gda%C5%84sk_Yo-Yo_01.jpg">Compare with photograph P0 ↗</a></figcaption></figure>
+<figure><a href="elbow.jpg"><img src="elbow.jpg" alt="Pipe runs and flexible loops over the elbow"></a><figcaption>Pipe runs and flexible loops over the elbow<a href="https://commons.wikimedia.org/wiki/File:Merikuokka_dredger_and_Palko_barges.jpg">Compare with photograph P3 ↗</a></figcaption></figure>
+<figure><a href="bucket.jpg"><img src="bucket.jpg" alt="Bucket cheeks and teeth seen from below"></a><figcaption>Bucket cheeks and teeth seen from below<a href="https://commons.wikimedia.org/wiki/File:Stor-Klas_dredger_and_barge_Hakaniemenranta.jpg">Compare with photograph P4 ↗</a></figcaption></figure>
+<figure><a href="cab.jpg"><img src="cab.jpg" alt="Raised cab beside the boom"></a><figcaption>Raised cab beside the boom<a href="https://commons.wikimedia.org/wiki/File:Gda%C5%84sk_Yo-Yo_01.jpg">Compare with photograph P0 ↗</a></figcaption></figure>
+<figure><a href="bridge.jpg"><img src="bridge.jpg" alt="Inside the wheelhouse facing the survey desk"></a><figcaption>Inside the wheelhouse facing the survey desk<a href="https://commons.wikimedia.org/wiki/File:Ship_Baltic_Digger_-_IMO_8639510_-_%2851665402587%29.jpg">Compare with photograph P8 ↗</a></figcaption></figure>
+<figure><a href="winch.jpg"><img src="winch.jpg" alt="Mooring winch on the receiving side"></a><figcaption>Mooring winch on the receiving side<a href="https://commons.wikimedia.org/wiki/File:Self-propelled_Backhoe_Dredge_Vitruvius_in_Colon_2016_0687.jpg">Compare with photograph P28 ↗</a></figcaption></figure>
+<figure><a href="lines.jpg"><img src="lines.jpg" alt="Crossed springs between the hulls"></a><figcaption>Crossed springs between the hulls<a href="https://commons.wikimedia.org/wiki/File:Dredger_Zenne_-_panoramio.jpg">Compare with photograph P116 ↗</a></figcaption></figure>
+</article>
+<h2>Other sizes and work positions</h2><article>
+<figure><a href="small.jpg"><img src="small.jpg" alt="35.87 m · drawing in along the bottom"></a><figcaption>35.87 m · drawing in along the bottom<a href="https://commons.wikimedia.org/wiki/File:Vessel_in_Port_Oriel.jpg">Compare with photograph P5 ↗</a></figcaption></figure>
+<figure><a href="large.jpg"><img src="large.jpg" alt="72 m · turning the bucket out over the hold"></a><figcaption>72 m · turning the bucket out over the hold<a href="https://commons.wikimedia.org/wiki/File:Ship_Baltic_Digger_-_IMO_8639510_-_%2851665402587%29.jpg">Compare with photograph P8 ↗</a></figcaption></figure>
+<figure><a href="tip.jpg"><img src="tip.jpg" alt="The large bucket discharges into an open barge"></a><figcaption>The large bucket discharges into an open barge<a href="https://commons.wikimedia.org/wiki/File:Stor-Klas_dredger_and_barge_Hakaniemenranta.jpg">Compare with photograph P4 ↗</a></figcaption></figure>
+<figure><a href="furrow.jpg"><img src="furrow.jpg" alt="48 m · the first three seconds of the cut with the water hidden"></a><figcaption>48 m · the first three seconds of the cut with the water hidden<a href="https://commons.wikimedia.org/wiki/File:Stor-Klas_dredger_and_barge_Hakaniemenranta.jpg">Compare with photograph P4 ↗</a></figcaption></figure>
+<figure><a href="step.jpg"><img src="step.jpg" alt="48 m · stepping astern with the barge clear"></a><figcaption>48 m · stepping astern with the barge clear<a href="https://commons.wikimedia.org/wiki/File:DJN_Group_Backhoe_Dredger_Mimar_Sinan_in_Colon_2016_0695.jpg">Compare with photograph P24 ↗</a></figcaption></figure>
+</article>
+<footer>The three sizes use a sliding rear leg. Real machines also use a tilting leg or wires. The section follows the turning arm. The line in the wheelhouse shows the same tooth position. The sea in the pictures is for scale.</footer><script src="poses.js"></script><script src="player.js"></script></body></html>

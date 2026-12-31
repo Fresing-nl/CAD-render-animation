@@ -1,5 +1,8 @@
 # 0890e4 · Backhoe dredger
 
+**02:44 CET** · The scoop and both ways of stepping now play on the [review page](../../0890_page/e4/README.md). The 138 positions checked clean. Next is the lead’s look at the arm and the ship alongside.
+![Bucket tipping](../../0890_page/e4/tip.jpg) ![Leg scale](../../0890_page/e4/scale.jpg)
+
 **02:38 CET** · The photo check spotted waves inside the barge. Here is the dry hold, plus the small ship at the bottom of its cut. Next come the time sliders and the complete checker results.
 ![View from the stern](../../0890_page/e4/aft.jpg) ![Small ship digging](../../0890_page/e4/small.jpg)
 
