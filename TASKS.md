@@ -925,7 +925,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018p4 | **Building styles, lot 4: country and public buildings** (findings only; in place of 1018p) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec), read by the lead → 1018g4, 1018t – `tasks/1018/styles/p4.md` | tasks/1018-buildings-of-every-kind.md |
 | 1018p5 | **Building styles, lot 5: port, industry, energy, American suburb** (findings only; in place of 1018p) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec), read by the lead → 1018g5, 1018t – `tasks/1018/styles/p5.md` | tasks/1018-buildings-of-every-kind.md |
 | 1018s | **The inside of buildings: rooms, what they are made of, what stands in them** (findings only, for 1018h) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec), read by the lead, for 1018h – `tasks/1018/REF-rooms.md` | tasks/1018-buildings-of-every-kind.md |
-| 1018r | **What stands in the list stands in the picture, once** (1007i 2 – 5) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1018-buildings-of-every-kind.md |
 | 1018v1 | **How many kinds are there really: windows, doors, roofs** (findings only) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018v2 | **How many kinds are there really: walls, shops, terraces, looks** (findings only) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018w | **More kinds, more detail, in five parts (w1 – w5)** – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1018r, v1, v2; brief later (lead) | tasks/1018-buildings-of-every-kind.md |
@@ -1070,6 +1069,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1018r | **What stands in the list stands in the picture, once** (1007i 2 – 5); tasks/1018-buildings-of-every-kind.md | no version |
 | 1018n | **Houses at 1 m: the looks of brick, stone, paint, wood, metal, cloth, glass** (owner 30 Dec) – pictures for his OK; tasks/1018-buildings-of-every-kind.md | no version |
 | 1018i | **What houses grow: extensions, bays, porches, dormers, garages, everything on wall and roof** (owner 30 Dec) – core; tasks/1018-buildings-of-every-kind.md | 0.2.744 |
 | 1018q | **A house keeps every change made by hand** (1007i 1); tasks/1018-buildings-of-every-kind.md | 0.2.744 |
