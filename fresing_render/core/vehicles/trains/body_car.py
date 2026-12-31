@@ -268,13 +268,13 @@ def window(s, A, P, v, o, clear, kind, posts):
     c = union(clear)
     glass = grown(o, -.010, 24) if v.close else sharp(o, -.010)
     lines = union([box(x - .0035, b[1], x + .0035, b[3]) for x in posts])
-    A.sheet("WINDOW GLASS", "rail_frost" if kind == "white" else "glass", c, d=-.005, bend=bend)
+    A.sheet("WINDOW GLASS", "rail_frost" if kind == "white" else "room_pane" if v.full else "glass", c, d=-.005, bend=bend)
     A.sheet("WINDOW PRINT", "frit", glass - c - lines, d=-.005, bend=bend)
     if posts:
         A.sheet("WINDOW JOINT", "rubber", lines, d=-.007)
     A.ring("WINDOW RUBBER", "rubber", grown(o, -.004, 24) if v.close else sharp(o, -.004), [(-.012, -.006), (-.010, .001), (.0, .0035), (.0045, .0005), (.0045, -.014)] if v.close else [(-.011, -.004), (.0045, .002)] if A.many else [(-.011, -.005), (-.002, .003), (.0045, -.010)])
     # ---- the reveal: from the pane back to the lining
-    if not A.many:
+    if not A.many and not v.full:
         A.ring("WINDOW REVEAL", "rail_wall", c, [(.004, -.010), (.020, -WALL)])
     if v.close and kind == "single" and b[3] - b[1] > .7 and v.panes == "single":              # the upper part opens inwards on some: a bar across
         z = b[3] - .27
@@ -310,6 +310,10 @@ def door(s, A, P, v, x, h, d):
     for lf, p in zip(leaves, panes):
         A.panel("CAR DOOR", "rail_door", lf - p, d=e - .016, r=.006, deep=.030 + e)
         c = grown(p, -.024, 24)
+        if v.full:                                                             # its inner side is ``saloon.doors``'s
+            A.sheet("DOOR GLASS PRINT", "frit", grown(p, -.005) - c, d=e - .020)
+            A.ring("DOOR GLASS RUBBER", "rubber", grown(p, -.002, 24), [(-.008, -.021), (-.004, -.012), (.004, -.018)], d=e)
+            continue
         A.sheet("DOOR GLASS", "glass", c, d=e - .020, bend=lambda q, z, m=(p.bounds()[0] + p.bounds()[2]) / 2: (.02 * (q - m), .006 * (z - 2)))
         A.sheet("DOOR GLASS PRINT", "frit", grown(p, -.005) - c, d=e - .020)
         A.ring("DOOR GLASS RUBBER", "rubber", grown(p, -.002, 24), [(-.008, -.021), (-.004, -.012), (.004, -.018)], d=e)
@@ -369,7 +373,7 @@ def ends(s, A, P, v):
     for k in (1, -1):
         x0, x1 = (L - .035, L) if k > 0 else (-L, -L + .035)
         s.put(solid("END WALL", "chassis" if v.near else "dark", prism(wall, FRONT, x0, x1), 30))
-        if v.near:                                                             # the lining's own wall behind it, and a door with a pane
+        if v.near and not v.full:                                              # the lining's own wall behind it, and a door with a pane
             s.put(solid("END LINING", "rail_wall", prism(grown(wall, -.06, 8) - m3box(-a + .08, zf, a - .08, zf + h - .03, .06), FRONT, k * L - k * .09 - .01, k * L - k * .09 + .01), 30))
             if not P.shut:
                 continue
@@ -388,6 +392,9 @@ def inside(s, A, P, v, sit=None, screens=None):
     S, L, out = P.S, P.L, []
     put, close = out.append, v.close
     holes = openings(P, v)
+    if v.full:                                                                 # a room one can stand in (task 0905h)
+        from .saloon import fill
+        return fill(s, A, P, v, holes)
     top = S.at_z(S.gutter)
     # ---- the lining with the same openings
     cz, s1 = P.ceiling, top + .10
