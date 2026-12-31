@@ -11,8 +11,8 @@ LINES = (("Meant to reach", "Mountains you know by their kind, from 5 km away, f
                      "Each has its own rock, scree, grass and trees; the Alps also have a glacier. Every measured height stays within 2 m of the map."),
          ("Not part of it", "It is not in Real place yet: that is 1035z. Waterfalls, streams and paths are other parts of 1035. These places are all made up; no real mountain is shown. FAULTS"),
          ("Next", "After your OK it goes in, and nothing in the app changes to the eye until 1035z puts it into Real place. NEXT"))
-FAULTS = ""
-MEND = ""
+FAULTS = "Still not right: the glacier is too smooth near its bank, the Alps look too green and soft from the air, and the volcano's top is too blunt."
+MEND = "What you find wrong here is mended first."
 VIEWS = (("valley", "From the valley, eye height"), ("slope", "From the slope, eye height"), ("close", "Close by"), ("up30", "From 30 m up"), ("air", "From the air"), ("low", "Low sun"))
 ORDER = ("high_alps", "fjord_wall", "british_hills", "south_limestone", "desert_table", "volcano", "tropical", "wooded_range")
 
@@ -32,7 +32,7 @@ def fig(name, words, wide=False):
     return f'<figure{" class=w" if wide else ""}><a href="{name}"><img src="{name}" alt="{words}" loading="lazy" width="1280" height="720"></a><figcaption>{words}</figcaption></figure>'
 
 
-out = ['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mountains · 1035a</title>',
+out = ['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mountains, 1035a</title><meta name="claude:search" content="Picture page of eight kinds of computer-made mountains: Alps, fjord, British hills, limestone, desert, volcano, tropics and wooded hills, each seen from the valley, the slope, close by, from the air and in low sun, with before and after and grey pictures.">',
        f"<style>{CSS}</style><header><div class=in><h1>Mountains</h1><dl>"]
 out += [f"<dt>{a}</dt><dd>{b.replace(' FAULTS', ' ' + FAULTS if FAULTS else '').replace(' NEXT', ' ' + MEND if MEND else '')}</dd>" for a, b in LINES]
 out.append("</dl></div></header><div class=in><nav>" + "".join(f'<a href="#{k}">{MK.KINDS[k].name}</a>' for k in ORDER) + '<a href="#before">Before and after</a><a href="#grey">Grey</a></nav>')
@@ -45,7 +45,7 @@ for k in ORDER:
 out.append("<section id=before><h2>Before and after</h2><p>The same heights and the same camera. Left: only what the height data gives. Right: with this part.</p><div class=g>")
 for k, v in (("high_alps", "slope"), ("fjord_wall", "valley")):
     out += [fig(f"{k}_{v}_plain.jpg", f"{MK.KINDS[k].name}, before"), fig(f"{k}_{v}.jpg", f"{MK.KINDS[k].name}, now")]
-out.append("</div></section><section id=grey><h2>Grey</h2><p>Only the shape, without colours and plants.</p><div class=g>")
+out.append("</div></section><section id=grey><h2>Grey</h2><p>Only the shape, without colours.</p><div class=g>")
 out += [fig(f"{k}_{v}_grey.jpg", MK.KINDS[k].name) for k, v in (("high_alps", "slope"), ("south_limestone", "valley"), ("desert_table", "slope"), ("fjord_wall", "valley"))]
 out.append("</div></section></div></html>")
 (HERE / "index.html").write_text("\n".join(x for x in out if x) + "\n", encoding="utf-8")

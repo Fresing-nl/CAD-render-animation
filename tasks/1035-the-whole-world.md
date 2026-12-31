@@ -120,15 +120,17 @@ Page: each kind from the valley, from the slope, from the air, low sun; grey one
 **Looked at by others.** Two helpers that had not built it judged the pictures beside photos, one after the other. First round (22 pictures): 1 to 6 of 10. Mended: lines like planks, smooth cloth-like faces, bent blocks,
 flat grey scree, smooth ice, bare tropics. Second round (25 pictures): 3 to 7 of 10, most 5 or 6, best the wooded range. Mended after it: rounded clay-like edges, one size of block, tropical ridges without grooves, trees in a
 line on the crest, spiky table rims, a white rim on the ice, too smooth British slopes, orange volcano. Nobody judged after that second mending but the worker.
+On the final pictures the worker found and mended: comb-like teeth on block edges, and a slit in the land where a wall or the ice crosses the square's edge (with a test).
 
 **Open**
+- Seen in the final pictures and not mended: the glacier too smooth near its bank, the Alps too green and soft from the air, the volcano's top too blunt, small teeth left on a few block edges.
 - Not in Real place: that is 1035z (its list is in `tasks/1035/a-API.md`, "For z").
 - Finer height data per country: the list is in `REF-a.md`; none of the twelve licence pages could be opened from this session (its network refuses them), so every licence there comes from
   search results. They must be read at the source before anything is fetched: that part of the brief is not done.
 - The early photo search sent the name "FresingRenderStudy" to Wikimedia as the program's name and asked too fast; stopped, then done with a general name. No photo is in the repository.
 - The plants are the app's own; up close they are the weakest thing in the tropical pictures (j).
 
-**Runs:** none on GitHub yet, every push `[skip ci]`. The two new test files (46 tests) pass here. **Model and effort:** right; the shape of rock needed it.
+**Runs:** none on GitHub yet, every push `[skip ci]`. The two new test files (47 tests) pass here. **Model and effort:** right; the shape of rock needed it.
 
 # 1035b – Mountain roads
 

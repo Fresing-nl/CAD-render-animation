@@ -1,4 +1,6 @@
 """Task 1035a: walls, stones, ice and their looks as objects in Blender (the bpy module)."""
+
+SECS = 24      # until a run has recorded it (task 1022)
 import numpy as np
 import pytest
 
@@ -82,6 +84,8 @@ def test_ice_has_crevasses_and_lies_over_the_lowered_ground():
     # nowhere does the lowered ground come through
     g = MS.Measured(sq.h - ice.under, sq.rect[0], sq.rect[1], sq.step)
     in_ = sq.at(sq.cover["ice"], ice.v[:, 0], ice.v[:, 1]) > 0.98
+    in_ &= np.abs(ice.v[:, :2]).max(1) < 512 - 10 * sq.step           # (along the square's edge its rim goes into the ground on purpose: no slit)
+    assert in_.sum() > 100000
     low = ice.v[in_, 2] - g.grid(g.z, ice.v[in_, 0], ice.v[in_, 1], "line")
     assert (low > -0.2).mean() > 0.99
     MP.mesh("ice", ice, "high_alps")

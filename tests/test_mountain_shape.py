@@ -1,4 +1,6 @@
 """Task 1035a: the shape and cover of mountains below the height data's 30 m, on made-up land (``mountain_places``)."""
+
+SECS = 129      # until a run has recorded it (task 1022)
 import math
 
 import numpy as np
