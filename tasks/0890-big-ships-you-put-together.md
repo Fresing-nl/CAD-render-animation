@@ -202,6 +202,38 @@ cable-laying equipment** on any deck (CLAUDE.md section 6). Page for his OK, the
 - **Runs:** one `[full run]`, green at once (52655530009: 166 jobs, 27 minutes); before it all ship tests on the 4-core web machine with `main` merged in (602, green).
 - **Model:** Opus · High, right for this: new geometry, and most of the time went into parts that move past each other. One ship of this kind fills a session.
 
+## Report 0890e3, first of the three (30 Dec 2026): the cutter dredger – waits for his OK
+
+**Built:** the cutter dredger, any length from 16.5 to 62 m of hull. **Not built: the backhoe dredger on legs and the production ship** (one ship a session). The very large ones that sail by themselves (hull about 150 m) are another ship and no part of this. Page: https://claude.ai/artifact/KMF1RDqQqwMjgrk4NSRppX (`tasks/0890_page/e3/`)
+
+- **What can be chosen:** length, breadth, how deep she digs; ladder up or digging and at which depth; pump in the ladder; which spud she stands on and how far its carriage has moved; anchor booms in or out; pillar cranes, their height, reach and size; the control house's floors, size and place; engine in a housing or under the deck; the pipe that floats behind her; day signs, colours, name. Not in the menus yet (0890g).
+- **Sizes beside real ones** (six makers' sheets, linked on the page): 58.8 m: 71.7 m over all (70), digs 25.0 m (25), weighs 550 t (645: a seventh too light); 25.5 m: 39.9 (38.5), 14.0 (14), 138 t (140); 16.5 m: 26.6 (26), 9.0 (9), 55 t (55).
+- **Weights count where they are:** the ladder hangs at the bow (`cargo=`), the spuds with the height they stand at. Not a stability calculation.
+- **Triangles** (limits 400,000 / 80,000 / 8,000 / 400): most 131,460 / 39,324 / 4,812 / 396 over 16.5, 25.5, 38, 58.8 and 62 m, up and digging.
+- **What moves in a film:** ladder, cutter, both spuds, the spud's carriage, anchor booms, crane. Tried at steps along each way: nothing touches; the suction pipe, side wires and oil pipes stay on at every slope. The winches do not turn.
+- **Three rounds** against photos (kept outside the repository). The last by a subagent that had not built her (one, once): it tried 18 lengths with 15 choices and found no clash, and gave 24 points, about half of them real faults. 22 mended, among them: engine and pump stood in the open, the large pipe folded at its bends, the suction pipe came off when the ladder moved, anchors hung above the ground, rails missing, people standing in furniture. Open and said on the page: a second crane before the winches of the largest (no room yet), the thick hose over the bow. One more to know: three floors on a hull under 30 m are refused; from about 25 m the app gives her another, low deckhouse instead and says so.
+- **For all ships** (`ship_frame.py`, `ship_space.py`): a module can say why its own choices do not go together, draw itself from far away, and tell how deep it digs; the bow is laid out before the stern. A new set of colours, black, white and blue.
+- **Tests:** `tests/test_ship_cutter.py`, 72, green. All ship and saved-project tests on the 4-core web machine: 683 passed, 1 skipped (not run there). **No GitHub run yet:** the one `[full run]` comes after his OK; a run that a push started by itself (52674960295) was stopped.
+- **Not seen in the app itself:** the pictures come from the ships' own picture tool, not from the app's window.
+- **Next session or after his OK:** merge `main` in (0890e2 must be on it), one `[full run]`, queue. Then "continue task 0890e3" with the backhoe dredger.
+- **Model:** Opus · High, right for this: new shapes and parts that move past each other.
+
+## Report 0890e3, the cutter dredger, round 2 (30 Dec 2026): "More details, look at real ones" – waits for his OK
+
+Page (the same one, updated): https://claude.ai/artifact/KMF1RDqQqwMjgrk4NSRppX. Followed: `tasks/1024/a/REF.md`, `tasks/1023/FOUND-first.md`, "Night" and "Late evening" in `tasks/answers/2026-12-30.md`. This chat stays with the one ship.
+
+- **The checker** (`tools/build_check.py` of `task/1023a-…`), findings before -> after: 16.5 m 15 -> 0 · 25.5 m 13 -> 0 · 25.5 m digging 13 -> 0 · 38 m 16 -> 0 · 49.3 m 23 -> 0 · 58.8 m 26 -> 0 · 58.8 m digging, pump in the ladder, booms out 28 -> 0. Followed through every movement (`--travel`; 561 to 2,346 positions): 25.5 m, 49.3 m and 58.8 m one spot each, explained: with the ladder at its lowest some 4 cm of the side wire lie double in the wheel at the hinge – one piece is fast to her, the other to the ladder.
+- **What could not work, rebuilt:** side wires from drum to anchor; one hoist rope in four parts, its end held; suction pipe ends in the pump, a second leaves it, the pump has a motor; the cutter has shaft, bearing, gearbox, two motors and a mouth under it; booms and crane have winch, wheels, falls and a hook block; wedges, slings and a voyage pin for the spuds; the carriage runs on wheels between buffers and end switches; the floating pipe leaves the joint in its own line and lies in the water; a saddle with a folding jaw under each boom.
+- **Rows done:** 01, 02, 04 – 06, 07 – 22, 25 – 27, 29 – 34, 36, 37 (a clamp on the flange instead of a wedge pocket), 38, 40 (one floor from leg to leg), 41, 42, 43 (without the hose reel), 44 – 49, 67. In part: 23 (gate with chains, not the brow). So 43 of rows 01 – 52.
+- **Rows left:** 03 (rigid floating line), 24 (landing from house to stair), 28, 35, 39 (folding posts on the ladder's walk; they would meet the frame when it is up), 50 (a hose carrier that follows the carriage: a film cannot bend it), 51, 52, 53 – 65 (rooms under the deck: there are none), 66, 68 – 71.
+- **Findings that could not be repeated:** none.
+- **Found by our own tests on the way:** at Light the spuds' pins, the boom's jaw and the cutter itself were thinned away, so a film would have lost them; the side wire came apart at the hinge while the ladder swung (seen only with the checker's `--travel`). Both mended, both have a test.
+- **Triangles** (limits 400,000 / 80,000 / 8,000 / 400): most 187,541 / 56,940 / 5,875 / 396 over 16.5, 25.5, 38, 58.8 and 62 m, up and digging. Ladder, spuds and booms have limits of their own now.
+- **Tests:** `tests/test_ship_cutter.py`, 90, green on the 4-core web machine; all other `test_ship_*` and `test_boat_*` files, saved fields, function list and undo rule green too (`test_ship_levels.py` after the mend above). **No GitHub run yet:** the one `[full run]` comes after his OK.
+- **Not seen in the app's own window.** After his OK: merge `main`, `[full run]`, report, queue. The backhoe dredger and the production ship get chats of their own.
+- **For all ships:** `core/boats/reeve.py` lays a rope over wheels; looks `lit_*` for what is drawn on a screen.
+- **Model:** Opus, High for the build. Right: the mechanisms needed it.
+
 ## Report 0890d (29 Dec 2026): the cargo ships – his OK on 29 Dec
 
 Page: https://claude.ai/artifact/HDV7frFwLZ8gqU3u7CKjje (`tasks/0890_page/d/`)

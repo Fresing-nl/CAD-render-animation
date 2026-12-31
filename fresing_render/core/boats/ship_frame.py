@@ -39,7 +39,9 @@ FACTS = {
     "place": "house: aft, fore, middle or side", "tall": "how high above the water it stands", "side": "1 to port, -1 to starboard, 0 in the middle",
     "eye": "load: (x, height) of the bridge windows and x of her bow, from where the load stands: what must stay in sight; () = no bridge", "gap": "crane: metres to the next thing its boom would meet",
     "spots": "drive: (x, y, z, radius, height of the hull over it) of each", "stern": "x of her stern", "roof": "thing on the house: how wide the roof is", "up": "how high the house is",
-    "behind": "house and funnel: 1 when the funnel stands right behind the house"}
+    "behind": "house and funnel: 1 when the funnel stands right behind the house",
+    "cuts": "the openings in a working pontoon and what goes by them (``ship_pontoon.Plan``); () = her hull has none",
+    "digs": "how deep below the water what hangs from her bow digs; 0 = nothing does"}
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -54,6 +56,7 @@ class Part(Module):
     high: Callable = lambda v: 0.0      # its middle of weight above its foot; 0 = half its height
     cargo: Callable = lambda v: ()      # what lies in it or hangs from it, beside its own ``mass``: (ship_goods.Cargo, …)
     holes: Callable = lambda v: ()      # what it needs cut out of the hull, boxes as ``rooms``
+    why: Callable = lambda v: ()        # why its own choices do not go together on this ship: sentences
     limits: tuple = ()                  # its own most triangles (close, near, light) instead of its kind's in ``BUDGET``: a boat's hull carries all her deck gear
     distant: Optional[Callable] = None  # distant(v) -> what is left of it far away, a few plain boxes in its own coordinates; else its rooms in the colour ``far``
     fine: float = 1.0                   # the same at Close-up
@@ -101,6 +104,7 @@ class Deck(Part):
 class Thing(Part):
     """Something of which there can be several. ``where``: ``fore`` / ``aft`` (on the deck's ends, in the middle), ``edge`` (at the side), ``crane``, ``top`` (the house's roof),
     ``beside`` (at the house's sides), ``stern`` (over the transom), ``bow`` (over the bow), ``through`` (its foot goes through the hull)."""
+    digs: Optional[Callable] = None     # digs(v): how deep below the water it digs; what stands at her stern reads it (fact ``digs``)
     where: str = "edge"
     pair: bool = False                  # one on each side
     most: int = 1

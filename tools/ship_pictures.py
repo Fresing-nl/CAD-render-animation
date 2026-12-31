@@ -110,6 +110,65 @@ def sand_shots(s, lay):
     }
 
 
+def CG_(lay, _):
+    """x of the place where one steps aboard."""
+    from fresing_render.core.boats.ship_parts import pontoon_hull as PH
+    return PH._gate_at(lay.form, lay.hull_put.v)
+
+
+def cutter_shots(s, lay):
+    """The same for a dredger with a cutter: low, short, all of it on her deck. ``k`` = her size, 1 for a hull of 50 m."""
+    L, a, b, w, k = lay.length, lay.form.stern, lay.form.bow, lay.beam / 2, (lay.length / 50) ** .75
+    p, z = lay.form.plan, lay.areas["main"].z
+    tip, h = p.ladder - p.slot, lay.home
+    m = (a - .06 * L + b + tip) / 2                                     # the middle of all of it, ladder and spuds too
+    T = tip + L
+    hx, hz = (h.at[0] + h.v.long / 2, h.at[2] + h.module.size(h.v)[2]) if h else (0, 8 * k)
+    y0 = p.head + z
+    # close by, on the ladder's own slope: what one sees from a small boat beside it, or from a crew boat under it
+    from fresing_render.core.boats import cutter_head as CH
+    from fresing_render.core.boats.ship_parts import cutter_ladder as CL
+    put = next(q for q in lay.puts if q.module.id == "cutter_ladder")
+    q = CL.sizes(put.v)
+    on = lambda x, y, h: tuple(float(c) for c in q["at"]((x, y, h)) + [put.at[0], put.at[1], put.at[2]])      # noqa: E731
+    air = "dry" if put.v.state == "dig" else "day"
+    R, xb, xp, g = p.cutter, CH.block_at(p), CH.pump_place(p)[0], p.k
+    sx, sy = a + p.spuds[0][0] - (.35 * p.stroke if p.stroke else 0), p.spuds[0][1]
+    bm = next((q for q in lay.puts if q.module.id == "anchor_booms" and q.at[1] > 0), None)
+    import numpy as np
+    be = np.asarray(bm.at[:3], float) + bm.module.make.__globals__["boom"](bm.v)["wheel"] if bm else (b, w, z)
+    dk = next((q for q in lay.puts if q.module.id == "cutter_deck"), None)
+    vx = dk.at[0] + dk.v.bed / 2 - .35 - 3.7 * p.pipe - .2 * p.k - 1.8 if dk else 0
+    from fresing_render.core.boats.ship_parts import cutter_deck as CD
+    ha = next(((dk.at[0] + (q_[1] + q_[2]) / 2, dk.at[1] + float(q_[3])) for q_ in CD.works(dk.v)["all"] if q_[0] == "hatch"), (hx - 8, 0)) if dk and CD.is_below(dk.v) else (hx - 8, 0)
+    from fresing_render.core.boats.ship_parts import cutter_house as CO
+    cq = CO.plan(h.v) if h and h.module.id == "cutter_house" else {"x1": 0, "t": 3}
+    cx, cz = (h.at[0] + cq["x1"], h.at[2] + cq["t"]) if h else (0, 3)
+    near = {
+        "crown": (on(p.ladder + 2.9 * R, 3.6 * R, 1.2 * R), on(p.ladder - .15 * R, 0, -.05 * R), 46, air), "mouth": (on(p.ladder + 4.4 * R, 1.0 * R, -.9 * R), on(p.ladder, 0, -.1 * R), 50, air),
+        "side_block": (on(xb + 3.6 * g, 5.4 * g, 1.6 * g), on(xb - .4 * g, 1.0 * g, 0), 44, air), "pump": (on(xp + 3.4 * g, 7.2 * g, -2.6 * g), on(xp - .8 * g, 0, -.9 * g), 44, air),
+        "pump_back": (on(xp - 5.4 * g, -4.6 * g, -2.6 * g), on(xp - .9 * g, 0, -1.1 * g), 50, air), "hinge": ((p.back + 3.6 * g, w + 1.0 * g, z + 3.4 * g), (p.back + .3 * g, .3 * g, z - .1 * g), 40, "day"),
+        "reeving": ((b + 7.5 * g, 7.5 * g, z + p.head + .6 * g), (b + 4.2 * g, 0, z + p.head - 1.6 * g), 40, "day"), "grip": ((sx - 5.2 * g, sy + 4.6 * g, z + 3.1 * g), (sx, sy, z + 1.0 * g), 42, "day"),
+        "carriage": ((sx + 5.4 * g, sy - 1.5 * g, z + 2.6 * g), (sx, sy, z + .1 * g), 34, "day"), "float": ((a - 1.6 * g, p.pipe_at[0] - 9 * g, z + 3.2 * g), (a - 5.4 * g, p.pipe_at[0], z - 1.0 * g), 34, "day"),
+        "rest": ((p.back - 1.5 * g, w + 6.5 * g, z + 4.4 * g), (p.back + .6 * g, w - .8 * g, z + 2.4 * g), 34, "day"), "mast": ((b + 5.5 * g, w + 6.5 * g, z + 3.2 * g), (b - 3.6 * g, w - .8 * g, z + 1.8 * g), 34, "day"),
+        "boom_end": ((be[0] + 2.6 * g, be[1] + 4.6 * g, be[2] + .9 * g), (be[0] - .1 * g, be[1], be[2] - .7 * g), 48, "day"), "gate": ((CG_(lay, 0) + 3.4, w + 4.6, z + 2.1), (CG_(lay, 0), w, z + .1), 34, "day"),
+        "valve": ((vx + 2.6 * k, p.pipe_at[0] - 3.4 * k, z + 4.3 * k), (vx - .1, p.pipe_at[0], z + 2.95 * k), 34, "day"), "drums": ((p.back + 3.4 * g, .6 * g, z + 3.4 * g), (p.back - 2.2 * g, -.4 * g, z + .8 * g), 28, "day"),
+        "console": ((cx - 1.20, .0, cz + 1.46), (cx - .35, 0, cz + 1.10), 11, "day"),
+        "hatch": ((ha[0] - 2.8, ha[1] + 2.6, z + 3.0), (ha[0] + .1, ha[1], z + .2), 30, "day"),
+    }
+    return {
+        **near, "bow": ((b + tip + .40 * T, .66 * T, 2.2 + 2.6 * k), (m + .13 * T, 0, .52 * y0), 44, "day"), "side": ((m, -1.55 * T, 3 + 3 * k), (m, 0, .42 * y0), 52, "day"), "stern": ((a - .48 * T, .46 * T, 3 + 3.5 * k), (m - .10 * T, 0, .36 * y0), 48, "day"),
+        "above": ((b + .20 * T, -.62 * T, .52 * T), (m, 0, 0), 46, "day"), "top": ((m - .01, 0, 1.9 * T), (m, 0, 0), 60, "day"), "aft_above": ((a - .30 * T, .42 * T, .36 * T), (m - .06 * T, 0, 0), 44, "day"),
+        "head": ((b + tip + 5.5 * k, 7.5 * k, z + 3.0 * k), (b + tip - 2.4 * k, 0, .6), 42, "day"), "frame": ((b + 12 * k, -(w + 9 * k), z + 4 * k), (b - 2 * k, 0, z + .42 * p.head), 32, "day"),
+        "winches": ((p.back + 7 * k, w + 5 * k, z + 6.5 * k), (p.back - 3 * k, 0, z + .8 * k), 34, "day"), "house": ((hx + 13 * k, w + 11 * k, hz + 1.2 * k), (hx - 3 * k, 0, hz - 3.4 * k), 42, "day"),
+        "bridge": ((hx + 6.5 * k, 4.8 * k, hz - .3), (hx - 2 * k, -.2, hz - 1.6), 34, "day"), "pumps": ((hx - 4 * k, w + 15 * k, hz + 3 * k), (hx - 13 * k, 0, z + 1.2 * k), 36, "day"), "pumps_low": ((hx - 5 * k, -(w + 9 * k), z + 4 * k), (hx - 13 * k, 0, z + 1.4 * k), 30, "day"),
+        "spuds": ((a - 9 * k, w + 9 * k, z + 5.5 * k), (a + 3 * k, 0, z + 1.8 * k), 32, "day"), "deck": ((p.back - 1.0, -(w - .5), z + 1.7), (b, .2 * w, z + 1.6 * k), 22, "day"),
+        "dry_bow": ((b + tip + .30 * T, .42 * T, 1.8 - s.deep), (m + .10 * T, 0, .16 * y0), 42, "dry"), "dig": ((m + .16 * T, -1.52 * T, -.10 * p.dig), (m + .02 * T, 0, -.10 * p.dig), 42, "dry"),
+        "grey": ((b + tip + .40 * T, .56 * T, .22 * T), (m + .05 * T, 0, .20 * y0), 48, "grey"), "grey_side": ((m, -1.55 * T, 3 + 3 * k), (m, 0, .42 * y0), 52, "grey"), "grey_aft": ((a - .40 * T, -.42 * T, .24 * T), (m - .08 * T, 0, .20 * y0), 48, "grey"),
+        "dusk": ((b + tip + .30 * T, -.52 * T, 5 + 3 * k), (m + .04 * T, 0, .30 * y0), 48, "dusk"),
+    }
+
+
 def inland_shots(s, lay):
     """The same for a ship on a river: small, low, her house aft."""
     L, a, b, w = s.length, lay.form.stern, lay.form.bow, lay.beam / 2
@@ -352,6 +411,7 @@ def greyed(on):
             for i, m in enumerate(me.materials):
                 if m and "glass" not in m.name and "clear" not in m.name:
                     me.materials[i] = g
+            me.update_tag()                                                      # else the first grey picture may still show a part in its paint
         elif not on and "was" in me:
             for i, n in enumerate(json.loads(me["was"])):
                 me.materials[i] = bpy.data.materials.get(n)
@@ -474,7 +534,7 @@ def render(a):
     if lay.clashes:
         raise SystemExit(str(lay.clashes))
     s = lay.size()
-    todo = (car_shots if hasattr(lay.hull_put.v, "side_ramp") else sand_shots if lay.hull_put.module.id == "dredger" else inland_shots if lay.hull_module.id == "river" else cargo_shots if lay.hull_module.id == "cargo" else shots)(s, lay)
+    todo = (cutter_shots if lay.hull_module.id == "pontoon" else car_shots if hasattr(lay.hull_put.v, "side_ramp") else sand_shots if lay.hull_put.module.id == "dredger" else inland_shots if lay.hull_module.id == "river" else cargo_shots if lay.hull_module.id == "cargo" else shots)(s, lay)
     if a.cam:
         q = json.loads(a.cam)
         q = {a.name or "fit": q} if "at" in q else q                   # one camera, or several by name: {"left": {"at": …, "aim": …, "lens": …, "look": "dusk"}, …}
