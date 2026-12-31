@@ -4,8 +4,8 @@ lies on each. Plain NumPy.
 A layout (``classes``) puts the rollers where the rope is clear of the steel: ``pts["rollers"]`` = rows ``{"name", "joint",
 "at": (x, z), "r": the rope's middle round it, "y": across}`` in the CAD pose, the lead's way from the winch to the head;
 ``pts["head_joint"]`` = the joint that carries the head sheaves. Every roller rides on its joint, so the line from one to
-the next turns against both while the boom moves; the angle written in the crane's file is the middle of what the whole
-range of the joints asks for: the drawn rope never leaves its roller's round by more than a few millimetres.
+the next turns against both while the boom moves; built-ins store axle positions and wrap sides. The live drawing works out
+the two contacts from them. Custom layouts keep the previous averaged arcs.
 
 Angles: in the x-z plane from +x towards +z, degrees; the rope runs clockwise (over the rollers' upper side, down at +x)."""
 
@@ -49,6 +49,12 @@ def way(c, L, drum: dict, head_r: float) -> dict:
     if not rollers:
         return {}
     head = [float(v) for v in (p["tip"] if c.kind == "KB" else p["sheave"])]
+    if C.standard_hoist(c):
+        # The lead sheave is one arc in the plumb frame, ending at the first fall.
+        # Keep a CAD pose for readers of path() without an articulated rig.
+        guides = [{"name": q["name"], "joint": q["joint"], "centre": [round(q["at"][0], 3), 0., round(q["at"][1], 3)],
+                   "r": round(q["r"], 1), "under": q.get("under", False), "y": round(q["y"], 1)} for q in rollers]
+        return {"guides": guides, "head_centre": head}
     row = ([(drum["joint"], (drum["centre"][0], drum["centre"][2]), drum["r"])]
            + [(q["joint"], q["at"], q["r"]) for q in rollers] + [(p["head_joint"], (head[0], head[2]), head_r)])
     off, on = [[] for _ in row], [[] for _ in row]     # where it leaves each, where it comes onto each: in its own frame
