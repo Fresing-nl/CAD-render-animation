@@ -805,3 +805,80 @@ def test_build_says_when_travel_is_incomplete(scene, tmp_path):
     warnings = animation.bake(scene, a)["warnings"]
     assert any("1.0 mm past its travel" in t for t in warnings)
     assert any("Travel check incomplete" in t for t in gcode.travel_lines(scene))
+
+
+def test_trunnion_without_spindle(tmp_path):
+    from fresing_render.blender import rotary
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    sc = bpy.context.scene
+    sc.fresing.out_folder = str(tmp_path)
+    path = os.path.join(HERE, "data", "test_5axis.step")
+    assert bpy.ops.fresing.import_step(filepath=path, quality="draft") == {"FINISHED"}
+    for letter, axis in zip("YXZ", ((0, 1, 0), (1, 0, 0), (0, 0, 1))):
+        part = ob(sc, letter + ".ASM")
+        joints.create(sc, "SLIDE", [part], part.matrix_world.translation, Vector(axis), name=letter)
+    for letter, axis in (("A", (1, 0, 0)), ("C", (0, 0, 1))):
+        joints.create(sc, "ROTATE", [ob(sc, letter + ".ASM")], Vector(rotary.TEST_A_5), Vector(axis), name=letter)
+    c = sc.fresing.cnc
+    assert bpy.ops.fresing.cnc_find_axes() == {"FINISHED"}
+    assert (c.x_joint, c.y_joint, c.z_joint) == ("X", "Y", "Z")
+    assert not c.spindle_joint and not sc.fresing.joints["C"].is_motor
+    gcode.use_tool(sc, ob(sc, T1))
+    gcode.find_axes(sc)
+    assert not c.spindle_joint
+    tool = ob(sc, T1)
+    joints.create(sc, "ROTATE", [tool], tool.matrix_world.translation, Vector((0, 0, 1)), name="Head")
+    gcode.find_axes(sc)
+    assert c.spindle_joint == "Head" and sc.fresing.joints["Head"].is_motor
+
+
+def test_spindle_motor_ownership(scene):
+    c = scene.fresing.cnc
+    for name, part in (("C", STOCK), ("Head", T1)):
+        obj = ob(scene, part)
+        joints.create(scene, "ROTATE", [obj], obj.matrix_world.translation, Vector((0, 0, 1)), name=name)
+    table, head = scene.fresing.joints["C"], scene.fresing.joints["Head"]
+    table.use_limits = True
+    c.spindle_joint = "C"
+    assert table.is_motor
+    c.spindle_joint = ""
+    assert not table.is_motor and table.use_limits
+    c.spindle_joint = "C"
+    assert table.is_motor
+    table.name = "Table"
+    assert c.spindle_joint == "Table"
+    c.spindle_joint = "Head"
+    assert not table.is_motor and head.is_motor
+    head.is_motor = False
+    head.is_motor = True
+    c.spindle_joint = ""
+    assert head.is_motor
+    gcode.find_axes(scene)
+    assert c.spindle_joint == "Head"
+    c.spindle_joint = ""
+    assert head.is_motor
+
+
+def test_fit_film_pictures(scene, tmp_path, monkeypatch):
+    from test_blender import FakeLayout
+    from fresing_render.blender import ui_gcode
+    set_up(scene)
+    a, b = step(scene, program(tmp_path), gcode_speed="FIT", gcode_fit=20)
+    lines = []
+    monkeypatch.setattr(ui_gcode, "wrap", lambda box, ctx, text, **kw: lines.append(text))
+    for hold, seconds, fps, count in ((1, 20, 25, 526), (0, 20, 25, 501), (0, 20.01, 30, 602)):
+        a.tail, a.fps, b.gcode_fit = hold, str(fps), seconds
+        lines.clear()
+        ui_gcode.draw_step(bpy.context, FakeLayout([]), scene, a, b)
+        animation.bake(scene, a)
+        assert scene.frame_end - scene.frame_start + 1 == count
+        assert any(f"{count} pictures" in line and f"{count / fps:.2f} s" in line
+                   and "hold" in line.lower() for line in lines), lines
+
+
+def test_cnc_guide_tool_first():
+    from pathlib import Path
+    guide = (Path(HERE).parent / "docs/guide/090-motion/140-cnc.md").read_text(encoding="utf-8")
+    assert guide.index("**Tool**") < guide.index("**Find the axes**")
+    assert "trunnion" in guide.split("4. Click the workpiece")[0].lower()

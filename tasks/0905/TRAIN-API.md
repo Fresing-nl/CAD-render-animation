@@ -118,7 +118,7 @@ MODULES = (Head("nose", "Short nose", nose, kinds=("rail_loco",), long=lambda v:
            End("hook", "Plain hook", hook, joins=("hook",), height=(.8, 1.0, .9), reach=.4, bend=60, mass=.1, asks=("end", "end_z", "reach"), close=False))
 ```
 
-- Two ends couple when they share a word in `joins` and their heights differ by at most `apart`. In use: `screw` (buffers), `type10`, `metro`, `tram`, `knuckle`, `sa3`, `link`, `bar`, `joint`, `arm`.
+- Two ends couple when they share a word in `joins` and their heights differ by at most `apart`. In use: `screw` (buffers), `type10`, `metro`, `tram`, `tram_rod` (an old tram's rod with a pin), `knuckle`, `sa3`, `link`, `bar`, `joint`, `arm`.
 - `support`: `own` (a bogie of its own near that end) · `shared` (it stands on the bogie under the coupling and takes the neighbour's end on it) · `rests` (on the neighbour) · `carries` (on its own bogies, and a neighbour rests on it). A joint is always one `rests` against one `shared` or `carries`.
 - **Lamps:** `s.lamp_at(name, "white" or "red", place)`. Never choose the function yourself: white and red of each end have their own, and `Row.lamps()` says which are on.
 
@@ -233,4 +233,4 @@ Put in the scene with `parts=True` (`blender/vehicles.add`), each of these is an
 
 ## Before you push
 
-`~/venv/bin/python -m pytest -q tests/test_train_frame.py tests/test_train_note.py`: it takes every module that is there and says what is over its limit, larger than it says, or does not go together.
+`~/venv/bin/python -m pytest -q tests/test_train_frame*.py tests/test_train_note.py`: it takes every module that is there and says what is over its limit, larger than it says, or does not go together.

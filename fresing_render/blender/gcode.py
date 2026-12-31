@@ -373,7 +373,7 @@ def find_axes(scene) -> list[str]:
     rot = [j for j in s.joints if j.kind == "ROTATE" and not j.follows and joints.is_valid(j)
            and not doublearm.app_joint(j)]
     spin = [j for j in rot if j.is_motor] or [j for j in rot if abs(joints.axis_world(j)[1].z) > 0.9
-                                              and (c.tool is None or _carries(j, c.tool))]
+                                              and c.tool is not None and _carries(j, c.tool)]
     if spin:
         c["_busy"] = True
         c.spindle_joint = spin[0].name
@@ -518,14 +518,28 @@ def spindle_is_motor(scene) -> bool:
     afterwards). Once per pick, so 'Motor' can still be switched off by hand. True when it was ticked now."""
     c = settings(scene)
     name = c.spindle_joint
-    if c.get("fr_spindle_motor") == name:
+    previous = c.get("fr_spindle_motor", "")
+    if previous == name:
         return False
+    if previous:
+        old = scene.fresing.joints.get(previous)
+        # Only the automatic tick leaves this marker. Older projects and hand-picked
+        # motors have no marker, so their Motor setting stays as it is.
+        if old is not None and "fr_auto_spindle_limits" in old:
+            limited = old["fr_auto_spindle_limits"]
+            del old["fr_auto_spindle_limits"]
+            if joints.is_motor(old):
+                joints.set_motor(scene, old, False)
+                if limited:
+                    old.use_limits = True
+        del c["fr_spindle_motor"]
     j = scene.fresing.joints.get(name) if name else None
     if j is None or j.kind != "ROTATE" or j.follows or not joints.is_valid(j):
         return False
     c["fr_spindle_motor"] = name
     if joints.is_motor(j):
         return False
+    j["fr_auto_spindle_limits"] = j.use_limits
     joints.set_motor(scene, j, True)
     return True
 
@@ -2422,6 +2436,8 @@ def tools_from_program(scene, b) -> int:
 
 def renamed_joint(scene, old: str, new: str) -> None:
     c = settings(scene)
+    if c.get("fr_spindle_motor") == old:
+        c["fr_spindle_motor"] = new
     for attr in ("x_joint", "y_joint", "z_joint", "spindle_joint", "carousel_joint", "a_joint", "b_joint", "c_joint"):
         if getattr(c, attr) == old:
             c["_busy"] = True

@@ -397,35 +397,37 @@ class _Still:
 
 # Drawing the panel and planning a drive both ask for today's weight. Reuse
 # the expensive closed-mesh check only while the actual geometry is unchanged.
-# {(changed by a modifier?, uid of the object if so, else of its mesh, ...): (hash of the shape, m3)}
+# {(changed by a modifier?, uid of the object if so, else of its mesh, ...): (hash of the shape, m3 (None: open), {how it is scaled: m2 of its faces})}
 _VOLUMES: dict = {}
 
 
 def shapes_weigh(scene, objs) -> float:
     """Tonnes of the things as they stand there, by their shapes and the material of their group: an estimate (steel where nothing is said, an open surface as a
-    10 mm plate)."""
+    10 mm plate, however it is scaled)."""
     from ..core import lifting_load as LD
     from . import ground_drag as GD, lifting
-    kg, known, dg = 0.0, {}, bpy.context.evaluated_depsgraph_get()
+    kg, rows, dg = 0.0, {}, bpy.context.evaluated_depsgraph_get()
     for ob, M, _lo, _hi, changed in GD._shapes(scene, GD.members(scene, objs).values()):
         # A modifier or a shape key makes another shape than the mesh has (0999b: six boxes of an Array weighed as one).
         changed = changed or len(ob.modifiers) > 0 or ob.data.shape_keys is not None
-        key = (changed, (ob if changed else ob.data).session_uid)
-        got = known.get(key)
-        if got is None:
-            if changed:
-                P, F = GD._mesh_arrays(ob, True)
-                got = _volume(key, P, F) + _copies(key, ob.evaluated_get(dg).evaluated_geometry(), dg)
-            else:
-                P, F = GD._points_of(ob.data), GD._tris_of(ob.data)
-                got = _volume(key, P, F)
-            known[key] = got
-        kg += got * abs(float(np.linalg.det(np.array(M, float)[:3, :3]))) * LD.density_of(lifting._group_material(scene, ob)[1])
+        _ob, G, dense = rows.setdefault((changed, (ob if changed else ob.data).session_uid), (ob, [], []))
+        A = np.array(M, float)[:3, :3]
+        G.append(A.T @ A)                                           # (see ``_kg``)
+        dense.append(LD.density_of(lifting._group_material(scene, ob)[1]))
+    for key, (ob, G, dense) in rows.items():
+        G, dense, changed = np.array(G), np.array(dense, float), key[0]
+        P, F = GD._mesh_arrays(ob, True) if changed else (GD._points_of(ob.data), GD._tris_of(ob.data))
+        kg += _kg(key, P, F, G, dense)
+        if changed:
+            kg += _copies(key, ob.evaluated_get(dg).evaluated_geometry(), dg, G, dense)
     return kg / 1000.0
 
 
-def _volume(key, P, F) -> float:
-    """m3 of one shape (points, triangles); ``key`` = what it is kept under until its points or faces are others."""
+def _kg(key, P, F, G, dense) -> float:
+    """The weight of one shape (points, triangles) put down once for each row of ``G`` = Aᵀ·A of its matrix (what it does to lengths, without how it turns or
+    mirrors: a volume and a face's size need no more), each as heavy as ``dense`` says (kg/m3). A closed shape weighs its volume. An open one its faces as large
+    as they are there, 10 mm thick: the scale is the plate's, not its thickness' (task 1000e). ``key`` = what it is kept under until its points or faces are
+    others."""
     from ..core import lifting_load as LD
     if not len(F):
         return 0.0
@@ -435,12 +437,34 @@ def _volume(key, P, F) -> float:
         s = LD.solid(P, F)
         if not s.closed and len(rest := _without_walls(P, F)) < len(F):
             s = LD.solid(P, rest)
-        volume = s.volume if s.closed and s.volume > 0 else \
-            .5 * PLATE * float(np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1).sum())
         if len(_VOLUMES) > 10000:
             _VOLUMES.clear()
-        was = _VOLUMES[key] = now, volume
-    return was[1]
+        was = _VOLUMES[key] = now, s.volume if s.closed and s.volume > 0 else None, {}
+    _now, volume, faces = was
+    if volume is not None:
+        return volume * float(np.sqrt(np.maximum(np.linalg.det(G), 0.0)) @ dense)
+    # How long each axis becomes and the angles between them, by the largest: copies turned otherwise or larger as a whole share one sum.
+    long = np.sqrt(np.maximum(np.einsum("nii->ni", G), 0.0))
+    size = long.max(axis=1)
+    G, long, size, dense = G[size > 0], long[size > 0], size[size > 0], dense[size > 0]
+    ratio = np.maximum(long / size[:, None], 1e-12)
+    angle = G / (size[:, None, None] ** 2 * ratio[:, :, None] * ratio[:, None, :])
+    of = np.round(np.concatenate([np.log(ratio), angle[:, [0, 0, 1], [1, 2, 2]]], axis=1), 5) + 0.0
+    kinds, first, which = np.unique(of, axis=0, return_index=True, return_inverse=True)
+    times = np.bincount(which.reshape(-1), size ** 2 * dense, len(kinds))
+    n, total = None, 0.0
+    for kind, i, by in zip(kinds, first, times):
+        one = faces.get(kind.tobytes())
+        if one is None:
+            if n is None:
+                n = .5 * np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+            g = G[i] / size[i] ** 2
+            C = np.array([np.cross(g[1], g[2]), np.cross(g[2], g[0]), np.cross(g[0], g[1])])         # a face's square size there = n · C · n
+            if len(faces) > 10000:
+                faces.clear()
+            one = faces[kind.tobytes()] = float(np.sqrt(np.maximum(np.einsum("ni,ij,nj->n", n, C, n), 0.0)).sum())
+        total += one * by
+    return PLATE * total
 
 
 def _without_walls(P, F) -> np.ndarray:
@@ -472,8 +496,8 @@ def _without_walls(P, F) -> np.ndarray:
     return F[np.bincount(piece, bent, len(F))[piece] > 0]
 
 
-def _copies(key, shape, dg) -> float:
-    """m3 of the copies in an evaluated shape that nodes only place and never make real (``to_mesh`` leaves them out)."""
+def _copies(key, shape, dg, G, dense) -> float:
+    """The weight of the copies in an evaluated shape that nodes only place and never make real (``to_mesh`` leaves them out), for each row of ``G`` (see ``_kg``)."""
     from . import ground_drag as GD
     points = shape.instances_pointcloud()
     n = len(points.points) if points is not None else 0
@@ -482,18 +506,20 @@ def _copies(key, shape, dg) -> float:
     which, at = np.empty(n, "i4"), np.empty(16 * n, "f4")
     points.attributes[".reference_index"].data.foreach_get("value", which)
     points.attributes["instance_transform"].data.foreach_get("value", at)
-    size = np.abs(np.linalg.det(at.reshape(-1, 4, 4)[:, :3, :3].astype(float)))
+    at = np.swapaxes(at.reshape(-1, 4, 4)[:, :3, :3].astype(float), 1, 2)                             # (Blender's columns lie in a row)
 
-    def of(key, what) -> float:
+    def of(key, what, A, G, dense) -> float:
+        """``what`` with every matrix of ``A``, under every row of ``G``."""
+        G, dense = (np.swapaxes(A, 1, 2)[None] @ G[:, None] @ A[None]).reshape(-1, 3, 3), np.repeat(dense, len(A))
         if isinstance(what, bpy.types.Collection):
-            return sum(of((*key, o.session_uid), o) * abs(o.matrix_world.to_3x3().determinant()) for o in what.all_objects if o.type == "MESH")
+            return sum(of((*key, o.session_uid), o, np.array(o.matrix_world, float)[None, :3, :3], G, dense) for o in what.all_objects if o.type == "MESH")
         if isinstance(what, bpy.types.Object):
             if what.type != "MESH":
                 return 0.0
             what = what.evaluated_get(dg).evaluated_geometry()
         me = what.mesh
-        return (_volume(key, GD._points_of(me), GD._tris_of(me)) if me is not None else 0.0) + _copies(key, what, dg)
-    return sum(of((*key, i), what) * float(size[which == i].sum()) for i, what in enumerate(shape.instance_references()) if (which == i).any())
+        return (_kg(key, GD._points_of(me), GD._tris_of(me), G, dense) if me is not None else 0.0) + _copies(key, what, dg, G, dense)
+    return sum(of((*key, i), what, at[which == i], G, dense) for i, what in enumerate(shape.instance_references()) if (which == i).any())
 
 
 def weigh(scene, item) -> None:

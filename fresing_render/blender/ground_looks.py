@@ -46,6 +46,7 @@ import bpy
 from ..core import ground_looks as G
 from ..core import terrain as T
 from ..core import wet_sand as WS
+from . import maker_cleanup
 
 GROUP_PREFIX = "FR ground "
 KEY = "fr_ground_key"          # on a look's node group: ``G.key`` of what it was made from
@@ -162,6 +163,7 @@ def _picture(path: str, colour: bool):
         im.name, im[TILE] = name, name
         im.colorspace_settings.name = "sRGB" if colour else "Non-Color"
         im.alpha_mode = "CHANNEL_PACKED"                        # (the alpha is the order, not a transparency)
+        maker_cleanup.made(im, "ground")
     return im
 
 
@@ -281,10 +283,13 @@ def group(look_id: str) -> bpy.types.ShaderNodeTree:
     want = G.key(look_id)
     ng = next((g for g in bpy.data.node_groups if g.get(LOOK_TAG) == look_id and g.bl_idname == "ShaderNodeTree"
                and g.library is None), None)
-    if ng is None:
+    new = ng is None
+    if new:
         ng = bpy.data.node_groups.new(GROUP_PREFIX + G.name(look_id).lower(), "ShaderNodeTree")
     if ng.get(KEY) != want:
         _build_group(ng, look_id)
+        if new:
+            maker_cleanup.made(ng, "ground")
     return ng
 
 
@@ -424,6 +429,7 @@ def _one_near(b, got, kind: str):
         gin = c.new("NodeGroupInput").outputs
         c.links.new(_near(c, _wet(c), gin), c.new("NodeGroupOutput").inputs[0])
         ng[NEAR_KEY] = OWN
+        maker_cleanup.made(ng, "ground")
     gn = b.new("ShaderNodeGroup")
     gn.node_tree = ng
     for name, v in (("Color", "Color"), ("Roughness", "Roughness"), ("Normal", "Normal"), ("Order", "Height")):
@@ -454,7 +460,7 @@ def _swatch(d) -> tuple:
     return tuple(own["fr_ground_swatch"]) if own is not None else G.swatch(look_id)
 
 
-def _mix_group(t: T.Terrain, ng, mix: list, drawn: list):
+def _mix_group(t: T.Terrain, ng, mix: list, drawn: list, trim=False):
     """The mixing group ``ng`` (None: a new one), made again when it does not mix every slot of ``mix`` or a kind or a look
     changed. In it the looks of the grounds of ``mix``; out the shader near by – **a shader per ground, one Mix Shader
     after the other**: a ground that does not show at a sample costs one look-up (its order), not its relief – and the
@@ -463,7 +469,7 @@ def _mix_group(t: T.Terrain, ng, mix: list, drawn: list):
     kinds = [s.kind for s in t.slots]
     want = {"v": [VERSION, G.VERSION, WS.VERSION], "kinds": kinds, "keys": [d[2] for d in drawn]}
     was = _built(ng) if ng is not None else {}
-    if all(was.get(k) == v for k, v in want.items()) and set(mix) <= set(was.get("mix", ())):
+    if not trim and all(was.get(k) == v for k, v in want.items()) and set(mix) <= set(was.get("mix", ())):
         return ng
     if ng is None:
         ng = bpy.data.node_groups.new(MIX_GROUP, "ShaderNodeTree")
@@ -499,6 +505,7 @@ def _mix_group(t: T.Terrain, ng, mix: list, drawn: list):
         plain = c if plain is None else b.vec("ADD", plain, c)
     b.links.new(plain, go.inputs["Plain Color"])
     ng[MAT_KEY] = json.dumps({**want, "mix": list(mix)})
+    maker_cleanup.made(ng, "mix")
     return ng
 
 
@@ -512,6 +519,41 @@ def used(t: T.Terrain, win=None) -> list:
             if k not in have and t.shares[k][w].max() > 0.0:
                 have.add(k)
     return sorted(have)
+
+
+def trim_site(t, tiles, slots):
+    """Undo the extra lookups a stamp introduced, only when no paint or other stamp needs them.
+    Brush strokes still use the incremental cache. Never clear a shared or hand-edited tree."""
+    if not slots or not tiles:
+        return
+    mats = tiles[0].data.materials
+    if len(mats) < 2 * T.SLOTS:
+        return
+    ng = mixer(mats[0])
+    if ng is None:
+        return
+    full = set(_built(ng).get("mix", ()))
+    gone = {k for k in slots & full if not t.shares[k].any()}
+    if not gone or not maker_cleanup.unchanged(ng, "mix"):
+        return
+    if ng.users > T.SLOTS or any(mixer(m) != ng for m in list(mats)[:T.SLOTS]):
+        return
+    if any(list(tile.data.materials) != list(mats) for tile in tiles):
+        return
+    if any(m.users != len(tiles) for m in list(mats)[:T.SLOTS]):
+        return
+    keep = sorted(full - gone)
+    if not keep:
+        return
+    t._fr_used = set(keep)
+    _mix_group(t, ng, keep, _slot_groups(t, T.SLOTS), trim=True)
+    for k in gone:
+        mat = mats[k + T.SLOTS]
+        if mat and mat.users == len(tiles) and maker_cleanup.unchanged(mat, "single"):
+            colour = tuple(mat.diffuse_color)
+            material(t, mat, alone=k, trim=True)
+            mat.diffuse_color = colour
+    maker_cleanup.release("ground")
 
 
 def _built(mat) -> dict:
@@ -532,7 +574,7 @@ def mixer(mat):
 
 
 def material(t: T.Terrain, mat=None, slots: int = T.SLOTS, alone: int | None = None,
-             like=None) -> bpy.types.Material:
+             like=None, trim=False) -> bpy.types.Material:
     """The terrain's material, made (``mat`` None: a new one) or made again in place when its slots' looks changed.
     ``alone`` = k: slot k's ground by itself (the faces no other ground comes near); ``like`` = the material whose
     mixing group this one shares. ``slots`` < 8 mixes only the first slots (the render-cost measurement compares 1
@@ -544,7 +586,7 @@ def material(t: T.Terrain, mat=None, slots: int = T.SLOTS, alone: int | None = N
         alone = 0
     # a ground nobody painted yet has no face: only its colour in the solid view, no look (each is 170 kB of a project)
     full = alone is None or alone in used(t) or drawn[alone][1] is not None
-    if not full and mat is not None and _built(mat).get("full") and _built(mat).get("keys") == [d[2] for d in drawn]:
+    if not trim and not full and mat is not None and _built(mat).get("full") and _built(mat).get("keys") == [d[2] for d in drawn]:
         return mat                                              # (painted over everywhere: it stays until the next change)
     key = json.dumps({"v": [VERSION, G.VERSION, WS.VERSION], "looks": [d[0] for d in drawn], "keys": [d[2] for d in drawn],
                       "alone": alone, "full": full, "kind": None if alone is None else t.slots[alone].kind})
@@ -592,8 +634,10 @@ def material(t: T.Terrain, mat=None, slots: int = T.SLOTS, alone: int | None = N
     out.location.x += 300
     b.links.new(shader, out.inputs["Surface"])
     mat[MAT_KEY] = key
-    mat.diffuse_color = (*_swatch(drawn[0]), 1.0)
+    mat.diffuse_color = (*_swatch(drawn[alone or 0]), 1.0)
     _weather(mat)
+    if alone is not None:
+        maker_cleanup.made(mat, "single")
     return mat
 
 
@@ -622,6 +666,7 @@ def _distance():
     b.links.new(b.math("MULTIPLY", far, dry), go.inputs["Far"])
     b.links.new(b.math("MULTIPLY", path.outputs["Is Diffuse Ray"], dry), go.inputs["Bounced"])
     ng[DIST_KEY] = OWN
+    maker_cleanup.made(ng, "ground")
     return ng
 
 

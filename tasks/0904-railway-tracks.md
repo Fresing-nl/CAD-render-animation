@@ -186,7 +186,7 @@ Road over track makes one by itself: the road's height meets the rails without a
 
 # 0904f – Beside and above the track
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on b, and p's part 3 · **May be split in two by its worker's first look:** f1 overhead line · f2 the rest
+**Who:** worker · **Model:** Opus · effort High · **Status:** part 1 done, his OK 30 Dec; the masts in more detail and part 2 are 0904f2 below
 
 1. **Overhead line** by itself along a track: masts at their real distances, arms for straight and bend, contact wire at its height in its zigzag, carrying wire with its sag and droppers, tension weights, over turnouts and through stations on portals; third rail. **A pantograph can touch the wire at any metre** (a number for 0905e).
 2. Signals that change, boards, balises, cabinets, cable troughs, kilometre posts · platforms with edge, tactile strip, shelter, lamps, stairs · buffer stops, fences, noise walls. Placed by themselves by use, each moved or removed with a click.
@@ -194,8 +194,100 @@ Road over track makes one by itself: the road's height meets the rails without a
 **Lead, 28 Dec – can start from `main` (his OK on 0904b is there):** new files only; read `RAIL-API.md`, `LOOK-API.md`, `REF-track.md` part 3, and `core/rail_drive.py`'s way of asking for the wire (`tasks/0905/DRIVE-API.md`). f1 first; when the session grows long, stop after f1 and name f2 as its own task. He wants all options and
 does not know the names: a plain name, one sentence and a picture for each, for 0904c's page; the buttons come with 0904c. Hand-over note `tasks/0904/BESIDE-API.md`. Beside you runs 0904d. Pictures for his OK, then "WAITING FOR YOU:".
 
+**Report (28 Dec 2026).** Part 1 is built: overhead line and third rail. **His OK: 30 Dec** ("The masts could probably get some more details": point 1 of 0904f2). Pictures and clip: `tasks/0904_page/f/index.html`
+(online: https://claude.ai/artifact/T1ajSAJpJLqbEuDc9ccjKJ). How the next tasks use it: `tasks/0904/BESIDE-API.md`. Nothing to see in the app yet (0904c makes the buttons): no version, guide, tour or PC-check line.
+
+- **Drawn:** 11 kinds of overhead line (NL three, DE, BE, FR, GB, US, two for trams, a plain one) and 2 third rails, each with a plain name and a
+  sentence for 0904c's page. The country and the track's use pick the usual one. Gates or posts with arms, closer together in bends; zigzag; a
+  carrying wire with sag and droppers; the ends with wheel and weights every 1.4 km; own wires at turnouts; over many tracks a wide gate or
+  wires across; zinc, green or grey, new to old.
+- **A train can touch the wire at any metre:** height, sideways place and slope from the core, 25,000 metres asked in 8.7 ms (0905e).
+- **By hand:** a post is moved, taken away or added, a track gets another kind or none; the rest follows. Only these choices are saved.
+- **Measured** (4-core web machine, no graphics card, beside 25,000 parts; 1 km / 25 km): putting the line 0.66 / 1.17 s; the view's update 91 → 63 /
+  62.7 → 62.1 ms, so no slowdown (the first pair is noise, not a gain); a post moved 0.02 / 0.71 s; memory +36 / +53 MB.
+- **Tested:** 192 own tests; 1,200 nets of tracks made by chance: no crash, no post inside another. About 10 of the 1,200 keep something small: two posts
+  too near or a wire 0.55 – 0.66 m off the middle (both said in words as a problem), twice a height step of 7 – 8 cm (not said). Undo: 320 random
+  steps (put, change, move, take away, undo, redo) in the real Blender without a fault.
+- **For 0904d:** in a turnout the ballast of both tracks (0904b) lies in one plane and renders black. For these pictures only, `scene.py` lowers the second
+  bed by 4 mm; the app itself is unchanged. The new turnouts must not have two beds at one height.
+- **Changed in 0904b's `rails.py`:** it tells who follows the tracks (`FOLLOW`, `READY`), and gives its weathering per key.
+- **Not done:** no real photo was laid beside the pictures; he judges by eye. Many sizes are estimates, marked in the rows. The 3D web page says the line
+  stays behind. No independent tester: the brief asked for none.
+- **Model:** Opus, High: right for the solver. **Runs:** two full runs: 1a70e586e, green at once; 1e7968953 (after the merge of `main`): one red
+  piece, `lessoni` ("side panel closed: Show me still does the step", the known random one; 40/40 on the web machine), green on the re-run of that piece.
+- **Merged with `main` on 30 Dec** (0904c, the tracks' page, was new): the line now goes along into a terrain made after the tracks; tested with the page's own
+  drawing, dragging, yard and removing, and looked at on its example. The picture test had leaned on the start look (0855a changed it) and has its own sky now.
+- **The second AI on the clip** (`tasks/0904f/CLIP-2nd.md`): the contact holds; the wires jump where the clip starts again. That is the loop of a
+  4-second clip, not the line; the clip stays as he saw it.
+
+# 0904f2 – Masts in more detail, signals, platforms, buffer stops, fences
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0904f is on `main` · **Area:** new files beside `core/rail_wire*.py` and `blender/rail_beside.py`
+
+**1. The masts first** (owner, 30 Dec, on 0904f's pictures: "The masts could probably get some more details."): what a real mast has and ours lacks, by
+kind and country, near the camera only – for example bolts and plates at the joints, stiffeners, clamps of the arms, an earthing wire down to the rail, number
+and warning plates, a footing with grout, weathering where water runs. Shapes in `core/rail_beside_shapes.py` (two levels, `@part`). Sources first
+(`REF-track.md` part 3), estimates marked; the far level and the times beside 25,000 parts stay as they are.
+
+**2. The rest:** 0904f's part 2, for a session of its own. **Read:** `tasks/0904/BESIDE-API.md` (its way of standing along the tracks, `rails.FOLLOW`), `RAIL-API.md`, `LOOK-API.md`,
+`REF-track.md` part 3. Point 2 of 0904f above says what: signals that change, boards, balises, cabinets, cable troughs, kilometre posts · platforms with
+edge, tactile strip, shelter, lamps, stairs · buffer stops, fences, noise walls. Placed by themselves by use, each moved or removed with a click. For every
+thing a plain name, one sentence and a picture; no makes, no logos. A platform and a post of the overhead line may not stand in each other. Measured beside
+25,000 parts. No buttons (0904c), no version. Page for his OK `tasks/0904_page/f2/`, then "WAITING FOR YOU:".
+
 # 0904g – Bridges, dams, tunnel mouths, workshop and port track
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for c
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (30 Dec), from 0904c's finished branch
 
 Track over roads and water: steel girder, truss, concrete, with a lifting or turning one as "later" · dams and cuttings with drains and stairs · tunnel mouths (a tunnel: the train goes into the dark) · track in a hall with pit, wheel-set stands and doors on it · quay track under a port crane, crane rails · retaining walls.
+
+**Design (worker, 30 Dec).** One new thing in the net: a **work** (`rail_net.Work`): a kind, the track it is on, from metre – to metre, and a few choices. The tracks
+that run along beside it are found, so one bridge carries both. Saved is only that. Files: `core/rail_work_kinds.py` (rows: name, sentence, looks), `core/rail_works.py`
+(where it lies, what is under it, the ground it needs, heights for tracks that follow the ground), `core/rail_work_mesh.py` + `rail_bridge_shapes.py` + `rail_tunnel_shapes.py` +
+`rail_hall_shapes.py` (shapes), `blender/rail_works.py`, `rail_work_looks.py`, `ops_rail_works.py`, `ui_rail_works.py`. One line each in `rail_bed` (ground), `rail_track` (no stones on open
+steel), `rail_draw` (works come along), `maker_rails`, `maker_roads.holes` (the ground's faces in a tunnel mouth). Not touched: anything of 0905e2 (`rail_drive`, `rail_pose`, `rail_ways` through the net).
+
+**Report (30 Dec).** Built; the pictures wait for his OK: `tasks/0904_page/g/index.html`. How to call it: `tasks/0904/WORKS-API.md`; sizes and their sources: `tasks/0904/REF-track.md` part 7.
+
+- **In the app:** Surroundings maker…, Outdoor, step 10, "Bridges, tunnels, walls and more": pick a picture, **Put it on a track**, click on the track. Nine kinds: concrete bridge,
+  steel beam bridge, lattice bridge, tunnel, retaining walls, drains and stairs, inspection pit, wheelset stands, a port crane's rails. Ends dragged in the view; look, sides and distances on the
+  page. **Doors where it enters the hall** on a picked track. A track too low over a road is lifted, with words; a bridge stays in its place when its track changes.
+- **Brings along:** guide (two sections, three pictures), tour set and stop `rail_works`, PC-check line `scene.rail_works`, functions `scene.rail_works` and `scene.rail_hall`, 8 page fields (derived).
+- **Tested here:** 56 tests of the shapes and places, 11 in Blender, the older railway tests, the real app 28 of 28 (click, drag an end, undo twice). A full run happened at the first push because the
+  branch carries 0904c's shared files.
+- **GitHub, first push** (run 52753294348, everything ran): two tests failed. `test_colour_inventory` – the new page had no row in the colour list, added. `test_library_keep::
+  test_mine_has_the_two_folders` – not from this task: it reads a folder's "can be reached" before the helper thread has answered on a busy machine; passes alone (31 of 31). Not changed here.
+- **GitHub, second push** (run 52757027591): two red. `docs/img/rail_bridge.png` was 275 kB, 250 are allowed – now 210. `queue.server` on Windows ("no permission to write there") is not from this
+  task (the lead, 30 Dec). Then `main` merged, lists settled, one `[full run]`: 52787572362.
+- **The page** has the owner's four lines at the top and at every part (`tasks/OWNER-PAGES.md`).
+- **Found on the way, each with a test or a picture:** a river's bank cut the dam away beside the bridge (the bridge now reaches past it); two faces in one place rendered black at a tunnel's mouth.
+- **Measured** (4-core test machine, no graphics card, 25,000 simple parts): `tasks/0904_page/g/numbers.txt`.
+- **Not done, on purpose:** a bridge that lifts or turns; a road over a track; the port crane itself; the pit does not cut the user's own model. A bridge's end dragged back into a river's bank leaves
+  the track in the air there. Most sizes are estimates.
+- **Model:** Opus · High was right (new geometry). No subagent: the brief asks for none.
+
+---
+
+# 0904f2 – first point, new (owner, 30 Dec, on 0904f; the rest of the brief comes to `main` with 0904f)
+
+"The masts could probably get some more details." Today's masts beside photos of the same kinds, from close by and from 20 m: foot with its concrete, base plate, bolts and earth strap; the lattice's or beam's real pieces with their welds; arm with tubes, clamps, insulators with sheds, ties, pulleys, weights with their guide and guard; number plate, warning sign, bird guard, switches with their rod; rust streaks, zinc, paint. Three levels as in 0885, so that 25 km cost what they cost today. These pictures come first on the page for his OK.
+
+# 0904h – Turnouts, crossings and track as each part of the world has them
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0904d is on `main` · **Area:** data files and pieces beside 0904b's and 0904d's; no new geometry core
+
+Owner, 30 Dec, on 0904d: "now or later more variations for different areas of the world to make them fit in." The country on the page (0904c) decides what a turnout looks like: sleepers, rail foot and fastening, blades and their drive (box beside the track, lever with weight, hand wheel, in the sleeper), heating, signs and lamps at the blades, frog, guard rails, the stones, crossing surfaces. **Start:** Netherlands, Germany, France, United Kingdom, Scandinavia, North America, Japan, plus desert and heavy-haul lines; tram and port track where they differ. A country without its own takes its neighbour's and says so. Each row with its source; a guess says so. Angles and lengths of 0904d stay where no source says otherwise.
+**Page for his OK** (`tasks/OWNER-PAGES.md`): the same turnout and the same crossing in all of them side by side, from 2 m and from 15 m. Then "WAITING FOR YOU:".
+
+# 0904i – Railway bridges and tunnels of many kinds, with what stands on and round them
+
+**Started by:** owner, 30 Dec 2026, on 0904g: "Looks ok, but these should also have a lot of different variations and objects that can spawn and look more realistic."
+**Who:** worker · **Model:** Opus · effort High (new shapes) · **Status:** waits for 0904f and 0904g on `main` and for `tasks/1024/g/REF.md` · **Area:** `core/rail_works.py`, `core/rail_tunnel_shapes.py`, new `core/rail_bridge_kinds/`, `core/rail_works_things.py`, `core/rail_wire*.py` only for point 1, tests, page `tasks/0904_page/i/`. Read `tasks/0904/WORKS-API.md`
+
+1. **First what is wrong today** (`tasks/1007/g/REVIEW-2nd.md`): the overhead line goes through the tunnel's roof and its posts stand in the walls. In a tunnel the wire hangs low from the roof, or the tunnel is as high as its wire needs; on a truss it hangs from the truss. With the numbers of all kinds of wire, tested on a line of 3 km.
+2. **At least 12 kinds of bridge and 8 of tunnel mouth** of the reading, each a file of its own that says for which spans, ages and countries it fits. One is proposed by itself from what it crosses; every one can be chosen.
+3. **Built as they are built:** bearings, joints, stiffeners, rivets or welds by age, arch rings, wing walls, parapets, drains, inspection walks; what cannot carry its span is refused with a sentence.
+4. **What stands there by itself, by number, Few · Usual · Many:** the list of the reading. Nothing in the train's way (the clearance of 0904a) and nothing in a road or river below.
+5. **Age and care:** rust runs, soot at old mouths, moss, streaks, graffiti (invented, can be switched off), patched concrete, fresh paint.
+6. The levels and limits of 0904g; a bridge of 200 m at Normal stays under them.
+**Page for his OK** (`tasks/OWNER-PAGES.md`): each kind from eye height, the same track, and four put together with everything round them; from a passing train; a grey picture. Then "WAITING FOR YOU:"; one `[full run]`, report, queue.

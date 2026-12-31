@@ -202,6 +202,10 @@ def frame(x, k, W_, node, swing, heavy=1.0, gate=None, way=-1) -> list:
             continue
         arm += wheel(x + g, knee[0] + .35 * k, knee[1] + .55 * k, .34 * k, .06 * k, node)
         arm.append(tube("FRAME ROPE", "steel", [(x + g, pin[0], pin[1] + .1), (x + g, knee[0] + .70 * k, knee[1] + .45 * k), *[(x + g, *q) for q in under], (x + g, head[0] - .50 * k, head[1])], .032, 5, node))
+    if not gate:
+        # The return leg terminates in a socket bolted to the deck at the hinge.
+        post = (x - .36 * k, pin[0])
+        base.append(cyl("ROPE SOCKET", "gear", (*post, 0), (*post, pin[1] + .1), .12 * k, 10))
     if gate:                                                           # one rope up the outside of a leg, over a wheel at the knee into the hollow arm
         xo = x + way * (neck + .62 * k)
         arm += wheel(xo, knee[0], knee[1] + .10 * k, .34 * k, .06 * k, node) + [cyl("SHEAVE PIN", "steel", (x + way * neck, knee[0], knee[1] + .10 * k), (xo + way * .12 * k, knee[0], knee[1] + .10 * k), .09 * k, 12, node)]
@@ -209,7 +213,18 @@ def frame(x, k, W_, node, swing, heavy=1.0, gate=None, way=-1) -> list:
     # what one climbs up it by, a lamp, hoses
     y, xs = knee[0] - .92 * k, neck + pairs[-1][1] if gate else neck
     arm += [] if PL.plain() else [p.moved(node=node) for p in F.ladder((x - way * (xs + .22), knee[0] + .05 * k, knee[1] + .3 * k), (x - way * (xs + .22), knee[0] + .05 * k, 10.6 * k), .40)]
-    arm += [tube("FRAME HOSE", "rubber", [(x + pairs[0][0] + g, y + .25 * k, knee[1] - .3 * k), (x + pairs[0][0] + g, y + .10 * k, 7.4 * k), (x + pairs[0][0] + g, y + .50 * k, 9.8 * k), (x + pairs[0][0] + g, y + 1.5 * k, 11.9 * k)], .035, 6, node, spline=4) for g in (() if PL.plain() else (-.1, 0, .1) if gate else (-.2, -.1, 0, .1))]
+    if not PL.plain():
+        # Follow the outer flange between two hose headers fixed across it.
+        edge = E(ribbon(line, w0, w1)[:len(line)])
+        normal = np.stack([-d[:, 1], d[:, 0]], 1)
+        route = edge + normal * .085 * k
+        centre = x + pairs[0][0]
+        for point in (route[0], route[-1]):
+            arm.append(cyl("FRAME HEADER", "gear", (centre - .24 * k, *point),
+                           (centre + .24 * k, *point), .10 * k, 10, node))
+        for g in ((-.1, 0, .1) if gate else (-.2, -.1, 0, .1)):
+            arm.append(tube("FRAME HOSE", "rubber", [(centre + g * k, *pt) for pt in route],
+                            .035 * k, 6, node))
     arm += [PL.rbox("FRAME LAMP", "gear", (.34, .28, .26), (x + xs + .22, head[0] - .3 * k, head[1] + .35 * k), .03, 1, node), PL.slab("FRAME LAMP", "white", x + xs + .08, x + xs + .36, head[0] - .3 * k - .10, head[0] - .3 * k + .10, head[1] + .35 * k - .155, head[1] + .35 * k - .13, 0, node)]
     return base + turned_about(arm, P0, (-1, 0, 0), swing)
 
@@ -314,7 +329,16 @@ def pump(s0, s1, k, node) -> list:
     out += [cyl("PUMP BOLT", "steel", (xp + .98 * k * math.cos(a), .44 * k, .98 * k * math.sin(a)), (xp + .98 * k * math.cos(a), .56 * k, .98 * k * math.sin(a)), .05 * k, 6, node) for a in np.arange(0 if PL.plain() else 16) * math.pi / 8]
     out += [cyl("PUMP MOTOR", "gear", (x0 + 1.0 * k, 0, .08 * k), (xp - 1.0 * k, 0, .08 * k), .74 * k, 32, node)] + [ring("PUMP MOTOR RIB", "gear", x, 0, .08 * k, .84 * k, .05 * k, node, 32) for x in np.arange(x0 + 1.3 * k, xp - 1.1 * k, (1.2 if PL.plain() else .42) * k)]
     out += [cyl("SUCTION PIPE", W, (x0 - .2 * k, 0, -.55 * k * 0), (x0 + 1.2 * k, 0, 0), .55 * k, 28, node), cyl("SUCTION PIPE", W, (x1 - 1.0 * k, 0, 0), (x1 + .2 * k, 0, 0), .55 * k, 28, node)]
-    out += [tube("PUMP HOSE", "rubber", [(m + g * k, .92 * k, h - .1 * k), (m + (g + .5) * k, 1.0 * k, .5 * k), (m + (g - .4) * k, .8 * k, .62 * k)], .05 * k, 6, node, spline=4) for g in (-.6, .1, .8)]
+    # A header on the cage feeds three bosses on the motor barrel.
+    out.append(PL.slab("PUMP HEADER", "gear", m - .8 * k, m + 1.0 * k, .68 * k, .98 * k,
+                       h - .22 * k, h - .04 * k, .02, node))
+    for g in (-.6, .1, .8):
+        xx = min(m + (g - .4) * k, xp - 1.15 * k)
+        out.append(cyl("PUMP UNION", "steel", (xx, .50 * k, .48 * k), (xx, .80 * k, .48 * k),
+                       .09 * k, 10, node))
+        out.append(tube("PUMP HOSE", "rubber", [(m + g * k, .76 * k, h - .22 * k),
+                        (xx + .28 * k, .84 * k, .78 * k), (xx, .88 * k, .54 * k),
+                        (xx, .80 * k, .48 * k)], .05 * k, 6, node, spline=4))
     z = h + .24 * k
     out.append(tube("JET PIPE", W, [(x0 - .4 * k, 0, .89 * k), (x0 + .5 * k, 0, z), (x1 - .5 * k, 0, z), (x1 + .4 * k, 0, .89 * k)], .30 * k, 14, node))
     return out
@@ -387,7 +411,7 @@ def knee_bend(k, node) -> list:
     return out
 
 
-def rope(a, b, k, node, gap=.36, block=True) -> list:
+def rope(a, b, k, node, gap=.36, block=True, head_spacing=None) -> list:
     """The hoist's two ropes from a frame's head to a pin, with the yellow block over the pin."""
     a, b = E(a, float), E(b, float)
     d = (a - b) / np.linalg.norm(a - b)
@@ -395,7 +419,9 @@ def rope(a, b, k, node, gap=.36, block=True) -> list:
     x = x - d * (x @ d)
     x /= np.linalg.norm(x)
     top = b + d * 1.05 * k
-    out = [tube("HOIST ROPE", "steel", [top + x * s * .30 * k, a + x * s * gap * k], .034, 5, node) for s in (-1, 1)]
+    # The upper wheels have fixed transverse axes even when the pipe slopes.
+    offset = x * gap * k if head_spacing is None else E([head_spacing, 0, 0])
+    out = [tube("HOIST ROPE", "steel", [top + x * s * .30 * k, a + s * offset], .034, 5, node) for s in (-1, 1)]
     if block and not K.light():
         out += [beam("HOIST BLOCK", "yellow", b + d * .05 * k, top + d * .28 * k, .74 * k, .26 * k, x, node, .52 * k, .22 * k), *[cyl("SHEAVE", "gear", top + x * s * .02 + np.cross(d, x) * -.10 * k, top + x * s * .02 + np.cross(d, x) * .10 * k, .34 * k, 22, node) for s in (1,)]]
     return out

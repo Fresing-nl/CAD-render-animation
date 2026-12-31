@@ -88,6 +88,19 @@ def test_a_renderer_that_stands_still_says_where_in_its_log(tmp_path):
     assert "Fatal Python error: Aborted" in text and '"<string>", line 3' in text and not q.is_running(None)
 
 
+def test_a_renderer_that_goes_on_writing_is_waited_for(tmp_path):
+    """Task 0888d: a slow one beside heavy tests was ended while it was still drawing. It writes for 3 s, twice the limit, and ends by itself."""
+    code = "import sys, time\nfor i in range(12):\n    open(sys.argv[1], 'w').write(str(i))\n    time.sleep(.25)"
+    p = subprocess.Popen([sys.executable, "-c", code, str(tmp_path / "status.json")])
+
+    class Queue:
+        def current(self, _scene):
+            return p.pid, str(tmp_path)
+
+        def is_running(self, _scene):
+            return p.poll() is None
+    assert queue_wait.until_done(Queue(), None, limit=1.5) and p.returncode == 0
+
 def test_a_wait_that_runs_out_fails_a_real_app_test_with_every_check_passed(capsys):
     """Found by breaking the app: a slide that never came to rest cost 20 s and passed (task 0791)."""
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))

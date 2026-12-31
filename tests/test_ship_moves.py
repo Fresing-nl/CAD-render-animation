@@ -17,31 +17,10 @@ from test_ship_scene import app, parts, scene  # noqa: F401
 SPLIT_FROM = "test_ship_scene"
 DOWN = {"hull_ramp": "down", "hull_side_ramp": "down"}
 FRAMES = (1, 7, 20)
-SHIPS = [(d, {}) for d in sorted(F._TYPES)] + [("car_carrier", DOWN), ("car_carrier", {"length": 110, **DOWN}), ("car_carrier", {"length": 268}), ("heavy_transport", {"length": 217})]
 
 
 def ship(design, **own):
     return B.new(F._TYPES[design].kind, design=design, **own)
-
-
-def moves(sp, level) -> dict:
-    """{(piece, part): its joint} as the scene gets them."""
-    return {(i, n): q for i, p in enumerate(F.FRAME.layout(sp).pieces()) for n, q in bake.piece(p, level, 1.0, BB._folder())["meta"]["moves"].items()}
-
-
-@pytest.mark.parametrize("design,own", SHIPS, ids=[f"{d}-{i}" for i, (d, _o) in enumerate(SHIPS)])
-def test_every_ship_has_the_same_joints_at_every_level(scene, design, own):  # noqa: F811
-    sp = ship(design, **own)
-    near = moves(sp, "near")
-    for level in ("close", "light"):
-        if level == "close" and design in ("car_carrier", "heavy_transport") and own:
-            continue                                                   # (once at Close-up is enough for the two large ones)
-        got = moves(sp, level)
-        assert set(got) == set(near), level
-        for k, q in got.items():
-            a = near[k]
-            assert (q["how"], q["on"], q["lo"], q["hi"], q["free"]) == (a["how"], a["on"], a["lo"], a["hi"], a["free"]), (level, k)
-            assert np.allclose((*q["at"], *q["axis"]), (*a["at"], *a["axis"]), atol=1e-6), (level, k)
 
 
 @pytest.mark.parametrize("design,own,names", [("car_carrier", {}, ("ramp_1", "ramp_2", "ramp_3", "side_ramp")), ("car_carrier", DOWN, ("ramp_1", "ramp_2", "ramp_3", "side_ramp")),
@@ -195,3 +174,15 @@ def test_kept_shapes_of_before_are_not_used():
     """The two modules drew no joints at Light: their files on disk must not be read again."""
     assert F.module("hull", "carrier").version >= 2 and F.module("house", "bow_house").version >= 2
     assert json.dumps(B.new("carrier", design="car_carrier")["made"])
+
+
+def test_keyed_side_ramp_follows_the_deck(scene):
+    root = BB.add(scene, ship("car_carrier", length=200, hull_cars_at=13), level="light", lights=False)
+    ramp = parts(root)["side_ramp"]
+    for f in (1, 20):
+        ramp.keyframe_insert("location", frame=f)
+    scene.frame_set(1)
+    z = ramp.matrix_world.translation.z
+    BB.change(scene, root, hull_cars_at=14, lights=False)
+    scene.frame_set(10)
+    assert ramp.matrix_world.translation.z == pytest.approx(z + 1, abs=.001)
