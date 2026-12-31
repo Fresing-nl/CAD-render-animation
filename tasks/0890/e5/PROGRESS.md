@@ -1,4 +1,8 @@
 # 0890e5 · Offshore production ship
+**02:35** · From three metres away you can see how the tank sits on its curved support and how the hose ends at the stern. Checking the small and large ships next.
+![Isolation valves](wheel.jpg) ![Drum cradle](saddle.jpg)
+![Boom head](pulley.jpg) ![Hose cap](coupling.jpg)
+
 **02:30** · The ship from both ends, with the lights on at dusk and from the bridge. Next I am checking the machinery from three metres away.
 ![Bow and turning tower](bow.jpg) ![Stern and reel](stern.jpg)
 ![Lights at dusk](dusk.jpg) ![Inside the bridge](bridge.jpg)
