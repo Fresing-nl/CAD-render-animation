@@ -213,3 +213,32 @@ Built on `task/1020b-along-the-street` from 0863c `f3de48ce5`, bringing in the b
 - **1 km² town on four Linux cores** with 1,150 buildings and 71 roads. One `real_place.make` took 35.17 s. Adding the median of three paired runs of 1020b `f469757b6` and 1020c `f5237e7b1` gave 40.54 s, **1.153×** against the 1.2× limit. Used the same parsed map, NL, 1020d `332b755fc` available, other tests running. This town had 2,882 street pieces and just one land mask. The farmland plan alone took 1.26 s. Core timings exclude drawing.
 - **Open for the lead.** 1015a still awaits approval on main (`ffa97c41b`). The shared maker lines, **Land in detail** tick, app checks, guide and What's new follow that dependency. One `[full run]` requested on `f5237e7b1`. Its verdict is unverified here because the Cloud environment permits Git transport only and no workflow reader is available.
 - Second AI, Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. The exact picker label and effort were unavailable to verify. High was appropriate for the geometry and repeatability checks. No subagents.
+
+### 1020h – The far land, round 2 · 31 Dec 2026
+
+**For the owner's eye** on `task/1020h-far-land-2` · [Compare the five views and opposite suns](1020/h/README.md) · [Flight in both directions](1020/h/crossing.mp4) · [Harbour turn](1020/h/harbour.mp4) · [Progress](1020/h/PROGRESS.md).
+
+- **B with C’s haze.** The [crossings for i](1020/EDGE-API.md) went to main first. The saved map supplies exits, bends, parcels and usable outlines. Supplied joint values take priority. Lines use the existing ground picture so spending the last triangle cannot erase a known road. Fine grain and paint soften over 340 m. The selected area stays put.
+- **Districts.** Keep corridors open before placing crowns, roofs or equipment. Woods keep a roof of leaves and solid crowns by gaps and edges. Group roofs along streets. Use land cover and mapped use to place halls, tanks, silos, stacks, spires, turbines, masts and wired pylons. Check both sides of a long enough harbour bank for the ship and cranes. Guesses are marked in the plan. The grouped display stays fixed through camera moves. No new download, project field or control.
+- **Light.** Use the square’s surface colours and damp variation, the existing elevation colours and one clear-air term for height and sun. Keep the sky, weather passes and water reflection. The optional month number has no seasonal effect until 1037k.
+- **Counts.** The review harbour used 149,991 triangles and the town used 149,994. Both include the stitched ground. The 150,000 cap applies after closing the last wood edge. The height request is unchanged and the existing checks cover its 3 MB limit.
+
+**For 1020f** · Linux, four CPUs. One fresh process per square and generation with the invented source, no map or photo. Times cover the far maker only. Peak memory is the whole process. These are single measurements.
+
+| Square | Seconds before / after | Peak MiB before / after | Triangles before / after |
+| --- | --- | --- | --- |
+| 1 km² | 6.27 / 8.07 | 175.9 / 187.1 | 127,340 / 131,070 |
+| 4 km² | 6.94 / 7.36 | 176.5 / 191.6 | 142,294 / 137,006 |
+| 25 km² | 6.17 / 6.74 | 179.9 / 192.0 | 131,912 / 122,766 |
+
+**Turning Heavy.** Median 2,762 ms without far land and 2,834 ms with it (+2.6%, within 5%) for the two pairs after the other local jobs stopped. Each pass has three warm-up frames, then nine steps of 3°. Reversed the order for the second pair. Large variation (−2.2% and +33.5% individually). Including the pair during the saved-place test gives +9.1%. Excluded the initial pairs with simultaneous rendering and the interrupted pair.
+
+**Repeat without other work.** Ten pairs with alternating order, one warm-up frame and three measured steps per pass. Across all 30 frames each way the medians were 2,529 and 2,336 ms (−7.6%). The spread is too large to claim a speedup. Both unloaded comparisons were inside the 5% allowance.
+
+Built the public Heavy scene and 300 m test place with Blender 5.2.3. Replayed visible mesh triangles and transforms in windowed Blender 4.3.2, the available desktop binary. Used the PC check's timed solid draws, 1,057 × 694, llvmpipe software rendering. Hid only the four far objects. 8,758,838 triangles without them, 8,882,296 with them. A CPU check of geometry. The owner's GPU and the Windows app still need a native comparison.
+
+**Checks.** 88 distinct tests passed locally across the four far-land files, including 11 new ones. The first port trial missed the wire when sheds took a pylon site. Placing the line first fixed it. Reran the five saved-place cases with local server access after four could not bind a socket. Also passed all ten 0863a maps through the maker with a 192 m square on flat town cover and a reduced sheet. All coordinates finite, crossing IDs unique per map, at most 150,000 triangles. The guide built. The local precheck passed including the release comparison. [GitHub checks on this branch](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1020h-far-land-2) run on the last push. No queue or merge.
+
+**For the lead.** The views use reconstructed study scenes with a simple foreground and the actual far maker in Cycles. Ground detail and shadow casting still change at the edge. The physical joint and its grade belong to 1020i. Missing ground facts stay unknown. A cut map cannot give a complete route or a true end. Existing terrain edits still drive the edge on refresh. Far pieces remain unselectable and this adds no separate editor for them. The original photograph links were inaccessible here. I used the study's observations. A separate comparison with the photographs and the owner's visual approval remain open.
+
+**Model.** Codex, GPT-6. Assigned GPT-6.3 Astra · High. The exact picker label and effort are unavailable in this session. High fits the geometry and motion checks.
