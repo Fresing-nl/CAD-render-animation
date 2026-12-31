@@ -348,3 +348,15 @@ def test_the_two_photos_have_a_tick_each():
     mk.place_air, mk.place_far, mk.place_photo = False, True, True
     assert "photo" in OP.wants(scene(), sq) and P.PHOTO not in OP.wants(scene(), sq)
 
+
+def test_every_source_is_named_whole_in_a_picture():
+    """Task 0863f: Blender writes 511 bytes of the text and no more – with six sources the photo's maker was cut off."""
+    for keys in ([s for s in P.ALL_KEYS if s not in P.COAST], [s for s in P.ALL_KEYS if s not in ("heights", "nl_land")]):
+        lines = P.credit_lines([{"credit": P.BY_KEY[k].credit, "link": P.BY_KEY[k].link} for k in keys])
+        for w, h, above, own in ((1400, 788, 0.0, ()), (1920, 1080, 0.18, ()), (320, 180, 0.1, ()), (3840, 2160, 0.0, ["My words " * 30])):
+            text = MK.note(lines, w, h, above, own)[0]
+            assert len(text.encode()) <= MK.NOTE_MOST
+            flat = " ".join(text.split())
+            assert all(P.BY_KEY[k].credit in flat or own and P.BY_KEY[k].short and P.BY_KEY[k].short in flat for k in keys), flat
+            assert "openstreetmap.org/copyright" in flat and "docs.3dbag.nl/en/copyright" in flat
+    assert MK.note(["My words"], 1920, 1080)[0] == "My words"
