@@ -209,6 +209,17 @@ Each row: k3's own measurement before and after for `long_round`, `site`, `elect
 3. The app's person sits, reaches wheel, lever and pedals, lies in each bed.
 4. Pictures: every type at 50 cm on a sheet; ten cabs that mix them; three from the driver's eye.
 
+## 1017s – The personal things and the letters, drawn as they are (starts now, does not wait for j)
+
+**Branch** `task/1017s-things-drawn-true`, from `task/1017m-things-in-the-cab` · **Area:** `cab_things_list/`, `cab_things.py` only for the letters · one `[full run]`
+The lead on m's pictures (31 Dec): the places, the amounts and the rules work, but at 30 cm most of the 43 things look like toys: thick, round, one colour, spotless, no writing, no wear. And the letters on the plates are made of blocks and dots.
+1. **Letters first.** Real outlines from the fonts the app already ships or may use (`THIRD-PARTY-NOTICES.md`; a new one only after its licence is read at its source): a number-plate kind, a round sans, a serif, a script, a narrow one, a stencil. Engraved is cut in, neon is a bent tube with its ends and holders, wood is routed, lacquer is raised, the pennant is stitched. Accents, long names and what a font lacks as m made it.
+2. **All 43 against photos** (`tasks/1017/full/REF-k1.md`, "Personal kit and accessories": sizes and pictures): true thickness and edges, the parts one knows a thing by (hinge, seam, cable with its plug, screw, label without a brand, dial, stitching), materials from 1017l where it is cloth, leather or wood, a true colour range in place of one accent for all.
+3. **Used:** by the cab's own wear and dirt: rubbed edges, a stain, a cable that hangs, papers that curl; new when the cab is new.
+4. **Ten more** that k1 found often and m lacks, by k1's own order of how often.
+5. Limits as in m; far away a thing is as light as today; names, places and saved choices of m stay.
+**Pictures** `tasks/1017_page/s/`: each thing before beside after at 30 cm, eight plates by day and night from the road and from 50 cm, the cab at "Lived in". "READY FOR THE LEAD: 1017s". It goes into 1017j when that is still open, otherwise after it.
+
 ## 1017r – From stock to fully redone, in one click
 
 **Branch** `task/1017r-whole-interiors` · **Starts:** n1, n2 READY · **Area:** new `core/vehicles/cab_sets.py`, the vehicle page, guide, lesson, tour, PC check · `changes/1017r.md`
