@@ -1,5 +1,7 @@
 # 1023j · Web crane ropes
 
+12:27 UTC · Reproduced the 187.43 mm gap on West. Both checks read the hooks before Blender moved the contacts. Testing both against the drawn rope now.
+
 01:19 UTC · Chromium passed the tandem slider and Film checks offline. The tandem file grew by 1,640 bytes. Direct file opening is blocked here and remains in the GitHub tests.
 
 01:15 UTC · All 12 cranes passed. Across 924 rope positions the page calculation stayed within 0.025 mm of Blender. Next, finish the playback checks and time the tandem lift.
