@@ -12,6 +12,7 @@ from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
 from ..kit import FRONT, SIDE, TOP, Model, cross, m3, prism, rbox, revolve, solid
 from ._kit import Bench, Body, Shape
+from . import _loader20 as large
 from . import loader_skins as skins, loader_small
 from .bodies import SIZES
 
@@ -250,8 +251,10 @@ def rear(look):
         for z, h in ((up, .115 * k), (lo, .115 * k)):
             b.add(tube("HINGE PIN", "castiron", [(v.waist, 0, z - h), (v.waist, 0, z + h)], rp, pick(24, 10, 5)))
             b.add(*few(X.slab("HINGE PIN CAP", "castiron", K.circle(v.waist, 0, rp * 1.7, 24), TOP, z + .070 * k, z + .088 * k, .004), *[X.screw((v.waist + rp * 1.25 * math.cos(a), rp * 1.25 * math.sin(a), z + .088 * k), (0, 0, 1), .014 * k) for a in np.radians(range(20, 380, 60))]))
-        # the steering cylinder's feet
-        for s in BOTH:
+        # On the 20 t the steering pair sits under the bottom hinge.
+        if v.lifts == 20:
+            large.rear(b, v)
+        for s in BOTH if v.lifts != 20 else ():
             b.add(rbox("CYLINDER FOOT", "chassis", (.12 * k, .10 * k, .035 * k), (xf - .10 * k, s * (yf + .055 * k), (up + lo) / 2 + .06 * k), 0, 0), rbox("CYLINDER FOOT", "chassis", (.12 * k, .10 * k, .035 * k), (xf - .10 * k, s * (yf + .055 * k), (up + lo) / 2 - .06 * k), 0, 0))
         # ---- under the cab: its platform on rubber feet, the boxes to both sides, the steps
         zp = v.floor - .05 * v_h(v)
@@ -310,19 +313,23 @@ def front(look):
         x0, x1 = v.waist + .16 * k, v.nose
         xc = x1 - .30 * k                                             # open in front: the bucket's link comes down there
         # ---- the two tall plates with the arms' and the cylinders' eyes
-        zc = az - .62 * (math.hypot(v.face - ax, az) / 2.45)
+        heavy = v.lifts == 20
+        zc = az + large.LIFT_BASE[1] if heavy else az - .62 * (math.hypot(v.face - ax, az) / 2.45)
         o = [(x0, u + .06 * k), (x1 - .06 * k, u), (x1, u + .10 * k), (x1 - .02 * k, u + .28 * k), (ax + .40 * k, zw + .26 * k), (ax + .19 * k, az + .05 * k), (ax + .02 * k, az + .185 * k), (ax - .165 * k, az + .06 * k), (ax - .195 * k, v.floor - .02), (ax - .30 * k, min(v.floor - .20 * k, zw + .62 * k)), (x0 + .06 * k, zw + .30 * k), (x0, zw + .22 * k)]
         rr = np.array([.04, .05, .05, .20, .35, .14, .17, .14, .30, .20, .10, .04]) * k
         hole = rounded([(ax - .02 * k, zw + .47 * k), (ax + .16 * k, zw + .45 * k), (ax + .02 * k, az - .24 * k), (ax - .10 * k, az - .24 * k)], .05 * k, pick(5, 2, 1))
         for q in BOTH:
             b.add(X.slab("FRONT FRAME", "body", rounded(o, rr, pick(8, 3, 1)), SIDE, *sorted((q * (y - t), q * (y + t))), pick(.006, 0, 0), seg=1, holes=[hole] if near else ()))
-            b.add(*(X.flat([X.boss("PIN EYE", (ax, q * (y + .004), az), t + .016, .115 * k), X.boss("PIN EYE", (ax + .02 * s_, q * (y - .01), zc), t + .02, .10 * k)]) if near else ()))
+            b.add(*(X.flat([X.boss("PIN EYE", (ax, q * (y + .004), az), t + .016, .115 * k), X.boss("PIN EYE", (ax if heavy else ax + .02 * s_, q * (y - .01), zc), t + .02, .10 * k)]) if near else ()))
         b.add(X.slab("FRONT FRAME", "body", [(x0, u + .06 * k), (xc - .06 * k, u + .01 * k), (xc, u + .02 * k), (xc, u + .05 * k), (x0, u + .10 * k)], SIDE, -y, y, pick(.004, 0, 0), seg=1), rbox("FRONT FRAME", "body", (.035, 2 * y, .18 * k), (xc - .05 * k, 0, u + .10 * k), 0, 0), rbox("FRONT FRAME", "body", (.035, 2 * y, max((zh := min(az - .36 * k, v.floor - .13 * k)) - zw - .1 * k, .1)), (x0 + .30 * k, 0, (zh + zw + .1 * k) / 2), 0, 0))
-        b.add(tube("CROSS TUBE", "body", [(ax - .02 * s_, -y, az - .14 * k), (ax - .02 * s_, y, az - .14 * k)], .055 * k, pick(20, 9, 5)))
+        if heavy:
+            large.tower(b, v, y)
+        else:
+            b.add(tube("CROSS TUBE", "body", [(ax - .02 * s_, -y, az - .14 * k), (ax - .02 * s_, y, az - .14 * k)], .055 * k, pick(20, 9, 5)))
         # the tipping cylinder's foot between them
-        for q in BOTH:
+        for q in BOTH if not heavy else ():
             b.add(X.slab("CYLINDER FOOT", "body", rounded([(ax - .16 * k, az - .22 * k), (ax + .12 * k, az - .22 * k), (ax + .08 * k - .02 * s_, az + .12 * s_ + .085 * k), (ax - .08 * k - .02 * s_, az + .12 * s_ + .085 * k)], .06 * k, pick(6, 2, 1)), SIDE, *sorted((q * .095 * k, q * .125 * k)), pick(.004, 0, 0), seg=1))
-        if near:
+        if near and not heavy:
             b.add(*X.flat(X.pin("CYLINDER PIN", (ax - .02 * s_, 0, az + .12 * s_), .145 * k, .038 * k, 1, 90)))
             for q in BOTH:
                 b.add(*X.flat(X.pin("ARM PIN", (ax, 0, az), w + .075 * k, .052 * k, q, 100, side=(q,)) if q > 0 else ()))
@@ -341,21 +348,31 @@ def front(look):
                 b.add(rbox("FENDER ARM", "blackpaint", (.05 * k, yi - y + .10, .07 * k), (-(R + .070 * k) * .866, q * (yi + y) / 2, zw + (R + .070 * k) * .5), 0, 0))
                 zt = zw + R + .075 * k
                 xp, yp = .02, W / 2 - w1 * .72
+                if heavy:
+                    zt += .056 if K.close() else 0
+                    if K.close():
+                        b.add(rbox("POST FOOT", "blackpaint", (.105, .087, .108), (xp-.12, q*yp, zt-.065), .008, 1))
+                        for dx in (-.034, .034):
+                            b.add(*X.screw((xp-.12+dx, q*yp, zt-.011), (0,0,1), .012))
                 b.add(*X.flat([tube("LAMP POST", "blackpaint", K.through([(xp - .12, q * yp, zt - .02), (xp - .12, q * yp, zt + .12 * k), (xp - .06, q * yp, zt + .21 * k)], pick(.02, .03, .5)), .020, pick(10, 5, 3))]))
-                lamp(b, xp, q * yp, zt + .27 * k, q, .19 * k ** .5)
+                lamp(b, xp, q * yp, zt + .27 * k, q, .19 * k ** .5, heavy)
         b.boxes = [((x1 - x0, 2 * y, az - u), ((x1 + x0) / 2, 0, (az + u) / 2))]
         return b.done()
     return make
 
 
-def lamp(b, x, y, z, s, w=.19):
+def lamp(b, x, y, z, s, w=.19, heavy=False):
     """A head lamp in its case with the turn lamp outside."""
     h = w * .78
     c = "L" if s > 0 else "R"
     b.add(X.pressed("HEAD LAMP CASE", "plastic", [(x - .11, z - h * .42), (x, z - h / 2 - .012), (x + .008, z + h / 2 + .012), (x - .09, z + h * .46)], [.03, .012, .012, .04], SIDE, y - w / 2 - .012, y + w / 2 + .012, .012, pick(5, 2, 1), pick(3, 1, 1)))
     m = Model([])
     with X.level("close" if K.close() else "light"):
-        K.work_lamp(m, f"dipped.{c}", (x + .016, y, z), (1, 0, 0), (w, h, .05), "dipped", bow=False)
+        K.work_lamp(m, f"dipped.{c}", (x + (.035 if heavy else .016), y, z), (1, 0, 0), (w, h, .05), "dipped", bow=False)
+    if heavy and K.close():
+        # Fluted lens around the recessed cups, over the clear cover.
+        for dz in (-1, 1):
+            b.add(rbox("LENS RIM", "lens_white", (.003, w - .03, .009), (x+.035, y, z+dz*(h/2-.016)), .001, 1))
     b.out += m.parts
     b.lamps += m.lamps
     b.add(rbox("TURN LAMP CASE", "plastic", (.07, .05, h * .7), (x - .045, y + s * (w / 2 + .036), z), 0, 0))
@@ -363,7 +380,7 @@ def lamp(b, x, y, z, s, w=.19):
 
 
 MODULES = (
-    Body("loader", "Loader's two halves", rear(NOW), weight=5, version=2, asks=(*SIZES, "waist", "lifts", "top", "exhaust"), base="loader_front"), Shape("loader_front", "Loader's front half", front(NOW), version=2, asks=(*SIZES, "waist", "face")),
-    Body("loader_old", "Of the nineties", rear(OLD), weight=1, asks=(*SIZES, "waist", "lifts", "top"), base="loader_front_old"), Shape("loader_front_old", "Front half of the nineties", front(OLD), asks=(*SIZES, "waist", "face")))
+    Body("loader", "Loader's two halves", rear(NOW), weight=5, version=2, asks=(*SIZES, "waist", "lifts", "top", "exhaust"), base="loader_front"), Shape("loader_front", "Loader's front half", front(NOW), version=2, asks=(*SIZES, "waist", "face", "lifts")),
+    Body("loader_old", "Of the nineties", rear(OLD), weight=1, asks=(*SIZES, "waist", "lifts", "top"), base="loader_front_old"), Shape("loader_front_old", "Front half of the nineties", front(OLD), asks=(*SIZES, "waist", "face", "lifts")))
 
 del MITER

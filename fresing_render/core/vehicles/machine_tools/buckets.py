@@ -82,6 +82,9 @@ def heap(b, mat, P, W, high, seed=3):
 DARK = "greypaint"                                                    # a bucket is painted dark whatever colour its machine has
 
 
+STANDARD_20 = (1.28, .91, .020)
+
+
 def bucket_size(v) -> tuple:
     """(width, height, depth, sheet, scale): of a loader that bends as the makers' sheets have them (20 t: 3.0 m wide, 1.42 high, 1.48 deep)."""
     s = tool_scale(v)
@@ -89,6 +92,9 @@ def bucket_size(v) -> tuple:
     if v.steer == "skid" and v.lifts < 4 and v.kind != "open":        # a skid steer's: low and open, so that the driver sees its edge (2.2 t machine: 0.50 high, 0.79 deep)
         H = .50 * (s / .75) ** .8 * kind
         return round(v.wide if v.wide is not None else v.width + .06, 2), round(H, 3), round(.79 * (s / .75) ** .8 * (1.10 if v.kind == "light" else 1.0), 3), round(.012 * s, 4), s
+    if v.steer == "bent" and v.lifts == 20 and v.kind == "earth":
+        # 1037c: 3.3 m³ general purpose shell. Width includes the two projecting wear corners.
+        return (v.wide if v.wide is not None else 2.786), *STANDARD_20, s
     big = s > 1.1                                                     # a wheel loader's
     H = min(.95 * s ** .8, .95 * (v.lifts / 5) ** .31) if big else 1.03 * s ** .8 * .95
     more = (.08 if v.lifts < 8 else .26 if v.lifts < 30 else .06) if big else .06
@@ -123,6 +129,7 @@ def cheek_view(H, D, n, kind="earth"):
 def d_bucket(v):
     b, (W, H, D, t, s, kind, teeth, wear) = Bench(v), v.sizes
     e_ = min(s, 1.7)                                                  # its edge, teeth and bolts do not grow for ever
+    standard = (H, D, t) == STANDARD_20
     P = side_view(H, D, v.pick(22, 9, 4))
     m = v.pick(14, 6, 2)
     front = cheek_view(H, D, m, kind)
@@ -144,7 +151,7 @@ def d_bucket(v):
             strip = np.concatenate([offset(F, -.0015), offset(F, .055 * e_)[::-1]])             # the thick front edge of a side plate, bare where it digs
             low = rounded([(D * .975, .020), (D * .945, .30 * H), (.20 * D, .27 * H), (.10 * D, .20 * H), (.20 * D, .055 * H), (.40 * D, .020)], np.array([.01, .02, .12, .08, .10, .10]) * e_, v.pick(7, 3, 1))
             for q in BOTH:
-                b.add(plate("CHEEK RIM", bright(v, wear) if wear == "worn" else DARK, strip, SIDE, *sorted((q * (W / 2 - ty - .006 * e_), q * (W / 2 + .010 * e_))), .003 if v.close else 0))
+                b.add(plate("CHEEK RIM", bright(v, wear) if wear == "worn" or standard else DARK, strip, SIDE, *sorted((q * (W / 2 - ty - .006 * e_), q * (W / 2 + .010 * e_))), .003 if v.close else 0))
                 b.add(plate("WEAR PLATE", DARK, low, SIDE, *sorted((q * W / 2, q * (W / 2 + .012 * e_))), .003 if v.close else 0))
                 g0 = rim_x(H, D) - .40 * D
                 g = rounded([(g0 + .41 * D, H - .002), (g0 + (.50 if g0 else .565) * D, H - .002), (g0 + (.56 if g0 else .60) * D, H * .90), (g0 + .45 * D, H * .86)], .012 * e_, 2)
@@ -152,10 +159,22 @@ def d_bucket(v):
         # the edge: a thick plate bolted under the floor, standing out in front and at both sides
         long = {"new": .30, "used": .285, "worn": .24}[wear] * e_
         x = D + .075 * e_ - (.30 * e_ - long)
+        if standard:
+            long = x - .625         # the back of the blade lands on the straight part of the floor
         h = .034 * e_
         o = [(x - long, -.004), (x, -.004), (x - .008 * e_, .006 * e_), (x - .075 * e_, h), (x - long, h)]
         out_ = W / 2 + .035 * e_
-        b.add(plate("BUCKET EDGE", bright(v, wear), o, SIDE, -out_, out_, 0))
+        if v.close and standard:
+            # Leave a seam between replaceable sections. Stop the bevel at the floor.
+            cuts = np.linspace(-out_, out_, 6)
+            for lo, hi in zip(cuts, cuts[1:]):
+                b.add(plate("BUCKET EDGE", bright(v, wear), o, SIDE, lo + .002, hi - .002, .001))
+            for q in BOTH:
+                for u, vz in ((.79, .16), (.72, .30), (.36, .14)):
+                    y = q * (W / 2 + .019)
+                    b.add(tube("WEAR BOLT", "forged", [(u, y, vz), (u, y + q * .016, vz)], .026, 6))
+        else:
+            b.add(plate("BUCKET EDGE", bright(v, wear), o, SIDE, -out_, out_, 0))
         if teeth == "yes":
             n = max(5, round(W / (.32 * e_ ** .7)))
             for y in np.linspace(-W / 2 + .05 * e_, W / 2 - .05 * e_, n):
@@ -193,7 +212,7 @@ def d_bucket(v):
         o = [c - d * z * 1.7, c - d * z * .8 + k * z, c + d * z * .8 + k * z, c + d * z * 1.7]
         b.add(plate("BUCKET BEAM", DARK, o, SIDE, -W / 2 + .004, W / 2 - .004, .008 * e_ if v.close else 0))
         F_ = Q[(Q[:, 1] < .45 * H)]
-        F_ = np.concatenate([F_[:-1], [[D - .34 * e_, .018]]]) if kind != "open" else F_[F_[:, 0] < .3 * D]
+        F_ = np.concatenate([F_[:-1], [[.625 if standard else D - .34 * e_, .018]]]) if kind != "open" else F_[F_[:, 0] < .3 * D]
         if len(F_) > 2:
             o = np.concatenate([offset(F_, -t), offset(F_, -t - .010 * e_)[::-1]])
             o[:, 1] = np.maximum(o[:, 1], -.004)

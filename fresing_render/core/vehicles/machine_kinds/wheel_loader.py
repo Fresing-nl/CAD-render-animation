@@ -29,7 +29,7 @@ def plan(g) -> Plan:
         seat = (waist + .04 - room[0] / 2, 0.0)
         back = seat[0] - room[0] / 2
     mounts = {"back": Mount((g.rear + .018, 0.0, under + .12), (-1, 0, 0), W * .20), "hood": Mount((back - .5 * s, 0.0, deck - .12 * k * (.5 * s - .035) / (back - .035 - g.rear - .45 * k) - .004), (0, 0, 1), W * .16)}
-    return Plan(g.rear, r + .10 * s, under, floor, deck, seat, room, (g.ax, 0.0, g.az), min(W - 2 * g.w1 - .20, 1.15 * s), g.face, waist=waist, mounts=mounts, exhaust=(back - .26, -.30, deck + .37) if g.top < 2.8 else (back - .30 * s, -.24 * s, deck - .04 + .12 * max(0, s - 1)), solids=((-wb - r, r, W / 2, 0.0, 2 * r, False), (back, seat[0] + room[0] / 2, room[1] / 2, floor, g.top, False)))
+    return Plan(g.rear, r + .10 * s, under, floor, deck, seat, room, (g.ax, 0.0, g.az), min(W - 2 * g.w1 - .20, 1.15 * s), g.face, waist=waist, axle_roll=3.0 if g.lifts == 20 else 0., mounts=mounts, exhaust=(back - .26, -.30, deck + .37) if g.top < 2.8 else (back - .30 * s, -.24 * s, deck - .04 + .12 * max(0, s - 1)), solids=((-wb - r, r, W / 2, 0.0, 2 * r, False), (back, seat[0] + room[0] / 2, room[1] / 2, floor, g.top, False)))
 
 
 MODULE = Machine("wheel_loader", "Wheel loader", None, kind=("wheel_loader", "Wheel loader"), sizes=SIZES, plan=plan, steers=("bent",), tyres=("air", "foam"), version=2,

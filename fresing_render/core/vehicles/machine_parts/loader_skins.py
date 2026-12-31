@@ -168,13 +168,19 @@ def hood(b, v, f, low):
         Q = np.array([[math.cos(lean), 0, math.sin(lean)], [0, 1.0, 0], [-math.sin(lean), 0, math.cos(lean)]])
         at = np.array([xm, 0, f.z(1.63)])
         b.add(X.slab("GRILLE FRAME", "blackpaint", ring, FRONT, xm - .016, xm + .004, pick(.005, 0, 0), holes=[hole]).moved(Q, at - Q @ at))
+        if v.lifts == 20 and close:
+            for z in np.linspace(zg[0]+.072, zg[1]-.072, 6):
+                b.add(rbox("GRILLE GUARD", "greypaint", (.029, 2*yg, .023), (xm-.029, 0, z), .005, 2).moved(Q, at-Q@at))
+            for q in BOTH:
+                for z in (zg[0]+.08, zg[1]-.08):
+                    b.add(*X.screw((xm-.02+(z-at[2])*math.tan(lean),q*(yg+.011),z),(-1,0,0),.018))
     # the vents in both sides: a mesh in a pocket, one bar across
     for s in BOTH if near else ():
         y = side(f.x(-4.5))
         c = cross(vent)
         b.add(X.slab("SIDE VENT", "dark", K.grown(vent, .004), SIDE, *sorted((s * (y - .044), s * (y - .034))), 0))
         lo, hi = vent[:, 1].min(), vent[:, 1].max()
-        n = pick(22, 9, 3)
+        n = pick(22, 4 if v.lifts == 20 else 9, 3)
         for z in np.linspace(lo, hi, n + 2)[1:-1]:
             for q in (c ^ m3.CrossSection([[(-99, z - (hi - lo) / n * .24), (99, z - (hi - lo) / n * .24), (99, z + (hi - lo) / n * .24), (-99, z + (hi - lo) / n * .24)]])).to_polygons():
                 b.add(X.slab("SIDE VENT", "blackpaint", q, SIDE, *sorted((s * (y - .034), s * (y - .018))), 0))
@@ -274,6 +280,12 @@ def weight(b, v, f):
                 b.lamp("REAR LAMP", f"{nm}.{c_}", fn, (.022, abs(y1 - y0), h * (g1 - g0)), (xl - .014, (y0 + y1) / 2, zl[0] + h / 2), (-1, 0, 0), .006, mm, **({"function": "left" if s > 0 else "right"} if fn == "indicator" else {}))
         if near:
             b.add(*few(X.slab("REFLECTOR", "lens_red", K.circle(s * .60 * f.W, f.z(1.15), .034 * f.k, 20), FRONT, f.x(-5.336) + .012, f.x(-5.336) + .022, .002)))
+        if close and v.lifts == 20:
+            # Fitted to the actual curve of the ballast casting.
+            for y in (.32,.48,.72):
+                point = (s*y*f.W, f.z(1.115))
+                x = min(M.ray_cast((v.rear-.3,*point), (v.rear+.7,*point)), key=lambda hit: hit.distance).position[0]
+                b.add(*X.screw((x,*point),(-1.,0.,0.),.03,"forged"))
     # the skirt before it, down to the axle
     y = min(.80 * f.W, v.width / 2 - .1)
     o = f.P([(-4.86, .835), (-4.555, .672), (-4.075, .678), (-4.075, 1.235), (-4.86, 1.235)])

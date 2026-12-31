@@ -5,13 +5,25 @@
 from __future__ import annotations
 
 from ..kit import Model
+from ..modular import Fact
+from . import _loader20 as large
+
 from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, pick, rounded
 from ._kit import SIDE, back_of, hooks_at, Arm, Bench, Field, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, hose, linked, math, np, pinned, plate, rbox, tube  # noqa: F401
 
 
+FACTS = {"quick_lock": Fact("a hydraulic tool lock is fitted", lambda lay: "coupler" in lay.has, False)}
+
+
+def x_carry(v):
+    return v.arm[0] + math.sqrt(large.LENGTH ** 2 - (v.arm[2] - large.CARRY) ** 2)
+
+
 def pin(v) -> tuple:
     """(x, z) of the bucket's pin as it drives, metres from there to the tool's x = 0."""
+    if v.lifts == 20:
+        return x_carry(v), large.CARRY, large.OUT
     k = max(.55, min(1.3, v.tyre_r / .75))
     out = .24 * k + back_of(v)
     return v.face - out, .32 * k, out
@@ -22,6 +34,8 @@ def reach(v) -> tuple:
     x, _y, z = v.arm
     px, pz, _o = pin(v)
     L = math.hypot(px - x, z - pz)
+    if v.lifts == 20:
+        return L, large.LOW, math.degrees(math.asin((v.height - z) / L)), large.REST
     return L, -math.degrees(math.asin((z - min(.22 + .03 * L / 2.45, pz - .004)) / L)), math.degrees(math.asin(min(.95, (v.height - z) / L))), -math.degrees(math.asin((z - pz) / L))
 
 
@@ -30,6 +44,8 @@ def work(v):
     px, pz, _o = pin(v)
     L = math.hypot(px - x, z - pz)
     most = math.floor((z + L * math.sin(math.radians(47))) * 20) / 20
+    if v.lifts == 20:
+        most = 4.10
     if v.height is None:
         return {"height": most}, []
     bad = [] if z + .30 <= v.height <= most + .005 else [(f"These arms lift the bucket's pin to between {z + .30:.2f} and {most:.2f} m, not {v.height:g}", ("height",))]
@@ -48,17 +64,27 @@ def rig(v, base) -> Rig:
     low, high = (m[0] + .02 * s, 0.0, m[2] - .42 * s), (m[0] - .02 * s, 0.0, m[2] + .48 * s)
     ear = (tip[0] - .16 * s, 0.0, tip[2] + .38 * s)
     bar = math.hypot(ear[0] - low[0] - .04 * s, ear[2] - low[2])
+    if v.lifts == 20:
+        m = (x + large.TUBE[0], 0., z + large.TUBE[1])
+        low = (m[0], 0., m[2] - large.LOWER)
+        high = (m[0] + large.OFFSET, 0., m[2] + large.UPPER)
+        ear = (tip[0] + large.EAR[0], 0., z + large.EAR[1])
+        bar = large.LINK
     nodes.append(Node("rocker", "Rocker", "arms", m, "y", lambda p, at: linked(m, low, at("bucket", ear, "arms"), bar, -1)))
     nodes.append(Node("bar", "Link", "rocker", low, "y", lambda p, at: angle_xz(at("bucket", ear, "rocker") - np.array(low))))
     puts = [Put("loader_arms", {"long": round(L, 3), "wide": round(2 * w, 3), "high": round(.34 * s, 3), "thick": round(.07 * s, 3)}, "arms", (x, 0.0, z), "arm"),
             Put("z_rocker", {"sizes": (round(low[2] - m[2], 4), round(high[2] - m[2], 4), round(low[0] - m[0], 4), round(high[0] - m[0], 4)), "wide": round(.16 * s, 3), "r": round(.055 * s, 3)}, "rocker", m, "arm"),
             Put("z_bar", {"long": round(bar, 4), "wide": round(.09 * s, 3), "r": round(.05 * s, 3)}, "bar", low, "arm"),
             Put("bucket_ears", {"wide": round(2 * w, 3), "sizes": (round(ear[0] - tip[0], 4), round(ear[2] - tip[2], 4)), "r": round(.055 * s, 3), "long": round(out - back_of(v), 3), "bend": round(hooks_at(v)[0] + .06, 3), "high": round(hooks_at(v)[2] + .06 - .15, 3)}, "bucket", tip, "arm")]
-    rams = [Ram(f"raise_{t}", f"Lifting cylinder, {t}", (base, (x + .02 * s, q * (w - .045 * s - .15 * s), z - .62 * s)), ("arms", (x + .52 * L, q * (w - .045 * s - .15 * s), z - .05 * s)), .065 * s) for q, t in ((1, "left"), (-1, "right"))]
-    rams.append(Ram("tip", "Tipping cylinder", (base, (x - .02 * s, 0.0, z + .12 * s)), ("rocker", high), .075 * s))
-    lines = [hose(f"arm_hose_{k + 1}", "Hose to the arms", base, (base, (x - .06, .134 * (1 - 2 * k) * s, z + .050 * s)), (0, 0, 1), ("arms", (x + .22 * L, (w - .035 * s - .016) * (1 - 2 * k), z + .02 * s)), (-1, 0, .3), .014, 1.12) for k in range(2)]
     moves = [Move("raise", "Arms at", round(down, 1), round(up, 1), "°", .5, round(rest, 1)), MOVES[1]]
-    return Rig(moves, nodes, puts, rams, lines, ("bucket", (tip[0] + out, 0.0, tip[2] - .15)), [("arms", (x + L, 0.0, z)), ("rocker", high)])
+    if v.lifts == 20:
+        puts[0].shape = "loader20_arms"
+        rams, lines = large.services(v, base, high, tip, puts)
+    else:
+        rams = [Ram(f"raise_{t}", f"Lifting cylinder, {t}", (base, (x + .02 * s, q * (w - .045 * s - .15 * s), z - .62 * s)), ("arms", (x + .52 * L, q * (w - .045 * s - .15 * s), z - .05 * s)), .065 * s) for q, t in ((1, "left"), (-1, "right"))]
+        rams.append(Ram("tip", "Tipping cylinder", (base, (x - .02 * s, 0.0, z + .12 * s)), ("rocker", high), .075 * s))
+        lines = [hose(f"arm_hose_{k + 1}", "Hose to the arms", base, (base, (x - .06, .134 * (1 - 2 * k) * s, z + .050 * s)), (0, 0, 1), ("arms", (x + .22 * L, (w - .035 * s - .016) * (1 - 2 * k), z + .02 * s)), (-1, 0, .3), .014, 1.12) for k in range(2)]
+    return Rig(moves, nodes, puts, rams, lines, ("bucket", (tip[0] + out, 0.0, tip[2] - (large.DROP if v.lifts == 20 else .15))), [("arms", (x + L, 0.0, z)), ("rocker", high)])
 
 
 MOVES = (Move("raise", "Arms at", -60.0, 60.0, "°", .5, -40.0), Move("tip", "Bucket tipped back", -45.0, 36.0, "°", 1.0, 34.0))
@@ -74,6 +100,9 @@ def arms(v):
     o = rounded([(-e, -e), (.67 * k_, -.40 * h), (1.42 * k_, -.34 * h), (1.93 * k_, -.262 * k_), (2.36 * k_, -.20 * k_), (L + e * .9, -e), (L + e * .9, e), (2.36 * k_, .165 * k_), (2.02 * k_, .165 * k_), (1.52 * k_, .40 * k_), (1.24 * k_, .425 * k_), (.16 * k_, e * 1.05), (-e, e)],
                 [e, 2.0 * k_, .8 * k_, .22 * k_, .8 * k_, e, e, .5 * k_, .30 * k_, .26 * k_, .22 * k_, .6 * k_, e], pick(10, 9, 1))
     out, m, c = [], (.56 * L, .20 * s), (.52 * L, -.05 * s)
+    heavy = v._module.id == "loader20_arms"
+    if heavy:
+        m, c = large.TUBE, large.LIFT
     for q in BOTH:
         out.append(X.slab("LIFT ARM", "body", o, SIDE, q * w - t, q * w + t, pick(.007, 0, 0), seg=1))
         for x, z, r in ((0, 0, .125 * s), (L, 0, .108 * s)):
@@ -85,6 +114,15 @@ def arms(v):
         if X.near():
             out += [X.turned("PIN EYE", "body", [(.052 * s, 0), (.10 * s, 0), (.115 * s, -.03 * s), (.115 * s, -.045 * s), (.052 * s, -.045 * s)], pick(28, 12, 5)).moved(np.diag([1.0, -1.0, -1.0]) if q > 0 else np.eye(3), (c[0], y0 - q * .045 * s, c[1]))]
         # hose clamps and pipes along the inner side
+        if heavy:
+            if K.close():
+                # Doubler over the weld to the tube. A larger bore carries the replaceable bush.
+                y = q * (w+t)
+                doubler = rounded([(.87,-.019),(1.72,-.09),(2.07,.062),(1.65,.346),(1.30,.33)], .08, 3)
+                out.append(X.slab("ARM DOUBLER","body",doubler,SIDE,*sorted((y,y+q*.012)),.003,seg=1))
+                out.append(X.tube("FILLET WELD","body",[(u,y+q*.003,z) for u,z in doubler[::2]],.006,4,closed=True))
+                out += X.shim((0,0,0), .059, .095, *sorted((y+q*.014,y+q*.020)))
+            continue
         zl = .30 * h
         out += X.few(X.pipe([(.10 * L, q * (w - t - .022), zl * .2), (.34 * L, q * (w - t - .022), zl), (.52 * L, q * (w - t - .022), zl * 1.5)], .012, .10), X.clamp((.26 * L, q * (w - t), zl * .72), (0, -q, 0), (1, 0, .3), 1, .03, .012))
         out += []
@@ -146,7 +184,9 @@ def bucket_ears(v):
 
 
 MODULES = (
-    Arm("loader", "Loader arms", None, asks=("arm", "arm_wide", "face", "tyre_r", "lifts"), work=work, rig=rig, moves=MOVES, head="coupler", gives=("scoops",),
+    Arm("loader", "Loader arms", None, asks=("arm", "arm_wide", "face", "tyre_r", "lifts", "waist", "quick_lock", "drive"), work=work, rig=rig, moves=MOVES, head="coupler", gives=("scoops",),
         stands={"half": {"raise": .5}, "up": {"raise": 1.0}, "out": {"raise": .8, "tip": (-30.0,)}}, fields=(Number("height", "Bucket's pin up to", 1.5, 7.0, .05),)),
+    *large.SHAPES,
+    Shape("loader20_arms", "20 t lifting arms", arms, asks=("long", "wide", "high", "thick")),
     Shape("loader_arms", "Lifting arms", arms, version=2, asks=("long", "wide", "high", "thick")), Shape("z_rocker", "Rocker", z_rocker, version=2, asks=("sizes", "wide", "r")),
     Shape("z_bar", "Link", z_bar, version=2, asks=("long", "wide", "r")), Shape("bucket_ears", "Bucket ears", bucket_ears, version=2, asks=("sizes", "wide", "r", "long", "bend", "high")))

@@ -323,6 +323,10 @@ class Layout:
             mark = "f" if k == 0 else "r" if k == n - 1 else str(k + 1)
             on = ("tail" if self.trails else "front") if self.bends and (x > self.plan.waist) != self.trails else "body"
             look = {"tyre_r": r, "tyre_w": w, "tyre": f["tyre"], "driven": driven, "look": self.plan.look}
+            if k == n - 1 and self.plan.axle_roll:
+                # A passive hinge in Parts. On level ground both tyres sit at the same height.
+                nodes.append(Node("rear_axle", "Swinging rear axle", on, (x, 0.0, z), "x"))
+                on = "rear_axle"
             pair = run.pair and k == n - 1
             if pair:
                 nodes.append(Node("bogie", "Steered pair", on, (x, 0.0, z), "z", turned(x, 0.0) if steer else (lambda q, at: 0.0)))
@@ -640,7 +644,10 @@ class Layout:
 
     def limits(self) -> dict:
         """{node: (least, most)} of its joint over every pose tried, this one too."""
-        return {n: (min(lo, self.state.value[n]), max(hi, self.state.value[n])) for n, (lo, hi) in self.rig.limits().items()}
+        limits = {n: (min(lo, self.state.value[n]), max(hi, self.state.value[n])) for n, (lo, hi) in self.rig.limits().items()}
+        if self.plan.axle_roll:
+            limits["rear_axle"] = (-self.plan.axle_roll, self.plan.axle_roll)
+        return limits
 
     def shares(self) -> dict:
         lim = self.limits()

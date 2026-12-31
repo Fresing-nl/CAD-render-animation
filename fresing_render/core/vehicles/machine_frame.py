@@ -64,6 +64,7 @@ class Plan:
     flap: tuple = ()                    # the engine's or battery's cover on the side: (x from, x to, y, z from, z to)
     look: str = ""                      # the finished look these places are for ("forklift_35"): the modules that have it draw it, the others are as ever
     solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width, z0, z1, turns with the upper part), …)
+    axle_roll: float = 0.0              # free travel either side of level on the rear trunnions, degrees
 
 
 # --------------------------------------------------------------------------------------------- what a module says
