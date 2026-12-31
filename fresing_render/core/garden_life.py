@@ -176,7 +176,8 @@ class _Plot:
             return False
         number = self.edits[key]["number"] if moved else zlib.crc32(key.encode(), self.seed)
         name = kind
-        if self.available is None or kind not in self.available:
+        # A recipe word such as "lamp" keeps its garden meaning when a street model has that id.
+        if self.available is None or kind not in self.available or _ALIASES.get(kind) in self.available:
             name = _ALIASES.get(kind, kind)
         if (self.available is None and kind in self.substitutes) or (
                 self.available is not None and name not in self.available):

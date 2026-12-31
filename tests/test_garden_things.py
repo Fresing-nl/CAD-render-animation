@@ -26,7 +26,7 @@ def asks(t):
 
 
 def test_everything_of_the_list_is_there():
-    assert set(BRIEF) == set(G.things())
+    assert set(BRIEF) == {i for i, t in G.things().items() if ".garden_things." in t.draw.__module__}
 
 
 @pytest.mark.parametrize("tid", BRIEF)

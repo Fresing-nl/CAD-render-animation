@@ -16,8 +16,6 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from ..vehicles import kit
-
 LEVELS = ("close", "near", "far")
 LIMITS = {"small": (40_000, 2_500, 120), "middle": (120_000, 9_000, 300), "large": (250_000, 36_000, 400)}        # triangles, by level
 
@@ -220,6 +218,9 @@ class Draw:
     """Draws one thing at one level. Everything goes through ``put``; ``with d.at(…)`` moves what is drawn inside it."""
 
     def __init__(self, level: str, a: Asked):
+        # Only drawing needs the vehicle geometry helpers and Blender's mathutils.
+        from ..vehicles import kit
+        self.kit = kit
         self.level, self.a = level, a
         self.close, self.far = level == "close", level == "far"
         self.rows, self.boxes = [], 0
@@ -352,15 +353,15 @@ class Draw:
             n = self.n(9, 5)
             ln = [np.unique(np.concatenate([-s[k] + r * (1 - np.cos(np.linspace(0, math.pi / 2, self.n(5, 3)))), np.linspace(-s[k] + r, s[k] - r, n),
                                             s[k] - r * (1 - np.cos(np.linspace(0, math.pi / 2, self.n(5, 3))))]).round(6)) for k in range(3)]
-            V, F, _ = kit.box_cage(len(ln[0]), len(ln[1]), len(ln[2]), lambda i, j, k: (ln[0][i], ln[1][j], ln[2][k]))
+            V, F, _ = self.kit.box_cage(len(ln[0]), len(ln[1]), len(ln[2]), lambda i, j, k: (ln[0][i], ln[1][j], ln[2][k]))
             c = np.clip(V, -(s - r), s - r)
             q = V - c
             L = np.linalg.norm(q, axis=1, keepdims=True)
             V = swell(np.where(L > 1e-9, c + q / np.maximum(L, 1e-9) * r, V))
-            p = kit.part("s", look, V, kit.tris(F), 60)
+            p = self.kit.part("s", look, V, self.kit.tris(F), 60)
         else:
-            with kit.at_level("near"):
-                p = kit.rbox("s", look, size, r=min(r, float(s.min()) * .98), seg=self.n(4, 2))
+            with self.kit.at_level("near"):
+                p = self.kit.rbox("s", look, size, r=min(r, float(s.min()) * .98), seg=self.n(4, 2))
         with self.at(at, rx, ry, rz):
             self.part(look, p)
 
@@ -426,8 +427,8 @@ class Draw:
         n = n or self.n(14 if np.max(r) > .008 else 8, 7 if np.max(r) > .008 else 5)
         if spline:
             P, r = _curve(P, r, spline * (2 if self.close else 1), closed)
-        with kit.at_level("near"):
-            p = kit.tube("t", look, P, r, n=n, closed=closed, flat=flat, caps=caps)
+        with self.kit.at_level("near"):
+            p = self.kit.tube("t", look, P, r, n=n, closed=closed, flat=flat, caps=caps)
         self.put(look, p.V, p.N, p.T, self._along(P, p.V))
 
     @staticmethod
@@ -443,8 +444,8 @@ class Draw:
         n = n or self.n(48, 20, 7)
         if self.far:
             n, prof = min(n, 10), _fewer(prof, 9 if closed else 7)
-        with kit.at_level("near"):
-            p = kit.revolve("r", look, prof, n=n, axis=axis, angle=angle, closed=closed)
+        with self.kit.at_level("near"):
+            p = self.kit.revolve("r", look, prof, n=n, axis=axis, angle=angle, closed=closed)
         with self.at(at, rx, ry, rz):
             self.part(look, p)
 
@@ -455,9 +456,9 @@ class Draw:
 
     def plate(self, look, outline, thick, at=(0, 0, 0), frame="top", bevel=0.0, holes=(), rx=0.0, ry=0.0, rz=0.0, along=None):
         """A flat plate cut to an outline. ``frame``: "top" lies (x, y), "front" stands (x, z), "side" stands (y, z)."""
-        F = {"top": kit.TOP, "front": kit.SIDE, "side": kit.FRONT}[frame]
-        with kit.at_level("light" if self.far else "near"):
-            p = kit.plate("p", look, np.asarray(outline, float), F, -thick / 2, thick / 2, 0.0 if self.far else bevel, holes=() if self.far else holes)
+        F = {"top": self.kit.TOP, "front": self.kit.SIDE, "side": self.kit.FRONT}[frame]
+        with self.kit.at_level("light" if self.far else "near"):
+            p = self.kit.plate("p", look, np.asarray(outline, float), F, -thick / 2, thick / 2, 0.0 if self.far else bevel, holes=() if self.far else holes)
         p = _outward(p)
         with self.at(at, rx, ry, rz):
             self.part(look, p, along)
@@ -490,7 +491,7 @@ class Draw:
             nx = np.roll(ring, -1)
             S = np.concatenate([np.stack([ring, nx, nx + n], 1), np.stack([ring, nx + n, ring + n], 1)])
             V, T, G = np.concatenate([V, V - N * thick]), np.concatenate([T, T[:, ::-1] + n, S]), np.concatenate([G, G])
-        V2, T2, N2 = kit.auto_smooth(V, T, angle)
+        V2, T2, N2 = self.kit.auto_smooth(V, T, angle)
         self.put(look, V2, N2, T2, _nearest(V2, V, G))
 
     def bent(self, look, w, out, up=None, thick=0.0, at=(0, 0, 0), **kw):
@@ -568,19 +569,19 @@ class Draw:
         """A plain wall in x-z, for Far."""
         gable = abs(top(0) - (top(-w / 2) + top(w / 2)) / 2) > 1e-3
         pts = [(-w / 2, 0), (w / 2, 0), (w / 2, top(w / 2)), *([(0, top(0))] if gable else []), (-w / 2, top(-w / 2))]
-        with kit.at_level("near"):
-            p = kit.plate("w", look, np.asarray(pts, float), kit.SIDE, -thick / 2, thick / 2, 0.0, holes=[[(a, b), (c, b), (c, e), (a, e)] for a, b, c, e in holes])
+        with self.kit.at_level("near"):
+            p = self.kit.plate("w", look, np.asarray(pts, float), self.kit.SIDE, -thick / 2, thick / 2, 0.0, holes=[[(a, b), (c, b), (c, e), (a, e)] for a, b, c, e in holes])
         self.part(look, _outward(p), along=0)
 
     def wall(self, look, w, h, thick, at=(0, 0, 0), holes=(), rz=0.0, top=None):
         """A solid wall (brick, concrete, plain sheet), its foot's middle at ``at``; holes as in ``boards``."""
         with self.at(at, rz=rz):
-            F = kit.SIDE
+            F = self.kit.SIDE
             ztop = (lambda x: h) if top is None else top
             q = [-w / 2, w / 2] if top is None else [-w / 2, 0.0, w / 2]
             pts = [(-w / 2, 0), (w / 2, 0)] + [(x, ztop(x)) for x in reversed(q)]
-            with kit.at_level("near"):
-                p = kit.plate("w", look, np.asarray(pts, float), F, -thick / 2, thick / 2, 0.0 if self.far or thick < .03 else .004,
+            with self.kit.at_level("near"):
+                p = self.kit.plate("w", look, np.asarray(pts, float), F, -thick / 2, thick / 2, 0.0 if self.far or thick < .03 else .004,
                               holes=[[(a, b), (c, b), (c, e), (a, e)] for a, b, c, e in holes])
             p = _outward(p)
             self.part(look, p, along=0)
@@ -634,7 +635,7 @@ class Draw:
         for k in range(b - 1):
             u, v = 1 + k * a, 1 + (k + 1) * a
             T += [np.stack([u + i, v + i, v + j], 1), np.stack([u + i, v + j, u + j], 1)]
-        V, T, N = kit.auto_smooth(V, np.concatenate(T), 70)
+        V, T, N = self.kit.auto_smooth(V, np.concatenate(T), 70)
         with self.at(at):
             self.put(look, V, N, T, V)
 
@@ -650,7 +651,7 @@ class Draw:
             q /= np.linalg.norm(q, axis=1, keepdims=True)
             me = m3.Manifold.hull_points(q * (.5, .42, .5 * flat) * r.uniform(.85, 1.1, (len(q), 1))).to_mesh()
             V, T = np.asarray(me.vert_properties, float)[:, :3], np.asarray(me.tri_verts, int)
-            shapes.append(kit.auto_smooth(V, T, self.n(40, 30)))
+            shapes.append(self.kit.auto_smooth(V, T, self.n(40, 30)))
         for p in places:
             V, T, N = shapes[int(r.integers(5))]
             k = size * r.uniform(.6, 1.35)

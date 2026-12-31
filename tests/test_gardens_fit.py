@@ -12,7 +12,14 @@ PLOT = [(0, 0), (8, 0), (8, 14), (0, 14)]
 
 
 def test_two_shelves():
-    assert not G.things().keys() & Y.things().keys()
+    assert not G.things("garden_things").keys() & Y.things().keys()
+    assert sum(len(G.things(name)) for name in G.FOLDERS) == len(G.things())
+    # These words name different things on the quay and in the street.
+    shared = G.things().keys() & Y.things().keys()
+    assert shared == {"bollard", "shelter", "site_hut", "cone"}
+    for name in shared:
+        assert G.things()[name].draw is not Y.things()[name].draw
+        assert G.ask(name) != Y.ask(name)
     assert G.ask("hose_reel")["thing"] == "hose_reel"
     assert Y.ask("hose_reel")["thing"] == "quay_hose_reel"
     assert Y.info(Y.ask("quay_hose_reel")).height > .5
@@ -193,3 +200,9 @@ def test_both_gardens_use_the_households_bin_streams():
     plots = life.street(rows, country="IT")["gardens"]
     streams = [[t["ask"]["waste"] for t in p["things"] if t["kind"] == "wheelie_bin"] for p in plots]
     assert len(streams[0]) == 3 and streams[0] == streams[1]
+
+
+def test_a_tidy_garden_keeps_its_small_lamp_when_street_lamps_are_available():
+    plan = life.garden([(0, 0), (18, 0), (18, 20), (0, 20)], way="very tidy", number=0, available=G)
+    lamp, = [t for t in plan["things"] if t["requested"] == "lamp"]
+    assert lamp["ask"]["thing"] == "garden_lamp" and lamp["size"][2] < 1

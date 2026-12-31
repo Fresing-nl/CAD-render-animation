@@ -12,15 +12,26 @@ import pkgutil
 from . import base
 from .base import COLOURS, LEVELS, LIMITS, LOOKS, Info, Thing, rgb  # noqa: F401  (what callers use)
 
-NOT_FAMILIES = ("__init__", "base")
+FOLDERS = ("garden_things", "street_things")
 
 
 @functools.lru_cache(maxsize=None)
-def things() -> dict:
-    """{id: Thing} of every family, in the order of the files."""
+def things(folder: str | None = None) -> dict:
+    """One shelf or all compatible shelves. Yard things have a separate mesh reader."""
+    if folder is None:
+        out = {}
+        for name in FOLDERS:
+            for key, thing in things(name).items():
+                if key in out:
+                    raise ValueError(f"two things are called {key!r}")
+                out[key] = thing
+        return out
+    if folder not in FOLDERS:
+        raise KeyError(folder)
+    package = importlib.import_module(f"{__package__.rpartition('.')[0]}.{folder}")
     out = {}
-    for module in sorted(m.name for m in pkgutil.iter_modules(__path__) if m.name not in NOT_FAMILIES):
-        family = importlib.import_module(f"{__name__}.{module}")
+    for name in sorted(m.name for m in pkgutil.iter_modules(package.__path__) if m.name != "base"):
+        family = importlib.import_module(f"{package.__name__}.{name}")
         for t in getattr(family, "THINGS", ()):
             if t.id in out:
                 raise ValueError(f"two things are called {t.id!r}")

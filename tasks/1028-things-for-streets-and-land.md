@@ -28,3 +28,15 @@ Drinking trough, feeders, salt lick, electric fence with its unit and insulators
 ---
 
 ## Reports
+
+### 1028a · Streets · 30 Dec 2026
+
+Built on `task/1028a-street-things` from 1015c at `6a6d0c7df`. [Placement table](1028/a-THINGS.md) · [Pictures](1028_page/a/index.html) · [44 photo and dimension notes on main](https://github.com/Fresing-nl/CAD-render-animation/blob/main/tasks/1028/REF-a.md).
+
+- 44 street ids, three levels, at least three shapes each, seven benches and eight bollards. Country choices use the 16 profiles and fallback. Reused the garden looks, bicycle and bin parts. One registration line. The garden inventory test now checks its own folder. No placement or app changes.
+- 49 paired views at 1 m and 4 m and the same 15 pieces in sun and under cloud. The independent `visual_check` agent compared pictures with the photos. Fixed supports and pivots, lettering and displays, the flag at the roof, barrier rails, the bag tie, skip ribs, crate supports and the cycle stand approach. The agent changed no files.
+- 281 local tests passed across the street, garden and Blender suites. The final rerun included all 51 street tests. Checked 1,258 combinations of choices at three levels with form zero, plus all fallen forms. All fit the triangle limits. The default models passed the checks for overlapping faces and size at distance. Precheck and Ruff passed.
+- One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52838937876) at `8b9a011a0` failed in Linux suites 41 and 62 (72.9 min, 160 jobs passed, eight skipped, two failed suites and the failed verdict). The colour inventory included two street files. In `2e471355f` I changed their split material strings to complete 1015c look names. The 36 before/after meshes, normals, triangles, material indices and names matched. Verified locally after the single run.
+- **Open on 1015c.** Ran `tests/test_colour_inventory.py` and the key check in `tests/test_compat_fields.py` on an archive of `6a6d0c7df` and on the corrected branch. Identical failures apart from elapsed time. The inventory lacks seven garden files (base, bikes, buildings, children, living, mess, work). The compatibility list lacks `fr_g_c`, `fr_g_w`, `fr_garden`, `fr_garden_level`, `fr_garden_shape` and `fr_gardens`. Please resolve these with 1015c before queueing. No street entries remain in either failure.
+- Dimensions include estimates. I checked the scanned maker sheets after drawing and could not reopen the modern product pages. Regional signs are visual approximations. The lead handles approval and queueing. When joining branches, retain the other folder registrations and reports.
+- Brief setting **GPT-6.3 Astra · High**. Codex exposed the GPT-6 family only, so I cannot confirm the exact picker label or effort. High was appropriate for the geometry and picture checks.
