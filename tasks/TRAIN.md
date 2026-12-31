@@ -41,15 +41,8 @@ task 0863f · claude/nice-bell-ukoud4 · 331dc00ba48f0fab2c0dd651e3b568749d49a4d
 task 0886 · claude/affectionate-thompson-5ws5od · f54e6efd486d1aa2545f4cb6a546d62345eb3373 · run 52875544420 · queued 31 Dec 03:07
 task 1022 · claude/serene-feynman-okbctn · c802eb179cb329595b38d7be5cb0758ceec5ce5b · run 52878605713 · queued 31 Dec 03:33
 
-## On the train
-
-train no version · train/no-version-31-Dec-0245 · d77080fbd822f22e977ecee85cbb8b505fe96498 · tasks 0904f, 0818c · started 31 Dec 02:45
-task 0904f · claude/hopeful-brown-t9vzhl · 1e79689532e56f878a09bae2ef2e5b8dbe6fa43a · run 52787453420 · no version · queued 30 Dec 17:43
-task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf995b6500 · run 52787781176 · no version · queued 30 Dec 17:52
-
 ## Left the train
 
-- 30 Dec 09:20 train 0.2.733 landed on main: tasks 0999b (09dfb29)
 - 30 Dec 10:01 train 0.2.734 (tasks 0888d, 0990a, 1003, 1000d, 1006d, 1006b) red in run 52711692601 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 3
 - 30 Dec 10:40 train 0.2.734 (tasks 0888d, 0990a, 1003) red in run 52717792771 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 1
 - 30 Dec 11:20 task 0888d sent back: train 0.2.734 (tasks 0888d) red in run 52723862669 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place) – fix, push, wait for green, queue again
@@ -79,3 +72,4 @@ task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf9
 - 31 Dec 01:46 train 0.2.741: tasks 0904f, 0818c, 0904g wait again in front, together
 - 31 Dec 01:49 task 0850b sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/blender/maker_workshop.py, fresing_render/core/brand.py – merge main into your branch, push, queue again
 - 31 Dec 02:35 train 0.2.741 (tasks 0904f, 0818c, 0904g, 0879b, 1016b) red in run 52874161559 (no test named in the logs), no single task named: the next train takes at most 2
+- 31 Dec 03:51 train no version landed on main: tasks 0904f, 0818c (74c02f9)
