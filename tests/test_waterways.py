@@ -1,0 +1,226 @@
+"""1035g. Invented canals only, distances in metres."""
+
+SECS = 4      # until a run has recorded it (task 1022)
+import numpy as np
+import pytest
+
+from fresing_render.core import locks, waterway_banks as banks
+from fresing_render.core import world_check as wc
+from fresing_render.core.waterway_things import details
+from fresing_render.core.waterway_things.mesh import LOOKS
+
+
+def test_pounds_and_bridge():
+    plan = banks.build('canal', [(0, 0), (600, 0)], {'waterway': 'canal', 'CEMT': 'Va'},
+                       level=9, fall=4, items=[dict(id='second', s=420, kind='lock', drop=1),
+                                               dict(id='first', s=130, kind='lock', drop=3)])
+    assert [plan.bridge(s)['level'] for s in (0, 50, 230, 330, 540, 600)] == [9, 9, 6, 6, 5, 5]
+    assert plan.bridge(250)['underside'] == 6 + plan.section.height
+    assert plan.bridge(500, {'maxheight:marine': '4 m'})['underside'] == 9
+    assert plan.ends[-1]['level'] == 5
+
+
+def meshes(plan):
+    return {m.name: m for m in plan.pieces}
+
+
+def validate(plan):
+    assert len(meshes(plan)) == len(plan.pieces) > 0
+    for m in plan.pieces:
+        assert len(m.looks) == len(m.faces) > 0
+        assert np.isfinite(m.vertices).all(), m.name
+        assert min(map(min, m.faces)) >= 0 and max(map(max, m.faces)) < len(m.vertices)
+        assert set(m.looks) <= set(LOOKS)
+        abc = m.vertices[[f[:3] for f in m.faces]]
+        normals = np.cross(abc[:, 1]-abc[:, 0], abc[:, 2]-abc[:, 0])
+        assert (np.linalg.norm(normals, axis=1) > 1e-10).all(), m.name
+
+
+@pytest.mark.parametrize('size', locks.SIZES)
+def test_slider(size):
+    levels = []
+    for slider in range(101):
+        s = locks.cycle(8., 4., slider)
+        assert not s.upper or s.level == 8
+        assert not s.lower or s.level == 4
+        assert not s.paddle or not (s.upper or s.lower)
+        assert 4 <= s.level <= 8
+        levels.append(s.level)
+    assert levels == sorted(levels, reverse=True)
+    assert levels[50] == 6
+    centres = []
+    for slider in (0, 10, 25, 50, 90, 100):
+        p = banks.build('a', [(0, 0), (400, 0)], {'width': 40}, level=8, detail='near',
+                        items=[dict(id='gate', kind='lock', s=200, size=size, slider=slider, drop=4)])
+        validate(p)
+        groups = meshes(p)
+        assert not p.notes
+        for key, z in [('inlet', 8), ('pool', levels[slider]), ('outlet', 4)]:
+            assert np.allclose(groups['gate/'+key].vertices[:, 2], z)
+        centres.append([min(abs(groups['gate/'+k].vertices[:, 1])) for k in ('upper', 'lower')])
+        assert p.level(200) == levels[slider]
+    assert centres[0][0] > .7 and centres[0][1] < .1
+    assert centres[-1][1] > .7 and centres[-1][0] < .1
+
+
+@pytest.mark.parametrize('style', banks.STYLES)
+def test_banks(style):
+    counts = []
+    for detail in ('near', 'normal', 'far'):
+        p = banks.build('line', [(3, 5), (28, 5), (51, 9)], {}, detail=detail, style=style)
+        validate(p)
+        looks = set().union(*(set(m.looks) for m in p.pieces))
+        assert {'algae', 'wet', 'water'} <= looks
+        assert np.allclose(p.ends[0]['direction'], (-1, 0))
+        assert np.linalg.norm(np.subtract(*p.ends[-1]['line'])) == pytest.approx(p.section.width)
+        counts.append(sum(len(m.faces) for m in p.pieces))
+    assert counts[0] > counts[-1] and counts == sorted(counts, reverse=True)
+
+
+def test_items_change_move_delete_rebuild():
+    items = [dict(kind=k, s=(i+1)*20, id=k) for i, k in enumerate(details.KINDS)]
+
+    def made(edits):
+        plan = banks.build('w', [(0, 0), (500, 0)], {}, items=items, edits=edits, detail='near')
+        validate(plan)
+        assert not plan.notes
+        return meshes(plan)
+
+    a = made({})
+    assert a.keys() >= details.KINDS.keys()
+    edits = {'pump': {'deleted': True}, 'buoy': {'s': 24}, 'light': {'move': [0, 2, 0]},
+             'daymark': {'look': 'red'}, 'w/start/left': {'deleted': True}}
+    b = made(edits)
+    items.reverse()
+    c = made(edits)
+    assert 'pump' not in b and 'w/start/left' not in b
+    assert np.allclose(b['buoy'].vertices-a['buoy'].vertices, [4, 0, 0])
+    assert np.allclose(b['light'].vertices-a['light'].vertices, [0, 2, 0])
+    assert set(b['daymark'].looks) == {'red'}
+    assert b.keys() == c.keys()
+    for key in b:
+        np.testing.assert_array_equal(b[key].vertices, c[key].vertices)
+
+
+def test_maps_and_precedence():
+    assert banks.section({}, 'GB').style == 'narrow'
+    assert banks.section({}, 'NL').style == 'ring'
+    assert banks.section({'start_date': '1680'}, 'NL').style == 'town'
+    assert banks.section({'usage': 'irrigation'}, 'FR').style == 'irrigation'
+    assert banks.section({'crop': 'rice'}, 'JP').style == 'rice'
+    assert banks.section({'waterway': 'ditch'}, 'NL').style == 'polder'
+    tags = {'waterway': 'river', 'width': '28 ft', 'depth': '185cm', 'cemt': 'IV'}
+    s = banks.section(tags, 'FR')
+    assert s.width == pytest.approx(8.5344)
+    assert s.depth == 1.85 and s.height == 5.25 and 'depth' not in s.guesses
+    assert s.style == 'river'
+    p = banks.build('x', [(0, 0), (20, 0)], tags, fall=1, edits={'x': {'width': 30, 'bank': 'sheet'}})
+    assert p.level(10) == -.5
+    assert p.section.bank == 'sheet' and p.section.width == 30
+    assert p.bridge(10)['underside'] == 4.75
+    assert not p.bridge(10, {'maxheight:marine': '2,75 m'})['guess']
+    assert banks.section({'CEMT': 'VIb'}).height == 9.1
+    assert not banks.build('x', [(0, 0), (20, 0)], tags, edits={'x': {'deleted': True}}).pieces
+
+
+def test_rejections():
+    p = banks.build('x', [(0, 0), (0, 0), (100, 0)], {'width': 'nan', 'depth': '-3'},
+                    items=[dict(kind='lock', id='lock', s=45), dict(kind='light', id='lamp', s=45),
+                           dict(kind='lock', id='short', s=96), dict(kind='unknown', id='bad', s=10)])
+    assert len(p.notes) == 3 and 'lock' in p.states
+    assert set(p.section.guesses) >= {'width', 'depth'}
+    for line in ([], [(1, 2), (1, 2)], [(1, 2), (np.inf, 1)], [(1, 1), (2, 1), (1, 1)]):
+        with pytest.raises(ValueError):
+            banks.build('x', line, {})
+    with pytest.raises(ValueError):
+        locks.cycle(2., 4., 10)
+
+
+def test_0863a_map_lines():
+    import test_nasty_maps as nasty
+    seen = set()
+    for name, (draw, ground) in nasty.MAPS.items():
+        data = nasty.M.read(nasty.answer(draw))
+        local = nasty.geo.Local(nasty.LAT, nasty.LON)
+        for th in data.of('river'):
+            if th.is_area:
+                continue
+            xy = np.column_stack(local.xy(*th.points.T))
+            p = banks.build(th.id, xy, th.tags, detail='far')
+            validate(p)
+            seen.add(th.what)
+    assert seen >= {'river', 'stream'}
+
+
+@pytest.mark.parametrize('seed', range(20))
+def test_world(seed):
+    """20 random lines. Place the towpath at grade. Feed real mesh feet into 1020a."""
+    rng = np.random.default_rng(seed)
+    width = rng.uniform(8., 31.)
+    x = np.arange(0., 201., 20.)
+    y = rng.uniform(-1.5, 1.5, len(x))
+    items = [dict(id=str(j), kind=k, s=j*31+rng.uniform(-3., 3.), side=rng.choice([-1, 1]))
+             for j, k in enumerate(('post', 'light', 'daymark', 'kilometre', 'sign'), 1)]
+    p = banks.build('w', np.column_stack((x, y)), {'width': width}, style='town', level=-1.42,
+                    items=items, seed=seed)
+    validate(p)
+    assert not p.notes
+    groups = meshes(p)
+    rows = []
+    for item in items:
+        m = groups[item['id']]
+        foot = m.vertices[np.isclose(m.vertices[:, 2], m.vertices[:, 2].min())].mean(axis=0)
+        rows.append(wc.Piece(m.name, 'post', tuple(foot), height=m.vertices[:, 2].max(), radius=.2))
+    road_y = width/2+6
+    rows.append(wc.Piece('lane', 'road', line=((0., road_y, 0.), (200., road_y, 0.)), width=4.))
+    water = groups['w/start/water']
+    for i, (face, look) in enumerate(zip(water.faces, water.looks)):
+        if look == 'water':
+            outline = tuple(map(tuple, water.vertices[list(face), :2]))
+            rows.append(wc.Piece('pool'+str(i), 'water', at=(0, 0, -1.42), outline=outline))
+    faults = {'street', 'water', 'overlap', 'floating', 'buried', 'coplanar'}
+    assert not [f for f in wc.check(pieces=rows) if f.code in faults]
+    assert any(f.code == 'overlap' for f in wc.check(pieces=rows+[wc.Piece('bad', 'post', rows[0].at)]))
+
+
+def test_mapped_lock_and_spillway_do_not_cut_opposite_bank():
+    water = {'waterway': 'canal', 'width': '14', 'CEMT': '1'}
+    lock = dict(id='w7', s=60, tags={'lock': 'yes', 'length': '39 m', 'width': '5.2', 'lock:height': '125 cm'})
+    p = banks.build('canal', [(0, 0), (60, 0), (120, 0)], water, level=8, items=[lock])
+    assert p.states['w7'].low == 6.75 and p.guesses['w7'] == ('size',)
+    assert p.section.cemt == 'I'
+    groups = meshes(p)
+    assert np.ptp(groups['w7/pool'].vertices[:, 1]) == pytest.approx(5.2)
+    for side in ('inlet', 'outlet'):
+        surface = groups['w7/'+side].vertices
+        assert surface[:, 1].max() == 7
+        assert surface[:, 1].min() > -7
+    assert groups['w7/weir'].vertices[:, 1].min() <= -7
+    changed = banks.build('canal', [(0, 0), (120, 0)], water, level=8, items=[lock],
+                          edits={'w7': {'drop': 2., 'weir': False, 'slider': 100}})
+    assert changed.level(60) == 6
+    assert 'w7/weir' not in meshes(changed)
+    assert np.ptp(meshes(changed)['w7/outlet'].vertices[:, 1]) == 14
+
+
+def test_cross_channel_works_reserve_both_sides():
+    p = banks.build('stream', [(0, 0), (100, 0)], {'waterway': 'drain'},
+                    items=[dict(id='gate', s=12, tags={'waterway': 'sluice_gate'}),
+                           dict(id='mark', s=12.3, kind='daymark', side=-1)])
+    assert 'gate' in meshes(p) and 'mark' not in meshes(p)
+    assert len(p.notes) == 1
+
+
+def test_lock_stays_square_before_a_bend():
+    p = banks.build('a', [(0, 0), (80, 0), (100, 8)], {}, style='narrow',
+                    items=[dict(id='l', s=40, kind='lock')])
+    inlet = meshes(p)['l/inlet'].vertices
+    assert np.allclose(inlet[[0, 3, 4, 7], 0], 25)
+
+
+def test_shallow_ditch_can_take_a_siphon():
+    p = banks.build('a', [(0, 0), (12, 0)], {'waterway': 'ditch', 'width': '1.04'},
+                    items=[dict(id='pipe', kind='siphon', s=6)])
+    assert not p.notes
+    validate(p)
+    assert meshes(p)['pipe'].vertices[:, 2].min() < -p.section.depth
