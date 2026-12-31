@@ -351,13 +351,13 @@ class Layout:
                 for a in np.radians(np.linspace(0, self.facts["swing"], 13)) if steer else ():        # where the turned tyre comes over the axle
                     end = min(end, y - .015 - min(r, (min(r * .24, .14) + w / 2 * math.sin(a)) / math.cos(a)) * math.sin(a) - w / 2 * math.cos(a))
                 hub = y + .4 * w - (.05 if r < .5 else .10) - .03            # the wheel's disc
-                puts.append(Put("axle", {"track": round(end, 3), "r": round(min(r * (.19 if self.plan.look else .24), .14), 3), "driven": driven, "steered": steer, "wide": round(hub - end, 3), "look": self.plan.look}, on, (x, 0.0, z), "axle"))
+                puts.append(Put("axle", {"track": round(end, 3), "r": round(min(r * (.19 if self.plan.look else .24), .14), 3), "driven": driven, "steered": steer and run.hubs, "wide": round((hub if run.hubs or not steer else y - .012) - end, 3), "look": self.plan.look}, on, (x, 0.0, z), "axle"))
             for s in (1, -1) if y else (1,):
                 name = f"wheel_{mark}{'l' if s > 0 else 'r'}"
                 at = (x, s * y, z)
                 nodes.append(Node(name, f"{where[:1].upper() + where[1:]} wheel" + (f", {SIDES[s]}" if y else ""), "bogie" if pair else on, at, "z", side(s) if steer and not pair else (lambda q, at: 0.0)))
                 puts.append(Put(run.wheel, look, name, at, "wheel", (1, s)))
-                if steer and not pair and run.beam:
+                if steer and not pair and run.beam and run.hubs and hung is None:
                     puts.append(Put("spindle", {"long": round(y - end + .03, 3), "wide": round(hub - y, 3), "r": round(min(r * .24, .14) * .6, 3), "look": self.plan.look}, name, at, "axle", (1, s)))
                 if twin:
                     puts.append(Put(run.second, look, name, (x, s * (y - w - .03), z), "tyre", (1, s)))

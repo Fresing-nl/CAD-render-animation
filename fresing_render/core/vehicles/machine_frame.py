@@ -143,13 +143,14 @@ class Run(Module):
     """What it goes on. ``wheels(v)`` -> [(x, half track, front tyre?, steered, driven, twin?), …], one per axle; tracks: () and ``make``."""
     wheels: Callable = lambda v: ()
     tracks: bool = False
-    steers: tuple = ("rear", "front", "all", "bent")
-    angle: dict = field(default_factory=lambda: {"rear": 75.0, "front": 38.0, "all": 36.0, "bent": 40.0})
+    steers: tuple = ("rear", "front", "all", "bent", "crab")
+    angle: dict = field(default_factory=lambda: {"rear": 75.0, "front": 38.0, "all": 36.0, "bent": 40.0, "crab": 32.0})
     most: float = 1e9                   # tonnes of the size class it is made for
     pair: bool = False                  # the last axle's two wheels turn together about their middle
     wheel: str = "wheel"                # the shape of its wheels, of the second one beside a twin (a row with y = 0: one wheel in the middle)
     second: str = "tyre"
     beam: bool = True                   # False: no axle to be seen, the wheels sit in legs or under a cover that the body draws
+    hubs: bool = True                   # False: the kind draws itself what a steered wheel turns on
     role = "run"
 
 

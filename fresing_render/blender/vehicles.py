@@ -1287,7 +1287,7 @@ def _steering_rods(sp, own: list, axles: list, uid: dict) -> None:
             if r and r[s]["tie_rod"] in uid:
                 axle["sides"][s]["tie_rod"] = [uid[r[s]["tie_rod"]]]
                 axle["sides"][s].setdefault("points", {}).update({k: [float(x) for x in r[s][k]] for k in ("tie_in", "tie_out")})
-                axle["rack"] = {"parts": [uid[r["rack"]]]}
+                axle["rack"] = {"parts": [uid[r["rack"]]], "linked": True}
 
 
 def _yoke_rod(rig, node: str) -> dict:
