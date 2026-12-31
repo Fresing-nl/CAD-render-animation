@@ -314,7 +314,7 @@ def build(colour=BLUE, lid="on", used=.5, seed=3):
             a, r = rng.uniform(0, 6.28), 100 * math.sqrt(rng.uniform(.02, 1))
             q = K.block(*rng.uniform(2.5, 8, 3), 1).turn("X", rng.uniform(0, 90)).turn("Z", rng.uniform(0, 360))
             bits.append(q.move(r * math.cos(a), r * math.sin(a), 4 + 6 * (r < 50)))
-        K.add("coal flakes", K.join(bits), coal, smooth=20)
+        K.add("coal flakes", K.join(bits).move(12, 8, PAN_Z + .5), coal, smooth=20)
         K.add("ash", g.move(12, 8, PAN_Z + .8), ash, smooth=180)
 
     # the lever that opens the three air slots

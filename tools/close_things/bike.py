@@ -195,7 +195,7 @@ def coat_guard(side, mat, thread, hook):
         # it may not reach the wheel: pushed out, never in
         w.v[:, 1] = side * np.maximum(np.abs(w.v[:, 1]), 24.)
         g = w
-    K.add("coat guard", g, mat, smooth=180, solid=(.9, 0), sub=0)
+    K.add("coat guard", g, mat, smooth=180, solid=(.9, 0, "plain"))
     if K.LEVEL == 0:
         v = g.v.reshape(nu + 1, b, 3)
         edge = np.vstack((v[:, 0], v[-1, 1:]))
@@ -370,11 +370,11 @@ def build(tyres=CREAM, colour=BLACK, crank=CRANK_AT, seed=2):
     # bell: a spun dome with its thumb lever
     b = h[int(len(h) * .47)]
     if K.LEVEL < 2:
-        bl = b + (0, 0, 22)
-        K.add("bell dome", K.lathe([(26, 0), (27, 1.5), (26.5, 8), (23, 16), (15, 22), (6, 24), (0, 24.3)], 48).move(*bl), chrome, smooth=60, solid=(1.1, -1))
-        K.add("bell base", K.lathe([(0, 0), (20, 0), (20, 3), (9, 5), (0, 5)], 32).move(*(bl + (0, 0, -3))), steel)
+        bl = b + (0, 0, 17.5)
+        K.add("bell dome", K.lathe(np.vstack(([(26.6, 0), (27.6, .8), (27.6, 2.2)], [(27. * math.cos(a) ** .82, 3.2 + 21. * math.sin(a) ** .92) for a in np.linspace(.02, math.pi / 2 - .02, K.level(26, 9, 5))], [(0, 24.2)])), 120).move(*bl), chrome, smooth=60, solid=(1.1, -1))
+        K.add("bell base", K.lathe([(0, -1), (11, -1), (15, 1), (22.5, 2.2), (23, 3.2), (22, 3.4), (0, 3.4)], 60).move(*(bl + (0, 0, -3.6))), steel)
         K.add("bell strap", K.lathe([(BAR / 2, -6), (13, -6), (13, 6), (BAR / 2, 6)], 28).at(K.look(h[int(len(h) * .47) + 1] - b, b)), steel)
-        K.add("bell post", K.tube([b + (0, 0, 10), bl + (0, 0, 2)], 5, 14), steel)
+        K.add("bell post", K.tube([b + (0, 0, 10), bl + (0, 0, 3)], 6.5, 20), steel)
         K.add("bell lever", K.sweep(K.fillet([bl + (-12, -8, 0), bl + (-27, -12, 0), bl + (-37, -14, 6)], 6), K.rect(10, 2.4, .8), up=(0, 0, 1)), steel)
         K.add("bell screw", K.screw(5, "pan", "slot").move(*(bl + (0, 0, 24))), steel)
 

@@ -14,7 +14,7 @@ import numpy as np
 
 # ------------------------------------------------------------ sizes
 LONG = 560.
-END = ((0.0, 283.0), (37.7, 279.0), (75.4, 262.0), (105.0, 230.0), (120.5, 184.0), (124.6, 130.0), (120.5, 70.0), (109.9, 24.0), (88.6, 4.0), (49.2, 0.0), (0.0, 0.0))
+END = ((0.0, 283.0), (40.0, 279.0), (80.0, 262.0), (111.4, 230.0), (127.9, 184.0), (132.2, 130.0), (127.9, 70.0), (116.6, 24.0), (94.0, 4.0), (52.2, 0.0), (0.0, 0.0))
 BAND_X, BAND_W, BAND_T = 108., 38., 2.6          # the two bands: from the middle, width, two layers
 BAND_S = 88.                                     # they stop this far from the zip
 RING_W, RING_H, RING_D = 40., 17., 3.6           # rectangular ring, wire
@@ -23,7 +23,7 @@ ROLL = 8.                                        # half its rolled middle
 PIPE = 2.6
 TOOTH, TOOTH_P = 5.4, 2.6                        # zip: chain width, pitch
 STRAP_W = 38.
-SLACK, SQUEEZE = -.03, 20.                       # more cloth than place; the ends lean in
+SLACK, SQUEEZE = 0., 16.                       # more cloth than place; the ends lean in
 CLOTH, CLOTH_D = (.335, .195, .088), (.225, .122, .05)
 
 
@@ -114,6 +114,40 @@ def loft(path, a, b, up, power, rest0=0., n=20):
     return K.outward(K.Geo(np.vstack(out), f, np.vstack(rest))), upv
 
 
+def stiffen(p, xs, girth, long_=26., near=17.):
+    """The bands are two more layers of cloth: they take the small creases out of what they are sewn to. p[i round, j along]."""
+    n = len(p)
+    d = (np.arange(n) + n // 2) % n - n // 2
+    g = np.exp(-.5 * (d * girth / n / long_) ** 2)
+    g /= g.sum()
+    soft = np.real(np.fft.ifft(np.fft.fft(p, axis=0) * np.fft.fft(g)[:, None, None], axis=0))
+    s = np.minimum(np.arange(n), n - np.arange(n)) * girth / n
+    out = p.copy()
+    for bx in (-BAND_X, BAND_X):
+        a = np.abs(xs - bx)
+        in_ = np.flatnonzero(a <= BAND_W / 2 + 6)
+        t = xs[in_] - bx                                 # straight across the band, as a stiff strip is
+        mid = soft[:, in_].mean(1)
+        slope = (soft[:, in_] * (t - t.mean())[None, :, None]).sum(1) / ((t - t.mean()) ** 2).sum()
+        flat = mid[:, None] + slope[:, None] * (xs - bx - t.mean())[None, :, None]
+        w = np.clip(1 - (a - BAND_W / 2 - 3) / near, 0, 1)
+        w = (w * w * (3 - 2 * w))[None, :] * np.clip((s - BAND_S + 30) / 30, 0, 1)[:, None]
+        out += (flat - p) * w[..., None]
+    out[..., 2] = np.maximum(out[..., 2], np.minimum(p[..., 2], 1.6))
+    return out
+
+
+def calm(e):
+    """An end panel is one flat piece of cloth: no creases may run together in its middle, where the solver's mesh does. e[i round, j inwards]."""
+    n, k = e.shape[:2]
+    f = np.fft.fft(e, axis=0)
+    h = np.minimum(np.arange(n), n - np.arange(n))[:, None]
+    f *= np.exp(-(h / np.maximum(.35, 26 * (1 - np.arange(k) / (k - 1))[None])) ** 2 * (np.arange(k) > 0))[..., None]
+    e = np.real(np.fft.ifft(f, axis=0))
+    e[:, -1] = e[:, -2].mean(0)
+    return e
+
+
 def settle(seed):
     """The bag's cloth, filled and at rest: (body as a grid, end panels as grids)."""
     half = K.curve(np.array(END), 200)
@@ -162,7 +196,7 @@ def settle(seed):
         goal[idx, 1] += 6 * np.sin(z / 70 + sg) * top
 
     # what is packed: folded clothes, lower in the middle
-    lumps = [((-168, 4, 116), (88, 108, 110)), ((-62, -10, 104), (104, 110, 99)), ((64, 8, 106), (100, 110, 101)), ((170, -5, 120), (84, 107, 114)), ((2, 3, 100), (86, 109, 96)), ((0, 0, 70), (225, 113, 67))]
+    lumps = [((-204, 2, 122), (60, 110, 112)), ((-138, 4, 122), (90, 120, 116)), ((-55, -8, 112), (104, 124, 108)), ((60, 8, 115), (100, 124, 110)), ((143, -4, 124), (88, 120, 118)), ((206, 0, 124), (58, 110, 113)), ((2, 3, 106), (90, 124, 102)), ((0, 0, 70), (232, 122, 67))]
     hard = [C.solid(K.outward(K.block(1600, 1200, 20).move(0, 0, -10)), outer=.8, friction=18, name="floor")]
     for i, (c, r) in enumerate(lumps):
         ico = K.lathe([(max(0., math.cos(a)) , math.sin(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, 18)], 32)
@@ -170,16 +204,18 @@ def settle(seed):
         ico.v[:, 2] = np.maximum(ico.v[:, 2], 5)
         hard.append(C.solid(K.outward(ico), outer=1.5, friction=3, name="lump"))
 
-    g = C.run(K.Geo(p, f), frames=K.level(64, 50, 36), pins=rim, goal=np.where(rim[:, None] > 0, goal, p), stiff=28, shear=7, bend=4., mass=.8, pressure=((1, .4), (20, .15), (45, .03)), shrink=SLACK, hard=hard, gap=1.5,
+    g = C.run(K.Geo(p, f), frames=K.level(64, 50, 36), pins=rim, goal=np.where(rim[:, None] > 0, goal, p), stiff=28, shear=7, bend=4., mass=.8, pressure=((1, .4), (20, .15), (45, .05)), shrink=SLACK, hard=hard, gap=1.5,
               quality=7, air=1.5)
     v = g.v
+    v = v.copy()
+    v[:n * m] = stiffen(v[:n * m].reshape(n, m, 3), xs, girth).reshape(-1, 3)
     sk = Skin(v[:n * m].reshape(n, m, 3), girth, LONG)
     ends = []
     o = n * m
     for side in (0, 1):
         rows = [v[left if side == 0 else right]] + [v[o + q * n:o + (q + 1) * n] for q in range(k - 1)] + [np.repeat(v[o + (k - 1) * n:o + (k - 1) * n + 1], n, 0)]
         o += (k - 1) * n + 1
-        ends.append(np.stack(rows, 1))
+        ends.append(calm(np.stack(rows, 1)))
     flat = ring
     return sk, ends, girth, flat, mid
 
@@ -294,7 +330,9 @@ def build(seed=4, colour=CLOTH, dark=CLOTH_D, strap=True):
         mid_ = (p0 + p1) / 2 + up * hgt + back * (34 if o == 0 else 22)
         pts = [p0 + l0 * 1, p0 + l0 * 16 + fw * 5, p0 + l0 * 26 + fw * 24 + up * 5, p0 * .72 + p1 * .28 + up * (hgt * .96) + back * 26 * (1 if o == 0 else .7), mid_,
                p0 * .28 + p1 * .72 + up * (hgt * .9) + back * 27 * (1 if o == 0 else .7), p1 + l1 * 26 - fw * 24 + up * 5, p1 + l1 * 16 - fw * 5, p1 + l1 * 1]
-        path = K.curve(np.array(pts), K.level(110, 54, 26))
+        path = K.even(K.curve(np.array(pts), 240), K.level(110, 54, 26))
+        for _ in range(int(K.level(110, 54, 26) ** 2 * .012)):     # a padded roll takes no tight bend
+            path[2:-2] += .5 * ((path[1:-3] + path[3:-1]) / 2 - path[2:-2])
         u = K.lengths(path)
         d = np.minimum(u, u[-1] - u)
         k = np.clip((d - 26) / 44, 0, 1)

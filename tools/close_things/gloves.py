@@ -28,7 +28,7 @@ ELASTIC_Y, ELASTIC_W, ELASTIC_PULL = 52., 15., .36
 CUFF = 24.                                                          # how far the cuff stands open
 SETTLE = (2, .4, 1.)                                                # hide is stiff: it eases and creases, it does not fall flat (steps, air, weight)
 STEP = 4.2                                                          # the solver's mesh
-WHEAT, WHEAT_D = (.45, .30, .112), (.31, .185, .06)
+WHEAT, WHEAT_D = (.40, .255, .092), (.25, .145, .047)
 
 
 def outline():
@@ -406,4 +406,5 @@ def build(faces=("palm", "back"), wear=.55, seed=5, colour=WHEAT, dark=WHEAT_D, 
                 me.vertices.foreach_set("co", co.ravel())
                 me.flip_normals()
         e.location.y -= .120
+        e.location.z += .0021                       # the hide's own thickness: it lies on the table, not in it
     return root

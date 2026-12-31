@@ -244,7 +244,7 @@ def build(mic="hung", tilt=TILT, seed=6, lit=1., drop=0.):
     # meter: lit card, scale, needle, clear window
     K.add("meter card", A(K.plate([K.rect(mw - .3, mh - .3, 1.4)], .5), mx, my, -5.), face, smooth=0, parent=case)
     if K.LEVEL < 2:
-        piv = np.array((mx, my - 20.))
+        piv = np.array((mx, my - 21.6))
         arc = lambda R, a0, a1, wd, n=40: K.plate([np.vstack((np.array([(math.sin(a) * R, math.cos(a) * R) for a in np.linspace(a0, a1, n)]), np.array([(math.sin(a) * (R + wd), math.cos(a) * (R + wd)) for a in np.linspace(a1, a0, n)])))[::-1]], .06)
         mk = lambda gg: gg.at(FRONT).move(piv[0], y0 + 4.6, piv[1])
         inkb = L.ink("scale print", (.02, .02, .02))
