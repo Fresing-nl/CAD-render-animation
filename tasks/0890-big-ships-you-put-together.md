@@ -303,7 +303,8 @@ Water over the deck looks right (0862's or the sea's own means; say what was use
 **Runs:** two.
 - 52825884864 (`[full run]`, ac1f620), red. One fault of this task: nine new hidden values were not marked in `tests/data/compat/fields.json` (mended, 7f852e0). Three pieces ran out of time; after one re-run the tour's piece 1 and the Windows install were green, `test_tour_clash_7[vehicle_ride]` was red again (179 and 170 s of 150).
 - `vehicle_ride` is not slower through this task: 155 s here and 155 s on `main`, side by side on the web machine; 149 s with its whole file. On GitHub it took 249 and 277 s here, 102 to 147 s in three other tasks' runs. Probably the neighbour: this task's tour set moves it to another file, whose times are recorded under the old file's name, and in that piece it ran beside `test_video_labels.py`, which uses about 2.7 cores. Not proved. **For the lead:** its box of 150 s has no room left.
-- 52847784751 (7f852e0) chose the full mode by itself, without the word in the message: still running at 22:12 UTC on 30 Dec.
+- 52847784751 (7f852e0) chose the full mode by itself, without the word in the message: two pieces red, both on time. `test_drag_is_no_slower_with_the_plan` (11.35 of 11.34) was green on the re-run. PC-check line `tour.make_3` stopped at its 10 minutes twice: every step in it took 1.75 x as long as in the run before (358 s there), so a slow machine, but the piece was nearly full and this task's tour set filled it further. Mended: part 2 of the tour's check takes some of part 3's stops (`TOUR_MAKE_ENDS` in `pccheck/lines/workspaces.py`); side by side on the web machine 316 and 343 s, both green, every stop in exactly one part.
+- **No green full run yet.** The next one comes after his OK, when 0864a is on `main` and `main` is merged in: that merge needs a run anyway.
 **Model and effort:** Opus · High was right (the front, the waves, the sea's own nodes).
 
 # 0890g – Random by use, on the page
