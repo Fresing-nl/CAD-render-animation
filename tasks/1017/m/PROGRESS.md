@@ -1,5 +1,8 @@
 # 1017m – Accessories and name plates in the cab
 
+**01:25 UTC** · [All 43 close-ups and the four levels](../../1017_page/m/README.md) are ready. The privacy and tray tests passed. I’m checking the remaining cab fits and the split truck after saving.
+![From the seat](../../1017_page/m/eye.jpg) ![Model truck](../../1017_page/m/model.jpg)
+
 **01:19 UTC** · The wipers hid the names on the first try. The higher clips clear them. The tester also found two tight spots beside the seats. I’m checking the amended fit on both drive sides.
 ![Four plates by day](../../1017_page/m/day.jpg) ![Two of them lit](../../1017_page/m/night.jpg)
 
