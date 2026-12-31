@@ -14,6 +14,12 @@ out = ways_small.build(rows, country="NL", seed=4, detail="normal", edits={})
 - `detail` is near (3 m), normal or far. Use near on short pieces close to the camera. `edits` maps output id to a dict with optional tags, width, move (xyz delta), delete (true). Keep these rows on remake. Map beats defaults, edits beat map.
 - Result has `pieces`, `ends` and `left_out`. Each piece has id, kind, line, width, surface, guesses and mesh (verts, faces, materials, one material name per face). `ways_small.FINISH` gives sRGB hex, roughness and texture scale in metres. Ends give id, line ordered outwards, level, width, cross_fall, direction outwards and surface. Left out rows say which id and why.
 
+## Fitting and selection
+
+- For a path, use the source id directly. The sides of a carriageway append `/cycleway:left`, `/cycleway:right`, `/sidewalk:left` or `/sidewalk:right`. Pass `side` to restrict an event on a street. Give events persistent source ids. Without one the fallback name uses way, kind and station. Replay an event edit by its id with `at` (new station), `kind`, `width`, `z` or `delete`. Events which add objects report a half-open range of face indices in `faces`. Omit that range to replace a gate, stile or waymark using `assets` (model, foot xyz, turn from east in radians, width). Use `pits` for tree positions.
+- Supply horizontal runs up to 30 km. Width 0.3–25 m, step_count 1–2000, cross_fall a signed rise per metre to the left up to 0.12 either way. Give the bank levels for stairs. The count alone cannot resolve which end is higher. The two-point rope span adds guessed sag. Supply intermediate deck heights for measured sag. On a near request over 500 m or 1200 m² the piece reports `detail="normal"`. Split first to see the individual stones and joints.
+- `ends[].across` gives the actual cut from right to left looking out. `line` gives its centre approach. Put a node on the through way at each T. Two-arm joins share a cut. A simple straight T opens the kerb and trims its branch. For several roads meeting or a tight bend, pass fitted junction limits from 1020i. No search for unmarked junctions or obstacles.
+
 ## For z
 
 1. Pass clipped map lines and tags before strip painting, after road and ground fitting. Pass shared nodes with the same level. Supply split points on both ways at junctions. Keep layer crossings separate. Give 1020i the ends and the surface footprints for earthwork, clearing plant growth, trimming the road at inset lanes and cutting back overlapping junction arms. Keep road_look roundabouts.
