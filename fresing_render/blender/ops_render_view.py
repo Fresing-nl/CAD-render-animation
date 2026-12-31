@@ -326,6 +326,8 @@ class FRESING_OT_render_view(ops_main.RenderStill, bpy.types.Operator):
         try:
             bpy.ops.render.render(write_still=True, scene=scene.name)
         finally:
+            from . import round_edges
+            round_edges.off()                            # task 0855b
             from . import close_up
             close_up.drop()                                      # task 0918
         render.finish_still(scene, s, target, final)

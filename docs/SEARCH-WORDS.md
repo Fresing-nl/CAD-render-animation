@@ -45,6 +45,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | two cranes of one ship lift together | #multi-crane-sea |
 | A-frame, stern frame, gantry over the stern, tilting frame, launch frame, load per tilt | #a-frame |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
+| bevel, chamfer in the picture, sharp edges, razor sharp edges, edge highlight, line of light, rounding, looks like cg | #round-edges |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
 | hall, shed, building, factory hall, walls, wall, draw walls, draw the walls of my hall | #workshop |

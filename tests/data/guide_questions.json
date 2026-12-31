@@ -44,6 +44,7 @@
  ["allow online access", ["allow-online"]],
  ["turntabel", ["turntable"]],
  ["fixed hook of a loader crane", ["lifting-two-hooks"]],
+ ["edges look too sharp in the picture", ["round-edges"]],
  ["crane use beside the mouse while placing", ["lifting-place"]],
  ["exploded view", ["poses", "exploded-views"]],
  ["hose", ["hoses"]],

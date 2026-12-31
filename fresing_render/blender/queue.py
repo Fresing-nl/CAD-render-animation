@@ -3178,6 +3178,8 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     from . import video                          # task 0018: square / upright videos: crop or extend the framing
     video.apply_shape_fit(scene, anim.shape_fit, anim.out_format)
     if quality == "eevee":
+        from . import round_edges
+        round_edges.off()
         r.engine = "BLENDER_EEVEE"
         try:
             scene.eevee.taa_render_samples = int(os.environ.get(EEVEE_SAMPLES_ENV) or 64)
@@ -3358,12 +3360,25 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
                            "stopped") from exc
 
 
-def _film(scene, job: dict, progress, should_stop) -> str:
-    setup = _setup_animation(scene, job, progress)
+@contextlib.contextmanager
+def _picture_settings(scene, job, progress):
+    """The film worker and the time test share the same lifetime, including failed setup."""
+    from . import close_up, round_edges
+    setup = None
     try:
-        return _film_frames(scene, job, setup, progress, should_stop)
+        setup = _setup_animation(scene, job, progress)
+        yield setup
     finally:
-        setup["close"].end()                      # task 0918: its Close-up forms go, also when it was stopped
+        round_edges.off()
+        if setup is None:
+            close_up.drop()
+        else:
+            setup["close"].end()
+
+
+def _film(scene, job: dict, progress, should_stop) -> str:
+    with _picture_settings(scene, job, progress) as setup:
+        return _film_frames(scene, job, setup, progress, should_stop)
 
 
 def _film_frames(scene, job: dict, setup: dict, progress, should_stop) -> str:
@@ -3581,6 +3596,8 @@ def _scene_settings(s):
         yield "sea", json.dumps(states.sea_data(s), sort_keys=True)
     if s.true_colours:                           # task 0855a (an older project adds nothing)
         yield "colours", (s.true_colours, s.exposure_auto)
+    if s.round_edges:                            # task 0855b (off adds nothing: older jobs keep their stamp)
+        yield "round_edges", True
     if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
         yield "env_look", s.env_look
         if s.background == "QUAY":               # task 0815
@@ -3694,11 +3711,8 @@ def time_test(scene, job: dict, progress, should_stop) -> tuple[str, str]:
 
     The first frame includes loading the model onto the graphics card; the middle one is
     what every further frame costs. Returns (the middle frame, the estimate)."""
-    setup = _setup_animation(scene, job, progress)
-    try:
+    with _picture_settings(scene, job, progress) as setup:
         return _time_test(scene, job, setup, progress, should_stop)
-    finally:
-        setup["close"].end()
 
 
 def _time_test(scene, job: dict, setup: dict, progress, should_stop) -> tuple[str, str]:
@@ -3749,6 +3763,9 @@ def _rough_time(scene, setup: dict, frame: int, n: int, progress) -> tuple[str, 
     scene.frame_set(frame)
     t0 = time.time()
     sp = estimate.measure(scene, q, size.width, size.height, video=True)
+    # The tiny measurement restores the project. The next frame is full size again.
+    from . import round_edges
+    round_edges.for_quality(scene, q)
     if sp is None:
         return "", 0.0
     samples = estimate._samples(q)

@@ -216,6 +216,8 @@ def register():
     ui_add_list.register()                   # … Add in its header, Add here in its right-click menu
     from .blender import ops_add_drag
     ops_add_drag.register()                  # task 0856d: its rows dragged onto the time line
+    from .blender import round_edges
+    round_edges.register()                   # task 0855b: a new project starts with rounded edges
     from .blender import areas, page_fit
     areas.register()                         # task 0821: when an editor's panels were last drawn (nothing sliding is closed)
     page_fit.register()                      # task 0821: the pages of the app's windows follow a resize
@@ -743,6 +745,8 @@ def unregister():
     page_fit.unregister()                    # task 0821
     areas.unregister()
     anim_bars.unregister()
+    from .blender import round_edges
+    round_edges.unregister()                 # task 0855b
     from .blender import finish_view
     finish_view.unregister()                 # task 0514
     from .blender import search_window

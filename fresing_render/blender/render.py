@@ -141,6 +141,8 @@ def apply_quality(scene, quality: str, use_gpu: bool = True) -> str:
     _set(scene.render, "resolution_percentage", pct)
     from . import view_colours
     view_colours.apply(scene)                    # task 0855a: the project's own colour view
+    from . import round_edges                    # task 0855b: in for Final and Best, out for every other quality
+    round_edges.for_quality(scene, quality)
     return device
 
 
@@ -393,7 +395,8 @@ def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     try:
         return _prepare_still(scene, s, quality)
     except BaseException:
-        from . import close_up
+        from . import close_up, round_edges
+        round_edges.off()
         close_up.drop()
         raise
 
@@ -673,7 +676,8 @@ def render_still(scene, s, quality: str = "final", filepath: str | None = None,
         os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
         write_frame(scene)
     finally:
-        from . import close_up
+        from . import close_up, round_edges
+        round_edges.off()
         close_up.drop()
     final = finish_still(scene, s, target, final, watermark)
     from . import last_picture

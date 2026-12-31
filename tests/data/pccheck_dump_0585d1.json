@@ -7294,6 +7294,22 @@
    "code": "f24550a157a43cec"
   },
   {
+   "id": "looks.round_edges",
+   "title": "Rounded edges: a line of light, and what it costs",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The same Final picture of the test crane's blue cover without and with rounded edges: the time of both on this PC (at most a quarter more is the aim), and every look is as it was afterwards",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_round_edges",
+   "code": "6317f15fa0ee9921"
+  },
+  {
    "id": "structure.parts",
    "title": "Parts library: a beam, a bolt in a hole, a wheel on a turning pin, a pipe with a bend and gears put on the crane; a new size",
    "since": "0.2.669",
@@ -9138,6 +9154,7 @@
   "looks_own_material",
   "looks_picker",
   "looks_plain_steel",
+  "looks_round_edges",
   "looks_rust",
   "looks_served_cable",
   "looks_true_colours",
@@ -9871,6 +9888,7 @@
    "lifting.truck_cranes",
    "looks.wear",
    "looks.true_colours",
+   "looks.round_edges",
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
@@ -10552,6 +10570,7 @@
     "lifting.truck_cranes",
     "looks.wear",
     "looks.true_colours",
+    "looks.round_edges",
     "structure.parts",
     "structure.parts_own",
     "scene.moving_water",
@@ -10618,6 +10637,7 @@
     "tour.faces",
     "tour.look_words",
     "tour.decals",
+    "tour.round_edges",
     "tour.welds",
     "tour.welds_cad",
     "tour.workspace_welding",
@@ -11434,6 +11454,7 @@
    "lifting.truck_cranes",
    "looks.wear",
    "looks.true_colours",
+   "looks.round_edges",
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
