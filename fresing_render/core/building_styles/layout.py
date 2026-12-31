@@ -11,17 +11,19 @@ DECKS = ("gallery", "balcony")
 _INDEX = (0, 199)
 _STOREY = (0, 39)
 _FIELDS = {
+    "cladding": {"wall": _INDEX, "finish": "look"},
     "levels": {"h": (1.8, 40.), "wall": (.02, 2.), "finish": "look"},
     "runs": {"kind": (*WIDE, *DECKS, "canopy"), "storey": _STOREY, "first": _INDEX, "last": _INDEX,
-             "d": (.2, 6.), "rail": ("bars", "glass", "parapet")},
+             "d": (.2, 6.), "rail": ("bars", "glass", "parapet"), "exit": ("first", "last")},
     "steps": {"storey": _STOREY, "bay": _INDEX, "ground": (-5., 40.), "w": (.5, 12.),
               "landing": (.4, 6.), "going": (.15, .6)},
-    "axes": {"x": (0., 400.), "y": (0., 400.), "size": (.05, 2.)},
+    "axes": {"x": (0., 400.), "y": (0., 400.), "size": (.05, 2.), "pad": (.08, 3.), "knee": (.1, 3.)},
     "corners": {"w": (.025, .8), "d": (.005, .15)},
     "verges": {"front": (0., 3.), "back": (0., 3.)},
+    "thresholds": {"bay": _INDEX, "z": (0., 2.5)},
     "angles": {"storey": _STOREY, "angle": (0., 360.), "put": "letter"},
 }
-_NEED = {"runs": ("kind", "first", "last", "storey"), "steps": ("storey", "bay"),
+_NEED = {"cladding": ("wall", "finish"), "thresholds": ("bay", "z"), "runs": ("kind", "first", "last", "storey"), "steps": ("storey", "bay"),
          "axes": ("x", "y"), "angles": ("storey", "angle", "put")}
 
 
@@ -80,7 +82,16 @@ def problems(data, letters, where="layout"):
                         errors.append(f"{at}, {key} needs increasing post positions.")
                 elif not (x in rule if isinstance(rule[0], str) else number(x, rule)):
                     errors.append(f"{at}, {key} is outside its choices or limits.")
+            if name == "axes" and not errors and row.get("pad", 3.) < row.get("size", .18):
+                errors.append(f"{at}, the pad is narrower than the post.")
+            if name in ("steps", "thresholds") and not errors and any(
+                    r["bay"] == row["bay"] and r.get("storey") == row.get("storey") for r in rows[:i]):
+                errors.append(f"{at} repeats a bay.")
+            if name == "cladding" and not errors and any(r["wall"] == row["wall"] for r in rows[:i]):
+                errors.append(f"{at} repeats a wall.")
             if name == "runs" and not errors:
+                if "exit" in row and row["kind"] != "gallery":
+                    errors.append(f"{at} only a gallery can open onto a stair.")
                 if row["last"] <= row["first"] or row["kind"] in WIDE and row["storey"]:
                     errors.append(f"{at} needs two or more bays, and shops and entrances belong at ground level.")
                 for other in rows[:i]:
@@ -113,6 +124,8 @@ def runs(layout, st, row):
     for r in layout.get("runs", ()):
         if r["storey"] != st or r["last"] >= len(row):
             continue
+        if r.get("exit") == "first" and r["first"] or r.get("exit") == "last" and r["last"] != len(row)-1:
+            continue
         group = row[r["first"]:r["last"] + 1]
         if r["kind"] in WIDE:
             if "".join(group).strip("-") != WIDE[r["kind"]] or "-" == group[0] == group[-1]:
@@ -125,8 +138,18 @@ def runs(layout, st, row):
         yield r
 
 
+def span(r, edges, length):
+    a = 0 if r.get("exit") == "first" else edges[r["first"]]
+    c = length if r.get("exit") == "last" else edges[r["last"] + 1]
+    return a, c
+
+
 def step(layout, st, k):
     return next((r for r in layout.get("steps", ()) if r["storey"] == st and r["bay"] == k), None)
+
+
+def threshold(data, k, default):
+    return next((r["z"] for r in data.get("thresholds", ()) if r["bay"] == k), default)
 
 
 def placed(b, p, i, layout, length):
@@ -152,7 +175,8 @@ def placed(b, p, i, layout, length):
             if k in joined:
                 width = max(o.w, c - a - layout.get("pier", .24))
             mid = (a + c) / 2
-            out.append(B.Placed(ch, o.kind, st, k, mid - width / 2, mid + width / 2, z + o.sill, z + o.sill + o.h))
+            sill = threshold(layout, k, z+o.sill) if not st and o.kind in ("gate", "door") else z + o.sill
+            out.append(B.Placed(ch, o.kind, st, k, mid - width / 2, mid + width / 2, sill, sill + o.h))
     return out
 
 
@@ -160,12 +184,13 @@ def grid(p, axes):
     """Reject the entire grid if a column or a beam would stand outside the roof."""
     x0, y0, _, _ = S.bbox(p.outline)
     size = axes.get("size", .18)
+    pad = axes.get("pad", size)
     xs = [x0 + x for x in axes["x"]]
     ys = [y0 + y for y in axes["y"]]
-    if p.body != "posts" or any(c - a <= size for line in (xs, ys) for a, c in zip(line, line[1:])):
+    if p.body != "posts" or any(c - a <= pad for line in (xs, ys) for a, c in zip(line, line[1:])):
         return None
     if any(not S.inside_shape((x + dx, y + dy), p.outline, p.yards)
-           for x in xs for y in ys for dx in (-size/2, size/2) for dy in (-size/2, size/2)):
+           for x in xs for y in ys for dx in (-pad/2, pad/2) for dy in (-pad/2, pad/2)):
         return None
     if any(S.cross(a, c, u, v) for a, c in B.wall_edges(p)
            for u, v in ([((x, ys[0]), (x, ys[-1])) for x in xs] + [((xs[0], y), (xs[-1], y)) for y in ys])):
@@ -191,7 +216,7 @@ def openings(b, p, wall, length):
             if not placed_here:
                 out.extend(B._row(b, row, st, length * B.shrink(p, z), w.margin, z))
         return out
-    if data and wall == main(b, p) and ("bays" in data or "runs" in data):
+    if data and wall == main(b, p) and ("bays" in data or "runs" in data or "thresholds" in data):
         return placed(b, p, wall, data, length)
     return None
 
@@ -224,11 +249,17 @@ def fit_steps(f):
         o = b.openings.get(row[k]) if k < len(row) else None
         if o and o.kind == "door":
             edges = limits(layout, S.length(f.edges[i]), f.s["margin"], len(row))
-            u = (edges[k] + edges[k + 1]) / 2
+            entrance = next((t for t in runs(layout, st, row) if t["kind"] == "entrance" and t["first"] == k), None)
+            end = entrance["last"] if entrance else k
+            available = edges[end + 1] - edges[k]
+            width = max(o.w, available - f.pier if entrance else available * o.share)
+            u = (edges[k] + edges[end + 1]) / 2
             half = r.get("w", 1.4) / 2
             z = f.floors[st] + o.sill
+            if not st:
+                z = threshold(layout, k, z)
             depth = flight(r, z)[2]
-            if o.w <= 2 * half <= edges[k + 1] - edges[k] and not any(
+            if width <= 2 * half <= available + 1e-8 and not any(
                     a < u + half and c > u - half for a, c in occupied) and clear(
                     b, p, i, u - half, u + half, depth, f.near):
                 good.append(r)
@@ -243,8 +274,34 @@ def fit_steps(f):
         del layout["steps"]
 
 
+def exposed(p, i):
+    return p.body == "walls" and i < len(p.walls) and p.walls[i].role not in ("party", "joint")
+
+
 def finish(b, p, f, left):
     layout = f.layout
+    if "cladding" in layout:
+        good = []
+        for r in layout.pop("cladding"):
+            if exposed(p, r["wall"]):
+                good.append(r)
+            else:
+                left.append(f'{p.id}: no exposed wall {r["wall"]} for that cladding.')
+        if good:
+            layout["cladding"] = good
+    if "thresholds" in layout:
+        rows = p.walls[f.main].rows
+        good = []
+        for r in layout["thresholds"]:
+            ch = rows[0][r["bay"]] if rows and r["bay"] < len(rows[0]) else "-"
+            if ch in b.openings and b.openings[ch].kind in ("door", "gate") and r["z"]+b.openings[ch].h <= p.base+p.heights[0]-.02:
+                good.append(r)
+            else:
+                left.append(f'{p.id}: no suitable gate or door in bay {r["bay"]+1} for that threshold.')
+        if good:
+            layout["thresholds"] = good
+        else:
+            del layout["thresholds"]
     if "profile" in layout or "angles" in layout:
         tower(b, p, f, left)
     if "runs" in layout:
@@ -254,8 +311,9 @@ def finish(b, p, f, left):
             st = r["storey"]
             row = wall.rows[st] if st < len(wall.rows) else ""
             if r in runs(layout, st, row):
-                edges = limits(layout, S.length(f.edges[f.main]), wall.margin, len(row))
-                if r["kind"] in WIDE or clear(b, p, f.main, edges[r["first"]], edges[r["last"] + 1], r.get("d", 1.2), f.near):
+                length = S.length(f.edges[f.main])
+                edges = limits(layout, length, wall.margin, len(row))
+                if r["kind"] in WIDE or clear(b, p, f.main, *span(r, edges, length), r.get("d", 1.2), f.near):
                     good.append(r)
                     continue
             left.append(f'{p.id}: no room or access for the {r["kind"]} across those bays.')
@@ -273,10 +331,16 @@ def mirror(b, p, old):
     b.details["layout_front"][p.id] = old[i]
     if "bays" in data:
         data["bays"].reverse()
+    for r in data.get("cladding", ()):
+        r["wall"] = old[r["wall"]]
     rows = p.walls[i].rows
     for r in data.get("runs", ()):
+        if "exit" in r:
+            r["exit"] = "last" if r["exit"] == "first" else "first"
         n = len(rows[r["storey"]])
         r["first"], r["last"] = n - r["last"] - 1, n - r["first"] - 1
+    for r in data.get("thresholds", ()):
+        r["bay"] = len(rows[0]) - r["bay"] - 1
     for r in data.get("steps", ()):
         r["bay"] = len(rows[r["storey"]]) - r["bay"] - 1
     if "axes" in data:
@@ -379,3 +443,19 @@ def tower(b, p, f, left):
         angles(b, q, data, f.near, left)
     if any(r["storey"] >= len(hs) for r in requests):
         left.append(f"{p.id}: an angular cut is above the last storey.")
+
+
+def inscribe(plot, yards, width, profile):
+    """Fit even the widest rim inside the usable land, including the corners of its facets."""
+    a, b, c, d = S.bbox(plot)
+    candidates = [S.centre(plot)]
+    candidates.extend((a + (c-a)*i/10, b + (d-b)*j/10) for i in range(1, 10) for j in range(1, 10))
+    room, centre = max(((min(S.to_ring(q, r) for r in [plot, *yards]), q) for q in candidates
+                        if S.inside_shape(q, plot, yards)), default=(0., None))
+    n = 12 if width < 6 else 16
+    radius = min(width/2 / math.cos(math.pi/n), (room-.01) / max([1., *profile]))
+    if radius < 1.05:
+        raise B.BuildingError("There is no room for a round body on this plot.")
+    points = S.ring(*centre, radius, n)
+    k = 3*n//4 - 1
+    return [(round(x, 3), round(y, 3)) for x, y in points[k:] + points[:k]]

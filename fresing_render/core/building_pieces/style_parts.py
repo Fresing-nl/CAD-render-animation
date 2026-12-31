@@ -45,12 +45,16 @@ def opening(sh, i, q, words):
         words["landing"] = True
 
 
-def finishes(sh, breaks, ordinary):
-    levels = sh.layout["levels"]
-    breaks.extend(sh.floors[1:-1])
+def finishes(sh, i, breaks, ordinary):
+    levels = sh.layout.get("levels", ())
+    facing = next((r["finish"] for r in sh.layout.get("cladding", ()) if r["wall"] == i), None)
+    if levels:
+        breaks.extend(sh.floors[1:-1])
 
     def look(z):
         old = ordinary(z)
+        if facing and old[0] == "wall":
+            return "wall", ("wall", facing)
         st = min(len(sh.p.heights) - 1, bisect_right(sh.floors, z) - 1)
         if old[0] == "wall" and 0 <= st < len(levels) and "finish" in levels[st]:
             return "wall", ("wall", levels[st]["finish"])
@@ -71,6 +75,9 @@ def posts(sh):
     for x in xs:
         for y in ys:
             sh.m.box(x-r, x+r, y-r, y+r, low, z, FRAME, skip="d")
+            if sh.near and "pad" in axes:
+                pad = axes["pad"]/2
+                sh.m.box(x-pad, x+pad, y-pad, y+pad, low-.01, low+.22, CONCRETE, skip="d")
     if sh.near:
         for a, c in zip(xs, xs[1:]):
             for y in ys:
@@ -78,6 +85,13 @@ def posts(sh):
         for a, c in zip(ys, ys[1:]):
             for x in xs:
                 sh.m.box(x-r, x+r, a+r, c-r, z-1.6*size, z, FRAME, skip="fb")
+    if sh.full and "knee" in axes:
+        for x in xs:
+            for a, c in zip(ys, ys[1:]):
+                reach = min(axes["knee"], (c-a-size)/2, (z-low)*.4)
+                for y, sign in ((a+r, 1), (c-r, -1)):
+                    sh.m.tube([(x, y, z-1.6*size-reach), (x, y+sign*reach, z-1.6*size)],
+                              .4*size, FRAME, n=4, caps=(True, True), smooth=False)
     return True
 
 
@@ -106,12 +120,13 @@ def extras(sh, holes):
         if r["kind"] in layout.WIDE:
             continue
         edges = layout.limits(sh.layout, sh.n[i], sh.walls[i].margin, len(sh.walls[i].rows[st]))
-        a, c, d = edges[first], edges[last+1], r.get("d", 1.2)
+        a, c = layout.span(r, edges, sh.n[i])
+        d = r.get("d", 1.2)
         row = [o for o in holes[i] if o.q.storey == st and first <= o.q.bay <= last]
         if not row:
             continue
         slot = f"{sh.p.id}/{i}/{st}"
-        if r["kind"] in layout.DECKS and sh.level > LIGHT:
+        if r["kind"] in layout.DECKS and sh.level > LIGHT and "exit" not in r:
             h.one(sh, i, "gallery", round(c-a, 3), d, r.get("rail", "bars") if h.thin < 1 else "sheet",
                   1.05, x=a, z=sh.floors[st], slot=slot)
         else:
@@ -132,6 +147,12 @@ def extras(sh, holes):
                 word = r.get("rail", "bars")
                 look = ("panel", "bars {rail}") if word == "bars" else ("panel", "glass") if word == "glass" else CONCRETE
                 path = [(a+.04, -.01), (a+.04, .04-d), (c-.04, .04-d), (c-.04, -.01)]
+                if "exit" in r:
+                    path = path[1:] if r["exit"] == "first" else path[:-1]
+                if sh.level > LIGHT and h.thin < 1:
+                    from .balconies import railing
+                    railing(m, word, path, z, z+1.05, sh.level, h.said)
+                    path = []
                 for u, v in zip(path, path[1:]):
                     m.plank(u, v, -.01, .01, z, z+1., look, skip="ud")
                     m.plank(u, v, -.02, .02, z+1., z+1.05, ("rail", "{rail}"))

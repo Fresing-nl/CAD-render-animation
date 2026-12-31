@@ -543,8 +543,8 @@ def _wall(h: _House, sh, i, holes, gable, crown, gone, gaps) -> None:
         if z > ze:
             return "gable", ("gable", "{gable}")
         return "wall", ("wall", "{wall}")
-    if "levels" in sh.layout:
-        looks = SP.finishes(sh, breaks, looks)
+    if "levels" in sh.layout or "cladding" in sh.layout:
+        looks = SP.finishes(sh, i, breaks, looks)
         breaks = sorted(set(breaks))
     grid = h.thin >= 3 if h.level == LIGHT else h.thin >= 3
     cut, zones = [(a, c, -99.0, z if z >= top - 1e-6 else z) for a, c, z in gone], []

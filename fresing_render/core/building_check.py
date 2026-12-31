@@ -50,8 +50,6 @@ def check(b, neighbours=()) -> list:
         return out
     if not _sound(out, b):
         return out
-    if "layout" in b.details and not _layouts(out, b):
-        return out
     for step in (_known, _parts, _fronts, _ways_in, _stair, _light, _roofs):
         try:
             step(out, b)
@@ -84,7 +82,7 @@ def _fine(v, lo: float, hi: float) -> bool:
 def _sound(out, b) -> bool:
     """False: what follows would only be nonsense."""
     try:
-        return _numbers(out, b)
+        return _numbers(out, b) and ("layout" not in b.details or _layouts(out, b))
     except Exception as e:                               # noqa: BLE001
         out.say("read", "", f"The building holds something that cannot be read ({type(e).__name__}: {e}).")
         return False
@@ -221,6 +219,9 @@ def _layouts(out, b):
                 out.say("layout", pid, problem)
             return False
         rows = p.walls[i].rows
+        for r in data.get("cladding", ()):
+            if not LAY.exposed(p, r["wall"]):
+                out.say("cladding", pid, "That cladding needs an exposed wall.")
         if "axes" in data and not LAY.grid(p, data["axes"]):
             out.say("axes", pid, "The posts would stand outside the roof or in each other.")
         if "bays" in data and any(len(row) != len(data["bays"]) for row in rows):
@@ -229,6 +230,9 @@ def _layouts(out, b):
             st = r["storey"]
             if st >= len(rows) or r not in LAY.runs(data, st, rows[st]):
                 out.say("run", pid, f'The {r["kind"]} no longer fits those bays.')
+        for r in data.get("thresholds", ()):
+            if not any(o.storey == 0 and o.bay == r["bay"] and o.kind in ("gate", "door") for o in B.openings(b, p, i)):
+                out.say("threshold", pid, "The threshold has no gate or door.")
         for r in data.get("steps", ()):
             door = next((o for o in B.openings(b, p, i) if o.storey == r["storey"] and o.bay == r["bay"]), None)
             if not door or door.kind != "door" or door.u1 - door.u0 > r.get("w", 1.4) + .001:
@@ -261,7 +265,8 @@ def _stage(b, p, q):
 def _parts(out, b) -> None:
     for i, p in enumerate(b.parts):
         thin = S.narrowest(p.outline, p.yards)
-        if p.body == "walls" and not p.on and thin < 2 * b.wall + 1.0:
+        thickness = max([b.wall, *(level.get("wall", b.wall) for level in LAY.of(b, p).get("levels", ())[:len(p.heights)])])
+        if p.body == "walls" and not p.on and thin < 2 * thickness + 1.0:
             out.say("thin", p.id, f"{_name(p)} is {thin:.1f} m wide at its thinnest – nobody can stand between its walls.")
         for q in b.parts[:i]:
             if bool(q.on) == bool(p.on) and q.on == p.on and S.overlap(p.outline, q.outline, 0.08) and not (p.yards or q.yards):
@@ -363,8 +368,7 @@ def _wall(out, b, p, i, name, long, placed) -> None:
 
 
 def _ways_in(out, b) -> None:
-    if "layout" in b.details and all(p.body == "posts" or p.on or
-            p.body == "round" and LAY.of(b, p).get("sealed") for p in b.parts):
+    if "layout" in b.details and not K.needs_entry(b):
         return
     doors = blocked = closed = 0
     yard = gate = False
@@ -373,8 +377,12 @@ def _ways_in(out, b) -> None:
             continue
         es = B.wall_edges(p)
         for i, w in enumerate(p.walls):
-            for o in B.openings(b, p, i) if w.rows and set(w.rows[0]) - {B.BLANK} else ():
-                if o.storey or o.kind not in B.WAYS_IN:
+            steps = LAY.of(b, p).get("steps") if "layout" in b.details and i == LAY.main(b, p) else None
+            if not w.rows or not (set(w.rows[0]) - {B.BLANK} or steps):
+                continue
+            for o in B.openings(b, p, i):
+                reached = steps and o.kind == "door" and LAY.step(LAY.of(b, p), o.storey, o.bay)
+                if (o.storey and not reached) or o.kind not in B.WAYS_IN:
                     continue
                 if o.kind == "shop" and b.openings[o.letter].sill > 0.25:
                     continue
@@ -502,7 +510,7 @@ def _roofs(out, b) -> None:
         for k, c in enumerate(r.chimneys):
             if len(c) != 5 or not all(_fine(v, -1e5, 1e5) for v in c) or min(c[2:4]) < 0.15 or max(c[2:4]) > 6 or not 0 <= c[4] <= 30:
                 out.say("chimney", p.id, f"{me}: chimney {k + 1} cannot be read.")
-            elif p.id == "main" and b.made.get("pair"):
+            elif k == 0 and p.id == "main" and b.made.get("shared_stack"):
                 if not any(w.role == "party" and S.to_edge(c[:2], *edge)[0] < .001 for w, edge in zip(p.walls, B.wall_edges(p))):
                     out.say("chimney", p.id, "The shared chimney is off the party wall.")
             elif not S.inside_shape(c[:2], p.outline, p.yards):

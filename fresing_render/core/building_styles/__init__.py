@@ -91,7 +91,7 @@ SMALLEST = {"w": 0.5, "d": 0.5, "h": 1.8, "ground_h": 1.8, "wing": 1.0, "bay": 0
 SPEC = (*SIZES, *WHOLE, *SHARES, *ONE, *WORDS, *TRUE, *DEEP, *ADDED, "without", "colours", "own", "looks", "layout")
 ROOF_WORDS = ("flat", "gable", "hip", "halfhip", "mansard", "gambrel", "mono", "spire", "barrel")
 RULE = ("on", "part", "rows", "put", "at", "over", "chance", "each", "storeys", "min", "step")
-AT = ("every", "first", "last", "end", "ends", "middle", "one", "odd", "even", "door", "beside door")
+AT = ("every", "first", "last", "end", "ends", "middle", "one", "odd", "even", "door", "beside door", "near front", "near back")
 ON = ("main", "front", "side", "back", "yard", "joint")
 ROWS = ("all", "ground", "upper", "top", "gable")
 HEAD = ("id", "version", "name", "about", "places", "years", "settings", "fits", "beside", "never_beside", "sources",
@@ -393,7 +393,7 @@ def _colours(v, what, out):
 def _things(v, what, out, name) -> None:
     """The dormers or the chimneys of a kind."""
     allowed = {"dormers": {"chance": (0, 1), "count": (0, 60), "w": (0.4, 12), "h": (0.4, 6), "form": ("flat", "gable", "hip", "round"), "face": ("front", "back"), "bay": (0, 199), "letter": None},
-               "chimneys": {"chance": (0, 1), "count": (0, 20), "at": ("ridge", "party", "gable", "shared"), "size": (0.2, 6), "above": (0, 30)}}[name]
+               "chimneys": {"chance": (0, 1), "count": (0, 20), "at": ("ridge", "party", "gable", "shared"), "size": (0.2, 6), "w": (0.2, 6), "d": (0.2, 6), "above": (0, 30)}}[name]
     if not isinstance(v, dict):
         out.append(f"{what} is {_q(v)} – named values are needed ({', '.join(allowed)}).")
         return
@@ -469,6 +469,10 @@ def spec_problems(v, what, letters, colours_needed=False) -> list:
             out += layout.problems(x, letters | (set(v["openings"]) if isinstance(v.get("openings"), dict) else set()), w)
         elif k in ("dormers", "chimneys"):
             _things(x, w, out, k)
+            if k == "dormers" and isinstance(x, dict) and isinstance(x.get("letter"), str) and (
+                    "face" in x or "bay" in x) and x["letter"] not in letters and (
+                    not isinstance(v.get("openings"), dict) or x["letter"] not in v["openings"]):
+                out.append(f"{w} needs a known dormer letter.")
         elif k == "life":
             _life(x, w, out)
         elif k == "rows":

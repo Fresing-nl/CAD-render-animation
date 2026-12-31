@@ -195,6 +195,7 @@ real shop names), solar, roof window, antenna, vents, climber, scaffold; slot = 
 
 `C.check(b, neighbours=())` never raises. `Fault.grave` True = cannot stand like this. Codes: read number parts storeys outline walls thin overlap floats on rows letter wide high air party
 covered gable door stair dark roof hole dormer chimney opening style kind care look neighbour broken.
+Layouts add layout, bays, pier, run, threshold, steps, axes, profile and angle.
 
 ## 9. What a style can place (1018t)
 
@@ -205,6 +206,12 @@ separate choices. Combine the keys you want in one object.
 ```json
 {
   "storeys": 3,
+  "w": 8.3, "margin": 0.5, "plinth": 0.9,
+  "rows": [
+    {"on":"main","rows":0,"put":"DWW","over":"*"},
+    {"on":"main","rows":1,"put":"WBW","over":"*"},
+    {"on":"main","rows":2,"put":"AAW","over":"*"}
+  ],
   "layout": {
     "bays": [1.6, 3.5, 2.2],
     "pier": 0.32,
@@ -228,25 +235,38 @@ separate choices. Combine the keys you want in one object.
   same centres apply on each floor. The pier is the minimum solid gap (default 0.24).
   A letter too wide takes the usual smaller substitute or a blank. A front too narrow for
   the pattern keeps the ordinary spacing. Use the existing rows to choose the letters.
+  On a 5.70 m front, `"margin":0.2` and `"layout":{"bays":[1.8,3.5]}` put the
+  centres at 1.10 and 3.75 m. Choose a door and a wide window in that order.
 - **Levels** give the height, thickness at openings and outside finish independently.
   Missing values and subsequent floors use the usual choices. Fixed heights win.
   A short building ignores surplus levels. The building's wall remains the default.
+  The outside face stays on the outline. The frame sits halfway into the specified
+  wall (up to 0.8 m). The check allows for the thickest level when testing clear width.
 - **Runs** name both end bays, inclusive. Use balcony or gallery doors in the row for
   access to one deck with one guard and two returns. Choose bars, glass or parapet.
   A canopy stands above the highest head. A shop or `{"kind":"entrance","storey":0,"first":0,"last":1}`
   makes one wide opening with S or D in the first bay and blanks in the rest. Leave a
   separate door beside a shop. A missing end, blocked opening or missing access leaves
   the run out. The same bays can have a canopy above the opening.
+  Where a stair landing meets the end of the front, add `"exit":"first"` or
+  `"exit":"last"` to a gallery. The slab crosses the margin to the end of the
+  wall and the guard stops at the outer corner there. The run must include that
+  end bay or it is left out. Only use this with a landing supplied by the style.
 - **Steps** join a door threshold to the ground outside. Use `"plinth":0.9` on the kind
   for a raised floor, or `"ground":0.9` in the step for a flight down to a door at zero.
-  Give an upper door a step to reach it. Equal levels need only the landing. Without
+  An upper door with steps can be the only entrance. For a wide entrance put the
+  steps on its first bay and allow the full door width. Equal levels need only the landing. Without
   a door, width or room in front there is no flight. Reserve the approach on the plot.
 - **One chimney per pair** uses `"chimneys":{"at":"shared","chance":1,"count":1,"size":0.75,"above":0.95}`.
   The left house owns the shaft on the common wall. An unpaired house has none.
+  To give both dimensions, replace size with `"w":0.9,"d":0.65`. A pair without
+  enough common wall has no shaft. Use the existing pots detail on the owner.
 - **Posts** use `"body":"posts","layout":{"axes":{"x":[1,5,9],"y":[1,4],"size":0.18}}`.
   Each crossing carries a square post and the frame above. Distances start at the
   part's minimum x and y. Also works on a posts part. Keep the axes inside the roof.
-  An unusable grid leaves the ordinary posts.
+  An unusable grid leaves the ordinary posts. For a pad and braces add `"pad":0.32`
+  and `"knee":0.75` inside axes. The pad must fit around the post. The knee shortens
+  to fit the beam and post. Pads appear from light and braces from full.
 - **Dormers** use `"dormers":{"chance":1,"count":1,"face":"back","bay":1,"letter":"W","w":1.8,"h":1.25}`.
   Choose front or back. Count bays along that wall, on the top storey. A missing bay,
   a flat roof or a slope too short leaves it out, without moving to the other face.
@@ -254,12 +274,47 @@ separate choices. Combine the keys you want in one object.
   Two boards cap the meeting edges in the trim look. A short or shared wall skips
   the trim. Verge distances apply to free gable ends of the named roles, other ends
   keep the usual distance.
+  For a different finish on one exposed wall add
+  `"cladding":[{"wall":1,"finish":"brick brown"}]` inside layout. Count edges from
+  zero in outline order before mirroring. This overrides the level finish on that
+  wall. Missing, party and internal walls leave the request out.
 - **Round walls** use `"layout":{"angles":[{"angle":90,"storey":1,"put":"L"}],"profile":[1,0.8,1.1]}`.
   Zero faces the street, 90 faces right. The angle places the centre of a cut.
   Each profile number gives the size at the top of that storey relative to the foot
   of the whole tower. Each stage starts at the preceding rim. Omit the profile for
   the usual taper. Use on a round body. Missing floors, an occupied position or
-  a cut too large for the shell leave the request out.
+  a cut too large for the shell leave the request out. An angle list replaces the
+  ordinary row on each named storey. A cut crossing a joint uses both facets.
+  The profile needs one ratio per level and 0.3 to 1.5 both overall and per step.
+  Otherwise leave the profile out or divide a steep change over more levels.
+  The upper parts are called `main_stage1`, `main_stage2` and so on. Each owns
+  a single storey numbered zero. The top part carries the roof.
+
+**For port buildings** use these controls together or separately.
+
+- On a round kind use `"layout":{"inscribe":true,"sealed":true,"apron":true}`.
+  On a supplied plot inscribe fits a polygon inside the space clear of walls and
+  yards, up to the kind's width. It tries the centre and a grid of points. It
+  refuses a site with no room for a radius of 1.05 m. Sealed leaves the shell blank
+  apart from requested angle cuts and needs no entrance. Apron leaves the approach
+  free of garden paths and fencing. For a tank deck below its rim use the existing
+  flat roof with `"parapet":1.2`.
+- On a hall with `"plinth":1.25`, use `"layout":{"thresholds":[{"bay":0,"z":0}]}`
+  for a ground-level gate or door on the main front. A missing gate or insufficient
+  headroom leaves the opening at its usual height. Give an attached part its own
+  `"plinth":0` to put its whole floor at ground level.
+- A row rule such as `{"on":"side","at":"near front","rows":1,"put":"W","over":"*"}`
+  selects the end bay nearest the main front on either return. Use `"near back"`
+  for the other end. An empty row stays empty.
+
+**By hand.** `G.change(b, "layout", {"bays":[3,2,4],"pier":0.4})` fixes the whole
+main layout. It takes the place of the style's layout even after Again. The same
+dictionary works in `fixed["layout"]`. Read the fitted data in
+`b.details["layout"][part.id]` and its wall in `b.details["layout_front"][part.id]`.
+Use `B.openings` for actual positions. Letter and height edits keep their normal
+paths. Writing a letter in a bay consumed by a shop or entrance breaks the wide
+opening back into individual bays. The check names a run or landing that no longer
+fits. A new draw never covers up a hand-edited letter.
 
 **A piece that needs the whole drawing** (1018g4, g5). Register
 `PIECES = {"building/my_style": dress}` in your own piece file. The call

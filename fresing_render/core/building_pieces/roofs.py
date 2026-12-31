@@ -333,7 +333,7 @@ def sloped(sh: Shell, faces, raised) -> Cover:
             sh.tag("verge" if side else "eaves", slot)
             under = [a0, b0, b1, a1]
             under = [q for i, q in enumerate(under) if math.dist(q, under[i - 1]) > 1e-4]
-            if len(under) > 2 and not (p.body == "posts" and "axes" in sh.layout):
+            if len(under) > 2 and not (p.body == "posts" and "axes" in getattr(sh, "layout", {})):
                 sh.m.face(under, ("frame", "{gutter}") if sh.det.get("eaves") != "rafters" else ("beam", "timber dark"))
             s = math.dist(a1, b1)
             up, along = (b1[2] - a1[2]) / s, math.dist(a1[:2], b1[:2]) / s
