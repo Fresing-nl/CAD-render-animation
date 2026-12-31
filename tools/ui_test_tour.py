@@ -480,14 +480,26 @@ def s_card_ready():
     hub = hp().STATE["hub"]
     check("Done: the card says the hub is ready", os.path.isfile(hub), hub)
     card_shot("hub_card_ready")
+    STATE["card_hub"] = hub
+    STATE["edited_sample"] = bpy.data.filepath if bpy.data.is_dirty else ""
     click("open")
+    return 1.0
+
+
+@step
+def s_card_confirm():
+    if STATE["edited_sample"]:
+        check("The edited sample stays open until confirmed", bpy.data.filepath == STATE["edited_sample"])
+        win = bpy.context.window_manager.windows[0]
+        for value in ("PRESS", "RELEASE"):
+            win.event_simulate(type="RET", value=value)
     return 3.0
 
 
 @step
 def s_card_opened():
     check("Open it now opens the hub and the card is gone",
-          bpy.data.filepath.startswith(STATE["cfolder"]) and not hp().active(), bpy.data.filepath)
+          bpy.data.filepath == STATE["card_hub"] and not hp().active(), bpy.data.filepath)
     return 0.5
 
 

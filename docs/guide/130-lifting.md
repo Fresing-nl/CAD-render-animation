@@ -90,7 +90,8 @@ second toolbox. It is drawn only: the masses and charts do not count it.
 
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is
-at the top of Equipment: click one to work with it. **Move…** places it again (the same mouse, wheel and click; Esc
+at the top of Equipment. Click a crane to work with it. If one load hangs on its hook, the panel selects that load too.
+**Move…** places it again (the same mouse, wheel and click; Esc
 puts it back), **Remove** takes it out of the project with its joints, cylinders, poses and model. The general **Remove…** on a placed crane does the same: its rope, drum, joints, poses and its entry in the plan go too (the window says "is a lifting crane"). A load whose model was removed shows a red line "has no parts left" and is not used for the crane's use.
 
 - **On a moving deck** (vessel motion on, 5 Scene & Render): click the deck as you see it, at any frame – the crane
@@ -288,9 +289,11 @@ truck bed – and takes it off the hook there; the message names the surface and
 the spreader are taken off. On a ship at sea ([Vessel motion](#vessel-motion)) crane, load, gear and crane mats move with
 the deck (the loads worked out are those of a still sea: [On a ship at sea](#lifting-at-sea)); a load set down on the deck keeps riding with it, one set down on something that does not move with the ship (a
 part kept Still, a quay, the seabed) stays there. **Remove** takes the rigging off: the parts stand where they stood before; the
-lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
-**Hang on the hook again**. It says the same for a load hung with an older version whose rules have changed since: its rows are never green until
-you do, and a path checked with older rules asks for **Check along the path** again.
+lift points and the gear stay. When you change the mass, centre of gravity, gear or lift points of a hung load, its old forces disappear. This
+also happens when you replace a library item under the same name and refresh. The gear list can already show a
+new overload at rest. To work out the forces on the hook, click
+**Hang on the hook** again. Do the same for a load hung under older rules. A path checked under older rules
+asks for **Check along the path** again.
 
 <a id="lifting-level"></a>
 **Hang it level.** A load that hangs off level – its centre of gravity is not in the middle of its lift points, or one leg
@@ -937,9 +940,9 @@ angle**, standing still and while tilting.
    competent person; 0 = not entered, the pressure is then not checked) and the **mat** under each outrigger pad
    (0 = the pad itself).
 6. **Check along the path**: the app builds the animation and works out every check at its keys and **between them**,
-   where it looks for each check's worst moment (a golden-section search round the highest points) – not at every
-   frame: on the test tour's lift 55 moments in about 50 ms instead of 813 frames in 0.7–0.9 s, with the same worst
-   values. Showing another frame afterwards changes nothing about the result.
+   looking for each check's worst moment. A load standing on its bed counts from lift-off through the last
+   frame it hangs free. For a cable lift the app also checks every picture, because the length the hook carries
+   can change while the crane stands still. Moving to another frame afterwards keeps the checked result.
 
 <a id="lifting-at-sea"></a>
 **On a ship at sea** ([Vessel motion](#vessel-motion) on) the check takes the ship's motion into the **Clearance**: what
@@ -957,7 +960,7 @@ for the pose you see and at the worst moment along the path:
 
 | Row | What it compares |
 | --- | --- |
-| **Chart at sea** | the load with the crane's chart **for the wave height of the scene**. Without such a chart the chart for still water is read with the weight for a moment in the load |
+| **Chart at sea** | the load with the crane's chart **for the wave height of the scene**. Choosing another chain or rope size updates the weight here and on the sheet, even before you hang the load again. Without such a chart the chart for still water is read with the weight for a moment in the load |
 | **Rope lean** | how far the rope leans off the crane's own upright, in the boom's direction and across it, with the off-lead and side-lead limits |
 | **Winch speed** | the rope speed and acceleration the winch needs to follow the ship (Active, Tension), the hoist's own speed added |
 | **Left at the hook** | how far the hook still goes up and down, with **Hook may move** |
@@ -1002,10 +1005,15 @@ left carries 31.3 t: 213 kPa on its 1.2 × 1.2 m mat, 85 % of the 250 kPa entere
   keep its centre of gravity at least 15 % of its base inside the outriggers or tracks. With the chart's own
   counterweight it is grey: the chart covers it.
 - **Sling legs, shackles, spreader** (C2–C4) from the hang – the same all along, as the load hangs rigidly on the hook.
+- **Hook fit** is red when the set's own master link cannot go round the hook. Check and the sheet give the inside
+  sizes of both the supplied link and the longer one drawn. A green working load limit (WLL) says only that the
+  weight is within that limit. After changing a hole, its plate or the shackle, **Hang on the hook** again.
 - **Grey** = not checked, with the reason in its line (no allowable pressure entered, the load not hung …).
 
-When the path, the crane's set-up, the load or the ground change, the line above the table says **Changed since it
-was checked**: check again. **Now (the pose shown)** lists the same checks for the pose you see, live as you move a
+A piece without a working load limit (WLL) is named. A known overload stays red even if the slings cannot reach.
+When you select a different crane or load, change the lift or edit the shape or motion of the bed it lands on,
+the old path rows turn grey. **In words** gives the reason. The plan sheet shows the current pose until you run
+**Check along the path** again. **Now (the pose shown)** lists the same checks for the pose you see, live as you move a
 joint or the load. When a number is missing, the title
 says **missing** and the line under **Check along the path** names it, for example *"Not entered: ground pressure."*
 The 3D view shows a small **use bar** beside the hook (the crane use, coloured by the worst check

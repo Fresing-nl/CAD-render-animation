@@ -1,5 +1,7 @@
 # 1015p – What stands in gardens, on quays and in yards
 
+**Start here.** [Garden objects](#1015c-shopping-list-highest-picture-return-first) · [Yard layout](#1015e-yard-plans-by-trade) · [Existing pieces](#1015d-reuse-check-on-main) · [Yard objects](#1015d-shopping-list-highest-picture-return-first) · [Shed evidence](#shed-sources) · [Photo counts](#garden-photos)
+
 **For 1015e first.** Lay out the routes before the things. A shed door needs somewhere to open, a bike needs support and a bin needs a way out. Leave empty ground between groups. All dimensions below are metres. Placement distances, shares and quantities for the generator are **guesses for pictures**, never clearances for real work. Photo observations are counted separately.
 
 ## Place a group, then its traces
@@ -273,3 +275,229 @@ Counts in the last column are typical **individual pieces per active hectare of 
 | 100 Wheel stop | 1.8 × .17 × .12 chamfered and pinned | black rubber, faded yellow ends | 1/marked end bay · N |
 
 **Last pass, small cost.** Each working bay may have one oil bloom Ø.2–.8 under parked equipment, 1–3 paired rubber arcs .2–.4 wide on turns, 0–2 shallow puddles .5–4 long reflecting the sky. In a quiet corner put a .4–2 sand fan against a kerb, 2–6 olive weed tufts per 10 of neglected joint, one .6 crumpled rag on a ledge or 1–3 loose coloured webbing tails .6–2 by returns. Use flat broken masks at Normal and Far, raised fibres and curled edges at Close-up. Add 1–4 invented faded stencil blocks or peeling inspection stickers per service side, oriented to the reader. No real identifiers.
+
+<a id="shed-sources"></a>
+
+## Sheds and garages – which outline to trust
+
+**Use BAG first in the Netherlands, enrich with 3DBAG, preserve explicit map uses, suggest missing roofs from open orthophotos only on request.** Elsewhere prefer a licensed local building layer, then the map, then one gap-filler. No building source reviewed here gives a defensible universal shed recall percentage. A current publication date can still hide old imagery.
+
+### Footprints, dates and rights for a sold still or film
+
+The links below point to publisher records and terms. Check the licence attached to the actual edition before use. Access to an online viewer alone confers no extraction right.
+
+- **Read – [OSM building values](https://wiki.openstreetmap.org/wiki/Key:building), [copyright](https://www.openstreetmap.org/copyright), [ODbL 1.0 §§4.3–4.6](https://opendatacommons.org/licenses/odbl/1-0/).** The map reader already preserves the value on closed building areas (`mapdata.py:521–526`). Use `shed`, `garage`, `carport` literally. Keep `garages` as a block unless partitions or entrances support splitting. A `roof` may be a canopy, `outbuilding` is generic, `hut`, `greenhouse`, `barn`, `service` have their own meanings. `yes` has shape only. Never count parts as extra houses. Map edits are continuous, extract age and last edit are available to varying degrees, survey age and detail vary by mapper. A whole row may have just the houses. A sold picture is allowed. Credit © OpenStreetMap contributors with the copyright link and ODbL notice where viewers can see it. Public use of a produced work from a derivative database can also trigger an offer of that database or machine-readable alterations under the licence. Keep the sources separable and review any merged database before distribution.
+- **Read – [PDOK BAG OGC API](https://api.pdok.nl/kadaster/bag/ogc/v2?f=html&lang=en), [official garage examples, especially 1.1 and 1.3](https://imbag.github.io/praktijkhandleiding/artikelen/wanneer-is-een-bouwwerk-exclusief-ondersteunend-aan-het-bouwwerk-waartegen-het-rechtstreeks-is-aangebouwd).** National municipal register, daily service, Public Domain Mark 1.0. Sale yes for the marked building facts. PDM records public-domain status, distinct from a CC0 dedication. Record Kadaster/BAG, retrieval date and status anyway. Select current in-use `pand` polygons. The service explicitly includes demolished buildings. Skip demolished, withdrawn and merely proposed records. Treat construction as a separate state. Avoid address joins. A detached garage can be a separate pand while adding nothing to the home's floor area. A supporting garage built against the home can be inside one outline. Keep the projection and do not add a second garage there.
+- **BAG size rule, read – [catalogue §10.6](https://imbag.github.io/catalogus/hoofdstukken/objectafbakening), [entry and headroom](https://imbag.github.io/praktijkhandleiding/beslisboomvragen_pand/pand-06).** The decision tree sets **no floor-area minimum**. At creation the smallest qualifying unit must be structurally and functionally independent, directly and durably fixed to the ground, enclosed by full-height walls and a closed roof, with a vertical entrance for people and standing room for an adult. A movable box, a hatch-only locker or an open carport fails those tests. A small fixed walk-in store can pass even without an address. A repeated row can contain separate units. Retain even a 2 × 2 registered outline. Do not apply a dwelling area or permit threshold. For **3DBAG** there is no separate minimum footprint stated in the cited model documentation. Enough correctly classified points must be present. Count missing models separately by size bands under 4, 4–10, 10–20 and over 20 m². The explicit 10 m² cutoff below belongs to Microsoft alone.
+- **Read [3DBAG overview](https://docs.3dbag.nl/en/), [inputs](https://docs.3dbag.nl/en/overview/sources), [releases](https://docs.3dbag.nl/en/overview/release_notes), [attributes](https://docs.3dbag.nl/en/schema/attributes).** 3DBAG starts with BAG geometry and reconstructs roofs using AHN point clouds. It cannot supply an unregistered shed by that route. Release v20261215 was published 23 December 2026. **11,044,912 of 11,284,925 BAG objects have a 3D model (97.87%). Keep the 240,013 without one in the footprint search.** The release's 99.96% figure concerns geometric validity of LoD2.2 geometries. Neither percentage measures small-shed recall. AHN3–6 input flight dates span December 2013 to April 2026. Distinguish BAG snapshot, local flight year and release. The new `b3_gebouwpositie` can help distinguish mid-row and end houses. Earlier flights may win on point coverage. Recent changes, glass, tree occlusion and few classified roof points all matter. CityJSON may carry a record without a reconstructed model. Keep the 2D outline when a roof is missing or marked skip. BAG omits projecting eaves, gutters and entrance canopies, so allow roof pixels beyond the outline. Check height against local ground in the same vertical datum. A guessed minimum height stays a guess. **Read** [publisher terms](https://docs.3dbag.nl/en/copyright/) for downloads and services. They give CC BY 4.0, sale with “© 3DBAG by tudelft3d and 3DGI”, link the copyright page digitally and indicate modifications. Link the licence too. For print the maker suggests the expanded credit “3DBAG by 3D geoinformation research group (TU Delft) and 3DGI” with 3dbag.nl.
+- **Read – [Overture Buildings](https://docs.overturemaps.org/guides/buildings/) and [attribution](https://docs.overturemaps.org/attribution/).** Monthly, guide shows 2026-12-16.0. Mixed ages, OSM takes precedence in overlap matching. The guide uses an overlap divided by union above 0.5 for matching. Outer outlines may follow roofs. Check `sources`, class and subtype when present. Its filters include `building_tiny`. Keep building parts subordinate. No independent vote for a feature already taken from the same upstream source. ODbL for Buildings, sale on the OSM conditions above with Overture Maps Foundation and applicable upstream credits from the release. Preserve the release's licence even where an upstream licence has since changed.
+- **Read – [Microsoft Global ML Building Footprints release log](https://github.com/microsoft/GlobalMLBuildingFootprints), [CDLA Permissive 2.0 §§1–3,5](https://cdla.dev/permissive-2-0/).** The 12 Nov 2026 entry removes buildings **below 10 m²**. A 2 × 3 store disappears by design, a 3 × 6 garage can survive. About 1.4 billion detections, base imagery 2014–24 with some 2025–26 replacements. Height and confidence can be null. No use class. Current direct release permits commercial reuse, unrestricted results of computational analysis. Include the agreement text with any shared data, modified or unchanged. Keep it with redistributed geometry if in doubt. Older downloads can carry different terms. This grant covers footprints only.
+- **Read – [Google Open Buildings v3](https://sites.research.google/gr/open-buildings/).** May 2023 inference, not a common flight date. About 1.8 billion detections across Africa, South and Southeast Asia, Latin America and the Caribbean. No Dutch coverage. Scores .65–1 and regional score thresholds, no reliable shed/garage use. Expect merged adjacent roofs and omissions under trees. The publisher FAQ explicitly allows a choice of CC BY 4.0 or ODbL 1.0. Choose CC BY for direct use, retain the liability disclaimer and give credit with licence, source and changes. Sale yes. The [v3 polygon record](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings_v3_polygons) confirms 50 cm imagery and CC BY. No right to the underlying imagery follows.
+- **Read – [CC BY 4.0 legal text §§2–4](https://creativecommons.org/licenses/by/4.0/legalcode.en).** Commercial adaptations permitted. Retain supplied credits, copyright and licence notices, disclaimer and source link where practicable, link the licence, identify modifications and preserve earlier change notices. Put credits with the still or in film credits and carry them into delivery. Do not imply endorsement. Keep a per-source record of edition, date, transformations and applicable terms. Public render, data export and tile access are separate decisions.
+
+### Two further building sources to try before roof detection
+
+- **Poland.** [EGiB](https://www.geoportal.gov.pl/en/data/land-and-building-register-egib/) is maintained by 380 county units. Building and parcel geometry plus basic attributes are explicitly free for any purpose, including sale. Do not extend that to the entire register. The [4 February 2026 national download announcement](https://www.geoportal.gov.pl/aktualnosci/budynki-z-egib-dostepne-do-pobrania-w-serwisie-www-geoportal-gov-pl/) documents GeoParquet for national or regional coverage and GeoPackage for regional or county extracts. Check `czas_pozyskania` for retrieval time from the county, separate from survey time. Consult the supplied duplicate and missing or invalid type counts before trusting `rodzaj`. An untyped outline still reserves its area.
+- **Flanders.** Prefer surveyed [GRBgis](https://metadata.vlaanderen.be/srv/api/records/7C823055-7BBF-4D62-B55E-F85C30D53162/formatters/xml) building shapes over the winter photograph. The metadata read here describes the state on 29 December 2026, published the next day. It covers buildings, parcels and roads, suitable for checking which side could have a drive. A surveyed polygon alone gives no garage door or use. Commercial adaptation permitted under the free reuse model licence linked in the BE row. The required vector credit is “Bron: Grootschalig Referentie Bestand Vlaanderen, Digitaal Vlaanderen”. The aerial product has a different credit.
+
+### Aerial sources by country
+
+Start with locally held files from a known release. The table pairs publisher records with reuse terms. “Yes” covers the licensed input to a sold picture subject to those conditions. Access limits, privacy, other rights and service terms still apply. Do not fetch a viewer’s tile pyramid. Keep flight date per tile, projection, ground sampling distance, licence URL and credit with every accepted footprint. Dates below are edition or capture dates where known.
+
+| Country | Where to look and likely gap | Sale of derived picture and evidence |
+|---|---|---|
+| NL | [Kadaster 2026 open RGB 5/8 cm](https://data.overheid.nl/dataset/83048-luchtfoto-beeldmateriaal-2026-5cm---8cm-rgb-open-data), updated 9 Nov 2026. Use final OrthoHR. Only one acquisition zone gets 5 cm. Quick_OrthoHR is provisional with seam and colour issues, control point errors quoted below 1 m. [PDOK service catalogue](https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?request=GetCapabilities&service=wms) | **Read, yes CC BY 4.0**. Example credit “Kadaster, Beeldmateriaal Nederland 2026 RGB via PDOK, CC BY 4.0, roof outlines extracted and simplified” with record and licence links. Preserve supplied notices. [Earlier real trial](https://github.com/Fresing-nl/CAD-render-animation/blob/8eab80d24fec8c95acc7f6d2fed3f29d7d776404/tasks/0863f/REPORT.md) used summer 2025 `2025_ortho25`. [Kadaster's 25 cm record](https://data.overheid.nl/dataset/80585-luchtfoto-beeldmateriaal-2025-25cm-rgb-open-data) confirms CC BY 4.0 for that edition. Never carry rights backwards across years |
+| FR | [IGN BD ORTHO](https://www.data.gouv.fr/datasets/bd-ortho-r), national 20 cm, local vintages. [Etalab cadastre](https://www.data.gouv.fr/datasets/cadastre) has a separate `batiments` layer, all municipalities in PCI Vecteur since September 2025. Sheets meet without correction. Record updated 7 December 2026 | Yes. [Licence Ouverte 2.0](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0) for orthos, [Licence Ouverte](https://www.data.gouv.fr/pages/legal/licences/etalab-1-0) on cadastre. State each producer, dataset and last update date, avoid suggesting endorsement |
+| BE | [Digitaal Vlaanderen winter 2025 metadata](https://metadata.vlaanderen.be/srv/api/records/088a9e65-83c7-4154-8078-ac2309bf41a2/formatters/xml), 15 cm, Flanders including Brussels, annual series with flight-day polygons. **The producer warns against mapping objects above or below ground.** Use for visual context, never a measured roof edge | Yes for downloaded data under the [free reuse model licence](https://www.vlaanderen.be/digitaal-vlaanderen/onze-diensten-en-platformen/open-data/voorwaarden-voor-het-hergebruik-van-overheidsinformatie/modellicentie-gratis-hergebruik) named in the file metadata. Reproduce the specified credit “Bron: Luchtopnamen Digitaal Vlaanderen”. The [release notice](https://www.vlaanderen.be/digitaal-vlaanderen/nieuws/release-orthofotomozaiek-middenschalig-2025) uses the label v1.2 while the model text says 1.0. Retain the terms supplied with the file and check service rights separately |
+| DE | [Geobasis NRW DOP](https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/luftbild-und-satellitenbildinformationen/aktuelle-luftbild-und-0), statewide 10 cm since the 2016 flight year, two-year cycle alternating foliage. Prefer downloaded files, expect compression | Yes under [NRW provider terms](https://www.bezreg-koeln.nrw.de/system/files/media/document/file/lizenzbedingungen_geobasis_nrw.pdf), Datenlizenz Deutschland – Zero 2.0, unrestricted without mandatory credit. Other states set their own terms |
+| DK | [GeoDanmark Ortofoto spring](https://datafordeler.dk/dataoversigt/geodanmark-ortofoto/ortofoto-foraar-wms/), annual before leaf-out, 2026 service. Standard acquisition 15 cm resampled to 12.5 cm, participating municipalities 10 cm | Yes under [Klimadatastyrelsen terms](https://datafordeler.dk/vejledning/brugervilkaar/kds-geografiske-data/), CC BY 4.0, credit Klimadatastyrelsen. For GeoDanmark basic and specialist data also link [@geodanmark](https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/) as requested by the publisher |
+| US | [USDA NAIP on AWS](https://registry.opendata.aws/naip/), continental US leaf-on flights, 30–100 cm, typically two to three years per state. Catalogue covers 2010–23 for most products. Coarse for sheds under trees | Yes for this distribution, Public Domain with Attribution. Name USDA NAIP, flight year and “NAIP on AWS was accessed on DATE from https://registry.opendata.aws/naip/” with actual date. Check requester charges. Separate from World Imagery even though Esri manages the bucket |
+| GB | [Environment Agency Vertical Aerial Photography](https://environment.data.gov.uk/dataset/dae203a8-ba24-4c54-bab0-866b9faadb58), England project areas since 2006, 10–50 cm. Use the survey index for actual dates, gaps and incident-response quality | Yes under [OGL 3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) for the licensed material. Include or link “© Environment Agency copyright and/or database right 2022. All rights reserved.” and link the licence. Excludes third-party rights |
+| PL | [GUGiK orthophotomap](https://www.geoportal.gov.pl/en/data/orthophotomap-orto/), most coverage 25 cm, urban 10 cm or finer. Planned two-year cycles staggered with city flights. Select by acquisition date or pixel size and prefer true ortho | Yes. The Surveyor General's product page explicitly allows free download and use for any purpose. Keep source and date with each tile |
+| SE | [Lantmäteriet Ortofoto](https://geotorget.lantmateriet.se/dokument/projects/ortofoto-nedladdning/released/2025.02/), .16 or .4 m, local cycle 2–10 years. Use the [download API product](https://geotorget.lantmateriet.se/geodataprodukter/ortofoto-nedladdning-api) terms | [Provider §§3.1–3.5](https://www.lantmateriet.se/globalassets/geodata/geodataprodukter/anvandningsvillkor-for-avgiftsfria-geodataprodukter-som-innehaller-pu.pdf) permit commercial adaptation under CC BY 4.0. Include product, ©Lantmäteriet, changes and licence. Personal data processing and storage have separate conditions, including EU/EEA restrictions. Check [dissemination rules](https://www.lantmateriet.se/en/dissemination-permit/) and [exceptions](https://www.lantmateriet.se/sv/spridningstillstand/undantag/) for aerial depictions before release |
+| CA | Québec regional flights [Montérégie 2023](https://donneesquebec.ca/recherche/dataset/geomont-orthophotographies-2023-region-de-la-monteregie) and [Lanaudière 2023–24](https://www.donneesquebec.ca/recherche/dataset/orthophotographies-region-de-lanaudiere), 20 cm. Neither supplies nationwide coverage | Yes under CC BY 4.0. Use the record's recommended citation with GéoMont or MRC de D’Autray, Données Québec, dates, source link and changes |
+| AU | [Townsville City Council aerial and LiDAR tiles](https://www.data.gov.au/data/dataset/townsville-city-council-aerial-photography-and-lidar), local library, catalogue updated July 2024. Inspect tile flight dates. [Queensland public time series](https://www.data.qld.gov.au/dataset/queensland-imagery-aerial-ortho-public-time-series-service-json) describes selected pre-2017 imagery | Townsville yes, credit council under CC BY 4.0. **Queensland series no** for commercial adaptation under its [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/legalcode.en). Public viewing gives no extra rights |
+
+**Exclude commercial basemaps from this workflow.** No tracing, model training, screenshot sampling or derived measurements from these services in this study.
+
+- **Read** [Google Maps Platform §3.2.3(c)](https://cloud.google.com/maps-platform/terms) explicitly includes tracing building outlines from the satellite base map in prohibited creation of content. The [EEA terms §3.3.2(c)](https://cloud.google.com/terms/maps-platform/eea) explicitly include both satellite and Street View imagery. No permission assumed from consumer access.
+- **Read** [Bing terms, 1 November 2021](https://www.microsoft.com/maps/assets/docs/terms.aspx) and [Microsoft Maps reply on inference](https://learn.microsoft.com/en-us/answers/questions/2344821/can-i-take-screenshots-of-bing-maps-to-call-infere) bar unauthorised derivatives. The terms require prior written approval and the Maps team directs users to the imagery supplier for separate rights. Screenshot print rights do not grant it.
+- **Read** [Esri's World Imagery extraction guidance](https://www.esri.com/arcgis-blog/products/arcgis-living-atlas/imagery/learn-to-use-ai-to-extract-information-from-world-imagery) limits the described derivatives to non-commercial use within ArcGIS. Even that workflow requires export to a tile package or hosted tile layer first. [Older digitising guidance](https://www.esri.com/about/newsroom/app/uploads/2018/10/use-arcgis-online-imagery-to-digitize.pdf) concerns subscribed ArcGIS use. Require specific written rights covering local extraction and commercial output before reconsidering.
+
+### What can run on a PC
+
+**Yes, as a second opinion on small detached roofs.** Use a local georeferenced orthophoto plus optional surface and ground heights. No upload, cloud inference, third-party weights or learned model needed. A bare terrain model alone cannot supply building heights. This is a proposed method and effort estimate, with no recognition trials in 1015p.
+
+1. Work in a local metric grid (Dutch RD New, EPSG:28992). Check vertical reference, date and alignment using large known roofs. Do not silently align a single shed by moving the entire map. Read tiles with a 10 m overlap and give a seam candidate to the tile containing its centre. At 8 cm a 2 × 3 roof covers about 25 × 38 pixels, at 25 cm 8 × 12, at 50 cm 4 × 6. The last is poor evidence for separating roof, car and paving. A 1 km² 8 cm RGB image alone is about 469 MB uncompressed in decimal units. A 512² RGB byte tile is about 0.79 MB before overlap and working arrays. Stream the tiles.
+2. Keep registered buildings, holes and parts. Compare stable IDs first, then overlap and orientation in the same grid. Suggest a match at intersection over union ≥.6 or strong containment with similar areas. Suppress duplicate roof candidates. Never collapse two adjoining registered garages into one by proximity. Flag a date conflict or roof crossing several mapped footprints. Apply status and actual use before size. Do not turn a house extension into a freestanding shed.
+3. Search remaining garden or drive zones. Mask water, roads and strong vegetation using RGB excess green where useful. Keep a second chance for green shed roofs. Find long edges in greyscale at several scales, join nearly collinear lines and pair parallel sides with near-right-angle ends. Check a filled interior, distinct perimeter, possible ridge and consistent roof height above nearby ground. Compare two dates if licensed. A new shadow alone is weak. Fit the actual rotated polygon, keep a separate uncertainty band for eaves and image shift.
+4. For suggestions only try 1.2–6 wide, 1.5–8 deep and roughly 1.7–4.5 high for small stores. A street-connected approach to a 2.6–4 × 5–8 footprint suggests a single garage, 4.8–7.5 wide a double. Check the last approach, door width and road connection, including rear alleys. A roof without verified sides may be a carport. Without access evidence keep “outbuilding”. Never move a mapped garage to force a drive.
+5. Reject roofs inferred solely from flat paving. Parked vans, skips, trailers, white patio covers, rectangular pools and solar panels can score well on shape. Use height, support, driveway occupancy across dates and containment inside known roofs to demote them. Expect misses under leaves, dark felt in shadow, translucent glass, green roofs, lean-tos touching a house, shared roofs and stale imagery. A pitched roof can appear as two rectangles. Merge matching eaves across a ridge before counting.
+6. Output source, acquisition year, polygon, angle, elevation source, use and reason separately. Mark geometry `sure` only for an accepted authoritative outline or user confirmation, and reason about use independently. Where only one confidence flag exists keep `guess` if either is inferred. Offer accept, reject or correct on a local overlay, remember rejected footprints and hand edits across regeneration. No automatic overwrites. Discard photo buffers after use, retain provenance and required notices.
+
+**Order of work, estimated engineering days for one worker.** Start with status, IDs, deduplication and drive checks on the existing map and Dutch data (3–5 days). Next a local georeferenced tile reader and alignment check (2–4), rectangle proposals and height rejection (4–7), preview and persistent corrections (3–5), evaluation on varied streets (3–5). Roughly 15–26 days total assuming existing readers and a compatible raster library. Extra providers, training, installer changes and legal clearance excluded. A new projection or decoder dependency needs its own licence review.
+
+**Before automatic placement**, manually outline a held-out sample of at least 200 plots stratified by size band, attached/detached, urban/rural and leaf cover. Include empty plots, parked vans and adjoining garage rows. Compare map alone, map plus register, then remaining image proposals on the same streets. Match one to one at overlap ≥.5, report precision, recall, location error, use confusion and duplicates by band plus flight age. Count missed roofs separately from roofs classified wrongly. Keep prompts optional until the owner sees the false positives. Do not claim a success rate from the reference photos.
+
+<a id="garden-photos"></a>
+
+## Visual evidence – 100 photos, 11 countries
+
+Wikimedia Commons file-page links only. Inspected thumbnails from front garden, backyard, private garden, canal, bridge and aerial categories. No images, personal details, street addresses or copied captions here. Page IDs keep filenames out of the report. Count one hit per clearly readable cue per image, even if a terrace shows ten plots. This is a deliberately varied convenience sample including historic photos, shared courts and formal gardens. Different angles may show the same place. Some pictures show only a corner. **Counts describe what reads in these frames**, not ownership. PL, FR and CA in particular have too few views for national rates.
+
+| Visible cue | First 26 front views | Other 74 views | All 100 |
+|---|---:|---:|---:|
+| B planted bed, shrub group or deliberately placed tree |25|60|85|
+| E enclosure, including hedge, rail, screen or low wall |17|37|54|
+| L open grass patch |7|40|47|
+| P legible walk, steps or access strip |15|27|42|
+| H working hard surface, terrace, gravel court or drive |2|19|21|
+| S outbuilding or secondary roof candidate, use uncertain |0|15|15|
+| A seat or table group |1|9|10|
+| V planter, box or tub |1|8|9|
+| X cycle |1|3|4|
+| U wheeled refuse bins |1|1|2|
+| T activity or feature including seating, gear, ornaments, play, laundry, animals or water garden |1|26|27|
+
+**What to take from the photos.** Give the street a clear entrance and boundary before adding props. The four bicycle views all put them by an edge. On the two bin views the positions range from a screened group at the drive to separated bins in a court. In the high view over parallel lawns, stores finish the paths, and the next garden has a different roof and bed layout. At canal bridges the clear landing matters more than adding furniture. Water and fence lines explain which side of a garden gets left open.
+
+**Pairs worth keeping.** Seven of ten A frames also show usable hard ground (H). Five show open grass (L), including two with both. Allow a table out on the grass as in view 75. Six of fifteen S frames have a visible walk (P). Keep its end clear where a door might open. See 35 for one slide, a small low pool, ride-on and loose toy, all near one hard patch. Views 29 and 50 show washing in two very different spaces. Views 54 and 86 show work materials or tools against a bed edge. The repeated controls are a support, a route and room to use the thing.
+
+**Season and neighbours.** In 28, 52, 58, 76 and 85 snow or residual snow leaves different silhouettes visible, from a gate to a play frame and fixed seats. In 30 spring flowers compete with a pool edge. In 06 and 69 foliage almost hides the seat. The adjacent houses in 04 share the same facade rhythm but stack their cycles differently. In 67 the common path direction survives very different planting and storage. Repeat the geometry more readily than the clutter.
+
+A chair reads at about half a door width, a bin about half a door height, a small shed roughly two to four door widths, and a one-car bay roughly one car plus side access. These are scale checks only. The metre ranges in the catalogues are proposed build sizes. Winter snow still shows posts, benches, roofs and clipped edges. Leafless trees reveal fences. In leaf, tall flowers hide a whole low seat or railing. Spring bulbs and blossom, full foliage, bare crowns and snow are cues, not capture dates. The pictures cannot tell a collection schedule, whether play gear was put away, or true dimensions behind a hedge.
+
+### Front and street edges
+
+| Source | Cues | What to look for |
+|---|---|---|
+| [DE · 01](https://commons.wikimedia.org/?curid=43393496) | BE | tall clipped planting between low boundary and house |
+| [NL · 02](https://commons.wikimedia.org/?curid=105515063) | BEP | planting contained by low wall beside entrance |
+| [NL · 03](https://commons.wikimedia.org/?curid=81323895) | BHLPU | flowering edge beside hard drive and open grass |
+| [NL · 04](https://commons.wikimedia.org/?curid=105582474) | BEPX | cycles in enclosed strip below windows |
+| [NL · 05](https://commons.wikimedia.org/?curid=24102970) | E | bare trees spaced along front enclosure |
+| [GB · 06](https://commons.wikimedia.org/?curid=42000073) | ABLTV | seat tucked at wall behind flowers |
+| [GB · 07](https://commons.wikimedia.org/?curid=58281376) | BL | broad grass with planted perimeter and one island |
+| [GB · 08](https://commons.wikimedia.org/?curid=59921753) | BP | narrow approach between deep clumps |
+| [GB · 09](https://commons.wikimedia.org/?curid=13059024) | BEP | sunken planting along steps and high railing |
+| [GB · 10](https://commons.wikimedia.org/?curid=8980538) | BE | repeated walled strips below bay windows |
+| [GB · 11](https://commons.wikimedia.org/?curid=147106656) | BELP | narrow lawn beside straight path with hedge |
+| [FR · 12](https://commons.wikimedia.org/?curid=15960933) | BEP | gate on entry axis with low walls and shrubs |
+| [FR · 13](https://commons.wikimedia.org/?curid=54268850) | BEP | flower masses behind pickets with short entry walk |
+| [FR · 14](https://commons.wikimedia.org/?curid=61409631) | BE | continuous foliage above stone wall |
+| [BE · 15](https://commons.wikimedia.org/?curid=86111223) | BP | shrubs around corner with exposed approach |
+| [BE · 16](https://commons.wikimedia.org/?curid=82385157) | BEP | paired clipped borders frame door steps |
+| [BE · 17](https://commons.wikimedia.org/?curid=89264855) | BLP | grass between clipped beds and side paving |
+| [BE · 18](https://commons.wikimedia.org/?curid=60417423) | BEP | clipped hedge stops at formal entrance |
+| [DK · 19](https://commons.wikimedia.org/?curid=20154540) | BE | repeated picket line with different planting heights |
+| [PL · 20](https://commons.wikimedia.org/?curid=147132354) | BE | tiny planted corner with miniature edging |
+| [US · 21](https://commons.wikimedia.org/?curid=10459033) | BEP | repeated shaded beds and stoops along pavement |
+| [US · 22](https://commons.wikimedia.org/?curid=6851543) | BLP | central approach with tall loose shrubs either side |
+| [US · 23](https://commons.wikimedia.org/?curid=29018449) | BL | pole on broad grass with curved shrub islands |
+| [DE · 24](https://commons.wikimedia.org/?curid=3102830) | BE | climber round rail above tall flowers |
+| [DE · 25](https://commons.wikimedia.org/?curid=137862219) | BHP | flower strip between parked car and paved entry |
+| [DE · 26](https://commons.wikimedia.org/?curid=164141417) | BE | dense mixed planting immediately inside rails |
+
+### Backs, side gardens, shared courts and garden details
+
+| Source | Cues | What to look for |
+|---|---|---|
+| [US · 27](https://commons.wikimedia.org/?curid=54201123) | LT | bare patch and low frame in grass under trees |
+| [US · 28](https://commons.wikimedia.org/?curid=5629342) | ES | snow piled against gate by outbuilding |
+| [US · 29](https://commons.wikimedia.org/?curid=93231861) | T | lines of laundry span open yard |
+| [US · 30](https://commons.wikimedia.org/?curid=52224809) | BT | pool edge and ornament behind spring bulbs |
+| [AU · 31](https://commons.wikimedia.org/?curid=22349870) | ES | elevated rear view of successive fences and roofs |
+| [AU · 32](https://commons.wikimedia.org/?curid=26233634) | EST | loose materials on bare ground below raised buildings |
+| [AU · 33](https://commons.wikimedia.org/?curid=26277143) | ELS | open fenced plots with small low roof in foreground |
+| [AU · 34](https://commons.wikimedia.org/?curid=157585616) | AEHT | long table with repeated chairs on paving against fence |
+| [CA · 35](https://commons.wikimedia.org/?curid=109506498) | HLPST | low pool and toys on grass, slide by slab and garage beyond |
+| [NL · 36](https://commons.wikimedia.org/?curid=23682121) | BS | narrow planted rear between shed and house |
+| [NL · 37](https://commons.wikimedia.org/?curid=57969589) | BHP | covered tiled edge opening onto clipped planting |
+| [NL · 38](https://commons.wikimedia.org/?curid=113059270) | BEL | white pickets against shrubs on grass |
+| [NL · 39](https://commons.wikimedia.org/?curid=24122384) | BLS | open grass strip alongside timber building |
+| [NL · 40](https://commons.wikimedia.org/?curid=24081990) | BLPT | path beside pond and garden ornament |
+| [NL · 41](https://commons.wikimedia.org/?curid=24140875) | BLP | border curves along path at house |
+| [NL · 42](https://commons.wikimedia.org/?curid=26303593) | BE | tree screen and timber below balconies |
+| [NL · 43](https://commons.wikimedia.org/?curid=24123531) | BLP | stepping stones run through long lawn |
+| [GB · 44](https://commons.wikimedia.org/?curid=13436037) | BLT | poultry on rough grass near outbuilding |
+| [GB · 45](https://commons.wikimedia.org/?curid=123531549) | BET | hanging feeder above hedge by bare crowns |
+| [GB · 46](https://commons.wikimedia.org/?curid=196754621) | ET | narrow walled back plot with stored material at edge |
+| [DE · 47](https://commons.wikimedia.org/?curid=149461399) | BEHLPX | bikes and low barrier beside shared green court |
+| [DE · 48](https://commons.wikimedia.org/?curid=38520998) | ABHLTV | closed parasol by grass under striped awning, swing seat beyond |
+| [DK · 49](https://commons.wikimedia.org/?curid=94358872) | BEHPV | planters and planting along cobbled side passage |
+| [DK · 50](https://commons.wikimedia.org/?curid=136949641) | HLTUX | two wheeled bins apart, cycle and laundry against rear wall |
+| [PL · 51](https://commons.wikimedia.org/?curid=7356114) | BEP | small gate and path through growth |
+| [PL · 52](https://commons.wikimedia.org/?curid=1506865) | HLPST | shared grass, parked cars, play frame and low roof |
+| [SE · 53](https://commons.wikimedia.org/?curid=4317020) | ABEHT | chairs splayed around round table in clipped recess |
+| [SE · 54](https://commons.wikimedia.org/?curid=90877367) | BLSTV | boards and supplies grouped in front of outbuilding |
+| [NL · 55](https://commons.wikimedia.org/?curid=110326800) | BL | aerial rows with repeated narrow green strips and a shared green |
+| [NL · 56](https://commons.wikimedia.org/?curid=2107980) | BEHLPX | bicycle at pickets by lawn with paved path |
+| [NL · 57](https://commons.wikimedia.org/?curid=23938979) | BEHP | planted bed between gravel and paving below high hedge |
+| [NL · 58](https://commons.wikimedia.org/?curid=3218922) | ABEHPT | snow on clipped beds with paired seat groups left and right |
+| [NL · 59](https://commons.wikimedia.org/?curid=26302213) | BE | dense growth swallowing lower edge of screen |
+| [GB · 60](https://commons.wikimedia.org/?curid=44541521) | BL | shrub line between large lawn and house |
+| [GB · 61](https://commons.wikimedia.org/?curid=44542922) | BEP | straight flags enclosed by shaped hedges |
+| [GB · 62](https://commons.wikimedia.org/?curid=44544121) | ABHT | bench facing out from wall by paved corner |
+| [GB · 63](https://commons.wikimedia.org/?curid=10739935) | BEHPS | gravel court with raised squares and stepping stones |
+| [GB · 64](https://commons.wikimedia.org/?curid=9341271) | BE | flower border in front of clipped hedge |
+| [GB · 65](https://commons.wikimedia.org/?curid=9162953) | BELP | formal clipped corners and steps above street |
+| [GB · 66](https://commons.wikimedia.org/?curid=10546976) | BEHV | pots of several sizes line paving beside screen |
+| [GB · 67](https://commons.wikimedia.org/?curid=13085614) | BELPSV | parallel lawns with paths to bright sheds at far ends |
+| [GB · 68](https://commons.wikimedia.org/?curid=59251303) | BELV | timber screen against gable with planting in front |
+| [GB · 69](https://commons.wikimedia.org/?curid=3759705) | ABELT | bench by house behind flowers overtopping pickets |
+| [GB · 70](https://commons.wikimedia.org/?curid=9124047) | BEPS | beds and sheds on both sides of long paths |
+| [DE · 71](https://commons.wikimedia.org/?curid=115841308) | BEP | wall behind dense border and clipped edge |
+| [DE · 72](https://commons.wikimedia.org/?curid=115841309) | BELT | pale sculpture beside rounded hedging |
+| [DE · 73](https://commons.wikimedia.org/?curid=115841311) | BL | planted island with tall narrow trees |
+| [DE · 74](https://commons.wikimedia.org/?curid=182905836) | BP | entrance path framed by low beds |
+| [DE · 75](https://commons.wikimedia.org/?curid=16600277) | ABLT | four pale chairs around single bright cloth on grass |
+| [DE · 76](https://commons.wikimedia.org/?curid=39754514) | B | snow-covered garden with leafless trees |
+| [DE · 77](https://commons.wikimedia.org/?curid=131391471) | BET | stakes and supports inside enclosed growing strip |
+| [DE · 78](https://commons.wikimedia.org/?curid=79435882) | BL | low edging separating lawn levels |
+| [DE · 79](https://commons.wikimedia.org/?curid=10758623) | BE | roses above fence |
+| [DE · 80](https://commons.wikimedia.org/?curid=10131047) | BEL | tree centred on short grass in front of hedge |
+| [DE · 81](https://commons.wikimedia.org/?curid=21909727) | EL | open lawn to hedge, almost no loose items |
+| [DE · 82](https://commons.wikimedia.org/?curid=28239517) | BP | long ribbon of contrasting flowers along approach |
+| [NL · 83](https://commons.wikimedia.org/?curid=53648092) | ABEHLTV | foreground pot by terrace, furniture against back screen |
+| [NL · 84](https://commons.wikimedia.org/?curid=148008092) | BELT | mower on lawn between clipped edges |
+| [SE · 85](https://commons.wikimedia.org/?curid=18539126) | B | winter garden with bare crowns and standing stems |
+| [SE · 86](https://commons.wikimedia.org/?curid=90877366) | BLT | barrow and spade against raised boards |
+| [SE · 87](https://commons.wikimedia.org/?curid=11892530) | BELPS | small timber building behind garden tree |
+
+### From the air and through the block
+
+| Source | Cues | What to look for |
+|---|---|---|
+| [NL · 88](https://commons.wikimedia.org/?curid=57950514) | HLS | aerial view of grass and small separate roofs beside new work |
+| [NL · 89](https://commons.wikimedia.org/?curid=72790740) | BEP | hedge leaves narrow paved access between backs |
+| [NL · 90](https://commons.wikimedia.org/?curid=23939357) | ABHT | low bench on paving by rear planting |
+| [NL · 91](https://commons.wikimedia.org/?curid=19175619) | BHPV | straight beds and central path in deep paved court |
+
+### Canal and bridge views
+
+| Source | Cues | What to look for |
+|---|---|---|
+| [NL · 92](https://commons.wikimedia.org/?curid=59787884) | BLS | canal separates clipped green plots and small timber building |
+| [NL · 93](https://commons.wikimedia.org/?curid=54373572) | BL | low beds frame grass between house and canal |
+| [NL · 94](https://commons.wikimedia.org/?curid=54373588) | EL | low wire across open waterside grass |
+| [NL · 95](https://commons.wikimedia.org/?curid=54373603) | BLT | lilies fill water beside clipped shrubs |
+| [NL · 96](https://commons.wikimedia.org/?curid=23523904) | BLP | planted margin beside footbridge landing |
+| [NL · 97](https://commons.wikimedia.org/?curid=89065616) | BLP | bridge axis, uninterrupted grass and bushes under crossing |
+| [NL · 98](https://commons.wikimedia.org/?curid=978221) | BLP | path on one bank and planted corner on opposite bank |
+| [NL · 99](https://commons.wikimedia.org/?curid=24020317) | BP | elevated view along canal, small bed between wall and house |
+| [NL · 100](https://commons.wikimedia.org/?curid=99581935) | BL | hedge and low planting at timber bridge |
+
+## Yard photo checks for d and e
+
+Additional Commons views outside the garden count. Use the stock pattern and empty spaces, leave out identifying paintwork. These views constrain the shapes and relative placement. They have no surveyed area from which to claim per-hectare densities.
+
+| Trade | Evidence and consequence |
+|---|---|
+| Containers | [End view](https://commons.wikimedia.org/?curid=78286606) shows one-high stock between two-high stacks, all facing the lane. [Busy block](https://commons.wikimedia.org/?curid=38129393) has a five-wide, four-high face beside lower runs. Keep departures in **whole slots** and vary height by block. [Rail side](https://commons.wikimedia.org/?curid=31304939) puts a long clear working strip between stack and road. [Quieter end](https://commons.wikimedia.org/?curid=45993563) leaves a broad fan of tyre arcs and almost no stock at the approach |
+| Steel | [Outside](https://commons.wikimedia.org/?curid=76551339) shows dark unwrapped coils, orange rust and parallel eyes. [Inside](https://commons.wikimedia.org/?curid=77027761) has bright wrappers and three staggered tiers. [Banded batches](https://commons.wikimedia.org/?curid=149725736) stop at an aisle stripe. [Transport support](https://commons.wikimedia.org/?curid=19282867) shows the triangle below the circular section. Use a saddle on the ground, default to single height, make supported tiers a deliberate variant |
+| Fishing | [Beach stack](https://commons.wikimedia.org/?curid=13434464) has a short uneven group, [Road edge](https://commons.wikimedia.org/?curid=107740278) a low repeated run following the verge. [Quay edge](https://commons.wikimedia.org/?curid=13913076) has round pots piled roughly three high with a separate empty frame and pale line on top. Choose one pot type per batch and attach occasional floats to the gear |
+| Mooring | [Reused post](https://commons.wikimedia.org/?curid=48801364) has a pale cap, wide dark base and rope at paving level. [Line close up](https://commons.wikimedia.org/?curid=145194509) shows turns around the lower post and a crossing with a short tail. [Quay connection](https://commons.wikimedia.org/?curid=67098584) shows lines leaving one post at different heights and angles. Give each line a real end, with contact at the post and distinct sag along each free run |
+
+## Handover and limits
+
+Findings only, 30 Dec 2026. The brief assigns GPT-6.3 Astra · High. High is appropriate for the cross-source comparisons. The exact runtime picker label and effort were not independently visible. No application changes, no test run. The photo sample supports visible relationships. Household shares, site densities, dimensions without a source, season switches and engineering days are estimates. No independent ground truth for national shares or small-building recall. Use only the named editions and terms. Check the Flanders download notice against the file, Swedish publication requirements and any separate service contract before use.

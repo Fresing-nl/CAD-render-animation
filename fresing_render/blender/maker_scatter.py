@@ -57,7 +57,7 @@ from ..core import plant_sets
 from ..core import plant_shapes as P
 from ..core import scatter as S
 from ..core import scatter_cells as C
-from . import live_made, maker_terrain
+from . import live_made, maker_cleanup, maker_terrain
 
 COLL = "FR plants"
 COLL_TAG = "fr_scatter"            # on the collection: the layers (``Scatter.to_data``) as JSON – the user's choices
@@ -360,7 +360,8 @@ def _material(name: str, woods: bool = False):
     m = bpy.data.materials.get(full)
     if m is not None and m.get("fr_version") == MAT_VERSION:
         return m
-    if m is None:
+    new = m is None
+    if new:
         m = live_made.made("materials", bpy.data.materials.new(full))
         m.is_runtime_data = woods
     what, c, c2 = _colours(name)
@@ -384,7 +385,7 @@ def _material(name: str, woods: bool = False):
         _skin_nodes(T, bsdf, c, c2)
     else:
         _leaf_nodes(T, bsdf, out, what, c, c2)
-    return m
+    return maker_cleanup.made(m, "plants") if new and not woods else m
 
 
 def _fill(me, buf: P.MeshBuf, woods: bool = False) -> None:
@@ -463,6 +464,7 @@ def _sources_root(scene):
     if root is None:
         root = bpy.data.collections.new(SOURCES)
         root[SHAPES_TAG] = SHAPES_VERSION
+        maker_cleanup.made(root, "plants")
     if root.name not in scene.collection.children:
         scene.collection.children.link(root)
     _exclude(scene, root)
@@ -749,6 +751,7 @@ def node_group():
     ng = bpy.data.node_groups.get(GROUP)
     if ng is not None and ng.get("fr_version") == GROUP_VERSION:
         return ng
+    new = ng is None
     ng = _rebuild(GROUP)
     ng["fr_version"] = GROUP_VERSION
     for name, kind, default in (("Geometry", "NodeSocketGeometry", None),
@@ -838,7 +841,7 @@ def node_group():
     here = T.n("GeometryNodeSwitch", {"Switch": T.boolean("AND", view, G["Hide in view"]), "False": shown.outputs[0]},
                input_type="GEOMETRY")                         # (hidden: the squares of maker_scatter_view are there)
     T.L.new(T.out(here), out.inputs[0])
-    return ng
+    return maker_cleanup.made(ng, "plants") if new else ng
 
 
 def grass_group():
@@ -846,6 +849,7 @@ def grass_group():
     ng = bpy.data.node_groups.get(GRASS_GROUP)
     if ng is not None and ng.get("fr_version") == GRASS_VERSION:
         return ng
+    new = ng is None
     ng = _rebuild(GRASS_GROUP)
     ng["fr_version"] = GRASS_VERSION
     for name, kind, default in (("Geometry", "NodeSocketGeometry", None), ("Terrain", "NodeSocketCollection", None),
@@ -930,7 +934,7 @@ def grass_group():
                                                "Rotation": rot, "Instance Index": rand(0, last, 11, "INT"),
                                                "Scale": T.math("MULTIPLY", rand(G["Size min"], G["Size max"], 5), tall)})
     T.L.new(iop.outputs[0], out.inputs[0])
-    return ng
+    return maker_cleanup.made(ng, "plants") if new else ng
 
 
 def _input_id(mod, name):
@@ -1087,6 +1091,7 @@ def _ensure_collection(scene):
     if coll is None:
         coll = bpy.data.collections.new(COLL)
         coll[COLL_TAG] = json.dumps(S.Scatter().to_data())
+        maker_cleanup.made(coll, "plants")
         scene.collection.children.link(coll)
     return coll
 
@@ -1274,6 +1279,14 @@ def remove_layer(scene, lid: str) -> bool:
     maker_terrain.update(scene)
     _drop_unused()
     _big(scene)
+    if not sc.layers:
+        for col in list(scene.collection.children):
+            if col.users == 1 and not col.objects and not col.children and maker_cleanup.unchanged(col, "plants"):
+                key = _key(col)
+                _LIVE.pop(key, None)
+                _SEEN.pop(key, None)
+                bpy.data.collections.remove(col)
+        maker_cleanup.release("plants")
     return True
 
 

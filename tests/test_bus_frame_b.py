@@ -67,10 +67,11 @@ Drawn = collections.namedtuple("Drawn", "n id role name V T lo hi piece")
 _made: dict = {}
 
 
-def drawn(lay, open_=False, level="near") -> list:
+def drawn(lay, open_=False, level="near", ends=True) -> list:
+    """``ends`` = with the front and the rear: the slowest shapes, and ``faults`` asks nothing of them."""
     out = []
     for n, p in enumerate(lay.pieces()):
-        if p.kind == "hull":
+        if p.kind == "hull" or not ends and p.kind in ("front", "rear"):
             continue
         k = p.key, level, open_
         if k not in _made:
@@ -121,7 +122,7 @@ WHEELS = {"TYRE", "RIM", "HUB", "BRAKE DRUM", "WHEEL NUTS", "WHEEL COVER"}
 def faults(sp) -> dict:
     """{what kind of fault: the worst of it} of one bus."""
     lay = F.FRAME.layout(sp)
-    P = drawn(lay, True)
+    P = drawn(lay, True, ends=False)
     of = lambda f: [q for q in P if f(q)]                             # noqa: E731
     seats, things, stairs = of(lambda q: q.role == "seat"), of(lambda q: q.id in FURNITURE), of(lambda q: q.id == "stairs")
     wheels, housing = of(lambda q: q.name in WHEELS), of(lambda q: q.name in ("WHEEL BOX", "WHEEL HOUSING"))
@@ -165,7 +166,7 @@ def census():
                     odd.append((seed, "side", n, side))
         widths, fill = {b.id: b.widths for b in lay.level.bands}, {b.id for b in lay.level.bands if b.fill}          # (a city bus: the last bay of a stretch takes what is over)
         odd += [(seed, c.what, c.x0 - c.x1) for c in lay.cells if c.what in ("window", "panel") and (not .349 < c.x0 - c.x1 < 1.5 * widths[c.band][0] + .30 if c.band in fill else min(abs(c.x0 - c.x1 - w) for w in widths[c.band]) > .003)]
-        tyres = [q for q in drawn(lay) if q.name == "TYRE"]
+        tyres = [q for q in drawn(lay, ends=False) if q.name == "TYRE"]
         odd += [(seed, "door in a wheel", g.slot) for g in lay.gaps for q in tyres if g.x0 > q.lo[0] and g.x1 < q.hi[0]]
         for k, v in faults(sp).items():
             found[k].append((seed, sp["design"], v))

@@ -14,24 +14,26 @@ Scope — detached `claude/keen-cerf-d10wkl` at `682522201`, after both 0890c re
 
 Repeat on the three standard lengths, in the crane's local frame (+x along the boom at rest, z above main deck). S = `semi_deck.py`, D = `drill_deck.py`, H = `semi_hull.py`, same folder as O. Numbers below are geometry from the parts and their declared `Move` limits (`boats/model.py:8`). Distinguish **building a fresh pose** (plan recomputes vertical drops) from **moving the built nodes** (rigid rotation). No test run or assumption about a future panel.
 
-- **Great cranes, both hands.** O:513–527, 563–564. Raise only `crane_boom`. All 20 stay legs at Close-up (six at Normal) and four short feed spans stay with `crane_slew`. Wheels, long leads, falls, hooks and even the suspended module (O:61–75) rotate with the boom. A hook tilts with its head. All four drum lines separate at the heel and the entire luffing purchase stays behind. The tabulated gaps apply to each corresponding end.
+- **Great cranes, both hands.** O:513–527, 563–564. Raise only `crane_boom`. All 20 stay legs at Close-up (six at Normal) and four short feed spans stay with `crane_slew`. Wheels, long leads, falls, hooks and even the suspended module (O:61–75) rotate with the boom. A hook tilts with its head. All four drum lines separate at the heel and the entire luffing purchase stays behind. The first row measures the upper legs. The lower return uses the same formula with the .765 height reduced by 1.4 m.
 - **Every post crane.** S:39–117. Six stays start over the A-frame and stop at 93%, all on slew. No matching moving block or pendant sockets, no visible drum leads. Both hooks reuse the method at O:479–501. Count 6 legs at 90% and 4 at the nose. No drive from inside the solid house to either bank. The inboard bank hangs below the chords without cheeks to the boom. Its axle is 350 × k mm below the boom underside, where k = (lift/70)^0.4. No separate tugger line is modelled on either crane type.
 - **Continuous travel.** A point at lever radius r left on the wrong node misses its mate by 2r sin(|change|/2). A block hung a distance h under its axle shifts h sin(change) horizontally relative to plumb. Both grow monotonically away from the build angle in these intervals. A common slew preserves the errors for every bearing through the outward half turn, including reversed posts (`heads = −1`). The table gives end-to-intended-end offsets in metres, not penetration into steel.
 
 |Ship, station and build angle|At intermediate angles|At limits|
 |---|---|---|
-|201.6, both great, 135.072 boom, rest 11.021°, upper stay at .765, r ≈ 103.47|19.80 at 22°, 60.47 at 45°|0 in rest, **117.18** at 80°. Heel (.085, height 2.85) **13.40**, main block 4.20 out of plumb|
+|201.6, both great, 135.072 boom, rest 11.021°, upper stay at .765, r ≈ 103.47|19.80 at 22°, 60.47 at 45°|0 motion error in rest, **117.18** at 80°. Heel (.085, height 2.85) **13.40**, main block 4.20 out of plumb|
 |201.6, forward post, 44 boom, 62°|12.10 at 45°|39.68 at 4°, 12.80 at 80°|
 |112 drill, both posts, 25 boom, horizontal|17.80 at 45°|0 at rest, 29.90 at 80°|
 |106 living, both posts, 24 boom, 62°|6.60 at 45°|21.65 at 4°, 6.99 at 80°|
 
 For a raised great crane built at angle a, apply the same chord over 22°–80° (O:563–564). This also catches the reverse trip. Slew alone carries the leads with the drums, but **do not slew in the saddle**. O:204–229, 419–428. At the .66 lower outboard chord of the port crane at rest, slew +1°. Its centre is now 483 mm forward of tower centre, y = 7,277 mm, 543 mm above the pad level. The solid side plate spans x ±2,900, y 6,648–7,788, z −2,400 to +3,550 mm relative to that level. Centreline **511 mm inside** the outer face, before adding the chord radius. Mirror for starboard. Lift clear before allowing turn, return aligned before lowering.
 
+The **post rest** has the same problem [M/W, S:81–101]. At 112 m take the horizontal 25 m post boom, either hand, and slew 0.75° outward. Use the leading lower chord at .72. Its centre is 12 mm aft of the saddle centre, 105 mm above the pad, absolute local y = 1,032 mm. The upright spans y = 900–1,142 and x ±220 mm, hence the chord centre is **110 mm inside** the nearer y face. At 1.5° it has passed outside that face. Checking only at 5° intervals would skip this interference at that station.
+
 ### Additional fixed faults [opened model + worked out]
 
 |Trace and repeat|What the sections show, mm|
 |---|---|
-|O:485–491, 507–510, main pair at 7000|Centres ±2,315, wheel half spread 2,457. Each bank reaches 142 across the middle. Both inner cheek plates sit **inside the opposite bank**. The first opposite lower wheel centred at 142 and its neighbour's inner plate centred at 412 are distinct. The apparent crossing is a reversed order of plates, not proof their flat faces touch.|
+|O:485–491, 507–510, main pair at 7000|Centres ±2,315, wheel half spread 2,457. Each bank reaches 142 across the middle. Both inner cheek plates sit inside the opposite bank's width. More seriously, the two lower `CRANE HOOK BLOCK` crossheads **overlap 959**. Their actual y ranges are −5,109.5…+479.5 and −479.5…+5,109.5. At rest both occupy the same x = 115,689…117,714 and z = 23,366…24,851. Cut through the flat middle, away from rounded edges. Every common slew, lift or change of equal drop preserves this overlap. Either draw one shared beam or narrow the banks as in 02.|
 |O:468–476,524–527, landing at .40|Section the four Close-up lead meshes normal to the boom. Maximum height **3,714.65** versus platform underside **3,679.65**, hence **35 inside** across all four routes, independent of elevation. The lines remain separate beyond .74, at y ±2,120 and ±2,576 (the inner pair retain their own offset).|
 |O:253–257,340–341,414,526, second drum|Build at 7000. Coil top 1,485 + 1,080 = 2,565 above floor. Feed starts at 2,600, centre 35 above coil, radius 55. The nominal 20 radial overlap hides the missing wrap. No tangent roll-off.|
 |O:160–175,269, slewing ring|36 visible radial rollers. Each axle runs from .96R to 1.03R through the .99R solid ring, **318** of axial run nominally buried. At z = H + 620, radius 420 leaves **200 below, 260 above** to the flange and bed. No races there for the exposed tread. This is separate from round 2's known simplified motors.|
@@ -63,13 +65,13 @@ A fall is a span supporting the moving end. Count neither lead nor dead tail. In
 
 |Circuit per great crane [G]|Departure, guides, purchase, termination|
 |---|---|
-|Boom, two mirrored 10-part purchases|Split the .10R winding position into two driven drums. Top toward −x and up, one high lead roller per side on the winch frame, then F1 → J1 → F2 → J2 → F3 → J3 → F4 → J4 → F5 → J5 → head socket F6. F at mast crown, J at .765 on a trunnion. Five moving wheels each side. Keep the centre sky gap. A fixed pendant, if fitted, runs separately from the J lug to an outer jib lug with pinned sockets at both ends.|
+|Boom, two mirrored 10-part purchases|Split the .10R winding position into two driven drums. Top toward −x and up, one high lead roller per side on the winch frame, then F1 → J1 → F2 → J2 → F3 → J3 → F4 → J4 → F5 → J5 → head socket F6. F at mast crown, J at .765 on a trunnion. Five moving wheels each side. Keep the centre sky gap. For a pendant option float the J pack clear of the chords, connect it by a fixed-length stay from its equaliser lug to a reinforced jib node with pinned sockets at both ends, and omit the direct J trunnion. Solve the pack position along the pull.|
 |Twin main, two 14-part purchases|Two winding sections at .42R, upper face toward +x. Each goes over its own rising guide, heel deflector concentric with heel, then over support rollers at .25, .50, .72. At .80 pass over a lead wheel into a **clear framed slot** down to U1. U1 → B1 → U2 → B2 → U3 → B3 → U4 → B4 → U5 → B5 → U6 → B6 → U7 → B7 → upper load-pin socket. The two bottom crossheads carry separate swivels and four-prong hooks. Equalise the pair for a common load.|
 |Auxiliary, eight parts|Independent .68R drum, top toward +x. Separate raised heel lead, roller lanes at .25, .50, .72, bypass .80 above the head with a carrying sheave, down through the .925 head. U1 → B1 → U2 → B2 → U3 → B3 → U4 → B4 → upper becket. Smaller swivel hook.|
 |Whip, one or two parts|Own narrow fast drum alongside the auxiliary, forward over a separate heel guide and roller lane. Over .80 and .925 bypass rollers to the outermost fly sheave W. Single line down to a socket above a weighted swivel hook. For the two-part option W → under B1 → fixed nose socket. Delete the extra lower bank for a single. P07 shows both a high little hook and long line silhouettes across the pair of cranes. It does not resolve the terminations.|
 |Left and right tuggers, one part each|Small independent heel drums outboard of the foot pins. Pay from the forward upper quarter through a sprung pressure roller then a swivelling snatch block below each heel cheek, straight to a wedge socket on the corresponding main lower-block side lug. For load control use a dedicated load lug **instead** and keep the route outside the sling fan. Do not draw free tails across the walking deck. Park each on its own local eye.|
 
-These counts preserve the existing main and auxiliary silhouette and the two five-wheel luff banks. They do **not** justify the lift label. Even ignoring losses, 7,000 divided by 28 would demand 250 t per part at full rating [W]. For a denser heavy variant use parallel complete banks with their own drums, equalising beams and wider heads. Do not infer a breaking load, certify capacity or put a chart on the cab from this study.
+For the default module the model assigns 900 t (O:610–611), or roughly 32 t per main part if shared equally before tackle weight and losses [W]. These counts preserve the existing main and auxiliary silhouette and the two five-wheel luff banks. They do **not** justify the lift label. Even ignoring losses, 7,000 divided by 28 would demand 250 t per part at full rating [W]. For a denser heavy variant use parallel complete banks with their own drums, equalising beams and wider heads. Do not infer a breaking load, certify capacity or put a chart on the cab from this study.
 
 |Circuit on every post [G]|Departure, guides, purchase, termination|
 |---|---|
@@ -142,6 +144,8 @@ Branch pictures in [the 0890c gallery](https://github.com/Fresing-nl/CAD-render-
 |15 m|Port drum bank (−71.836,46.112,52) → (−71.836,31.112,52), 25. P09/10 and E1. Worker and packs set scale, but almost blank flange ends face the viewer.|Through open face (0.17,0,51) → (−11.83,0,42), 24. P40/V3. Green square around a black disc, yellow box and smooth pipe forest. The gripping head and hose route do not read. A direct side view hits the wind wall.|Port hinge (−37.127,47.4,34) → (−37.127,32.4,34), 25. P21/26. The compact booth is there. The bridge lacks the mass of rollers, hydraulic lines and a hanging service return.|
 |3 m|Along winch axis (−71.836,37.08,51.25) → (−71.836,34.08,51.25), 24. P01 and E1 figs 3-14/23. No end bearing bolts, brake linkage or rim detail. Looking down on the same drum gives a smooth cylinder.|(−8.83,0,42.4) → (−11.83,0,42.4), 21. P40/41. Table has no slot, slips or joint shoulder. Bare stands to each side obscure the side approach.|(−32.127,35.4,34) → (−32.127,32.4,34), 25. P22 for exposed pin and hose scale. Chrome rod and white barrel meet without gland, wiper or port.|
 |Person|Inside cab (−67.1,19.168,53.42) → (−39,27,56), 23. Compare P01's deck sightline and P07 high heads. Chord and mullion divide the view, screen looks suspended. A head camera would explain how the hidden hook is watched.|Standing 1.7 m above floor (−9.83,−1,42.7) → (−12,0,43), 24. P40. Thin red standpipe in view, worker among tightly spaced stands. Keep the operating aisle between pipe and jaws distinct from storage.|Walking inner approach (−33.127,32.4,35.3) → (−16,32.4,34), 25, plus `living_gangway_in` and `living_c_gallery`. P22/23/26 and E4. Good open sightline down the truss, no utility rack or safe changeover at the floor step.|
+
+**Three closer pairs [M/P].** Looking up from (−11.829,12,73.95) at (−11.829,0,82.95), 43 mm, exactly 15 m, the drill lines enter a solid yellow ceiling. Compare the open underside and outboard lines of P38. At the port main block from (44.414,38.427,61.231) to (40.414,33.427,63.231), 28 mm, the fall ends stop on black discs and the bottom bar looks continuous across the pair. Compare the separated, pinned red cheeks in P01. At the middle port boat from (16.856,38.1,29.7) toward (22.856,38.1,31.7), 28 mm, the ladder and thin landing are clear alongside the stern. P22 shows how much depth a different, trussed launch stage adds. Preserve the clear space below a vertically lowered boat.
 
 The existing crew, lamps, wind walls, rails, weathering, roof plant, caged access and furnished side recesses are visible or present in the parts. Keep the round 2 work. Its five deferred detail groups and its old 28/38 m comparison are background, not new faults. In particular S:208–216,305 gives 32 m nominal on the current 106 m default. The quoted 38 m plus or minus 7.5 is a real installation [E4], not a universal length.
 
@@ -221,9 +225,49 @@ Weight goes via elevator links or quill, drive bail, travelling block, line, cro
 |56|No visible telescope drive or travel limit|Under outer floor pin twin opposed drive sheave brackets Ø480, protected pull/return loops on a braked hydraulic drum, anchor to inner tail. Trip dogs 300 from hard stops, yellow cover.|1 paired drive|C|E4 hydraulic function, G transmission|
 |57|Step between gangway floors|Bridge the 130 rise with 1,200 long hinged chequer flap, 1,100 clear width and captive toe rollers, worn anti-slip ridges. Sliding rail sleeves outside hands.|1 joint|C|M S244/257, W|
 |58|Landing lacks contact and access control|Gimbal 1,500 × 1,600 perforated shoe on transverse pin, two Ø300 black buffers, colour signal lamp, 1,100 high gate at each end. Bright skid underside.|1 shoe, 2 gates|C|M S261, E4, G|
-|59|Boat falls stay at deck height|Twin Ø26 wires over Ø440 davit heads and Ø220 lower wheels, socket plates at arm tips, yellow release hooks on boat. Dark greased pin ends.|2 purchases/boat|C|M ship_lifeboat, P22|
+|59|Boat falls stay at deck height|Ø26 wire in two falls over Ø440 davit heads and Ø220 lower wheels, socket plates at arm tips, yellow release hooks on boat. Dark greased pin ends.|2 purchases/boat|C|M ship_lifeboat, P22|
 |60|No distinction behind cabin and mess windows|At visible cabin windows fit 1,200 × 550 pale laminate desk, warm reading lamp, curtain track and recessed navy blind. Behind grouped mess windows bolt down 1,600 tables with four seats. Scuffed lower kick plates.|1 set/visible bay|C|E4, P23|
 |61|Dirty entrance indistinguishable from cabins|Fit double 1,000 door vestibule, red steel boot rack with 300 slots, washable blue bench and drain mat, coat hooks on bulkhead. Mud only on outer mat.|1 set by gangway stairs|C|E4|
 |62|No readable logistics route beside accommodation|Frame a 1,800 double workshop door with 250 lifting rail, chain trolley and 600 deep steel shelving just inside. Bolt yellow collision hoops outside, chipped jambs.|1 work entrance|C|E4, P26|
 |63|Only one kind of window and escape route|On hospital level recess a 1,400 sliding stretcher door, 1,800 turning landing and flush stainless sill. Glazed inner screen and one fold-down stretcher on clips. Clean finish.|1 protected route|C|E4|
 |64|Repeating blank under-gallery strip|Bolt 300 wide perforated trays on 1,200 cantilevers, two insulated Ø125 water lines, Ø80 grey drain with expansion offset at corners. Runs below trays, chalk marks at outlets.|1 run/gallery|C|P18/22/23|
+
+## Which choices belong together
+
+The photos were selected for visible differences, with repeated vessels. They cannot establish fleet prevalence. These are **suggested shares per 100 pictures [G]** within each named family. M weights come from `core/boats/designs/{crane,drill,living}_platform.py`. Choose a family first, then a consistent fit. Keep the fit when changing distance, weather, draught or pose.
+
+|Choice|Suggested mix|Keep together|
+|---|---|---|
+|Great crane vessel|75 paired great, 25 single great [M preset weights 3:1]|Both retain the forward post. Give the pair separate wire heights. A common load needs a real shared spreader and coordinated hooks.|
+|Heavy heads|65 double main with direct luff packs, 25 denser parallel purchases, 10 suspended pendant packs|Fit wider head beams to dense packs. Match winding sections, axles and end sockets. For a whip choose 70 single and 30 two-part. P04/07/08, E2.|
+|Great crane working picture|40 both stowed, 30 raised and empty, 20 single load, 10 tandem|Shorten and secure all idle blocks in stowage. No duplicate module under each hook for tandem. P02/04/05/08.|
+|Post cranes on drill or living|75 two, 25 one [M]. Within that, 60 main plus two-part auxiliary, 40 main plus single whip|Pair house slots and pivot guides with the drum count. Tugger fitted in 35, omitted in 65. In harbour include low folded booms where the sweep clears, as P21/24.|
+|Drilling unit|65 four broad columns with wind walls, 25 six round and diagonally braced with open floor, 10 older converted mix|Modern package gets powered trough and enclosed driller station. Older package gets open setback and visible tong suspension. P14–20, P39/40.|
+|Drilling state|50 drilling, 25 handling stands, 25 transit|Drilling has connected riser, active tensioners, string and mud return. Handling has slips and elevator at joint. Transit has no hanging marine riser, parked block and secured racks.|
+|Compensation on working drill unit|60 active drawworks, 40 compensated crown|Draw the travelling crown guides only on the latter. Both retain independent riser compensation. E5/6.|
+|Living unit profile|45 wraparound galleries and lowered booms, 35 stepped house and inclined boat banks, 20 older patched extensions|P21/23/24/26/35. Keep boarding stair geometry specific to boat style and clear the whole launch path. Never mix free-fall rails with lowering falls on one boat.|
+|Station keeping|Great 65 twelve lines plus thrusters, 35 thrusters with lines stowed. Living 50 eight-point plus thrusters, 30 thrusters alone, 20 older spread. Drill 60 thrusters, 40 spread|A DP-capable vessel can have anchors [E2/4]. Do not scatter wheels on a no-spread fit. Match rack occupancy, visible wires and actual line count.|
+|Bridge and wear|Living 55 stowed, 45 landed when a neighbour exists. Finish across all types 20 fresh, 55 working, 25 worn|Landing needs a receiving platform and stroke reserve. Keep grease dark even on a new unit, salt and streaks low, high-use steel bright, repairs rectangular. P07/08/21/26.|
+
+## Limits and handoff
+
+- `tasks/1023/FOUND-first.md` absent at review, so measurements above use the branch dimensions, actual part vertices and joint transforms. No suite, code edits or branch push. No new claim about a Windows animation or a completed all-pairs collision scan. Unchecked combinations include arbitrary user-added loads, slack-line dynamics, sea motion, simultaneous lifts and neighbours.
+- Opened documents support the machinery types. The precise full-size winding plan, drum capacities, installed safety margins, hidden internal rooms and typical population shares are unverified. The close camera comparisons use comparable features, not surveyed original camera baselines. No proprietary diagram or third-party image is included.
+- 1024 requested GPT-6.3 Astra · High. Session identity available here is Codex (GPT-6 family), exact picker label and effort unavailable. High suits the geometry work. No subagents.
+
+## Ten rows that change the picture most
+
+|Rank|Row|First thing to look for|
+|---|---|---|
+|1|01|Both luff fans follow the boom through the entire lift.|
+|2|02|Two separate vertical main purchases with a clear gap between blocks.|
+|3|03|Four live lines can be followed past the landing to their own heads.|
+|4|04|Small whip and intermediate auxiliary at different heights.|
+|5|07|Connected slings with a level load, including the 80° to 22° move.|
+|6|05|Six-part post-crane fan actually meets a moving crosshead.|
+|7|13|Crown, outside leads and travelling case visible through the tower.|
+|8|15|Opposing wire fans run from the riser collar into machinery.|
+|9|18|The hotel bridge stays visibly supported at full extension.|
+|10|22|Inclined boat banks change the whole accommodation outline.|
+
+READY FOR THE LEAD: 1024b
