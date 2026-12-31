@@ -47,3 +47,21 @@ Report: what each clash was and how it was settled, one line each; "READY FOR TH
 ---
 
 ## Reports
+
+### 1031a · The small finished ones brought together · 31 Dec 2026
+
+All five branches joined in order on `task/1031a-small-ones` from `5d6618620`. The updated brief leaves 1022 to its own chat. Only the running row went to main. No queue or merge into main. [Progress](1031/a/PROGRESS.md).
+
+- **0886** · Kept both `run_panel` and `vehicle_cab_panel` in the picture tool and regenerated the tour list.
+- **1013f** · Kept the file review, resume and receipt rules together in row 13, the AI link in 14 and loopback in 15. Local work names both exceptions. Kept the 0990b report and the other reports once each.
+- **1013g** · Already partly in 1013f. Kept the final receipt wording, including indefinite retention until confirmation and seven days only for unused project files. Checked references and compared both company pages byte for byte.
+- **1023g** · Kept all reports and left the landed 1023d change note out. The cylinder follows the barrel pin frame through slew. Named Y hinges match the maker and explicit axes keep their right-handed turns. No change note for the tool.
+- **1023i** · Kept the cable and landing checks, raised the stored check rules from 3 to 4, kept specific stale reasons and added hook room to the panel and guide. Each tandem hook keeps its own gear and checks its block and rope against its own crane. The event goes to the first overlap found. The shared load still needs a separate check.
+
+**Local results** · Linux, Blender 5.2.3 Python module. 153 cab, truck and tour tests, 47 server and Client view checks, 31 privacy and About checks, 104 checker and rope tests, 39 lift path and tandem tests, and 10 guide source tests passed across runs. Guide built. The backup test needed writable settings and the server app tests needed loopback and an isolated queue.
+
+**Before and after** · The KB-20 cylinder twisted on a 90° slew, the roof lid fell, and an explicit axis raised TypeError. All three tests now pass. With 40.50 kg of chain on West and 3.51 kg of wire on East, the tandem check missed a crossbar on East. It now flags only East and records the slider position. A rules-3 result stayed valid on main and now asks for a new check.
+
+**Repeat checks** · Settle ran after every merge. On the two server merges it flagged local key counts in crane and workshop_crane. Rebuilding both sets on untouched main and the merged code gave identical files. Kept main’s recorded curves. The whole drag step exceeded 10% twice, while the plan’s work stayed under 5%. On the same four cores the branch passed at 9.48 / 10.22 ms without / with the plan (own work 0.224 ms), main failed at 10.04 / 11.91 ms. Thresholds unchanged.
+
+**Handoff** · [Full run on the branch](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1031a-small-ones). The report travels with the full run. No local Windows or GPU check. Codex on GPT-6, requested GPT-6.3 Astra · Medium. The exact picker label and effort are unavailable here. Medium suited the merges. No subagents.

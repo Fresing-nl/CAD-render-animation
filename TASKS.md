@@ -969,7 +969,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK | worker | Opus · High | open – after 1021b, 1020a; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021d | **… the page "Improve with AI" in the app** | worker | Opus · High | open – after 1021c; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1022 | **A slow test machine stops no finished work** (six runs of 30 Dec) | worker | Opus · High | **green, read: good; one more merge of `main`, then the front of the train** (31 Dec) – `tasks/answers/2026-12-31.md`, "Midday" – `claude/serene-feynman-okbctn` | tasks/1022-a-slow-machine-stops-no-finished-work.md |
-| 1031a | **The small finished ones brought together: 0886, 1013f, g, 1023g, i** | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (31 Dec) | tasks/1031-the-finished-ones-brought-together.md |
 | 1031b | **Real places, all of them in one: 0863f, 1015a, 1021e, 1025, 0850b, 1020b, c, j, 0906b, c** | worker | Opus · High | **open – can start** (31 Dec) | tasks/1031-the-finished-ones-brought-together.md |
 | 1032 | **Three tests that turn good work red** (suite 45, the full disk, new tour sets) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (31 Dec) | tasks/1032-three-tests-that-cost-runs.md |
 | 1028a | **Things for streets: benches, stops, lamps, signs, cabinets, drains, road works …** (wanted by 1020b) – pictures for his OK | second AI | GPT-6.3 Astra · High | **built; goes in after 1015g, whose lists mend its red** (31 Dec) | tasks/1028-things-for-streets-and-land.md |
@@ -1066,6 +1065,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1031a | **The small finished ones brought together: 0886, 1013f, g, 1023g, i** – combined on task/1031a-small-ones for the lead. tasks/1031-the-finished-ones-brought-together.md | train |
 | 1023i | **The lifting plan says where the hook cannot go (1023d)** – check the block and rope on each crane. tasks/1023-a-built-thing-checks-itself.md | train |
 | 1023g | **The checker sees more and cries less** (1007j, 1023b; a tool) – follow the pin and vehicle hinges. tasks/1023-a-built-thing-checks-itself.md | train |
 | 1013g | **Left-over files and logs that name a customer** (1007c) – clean up previews and share only the last picture entry. tasks/1013-what-the-readings-of-30-dec-found.md | train |

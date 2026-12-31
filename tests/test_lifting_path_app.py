@@ -424,3 +424,17 @@ def test_saved_crate_actually_reaches_the_front_left_beam():
             p = np.array([-4.247281, 4.53818, 1.410])
             for axis in range(3):
                 assert any(lo < p[axis] < hi for lo, hi in solid.spans(p, axis)), (frame + offset, ob.name)
+
+
+def test_path_checked_before_hook_room_needs_a_fresh_check():
+    """Main already wrote rules 3. Its clear result never looked inside the crane."""
+    import json
+    L, _, LP, _, _ = _mods()
+    sc = T._new(None)
+    L.plan(sc).path_result = json.dumps({
+        "rules": 3, "sees": LP.SEES,
+        "rows": [LP.P.Row("C1", "Capacity", "ok", t=34).to_dict()]})
+    assert LP.older(sc)
+    row, = LP.rows(sc)
+    assert row.status == core.NOT_CHECKED and row.t is None
+    assert "Check along the path again" in row.words
