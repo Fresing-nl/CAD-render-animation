@@ -1,5 +1,8 @@
 # 1018r · The close-up house made one
 
+- 31 Dec 01:37 UTC · All [30 views](../../1018_page/r/README.md) are ready. The shop sign fits under the balcony and the courses continue around the British door. The street took 1.125× the earlier picture time. The full test run comes next.
+  ![House 07 at 1m](../../1018_page/r/07-1m.jpg) ![House 09 at 3m](../../1018_page/r/09-3m.jpg)
+
 - 31 Dec 01:30 UTC · The number is in view, the duplicate letter flap is gone and the planter now sits outside the bay. All ten Italian shops passed the support check. Next I’ll compare street times and check the remaining views.
   ![House 01 at 1m](../../1018_page/r/01-1m.jpg) ![House 03 at 3m](../../1018_page/r/03-3m.jpg)
 
