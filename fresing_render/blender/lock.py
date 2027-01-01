@@ -171,6 +171,19 @@ def _lock_object(ob, new: bool = False) -> None:
     ob[MARK] = bits
 
 
+def before_client_lock(ob) -> dict:
+    """The settings under the Client view lock, without unlocking the object (maker cleanup, 1006i)."""
+    bits = ob.get(MARK)
+    if not isinstance(bits, int):
+        return {}
+    values = {"hide_select": ob.hide_select and not (bits & 1)}
+    bits >>= 1
+    for attr in _LOCKS:
+        values[attr] = tuple(value and not (bits & (1 << i)) for i, value in enumerate(getattr(ob, attr)))
+        bits >>= 3
+    return values
+
+
 def _unlock_object(ob) -> None:
     bits = ob.get(MARK)
     if bits is None:
@@ -1076,7 +1089,7 @@ def _editors(on: bool) -> None:
 # ---------------------------------------------------------------------------
 
 LOOK_PROPS = ("background", "background_color", "lighting", "sky_weather", "hdri_path", "light_hdri_path",
-              "light_rotation", "light_strength", "sun_elevation", "exposure", "floor", "floor_offset",
+              "light_rotation", "light_strength", "sun_elevation", "exposure", "exposure_auto", "floor", "floor_offset",
               "floor_use_own_color", "floor_color")        # what a light look / the background rows write
 _OWN = {}                    # scene name -> the project's own look when the lock went on (never saved to the file)
 _TRIED = {}                  # scene name -> the look shown, while a save puts the project's own one in the file

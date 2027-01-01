@@ -6,13 +6,10 @@ with `shore.Nodes` the same lines become nodes. It gives per point: `deep` = wat
 `fade` = 0 at the rim (open sea) … 1. `atlas = surf.pack(maps)`; the maps on show are `shore.INFO[scene.name]` (`atlas`,
 `ground`, `rows`, `files`, `stamp`), empty until the first `shore_maps.sync` / background job of the session.
 
-**For the wet sand (0842c)**
-- The ground's shader must not read the sea's mesh. The run-up per place is in 0842a's maps (`Maps`, `SHORE-API.md`); the two
-  pictures made here (`shore.write` → `<key>_waves.exr`, `<key>_ground.exr`, in the cache folder) can be sampled by a shader
-  at the world's x / y as `shore.Shade` does. When the sand was last wet = `drawn(...)["on"]` over the last wave periods:
-  work it out per point into a picture in the job (`shore_maps.Job`), not in the shader.
-- New picture = made empty in `shore.frame` (inside the user's step), only its file changed later. **Never** make an image,
-  tree or object when maps arrive: that is after the last undo step (task 0810).
+**The wet sand (built by 0842c)**
+- `core/wet_sand.py` works out how long ago the water left a place from `gusts`, the set-up, the swash and its phase: closed form, any
+  frame alone. It is worked out in the shader from four numbers a point (`fr_sw` on the tiles), not from a picture.
+- Whoever changes how the water's edge moves in `drawn` changes `wet_sand.wet` with it (`tests/test_wet_sand.py` compares them).
 
 **A coast that changes (0842c)**
 - `shore_maps.on_tiles` / `stroke_end` already start the work again `WAIT` (0.6 s) after the last change, with the old waves on

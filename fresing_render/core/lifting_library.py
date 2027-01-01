@@ -84,6 +84,7 @@ FIELDS = (
     "tilt_charts",               # task 0858b: an A-frame's load per tilt angle (core/lifting_frame.Table)
     "stands_on",                 # task 0858b: "vessel" = it is made to stand on a ship's deck
 )
+FRAME_CHART = "For an A-frame use Set up a crane… > Load per tilt."
 SAMPLE_STILL = ("These are still the sample's charts: the SAMPLE mark stays. Enter the chart of your real equipment "
                 "first.")
 NEWER = "Made with a newer Fresing Render (format {v}) – update the app"
@@ -135,26 +136,43 @@ def _load_json(path: str):
     raise _Damaged(deep)
 
 
-def units_of(data: dict) -> tuple[str, str]:
-    """(mass unit, length unit) of a file; t and m when it gives none. Raises LibraryError on unknown units."""
-    u = data.get("units", {"mass": "t", "length": "m"}) if isinstance(data, dict) else None
-    mass, length = "t", "m"
+class UnitConflict(LibraryError):
+    """Two different units for the same quantity in one declaration."""
+
+
+def _one_unit(previous, unit, quantity):
+    if previous is not None and previous != unit:
+        raise UnitConflict(f"Both {previous} and {unit} are given for {quantity} – write only one {quantity} unit.")
+    return unit
+
+
+def units_of(data: dict, *, missing: str = "") -> tuple[str, str]:
+    """The file's mass and length units. A sling table supplies a refusal for missing units; other files default to t, m."""
+    u = data.get("units", {}) if isinstance(data, dict) else None
     if isinstance(u, dict):
-        mass, length = u.get("mass", "t"), u.get("length", "m")
-    elif isinstance(u, (list, tuple)) or isinstance(u, str):
-        parts = re.split(r"[\s,;/]+", u.strip()) if isinstance(u, str) else list(u)
+        mass = u.get("mass", None if missing else "t")
+        length = u.get("length", None if missing else "m")
+    elif isinstance(u, (list, tuple, str)):
+        mass = length = None
+        parts = re.split(r"[\s,;/]+", u.strip()) if isinstance(u, str) else u
         for p in parts:
+            if not isinstance(p, str):
+                raise LibraryError(missing or "Each unit must be text.")
             if p in lifting.MASS_UNITS:
-                mass = p
+                mass = _one_unit(mass, p, "mass")
             elif p in lifting.LENGTH_UNITS:
-                length = p
+                length = _one_unit(length, p, "length")
             elif p:
                 raise LibraryError(f"Unknown unit '{p}' (masses: t, kg, lb; lengths: m, mm, ft).")
+        if not missing:
+            mass, length = mass or "t", length or "m"
     else:
-        raise LibraryError("'units' must look like {\"mass\": \"t\", \"length\": \"m\"}.")
-    if mass not in lifting.MASS_UNITS:
+        raise LibraryError(missing or """'units' must look like {"mass": "t", "length": "m"}.""")
+    if missing and (mass is None or length is None):
+        raise LibraryError(missing)
+    if not isinstance(mass, str) or mass not in lifting.MASS_UNITS:
         raise LibraryError(f"Unknown mass unit '{mass}' (use t, kg or lb).")
-    if length not in lifting.LENGTH_UNITS:
+    if not isinstance(length, str) or length not in lifting.LENGTH_UNITS:
         raise LibraryError(f"Unknown length unit '{length}' (use m, mm or ft).")
     return mass, length
 
@@ -222,6 +240,7 @@ class Item:
     upgraded_from: str | None = None
     model: str | None = None
     picture: str | None = None
+    unit_conflict: str = ""       # also disqualifies a matching row already stamped into a project
 
     @property
     def kind(self) -> str:
@@ -335,6 +354,10 @@ def validate(data, builtin: bool = False) -> Item:
         item.notes.append(f"Kind '{data['kind']}' is not one the app knows yet: it is kept, but shown as 'other'.")
     try:
         mass, length = units_of(data)
+    except UnitConflict as e:
+        item.unit_conflict = str(e)
+        p.append(str(e))
+        return item                    # no chart or table can be checked in guessed units
     except LibraryError as e:
         p.append(str(e))
         mass, length = "t", "m"
@@ -463,6 +486,8 @@ def from_data(data, builtin: bool = False) -> Item:
             d = _UPGRADES[ver[0]](d)
             upgraded = upgraded or (raw if raw is not None else "0")
             ver = _version(d["format_version"])
+    except UnitConflict:
+        return validate(data, builtin)    # retain the original declaration and the same refusal for format 0
     except (KeyError, LibraryError, TypeError) as e:
         item = Item(data=data, builtin=builtin)
         item.problems.append(f"Format {raw} cannot be upgraded ({e}).")
@@ -574,13 +599,18 @@ def chart_hash(item_or_data) -> str:
     data = item_or_data.data if isinstance(item_or_data, Item) else item_or_data
     mass, length = units_of(data)
     fm = lifting.MASS_UNITS[mass]
-    charts = []
-    for c in _read_charts(data, mass, length, []):
-        charts.append({
-            "config": {k: (round(v, 6) if _num(v) else v) for k, v in sorted(c.config.items())},
-            "radius": [round(r, 6) if _num(r) else r for r in c.radius],
-            "capacity": [None if x is None else (round(x, 3) if _num(x) else x) for x in c.capacity],
-        })
+    if data.get("kind") == "a_frame":
+        # Match the tables used by rated(), independent of row metadata, table order and unused radius charts.
+        from . import lifting_frame, lifting_reach
+        try:
+            tables = lifting_frame.tables_of(data)
+        except lifting_reach.ReachError as exc:
+            raise LibraryError(str(exc)) from exc
+        rated = {"charts": [], "wll": None}
+        if tables:
+            rated["tilt"] = [dict(t.config, tilt=t.tilt, still=_kg(t.still), moving=_kg(t.moving)) for t in tables]
+        return _rating_hash(rated)
+    charts = [_chart_rating(c) for c in _read_charts(data, mass, length, [])]
     charts.sort(key=lambda c: json.dumps(c, sort_keys=True))
     wll = data.get("wll")
     if isinstance(wll, dict):
@@ -592,6 +622,22 @@ def chart_hash(item_or_data) -> str:
         rated["tilt"] = [{k: ([None if v is None else round(v * fm, 3) if _num(v) else v for v in t[k]]
                               if k in ("still", "moving") and isinstance(t[k], list) else t[k]) for k in sorted(t)}
                          if isinstance(t, dict) else t for t in data["tilt_charts"]]
+    return _rating_hash(rated)
+
+
+def _chart_rating(c):
+    return {
+        "config": {k: (round(v, 6) if _num(v) else v) for k, v in sorted(c.config.items())},
+        "radius": [round(r, 6) if _num(r) else r for r in c.radius],
+        "capacity": [None if x is None else (round(x, 3) if _num(x) else x) for x in c.capacity],
+    }
+
+
+def _kg(values):
+    return [None if v is None else round(v, 3) for v in values]
+
+
+def _rating_hash(rated: dict) -> str:
     text = json.dumps(rated, sort_keys=True, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -630,9 +676,13 @@ def clear_sample(item_or_data) -> str:
     else:
         data = item_or_data
     d = data.get("derived_from")
+    if data.get("kind") == "a_frame" and data.get("sample") and (not d or not data.get("tilt_charts")):
+        raise LibraryError(FRAME_CHART + " The SAMPLE mark stays.")
     if isinstance(d, str) and d and chart_hash(data) == d:
         raise LibraryError(SAMPLE_STILL)
     data["sample"] = False
+    if any(c.sample for c in _read_charts(data, *units_of(data), [])):
+        return "The SAMPLE mark stays on the unchanged sample charts."
     return "The SAMPLE mark is off: the charts are your own now."
 
 
@@ -1015,15 +1065,19 @@ def _with_rows(message: str, entry: Entry) -> str:
     return f"Rows {', '.join(str(x) for x in sorted(rows))}: " + message[0].lower() + message[1:]
 
 
-_HEADER_UNIT = re.compile(r"[\[(]\s*([a-zA-Z]+)\s*[\])]|\b(t|kg|lb|lbs|m|mm|ft)\s*$")
-
-
-def _column_unit(cell: str):
-    m = _HEADER_UNIT.search(cell.strip())
-    if not m:
-        return None
-    u = (m.group(1) or m.group(2)).lower()
-    return "lb" if u == "lbs" else u
+def _column_unit(cell: str, *, wave=False):
+    """One unit for this column. The m or ft of a wave height is separate from the load unit."""
+    unit = None
+    for part in re.findall(r"\b(?:t|kg|lbs?|m|mm|ft)\b", cell.lower()):
+        part = "lb" if part == "lbs" else part
+        if wave and part in lifting.LENGTH_UNITS:
+            continue
+        quantity = "mass" if part in lifting.MASS_UNITS else "length"
+        unit = _one_unit(unit, part, quantity)
+    if unit or wave:
+        return unit
+    unknown = re.search(r"[\[(]\s*([a-zA-Z]+)\s*[\])]", cell)
+    return unknown.group(1).lower() if unknown else None
 
 
 def _parse_config_line(cells: list[str], where: str, errors: list) -> dict:
@@ -1066,9 +1120,9 @@ def _wave_columns(cells, where: str, errors: list):
         if hs in out:
             errors.append(f"{where}: two columns for " + ("still water." if hs is None else f"Hs {hs:g} m."))
         out.append(hs)
-        u = re.search(r"[\[(]\s*(t|kg|lbs?)\s*[\])]", c, re.I)
+        u = _column_unit(c, wave=True)
         if u:
-            unit = "lb" if u.group(1).lower().startswith("lb") else u.group(1).lower()
+            unit = _one_unit(unit, u, "mass")
     return out, unit
 
 
@@ -1099,7 +1153,7 @@ def chart_csv(text: str, mass_unit: str = "t", length_unit: str = "m") -> Entry:
         delim, dec_comma = ",", False
     rows, nums, config = [], [], {}
     waves = None                                            # the wave height of each capacity column, None = one column
-    m_unit, l_unit = mass_unit, length_unit
+    m_unit = l_unit = None         # only explicit headers count as declarations
     for n, raw in enumerate(lines, start=1):
         s = raw.strip()
         if not s or s.startswith("//"):
@@ -1111,28 +1165,26 @@ def chart_csv(text: str, mass_unit: str = "t", length_unit: str = "m") -> Entry:
         first = cells[0] if cells else ""
         if s.startswith("#") or not re.match(r"[-+]?[\d.,]", first):
             low = s.lower()
-            got = _wave_columns(cells, f"Line {n}", entry.errors)
-            if got is not None:
-                waves, unit = got
-                m_unit = unit or m_unit
-                u = _column_unit(cells[0])
-                if u in lifting.LENGTH_UNITS:
-                    l_unit = u
-                continue
             if any(w in low for w in ("radius", "capacity", "outreach", "reach", "load")):
-                if len(cells) >= 1:
-                    u = _column_unit(cells[0])
+                try:
+                    got = _wave_columns(cells, f"Line {n}", entry.errors)
+                    if got is not None:
+                        waves, unit = got
+                    else:
+                        waves = None
+                        unit = _column_unit(cells[1]) if len(cells) >= 2 else None
+                    u = _column_unit(first)
                     if u in lifting.LENGTH_UNITS:
-                        l_unit = u
+                        l_unit = _one_unit(l_unit, u, "length")
                     elif u is not None:
                         entry.errors.append(f"Line {n}: unknown length unit '{u}' for the radius (use m or ft).")
-                if len(cells) >= 2:
-                    u = _column_unit(cells[1])
-                    if u in lifting.MASS_UNITS:
-                        m_unit = u
-                    elif u is not None:
-                        entry.errors.append(f"Line {n}: unknown mass unit '{u}' for the capacity (use t, kg or lb).")
-                waves = None
+                    if unit in lifting.MASS_UNITS:
+                        m_unit = _one_unit(m_unit, unit, "mass")
+                    elif unit is not None:
+                        entry.errors.append(f"Line {n}: unknown mass unit '{unit}' for the capacity (use t, kg or lb).")
+                except UnitConflict as exc:
+                    entry.errors.append(f"Line {n}: {exc}")
+                    return entry
                 continue
             config = _parse_config_line(cells, f"Line {n}", entry.errors)
             continue
@@ -1165,7 +1217,7 @@ def chart_csv(text: str, mass_unit: str = "t", length_unit: str = "m") -> Entry:
         nums.append(n)
     if entry.errors:
         return entry
-    out = chart_rows(rows, m_unit, l_unit, lines=nums)
+    out = chart_rows(rows, m_unit or mass_unit, l_unit or length_unit, lines=nums)
     out.errors = [_as_lines(e) for e in out.errors]
     out.warnings = [_as_lines(w) for w in out.warnings]
     return out
@@ -1188,12 +1240,34 @@ def read_chart_csv(path: str, mass_unit: str = "t", length_unit: str = "m") -> E
     return chart_csv(text, mass_unit, length_unit)
 
 
+def previous_chart_settings(data: dict, entry: Entry) -> list:
+    """(Hook block included, wind limit) per incoming set-up, or None when there is no single answer."""
+    def key(chart):
+        # Both sets of configurations are in SI. Ignore only round-off from converting the file units.
+        return tuple(sorted((k, round(v, 9) if _num(v) else v) for k, v in chart.config.items()))
+
+    old = {}
+    for c in _read_charts(data, *units_of(data), []):
+        old.setdefault(key(c), set()).add((c.includes_hook_block, c.wind_max))
+    matches = [old.get(key(c), ()) for c in entry.charts]
+    return [next(iter(found)) if len(found) == 1 else None for found in matches]
+
+
 def set_charts(data: dict, entry: Entry, replace: bool = True) -> dict:
     """Put an entry's charts into an item's data, in the item's units. Refused when the entry was refused."""
+    if data.get("kind") == "a_frame":
+        raise LibraryError(FRAME_CHART)
     if entry.errors:
         raise LibraryError("The chart was not taken: " + " ".join(entry.errors))
     mass, length = units_of(data)
     new = entry.dicts(mass, length)
+    if replace:
+        samples = [_chart_rating(c) for c in _read_charts(data, mass, length, []) if c.sample or data.get("sample")]
+        for chart, incoming, settings in zip(new, entry.charts, previous_chart_settings(data, entry)):
+            if samples and _chart_rating(incoming) in samples:
+                chart["sample"] = True
+            if settings is not None:
+                chart["includes_hook_block"], chart["wind_max"] = settings
     data["charts"] = new if replace else list(data.get("charts") or []) + new
     return data
 

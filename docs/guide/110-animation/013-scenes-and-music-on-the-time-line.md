@@ -3,8 +3,8 @@
 
 <img src="img/film_things.png" alt="The time line drawn as States: the keys of the film, and under them a row with a title card, a picture card, a label and the music as bars">
 
-These groups stand at the end of **Add to the animation**. They work like the poses: click in the time line for the
-moment, then click the row.
+In **All functions**, open **Add to the animation** in the left panel. **Saved scenes** is just below **Poses**.
+Click in the time line for the moment, then click the row you want.
 
 **Saved scenes** – a scene you saved in **5 Scene & Render** arrives **whole** at that moment: its pose, its camera, its
 exploded view, what is shown and hidden, its weather and how the vessel moves. You get a key for each. Either all of it
@@ -29,6 +29,6 @@ it off; a picture goes off on the time line. All of these are in MP4 videos only
 - **Another time:** drag the bar. A label you drag goes to another step.
 - **Longer or shorter:** drag the right end of a picture or the end card, the left end of the title card.
 - **Off:** hold the mouse over it and press **X**. The picture or the label itself stays in its list.
-- **You do not see them?** The time line is too low: drag its top edge up. The keys always get the room first, and
+- **You do not see them?** Click **More rows** in the time line header or drag its top edge up. The keys always get the room first, and
   the time line says when something does not fit.
 - The **title card** comes before the film, so it stands **left of 0 seconds**: scroll the time line a little.

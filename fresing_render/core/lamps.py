@@ -154,6 +154,7 @@ WARM = (1.0, 0.82, 0.58)
 AMBER = (1.0, 0.23, 0.004)
 RED = (1.0, 0.010, 0.006)
 GREEN = (0.02, 1.0, 0.30)
+BLUE = (0.008, 0.075, 1.0)       # blue lights: the rule's blue (dominant wave length 460 – 470 nm)
 YELLOW = (1.0, 0.66, 0.06)      # yellow contour tape. The "yellow" of a towing light is the rule's amber
 SEA_RED = (1.0, 0.006, 0.030)
 
@@ -248,8 +249,13 @@ _K = (
          bright=5.0, facing=2.0, beam=Beam(5000, 50.0, 42.0, -22.0, 0.6, 0.06)),
     Kind("beacon", "Beacon", "beacon", AMBER, "R65 5.4, annexes 3 and 5", "work", blink="BEACON", rank=1, glow=0.8, bright=3.0,
          lens=(0.95, 0.36, 0.03), arc=(-180.0, 180.0), beam=Beam(1800, 16.0, 12.0, -4.0, 0.9, 0.04)),
+    Kind("beacon_blue", "Blue light", "beacon", BLUE, "R65 5.4, annex 5; only on emergency vehicles", "work", blink="BEACON", rank=1, glow=1.0, bright=5.0,
+         lens=(0.02, 0.12, 0.85), arc=(-180.0, 180.0), beam=Beam(1800, 16.0, 12.0, -4.0, 0.9, 0.04)),
     Kind("cab", "Cab light", "cab", WARM, "app", "work", rank=2, glow=0.0, bright=1.5, facing=0.5,
          beam=Beam(25, 80.0, 80.0, 0.0, 0.9, 0.08)),
+    Kind("sign", "Destination sign", "pos", AMBER, "app: letters of light on a bus (0888b)", glow=0.1, bright=1.6, lens=(0.80, 0.30, 0.02), facing=0.5),
+    Kind("sign_white", "Destination sign, white", "pos", WHITE, "app: letters of light on a bus (0888b)", glow=0.1, bright=1.6, facing=0.5),
+    Kind("sign_green", "Destination sign, green", "pos", (0.25, 1.0, 0.10), "app: letters of light on a bus (0888b)", glow=0.1, bright=1.4, lens=(0.25, 0.75, 0.12), facing=0.5),
     # -- sea: COLREG
     Kind("masthead", "Masthead light", "mast", WHITE, "COLREG 21(a), 23(a)", "sea", (-112.5, 112.5), glow=1.4,
          bright=3.5),
@@ -271,8 +277,12 @@ _K = (
     Kind("search", "Search light", "search", WHITE, "app", "sea", rank=1, glow=1.6, bright=7.0, facing=12.0,
          beam=Beam(250000, 2.6, 2.6, 0.0, 0.35, 0.12)),
     Kind("window", "Lit window", "window", WARM, "app", "sea", glow=0.0, bright=0.8, facing=0.3),
+    # -- inside a car people ride in (task 0905d1): bright enough to light the room under it by itself, no light of its own to count
+    Kind("inside", "Light inside", "pos", (1.0, 0.86, 0.68), "app", glow=0.0, bright=9.0, facing=0.3),
+    Kind("train_sign", "Lit letters on a train", "pos", (1.0, 0.36, 0.04), "app", glow=0.0, bright=1.6, facing=1.0),
 )
 KINDS = {k.id: k for k in _K}
+ALL_DAY = ("inside", "train_sign")          # a train's: by day too as long as its state asks for the small lamps, not from dusk (task 0905d2)
 CUT_OFF = (-0.010, -0.015)      # R48 6.2.6.1.2: how far a dipped beam's edge falls per metre (headlamps below 0.8 m)
 
 # R48: where a kind may sit on a road vehicle (mm): (lowest edge, highest edge above the ground, the outer edge at most

@@ -833,3 +833,54 @@ expansion joints away from big bridges · arm signals · cog railway.
 **Order that gives most for the work:** ordinary turnout 1:9, 1:7, 1:12, 1:15 by one formula → double slip 1:9 and crossover → Dutch portal
 and arm → half-boom crossing → buffer stop, dwarf and high signal → platform 760 → fence, trough, cabinet → embedded port track → third
 rail, tram turnouts → the rare ones.
+
+---
+
+## Part 7 – Bridges, tunnels, walls, hall and quay (0904g, 30 Dec 2026)
+
+Searches of 30 Dec 2026; no page was opened, so nothing here is [O]. What no search gave is [E]: it was chosen by eye and arithmetic.
+
+| What | Size in the app | From |
+| --- | --- | --- |
+| Steel beam bridge: height of the beam | span / 11, 0.9–3.2 m | at least 1/15 of the span, 1/12 is lightest [S: [plate girder bridge](https://en.wikipedia.org/wiki/Plate_girder_bridge)] |
+| Lattice bridge: height, one field | span / 7.5, 7.0–11.5 m; fields 6–8 m | a railway one of 61 m had fields of 7.6 m [S: [thesis, 1949](https://www.ideals.illinois.edu/items/52249/bitstreams/151035/data.pdf)]; the height [E] |
+| Concrete bridge: height of the beam, between piers | span / 16, 1.0–4.0 m; 28 m | [E] |
+| Air over a road | 4.7 m | [E]; a truck may be 4.0 m high, a tunnel under 4.70 m needs height detection [S: [Rijkswaterstaat](https://www.rijkswaterstaat.nl/wegen/wegbeheer/tunnels/tunnelveiligheid/hoogtemeldingen-bij-tunnels)] |
+| Air over another track | 6.0 m | [E] from the contact wire at 5.50 m (3.1) |
+| Air over water | 2.0 m | [E] |
+| Tunnel: air over the rails, wall from the outermost track | 6.2 m, more when wide; 2.9 m or more | [E] from part 4.5 and the wire; two tracks in one modern tube: 80–115 m² [S: [paper](https://cetra.grad.hr/archive/cetra2010papers/078_The%20applied%20concept%20of%20long%20railway%20tunnels%20on%20high%20performance%20railway%20line%20%E2%80%9ESt.pdf)], ours is an older, smaller one |
+| Ground over a tunnel, portal over the crown | 0.8 m, 1.2 m | [E] |
+| Ditch at a dam's foot | 2.2 m wide, 0.55 m deep | [E] |
+| Walkway beside the track on a bridge | 0.85 m | [E] |
+| Inspection pit | 1.45 m deep under the rails, 1.04 m wide between its walls | [E]; no search gave a size |
+| Port crane's rails | 18 m apart, 6–60 m | makers name 10–22 m for portal cranes [S: [brochure](https://lamong.konecranes.com/sites/default/files/2020-04/Portal-Harbor-Cranes_200420.pdf)]; REF 6.2 says 15–35 m [E] |
+| Hall door for a train | 4.4 × 5.4 m | [E]: a train is about 3 m wide; its wires stay outside |
+
+## Part 8 – Turnouts in other parts of the world (0904h, 31 Dec 2026)
+
+One article was opened ([Railroad switch](https://en.wikipedia.org/wiki/Railroad_switch), with [Railroad tie](https://en.wikipedia.org/wiki/Railroad_tie)); the makers' and railways' own
+sheets could not be opened from the session (the network refused them), so their numbers are from search extracts. The values stand in
+`core/rail_regions.py`, each with its mark there; what is not in this table is [E].
+
+| Where | What | In the app | From |
+| --- | --- | --- | --- |
+| Germany | machine beside the track | 1,030 × 420 × 290 mm | [S: [sheet](https://www.railways.africa/wp-content/uploads/2020/06/SIEMENS-Switchguard_S700K.pdf)] |
+| France | machine with a rounded hood | 800 × 580 × 300 mm | the kind [S: [sheet](https://www.vossloh.com/01_product_finder/VCO/Signaling-products/MCEM91/05fiche_mcem91_fr_BD_rev4.pdf)], shape and size [E] |
+| France | lever with a round white weight | | [S], size [E] |
+| United Kingdom | machine in a hollow sleeper, moved by oil pressure | trough 0.25 m wide | [S: [maker](https://www.spxflow.com/spx-rail-systems/products/point-operation)], size [E] |
+| United Kingdom | box with a short lever, disc sign | | [E] |
+| Sweden | lever with a square weight; heating by electricity | | [S: [rules](https://bransch.trafikverket.se/contentassets/ffc13bcfd758453eb1c50170c2f4360b/tdok_2017_0701.pdf)], sizes [E] |
+| North America | machine: gear case | 262 mm high | [S: [sheet](https://assets.new.siemens.com/siemens/assets/api/uuid:0c6bacc1-3c75-4f78-894b-feade4fc1c9a/brochure-m23am3a.pdf)] |
+| North America | two long ties under machine or stand | 15 ft (4.57 m) long there; here they reach 3.12 / 2.62 m from the middle | [S: [army manual](https://armytransportation.tpub.com/TR0671/Figure-2-14-Arrangement-And-Location-Of-Switch-Ties-48.htm)] |
+| North America | switch stand that turns a sign | target 1.6 m above the sleepers | the stand [O]; height [E]; green straight, red aside [S: a [forum](https://forum.trains.com/t/freight-yard-switch-signals/192200)] |
+| North America | hot air from a gas tank | | gas and forced air [O]; [S: [propane](https://propane.com/2024/12/05/how-trains-make-the-switch-with-propane/)]; sizes [E] |
+| North America | softwood ties soaked in creosote | near-black brown | [O]; the colour [E] |
+| North America | cast frogs, some without guard rails | cast, always with guard rails | [O]; without guard rails is not drawn |
+| Japan | cast synthetic sleepers under turnouts | 230 × 140 mm, straw yellow | [S: [report](https://www.jreast.co.jp/development/tech/pdf_25/Tech-25-25-30.pdf)] |
+| Japan | rails 60 kg and 50N | 174 / 145 / 65 / 16.5 and 153 / 127 / 65 / 15 mm (height, foot, head, web) | [S: [table](https://www.scribd.com/document/632974010/d1e-001-pdf)] |
+| Japan | machine in a cast case; blue and yellow sign | | [E] |
+| Desert | concrete, pale stones, no heating | | [E]; sand between the rails is a known trouble [S: [paper](https://mdpi.com/2071-1050/17/9/4016)] and not drawn |
+| Heavy haul | rails 68 kg/m, moving frog 1:20 on concrete | | [S: [line](https://pilbararailways.com.au/FMG/fmg.php), [maker](https://www.vossloh.com/01_product_finder/VCO/Switch-Systems/VFreight/FTC21_vfreihgt_EN_v2_070317.pdf)]; the red stones [E] |
+| All | what a level crossing is paved with | data only | North America concrete [S: [Texas](https://www.txdot.gov/manuals/rrd/rho/replanking_projects/railroad_crossing_surfaces-i1000577/crossing_surface_details-i1000582.html)], others [E] |
+
+**Not found, so not drawn:** a hand wheel at the blades; a check rail that differs in shape by country.

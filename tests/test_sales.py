@@ -272,3 +272,54 @@ def test_job_cards(crane, addon):
     j = len(s.joints)
     assert bpy.ops.fresing.job_card("EXEC_DEFAULT", job="MOVE", how="SLIDE", axis="Z") == {"FINISHED"}
     assert len(s.joints) == j + 1
+
+
+def test_brochure_inside_machine_shop(addon):
+    from fresing_render.blender import cameras, maker_workshop, surroundings
+    from fresing_render.core import workshop_gen
+    bpy = addon
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    path = os.path.join(HERE, "data", "test_mill.step")
+    assert bpy.ops.fresing.import_step(filepath=path, quality="draft") == {"FINISHED"}
+    sc.render.resolution_x, sc.render.resolution_y = 877, 620
+    maker_workshop.forget()
+    ws = workshop_gen.make("machine", "M", 217, fixed={"crane": 5.0}).ws
+    maker_workshop.new_from(sc, ws)
+    cx, cy = maker_workshop.room_middle(sc)
+    maker_workshop.place_machine(sc, cx, cy)
+    for x in (-2, 2):
+        person = surroundings.add_prop(sc, "PERSON")
+        person.location.xy = (cx + x, cy - 0.55)
+    bpy.context.view_layer.update()
+    assert any("fr_wcrane_part" in ob for ob in sc.objects)
+    assert len(cameras.prop_points(sc)) == 16
+    assert bpy.ops.fresing.brochure(preset="CLEAR_NOON") == {"FINISHED"}
+    cam = sc.camera
+    assert not cameras.blocked_words(sc, [cam.location], (cx, cy, 1)), tuple(cam.location)
+    assert cameras.reach(cam, cameras.aspect_of(sc), cameras.prop_points(sc)) <= 1
+    assert "Make > Picture" in sc.fresing.last_message
+    assert 0 < cam.location.x < 36 and 0 < cam.location.y < 19 and 0 < cam.location.z < 8.6
+
+    # A second machine should not pull the camera off the selected mill. Nor should a distant person.
+    mill = maker_workshop.machine_roots(sc)[0]
+    assert bpy.ops.fresing.import_step(filepath=path, quality="draft") == {"FINISHED"}
+    other = next(root for root in maker_workshop.machine_roots(sc) if root != mill)
+    other.location.xy = (cx - 10, cy + 6)
+    person.location.xy = (cx + 15, cy + 6)
+    bpy.ops.object.select_all(action="DESELECT")
+    mill.select_set(True)
+    bpy.context.view_layer.update()
+    assert bpy.ops.fresing.brochure(preset="OVERCAST_STUDIO") == {"FINISHED"}
+    assert "selection" in sc.fresing.last_message
+    assert not cameras.blocked_words(sc, [cam.location], (cx, cy, 1))
+    assert 0.6 < cameras.reach(cam, cameras.aspect_of(sc), cameras.selection_points(sc)) <= 1
+    assert cameras.reach(cam, cameras.aspect_of(sc), cameras._points(sc)) > 1
+
+
+def test_brochure_obstruction_warns(crane, addon, monkeypatch):
+    from fresing_render.blender import cameras
+    monkeypatch.setattr(cameras, "blocked_words", lambda *args, **kw: "Behind a wall")
+    assert addon.ops.fresing.brochure(preset="CLEAR_NOON") == {"FINISHED"}
+    msg = crane.fresing.last_message
+    assert "Behind a wall" in msg and "Make > Picture" not in msg

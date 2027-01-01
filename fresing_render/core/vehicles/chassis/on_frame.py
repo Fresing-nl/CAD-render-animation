@@ -183,7 +183,7 @@ def toolbox(v):
     S.arms(b, (-.12, -L + .12) if L > .5 else (-L / 2,), z0 - .004, y1 - .10)
     if c:
         o = rounded([(-L + .11, z0 + .10), (-.11, z0 + .10), (-.11, z1 - .11), (-L + .11, z1 - .11)], .03, 3)
-        b.add(plate("TOOL BOX PANEL", "stainless", o, SIDE, y1 + .012, y1 + .016, .003))
+        b.add(plate("TOOL BOX PANEL", "stainless", o, SIDE, y1 + .012, y1 + .016, .0015))
         for x in ((-.17, -L + .17) if L > .6 else (-L / 2,)):
             b.add(revolve("TOOL BOX LATCH", "stainless", [(.036, 0), (.036, .004), (.030, .007), (.012, .007), (.012, .016), (0, .017)], 20).moved(t=(x, y1 + .012, z1 - .085)), rbox("TOOL BOX LATCH", "stainless", (.072, .012, .016), (x, y1 + .031, z1 - .085), .004, 1))
         for x in np.linspace(-.14, -L + .14, max(2, round(L / .45))):
@@ -225,7 +225,7 @@ def loose_wheel(v, near, close):
     from .wheel import wheel
 
     class W:
-        tyre_r, tyre_w, rim_r, rim, tread, twin, driven, hubs, level = v.tyre_r, v.tyre_w, v.rim_r, "steel", "road", False, False, "plain", v.level
+        tyre_r, tyre_w, rim_r, rim, tread, twin, driven, hubs, hub_drive, level = v.tyre_r, v.tyre_w, v.rim_r, "steel", "road", False, False, "plain", "", v.level
 
         @staticmethod
         def pick(*a):
@@ -399,7 +399,7 @@ MODULES = (
     Thing("silencer", "Exhaust box, outlet low", exhaust, weight=2, room=lambda v: .64, mass=.12, shuts=True),
     Thing("spare", "Spare wheel", spare, weight=1, asks=("tyre_r", "tyre_w", "rim_r"), room=lambda v: 2 * v.tyre_r + .02, mass=.10),
     Thing("air_tanks", "Air tanks", air_tanks, weight=2, room=room, grow="length", likes=.80, most=2, fields=(long_(.50, 1.20, .1),), mass=.04),
-    Thing("gas", "Gas bottles", gas, weight=0, room=room, grow="length", likes=1.6, most=2, fields=(long_(.90, 2.40, .1),), mass=lambda v: .30 * v.length),
+    Thing("gas", "Gas bottles", gas, weight=0, room=room, grow="length", likes=1.6, most=2, fields=(long_(.90, 2.40, .1),), gives=("gas",), mass=lambda v: .30 * v.length),
     Thing("chocks", "Wheel chocks", chocks, weight=1.5, room=lambda v: .36, mass=.01),
     Thing("side_guard", "Side guard", guard, weight=5, asks=("length", "frame_z"), fills=True, around=True, mass=.04),
     Thing("skirts", "Side skirts", skirt, weight=2, asks=("length", "frame_z"), fills=True, mass=.05),

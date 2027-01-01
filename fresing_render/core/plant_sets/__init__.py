@@ -44,8 +44,10 @@ class Plant:
     species: tuple = ()          # "genus species", small letters: before the genus
     ground: dict = field(default_factory=dict)   # ground kind -> share, on top of the layer kind's (a palm on sand)
     steep: float = 0.0           # the least ground normal's z when less than the layer kind's (a cushion on a slope)
+    wades: float = 0.0           # m of water it stands in at most (a mangrove); 0 = water keeps it off
     autumn: tuple | None = None  # KEPT FREE (0818, season): its leaves' two colours in autumn; None = as in summer
     bare: bool = False           # KEPT FREE (0818, season): stands without leaves out of season
+    close: dict = field(default_factory=dict)    # what it looks like from 0.5 – 5 m (core/plant_close.Close's numbers)
     source: tuple = ()           # links: where its height, crown, bark and leaf were looked up
 
     @property
@@ -161,6 +163,22 @@ def shape(name: str, variant: int = 0, lod: str = "DETAILED") -> P.MeshBuf:
             return P._view(*_DUTCH_VIEW[what])
         return _DUTCH[what][1](int(variant) + 1, lod)
     return W.grow(p.way, p.grow, _seed(p.id, int(variant)), lod)
+
+
+def has_close(name: str) -> bool:
+    """Has this plant a Close-up shape (task 0918)?"""
+    p = plants().get(name)
+    return name in W.CLOSE or p is not None and p.way in W.CLOSE
+
+
+def close(name: str, variant: int = 0) -> P.MeshBuf:
+    """The Close-up shape of a plant's shape ``variant``: ``plant_ways.CLOSE``, asked with the same numbers and the same
+    seed as its other versions, so it is the same plant."""
+    p = plants().get(name)
+    if p is None:                                                 # one of ``core/scatter.KINDS``: its own number is the seed
+        return W.CLOSE[name](None, int(variant))
+    fn = W.CLOSE.get(p.id) or W.CLOSE[p.way]
+    return fn(p.grow if p.way == "dutch" else W.numbers(p.way, p.grow), _seed(p.id, int(variant)))
 
 
 def _seed(name: str, variant: int) -> int:

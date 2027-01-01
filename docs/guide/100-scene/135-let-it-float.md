@@ -9,10 +9,10 @@ sinks to the seabed.
 
 1. Pick the **Open sea** in Background & surroundings.
 2. Right-click a part, a sub-assembly or a prop in the 3D view > **Let it float**. Or select it and press **Let it float** in
-   this panel. It lies in the water at once; drag the time line and it follows the waves.
+   **5 Scene & Render > Let it float**. It lies in the water at once; drag the time line and it follows the waves.
 3. **Build & play**: now it really floats – it bobs, leans, turns and drifts.
 
-Click a thing in the list to see its settings below it:
+Click a thing in the list to see its settings below it. The **×** beside the list takes the picked thing out of the water.
 
 - The line under the list says how it lies: "Lies 0.80 m deep, 1.79 m above the water", or that it **sinks**.
 - **From its material**: its weight is its size times what its material weighs (3 Looks). A prop for scale has the weight of
@@ -24,8 +24,10 @@ Click a thing in the list to see its settings below it:
   takes that moment from the step picked in 6 Animation, for example the one that lowers it.
 - **Line**: keeps it near its place, like a buoy: it drifts no farther than this. 0: it drifts freely. The line is not drawn.
 
-**Foam and wet band** draws a small ring of foam round each thing and a dark, wet band just above the water. With more than
-20 things they are left out, so the pictures stay quick.
+**Foam and wet band** draws a small ring of foam round each thing and a dark, wet band just above the water. If more than
+80,000 triangles of one thing reach below the top of the band, only its band is left out. With more than 20 things
+the app leaves out both the foam and the bands. Deleting a floating object removes its foam and wet band too.
+**Undo** brings all three back.
 
 The line at the bottom says what the film costs in the project ("4 things: 889 keys, 64 kB"). When you change the sea, the
 weight or the moment it is let go after a Build, it says so: press **Build & play** again. The same settings always give the

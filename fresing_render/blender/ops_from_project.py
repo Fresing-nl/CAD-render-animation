@@ -544,16 +544,23 @@ def add(op, context) -> set:
     by_scene: dict = {}
     for sc, uid in picks:
         by_scene.setdefault(sc, []).append(uid)
-    roots, lines = [], []
-    NOTE.clear()
+    roots, lines, more = [], [], []          # ``more`` (task 0983): what every scene's models left behind, not only
+    NOTE.clear()                             # the last one's
     try:
         for sc, uids in by_scene.items():
             p = copy.bring(scene, path, uids=uids, scene_name=sc, beside=op.beside)
             roots += p["roots"]
-            lines.append(copy.summary(p)[0])
+            said = copy.summary(p)
+            lines.append(said[0])
+            more += [x for x in said[1:] if x not in more]
     except RuntimeError as exc:
-        scene.fresing.last_message = str(exc)
-        op.report({"ERROR"}, str(exc))
+        msg = str(exc)
+        if roots:                            # an earlier scene's models are in: said, with what they left out
+            msg = " ".join(lines) + f". Then it stopped: {exc}"
+            NOTE[:] = lines + more + [f"Not brought: {exc}"]
+            copy.LAST_BRING["roots"] = roots
+        scene.fresing.last_message = msg
+        op.report({"ERROR"}, msg)
         return {"CANCELLED" if not roots else "FINISHED"}
     try:
         lines += bring_workshops(scene, path, shops, saved, how=op.how, beside=op.beside)
@@ -576,8 +583,8 @@ def add(op, context) -> set:
         from . import ops_import
         ops_import.frame_views(context, scene)
         return {"FINISHED"}
-    if len(lines) > len(by_scene):          # a workshop came along: the note says both
-        NOTE[:] = lines + copy.summary(copy.LAST_BRING)[1:]
+    if len(lines) > 1:                      # a workshop came along, or models of several scenes: the note says all
+        NOTE[:] = lines + more
     for o in scene.objects:
         o.select_set(False)
     from . import ops_place

@@ -16,7 +16,7 @@ fn(id="animation.people", order=1480, task_ws=('animator', 'video'), title="Peop
    changed="0.2.344")
 fn(id="animation.weather_change", order=1580, task_ws=('animator', 'video'), short="Change weather", title="Change the weather at the playhead",
    family="animation", panel="FRESING_PT_weather", button="fresing.weather_change", guide="weather-change",
-   tour=("wx_thunder",), pccheck=("weather.thunderstorm",), lesson="weather:4", since="0.2.228",
+   tour=("wx_thunder",), pccheck=("weather.thunderstorm",), lesson="weather:5", since="0.2.228",
    changed="0.2.330", workspaces=("offshore", "education"))     # task 0452: overlapping changes are named
 
 # ----- 6 Animation -----
@@ -88,7 +88,8 @@ fn(id="animation.back_to_cad", order=2260, task_ws=('animator', 'video'), title=
 # task 0480f: an exploded view played by a step (P1); a saved scene / the turntable show one at a %; a sequence ends in one
 fn(id="animation.xview_step", order=2270, task_ws=('animator', 'video'), short="Play a view", title="Play an exploded view (Explode to view step)",
    family="animation", panel="FRESING_PT_animation", prop="xview", guide="play-exploded-view", tour=("play_view",),
-   pccheck=("anim.xview",), since="0.2.392", workspaces=("offshore", "product", "education"))
+   pccheck=("anim.xview", "motion.apart_on_the_way"), since="0.2.392", changed="0.2.735",
+   workspaces=("offshore", "product", "education"))
 # task 0480e: ready-made groups of steps in the + (0480 pick B)
 fn(id="animation.ready_made", order=2280, task_ws=('animator', 'video'), short="Ready-made steps", title="Ready-made steps: take apart, explode, turn around, fly "
    "through the cameras in one click", family="animation", panel="FRESING_PT_animation", button="fresing.anim_ready",

@@ -2,7 +2,7 @@
 
 Since task 0583a the jobs themselves are planned by `tools/ci_layout.py` (pytest files, real-app tests, pieces of the
 PC check / Heavy / test tour and the Windows parts u / i / p / b packed into jobs of ~12 minutes by their recorded
-times). This file keeps the test-file lists (`test_files`, `demo_files`, SKIPS_ON_GITHUB, `load_times`) and decides
+times). This file keeps the test-file lists (`test_files`, `demo_files`, `load_times`) and decides
 WHICH tests a lane or catch-up run needs; the planner then packs them the same way as the full run.
 
     python tools/ci_groups.py --lane <file> …   # what a lane run of these files would run
@@ -48,24 +48,31 @@ TIMES = os.path.join(ROOT, "tools", "ci_times.json")
 DEMO_MARK = "demo_made"                            # a test file that opens the shared made demo imports this module
 NEW_FILE_SECS = 30.0
 SELFTEST = "packaged self-test"
-# Task 0248: test files that skip one test on GitHub's runners by design (each pytest group allows ONE skip,
-# ``ci_pytest_summary.py --max-skipped 1``): Blender's meshopt bridge is not there; a crane class without a chart at
-# its working pose. Never two of them in one group (a new test file shifted the split and put both in group 2).
-SKIPS_ON_GITHUB = {"tests/test_web3d_keys.py", "tests/test_lifting_reach_independent.py",
-                   "tests/test_web3d_film_blender.py",    # task 0279: no browser on the Linux runners
-                   "tests/test_flex_avoid_independent.py",   # task 0298: one xfail (the summary counts it as a skip)
-                   "tests/test_web3d_lead_blender.py",       # task 0310: no browser on GitHub's Linux (found by 0322)
-                   "tests/test_web_tools.py",                # no node on GitHub's Linux (task 0368 met it beside 0298's)
-                   "tests/test_compat_projects.py",          # task 0352: no kept test project yet (found by 0354)
-                   "tests/test_weld_symbols_independent.py"}  # task 0766: one skip ("bounds is not called late"), always
 
 
-def load_times(path: str = TIMES) -> dict:
+SECS_MARK = re.compile(r"(?m)^SECS = (\d+(?:\.\d+)?)[ \t]*(?:#.*)?$")
+MOST_SECS = 3600.0        # a file that states more, or 0, states nothing (a slip of the finger made 297 jobs)
+
+
+def load_times(path: str = TIMES, root: str = ROOT) -> dict:
+    """tools/ci_times.json; a test file not recorded yet counts with the seconds it states itself (``SECS = 40`` at its top,
+    task 1022: in its own file, so two tasks never write the same line)."""
     try:
         with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
+            times = json.load(fh)
     except (OSError, ValueError):
         return {}
+    for f in without_time(times, root):
+        with open(os.path.join(root, f), encoding="utf-8") as fh:
+            said = SECS_MARK.findall(fh.read())        # the last one: a docstring may show how it is written
+        if said and 0 < float(said[-1]) <= MOST_SECS:
+            times.setdefault("pytest_files", {})[f] = float(said[-1])
+    return times
+
+
+def without_time(times: dict, root: str = ROOT) -> list[str]:
+    """The test files ``times`` has no seconds for."""
+    return [f for f in test_files(root) if f not in times.get("pytest_files", {})]
 
 
 def test_files(root: str = ROOT) -> list[str]:

@@ -38,7 +38,7 @@ def base(addon, tmp_path_factory):
     """The tour's crane, made once and saved with no notes: every test opens a copy of it."""
     d = tmp_path_factory.mktemp("base")
     ts = tour.SETS["crane"]
-    sc = tour._fresh(ts.models, str(d))
+    sc = tour._fresh(ts.models, str(d), ts.quality)
     ts.build(tour.Build(sc, str(d), "0835h"))
     animation.clear_keys(sc)
     p = str(d / "crane.blend")

@@ -1,0 +1,282 @@
+{
+ "label": "Timber crane",
+ "rows": [
+  {
+   "choice": "Where it stands",
+   "options": [
+    {
+     "name": "Behind the cab",
+     "at": 0,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "At the rear",
+     "at": 1,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Size",
+   "options": [
+    {
+     "name": "12 tm",
+     "at": 2,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "17 tm",
+     "at": 3,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Extensions",
+   "options": [
+    {
+     "name": "1",
+     "at": 4,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "2",
+     "at": 5,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "3",
+     "at": 6,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "On the boom",
+   "options": [
+    {
+     "name": "Timber grab",
+     "at": 7,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Clamshell",
+     "at": 8,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Grab with five claws",
+     "at": 9,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Hook",
+     "at": 10,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Magnet",
+     "at": 11,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Worked from",
+   "options": [
+    {
+     "name": "High seat",
+     "at": 2,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Cabin on the column",
+     "at": 12,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "High stand",
+     "at": 13,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Remote control",
+     "at": 14,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Hoses",
+   "options": [
+    {
+     "name": "Inside the booms",
+     "at": 5,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Along the booms",
+     "at": 15,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Legs for the road",
+   "options": [
+    {
+     "name": "Swing up",
+     "at": 2,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Do not swing up",
+     "at": 16,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Stands",
+   "options": [
+    {
+     "name": "Folded for the road",
+     "at": 2,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Lying over the bed",
+     "at": 5,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "At work",
+     "at": 7,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Support legs",
+   "options": [
+    {
+     "name": "As it stands",
+     "at": 2,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "In, swung up",
+     "at": 2,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Out, above the road",
+     "at": 17,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Down on plates",
+     "at": 18,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: turned from the rear, + to the right (behind the cab up to 105\u00b0)",
+   "options": [
+    {
+     "name": "-180",
+     "at": 19,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "0",
+     "at": 20,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "180",
+     "at": 21,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: reach",
+   "options": [
+    {
+     "name": "2",
+     "at": 22,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "13",
+     "at": 23,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "24",
+     "at": 23,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: hook above the road",
+   "options": [
+    {
+     "name": "0",
+     "at": 24,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "9",
+     "at": 25,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "18",
+     "at": 25,
+     "why": "",
+     "usual": false
+    }
+   ]
+  }
+ ],
+ "count": 26
+}

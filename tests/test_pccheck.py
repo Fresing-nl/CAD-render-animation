@@ -471,6 +471,38 @@ def test_heavy_with_an_own_model_adds_the_own_heavy_lines():
     assert not any(runner.is_own(ln) for ln in lines if ln.id.startswith("heavy."))
 
 
+def test_heavy_times_work_without_reloading_the_previous_project(blender, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from fresing_render.pccheck import runner
+
+    clock = [1000.]
+    monkeypatch.setattr(runner, "time", SimpleNamespace(time=lambda: clock[0]))
+
+    def fresh(ctx, step, quality):
+        clock[0] += 4.
+        ctx.loaded = (ctx.result.id, step)
+        ctx.models[ctx.result.id] = (step, quality)
+
+    def crane(ctx):
+        ctx.loaded = ("", "")
+
+    def work(ctx):
+        ctx.scene_of("heavy.import")
+        clock[0] += 3. if ctx.result.id == "heavy.slow" else .25
+
+    monkeypatch.setattr(runner.Context, "fresh", fresh)
+    lines = [core.Line("heavy." + name, name, "next", ("heavy",), fn, requires=deps)
+             for name, fn, deps in (("import", lambda ctx: ctx.fresh("machine", "normal"), ()),
+                                    ("first", work, ("heavy.import",)), ("crane", crane, ()),
+                                    ("work", work, ("heavy.import",)), ("slow", work, ("heavy.import",)))]
+    run = runner.run("heavy", str(tmp_path), open_report=False, lines=lines)
+    assert all(r.status == OK for r in run.results)
+    assert run.seconds == 11.5      # both imports are still in the whole run
+    assert [r.seconds for r in run.results] == [4., .25, 0., .25, 3.]
+    core.compare(run, _history(_run([_res("heavy.slow", seconds=.25)], mode="heavy")))
+    assert "slower" in run.results[-1].flags
+
+
 def test_a_heavy_line_with_a_project_of_its_own_says_so():
     """The machine in a crane project left its crane in every Heavy line after it: 76 materials instead of 15, and the
     EEVEE line ran out of its time on GitHub (task 0878a)."""

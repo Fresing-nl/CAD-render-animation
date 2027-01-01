@@ -458,6 +458,9 @@ class Workshop:
         for o in self.openings:
             if o.wall == wid and _is_num(o.at) and o.at > at:
                 o.wall, o.at = new.id, o.at - at
+        if self.cranes:                                    # task 0626b: a jib on it, a semi-gantry's beam
+            from . import workshop_stands
+            workshop_stands.wall_split(self, wid, new.id, at)
         self.sync_rooms()
         return nid
 
@@ -631,6 +634,27 @@ def to_data(ws: Workshop) -> dict:
         data["yards"] = [dict(y) if isinstance(y, dict) else y for y in ws.yards]
     data.update({k: v for k, v in ws.more.items() if k not in data})
     return data
+
+
+def duplicate(ws: Workshop) -> Workshop:
+    """What ``from_data(to_data(ws))`` gives for a workshop that was read or stored before, without reading every setting
+    again (task 0820c: 200 halls are 2,500 things)."""
+    def twin(obj):
+        new = copy.copy(obj)
+        for k, v in vars(new).items():
+            if isinstance(v, (list, tuple)):
+                setattr(new, k, tuple(v) if k == "nodes" else list(v))
+        new.more = dict(obj.more)
+        return new
+    new = copy.copy(ws)
+    new.nodes = {str(k): (float(p[0]), float(p[1])) for k, p in ws.nodes.items()}
+    for name in ("walls", "rooms", "openings", "columns"):
+        setattr(new, name, [twin(o) for o in getattr(ws, name)])
+    for name in ("mezzanines", "cranes", "markings"):
+        setattr(new, name, list(getattr(ws, name)))
+    new.yards = [dict(y) if isinstance(y, dict) else y for y in ws.yards] if isinstance(ws.yards, list) else []
+    new.more = dict(ws.more)
+    return new
 
 
 def _num(v, what: str, none: bool = False):
@@ -1246,7 +1270,7 @@ class _Seg:
 class _Shape:
     """A room as built: its settings, its outline and what lies round it."""
     __slots__ = ("room", "r", "keys", "hedges", "spurs", "poly", "area", "holes", "inside", "under", "made", "_frame",
-                 "topo")
+                 "topo", "box")
     # room = the settings as the workshop holds them; r = the same, or a copy building can work with (``_clean``);
     # spurs = the half-edges of walls that end inside the room; inside = the room it stands in; under = it stands
     # under another room's roof
@@ -1465,20 +1489,24 @@ class _Topo:
             sh.keys = [k for k, _h in loop]
             sh.hedges = [h for _k, h in loop]
             sh.poly = [P[k] for k in sh.keys]
+            sh.box = (min(p[0] for p in sh.poly), min(p[1] for p in sh.poly),
+                      max(p[0] for p in sh.poly), max(p[1] for p in sh.poly))
             sh.area, sh.holes, sh.inside, sh.made, sh._frame, sh.topo, sh.room = area, [], None, False, None, self, None
             shapes.append(sh)
         # each face takes the settings of the room it shares the most corners with
         real = [frozenset(k for k in sh.keys if not isinstance(k, tuple)) for sh in shapes]
-        pairs = []
+        pairs, nodes_of, rooms_at = [], {}, {}       # (only rooms that share a corner: a town has thousands, 0863c)
+        for ri, r in enumerate(ws.rooms):
+            try:
+                nodes_of[ri] = set(r.nodes)
+            except TypeError:
+                continue
+            for k in nodes_of[ri]:
+                rooms_at.setdefault(k, []).append(ri)
         for fi, rs in enumerate(real):
-            for ri, r in enumerate(ws.rooms):
-                try:
-                    rn = set(r.nodes)
-                except TypeError:
-                    continue
-                both = len(rs & rn)
-                if both:
-                    pairs.append((-both / len(rs | rn), ri, fi))
+            for ri in {ri for k in rs for ri in rooms_at.get(k, ())}:
+                rn = nodes_of[ri]
+                pairs.append((-len(rs & rn) / len(rs | rn), ri, fi))
         pairs.sort()
         taken = set()
         for _score, ri, fi in pairs:
@@ -1497,7 +1525,10 @@ class _Topo:
                 sh.room, sh.made = r, True
         for sh in shapes:
             sh.r = _clean(sh.room)
-        shapes.sort(key=lambda sh: ws.rooms.index(sh.room) if not sh.made else len(ws.rooms))
+        place = {}
+        for ri, r in enumerate(ws.rooms):
+            place.setdefault(id(r), ri)
+        shapes.sort(key=lambda sh: place[id(sh.room)] if not sh.made else len(ws.rooms))
         self.shapes = shapes
         self.shape_of = {sh.r.id: sh for sh in shapes}
         self.side = side = {}             # (piece, forward) -> the room on the left of that direction
@@ -1516,7 +1547,8 @@ class _Topo:
             y = (s.ay + s.by) / 2 + s.dx * sg * 1e-3
             encl = None
             for sh in shapes:
-                if _point_in(sh.poly, x, y) and (encl is None or sh.area < encl.area):
+                x0, y0, x1, y1 = sh.box
+                if x0 <= x <= x1 and y0 <= y <= y1 and _point_in(sh.poly, x, y) and (encl is None or sh.area < encl.area):
                     encl = sh
             if encl is None:
                 continue
@@ -2789,12 +2821,12 @@ def _build_lamps(T: _Topo, sh: _Shape, pts: list) -> Part:
 # openings: the frame and the still leaf
 # ----------------------------------------------------------------------------------------------------------------------
 
-def opening_spec(ws: Workshop, oid: str, topo: "_Topo | None" = None) -> dict:
+def opening_spec(ws: Workshop, oid: str, topo: "_Topo | None" = None, o: Opening | None = None) -> dict:
     """Where an opening is, for whatever hangs a door in it: its ``centre`` on the wall's centre line at floor
     level (``level`` = that floor's height, task 0630a: a door's root stands at z = level), the direction ``along`` the wall, ``inner`` (the unit normal to the side the leaf and its gear are on),
     width / height / sill / kind / open, the wall's ``thickness`` and ``hinges`` (floor points, one per leaf)."""
     T = topo or _Topo(ws)
-    o = ws.opening(oid)
+    o = o or ws.opening(oid)                         # (``o``: a caller that holds it – no search through the site's)
     if _wrong(o) or o.kind not in OPENINGS:
         raise WorkshopError("This opening has a setting that does not hold what it should – see the checks.")
     mine = T.of_wall.get(o.wall, ())
@@ -2822,7 +2854,7 @@ def opening_spec(ws: Workshop, oid: str, topo: "_Topo | None" = None) -> dict:
 
 def _build_opening(T: _Topo, o: Opening):
     """One opening's frame part and its still leaf (None for a window: its glass is in the frame part)."""
-    sp = opening_spec(T.ws, o.id, T)
+    sp = opening_spec(T.ws, o.id, T, o)
     frame = Part(f"opening {o.id} frame", "openings")
     leaf = Part(f"opening {o.id} leaf", "openings")
     (cx, cy), (dx, dy), (ix, iy) = sp["centre"], sp["along"], sp["inner"]
@@ -2949,13 +2981,20 @@ def _build_opening(T: _Topo, o: Opening):
 # task 0624: what stands in a workshop besides walls, rooms, openings and columns comes from modules of its own; each
 # gives ``plan(T, detail) -> {name: fn}``, ``changes(T, rooms, **items) -> {name}``, ``check(ws, T) -> [Problem]`` and
 # may give ``ceiling_at(T, shape, v)`` (the lowest thing under a room's roof – the lamps hang under it)
-# 0630a: workshop_site = aprons, yards, levels; 0820a: workshop_outside = canopies, docks, outside steps
-ADDONS = ("workshop_steel", "workshop_mezz", "workshop_marks", "workshop_site", "workshop_outside")
+# 0630a: workshop_site = aprons, yards, levels; 0820a: workshop_outside = canopies, docks, outside steps; 0860c:
+# workshop_wall_fittings = vents, ladders, lamps, bollards, signs … on and beside the outer walls
+ADDONS = ("workshop_steel", "workshop_mezz", "workshop_marks", "workshop_site", "workshop_outside", "workshop_wall_fittings")
+
+
+_ADDONS: dict = {}                                    # task 0820c: every lamp of every room asks
 
 
 def _addons() -> list:
-    import importlib
-    return [importlib.import_module(f"{__package__}.{name}") for name in ADDONS + LOOK_ADDONS]
+    names = ADDONS + LOOK_ADDONS
+    if names not in _ADDONS:
+        import importlib
+        _ADDONS[names] = [importlib.import_module(f"{__package__}.{name}") for name in names]
+    return _ADDONS[names]
 
 
 LOOK_ADDONS = ("workshop_fittings",)                 # task 0820b: what two looks need as real shapes: rails, solar panels
@@ -3216,6 +3255,8 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
             ops.add(o.id)
             out.update(f"trim {sh.r.id}" for sh in T.rooms_at(o.wall)         # task 0820a: its downpipes stand clear
                        if sh.frame.prof is not None or sh.r.gutters != "standard")                  # of the doors
+            from . import workshop_wall_fittings as _small                              # task 0860c: its lamp, its bollards …
+            out |= _small.names(T, o.wall)
     for o in T.ws.openings:
         if o.wall in door_walls or o.id in ops:
             out.update((f"opening {o.id} frame", f"opening {o.id} leaf", f"apron {o.id}"))
@@ -3277,6 +3318,14 @@ def lamp_points(ws: Workshop, rid: str) -> list:
     sh = T.shape_of.get(rid)
     lv = T.room_level.get(rid, 0.0)
     return [(x, y, z + lv) for x, y, z, _top in _lamp_points(T, sh)] if sh is not None else []
+
+
+def lamps_of(ws: Workshop) -> dict:
+    """{room id: ``lamp_points`` of it} of every room as built that has lamps (task 0820c: 200 halls asked one by one
+    were worked out 200 times)."""
+    T = _Topo(ws)
+    return {rid: [(x, y, z + T.room_level.get(rid, 0.0)) for x, y, z, _top in _lamp_points(T, sh)]
+            for rid, sh in T.shape_of.items() if sh.room.lamps != "none"}
 
 
 def column_points(ws: Workshop, rid: str) -> list:

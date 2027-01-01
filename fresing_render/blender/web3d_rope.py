@@ -1,12 +1,15 @@
 """The reeved hoist rope (task 0232, ``lifting_rope.py``) for the web 3D page (task 0613c): read from Blender.
 
-The rope "FR rope <crane>" is a line whose points three **Hook** modifiers tie to the motion empties of the crane's
-joints (the slew, the hook swing, the hoist); Geometry Nodes sweep a tube along it. ``read`` finds, for each hook, a
+The rope "FR rope <crane>" is a line whose points **Hook** modifiers tie to the motion empties of the crane's
+joints (the slew, the boom and its guides, the hook swing, the hoist); Geometry Nodes sweep a tube along it. ``read`` finds, for each hook, a
 part of the page that rides on the same empty with nothing between that moves by itself – the sheaves are children of
 exactly those empties, the drum's point rides on any part of the superstructure – and writes the points in that
 part's coordinates (``core/web3d_rope.entry``). So the rope follows on the page whatever moves the crane there: lead
 motions, a multi-crane lift, the animation, the Film. A rope one of whose hooks has no part on the page (its
 superstructure hidden) is left out and counted.
+
+Task 1023j: on a rope with moving contacts the hooks carry the wheel centres. Read the centres, lanes,
+signed radii and head directions from the saved geometry nodes, and the winding from its own page node.
 
 Task 0813: a leg of a multi-crane lift (``lifting_multi_gear``) turns between a hook and the load, which move against
 each other: it goes on the page the same way, a line from what hangs in the hook to the lift point.
@@ -133,6 +136,60 @@ def _look(ob) -> tuple:
             c.get("rough", float(mat.roughness)))
 
 
+def _wheels(ob, entry, group, places, nodes):
+    """Read the binding made by lifting_rope._tangents, even in a saved scene without the crane library.
+
+    The three index switches for centres, radii and lanes are in rope order. Several wheels may
+    share one hook. Convert their offsets from the joint to the same part as each hook's points.
+    """
+    mod = ob.modifiers.get("FR rope tangents")
+    if not mod or not mod.show_viewport:
+        return True
+    tree = mod.node_group.nodes
+
+    def source(socket):
+        return socket.links[0].from_node
+
+    switches = [n for n in tree if n.bl_idname == "GeometryNodeIndexSwitch"]
+    centres = next(n for n in switches if n.data_type == "VECTOR" and
+                   source(n.inputs[1]).bl_idname == "FunctionNodeTransformPoint")
+    radii = next(n for n in switches if n.data_type == "FLOAT" and n.inputs[1].is_linked)
+    lanes = next(n for n in switches if n.data_type == "FLOAT" and not n.inputs[1].is_linked)
+    split = next(n for n in tree if n.bl_idname == "ShaderNodeSeparateXYZ")
+    coil = source(split.inputs[0]).inputs["Object"].default_value
+    if coil not in nodes:
+        return False
+
+    def local(node, g, w):
+        target = source(node.inputs["Transform"]).inputs["Object"].default_value
+        m = np.linalg.solve(places[g], np.array(target.matrix_world))
+        return (m @ np.r_[node.inputs[0].default_value[:], w])[:3].round(8).tolist()
+
+    ids = np.empty(len(group), np.int32)
+    ob.data.attributes["fr_wheel"].data.foreach_get("value", ids)
+    # Wheel zero is the drum. After the head, _tangents pads the falls with zeros.
+    end = int(np.flatnonzero(ids)[-1]) + 1
+    wheels = []
+    first = 0
+    for i, count in enumerate(np.bincount(ids[:end])):
+        g = int(group[first])
+        centre = local(source(centres.inputs[i + 1]), g, 1)
+        radius = radii.inputs[i + 1].default_value if i else source(radii.inputs[1]).inputs[0].default_value
+        wheels.append([g, int(count), centre, round(radius, 7), round(lanes.inputs[i + 1].default_value, 7)])
+        first += count
+
+    rotate = next(n for n in tree if n.bl_idname == "ShaderNodeVectorRotate")
+    axis = source(rotate.inputs["Axis"])
+    plumb = next(n for n in tree if n.bl_idname == "ShaderNodeVectorMath" and n.operation == "NORMALIZE"
+                 and n != axis and source(n.inputs[0]).bl_idname == "FunctionNodeTransformDirection")
+    entry["axis"], entry["plumb"] = [local(source(n.inputs[0]), wheels[-1][0], 0) for n in (axis, plumb)]
+    entry["wheels"] = wheels
+    entry["nodes"].append(nodes[coil])
+    # Contacts are recomputed on the page. Keep indices aligned with the falls without storing stale points.
+    entry["p"][:3 * end] = [0] * (3 * end)
+    return True
+
+
 def read(job) -> list:
     """``ST.ropes`` for the page of ``job`` (a ``web3d.Job`` whose parts are placed, at the pose the file holds)."""
     from . import lifting_multi_gear
@@ -143,6 +200,7 @@ def read(job) -> list:
     bpy.context.view_layer.update()
     pairs = [(ob, node) for ob, node in job._nodes if not job._drawn.kind(ob)]
     obs = [ob for ob, _n in pairs]
+    nodes = dict(pairs)
     lines = [(ob, *line(ob)) for ob in found]
     riders = _riders(obs, {m.object for _ob, _w, _g, hooks in lines for m in hooks}
                      | {e for lg in legs for e in lg.on})
@@ -154,8 +212,12 @@ def read(job) -> list:
             continue
         r, sides = _tube(ob)
         color, metal, rough = _look(ob)
-        out.append(core.entry(world, group, [pairs[a][1] for a in at],
-                              [np.array(obs[a].matrix_world, np.float64) for a in at], r, sides, color, metal, rough))
+        places = [np.array(obs[a].matrix_world, np.float64) for a in at]
+        entry = core.entry(world, group, [pairs[a][1] for a in at], places, r, sides, color, metal, rough)
+        if _wheels(ob, entry, group, places, nodes):
+            out.append(entry)
+        else:
+            left.append(ob.name)
     job.result["ropes"] = len(out)          # the hoist ropes first, a multi-crane lift's slings after them
     for lg in legs:
         at = [_best(obs, riders.get(e, ()), lg.points[lg.group == k], job) for k, e in enumerate(lg.on)]

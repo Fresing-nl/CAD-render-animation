@@ -449,13 +449,21 @@ def lie(tmp_path, answers, files=None, jobs=None, key="k", **more):
         def any(self):
             self.rfile.read(int(self.headers.get("Content-Length") or 0))
             path, out = self.path, {}
-            if path == "/missing":
+            if path == "/hello":
+                out = {"user": "anna"}
+            elif path == "/missing":
                 out = []
             elif "/file/" in path:
                 out = files[unquote(path.split("/file/")[1].split("?")[0])]
             elif self.command == "GET" and not path.endswith("/log"):
                 rows = [{"name": n, "size": len(d), "sha": hashlib.sha256(d).hexdigest()} for n, d in files.items()]
-                out = {"over": True, "epoch": "e", "jobs": answers, "files": rows if path.endswith("since=0") else []}
+                films = {n.split("/")[1]: {"folder": n.split("/")[2], "first": 1, "last": RF.N}
+                         for n in files if n.endswith("/fingerprint.txt")}
+                out = {"over": True, "epoch": "e", "jobs": answers, "films": films,
+                       "files": rows if path.endswith("since=0") else []}
+                for jid, film in films.items():
+                    if answers[jid].get("output") == f"out/{jid}/{film['folder']}":
+                        film["last"] = 1
             data = out if isinstance(out, bytes) else json.dumps(out).encode()
             self.send_response(200)
             self.send_header("Content-Length", str(len(data)))
@@ -536,7 +544,8 @@ def test_one_missing_file_fails_its_own_job_only(farm, state, tmp_path):
     shutil.copy(os.path.join(q, "p é.blend"), two)
     gone = str(tmp_path / "gone.png")
     with open(two + ".outside.json", "w") as fh:
-        json.dump({"home": q, "files": [{"said": gone, "full": gone, "files": [gone]}], "cache": [], "refuse": ""}, fh)
+        json.dump({"home": q, "files": [{"said": gone, "full": gone, "files": [gone], "uses": ["*"]}],
+                   "cache": [], "refuse": "", "inputs": {"starts": {}, "frames": {}, "baked": "", "mp4": []}}, fh)
     with open(os.path.join(q, "queue.json"), encoding="utf-8") as fh:
         data = json.load(fh)
     data["jobs"][1]["blend"] = two
@@ -762,11 +771,12 @@ def there(app, tmp_path, blend):
     run, said, full, k = tmp_path / "run", {}, {}, 0
     for row in rows["files"]:
         k += 1
-        for one in row["files"]:
-            to = run / "files" / str(k) / P.safe_name(os.path.basename(one))
+        named, names = P.safe_row(row["full"], row["files"])
+        for one, name in zip(row["files"], names):
+            to = run / "files" / str(k) / name
             to.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(one, to)
-        said[row["said"]] = f"files/{k}/{P.safe_tiled(row['full'])}"
+        said[row["said"]] = f"files/{k}/{named}"
         full.setdefault(P.pc_path(row["full"], rows["home"]), said[row["said"]])
     (run / "projects").mkdir(parents=True)
     shutil.copy(blend, run / "projects" / "p.blend")

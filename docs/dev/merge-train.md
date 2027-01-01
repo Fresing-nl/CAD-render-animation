@@ -52,8 +52,10 @@ App "Fresing merge train"). A session queues and ends its turn. The order:
    NEW TRAIN") until `main`'s run is green – the fix goes in by the claim path below.
    **It tries again by itself (task 0835j):** `main` moved while it took the claim or landed → once more in the same
    step; a step that still got nowhere (GitHub not reached, an error) starts the next one itself, at most 5 in a row.
-   **A piece GitHub stopped at its 15 minutes** is named (with the test it was in) and run once more; stopped again, the
-   tasks wait again in front, not halved (their next train stopped so too: then it halves). **The same test failed on
+   **A piece that ran out of time** (GitHub's limit, or `OUT OF TIME` in a rest piece – task 1022, `github-runs.md`) is named
+   and run again, twice; still stopped, **nobody is sent away and the train is not halved**: the tasks wait again in front.
+   Three trains in a row stopped so: always in the same test with the same task on board → that task is looked at; else
+   "NO NEW TRAIN" until a person looks at GitHub's machines. A real red beside it is judged as always. **The same test failed on
    trains with no task in common** → the log says **"looks like main or the test, not the tasks"** and the tasks wait
    again in front; failed with them again: trains with no task in common failed on it since the last landing =
    **"NO NEW TRAIN"** until `main` has new code (the fix by the claim path) or a step by hand (below); else they are
@@ -78,8 +80,12 @@ App "Fresing merge train"). A session queues and ends its turn. The order:
    every merge of `main` on the branch: a row of either side that is gone stops them; **taken out on purpose** (two
    wordings of one question) → run the same command with `--as-merged` and say why in the report. A new list of this kind = a line in `LISTS`
    (+ `.gitattributes` for a row-by-row one), never a hand edit at every merge.
+   **Too many jobs (task 1004):** before it starts a run the train asks its merged tree how many jobs a full run has
+   (`tools/ci_layout.py --fits`); too many = it builds itself again with half the tasks, the others wait in front (a line "3 of 6
+   tasks taken" in the log). One task alone always rides; the way out then is `tools/ci_layout.py`.
    **No limit to raise any more:** the number of jobs is judged by a rule (`ci_precheck.layout_too_big`: three full runs
-   beside a claim must still fit GitHub's slots with one extra round, 178 jobs today; ~155 planned), guide questions by
+   beside a claim must still fit GitHub's slots with one extra round, 178 jobs today; ~155 planned – every branch's precheck
+   says how many are left), guide questions by
    a share of the guide's sections, a tour set's build by its own recorded seconds – a **new tour set adds its line to
    `tests/data/tour_set_seconds.json`**.
 6. **Sent back** (a line under "Left the train"; `python3 tools/merge_train.py --queued` shows it): the owner or the

@@ -9,13 +9,11 @@ The **file state** is the scene, the file's object count and ``logic``'s tree ge
 (raised at every load, undo / redo, import, place, remove, copy, joint attach, and at an object's move or new object
 while a part tree is kept). Nothing here is saved in the project: everything is worked out again from the scene.
 Since task 0875a also: every update that says an object came, went, was re-parented or hidden (``changed``, called by
-``handlers._on_depsgraph``) – and the count, which walks every object, is asked once per redraw instead of 16 times
-(``drawing``). When unsure, the answer is worked out again – a stale answer is never kept on purpose: a kept object that Blender has
+``handlers._on_depsgraph``). During panel draws the count itself is kept until the scene, tree or collections change
+(task 0951). Outside a draw, a script can ask before Blender sends an update, so count afresh. A kept object that Blender has
 freed is noticed (``ReferenceError``) and the answer is made again.
 """
 from __future__ import annotations
-
-import time
 
 import bpy
 
@@ -23,8 +21,7 @@ from . import build, logic
 
 _C: dict = {"key": None}
 STATS = {"made": 0, "kept": 0, "counted": 0}    # tests: answers worked out / taken from the keeping, objects counted
-COUNT_S = 0.02                        # s: the panels of one redraw are drawn right after each other
-_N: dict = {"n": 0, "at": -1.0, "changed": -1}
+_N: dict = {"key": None, "n": 0}
 _CHANGED = [0]                        # + 1 at every update that says an object came, went, moved in the tree or was hidden
 _DRAWING = [0]
 
@@ -48,29 +45,20 @@ class drawing:
         _DRAWING[0] -= self.on
 
 
-def _count() -> int:
-    """The file's object count (1.1 ms at 25k, about 4 ms at 100k: Blender walks its list)."""
-    if _DRAWING[0]:
-        now = time.perf_counter()
-        if _N["changed"] == _CHANGED[0] and now - _N["at"] < COUNT_S:
-            return _N["n"]
-    STATS["counted"] += 1
-    n = len(bpy.data.objects)
-    if _DRAWING[0]:
-        _N.update(n=n, at=now, changed=_CHANGED[0])
-    return n
-
-
 def state_key(scene) -> tuple:
-    """The file state the answers belong to (cheap: the file's object count and two numbers)."""
-    return (scene.session_uid, _count(), logic._TREE["gen"], _CHANGED[0])     # (two scenes may share a name: a linked one)
+    """Blender walks the object list to count it. In a panel, reuse that count across unchanged redraws."""
+    key = (scene.session_uid, logic._TREE["gen"], _CHANGED[0])
+    if not _DRAWING[0] or _N["key"] != key:
+        STATS["counted"] += 1
+        _N.update(key=key, n=len(bpy.data.objects))
+    return (key[0], _N["n"], key[1], key[2])
 
 
 def drop() -> None:
     """Forget everything kept (load, undo, import, model update – and tests)."""
     _C.clear()
     _C["key"] = None
-    _N["at"] = -1.0
+    _N["key"] = None
 
 
 def _slot(scene) -> dict:
@@ -107,7 +95,8 @@ def model_roots(scene=None) -> list:
 def part_count(scene=None) -> int:
     """The number of parts (what the 2 Structure header says), kept per file state."""
     scene = scene or bpy.context.scene
-    return _kept("parts", scene, lambda: sum(1 for _ in build.iter_parts(scene)))
+    from . import parts_list
+    return _kept("parts", scene, lambda: parts_list.placement_count(scene))
 
 
 def film_camera(scene):

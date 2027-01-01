@@ -21,7 +21,7 @@ from test_web_player import NODE, browser_test, model, probe
 
 HULL = W.Hull(length=40.0, hb=6.0)
 LOOK = {"cell": 0.4, "damp": [6.0, 70.0], "milky": [0.1, 0.3, 0.3], "lane": [0.02, 0.08, 0.09],
-        "k": {"LACE_FROM": [0.36, 0.64], "STREAK": 0.45, "PATCH": 0.55, "CAPS_GONE": [0.08, 0.4],
+        "k": {"ARM_LEVEL": [0.68, 0.45], "ARM_EDGE": [0.03, 0.09], "ARM_WHITE": 0.75, "LACE_FROM": [0.36, 0.64], "STREAK": 0.45, "PATCH": 0.55, "CAPS_GONE": [0.08, 0.4],
               "FAR": [700.0, 3500.0, 0.45], "CALM_RIPPLES": 0.92, "CALM_GLOSS": 0.55, "CALM_TILES": 0.9,
               "FOAM": [0.8, 0.82, 0.83]}}
 

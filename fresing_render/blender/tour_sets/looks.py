@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _camera, _check, _shot, _studio, stop, tour_set
 
 
-@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.685", order=20)
+@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.755", order=20)
 def build_materials(b: Build):
     from .. import logic
     sc, s = b.scene, b.s
@@ -45,6 +45,7 @@ def build_materials(b: Build):
     cov = next(g for g in s.groups if g.name.startswith("Covers"))
     for k, v in ADJUST.items():
         setattr(cov, "adj_" + k, v)
+    s.round_edges = True                          # task 0855b: as in a new project
 
 
 ADJUST = {"shine": -0.5, "dirt": 0.6, "coat": 0.8}
@@ -163,6 +164,27 @@ stop("group_parts", LOOK, "looks", "A paint group shows its parts",
      order=40)
 
 
+def _check_true_colours(scene):
+    """Task 0855a: a new project's colours – and the tick there and back."""
+    from ...core import view_colours as V
+    s, vs = scene.fresing, scene.view_settings
+    _check(s.true_colours, "this new project did not start with the new colours")
+    seen = []
+    for on in (False, True):
+        s.true_colours = on
+        seen.append(vs.view_transform)
+    _check(seen == [V.AGX[0], V.NEUTRAL[0]], f"the tick shows {seen}")
+    return f"pictures go through {seen[1]}"
+
+
+stop("true_colours", LOOK, "looks", "Paint in its own colour",
+     "5 Scene & Render > Light, under Exposure: 'Use the new colours' is ticked, as in every new project. Render image: "
+     "the yellow of boom and pedestal is a strong traffic yellow, the covers a full blue. Untick it: the colours of "
+     "before, paler, as an older project keeps them. Tick it again.",
+     where="5 Scene & Render > Light > Use the new colours", check=_check_true_colours, since="0.2.730",
+     shot="Ready-made materials and Wear", order=45)
+
+
 LOOK_WORDS = "frame RAL 5010, cylinders chrome"
 
 
@@ -187,3 +209,27 @@ stop("look_words", LOOK, "looks", "Describe the looks",
      "looks. Press it: boom and pedestal turn blue, the cylinder chrome; Ctrl+Z takes it back.",
      where="3 Looks > Describe the looks", check=_check_look_words, setup=_set_up_look_words,
      shot="Ready-made materials and Wear", since="0.2.614", order=50)
+
+
+def _check_round_edges(scene):
+    """Task 0855b: Final puts the rounded edges into the looks, Draft and the end of a picture take them out."""
+    import bpy
+
+    from .. import round_edges
+    _check(scene.fresing.round_edges, "Rounded edges is off")
+    try:
+        n = round_edges.for_quality(scene, "final")
+        _check(n >= 5, f"only {n} looks got rounded edges in Final")
+        _check(round_edges.for_quality(scene, "draft") == 0, "Draft has rounded edges")
+    finally:
+        round_edges.off()
+    _check(not any(round_edges.MARK in m for m in bpy.data.materials), "a look kept the picture's nodes")
+    return f"{n} looks with rounded edges in Final, none in Draft"
+
+
+stop("round_edges", LOOK, "looks", "Edges that catch the light",
+     "5 Scene & Render > Image size & render: under Quality the tick Rounded edges is on. Render the picture in Final: "
+     "a thin line of light runs along the sharp edges of the yellow boom, the base and the blue cover. Take the tick "
+     "off and render again: the edges are knife sharp, as before. The view itself does not change.",
+     where="5 Scene & Render > Image size & render > Rounded edges", check=_check_round_edges,
+     shot="Ready-made materials and Wear", since="0.2.755", order=60)

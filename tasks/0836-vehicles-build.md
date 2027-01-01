@@ -329,7 +329,7 @@ working lamps in the scene · pictures again for his OK · `changes/0836f1.md`, 
 
 # 0836g – In the app: choose, random, change
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for `tasks/0883/TRUCK-API.md` (0883a: number fields and several things at once, which this page must draw); merges after 0887b or 0883c, whichever is first · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, pictures approved by the owner (28 Dec), queued for the merge train · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
 
 1. **Placing:** Add vehicle opens a page: first the type (truck, van, trailer, car, machine), then **a picture of every design of that type side by side** (owner, 23 Dec: "multiple of each type of vehicle to choose from which one to add to the project"); pick one, set its choices with a live picture, or press **Random**; then click where it goes. It stands on the ground, leaning with the slope (0797).
 2. **Changing later:** select it → **Change…** opens the same page with its choices. Place, direction and lamps' state stay. **Another at random** changes it in place. Locks hold what must stay ("keep the colour"). Several selected at once: change them all, or each its own.
@@ -338,6 +338,65 @@ working lamps in the scene · pictures again for his OK · `changes/0836f1.md`, 
 5. 500 vehicles: placing, shuffling and opening the project, with times; also in a model of 25,000 parts.
 6. Every step one undo. Client view: look only.
 7. **For 0883m (25 Dec):** the page draws every field by its sort (choice, number, several at once), knows no type by name, and leaves room for groups; 0883m adds the truck groups and "Save as mine…" for every type.
+
+**Report** (28 Dec 2026; pictures in `tasks/0836/g/`, the owner's OK 28 Dec: "Looks good")
+
+**What there is now** – 5 Scene & Render > Vehicles:
+- **Add vehicle…** opens a window: the type, a picture of every design of that type, its choices, paint, dirt and lamps, a live picture,
+  **Random** with locks. Then a click puts it down: on the ground, leaning with a slope, beside a road on its lane; R turns it. Dragged afterwards like a prop, on its wheels.
+- **Change…** (the same window), **Another at random**, **Lamps**, **Remove** – for one or for several at once; place and direction stay.
+- **Many at once…**: along a road, queue at a gate, parking bays, on the real quay; number and seed; **Shuffle**. One changed by hand stays as it is at a Shuffle.
+- The quay's simple vehicles of 0815 become new ones only by a button. Every step one undo. Client view: look only.
+- For 0883m and later types: `tasks/0836/PAGE.md` (the page draws every field by its sort and knows no type by name).
+
+**What can be chosen today:** six trucks (0883c …), three vans (0887b: large, medium, electric) and the twenty semi-trailers. The three vans of the first round (city, large old, old) stay off
+until the owner's OK (0887b2 / 0887d); cars and machines appear by themselves when their designs land.
+
+**New since the first report (25 Dec):**
+- **The first time a truck's cab or a van's body is used, its shape is worked out**: 10 – 60 s, once per PC. At first the app stood still for 30 – 40 s; now helper programs do it beside the app, the bar at
+  the bottom shows how far it is, Esc stops it (`core/vehicles/ahead.py`, `blender/vehicle_ahead.py`).
+- **Among many, vehicles share shapes**: a van one of four bodies per design, trucks and trailers one of 120 per wish; paint, dirt and plate are each vehicle's own.
+- **With 0884c:** a truck with its trailer hung on is a machine on its axles. A path saw it twice ("Select one machine") – mended, with a test that failed before. Its paint, dirt and lamps can be
+  changed, its shape not (said in words); Delete in the view removes it.
+
+**Measured** (4-core web machine, no graphics card; trucks, vans and semi-trailers mixed, their shapes already made on that PC):
+
+| | in an empty scene | beside 25,000 objects |
+| --- | --- | --- |
+| 500 placed | 20 s | 44 – 49 s |
+| 500 shuffled | 14 – 16 s | **57 – 72 s** |
+| one put down | 0.8 s | 2.6 s |
+| one of the 500 changed | 0.9 s | 2.9 s |
+| project saved / opened | 0.8 / 2.3 s | 1.0 / 5.5 s |
+
+Before the shared shapes: 500 placed 64 s, shuffled 120 s (empty scene). The project with 500: 45 MB. The panel draws in 4 ms (8 ms beside 25,000). All 12 van bodies made for the first time: 266 s with three
+helpers on a busy machine. On the owner's PC: not measured.
+
+**Tested:** `test_vehicles_many.py`, `test_vehicle_sets.py`, new `test_vehicle_ahead.py`, `test_vehicle_combos.py`, real app `vehiclespage` (21 checks, with mouse and keys) and `trailers` (18), tour stop
+"road_vehicles", PC-check line `scene.vehicles`, guide section with two pictures.
+**Full run 52353385593 (commit ce7f613b7, with `main` 0.2.702) is green: 176 jobs, 16 min, first attempt.** Four before it on 28 Dec: 52327616822 – one real failure (a path saw the coupled truck twice, mended) and
+a browser timeout on Windows (`heavy.web3d_turn`, seen before); 52333245864 replaced by a newer push; 52334032234 – a coupling test ran out of time, as the default van is now the new large one (the test names
+its van now); 52342739509 – a slow runner and a hung checkout (green on the re-run), and real-app `cameradoors` red in every attempt. That one fails on `main` 0.2.700 too when it runs after more_rows, lesson,
+lessonlay, laywindow and leadstrip: the picture window opens with a tile already chosen. The test now starts at the first tile (Home).
+
+**Changed outside its own files:** a vehicle lamp's light is drawn tiny in the view (no cones over 500 vehicles; the light in a render is the same: at most 5e-6 apart in Cycles, 1.6e-3 in EEVEE);
+the ground drag and X know vehicles; `clash_pool.Pool(master_helps=False)`; a cab's near and light shape are kept in two files.
+
+**Left open:** the first time a new van or truck is **driven or coupled** (0884c), the app stands still while its moving parts are made: 40 – 80 s here, once per PC – the helper programs should do that too; Shuffle of 500 beside 25,000 objects takes about a minute; Random on a van needs 10 s and more for each body this PC has not made yet; no entry in the picker (Assets window) – the button is in the side
+panel; the bays on the quay are 10 m deep, so there only short vehicles stand; no lesson (0836h).
+
+**For the lead – the owner's wish, 28 Dec, not built:** "when placing from the menu a user should be able to select to keep the menu open that way a user can quickly place multiple vehicle without needing to
+reopen the menu constantly, this is also for other menus that a user use to place items from." Suggested as a task of its own, as it touches several windows: a tick "Keep open" on every window things are placed
+from (this page, the parts library, the Assets window …), one way of working for all; the choice is remembered; Esc ends the placing, each thing placed is one undo step.
+
+**Sent back by the train (28 Dec 19:42) and mended:** `main` had got the transporters that drive (0889c) and the lift at sea (0858f). The conflicts in `vehicles.py` and `tests/test_tour.py` were two lines at one
+place; both stay. The two tasks also met without a conflict: a transporter that drives is a vehicle for the page, so Change… made it one that does not drive, and Remove left its row in the list and its table
+behind. Now Change… keeps its bed, wheels and load, another type is refused in words, and Remove takes all of it (`test_vehicle_sets.py::test_a_transporter_that_drives_is_changed_and_removed_as_one`).
+**Full run with `main` 0.2.704: 52367618554 (commit 66e868803) is green** after one re-run of its three red jobs: a checkout that hung before any test; `test_library_keep::test_mine_has_the_two_folders`
+(red at random in 0883b and 0803b too – worth a look by the lead); real-app `lessoni` 39/40 ("nothing of the lesson or the highlight is left", a fixed 1.5 s wait), 40/40 here on this branch and on `main`,
+and opening a project takes the same time on both.
+
+Opus · Medium was right. No subagents; no independent tester: the second AI reviews it after the merge.
 
 # 0836h – Line-up, guide, lessons
 

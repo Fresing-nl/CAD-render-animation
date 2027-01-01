@@ -5,7 +5,8 @@ Steps top to bottom: **1 Ground area** (Size, Make terrain; More: typed size, De
 Remove), **2 Shape** (Hills…, the brushes as a row of icons, Size, Strength; More: Hardness, Spacing, Pen pressure,
 Flatten's typed height, the pad's margin and slope; always Fit the pad to the machine with its state), **3 Ground**
 (the 8 ground kinds as swatches – a click picks one and starts Paint –, Paint / Erase; More: the picked kind and the
-ragged edge; task 0632: the swatch's Look – Pick… a photo ground in the Assets window, App look), **4 View** (3D · Map · Camera), then the built steps in ``STEPS`` (task 0628c: **5 Plants and rocks** – the layers as a list, Add ▾ the kinds or a prop from the picker, Remove; the picked layer's Density, Size, Shuffle, Show in the view, More: Grows like and the view's two ticks; the Plants brush Paint / Erase with Size and Strength –; task 0629c: **6 Roads**, ``ui_maker_roads``; task 0631c: **7 Water**, ``ui_maker_water``; task 0630b: **8 Buildings**, ``ui_maker_site``; task 0895c: **9 Car parks**, ``ui_maker_car_park``, also without a terrain) and greyed lines for what comes later. Steps 2–4 only
+ragged edge; task 0632: the swatch's Look – Pick… a photo ground in the Assets window, App look), **4 View** (3D · Map · Camera), then the built steps in ``STEPS`` (task 0628c: **5 Plants and rocks** – the layers as a list, Add ▾ the kinds or a prop from the picker, Remove; the picked layer's Density, Size, Shuffle, Show in the view, More: Grows like and the view's two ticks; the Plants brush Paint / Erase with Size and Strength –; task 0629c: **6 Roads**, ``ui_maker_roads``; task 0631c: **7 Water**, ``ui_maker_water``; task 0630b: **8 Buildings**, ``ui_maker_site``; task 0895c: **9 Car parks**, ``ui_maker_car_park``, and task 0904c: **10 Railway tracks**, ``ui_maker_rails``, both also without a terrain; task 0847d: **11 Bumps and ruts**, ``terrain_marks``; task 0860h: **12 Surfaces, quays, fences**, ``ui_maker_area``, which also
+draws **Generate a yard, quay or field…** above step 1) and greyed lines for what comes later. Steps 2–4 only
 with a terrain. Lengths through ``core/units.py``. The panel stays still: a state that comes and goes sits on a row
 that is always drawn (CLAUDE.md 6).
 """
@@ -18,13 +19,16 @@ from ..core import units
 from . import ops_maker_terrain as OPS
 
 LATER = (("Plants and rocks", "OUTLINER_OB_FORCE_FIELD"), ("Roads", "IPO_LINEAR"), ("Water", "MOD_OCEAN"),
-         ("Buildings", "HOME"), ("Car parks", "AUTO"))
+         ("Buildings", "HOME"), ("Car parks", "AUTO"), ("Railway tracks", "TRACKING"),
+         ("Bumps and ruts", "RNDCURVE"), ("Surfaces, quays, fences", "MESH_PLANE"))
 # the steps that are built (title in LATER -> its page's module and function): drawn as a box of their own, in
 # LATER's order and numbering, with a terrain; the rest stay greyed "a later update" lines (task 0631c: Water)
 STEPS = {"Plants and rocks": ("ui_maker_outdoor", "draw_plants_step"),
          "Roads": ("ui_maker_roads", "draw"), "Water": ("ui_maker_water", "draw"),
-         "Buildings": ("ui_maker_site", "draw"), "Car parks": ("ui_maker_car_park", "draw")}
-NO_TERRAIN = ("Car parks",)         # task 0895c: works on the floor and on the user's own model too
+         "Buildings": ("ui_maker_site", "draw"), "Car parks": ("ui_maker_car_park", "draw"),
+         "Railway tracks": ("ui_maker_rails", "draw"), "Bumps and ruts": ("terrain_marks", "draw"),
+         "Surfaces, quays, fences": ("ui_maker_area", "draw")}
+NO_TERRAIN = ("Car parks", "Railway tracks")         # tasks 0895c, 0904c: work on the floor and on the user's own model too
 _ICONS = {"pc": None}
 
 
@@ -74,6 +78,8 @@ def swatch(rgb) -> dict:
 
 
 def free_icons() -> None:
+    from . import ops_maker_scatter
+    ops_maker_scatter.free_pictures()
     if _ICONS["pc"] is not None:
         from bpy.utils import previews
         try:
@@ -121,6 +127,8 @@ def draw_area(col, context, t, more: bool) -> None:
         row.operator("fresing.terrain_make", text="Make it again (replaces it)", icon="FILE_REFRESH")
     from . import ops_maker_coast
     ops_maker_coast.draw_buttons(col, context)    # task 0873a: a beach instead of a flat ground
+    from . import ui_real_place                   # task 0863c: a real place instead, on a page of its own
+    ui_real_place.draw_line(col, context)
     if more and t is not None:
         row = col.row(align=True)
         row.operator("fresing.terrain_grow", icon="FULLSCREEN_ENTER")
@@ -263,6 +271,9 @@ def draw_plants(col, context, t, more: bool) -> None:
         _hint(col, context, "Add a layer of trees, bushes, rocks or grass, then paint where it grows with the Plants "
                             "brush. Nothing stands until you paint.")
     sc = MS.live(scene)
+    r = col.row(align=True)                       # task 0818d: the region of the world – always drawn
+    r.operator("fresing.plants_region_list", text=f"Region: {P.region_words(MS.region(scene))}", icon="WORLD_DATA")
+    r.operator("fresing.plants_region_place", text="From a place…")
     lst = col.column(align=True)
     for row in rows:
         r = lst.row(align=True)
@@ -291,6 +302,12 @@ def draw_plants(col, context, t, more: bool) -> None:
         c.active = bool(rows)
         c.prop(o, "plants_full_view")
         c.prop(o, "plants_cull_view")
+        lines = P.mix_lines(scene)
+        if lines:
+            c = col.column(align=True)
+            c.label(text=f"Grows in this region ({P.picked_layer(scene).name}):")
+            for name, share in lines:
+                c.label(text=f"    {name} · {share} %")
     # the Plants brush
     running = P.running()
     r = col.row(align=True)
@@ -343,8 +360,14 @@ def draw(layout, context) -> None:
     scene = context.scene
     if scene is None:
         return
+    from . import ui_real_place
+    if ui_real_place.is_open(scene):              # task 0863c
+        ui_real_place.draw(layout, context)
+        return
     more = scene.fresing.maker.mode == "MORE"
     t = OPS.terrain(scene)
+    from . import ui_maker_area
+    ui_maker_area.generate(layout, context)       # task 0860h: Generate a yard, quay or field…
     draw_area(layout.box().column(), context, t, more)
     if t is None:
         box = layout.box().column()
@@ -358,5 +381,7 @@ def draw(layout, context) -> None:
         draw_steps(layout, context, more)
         return
     draw_later(layout.box().column(), context)
-    from . import ui_maker_car_park
-    ui_maker_car_park.draw(layout.box().column(), context, 5 + [q[0] for q in LATER].index("Car parks"), more)
+    import importlib
+    for title in NO_TERRAIN:
+        module, fn = STEPS[title]
+        getattr(importlib.import_module(f"{__package__}.{module}"), fn)(layout.box().column(), context, 5 + [q[0] for q in LATER].index(title), more)

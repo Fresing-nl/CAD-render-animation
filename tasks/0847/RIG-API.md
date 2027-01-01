@@ -40,6 +40,8 @@ Parts are named by their part ID (`build.PROP_UID`). `python3` check of the form
 | `travel` | [down, up] in metres; left out = a quarter of the tyre's radius each way |
 | `knuckle` | what steers and goes up and down but does not roll (upright, brake caliper) |
 | roles | `lower_arm`, `upper_arm`, `arm`, `damper_low`, `damper_high`, `spring`, `tie_rod`; axle: `beam.parts`, `beam.springs` (leaf springs: ride along), `beam.track_rod` |
+| `beam.hung` | (0896b) what is pinned to the frame and goes with a rigid axle: a list of `{"parts", "at", "to", "name", "on", "bends"}` – `at` = its pin, `to` = its point on the axle, `on` = the number of the axle the pin rides on (else the frame), `bends` = a spring (left out of the clash check). Each becomes a joint that follows both wheels' travel |
+| `plate` | (0896b) the fifth wheel: `{"parts", "at", "most"}`, turns about Y; a drive with a trailer lays it against the trailer |
 | `points` | needed: wishbone `lca_in_f/_in_r/_out`, `uca_in_f/_in_r/_out` · strut `lca_…` + `strut_top` · trailing `arm_pivot` (+ `arm_axis`). Extra: `kingpin` + `kingpin_top` (a point and one above it), `spring_low/_top` (damper's two ends), `tie_in`, `tie_out` |
 
 A plain vehicle needs only `wheel` (and `steered`): without a knuckle the wheel steers about its own middle.
@@ -119,8 +121,21 @@ thing; a kind of its own calls `vehicle_ride.ride(k, b, item, ob, track, f0)` af
   (`insert(0, …)`), never after. `core/vehicle_roll.rolled(place, plan, key, values, r)` = one wheel's angle per picture from the vehicle frame's places.
   `vehicle_drive.vehicle_of(scene, thing)` = the vehicle a thing *is*; `drive.MEASURES` / `MODELS` make it drive with its own axles.
   `vehicle_rig.AFTER_SET_UP.append(fn)`, `fn(scene, rig, had)` = called when a vehicle was set up.
-- Ground: every mesh `ground_drag.Ground` sees, and the terrain's `terrain.height` as drawn. A finer terrain (0847d's
-  `height_fine`) goes in at `vehicle_ride.fine`.
+- **A cab on springs of its own (0886):** `"cab": {"parts", "links", "kind": AIR | COIL | RUBBER, "at" (middle of its springs), "pivot", "up": [down, up] m, "nod", "lean",
+  "tilt" rad, "hatch": {"parts", "at", "far"}, "mirrors": {"L" | "R": {"parts", "at", "on": <the door's part>}}}`; missing = the cab is part of the body. Joints, all moved by
+  themselves: `cab.up` > `cab.nod` > `cab.lean` > `cab.tilt` (carries the cab) > `cab.hatch`, `cab.mirror.L` / `.R`; the steering wheel rides on `cab.tilt`. `"ride"` gets `cab_firm`
+  and `idle`. `vehicle_cab.bake(k)` keys them after ALL steps, from the thing's final keys, only for a thing in `k.rides`; a step on one of the first three takes the cab over.
+  Ready move: `vehicle_cab.tilt_moves(scene, rig, up)` = [(joint, value, seconds, starts at)], `vehicle_cab.in_the_way(scene, rig)` = names.
+- Ground: every mesh `ground_drag.Ground` sees, props too (a speed bump), and the terrain through `vehicle_terrain.feel` (0847d).
+
+**The terrain** (0847d; `core/terrain_marks.py`, `blender/vehicle_terrain.py`). `terrain_marks.height(t, x, y)` = the terrain + its potholes and
+ruts + its kinds' own unevenness; `marks` = holes and ruts only (m, 0 or below, ridges above). `vehicle_terrain.write(scene)` draws the fine
+ground under every drive of a made vehicle (called by the ride); `add_holes`, `add_ruts`, `fill` = one change each. `grip(ground, x, y, z)` =
+share of a dry road's grip. `ford(t, xy, z)` = (depth m, place) of the water wheels at those heights go through – 0862d starts here.
+
+**A road** (`core/road_way.py`, `blender/drive_road.py`). A drive's `extra["road"]` = the route: `{"road", "dir", "from", "turns", "to", "made"}`.
+`road_way.walk(t, route)` → `Way` (dense line, `exits` to choose); `drive_road.add(scene, ob, route)` = a drive on it. A lane that changes a
+drive's points itself lets the route go (`drive_road.own` compares them with `made`).
 
 ## 5. Coupling (0847b)
 
@@ -130,7 +145,7 @@ thing; a kind of its own calls `vehicle_ride.ride(k, b, item, ob, track, f0)` af
 **Crab (0847b).** `"crab": rad` = the largest crab angle, only when every axle steers (`V.crab_most`; else 0). Then the plan has a second leader
 `"crab"`, and per steered wheel a joint `<wheel>.crab` on `<wheel>.steer`, about the same king pin; the upright and the wheel ride on it. The body's way slants by
 the angle: `V.roll_step(spec, steer, ds, crab)`. One of the two alone is exact. Both at once: the wheel's angle is the sum, `V.crab_slip` says how far off
-its way it stands (a few degrees). `drive_car.from_rig` takes `crab` too; a drive has to key `"crab"` beside `"steer"` itself.
+its way it stands (a few degrees). `drive_car.from_rig` takes `crab` too; a drive keys `"crab"` beside `"steer"` (0847f, `vehicle_drive._steering`) wherever its track slides (`Track.v`).
 
 **Speeds (0847b).** `"speeds": {"top", "back", "acc", "dec"}` in m/s and m/s²; missing = the preset of its class (`vehicle_presets.speeds_of`).
 `drive_car.from_rig` applies them. They change no joint (no "Set it up again").
@@ -140,6 +155,8 @@ SITE = all, with crab. `vehicle_presets.set_mode` makes the joints again: a join
 
 **Presets (0847b).** `core/vehicle_presets.py`: `.frvehicle` files; `blender/vehicle_presets.py`: `presets()`, `look`, `use`, `save`, `ready` (a crane). A file in
 `fresing_render/data/vehicles/` is in the list by itself; 0836's vehicles carry their own text and need none.
+
+**Trailers (0884c).** Three more fields, all optional: `"turns_about"`, `"dolly"`, `"legs"`, and `"hitch"` has a `"kind"` too: `tasks/0884/COMBO-API.md`.
 
 ## 6. What keeps it
 

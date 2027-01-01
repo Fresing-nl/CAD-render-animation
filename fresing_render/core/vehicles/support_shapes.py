@@ -300,7 +300,7 @@ def _tower(p, mat, rng) -> list:
         one = max(.05, room)
     base += room - n * one                                            # what is left over goes into the foot
     r = sq * .085
-    post = "tread"
+    post = "support_tread"
     out = [rbox("TOWER FOOT", "support_grey", (foot[0], .20, base - .02), (0, q * (foot[1] / 2 - .10), base / 2 + .01), .012, 1) for q in (1, -1)]
     out += [rbox("TOWER FOOT", "support_grey", (.18, foot[1] - .4, base - .06), (q * (foot[0] / 2 - .12), 0, base / 2 + .01), .008, 1) for q in (1, -1)]
     out.append(rbox("TIMBER", "timber", (foot[0] + .06, foot[1] + .06, .02), (0, 0, .01), .004, 0))
@@ -549,7 +549,7 @@ def _stairs(p, mat, rng) -> list:
                 b = ends[0] * (1 - f) + ends[1] * f
                 out.append(tube("STAIR POST", m, [(b[0] + .02, y, b[2] - .05), (b[0] + .02, y, b[2] + 1.0)], .02, 8))
     for k in range(n):
-        out.append(rbox("STAIR TREAD", "tread", (.25, wide - .014, .03), ((k + .5) * run, 0, H - (k + 1) * rise + rise * .5), .003, 0))
+        out.append(rbox("STAIR TREAD", "support_tread", (.25, wide - .014, .03), ((k + .5) * run, 0, H - (k + 1) * rise + rise * .5), .003, 0))
     return out
 
 

@@ -43,13 +43,25 @@ def test_every_name_in_the_table_is_there():
             assert all(F.module("axles", i) for i in w.axles) and all(V.design(i) for i in w.trailer), u.id
             for name, t in w.things.items():
                 assert not {i.lstrip("-") for i in t} - set(f[name].ids()), (u.id, name)
-            own = f | {x.id: x for x in F._of_body(w.body)} | {x.id: x for m in F.modules("crane") for x in F._of_crane(m.id)}
-            for name, t in w.choose.items():
-                g = own[name]
-                if g.sort == "number":
-                    assert g.lo <= t[0] <= t[1] <= g.hi, (u.id, name)
-                else:
-                    assert not set(t if isinstance(t, dict) else (t,)) - set(g.ids()), (u.id, name)
+            # Check shared field names (place, size) against each crane this way actually uses.
+            cranes = w.choose.get("crane", {})
+            models = [i for i in (cranes if isinstance(cranes, dict) else (cranes,)) if i != "none"]
+            for model in models or [None]:
+                own = f | {x.id: x for x in F._of_body(w.body)}
+                if model:
+                    own.update({x.id: x for x in F._of_crane(model)})
+                for name, t in w.choose.items():
+                    g = own[name]
+                    if g.sort == "number":
+                        assert g.lo <= t[0] <= t[1] <= g.hi, (u.id, name)
+                    else:
+                        assert not set(t if isinstance(t, dict) else (t,)) - set(g.ids()), (u.id, name)
+
+
+def test_steel_truck_has_its_loader_behind_the_cab():
+    sp, = trucks(1, {"use": "steel", "body": "long_goods", "crane": "loader"}, first=7)
+    assert (sp["body"], sp["crane"], sp["crane_at"]) == ("long_goods", "loader", "behind_cab")
+    assert not V.problems(sp)
 
 
 def test_about_25_uses_and_every_place_has_some():
@@ -63,6 +75,14 @@ def test_a_version_never_changes():
     assert str(U.VERSION) in kept, "a new version of the table: python tests/test_truck_uses.py --record"
     for v, want in kept.items():
         assert digest(int(v)) == want, f"version {v} of the table draws other trucks than it did: give what is new the number VERSION + 1 (tasks/0883/USES.md)"
+
+
+def test_a_short_frame_only_from_version_five():
+    # The 6.45 m suction excavator first fits the 8x4 on its short frame.
+    for version, length in ((3, None), (4, None), (5, 6.45)):
+        sp = trucks(1, {"version": version}, first=1869)[0]
+        assert (sp["body"], sp["axles"], sp["body_length"]) == ("suction_dig", "8x4", length)
+        assert not V.problems(sp)
 
 
 def test_a_later_version_leaves_the_older_one_alone(monkeypatch):
@@ -153,7 +173,7 @@ def test_a_fleet_has_one_paint_and_different_set_ups():
 
 def test_a_port_and_a_site_look_like_it():
     share = lambda place, uses: sum(sp["use"] in uses for sp in trucks(300, {"place": place})) / 300    # noqa: E731
-    assert share("port", ("container",)) > .35 and share("site", ("sand", "builder", "machines", "roadworks")) > .6
+    assert share("port", ("container",)) > .35 and share("site", ("sand", "builder", "machines", "roadworks", "concrete", "watering", "suction_dig")) > .7
     assert share("town", ("container", "heavy", "wind_parts")) == 0
 
 
@@ -163,3 +183,11 @@ if __name__ == "__main__" and "--record" in sys.argv:
         raise SystemExit(f"version {U.VERSION} is written already; once it is on main it does not change (--again: before that)")
     have[str(U.VERSION)] = digest(U.VERSION)
     json.dump(have, open(KEPT, "w"), indent=0)
+
+
+def test_a_whole_cab_from_version_six():
+    for earlier, now in zip(trucks(12, {"version": 5}), trucks(12, {"version": 6})):
+        assert "cab_set" not in earlier
+        assert now.pop("cab_set") in ("work", "comfort", "show")
+        assert now == earlier
+    assert trucks(1, {"cab_set": "comfort"})[0]["cab_set"] == "comfort"

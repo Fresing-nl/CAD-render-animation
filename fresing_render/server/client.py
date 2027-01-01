@@ -31,6 +31,10 @@ class Refused(RuntimeError):
     """The server answered and said no, or it may not be asked: trying again does not help."""
 
 
+class Damaged(Refused):
+    """One file does not arrive whole: the others can."""
+
+
 class Gone(Refused):
     """The server does not have this run (any more)."""
 
@@ -183,9 +187,15 @@ class Server:
                 r = self._once("GET", f"{urllib.parse.quote(path)}?from={have[0]}", b"", WAIT)
                 if r.status != 200:
                     raise self._no(r)
+                # A complete answer shorter than the listing means the file changed. Retrying
+                # at its new end would receive zero bytes forever. Count it as a damaged copy.
+                if r.length is not None and r.length < size - have[0]:
+                    r.close()
+                    self.close()
+                    return False
                 while data := r.read(1 << 20):
                     if have[0] + len(data) > size:
-                        raise Refused("The server sent more than it said")
+                        raise Damaged("The server sent more than it said")
                     try:
                         with open(to, "ab" if have[0] else "wb") as fh:
                             fh.write(data)
@@ -197,7 +207,9 @@ class Server:
                     raise OSError("the line broke off")
                 if not size:
                     open(to, "wb").close()
-            self._try(do)
+                return True
+            if not self._try(do):
+                continue
             h = hashlib.sha256()
             with open(to, "rb") as fh:
                 while data := fh.read(1 << 20):
@@ -205,4 +217,4 @@ class Server:
             if h.hexdigest() == sha:
                 return
             os.remove(to)
-        raise Refused(f"A file arrived damaged {DAMAGED} times")
+        raise Damaged(f"{os.path.basename(path)} arrived damaged {DAMAGED} times")

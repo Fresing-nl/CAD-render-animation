@@ -67,8 +67,11 @@ def _wiggle(part: str, kind: str, amount: float):
 
 
 def _look_is(scene, look: str) -> bool:
+    """The look was picked – a new project has the Product studio's light already (task 0855a); the button also sets the
+    colour behind the machine, which nothing else does before this step."""
     from ...core import studio
-    return studio.look_matches(look, scene.fresing)
+    s = scene.fresing
+    return studio.look_matches(look, s) and s.is_property_set("background_color")
 
 
 def _cameras(scene) -> int:
@@ -589,7 +592,7 @@ CRANE = lesson(Lesson(
         Step("queue.still", "Render it",
              f"Add a picture of the saved scene '{SCENE}' to the render queue; Start queue renders it.",
              more="The queue renders in the background: you can go on working. Start later renders tonight.",
-             do=_queue, done=lambda sc: len(own_jobs(sc)) > 0,
+             do=_queue, done=lambda sc: any(j.kind == "STILL" and j.shot == SCENE for j in own_jobs(sc)),
              point={"panel": "FRESING_PT_shots", "button": "fresing.queue_add", "text": "Queue this"}),
         Step("motion.lead_motions", "Lead motions: one slider per function",
              "Lead motions on the top bar > Make one… (or Edit lead motions… once there is one): a new one, the boom "

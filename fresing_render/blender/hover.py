@@ -448,14 +448,14 @@ def _moved_on(scene, depsgraph, key, still: bool):
 
 def ray(scene, depsgraph, origin, direction):
     """``scene.ray_cast`` with the same answer, through the boxes when they are up to date. The foam and the wet band of a
-    thing that floats are looked through (task 0840b)."""
+    thing that floats are looked through (task 0840b), and the wet band of one in moving water (task 0862c)."""
     return through_wet(lambda o: _ray(scene, depsgraph, o, direction), origin, direction)
 
 
 def through_wet(cast_from, origin, direction):
     res = cast_from(origin)
     for _k in range(6):
-        if not res[0] or res[4] is None or not res[4].get("fr_float"):
+        if not res[0] or res[4] is None or not (res[4].get("fr_float") or res[4].get("fr_moving_water") == "wet"):
             break
         res = cast_from(Vector(res[1]) + Vector(direction).normalized() * 1e-4)
     return res
@@ -476,6 +476,10 @@ def _ray(scene, depsgraph, origin, direction):
         light = pattern.copy_hit(scene, ob, m)
         if light is not None:                                # task 0798: a light copy, never the original's part
             return hit, loc, normal, -1, light, light.matrix_world.copy()
+        from . import vehicles
+        own = vehicles.met(scene, ob, m)
+        if own is not None:                                  # task 0884c: one of the app's vehicles, never its library shape
+            return hit, loc, normal, -1, own, own.matrix_world.copy()
         return _tie_after(scene, depsgraph, origin, direction, (hit, loc, normal, i, ob, m))
     return hit, loc, normal, i, ob, m
 
@@ -720,10 +724,10 @@ def _name_of(ob, index: int) -> tuple:
     return ob.get(build.PROP_NAME, ob.name), -1
 
 
-def cast(scene, depsgraph, origin, direction):
+def cast(scene, depsgraph, origin, direction, also=None):
     """The ray every axis picker uses: (part object, polygon, location, normal) or (hit object or None, -1, None,
     None) when no part is there. A sticker counts as the part under it (``decals.through``); a weld is looked through
-    (task 0319)."""
+    (task 0319). ``also(object)``: what this picker takes besides a machine's parts (task 0884c: the app's own vehicles)."""
     o, d = Vector(origin), Vector(direction)
     for _k in range(6):                                      # task 0319: a weld's bead and heat zone are looked through
         hit, loc, normal, index, ob, _m = ray(scene, depsgraph, o, d)
@@ -735,9 +739,9 @@ def cast(scene, depsgraph, origin, direction):
         o = Vector(loc) + d.normalized() * 1e-5
     from . import decals
     ob, index, loc, normal = decals.through(ob, index, loc, normal)
-    if ob.get(build.PROP_KIND) != "part":
+    if (ob.get(build.PROP_KIND) != "part" or index < 0) and not (also is not None and also(ob)):
         return ob, -1, None, None
-    return ob, index, loc, normal
+    return ob, max(index, 0), loc, normal                    # (an object that is drawn, not a mesh of its own, has no polygon)
 
 
 def _mesh(me):
@@ -858,12 +862,12 @@ def look(scene, depsgraph, origin, direction, refuse=None) -> Hover:
     return h
 
 
-def look_point(scene, depsgraph, origin, direction, note=None, refuse=None) -> Hover:
+def look_point(scene, depsgraph, origin, direction, note=None, refuse=None, also=None) -> Hover:
     """What a click of a point picker would hit along this ray: the part, its CAD face and the spot.
     ``note(part, name, face, location, normal)`` gives the words ("Sharp spot here"); ``refuse(part, location,
     normal)`` returns why this picker would not take the spot ('' = fine)."""
     t0 = time.perf_counter()
-    ob, index, loc, normal = cast(scene, depsgraph, origin, direction)
+    ob, index, loc, normal = cast(scene, depsgraph, origin, direction, also)
     if index < 0:
         what = "empty space" if ob is None else "the floor, the surroundings or a helper"
         h = Hover(text=f"Not a part ({what})")
@@ -927,25 +931,25 @@ def _region_ray(context, event):
         return None
 
 
-def pick(context, event):
-    """The click: (part, polygon, location, normal) or None – the same ray and part as the highlight."""
+def pick(context, event, also=None):
+    """The click: (part, polygon, location, normal) or None – the same ray and part as the highlight (``also``: as ``start``'s)."""
     ray = _region_ray(context, event)
     if ray is None:
         return None
-    ob, index, loc, normal = cast(context.scene, context.evaluated_depsgraph_get(), ray[1], ray[2])
+    ob, index, loc, normal = cast(context.scene, context.evaluated_depsgraph_get(), ray[1], ray[2], also)
     if index < 0:
         return None
     return ob, index, loc, normal
 
 
-def start(context, op, prompt: str, refuse=None, point: bool = False, note=None) -> None:
+def start(context, op, prompt: str, refuse=None, point: bool = False, note=None, also=None) -> None:
     """A pick starts (in its ``invoke``). ``refuse(part, origin, direction)``: '' or why this picker will not take
     that spot (drawn in red with the reason). ``point=True``: a point picker (see ``look_point``; ``refuse`` then gets
-    ``(part, location, normal)``)."""
+    ``(part, location, normal)``). ``also(object)``: a point picker takes this too, though it is no part of a machine."""
     end(None, context)                                       # one pick at a time
     watch(op)                                                # task 0681: Ctrl+Z ends it (``undo_asked``)
     _S.update(op=op, prompt=prompt, hover=None, mouse=None, area=0, batches={}, status=None, refuse=refuse,
-              point=point, note=note)
+              point=point, note=note, also=also)
     _add_handlers()
     _status(context)
     _boxes_start(context)
@@ -1034,7 +1038,7 @@ def move(context, event) -> Hover | None:
     else:
         if _S.get("point"):
             h = look_point(context.scene, context.evaluated_depsgraph_get(), ray[1], ray[2], _S.get("note"),
-                           _S.get("refuse"))
+                           _S.get("refuse"), _S.get("also"))
         else:
             h = look(context.scene, context.evaluated_depsgraph_get(), ray[1], ray[2], _S.get("refuse"))
         _S["area"] = context.area.as_pointer()
@@ -1059,7 +1063,7 @@ def end(op, context=None) -> None:
     if op is not None and _S.get("op") is not op:
         return
     had = _S.get("op") is not None or _S.get("hover") is not None
-    _S.update(op=None, hover=None, mouse=None, area=0, batches={}, status=None, refuse=None, point=False, note=None)
+    _S.update(op=None, hover=None, mouse=None, area=0, batches={}, status=None, refuse=None, point=False, note=None, also=None)
     _remove_handlers()
     if had:
         _redraw()

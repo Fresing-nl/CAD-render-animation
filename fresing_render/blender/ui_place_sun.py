@@ -57,6 +57,8 @@ def draw(layout, context) -> None:
         col = split_props(body)
         col.prop(w, "real_north", text="North")
         col.prop(w, "real_arrow", text="North arrow")
+    from . import day_weather
+    day_weather.draw(box, context)
     draw_start_scene(box, context, ["weather"])
     # what is wrong comes last: nothing above it moves
     if place_sun.STATE["said"]:

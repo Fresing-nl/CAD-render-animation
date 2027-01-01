@@ -149,12 +149,14 @@ KIND_ITEMS = [("ROTATE", "Rotate", ""), ("SLIDE", "Slide", "")]
 
 
 def _centre_of(objs) -> Vector:
-    tree = logic.Tree()
+    tree = None
     parts = []
     for ob in objs:
         if ob.get(build.PROP_KIND) == "part":
             parts.append(ob)
         else:
+            if tree is None:
+                tree = logic.Tree()
             parts += [d for d in tree.descendants(ob) if d.get(build.PROP_KIND) == "part"]
     mn, mx = build.world_bounds(parts)
     return Vector(((mn + mx) / 2).tolist())
@@ -1215,13 +1217,15 @@ class FRESING_OT_anim_build(bpy.types.Operator):
         info = animation.bake(context.scene, a)
         for w in info["warnings"]:
             self.report({"WARNING"}, w)
+        for w in info["notes"]:
+            self.report({"INFO"}, w)
         kept = context.scene.get(animation.KEPT)
         gone = [w for w in info["warnings"] if w.startswith(animation.LOST_LINE)]   # hunt 10 row 25: said here too
         from . import video                        # task 0851b: the film's one length, cards included
         secs, frames, _cards = video.film_length(a)
         context.scene.fresing.last_message = (f"'{a.name}': {secs:.1f} s, {frames} frames"
                                               + (f" · your own keys of {kept} kept" if kept else "")
-                                              + "".join(f" · {w}" for w in gone))
+                                              + "".join(f" · {w}" for w in [*info["notes"], *gone]))
         if self.play and context.screen is not None and not context.screen.is_animation_playing:
             bpy.ops.screen.animation_play()
         return {"FINISHED"}
@@ -1808,8 +1812,8 @@ class FRESING_OT_queue_add(bpy.types.Operator):
         if properties.kind in ("ANIMATION", "TEST") and when == "LATER":
             return "Adds this job to the list; it starts with the others at the time you set in 7 Render queue"
         return {
-            "STILL": "Adds a picture of the model as the view shows it now, from the active camera, to the queue "
-                     "(in a built animation: the frame you are on). Start queue renders it in the background",
+            "STILL": "Adds the current view with its camera position, lens and paint to the queue. "
+                     "In a built animation it takes the frame you are on. Start queue renders it in the background",
             "SHOT": "Adds a picture of the selected scene to 7 Render queue. Start queue there renders it in the "
                     "background",
             "ALL_SHOTS": "Adds a picture of every saved scene to 7 Render queue. Start queue there renders them in "
@@ -1906,11 +1910,7 @@ class FRESING_OT_queue_add(bpy.types.Operator):
             keep_index = s.shots_index
             # in a built animation: the pose, hiding and camera of the frame shown (bug hunt row 7)
             shot = states.save_shot(scene, name, camera=queue.view_camera(scene))
-            shot[queue.QUEUE_ONLY] = True         # hidden from the scene list
-            shot[queue.SHOT_FRAME] = scene.frame_current  # sea, vessel motion, rain move by frame (0118 row 6)
-            floor_z = queue.animation_floor_z(scene)      # the video's floor under this frame (task 0060)
-            if floor_z is not None:
-                shot[queue.FLOOR_PIN] = floor_z
+            queue.mark_view(scene, shot)
             s.shots_index = keep_index
             queue.add_job(scene, "STILL", shot=name)
         queue.redraw()                               # task 0445: the row shows at once, in every window

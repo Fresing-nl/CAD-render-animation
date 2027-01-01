@@ -27,12 +27,13 @@ import json
 import math
 import time
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
 from . import surroundings as S
 from . import workshop as W
+from . import workshop_things
 
 EXT = ".frsurr"
 FORMAT = 1
@@ -202,7 +203,13 @@ def _place_yard(d, move, turn) -> None:
         d["plane"] = [c - hx * ox - hy * oy, hx, hy]
 
 
-PLACE_HOOKS: dict = {"mezzanines": _place_mezzanine, "markings": _place_marking,      # task 0625b (0624's lists)
+def _place_crane(d, move, turn) -> None:
+    """Task 0626b: a jib or gantry crane with a place of its own goes along."""
+    from . import workshop_stands as STANDS
+    STANDS.move(d, move, turn)
+
+
+PLACE_HOOKS: dict = {"cranes": _place_crane, "mezzanines": _place_mezzanine, "markings": _place_marking,      # task 0625b (0624's lists)
                      "yards": _place_yard}                                            # task 0834d
 
 
@@ -228,7 +235,14 @@ def placed(ws: W.Workshop, to=(0.0, 0.0), turn: float = 0.0, about=None) -> W.Wo
     for name, fn in PLACE_HOOKS.items():
         for item in getattr(out, name, []) or []:
             fn(item, move, turn)
+    for q in _things(out):                               # task 0860d: the loose things ride along
+        workshop_things.move(q, move, turn)
     return out
+
+
+def _things(ws) -> list:
+    got = ws.more.get(workshop_things.KEY) if isinstance(ws.more, dict) else None
+    return got if isinstance(got, list) else []
 
 
 def _door_sides(ws: W.Workshop) -> dict:
@@ -289,6 +303,7 @@ def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) 
         if hit is None:
             out.nodes[nodes[k]] = (x, y)
     walls, shared, rooms, ats = {}, {}, {}, {}
+    was_walls = {w.id: replace(w) for w in add.walls}
     for w in add.walls:
         have = out.wall_between(nodes[w.a], nodes[w.b])
         if have is not None:                      # the same wall twice: one wall (the one there keeps its settings)
@@ -326,7 +341,22 @@ def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) 
                 used.add(d["id"])
             if name == "cranes" and isinstance(d, dict) and isinstance(d.get("room"), str):
                 d["room"] = rooms.get(d["room"], d["room"])         # its runway stays in its own room
+                if isinstance(d.get("wall"), str) and d["wall"]:    # task 0626b: … and a jib on its own wall
+                    w = was_walls.get(d["wall"])
+                    if d["wall"] in shared and w is not None and W._is_num(d.get("at")):
+                        d["at"] = _at_on(W.Opening("", "", d["at"]), w, add.nodes, out.wall(shared[d["wall"]]), out.nodes)
+                    d["wall"] = walls.get(d["wall"]) or shared.get(d["wall"], d["wall"])
             have.append(d)
+    theirs = _things(add)                         # task 0860d: the loose things of both
+    if theirs:
+        mine = _things(out)
+        used = {q.get("id") for q in mine if isinstance(q, dict) and isinstance(q.get("id"), str)}
+        for q in theirs:
+            if isinstance(q, dict) and q.get("id") in used:
+                q["id"] = workshop_things.free_id(used)
+            elif isinstance(q, dict) and isinstance(q.get("id"), str):
+                used.add(q["id"])
+        out.more[workshop_things.KEY] = mine + theirs
     out.sync_rooms()
     now = _door_sides(out)
     for o in out.openings:
@@ -485,6 +515,17 @@ class Saved:
     plan_lines: object = None           # task 0625a: a PDF page's line art, float32 (n, 4) – None for others
 
 
+def _plan_name(name) -> bool:
+    import os
+    return (isinstance(name, str) and "/" not in name and "\\" not in name and "\0" not in name
+            and name.lower().startswith("plan.") and os.path.splitext(name.lower())[1] in PLAN_EXTS)
+
+
+def _check_size(name: str, size: int, limit: int) -> None:
+    if size > limit:
+        raise PresetError(f"'{name}' in this file is larger than a saved workshop may hold.")
+
+
 def write(path: str, ws: W.Workshop, detail: str = "full", plan: dict | None = None, plan_bytes: bytes = b"",
           app: str = "", source: dict | None = None, picture: bool = True, plan_lines=None) -> str:
     """Write ``path`` (``.frsurr``) next to its place and move it over (a reader never sees half a file)."""
@@ -493,10 +534,11 @@ def write(path: str, ws: W.Workshop, detail: str = "full", plan: dict | None = N
     from . import lifting_pictures as LP
     if not path.lower().endswith(EXT):
         path += EXT
-    if plan is not None and plan_bytes:
-        ext = str(plan.get("file", "")).lower()
-        if not ext.startswith("plan.") or os.path.splitext(ext)[1] not in PLAN_EXTS:
+    if plan_bytes:
+        name = plan.get("file") if isinstance(plan, dict) else None
+        if not _plan_name(name):
             raise PresetError("The floor plan can only be kept as a picture or a DXF.")
+        _check_size(name, len(plan_bytes), MAX_PLAN)
     data = {"format": FORMAT, "kind": KIND, "name": ws.name, "saved": time.strftime("%Y-%m-%d %H:%M"),
             "app": app, "detail": detail, "workshop": W.to_data(ws),
             "plan": plan if plan_bytes else None, "source": source or {}}
@@ -506,14 +548,20 @@ def write(path: str, ws: W.Workshop, detail: str = "full", plan: dict | None = N
     os.close(fd)
     try:
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr(JSON_NAME, json.dumps(data, indent=1, ensure_ascii=False, sort_keys=True))
+            raw = json.dumps(data, indent=1, ensure_ascii=False, sort_keys=True).encode("utf-8")
+            _check_size(JSON_NAME, len(raw), MAX_JSON)
+            zf.writestr(JSON_NAME, raw)
             if picture:
-                zf.writestr(PICTURE, LP.png_bytes(top_picture(ws)), compress_type=zipfile.ZIP_STORED)
+                png = LP.png_bytes(top_picture(ws))
+                _check_size(PICTURE, len(png), MAX_PICTURE)
+                zf.writestr(PICTURE, png, compress_type=zipfile.ZIP_STORED)
             if plan_bytes:
                 zf.writestr(plan["file"], plan_bytes, compress_type=zipfile.ZIP_STORED
                             if not plan["file"].lower().endswith(".dxf") else zipfile.ZIP_DEFLATED)
                 if plan_lines is not None and len(plan_lines):
-                    zf.writestr(PLAN_LINES, lines_bytes(plan_lines))
+                    lines = lines_bytes(plan_lines)
+                    _check_size(PLAN_LINES, len(lines), MAX_PLAN)
+                    zf.writestr(PLAN_LINES, lines)
         os.replace(tmp, path)
     except BaseException:
         try:
@@ -534,8 +582,7 @@ def _member(zf: zipfile.ZipFile, name: str, limit: int) -> bytes:
         info = zf.getinfo(name)
     except KeyError:
         return b""
-    if info.file_size > limit:
-        raise PresetError(f"'{name}' in this file is larger than a saved workshop may hold.")
+    _check_size(name, info.file_size, limit)
     with zf.open(info) as f:
         data = f.read(limit + 1)
     if len(data) > limit:
@@ -581,8 +628,7 @@ def read(path: str, with_plan: bool = True) -> Saved:
             plan_bytes = b""
             if plan is not None:
                 pf = plan.get("file")
-                if not isinstance(pf, str) or "/" in pf or "\\" in pf or not pf.lower().startswith("plan.") \
-                        or os.path.splitext(pf.lower())[1] not in PLAN_EXTS:
+                if not _plan_name(pf):
                     plan = None                       # a plan we do not know how to read: left out, said by the caller
                 elif with_plan:
                     plan_bytes = _member(zf, pf, MAX_PLAN)

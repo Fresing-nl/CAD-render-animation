@@ -640,3 +640,24 @@ def test_the_clash_check_finds_a_cable_through_a_part():
     animation.bake(scene, a)
     said = [(r.a, r.b, str(r)) for r in clash.check(scene, store=False).rows]
     assert any("Cable 3" in " ".join(x) and "POWER UNIT" in " ".join(x) for x in said), said
+
+
+def test_cable_depth_between_points_at_a_corner():
+    """Both ends are outside the box. The closest point is off-centre, just either side of the 1 mm limit."""
+    from fresing_render.blender import flex_avoid
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.mesh.primitive_cube_add(size=0.05)
+    cube = flex_avoid.body_of(bpy.context.object)
+
+    def distance(line):
+        return PG._line_distance(cube, np.array(line), grow=0.042, clash_at=0.029, near_at=0.040)
+
+    along = np.array([1., -1., 0.])
+    for gap in (0.02899, 0.02901):
+        at = np.array([1., 1., 0.]) * (0.025 + gap / math.sqrt(2))
+        d = distance([at - 0.1 * along, at + 0.22 * along])
+        assert (d < 0.029) == (gap < 0.029)
+        assert d == pytest.approx(gap, abs=0.00005)
+    # A crossing keeps its depth inside the part, including when a point is repeated.
+    assert distance([(-0.2, 0, 0), (-0.2, 0, 0), (0.1, 0, 0)]) == pytest.approx(-0.025, abs=0.00005)

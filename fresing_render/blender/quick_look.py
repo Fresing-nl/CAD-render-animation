@@ -155,6 +155,7 @@ class Job:
         self.camera = ""                     # the film's camera, once it is built
         self.piece = False
         self.result: dict = {}
+        self.close = None                    # what comes close to the camera (``close_up.Film``)
         self._calmed: list = []              # (area pointer, the shading it had, the one it has meanwhile)
         self._off = None
 
@@ -289,6 +290,8 @@ class Job:
             yield
             yield from self._record(work, t0)
         finally:
+            if self.close is not None:
+                self.close.end()
             for hl, fn in hooks:
                 if fn in hl:
                     hl.remove(fn)
@@ -307,7 +310,7 @@ class Job:
             raise Stopped(WENT_BACK)
 
     def _record(self, work: str, t0: float):
-        from . import animation, callouts, moving_water, queue, video
+        from . import animation, callouts, close_up, moving_water, queue, video
         scene = self.scene
         s = scene.fresing
         a = s.animations.get(self.name)
@@ -336,6 +339,10 @@ class Job:
         fps, size, total = int(a.fps), size_of(a), last - first + 1
         font = video.finishing_for_animation(scene, a).font
         boxes = callouts.PartBoxes(scene) if callouts.any_labels(scene) else None
+        # task 0918: the same things in Close-up as in the film, so by the film's own size
+        whole_size = presets.compute(a.out_format, a.out_resolution, "auto", 300, 0.0, 1920, 1080)
+        self.close = close_up.Film(scene, a, frames, (whole_size.width, whole_size.height), in_view=True,
+                                   fit=(a.shape_fit, a.out_format))
         self._calm()
         while True:                                          # a second time only when he takes the offer: Solid
             pace, labels, drawn, f = Q.Pace(total), {}, [], first
@@ -349,6 +356,7 @@ class Job:
                 self._stop_playing()
                 a = self._anim()
                 t1 = time.perf_counter()
+                self.close.at(f)
                 scene.frame_set(f)
                 moving_water.sync(scene)                     # task 0862b: the water at this frame, worked out to the end
                 pixels = self._draw(size, self.look)
@@ -414,12 +422,13 @@ def _finishing(scene, a, first: int, last: int, frames: int, size, labels: dict 
     piece = (first, last) != (1, frames)
     if piece:
         video.for_piece(fin, first, fps)
-        steps = video.steps_for_piece(steps, first, fps)
     if callouts.any_labels(scene):
         fin.label_px = callouts.C.font_px(size[1], scene.fresing.callout_size)
         if labels is None:
-            track = callouts.track_for_animation(scene, a, frames, fps, size, fin.font)
-            labels = {f - first + 1: v for f, v in track.items() if first <= f <= last} if piece else track
+            labels = callouts.track_for_animation(scene, a, frames, fps, size, fin.font, first=first, last=last)
         fin.label_track = labels
     fin.lift_track = video_lift.track(scene, a, frames, first, last)             # task 0613d
+    from . import make_place
+    if lines := make_place.credit(scene):
+        fin.credit = make_place.note(lines, size[0], size[1])
     return fin, steps

@@ -38,6 +38,16 @@ def _door(v):
                   tube("DOOR HANDLE", "steel", [(.07, .25, 1.05), (.12, .25, 1.05), (.12, .25, 1.25), (.07, .25, 1.25)], .012, 5)])
 
 
+def _landing(v):
+    """The same recessed landing at every exposed door. Wall face at x = 0."""
+    out = [slab("NOOK", "upper", -1.09, -1.05, -.79, .79, .01, 2.39, 0)]
+    out += [slab("NOOK", "upper", -1.05, -.14, -.79, .79, z, z + .04, 0) for z in (.01, 2.35)]
+    out += [slab("NOOK", "upper", -1.05, -.14, y, y + .04, .05, 2.35, 0) for y in (-.79, .75)]
+    out += [tube("LANDING GUARD", "upper", [(-.06, -.77, z), (-.06, .77, z)], .025, 6)
+            for z in (.60, 1.10)]
+    return Model(out)
+
+
 def _container(v):
     return Model(F.container((0, 0, 0), v.long, 2.44, 2.59, v.tone))
 
@@ -85,13 +95,21 @@ def _hoop(v):
     return Model([tube("LADDER SIDE", "rail", [(.12, s * .21, 0), (.12, s * .21, 3)], .02, 4) for s in (-1, 1)] + [tube("LADDER RUNG", "rail", [(.12, -.21, z), (.12, .21, z)], .014, 4) for z in np.arange(.15, 3, .3)])
 
 
+def _person(v):
+    """Somebody of the crew, standing, looking along +x."""
+    from ..ship_bridge import person
+    return Model([] if light() else person(v.pose, int(v.look)))
+
+
 def _tone(first):
     return Field("tone", "Colour", tuple(Option(t, t) for t in (first, *(t for t in TONES if t != first))))
 
 
 MODULES = (
+    Unit("person", "Somebody of the crew", _person, fields=(Field("pose", "Pose", tuple(Option(p, p) for p in ("STANDING", "PANEL", "POINTING", "WALKING"))), Number("look", "Look", 0, 3, 1)), size=lambda v: (.6, .7, 1.8)),
     Unit("rail", "Rail", _rail, fields=(Number("long", "Length", .5, 4, .1), Number("high", "Height", .5, 1.5, .05)), size=lambda v: (v.long, .1, v.high)),
     Unit("window", "Window", _window, fields=(Number("wide", "Width", .2, 4, .05), Number("high", "Height", .2, 3, .05), Field("kind", "Shape", (Option("square", "Square"), Option("round", "Round")))), size=lambda v: (.2, v.wide, v.high)),
+    Unit("door_landing", "Guarded landing", _landing, size=lambda v: (1.09, 1.58, 2.39)),
     Unit("door", "Door", _door, size=lambda v: (.2, 1, 2.2)),
     Unit("container", "Container", _container, fields=(Number("long", "Length", 5, 14, .01), _tone("box")), size=lambda v: (v.long, 2.44, 2.59)),
     Unit("car", "Car", _car, fields=(_tone("box"),), size=lambda v: (4.4, 1.8, 1.45)),

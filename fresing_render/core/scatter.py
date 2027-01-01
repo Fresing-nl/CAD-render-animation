@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import json
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass, field, asdict
 
 import numpy as np
@@ -416,7 +417,8 @@ def density_at(t: T.Terrain, layer: Layer, x, y, plant=None, larger: float = 1.0
     up_min = min(kind.up_min, plant.steep) if plant is not None and plant.steep else kind.up_min
     if up_min > 0:
         d = d * (up_z(t, x, y) >= up_min)
-    d = d * t.keep(x, y, (layer.reach if plant is None else _reach_of(layer, plant)) * larger)
+    d = d * t.keep(x, y, (layer.reach if plant is None else _reach_of(layer, plant)) * larger,
+                   plant.wades if plant is not None else 0.0)
     d = np.clip(d * float(layer.density), 0.0, 1.0)
     if not np.ndim(out):
         return d
@@ -451,6 +453,17 @@ def points(t: T.Terrain, layer: Layer, rect=None, mix: R.Mix | None = None, heig
     if not len(c["x"]):
         return dict(EMPTY)
     asked = _asked(heights, c["x"], c["y"]) if heights is not None else None
+    # Even on ideal ground the painted density is an upper bound. Reject
+    # these cells before asking every nearby stamp about each species.
+    channel = t.channels.get(layer.channel)
+    if channel is None:
+        return dict(EMPTY)
+    possible = c["u"] < t._bilinear(channel, c["x"], c["y"]) * float(layer.density)
+    if not possible.any():
+        return dict(EMPTY)
+    c = {k: v[possible] for k, v in c.items()}
+    if asked is not None:
+        asked = asked[possible]
     if mix is None:
         d = _grown(t, layer, c["x"], c["y"], None, asked)
         which = None
@@ -524,6 +537,26 @@ def _same(a: dict, b: dict) -> bool:
     return len(a["x"]) == len(b["x"]) and all(np.array_equal(a[k], b[k]) for k in _KEYS)
 
 
+# Only the maker called by place_fit postpones its first scatter. Other
+# threads, standalone maps and edits to existing layers keep working as usual.
+_fitting = ContextVar("fitting_place", default=False)
+
+
+def for_fit(make, ready):
+    """Make the layers now, but grow their points after crossings, paths and land."""
+    token = _fitting.set(True)
+    try:
+        pl = make()
+    finally:
+        _fitting.reset(token)
+    sc = Scatter.from_data(pl.scatter.to_data())
+    if pl.scatter.deferred:
+        # The maker has no points yet. Show the final counts in its result.
+        pl.scatter = sc
+        sc._counts = pl.counts
+    return pl, pl.terrain, ready(pl, sc)
+
+
 @dataclass
 class Scatter:
     """The layers of one terrain and their points per tile. ``update(t, tiles)`` works out the given tiles again (the
@@ -538,6 +571,9 @@ class Scatter:
     pending: set = field(default_factory=set)          # tiles near a changed stamp not yet worked out for every layer
     region: str = ""                                   # core/plant_regions.REGIONS; "" = none picked: as 0814 made them
     heights: object = None                             # ``points``' heights – set by who has a height map; never saved
+
+    deferred = False
+    _counts = None
 
     def layer(self, lid: str) -> Layer | None:
         return next((ly for ly in self.layers if ly.id == lid), None)
@@ -662,6 +698,10 @@ class Scatter:
     def update(self, t: T.Terrain, tiles=None, only: str | None = None) -> set:
         """Work the plants of ``tiles`` out again (None: every tile) – plus the tiles near a changed stamp. Returns the
         layer ids whose points changed."""
+        if _fitting.get() and tiles is None and only is None and not self.stamps_seen and not any(self.tiles.values()):
+            self.deferred = True
+            return set()
+        self.deferred = False
         given = None if tiles is None else self._tile_list(tiles)
         self.pending |= self._stamp_tiles(t)
         if given is None:
@@ -678,8 +718,10 @@ class Scatter:
                 continue
             per = self.tiles.setdefault(ly.id, {})
             mix, bare = self.mix_of(ly), self.bare(ly)
+            channel = t.channels.get(ly.channel)
             for tid in ids:
-                p = dict(EMPTY) if bare else points(t, ly, tile_rect(t, *tid), mix, self.heights)
+                empty = bare or channel is None or not channel[t.tile_window(*tid)].any()
+                p = dict(EMPTY) if empty else points(t, ly, tile_rect(t, *tid), mix, self.heights)
                 old = per.get(tid)
                 if old is None and not len(p["x"]):
                     continue
@@ -692,6 +734,10 @@ class Scatter:
                 changed.add(ly.id)
         if changed:
             self.version += 1
+        if self._counts is not None:
+            self._counts["trees"] = sum(self.count(k) for k in ("woods", "conifers", "trees"))
+            self._counts["bushes"] = self.count("scrub")
+            self._counts = None
         return changed
 
     @staticmethod

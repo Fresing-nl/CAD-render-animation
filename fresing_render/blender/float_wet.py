@@ -159,6 +159,7 @@ def _object(scene, ob, cog, role: str, name: str, part):
             if hasattr(ob, a):
                 setattr(ob, a, False)
         me.materials.append(material(role))
+        ob[decals.PROP_OFF] = 0
         decals.hide_with_part(ob, part)
     return ob
 

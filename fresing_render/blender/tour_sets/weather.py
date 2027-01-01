@@ -32,7 +32,7 @@ SHIP = {"house_at": "AFT", "length": 90.0, "helideck": True, "crane_n": "ONE", "
 STORM_AT = 3.2 / 5.0
 
 
-@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.685", order=520)
+@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.756", order=520)
 def build_weather(b: Build):
     """The weather lesson's steps first (``lessons/weather.py``, task 0299: Weather & time on, a preset, Change to
     Thunderstorm at the playhead), then the tour's own scenes."""
@@ -40,6 +40,7 @@ def build_weather(b: Build):
     from ..lessons import weather as wx_lesson
     sc, s = b.scene, b.s
     lesson.run(sc, "weather")
+    s.weather.real_sun = False
     _look("PRODUCT")
     s.env_detail = "SIMPLE"
     s.background = "QUAY"
@@ -94,6 +95,9 @@ def build_weather(b: Build):
     film = _animation(b, SUN_ANIM)
     film.tail = 6.0
     film.start_shot = _shot(b, "Real sun, Rotterdam").name
+    wx_lesson._report(sc)
+    _update()
+    _shot(b, "@day_weather")
     s.weather.real_sun = False
     weather.use_preset(sc, "CLEAR_DAY")
     _update()
@@ -380,3 +384,17 @@ stop("real_sun", LOOK, "weather", "Real sun for a place and date",
      "itself). On the ground beside the crane lies an arrow with an N: press on the N and drag – the sun turns along; "
      "Ctrl+Z puts it back.", where="5 Scene & Render > Background & surroundings > Real sun for this place",
      since="0.2.666", animation=SUN_ANIM, at=0.8, play=False, check=_check_real_sun, auto="clip", order=282)
+
+
+def _check_day_weather(scene):
+    w = scene.fresing.weather
+    _check(w.real_sun and w.visibility == 300 and w.wind_from == 135 and w.wind_ref == "NORTH",
+           "The fog or the wind from the report is missing")
+    return "300 m sight, south-east wind"
+
+
+stop("day_weather", LOOK, "weather", "Weather of that day",
+     "Fog on the quay in Rotterdam. The report gives 300 m of sight and a south-east wind. Under Weather & time "
+     "you can change the values again. No internet connection is needed.",
+     where="5 Scene & Render > Background & surroundings > Real sun for this place",
+     since="0.2.756", check=_check_day_weather, order=283)

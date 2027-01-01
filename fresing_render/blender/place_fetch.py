@@ -35,13 +35,15 @@ import traceback
 import urllib.parse
 import urllib.request
 import uuid
+import zlib
 
 import bpy
 from bpy.app.handlers import persistent
 
-from ..core import geotiff, mapdata, place_store
-from ..core.place_store import KEYS, PlaceStoreError, Square
+from ..core import geotiff, mapdata, place_nl, place_nl_houses, place_prorail, place_store
+from ..core.place_store import EVERY, FAR, KEYS, ROW, PlaceStoreError, Square
 from ..core.repo import REPO_URL
+from . import place_photo
 
 ENV = "FRESING_PLACE_FILE"              # tests: the file with the user's yes
 FILE_NAME = "fresing_place.json"
@@ -56,13 +58,25 @@ RANGE_TOTAL_S = 180.0                   # one part of a height file, all of it
 MAP_TOTAL_S = 900.0
 MAP_MOST = mapdata.FILE_MOST
 RANGE_MOST = 300_000_000                # bytes of one source's parts together
+PAGE_MOST = 40_000_000                  # … of one answer about the Dutch railways
+ROOFS_MOST = 300_000_000                # … of the roofs' pages
+ROOFS_LEAST = 0.99                      # of the buildings the server counts: fewer is not used, a few less is said
 TRIES = 3                               # a busy server is asked three times in all
 BUSY = (429, 502, 503, 504)
 WAITS = (15.0, 30.0)                    # when it does not say how long
 WAIT_MOST = 180.0                       # longer than this is not waited for: the sentence names the time
 FILES = "or take a downloaded file with From files…"
 
-_NAMES = {"map": "map server", "heights": "server for the heights", "cover": "server for the land cover"}
+_NAMES = {"weather": "weather server", "map": "map server", "heights": "server for the heights", "cover": "server for the land cover",
+          "coast_land": "server for the Dutch land heights", "coast_bed": "server for the Dutch sea bed",
+          "nl_land": "server for the Dutch ground heights", "nl_roofs": "server for the Dutch roofs",
+          "nl_photo": "server for the Dutch photo from above",
+          "rail_nl": "server for the Dutch railways",
+          "far_heights": "server for the heights", "far_cover": "server for the land cover", "photo": "server for the satellite photo"}
+# a place is made without these when they fail (``place_store.MAYBE``): what is said then
+_WITHOUT = {**dict.fromkeys(place_store.COAST, "The shore is made without it"),
+            "nl_land": "The ground is made from the 30 m heights", "nl_roofs": "The roofs are a guess",
+            "nl_photo": "The place is made without the photo", "rail_nl": "The railway is the map's"}
 _BIG = threading.Lock()                 # one request at a time, also when a stopped one still hangs
 _JOB: list = [None]
 _PARTS: dict = {}                       # what came whole of the last square: {(square key, source, server): Got}
@@ -130,16 +144,16 @@ def question(sq: Square, want=KEYS) -> dict:
     """What the page shows before anything is sent: ``ask`` = the yes is still needed, ``rows`` = what goes where
     (``place_store.table``), ``never``, ``expect`` = the size line, ``off`` = the sentence when it may not be fetched."""
     pol = policy()
-    known = agreed()
-    return {"ask": pol.use == "ask" and any((k, pol.base(k)) not in known for k in want),
+    known, all_, want = agreed(), want, tuple(dict.fromkeys(ROW.get(k, k) for k in want))
+    return {"ask": any((pol.use == "ask" or k == "weather") and (k, pol.base(k)) not in known for k in want),
             "rows": place_store.table(pol, want), "never": place_store.NEVER_SENT,
-            "expect": place_store.expect(sq, want), "off": _off(pol)}
+            "expect": place_store.expect(sq, all_), "off": _off(pol)}
 
 
 def agree(want=KEYS) -> None:
     """The user's yes to the table shown, kept on this PC for this user."""
     pol = policy()
-    _keep_yes(agreed() | {(k, pol.base(k)) for k in want})
+    _keep_yes(agreed() | {(ROW.get(k, k), pol.base(k)) for k in want})
 
 
 def take_back() -> None:
@@ -273,7 +287,7 @@ class Job:
 
     def __init__(self, scene, sq: Square, want, folder: str, pol, have: str, again: bool, may_ask: bool, on_done=None,
                  own=None):
-        self.square, self.want, self.folder, self.policy = sq, tuple(k for k in KEYS if k in want), folder, pol
+        self.square, self.want, self.folder, self.policy = sq, tuple(k for k in EVERY if k in want), folder, pol
         self.have, self.again, self.on_done = have, again, on_done
         self.may_ask = may_ask                      # the yes, the company's word and the online switch at the start
         self.own = own                              # "From files…": what ``place_store.from_files`` takes; nothing is asked
@@ -391,7 +405,7 @@ class Job:
             self._keep(sq, gots)
             kept.folder, self.kept = self.folder, kept
             return
-        before = {}
+        before, last = {}, {}                       # what is taken as it is; and all of it: kept when a new one does not come
         if self.have:
             self._say("Reading what is there already…", 0.02)
             try:
@@ -402,24 +416,69 @@ class Job:
                     raise Refused(f"{ex}") from None
                 self.have = ""
             else:
-                before = {s["key"]: place_store.Got(s["key"], {f["name"]: d["bytes"][f["name"]] for f in s["files"]}, s)
-                          for s in d["sources"] if not (self.again and s["key"] in self.want)}
+                last = {s["key"]: place_store.Got(s["key"], {f["name"]: d["bytes"][f["name"]] for f in s["files"]}, s)
+                        for s in d["sources"] if place_store.there(sq, s)}
+                before = {k: g for k, g in last.items() if not self._anew(k)}
         gots, known, new = [], None, False
-        weight = {"map": 0.6, "heights": 0.25, "cover": 0.1}
+        weight = {"map": 0.6, "heights": 0.25, "cover": 0.1, "coast_land": 0.15, "coast_bed": 0.1, "nl_land": 0.15,
+                  "nl_roofs": 0.4, "nl_photo": 0.2, "rail_nl": 0.2, "far_heights": 0.12, "far_cover": 0.05, "photo": 0.4}
         whole, at = sum(weight[k] for k in self.want), 0.0
-        for key in KEYS:
+        shore = None                                # is there a shore in the square? the map says it (task 0863c)
+        for key in EVERY:
             self._check()
             if key in before:                       # there already (also one that was not asked for now: it stays)
                 gots.append(before[key])
                 continue
             if key not in self.want:
                 continue
+            if key in place_store.COAST:
+                if shore is None:
+                    known = known or mapdata.read(list(gots[0].files.values()))
+                    shore = place_store.shore(known, sq)
+                if not shore:                       # nothing is asked: that it was looked at is kept
+                    gots.append(place_store.got(key, {}, origin="not asked: no shore in this square"))
+                    new = True
+                    continue
+            if key == "nl_land" and any(g.key == "coast_land" and g.files for g in gots):
+                gots.append(place_store.got(key, {}, origin="not asked: the shore's heights are the same ones"))
+                new = True
+                continue
+            if key == place_store.ROOFS:
+                known = known or mapdata.read(list(gots[0].files.values()))
+                if not known.of("building"):
+                    gots.append(place_store.got(key, {}, origin="not asked: no building in this square"))
+                    new = True
+                    continue
+            if key == place_store.RAIL_NL:          # the same for a railway (task 0906c)
+                known = known or mapdata.read(list(gots[0].files.values()))
+                if not place_store.railway(known, sq):
+                    gots.append(place_store.got(key, {}, origin="not asked: no railway in this square"))
+                    new = True
+                    continue
             part = (sq.key, key, self.policy.base(key))
-            if part in _PARTS and not self.again:   # came whole before another server failed
+            if part in _PARTS and not self._anew(key):   # came whole before another server failed
                 g = _PARTS[part]
             else:
                 share = (at, at + weight[key] / whole * 0.93)
-                g, m = _map(self, share) if key == "map" else (_parts(self, key, share), None)
+                try:
+                    g, m = _map(self, share) if key == "map" else (_WHOLE.get(key, _parts)(self, key, share), None)
+                except Refused as ex:
+                    if key not in place_store.MAYBE + FAR:
+                        raise
+                    # the place can be made without it: said, and asked for again the next time
+                    why = str(ex).split(": try")[0].split(", or take")[0]
+                    old = last.get(key)
+                    self.note = (self.note + " " if self.note else "") + f"{why}. " + (
+                        f"What was there of it stays{'' if key in FAR else ': Get it again tries once more'}." if old is not None else
+                        "The far land's button asks for it again." if key in FAR else
+                        f"{_WITHOUT[key]}: Get what is missing tries once more.")
+                    if old is not None:             # (never less than there was)
+                        gots.append(old)
+                    elif key in place_store.NL:
+                        host = f" ({urllib.parse.urlsplit(self.policy.base(key)).netloc})"
+                        gots.append(place_store.failed(key, why.replace(host, "") if self.policy.own(key) else why))
+                        new = True
+                    continue
                 known = m or known
                 if any(p[0] != sq.key for p in _PARTS):
                     _PARTS.clear()                  # another square: what was kept of the last one goes
@@ -438,6 +497,10 @@ class Job:
             raise _Stopped
         kept.folder = self.folder
         self.kept = kept
+
+    def _anew(self, key: str) -> bool:
+        """Asked again although it is there: all that is wanted, or the ``again`` keys."""
+        return key in (self.want if self.again is True else self.again or ())
 
     def _keep(self, sq, gots) -> None:
         from .. import __version__
@@ -544,7 +607,8 @@ def _once(job, key, url, body, headers, most, first, total, progress) -> tuple:
         hd = {k.lower(): v for k, v in resp.getheaders()}
         said = hd.get("content-length", "")
         said = int(said) if said.isascii() and said.isdigit() and len(said) < 16 and "transfer-encoding" not in hd else None
-        good = resp.status == (206 if "Range" in headers else 200) and "text/html" not in hd.get("content-type", "").lower()
+        success = resp.status == (206 if "Range" in headers else 200) or (key == "weather" and resp.status == 203)
+        good = success and "text/html" not in hd.get("content-type", "").lower()
         limit = most if good else 1 << 16                        # (of anything else only the start is read: which page it is)
         if good and said is not None and said > limit:
             raise Refused(_too_big(job, key))
@@ -616,7 +680,7 @@ def _asked(job, key, url, **more) -> tuple:
         if until > 0:
             job._sleep(until, f"The {_NAMES[key]} asked to wait: {{n}} s")
         st, hd, data = _request(job, key, url, **more)
-        if st not in BUSY:
+        if key == "weather" or st not in BUSY:
             return st, hd, data
         wait = _said_wait(hd)
         if wait is None and key == "map" and st == 429:
@@ -629,6 +693,90 @@ def _asked(job, key, url, **more) -> tuple:
             wait = max(1.0, wait) if wait is not None else WAITS[min(n, len(WAITS) - 1)]
             job._sleep(wait, f"The {_NAMES[key]} is busy: asked again in {{n}} s ({n + 2} of {TRIES})")
     raise Refused(f"{_server(job, key)} is too busy right now: try again in a few minutes, {FILES}")
+
+
+def forecast(job, product, point, cache):
+    """0863h. One MET product. Share the reply across projects on this PC, including its earliest refresh time."""
+    import gzip
+    import hashlib
+    import io
+
+    from ..core import weather_map as met
+
+    base = job.policy.base("weather")
+    url = f"{base}{product}/2.0/complete?lat={point[0]}&lon={point[1]}"
+    path = cache / (hashlib.sha256(url.encode()).hexdigest() + ".json")
+    old = met.read(path) if path.exists() else {}
+    if old.get("until", 0) > time.time():
+        if old.get("error"):
+            raise Refused(old["error"])
+        return old
+    if _LATER.get(base, 0) > time.time():
+        raise Refused("The weather server is busy, so try later or type the weather.")
+    headers = {"Accept-Encoding": "gzip"}
+    modified = old.get("modified", "")
+    if modified and old.get("answer"):
+        try:
+            if email.utils.parsedate_to_datetime(modified).timestamp() <= time.time() and "\n" not in modified and "\r" not in modified:
+                headers["If-Modified-Since"] = modified
+        except (ValueError, TypeError, OSError, OverflowError):
+            pass
+    minimum = 3 * 3600
+    try:
+        status, hd, raw = _asked(job, "weather", url, headers=headers, first=12, total=30)
+    except Refused as exc:
+        if job._late or "does not answer" in str(exc) or "takes too long" in str(exc):
+            message = "The weather server took too long, so try later or type the weather."
+        else:
+            message = "The weather server could not be reached, so try later or type the weather."
+        if url in job.asked:  # an interrupted answer still counts as a request
+            met.write(path, dict(error=message, until=time.time() + minimum))
+        raise Refused(message) from None
+
+    now = time.time()
+    # Use the longer worldwide minimum everywhere, even at the edge of the Nordic model.
+    until = now + minimum
+    if hd.get("expires"):
+        try:
+            until = max(until, email.utils.parsedate_to_datetime(hd["expires"]).timestamp())
+        except (TypeError, ValueError, OSError, OverflowError):
+            pass
+    if age := re.search(r"max-age=(\d{1,10})", hd.get("cache-control", "")):
+        until = max(until, now + int(age[1]))
+    if status in BUSY:
+        _LATER[base] = now + max(60, _said_wait(hd) or 0)
+    if status == 203:
+        print("Fresing Render: the weather service is changing, check for an update.")
+    try:
+        if status == 304 and old.get("answer"):
+            record = dict(old, until=until)
+        elif status in (200, 203):
+            if hd.get("content-encoding", "").lower() == "gzip":
+                with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+                    raw = stream.read((2 << 20) + 1)
+            if len(raw) > 2 << 20:
+                raise ValueError
+            record = dict(answer=json.loads(raw), modified=hd.get("last-modified", ""), until=until, fetched=now)
+            if not isinstance(record["answer"]["properties"]["timeseries"], list):
+                raise ValueError
+        elif status in (204, 404, 422) and product == "oceanforecast":
+            record = dict(error=met.NO_WAVES, until=until)
+        elif status in BUSY:
+            record = dict(error="The weather server is busy, so try later or type the weather.",
+                          until=max(until, _LATER[base]))
+        else:
+            record = dict(error="The weather server refused the request, so type the weather instead.", until=until)
+    except (ValueError, KeyError, TypeError, RecursionError, EOFError, OSError, zlib.error):
+        record = dict(error=met.BROKEN, until=until)
+    # Even malformed JSON numbers must not cause another request before expiry.
+    try:
+        met.write(path, record)
+    except ValueError:
+        record = dict(error=met.BROKEN, until=until)
+        met.write(path, record)
+    if "error" in record:
+        raise Refused(record["error"])
+    return record
 
 
 def _later_words(job, key, seconds: float) -> str:
@@ -694,23 +842,170 @@ def _map(job, share) -> tuple:
     return place_store.map_got(data, m, origin), m
 
 
+def _good(job, key, st, hd, data) -> None:
+    """An answer with something in it, else ``Refused``. A web page is a network that wants a log-in – unless it comes with the
+    server's own "not here" or "a fault"."""
+    if st != 200 and st not in (302, 401, 403, 511):
+        raise Refused(_bad_status(job, key, st))
+    if _is_page(data, hd):
+        raise Refused(_page_words(job, key))
+    if st != 200:
+        raise Refused(_bad_status(job, key, st))
+
+
+def _dutch_land(job, key: str, share) -> place_store.Got:
+    """The Dutch land heights: a few whole answers, one per box of the square (``place_nl.Plan``)."""
+    sq = job.square
+    base, plan = job.policy.base(key), place_store.coast_plan(sq)
+    files, sizes, came = {}, {}, 0
+    todo = [a[len(place_nl.LAND_SOURCE.address):] for a in plan.land_addresses()]
+    for i, query in enumerate(todo):
+        of = f" ({i + 1} of {len(todo)})" if len(todo) > 1 else ""
+        job._say(f"The Dutch land heights{of}…", share[0] + (share[1] - share[0]) * i / len(todo))
+        st, hd, data = _asked(job, key, base + "v1_0" + query, most=max(4_000_000, int(plan.land_mb * 2e6)),
+                              total=RANGE_TOTAL_S)
+        came += len(data)
+        _good(job, key, st, hd, data)
+        ask = plan.land(len(data))
+        _reading(job, key, ask.needs)
+        _reading(job, key, ask.feed, 0, data)
+        if not place_nl.covers(_reading(job, key, ask.raster), plan.boxes[i], plan.land_step):
+            raise Refused(f"{_server(job, key)} gave another piece of ground than the one asked for: try again later, {FILES}")
+        pieces = place_store.Pieces(len(data), [(0, data)])
+        name = f"{key}-{i + 1}.zip"
+        files[name], sizes[name] = pieces.to_bytes(), len(data)
+        job._say(f"The Dutch land heights{of}: {came / 1e6:.1f} MB")
+    origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
+    return place_store.got(key, files, origin=origin, sizes=sizes)
+
+
+def _rail_nl(job, key: str, share) -> place_store.Got:
+    """The Dutch railways: one list per kind of thing (``place_prorail.LAYERS``), each in as many answers as it takes. Without
+    the tracks, their heights and turnouts there is nothing; of the rest is said what did not come."""
+    sq = job.square
+    base, box = job.policy.base(key), place_prorail.box_of(sq.lat, sq.lon, sq.width, sq.depth)
+    files, without, came, most = {}, [], 0, len(place_prorail.LAYERS)
+    for i, layer in enumerate(place_prorail.LAYERS):
+        job._say(f"The Dutch railways: {layer.words}…", share[0] + (share[1] - share[0]) * i / most)
+        if len(without) >= 2:                              # it has a bad day: what is there is enough
+            without.append(layer.words)
+            continue
+        rows = []
+        try:
+            for _ in range(place_prorail.MOST_PAGES):
+                st, hd, data = _asked(job, key, base + place_prorail.question(layer.key, box, len(rows)),
+                                      most=PAGE_MOST, total=RANGE_TOTAL_S)
+                came += len(data)
+                if came > RANGE_MOST:
+                    raise Refused(_too_big(job, key))
+                if _is_page(data, hd):
+                    raise Refused(_page_words(job, key))
+                if st != 200:
+                    raise Refused(_bad_status(job, key, st))
+                try:
+                    more, again = place_prorail.page(layer.key, data)
+                except place_prorail.ProRailError as ex:
+                    raise Refused(f"{_server(job, key)} gave something the app cannot use ({ex}): try again later") from None
+                rows += more
+                if not again:
+                    break
+            else:
+                raise Refused(_too_big(job, key))
+        except Refused:
+            if layer.need:
+                raise
+            without.append(layer.words)
+            continue
+        files[place_prorail.file_name(layer.key)] = place_prorail.pack(rows)
+    origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
+    return place_store.got(key, files, origin=origin, **({"without": without} if without else {}))
+
+
+def _dutch_roofs(job, key: str, share) -> place_store.Got:
+    """The Dutch roofs, page after page: of every answer only the roof faces are kept (``place_nl_houses.pack``)."""
+    base = job.policy.base(key)
+    x0, y0, x1, y1 = place_store.coast_plan(job.square).rect
+    url, roofs, came, seen, ids = base + place_nl_houses.query(x0, y0, x1, y1), {}, 0, set(), set()
+    total, half, odd = 0, False, []
+    while url:
+        of = f"{len(ids):,}" + (f" of {total:,}" if total else "")
+        job._say(f"The true roofs: {of} buildings, {came / 1e6:.1f} MB" if ids else "The true roofs: waiting for the server…",
+                 share[0] + (share[1] - share[0]) * (min(0.95, len(ids) / total) if total else 0.0))
+        seen.add(url)
+        st, hd, data = _asked(job, key, url, most=place_nl_houses.PAGE_MOST, headers={"Accept-Encoding": "gzip"}, total=RANGE_TOTAL_S)
+        came += len(data)
+        if came > ROOFS_MOST:
+            raise Refused(_too_big(job, key))
+        _good(job, key, st, hd, data)
+        try:
+            more, nxt, count, new = place_nl_houses.read(data, odd)
+            if count is not None and total and count != total:
+                odd.append(f"the server first counted {total:,} buildings, then {count:,}")
+            elif count is None and not total and not odd:
+                odd.append("the answer does not say how many buildings there are")
+            total = max(total, count or 0)
+        except place_nl_houses.RoofError as ex:
+            raise Refused(f"The answer of {_low(_server(job, key))} cannot be used ({ex}): try again later, {FILES}") from None
+        fresh = set(new) - ids                             # (a server that sends one page for ever is not asked for ever)
+        ids |= fresh
+        roofs.update((r.id, r) for r in more)
+        url = place_nl_houses.next_page(url, nxt) if nxt and fresh and len(seen) < place_nl_houses.PAGES_MOST else ""
+        if url in seen or not place_store.allowed(url, key, job.policy):
+            url = ""
+        half = bool(nxt) and not url and not (total and len(ids) >= total)      # (it has more, and that cannot be asked)
+    if half or len(ids) < ROOFS_LEAST * total:
+        raise Refused(f"{_server(job, key)} stopped before it was done ({len(ids):,} of "
+                      f"{f'{total:,}' if total else 'more'} buildings): try again later, {FILES}")
+    who = "your organisation's own server" if job.policy.own(key) else base.split("://")[-1] + "collections/pand/items"
+    report = f"The true roofs were asked of {who}: {len(ids):,} buildings, {len(roofs):,} of them with a roof."
+    if len(ids) < total:
+        report += f" It counts {total:,}: {total - len(ids):,} did not come."
+    if odd:
+        report += f" First thing not as expected: {odd[0]}."
+    origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
+    files = {f"{key}-1.json.gz": place_nl_houses.pack(list(roofs.values()))} if roofs else {}
+    return place_store.got(key, files, origin=origin, sizes={n: came for n in files}, report=report)
+
+
+def _dutch_photo(job, key: str, share) -> place_store.Got:
+    """The Dutch photo from above: a JPEG per piece (``place_nl.PhotoPlan``), kept as they come."""
+    base, plan = job.policy.base(key), place_nl.photo_plan(place_store.coast_plan(job.square))
+    files, came, todo = {}, 0, plan.queries()
+    for i, query in enumerate(todo):
+        job._say(f"The photo from above ({i + 1} of {len(todo)}): {came / 1e6:.1f} MB",
+                 share[0] + (share[1] - share[0]) * i / len(todo))
+        st, hd, data = _asked(job, key, base + "v1_0" + query, most=max(2_000_000, plan.size * plan.size * 3),
+                              total=RANGE_TOTAL_S)
+        came += len(data)
+        _good(job, key, st, hd, data)
+        if place_nl.jpeg_size(data) != (plan.size, plan.size) or not place_photo.whole(data):
+            raise Refused(f"The answer of {_low(_server(job, key))} is not the picture that was asked for: try again later, "
+                          f"{FILES}")
+        files[f"{key}-{i + 1:03d}.jpg"] = data
+    origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
+    return place_store.got(key, files, origin=origin)
+
+
 def _parts(job, key: str, share) -> place_store.Got:
-    """The heights or the land cover: of each file only the parts the square needs."""
+    """The heights, the land cover or the Dutch sea bed: of each file only the parts the square needs."""
     sq, base = job.square, job.policy.base(key)
-    what = "heights" if key == "heights" else "land cover"
-    todo = place_store.files_of(sq, key)
+    what = {"heights": "heights", "cover": "land cover", "far_heights": "heights of the far land", "photo": "satellite photo",
+            "far_cover": "land cover of the far land"}.get(key, "Dutch sea bed")
+    bed = place_store.coast_plan(sq) if key == "coast_bed" else None
+    todo = place_store.files_of(sq, key) if bed is None else [(f"{key}.zip", place_nl.BED_SOURCE.address.rsplit("/", 1)[1], None)]
     files, sizes, empty, came = {}, {}, [], 0
     for i, (name, path, corner) in enumerate(todo):
         of = f" ({i + 1} of {len(todo)})" if len(todo) > 1 else ""
         job._say(f"The {what}{of}…", share[0] + (share[1] - share[0]) * i / len(todo))
-        ask, pieces, tag, there = place_store.request(sq, key), place_store.Pieces(), None, True
+        ask = place_store.request(sq, key, corner=corner) if bed is None else bed.bed()
+        pieces, tag, there = place_store.Pieces(), None, True
         while there and (needs := _reading(job, key, ask.needs)):
             for start, n in needs:
                 if came + n > RANGE_MOST:
                     raise Refused(_too_big(job, key))
                 st, hd, data = _asked(job, key, base + path, headers={"Range": f"bytes={start}-{start + n - 1}"},
                                       most=n)
-                if st == 404 and not pieces.parts and (job.policy.own(key) or b"NoSuchKey" in data):
+                if st == 404 and bed is None and not pieces.parts and (job.policy.own(key) or b"NoSuchKey" in data):
                     empty.append(corner)           # open sea: these servers hold no file there
                     there = False
                     break
@@ -734,10 +1029,14 @@ def _parts(job, key: str, share) -> place_store.Got:
         if there:
             _reading(job, key, ask.raster)         # it can be read: only then is it kept
             files[name], sizes[name] = pieces.to_bytes(), pieces.size
-    if not files and job.policy.own(key):
-        raise Refused(f"{_server(job, key)} has no file for this square: ask your IT whether the address is right, {FILES}")
-    origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
+    if not files and job.policy.own(key) and key not in FAR:
+        raise Refused(f"{_server(job, key)} has no file for this square: it lies out at sea, or the address is wrong (ask your IT), {FILES}")
+    origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.row(key).to
     return place_store.got(key, files, origin=origin, sizes=sizes, empty=empty)
+
+
+_WHOLE = {"coast_land": _dutch_land, "nl_land": _dutch_land, "nl_roofs": _dutch_roofs,
+          "nl_photo": _dutch_photo, "rail_nl": _rail_nl}
 
 
 def _reading(job, key, call, *args):
@@ -893,7 +1192,7 @@ def find(scene, sq: Square, want=KEYS) -> str:
     for f in dict.fromkeys(p for p in places if p):
         if not _whole(f, sq):
             continue
-        n = len({s["key"] for s in place_store.read(f)["sources"]} & set(want))
+        n = len({s["key"] for s in place_store.read(f)["sources"] if place_store.there(sq, s)} & set(want))
         if n > most:
             best, most = f, n
         if most == len(set(want)):
@@ -913,14 +1212,14 @@ def busy() -> bool:
 
 def start(scene, sq: Square, want=KEYS, again: bool = False, on_done=None) -> Job:
     """Fetch what is not there yet of a square, in the background. ``Refused`` (one sentence) when it may not: no yes yet
-    (``question``), switched off, one runs already. ``again`` = ask the servers although it is there. ``on_done(job)`` is
+    (``question``), switched off, one runs already. ``again`` = ask the servers although it is there (True, or the sources to ask again). ``on_done(job)`` is
     called in the main thread when the place is kept."""
     if busy():
         raise Refused("A place is being fetched already: wait for it or press Cancel")
     from . import compat
     if why := compat.blocked(scene):
         raise Refused(why)
-    want = tuple(k for k in KEYS if k in want or k == "map")        # without the map there is no place
+    want = tuple(k for k in EVERY if k in want or k == "map")        # without the map there is no place
     have, pol = find(scene, sq, want), policy()
     off, ask = _off(pol), question(sq, want)["ask"]
     if again or not place_store.look(have, sq, want):                # something must be asked for
@@ -948,7 +1247,7 @@ def tick():
     j = _JOB[0]
     if j is None:
         return None
-    if j.running and not j._outcome and j.asked and not _online():
+    if j.running and not j._outcome and (j.asked or j.square is None) and not _online():
         j.cancel("Online access was switched off: the fetch was stopped")
     if j.running and j._outcome:
         end, j._outcome = j._outcome, ""
@@ -972,6 +1271,8 @@ def _done(j: Job) -> bool:
     scene = next((s for s in bpy.data.scenes if s.session_uid == j.scene_uid), None)
     if scene is None:                               # the scene was deleted meanwhile: the folder is there, nothing uses it
         return False
+    if j.square is None:                         # forecast only, never replace the map
+        return True
     _use(scene, j.square, j.folder)
     j.folder = _follow(scene) or j.folder           # saved (under another name) while it was fetched
     if j.kept is not None:
@@ -1035,13 +1336,13 @@ def save_to_library(scene) -> str:
         raise Refused(str(ex)) from None
 
 
-def credits(scene) -> list:
+def credits(scene, photo: bool = False) -> list:
     """The lines a picture, film or page of this scene's place carries ([] = none). The map's line also when the folder is
-    gone: what was made from it is still there."""
+    gone: what was made from it is still there. ``photo``: the photo from above lies on its ground."""
     if not said(scene):
         return []
     try:
-        return place_store.credit_lines(place_store.read(folder(scene))["sources"])
+        return place_store.used_lines(place_store.read(folder(scene))["sources"], photo=photo)
     except PlaceStoreError:
         s = place_store.BY_KEY["map"]
         return [f"{s.credit} ({s.link})"]

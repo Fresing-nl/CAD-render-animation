@@ -16,7 +16,7 @@ import importlib
 import os
 
 GLASS = {"glass": (.52, .58, .55), "clear": (.96, .97, .98), "smoke": (.10, .11, .12), "pane": (.88, .92, .90)}
-PAINTED = ("body", "tarp", "plate", "rubber", "mirror")                # drawn in a way of their own (``blender/vehicles.material``)
+PAINTED = ("body", "tarp", "plate", "rubber", "mirror", "number", "marking")                # drawn in a way of their own (``blender/vehicles.material``)
 PLAIN: dict = {}
 GRAIN: dict = {}
 OWN: dict = {}

@@ -540,6 +540,9 @@ def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "",
     if mat.get("fr_condition_on") and not tweak:      # task 0807b: worn parts use it (blender/condition.py)
         from . import condition
         condition.wire(mat, spec, bool(rkind))
+    if mat.get("fr_wet_on") and not tweak:            # task 0874: parts of a machine that stood in the sea use it
+        from . import wading_look
+        wading_look.wet_wire(mat)
 
     grid = spec.get("grid")
     if grid:
@@ -570,12 +573,20 @@ def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "",
     if mat.get("fr_weather_wrap"):              # wet / snow look (task 0109), innermost: keep it after a rebuild
         from . import weather_look
         weather_look.wrap(mat)
+    if mat.get("fr_water_edge_wrap"):           # wet where the sea was (task 0864a), after the rain's
+        from . import water_edge
+        water_edge.wrap(mat)
     if mat.get("fr_section_wrap"):              # parts of it are cut (task 0086): keep that after a rebuild
         from . import section
         section.wrap(mat)
     if mat.get("fr_fade_wrap"):                 # parts of it fade or are X-ray (task 0073): keep that after a rebuild
         from . import fade
         fade.wrap(mat)
+    from . import round_edges                   # task 0855b: a picture with rounded edges is being made right now
+    if round_edges.MARK in mat:
+        del mat[round_edges.MARK]               # (the nodes went with the old look)
+    if round_edges.ON[0]:
+        round_edges.put(mat)
 
 
 def _math(nt, op: str, a, b=None, x: float = 0.0, y: float = 0.0):

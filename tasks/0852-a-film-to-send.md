@@ -615,3 +615,77 @@ From 0830b's rows 9, 12 and the ✕ of 16 (`tasks/0830-a-customers-film.md`): tw
 ship-deck test's stand-in window has no timer). The second, on ddaadec, is green.
 
 **Model and effort:** Sonnet · Medium, right. No subagents.
+
+---
+
+# 0852m – The lift starts on the ground and ends level (brief 28 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High (the lift's path and its checks) · **Status:** done, 28 Dec · **Branch:** `claude/determined-knuth-3u878d`
+**From:** rows 2, 5 and 6 of 0830b's table in `tasks/0830-a-customers-film.md`; his choice 6: **one field Film length** (★)
+**Read first:** 0830b's recipe `tasks/0830/b/RECIPE.md`, 0656a's report, `docs/dev/lifting.md`
+**Area:** `core/lifting_path.py`, `blender/lifting_path.py`, `lifting_rig.py`, `ops_lifting.py`, a row in `ui_lifting.py`; tests, tour, PC check, guide. **Not:** the clearance check (0852l), the plan sheet beyond one line, several cranes on one load
+
+1. **Repeat the fault first:** the proposed lift begins with the load in the air (0.49 and 1.62 m) because *Above the load* leaves 2 m and the path starts where the load hangs.
+2. **It starts on the ground:** the load stands on what it stood on, slings slack; the hook comes down, the slings go tight, the load comes off, then the hoist. **It ends standing:** set down, slings slack, hook up. The slack slings look right and go through nothing.
+3. **Level:** where legs can level the load, the lift offers the lengths 0656a works out with one click. A load that hangs off level on purpose is allowed and said; it touches the ground at its lowest corner first and settles, it never sinks in.
+4. **Film length:** one field for the whole lift. The app spreads it over the steps and never drives a crane faster than its own speed; too short a length says the shortest that goes. Empty = as today.
+5. The checks see the new start and end: at the moment the load comes off the crane carries all of it. **A lift proposed before this task keeps its film** until the user proposes it again.
+6. **With it, from 0656a's report:** `planned_by` for sets with only slings round a part (3 or more, "equalised" / "dnv") leaves the marked rating out of Rigging's row; the gear window has it. Same number in both, with a test.
+
+**Independent tester (yes):** ten lifts from and onto uneven ground, a deck and a trailer, with one to four legs; looks at every tenth picture for a load in the air, in the ground or a sling through a part.
+**Done when:** both of 0830b's lifts start and end standing with the same check colours as before or a reason for each that changed · one green `[full run]`, `changes/0852m.md`, report, queued.
+
+## Report 0852m (28 Dec 2026)
+
+**The fault, repeated first.** On 0830b's two lifts the film began with the load 1.75 and 1.48 m in the air, 5.2° and 9.5° off level, and ended
+on one corner.
+
+**What changed**
+- **A proposed lift starts and ends standing.** The load stands on what is under it (ground, deck, truck bed, slope), its slings hang slack.
+  The hook goes up, the slings go tight, the load comes off, then the crane hoists. At the end the same the other way round.
+- **A load that hangs off level** turns onto its lowest corner first and settles; it does not go into the ground.
+- **Hang it level** (Rigging, and Lift path & checks): one click. A chain gets whole links, so a little tilt can stay.
+- **Film length** (Lift path & checks): one number; 0 = the app's own. Too short: "Too short for the crane: 31 s is the shortest."
+- **The checks** count from the moment the load is off the ground, with all of it on the crane.
+- **A lift proposed before keeps its film** until Propose again. Hung on the hook again after the proposal: Check along the path now says so.
+- **Set down** at a frame where the film shows the load standing leaves it there (it tipped up again before).
+- **Slings round a part, 3 or more, "Equal share" / "Share x 1.25":** Rigging showed 24.9 % where the Lifting gear window showed 29.8 %. Now both
+  show 29.8 %.
+
+**The two lifts of 0830b, before and after** (web machine)
+
+| | Lift 1 | Lift 2 |
+| --- | --- | --- |
+| Gap under the load at the first and last frame | 1.75 m → 0.000 m | 1.48 m → 0.000 m |
+| Off level there | 5.2° → 0.0° | 9.5° → 0.0° |
+| Hang it level: off level while it hangs | 5.2° → 0.9° | 9.5° → 0.7° |
+| Film, own length / shortest | 47 s / 41 s | 54 s / 42 s |
+| Check colours and values | all as before | all as before |
+
+Clearance stays red in both (0.07 and 0.25 m, the crane's counterweight to a ship's rail): a true finding of 0852l's check. With lift 2 hung
+level it is 0.00 m: the load then swings through one of the ship's ropes.
+
+**Measured** (web machine, 4 cores, no graphics card): Propose takes 0.3–0.5 s on these lifts. Not measured on a very big model; it looks only at
+the parts under the load there.
+
+**Independent tester** (a subagent that did not write the code): 18 lifts from and onto ground, slopes, bumps, decks and narrow beds, with one to
+four legs, a spreader and slings round a pipe. 10 of its 19 tests failed on the first version. The worst: a box that sticks out over a narrow
+truck bed fell through it, by up to 1.1 m. The faults it found are mended; the peak speeds it noted stand under Left open. Its tests are in `tests/test_lifting_ground_independent.py`, with five of
+mine added; all 24 pass. One is a rough sea: the load stands still on a deck that rolls up to 3°.
+
+**Left open**
+- **The slings stay on the load.** The brief says "the hook comes down … hook up"; the film shows the hook going from slack to tight and back, not
+  the hooking on and off. A question for the owner whether he wants that shown.
+- **3D web page:** the slings are drawn straight there all along, so they do not quite meet the load while it stands.
+- A load drawn a little inside what it stands on starts as drawn; the app says by how much.
+- Without a Real speed, a crane's "usual" speed is the average of a step; the peak is higher (slew 6.3°/s against 4 in the tester's run). As before.
+- Not tried: A-frames, a load on a loader's fixed hook, Windows, the owner's own models.
+
+**Tests:** `test_lifting_landing`, `test_lifting_ground_0852m`, `test_lifting_marked_0852m`, `test_lifting_ground_independent`; PC-check line
+`lifting.standing`; tour stop `lifting_ground`; guide with two new pictures.
+
+**Runs on GitHub:** the first push ran in full by itself: two lists of functions and PC-check lines were out of date. First `[full run]`:
+174 jobs green, one test red because of this change (a stand-in load without a field), and two pieces stopped because GitHub's own download
+of the repository hung, so their tests did not run. Second `[full run]`, on 01ab7664 with 0926 merged in: green, 178 jobs, those two pieces too.
+
+**Model and effort:** Opus · High, right: the tester's findings needed new geometry. One subagent (the tester).

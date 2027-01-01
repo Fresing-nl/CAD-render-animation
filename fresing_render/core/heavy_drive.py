@@ -4,7 +4,7 @@
   model the drive tool plans with; ``prepared`` turns programs into headings and gives the wheels time to turn over **before** it drives off.
 * **Wheels** (``steer``): from where the bed really is at every frame. The axle stands a little beside its turntable's axis, so a pair does not
   simply point along its way: ``steer`` finds the one motion in which the axle's middle never slides (a tractrix, exact between two frames).
-* **Two under one long load** (``behind``): the second one's middle keeps its distance on the first one's path.
+* **Two under one long load**: ``behind`` (``core/heavy_pair.py``).
 
 It looks right; it is no transport plan (``spmt.SAID``). Metres, seconds, radians; body: x forward, y left, from the middle of the lines. The bed's
 height is ``core/heavy_bed.py``'s. Hand-over note: ``tasks/0889/DRIVE-API.md``.
@@ -25,12 +25,14 @@ KIND = "spmt"
 SLEW = math.radians(12.0)               # how fast a pair turns under the load (an estimate: no sheet says it)
 SOFT = 1.65                             # it starts and stops turning softly: at most this much faster than on average
 SETTLE = 0.6                            # s it waits after its wheels have turned over
+CROSS = math.radians(110.0)             # as far as the wheels of the other one under the same load turn over before and after both turn as one
+BACK = math.radians(20.0)               # … where it stops and goes back
 FAR = math.radians(135.0)               # how far a pair turns each way
 TOP = 1.4                               # m/s: about 5 km/h with little on it …
 FULL = 0.28                             # … and 1 km/h with all it can carry
 ACC, DEC, SIDE = 0.12, 0.20, 0.25       # m/s²: how gently it starts, stops and goes round a bend
 NEAR = 1.5                              # m: a pair this close to the point it goes round has to swing right round
-SMALL = 1e-7                            # m between two frames: less is standing still
+SMALL = 1e-5                            # m between two frames: less is standing still
 
 # id -> (label, what it does)
 PROGRAMS = {
@@ -41,6 +43,11 @@ PROGRAMS = {
     "side_r": ("Sideways to the right", "It goes along the path with its right side ahead"),
     "point": ("Round a point", "It keeps the angle to the path it starts with: on an arc it goes round the arc's middle, whichever side looks there"),
 }
+
+
+def top_with(share: float) -> float:
+    """The most speed (m/s) with this share (0 … 1) of what it can carry on it."""
+    return TOP + (FULL - TOP) * min(max(float(share), 0.0), 1.0)
 
 
 def program(piece) -> str:
@@ -59,7 +66,7 @@ class Transporter(D.Model):
 
     kind, name, follows = KIND, "transporter", "exact"
 
-    def __init__(self, places=((3, .7), (3, -.7), (-3, .7), (-3, -.7)), sides=None, type_="normal", height=None, close=False, top=TOP, slew=SLEW, start=None):
+    def __init__(self, places=((3, .7), (3, -.7), (-3, .7), (-3, -.7)), sides=None, type_="normal", height=None, close=False, top=TOP, slew=SLEW, start=None, apart=0.0):
         self.places = np.asarray(places, float).reshape(-1, 2)
         self.sides = np.asarray(sides if sides is not None else np.where(self.places[:, 1] >= 0, 1, -1), int)
         self.t = spmt.TYPES[type_]
@@ -68,21 +75,27 @@ class Transporter(D.Model):
         self.start_angles = np.zeros(len(self.places)) if start is None else np.asarray(start, float)
         self.half = max(float(np.abs(self.places[:, 0]).max()), .7)
         self.reach = max(float(np.hypot(*self.places.T).max()), 1.0)
+        self.apart = float(apart)                                   # m to the farthest one that goes along with it: where both turn as one, that one goes a long way round
         self.length = 2 * self.half + self.t.spacing
         self.axes = {"go": Axis("pedal"), "steer": Axis("return", 1.2, 1.6), "side": Axis("return", 1.0, 1.4), "spin": Axis("return", 1.0, 1.4)}
         self.said: list = []
         self.end_angles = self.start_angles                         # how the pairs stand after the drive ``prepared`` saw last
 
     def limits(self, u: float = 0.0) -> D.Limits:
-        return D.Limits(r_min=0.0, yaw_max=min(.5 * self.top, .45) / self.reach, steer_rate=0.0, acc=ACC, dec=DEC, u_max=self.top, u_reverse=self.top, v_side=self.top,
+        return D.Limits(r_min=0.0, yaw_max=TOP / self.reach, steer_rate=0.0, acc=ACC, dec=DEC, u_max=self.top, u_reverse=self.top, v_side=self.top,
                         can_spin=True, a_lat=SIDE)
+
+    @property
+    def spin_most(self) -> float:
+        """rad/s on the spot: the farthest wheel goes round, and the other one's too (it goes a long way round)."""
+        return min(.5 * self.top, .45) / (self.reach + self.apart)
 
     # ---- driven by hand: the levers ask for a movement of the bed, which follows softly
     def step(self, s: D.State, c: Controls, dt: float, env=D.CALM) -> D.State:
-        lim, k = self.limits(), .35 if c.fine else 1.0
+        most, k = self.spin_most, .35 if c.fine else 1.0
         u1, v1 = (0.0, 0.0) if c.stop else (c.go * self.top * k, c.side * self.top * k)
-        r1 = 0.0 if c.stop else max(-1.0, min(1.0, c.spin)) * lim.yaw_max + max(-1.0, min(1.0, c.steer)) * u1 / (1.2 * self.half)
-        r1 = max(-2 * lim.yaw_max, min(2 * lim.yaw_max, r1))
+        r1 = 0.0 if c.stop else max(-1.0, min(1.0, c.spin)) * most + max(-1.0, min(1.0, c.steer)) * u1 / (1.2 * self.half)
+        r1 = max(-2 * most, min(2 * most, r1))
         a = (DEC if c.stop else ACC) * 2.0 * dt
         du, dv, dr = u1 - s.u, v1 - s.v, (r1 - s.r) * self.half
         big = math.sqrt(du * du + dv * dv + dr * dr)
@@ -102,7 +115,8 @@ class Transporter(D.Model):
         return np.unwrap(a, axis=0) if len(a) > 1 else a
 
     def way_speed(self, p, cv, h) -> np.ndarray:
-        """The most speed at every point of the curve: no pair turns faster than it can, no wheel rolls faster than the top speed."""
+        """The most speed at every point of the curve: no pair turns faster than it can, no wheel rolls faster than the top speed
+        (without a load: with one the middle is slow, a wheel on the outside may be quicker)."""
         ss = cv.ss
         if len(ss) < 3 or ss[-1] <= 0:
             return np.full(len(ss), self.top)
@@ -113,16 +127,18 @@ class Transporter(D.Model):
             rate = np.maximum(rate, np.abs(np.interp(hi, ss, a[:, i]) - np.interp(lo, ss, a[:, i])))
         rate /= np.maximum(hi - lo, 1e-9)
         turn = np.abs(np.gradient(h, ss))
-        return np.minimum(.8 * self.slew / np.maximum(rate, 1e-9), self.top / np.maximum(1.0 + turn * self.reach * .7, 1.0))
+        reach = self.reach + (self.apart / .7 if program(p) in ("side_l", "side_r", "point") else 0.0)
+        return np.minimum(.8 * self.slew / np.maximum(rate, 1e-9), max(self.top, TOP) / np.maximum(1.0 + turn * reach * .7, 1.0))
 
     def prepared(self, drive: D.Drive) -> D.Drive:
         """The drive as it is planned: every drawn piece with the headings of its program, and before a piece the time its wheels need to turn
         over. Pieces driven by hand stay as they were driven."""
         self.said = []
         out, number, h = [], [], None if drive.heading is None else float(drive.heading)
-        ang = self.start_angles.copy()
+        before = None                                               # (does it follow its way, back?) of the piece before
+        ang, cross = self.start_angles.copy(), False                # does the one that goes along with it stand with its wheels crosswise?
         for i, p in enumerate(drive.pieces):
-            number += [i] * (len(out) - len(number))
+            number += [max(i - 1, 0)] * (len(out) - len(number))        # (what the piece before was made into is the piece before's)
             if p.samples is not None:
                 a = p.samples
                 h = float(a[-1, D.COL["heading"]])
@@ -134,10 +150,19 @@ class Transporter(D.Model):
                 k = p.heading_keys
                 way = np.arctan2(self.places[:, 0], -self.places[:, 1])                       # to the left; to the right the wheels only roll backwards
                 need = self.branch(ang, way[None, :], True)[0]
-                over = float(np.abs(need - ang).max())
+                over = max(float(np.abs(need - ang).max()), CROSS if self.apart else 0.0)     # (the other one goes sideways round it)
                 self._room(need, f"Piece {i + 1}: turning on the spot")
+                if k is not None and len(k):                        # as slow as its load and the other one need it
+                    if k[0, 0] > 1e-9:
+                        k = np.vstack([[0.0, 0.0], k])
+                    long = np.maximum(np.diff(k[:, 0]), np.abs(np.diff(k[:, 1])) / self.spin_most)
+                    if long.sum() > (k[-1, 0] - k[0, 0]) * 1.05:
+                        self.said.append(f"Piece {i + 1}: turning takes {long.sum():.0f} s instead of {k[-1, 0] - k[0, 0]:.0f} s: " + ("the other transporter goes a long way round"
+                                         if self.apart else "it cannot go round faster"))
+                        t = np.r_[k[0, 0], k[0, 0] + np.cumsum(long)]
+                        p = replace(p, heading_keys=np.column_stack([t, k[:, 1]]), seconds=max(float(p.seconds) - float(k[-1, 0]), 0.0) + float(t[-1]))
                 out.append(self._waited(p, over))
-                ang = need
+                ang, cross = need, True
                 h = (h or 0.0) + (float(k[-1, 1]) if k is not None and len(k) else 0.0)
                 continue
             if p.kind != "drive":
@@ -159,15 +184,20 @@ class Transporter(D.Model):
                 way = np.arctan2(self.places[:, 0], -self.places[:, 1])
                 need = self.branch(ang, way[None, :], True)[0]
                 turn = _wrap(float(cv.dir[0] + back + ho[0]) - h)
-                out.append(self._waited(D.Piece(points=np.array([cv.xy[0]]), kind="spin", heading_keys=np.array([(0.0, 0.0), (abs(turn) / self.limits().yaw_max, turn)]),
-                                                seconds=abs(turn) / self.limits().yaw_max), float(np.abs(need - ang).max())))
+                out.append(self._waited(D.Piece(points=np.array([cv.xy[0]]), kind="spin", heading_keys=np.array([(0.0, 0.0), (abs(turn) / self.spin_most, turn)]),
+                                                seconds=abs(turn) / self.spin_most), max(float(np.abs(need - ang).max()), CROSS if self.apart else 0.0)))
                 self.said.append(f"It turns {abs(math.degrees(turn)):.0f}° on the spot before piece {i + 1}")
                 self._room(need, "Turning on the spot")
-                ang = need
+                ang, cross = need, True
             H = cv.dir + back + ho
             w = self.ways(cv, H)
             got = self.branch(ang, w, bool(np.ptp(w[0]) > math.radians(100)))
-            over = float(np.abs(got[0] - ang).max())
+            over = max(float(np.abs(got[0] - ang).max()), CROSS if self.apart and (cross or program(p) == "point") else 0.0)
+            cross = program(p) == "point"
+            goes = program(p) in ("along", "held"), bool(p.reverse)
+            if before is not None and (goes[1] != before[1] or self.apart and goes != before):      # it stops there: the wheels come round a little
+                over = max(over, BACK)
+            before = goes
             self._tight(cv, H, got, i)
             self._room(got[0], f"Piece {i + 1}: at its start")
             self._room(got[int(np.argmax(np.ptp(got, axis=1)))], f"Piece {i + 1}: in its bend")
@@ -376,16 +406,19 @@ def steer(x, y, h, places, off, sides, start=None, close=False, slew=SLEW, fps=2
         L = np.abs(A)
         L[1:] = .5 * (L[1:] + L[:-1])                           # (row k: between the frames k - 1 and k)
         # going round steadily it stands off its way by so much that it stays there (far from the point it turns round: hardly)
-        lean = lambda k, k1: np.arcsin(np.clip(L[i + k] * (W[k1] - W[k]) / np.maximum(.5 * (far[k] + far[k1]) * abs(k1 - k), 1e-6), -.95, .95))      # noqa: E731
-        z = len(W) - 1
-        a[-1] = W[-1] + (lean(z - 1, z) if z else 0.0)
+        # (looked at over its first or last few centimetres: where it only just moves the way is not known to a degree)
+        z, gone = len(W) - 1, np.concatenate([np.zeros((1, m)), np.cumsum(far, axis=0)])
+        few = min(z, max(1, int(np.searchsorted(gone.max(1), .05))))
+        late_ = max(0, min(z - 1, int(np.searchsorted(gone.max(1), gone[-1].max() - .05))))
+        lean = lambda k, k1: np.arcsin(np.clip(L[i + k] * (W[k1] - W[k]) / np.maximum(gone[k1] - gone[k], 1e-3), -.95, .95))      # noqa: E731
+        a[-1] = W[-1] + (lean(late_, z) if z else 0.0)
         for k in range(j - i - 1, -1, -1):
             q = .5 * (a[k + 1] - W[k])
             a[k] = W[k] + 2 * np.arctan(np.tan(np.clip(q, -1.5, 1.5)) * np.exp(-far[k] / L[i + k + 1]))
             a[k] = np.where(ahead[k], a[k], W[k])
         b = np.empty_like(a)
         b[0] = W[0]
-        first = W[0] - (lean(0, 1) if z else 0.0)
+        first = W[0] - (lean(0, few) if z else 0.0)
         b[0] = np.where(np.abs(now + h[i] - first) < math.radians(8.0 if i == at and seen else .3), now + h[i], first)
         for k in range(1, j - i + 1):
             q = .5 * (b[k - 1] - W[k - 1])
@@ -449,45 +482,13 @@ def slide(T, h, turn, off) -> np.ndarray:
 
 # ------------------------------------------------------------------------------------------------- two under one load
 
-def behind(x, y, h, apart: float) -> tuple:
-    """(x, y, heading) of the second transporter whose middle stays ``apart`` metres (as the crow flies: the load is stiff) behind the first one's,
-    on the first one's path; it looks as the first one looked there. Before the path starts: straight back from where it stands."""
+def behind(x, y, h, apart: float, place=None) -> tuple:
+    """(x, y, heading) of the second transporter whose middle stays ``apart`` metres (as the crow flies: the load is stiff) from the first one's
+    (``heavy_pair.follow``: ahead it comes after, back it leads). ``place`` = (x, y, heading) where it stands at first; None: straight behind."""
+    from . import heavy_pair
     x, y, h = (np.asarray(v, float) for v in (x, y, h))
-    d = np.hypot(np.diff(x), np.diff(y))
-    keep = np.r_[True, d > 1e-6]
-    px, py, ph = x[keep], y[keep], np.unwrap(h)[keep]
-    if len(px) > 1:
-        # the way it leaves, which is not always the way it looks (crab)
-        k = min(len(px) - 1, 3)
-        a = math.atan2(py[k] - py[0], px[k] - px[0])
-        if math.cos(a - ph[0]) < -.2:
-            a += math.pi
-    else:
-        a = ph[0]
-    back = np.linspace(1.5 * apart + 2, 0, 60)[:-1]
-    qx, qy = np.r_[px[0] - back * math.cos(a), px], np.r_[py[0] - back * math.sin(a), py]
-    qh = np.r_[np.full(len(back), ph[0]), ph]
-    s = np.r_[0.0, np.cumsum(np.hypot(np.diff(qx), np.diff(qy)))]
-    own = s[len(back):][np.cumsum(keep) - 1]
-    at = lambda q: (np.interp(q, s, qx), np.interp(q, s, qy))                       # noqa: E731
-    out = np.empty(len(x))
-    last = own[0] - apart
-    for k in range(len(x)):
-        if k and own[k] == own[k - 1]:
-            out[k] = last
-            continue
-        far = lambda q: math.hypot(at(q)[0] - x[k], at(q)[1] - y[k]) - apart       # noqa: E731
-        lo, hi = last, own[k]
-        while far(lo) < 0 and lo > 0:
-            lo -= .25
-        while hi - lo > .5 and far(hi - .5) < 0:                                    # the nearest one behind it, not one a loop earlier
-            hi -= .5
-        lo = max(lo, hi - .5) if far(max(lo, hi - .5)) >= 0 else lo
-        for _ in range(40):
-            m = .5 * (lo + hi)
-            lo, hi = (m, hi) if far(m) >= 0 else (lo, m)
-        out[k] = last = .5 * (lo + hi)
-    return (*at(out), np.interp(out, s, qh))
+    f = heavy_pair.follow(x, y, h, place if place is not None else (x[0] - apart * math.cos(h[0]), y[0] - apart * math.sin(h[0]), h[0]))
+    return (*f.place(x, y, apart), f.heading)
 
 
 def round_point(at, heading: float, centre, degrees: float) -> D.Piece:

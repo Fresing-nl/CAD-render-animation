@@ -7,7 +7,7 @@ The **Finishing** fold at the end of this panel turns the MP4 into a video you c
 The look comes from the brand kit (6 Animation > **Brand kit & logo**). It applies to MP4 videos, not
 to PNG frames.
 
-- **Shape** and **Framing**: for **1:1** and **9:16** videos, **Extend** keeps everything you see from side
+- **Shape** and **Framing**: for **1:1**, **4:5** and **9:16** videos, **Extend** keeps everything you see from side
   to side in the 16:9 picture and shows more above and below; **Crop** keeps what you see from top to
   bottom and cuts the sides. The cameras are not changed: only the copy that is rendered.
 - **Logo**: a corner (top left, top right, bottom left, bottom right) and a **Logo size**, over the whole
@@ -45,6 +45,5 @@ instead of the video's, **Film** to go back. Only what is switched on is drawn; 
 keep the camera view clean. The **Time test** picture has the logo and labels of that frame too. (The same switch is
 in 6 Animation > Labels.)
 
-The last line shows how long the finished video is: the cards come on top of the animation's own
-length.
+Read the finished length on the **Video** line at the bottom of **Finishing**. It includes the title and end cards.
 

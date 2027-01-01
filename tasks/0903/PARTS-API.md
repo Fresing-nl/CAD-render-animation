@@ -213,4 +213,4 @@ What 0883f and 0887f put on a cab asks for a **mount**, never for a number: `Thi
 | large van, all alike | 1 | 12 s | 3.7 MB |
 | large van, 50 different sets | 27 | 13 s | 6.6 MB |
 
-Most of the time is the first one: the type is drawn once. The plain parts (`cab_parts/_plain.py`, `van_parts/plain.py`, never at random) only prove the way: 0903b and 0903c take them out when theirs are there.
+Most of the time is the first one: the type is drawn once. The plain parts (`cab_parts/_plain.py`, `van_parts/plain.py`, never at random) only proved the way: 0903b took the cabs' off the shelf (tests put them back with `tests/plain_cab_parts.py`), 0903c does the vans'. How the cabs' real parts are drawn: `tasks/layout/0903b.md`.

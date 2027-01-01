@@ -6,8 +6,8 @@ A label is a few words in a box with a thin line to a spot on a part: "Gripper",
 
 <img class="panel" src="img/panel_6_labels.png" alt="Labels fold: two labels, the second one picked">
 
-1. Press **Add a label**, then click the spot on the machine that the label should point at. (Esc cancels.
-   The face under the mouse lights up with the part's name before you click.)
+1. Open **6 Animation > Labels** and press **Add a label**. Aim at the machine until the face lights up with
+   the part’s name, then click the spot for the line. Press **Esc** to cancel.
 2. Type the words in **Words**. The label is in the list; the tick in front of it switches it on or off.
 3. The box goes beside the machine by itself, near its spot, never on top of another label. You do not
    place it.

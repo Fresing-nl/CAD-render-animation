@@ -27,6 +27,7 @@ Units: metres, x / y on the floor, z up. Nothing here formats a number (``core/u
 from __future__ import annotations
 
 import base64
+import contextlib
 import importlib
 import json
 import math
@@ -38,6 +39,7 @@ from functools import lru_cache
 import numpy as np
 
 FORMAT = 1                      # to_data's format number; from_data refuses a higher one in words
+MANY_TILES = 12                 # a change of more tiles than this asks each stamp only for the tiles it reaches
 TILE = 64                       # cells per tile side: 32 m at the default step
 STEPS = (0.25, 0.5, 1.0, 2.0)   # the choices of "Detail" (m between points); fixed when the terrain is made
 STEP = 0.5
@@ -175,7 +177,9 @@ def fbm(x, y, scale: float, octaves: int = 5, seed: int = 1, gain: float = 0.5):
 
 STAMPS: dict[str, type] = {}
 STAMP_MODULES = {"ground_pad": "area_pieces", "surface": "area_pieces", "quay": "area_pieces", "fence": "area_pieces",
-                 "rails": "rail_bed"}
+                 "potholes": "terrain_marks", "ruts": "terrain_marks",
+                 "rails": "rail_bed", "bridge": "extra_pieces", "tunnel_mouth": "extra_pieces", "barrier": "extra_pieces",
+                 "garden": "extra_pieces"}
 #                 task 0860g: kinds whose module is loaded when a saved terrain names them (nobody has to import it first)
 
 
@@ -195,6 +199,7 @@ class Stamp:
     KIND = ""
     order = 50
     tight = False                          # True: it changes nothing at all outside its ``bounds``
+    skip_distant = False                   # True: skip a disjoint batch, but keep the whole batch if it overlaps
     keep_near = False                      # True: ``keep`` is 1 further than its reach + 2 m from its ``areas``
 
     def bounds(self) -> tuple[float, float, float, float]:
@@ -576,7 +581,7 @@ class Terrain:
                 for j in range(max(0, c), min(ny_t, d + 1))}
 
     # ---- working out h / shares -------------------------------------------------------------------------------------
-    def _refresh(self, win, stamps=None) -> None:
+    def _refresh(self, win, stamps=None, *, mark=True) -> None:
         """h and shares in ``win`` from base / paint + the stamps (``stamps``: only these, in their order – those that
         reach this window); the window's tiles are dirty."""
         rows, cols = win
@@ -610,7 +615,8 @@ class Terrain:
                 W = w2
         self.h[rows, cols] = h
         self.shares[:, rows, cols] = W
-        self._dirty(win, normals=True)
+        if mark:
+            self._dirty(win, normals=True)
 
     def _dirty(self, win, normals: bool = False) -> None:
         """The tiles of ``win`` must be written again. A height change also turns the normals of the points next to it
@@ -638,6 +644,9 @@ class Terrain:
             win = self.window(*r, pad=1)
             if win is not None:
                 tiles |= self._tiles_of(win)
+        if len(tiles) > MANY_TILES:                            # task 0863c: a whole place's crossings at once
+            self._work_out(sorted(tiles))
+            return
         for tx, ty in sorted(tiles):
             self._refresh(self.tile_window(tx, ty))
 
@@ -645,11 +654,30 @@ class Terrain:
         """Work h / shares out again everywhere (after ``take_tile`` filled the work in); every tile is dirty."""
         self._work_out(self.tile_ids())
 
+    @contextlib.contextmanager
+    def still(self):
+        """While this runs no stamp is added, moved or taken off: what is asked again and again (which streets meet at a
+        crossing, its shape) may be answered from the first answer without looking whether something changed (task 0863c:
+        4 km² of town looked through its 5,000 stamps for 6 of its 15 minutes)."""
+        was = getattr(self, "_still", None)
+        self._still = was or object()
+        try:
+            yield
+        finally:
+            self._still = was
+            if was is None:
+                self._fine = None
+                self._guards = None
+                self._grid_fields = None
+
     def _work_out(self, tiles) -> None:
         """h / shares of whole ``tiles`` from base / paint + the stamps, tile by tile, each stamp only on the tiles its
         ``areas`` meet – what ``add_stamp`` did when it was put down. One pass over everything asked every stamp for
         every point: a terrain with hundreds of roads and buildings took minutes to open (task 0863a; study 0756)."""
-        tiles = [tuple(k) for k in tiles]
+        with self.still():
+            self._work_out_still([tuple(k) for k in tiles])
+
+    def _work_out_still(self, tiles) -> None:
         on = {k: [] for k in tiles}
         for st in sorted(self.stamps, key=lambda s: s.order):
             mine = set()
@@ -660,8 +688,16 @@ class Terrain:
             for k in mine:
                 if k in on:
                     on[k].append(st)
+        # No reader should see hundreds of different versions of the same
+        # roads while buildings on successive tiles look up their neighbours.
         for k in tiles:
-            self._refresh(self.tile_window(*k), on[k])
+            self._dirty(self.tile_window(*k), normals=True)
+        self._grid_fields = {}
+        try:
+            for k in tiles:
+                self._refresh(self.tile_window(*k), on[k], mark=False)
+        finally:
+            self._grid_fields = None
 
     def _changed(self, win, base: bool = True) -> None:
         """A brush changed base (or, with ``base`` False, only paint) in ``win``: stamps that follow the ground widen
@@ -886,14 +922,16 @@ class Terrain:
         self.base += (amp * fbm(X, Y, scale, 5, int(seed)) * fade).astype(np.float32)
         self._changed(win)
 
-    def keep(self, X, Y, reach: float = 0.0):
+    def keep(self, X, Y, reach: float = 0.0, wades: float = 0.0):
         """0 … 1 per point: how much scatter the stamps allow (0628 multiplies its densities by it). ``reach`` (m, task
-        0628a): how far the thing spreads from its point – each stamp keeps it that much further off."""
+        0628a): how far the thing spreads from its point – each stamp keeps it that much further off. ``wades`` (m, task
+        0818c): it stands in water up to this deep – a mangrove on its roots –, so water keeps it off only where deeper."""
         k = np.ones(np.shape(X))
         if not np.size(X):
             return k
         for st in self._keepers(X, Y, reach):
-            a = st.keep(X, Y, reach)
+            deep = getattr(st, "wade", None) if wades > 0 else None
+            a = st.keep(X, Y, reach) if deep is None else deep(X, Y, wades)
             if a is not None:
                 k = k * a
         return k
@@ -902,7 +940,8 @@ class Terrain:
         """The stamps that can keep something off these points, in their order (task 0863a: a town's 300 buildings and
         every road were asked for every tile's plants). Only a stamp that says so (``keep_near``) is left out, by its
         ``areas``."""
-        key = (self.version, list(map(id, self.stamps)))
+        still = getattr(self, "_still", None)
+        key = (self.version, still or list(map(id, self.stamps)))
         had = getattr(self, "_keep_boxes", None)
         if had is None or had[0] != key:
             far = [(-np.inf, -np.inf, np.inf, np.inf)]
@@ -912,7 +951,15 @@ class Terrain:
         b, r = had[1], max(float(np.max(reach)), 0.0) + 2.0
         on = ((b[:, 0] - r <= np.max(X)) & (b[:, 2] + r >= np.min(X)) & (b[:, 1] - r <= np.max(Y))
               & (b[:, 3] + r >= np.min(Y)))
-        return [self.stamps[i] for i in np.unique(had[2][on]).tolist()]
+        # A thin band of scrub may have just a few candidates in a tile.
+        # Its bounding rectangle crosses many more gardens than the points do.
+        selected = np.flatnonzero(on)
+        if np.ndim(X) == 1 and np.shape(X) == np.shape(Y) and 1 < np.size(X) and len(selected) * np.size(X) <= 100000:
+            left, bottom, right, top = b[selected].T
+            hit = ((left[:, None] - r <= X) & (right[:, None] + r >= X)
+                   & (bottom[:, None] - r <= Y) & (top[:, None] + r >= Y))
+            selected = selected[hit.any(axis=1)]
+        return [self.stamps[i] for i in np.unique(had[2][selected]).tolist()]
 
     # ---- reading (any points; vectorised) ----------------------------------------------------------------------------
     def _fidx(self, x, y):
@@ -936,14 +983,49 @@ class Terrain:
         diagonals); outside the area the nearest edge's."""
         return self._bilinear(self.h, x, y)
 
+    def _fine_index(self):
+        """Only for the duration of a still block. Keep stamp order even where
+        two roads and a building overlap. Unbounded stamps see every point."""
+        index = getattr(self, "_fine", None)
+        if index is None or index[0] != self.version:
+            stamps = [s for s in sorted(self.stamps, key=lambda s: s.order) if type(s).shape is not Stamp.shape]
+            everywhere = (-np.inf, -np.inf, np.inf, np.inf)
+            bounds = [s.bounds() if s.tight or s.skip_distant else everywhere for s in stamps]
+            index = self._fine = (self.version, stamps, np.array(bounds).reshape(-1, 4).T, {})
+        return index
+
     def height_fine(self, x, y):
         """Height at any points with the stamps worked out AT those points (0598's 5 cm fine tiles: a bump between
         grid points is exact): the base bilinear, then every stamp."""
         X = np.asarray(x, float)
         Y = np.asarray(y, float)
+        if getattr(self, "_still", None) is None or not X.size or not Y.size:
+            H = self._bilinear(self.base, X, Y).astype(np.float64)
+            for st in sorted(self.stamps, key=lambda s: s.order):
+                H = st.shape(X, Y, H)
+            return H
+        _, stamps, (left, bottom, right, top), cache = self._fine_index()
+        # A caller can edit its result in place (joined kerbs). Save private copies
+        # of small batches only, and release them at the end of the still block.
+        key = None
+        if X.size + Y.size <= 4096:
+            key = (X.shape, Y.shape, X.tobytes(), Y.tobytes())
+            if key in cache:
+                return cache[key].copy()
         H = self._bilinear(self.base, X, Y).astype(np.float64)
-        for st in sorted(self.stamps, key=lambda s: s.order):
-            H = st.shape(X, Y, H)
+        hit = (left <= X.max()) & (right >= X.min()) & (bottom <= Y.max()) & (top >= Y.min())
+        for i in np.flatnonzero(hit):
+            st = stamps[i]
+            if st.tight and X.shape == Y.shape and X.size > 64:
+                m = (X >= left[i]) & (X <= right[i]) & (Y >= bottom[i]) & (Y <= top[i])
+                if m.any():
+                    H[m] = st.shape(X[m], Y[m], H[m])
+            else:
+                H = st.shape(X, Y, H)
+        if key is not None and H.size <= 2048:
+            if len(cache) >= 128:
+                cache.clear()
+            cache[key] = H.copy()
         return H
 
     def normal(self, x, y):
@@ -980,7 +1062,8 @@ class Terrain:
         None. Exact for the bilinear surface: the ray is cut where it crosses the grid's lines; inside one cell the
         height along it is a quadratic, so a ridge it only grazes is found too. A ray that starts under the ground
         (or enters the area under it) counts from where it first comes above. Only the terrain: a brush under the
-        machine still lands on the ground. ``far``: metres along the ray at most."""
+        machine still lands on the ground. ``far``: metres along the ray at most, from where it comes down to the highest point (a flat view
+        starts its rays as far up as it sees: 35 km over a real place's far land, task 0863d)."""
         o = np.asarray(origin, float)
         d = np.asarray(direction, float)
         if o.shape != (3,) or d.shape != (3,):
@@ -989,6 +1072,9 @@ class Terrain:
         if not n2 > 0 or not math.isfinite(n2) or not np.isfinite(o).all():
             raise TerrainError("A ray needs a direction")
         d = d / math.sqrt(n2)
+        top = float(self.h.max()) + 1.0
+        if o[2] > top and d[2] < 0.0:
+            o = o + d * ((top - o[2]) / d[2])
         x0, y0, x1, y1 = self.rect
         t0, t1 = 0.0, float(far)
         for k, (lo, hi) in enumerate(((x0, x1), (y0, y1))):     # the part of the ray over the area
@@ -1151,6 +1237,22 @@ class Terrain:
         self.h = self.base.copy()
         self.shares = self.paint.copy()
         self._work_out(self.tile_ids())
+
+    def coarser(self, step: float) -> "Terrain":
+        """Task 0629e: the same ground with less detail (``step`` = 2 x, 4 x … its own): every point it keeps has the height,
+        paint and channels it had, the stamps are the same. A new terrain; this one stays as it is."""
+        k = round(step / self.step)
+        if step not in STEPS or k < 1 or abs(k * self.step - step) > 1e-9:
+            raise TerrainError(f"A ground of {self.step:g} m detail cannot get {step:g} m")
+        tx0, ty0, tx1, ty1 = self.tiles
+        new = (math.floor(tx0 / k), math.floor(ty0 / k), math.ceil(tx1 / k), math.ceil(ty1 / k))
+        pad = (((ty0 - new[1] * k) * TILE, (new[3] * k - ty1) * TILE), ((tx0 - new[0] * k) * TILE, (new[2] * k - tx1) * TILE))
+        meta, _arrays = self.to_data()
+        arrays = {"base": np.pad(self.base, pad, mode="edge")[::k, ::k],
+                  "paint": np.pad(self.paint, ((0, 0),) + pad, mode="edge")[:, ::k, ::k]}
+        arrays.update({"c_" + n: np.pad(a, pad)[::k, ::k] for n, a in self.channels.items()})
+        meta.update(step=step, tiles=list(new))
+        return Terrain.from_data(meta, {n: np.ascontiguousarray(a) for n, a in arrays.items()})
 
     # ---- saving ------------------------------------------------------------------------------------------------------
     def to_data(self) -> tuple[dict, dict]:

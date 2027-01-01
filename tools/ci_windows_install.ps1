@@ -16,7 +16,9 @@
   6. Starts the PC check (Full) exactly as its Tools-folder shortcut does and copies its report and its
      text block (pccheck_last_run.txt) to -OutDir; judged afterwards by tools/ci_check_pccheck.py.
   With -Uninstall it first answers N to the "Uninstall Fresing Render" shortcut's question (task 0339: nothing goes),
-  then runs the Installed-apps entry's UninstallString (no question) and checks that everything is gone.
+  then runs the Installed-apps entry's UninstallString (no question) and checks that everything is gone - except the
+  user's own files in the install folder (task 0943: projects, a folder of their own, a junction), which must all be there
+  with the same SHA-256; the assets pack's list is made unreadable first: every file of its folder must land in Documents.
 
   -Part (task 0171: GitHub runs two parts at once, each on its own Windows machine):
     all  everything below (the default; the owner's or a chat's own run)
@@ -24,7 +26,7 @@
     b    Install.bat once, files, PC check Heavy (scaled down) - with -PcCheckOnly only those Heavy lines (task 0583a)
   Task 0583a: part a cut into pieces that run at once, each on its own machine:
     u    the in-app update only (U1-U3 below)
-    i    Install.bat twice, files, icons, Fresing Render.exe, toolbox W2/W3, self-test, render kit window (no PC check)
+    i    Install.bat twice, then a repair stopped after each of its moves (task 0943, Check-StoppedRepair), the user's files in Windows PowerShell 5.1 (task 0960, Check-KeepsFiles), files, icons, Fresing Render.exe, toolbox W2/W3, self-test, render kit window (no PC check)
     p    Install.bat once (the pack from the zip next to it, as part a), files, the PC check Full's lines -PcCheckOnly
 
   In-app update (task 0020), before step 2 when -OldReleaseZip is given:
@@ -282,6 +284,136 @@ function Run-Bat([string]$Bat, [string]$LogName, [int]$Minutes = 10, [string]$Ar
     return @{ Code = $p.ExitCode; Seconds = $secs; Text = (Get-Content -LiteralPath $log -Raw) }
 }
 
+# ---- task 0943: the user's own files in the install folder: every one still there afterwards, by its SHA-256
+$ElseDir = Join-Path $WorkDir "Elders é"                     # outside the install folder; a junction in it leads here
+function My-Files {
+    $bl = "blender-*-windows-x64"
+    $b = @(Get-ChildItem -LiteralPath $InstallDir -Directory -Filter $bl | Select-Object -First 1)[0].Name
+    return [ordered]@{
+        "Mijn machine é.blend"         = "a project in the install folder"
+        "Mijn map é\deel 1\plan.step"  = "a model in a folder of my own"
+        "Tools\notes.txt"              = "notes beside the shortcuts"
+        "licenses\my licence.pdf"      = "a paper beside the licences"
+        "$b\Mijn machine 2.blend"      = "a project beside blender.exe"
+        "$b\renders é\shot 001.png"    = "a render beside blender.exe"
+        "$b\5.2\film.mp4"              = "a film in Blender's own folder"
+        "$b\portable\config\mine.blend" = "a project in the settings folder"
+    }
+}
+function Text-Sum([string]$text) {
+    return [BitConverter]::ToString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($text))).Replace("-", "")
+}
+function Put-File([string]$path, [string]$text) {
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
+    [IO.File]::WriteAllText($path, $text)
+}
+# the texts whose SHA-256 no file under $root has (only files of the same length are read: Blender has 7,500 files)
+function Lost-Texts([string]$root, $texts) {
+    $sizes = @($texts | ForEach-Object { [Text.Encoding]::UTF8.GetByteCount($_) })
+    $sums = @(Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue |
+        Where-Object { $sizes -contains $_.Length } | ForEach-Object { (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash })
+    return @($texts | Where-Object { $sums -notcontains (Text-Sum $_) })
+}
+# the paths under $root that do not hold what they held
+function Changed-Files([string]$root, $files) {
+    return @($files.Keys | Where-Object {
+        $f = Join-Path $root $_
+        -not (Test-Path -LiteralPath $f) -or (Get-FileHash -Algorithm SHA256 -LiteralPath $f).Hash -ne (Text-Sum $files[$_])
+    })
+}
+
+# A repair (blender.exe gone, the pack's list unreadable) that the PC breaks off right after each of its moves
+# (FRESING_INSTALL_STOP_AFTER), one after the other; after every stop all files are still somewhere in the install folder,
+# at the end everything is back in its place. Then the state an installer before 0943 left behind when it was stopped:
+# the only settings in "_unpack".
+function Check-StoppedRepair {
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $files = My-Files
+    foreach ($k in $files.Keys) { Put-File (Join-Path $InstallDir $k) $files[$k] }
+    $blender = @(Get-ChildItem -LiteralPath $InstallDir -Directory -Filter "blender-*-windows-x64")[0].FullName
+    $setting = "portable\config\fresing_ci.json"        # stands for every setting: nothing writes it again
+    Put-File (Join-Path $blender $setting) "a setting of mine"
+    $pack = Join-Path $InstallDir "Fresing Assets"
+    $withPack = Test-Path -LiteralPath (Join-Path $pack "pack.json")
+    $own = [ordered]@{}
+    if ($withPack) {
+        $own = [ordered]@{ "Mijn logo é.png" = "my logo"; "Mijn logo é (own).png" = "my other logo"; "map é\x.txt" = "my text" }
+        foreach ($k in $own.Keys) { Put-File (Join-Path $pack $k) $own[$k] }
+        Put-File (Join-Path $pack "pack.json") "{"
+    }
+    Remove-Item -LiteralPath (Join-Path $blender "blender.exe") -Force
+    $texts = @($files.Values) + @("a setting of mine") + @($own.Values)
+    # 1 the damaged folder aside, 2 the new one in place, 3 the settings; 4 the old pack aside, 5 that one back again,
+    # 6 (its second move) the new pack in place
+    $stops = @(1, 1, 1) + $(if ($withPack) { @(1, 1, 2) } else { @() })
+    $n = 0
+    $bad = @()
+    try {
+        foreach ($s in $stops) {
+            $n++
+            $env:FRESING_INSTALL_STOP_AFTER = "$s"
+            Note "Install.bat, a repair stopped ($n of $($stops.Count))"
+            $r = Run-Bat $bat.FullName "repair-stop$n"
+            if ($r.Text -notmatch "\(stopped after move ${s}:") { $bad += "stop $n did not happen" }
+            foreach ($x in (Lost-Texts $InstallDir $texts)) { $bad += "after stop ${n}: '$x' is gone" }
+            if (-not @(Get-ChildItem -LiteralPath $InstallDir -Recurse -File -Filter "userpref.blend" -Force).Count) { $bad += "after stop ${n}: no preferences" }
+        }
+    } finally { Remove-Item Env:FRESING_INSTALL_STOP_AFTER -ErrorAction SilentlyContinue }
+    foreach ($round in "after the stops", "after an older installer's stop") {
+        if ($round -ne "after the stops") {
+            $up = Join-Path $InstallDir "_unpack\$(Split-Path -Leaf $blender)"
+            New-Item -ItemType Directory -Force -Path $up | Out-Null
+            Move-Item -LiteralPath (Join-Path $blender "portable") -Destination (Join-Path $up "portable")
+            Remove-Item -LiteralPath (Join-Path $blender "blender.exe") -Force
+        }
+        Note "Install.bat, the repair in full ($round)"
+        $r = Run-Bat $bat.FullName "repair-$(if ($round -eq 'after the stops') { 'finished' } else { 'unpack' })"
+        if ($r.Code -ne 0 -or $r.Text -notmatch "Done\. Start 'Fresing Render' from the Desktop\.") { $bad += "$round the repair failed (exit code $($r.Code))" }
+        foreach ($k in (Changed-Files $InstallDir $files)) { $bad += "${round}: $k is not in its place" }
+        if (@(Changed-Files $blender @{ $setting = "a setting of mine" }).Count) { $bad += "${round}: the settings are not in their place" }
+        foreach ($k in (Changed-Files $pack $own)) { $bad += "${round}: Fresing Assets\$k is not in its place" }
+        foreach ($d in (Get-ChildItem -LiteralPath $InstallDir -Force | Where-Object { $_.Name -match '\.old\d*$|^_unpack$|^_assets_unpack$' })) {
+            $bad += "${round}: $($d.Name) left in the install folder"
+        }
+    }
+    if ($withPack) {
+        $pin = Get-Content -LiteralPath $AssetsPin -Raw -Encoding utf8 | ConvertFrom-Json
+        $got = try { [string](Get-Content -LiteralPath (Join-Path $pack "pack.json") -Raw -Encoding utf8 | ConvertFrom-Json).version } catch { "" }
+        if ($got -ne $pin.version) { $bad += "the pack with the unreadable list was not replaced ('$got')" }
+    }
+    foreach ($b in $bad) { Problem "Stopped repair: $b" }
+    $script:Summary += "| A repair stopped after each of $($stops.Count) moves, then finished; an older installer's stop: $($texts.Count) files and the settings, by their SHA-256 | $(if (-not $bad) { '✅' } else { '❌ ' + ($bad -join '; ') }) | $([math]::Round($watch.Elapsed.TotalSeconds)) s |"
+}
+
+# Task 0960: the hardest cases of tests/test_keeps_files_findings.py and (0990a) test_no_file_lost.py - the installer's and the
+# uninstaller's own text on small made-up installs, a folder unreadable for a moment, a list in use, a file saved after its copy,
+# a pack folder that is a junction, a junction back to the original, a file saved over with as many bytes - in Windows PowerShell 5.1, what Install.bat and Settings start (the Linux jobs run them in PowerShell 7)
+function Check-KeepsFiles {
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+    $cases = @(@("test_1_the_uninstaller[2-2]", "test_2_the_repair_with_the_list_held", "test_3_the_repair[/portable$]",
+                 "test_4_the_uninstaller", "test_link_the_installer") | ForEach-Object { "tests/test_keeps_files_findings.py::$_" }) +
+             @(@("test_1_the_installer[folder]", "test_2_the_uninstaller", "test_6_the_uninstaller[True]",
+                 "test_7_the_repair[splash.png-extension]") | ForEach-Object { "tests/test_no_file_lost.py::$_" })
+    $log = Join-Path $OutDir "keeps_files.txt"
+    Note "The hardest cases of files of the user's own, in Windows PowerShell 5.1"
+    $pin = @(Select-String -LiteralPath (Join-Path $root "tools\requirements-dev.txt") -Pattern '^pytest==\S+')[0].Matches[0].Value
+    & python -m pip install -q --disable-pip-version-check $pin
+    $env:FRESING_PWSH = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+    Push-Location $root
+    try {
+        & python -m pytest -q --tb=short -p no:cacheprovider --basetemp (Join-Path $WorkDir "keeps") `
+            $cases *>&1 | Tee-Object -FilePath $log | ForEach-Object { Write-Host "   $_" }
+        $code = $LASTEXITCODE
+    } finally {
+        Pop-Location
+        Remove-Item Env:FRESING_PWSH -ErrorAction SilentlyContinue
+    }
+    $ok = $code -eq 0 -and (Get-Content -LiteralPath $log -Raw) -match "(?m)^$($cases.Count) passed"
+    if (-not $ok) { Problem "Files of the user's own, the hardest cases in Windows PowerShell 5.1: failed (keeps_files.txt)" }
+    $script:Summary += "| Files of the user's own: the $($cases.Count) hardest cases in Windows PowerShell 5.1 (tasks 0960, 0990a) | $(if ($ok) { '✅' } else { '❌' }) | $([math]::Round($watch.Elapsed.TotalSeconds)) s |"
+}
+
 $env:LOCALAPPDATA = $LocalAppData
 # task 0217: the installer writes the Toolbox folder into the user's home folder (the runner's own: changing USERPROFILE
 # for the whole test makes Windows answer "" for the Desktop folder and the installer stops); the inbox checks run with
@@ -366,8 +498,8 @@ if ($Uninstall) {
     # task 0437: a job in the app's Toolbox inbox (format 0.2: its job.json is deleted first, then the folder)
     $tbJob = Join-Path $ToolboxHome "tools\nl.fresing.render\inbox\20261130-120000-uninst"
     New-Item -ItemType Directory -Force -Path $tbJob | Out-Null
-    Set-Content -LiteralPath (Join-Path $tbJob "job.json") -Value "{}"
-    Set-Content -LiteralPath (Join-Path $tbJob "house.hpscene") -Value "x"
+    Set-Content -LiteralPath (Join-Path $tbJob "house.hpscene") -Value "x" -NoNewline
+    Set-Content -LiteralPath (Join-Path $tbJob "job.json") -Value '{"files": [{"name": "house.hpscene", "size": 1}]}'
     Note "Uninstall Fresing Render in the install folder, answered N: `"$($l.TargetPath)`" $($l.Arguments) (in $($l.WorkingDirectory))"
     $no = Run-Bat $l.TargetPath "uninstall-no" 2 $l.Arguments "n"
     $kept = @()
@@ -388,7 +520,24 @@ if ($Uninstall) {
     $docsKeep = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Fresing Render\Own files from Fresing Assets"
     Remove-Item -LiteralPath $docsKeep -Recurse -Force -ErrorAction SilentlyContinue
     $withPack = Test-Path -LiteralPath (Join-Path $packDir "pack.json")
-    if ($withPack) { Set-Content -LiteralPath (Join-Path $packDir $ownName) -Value "my own notes" -Encoding utf8 }
+    if ($withPack) { Put-File (Join-Path $packDir $ownName) "my own notes" }
+    # task 0943: with the pack's list unreadable every file in its folder counts as the user's; and the user's own files
+    # in the install folder and in Blender's (a junction there leads to a folder elsewhere) stay
+    if ($withPack) { Put-File (Join-Path $packDir "pack.json") "{" }
+    $files = My-Files
+    foreach ($k in $files.Keys) { Put-File (Join-Path $InstallDir $k) $files[$k] }
+    # what the app writes beside its program when it is started without a console: it must not stay behind
+    Put-File (Join-Path (Split-Path -Parent $links[1]) "Fresing Render console.log") "started"
+    New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "Lege map é") | Out-Null
+    $packSums = @{}
+    if ($withPack) {
+        foreach ($f in (Get-ChildItem -LiteralPath $packDir -Recurse -File -Force | Where-Object { $_.Name -ne "pack.json" })) {
+            $packSums[$f.FullName.Substring($packDir.Length + 1)] = (Get-FileHash -Algorithm SHA256 -LiteralPath $f.FullName).Hash
+        }
+    }
+    Put-File (Join-Path $ElseDir "elsewhere.blend") "a project elsewhere"
+    $junction = Join-Path $InstallDir "Naar elders é"
+    New-Item -ItemType Junction -Path $junction -Target $ElseDir | Out-Null
     $cmdLine = [string]$e.UninstallString
     $psArgs = $cmdLine.Substring($cmdLine.IndexOf(" ") + 1)
     Note "Settings > Installed apps > Uninstall (no keyboard input): $cmdLine"
@@ -399,12 +548,29 @@ if ($Uninstall) {
     if (Test-Path -LiteralPath $AppsKey) { Problem "Uninstall left the entry in Installed apps" }
     if ((Gpu-Prefs).Count) { Problem "Uninstall left Windows' graphics preference of the app's programs" }
     if ($r.Text -notmatch "projects" ) { Problem "Uninstall did not say that projects are kept" }
-    if (Test-Path -LiteralPath $InstallDir) { Problem "Uninstall left $InstallDir behind" }
+    $bad = @(Changed-Files $InstallDir $files | ForEach-Object { "$_ is gone or changed" })
+    if (@(Changed-Files $ElseDir @{ "elsewhere.blend" = "a project elsewhere" }).Count) { $bad += "the file behind a junction is gone" }
+    if (-not (Test-Path -LiteralPath $junction)) { $bad += "the junction is gone" }
+    if (-not (Test-Path -LiteralPath (Join-Path $InstallDir "Lege map é"))) { $bad += "an empty folder of the user's is gone" }
+    $there = @(Get-ChildItem -LiteralPath $InstallDir -Recurse -File -Force -ErrorAction SilentlyContinue |
+        ForEach-Object { $_.FullName.Substring($InstallDir.Length + 1) } | Where-Object { $files.Keys -notcontains $_ })
+    if ($there.Count) { $bad += "$($there.Count) files of the app's are left ($(($there | Select-Object -First 5) -join ', '))" }
+    if ($r.Text -notmatch "did not put there stay in") { $bad += "it did not say that files stay" }
+    foreach ($b in $bad) { Problem "Uninstall with files of the user's own: $b" }
+    $Summary += "| Uninstall: $($files.Count) files of the user's own in the install folder and a junction stay, by their SHA-256; nothing else does; said in a line | $(if (-not $bad) { '✅' } else { '❌ ' + ($bad -join '; ') }) | |"
+    # (the test's own clean-up: the junction as a link, then the folder)
+    if (Test-Path -LiteralPath $junction) { [IO.Directory]::Delete($junction) }
+    Remove-Item -LiteralPath $InstallDir -Recurse -Force -ErrorAction SilentlyContinue
     if ($withPack) {
-        $kept = Test-Path -LiteralPath (Join-Path $docsKeep $ownName)
+        # (the list was unreadable: every file of the pack's folder, by its SHA-256)
+        $kept = -not @(Changed-Files $docsKeep @{ $ownName = "my own notes" }).Count
+        foreach ($k in $packSums.Keys) {
+            $f = Join-Path $docsKeep $k
+            if (-not (Test-Path -LiteralPath $f) -or (Get-FileHash -Algorithm SHA256 -LiteralPath $f).Hash -ne $packSums[$k]) { $kept = $false; Write-Host "   not in Documents: $k" }
+        }
         if (-not $kept) { Problem "Uninstall did not keep the user's own file of the assets pack folder in $docsKeep" }
         if ($r.Text -notmatch "own files from the Fresing assets folder were kept") { Problem "Uninstall did not say where the own files went" }
-        $Summary += "| Uninstall: the pack folder goes, a file of the user's own in it is kept in Documents | $(if ($kept) { '✅' } else { '❌' }) | |"
+        $Summary += "| Uninstall: the pack folder goes (its list unreadable), a file of the user's own in it is kept in Documents | $(if ($kept) { '✅' } else { '❌' }) | |"
         Remove-Item -LiteralPath $docsKeep -Recurse -Force -ErrorAction SilentlyContinue
     } else {
         $Summary += "| Uninstall: own files of the assets pack | skipped: no pack was installed | |"
@@ -563,6 +729,29 @@ if ($Uninstall) {
             $Summary += "| Update: old app start -> new app checked | | $secs s |"
             Check-OneShortcut "after the old build updated itself in the app"
             Check-AppsEntry "after the old build updated itself in the app" $Expect
+            # task 0973: an update stopped at the four hardest places, then the next update or Install.bat (real Blender installs)
+            if ($bat -and $zipExt -and $ver -eq $Expect) {
+                Note "An update that is stopped half-way, four times"
+                $py = Get-ChildItem -Path (Join-Path $exe.DirectoryName "*\python\bin\python.exe") | Select-Object -First 1
+                $stopArgs = @("-X", "utf8", (Join-Path $repoRoot "tools\ci_update_stops.py"), "--blender", $exe.FullName, "--user", $portable,
+                              "--older", $oldZipExt.FullName, "--this", $zipExt.FullName, "--work", (Join-Path $WorkDir "stops"))
+                $t0 = Get-Date
+                & $py.FullName @stopArgs --out (Join-Path $OutDir "update_stops.json") --leave-last | Out-Host
+                $r = Run-Bat $bat.FullName "install-after-stop" 10
+                if ($r.Code -ne 0 -or $r.Text -notmatch "Done\. Start 'Fresing Render' from the Desktop\.") { Problem "Install.bat after a stopped update failed (exit code $($r.Code)) - see install-after-stop.log" }
+                if ($r.Text -notmatch "A whole version stands again") { Problem "Install.bat did not first put right what the stopped update left" }
+                & $py.FullName @stopArgs --out (Join-Path $OutDir "update_stops_install.json") --installed | Out-Host
+                foreach ($f in "update_stops.json", "update_stops_install.json") {
+                    $f = Join-Path $OutDir $f
+                    if (-not (Test-Path -LiteralPath $f)) { Problem "the stopped updates wrote no results ($(Split-Path -Leaf $f))"; continue }
+                    foreach ($c in (Get-Content -LiteralPath $f -Raw -Encoding utf8 | ConvertFrom-Json).checks) {
+                        $Summary += "| Stopped update: $($c[0]) | $(if ($c[1]) { '✅' } else { '❌ ' + $c[2] }) | |"
+                        if (-not $c[1]) { Problem "stopped update: $($c[0]) - $($c[2])" }
+                    }
+                }
+                if (Test-Path -LiteralPath $updLog) { Get-Content -LiteralPath $updLog -Encoding utf8 | Select-Object -Last 60 | Out-Host }
+                $Summary += "| Stopped updates: four stops, the next starts and Install.bat | | $([math]::Round(((Get-Date) - $t0).TotalSeconds)) s |"
+            }
             foreach ($v in "UPDATE_TEST_EXPECT", "UPDATE_TEST_OLD", "UPDATE_TEST_URL", "UPDATE_TEST_PROJECT", "FRESING_UPDATE_RESTART") {
                 Remove-Item "Env:$v" -ErrorAction SilentlyContinue
             }
@@ -593,6 +782,7 @@ if ($Uninstall) {
             Check-OneShortcut "after Install.bat ($round)"
             if ($AssetsPin) { Check-Pack $round $r }
         }
+        if ($ok -and $Part -in @("all", "a", "i")) { Check-StoppedRepair; Check-KeepsFiles }
         if ($AssetsPin -and $Part -eq "b") {
             # no pack reachable at the first install; now a repair downloads it (a local server stands in for GitHub)
             $serveDir = Split-Path -Parent $AssetsZip
@@ -794,9 +984,14 @@ if ($Uninstall) {
             # Windows Defender: scan the copy (exit code 0 = nothing found, 2 = a threat)
             $mpcmd = Join-Path $env:ProgramFiles "Windows Defender\MpCmdRun.exe"
             if (Test-Path -LiteralPath $mpcmd) {
-                $scan = & $mpcmd -Scan -ScanType 3 -File $AppExe -DisableRemediation 2>&1 | ForEach-Object { "$_" }
-                $scanCode = $LASTEXITCODE
-                $scan | Select-Object -Last 6 | ForEach-Object { Write-Host "   (Defender) $_" }
+                for ($try = 1; $try -le 4; $try++) {
+                    $scan = & $mpcmd -Scan -ScanType 3 -File $AppExe -DisableRemediation 2>&1 | ForEach-Object { "$_" }
+                    $scanCode = $LASTEXITCODE
+                    $scan | Select-Object -Last 6 | ForEach-Object { Write-Host "   (Defender) $_" }
+                    # 0x800106ba: Defender's own service does not answer (it restarts, seen in task 0943) - no verdict, ask again
+                    if ($scanCode -eq 0 -or ($scan -join " ") -notmatch "0x800106ba") { break }
+                    Start-Sleep -Seconds 20
+                }
                 $rows["Fresing Render.exe: Windows Defender scan finds nothing (exit code $scanCode)"] = ($scanCode -eq 0)
             } else {
                 $Summary += "| Fresing Render.exe: Windows Defender scan | skipped: no Defender on this machine | |"

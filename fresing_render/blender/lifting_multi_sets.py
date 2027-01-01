@@ -109,10 +109,16 @@ class Edge:
     path: list = field(default_factory=list)
 
 
+def _look(ref: str):
+    """An item of the set with the project's own gear (kept with Use once or saved) looked at first (task 0926)."""
+    from . import lifting_rig as RG
+    return RG.lookup()(ref)
+
+
 def _shackle_inside(n: dict) -> float:
     """m from a shackle's pin to its crown (where the leg above starts)."""
     from ..core import lifting_snap as SN
-    data = LS.default_lookup(n["ref"]) if n.get("ref") else None
+    data = _look(n["ref"]) if n.get("ref") else None
     try:
         s = SN.Shackle.of_item(data) if data else SN.Shackle.of_wll(float(n.get("wll", 4.75)), n.get("style", "bow"))
     except Exception:  # noqa: BLE001 – a size the table does not know: no length counted for it
@@ -124,7 +130,7 @@ def _own_length(g, nid: str, words: list) -> float:
     n = g.node(nid) or {}
     k = n.get("kind")
     if k in LS.SLINGS:
-        num = LS.numbers(n)
+        num = LS.numbers(n, _look)
         if num.problems:
             words.append(f"The {g.title(nid)}: " + (num.problems[0].split(": ", 1)[-1]))
         return float(num.length)
@@ -272,6 +278,49 @@ def problems(scene, it) -> list:
 # ---------------------------------------------------------------------------------------------------------------------
 # which crane holds which point
 
+def rigging_by_crane(it, load) -> dict | None:
+    """kg of set gear per crane, excluding spreaders already in the solved bodies.
+
+    Follow each named start down. With direct hold rows instead, trace each
+    held point up (there are no solved spreader bodies in that case). A node
+    may occur on several paths, but its mass belongs to the set just once.
+    """
+    g = _set(load)
+    if g is None:
+        return None
+    starts = _crane_of(it)
+    held = {h.point: h.crane for h in it.holds}
+    owners = {}
+    if starts:
+        todo = list(starts.items())
+    else:
+        todo = [(p.node, held[p.name]) for p in load.points if p.node and p.name in held]
+    while todo:
+        nid, crane = todo.pop()
+        seen = owners.setdefault(nid, set())
+        if crane in seen:
+            continue
+        seen.add(crane)
+        neighbours = g.children(nid) if starts else [lk["from"] for lk in g.ins(nid)]
+        todo.extend((other, crane) for other in neighbours)
+
+    kg = {r.crane: 0.0 for r in it.cranes}
+    for node in g.nodes:
+        kind = node["kind"]
+        if kind in LS.STARTS + LS.END_KINDS or (starts and kind == "spreader"):
+            continue
+        mass = LS.numbers(node, _look).mass
+        if not mass:
+            continue
+        keys = owners.get(node["id"])
+        if not keys or not keys.issubset(kg):
+            raise MM.LiftError(f"The {g.title(node['id'])} has no crane to carry it: "
+                               "assign its lift point or give each crane a start.")
+        for k in keys:
+            kg[k] += mass / len(keys)
+    return kg
+
+
 def holds_from_set(scene, it) -> list:
     """[(lift point name, crane)] walked from each crane's start down to the lift points: a point held from exactly
     one start (straight, or under a spreader only that crane holds) is that start's crane. Points under a spreader
@@ -323,12 +372,12 @@ def _spreader_numbers(n: dict) -> dict:
     """A spreader node's numbers with its library item's under them (as ``lifting_snap.place_spreader`` reads them)."""
     d = dict(n)
     if n.get("ref"):
-        data = LS.default_lookup(n["ref"]) or {}
+        data = _look(n["ref"]) or {}
         d = {**dict(data.get("rigging") or {}), **{k: v for k, v in n.items() if k != "ref"}}
         if "mass" not in d and data.get("mass") is not None:
             d["mass"] = data["mass"]
-    d["bottom"] = [list(map(float, b))[:3] + [0.0] * (3 - len(b)) for b in LS.spreader_bottom(n)]
-    top = LS.spreader_top(n) or [[0.0, 0.0, float(d.get("height", 0.3)) / 2.0]]
+    d["bottom"] = [list(map(float, b))[:3] + [0.0] * (3 - len(b)) for b in LS.spreader_bottom(n, _look)]
+    top = LS.spreader_top(n, _look) or [[0.0, 0.0, float(d.get("height", 0.3)) / 2.0]]
     d["top"] = [list(map(float, t))[:3] + [0.0] * (3 - len(t)) for t in top]
     d["cog"] = [float(x) for x in (d.get("cog") or (0.0, 0.0, 0.0))][:3]
     return d
@@ -482,7 +531,7 @@ def parts(scene, it, load) -> Parts:
     bodies = []
     for sp in order:
         n = g.node(sp)
-        mass = float(LS.numbers(n).mass or nums[sp].get("mass") or 0.0)
+        mass = float(LS.numbers(n, _look).mass or nums[sp].get("mass") or 0.0)
         c = (rest[sp] @ np.r_[nums[sp]["cog"], 1.0])[:3]
         bodies.append(LH.Body(mass, tuple(float(x) for x in c), n.get("name") or g.title(sp)))
     return Parts(holds, bodies, links, order, [rest[sp] for sp in order], [nums[sp] for sp in order],
@@ -546,7 +595,8 @@ def draw_spreaders(scene, it) -> list:
     tag = _tag()
     for b, (M, d) in enumerate(zip(p.rest, p.nodes), 1):
         wll = d.get("wll")
-        m = S.spreader(d["bottom"], float(wll) if isinstance(wll, (int, float)) and wll > 0 else 5.0, d.get("top"))
+        known = isinstance(wll, (int, float)) and wll > 0
+        m = S.spreader(d["bottom"], float(wll) if known else 5.0, d.get("top"), rated=known)
         name = SPREADER + it.name + (f" {b}" if b > 1 else "")
         ob = bpy.data.objects.new(name, gear_looks.mesh(name, m, np.eye(4), "spreader"))
         scene.collection.objects.link(ob)
@@ -554,6 +604,7 @@ def draw_spreaders(scene, it) -> list:
         ob[tag] = it.uid
         ob[BODY] = b
         ob.hide_select = True
+        gear_looks.two_levels(ob, scene, m)
     return spreader_objects(scene, it)
 
 

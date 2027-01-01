@@ -173,7 +173,7 @@ Pictures: `tasks/0884/img/0884a-on-a-truck.jpg`, `-alone.jpg`, `-lengths-and-und
 
 # 0884c – In the app: couple, drive, steer, reverse
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Takes over point 1 of 0847f** · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`, rows in 4 Motion > Drive along a path
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec 2026) · **Takes over point 1 of 0847f** · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`, rows in 4 Motion > Drive along a path
 
 1. **Couple** with a click, or by driving under it: heights are checked, legs go up, hoses and cables hang between truck and trailer and follow without cutting through the cab. **Uncouple** leaves it standing on its legs. Works for the app's own vehicles and for an imported model with a coupling set (RIG-API).
 2. On a path the trailer comes along by itself: every wheel turns and steers as b says, on the ground and over bumps as the truck does (0847c, d).
@@ -181,6 +181,51 @@ Pictures: `tasks/0884/img/0884a-on-a-truck.jpg`, `-alone.jpg`, `-lengths-and-und
 4. **Back it in:** draw the way for the trailer's rear, or click a dock; the truck's way is worked out, with the word when it cannot be.
 5. **Show the room it needs:** the swept area as a coloured band on the ground, wheels and overhang apart, red where it meets something. Useful for a real transport check; says that it is no approval.
 6. Nothing in Python while playing. Clip for his OK: a pole trailer round a tight corner, stiff and steered beside each other, then a semi-trailer backed to a dock.
+
+### Report (0884c, 26 Dec 2026)
+
+**Clip approved by the owner, 26 Dec:** `tasks/0884/trailer_clip.mp4` (35 s; made by `tasks/0884/make_trailer_clip.py`). Hand-over note: `tasks/0884/COMBO-API.md`;
+modules: `tasks/layout/0884c.md`; what a vehicle's text got more: `tasks/0847/RIG-API.md`, `tasks/0846/APP-API.md`.
+
+**What the owner sees** (4 Motion > Drive along a path > Trailer): Couple by a click or by driving under it, legs up, hoses that hang and follow; Uncouple; fetch a
+trailer; what a path does where it ends (stays on, put down, couple one); axles as built / straight / led / by hand (points in the panel, Q and E while driving);
+Back it in (dock clicked or way drawn, else a sentence); the strip of room, red where it meets something, "no approval". App vehicles and imported ones.
+
+**Measured** (4-core web machine, no graphics card)
+
+| What | Result |
+| --- | --- |
+| 16 m pole trailer, 11 m bend: axles straight · steered | 8.57 m, meets a post · 6.83 m, meets nothing |
+| Backed to a dock | 9 cm in front of the wall, 0 cm beside the middle, 0.0° |
+| King pin on the coupling, every picture | within 0.01 mm |
+| Build of the three films | 0.7 – 2.7 s; the way back worked out in 0.2 – 0.4 s |
+| Driving live, truck and an eight-axle trailer with all wheels turning (27 Dec) | 6.3 ms a picture; nothing in Python while playing |
+| – its wheels live against the film, after 27 m with a bend | rolled within 0.5 %, steering within 0.01°, king pin within 1 mm |
+
+**Independent tester** (subagent, did not write the code): 18 faults, all repaired, its 27 tests are `tests/test_vehicle_combos_break.py`. The worst: coupling read
+a list row that had moved in memory (could stop Blender) · cargo and place in the project lost when a vehicle was made into moving parts · two trucks' overlapping
+paths judged by which began first · driving again from the middle lost the hand steering · hoses of a hidden or deleted vehicle stayed · broken text stopped Build.
+Tests of the task: 31 + 27, the real app 18 checks, PC-check line `motion.trailers`, tour set "trailers" (3 stops, 0 clashes).
+
+**Left open**
+- Steering by hand is points in the panel, not a curve to drag.
+- Two trailers behind each other cannot be backed in (0884b's limit; said in a sentence). Pole trailers up to 16 m.
+- A drawbar's eye is not tilted to the hook: about 9 cm lower. A van has no tow ball by itself.
+- A project with only the app's own vehicles shows no section 4 Motion (an older rule: it needs an imported model).
+- Not tried: two scenes in one file, a changed STEP of a coupled imported trailer beyond carry-over, the terrain maker's ground.
+
+**Runs:** three full runs. The first (51950577892) was red in three pieces: a tour title too long and a set without a model of its own · an array written into a
+dict the wrong way by our rule · `main`'s own `CLAUDE.md` line, mended there meanwhile. The second (51954224337, 3411774) is green; its precheck had hung once
+while fetching the repository and was run again.
+
+**After the merge of `main` (27 Dec, 0915 and 0916b in it):** 0916b moves a truck's wheels and springs while it is driven. So: the king pin follows the sprung truck · a
+trailer's wheels turn and steer live too, also in the drawn stand-in of big projects (there the app's own vehicles had lost their wheel groups through this task's
+`solid`) · coupling a trailer that was not on its wheels yet made the project's lists longer under 0916b's hands (could have stopped Blender): looked up again. Four
+new tests. `tests/test_module_props.py` (undo) fails on a web machine on plain `main` too: the bare Blender has no `manifold3d`, which `core/vehicles` now imports. Checked again after the merge: the task's 31 + 27
+tests, `main`'s live-drive tests, the real app 18 / 18, PC-check line `motion.trailers`, tour clash 0. Third full run: 52178387716 (9617dbd, after the merge), green;
+its precheck hung while fetching the repository, that job was run again.
+
+**Model:** Opus · High was right (many states in time, live and built).
 
 # 0884d – Under the bed: chassis, axles, legs, hoses, lamps
 
@@ -249,6 +294,34 @@ As 0883l, **from what it is for:** about 25 uses with their kinds, lengths, axle
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883m · **Area:** additions to 0883m's page and `.frvehicle`
 
 Groups for a trailer: Kind · Length and bed · Axles and steering · Front · Things · Load · Paint · Condition. **Truck and trailer side by side as one combination:** add, swap or take off a trailer; what does not fit is grey with its sentence. The bend it needs is drawn from above in a small picture. Random for the truck, the trailer or both, with locks. **Save as mine** for a trailer or the whole combination, with loads and moves; Mine / Department / Company. Starter set: twenty from 0836d1 and ten combinations he approves.
+
+### Report (0884m, 29 Dec 2026)
+
+**What there is now**
+- **Truck and trailer on one page.** With a truck on it, **Add a trailer…** shows all twenty trailers. Each of the two has a row: its name (click = change that one), Random, a lock, Another…, take off. One large picture shows both; the box says how long they are together. The core and the files can hold a third vehicle; no trailer on offer can pull another one yet.
+- **What does not fit is grey, with its sentence**, both ways: a trailer behind this truck, and a choice on the trailer that would not go with the truck. Picked anyway, the truck gives way and says so (box → tractor, frame height, axles); the trailer moves its legs back or gets up to 0.5 m shorter rather than going away.
+- **The bend from above**, with the tightest circle, the road it takes and whether it goes round the legal ring (25 m across, 7.2 m of road; one semi-trailer by the king-pin rule of (EU) 1230/2012, **written from memory, not opened at the source**). It is a steady circle at 40° of steering, trailer axles that steer are counted as fixed.
+- **Random** for one or for both, always two that fit; locks are each vehicle's own. **Truck's paint on both**: one paint, one line from the bumper to the rear.
+- **Save as mine…**: the whole combination, or only the one that is changed; Mine / Department / Company as before.
+- **One click puts both down, coupled**, on wheels that turn. **Change…** from either of them: another trailer, none, or one more; one Ctrl+Z each. While something drives along a path only paint, dirt and lamps change, said in words.
+- **Groups of a trailer** as in the brief (Load and Front are groups of their own now).
+- **Starter set:** the twenty of 0836d1 are the pictures under Add a trailer… and Trailers > Designs already, so they are not listed twice; **ten combinations** under Ready-made and in the Assets window.
+
+Pictures: `tasks/0884/img/0884m-page.jpg`, `0884m-trailers.jpg`, `0884m-ten.jpg` (**the ten are for the owner to look at**: each is one entry in `data/ready_vehicles.json`, easy to change or take out).
+
+**Measured on the 4-core web machine**
+- another trailer in the large picture: 0.3 – 0.4 s when its shape is there; a combination at random: 0.02 s for one, 0.07 s for both; the bend 7 ms.
+- put down: about 1.7 s. **The first time a cab is coupled on a PC its shapes with turning wheels are made: about 33 s in the helper programs** (64 s in the app's test, with other tests running), with the progress in the bar at the bottom. Before that was prepared, the app stood still for 32 s: the old couple button of 0884c still does so at a cab's first time (open).
+
+**Tested:** `tests/test_vehicle_combination.py`, `tests/test_vehicle_trains.py`, one more in `test_vehicle_ahead.py`; real app `truckrow` (15 checks, among them both Ctrl+Z); PC check line, tour stop. Found while testing and mended: choosing 6 x 2 dropped the trailer for 1 cm too much length; Mine said 0 right after a combination was saved while the trailer was the one shown; a choice that is pictures on the truck and a number on the trailer broke the page; and the worst one, seen only in the PC check's picture: **a second pair in the project lost its wheels when its trailer was changed** – an older gap in `joints.py` (a part's own place was noted once per project), mended there with two tests.
+
+**Left open**
+- **Moves are not saved with it:** the ready moves are 0884j, not on `main` yet. What is open, tipped or loaded is saved.
+- "What is it for?" for trailers comes with 0884l; Random picks trailers without a use until then.
+- Coupling with the button of 0884c prepares nothing ahead (the 32 s above): a small follow-up, `when_ready(…, parts=True)` in `ops_vehicle_combos.py`.
+- Not looked at on the owner's PC.
+
+**Model:** Opus · Medium was right. No subagents. **Runs:** 2 full runs: the first red in 4 pieces, all from the new tour stop (its title too long, no scene named); the second green (that, and the wheels' repair); a third because `main` had changed `own.py` meanwhile (0974) and the train cannot settle code (one Windows piece of it re-run: Blender itself did not start on that machine).
 
 ## Smooth surfaces: what 0910 found here (26 Dec 2026)
 

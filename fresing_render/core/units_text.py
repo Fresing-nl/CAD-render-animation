@@ -32,6 +32,27 @@ def m(metres, decimals: int = 1, **kw) -> str:
     return like(metres, "distance", decimals, **kw)
 
 
+def about(metres) -> str:
+    """Where something is along a line, to the metre: "At 63 m". In feet + inches whole feet – never "172′ 5 11/16″" (task 0879b)."""
+    if units.current().unit("distance").key == "ft_in":
+        return units.show(metres, "distance", unit="ft", decimals=0)
+    return m(metres, 0)
+
+
+def finer(metres, decimals: int, more: int) -> str:
+    """``m(metres, decimals)`` with ``more`` decimals than the user reads there – feet + inches: ``more`` times half the
+    fraction – for a length that does not do as his decimals round it (task 0926)."""
+    ch = units.current()
+    u = ch.unit("distance")
+    if more <= 0:
+        return m(metres, decimals)
+    if u.key == "ft_in":
+        return units.show(metres, "distance",
+                          choice=ch.replace(preset=ch.preset.copy(fraction=ch.preset.fraction * 2 ** more)))
+    own = ch.preset.decimals.get("distance", decimals if u.key == units.METRIC_UNITS["distance"] else u.decimals)
+    return units.show(metres, "distance", decimals=own + more)
+
+
 def deg(degrees, decimals: int = 0, **kw) -> str:
     """An angle that was written "…°"."""
     return like(math.radians(degrees), "angle", decimals, **kw)

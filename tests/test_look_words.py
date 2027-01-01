@@ -396,6 +396,29 @@ def test_a_long_sentence_of_unknown_words_is_not_searched_for(monkeypatch):
     assert got == {} and plan.problems and len(seen) < 5
 
 
+@pytest.mark.parametrize("text, names", [("réservoir red", ["RÉSERVOIR", "RESERVOIR"]),
+                                         ("Träger rot", ["Träger", "Traeger"]),
+                                         ("Tra\u0308ger rot", ["Träger", "Traeger"]),
+                                         ("reservoir red", ["RESERVOIR", "RÉSERVOIR"])])
+def test_exact_spelling_wins(text, names):
+    got, plan = painted(text, names)
+    assert got == {names[0]: "RAL 3020"} and not plan.problems
+
+
+def test_no_exact_spelling_asks_before_painting():
+    names = ["RÉSERVOIR", "RÈSERVOIR"]
+    got, plan = painted("reservoir red", names)
+    assert not got and all(n in " ".join(plan.problems) for n in names)
+
+
+def test_accents_in_an_exception():
+    names = ["RÉSERVOIR", "RÈSERVOIR"]
+    got, plan = painted("everything red except réservoir", names)
+    assert got == {"RÈSERVOIR": "RAL 3020"} and not plan.problems
+    got, plan = painted("everything red except reservoir", names)
+    assert not got and all(n in " ".join(plan.problems) for n in names)
+
+
 # ---- in the app ---------------------------------------------------------------------------------------------------------
 
 bpy = pytest.importorskip("bpy")

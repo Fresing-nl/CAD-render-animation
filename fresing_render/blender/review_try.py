@@ -107,6 +107,7 @@ def _id_key(t, i: int) -> str:
 def state(scene) -> dict:
     """{key: (address, value)} of every value a try may touch, read now. A key holds the thing's lasting id (or its
     name and place when it has none) and the field – never a text cut at a sign a name may hold."""
+    from . import xviews
     _a, _c, joints, _l, _m = _app()
     s = scene.fresing
     out = {}
@@ -120,7 +121,7 @@ def state(scene) -> dict:
         put("joint", t, i, "value", float(joints.get_value(j)))
         for f in JOINT_FIELDS:
             put("joint", t, i, f, getattr(j, f))
-        put("joint", t, i, "frame", _flat(j.frame.matrix_basis) if j.frame is not None else [])
+        put("joint", t, i, "frame", _flat(xviews.own_basis(j.frame)) if j.frame is not None else [])
     for i, t in enumerate(_things(scene, "cylinder")):
         for f in CYL_FIELDS:
             put("cylinder", t, i, f, getattr(t.ref, f))
@@ -187,7 +188,8 @@ def read(scene, at: dict):
         if f == "value":
             return float(_app()[2].get_value(ref))
         if f == "frame":
-            return _flat(ref.frame.matrix_basis) if ref.frame is not None else []
+            from . import xviews
+            return _flat(xviews.own_basis(ref.frame)) if ref.frame is not None else []
         return _plain(getattr(ref, f))
     if at["kind"] == "lead" and f == "position":
         return float(ref.position)

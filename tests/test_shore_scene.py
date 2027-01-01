@@ -68,10 +68,12 @@ def new_sea():
 @pytest.fixture(scope="module")
 def made(cache):
     sc = new_sea()
+    sc.fresing.water_edge = False                            # (its foam puts extra nodes in too, task 0864a)
     bare = {"mats": [m.name for m in shore.sea_of(sc).data.materials], "mods": [m.name for m in shore.sea_of(sc).modifiers],
             "extra": shore.sea_of(sc).data.materials[0].get("fr_extra"), "nodes": len(
                 shore.sea_of(sc).data.materials[0].node_tree.nodes), "net": shore.net_of(sc),
             "images": [i.name for i in bpy.data.images if i.get("fr_shore_map")], "about": shore.about(sc)}
+    sc.fresing.water_edge = True
     lay(sc)
     t0 = time.perf_counter()
     assert shore_maps.sync(sc)
@@ -239,6 +241,8 @@ def test_the_job_runs_beside_the_app_and_can_be_stopped(scene):
     job.start().thread.join(20)
     assert job.ended and job.result is None and not job.error and not os.path.isdir(folder)
     shore_maps._JOBS[scene.name] = job
+    assert shore_maps.words(scene) == "", "not said before the waves are known to be other ones"
+    job.working = True
     try:
         assert "worked out" in shore_maps.words(scene) and "old ones" in shore_maps.words(scene)
     finally:
@@ -288,10 +292,17 @@ def test_the_water_with_extra_nodes_is_the_water_made_new(scene):
         return kinds, links(nt, order)
     grown = state(mat)
     text = mat["fr_shore"]
+    both = len(mat["fr_extra"])
     build = lambda nt: surroundings._make("water", mat, nt)  # noqa: E731
     assert surroundings._build_tree(mat, mat.node_tree, build), "replayed"
     del mat["fr_shore"]
+    assert surroundings._build_tree(mat, mat.node_tree, build)
+    assert 0 < len(mat["fr_extra"]) < both, "the foam at the edge stays (task 0864a)"
+    edge = mat["fr_edge"]
+    del mat["fr_edge"]
     assert surroundings._build_tree(mat, mat.node_tree, build) and "fr_extra" not in mat
+    mat["fr_edge"] = edge
+    assert surroundings._build_tree(mat, mat.node_tree, build)
     plain = state(mat)
     mat.node_tree.nodes.clear()
     assert not surroundings._build_tree(mat, mat.node_tree, build) and state(mat) == plain
@@ -330,7 +341,7 @@ def test_the_look_from_under_water_goes_with_the_shore(scene):
     assert own() == plain
 
 
-def _foam_picture(roller, folder):
+def _foam_picture(roller, folder, deep=0.15):
     """The foam of ``Shade`` on a flat sheet whose waves' phase (``ahead``) jumps along its middle, as in a trough."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("cycles", default_set=True)
@@ -343,7 +354,7 @@ def _foam_picture(roller, folder):
                                     for j in range(n - 1) for i in range(n - 1)])
     one = np.ones(n * n)
     ahead = np.where(P[:, 0] < 0, P[:, 0] + 5.0, P[:, 0] - 5.0)
-    values = {"fr_sh_a": (one, 0 * one, 0.15 * one), "fr_sh_f": (roller * one, 0 * one, one),
+    values = {"fr_sh_a": (one, 0 * one, deep * one), "fr_sh_f": (roller * one, 0 * one, one),
               "fr_sh_p": (ahead, P[:, 1], one), "fr_sh_n": (0 * one, 0 * one, one)}
     for name, v in values.items():
         me.attributes.new(name, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.stack(v, -1).astype(np.float32).ravel())
@@ -380,6 +391,12 @@ def test_no_foam_where_no_wave_rolls(tmp_path):
     """The seam between two waves drew thin white lines on the wet sand: the foam's grain without a roller."""
     assert _foam_picture(0.0, tmp_path).max() < 0.01
     assert _foam_picture(1.0, tmp_path).mean() > 0.5
+
+
+def test_no_foam_under_dry_ground(tmp_path):
+    """The line of foam at the water's edge lay under all dry sand: the floor of a slot dug below the sea's level was white."""
+    assert _foam_picture(0.0, tmp_path, 0.004).mean() > 0.1
+    assert _foam_picture(0.0, tmp_path, -0.4).max() < 0.01
 
 
 def test_the_cache_folder_stays_small(tmp_path):

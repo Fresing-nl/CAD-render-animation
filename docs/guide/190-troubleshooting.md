@@ -66,6 +66,10 @@ closed the project and you save again, the red line is replaced by "Saved".
 A project whose "in use" file is old (a colleague's PC crashed or was switched off – no sign of it for 15 minutes) or
 was left by your own window that crashed is saved as always.
 
+When a save was cut off earlier (a crash, the network gone), Blender leaves an unfinished file "<name>.blend@" beside
+the project. A refused save moves it aside as "<name> (unfinished save 2026-12-29 14-35).blend" and the message names
+it: look whether you still need it, else delete it.
+
 <a id="open-read-only"></a>
 **Open read-only.** When you open a project a colleague has open, a small window says who and on which PC ("jan on
 PC-7 since 10:12 has this project open") with an **Open read-only** button; the same button sits in the red "In use
@@ -158,7 +162,9 @@ programs share is counted twice; empty when no helper program ran), **previous s
 on this PC) and
 **slower than before** = "yes" when a step took more than 15 % longer than last time. **numbers** holds the
 step's own measurements (for example triangles, frames, file size, and for a step with helper programs how much of the
-memory peak was theirs and how many ran at once). The first Stress run has nothing to compare
+memory peak was theirs and how many ran at once). In **Stress model: save and open**, compare **memory before switch**
+with **memory on small project**. The app saves the big project, opens an empty one for the second reading, then
+reopens the big one. Memory still in use may be reused later. The first Stress run has nothing to compare
 with yet. A *slow* or *failed* step is where the app needs work; the lead turns it into a task.
 **Turning the 3D view** is the one step judged by speed instead of time: *slow* below about 15 pictures a second
 (**turning** in its numbers; **renderer** names the graphics card that drew them). The **Solid view** step times F12
@@ -256,12 +262,13 @@ and **Settings… > Assets** say "Online access is off" with a button:
   From – to piece of a video, Time tests (`Renders\_time_tests`), quick looks, the single frames of a video and
   the 3D page's `.glb`.
 - Not saved yet: everything goes to Pictures\Fresing Render, and the Web 3D panel says why (save the project to
-  get the customer folder). A **Folder** set for the project (Image size & render > Files & graphics card) or another
-  export place ([Exports](#export-places)) wins: everything goes there, as before.
+  get the customer folder). To choose another location, open **5 Scene & Render > Image size & render > Files & graphics card** and
+  pick **Save to**. If **Own folder** has a path, that folder takes priority. See [Exports](#export-places).
 - Videos: an MP4 file (finished: in the customer folder) and a folder with the single frames (in Renders).
 - A picture was rendered but you cannot find it: the picture's window says where it went, or why it was not saved
-  ([Save picture…](#save-picture)). The app also writes a line per picture into `fresing_pictures.log` in its settings
-  folder; send that file along when you ask for help.
+  ([Save picture…](#save-picture)). For help, choose **Help > Last picture for support…**. Check the time and
+  the message, then click **Copy** and paste those two lines into your request. The app leaves out names and paths.
+  Keep the full `fresing_pictures.log` private. It can name other customers. Check any attachments before sending.
 - Quickest: **Show in folder** under Render image, on a finished job in the queue, or in the Web 3D panel.
 
 <a id="whole-model"></a>
@@ -314,9 +321,8 @@ the front when you then zoom in.
 - Click the small **Fresing** button at the right end of the 3D view's header (the bar above the view). It
   shows only while the side panel is hidden or another tab is open, and brings back the side panel on the
   **Fresing** tab.
-- Or move the mouse over the view and press <kbd>N</kbd> (also **View > Sidebar**), then click the
-  **Fresing** tab on the right edge.
-- In the 3D view's header, **View > Sidebar** also shows it again after you dragged the panel shut.
+- Or move the mouse over the view and press <kbd>N</kbd>, or choose **View > Sidebar** in the 3D view header.
+  If another tab is showing, click **Fresing** on the right edge.
 - A different tab at the top of the window (Modeling, Sculpting …)? Click **Layout**. A view made full
   screen with <kbd>Ctrl</kbd>+<kbd>Space</kbd>: press it again; the Fresing button works there too.
 - The app puts the Fresing tab right by itself every time a project opens (your own, the Learning hub,
@@ -347,7 +353,15 @@ app's layout: Blender's start screen, a cube, Blender's logo – the Fresing pan
 - The model lies on its back: import again with Up axis **Y up**.
 - Round edges look coarse: Detail **Fine**.
 - Everything grey and unsorted: the STEP file is probably AP203; export with AP214 (see Tips).
-- "Could not mesh …": that part is left out, the rest is imported.
+- **"Could not be read from the file: …"** after an import: the shape of those parts could not be worked out; the rest is
+  imported. **Import again** in Imported models reads only those parts once more. Still not? Export the part again from
+  your CAD program.
+- After a **model update**, "1 part could not be read from the new file, the old one stays: BOOM": the part you had is
+  still there, with its work, and the report does not count it as kept. **Update to new revision…** with the same file
+  tries once more.
+
+- The part was **renamed** in the new file as well: then the old one is gone (the report names both). **Ctrl+Z** takes the
+  update back.
 
 <a id="render-problems"></a>
 ### Render problems
@@ -361,4 +375,5 @@ app's layout: Blender's start screen, a cube, Blender's logo – the Fresing pan
 - **Live preview is black, but Render image works** – most often after the PC woke from sleep with the app
   still open: the graphics driver lost its link with the live view. Close the app and start it again
   (your automatic backups keep your work); Live preview then works again.
-- A job in the queue failed: click it to read its message, and **Open log**.
+- If a job failed, select it in **7 Render queue** for its message. Click **Open log (time per frame, errors)**
+  to see where it stopped.

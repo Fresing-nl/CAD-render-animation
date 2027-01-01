@@ -10,6 +10,7 @@ The examples below are run by `tests/test_truck_note.py`. Metres and tonnes ever
 - A module says three things: **how much room it takes, what it needs, how it is drawn**. Places, wheelbase, weights, refusals and what gives way are worked out for it (`truck_space.py`).
 - It draws itself **in its own coordinates**, from what it asked for and nothing else. Equal values = one mesh, shared by every truck.
 - A body's `hangs` = metres at its rear end where it hangs down beside the frame (a refuse body's hopper 1.45; 0883i): the last axle then stands that much further forward, and nothing hangs on the frame's sides there.
+- A body's `over` = metres it reaches behind the frame's end (a mixer's hopper and chute 1.10; 0894b): the frame then ends close behind the last axle and the wheelbase takes the rest, down to `Axles.short` (8x4: 4.25) where an axle set has one; a short body stands wholly on its frame. The layout says how much is really left in `la.over`. `clear` = more air than the usual 50 mm between cab and body (mixer .15: its tank and hoses stand there).
 - No module names another. When two do not go together, say so with tags (`needs`, `gives`).
 
 | Folder in `core/vehicles/` | What | Class | Whose |
@@ -19,7 +20,7 @@ The examples below are run by `tests/test_truck_note.py`. Metres and tonnes ever
 | `chassis/` | `axle_sets.py` · `rails.py` · `axle.py` · `wheel.py` (one shape each) · `guards.py`, `_steel.py` (what they draw with) · `on_frame.py` · `behind_cab.py` · `at_rear.py` | `Axles`, `Shape`, `Thing` | e |
 | `extras/` | roof, front, sides of the cab | `Thing` | f |
 | `bodies/` | one file per body | `Body` | g, h, i |
-| `cranes/` | loader cranes | `Crane` | j |
+| `cranes/` | loader cranes and other kinds | `Crane` | j, 0897a |
 
 The files there now are plain shapes of the right size. **Replace them, keep their `id`:** saved trucks name it.
 
@@ -236,6 +237,10 @@ MODULE = Crane("knuckle", "Loader crane", make, places=("behind_cab", "middle", 
 **In its `room` the crane has the truck to itself, the frame's sides too** (support legs); a wheel may be there: folded legs end above z = 0.
 **There is one (0883j):** `cranes/loader.py`, every choice in it. The fact `crane_at` tells a crane which way the bed lies. For the page (g, m): `blender/vehicle_crane.py`
 has the button `fresing.vehicle_working_crane` ("Make it a working crane"), `spec(root)` = is this a truck with such a crane, `why_not(root)` and `WORDS`, the two sentences that say which crane it is.
+**More kinds (0897a):** `timber`, `stiff`, `brick` (`places=("rails",)`: on rails over the bed, `bed` and `bed_floor` tell it how long and how high), `demount`. A new knuckle crane is a table of
+`Size`s in `cranes/_numbers.py` and a file like `cranes/timber.py`: its choices from `cranes/_kit.py`, the rest from `shared()`. A crane may also say `hangs(v)` = ((from x, to x), …): what it takes
+of the frame's sides elsewhere (legs under the rear end). Put its name into `KINDS` of `tests/crane_through.py`: then 3,000 at random are looked at, folded and at work, and whole trucks too.
+Only the loader crane has a working crane of the app behind it; `why_not` says so for the others.
 
 **Body and cab:** nothing of a body stands before its front wall (x = 0) lower than the cab's roof. A canopy over the cab asks for `cab_roof` and `frame_z` and is drawn only when it clears it.
 

@@ -215,6 +215,10 @@ PLACES = {
         "Theme-driven. Its width / region tricks are not colour."),
     B + "ui_floaters.py": row("Let it float (task 0840b): `alert` on the line that says a thing sinks or cannot float", "on the side panel",
         "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
+    B + "ui_cable_lift.py": row("Lift a cable over (task 0870d): `alert` on the line that says why the step cannot run",
+        "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
+    B + "ops_cable_lift.py": row("Lift a cable over (task 0870d): the picker's line of text turns alert red when a click is refused",
+        "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "ui_paths_ground.py": row("From / into the ground (task 0870b): `alert` on the line that says why the cables cannot be laid",
         "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "ops_paths_ground.py": row("Cable from the ground… (task 0870b): the picker's line of text turns alert red when a click is refused",
@@ -230,6 +234,7 @@ PLACES = {
         "Theme-driven text and alert. Mentions 'theme' only as a Blender choice it writes (blender_choices)."),
     B + "floor_looks.py": row("The workshop floors' wear map (task 0621e): a picture of numbers – traffic, dust, stains",
                               "n/a", "no", OUT_, "Render content: data read by a material, never shown."),
+    B + "close_looks.py": row("Materials of the Close-up forms: paint, zinc, steel, rubber (task 0918)", "n/a", "no", OUT_, "Render content."),
     B + "surroundings.py": row("Surroundings meshes and procedural materials (3 hex strings)", "n/a", "no", OUT_, "Render content."),
     B + "showroom_looks.py": row("Task 0643: the exhibition stand's logo picture and looks", "n/a", "no", OUT_, "Render content."),
     "fresing_render/core/ocean_floor.py": row("Task 0805: the ocean floors' ground colours and the light at a depth", "n/a", "no",
@@ -266,6 +271,8 @@ PLACES = {
                             "look in the scene", "n/a", "no", OUT_, "numbers and a scene material, nothing of the window"),
     B + "ui_soil.py": row("Why no ground could be made, in 4 Motion > Live ground (task 0861b)", "panel", "no", FINE,
                           "Blender's own alert red."),
+    B + "ui_cable_run.py": row("What is too tight for the machine, its tool or its cables, in 4 Motion > Cable run (task 0879b)", "panel", "no",
+                               FINE, "Blender's own alert red."),
     B + "web3d_film.py": row("Web 3D film", "n/a", "no", OUT_, "Web 3D page."),
     B + "video.py": row("Video strips: labels, cards, text strips and image pixels for the render", "n/a", "no", OUT_, "Videos: brand look."),
     B + "render.py": row("Render setup (image pixels read for speed tests, gpu settings)", "n/a", "no", OUT_, "Renders."),
@@ -282,6 +289,8 @@ PLACES = {
     "fresing_render/blender/moving_water_gpu.py": row("Task 0862a: numbers worked out by compute shaders (water); nothing is drawn",
                                                        "n/a", "no", OUT_,
                                                        "numbers, no colour of the app's own"),
+    B + "moving_water_seen.py": row("Task 0862c: \"Show what the water sees\": the closed cells red, the raised bed amber, thin parts blue over the water",
+                                    "on the 3D view", "no", FINE, "Filled boxes with their own edges over river and ground, off by default."),
     "fresing_render/blender/quick_look.py": row("Quick look's pictures, read back from the 3D view", "n/a", "no", OUT_,
                                                 "The film's own picture: no colour of the app's own."),
     "fresing_render/blender/film_check.py": row("The clash check before a render: the question's row (alert)", "n/a", "no", FINE,
@@ -304,12 +313,28 @@ PLACES = {
     B + "ops_ground_drag.py": row("Drag over the ground (task 0797): outline and contact dots in the highlight's line colour, "
         "the box beside the mouse in the app's line colour, both over ui_colours' dark under-line", "on the 3D view", "no",
         ASKS, "Asks ui_colours.palette() at every draw; the hover pick's dark box."),
+    B + "soil_example.py": row("Task 0861c: reads the live ground's own number pictures back for tour and PC check", "n/a", "no", OUT_,
+                               "numbers, no colour of the app's own"),
+    B + "soil_bits.py": row("Task 0861c: the places and sizes of the live ground's crumbs written into a picture", "n/a", "no", OUT_,
+                            "numbers, no colour of the app's own"),
+    B + "soil_finds.py": row("Task 0861c: how the live ground lies under pebbles and shells, written into a picture", "n/a", "no", OUT_,
+                             "numbers, no colour of the app's own"),
+    B + "soil_air.py": row("Task 0861c: the colour of dust and cloud per kind of soil; their thickness as numbers in a picture", "in the scene",
+                           "no", OUT_, "a scene material and numbers, nothing of the window"),
     B + "ops_parts.py": row("A library part on the mouse (task 0859b): its shape see-through in the app's line colour, shaded by its own light, "
         "with its edges", "on the 3D view", "no", FINE, "Takes its colour from drive_view._c (ui_colours) at every draw."),
     B + "parts_arrows.py": row("The green arrows of a library part (task 0859b): the app's line colour with a black under-line, the highlight's "
         "colour under the mouse, the new size's edges in it", "on the 3D view", "no", FINE, "Takes its colours from drive_view._c (ui_colours) at every draw."),
     B + "ui_parts.py": row("The box of a library part (task 0859b): one alert line for a part of a newer app", "side panel", "no", FINE,
         "The theme's own red."),
+    B + "vehicle_hold.py": row("The vehicle on the mouse (task 0836g): its own paint, its box, the bays' outlines and its words", "on the 3D view", "no", FINE,
+        "Lines and words from drive_view (ui_colours) at every draw; the vehicle in its own paint."),
+    B + "vehicle_marks.py": row("The words on a vehicle written into a picture in memory (white shape, task 0905b); the own logo in the brand kit's "
+        "colours", "none", "no", OUT_, "Content on the vehicle in the 3D scene, in its own paint's colours."),
+    B + "vehicle_pictures.py": row("Pictures of vehicles made in memory (task 0836g), see-through round the vehicle", "icon/picture", "no", OUT_,
+        "Content colours: the vehicle's own paint."),
+    "fresing_render/core/vehicles/page.py": row("The words for a colour that is not known name one as an example (#1A2B3C, task 0836g)", "none", "no", OUT_,
+        "A text, nothing is drawn."),
     B + "ground_cut_styles.py": row("Pictures of the ready-made grounds and styles of marks (task 0869b, bpy.utils.previews)", "icon/picture",
                                     "no", OUT_, "Rendered pictures of content (tools/make_ground_tiles.py): read on both panels."),
     B + "ui_ground_cut.py": row("Why nothing is cut, in 4 Motion > Look into the ground (task 0869b)", "panel", "no", FINE,
@@ -322,6 +347,8 @@ PLACES = {
     B + "ops_drive_live.py": row("Drive it yourself (task 0846d): the keys, speed and words on the hover pick's dark box in white / grey, a pressed key in "
         "the highlight's line colour with dark ink, a refusal amber", "on the 3D view", "no", ASKS,
         "Asks ui_colours.palette() at every draw."),
+    B + "ops_rail_drive.py": row("Send a train along the track (task 0905e2): the way, stops and turnouts in the view; `V.pixels` are screen places, no picture",
+        "on the 3D view", "no", FINE, "drive_view.py draws it and asks ui_colours.palette() at every draw."),
     B + "drive_live.py": row("The stand-in of a big machine that is driven: its parts in their own material's colour, shaded",
         "on the 3D view", "no", FINE, "Task 0846d: the model's colours, not the app's."),
     B + "test_drive.py": row("Test drive (task 0916a): the paint, cones and planks of the drive ground, the far land's plain colours; the "
@@ -354,6 +381,8 @@ PLACES = {
         "1.0, 0.35)", "on the 3D view", "no", FINE, "Task 0611: a see-through shape in the scene, read on any ground."),
     B + "ship.py": row("Reads the logo picture's see-through border (pixels, task 0837b); draws nothing", "none", "no", FINE,
         "The logo is a picture on the ship in the 3D scene, the user's own file."),
+    B + "film_stamp.py": row("Reads the pixels of a picture the app made in memory, to see whether it changed (task 0937); draws "
+        "nothing", "none", "no", FINE, "Nothing is drawn."),
     B + "asset_pictures.py": row("Icons of Fresing's own props made in memory (icon_pixels_float l.278)", "icon/picture", "no",
         OUT_, "Pictures of content with a dark rim (core/lifting_pictures.RIM): read on both panels."),
     B + "finish_view.py": row("Finishing overlay in the camera view: label / caption boxes, logo, title card from the brand kit",
@@ -427,7 +456,13 @@ PLACES = {
         "without a backing (l.~370-390)", "on the 3D view", "partly", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: The discs have their dark ring; the texts need palette().under."),
     B + "ui_maker_generate.py": row("The kinds' pictures on the Generate… page (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
+    B + "ui_maker_area.py": row("The kinds' pictures on the Outdoor tab's Generate page (preview) + alert", "icon/picture", "no", OUT_,
+        "Task 0860h: pictures of content; the problem line in the theme's own red."),
+    B + "ops_maker_area.py": row("Clicks on the 3D view (a surface, quay, fence, gate): drawn by ops_maker_water's own colours",
+        "on the 3D view", "no", FINE, "Task 0860h: as ops_maker_water.py."),
     B + "ops_maker_presets.py": row("A ready-made hall's picture from above (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
+    B + "maker_cleanup.py": row("Checks generated image pixels for edits before cleanup", "n/a", "no", OUT_,
+        "Task 1006i. Reads image data without drawing anything in the interface."),
     B + "maker_plan.py": row("The workshop's plan picture (image pixels)", "icon/picture", "no", OUT_, "Content: a picture of the plan."),
     B + "own_gear.py": row("Previews of an own lifting item (icon_pixels_float)", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "workshop_crane.py": row("Workshop crane picture (image pixels)", "icon/picture", "no", OUT_, "Content."),
@@ -460,10 +495,21 @@ PLACES = {
         "on the 3D view", "no", FINE, "Every line carries its own dark under-line: readable on a light 3D view too."),
     B + "ops_maker_site.py": row("Tools' clicks on the 3D view (Draw yard's corners, the new building's form): drawn by "
         "maker_site_view / ops_maker_water's own colours", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
+    # --- task 0863c, 24 Dec 2026 --------------------------------------------------------------------------------------
+    B + "place_far.py": row("The far land's colour picture (land cover or photo, put on its ground) and its plain colours in the solid "
+        "3D view: a landscape in the model, no text or icon on it", "in the 3D view", "no", FINE, "Task 0863d."),
+    B + "ops_real_place.py": row("Real place's check picture over the 3D view: a paper-light map of its own (core/place_picture.py), "
+        "the square's green line and white handles, dark words with a light shadow", "on the 3D view", "no", FINE,
+        "The map fills the view behind the lines, so the theme's ground is never under them."),
+    B + "ui_real_place.py": row("Refusals in the theme's alert red; the map's colours as swatches", "panel", "yes", FINE,
+        "The theme's own colour."),
     # --- task 0629c, 22 Dec 2026 --------------------------------------------------------------------------------------
     B + "maker_roads_view.py": row("A road's points in the 3D view: middle line and light form blue (red where it cannot be), "
         "points blue / yellow (pinned) / orange (under the mouse), each over a dark one", "on the 3D view", "no", FINE,
         "Every line and point carries its own dark under-line: readable on a light 3D view too."),
+    B + "maker_falls_view.py": row("The marks where a river drops: blue (the picked one orange, its height white with a dark "
+        "shadow), each over a dark edge; maker_site_view's own colours", "on the 3D view", "no", FINE,
+        "Task 0850b: every mark carries its own dark edge: readable on a light 3D view too."),
     B + "maker_roads.py": row("The lines, cycle paths, setts, verges of roads and junctions (materials' colours)", "n/a", "no", OUT_,
         "Task 0629d: render content."),
     K + "road_look.py": row("Road signs, bollards, lamps and flower beds of a junction (their colours in the render)", "n/a", "no",
@@ -472,8 +518,17 @@ PLACES = {
         "no", FINE, "A map's legend colours over the map's own picture (content)."),
     B + "ui_maker_site.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
     B + "maker_car_park.py": row("Car parks: ground, lines, concrete, cars (materials' colours)", "n/a", "no", OUT_, "Task 0895c: render content."),
+    B + "ops_maker_falls.py": row("Make a drop's dot on the river: drawn by ops_maker_water's own colours; its .pixels() is a "
+        "distance, no picture", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
     B + "ops_maker_car_park.py": row("Clicks on the 3D view (an outline, a surface): drawn by ops_maker_water's own colours; its .pixels() is a "
         "distance, no picture", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
+    # --- task 0904c, 30 Dec 2026 --------------------------------------------------------------------------------------
+    B + "maker_rails_view.py": row("A track taken hold of in the 3D view: its line blue (red where it does not fit), points blue / yellow (picked) / "
+        "orange (under the mouse), each over a dark one; the bend's radius and the problem's words white with a dark shadow", "on the 3D view", "no", FINE,
+        "Every line, point and word carries its own dark under-line or shadow: readable on a light 3D view too."),
+    B + "ops_maker_rails.py": row("The light form while drawing (blue, red); the tracks on the Map picture", "on the 3D view", "no", FINE, "As maker_rails_view.py."),
+    B + "ui_maker_rails.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
+    B + "ui_rail_works.py": row("The problem row of a bridge or tunnel in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),   # task 0904g
     B + "ui_maker_car_park.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
 }
 
@@ -481,9 +536,9 @@ PLACES = {
 ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
-    "ui_locations ui_loops ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_transporter ui_vehicle_supports ui_platforms ui_vehicle_rig ui_video "
-    "ui_drive ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water ui_maker_roads "
-    "steps/cylinder steps/mechanism ops_screen_steps "
+    "ui_locations ui_loops ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_transporter ui_vehicle_supports ui_ship_moves ui_platforms ui_vehicle_combos ui_vehicle_rig ui_video "
+    "ui_drive ui_rail_drive ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water ui_maker_roads "
+    "steps/cylinder steps/mechanism ops_screen_steps ui_swashplate "
     "ops_lay_window ui_lay_window").split()]   # task 0585g: their step boxes moved out of ui_motion
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
 GROUPS = {
@@ -503,9 +558,24 @@ OUT_OF_SCOPE = [
     ("fresing_render/core/flex_kinds.py", "hose / cable looks (22 hex): render colours"),
     ("fresing_render/core/lamps.py", "the colours of vehicles' and ships' lamps (linear): render colours"),
     ("fresing_render/core/vehicles/paint.py", "vehicles' paint and number plates: render colours"),
+    ("fresing_render/core/vehicles/looks/cab_materials.py", "cab upholstery and trim: render colours"),
+    ("fresing_render/blender/ship_water.py", "first wet frame per deck plate, stored as a data texture for the ship's paint"),
     ("fresing_render/blender/vehicles.py", "the pictures of a vehicle's far shape and of the plates' letters: render pictures"),
+    ("fresing_render/core/building_pieces/*.py", "drawn buildings' look words as colours (hex): render colours"),
+    ("fresing_render/blender/buildings.py", "drawn buildings' cloth, leaves and panels (hex): render colours"),
     ("fresing_render/core/workshop_looks.py", "the workshop maker's looks (hex): render colours"),
+    ("fresing_render/core/building_looks.py", "the looks of houses (hex): render colours"),
     ("fresing_render/core/workshop_sets.py", "the workshop maker's sets of looks (hex): render colours"),
+    ("fresing_render/core/garden_things/base.py", "garden objects' shared material palette"),
+    ("fresing_render/core/garden_things/bikes.py", "bicycle parts and accessories in renders"),
+    ("fresing_render/core/garden_things/buildings.py", "brick, roof and timber colours of garden buildings"),
+    ("fresing_render/core/garden_things/children.py", "toys, nets and play equipment in renders"),
+    ("fresing_render/core/garden_things/living.py", "garden furniture, fabrics and tableware in renders"),
+    ("fresing_render/core/garden_things/mess.py", "bin bodies and lids by country and other garden objects"),
+    ("fresing_render/core/garden_things/work.py", "washing, tools and garden equipment in renders"),
+    ("fresing_render/core/yard_things/base.py", "quay and yard objects' shared material palette"),
+    ("fresing_render/core/yard_things/looks.py", "paint, metal and masonry colours on yard objects"),
+    ("fresing_render/blender/yard_looks.py", "rust, dust and faded paint in rendered yard materials"),
     ("fresing_render/core/screens.py", "the standby picture's colours (linear): a picture shown on a screen in a render"),
     ("fresing_render/core/cad_materials.py", "CAD material colours"),
     ("fresing_render/core/colour_words.py", "colour words -> hex for sorting rules"),
@@ -521,6 +591,9 @@ OUT_OF_SCOPE = [
     ("fresing_render/blender/ground_photo.py", "task 0632: a photo ground's mean colour (the solid view) and the made-up "
      "test texture's pictures: render colours"),
     ("fresing_render/core/house_snow.py", "snow colour of a house scene"),
+    ("fresing_render/core/world_looks.py", "wall and roof colours of the houses of a real place (task 1021a), as words"),
+    ("fresing_render/core/garden_things/*.py", "garden objects and their paints in renders"),
+    ("fresing_render/core/land_things/*.py", "farm objects and seasonal plant colours in renders"),
     ("fresing_render/core/lifting_sheet.py", "lifting plan sheet colours: a document on white paper (GREEN, GREY, HEAD)"),
     ("fresing_render/core/lifting_multi_sheet.py", "multi-crane plan sheet colours: a document on white paper (the cranes' lines, the band, red above a limit)"),
     ("fresing_render/core/weather_thumbs.py", "weather preset thumbnail pictures (rendered)"),
@@ -572,6 +645,8 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tools/ui_test_lead_first.py": "REAL APP: finds each + button by greying it and comparing screenshots (task 0695): theme neutral.",
     "tools/ui_test_find_joints.py": "REAL APP: counts green arrow pixels over the model (task 0754), with the dark and with the light theme.",
     "tools/ui_test_lead_plus.py": "REAL APP: finds the + button by greying it and comparing screenshots (task 0786): theme neutral.",
+    "tools/ui_test_maker_stands.py": "REAL APP: finds the big Add crane button by the theme's own accent colour, read from the theme (task 0626b): theme neutral.",
+    "tools/ui_test_small_cranes.py": "REAL APP: finds the big Add crane button by the theme's own accent colour, read from the theme (task 0831b): theme neutral.",
     "tools/ui_test_maker_cranes.py": "REAL APP: finds the big Add crane button by the theme's own accent colour, read from the theme (task 0623d): theme neutral.",
     "tools/ui_test_lead_motions.py": "REAL APP: finds the top bar's Lead motions button by drawing the bar with and without it and comparing pixels (l.121-147): theme neutral.",
     "tools/ui_test_measure.py": "REAL APP: same trick for the Measure drop-down (l.133-146): theme neutral.",

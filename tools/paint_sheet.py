@@ -22,6 +22,7 @@ S = {                                                    # the one truck in ever
     "fine": {"c1": "RAL 7016", "c2": "RAL 9006", "c3": "RAL 9006", "name": "Brevholm & Zn."}, "swoosh": {"c1": "RAL 9016", "c2": "RAL 6029", "c3": "RAL 6018", "name": "Ostrivel"},
     "diagonal": {"c1": "RAL 9016", "c2": "RAL 7016", "c3": "RAL 2004", "name": "VELDRANK"}, "fade": {"c1": "RAL 5002", "c2": "RAL 6027", "name": "Tamsloot"},
     "letters": {"c1": "RAL 1021", "c2": "RAL 5002", "name": "QUILLANDER", "number": "27"}, "old": {"c1": "RAL 3004", "c2": "RAL 9005", "c3": "RAL 1015", "name": "A. Merrowby & Sons"},
+    "halves": {"c1": "RAL 6018", "c2": "RAL 7016", "c3": "RAL 9010"}, "works": {"c1": "RAL 1003", "wear": "worn"},
     "contractor": {"c1": "RAL 1007", "name": "LUMMERTON"}, "municipal": {"name": "Oudermare", "number": "8"}, "rescue": {"c2": "RAL 5010", "name": "RESCUE", "number": "12"},
     "utility": {"c2": "RAL 5010", "name": "Voltarrin"}, "heavy": {"c1": "RAL 5011", "c2": "RAL 3003", "c3": "RAL 9010", "name": "TORVEGAARD"},
     "rental": {"c2": "RAL 2004", "name": "Huurwel", "number": "41"}, "primer": {"c1": "RAL 9016"}, "bare": {"c1": "RAL 5010"}}
@@ -101,7 +102,7 @@ def pictures(todo, folder, width, samples, say) -> None:
             B.set_level(ob, "NEAR")
         shape = .42 if view == "side" else .625
         r.resolution_x, r.resolution_y = width, round(width * shape)
-        turn = {"front": 48, "side": 66, "rear": 140, "close": 40}[view]
+        turn = {"front": 48, "side": 66, "rear": 140, "close": 40}.get(view, 48)
         if view == "close":
             rear = max(rear, front - 3.2)
         long, a = front - rear, math.radians(turn)
@@ -111,6 +112,11 @@ def pictures(todo, folder, width, samples, say) -> None:
         mid = Vector(((front + rear) / 2, 0, 0))
         # from the left: a name is read there as from any side
         at, aim = mid + Vector((away * math.cos(a), away * math.sin(a), 1.75)), mid + Vector((0, 0, high * .47))
+        lens = sheet.LENS
+        if view.startswith("cam="):                               # @cam=x,y,z,aim x,y,z,lens
+            q = [float(c) for c in view[4:].split(",")]
+            at, aim, lens = Vector(q[:3]), Vector(q[3:6]), q[6] if len(q) > 6 else lens
+        cam.data.lens = lens
         cam.matrix_world = Matrix.Translation(at) @ (at - aim).to_track_quat("Z", "Y").to_matrix().to_4x4()
         side = Vector((at.x - mid.x, at.y, 0)).normalized()
         sun.matrix_world = (Matrix.Rotation(math.radians(-32), 3, "Z") @ side + Vector((0, 0, .9))).to_track_quat("Z", "Y").to_matrix().to_4x4()

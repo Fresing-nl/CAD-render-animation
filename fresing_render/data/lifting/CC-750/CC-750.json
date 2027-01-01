@@ -1638,8 +1638,8 @@
     "units": "mm",
     "rope_d": 32.0,
     "ropes": 2,
-    "head_r": 311.8,
-    "block_r": 311.8,
+    "head_r": 320.0,
+    "block_r": 320.0,
     "head_pitch": 70.4,
     "block_pitch": 70.4,
     "dead_end": 96.0,
@@ -1653,77 +1653,63 @@
       "r": 616.0,
       "w": 1210.0,
       "joint": "Slew",
-      "y": 655.0,
-      "leave": 136.09
+      "y": 655.0
     },
     "guides": [
       {
         "name": "boom foot",
         "joint": "Luff",
         "centre": [
-          4006.6,
+          3819.499,
           0.0,
-          11053.8
+          11161.76
         ],
-        "r": 128.0,
-        "from": 144.55,
-        "to": 144.55,
+        "r": 320.0,
+        "under": true,
         "y": 35.2
       },
       {
         "name": "boom head",
         "joint": "Luff",
         "centre": [
-          35778.6,
+          35345.548,
           0.0,
-          66084.5
+          66334.479
         ],
-        "r": 128.0,
-        "from": 150.0,
-        "to": 119.26,
+        "r": 320.0,
+        "under": false,
         "y": 35.2
       },
       {
         "name": "jib foot",
         "joint": "Jib",
         "centre": [
-          40882.6,
+          40619.664,
           0.0,
-          69238.5
+          69541.021
         ],
-        "r": 128.0,
-        "from": 127.67,
-        "to": 127.67,
+        "r": 320.0,
+        "under": true,
         "y": 35.2
       },
       {
         "name": "hook head",
         "joint": "Jib",
         "centre": [
-          68541.8,
+          68311.248,
           0.0,
-          93354.3
+          93408.233
         ],
-        "r": 128.0,
-        "from": 131.08,
-        "to": 71.2,
-        "y": 35.2
-      },
-      {
-        "name": "lead sheave",
-        "joint": "Jib",
-        "centre": [
-          70868.3,
-          0.0,
-          92368.0
-        ],
-        "r": 311.8,
-        "from": 71.2,
-        "to": -4.0,
+        "r": 320.0,
+        "under": false,
         "y": 35.2
       }
     ],
-    "onto": 45.0,
+    "head_centre": [
+      70868.31248584758,
+      0.0,
+      92368.01967086112
+    ],
     "k": 1.0204,
     "bearings": "roller",
     "source": "sheave efficiency 0.98 (rolling bearings), DIN 15020-1: K = 1 / 0.98"

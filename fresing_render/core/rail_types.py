@@ -49,6 +49,10 @@ RAILS = {r.id: r for r in (
     Rail("17", "Light rail, 17 kg a metre, narrow gauge", 0.076, 0.043, 0.076, 0.009, 17.4),
     Rail("A100", "A100, crane rail", 0.095, 0.100, 0.200, 0.060, 74.3, source=OPENED),
     Rail("A120", "A120, crane rail", 0.105, 0.120, 0.220, 0.072, 100.0, source=OPENED),
+    # task 0904h
+    Rail("50E3", "50E3 (BV 50), Sweden", 0.155, 0.070, 0.133, 0.014, 50.02),
+    Rail("JP60", "JIS 60 kg, main lines in Japan", 0.174, 0.065, 0.145, 0.0165, 60.8, source=SEARCH),
+    Rail("JP50N", "JIS 50 kg N, side lines in Japan", 0.153, 0.065, 0.127, 0.015, 50.4, source=SEARCH),
 )}
 
 
@@ -78,7 +82,12 @@ SLEEPERS = {s.id: s for s in (
     Sleeper("metre_timber", "Timber, metre gauge", 1.90, 0.24, 0.150),
     Sleeper("narrow", "Timber, narrow gauge", 1.22, 0.15, 0.100, source=OPENED),
     Sleeper("none", "None (slab, street or bridge)", 0.0, 0.0, 0.0),
+    Sleeper("se_concrete", "Concrete, Sweden", 2.50, 0.30, 0.220),
+    Sleeper("jp_concrete", "Concrete, Japan, 1,067 mm", 2.00, 0.24, 0.170),
+    Sleeper("jp_timber", "Timber, Japan, 1,067 mm", 2.10, 0.20, 0.140),
+    Sleeper("heavy_concrete", "Concrete, heavy trains", 2.60, 0.29, 0.240),
 )}
+SAWN = ("timber", "us_timber", "metre_timber", "narrow", "jp_timber")         # sleepers of wood
 
 
 @dataclass(frozen=True)
@@ -157,6 +166,20 @@ TYPES = {t.id: t for t in (
               ballast=0.25, shoulder=0.30),
     TrackType("crane", "Crane rail in paving", "A100", "none", 0.60, "clamp", "street", lean=0, ballast=0.0,
               shoulder=0.0),
+    # task 0904h: other parts of the world
+    TrackType("se_main", "Main line, Sweden, Norway, Denmark", "60E1", "se_concrete", 0.60, "e_clip", lean=30),
+    TrackType("se_side", "Side line or yard, Sweden, Norway, Denmark, timber", "50E3", "timber", 0.65, "plate", lean=30, ballast=0.25,
+              shoulder=0.30),
+    TrackType("us_street", "Track in the street, United States, plain rail", "115RE", "none", 1.50, "tie bar", "street", lean=0, ballast=0.0,
+              shoulder=0.0),
+    TrackType("jp_main", "Main line, Japan, 1,067 mm", "JP60", "jp_concrete", 0.60, "blade_clip", gauge=1.067, ballast=0.25),
+    TrackType("jp_side", "Side line or yard, Japan, 1,067 mm, timber", "JP50N", "jp_timber", 0.66, "spike", gauge=1.067, ballast=0.20,
+              shoulder=0.30, age="old"),
+    TrackType("jp_street", "Tram track in the street, Japan, 1,067 mm, plain rail", "JP50N", "none", 1.50, "tie bar", "street", gauge=1.067,
+              lean=0, ballast=0.0, shoulder=0.0),
+    TrackType("desert_main", "Desert line", "60E1", "heavy_concrete", 0.60, "e_clip", lean=20, shoulder=0.45),
+    TrackType("haul_main", "Heavy-haul line (ore and coal trains)", "136RE", "heavy_concrete", 0.60, "e_clip", lean=20, ballast=0.35,
+              shoulder=0.45, source=SEARCH),
 )}
 GAUGE_DEPTH = 0.014         # m under the rail's top
 
@@ -222,6 +245,7 @@ def _types(**kw):
     return tuple(sorted({**base, **kw}.items()))
 
 
+_NORTH = dict(high_speed="se_main", main="se_main", side="se_main", yard="se_side", port="se_side", industry="se_side")
 COUNTRIES = {c.id: c for c in (
     Country("NL", "Netherlands", _types(main="nl_main", side="nl_main", yard="nl_yard", port="nl_yard"), "right",
             (("industry", "NL 1:7"), ("main", "NL 1:15"), ("port", "NL 1:9"), ("side", "NL 1:9"), ("yard", "NL 1:9")),
@@ -236,9 +260,18 @@ COUNTRIES = {c.id: c for c in (
             (("industry", "UK 1:7"), ("main", "UK 1:10.75"), ("port", "UK 1:8"), ("side", "UK 1:9.25"),
              ("yard", "UK 1:8")), OPENED),
     Country("US", "United States", _types(high_speed="us_concrete", main="us_main", side="us_main", yard="us_yard",
-                                          port="us_yard", industry="us_yard"), "right",
+                                          port="us_yard", industry="us_yard", tram="us_street"), "right",
             (("industry", "US 8"), ("main", "US 20"), ("port", "US 8"), ("side", "US 10"), ("yard", "US 8")), SEARCH),
     Country("", "Plain", _types()),
+    # task 0904h. Norway and Denmark lay what Sweden lays (a guess), but run on the right
+    Country("SE", "Sweden", _types(**_NORTH), "left"),
+    Country("NO", "Norway", _types(**_NORTH), "right"),
+    Country("DK", "Denmark", _types(**_NORTH), "right"),
+    Country("JP", "Japan", _types(main="jp_main", side="jp_main", yard="jp_side", port="jp_side", industry="jp_side", tram="jp_street"), "left",
+            (("main", "1:12"),)),
+    Country("XD", "Desert line", _types(**{u: "desert_main" for u in ("high_speed", "main", "side", "yard", "port", "industry")})),
+    Country("XH", "Heavy-haul line", _types(**{u: "haul_main" for u in ("main", "side", "yard", "port", "industry")}), "right",
+            (("main", "haul 1:20"), ("side", "1:12"))),
 )}
 
 
@@ -253,6 +286,7 @@ class Points:
     - "simple": one track leaves another; laid along a bent track it is the curved one (either way);
     - "wye": both leave, each half as sharp; "three_way": one to either side, the second ``shift`` m further;
     - "diamond": two tracks cross; "single_slip" / "double_slip": and a train can change over in it;
+    - "gauntlet": two tracks slid into each other, no blades; "expansion": a joint where a long rail can grow and shrink;
     - "table" (turntable) and "traverser"; "derailer"; "buffer".
 
     ``n``: the angle 1 : n where the tracks part (at the frog, and after it). ``r``: the branch's radius. ``long``: from
@@ -274,6 +308,7 @@ class Points:
     shift: float = 0.0
     sleepers: str = "timber"
     street: bool = False        # lies in paving: no long sleepers, no lantern
+    nose: bool = False          # its frog's point moves with the blades and closes the gap (fast lines): no check rails
     source: str = ESTIMATE
 
 
@@ -290,7 +325,7 @@ POINTS = {p.id: p for p in (
     Points("NL 1:18.5", "Turnout 1 : 18.5, radius 760 m (Netherlands)", n=18.5, r=760.0, long=53.0, blade=17.0, check=6.0,
            sleepers="concrete", source=OPENED),
     Points("NL 1:34.7", "Turnout 1 : 34.7, radius 2,300 m (Netherlands, fast)", n=34.7, r=2300.0, long=90.0, blade=30.0,
-           check=7.0, time=6.0, sleepers="concrete", source=OPENED),
+           check=0.0, groove=0.07, time=6.0, sleepers="concrete", nose=True, source=OPENED),
     # Germany; Belgium and France alike (a guess)
     Points("1:4.5", "Turnout 1 : 4.5, radius 50 m (narrow yards)", n=4.5, r=50.0, blade=4.0, check=2.4),
     Points("1:7", "Turnout 1 : 7, radius 140 m", n=7.0, r=140.0, blade=7.0, check=3.0),
@@ -301,8 +336,8 @@ POINTS = {p.id: p for p in (
            sleepers="concrete", source=SEARCH),
     Points("1:18.5", "Turnout 1 : 18.5, radius 1,200 m", n=18.5, r=1200.0, long=64.818, blade=22.0, check=6.0, time=6.0,
            sleepers="concrete", source=SEARCH),
-    Points("1:26.5", "Turnout 1 : 26.5, radius 2,500 m", n=26.5, r=2500.0, long=94.306, blade=32.0, check=7.0, time=6.0,
-           sleepers="concrete"),
+    Points("1:26.5", "Turnout 1 : 26.5, radius 2,500 m", n=26.5, r=2500.0, long=94.306, blade=32.0, check=0.0,
+           groove=0.07, time=6.0, sleepers="concrete", nose=True),
     # United Kingdom (works and sidings)
     Points("UK 1:7", "Turnout A, 1 : 7, radius 141 m (United Kingdom)", n=7.0, r=141.0, long=23.0, blade=7.32, throw=0.11,
            check=3.0, source=OPENED),
@@ -317,6 +352,9 @@ POINTS = {p.id: p for p in (
     Points("US 10", "Turnout No. 10 (United States)", n=10.0, r=240.0, blade=5.8, throw=0.121),
     Points("US 20", "Turnout No. 20 (United States, main lines)", n=20.0, r=945.0, blade=11.9, throw=0.121, check=6.0,
            source=SEARCH),
+    # heavy trains (task 0904h: 1 : 20 with a moving point from a search, its radius a guess)
+    Points("haul 1:20", "Turnout 1 : 20, radius 1,200 m (ore and coal trains)", n=20.0, r=1200.0, blade=24.0, check=0.0, groove=0.07, time=6.0,
+           sleepers="concrete", nose=True, source=SEARCH),
     # trams
     Points("tram 25", "Tram turnout, radius 25 m", n=3.2, r=25.0, front=0.3, blade=3.0, throw=0.05, time=1.0, check=0.0,
            groove=0.036, street=True, source=SEARCH),
@@ -336,13 +374,12 @@ POINTS = {p.id: p for p in (
     Points("double slip 1:9", "Double slip 1 : 9", "double_slip", n=9.0, r=204.0, long=33.23, blade=7.0, source=OPENED),
     Points("turntable", "Turntable, 20 m", "table", n=0.0, r=0.0, long=20.0, blade=0.0, time=60.0, source=OPENED),
     Points("traverser", "Traverser, 20 m", "traverser", n=0.0, r=0.0, long=20.0, blade=0.0, time=60.0),
+    Points("gauntlet", "Two tracks slid into each other (gauntlet track)", "gauntlet", n=0.0, r=0.0, blade=0.0),
+    Points("expansion", "Expansion joint", "expansion", n=0.0, r=0.0, long=7.2, blade=0.0, check=0.0),
     Points("derailer", "Derailer", "derailer", n=0.0, r=0.0, long=0.0, blade=0.0, time=1.0),
     Points("buffer", "Buffer stop", "buffer", n=0.0, r=0.0, long=0.0, blade=0.0, source=OPENED),
 )}
-LATER = {"gauntlet": "two tracks slid into each other (gauntlet track)",
-         "two gauges turnout": "a turnout where two gauges part",
-         "expansion": "an expansion joint",
-         "moving frog": "a frog that moves (fast lines)"}
+LATER = {"two gauges turnout": "a turnout where two gauges part"}
 
 
 def usual_points(use: str, country: str = "") -> str:

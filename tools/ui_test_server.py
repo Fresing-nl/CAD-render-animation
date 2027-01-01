@@ -16,7 +16,7 @@ ui_test_server.log and the pictures go to $UITEST_OUT (default ~/fresing_ui_test
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "renderserver",
-    "checks": 25,
+    "checks": 27,
     "run": "app",
     "about": ("Real app: render on a server of your own – set up in Fresing Settings, a wrong key and a server that is off in "
               "words, a two-frame film sent to a receiver on the same machine, Stop now, Render again, all frames back, the "
@@ -37,6 +37,7 @@ import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "tests")]
+import ui_wait  # noqa: E402
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_server"))
 os.makedirs(OUT, exist_ok=True)
 LOG = open(os.path.join(OUT, "ui_test_server.log"), "w")
@@ -302,6 +303,17 @@ wait_until("before the start: how much goes there", lambda: " MB go to the serve
                                                                                              bpy.context.scene, False), 20)
 
 
+def review_files():
+    return bool(mod("blender.server_link")._REVIEWS)
+
+
+def send_files():
+    shot("3_files_before_sending")
+    win = bpy.context.window_manager.windows[0]
+    for value in ("PRESS", "RELEASE"):
+        win.event_simulate(type="RET", value=value, x=win.width // 2, y=win.height // 2)
+
+
 def start(again=False):
     with override():
         return bpy.ops.fresing.queue_again(job_id=S["job"]) if again else bpy.ops.fresing.queue_start("EXEC_DEFAULT")
@@ -314,6 +326,7 @@ def s_start_film():
     return 0.3
 
 
+wait_until("check files before the first send", review_files, 30, then=send_files)
 wait_until("the server renders it", lambda: job().status == "RUNNING"
            and mod("blender.ops_server").server_runs(bpy.context.scene), 120)
 wait_until("one frame is back while it renders", lambda: len(frames()) == 1 and job().status == "RUNNING", 120)
@@ -338,6 +351,7 @@ def s_again():
     return 0.3
 
 
+wait_until("check files before sending again", review_files, 30, then=send_files)
 wait_until("the server renders again", lambda: job().status == "RUNNING", 120, then=lambda: S["farm"].off())
 wait_until("the server is away: said, with the time", lambda: "does not answer since" in job().message, 60)
 
@@ -354,6 +368,10 @@ wait_until("it goes on by itself and is done", lambda: job().status == "DONE", 2
 
 @step
 def s_done():
+    # the row says Done as soon as everything is here; the server's copy goes a moment later, then the queue ends (task 1022)
+    if ui_wait.more("the server's copy is deleted and the queue has ended", lambda: S["farm"].runs() == []
+                    and not mod("blender.ops_server").server_runs(bpy.context.scene)):
+        return "again"
     out = job().output
     check("all frames are back, and the video", frames() == ["frame_0001.png", "frame_0002.png"] and os.path.isfile(out),
           f"{frames()} {out}")

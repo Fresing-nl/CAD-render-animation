@@ -42,7 +42,7 @@ Eye Ø drawn = 2.1 x pin. The bow is wider than the jaw by a proportion. Nut, sp
 Source: Hi-Sea clevis self-locking hook, EN 1677-3 (chinahisea.com; read). Its length R (pin to seat): 95 mm for 7 / 8 mm
 chain, 125 for 10, 157 for 13, 189 for 16. `hook_for(chain)` = 3.8 x chain gives 94 (8 mm: 99), 124, 161, 198 mm: within 5 %.
 The ready-made chain sets drew hooks of 2.2 x chain (72 mm for 10 mm chain): corrected, only a picture, no sum reads it.
-The choke hook round a part stays 3.6 x chain (117 mm for 10 mm; 6 % short): changing it would move the path – for 0825b.
+The choke hook round a part stays 3.6 x chain (117 mm for 10 mm; 6 % short): changing it would move the path (0825b looked at it: left, the sums stay).
 Section and tip: proportion.
 
 ## Master links
@@ -82,3 +82,74 @@ ends at the shackle's pin in the lug, `1.35 x pin` over the face. Loads made of 
 | AT-40, 4 legs, 4 t | 1.161 t | 30.6° | 2861 mm | 2884 mm | 24 mm |
 | CC-300, 4 legs, 4 t | 1.122 t | 27.0° | 2990 mm | 3014 mm | 24 mm |
 | KB-20, 2 legs, 1 t | 0.555 t | 25.7° | 2863 mm | 2882 mm | 19 mm |
+
+# Slings, chains and wire ropes (task 0825b)
+
+Read the same way: quoted in search results, the pages not opened. Diameters and WLLs come from the app's own list
+(`core/lifting_gear.py`: chain 10 – 32 mm, wire rope 12 – 52 mm, round and web slings 1 – 10 t), nothing in it was changed.
+
+| Piece | Read (mm) | Drawn, x rope or chain Ø | For that size (mm) |
+| --- | --- | --- | --- |
+| Thimble, 16 mm rope – DIN 6899 B (reca.co.at, biat.de) | groove 18, 24 wide over all, 40 inside wide, 64 inside long, wall 4.7 | groove 1.04, 1.5, 2.5, wall 0.27 | 17, 24, 40, wall 4.3 |
+| Pressed aluminium ferrule no. 16 – EN 13411-3 (gotec-shop.de, WIROP) | Ø 32 pressed, 56 long before pressing (it gets longer) | Ø 2.1, 4.0 long | Ø 34, 64 |
+| Lay of the strands | one turn in 6 x Ø (industry.gov.au, Nobles); right-hand ordinary lay, EN 12385-4 (pfeifer.info) | 6.5 | 104 |
+| Coupling link, 10 mm chain, 3.15 t | 62 – 77 long inside, 25 – 26 wide, 12 thick (globus-hebetechnik.de, techniektotaal.com and others) | 6.1 or more long, 2.1 or more wide, 1.2 thick; 5.5 over its hubs (CM Hammerlok 3/8": 2.09 – 2.2" = 53 – 56 mm, read in search results as its largest width); 4.0 on a set whose legs hang close | 61 long, 21 wide, 12 thick, 55 over the hubs |
+| Shortening claw, 10 mm chain | 72 bearing to bearing (cgahrens.de, shz-gmbh.de), 88 long (hebezone.de) | 9.0 = three links, so that the chain's length stays | 90 |
+| Tag | no size found: proportion | 3.6 x the link's bar, 48 – 110 mm | |
+
+The thimble's length follows from its point (50°): proportion. A thimble goes round steel up to 2.6 x the rope in radius; over thicker
+steel the rope has a soft eye. Round and web slings: the lay widths and thicknesses are the app's (task 0603), the sewn joint 1.12 x as thick: proportion.
+
+**Sums:** nothing moved. Leg lengths, angles, forces, heights and masses are worked out as before; only the shapes changed.
+
+# Beams, frames, clamps and hoists (task 0825c)
+
+Read the same way: quoted in search results, the pages not opened.
+
+## Rolled sections – HE-B (EN 10365, DIN 1025-2)
+Sources: engineeringtoolbox.com (HE-B table), blog.projectmaterials.com (HEB chart), wermac.org (masses a little different). *Read*
+in full: HEB 100 (6 / 10 mm, 20.4 kg/m), 120 (6.5 / 11, r 12, 26.7), 160 (8 / 13, r 15, I 2,490 cm4, 42.6), 200 (9 / 15, 61.3),
+240 (10 / 17, r 21, I 11,260 cm4, 83.2); of 180 the flange and radius (14, r 15); of 140 and 600 the mass (33.7, 212 kg/m). The other sizes were not
+read; their mass worked out from the numbers used runs evenly between these. Drawn and worked out: 20.4, 26.7, 33.7, 42.6, 61.3, 83.2, 211.9 kg/m.
+
+## How thick a spreader is
+Three times safe on yield, S355: 118 N/mm2. The factor 3 is ASME B30.20's (read in a published analysis and in a spreader-bar work
+sheet). The load hangs at the bottom holes, the crane pulls at the top ones; top slings at 30 degrees press it together (0.29 x WLL).
+Too high for the room between the holes: three plates welded. A welded one gets thicker plates
+first, then a wider flange, then – where the holes leave room – more height, up to a sixth of the span. At least span / 50 wide, at most
+200 mm for that reason alone, so that it does not look like a strip (*proportion*). Holes so close that no beam strong enough fits
+between them: the strongest that fits is drawn (the plan's checks never use the drawn beam).
+
+| Built-in | Drawn as | Drawn mass | The library says |
+| --- | --- | --- | --- |
+| SB-10, 4 m | HEB 220 | 361 kg | 350 kg |
+| SB-25, 6 m | HEB 360 | 1,072 kg | 1,100 kg |
+| SB-50, 8 m | welded 579 x 300 | 2,446 kg | 2,600 kg |
+| LF-20, 5.85 x 2.26 m | welded 279 x 173, cross beams 279 x 266 | about 2,040 kg | 1,400 kg |
+
+**Reported, not changed:** the LF-20's 1,400 kg is light for 30 t held at two points 2.4 m apart. The plan uses the library's
+number (it is a SAMPLE); a heavier one would add 0.6 t to every lift with it.
+
+Rated-load plate and letters: EN 13155 asks for the WLL (read in LEEA's guidance). Stripes, stiffeners, end plates, bolts: *proportion*.
+
+## Beam clamp
+Yale YC data sheets (copies at dealers; read). mm.
+
+| WLL | Jaws across | Between the plates | Plate | Handle | Bar | Weight | Drawn (library) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 t | 186 – 350 | 50 | 3 – 4 | 215 | 20 | 3.8 kg | 2.1 – 2.6 kg (3) |
+| 5 t | 242 – 445 | 70 | 10 | 255 | 28 | 11 kg | 6.5 – 8.4 kg (11) |
+| 10 t | 268 – 480 | 70 | 14 | 275 | 38 | 17.2 kg | 13.6 – 17.1 kg (22) |
+
+## Chain and lever hoists
+- Hook opening of a lever hoist: 26 / 31 / 40 mm, bowl Ø 37 at 750 / 1,500 / 3,000 kg (Bravo; read). Drawn: hook size 0.035 x WLL^0.31.
+- Housing across: 147 / 178 / 203 mm for a lever hoist of those sizes (Bravo; read), 147 mm (1 t) and 190 mm (5 t, 10 t) for a chain
+  hoist (A21; read). Drawn: 0.158 x q^0.25 and 0.145 x q^0.30 m, q = the WLL per fall.
+- Lever: 268 / 368 / 348 mm (Bravo), 12.2 / 16.3 in (OZ industrial) (read). Drawn: 0.29 m at 0.75 t, 0.38 m from 1.5 t. It was 0.67 m at 3 t.
+- Chain: 6 x 18, 8 x 24, 10 x 30 mm (read). The library's chains are followed.
+- Closest headroom: 285 mm (0.5 t), 332 (1 t), 455 (2 t), 530 (3 t), 620 (5 t), 737 – 760 (10 t) (Pullmaster, Hadef; read). The library's
+  0.27 / 0.32 / 0.38 / 0.47 / 0.60 / 0.70 m follow these.
+- Hood, bag, guides, bolts, knob: *proportion*.
+
+## Hook block
+No table read: sheaves, plates, trunnion and nut in proportion to the hook, as the shape was before.

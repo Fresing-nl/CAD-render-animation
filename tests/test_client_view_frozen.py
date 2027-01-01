@@ -40,7 +40,9 @@ FROZEN_ALLOWED = [
     "fresing.asset_page",                                           # task 0704: the Assets window's pages
     "fresing.asset_use_photo", "fresing.blender_editors",
     "fresing.blender_key", "fresing.camera_activate", "fresing.camera_add", "fresing.click_pick",
-    "fresing.client_locked", "fresing.client_unlock", "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",
+    "fresing.client_locked", "fresing.client_unlock",
+    "fresing.close_up_view",  # 1036e: temporary render shapes, removed before save and undo
+    "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",
     "fresing.ctx_tree", "fresing.ctx_zoom", "fresing.cv_hide_key", "fresing.email_clip", "fresing.find_in_all",
     "fresing.find_in_go", "fresing.gear_window",
     "fresing.gear_window_close", "fresing.gpu_how", "fresing.gpu_notice", "fresing.gpu_use_card",
@@ -54,6 +56,7 @@ FROZEN_ALLOWED = [
     "fresing.part_zoom", "fresing.pc_check", "fresing.pc_check_cancel", "fresing.pick_crumb",
     "fresing.pick_from_list",                                       # task 0553c: a row tells Measure the part
     "fresing.pick_hdri", "fresing.pick_step",
+    "fresing.place_cancel",                                         # task 0863c: stops a real place being fetched or made
     "fresing.polyhaven_resolution",                                 # task 0704: size, as Use 360° photo
     "fresing.preview", "fresing.queue_add", "fresing.queue_again", "fresing.queue_end_cancel", "fresing.queue_later", "fresing.queue_log",
     "fresing.queue_move", "fresing.queue_open", "fresing.queue_pace", "fresing.queue_remove", "fresing.queue_schemes",
@@ -68,18 +71,22 @@ FROZEN_ALLOWED = [
     "fresing.screen_pause_all",    # task 0579f: one Pause / Play of all screens
     "fresing.screen_pick", "fresing.screen_view", "fresing.screens_window",    # task 0579b2: the Screens window (View only)
     "fresing.self_test",
+    "fresing.server_files",        # 1013f: confirm only the files of the already restricted queue
     "fresing.server_here",         # task 0878b: Render again on this PC, own jobs only (as fresing.queue_again)
     "fresing.shot_apply", "fresing.shot_save", "fresing.show_in_folder", "fresing.show_panel",
     "fresing.space_key", "fresing.text_size", "fresing.text_size_pick", "fresing.time_test_esc",
     "fresing.toolbox_not_now", "fresing.toolbox_report", "fresing.turntable", "fresing.units_copy", "fresing.units_delete", "fresing.units_rename",
-    "fresing.units_save", "fresing.units_save_as", "fresing.units_tip", "fresing.units_use", "fresing.user_guide",
+    "fresing.units_save", "fresing.units_save_as", "fresing.units_tip", "fresing.units_use",
+    "fresing.update_look",         # task 1000g: what a model update would lose, before anything changes
+    "fresing.user_guide",
     "fresing.view_home", "fresing.view_menu", "fresing.view_pivot", "fresing.view_turn", "fresing.view_whole",
     "fresing.welcome", "fresing.welcome_answer", "fresing.weld_list", "fresing.weld_list_csv", "fresing.whats_new",
     "fresing.whats_new_guide", "fresing.xv_slide",
 ]
 FROZEN_WINDOWS = [
-    "fresing.about", "fresing.add_from_project", "fresing.assets_use_new", "fresing.backups_window",
+    "fresing.about", "fresing.add_from_project", "fresing.ai_level", "fresing.assets_use_new", "fresing.backups_window",
     "fresing.coast_make", "fresing.coast_water",    # task 0873a
+    "fresing.crane_arrive",                       # task 0847f
     "fresing.curve_shape",                        # task 0857b
     "fresing.demo_make", "fresing.drum_turns",    # task 0845b
     "fresing.find_in_all", "fresing.find_joints", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save",
@@ -89,8 +96,11 @@ FROZEN_WINDOWS = [
     "fresing.lead_edit", "fresing.lead_keep_open",
     "fresing.learn_lessons", "fresing.learn_window", "fresing.library_add", "fresing.lifting_box",
     "fresing.lifting_make", "fresing.mat_from_blender", "fresing.mat_save", "fresing.one_part_again",
+    "fresing.part_keep",    # task 0859i
     "fresing.pattern",    # task 0798
-    "fresing.pc_check", "fresing.place_window", "fresing.plan_scale", "fresing.pose_save",
+    "fresing.pc_check", "fresing.place_window", "fresing.plan_scale",
+    "fresing.plants_region_place",    # task 0818d
+    "fresing.pose_save",
     "fresing.print_model", "fresing.print_result",    # task 0871
     "fresing.queue_weathers", "fresing.remove", "fresing.render_view",
     "fresing.rule_set_new_empty", "fresing.rule_set_rename", "fresing.rule_set_save_as", "fresing.scheme_from_ral",
@@ -99,23 +109,31 @@ FROZEN_WINDOWS = [
     "fresing.sling_tables",    # task 0657c
     "fresing.split_bodies",    # task 0760
     "fresing.terrain_grow", "fresing.terrain_hills", "fresing.test_drive", "fresing.text_size",    # terrain: task 0627b
-    "fresing.tour_make", "fresing.tour_note", "fresing.usage_export", "fresing.usage_tidy",
+    "fresing.tour_make", "fresing.tour_note",
+    "fresing.update_look",         # task 1000g
+    "fresing.usage_export", "fresing.usage_tidy",
     "fresing.use_setup_on",    # task 0769
+    "fresing.veh_many", "fresing.veh_own_rename", "fresing.veh_page", "fresing.veh_save",    # tasks 0836g, 0883m
     "fresing.vehicle_preset_save", "fresing.vehicle_preset_use",
     "fresing.vis_save",
     "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.ws_environment_save", "fresing.ws_preset_save", "fresing.xv_window",
 ]
 FROZEN_POPUPS = [
     "fresing.backup_offer", "fresing.cable_end_off",    # task 0532g: the metres, one number
-    "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",
+    "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.extra_change", "fresing.family_toggle",
     "fresing.gear_leg_length", "fresing.gear_unit_numbers", "fresing.gpu_how", "fresing.gpu_notice", "fresing.library_add_own_kind",
-    "fresing.library_add_texture_size",
-    "fresing.library_keep", "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
+    "fresing.library_add_texture_size", "fresing.library_keep",
+    "fresing.lifting_chart_settings",  # task 0946: confirm hook block and wind before importing a CSV
+    "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
     "fresing.model_rename", "fresing.multi_event_name", "fresing.multi_offer",    # task 0611: a name each
-    "fresing.open_app_layout", "fresing.pattern_remove", "fresing.rule_set_switch", "fresing.save_as",
+    "fresing.open_app_layout", "fresing.pattern_remove", "fresing.picture_support",
+    "fresing.plants_region_list",    # task 0818d: a list to pick from
+    "fresing.rule_set_switch", "fresing.save_as",
     "fresing.save_picture",        # task 0835b: that name is there already – Keep both / Replace it
     "fresing.search_do",           # task 0852f: the question in the search window, narrow enough for it
+    "fresing.server_files",        # 1013f: confirm before sending
     "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
+    "fresing.vessel_tow_line",     # task 0843c: one length on the active tow
     "fresing.web3d_export", "fresing.welcome", "fresing.whats_new",
 ]
 # fmt: on

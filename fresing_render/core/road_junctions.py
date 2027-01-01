@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import contextlib
 import math
+import operator
 import re
 from dataclasses import dataclass
 
@@ -32,6 +33,7 @@ import numpy as np
 
 from . import road_look as L
 from . import roads as R
+from . import road_interchange as I  # noqa: F401 - (task 0629e)
 from . import terrain as T
 
 KINDS = ("crossing", "roundabout")
@@ -280,11 +282,12 @@ class Geo:
         den = _cross(a.u, b.u)
         ea, eb = _cross(w, b.u) / den, _cross(w, a.u) / den
         for _ in range(25):
-            Pa, Pb = a.place(ea, oa)[0], b.place(eb, ob)[0]
-            F = Pa - Pb
             h = 1e-3
-            Ja = (a.place(ea + h, oa)[0] - a.place(ea - h, oa)[0]) / (2 * h)
-            Jb = (b.place(eb + h, ob)[0] - b.place(eb - h, ob)[0]) / (2 * h)
+            Pa, Ap, Am = a.place([ea, ea + h, ea - h], oa)
+            Pb, Bp, Bm = b.place([eb, eb + h, eb - h], ob)
+            F = Pa - Pb
+            Ja = (Ap - Am) / (2 * h)
+            Jb = (Bp - Bm) / (2 * h)
             det = _cross(Ja, Jb)
             if abs(det) < 1e-6:
                 return None
@@ -493,6 +496,38 @@ class Geo:
         """For points x, y (flat arrays): ``d`` (m outside the carriageway's outline, < 0 inside, inf: not the
         junction's), ``el`` (whose edge: road k, ``len(roads)`` = the ring, then the corners; -1 none) and per road
         (s, o, in its stretch, on its corridor beyond the junction)."""
+        # During a tile refresh the banks, paint and adjacent house pads
+        # sample overlapping subsets of the same regular grid. Cache only
+        # exact grid positions. A brush or a fine mesh still gets its own query.
+        t = self.j._t
+        cache = getattr(t, "_grid_fields", None)
+        if cache is not None and x.size and x.shape == y.shape and far <= self.j.reach:
+            field = self._grid_field(x, y, t.step, cache)
+            if field is not None:
+                return field
+        return self._field(x, y, far)
+
+    def _grid_field(self, x, y, step, cache):
+        size = int(math.ceil(2 * self.radius / step)) + 2
+        if size > 90:
+            return None
+        i, j = x / step, y / step
+        if not ((i == np.floor(i)).all() and (j == np.floor(j)).all()):
+            return None
+        x0, y0 = np.floor((self.C - self.radius) / step).astype(int)
+        if i.min() < x0 or j.min() < y0 or i.max() >= x0 + size or j.max() >= y0 + size:
+            return None
+        if self not in cache:
+            if len(cache) >= 24:
+                cache.clear()
+            axis = np.arange(size)
+            X, Y = np.meshgrid((axis + x0) * step, (axis + y0) * step)
+            cache[self] = self._field(X.ravel(), Y.ravel(), 0.)
+        d, el, loc = cache[self]
+        idx = (j.astype(int) - y0) * size + i.astype(int) - x0
+        return d[idx], el[idx], [tuple(a[idx] for a in row) for row in loc]
+
+    def _field(self, x, y, far):
         n = len(self.roads)
         d = np.full(x.shape, np.inf)
         el = np.full(x.shape, -1, np.int64)
@@ -614,10 +649,10 @@ class Geo:
         e = (s - a.sc) * a.side
         return near & (e >= a.split[0]) & (e <= a.split[2]) & (np.abs(o) <= self.split_half(a.split, e))
 
-    def cover(self, x, y, margin: float = 0.0):
+    def cover(self, x, y, margin: float = 0.0, *, field=None):
         """The points the junction's own ribbon covers, ``margin`` m inside its edge (flat arrays)."""
         n = len(self.roads)
-        d, el, _loc = self.field(x, y)
+        d, el, _loc = self.field(x, y) if field is None else field
         w = np.zeros(x.shape)
         for k, r in enumerate(self.roads):
             w = np.where(el == k, _prof(r).ribbon, w)
@@ -691,11 +726,13 @@ def fit_plane(t: T.Terrain, j: "Junction", geo: Geo) -> dict:
     cx, cy = j.at
     grade = min([r.max_grade for r in geo.roads], default=0.08)
 
+    below = sorted((s for s in t.stamps if s.order < 30 and type(s).shape is not T.Stamp.shape),
+                   key=lambda s: s.order)
+
     def ground(P):
         H = t._bilinear(t.base, P[:, 0], P[:, 1]).astype(np.float64)
-        for st in sorted(t.stamps, key=lambda s: s.order):
-            if st.order < 30.0:
-                H = st.shape(P[:, 0], P[:, 1], H)
+        for st in below:
+            H = st.shape(P[:, 0], P[:, 1], H)
         return H
 
     def take(P, h, weight):
@@ -789,6 +826,8 @@ class Junction(T.Stamp):
     id: str = "Crossing 1"
 
     order = ORDER
+    tight = True
+    keep_near = True
 
     def __post_init__(self):
         self._t = None
@@ -852,11 +891,15 @@ class Junction(T.Stamp):
 
     def geo(self) -> Geo:
         """The shape (raises ``TerrainError`` when it cannot be made)."""
+        still = getattr(self._t, "_still", None)
+        if still is not None and self._geo is not None and getattr(self, "_geo_still", None) is still:
+            return self._geo
         k = self.key()
         if self._geo is None or self._geo_key != k:
             self._geo = None
             self._geo = Geo(self, members(self._t, self) if self._t is not None else [])
             self._geo_key = k
+        self._geo_still = still
         return self._geo
 
     def _try(self) -> Geo | None:
@@ -896,6 +939,16 @@ class Junction(T.Stamp):
     def _guard(self, g: Geo):
         """Its banks make way for what is not on it: the roads beside it (their corridors, coming back over
         ``GUARD`` m) and the other junctions. None = nothing near."""
+        if getattr(self._t, "_still", None) is not None:
+            if getattr(self._t, "_guards", None) is None:
+                self._t._guards = {}
+            guards = self._t._guards
+            if self.id not in guards:
+                guards[self.id] = self._make_guard(g)
+            return guards[self.id]
+        return self._make_guard(g)
+
+    def _make_guard(self, g: Geo):
         a, on = self.bounds(), {r.id for r in g.roads}
         near = []
         for st in self._t.stamps if self._t is not None else ():
@@ -1002,10 +1055,31 @@ def junction(t: T.Terrain, jid: str) -> Junction:
     return j
 
 
+def _on_points(t: T.Terrain) -> dict:
+    """{a road's point: [(road, its number)]}, kept while the stamps and the roads' points are the same objects (task 0863c:
+    a town's 72 junctions asked this 49,000 times for one change of the ground, 18 s)."""
+    kept = getattr(t, "_road_points", None)
+    still = getattr(t, "_still", None)
+    if kept is not None:
+        stamps, rds, was, on, asked = kept
+        if still is not None and asked[0] is still:
+            return on
+        if len(stamps) == len(t.stamps) and all(map(operator.is_, stamps, t.stamps)) \
+                and all(r.points is p for r, p in zip(rds, was)):
+            asked[0] = still
+            return on
+    rds = R.roads(t)
+    on: dict = {}
+    for r in rds:
+        for i, p in enumerate(r.points):
+            on.setdefault(tuple(p), []).append((r, i))
+    t._road_points = (list(t.stamps), rds, [r.points for r in rds], on, [still])
+    return on
+
+
 def members(t: T.Terrain, j: Junction) -> list:
     """[(road, index of its point on the middle)]."""
-    at = tuple(j.at)
-    return [(r, i) for r in R.roads(t) for i, p in enumerate(r.points) if tuple(p) == at]
+    return list(_on_points(t).get(tuple(j.at), ()))
 
 
 def at_point(t: T.Terrain, xy) -> Junction | None:
@@ -1042,6 +1116,8 @@ def nodes_of(t: T.Terrain, road: R.Road) -> tuple:
         j = next((j for j in js if tuple(j.at) == tuple(p)), None)
         if j is None:
             continue
+        if road.kind == R.MOTORWAY:
+            raise T.TerrainError(f"'{road.id}' is a motorway: it has no {_word(j)}s – put an interchange on it")
         g = j.geo()
         k = next(k for k, r in enumerate(g.roads) if r is road or r.id == road.id)
         back, ahead = g.zone(k)
@@ -1118,6 +1194,10 @@ def check(t: T.Terrain) -> None:
                 raise T.TerrainError(f"'{a.id}' and '{b.id}' touch: move them further apart, or make them smaller")
     for j in js:
         g = j.geo()
+        for iv in I.interchanges(t):                      # task 0629e
+            d, _h = iv.layout().field(np.array([j.at[0]]), np.array([j.at[1]]), g.core + 2.0)
+            if d[0] < g.core + 1.0:
+                raise T.TerrainError(f"'{j.id}' lies on '{iv.id}': move it further away")
         on = {r.id: k for k, r in enumerate(g.roads)}
         for r in R.roads(t):
             xy, ss = r.line().xy, r.line().s
@@ -1221,8 +1301,8 @@ def _shorten(r: R.Road, i: int, by: float) -> None:
 def settle(t: T.Terrain) -> None:
     """After any change of a road or a junction: planes, what each road must know of them, its heights, the side roads
     on it – until nothing changes – then the checks. Called inside ``roads._change``."""
-    if not junctions(t) and not any(r.nodes for r in R.roads(t)):
-        return
+    if getattr(t, "_road_wait", False) or not junctions(t) and not any(r.nodes for r in R.roads(t)):
+        return                                       # (``_road_wait``: a road is in pieces for a moment, more changes follow)
     for _ in range(12):
         tidy(t)
         _refit(t)
@@ -1235,13 +1315,15 @@ def settle(t: T.Terrain) -> None:
                 moved = True
         if not moved:
             break
-    check(t)
+    with t.still():
+        check(t)
 
 
 def _name(t: T.Terrain, kind: str) -> str:
     base = "Roundabout" if kind == "roundabout" else "Crossing"
     n = 1
-    while t.stamp(f"{base} {n}") is not None:
+    used = {st.id for st in t.stamps}
+    while f"{base} {n}" in used:
         n += 1
     return f"{base} {n}"
 
@@ -1263,7 +1345,74 @@ def make_crossings(t: T.Terrain, road: R.Road) -> list:
         if hit is None:
             break
         other, xy = hit
+        if R.MOTORWAY in (road.kind, other.kind):      # task 0629e: a motorway is crossed on a bridge
+            up = other if road.kind == R.MOTORWAY != other.kind else road
+            down = road if up is other else other
+            bridge(t, up, down)
+            continue
         out.append(_cross_at(t, road, other, xy))
+    return out
+
+
+def bridge(t: T.Terrain, up: R.Road, down: R.Road) -> None:
+    """Task 0629e: ``up`` passes over ``down`` from now on (inside ``roads._change``; the heights follow in ``roads._commit``)."""
+    up.over = (*up.over, down.id)
+    R.bridges(t, up)                                 # (refused in words where it is too short for one)
+
+
+def to_bridge(t: T.Terrain, jid: str, top: str | None = None) -> tuple:
+    """Task 0629e: a crossing of two roads becomes a bridge: ``top`` (None: the crossing's second road) passes over the other
+    one. Returns (the road above, the road below)."""
+    j = junction(t, jid)
+    ms = members(t, j)
+    if len(ms) != 2 or any(not 0 < i < len(r.points) - 1 for r, i in ms):
+        raise T.TerrainError(f"A bridge needs two roads that go on past '{jid}': one of them ends here, or there are more")
+    names = [r.id for r, _i in ms]
+    up = top or names[1]
+    if up not in names:
+        raise T.TerrainError(f"'{up}' does not cross at '{jid}'")
+    down = names[1 - names.index(up)]
+    with R._change(t):
+        t.stamps.remove(j)
+        a, b = t.stamp(up), t.stamp(down)
+        a.nodes = b.nodes = ()
+        a.over = (*a.over, down)
+        for r in (b, a):
+            R._settle_road(t, r, r.follow, nodes=False)
+            R._follow(t, r.id)
+        settle(t)
+    return up, down
+
+
+def swap_bridge(t: T.Terrain, up: str, down: str) -> None:
+    """The road below passes over from now on."""
+    a, b = R._road(t, up), R._road(t, down)
+    if down not in a.over:
+        raise T.TerrainError(f"'{up}' has no bridge over '{down}'")
+    with R._change(t):
+        a.over = tuple(v for v in a.over if v != down)
+        b.over = (*b.over, up)
+        for r in (a, b):
+            R._settle_road(t, r, r.follow)
+            R._follow(t, r.id)
+        settle(t)
+
+
+def to_crossing(t: T.Terrain, up: str, down: str) -> list:
+    """The bridge away: the two roads cross on the ground. Returns the new crossings' names."""
+    a, b = R._road(t, up), R._road(t, down)
+    if down not in a.over:
+        raise T.TerrainError(f"'{up}' has no bridge over '{down}'")
+    if R.MOTORWAY in (a.kind, b.kind):
+        raise T.TerrainError("A motorway is only crossed on a bridge: remove one of the roads, or put an interchange here")
+    with R._change(t):
+        a.over = tuple(v for v in a.over if v != down)
+        R._settle_road(t, a, a.follow)
+        out = make_crossings(t, a)
+        for r in (a, b):
+            R._settle_road(t, r, r.follow)
+            R._follow(t, r.id)
+        settle(t)
     return out
 
 
@@ -1511,7 +1660,7 @@ def remove(t: T.Terrain, jid: str) -> None:
 
 def country_of(t: T.Terrain) -> str | None:
     """The country the terrain's roads look like ("" = plain, as before there were countries; None = no roads yet)."""
-    sts = [st for st in t.stamps if isinstance(st, (R.Road, Junction))]
+    sts = [st for st in t.stamps if isinstance(st, (R.Road, Junction, R.I.Interchange))]
     return next((st.country for st in sts if st.country), "") if sts else None
 
 
@@ -1602,6 +1751,7 @@ def dress(t: T.Terrain, cid: str, ids=None) -> list:
             if ids is None or r.id in ids:
                 for k, v in L.road_settings(cid, r).items():
                     setattr(r, k, v)
+        R.I.dress(t, cid, ids)
         todo = [(j, L.settings(cid, j.kind, [r for r, _i in members(t, j)])) for j in junctions(t)
                 if ids is None or j.id in ids]
         try:
@@ -1789,7 +1939,13 @@ def _refined(co: list, tris: np.ndarray, longest: float) -> tuple:
             return mid[key]
 
         new, again = [], False
-        for a, b, c in tris:
+        Q, tris = np.array(P), np.asarray(tris, np.int64).reshape(-1, 3)      # (a triangle whose sides are all short stays)
+        side = Q[tris] - Q[np.roll(tris, -1, 1)]
+        todo = (np.hypot(side[..., 0], side[..., 1]) > longest * (1.0 - 1e-9)).any(1).tolist()
+        for (a, b, c), look in zip(tris.tolist(), todo):
+            if not look:
+                new.append((a, b, c))
+                continue
             m = [cut(a, b), cut(b, c), cut(c, a)]
             n = sum(x is not None for x in m)
             if n == 0:
@@ -1965,34 +2121,74 @@ def mesh(t: T.Terrain, j: Junction) -> dict | None:
 
 def _parts(ps: list) -> list:
     """Loops sorted into pieces: each anticlockwise loop with the clockwise ones (its holes) inside it."""
-    outer = [[p] for p in ps if L._area(p) > 0]
-    for h in ps:
-        if L._area(h) > 0:
-            continue
+    areas = [L._area(p) for p in ps]
+    outer = [[p] for p, area in zip(ps, areas) if area > 0]
+    holes = [p for p, area in zip(ps, areas) if area <= 0]
+    if holes:
+        # A hole belongs to the smallest enclosing loop. Test all the first
+        # points together, leaving the output in the original loop order.
+        x, y = np.array([h[0] for h in holes]).T
+        left = np.ones(len(holes), bool)
         for o in sorted(outer, key=lambda o: L._area(o[0])):
-            if L.inside(o[0], h[:1, 0], h[:1, 1])[0]:
-                o.append(h)
+            hit = left & L.inside(o[0], x, y)
+            o.extend(holes[i] for i in np.flatnonzero(hit))
+            left &= ~hit
+            if not left.any():
                 break
     return outer
+
+
+def _shapes_in(t, rect, above):
+    """Local height stamps above a junction, with their actual bounds."""
+    # Interchange layouts also supply a stamp list, without a terrain grid.
+    if getattr(t, "_still", None) is None:
+        for st in t.stamps:
+            if st.order > above and type(st).shape is not T.Stamp.shape:
+                yield st, st.bounds()
+        return
+    _, stamps, (left, bottom, right, top), _ = t._fine_index()
+    x0, y0, x1, y1 = rect
+    hit = (left <= x1) & (right >= x0) & (bottom <= y1) & (top >= y0)
+    for i in np.flatnonzero(hit):
+        st = stamps[i]
+        if st.order > above:
+            yield st, st.bounds()
 
 
 def _rough(t: T.Terrain, j: Junction, g: Geo) -> bool:
     """Does something put on top of the roads (the machine's pad, a yard, water, a bump) meet the junction? Its flat
     faces are then cut smaller, to follow it."""
     a = (g.C[0] - g.core, g.C[1] - g.core, g.C[0] + g.core, g.C[1] + g.core)
-    for st in t.stamps:
-        if st is j or st.order <= j.order:
-            continue
-        b = st.bounds()
+    # A busy corner can have a dozen small house pads. Ask which samples
+    # are on the ribbon together, then give each pad only its own points.
+
+    def changed(batch):
+        x, y = (np.concatenate([p[k] for p in batch]) for k in (1, 2))
+        on = g.cover(x, y, -0.5)
+        start = 0
+        for st, X, Y in batch:
+            mask = on[start:start + len(X)]
+            start += len(X)
+            if mask.any():
+                H = g.plane(X[mask], Y[mask])
+                if np.abs(st.shape(X[mask], Y[mask], H.copy()) - H).max() > 1e-4:
+                    return True
+        return False
+
+    batch = []
+    count = 0
+    for st, b in _shapes_in(t, a, above=j.order):
         if b[0] <= a[2] and b[2] >= a[0] and b[1] <= a[3] and b[3] >= a[1]:
-            x = np.arange(max(a[0], b[0]), min(a[2], b[2]) + 0.5, 0.5)   # does it change the ground there?
-            X, Y = (v.ravel() for v in np.meshgrid(x, np.arange(max(a[1], b[1]), min(a[3], b[3]) + 0.5, 0.5)))
-            on = g.cover(X, Y, -0.5)
-            X, Y = X[on], Y[on]
-            H = g.plane(X, Y)
-            if len(X) and np.abs(st.shape(X, Y, H.copy()) - H).max() > 1e-4:
-                return True
-    return False
+            x = np.arange(max(a[0], b[0]), min(a[2], b[2]) + 0.5, 0.5)
+            y = np.arange(max(a[1], b[1]), min(a[3], b[3]) + 0.5, 0.5)
+            X, Y = (v.ravel() for v in np.meshgrid(x, y))
+            batch.append((st, X, Y))
+            count += len(X)
+            if count >= 4096:
+                if changed(batch):
+                    return True
+                batch, count = [], 0
+    return bool(batch) and changed(batch)
 
 
 def problems(t: T.Terrain, j: Junction) -> list:

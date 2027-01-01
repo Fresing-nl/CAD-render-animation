@@ -36,16 +36,59 @@ Take `core/swing.py`, `blender/swing.py` and the two tests from the prototype, n
 
 # 0803b – Placed cranes, own cranes and the lifting plan
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0656a merged (0803a is done) (same files `lifting_rig.py`, `ui_lifting.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (28 Dec, on the merge train) · **Branch:** `claude/zen-davinci-e07at5`
 **Area:** `blender/lifting.py`, `setup_crane.py`, `ui_lifting.py`, `lifting_rig.py` (the live ground row), `core/lifting_sheet.py`, tests, guide
 
 **Done when:**
-- [ ] "Load swings" in 8 Lifting plan > Equipment, with a tooltip; a crane placed or set up from now on starts Calm, existing ones stay None (test with a project saved before)
-- [ ] the plan sheet and the panel carry DESIGN section 5's sentence when a crane swings; every number the same with None and Lively over a whole film (test)
-- [ ] the live "above the ground" row reads the still load
-- [ ] slings round a part, a spreader with its own model and 0813's links in the hook swing rigidly with the hook (test)
-- [ ] a load on two cranes: straight, said in one line in the lift's box
-- [ ] one green `[full run]`, `changes/0803b.md`, report, queued
+- [x] "Load swings" in 8 Lifting plan > Equipment, with a tooltip; a crane placed or set up from now on starts Calm, existing ones stay None (test with a project saved before)
+- [x] the plan sheet and the panel carry DESIGN section 5's sentence when a crane swings; every number the same with None and Lively over a whole film (test)
+- [x] the live "above the ground" row reads the still load
+- [x] slings round a part, a spreader with its own model and 0813's links in the hook swing rigidly with the hook (test)
+- [x] a load on two cranes: straight, said in one line in the lift's box
+- [x] one green `[full run]`, `changes/0803b.md`, report, queued
+
+### Report – 0803b (28 Dec 2026)
+
+**What changed**
+- **Load swings: None · Calm · Lively** in 8 Lifting plan > Equipment, for every crane. A crane placed or set up from now on starts Calm; a crane
+  in a project stays None. The choice is the hoist joint's own (0803a's field): nothing new is stored on the crane.
+- **The plan keeps the numbers of the load that hangs still**: height above the ground, clearance, the plan drawing, the exclusion zone, the
+  CoG label. Before, those were read where the picture shows the load. The panel and the plan sheet say DESIGN section 5's sentence; the words
+  take the same number of lines for every choice, so the rows below stay where they are.
+- **Two cranes on a load:** one line in the lift's box, *In the film the load hangs straight …*.
+- **A loader crane's fixed hook** (not in the brief): the load hangs straight and the row says so. That hook is pinned to the boom and is no
+  part of what the hoist carries: the slings would have swung about 7 cm out of it.
+- **The plan's "worst moment"** is now the first of equally bad ones. Slewing at one radius uses the crane the same all along, and the last digit
+  of a float picked the frame (79 or 109) that the sheet names.
+- PC-check line and function `lifting.load_swings`, guide section *The load swings in the film*, search words, a guide question, the Equipment picture.
+  **No tour stop of its own:** `load_swings` (0803c) shows the function; the function entry points to it.
+
+**Tested and measured** (web machine, 4 cores, no graphics card)
+- PC-check line: 6 t skid on an AT-40, slew 40° in 4 s: None 0°, Calm 2.7°, Lively 7.5°; Build of that film 0.18 s.
+- Every number with None and with Lively the same (to 0.1 mm) at every 6th frame of a 526-frame film, with a container beside the load; the
+  path check and the sheet asked for at the frame that leans most. The moment of the closest approach differs by up to 0.01 frame.
+- The still places worked out against a scene whose loads really hang straight: within 0.02 mm, for the parts, the slings and the whole crane.
+- Slings on lift points with the link in the hook, round a part, on a spreader, across, a spreader with its own model: rigid with the hook.
+- **Found by the tests and fixed:** the live clearance said 1.11 m where 1.32 m was right while the load leaned (its parts hang by a constraint,
+  not by a parent, so the first version missed them).
+- New: `tests/test_lifting_swing.py` (15 tests), one in `test_lifting_path.py`. Changed on purpose: `test_deck_cranes_independent.py` measures the Hold of an
+  A-frame with Load swings on None (a new crane's hook now rises up to 5 mm when it swings).
+
+**Runs:** two full runs. The first (52327722970) was red because of this change, in places the area's own tests do not reach:
+- a load on a ship: the live clearance followed the ship's motion instead of the hook (0.2 – 0.3 m wrong at frames that lean); fixed at its cause;
+- Build's note "the load hangs straight" now came for every lift with two cranes, as they start Calm: it comes only for a style picked by hand;
+- tests that measure a winch or a sailing ship alone (`test_lifting_sea_independent.py`, `test_vessel_sail_breakers.py`) now set None.
+
+  The second (52336014221): 173 of 175 jobs green at once. `test_library_keep.py` (a known random one) and the Windows PC check's guide search
+  (53 ms, 50 allowed) were red; only those jobs were run again: green.
+
+**Model · effort:** Opus · Medium, right for it. No subagents; the second AI's review comes after the merge.
+
+**Open points**
+- The live clearance looks at the still load; the clash check looks at the swinging one (as DESIGN says).
+- A fixed hook that swings on its pin would need the hook under the hoist joint; not done.
+
+---
 
 # 0803c – The workshop's cranes and your own hoist joints
 

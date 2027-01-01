@@ -60,7 +60,7 @@ def draw(context, box, col, scene, a, b) -> None:
             beyond = _beyond_limits(j, b)
             if beyond:
                 text += f" – {beyond}"
-            no_go = "" if beyond else _no_go(scene, a, b, j)
+            no_go = _no_go(scene, a, b, j)
             if no_go:
                 text += f" – {no_go}"
             wrap(box, context, text, icon="ERROR" if beyond or no_go else "NONE", alert=bool(beyond or no_go), inset=12)
@@ -71,17 +71,13 @@ def draw(context, box, col, scene, a, b) -> None:
 
 
 def _no_go(scene, a, b, j) -> str:
-    """Task 0858b: what a crane's boom passes in this step ('' = nothing, or no crane's slew joint). It starts where the step
-    says, else where the joint's step before it ends."""
+    """Task 0858b: what a crane's boom passes in this step ('' = nothing, or no crane's slew joint), from where Build starts it
+    to where Build stops it. From where it is: where the steps before leave the joint, without one where Build starts (task 0936)."""
     if j.role != "slew" or not len(scene.fresing.lifting.cranes):
         return ""
-    from .. import lifting_deck
-    start = b.from_angle if b.use_from else None
-    if start is None:
-        before = [x for x in a.blocks if x.kind == "JOINT" and x.joint == b.joint and x != b and x.start <= b.start]
-        if before:
-            start = max(before, key=lambda x: x.start).to_angle
-    return lifting_deck.joint_way(scene, b.joint, start, b.to_angle)
+    from .. import joints, lead_motions, lifting_deck
+    start = lead_motions.places_before(scene, a, b)[0].get(j.name) if b.use_from else joints.clamp(j, b.from_angle)
+    return lifting_deck.joint_way(scene, b.joint, start, joints.clamp(j, b.to_angle))
 
 
 def add(context, a, b) -> None:

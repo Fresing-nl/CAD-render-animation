@@ -184,7 +184,8 @@ def test_what_is_left_out_is_said(lift):
     st, words = PL.steps(sc, c, ld)
     inf = PL.info(sc, c, ld, words, st)
     assert dict(inf.lines)["Checked"].startswith("along 'Up'")            # not "the pose shown"
-    assert "own calculation" in dict(inf.lines)["At sea"] and inf.at_sea == core.AT_SEA
+    from fresing_render.blender import lifting_ship_rows as SHIP
+    assert "own calculation" in dict(inf.lines)["At sea"] and inf.at_sea == SHIP.AT_SEA   # (0858e: a crane on the ship)
     assert any("counts the ship's motion along the path" in n for n in inf.notes)
     assert LS.sheet_pdf(inf, st, "A4")[:4] == b"%PDF"
     for s in st:                                                          # level on the sheet, whatever frame is shown

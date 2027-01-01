@@ -9,7 +9,7 @@ from ..core import drive_models, drive_take
 from ..core.words import plural
 from . import drive as DR
 from . import drive_dots as DD
-from . import ops_test_drive, units_fields, vehicle_drive
+from . import drive_sea, ops_manoeuvres, ops_test_drive, units_fields, vehicle_drive
 from .ui import _Panel, big, gap, header_status, hint, list_rows, split_props, steps, where, wrap
 
 
@@ -31,10 +31,24 @@ class FRESING_MT_drive_kind(bpy.types.Menu):
     bl_label = "Kind of vehicle"
 
     def draw(self, context):
+        sea = drive_sea.at_sea(context.scene)
+        if sea:
+            self.layout.menu("FRESING_MT_drive_vessel", icon="MOD_OCEAN")
         for kind in drive_models.for_all():
+            if kind == drive_sea.KIND:
+                continue
             for preset in drive_models.presets(kind):
                 op = self.layout.operator("fresing.drive_kind", text=preset or drive_models.title(kind))
                 op.kind, op.preset = kind, preset
+
+
+class FRESING_MT_drive_vessel(bpy.types.Menu):
+    bl_label = "Vessel"
+
+    def draw(self, context):
+        for preset in drive_models.presets(drive_sea.KIND):
+            op = self.layout.operator("fresing.drive_kind", text=preset)
+            op.kind, op.preset = drive_sea.KIND, preset
 
 
 class FRESING_PT_drive(_Panel, bpy.types.Panel):
@@ -49,7 +63,9 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         scene = context.scene
         n = len(DR.items(scene))
         gone = sum(1 for it in DR.items(scene) if DR.thing_of(scene, it) is None)
-        header_status(self.layout, f"{gone} without a thing" if gone else plural(n, "path") if n else "none",
+        t = len(scene.fresing.trains)                      # (task 0905e2: trains on tracks, in the fold below)
+        header_status(self.layout, f"{gone} without a thing" if gone else ", ".join(
+            [plural(k, w) for k, w in ((n, "path"), (t, "train")) if k]) or "none",
                       icon="ERROR" if gone else "NONE", alert=bool(gone))
 
     def draw(self, context):
@@ -66,15 +82,22 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         gap(layout)
         big(layout, "fresing.drive_draw", "Draw a path…", "GREASEPENCIL")
         big(layout, "fresing.drive_live", "Drive it yourself…", "EVENT_UP_ARROW")
+        layout.operator("fresing.drive_road", text="Along a road…", icon="CURVE_PATH")
         ops_test_drive.draw_rows(layout, scene)
+        ops_manoeuvres.draw_menu(layout, context)
+        from . import ui_rail_drive, ui_vehicle_combos
         if not len(s.drives):
             hint(layout, context, "Anything goes along a path: a machine, a vehicle, a pallet. It follows the ground.")
+            ui_vehicle_combos.draw(layout, context)
+            ui_rail_drive.draw(layout, context)
             return
         row = layout.row()
         row.template_list("FRESING_UL_drives", "", s, "drives", s, "drives_index", rows=list_rows(len(s.drives), 1, 5))
         row.column(align=True).operator("fresing.drive_remove", text="", icon="REMOVE")
         item = DR.active(scene)
         if item is None:
+            ui_vehicle_combos.draw(layout, context)
+            ui_rail_drive.draw(layout, context)
             return
         ob = DR.thing_of(scene, item)
         if len(item.takes):
@@ -102,12 +125,18 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         if drive.kind == "spmt":                                       # task 0889c
             from .ui_transporter import draw_program
             draw_program(layout, item, drive)
+        ops_manoeuvres.draw_tow(layout, scene, item)
         col = split_props(layout)
         col.prop(item, "speed_shown", text=f"Speed ({unit})")
         if drive.kind == "glide":
             units_fields.prop(col, item, "radius", "Bend radius")
-        col.prop(item, "ride", text="On the ground")
-        layout.operator("fresing.drive_front", icon="LOOP_BACK")
+        land = drive.kind != drive_sea.KIND                            # (a vessel floats; her bow is set in Vessel motion)
+        row = col.row()
+        row.enabled = land
+        row.prop(item, "ride", text="On the ground")
+        row = layout.row()
+        row.enabled = land
+        row.operator("fresing.drive_front", icon="LOOP_BACK")
 
         # -- the picked dot (always drawn, so nothing moves when one is clicked)
         gap(layout)
@@ -119,6 +148,8 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         layout.operator("fresing.drive_draw", text="Add to the end of the path…", icon="ADD").more = True
         big(layout, "fresing.drive_add_step", "Add to animation", "RENDER_ANIMATION")
         _state(layout, context, scene, item)
+        ui_vehicle_combos.draw(layout, context)
+        ui_rail_drive.draw(layout, context)
 
 
 def _dot(layout, item, drive, unit) -> None:
@@ -130,7 +161,8 @@ def _dot(layout, item, drive, unit) -> None:
     else:
         what, _i, _k = got
         fld, text, title = {"point": ("dot_wait", "Stands here (s)", "Point"), "speed": ("dot_speed", f"Here ({unit})", "Speed dot"),
-                            "heading": ("dot_angle", "Turned (°)", "Turn dot")}[what]
+                            "heading": ("dot_angle", "Turned (°)", "Turn dot"), "turn": ("dot_angle", "Turns (°)", "Turn on the spot"),
+                            "stand": ("dot_wait", "Stands here (s)", "Holds her place")}[what]
         ln = DD._LINES.get(item.name)
         dot = next((d for d in ln["line"].dots if d.id == got), None) if ln and ln["line"] is not None else None
         row.label(text=dot.text if dot is not None else title, icon="DOT")
@@ -161,10 +193,15 @@ def _state(layout, context, scene, item) -> None:
         said = ""
     if said:
         hint(layout, context, said)
+    from . import drive_road
+    if drive_road.words(item):                                     # task 0847d
+        hint(layout, context, drive_road.words(item))
     if DR.SAID[0]:
         wrap(layout, context, DR.SAID[0], icon="ERROR", alert=True)
     for t in notes[:4]:
         wrap(layout, context, t[0].upper() + t[1:], icon="INFO")
+    from . import ops_wading
+    ops_wading.draw(layout, context, scene, item)                  # task 0874: how deep its way goes into the sea
 
 
 def draw_step(context, box, col, scene, a, b) -> None:
@@ -181,5 +218,5 @@ def draw_step(context, box, col, scene, a, b) -> None:
     hint(box, context, vehicle_blur.why(scene, item, animation.fps_of(a)), inset=12)
 
 
-CLASSES = (FRESING_UL_drives, FRESING_UL_drive_takes, FRESING_MT_drive_kind)
+CLASSES = (FRESING_UL_drives, FRESING_UL_drive_takes, FRESING_MT_drive_vessel, FRESING_MT_drive_kind)
 PANELS = (FRESING_PT_drive,)

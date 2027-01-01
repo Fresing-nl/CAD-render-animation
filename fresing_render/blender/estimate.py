@@ -74,6 +74,8 @@ def _put_back(kept: list) -> None:
             render._set(data, n, v)
         except (AttributeError, TypeError, ValueError):
             pass
+    from . import round_edges
+    round_edges.off()                                # task 0855b: measured with them, the project is without
 
 
 def _signature(scene, eevee: bool, gpu: bool, video: bool) -> tuple:
@@ -84,7 +86,12 @@ def _signature(scene, eevee: bool, gpu: bool, video: bool) -> tuple:
             shown += 1
             faces += len(ob.data.polygons) if ob.data is not None else 0
     cam = scene.camera
-    where = tuple(round(x, 2) for x in cam.matrix_world.translation) if cam is not None else ()
+    where = ()
+    if cam is not None:
+        data = cam.data
+        where = (tuple(x for row in cam.matrix_world for x in row), data.type, data.lens, data.ortho_scale,
+                 data.sensor_fit, data.sensor_width, data.sensor_height, data.shift_x, data.shift_y,
+                 data.clip_start, data.clip_end)
     from . import queue
     try:
         looks = hash(repr(sorted((k, str(v)) for k, v in queue._scene_settings(scene.fresing))))
@@ -267,6 +274,8 @@ def video_seconds(scene, a, quality: str | None = None, resolution: str | None =
     fps, frames = _film(a)
     if piece is None:
         piece = queue.piece_of(a)
+    if piece and piece[0] and not queue.piece_fits(*piece, frames):
+        return None
     n = (piece[1] - piece[0] + 1) if piece and piece[0] else frames
     per = _test_per_frame(scene, a, q, w, h, piece if piece and piece[0] else (0, 0))
     if per is not None:
@@ -475,10 +484,13 @@ def before(op, context, make: Make) -> bool:
         return True
     scene = context.scene
     secs = paced(scene, make, seconds(scene, make))   # task 0567: with the graphics card's rests
+    if make.what == "EMAIL" and secs is None:
+        _ask(context, make, None)
+        return False
     if secs is None:
         return True
     _LAST[make.what if make.what != "VIDEO" else "VIDEO:" + make.anim] = (time.time(), E.words(secs))
-    if E.asks(make.what != "PICTURE", secs):
+    if make.what == "EMAIL" or E.asks(make.what != "PICTURE", secs):
         _ask(context, make, secs)
         return False
     if E.says(secs):
@@ -500,16 +512,16 @@ def last_words(what: str) -> str:
     return hit[1] if hit else ""
 
 
-def _ask(context, make: Make, secs: float) -> None:
+def _ask(context, make: Make, secs: float | None) -> None:
     scene = context.scene
     token = uuid.uuid4().hex[:8]
     _PENDING.clear()                  # only the last question can be answered
     _PENDING[token] = make
-    opts = choices(scene, make)
-    raw = seconds(scene, make)
+    opts = choices(scene, make) if secs is not None else []
+    raw = seconds(scene, make) if secs is not None else None
     what = {"PICTURE": "This picture", "VIDEO": "This video", "TURNTABLE": "This turntable video", "EMAIL": "This e-mail clip",
             "QUEUE": "The render queue"}.get(make.what, "This")
-    title = f"{what} takes {E.words(secs)}"
+    title = f"{what} takes {E.words(secs)}" if secs is not None else what
 
     def draw(menu, _context):
         layout = menu.layout
@@ -519,9 +531,16 @@ def _ask(context, make: Make, secs: float) -> None:
         there = server_link.is_on()                # task 0878b: this PC's times and limits are not the server's
         if there:
             layout.label(text="It goes to the render server – the times here are this PC's", icon="NETWORK_DRIVE")
+        if make.what == "EMAIL":
+            import textwrap
+            from . import email_clip
+            for line in email_clip.card_lines(scene, make.props.get("mode")):
+                for part in textwrap.wrap(line, width=48, replace_whitespace=False):
+                    layout.label(text=part)
         std = render_pace.RP.short(render_pace.for_new_job())
         mine = "" if make.what in ("PICTURE", "QUEUE") or std == "Full speed" else f" – graphics card {std}"
-        layout.operator("fresing.make_estimate_start", text=f"Start{mine} ({E.short(secs)})", icon="PLAY").token = token
+        time_text = f" ({E.short(secs)})" if secs is not None else ""
+        layout.operator("fresing.make_estimate_start", text=f"Start{mine}{time_text}", icon="PLAY").token = token
         for key, text, _tip in render_pace.question_rows(make.what):
             if key == "STANDARD" or there:
                 continue                               # = Start above

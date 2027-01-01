@@ -17,6 +17,8 @@ def tools(machine) -> list:
 
 
 PAIRS = [(m, t) for m in ON for t in tools(m)]
+FORKLIFT = [p for p in PAIRS if p[0] == "forklift"]                # drawn in test_machine_tools_forklift.py (task 1027: the file took 5 - 8 minutes)
+OTHERS = [p for p in PAIRS if p not in FORKLIFT]
 
 
 def with_tool(machine, tool, sizes=("3_5", "22", "12", "5", "16", "2_5")):
@@ -58,8 +60,12 @@ def choices(sp) -> list:
     return out
 
 
-@pytest.mark.parametrize("machine,tool", PAIRS)
+@pytest.mark.parametrize("machine,tool", OTHERS)
 def test_a_tool_stands_clear_and_moves_from_end_to_end(machine, tool):
+    a_tool_stands_clear_and_moves_from_end_to_end(machine, tool)
+
+
+def a_tool_stands_clear_and_moves_from_end_to_end(machine, tool):
     sp = with_tool(machine, tool)
     lay = F.FRAME.layout(sp)
     assert not hits(lay), hits(lay)
@@ -73,8 +79,7 @@ def test_a_tool_stands_clear_and_moves_from_end_to_end(machine, tool):
             assert not got, (m.id, end, got)
 
 
-@pytest.mark.parametrize("machine,tool", PAIRS)
-def test_every_choice_of_a_tool_can_be_drawn_and_is_light(machine, tool):
+def every_choice_of_a_tool_can_be_drawn_and_is_light(machine, tool):
     sp = with_tool(machine, tool)
     for what, s in [("as it is", sp), *choices(sp)]:
         lay = F.FRAME.layout(s)
@@ -162,8 +167,7 @@ def twins(m, level="near") -> dict:
     return out
 
 
-@pytest.mark.parametrize("machine,tool", PAIRS)
-def test_no_two_sheets_lie_in_one_plane(machine, tool):
+def no_two_sheets_lie_in_one_plane(machine, tool):
     bad = {}
     for what, s in [("as it is", with_tool(machine, tool)), *choices(with_tool(machine, tool))]:
         for pc in F.FRAME.layout(s).pieces():
@@ -179,8 +183,7 @@ def test_no_two_sheets_lie_in_one_plane(machine, tool):
 FINE = {"BEACON FOOT / BEACON", "MAST CROSS / CHAIN WHEEL", "MAST RAIL / CHAIN WHEEL", "MAST CROSS / CYLINDER PORT"}      # (as in test_machine_frame.py: not of a tool)
 
 
-@pytest.mark.parametrize("machine,tool", PAIRS)
-def test_nothing_of_a_tool_hangs_in_the_air(machine, tool):
+def nothing_of_a_tool_hangs_in_the_air(machine, tool):
     assert {n: d for n, d in loose(F.FRAME.layout(with_tool(machine, tool))) if n not in FINE} == {}
 
 

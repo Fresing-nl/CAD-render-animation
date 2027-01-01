@@ -12,6 +12,9 @@ span is 12 m or less, else 10 t with two girders – the capacity and girders st
 afterwards, and a workshop change keeps what was typed. The Simple page's *Overhead crane* tick does the same after
 Make the workshop.
 
+Task 0831b: where no overhead crane fits, **Add crane** makes a light crane (``core/workshop_small.py``) – hung from the
+roof, in a yard on its own frame.
+
 Everything read here is kept per stored text (``plan`` once per change of the workshop): the page is drawn at every
 redraw and never walks the scene.
 """
@@ -25,6 +28,8 @@ from ..core import units
 from ..core import workshop as W
 from ..core import workshop_crane as C
 from ..core import workshop_runway as R
+from ..core import workshop_small as SM
+from ..core import workshop_stands as STANDS
 from . import maker_workshop as MW
 
 PICK = "crane"                      # maker.pick = "crane k1"
@@ -35,7 +40,7 @@ LEAD = "fresing.ws_crane_lead"      # task 0623c's Lift and move (drawn greyed u
 
 _PLAN: dict = {"ws": None, "placed": [], "error": ""}
 SAID: dict = {"line": "", "cid": ""}  # a refusal of the last change: the crane's line shows it until the next change
-_ADD: dict = {"room": ""}           # the room Add crane puts the next crane in (the page's choice; not saved)
+_ADD: dict = {"room": "", "kind": "BRIDGE"}           # the room Add crane puts the next crane in (the page's choice; not saved)
 
 
 # ------------------------------------------------------------------------------------------------------- reading
@@ -119,6 +124,13 @@ def row_state(scene, cid: str) -> str:
     c = p.crane
     if not p.made:
         return f"{_t(c.capacity_t)} · not made"
+    if c.kind in ("JIB_PILLAR", "JIB_WALL"):             # task 0626b
+        return f"{_t(c.capacity_t)} · reach {_len(c.reach)}"
+    if c.kind in SM.KINDS:                               # task 0831b
+        how = "" if c.kind == "GANTRY_CASTORS" else " · hangs" if c.supports != "COLUMNS" else " · on its frame"
+        return f"{_t(c.capacity_t)} · {_len(c.length if c.kind == 'MONORAIL' else c.span)}{how}"
+    if c.kind == "GANTRY":
+        return f"{_t(c.capacity_t)} · {_len(c.span)} · {_len(c.height)} under"
     if p.index > 0:
         return f"{_t(c.capacity_t)} · on the same runway"
     return f"{_t(c.capacity_t)} · {_len(c.span)} · rail {_len(c.rail_z)}"
@@ -195,19 +207,47 @@ def by_size(ws: W.Workshop, room: str, along: str = "") -> dict:
         p = None
     if p is not None and p.made and p.crane.span <= SMALL_SPAN + 1e-9:
         return dict(SMALL)
+    if p is not None and p.made and not _made(ws, room, BIG, along):       # (0831b: wide, but too low for the big one)
+        return dict(SMALL)
     return dict(BIG)
+
+
+def _made(ws: W.Workshop, room: str, own: dict, along: str = "") -> bool:
+    """Whether an overhead crane with the choices ``own`` can stand in ``room``."""
+    trial = W.from_data(W.to_data(ws))
+    e = R.new_entry(trial, room, **own)
+    if along:
+        e["along"] = along
+    trial.cranes = [e]
+    try:
+        return any(q.made for q in R.plan(trial))
+    except Exception:  # noqa: BLE001 – as ``by_size``
+        return True
+
+
+def add_small(scene, room: str, kind: str = "LIGHT") -> str:
+    """Task 0831b: a light crane or single track that fits itself in ``room``; picks it. Returns its id."""
+    from . import maker_cranes
+    if MW.get(scene) is None:
+        raise MW.WorkshopError("There is no workshop yet: make one first.")
+    rid = maker_cranes.add_small(scene, room, kind)
+    MW.state(scene).pick = f"{PICK} {rid}"
+    SAID["line"] = ""
+    return rid
 
 
 def add_by_size(scene, room: str) -> str:
     """A crane by the room's size in ``room`` (one workshop change); picks it. Returns its id. Task 0834a: in a room
     that has a crane it goes on the same runway, at the far end; when that is full, in a free bay of the room's
-    columns; else it is refused with the reason."""
+    columns; else it is refused with the reason. Task 0831b: where no overhead crane can stand, a light crane."""
     from . import maker_cranes
     ws = MW.get(scene)
     if ws is None:
         raise MW.WorkshopError("There is no workshop yet: make one first.")
     own = by_size(ws, room)
     how, where = R.place_for(ws, room, own)
+    if how == "new" and not _made(ws, room, own):
+        return add_small(scene, room)
     if how == "no":
         raise MW.WorkshopError(where.sentence(MW._show))
     if how == "second":
@@ -234,6 +274,9 @@ def own_value(scene, key: str, default):
     got = picked(scene)
     if got is None:
         return default
+    if key not in got[2] and got[1].get("kind") in SM.KINDS:     # (what the app picked for it)
+        p = placed_of(scene, got[0])
+        return getattr(p.crane, key, default) if p is not None else default
     v = got[2].get(key, getattr(C.Crane, key, default))
     return default if v is None else v
 
@@ -252,6 +295,19 @@ def set_own(scene, **choices) -> None:
         SAID["line"] = ""
     except W.WorkshopError as exc:
         said(scene, exc)
+
+
+def kind_of(scene) -> str:
+    """The picked crane's kind ("BRIDGE" for an overhead crane, and when none is picked)."""
+    got = picked(scene)
+    return got[1]["kind"] if got is not None and STANDS.is_stand(got[1]) else "BRIDGE"
+
+
+def chain_hoist(kind: str, raw: dict) -> bool:
+    """Whether the crane has the small jibs' chain hoist (up to 1 t, task 0831a), whose pendant is part of it."""
+    from ..core.workshop_crane_light import JIB_CHAIN
+    t = raw.get("capacity_t")
+    return kind in ("JIB_PILLAR", "JIB_WALL") and isinstance(t, (int, float)) and t <= JIB_CHAIN + 1e-6
 
 
 def runway_value(scene, key: str, default):
@@ -293,6 +349,32 @@ def set_along(scene, along: str) -> None:
         said(scene, exc)
 
 
+# ---- task 0831b: the small cranes
+
+def hung(scene) -> bool:
+    """Whether the picked crane is a small one that hangs from its room's roof."""
+    got = picked(scene)
+    return got is not None and SM.hung(got[1])
+
+
+def typed(scene, key: str) -> bool:
+    """Whether the user chose this size of the picked crane (else it follows the room: drawn grey)."""
+    got = picked(scene)
+    return got is not None and key in got[2]
+
+
+def change(scene, how, *args) -> None:
+    """One of ``maker_cranes``' changes of the picked crane; a refusal shows on the crane's line."""
+    got = picked(scene)
+    if got is None:
+        return
+    try:
+        how(scene, got[1]["id"], *args)
+        SAID["line"] = ""
+    except W.WorkshopError as exc:
+        said(scene, exc)
+
+
 def rail_shown(scene) -> float:
     """The rail's height as the page shows it: the typed one, else the one that fits (0 when there is none)."""
     got = picked(scene)
@@ -313,7 +395,7 @@ def colour_text(scene, key: str) -> str:
     if got is None:
         return C.SECTIONS[key][2]
     try:
-        c = C.fitted(C.Crane(**{k: v for k, v in got[2].items() if k in R.OWN}))
+        c = C.fitted(C.Crane(kind=kind_of(scene), **{k: v for k, v in got[2].items() if k in R.OWN}))
     except (TypeError, ValueError):
         c = C.Crane()
     return C.colour_of(c, C.SECTIONS[key][0])
@@ -327,7 +409,9 @@ def colour_words(scene, key: str) -> str:
     found = RAL.parse_colour(text)
     words = found[0] if found else text
     if key in ("colour_trolley", "colour_hook") and not (isinstance(own, str) and own.strip()):
-        return "as the bridge"
+        k = kind_of(scene)
+        return "as the arm" if k.startswith("JIB") else "as the track" if k == "MONORAIL" else \
+            "as the bridge" if k in ("BRIDGE", "LIGHT") else "as the gantry"
     return words
 
 
@@ -413,15 +497,18 @@ def _refused(op, exc) -> set:
 
 class FRESING_OT_ws_crane_add(bpy.types.Operator):
     """Puts an overhead crane in the room chosen beside this button: a runway along the room, as wide and as high as
-    the room lets it be. Its size follows the room (5 t with one girder up to 12 m span, else 10 t with two) – change
-    it below afterwards. In a room that has a crane it goes on the same runway, at the far end. Ctrl+Z takes it away
-    again"""
+    the room lets it be. Its size follows the room (5 t with one girder up to 12 m span, else 10 t with two; a light
+    crane under the roof where the room is too low or too narrow for those) – change it below afterwards. In a room that
+    has a crane it goes on the same runway, at the far end. Light crane and Single track fit themselves in the room too.
+    Ctrl+Z takes it away again"""
 
     bl_idname = "fresing.ws_crane_add"
     bl_label = "Add crane"
     bl_options = {"REGISTER", "UNDO"}
 
     room: bpy.props.StringProperty(options={"SKIP_SAVE"}, description="The room's id (empty: the one chosen)")
+    kind: bpy.props.StringProperty(options={"SKIP_SAVE"}, description="LIGHT or MONORAIL: that crane (empty: by the "
+                                                                      "room's size)")
 
     @classmethod
     def poll(cls, context):
@@ -431,7 +518,10 @@ class FRESING_OT_ws_crane_add(bpy.types.Operator):
         scene = context.scene
         room = self.room or add_room(scene)
         try:
-            add_by_size(scene, room)
+            if self.kind in ("LIGHT", "MONORAIL"):
+                add_small(scene, room, self.kind)
+            else:
+                add_by_size(scene, room)
         except W.WorkshopError as exc:
             return _refused(self, exc)
         _redraw()
@@ -449,7 +539,7 @@ class FRESING_OT_ws_crane_second(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         got = context.scene is not None and picked(context.scene)
-        return bool(got) and len(got[1].get("cranes", [])) < R.MOST
+        return bool(got) and len(got[1].get("cranes", [])) < R.MOST and not STANDS.is_stand(got[1])
 
     def execute(self, context):
         from . import maker_cranes

@@ -34,7 +34,7 @@ def _done(scene, out: dict) -> tuple[set, str]:
         msg += f"; {also}"
     web3d.remember(scene, dict(out, text=f"{out['text']} · {also}") if failed else out)
     scene.fresing.last_message = msg
-    return {"WARNING"} if failed else {"INFO"}, msg
+    return {"WARNING"} if failed or out.get("kept_zip") else {"INFO"}, msg
 
 
 class FRESING_OT_web3d_export(bpy.types.Operator):

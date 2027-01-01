@@ -503,3 +503,47 @@ def test_a_long_program_reads_quickly():
     dt = time.perf_counter() - t0
     assert len(p.moves) > 59000 and not p.problems
     assert dt < 15.0, dt
+
+
+# LinuxCNC 2.9, G-code G2/G3 "Center Format Arcs", G20/G21, G94
+# https://linuxcnc.org/docs/2.9/html/gcode/g-code.html
+@pytest.mark.parametrize("plane,axis,offset", [(17, "X", "I"), (18, "Z", "K"), (19, "Y", "J")])
+@pytest.mark.parametrize("units,radius", [(21, 1), (20, 25.4)])
+def test_circle_without_endpoint(plane, axis, offset, units, radius):
+    p = run(f"G{units} G{plane}\nG0 {axis}1\nG3 {offset}-1 F60\nG2 {offset}-1\nM30")
+    assert not p.problems
+    arcs = motions(p)[1:]
+    assert len(arcs) == 2
+    for m in arcs:
+        assert m.length == pytest.approx(2 * math.pi * radius)
+        assert m.a == m.b
+
+
+def test_helix_respects_normal_axis():
+    # LinuxCNC INI [AXIS_<letter>] MAX_VELOCITY. 100 mm / 1 mm/s.
+    for accel in (None, (500, 500, 500)):
+        p = run("G0 X10\nG3 I-10 J0 Z100 F6000\nM30", rapid=(6000, 6000, 60), accel=accel)
+        assert motions(p)[-1].dur >= 100
+
+
+def test_inch_rotation_and_mixed_feed():
+    # LinuxCNC 2.9.4 §2.5.2.5 Feed Rate. Only angular
+    # displacement uses degrees/min. The modal F also drives the next inch.
+    p = run("G20\nG1 A90 F60\nX1 A180\nB90\nM30")
+    assert [m.dur for m in motions(p)] == pytest.approx([90, 1.5, 90])
+    assert [m.feed for m in motions(p)] == [60, 1524, 60]
+
+
+def test_repeated_comment_preserves_table():
+    # LinuxCNC 2.9.4 §11.2.2 Tool Table. Parenthesised CAM
+    # descriptions are comments, the D and Z words come from the table.
+    table = G.read_tool_table("T1 P1 D10 Z40")
+    p = run("(T1 D=6 CR=0 - flat end mill)\n" * 3 + "T1 M6\nG43 H1\nG0 Z20\nM30", tools=table)
+    assert (p.tools[1].diameter, p.tools[1].length) == (10, 40)
+
+
+def test_absolute_full_circle_requires_both_offsets():
+    # LinuxCNC 2.9.4 §11.5.5.1, absolute arc distance mode.
+    text = "G90.1\nG0 X10\nG3 I0 F600\nM30"
+    assert run(text).problems
+    assert motions(run(text.replace("I0", "I0 J0")))[-1].length == pytest.approx(20 * math.pi)

@@ -71,7 +71,7 @@ def film(tmp_path_factory, addon):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("cycles", default_set=True)
     ts = tour.SETS["crane"]
-    sc = tour._fresh(ts.models, folder)
+    sc = tour._fresh(ts.models, folder, ts.quality)
     b = tour.Build(sc, folder, "0875b")
     ts.build(b)
     a = tour._animation(b, "Breaker")

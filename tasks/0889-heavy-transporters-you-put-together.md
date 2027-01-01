@@ -63,7 +63,7 @@ Read `tasks/0884/REF-trailers.md` first, "Modules, girder frame …": what stand
 
 # 0889b – Other self-propelled carriers
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and p · **Area:** `core/vehicles/heavy_kinds/<name>.py`, one file per kind, found by itself
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: from `main` when 0889c is in, else merge `claude/keen-rubin-n6u8za` first (it holds a and c); queues when 0889c is on `main` · **Area:** `core/vehicles/heavy_kinds/<name>.py`, one file per kind, found by itself
 
 With a's wheel pair and arm where the real one has them: **yard transporter** for ship sections (one long bed, cab below at one or both ends, 50 – 1,000 t) · **factory platform** (small, 5 – 100 t, on tyres; one with air cushions; one without driver, with scanners and light strips) · **steel works:** slab, coil, ladle and slag-pot carrier (its fork or yoke moves) · **port:** platform that lifts cassettes, roll trailer with its tug · **bridge-beam carrier** as a pair · **reel carrier** and **tube carrier** with saddles, for his own trade. Each in its real steps of size, two looks. What p calls too rare is left out and named. **Pictures:** every kind once empty and once loaded, one at three sizes.
 
@@ -120,6 +120,17 @@ With a's wheel pair and arm where the real one has them: **yard transporter** fo
 - Runs of this round: one `[full run]` (52178127962), green on its second attempt: no test failed; one Windows job stood still in the checkout for 26 minutes and was run again.
 - Queued with `--as-merged`: the stop `transporter_long` is called "Two transporters under one tank" on purpose ("… one long tank" was 36 characters, the panel's limit is 32); it was
   shortened in the merge of 26 Dec, so the check for lost lines names it. It names nothing else.
+
+**Sent back 28 Dec, merged again with 0.2.697 (trailers 0884c, camera moves 0854e, chain hoists 0626b)**
+- The reason was only `main` moving on: conflicts in `drive.py`, `test_tour.py`, `colour_inventory.py`; no test was red. Both kinds of hooks for "is no ground" stay (`NOT_GROUND`, `MOVES`).
+- Two faults the merge would have hidden, each with a test that fails without the fix: a trailer looking for what is in its way stopped with an error at a transporter that stands with
+  turned wheels; one that drives had an empty box, so a truck went through it and a load dragged onto its bed fell to the floor.
+- Checked here again: the task's own 78 tests, 0889a's 84 and the note's, 60 test files of vehicles, trailers, drives, ground, wading and lists, the real app 6 of 6, the tour stops of transporters
+  and trailers with their clash check. The Drive panel's new "In the sea" (0874) works on a transporter's drive and builds without a warning; its own look when wet was not judged, and the
+  deck line says "none found" until the bed is picked.
+- Runs: three `[full run]`s. 52319816548 went green on its second attempt (two jobs had hung in the checkout), but `main` had moved with a new conflict meanwhile (0.2.698), so the merge with 0.2.699 needed
+  its own: 52329616589, red in one real-app piece, `cameradoors`. Not chance: the test before it in that piece, `more_rows`, left its high time line in the settings, and
+  the picture menu then opened under the mouse. `more_rows` puts its setting back now (red before, green after, in that order). A third `[full run]`, 52337876405, was needed for it: green on its second attempt (three jobs had hung in GitHub's checkout, no test failed).
 
 **Open points**
 - Not tried: a graphics card; a transporter on a ship that moves with the waves; walls higher than the bed across the way (only steps up to about 1.1 m are seen and said).

@@ -184,8 +184,9 @@ def pick(ws: W.Workshop, p, radius: float) -> tuple:
             best = (d, "corner", k)
     if best:
         return best[1:]
+    topo = W._Topo(ws) if ws.openings else None           # task 0820c: once, not at every opening
     for o in ws.openings:
-        spec = W.opening_spec(ws, o.id)
+        spec = W.opening_spec(ws, o.id, topo, o)
         c = spec["centre"]
         ax, ay = spec["along"]
         dx, dy = p[0] - c[0], p[1] - c[1]
@@ -600,6 +601,17 @@ def move_with(ws: W.Workshop, to_floor) -> None:
         try:
             c.x, c.y = (float(v) for v in to_floor(float(c.x), float(c.y)))
         except (TypeError, ValueError):
+            continue
+    from . import workshop_stands as STANDS              # task 0626b: jib and gantry cranes
+    for e in ws.cranes if isinstance(ws.cranes, list) else []:
+        try:
+            if STANDS.has_place(e):
+                x, y, t = float(e["x"]), float(e["y"]), math.radians(float(e.get("turn", 0.0)))
+                (x0, y0), (x1, y1) = to_floor(x, y), to_floor(x + math.cos(t), y + math.sin(t))
+                STANDS.move(e, lambda *_p, at=(x0, y0): at, math.degrees(math.atan2(y1 - y0, x1 - x0) - t))
+            elif STANDS.is_stand(e) and before.get(e.get("wall")) and W._is_num(e.get("at")):
+                e["at"] = float(e["at"]) * ws.length(e["wall"]) / before[e["wall"]]
+        except Exception:  # noqa: BLE001 – one that cannot be read stays: its own check names it
             continue
     for o in ws.openings:
         was = before.get(o.wall)

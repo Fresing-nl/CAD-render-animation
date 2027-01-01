@@ -277,6 +277,7 @@ def looks_plain_steel(ctx):
     machined = s.groups.get("Machined steel parts")
     _check(machined is not None and machined.material == "steel_machined",
            "the bare bore of BRACKET MACHINED has no 'Machined steel parts' look")
+    bare_name = bare.name                      # (``bare`` is gone with its project: read after the next one opens, it stops Blender)
     scene = ctx.fresh(WELDMENT)                # the invented weldment: plates, tubes, a post, a gusset in one colour
     by = groups_of(scene)
     steel = {by[n] for n in ("FIN", "GUSSET", "POST", "MAIN TUBE", "BRANCH")}
@@ -284,7 +285,7 @@ def looks_plain_steel(ctx):
     scene = ctx.fresh(CRANE_B)                 # revision B: the boom's lamp has no CAD colour
     lamp = groups_of(scene).get("BOOM.LAMP", "")
     _check(not lamp.startswith("Welded frames"), f"the lamp without a CAD colour is in '{lamp}'")
-    return f"bare steel: {bare.name}; weldment: {steel.pop()}; lamp: {lamp}"
+    return f"bare steel: {bare_name}; weldment: {steel.pop()}; lamp: {lamp}"
 
 
 @line("looks.picker", "Material picker: pictures, this project's list, an own material", "0.2.241",
@@ -744,6 +745,20 @@ def weather_real_sun(ctx):
     return f"14:00: the sun {el:.1f}° high; 23:30: {there.sun(hour)[0]:.1f}°"
 
 
+@line("weather.report", "Weather of that day", "0.2.756",
+      what="Type fog and wind for the quay in Rotterdam, use them and change the sight again, all offline", order=1186)
+def weather_report(ctx):
+    from ...blender.lessons import weather
+    scene = _weather_scene(ctx)
+    weather._report(scene)
+    w = scene.fresing.weather
+    _check(w.real_sun and w.visibility == 300 and w.wind_from == 135 and w.wind_ref == "NORTH",
+           "The report did not set 300 m of sight and a south-east wind")
+    w.visibility = 800
+    _check(w.visibility == 800 and w.real_sun, "Changing the sight lost the real sun")
+    return "Sight 300 m, changed to 800 m, wind from 135°"
+
+
 @line("weather.rain", "Weather: rain and the wet look", "0.2.88",
       what="Storm on the quay: heavy rain falls, slanting with a gale; the crane's looks get the weather node "
            "group (wet: darker, glossy). Rendered small (processor, draft), the time compared with the "
@@ -968,9 +983,9 @@ def looks_words(ctx):
     return f"{res['parts']} parts got their look"
 
 
-@line("looks.condition", "New, Slightly worn, Worn out: a whole machine", "0.2.656",
-      what="The test crane is made worn out with one click: every part of it carries it, the exhaust-like parts rust first, "
-           "a chrome rod not at all; a small picture is rendered; New gives back every look exactly", order=2630)
+@line("looks.condition", "How worn, how dirty: a whole machine old and rusty", "0.2.656",
+      what="The test crane is made old and rusty with one click: every part of it carries it, the exhaust-like parts rust first, "
+           "a chrome rod not at all; a small picture is rendered; Brand new gives back every look exactly", order=2630)
 def looks_condition(ctx):
     import bpy
 
@@ -980,7 +995,7 @@ def looks_condition(ctx):
     root = build.model_roots(scene)[0]
     n = len(list(build.iter_parts(scene)))
     t0 = time.time()
-    _check(bpy.ops.fresing.condition(level="WORN", machine=root.name) == {"FINISHED"}, "Worn out did nothing")
+    _check(bpy.ops.fresing.condition(level="WORN", machine=root.name) == {"FINISHED"}, "Old and rusty did nothing")
     took = time.time() - t0
     obs = condition.parts_of(scene, root)
     _check(all(condition.is_worn(o) for o in obs), "parts still look new")
@@ -1000,8 +1015,161 @@ def looks_condition(ctx):
     s.use_gpu = False
     path = os.path.join(ctx.work, "condition.png")
     render.render_still(scene, s, "draft", filepath=path)
-    ctx.picture(path, "condition", "The test crane worn out (processor, draft)", model_check=False)
+    ctx.picture(path, "condition", "The test crane old and rusty (processor, draft)", model_check=False)
     bpy.ops.fresing.condition(level="NEW", machine=root.name)
     _check(not any(k in o for o in obs for k in CO.PROPS) and not any(m.node_tree.nodes.get(condition.NODE) for m in mats),
-           "New left some wear behind")
+           "Brand new left some wear behind")
     return f"{n} parts worn out in {took:.1f} s, and new again"
+
+
+@line("looks.wear", "How worn, how dirty: the sliders for a part, a group and the scene", "0.2.755",
+      what="Two test cranes: the scene is made muddy, one crane used, one of its parts brand new, and each shows the nearest choice; "
+           "the scene's rust slider writes nothing on the parts; Show wear and dirt off and on; the way back; the seconds of a slider step",
+      order=2632)
+def looks_wear(ctx):
+    import bpy
+
+    from ...blender import build, condition
+    from ...core import condition as CO
+    scene = ctx.fresh(CRANE_A)
+    _check(bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft") == {"FINISHED"}, "the second crane did not come in")
+    one, two = build.model_roots(scene)[:2]
+    obs = condition.parts_of(scene, one)
+    part = obs[0]
+    s = scene.fresing
+
+    def pick(ob, what):
+        for o in list(bpy.context.selected_objects):
+            o.select_set(False)
+        ob.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+        s.wear_for = what
+
+    def whose(ob):
+        c, kind, _who = condition.Chosen(scene).of(ob)
+        return c.ready(), kind
+    _check(whose(part) == ("NEW", "start"), "an imported machine does not start brand new")
+    s.wear_for = "SCENE"
+    bpy.ops.fresing.condition(level="SITE", machine="PANEL")
+    _check(whose(part) == ("SITE", "scene"), "the parts do not follow the scene")
+    had = {o.name: tuple(o[CO.RUST]) for o in obs if CO.RUST in o}
+    s.wear_rust = 40.0
+    _check(had == {o.name: tuple(o[CO.RUST]) for o in obs if CO.RUST in o}, "the scene's slider wrote on the parts")
+    pick(part, "GROUP")
+    bpy.ops.fresing.condition(level="SLIGHT", machine="PANEL")
+    _check(whose(part)[0] == "SLIGHT" and whose(condition.parts_of(scene, two)[0])[1] == "scene", "the group's choice went wrong")
+    pick(part, "THING")
+    bpy.ops.fresing.condition(level="NEW", machine="PANEL")
+    _check(whose(part)[0] == "NEW" and whose(obs[1])[0] == "SLIGHT", "the part's own choice does not win")
+    t0 = time.perf_counter()
+    for v in range(10, 60, 10):
+        s.wear_dirt = float(v)
+        bpy.context.view_layer.update()
+    step = (time.perf_counter() - t0) / 5
+    _check(abs(s.wear_dirt - 50.0) < 0.01 and part[CO.USED][1] > 0.0, "the slider did not reach the part")
+    s.wear_show = False
+    _check(not condition.shown(scene) and whose(obs[1])[0] == "SLIGHT", "Show wear and dirt off lost a choice")
+    s.wear_show = True
+    bpy.ops.fresing.wear_back()
+    _check(whose(part)[0] == "SLIGHT", "the part does not follow its machine again")
+    return f"the nearest choice wins; a slider step on one part takes {step * 1000:.0f} ms"
+
+
+def _pixels_of(scene, px, name: str):
+    """The picture's pixels (rows from below, RGB 0 … 1) whose ray from the camera meets the parts under ``name`` first."""
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import build
+    dg = bpy.context.evaluated_depsgraph_get()
+    cam = scene.camera
+    m = cam.matrix_world
+    c = [Vector(p) for p in cam.data.view_frame(scene=scene)]          # top right, bottom right, bottom left, top left
+    h, w = px.shape[:2]
+    out = []
+    for y in range(4, h, 9):
+        for x in range(4, w, 9):
+            p = c[2] + (c[1] - c[2]) * ((x + 0.5) / w) + (c[3] - c[2]) * ((y + 0.5) / h)
+            ortho = cam.data.type == "ORTHO"
+            at = m @ Vector((p.x, p.y, 0.0)) if ortho else m.translation
+            to = m.to_3x3() @ (Vector((0.0, 0.0, -1.0)) if ortho else p)
+            hit, _p, _n, _i, ob, _m = scene.ray_cast(dg, at, to.normalized())
+            if hit and ob.get(build.PROP_NAME, "").upper().startswith(name):
+                out.append(px[y, x, :3])
+    return np.array(out)
+
+
+@line("looks.true_colours", "True colours: a CAD yellow is that yellow in the picture", "0.2.730",
+      what="The test crane as a new project shows it, rendered small: the middle colour of the boom's pixels lies within "
+           "5 of its CAD colour #F9A800 (CIEDE2000, the eye's own measure); the colours of before are more than 8 off",
+      order=2640)
+def looks_true_colours(ctx):
+    import numpy as np
+
+    from ...core import view_colours as V
+    from ..runner import read_pixels
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _check(s.true_colours and s.lighting == "PRODUCT", "a new project did not start with the new colours and Product studio")
+    _small_output(s, 480, 270)
+    want = np.array([0xF9, 0xA8, 0x00]) / 255.0
+    off = {}
+    for key, new, title in (("true_colours", True, "The new colours"), ("true_colours_off", False, "The colours of before")):
+        s.true_colours = new
+        _cpu_still(ctx, scene, key, f"{title} (processor, draft)")
+        px = _pixels_of(scene, read_pixels(os.path.join(ctx.work, f"{key}.png"))[::-1], "BOOM")
+        _check(len(px) > 40, f"only {len(px)} pixels of the boom found")
+        off[new] = V.delta_e(np.median(px, axis=0), want)
+    _check(off[True] <= 5.0, f"the boom is {off[True]:.1f} away from its CAD colour (at most 5)")
+    _check(off[False] > 8.0, f"without the new colours the boom is {off[False]:.1f} away: the tick changes nothing")
+    return f"the boom is {off[True]:.1f} away from its CAD colour (before: {off[False]:.1f})"
+
+
+@line("looks.round_edges", "Rounded edges: a line of light, and what it costs", "0.2.755",
+      what="The same Final picture of the test crane's blue cover without and with rounded edges: the time of both on "
+           "this PC (at most a quarter more is the aim), and every look is as it was afterwards", order=2640)
+def looks_round_edges(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import build, render, round_edges, tour
+    from ..runner import read_pixels
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.lighting = "PRODUCT"
+    mn, mx = build.world_bounds([_ob(scene, "COVER")])
+    mid, long = (Vector(mn) + Vector(mx)) / 2, (Vector(mx) - Vector(mn)).length
+    cam = tour.marine_camera(scene, 0.0, name="Round edges close-up")
+    cam.matrix_world = tour.Matrix_look(mid + Vector((0.45, -0.8, 0.55)).normalized() * long * 1.2, mid)
+    scene.camera = cam
+    s.use_gpu = bool(ctx.has_gpu)
+    _small_output(s, *((1920, 1080) if ctx.has_gpu else (320, 180)))
+    samples = render.QUALITY["final"]
+    if not ctx.has_gpu:
+        render.QUALITY["final"] = (12, 100, 0.0)
+    keys = {m.name: (len(m.node_tree.nodes), len(m.node_tree.links)) for m in bpy.data.materials if m.node_tree}
+    took, px = {}, {}
+    try:
+        for name, on in (("warm", True), ("sharp", False), ("round", True)):        # the first one only warms up
+            s.round_edges = on
+            path = os.path.join(ctx.work, f"round_edges_{name}.png")
+            took[name] = render.render_still(scene, s, "final", filepath=path)["seconds"]
+            px[name] = read_pixels(path)
+    finally:
+        render.QUALITY["final"] = samples
+    after = {m.name: (len(m.node_tree.nodes), len(m.node_tree.links)) for m in bpy.data.materials if m.node_tree}
+    _check(after == keys and not any(round_edges.MARK in m for m in bpy.data.materials), "a look kept the picture's nodes")
+    diff = np.abs(np.asarray(px["round"]) - np.asarray(px["sharp"])).max(axis=2)
+    share = float((diff > 0.02).mean())
+    _check(share > 0.002, f"the edges look the same with and without ({100 * share:.2f} % of the picture changed)")
+    _check(share < 0.25, f"more than the edges changed ({100 * share:.0f} % of the picture)")
+    ratio = took["round"] / max(took["sharp"], 0.1)
+    ctx.metric("without", took["sharp"], "s")
+    ctx.metric("with", took["round"], "s")
+    ctx.metric("times as long", ratio, "")
+    for name, title in (("sharp", "Without rounded edges"), ("round", "With rounded edges")):
+        ctx.picture(os.path.join(ctx.work, f"round_edges_{name}.png"), f"round_edges_{name}", title, model_check=False,
+                    width=960)
+    return f"{100 * share:.1f} % of the picture changed, {ratio:.2f} x the time"

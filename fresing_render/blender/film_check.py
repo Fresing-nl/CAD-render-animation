@@ -179,8 +179,7 @@ def key_of(scene, piece=(0, 0)) -> str:
     h.update(clash.build_signature(scene).encode())
     h.update(repr((round(c.depth, 6), bool(c.check_hoses), tuple(piece or (0, 0)))).encode())
     parts = clash.objects(scene)
-    cut = clash.workpieces(scene)                           # milled: another mesh at every frame
-    mine = {ob.name for ob in parts}
+    mine = clash.shapes(scene, parts)
     seen: dict = {}
     for ob in parts:
         while ob is not None and ob.name not in seen:
@@ -192,8 +191,8 @@ def key_of(scene, piece=(0, 0)) -> str:
         ad = ob.animation_data
         drivers = list(ad.drivers) if ad is not None else []
         out = [name, ob.parent.name if ob.parent is not None else ""]
-        if name in mine and name not in cut:
-            out += [ob.data.name, len(ob.data.vertices)]
+        if name in mine:
+            out.append(mine[name])
         if not built:
             out.append(ob.hide_render)
             if not drivers:

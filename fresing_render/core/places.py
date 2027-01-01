@@ -29,6 +29,7 @@ PLACES = {
     "FRESING_PT_cleanup": ("FRESING_PT_structure", "Clean-up"),
     "FRESING_PT_visibility": ("FRESING_PT_structure", "Visibility sets"),
     # 3 Looks
+    "FRESING_PT_wear": ("FRESING_PT_looks", "How worn, how dirty"),        # task 0921a
     "FRESING_PT_faces": ("FRESING_PT_looks", "Paint faces"),
     "FRESING_PT_decals": ("FRESING_PT_looks", "Logos & stickers"),
     "FRESING_PT_welds": ("FRESING_PT_looks", "Welds"),
@@ -43,6 +44,7 @@ PLACES = {
     "FRESING_PT_platforms": ("FRESING_PT_motion", "Platforms on cylinders"),       # task 0857e
     "FRESING_PT_mechanisms": ("FRESING_PT_motion", "Mechanisms"),
     "FRESING_PT_loops": ("FRESING_PT_motion", "Closed rings"),       # task 0857f
+    "FRESING_PT_swashplates": ("FRESING_PT_motion", "Swashplates"),       # task 0857g
     "FRESING_PT_poses": ("FRESING_PT_motion", "Poses & exploded views"),
     "FRESING_PT_milling": ("FRESING_PT_motion", "Milling"),
     "FRESING_PT_milling_chips": ("FRESING_PT_milling", "Chips"),
@@ -60,8 +62,10 @@ PLACES = {
     "FRESING_PT_vehicles": ("FRESING_PT_motion", "Vehicles on their wheels"),
     "FRESING_PT_transporters": ("FRESING_PT_motion", "Heavy transporters"),
     "FRESING_PT_vehicle_supports": ("FRESING_PT_motion", "Carry my model"),       # task 0889d
+    "FRESING_PT_big_ships": ("FRESING_PT_motion", "Big ships"),
     "FRESING_PT_track_sets": ("FRESING_PT_motion", "Machines on track sets"),       # task 0868a
     "FRESING_PT_drive": ("FRESING_PT_motion", "Drive along a path"),       # task 0846c
+    "FRESING_PT_cable_run": ("FRESING_PT_motion", "Cable run"),            # task 0879b
     "FRESING_PT_soil": ("FRESING_PT_motion", "Live ground"),               # task 0861b
     "FRESING_PT_ground_cut": ("FRESING_PT_motion", "Look into the ground"),   # task 0869b
     # 5 Scene & Render, in the order the work goes (0062): surroundings, camera, saved scenes, outputs
@@ -71,6 +75,7 @@ PLACES = {
     "FRESING_PT_moving_water": ("FRESING_PT_scene", "Moving water"),       # task 0862b
     "FRESING_PT_floaters": ("FRESING_PT_scene", "Let it float"),          # task 0840b
     "FRESING_PT_props": ("FRESING_PT_scene", "Props for scale"),
+    "FRESING_PT_road_vehicles": ("FRESING_PT_scene", "Vehicles"),         # task 0836g
     "FRESING_PT_screens": ("FRESING_PT_scene", "Screens"),                # task 0579b1
     "FRESING_PT_house": ("FRESING_PT_scene", "House from House Planner"),
     "FRESING_PT_camera": ("FRESING_PT_scene", "Camera"),

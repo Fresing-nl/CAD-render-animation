@@ -305,6 +305,8 @@ def _write_plan(scene, plan, scoped: bool = False, count_rules: bool = True, old
     from . import merged
     merged.assign_all(plan["owners"], mats)                  # task 0341: one slot per group on a merged object
     SORT_GEN[0] += 1                                         # task 0476b: the group index is made again
+    from . import condition                                  # task 0921a: new parts in a scene that is worn
+    condition.newcomers(scene, parts if scoped else None)
     out = {"parts": len(parts), "groups": len(set(per_group) | set(per_face_group)),
            "unmatched": plan["unmatched"], "face_sets": sum(per_face_group.values()), "kept_own": kept_own}
     if scoped:
@@ -505,13 +507,18 @@ def top_level(root, tree: Tree | None = None):
     tree = tree or Tree()
     top = root
     while True:
-        kids = tree.children(top)
-        asm_children = [c for c in kids if c.get(build.PROP_KIND) == "assembly"]
-        part_children = [c for c in kids if c.get(build.PROP_KIND) == "part"]
-        if len(asm_children) == 1 and not part_children:
-            top = asm_children[0]
-        else:
+        assembly = None
+        for child in tree.children(top):
+            kind = child.get(build.PROP_KIND)
+            if kind == "part":
+                return top
+            if kind == "assembly":
+                if assembly is not None:
+                    return top
+                assembly = child
+        if assembly is None:
             return top
+        top = assembly
 
 
 def root_of(ob):
@@ -711,7 +718,9 @@ def update_bounds(scene, roots=None):
         measured += len(others)
         BOUNDS_STATS.append({"whole": True, "measured": measured, "roots": len(current)})
     del BOUNDS_STATS[:-20]
-    got = _union(list(entries.values()) + [loose, rest])
+    from . import maker_far
+    far = maker_far.door_box(scene)          # task 0820c: the workshop's doors count, also where they are only drawn
+    got = _union(list(entries.values()) + [loose, rest] + ([{"shown": (far, None), "all": (far, None)}] if far else []))
     if got is None:
         mn, mx = np.zeros(3), np.ones(3)
     else:

@@ -55,3 +55,9 @@ for _name in found("SHELF"):                        # the families put together 
     _frame.SHELF.load()
     for _d in getattr(_frame, "designs", tuple)():  # a cab, a van type, a bus type … is a design of its kind
         spec.register_design(_d)
+
+
+def board(sp):
+    """What stands on the walls of this vehicle's body (``body_places.Board``), None when its body takes nothing: ``change(sp, body_places=board(sp).add("door", "right"))``."""
+    f = spec._framed(sp)
+    return getattr(f.layout(sp), "board", None) if f else None

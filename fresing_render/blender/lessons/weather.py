@@ -1,5 +1,5 @@
 """The weather lesson (task 0299): the test crane on the quay – Weather & time on, a preset from its picture, a change
-to a thunderstorm in a video at the playhead. 4 steps.
+to a thunderstorm in a video at the playhead. 5 steps, including a typed weather report.
 
 The test tour's set "Weather and time of day" runs these steps first (``tour.build_weather``): its stop "Thunderstorm
 in a video" plays the animation the lesson made. Each ``do`` is the button's own call.
@@ -41,6 +41,18 @@ def _weather_why(scene) -> str:
     return ""
 
 
+def _report(scene):
+    from .. import day_weather, place_sun
+    from ...core.weather_map import Report
+    place_sun.set_up_example(scene)
+    scene.fresing.weather.real_film = False
+    form = bpy.context.window_manager.fresing_day
+    form.shown = True
+    day_weather._fill(form, Report(cloud=90, sight=0.3, wind_from=135))
+    if bpy.ops.fresing.day_weather() != {"FINISHED"}:
+        raise RuntimeError(form.message)
+
+
 def _preset(scene):
     res = bpy.ops.fresing.weather_preset(name=PRESET)
     if res != {"FINISHED"}:
@@ -75,6 +87,13 @@ WEATHER = lesson(Lesson(
              more="Unticked, everything looks exactly as without it. The first time it starts from your own sky, so "
                   "nothing jumps.",
              do=_on, done=_weather_on, why=_weather_why),
+        Step("scene.day_weather", "Fog from a report",
+             "Under Background & surroundings tick Real sun for this place, type 51.95 N 4.13 E and tick Weather of "
+             "that day. Set Sight to 0.3 km and Wind from to 135°. Click Use this weather.",
+             more="That is 300 metres of sight and a south-east wind. No forecast is needed.",
+             do=_report, done=lambda sc: sc.fresing.weather.real_sun and sc.fresing.weather.wind_from == 135 and
+             (sc.fresing.weather.visibility == 300 or sc.fresing.weather.preset != "CUSTOM"),
+             point={"panel": "FRESING_PT_scene", "prop": "real_sun"}),
         Step("scene.weather_presets", "Pick a weather",
              "Under Presets, click Grey sea: overcast, a strong breeze, drizzle; the crane gets wet.",
              more="A preset sets every value below it (clock, clouds, rain, wind …). Change any of them afterwards: "

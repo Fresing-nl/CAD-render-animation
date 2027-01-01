@@ -1,0 +1,42 @@
+{
+ "id": "coast_light", "version": 1, "name": "Coastal lighthouse",
+ "about": "A tapering daymark, narrow landing lights and a projecting walk around the lantern.",
+ "places": ["NL", "BE", "GB", "FR"], "years": [1820, 2000], "settings": ["coast", "port"],
+ "fits": {"lighthouse": 1}, "beside": [], "never_beside": [],
+ "sources": [
+  "30 Dec 2026, tasks/1018/styles/p4.md §12. Trial shaft 7 × 4 m, excluding terrain. Object and light heights differ, see https://www.vuurtorens.org/vuurtoren/eierland/",
+  "Broad band and projecting gallery, 31 Dec 2026, https://commons.wikimedia.org/wiki/File:Europa_Point_Lighthouse.jpg and https://commons.wikimedia.org/wiki/File:Vuurtoren_Eierland_2.jpg"
+ ],
+ "openings": {"W": {"ledge": "none"}}, "details": {}, "own": [],
+ "life": {"washing": 0, "flower box": 0, "dish": 0, "solar": 0, "vents": 0, "antenna": 0, "roof window": 0, "scaffold": 0},
+ "colours": [{"share": 1, "wall": {"brick red": 2, "brick brown": 1, "render_smooth white": 3, "concrete grey": 1},
+              "roof": {"tiles_concrete dark": 2, "tiles_interlock red": 1}, "frame": "timber white"}],
+ "kinds": {"lighthouse": {
+ "colours": [
+  {"share": 50, "wall": "render_smooth white", "flat": "bitumen grey", "roof": "sheet dark", "frame": "iron black", "rail": "iron black", "trim": "render_smooth #ad332a", "base": "stone_ashlar grey", "door": "timber dark"},
+  {"share": 35, "wall": "render_smooth #ad332a", "flat": "bitumen dark", "roof": "sheet white", "frame": "steel white", "rail": "steel white", "trim": "render_smooth white", "base": "stone_ashlar grey", "door": "steel white"},
+  {"share": 15, "wall": "sheet red", "flat": "bitumen grey", "roof": "sheet dark", "frame": "steel grey", "rail": "steel grey", "trim": "sheet white", "base": "concrete grey", "door": "steel grey"}
+ ],
+  "layout": {"apron": true, "angles": [
+   {"storey": 2, "angle": 0, "put": "N"}, {"storey": 3, "angle": 90, "put": "N"},
+   {"storey": 4, "angle": 180, "put": "N"}, {"storey": 5, "angle": 270, "put": "N"},
+   {"storey": 6, "angle": 0, "put": "N"}]},
+  "like": "silo", "use": "public", "w": [7.6, 8.4], "h": 4, "storeys": 7, "plinth": 0, "taper": 0.62,
+  "wall": 0.4, "bay": 1.5, "roofs": {"flat": 1}, "overhang": 0, "parapet": 0.15, "setback": 12, "fence": {"iron": 1},
+  "details": {"eaves": "none", "downpipes": "none", "ridge": "none", "coping": "none", "bands": "none", "plinth_h": 0},
+  "openings": {
+   "D": {"w": 0.95, "h": 2.1, "depth": 0.26, "over": "none", "panel": "boarded"},
+   "N": {"w": 0.48, "h": 0.9, "sill": 1.4, "depth": 0.26, "ledge": "stone"}
+  },
+  "rows": [
+   {"on": ["front", "side", "back", "yard"], "put": "-", "over": "*"},
+   {"on": "main", "rows": "ground", "put": "D", "at": "middle", "over": "*"},
+   {"on": "main", "rows": 2, "put": "N", "at": "middle", "over": "*"},
+   {"on": "main", "rows": 6, "put": "N", "at": "middle", "over": "*"}
+  ],
+  "without": ["next"],
+  "parts": [{"id": "lantern", "side": "top", "spot": "middle", "shape": "round", "body": "round",
+             "w": 3.4, "d": 3.4, "h": 3.25, "roofs": {"spire": 1}, "pitch": 24, "overhang": 0.15,
+             "looks": {"wall": "sheet dark"}, "rows": [{"on": ["front", "side", "back"], "put": "-", "over": "*"}]}]
+ }}
+}

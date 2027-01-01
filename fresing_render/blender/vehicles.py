@@ -20,16 +20,19 @@ import json
 import math
 import os
 import zlib
+from contextlib import contextmanager
+from dataclasses import asdict
 
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 from ..core import brand, vehicles as core
-from ..core.lamps import Lamp
-from ..core.vehicles import bake, looks, paint, spec as SP, truck_rig
-from . import build, lamps, vehicle_paint, vehicle_pieces as pieces
+from ..core.lamps import Lamp, state_levels
+from ..core.vehicles import bake, lettering, looks, modular, paint, spec as SP, truck_rig, words
+from ..core.vehicles.spots import Spot, fits, points
+from . import build, lamps, vehicle_marks, vehicle_paint, vehicle_pieces as pieces
 from .lamps import _N
 
 TEXT = "fr_vehicle"                 # on a vehicle: its choices
@@ -40,7 +43,7 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 5                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
+VERSION = 8                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
 PAINT = paint.NAMES                 # the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
@@ -137,12 +140,11 @@ def _grain(b, scale, strength, distance, detail=1.0):
     return bp.outputs[0]
 
 
-def _signs():
+def _signs(name="FR vehicle plate signs", picture=paint.glyph_picture):
     """The picture of the plates' letters and digits."""
-    name = "FR vehicle plate signs"
     img = bpy.data.images.get(name)
     if img is None or img.get("fr_v") != VERSION:
-        a = paint.glyph_picture()
+        a = picture()
         h, w = a.shape
         img = img or bpy.data.images.new(name, w, h, alpha=False, is_data=True)
         img.colorspace_settings.name = "Non-Color"
@@ -174,6 +176,50 @@ def _plate(b):
     ink = b.m("MULTIPLY", b.step(tex.outputs[0], .46, .54), b.m("MULTIPLY", b.m("GREATER_THAN", t, 0.0), b.m("LESS_THAN", t, float(paint.PLATE_LONG))))
     col = _mix(b, ink, (.78, .78, .76), (.008, .008, .010))
     return _mix(b, b.m("LESS_THAN", u, .066), col, (.005, .035, .30))
+
+
+def _ink(b):
+    """What one can read on the paint here: white, on a light one near black (where both stand out about as much: as ``vehicle_marks.ink`` picks the mark)."""
+    return _mix(b, b.m("GREATER_THAN", b.v("DOT_PRODUCT", _painted(b)["Color"], (.2126, .7152, .0722)), .20), (.80, .80, .79), (.010, .011, .013))
+
+
+def _number(b):
+    """The vehicle's typed text on an empty strip (``core/vehicles/words.py``) -> its colour, how much of it is ink."""
+    u, v, _ = b.split(b.new("ShaderNodeUVMap", uv_map="plate").outputs[0])
+    from .vehicle_paint import _Calc
+    k = _Calc(b)
+    code = k.floor(v)
+    up = k.fract(v)
+    ink = k.sub(code, k.mul(k.floor(k.div(code, 4.0)), 4.0))
+    left = k.sub(k.floor(k.div(code, 4.0)), k.mul(k.floor(k.div(code, 8.0)), 2.0))
+    source = k.sub(k.floor(k.div(code, 8.0)), k.mul(k.floor(k.div(code, 32.0)), 4.0))
+    room = k.floor(k.div(code, 32.0))
+    val = [0.0] * 6
+    for s, (one, two) in enumerate((("y1", "y2"), ("y3", "y4"), ("z1", "z2"), ("z3", "z4"))):
+        on = b.m("COMPARE", source, float(s), .1)
+        for j, c in enumerate((*b.split(_own(b, one)), *b.split(_own(b, two)))):
+            val[j] = k.add(val[j], k.mul(c, on))
+    long = val[5]
+    tight = b.m("MINIMUM", 1.0, k.div(room, k.either(long, 1.0)))              # a text longer than its strip is made narrower
+    t = k.add(k.div(u, tight), k.mul(k.no(left), long, .5))
+    i = k.floor(t)
+    word, four = k.floor(k.div(i, 4.0)), 0.0
+    for j in range(5):
+        four = k.add(four, k.mul(val[j], b.m("COMPARE", word, float(j), .1)))
+    at, sign = k.sub(i, k.mul(word, 4.0)), 0.0
+    for j in range(4):
+        whole = float(words.BASE ** (3 - j))
+        n = k.floor(k.div(four, whole))
+        sign = k.add(sign, k.mul(k.sub(n, k.mul(k.floor(k.div(n, float(words.BASE))), float(words.BASE))), b.m("COMPARE", at, float(j), .1)))
+    P = b.new("ShaderNodeCombineXYZ")
+    b.put(P.inputs[0], k.div(k.add(sign, b.m("MINIMUM", k.either(k.fract(t), .02), .98)), float(words.BASE)))
+    b.put(P.inputs[1], k.div(k.sub(up, .02), .96))
+    tex = b.new("ShaderNodeTexImage", interpolation="Linear", extension="EXTEND")
+    tex.image = _signs("FR vehicle number signs", words.signs_picture)
+    b.put(tex.inputs[0], P.outputs[0])
+    on = k.mul(b.step(tex.outputs[0], .44, .56), k.between(t, 0.0, long))
+    col = _mix(b, k.gt(ink, .5), _ink(b), _mix(b, k.gt(ink, 1.5), (.80, .80, .79), (.010, .011, .013)))
+    return col, on
 
 
 def _made_as(key: str) -> int:
@@ -221,6 +267,16 @@ def material(key: str):
         g = _painted(b, 1.0)
         got = _surface(b, g["Color"], .46, 0.0, .12, 1.0, normal=_grain(b, 9.0, .05, .004, 3.0), rusts=False)
         m.diffuse_color = (.8, .8, .8, 1)
+    elif key == "marking":
+        got = _surface(b, _ink(b), .34, 0.0, .5, .8, rusts=False)
+    elif key == "number":
+        col, on = _number(b)
+        mx = b.new("ShaderNodeMixShader")
+        b.put(mx.inputs[0], on)
+        nt.links.new(b.new("ShaderNodeBsdfTransparent").outputs[0], mx.inputs[1])
+        nt.links.new(_surface(b, col, .34, 0.0, .5, .8, rusts=False), mx.inputs[2])
+        got = mx.outputs[0]
+        m.diffuse_color = (.8, .8, .8, 0)
     elif key == "plate":
         got = _surface(b, _plate(b), .32, 0.0, .3, .35)
         m.diffuse_color = (.8, .8, .78, 1)
@@ -238,6 +294,14 @@ def material(key: str):
             c, metal = _mix(b, on, c, tone), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, on), float(metal))
             coat = b.m("ADD", b.m("MULTIPLY", on, .6), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, on), float(coat)))
         got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, *looks.GRAIN[key]) if key in looks.GRAIN else None, under=float(key in looks.UNDER), rusts=key in looks.UNDER)
+        if key == "milk":                                        # a sheet has two faces: each lets two thirds on, half of it scattered
+            for shader, share in (("ShaderNodeBsdfTranslucent", .33), ("ShaderNodeBsdfTransparent", .50)):
+                s, mx = b.new(shader), b.new("ShaderNodeMixShader")
+                b.put(s.inputs["Color"], tuple(min(1.0, q * 1.2) for q in c))
+                b.put(mx.inputs[0], share)
+                nt.links.new(got, mx.inputs[1])
+                nt.links.new(s.outputs[0], mx.inputs[2])
+                got = mx.outputs[0]
     nt.links.new(got, out)
     return m
 
@@ -266,7 +330,7 @@ def _far_material(name, col, msk):
     b.put(sep.inputs[0], px[1])
     painted, gloss, zone = sep.outputs
     g = _grouped(b, vehicle_paint.paint_group())
-    b.put(g.inputs["Zone"], b.m("MULTIPLY", zone, 4.0))
+    b.put(g.inputs["Zone"], b.m("MULTIPLY", zone, 8.0))
     got = _surface(b, _mix(b, painted, px[0], g.outputs["Color"]), .45, 0.0, b.m("MULTIPLY", gloss, .8), 1.0)
     nt.links.new(got, out)
     m.diffuse_color = (.5, .5, .5, 1)
@@ -304,7 +368,9 @@ def _mesh(name, a, names, all_lamps, at=None):
     _attribute(me, "rest", "FLOAT_VECTOR", "POINT", a["rest"])
     _attribute(me, "spray", "FLOAT", "POINT", a["spray"])
     _attribute(me, "zone", "FLOAT", "FACE", a["zone"])
-    if (a["mat"] == looks.KEYS.index("plate")).any():
+    for i in range(3) if "tie" in a else ():                     # a cab's springs and hoses: how each point follows it (``vehicle_cab.py``)
+        _attribute(me, f"tie{i}", "FLOAT_VECTOR", "POINT", a["tie"][:, i])
+    if np.isin(a["mat"], [looks.KEYS.index("plate"), looks.KEYS.index("number")]).any():
         me.uv_layers.new(name="plate").data.foreach_set("uv", a["uv"][a["T"].ravel()].ravel())
     _dress(me, [names[i - 1] if i else "" for i in a["lamp"].tolist()], all_lamps, at)
     return me
@@ -336,17 +402,53 @@ def _far_mesh(name, a, names, all_lamps):
     return me
 
 
-def _library(sp, split=False) -> dict:
-    """The shape's objects, made once a project and in no scene: {"near", "light", "far"} – in parts {"near:<part>", …}."""
+KNOWN: dict = {}                     # shape key -> {level: object name}: where to look first (25,000 objects: 0.05 s less for each vehicle)
+ON_WHEELS = " on wheels"           # ends the shape key of a transporter that drives (transporter.py)
+
+
+def _made(sp, split=False) -> dict:
+    """``_library`` as far as it is there: only looks (a mouse move, a drag)."""
     key = SP.shape_key(sp) + (" parts" if split else "")
-    got = {o[PART + "_level"]: o for o in bpy.data.objects if o.get(SHAPE) == key and o.library is None}
-    if got:
-        return got
+    return {o[PART + "_level"]: o for o in bpy.data.objects if o.get(SHAPE) == key and o.library is None}
+
+
+def _library(sp, split=False) -> dict:
+    """The shape's objects, made once a project and in no scene: {"near", "light", "far"} – in parts {"near:<part>", …}. In full detail (``SP.is_full``)
+    "near" is the shape of the level "Full"."""
+    key = SP.shape_key(sp) + (" parts" if split else "")
+    got = {level: bpy.data.objects.get(n) for level, n in KNOWN.get(key, {}).items()}
+    if not got or not all(o is not None and o.get(SHAPE) == key and o.get(PART + "_level") == level for level, o in got.items()):
+        got = _made(sp, split) or _make(sp, key, split)
+    if not any(k.partition(":")[0] == "near" for k in got) and not SP.is_full(sp):     # opened with this one in full detail only: Blender saves what is in use
+        got = {**got, **pieces.library(sp, key, split, got)}
+    if SP.is_full(sp) and not any(k.partition(":")[0] == "full" for k in got):         # beside the others: the light and the far one stay in use
+        got = {**got, **pieces.full_library(sp, key, split, got)}
+    if SP.is_full(sp):
+        got = {**got, **pieces.carried(key, got)}
+    KNOWN[key] = {level: o.name for level, o in got.items()}
+    return _best(sp, got)
+
+
+def _best(sp, lib: dict) -> dict:
+    """The library of a vehicle as it is to be shown (task 1017a): in full detail the shapes of "Full" stand for the near ones."""
+    if not SP.is_full(sp):
+        return {k: o for k, o in lib.items() if k.partition(":")[0] not in ("full", "carry")}
+    out = {k: o for k, o in lib.items() if k.partition(":")[0] in ("light", "far")}
+    for k, o in lib.items():
+        if k.partition(":")[0] == "full":
+            out[k.replace("full", "near", 1)] = o
+    for k, o in lib.items():
+        if k.partition(":")[0] == "carry":                                    # (a vehicle in one piece: its far shape is what its own object holds)
+            out[k.replace("carry", "light", 1) if ":" in k else "carry"] = o
+    return dict(sorted(out.items(), key=lambda q: not q[0].startswith("near")))   # (``meta_of`` asks the first)
+
+
+def _make(sp, key, split) -> dict:
     if SP.design_of(sp).frame is not None:
         return pieces.library(sp, key, split)
     data = bake.cached(sp, _folder(), split)
     meta, title = data["meta"], SP.design_of(sp).title
-    every = _lamps(meta)
+    every, got = _lamps(meta), {}
     for level, a in data.items():
         if level == "meta":
             continue
@@ -375,18 +477,32 @@ def shapes() -> list:
 
 def tidy() -> int:
     """Take shapes no vehicle uses out of the project. Returns how many."""
+    for name in (COLLECTION, lamps.COLLECTION):                        # the emptied ones of ``apart``
+        top = bpy.data.collections.get(name)
+        for c in list(top.children) if top is not None and top.library is None else ():
+            if not c.objects and not c.children:
+                bpy.data.collections.remove(c)
     used = {o.data.get(SHAPE) for o in bpy.data.objects if o.type == "MESH" and SHAPE not in o and o.data.get(SHAPE)}
     gone = [o for o in bpy.data.objects if SHAPE in o and o[SHAPE] not in used and o.library is None]
-    n = len({o[SHAPE] for o in gone})
+    rich = [o for o in bpy.data.objects if SHAPE in o and o not in gone and o.library is None and o[PART + "_level"].partition(":")[0] in ("full", "carry")]
+    if rich:                                                           # full detail nobody shows any more (task 1017a): it is large
+        shown = {_slot(o.modifiers[GROUP], "Near").value for o in bpy.data.objects if SHAPE not in o and o.type == "MESH" and o.modifiers.get(GROUP) is not None}
+        worn = {o.data for o in bpy.data.objects if SHAPE not in o and o.type == "MESH"}
+        gone += [o for o in rich if o not in shown and o.data not in worn]
+    n, images = len({o[SHAPE] for o in gone}), set()
     meshes = {o.data for o in gone}
     glows = {bpy.data.meshes.get(str(me.get(lamps.GLOW, ""))) for me in meshes} - {None}
     mats = {m for me in meshes for m in me.materials if m is not None and " far" in m.name}
     if gone:
         bpy.data.batch_remove(gone)
-        bpy.data.batch_remove([d for d in meshes | glows if d.users == 0])
-        images = {nd.image for m in mats if m.users == 0 for nd in m.node_tree.nodes if nd.bl_idname == "ShaderNodeTexImage"}
-        bpy.data.batch_remove([m for m in mats if m.users == 0])
-        bpy.data.batch_remove([i for i in images if i is not None and i.users == 0])
+        for what in (lambda: [d for d in meshes | glows if d.users == 0], lambda: [m for m in mats if m.users == 0]):
+            went = what()
+            if went:
+                images |= {nd.image for m in went if m in mats for nd in m.node_tree.nodes if nd.bl_idname == "ShaderNodeTexImage"}
+                bpy.data.batch_remove(went)
+        went = [i for i in images if i is not None and i.users == 0]
+        if went:
+            bpy.data.batch_remove(went)
         pieces.tidy()
     return n
 
@@ -496,11 +612,12 @@ def of_hit(scene, ob, matrix):
     at = np.array(matrix)
     if pieces.PIECE in ob:
         lib = [o for o in bpy.data.objects if pieces.ROWS in o and f'"{ob[pieces.PIECE]}"' in o[pieces.ROWS]]
-        keys = {(o[SHAPE], o[PART + "_level"].partition(":")[2]): o for o in lib}
+        keys: dict = {}
+        for o in lib:
+            keys.setdefault((o[SHAPE], o[PART + "_level"].partition(":")[2]), []).append(o)      # (near and light – and full)
         for v in vehicles(scene):
             for o in _own_objects(v):
-                c = keys.get((o.data.get(SHAPE), o.get(PART, "")))
-                if c is not None and pieces.stands_at(ob, at, c, o):
+                if any(pieces.stands_at(ob, at, c, o) for c in keys.get((o.data.get(SHAPE), o.get(PART, "")), ())):
                     return v
         from . import transporter
         return transporter.of_hit(scene, ob, matrix)
@@ -526,7 +643,76 @@ def _own_objects(root) -> list:
     return [o for o in lamps._family(root) if PART in o and o.type == "MESH"]
 
 
+LOOSE: dict = {}                     # "col": where new vehicles go while many are made
+
+
+@contextmanager
+def apart(scene, name: str = ""):
+    """While many vehicles are made: they and their lamps go into collections of their own that no scene shows yet, and come into the scene
+    in one go at the end. (Each object put into a shown collection makes Blender look at the whole scene: 2.5 ms in a model of 25,000 parts,
+    and a vehicle is eight objects.)"""
+    a, b = (bpy.data.collections.new(f"{c} {name}".strip()) for c in (COLLECTION, lamps.COLLECTION))
+    top, under = _collection(scene), lamps._collection(scene)
+    LOOSE["col"], lamps.LOOSE["col"] = a, b
+    try:
+        yield
+    finally:
+        LOOSE.clear()
+        lamps.LOOSE.clear()
+        for col, to in ((a, top), (b, under)):
+            if col.objects:
+                to.children.link(col)
+            else:
+                bpy.data.collections.remove(col)
+
+
+def solid(ob, levels=("light", "near")) -> list | None:
+    """[(library object, 4 x 4 in ``ob``'s own coordinates)] of the shapes this vehicle or part of one shows, its light level: what stands, drives and is
+    in the way (an instance has no mesh of its own to ask). None = ``ob`` is no such object. ``levels``: the first there is of these."""
+    if ob.type != "MESH" or ob.data is None or not ob.data.get(SHAPE) or ob.modifiers.get(GROUP) is None:
+        return None
+    if ON_WHEELS in ob.data[SHAPE]:                                        # a transporter that drives: the plain slabs and drums it carries itself
+        return [(ob, np.eye(4))]
+    sp = spec(of(ob))
+    lib, part = _made(sp, PART in ob), ob.get(PART, "")
+    c = next((lib[k] for k in (f"{n}:{part}" if part else n for n in levels) if k in lib), None)
+    if c is None:
+        return []
+    if pieces.ROWS not in c:
+        return [(c, np.eye(4))]
+    lv = c[PART + "_level"].partition(":")[0]
+    have = {o[pieces.PIECE]: o for o in bpy.data.objects if o.get(pieces.PIECE) and o.library is None and o.get(PART + "_level") == {"full": "near"}.get(lv, lv)}
+    return [(have[key], P) for key, P in pieces.places(c) if key in have]
+
+
+def met(scene, ob, matrix):
+    """The vehicle, or part of one, that a ray met when Blender answers with the library shape ``ob`` drawn at ``matrix`` (task 0884c); None = ``ob`` is
+    no such shape."""
+    if ob is None or not (PART + "_level" in ob or ob.get(pieces.PIECE)):
+        return None
+    M, best = np.array(matrix), None
+    for top in vehicles(scene):
+        for o in [top, *top.children_recursive]:
+            if o.type != "MESH" or o.data is None or not o.data.get(SHAPE):
+                continue
+            W = np.array(o.matrix_world)
+            for level in ("near", "light", "full"):
+                for shape, P in solid(o, (level,)) or []:
+                    if shape == ob:
+                        off = float(np.abs(W @ P - M).max())
+                        if best is None or off < best[0]:
+                            best = (off, o)
+    if best is not None and best[0] < 1e-3:
+        return best[1]
+    if pieces.PIECE not in ob:
+        return None
+    top = of_hit(scene, ob, matrix)                                        # a transporter that drives: its wheels stand where its table says
+    return next((o for o in _own_objects(top) if o.get(PART) == "body"), None) if top is not None else None
+
+
 def _collection(scene):
+    if LOOSE:
+        return LOOSE["col"]
     col = bpy.data.collections.get(COLLECTION)
     if col is None or col.library is not None:
         col = bpy.data.collections.new(COLLECTION)
@@ -539,6 +725,7 @@ def _check(sp) -> None:
     bad = SP.problems(sp)
     if bad:
         raise ValueError(bad[0])
+    state_levels(sp["state"])
 
 
 def add(scene, sp: dict, at=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "", parts: bool = False, lights: bool = True):
@@ -556,21 +743,45 @@ def add(scene, sp: dict, at=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "
         _show(root, lib["near"], lib["light"], lib["far"])
     root.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(heading, 4, "Z")
     _paint(root, sp, lib)
-    lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", name), lights=lights)
-    _logo(scene, root, sp, lib)
+    lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", name), lights=lights,
+              family=None if parts else [root])
+    _logo(scene, root, sp, lib, new=True)
     root[TEXT] = SP.write(sp)
     return root
 
 
 def _own_mesh(lib):
     """The mesh the vehicle's object carries itself: the light shape, or the far one of a vehicle put together."""
-    return lib["far" if pieces.ROWS in lib["near"] else "light"].data
+    return (lib.get("carry") or lib["far" if pieces.ROWS in lib["near"] else "light"]).data
 
 
-def turned(how: str, far: float, share: float) -> tuple:
+def turned(how: str | tuple | list, far: float, share: float) -> tuple:
     """The angles of a part that is ``share`` open about its hinge, as ``core/vehicles/parts.opened`` turns it."""
+    if how == "spin":
+        return tuple(Matrix.Rotation(2 * math.pi * far[0] * share, 3, Vector(far[1:])).to_euler())
     a = math.radians(far) * share
+    if not isinstance(how, str):
+        return tuple(Matrix.Rotation(a, 3, Vector(how)).to_euler())
     return {"x": (a, 0.0, 0.0), "y": (0.0, -a, 0.0)}.get(how, (0.0, 0.0, a))
+
+
+def _hung(sp, lib) -> dict:
+    """{part: (the part it hangs on, "" = the vehicle itself; its place there; how it is turned)} as the choices say."""
+    meta = meta_of(lib)
+    pivots, doors, at = meta["pivots"], meta["doors"], SP.trait(sp, "pose")
+    nodes = sorted(k[5:] for k in lib if k.startswith("near:"))
+    above = {**{n: d.get("on") for n, d in doors.items()}, **meta.get("on", {})}      # a tailgate goes along with the body it hangs on, a wheel with its half of the bus
+    out = {}
+    for n in nodes:
+        d, share, on = doors.get(n, {}), at.get(n, 0), above.get(n) if above.get(n) in nodes else ""
+        loc, turn = Vector(pivots[n]) - Vector(pivots[on] if on else (0, 0, 0)), (0.0, 0.0, 0.0)
+        if d and share:                                                               # legs up, body tipped: turned or moved, the shape is at rest
+            if d["how"] == "slide":
+                loc += Vector(d["far"]) * share
+            else:
+                turn = turned(d["how"], d["far"], share)
+        out[n] = on, loc, turn
+    return out
 
 
 def _add_parts(scene, sp, lib, col, name):
@@ -578,79 +789,245 @@ def _add_parts(scene, sp, lib, col, name):
     root.empty_display_size = .5
     col.objects.link(root)
     root[build.PROP_KIND], root[build.PROP_UID] = "assembly", f"vehicle {root.name}"
-    meta, obs = meta_of(lib), {}
-    pivots, doors, at = meta["pivots"], meta["doors"], SP.trait(sp, "pose")
-    for level in sorted(k for k in lib if k.startswith("near:")):
-        node = level[5:]
-        near, light = lib[level], lib.get("light:" + node)
-        ob = bpy.data.objects.new(f"{root.name} {node}", (light or near).data)
-        ob[PART], ob[build.PROP_KIND], ob[build.PROP_UID] = node, "part", f"vehicle {root.name} {node}"
-        col.objects.link(ob)
-        ob.parent = root
-        ob.location, obs[node] = pivots[node], ob
-        _show(ob, near, light or near, light or near)
-        if at.get(node) and node in doors:                                             # legs up, body tipped: turned or moved, the shape is at rest
-            how, far = doors[node]["how"], doors[node]["far"]
-            if how == "slide":
-                ob.location = Vector(pivots[node]) + Vector(far) * at[node]
-            else:
-                ob.rotation_euler = turned(how, far, at[node])
-    for node, on in {**{n: d.get("on") for n, d in doors.items()}, **meta.get("on", {})}.items():       # a tailgate goes along with the body it hangs on, a wheel with its half of the bus
-        if on in obs and node in obs:
-            obs[node].parent = obs[on]
-            d = doors.get(node, {})
-            obs[node].location = Vector(pivots[node]) - Vector(pivots[on]) + (Vector(d["far"]) * at.get(node, 0) if d.get("how") == "slide" else Vector())
+    _fit_parts(root, sp, lib, col, {}, {})
     return root
+
+
+def _moves(o, what: str) -> bool:
+    """Is its "location" or "rotation" keyed or driven?"""
+    ad = o.animation_data
+    if ad is None:
+        return False
+    if any(c.data_path.startswith(what) for c in (*lamps._curves(o), *ad.drivers)):
+        return True
+    from bpy_extras import anim_utils
+
+    def moves(strips):
+        for strip in strips:
+            if strip.type == "META" and moves(strip.strips):
+                return True
+            if strip.action is not None:
+                bag = anim_utils.action_get_channelbag_for_slot(strip.action, strip.action_slot)
+                if bag and any(c.data_path.startswith(what) for c in bag.fcurves):
+                    return True
+        return False
+
+    return any(moves(t.strips) for t in ad.nla_tracks)
+
+
+def _show_all(rows, level):
+    """Connect all detail levels before swapping meshes. A refused connection restores even the earlier parts."""
+    previous = []
+    try:
+        for ob, near, light, far in rows:
+            mod = ob.modifiers.get(GROUP)
+            if mod is not None:
+                previous.append((mod, mod.node_group, {k: _slot(mod, k).value for k in ("Near", "Light", "Far", "Level")}))
+            _show(ob, near, light, far)
+            _slot(ob.modifiers[GROUP], "Level").value = level
+    except Exception:
+        for mod, group, slots in previous:
+            mod.node_group = group
+            for k, v in slots.items():
+                _slot(mod, k).value = v
+        raise
+
+
+def _fit_parts(root, sp, lib, col, have: dict, was: dict) -> None:
+    """The parts of the shape under ``root``. ``have``: {part: object} that stay the same thing and get the new shape – their keys, drivers and what
+    hangs on them stay with them (task 0968); ``was``: where ``_hung`` had them, so a part turned by hand stays turned."""
+    obs, hung = {}, _hung(sp, lib)
+    if not hung:
+        raise ValueError("The new vehicle has no parts")
+    level = next((_slot(o.modifiers[GROUP], "Level").value for o in have.values() if o.modifiers.get(GROUP) is not None), 0)
+    rows, added = [], []
+    try:
+        for node in hung:
+            near = lib["near:" + node]
+            light = lib.get("light:" + node) or near
+            ob = have.get(node)
+            if ob is None:
+                ob = bpy.data.objects.new(f"{root.name} {node}", light.data)
+                added.append(ob)
+                col.objects.link(ob)
+            obs[node] = ob
+            shown = None if node == "cab_links" else light             # (in traffic nobody looks under a cab)
+            rows.append((ob, near, shown, shown))
+        _show_all(rows, level)
+    except Exception:
+        if added:
+            bpy.data.batch_remove(added)
+        raise
+    for node, (ob, near, light, _far) in zip(hung, rows):
+        ob.data = (light or near).data
+        ob[PART], ob[build.PROP_KIND], ob[build.PROP_UID] = node, "part", f"vehicle {root.name} {node}"
+    for node, (on, loc, turn) in hung.items():
+        ob, new = obs[node], node not in have
+        on = obs[on] if on else root
+        if ob.parent != on:
+            ob.parent = on
+            ob.matrix_parent_inverse = Matrix.Identity(4)
+        if build.PROP_CAD_BASIS in ob:                                                  # (else a joint taken off later puts it where the old shape had it)
+            build.set_mat(ob, build.PROP_CAD_BASIS, Matrix.Translation(loc) @ Euler(turn).to_matrix().to_4x4())
+        if new or node not in was:
+            ob.location, ob.rotation_euler = loc, turn
+            continue
+        _on0, loc0, turn0 = was[node]
+        if (loc - loc0).length > 1e-6:
+            if _moves(ob, "location"):                                                  # (its keys count from where it hung)
+                ob.delta_location = Vector(ob.delta_location) + loc - loc0
+            else:
+                ob.location = Vector(ob.location) + loc - loc0
+        if max(abs(a - b) for a, b in zip(turn, turn0)) > 1e-6 and not _moves(ob, "rotation"):
+            q = Euler(turn).to_quaternion() @ Euler(turn0).to_quaternion().inverted() @ ob.matrix_basis.to_quaternion()
+            mode, ob.rotation_mode = ob.rotation_mode, "QUATERNION"
+            ob.rotation_quaternion = q
+            ob.rotation_mode = mode
+        if build.PROP_REST_BASIS in ob:
+            build.set_mat(ob, build.PROP_REST_BASIS, Matrix.Translation(loc) @ Euler(turn).to_matrix().to_4x4())
+    if "cab_links" in obs and "cab" in obs:                            # its springs, dampers and hoses follow the cab (task 0886)
+        from . import vehicle_cab
+        pivots = meta_of(lib)["pivots"]
+        vehicle_cab.tie(obs["cab_links"], obs["cab"], [a - b for a, b in zip(pivots["cab"], pivots["cab_links"])])
+
+
+def _other_parts(scene, root, old: dict, sp: dict, lib) -> None:
+    """A vehicle in parts gets another shape: a part both have stays the same object."""
+    from . import vehicle_loads
+    own, _others = vehicle_loads.split(root)
+    was = _made(old, True)                                             # (its shape stands in the project; a design that is gone is not made again)
+    was = _hung(old, _best(old, was)) if was else {}
+    have = {o[PART]: o for o in own if PART in o and "near:" + o[PART] in lib}
+    gone = [o for o in own if o != root and have.get(o.get(PART)) != o]
+    _fit_parts(root, sp, lib, _collection(scene), have, was)
+    if gone:
+        bpy.data.batch_remove(gone)
+
+
+def _nodes(sp: dict) -> set:
+    """The names of the parts the vehicle ``sp`` has, without making anything in the project."""
+    d = SP.design_of(sp)
+    if d.frame is None:
+        return {k[5:] for k in bake.cached(sp, _folder(), True) if k.startswith("near:")}
+    from ..core.vehicles import assembly
+    lay, top = d.frame.layout(sp), SP.FULL if SP.is_full(sp) else "near"
+    w = assembly.put_together(modular.pieces_at(d.frame.drawn(sp, True), top), lay.axle_list(), lay.size(), *d.frame.limits, _folder(), True, top)
+    return set(w.rows)
+
+
+def lost(jobs) -> list:
+    """What cannot be carried over when each ``root`` of ``jobs`` = [(root, spec)] becomes that vehicle, a line for each: a part that is keyed, driven or
+    carries something, and that the new shape has not. Its shape must be on the disk (``vehicle_ahead``)."""
+    from . import vehicle_loads
+    out, rows = [], []
+    for root, sp in jobs:
+        if root.type == "MESH" or (SP.shape_key(sp), SP.is_full(sp)) == (SP.shape_key(spec(root)), SP.is_full(spec(root))):
+            continue
+        own, others = vehicle_loads.split(root)
+        parts = {o: o[PART] for o in own if PART in o}
+        rows.append((root, sp, parts, {parts[o.parent] for o in others if o.parent in parts}))
+    ties = [c.target for _o, c in vehicle_loads.held({o for r in rows for o in r[2]})] if rows else []
+    links = {}
+    if rows:
+        # Blender knows which IDs point here, including drivers on data blocks outside the scene.
+        targets = {o for _, _, parts, _ in rows for o in parts}
+        for target, owners in bpy.data.user_map(subset=targets).items():
+            for owner in owners:
+                if isinstance(owner, bpy.types.Camera) and owner.dof.focus_object == target:
+                    links.setdefault(target, set()).add(f"camera '{owner.name}' loses its focus object")
+                ad = getattr(owner, "animation_data", None)
+                if ad and any(t.id == target for c in ad.drivers for v in c.driver.variables for t in v.targets):
+                    links.setdefault(target, set()).add(f"a driver on '{owner.name}' loses its target")
+    for root, sp, parts, hung in rows:
+        incoming = {n: sorted(links[o]) for o, n in parts.items() if o in links}
+        hung = hung | {parts[t] for t in ties if t in parts}
+        keyed = {n for o, n in parts.items() if _moves(o, "")}
+        affected = hung | keyed | incoming.keys()
+        if not affected:
+            continue
+        gone = affected - _nodes(sp)
+        for n in sorted(gone):
+            out.append(f"'{root.name}' will have no part '{n.replace('_', ' ')}': " + " and ".join(
+                [t for t, on in (("its movement goes", n in keyed), ("what is on it hangs on the vehicle from then on", n in hung)) if on] + incoming.get(n, [])))
+    return out
 
 
 def change(scene, root, **choices) -> dict:
     """Make the vehicle anew with these choices (``core.change``: what no longer fits gives way); it stays where it is. No choices: its
     design's newest shape. Returns the whole text of choices."""
     old = spec(root)
-    if any(o.get(PART) == "wheels" for o in lamps._family(root)):
-        from . import transporter                                              # (it drives: a bed, one object for all wheels – task 0889c)
-        return transporter.change(scene, root, **choices)
     k = SP.get(old["kind"])
     if k is None or not (SP.design_of(old) or "design" in choices):
         raise ValueError(SP.problems(old)[0])
     sp = SP.change(old, **choices)
     if "design" in choices or any(f.shape for f in map(lambda n: SP.field_of(sp, n), choices) if f is not None) or not choices:
         sp["made"] = SP.version_now(sp)
+    return become(scene, root, sp)
+
+
+def become(scene, root, sp: dict, last: bool = True) -> dict:
+    """The vehicle turned into another one, of whatever kind: its place and its top object stay (task 0836g). ``last`` False: call
+    ``lamps.refresh(scene, <all their carriers>)`` and ``tidy()`` after the last of many. Returns its whole text of choices."""
+    old = spec(root)
     _check(sp)
-    same = SP.shape_key(sp) == SP.shape_key(old)
-    if not same and root.type == "MESH":
-        lib = _library(sp)
-        level = _slot(root.modifiers[GROUP], "Level").value
-        root.data = _own_mesh(lib)
-        _show(root, lib["near"], lib["light"], lib["far"])
-        _slot(root.modifiers[GROUP], "Level").value = level
+    same = SP.shape_key(sp) == SP.shape_key(old) and SP.is_full(sp) == SP.is_full(old)
+    if any(o.get(PART) == "wheels" for o in lamps._family(root)):
+        from . import transporter
+        if not same and sp["kind"] == old["kind"]:
+            # The moving bed uses a separate builder. Resolve its parts and hinges before it releases the old ones.
+            _nodes(sp)
+            transporter.machine({TEXT: SP.write(sp)})
+        return transporter.become(scene, root, sp)
+    split = root.type != "MESH"
+    if SP.shape_key(sp) != SP.shape_key(old) and split and any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in lamps._family(root)):
+        raise ValueError("Remove this vehicle's joints first: its parts are made anew")
+    # Finish every mesh (including the last logo) and resolve the choices before touching the old objects.
+    lib = _library(sp, split)
+    text, vals = SP.write(sp), numbers(sp, lib)
+    kit = sp["paint"].get("kit")
+    sent = getattr(kit, "picture", None) is not None
+    marks = sent or not same or any(sp.get(k) != old.get(k) for k in ("paint", "mark", "word"))
+    kept = None
+    if marks and kit and not sent and kit == old["paint"].get("kit") and vehicle_marks.choice(old) in (None, "logo"):
+        kept = _packed_logo(root)
+    logos = list(_logo_shapes(sp, lib, kept)) if marks else []
+    if not same and split:
+        _other_parts(scene, root, old, sp, lib)
     elif not same:
-        if any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in lamps._family(root)):
-            raise ValueError("Remove this vehicle's joints first: its parts are made anew")
-        bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
-        lib = _library(sp, True)
-        got = _add_parts(scene, sp, lib, _collection(scene), root.name)
-        for o in [o for o in lamps._family(got) if o != got]:
-            o.parent = root if o.parent == got else o.parent
-            o[build.PROP_UID] = f"vehicle {root.name} {o[PART]}"
-        bpy.data.objects.remove(got)
-    _paint(root, sp, _library(sp, root.type != "MESH"))
+        level = _slot(root.modifiers[GROUP], "Level").value
+        _show_all([(root, lib["near"], lib["light"], lib["far"])], level)
+        root.data = _own_mesh(lib)
+    _apply_paint(root, vals)
     if not same:
-        bpy.data.batch_remove([o for o in lamps._family(root) if lamps.GLOW in o or lamps.LIGHT in o or lamps.BEAM in o])
-        lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name))
+        family, gone = lamps._family(root), []
+        for i in range(len(family) - 1, -1, -1):
+            if any(k in family[i] for k in (lamps.GLOW, lamps.LIGHT, lamps.BEAM)):
+                gone.append(family.pop(i))
+        if gone:
+            bpy.data.batch_remove(gone)
+        lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name), lights=last, family=family)
     elif sp["state"] != old["state"]:
         lamps.set_state(root, sp["state"])
-    if not same or sp["paint"] != old["paint"]:
-        _logo(scene, root, sp, _library(sp, root.type != "MESH"))
-    root[TEXT] = SP.write(sp)
-    tidy()
+    if marks:
+        _put_logos(scene, root, logos)
+    root[TEXT] = text
+    if last:
+        tidy()
     return sp
 
 
-def remove(scene, root) -> None:
-    """Take the vehicle with its lamps' lights and its logo out of the project; its shape goes when nobody else uses it."""
-    bpy.data.batch_remove(lamps._family(root))
-    tidy()
+def remove(scene, *roots, shapes: bool = True) -> None:
+    """Take vehicles with their lamps' lights and logos out of the project; a shape goes when nobody else uses it (``shapes`` False: call
+    ``tidy()`` once the next ones stand there, they may use the same). What the user put on them stays where it stands, let loose, and one line
+    names it (task 0931)."""
+    from . import vehicle_loads
+    gone, loose = vehicle_loads.let_go(scene, roots)
+    if not gone:
+        return
+    bpy.data.batch_remove(gone)
+    if shapes:
+        tidy()
+    vehicle_loads.tell(loose)
 
 
 def set_state(root, state: str) -> None:
@@ -669,11 +1046,15 @@ def numbers(sp: dict, lib: dict | None = None) -> dict:
         axles = d.frame.layout(sp).axle_list()
         xs = sorted({axles[0].x, next((a.x for a in axles[1:] if a.driven), axles[len(axles) // 2].x), axles[-1].x}, reverse=True)
         out["fr_v_w1"], out["fr_v_w2"] = tuple(100.0 + x for x in xs) + (0.0,) * (3 - len(xs)), (axles[0].r, 0.0, 0.0)
+    out.update({"fr_v_" + k: v for k, v in words.numbers(sp).items()})
     return {**out, **{f"fr_v_t{i + 1}": tuple(t[3 * i:3 * i + 3]) for i in range(3)}}
 
 
 def _paint(root, sp, lib) -> None:
-    vals = numbers(sp, lib)
+    _apply_paint(root, numbers(sp, lib))
+
+
+def _apply_paint(root, vals):
     for ob in _own_objects(root):
         for k, v in vals.items():
             ob[k] = v
@@ -684,54 +1065,123 @@ def _paint(root, sp, lib) -> None:
 # the company's logo
 # ---------------------------------------------------------------------------
 
-def _logo(scene, root, sp, lib) -> None:
-    """The user's own company: the brand kit's logo – without one its name in letters – on a vehicle in company colours. ``paint["logo_at"]`` = one or more
-    of "side", "cab", "rear" ("side"), ``paint["logo_size"]`` = 1 as large as suits the place, up to 2."""
-    bpy.data.batch_remove([o for o in lamps._family(root) if LOGO in o])
+def _logo(scene, root, sp, lib, new: bool = False) -> None:
+    """The user's own company: the brand kit's logo – without one its name in letters – on a vehicle in any paint that names a ``kit``. ``paint["logo_at"]`` = one or more
+    of "side", "cab", "rear" ("side") and what ``core/vehicles/spots.py`` knows (a drum, a tank, the mud flaps), ``paint["logo_size"]`` = 1 as large as suits the place, up to 2."""
+    _put_logos(scene, root, list(_logo_shapes(sp, lib)), new)
+
+
+def _put_logos(scene, root, logos, new=False):
+    old = [] if new else [o for o in lamps._family(root) if LOGO in o]
+    if old:
+        bpy.data.batch_remove(old)
+    if logos:
+        by = {o.get(PART, "body"): o for o in _own_objects(root)}
+        for node, me, at in logos:
+            ob = bpy.data.objects.new(f"{root.name} logo", me)
+            ob[LOGO], ob["fr_kind"], ob.hide_select = 1, lamps.HELPER_KIND, True
+            _collection(scene).objects.link(ob)
+            ob.parent, ob.location = by[node], at
+
+
+def _packed_logo(root):
+    """The actual picture on this vehicle, even after its department file is gone.
+    A generated name has no file and must be drawn again in the new paint colour."""
+    from . import vehicle_loads
+    for ob in vehicle_loads.split(root)[0]:
+        if LOGO not in ob:
+            continue
+        for mat in ob.data.materials:
+            if mat and mat.node_tree:
+                for node in mat.node_tree.nodes:
+                    if node.type == "TEX_IMAGE" and node.image and node.image.filepath and node.image.packed_file:
+                        return node.image
+    return None
+
+
+def _logo_shapes(sp, lib, kept=None):
+    """The parts that will carry the logos, their meshes and positions, even before those parts stand in the scene."""
     pt = sp.get("paint") or {}
-    if pt.get("scheme") != "company" or not pt.get("kit"):
+    mark = vehicle_marks.choice(sp)
+    if mark is not None:                                             # a train: the Fr emblem, a word, the own logo with any paint
+        places = meta_of(lib)["logo"]
+        if not places:
+            return
+        img = kept if mark == "logo" and kept else vehicle_marks.picture(sp, places[0])
+        pt = {**pt, "logo_at": "side"}
+    elif not pt.get("kit"):
         return
-    img = _company_picture(str(pt["kit"]), pt.get("c2") or "RAL 5010")
+    else:
+        img = kept or _company_picture(pt["kit"], paint.name_colour(sp))
     if img is None:
         return
     aspect, size = img.size[0] / max(1, img.size[1]), min(2.0, max(.2, float(pt.get("logo_size", 1.0))))
-    carrier = next(iter(o for o in _own_objects(root) if o.get(PART, "body") == "body"))
     meta, whole = meta_of(lib), lib.get("near") or lib["near:body"]
-    on = {"body/": "side", "cab/": "cab"}
-    rows = [(on[q[6].partition("/")[0] + "/"] if len(q) > 6 else "side", *q) for q in meta["logo"]]                 # where the shape's maker thought of one
-    if not any(q[0] == "side" for q in rows):                         # nothing behind the cab to stick it on
-        rows = [("side", *q[1:]) for q in rows]
-    for what, a0, a1, z0, z1, x, *where in meta.get("places", ()):     # and where there turned out to be room
-        what = "side" if what == "curtain" else what
-        if what == "rear" or not any(q[0] == what for q in rows):
-            rows += [(what, s, (a0 + a1) / 2, (z0 + z1) / 2, .8 * (a1 - a0), .6 * (z1 - z0), x if s is None else None, *where) for s in ((None,) if what == "rear" else (1, -1))]
     want = pt.get("logo_at") or ("side",)
-    for what, side, x, z, w, h, y, *where in rows:
-        if what not in ((want,) if isinstance(want, str) else want):
+    want = (want,) if isinstance(want, str) else tuple(want)
+    yield from _on_spots(lib, img, aspect, size, [Spot(**q) for q in meta.get("spots", ())], want, meta["pivots"])
+    for row in lettering.logo_rows(meta):
+        what, side, x, z, _w, _h, y, *where = row
+        if what not in want:
             continue
         at, shape = (0.0, 0.0, 0.0), whole
         if where:
             shape, at = pieces.of_key(where[0]), where[1]
-        fit = min(w, h * aspect) * min(size, 1.25) if side is not None and y is not None or side is None else min(w, h * aspect) * size
+        fit = lettering.logo_size(row, aspect, size)
         me = _logo_mesh(shape, img, side, x - (at[0] if side is not None else 0), z - at[2], fit, fit / aspect, y if side is not None else y - at[0])
-        if me is None:
+        if me is not None and where and str(where[0]).startswith("cab") and "near:cab" in lib:       # letters on a cab that moves go along
+            yield "cab", me, tuple(a - b for a, b in zip(at, meta["pivots"]["cab"]))
+        elif me is not None:
+            yield "body", me, at
+
+
+def _on_spots(lib, img, aspect, size, rows, want, pivots):
+    """The logo where a shape names a place for it: it goes with the part it is on."""
+    if "side" in want:
+        want = (*want, "drum")
+    last = min((s.at[0] for s in rows if s.on == "flaps"), default=0.0) + .05                       # only behind the last wheels
+    for s in rows:
+        if s.on not in want or s.on == "flaps" and s.at[0] > last:
             continue
-        ob = bpy.data.objects.new(f"{root.name} logo", me)
-        ob[LOGO], ob["fr_kind"], ob.hide_select = 1, lamps.HELPER_KIND, True
-        _collection(scene).objects.link(ob)
-        ob.parent, ob.location = carrier, at
+        on, mid = "body", (0.0, 0.0, 0.0)
+        if "near:" + s.node in lib:
+            on, mid = s.node, pivots.get(s.node, mid)
+        s = Spot(**{**asdict(s), "at": tuple(a - b for a, b in zip(s.at, mid))})
+        w, h = fits(s, aspect, size)
+        key = f"{img.name} {asdict(s)} {w:.3f}"
+        me = next((m for m in bpy.data.meshes if m.get(LOGO) == key), None)
+        if me is None:
+            me = _grid_mesh(f"FR vehicle logo {img.name} {s.on}", *points(s, w, h), 12, 8, img)
+            me[LOGO] = key
+        yield on, me, (0.0, 0.0, 0.0)
 
 
-def _company_picture(kit_name: str, colour: str):
-    """The logo of the user's brand kit; no kit or no logo in it: the name in letters of this colour, drawn as the text decals are."""
-    from . import locations
-    path = ""
+def logo_file(kit_name: str) -> str:
+    """The picture file of a brand kit's logo – no such kit: of the logo in one of the user's own vehicles' files –, "" = there is none."""
+    from . import locations, ops_truck_page
+    sent = ops_truck_page.sent_logo(kit_name)
+    if sent:
+        return sent
     for folder in locations.paths("brand_kits"):
         kit = brand.load_kit(folder, kit_name)
         path = brand.logo_path(folder, kit) if kit is not None else ""
-        if path:
-            break
-    if path and os.path.isfile(path):
+        if path and os.path.isfile(path):
+            return path
+    return ""
+
+
+def name_art(name: str, colour: str) -> tuple:
+    """(ink 0 … 1, rows top to bottom; its colour as seen) of a name in letters, drawn as the text decals are."""
+    from ..core import decal_art, ral
+    from .decals import glyph_source
+    ink = decal_art.text_art(glyph_source(), name, 160, 2048).masks[..., decal_art.INK].astype(np.float32)
+    return ink / 255.0 if ink.max() > 1.5 else ink, (ral.parse_colour(colour) or ral.parse_colour("RAL 5010"))[1]
+
+
+def _company_picture(kit_name: str, colour: str):
+    """The logo of the user's brand kit; no kit or no logo in it: the name in letters of this colour."""
+    path = logo_file(kit_name)
+    if path:
         img = bpy.data.images.load(path, check_existing=True)
         if not img.packed_file:
             img.pack()
@@ -739,18 +1189,30 @@ def _company_picture(kit_name: str, colour: str):
     name = f"FR vehicle name {kit_name} {colour}"
     img = bpy.data.images.get(name[:63])
     if img is None:
-        from ..core import decal_art, ral
-        from .decals import glyph_source
-        ink = decal_art.text_art(glyph_source(), kit_name, 160, 2048).masks[..., decal_art.INK].astype(np.float32)
-        ink = ink / 255.0 if ink.max() > 1.5 else ink
+        ink, rgb = name_art(kit_name, colour)
         h, w = ink.shape
-        rgb = ral.parse_colour(colour) or ral.parse_colour("RAL 5010")
         img = bpy.data.images.new(name[:63], w, h, alpha=True)
-        px = np.dstack([np.broadcast_to(np.array(rgb[1], np.float32), (h, w, 3)), ink])[::-1]
+        px = np.dstack([np.broadcast_to(np.array(rgb, np.float32), (h, w, 3)), ink])[::-1]
         img.pixels.foreach_set(px.astype(np.float32).ravel())
         img.update()
         img.pack()
     return img
+
+
+def over(ys, mx, mz, most=.012):
+    """A grid of ``ys``'s every ``mx``-th / ``mz``-th value, each raised where the skin between the points would stand in front of it."""
+    g = ys[::mz, ::mx].copy()
+    nz, nx = g.shape[0] - 1, g.shape[1] - 1
+    b, a = np.arange(ys.shape[0]) / mz, np.arange(ys.shape[1]) / mx
+    j, i = np.minimum(b.astype(int), nz - 1), np.minimum(a.astype(int), nx - 1)
+    t, u = (b - j)[:, None], (a - i)[None, :]
+    J, K = j[:, None], i[None, :]
+    flat = (g[J, K] * (1 - u) + g[J, K + 1] * u) * (1 - t) + (g[J + 1, K] * (1 - u) + g[J + 1, K + 1] * u) * t
+    more, up = np.clip(ys - flat, 0, most), np.zeros_like(g)
+    J, K = np.broadcast_to(J, ys.shape), np.broadcast_to(K, ys.shape)
+    for q, r in ((0, 0), (0, 1), (1, 0), (1, 1)):
+        np.maximum.at(up, (J + q, K + r), more)
+    return g + up
 
 
 def _logo_mesh(near, img, side, x, z, w, h, y):
@@ -775,13 +1237,21 @@ def _logo_mesh(near, img, side, x, z, w, h, y):
         me.polygons.foreach_get("material_index", slot)
         T = T.reshape(-1, 3)[np.isin(slot, [me.materials.find("FR vehicle body"), me.materials.find("FR vehicle tarp")])]
         cast = BVHTree.FromPolygons(V.reshape(-1, 3).tolist(), T.tolist()).ray_cast
-        hit = [cast(Vector((p[0], 3.0 * side, p[2])), Vector((0, -side, 0)))[0] for p in P.tolist()]
-        ys = np.array([q.y if q is not None and q.y * side > .5 else np.nan for q in hit])
+        fine = [np.linspace(q.min(), q.max(), n * m + 1) for q, n, m in ((P[:, 0], nx, 2), (P[:, 2], nz, 4))]       # between the grid's points too: an edge of a coarse round barrel must not come through
+        fine[0] = fine[0][::-side]                                       # from left to right as one looks at it, like the picture
+        hit = [cast(Vector((a, 3.0 * side, b)), Vector((0, -side, 0)))[0] for b in fine[1].tolist() for a in fine[0].tolist()]
+        ys = np.array([q.y * side if q is not None and q.y * side > .5 else np.nan for q in hit]).reshape(4 * nz + 1, 2 * nx + 1)
         if np.isfinite(ys).mean() < .5:                                  # its door stands open: there is no side to put it on
             return None
         mid = np.nanmedian(ys)
         ys = np.where(np.isfinite(ys) & (np.abs(ys - mid) < .12), ys, mid)
-        P[:, 1] = ys + .002 * side
+        P[:, 1] = (over(ys, 2, 4) + .002).ravel() * side
+    me = _grid_mesh(name, P, u, v, nx, nz, img)
+    me[LOGO] = key
+    return me
+
+
+def _grid_mesh(name, P, u, v, nx, nz, img):
     me = bpy.data.meshes.new(name[:60])
     k = nx + 1
     F = [(a, a + 1, a + k + 1, a + k) for j in range(nz) for a in range(j * k, j * k + nx)]
@@ -790,7 +1260,6 @@ def _logo_mesh(near, img, side, x, z, w, h, y):
     me.uv_layers.new(name="logo").data.foreach_set("uv", np.stack([u, v], 1)[ix].astype(np.float32).ravel())
     me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
     me.materials.append(_logo_material(img))
-    me[LOGO] = key
     return me
 
 
@@ -820,6 +1289,9 @@ def _logo_material(img):
 # ready to drive
 # ---------------------------------------------------------------------------
 
+HANGS = {"fifth_wheel": "FIFTH_WHEEL", "ball": "TOW_BALL", "drawbar": "EYE"}         # a design's word -> the rig text's
+
+
 def rig(root) -> dict:
     """The text of ``core/vehicle_rig.py`` (``tasks/0847/RIG-API.md``) for a vehicle in parts: ``vehicle_rig.set_up(scene, root, rig(root))``."""
     if root.type == "MESH":
@@ -838,16 +1310,93 @@ def rig(root) -> dict:
         axles.append({"name": "Front" if i == 0 else "Rear" if len(own) == 2 else f"Axle {i + 1}", "steered": a["steered"], "suspension": "SIMPLE", "sides": sides})
         if more:                                                      # a truck put together from modules: its axles, knuckles, dampers
             truck_rig.onto(axles[-1], more[i])
+    _steering_rods(sp, own, axles, uid)
     out = {"format": 1, "name": root.name, "max_steer": math.radians(40), "axles": axles}
+    racks = [p for m in more for p in m.get("rack", [])]
+    if racks:                                                         # independent front wheels: the rack slides in its boots
+        out["rack"] = {"parts": racks}
+    plate = truck_rig.plate(sp, uid)
+    if plate:                                                         # the fifth wheel rocks on its pins
+        out["plate"] = plate
     if meta["steer"] and "steer" in uid:
         out["steering_wheel"] = {"parts": [uid["steer"]], "at": list(meta["steer"][0]), "axis": list(meta["steer"][1]), "ratio": 16}
-    kinds = {"fifth_wheel": "FIFTH_WHEEL", "ball": "TOW_BALL", "drawbar": "EYE"}
+    if meta.get("springs") and {"cab", "cab_links"} <= set(uid):       # (a truck from before task 0886 has its cab on the frame, and keeps it)
+        out["cab"] = _cab_rig(meta, uid)
     for how, at in SP.trait(sp, "couplings").items():
-        out["coupling"] = {"kind": kinds[how], "at": list(at), "part": uid["body"]}
+        out["coupling"] = {"kind": HANGS[how], "at": list(at), "part": uid["body"]}
     hitch = SP.trait(sp, "hitch")
     if hitch is not None:
-        out["hitch"] = {"at": list(hitch[1]), "part": uid["body"]}
+        out["hitch"] = {"at": list(hitch[1]), "part": uid["body"], "kind": HANGS[hitch[0]]}
+        _trailer_rig(out, sp, meta, uid)
     return out
+
+
+def _steering_rods(sp, own: list, axles: list, uid: dict) -> None:
+    """A machine's steering (task 0891d): the arm beside each steered wheel (``knuckle_fl`` …) turns with it and does not roll, the rod across the axle and its tie rods go along."""
+    d = SP.design_of(sp)
+    lay = d.frame.layout(sp) if d is not None and d.frame is not None else None
+    rig = getattr(lay, "rig", None)
+    if rig is None:
+        return
+    rods = dict(getattr(lay, "rods", None) or {})
+    if "yoke_l" in rig.nodes and "steer_rod_f" in rig.nodes:          # a scissor or mast lift: its front wheels sit in yokes
+        rods["f"] = {"rack": "steer_rod_f", **{s: _yoke_rod(rig, n) for s, n in (("L", "steer_link_fl"), ("R", "steer_link_fr"))}}
+    for a, axle in zip(own, axles):
+        for s, w in a["wheels"].items():
+            mark = w.partition("_")[2]                                # wheel_fl -> fl
+            hub = next((k for k in (f"knuckle_{mark}", f"yoke_{mark[1:]}" if mark[0] == "f" else "") if k in rig.nodes), "")
+            if hub in uid:
+                axle["sides"][s]["knuckle"] = [uid[hub]]
+            for q in rig.rams if hub else ():                         # a cylinder for this wheel alone
+                if q.b[0] == hub and q.part(0) in uid and q.part(-1) in uid:
+                    axle["sides"][s].update(ram_barrel=[uid[q.part(0)]], ram_rod=[uid[q.part(-1)]])
+                    axle["sides"][s].setdefault("points", {}).update(ram_in=[float(x) for x in q.a[1]], ram_out=[float(x) for x in q.b[1]])
+            r = rods.get(mark[:-1])
+            if r and r[s]["tie_rod"] in uid:
+                axle["sides"][s]["tie_rod"] = [uid[r[s]["tie_rod"]]]
+                axle["sides"][s].setdefault("points", {}).update({k: [float(x) for x in r[s][k]] for k in ("tie_in", "tie_out")})
+                axle["rack"] = {"parts": [uid[r["rack"]]], "linked": True}
+
+
+def _yoke_rod(rig, node: str) -> dict:
+    """The tie rod on ``node`` from the rod across the chassis to the ball on a yoke (``machine_parts/scissor_steer.py``)."""
+    q = next(p for p in rig.puts if p.on == node and p.shape == "scissor_steer_tie")
+    x, y, z = rig.nodes[node].at
+    side = 1 if y > 0 else -1
+    return {"tie_rod": node, "tie_in": (x, y, z), "tie_out": (x + q.v["ahead"], y + side * math.sqrt(q.v["long"] ** 2 - q.v["ahead"] ** 2), z)}
+
+
+def _cab_rig(meta, uid) -> dict:
+    """The cab on its springs, in the rig's text (task 0886): metres and radians."""
+    q, at, doors = meta["springs"], meta["pivots"], meta["doors"]
+    out = {"parts": [uid["cab"]], "links": [uid["cab_links"]], "kind": q["kind"], "at": q["mid"], "pivot": at["cab"], "up": q["up"],
+           **{k: round(math.radians(q[k]), 6) for k in ("nod", "lean", "tilt")}}
+    if "hatch" in uid:
+        out["hatch"] = {"parts": [uid["hatch"]], "at": at["hatch"], "far": round(math.radians(doors["hatch"]["far"]), 6)}
+    mirrors = {s: {"parts": [uid[n]], "at": at[n], "on": uid[doors[n]["on"]]} for s, n in (("L", "mirror_l"), ("R", "mirror_r")) if n in uid}
+    return {**out, **({"mirrors": mirrors} if mirrors else {})}
+
+
+def _trailer_rig(out, sp, meta, uid) -> None:
+    """What a trailer has more (task 0884c): the line it turns about, its drawbar's turning front, its landing legs."""
+    from ..core import vehicle_combos
+    d = SP.design_of(sp)
+    lay = d.frame.layout(sp) if d is not None and d.frame is not None and hasattr(d.frame.layout(sp), "drive") else None
+    if lay is None:
+        return
+    q = vehicle_combos.trailer(lay.drive())
+    base = out["hitch"]["at"][0] - (q.bar if q.kind == "drawbar" else 0.0)      # x of the drive's zero
+    if q.steering is not None:
+        out["max_steer"] = max(a.steer for a in q.axles)
+        out["turns_about"] = round(base + vehicle_combos.line_of(q), 5)
+    pivots, doors, now = meta["pivots"], meta["doors"], SP.get(sp["kind"]).pose(sp)
+    if "dolly" in uid:
+        n = len(meta["axles"]) - len(q.axles)
+        out["dolly"] = {"parts": [uid["dolly"]], "at": [round(base, 5), 0.0, 0.0], "axles": list(range(n)), "most": q.fold}
+        for a in out["axles"][:n]:
+            a["steered"] = False
+    if "legs" in uid and doors.get("legs", {}).get("how") == "slide":
+        out["legs"] = {"parts": [uid["legs"]], "at": list(pivots["legs"]), "way": list(doors["legs"]["far"]), "now": float(now.get("legs", 0.0))}
 
 
 # ---------------------------------------------------------------------------

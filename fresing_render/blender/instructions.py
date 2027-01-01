@@ -205,6 +205,7 @@ class Picture:
         self.cam = None
         self._hide: dict = {}
         self._basis: dict = {}
+        self._items = None
 
     def __enter__(self):
         sc, rd = self.scene, self.rd
@@ -247,23 +248,26 @@ class Picture:
 
     def place(self, state: dict) -> list:
         """Every piece as ``state`` says ({piece uid: placed | new | hidden}); returns the objects drawn."""
+        from . import xview_places
         rd = self.rd
         drawn = []
+        shares: dict = {}
         for puid, objs in rd.objects.items():
             word = state.get(puid, "placed")
             share = _share(rd, puid, rd.members[puid][0]) if word == "new" and rd.members.get(puid) else 0.0
             for mu in rd.members.get(puid, ()):
-                ob = rd.mdl.by_uid.get(mu)
-                off = rd.plan.get(mu)
-                if ob is None or off is None:
-                    continue
-                if ob.name not in self._basis:
-                    self._basis[ob.name] = ob.matrix_basis.copy()
-                xviews._set_basis(ob, xviews.placed(ob, off[0], share, rd.spins.get(mu)))
+                shares[mu] = share
             for ob in objs:
                 self._set_hide(ob, word == "hidden" or self._hide.get(ob.name, False))
                 if word != "hidden" and ob.type == "MESH" and not self._hide.get(ob.name, False):
                     drawn.append(ob)
+        # task 1000a: as the window and the film place them (a part a joint carries too)
+        if self._items is None:
+            self._items = xview_places.items(rd.mdl, rd.view.kind, rd.plan, rd.spins, xviews._natural)
+        for it in self._items:
+            if it.ob.name not in self._basis:
+                self._basis[it.ob.name] = it.ob.matrix_basis.copy()
+            xviews._set_basis(it.ob, it.at(lambda uid: shares.get(uid, 0.0)), it.piece)
         bpy.context.view_layer.update()
         return drawn
 
@@ -300,6 +304,8 @@ class Picture:
                 xviews._S[k].update(v)
             else:
                 xviews._S[k] = v
+        for it in self._items or ():
+            xviews.hold(it.ob)
         bpy.context.view_layer.update()
         return False
 
@@ -407,14 +413,14 @@ def _setup(scene, quality: str, size: tuple) -> None:
     from . import soil                               # task 0861b: the live ground at the frame shown
     soil.sync_for_render(scene)
     section.sync_for_render(scene)
-    from . import moving_water                       # task 0862b: the water at this frame worked out to the end
-    moving_water.sync(scene)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
     from . import rails                              # task 0904b: the stones of railway tracks near the camera
     rails.sync_for_render(scene)
     from . import shore_maps                         # task 0842b: the waves on the terrain's own coast
     shore_maps.sync_for_render(scene)
+    from . import moving_water                       # task 0862b: the water at this frame worked out to the end
+    moving_water.sync(scene)
     im = r.image_settings
     try:
         im.media_type = "IMAGE"
@@ -516,7 +522,8 @@ def run(scene, opts: dict, out_dir: str, progress=None, should_stop=None):
     total = len(steps) + 1
     files = []
     _setup(scene, quality, picture_size(1, quality, scale))
-    with Picture(scene, rd, cam_src if cam_src is not None and cam_src.type == "CAMERA" else None) as pic:
+    from . import close_up                       # task 0918: what stands close to each picture's camera
+    with Picture(scene, rd, cam_src if cam_src is not None and cam_src.type == "CAMERA" else None) as pic, close_up.swept():
         for k in range(0, len(steps) + 1):
             if should_stop is not None and should_stop():
                 from . import queue
@@ -531,6 +538,7 @@ def run(scene, opts: dict, out_dir: str, progress=None, should_stop=None):
             bpy.context.view_layer.update()
             name = "assembly.png" if k == 0 else f"step {k:02d}.png"
             path = os.path.join(folder, name)
+            close_up.still(scene)
             got = _render(scene, path)
             files.append(path)
             if k == 0:
@@ -540,6 +548,8 @@ def run(scene, opts: dict, out_dir: str, progress=None, should_stop=None):
                 if opts.get("balloons", True):
                     info.balloons[k] = balloons(scene, pic.cam, pic, steps[k - 1], items)
             yield k + 1, total
+    from . import round_edges
+    round_edges.off()                                # task 0855b: only in the pictures
     progress(96.0, "Writing the PDF")
     pdf_path = os.path.join(out_dir, stem + ".pdf")
     try:

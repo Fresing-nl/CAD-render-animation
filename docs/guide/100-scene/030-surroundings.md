@@ -3,13 +3,15 @@
 
 The 3D view sees as far as the scene reaches (the sea, the wind park), so nothing far away is cut off.
 
-**Background** says where the machine stands. The list has five groups:
+In **5 Scene & Render**, find **Background & surroundings**. Click a picture in the row to use it or **More…**
+to browse the library. To find the **360° photo** option in **Background & surroundings**, open the **Background**
+list and look under **Photo**. The list has five groups:
 
 - **Studio**: **Solid colour**, **None (transparent)** (a PNG for slides) or **Sky** (daylight with
   sun).
 - **Photo**: **360° photo** – a photo all around the machine that is both background and light.
   With **Stand on its ground** ticked, the photo's floor lies flat under the machine and catches its
-  shadow, so the machine stands in the photo. **Photo taken at** is the height the photo was taken
+  shadow, so the machine stands in the photo. With that box ticked, **Photo taken at** is the height the photo was taken
   from (most: 1.5–2 m): change it until the machine has the right size against the photo's floor.
   The small icon next to **Photo** picks a photo from your Backgrounds folders ([Locations](#locations)); **How to get free 360°
   photos** opens a list of good free photos (harbours, workshops, halls) and how to add them. When the Fresing
@@ -183,7 +185,8 @@ Overcast), **Sun height** and **Turn sun** are under **Light**, as on the sea.
 
 - **Move the crane:** top bar, **Lead motions ▾** → **Lift and move**: the hook goes from inside the open door to over the
   machine. It starts at 0 %. Its three joints are in **4 Motion → Joints**.
-- **Look in from outside:** a camera outside the hall sees the machine through a round opening in the wall.
+- **Look in from outside:** a camera outside the hall sees a cut model: the walls on its side are left out, from above the
+  roof too. The light stays that of the closed hall; inside, nothing is left out.
 - **Change it:** it is a workshop of the [Surroundings maker](#surroundings-maker) – open **Fresing → Surroundings maker…** and
   change walls, doors, looks or the crane. From then on it is yours: it stays when you pick another background, and
   **Fit surroundings to the model** leaves it as it is.
@@ -397,6 +400,19 @@ far away still shows the waves at the hull. The far sea bends down with the eart
 a camera high up (a helicopter view at 150–250 m), so the horizon is a clean line where sea meets sky from any camera
 height – no grey band. This needs nothing from you and changes nothing in the project. In the 3D view without a scene camera the
 sea stays round the machine as before.
+
+<a id="sea-edge"></a>
+**Wet edges and foam.** A quay wall, a pile, a ship's hull or a machine's legs in the sea look wet: a shining film where
+the water just was, a darker band up to the highest wave of the last minute, and runs and drips under the edges. It follows
+the waves you see and dries slowly. In front of a long wall the waves reach higher. Round everything that goes down through
+the surface lies a torn lace of white foam, more of it in rougher weather and on the side the waves come from; a thin pile or
+a thing that only touches the water gets none. Patches of it let go, drift off and break up, and the white caps near the
+camera are torn foam too. A part that is lowered into the sea and lifted out again comes up dripping:
+press **Build & play** for that. When you move a prop by hand, the foam and wet band follow it.
+You can jump straight to any frame of a keyed move or a step. There is no need to fit the surroundings again.
+
+It is on when you pick a sea. Untick **Wet edges and foam** for the plain edge; a project made before this keeps its picture
+until you tick it. It works on every look and needs **Detailed** and waves.
 
 <a id="sea-presets"></a>
 **Sea presets.** At the bottom of More: **Save as my preset…** keeps this sea – its type and every number – as a small

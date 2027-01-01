@@ -1269,9 +1269,15 @@ def test_app_4_steps_are_the_pick_and_the_end_of_each_step(app, checked):
     sc = app["scene"]
     st, words = PL.steps(sc)
     a, exp = _expected_steps(sc, LP, animation)
+    # task 0852m: taking the load and setting it down are on the sheet already, as Pick and as the end of Lower
+    assert [lab for lab, _e in exp][0] == "Take the load" and [lab for lab, _e in exp][-1] == "Set down"
+    exp = exp[1:-1]
     assert len(exp) >= 2
     assert len(st) == 1 + len(exp), ([s.title for s in st], exp)
-    assert st[0].title == "Pick" and st[0].frame == pytest.approx(sc.frame_start)
+    # task 0962: the pick is the frame the load comes off the ground, not the animation's first frame
+    from fresing_render.blender import lifting_landing
+    assert st[0].title == "Pick" and st[0].frame == pytest.approx(lifting_landing.span(sc, BL.active_crane(sc))[0])
+    assert st[0].frame > sc.frame_start
     for s in st[1:]:
         assert not re.search(r"\d+\s*/\s*\d+$", s.title), s.title
     titles = [s.title.lower() for s in st[1:]]
@@ -1309,8 +1315,11 @@ def test_app_5_each_steps_numbers_are_the_apps_own_readout(app, checked):
     rig = BL.rig_of(c)
     at, _k, _r = LP.reader(sc, c)
     st, _w = PL.steps(sc)
-    ck = LP.checks(sc, c, ld, clearance=False)
+    # Read the app at the pictured moment. At frame one the bed can still carry the load.
+    here, sub = sc.frame_current, sc.frame_subframe
     for s in st:
+        sc.frame_set(int(s.frame), subframe=s.frame % 1)
+        ck = LP.checks(sc, c, ld, clearance=False)
         vals = at(s.frame)
         r, z = rig.radius_height(vals)
         m = LD.measures(s)
@@ -1327,6 +1336,7 @@ def test_app_5_each_steps_numbers_are_the_apps_own_readout(app, checked):
             assert p["force_kN"] * 1000.0 == pytest.approx(fp[p["name"]].force, rel=1e-6, abs=1.0), (s.title, p["name"])
             if fp[p["name"]].pressure is not None:
                 assert p["pressure_kPa"] * 1000.0 == pytest.approx(fp[p["name"]].pressure, rel=1e-6)
+    sc.frame_set(here, subframe=sub)
 
 
 def test_app_6_drawings_of_each_step(app, checked):

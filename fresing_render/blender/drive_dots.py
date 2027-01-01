@@ -17,6 +17,7 @@ import numpy as np
 from ..core import drive as D
 from ..core import drive_edit as E
 from ..core import drive_take
+from ..core import manoeuvres as M
 from . import drive as DR
 from . import drive_view as V
 from . import hover
@@ -62,6 +63,15 @@ def make_line(scene, item, drive: D.Drive, surface, most: int = FINE, track=None
         place.append(np.asarray(cv.s_to_at(s), float))
         dirs.append(np.asarray(cv.heading(s), float) + (math.pi if p.reverse else 0.0))
         piece.append(np.full(len(s), i))
+    for i, a in _own(item, drive, model):                          # task 0843c: from where she lies to her bow, for the dot of a turn or a wait
+        if way:
+            breaks.append(sum(len(w) for w in way))
+        way.append(a)
+        s = np.linspace(0.0, math.dist(a[0], a[-1]), len(a))
+        ss.append(s)
+        place.append(s / max(s[-1], 1e-9))
+        dirs.append(np.full(len(a), math.atan2(a[-1][1] - a[0][1], a[-1][0] - a[0][0])))
+        piece.append(np.full(len(a), i))
     xy = np.vstack(way) if way else np.zeros((0, 2))
     m = DR.measured(item)
     if not len(xy):
@@ -79,6 +89,21 @@ def make_line(scene, item, drive: D.Drive, surface, most: int = FINE, track=None
     if track is not None:
         _real(ln, drive, item, model, track)
     return ln
+
+
+def _own(item, drive: D.Drive, model) -> list:
+    """[(piece, points from where she lies to her bow)] of the turns on the spot and the waits no path point stands for."""
+    own = [i for i, p in enumerate(drive.pieces) if p.kind == "spin"] + E.own_waits(drive)
+    if not own:
+        return []
+    ahead = 0.5 * DR.measured(item)["size"][0]
+    at = M.places(drive, model)
+    out = []
+    for i in own:
+        x, y, h = at[i][1]
+        k = np.linspace(0.0, ahead * (1.0 if drive.pieces[i].kind == "spin" else 0.5), 9)
+        out.append((i, np.c_[x + k * math.cos(h), y + k * math.sin(h)]))
+    return out
 
 
 def row_of(ln: DriveLine, i: int, at: float) -> float:
@@ -103,7 +128,17 @@ def _dots(ln: DriveLine, drive: D.Drive, item) -> list:
     unit = DR.unit_of(item)
     out: list = []
     n = 0
+    alone = set(E.own_waits(drive))
     for i, p in enumerate(drive.pieces):
+        if p.kind == "spin" or i in alone:
+            row = row_of(ln, i, 1.0)
+            if p.kind == "spin":
+                a = math.degrees(E.turned_by(p))
+                out.append(V.Dot(("turn", i, 0), "heading", V.place_at(ln.way, row), row, f"turns {a:+.0f}°",
+                                 f"Turns {abs(a):.0f}° to the {'left' if a >= 0 else 'right'} on the spot"))
+            else:
+                out.append(V.Dot(("stand", i, 0), "stop", V.place_at(ln.way, row), row, f"stands {p.seconds:.3g} s",
+                                 f"Holds her place for {p.seconds:.3g} s"))
         if p.kind != "drive":
             continue
         for j in range(len(p.points)):
@@ -116,7 +151,7 @@ def _dots(ln: DriveLine, drive: D.Drive, item) -> list:
             middle = wait is not None and 0 < j == len(p.points) - 1 and E._next_drive(drive, i) is not None
             stop = bool(wait) or middle
             row = row_of(ln, i, float(j))
-            label = f"stands {wait:.3g} s" if wait else "stops" if middle else ""
+            label = f"stands {wait:.3g} s" if wait and wait >= 0.1 else "stops" if middle else ""      # (a driven way stands for one row)
             out.append(V.Dot(("point", i, j), "stop" if stop else "point", V.place_at(ln.way, row), row, label,
                              f"Point {n}" + (f", it {label}" if label else "")))
         for kind in ("speed", "heading"):
@@ -176,11 +211,15 @@ class DriveWork(V.Work):
             self.below = DR._ground(self.scene)
         return self.below
 
+    def _below(self, drive):
+        """The ground for a plan; a vessel's sea needs none (task 0843b)."""
+        return None if drive.kind in DR.SURFACES else self._ground()
+
     def _is(self, drive: D.Drive, dot_id=None):
         """The copy is ``drive`` now: checked, its line drawn at once, its real way in the moments after (``rest``)."""
         item = self.item
         D.check(drive, DR.model_of(item, drive))
-        ln = make_line(self.scene, item, drive, DR.surface_of(self.scene, item, self._ground(), drive), COARSE)
+        ln = make_line(self.scene, item, drive, DR.surface_of(self.scene, item, self._below(drive), drive), COARSE)
         ln.foot = self.line.foot
         self.drive, self.line = drive, ln
         self.job = None
@@ -195,7 +234,7 @@ class DriveWork(V.Work):
         item = self.item
         try:
             if self.job is None:
-                self.job = DR.planner(self.scene, item, 25.0, self.drive, self._ground())
+                self.job = DR.planner(self.scene, item, 25.0, self.drive, self._below(self.drive))
             if self.job.step(budget):
                 self.wants = False
                 _real(self.line, self.drive, item, DR.model_of(item, self.drive), self.job.track)
@@ -207,7 +246,7 @@ class DriveWork(V.Work):
     def ground(self, origin, direction):
         item = self.item
         z = None
-        if item.ride != DR.LEVEL:
+        if item.ride != DR.LEVEL and self.drive.kind not in DR.CARRIED:
             z = self._ground().ray(origin, direction)
         if z is None:
             z = float(self.line.way[0, 2]) if len(self.line.way) else 0.0
@@ -221,7 +260,16 @@ class DriveWork(V.Work):
 
     # ---- the edits ----
     def move(self, dot, at):
-        _what, i, j = dot.id
+        what, i, j = dot.id
+        if what == "stand":
+            raise ValueError("She lies here: draw a path to have her go somewhere else.")
+        if what == "turn":                                         # her bow follows the mouse
+            x, y, h = M.places(self.drive, DR.model_of(self.item, self.drive))[i][0]
+            to = math.atan2(at[1] - y, at[0] - x)
+            was = E.turned_by(self.drive.pieces[i])
+            a = D.nearest_turn(to, h + was) - h
+            self.name = "Change a turn"
+            return self._is(E.set_own(self.drive, i, math.radians(round(math.degrees(a)))), dot.id)
         d = D.move_point(self.drive, i, j, at[:2])
         d.extra = dict(d.extra)
         first = next(k for k, p in enumerate(d.pieces) if p.kind == "drive")
@@ -232,6 +280,8 @@ class DriveWork(V.Work):
 
     def slide(self, dot, row):
         what, i, k = dot.id
+        if what in DR.OWN_DOTS:
+            return dot
         to, at = at_of(self.line, row)
         p = self.drive.pieces[i]
         at = at if to == i else 0.0 if to < i else float(p.last)
@@ -247,6 +297,15 @@ class DriveWork(V.Work):
             d, i, k = E.stop_at(self.drive, i, k, max(round((was or 0.0) + notches * step, 1), 0.0))
             self.name = "Change how long it stands"
             return self._is(d, ("point", i, k))
+        if what in DR.OWN_DOTS:
+            p = self.drive.pieces[i]
+            if what == "stand":
+                v = max(round(p.seconds + notches * (0.1 if fine else 1.0), 1), 0.0)
+            else:
+                v = round(math.degrees(E.turned_by(p)) + notches * (1.0 if fine else 5.0), 1)
+                v = math.radians(v if abs(v) >= 1.0 else math.copysign(5.0, notches))      # (past 0 it turns the other way)
+            self.name = "Change how long it stands" if what == "stand" else "Change a turn"
+            return self._is(E.set_own(self.drive, i, v), dot.id)
         at, v = getattr(self.drive.pieces[i], DR.KEYS[what])[k]
         if what == "speed":
             one = DR.unit_of(self.item)[0]
@@ -289,6 +348,10 @@ class DriveWork(V.Work):
     def delete(self, dot):
         what, i, k = dot.id
         d = self.drive
+        if what in DR.OWN_DOTS:
+            self._is(E.drop_own(d, i))
+            self.name = "Delete a turn" if what == "turn" else "Delete a wait"
+            return
         if what != "point":
             self._is(E.delete_key(d, i, DR.KEYS[what], k))
             self.name = f"Delete a {what} dot"
@@ -376,11 +439,12 @@ def _again():
 class Drives(V.Source):
     def shown(self, context) -> list:
         it = current(context)
-        if it is None:
+        from . import cable_run
+        if it is None or cable_run.owns(it):                       # (the cable run draws its own line)
             return []
         scene = context.scene
         every = DR.items(scene) if _panel_open() else (it,)
-        return [ln for ln in (line_of(scene, q, q == it) for q in every) if ln is not None]
+        return [ln for ln in (line_of(scene, q, q == it) for q in every if not cable_run.owns(q)) if ln is not None]
 
     def _item(self, context, line):
         it = DR.get(context.scene, line.key.partition(":")[2])
@@ -436,14 +500,17 @@ class Drives(V.Source):
             return out
         out.append({None: "Press for a new point · right click: stop here, speed",
                     "point": "Drag it · X deletes it · right click: stop here",
-                    "stop": "Drag it · wheel: how long it stands · X deletes it"}
-                   .get(dot.kind if dot is not None else None, "Drag it along the line · wheel changes it · X deletes it"))
+                    "stop": "Drag it · wheel: how long it stands · X deletes it",
+                    "turn": "Drag her bow round · wheel changes it · X deletes it", "stand": "Wheel: how long she holds it · X deletes it"}
+                   .get((dot.id[0] if dot.id[0] in DR.OWN_DOTS else dot.kind) if dot is not None else None, "Drag it along the line · wheel changes it · X deletes it"))
         return out
 
     def menu(self, layout, context, line, dot, row):
         def do(what, text, icon):
             layout.operator("fresing.drive_here", text=text, icon=icon).what = what
-        if dot is None or dot.id[0] == "point":
+        i = dot.id[1] if dot is not None else at_of(line, row)[0]
+        P = DR.read(self._item(context, line)).pieces
+        if i < len(P) and P[i].kind == "drive" and (dot is None or dot.id[0] == "point"):
             do("STOP", "Stop here", "PAUSE") if dot is None or dot.kind != "stop" else do("GO", "Go on without a stop", "PLAY")
             do("SPEED", "Speed dot here", "DRIVER_DISTANCE")
             if DR.slides(self._item(context, line)):

@@ -11,15 +11,17 @@ How to go from drawings to a cab: ``tasks/0883/CAB-WAY.md``.
 """
 from __future__ import annotations
 
+import contextlib
 import importlib
 import math
 import pkgutil
+import threading
 from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from . import cabs as _cabs
-from .kit import (FRONT, LEVEL, SIDE, TOP, Door, Part, Skin, add_lips, auto_smooth, bar, both, box_cage, circle, cross, cutter, loops, m3, part, plate, prism, rbox, rect, rect_sd,
+from . import cab_room, cabs as _cabs
+from .kit import (FRONT, LEVEL, SIDE, TOP, Door, Part, Skin, add_lips, auto_smooth, bar, both, box_cage, circle, cross, cutter, loops, m3, part, plate, prism, rbox, rect, rect_sd, together, true_sides,
                   revolve, rounded, smooth, smoothstep, solid, tris, tube, vertex_normals, weld)
 from .parts import (Lamp, both_sides, bowl, dress, fr_badge, front_line, inset_loop, lamp_box, lamp_over, light_bar, linings, number_plate, on_line, opened, resample, round_lamp,
                     seat, side_line, split_doors, steering, tagged)
@@ -362,7 +364,112 @@ def onto(body, V, steps=4):
     return V
 
 
+JOINTS = None                                                                        # a list while a test looks for light through them: (name, points of an edge, normals, radius)
+GLASS = ("pane", "frit", "clear", "smoke", "screen")                                    # looked through: they stay one sheet
+
+
+def _under(V, T, N, off, rounds=30):
+    """The sheet ``off`` behind another one. Over a sharp crest it lies less deep: it would fold over itself there."""
+    d, out = np.full(len(V), float(off)), np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    for _ in range(rounds):
+        W = V - N * d[:, None]
+        bad = np.einsum("ij,ij->i", np.cross(W[T[:, 1]] - W[T[:, 0]], W[T[:, 2]] - W[T[:, 0]]), out) <= 0
+        if not bad.any():
+            break
+        d[np.unique(T[bad])] *= .7
+        for _k in range(2):                                                          # and its neighbours a little: no steps
+            low = d[T].mean(1)
+            for c in range(3):
+                np.minimum.at(d, T[:, c], low * 1.15)
+    return W
+
+
+def double(p, V0, T0, N0, r, depth, steps, share=.6, steel=.0015):
+    """The other side of a panel (level "Full"): ``add_lips`` has rolled its edge down by ``r + depth``; the fold comes back up inside it, and the inner sheet closes
+    it, ``share`` of that behind the outer one. ``V0, T0, N0`` = the sheet as it was before."""
+    off, n, at = share * (r + depth), len(p.V), len(V0)
+    V, T, N = [p.V, _under(V0, T0, N0, off)], [p.T, T0[:, ::-1] + n], [p.N, -N0]
+    m = n + len(V0)
+    for ring in loops(T0):
+        k, ring = len(ring), np.asarray(ring)
+        low = np.arange(at + steps * k, at + (steps + 1) * k)                         # the lip's last row, in the border's order
+        at += (steps + 1) * k
+        a = p.V[low] - p.N[low] * steel
+        V += [p.V[low], a, a, a + N0[ring] * (r + depth - off)]                       # the fold's edge, and its way up on the inside
+        N += [-N0[ring], -N0[ring], -p.N[low], -p.N[low]]
+        i = np.arange(k)
+        j = (i + 1) % k
+        for x, y in ((m, m + k), (m + 2 * k, m + 3 * k)):
+            T += [np.stack([x + j, x + i, y + i], 1), np.stack([x + j, y + i, y + j], 1)]
+        q, u = m + 3 * k + i, m + 3 * k + j
+        T += [np.stack([u, q, n + ring[i]], 1), np.stack([u, n + ring[i], n + ring[j]], 1)]
+        m += 4 * k
+    p.V, p.T, p.N = np.concatenate(V), np.concatenate(T), np.concatenate(N)
+
+
+@dataclass
+class Panel:
+    """One panel of a cab at "Full", as it comes off (task 1017a; for ``tasks/1017`` g and for exploded views)."""
+    name: str                                                                        # "CAB DOOR LEFT", "HATCH"; no two of a cab have the same
+    part: Part
+    node: str                                                                        # what it moves with
+    zero: tuple                                                                      # its hinge, else the middle of it
+
+
+def panels(parts, doors=None, hatch=()) -> list:
+    """The skin of a cab at "Full" as single panels: every closed piece by itself, with a name of its own and its zero. ``doors`` and
+    ``hatch`` = the model's: their hinges."""
+    got = []
+    for p in parts:
+        if not p.panel:
+            continue
+        key = np.unique(np.round(p.V / 2e-5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
+        of = together(int(key.max()) + 1, key[p.T])
+        for k in np.unique(of):
+            used, f = np.unique(p.T[of == k], return_inverse=True)
+            got.append(replace(p, V=p.V[used], T=f.reshape(-1, 3), N=p.N[used], uv=None))
+    out, seen = [], {}
+    for q in got:
+        lo, hi = q.V.min(0), q.V.max(0)
+        side = (" REAR" if q.node in ("door_rl", "door_rr") else "") + (" LEFT" if lo[1] > -.05 else " RIGHT" if hi[1] < .05 else "")
+        seen.setdefault((q.name + side, q.node), []).append(q)
+    for (name, node), qs in seen.items():
+        for i, q in enumerate(sorted(qs, key=lambda q: tuple(-q.V.mean(0)))):
+            d = (doors or {}).get(node)
+            zero = tuple(d.pivot) if d is not None else tuple(hatch[0]) if hatch and name.startswith("HATCH") else tuple(round(float(x), 3) for x in (q.V.min(0) + q.V.max(0)) / 2)
+            out.append(Panel(f"{name} {i + 1}" if len(qs) > 1 else name, q, node, zero))
+    return out
+
+
+def two_sided(p, thick=.0015):
+    """An open sheet with its other side and its edges (level "Full"); what is closed already stays as it is."""
+    V, T = weld(p.V, p.T)
+    rings = loops(T)
+    if not rings:
+        return p
+    rings = loops(p.T)
+    n, k0 = len(p.V), 2 * len(p.V)
+    back = p.V - p.N * thick
+    Vs, Ts, Ns = [p.V, back], [p.T, p.T[:, ::-1] + n], [p.N, -p.N]
+    for ring in rings:
+        ring, k = np.asarray(ring), len(ring)
+        a, b = p.V[ring], back[ring]
+        out = np.cross(np.roll(a, -1, 0) - np.roll(a, 1, 0), p.N[ring])
+        out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+        i = np.arange(k)
+        j = (i + 1) % k
+        Vs += [a, b]
+        Ns += [out, out]
+        Ts += [np.stack([k0 + j, k0 + i, k0 + k + i], 1), np.stack([k0 + j, k0 + k + i, k0 + k + j], 1)]
+        k0 += 2 * k
+    more = np.concatenate([p.uv, p.uv, np.zeros((k0 - 2 * n, 2))]) if p.uv is not None else None
+    q = replace(p, V=np.concatenate(Vs), T=np.concatenate(Ts), N=np.concatenate(Ns), uv=more)
+    q.even = True
+    return q
+
+
 class TrueSkin(Skin):
+    double = False                                                                    # at "Full": every panel has its inner sheet and its folded edge
     """A skin that knows its body: every point lies on the true surface and has its true normal, however few points there are."""
     def __init__(self, body, *a, even=0.0, rim=2, whole=False, **kw):
         self.body, self.even, self.rim, self.whole = body, even, rim, whole
@@ -409,7 +516,13 @@ class TrueSkin(Skin):
                 out.V, out.T, out.N = evened(out.V, out.T, out.N, true, self.even)
         out.V = out.V + out.N * up
         if lip and self.lips:
+            was = out.V, out.T, out.N
+            if JOINTS is not None:
+                JOINTS.extend((name, out.V[q], out.N[q], r) for q in loops(out.T))
             add_lips(out, r, depth, self.rim)
+            if self.double and mat not in GLASS:
+                double(out, *was, r, depth, self.rim)
+                out.panel = True
         out.even = bool(self.even)                                                    # (thinned already, as the surface wants it)
         out.skin = (id(self), lift) if self.whole else None                           # what is one sheet with its neighbours: thinned together (``far_off``)
         return out
@@ -454,6 +567,8 @@ def pressing(fields=(), lines=(), bumps=()):
 
 class Shell:
     """One body as a skin. For traffic it is cut without joints, whole, and thinned at the end (``far_off``)."""
+    ahead = 3.0                         # where the search for the front face starts, metres before x = 0: a train's cab is longer than a lorry's
+
     def __init__(self, cab, body: Body, height=None, scores=(), keep=.74, step=.085, fixed=False, tol=.0005):
         near = not cab.away
         V, F = body.cage(step, 7 if body.block else 5)
@@ -461,6 +576,7 @@ class Shell:
         V, fine = onto(body, V), cab.close and body.block
         self.S = TrueSkin(body, V, F, solid=0, master=0, even=.0075 if cab.close else .036 if near else 0, rim=2 if cab.close else 1, tol=(.0003 if fine else tol) if cab.close else .0015, height=height, scores=scores, whole=not near,
                       keep=.55 * keep if cab.close else .27 * keep if near else 1.0, lips=near)
+        self.S.double = cab.full
         if body.block:                                                                # a piece before the cab: its back is never seen, and is where the next piece is
             whole, self.S.surface = self.S.surface, lambda M: _outside(*whole(M))
         self.fixed = fixed                                                            # stays on the frame when the cab moves
@@ -515,6 +631,9 @@ class Shell:
         n = len(P)
         i = np.arange(n - 1)
         T = np.concatenate([np.stack([i, i + 1, i + 1 + n], 1), np.stack([i, i + 1 + n, i + n], 1)])
+        if self.cab.full:                                                            # its other side comes with a thickness (``two_sided``)
+            self.out.append(part(name, mat, V, T, 40, node))
+            return
         self.out.append(part(name, mat, np.concatenate([V, V]), np.concatenate([T, T[:, ::-1] + len(V)]), 40, node))
 
     def backing(self, off=.05, mat="dark", keep=None):
@@ -527,7 +646,7 @@ class Shell:
         for w in self.holes:
             M = M - w
         V, T = C.surface(M ^ keep(0) if keep else M)
-        if self.B.block:
+        if self.B.block and not self.cab.full:                                       # ("Full": closed below and behind too, or one looks out under it)
             V, T = _outside(V, T)
         N = self.S.normals(V)
         self.out.append(Part("JOINT BACK", mat, V - N * off, T, N))
@@ -599,7 +718,7 @@ class Shell:
         """An outline as points on the skin and their normals (the left side when there are two)."""
         o = resample(outline, n if self.near else 28)
         if look in ("front", "pair"):
-            return front_line(self.S, o)
+            return front_line(self.S, o, self.ahead)
         if look == "back":
             return on_line(self.S, [(-9.0, y, z) for y, z in o], (1, 0, 0), 0)
         if look == "roof":
@@ -617,7 +736,7 @@ class Shell:
 
     # -- things laid on the skin
     def on_front(self, yz):
-        return front_line(self.S, yz)
+        return front_line(self.S, yz, self.ahead)
 
     def on_side(self, xz):
         return side_line(self.S, xz)
@@ -625,7 +744,8 @@ class Shell:
     def strip(self, name, mat, line, section, look="front", lift=0.0, two=False, angle=30):
         """A moulding along a line on the front (y, z) or the side (x, z); ``section`` = (out, across)."""
         line = [tuple(p) for p in line]
-        P, N = (front_line if look == "front" else side_line)(self.S, line if self.near else line[::max(1, len(line) // 4)])
+        line = line if self.near else line[::max(1, len(line) // 4)]
+        P, N = front_line(self.S, line, self.ahead) if look == "front" else side_line(self.S, line)
         p = bar(name, mat, P + N * lift, section, N, angle=angle)
         self.out += [p, p.mirrored()] if two or look == "side" else [p]
         return p
@@ -764,7 +884,7 @@ class Shell:
             L.append(dress(self.S, "DOOR HANDLE LOCK", "steel", P[0] - N[0] * .020, N[0], (.022, .022, .020), .008))
         self.cab.pair(L)
 
-    def flare(self, over, half=1.0, w=.085, out=.030, mat="black", to=-.62):
+    def flare(self, over, half=1.0, w=.085, out=.030, mat="black", to=-.62, lip=.030):
         """The wheel arch as a piece on top: a moulding with a body of its own along the line ``over`` (x, z), thick at the wheel and thin at the door."""
         a = np.asarray(over, float)[::1 if self.near else 4]
         a = a[a[:, 0] > to]
@@ -776,7 +896,7 @@ class Shell:
         t = np.gradient(P, axis=0)
         side = np.cross(N, t)
         sign = 1.0 if np.einsum("ij,ij->i", side[:, [0, 2]], a - c).mean() > 0 else -1.0
-        sec = [(-.060, -.030), (out - .012, -.030), (out, -.018), (out * .92, .010), (out * .55, w * .62), (.006, w), (-.006, w)]
+        sec = [(-.060, -lip), (out - .012, -lip), (out, .012 - lip), (out * .92, .010), (out * .55, w * .62), (.006, w), (-.006, w)]
         p = bar("ARCH FLARE", mat, P, [(q, sign * v) for q, v in sec], N, angle=28)
         self.out += [p, p.mirrored()]
 
@@ -1038,29 +1158,32 @@ def cabs() -> dict:
     return out
 
 
+FULL = "full"
 LEVELS = ("close", "near", "light", "distant")                                         # 1 – 5 m, 5 – 25, 25 – 70, 70 – 250 (task 0885's table)
 CLOSE, NEAR, LIGHT, DISTANT = 120000, 25000, 6500, 900                                # the most triangles of a cab at each
 
 
-def cab(kind: str, size: str = "", level: str = "near", **choices) -> CabModel:
-    """One cab at one level: ``close`` (1 – 5 m), ``near`` (5 – 25 m, the same drawing thinned), ``light`` (25 – 120 m); ``size`` = one of its
-    ``sizes``, else its first."""
+def cab(kind: str, size: str = "", level: str = "near", drive: str = "left", **choices) -> CabModel:
+    """One cab at one level: ``full`` (both sides of every sheet, nothing thinned), ``close`` (1 – 5 m), ``near`` (5 – 25 m, the same drawing thinned), ``light``
+    (25 – 120 m); ``size`` = one of its ``sizes``, else its first; ``drive`` = the side the driver sits on."""
     from .kit import at_level, thinned
-    if level not in LEVELS:
-        raise ValueError(f"no level '{level}': one of {', '.join(LEVELS)}")
+    if level not in (FULL, *LEVELS):
+        raise ValueError(f"no level '{level}': one of {', '.join((FULL, *LEVELS))}")
     c = cabs()[kind]
     size = size or c.sizes[0].id
     if size not in [s.id for s in c.sizes]:
         raise ValueError(f"{c.title} has no size '{size}': one of {', '.join(s.id for s in c.sizes)}")
-    with at_level("near"):                          # the kit's simple shapes know these two
+    with at_level("near"), driven_from(drive):      # the kit's simple shapes know these two
         m = c.make(size, level, **choices)
-    if level == "close":                                                              # what one only sees dark, through a gap or a pane, needs no fine skin
+    if level == FULL:
+        m.cab, m.fixed, m.ties = ([p if p.mat in GLASS or p.lamp else true_sides(two_sided(p)) for p in q] for q in (m.cab, m.fixed, m.ties))
+    elif level == "close":                                                              # what one only sees dark, through a gap or a pane, needs no fine skin
         m.cab, m.fixed = ([thinned(p, .35) if p.name in BEHIND and len(p.T) > 200 else p for p in q] for q in (m.cab, m.fixed))
     else:
         n, k = len(m.cab), len(m.cab) + len(m.fixed)
         tag = {id(p): 0 if i < n else 1 if i < k else 2 for i, p in enumerate(m.parts)}
         if level == "near":
-            got = fewer(m.parts, NEAR, tag)
+            got = fewer(m.parts, NEAR, tag, flare=.3 if kind == "town" else .6)
         else:
             got, m.off = far_off(m.parts, level, tag)
         m.cab, m.fixed, m.ties = ([p for p, t in got if t == q] for q in (0, 1, 2))
@@ -1070,7 +1193,15 @@ def cab(kind: str, size: str = "", level: str = "near", **choices) -> CabModel:
 def as_module(kind: str, v, size: str = "", **more):
     """The cab as the frame of a truck wants it (``tasks/0883/TRUCK-API.md``): ``make(v)`` of a file in ``cabs/`` -> kit.Model."""
     from .kit import Model
-    c = cab(kind, size or v.cab_size, v.level, split=v.split, open_doors=("door_fl",) if v.doors == "driver" else (), **more)
+    drive = v._got.get("drive", "left")                                               # (only a truck driven from the right says it: ``truck_space.cab_values``)
+    if v.level == "room":                                                             # ``cab_room.room_of`` measures it: only notes come back
+        with driven_from(drive):
+            return cabs()[kind].make(size or v.cab_size, "room", **more)
+    c = cab(kind, size or v.cab_size, v.level, drive, split=v.split, open_doors=("door_fl" if drive == "left" else "door_fr",) if v.doors == "driver" else (), **more)
+    if v.split:                                                                       # in parts: the cab moves on its springs (task 0886)
+        from . import cab_move
+        parts, doors, springs = cab_move.split(c, kind)
+        return Model(parts, skin=c.skin, lamps=c.lamps, doors=doors, logo=c.logo, steer=c.steer, made=True, springs=springs)
     return Model(c.parts, skin=c.skin, lamps=c.lamps, doors=c.doors, logo=c.logo, steer=c.steer, made=True)
 
 
@@ -1152,7 +1283,7 @@ def far_off(parts, level, tag):
             if away and p.name.startswith(THIN):                                      # a bent plate: its outer side is enough from here
                 a, b, c = (p.V[p.T[:, k]] for k in range(3))
                 out = np.einsum("ij,ij->i", np.cross(b - a, c - a), (a + b + c) / 3 - [.2, 0, 1.8]) > 0
-                p = Part(p.name, p.mat, p.V, p.T[out], p.N, p.node)
+                p = replace(p, T=p.T[out])
                 tag[id(p)] = tag_of
             alone.append(p)
     if away:
@@ -1188,15 +1319,14 @@ def far_off(parts, level, tag):
             if p.uv is not None:                                                      # a picture on it: as it is
                 q = p
             elif sheet:
-                q = Part(p.name, p.mat, P[own], f, shaded(V, N, W[which == i], P[own], f, N[used[own]], around=.9 if away else 0), p.node)
+                q = replace(p, V=P[own], T=f, N=shaded(V, N, W[which == i], P[own], f, N[used[own]], around=.9 if away else 0))
             else:
-                q = part(p.name, p.mat, P[own], f, 40, p.node)
-            q.lamp, q.zone = p.lamp, p.zone
+                q = p.remeshed(P[own], f, 40)
             out.append((q, t))
     return out, off
 
 
-def fewer(parts, limit, tag):
+def fewer(parts, limit, tag, flare=.6):
     """The same cab at Normal with at most ``limit`` triangles: the small things left out, the skin as it was drawn, every other shape as coarse as it may be by how far it
     is then really off – the same distance for all, more in the shade and behind the panes. (A share of its triangles leaves a big shape rough and a small one a splinter.)"""
     from .coarse import once, pick
@@ -1209,7 +1339,9 @@ def fewer(parts, limit, tag):
         if len(p.T) <= 12 or p.uv is not None or getattr(p, "even", False) or p.name.endswith((" MESH", " SLAT", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW")):
             todo.append((p, 1.0, None))
             continue
-        todo.append((p, 3.0 if p.name.startswith((*UNDER, *HIDDEN)) else .6 if p.name.startswith(ROUND) else 1.0, once(seen, p.V, _one(p.V)[p.T], np.zeros(len(p.T), int), .0008, .02, grow=1.45)))
+        # A long chord across the town cab arch can cut into the tyre at full steering travel.
+        weight = flare if p.name == "ARCH FLARE" else 3.0 if p.name.startswith((*UNDER, *HIDDEN)) else .6 if p.name.startswith(ROUND) else 1.0
+        todo.append((p, weight, once(seen, p.V, _one(p.V)[p.T], np.zeros(len(p.T), int), .0008, .02, grow=1.45)))
     off = .0008
     while sum(len(p.T) if k is None else len(pick(k, off * w, whole=True)[2]) for p, w, k in todo) > limit and off < .03:
         off *= 1.06
@@ -1218,18 +1350,45 @@ def fewer(parts, limit, tag):
         if k is not None:
             e, P, F, _lab, _used = pick(k, off * w, whole=True)
             if e > 0:
-                q = part(p.name, p.mat, P, F, 40, p.node)
-                q.lamp, q.zone = p.lamp, p.zone
+                # A slim damper rod or spring plate may collapse to an inverted tetrahedron.
+                if len(F) == 4 and len(np.unique(F)) == 4:
+                    a, b, c = (P[F] - P[F[0, 0]]).transpose(1, 0, 2)
+                    if np.sum(a * np.cross(b, c)) < 0:
+                        F = F[:, ::-1]
+                q = p.remeshed(P, F, 40)
                 tag[id(q)] = tag[id(p)]
                 p = q
         out.append((p, tag[id(p)]))
     return out
 
 
+SURVEY: list = []                                                                    # the class that only takes notes, while ``cab_room`` measures a cab
+
+
+_HAND = threading.local()
+
+
+@contextlib.contextmanager
+def driven_from(drive: str):
+    """Cabs made in here have the driver on this side: "left" or "right"."""
+    if drive not in ("left", "right"):
+        raise ValueError(f"the driver sits on the left or on the right, not '{drive}'")
+    was, _HAND.side = getattr(_HAND, "side", 1), 1 if drive == "left" else -1
+    try:
+        yield
+    finally:
+        _HAND.side = was
+
+
 class Cab:
+    def __new__(cls, level="close"):
+        return object.__new__(SURVEY[-1] if level == "room" else cls)
+
     def __init__(self, level="close"):
-        self.away, self.close = level not in ("close", "near"), level == "close"      # for traffic: drawn as at Normal, thinned as a whole at the end
+        self.away, self.close = level not in ("full", "close", "near"), level in ("full", "close")      # for traffic: drawn as at Normal, thinned as a whole at the end
+        self.full, self.hand = level == "full", getattr(_HAND, "side", 1)             # "Full": Close-up with both sides of every sheet; 1 = the driver sits on the left
         self.near, self.far = True, level == "distant"
+        self.back = .0345 if self.full else .024                                      # how deep behind the skin the dark back of the joints lies: at "Full" clear of the panels' folds
         self.out, self.fixed, self.lamps, self.doors, self.with_, self.links = [], [], [], {}, {}, []
         self.shells, self.mounts, self.steer, self.door_line = [], {}, (), None
 
@@ -1474,6 +1633,9 @@ class Cab:
     def inside(self, s: Shell, floor, sill, dash=.92, seats=(.22, .62), wheel=.66, bunk=False, curtain=False, low=None, split_z=None, seat_z=None, upper=False, shelf=None, up=.0):
         """What one sees through the windows by day: light above the belt line, a dark two-level dashboard, seats, wheel, bunk, curtains, a shelf."""
         S, out, B, near = s.S, self.out, s.B, not self.away
+        self.floor, self.belt = floor, low or sill
+        g = cab_room.Given(floor, sill, dash, seats, wheel, bunk, curtain, low, split_z, seat_z, upper, shelf, up)
+        box = cab_room.laid(B, g)                                                    # the numbers of the room: ``cab_room`` measures the same ones
         C = S.coarse(.010 if near else .02)
         M = C.solid
         for w in s.holes:
@@ -1494,7 +1656,7 @@ class Cab:
             p.even = few
             return p
         if near:
-            out.append(lined("JOINT BACK", "dark", V, T, N, .024))
+            out.append(lined("JOINT BACK", "dark", V, T, N, self.back))
         M = M - s.f(np.array([(-1.5, .1), (1.5, .1), (1.5, (low or sill) - .30), (-1.5, (low or sill) - .30)]), .42)()
         if self.door_line is not None and self.swing:
             M, more = linings(C, M, {"door_fl": cutter(self.door_line, SIDE, .55, 1.6), "door_fr": cutter(self.door_line, SIDE, -1.6, -.55)}, .055)
@@ -1510,34 +1672,31 @@ class Cab:
                 p.T, p.N = p.T[:, ::-1], -p.N
                 out.append(p)
         if not near:                                                                # traffic: a dark room behind the panes, nothing in it
-            self.steer = ((wheel, seats[1], sill + up + .05), (-.58, 0, .81))
+            self.steer = ((wheel, seats[1] * self.hand, sill + up + .05), (-.58, 0, .81))
             return
-        sill += up
-        h, rear = B.wide - .10, float(B.back_at(1.6)) + .06
-        sy, seat_z = seats[1], seat_z or sill - up - .60
-        out += [rbox("FLOOR", "interior", (dash - rear + .05, 2 * h - .14, .04), ((dash + rear) / 2 + .03, 0, floor), .005, 1),
-                rbox("ENGINE TUNNEL", "interior", (dash - rear, .74, .22), ((dash + rear) / 2, 0, floor + .10), .04, 1)]
+        sill, h, rear, sy, seat_z = box["sill"], box["half"], box["rear"], seats[1] * self.hand, box["seat_z"]
+        out += [rbox("FLOOR", "interior", *box["FLOOR"], .005, 1), rbox("ENGINE TUNNEL", "interior", *box["ENGINE TUNNEL"], .04, 1)]
         ys = np.linspace(-(h - .10), h - .10, 15 if near else 5)
         front = float(B.nose_at(0, sill + .05)) - .10
         path = np.stack([np.minimum(dash - .10 * (ys / h) ** 2, B.nose_at(ys, sill) - .3), ys, np.full(len(ys), sill)], 1)
         deep = front - dash
         sec = [(-deep, -.02), (-.03, -.055), (.06, -.060), (.14, -.045), (.18, .02), (.20, .11), (.13, .27), (.10, .50), (-.24, .50)]
         out.append(self.kept(S, bar("DASHBOARD", "interior", path, sec, [-1.0, 0, 0], angle=30)))
-        a = -.95
+        a = .95
         c, d = math.cos(a), math.sin(a)
         out += [soft_box("INSTRUMENTS", "dark", (.20, .54, .13), (dash - .10, sy, sill + .10), near=near, r=.05), rbox("INSTRUMENTS", "gloss", (.015, .40, .10), (dash - .205, sy, sill + .09), .008, 1),
-                rbox("INSTRUMENTS", "gloss", (.02, .30, .17), (dash - .215, .12, sill - .01), .008, 1)]
+                rbox("INSTRUMENTS", "gloss", (.02, .30, .17), (dash - .215, .12 * self.hand, sill - .01), .008, 1)]
         for y in (sy, -sy):
             out += [p.moved(t=(seats[0], y, seat_z)) for p in seat(w=.52, near=near)]
         out += [p.moved([[c, 0, d], [0, 1, 0], [-d, 0, c]], (wheel, sy, sill + .05)) for p in steering(.225)]
         out.append(tube("STEERING COLUMN", "dark", [(wheel + .01, sy, sill + .01), (dash - .06, sy, sill - .25)], .045, 8))
-        self.steer = ((wheel, sy, sill + .05), (-c, 0, -d))
+        self.steer = ((wheel, sy, sill + .05), (-c, 0, d))
         if bunk:
-            z = seat_z + .52
-            out += [rbox("BUNK", "seat", (.66, 2 * h - .16, .15), (rear + .36, 0, z), .05, 2), rbox("BUNK BASE", "trim", (.66, 2 * h - .16, z - .08 - floor), (rear + .36, 0, (z - .08 + floor) / 2), .02, 1),
+            z = box["bunk_z"]
+            out += [rbox("BUNK", "seat", *box["BUNK"], .05, 2), rbox("BUNK BASE", "trim", *box["BUNK BASE"], .02, 1),
                     rbox("PILLOW", "headliner", (.42, .56, .13), (rear + .34, h - .42, z + .13), .06, 2)]
             if upper:
-                out += [rbox("BUNK", "seat", (.60, 2 * h - .20, .11), (rear + .34, 0, z + .98), .04, 2), rbox("BUNK BASE", "trim", (.64, 2 * h - .16, .04), (rear + .34, 0, z + .91), .015, 1)]
+                out += [rbox("BUNK", "seat", *box["BUNK HIGH"], .04, 2), rbox("BUNK BASE", "trim", (.64, 2 * h - .16, .04), (rear + .34, 0, z + .91), .015, 1)]
         if shelf:
             x1 = float(B.nose_at(0, shelf)) - .08
             out.append(self.kept(S, bar("ROOF SHELF", "trim", np.stack([np.full(9, x1 - .22) - .08 * (np.linspace(-1, 1, 9)) ** 2, np.linspace(-h + .08, h - .08, 9), np.full(9, shelf + .12)], 1),
@@ -1581,6 +1740,9 @@ class Cab:
 
     def done(self, s: Shell, under, open_doors=(), logo=(), **more) -> CabModel:
         out = self.out
+        if self.full and self.swing and not any(p.name in ("ENTRY RUBBER", "DOOR LINING ARM") for p in out):          # "Full": nobody looks at the dark back of the joints through an open door
+            x = float(np.mean([self.door_line[:, 0].min(), self.door_line[:, 0].max()]))
+            doorways(self, s, [(self.door_line, ("door_fl", "door_fr"), (x - .02, self.belt - .16), (x + .18, self.floor - .01))], self.floor)
         if self.swing or open_doors:
             out[:] = split_doors(out, self.with_)
             out[:] = opened(out, self.doors, {k: 1.0 for k in open_doors})
@@ -1718,7 +1880,7 @@ def doorways(c: Cab, s: Shell, doors, floor, tread=None):
         from .coarse import coarser
         used, T, _l = coarser(V, T, .005)
         V, N = V[used], N[used]
-    p = Part("JOINT BACK", "dark", V - N * .024, T, N)
+    p = Part("JOINT BACK", "dark", V - N * c.back, T, N)
     p.even = not c.close
     c.out[:] = [q for q in c.out if q.name != "JOINT BACK"] + [p]
     n, inner = 52 if c.close else 36, B.wide - .17
@@ -1795,6 +1957,15 @@ def behind_hatch(c: Cab, s: Shell, z, half, blue=True):
 def intake_bellows(c: Cab, x, y, z0, z1, r=.075, to=.16):
     """The air pipe under the stack on the back wall: a rubber bellows that stays on the frame, then a bend inwards to the filter."""
     k = 1 if y > 0 else -1
+    # The inlet opens into a horizontal filter canister on the chassis side.
+    inlet = y - k * to
+    c.fixed.append(revolve("AIR FILTER", "black", [(0, 0), (r, 0), (1.3 * r, .03), (1.3 * r, .20), (r, .22), (0, .22)],
+                           18 if c.close else 9, "y").moved(t=(x, inlet - (.22 if k > 0 else 0), z0)))
+    # A saddle below the filter reaches the outer web of the chassis rail.
+    rail = .42
+    span = abs(inlet) - .10 - rail
+    c.fixed.append(rbox("FILTER BRACKET", "chassis", (.04, span, .15),
+                        (x - .062, k * (rail + span / 2), z0 - .125), .004, int(c.close)))
     if c.away:
         c.fixed.append(tube("AIR PIPE", "black", [(x, y, z1), (x, y, z0 + .05), (x, y - k * .05, z0 + .005), (x, y - k * to, z0)], r * .95, 4 if c.far else 6))
         return
@@ -1875,3 +2046,32 @@ def doorway(c: Cab, s: Shell, x, arm, pocket, back=.055):
     c.pair([rbox("DOOR LINING ARM", "dark", (.46, .075, .060), (x, a - .030, arm), .022, 2), rbox("DOOR LINING ARM", "interior", (.50, .024, .150), (x, a - .006, arm + .01), .011, 1),
             tube("DOOR LINING PULL", "gloss", [(x + .15, a - .015, arm + .10), (x + .15, a - .065, arm + .13), (x + .13, a - .065, arm + .24), (x + .13, a - .015, arm + .27)], .012, 8, spline=4),
             rbox("DOOR LINING POCKET", "dark", (.52, .050, .150), (x, b - .018, pocket), .016, 1), revolve("DOOR LINING SPEAKER", "dark", [(0, .008), (.070, .008), (.082, .002), (.084, -.012)], 24, "y").moved(np.diag([1.0, -1.0, 1.0]) @ np.diag([-1.0, 1.0, 1.0]), (x - .02, b - .002, (arm + pocket) / 2 - .01))])
+
+
+# --------------------------------------------------------------------------------------------- taken apart into slots (task 0903b)
+def for_slots(m, sill=1.2):
+    """A cab as a type with slots wants it: the names that stand for two things are told apart. The bumper has a dark back of its own (below ``sill``), the mirror over the
+    screen is none of the door's, the rubber under the hatch stays whatever hatch hangs there."""
+    from .kit import Model
+    if not isinstance(m, Model):                                    # cab_room's survey has measurements only
+        return m
+    for p in m.parts:
+        if p.name == "JOINT BACK" and p.V[:, 2].max() < sill:
+            p.name = "BUMPER BACK"
+        # Only the side mirrors have feet. The site's upper ones also lie inside the screen's width.
+        elif p.name.startswith("MIRROR") and p.name != "MIRROR FOOT" and p.V[:, 0].min() > .9 and abs(p.V[:, 1]).max() < 1.18:
+            p.name, p.node = "FRONT " + p.name, "cab" if m.springs else "body"
+        elif p.name == "HATCH SEAL":
+            p.name = "FRONT SEAL"
+        elif p.name == "VISOR FOOT":
+            p.name = "SUN VISOR FOOT"
+        elif p.name.startswith(("ROOF DEFLECTOR", "DEFLECTOR STAY")):
+            p.name = "FAIRING " + p.name
+    return m
+
+
+def band(cx, cz, r0, r1, a0, a1, n=12):
+    """The outline of a wheel arch's edge from its zero (the slot stands at ``cx``, ``cz``): from r0 to r1, from ``a0`` to ``a1`` degrees round from the front. The outer line first,
+    then the inner one back: a part finds both again (``cab_parts/arches.py``)."""
+    a = np.radians(np.linspace(a0, a1, n))
+    return tuple((round(float(r * math.cos(q)), 3), round(float(r * math.sin(q)), 3)) for r, w in ((r1, a), (r0, a[::-1])) for q in w)

@@ -11,6 +11,7 @@ from bpy.props import BoolProperty, EnumProperty, StringProperty
 
 from ..core import drive as D
 from ..core import drive_edit as E
+from ..core import manoeuvres as M
 from . import drive as DR
 from . import drive_dots as DD
 from . import drive_view as V
@@ -60,15 +61,24 @@ class Tool:
         self.line = None
         self.status = None
         from . import ground_drag as GD, vessel_motion
+        from . import drive_sea
         with vessel_motion.at_rest(self.scene):
+            water = drive_sea.drawn_on(self.scene, ob, item)       # task 0843b: a vessel's way lies on the water
             if item is not None:
-                self.below = DR._ground(self.scene, item)
+                self.below = DR._ground(self.scene, item) if water is None else water[0]
                 self.old = DR.read(item)
-                p = next(q for q in reversed(self.old.pieces) if q.kind == "drive")
-                x, y = p.points[0] if p.closed else p.points[-1]
+                self.model = DR.model_of(item, self.old) if water is not None else None
+                if water is not None:                              # task 0843c: she may have turned or held her place since
+                    x, y, _h = M.end_of(self.old, self.model)
+                else:
+                    p = next(q for q in reversed(self.old.pieces) if q.kind == "drive")
+                    x, y = p.points[0] if p.closed else p.points[-1]
                 ln = DD.line_of(self.scene, item, True)
                 self.start = (float(x), float(y), float(ln.way[-1, 2]) if ln is not None else 0.0)
                 self.climb = DR._climb(DR.measured(item)["size"][2])
+            elif water is not None:
+                self.below, self.start = water
+                self.climb = 1.0
             else:
                 self.below = GD.Ground(self.scene, DR.moving(self.scene) | set(GD.members(self.scene, [ob])))
                 th = GD.Thing(self.scene, [ob])
@@ -134,7 +144,7 @@ class Tool:
     def drive(self) -> D.Drive:
         P = np.asarray(self.points(), float).reshape(-1, 3)[:, :2]
         if self.item is not None:
-            return E.extend(self.old, P[1:])
+            return E.extend(self.old, P[1:]) if self.model is None else M.go_on(self.old, P[1:], self.model)
         return D.drawn("glide", P)
 
     def ready(self) -> bool:

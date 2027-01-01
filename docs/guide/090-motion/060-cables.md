@@ -85,13 +85,11 @@ sheave on a trolley that travels with its load. **Stop** (Clear keys) puts the r
 The app reads the middle line of the cable and its diameter, finds where the cable bends, the sheaves it goes
 round, the rollers it rests on (a pair of V rollers too) and the chutes it slides over. A stretch that is neither
 straight nor one round bend – a spline or a coil with a pitch, as an Inventor sweep can have – is read as a row of short
-bends that keep to it (before 0.2.271 such a cable was refused). A centreline with a little roughness – a spline
-exported with some noise, a cable part imported at **Draft** – is read again from a smoothed copy of its middle line
-(before 0.2.NEXT it was read some mm off, or refused); when even that does not read, the message says to import the
-part at **Normal**. It makes a joint
+bends that keep to it (before 0.2.271 such a cable was refused). If the middle line is rough, the app tries again with a smoothed copy. If it still cannot read the cable,
+the message asks you to import the part at **Normal**. It makes a joint
 "Cable <name>" whose value is the metres of cable paid out, and lets every roller and sheave follow it. A roller or
 sheave that already has a joint of your own keeps it. A wire wound on a drum or a sheave at one end only is read from
-that end, whichever end the CAD solid starts at: paying out moves it off the drum, and the sheaves turn that way. **Two cables over one sheave:** the sheave keeps one joint and
+that end, whichever end the CAD solid starts at: paying out moves it off the drum, and the sheaves turn that way. **When two cables share one sheave:** the sheave keeps one joint and
 turns with the cable added first; the second cable's row under **What it touches** says so ("It also carries cable …
 and turns with it"), and says in red when the two lie in one groove – give each cable its own groove or sheave.
 Removing the first cable hands the sheave to the second (it then turns with that one). **From CAD cable again** reads everything again, for when
@@ -104,10 +102,10 @@ within about 1 m of it, also when other parts of the model changed; only the cab
 
 **Make it run**
 
-1. In 6 Animation, add the step **Run motor** (or press **Add a Run motor step** in the cable panel).
-2. Pick the cable's joint, "Cable <name>". The speed is **Cable speed (m/min)**: laying a power cable is about 10
-   m/min. A negative speed hauls the cable in.
-3. Press **Build & play** and play. The cable runs, and the drum, sheaves and rollers turn with it.
+1. Pick the cable in **Cables and paths** and click **Add a Run motor step**, which fills in the cable's joint.
+   Or add **Run motor** in **6 Animation** and pick the joint shown by **Cable speed: joint …** in the cable panel.
+2. In **6 Animation**, set the step's **Cable speed (m/min)** and how long it should run. A negative speed hauls the cable in.
+3. Click **Build & play** at the top left. The cable runs, and the drum, sheaves and rollers turn with it.
 
 You can also use a **Move joint** step on the cable's joint: "pay out to 25 m". The value of the joint is the
 metres of cable paid out, so the same cable can be moved by hand in 4 Motion, like any slide joint.
@@ -252,7 +250,7 @@ at the cable's start: its arrow stands where the cable begins and reads "Cable �
 | **Wire rope** | bright, galvanised | 6 … 64 mm (the series makers list under EN 12385-4); judged by **D/d** (the sheave's or drum's diameter at the rope's middle over the rope's Ø): a sheave at least D/d 20, its drum at least 18 (ISO 4308-1 / FEM 1.001, group M5; now ISO 16625) |
 
 A size sets the **Diameter** and the **Min. bend (MBR)** (in **More**); change one by hand and the size reads
-**Custom**. **Min. bend (MBR)** is one field for every cable, in the unit shown beside it. A kind sets the **Look** that goes with it (the stripes, the served yarn, the strands, or a plain sheath
+**Custom**. Set the minimum bend radius of the cable in **Min. bend (MBR)**, in the unit shown beside it. A kind sets the **Look** that goes with it (the stripes, the served yarn, the strands, or a plain sheath
 of the colour). **Own look** (every cable from before this version) keeps the look you picked.
 
 <a id="cable-cad-rope"></a>
@@ -400,7 +398,10 @@ quadrants, run through a guide and lie still again in the slot behind it. The ap
    3. the **top** of the guide, where the cables go in;
    4. the **foot** of the guide, where they come out near the ground.
 4. The next cable: set its kind and thickness, press **Next cable…** and click its wheel. One click each: it runs through the same guide.
-5. Let the machine drive: 4 Motion > [Drive along a path](#drive-path), or a [joint](#move-joints) that slides it. Then **Build & play**.
+5. Let the machine drive: 4 Motion > [Drive along a path](#drive-path), or a slide [joint](#move-joints). For the joint, select
+   all subassemblies that drive along, for example the carrier, the guide and the overhead frame (**Shift**+click the second and the
+   next, in the view or in 2 Structure), then click **Add slide joint**. Not the machine's top row in 2 Structure: the app then
+   says "The whole model cannot be a moving part". Then **Build & play**.
 
 **The settings**
 
@@ -417,13 +418,89 @@ quadrants, run through a guide and lie still again in the slot behind it. The ap
 **Good to know**
 
 - The ground is the terrain of the Outdoor tab or the floor. On a beach the cables go on under the water line without a break.
-- A cable bent tighter than it may be is named with the radius and the place. Lower the guide over a longer way, or drive a wider
-  bend. So is a cable that runs through a part of the machine:
-  the [clash check](#clash) lists it.
+- **Build & play** warns when a cable bends too tightly or two cables in the same guide go through each other.
+  For a tight bend, lower the guide over a longer way or drive a wider bend.
+- To find a ground cable that runs through a machine part, leave **Check hoses** ticked under
+  [Clash check](#clash-hoses) and press **Check for clashes**. This includes the lift from a rack.
 - The cables in the slot lie under the ground, so you see them only where the ground is open.
 - Not possible with these cables, and the app says so: into the sea at one end, let go, parts that ride on the cable.
 - A copy of the machine does not take its cables along: add them on the copy.
 - It looks right; it is no calculation of forces.
+
+<a id="cable-lift"></a>
+#### Lift a cable over with a crane
+
+Before a machine drives off, its cables have to come over it. The step **Lift a cable over** shows that: a crane takes a cable from its
+rack, lifts it over the machine and lays it over its quadrant, then the next one, up to eight. From the picture the hook lets go, it is
+the machine's own cable and goes into the ground when the machine drives.
+
+<img class="wide" src="img/view_cable_lift.jpg" alt="A mobile crane lifts a black cable with two slings over a test machine with three quadrants; two more cables lie on a green rack beside it">
+
+**You need**
+
+- the machine with its cables laid [from the ground into the ground](#ground-cables) – one for every quadrant you want to use,
+- a rack beside it: a model of its own, or a sub-assembly. The cables may be drawn on it, but need not be,
+- a crane: one of the app's own from [Lifting](#lifting), or your own set up there.
+
+**Set it up**
+
+1. In **6 Animation**, press **+** and pick **Lift a cable over**.
+2. In the step's box, press **Cable, rack, hook, quadrant…** and click in the 3D view:
+   1. the **cable** on its rack – or the rack itself, there where a cable lies;
+   2. the **rack**;
+   3. the crane's **hook** – any part of the crane will do;
+   4. the **quadrant** or wheel the cable is laid over.
+3. Press **Next cable…** and click the next cable on the rack. It goes to the farthest free quadrant.
+   The app skips quadrants used by other steps that are switched on in this animation.
+4. Put the step that drives the machine **after** this one, with its path starting where the machine stands. Then **Build & play**.
+
+<img class="panel" src="img/panel_cable_lift.png" alt="The box of the step Lift a cable over: the crane, two slings of 2.5 m, the list of three cables with their quadrants, the height over the quadrant and the two times">
+
+**The settings**
+
+| Setting | What it does |
+| --- | --- |
+| **Held by** | **Two slings** hold the cable 1.2 m to both sides, so it keeps a wide bend. **One sling** or a **Cable grip** hold it in the middle. |
+| **Length** | From the hook to the cable. |
+| **In water (kg/m)** | Select each cable in the list and enter what a metre weighs in water. Leave it at 0 if you do not know. |
+| **Goes over by** | How high the chosen cable goes over its quadrant before it is laid down. |
+| **To the cable**, **Lift it over** | The seconds of the empty hook's way, and of the lift. **Propose times** works them out from the way: on average about 2 m/s empty and 1.3 m/s with a cable, and never faster round than 26 degrees a second with an empty hook. |
+
+**Good to know**
+
+- The rack stands best **along** the machine, with the middle of its cables beside the quadrants. The app says it when a cable is taken
+  before or behind the rack, when two cables cross, or when the crane cannot reach.
+- A cable lies straight on the rack. What sticks out past the last support goes on straight and sags by its own weight: the longer it is
+  and the thinner the cable, the more. A rack that reaches to about half a metre before the cable's end looks best.
+- The cable goes straight up until its loose end is off the rack, then over the machine. The loose end hangs and swings a little.
+- The machine must stand still until the last cable lies. Else that cable is shown as it lies, and the app says why. On a ship that
+  moves with the sea a cable cannot be lifted over: switch Vessel motion off.
+- If **Build & play** skips a lift, read the reason beside the cable.
+  If the machine starts elsewhere, start the drive where it stands. If the way bends too soon after pickup, move
+  the first bend farther along the drive. The message gives the distance to the bend. A bend beyond the stretch
+  needed for the lift can stay. If the height differs, match the machine’s resting height to its height at the start
+  of the drive. Build again.
+- Each cable on the rack can be lifted only once in a film. After copying a step, use **Click again…** to give the copy its own cable
+  and quadrant. If the app refuses the picks, the old list and **Lies behind** stay as they were.
+- The arrows beside the list change the order. The step's duration and the start of a drive set to follow it change with the order.
+- If you scale the machine, the app reads the grooves again. If it cannot find one, check the wheel's scale and pick the groove again.
+- After a change of the machine, the cables, the rack or the crane, press **Build & play** again.
+- A cable that bends too tight while it hangs, or is held by something on its way, is named with the frame: use two slings, more height or
+  more time.
+- **Lies behind** of the guide is set to 0: before they are lifted over, no cable lies in the ground yet.
+- The slings and the caps on the cables' ends are not on the [3D page](#web3d); the cables and the crane are.
+
+**What the crane carries**
+
+After **Build & play**, stop on a picture where the hook holds the cable. In [Lifting](#lifting) open **Hook & capacity**.
+The chart and line pull count the length between the supports either side of the slings or grip, including any free end.
+The app adds back the weight of the water displaced by the cable to estimate its weight in air. It adds the estimated weight
+of the slings or the grip and wire. Any separate load selected in Lifting and its rigging count too.
+**Lift path & checks** and the drawings use the same weight at each frame. On the sheet, **Crane use** and
+**Line pull** can peak at different frames. The ship's motion checks cannot follow this changing cable weight.
+
+At **0 kg/m**, both checks say **cable's weight not in it**. After reopening a film, press **Build & play** again to work out
+where the cable rests. These estimates leave out the forces from motion and do not check the strength of the slings or grip.
 
 <a id="into-the-sea"></a>
 #### Into the sea
@@ -560,8 +637,8 @@ A sheave, chute or quadrant the cable goes round may sit on something that moves
 block lowered on a wire. The cable then follows it at every frame – live while you pose, and worked out once for
 every frame when you build the animation. Three things help with that.
 
-**Winch keeps it tight.** A wire from a winch over moving sheaves needs more wire when they move apart and less
-when they come back. Tick **Winch keeps it tight** under the cable's speed: the app sets the cable speed itself so
+**Winch keeps it tight.** To keep the cable tight when the sheaves move, the winch must pay out more cable as
+they move apart and take it back in as they come together. Tick **Winch keeps it tight** under the cable's speed: the app sets the cable speed itself so
 the free length (from where the wire leaves its drum, or its start, to its end – or to where it arrives on the horn
 it hangs from into the sea) stays as in the CAD file. The panel says how much the winch has paid out now; the drum,
 the sheaves and the stripes turn and run with it. Draw the wire from the drum to the load: the cable is paid out at

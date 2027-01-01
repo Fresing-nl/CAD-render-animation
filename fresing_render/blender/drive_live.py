@@ -42,6 +42,8 @@ AWAY = 5000.0                         # m down: out of sight
 STEP = 0.05                           # s: a longer picture is worked out in steps
 TRAIL = 400                           # places of the line behind it
 RUN: dict = {"live": None}            # the drive that runs
+MOVERS: dict = {}                     # kind -> (fn(scene, ob): what goes along, class(live): what moves in the view, fn(live): (state, the
+#                                       ground's height) it starts from, fn(scene, ob, preset): the preset) – task 0843b: a vessel's rig
 STATS: dict = {}
 
 
@@ -53,7 +55,7 @@ class Own:
         self.name = item.name if item is not None else DR.shown_name(ob)
         self.thing, self.home = ob, ""
         self.data = item.data if item is not None else json.dumps({"format": D.FORMAT, "kind": kind, "preset": preset, "pieces": []})
-        self.speed = float(item.speed) if item is not None else DR.SPEEDS.get(kind, DR.SPEED)
+        self.speed = float(item.speed) if item is not None else DR.speed_for(scene, ob, D.Drive(kind, preset, []))
         self.radius = float(item.radius) if item is not None else 1.0
         self.ride = item.ride if item is not None else DR.LEAN
         self.front = tuple(item.front) if item is not None else (0.0, 0.0, 0.0)
@@ -103,7 +105,10 @@ class StandIn:
         from . import ground_drag as GD
         t0 = time.perf_counter()
         self.scene, self.ob = live.scene, live.ob
-        shapes = [s for s in GD._shapes(live.scene, live.members.values()) if not GD._soft(s[0])]
+        whose: list = []
+        shapes = GD._shapes(live.scene, live.members.values(), whose)
+        hard = [i for i, q in enumerate(shapes) if not GD._soft(q[0])]
+        shapes, whose = [shapes[i] for i in hard], [whose[i] for i in hard]
         if not shapes:
             raise RuntimeError(f"'{DR.shown_name(live.ob)}' shows no part: show it first")
         size = [float(np.linalg.norm((np.asarray(s[3]) - s[2]) * np.linalg.norm(np.array(s[1])[:3, :3], axis=0))) for s in shapes]
@@ -137,7 +142,7 @@ class StandIn:
             light = 0.4 + 0.35 * np.abs(nn @ sun) + 0.1 * np.maximum(nn[:, 2], 0.0)
             col = np.ones((len(tri), 4), np.float32)
             col[:, :3] = np.clip(light[:, None] * _colour(ob), 0.0, 1.0)
-            who = self._mover(ob, movers)
+            who = self._mover(whose[i], movers)
             groups.setdefault(who, []).append((p.reshape(-1, 3), np.repeat(col, 3, axis=0)))
             faces += len(tri)
         self.origin = np.array(live.ob.matrix_world.translation, float)     # near numbers for the graphics card
@@ -290,9 +295,12 @@ class Live:
         self.ended = False
         if item is None and not kind:
             kind = DR.says_kind(scene, ob)
-        self.own = Own(scene, ob, kind or "glide", preset, item)
-        self.members = GD.members(scene, [ob])
         self.old = DR.read(item) if item is not None else None
+        carried = MOVERS.get(kind or (self.old.kind if self.old is not None else ""))
+        if carried is not None and kind:
+            preset = carried[3](scene, ob, preset)
+        self.own = Own(scene, ob, kind or "glide", preset, item)
+        self.members = GD.members(scene, [ob]) if carried is None else carried[0](scene, ob)
         self.kind = kind or (self.old.kind if self.old is not None else "glide")
         self.preset = preset if kind else (self.old.preset if self.old is not None else preset)
         with vessel_motion.at_rest(scene):
@@ -314,6 +322,8 @@ class Live:
         c = None
         if again is not None:
             state, c, z = self._from(item, again)
+        elif carried is not None:
+            state, z = carried[2](self)
         else:
             x, y, foot, h = DR.home_place(scene, self.own, ob)
             state, z = self.model.start(x, y, h), foot - self.numbers["gap"]
@@ -338,7 +348,9 @@ class Live:
         if real is None:
             n = scene.fresing
             real = len(self.members) <= REAL_PARTS and len(scene.objects) <= REAL_FILE and not (len(n.flex) or len(n.cables))
-        self.move = Real(self) if real else StandIn(self)
+        self.move = carried[1](self) if carried is not None else Real(self) if real else StandIn(self)
+        from . import combo_live
+        self.towed = combo_live.towed(self)                       # task 0884c: what hangs behind it
         self.show()
         STATS.update(start_s=time.perf_counter() - t0, parts=len(self.members), real=real,
                      faces=getattr(self.move, "faces", 0))
@@ -413,6 +425,12 @@ class Live:
         if self.wheels is not None:
             self.wheels.show(self.move)
         self.move.show(W @ self.home, Matrix(np.linalg.inv(self.parent) @ W))
+        if self.towed is not None:
+            self.towed.show()
+
+    def shown(self) -> list:
+        """Everything that is drawn or moved: the thing and its trailers."""
+        return [self.move, *(sh.move for sh in (self.towed.shown.values() if self.towed is not None else ()))]
 
     # ---- lead motions
     def _leads(self) -> None:
@@ -492,6 +510,8 @@ class Live:
             if self.wheels is not None:
                 self.wheels.go(a, b, dt / n)
             leads = self._move_lead(held, dt / n) or leads
+            if self.towed is not None:
+                self.towed.step(held, pressed if i == 0 else (), self.device, dt / n)
             self.trail.append(self._row())
         if leads:
             self.move.posed()
@@ -510,6 +530,8 @@ class Live:
         self._stand(0.0)
         if self.wheels is not None:
             self.wheels.back()
+        if self.towed is not None:
+            self.towed.back(t)
         moved = self.rows.back(t)
         for name, v in moved.items():
             self._set_lead(name, v)
@@ -595,6 +617,8 @@ class Live:
             d.extra.pop("stands", None)
             if both:
                 d.extra["stands"] = both
+        if self.towed is not None:
+            self.towed.take(d, (self.old.extra.get("combo") or {}) if self.again is not None else {}, *((taken, shift) if self.again is not None else ()))
         D.check(d, self.model)
         return d, said
 
@@ -602,7 +626,7 @@ class Live:
         """The take goes into the project and the thing back to its place -> (its drive's item, words). ValueError in words:
         then it goes on driving."""
         d, said = self.take()
-        self.close()
+        self.close(kept=True)
         item = DR.get(self.scene, self.item_name) if self.item_name else None
         if item is None:
             item = DR.add_driven(self.scene, self.ob, d, self.own)
@@ -610,6 +634,8 @@ class Live:
         else:
             name = DR.add_take(self.scene, item, d, self.take_name)
             self.scene.fresing.drives_index = self.scene.fresing.drives.find(item.name)
+        if self.towed is not None:
+            self.towed.kept()
         return item, f"{item.name}, {name}: {DR.summary(self.scene, item)}" + (f". {said}" if said else "")
 
     def put_back(self) -> None:
@@ -621,8 +647,13 @@ class Live:
                 self.pose.back()
             if self.wheels is not None:
                 self.wheels.put_back()
-            self.ob.matrix_basis = self.basis
-            self.ob.update_tag(refresh={"OBJECT"})
+            if hasattr(self.move, "home"):                        # (a vessel: her rig, her own place never changed)
+                self.move.home()
+            else:
+                self.ob.matrix_basis = self.basis
+                self.ob.update_tag(refresh={"OBJECT"})
+            if self.towed is not None:
+                self.towed.put_back()
             if self.move.drawn:
                 self.move.unpark()
             _update(self.scene)
@@ -634,15 +665,19 @@ class Live:
                 self._set_lead(n, v)
         if self.move.drawn:
             self.move.park()
+        if self.towed is not None:
+            self.towed.again_now()
         self.show()
 
-    def close(self) -> None:
+    def close(self, kept: bool = False) -> None:
         """Everything as it was."""
         if self.ended:
             return
         self.ended = True
         self.put_back()
         self.move.close()
+        if self.towed is not None:
+            self.towed.close(kept)
         if RUN["live"] is self:
             RUN["live"] = None
 
@@ -701,6 +736,7 @@ class View:
 # ------------------------------------------------------------------------------------- a save, an undo, another project
 
 TEST_KEYS = ((2.0, ("UP",)), (1.2, ("UP", "LEFT")), (1.5, ("UP",)), (1.5, ("SPACE",)))      # s, the keys that are down
+SHIP_KEYS = ((10.0, ("UP",)), (4.0, ("UP", "LEFT")), (2.0, ()), (12.0, ("SPACE",)))      # … a ship: she gathers way slowly
 
 
 def drive_with(live: Live, keys=TEST_KEYS, dt: float = 1.0 / 60.0) -> list:
@@ -714,13 +750,13 @@ def drive_with(live: Live, keys=TEST_KEYS, dt: float = 1.0 / 60.0) -> list:
     return out
 
 
-def test_check(scene, item) -> dict:
+def test_check(scene, item, keys=TEST_KEYS) -> dict:
     """The drive's thing driven with made keys and thrown away: nothing of the project changes. s, m, how far it turned (degrees), as
     driven?, how far the take is from the drive (m), ms a tick, the thing back in its place?"""
     was = np.array(item.thing.matrix_basis)
     live = Live(scene, item=item)
     try:
-        ticks = drive_with(live)
+        ticks = drive_with(live, keys)
         d, _said = live.take()
         way = np.array([r[:3] for r in live.trail])
         tr = DR.planner(scene, live.own, 50.0, d, live.ground)
@@ -792,6 +828,8 @@ def unregister():
             lst.remove(fn)
 
 
-def kinds() -> list:
-    """[(kind, preset, title)] that can be driven, for the menus."""
-    return [(k, p, p or drive_models.title(k)) for k in drive_models.kinds() for p in drive_models.presets(k)]
+def kinds(scene=None) -> list:
+    """[(kind, preset, title)] that can be driven, for the menus. ``scene``: vessels only where there is a sea."""
+    from . import drive_sea
+    return [(k, p, p or drive_models.title(k)) for k in drive_models.kinds() if scene is None or k != drive_sea.KIND or drive_sea.at_sea(scene)
+            for p in drive_models.presets(k)]

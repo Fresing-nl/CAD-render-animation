@@ -32,7 +32,7 @@ from ..core import wake as W
 CACHE = "shore"
 MOD = "Shore"
 GROUP = "FR_env shore"
-VERSION = 1                        # raise it when the nodes change
+VERSION = 2                        # raise it when the nodes change
 CELL = 4.0                         # m: the net's cells in deep water; the surf's are half that
 NEAR = (240.0, 90.0, 36.0, 12.0)   # m from the camera (a normal lens): the surf's cells in the picture are halved once more
 SURF = (0.26, 0.38, 0.44, 0.47)    # … and only this far into the surf (``ground_picture``)
@@ -145,15 +145,31 @@ def cache_dir() -> str:
     return os.path.join(cache_root(), CACHE)
 
 
-def ground_picture(t, level: float, m: Q.Maps) -> dict:
+def _wider(m: Q.Maps, t, beyond, h, x0: float, st: float) -> tuple:
+    """(heights, x0) of a coast that goes on to the left and right of the terrain (``maker_coast``), as far as the maps."""
+    ny, nx = h.shape
+    left = max(0, int(math.ceil((x0 - m.x0) / st)))
+    right = max(0, int(math.ceil((m.x0 + (m.fade.shape[1] - 1) * m.step - x0 - (nx - 1) * st) / st)))
+    ys = t.origin[1] + np.arange(ny) * st
+
+    def side(i):
+        X, Y = np.meshgrid(x0 + i * st, ys)
+        return beyond(X.ravel(), Y.ravel()).reshape(X.shape)
+    return np.hstack([side(np.arange(-left, 0)), h, side(nx + np.arange(right))]), x0 - left * st
+
+
+def ground_picture(t, level: float, m: Q.Maps, beyond=None) -> dict:
     """The ground as the net reads it: ``a`` [y, x, 4] = (metres above the still level, how far into the surf and the wet
-    beach: 0.5 at their edge, 0 ``SOFT`` m outside and 1 as far inside, 0, 1)."""
+    beach: 0.5 at their edge, 0 ``SOFT`` m outside and 1 as far inside, 0, 1). ``beyond``: heights (x, y) of a coast that
+    goes on past the terrain's sides."""
     ny, nx = t.shape
     f = max(1, int(math.ceil(max(nx, ny) / GROUND_MAX)))
-    h = np.asarray(t.h, float)[::f, ::f] - level
-    st = t.step * f
+    h, st, x0 = np.asarray(t.h, float)[::f, ::f], t.step * f, float(t.origin[0])
+    if beyond is not None:
+        h, x0 = _wider(m, t, beyond, h, x0, st)
+    h = h - level
     gy, gx = h.shape
-    X, Y = np.meshgrid(t.origin[0] + np.arange(gx) * st, t.origin[1] + np.arange(gy) * st)
+    X, Y = np.meshgrid(x0 + np.arange(gx) * st, t.origin[1] + np.arange(gy) * st)
     top = float(np.max(m.r2)) + 0.8
     hs = m.read(m.hs, X, Y)
     surf = (h < top) & ((m.read(m.white, X, Y) > 0.04) | (hs > 0.35 * np.maximum(-h, 0.0))) & (h > -14.0)
@@ -163,7 +179,7 @@ def ground_picture(t, level: float, m: Q.Maps) -> dict:
         return Q._box(a.astype(float), r) > 1e-6
     a = np.zeros((gy, gx, 4), np.float32)
     a[..., 0], a[..., 1], a[..., 3] = h, Q._box(wide(surf, 12.0).astype(float), max(1, int(round(SOFT / st)))), 1.0
-    return {"a": a, "x0": float(t.origin[0]), "y0": float(t.origin[1]), "step": st, "top": top}
+    return {"a": a, "x0": x0, "y0": float(t.origin[1]), "step": st, "top": top}
 
 
 def _picture(layer: str, path: str = "") -> bpy.types.Image:
@@ -186,10 +202,10 @@ def _picture(layer: str, path: str = "") -> bpy.types.Image:
     return im
 
 
-def write(m: Q.Maps, t, level: float, folder: str) -> dict:
+def write(m: Q.Maps, t, level: float, folder: str, beyond=None) -> dict:
     """The two pictures in ``folder``; returns what the nodes need to know (``info``). No bpy: any thread."""
     at = U.pack(m)
-    gr = ground_picture(t, level, m)
+    gr = ground_picture(t, level, m, beyond)
     os.makedirs(folder, exist_ok=True)
     own = hashlib.sha1(gr["a"].tobytes()).hexdigest()[:8]         # (the maps' key leaves out what the waves never feel)
     n, ny, nx, four = at.tiles.shape
@@ -609,6 +625,7 @@ class Shade:
         a, f, p = (b.sep(attr(n)) for n in ATTRS[:3])
         self.here = attr("fr_shore", "Fac")
         self.fade, self.deep = a["X"], a["Z"]
+        self.rim = b.math("MULTIPLY", self.here, a["X"])          # goes out where the open sea takes over
         self.keep = b.math("SUBTRACT", 1.0, b.math("MULTIPLY", a["X"], a["Y"]))        # of the short waves
         self.open = b.math("SUBTRACT", 1.0, a["X"])
         self.roller, self.trail, self.on = f["X"], f["Y"], f["Z"]
@@ -639,6 +656,9 @@ class Shade:
     def foam(self, co, time):
         """White water 0 … 1 in the picture: the boiling front, the net of foam it leaves, the rim on the sand."""
         b = self.b
+        if self.about.get("calm"):
+            self.thick = self.lumps = none = b.math("MULTIPLY", self.rim, 0.0)
+            return none
         roll = self._noise(b.comb(b.math("MULTIPLY", self.ahead, 0.7), self.along, 0.0), 1.1, 5.0,
                            b.math("MULTIPLY", time, 0.9))
         front = b.ramp(b.math("MULTIPLY_ADD", b.math("SUBTRACT", roll, 0.5), 1.5, self.roller), 0.22, 0.55, smooth=True)
@@ -656,7 +676,9 @@ class Shade:
         self.lumps = b.math("MULTIPLY_ADD", front, roll, b.math("MULTIPLY", left, b.math("MULTIPLY", lace, 0.35)))
         rim = b.math("MULTIPLY", b.ramp(self.deep, 0.008, 0.035, 0.9, 0.0), b.ramp(self.on, 0.5, 0.95))
         rim = b.math("MULTIPLY", rim, b.ramp(lace, 0.45, 0.75, 0.05, 1.0))
-        return b.math("MULTIPLY", b.math("MAXIMUM", b.math("MAXIMUM", front, left), rim), self.here)
+        # not where the ground is dry: nobody saw it under the sand, until a slot was dug there deeper than the sea's level
+        rim = b.math("MULTIPLY", rim, b.ramp(self.deep, -0.12, -0.05))
+        return b.math("MULTIPLY", b.math("MAXIMUM", b.math("MAXIMUM", front, left), rim), self.rim)
 
     def _mix(self, fac, a, c):
         n = self.b.new("ShaderNodeMix", data_type="RGBA")
@@ -684,7 +706,7 @@ class Shade:
         b = self.b
         n = b.sep(self.normal_at)
         steep = b.math("MULTIPLY", b.ramp(n["Z"], 0.96, 0.6, 0.0, 0.55, smooth=True), self.fade)
-        col = self._mix(b.math("MULTIPLY", self.here, b.math("EXPONENT", b.math("DIVIDE", self.deep, -1.6))), col, SAND_WATER)
+        col = self._mix(b.math("MULTIPLY", self.rim, b.math("EXPONENT", b.math("DIVIDE", self.deep, -1.6))), col, SAND_WATER)
         return self._mix(steep, col, glow)
 
     def clear(self, shader, foam):
@@ -720,6 +742,20 @@ def net_of(scene):
 def sea_of(scene):
     from . import surroundings as S
     return next((o for o in S._objects(scene) if o.get(S.TAG) == "sea"), None)
+
+
+def place(scene) -> tuple:
+    """Where the sea's own (0, 0) lies in the world (x, y): under the machine's middle. The shore's maps, their pictures and
+    the drawn waves all count from there (``shore_maps.Job``); the ground counts from the world's. From the parent chain:
+    a sea made a moment ago has no world matrix yet."""
+    from . import surroundings as S
+    ob, root = sea_of(scene), S.root_object()
+    if ob is None:
+        return 0.0, 0.0
+    m = ob.matrix_basis
+    if ob.parent is not None and ob.parent == root:
+        m = root.matrix_basis @ ob.matrix_parent_inverse @ m
+    return round(float(m.translation.x), 4), round(float(m.translation.y), 4)
 
 
 def framed(scene) -> bool:
@@ -779,7 +815,13 @@ def about(scene) -> str:
         mat = ob.data.materials[0] if ob is not None and ob.data.materials else None
         return str(mat.get("fr_shore", "")) if mat is not None else ""
     return json.dumps({"v": VERSION, "rect": [round(v, 3) for v in rect(info)], "short": info["atlas"].short,
-                       "n": len(info["rows"])})
+                       "n": len(info["rows"]), **({"calm": 1} if _calm(scene) else {})})
+
+
+def _calm(scene) -> bool:
+    """A quay's water with the sea's Foam off: no white patches before the wall and on the bank beside it (task 0860h)."""
+    from . import maker_coast
+    return not scene.fresing.sea_foam and "shore" in maker_coast._data(scene)
 
 
 def put_on(scene, sea_ob, col, root, sea: dict) -> None:
@@ -811,3 +853,5 @@ def put_on(scene, sea_ob, col, root, sea: dict) -> None:
         sea_ob[STAMP] = info["stamp"]
     if not mod.show_viewport or not mod.show_render:
         mod.show_viewport = mod.show_render = True
+    from . import shore_sand
+    shore_sand.write(scene)                                       # task 0842c: the beach follows

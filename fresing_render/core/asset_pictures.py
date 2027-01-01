@@ -13,6 +13,8 @@ cache per PC (``<the app's cache folder>/asset_pictures/v<VERSION>/``).
 """
 from __future__ import annotations
 
+import json
+
 import numpy as np
 
 VERSION = 1                  # raise when a picture's shapes, colours or view change: the cache makes them again
@@ -64,6 +66,8 @@ _C = {
     "weld_curtain": (0.55, 0.20, 0.10), "steel_plate": (0.42, 0.44, 0.45), "steel_bar": (0.38, 0.39, 0.40),
     "asphalt": (0.24, 0.25, 0.25), "bottle_red": (0.62, 0.12, 0.10),
     "aluminium": (0.75, 0.76, 0.78), "barrier": (0.95, 0.78, 0.10), "barrier_foot": (0.18, 0.18, 0.19),
+    "bottle_white": (0.85, 0.85, 0.82), "bottle_green": (0.10, 0.28, 0.14), "bottle_brass": (0.72, 0.58, 0.28),
+    "bottle_label": (0.80, 0.80, 0.76),
     "barrier_frame": (0.20, 0.20, 0.21), "bottle_grey": (0.48, 0.50, 0.52), "brass": (0.72, 0.58, 0.28),
     "casting_hole": (0.15, 0.15, 0.15), "ibc_tank": (0.88, 0.88, 0.84), "ibc_cap": (0.15, 0.30, 0.60),
     "ibc_valve": (0.20, 0.20, 0.22), "plate_grey": (0.55, 0.57, 0.59), "tank_label": (0.92, 0.92, 0.90),
@@ -95,6 +99,10 @@ def key(kind: str, code: str) -> str:
     """A part of the library (task 0859b): with its kind's version, so a kind that draws another shape gets a new picture."""
     if kind == "part":
         from . import parts
+        if code.startswith("own:"):                                      # a kept part (task 0859i): its settings and looks are its key
+            import hashlib
+            k = parts.get(json.loads(code[4:])["kind"])
+            return f"part/own-{hashlib.blake2b(code.encode(), digest_size=10).hexdigest()}.{k.version}"
         k = parts.kinds().get(code)
         return f"part/{code}.{k.version if k is not None else 0}"
     return f"{kind}/{code}"
@@ -112,10 +120,19 @@ def part_look(look) -> tuple:
     return got[1] if got else METAL.get(look.material, GREY)
 
 
-def part_settings(kind) -> dict:
-    """The settings a kind is drawn with: its start, a long thin one shortened so it is more than a line."""
+def part_of(code: str) -> tuple:
+    """(kind, settings, {part key: (material, colour)}) of a part's code: a kind's id, or a kept part's ``own:{…}``."""
+    from . import parts
+    if not code.startswith("own:"):
+        return parts.get(code), None, {}
+    d = json.loads(code[4:])
+    return parts.get(d["kind"]), d["s"], d["looks"]
+
+
+def part_settings(kind, s=None) -> dict:
+    """The settings a kind is drawn with: its start (or ``s``), a long thin one shortened so it is more than a line."""
     from .parts import shapes
-    s = kind.settle(kind.start).s
+    s = kind.settle(s or kind.start).s
     f = next((f for f in kind.fields if f.key == "length"), None)
     if f is None or f.lo is None:
         return s

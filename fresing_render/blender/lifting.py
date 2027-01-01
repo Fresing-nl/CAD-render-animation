@@ -26,6 +26,7 @@ import json
 import math
 import os
 import time
+from typing import TYPE_CHECKING, NamedTuple
 
 import bpy
 import numpy as np
@@ -33,7 +34,7 @@ from mathutils import Matrix, Vector
 
 from ..core import lifting, lifting_library as LL, lifting_load as LD, lifting_reach as LR, units
 from ..core import units_text as ut
-from . import build, joints, logic
+from . import build, condition, joints, logic
 
 SEP = " · "                    # crane name + SEP + the sheet's joint name
 MARKER_PREFIX = "FR CoG "
@@ -384,6 +385,17 @@ def picked_crane(scene):
     return None
 
 
+def select_crane(scene, index: int) -> None:
+    """A click in Equipment also picks the load when there is exactly one on this hook."""
+    L = plan(scene)
+    L.crane_index = index
+    c = active_crane(scene)
+    if c is not None:
+        matches = [i for i, ld in enumerate(L.loads) if ld.rig_state == "HUNG" and ld.hung_on == c.name]
+        if len(matches) == 1:
+            L.load_index = matches[0]
+
+
 def active_load(scene):
     L = plan(scene)
     if 0 <= L.load_index < len(L.loads):
@@ -494,6 +506,7 @@ def finish_cache(context, cache_dir: str, first: bool, up: str = "Z", bounds: bo
         if bounds:
             logic.update_bounds(scene, roots=[root])
     root["fr_quality"] = "normal"
+    condition.begins(root)                         # task 0921a: a crane of the library is nearly new
     root["fr_lift_groups"] = sorted({g.name for g in scene.fresing.groups} - before)   # Remove takes them again
     return root
 
@@ -544,6 +557,8 @@ def _rig(scene, root, item, name: str, rope: bool):
     keep_file_marks(c, item)
     c.pose = data["rig"].get("start_pose", "")
     L.crane_index = len(L.cranes) - 1
+    from . import swing
+    swing.start(swing.crane_hoist(scene, c))           # task 0803b: a new crane's load swings a little
     from . import lifting_hook_choice as HC            # task 0833e: a loader crane's fixed hook lies on its truck
     HC.show(scene, c)
     _update()
@@ -939,7 +954,6 @@ def remove(scene, crane) -> dict:
     col = bpy.data.collections.get(flex.COLLECTION)     # made by the hoist rope / tracks; made again when needed
     if col is not None and not col.all_objects and not col.children:
         bpy.data.collections.remove(col)
-    from . import condition
     condition.tidy()                               # task 0807b: a worn crane's look out of materials others use
     L = plan(scene)
     idx = next(i for i, c in enumerate(L.cranes) if c.name == name)
@@ -991,9 +1005,16 @@ def apply_pose(scene, crane, name: str) -> bool:
     ok = sheet.apply_own_pose(scene, prefix(crane) + name)
     if ok:
         crane.pose = name
+        _let_go(scene, crane)
         _after_move(scene)
         keep_for_build(scene, crane)
     return ok
+
+
+def _let_go(scene, crane) -> None:
+    """A crane that is put in a pose or moved by the plan has its hook free (task 0847f: it is tied to the bumper while it drives)."""
+    from . import hook_tie
+    hook_tie.let_go(scene, crane)
 
 
 def values(scene, crane) -> dict:
@@ -1018,6 +1039,8 @@ def set_values(scene, crane, vals: dict) -> None:
         if j is None or j.follows:
             continue
         joints.set_value(j, math.radians(v) if j.kind == "ROTATE" else v / 1000.0, use_limits=False)
+    if "Hook tie" not in vals:
+        _let_go(scene, crane)
     _after_move(scene)
     keep_for_build(scene, crane)
 
@@ -1093,7 +1116,7 @@ def setup(scene, crane) -> dict:
     return out
 
 
-def line_pull(scene, crane, gross: float):
+def line_pull(scene, crane, gross: float | None):
     """Task 0232, check C10: the hoist line's pull for a gross load (kg) on the crane's falls, against its winch. Task
     0833e: grey, with the reason (``details["why"]``), for a load on the hook without rope and for a crane whose file has
     another rope now than the one it was placed with."""
@@ -1102,6 +1125,9 @@ def line_pull(scene, crane, gross: float):
     data = item_at(path_of(crane)).data
     falls = lifting_rope.falls_of(data)
     why = old_rope(crane) or ("the load hangs on the hook fixed to the boom's end, not on the rope" if HC.in_use(crane) else "")
+    if gross is None:                            # incomplete live readout, never a separate plan's numeric gross
+        from . import cable_lift
+        why = cable_lift.MISSING
     if why:
         return lifting.Result("C10", "Hoist line pull", "", inputs={"gross": gross, "falls": 0}, details={"why": why},
                               message=f"Hoist line pull: not checked – {why}.")
@@ -1147,11 +1173,11 @@ def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
     was = HC.in_use(crane)
     other = HC.follow(scene, crane, load)          # task 0833e: a loader crane's largest loads hang on its fixed hook
     rig = rig_of(crane)
-    m = load_mass(scene, load) if load is not None else (0.0, "")
-    contingency = float(load.contingency) if load is not None else 1.0
+    mass = load_at(scene, crane, load)
     try:
         a = LR.hook_to(rig, to_model(crane, world_point), values(scene, crane), charts_of(crane), setup(scene, crane),
-                       load_kg=m[0] * contingency, hook_block_kg=hook_block_kg(crane), boom_m=boom_kept(crane))
+                       load_kg=mass.load_kg * mass.contingency + mass.rigging_kg,
+                       hook_block_kg=hook_block_kg(crane), boom_m=boom_kept(crane))
     except LR.ReachError:
         HC.back(scene, crane, was)
         raise
@@ -1166,8 +1192,10 @@ def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
                    f"{ut.deg(rig.boom_angle(a.values), 1)}, hook {ut.m(abs(a.height), 2)} {where} its base")
         if a.use is not None:              # task 0490 (0483 row 11): the panel's number (with the rigging), one rounding
             ro = readout(scene, crane, load)
-            use = ro.use if not isinstance(ro, str) and ro.use is not None else a.use
-            msg += f", crane use {use * 100:.0f} %."
+            if isinstance(ro, str) or ro.use is None:
+                msg += " – " + (ro if isinstance(ro, str) else ro.words)
+            else:
+                msg += f", crane use {ro.use * 100:.0f} %."
         else:                                      # 0209 row 32: past the chart's longest radius (or no chart)
             ro = readout(scene, crane, load)
             why = ro if isinstance(ro, str) else (ro.reason or ro.words)
@@ -1203,6 +1231,40 @@ def _key(scene, crane, load):
 NO_PARTS = "Load '{name}' has no parts left: its model was removed. Remove this load or use other parts."
 
 
+if TYPE_CHECKING:
+    from .cable_lift import HookLoad
+
+
+class HookMass(NamedTuple):
+    load_kg: float
+    contingency: float
+    rigging_kg: float
+    suspended: HookLoad
+
+    def numbers(self):
+        return dict(load_kg=self.load_kg, contingency=self.contingency, rigging_kg=self.rigging_kg,
+                    missing=self.suspended.missing)
+
+
+def load_at(scene, crane, load, frame=None) -> HookMass:
+    """The mass on this hook in kg, excluding its block. Apply contingency to the selected load once.
+    A built landing carries that load only between lift-off and set-down. Cable contacts are per picture."""
+    from . import cable_lift, lifting_landing, lifting_rig
+    t = scene.frame_current + scene.frame_subframe if frame is None else frame
+    m, factor, gear = 0.0, 1.0, 0.0
+    if load is not None:
+        m, factor = load_mass(scene, load)[0], float(load.contingency)
+        gear = lifting_rig.rigging_mass(load)
+        if load.rig_state == "HUNG" and load.hung_on == crane.name:
+            first, last = lifting_landing.span(scene, crane)
+            if (first is not None and t < first) or (last is not None and t > last):
+                m = 0.0
+    suspended = cable_lift.hook_load(scene, crane, frame)
+    if suspended.cable:
+        m, factor = m * factor + suspended.cable, 1.0
+    return HookMass(m, factor, gear + suspended.gear, suspended)
+
+
 def readout(scene, crane, load=None) -> LR.Readout | str:
     """The crane's live readout, or the reason there is none (a sentence)."""
     if load is not None and load.kind == "PARTS" and not load_parts(load):      # task 0337 (0328 row 24)
@@ -1210,7 +1272,9 @@ def readout(scene, crane, load=None) -> LR.Readout | str:
     if crane.root is None:
         return f"{crane.name}: its model is gone. Remove it from the plan."
     try:
-        key = _key(scene, crane, load)
+        mass = load_at(scene, crane, load)
+        suspended = mass.suspended
+        key = _key(scene, crane, load), mass
     except Exception as exc:  # noqa: BLE001
         return str(exc)
     got = _READ.get(crane.name)
@@ -1219,12 +1283,16 @@ def readout(scene, crane, load=None) -> LR.Readout | str:
     try:
         check_joints(scene, crane)
         rig = rig_of(crane)
-        m = load_mass(scene, load)[0] if load is not None else 0.0
-        from . import lifting_rig
-        out = LR.readout(rig, values(scene, crane), charts_of(crane), setup(scene, crane), load_kg=m,
-                         contingency=float(load.contingency) if load is not None else 1.0,
-                         hook_block_kg=hook_block_kg(crane),
-                         rigging_kg=lifting_rig.rigging_mass(load) if load is not None else 0.0)
+        out = LR.readout(rig, values(scene, crane), charts_of(crane), setup(scene, crane), load_kg=mass.load_kg,
+                         contingency=mass.contingency, hook_block_kg=hook_block_kg(crane), rigging_kg=mass.rigging_kg)
+        if suspended.missing:
+            out.gross = out.use = out.result = None
+            if out.status != lifting.RED:
+                out.status = lifting.NOT_CHECKED
+            out.words = f"{lifting.STATUS_WORDS[out.status]} – {suspended.missing}"
+        elif suspended.cable:
+            out.chart_note += (f" Includes {suspended.cable:.1f} kg of hanging cable and {suspended.gear:.1f} kg of gear "
+                               "(estimate, no allowance for motion).")
     except LR.ReachError as exc:
         out = str(exc)
     _READ[crane.name] = (key, out)
@@ -1492,6 +1560,7 @@ def new_load(scene, objs, name: str = ""):
     L = plan(scene)
     ld = L.loads.add()
     ld.name = _unique_load(scene, name or str(objs[0].get(build.PROP_NAME, objs[0].name)))
+    condition.begins(ld)                            # task 0921a: its lifting gear
     ld.kind = "PARTS"
     for o in objs:
         r = ld.parts.add()
@@ -1527,6 +1596,7 @@ def new_box(scene, size, mass_t: float, location=None, name: str = ""):
     L = plan(scene)
     ld = L.loads.add()
     ld.name = _unique_load(scene, name or "Box")
+    condition.begins(ld)                            # task 0921a: its lifting gear
     ob = bpy.data.objects.new(BOX_PREFIX + ld.name, me)
     ob["fr_load_box"] = ld.name
     scene.collection.objects.link(ob)

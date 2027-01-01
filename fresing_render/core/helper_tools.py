@@ -281,6 +281,13 @@ def _fill_enums():
 _fill_enums()
 BY_NAME = {t.name: t for t in TOOLS}
 
+
+def family(name: str):
+    """A further set of tools in this form, in a module of its own: ``"world"`` = ``core/world_tools.py`` (task 1021a)."""
+    from importlib import import_module
+    return import_module({"world": ".world_tools"}[name], __package__)
+
+
 SYSTEM = """You are the helper inside Fresing Render, an app that makes photo-realistic pictures and animations of \
 machines from STEP files. The user is a machine designer, not a programmer: answer in plain, short words.
 
@@ -364,7 +371,8 @@ def offered(ai_level: str, client_view: bool) -> list:
 
 
 # ------------------------------------------------------------------------------------------------ arguments
-_CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+# (half a character cannot be written to any file; the marks that turn the reading order would make a card read otherwise)
+_CTRL = re.compile("[\x00-\x08\x0b-\x1f\x7f\ud800-\udfff\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 MAX_TEXT = 400
 
 
@@ -780,7 +788,7 @@ class Session:
             lo, hi = (_to_user(j["kind"], x) for x in j["limits"])
             value = min(max(value, lo), hi)
         raw = self.project.try_joint(joint, _to_app(j["kind"], value))
-        out = {"did": f"Test move: '{joint}' to {_fmt(value)}{unit}, then back to 0 (nothing kept).",
+        out = {"did": f"Test move: '{joint}' to {_fmt(value)}{unit}, then back where it stood (nothing kept).",
                "parts_moved_mm": raw.get("moved_mm")}
         if asked != value:
             out["limited"] = (f"{_fmt(asked)}{unit} is beyond the joint's limits {self._limits_words(j)}: it stopped "

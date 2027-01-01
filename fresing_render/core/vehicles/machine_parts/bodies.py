@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..kit import Model
+from . import forklift_35 as F35, telehandler_17 as T17
 from .masts import beside_front
 from ._kit import back_of, FRONT, SIDE, TOP, bent, Bench, Body, Shape, Weight, arch, block, cast, math, np, plate, rbox, revolve, rounded, tube  # noqa: F401
 
@@ -15,6 +16,8 @@ def split(v) -> float:
 
 def forklift(v):
     """Hood, floor and front of a forklift; the counterweight closes it at the back."""
+    if v.look == F35.LOOK:
+        return F35.body(v)
     b, W, r, u = Bench(v), v.width, v.tyre_r, v.under
     x0, x1 = split(v), -.31 * v.wheelbase
     half = W * .44
@@ -45,6 +48,8 @@ PLATES = .13                            # how far the bolted-on plates stand out
 
 def weight(v, sort="cast"):
     """A forklift's counterweight from its hood to ``v.rear``, with the room for the steered wheels."""
+    if sort == "cast" and v.look == F35.LOOK:
+        return F35.weight(v)
     x0, x1, u, top = v.rear + (PLATES if sort == "plates" else 0.0), split(v), v.under, v.deck
     W, wb, r = v.width * .955, v.wheelbase, v.rear_r
     long = x1 - x0
@@ -57,7 +62,7 @@ def weight(v, sort="cast"):
     b = Bench(v)
     pair = v.run == "three"
     room = [block(-wb - r - .16, -wb + r + .16, 2 * r + .30, -1, u + .30)] if pair else arch(-wb, r, r + .07, max(min(v.clear - .025, W / 2 - v.rear_w - .10), .04), 1.0, v.pick(48, 28, 12))
-    holes = [*room, block(x0 - .1, x0 + .10, .24, .44 * top, .58 * top)] if v.near else room[:1] if pair else []
+    holes = [*room, block(x0 - .1, x0 + .10, .24, .44 * top, .58 * top)] if v.near else room
     b.add(cast(v, "COUNTERWEIGHT", "body", [(side, SIDE, -W / 2, W / 2), (plan, TOP, 0, 3)], .030 if sort != "round" else .045, holes))
     if v.near:
         b.add(tube("TOW PIN", "steel", [(x0 + .04, 0, .42 * top), (x0 + .04, 0, .62 * top)], .016, 10))
@@ -81,6 +86,8 @@ def block_weight(v):
 
 def boom_carrier(v):
     """A telehandler's frame: the spine, the tower the boom hangs in, the engine's box on the right, fenders."""
+    if v.look == T17.LOOK:
+        return T17.body(v)
     b, W, (hx, hy, hz) = Bench(v), v.width, v.arm
     u, s = v.under, v.tyre_r / .6
     y = min(.42 * W / 2.38 + .02, v.clear - .025)
@@ -225,8 +232,8 @@ def scissor_base(v):
 
 LIFT = (*SIZES, "run")
 MODULES = (
-    Body("forklift", "Forklift's body", forklift, asks=(*SIZES, "lifts", "face")), Body("boom_carrier", "Frame with a boom", boom_carrier, asks=(*SIZES, "flap")), Body("house", "Turning upper part", house, asks=(*SIZES, "ring"), base="low_frame"),
+    Body("forklift", "Forklift's body", forklift, version=2, budget=F35.MOST["body"], asks=(*SIZES, "lifts", "face", "top", "look")), Body("boom_carrier", "Frame with a boom", boom_carrier, version=2, budget=T17.MOST["body"], asks=(*SIZES, "flap", "top", "look", "n")), Body("house", "Turning upper part", house, asks=(*SIZES, "ring"), base="low_frame"),
     Body("loader", "Loader's two halves", loader_rear, asks=(*SIZES, "waist"), base="loader_front"), Body("scissor", "Flat chassis", scissor_base, asks=(*SIZES, "face")),
     Shape("low_frame", "Frame under the ring", low_frame, asks=(*SIZES, "ring", "run", "legs")), Shape("loader_front", "Loader's front half", loader_front, asks=(*SIZES, "waist")),
-    Weight("cast", "Cast, square", weight, weight=5, asks=LIFT), Weight("round", "Cast, round", lambda v: weight(v, "round"), weight=3, asks=LIFT), Weight("short", "Short", weight, weight=1, asks=LIFT, back=lambda v: -.10, holds=.88),
+    Weight("cast", "Cast, square", weight, version=2, weight=5, budget=F35.MOST["weight"], asks=(*LIFT, "top", "look")), Weight("round", "Cast, round", lambda v: weight(v, "round"), weight=3, asks=LIFT), Weight("short", "Short", lambda v: weight(v, "short"), weight=1, asks=LIFT, back=lambda v: -.10, holds=.88),
     Weight("plates", "With extra plates", lambda v: weight(v, "plates"), weight=1, asks=LIFT, holds=1.15, back=lambda v: PLATES), Weight("block", "Rounded block", block_weight, weight=5, asks=SIZES))

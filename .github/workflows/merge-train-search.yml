@@ -19,7 +19,7 @@ on:
         type: string
         required: true
       tests:
-        description: "The failing tests, a space between"
+        description: "The failing tests (a JSON list; a case with its brackets)"
         type: string
         required: true
       jobs:

@@ -656,9 +656,15 @@ def row_of(item) -> tuple:
 def row_get(item, what: str):
     rig, i = row_of(item)
     ss = draft(rig)["sets"]
+    if what in TENS_ROW:
+        t = S.tens_of(ss[i] if i < len(ss) else {})
+        return bool(t["on"]) if what == "tens" else float(t[TENS_ROW[what]])
     if i >= len(ss):
         return "" if what == "name" else 0.0
     return ss[i]["name"] if what == "name" else float(ss[i].get(what, S.TILT if what == "tilt" else S.SIDE))
+
+
+TENS_ROW = {"tens": "on", "tens_stroke": "stroke", "tens_push": "push"}
 
 
 def row_set(item, what: str, value) -> None:
@@ -675,6 +681,8 @@ def row_set(item, what: str, value) -> None:
         while value in taken:
             value, n = f"{base} {n}", n + 1
         s["name"], s["typed"] = value, True
+    elif what in TENS_ROW:
+        s["tens"] = {**S.tens_of(s), TENS_ROW[what]: bool(value) if what == "tens" else float(value)}
     else:
         s[what] = float(value)
     write(rig, sp)
@@ -687,6 +695,92 @@ def same_for_all(rig, i: int) -> None:
         for s in sp["sets"]:
             s["tilt"], s["side"] = sp["sets"][i]["tilt"], sp["sets"][i]["side"]
         write(rig, sp)
+
+
+def same_tension(rig, i: int) -> None:
+    """This set's tensioner for every set: on, stroke and push (the clicked parts stay each set's own)."""
+    sp = draft(rig)
+    if 0 <= i < len(sp["sets"]):
+        t = S.tens_of(sp["sets"][i])
+        for s in sp["sets"]:
+            s["tens"] = {**S.tens_of(s), **{k: t[k] for k in ("on", "stroke", "push")}}
+        write(rig, sp)
+
+
+def tension_parts(scene, rig, what: str, objs: list) -> str:
+    """The clicked parts are the sets' ``what`` ("wheels" | "rods" | "barrels"), each for the set it lies nearest to; that set's
+    tensioner is ticked. RuntimeError in words; what was done, in words."""
+    from . import tracks
+    sp = draft(rig)
+    keys = list(dict.fromkeys(k for o in objs for k in _keys_of(scene, rig, [o])))
+    if not keys:
+        raise RuntimeError("Click the parts in the main window first")
+    if not sp["sets"]:
+        raise RuntimeError("There are no sets yet: step 2")
+    got: dict = {}
+    if what == "wheels":
+        for n, s in enumerate(sp["sets"]):
+            for t in s["tracks"]:
+                item = track_item(scene, t.get("key", ""))
+                mine = [w for w in item.wheels if w.part is not None and _uid(w.part) in keys] if item is not None else []
+                if not mine:
+                    continue
+                k = track_chain.driver(scene, item)
+                for w in mine:
+                    if k is not None and item.wheels[k] == w:
+                        raise RuntimeError(f"'{w.name}' drives '{item.name}': the wheel at the other end is the one that slides")
+                    if not w.wrapped:
+                        raise RuntimeError(f"'{w.name}' is a roller: click the wheel at the end of the track")
+                if len(mine) > 1:
+                    raise RuntimeError(f"Both ends of '{item.name}' are clicked: click only the wheel that slides")
+                w = mine[0]
+                got.setdefault(n, []).append(_uid(w.part))
+        if not got:
+            raise RuntimeError("That is no wheel of a track: click the end wheel that slides")
+    else:
+        model = _Model(scene, rig.top)
+        M = np.linalg.inv(_levelled(model, sp))
+        turning = {_uid(w.part) for t in tracks.items(scene) for w in t.wheels if w.part is not None}
+        links = {_uid(o) for t in tracks.items(scene) for o in tracks.parts_of(scene, t)}
+        long = max(S.box_of(s)[1] - S.box_of(s)[0] for s in sp["sets"] if s["tracks"])
+        for k in keys:
+            ob = model.by.get(k)
+            if ob is None:
+                continue
+            name = ob.get(build.PROP_NAME, ob.name)
+            if k in turning or k in links:                          # (neither slides on its own nor stays)
+                raise RuntimeError(f"'{name}' is a {'wheel' if k in turning else 'link'} of a track: click the fork and the rod of the "
+                                   "cylinder" if what == "rods" else f"'{name}' is a {'wheel' if k in turning else 'link'} of a track: "
+                                   "click the barrel of the cylinder")
+            if what == "rods":
+                x = (np.array([list(v) + [1.0] for v in ob.bound_box]) @ (M @ model.at(ob)).T)[:, 0]
+                if np.ptp(x) > 0.5 * long:
+                    raise RuntimeError(f"'{name}' is longer than half the track: a fork or a rod is shorter")
+            W = M @ model.at(ob)
+            c = W[:3, :3] @ np.mean([list(v) for v in ob.bound_box], 0) + W[:3, 3]
+
+            def far(n, c=c):
+                x0, x1, _a, _b = S.box_of(sp["sets"][n])
+                return min(math.hypot(max(x0 - c[0], c[0] - x1, 0.0), c[1] - t["y"]) for t in sp["sets"][n]["tracks"])
+            n = min((n for n, s in enumerate(sp["sets"]) if s["tracks"]), key=far)
+            got.setdefault(n, []).append(k)
+    for n, mine in got.items():
+        t = S.tens_of(sp["sets"][n])
+        t["on"], t[what] = True, mine
+        for other in ("rods", "barrels"):                        # (a part either slides or stays)
+            if other != what and what != "wheels":
+                t[other] = [k for k in t[other] if k not in mine]
+        sp["sets"][n]["tens"] = t
+    write(rig, sp)
+    return ", ".join(sp["sets"][n]["name"] for n in sorted(got))
+
+
+def clear_tension_parts(rig, what: str) -> None:
+    sp = draft(rig)
+    for s in sp["sets"]:
+        if s.get("tens"):
+            s["tens"] = {**S.tens_of(s), what: []}
+    write(rig, sp)
 
 
 MODES = (S.PLANE, S.LEVEL, S.FIXED)              # as the enum counts them
@@ -748,6 +842,8 @@ def notes(scene, rig) -> list:
                                      or any(w.joint and joints.find(scene, w.joint) is None for w in item.wheels)):
                 out.append(S.Note(f"Track '{item.name}' lost the joint of a wheel or its loop: remove it in 4 Motion > Tracks "
                                   "and belts, add it again, then Find the sets again", True))
+    if not any(n.bad for n in out):
+        out += [S.Note(*w) for w in track_chain.tension_words(scene, rig, sp)]
     for n in _taken_over(scene, rig, sp):
         out.append(S.Note(f"Joint '{n}' moves a whole set now: the machine's own joints take it over"))
     return out
@@ -811,6 +907,7 @@ def set_up(scene, rig):
     joints._update(scene)
     _follow(scene, rig)
     joints._update(scene)
+    track_chain.draw_cylinders(scene, rig, sp)
     return rig
 
 
@@ -916,6 +1013,7 @@ def take_off(scene, rig, with_item: bool = True) -> None:
         animation.clear_keys(scene)
     uid = rig.uid
     sp, mine = spec(rig), joints_of(scene, rig)
+    track_chain.draw_cylinders(scene, rig, sp, off=True)
     for j in mine.values():
         if not j.follows:
             joints.set_value(j, 0.0)
@@ -1113,9 +1211,9 @@ def _height(rig) -> float:
     return max((s["pivot"][2] for s in sp["sets"]), default=1.0)
 
 
-def ground_under(scene, rig, ground) -> T.Raster:
+def ground_under(scene, rig, ground, pressed: bool = True) -> T.Raster:
     """The ground as the core reads it: once per 10 cm, from a little over the machine's pivots; three times finer where it is
-    bent and round every small thing on it (task 0922a)."""
+    bent and round every small thing on it (task 0922a). ``pressed``: live ground as the tracks that press go into it."""
     small = _small(ground)
     for fn in GROUNDS:
         cast = fn(scene, rig)
@@ -1125,7 +1223,7 @@ def ground_under(scene, rig, ground) -> T.Raster:
     head = max(HEAD, min(0.3 * math.hypot(a, b), 3.0 * _height(rig))) + 0.5       # (a storey of the raster is 1 m: ± 0.5)
 
     from . import track_soil
-    soil = track_soil.pressed(scene, rig, spec(rig), getattr(ground, "ground", ground))
+    soil = track_soil.pressed(scene, rig, spec(rig), getattr(ground, "ground", ground), pressed)
 
     def cast(xy, z):
         h, who = ground.under(xy, z + head)
@@ -1150,6 +1248,13 @@ def ride_along(scene, rig, ground, xy, heading, z0) -> T.Ride:
     sp = spec(rig)
     drawn = track_chain.chains(scene, rig, sp)
     m = track_chain.give_to(S.machine(sp), drawn)
+    from . import track_soil
+    press = track_soil.presses(scene, sp)
+    if press is not None and any(map(any, press)) and not all(map(all, press)):          # (task 0934: only those ticked go in)
+        firm = ground_under(scene, rig, ground, pressed=False)
+        for s, on in zip(m.sets, press):
+            for t, p in zip(s.tracks, on):
+                t.ground = None if p else firm
     ride = T.ride(m, xy, heading, raster, z0)
     ride.over = (m, raster, drawn)                                # (what ``track_chain.bake`` lays the shoes on)
     STATS.update(casts=raster.casts, frames=len(xy))

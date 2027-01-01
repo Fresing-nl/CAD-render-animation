@@ -72,9 +72,10 @@ def test_the_train_example_runs():
 
 
 def test_the_table_of_limits_is_the_code_s():
-    for kind in F.BUDGET:
+    for kind in set(F.BUDGET) - {"whole"}:
         row = next(r for r in TEXT.splitlines() if r.startswith(f"| {kind} |") and r[-3:].strip(" |").isdigit())
         assert [int(c.replace(",", "")) for c in row.split("|")[2:6]] == [*F.BUDGET[kind], F.FAR[kind]]
+    assert f"The whole vehicle {' · '.join(f'{n:,}' for n in F.BUDGET['whole'])} · 300" in TEXT
 
 
 def test_the_words_of_the_couplings_are_the_code_s():

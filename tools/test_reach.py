@@ -25,17 +25,22 @@ import base64
 import glob
 import hashlib
 import io
+import itertools
 import json
 import lzma
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
+from array import array
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -192,9 +197,129 @@ def _site() -> str:
     return sysconfig.get_paths()["purelib"]
 
 
-def one(file: str, opts, rec_dir: str = "", root: str = ROOT) -> dict:
+KILL_S = 20.0                  # so long after the Ctrl+C a test file has to write its results
+
+
+class _Stop:
+    """Task 1022: ends a test file's process when the piece's time is over (tools/ci_rest.py): it says where it is, then
+    Ctrl+C – pytest writes the results it has –, 20 s later the end of it and of all it started."""
+
+    def __init__(self, pid: int, clock, at: str, dumps: bool):
+        self.pid, self.at_file, self.dumps, self.sent, self.at, self.at_secs = pid, at, dumps, False, "", 0.0
+        self.red: list[dict] = []                     # what had failed before the stop (tools/ci_shard.py writes it down)
+        self.lock, self.ended, self.timers = threading.Lock(), False, []
+        if clock is not None and clock.on:
+            for wait, f in ((0.0, self.ask), (KILL_S, self.kill)):
+                t = threading.Timer(max(0.0, clock.left()) + wait, f)
+                t.daemon = True
+                t.start()
+                self.timers.append(t)
+
+    def _send(self, sig, group: bool = False) -> bool:
+        with self.lock:
+            if not self.ended:
+                try:
+                    (os.killpg if group else os.kill)(self.pid, sig)
+                    return True
+                except OSError:
+                    pass
+        return False
+
+    def ask(self) -> None:
+        try:
+            with open(self.at_file, encoding="utf-8") as fh:
+                self.at = fh.read().strip()
+            self.at_secs = time.time() - os.path.getmtime(self.at_file)
+        except OSError:
+            pass
+        if self.dumps and self.at:                    # tools/ci_shard.py is there and listens
+            self._send(signal.SIGUSR1)
+            time.sleep(1.0)
+        try:
+            with open(self.at_file + ".red", encoding="utf-8") as fh:
+                self.red = [json.loads(ln) for ln in fh if ln.endswith("\n")]
+        except (OSError, ValueError):
+            pass
+        self.sent = self._send(signal.SIGINT)
+
+    def where(self) -> str:
+        try:
+            with open(self.at_file + ".where", encoding="utf-8", errors="replace") as fh:
+                return fh.read()[-4000:]
+        except OSError:
+            return ""
+
+    def kill(self) -> None:
+        self._send(signal.SIGKILL, group=True)
+
+    def end(self) -> None:
+        """The process has been waited for: its number may be another's from now on – but its group is still its own."""
+        with self.lock:
+            self.ended = True
+        for t in self.timers:
+            t.cancel()
+        if self.sent:
+            try:
+                os.killpg(self.pid, signal.SIGKILL)   # what the stopped tests had started
+            except OSError:
+                pass
+
+
+def _shard_of(file: str) -> dict | None:
+    s = json.loads(os.environ.get("FR_SHARDS") or "{}").get(file)
+    return dict(s, i=list(s["i"]) if isinstance(s["i"], list) else [s["i"]]) if s else None
+
+
+def _case(parent, node: str, why: str, text: str, secs: float = 0.0):
+    """A failed test in pytest's own form of a results file."""
+    head, bracket, params = node.partition("[")
+    names = head.split("::")
+    c = ET.SubElement(parent, "testcase", classname=".".join([names[0][:-3].replace("/", "."), *names[1:-1]]),
+                      name=(names[-1] if len(names) > 1 else "start") + bracket + params, time=f"{secs:.1f}")
+    ET.SubElement(c, "failure", message=why).text = re.sub(r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd]", "?", text)
+    return f"{c.get('classname')}::{c.get('name')}"
+
+
+def _known(test: str, file: str) -> float:
+    """The recorded seconds of one test (0 = not known). One under ``ci_status.BIG_SECS`` has no time of its own: so long
+    at most, when its file is recorded."""
+    import ci_groups
+    import ci_layout
+    big = ci_layout.load().get("pytest_big", {}).get(test)
+    return float(big or (20.0 if test and file in ci_groups.load_times().get("pytest_files", {}) else 0.0))
+
+
+def _stopped(file: str, g: dict, st: _Stop, again: bool) -> dict:
+    """What a test file the clock ended says: only what had failed before the stop counts (``st.red``) – whatever its
+    process says after it, its exit code too: a test can swallow the Ctrl+C and end green, or turn it into an error of its
+    own. The rest is left over. In a piece that already does the rest (``again``) a test without an end is a fault, by name."""
+    import ci_rest
+    secs = st.at_secs if st.at else g["secs"]          # it never came to a first test: the file itself
+    s = ET.Element("testsuite", name="pytest", errors="0", skipped="0", time="0")
+    red, text = [], ""
+    for r in {r["id"]: r for r in st.red}.values():
+        first = next((ln for ln in reversed(r["text"].splitlines()) if ln.strip()), "").strip()
+        red.append(_case(s, r["id"], first[:300], r["text"]))
+        text += f"{r['text']}\nFAILED {r['id']} - {first[:300]}\n"
+    text += "".join(f"  | {ln}\n" for ln in g["text"].splitlines()[-40:]).replace('File "', 'in "')    # pytest's own words: they
+    # name the stop as a fault (merge_train.failing_names reads them)
+    left = {"file": file, "shard": _shard_of(file), "secs": round(g["secs"], 1), "at": st.at, "at_secs": round(secs, 1)}
+    if again and ci_rest.hangs(secs, _known(st.at, file)):
+        why = f"did not end in {secs / 60:.0f} min (it hangs: the piece had nothing else to wait for)"
+        text += f"\nIt stood here:\n{st.where()}\nFAILED {st.at or file} - {why}\n"
+        red.append(_case(s, st.at or file, why, why, secs))
+    elif again:
+        text += "\n" + ci_rest.over_words(file, g["secs"], st.at) + "\n"
+    s.set("tests", str(len(red)))
+    s.set("failures", str(len(red)))
+    g.update(suites=[s] if red else [], red=red, code=1 if red or again else 0, idle=False, left=left, text=text)
+    return g
+
+
+def one(file: str, opts, rec_dir: str = "", root: str = ROOT, clock=None) -> dict:
     """One test file in a process of its own – own home, settings and temp folder: no file sees what another left, in
-    memory or on disk, so what it uses is recorded whole and its order is no input."""
+    memory or on disk, so what it uses is recorded whole and its order is no input. ``clock`` (``ci_rest.Clock``): when
+    the piece's time is over the file is stopped; ``left`` then says what it did not finish."""
     work = tempfile.mkdtemp(prefix="fr_each_")
     try:
         env = dict(os.environ, TMPDIR=os.path.join(work, "tmp"), HOME=os.path.join(work, "home"),
@@ -202,8 +327,8 @@ def one(file: str, opts, rec_dir: str = "", root: str = ROOT) -> dict:
         for k in ("TMPDIR", "HOME", "BLENDER_USER_RESOURCES"):
             os.makedirs(env[k])
         env.setdefault("FRESING_TEST_CACHE", os.path.join(os.path.expanduser("~"), ".cache", "fresing-tests"))
-        for k in [k for k in env if k.startswith(("PYTEST_", "FR_REACH"))]:
-            del env[k]
+        for k in [k for k in env if k.startswith(("PYTEST_", "FR_REACH")) or k in ("FR_LEFT_TO", "FR_PIECE", "FR_ROUND")]:
+            del env[k]                                # task 1022: a tool a test starts must not hand over in this job's name
         if env.get("JOB_T0") and not env.get("FR_DUMP_TO") and os.path.exists(f"/proc/{os.getpid()}/fd/2"):
             env["FR_DUMP_TO"] = f"/proc/{os.getpid()}/fd/2"      # tools/ci_shard.py: where a stopped piece says it stood
         if rec_dir:
@@ -212,9 +337,11 @@ def one(file: str, opts, rec_dir: str = "", root: str = ROOT) -> dict:
         t0 = time.time()
         with open(out, "wb") as fh:
             p = subprocess.Popen([sys.executable, "-m", "pytest", file, *opts, "-p", "no:cacheprovider", "--junitxml=" + x],
-                                 cwd=root, env=env, stdout=fh, stderr=subprocess.STDOUT)
+                                 cwd=root, env=env, stdout=fh, stderr=subprocess.STDOUT, start_new_session=True)
+            stop = _Stop(p.pid, clock, env["FR_EACH_AT"], "ci_shard" in opts)
             _pid, st, ru = os.wait4(p.pid, 0)         # processor time of the file with every program it waited for
             p.returncode = os.waitstatus_to_exitcode(st)
+            stop.end()
         secs = time.time() - t0
         with open(out, encoding="utf-8", errors="replace") as fh:
             text = fh.read()
@@ -223,13 +350,17 @@ def one(file: str, opts, rec_dir: str = "", root: str = ROOT) -> dict:
         except (OSError, ET.ParseError):
             suites = []
         code = 0 if p.returncode == 5 else p.returncode           # 5 = no test in this piece of the file
-        if code and not suites:                       # the process itself stopped: name the test it was in
+        if stop.sent:
+            return _stopped(file, {"file": file, "secs": secs, "cpu": ru.ru_utime + ru.ru_stime, "text": text, "suites": suites},
+                            stop, clock.round == 2)
+        if not suites:                                # the process itself stopped, with code 0 too: name the test it was in
+            code = code or 1
             try:
                 with open(env["FR_EACH_AT"], encoding="utf-8") as fh:
                     at = fh.read().strip()
             except OSError:
                 at = file
-            why = f"the test process stopped (exit code {code})"
+            why = f"the test process stopped (exit code {p.returncode}) and wrote no results"
             text += f"\nFAILED {at} - {why}\n"
             s = ET.Element("testsuite", name="pytest", tests="1", errors="1", failures="0", skipped="0", time=f"{secs:.3f}")
             c = ET.SubElement(s, "testcase", classname=file[:-3].replace("/", "."), name=at.partition("::")[2] or "start",
@@ -249,9 +380,34 @@ def one(file: str, opts, rec_dir: str = "", root: str = ROOT) -> dict:
 TALK = re.compile(r"^(\s*[\d.]+s (call|setup|teardown) |ci_shard: |PC: )")      # what a green file still says in the log
 
 
+def _known_secs(files) -> dict[str, float]:
+    """What the files took when their times were recorded; a part of a file counts as the whole."""
+    try:
+        import ci_groups
+        t = ci_groups.load_times()["pytest_files"]
+        return {f: float(t.get(f, 0.0)) for f in files}
+    except Exception:  # noqa: BLE001 – then nothing is known to be short
+        return {}
+
+
+def _not_begun(file: str, again: bool) -> dict:
+    import ci_rest
+    return {"file": file, "idle": False, "code": int(again), "secs": 0.0, "cpu": 0.0, "suites": [], "red": [],
+            "text": ci_rest.over_words(file, 0.0) if again else "", "left": {"file": file, "shard": _shard_of(file), "secs": 0.0}}
+
+
 def each(files, opts=(), n: int = 4, junit: str = "", out: str = "", job: str = "", root: str = ROOT) -> int:
     """The test files, ``n`` at a time in the order given, each alone; 0 = all green. ``out``: also record what each
-    uses, into ``out``/part-….json.xz."""
+    uses, into ``out``/part-….json.xz. Task 1022: when the piece's time is over (``ci_rest.Clock``) what is not finished
+    is handed over to new pieces, and is no red."""
+    import ci_rest
+    clock = ci_rest.Clock()
+    known = _known_secs(files) if clock.on else {}
+
+    def run(f):
+        if not clock.may_start(known.get(f, 0.0) * max(1.0, n / 2)):
+            return _not_begun(f, clock.round == 2)
+        return one(f, list(opts), raw and _folder(raw, f), root, clock)
     raw = tempfile.mkdtemp(prefix="fr_reach_") if out else ""
     site = ""
     if raw:
@@ -261,19 +417,21 @@ def each(files, opts=(), n: int = 4, junit: str = "", out: str = "", job: str = 
         except Exception as e:  # noqa: BLE001 – without the recorder the tests run all the same
             print(f"test_reach: not recording ({e})", flush=True)
             raw = site = ""
-    all_, units, bad = ET.Element("testsuites"), {}, []
+    all_, units, bad, left = ET.Element("testsuites"), {}, [], []
     try:
         with ThreadPoolExecutor(max(1, n)) as ex:
-            for g in ex.map(lambda f: one(f, list(opts), raw and _folder(raw, f), root), files):
-                print(f"{'ok ' if not g['code'] else 'RED'} {g['file']} {g['secs']:.1f} s, {g['cpu']:.1f} s of processor", flush=True)
+            for g in ex.map(run, files):
+                if g.get("left"):
+                    left.append(g["left"])
+                print(f"{'RED' if g['code'] else 'ok ' if not g.get('left') else '-- '} {g['file']} {g['secs']:.1f} s, {g['cpu']:.1f} s of processor", flush=True)
                 if g["code"]:
-                    bad.append(g["file"])
+                    bad.append(g["file"])                      # (where a stopped one stood is in its text)
                     print(g["text"][-60000:], flush=True)
                 else:
                     print("".join(ln + "\n" for ln in g["text"].splitlines() if TALK.match(ln)), end="", flush=True)
                 for s in g["suites"]:
                     all_.append(s)
-                if out:
+                if out and not g.get("left"):
                     units["T:" + g["file"]] = _unit(g["file"], g, raw and _folder(raw, g["file"]))
     finally:
         if site:
@@ -285,7 +443,9 @@ def each(files, opts=(), n: int = 4, junit: str = "", out: str = "", job: str = 
         ET.ElementTree(all_).write(junit, encoding="utf-8")
     if out:
         _safely(write_part, out, job, units)
-    print(f"{len(files) - len(bad)} of {len(files)} test files green, each in a process of its own" +
+    if left and clock.round == 1:
+        ci_rest.hand_over(clock, "t", left)
+    print(f"{len(files) - len({*bad, *(x['file'] for x in left)})} of {len(files)} test files green, each in a process of its own" +
           (": red " + ", ".join(bad) if bad else ""), flush=True)
     return 1 if bad else 0
 
@@ -435,7 +595,7 @@ def make_records(units: dict, state: pick.State, meta: dict, start=None, n: int 
         if d["rec"] is None:
             blind[u] = "no record"
             continue
-        dep = pick.clean(d["rec"], state)
+        dep = pick.clean(unpacked(d["rec"]), state)
         if dep["blind"]:
             blind[u] = dep["blind"]
         deps[u] = dep
@@ -455,21 +615,32 @@ def make_records(units: dict, state: pick.State, meta: dict, start=None, n: int 
     g.names()
     _JOB = (g, frozenset(start), pick.called(meta.get("handlers")))
     import multiprocessing
+    # Do not keep a set of thousands of repeated key tuples per test. Number each key
+    # once as it arrives, then remap those small integers to the usual sorted table.
+    numbers, rows = {}, {}
+
+    def take(results):
+        for u, levels in zip(good, results, strict=True):
+            for lv, ks in zip(pick.LEVELS, levels):
+                rows[u, lv] = array("I", (numbers.setdefault(k, len(numbers)) for k in ks))
+
+    jobs = ((deps[u], u.startswith("R:")) for u in good)
     if n > 1 and len(good) > 8:                       # forked: the graph is shared, not copied
         with multiprocessing.get_context("fork").Pool(n) as p:
-            got = p.map(_keys_of, [(deps[u], u.startswith("R:")) for u in good], chunksize=4)
+            take(p.imap(_keys_of, jobs, chunksize=4))
     else:
-        got = [_keys_of((deps[u], u.startswith("R:"))) for u in good]
-    table = sorted({k for levels in got for ks in levels for k in ks})
-    no = {k: i for i, k in enumerate(table)}
+        take(map(_keys_of, jobs))
+    table = sorted(numbers)
+    index = [0] * len(table)
+    for i, key in enumerate(table):
+        index[numbers[key]] = i
     bits = {}
-    for u, levels in zip(good, got):
-        for lv, ks in zip(pick.LEVELS, levels):
-            b = bytearray((len(table) + 7) // 8)
-            for k in ks:
-                i = no[k]
-                b[i >> 3] |= 1 << (i & 7)
-            bits[(u, lv)] = int.from_bytes(b, "little")
+    for row, keys in rows.items():
+        b = bytearray((len(table) + 7) // 8)
+        for k in keys:
+            i = index[k]
+            b[i >> 3] |= 1 << (i & 7)
+        bits[row] = int.from_bytes(b, "little")
     used = {k[1] for k in table if k[0] in "WPE"}
     names = {f"{k[1]}:{k[2].lstrip('=')}" for k in table if k[0] in "PE"}
     meta = {**meta, "data": {k: v for k, v in (meta.get("data") or {}).items() if k in names}}
@@ -676,7 +847,17 @@ def cmd_plan(out: str, look_at: int = LOOK_AT) -> int:
 
 # ---------------------------------------------------------------------------------------------- after the run
 
-def merge_parts(parts: list[dict]) -> tuple[dict, dict]:
+def unpacked(record):
+    """Expand only the winning shards of one test. Local runs already hold a merged record."""
+    if not isinstance(record, list):
+        return record
+    result = _empty()
+    for part in record:
+        merge(result, large(json.loads(zlib.decompress(part))))
+    return result
+
+
+def merge_parts(parts, compact: bool = False) -> tuple[dict, dict]:
     """The job files of one run -> ({unit: the newest result, a cut file's pieces put together}, {test: its red checks in
     any attempt, and whether a later attempt was green}). A line of the PC check or tour counts by itself."""
     got: dict = {}                                    # unit -> {attempt: [results]}
@@ -685,6 +866,10 @@ def merge_parts(parts: list[dict]) -> tuple[dict, dict]:
             continue
         for u, d in p["units"].items():
             name = u + " " + p["job"] if d.get("ids") else u       # "R:pccheck#1" of another job is another piece
+            if compact and d["rec"]:
+                # Artifacts can arrive out of order. Keep the candidate shards compressed
+                # until all attempts are known, without holding the downloaded job.
+                d = dict(d, rec=zlib.compress(json.dumps(d["rec"]).encode(), 1))
             got.setdefault(name, {}).setdefault(p["attempt"], []).append(d)
     units, red = {}, {}
 
@@ -707,9 +892,12 @@ def merge_parts(parts: list[dict]) -> tuple[dict, dict]:
         mine = list({id(d): d for d in pieces.values()}.values())
         r = None
         if len(pieces) >= max(d.get("of", 1) for d in mine) and all(d["rec"] for d in mine):
-            r = _empty()
-            for d in mine:
-                merge(r, large(d["rec"]))
+            if compact:
+                r = [d["rec"] for d in mine]
+            else:
+                r = _empty()
+                for d in mine:
+                    merge(r, large(d["rec"]))
         units[u] = {"ok": all(d["ok"] for d in mine) and r is not None, "secs": sum(d["secs"] for d in mine),
                     "cpu": round(sum(d["cpu"] for d in mine), 1), "ids": mine[0].get("ids", []), "rec": r,
                     "lines": mine[0].get("lines", {})}
@@ -746,26 +934,25 @@ def cmd_collect(run_id: str, out: str, commit_root: str = ROOT, folder: str = ""
         if len(b) < 100:
             break
         page += 1
-    want = [a for a in arts if not a["expired"] and (a["name"] == PLAN or a["name"].startswith(PART))]
-    with ThreadPoolExecutor(12) as ex:
-        files = list(ex.map(lambda a: _safely(download, a["id"]) or {}, want))
-    parts, plan = [], None
-    for f in files:
-        for n, b in f.items():
-            d = json.loads(lzma.decompress(b))
-            if n.startswith(PLAN):
-                plan = d
-            else:
-                parts.append(d)
-    if not parts:
+    def records(artifacts):
+        for a in artifacts:
+            if not a["expired"]:
+                for b in (_safely(download, a["id"]) or {}).values():
+                    yield json.loads(lzma.decompress(b))
+
+    plans = records(a for a in arts if a["name"] == PLAN)
+    plan = next(plans, None)
+    parts = records(a for a in arts if a["name"].startswith(PART))
+    first = next(parts, None)
+    if first is None:
         print("no records in this run (not a full run, or the trial is switched off)")
         return 0
-    return finish(run, parts, plan, out, commit_root)
+    return finish(run, itertools.chain((first,), parts), plan, out, commit_root)
 
 
-def finish(run: dict, parts: list[dict], plan: dict | None, out: str, root: str = ROOT) -> int:
+def finish(run: dict, parts, plan: dict | None, out: str, root: str = ROOT) -> int:
     t0, sha = time.time(), run["head_sha"]
-    units, red = merge_parts(parts)
+    units, red = merge_parts(parts, compact=True)
     if subprocess.run(["git", "cat-file", "-e", sha + "^{commit}"], cwd=root, capture_output=True).returncode:
         subprocess.run(["git", "fetch", "-q", "--no-tags", "--depth=1", "origin", sha], cwd=root, check=True)
     state = state_of(root, sha)

@@ -595,6 +595,13 @@ def run(mode: str = "quick", desktop: str = "", model: str = "", open_report: bo
             if missing:
                 raise Skipped("skipped: needs " + ", ".join(
                     next((x.title for x in todo if x.id == r), r) for r in missing) + " to work first")
+            # A different Heavy line may have replaced the project (e.g. the crane).
+            # Count restoring the prerequisite in the run, never as work by this line.
+            if mode == "heavy":
+                for project in ln.requires:
+                    if project in ("heavy.import", "own.import") and ctx.loaded[0] != project:
+                        ctx.scene_of(project)
+                        t0 = res.started = time.time()
             note = ln.fn(ctx)
             bad = [f"{p.title}: {'; '.join(p.problems)}" for p in res.pictures if p.problems]
             if bad:

@@ -31,7 +31,8 @@ def look(sea: dict) -> dict:
     milky, lane = wake.lane_colours(deep, glow)
     return {"cell": wake.WOBBLE_CELL, "damp": list(wake.DAMP), "milky": [float(v) for v in milky],
             "lane": [float(v) for v in lane],
-            "k": {"LACE_FROM": list(wake.LACE_FROM), "STREAK": wake.STREAK[2], "PATCH": wake.PATCH[1],
+            "k": {"ARM_LEVEL": list(wake.ARM_LACE["level"]), "ARM_EDGE": list(wake.ARM_LACE["edge"]),
+                  "ARM_WHITE": wake.ARM_LACE["white"], "LACE_FROM": list(wake.LACE_FROM), "STREAK": wake.STREAK[2], "PATCH": wake.PATCH[1],
                   "CAPS_GONE": list(wake.CAPS_GONE), "FAR": list(wake.FAR), "CALM_RIPPLES": wake.CALM["ripples"],
                   "CALM_GLOSS": wake.CALM["gloss"], "CALM_TILES": wake.CALM["tiles"],
                   "FOAM": [float(v) for v in (sea_core.FOAM if own else OLD_FOAM)]}}

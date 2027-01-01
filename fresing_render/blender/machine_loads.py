@@ -16,7 +16,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-from . import build, logic, parts, vehicles
+from . import build, logic, parts, vehicle_loads, vehicles
 from ..core import vehicles as V
 from ..core.vehicles import goods, machine_frame as F
 from ..core.vehicles.machine_tools import forks as FK
@@ -71,6 +71,12 @@ def _forks(sp) -> tuple:
     """(layout, the node the forks ride on, their face between them there, their sizes)."""
     lay = F.FRAME.layout(sp)
     puts = [p for p in lay.rig.puts if p.kind == "tool" and p.v.get("part") == "fork"]
+    whole = next((p for p in lay.rig.puts if p.shape in FK.FINISHED.values()), None)
+    if whole is not None:                                              # both in one piece, as the finished machine was drawn
+        v = lay.v("tool")
+        v.look = lay.rig.look
+        L, w, t, h, gap, _wide, _high = FK.fork_size(v)
+        return lay, whole.on, tuple(whole.at), (L, w, t, h), gap
     if len(puts) != 2:
         raise ValueError("This machine has no forks")
     a, b = puts
@@ -135,7 +141,8 @@ def put_on(scene, machine, thing) -> str:
     got = goods.fit(P.min(0), P.max(0), P, T, w + .01, t + .01, (lo, hi), long.hi)
     want = {"tool_long": long.on_step(got.long, math.ceil), "to_spread" if move else "tool_spread": round(min(hi, max(lo, round(got.spread / step) * step)), 3)}
     sp = V.change(sp, **want)
-    vehicles.change(scene, machine, **{**first, **{k: sp[k] for k in want}})
+    with vehicle_loads.aside(machine):                                 # (what stands on it already is not of its parts)
+        vehicles.change(scene, machine, **{**first, **{k: sp[k] for k in want}})
     _seat(scene, machine, top, got, P)
     L = _forks(sp)[3][0]
     out = f"It stands on the forks, {'which go into its pockets' if got.pockets else 'on top of them'}: they are {got.spread:.2f} m apart and {L:.2f} m long"

@@ -89,20 +89,28 @@ def test_no_leaf_is_loose_in_the_air(name, lod):
 
 
 def _one_piece(b):
-    """A palm: every leaflet's foot lies on a frond's rib – no point of it further from another piece than 6 cm."""
+    """A palm: every leaflet's foot lies on a frond's rib – no foot further from another leaflet or a stalk than 12 cm. (A
+    stalk's own pieces hang together by their corners.)"""
     from mathutils import kdtree
     V = b.verts()
-    blade = [f for f, m, _u in b._f if m.startswith("leaf") and f.shape[1] == 4]
-    F = np.concatenate(blade)
-    mid = V[F].mean(1)
+    part = np.arange(len(V))                                # the lowest corner of the piece each corner belongs to
+    faces = [f for f, m, _u in b._f if m.startswith("leaf")]
+    for _ in range(14):
+        for f in faces:
+            low = part[f].min(1)
+            for c in range(f.shape[1]):
+                np.minimum.at(part, f[:, c], low)
+    leafy = np.unique(np.concatenate([f.ravel() for f in faces]))
+    piece, size = np.unique(part[leafy], return_counts=True)
+    feet = piece[size == 4]                                 # a leaflet: four corners, its foot the first
+    assert len(feet) > 100
     tree = kdtree.KDTree(len(V))
     for i, q in enumerate(V.tolist()):
         tree.insert(q, i)
     tree.balance()
-    own = [set(f.tolist()) for f in F]
-    for k in range(0, len(F), 7):
-        near = [i for _p, i, _d in tree.find_n(V[F[k][0]].tolist(), 24) if i not in own[k]]
-        assert near and min(np.linalg.norm(V[F[k]] - V[i], axis=1).min() for i in near) < 0.12, mid[k]
+    for k in feet[::7]:
+        near = [i for _p, i, _d in tree.find_n(V[k].tolist(), 24) if not k <= i < k + 4]
+        assert near and min(np.linalg.norm(V[k:k + 4] - V[i], axis=1).min() for i in near) < 0.12, V[k]
 
 
 @pytest.mark.parametrize("way", sorted(W.WAYS))

@@ -416,6 +416,49 @@ class _Edit:
                         start_at(second, want[second][0] + 0.002)
         return exact
 
+    def pose_travel(self, me: int, new: _New) -> str:
+        """A different starting pose can change the next real move. Keep later fixed keys where they are,
+        shortening the move into one if necessary, just as when dropping a key inside that move."""
+        from . import real_speed
+        if not any(st.enabled and st.length_rule == step_times.REAL for st in self.steps):
+            return ""
+        r = self.r
+        blocks = [new if i == me else r.blocks[i] for i in self.rows]
+        rows = ((k, b, self.times[k][0]) for k, b in enumerate(blocks) if self.steps[k].enabled)
+        travel = real_speed.travel(r.scene, r.anim, rows)
+        for k, need in travel.items():
+            if self.steps[k].length_rule == step_times.REAL:
+                self.steps[k].real = need.seconds or None
+        times = step_times.work_out(self.steps, r.fps)
+
+        def span_at(k):
+            span = self.spans[self.rows[k]]
+            f0, f1 = r.frames(blocks[k].kind, times[k].start, times[k].duration)
+            return replace(span, f0=f0, f1=f1)
+
+        for k, t in enumerate(times):
+            i = self.rows[k]
+            if i not in self.spans or self.steps[k].length_rule != step_times.REAL:
+                continue
+            move = span_at(k)
+            if move.f1 <= self.spans[i].f1:
+                continue
+            for j, other in enumerate(times):
+                row = self.rows[j]
+                if row == i or row not in self.spans:
+                    continue
+                span = span_at(j)
+                if not core.meet(move, span):
+                    continue
+                st = self.steps[j]
+                if (row != me and span.role == core.STATE and move.f0 <= span.f0 < move.f1 < span.f1
+                        and st.start_rule == step_times.AT and st.length_rule == step_times.OWN):
+                    st.start, st.duration = t.end, round(other.end - t.end, 4)
+                else:
+                    return f"'{r.label(i)}' needs until {_s(t.end)} at real speed. Leave more room for it."
+        self.times = [(t.start, t.duration) for t in step_times.work_out(self.steps, r.fps)]
+        return ""
+
     def changed(self, me: int) -> dict:
         """Row after the edit -> (start, end) of every other step whose bar is another now."""
         out = {}
@@ -573,6 +616,10 @@ def _drop(scene, anim, thing: Thing, t: float, mode: str | None, write: bool) ->
     if plan.onto is not None:
         me = replace(me, index=plan.onto)
     edit = _Edit(r, plan, me, seconds, dropped=True)
+    if thing.kind == "POSE":
+        why = edit.pose_travel(me.index, _New(thing))
+        if why:
+            return Result(False, why)
     said = edit.said
     if me.role == core.STATE and plan.f1 > frame:
         said.append(_AT_START)
@@ -679,6 +726,10 @@ def preview_all(scene, anim, things, t: float) -> str:
         why = _check(scene, b)
         if why:
             return why
+        if thing.kind == "POSE" and any(st.length_rule == step_times.REAL for st in r.rules):
+            why = preview(scene, anim, thing, t).refused
+            if why:
+                return why
         me = _span(scene, core.NEW, b)
         if thing.first_cuts:
             old = core.key_at(spans.values(), me.track, frame)

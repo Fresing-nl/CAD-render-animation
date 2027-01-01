@@ -5,7 +5,7 @@
 
 Blender as a Python module builds a row of 0.4 m cubes in the colours of 0369's table (roughness 0.6) and a polished
 stainless post (row C), a camera looking at them from the front left, sets the case's light (a studio look with a plain
-background, or the sky with its weather), renders it with Cycles as the app does (AgX "Medium High Contrast") and
+background, or the sky with its weather), renders it with Cycles as the app does (the new colours; ``--old``: AgX "Medium High Contrast") and
 exports the 3D page of the same project. The page is shot in headless Chromium (``tools/web3d_env_shot.js``: the
 camera's saved view, the free-area framing off) at the render's size. For every cube the mean colour (11 x 11 px) of
 its top and of its two faces seen from the camera is read in both pictures; the post's middle too. Prints one table per
@@ -201,7 +201,7 @@ def patch(img, x, y, r=5):
     return img[max(0, y - r): y + r + 1, max(0, x - r): x + r + 1].reshape(-1, 3).mean(axis=0)
 
 
-def measure(case: str, out_dir: str, samples: int) -> dict:
+def measure(case: str, out_dir: str, samples: int, old: bool = False) -> dict:
     import bpy  # noqa: I001 (bpy first: it brings addon_utils)
     import addon_utils
     import fresing_render
@@ -212,6 +212,9 @@ def measure(case: str, out_dir: str, samples: int) -> dict:
     except ValueError:                           # already registered in this process
         pass
     sc = bpy.context.scene
+    sc.fresing.true_colours = not old
+    if old:
+        sc.fresing.property_unset("exposure_auto")
     cam, points = build_scene()
     set_case(sc, case)
     app_png = os.path.join(out_dir, f"{case.lower()}_app.png")
@@ -251,11 +254,12 @@ def main(argv=None) -> int:
     ap.add_argument("--samples", type=int, default=64)
     ap.add_argument("--out", default=os.path.join(tempfile.gettempdir(), "fr_page_light"))
     ap.add_argument("--json", default="")
+    ap.add_argument("--old", action="store_true", help="an older project's colours (AgX; task 0855a)")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     allres = []
     for case in a.case.split(","):
-        res = measure(case.strip().upper(), a.out, a.samples)
+        res = measure(case.strip().upper(), a.out, a.samples, a.old)
         allres.append(res)
         print(report(res), flush=True)
     if a.json:

@@ -3,6 +3,9 @@ typed sizes and clicks as the mouse gives. The tour's set "parts", the PC check'
 from __future__ import annotations
 
 import math
+import os
+import tempfile
+import time
 
 import bpy
 from mathutils import Matrix, Vector
@@ -20,11 +23,12 @@ def named(scene, name: str):
 def put(scene, kind: str, text: str, *rays):
     """Pick ``kind``, type ``text``, click at every (eye, point) of ``rays`` (more than one = a line)."""
     h = O.Hold(scene, kind)
-    if len(rays) > 1:
-        h.type("L")
     for c in text:
         h.type(c)
-    h.take()
+    h.take()                                     # Enter ends the size before L starts a line
+    if len(rays) > 1 and not h.line:
+        h.type("L")
+        h.take()                                 # L alone can also start a size, as for an angle
     ready = False
     for eye, at in rays:
         bpy.context.view_layer.update()
@@ -66,6 +70,11 @@ def test_camera(scene, name: str):
     return cam
 
 
+def pipe_ok(s) -> bool:
+    """The three clicks of the example, measured to and from the bend in mm."""
+    return s["dn"] == 100 and s["run"] == "bend" and s["a"] == 2000 and s["b"] == 1000
+
+
 def faults(scene) -> list:
     """What is not as ``set_up_test`` left it, in words (the tour's and the PC check's look)."""
     out, got = [], {parts.data(r)["kind"]: r for r in parts.roots(scene)}
@@ -83,8 +92,31 @@ def faults(scene) -> list:
         out.append("the wheel does not turn with the pin")
     if s["beam"]["length"] != 1200 or on["beam"] != named(scene, "BASE").name:
         out.append("the beam does not stand on the base with its 1200 mm")
-    if s["pipe"]["dn"] != 100 or s["pipe"]["run"] == "straight":
-        out.append("the pipe has no bend or not DN 100")
+    if not pipe_ok(s["pipe"]):
+        out.append("the pipe should be DN 100 with a bend and lengths of 2000 and 1000 mm")
     if len(parts.turns(scene, got["gears"])) != 2:
         out.append("the gears do not turn")
     return out
+
+
+def keep_and_write(scene, folder: str = "") -> str:
+    """The beam kept and the beam and the wheel written as STEP, in ``folder`` or one that is gone afterwards – never in the user's own;
+    RuntimeError in words when something is not as it should be, else a line for the tour."""
+    from . import ops_parts_own as OWN
+    if not folder:
+        with tempfile.TemporaryDirectory(prefix="fresing_parts_", ignore_cleanup_errors=True) as tmp:
+            return keep_and_write(scene, tmp)
+    got = {parts.data(r)["kind"]: r for r in parts.roots(scene)}
+    p, _lost = OWN.kept_of(scene, got["beam"], "Own beam")
+    path = os.path.join(folder, "Own beam" + OWN.PF.EXT)
+    OWN.PF.write(p, path, "")
+    if OWN.load(path).settings() != parts.settings(got["beam"]):
+        raise RuntimeError("the kept beam has another size than the beam")
+    step = os.path.join(folder, "Beam and wheel.step")
+    other = got.get("wheel") or got["pipe"]                             # (the tour's set has a pipe, no wheel: task 0859j)
+    t = OWN.StepTask(OWN.job_of([got["beam"], other], True, "Beam and wheel"), step)
+    while not t.poll():
+        time.sleep(0.05)
+    if t.error or not os.path.isfile(step):
+        raise RuntimeError(f"no STEP file: {t.error}")
+    return f"a kept part of {os.path.getsize(path)} bytes; {t.result['bodies']} solids in a STEP file of {os.path.getsize(step) // 1000} kB"

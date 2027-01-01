@@ -96,7 +96,8 @@ def own(scene):
 
 
 def has_line(sh) -> bool:
-    return bool(sh.sails) and len(sh.points) > 1
+    from . import drive_sea
+    return bool(sh.sails) and len(sh.points) > 1 or drive_sea.driven(sh)
 
 
 @reading
@@ -527,9 +528,10 @@ def layout(scene, owners: dict) -> tuple[dict, dict]:
                 add(ob, con_of[modes[n]], who[n])
         elif n not in hung and n not in modes:
             modes[n] = "STILL"
-    for emp, root in free:
-        if root is not None:
-            mode, uid = VM._mode(root, moving, owners), _above(root, who)
+    for emp, held in free:
+        got = [(VM._mode(root, moving, owners), _above(root, who)) for root in held]
+        if got:                                    # task 0858f: between two vessels, or one and a quay, nothing moves it but
+            mode, uid = got[0] if len({(u, m if u else "") for m, u in got}) == 1 else ("", None)        # the lift's own curves
         else:
             mode, uid = str(emp.get(VM.ASHORE, "") or ""), _set_down_on(scene, emp, who)
         if uid is None:                            # it stands ashore: nothing moves it
@@ -626,6 +628,8 @@ def _node(scene, sh, node: str, parent):
     if ob.parent != parent:
         ob.parent = parent
         ob.matrix_parent_inverse = Matrix.Identity(4)
+    if any(ob.delta_location) or any(ob.delta_rotation_euler):      # (the rig of one vessel alone keeps a fast boat's trim
+        ob.delta_location = ob.delta_rotation_euler = (0.0, 0.0, 0.0)            # there: ``vessel_motion._pose``)
     return ob
 
 
@@ -687,10 +691,22 @@ def _drop_keys(ob) -> None:
             bpy.data.actions.remove(act)
 
 
+def _fast(scene, sh, h: Hull, frames=None) -> tuple:
+    """(lift in m at her pivot, trim in rad, bow up) of the vessel with the sea's wake when she is a fast boat (``wake_fast``,
+    task 0838d): now, or at ``frames`` – at the speed the sea draws her wake for (Speed, or its keyed steps), so that she lies in
+    her own hollow. 0 for every other vessel."""
+    from . import wake_fast
+    if not wake_fast.hers(scene, sh):
+        return 0.0, 0.0
+    c, s = math.cos(h.psi), math.sin(h.psi)
+    return wake_fast.lies(scene, (h.pivot.x - h.mid.x) * c + (h.pivot.y - h.mid.y) * s, frames)
+
+
 def _live(scene, sh, h: Hull, roles) -> None:
     """The rig of a vessel that lies at its placed spot: heave, roll and pitch are sines on drivers."""
     mo = live_motion(scene, sh, h)
-    at = {"x": h.pivot.x, "y": h.pivot.y, "z": h.pivot.z, "r": 0.0, "p": 0.0, "q": h.psi - math.pi}
+    lift, trim = _fast(scene, sh, h)
+    at = {"x": h.pivot.x, "y": h.pivot.y, "z": h.pivot.z + lift, "r": 0.0, "p": trim, "q": h.psi - math.pi}
     terms = {"z": mo.heave.terms, "r": mo.roll.terms, "p": mo.pitch.terms}
     for role in roles:
         parent = None
@@ -823,6 +839,10 @@ def _leaves(scene, sh, h: Hull):
 
 
 def _line_key(scene, sh, h: Hull) -> str:
+    from . import drive_sea
+    driven = drive_sea.key(scene, sh)                 # task 0843b: the film's Drive steps
+    if driven:
+        return f"{driven} {h.length:.3f}"
     ox, oy = _sea_place(scene)
     pts = [[round(p.at[0], 4), round(p.at[1], 4), round(p.speed, 4) if p.use_speed else None,
             round(p.stop_time, 3) if p.stop else None, bool(p.astern)] for p in sh.points]
@@ -833,8 +853,11 @@ def _line_key(scene, sh, h: Hull) -> str:
 
 
 def _film(scene):
-    """The animation that is built, else the picked one, or None."""
+    """The animation that is built (in a running Build: the one it builds), else the picked one, or None."""
+    from . import animation
     s = scene.fresing
+    if animation.BUILDS and s.animations.get(animation.BUILDS[-1]) is not None:
+        return s.animations[animation.BUILDS[-1]]
     a = s.animations.get(s.anim_baked) if s.anim_baked else None
     if a is None and 0 <= s.animations_index < len(s.animations):
         a = s.animations[s.animations_index]
@@ -855,6 +878,10 @@ def trip(scene, sh) -> tuple:
     h = hull(scene, sh)
     if h is None:
         return None, f"'{sh.name}' has no model on the water, so it does not sail"
+    from . import drive_sea
+    driven = drive_sea.trip(scene, sh)                # task 0843b
+    if driven is not None:
+        return driven
     key = _line_key(scene, sh, h)
     got = _TRIPS.get(key)
     if got is None:
@@ -895,12 +922,20 @@ def _values(scene, sh, h: Hull, frames, eye=None, near=None) -> dict:
     else:
         way = _still_track(scene, h, t)
         rd = core.ride(rows, way, resp, None, eye, near)
+    lift, trim = _fast(scene, sh, h, frames)
+    up, tilt = rd.heave + lift, rd.pitch + trim
+    push = tr.pushing(t) if hasattr(tr, "pushing") else None
+    if push is not None:                           # task 0843c: her bow stays where it pushes, up to what the fender's grip takes
+        from ..core import manoeuvres
+        more, _slip = manoeuvres.held_bow(up + tilt * h.length / 2.0, push)
+        dz, dp = manoeuvres.bow_to_motion(more, h.length)
+        up, tilt = up + dz, tilt + dp
     ox, oy = _sea_place(scene)
     off = h.pivot - h.mid                          # (a pivot picked beside her middle goes round with her)
     a = way.psi - h.psi
     c, s = np.cos(a), np.sin(a)
     return {"x": way.x + ox + c * off.x - s * off.y, "y": way.y + oy + s * off.x + c * off.y,
-            "z": h.pivot.z + rd.heave, "r": rd.roll, "p": rd.pitch, "q": way.psi - math.pi}
+            "z": h.pivot.z + up, "r": rd.roll, "p": tilt, "q": way.psi - math.pi}
 
 
 def _thinned(frames, v: dict) -> dict:
@@ -931,6 +966,11 @@ def _keys(scene, sh, h: Hull) -> tuple:
     return (json.dumps([sea, round(h.length, 3), round(h.beam, 3), round(sh.roll_period, 3), round(ox, 4), round(oy, 4),
                         round(h.mid.z, 4)]),
             json.dumps([[round(c, 4) for c in (*h.mid, *h.pivot)], round(h.psi, 6), _leans(scene, sh)]))
+
+
+def _fast_key(scene, sh, h: Hull) -> str:
+    lies = _fast(scene, sh, h)
+    return json.dumps([round(v, 5) for v in lies]) if any(lies) else ""
 
 
 def _leans(scene, sh) -> list:
@@ -974,7 +1014,7 @@ def sync(scene, owners: dict) -> bool:
                 refine(scene, [sh])
                 changed = rekeyed = True
         else:
-            key = k_sea + k_put
+            key = k_sea + k_put + _fast_key(scene, sh, h)
             if top is None or top.get("fr_key") != key or missing or top.get(KEYED) or not _drives(top):
                 _live(scene, sh, h, roles)
                 _top(sh)["fr_key"] = key
@@ -1023,7 +1063,7 @@ def _still_rig(scene, sea: dict, mine) -> bool:
     """``FR Vessel`` / ``FR Vessel pivot`` when they are no vessel's own: they stand still (the rest of the app asks them
     whether vessel motion is on). The other empties of the single vessel go."""
     changed = False
-    for role in ("still_pivot", "level_pivot", "still", "level", "unheave"):
+    for role in ("still_pivot", "level_pivot", "still_trim", "level_trim", "still", "level", "unheave"):
         ob = VM.rig(role)
         if ob is not None:
             bpy.data.objects.remove(ob)
@@ -1040,6 +1080,7 @@ def _still_rig(scene, sea: dict, mine) -> bool:
     for ob in (top, piv):
         _drop_keys(ob)
         VM._clear_drivers(ob)
+        ob.delta_location = ob.delta_rotation_euler = (0.0, 0.0, 0.0)
         for k in (RIG, KEYED, WAY):
             if k in ob:
                 del ob[k]
@@ -1078,6 +1119,8 @@ def key_ship(scene, sh, h: Hull, roles) -> None:
     top[WAY], top[END] = _way_key(scene, sh, h), int(frames[-1]) - 1
     dt = scene.render.fps_base / scene.render.fps
     deg = math.degrees
+    lift, trim = _fast(scene, sh, h, frames)
+    v = {**v, "z": v["z"] - lift, "p": v["p"] - trim}              # (what the waves do)
     top["fr_peaks"] = json.dumps(
         {"roll": round(deg(core.peak(v["r"])), 4), "pitch": round(deg(core.peak(v["p"])), 4),
          "heave": round(core.peak(v["z"]), 4), "roll_s": round(core.mean_period(v["r"], dt), 4),
@@ -1109,12 +1152,60 @@ def bake(scene) -> list[str]:
     out = problems(scene)
     for sh in sailing(scene):
         key_ship(scene, sh, hull(scene, sh), _roles(sh))
+    foam_follows(scene)
     QUIET[0] += 1
     try:
         VM.sync(scene)                             # (the key of the whole: hoses and cables remember it)
     finally:
         QUIET[0] -= 1
     return out
+
+
+FOAM_HOOK = "FR ship "
+
+
+def foam_follows(scene, ob=None) -> int:
+    """The ring of foam round a vessel that sails goes with her (task 0843c: it stayed where she was put). The sea draws all rings as
+    one object, made for vessels at rest: her points hang on her pivot empty, the nodes after that lay them on the water where she is.
+    -> how many vessels have theirs."""
+    if ob is None:
+        root = VM._surroundings().root_object()
+        ob = next((o for o in root.children if o.get(VM._surroundings().TAG) == "hull_foam"), None) if root is not None else None
+    if ob is None or ob.type != "MESH":
+        return 0
+    want = {}
+    if len(VM.settings(scene).ships) and VM.effective(scene):
+        for sh in sailing(scene):
+            h, end = hull(scene, sh), _target(scene, sh, "pivot")
+            if h is not None and end is not None:
+                want[FOAM_HOOK + sh.uid] = (h, end)
+    for m in [m for m in ob.modifiers if m.type == "HOOK" and m.name.startswith(FOAM_HOOK) and m.name not in want]:
+        ob.modifiers.remove(m)
+    for g in [g for g in ob.vertex_groups if g.name.startswith(FOAM_HOOK) and g.name not in want]:
+        ob.vertex_groups.remove(g)
+    if not want:
+        return 0
+    from . import logic
+    n = len(ob.data.vertices)
+    co = np.empty(3 * n, np.float32)
+    ob.data.vertices.foreach_get("co", co)
+    M = logic.world(ob)
+    p = co.reshape(-1, 3).astype(float) @ np.array(M.to_3x3()).T + np.array(M.translation)
+    slack = 1.0 + 3.0 * float(ob.get("fr_foam_w", 1.0))
+    for i, (name, (h, end)) in enumerate(want.items()):
+        c, s = math.cos(h.psi), math.sin(h.psi)
+        dx, dy = p[:, 0] - h.mid.x, p[:, 1] - h.mid.y
+        mine = np.nonzero((np.abs(dx * c + dy * s) < h.length / 2.0 + slack) & (np.abs(dy * c - dx * s) < h.beam / 2.0 + slack))[0]
+        g = ob.vertex_groups.get(name) or ob.vertex_groups.new(name=name)
+        g.remove(range(n))
+        g.add(mine.tolist(), 1.0, "REPLACE")
+        m = ob.modifiers.get(name)
+        if m is None:
+            m = ob.modifiers.new(name, "HOOK")
+            m.falloff_type = "NONE"
+        m.vertex_group, m.object, m.matrix_inverse = name, end, M     # (at rest the empty stands at 0, unturned)
+        ob.modifiers.move(ob.modifiers.find(name), i)
+    return len(want)
 
 
 def _eyes(scene, frames) -> np.ndarray | None:
@@ -1146,9 +1237,8 @@ def refine(scene, only=None) -> bool:
     size = np.array(root.get("fr_max", (1.0, 1.0, 1.0)), float) - np.array(root.get("fr_min", (0.0, 0.0, 0.0)), float)
     near = max(40.0, 5.0 * float(max(size[0], size[1])))
     rows = _sea(scene)[0]
-    e = eyes - np.array(_sea_place(scene), float)
-    r = np.maximum(np.hypot(e[:, 0], e[:, 1]), 1e-6)
-    e = e * np.minimum(1.0, 0.5 * near / r)[:, None]             # (``surroundings._camera_centre``)
+    from ..core.web3d_sail import drawn_round
+    e = drawn_round(eyes - np.array(_sea_place(scene), float), near, along(scene, frames))
     done = False
     for sh in only if only is not None else ships(scene):
         h = hull(scene, sh)
@@ -1175,6 +1265,15 @@ def refine(scene, only=None) -> bool:
         finally:
             QUIET[0] -= 1
     return done
+
+
+def along(scene, frames):
+    """(frames, 2) the way (sea's x, y) of the vessel the sea's fine water goes along with (``surroundings.follow_her``), or
+    None: it stays round the machine."""
+    from . import wake_fast
+    sh = wake_fast._driven(scene)
+    h = hull(scene, sh) if sh is not None else None
+    return np.stack(_way(scene, sh, h, frames), axis=1) if h is not None else None
 
 
 def _way(scene, sh, h: Hull, frames) -> tuple:
@@ -1225,7 +1324,8 @@ def notes(scene, sh) -> list[str]:
         return [why] if why else []
     out = [f"'{sh.name}': {n}" for n in tr.notes]
     h = hull(scene, sh)
-    top = max([p.speed for p in sh.points if p.use_speed] + [sh.speed]) * KNOT
+    from . import drive_sea
+    top = tr.fastest if isinstance(tr, drive_sea.Way) else max([p.speed for p in sh.points if p.use_speed] + [sh.speed]) * KNOT
     if h is not None and core.planing(top, h.length):
         out.append(f"'{sh.name}' is so fast for its length that it would rise onto the water: its motion on the waves "
                    "is a guess")
@@ -1307,9 +1407,10 @@ def cannot(scene) -> list[str]:
         if n:
             out.append(f"The lift '{it.name}' has a crane on '{n}' and one that does not sail along: the load cannot "
                        "hang on both")
-    from . import vessel_work
+    from . import vessel_work, wake_fast
     mine = own(scene)
-    if mine is not None and mine.uid in going and vessel_work.speed_now(scene) > 0.0:
+    if mine is not None and mine.uid in going and vessel_work.speed_now(scene) > 0.0 \
+            and wake_fast._driven(scene) is None:         # (a drive's own speed counts, not the panel's: ``drive_sea.commands``)
         out.append(f"'{mine.name}' sails along its line, and Vessel at work lets the water run past it as well: set "
                    "Vessel at work to Still, or its speed to 0")
     return out
@@ -1325,7 +1426,7 @@ def meets(scene, step: float = 0.5) -> list[str]:
     fleet = [(sh, hull(scene, sh)) for sh in ships(scene)]
     fleet = [(sh, h) for sh, h in fleet if h is not None]
     t0 = _first_second(scene)
-    end = max(t0 + sh.wait + trip(scene, sh)[0].seconds for sh, _h in fleet if sh.uid in going)
+    end = max(tr.t0 + tr.seconds for tr in (trip(scene, sh)[0] for sh, _h in fleet if sh.uid in going))
     a = _film(scene)
     if a is not None and len(a.blocks):            # (what comes after the film's end never shows)
         end = min(end, t0 + animation.length_seconds(a))
@@ -1388,7 +1489,8 @@ def problems(scene) -> list[str]:
             if not got and hull(scene, sh) is None:
                 got = [f"'{sh.name}' has no model: give it one, or remove it from the list"]
             out += got
-    return out + cannot(scene) + meets(scene)
+    from . import drive_sea
+    return out + drive_sea.said(scene) + cannot(scene) + meets(scene)
 
 
 @reading

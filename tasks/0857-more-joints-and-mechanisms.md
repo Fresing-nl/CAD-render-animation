@@ -379,7 +379,7 @@ this task does not touch; passes on the web machine) and a piece stopped at 15 m
 
 # 0857g – Swashplate (brief 26 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium (every sum is there: 0857d, f) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium (every sum is there: 0857d, f) · **Status:** done · **Branch:** `claude/inspiring-meitner-i1z19w`
 **Area:** new `blender/swashplate.py`, `ops_swashplate.py`, `ui_swashplate.py`; additive in the Set-up window (`ui_setup.py`, as 0857e's platform did); tests, tour, PC check, guide. **Not:** `core/loops.py`, `ui_motion.py` (0857c runs in it)
 
 Read `tasks/0857/LOOPS-APP.md` ("For 0857g"), study 0808 section 7, and `blender/platforms.py` + `ops_platforms.py` (0857e): the same way of asking and answering. The test model is there: `tests/data/test_swashplate.step`; `loops_examples.set_up_test_swashplate` does by calls what the user now gets by clicks (12 joints, 9 ties).
@@ -392,3 +392,38 @@ Read `tasks/0857/LOOPS-APP.md` ("For 0857g"), study 0808 section 7, and `blender
 6. **The 3D page:** its sliders do not move a ring today; the film plays. Leave it so and say it in the guide.
 
 **Done when:** the test model set up with real clicks moves within 0.01 mm of `test_swash_errors`' places at 200 random slider values, rotor turning · a second invented model with another number of blades · 0 clashes in the tour's film · one green `[full run]`, `changes/0857g.md`, report, queued.
+
+## Report 0857g (26 Dec 2026)
+
+**What it does.** 4 Motion > **Swashplates** and three pages of the Set-up window: click housing, mast, tilting ring, turning ring and one blade. The app finds the ball, the cylinders, the pitch links, the scissor links or the pin in its slot, and the other blades (each with its grip), and sets them up as ordinary joints, cylinders and closed rings (0857f). Four sliders: All blades · Tilt back / forward · Tilt left / right · Rotor. 15 clicks and buttons on the test model, from the bare STEP to moving.
+- The sliders are **joints**, not lead motions (simpler with 0857f): poses, steps and Build needed nothing new, and nothing runs while playing.
+- **Not certain = no tick, with the reason**; everything can be clicked by hand.
+- A slider **stops** where the first link or cylinder ends; two fixed rows say which.
+- **Remove** takes its own things only. **Copy** and **Use this set-up on…** give the copy its own sliders. A **model update** finds it again, and sets it up anew when its balls or hinges moved.
+
+**Measured** (web machine, 4 cores):
+
+| What | Result |
+| --- | --- |
+| Test model set up with real clicks in the real app, 200 random slider places, rotor turning | worst 0.0004 mm (limit 0.01) |
+| Second model (tail rotor: mast lying, no cylinders, scissor links, hub and grips apart) with 2, 3, 5 and 8 blades | links and driving scissor under 0.01 mm |
+| – its second scissor link, which only goes along | up to 0.009 mm |
+| The tour's film, all 176 frames at Normal quality | 0 clashes (3.6 min, by hand) |
+| Find and set up (PC check line) | 0.9 s |
+| One move of a slider with its stop | 41 ms on average, 300 ms at most |
+
+**Tested:** 6 tests of the sums, 23 in Blender, a real-app test with real clicks (12 checks), PC-check line `motion.swashplate`, tour set `swashplate`.
+
+**Found while building**
+- **Model update mixed up equal parts** that share one origin (links or blades drawn round the mast): their partners were chosen by the last bit of a number, even with an unchanged file. Fixed in `reimport.py`; it concerned every model with such parts, not only rotors.
+- **The clash check and Review at Draft quality** report the ball in its ring (8 mm): both have flat sides there. At Normal it is clean. The guide says so, and the tour reads this one model at Normal (`tour_set(quality=)`).
+- **The clash check of a whole rotor head is slow** (minutes for 7 s of film). The automatic test therefore checks three stretches of the tour's film; the whole film was checked by hand once.
+
+**Limits** (in the guide): no blade that flaps or bends · one rotor per mast · the 3D page's sliders do not move the rings, its film is exact · a picture, not a calculation.
+
+**No independent tester** (the brief asks for none). **Model · effort:** Opus · Medium was right.
+**Open:** nothing measured on the owner's PC yet; not tried on a real helicopter model.
+**GitHub:** two full runs. 51950725501: two red pieces – Review's test built the tour set at Draft, not at Normal as the tour does (the test now passes the set's own quality), and `test_library_keep::test_mine_has_the_two_folders`, which fails at random. Second: 51954735687, with the fix, green after one piece was run again: `test_render_server::test_both_cards_share_the_film_and_the_faster_does_more` fails at random (it reads a file the server clears away; also 1 of 3 on the web machine) – **for the lead: worth a small fix**.
+**After the train sent it back (26 Dec, a conflict with 0858b's A-frame and 0895c):** `main` merged twice; the A-frame keeps its place in the list of set-ups, the swashplate comes after it (nothing released changes its number). Two more full runs: 51972326470 red only because the test tour now has 321 stops and `test_tour::test_every_stop_is_complete` allowed 320 (raised; `main` has its own, 340, since 0916b); 51976076941 with that number raised: no test failed, "test suite 79" stopped at its 15 minutes and was run again. It holds `tests/test_ship_frame.py` (0890a), 560 s there and 379 s on the web machine, with no time in tools/ci_times.json, so the job is packed too full – **for the lead: record its time**.
+**After the second time back (26 Dec 19:22, `tests/test_tour.py`):** `main` merged once more on 27 Dec; lessons too now open a tour project at the set's own quality (`lesson.py`). Full run 52176476710: "test suite 18" hung in the checkout's `git fetch` until its 15 minutes, before any test; `test_map_to_pieces::test_a_square_kilometre_of_town_in_ten_seconds` 12.2 s against 10 (clock-based; passes on the web machine). Neither touches this task; both jobs run again. **For the lead:** that speed check wants writing steady (`tests/steady.py`).
+**After the third time back (28 Dec 02:28, train red):** the red tests (`motion.exploded_views` in the real app, `test_ci_tools::test_full_plan_covers_everything_once_and_fits_the_target`) also failed on a train without this task; 0656a mended them on `main`. `main` merged, both pass with the swashplate on board (web machine); `ui_swashplate` now stands on a quieter line of `tools/colour_inventory.py`. Full run 52316745719: no test failed; "test suite 49" hung in the checkout's `git fetch` until its 15 minutes and was run again. **For the lead:** that hang cost this task a re-run twice in two runs – the checkout step wants a time limit and a retry (also in 0909's report).

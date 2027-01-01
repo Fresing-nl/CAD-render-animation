@@ -39,6 +39,7 @@ Nothing here is a Python driver: the waves' time is the sea's simple-expression 
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import math
 import time
@@ -47,6 +48,7 @@ import bpy
 import numpy as np
 from bpy.app.handlers import persistent
 
+from ..core import falls
 from ..core import sea as S
 from ..core import terrain as T
 from ..core import water as W
@@ -74,7 +76,7 @@ TIMES: dict = {}                 # the last operations' times (s) – tests and 
 STATS = {"bodies": 0, "tiles": 0, "materials": 0}     # what the last ``refresh`` wrote (tests)
 
 _SYNC: dict = {}                 # terrain collection pointer -> ``water.sync``'s cache
-_DRAWN: dict = {}                # terrain collection pointer -> {body id: the ``Body`` object last written}
+_DRAWN: dict = {}                # terrain collection pointer -> {body id: (the ``Body`` last written, its cuts)}
 _WETS: dict = {}                 # terrain collection pointer -> {tile id: the wetness last written (float32, flat)}
 _SHORE: dict = {}                # terrain collection pointer -> (key, Shore | None)
 _PENDING: set = set()            # terrain collection pointers: a stroke's dab met water – drawn at the stroke's end
@@ -82,6 +84,12 @@ WET_ALSO: list = []              # task 0873a: hooks fn(scene, t) -> None or 0 �
 #                                  the tide has just left)
 _EMPTIED: list = []              # scene names whose water save_pre emptied
 _WAITING: set = set()            # scene names whose water could not be written (a read while the page draws)
+CUTS: list = []                  # fn(scene, terrain, water, new) -> {body id: (hole …)}: pieces of a body's mesh that
+#                                  something else draws (task 0850a: a waterfall, ``core/falls.cut_mesh``)
+CLEARED: list = []               # fn(): a terrain was taken away (its children's orphans go too)
+DRIFTS: list = []                # fn(scene, terrain, water) -> {river id: m/s}: the calm water between its falls runs so
+LOOKS: list = []                 # fn(material): what else the water of a river with falls (``DRIFTS``) gets
+AFTER_REFRESH: list = []         # fn(scene, terrain, water, new): draws it, once the bodies are written
 
 
 # ---------------------------------------------------------------------------------------------------- finding things
@@ -187,14 +195,31 @@ def _write_mesh(me, V: np.ndarray, F: np.ndarray, attrs: dict) -> None:
     me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
 
 
-def _write_body(scene, t, b, ob) -> None:
+def _cuts(scene, t, w, new: bool) -> dict:
+    """{body id: the pieces of its mesh that something else draws (``CUTS``: the falls)}."""
+    out: dict = {}
+    for fn in CUTS:
+        for bid, pieces in fn(scene, t, w, new).items():
+            out[bid] = out.get(bid, ()) + tuple(pieces)
+    return out
+
+
+def cut_out(scene, bid: str) -> tuple:
+    """The pieces (four corners each) a waterfall, weir or rapid draws in this water now: nobody else draws there."""
+    t, w = MT.current(scene), water(scene)
+    return _cuts(scene, t, w, False).get(bid, ()) if CUTS and t is not None and w is not None else ()
+
+
+def _write_body(scene, t, b, ob, pieces=()) -> None:
     """The body's mesh, without what moving water covers (asked every time it is written: a river changed later has its
-    hole again)."""
+    hole again) and without the ``pieces`` its falls draw."""
     V, F, A = W.surface_mesh(t, b)
     rects = [r for fn in HOLES for r in fn(scene, b)]
     if rects:
         from ..core import moving_water
         F = moving_water.without(V, F, rects)
+    for piece in pieces:
+        V, F, A = falls.cut_mesh(V, F, A, piece)
     _write_mesh(ob.data, V, F, A)
 
 
@@ -204,8 +229,9 @@ def cut(scene, bid: str) -> bool:
     b = w.body(bid) if w is not None else None
     if b is None or ob is None:
         return False
-    _write_body(scene, MT.current(scene), b, ob)
-    _DRAWN.setdefault(_key(MT.collection(scene)), {})[bid] = b
+    out = cut_out(scene, bid)
+    _write_body(scene, MT.current(scene), b, ob, out)
+    _DRAWN.setdefault(_key(MT.collection(scene)), {})[bid] = (b, out)
     return True
 
 
@@ -220,16 +246,18 @@ def _new_object(coll, bid: str):
 
 # ---------------------------------------------------------------------------------------------------- the material
 
-def _rows(body, stamp, scene, step) -> tuple:
+def _rows(body, stamp, scene, step, drift: float | None = None) -> tuple:
     bft, toward = wind(scene)
     spec = W.spec_of(body, stamp, bft, toward, step)
+    if drift is not None:
+        spec = dataclasses.replace(spec, current=(drift, spec.current[1]))
     return spec, S.sines(spec, ROWS), bft, toward
 
 
-def _mat_key(rows, bft: float, toward: float) -> str:
+def _mat_key(rows, bft: float, toward: float, falls_too: bool = False) -> str:
     """What a body's material is made from: its rows to 3 significant digits, the wind (a lake a little larger keeps
     its material while its waves are the same)."""
-    vals = [f"{v:.3g}" for r in rows for v in r] + [f"{bft:.1f}", f"{toward:.0f}", str(ROWS), "d1"]
+    vals = [f"{v:.3g}" for r in rows for v in r] + [f"{bft:.1f}", f"{toward:.0f}", str(ROWS), "d1", *(["f1"] if falls_too else [])]
     return hashlib.sha1(" ".join(vals).encode()).hexdigest()[:16]
 
 
@@ -279,10 +307,10 @@ def _sea_tags_off(mat) -> None:
         del mat[k]
 
 
-def _material(scene, body, spec, rows, bft: float, toward: float):
+def _material(scene, body, spec, rows, bft: float, toward: float, falls_too: bool = False):
     """A new material for the body: the sea's water with its own rows, taken over, + the depth layer."""
     from . import surroundings as SU
-    key = _mat_key(rows, bft, toward)
+    key = _mat_key(rows, bft, toward, falls_too)
     t0 = time.perf_counter()
     sea = SU._water_material(scene, "WIND", False, True, (bft, toward), own=rows, spec_key="fresh " + key, spec=spec)
     mat = sea if not sea.users else sea.copy()
@@ -291,6 +319,8 @@ def _material(scene, body, spec, rows, bft: float, toward: float):
     mat[MAT_TAG] = body.id
     mat[MAT_KEY] = key
     _depth_layer(mat)
+    for fn in LOOKS if falls_too else ():
+        fn(mat)
     mat.diffuse_color = (*W.FRESH[0], 1.0)
     TIMES["material"] = time.perf_counter() - t0
     STATS["materials"] += 1
@@ -324,9 +354,26 @@ def sea_level(scene) -> float | None:
         return None
     try:
         from . import surroundings as SU
-        return SU.waterline(scene)
+        return _level(SU)
     except Exception:  # noqa: BLE001
         return None
+
+
+def _level(SU) -> float | None:
+    """The sea's z from its own numbers and its parents': right after a load, while the tiles are filled, Blender has not
+    worked out where anything stands (every ``matrix_world`` is still at 0), and the ground beside a sea 6 m lower was
+    written wet all over (task 0863c)."""
+    for ob in bpy.data.objects:
+        if ob.get(SU.TAG) == "sea":
+            m, up = ob.matrix_basis.copy(), ob
+            while up is not None:
+                if len(up.constraints):
+                    return float(ob.matrix_world.translation.z)
+                if up.parent is not None:
+                    m = up.parent.matrix_basis @ up.matrix_parent_inverse @ m
+                up = up.parent
+            return float(m.translation.z)
+    return None
 
 
 def _sea_spec(scene):
@@ -379,9 +426,9 @@ def wetness(t: T.Terrain, w: W.Water, sh=None) -> np.ndarray:
     return out
 
 
-def _write_wet(scene, t: T.Terrain, wet: np.ndarray) -> int:
-    """The tiles' ``fr_wet`` where it changed (a tile with no wet point and no attribute is left without one: dry);
-    returns how many tiles were written."""
+def _write_wet(scene, t: T.Terrain, wet: np.ndarray):
+    """The tiles' ``fr_wet`` where it changed (a tile with no wet point and no attribute is left without one: dry); a
+    generator (``refresh_steps``), its result = how many tiles were written."""
     tc = MT.collection(scene)
     have = MT._tile_map(tc)
     kept = _WETS.setdefault(_key(tc), {})
@@ -408,15 +455,29 @@ def _write_wet(scene, t: T.Terrain, wet: np.ndarray) -> int:
         me.update()
         kept[tid] = a if a.any() else None
         n += 1
+        yield
     return n
 
 
 # ---------------------------------------------------------------------------------------------------- drawing
 
 def refresh(scene, new: bool = True) -> int:
+    """``refresh_steps`` in one go. Returns how many bodies were written."""
+    it = refresh_steps(scene, new)
+    while True:
+        try:
+            next(it)
+        except StopIteration as end:
+            return end.value
+
+
+def refresh_steps(scene, new: bool = True, sea=()):
     """The water as the terrain is now: every body that changed written, the others kept; the tiles' wetness where it
     changed. ``new`` False (a read after a load or an undo): no new datablock is made – a body that has no object yet
-    waits for the next change. Returns how many bodies were written."""
+    waits for the next change. A generator, a body or a tile a step (task 0863c: a real place puts its water down while
+    the window goes on; ``sea`` = (level, ``core.sea.Spec``) that place will have, or None = no sea, where the scene does
+    not say it yet); its result = how many bodies were written."""
+    from . import shore_sand
     t0 = time.perf_counter()
     STATS.update(bodies=0, tiles=0, materials=0)
     t = MT.current(scene)
@@ -430,10 +491,14 @@ def refresh(scene, new: bool = True) -> int:
     _PENDING.discard(key)
     w = W.sync(t, _SYNC.setdefault(key, {}))
     drawn = _DRAWN.setdefault(key, {})
-    coll = collection(scene, make=new and bool(w.bodies))
-    obs = objects(scene)
     n, wrote = 0, []
     try:
+        drifts = {}
+        for fn in DRIFTS:
+            drifts.update(fn(scene, t, w))
+        cuts = _cuts(scene, t, w, new)
+        coll = collection(scene, make=new and bool(w.bodies))
+        obs = objects(scene)
         if coll is not None:
             for b in w.bodies:
                 ob = obs.pop(b.id, None)
@@ -442,29 +507,42 @@ def refresh(scene, new: bool = True) -> int:
                         continue
                     ob = _new_object(coll, b.id)
                     drawn.pop(b.id, None)
-                if drawn.get(b.id) is b and len(ob.data.vertices):
+                out = cuts.get(b.id, ())
+                last = drawn.get(b.id)
+                if last is not None and last[0] is b and last[1] == out and len(ob.data.vertices):
                     continue
                 st = t.stamp(b.id)
-                _write_body(scene, t, b, ob)
+                _write_body(scene, t, b, ob, out)
                 wrote.append(b.id)
                 mat = ob.data.materials[0] if len(ob.data.materials) else None
                 if new and st is not None:
-                    spec, rows, bft, toward = _rows(b, st, scene, t.step)
-                    if mat is None or mat.get(MAT_KEY) != _mat_key(rows, bft, toward):
-                        _give_material(ob, _material(scene, b, spec, rows, bft, toward))
-                drawn[b.id] = b
+                    spec, rows, bft, toward = _rows(b, st, scene, t.step, drifts.get(b.id))
+                    if mat is None or mat.get(MAT_KEY) != _mat_key(rows, bft, toward, b.id in drifts):
+                        _give_material(ob, _material(scene, b, spec, rows, bft, toward, b.id in drifts))
+                drawn[b.id] = (b, out)
                 n += 1
+                yield
             if new and obs:                                  # bodies gone: their objects, meshes and materials too
                 _remove(list(obs.values()))
                 for bid in list(obs):
                     drawn.pop(bid, None)
                     wrote.append(bid)
-        wet = wetness(t, w, shore(scene, t))
+        for fn in AFTER_REFRESH:
+            fn(scene, t, w, new)
+        yield
+        if sea == ():
+            sh = shore(scene, t)
+        else:
+            sh = W.shore(t, float(sea[0]), sea[1]) if sea is not None else None
+        yield
+        wet = wetness(t, w, sh)
         for fn in list(WET_ALSO):
             more = fn(scene, t)
             if more is not None:
                 wet = np.maximum(wet, more).astype(np.float32)
-        STATS["tiles"] = _write_wet(scene, t, wet)
+        yield
+        STATS["tiles"] = yield from _write_wet(scene, t, wet)
+        shore_sand.write(scene, t)                               # task 0842c: the sea's own beach
     except (AttributeError, RuntimeError):         # "Writing to ID classes in this context is not allowed" (a read
         _WAITING.add(scene.name)                    # while the page draws): a timer writes it
         _later()
@@ -507,6 +585,8 @@ def clear(scene=None) -> int:
             from . import moving_water
             moving_water.take_away(rest)
         bpy.data.collections.remove(c)
+    for fn in CLEARED:
+        fn()
     return n
 
 

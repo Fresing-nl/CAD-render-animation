@@ -18,16 +18,17 @@ from dataclasses import dataclass, field
 
 from . import libraries as LB
 
-KINDS = ("material", "environment", "hdri", "prop", "part")
+KINDS = ("material", "environment", "hdri", "prop", "part", "vehicle")
 TABS = (("MATERIALS", "material", "Materials", "MATERIAL"),
         ("ENVIRONMENTS", "environment", "Environments", "WORLD"),
         ("PHOTOS", "hdri", "360° photos", "IMAGE_BACKGROUND"),
         ("PROPS", "prop", "Props", "COMMUNITY"),
-        ("PARTS", "part", "Parts", "TOOL_SETTINGS"))      # task 0859b: the parts library; not in the Client view
+        ("PARTS", "part", "Parts", "TOOL_SETTINGS"),      # task 0859b: the parts library; not in the Client view
+        ("VEHICLES", "vehicle", "Vehicles", "AUTO"))      # task 0883m: the user's own vehicles and ready ones; not in the Client view
 TAB_OF = {t[1]: t[0] for t in TABS}
 KIND_OF_TAB = {t[0]: t[1] for t in TABS}
 TITLE = "Assets"                       # the window's title and its name in the menus (task 0508)
-KIND_WORDS = {"material": "material", "environment": "environment", "hdri": "360° photo", "prop": "prop", "part": "part"}
+KIND_WORDS = {"material": "material", "environment": "environment", "hdri": "360° photo", "prop": "prop", "part": "part", "vehicle": "vehicle"}
 LEVEL_SOURCES = ("company", "department", "mine")
 ALL = "ALL"
 
@@ -167,7 +168,7 @@ SHORT = {"SEA": "Sea", "DECK": "Deck", "QUAY": "Quay", "FACTORY": "Factory", "CN
          "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse", "WORKSHOP_CRANE": "Crane hall", "SHOWROOM": "Stand",
          "PERSON": "Person", "CONTAINER": "Container",
          "PALLET": "Pallet", "BARRIER": "Barrier", "IBC": "IBC tank", "GAS_RACK": "Gas rack",
-         "TOOL_TROLLEY": "Trolley"}
+         "TOOL_TROLLEY": "Trolley", "SPEED_BUMP": "Speed bump", "KERB": "Kerb", "LAMP_MAST": "Light mast"}
 
 
 def strip_label(item: Item, n: int) -> tuple:

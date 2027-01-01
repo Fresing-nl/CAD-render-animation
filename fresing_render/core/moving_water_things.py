@@ -8,7 +8,9 @@ one percent when it turns), and a thing that creeps on never jumps from cell to 
 
 - **An open hull** (no deck) keeps the water out as long as its rim is above the water: the height at which water would run
   in over its lowest edge is found from the shape (``_rims``), the hold below it counts as full. A well right through the hull
-  (nothing under it) and the bore of an open pipe stay open water. Single sheets count too: the walls are found from the
+  (nothing under it) and the bore of an open pipe stay open water – but not while its foot stands in the bed and its top out
+  of the water (a driven pile, a cofferdam): no river runs through that. The water in it stays where it is, and the flow
+  goes round it as round a closed one (``Columns.bore``). Single sheets count too: the walls are found from the
   mesh's edges. A hold that water has run into fills in about a second and stays full (``Patch.full``).
 - **A thin thing** (thinner than about two cells: a cable, a pipe, a hook's shank) cannot be shown by the cells. Then
   the flow feels a drag, not a wall (``Dip.drag``).
@@ -65,9 +67,10 @@ class Columns:
     """A shape read as upright columns: per piece its middle ``x``, ``y``, its bottom ``lo`` and top ``hi``, its ``area``,
     the column it belongs to (``col``: row x nx + column of the reading) and its number from below there (``level``).
     ``rim`` per piece: the height at which water would run into the hold over it (−inf: open to it, inf: closed all round),
-    ``roof`` = what lies over that hold, ``hold`` = its number (−1: none). ``holds`` = per hold its middle (x, y, floor) and
+    ``roof`` = what lies over that hold, ``hold`` = its number (−1: none). ``bore`` = no steel at all but the empty middle of
+    a ring of it (``_bores``): it counts only while the ring stands in the bed and out of the water. ``holds`` = per hold its middle (x, y, floor) and
     its size (m)."""
-    __slots__ = ("x", "y", "lo", "hi", "area", "col", "level", "rim", "roof", "hold", "holds", "shape", "s", "B", "n")
+    __slots__ = ("x", "y", "lo", "hi", "area", "col", "level", "rim", "roof", "hold", "holds", "bore", "shape", "s", "B", "n")
 
 
 def _rays(P, tri, x0, y0, d, nx, ny):
@@ -194,6 +197,47 @@ def _edges_top(P, tri, x0, y0, s, nx, ny, under):
     return out
 
 
+def _bores(there, low, high):
+    """The columns with nothing in them that a ring of others closes off all round (``there``: something stands in it):
+    (their numbers, the height of the ring's foot, of its lowest top). ``low`` / ``high`` = the lowest and highest point
+    of what stands in a column (not a number: not known)."""
+    free = np.pad(~there, 1, constant_values=True)               # filled from the border: what is left is closed in
+    seen = np.zeros_like(free)
+    seen[0], seen[-1], seen[:, 0], seen[:, -1] = True, True, True, True
+
+    def fill(seen, free):
+        while True:
+            was = int(seen.sum())
+            for A, B in ((seen, free), (seen.T, free.T)):        # along whole lines at once, forth and back
+                for i in range(1, len(A)):
+                    A[i] |= A[i - 1] & B[i]
+                for i in range(len(A) - 2, -1, -1):
+                    A[i] |= A[i + 1] & B[i]
+            if int(seen.sum()) == was:
+                return seen
+    left = free & ~fill(seen, free)
+    low, high = (np.pad(A, 1, constant_values=np.nan) for A in (low, high))
+    cols, foot, top = [], [], []
+    while left.any():                                            # one empty middle at a time
+        one = np.zeros_like(left)
+        one.flat[int(np.argmax(left))] = True
+        one = fill(one, left)
+        left = left & ~one
+        ring = np.zeros_like(one)
+        ring[1:-1, 1:-1] = one[:-2, 1:-1] | one[2:, 1:-1] | one[1:-1, :-2] | one[1:-1, 2:]
+        ring &= ~one
+        a, b = low[ring], high[ring]
+        a, b = a[np.isfinite(a)], b[np.isfinite(b)]
+        if len(a) and len(b):
+            k = np.flatnonzero(one[1:-1, 1:-1])
+            cols.append(k)
+            foot.append(np.full(len(k), a.max()))
+            top.append(np.full(len(k), b.min()))
+    if not cols:
+        return np.zeros(0, np.int64), np.zeros(0), np.zeros(0)
+    return np.concatenate(cols), np.concatenate(foot), np.concatenate(top)
+
+
 def _box_mean(A, r):
     """The mean of A over the square of 2 r + 1 columns round each one (0 outside)."""
     c = np.pad(np.cumsum(np.cumsum(np.pad(A, r + 1), 0), 1), 0)
@@ -232,7 +276,7 @@ def read_shape(P, tri, dx):
     if not len(ray):
         c.x = c.y = c.lo = c.hi = c.area = c.rim = c.roof = np.zeros(0)
         c.col = c.level = c.hold = np.zeros(0, np.int64)
-        c.holds = np.zeros((0, 4))
+        c.holds, c.bore = np.zeros((0, 4)), np.zeros(0, bool)
         return c
     r, a, b, k = _pieces(ray, z, sign, 0.1 * s)
     i, j = r % (nx * sub), r // (nx * sub)
@@ -315,19 +359,86 @@ def read_shape(P, tri, dx):
         c.hold[has] = which
         w = np.bincount(which, c.area[has])
         c.holds = np.stack([np.bincount(which, v[has] * c.area[has]) / w for v in (c.x, c.y, c.hi)] + [np.sqrt(w)], 1)
+    # the empty middle of a ring: a piece from the ring's foot to its lowest top, of no steel
+    c.bore = np.zeros(c.n, bool)
+    k, foot, crown = _bores(G2(there | np.isfinite(top)), G2(np.where(there, under, np.nan)), G2(np.where(there, wall, np.nan)))
+    ok = crown > foot
+    if ok.any():
+        k, foot, crown = k[ok], foot[ok], crown[ok]
+        m = len(k)
+        for name, v in (("x", x0 + (k % nx + 0.5) * s), ("y", y0 + (k // nx + 0.5) * s), ("lo", foot), ("hi", crown),
+                        ("area", np.full(m, s * s)), ("rim", np.full(m, -np.inf)), ("roof", np.full(m, np.inf)),
+                        ("col", k), ("level", np.zeros(m, np.int64)), ("hold", np.full(m, -1)), ("bore", np.ones(m, bool))):
+            setattr(c, name, np.concatenate([getattr(c, name), v]))
+        c.n += m
     return c
+
+
+def turned(P, tri, mid, axle, parts=48, rings=24):
+    """A wheel as the water meets it (round its axle, through ``mid``): the body it sweeps, closed over its dish, its spokes'
+    gaps and the inside of its tyre, for the water in there stands still beside it. Only where it is
+    closed most of the way round; a hole of up to 3/4 of its width counts as filled (a tyre has a rim in it, a rim a hub), a
+    hoop keeps its hole. (points, triangles), or None: nothing round (paddles)."""
+    a = np.asarray(axle, np.float64)
+    fr = _frame(a, np.array((0.0, 0.0, 1.0) if abs(a[2]) < 0.9 else (1.0, 0.0, 0.0)))
+    Q = (P - mid) @ fr                                         # along the axle, and two square to it
+    T = Q[tri]
+    R = float(np.hypot(T[..., 1], T[..., 2]).max(initial=0))
+    if not R > 0:
+        return None
+    fine = np.linalg.norm(T - np.roll(T, -1, 1), axis=2).max(1) / (R / rings)
+    pts = [T.reshape(-1, 3)]
+    for n in (2, 4, 8, 16, 32, 64):                            # big triangles: points all over them
+        q = T[(fine > n / 2) & ((fine <= n) | (n == 64))]
+        if len(q):
+            i, j = (v.ravel() for v in np.meshgrid(np.arange(n + 1), np.arange(n + 1)))
+            i, j = i[i + j <= n] / n, j[i + j <= n] / n
+            pts += [q[k:k + 2000, 0][:, None] * (1 - i - j)[:, None] + q[k:k + 2000, 1][:, None] * i[:, None]
+                    + q[k:k + 2000, 2][:, None] * j[:, None] for k in range(0, len(q), 2000)]
+    pts = np.concatenate([v.reshape(-1, 3) for v in pts])
+    r = np.hypot(pts[:, 1], pts[:, 2])
+    k = np.minimum((r / R * rings).astype(np.int64), rings - 1)
+    w = ((np.arctan2(pts[:, 2], pts[:, 1]) / (2 * np.pi) % 1.0) * parts).astype(np.int64) % parts
+    seen = np.zeros((rings, parts), bool)
+    seen[k, w] = True
+    closed = seen.mean(1) >= 0.6
+    if not closed[-1]:
+        return None                                            # (paddles, a cross: nothing round)
+    lo, hi = np.full(rings, np.inf), np.full(rings, -np.inf)
+    np.minimum.at(lo, k, pts[:, 0])
+    np.maximum.at(hi, k, pts[:, 0])
+    lo, hi = np.where(closed, lo, np.inf), np.where(closed, hi, -np.inf)
+    lo, hi = np.minimum.accumulate(lo[::-1])[::-1], np.maximum.accumulate(hi[::-1])[::-1]        # what is outside covers it
+    first = int(np.argmax(closed))
+    if first <= 0.75 * rings:                                  # (a rim sits in a tyre; a hoop keeps its hole)
+        first = 0
+    at = np.concatenate([[first], np.arange(first, rings) + 1]) * R / rings
+    lo, hi = (np.concatenate([[v[first]], v[first:]]) for v in (lo, hi))
+    line = np.concatenate([np.stack([at, hi], 1), np.stack([at, lo], 1)[::-1]])
+    t = np.arange(parts) * 2 * np.pi / parts
+    V = np.stack([np.repeat(line[:, 1], parts), np.outer(line[:, 0], np.cos(t)).ravel(), np.outer(line[:, 0], np.sin(t)).ravel()], 1)
+    m = len(line)
+    i, j = np.meshgrid(np.arange(m), np.arange(parts), indexing="ij")
+    a0, a1 = i * parts + j, i * parts + (j + 1) % parts
+    b0, b1 = (i + 1) % m * parts + j, (i + 1) % m * parts + (j + 1) % parts
+    F_ = np.concatenate([np.stack(v, -1).reshape(-1, 3) for v in ((a0, a1, b1), (a0, b1, b0))])
+    A, B, C = (V[F_[:, n]] for n in range(3))
+    F_ = F_[np.linalg.norm(np.cross(B - A, C - A), axis=1) > 1e-12 * R * R]
+    if float((V[F_[:, 0]] * np.cross(V[F_[:, 1]], V[F_[:, 2]])).sum()) < 0:
+        F_ = F_[:, ::-1]
+    return V @ fr.T + mid, F_
 
 
 class Dip:
     """What a thing does to a patch at one moment, in the window ``win`` (rows, columns) of its cells: ``T`` = its mean
     thickness under the water per cell (m), ``cover`` = the share of the cell it covers there. What the flow feels of it:
     ``block`` = the share of the cell it closes from the bed to above the water, ``lift`` = how much it raises the bed on
-    the rest (m; a low rock, a hull with water under it), ``drag`` = the thin part's share of the cell over its thickness
+    the rest (m; a low rock, a hull with water under it), ``pier`` = the share it stands out of the water with, ``drag`` = the thin part's share of the cell over its thickness
     (1/m). ``vx`` / ``vy`` = its speed there, ``fall`` = how fast it comes down through the surface, ``speed`` = its fastest
     point in the water (m/s).
     ``holds`` = what water is in it: per hold (its middle in its own axes, its size, how full, how much of it stands open
     to the water now)."""
-    __slots__ = ("win", "T", "lift", "block", "cover", "drag", "vx", "vy", "fall", "speed", "holds")
+    __slots__ = ("win", "T", "lift", "block", "cover", "pier", "drag", "vx", "vy", "fall", "speed", "holds")
 
 
 def _handed_on(holds, old):
@@ -367,6 +478,9 @@ class Thing:
         self.mid = 0.5 * (used.min(0) + used.max(0)) if len(used) else np.zeros(3)
         self.reach = float(np.linalg.norm(used - self.mid, axis=1).max()) if len(used) else 0.0
         self._shapes = {}
+        self.body = (P, T)                                     # what the water meets
+        if self.wheel > 0 and self.axle is not None and len(T):
+            self.body = turned(P, T, self.mid, self.axle) or self.body
 
     # --------------------------------------------------------------------------------------------- places
 
@@ -411,7 +525,7 @@ class Thing:
                 else:
                     X = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
                     B = np.eye(3) + X + X @ X / (1.0 + co)
-            hit = read_shape(self.P @ (B @ K).T, self.tri, dx)
+            hit = read_shape(self.body[0] @ (B @ K).T, self.body[1], dx)
             hit.B = B
             if hit.n:                                           # its holds' middles in the thing's own axes (scaled)
                 hit.holds[:, :3] = hit.holds[:, :3] @ B
@@ -437,7 +551,7 @@ class Thing:
 
     def dip(self, patch, M, M0=None, dt=0.0, crest=0.0, full=None):
         """What it does to ``patch`` standing at ``M``, come from ``M0`` in ``dt`` seconds. ``crest`` = how high waves
-        stand round it (m): a tall thing is a wall up to there. ``full`` = its holds as they were (``Dip.holds``: how much
+        stand at it (m, one number or one per cell): a tall thing is a wall up to there. ``full`` = its holds as they were (``Dip.holds``: how much
         water is in them already; None: they are full where their rim is under water). None = not in this water."""
         dx, nx, ny = patch.dx, patch.nx, patch.ny
         t = M[:3, 3] - (patch.x0, patch.y0, 0.0)
@@ -470,11 +584,15 @@ class Thing:
         if not inn.any():
             return None
         h0 = np.maximum(s0 - b0, 0.0)
+        if np.ndim(crest):
+            crest = patch.at(crest, x, y)
         V = self._rate(M, M0, dt)
         X, Y = x + patch.x0, y + patch.y0
         vx, vy, vz = (V[i, 0] * X + V[i, 1] * Y + V[i, 2] * s0 + V[i, 3] for i in range(3))
         lowz = np.maximum(zl, b0)
         wet = np.clip((s0 + 0.02 - lowz) / 0.04, 0, 1) * inn
+        if cols.bore.any():                                    # closed only from the bed to above the water
+            wet = np.where(cols.bore, wet * np.clip(1 - (zl - b0) / 0.05, 0, 1) * np.clip((zh - s0) / OVER, 0, 1), wet)
         th = np.maximum(np.minimum(zh, s0) - lowz, 0) * wet
         # the hold of an open hull: full of air as long as its rim is out of the water
         holds, now = cols.hold >= 0, ()
@@ -529,8 +647,10 @@ class Thing:
         per = cols.area / (dx * dx)
         one = per * once
         slam = np.where(zl > s0 + vz * dt - 0.25, np.maximum(-vz, 0), 0)          # its bottom comes through the surface now
-        vals = (per * th, per * th * so * (1 - wall), one, one * (1 - so) / thick * np.minimum(th / np.maximum(h0, 0.02), 1),
-                one * vx, one * vy, per * wall * so, one * slam)
+        real = per * th * ~cols.bore                            # (the water in a standing pipe is not pushed away)
+        vals = (real, real * so * (1 - wall), one, one * (1 - so) / thick * np.minimum(th / np.maximum(h0, 0.02), 1),
+                one * vx, one * vy, per * wall * so, one * slam,
+                one * np.clip((zh - s0 - crest) / OVER, 0, 1) * np.clip((s0 + crest + 0.02 - zl) / 0.04, 0, 1))
         acc = np.zeros((len(vals), H * W))
         for dj in range(many):
             sy = np.clip(np.minimum(fy + span, j + dj + 1) - np.maximum(fy, j + dj), 0, None) / span
@@ -550,6 +670,7 @@ class Thing:
         cv = np.maximum(acc[2], 1e-9)
         d.cover, d.drag = np.minimum(acc[2], 1.0), acc[3] / over
         d.vx, d.vy, d.fall = np.clip(acc[4] / cv, -30, 30), np.clip(acc[5] / cv, -30, 30), np.minimum(acc[7] / cv, 30)
+        d.pier = np.minimum(acc[8], 1.0)
         inwater = th > 1e-6
         d.speed = float(np.sqrt(np.minimum(vx * vx + vy * vy, 900.0) + np.minimum(vz * vz, 900.0))[inwater].max(initial=0))
         d.holds = now

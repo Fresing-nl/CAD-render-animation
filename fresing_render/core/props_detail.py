@@ -17,6 +17,7 @@ product: no logos, no brand colours.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -834,6 +835,72 @@ def tool_trolley_light() -> list:
     return s
 
 
+def lamp_mast(n: int = 16, detailed: bool = True, h: float = 12.0) -> list:
+    """A yard's light mast (task 0860h): a galvanised pole in three steps on a concrete foot, a cross arm and two flood
+    lights that look down to its front (-y)."""
+    s: list = [Box("concrete", 0.0, 0.0, 0.0, 0.62, 0.62, 0.4)]
+    z = 0.4
+    for top, r in ((0.32 * h, 0.105), (0.66 * h, 0.085), (h, 0.062)):
+        s.append(Tube("galvanized", (0.0, 0.0, z), (0.0, 0.0, top), r, n))
+        z = top
+    s.append(Box("galvanized", 0.0, 0.0, h - 0.12, 1.7, 0.09, 0.09))
+    if detailed:
+        s.append(Box("galvanized", 0.0, 0.0, 0.4, 0.4, 0.4, 0.02))
+        s += [Tube("galvanized", (x, y, 0.4), (x, y, 0.47), 0.016, 6) for x in (-0.16, 0.16) for y in (-0.16, 0.16)]
+        s.append(Box("galvanized", 0.0, -0.105, 0.95, 0.12, 0.03, 0.38))
+    a = math.radians(28.0)
+    c, k = math.cos(a), math.sin(a)
+    for x in (-0.55, 0.55):                          # a flat housing tilted down, its glass on the lower face
+        for mat, w, d, lo, hi in (("trolley_grey", 0.52, 0.42, 0.0, 0.11), ("aluminium", 0.44, 0.34, -0.012, 0.0)):
+            rings = [[_t((x + sx * w / 2, -0.24 + sy * d / 2 * c + z1 * k, h - 0.16 + sy * d / 2 * k + z1 * c - 0.02))
+                      for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z1 in (lo, hi)]
+            s.append(_loft(mat, rings, smooth=False))
+        if detailed:
+            s.append(Box("galvanized", x, -0.08, h - 0.2, 0.05, 0.05, 0.14))
+    return s
+
+
+# ---------------------------------------------------------------------------
+# on the road (task 0847d): long along x = across the road, driven over along y. Wheels feel the shape itself, so both levels
+# have the same outline
+# ---------------------------------------------------------------------------
+
+BUMP = (3.0, 0.5, 0.06)             # m: long, wide, high
+KERB = (3.0, 0.3, 0.12)
+
+
+def _bar(mat, x0, x1, outline) -> Loft:
+    return _loft(mat, [[(x, y, z) for y, z in outline] for x in (x0, x1)], smooth=False)
+
+
+def speed_bump(detailed: bool) -> list:
+    """Six rubber pieces, black and yellow in turn, bolted down."""
+    L, W, H = BUMP
+    n = 16 if detailed else 6
+    arch = [(W / 2 * math.cos(math.pi * k / n), H * math.sin(math.pi * k / n) ** 0.8) for k in range(n + 1)]
+    out = []
+    for i in range(6):
+        x = -L / 2 + i * L / 6
+        out.append(_bar("warning_yellow" if i % 2 else "rubber", x, x + L / 6 - (0.004 if detailed and i < 5 else 0.0), arch))
+        for y in (-0.14, 0.14) if detailed else ():
+            z = H * math.sin(math.acos(2 * abs(y) / W)) ** 0.8
+            out.append(Tube("galvanized", (x + L / 12, y, z - 0.01), (x + L / 12, y, z + 0.002), 0.016, 10))
+    return out
+
+
+def kerb_stones(detailed: bool) -> list:
+    """Three stones with a sloping front (towards -y) and rounded edges."""
+    L, W, H = KERB
+    front, r = 0.03, 0.015
+    if detailed:
+        def corner(cy, cz, a0, a1, n=5):
+            return [(cy + r * math.cos(math.radians(a0 + (a1 - a0) * k / n)), cz + r * math.sin(math.radians(a0 + (a1 - a0) * k / n)))
+                    for k in range(n + 1)]
+        outline = [(-W / 2, 0.0), (W / 2, 0.0), *corner(W / 2 - r, H - r, 0, 90), *corner(-W / 2 + front + r, H - r, 90, 166)]
+        return [_bar("concrete", -L / 2 + i, -L / 2 + i + (0.994 if i < 2 else 1.0), outline) for i in range(3)]
+    return [_bar("concrete", -L / 2, L / 2, [(-W / 2, 0.0), (W / 2, 0.0), (W / 2, H), (-W / 2 + front, H)])]
+
+
 # ---------------------------------------------------------------------------
 # one entry point
 # ---------------------------------------------------------------------------
@@ -861,4 +928,32 @@ def model(kind: str, lod: str = DETAILED, **person_settings) -> list:
         return gas_rack_detailed() if detailed else gas_rack_light()
     if kind == "TOOL_TROLLEY":
         return tool_trolley_detailed() if detailed else tool_trolley_light()
+    if kind == "LAMP_MAST":
+        return lamp_mast(16 if detailed else 6, detailed)
+    if kind == "SPEED_BUMP":
+        return speed_bump(detailed)
+    if kind == "KERB":
+        return kerb_stones(detailed)
     raise KeyError(kind)
+
+
+# ---------------------------------------------------------------------------
+# Close-up (task 0918): made for a picture only, ``blender/close_props``
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class CloseProp:
+    """``shape()`` → ``lifting_shapes.Mesh`` whose ``look`` counts ``looks`` (names of ``blender/close_looks``); ``box``:
+    its lowest and highest corner (m), the prop standing on z 0."""
+    shape: object
+    looks: tuple
+    box: tuple
+
+
+def _trolley():
+    from . import close_trolley
+    return close_trolley.trolley()
+
+
+CLOSE = {"TOOL_TROLLEY": CloseProp(_trolley, ("red", "grey", "steel", "zinc", "rubber", "tyre", "dark", "paper"),
+                                   ((-0.34, -0.27, 0.0), (0.43, 0.23, 0.962)))}

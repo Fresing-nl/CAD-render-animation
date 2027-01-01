@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import view_colours
+
 KIND = "SHOWROOM"
 STYLES = ("WHITE", "DARK", "WOOD")
 STYLE_ITEMS = (
@@ -383,10 +385,12 @@ def _things(lay, st: Stand, detailed: bool) -> None:
 _LIGHT = None
 
 
-def to_scene(rgb) -> np.ndarray:
-    """Scene-linear light whose picture is the sRGB colour ``rgb`` (0 … 1) under the app's look (AgX, Medium High
-    Contrast, exposure 0). From a table worked out with Blender's own curve (tools/make_brand_light.py); a colour the
+def to_scene(rgb, true_colours: bool = False) -> np.ndarray:
+    """Scene-linear light whose picture is the sRGB colour ``rgb`` (0 … 1) at exposure 0: with the new colours (task
+    0855a) worked backwards from their formula, else under the older look (AgX, Medium High Contrast). From a table worked out with Blender's own curve (tools/make_brand_light.py); a colour the
     curve cannot show (a strong yellow or orange) comes as near as the eye can tell."""
+    if true_colours:
+        return view_colours.light_for(np.clip(np.asarray(rgb, np.float64), 0.0, 1.0))
     global _LIGHT
     if _LIGHT is None:
         with np.load(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data",
@@ -453,7 +457,7 @@ def panel_colour(color1, px) -> tuple:
     return best if reads(best) > reads(color1) + 0.05 else tuple(float(c) for c in color1[:3])
 
 
-def picture_on(px, ground, width: int = 2048) -> np.ndarray:
+def picture_on(px, ground, width: int = 2048, true_colours: bool = False) -> np.ndarray:
     """The logo laid on its ground as light to send (h, w, 3; float32), at most ``width`` pixels wide."""
     k = max(1, int(math.ceil(px.shape[1] / width)))
     if k > 1:                                                     # averaged down with its see-through weighed in
@@ -463,7 +467,7 @@ def picture_on(px, ground, width: int = 2048) -> np.ndarray:
         q[..., :3] /= np.maximum(q[..., 3:], 1e-6)
         px = q
     a = px[..., 3:]
-    return to_scene(px[..., :3] * a + np.asarray(ground, float)[:3] * (1.0 - a)).astype(np.float32)
+    return to_scene(px[..., :3] * a + np.asarray(ground, float)[:3] * (1.0 - a), true_colours).astype(np.float32)
 
 
 def trim(px):

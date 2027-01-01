@@ -142,7 +142,7 @@ def test_unsaved_offer_window_and_handled(tmp_path):
     assert B.unsaved_offer([old], now, []) is None
     state = str(tmp_path / "cfg" / B.STATE_FILE)
     B.mark_handled(state, ["/u/a"])
-    assert B.load_state(state)["handled"] == ["a"]
+    assert B.load_state(state)["handled"] == [B.file_key("/u/a")]       # task 0983: the whole path, not the name
     (tmp_path / "bad.json").write_text("[1, 2")
     assert B.load_state(str(tmp_path / "bad.json"))["handled"] == []
 
@@ -199,6 +199,7 @@ def test_the_session_is_remembered_and_a_sudden_stop_offers_the_projects_backup(
     assert before["ended"] is True
     B.note_session(p, project="C:/job/Crane.blend")                                     # a project opened
     prev = B.note_session(p, ended=False)                                              # killed; the next start
+    assert prev.pop("since") > 0                                                       # task 0983: open since then
     assert prev == {"project": "C:/job/Crane.blend", "ended": False, "pid": os.getpid()}
     b = B.Backup("x", datetime(2026, 12, 2, 10, 13), 10, 2000.0)
     assert B.crash_offer(prev, [b], 1000.0) is b

@@ -191,7 +191,7 @@ Look first at what 0820a already draws; build what is missing.
 # 0860d – Things inside (brief 24 Dec, lead)
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/charming-keller-8yllx6`
-**Area:** new `core/workshop_things.py` (the shapes), new `blender/maker_things.py` (objects from the rows), a hook in `maker_workshop.AFTER`, `workshop_presets.placed` / `merge` and `maker_site.move` (the rows move along), tests, `tasks/0860/THINGS-API.md`. **Not:** the generator's rules (0860e brings version 2), Generate… (0860b)
+**Area:** new `core/workshop_things.py` (the shapes), new `blender/maker_workshop_things.py` (objects from the rows), a hook in `maker_workshop.AFTER`, `workshop_presets.placed` / `merge` and `maker_site.move` (the rows move along), tests, `tasks/0860/THINGS-API.md`. **Not:** the generator's rules (0860e brings version 2), Generate… (0860b)
 
 The generator already writes where things stand (`ws.more["things"]`: kind, place, size), nothing draws them yet.
 1. **A shape for each kind** in `K.THINGS`: racking with pallets and boxes (load 0 … 1), bench with a vice and tools, cabinet, drawer unit, bin, pallet, welding screen, steel rack with bars, gas rack, machine under a cover … Real sizes, near and far version, our own design. Use the detailed props of 0155 and 0639a's contents where they exist.
@@ -201,6 +201,55 @@ The generator already writes where things stand (`ws.more["things"]`: kind, plac
 5. A workshop of 60 things: at most 0.5 s more to make, at most 3 ms a picture in the view beside 11,500 parts.
 
 **Done when:** the seven kinds furnished, from the door at eye height and from above, **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+## Report 0860d (built; waiting for the owner's OK of the pictures: `tasks/0860/img/things_kinds.jpg`, `things_all.jpg`)
+
+**Built:** 18 kinds of things, near and far, each in several looks; the generator places nine of them, the other nine are ready for
+0860e. One ordinary object per thing; what the user moves, turns, copies or deletes counts, also after Again; a thing that now stands
+in a wall, a column, a doorway or outside is named under the page's problems. They ride with the building and go into saved workshops.
+Hand-over: `tasks/0860/THINGS-API.md` (0860b: ask `maker_workshop_things.current` / `maker_workshop.copy`, not the stored rows).
+(Round 1 was built before 0860b's button; since 0.2.671 there is one: this task now raises a version.)
+
+**Measured** (web machine, 4 cores, no graphics card): 54 things made in 0.19 s, a large warehouse's 58 with 4,677 pallets in the racks 0.29 s
+(allowed 0.5). A picture beside 11,500 parts: 0 – 2 ms more while the view or a part moves; **3 – 7 ms more while the scene's camera
+rides** (each thing looks how far the camera is, as every prop does). The machine's own times swing by more than that. Drawing on a
+graphics card was not measured.
+
+**Open, for the lead:**
+- "Out of the clash check until ticked": they are out, like all props; there is no tick yet (no page has one for props).
+- Version 1 puts most sheds' shelves with their front to the wall; the shelf looks the same from both sides for it. Offices upstairs and
+  mezzanines get nothing from version 1. Both for 0860e.
+- The 3D web page takes the things, not the goods on the racks (it says so).
+
+### Round 2 – Close-up forms (owner 26 Dec: "Close-up should look very realistic"), waiting for his OK
+
+**Worn or new** (owner, evening of 26 Dec: "They are not always worn or dusty or rusted in real life"; the rule: `tasks/0921`):
+- Six numbers 0 – 1 (paint worn off, rust, faded, dirt, dust, grease) are read by every look of these things, close up and normal, from
+  **one place**: the node group `FR things wear` (`blender/close_mesh.wear_group`, `set_wear`; the words `WEAR` in `core/workshop_things.py`).
+  No look has wear of its own any more; its last number only says how easily it shows. At 0 brand new, to begin with "Nearly new".
+- **For 0921a / b:** put a thing's own numbers *inside* that group; no look needs a change. Not in it yet: the props' own Normal looks
+  (bottles, tank, trolley from afar: `props*.py`, 0921b). Shape stays as it is at every number (split boards, dents of a drum).
+- Tested: every look reads the group; on brand new paint, plastic, zinc, steel and bench top each layer of dirt, dust, chips and rust is 0.
+
+**Pictures** (`tasks/0860/img/`), New · Used · Worn: `wear_scene_bench.jpg`, `wear_scene_rack.jpg` (a generated workshop through 0918's own
+switch), `wear_1m_a … d.jpg`, `wear_3m_a … d.jpg` (every kind).
+**Built:** all 18 kinds and the 28 pallets of goods in the racks. A bench of glued staves with cuts, burn rings and oil; a vice with
+spindle, guide bars and knurled jaws; drawers with 3 mm gaps, runners and one left open; a perforated board with real holes; tools drawn
+one by one; racking with open slots, hooks, safety pins and load signs; pallets with nail heads, split boards and our own stamps; cartons
+with flaps, tape and labels; bins with bolts in them; 20 looks from very near. The tool trolley's shape is 0918's, in the looks of this task.
+**Same thing at every level:** the close form is drawn from the near form's own choices (tested: size and place within 4.5 cm for every kind).
+One change to today's form: every second set of drawers has one left open, so that Close-up shows the same.
+**Triangles (thousands):** workbench 102 – 140, with its tool board 230 · skip 130 – 151 · steel rack 142 – 188 · racking (2 bays,
+2 levels) 184 · shelf 71 – 110 · welding table 91 · covered machine 87 · gas bottles 58 · desk 54 – 65 · drawers 48 – 56 · drums 35 – 57 · screen 47 ·
+cabinet 13 – 40 · pallet 24 – 47 · tank 36 · trestles 18 · pallet truck 19 · goods 23 – 154. Over the "middle" 120: bench and skip, because each is many things
+in one (vice, tools, drawers, some 800 curls of swarf); both stay in the "large" 250.
+**Time** (web machine): one form 0.2 – 1.2 s; a picture beside a bench 1.7 s, beside a full rack 14.6 s once (19 forms) before the render starts.
+**Real sizes from:** pallet 1,200 x 800 x 144, 78 nails, boards 22 mm: epal-pallets.org, Wikipedia "EUR-pallet", mecalux.com · racking, 50 mm
+slots, hooks, safety pin, foot plate: globalindustrial.com, shelving.com, webstaurantstore.com (Interlake brochure) · vice 125 – 150 mm: uk.rs-online.com,
+stanleytools.co.uk, hoffmann-group.com, sealey.co.uk · spanners: hoffmann-group.com, uk.rs-online.com · drawers and runners:
+workplace-products.co.uk, toolguyd.com, bigdug.co.uk · gas bottles: pwent.eu, au.airliquide.com. From search results, not every page opened. The other kinds (desk, screen,
+trestles, truck, tank, drums) are drawn from general knowledge of their usual sizes. No maker's mark or name anywhere.
+**Waits for:** 0918 on `main` (its branch is merged into this one, at 0d2c63a8d) before this can queue.
 
 ---
 
@@ -268,3 +317,149 @@ owner's PC should be quicker; that is an expectation, Heavy `heavy.generate` wil
 **Runs:** one, a full run (51658550151; the precheck chose full by itself as a shared file changed). One piece of it, the test tour's, was
 stopped at its 15 minutes on a slow runner, in the middle of an ordinary import; run once more: 7.0 min, green.
 
+
+---
+
+# 0860h – Generated yards, quays and fields (brief 28 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, waits for the owner's OK · **Branch:** `claude/cool-cray-35l3tm`
+**Read first:** `tasks/0860/AREA-API.md`, `tasks/0860/GEN-API.md`, the study's section 5 (`tasks/0635-study-workshop-generator.md`) and `tasks/0635/proto/area_gen.py` (its rules, not its code: it stands on a stand-in terrain)
+**Area:** new `core/area_gen.py`, new `blender/maker_area.py`, `ops_maker_area.py`, `ui_maker_area.py`; small hooks in the Outdoor tab; tests, tour, PC check, guide. **Not:** `workshop_presets.py`, `maker_presets.py` (0860d, f), the fittings and things themselves (0860c, d), roads' own code (0629e runs in `core/roads.py`)
+
+1. **Generate… in the Outdoor tab,** as in the Workshop tab (0860b): three kinds with a picture – **industrial yard** (hall facing the gate, a store, fenced concrete, gate on the road, gravel parking, masts, containers, trees outside), **quay** (water, wall with bollards and fenders, apron, a hall facing the water, containers, a road in), **field with a road** (hills, a curved road, a shed on its pad, a track to the door, clumps of trees, sometimes a pond) – a size and a number; Again, Back, what you fixed stays.
+2. **It ends as ordinary Outdoor pieces:** 0860g's pads, surfaces, quay and fence, the app's roads, buildings, water and plants, each to be picked and changed afterwards. No drawing of its own. 0860g's pieces are not in the app's Outdoor tab yet except the pad under a car park (`maker_car_park.py`): bring surface, quay and fence in with their looks, and with a way to move, change and delete each one.
+3. **The user's machine stands where it stood:** a free place is kept for it, the ground under it does not move. A yard on a terrain that is there already asks first what may be replaced.
+4. **"Put this workshop on my terrain":** a pad under it and a road or track to its main door that meets the surface at the right height (0860g left that to you).
+5. **Same number, same yard,** on every PC and in later versions (rules' number and golden tests as in 0860a). **Never wrong:** no fence across a road, no container in a door's way or on the machine, no tree on a surface, water only where the quay is; 1,000 numbers a kind, and a count of what was left out and why.
+6. It must look real, not like a plan: use the grounds of 0800 with their worn edges and the plants there are; what is missing for that is named in the report.
+
+**Measure:** time from the click to the picture for each kind and size, triangles, the view's update beside the 11,500-part model.
+**Pictures for the owner's OK ("WAITING FOR YOU:"),** on a page: each kind with three numbers, from eye height and from above, one with a machine at work in it. A drydock (0641) and a portal crane are not in this task.
+**Done when:** the pictures have his OK · tour stop, PC-check line, function entry, guide · one green `[full run]`, `changes/0860h.md`, report, queued.
+
+## Report – 0860h (28 Dec 2026)
+
+![A crane at work on a generated quay, two yards, two quays, a field](0860/img/areas.jpg)
+
+**What there is now** (tab Outdoor of Fresing > Surroundings maker…)
+- **Generate a yard, quay or field…** at the top: three tiles, a size, a number, "Hold what matters" (hall, store, fence, parking, containers,
+  pond, trees), Generate, Again, Back. The machine never moves. Keep my workshop lays the place round the user's own buildings.
+- It ends as ordinary pieces: pads, surfaces, quay, fence and gates, roads, buildings, car park, sea or pond, plants, props.
+- **Step 12 Surfaces, quays, fences:** draw each with clicks, change its look and sizes, Move…, Turn, Remove, Gate….
+- **Put this workshop on my terrain** (step 8): level ground and a road to the main door, round car parks and other buildings; it refuses in words
+  when something stands right before the door.
+- The question before Generate, Again and Back names what the user changed or made (terrain, buildings, pieces, things).
+- New on the way: a light mast as a prop, container colours, gravel car parks.
+
+**Never wrong:** 1,000 numbers a kind through the generator's own checks (`tests/test_area_gen.py`), 0 faults; the same number gives the same area
+(golden hashes, rules' number 1). Left out because it did not fit (60 numbers each): yard M containers 1×; yard L masts 3×, containers 1×;
+quay S masts 6×; quay M masts 10×; quay L containers 3×, mast 1×; field S pond 3×, L 4×. The rest had everything.
+
+**Measured** (4-core web machine, no graphics card, other work running beside it; `tasks/0860/area_measure.py`). From Generate to the finished scene,
+in seconds; the first one in a session also makes the plants and looks:
+
+| | Small | Medium | Large | Medium beside 11,500 more objects |
+| --- | --- | --- | --- | --- |
+| Yard | 10.5 – 19.3 | 13.1 – 14.0 | 18.1 – 20.3 | 21.1 – 22.5 |
+| Quay | 9.6 – 15.2 | 10.8 – 12.2 | 14.2 – 14.6 | 25.1 |
+| Field | 6.6 – 17.6 | 8.6 – 10.0 | 9.6 – 10.7 | 23.4 |
+
+Triangles in the scene (million): yard 1.3 / 1.8 / 2.5, quay 1.6 / 2.2 / 2.8, field 1.1 / 1.4 / 1.9 (S / M / L), nearly all of it the terrain.
+The scene's update after one object moved: 0.2 ms without, 1.4 – 3.1 ms with an area; beside 11,500 objects 26 – 43 ms without and 33 – 44 ms with
+(the values swing by about 10 ms). **Not measured:** the 3D view's own redraw on a graphics card. Clearing the old plants' shapes goes in one removal
+now (about 1 s less per Again). What is left is mostly the hall's looks (nodes) and the terrain.
+
+**Tested:** `tests/test_area_gen.py`, `tests/test_maker_area.py` (13), real app `tools/ui_test_maker_area.py` (12 checks with mouse clicks: the tiles, Again,
+Back, Ctrl+Z, the question with Esc, drawing a surface and a fence, a gate, Move…, a hall put on the terrain), tour stop, PC check `maker.area`, Heavy
+`heavy.area`, guide section with picture. No lesson: the Outdoor tab's set has none for this.
+
+**Found and mended on the way:** a black face beside the gate (a slab's corners on one line: `area_shapes._ears`; the same weakness is still in
+`core/workshop._triangles`, not touched here); tracks too steep or with a too tight bend; Again piled up the plant layers; the road to a hall's door
+ran across a car park; the view looked at the hall only, now at the whole area.
+
+**What is missing for a really real look:** people, forklifts and lorries at work; painted lines on the yard; rails, a crane or a moored ship at the
+quay; the sea's light foam patches in calm water beside the quay; the lamps behind a hall's high windows are bright by day. Drydock and portal crane:
+not in this task.
+
+**Runs:** three full runs. The first was red for my own colour list and for my real-app test (a car park it had left before the hall's door: the app rightly
+refused the road), and for one PC-check piece on a slow machine (over 10 minutes). The second had one red job, `cameradoors`: its arrow keys in the
+camera tiles went one too far, depending on the test that ran before it (red on three other branches today). 0836g had just mended it on its branch;
+the same change is taken here. The third (52358741205) is green; two of its jobs hung while GitHub fetched
+the repository, before any test, and were run once more.
+**Model:** Opus · Medium, right for this task (long, but no going in circles).
+
+---
+
+
+---
+
+# 0860h, round 2 – more detail and more variety in the yard, the quay and the field
+
+**Who:** the chat of 0860h · **Model:** Opus · effort High · **Status:** built, waits for the owner's OK
+**Starts from:** its own branch `claude/cool-cray-35l3tm`, `main` merged in (4 days of it: lists, `ui_maker_outdoor.py`, `core/functions/scene.py`)
+
+The owner, 30 Dec: "Not yet – more details and variability in the object could be added."
+**What the lead sees in the six pictures:** one flat grey slab from edge to edge, the same hall each time, three stacks of containers, four masts, and nothing in between. Nobody works there. From above it looks empty, from eye height bare.
+
+1. **The ground is never one slab:** joints and patches of different age, asphalt beside concrete beside gravel, repairs, drains with a fall, puddles, tyre marks where lorries turn, oil where they stand, weeds at the edge; painted lines, numbers, arrows, a crossing for walkers, a hatched field before each door.
+2. **It is laid out for work:** gate with a lodge and barrier, a way round, places for lorries **in which a truck with trailer fits and out of which it can drive**, bays before the doors, a store with aisles, waste, fuel or charging place, a place for the staff's cars and bicycles, a smoking shelter. By the kind: a yard for steel, for cable and pipe, for containers, for building material, a repair yard; a quay for heavy lift, for containers, for bulk; a field that is a building site, a lay-down area, a farm's yard.
+3. **Things, many and different:** from what the app has (props, 0860c fittings, 0860g pieces, 0884k loads, containers in their colours and ages, reels, pipes, timber, big bags, scaffolding, tarpaulins, tanks, generators, skips, ladders, hoses). Stacked, leaning, half empty, one fallen over. At least 60 different ones over all kinds; **no picture with the same thing twice in the same pose**, unless it is a stack.
+4. **It is in use:** vehicles that stand and that wait, forklifts, a crane that suits, people at work, by a slider Quiet … Busy; the machine keeps its room.
+5. **Halls and sheds differ:** kind, size, colour, age, doors, what is fixed to them, from the generator that is there (0860, 0820). 1018 brings houses and offices later: leave the place for them, build none.
+6. **The quay:** rails and crane tracks, bollards with ropes, fenders, ladders, shore power, a ship that lies there when there is room; calm water without foam patches (your own open point).
+7. **Not slower:** Medium yard at most 1.5 x today's time, the rest by copies of the same mesh. Measured as before, 1,000 numbers a kind without a fault, the checks also for lorry room (the swept path of 0884b).
+
+Two looks at it yourself before you show it: at eye height in five places of each, and from above; what is still bare is named in the report.
+**Page for his OK:** each kind in three numbers, eye height first, Quiet and Busy, two close by. Then "WAITING FOR YOU:".
+
+## Report – 0860h, round 2 (30 Dec 2026)
+
+**Built.** Each place is laid out for work now, by what it is used for: a yard for steel, cable and pipe, containers, building material or repairs; a quay
+for heavy lifts, containers (cranes on rails) or bulk; a field that is a building site, a lay-down area or a farm's yard. A gate with lodge and barrier,
+a one-way round, marked places for lorries, bays and hatched fields before the doors, stores with aisles, waste, fuel, charging, bicycles, a smoking
+shelter, the staff's car park. The ground is asphalt, concrete, gravel and pavers of different age with repairs, sealed cracks, drains, puddles, tyre marks,
+oil, weeds and painted lines (none on loose gravel). The quay has rails, bollards with ropes, shore power and a ship alongside; its sea is calm, without
+foam patches. The halls' looks come from the workshop's own sets, one a hall. New on the page: **Quiet to busy**, and under *Hold what matters*: **Used
+for** and **Ship**.
+
+**Things:** 155 different ones, 340 shapes; 147 of them came up in 30 numbers of each kind. A place has 75 – 251 (yard), 76 – 337 (quay), 47 – 192 (field) of
+them, 25 – 68 different. None twice in the same pose while another one is left (`Shelf`); in a big store the same kind of crate can come back.
+
+**Never wrong:** 1,000 numbers a kind through the generator's own checks, 0 faults (also with a use held and at 100 % busy). A separate check drives a
+truck with its trailer step by step round every place and measures its strip against everything that stands there (own formula in the test, the trailer
+steered by its axles; 36 places). Quiet and busy are the same place: only vehicles and people differ.
+
+**Measured** (4-core web machine, no graphics card, nothing else running; Medium yards 1 – 8 after each other in one project, seconds from Generate):
+
+| | number 1, first in the project | numbers 2 – 8, average | range |
+| --- | --- | --- | --- |
+| Round 1 | 16.5 | 9.8 | 7.8 – 12.2 |
+| Now | 32.4 | 11.9 | 10.3 – 14.7 |
+
+So a later yard takes about 1.2 x the time, inside the 1.5 x asked for; **the first one in a project takes about 2 x and is outside it.** About 5 s of that is
+Blender making the paint and lamp materials of the project's first truck (`vehicle_paint`, `lamps`: about 4,400 nodes; any first vehicle in the app pays it).
+That is shared code of the vehicles' lane: a task there could halve it. On a PC that never made these vehicles their shapes are made first, with progress
+at the bottom and Esc (under a minute on the test machine). The scene's update after one object moved: 0.2 ms without, 6.6 ms with a Medium yard
+(round 1: 1.4 – 3.1 ms).
+**Not measured:** the 3D view on a graphics card.
+
+**Tested:** new `tests/test_area_work.py`, `test_yard_goods.py`, `test_maker_area_use.py`, `test_area_many_yard/quay/field.py`; `test_area_gen.py`, `test_maker_area.py`,
+the real app with mouse clicks (12 of 12), PC check, tour stop, guide.
+
+**Mended on the way:** a palisade fence crashed the build; Remove of the terrain left stores, people and lorries in the air; the vehicles' lamps drew 40 m
+lines over the plan (their lights are hidden in the 3D view, not in pictures); a sea made for a quay keeps the project's own foam choice for later.
+
+**Still bare or plain:** the lamps behind a hall's high windows are too bright by day (the workshop's own lamps); the ship's hatch covers are one white
+surface; the hedges on the horizon repeat; nothing hangs on the quay's crane; the drains do not make the ground fall towards them where the machine stands.
+No houses or offices: 1018 brings them.
+
+**Look:** two rounds at eye height in five places of each kind and from above, about 20 places. After them: more stores in small and medium places, plastic tanks
+that looked like granite, tyre marks too hard, paint on gravel, fresh asphalt that looked like
+holes, the same crate and drum side by side in the container stores, upper packs that hung in the air over a low one (now a test).
+
+**Runs:** three full runs: the hanging packs were found in the final pictures while the first one ran; the second was red in three places (the search "draw a
+yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third (52846897393, `main` of
+30 Dec in it) is green. One piece of it was run a second time: `test_ci_precheck_0909_breaker.py` hung for 11 min closing its worker processes (99 of 99 pass
+here in 45 s; not touched by this branch).
+
+**Model:** Opus · High, right for this round.

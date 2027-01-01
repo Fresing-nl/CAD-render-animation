@@ -7,6 +7,7 @@ from bpy.props import EnumProperty, FloatProperty, StringProperty
 
 from ..core import gear_layout as GL
 from ..core import gear_points as GP
+from ..core import lifting_gear_list as GLL
 from ..core import lifting_library as LL
 from ..core import lifting_set as LS
 from ..core import places
@@ -23,14 +24,18 @@ CARDS = (("1 leg", "1 leg", "group", {"legs": 1}), ("2 legs", "2 legs", "group",
          ("hoist", "Hoist + 2 legs", "hoist", None), ("frame on 2 legs", "Frame on 2 legs", "spreader", None),
          ("round part", "Sling round a part", LS.ROUND_PART, None),            # task 0604d: slings round a part
          ("2 round part", "2 slings round a part", LS.ROUND_PART, None),
-         (LS.BEAM_ROUND, "Beam + 2 slings round a part", "spreader", None))   # task 0655b: from a spreader's padeyes
+         (LS.BEAM_ROUND, "Beam + 2 slings round a part", "spreader", None),   # task 0655b: from a spreader's padeyes
+         (LS.PADEYE_ROUND, "Padeye + sling round a part", LS.ROUND_PART, None))   # task 0656b: both kinds in one set
 ROUND_CARDS = {"round part": 1, "2 round part": 2, LS.BEAM_ROUND: 2}   # card -> how many slings round a part
+# (the card with a lift point too, LS.PADEYE_ROUND, is not in ROUND_CARDS: its words ask for the hole and the part)
 
 
 def card_graph(card: str):
     """The set a card starts from: a template of ``lifting_set`` – the round-part cards are ``round_part_set`` (1 or 2
     round slings choked round the part; the part and spot are clicked on the load)."""
-    if card == LS.BEAM_ROUND:                             # task 0655b: SB-10, two web slings 1 t x 2 m choked, pads
+    if card == LS.PADEYE_ROUND:                           # task 0656b
+        g = LS.padeye_round_set()
+    elif card == LS.BEAM_ROUND:                           # task 0655b: SB-10, two web slings 1 t x 2 m choked, pads
         g = LS.beam_round_part_set()
     elif card in ROUND_CARDS:
         g = LS.round_part_set(ROUND_CARDS[card])
@@ -114,7 +119,7 @@ def _set_items(self, context):
 
 def _start(context, g, words: str, name: str = ""):
     if name:
-        g.extra["name"] = name                  # task 0547: the printed plan names the set (a card's or a saved set's name)
+        GLL.named(g, name)                      # task 0547: the printed plan names the set (a card's or a saved set's name)
     ld = _ld(context)
     if ld.rig_state != "NONE":
         from . import lifting_rig as RG
@@ -200,7 +205,9 @@ class FRESING_OT_gear_card(bpy.types.Operator):
             return {"CANCELLED"}
         title = next((t for n, t, _k, _p in CARDS if n == self.card), self.card)
         n = len(GP.numbered(g))
-        if self.card in ROUND_CARDS:
+        if self.card == LS.PADEYE_ROUND:
+            words = f"'{title}': now click the padeye's hole on the load, then the part the sling goes round"
+        elif self.card in ROUND_CARDS:
             words = (f"'{title}': now click the part on the load, on the right – one click for each sling "
                      "(select the sling's end first)")
         else:
@@ -655,8 +662,8 @@ def _sling_say(context, words: str, bad: bool = False) -> None:
 
 
 class FRESING_OT_gear_leg_set(bpy.types.Operator):
-    """Gives this sling the size picked from your sling table – its working load limit with the table's colour, width
-    and thickness – or the length picked. Put on the load again to see it (Ctrl+Z takes it back)"""
+    """Gives this sling, chain or wire rope the size picked from your sling table – its working load limit with the table's
+    colour, width and thickness, or its diameter and grade – or the length picked. Put on the load again to see it (Ctrl+Z takes it back)"""
     bl_idname = "fresing.gear_leg_set"
     bl_label = "Sling size"
     bl_options = {"REGISTER", "UNDO"}
@@ -664,9 +671,15 @@ class FRESING_OT_gear_leg_set(bpy.types.Operator):
     node: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
     wll: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
     length: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    diameter: StringProperty(options={"SKIP_SAVE", "HIDDEN"})        # task 0657e: a chain's or a wire rope's size, mm …
+    grade: StringProperty(options={"SKIP_SAVE", "HIDDEN"})           # … and a chain's grade
 
     @classmethod
     def description(cls, context, properties):
+        if properties.diameter:
+            what = f"grade {properties.grade} chain" if properties.grade else "wire rope"
+            return (f"Makes this leg the {_num_or_none(properties.diameter):g} mm {what} of the list, with its working load "
+                    "limit; it is drawn in that size. Ctrl+Z takes it back")
         if properties.wll:
             return (f"Gives this sling the {_num_or_none(properties.wll):g} t row of your sling table: its colour, width and thickness "
                     "come with it. Ctrl+Z takes it back")
@@ -682,7 +695,8 @@ class FRESING_OT_gear_leg_set(bpy.types.Operator):
         from . import sling_tables as ST
         try:
             words = ST.stamp_node(_ld(context), self.node or (GN.selected() or ""), wll=_num_or_none(self.wll),
-                                  length=_num_or_none(self.length))
+                                  length=_num_or_none(self.length), grade=int(self.grade) if self.grade else None,
+                                  diameter=_num_or_none(self.diameter))
         except ValueError as exc:
             self.report({"WARNING"}, str(exc))
             _sling_say(context, str(exc), True)
@@ -835,7 +849,7 @@ class FRESING_OT_gear_slings_use_newer(bpy.types.Operator):
 
 
 class FRESING_MT_gear_sling_size(bpy.types.Menu):
-    """The sizes of your sling table for the selected sling"""
+    """The sizes of your sling table for the selected sling, chain or wire rope"""
     bl_idname = "FRESING_MT_gear_sling_size"
     bl_label = "Size"
 
@@ -845,24 +859,28 @@ class FRESING_MT_gear_sling_size(bpy.types.Menu):
         ld = _ld(context)
         nid = GN.selected() or ""
         n = GN.graph(ld).node(nid) if ld is not None and nid else None
-        if n is None or n.get("kind") not in SS.TEXTILE:
-            self.layout.label(text="Select a round or web sling first")
+        if n is None or n.get("kind") not in LS.LEGS:
+            self.layout.label(text="Select a sling, a chain leg or a wire rope leg first")
             return
-        std = ST.in_use()
-        rows = SS.size_choices(n["kind"], std)
+        kind = SS.table_kind(n["kind"])
+        std = ST.table_for(kind)
+        rows = SS.choices(kind, std)
         if not rows:
-            self.layout.label(text=f"{std.name} has no {SS.TITLES[n['kind']].lower()}s")
-        have = std.row(n["kind"], float(n.get("wll", 0) or 0))
-        for wll, text in rows:
-            op = self.layout.operator("fresing.gear_leg_set", text=text,
-                                      icon="CHECKMARK" if have is not None and have.wll == wll else "BLANK1")
-            op.node, op.wll = nid, repr(wll)       # every figure: "9.61616" is not the table's 9.616158
+            self.layout.label(text=f"{std.name} has no {SS.title(kind).lower()}s")
+        have = std.row_like(kind, n) if kind in SS.STEEL else std.row(kind, float(n.get("wll", 0) or 0))
+        for row, text in rows:
+            op = self.layout.operator("fresing.gear_leg_set", text=text, icon="CHECKMARK" if have is row else "BLANK1")
+            op.node = nid                          # repr: every figure – "9.61616" is not the table's 9.616158
+            if kind in SS.STEEL:
+                op.diameter, op.grade = repr(row.diameter), str(row.grade or "")
+            else:
+                op.wll = repr(row.wll)
         self.layout.separator()                    # task 0657d: the company's own table is made from here too
         self.layout.operator("fresing.sling_tables", text="Sling colours and sizes…", icon="PREFERENCES")
 
 
 class FRESING_MT_gear_sling_length(bpy.types.Menu):
-    """The lengths your sling table keeps for the selected sling"""
+    """The lengths your sling table keeps for the selected sling, chain or wire rope"""
     bl_idname = "FRESING_MT_gear_sling_length"
     bl_label = "Length"
 
@@ -872,11 +890,11 @@ class FRESING_MT_gear_sling_length(bpy.types.Menu):
         ld = _ld(context)
         nid = GN.selected() or ""
         n = GN.graph(ld).node(nid) if ld is not None and nid else None
-        if n is None or n.get("kind") not in SS.TEXTILE:
-            self.layout.label(text="Select a round or web sling first")
+        if n is None or n.get("kind") not in LS.LEGS:
+            self.layout.label(text="Select a sling, a chain leg or a wire rope leg first")
             return
         have = ST.length_of(n)
-        for x in ST.in_use().lengths.get(n["kind"]) or ():
+        for x in ST.table_for(n["kind"]).lengths.get(SS.table_kind(n["kind"])) or ():
             op = self.layout.operator("fresing.gear_leg_set", text=f"{x:g} m",
                                       icon="CHECKMARK" if abs(have - x) < 1e-6 else "BLANK1")
             op.node, op.length = nid, repr(x)
