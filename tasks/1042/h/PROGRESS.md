@@ -1,5 +1,7 @@
 # 1042h – Inside a bus
 
+**1 Jan, 23:45 UTC** • [Review both interiors](../../1042_page/h/README.md) with the old view beside each new one. The open fittings and exterior views are there. Next I’ll add brighter underside views and finish the measurements.
+
 **1 Jan, 23:43 UTC** • The guide now explains how to open each fitting. The reader shows OK from the entrance. Next I’ll put the old and new views side by side.
 ![The validator at the front door](reader.jpg)
 
