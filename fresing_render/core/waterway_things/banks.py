@@ -77,7 +77,8 @@ def _members(m, section, side, a, b, level, rng, fine):
             outline = [(-.5, 0), (-.33, 0), (-.21, -.18), (.21, -.18), (.33, 0), (.5, 0)]
             for (p, u), (q, v) in zip(outline, outline[1:]):
                 def edge(s, t, h):
-                    return x+s*step, y+side*(t-.008), level(x+s*step)+h
+                    station = min(b, max(a, x+s*step))
+                    return station, y+side*(t-.008), level(station)+h
                 tide = .13+.07*quays.wave(x, side)
                 paint = 'rust' if u != v and rng.random() < .18*section.setup else 'steel'
                 for lo, hi, look in ((-.36, tide, 'wet'), (tide, rise-.11, paint)):
@@ -140,7 +141,7 @@ def reach(make, section, a, b, level, bends, seed, detail, blocked):
         # Keep the map knots. Subdivide only the continuous skin, never the
         # spacing of piles, trees or fittings. Both bands share each boundary.
         count = max(1, math.ceil((end-start)/(.22 if fine else 3.))) if detail != 'far' else 1
-        axis = [start+(end-start)*i/count for i in range(count+1)]
+        axis = [start+(end-start)*i/count for i in range(count)]+[end]
         for u, v in zip(axis, axis[1:]):
             for d, h, look in ((w, 0, 'water'), (.72*w, -section.depth, 'mud')):
                 water.face(look, (u, -d, level(u)+h), (v, -d, level(v)+h),

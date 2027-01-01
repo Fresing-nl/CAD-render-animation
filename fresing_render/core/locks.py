@@ -234,6 +234,7 @@ def _tray(make, item, state, a, b, half, base, free, detail):
                 track.rod('steel', (u,v,base+item['drop']-.72),
                           (u+travel,v,base-.72), .085, 8)
                 x = u+travel*progress
+                m.box('yellow', x, v, bottom-.46, .74, .44, .14, bevel=.05)
                 m.rod('iron', (x,v-.12,bottom-.49), (x,v+.12,bottom-.49), .19, 12)
         else:
             for j in range(2+item['setup']):
@@ -241,7 +242,10 @@ def _tray(make, item, state, a, b, half, base, free, detail):
                 v = sign*(half+.64)
                 h = state.high+free+5.4
                 track.box('concrete', x, v, base-1, .84, 1.24, h-base+1, bevel=.085)
-                track.rod('iron', (x,y,z+free), (x,y,h), .034)
+                track.rod('iron', (x,y,z+free), (x,y,h), .069)
+                m.box('yellow', x, y, z+free-.54, .58, .48, .64, bevel=.055)
+                track.box('iron', x, v+sign*.85, base, .39, .38, h-base)
+                track.box('steel', x, v+sign*.85, h-2.7-state.high+z, .72, .61, 2.56, bevel=.09)
                 if detail != 'far':
                     track.rod('iron', (x,v-sign*.56,base), (x,v-sign*.56,h), .113, 8)
                     track.box('steel', x, v, h-.56, 1.21, 1.57, .61, bevel=.09)
@@ -347,8 +351,12 @@ def draw(make, item, section, state, detail, reaches):
     if double:
         wall.box('concrete', x, 0, base, b-a, .49, top-base)
         for u, v in ((first,a), (last,b)):
+            nose = u+math.copysign(.48,v-u)
+            wall.turned('concrete', nose, 0, [(base,.47), (top-.17,.47), (top-.12,.41)], 24)
+            for h in (state.low+.12, top-.34):
+                wall.turned('iron', nose, 0, [(h-.06,.5), (h+.06,.5)], 24)
             wall.loft('concrete', [[(i,-d,base), (i,d,base), (i,d,h), (i,-d,h)]
-                                   for i,d,h in ((u,.01,top-.24), (v,1.5,top))])
+                                   for i,d,h in ((nose,.47,top-.17), (v,1.5,top))])
     if item['ponds']:
         _ponds(make, item, state, half+(5 if bypass else 0), base, top)
     # A single reach splits at the centre pier of a double lock.
@@ -372,22 +380,27 @@ def draw(make, item, section, state, detail, reaches):
         u = a-1.6 if side == 1 else b+1.6
         t = 1.6/(a-first)
         y = side*(half+1.01+((bank if side == 1 else mouth-.64)-half)*t)
-        foot = top if side == 1 else top-t*(state.high-state.low)
-        light.turned('iron', u, y, [(foot, .068), (top+1.93, .068)])
-        light.box('iron', u, y, top+1.35, .29, .41, .83, bevel=.05)
+        lower = (state.low if moving else states[-1].high)+section.freeboard
+        foot = top if side == 1 else lower-t*(lower-state.low-section.freeboard)
+        light_top = top if side == 1 else lower
+        light.turned('iron', u, y, [(foot, .068), (light_top+1.93, .068)])
+        light.box('iron', u, y, light_top+1.35, .29, .41, .83, bevel=.05)
         green = (states[0].upper if side == 1 else states[-1].lower) == 1
         for j in (0, 1):
             colour = ('go' if green else 'iron') if j == 0 else ('iron' if green else 'stop')
-            light.rod(colour, (u, y, top+1.56+j*.38), (u-side*.2, y, top+1.56+j*.38), .13, 12)
+            light.rod(colour, (u, y, light_top+1.56+j*.38), (u-side*.2, y, light_top+1.56+j*.38), .13, 12)
         for u, v, h in ((a, first, state.high), (b, last, state.low)):
             split = side == -1 and bypass
             cap = top if u == a else (state.low if moving else states[-1].high)+section.freeboard
             sections = ((u, half, 1.28, cap), (v, mouth if split else bank, .06 if split else 1.28, h+section.freeboard))
+            if split:
+                wall.turned('wood', v, -mouth, [(base,.16),(h+section.freeboard+.12,.14)], 16)
+                wall.turned('white', v, -mouth, [(h+section.freeboard+.12,.145),(h+section.freeboard+.21,.13)])
             wall.loft('concrete', [[(i, side*w, base), (i, side*(w+d), base),
                                     (i, side*(w+d), z), (i, side*w, z)] for i, w, d, z in sections])
     # Dry ground follows both splays. Leave a proper opening for the bypass.
     earth = make('bank')
-    outer = max(section.width/2+section.path+section.run+2.06, half+8., half+2+4*item['ponds'])
+    outer = max(section.width/2+section.path+section.run+2.06, half+8., half+3.1+4*item['ponds'])
     for sign in (-1, 1):
         spill = sign < 0 and item.get('weir', True)
         edge = half+1.28
@@ -396,7 +409,14 @@ def draw(make, item, section, state, detail, reaches):
             inside = half+(5 if spill else 0)+1.78
             strips[-1] = (strips[-1][0], inside)
             outside = inside+4*(item['ponds']-1)+3.64
-            strips.append((outside, max(outer, outside+1.6)))
+            strips.append((outside, outer))
+            for u, v in ((a, x-.36*item['span']), (x+.36*item['span'], b)):
+                earth.face('grass', (u,-inside,top-.013), (v,-inside,top-.013),
+                           (v,-outside,top-.013), (u,-outside,top-.013))
+            for j in range(1,item['ponds']):
+                y = -(inside+4*j)
+                earth.face('grass', (a,y,top-.013), (b,y,top-.013),
+                           (b,y+.36,top-.013), (a,y+.36,top-.013))
         for inside, outside in strips:
             for j, st in enumerate(states):
                 u, v = a+j*(b-a)/stages, a+(j+1)*(b-a)/stages

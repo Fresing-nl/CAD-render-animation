@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**1 Jan 23:22 UTC** · Rounded the lock divider, added fenders and closed gaps round the side ponds. Fixed a sheet ending a fraction past the aqueduct approach. Next are measurements and final tests.
+![Stone](../../1043_page/d/stone.jpg)
+
 **1 Jan 23:20 UTC** · Weirs now lower the next reach. Three arrangements each for crossings, basins, boat houses and machinery passed their checks. Next are picture corrections and the square kilometre comparison.
 ![Lock and bypass](../../1043_page/d/lock-50.jpg)
 

@@ -286,3 +286,10 @@ def test_civil_works_and_crossings():
                 opened = scene(100)
                 assert not np.array_equal(m.vertices, opened.vertices)
         assert len(set(counts)) == 3, kind
+
+
+def test_sheet_fold_at_end_of_aqueduct_approach():
+    p = banks.build('c', [(0, 0), (90, 0)], {'width': 10, 'bank':'sheet'}, detail='near',
+                    items=[dict(id='site', s=45, kind='aqueduct', setup=2)])
+    validate(p)
+    assert 'site' in meshes(p)

@@ -96,14 +96,21 @@ def lock(name):
         far = 7+2.06+(1.6 if sign > 0 else 0)
         edges.extend([((0,sign*far,.46),(p.reaches[0][1],sign*far,.46)),
                       ((p.reaches[-1][0],sign*far,.46-item['drop']), (200,sign*far,.46-item['drop']))])
+        def field(u):
+            return .43-item['drop']*min(1.,max(0.,(u-62)/76))
         for (u,y,h),(v,yy,k) in edges:
-            land.face('grass', (u,y,h), (v,yy,k), (v,sign*260,k), (u,sign*260,h))
-            land.face('stone', (v,yy,k), (v,sign*260,k), (v,sign*260,-10), (v,yy,-10))
+            land.face('grass', (u,y,h), (v,yy,k), (v,sign*22,field(v)), (u,sign*22,field(u)))
+            land.face('grass', (u,sign*22,field(u)), (v,sign*22,field(v)),
+                      (v,sign*260,field(v)), (u,sign*260,field(u)))
+            if v < 200:
+                land.face('stone', (v,yy,k), (v,sign*22,field(v)), (v,yy,-10))
         for i in range(8):
             x = 56+13*i+rng.uniform(-3,3)
-            h = next((pt[2] for pt,end in edges if pt[0] <= x < end[0]), p.level(x))
+            h = field(x)
             banks.plane_tree(land, x, sign*rng.uniform(18, 35), h-.23, rng, True)
         land.box('grass', 100, sign*47, -11, 240, 154, 3)
+    for x,h in ((-100,.43), (300,.43-item['drop'])):
+        land.box('grass', x, 0, -11, 200, 520, 11+h)
     if kind == 'eye':
         eye, target, lens = (79, -.7, 1.63), (88, 1, .32), 31
     elif kind == 'above':
@@ -111,11 +118,11 @@ def lock(name):
     elif kind in ('guillotine', 'sector', 'rolling'):
         eye, target, lens = (76, -6.4, 5), (88, 0, 1), 32
     elif kind == 'staircase':
-        eye, target, lens = (155, -61, 43), (100, 0, -2), 32
+        eye, target, lens = (158, -65, 53), (100, 0, -2), 40
     elif kind == 'lift':
-        eye, target, lens = (66, -33, 24), (100, 0, 3), 31
+        eye, target, lens = (63, -32, 29), (100, 0, 3), 36
     elif kind == 'incline':
-        eye, target, lens = (122, -50, 25), (100, 0, -2), 32
+        eye, target, lens = (122, -50, 38), (100, 0, -2), 38
     else:
         eye, target, lens = (78, -31, 30), (100, 0, -1), 32
     draw(name, [*p.pieces, land], eye, target,
