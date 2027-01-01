@@ -70,3 +70,43 @@ def test_wood_edge_and_near_window():
     keys = [p["id"] for p in rows if "/fringe/" in p["id"]]
     result = green.near_window(t, patches, focus, {keys[0]: None})
     assert {p["id"] for p in rows} - {p["id"] for p in result} == {keys[0]}
+
+
+def test_age_and_branching():
+    young = plant("beech", role="young", month=1)
+    old = plant("beech", role="trees", month=1)
+    for tree in (young, old):
+        assert "leaf_beech" not in tree.m
+        assert np.isfinite(tree.verts()).all()
+        assert tree.tris < 600_000
+    assert not np.array_equal(old.verts(), young.verts())
+
+
+def test_wind_at_the_foot_and_tip():
+    import bpy
+    from fresing_render.blender import green_wind, maker_world_parts
+    from fresing_render.core import weather
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    p = green.from_key("green:oxeye:0:DETAILED:low:6")
+    p.update(role="herbs", size=[.03, .03, .6], turn=.3, place=[1., 2., 0.])
+    list(maker_world_parts._plants(sc.collection, [p]))
+    ob = sc.objects["FR place Seasonal plants"]
+    green_wind.bind(sc, ob)
+
+    def displacement(speed, frame):
+        for ch, f in [("wind", speed), ("wind_x", 1.), ("wind_y", 0.)]:
+            sc[weather.prop(ch)] = float(f)
+        sc.update_tag()
+        sc.frame_set(frame)
+        m, = [d.matrix_world.copy() for d in bpy.context.evaluated_depsgraph_get().object_instances
+              if d.is_instance]
+        assert list(m.translation) == pytest.approx(p["place"])
+        return m.col[2].x
+
+    assert displacement(0, 1) == 0
+    values = [displacement(4, i) for i in range(2, 27)]
+    assert min(values) > 0 and np.ptp(values) > .01
+    assert np.abs(np.diff(values)).max() < .015
+    assert displacement(0, 27) == 0
+    assert green_wind.flexibility(dict(p, plant="fallen_limb")) == 0

@@ -86,7 +86,7 @@ def _object(col, key, data):
 
 def _plants(col, rows):
     """Reuse the rock instancer. One copy of a plant mesh per variant and season."""
-    from . import maker_scatter as MS, mountain_pieces as MP
+    from . import green_wind, maker_scatter as MS
     from ..core import green_plan
     shapes = bpy.data.collections.new("FR place plant shapes")
     shapes[TAG] = True
@@ -115,9 +115,17 @@ def _plants(col, rows):
     me.attributes.new("fr_turn","FLOAT_VECTOR","POINT").data.foreach_set("vector",rotations.ravel())
     me.attributes.new("fr_size","FLOAT","POINT").data.foreach_set("value",np.array(sizes,np.float32))
     me.attributes.new("fr_shape","INT","POINT").data.foreach_set("value",np.array(indices,np.int32))
+    def values(name, data):
+        me.attributes.new(name, "FLOAT", "POINT").data.foreach_set("value", np.asarray(data, np.float32))
+
+    values("fr_flex", [green_wind.flexibility(p) for p in rows])
+    values("fr_yaw", rotations[:, 2])
+    values("fr_age", [.14 if p["role"] in ("young", "saplings") else .83 if p["role"] == "old_tree"
+                      else .5 for p in rows])
+    values("fr_dry", [.45+.31*np.sin(x*.71+y*.47) for x,y,_ in (p["place"] for p in rows)])
     ob = _object(col,"Seasonal plants",me)
     mod = ob.modifiers.new("Plants","NODES")
-    mod.node_group = MP._stone_group()
+    mod.node_group = green_wind.group()
     MS.set_input(mod,"Shapes",shapes)
 
 
@@ -243,6 +251,9 @@ def replay(scene, tmp, made, square):
         else:
             edits.pop(key, None)
     current = _objects(tmp)
+    if "Seasonal plants" in current:
+        from . import green_wind
+        green_wind.bind(scene, current["Seasonal plants"])
     original = {}
     remove = []
     for key, ob in current.items():

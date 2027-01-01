@@ -1,5 +1,9 @@
 # 1043e · Green, close by
 
+**23:15 UTC** · The 25-frame wind check passed. The first square still shows angular leaves above the flowers. Next I’ll fix those and inspect the near views.
+![Before](before.jpg)
+![First pass](first.jpg)
+
 **23:12 UTC** · The first 3 m now get fine plants, including across tile joins. A test caught a false straight line across the window. It passes with a padded border. Next come the close tree forms and wind.
 
 **23:09 UTC** · The plant meshes and winter hedge names passed 57 local checks. Next I’ll place the new plants at wood edges and near the camera.

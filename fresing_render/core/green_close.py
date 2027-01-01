@@ -5,9 +5,11 @@ provide folded surfaces, tubes for stalks and rounded solids for fruit and buds.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 
-from . import plant_close as C, plant_sets, plant_shapes as P
+from . import plant_close as C, plant_sets, plant_shapes as P, plant_ways as W
 
 UP = np.array([0., 0., 1.])
 
@@ -261,6 +263,28 @@ def _spray(b, rng, name, month, fine):
             _fruit(b, tip+np.arange(6)[:, None]*UP*.006, .005, .006, "flower_heather", rng)
 
 
+def _tree(row):
+    """Reuse the close-up forks and root flare. Keep cambium thin on young wood."""
+    name = row["plant"]
+    p = plant_sets.plants()[name]
+    n = W.numbers(p.way, p.grow)
+    c = replace(C.numbers(name), litter=0)
+    if row["role"] in ("young", "saplings"):
+        c = replace(c, bark="smooth", depth=.001, roots=.62, sticks=4)
+    elif name in ("beech", "hornbeam"):
+        c = replace(c, bark="smooth", depth=.003, twist=.04)
+    elif name == "silver_birch":
+        c = replace(c, bark="peel", rough_foot=.9, depth=.005)
+    elif name in ("old_oak", "olive"):
+        c = replace(c, bark="furrow", depth=.019, twist=.076)
+    if p.way in ("stems", "umbrella"):
+        n = replace(n, flare=1.65, limb=max(1.48, n.limb), spread=n.spread*.78)
+    if p.way == "umbrella":
+        n = replace(n, base=n.base*.78)
+    seed = plant_sets._seed(name, row["variant"])
+    return W.crown(n, seed, "DETAILED", close=C._tree(c, C.flat))
+
+
 def shape(row):
     name, fine = row["plant"], row["lod"] == "DETAILED"
     rng = np.random.default_rng(plant_sets._seed(name, row["variant"]))
@@ -275,6 +299,8 @@ def shape(row):
         _grass(b, rng, name, fine)
     elif name in ("bramble", "holly", "laurel", "ivy", "box_hedge", "heather"):
         _spray(b, rng, name, row["month"], fine)
+    elif fine and plant_sets.plants()[name].way in ("tree", "stems", "umbrella", "hanging"):
+        return _tree(row)
     else:
         return plant_sets.shape(name, row["variant"], row["lod"])
     return b
