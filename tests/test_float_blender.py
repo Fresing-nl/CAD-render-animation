@@ -12,7 +12,7 @@ import addon_utils  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import (animation, float_example as X, float_wet, floaters as F, joints, place,  # noqa: E402
+from fresing_render.blender import (animation, float_example as X, float_wet, floaters as F, joints, live_made, place,  # noqa: E402
                                     sea_settings, surroundings, vessel_motion, workspaces)
 
 STEP = os.path.join(os.path.dirname(__file__), "data", "test_float.step")
@@ -213,8 +213,27 @@ def test_it_lies_in_the_water_before_any_build_and_follows_the_time_line():
     assert c.matrix_world.translation.x == pytest.approx(10.0, abs=1.0)
 
 
+def test_replacing_a_floating_object_in_one_update_hides_its_foam(monkeypatch):
+    scene, (box,) = _props(["CONTAINER"])
+    F.add(scene, [box])
+    wet = float_wet.of(F.body_empty(F.item_of(scene, box)))
+    assert set(wet) == {"ring", "band"}
+    pending = []
+    monkeypatch.setattr(F, "_later", lambda: pending.append(F._resync))
+    count = len(scene.objects)
+    collection, = box.users_collection
+    collection.objects.unlink(box)
+    collection.objects.link(bpy.data.objects.new("Marker", None))
+    bpy.context.view_layer.update()
+    assert len(scene.objects) == count
+    assert pending
+    pending.pop()()
+    bpy.context.view_layer.update()
+    assert all(c.hide_render and c.hide_viewport for c in wet.values())
+
+
 @pytest.mark.parametrize("global_delete", [False, True])
-def test_delete_a_floating_container_undo_and_redo(global_delete):
+def test_delete_a_floating_container_undo_and_redo(global_delete, monkeypatch):
     scene = _new()
     assert bpy.ops.fresing.import_step(filepath=STEP, quality="draft") == {"FINISHED"}
     X.looks(scene)
@@ -236,12 +255,21 @@ def test_delete_a_floating_container_undo_and_redo(global_delete):
     box.select_set(True)
     bpy.context.view_layer.objects.active = box
     bpy.ops.ed.undo_push(message="Both floating")
+    # In background mode collect the callbacks a window would schedule.
+    pending = []
+    monkeypatch.setattr(F, "_later", lambda: pending.append(F._resync))
     assert bpy.ops.object.delete(use_global=global_delete) == {"FINISHED"}
+    bpy.context.view_layer.update()
     bpy.ops.ed.undo_push(message="Container gone")
+    assert pending
+    pending.pop()()
 
     def check(gone):
-        F._resync()  # in a window the timer runs after the undo step
-        assert len(F.items(bpy.context.scene)) == (1 if gone else 2)
+        # Blender evaluates the visibility drivers again before showing the next picture.
+        sc = bpy.context.scene
+        sc.frame_set(sc.frame_current + 1)
+        bpy.context.view_layer.update()
+        assert len(F.items(sc)) == (1 if gone else 2)
         for i, pair in enumerate(names):
             for name in pair:
                 c = bpy.data.objects[name]
@@ -251,8 +279,10 @@ def test_delete_a_floating_container_undo_and_redo(global_delete):
     check(True)
     for _ in range(2):
         assert bpy.ops.ed.undo() == {"FINISHED"}
+        live_made._draw_again()
         check(False)
         assert bpy.ops.ed.redo() == {"FINISHED"}
+        live_made._draw_again()
         check(True)
 
 

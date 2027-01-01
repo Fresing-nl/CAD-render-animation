@@ -401,8 +401,8 @@ def joined(pieces: list, axles: list, level: str, split: bool, budget: dict) -> 
 
 
 def split_of(key: str, split: bool) -> int:
-    """Whether a shape is in parts, as its names have it: 2 = a cab that moves on its springs (task 0886), so that one kept from before is not taken for it."""
-    return 2 if split and key.startswith("cab") else int(split)
+    """A split cab on springs (2 in task 0886) now carries its front mirror too (3)."""
+    return 3 if split and key.startswith("cab") else int(split)
 
 
 def piece_file(p: Piece, level: str, split: bool, code, what: str) -> str:

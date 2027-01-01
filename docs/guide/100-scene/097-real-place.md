@@ -173,5 +173,5 @@ square, or make the square larger where it comes closer. The far land adds at mo
 
 The map and the heights are free to use, also for sales pictures, but whoever shows them must name their makers. The app
 does that by itself: a small line at the top left of **every picture, video and PDF page** of a project with a real place, and
-a line with links at the bottom of a **3D page**. The page's fold **Credits** shows the lines. They go away when you take the
-place out.
+a line with links at the bottom of a **3D page**. Open **Credits** to see the full lines. When space is tight, the picture uses shorter labels
+and keeps every source name. The credits go away when you take the place out.

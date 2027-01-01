@@ -131,3 +131,42 @@
 Then one `[full run]`, report, "READY FOR THE LEAD: 1038b".
 
 ## Reports
+
+### 1038b – Five in one, round 2 · 1 January 2027
+
+Continued `task/1038b-five-in-one` from `7be745b6e` after [run 53138980233](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53138980233). Merged main through `99dbb27a6` (0.2.755). 1038a landed in 0.2.754 and is out of both the change files and the list below. [First report](1038-the-red-runs-of-new-year.md#1038b--five-in-one--1-january-2027) · [Progress](1038/b/PROGRESS.md)
+
+**1. Credits.** Reproduced the failure with MET Norway included. The old fallback dropped “all rights reserved” from the height credit. Shorter labels for Rijkswaterstaat, Beeldmateriaal Nederland and ProRail now leave room for the full Copernicus line. All sources together use 507 of Blender's 511 bytes at both 1920 × 1080 and 1080 × 1920. The test checks the names, the two required links and the rights wording. Nine credit checks passed.
+
+**2. Site truck.** The split cab gained 1,154 triangles (24,550 to 25,704). Hinges and hoses took the truck to 64,801, just over 64,000. The cab and shaft joints were protected. Rounding the remaining share down to tenths cut it to 80%. Wheels lost 4,356 triangles, axles 1,748, the body 856 and the rest 1,395. The old hub looks flat and the inner rim loses its highlight in the [side-by-side picture](1038/b/truck.jpg). When at least 96% fits at Near, the truck now keeps a 95% share. Whole and split went from 63,647 and 56,446 to 63,647 and 62,506 (1.79% apart). Light is 9,108 on both. All seven whole and split checks passed. Kept the 6% tolerance and added explicit budget checks.
+
+**3. Crane.** Profiled the same crane test on main `87215b34c` and the joined code at `8a9705033`. Both made 31,288 narrow checks including setup, 101,951 calls to measure depths and 74,290 batches of nearest-surface queries. The joined code looked for a sea 198 times, about 0.001 s in total. I found no extra clash work from the five tasks and could not pin the 199 s on sea handling.
+
+The roundness check now skips a point once a turn has proved it lies off the surface. Where one miss already rules out a symmetry, the first two corners are tried together across the candidate angles. Surviving angles still get the full checks. Two new work-count tests failed before this change. All 48 core, speed and turning checks passed afterwards.
+
+| Crane tour on this Linux machine | Main | Repaired |
+| --- | ---: | ---: |
+| Animations / sampled times | 18 / 2,791 | 18 / 2,791 |
+| Narrow checks during the animations | 31,255 | 31,255 |
+| Points examined for penetration | 9,845,861 | 9,845,861 |
+| Nearest-surface queries | 10,491,108 | 4,329,628 |
+| Clashes | 0 | 0 |
+| Local yardstick seconds, limit 190 | 66.36 | 61.84 |
+
+The uninstrumented crane test also passed. Local timings on four shared CPUs do not predict the GitHub runner's time. All limits stayed in place.
+
+**4. Deleted container.** The float, wet band, Undo and window test code matched 1026d at `99f5341d3`. I could not tie r37 to any one of the other four. I reproduced a missed update by unlinking the box and adding a marker in the same update. The object count stayed unchanged, so Blender scheduled no cleanup. The app now tracks which floating objects remain and sets the visibility driver's off switch as well as both hide flags. The window test waits for the scheduled callback for up to five seconds and checks the exact two objects from the deleted box.
+
+All 18 float tests passed in bpy 5.2.3. Both deletion modes ran through Undo and Redo twice, including another frame evaluation. The window script's Build, Stop and Delete checks also passed in a background harness with the callback dispatched explicitly. The standalone Blender here is 4.3.2 and the 5.2.3 download was blocked. The window event sequence still needs r37 on GitHub.
+
+**5. Front mirror.** Reproduced the 6.6 mm overlap. Naming the front mirror put it back on the frame after the cab split. It now moves with the sprung cab. Updated the split cab cache key. Five cab checks passed. The site sweep now reports only the two existing 0979 door and arch contacts, 7.09 and 9.56 mm (expected failure). The contact list is unchanged.
+
+**6. Guide and checks.** Kept the order of lead motions and exploded views. Updated the credit explanation and What's new. Ten guide source tests passed and the guide built. The local precheck passed with 176 jobs and no new test files. The final check included the GitHub release list. This round requests one full run on the last push. The GitHub result, including Windows and windowed Blender, is unverified.
+
+**For the lead.** The shared-list check reports 11 source file differences in the saved-field index. Use `--as-merged` for these. Both old indexes still named `ground_marks.py` for nine settings now defined in `terrain_marks.py`. The current index also includes `server_link.py` for `fr_email` and `day_weather.py` for `fr_started`. It keeps all uses of `fr_edge` from both sides. No saved field was removed. `tools/compat_fields.py` passed. Kept the branch's original step recording because regenerating it locally changed only the same 11 crane curves seen on main in round 1.
+
+```
+--as-merged --also 1031a,0886,1013f,1013g,1023g,1023i,1031c,1015c,1015d,1015e,1015f,1015g,1028a,1028b,1020l,1026d,1026c,1026e,0890f,0864a,0862e,0838d,0863h
+```
+
+**Model and effort.** Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. I could not verify the picker label or effort setting here. High suited the clash measurements and the Blender Undo work.
