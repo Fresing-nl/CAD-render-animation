@@ -11,15 +11,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 task 1032 · task/1032-tests-that-cost-runs · 2b91482a23c650b9f9c38603710f17a532ce1db7 · run 53010803234 · no version · queued 1 Jan 03:41
 
-## On the train
-
-train 0.2.753 · train/0.2.753 · 03f033103596823df60707a48a97dadb52959f5a · tasks 1020k, 1036c · started 1 Jan 03:41 · re-runs 1
-task 1020k · task/1020k-planners-fit · 8d55bd845de4a8bb8a80fe5bc73641af356a4604 · run 53014076800 · no version · queued 1 Jan 03:39
-task 1036c · task/1036c-driving · 4d3c9a0b535d577fedce9b9d74417e03e86e7c71 · run 53020395196 · queued 1 Jan 03:40
-
 ## Left the train
 
-- 31 Dec 04:20 task 1017a waits for the next train: a conflict with task(s) 0905g, 0905d2, 1023a, 0834i in fresing_render/blender/tour_sets/road_vehicles.py, fresing_render/core/vehicles/own.py, fresing_render/pccheck/lines/scene.py, which are not on main yet
 - 31 Dec 04:48 train 0.2.742 landed on main: tasks 0905g, 0905d2, 1023a, 0834i (d7df9e6)
 - 31 Dec 04:50 task 1017a sent back: a conflict with main in fresing_render/blender/tour_sets/road_vehicles.py, fresing_render/core/vehicles/own.py, fresing_render/pccheck/lines/scene.py – merge main into your branch, push, queue again
 - 31 Dec 04:50 task 1018c waits for the next train: a conflict with task(s) 1018b in tests/data/compat/fields.json, which are not on main yet
@@ -49,3 +42,4 @@ task 1036c · task/1036c-driving · 4d3c9a0b535d577fedce9b9d74417e03e86e7c71 · 
 - 31 Dec 17:29 train 0.2.750 landed on main: tasks 1018u, 0818d, 1031b, 1023j (483e2e4)
 - 31 Dec 17:55 train 0.2.751 landed on main: tasks 1018x, 1035q (57652b9)
 - 31 Dec 18:20 train 0.2.752 landed on main: tasks 1019c (f318903)
+- 1 Jan 04:15 train 0.2.753 landed on main: tasks 1020k, 1036c (7a114ee)
