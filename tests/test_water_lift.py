@@ -73,3 +73,13 @@ def test_sheet_then_strings_then_fewer_beads_and_drying_spots():
         b = lift(2., -.5)[1].surfaces(k, level)
         for x, y in zip(a, b):
             np.testing.assert_array_equal(x, y)
+
+
+def test_solver_spray_respects_the_same_entry_threshold():
+    for speed in [2.4, 3.55]:
+        p = flat(40, 40, .1, 1.3, fps=25)
+        th = Thing(*box(.6, .6, 0., .9))
+        p.start([(th, at(2., 2., .08))])
+        for k in range(1, 6):
+            p.frame([(th, at(2., 2., .08-speed*k/25))])
+        assert bool(len(p.drops.r)) == (speed >= FAST)
