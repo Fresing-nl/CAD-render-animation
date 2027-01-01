@@ -1,5 +1,7 @@
 # 1038a – What turns good work red
 
+**01 Jan 12.23 UTC** The sender now names a short file after three tries and preserves the render. All 27 server and 34 place checks passed. [Picture times](PICTURE-TIMES.md) and [report](../../1038-the-red-runs-of-new-year.md#reports) are ready. Next the lead can check the full run and record the times.
+
 **01 Jan 12.12 UTC** A track drawn before the village now settles once into its ground and keeps its identity. The regression test failed before and both place checks passed after. Next I’ll finish the sender report and timing tables.
 
 **01 Jan 12.12 UTC** All 55 Test reach tests passed. Peak collector memory fell from 2,491 to 754 MiB on 160 simulated jobs with identical results. Next I’ll push the railway fix.

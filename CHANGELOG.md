@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.754 – 1 Jan 2027 – Railway tracks on a real place (task 1038a)
+
+- **Real place…** lays railway tracks you drew earlier into the new ground.
+- **Assets → Vehicles** draws the pictures in view first when you scroll.
+- **Render queue** reports a file that keeps arriving shorter than the server promised. The server keeps the render for another try.
+
 ## 0.2.753 – 1 Jan 2027 – Vehicles on the ground and along the road: bumps, potholes, ruts (0847d) · A crane drives in and sets itself up (0847f) · Hydraulic track tensioner (0922c) · Driving on roads and rough ground (1036c)
 
 ### Vehicles on the ground and along the road: bumps, potholes, ruts (task 0847d)
