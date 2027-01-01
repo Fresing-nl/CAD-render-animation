@@ -1,5 +1,7 @@
 # 1040d · Look through my film
 
+23:37 UTC · Report ready. The tests found all ten planted faults and all thirteen from the independent tester. Local precheck passed. The full run and lead review come next.
+
 23:36 UTC · Show measurements in ordinary decimals. The tour exposed tiny rounding errors that appeared as fractions of a microsecond. All seven review tests pass.
 
 23:35 UTC · Fit the expanded guide on a 1080p screen. The browser check passes and all 160 tour sets were built. Next comes the report for the lead.
