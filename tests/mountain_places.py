@@ -278,9 +278,15 @@ def make(kind: str, seed: int = 1, size: float = 6600.0, up: float = 0.0) -> Pla
         rad = np.hypot(u, v)
         lat = EXTRA[kind]
         if kind == "dolomite":
-            z = 1670 + .6*rough + 380*np.exp(-rad/900)
+            z = 1600 + 1.4*rough + 420*np.exp(-rad/1100)
+            skirt = np.zeros_like(z)
+            rock = np.zeros_like(z)
+            cuts = 28*_noise(n, n, 5., seed+74, 3)
             for a, b, radius, h in ((-370, 0, 157, 650), (0, 40, 212, 950), (365, -50, 120, 690)):
-                z += h*np.clip(1.2 - (np.hypot(u-a, v-b)/radius)**4, 0., 1.)
+                outside = np.hypot(x-a+.55*rough, v-b) - radius + cuts
+                skirt = np.maximum(skirt, np.maximum(0., 310-.62*outside))
+                rock = np.maximum(rock, h*np.clip(.63-outside/115., 0., 1.) + .9*rough - .42*abs(v-b))
+            z += skirt + np.maximum(rock, 0.)
         elif kind == "granite_dome":
             z = 1100 + 860*np.sqrt(np.maximum(0, 1-(rad/920)**2))*np.clip((u+300)/110, 0, 1) + .21*rough
         elif kind == "slate":

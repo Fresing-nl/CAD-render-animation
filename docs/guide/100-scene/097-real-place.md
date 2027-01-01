@@ -96,6 +96,10 @@ or **Make it again**. Changing a tick leaves the place on screen alone.
   use the heights and crossings the map gives. **Detailed joins** fits the ends to
   the ground. A long bridge can have supports in water. These are pictures for the scene.
   Never use the heights, slopes or clearances to plan a lift or drive.
+  **Mountain rock and snow** chooses among 24 kinds of ground, including chalk cliffs,
+  granite domes and volcanic craters. Mapped features such as a glacier come first.
+  Where the map gives no answer, the shape of the slopes and the region suggest a kind.
+  The choice is a guess.
 - **Footpaths and cycleways** and **Drives and front paths** add surfaces between
   the road and the buildings. **Wear and wet ground** shows traffic and wet patches.
 - **Mapped building parts** uses separate outlines such as the nave and tower.
@@ -184,7 +188,7 @@ working. At the very end the window stands still for some seconds while Blender 
 #### The far land: hills, woods and towns to the horizon
 
 Behind the square the real land goes on for 30 km: hills and mountains at their real heights, woods, fields, towns, lakes and
-the sea. It is there to be looked at, not to work on: you cannot click it, it makes no shadows, and the clash check and **Fit** pass over it.
+the sea. Distant buildings and trees cast shadows. You cannot click the far land, and the clash check and **Fit** pass over it.
 
 - **Land to the horizon** (box 6, on from the start): the far land is fetched and made with the place. Take the tick off and it goes
   away; the place stays.
@@ -203,6 +207,10 @@ Follow a road, railway, ditch or row of trees out of the square. Where the saved
 The app keeps the route clear and uses building outlines where it has them. Elsewhere, rows of roofs, towers, turbines
 and the ships and cranes along a working quay are **guesses**. The woods have individual crowns along their edges
 and a roof of leaves inside. In clear air, high ridges show through more clearly than low ground.
+
+The app estimates how large each detail will look from the square. A nearby house can have a door and chimney.
+Farther out the chimney goes, then the door, then only groups of coloured shapes remain. A tower can still stand out
+above them. Each change happens over a stretch of ground. The shapes stay in place as you move the camera.
 
 For a close view, make the square larger to include the spot. The far land adds at most 150,000 triangles to the project.
 

@@ -219,3 +219,15 @@ def test_picture_size_and_landmarks_drive_the_four_bands(monkeypatch):
     assert {f.level for f in houses} == {0, 1, 2, 3}
     assert max(f.triangles for f in houses if f.level == 3) < min(f.triangles for f in houses if f.level == 0)
     assert land.triangles <= L.TRIANGLES
+
+
+def test_field_margin_clumps_stop_at_a_mapped_field(monkeypatch):
+    small(monkeypatch)
+    s = Plain(L.CROPS)
+    s.add('land', 'farmland', [(-1000, 0), (1000, 0), (1000, 1050), (-1000, 1050)])
+    land = L.work_out(s, edge())
+    assert land.trees and land.trees.triangles <= 3000
+    assert (land.trees.xy[::18, 1] < 500.).all()
+    assert land.triangles <= L.TRIANGLES
+    town = L.work_out(Plain(), edge())
+    assert all(f.triangles >= 36 for f in town.features if f.kind == "spire")

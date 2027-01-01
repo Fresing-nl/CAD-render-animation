@@ -913,6 +913,7 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
     woods, trees = (None, None)
     if border.detailed:
         woods, trees = _woods(source, rays, zero, sea, border.rect, min(30000, int(left * 0.55)), district)
+        trees = _hedges(trees, district, rays, zero, sea, min(3000, left//12))
     left -= sum(p.triangles for p in (woods, trees) if p is not None)
     source._check()
     plan = town_plan.populate(district, left) if border.detailed else town_plan.Town(district, 0)
@@ -1095,6 +1096,11 @@ def _colours(source: Source, x, y, d, photo: bool) -> tuple:
     steep = np.hypot(source.height(x + e, y) - h, source.height(x, y + e) - h) / e
     k = (_smooth(0.55, 0.95, steep + 0.25 * (n1 - 0.5)) * np.isin(kind, (GRASS, BARE, MOSS, SHRUBS, CROPS)))[:, None]
     rgb = rgb * (1 - k) + (np.float32(ROCK[0]) * (1 - mix) + np.float32(ROCK[1]) * mix) * k
+    # Break caps into snow shelves, leaving rock exposed on steep faces.
+    ice = kind == SNOW
+    if ice.any():
+        ledge = _smooth(.26, .92, steep[ice] + .56*(n1[ice]-.5) + .36*(n3[ice]-.5))
+        rgb[ice] += (np.float32(ROCK[1]) - rgb[ice]) * ledge[:, None]
     # Match the square's worn and damp patches in world metres. Thin only
     # this incidental detail, not the crop, water mask or underlying rock.
     reach = 290. + 120.*(n3-.5) + 32.*(n1-.5)
@@ -1254,7 +1260,48 @@ def _single_trees(sides, rng, x, y, u, d, base, low, most: int, district) -> Pie
     if not clear.any():
         return None
     a, b, f, cx, cy, tall, wide, turn = (v[clear] for v in (a, b, f, cx, cy, tall, wide, turn))
-    m = len(a)
+    return _crowns(rng, cx, cy, tall, wide, turn, mid(u), mid(d), mid(base), mid(low))
+
+
+def _hedges(trees, district, rays, zero, sea, budget):
+    """Raise clumps on the same broken lines as the colour sheet. Leave
+    mapped parcels alone. Their verges and uses come from the map instead."""
+    if budget < 26:
+        return trees
+    rng = np.random.default_rng(1043)
+    x, y, d = rays.at(rng.random(14000), rng.uniform(.007, .235, 14000))
+    source = district.source
+    field = np.isin(source.kind(x, y), (GRASS, CROPS))
+    if not field.any():
+        return trees
+    x, y, d = x[field], y[field], d[field]
+    who, edge = _parcels(x, y)
+    hedge = (edge < 3.5) & (who*13. % 1. < .35) & (_noise(x, y, 90., 9) > .54)
+    x, y, d = x[hedge], y[hedge], d[hedge]
+    if not len(x):
+        return trees
+    tall = rng.uniform(1.3, 4.1, len(x))
+    clear = (~district.blocked(x, y, 3.) & (district.pixels(x, y, tall) > rng.uniform(7., 27., len(x)))
+             & ~district.inside(x, y, {use for use, _ in district.areas}))
+    for _, rings in district.buildings:
+        for ring in rings:
+            a, b = ring.min(0) - 3.
+            c, e = ring.max(0) + 3.
+            clear &= ~((x >= a) & (x <= c) & (y >= b) & (y <= e))
+    if not clear.any():
+        return trees
+    x, y, d, tall = (q[clear][:budget//26] for q in (x, y, d, tall))
+    base, low, _ = _ground_at(source, x, y, d, zero, sea, district.rect)
+    shrubs = _crowns(rng, x, y, tall, .62*tall, rng.uniform(0., math.tau, len(x)), _u_at(rays, x, y), d, base, low)
+    if trees is None:
+        return shrubs
+    shrubs.face[shrubs.face >= 0] += len(trees.xy)
+    return Piece(*(np.concatenate((getattr(trees, key), getattr(shrubs, key)))
+                   for key in ("xy", "face", "u", "d", "base", "low", "high", "colour")))
+
+
+def _crowns(rng, cx, cy, tall, wide, turn, u, d, base, low):
+    m = len(cx)
     who = rng.random(m)
     fir = who < 0.25
     round_, five = np.arange(5) * 2 * np.pi / 5, np.ones(5)
@@ -1279,8 +1326,8 @@ def _single_trees(sides, rng, x, y, u, d, base, low, most: int, district) -> Pie
     def each(w, plus=0.0):
         return (np.repeat(w[:, None], 18, 1) + plus).ravel().astype(np.float32)
     look = np.stack([np.tile(np.arange(18) > 11, m), v.ravel(), each(who), each(tall)], 1).astype(np.float32)
-    return Piece(np.stack([X.ravel(), Y.ravel()], 1), face, each(mid(u) % 1.0), each(np.maximum(mid(d), 0.0)),
-                 each(mid(base), up), each(mid(low), up), np.full(18 * m, 1e6, np.float32), look)
+    return Piece(np.stack([X.ravel(), Y.ravel()], 1), face, each(u % 1.0), each(np.maximum(d, 0.0)),
+                 each(base, up), each(low, up), np.full(18 * m, 1e6, np.float32), look)
 
 
 WALLS = np.array([(0.52, 0.49, 0.44), (0.36, 0.20, 0.14), (0.62, 0.60, 0.56), (0.42, 0.32, 0.24)], np.float32)

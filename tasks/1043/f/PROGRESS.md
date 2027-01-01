@@ -1,5 +1,7 @@
 # 1043f · The far land and mountains
 
+**23:20 UTC** · The second look found lone spires and flat hedges. Both have changed. All 13 district checks pass. The ten unmarked pictures are rendering.
+
 **23:16 UTC** · 24 survey examples passed the first height checks. The map test keeps the middle of each ice cell fixed. Next comes a second look at the village.
 ![From the meadow](../../1043_page/f/eye.jpg) ![Looking down](../../1043_page/f/air.jpg)
 **23:10 UTC** · All four levels fit in the dense town. Twelve district checks passed. The village and mountain views are next.

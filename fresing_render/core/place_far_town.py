@@ -443,13 +443,22 @@ def populate(d, most):
         if distance(rect, *p) < r or d.blocked(*np.asarray(p)[:, None], r)[0]:
             return False
         # Test the extent, not only the centre, against water and the land use.
+        if kind == "spire":
+            xx, yy = p[0] + np.array([4., 18., 18.]), p[1] + np.array([0., -5., 5.])
+            if (source.kind(xx, yy) == L.WATER).any() or d.inside(xx, yy, {"water"} | WORKS | FIELDS).any():
+                return False
         if kind in ("hall", "silo", "tank", "stack"):
             q = np.arange(8) * math.pi/4
             xx, yy = p[0] + r*np.cos(q), p[1] + r*np.sin(q)
             if not d.inside(xx, yy, WORKS).all() or d.inside(xx, yy, {"water"}).any() or (source.kind(xx, yy) == L.WATER).any():
                 return False
         key = f"{kind}/{p[0]:.1f}/{p[1]:.1f}"
-        return town.add(key, kind, p, a, r, M.landmark(kind, int(keys[i])))
+        m = M.landmark(kind, int(keys[i]))
+        if kind == "spire":
+            # Never simplify a guessed church into a lone spike. The mapped
+            # case already has its own footprint, so leave that one alone.
+            m.box(9., 0., -2., 18., 10., 8., M.BRICK, M.SLATE, 5.)
+        return town.add(key, kind, p, a, r, m)
 
     berth(town)
     for i in np.flatnonzero(work & ~wet & free)[:40]:
@@ -478,7 +487,7 @@ def populate(d, most):
     # In a settlement use an occasional spire, in open farmland a wind row.
     # No named landmark is invented. A developed corridor carries the wires.
     for kind, eligible, count, radius in (
-            ("spire", built & free, 3, 10), ("turbine", ((cover == L.CROPS) | farm) & ~work & ~wet & free, 5, 58),
+            ("spire", built & free, 3, 19), ("turbine", ((cover == L.CROPS) | farm) & ~work & ~wet & free, 5, 58),
             ("mast", (work | built) & free & ~wet, 2, 5)):
         previous = []
         for i in np.flatnonzero(eligible):
