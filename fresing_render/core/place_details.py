@@ -473,7 +473,7 @@ class Drawing:
             if kind == "drive" and len(vertices):
                 x,y = vertices[:,:2].T
                 vertices[:,2] = np.maximum(vertices[:,2], self.t.height(x,y)+.028)
-            attrs = {"fr_margin": m["margin"]} if kind == "way" and "margin" in m else {}
+            attrs = {"fr_"+k: m[k] for k in ("wet","margin") if kind == "way" and k in m}
             self.meshes.append(Mesh(p["id"], kind, vertices, m["faces"], m["materials"], attrs))
 
     def street_index(self):

@@ -85,13 +85,27 @@ def _paving(p, idx, detail):
         sections = {}
         for sign in (-1, 1):
             side = p.sides[sign]
-            margin = .43+.055*np.sin(p.s[idx]*1.18+sign)
+            margin = .39+.084*np.sin(p.s[idx]*1.18+sign)+.035*np.cos(p.s[idx]*2.7)
             cols = [surface(sign*u, h) for u, h in ((0., 0.), (margin, 0.), (.61, -.015),
                                                      (.8, -.045), (1., -.022), (1.18, 0.))]
             cols.append(surface(sign*side.edge[idx]))
             sections[sign] = cols
+            if detail == "near":
+                # Clumps rooted between the ruts, interrupted where the
+                # track is scraped bare. Leave the diagonal drains clear.
+                cuts = (np.abs((p.s[idx]+19)%38-19) > .52)
+                for k in range(5):
+                    w = .14+.114*np.sin(1.71*p.s[idx]+sign+k*8)
+                    a = surface(sign*w,-.003)
+                    height = .084+.048*np.cos(p.s[idx]*1.33+k*5)
+                    a = a[cuts]+(k-2)*.033*_unit3(p.tangent[idx])[cuts]
+                    v = _unit3(n)[cuts]
+                    tip = a+height[cuts,None]*UP+.034*v
+                    vertices = np.stack((a-.009*v,a+.009*v,tip+.001*v,tip-.001*v),1)
+                    yield "tuft"+str(sign)+"-"+str(k), "blade", (
+                        vertices.reshape(-1,3), np.arange(len(a)*4).reshape(-1,4))
             for name, material, row in [("middle", "grass", cols[:2]), ("rut", "dirt", cols[1:6]),
-                                        ("bed", "gravel", cols[5:])]:
+                                        ("bed", "grass" if p.kind=="farm" else "gravel", cols[5:])]:
                 yield name+str(sign), material, _loft(row[::sign])
         # Lay each diagonal across the actual section, including the two
         # depressions. The 6 mm lip sits on the same ruled surface as the bed.
@@ -112,10 +126,11 @@ def _paving(p, idx, detail):
         if p.surface == "asphalt":
             s = p.s[idx]
             # Jagged edges of milled and refilled patches follow the actual camber.
-            k = (s+2*np.sin(s*.11)) % 31
+            offset = sum((i+1)*ord(c) for i,c in enumerate(p.name+p.region["country"])) % 28
+            k = (s+offset+2*np.sin(s*.11)) % 31
             eligible = (k[:-1] > 6) & (k[:-1] < 9.5)
             if eligible.any():
-                left = .55+.12*np.sin(s*.7)+.062*np.sin(s*9)
+                left = .55+.12*np.sin(s*.7+offset)+.062*np.sin(s*9+offset)
                 right = np.minimum(half-.28,left+.82+.29*np.cos(s*1.6))
                 v, f = _loft([surface(u,.002) for u in (left,right)])
                 yield "patch", "repair", (v, f[eligible])
@@ -278,19 +293,25 @@ def _retaining(p, sign, idx, kind, detail):
         # Broken bond. Interpolate the actual battered face at each joint.
         n = max(1, round(float(np.median(abs(dz)))/.32))
         for k in range(n):
-            joints = np.arange(s[0]+.38*(k % 2), s[-1], .78)
+            joints = np.arange(s[0]+.30*(k % 2), s[-1], .61)
             joints[1:] += .115*np.sin(joints[1:]*6.1+3*k)
             if len(joints) < 2:
                 continue
-            t = (k+.5)/n
             reveal = .045+.019*np.sin(joints*5+13*k)
-            q = np.column_stack([np.interp(joints, s, x) for x in face(t).T])
             d = np.column_stack([np.interp(joints, s, x) for x in toward.T])
-            q -= d*reveal[:, None]
-            h = np.interp(joints[:-1], s, abs(dz))/n
-            gap = .015 if kind == "dry" else .025
-            yield "course"+str(k), ("ashlar0","stone","granite")[k%3], _members(q[:-1], .97*q[1:]+.03*q[:-1],
-                                                                   np.maximum(h-gap,.02), .14, UP)
+            # Follow the local bed and stop a course where there is no
+            # stone left to support it. Do not stretch it over the crest.
+            heights = np.interp(joints,s,abs(dz))
+            pitch = max(.22,float(np.median(abs(dz)))/n)
+            fraction = np.minimum(.995,(k+.5)*pitch/np.maximum(.01,heights))
+            origin = np.column_stack([np.interp(joints,s,x) for x in base.T])
+            top = np.column_stack([np.interp(joints,s,x) for x in lip.T])
+            q = origin+(top-origin)*fraction[:,None]-d*reveal[:,None]
+            h = np.minimum(pitch,np.minimum(heights[:-1],heights[1:])-k*pitch)
+            ok = h > .12
+            gap = .018 if kind == "dry" else .03
+            yield "course"+str(k), ("ashlar0","stone","granite")[k%3], _members(
+                q[:-1][ok], (.94*q[1:]+.06*q[:-1])[ok], h[ok]-gap, .13, UP)
     else:
         j = _posts(s, 4.)
         yield "joints", "shadow", _members(base[j], lip[j], .024,.024)
@@ -391,7 +412,7 @@ def _shoulder(p, sign, idx):
     # Keep one continuous invert through changes of cut, fill and barrier.
     channel = side.level[idx]
     if p.kind in ("farm","forest","gravel"):
-        margin = .16+.12*np.sin(p.s[idx]*1.75+sign)
+        margin = .14+.062*np.sin(p.s[idx]*1.35+sign)
         yield "shoulder", "gravel", _loft([at(0,z), at(margin,channel+.03)][::sign])
         yield "swale", "grass", _loft([at(margin,channel+.03),at(.91,channel-.09),at(1.15,channel)][::sign])
         return

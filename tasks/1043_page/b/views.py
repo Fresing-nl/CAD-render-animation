@@ -55,14 +55,14 @@ def plant(kind,x,y,z,size):
     ob.scale = (size,)*3
 
 
-def trail(which):
+def path_data(which):
     width = 3. if which=="track" else 1.65 if which!="steps" else 1.4
     def line(x):
         return 1.12*np.sin(x*.31) if which!="steps" else x*0.
     slope = .21 if which=="steps" else .004
     def ground(x,y):
         d = np.maximum(0.,abs(y-line(x))-width*.47)
-        return slope*x+np.minimum(d,4)*(.17+.088*np.cos(x*.9)+.065*np.sin(3*y))-.055
+        return slope*x+np.minimum(d,3)*(.17+.068*np.cos(x*.9)+.026*np.sin(2*y))-.055
     x = np.arange(0., 33.1 if which!="steps" else 14.1, 1.)
     tags = dict(highway="path",surface=which,width=width)
     events = []
@@ -79,8 +79,13 @@ def trail(which):
     row = dict(id="walk",line=list(zip(x,line(x),slope*x)),tags=tags,events=events)
     data = ways_small.build([row],country="NO",detail="near", **(dict(ground=ground) if NEW else {}))
     p, = data["pieces"]
+    return p,ground,line,slope,width
+
+
+def trail(which):
+    p,ground,line,slope,width = path_data(which)
     mesh = p["mesh"]
-    attrs = {"fr_margin":mesh["margin"]} if "margin" in mesh else {}
+    attrs = {"fr_"+k:mesh[k] for k in ("wet","margin") if k in mesh}
     put(D.Mesh("walk","way",mesh["verts"],mesh["faces"],mesh["materials"],attrs))
     grid = np.linspace(-9,57,330)
     strip([np.column_stack((grid,grid*0+y,ground(grid,y))) for y in np.linspace(-16,16,161)])
@@ -88,19 +93,24 @@ def trail(which):
         tree = i<24
         u = rng.uniform(8,38) if tree else rng.uniform(-1,23)
         d = (width/2+rng.uniform(4.5,10)) if tree else width/2+.24+7*rng.random()**2
-        y = line(u)+d*rng.choice((-1,1))
+        y = line(u)+(d+(.72 if i<45 else 0))*rng.choice((-1,1))
         kind = "spruce" if tree else "bush" if i<45 else "rock" if i<87 else "grass_clump"
         size = rng.uniform(.4,1.25) if tree else rng.uniform(.17,.61) if kind=="rock" else rng.uniform(.32,.85)
         plant(kind,u,y,ground(u,y)-.015,size)
     return (1.,line(1.),1.6+slope),(6.,line(6.),.19+slope*6)
 
 
-def road(which):
+def road_data(which):
     def slope(x,y):
         return .018*x+(.46+.07*np.sin(.18*x))*(y-3+3*np.cos(.051*x))+.18*np.sin(.31*x)
     row = dict(id="high",kind="main",line=[(0,0),(22,1),(50,6),(90,5)],
                gullies=[14],bays=[(34,"view"),(69,"passing")])
     plan = road_mountain.fit(row,slope,country=which,year=ROADS[which])
+    return plan,slope
+
+
+def road(which):
+    plan,slope = road_data(which)
     for q in road_edges.pieces(plan,"near"):
         put(D.Mesh(q.name,"climb",q.vertices,q.faces,q.material))
     for sign,side in plan.sides.items():
@@ -129,6 +139,7 @@ def render(name):
     if name.endswith("-above"):
         eye,target=(15,0,44),(15,0,0)
     cfg = s.fresing
+    cfg.floor = "NONE"
     cfg.background = "SKY"
     cfg.sky_weather = "OVERCAST" if name.endswith("-grey") else "SUN"
     cfg.sun_elevation = 22 if name.endswith("-morning") else 58

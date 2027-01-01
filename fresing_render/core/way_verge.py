@@ -1,6 +1,5 @@
 """Cross sections through worn ground. The tread, shoulder and bank share vertices."""
 from bisect import bisect_right
-from itertools import pairwise
 from math import ceil, cos, hypot, pi, sin
 
 import numpy as np
@@ -70,6 +69,7 @@ def earth(m, p, rng, ground, worn):
     pools = [e for e in events if e["kind"] == "puddle"]
     rows = []
     margins = []
+    damp = []
     def height(s, t):
         j = min(len(ss)-2, max(0, bisect_right(ss, s)-1))
         f = (s-ss[j])/(ss[j+1]-ss[j])
@@ -138,6 +138,12 @@ def earth(m, p, rng, ground, worn):
         gap = i and any(e["kind"] in ("stones","plank") and e["a"] <= ss[i-1] and s <= e["b"] for e in events)
         ids = m.ring(path.at(s,t,h) for t,h in zip(ts,zs))
         margins.extend(mask)
+        if wet:
+            for t,h in zip(ts,zs):
+                # Dampness spreads from hollows and fades towards the high side.
+                damp.append(min(1.,wet*max(0.,.9-9*h+.17*sin(s*4+t*8)-.25*abs(t/w))))
+        else:
+            damp.extend([0.]*len(ts))
         mid = len(ts)//2
         if last and not gap:
             for j in range(len(ts)-1):
@@ -149,11 +155,13 @@ def earth(m, p, rng, ground, worn):
                     mat = "grass"
                 elif twin:
                     mat = "grass" if band == 0 else "earth" if band < 3 and mat == "forest" else mat
-                if wet > .55 and band < mid-2 and mat != "grass":
+                if wet > .78 and band == 0 and mat != "grass" and p["surface"] != "clay":
                     mat = "mud"
                 m.face((last[j],ids[j],ids[j+1],last[j+1]),mat)
         last = ids
     p["_margin"] = margins
+    if any(damp):
+        p["_wet"] = damp
     if near:
         for i in range(ceil(path.length*21)):
             s = rng.uniform(0,path.length)

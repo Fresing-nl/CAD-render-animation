@@ -4,7 +4,7 @@ from ..core.ways_small import FINISH
 ROAD = {
     "rock": ("655e54", .89, .32), "gabion": ("746e62", .95, .15),
     "shadow": ("302f2b", .88, .03), "ashlar0": ("978c77", .86, .09),
-    "cap": ("b4ab96", .87, .04), "repair": ("3c3b39", .77, .014),
+    "cap": ("b4ab96", .87, .04), "repair": ("464543", .77, .014),
     "timber": ("8b6341", .84, .09), "dirt": ("937350", .91, .04),
     "amber": ("f1a634", .25, .02), "rubber": ("222322", .84, .05),
     "zinc": ("b1afaa", .37, .006), "iron": ("524d44", .44, .012),
@@ -70,6 +70,15 @@ def finish(mat, bs, key):
         link(result,mix.inputs[1])
         link((.133,.158,.044,1.),mix.inputs[2])
         result = mix.outputs[0]
+        wet = node("Attribute",-730,-250)
+        wet.attribute_name = "fr_wet"
+        soil = node("MixRGB",-185,430)
+        link(wet.outputs["Fac"],soil.inputs[0])
+        link(result,soil.inputs[1])
+        link((.046,.026,.015,1.),soil.inputs[2])
+        result = soil.outputs[0]
+        link(maths("SUBTRACT",rough,maths("MULTIPLY",wet.outputs["Fac"],.34,-548,-440),
+                   -183,-439),bs.inputs["Roughness"])
     link(result,bs.inputs["Base Color"])
     bump = node("Bump",-365,-190)
     bump.inputs["Strength"].default_value = .58

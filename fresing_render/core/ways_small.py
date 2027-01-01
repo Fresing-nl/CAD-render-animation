@@ -806,9 +806,10 @@ def _make(p, detail, region, seed, ground):
         fall = p.get("ends_fall", (0., 0.))[i]
         p["sections"].append([path.at(path.s[i], t, t*fall) for t in (-half, half)])
     p["mesh"] = m.data()
-    if "_margin" in p:
-        mask = p.pop("_margin")
-        p["mesh"]["margin"] = mask+[0.]*(len(m.verts)-len(mask))
+    for key in ("margin","wet"):
+        if "_"+key in p:
+            mask = p.pop("_"+key)
+            p["mesh"][key] = mask+[0.]*(len(m.verts)-len(mask))
     p.pop("flat", None)
     p.pop("end_slopes", None)
     return p
