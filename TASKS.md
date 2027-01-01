@@ -1096,7 +1096,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 1038a | **What turns good work red** – test planning, cab prints, visible vehicles, crash logs, lifting checks, Test reach, railway tracks and interrupted films. See tasks/1038-the-red-runs-of-new-year.md | train |
+| 1038a | **What turns good work red** – test planning, cab prints, visible vehicles, crash logs, lifting checks, Test reach, railway tracks and interrupted films. See tasks/1038-the-red-runs-of-new-year.md | 0.2.754 |
 | 1032 | **Three tests that turn good work red** (suite 45, the full disk, new tour sets); tasks/1032-three-tests-that-cost-runs.md | no version |
 | 1036c | **Driving in one** – roads, crane arrival and track tensioners together. Ready moves waits for two trailer body sets. See tasks/1036-his-yes-of-31-december.md | 0.2.753 |
 | 0922c | **Hydraulic track tensioner** – the end wheel, fork and rod move in over a stone and back out again. Choose the stroke and push per track set. See tasks/0922-tracks-that-give-with-the-ground.md | 0.2.753 |
