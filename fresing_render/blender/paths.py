@@ -4149,8 +4149,8 @@ def _tighten(scene, item, rel, slots, first, notes=None) -> tuple:
         say(f"Cable '{label(item)}' cannot be kept tight: {why}")
         return rel, None
     if _keyed(j):
-        say(f"Cable '{label(item)}': an animation step moves its speed '{j.name}', so the winch does not keep it "
-            "tight (take the step out, or switch 'Winch keeps it tight' off)")
+        say(f"Cable '{label(item)}' is not kept tight because an animation step moves its speed '{j.name}'. "
+            f"Remove the step in 6 Animation or switch '{tight_label(scene, item)}' off.")
         return rel, None
     L0 = float(_free_of(scene, item, _cad_rel(item, {}), slots, let_go=False)[0])
     if not np.isfinite(L0):
@@ -4295,6 +4295,22 @@ def _stepped(scene, item) -> str:
         return ""
     a = s.animations[s.animations_index]
     return a.name if any(b.joint == item.joint for b in a.blocks) else ""
+
+
+def tight_label(scene, item) -> str:
+    """A wire from a fixed point over a sheave needs no drum."""
+    from . import spool
+    sp = spool.of_cable(scene, item)
+    if (sp is not None and sp.kind == "DRUM") or (item.a_kind == "WHEEL" and _drum_named(item.a_part)):
+        return "Winch keeps it tight"
+    return "Keep it tight"
+
+
+def tight_words(scene, item) -> str:
+    amount = ut.m(tight_payout(scene, item), 2)
+    if tight_label(scene, item) == "Keep it tight":
+        return f"Length change {amount}"
+    return f"The winch pays out {amount}"
 
 
 def tight_skipped(scene, item) -> str:
@@ -5931,7 +5947,7 @@ def status(scene, item) -> tuple[str, str]:
             return f"cannot be kept tight: {why}", "WARN"
         if _keyed(j):
             return f"is not kept tight: an animation step moves its speed '{j.name}'", "WARN"
-        tight = f", the winch pays out {ut.m(tight_payout(scene, item), 2)}"
+        tight = ", " + tight_words(scene, item).lower()
     n = len(item.contacts)
     return f"{ut.m(item.length, 2)} over {plural(n, 'contact')}" + tight + \
         (", a shape per frame" if item.moving and _baked(scene) else ""), "OK"

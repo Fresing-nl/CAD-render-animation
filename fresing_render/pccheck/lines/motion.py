@@ -1905,7 +1905,7 @@ def motion_big_ships(ctx):
 
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
-           "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "
+           "lift wire stays tight over one sheave and shows the length change, the cable end on the "
            "block leaves the stern horn and hangs from the block's sheave, and is let go near the seabed – its start "
            "and its turn round the sheave stay behind while the block is lifted away and settle onto the seabed in "
            "2 s (task 0125)", order=690)
@@ -1917,6 +1917,9 @@ def motion_moving_cable(ctx):
     s.sea_depth = 15.0
     t0 = time.time()
     made = paths.set_up_moving_model(scene)
+    wire = paths.find(scene, made["wire"])
+    _check(paths.tight_label(scene, wire) == "Keep it tight" and "Length change" in paths.tight_words(scene, wire),
+           "A rope from a fairlead over one wheel should show the length change without a winch")
     ctx.metric("set up the cable on a moving part", time.time() - t0, "s")
     for name in (made["cable"], made["wire"]):
         item = paths.find(scene, name)

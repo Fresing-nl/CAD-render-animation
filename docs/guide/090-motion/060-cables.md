@@ -641,7 +641,8 @@ A sheave, chute or quadrant the cable goes round may sit on something that moves
 block lowered on a wire. The cable then follows it at every frame – live while you pose, and worked out once for
 every frame when you build the animation. Three things help with that.
 
-**Winch keeps it tight.** To keep the cable tight when the sheaves move, the winch must pay out more cable as
+**Keep it tight.** A rope from a fixed point over a wheel needs no drum. The panel shows the change in
+length as the wheel moves. With a drum the box reads **Winch keeps it tight**. To keep the cable tight when the sheaves move, the winch must pay out more cable as
 they move apart and take it back in as they come together. Tick **Winch keeps it tight** under the cable's speed: the app sets the cable speed itself so
 the free length (from where the wire leaves its drum, or its start, to its end – or to where it arrives on the horn
 it hangs from into the sea) stays as in the CAD file. The panel says how much the winch has paid out now; the drum,
