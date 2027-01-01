@@ -43,8 +43,9 @@ def _number(key, label, tip, index=None, low=0.):
             elif index is None:
                 rows[i][key] = v / scale
             else:
-                rows[i].pop("age", None)
-                rows[i].pop("finish", None)
+                if key == "delta":
+                    rows[i].pop("age", None)
+                    rows[i].pop("finish", None)
                 rows[i][key][index] = v / scale
             areas.save(s.id_data, root, rows, i)
 
@@ -64,7 +65,7 @@ SCENE_PROPS = {
     "wear_area_ragged": _number("ragged", "Ragged edge", "Break up the edge by this much. Zero leaves it even"),
     "wear_area_radius": _number("radius", "Radius", "Set the distance from the centre to the edge of the ball", low=.001),
     **{"wear_area_" + k: _number("delta", CO.SLIDER_LABELS[k],
-        f"Add or take away {CO.SLIDER_TIPS[k]}. Zero leaves this slider alone", i)
+        f"Add or take away {CO.SLIDER_TIPS[k]}. This replaces the age settings. Zero leaves this slider alone", i)
        for i, k in enumerate(CO.SLIDERS)},
     **{"wear_area_" + axis: _number("centre", axis.upper(),
         "Place the centre on the machine as drawn. Z is height above its origin", i, -1.e6)
@@ -285,14 +286,18 @@ def draw(layout, context):
     grid = box.grid_flow(columns=2, row_major=True, even_columns=True, align=True)
     for k in WA.PRESETS:
         _button(grid, k, depress=a["profile"] == k)
-    box.label(text="Less or more than the rest")
-    sliders = box.column(align=True)
-    for k in CO.SLIDERS:
-        sliders.prop(s, "wear_area_" + k, slider=True)
+    if more is not None or any(a["delta"]) or "age" not in a:
+        box.label(text="Less or more than the rest")
+        sliders = box.column(align=True)
+        for k in CO.SLIDERS:
+            sliders.prop(s, "wear_area_" + k, slider=True)
     if a["kind"] != "PARTS":
         UF.prop(box, s, "wear_area_soft")
         UF.prop(box, s, "wear_area_ragged")
-    hint(col, context, "Last change to each slider wins. Zero leaves it alone.")
+    if any(a["delta"]):
+        hint(col, context, "Last change to each slider wins. Zero leaves it alone.")
+    else:
+        hint(col, context, "For one finish, set age to zero and open More.")
 
 
 CLASSES = (FRESING_OT_wear_area, FRESING_OT_wear_place)

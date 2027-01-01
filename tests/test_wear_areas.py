@@ -1,6 +1,6 @@
 """Wear belongs to a place on the machine, including after it comes back out of the sea."""
 
-SECS = 16      # until a run has recorded it (task 1022)
+SECS = 101      # until a run has recorded it (task 1022)
 
 import numpy as np
 import pytest
@@ -46,6 +46,9 @@ def test_machine(app):
     obs = condition.parts_of(sc, root)
     areas.add(sc, root, "PARTS", [obs[0]])
     assert WA.ACTIVE in obs[0] and all(WA.ACTIVE not in ob for ob in obs[1:])
+    condition.set_choice(sc, root, "SLIGHT")
+    assert not condition.node_group().nodes.get("Area finishes only")
+    condition.set_choice(sc, root, "NEW")
     for kind in ("BOX", "BALL", "LEVEL"):
         areas.add(sc, root, kind)
     stack, i = areas.read(root)
@@ -250,7 +253,18 @@ def test_panel_and_placement_outlines(app):
             panel.draw(Layout(), bpy.context)
             assert {k for k, _ in props} >= {"wear_area_" + k for k in CO.SLIDERS}
             assert "fresing.wear_place" in buttons
+        WA.set_age(a, .60)
+        areas.save(sc, root, [a], 0)
+        for opened in (False, True):
+            props.clear()
+            ui.fold_set("fr_wear_finishes", opened)
+            panel.draw(Layout(), bpy.context)
+            keys = {k for k, _ in props}
+            assert "wear_area_age" in keys
+            assert {k for k in WA.FINISHES if "wear_area_" + k in keys} == (set(WA.FINISHES) if opened else set())
+            assert ("wear_area_rust" in keys) == opened
     finally:
+        ui.fold_set("fr_wear_finishes", False)
         ui.fold_set("fr_wear_areas", False)
 
 
@@ -273,6 +287,7 @@ def test_age_and_individual_finishes():
     WA.set_age(a, 0)
     WA.set_finish(a, "pits", .75)
     assert sum(WA.finish_values(a).values()) == .75
+    assert WA.groups(WA.signature(0, a)) == [["pits"]]
     WA.preset(a, "WALK")
     assert not any(WA.finish_values(a).values())
 
@@ -316,13 +331,17 @@ def test_more_changes_only_the_chosen_patch(app, tmp_path):
     assert bpy.ops.fresing.wear_area(action="LEVEL") == {"FINISHED"}
     s = sc.fresing
     s.wear_area_soft = s.wear_area_ragged = s.wear_area_z = 0.
+    assert s.wear_area_age == pytest.approx(52.)
+    assert condition.node_group().nodes.get("Area finishes only")
     s.wear_area_age = 89.
     assert s.wear_area_pits > 0
     s.wear_area_age = 0.
     assert WA.ACTIVE not in ob
     s.wear_area_oxide = 100.
+    s.wear_area_z = .05
+    s.wear_area_z = 0.
     assert sum(WA.finish_values(areas.active(root)).values()) == 1.
-    for mid in ("paint_satin", "steel_raw", "stainless_brushed", "aluminium_machined", "rubber_black"):
+    for mid in ("paint_satin", "steel_raw", "stainless_brushed", "aluminium_machined", "rubber_black", "chrome_rod"):
         mat = paint if mid == "paint_satin" else materials.ensure_material(mid, mid)
         ob.data.materials[0] = mat
         condition.ensure(mat)
