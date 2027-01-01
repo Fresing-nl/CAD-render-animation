@@ -3663,7 +3663,7 @@ def maker_real_place_far(ctx):
 
     import bpy
 
-    from ...blender import maker_terrain as MT, ops_real_place as O, place_far as PL
+    from ...blender import make_place as MP, maker_terrain as MT, ops_real_place as O, place_far as PL
     scene = ctx.fresh(CRANE_A)
     _check(hasattr(bpy.ops.fresing, "place_far"), "the Real place page's button Get the far land is missing")
     O.set_up_test(scene, far=True)
@@ -3679,7 +3679,9 @@ def maker_real_place_far(ctx):
     scene.fresing.maker.place_far = False
     _check(not PL.stands(scene), "the far land stayed when Land to the horizon was taken off")
     scene.fresing.maker.place_far = True
-    O.set_up_test(scene, far=True)
+    now = MP._stamp(scene)
+    _check("the shape of the ground" in MP.changes(scene, now), "Make did not ask about the raised ground")
+    O.set_up_test(scene, far=True, approved=now)
     O.far_camera(scene, "PC check far land")
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "maker_real_place_far", "The far land behind the village (processor, draft)", model_check=False)

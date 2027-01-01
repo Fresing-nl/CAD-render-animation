@@ -153,7 +153,9 @@ The builder owns the app, tests and guide. Make takes a snapshot before starting
 
 **Local checks.** The three app tests passed and have a recorded time. The final regression group passed 131 tests for Make, Undo, Review, Client view, world tools and saved fields. The 219 helper and local link checks passed with local sockets enabled. The independent tests passed again after the fixes. Guide build, PC line and precheck passed.
 
-**Run and handover.** One final `[full run]` requested with this report. The lead handles the queue and merge. The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. High is appropriate for the replacement and privacy checks.
+**Runs.** The [first run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53155243982) showed that a house could be listed twice in the replacement question. Make now keeps the counts there and uses the detailed notes for the guard. The garden, waterfall, street furniture and far land tests now check or acknowledge the edits before remaking their village. I added the Review palette to the colour inventory. The affected tests, PC fingerprint and precheck passed locally. The far land check reached the render with its edge intact, using a local stand-in for the final still. The same run also had a Windows self-test timeout and a slow heavy.work check. The corrective push requests the second full run.
+
+**Handover.** The lead handles the queue and merge. The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. High is appropriate for the replacement and privacy checks.
 
 ### 1038b – Five in one, round 2 · 1 January 2027
 

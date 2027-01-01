@@ -830,7 +830,7 @@ def changes(scene, now=None) -> list:
     from . import world_ai
     now = now if now is not None else _stamp(scene)
     rows = place_changes.changed(was, now) if was else []
-    return world_ai.question(scene, now, rows)
+    return world_ai.question(scene, rows)
 
 
 def own_things(scene) -> list:

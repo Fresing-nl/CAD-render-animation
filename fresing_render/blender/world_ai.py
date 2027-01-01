@@ -101,17 +101,13 @@ def _read(scene, made, now=None):
     return live, layer, WE.hand_notes(before, live, question=warnings)
 
 
-def question(scene, now, rows):
-    """Keep the replacement question even if none of its changes has a layer field."""
+def question(scene, rows):
+    """Keep Make's counts. The detailed hand notes guard replay and cards in _read."""
+    if not P.S["cards"]:
+        return rows
     made = MP.made(scene)
     if not made.get("world"):
         return rows
-    if rows:
-        try:
-            _, _, notes = _read(scene, made, now)
-        except (ValueError, H.Refused):
-            return rows + ["The saved changes could not be read"]
-        rows = [text.removesuffix(" – kept only by the question") for _, text in notes]
     waiting = [c for c in P.waiting() if c.get("world") == made["world"]["id"]]
     if waiting:
         rows = [*rows, plural(len(waiting), "open proposal") + " for the current map"]
