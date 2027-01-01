@@ -405,7 +405,8 @@ def fields(sp: dict) -> tuple:
         out += _role(m.id, role)
         got = part_of(sp, role)
         if got is not None:
-            out += _own(role, got.id)
+            if got.id not in ("loader", "dozer", "loader_cab", "dozer_cab") or role not in ("body", "place") or FRAME.full_for(sp):
+                out += _own(role, got.id)
             ids.append((role, got.id))
         if role == "run" and got is not None and not got.tracks:
             out.append(Field("tyre", "Tyres", tuple(Option(*t) for t in TYRES if t[0] in m.tyres), True, "Drive and wheels"))
@@ -446,6 +447,16 @@ def starts(machine_id: str = "") -> dict:
 
 
 class MachineFrame(Frame):
+    @staticmethod
+    def full_for(sp):
+        m = machine_of(sp)
+        if m.id not in ("wheel_loader", "bulldozer"):
+            return False
+        size = sp.get("size") or m.usual.get("size")
+        pair = (m.id, size, part_of(sp, "body").id)
+        return pair in (("wheel_loader", "20", "loader"), ("bulldozer", "19", "dozer")) and part_of(sp, "drive").id == "diesel"
+
+
     shelf = SHELF
     limits = (BUDGET, FAR)
     order = ("things", "doors", "stand", "tyre", "top", "wheelbase", "width", "weight", "coupler", "steer", "drive", "place", "legs", "run", "door", "body", "extra", "thumb", "under", "tilt", "tool", "arm", "size")

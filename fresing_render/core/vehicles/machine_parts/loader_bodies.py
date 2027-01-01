@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from . import _service
 from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
 from ..kit import FRONT, SIDE, TOP, Model, cross, m3, prism, rbox, revolve, solid
@@ -290,6 +291,8 @@ def rear(look):
             for s in BOTH:
                 b.add(*rail([(x1 - .05, s * (yh - .02), zt - .30 * k), (x1 - .05, s * (yh + .08), zt - .24 * k), (x1 - .05, s * (yh + .08), zt + .30 * k), (x1 - .36 * k, s * (yh + .08), zt + .26 * k), (x1 - .36 * k, s * (yh + .08), zt - .26 * k), (x1 - .36 * k, s * (yh - .02), zt - .32 * k)]))
         b.boxes = b.boxes if L is NOW else [((x1 - x0, 2 * yh, zt - zb), ((x1 + x0) / 2, 0, (zt + zb) / 2)), ((xr - x0, 2 * yw, zc - zu), ((x0 + xr) / 2, 0, (zc + zu) / 2))]
+        if L is NOW and v.full and v.lifts == 20 and v.drive == "diesel":
+            _service.loader_frame(b, v, xf, yf)
         return b.done()
     return make
 
@@ -380,7 +383,7 @@ def lamp(b, x, y, z, s, w=.19, heavy=False):
 
 
 MODULES = (
-    Body("loader", "Loader's two halves", rear(NOW), weight=5, version=2, asks=(*SIZES, "waist", "lifts", "top", "exhaust"), base="loader_front"), Shape("loader_front", "Loader's front half", front(NOW), version=2, asks=(*SIZES, "waist", "face", "lifts")),
+    Body("loader", "Loader's two halves", rear(NOW), weight=5, version=3, full=True, fields=_service.COVERS, asks=(*SIZES, "drive", "waist", "lifts", "top", "exhaust"), base="loader_front"), Shape("loader_front", "Loader's front half", front(NOW), version=2, asks=(*SIZES, "waist", "face", "lifts")),
     Body("loader_old", "Of the nineties", rear(OLD), weight=1, asks=(*SIZES, "waist", "lifts", "top"), base="loader_front_old"), Shape("loader_front_old", "Front half of the nineties", front(OLD), asks=(*SIZES, "waist", "face", "lifts")))
 
 del MITER

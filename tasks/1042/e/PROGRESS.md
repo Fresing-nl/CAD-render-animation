@@ -1,5 +1,8 @@
 # 1042e · Building site
 
+**01 Jan 23:30 UTC** · Both Full models now have a diesel, opening covers, a swing-out fan, a truck seat and doors on their own pins. Next are oil lines and clearance checks. 
+![Loader fan swung aside](../../1042_page/e/first-fan.jpg)
+
 **01 Jan 23:29 UTC** · All three branches are together. The excavator tool checks passed. Next are the opening covers, cabs and running gear of the two machines.
 
 **01 Jan 23:20 UTC** · The dozer, rollers and site machines now share the current frame. The independent [30-point inspection](LOOK.md) is in. Next are the excavator attachments.

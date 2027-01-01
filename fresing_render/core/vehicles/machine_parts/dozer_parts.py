@@ -12,6 +12,7 @@ from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
 from ..kit import FRONT, SIDE, Model, part, rbox, revolve
 from ..machine_arm import Line
+from . import _service
 from ._kit import Arm, Bench, Body, Extra, Move, Node, Number, Put, Ram, Rig, Shape, hose
 from .loader_bodies import lamp, rail
 from .site_shell import AHEAD, UP, latch, letters, shell, tread, z_at
@@ -51,6 +52,7 @@ def body(q):
         s, zc, h, x1, x0 = p["s"], p["top"], p["h"], p["x1"], p["x0"]
         W, xn, zf, zd = v.width / 2, v.nose, v.floor, v.deck
         near = X.near()
+        service = v.full and v.lifts == 19
         b.add(*frames(v, DOZER))
         # ---- the hull between the tracks, its belly plate bent up in front, the beam across that carries the track frames
         hb = min(h - .02, p["inner"] - .10 * s)
@@ -65,8 +67,11 @@ def body(q):
         gz = (zc + .02 * s, zd - (q.fall + .44) * s if q.fall > .1 else zd - .16 * s)
         zm = (zc + .20 * s, zc + .56 * s)
         cover = rounded([(x1 + .10 * s, zc + .14 * s), (xn - .16 * s, zc + .14 * s), (xn - .16 * s, z_at(P, xn - .16 * s) - .16 * s), (x1 + .10 * s, z_at(P, x1 + .10 * s) - .14 * s)], .05 * s, pick(5, 1, 1))
-        b.add(*shell("HOOD", "body", P, rr, h, q.edge * s, gaps=(cover,), pockets=((x1 + .20 * s, x1 + .72 * s, *zm, 7),), front=(h * .80, *gz, 10), top=(x1 + .06 * s,)))
-        for e in BOTH if near else ():
+        if service:
+            _service.dozer_front(b, P, rr, h, zc, x1, xn)
+        else:
+            b.add(*shell("HOOD", "body", P, rr, h, q.edge * s, gaps=(cover,), pockets=((x1 + .20 * s, x1 + .72 * s, *zm, 7),), front=(h * .80, *gz, 10), top=(x1 + .06 * s,)))
+        for e in BOTH if near and not service else ():
             b.add(*latch(xn - .24 * s, e * h, zc + .28 * s, e), *latch(x1 + .16 * s, e * h, zc + .72 * s, e))
         # ---- the trunnions of the lifting cylinders, hoses into the hood
         xl, yl, zl = lift_at(v)
@@ -88,7 +93,8 @@ def body(q):
             if near:
                 b.add(*latch(a - .44 * s, e * yb[1], (zp + low) / 2, e), *tread("WALKWAY", "blackpaint", c + .06 * s, a - .05 * s, *sorted((e * (v.room[1] / 2 + .02), e * (yb[1] - .04))), z1 + .006))
                 b.add(*few(X.turned("TANK CAP", "blackpaint", [(0, 0), (.055, 0), (.055, .028), (.046, .040), (0, .040)], 20).moved(UP, (c + .20 * s, e * (yb[1] - .14), z1)) if e < 0 else None))
-                b.add(*rail([(a - .02, e * (h + .015), z1 + .05), (a - .02, e * (h + .09), z1 + .10), (a + .02, e * (h + .09), zd - .05), (a + .40 * s, e * (h + .09), z_at(P, a + .4 * s) - .06), (a + .40 * s, e * (h - .002), z_at(P, a + .4 * s) - .16)], .015, .06))
+                if not service:
+                    b.add(*rail([(a - .02, e * (h + .015), z1 + .05), (a - .02, e * (h + .09), z1 + .10), (a + .02, e * (h + .09), zd - .05), (a + .40 * s, e * (h + .09), z_at(P, a + .4 * s) - .06), (a + .40 * s, e * (h - .002), z_at(P, a + .4 * s) - .16)], .015, .06))
         # ---- behind the cab: the tank, or the cooler with its fan
         xt = x0 - .035
         ht, z2 = min(.66 * s, W - .5), zf + .92 * s
@@ -105,7 +111,10 @@ def body(q):
             zr = c[1] - R - .16 * s
         else:
             o = [(xt, lo), (xt, z2), (v.rear + .22 * s, z2), (v.rear + .02, z2 - .30 * s), (v.rear, lo)]
-            b.add(*shell("REAR HOOD", "body", o, [.02, .05, .30 * s, .10 * s, .06 * s], ht, .07 * s, back=(ht * .66, lo + .20 * s, z2 - .36 * s, 9), gaps=(rounded([(xt - .08 * s, lo + .08 * s), (v.rear + .16 * s, lo + .08 * s), (v.rear + .16 * s, z2 - .34 * s), (xt - .08 * s, z2 - .16 * s)], .05, 4),)))
+            if service:
+                _service.dozer_rear(b, o, ht, lo, z2)
+            else:
+                b.add(*shell("REAR HOOD", "body", o, [.02, .05, .30 * s, .10 * s, .06 * s], ht, .07 * s, back=(ht * .66, lo + .20 * s, z2 - .36 * s, 9), gaps=(rounded([(xt - .08 * s, lo + .08 * s), (v.rear + .16 * s, lo + .08 * s), (v.rear + .16 * s, z2 - .34 * s), (xt - .08 * s, z2 - .16 * s)], .05, 4),)))
             zr = lo + .14 * s
         for e in BOTH:                                                # its name behind the cab, clear of the cylinders; on the old one in front
             xn_, zn_, wn = ((xt + v.rear) / 2 + .02 * s, zf + .52 * s, .60 * (xt - v.rear)) if not q.round_tank else (xn - .30 * s, zd - .30 * s, .38 * s)
@@ -408,7 +417,9 @@ def ripper(v, base) -> Rig:
     x, z = v.rear - .18 * s, 1.52 * v.tyre_r
     L, up = .92 * s, .46 * s
     lo, hi = -round(.54 * s, 2), round(.48 * s, 2)
-    zero = .02
+    if v.lifts == 19:
+        lo, hi = -.665, .56
+    zero = z - round(z, 3)
     ang = lambda p, at: -math.degrees(math.asin(max(-1, min(1, (p["rip"] - zero) / L))))      # noqa: E731    (behind: down lifts)
     nodes = [Node("rip_low", "Ripper's lower arms", base, (x, 0, z), "y", ang), Node("rip_top", "Ripper's upper arms", base, (x + .02 * s, 0, z + up), "y", ang), Node("ripper", "Ripper", "rip_low", (x - L, 0, z), "y", lambda p, at: -ang(p, at))]
     W = min(2.0 * s, v.width * .86)
@@ -506,7 +517,7 @@ ARM = ("n", "arm", "arm_wide", "face", "width", "wheelbase", "tyre_r", "tyre_w",
 WIDE = (Number("wide", "Blade's width", 2.2, 5.6, .01),)
 STANDS = {"half": {"raise": .5}, "up": {"raise": 1.0, "rip": 1.0}, "out": {"raise": (0.0,), "angle": (24.0,), "tilt": (3.0,), "rip": (-.3,)}}
 MODULES = (
-    Body("dozer", "Today's", body(NOW), weight=5, asks=ASKS), Body("dozer_old", "Of the eighties", body(OLD), weight=1, asks=ASKS),
+    Body("dozer", "Today's", body(NOW), weight=5, version=2, asks=ASKS, full=True, fields=_service.COVERS), Body("dozer_old", "Of the eighties", body(OLD), weight=1, asks=ASKS),
     Arm("dozer_blade", "Blade that turns, tilts and lifts", None, weight=4, asks=ARM, work=light, rig=inside, moves=MOVES, head="blade", stands=STANDS, digs=True, fields=WIDE),
     Arm("dozer_push", "Blade on arms outside the tracks", None, weight=2, asks=ARM, work=work, rig=outside, moves=(MOVES[0], MOVES[2]), head="blade", stands=STANDS, digs=True, fields=WIDE),
     Shape("dozer_blade", "Blade", blade, asks=("sizes", "bend", "high")), Shape("blade_ears", "Ears on the blade", blade_ears, asks=("points", "r")), Shape("dozer_frame", "Blade's frame", frame, asks=("sizes", "r")), Shape("swivel_mast", "Upright on the ball", mast, asks=("high", "r")),

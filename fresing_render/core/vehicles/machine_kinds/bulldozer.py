@@ -9,7 +9,7 @@ def b(long, width, top, r, shoe, floor, deck, blade, high, up, down, rip, big=1.
     return {"wheelbase": long, "width": width, "top": top, "rear": -long - r - .06 * big, "r1": r, "w1": shoe, "floor": floor, "deck": deck, "blade": blade, "high": high, "up": up, "down": down, "shanks": rip, "big": big}
 
 
-SIZES = (Klass("8", "8 t", 8.0, b(2.25, 2.12, 2.75, .36, .46, 1.10, 1.78, 2.72, .93, .86, .44, 3, .80), 2), Klass("19", "19 t", 19.0, b(3.10, 2.50, 3.20, .47, .60, 1.38, 2.26, 3.25, 1.195, 1.025, .58, 3), 4),
+SIZES = (Klass("8", "8 t", 8.0, b(2.25, 2.12, 2.75, .36, .46, 1.10, 1.78, 2.72, .93, .86, .44, 3, .80), 2), Klass("19", "19 t", 19.0, b(3.165, 2.50, 3.34, .47, .60, 1.38, 2.26, 3.25, 1.195, 1.025, .58, 3), 4),
          Klass("48", "48 t", 48.0, b(3.62, 2.95, 3.95, .64, .61, 1.78, 2.86, 4.30, 1.72, 1.40, .66, 3, 1.28), 1))
 
 
@@ -22,7 +22,7 @@ def plan(g) -> Plan:
     seat = (x1 - room[0] / 2, 0.0)
     hood = .46 * s
     mounts = {"back": Mount((g.rear + .012, 0.0, g.floor * .80), (-1, 0, 0), .30 * s), "hood": Mount((nose - .9 * s, 0.0, g.deck - .10 * s), (0, 0, 1), hood * .6)}
-    return Plan(g.rear, nose, g.r1 * .85, g.floor, g.deck, seat, room, (-1.35 * s, 0.0, 1.16 * r), hood, 1.70 * s, mounts=mounts, exhaust=(x1 + .32 * s, .30 * s, g.deck - .06, 1), solids=((-L - r, r, W / 2, 0.0, 2 * r, False), (x0, x1, room[1] / 2, g.floor, g.top, False)))
+    return Plan(g.rear, nose, (.390 if g.lifts == 19 else g.r1 * .85), g.floor, g.deck, seat, room, (-1.35 * s, 0.0, 1.16 * r), hood, 1.70 * s, mounts=mounts, exhaust=(x1 + .32 * s, .30 * s, g.deck - .06, 1), solids=((-L - r, r, W / 2, 0.0, 2 * r, False), (x0, x1, room[1] / 2, g.floor, g.top, False)))
 
 
 MODULE = Machine("bulldozer", "Bulldozer", None, kind=("bulldozer", "Bulldozer"), sizes=SIZES, plan=plan, steers=("skid",),

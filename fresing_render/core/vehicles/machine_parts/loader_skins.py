@@ -145,7 +145,11 @@ def hood(b, v, f, low):
     zg = f.z(1.36), f.z(2.00)
     yg = .47 * f.W
     lean = math.atan2(float(f.x(-5.125) - f.x(-5.262)), float(f.z(2.06) - f.z(1.20)))
-    if near:
+    service = v.full and v.lifts == 20 and v.drive == "diesel"
+    if service:
+        from . import _service
+        M = _service.loader_skin(b, f, M, yg, zg, a)
+    elif near:
         for s in BOTH:
             y = side(f.x(-4.5))
             M = M - prism(cross(vent), SIDE, *sorted((s * (y - .040), s * (y + .3))))
@@ -161,6 +165,7 @@ def hood(b, v, f, low):
     b.add(X.true(solid("HOOD", "body", M, 32), S))
     # the cooler's grille in the tail
     xm = float(f.x(-5.19))
+    guard = len(b.out)
     b.add(*mesh(xm + .012, -yg, yg, *zg, lean, f.k))
     if near:
         ring = rounded([(-yg - .035, zg[0] - .03), (yg + .035, zg[0] - .03), (yg + .035, zg[1] + .03), (-yg - .035, zg[1] + .03)], .09 * f.k, pick(7, 3, 1))
@@ -175,7 +180,12 @@ def hood(b, v, f, low):
                 for z in (zg[0]+.08, zg[1]-.08):
                     b.add(*X.screw((xm-.02+(z-at[2])*math.tan(lean),q*(yg+.011),z),(-1,0,0),.018))
     # the vents in both sides: a mesh in a pocket, one bar across
-    for s in BOTH if near else ():
+    if service:
+        frame = [p for p in b.out[guard:] if p.name != "COOLER"]
+        del b.out[guard:]
+        _service.cooler(b, xm+.264, float(f.z(1.63)), .87, .55, frame,
+                        (xm-.067,.498,float(f.z(1.63))), "z", -88., v.fan)
+    for s in BOTH if near and not service else ():
         y = side(f.x(-4.5))
         c = cross(vent)
         b.add(X.slab("SIDE VENT", "dark", K.grown(vent, .004), SIDE, *sorted((s * (y - .044), s * (y - .034))), 0))

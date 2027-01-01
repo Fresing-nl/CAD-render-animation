@@ -644,7 +644,7 @@ def is_full(sp: dict) -> bool:
 def can_be_full(sp: dict) -> bool:
     """Has it more to show at "Full" than at the other levels?"""
     d = _framed(sp)
-    return d is not None and bool(getattr(d, "full", False))
+    return d is not None and (d.full_for(sp) if hasattr(d, "full_for") else bool(getattr(d, "full", False)))
 
 
 def usual_quality(sp: dict) -> dict:

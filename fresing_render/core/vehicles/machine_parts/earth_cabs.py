@@ -186,28 +186,45 @@ def close_(v, f):
     out += roof(v, f)
     out += outside(f, fronts, leaves, door)
     m = Model(out)
-    lamps(m, f)
+    lamps(m, f, v.full)
     X.K.flats_keep()
-    inside(m, f)
+    inside(m, f, v.full)
     hinges(m, f, leaves, door, v)
     m.boxes = [((f.L, 2 * w, v.top - v.floor), (x(.5), c, (v.top + v.floor) / 2))]
     return m
 
 
 def hinges(m, f, leaves, door, v):
-    if not leaves:
-        return
-    _leaf, edge, s, yo = leaves[0]
-    at = (float(edge[:, 0].min()), yo - s * .012, f.z(.1))
-    turn = math.radians(-115.0 * s if v.doors == "open" else 0.0)
-    for p in door:
-        p.node = "door_fl"
-    if turn:
-        a, b = math.cos(turn), math.sin(turn)
-        Q = np.array([[a, -b, 0], [b, a, 0], [0, 0, 1.0]])
-        door = [p.moved(Q, np.array(at) - Q @ np.array(at)) for p in door]
-    m.parts += door
-    m.doors["door_fl"] = Door(at, "z", 115.0 * s)
+    from ._service import turn
+    for _leaf, edge, s, yo in leaves:
+        node = "door_fl" if s > 0 else "door_fr"
+        x0, x1 = edge[:, 0].min(), edge[:, 0].max()
+        at = (float(x0), yo + s * .001, f.z(.1))
+        parts = [p for p in door if s * (p.V[:, 1].mean() - f.c) > 0]
+        percent = 100 if v.doors == "open" and s > 0 else 0
+        if v.full:
+            from ._service import stay
+            from ._kit import Bench
+            opening = v.opening if s > 0 else v.escape
+            if opening is not None:
+                percent = opening
+            x = min(x1 - .035, f.front_at(f.z(.36)) - .075)
+            parts.append(rbox("INSIDE RELEASE", "blackpaint", (.063,.046,.118), (x,yo-s*.061,f.z(.36)),.011,3))
+            parts.append(rbox("RELEASE LEVER", "zinc", (.024,.022,.077), (x,yo-s*.084,f.z(.36)),.007,2))
+            m.parts.append(rbox("DOOR STRIKER", "steel", (.032,.031,.053), (x+.036,yo-s*.064,f.z(.36)),.004,2))
+        angle = s * .88 * percent
+        Q = turn("z", angle)
+        t = np.array(at) - Q @ at
+        if v.full:
+            fixed = (x0-.14, yo-s*.082, f.z(.847))
+            end = (x0+.294, yo-s*.059, f.z(.847))
+            parts.append(rbox("STAY EAR","steel",(.028,.062,.032),end,.004,2))
+            m.parts.append(rbox("STAY FOOT","steel",(.032,.094,.035),fixed,.005,2))
+            bench = Bench(v)
+            stay(bench, fixed, Q @ end + t, .30)
+            m.parts.extend(bench.out)
+        m.parts.extend(p.moved(Q, t, node=node) for p in parts)
+        m.doors[node] = Door(at, "z", 88. * s - angle)
 
 
 def far(v, f):
@@ -296,14 +313,20 @@ def outside(f, fronts, leaves, door) -> list:
     return out
 
 
-def lamps(m, f):
+def lamps(m, f, full=False):
     k, c = f.k, f.c
     (x0, x1), y = roof_line(f), f.w + k.over[2]
     z1 = f.top + f.k.high * .55 - f.k.high - .058                     # they hang under the roof's front edge
     spots = [(x1 - .045, s * (y - .09 - .17 * i), 1, f"cab_front_{'l' if s > 0 else 'r'}{i + 1}") for s in BOTH for i in range(k.lamps)]
     spots += [(x0 + .045, s * (y - .10), -1, f"cab_rear_{'l' if s > 0 else 'r'}") for s in BOTH]
     for xx, yy, way, name in spots:
-        with X.level("near" if K.close() else "light"):
+        if full:
+            for d in (-.072,.072):
+                m.parts.extend(X.screw((xx-way*.014, c+yy+d, z1+.058), (0,0,1), .010))
+                m.parts.append(tube("LAMP GUARD", "blackpaint",
+                                    [(xx-way*.033, c+yy+d, z1+.065), (xx+way*.045, c+yy+d, z1+.065),
+                                     (xx+way*.054, c+yy+d, z1-.046), (xx-way*.022, c+yy+d, z1-.046)], .006, 10))
+        with X.level("close" if full else "near" if K.close() else "light"):
             K.work_lamp(m, name, (xx + way * .018, c + yy, z1 + (.002)), (way, 0, -.15), size=(.125, .085, .055), bow=False)
         m.parts += few(rbox("LAMP BRACKET", "blackpaint", (.035, .05, .028), (xx - way * .015, c + yy, z1 + .050), .003, 1))
 
@@ -332,14 +355,26 @@ def seat(m, x, y, z, slim=1.0):
     m.parts += few(tube("SEAT BELT", "plastic", [(x - .26, y + .25 * slim, z - .02), (x - .22, y + .262 * slim, z + .09)], .014, 8), rbox("BELT BUCKLE", "plastic", (.028, .02, .09), (x - .16, y - .256 * slim, z + .05), .005, 1), rbox("BELT BUCKLE", "gasred", (.018, .014, .012), (x - .16, y - .256 * slim, z + .099), 0, 0))
 
 
-def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=True, high=.44, foot=1.0, near_=0.0, side=.345):
+def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=True, high=.44, foot=1.0, near_=0.0, side=.345, full=False):
     """Where one sits and what the hands and feet have: ``z0`` = the floor, ``x`` = the seat's middle; ``console`` = the side it stands on (0 = none, 2 = both, each with its lever); ``side`` = how far from the seat's middle. ``foot`` = how far the column's foot and
     the pedals reach (1 = 0.80 m before the seat's middle, 0 = right under the wheel), ``near_`` = how much nearer the wheel stands: ``room_for`` says both."""
     z = z0 + high
     out = []
     X_ = lambda d: x - near_ + .455 + (d - .455) * foot               # noqa: E731 - a place before the seat, drawn in where the cab is short
-    seat(m, x, y, z, slim)
-    out.append(rbox("SEAT PEDESTAL", "blackpaint", (.38, .36, max(high - .19, .03)), (x - .02, y, z0 + max(high - .19, .03) / 2), 0, 0))
+    if full:
+        from dataclasses import replace
+        from ..cab_inside import seats
+        from ..modular import Values
+        work = next(module for module in seats.MODULES if module.id == "plain_seat_narrow")
+        values = dict(hand=1, hip_high=high+.13, back=.45, low_back=.40, foot=.25, cover="usual",
+                      web="web", armrest="no", wide=.66, deep=.68, high=1.5)
+        model = work.make(Values(work, values, "full"))
+        offset = (x-.08, y, z0)
+        m.parts.extend(p.moved(t=offset) for p in model.parts)
+        m.doors.update({k: replace(d, pivot=tuple(np.add(d.pivot, offset))) for k,d in model.doors.items()})
+    else:
+        seat(m, x, y, z, slim)
+        out.append(rbox("SEAT PEDESTAL", "blackpaint", (.38, .36, max(high - .19, .03)), (x - .02, y, z0 + max(high - .19, .03) / 2), 0, 0))
     if wheel:
         c, t = np.array([x - near_ + .435, y, z + .315]), K.unit(-.52, 0, .854)
         R = np.stack([K.unit(*np.cross([0, 1.0, 0], t)), [0, 1.0, 0], t], 1)
@@ -391,11 +426,11 @@ def screen(m, at, look_):
     m.parts += few([K.laid(X.slab("SCREEN PICTURE", "seal", [(a, b), (a + e, b), (a + e, b + .012), (a, b + .012)], K.FLAT, .0008, .0012, 0), w) for a, b, e in ((-.095, .045, .065), (-.095, .02, .04), (.02, .045, .065), (.02, -.02, .075), (-.095, -.045, .055))])
 
 
-def inside(m, f):
+def inside(m, f, full=False):
     k, x, z, c, w = f.k, f.x, f.z, f.c, f.w
     out = [X.slab("CAB FLOOR", "rubber", rounded([(x(.045), c - w + .05), (x(k.foot), c - w + .05), (x(k.foot), c + w - .05), (x(.045), c + w - .05)], .03, 2), TOP, f.z0 - .01, f.z0 + .012, 0)]
     xs, foot, near_ = room_for(f)
-    driver(m, xs, c, f.z0 + .012, k.lever, 0 if w < .42 else -1 if k.wheel else 2, wheel=k.wheel, high=k.pan, foot=foot, near_=near_, side=min(.345, w - .13))
+    driver(m, xs, c, f.z0 + .012, k.lever, 0 if w < .42 else -1 if k.wheel else 2, wheel=k.wheel, high=k.pan, foot=foot, near_=near_, side=min(.345, w - .13), full=full)
     zt = f.z(.52)
     xf = f.front_at(zt)
     screen(m, (xf - .20, c - w + .17, zt), (-1, .55, .08))
@@ -424,7 +459,13 @@ def mounts(look):
 
 
 def _place(i, label, look, weight=4):
-    return Place(i, label, cab(look), weight=weight, asks=("floor", "top", "seat", "room", "doors", "lifts"), mounts=mounts(look), gives=("roof", "door"))
+    from ..spec import Number
+    full = i in ("loader_cab", "dozer_cab")
+    fields = (Number("opening", "Left door open (Full)", 0., 100., 1., "%"),
+              Number("escape", "Right door open (Full)", 0., 100., 1., "%")) if full else ()
+    if i == "loader_cab":
+        fields = fields[:1]
+    return Place(i, label, cab(look), weight=weight, full=full, fields=fields, asks=("floor", "top", "seat", "room", "doors", "lifts"), mounts=mounts(look), gives=("roof", "door"))
 
 
 MODULES = (_place("loader_cab", "Cab, round it glass", LOADER, 6), _place("loader_cab_old", "Cab of the nineties", OLD, 1), _place("backhoe_cab", "Cab with two doors' width", BACKHOE), _place("dumper_cab", "Cab", DUMPER), _place("site_cab", "Small cab", SITE))

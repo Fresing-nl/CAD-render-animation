@@ -23,7 +23,17 @@ def exhaust(v, b, r=.030):
         return
     x, y, z, *side = v.exhaust                                        # a fourth number: its end turns to that side, away from a driver behind it
     ex, ey = (.04, .11 * side[0]) if side else (-.10, 0)
-    b.add(tube("EXHAUST", "steel", bent([(x, y, z - .32), (x, y, z + .42), (x + ex, y + ey, z + .50)], .06), r, v.pick(18, 12, 5)), revolve("EXHAUST FOOT", "black", [(0, 0), (r * 1.7, 0), (r * 1.7, .015), (0, .015)], 18, "z").moved(t=(x, y, z)))
+    path = bent([(x, y, z - .32), (x, y, z + .42), (x + ex, y + ey, z + .50)], .06)
+    if v.full:
+        from ..machine_arm import along
+        end = np.array(path[-1])
+        R = along(end - path[-2])
+        b.add(tube("EXHAUST", "steel", path, r, 32, caps=False),
+              tube("EXHAUST BORE", "black", path[::-1], r-.004, 32, caps=False),
+              revolve("EXHAUST RIM", "steel", [(r-.004,-.01),(r,-.01),(r,0),(r-.004,0)],32,"x",closed=True).moved(R,end))
+    else:
+        b.add(tube("EXHAUST", "steel", path, r, v.pick(18, 12, 5)))
+    b.add(revolve("EXHAUST FOOT", "black", [(0, 0), (r * 1.7, 0), (r * 1.7, .015), (0, .015)], 18, "z").moved(t=(x, y, z)))
     if v.near:
         b.add(tube("HEAT SHIELD", "black", [(x, y, z + .06), (x, y, z + .34)], r * 1.45, v.pick(18, 12, 5)))
 
@@ -75,6 +85,6 @@ def electric(v):
 
 
 REAL = ("look", "wheelbase", "width", "top", "n")                          # the finished look and its measures
-MODULES = (Drive("diesel", "Diesel", diesel, version=2, weight=5, asks=("flap", "exhaust", "lifts", *REAL), gives=("engine",)),
+MODULES = (Drive("diesel", "Diesel", diesel, full=True, version=3, weight=5, asks=("flap", "exhaust", "lifts", *REAL), gives=("engine",)),
            Drive("gas", "Gas", gas, weight=2, asks=("flap", "bottle"), gives=("engine", "bottle"), needs=(("-place:walk", "A machine to walk behind does not run on gas"),)),
            Drive("electric", "Electric", electric, version=2, weight=4, asks=("flap", "exhaust", *REAL), gives=("battery",)))
