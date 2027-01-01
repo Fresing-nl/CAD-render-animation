@@ -45,6 +45,11 @@ def city(v):
     if not b.near:
         dark(b, cover, .96)
         return b.done()
+    if v.full:
+        from ._trim import bearers, piping
+        bearers(b, v, False)
+        for y in Y:
+            piping(b, y, False)
     line = [(-.135, .405), (-.18, .428), (-.36, .418), (-.51, .425), (-.575, .475), (-.605, .60), (-.648, .82), (-.675, .965)]
     line = bend(line, 2) if v.close else [line[k] for k in (0, 2, 4, 7)]
     for y in Y:
@@ -89,6 +94,10 @@ def coach(v):
     if not b.near:
         dark(b, cover, 1.20)
         return b.done()
+    if v.full:
+        from ._trim import bearers, piping, tray
+        from ._full import swing
+        bearers(b, v, True)
     seat = bend([(-.135, .403), (-.24, .410), (-.42, .404), (-.55, .404)], v.pick(3, 1, 1))
     back = bend([(-.590, .43), (-.615, .60), (-.650, .80), (-.688, 1.00), (-.712, 1.17)], v.pick(3, 1, 1))
     if not v.close:
@@ -107,12 +116,20 @@ def coach(v):
         s = 1 if y < .7 else -1                                       # the belt from the shoulder over the back, its buckle between the seats
         b.add(tube("SEAT BELT", "black", [(-.655, y - s * .160, 1.06), (-.572, y - s * .125, .82), (-.520, y - s * .165, .56), (-.500, y - s * .200, .47)], .020, 6, flat=.12, spline=3))
         b.block("BELT BUCKLE", "black", (.030, .024, .075), (-.500, y + s * .196, .485), .006, 1), b.block("BELT BUCKLE", "button_red", (.024, .018, .010), (-.500, y + s * .196, .526), .003, 1)
+        if v.full:
+            piping(b, y, True)
+            tray(b, y, Y.index(y))
+            for z, x in ((1.06, -.655), (.47, -.5)):
+                b.block("BELT ANCHOR", "chassis", (.050, .049, .030), (x, y - s * .17, z), .005, 2)
+            continue
         b.add(plate("TABLE", "shell_grey", rounded([(y - .165, .64), (y + .165, .64), (y + .165, .90), (y - .165, .90)], .03, 3), FRONT, 0, .014).moved(LEAN, (-.602, 0, 0)))
         b.add(rbox("NET", "black", (.018, .30, .13), (-.695, y, .535), .008, 1), tube("NET EDGE", "shell_dark", [(-.708, y - .15, .602), (-.708, y + .15, .602)], .006, 5))
     for y in (.318, .755) if v.close else (.318,):
         b.add(pad("ARMREST", "shell_dark", [(-.24, .668), (-.45, .662), (-.62, .650)] if v.close else [(-.24, .668), (-.62, .65)], .026, .044, v.pick(10, 4, 0), 0, v.pick(.4, 0, 0), 4, y))
     if v.close:
         b.add(tube("SEAT GRIP", "shell_dark", [(-.725, .330, .98), (-.738, .318, 1.02), (-.742, .318, 1.10), (-.730, .330, 1.15)], .012, 8))
+    if v.full:
+        swing(b, v)
     return b.done()
 
 

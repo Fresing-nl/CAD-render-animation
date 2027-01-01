@@ -1,0 +1,71 @@
+"""Full interiors for the low-floor bus and touring coach. Only these pieces need new meshes."""
+from dataclasses import replace
+
+from .. import modular
+from ..spec import Number, entry
+from ..parts import opened
+
+# A control operates all instances, but each hinge has its own node in a split bus.
+MOVES = {
+    "driver": ("cab_gate", "Driver's door"),
+    "ramp": ("access_ramp", "Wheelchair ramp"),
+    "wheelchair": ("tip_seat", "Folding seat"),
+    "rack": ("bin_lid", "Overhead bins"),
+    "travel": ("tray", "Seat tables"),
+    "toilet": ("wc_door", "Toilet door"),
+    "kitchen": ("galley", "Kitchen cupboard"),
+}
+
+
+def controls(sp):
+    city = sp["design"] == "bus_city"
+    fittings = {entry(e)[0] for e in (sp["inside"] if sp.get("inside") is not None else ("wheelchair",) if city else ("toilet",))}
+    if city:
+        fittings.add("driver")
+        if (sp.get("doors") or "front_middle") in ("front_middle", "three") and (sp.get("door_more") or "double") == "double":
+            fittings.add("ramp")
+    else:
+        fittings.add("rack")
+        if (sp.get("seat") or "travel") == "travel":
+            fittings.add("travel")
+    return tuple(Number(key, label + " open", 0, 100, 5, "%", True, "What stands open")
+                 for name, (key, label) in MOVES.items() if name in fittings)
+
+
+def fit(lay, pieces, split):
+    """Retain the real floor under each piece. The roof edge is lower than the coach ceiling."""
+    out, L = [], lay.level
+    coach = lay.bus.id == "coach"
+    ceiling = round(min(L.roof - .035, L.floor + L.ceiling) if coach else L.edge - .004, 4)
+    for i, p in enumerate(pieces):
+        if p.kind not in ("seat", "inside", "roof", "floor", "person"):
+            out.append(p)
+            continue
+        m, got = p.module, dict(p.v._got)
+        if "ceiling" in got:
+            got["ceiling"] = round(ceiling - got["floor_z"], 4)
+        if p.kind == "roof":
+            got["lining"] = ceiling
+        if p.kind == "person" and got["who"] < 8 and abs(p.at[1]) > .9:
+            p = replace(p, at=(p.at[0], p.turn[1] * .959, p.at[2]))
+        if p.kind == "person" and got["who"] == 20:
+            p = replace(p, at=(*p.at[:2], max(L.driver, lay.floor_at(lay.driver_x))))
+        if m.id == "driver":
+            got["floor_z"] = lay.floor_at(lay.driver_x)
+            got["driver_z"] = max(L.driver, got["floor_z"])
+            got["ceiling"] = round(ceiling - got["floor_z"], 4)
+        if p.kind == "seat":
+            # Never thin away buckles or thread to meet the distance-level limit.
+            m = replace(m, budget=(24000, 420, 36))
+        if m.id in MOVES:
+            key, label = MOVES[m.id]
+            got["fraction"] = 0 if split else (lay.num(key) or 0) / 100
+            p = replace(p, tag=f"_in_{i}")
+        m = replace(m, full=True)
+        out.append(replace(p, module=m, v=modular.Values(m, got)))
+    return out
+
+
+def swing(b, v):
+    if v.fraction and not v.split:
+        b.out = opened(b.out, b.doors, {n: v.fraction for n in b.doors})

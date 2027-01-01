@@ -40,7 +40,7 @@ def made(kind, size, level, keep="", **more):
     from fresing_render.core.vehicles import bus_frame as F, kit, modular
     lay = F.FRAME.layout(spec_of(kind, size, **more))
     shapes, parts, lamps, doors = {}, [], [], {}
-    for p in lay.pieces():
+    for p in modular.pieces_at(lay, level):
         if p.kind == "hull" or not kept(p):
             continue
         if p.key not in shapes:
@@ -81,7 +81,9 @@ def main(argv=None):
         import bpy
         from fresing_render.core.vehicles import bus_frame as F
         ob = put(scene, kind, size, *a, **more)
-        for k, p in enumerate(p for p in F.FRAME.layout(spec_of(kind, size)).pieces() if p.module.id == "aisle" and watts):
+        from fresing_render.core.vehicles import modular
+        pieces = modular.pieces_at(F.FRAME.layout(spec_of(kind, size)), a[0] if a else "close")
+        for k, p in enumerate(p for p in pieces if p.module.id == "aisle" and watts):
             for y in (-.72, .72):
                 q = bpy.data.lights.new(f"strip {k}", "AREA")
                 q.shape, q.size, q.size_y, q.energy, q.color = "RECTANGLE", p.v.length * .95, .12, watts, (1.0, .96, .90)

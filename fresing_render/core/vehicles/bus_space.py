@@ -805,7 +805,13 @@ class Layout(TS.Layout):
         return {"last": (two or self.level.bands[0].z1 >= BELT_HIGH) and c.what == "window" and c.z0 >= BELT_HIGH and c is min((q for q in glass if q.z0 >= BELT_HIGH), key=lambda q: q.x1), "sweep": sweep, "fore": fore,
                 "vent": (coach or (two or self.bus.build in ("riveted", "ribbed")) and c.z0 <= self.level.skirt + .001) and c is last and c.x1 < min(q[0] for q in self.xs) and self.power.id not in ("battery", "hydrogen")}
 
-    def pieces(self, parts: bool = False) -> list:
+    def full_pieces(self, parts=False):
+        if self.bus.id not in ("city", "coach"):
+            return self.pieces(parts)
+        from .bus_inside._full import fit
+        return fit(self, self.pieces(parts, full=True), parts)
+
+    def pieces(self, parts: bool = False, full=False) -> list:
         """The shapes and their places, body by body. ``parts``: covers shut, with what is behind them."""
         P, L, t, out, count = Piece, self.level, self.bus, [], {}
         shape = {m.id: m for m in F.modules("shape")}
@@ -821,7 +827,7 @@ class Layout(TS.Layout):
             v = values(m, own or {}, {**base, **more})
             out.append(P(m, v, at, (way, side), node or self.bodies[n].node, kind, tag=tag, hinge=None if node else hinge.get(n), on=self.bodies[n].node if node and n else ""))
             for o in opens:                                            # what is seen behind a cover: only when somebody can see it
-                if o.behind and o.when(v) and (o.bare(v) or parts or self.now[O.fact(o.id)]):
+                if o.behind and o.when(v) and (o.bare(v) or parts or full or self.now[O.fact(o.id)]):
                     for room in o.room(v):
                         count[o.behind] = count.get(o.behind, -1) + 1
                         put(shape[o.behind], {"room": tuple(round(float(q), 4) for q in room), "nth": o.nth(v) if o.nth else count[o.behind]}, at, side, n, "room", way=way)

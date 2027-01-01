@@ -371,13 +371,18 @@ def part_of(sp: dict, role: str):
 def fields(sp: dict) -> tuple:
     i = lambda m: m.id if m is not None else ""                                                     # noqa: E731
     p = i(part_of(sp, "power"))
-    return _fields(sp["design"][len("bus_"):], step_of(sp).id, p, i(part_of(sp, "front")), i(part_of(sp, "rear")), p, i(part_of(sp, "seat")), floor=v if (v := sp.get("floor")) and isinstance(v, str) else next(iter(bus_of(sp).levels)))
+    basic = _fields(sp["design"][len("bus_"):], step_of(sp).id, p, i(part_of(sp, "front")), i(part_of(sp, "rear")), p, i(part_of(sp, "seat")), floor=v if (v := sp.get("floor")) and isinstance(v, str) else next(iter(bus_of(sp).levels)))
+    if sp.get("quality") == "full" and bus_of(sp).id in ("city", "coach"):
+        from .bus_inside._full import controls
+        return basic + controls(sp)
+    return basic
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
     """The whole bus as one model."""
     lay = FRAME.drawn(sp, split)
-    m = joined([p for p in lay.pieces() if p.kind != "hull"], lay.axle_list(), level, split, BUDGET)
+    ps = lay.full_pieces() if level == "full" else lay.pieces()
+    m = joined([p for p in ps if p.kind != "hull"], lay.axle_list(), level, split, BUDGET)
     m.boxes = [q for p in lay.pieces() if p.kind == "hull" for q in p.module.make(p.v.at("near", False)).boxes]
     return m
 
@@ -387,6 +392,9 @@ class _Parts:
     def __init__(self, lay):
         self.lay = lay
 
+    def full_pieces(self):
+        return self.lay.full_pieces(True)
+
     def __getattr__(self, name):
         return getattr(self.lay, name)
 
@@ -395,6 +403,7 @@ class _Parts:
 
 
 class BusFrame(Frame):
+    full = True
     shelf = SHELF
     limits = (BUDGET, FAR)
     order = ("people", "curtains", "at_side", "at_front", "at_rear", "inside", "open", "rim", "mirror", "way_out", "window", "panes", "on_roof", "door_2_at", "door", "door_more", "door_1", "third", "driven", "energy_at",

@@ -54,10 +54,15 @@ def edged(v):
         p = part(name, mat, V, T if f[:, 2].sum() > 0 else T[:, ::-1], 50)
         b.pair([p])
     if b.near:
-        z = v.edge - .004
-        b.add(flat("CEILING", "headliner", [(0, h - .06, z), (0, -h + .06, z), (-L, -h + .06, z), (-L, h - .06, z)][::-1]))
-        for y in (1.02, -1.02):
-            b.add(flat("ROOF JOINT", "dark", [(0, y - .2, z), (-L, y - .2, z), (-L, y + .2, z), (0, y + .2, z)]))
+        z = v.lining if v.full else v.edge - .004
+        if v.full:
+            b.block("CEILING", "headliner", (L, 2.10, .016), (-L / 2, 0, z + .008), 0, 0)
+            b.pair([bar("CANT RAIL LINING", "headliner", [(0, 0, 0), (-L, 0, 0)],
+                        [(1.05, z), (h - .06, v.edge - .004), (h - .05, v.edge + .005), (1.05, z + .016)], [0, 1., 0])])
+        else:
+            b.add(flat("CEILING", "headliner", [(0, h - .06, z), (0, -h + .06, z), (-L, -h + .06, z), (-L, h - .06, z)][::-1]))
+            for y in (1.02, -1.02):
+                b.add(flat("ROOF JOINT", "dark", [(0, y - .2, z), (-L, y - .2, z), (-L, y + .2, z), (0, y + .2, z)]))
     return b.done()
 
 

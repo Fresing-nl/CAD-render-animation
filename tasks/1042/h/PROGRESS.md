@@ -1,5 +1,8 @@
 # 1042h – Inside a bus
 
+**1 Jan, 23:21 UTC** • Full now has seat frames, cloth and hinged tables. The corrected coach ceiling leaves room above the seats. Next are controls, lights and access.
+![City seats](city-seat.jpg) ![Coach seats](coach-seat.jpg)
+
 **1 Jan, 23:16 UTC** • [Photo and drawing references](REF.md) and [30 independent findings](REVIEW.md). The old city bus is below. Next are seat mounts, headroom and the passengers.
 ![Aisle before the new work](city-before.jpg)
 
