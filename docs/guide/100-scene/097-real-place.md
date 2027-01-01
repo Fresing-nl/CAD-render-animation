@@ -117,8 +117,10 @@ A place comes with the things that make it look lived in:
 - **Bridges** with a deck, piers and railings, joined to their streets, with room below for what passes under. An ordinary short bridge keeps its piers out of streets, tracks and water. A bridge that needs one there stays open and is named.
   Look for the narrow metal joint across the road. Where there is room, the rails go on past the deck and turn down
   into the verge. Wing walls hold the bank and a drain runs along the foot of the stone slope.
-- **Tunnels**: with **Inside tunnels** the street can continue through the hill. The simpler version ends in a dark opening. Where there is no room for that it stays a gap and is
-  named.
+- With **Inside tunnels** the street can continue through the hill. Short passages get lights and drains.
+  On longer drives you can see escape doors, arrows, fans or a ceiling duct. Cycle paths can slope down to an underpass.
+  The shape, depth and equipment are guesses where the map is silent. The simpler version ends in a dark opening.
+  Where there is no room, the gap stays and the reason appears below.
 - **Quay walls** with bollards, rubber fenders and ladders, where the map says quay or where a harbour's water meets paving. A
   narrow jetty stands on piles. Where it meets a quay, the kerb opens to let you walk straight onto the planks.
   An open end of a quay turns back into the bank.
