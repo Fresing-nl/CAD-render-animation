@@ -1,4 +1,6 @@
 """Supports under a load changed by hand (task 0889d, round 2): core/vehicles/heavy_edit.py and heavy_materials.py. In the scene: test_vehicle_supports_hand.py."""
+
+SECS = 15      # until a run has recorded it (task 1022)
 import math
 from dataclasses import replace
 

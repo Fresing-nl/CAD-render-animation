@@ -1,5 +1,7 @@
 # 1041g · More to put under a load
 
+23:25 UTC · All 19 transporter checks passed, including leaving the column on its stands and counting the transformer weight. Next I’ll time them with the renders stopped.
+
 23:20 UTC · Supports only places, edits and copies loose pieces. 32 checks passed. Next I’ll check the pictures and the transporter tests.
 ![Machine on timber](01_machine_beam.jpg)
 

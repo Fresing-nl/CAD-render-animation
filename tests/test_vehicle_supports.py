@@ -1,4 +1,6 @@
 """Carry my model (task 0889d): blender/vehicle_supports.py. The sums: test_heavy_supports.py."""
+
+SECS = 448      # until a run has recorded it (task 1022)
 import json
 import os
 

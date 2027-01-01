@@ -67,6 +67,10 @@ def _out(P, moved) -> np.ndarray:
 
 def stands_on(a: Thing, b: Thing) -> bool:
     """Does ``a`` stand on ``b``, both where they are at home?"""
+    from . import vehicle_supports as SU
+    # The sparse rays below can miss both narrow contact strips of a cradle.
+    if b.ob.get(SU.LOAD) == a.ob and SU.pieces_of(b.ob):
+        return True
     lo, hi = np.maximum(a.lo, b.lo)[:2], np.minimum(a.hi, b.hi)[:2]
     if (hi < lo).any() or a.lo[2] > b.hi[2] + NEAR or a.hi[2] < b.lo[2]:
         return False
@@ -413,9 +417,19 @@ def shapes_weigh(scene, objs) -> float:
     """Tonnes of the things as they stand there, by their shapes and the material of their group: an estimate (steel where nothing is said, an open surface as a
     10 mm plate, however it is scaled)."""
     from ..core import lifting_load as LD
-    from . import ground_drag as GD, lifting
+    from . import ground_drag as GD, lifting, vehicle_supports as SU
+    # Use the same weights as the support plan. A thin shell drawn closed can otherwise
+    # be counted as a solid steel transformer. A typed transporter total still wins.
+    known = {}
+    for top in SU.tops(scene):
+        data = SU.kept(top)
+        if data.get("source") in ("typed", "own"):
+            known[top.get(SU.LOAD)] = data["tonnes"]
+        known[top] = data.get("extra", 0)
     kg, rows, dg = 0.0, {}, bpy.context.evaluated_depsgraph_get()
-    for ob, M, _lo, _hi, changed in GD._shapes(scene, GD.members(scene, objs).values()):
+    kg += sum(1000 * known[ob] for ob in objs if ob in known)
+    other = [ob for ob in objs if ob not in known]
+    for ob, M, _lo, _hi, changed in GD._shapes(scene, GD.members(scene, other).values()):
         # A modifier or a shape key makes another shape than the mesh has (0999b: six boxes of an Array weighed as one).
         changed = changed or len(ob.modifiers) > 0 or ob.data.shape_keys is not None
         _ob, G, dense = rows.setdefault((changed, (ob if changed else ob.data).session_uid), (ob, [], []))

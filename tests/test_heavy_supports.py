@@ -1,4 +1,6 @@
 """Supports and lashing under a load on a heavy transporter (task 0889d): core/vehicles/heavy_supports.py, support_shapes.py, heavy_lashing.py, heavy_loads/. No Blender."""
+
+SECS = 33      # until a run has recorded it (task 1022)
 import numpy as np
 import pytest
 

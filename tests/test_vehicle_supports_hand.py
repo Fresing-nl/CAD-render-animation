@@ -1,4 +1,6 @@
 """Carry my model, round 2 (task 0889d): supports moved, sized and made of something else by hand, in the scene. The sums: test_heavy_edit.py."""
+
+SECS = 215      # until a run has recorded it (task 1022)
 import json
 import math
 
