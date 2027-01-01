@@ -278,7 +278,7 @@ class Layout:
     @functools.cached_property
     def inner(self) -> tuple:
         """([what stands in the cab], [(slot, why what was chosen does not go there)])."""
-        return CR.filled(self.room, CR.wanted(self), self.own)
+        return CR.filled(self.room, CR.wanted(self), self.own, self.one("cab_set") if "cab_set" in self.f else CR.STANDARD)
 
     def full_pieces(self) -> list:
         """``pieces()`` for "Full": the cab without the simple things of the slots that are filled, and what stands in them instead."""
@@ -326,6 +326,10 @@ class Layout:
         self.crane_v = values(crane, self.own("crane", crane), self.facts()) if crane else None
         place = self.one("crane_at") if crane else ""
         room = crane.room(self.crane_v) if crane else 0.0
+        if (crane and crane.id == "loader" and self.crane_v.pose == "bed"
+                and "container" in self.body.gives and self.one("body_kind") != "none"):
+            self.clash("Fold the loader before putting a container or swap body on the bed",
+                       "crane_pose", "body_kind", "crane", "body")
         if place == "behind_cab":
             self.crane_x = x - .02
             x -= room + .04
@@ -439,6 +443,11 @@ class Layout:
         took = []
         if self.crane and self.one("crane_at") != "rails":
             took.append((self.crane_x + BESIDE, self.crane_x - self.crane.room(self.crane_v) - BESIDE))
+        # The bottle rack occupies the full frame width, including the space for a brush motor.
+        for t, _, own, x in self.behind:
+            if t.id == "hydrogen":
+                end = x - t.room(values(t, own, self.facts(gap=0.0))) - BESIDE
+                free = [(min(a, end), b) for a, b in free if min(a, end) - b > .05]
         if self.crane:
             took += [(self.crane_x + a, self.crane_x + b) for a, b in self.crane.hangs(self.crane_v)]
         for a, b in took:

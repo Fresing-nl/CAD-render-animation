@@ -315,3 +315,322 @@ The lead on m's pictures (31 Dec): the places, the amounts and the rules work, b
 ---
 
 ## Reports
+
+### 1017j – The six cab assemblies together
+
+**1 Jan 2027 · Follow-up to run 52994469123**
+
+Merged main with 1019c’s correction for separate lamp shelves, then 1038a through `8ca80aeaf`. The three heavy transport checks passed, including the 288 m ship with a jacket, and all 41 cargo layouts passed.
+
+Reproduced the missing `low_elbow` in the frame test. Its sample values lacked the ordinary setting. The layout already sends the short elbow to the in-line engine and cooler on stepped floors at Full. The V8 keeps its long elbow. Keeping both port measurements separate matters when switching cabs.
+
+Two water hoses crossed the fan on the ordinary 13 litre truck. The 16 litre six had a clash at the upper hose and the V8 under a stepped floor had one at the return. In Full the hoses now go around the blades and turn back sooner when the pump ends close to the fan. The new test failed on the original route. All eight focused tests passed, including the module list, cooler limits, three stepped floors and both cab layouts with each of those three engines.
+
+On the round and square long cabs I checked all eight combustion engines. The pipe and return hose centres met within 0.08 mm on all 16 builds. The finished meshes cleared the fan at one-degree intervals across one blade spacing (40 positions each). This measures mesh clearance only.
+
+All 12 Normal and Traffic comparisons passed. I stopped an extra run of the whole frame file after 42 cases passed because it had loaded the earlier cooling code. The local precheck passed with 175 jobs. GitHub’s release list and Actions verdict are unavailable here. One new `[full run]` push for these two failures. The lead checks the verdict and handles the queue and merge.
+
+The brief specified GPT-6.3 Astra · High. This continuation ran on Codex GPT-6 without a visible picker label or effort setting. High was appropriate for the geometry checks.
+
+31 Dec 2026 · `task/1017j-one-cab` · [18 pictures and independent comparison](1017_page/j/README.md) · [Measurements and all checker rows](1017/j/CHECK.md) · [Progress](1017/j/PROGRESS.md)
+
+Started at 1019c’s green `0ef96840c`. Brought in b2, b1, b3, b4, c1 and c2 individually, then l and s (including m). I took t's report, handoff to the lead and final run commit `87d2feebb` as its ready signal. The final integration includes 1019c through `84d457f30`. Only the running row went directly to main. Nothing queued or landed.
+
+**Using the cab.** Choose Full detail → Inside the cab → Whole cab, then Work truck, Comfort or Show truck. A single part can override the set. Choosing a new set clears those overrides and keeps the plates, personal things and driving side. Automatic keeps the choices. There is one guide section and one What's new entry for the six.
+
+**Frame and saved trucks.** Kept b2's safe handling of stored lists and b4's saved vehicle carrier. Reserved the rear space for the gas tanker, kept side equipment clear of the hydrogen rack and refused the loader resting on an occupied bed. Both runs of 500 seeds passed without omissions. Uses version 6 draws the finish independently. The older checksums still pass and the version 5 comparison changes just the new field. The save and reopen, Full lamp and colour inventory checks passed. The 12 Normal and Traffic comparisons passed together after the 1019c update.
+
+**Fit.** The seat, controls, mat, divider, drawers and accessory supports now share the available space. The stepped floor, tank, pump elbow and hoses clear the power train in the three low-floor examples. Full has one set of tilt bearings and drops the old bonnet's duplicate engine and fan. Checked all 19 sizes, both driving sides, all three sets, 200 mixtures, the app's seated Figure and ten whole trucks. The largest per-slot choices total 263,146 triangles inside and 135,344 behind, against 350,000 and 250,000. The packed Show truck passes too. Very crowded cabs use simpler small fittings, folds and luminous lettering.
+
+**What remains.** The 1023g checker returned 231 rows across ten complete trucks. The linked table explains the cab rows, including the old rear closure against the beam, tank at the crew cab spring plate and the electric front cross tube at the fan. Those earlier frame and driveline details remain separate from this join. The independent reader saw no definite new interference. The flat dashboard shelf and bright supports still differ from the photographed consoles.
+
+**Cost.** On the same truck, the quieter repeat took 24.16 s before and 24.58 s after for a Full build. Turning all the triangles at 1280 × 720 took 113–123 ms per frame before and 179–220 ms after, using the medians of two software OpenGL runs. A Blender viewport on a hardware GPU was unavailable.
+
+**Tests and handoff.** The 31 changed cab test files passed locally in groups (483 cases). Split the long files by size, recorded their times with `tools/ci_status.py --time`, and passed the local precheck with all 178 job slots in the plan. The release lookup was unavailable. The real window test `ui_test_truck_page.py` needs the Blender 5.2.3 application. This machine had its Python module but only the 4.3 application. Both Full and Automatic page-state assertions passed in Python. The scaled Heavy PC check built, imported and exported the 300-part machine. Managed Chromium blocked the resulting local file, so `heavy.web3d_turn` still needs the CI machine. One final `[full run]` push for 1017j. GitHub's Actions API was unavailable here, so the remote verdict is unverified. The lead handles the queue, stamps and merge.
+
+**Model and effort.** The brief specifies GPT-6.3 Astra · High. The session identifies itself as Codex on GPT-6 without a verifiable picker or effort setting. High was appropriate for the geometry and compatibility checks.
+
+### 1017t – Nineteen cab finishes made fine
+
+**31 Dec 2026** · `task/1017t-finishes-fine` from 1017l at `71b8e7fe8` · [19 comparisons](1017_page/t/README.md) · [Sources](1017/full/REF-t.md) · [Checks and blind tests](1017_page/t/CHECKS.md) · [Export limits](1017_page/t/BAKING.md) · [Progress](1017/t/PROGRESS.md)
+
+**What changed.** Six woods in matt and lacquer now follow a board cut through a tapered log. Pieces get a stable position along the log. The coat reflects across the pores. Six soft finishes have brushed ends, clipped crowns or tangled fibres. The grip has moulded 1.4 mm diamonds. The 25 accepted graphs matched 1017l. No image maps, new choices or saved fields. The library still needs 1017n and 1017r to put the choices on the cab, so there is no control or user guide change here.
+
+**Pictures.** The same rounded sample before and after at 30 and 10 cm with a 10 mm rule. All 19 sheets are under 300 kB. Headless Chromium opened every selection at 390 and 1360 px. Source photos have rulers, dimensioned views or calibrated companion sections where available. Some close shots have no ruler. Opening lengths and fibre bundles are design estimates. These are shaded marks, without separate hair geometry.
+
+**Independent check.** The read-only blind reviewer named three woods. I changed the figure, colour variation and openings. A fresh reviewer, blind_second, matched all six to the six names and picked microfibre and velour as possible photos. None of the woods passed for a photo at 10 cm. After I changed how individual locks turn, that reviewer confirmed the grids were gone from felt, plush and cut pile. Some marks still line up on plush. No agent wrote files.
+
+**Measured.** On the four-core Linux CPU, the 19-sample rack took 2.000 s against 1.979 s for 1017l (1.011×) in the isolated repeat. The first run of this revision measured 1.143×. All 19 tested at 1600 and 3840 across, at 30 and 10 cm, straight on, at 20° and at 20° above the surface. After registering each 1 mm camera step, the largest shift in any sample’s mean RGB channel was 0.078/255. The clean dye reached the old area averages at 3 m. The largest lit mean channel difference was 4.13/255. The web tile gives 2.56, 5.12 or 10.24 pixels/mm. Mesh export to glTF carries colours only.
+
+**Verification.** 84 tests passed on materials, sewing, seats and vehicle paint. The final focused repeat passed all 27 material and sewing checks. The local CI precheck passed with the release lookup unavailable. One final push requests the full run. The cloud workspace permits Git but blocks the GitHub API, so the remote verdict is unverified. No queue or merge.
+
+**Model.** The brief specifies GPT-6.3 Astra · High. This session identifies itself as Codex on GPT-6 and does not expose a verifiable picker variant or effort. High was appropriate for the visual checks and the speed limit.
+
+### 1017b2 – Seats and belts
+
+Branch `task/1017b2-seats-and-belts` from 1017a `ff759d29f`. [Pictures and real examples](1017_page/b2/README.md) · [40 details from 23 photos](1017/full/REF-b2.md). Open `1017_page/b2/index.html` locally for the larger views and arrow keys. The brief specifies GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose a more precise model or effort setting. High was appropriate for the geometry and travel checks.
+
+**What changed.** The two sample seats have become separate Work truck, Comfort and Show truck choices. The crew cab has four places with lap belts on a shared frame. Each front seat and the rear row have their own upholstery and belt colours. The front armrest can be added or left off. Standard still chooses work seats. The hip, eye, wheel and heel numbers stay as in 1017a.
+
+The front rails and spring carry the seat, its controls and the reclining back. The head restraint, parked 48 mm shoulder belt and lifting arm move with that back. The passenger cushion tips up. Each crew head restraint and release button has its own travel. The runner travels up to 120 mm for the driver and 100 mm for the passenger, the spring 45 mm and the head restraint 57 mm. These are design estimates. Stops allow for the raised head restraint at the curved back wall and the box projecting under the bunk. Very short sleepers can leave just 2 mm of rearward travel.
+
+**Local checks.** Before the build the three choices were missing. The first combined travel check found the raised head restraint 18 mm through the bonnet day cab's rear wall. Measuring both edges up to the extended height fixed it. The tests cover all 19 cab sizes on both sides, three sets and three positions. In all three long_round sizes the app's 1.75 m figure reaches the wheel, heel locations and lever position on both hands. The tests check soles, knees, room across the pedals, door opening and lower bunk dimensions. A full climb-in and lie-down sequence with the final fittings still needs the other inside branches.
+
+| Triangles in the town crew cab | Driver | Passenger | Four rear places | All fitted inside slots on this branch |
+| --- | ---: | ---: | ---: | ---: |
+| Work truck | 21,004 | 21,316 | 24,436 | 70,044 |
+| Comfort | 23,642 | 23,954 | 25,516 | 76,400 |
+| Show truck | 26,184 | 26,496 | 27,556 | 83,524 |
+
+**Independent look.** The separate seat_check agent compared the pictures with real seats. It found a bright gap, crowded buckle hardware and issues at the crew frame and under-bunk box. I closed the gap, moved the fittings, adjusted the seat stops, curved the shoulder and cushion edges and cut the slot in the belt tongue. The second look confirmed the joint and all 60 box checks. The cloth pattern, shoulder contours and wear folds remain simpler than in the photos. The pictures show clean finishes with preview lighting. In the app the new finishes use the vehicle grain, age and dirt controls.
+
+**1023a** at `ccce9b7a8`. Both checks on the seats alone were clean. No seat touched another cab fitting in the sampled door and seat sweeps on long_round high, site short day, electric low entry, town crew and old_bonnet day. On the combined models the checker also reports a rear beam against the tunnel (67 mm on long_round), doors with no floor, an unsupported plug board hoop on electric and a loose air pipe end on town. Those parts belong to other work. The parked belts do not route themselves around a person. The lead still needs to check the assembled cab with 1017b1, b3 and b4 and collect the owner's comments.
+
+**Separate frame finding for the lead.** Giving the random frame generator three new seat choices changed which 500 trucks it drew. Seed 357 then gave a loader against a container (60 × 80 × 420 mm intersection of the test boxes). I replayed the same saved specification without any seat choices on the original `ff759d29f` and got the same collision. To repeat, use long_round high, 4x2, 20-foot container, XS loader behind the cab in bed pose, remote, hook, no jib, automatic legs, wide twins, 315/70 R22.5. The frame fixture now leaves the three seat fields out alongside the steering side to keep all 500 original combinations. All collision assertions stand. The seat test separately compares the pieces, positions and directions outside Full with and without the choices. The loader clearance needs its own fix.
+
+**Verification and handoff.** All 197 cab room, Full and light checks passed across the local runs, including the stored comparisons at the other levels. The final 38 also ran in parallel so I stopped the serial repeat when it reached them. All 26 seat tests, six vehicle discovery tests, 14 Full vehicle tests and the original 500-frame sample passed. The guide built. The local CI checks for groups, functions, counts and pending entries returned no problems. I checked the gallery with all 12 pictures in memory at widths of 1360 and 390 pixels. The final push requests the full GitHub run. No queue or merge.
+
+**Correction after [run 52860836157](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52860836157).** With multiple seat families, a saved list in place of a seat name reached the family lookup before validation. I reproduced the crash in `test_nonsense_never_crashes`. Only strings now go to the lookup. The layout reports a bad value and uses Standard. A new test covers lists and objects in all three slots. All 27 seat and 151 truck-frame tests passed locally after the change. The same run reported a different Near fog lamp rim count for long_square (108 triangles against 92). The exact check passed again locally on this branch and on the unchanged 1017a base. I left the lamp and stored prints alone. One corrective full run requested.
+
+### 1017b1 · The driver's place
+
+[Pictures for the owner](1017_page/b1/README.md) · [40 parts and 20 photographs](1017/full/REF-b1.md) · `task/1017b1-drivers-place` from 1017a at `ff759d29f`.
+
+**What changed.** In Full detail, choose Work truck, Comfort or Show truck separately for the dashboard, instruments, second screen, wheel and stalks. The plain dashboard and wheel keep their module IDs as the Work versions. The dashboard gives up the two display slots. The five choices have colour options. The radio, route, trip history and instrument readings are invented and fixed. Each display has an ignition setting. The on setting draws its readings and uses the truck's dipped-beam circuit for the backlight at dusk. There is no common ignition signal in this base.
+
+The column stays still while the wheel turns. The horn, thumb keys and rollers travel with the wheel. The stalks carry their collars and end buttons. The glove lid, catch, switches, knobs and media keys have their own pivots or slides. The lid stops at 64°. Hinges describe movement in the model. The controls do not operate a simulated truck.
+
+**Fit and limits.** The only shared code change is in the driver's slots in `cab_room._places`. They share the column offsets. The dashboard gets the true floor height and leaves room around the front grab handle. The instrument slot extends up to 240 mm above the pad for a low dash. Rigid controls keep their size. The pad follows the cab front and the demister slots repeat where they fit.
+
+| Largest measured mesh | Dashboard | Instruments | Screen | Wheel | Stalks | Five together | Inside with 1017a's other fittings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Triangles | 22,204 | 17,496 | 6,528 | 14,444 | 2,560 | 63,232 | 82,820 |
+
+That leaves 286,768 of the 350,000 interior triangles for the other slots. Recount when the other interiors join. The pictures show the original seats and floor. They include a like-for-like view from 1017a, day and night, the open door, bunk, 50 cm, grey, the column switch, power off and the open passenger locker. These are studio renders with transparent covers removed for clarity. They show the visible designs before the last changes to concealed brackets and supports.
+
+**Independent check.** The read-only fit agent compared the work with the photographs and tested steering and stalk travel, reach and two thigh volumes. The twin dials, thumb banks and centre stack came closest. I deepened the wings and lower console, reshaped the horn and spokes, cleared the fuel reading and added a view of the raised stalk marks. I moved the media case clear of the pad and checked the glove lid through the application's hinge code. The wheel grips are 593–628 mm from the shoulder in the sampled cabs, within the 640 mm reach. Full entry, feet and sleeping poses with the new seats, pedals and bunks remain for the combined interior.
+
+**Verification.** The first test failed on 1017a because the choices were missing. The driver tests check the five slots, closed meshes, materials, power, hinge travel, saved mixed choices, steering and sight lines through the actual rim. I compared the meshes across all 19 sizes, both sides and three sets, including door and hatch movement. The wider sweep found a grab handle in the square cab and the hatch return in the short town cab. I narrowed the dashboard ends where the grip needs room and shortened the instrument shelf. I rechecked the changed geometry against six representative shells, all three sets on both sides. The only contact with those shells was the dashboard feet on the floor.
+
+The detailed 1023a checker on long_round/high, site/day and electric/low_entry with the driver's door closed, half and fully open found nothing involving the five slots. It still reports unrelated cab parts. Direct triangle checks also caught the site hatch against a return that the checker missed. I shortened that return and sampled the raw hatch swing at 11 angles on three trucks. The assembled 1017a truck does not expose a hatch or cab-tilt control. The cab fittings travel together on tilt. A complete tilt sweep against the chassis is unproved.
+
+**Integration for the lead.** In a separate scratch copy I exercised 55 long_round and 59 site exterior pieces from 0903b, with its parts hook skipped for the empty room survey. I then repeated the ten-choice right-hand long_round case from 1007j on the combined 1019c code at `2fc4770e1` with these driver files. All ten choices held. The cooling tank and its strap met my first supports. I moved them outside the footwells and retested the same assembled mesh. Only the feet meet the floor. The original tank, hose and fan shroud still cut the floor and tunnel, outside b1. Check that join again when fitting the final floor and engine. No other branch was merged.
+
+**Local results.** The area run passed 183 tests across the initial driver test, cab room, Full assembly, cab light leaks and saved fields. After the fit corrections, the expanded driver suite passed all 24 tests and the room rerun passed the 60 selected placement, contact and budget cases. These runs overlap. All 76 stored comparisons in `tests/cab_prints.py` matched across the four lower detail levels. I split the remaining comparisons by size after a 900-second batch timeout. The guide built. The local count, group, function and compatibility prechecks passed. All 25 pictures measure 1600 × 960 and each has a comparison link.
+
+The final push requests one [full run](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1017b1-drivers-place). Its result and the Windows app are unverified here. The studio views do not test playback in the app.
+
+**Handoff.** Codex (GPT-6). The brief requests GPT-6.3 Astra at High. The exact picker label and effort are unavailable here. High is appropriate for the geometry and independent checking. Only the running line went to main. The references, code, tests, guide, change note, page and report stay on the task branch for the lead. No queue or merge.
+
+### 1017b3 · Bunks, lockers and curtains · 30 Dec 2026
+
+**Branch** `task/1017b3-sleeper` from 1017a at `ff759d29f`. The running row alone went to main. The [40-row study](1017/full/REF-b3.md) went to this branch first. It links to 22 opened photographs, including close views of trim and controls. The measurements and hidden fittings are estimates.
+
+**For review** — [19 views of the three sets and how to try them](1017_page/b3/README.md). Work truck uses the sleeper roof, Comfort the high roof and Show truck the extra high roof. The views use Cycles at 1600 × 1000. The grey views and the view into storage have the front seats removed. Warm fill at the reading light and blue fill light the night pictures.
+
+**What changed**
+
+- Each of the seven places offers three independent choices and a trim colour. The old work bed keeps its saved identity. The two beds have separate frames, slats, quilted pads, piping and wall hinges. The upper one has a net, straps, ledges and roof bar. The lower one lifts to reach the bin and sealed cooler. The shallow drawer over the tunnel has its own runners and pull.
+- The front and rear cupboards have hinged doors and moving catches. The back wall has fitted lining, a pocket, keys and a reading lamp. The blinds and divider have guides, stops and handles or ties. The two cloth positions use different folds. Sliding a carrier moves the finished folds as one piece.
+- Dimensions come from the cab's own slots. The short bonnet sleeper screens its rear window so the bed can lift. Handed fittings change sides with the steering wheel. A day cab has blinds and no bed.
+
+**Checks**
+
+- The independent choice test failed before the build. The local Blender tests cover 19 sizes × two driving sides × three sets, mixed choices after saving and reopening, movement, mounting faces, closed meshes, triangle limits and the unchanged lower levels. In all, 229 distinct local tests passed. The longer run covered 132 room, 40 Full cab and the first sleeper test. After the last fitting changes I ran the full 29-test sleeper file again. The 25 light tests and 3 selected vehicle app tests also passed. The local function-list check was clean.
+- On all three long-round roofs the app's 1.75 m figure fits on each available mattress. On both driving sides the seated figure clears the sleeper fittings in a sideways sweep through the door outline, with the palms within 50 mm of the wheel rim. This tests the space reserved by b3. The final climb, seat travel, exact hand and foot contacts and combined lighting depend on b1, b2 and b4.
+- At Full detail the extra-high Show fittings total 92,458 triangles. The largest slot there is the upper bed at 26,138 of 45,000. The lower pad measures 2,048 × 560 mm in this size and the upper 1,968 × 571 mm.
+- I ran the 1023a checker from `ccce9b7a8` on all three `long_round` roofs, `site/sleeper_low` and `electric/high` with the Full shell and standard fittings. No finding named a b3 part in the closed, halfway or open positions. A separate mesh check across slots at five positions in all 19 sizes found only intended contacts after fixes to the roof bar, curtain track, short-cab pillow and drawer. The cab light tests check the shell for gaps.
+- The independent photo reviewer `photo_check` compared the frames with the references. The gathered curtains, recessed lockers and bedside reading light were close. I reworked the upper net and supports, the mattress seams and the pillow underside. Seven revised views passed the second look. The mesh spacing is coarser than in the photos.
+
+**Guide text for the existing Full detail section** — In a sleeper choose **Inside the cab** and pick **Work truck**, **Comfort** or **Show truck** for each piece. Then choose its **Trim colour**. Under **Curtains and blinds**, choose **Drawn** to screen the bed or **Tied back** to see it through the door. The [illustrated guide](1017_page/b3/README.md#try-it-in-the-truck-maker) and [What's new](../changes/1017b3.md) are on this branch. The shared guide section is left for the lead when combining the cab parts.
+
+**Handoff** — Requested model and effort were GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex and does not expose a more precise picker label or effort. High was appropriate for the geometry and motion checks. One final push requests `[full run]`. Git access here does not expose the Actions result. No queue, merge or version change.
+
+### 1017b4 · Floor, pedals, levers and linings · second AI
+
+[Pictures for the owner's look](1017_page/b4/README.md) · [Local comparison page](1017_page/b4/index.html) · [40 observations from 21 photos](1017/full/REF-b4.md)
+
+Built on 1017a at `ff759d29f` on `task/1017b4-floor-controls`. Only the running line went to main (`a43f83170`). The reference sheet went to the task branch first, as the owner requested. No queue or merge.
+
+**What changed**
+
+- All eight slots have separate Work, Comfort and Show choices with their own trim colours. Standard gives Work. The floor follows the toe board, with insulation, heel patches and a grooved sill. The engine cover has hollow shoulders, seal, cap and screws. The side trim follows the openings. The headliner follows the crown across and along the roof.
+- The two pedals hinge at the floor. The accelerator stays on the driver's right. The selector and park control move to the inboard side of the driver's seat. Travel is 15° on the brake, 12° on the accelerator, 14° on the selector, 13° on the park lever and 5 mm on its release. The dimensions and stops are design estimates.
+- Position lamps light the night strips. Cab light runs the diffuser and the two optional reading lights. The passenger tray holds papers or a phone, a pen, and in Show a folded pair of sunglasses. Existing materials carry the app's condition settings. The guide and What's new describe the choices.
+- The 1600 × 1000 pictures show the three long rounded cabs in Cycles. Each view has a link to a real example. The comparison uses the same sleeper at Close-up and Full. Day and night use studio fill. Work and Comfort use clean base materials, Show the full shaders. The shots are for visual review. Some predate hidden changes to the stops and pan. The views through the open door were taken again after fitting the sill.
+
+**Independent look and corrections**
+
+The comparison agent opened the real photographs and checked the renders and meshes independently. The tread proportions, mat border and tunnel shoulders read well. The cap, gaiters, lighting fit and sender hardware needed work. Added R N D lettering, opened the gaiter throats, seated the reading lights, moved the buffers clear of the senders and ran the leads from sender to grommet. The agent measured the arm-to-buffer gaps in mm at rest, half and full travel. Brake 10.45 / 5.48 / 0.32, accelerator 8.49 / 4.46 / 0.32. The tests also check the stem stops inside both gaiters.
+
+**Checks**
+
+- The first choice test failed on the missing floor field. Local runs passed using Blender's Python module. The first combined run of `test_cab_trim.py` and `test_cab_room.py` passed 171 cases. The expanded trim suite passed all 49 and the last pan adjustment passed the 18 affected cases again. The 46 cases in `test_cab_light.py` and `test_cab_full.py` passed, including lower-level prints and joint rays. Four targeted `test_vehicle_full.py` cases passed (Full and back, split parts, lamp save and reopen, page selection). Ruff passed on the new Python files. The guide built. Both picture pages were checked for all 28 images, source links and dimensions, and the HTML controls were exercised in Node.
+- All 19 sizes, both driving sides and all three sets were checked for fit, materials and travel. The app's standard person reached each pedal and grip separately in all six long-round seating positions, with heel and knee clearances checked. A mixed right-hand specification with a blue carpet edge survived writing and reading. Across the three sets the largest single slot was the headliner at 18,768 triangles (limit 45,000). The eight parts together peaked at 54,452. The extra-high Show interior including the other 1017a parts had 78,188 (limit 350,000).
+- 1023a at `ccce9b7a8`, detailed inspection of Show trucks, first closed and then both front doors open with the five controls at their stops. No finding named a b4 part. Other findings, closed / open, were long_round high 48 / 46, site day 11 / 11, electric low_entry 28 / 28 and town day 9 / 9. Examples include brake hoses at chassis rails and lamp cables at rear lamp arms.
+- A separate triangle intersection check caught thin contacts. The pan now clears the door pockets and leaves space around the damper and tilt arm. The electric low deck rises over the wheel crown. The underside is open to the inverter and engine under the tunnel. Rechecked the town spring head after extending the opening under the seat.
+
+**For the lead**
+
+The pictures still show 1017a's seats, dashboard, wheel, bed and door fittings. The old bunk box occupies the rear of the tunnel and a curtain touches a side seam in the high cab. Recheck with b1–b3 and c2 together. The original inner shell stays behind the fitted panels to close the reveals. The last roof bay meets that skin. Other bays leave about 11–14 mm behind them in the high cab, and the wall clips reach the room boundary with about 20 mm to the old skin. No hidden backing frame was added. Entry and lying down with the final furniture, every accessory with the cab tilted and hatch open, and wear at every slider setting remain unverified. The lead shows the pictures before queueing.
+
+**After the first full run**
+
+[Run 52860847708](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52860847708) found two cab regressions. The first changed the field list of new Automatic trucks and let a damaged choice reach a dictionary lookup. The eight finish fields now appear at Full and retain saved choices in Automatic. An invalid list or dictionary goes through the normal problem report. Both failing truck tests passed after the change. The 500 seeded trucks in `test_truck_frame.wild` wrote identical specifications to 1017a, checked one by one.
+
+The changed random sample exposed three exterior clashes. Replaying the same exteriors on an untouched `ff759d29f` reproduced all three. For the lead's frame work, the seeds below are from `f3a890b6d`.
+
+| Seed | Truck | Contact |
+| --- | --- | --- |
+| 17 | Site day 6×4 sweeper, right brush down | Sweep gear and hydrogen pack |
+| 66 | Electric sleeper 4×2, XS loader behind the cab, jib in bed position | Loader and swap body |
+| 136 | Site day 6×2 steered, axle down, single tyres, propane | Wheels and tank |
+
+**Lamp helper on save.** The owner approved one small change in `fresing_render/blender/vehicle_pieces.py`. In `full_library` each Full shape keeps a reference to its lamp carrier. That is the only change in this file. Before the fix, `test_full_cab_lamps_survive_reopening` saved and reopened the Comfort truck, found the dome, both reading lights and both night lights, then failed because the carrier had gone. Looking up the library recreated it (73 objects became 74 in the existing test). The new test now finds the saved object, checks that the library reuses it and verifies its removal with the truck.
+
+After correction all 151 truck frame tests, all 14 Full vehicle tests and the combined 60 cab trim and truck pieces tests passed locally. The first run also reported a Windows Edge timeout on `web3d.surroundings` after 45 seconds. No web export code changed. The corrective push carries the replacement `[full run]` allowed after a red run. Check the current commit's Actions result before taking it forward.
+
+The brief specified GPT-6.3 Astra · High. The runtime identifies itself as Codex on GPT-6 and does not expose a more precise picker label or effort setting. High was appropriate for the geometry and travel checks.
+
+### 1017c1 · Behind the front · 30 Dec 2026
+
+Second AI on `task/1017c1-behind-front`, from 1017a at `ff759d29f`. The brief assigned GPT-6.3 Astra · High. The session identifies itself as Codex based on GPT-6 and does not expose the picker or effort. High suited the clearance work and repeated visual checks.
+
+[Open the picture page](1017_page/c1/index.html) locally with its images beside it. [The study](1017/full/REF-c1.md) gives the 40 parts, estimated dimensions and photo links. The references mix real trucks from five makers with close views of components from several vehicles. The layout and the routes behind the panels are my own interpretation.
+
+- Full adds five separate choices under **Inside the cab**. Each takes Work truck, Comfort or Show truck and a metal finish. The wall, fittings, cooler, lamp housings and bumper supports use the existing material and wear controls.
+- The room measures the service plane, cowl, lamp pockets, intake, skid plate and old steel channel. At Full the new pressing replaces the simple wall, the service gear replaces the old filler and wiper shapes, and the hidden returns make room for the equipment. The washer line runs from pump to tee to both jets. The cooler pipes end at unions for the later frame runs.
+- The independent visual check prompted changes to the cooler, washer feed, linkage, wiring and lamp clearance. A second look confirmed the exposed fuse board, filter, horns and linkage. I added two cooler unions and included the tractor under the open hatch after that check. The pleats are thicker than in the reference. The rear of the lamp is inferred.
+
+**Checks**
+
+The first test failed on 1017a with “Truck has no choice 'behind_engine_wall'”. All 19 sizes, both driving sides and all three sets now have the five groups. The largest group was the Show truck service gear at 25,980 triangles. The five groups together peaked at 47,508 including both lamp backs. This leaves 202,492 of the 250,000 for the other panel groups.
+
+I checked 190 accepted front panel swaps one at a time across the 13 sizes with alternatives on this branch. Their geometry cleared the matching front group. A separate light check on the three fitted cabs sent 28,402 rays through sampled joints, with no gaps or back faces showing. The measured Show truck parts had no inverted volumes or reversed corner normals across the 19 sizes.
+
+I ran the 1023a checker from `ccce9b7a8` on the Show truck parts with the stock cab, doors, fixed panels and suspension for long_round high, site day and electric day. I checked the doors and hatch closed, halfway and open, and the cab tipped halfway and fully with the hatch open. No finding named a new front part. A second check on the unmodified cabs reproduced the rear beam meeting the engine tunnel and two door floor warnings on long_round, and the unsupported plug board hoop on electric. Site gave no warnings. Triangle checks also see the seating faces at the cowl, seals, hinge and joint backing.
+
+The first 232 local checks passed. The front, room and Full truck suites (`test_cab_front`, `test_cab_room`, `test_cab_full_b`) passed 166, the light and cab surface suites (`test_cab_light`, `test_cab_light_b`, `test_cab_full`, including the lower-level prints) passed 52, and `test_vehicle_full` passed 14. I rebuilt the guide, checked the five labels and verified all 17 images at 1600 × 900 with a photo link per view. The lead owns the queue and merge.
+
+**31 Dec · GitHub follow-up.** [The first run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52861436177) exposed a list passed to the family lookup, a different random sample of trucks and a Near fog lamp count on long_square. The lookup now checks the type. The original prints and all 27 cab surface tests passed locally, and both affected jobs passed in [the second run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52870544263). That run found an issue with my first fix. Exposing the fields only at Full made the quality button add five default keys. The choices now use the same standard values at either quality. Standard values stay out of saved text. I reproduced the failure and checked the corrected Blender operator on town, long_round, site and electric. Only quality changes.
+
+**Frame fixture.** As for the steering side in 1017a, the frame test leaves the five front options out of its random draw. I compared the written specs of all 500 with `ff759d29f` and they matched exactly. All collision assertions stand. A separate test checks frame positions and directions with all three sets on all 19 sizes. When the five fields were included in the draw, seeds 54 (long_round high 4×2), 253 (site day 6×4) and 313 (site day 6×2 pusher) found wheels touching the gas tank. I replayed these three specs without the new choices on unmodified 1017a and got identical intersections. The tank needs separate work. When combining with 1017b2, keep the seat exclusions and the five front exclusions in the same fixture.
+
+On the final local rerun, all 151 truck-frame tests and 56 front, Full truck and Blender tests passed. I used the installed Blender 5.2.3 Python module for the quality operator. The standalone window test runs on GitHub.
+
+**For the lead**
+
+Rebuild the pictures with `~/venv/bin/python tasks/1017_page/c1/pictures.py`. The picture script poses the cab and the hinged hatch at their measured pivots and leaves frame pieces down. The joined editor on this base still lacks the outer hatch and tilt controls. The 0903b round-nose hatch variants, 1019a moving runs and 1017d engine are outside this checkout. Repeat the fit check with them at integration, especially the shut hatch with no upper grille. I checked front swaps individually, without an exhaustive combination of accessories.
+
+### 1017c2 – Behind doors, roof and steps
+
+[17 pictures and the real ones beside them](1017_page/c2/README.md) · [40 construction notes from 24 photographs](1017/full/REF-c2.md) · `task/1017c2-door-roof-steps` from 1017a at `ff759d29f`.
+
+**What changed.** At Full, choose Work truck, Comfort or Show truck separately inside the doors, inside the roof and under the steps. Each has a metal finish of its own. The pressing, lock, check strap and twin-rail cable lift travel with the door. The glass belongs to the lift, including on the rear doors of the crew cab. The roof follows the crown, with bows, a vent surround, hinges, a release and wiring. Hangers follow the tread levels and stay on the frame. The old bonnet cab has exposed boards. The guide and What's new describe the choices.
+
+**Where the parts meet.** In `cab_room` the c2 mounts read the opening, shell, vent and tread dimensions. The second pair of doors takes the same choice at its own hinges. The core retains the original panes and roof lid and gets their local axes for the split meshes. The original door furniture moves inboard to clear the service panel. The new lamp replaces the simple step lens. The exposed boards use their measured box for the fit check because there is no shell around them. Check these joins again when combining the other builders' branches, especially the door lining in b4 and the step supports in d.
+
+**Independent comparison.** The photo_compare agent inspected the first renders against the photographs and wrote no code. The layered pressing, openings, runners, roof shape and paired hangers read well. The trim came through the sheet, the fork had a pin in its throat, the boot ribs and roof pads lacked support, the vent return looked shallow and the step light looked loose. I moved the trim and spindle, added the boot sleeve, pad carriers, folded returns and a bracket with a lamp back and terminal, and rendered the views again. No merge or work after a merge.
+
+**Local measurements.** The initial choice test failed on the empty shelf. All 26 c2 tests now pass. All 19 sizes take the three sets for both steering positions. The largest Show door leaf has 12,762 triangles, the roof 28,364 and one step assembly 6,710. The largest sum is 91,640 on the four-door town cab, leaving 158,360 of the 250,000 for the front. The 132 room tests, 46 Full and split light tests and four targeted truck and vehicle tests passed, including the lower-level prints. All 56 guide tests passed with size and search ranking warnings. The browser test used the generated page over loopback HTTP because local file URLs are blocked here. The precheck passed. No version or tour stamps changed.
+
+**Fit.** On long_round high, site day and electric low_entry, the 1023a checker from `ccce9b7a8` caught crossing release and drive cables. I rerouted them. No c2 findings remained at shut, half and full travel with door swing, window lift, front flap and tilt, including the Show set with both mirror types. The original cabs still have findings. With standard mirrors the counts at those poses were 10/9/13, 10/7/11 and 6/8/14 both before and after, including seat backs against cushions and unsupported instruments. A separate mesh check caught the low-entry pocket against the pressing, now covered on both sides by a regression test. The assembled Show cabs gave 6,138, 7,025 and 7,729 joint rays respectively, zero misses and zero back-only hits.
+
+**Limits.** Dimensions and hidden routes are estimates. The lid tilts over the existing closed roof sheet. The connector boot ends on the door, with no flexible run across the pillar. The lift, check strap, lock, vent and catch have model joints and stops, without new dashboard controls. The pictures use cutaways and studio lighting, including a light over the night tread. I checked the cab assemblies separately from the other builders' work. A driver moving through the furnished cab and all combinations of accessories remain unverified.
+
+**Handoff.** Codex (GPT-6). The brief names GPT-6.3 Astra · High. The session does not expose the exact picker label or effort. High was appropriate for the geometry and independent checks. Only the running row went to main (`09da234e3`). The reference push was `4e096738e` with [skip ci]. This report accompanies the final [full run] push as requested. The lead has the picture review, queue and merge.
+
+### 1017l – The materials of a cab
+
+**31 Dec 2026** · `task/1017l-cab-materials` from 1017b2 at `3011a6579` · [Owner sheet](1017_page/l/README.md) · [Material API](1017/MATERIAL-API.md) · [Progress](1017/l/PROGRESS.md)
+
+**Built.** 44 finishes, including six weaves, four hard plastic grains and six woods in both matt and lacquer. Each piece declares allowed families and a standard. The choice holds a stable key, sewing pattern, up to three colours and stitch length. Unknown choices return a warning. A curved panel can carry a seam, double seam, welt, raised diamonds, padded channels or covered buttons. Thread follows the bent length. The ten example seats use 28,704–33,404 triangles apiece. The helper checks the remaining allowance before adding detail.
+
+**Wear and memory.** Grain, sheen, recesses and scuffs are procedural. The shader reads vehicle dirt, mud, salt, age and the cab share. A grip or shoulder patch polishes at a different rate from a sheltered edge. The Blender test read roughness from two patches using the vehicle controls. All 44 shaders together added zero images, so cab picture memory stays at 1×. The review JPEGs are separate from the app.
+
+**Pictures.** The same seat and panel at 1 m and 30 cm, day and lamp, plus ten seat and wheel sets and two extra wear views. All 56 JPEGs are below 300 kB. Headless Chromium opened every selection at 390 and 1360 pixels wide. The links go to eight real cab photos. All renders use our own shapes. Grain and stitch sizes are design estimates.
+
+**Independent check.** The read-only cab_comparison agent compared the renders to all eight photos. It found false stripes at 1 m, shallow-looking button pulls, regular cracking and thread corners lit from the wrong side on a tight bend. I averaged unresolved repeats, deepened the folds, varied the hide and split the thread normals. The repeat comparison confirmed the folds and distance views, and 60 further bends had no reversed corners. I softened the old leather’s cracks further after that check. It still represents a deliberately distressed finish.
+
+**Handoff.** 1017n and 1017r choose and apply the finishes on the actual parts. The existing vehicle shelf picks up base looks. The handover shows how to draw the detailed shader and supply the contact patches. No cab part, control, project field or user guide changed here. The display wheel and the hard finishes on the test seat serve only for comparison. The lead has the owner check the pictures before queueing.
+
+**Model.** The brief names GPT-6.3 Astra · High. This session identifies itself as Codex on GPT-6 without exposing the exact picker variant or effort. High was appropriate for the geometry and render checks.
+
+**Verification.** On Linux with Blender 5.2.3, the area run passed 100 tests across materials, sewing, vehicle discovery, 1017b2 seats, vehicle paint and saved fields. The final focused run passed 30 tests, including five additional checks on triangle allowances. Local CI precheck passed. This environment permits Git pushes and blocks the GitHub API, so the release lookup and remote verdict are unavailable here. One full run requested on the final push. No queue or merge.
+
+### 1017m · Accessories and name plates in the cab · second AI
+
+[Pictures and reference photographs](1017_page/m/README.md) · [Progress](1017/m/PROGRESS.md) · [Adding another accessory](1017/THINGS-API.md)
+
+Built on `task/1017b4-floor-controls` at `3fc8c9517`, on `task/1017m-things-in-the-cab`. Only the running line went to main (`d93a7771d`). The lead handles the owner's look, queue and merge.
+
+**What changed**
+
+- Fifteen places carry multiple items according to the space in the actual cab. Manual choices go first. An arrangement number sets the order, matching accent colour, small changes of angle and invented first names. Nothing keeps the existing cab. The other levels fill the available places. An explicit tray stays.
+- The driver and three passengers have separate boards. Eight forms use six treatments of the app's own sign alphabet. The ink bounds include accents. Longer names shrink. Unsupported input gives a sentence without repeating the name. Metal has cut-through lettering over an enamel insert. Neon and backlighting have lamp faces and sockets.
+- The 43 drawings include two original mascots, an invented island picture and a miniature truck. The dice and air freshener have separate pivots. A pocket item follows the passenger door. The light strip, torch, indicators and display lights use the vehicle lamps.
+- Four optional choices use the existing vehicle text in the project. There is no new Blender property or file version. Two files beyond the listed drawing area needed small privacy changes. In `spec.py` a saved vehicle loses typed names and the shape key uses a digest. In `page.py` Random drops typed names even if the user locks the plate. The project keeps the text. No name goes into a part title or a new message for support.
+
+**Checks and corrections**
+
+The first page test needed a plate field. The first privacy check found the test word in the mesh key. A repeat with an invented word now checks project storage, the key, a saved vehicle, a truck drawn from saved vehicles and a random truck with the plate locked.
+
+An independent tester compared the pictures with real cabs and checked contact in the meshes. Raised the boards above the parked wipers, stepped a foot over the instrument hood and set the outer clips further back on the bonnet cab. Narrowed the console and wall area to clear the seats. Adjusted the header, wall and pocket fixings to meet the lining. The tester confirmed the revised fit on the sampled cabs and found a final conflict with the optional tray. The short bonnet cab now skips an automatic passenger board or explains which tray to change for either affected manual board. Both drive sides have a regression test.
+
+- All 70 selected tests passed locally. The first run covered all 48 in `test_cab_things.py`, four checks of trim, Full detail, saving and the cab limit, and six damaged vehicle texts. A separate run covered 12 existing vehicle page, Random, shape key and preset tests in `test_vehicle_own.py`.
+- On Linux with Blender 5.2.3, the tests exercise all 19 cab sizes on both sides. Each individual choice either fits its listed place or explains why. The loaded arrangements check separation, room, eye height, lever clearance and the interior triangle count. The long rounded high sleeper accepts all 43 individually.
+- With four large boards and Full arrangement 123, the 19 left-hand interiors measured 76,752–147,804 triangles, counting the original tray as well. A stress case with 36 accessories and four 48-character dotted engravings exceeded the limit at first. A shared backing behind the cutouts and fewer facets on tiny details brought it to 292,168 of 350,000.
+- Placed a town truck with two lit plates, dice, strip, radio, phone and pocket torch through the Blender add-on. Saved, opened and compared the project text and lamp list both whole and in separate parts. The separate truck carries the torch on the door.
+- The review page has 58 Blender renders including the eight boards, outside by day and night, the driver's eye, four levels and all 43 accessories at 30 cm. The pictures use studio lights and clearer glass. Product shots omit the cab mount. Some precede the final bracket and small lamp changes.
+
+**Guide text for 1017j**
+
+1. On the truck page choose **Full** detail. Open **Inside the cab** and set **Personal things** to **Nothing**, **A few**, **Lived in** or **Full**. Change **Arrangement number** to try another set. Use the same number on the same cab to get it back.
+2. Under **Windscreen name plates**, edit a board or click **Add…**. Choose **Driver**, **Passenger**, **Second passenger** or **Third passenger**. Type a name or leave it empty for an invented first name. Use up to 48 characters including spaces. Latin letters and common accents work. The page tells you if it cannot write a name.
+3. Choose **Plate**, **Lettering**, **Size**, **Letters** and **Background**. Wood, metal and cloth keep their own surface. Choose contrasting colours. The writing faces out. Turn on the position lamps for the neon and backlit boards. Click **X** to take one away.
+4. Under **Add accessories**, click **Add…**. Choose a thing, its **Place** and **Colour**. **Where it fits** tries the suitable places in turn. You can have more than one. If a place is full, take something away or choose another place. For full manual control, start with **Nothing**.
+5. Saving the project keeps typed names. Saving a vehicle for reuse or choosing a random truck leaves those names behind. A picture of the truck can show what you wrote.
+
+**For the lead**
+
+Recheck sight lines, the bunk, moving seats, side pockets and roof attachments with the other cab branches joined in 1017j. These checks cover the specified floor and controls base. They do not prove every possible hand-picked combination, every support export or the Windows GPU result. The brief specified GPT-6.3 Astra · High. The runtime identifies itself as Codex on GPT-6 without a finer picker label or effort setting. High was appropriate for the fitting, lettering and privacy checks.
+
+**Correction after the first full run**
+
+[Run 52879449875](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52879449875) passed Linux suite 64, which contains the new cab tests. The real truck page in r47 failed the two quality comparisons. Starting with an Automatic town truck and switching to Full added twelve keys to the record, eight trim defaults and four accessory defaults. Switching back left the keys in place. The page now drops newly introduced, unchosen defaults on a truck quality switch. The layout resolves them for display. This is the second small change in `page.py`.
+
+Added a test for the exact two comparisons, default labels and keeping an explicitly chosen floor and plate. It failed before the correction and passed afterwards. The two comparisons also passed through the registered Blender 5.2.3 operators in background mode. An accented name entered through the window manager survived both switches. After the correction 59 cab, Full detail and truck checks and 12 vehicle page and preset checks passed locally. The on-screen test runs on GitHub.
+
+Linux job 45 passed its test verdict, then reached its 19-minute job limit during the packaged self-test. A local package check first encountered read-only Documents and render folders. With a temporary home the extension installed and the packaged Linux self-test passed with the three expected no-GPU skips. The corrective push uses the replacement `[full run]` allowed for a failed check.
+
+### 1017s · Personal things and name plates drawn as they are · second AI
+
+31 Dec 2026 · `task/1017s-things-drawn-true` from 1017m at `f9fbacad0` · [Picture page](1017_page/s/README.md) · [Progress](1017_page/s/PROGRESS.md) · [Drawing guide](1017/THINGS-API.md)
+
+**What changed**
+
+- Six sets of real outlines replace the grid. The old saved styles now give number plate, serif, script, narrow, round sans and stencil. The new drawings keep holes, joins and accents. For ẽ and Ẽ the generator borrows the tilde from the same face and case. The app reads numeric outlines, with no new font software needed at run time. I checked the six Fontsource 5.2.5 licences at source and added the authors and OFL 1.1 terms to both copies of the notices. Regenerating the data gave the same SHA-256.
+- The metal face is cut 0.7 mm deep, the wood 1.6 mm. Lacquer stands proud. The pennant has a hanging rod, loops, a bound hem and stitches around the letters. Neon follows open paths with terminals and clips. Very dense lettering uses fewer facets and a shared contact for each pair of ends.
+- Redrew all 43 originals against the sizes and photos in [1017k1](https://github.com/Fresing-nl/CAD-render-animation/blob/main/tasks/1017/full/REF-k1.md#personal-kit-and-accessories). The photos show the cab context. The study also lists likely contents that cannot be seen through the glass. The existing spaces govern the size where a full-size example would not fit. For example, the bottle is a half litre and the waybills use compact forms with curled corners.
+- Added ten commonplace choices in the study's order, taking things that fit 1017m's existing supports. They are 05 travel mug, 19 food tub, 27 navigation display, 33 charging adapter, 34 charging cord, 43 reading lamp, 46 twin roof spots, 79 wash bag, 80 towel and 96 pens. The study gives broad categories of frequency. I left built-in fittings, whole bed and curtain sets and job-specific kit out of this selection.
+- The colour choice still sets an accent. Materials now distinguish the parts around it. The ring on the tray and the edges by the tuning knobs take more dirt than the surrounding finish. They follow the vehicle's cab wear and dirt through the existing shader. The washed tray can still show a faint difference in sheen. The paper curl and slack in a lead are part of the shape at every age.
+- The placement code, stored ids, alphabet, name privacy, load limits and detail switch are unchanged. The enlarged list can change the automatically selected things for a given arrangement number. Explicit choices keep their ids and places.
+
+**What I checked**
+
+- Six checks failed first on the 1017m drawings. In Blender 5.2.3 on Linux, 89 tests then passed across `test_cab_details`, `test_cab_things`, `test_about`, `test_colour_inventory` and `test_vehicle_found`. With the additional crowded sleeper case and final tray finish I reran the detail tests and the test of every drawing and moving part. All 21 passed. These runs overlap.
+- The checks cover 19 cab sizes on both drive sides, the page and stored choices, lower detail levels, all six alphabets, the 48-character limit, accent spacing, cuts, lamp faces, swing, clearance and triangle counts. All 53 fit individually in the high long rounded sleeper. An extra mesh pass checked finite values, normals and closed edges. The wall and roof sockets extend 1–1.5 mm into their supports as on 1017m.
+- An independent tester compared the pictures with the reference cabs and checked meshes, lettering and dense loads. I corrected overlapping accents, the pennant hem, the seating of the sunglasses, helmet, TV lettering and towel thread, and reduced the cost of repeated small fittings. A crowded combination had reached 408,664 triangles. Searching the revised drawings by available width gave 41 things and four large neon boards with 48 accented script letters each. All 45 fit together at 282,656 triangles including the base interior, below 350,000. This is a regression case, not a proof for every string or load.
+- The 81 new Blender pictures include all 53 at 30 cm, eight plates at 50 cm by day and night, two road heights, two views of Lived in and a washed and worn tray. The page pairs the 43 originals with their 1017m pictures. All 124 image links resolve. The studio views omit the cab mounts. The night pictures use emission on the actual lit faces to illustrate which parts light up. They do not measure brightness. Parked wipers cross some words from 1.73 m. The 2.98 m view shows the complete names. I kept 1017m's mounting positions.
+
+**Guide text for 1017j**
+
+In **Full** detail, open **Inside the cab**. Choose **Lived in** to start with a selection or **Nothing** to choose everything yourself. Under **Add accessories**, choose from 53 things. Set **Colour** for the trim. Change the truck's wear separately to show use. Under **Windscreen name plates**, choose **Lettering** and **Plate** separately. Try **Script** on wood, **Serif** on engraved metal or **Narrow** in neon. Longer names shrink to fit. Turn on the position lamps for the neon and backlit boards. Typed names stay in the project and can appear in its pictures.
+
+**For the lead**
+
+1017l is separate from the specified base. I checked its swatches in isolation. All eleven optional cloth, leather and wood keys exist and were selected when available. The branch pictures use 1017m's fallback finishes. Resolve the different definitions of `cab_felt` and `cab_walnut` in the two looks files when joining them, then check the finishes and the mounts with the other cab parts. The separate material and pattern controls belong to the later interior work.
+
+One final `[full run]` push. Git transport is available here, the Actions API is unavailable. The remote verdict is unverified. In particular, see 1017j point 8 on main for 1017m's prior lower-detail comparison and suite 79 timeout. I have not queued or merged anything.
+
+The assignment says GPT-6.3 Astra · High. The runtime identifies itself as Codex on GPT-6 and exposes no more precise model label or effort setting. High was appropriate for the geometry, the private lettering and the loaded cab checks.

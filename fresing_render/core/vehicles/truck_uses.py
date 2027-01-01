@@ -19,7 +19,7 @@ from typing import Optional
 from . import spec as SP
 from .spec import draw, entry, pick
 
-VERSION = 5                             # 5: current driveline and short frames for low rear equipment (1019c)
+VERSION = 6                             # 6: one finish throughout a Full cab
                                         # 2: ready-mixed concrete (0894b) · 3: tanks, cleaning, waste, feed (0894e) · 4: recovery, road works, work at height (0894f)
 PLACES = {"motorway": "Motorway", "town": "Town", "industry": "Industrial estate", "port": "Port road", "quay": "Quay", "site": "Building site",
           "wind": "Wind farm site", "farm": "Farm road"}
@@ -373,6 +373,11 @@ def random_truck(seed: int, hold: Optional[dict] = None, designs: Optional[tuple
         n = pick(s, "way", [(n, w.weight) for n, w in enumerate(u.ways) if (i, n) in ways])
         got = _throw(s, k, u, u.ways[n], H, ok)
         if got is not None:
+            # One independent draw. It must not move any earlier choice or redraw
+            # the cab when the user asks for fresh paint on the same truck.
+            if H.version >= 6 and got["kind"] == "truck":
+                finishes = H.among("cab_set", {"work": 6, "comfort": 3, "show": 1})
+                got["cab_set"] = pick(seed, "cab set", list(finishes.items()))
             return _dress(seed, got, u, H)
     raise ValueError("No vehicle fits what is held")
 

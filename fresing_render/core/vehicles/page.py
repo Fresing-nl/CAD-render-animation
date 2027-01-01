@@ -191,6 +191,9 @@ def _kept(new: dict, sp: dict, locks) -> dict:
     if "dirt" in locks:
         new["dirt"] = sp["dirt"]
     new = _as_fine(new, sp)
+    if new.get("cab_plates"):                                         # even when the plate is locked, a random vehicle gets an invented name
+        from . import cab_things
+        new = cab_things.without_names(new)
     return settled(new)[0]
 
 
@@ -621,6 +624,9 @@ class Page:
             if back is not None:
                 new, said = back[0], [*back[1], *(w for w in said if not w.startswith("The trailer went"))]
         new, more = settled(new)
+        if choices.keys() == {"quality"} and new["kind"] == "truck":
+            # Opening the Full controls must not turn unseen defaults into saved choices.
+            new = {k: v for k, v in new.items() if k in self.sp or not spec.quiet(k, v)}
         if new.get("quality", "") is None:                               # (back to automatic: as if it was never said)
             new = {k: v for k, v in new.items() if k != "quality"}
         if "paint" in choices and combo.runs_on(self.sp):                # (it has a paint of its own from now on)
