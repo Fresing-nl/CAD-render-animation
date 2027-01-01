@@ -80,3 +80,31 @@ No. | Country | Detail
 [44](https://commons.wikimedia.org/wiki/File:Blackwater_Falls_2021a.jpg) | USA | layered edge
 [45](https://commons.wikimedia.org/wiki/File:Lower_Tahquamenon_Falls_%2827725012430%29.jpg) | USA | reflection
 [46](https://commons.wikimedia.org/wiki/File:Lower_Tahquamenon_Falls.jpg) | USA | islands
+
+## Moor water in numbers
+
+Median sRGB in an 11 × 11 patch centred at x,y after sizing each source to 300 × 200. No photo gives calibrated depth, bed or light. Use these as colour checks by appearance only. Foam and sky are separate from the bed.
+
+Photo | x,y | RGB | What shows
+---|---|---|---
+30 | 97,88 | 211 156 66 | sunlit sand
+30 | 115,142 | 186 111 71 | orange stones
+30 | 276,95 | 21 30 36 | dark pool
+31 | 88,164 | 56 60 73 | reflected bank
+32 | 204,74 | 138 112 70 | thin amber sheet
+33 | 58,120 | 185 168 128 | froth over amber water
+34 | 145,164 | 180 183 188 | foam raft
+37 | 87,178 | 36 48 85 | blue reflection
+40 | 110,184 | 83 74 74 | shallow dark bed
+41 | 176,168 | 77 118 178 | sky
+43 | 59,94 | 185 174 151 | light churn
+44 | 114,106 | 176 157 131 | deeper churn
+
+The model over pale sand (linear 0.68, 0.54, 0.33) with 3% sky (0.6, 0.8, 1, guess), straight down before film tone mapping, in sRGB:
+
+Depth | Old | New
+---|---|---
+20 cm | 197 173 74 | 152 79 49
+1 m | 140 107 49 | 49 43 49
+
+The darkest pool still depends on what is reflected. The new shallow colour is darker than the lit stones in 30. The peat absorption at 440 nm (40 per metre) and screen limit (green loss up to 2.85 times red) are fits for the drawing. The 1 m bed now returns under 2% in every channel. The other eighteen kinds use the same path through water to the bed and back, with their own mixtures.

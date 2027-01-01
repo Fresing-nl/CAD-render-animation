@@ -180,3 +180,17 @@ def test_words():
     w = K.words(K.pick("PEAT", 1.2, K.Cover(leaves=0.3)))
     assert "Peat water" in w and "1.2 m" in w and "leaves" in w and "guess" not in w
     assert K.words(None) and math.isfinite(K.coldest(52.0, 0.0))
+
+
+def test_moor_brook_over_pale_sand():
+    # Bed return, excluding reflected sky. The same optics feed the field texture.
+    o = K.pick("PEAT").optics()
+    red, green, blue = K.left(o, .2)
+    assert .35 < red < .6 and .04 < green < red*.4 and blue < .01
+    assert K.left(o, 1.).max() < .02
+    for kind in K.ORDER:
+        value = K.pick(kind)
+        deep, down, up, _ = K.many([value.stuff().values()])
+        for depth in (.2, 1.):
+            np.testing.assert_allclose(np.exp(-(down+up)*depth)[0],
+                                       K.left(value.optics(), depth), atol=.006)
