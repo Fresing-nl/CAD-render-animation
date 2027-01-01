@@ -1095,11 +1095,15 @@ def waiting(run: str = "") -> list:
             and run in ("", S["cards"][c]["run"])]
 
 
-def accept_all(scene, run: str) -> str:
+def accept_all(scene, run: str, *, street="", world="") -> str:
     """The run's waiting cards one after the other, an undo step each; it stops at the first one that is in doubt.
     Returns what happened in one line."""
     n = 0
     for card in waiting(run):
+        if world and card.get("world") != world:
+            continue
+        if card.get("measured") or street and card.get("streets") != {street}:
+            continue
         bad = [c for c in card["checks"] if c["level"] == C.PROBLEM]
         if bad and n:
             S["open"] = card["id"]

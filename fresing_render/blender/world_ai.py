@@ -215,10 +215,17 @@ def call(session, name, args):
     run.run = replace(session.run, level=H.STOPS_IN_DOUBT) if scene.fresing.world_stop_doubt else session.run
     run.book, run.layer, run.unresolved = book, layer, notes
     run.ai_level, run.client_view, run.country = session.ai_level, session.client_view, made["country"]
+    from . import world_handoff as hand
+    st = hand.page(scene, d)
+    if getattr(run, "picture_book", None) != (d["id"], d["book"]):
+        run.picture_book, run.seen = (d["id"], d["book"]), {}
+    run.guard = lambda row: hand.problem(book, row, run.seen if level == session.ai_level == H.PICTURES else {}, st["never"])
     run.written = SimpleNamespace(reasons={int(k): v for k, v in d["waits"].items()})
     def look(*args):
         from . import world_ai_look
-        return world_ai_look.picture(scene, book, *args)
+        shot = world_ai_look.picture(scene, book, *args)
+        hand.observe(run.seen, args, shot)
+        return shot
     run.look = look
     run.check = lambda: world_check.check(_live(scene, book))
     try:
@@ -228,7 +235,7 @@ def call(session, name, args):
         return result
     finally:
         run.log.clear()
-        run.look = run.check = None
+        run.guard = run.look = run.check = None
 
 
 def _wait(row):
@@ -247,7 +254,8 @@ def _wait(row):
 def prepare(scene, card):
     """Annotate a Review card before the run level decides whether to wait."""
     d = MP.made(scene)["world"]
-    card["world"] = d["id"]
+    book = WE.Book.from_text(d["book"])
+    card.update(world=d["id"], measured=False, cost=0, streets=set())
     card["marks"] = []
     card["doubt"] = ""
     waits = False
@@ -264,6 +272,15 @@ def prepare(scene, card):
             if r is None:
                 raise H.Refused("This row is no longer in the place.")
             rec["before"] = WE.value_words(r.field, r.was) if r.was is not None else "not set"
+            card["cost"] += WT.cost(book, r)
+            piece = book.piece(r.piece)
+            card["streets"].add((piece.name if piece.kind == "street" else piece.street) if piece else "")
+            if piece and "numbers" not in v:
+                key = "style" if r.field == "fence" else r.field
+                if piece.sources.get(key) in WE.KNOWN or (
+                        key == "storeys" and piece.sources.get("eaves") in WE.KNOWN):
+                    card["measured"] = True
+                    rec["p"]["title"] = "Map value · " + rec["p"]["title"]
             if r.by == "hand" or r.base and r.base[-1] in WE.KNOWN:
                 card["doubt"] = "Check the existing value before replacing it"
             if r.field == "put":
@@ -280,6 +297,8 @@ def prepare(scene, card):
     card["title"] = card["records"][0]["p"]["title"]
     if waits:
         card["doubt"] = "Waits in the layer. The app cannot show this choice exactly yet."
+    if card["measured"]:
+        card["doubt"] = "Replaces a map value. Accept this card separately." + (" " + card["doubt"] if waits else "")
     if card["doubt"]:
         card["notes"] = [card["doubt"]]
 
@@ -288,12 +307,17 @@ def open_file(scene, source):
     from . import workspaces
     if workspaces.locked(scene) or not available(scene) or MP.busy():
         raise H.Refused("Use an unlocked, finished place to open changes.")
-    book, layer, notes = _read(scene, MP.made(scene))
+    from . import world_handoff as hand
+    made = MP.made(scene)
+    book, layer, notes = _read(scene, made)
     data = WE.read_file(source, book)
+    if len(data.rows) + len(data.aside) > LIMITS.changes:
+        raise H.Refused(f"Open at most {LIMITS.changes} proposed changes at a time.")
+    hand.screen_answer(scene, made["world"], book, data)
     run = H.Run(data.run.get("ask") or "Changes from a .frworld list", helper="app:workbench")
     if notes:
         raise H.Refused(notes[0][1] + ". Review your changes at Make the place first.")
-    if len(data.rows) > LIMITS.changes:
+    if sum(WT.cost(book, r) for r in data.rows) > LIMITS.changes:
         raise H.Refused(f"Open at most {LIMITS.changes} proposed changes at a time.")
     rows = layer.add(data.rows, run.id)
     laid = WE.lay(book, layer, unresolved=notes)
@@ -487,6 +511,10 @@ def _plan(scene, card, back):
                 raise P.No("These changes have changed since this card was proposed. Look again before taking them back.")
         numbers = WT.accept(layer, props, card["run"], {k: run[k] for k in ("ask", "helper", "level")})
         rows = [layer.row(no) for no in numbers]
+        for row in rows:
+            piece = book.piece(row.piece)
+            if not row.off and piece and WE._now(piece.values, row) != row.was:
+                raise P.No(f"{row.piece} changed after this card was made. Look again first.")
     if not rows:
         raise P.No("Those changes are no longer in the place.")
     laid = WE.lay(book, layer, unresolved=notes)
@@ -552,7 +580,14 @@ def _change(scene, card=None, back=None):
 
 
 def accept(scene, card, by_itself):
-    from . import ops_panels, review_marks
+    from . import ops_panels, review_marks, world_handoff
+    if by_itself and card.get("measured"):
+        raise P.No("Accept this map value separately.")
+    if not available(scene):
+        raise P.No("Make the place first.")
+    st = world_handoff.page(scene, MP.made(scene)["world"])
+    if any(n in st["never"] for n, *_ in card["marks"]) and "withdraw" not in card:
+        raise P.No("You chose Never here for this piece.")
     try:
         waits, rows = _change(scene, card)
     except (ValueError, RuntimeError, H.Refused) as exc:
