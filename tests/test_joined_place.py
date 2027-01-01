@@ -1,6 +1,6 @@
 """1035z – the same invented map with and without the new passes."""
 
-SECS = 117      # until a run has recorded it (task 1022)
+SECS = 70      # until a run has recorded it (task 1022)
 import sys
 import numpy as np
 from pathlib import Path
@@ -256,3 +256,26 @@ def test_saved_crossings_without_seams_refill_their_original_meshes():
     assert "road" not in extra_pieces.shape(t, mouth).looks
     assert "felt" not in extra_pieces.shape(t, bridge).looks
     assert [len(extra_pieces.shape(t, st).co) for st in (bridge, mouth, quay)] == [1088, 1420, 2026]
+
+
+def test_make_grows_the_branches_once_per_variant(monkeypatch):
+    import bpy
+    from dataclasses import replace
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from fresing_render.blender import make_place, maker_scatter as ms
+    from fresing_render.core import plant_shapes
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    monkeypatch.setitem(ms.S.KINDS, "bush", replace(ms.S.KINDS["bush"], variants=2))
+    monkeypatch.setattr(ms, "_BUFS", {})
+    monkeypatch.setattr(plant_shapes, "_LAST", {})
+    tie = Mock(wraps=plant_shapes._tie)
+    monkeypatch.setattr(plant_shapes, "_tie", tie)
+    sc = SimpleNamespace(mix_of=lambda layer: None)
+    scene = bpy.context.scene
+    list(make_place._shapes(scene, ms, SimpleNamespace(kind="bush"), sc, "Plants", SimpleNamespace(now=0)))
+    assert tie.call_count == 2
+    for lod in ms.LODS:
+        group = bpy.data.collections[ms._source_name("bush", lod)]
+        assert [o.data[ms.SHAPE_KEY] for o in group.objects] == [f"bush:{lod}:0", f"bush:{lod}:1"]

@@ -456,13 +456,13 @@ def _put(scene, j: Job):
         ctx = ML.WL.Context(ws)
         age = ws.weather if ws.weather in ML.AGE else "used"
         with bpy.context.temp_override(scene=tmp), MW.looks_kept(tmp):
-            for kind in MW.W.KIND_IDS:                       # (a look is 30 … 60 ms of nodes: one a step)
-                MW._kept_look(kind, "")
-                yield W4, clock.now
             hidden = rd.details.hidden_parts() if rd.details else set()
-            for name, part in rd.parts.items():
-                if name.split()[-1] in hidden:
-                    continue
+            shells = [(name, part) for name, part in rd.parts.items() if name.split()[-1] not in hidden]
+            if shells:                                      # a place with only detailed homes needs no shell materials
+                for kind in MW.W.KIND_IDS:
+                    MW._kept_look(kind, "")
+                    yield W4, clock.now
+            for name, part in shells:
                 ob = MW._new_object(hc, name, part)
                 ML.apply(ob, name, part, ctx, age)
                 yield W4, clock.up("parts")
@@ -496,15 +496,20 @@ def _shapes(scene, MS, ly, sc, words, clock):
         return
     mix = sc.mix_of(ly)
     if mix is None:
+        root = MS._sources_root(scene)
+        groups = {}
         for lod in MS.LODS:
-            root = MS._sources_root(scene)
             name = MS._source_name(ly.kind, lod)
             col = next((c for c in root.children if c.name.rsplit(".", 1)[0] == name), None)
             if col is None:
                 col = bpy.data.collections.new(name)
                 root.children.link(col)
             have = {str(ob.data.get(MS.SHAPE_KEY, "")) for ob in col.objects if ob.data is not None}
-            for v in range(MS.S.KINDS[ly.kind].variants):
+            groups[lod] = col, have
+        # plant_shapes keeps the last crown. Finish all its versions before
+        # growing the next variant, preserving variant order in each group.
+        for v in range(MS.S.KINDS[ly.kind].variants):
+            for lod, (col, have) in groups.items():
                 key = f"{ly.kind}:{lod}:{v}"
                 if key not in have:
                     col.objects.link(MS._new_shape(f"FR {ly.kind} {lod.lower()} {v:02d}", ly.kind, v, lod, key))
