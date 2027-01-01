@@ -41,3 +41,15 @@ The foot of the fall throws water back up. The smaller drops travel furthest and
 | ![Slide](slide.jpg) | ![Strands](strands.jpg) |
 | ![Broad block](block.jpg) | ![Plunge into a hollow pool](plunge.jpg) |
 | Broad block | Narrow plunge |
+
+| Fork | Wide curtain |
+|---|---|
+| ![Split round a spine of rock](fork.jpg) | ![The view across the pool](curtain.jpg) |
+
+## Morning · narrow veil
+
+The tall fall shows a remaining weak point. The change from broken stone to the hillside still stands out.
+
+| First round | This round |
+|---|---|
+| ![Old veil](../../1035_page/h/veil.jpg) | ![Veil in morning sun](veil-morning.jpg) |

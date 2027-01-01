@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**23:25 UTC** · All ten fall shapes are on the page. I’m checking the views along the banks and the timing.
+![Split fall](../../1043_page/a/fork.jpg) ![Morning veil](../../1043_page/a/veil-morning.jpg)
+
 **23:23 UTC** · The weather and tree tests passed. The same tree now has separate wet and dry leaves where spray reaches the bank.
 ![Block](../../1043_page/a/block.jpg) ![Plunge](../../1043_page/a/plunge.jpg)
 
