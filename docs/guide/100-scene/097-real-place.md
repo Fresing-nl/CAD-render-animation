@@ -39,6 +39,11 @@ If you drew railway tracks before making the place, the tracks settle into the n
 and blends into the ground at the sides. On a two-lane motorway a dashed line separates the lanes. A single-lane
 slip road has only edge lines.
 
+Where the map leaves a choice, drives follow local examples. Look for brick paving in the Netherlands,
+two strips with grass between in Denmark and a broad asphalt drive in the US. A gate, covered parking,
+a letter box, lamps, bins, bike stands and a small planting bed need free space beside the approach.
+A block of flats shares its entrance. Keep the delivery side of a shop clear.
+
 Look near gates and entrances for worn approaches, and along ditches for a damp bank. People can cut the bend of a path.
 A bench, stop or swing marked on the map can leave a bare patch even where the app has no model for the object yet.
 These signs of use are estimates. The ground under a building or gate follows it when you move it. Marks from the

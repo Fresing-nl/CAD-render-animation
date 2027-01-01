@@ -650,6 +650,8 @@ class _Site:
         elif self.kind == "farm":
             options = ["gate", "letterbox", "lamp"]
         for item in options:
+            if self.detail == "far" and item not in ("carport", "gate"):
+                continue
             if self.edit(item).get("delete"):
                 continue
             if item == "carport":
@@ -814,7 +816,7 @@ class _Mesh:
     def tube(self, line, radius, mat):
         # Centreline in a vertical plane. Ring normals follow each bend.
         axis = 0 if line[0][0] != line[-1][0] else 1
-        n = 12 if self.near else 6
+        n = 12 if self.near else 5
         last = None
         for i, p in enumerate(line):
             a, b = line[max(0, i - 1)], line[min(len(line) - 1, i + 1)]
@@ -827,11 +829,13 @@ class _Mesh:
                 q[axis] -= delta * math.sin(t)
                 q[1 - axis] += radius * math.sin(angle)
                 q[2] += delta * math.cos(t)
-                ring.append(q)
+                ring.append(len(self.v))
+                self.v.append((*self.site.world(*q[:2]), self.site.height(q[1])+q[2]))
             if last:
                 for j in range(n):
                     pts = [last[j - 1], last[j], ring[j], ring[j - 1]]
-                    self.face(pts if axis else pts[::-1], mat)
+                    self.f.append(tuple(pts if axis else pts[::-1]))
+                    self.m.append(mat)
             last = ring
 
     def pave(self, shape, finish, rng):
@@ -907,6 +911,18 @@ class _Mesh:
         w, h = c - a, d - b
 
         def slab(i, j, width, depth, z, finish, base=None):
+            if base is not None and kind in ("letterbox", "carport", "bike", "bins", "lamp"):
+                # The fitted rectangle encloses every component. Eight shared
+                # vertices also give the underside of an overhead panel.
+                offset = len(self.v)
+                for level in (base, z):
+                    for xx, yy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                        u, v = i+xx*width/2, j+yy*depth/2
+                        self.v.append((*self.site.world(u, v), self.site.height(v)+level))
+                for face in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+                    self.f.append(tuple(offset+k for k in face))
+                    self.m.append(finish)
+                return
             self.cap(_rect(i, j, width, depth) ^ shape, finish, z, base)
 
         if kind in ("drain", "cellar") and not self.near:
@@ -987,11 +1003,11 @@ class _Mesh:
         elif kind == "bike":
             for xx in (x - 0.94, x, x + 0.94):
                 pts = [(xx, y - 0.39, 0)]
-                for j in range(7):
+                for j in range(0, 7, 1 if self.near else 3):
                     t = math.pi * j / 12
                     pts.append((xx, y - 0.27 - 0.12 * math.cos(t), 0.67 + 0.12 * math.sin(t)))
                 self.tube(pts + [(xx, 2 * y - yy, z) for _, yy, z in pts[::-1]], 0.025, mat)
-                for yy in (y - 0.39, y + 0.39):
+                for yy in ((y - 0.39, y + 0.39) if self.near else ()):
                     slab(xx, yy, 0.13, 0.13, 0.024, mat, 0)
         elif kind == "bins":
             self.cap(shape, "concrete", 0.03, 0)

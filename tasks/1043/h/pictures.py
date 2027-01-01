@@ -19,6 +19,8 @@ def finish(scene, key, light="noon", width=840):
     s = scene.fresing
     s.live_update = False
     s.background = "SKY"
+    if key.endswith("town"):
+        s.floor = "NONE"
     s.light_rotation = 148
     s.sky_weather = "OVERCAST" if light == "grey" else "SUN"
     s.sun_elevation = 18 if light == "morning" else 45
