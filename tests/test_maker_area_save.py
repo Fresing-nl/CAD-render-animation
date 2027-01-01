@@ -77,3 +77,18 @@ def test_the_pages_draw_in_every_state():
     mk.area_busy = 80
     assert OA.fixed() == {"busy": 80} and OA.held_words() == "all as they come", "the slider is no wish"
     assert all(__import__("os").path.isfile(UA.picture_file(k)) for k in G.KINDS)
+
+
+def test_outdoor_draws_the_three_steps_in_order(monkeypatch):
+    from fresing_render.blender import maker_terrain
+    from test_blender import FakeLayout
+
+    sc = fresh(step=None)
+    maker_terrain.make(sc, 100, 100, 2.0)
+    labels = []
+    monkeypatch.setattr(FakeLayout, "label", lambda self, text="", **kw: labels.append(text))
+    expected = ["10  Railway tracks", "11  Bumps and ruts", "12  Surfaces, quays, fences"]
+    for more in (False, True):
+        labels.clear()
+        _draw(sc, more)
+        assert [label for label in labels if label in expected] == expected
