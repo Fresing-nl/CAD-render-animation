@@ -12,7 +12,7 @@ def make(v):
     red = min(2.0, H * .1)
     out = [upright(lying("PIECE FOOT", "load_steel", [(R, .1), (R, red), (R - t, red), (R - t, .1)], 88)),
            upright(lying("PIECE", "load_yellow", [(R, red), (R, H), (R - t, H), (R - t, red)], 88)),
-           upright(lying("PIECE FLANGE", "tread", [(R + .02, H), (R + .02, H + .14), (R - .3, H + .14), (R - .3, H)], 88)),
+           upright(lying("PIECE FLANGE", "support_tread", [(R + .02, H), (R + .02, H + .14), (R - .3, H + .14), (R - .3, H)], 88)),
            upright(lying("TRANSPORT RING", "load_steel", [(R + .22, 0), (R + .22, .1), (R - .42, .1), (R - .42, 0)], 88))]
     if near():
         for k in range(24):                                           # knees between its wall and the ring it stands on

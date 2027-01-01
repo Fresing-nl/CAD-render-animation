@@ -552,6 +552,7 @@
 "machines.cylinder",
 "machines.digging_chain",
 "machines.loops",
+"machines.loose_supports",
 "machines.mechanism",
 "machines.platform",
 "machines.platform_still",
@@ -951,6 +952,7 @@
 "machines.digging_chain",
 "machines.hoses",
 "machines.loops",
+"machines.loose_supports",
 "machines.mechanism",
 "machines.platform",
 "machines.platform_still",
@@ -5177,6 +5179,54 @@
 "short": "Carry my model"
 },
 {
+"id": "machines.supports_by_hand",
+"title": "Supports under a load by hand: moved with their height, sizes, materials, tonnes on each",
+"family": "machines",
+"panel": "FRESING_PT_vehicle_supports",
+"fold": "",
+"button": "fresing.supports_move",
+"text": "",
+"prop": "",
+"guide": "supports-by-hand",
+"tour": [
+"carry_by_hand"
+],
+"pccheck": [
+"motion.carry_model"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Supports by hand"
+},
+{
+"id": "machines.loose_supports",
+"title": "Fit loose timber, mats and steel supports under a model and estimate pressure",
+"family": "machines",
+"panel": "FRESING_PT_vehicle_supports",
+"fold": "",
+"button": "fresing.dunnage",
+"text": "",
+"prop": "",
+"guide": "loose-supports",
+"tour": [
+"loose_supports"
+],
+"pccheck": [
+"motion.loose_supports"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Supports only"
+},
+{
 "id": "machines.big_ships",
 "title": "Big ships: sink and take a load that floats in, let trucks drive aboard, stand up on their legs",
 "family": "machines",
@@ -5205,30 +5255,6 @@
 ],
 "headline": false,
 "short": "Big ships"
-},
-{
-"id": "machines.supports_by_hand",
-"title": "Supports under a load by hand: moved with their height, sizes, materials, tonnes on each",
-"family": "machines",
-"panel": "FRESING_PT_vehicle_supports",
-"fold": "",
-"button": "fresing.supports_move",
-"text": "",
-"prop": "",
-"guide": "supports-by-hand",
-"tour": [
-"carry_by_hand"
-],
-"pccheck": [
-"motion.carry_model"
-],
-"lesson": "",
-"since": "next",
-"changed": "",
-"workspaces": [],
-"manual_estimate": [],
-"headline": false,
-"short": "Supports by hand"
 },
 {
 "id": "offshore.cables",

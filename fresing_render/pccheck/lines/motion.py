@@ -4324,3 +4324,17 @@ def motion_cable_run(ctx):
     bpy.context.view_layer.update()
     return (f"{w.run.length:.0f} m of line, {r['pieces']} pieces of film, {info['frames']} pictures; pit {r['pit']:.1f} m deep with "
             f"{r['ends']} cable ends, {r['turf']} pieces of torn grass")
+
+
+@line("motion.loose_supports", "A pipe on two loose timber seats", "next",
+      what="Fit two beams to a four metre pipe without a transporter. Check the width and the weight on each.", order=722)
+def motion_loose_supports(ctx):
+    import bpy
+    from ...blender import dunnage
+    bpy.ops.wm.read_homefile(use_empty=True)
+    seats = dunnage.example(bpy.context.scene)
+    bpy.context.view_layer.update()
+    for seat in seats:
+        _check(abs(seat.dimensions.y - 4.4) < .06, f"The timber is {seat.dimensions.y:.2f} m long")
+        _check("30 t on" in seat[dunnage.NOTE], seat[dunnage.NOTE])
+    return seats[0][dunnage.NOTE]

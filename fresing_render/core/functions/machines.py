@@ -116,15 +116,19 @@ fn(id="machines.transporters", order=1041, short="Transporters", task_ws=('anima
    panel="FRESING_PT_transporters", button="fresing.transporter_add", guide="heavy-transporters",
    tour=("transporter_corner", "transporter_barge", "transporter_long"), pccheck=("motion.transporters",), since="0.2.703",
    changed="0.2.710")     # task 0889c
-fn(id="machines.carry_model", order=1042, short="Carry my model", task_ws=('animator', 'builder'),
+fn(id="machines.carry_model", order=1041.2, short="Carry my model", task_ws=('animator', 'builder'),
    title="Your model on a heavy transporter: beams, stools, saddles and chains by themselves", family="machines",
    panel="FRESING_PT_vehicle_supports", button="fresing.supports_carry", guide="carry-my-model",
    tour=("carry_ship_section", "carry_and_leave"), pccheck=("motion.carry_model",), since="next",     # task 0889d
    manual_estimate=("use", 5400, "model the beams and stools to the load's underside, draw the chains, hang all of it on the transporter"))
-fn(id="machines.supports_by_hand", order=1043, short="Supports by hand", task_ws=('animator', 'builder'),
+fn(id="machines.supports_by_hand", order=1041.4, short="Supports by hand", task_ws=('animator', 'builder'),
    title="Supports under a load by hand: moved with their height, sizes, materials, tonnes on each", family="machines",
    panel="FRESING_PT_vehicle_supports", button="fresing.supports_move", guide="supports-by-hand",
    tour=("carry_by_hand",), pccheck=("motion.carry_model",), since="next")     # task 0889d, round 2
+fn(id="machines.loose_supports", order=1041.6, short="Supports only", task_ws=('animator', 'builder'),
+   title="Fit loose timber, mats and steel supports under a model and estimate pressure", family="machines",
+   panel="FRESING_PT_vehicle_supports", button="fresing.dunnage", guide="loose-supports",
+   tour=("loose_supports",), pccheck=("motion.loose_supports",), since="next")
 fn(id="machines.big_ships", order=1042, short="Big ships", task_ws=('animator', 'builder'),
    title="Big ships: sink and take a load that floats in, let trucks drive aboard, stand up on their legs", family="machines",
    panel="FRESING_PT_big_ships", button="fresing.big_ship_add", guide="big-ships", tour=("ship_float_on", "ship_roll_on", "ship_legs"),

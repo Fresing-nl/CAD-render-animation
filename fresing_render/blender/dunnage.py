@@ -14,26 +14,27 @@ LOAD, CHOICE, NOTE = "fr_dunnage_load", "fr_dunnage", "fr_dunnage_note"
 FIELDS = "kind length width height radius soft handles wear along across up turn tonnes contact".split()
 
 
-def finish(mesh, worn=False):
+def finish(mesh, worn=False, crib=False):
     """Own copies so wear and cut faces never change a vehicle's materials."""
     for i, original in enumerate(mesh.materials):
         key = original.name.removeprefix("FR vehicle ")
         if original.name.startswith("Loose "):
             continue
-        name = "Loose " + ("used " if worn else "") + key
+        across = crib and key.endswith("_pale")
+        name = "Loose " + ("cross " if across else "") + ("used " if worn else "") + key
         mat = bpy.data.materials.get(name)
         if mat is None:
             mat = original.copy()
             mat.name = name
             if key.startswith("timber"):
-                grain(mat)
+                grain(mat, across)
             if worn:
                 condition.wire(mat, {}, key.startswith("support_"))
         mesh.materials[i] = mat
     return mesh
 
 
-def grain(mat):
+def grain(mat, across):
     """Sawn faces and annual rings in object metres. Bark-free timber runs along Y."""
     tree = mat.node_tree
     new, link = tree.nodes.new, tree.links.new
@@ -45,13 +46,13 @@ def grain(mat):
     offset = {"timber_pale": -0.42, "timber_new_pale": -0.21, "timber_dark": -0.20}.get(mat.name.split()[-1], -0.076)
     shift.inputs[1].default_value = (0.06, 0, offset)
     wave = new("ShaderNodeTexWave")
-    wave.wave_type, wave.rings_direction, wave.wave_profile = "RINGS", "Y", "SAW"
+    wave.wave_type, wave.rings_direction, wave.wave_profile = "RINGS", "X" if across else "Y", "SAW"
     for k, v in (("Scale", 23.0), ("Distortion", 6.0), ("Detail Scale", 0.55), ("Detail", 4.0)):
         wave.inputs[k].default_value = v
     link(shift.outputs[0], wave.inputs["Vector"])
     stretch = new("ShaderNodeVectorMath")
     stretch.operation = "MULTIPLY"
-    stretch.inputs[1].default_value = (1, 0.055, 1)
+    stretch.inputs[1].default_value = (0.055, 1, 1) if across else (1, 0.055, 1)
     link(coords, stretch.inputs[0])
     fine = new("ShaderNodeTexNoise")
     fine.inputs["Scale"].default_value = 175.0
@@ -92,7 +93,7 @@ def fit(scene, root, items, tonnes, lift=False):
         z = low - p.bearing + q["up"]
         title = D.TITLES[p.kind]
         worn = q["wear"] != "NEW"
-        mesh = finish(SU._mesh("loose " + repr((p, worn)), lambda: D.draw(p), title), worn)
+        mesh = finish(SU._mesh("loose " + repr((p, worn)), lambda: D.draw(p), title), worn, p.kind == "crib")
         rows.append((ob, q, p, mesh, (x, y, z), area if abs(q["up"]) < 0.001 else 0))
     if lift:
         if SU.build.held_on(root) or root.parent or root.constraints:
@@ -349,3 +350,12 @@ def watch(start):
         bpy.app.timers.unregister(refresh)
     _watched.clear()
     _pending.clear()
+
+
+def example(scene):
+    """The same loose pipe and seats for the tour and PC check."""
+    root = SU.add_load(scene, "monopile", (0, 170, 0), long=30, foot=4, top=4)
+    bpy.context.view_layer.update()
+    choice = dict(kind="round", length=0, width=.6, height=.6, radius=0, handles=False, soft=False, wear="NEW",
+                  contact=0, across=0, up=0, turn=0)
+    return fit(scene, root, [(None, dict(choice, along=x)) for x in (-.28,.28)], 60., lift=True)

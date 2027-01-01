@@ -1062,5 +1062,6 @@
  ["put my machine on a transporter with stools and chains", ["carry-my-model"]],
  ["how many tonnes on each line of the transporter under my machine", ["carry-my-model"]],
  ["change the material of a stool under the load", ["supports-by-hand"]],
+ ["put a pipe on notched timber without a transporter", ["loose-supports"]],
  ["move a support and its height follows", ["supports-by-hand"]]
 ]

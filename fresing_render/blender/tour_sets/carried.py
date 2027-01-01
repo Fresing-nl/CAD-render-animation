@@ -11,15 +11,17 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 FILM = "Transformer left on stands"
 
 
-@tour_set("carried", "Your model on a heavy transporter", added="next", order=272)
+@tour_set("carried", "Your model on a heavy transporter", added="next", order=271.5)
 def build_carried(b: Build):
     from .. import vehicle_supports_example as X
     a, _top = X.left_behind(b.scene, 0.0)
     a.name = FILM
     X.section(b.scene, 60.0)
     X.by_hand(b.scene, 110.0)
+    from .. import dunnage
+    dunnage.example(b.scene)
     _update()
-    for sid, name, look, at in (("carry_by_hand", "Changed by hand view", (-2, 110, 2.6), (-16, 96, 4.2)), ("carry_ship_section", "Section on stools view", (0, 60, 3.6), (19, 38, 4.5)), ("carry_and_leave", "Left on stands view", (13, 0, 1), (36, -28, 12))):
+    for sid, name, look, at in (("loose_supports", "Pipe on timber", (8.4, 170, 1.2), (13, 164, 2.8)), ("carry_by_hand", "Changed by hand view", (-2, 110, 2.6), (-16, 96, 4.2)), ("carry_ship_section", "Section on stools view", (0, 60, 3.6), (19, 38, 4.5)), ("carry_and_leave", "Left on stands view", (13, 0, 1), (36, -28, 12))):
         cam = _camera(b, "ISO", name, lens=36.0)
         cam.matrix_world = X.view(look, at)
         shot = _shot(b, f"@{sid}")
@@ -71,7 +73,7 @@ def check_left(scene):
 stop("carry_ship_section", MOTION, "carried", "A ship section on stools",
      "A made-up ship section stands on a heavy transporter of two trains: blue beams across, stools of steel and timber that end right under the hull, chains with red "
      "tensioners. The panel says what each line carries and shows the centre of gravity from above. Click a stool, press G and move the mouse: its height follows the hull.",
-     where=places.where("FRESING_PT_vehicle_supports"), shot="@carry_ship_section", since="next", check=check_section, order=688)
+     where=places.where("FRESING_PT_vehicle_supports"), shot="@carry_ship_section", since="next", check=check_section, order=688.2)
 stop("carry_by_hand", MOTION, "carried", "Supports changed by hand",
      "A made-up separator. The app proposed beams, stools and a saddle; then one beam was moved with its stools, one made longer, a stack of timber blocks added and the "
      "saddle changed to a yellow steel cradle. The list in the panel marks them (yours) and says how many tonnes stand on each. 'Automatic again' brings the app's proposal back.",
@@ -79,4 +81,15 @@ stop("carry_by_hand", MOTION, "carried", "Supports changed by hand",
 stop("carry_and_leave", MOTION, "carried", "Taken away and left on stands",
      "Press Build & play. The transporter takes the transformer 25 m ahead, lowers its bed until the beams lie on the stands, the chains go off, and it drives out ahead. "
      "The transformer stays.",
-     where=places.where("FRESING_PT_vehicle_supports"), animation=FILM, play=True, since="next", check=check_left, auto="clip", order=689)
+     where=places.where("FRESING_PT_vehicle_supports"), animation=FILM, play=True, since="next", check=check_left, auto="clip", order=688.9)
+
+def check_loose(scene):
+    from .. import dunnage
+    seats = [o for o in scene.objects if dunnage.CHOICE in o]
+    _check(len(seats) == 2 and all("30 t on" in o[dunnage.NOTE] for o in seats), "The two timber seats must share 60 t")
+    return seats[0][dunnage.NOTE]
+
+
+stop("loose_supports", MOTION, "carried", "A pipe on notched timber",
+     "Two timber beams fit the curve of a pipe without a transporter. Select a beam to see its estimated pressure. Try Edit to change the notch to a V.",
+     where=places.where("FRESING_PT_vehicle_supports"), shot="@loose_supports", since="next", check=check_loose, order=688.7)

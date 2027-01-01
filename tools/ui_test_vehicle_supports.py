@@ -13,6 +13,7 @@ An invented ship section; every button pressed as in the panel, the mouse and th
 """
 
 META = {
+    "secs": 320,  # upper bound, 0889d run 52299940206, entire r52 step
     "key": "vehiclesupports",
     "checks": 13,
     "run": "app",

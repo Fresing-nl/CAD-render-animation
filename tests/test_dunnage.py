@@ -1,6 +1,6 @@
 """Loose supports, in metres and tonnes."""
 
-SECS = 68  # until a run has recorded it (task 1022)
+SECS = 43  # until a run has recorded it (task 1022)
 import math
 
 import numpy as np
@@ -82,3 +82,12 @@ def test_flat(scene):
     assert ob.location.z == pytest.approx(0.025)
     assert "Ribbed" in bpy.context.active_object.name
     assert len(B.pieces(scene, ob)) == 2
+
+
+def test_loose_example(scene):
+    from fresing_render.blender import dunnage, tour
+    seats = dunnage.example(scene)
+    bpy.context.view_layer.update()
+    assert len(seats) == 2
+    assert seats[0].dimensions.y == pytest.approx(4.4, abs=.06)
+    assert "30 t on" in tour.find("loose_supports").check(scene)

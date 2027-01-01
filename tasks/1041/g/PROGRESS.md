@@ -1,5 +1,8 @@
 # 1041g · More to put under a load
 
+23:32 UTC · The tour and PC check now fit notched beams to a four-metre pipe. All 33 loose support checks passed. Next are final picture checks.
+![V seats](08_pipe_vee.jpg)
+
 23:25 UTC · Resize a pipe and its seats follow. The rope grips and grain show in the close view. The remaining pictures are rendering.
 ![Round cut](07_pipe_round.jpg) ![Ribs](04_machine_ribs.jpg) ![Studs](05_machine_studs.jpg)
 ![Screw stands](06_machine_stand.jpg) ![Saddles](09_drum_saddle.jpg)

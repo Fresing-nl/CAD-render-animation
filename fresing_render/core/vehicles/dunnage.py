@@ -132,7 +132,8 @@ def _wood(p, mat):
         for i in range(4):
             for side in (-0.36, 0.36):
                 size, at = ((w, 0.18 * l), (0, l * side)) if i % 2 else ((0.18 * w, l), (w * side, 0))
-                out.append(rbox("CRIB", mat, (*size, h / 4), (*at, (i + 0.5) * h / 4), min(0.003, h / 30)))
+                cross = "timber_new_pale" if p.soft else "timber_pale"
+                out.append(rbox("CRIB", cross if i % 2 else mat, (*size, h / 4), (*at, (i + 0.5) * h / 4), min(0.003, h / 30)))
         return out
     top = [(-b, h), (b, h)]
     if p.kind in CUT:

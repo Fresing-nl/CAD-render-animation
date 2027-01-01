@@ -26,7 +26,7 @@ def make(v):
         xs = [a, *(k for k in knots if a < k < b), b]
         out.append(lying(name, mat, [*((_at(v, x), x) for x in xs), *((_at(v, x) - t, x) for x in reversed(xs))], 96))
     R = v["top"] / 2
-    out.append(lying("PILE FLANGE", "tread", [(R + .012, L / 2 - .12), (R + .012, L / 2 + .04), (R - .34, L / 2 + .04), (R - .34, L / 2 - .12)], 96))
+    out.append(lying("PILE FLANGE", "support_tread", [(R + .012, L / 2 - .12), (R + .012, L / 2 + .04), (R - .34, L / 2 + .04), (R - .34, L / 2 - .12)], 96))
     if near():
         for x in np.arange(-L / 2 + 3.4, L / 2 - 1, 3.4):              # the seams between its rings
             r = _at(v, x)
