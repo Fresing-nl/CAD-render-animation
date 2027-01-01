@@ -314,3 +314,29 @@ def test_persistent_canal_choices_in_joined_place():
     assert any(p.name.endswith('/ladder') for p in plan.pieces)
     assert np.ptp(meshes(plan)['inner'].vertices[:, 1]) > 33
     assert np.isfinite(rd.details.t.base).all()
+
+
+def test_gate_axes_and_class_envelopes():
+    for key, beam in zip(locks.LENGTHS, (5.05, 6.6, 8.2, 9.5, 11.4, 11.4, 22.8, 22.8, 22.8, 34.2)):
+        p = banks.build('canal', [(0, 0), (500, 0)], {'CEMT': key}, detail='far',
+                        items=[dict(id='L', kind='lock', s=250)])
+        pool = meshes(p)['L/pool'].vertices
+        assert np.ptp(pool[:, 1]) > beam
+        assert np.ptp(pool[pool[:, 1] > 0, 0]) == pytest.approx(locks.LENGTHS[key])
+    for gate in ('rolling', 'guillotine', 'sector', 'mitre'):
+        def group(t):
+            p = banks.build('c', [(0, 0), (120, 0)], {}, level=3, items=[
+                dict(id='L', s=60, tags={'lock':'yes', 'gate':'mitre'})],
+                edits={'L': {'gate': gate, 'slider': t, 'drop': 2, 'gear': 'hydraulic'}})
+            return meshes(p)
+        high, mid, low = map(group, (0, 50, 100))
+        for end, shut, opened in (('upper', low, high), ('lower', high, low)):
+            name = 'L/'+end
+            np.testing.assert_array_equal(shut[name].vertices, mid[name].vertices)
+            v = opened[name].vertices
+            if gate == 'guillotine':
+                assert v[:, 2].min() > 3
+            else:
+                assert np.abs(v[:, 1]).min() > 1.8
+        assert all(np.allclose(m['L/pool'].vertices[:, 2], h)
+                   for m, h in zip((high, mid, low), (3, 2, 1)))

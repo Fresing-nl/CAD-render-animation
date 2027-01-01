@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**1 Jan 23:27 UTC** · [Both banks measured](EDGES.md). The 1 km² picture took 7.78 seconds here, against 9.64 before. Next is the comparison page.
+![Double lock](../../1043_page/d/double.jpg) ![Three steps](../../1043_page/d/staircase.jpg)
+
 **1 Jan 23:24 UTC** · A saved list of edits can add a marina and cut its pocket in the bank. Close views round off the map bends. Next are the edge figures and the picture page.
 ![Marina](../../1043_page/d/marina.jpg)
 
