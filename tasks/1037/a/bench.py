@@ -40,12 +40,23 @@ def frame(boats):
 
 
 if __name__ == '__main__':
+    if 'reference' in sys.argv:
+        # Keep the new wave model and turn off the shortcuts. The old stop
+        # cannot serve as a height reference because it erased every crest.
+        W._patch = W.of_reading
+        W.release._mesh_window = lambda x, y: None
+    if hasattr(W, 'release'):
+        W.release.height = timed('waves', W.release.height)
     for name in ('kelvin', 'bow', 'trough'):
         setattr(W, name, timed('waves', getattr(W, name)))
     W.Passages.read = timed('read', W.Passages.read)
     for count in (1, 3, 8):
-        boats = [W.passages(W.ahead([0, 8], [26, 26], y=(i - (count-1)/2)*21), H, always_map=True)
+        t, kn = ([0., 2., 3.5, 15.], [26., 26., 0., 0.]) if 'stop' in sys.argv else ([0, 8], [26, 26])
+        boats = [W.passages(W.ahead(t, kn, y=(i - (count-1)/2)*21), H, always_map=True)
                  for i in range(count)]
+        if 'reference' in sys.argv:
+            for boat in boats:
+                boat.straight = None
         rows = []
         for j in range(8):
             times.clear()

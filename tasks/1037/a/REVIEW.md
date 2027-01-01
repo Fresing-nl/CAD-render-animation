@@ -10,7 +10,7 @@
 
 > “Looks better, what happens when boats/ships slow down, how does the water act then. Slow down slowly and quickly can look different and the waves it creates. And could we improve performance.”
 
-[One film, 56 seconds](slowing.mp4) · [Sources and scale](../REF-slowing.md)
+[One film, 56 seconds](https://raw.githubusercontent.com/Fresing-nl/CAD-render-animation/task/1037a-slowing-wake/tasks/1037/a/slowing.mp4) · [Timings and accuracy](TIMES.md) · [Sources and scale](../REF-slowing.md)
 
 On the left the camera follows the boat. On the right each real film still shows a feature to compare. The films have no record of throttle orders. The boat on the left follows the speeds below. The preview draws the app’s calculated heights, trim and wash on the CPU, with its own colour, foam texture and lighting.
 

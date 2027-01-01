@@ -1,5 +1,8 @@
 # 1037a – The wake when a ship slows down
 
+**12:22 UTC** · [Three wakes took 63 ms at speed and 107 ms after a stop](TIMES.md). The same crest now returns when the film starts half a second later. Next I’ll check the final film and run the project checks.
+![A stop with reverse thrust](view2.jpg)
+
 **12:12 UTC** · [All five comparisons and the clip](REVIEW.md). Two looks against the films helped soften the stern and open up the turn. Next I’ll check the moving hull and timings.
 ![Power on in a bend](view4.jpg)
 
