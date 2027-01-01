@@ -1,6 +1,6 @@
 # 1040 – His priorities of 1 January, evening (lead, 1 Jan 2027, 20:00)
 
-**His words:** "Map generation and the trucks and animation tools, app optimization, ai integration into the app+ai reviewing mode, preparation for the beach trencher animation are on my priority list."
+**His words:** "Map generation and the trucks and animation tools, app optimization, ai integration into the app+ai reviewing mode, [and preparing his January job] are on my priority list."
 **Who:** second AI, one new chat a part, side by side · **Model:** GPT-6.3 Astra · High for all but 1040e (Medium) · every push `[skip ci]`, only the last one `[full run]` where the part says so · do not queue: the lead does · end with "READY FOR THE LEAD: <number>"
 
 | His point | Part | What | Branch | Starts from |
@@ -13,7 +13,7 @@
 | Optimization | **1006f** | Panels, search and clicks on a large model; brief in `tasks/1006-what-the-night-of-29-dec-found.md` | `task/1006f-quick-panels` | `main` (no branch was ever pushed: from the beginning) |
 | Optimization | **1040c** | Build and pictures quicker: 1006g and 1006h onto `main` | `task/1040c-quicker-build-and-pictures` | `main` |
 | Tests | **1040e** | Two test pieces that run into their time limit | `task/1040e-two-long-pieces` | `main` |
-| Trencher, animation tools | **0872d** | A dry run of his January job; private repository, `tasks/0872-tracked-trencher-practice.md` | there | there |
+| January job, animation tools | **0872d** | A dry run of his January job; private repository, `tasks/0872-tracked-trencher-practice.md` | there | there |
 
 **Waits:** 1040d, the app's own remarks on a film (stage RV6 of 0749), after 1040a · a colleague's notes (RV5) after 1040a · the AI looks at the film and mends a note (RV8) after 1040b, 1040d and **his 15 minutes for 0775** (the link to Claude Desktop on his PC) · 1021d after 1021c · 1017r after n1, n2 · 1017e, f after 1017q.
 
