@@ -513,6 +513,11 @@ class BusFrame(Frame):
         if SP._framed(out) is not self:
             return out, said
         there = {f.id for f in self.fields(out)}
+        if "access_ramp" in there and out.get("access_ramp") and out.get("open") != "all":
+            if "open" in choices:
+                out["access_ramp"] = 0
+            else:
+                out["open"] = "all"
         if SP._framed(sp) is self:
             said = [*said, *self._quiet(sp, out, choices, said)]
         if asked is None and SP._framed(sp) is self and isinstance(sp.get("on_roof"), (list, tuple)):
@@ -536,6 +541,8 @@ class BusFrame(Frame):
 def _every() -> frozenset:
     """Every choice any bus has: one that this one does not have is dropped; a word of a newer app is kept."""
     out = {"people", "curtains", "permit", "energy_at", "driven", "third", "length", "floor", "traffic", "doors", "door_1", "door_more", "door_2_at", "panes", "way_out", "pitch", "on_roof", "inside", "at_rear", "at_front", "at_side", "rim", "open", "sign", "sign_colour", "number", "bumper", "mirror_shell", *O.FACTS}
+    from .bus_inside._full import MOVES
+    out.update(key for key, label in MOVES.values())
     for role in ("front", "rear", "power", "seat", "door", "window", "mirror"):
         out |= {role, *(f"{role}_{f.id}" for m in modules(role) for f in m.fields)}
     return frozenset(out)

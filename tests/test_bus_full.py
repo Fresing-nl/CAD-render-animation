@@ -51,3 +51,19 @@ def test_all_seated_poses_rest_on_cloth_and_clear_the_rigid_shell():
             body = tree([people.solid(m, r).moved(t=(0, seats.Y[0], 0)) for m, r in people.figure(who, 10, t)])
             assert body.overlap(cloth), (t, who)
             assert not body.overlap(hard), (t, who)
+
+
+def test_gate_entry_and_tip_seat():
+    q = layout("city")
+    sp = V.change(q.sp, cab_gate=75, access_ramp=100, tip_seat=50)
+    assert sp["open"] == "all"
+    assert not V.change(sp, open="closed")["access_ramp"]
+    q = F.FRAME.layout(sp)
+    ps = {p.module.id: p for p in q.full_pieces()}
+    ramp = model(ps["ramp"])
+    assert min(p.V[:, 2].min() for p in ramp.parts) == pytest.approx(.20, abs=.015)
+    assert max(p.V[:, 1].max() for p in ramp.parts) > 2.22
+    driver = model(ps["driver"])
+    assert {"brake", "accelerator", "cab_gate", "lift"} <= driver.doors.keys()
+    assert {"SPEEDOMETER TICK", "TACHOMETER TICK"} <= {p.name for p in driver.parts}
+    assert sorted(q.shares().values()) == [.5, .75, 1.]

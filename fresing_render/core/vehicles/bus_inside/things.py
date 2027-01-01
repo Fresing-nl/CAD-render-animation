@@ -45,6 +45,9 @@ def place(v):
     x = -L + .34                                                      # folded up against the side
     b.add(pad("FOLDING SEAT", "cover_blue", [(1.135, z + .46), (1.115, z + .66), (1.12, z + .84 - .06)], .20, .045, v.pick(16, 6, 0), 0, .35, 4).moved(np.array([[0, 1.0, 0], [1, 0, 0], [0, 0, 1]]), (x, 0, 0)))
     b.block("FOLDING SEAT HOLDER", "shell_dark", (.40, .05, .06), (x, 1.17, z + .44), .01, v.pick(1, 0, 0))
+    if v.full:
+        from ._access import folding
+        folding(b, x, z)
     if v.close:
         sign(b, "wheelchair", (-.45, .78, z + .003), .42), sign(b, "pram", (-.95, .78, z + .003), .42)
         b.block("CALL BUTTON", "rail_yellow", (.09, .035, .13), (-.50, 1.195, z + 1.00), .012, 2)

@@ -778,9 +778,13 @@ class Layout(TS.Layout):
 
     def shares(self) -> dict:
         """{the part that moves: how far its choice opens it, 0 … 1}: for a bus in parts, which is drawn shut."""
+        result = {}
+        if SP.is_full(self.sp) and self.bus.id in ("city", "coach"):
+            from .bus_inside._full import poses
+            result = poses(self)
         if not any(self.now.values()):
-            return {}
-        return {p.prefix + n + p.tag: self.now[O.fact(o.id)] for p in self.pieces(True) for o in getattr(p.module, "opens", ()) if self.now[O.fact(o.id)] and o.when(p.v) for n in o.nodes}
+            return result
+        return {**result, **{p.prefix + n + p.tag: self.now[O.fact(o.id)] for p in self.pieces(True) for o in getattr(p.module, "opens", ()) if self.now[O.fact(o.id)] and o.when(p.v) for n in o.nodes}}
 
     def dressed_side(self, c) -> dict:
         """What the side of a coach has at one place only: the black that falls from the belt line to the front, the grille beside the engine."""

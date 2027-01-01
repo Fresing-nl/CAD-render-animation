@@ -38,6 +38,14 @@ def fit(lay, pieces, split):
     coach = lay.bus.id == "coach"
     ceiling = round(min(L.roof - .035, L.floor + L.ceiling) if coach else L.edge - .004, 4)
     on_box = {(r.x, r.side, r.z) for r in lay.rows if r.stand < 0}
+    middle = next((g for g in lay.gaps if g.slot == "middle" and g.leaves == 2), None)
+    if not coach and middle:
+        from ..bus_frame import Shape
+        from ._access import ramp
+        x = (middle.x0 + middle.x1) / 2
+        m = Shape("ramp", "Boarding ramp", ramp, full=True)
+        v = modular.Values(m, {"floor_z": lay.floor_at(x)})
+        pieces.append(modular.Piece(m, v, (x, 0, 0), (1, lay.s), kind="inside"))
     for i, p in enumerate(pieces):
         if p.kind not in ("seat", "inside", "roof", "floor", "person"):
             out.append(p)
@@ -59,6 +67,7 @@ def fit(lay, pieces, split):
         if p.kind == "person" and got["who"] == 20:
             p = replace(p, at=(*p.at[:2], max(L.driver, lay.floor_at(lay.driver_x))))
         if m.id == "driver":
+            m = replace(m, budget=(85000, 900, 60))
             got["floor_z"] = lay.floor_at(lay.driver_x)
             got["driver_z"] = max(L.driver, got["floor_z"])
             got["ceiling"] = round(ceiling - got["floor_z"], 4)
@@ -68,12 +77,25 @@ def fit(lay, pieces, split):
         if m.id in MOVES:
             key, label = MOVES[m.id]
             got["fraction"] = 0 if split else (lay.num(key) or 0) / 100
-            p = replace(p, tag=f"_in_{i}")
+            p = replace(p, tag="" if m.id == "driver" else f"_in_{i}")
         m = replace(m, full=True)
         out.append(replace(p, module=m, v=modular.Values(m, got)))
     return out
 
 
-def swing(b, v):
+def swing(b, v, nodes=None):
     if v.fraction and not v.split:
-        b.out = opened(b.out, b.doors, {n: v.fraction for n in b.doors})
+        b.out = opened(b.out, b.doors, {n: v.fraction for n in nodes or b.doors})
+
+
+def poses(lay):
+    result = {}
+    for p in lay.full_pieces(True):
+        if p.module.id not in MOVES or not p.module.full:
+            continue
+        key = MOVES[p.module.id][0]
+        if f := lay.num(key):
+            nodes = ("tray_0", "tray_1") if key == "tray" else (key,)
+            for node in nodes:
+                result[p.prefix + node + p.tag] = f / 100
+    return result

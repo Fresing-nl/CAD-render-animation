@@ -51,7 +51,7 @@ def piping(b, y, travel):
 def tray(b, y, index):
     """Fold into the space behind this back, stops on the two cheek brackets."""
     node = f"tray_{index}"
-    b.doors[node] = Door((-.711, y, .656), "y", -79)
+    b.doors[node] = Door((-.711, y, .656), "y", 79)
     for s in (-1, 1):
         q = y + s * .158
         b.block("TABLE HINGE", "shell_dark", (.067, .026, .059), (-.691, q, .652), .008, 2)

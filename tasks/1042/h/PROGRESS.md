@@ -1,5 +1,7 @@
 # 1042h – Inside a bus
 
+**1 Jan, 23:28 UTC** • The driver’s gate, tip seat and wheelchair ramp move. The ramp opens the doors first. The driver now has the truck’s gauges, air seat and pedals. Next are overhead fittings.
+
 **1 Jan, 23:26 UTC** • Checked 78 seated people against the shells. One shoe meets a step and one leg meets the solid toilet block. Next are the cab and the opening panels.
 
 **1 Jan, 23:21 UTC** • Full now has seat frames, cloth and hinged tables. The corrected coach ceiling leaves room above the seats. Next are controls, lights and access.

@@ -62,11 +62,14 @@ def dash(b, v, z):
     face = lambda name, mat, size, at, r=.006: b.add(rbox(name, mat, size, (0, 0, 0), r if v.close else 0, v.pick(2, 0, 0)).moved(M, at))                 # noqa: E731
     face("INSTRUMENTS", "gloss", (.018, .40, .165), (-.055, WHEEL[1], z + .857))
     if v.close:
-        for q, r in ((-.115, .056), (.115, .056)):                    # two round scales with a ring, a screen between them
-            c = np.array([-.0105, q, 0.0])
-            b.add(revolve("DIAL", "screen_blue", [(0, 0), (r, 0), (r, .002), (0, .002)], 28, "x").moved(M, np.array([-.055, WHEEL[1], z + .857]) + M @ c), revolve("DIAL RING", "alu", [(r, 0), (r + .004, 0), (r + .004, .005), (r, .005)], 28, "x", closed=True).moved(M, np.array([-.055, WHEEL[1], z + .857]) + M @ c))
-            b.add(rbox("DIAL NEEDLE", "button_red", (.003, .004, r * .85), (0, 0, r * .4), 0, 0).moved(M @ turned(40 if q < 0 else -70), np.array([-.055, WHEEL[1], z + .857]) + M @ (c + [-.003, 0, 0])))
-        face("DISPLAY", "screen_white", (.004, .085, .105), np.array([-.055, WHEEL[1], z + .857]) + M @ np.array([-.0105, 0, 0]), .002)
+        if v.full:
+            cluster(b, M, z)
+        else:
+            for q, r in ((-.115, .056), (.115, .056)):                    # two round scales with a ring, a screen between them
+                c = np.array([-.0105, q, 0.0])
+                b.add(revolve("DIAL", "screen_blue", [(0, 0), (r, 0), (r, .002), (0, .002)], 28, "x").moved(M, np.array([-.055, WHEEL[1], z + .857]) + M @ c), revolve("DIAL RING", "alu", [(r, 0), (r + .004, 0), (r + .004, .005), (r, .005)], 28, "x", closed=True).moved(M, np.array([-.055, WHEEL[1], z + .857]) + M @ c))
+                b.add(rbox("DIAL NEEDLE", "button_red", (.003, .004, r * .85), (0, 0, r * .4), 0, 0).moved(M @ turned(40 if q < 0 else -70), np.array([-.055, WHEEL[1], z + .857]) + M @ (c + [-.003, 0, 0])))
+            face("DISPLAY", "screen_white", (.004, .085, .105), np.array([-.055, WHEEL[1], z + .857]) + M @ np.array([-.0105, 0, 0]), .002)
         for k in range(9):                                            # a row of switches on each side of the wheel
             y = (.30 if k < 4 else 1.02) + .042 * (k if k < 4 else k - 4)
             face("SWITCH", "button_red" if k % 5 == 2 else "shell_grey", (.012, .030, .022), (-.112, y, z + .800), .003)
@@ -74,7 +77,7 @@ def dash(b, v, z):
             b.add(revolve("NOZZLE", "black", [(0, 0), (.030, 0), (.034, .010), (.028, .014), (0, .006)], 18, "x").moved(t=(-.108, y, z + .765)))
         for s in (1, -1):                                             # the stalks for indicators and wipers
             b.add(tube("STALK", "dark", [(WHEEL[0] + .10, WHEEL[1] + s * .05, z + .70), (WHEEL[0] + .09, WHEEL[1] + s * .20, z + .745)], .008, 7))
-        for y, w in ((.60, .10), (.74, .075)):
+        for y, w in () if v.full else ((.60, .10), (.74, .075)):
             b.add(rbox("PEDAL", "black", (.16, w, .014), (0, 0, 0), .006, 1).moved(M, (.02, y, z + .075)))
     b.add(pad("CONSOLE", "dark", [(-.16, z + .735), (-.45, z + .720), (-.78, z + .700)], [.075, .070, .055], .075, v.pick(14, 4, 0), 0, .4, 4, 1.13))
     if v.close:
@@ -115,6 +118,8 @@ def closed(b, v, z, top):
         b.block("CAB DOOR HANDLE", "black", (.10, .02, .022), (-.76, y - .024, z + .86), .006, 1)
         b.add(tube("COAT HOOK", "chrome", [(xb + .015, .95, top - .20), (xb + .06, .95, top - .21), (xb + .065, .95, top - .17)], .005, 6))
         b.block("DRIVER CABINET", "panel_light", (.28, .92, .22), (xb + .16, .72, top - .13), .02, 2)
+    if v.full:
+        gate(b, z, glass)
 
 
 def opened(b, v, z, top):
@@ -134,7 +139,7 @@ def driver(v):
         b.block("BENCH", "cover_grey", (.46, .50, .40), (SEAT_X, SEAT_Y, z + .22), 0, 0), b.block("BENCH", "cover_grey", (.10, .46, .80), (SEAT_X - .30, SEAT_Y, z + .82), 0, 0)
         b.block("DRIVER WALL", "panel_light", (.03, .95, 1.05), (-1.53, .725, z + .52), 0, 0)
         return b.done()
-    chair(b, v, z)
+    workstation(b, z) if v.full else chair(b, v, z)
     m = wheel(b, v, z)
     (closed if v.style in ("city", "regional") else opened)(b, v, z, top)
     pay(b, v, z) if v.style != "coach" else None
@@ -146,3 +151,54 @@ def driver(v):
 
 
 MODULE = Shape("driver", "Driver's place", driver, asks=("driver_z", "floor_z", "ceiling", "style"))
+
+
+def workstation(b, z):
+    """Use the same floor-mounted controls and air seat as a truck, in bus coordinates."""
+    from .. import modular
+    from ..cab_inside import pedals, seats
+
+    seat = next(m for m in seats.MODULES if m.id == "comfort_seat")
+    facts = dict(hand=1, hip_high=.505, foot=.22, back=.45, low_back=.45)
+    for m, own, x in ((seat, dict(cover="graphite", armrest="yes"), -.96), (pedals.MODULES[0], {}, -.215)):
+        w = modular.values(m, own, facts).at("full", b.v.split)
+        if m is not seat:
+            w = modular.Values(m, dict(wide=.35, accent="grey"), "full", b.v.split)
+        unit = modular.placed(m.make(w), modular.Piece(m, w, (x, SEAT_Y, z)))
+        b.doors.update(unit.doors)
+        b.add(*unit.parts)
+    b.rail("COLUMN BOOT", "rubber", [(-.182, .72, z + .34), (-.087, .72, z + .43)], .064, 14)
+    b.block("HEEL MAT", "rubber", (.31, .45, .006), (-.368, .72, z + .003), .002, 1)
+    for k in range(13):
+        b.block("MAT RIB", "black", (.01, .42, .003), (-.238 - .022 * k, .72, z + .007), .001, 1)
+
+
+def cluster(b, M, z):
+    from ..cab_inside.instruments import dial, legend
+
+    ps = [rbox("DISPLAY", "screen_blue", (.005, .092, .090), (0, 0, 0), .002, 1),
+          legend("GEAR", (-3, 0, 19), "N", 16), legend("ODOMETER", (-3, 0, -16), "068234", 10)]
+    for sign in (-1, 1):
+        dial(ps, [], sign * 115, sign < 0, "work", False)
+    offset = np.array([-.055, WHEEL[1], z + .857]) + M @ [-.011, 0, 0]
+    b.add(*(p.moved(M, offset) for p in ps))
+
+
+def gate(b, z, glass):
+    from ..kit import Door
+    from ._full import swing
+
+    x, y = -1.506, .181
+    b.doors["cab_gate"] = Door((x, y, z), "z", -54)
+    b.add(tube("CAB DOOR SEAL", "rubber", [(u, .20, h) for u, h in rounded(glass, .04, 4)], .011, 8, closed=True))
+    b.block("CAB DOOR LINING", "shell_grey", (.828, .010, .783), (-1.064, .217, z + .518), .004, 1)
+    b.block("CAB DOOR LOCK", "alu", (.065, .038, .074), (-.65, .197, z + .853), .005, 2)
+    for p in b.out:
+        if p.name.startswith("CAB DOOR"):
+            p.node = "cab_gate"
+    for h in (.18, .86):
+        b.rail("GATE PIN", "steel", [(x, y, z + h - .056), (x, y, z + h + .056)], .006, 10)
+        for sign in (-1, 1):
+            b.block("GATE HINGE", "alu", (.048, .025, .040), (x - .018, y, z + h + .033 * sign), .005, 2)
+        b.add(rbox("GATE DETENT", "black", (.070, .024, .023), (x + .027, y, z + h), .005, 2, node="cab_gate"))
+    swing(b, b.v, ("cab_gate",))
