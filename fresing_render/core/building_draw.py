@@ -858,6 +858,8 @@ def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
         words["over"], words["over_d"] = "awning", .9
     if level == CLOSE and hasattr(LI, "at_opening"):
         LI.at_opening(h, sh, i, o, words, ground)
+    # The address selects terrace furniture. It never changes the shared mesh.
+    words.pop("frontage", None)
     W, H = max(GRID, round(ww / GRID) * GRID), max(GRID, round(hh / GRID) * GRID)
     scale = (ww / W, 1.0, hh / H)
     for k in ("leaf_x",):
@@ -933,7 +935,7 @@ def _bay(h, sh, i, o, all_, words, left, right, up, level, looks, top) -> None:
     q = o.q
     above = [r for r in all_ if r.box and r.q.storey == q.storey + 1 and abs(r.x0 + r.x1 - o.x0 - o.x1) < .3]
     below = [r for r in all_ if r.box and r.q.storey == q.storey - 1 and abs(r.x0 + r.x1 - o.x0 - o.x1) < .3 and r.words["box"].get("roof") == "goes on"]
-    w = {k: v for k, v in words.items() if k not in ("head", "surround", "lintel", "rail")}
+    w = {k: v for k, v in words.items() if k not in ("head", "surround", "lintel", "rail", "frontage")}
     w["box"] = dict(o.words["box"])
     if w["box"].get("roof") == "goes on":
         if above:

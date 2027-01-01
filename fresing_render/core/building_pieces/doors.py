@@ -144,7 +144,10 @@ def panels(op, x0, x1, z0, z1, y, rows, cols=2, look=LEAF, stile=0.11, glazed_fr
 
 def layout(op, width, top):
     """Keep enough solid stile for the lock and rails above and below it."""
-    k = op.words.get("joinery")
+    return fitted(op.words.get("joinery"), width, top)
+
+
+def fitted(k, width, top):
     if k and width >= (0.68 if k in (1, 4, 7) else 0.46) and top >= 1.79:
         return k
 

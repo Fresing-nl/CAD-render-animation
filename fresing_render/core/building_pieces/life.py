@@ -577,6 +577,33 @@ def _fittings(h, sh, i, o, words):
         h.one(sh, i, "life/service", kind, width, depth, x=x, y=y, z=z, slot=o.slot)
 
 
+def shop_floor(words, z):
+    """The same five-centimetre rounding as the fitted shop piece."""
+    return 0 if words.get("approach") or words.get("landing") else round(math.floor(max(0, z)*20+.990001)/20, 2)
+
+
+def terrace_choice(numbered_front, slot, words):
+    """Fitted terrace, furniture and canopy shared with the street planner."""
+    # The plus one in numbered() keeps zero a valid choice.
+    def pick(name, count):
+        return int(B.place_number(numbered_front-1, slot+"/"+name)*count)
+    plan = 1+pick("terrace", 6)
+    # Keep the counter away from a shutter. Check the resulting plan
+    # against the blind too, so no umbrella can swing into its hem.
+    deep_blind = words.get("over") == "awning" and words.get("over_d", 0) >= 1.8
+    if plan == 2 and words.get("security"):
+        plan = 5
+    if deep_blind and plan in (3, 5, 6):
+        plan = 4
+    if not deep_blind and plan == 4:
+        plan = 3
+    if plan in (1, 4) and words.get("shopfront") == "hatch":
+        plan = 2
+    furniture = pick("seats", 4)
+    canopy = pick("roof", 3)
+    return plan, furniture, canopy
+
+
 def at_opening(h, sh, i, o, words, ground):
     """Close only. Choose before sharing the opening. Place street pieces at true grade, before grid rounding."""
     seed = h.variant(sh.p, o.slot, h.level)["number"]
@@ -615,7 +642,7 @@ def at_opening(h, sh, i, o, words, ground):
     if o.q.kind != "shop" or sh.p is not h.b.parts[0]:
         return
     from .shops import entry, section
-    floor = 0 if words.get("approach") or words.get("landing") else round(math.floor(max(0, o.z0)*20+.990001)/20, 2)
+    floor = shop_floor(words, o.z0)
     width = o.x1-o.x0
     if entry(words, floor) or section(words, round(width*20)/20, floor) in ("centre", "lobby"):
         return
@@ -623,27 +650,11 @@ def at_opening(h, sh, i, o, words, ground):
         if numbered_front:
             if h.b.plot.get("fence", "none") != "none" or words.get("stock") == "paper":
                 return
-            # The plus one in numbered() keeps zero a valid choice.
-            def pick(name, count):
-                return int(B.place_number(numbered_front-1, o.slot+"/"+name)*count)
-            plan = 1+pick("terrace", 6)
             if words.get("stock") == "clothes":
                 # A licensed café can trade in baked goods. Keep the hanging
                 # rail for shops without seating.
                 words["stock"] = ("produce", "bread", "pastry")[seed % 3]
-            # Keep the counter away from a shutter. Check the resulting plan
-            # against the blind too, so no umbrella can swing into its hem.
-            deep_blind = words.get("over") == "awning" and words.get("over_d", 0) >= 1.8
-            if plan == 2 and words.get("security"):
-                plan = 5
-            if deep_blind and plan in (3, 5, 6):
-                plan = 4
-            if not deep_blind and plan == 4:
-                plan = 3
-            if plan in (1, 4) and words.get("shopfront") == "hatch":
-                plan = 2
-            furniture = pick("seats", 4)
-            canopy = pick("roof", 3)
+            plan, furniture, canopy = terrace_choice(numbered_front, o.slot, words)
             h.one(sh, i, "life/terrace", round(width, 2), seed, age == 2, plan, furniture, canopy,
                   words.get("closed", False), x=o.x0, slot=o.slot)
             return

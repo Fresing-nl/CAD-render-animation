@@ -48,17 +48,23 @@ def interior(number, slot):
 
 def choose(house, holes):
     """Decorate drawing words, never the source opening or the style."""
-    b, number = house.b, house.n
+    select(house.b, ((o.q, o.slot, o.words) for o in holes), house.close)
+
+
+def select(b, openings, close=False):
+    """The planner and drawing fit the same divisions to the same actual openings."""
+    from ..building import number_of
+    number = number_of(b)
+    options = {}
     design = b.made.get("design", number)
     british = b.style.startswith("gb_")
     dutch = b.style.startswith("nl_")
-    repair = b.care in ("old", "lived in", "run down") and house.number("reglazed") < 0.10
-    for o in holes:
-        words, slot = o.words, o.slot
-        if slot in b.edits or any(path.startswith(f"openings/{o.q.letter}/") for path in b.edits):
+    repair = b.care in ("old", "lived in", "run down") and place_number(number, "reglazed") < 0.10
+    for q, slot, words in openings:
+        if slot in b.edits or any(path.startswith(f"openings/{q.letter}/") for path in b.edits):
             continue
-        width, height = o.x1 - o.x0, o.z1 - o.z0
-        if o.q.kind == "door" and words.get("opens", "leaf") == "leaf":
+        width, height = q.u1 - q.u0, q.z1 - q.z0
+        if q.kind == "door" and words.get("opens", "leaf") == "leaf":
             choices = (
                 (2, 4, 7, 1)
                 if british
@@ -68,18 +74,19 @@ def choose(house, holes):
                 if b.style == "it_old_town"
                 else (1, 2, 3, 4, 5, 6, 7)
             )
-            roll = house.number(slot + "/leaf")
-            if roll < 0.65:
+            roll = place_number(number, slot + "/leaf")
+            options[slot] = choices
+            if "joinery" not in words and roll < 0.65:
                 words["joinery"] = choices[int(roll / 0.65 * len(choices))]
             continue
-        if o.q.kind != "window":
+        if q.kind != "window":
             continue
-        if house.close and words.get("glass") not in ("stained", "frosted", "mirror"):
+        if close and words.get("glass") not in ("stained", "frosted", "mirror"):
             words["interior"] = interior(number, slot)
-        if house.close and words.get("shutters") == "roller" and height > 0.4:
+        if close and words.get("shutters") == "roller" and height > 0.4:
             words["guided"] = True
         if words.get("shutters") in ("louvred", "board", "panel") and width >= 0.86 and height >= 1.24:
-            s = int(house.number(slot + "/boards") * 7)
+            s = int(place_number(number, slot + "/boards") * 7)
             if s < 4 and (s != 3 or width >= 1.0):
                 words["shutters"] = ("half vent", "brace", "split", "bifold")[s]
         if "box" in words:
@@ -108,14 +115,19 @@ def choose(house, holes):
             else (1, 2, 3, 4, 5, 6, 7, 8)
         )
         choices = [k for k in choices if (k != 8 or width >= 1.33) and (k != 2 or width >= 1.1)]
-        roll = place_number(design, f"window/{o.q.storey}/{o.q.letter}")
+        roll = place_number(design, f"window/{q.storey}/{q.letter}")
+        options[slot] = choices
+        forced = b.made.get("divisions", {}).get(f"{q.storey}/{q.letter}")
         if repair and words.get("leaves", 1) >= 2:
             words["division"] = 9
             repair = False
         elif roll < 0.64:
             words["division"] = choices[int(roll / 0.64 * len(choices))]
-        if house.close and words.get("division") in (1, 2, 4, 6, 9) and house.number(slot + "/open") < 0.15:
+        if forced in choices:
+            words["division"] = forced
+        if close and words.get("division") in (1, 2, 4, 6, 9) and place_number(number, slot + "/open") < 0.15:
             words["ajar"] = True
+    return options
 
 
 def between(pts, z: float) -> tuple:

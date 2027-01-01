@@ -1,5 +1,9 @@
 # 1036g – The houses in one
 
+**01 Jan, 23:27 UTC** · The five sets now work together. The plain row went from 56 unwanted window matches to none. [See the six streets](README.md). Next come costs and the final checks.
+
+![Plain row before](3-before.jpg) ![Plain row after](3-after.jpg)
+
 **01 Jan, 23:25 UTC** · Finishes joined. All 14 checks passed and all 684 drawings matched 1018u. Next come the combined street checks and timing.
 
 **01 Jan, 23:19 UTC** · Shops and terraces joined, with both reports kept. All 61 checks passed. The 89 saved houses matched 1018u in all four drawings. Next come the finishes.
