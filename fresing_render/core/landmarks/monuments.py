@@ -179,8 +179,18 @@ def arc(model):
         m.repeat(u,[(x,0,0)],[np.pi/2])
         for s in (-1,1):
             m.box((x,s*7.5,1.5),(15,6.94,3),"light")
+            m.box((x,s*10.78,5.25),(9,.48,4.5),"light")
+            m.box((x,s*10.79,7.5),(9.5,.62,.52),"light")
             m.box((x,s*10.77,30.5),(11,.43,6),"light")
             m.box((x,s*10.98,30.5),(10,.25,5),"ochre")
+            if m.fine==2:
+                # Shallow ashlar beds across the plinth and the return.
+                for h in np.arange(.6,21.8,.72):
+                    face = 10.97 if h<3 else 10.75
+                    m.box((x,s*face,h),(14.6,.035,.038),"ochre")
+                    m.box((x-side*7.3,s*7.485,h),(.035,6.53,.038),"ochre")
+                    m.box(line(x+np.arange(-6,7,2.4)+(int(h/.72)%2)*.72,s*face,h+.36),
+                          (.03,.03,.69),"ochre")
             if m.fine:
                 m.box(line(x+np.linspace(-4.6,4.6,16),s*11,30.5),(.49,.2,4.5),"stone")
     m = model.part("attic")
@@ -229,42 +239,46 @@ def brandenburg(model):
 def colosseum(model):
     # Equal angle bays. The surviving outer arc reveals the inner ring.
     a = np.arange(80)*np.pi/40
+    # The outer foundation continues under the lost wall. Keep its full
+    # footprint without restoring the missing upper bays.
+    m = model.part("foundation")
+    edge = np.linspace(0,2*np.pi,(80,160,320)[m.fine]+1)
+    outside = line(94.5*np.cos(edge),78*np.sin(edge),0)
+    inside = line(78*np.cos(edge),62*np.sin(edge),0)
+    B.loft(m,np.stack([inside,outside,outside+.24*Z,inside+.24*Z],1),"ashlar",caps=False)
     for ring,(rx,ry) in enumerate([(92,75.6),(79,63)]):
         for j in range(4 if not ring else 3):
             z = j*11.7
             m = model.part(f"arcade/{ring}/{j}")
-            for group in range(5):
-                t = a[group::5]
-                if not ring:
-                    t = t[(t<3.45-.16*j)|(t>5.99+.08*j)]
-                elif j==2:
-                    t = t[(t<4.2)|(t>4.78)]
-                if not len(t):
-                    continue
-                centres = line(rx*np.cos(t),ry*np.sin(t),z)
-                angle = np.arctan2(ry*np.cos(t),-rx*np.sin(t))
-                k = np.hypot(rx*np.sin(t),ry*np.cos(t))*np.pi/80
-                # Stretch the same vaulted bay along the tangent only.
-                u = Mesh(1,m.fine)
-                if j<3:
-                    u.box((-2.66,0,3.48),(1.12,3.4,6.96))
-                    u.arch(0,0,6.96,2.1,3.4,top=10.4)
-                    u.box((0,0,11.05),(6.4,3.75,1.3),"light")
-                    if m.fine:
-                        u.column(-2.66,-1.76,0,10.4,.46)
-                else:
-                    u.box((0,0,6),(6.4,3.5,12),"stone")
-                    u.box((0,0,12.44),(6.4,4.3,.92),"light")
-                    u.windows((0,-1.78,5),1.8,3.2)
-                for pos,turn,w in zip(centres,angle,k):
-                    m.repeat(u,[pos],[turn])
-                    m.V[-1] += np.outer(u.data()["co"][:,0]*(w/3.08-1),rotation(turn)@X)
+            t = a
+            if not ring:
+                t = t[(t<3.45-.16*j)|(t>5.99+.08*j)]
+            elif j==2:
+                t = t[(t<4.2)|(t>4.78)]
+            if not len(t):
+                continue
+            centres = line(rx*np.cos(t),ry*np.sin(t),z)
+            angle = np.arctan2(ry*np.cos(t),-rx*np.sin(t))
+            k = np.hypot(rx*np.sin(t),ry*np.cos(t))*np.pi/80
+            # Stretch the same vaulted bay along the tangent only.
+            u = Mesh(1,m.fine)
+            if j<3:
+                u.box(line([-2.64,2.64],0,3.48),(1.08,3.4,6.96))
+                u.arch(0,0,6.96,2.1,3.4,top=10.4)
+                u.box((0,0,11.05),(6.4,3.75,1.3),"light")
+                if m.fine:
+                    u.column(-3.08,-1.76,0,10.4,.46)
+            else:
+                u.box((0,0,6),(6.4,3.5,12),"stone")
+                u.box((0,0,12.44),(6.4,4.3,.92),"light")
+                u.windows((0,-1.78,5),1.8,3.2)
+            m.repeat(u,centres,angle,stretch=k/3.08)
     m = model.part("ruin")
-    for t in (3.45,5.99,4.2,4.78):
-        r = 92 if t in (3.45,5.99) else 79
-        step = -.023 if t in (3.45,4.2) else .023
+    for t in (3.45,5.99):
+        r = 92
+        step = -.035 if t==3.45 else .035
         for j in range(7):
-            h = 23.4+(j+1)*1.6
+            h = 9+(j+1)*3.9
             p = (r*np.cos(t),(r-16)*np.sin(t),h/2)
             m.box(p,(4,4,h),"brick",.2)
             t += step

@@ -46,11 +46,12 @@ class Mesh(R.Mesh):
         for group in self.M[start:]:
             group.fill(index)
 
-    def repeat(self, unit, centres, turns):
+    def repeat(self, unit, centres, turns, stretch=1):
         """One topology for all bays, even around an ellipse."""
         p = unit.data()
         axes = np.array([rotation(a) for a in turns])
         n = len(axes)
+        axes[:,:,0] *= np.broadcast_to(stretch,(n,))[:,None]
         v = (p["co"] @ axes.transpose(0, 2, 1) + np.asarray(centres)[:, None, :]).reshape(-1, 3)
         self.V.append(v)
         self.A.append(np.tile(p["at"], (n, 1)))

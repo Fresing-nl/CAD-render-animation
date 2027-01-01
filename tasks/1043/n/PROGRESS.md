@@ -1,5 +1,8 @@
 # 1035n · Famous buildings
 
+**1 Jan 23:27 UTC** · Measured twelve at three distances and fixed the Roman footprint. The close camera now clears the Eiffel shoe and shows the Forth rivets.
+![Forth rivets](../../1035_page/n/forth-near.jpg)
+
 **1 Jan 23:20 UTC** · Real place now replaces the matching block or complete bridge and keeps the lower river. 160 checks passed. Next are close views, photo measurements and the square kilometre.
 
 **1 Jan 23:18 UTC** · Second photo check. Giza now has staggered blocks of different shades, the Forth has shorter cross members and Sydney has bands and openings in its pylons.

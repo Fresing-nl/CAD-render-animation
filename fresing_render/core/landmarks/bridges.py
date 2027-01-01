@@ -17,7 +17,7 @@ def deck(model, a, b, mat, name="deck", depth=2, hinge=None):
             y = s*(w/2-.2)
             m.box((x,y,z+.08),(b-a,.4,.18),"light")
             m.rail(line(t,y,z+.16),mat)
-            if model.site.country=="GB" and model.site.name=="Forth Bridge":
+            if model.ends[0]["surface"]=="rail":
                 for gap in (-.7175,.7175):
                     m.box((x,s*2+gap,z+.09),(b-a,.12,.19),"steel")
             else:
@@ -80,7 +80,7 @@ def golden(model):
         for z in (12,40):
             for s in (-1,1):
                 m.beam((x,13*s,z),(x,-13*s,z+29),2.4,"orange")
-        m.box((983*side,0,40),(38,37,81),"ashlar")
+        model.part(f"anchor/{side}").box((983*side,0,40),(38,37,81),"ashlar")
         m = model.part(f"cable/{side}")
         y = 13*side
         for a,b,za,zb in [(-983,-640,81,226),(-640,640,226,226),(640,983,226,81)]:
@@ -97,8 +97,9 @@ def erasmus(model):
     for s in (-1,1):
         B.loft(m,[B.ring(x,s*y,h,r,d,cut=.45) for x,y,h,r,d in
                   [(80,15,6,6,3.8),(114,1.9,95,3.25,1.9),(119,1.5,139,1.8,1.45)]],"white")
-        m.beam((119,s*1.5,137),(175,s*15,14),.94,"steel",round=True)
-        m.beam((116,s*1.5,129),(175,s*14,14),.62,"steel",round=True)
+        stay = model.part(f"backstay/{s}")
+        stay.beam((119,s*1.5,137),(175,s*15,14),.94,"steel",round=True)
+        stay.beam((116,s*1.5,129),(175,s*14,14),.62,"steel",round=True)
     for i,x in enumerate((-384,-295,-205,80,170,233,318,395)):
         model.part(f"pier/{i}").tower(x,0,[(-1,15,28),(8,11,24),(12.5,14,32)],"ashlar",1.3)
     for side in (-1,1):
@@ -130,10 +131,14 @@ def tower(model):
                 m.spire(x+dx,y,53,2.65,11)
             for level in (16,24,32,40,47):
                 m.box((x,y,level),(16,7,.6),"light")
-                m.windows(line(x+np.arange(-4,5,2),s*13.45,level-2.8),1.6,3.8)
+                # Seat each reveal on the tapered masonry behind it.
+                centres = line(x+np.arange(-4,5,2),s*12.98,level-2.8)
+                m.box(centres,(1.72,1.22,4),"ashlar")
+                m.windows(centres+s*.61*Y,1.6,3.8)
         m.box((x,0,37),(14,19,29),"ashlar")
         m.tower(x,0,[(51,15,20),(61,4,9)],"slate")
         m.spire(x,0,60,1.1,4.92)
+        m = model.part(f"chain/{side}")
         for s in (-1,1):
             y = s*8
             m.box((119*side,y,11),(8,7,23),"ashlar")
@@ -162,7 +167,16 @@ def forth(model):
             for side in (-1,1):
                 foot = np.array([x+side*24,s*16,8])
                 m.drum(*foot[:2],[(-1,6),(7,5.5),(9,5.6)],"ashlar")
-                m.beam(foot,(x+side*19,5*s,108),3.7,"red",round=True)
+                head = np.array([x+side*19,5*s,108])
+                m.beam(foot,head,3.7,"red",round=True)
+                if m.fine==2:
+                    d = (head-foot)/np.linalg.norm(head-foot)
+                    centres = foot+np.linspace(.05,.95,17)[:,None]*(head-foot)
+                    m.beam(centres-.17*d,centres+.17*d,3.85,"red",round=True)
+                    for angle in np.linspace(-1,1,13):
+                        normal = np.cos(angle)*Y*s+np.sin(angle)*X
+                        normal = B.unit(normal-d*(normal@d))
+                        m.bolts(centres+1.89*normal,normal,.054,.084,"red")
                 m.beam(foot,(x-side*19,5*s,108),1.9,"red",round=True)
                 t = np.linspace(0,1,9)
                 lo = line(x+side*(24+196*t),s*(16-12*t),9+29*(2*t-t*t))
@@ -197,11 +211,14 @@ def sydney(model):
         m.beam(hi[:-1],hi[1:]-42*s*Y,.91,"steel")
         m.beam(hi,hi-42*s*Y,.85,"steel")
         for side in (-1,1):
+            m = model.part(f"pylon/{s}/{side}")
             x = side*271
             m.tower(x,21*s,[(-1,29,18),(47,24,15),(48,25,16),(83,20,13),(89,18,12)],"ashlar",1)
             m.box((x,21*s,87),(21,14,2),"stone")
             for h in (47,58,79,84):
                 m.box((x,21*s,h),(24 if h==47 else 22,15.2,.8),"stone")
-            m.windows(line(x+np.arange(-6,7,3),s*28.1,74),1.85,7,"ashlar")
+            centres = line(x+np.arange(-6,7,3),s*27.65,74)
+            m.box(centres,(2,.68,7.4),"stone")
+            m.windows(centres+.34*s*Y,1.85,7,"ashlar")
             m.box((side*251.5,21*s,5),(18,14,12),"ashlar")
             m.beam((side*251.5,18*s,11),(side*251.5,24*s,11),3,"steel",round=True)

@@ -1,4 +1,6 @@
 """1035n. Test the returned points, including clearance holes and movable pieces."""
+
+SECS = 15      # until a run has recorded it (task 1022)
 import numpy as np
 import pytest
 
@@ -121,3 +123,45 @@ def test_real_crossing_keeps_the_river_and_removes_the_gap_warning():
     d = ready.details
     assert "Test crossing" in d.landmarks and not d.bridges
     assert d.reaches and not any("bridge left open" in n for n in ready.notes)
+
+
+def test_measured_stations_and_lean():
+    # Test the actual geometry independently of recipe metadata.
+    model = lm.build("eiffel")
+    for j,z in enumerate((57,115,276)):
+        top = model.parts[f"floor/{j}"]["co"][:8,2].max()
+        assert top == pytest.approx(z)
+    col = points(lm.build("colosseum"))
+    assert np.ptp(col[:,1]) == pytest.approx(156,rel=.01)
+    pisa = lm.build("pisa")
+    p = pisa.parts["drum"]["co"][:6*72].reshape(6,72,3)
+    axis = p[-1].mean(axis=0)-p[0].mean(axis=0)
+    assert np.degrees(np.arctan2(axis[0],axis[2])) == pytest.approx(3.97)
+    assert np.ptp(p[0,:,1]) == pytest.approx(15.484,rel=.01)
+    spheres = [v for k,v in lm.build("atomium").parts.items() if k.startswith("sphere/")]
+    assert len(spheres)==9
+    for sphere in spheres:
+        assert np.ptp(sphere["co"][:,2]) == pytest.approx(18,rel=.01)
+
+
+def test_span_and_open_waterway():
+    for key, name, span in (("golden","portal",1280),("tower","tower",82)):
+        model = lm.build(key)
+        centres = []
+        for s in (-1,1):
+            x = model.parts[f"{name}/{s}"]["co"][:,0]
+            centres.append((x.max()+x.min())/2)
+        assert centres[1]-centres[0] == pytest.approx(span,rel=.01)
+    assert lm.build("golden").parts["cable/1"]["co"][:,2].min() == pytest.approx(67,rel=.01)
+    v = lm.build("sydney").parts["arch/1"]["co"]
+    assert np.ptp(v[:,0]) == pytest.approx(503,rel=.01)
+
+
+def test_same_seed_and_valid_placement():
+    a = lm.build("khufu",seed=17)
+    b = lm.build("khufu",seed=17)
+    for k in a.parts:
+        np.testing.assert_array_equal(a.parts[k]["co"],b.parts[k]["co"])
+    for args in ({"turn":np.inf},{"scale":-1},{"opening":101},{"at":(0,0,np.nan)}):
+        with pytest.raises(ValueError):
+            lm.build("pisa",**args)

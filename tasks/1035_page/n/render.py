@@ -15,7 +15,7 @@ from fresing_render.blender import world, maker_world_parts as parts
 out = Path(os.getenv("OUT", Path(__file__).parent))
 # Focal target at 200 m and surface detail, all on invented sites.
 views = {
-    "eiffel": ((0,0,96),(-52,-53,7),330),
+    "eiffel": ((0,0,96),(-53,-61,8),330),
     "khufu": ((0,0,53),(10,-112,4),265),
     "arc": ((0,0,24),(-8,-11,7),60),
     "brandenburg": ((0,0,11),(-8.7,-5,6),68),
@@ -23,10 +23,10 @@ views = {
     "atomium": ((0,0,47),(0,-6,9),112),
     "colosseum": ((0,0,21),(-5,-63,6),206),
     "golden": ((-640,0,117),(-650,-12,78),2737),
-    "tower": ((0,0,29),(-40,-8,14),300),
+    "tower": ((0,0,29),(-41,-13,15),300),
     "sydney": ((-215,0,67),(-205,-22,56),1149),
-    "forth": ((0,0,57),(22,-5,49),2528),
-    "erasmus": ((95,0,61),(80,-14,18),802)
+    "forth": ((0,0,57),(22,-12,49),2528),
+    "erasmus": ((95,0,61),(45,-15,17),802)
 }
 
 
@@ -39,7 +39,7 @@ def render(key, detail):
     target,close,size = views[key]
     bridge = bool(lm.CATALOGUE[key].deck)
     grey = detail == "grey"
-    sign = 1
+    sign = -1 if key=="colosseum" and detail!="near" else 1
     sky = world._env_branch(nt,"OVERCAST" if grey else "SKY","",145 if sign>0 else 35,
                             1,18 if detail=="far" else 48,0,scene=s)
     nt.links.new(sky,nt.nodes.get("World Output").inputs[0])
@@ -67,7 +67,7 @@ def render(key, detail):
     if key=="golden" and detail=="normal":
         side = -.91
     if key=="colosseum" and detail!="near":
-        side = -.94
+        side = -.96
     if key=="khufu" and detail!="near":
         side = .58
     if detail=="far" and bridge:
