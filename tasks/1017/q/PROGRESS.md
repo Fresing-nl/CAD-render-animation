@@ -1,3 +1,6 @@
 # 1017q – The frame behind the panels
 
+**1 Jan 2027, 20:18 UTC** · [Three bare cabs, doors and steps](../../1017_page/q/README.md). Pins stay on their axes through the sweep. The first independent fit pass showed where to move the sill and cylinder. The next check is the complete truck, including its engine.
+![Round sleeper, first fit in primer](../../1017_page/q/long_round-primer.jpg)
+
 **1 Jan 2027, 19:43 UTC** · Started from 1038c at `280127f75`. Checked [the reference photos](../../1017_page/c2/README.md) and found the old front bearing already removed at Full. Measuring the ram, doors and running gear before drawing the supports.
