@@ -1,5 +1,8 @@
 # 1043h · Fences, hedges, yards, quays, fields and drives
 
+23:43 UTC · The [picture page](../../1043_page/h/README.md) and [report](REPORT.md) are ready for the lead. The branch stays out of the queue pending the owner's answer.
+![Approach to the quay](../../1043_page/h/along03.jpg)
+
 23:42 UTC · The field entrance now fades into the grass. In the 1 km² test, building took 1.04 times as long and rendering took 0.98 times as long. Next is the lead's handoff.
 ![Field track](../../1043_page/h/along05.jpg)
 
