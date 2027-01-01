@@ -51,7 +51,7 @@ GOLDEN = {
 @pytest.mark.parametrize("kind", G.KINDS)
 def test_golden_the_same_number_is_the_same_area_for_ever(kind):
     """A changed hash = every project's number gives another area: a new ``RULES`` number, never a new hash."""
-    assert {f"{s} {n}": crc(plan(kind, s, n)) for s in SIZES for n in (1, 2, 77, 4711)} == GOLDEN[kind]
+    assert {f"{s} {n}": crc(G.make(kind, s, n, rules=1)) for s in SIZES for n in (1, 2, 77, 4711)} == GOLDEN[kind]
 
 
 def a_thousand(kind, part):
@@ -236,3 +236,80 @@ def test_the_slab_covers_its_outline_and_nothing_else(kind):
         tris = [list(q) for q in AS._ears(ol)]
         assert abs(sum(area(q) for q in tris) - abs(area(ol))) < 0.01, n
         assert all(area(q) > 0 and _inside(ol, sum(p[0] for p in q) / 3, sum(p[1] for p in q) / 3) for q in tris), n
+
+
+def test_work_choices_and_their_goods():
+    assert [len(G.uses_for(kind)) for kind in G.KINDS] == [14, 10, 9]
+    from fresing_render.core import area_gen_uses as U
+    assert set(U.BELONGS) == set(Y.GOODS)
+    for (kind, use), rule in U.RULES.items():
+        assert U.from_map({"name": rule.label}, kind) == (kind, use)
+        assert all((kind, use) in U.BELONGS[g] for g in rule.stock)
+
+
+def work_numbers(kind, use):
+    """1037f. Exercise the final plan, including direct placements outside the stock pools."""
+    from fresing_render.core import area_gen_uses as U
+    rule = U.RULES[kind, use]
+    seen = set()
+    for n in range(1, 201):
+        p = plan(kind, SIZES[n % 3], n, **{"use_" + kind: use, "busy": (0, 50, 100)[(n // 3) % 3]}).data
+        assert p["use"] == use
+        goods = {t["good"] for t in p["goods"]}
+        seen.update(goods)
+        for g in goods:
+            assert (kind, use) in U.BELONGS[g], (kind, use, n, g)
+        vehicles = {v["what"] for v in p["vehicles"]}
+        allowed = set(rule.traffic)
+        if "machines" in rule.zones:
+            allowed.update(("loader", "telehandler", "digger"))
+        assert vehicles <= allowed, (kind, use, n, vehicles - allowed)
+        if use != "farm":
+            assert not goods.intersection(("harrow", "bale_round", "bales_stack"))
+        if use != "containers":
+            assert not goods.intersection(BOXES)
+        if kind != "quay":
+            assert not goods.intersection(("portal_crane", "lifebuoy", "arm", "fish_boxes"))
+        if use in ("sports", "passenger", "festival", "ferry", "dealer", "garden"):
+            assert not goods.intersection(("scrap", "offcuts", "tank_diesel", "heap_rubble", "gas_cage", "pipes_big"))
+        if use in ("tanker", "tanks"):
+            assert not goods.intersection(("welder", "gas_cage", "wood_scrap"))
+    assert seen.intersection(rule.stock), (kind, use, seen)
+    for zone in rule.zones:
+        if zone in Y.GOODS:
+            assert zone in seen
+
+
+def test_real_place_handoff():
+    from fresing_render.core import area_gen_uses as U
+    assert json.loads(json.dumps(U.MAP_RULES))[0]["terms"]
+    assert U.from_map({"industrial": "scrap", "name": "Steel Works"}) == ("yard", "scrap")
+    assert U.from_map({"harbour": "yes", "industrial": "container"}) == ("quay", "containers")
+    assert U.from_map({"industrial": "shipyard"}) == ("quay", "shipyard")
+    assert U.from_map({"industrial": "port", "name": "North Container Terminal"}) == ("quay", "containers")
+    assert U.from_map({"harbour": "no", "name": "Container"}) is None
+    assert U.from_map({"landuse": "farmyard"}) == ("field", "farm")
+    assert U.from_map({"harbour": "fishing"}) == ("quay", "fishing")
+    assert U.from_map({"landuse": "industrial", "name": "West Machine Hire"}) == ("yard", "hire")
+    assert U.from_map({"name": "Park RO-RO", "harbour": "yes"}) == ("quay", "ferry")
+    assert U.from_map({"use": "solar_park"}) == ("field", "solar")
+    assert U.from_map({"name": "Steelton"}) is None
+    assert U.from_map({"landuse": "industrial"}) is None
+    assert U.from_map({}) is None
+
+
+def test_spacing_after_picture_checks():
+    solar = plan("field", "M", 5, use_field="solar").data
+    assert len(solar["ways"]) == 1
+    assert len({x for x, y in solar["ways"][0]}) == 1
+    tables = [t for t in solar["goods"] if t["good"] == "panels"]
+    assert len(tables) >= 35 and all(t["turn"] == 0 for t in tables)
+    tanks = plan("yard", "M", 5, use_yard="tanks").data
+    assert len({t["seed"] for t in tanks["goods"] if t["good"] == "bank"}) >= 2
+    quay = plan("quay", "M", 5, use_quay="ferry").data
+    edge = next(p["points"] for p in quay["pieces"] if p["kind"] == "quay")
+    stops = [m[2] for m in quay["marks"] if m[:2] == ["strip", "white"] and m[3] == .35]
+    assert len(stops) >= 2
+    a, b = np.array(edge)
+    normal = np.array([a[1] - b[1], b[0] - a[0]]) / math.dist(a, b)
+    assert all(abs((p - a) @ normal) >= 9 for line in stops for p in line)

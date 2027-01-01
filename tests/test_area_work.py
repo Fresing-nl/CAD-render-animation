@@ -46,7 +46,9 @@ def test_many_different_things_and_none_twice_in_one_pose(kind):
 
 
 def test_the_uses_look_different():
-    stored = {i for row in WK.POOLS.values() for i in row}
+    from fresing_render.core import area_gen_uses as U
+    # Include the new work goods too. Gate and door furniture say nothing about the work.
+    stored = set(Y.GOODS) - {"weeds", "post"} - set().union(*(row.split() for row in U.COMMON.values()))
     for kind in G.KINDS:
         sets = [stored & {t["good"] for n in (4, 9) for t in plan(kind, "M", n, **{"use_" + kind: u}).data["goods"]} for u in G.uses_for(kind)]
         for i, a in enumerate(sets):

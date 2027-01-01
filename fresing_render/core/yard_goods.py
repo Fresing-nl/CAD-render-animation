@@ -2198,6 +2198,220 @@ def _(k):
         k.add(part("G", "leaf" if k.r.random() < .75 else "straw", V, np.array([(0, 1, 2), (0, 2, 3), (3, 2, 4)]), 180))
 
 
+# ---------------------------------------------------------------------------------------------------- work on a plot (1037f)
+@good("tower", "Tower section on transport stools", "heavy", (14.2, 4.3, 4.7))
+def _tower(k):
+    z = 2.45
+    k.add(revolve("G", "wall", [(2.05, -7), (1.84, 7), (1.80, 7), (2.01, -7)], 64, "x", closed=True).moved(t=(0, 0, z)))
+    for s, r in ((-1, 2.05), (1, 1.84)):
+        k.cyl("galv", r, .12, s * 6.98 - .06, 0, z, "x", 64, r - .2, .01)
+        for a in np.arange(48) * math.pi / 24:
+            k.cyl("dark", .035, .012, s * 7.04 - .006, (r - .1) * math.cos(a), z + (r - .1) * math.sin(a), "x", 8)
+        x = s * 5.2
+        k.b("yellow", .7, 4.2, .28, x, r=.035)
+        # A tapered shell needs a higher saddle at its narrow end. Match the
+        # bearing faces to the shell's 64-sided section at each support.
+        radius = 1.945 - .015 * x
+        for j in (-1, 1):
+            face = [(j * radius * math.sin(a), z - radius * math.cos(a)) for a in np.arange(2, 10) * math.pi / 32]
+            seat = [(face[0][0], .28), (face[-1][0], .28), *reversed(face)]
+            k.section("yellow", seat if j > 0 else seat[::-1], .58, x)
+    for x in (-4, -1, 2, 5):
+        k.cyl("white", 1.95 - .015 * x, .03, x, 0, z, "x", 64, 1.92 - .015 * x)
+
+
+@good("silo", "Cement silo", "plant", (4.1, 4, 12.8))
+def _silo(k):
+    for s in (-1, 1):
+        for j in (-1, 1):
+            k.b("concrete", .68, .68, .25, 1.1 * s, 1.1 * j)
+            k.b("blue", .19, .19, 4.4, 1.1 * s, 1.1 * j, .25)
+        for a, b in (((-1.1, s * 1.1), (1.1, s * 1.1)), ((s * 1.1, -1.1), (s * 1.1, 1.1))):
+            k.beam("galv", (*a, 1.9), (*b, 4.5), .1, .1)
+    k.add(revolve("G", "wall", [(0, 2.3), (.25, 2.3), (1.6, 4.6), (1.6, 11.6), (.42, 11.95), (0, 11.95)], 48, "z"))
+    for z in (4.6, 6.9, 9.2, 11.6):
+        k.cyl("blue", 1.63, .09, z=z, hole=1.58, n=48)
+    k.cyl("galv", .36, .72, z=11.95)
+    k.t("galv", [(1.8, 0, .6), (1.8, 0, 11.9), (1.65, 0, 12.12), (.7, 0, 12.12), (.7, 0, 11.8)], .075)
+    for x in (-.26, .26):
+        k.cyl("galv", .035, 11.7, x, -1.68, .5)
+    for z in np.arange(.6, 12.2, .32):
+        k.t("galv", [(-.26, -1.68, z), (.26, -1.68, z)], .02)
+
+
+@good("bund", "Storage tank and containment wall", "equipment", (9, 9, 8.6))
+def _bund(k, radius=3.15):
+    k.b("concrete", 9, 9, .18)
+    for s in (-1, 1):
+        k.b("concrete", 9, .18, .8, 0, 4.4 * s, .18)
+        k.b("concrete", .18, 8.6, .8, 4.4 * s, 0, .18)
+    k.add(revolve("G", "wall", [(0, .18), (radius, .18), (radius, 7), (.38, 7.62), (0, 7.62)], 64, "z"))
+    for z in (.2, 1.9, 3.6, 5.3, 7, 7.5, 8):
+        k.cyl("galv", radius + .03, .04, z=z, hole=radius - .03, n=64)
+    for a in np.arange(16) * math.pi / 8:
+        k.cyl("galv", .025, 1, radius * math.cos(a), radius * math.sin(a), 7)
+    k.cyl("steel", .22, .58, z=7.61)
+    for x in (-.8, .8):
+        k.t("steel", [(x, .24 - radius, .7), (x, -3.55, .7), (x, -3.6, 1.3), (x, -4.46, 1.3)], .12)
+        k.cyl("red", .25, .05, x, -3.6, 1.45, hole=.21)
+        k.cyl("galv", .04, .2, x, -3.6, 1.3)
+
+
+@good("bank", "Three tanks on a common header", "equipment", (32, 13, 8.6), seeds=3)
+def _bank(k):
+    for x in (-11, 0, 11):
+        first = len(k.out)
+        _bund(k, (3.15, 2.45, 2.8)[k.seed - 1])
+        k.out[first:] = [p.moved(t=(x, 1.65, 0)) for p in k.out[first:]]
+        for s in (-1, 1):
+            y = -3.4 if s < 0 else -4.1
+            k.t("steel", [(x + s * .8, -2.8, 1.3), (x + s * .8, y, 1.3), (x + s * .8, y, .83)], .125, 12)
+    for y in (-3.4, -4.1):
+        k.t("galv", [(-12, y, .83), (12, y, .83)], .15, 16)
+        k.t("steel", [(13, y, 1.8), (13, y, .83), (12, y, .83)], .15, 16)
+        k.cyl("red", .24, .12, 13, y, 1.74, hole=.1)
+    for x in range(-12, 14, 3):
+        k.b("concrete", .4, 1.3, .7, x, -3.75)
+    for x in (-1.6, 1.6):
+        k.cyl("yellow", .14, 1.4, x, -5.8)
+    k.b("concrete", 3.8, 1.7, .18, 0, -5.3)
+    k.t("galv", [(0, -4.1, .83), (0, -5.25, .83), (0, -5.25, 2.2), (0, -6.1, 2.2)], .16, 16)
+    k.cyl("red", .27, .14, 0, -6.2, 2.2, "y", hole=.095)
+
+
+@good("arm", "Marine loading arm", "quay", (5.8, 2.2, 8.6))
+def _arm(k):
+    k.b("concrete", 5.7, 2.1, .2)
+    k.b("steel", 5.3, 1.7, .07, z=.2)
+    k.cyl("galv", .4, 3.6, -.4, 0, .27)
+    for z in (.27, 3.45):
+        k.cyl("yellow", .57, .15, -.4, 0, z)
+    joints = [(-1.9, 1.65), (-.4, 3.85), (1.9, 7.95), (2.45, 2.1)]
+    for x, z in joints:
+        k.cyl("dark", .35, .76, x, -.38, z, "y")
+    for a, b in zip(joints, joints[1:]):
+        k.t("yellow", [(a[0], 0, a[1]), (b[0], 0, b[1])], .22, 16)
+        k.t("galv", [(a[0], -.33, a[1]), (b[0], -.33, b[1])], .045)
+    k.b("blue", 1.25, 1.36, 1.3, -1.95, 0, 1.1, .08)
+    k.cyl("galv", .34, .15, 2.45, 0, 1.77, hole=.15)
+
+
+@good("panels", "Solar table", "equipment", (10.4, 2.25, 2.4))
+def _panels(k):
+    for x in (-4, 0, 4):
+        for s in (-1, 1):
+            k.b("galv", .11, .11, 1.33 + s * .32, x, s * .64)
+        k.beam("galv", (x, -1, .83), (x, 1, 1.83), .09, .09)
+    for s in (-1, 1):
+        k.b("alu", 10.28, .065, .08, 0, s * .72, 1.36 + s * .36)
+    for i in range(10):
+        x = (i - 4.5) * 1.03
+        for mat, w, h, z in (("alu", 1.01, 2.3, 1.52), ("glass", .974, 2.25, 1.56)):
+            k.add(rbox("G", mat, (w, h, .046), (0, 0, 0), .008, 1).moved(_rx(26.565), (x, 0, z)))
+        for y in (-.66, -.33, 0, .33, .66):
+            k.b("steel", .97, .01, .01, x, y, 1.585 + y / 2)
+
+
+@good("tunnel", "Growing tunnel", "farm", (10.2, 4.3, 2.95))
+def _tunnel(k):
+    profile = [(-2, 0), *((-2 * math.cos(a), .8 + 2 * math.sin(a)) for a in np.linspace(0, math.pi, 25)), (2, 0)]
+    for x in range(-5, 6, 2):
+        k.t("galv", [(x, y, z) for y, z in profile], .045)
+    k.t("galv", [(-5, 0, 2.78), (5, 0, 2.78)], .045)
+    for y in (-1.88, 1.88):
+        k.b("wood", 10, .12, .21, 0, y)
+    k.section("film", profile + [(y * .988, z * .99) for y, z in reversed(profile)], 9.98)
+
+
+@good("goal", "Training goal", "equipment", (1.8, 5.25, 2.2))
+def _goal(k):
+    k.t("white", [(.7, -2.5, 0), (.7, -2.5, 2), (.7, 2.5, 2), (.7, 2.5, 0)], .055, 12)
+    for y in (-2.5, 2.5):
+        k.t("white", [(.7, y, 0), (-.8, y, .04), (-.26, y, 2), (.7, y, 2)], .033)
+    for z in np.linspace(.05, 2, 14):
+        x = -.8 + z * .27
+        k.t("poly", [(.7, -2.5, z), (x, -2.5, z), (x, 2.5, z), (.7, 2.5, z)], .009, 4)
+    for y in np.linspace(-2.5, 2.5, 32):
+        k.t("poly", [(-.8, y, .04), (-.26, y, 2), (.7, y, 2)], .009, 4)
+
+
+@good("tent", "Festival canopy", "equipment", (4.4, 4.4, 3.8))
+def _tent(k):
+    for x in (-1.95, 1.95):
+        for y in (-1.95, 1.95):
+            k.b("concrete", .34, .34, .17, x, y, r=.02)
+            k.b("alu", .07, .07, 2.32, x, y)
+            k.t("alu", [(x, y, 2.32), (0, 0, 3.65)], .037)
+    for s in (-1, 1):
+        k.b("paint", 4.12, .03, .23, 0, s * 2.04, 2.1)
+        k.b("paint", .03, 4.12, .23, s * 2.04, 0, 2.1)
+    base = [(-2.06, -2.06, 2.33), (2.06, -2.06, 2.33), (2.06, 2.06, 2.33), (-2.06, 2.06, 2.33)]
+    k.add(part("G", "white", np.array(base + [(0, 0, 3.72)]), np.array([(j, (j + 1) % 4, 4) for j in range(4)])))
+    k.b("wood", 3.6, .6, .08, 0, -1.3, .92)
+    for x in (-1.6, 1.6):
+        k.b("wood2", .1, .5, .92, x, -1.3)
+
+
+@good("pots", "Stack of fishing pots", "quay", (2.5, 1.1, 1.5))
+def _pots(k):
+    for x, h in ((-.62, 0), (.62, 0), (0, .69)):
+        for y in (-.44, 0, .44):
+            k.t("green", [(x + .55 * math.cos(a), y, h + .04 + .65 * math.sin(a)) for a in np.linspace(0, math.pi, 13)], .034)
+        for a in np.linspace(0, math.pi, 17):
+            k.t("rope", [(x + .55 * math.cos(a), y, h + .04 + .65 * math.sin(a)) for y in (-.45, .45)], .018)
+        k.cyl("rope", .19, .28, x, -.46, h + .33, "y", hole=.15)
+        k.b("dark", 1.16, .94, .055, x, 0, h)
+
+
+@good("fish_boxes", "Stacked fish tubs", "quay", (1.25, .85, 1.4), seeds=3)
+def _fish(k):
+    for n in range(k.seed + 1):
+        z = n * .34
+        k.b("blue", 1.15, .76, .07, z=z, r=.015)
+        for s in (-1, 1):
+            k.b("blue", 1.2, .04, .33, 0, s * .37, z, .01)
+            k.b("blue", .04, .78, .33, s * .58, 0, z, .01)
+            k.b("white", 1.2, .06, .04, 0, s * .37, z + .3)
+            k.b("dark", .05, .26, .06, s * .585, 0, z + .19)
+
+
+@good("hull", "Open boat on stands", "machine", (7.4, 3.3, 3))
+def _hull(k):
+    stations = [(-3.5, .84, .1), (-2.7, 1, 0), (-1, 1.04, 0), (1, 1, .05), (2.4, .75, .2), (3.2, .38, .45), (3.6, .035, .9)]
+    for mat, scale in (("paint", 1), ("wall", .955)):
+        v = [(x, w * scale * y, .76 + h + z + (1 - scale)) for x, w, h in stations
+             for y, z in ((-1.23, 1.26), (-1, .45), (0, 0), (1, .45), (1.23, 1.26))]
+        faces = [(a, a + 1, a + 6, a + 5) for a in range(len(v) - 5) if a % 5 != 4]
+        k.add(part("G", mat, np.array(v), tris(np.array(faces))))
+    for s in (-1, 1):
+        k.t("white", [(x, s * w * 1.21, 2.04 + h) for x, w, h in stations], .06)
+    for x in (-2, 0, 1.8):
+        k.b("wood2", .46, .52, .76 + max(0, x * .066), x)
+        for s in (-1, 1):
+            for d in (-.42, .42):
+                k.t("blue", [(x + d, 1.47 * s, .03), (x, .88 * s, 1.14)], .047)
+            k.b("wood", .4, .24, .12, x, .88 * s, 1.1)
+        k.t("steel", [(x, -1.47, .08), (x, 1.47, .08)], .02)
+
+
+@good("car", "Car for sale or waiting", "machine", (4.65, 1.94, 1.72), seeds=3)
+def _car(k):
+    back = (-1.95, -1.72, -1.36)[k.seed - 1]
+    k.b("dark", 4.45, 1.76, .27, z=.21, r=.12, seg=3)
+    k.b("paint", 4.6, 1.8, .68, z=.36, r=.19, seg=4)
+    k.side("glass_dark", [(-2, .95), (1.4, .95), (.55, 1.56), (back + .24, 1.56)], -.81, .81)
+    k.b("paint", .55 - back, 1.65, .11, back / 2 + .275, 0, 1.5, .049, seg=3)
+    k.b("dark", .09, 1.65, .58, -.37, 0, .98)
+    for s in (-1, 1):
+        for x in (-1.42, 1.42):
+            k.cyl("rubber", .34, .235, x, s * .825 - .118, .34, "y", 24, chamfer=.04)
+            k.cyl("alu", .21, .03, x, s * .94 - .015, .34, "y", 18, chamfer=.01)
+        k.b("lamp", .12, .43, .14, 2.24, s * .54, .72, .04)
+        k.b("red", .12, .35, .19, -2.24, s * .55, .68, .04)
+        k.b("white", .046, .55, .13, 2.29 * s, 0, .52)
+    k.b("dark", .06, .85, .26, 2.286, 0, .59, .025)
+
+
 # ============================================================================================================= asked by plans and by Blender
 FAMILIES = ("steel", "cable", "pipe", "containers", "building", "bulk", "pallets", "machine", "heavy", "plant", "tools", "equipment", "site", "waste", "quay", "crane", "farm", "ground")
 COLOURS = {"blue": (.05, .14, .30), "red": (.36, .045, .035), "green": (.04, .17, .08), "grey": (.33, .35, .36), "white": (.68, .68, .65), "orange": (.62, .17, .03),

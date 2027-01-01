@@ -61,8 +61,9 @@ EDGE = {"yard": "pallets_high tarp_heap skip tyres wood_scrap drums_loose pallet
         "field": "weeds weeds weeds pallets_fallen logs heap_soil heap_gravel tyres drum wood_scrap barrow heap_rubble bales_wrapped"}
 
 # what -> (front, rear, half the width): ``blender/maker_area_use`` has the kinds; a test holds the sizes to the vehicles
-VEHICLES = {"lorry_flat": LORRY, "lorry_curtain": LORRY, "lorry_box": LORRY, "forklift": (1.7, -2.35, .65), "telehandler": (3.5, -3.9, 1.2), "digger": (3.5, -4.7, 1.5),
-            "loader": (3.25, -4.5, 1.3), "scissor": (.3, -1.73, .42)}
+VEHICLES = {"lorry_tank": (1.63, -13.13, 1.28), "lorry_flat": LORRY, "lorry_curtain": LORRY, "lorry_box": LORRY, "forklift": (1.7, -2.35, .65), "telehandler": (3.5, -3.9, 1.2), "digger": (3.5, -4.7, 1.5),
+            "loader": (3.25, -4.5, 1.3), "scissor": (.3, -1.73, .42), "bus": (2.76, -9.46, 1.28),
+            "van": (1.03, -4.97, 1.03), "truck": (1.63, -4.76, 1.26)}
 
 
 # ------------------------------------------------------------------------------------------------------------- the lorry's way
@@ -227,7 +228,9 @@ class Shelf:
         self.used[i] = n + 1
         seeds = Y.GOODS[i].seeds
         start = self.worn.setdefault(i, (self.r.below(seeds), self.r.below(len(PAINTS)), self.r.below(2)))
-        look = PAINTS[(start[1] + n * 3) % len(PAINTS)]
+        # A ferry queue can hold sixty cars. Rotate the palette after each set of body shapes.
+        offset = n * 3 + (n // seeds if i == "car" else 0)
+        look = PAINTS[(start[1] + offset) % len(PAINTS)]
         return i, (start[0] + n) % seeds, bool((n // seeds + start[2]) % 2), look
 
 
@@ -611,7 +614,7 @@ def ground(site: Site, base: str, spot, loops, polygon):
         for w in loops:
             site.strip(lane, w[::2] if len(w) % 2 else np.concatenate([w[::2], w[-1:]]), 7.4)
         lo, hi = np.min(polygon, 0), np.max(polygon, 0)
-        for k in range(int((hi[0] - lo[0]) * (hi[1] - lo[1]) / 260)):               # repairs, their joint of bitumen round them
+        for k in range(int((hi[0] - lo[0]) * (hi[1] - lo[1]) / (700 if site.p.get("rules") == 2 else 260))):               # repairs, their joint of bitumen round them
             L, B = r.pick((1.2, 2.0, 3.5, 6.0, 9.0)), r.pick((.7, 1.2, 2.4, 3.2))
             x, y, t = r.between(lo[0] + 2, hi[0] - 2), r.between(lo[1] + 2, hi[1] - 2), r.pick((0, 90))
             q = quad(x, y, L + .1, B + .1, t)
@@ -737,7 +740,7 @@ def along_edge(site: Site, polygon, pool, n: int, off=(1.0, 2.2)):
 OUTFITS = ("WORKSHOP", "WORKSHOP", "OFFSHORE", "WORKSHOP", "OFFICE")
 
 
-def in_use(p: dict, g: Ground, number: int, busy: int, kind: str, use: str, stands, loop, posts, doors):
+def in_use(p: dict, g: Ground, number: int, busy: int, kind: str, use: str, stands, loop, posts, doors, rule=None, fleet=()):
     """Vehicles that stand and wait, forklifts at the goods, people. ``stands`` = [(x, y, turn)] a lorry may stand at; ``posts`` = [(x, y, turn)]
     somebody would stand at (a crane, the smokers' shelter); ``doors`` = [(x, y, turn)] before a hall's doors."""
     r = G.Rng(number, kind + " busy")
@@ -756,12 +759,26 @@ def in_use(p: dict, g: Ground, number: int, busy: int, kind: str, use: str, stan
         return True
 
     # every draw is made whatever the slider says, so that more only adds
-    lorry = r.pick(("lorry_flat", "lorry_curtain", "lorry_flat")) if use not in ("containers",) else r.pick(("lorry_box", "lorry_curtain"))
-    for k, (x, y, t) in enumerate(stands):
-        if b > (.12, .7, .9)[min(k, 2)]:
-            car(lorry if k % 2 == 0 else "lorry_curtain", x, y, t, True, .4)
-    heavy = {"farm": "telehandler", "site": "digger", "laydown": "telehandler", "building": "loader", "bulk": "loader", "steel": "", "cable": "telehandler", "containers": "", "repair": "scissor", "heavy": "telehandler"}[use]
-    asks = [("forklift", .08), (heavy or "forklift", .28), ("forklift", .45), ("forklift", .62), ("telehandler" if use in ("farm", "site", "laydown", "cable") else "forklift", .8), ("forklift", .93)]
+    if rule:
+        # A stock bay was reserved on the grid, so it cannot be used by passing traffic.
+        for j, (what, x, y, t) in enumerate(fleet):
+            if b > .02 + .7 * j / len(fleet):
+                p["vehicles"].append({"what": what, "x": r3(x), "y": r3(y), "turn": t % 360, "seed": number + j})
+                took.append(outline(what, x, y, t))
+        for j, (x, y, t) in enumerate(stands):
+            if b > (.12 if not j else .7):
+                car(rule.traffic[0], x, y, t, True, .4)
+        passing = rule.traffic[1:] or rule.traffic
+        asks = [(passing[j % len(passing)], threshold) for j, threshold in enumerate((.08, .28, .45, .62, .8, .93))]
+        if use in ("laid_up", "sports", "solar", "garden", "tanker", "passenger"):
+            asks = [(passing[0], .8)]
+    else:
+        lorry = r.pick(("lorry_flat", "lorry_curtain", "lorry_flat")) if use not in ("containers",) else r.pick(("lorry_box", "lorry_curtain"))
+        for k, (x, y, t) in enumerate(stands):
+            if b > (.12, .7, .9)[min(k, 2)]:
+                car(lorry if k % 2 == 0 else "lorry_curtain", x, y, t, True, .4)
+        heavy = {"farm": "telehandler", "site": "digger", "laydown": "telehandler", "building": "loader", "bulk": "loader", "steel": "", "cable": "telehandler", "containers": "", "repair": "scissor", "heavy": "telehandler"}[use]
+        asks = [("forklift", .08), (heavy or "forklift", .28), ("forklift", .45), ("forklift", .62), ("telehandler" if use in ("farm", "site", "laydown", "cable") else "forklift", .8), ("forklift", .93)]
     lanes = np.concatenate([w for w in loop])
     ways = np.concatenate([np.gradient(w, axis=0) for w in loop])
     for what, need in asks:

@@ -110,12 +110,24 @@ def _entry(scene):
     return None if r is None else json.loads(json.dumps({k: r[k] for k in ("rules", "kind", "size", "number", "fixed", "own")}))
 
 
-def generate(scene, number=None, remember: bool = True, rules: int = G.RULES) -> str:
+def _rules(record, number):
+    """Pressing Generate again on a saved number keeps its layout, even at another traffic level."""
+    if record and (FORM["kind"], FORM["size"], number) == (record["kind"], record["size"], record["number"]):
+        def layout(wishes):
+            return {k: v for k, v in wishes.items() if k != "busy"}
+        if layout(record["fixed"]) == layout(fixed()):
+            return record["rules"]
+    return G.RULES
+
+
+def generate(scene, number=None, remember: bool = True, rules: int | None = None) -> str:
     """**Generate**: the page's kind, size, number and wishes. Returns the page's line."""
     _need_open(scene)
     _fill(scene)
     n = _number(number_now(scene) if number is None else number)
     was = _entry(scene)
+    if rules is None:
+        rules = _rules(was, n)
     out = M.generate(scene, FORM["kind"], FORM["size"], n, fixed(), keeps(scene), rules)
     if was is not None and remember:
         BACK.append(was)
@@ -146,7 +158,7 @@ def vehicles_of(scene, which: str) -> list:
         else:
             r = M.record(scene)
             n = r["number"] % G.NUMBERS[1] + 1 if which == "again" and r is not None else _number(number_now(scene))
-            ask = FORM["kind"], FORM["size"], n, fixed(), keeps(scene)
+            ask = FORM["kind"], FORM["size"], n, fixed(), keeps(scene), _rules(r, n)
         return [q[0] for q in maker_area_use.specs(M.planned(scene, *ask)[0].data)]
     except (*ERRORS, KeyError):                            # (the work itself says what is wrong)
         return []

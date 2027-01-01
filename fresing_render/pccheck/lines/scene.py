@@ -5307,7 +5307,7 @@ def scene_car_parks(ctx):
 
 @line("maker.area", "Surroundings maker: Generate a yard, quay or field round the machine; its pieces changed; a workshop put on a terrain", "next",
       what="Fresing > Surroundings maker…, Outdoor, Generate a yard, quay or field…: each of the three kinds, small, round the test crane, which never "
-           "moves; Again and Back; the yard's fence changed to steel pales; a hall put on level ground of its own with a road to its door; "
+           "moves; Again and Back; the yard's fence switched between mesh and steel pales; a hall put on level ground of its own with a road to its door; "
            "rendered small (processor, draft): judge a fenced yard at work: a hall, a gate on the road, stores, painted lines, vehicles and people, and trees outside",
       order=2599)
 def maker_area_line(ctx):
@@ -5341,8 +5341,9 @@ def maker_area_line(ctx):
     scene.camera = O.test_camera(scene, "PC check yard")
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "maker_area", "A generated yard round the test crane (processor, draft)", model_check=False)
-    M.change(scene, G.FENCE, style="palisade")
-    _check(MT.current(scene).stamp(G.FENCE).style == "palisade" and M.by_hand(scene), "the fence did not change")
+    style = "mesh" if MT.current(scene).stamp(G.FENCE).style == "palisade" else "palisade"
+    M.change(scene, G.FENCE, style=style)
+    _check(MT.current(scene).stamp(G.FENCE).style == style and M.by_hand(scene), "the fence did not change")
     scene = ctx.fresh(CRANE_A)
     MT.make(scene, 160.0, 160.0, 1.0, centre=(0.0, 70.0))
     OG.forget()
