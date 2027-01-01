@@ -24,10 +24,21 @@ NEW = {"steel_arch": "light", "truss": "light", "suspension": "light", "swing": 
 
 def paint_of(p: BP.Plan) -> tuple:
     """The colour of its steel: chosen, else by its kind and age."""
-    c = p.edits.get("paint")
+    mapped = str(p.tags.get("bridge:colour") or p.tags.get("colour") or "").strip().lower()
+    c = p.edits.get("paint", mapped)
     if isinstance(c, (tuple, list)) and len(c) >= 3:
         return tuple(float(v) for v in c[:3])
-    return LK.PAINTS.get(c) or LK.PAINTS[(OLD if p.year < 1955 else NEW).get(p.kind, "light")]
+    if isinstance(c, str) and c in LK.PAINTS:
+        return LK.PAINTS[c]
+    # Regional defaults are guesses. A repaint changes the finish independently
+    # of the construction (a new coat on riveted iron retains its rivets).
+    if p.year < 1955:
+        return LK.PAINTS[OLD.get(p.kind, "dark")]
+    if p.year < 1990:
+        return LK.PAINTS["green" if p.country in ("GB", "US", "CA") else "grey"]
+    if p.kind in ("draw", "lift", "swing") and p.country in ("NL", "BE"):
+        return LK.PAINTS["blue"]
+    return LK.PAINTS[NEW.get(p.kind, "light")]
 
 
 def _fill(me, d: dict, origin) -> None:
@@ -45,6 +56,7 @@ def _dress(ob, p: BP.Plan) -> None:
     ob[WL.AGE] = float(np.clip((2026 - p.year) / 90.0, 0.08, 1.0)) if "age" not in p.edits else float(np.clip(p.edits["age"], 0.0, 1.0))
     ob[WL.RUST] = float(p.edits.get("rust", 0.25 * ob[WL.AGE]))
     ob[WL.PAINT] = paint_of(p)
+    ob[LK.WIDTH] = p.deck.road
     wet = [o.level for o in p.over if o.kind == "water"]
     ob[LK.WATER] = float(max(wet)) if wet else -1e6
     ob[LK.OPEN] = LK.SHIFT
@@ -163,7 +175,9 @@ def refresh(root, plan: BP.Plan, detail: str) -> int:
     moving = {q.part: q for q in b.motions}
     mid = np.array(root.matrix_basis.translation)
     for k, d in b.parts.items():
-        _fill(have[k].data, d, np.array(moving[k].at) if k in moving else mid)
+        ob = have[k]
+        _fill(ob.data, d, np.array(moving[k].at) if k in moving else mid)
+        _dress(ob, plan)
     root[SEEN] = detail
     return b.triangles
 

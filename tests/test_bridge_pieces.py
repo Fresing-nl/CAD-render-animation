@@ -119,3 +119,22 @@ def test_no_python_in_the_drivers():
             assert fc.driver.type != "SCRIPTED" or re.fullmatch(r"[-+*/ ().0-9a-he]*", fc.driver.expression), fc.driver.expression
     assert seen > 8
     BR.remove(sc, root)
+
+
+def test_three_conditions_for_all_kinds_and_paint_override():
+    from fresing_render.blender import bridge_pieces as BR, bridge_looks as LK
+    from fresing_render.blender import rail_work_looks as WL
+    kinds = set()
+    for case in BC.CASES:
+        p = BC.plan(case)
+        kinds.add(p.kind)
+        p.tags["bridge:colour"] = "yellow"
+        assert BR.paint_of(p) == LK.PAINTS["yellow"]
+        p.edits["paint"] = "green"
+        for age in (0., .5, 1.):
+            p.edits["age"] = age
+            ob = {}
+            BR._dress(ob, p)
+            assert ob[WL.PAINT] == LK.PAINTS["green"]
+            assert ob[WL.AGE] == age and ob[WL.RUST] == pytest.approx(.25 * age)
+    assert len(kinds) == 12

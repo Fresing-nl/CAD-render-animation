@@ -12,7 +12,8 @@ from ..core.bridge_members import MATS
 from . import rail_work_looks as WL
 from .rail_looks import _B
 
-VERSION = 5
+VERSION = 6
+WIDTH = "fr_br_width"
 KEY, WHAT = "fr_bridge_look", "fr_bridge_mat"
 SHIFT = 2.0                      # OPEN is kept this much higher: a driver's result near 0 is not reliable (joints.BIAS)
 WATER, OPEN, LIT, ON = "fr_br_water", "fr_br_open", "fr_br_lit", "fr_br_on"
@@ -29,6 +30,8 @@ class _Wet(_B):
         over = self.math("SUBTRACT", self.xyz(p)[2], self.own(WATER))
         n = self.noise(p, 1.1, 5.0, 0.65)
         edge = self.math("MULTIPLY_ADD", n, 0.9, 0.05)                                             # m over the water the band ends
+        tide = self.noise(WL._vec(self, *self.xyz(p)[:2], self.math("MULTIPLY", over, 4)), 2., 3.)
+        edge = self.math("ADD", edge, self.ramp(tide, .3, .7, -.16, .16))
         weed = self.ramp(self.math("SUBTRACT", over, edge), 0.12, -0.16)
         wet = self.ramp(self.math("SUBTRACT", over, self.math("MULTIPLY", edge, 1.7)), 0.25, -0.2)
         fine = self.noise(p, 26.0, 4.0, 0.7)
@@ -101,7 +104,19 @@ def _cast(b, new=(0.435, 0.430, 0.412), old=(0.335, 0.325, 0.300)):
     px, py, pz = b.xyz(p)[:3]
     streak = b.noise(WL._vec(b, b.math("MULTIPLY", px, 0.8), b.math("MULTIPLY", py, 0.8), b.math("MULTIPLY", pz, 0.02)), 1.0, 3.0, 0.5)
     c = b.col(b.times(b.ramp(streak, 0.52, 0.80), b.math("MULTIPLY_ADD", age, 0.30, 0.06)), c, (0.150, 0.143, 0.126))
-    b.done(c, 0.86, b.bump(b.math("SUBTRACT", b.math("MULTIPLY", b.noise(p, 40.0, 3.0), 0.2), line), 0.012, 0.5))
+    # Formwork on the vertical faces. A few old tie holes have been filled.
+    u = b.math("PINGPONG", x, 1.2)
+    v = b.math("PINGPONG", z, .6)
+    seam = b.ramp(b.math("MINIMUM", u, v), .014, .002)
+    dist = b.math("ADD", b.math("POWER", b.math("ABSOLUTE", b.math("SUBTRACT", u, .27)), 2),
+                  b.math("POWER", b.math("ABSOLUTE", b.math("SUBTRACT", v, .21)), 2))
+    plug = b.ramp(dist, .0013, .0007)
+    noise = b.noise(p, 19., 4.)
+    patch = b.times(age, b.ramp(b.math("ADD", b.noise(p, 1.25, 4.), b.math("MULTIPLY", noise, .19)), .77, .79))
+    c = b.col(patch, c, (.27, .256, .224))
+    c = b.col(b.math("ADD", b.times(seam, .27), b.times(plug, .63)), c, (.08, .069, .057))
+    recess = b.math("ADD", line, b.math("ADD", seam, plug))
+    b.done(c, .86, b.bump(b.math("SUBTRACT", b.times(noise, .26), recess), .006, .6))
 
 
 def _asphalt(b):
@@ -120,13 +135,28 @@ def _asphalt(b):
     b.links.new(WL._vec(b, b.math("FLOOR", b.math("DIVIDE", x, 74.0)), 1.0, own), lay.inputs["Vector"])
     c = b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", lay.outputs["Value"], 0.18, 0.91))
     h = b.math("MULTIPLY", grain.outputs["Distance"], -1.0)
-    b.done(c, b.ramp(track, 0.25, 0.7, 0.74, 0.90), b.bump(h, 0.004, 0.6))
+    # The sweep starts at the right kerb. Dirt collects in a varying strip
+    # on either side. Narrow tar seals in the wheel paths grow with age.
+    age = b.own(WL.AGE)
+    edge = b.math("MINIMUM", y, b.math("SUBTRACT", b.own(WIDTH), y))
+    grit = b.ramp(b.math("ADD", edge, b.times(cloud, .34)), .63, .18)
+    c = b.col(b.times(grit, age, stone), c, (.14, .105, .062))
+    scar = b.new("ShaderNodeTexVoronoi")
+    scar.feature = "DISTANCE_TO_EDGE"
+    scar.inputs["Scale"].default_value = .58
+    b.links.new(WL._vec(b, b.math("ADD", x, b.times(cloud, .12)), y), scar.inputs["Vector"])
+    tar = b.times(b.ramp(scar.outputs["Distance"], .008, .002), b.ramp(broad, .48, .62), age)
+    patch = b.times(age, b.ramp(b.math("ADD", broad, b.times(cloud, .13)), .67, .69))
+    c = b.col(b.times(patch, .75), c, (.032, .030, .028))
+    c = b.col(tar, c, (.012, .011, .010))
+    rough = b.math("SUBTRACT", .86, b.times(age, b.ramp(track, .19, .65), .26))
+    b.done(c, rough, b.bump(b.math("SUBTRACT", h, tar), .004, .6))
 
 
 def _mark(b, colour):
     p = b.new("ShaderNodeNewGeometry").outputs["Position"]
     worn = b.ramp(b.math("ADD", b.math("MULTIPLY", b.noise(p, 34.0, 5.0, 0.75), 0.6), b.math("MULTIPLY", b.noise(p, 1.6, 4.0), 0.4)), 0.60, 0.67)
-    c = b.col(b.math("MULTIPLY", worn, 0.75), colour, (0.075, 0.074, 0.072))
+    c = b.col(b.times(worn, b.math("MULTIPLY_ADD", b.own(WL.AGE), .82, .15)), colour, (0.075, 0.074, 0.072))
     b.done(b.vec("SCALE", c, scale=b.ramp(b.noise(p, 5.0, 4.0), 0.3, 0.7, 0.84, 1.03)), 0.62)
 
 
@@ -180,7 +210,11 @@ def _walk(b):
     p = b.new("ShaderNodeNewGeometry").outputs["Position"]
     n, f = b.noise(p, 1.2, 6.0, 0.6), b.noise(p, 120.0, 3.0, 0.7)
     c = b.vec("SCALE", (0.185, 0.180, 0.172), scale=b.ramp(n, 0.25, 0.75, 0.78, 1.15))
-    b.done(b.vec("SCALE", c, scale=b.ramp(f, 0.3, 0.7, 0.8, 1.15)), 0.88, b.bump(f, 0.002, 0.5))
+    x, _, _, _, _ = WL._places(b)
+    gap = b.ramp(b.math("PINGPONG", b.math("ADD", x, b.times(f, .009)), 1.25), .012, .004)
+    dirty = b.times(b.own(WL.AGE), b.ramp(n, .44, .68))
+    c = b.col(b.math("MAXIMUM", gap, b.times(dirty, .55)), c, (.054, .047, .033))
+    b.done(b.vec("SCALE", c, scale=b.ramp(f, .3, .7, .8, 1.15)), .88, b.bump(b.math("SUBTRACT", f, gap), .005, .55))
 
 
 def _canal(b):
