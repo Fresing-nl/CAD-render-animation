@@ -44,6 +44,7 @@ import os
 import bpy
 
 from ..core import ground_looks as G
+from ..core import ground_wear as GW
 from ..core import terrain as T
 from ..core import wet_sand as WS
 from . import maker_cleanup
@@ -69,7 +70,7 @@ WET_DARK = 0.5                 # the colour x this where fully wet (wet soil, sa
 WET_ROUGH = 0.2                # … and this smooth (a film of water)
 FILM_ROUGH = 0.04              # water that still stands on the beach (task 0842c)
 WET_IOR = 1.45                 # … which mirrors the sky at a low angle
-VERSION = 9                    # raise when the terrain's material is built another way: it is made again
+VERSION = 10                    # raise when the terrain's material is built another way: it is made again
 OWN = (VERSION * 100 + G.VERSION) * 100 + WS.VERSION        # … as one number (Blender gives a list back as an array: never equal)
 
 
@@ -256,8 +257,23 @@ def _build_group(ng, look_id: str) -> None:
     span, dark, steep = G.FINE[G.kind_of(look_id)]
     fine = _look_up(b, _picture(G.fine_picture(), False), b.vec("SCALE", at, scale=1.0 / span), lk["upright"])
     fine = fine.outputs["Color"]
-    b.put(out.inputs["Color"], b.vec("SCALE", shaded(near), scale=b.math("MULTIPLY_ADD", b.split(fine)[2], 2.0 * dark, 1.0 - dark)))
-    b.put(out.inputs["Far Color"], shaded(far))
+    colour = b.vec("SCALE", shaded(near), scale=b.math("MULTIPLY_ADD", b.split(fine)[2], 2.0 * dark, 1.0 - dark))
+    if G.kind_of(look_id) == "mud":
+        # Broken, drying clay. Fractures close under the rain film and below the waterline.
+        cells = b.new("ShaderNodeTexVoronoi")
+        cells.voronoi_dimensions, cells.feature = "2D", "DISTANCE_TO_EDGE"
+        b.put(cells.inputs["Vector"], at)
+        cells.inputs["Scale"].default_value = 5.5
+        seam = b.math("MULTIPLY_ADD", cells.outputs["Distance"], -58., 1.3, clamp=True)
+        wet = b.math("MAXIMUM", b.attribute("fr_wx_wet", "VIEW_LAYER").outputs["Fac"], b.attribute(WET).outputs["Fac"])
+        dry = b.math("MULTIPLY_ADD", wet, -1.6, 1., clamp=True)
+        broken = b.math("MULTIPLY", dry, b.math("MULTIPLY_ADD", near.outputs["Alpha"], 4., -1.25, clamp=True))
+        colour = b.vec("SCALE", colour, scale=b.math("MULTIPLY_ADD", broken, b.math("MULTIPLY_ADD", seam, -1.16, .42), 1.))
+    b.put(out.inputs["Color"], colour)
+    # The pair is still visible when the small stones can no longer be seen.
+    _, offset, pressure = b.split(b.attribute(GW.USE).outputs["Color"])
+    wheel = _tyres(b, offset, pressure)
+    b.put(out.inputs["Far Color"], b.vec("SCALE", shaded(far), scale=b.math("MULTIPLY_ADD", wheel, -.5, 1.)))
     b.put(out.inputs["Height"], near.outputs["Alpha"])
     b.put(out.inputs["Far Height"], far.outputs["Alpha"])
     b.put(out.inputs["Roughness"], lk["roughness"])
@@ -362,11 +378,55 @@ SHORE_IN = (("Order", "NodeSocketFloat"), ("Dark", "NodeSocketColor"), ("Sand A"
             ("Sand B", "NodeSocketVector"), ("Pools", "NodeSocketFloat"))       # ``core/wet_sand.Kind`` as sockets
 
 
+def _tyres(b, offset, pressure):
+    track = b.math("ABSOLUTE", b.math("SUBTRACT", b.math("ABSOLUTE", offset), .88))
+    return b.math("MULTIPLY", pressure, b.math("MULTIPLY_ADD", track, -4.4, 1.33, clamp=True))
+
+
+def _worn(b, colour, order, wet):
+    """One local treatment after the slot choice. Order breaks up the marks
+    with the actual grain of the surface underneath them."""
+    m = b.math
+    use, edge = b.attribute(GW.USE), b.attribute(GW.EDGE)
+    foot, offset, pressure = b.split(use.outputs["Color"])
+    grass, gravel, sand = b.split(edge.outputs["Color"])
+    hard = edge.outputs["Alpha"]
+    # A soil lip along paving, scattered pale stones against turf, sand on pavement.
+    def contact(a, c, scale):
+        raw = m("MULTIPLY", a, c)
+        return m("MULTIPLY_ADD", raw, scale, m("MULTIPLY_ADD", order, -1.25, -.24), clamp=True)
+
+    def stain(col, fac, rgb):
+        return b.mix("RGBA", fac, col, (*rgb, 1.), "MULTIPLY")
+
+    colour = stain(colour, contact(grass, hard, 8.), (.81, .54, .33))
+    colour = stain(colour, contact(gravel, grass, 7.), (1.42, 1.04, .68))
+    colour = b.mix("RGBA", contact(sand, hard, 7.5), colour, (.39, .275, .145, 1.))
+    # Two distinct tracks, even between grid lines. The tops of clods last longest.
+    tyre = _tyres(b, offset, pressure)
+    traffic = m("MAXIMUM", foot, tyre)
+    worn = m("MULTIPLY", traffic, m("MULTIPLY_ADD", order, -.78, 1.42, clamp=True))
+    colour = stain(colour, worn, (.58, .48, .39))
+    colour = b.mix("RGBA", m("MULTIPLY", grass, worn), colour, (.151, .099, .052, 1.))
+    # Dark toe and a broken line of drops out from the wall.
+    toe = use.outputs["Alpha"]
+    drip = m("ABSOLUTE", m("SUBTRACT", toe, .52))
+    line = m("MULTIPLY_ADD", drip, -8., 1., clamp=True)
+    colour = stain(colour, m("MULTIPLY", line, order), (.52, .48, .41))
+    # Algae on the exposed damp band, following the actual water mesh.
+    algae = m("MULTIPLY", wet, m("MULTIPLY_ADD", order, -2.7, 1.85, clamp=True))
+    # A tint shared by the dry and wet ground, separate from the water film.
+    tint = b.vec("MULTIPLY_ADD", algae, (-.52, -.23, -.69), (1., 1., 1.))
+    colour = b.vec("MULTIPLY", colour, tint)
+    return colour, m("MAXIMUM", wet, m("MULTIPLY", toe, .44))
+
+
 def _near(b, wet, gin):
     """The shader of ground near by: matt, and where the water wets it (task 0631b) dark and shining. Only one of the two is
     worked out: the shining one costs a third more."""
     from . import shore_sand
     colour, rough, normal = gin["Color"], gin["Roughness"], gin["Normal"]
+    colour, wet = _worn(b, colour, gin["Order"], wet)
     dry = b.new("ShaderNodeBsdfDiffuse")
     b.links.new(colour, dry.inputs["Color"])
     b.links.new(normal, dry.inputs["Normal"])

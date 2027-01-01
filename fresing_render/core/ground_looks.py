@@ -36,7 +36,7 @@ import numpy as np
 from . import terrain as T
 
 PREFIX = "ground:"
-VERSION = 7                 # raise when a look's numbers change: the node groups are made again (``group``)
+VERSION = 8                 # raise when a look's numbers change: the node groups are made again (``group``)
 
 # Each kind: ``swatch`` = the tile picture's mean colour, ``roughness``, ``tile`` = how many metres its pictures span,
 # ``relief`` = the metres between the lowest and the highest of its height picture, ``worn`` / ``damp`` = what its colour
@@ -294,6 +294,21 @@ def levels(shares: np.ndarray, win, kinds, step: float, xy=None, noise=None) -> 
             v = np.clip(raw[k] + 0.5 - np.where(low, top, 0.5), 0.0, 1.0)
             out[k] = np.where(low, np.where(v < PURE, 0.0, v), out[k])
     return out
+
+
+def contacts(level, kinds, places):
+    """What can meet at a seam, irrespective of which slot holds a kind.
+    Keep the two sides separate through interpolation, even at a hard 0 to 1 step.
+    Older, less tended patches shed more soil, gravel and blown sand."""
+    sides = np.zeros((*level.shape[1:], 4), np.float32)
+    for k, kind in enumerate(kinds):
+        side = {"grass": 0, "gravel": 1, "sand": 2, "asphalt": 3, "concrete": 3}.get(kind)
+        if side is not None:
+            sides[..., side] += level[k]
+    age, bare = places[..., 0], places[..., 3]
+    care = 1.0 - bare
+    sides *= (.66 + .22 * age + .12 * (1.0 - care))[..., None]
+    return np.minimum(sides, 1.0)
 
 
 def alone(level: np.ndarray) -> np.ndarray:

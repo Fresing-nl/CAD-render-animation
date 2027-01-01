@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import extra_pieces as XP
+from . import ground_wear
 from . import place_crossings as PC
 from . import place_extras as PX
 from . import place_things as TH
@@ -248,6 +249,7 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     for ly in out.scatter.layers:
         if ly.channel not in t.channels:
             t.channel(ly.channel)
+    ground_wear.from_map(pl)
     _mow_walks(t, out.scatter.layers)
     out.scatter.region = region if region in PR.REGIONS else ""
     with t.still():

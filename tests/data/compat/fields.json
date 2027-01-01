@@ -22762,6 +22762,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ground_edge": {
+   "files": [
+    "core/ground_wear.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_fine": {
    "files": [
     "blender/ground_drag.py",
@@ -22837,6 +22843,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ground_pool": {
+   "files": [
+    "core/ground_wear.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_shore": {
    "files": [
     "blender/shore_sand.py"
@@ -22860,6 +22872,12 @@
   "fr_ground_tile": {
    "files": [
     "blender/ground_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_use": {
+   "files": [
+    "core/ground_wear.py"
    ],
    "kind": "derived"
   },
@@ -29139,6 +29157,7 @@
   },
   "fr_wx_wet": {
    "files": [
+    "blender/ground_looks.py",
     "blender/weather_look.py"
    ],
    "kind": "derived"
