@@ -147,4 +147,22 @@ Both included on `task/1036d-platforms-and-ships`. First 0891d (`56debfab6`), th
 
 **Scope** · Nothing left out of either approved branch. The machine library retains its original visibility settings pending the machine page. No 1037 work. No subagents. The brief specified GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and does not expose the effort setting. Medium fits this integration.
 
+#### 1 January 2027 · After red run 53022328484
+
+Both approved tasks stay in. The wider sweep reproduced failures on 11 designs including the site and turning telehandlers, the older boom lift and the trailer lift.
+
+- Light now leaves room inside the booms, collars, risers and sliding legs. The two fork heads leave room for their moving arms. The trailer beam meets the underside of the bracket web. The leg crank and the rotating machine’s bosses clear the pins and housing.
+- The mast or riser carries the boom pin once. The turning machine’s pin ends meet at the shaft ends. The sweep table names only each fitted pin’s own boss or foot eye, checks the pivot and limits depth. Other pieces still fail. A separate solid check requires clearance at the start, halfway and at full extension. Across 25 presets the smallest measured gap between retracted boom or riser sections was 3.4 mm.
+- Light wheels keep a bottom corner through the triangle limit. The road check now includes boom and trailer lifts and checks Close on the three lifting families. The farm tyre’s roughly 9 mm compression at Near and Far is within the existing 13 mm limit.
+- Seeds 10231 and 10232 draw telehandlers. Adding the new designs changed their picks from site and compact to modular heavy and compact. Those draw TYRE BLOCK. The legacy test now holds the original designs and still requires four TYRE LUG parts. The tow popup edits one length on the active tow.
+
+**Merges into this branch**
+- Main `6c7cbe66f` · kept both reports in this file.
+- Tour dump · rebuilt with all 379 stops. No set, stop, PC check or function from either side was lost. Main’s driving edits and the manoeuvre controls both stayed. Each task has one Done row.
+- 1038a `cd3d935b6` · no clashes. The shared lists rebuilt unchanged. No queue or merge into main.
+
+**Local results** · Linux with Blender 5.2.3 as a Python module. Vehicle sweep 131 passed and 28 existing expected failures. All 11 repaired designs passed. Wheels, fittings and forms 70 passed, then all three lifting families passed again with Close included. Another 34 mechanism checks passed. All 55 ship tests passed on the merged sea, including the four manoeuvres and holding place. Precheck passed at 176 of 178 jobs. Existing times retained. No new test file this round.
+
+**Run limits** · One replacement full run for the red one. The Blender 5.2.3 window download returned HTTP 403. The installed 4.3.2 window is older than the app. Cable drag is unchanged and left to GitHub as instructed. This workspace has Git access but cannot read the release list or Actions verdict. The lead needs to check that run, including cablerun, before queuing. No subagents. GPT-6 Codex, effort not exposed. The brief’s GPT-6.3 Astra · Medium was a reasonable fit for the integration.
+
 READY FOR THE LEAD: 1036d

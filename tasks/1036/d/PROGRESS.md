@@ -1,5 +1,7 @@
 # 1036d – Platforms and ship manoeuvres
 
+1 Jan · 12:26 UTC · All 11 repaired designs passed. The full sweep had 131 passes and 28 known exceptions. All 70 wheel and form checks and 55 ship checks passed. Precheck passed. The lead can check the replacement run, including cable drag.
+
 1 Jan · 12:11 UTC · Main and 1038a are in. Both reports and all tour stops and PC checks are present. All 34 extra mechanism checks passed. The wider tests and precheck are running.
 
 1 Jan · 12:04 UTC · The 11 affected machines pass the sweep. The smallest measured gap between retracted boom or riser sections across 25 presets was 3.4 mm. Bringing in main and 1038a next.
