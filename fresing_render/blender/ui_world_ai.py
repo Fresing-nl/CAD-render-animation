@@ -3,6 +3,7 @@ import bpy
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 
 from ..core import helper_tools as H, world_edits as WE
+from ..core.words import plural
 from . import make_place as MP, review_proposals as P, world_ai as WA, world_handoff as hand
 
 VIEW = {"handler": None, "spots": {}, "hover": "", "pair": None, "card": ""}
@@ -40,13 +41,17 @@ def draw_page(layout, context, still):
     if level == H.NO_AI:
         share = "Nothing leaves. Local examples and lists still work."
     else:
-        share = "Wish, location, piece names, positions and measurements."
+        share = "Wish, preferences, map centre, piece names, positions, dimensions and finishes."
         if level == H.PICTURES:
             share += " Seven small pictures" + (" without your model." if scene.fresing.world_hide_model else " including your model.")
+        if helper_link.is_open():
+            share += " The link also allows project text such as part names."
         share += " Your AI app may send data to its provider."
     ui.wrap(box, context, share, inset=16)
-    ui.hint(box, context, helper_link.state_line()[0] if helper_link.is_open() else
-            "Link off. Go to Settings > General > AI apps.")
+    status, error = helper_link.state_line()
+    if not helper_link.is_open() and not error:
+        status = "Link off. Go to Settings > General > AI apps."
+    ui.hint(box, context, status)
     link = box.column()
     link.enabled = level != H.NO_AI and helper_link.is_open()
     link.operator("fresing.world_link", icon="COPYDOWN")
@@ -80,7 +85,8 @@ def draw_page(layout, context, still):
     row.enabled = level != H.NO_AI
     row.operator("fresing.world_copy", text="Look again…", icon="FILE_REFRESH")
     if st["more"] or st["never"]:
-        ui.wrap(box, context, f'This visit · {len(st["more"])} examples, {len(st["never"])} pieces left alone', inset=16)
+        ui.wrap(box, context, "This visit · " + plural(len(st["more"]), "example") + ", " +
+                plural(len(st["never"]), "piece") + " left alone", inset=16)
         box.operator("fresing.world_feedback", text="Clear my preferences").action = "RESET"
     active = {r["run"] for r in world["layer"]["rows"] if not r.get("off") and r.get("by", "ai") == "ai"}
     for key, info in reversed(list(world["layer"]["runs"].items())):
@@ -93,7 +99,6 @@ def draw_page(layout, context, still):
 
 def _cards(box, context, run, cards, st):
     from . import ui
-    from ..core.words import plural
     ui.wrap(box, context, P.S["runs"][run]["ask"], inset=30)
     # One expanded card keeps the actions within reach even for a long street.
     index = next((i for i, c in enumerate(cards) if c["id"] == st.get("selected")), 0)
@@ -420,8 +425,10 @@ def _draw():
     from . import maker_terrain, maker_window, ops_real_place, ui_review
     ctx = bpy.context
     region = ctx.region
-    maker = maker_window.window_of(ctx) and ops_real_place.state(ctx.scene).get("improving")
-    if not ctx.region_data or not maker and ctx.area != ui_review.view_of(ctx)[1]:
+    state = ops_real_place.S.get(ctx.scene.session_uid, {})
+    maker = maker_window.window() if state.get("open") and state.get("improving") else None
+    area = maker_window.area_of(maker) if maker else ui_review.view_of(ctx)[1]
+    if not ctx.region_data or ctx.area != area:
         return
     VIEW.update(spots={}, region=region.as_pointer())
     cards = [c for c in P.waiting() if "world" in c]
@@ -446,7 +453,8 @@ def _draw():
 
     try:
         for c in cards:
-            over = c["id"] == (VIEW["hover"] or P.S["open"])
+            selected = state.get("improve", {}).get("selected") if maker else ""
+            over = c["id"] == (VIEW["hover"] or selected or P.S["open"])
             for name, x, y in c["marks"]:
                 pos = Vector((x, y, t.height(x, y) + 1))
                 xy = location_3d_to_region_2d(region, ctx.region_data, pos)

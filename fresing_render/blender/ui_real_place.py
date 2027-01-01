@@ -36,11 +36,10 @@ def draw_line(col, context) -> None:
 
 
 def draw(layout, context) -> None:
-    from . import ui
+    from . import ui, ui_extras, ui_world_ai, world_ai
     scene = context.scene
     mk, st = scene.fresing.maker, OP.state(scene)
-    from . import ui_extras, ui_world_ai
-    if st.get("improving") and ui_world_ai.WA.available(scene):
+    if st.get("improving") and world_ai.available(scene):
         ui_world_ai.draw_page(layout, context, not (F.busy() or MP.busy() or PL.busy()))
         return
     row = layout.row()
