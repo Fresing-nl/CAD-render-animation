@@ -241,6 +241,7 @@ def test_country_sections_and_priority():
         c = K.choose({"tunnel:section": name}, "", None)
         assert (c.width, c.height, c.shape, c.mouth) == (spec.width, spec.height, spec.shape, spec.mouth)
     assert K.choose({"lanes": "3"}, "JP", None).width == 10.5
+    assert K.choose({"lanes": "3"}, "DE", None).profile_id == "de-three"
     assert K.choose({"railway": "tram", "highway": "primary"}, "NL", None).use == "road"
     assert K.choose({"railway": "subway"}, "DE", None).profile_id == "metro"
     t = make(tags={"tunnel:section": "no-95", "width": 9, "height": 5, "tunnel:portal": "stone"},

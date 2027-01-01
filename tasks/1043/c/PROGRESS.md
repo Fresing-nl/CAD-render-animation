@@ -1,5 +1,7 @@
 # 1043c · Tunnels and underpasses
 
+23:33 UTC · The [40 sections](SECTIONS.md) now include compact Dutch paths and wider roads in six countries. All 40 build close by, at normal distance and far away. Next I’ll put the old and new views side by side.
+
 23:32 UTC · 44 tunnel checks pass. The fan pairs now come in three sizes. A road of unknown origin keeps the general spacing even when its width comes from Norway. Next I’ll finish the section list.
 
 23:31 UTC · The green signs give the distance to the next way out in both directions. The new views also show the ceiling duct and its building. Next I’ll check country defaults.

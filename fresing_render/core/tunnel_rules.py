@@ -56,6 +56,13 @@ SECTIONS = {
     "service": Profile("GB", 3.6, 4.2, "round", "collar", "bored", "panels", lanes=1),
     "alpine": Profile("CH", 7, 4.7, "box", "gallery", "cut and cover", "spray"),
     "mexico": Profile("MX", 6, 4.3, "horseshoe", "scallop", "stone", "paint"),
+    "jp-city": Profile("JP", 7, 4.5, "box", "cornice", "cut and cover", "tile"),
+    "jp-heavy": Profile("JP", 6.5, 4.8, "horseshoe", "visor", "blasted", "spray"),
+    "fr-bypass": Profile("FR", 7, 4.3, "box", "ribs", "cut and cover", "panels"),
+    "de-three": Profile("DE", 10.5, 4.7, "round", "fluted", "bored", "tile", lanes=3),
+    "au-rural": Profile("AU", 7, 4.6, "horseshoe", "battered", "blasted", "spray"),
+    "us-cut": Profile("US", 7.8, 4.9, "box", "blade", "cut and cover", "paint"),
+    "nl-path": Profile("NL", 4, 2.5, "box", "city", "cut and cover", "tile", "path"),
     "standard": Profile("", 7, 4.7, "horseshoe", "bell", "bored", "lining"),
 }
 
@@ -93,7 +100,8 @@ def select(tags, country, old, use):
     if old:
         return "gb-brick" if country == "GB" else "fr-route"
     if str(tags.get("lanes")) == "3":
-        return {"US": "us-three", "AU": "au-three", "JP": "jp-three"}.get(country, "no-13")
+        return {"US": "us-three", "AU": "au-three", "JP": "jp-three",
+                "DE": "de-three"}.get(country, "no-13")
     fast = tags.get("highway") in ("motorway", "trunk")
     if country == "NO":
         return "no-55" if str(tags.get("lanes")) == "1" else "no-105" if fast else "no-95"
