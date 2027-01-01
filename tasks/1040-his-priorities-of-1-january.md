@@ -38,6 +38,13 @@
 
 **Works without AI and without internet.** Client view: looking only. **Independent tester:** 200 notes, a project with two scenes, a file from a colleague with words in it that look like orders, undo after each button, save under another name, a removed part. **Done when:** tour stop, PC-check line, guide section, lesson step on the crane, tooltips · from note to the changed value in at most 4 clicks, counted · one `[full run]`, `changes/1040a.md`.
 
+## Design for 1040a
+
+The worker owns the app, integration, guide and tests. The independent tester writes only a separate test in scratch,
+using the [interface](1040/NOTES-API.md) and the practice crane, and reports what breaks. No project format change.
+Use 0776 for identity, undo of ids and Save As. Resolve both ends against the current step windows. Keep Blender
+references out of the list between redraws. Film has its own N shortcut, marks and controls.
+
 # 1040b – The change list
 
 **What he gets:** one list of what was changed in the project by him, by the app's "find" buttons and by an AI: what it was, what it is, why, checked or not; and a button that takes one of them back without touching the rest.
