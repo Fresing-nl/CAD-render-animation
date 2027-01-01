@@ -1,5 +1,8 @@
 # 1035z – The world joined
 
+**20:24 UTC** · The independent reviewer checked the last fixes. The railing crosses the end joint, both sides of the ramp are closed and the park crossing is clear. All 30 difficult and seeded maps made it through the fit.
+![Bridge end](../../1035_page/z/joined/bridge-0.jpg) ![Park from above](../../1035_page/z/joined/park-2.jpg)
+
 **20:20 UTC** · All [six comparisons](../../1035_page/z/) are up. The door faces the pavement and the paths cross cleanly. The saved file fell from 40.9 to 12.4 MB. Next I am checking the timings on an idle machine.
 ![Church from the street](../../1035_page/z/joined/chapel-0.jpg) ![Park paths](../../1035_page/z/joined/park-1.jpg)
 
