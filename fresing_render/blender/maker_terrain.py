@@ -561,6 +561,7 @@ def _read(scene, coll) -> T.Terrain | None:
     after an undo, in an autosave) – a missing or empty tile never throws away the others. Tiles are made again where
     missing or empty. A store that cannot be read while some tile needs it is refused (None; ``problem`` says why,
     the store is kept as it was)."""
+    from . import make_place
     text = coll.get(META)
     store = coll.get(STORE)
     try:
@@ -588,6 +589,13 @@ def _read(scene, coll) -> T.Terrain | None:
         if arrays is not None:
             arrays = {k: a for k, a in arrays.items() if not k.startswith("c_") or k[2:] in meta.get("channels", ())}
         t = T.Terrain.from_data(meta, arrays)
+        if make_place.PART in coll:
+            # Empty tiles and ribbons are rebuilt on open and after Undo.
+            # Use the last Make, never pending ticks. Older places have none.
+            active = make_place.made(scene).get("ground_details") or ()
+            t.detail_wear = "wear" in active
+            t.detail_far = "far" in active
+            t.detail_seams = "seams" in active
         chans = meta.get("channels", ())
         for tid in full:
             t.take_tile(tid[0], tid[1], *_read_tile(have[tid], chans))
@@ -600,7 +608,6 @@ def _read(scene, coll) -> T.Terrain | None:
     t.take_dirty()
     # Undo already restored complete real-place tiles, including hand-painted
     # faces. Giving them all the first tile's slots would erase that work.
-    from . import make_place
     if make_place.PART not in coll or set(full) != set(t.tile_ids()) or len(have) != len(full):
         _sync_tiles(coll, t, new=False)
     _put_meta(coll, t)

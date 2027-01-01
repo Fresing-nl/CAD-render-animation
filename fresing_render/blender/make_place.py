@@ -640,6 +640,7 @@ def _after(scene, j: Job):
     scene[MADE] = json.dumps({
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
         "credit": list(j.credit), "detail_objects": j.saved_details,
+        "ground_details": sorted(j.details.enabled & {"wear", "seams", "far"}),
         "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
         "roofs": int(pl.counts.get("roofs") or 0), "stamp": _stamp(scene, fresh=True), "bounds": place_changes.bounds(scene)})
     if j.photo is not None:

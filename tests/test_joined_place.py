@@ -31,8 +31,8 @@ def test_mixed_map_and_stable_rows():
     assert D.available(k) is D.available(k)
     e = views.square("park",240)
     park = place_store.Kept(place_store.Square.of(e.lat,e.lon,240),e.raw.map,e.terrain.base)
-    assert {"green","ways","waters"} <= D.available(park)
-    assert not D.available(park).intersection({"bridges","mountains","climbs","worship","outlines","canals"})
+    assert {"green","ways","waters","outlines"} <= D.available(park)
+    assert not D.available(park).intersection({"bridges","mountains","climbs","worship","canals"})
 
 
 def test_bridge_is_not_a_machine_and_remake_cleans_up():
@@ -88,7 +88,8 @@ def test_land_meets_the_new_surfaces():
             assert all(abs(p["place"][0]) > 9 for p in d.green)
         else:
             assert d.houses and d.doors
-            front, = d.doors.values()
+            chapel, = (h for h in rd.place.raw.houses if D.sacred(h.thing.tags))
+            front = d.doors[chapel.thing.id]
             assert abs(front[1]+4) < .02
             assert any(p.kind == "drive" for p in d.meshes)
 
@@ -206,3 +207,25 @@ def test_canal_houses_have_openings_and_only_one_shell():
         faces = {building_draw.WHATS[t % building_draw.STEP] for t in pack.tag}
         assert "glass" in faces and h.thing.id in d.doors
         assert d.doors[h.thing.id][0] < h.ring.mean(0)[0]
+
+
+def test_reopening_uses_the_details_at_make_not_the_current_ticks():
+    import bpy
+    import fresing_render
+    import json
+    from fresing_render.blender import make_place as mp, maker_terrain as mt
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    fresing_render.register()
+    try:
+        scene = bpy.context.scene
+        mt.set_up_test(scene)
+        mt.collection(scene)[mp.PART] = 1
+        for saved in ({"square": None}, {"ground_details": ["seams", "far"]}):
+            scene[mp.MADE] = json.dumps(saved)
+            mt.forget()
+            t = mt.current(scene)
+            assert not t.detail_wear
+            assert t.detail_seams == t.detail_far == ("ground_details" in saved)
+            assert scene.fresing.maker.place_detail_wear
+    finally:
+        fresing_render.unregister()

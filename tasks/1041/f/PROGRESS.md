@@ -1,5 +1,7 @@
 # 1041f – The world goes in
 
+23:14 UTC · Rebuilding saved ground now uses the last Make. The test for an older place failed before this change and passes now. Next I’ll fill the missing blocks in the invented map.
+
 23:12 UTC · All nine homes on the canal have windows and doors facing the road. They use the existing light building model. Next I’ll check a saved place.
 ![The original canal camera](canal.jpg)
 
