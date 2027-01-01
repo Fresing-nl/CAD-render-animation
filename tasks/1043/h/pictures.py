@@ -69,8 +69,12 @@ def boundary(key):
     for i, k in enumerate(() if hedge else ("conifer", "conifer", "laurel")):
         pic.put(scene, t, X.Barrier(points=((i*10-15, 7), (i*10-5, 7)), style=k, height=1.86,
                                      id=f"background{i}"), BK.NORMAL)
-    pic.ground(scene, t, (-8, -5, 9, 6), 17000,
-               bare=None if hedge else lambda x, y: (abs(x) < .48) & (abs(y) < 2.45))
+    def bare(x, y):
+        import numpy as np
+        thin = np.clip((y - 3 + np.sin(x * 1.8)) / 6, 0, 1)
+        return (np.random.default_rng(42).random(len(y)) < thin) | (
+            (not hedge) & (abs(x) < .48) & (abs(y) < 2.45))
+    pic.ground(scene, t, (-11, -5, 12, 10), 12000, bare=bare)
     finish(scene, key, "grey" if "winter" in key else "morning" if hedge else "noon")
 
 
@@ -101,6 +105,12 @@ def trade(key):
     a = math.radians(72 * side)
     far = max(89, width * 1.14)
     eye = at + to + Vector((far * math.cos(a), far * math.sin(a), far * .86))
+    if key.startswith("along"):
+        a, b = plan["ways"][0][0], plan["ways"][0][45]
+        direction = Vector((b[0]-a[0], b[1]-a[1], 0)).normalized()
+        eye = at + Vector((*a, 1.58)) + direction * (7 if kind == "field" else 19)
+        eye += Vector((-direction.y, direction.x, 0)) * (1.36 if kind == "field" else 3.2)
+        to = eye - at + direction * 13 + Vector((0, 0, -1.73))
     cam = cameras.add_camera(scene, "HIGH", 36.0, "Tile")
     cam.matrix_world = (at + Vector(to) - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
     cam.matrix_world.translation = eye
@@ -120,6 +130,8 @@ def frontage(key):
     fc = ctx["fc"]
     country = key[-2:]
     _, row = plot("House", country, garage=(14, 10), level=.12)
+    if country == "JP":
+        _, row = plot("House", country, width=12, depth=5.8, inset=1.5, garage=(8.5, 5.8), level=.12)
     out = fc.build(row, country=country, detail="near")
     assert not out["left_out"]
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -129,12 +141,16 @@ def frontage(key):
         m = p["mesh"]
         ctx["mesh"](p["id"], m["verts"], m["faces"], m["materials"])
     ctx["context"](row, out, fc._Site(row, country, 0, "near", {}, out))
-    if "30m" in key:
+    # Make the road surface win over the context lawn at street level.
+    ctx["box"](10, -4, -.02, 110, 8, .021, "asphalt")
+    if country == "JP":
+        pic.camera(scene, (12, -6.4, 1.56), (6.2, 4, .8), 29)
+    elif "30m" in key:
         pic.camera(scene, (18, -10, 30), (11, 9, 0), 33)
     elif "edge" in key:
-        pic.camera(scene, (12.52, -.65, 1.53), (12.62, 3.5, .15), 38)
+        pic.camera(scene, (13.45, .55, 1.53), (12.66, 4.65, .21), 40)
     else:
-        pic.camera(scene, (18, -4.6, 1.58), (12.4, 5, 1.1), 31)
+        pic.camera(scene, (19, -6.45, 1.59), (12.4, 5, .48), 33)
     finish(scene, key, "grey" if country == "GB" else "noon")
 
 
@@ -143,7 +159,7 @@ if __name__ == "__main__":
     for name in sys.argv[1:]:
         if name.startswith(("drive", "old-drive", "edge", "30m")):
             frontage(name)
-        elif name.startswith("plot"):
+        elif name.startswith(("plot", "along")):
             trade(name)
         else:
             boundary(name)

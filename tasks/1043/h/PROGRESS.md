@@ -1,5 +1,8 @@
 # 1043h · Fences, hedges, yards, quays, fields and drives
 
+23:28 UTC · The second look led to a clear view of the gravel, a tighter Japanese plot and a path to the gate. The ten views for a blind trade guess are ready.
+![Gravel and grass](../../1043_page/h/edgeGB.jpg)
+
 23:23 UTC · Twelve street fronts passed the drive checks. Denmark gets two wheel strips, a bike place and a roof where they fit. Next come the costs and a second look at the pictures.
 ![Danish drive](../../1043_page/h/driveDK.jpg)
 
