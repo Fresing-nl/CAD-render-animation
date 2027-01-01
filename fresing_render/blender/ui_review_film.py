@@ -524,6 +524,13 @@ def _changed(scene, depsgraph):
 
 
 def _switch(self, context):
+    from . import ui_review_changes as changes
+    if self.fresing_film_tab == "CHANGES":
+        if not notes.locked(context.scene):
+            changes.open_tab(context.scene)
+        return
+    if changes.S["scene"] is not None:
+        changes.leave_tab(context.scene)
     if self.fresing_film_tab == "FILM" and review_marks.S["on"]:
         from . import review_try
         if review_try.blocked(context.scene):
@@ -538,8 +545,9 @@ _HANDLERS = (("depsgraph_update_post", _changed), ("load_post", notes.loaded), (
 
 def register():
     bpy.types.WindowManager.fresing_film_tab = EnumProperty(
-        name="Review", description="Check the motions or leave notes on the film", options={"SKIP_SAVE"},
-        items=[("MOTIONS", "Motions", "Check the motions one by one"), ("FILM", places.REVIEW_FILM, "Review the film by moment")],
+        name="Review", description="Check motions, leave film notes or review changes", options={"SKIP_SAVE"},
+        items=[("MOTIONS", "Motions", "Check the motions one by one"), ("FILM", places.REVIEW_FILM, "Review the film by moment"),
+               ("CHANGES", places.REVIEW_CHANGES, "Review and take back changes by run or by thing")],
         update=_switch)
     for name, fn in _HANDLERS:
         getattr(bpy.app.handlers, name).append(fn)

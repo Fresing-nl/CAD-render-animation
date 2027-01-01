@@ -2506,6 +2506,22 @@
    "code": "fb00bef1cabdbc46"
   },
   {
+   "id": "motion.changes",
+   "title": "Review changes on the crane",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Accept a limit, try the old value, take the change back and put it back again",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "changes",
+   "code": "e4ffa0524311b57a"
+  },
+  {
    "id": "motion.drive",
    "title": "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step",
    "since": "0.2.652",
@@ -9343,6 +9359,7 @@
   "camera_more_moves_line",
   "camera_moves_line",
   "camera_path",
+  "changes",
   "couplings_motor",
   "decals_add",
   "demo_cancel",
@@ -9905,6 +9922,7 @@
    "motion.review",
    "motion.film_notes",
    "motion.proposals",
+   "motion.changes",
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
@@ -10614,6 +10632,7 @@
     "motion.review",
     "motion.film_notes",
     "motion.proposals",
+    "motion.changes",
     "motion.drive",
     "animation.user_keys",
     "motion.drive_live",
@@ -11100,6 +11119,7 @@
     "tour.review",
     "tour.proposals",
     "tour.film_notes",
+    "tour.review_changes",
     "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
@@ -11535,6 +11555,7 @@
    "motion.review",
    "motion.film_notes",
    "motion.proposals",
+   "motion.changes",
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",

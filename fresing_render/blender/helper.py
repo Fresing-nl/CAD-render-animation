@@ -349,14 +349,22 @@ class Project(Bound):
         return review_proposals.changes(self.scene, state)
 
     def _notes(self) -> list:
-        from . import review_marks
+        from . import review_marks, review_notes
+        if review_notes.locked(self.scene):
+            return []
         store, _why = review_marks._store(self.scene)
+        if store is None:
+            return []
+        lines = store.lines()
         out: dict = {}
-        for ln in store.lines() if store is not None else ():
-            if ln["e"] == "note":
+        for ln in lines:
+            if ln["e"] == "note" and "scene" not in ln:
                 out[ln["id"]] = {"id": ln["id"], "text": str(ln.get("text", "")), "by": ln.get("by", ""), "state": "open"}
             elif ln["e"] == "state" and ln["id"] in out and ln.get("state"):
                 out[ln["id"]]["state"] = str(ln["state"])
+        for n in review_notes.current(self.scene, store, lines):
+            state = "fixed" if n["state"] == "look again" else n["state"].replace(" ", "_")
+            out[n["id"]] = dict(id=n["id"], text=n["text"], by=n["by"], state=state)
         return list(out.values())
 
     def notes(self, state: str) -> list:

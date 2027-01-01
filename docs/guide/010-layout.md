@@ -333,7 +333,7 @@ The part that adds Fresing Render to Claude Desktop comes in a later version; un
 2. Open Fresing > **Settings** > **General** and go down to **AI apps**.
 3. Tick **Let AI apps on this PC use Fresing Render**. The line below says **On: no AI app is connected**, and later the
    name of the app that is.
-4. Ask your question in the AI app. A change it proposes opens as a card over the model, and stands under **Review** >
+4. Ask your question in the AI app. A change it proposes opens as a card over the model, and stands under **Review > Changes** >
    [Proposed](#review-proposed). Press **Accept** or **Skip**.
 
 - **You are away?** The AI app waits about a minute for your answer. After that it hears that the change still waits. The card

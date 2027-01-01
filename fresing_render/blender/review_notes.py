@@ -220,16 +220,42 @@ def add(scene, text, *, end=None, part=None, source="me", picture=None, spot=Non
     return key
 
 
-def change(scene, note_id, action, *, who="", reason="", index=0):
+def current(scene, st, lines):
+    """Undo leaves the folder intact. Count a recorded fix only while its changes stand."""
+    from . import review_changes
+    if any("fix_ids" in line for line in lines):
+        standing = {r["id"] for r in review_changes.rows(scene) if r["status"] in ("stands", "being tried")}
+        lines = [line for line in lines if line["e"] != "answer" or "fix_ids" not in line or (
+            isinstance(line["fix_ids"], list) and line["fix_ids"]
+            and all(isinstance(key, str) and key in standing for key in line["fix_ids"]))]
+    return N.fold(lines, st.owner().get("id"), scene_key(scene))
+
+
+def fixed_by(scene, key, records):
+    """Called after accepting one complete fix card. Leave a later decision by the reviewer alone."""
+    st = _writer(scene)
+    note = next((n for n in current(scene, st, st.lines()) if n["id"] == key), None)
+    if not note or note["state"] not in ("open", "to fix", "being fixed"):
+        return
+    if note["state"] == "open":
+        change(scene, key, "fix")
+    if note["state"] != "being fixed":
+        change(scene, key, "start")
+    change(scene, key, "fixed", fix_ids=[r["id"] for r in records])
+
+
+def change(scene, note_id, action, *, who="", reason="", index=0, fix_ids=None):
     st = _writer(scene)
     owner = st.owner().get("id")
-    note = next((n for n in N.fold(st.lines(), owner, scene_key(scene)) if n["id"] == note_id), None)
+    note = next((n for n in current(scene, st, st.lines()) if n["id"] == note_id), None)
     if not note:
         raise S.Refused("This note is no longer here")
     event = "links" if action in ("keep", "drop") else "answer"
     body = dict(action=action, who=S.clean(who), reason=S.clean(reason), index=index)
     if not N.apply(note, dict(body, w=st.who["id"], by=st.who["name"], e=event), owner):
         raise S.Refused("Only the writer can change the links" if event == "links" else "Check the answer and reason")
+    if fix_ids:
+        body["fix_ids"] = fix_ids
     st.append(event, note_id, body)
     invalidate()
 
@@ -240,7 +266,7 @@ def read(scene):
     st = R.store(scene, make=False)
     if not st.exists() or not scene_key(scene):
         return []
-    notes = N.fold(st.lines(), st.owner().get("id"), scene_key(scene))
+    notes = current(scene, st, st.lines())
     look, answers, films = None, {}, {}
 
     def resolve(link):

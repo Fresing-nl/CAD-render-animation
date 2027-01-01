@@ -951,7 +951,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037k | **Seasons for the whole place, the far land with it** (owner 31 Dec) – pictures for his OK | second AI | – | waits: 1020h, 1035j on `main`; brief later (lead) (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
 | 1037l | **Fill, carry, empty, round 2** (0898b; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: not yet** – the lead asked what; round 3 after that | tasks/1037-his-remarks-of-31-december.md |
 | 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
-| 1040b | **The change list** (0749 RV7): what he, the app or an AI changed, and taking one of them back (owner 16 Dec, 1 Jan) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
 | 1040d | **The app's own remarks on a film** (0749 RV6) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) – from `origin/task/1040a-film-notes` | tasks/1040-his-priorities-of-1-january.md |
 | 1040e | **Test pieces that run into their time limit**: Windows install i | second AI | GPT-6.3 Astra · Medium | built and read: good (1 Jan); its run is going, then the lead queues it – `task/1040e-long-pieces` | tasks/1040-his-priorities-of-1-january.md |
 | 1044a | **A changed model keeps its joints, axes, chains and routes, or says what it lost** (dry run of his January job; first of all) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1044-what-a-dry-run-found.md |
@@ -1065,6 +1064,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1040b | **The change list** – Review by run or thing, try a previous value, take changes back and put them back. tasks/1040-his-priorities-of-1-january.md | train |
 | 1040a | **Notes on the film** – mark a moment or stretch, find linked rows and check a fix. See tasks/1040-his-priorities-of-1-january.md | train |
 | 1006f | **Panels, search and clicks on a large model** (0997b, d) – tasks/1006-what-the-night-of-29-dec-found.md | train |
 | 0955 | **Build measures a machine's height once** (0950b) · tasks/0951-what-the-film-from-nothing-found.md | train |

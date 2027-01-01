@@ -24,6 +24,10 @@ Click **Start fixing**, change the setting and build the film again. Click **Fix
 **Compare & play**. The kept picture and the new one appear together. A stretch plays once and **Esc** stops it.
 For a single moment, compare the two stills. Click **Close note** or **Needs more work**.
 
+If a helper proposes a fix for a note, open **Review > Changes > Proposed**. Check the change and
+click **Accept** or **Skip**. The change names the note. Accepting the fix marks the note **Fixed, look again**.
+Taking the fix back returns the note to **Being fixed**. Skip leaves the note alone.
+
 A note follows its share of a step. Halfway through a two-second step becomes halfway through the new four-second
 step. Check the message if a step changed or disappeared. A missing step leaves the note at the original seconds.
 The coloured marks above the bars show where the notes are. **Make > Animation** counts open notes and still lets

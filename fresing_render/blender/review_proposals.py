@@ -47,7 +47,7 @@ class No(Exception):
 
 
 def _clean() -> None:
-    S.update(cards={}, runs={}, order=[], open="", said="", held=[], wrote={}, folder="", busy=False)
+    S.update(cards={}, runs={}, order=[], open="", said="", held=[], wrote={}, kept=set(), folder="", busy=False)
 
 
 _clean()
@@ -58,6 +58,8 @@ def by(helper: str) -> str:
     if helper in APPS:
         return APPS[helper]
     kind, _, name = helper.partition(":")
+    if kind == "note":
+        return "Film note"
     if kind == "app" or not name:
         return "the app"
     return name.replace("-", " ").replace("_", " ").strip().capitalize() or "a helper"
@@ -86,6 +88,7 @@ def _write_held(scene) -> None:
                 print("Fresing Render: a line of the change list was not written:", exc)
             S["held"].pop(0)
         S["folder"] = ""
+        _warm_changes()
     except (RS.Refused, OSError) as exc:
         S["folder"] = str(exc)
 
@@ -251,7 +254,7 @@ def _link(scene, rec: dict) -> dict:
             if ref is not None:
                 return R.link_to(scene, make, ref)
         return T.link(make, "", p["thing"], inside)
-    kind, ref, inside = target(scene, p["thing"], p["field"], rec["new"])
+    kind, ref, inside = target(scene, p["thing"], p["field"], () if give else rec["new"])
     if kind == "function":
         return R.link_to(scene, "function", F.FUNCTIONS[SCENE_FIELDS[p["field"]]], field=p["field"])
     if kind == "note":
@@ -391,13 +394,17 @@ class Sink:
         r["level"] = run.level
         cid = RS.new_id("c")
         step = 1 + sum(1 for c in S["cards"].values() if c["run"] == run.id)
-        card = {"id": cid, "run": run.id, "step": step, "records": recs, "state": WAITING, "checks": checks,
+        card = {"id": cid, "scene": scene.session_uid, "run": run.id, "step": step, "records": recs, "state": WAITING, "checks": checks,
                 "title": recs[0]["p"]["title"], "notes": [], "said": "", "why": ""}
         for rec in recs:
-            _keep(scene, "record", rec["id"], _body(scene, card, rec))
+            body = _body(scene, card, rec)
+            rec["link"] = body["thing"]
+            _keep(scene, "record", rec["id"], body)
         S["cards"][cid] = card
         S["order"].append(cid)
         wait, why = _waits(scene, card, run.level)
+        if run.helper.startswith("note:"):
+            wait, why = True, "Check the proposed fix first"
         if r["stop"]:
             wait, why = True, r["stop"]
         if not wait:
@@ -467,11 +474,19 @@ def _not_movable(scene, recs: list) -> str:
     return ""
 
 
+def _setting(link, field):
+    from ..core.review_changes import key
+    return key(link, field) if link.get("id") else (link["kind"], link["name"], field)
+
+
 def _users_value(scene, rec: dict, ref) -> bool:
     """The value that stands is the user's own: set by hand, not by a helper's card of this session."""
     p, f = rec["p"], rec["p"]["field"]
     now = rec["before"]
-    if RT_CORE.same(S["wrote"].get((p["thing"], f)), now) and now is not None:
+    setting = _setting(_link(scene, rec), f)
+    if setting in S["kept"]:
+        return True
+    if RT_CORE.same(S["wrote"].get(setting), now) and now is not None:
         return False
     if f in LIMITS:
         return now is not None
@@ -506,10 +521,16 @@ def _body(scene, card: dict, rec: dict) -> dict:
     objs = _objects(scene, p)
     first = card["records"][0]
     limit = p["field"] in LIMITS
-    return RS.record_body(card["run"], card["step"], p["title"], _link(scene, rec), rec["op"], p["field"],
+    choices = []
+    link = _link(scene, rec)
+    if rec["users"] and len(card["records"]) == 1 and link["id"] and p["field"] in RT_CORE.FIELDS.get(link["kind"], {}):
+        choices = [dict(label="Yours", value=rec["before"]),
+                   dict(label="Proposed", value=p["value"], checks=[_check_words(c) for c in card["checks"]])]
+    return RS.record_body(card["run"], card["step"], p["title"], link, rec["op"], p["field"],
                           system="motion" if limit or rec["op"] == "make" and p["value"]["make"] in
                           ("joint", "cylinder") else "", unit=_unit(p["field"]), proposed=p["value"],
                           before=rec["before"], why=p["why"],
+                          candidates=choices, state="choose" if choices else "proposed",
                           parts={"n": len(objs), "uids": [str(o.get(build.PROP_UID) or "") for o in objs[:5]]},
                           needs=[first["id"]] if rec is not first and first["op"] == "make" else [],
                           checks=_slim(card["checks"]) if rec is first else [])
@@ -726,7 +747,11 @@ def _set(scene, rec: dict, notes: list, undo: list) -> None:
         store, why = review_marks._store(scene)
         if store is None:
             raise No(why or "There is no review folder to write the answer to")
-        store.append("answer", thing, dict(v))
+        from . import review_notes
+        if review_notes.N.NOTE_ID.fullmatch(thing):
+            review_notes.change(scene, thing, v["what"], who=v["who"], reason=v["reason"])
+        else:
+            store.append("answer", thing, dict(v))
     else:
         name = _step_field(scene, ref, f) if kind == "step" else f
         old = getattr(ref, name)
@@ -901,7 +926,7 @@ def _gates(scene, card: dict) -> None:
         raise No("In the Client view nothing is changed: Unlock… first")
     if not R.may_write():
         raise No("This project is open to look at only")
-    if scene != bpy.context.scene:
+    if scene != bpy.context.scene or card["scene"] != scene.session_uid:
         raise No("The card belongs to another scene of this project")
     if RT.STAMP in scene or RT.blocked(scene):
         raise No(RT.blocked(scene) or "A try is open: Apply or Reset it first")
@@ -921,14 +946,19 @@ def accept(scene, cid: str, by_itself: bool = False) -> dict:
     for rec in card["records"]:                             # is it still what the card was made for?
         if rec["op"] == "set" and not (rec["p"]["thing"] in rec["new"] and rec["p"]["field"] in LIMITS):
             try:
+                from ..core.review_changes import key
+                original = rec["link"]
+                if original["id"] and key(original) != key(_link(scene, rec)):
+                    raise No("The name now belongs to another thing. Ask for a new card")
                 now = read(scene, rec["p"]["thing"], rec["p"]["field"])
             except H.Refused as exc:
                 raise No(str(exc)) from None
             if not RT_CORE.same(now, rec["before"], 1e-6):
                 moved.append(f"{rec['p']['thing']} {rec['p']['field'].replace('_', ' ')} was "
                              f"{words(rec['p']['field'], rec['before'])} and is {words(rec['p']['field'], now)} now")
-                rec["before"] = now
+                rec["before"], rec["users"] = now, True
     if moved:
+        _redraw()
         raise No("Changed since this card came: " + "; ".join(moved) + ". Accept again to write the card's value")
     try:
         _can_be_done(scene, card)
@@ -949,7 +979,12 @@ def accept(scene, cid: str, by_itself: bool = False) -> dict:
                     rec["made"] = _make(scene, rec, notes, undo)
                     rec["written"], rec["said"] = rec["made"], f"'{rec['made']}' made"
                 else:
+                    from . import review_changes
+                    review_changes.before_card_write(scene, rec)
                     _set(scene, rec, notes, undo)
+                    if "scope" in rec:
+                        rec["scope"]["new"] = review_changes._part_state(scene, rec["p"])
+                        rec["scope"] = review_changes._pack(rec["scope"])
                     bpy.context.view_layer.update()
                     now = read(scene, rec["p"]["thing"], rec["p"]["field"])
                     if not _matches(rec, now):
@@ -982,7 +1017,9 @@ def accept(scene, cid: str, by_itself: bool = False) -> dict:
         card.update(state=DONE, notes=notes, why="", said="", by_itself=by_itself)
         for rec in card["records"]:
             if rec["op"] == "set":
-                S["wrote"][(rec["p"]["thing"], rec["p"]["field"])] = rec["written"]
+                setting = _setting(links[rec["id"]], rec["p"]["field"])
+                S["kept"].discard(setting)
+                S["wrote"][setting] = rec["written"]
         if not _answers(card):
             _stamp(scene)
         for rec in card["records"]:
@@ -993,6 +1030,12 @@ def accept(scene, cid: str, by_itself: bool = False) -> dict:
         from . import ops_panels
         ops_panels.undo_step(f"Accept: {card['title']}"[:60])
     run = S["runs"][card["run"]]
+    if run["helper"].startswith("note:") and not _answers(card):
+        from . import review_notes
+        try:
+            review_notes.fixed_by(scene, run["helper"][5:], card["records"])
+        except (RS.Refused, OSError) as exc:
+            card["notes"].append(f"Change applied. Check the film note yourself: {exc}")
     if run["stop"] and not waiting(card["run"]):
         run["stop"] = ""                                    # nothing is in doubt any more: the run goes on
     review_marks.changed()
@@ -1031,8 +1074,12 @@ def _after(scene, card: dict) -> list:
 
 def _set_line(scene, card: dict, rec: dict, state: str, link=None) -> None:
     helper_name = S["runs"][card["run"]]["helper"]
-    _keep(scene, "record.set", rec["id"], RS.set_body(rec["written"] if state == "applied" else None,
-                                                      helper_name if state == "applied" else "", state))
+    body = RS.set_body(rec["written"] if state == "applied" else None,
+                       helper_name if state == "applied" else "", state)
+    if link is not None:
+        body.update(thing=link, before=rec.get("actual", rec["before"]), also=rec.get("also", []),
+                    checks=_slim(card["checks"]), scope=rec.get("scope", {}))
+    _keep(scene, "record.set", rec["id"], body)
     if link is not None and rec is card["records"][0] and C.says_something(card["checks"]):
         _keep(scene, "check", rec["id"], {"checks": _slim(card["checks"])})
 
@@ -1091,6 +1138,9 @@ def accept_all(scene, run: str) -> str:
     n = 0
     for card in waiting(run):
         bad = [c for c in card["checks"] if c["level"] == C.PROBLEM]
+        if any(r["users"] for r in card["records"]):
+            S["open"] = card["id"]
+            return f"{plural(n, 'card')} accepted. Choose between your value and '{card['title']}' first"
         if bad and n:
             S["open"] = card["id"]
             return f"{plural(n, 'card')} accepted. Stopped before '{card['title']}': {bad[0]['says']}"
@@ -1185,28 +1235,29 @@ def model() -> dict | None:
             "waits": card["state"] == WAITING, "all": n if n > 1 else 0}
 
 
-EXAMPLE = "Show the crane without its cover, name the trolley, and let it run out 1.5 metres"
+EXAMPLE = "Show the crane without its cover, name the trolley, and let it run out "
 
 
-def example(scene) -> str:
+def example(scene, limit=1.5) -> str:
     """Three cards on the test crane, as a helper would propose them (the test tour, the PC check, the guide's
     pictures): the same tools, the same cards. An example that still waits is skipped first. Returns the run's id."""
     from . import helper
-    for card in [c for c in waiting() if S["runs"][c["run"]]["ask"] == EXAMPLE]:
+    for card in [c for c in waiting() if S["runs"][c["run"]]["ask"].startswith(EXAMPLE)]:
         skip(scene, card["id"])
-    run = H.Run(EXAMPLE, helper="rules")
+    run = H.Run(f"{EXAMPLE}{limit:g} metres", helper="rules")
     ses = helper.session(scene, run)
     for tool, args in (("hide_parts", {"parts": ["COVER"]}), ("add_label", {"part": "TROLLEY", "text": "Trolley 5 t"})):
         out = helper.call(ses, tool, args)
         if "refused" in out:
             raise No(out["refused"])
-    Sink(scene).propose(run, [H.proposal("'Trolley': furthest 1500 mm", "Trolley", "slide_max", 1.5,
-                                         "asked: " + EXAMPLE)])
+    Sink(scene).propose(run, [H.proposal(f"'Trolley': furthest {limit * 1000:g} mm", "Trolley", "slide_max", limit,
+                                         "asked: " + run.ask)])
     return run.id
 
 
 def _redraw() -> None:
-    from . import review_marks
+    from . import review_marks, ui_review_changes
+    ui_review_changes.dirty()
     review_marks.redraw()
 
 
@@ -1215,12 +1266,16 @@ def _redraw() -> None:
 @persistent
 def _on_undo(*_args) -> None:
     """The scene says which cards are accepted at this moment of the undo history."""
+    from . import ui_review_changes
+    ui_review_changes.dirty()
     scene = bpy.context.scene
     if scene is None or not S["cards"]:
         return
     done = set(str(scene.get(ACCEPTED, "")).split(","))
     for card in S["cards"].values():
-        if card["state"] == SKIPPED or _answers(card) or (card["id"] in done) == (card["state"] == DONE):
+        if card["scene"] != scene.session_uid or card["state"] == SKIPPED or _answers(card):
+            continue
+        if (card["id"] in done) == (card["state"] == DONE):
             continue
         back = card["state"] == DONE
         card.update(state=WAITING if back else DONE, said="Taken back with Ctrl+Z: it waits again" if back else "")
@@ -1238,10 +1293,19 @@ def _on_save(*_args) -> None:
 
 @persistent
 def _on_load(*_args) -> None:
+    from . import ui_review_changes
+    ui_review_changes.clear()
     _clean()
 
 
-_HANDLERS = (("undo_post", _on_undo), ("redo_post", _on_undo), ("save_post", _on_save), ("load_pre", _on_load))
+@persistent
+def _warm_changes(*_args):
+    from . import review_changes
+    if not bpy.app.background and not bpy.app.timers.is_registered(review_changes.warm):
+        bpy.app.timers.register(review_changes.warm, first_interval=0.1)
+
+
+_HANDLERS = (("load_post", _warm_changes), ("undo_post", _on_undo), ("redo_post", _on_undo), ("save_post", _on_save), ("load_pre", _on_load))
 
 
 def register() -> None:

@@ -388,6 +388,7 @@
  ["try another limit", ["review-try"]],
  ["my picture was not saved", ["save-picture"]],
  ["the output folder is empty", ["save-picture", "renders-folder"]],
+ ["take back a change or put it back", ["review-changes"]],
  ["accept what the ai proposes", ["review-proposed"]],
  ["make a crane look old and rusty", ["condition"]],
  ["worn crane", ["condition"]],
