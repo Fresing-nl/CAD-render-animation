@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**23:15 UTC** · Kade has a separate cab, lined bed and folding gate. Next are the trim, interior and chassis.
+![Kade in grey](kade.jpg)
+
 **23:13 UTC** · Linde, first grey surface for the lead. Interior, running gear and trim follow.
 ![Linde in grey](linde.jpg)
 

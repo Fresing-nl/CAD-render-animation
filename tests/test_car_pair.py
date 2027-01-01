@@ -8,7 +8,8 @@ from fresing_render.core import vehicles as V
 from fresing_render.core.vehicles import kit, parts
 
 
-def test_estate():
-    sp = V.new("car", design="car_estate")
+@pytest.mark.parametrize("kind", ["car","pickup"])
+def test_catalogue(kind):
+    sp = V.new(kind)
     assert V.design_of(sp).frame.full
     assert not V.problems(sp)

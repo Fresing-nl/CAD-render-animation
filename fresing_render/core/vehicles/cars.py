@@ -12,4 +12,4 @@ def pose(sp):
     return {k: sp[k] / 100 for k in OPENINGS if sp.get(k)}
 
 
-KINDS = (Kind("car", "Estate", "car", (), pose=pose),)
+KINDS = (Kind("car", "Estate", "car", (), pose=pose), Kind("pickup", "Pickup", "car", (), pose=pose))

@@ -78,9 +78,9 @@ def glass(s, name, outline, frame, span, node="body"):
     s.cut(name+" SEAL", lambda off: cut(off+.018), "frit", gap=0, lip=False, node=node)
 
 
-def arches(m, v, d):
+def arches(m, v, d, centres=None):
     s = m.skin
-    for x in (0., -d.wheelbase):
+    for x in centres or (0., -d.wheelbase):
         a = np.linspace(0, math.pi, v.pick(41, 28, 17))
         arc = [(x+d.arch*math.cos(t), d.radius+d.arch*math.sin(t)) for t in a]
         outline = [(x+d.arch+.021, 0), *arc, (x-d.arch-.021, 0)]
@@ -90,7 +90,7 @@ def arches(m, v, d):
               "black" if d.pickup else "body", gap=0, r=.0016, lift=.006 if d.pickup else .002)
         if v.near:
             for p in (wheels.fender_liner(x, d.radius, d.arch+.004, .429, .864, 0, 180),
-                      kit.plate("WHEELHOUSE WALL", "dark", outline, kit.SIDE, .420, .430)):
+                      kit.plate("WHEELHOUSE WALL", "dark", [(x+d.arch,.32 if d.pickup else .188), *arc, (x-d.arch,.32 if d.pickup else .188)], kit.SIDE, .420, .430)):
                 m.parts.extend([p, p.mirrored()])
 
 
@@ -115,7 +115,7 @@ def doors(m, v, d, openings):
                         m.parts.append(q.moved(np.diag([1,sign,1]), (x,sign*.918,z+.096), node=node))
 
 
-def lamps(m, v, look, outline, centre, height):
+def lamps(m, v, look, outline, centre):
     s = m.skin
     span = (.19, 1.4) if look > 0 else (-5., -3.48)
     name = "HEADLAMP" if look > 0 else "TAIL LAMP"
@@ -136,7 +136,7 @@ def lamps(m, v, look, outline, centre, height):
         if look > 0:
             c, _ = s.on((2.,sign*y,z), (-1,0,0))
             tag = "low."+side
-            m.parts.extend(parts.bowl("PROJECTOR", tag, c-[.038 if v.near else -.006,0,0], .039, .035))
+            m.parts.extend(parts.bowl("PROJECTOR", tag, c-[.045 if v.near else -.006,0,0], .039, .035))
             m.lamps.append(parts.round_lamp(tag, "dipped", c, .039))
             strip("front_position", [(y-.123,z+.043),(y+.075,z+.052),(y+.135,z+.066)], "white_lamp", .009)
         else:
