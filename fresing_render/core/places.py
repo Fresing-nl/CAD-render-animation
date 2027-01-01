@@ -29,6 +29,7 @@ PLACES = {
     "FRESING_PT_cleanup": ("FRESING_PT_structure", "Clean-up"),
     "FRESING_PT_visibility": ("FRESING_PT_structure", "Visibility sets"),
     # 3 Looks
+    "FRESING_PT_wear": ("FRESING_PT_looks", "How worn, how dirty"),        # task 0921a
     "FRESING_PT_faces": ("FRESING_PT_looks", "Paint faces"),
     "FRESING_PT_decals": ("FRESING_PT_looks", "Logos & stickers"),
     "FRESING_PT_welds": ("FRESING_PT_looks", "Welds"),

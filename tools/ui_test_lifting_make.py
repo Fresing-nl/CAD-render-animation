@@ -250,6 +250,26 @@ def s_make_started():
     return 0.0
 
 
+def timer_work():
+    """One normal Make timer event. Hold the child at 'still running' so the final install
+    cannot land in this sample. The real child's whole run is timed separately."""
+    from types import SimpleNamespace
+    ops = O()
+    job = ops.J.MakeJob({}, OUT)
+    job.tmp = OUT
+    job.proc = SimpleNamespace(poll=lambda: None)
+    old = ops.STATE["job"]
+    try:
+        ops.STATE["job"] = job
+        event = SimpleNamespace(type="TIMER")
+        count, result = steady.steps(lambda: ops.FRESING_OT_lifting_make.modal(None, bpy.context, event))
+    finally:
+        ops.STATE["job"] = old
+    # modal, poll, redraw and one loop turn for each window and area.
+    usual = 3 + sum(1 + len(w.screen.areas) for w in bpy.context.window_manager.windows)
+    return count, usual, result == {"PASS_THROUGH"}
+
+
 @step
 def s_making():
     S["ticks"].append((time.time(), 0.0))                 # when, and how long the test's own picture took after it
@@ -264,8 +284,9 @@ def s_making():
     gaps = [b[0] - a[0] - a[1] for a, b in zip(S["ticks"], S["ticks"][1:])]
     y = steady.yard(5, time.perf_counter)                   # task 1022: 1.52 s on a slow machine, 0.7 - 1.1 s on the others
     longest = steady.scaled(max(gaps), y) if gaps else 0.0
-    check("the app keeps running while the crane is made (timer steps < 1.1 s)", gaps and longest < 1.1,
-          f"{len(gaps)} steps, longest {longest:.2f} s on the web machine ({max(gaps) if gaps else 0:.2f} s here), "
+    work, usual, passed = timer_work()
+    check("the app keeps running while the crane is made", passed and 0 < work <= 1.5 * usual and gaps and longest < 3.3,
+          f"{work} calls and loop turns (usual {usual}), {len(gaps)} steps, longest {longest:.2f} s on the web machine ({max(gaps) if gaps else 0:.2f} s here), "
           f"made in {S['seconds']:.1f} s")
     check("Make finished without an error", not O().STATE.get("error"), O().STATE.get("message", ""))
     check("the window closed when Make started", not fw().windows("fresing.lifting_make"),

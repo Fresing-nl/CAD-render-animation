@@ -6693,6 +6693,11 @@ def _lift_data_box(self, context):
     lifting_path.data_box_changed(context.scene if context else None)
 
 
+def _gear_detail_changed(self, context):
+    from . import close_gear
+    close_gear.changed(self, context.scene if context else self.id_data)
+
+
 class FRLiftPoint(bpy.types.PropertyGroup):
     """A lift point of a load (task 0232): a spot on one of its parts where a sling leg's shackle is pinned."""
     obj: PointerProperty(type=bpy.types.Object, description="The part the lift point is on")
@@ -6800,6 +6805,14 @@ class FRLiftLoad(bpy.types.PropertyGroup):
                                                              "where it was set down)")
     rig_objects: CollectionProperty(type=FRObjectRef, description="Slings, shackles and spreader drawn by the app")
     rig_result: StringProperty(default="", description="The last hang's result (JSON): legs, forces, checks")
+    gear_detail: EnumProperty(                       # task 0918: as Object.fresing_detail, for all of a load's gear
+        name="Gear detail", default="AUTO", update=_gear_detail_changed,
+        description="How much of this load's slings, shackles and hooks is drawn. Automatic goes by their size in the picture, "
+                    "for a whole shot of a film; the others hold it there. Their size and place never change",
+        items=[("AUTO", "Automatic", "Close-up where the camera comes near, Normal, Light far away", 0),
+               ("CLOSE", "Close-up", "Everything a photo from 1 m shows, in every picture and film", 1),
+               ("NORMAL", "Normal", "As from 5 m and further: nothing more is made for a picture", 2),
+               ("LIGHT", "Light", "The version for far away: quickest", 3)])
 
 
 # ---- multi-crane lifts (task 0610, study 0573 pick 1: a lift item) ----
@@ -10019,6 +10032,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         description="How clean the render is. Higher is cleaner and takes longer",
         items=[("draft", "Draft", "A quick check at half size"), ("preview", "Preview", "Full size, a bit grainy"),
                ("final", "Final", "Clean: for most pictures"), ("best", "Best", "Very clean for big prints; slow")])
+    round_edges: BoolProperty(                   # task 0855b (off in a project saved before; a new one: round_edges.py)
+        name="Rounded edges", default=False,
+        description="Final and Best pictures and videos show a thin line of light along the edges of the parts, as on "
+                    "real metal and paint. The parts keep their shape. Takes up to a quarter more render time; you do "
+                    "not see it in Live preview, Draft or Preview")
     use_gpu: BoolProperty(name="Use graphics card", default=True,
                           description="Render on the graphics card (much faster). Off: on the processor")
     last_render: StringProperty(name="Last render", description="The image saved by the last Render image")

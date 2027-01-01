@@ -162,6 +162,10 @@ def test_drag_is_no_slower_with_the_plan(monkeypatch):
     LP.check(sc)
     animation.clear_keys(sc)
 
+    def move(degrees):
+        joints.set_value(j, math.radians(degrees))
+        bpy.context.view_layer.update()
+
     def drag(plan: bool, n=40):
         """Processor ms per step (this thread's: Blender's worker threads spin while they wait and swing a process's
         time) of the drag's own work, the mouse's 8 ms gap left out; the plan's part goes to ``looks`` (a redraw that
@@ -169,8 +173,7 @@ def test_drag_is_no_slower_with_the_plan(monkeypatch):
         work = 0.0
         for i in range(n):
             t0 = time.thread_time()
-            joints.set_value(j, math.radians(i * 0.5))
-            bpy.context.view_layer.update()
+            move(i * 0.5)
             if plan:
                 t1, k = time.thread_time(), LP._LIVE["count"]
                 LP.bar_numbers(sc)                      # what one redraw does
@@ -205,13 +208,23 @@ def test_drag_is_no_slower_with_the_plan(monkeypatch):
           f"own work {p:.3f} ms per step, a look {look:.1f} ms (live rows worked out {live} times in {t_all:.2f} s; processor time on the "
           f"web machine's yardstick, x {k:.2f})")
     assert live <= t_all / LP.LIVE_EVERY + 5, live     # the live rows at most every LIVE_EVERY s (one per drag start)
-    # the plan's own work: under 5 % of a drag step (4 % until task 0848: each ray down from the load now looks past the
-    # crane made again, 280 parts instead of 81: 0.42 - 0.45 ms a step)
-    assert p <= 0.05 * wo, (p, wo, look)
-    # the whole step: nothing else of the plan in the drag. Task 1022: compared try by try (each pair ran side by side) –
-    # the best of five tries each, taken apart, read 10.97 against 9.77 ms on a machine that got slower half-way
+    # Count the work separately from timing it. Force a changed pose once, then a cached
+    # redraw of that same pose. The number of timer ticks during the drag is machine-dependent.
+    move_steps, _ = steady.steps(lambda: move(22))
+    LP._LIVE["at"] = -1.0
+    before = LP._LIVE["count"]
+    fresh, values = steady.steps(lambda: LP.bar_numbers(sc))
+    assert values is not None and LP._LIVE["count"] == before + 1
+    cached, again = steady.steps(lambda: LP.bar_numbers(sc))
+    assert again == values and LP._LIVE["count"] == before + 1
+    print("work per move, fresh and cached redraw", move_steps, fresh, cached)
+    assert 0 < move_steps <= 410, move_steps            # 272 on the AT-40
+    assert 0 < fresh <= 6400, fresh                    # 4275
+    assert 0 < cached <= 83, cached                    # 55
+    # Keep broad time checks for waits and work inside Blender and NumPy.
+    assert p <= 0.15 * wo, (p, wo, look)
     pair = min((b * k + GAP * 1000.0) / (a * k + GAP * 1000.0) for a, b in zip(without, with_))
-    assert pair <= 1.10, (pair, w, wo)
+    assert pair <= 1.30, (pair, w, wo)
 
 
 def test_no_forbidden_words_in_the_path_code():

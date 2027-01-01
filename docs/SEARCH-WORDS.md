@@ -34,6 +34,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | label with a line, label with a line to a part, a line from a label to a part | #how-labels |
 | preset, presets, template film, quick film, one click film, ready made, readymade | #ready-made-steps |
 | colour, color, recolour, change colour, colour of a part, paint, repaint | #looks, #material-picker, #faces, #looks-words |
+| close-up, close up, macro, fine shape, more detail, detail of a shackle, level of detail, LOD, low quality in the view | #close-up |
 | aluminium, aluminum, steel, stainless, chrome, glossy, matte, plastic | #material-picker |
 | texture, pattern | #finishes |
 | offshore crane, deck crane, pedestal crane, crane on a ship, crane on a vessel, crane moves with the ship, the ship's own crane | #deck-cranes |
@@ -44,6 +45,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | two cranes of one ship lift together | #multi-crane-sea |
 | A-frame, stern frame, gantry over the stern, tilting frame, launch frame, load per tilt | #a-frame |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
+| bevel, chamfer in the picture, sharp edges, razor sharp edges, edge highlight, line of light, rounding, looks like cg | #round-edges |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
 | hall, shed, building, factory hall, walls, wall, draw walls, draw the walls of my hall | #workshop |
@@ -182,7 +184,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | part could not be read, could not mesh, part missing after the import | #import-problems |
 | exhibition, trade fair, fair stand, booth, showroom, stand, messe, messestand, beurs, beursstand, logo on the wall | #showroom |
 | worn floor, dirty floor, used floor, clean floor, tyre marks, tire marks, oil stains, racks, shelves, pallet racks | #hall-floor |
-| make the machine look old, old machine, aged, weathered, old crane, rusty crane, dirty crane, used crane, worn crane, crane condition, crane age, dirty rope, rusty rope, worn paint, faded paint | #condition |
+| make the machine look old, old machine, aged, weathered, old crane, rusty crane, dirty crane, used crane, worn crane, crane condition, crane age, dirty rope, rusty rope, worn paint, faded paint, slightly worn, worn out, brand new, mud, muddy, dusty, how dirty, dirt off, hide the dirt, clean machine, paint chipped, greasy | #condition |
 | disappear, vanish, hide a cover, hide the cover, see through, transparent cover | #fade, #how-fade-cover |
 | collide, collision, hit, hits, hitting, interference, touch each other, crash into, botsing, kollision, aanvaring | #clash, #how-clash-check |
 | rotate, rotation, turn a part, swing, move the arm, pivot, make the arm rotate, rotate the arm | #move-joints, #how-move-a-part |

@@ -211,6 +211,7 @@
 "scene.brochure",
 "scene.camera",
 "scene.light",
+"scene.round_edges",
 "scene.save",
 "scene.still",
 "scene.surroundings",
@@ -322,6 +323,7 @@
 "scene.light",
 "scene.poly_haven",
 "scene.props",
+"scene.round_edges",
 "scene.save",
 "scene.screens",
 "scene.screens_ready",
@@ -627,6 +629,7 @@
 "scene.lightning",
 "scene.night",
 "scene.render_view",
+"scene.round_edges",
 "scene.save",
 "scene.sea_mist",
 "scene.shapes",
@@ -822,6 +825,7 @@
 "scene.camera",
 "scene.light",
 "scene.render_view",
+"scene.round_edges",
 "scene.save",
 "scene.shapes",
 "scene.still",
@@ -1172,6 +1176,7 @@
 "scene.lightning",
 "scene.night",
 "scene.render_view",
+"scene.round_edges",
 "scene.save",
 "scene.sea_mist",
 "scene.shapes",
@@ -1265,6 +1270,7 @@
 "scene.night",
 "scene.props",
 "scene.render_view",
+"scene.round_edges",
 "scene.save",
 "scene.shapes",
 "scene.still",
@@ -3300,9 +3306,9 @@
 },
 {
 "id": "looks.condition",
-"title": "New, Slightly worn, Worn out: a whole machine with faded paint, dust and rust where it starts",
+"title": "How worn, how dirty: worn paint, rust, faded, mud, dust and grease on a part, a machine or the whole scene",
 "family": "looks",
-"panel": "FRESING_PT_looks",
+"panel": "FRESING_PT_wear",
 "fold": "",
 "button": "fresing.condition",
 "text": "",
@@ -3312,15 +3318,16 @@
 "condition"
 ],
 "pccheck": [
-"looks.condition"
+"looks.condition",
+"looks.wear"
 ],
 "lesson": "",
 "since": "0.2.656",
-"changed": "",
+"changed": "0.2.755",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": "Condition"
+"short": "Wear and dirt"
 },
 {
 "id": "looks.picker",
@@ -9817,6 +9824,54 @@
 "short": ""
 },
 {
+"id": "scene.round_edges",
+"title": "Rounded edges: a line of light along the parts' edges in Final and Best",
+"family": "scene",
+"panel": "FRESING_PT_output",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "round_edges",
+"guide": "round-edges",
+"tour": [
+"round_edges"
+],
+"pccheck": [
+"looks.round_edges"
+],
+"lesson": "",
+"since": "0.2.755",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Rounded edges"
+},
+{
+"id": "scene.close_up",
+"title": "From near: a tool trolley, shackles and other things beside the machine get their fine shape in pictures and films when the camera comes close",
+"family": "scene",
+"panel": "FRESING_PT_output",
+"fold": "fr_close_up",
+"button": "fresing.close_up_view",
+"text": "",
+"prop": "",
+"guide": "close-up",
+"tour": [
+"close_up"
+],
+"pccheck": [
+"scene.close_up"
+],
+"lesson": "",
+"since": "0.2.755",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "From near"
+},
+{
 "id": "scene.save_picture",
 "title": "Save picture…: a rendered picture that is in no file yet (the folder refused it, the render was stopped, or Blender's own render), with its logo, labels and background",
 "family": "scene",
@@ -10483,11 +10538,12 @@
 ],
 "pccheck": [
 "lifting.gear_window",
-"lifting.gear_fold"
+"lifting.gear_fold",
+"lifting.beams_real"
 ],
 "lesson": "",
 "since": "0.2.419",
-"changed": "0.2.557",
+"changed": "0.2.755",
 "workspaces": [
 "lifting"
 ],

@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.753"
+__version__ = "0.2.755"
 
 _modules = []
 
@@ -216,6 +216,8 @@ def register():
     ui_add_list.register()                   # … Add in its header, Add here in its right-click menu
     from .blender import ops_add_drag
     ops_add_drag.register()                  # task 0856d: its rows dragged onto the time line
+    from .blender import round_edges
+    round_edges.register()                   # task 0855b: a new project starts with rounded edges
     from .blender import areas, page_fit
     areas.register()                         # task 0821: when an editor's panels were last drawn (nothing sliding is closed)
     page_fit.register()                      # task 0821: the pages of the app's windows follow a resize
@@ -348,6 +350,8 @@ def register():
     rail_beside.register()                   # task 0904f: what stands beside and hangs above them, after the tracks
     from .blender import maker_rails
     maker_rails.register()                   # task 0904c: tracks laid over changed ground again, after the roads
+    from .blender import close_up
+    close_up.register()                      # task 0918: Close-up forms never go into a file or an undo step
     from .blender import soil
     soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
     from .blender import ground_cut
@@ -357,6 +361,8 @@ def register():
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_site, maker_site_view
+    from .blender import maker_workshop_things
+    maker_workshop_things.register()                  # task 0860d: the loose things in a workshop (AFTER, PROBLEMS)
     maker_site.register()                    # task 0630b: the buildings' ground (an AFTER hook)
     maker_site_view.register()               # task 0630b: a building taken hold of in the view (hover, drag, drawing)
     from .blender import maker_roads_view
@@ -580,6 +586,8 @@ def unregister():
     maker_extras.unregister()                # task 1015a
     from .blender import maker_roads
     maker_roads.unregister()
+    from .blender import close_up
+    close_up.unregister()
     from .blender import rail_beside
     rail_beside.unregister()
     from .blender import maker_rails, rails, ui_maker_rails, ui_rail_works
@@ -605,6 +613,8 @@ def unregister():
     from .blender import maker_falls_view
     maker_falls_view.unregister()
     maker_site.unregister()
+    from .blender import maker_workshop_things
+    maker_workshop_things.unregister()
     from .blender import maker_looks
     maker_looks.unregister()
     from .blender import maker_looks
@@ -743,6 +753,8 @@ def unregister():
     page_fit.unregister()                    # task 0821
     areas.unregister()
     anim_bars.unregister()
+    from .blender import round_edges
+    round_edges.unregister()                 # task 0855b
     from .blender import finish_view
     finish_view.unregister()                 # task 0514
     from .blender import search_window

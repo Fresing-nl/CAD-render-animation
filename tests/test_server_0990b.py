@@ -317,6 +317,30 @@ def test_restart_with_a_late_claim_for_picture_one(place, tmp_path):
     check_released(place, tmp_path, job(q), before)
 
 
+def wait_for_delivery(sender, tmp, run):
+    """Allow a fresh wait when a frame is made or delivered, or the server finishes.
+    A repeating status message cannot renew the wait."""
+    import subprocess
+    import time
+    from fresing_render.server import client
+
+    # Leave room for an interrupted connection to time out and reconnect.
+    idle = client.WAIT + 15
+    end = time.monotonic() + idle
+    most = (0, 0, False)
+    while sender.poll() is None:
+        try:
+            sender.wait(0.5)
+        except subprocess.TimeoutExpired:
+            made = len(list(tmp.glob("made_*")))
+            progress = (made, len(frames(tmp)), (run / "over.json").exists())
+            if any(a > b for a, b in zip(progress, most)):
+                most = tuple(map(max, most, progress))
+                end = time.monotonic() + idle
+            elif time.monotonic() >= end:
+                raise AssertionError(f"No progress for {idle:g} s (made, received, server finished: {most})") from None
+
+
 def interrupted(tmp, seed):
     """Stop one of the two processes at a seeded instant. Inject a lasting or temporary disk/read fault."""
     import random
@@ -355,7 +379,7 @@ def interrupted(tmp, seed):
         if seed % 4 < 2:
             time.sleep(rnd.uniform(0.1, 0.6))
             p.faults()
-        sender.wait(45)
+        wait_for_delivery(sender, tmp, run)
         outcome = job(q)
         if outcome["status"] == "DONE":
             assert whole(tmp) and (tmp / "out/film_job1.mp4").read_bytes() == b"video"
@@ -437,3 +461,32 @@ def test_range_published_between_status_and_file_list(tmp_path, monkeypatch):
         client.close()
         server.shutdown()
         server.server_close()
+
+
+def test_shorter_picture_after_restart_does_not_retry_the_same_offset_forever(place, tmp_path):
+    q = make_queue(tmp_path)
+    run = finished(place, q)
+    place.farm.off()
+    place.farm.on()
+    s = SE.Sender(q, place.state)
+    once = s.server._once
+    requests = []
+    picture = run / "out/job1/film_job1/frame_0001.png"
+
+    def shorten(method, path, body, wait):
+        if "/frame_0001.png?" in path:
+            if not requests:                    # after listing and before the first GET
+                picture.write_bytes(picture.read_bytes()[:-1])
+            requests.append(path.split("?from=")[1])
+        return once(method, path, body, wait)
+
+    s.server._once = shorten
+    # End the old endless retry after four requests, without using a time limit.
+    s.server.give_up = lambda: len(requests) >= 4
+    try:
+        s.run()
+    finally:
+        s.server.close()
+    assert requests == ["0"] * 3, requests
+    assert job(q)["status"] == "FAILED" and "arrived damaged 3 times" in job(q)["message"], job(q)
+    assert run.is_dir() and not frames(tmp_path)

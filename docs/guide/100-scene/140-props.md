@@ -34,7 +34,8 @@ anybody's likeness. Click the person in the view and choose under **Selected per
 <a id="props-detail"></a>
 **Detail** (fold): each prop has a detailed and a light version in one object. **Auto (by distance)** shows the
 light one for props further than **Light beyond** (30 m) from the camera, so a quay full of props stays quick, and
-the detailed one close up. **Always detailed** or **Always light** overrides it for every prop.
+the detailed one close up. **Always detailed** or **Always light** overrides it for every prop. The row below it is the prop you
+clicked: its own choice wins. A tool trolley close to the camera gets an even finer shape in pictures: [From near](#close-up).
 
 <a id="screens"></a>
 #### Screens
@@ -222,7 +223,7 @@ the curtain differently. **Condition** goes from new to muddy.
 <a id="own-vehicles"></a>
 **Save as mine…** keeps the vehicle for every project: type a name and choose a place – yours, your department's or your company's. Its
 picture is made by itself. Your own ones are under **Mine** on the page, and first in the Assets window's tab **Vehicles**, where a click puts them on the
-mouse. The arrow beside a name copies, renames or deletes it, or shows its file: one small file (`.frvehicle`) that you can send to a colleague, who
+mouse. When you scroll, the pictures in view are drawn first. The arrow beside a name copies, renames or deletes it, or shows its file: one small file (`.frvehicle`) that you can send to a colleague, who
 presses **Bring one in…**. **Your logo goes along in that file**; the line after saving says how large it is. At your colleague's it becomes a brand kit of
 that name, or "Sample (2)" when there is another logo called Sample. The app also says so when a logo could not come along, or when a newer Fresing Render
 saved the file. A vehicle you saved before this version has no logo in its file yet: take it, press **Save over**, then send it.

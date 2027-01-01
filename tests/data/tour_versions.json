@@ -278,8 +278,8 @@
   },
   "lifting_make": {
    "added": "0.2.159",
-   "changed": "0.2.656",
-   "fp": "f43adf7277f3dfb2"
+   "changed": "0.2.755",
+   "fp": "dc931d21409bd507"
   },
   "lifting_mixed": {
    "added": "0.2.700",
@@ -343,8 +343,8 @@
   },
   "looks": {
    "added": "0.2.47",
-   "changed": "0.2.730",
-   "fp": "1e0e9ab03e6223e1"
+   "changed": "0.2.755",
+   "fp": "42bd2af914030c59"
   },
   "made_chains": {
    "added": "0.2.675",
@@ -488,8 +488,8 @@
   },
   "props": {
    "added": "0.2.124",
-   "changed": "0.2.685",
-   "fp": "c37b526baf6c651a"
+   "changed": "0.2.755",
+   "fp": "f7ab72fc3148931a"
   },
   "rail_tracks": {
    "added": "0.2.737",

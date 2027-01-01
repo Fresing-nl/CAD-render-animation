@@ -74,6 +74,8 @@ def _put_back(kept: list) -> None:
             render._set(data, n, v)
         except (AttributeError, TypeError, ValueError):
             pass
+    from . import round_edges
+    round_edges.off()                                # task 0855b: measured with them, the project is without
 
 
 def _signature(scene, eevee: bool, gpu: bool, video: bool) -> tuple:

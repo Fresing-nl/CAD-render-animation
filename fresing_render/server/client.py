@@ -187,6 +187,12 @@ class Server:
                 r = self._once("GET", f"{urllib.parse.quote(path)}?from={have[0]}", b"", WAIT)
                 if r.status != 200:
                     raise self._no(r)
+                # A complete answer shorter than the listing means the file changed. Retrying
+                # at its new end would receive zero bytes forever. Count it as a damaged copy.
+                if r.length is not None and r.length < size - have[0]:
+                    r.close()
+                    self.close()
+                    return False
                 while data := r.read(1 << 20):
                     if have[0] + len(data) > size:
                         raise Damaged("The server sent more than it said")
@@ -201,7 +207,9 @@ class Server:
                     raise OSError("the line broke off")
                 if not size:
                     open(to, "wb").close()
-            self._try(do)
+                return True
+            if not self._try(do):
+                continue
             h = hashlib.sha256()
             with open(to, "rb") as fh:
                 while data := fh.read(1 << 20):

@@ -831,6 +831,7 @@ if MODE == "panels":
         ("panel_3_schemes", [("FRESING_PT_schemes", False, True)]),
         ("panel_3_faces", [("FRESING_PT_faces", False, True)]),
         ("panel_3_decals", [("FRESING_PT_decals", False, True)]),
+        ("panel_3_wear", [("FRESING_PT_wear", False, True)]),             # task 0921a: the crane used, its boom picked
         ("panel_3_xray", [("FRESING_PT_xray", False, True)]),             # the cover in X-ray (task 0073)
         ("panel_4_motion", [("FRESING_PT_joints", False, True)]),
         ("panel_4_poses", [("FRESING_PT_poses", False, True)]),
@@ -850,6 +851,7 @@ if MODE == "panels":
         ("panel_5_real_sun", [("FRESING_PT_scene", False, True)]),         # task 0863e, on the quay
         ("panel_5_weather", [("FRESING_PT_weather", False, True)]),       # task 0109, Grey North Sea on the quay
         ("panel_5_output", [("FRESING_PT_output", False, True)]),
+        ("panel_5_from_near", [("FRESING_PT_output", False, True)]),       # task 0918: a tool trolley selected, the fold open
         ("panel_5_turntable", [("FRESING_PT_turntable", False, True)]),
         ("panel_5_web3d", [("FRESING_PT_web3d", False, True)]),        # task 0099, after one export
         ("panel_5_shots", [("FRESING_PT_shots", False, True)]),
@@ -884,6 +886,9 @@ if MODE == "panels":
             if name == "panel_2_place":                 # task 0292: the boom's subassembly, unlocked
                 mod("blender.ops_place").set_lock(ob("BOOM.ASM"), False)
                 select_only(ob("BOOM.ASM"))
+            elif name == "panel_3_wear":
+                select_only(ob("BOOM"))
+                bpy.ops.fresing.condition(level="SLIGHT", machine="PANEL")
             elif name == "panel_3_looks":                 # a part clicked: its box under the groups
                 mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("BOOM"))
@@ -1129,6 +1134,16 @@ if MODE == "panels":
                 sur = mod("blender.surroundings")
                 sur.remove_props(sc)
                 mod("blender.states").save_shot(sc, "Overview")      # the start scene back to the studio too
+            elif name == "panel_5_from_near":
+                trolley = mod("blender.surroundings").add_prop(sc, "TOOL_TROLLEY")
+                for o in list(bpy.context.selected_objects):
+                    o.select_set(False)
+                trolley.select_set(True)
+                bpy.context.view_layer.objects.active = trolley
+                mod("blender.ui").fold_set("fr_close_up", True)
+            elif name == "panel_5_turntable":           # (without what the picture before brought)
+                mod("blender.ui").fold_set("fr_close_up", False)
+                mod("blender.surroundings").remove_props(sc)
             show_only(spec)
             if name == "panel_top_tabs":                # the tab 4 pressed
                 bpy.context.window_manager.fresing_tab = "4"

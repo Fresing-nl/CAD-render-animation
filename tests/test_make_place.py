@@ -490,3 +490,17 @@ def test_dense_grass_instances_stay_off_the_walk_drive_and_footway():
     assert not (along & (abs(x + 4) < 1.5)).any()
     assert not (along & (abs(x - 4) < 0.9)).any()
     assert (along & (abs(x) < 1) & (y < 20)).sum() > 500
+
+
+def test_tracks_drawn_before_a_real_place_are_laid_in_its_ground():
+    from fresing_render.blender import maker_rails, rails
+    from fresing_render.core import rail_draw
+
+    sc = scene()
+    assert MT.current(sc) is None
+    ids = maker_rails.draw(sc, [(-70, 0), (70, 0)], rail_draw.Want("main"))
+    make()
+    assert MT.current(sc).stamp("rails") is not None
+    assert rails.collection(sc).name in MT.collection(sc).children
+    assert [track.id for track in rails.net(sc).tracks] == list(ids)
+    assert not maker_rails.into_ground(sc) and MP.changes(sc) == []

@@ -182,11 +182,11 @@ def test_the_slings_keep_their_capacity_colour(lift):
         mesh, _p = mesh_of(lift, node_of(lift, ob))
         mats = [lift["doc"]["materials"][p["material"]] for p in mesh["primitives"]]
         assert len(mats) == len({s.material.name for s in ob.material_slots if s.material.name[3:] in
-                                 {x["name"] for x in mats}})                    # cloth, pads: one look each
+                                 {x["name"].removesuffix(" (worn)") for x in mats}})                    # cloth, pads: one look each
         cloth = next(s.material for s in ob.material_slots if "sling #" in s.material.name)
         want = [srgb_to_linear(c) for c in finishes.web_numbers(cloth)["color"][:3]]
-        got = next(x for x in mats if x["name"].endswith(cloth.name[-7:]))["pbrMetallicRoughness"]["baseColorFactor"]
-        assert got[:3] == pytest.approx(want, abs=2e-3)
+        got = next(x for x in mats if x["name"].removesuffix(" (worn)").endswith(cloth.name[-7:]))["pbrMetallicRoughness"]["baseColorFactor"]
+        assert got[:3] == pytest.approx(want, abs=0.02), "nearly new: the colour with a breath of dust (task 0921a)"
         rgb = np.array(list(bytes.fromhex(cloth.name[-6:])))                    # the same colour channel leads
         assert int(np.argmax(got[:3])) == int(np.argmax(rgb))
 
