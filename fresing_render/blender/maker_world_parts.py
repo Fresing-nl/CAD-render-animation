@@ -160,7 +160,7 @@ def draw(tmp, parent, d):
         ob.location.z = z
         yield
     for plan in d.bridges:
-        root = bridge_pieces.make(tmp,plan,detail="normal",collection=col)
+        root = bridge_pieces.make(tmp, plan, detail=plan.edits.get("detail", "near"), collection=col)
         root[KEY] = plan.key
         for name, child in bridge_pieces.parts(root).items():
             child[KEY] = plan.key+"/"+name

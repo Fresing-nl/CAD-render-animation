@@ -52,6 +52,7 @@ def test_bridge_is_not_a_machine_and_remake_cleans_up():
         mk.place_gardens = False
         make_place.make_now(scene,lambda:views.square("bridge",160), square)
         root, = bridge_pieces.roots(scene)
+        assert root[bridge_pieces.SEEN] == 'near'
         assert abs(root.location.x) < .1 and abs(root.location.y) < .1
         assert root not in surroundings_first.machines(scene)
         assert maker_world_parts.collection(scene) is not None

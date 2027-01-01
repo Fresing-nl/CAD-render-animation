@@ -13,7 +13,6 @@ from . import rail_work_looks as WL
 from .rail_looks import _B
 
 VERSION = 6
-WIDTH = "fr_br_width"
 KEY, WHAT = "fr_bridge_look", "fr_bridge_mat"
 SHIFT = 2.0                      # OPEN is kept this much higher: a driver's result near 0 is not reliable (joints.BIAS)
 WATER, OPEN, LIT, ON = "fr_br_water", "fr_br_open", "fr_br_lit", "fr_br_on"
@@ -135,11 +134,10 @@ def _asphalt(b):
     b.links.new(WL._vec(b, b.math("FLOOR", b.math("DIVIDE", x, 74.0)), 1.0, own), lay.inputs["Vector"])
     c = b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", lay.outputs["Value"], 0.18, 0.91))
     h = b.math("MULTIPLY", grain.outputs["Distance"], -1.0)
-    # The sweep starts at the right kerb. Dirt collects in a varying strip
+    # The road sweep supplies distance to the nearer kerb. Dirt collects
     # on either side. Narrow tar seals in the wheel paths grow with age.
     age = b.own(WL.AGE)
-    edge = b.math("MINIMUM", y, b.math("SUBTRACT", b.own(WIDTH), y))
-    grit = b.ramp(b.math("ADD", edge, b.times(cloud, .34)), .63, .18)
+    grit = b.ramp(b.math("ADD", y, b.times(cloud, .34)), .63, .18)
     c = b.col(b.times(grit, age, stone), c, (.14, .105, .062))
     scar = b.new("ShaderNodeTexVoronoi")
     scar.feature = "DISTANCE_TO_EDGE"

@@ -29,14 +29,16 @@ def strip(w, m, a, b, prof, mat, x=None, smooth=False, z=None, own=None):
         x = x[np.r_[True, np.abs(np.diff(w.z(x), 2)) > 1e-8, True]]
     x = xs(w, a, b) if x is None else np.asarray(x, float)
     P = np.column_stack([x, np.zeros(len(x)), (z or w.z)(x)])
-    m.sweep(P, np.tile([0.0, 1.0], (len(x), 1)), prof, mat, along=x, smooth=smooth, own=own)
+    # Interpolate distance from each kerb to the crown on the paving itself.
+    across = .5 * w.p.deck.road - np.abs(np.asarray(prof)[..., 0]) if mat == "asphalt" else None
+    m.sweep(P, np.tile([0.0, 1.0], (len(x), 1)), prof, mat, along=x, smooth=smooth, own=own, up=across)
 
 
 def slab(y0, y1, z0, z1):
     return [(y0, z0), (y1, z0), (y1, z1), (y0, z1)]
 
 
-def roadway(w, m, a, b, rails=True, lamps=False, foot=True, steel=False, z=None, guard=True):
+def roadway(w, m, a, b, rails=True, lamps=False, foot=True, steel=False, z=None, guard=True, access=()):
     """All that lies and stands on the deck from ``a`` to ``b``."""
     d = w.p.deck
     r = 0.5 * d.road
@@ -61,7 +63,11 @@ def roadway(w, m, a, b, rails=True, lamps=False, foot=True, steel=False, z=None,
         close.services(w, m, strip, slab, a, b, r, k, z, q)
     if rails:
         for sg in (1.0, -1.0):
-            railing(w, m, a, b, sg * (d.half - 0.5 * d.edge), -k + 0.22, sg, z=z)
+            start = a
+            for centre in sorted(access):
+                railing(w, m, start, centre - .62, sg * (d.half - .5 * d.edge), -k + .22, sg, z=z)
+                start = centre + .62
+            railing(w, m, start, b, sg * (d.half - .5 * d.edge), -k + .22, sg, z=z)
             if guard and d.guard > 0.5:
                 guard_rail(w, m, a, b, sg * (r + 0.32), -k + 0.11, -sg, z=z)
     if d.dual:

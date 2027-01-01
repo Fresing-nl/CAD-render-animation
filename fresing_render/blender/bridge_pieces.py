@@ -56,10 +56,10 @@ def _dress(ob, p: BP.Plan) -> None:
     ob[WL.AGE] = float(np.clip((2026 - p.year) / 90.0, 0.08, 1.0)) if "age" not in p.edits else float(np.clip(p.edits["age"], 0.0, 1.0))
     ob[WL.RUST] = float(p.edits.get("rust", 0.25 * ob[WL.AGE]))
     ob[WL.PAINT] = paint_of(p)
-    ob[LK.WIDTH] = p.deck.road
     wet = [o.level for o in p.over if o.kind == "water"]
     ob[LK.WATER] = float(max(wet)) if wet else -1e6
-    ob[LK.OPEN] = LK.SHIFT
+    if LK.OPEN not in ob:
+        ob[LK.OPEN] = LK.SHIFT
     ob[LK.LIT] = 1.0 if p.edits.get("lit") else 0.0
 
 

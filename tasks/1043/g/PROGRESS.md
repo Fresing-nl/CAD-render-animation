@@ -1,5 +1,7 @@
 # 1043g – Great bridges close by
 
+23:19 UTC · Real place now builds the near view for Long bridges. The remake check passed. The tower now has a landing and a gap in the railing at the door. Measuring the full square.
+
 23:17 UTC · Tested all eight opening examples at five positions in close detail. Two counterweight guides touched. Moved them out 12 mm and both lift bridges now pass too.
 
 23:15 UTC · Map colours now reach the steel unless you choose another colour. Road repairs, formwork, tide stains and worn paint follow age. All eleven Blender checks passed, including three conditions on every kind.

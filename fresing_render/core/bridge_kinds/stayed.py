@@ -92,7 +92,8 @@ def build(w):
     g = 0.05
     x = D.xs(w, S[0] + g, S[-1] - g, (60.0, 20.0, 12.0)[w.fine])
     D.slim_box(w, m, x, dp, mat=mat)
-    D.roadway(w, m, S[0] + g, S[-1] - g, lamps=True)
+    doors = [q[0] for q in pylons(p)] if w.fine == 2 and 6 < p.v["high"] and p.span <= 600 else []
+    D.roadway(w, m, S[0] + g, S[-1] - g, lamps=True, access=doors)
     if p.span > 600:
         for q, *_ in pylons(p):
             D.shields(w, m, q - 24.0, q + 24.0)
@@ -150,15 +151,22 @@ def _pylon(w, m, x, way, main, back):
             u = np.clip((z - bot) / (top - bot), 0, 1)
             rows.append(B.ring(float(x_at(z)), side * float(y_at(z) if shape == "H" else max(float(y_at(z)), 0.42 * b if z > road else 0.0)), z, a * (1.2 - 0.45 * u), b * (1.08 - 0.2 * u), cut=0.28 * b))
         B.loft(m, rows, mat)
-        if w.fine == 2 and H > 6:
+        if w.fine == 2 and H > 6 and s <= 600:
             # Follow the actual inner face, including its batter and lean.
-            def jamb(z):
-                return np.array([np.interp(z, legs, column) for column in np.mean(np.array(rows)[:, [0, 1] if side > 0 else [4, 5]], axis=1).T])
-
-            sill = jamb(road + .18)
-            up = unit(jamb(road + 2.24) - sill)
+            face = np.mean(np.array(rows)[:, [0, 1] if side > 0 else [4, 5]], axis=1)
+            level = road + .22 - D.FALL * .5 * d.road
+            sill, head = np.array([np.interp([level, level + 2.06], legs, column) for column in face.T]).T
+            up = unit(head - sill)
             normal = side * unit(np.cross(X, up))
             close.tower_door(m, sill, up, normal)
+            # Bridge the gap from the opening in the parapet to the threshold.
+            y0, y1 = side * (d.half - .15), sill[1] + side * .06
+            B.block(m, (x - .68, y0, level - .12), (x + .68, y1, level), "steel", .012)
+            for e in (-1, 1):
+                ends = np.array([[x + e * .64, y, level] for y in (y0, y1)])
+                m.bars(ends, ends + Z * 1.1, rect(.04, .04), X, "zinc")
+                for h in (.48, 1.1):
+                    m.bars([ends[0] + h * Z], [ends[1] + h * Z], tube(.027), X, "zinc")
     if shape == "Y":
         z = np.linspace(split - 0.6 * b, top, 4)
         B.loft(m, [B.ring(float(x_at(q)), 0.0, q, a * 0.98, 1.55 * b, cut=0.35 * b) for q in z], mat)
