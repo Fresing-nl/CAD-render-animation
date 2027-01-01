@@ -913,7 +913,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1020h | **The far land, round 2** – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1041f; his words 1 Jan → 1043f** | tasks/1020-the-generated-world-made-really-well.md |
 | 1020i | **The seams: bridge, road and ground, quay and bank, square and far land** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041f** | tasks/1020-the-generated-world-made-really-well.md |
 | 1021p | **An AI improves the world: tried by hand first** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running** (second AI, 30 Dec) – `tasks/1021/REF-ai-eye.md` | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
-| 1021d | **… the page "Improve with AI" in the app** | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) – from `origin/task/1021c-workbench` | tasks/1040-his-priorities-of-1-january.md |
+| 1021d | **… the page "Improve with AI" in the app** | second AI | GPT-6.3 Astra · High | running (second AI) – from `origin/task/1021c-workbench` | tasks/1040-his-priorities-of-1-january.md |
 | 1033a | **Better work for less usage: how we work, where usage goes, skills of our own** (owner 31 Dec; findings, two skills tried) – page to pick from | worker | Opus · Medium | **done – findings; page waits for his picks** (31 Dec): https://claude.ai/artifact/52rUyfNeMLXEa8fS8CrTPt · for the lead: a fault on `main` (railway tracks and "A real place"), part 5 of the findings | tasks/1033-better-work-for-less-usage.md |
 | 1033b | **How things get to look real: way of building, tools, a skill** (owner 31 Dec; findings) | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/1033-better-work-for-less-usage.md |
 | 1034a | **Six things that hold up at 30 cm, built by Claude** (owner 31 Dec) – page beside 1034b's for his pick | worker | Opus · High | **built, waits for his pick beside 1034b's** (31 Dec) – page https://claude.ai/artifact/P7WC7VtrmL5yc54dBgmBpo – `claude/amazing-bell-6r7u8z`, merged by nobody | tasks/1034-things-that-look-real.md |
@@ -935,7 +935,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1035m | **Other special buildings: castle, station hall, stadium, museum …** – pictures for his OK | – | – | waits: 1035l, 1018y3; brief later (lead) (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035n | **Landmarks from recipes: the first twelve** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1043-the-world-round-2.md |
 | 1035z | **All of 1035 in Real place, each part a tick and a merge of its own; six places measured** – pictures for his OK | second AI | GPT-6.3 Astra · High | built and read (1 Jan): goes in with 1041f – `task/1035z-whole-world` | tasks/1040-his-priorities-of-1-january.md |
-| 1036g | **The houses’ five parts made one** (1018w1 – w5, with 1018x) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1036-his-yes-of-31-december.md |
+| 1036g | **The houses’ five parts made one** (1018w1 – w5, with 1018x) | second AI | GPT-6.3 Astra · High | running (second AI) – `task/1036g-houses-in-one` | tasks/1036-his-yes-of-31-december.md |
 | 1037a | **The wake when a ship slows down; a faster wake** (owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1037c | **Loaders and dumpers, round 3: engineering and hydraulics, the 20 t loader first** (0891f; owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: engine covers and all round the engine → 1042e** | tasks/1037-his-remarks-of-31-december.md |
@@ -949,18 +949,18 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037k | **Seasons for the whole place, the far land with it** (owner 31 Dec) – pictures for his OK | second AI | – | waits: 1020h, 1035j on `main`; brief later (lead) (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
 | 1037l | **Fill, carry, empty, round 2** (0898b; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: not yet** – the lead asked what; round 3 after that | tasks/1037-his-remarks-of-31-december.md |
 | 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
-| 1040d | **The app's own remarks on a film** (0749 RV6) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) – from `origin/task/1040a-film-notes` | tasks/1040-his-priorities-of-1-january.md |
+| 1040d | **The app's own remarks on a film** (0749 RV6) | second AI | GPT-6.3 Astra · High | running (second AI) – from `origin/task/1040a-film-notes` | tasks/1040-his-priorities-of-1-january.md |
 | 1040e | **Test pieces that run into their time limit**: Windows install i | second AI | GPT-6.3 Astra · Medium | built and read: good (1 Jan); its run is going, then the lead queues it – `task/1040e-long-pieces` | tasks/1040-his-priorities-of-1-january.md |
 | 1044a | **A changed model keeps its joints, axes, chains and routes, or says what it lost** (dry run of his January job; first of all) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1044-what-a-dry-run-found.md |
-| 1044b | **Find joints one can trust, a crane inside a model, fewer clicks** (dry run) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1044-what-a-dry-run-found.md |
-| 1044c | **The cable run and the cut: picks, warnings and depths that are right** (dry run) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1044-what-a-dry-run-found.md |
-| 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
+| 1044b | **Find joints one can trust, a crane inside a model, fewer clicks** (dry run) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1044-what-a-dry-run-found.md |
+| 1044c | **The cable run and the cut: picks, warnings and depths that are right** (dry run) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1044-what-a-dry-run-found.md |
+| 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041b | **His yes, joined: rescue trucks, insides of bodies, railways** (1037d, 1037e, 0905f, 0904i, 0904f2, 0905h) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
-| 1041c | **His yes, joined: older ones** (0885a, 0887b2, 0908b, 0639d, 0927, 0894g, 0897b with the hook’s rope reeled, 0889d) | second AI | GPT-6.3 Astra · Medium | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
+| 1041c | **His yes, joined: older ones** (0885a, 0887b2, 0908b, 0639d, 0927, 0894g, 0897b with the hook’s rope reeled, 0889d) | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041d | **One truck: 1017q, o, n1, n2 joined, and the suspension that clashes** (1019a; his word 1 Jan) – film and pictures | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
 | 1041e | **Speed, review and AI on the place, joined** (1040a, b, c, 1006f, 1021b, c) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
-| 1041f | **The world goes in** (1035z with 1020e, h, i, 1035a – l; rivers, ways and the moor brook off as standard) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
-| 1041g | **More to put under a load: timber, notched beams, saddles, rubber mats** (his words on 0889d) – pictures for his OK | second AI | GPT-6.3 Astra · Medium | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
+| 1041f | **The world goes in** (1035z with 1020e, h, i, 1035a – l; rivers, ways and the moor brook off as standard) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
+| 1041g | **More to put under a load: timber, notched beams, saddles, rubber mats** (his words on 0889d) – pictures for his OK | second AI | GPT-6.3 Astra · Medium | running (second AI) – `task/1041g-supports` | tasks/1041-his-yes-of-1-january.md |
 | 1037i2 | **Wear and rust one believes, twelve kinds on eight parts** (1037i, round 2) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
 | 1042a | **Trailers at the trucks’ level: all joined, two done first** (0884d – n, 0894c, 0884j) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
 | 1042b | **Vans at the trucks’ level: joined, two first** (0887d – g, i, 0903c) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
@@ -1061,8 +1061,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 ## Done
 
 | # | Task | Version |
-| 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK · tasks/1040-his-priorities-of-1-january.md | train |
 | --- | --- | --- |
+| 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK · tasks/1040-his-priorities-of-1-january.md | train |
 | 1021b | **Improve a made place in Blender** – linked tools, private views, Review cards on the map and undo by run · tasks/1039-new-year-next.md | train |
 | 1040b | **The change list** – Review by run or thing, try a previous value, take changes back and put them back. tasks/1040-his-priorities-of-1-january.md | train |
 | 1040a | **Notes on the film** – mark a moment or stretch, find linked rows and check a fix. See tasks/1040-his-priorities-of-1-january.md | train |
