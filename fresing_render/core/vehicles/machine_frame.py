@@ -93,6 +93,7 @@ class Machine(Module):
     usual: dict = field(default_factory=dict)       # {"things": ("beacon",), …}
     starts: dict = field(default_factory=dict)      # {id: (name, {choices})}: well-known ones to begin with
     drives: dict = field(default_factory=dict)      # {move: how it is while it drives}, where the arm's own way does not go (its tool would sit in the feet)
+    full_roles: tuple = ()             # roles whose original parts are needed together for Full
     offered: bool = False
     colour: str = "RAL 1003"
     about: str = ""
@@ -432,7 +433,8 @@ class MachineFrame(Frame):
     prefixes = tuple(ROLES)
 
     def full_for(self, sp):
-        return machine_of(sp).full
+        m = machine_of(sp)
+        return m.full and all(part_of(sp, role).id == m.has[role][0] for role in m.full_roles)
 
     def fields(self, sp) -> tuple:
         return fields(sp)

@@ -34,7 +34,7 @@ def plan(g) -> Plan:
                         (px - .90, 3.0, g.boom_wide / 2 + .02, 3.60, 4.60, "boom"), (px + 1.2, 3.85, g.boom_wide / 2 + .02, 3.78, 4.60, "boom_2"), (rear, -1.8, 1.66, .6, g.hood, False), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, room[1] / 2, floor, g.top, False)))
 
 
-MODULE = Machine("reach_stacker", "Reach stacker", None, full=True, kind=("reach_stacker", "Reach stacker"), sizes=SIZES, plan=plan, steers=("rear",), tyres=("air",),
+MODULE = Machine("reach_stacker", "Reach stacker", None, full=True, full_roles=("body", "arm", "place"), kind=("reach_stacker", "Reach stacker"), sizes=SIZES, plan=plan, steers=("rear",), tyres=("air",),
                  has={"body": ("port_reach", "port_reach_old"), "run": ("port_twin", "port_twin_old"), "place": ("port_cab", "port_cab_old"), "arm": ("port_boom", "port_boom_old"), "tool": ("port_spreader",)},
                  usual={"size": "45", "things": ("beacon",)}, colour="RAL 1028", about="Lifts a full container by its top and reaches over the first row; it is a picture, not a load chart.",
                  starts={"reach_45t": ("Reach stacker, 45 t", {}), "reach_old": ("Reach stacker of the nineties", {"body": "port_reach_old", "place": "port_cab_old", "run": "port_twin_old", "arm": "port_boom_old"}),

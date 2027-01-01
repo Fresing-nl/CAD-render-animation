@@ -41,7 +41,7 @@ The box rails carry the front drive axle and the rear pivot tower. The boom mome
 
 ## Photographs used
 
-The two groups include detail comparisons from related machines. Electric counterbalance trucks are useful for service access, pedals and wiring only. Their chassis dimensions do not transfer. The service manuals were indexed, not available in full.
+The two groups include detail comparisons from related machines. Electric counterbalance trucks are useful for service access, pedals and wiring only. Their chassis dimensions do not transfer. The service manuals were indexed. I could not read them in full. Additional leads for the next look are the [ETV 216 walkaround](https://www.zoch-gabelstapler.de/en/usedforklifts/Jungheinrich-Schubmaststapler-ETV%20216/14924) and a [DRF450 inspection with open compartments](https://eu.ironplanet.com/for-sale/Container-Handling-Equipment-2012-Kalmar-DRF450-70C5X-45000-kg-Container-Reach-Stacker-Denmark/16157237). The galleries blocked the individual images. They are excluded from the count. I saw ten warehouse reach views, 21 related electric truck views and 41 port views including five with the boom off. I could not confirm the underside or the exact open engine bay from a matching machine.
 
 ### Warehouse reaches
 

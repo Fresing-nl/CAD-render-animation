@@ -1,6 +1,6 @@
 """1042d · The two trial machines. Dimensions in tasks/1042/d/REF.md."""
 
-SECS = 98      # until a run has recorded it (task 1022)
+SECS = 118      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import numpy as np
 import pytest
@@ -99,3 +99,21 @@ def test_stacker_steering_arms_follow_the_kingpins():
             ideal = math.degrees(math.atan2(lay.wheelbase, lay.wheelbase / math.tan(math.radians(abs(angle)))
                                            - y * np.sign(angle))) if angle else 0
             assert abs(abs(state.value[hub]) - ideal) < 2
+
+
+def test_the_old_boom_does_not_offer_the_modern_engine_bay():
+    sp = F.starts("reach_stacker")
+    assert not spec.can_be_full(sp["reach_old"][1])
+    for role in ("body", "arm", "place"):
+        assert not spec.can_be_full({**sp["reach_45t"][1], role: sp["reach_old"][1][role]})
+
+
+def test_seat_hardware_clears_the_two_decks():
+    from fresing_render.core.vehicles.machine_parts._service import driver
+
+    plan = F.FRAME.layout(F.starts("reach_truck")["reach_1_6t"][1]).plan
+    x, y = plan.seat
+    parts = driver((x-.004, y, plan.floor+.269), 90, .48, cushion_width=.390)
+    for part in parts:
+        if np.max(abs(part.V[:, 0] - x)) >= plan.room[0] / 2:
+            assert part.V[:, 2].min() > plan.deck+.016, part.name

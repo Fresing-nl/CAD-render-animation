@@ -180,7 +180,13 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 <a id="full-detail"></a>
 **A truck in full detail.** **Quality** on the page is at **Automatic**: each vehicle is drawn as finely as its size in the picture asks for. For the one truck the
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
-behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
+behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
+
+**Reach machines in Full detail.** In scenes with a warehouse reach truck, use **Battery out** to open the gate and slide out the cells.
+The first fifth of the move clears the gate. **Rear cover** opens the motor compartment.
+On the modern reach stacker, **Cab forward** slides the cab along its rails and **Engine covers** raises both sides.
+Try the locks with the spreader empty. They stay engaged while it carries a container.
+These two examples are still under review. The vehicle picker does not list them yet.
 
 **Inside the cab.** Choose **Full detail**. In **Whole cab** pick **Work truck**, **Comfort** or **Show truck**.
 The choice covers the driver's place, seats and belts, floor and roof, sleeping area and the fittings behind the panels.

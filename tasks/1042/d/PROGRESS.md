@@ -1,5 +1,7 @@
 # 1042d · Forklifts and port machines
 
+**1 Jan, 23:51 UTC** · The Full option now checks the cab, body and boom together. The old stacker keeps its original choices. All nine focused checks passed. The guide now explains how the battery and engine covers open.
+
 **1 Jan, 23:47 UTC** · The reach truck now carries a narrower seat on a raised base. Moved the side-shift lug to the lower bar. Seven tests passed, including the two tie rods at 25 steering angles. Both machines cleared ten detailed checks between them.
 ![Battery on the sliding rails](../../1042_page/d/img/rt_open_cells.jpg)
 
