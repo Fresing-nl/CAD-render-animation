@@ -100,10 +100,12 @@ def render(name, dest, width, samples):
     if moving:
         mat = player.look.water(wet, "1043a", "moving")
         player._look(ob, "water", None)
+        river_look.rings(ob)
     for active in ([False, True]*2 if "bench" in name else [True]):
         if moving:
             ob.data.materials[0] = mat if active else wet
-            ob.modifiers[0].show_render = active
+            for mod in ob.modifiers:
+                mod.show_render = active
         for p in effects:
             p.hide_render = not active
         sc.render.filepath = str(dest/(name+("" if active else "-plain")+".jpg"))

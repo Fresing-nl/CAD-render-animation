@@ -74,3 +74,43 @@ def pieces(reach, create):
         if stone:
             ob.rotation_euler.z = angle-key[1]*.5
             ob.scale = (item["radius"],)*3
+
+
+def rings(ob):
+    """Two overlapping wave trains from the pool. Advect them downstream."""
+    if "fr_ring" not in ob.data.attributes:
+        return
+    tree, n = player.look._tree("FR river pool rings")
+    if n is not None:
+        gi, go = n.node("NodeGroupInput"), n.node("NodeGroupOutput")
+        t = n.node("GeometryNodeInputSceneTime").outputs["Seconds"]
+        radius, fade, downstream = n.xyz(n.at("fr_ring"))
+        travel = n.mad(downstream, -.21, radius)
+        a = n.m("SINE", n.mad(t, -6.4, n.m("MULTIPLY", 3.2, travel)))
+        b = n.m("SINE", n.mad(t, -8.7, n.m("MULTIPLY", 4.7, radius)))
+        dz = n.m("MULTIPLY", fade, n.mad(a, .045, n.m("MULTIPLY", b, .021)))
+        n.put(go.inputs[0], n("GeometryNodeSetPosition", gi.outputs[0], ins={"Offset": n.vec(0., 0., dz)}))
+    ob.modifiers.new("Pool rings", "NODES").node_group = tree
+
+
+def soaked_tree(ob):
+    """A distinct set of material slots for the trees inside the spray."""
+    for slot in ob.material_slots:
+        mat = slot.material
+        if not mat or not mat.node_tree:
+            continue
+        name = "FR spray " + mat.name
+        wet = bpy.data.materials.get(name)
+        if wet is None:
+            wet = mat.copy()
+            wet.name = name
+            n = N(wet.node_tree)
+            for bs in list(wet.node_tree.nodes):
+                if bs.type != "BSDF_PRINCIPLED":
+                    continue
+                colour = bs.inputs["Base Color"]
+                src = colour.links[0].from_socket if colour.links else tuple(colour.default_value)
+                n.put(colour, n.mix(.34, src, (.003, .005, .002, 1.)))
+                bs.inputs["Roughness"].default_value = .25
+        slot.link = "OBJECT"
+        slot.material = wet

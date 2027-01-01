@@ -39,8 +39,9 @@ def breakup(style, a, phase, seed):
         ridge = np.maximum(ridge*.55, np.exp(-(a/.29)**2))
     broken = style in ("strands", "fork")
     split = (1.31 if broken else .59)*ridge
-    return np.minimum(1.35, (loss*phase**1.18*(1.-.56*ridge) + split*np.minimum(1., 9*phase))
-                      * np.minimum(1., (1-phase)*16))
+    # Rejoin only at the toe. Vary that distance across the impact.
+    regain = np.minimum(1., (1-phase)*(12.+30.*ridge))
+    return np.minimum(1.35, (loss*phase**1.18*(1.-.56*ridge) + split*np.minimum(1., 9*phase))*regain)
 
 
 @dataclass(frozen=True)
@@ -259,12 +260,16 @@ def spray(drop, start, end, width, wind, rng, detail):
         # Cycles' transparent bounce budget a cloud turns into a black box.
         m = min(n//12, max(36, int(width*12/size)))
         p = impact[:m].copy()
-        p[:, 2] += size*.15
+        p[:, 2] += size*.18
+        # The rebound starts on the downstream side of the impact.
+        forward = np.array([across[1], -across[0], 0.])
+        p += rng.uniform(.12, 1.4, (m, 1))*size*forward
         if height > 10 and not slide:
             p[::3] = pos[:m:3]
-        v = .55*drift + rng.normal(size=(m, 3))*.4
+        v = rng.uniform(.08, .73, (m, 1))*drift + rng.normal(size=(m, 3))*.57
+        v += forward*size*.57
         v[:, 2] += .6*size
         out["mist"] = falls._points(p, v, times[:m], rng.uniform(1., 4., m),
-                                    rng.uniform(.28, .81, m)*size, side[:m], flight[:m],
+                                    rng.uniform(.46, 1.16, m)*size, side[:m], flight[:m],
                                     gate[:m], rng, gravity=0., slow=1.)
     return out

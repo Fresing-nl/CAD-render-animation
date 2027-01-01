@@ -236,6 +236,8 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
             axis = -.75+.37*k+.17*np.sin(3*along+k)
             reach = np.clip(.54+.56*np.cos(2.9*along-2.7*k), 0., 1.)
             bars = np.maximum(bars, reach*np.exp(-((a-axis)/(.028+.086*reach))**2))
+    if r.sources["colour"] == "PEAT":
+        bars *= .29
     bars *= 1 + .26*relief_at(x*.16, y*.16, seed=seed+3, octaves=2)
     bed = base[:, None] - depth*(shape-1.44*bars) + np.minimum(.14, .25*depth)*relief
     for ring in islands:
@@ -245,6 +247,7 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
     foam = np.zeros_like(z)
     tear = np.zeros_like(z)
     wet = np.zeros_like(z)
+    rings = np.zeros((*z.shape, 3), "f")
     age = np.full_like(z, 9.)
     travel = np.diff(r.s, prepend=0)/np.maximum(.05, r.speeds)
     bank_level = base.copy()
@@ -301,8 +304,16 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
         # A scalloped landing zone feeds fine trails downstream.
         lanes = .5+.5*np.cos(19*a+2.6*downstream+3*relief)
         foam = np.maximum(foam, pool*np.clip(1.32-.8*a*a+.75*relief, 0, 1))
+        # Rings spread from impact and flatten as the foam drifts off.
+        span = np.clip(r.widths[j]*.6, 2., 12.)
+        distance = np.hypot(u-d.toe, lateral*.85)
+        wave = np.where(downstream >= 0, np.exp(-distance/span), 0.)
+        stronger = wave > rings[:, :, 1]
+        rings[stronger, 0] = distance[stronger]
+        rings[stronger, 1] = wave[stronger]
+        rings[stronger, 2] = np.broadcast_to(np.maximum(0., u-d.toe), z.shape)[stronger]
         tail = np.exp(-np.maximum(downstream, 0.)*.63)*(downstream >= 0)
-        foam = np.maximum(foam, tail*lanes*.78*(1.-a**4))
+        foam = np.maximum(foam, tail*lanes*.58*(1.-a**4))
         if not dry and h > .01 and detail != "far":
             start, end = np.r_[r.xy[i], r.levels[i]], np.r_[r.xy[j], r.levels[j]]
             r.points[d.id] = steps.spray(d, start, end, r.widths[i], wind,
@@ -347,6 +358,8 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
             np.minimum(foam, 1., out=foam)
         waterline = falls._surface(*pos.transpose(2, 0, 1), z, lateral, time*falls.RATE,
                                    lateral, foam, (tear, 1.), .14*wet, .12*foam, age=age, ripple=np.minimum(1., foam*1.6+.03), lanes=foam)
+        if r.drops:
+            waterline["fr_ring"] = rings.reshape(-1, 3)
         waterline["fr_depth"] = np.maximum(z-bed, .2*wet).ravel().astype("f")
         r.meshes["water"] = waterline
 
@@ -408,13 +421,15 @@ def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, r
             put(f"{r.id}/wood/{k}", "wood", i, 2 if not k%2 else cols-3,
                 min(.83, r.widths[i]*.22), angle+.18)
     if r.sources["colour"] == "PEAT":
-        for k, i in enumerate(np.searchsorted(r.s, np.arange(.2, r.s[-1], .23 if detail == "near" else 1.15))):
+        banks = np.random.default_rng(seed+864)
+        count = int(r.s[-1]/(.29 if detail == "near" else 1.15))
+        for k, i in enumerate(np.searchsorted(r.s, banks.uniform(0, r.s[-1], count))):
             if avoid[i]:
                 continue
             angle = np.arctan2(-normal[i, 0], normal[i, 1])
             for side in (0, 1):
-                put(f"{r.id}/sedge/{side}/{int(round(r.s[i]*100))}", "sedge", i,
-                    1 if not side else cols-2, .23+.09*np.sin(k*3.4+side), angle+side*np.pi)
+                put(f"{r.id}/sedge/{side}/{k}", "sedge", i,
+                    1 if not side else cols-2, banks.uniform(.17, .45), angle+side*np.pi)
     # Broken edges, including projecting ledges in the middle of a cascade.
     for d in r.drops:
         if d.kind in ("dam", "weir", "rapids"):
@@ -427,6 +442,13 @@ def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, r
                     continue
                 size = min(.6, r.widths[i]*.1, d.height*.1)*rng.uniform(.55, 1.55)
                 put(f"{d.id}/ledge/{m}/{k}", "slab", i, j, size, rng.random()*6)
+        # Rockfall collects at the foot of the wall and breaks the straight toe.
+        pool = np.searchsorted(r.s, d.toe)
+        for k in range(48 if detail == "near" else 14):
+            row = min(len(r.s)-1, pool+1+int(rng.exponential(5.)))
+            j = int(rng.uniform(.02, .19)*cols)
+            size = min(1.65, r.widths[row]*.17)*rng.uniform(.28, 1.04)
+            put(f"{d.id}/talus/{k}", "boulder", row, j if k%2 else cols-1-j, size, rng.random()*6)
     count = min(30000, int(r.s[-1]*np.median(r.widths)*2)+1)
     samples = rng.random((count, 4))
     stride = 1 if detail == "near" else 18

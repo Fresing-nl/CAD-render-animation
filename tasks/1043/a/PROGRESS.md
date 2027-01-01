@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**23:14 UTC** · Spray reaches the trees and waves spread from the pool. Next I’ll soften the banks and break up the landing line.
+![First fan](first-fan.jpg) ![First brook](first-peat.jpg)
+
 **23:12 UTC** · Blender now draws the river pieces and keeps a moved trunk on remake. All 32 river and joined-place checks passed. Next I’ll break up the regular walls and brighten the spray.
 
 **23:07 UTC** · The bed now shapes wakes, step pools and branching bars. Reversing the wind swaps the wetter rock face. Next I’ll check the result in Blender.

@@ -1,7 +1,7 @@
 """Small-scale river relief, local metres. The section grid is shared with river_shape."""
 import numpy as np
 
-
+from . import falls
 
 def channel(tags, grade, width, drops):
     if tags.get("braided") == "yes" or tags.get("waterway") == "braided":
@@ -60,7 +60,7 @@ def walls(r, d, fwd, normal, wind, seed, edits, reserved, dry):
         for k in range(6):
             key = f"{d.id}/abutment/{side}/{k}"
             edit = edits.get(key, {})
-            span = size*rng.uniform(.85, 1.28)
+            span = size*rng.uniform(.68, 1.35)
             u = (k % 3)*.95-.64
             v = .5*width + size*(.43+1.25*(k//3)+rng.uniform(-.17, .18))
             if d.style in ("veil", "plunge", "fan"):
@@ -72,7 +72,7 @@ def walls(r, d, fwd, normal, wind, seed, edits, reserved, dry):
             if edit.get("deleted") or radius <= 0 or (reserved and reserved(*at[:2], radius)):
                 continue
             r.pieces.append(dict(id=key, kind="strata", at=tuple(at), radius=radius,
-                                 height=high+.25, angle=theta, variant=k+(side+1)*3,
+                                 height=high+.25, angle=theta+rng.uniform(-.51, .51), variant=k+(side+1)*3,
                                  wet=0. if dry else .61+.35*blown-.21*(k//3),
                                  source="user" if edit else "guess"))
 
@@ -84,7 +84,7 @@ def strata(item, detail):
     count = int(np.clip(height*1.35, 4, 22))
     cuts = np.r_[0., rng.uniform(.45, 1.5, count).cumsum()]
     cuts /= cuts[-1]
-    n = 16 if detail == "near" else 10
+    n = 32 if detail == "near" else 16
     angle = np.arange(n)*2*np.pi/n
     ring = np.stack([np.cos(angle), np.sin(angle)], axis=1)
     ring /= (abs(ring)**5).sum(axis=1, keepdims=True)**.2
@@ -97,11 +97,18 @@ def strata(item, detail):
             xy = centre+broken*f+rng.normal(0., .023, (n, 2))
             z = (a+(b-a)*t)*height+.165*xy[:, 0]-.103*xy[:, 1]
             rings.append(np.column_stack([xy, z]))
-    rings.extend([rings[-1]*[.35, .35, 1], rings[-1]*[0., 0., 1.]])
-    rings[-1][:, 2] = height
+    rings.append(rings[-1]*[.32, .32, 1])
+    v = np.vstack(rings)
+    x, y, z = v.T
+    noise = falls.fbm(x*2., y*2., z*3., seed=item["variant"])
+    v[:, :2] *= (1+.28*noise[:, None])
+    v[:, 2] += .11*noise
     q = np.arange(len(rings)*n).reshape(-1, n)
     q1 = np.roll(q, -1, axis=1)
-    return np.vstack(rings), np.stack([q[:-1], q1[:-1], q1[1:], q[1:]], -1).reshape(-1, 4)
+    faces = np.stack([q[:-1], q1[:-1], q1[1:], q[1:]], -1).reshape(-1, 4)
+    top = q[-1]
+    cap = np.column_stack([np.full(n//2-1, top[0]), top[1:-1:2], top[2::2], top[3::2]])
+    return v, np.vstack([faces, cap])
 
 
 def sedge(variant, detail):
@@ -119,3 +126,19 @@ def sedge(variant, detail):
     q = np.arange(t.size*n).reshape(t.size, n)*2
     return (np.stack([v-edge, v+edge], axis=2).reshape(-1, 3),
             np.stack([q[:-1], q[:-1]+1, q[1:]+1, q[1:]], -1).reshape(-1, 4))
+
+
+def splash_zone(reaches, sites, wind):
+    """Does the swept mist from any impact reach each tree foot?"""
+    soaked = np.zeros(len(sites), bool)
+    for r in reaches:
+        for d in r.drops:
+            if "mist" not in r.points.get(d.id, {}):
+                continue
+            j = np.searchsorted(r.s, d.toe)
+            p = np.asarray(sites)[:, :2]-r.xy[j]
+            drift = np.asarray(wind)*1.25
+            along = np.clip(p @ drift/max(.001, drift @ drift), 0, 1)
+            dist = np.linalg.norm(p-along[:, None]*drift, axis=1)
+            soaked |= dist < r.widths[j]*.55+min(9., 1.8*np.sqrt(d.height))
+    return soaked

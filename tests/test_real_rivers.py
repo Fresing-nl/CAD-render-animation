@@ -291,3 +291,16 @@ def test_stones_move_the_surface_and_spray_reaches_downwind_bank():
             [p["wet"] for p in walls if p["at"][1]*sign < 0])
     assert not channel().meshes["water"]["fr_w"][:, 0].any()
     assert any(p["kind"] == "sedge" for p in channel(tags={"water_colour": "PEAT"}).pieces)
+
+
+def test_splash_wets_nearby_trees_and_rings_fade():
+    from fresing_render.core import river_detail
+    r = cascade(wind=(0., 8.))
+    j = np.searchsorted(r.s, r.drops[0].toe)
+    x = r.xy[j, 0]
+    sites = [(x, 17), (x, -17), (x+50, 0)]
+    assert river_detail.splash_zone([r], sites, (0., 8.)).tolist() == [True, False, False]
+    assert river_detail.splash_zone([r], sites, (0., -8.)).tolist() == [False, True, False]
+    amplitude = r.meshes["water"]["fr_ring"][:, 1].reshape(len(r.s), -1)
+    assert not amplitude[:j].any() and amplitude[j].max() == 1
+    assert (np.diff(amplitude[j:].max(axis=1)) < 0).all()

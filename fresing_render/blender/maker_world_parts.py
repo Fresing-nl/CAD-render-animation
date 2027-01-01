@@ -95,16 +95,21 @@ def _plants(col, rows):
     shapes[TAG] = True
     cache, sizes, indices = {}, [], []
     for row in rows:
-        key = green_plan.shape_key(row)
+        recipe = green_plan.shape_key(row)
+        key = recipe, row.get("river_spray", False)
         if key not in cache:
             i = len(cache)
             name = f"FR green {i:04d} {row['plant']}"
             buf = green_plan.shape(row)
             mesh = bpy.data.meshes.new(name)
-            mesh[MS.SHAPE_KEY] = key
+            mesh[MS.SHAPE_KEY] = recipe
             MS._fill(mesh, buf, season=row["colours"])
             height = max((float(v[:,2].max()) for v in buf.v if len(v)), default=1.)
-            shapes.objects.link(bpy.data.objects.new(name,mesh))
+            tree = bpy.data.objects.new(name, mesh)
+            if row.get("river_spray"):
+                from . import river_look
+                river_look.soaked_tree(tree)
+            shapes.objects.link(tree)
             cache[key] = i, max(height,.01)
             yield
         i,height = cache[key]
@@ -153,6 +158,8 @@ def draw(tmp, parent, d):
             maker_falls._write(ob.data, reach.meshes["water"])
             maker_falls._smooth(ob.data, False)
             maker_falls._look(ob, "water", waters[p.body])
+            from . import river_look
+            river_look.rings(ob)
             for key, batches in reach.points.items():
                 for label, buf in batches.items():
                     if not len(buf["V"]):
@@ -193,6 +200,12 @@ def draw(tmp, parent, d):
             ob[KEY] = label
             yield
     if d.green:
+        if any(r.points for r in d.reaches.values()):
+            from ..core import river_detail
+            wet = river_detail.splash_zone(d.reaches.values(), [p["place"] for p in d.green], d.options.river_wind)
+            for tree, soaked in zip(d.green, wet):
+                if soaked:
+                    tree["river_spray"] = True
         yield from _plants(col,d.green)
 
 
