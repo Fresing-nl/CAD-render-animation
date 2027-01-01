@@ -1,5 +1,7 @@
 # 1043e · Green, close by
 
+**23:28 UTC** · All 41 close, planting and joined scene checks passed. The surrounding canopy uses fewer points per leaf. I’m repeating the square comparison.
+
 **23:24 UTC** · After the second review, brambles peak at 92,100 triangles in fruit. All 22 close checks passed. Next are the final renders and cost figures.
 ![Earlier flowers](../../1043_page/e/old-meadow.jpg)
 ![Meadow](../../1043_page/e/meadow.jpg)

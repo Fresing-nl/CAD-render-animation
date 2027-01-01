@@ -323,6 +323,27 @@ def shape(row):
         return _round_leaves(plant_sets.shape(name, row["variant"], row["lod"]), fine, rng)
     return b
 
+
+def _light_leaves(buf, at, way, normal, length, width, material, shade):
+    """Single folded ribbon through four stations with a narrow stalk.
+
+    The light form is shared by the low canopy across a whole tile. Avoid
+    carrying duplicate rib vertices and separate tubes at that scale.
+    """
+    side = np.cross(normal, way)
+    v = []
+    for t, w in ((-.08, .012), (0., .018), (.22, .39), (.48, .48), (.77, .31)):
+        centre = at + length[:, None]*(t*way-.17*t*t*normal)
+        rise = normal*(width*w*.24)[:, None]
+        across = side*(width*w)[:, None]
+        v.extend((centre+rise+across, centre+rise-across))
+    v.append(at+length[:, None]*(way-.17*normal))
+    base = np.arange(len(at))[:, None]*len(v)
+    quads = (base[:, None]+np.arange(0, 8, 2)[None, :, None]+[0, 1, 3, 2]).reshape(-1, 4)
+    start = buf.add(np.stack(v, axis=1), quads, material, np.repeat(shade, 4))
+    buf.faces(base+[8, 9, 10], material, start, shade)
+
+
 def _round_leaves(buf, fine, rng):
     """Expand the paired half blades of 0814 at their original twig positions."""
     verts = buf.verts()
@@ -343,8 +364,17 @@ def _round_leaves(buf, fine, rng):
                 cross = verts[f[:, 1]]-verts[other[:, -2]]
                 wide = np.linalg.norm(cross, axis=1)/np.maximum(length, .0001)
                 normal = P._unit(np.cross(way, cross))
-                C.blades(finish, at, way, normal, length, wide, mat, shade, rng, 6 if fine else 4)
-                C._stalks(finish, at-way*(length*.12)[:, None], at, .0011, "bark_green", shade)
+                if mat == "flower_white":
+                    # Elder bears sprays of small florets on a broad head.
+                    C._stalks(finish, at-way*(length*.12)[:, None], at, .001, "bark_green", shade)
+                    for k in range(3):
+                        _fruit(finish, at+length[:, None]*.103*_ray(k*2.1),
+                               .012, .008, mat, rng)
+                elif fine:
+                    C.blades(finish, at, way, normal, length, wide, mat, shade, rng, 6)
+                    C._stalks(finish, at-way*(length*.12)[:, None], at, .0011, "bark_green", shade)
+                else:
+                    _light_leaves(finish, at, way, normal, length, wide*length, mat, shade)
                 continue
         kept.append((f, mat, shade))
     if finish.n:

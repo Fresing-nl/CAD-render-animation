@@ -485,7 +485,9 @@ def shape(p):
             v[:, 2] -= .16*np.clip(1-v[:, 2]/.31, 0, 1)
     if p["plant"] == "box_hedge":
         for v in buf.v:
-            v[:, 2] = np.minimum(v[:, 2], .67)
+            # A sheared surface still has projecting shoots and bent tips.
+            z = v[:, 2]
+            z[:] = np.minimum(z, .57)+.1*np.tanh(np.maximum(z-.57, 0.)/.1)
     if p["season"] == "bare" or not p["flowers"]:
         keep = [i for i, (_, m, _) in enumerate(buf._f) if not m.startswith(("petal_", "flower_"))
                 and (p["season"] != "bare" or m.startswith(("bark", "culm")))]
@@ -516,7 +518,8 @@ def near_window(t, patches, focus, edits=None):
                 fringe[row["id"]] = row
     if not local:
         return []
-    rows = expand(t, local, bounds=close, level="near", edits=edits)
+    changes = {k:v for k,v in (edits or {}).items() if k not in fringe}
+    rows = expand(t, local, bounds=close, level="near", edits=changes)
     rows.extend(_edited(t, list(fringe.values()), {k:v for k,v in (edits or {}).items() if k in fringe}))
     out = []
     for p in rows:
