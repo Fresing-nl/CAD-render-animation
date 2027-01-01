@@ -56,7 +56,12 @@ def head(v, d):
     cl, cw, ch = 1.60, min(1.35, d.y + d.w / 2 - .55), 1.95
     cy = (d.y + d.w / 2) - .08 - cw / 2
     cx = F - .10 - cl / 2
-    if smooth:
+    detailed = v.full and getattr(d, "cab_top", None) is not None
+    if detailed:
+        from ._operator import station
+        ch = d.cab_top - zf
+        station(b, (cx, cy, zf), ch)
+    elif smooth:
         low_cab(b, (cx, cy, zf), (cl, cw, ch), 1, 1)
     else:
         cab(b, (cx, cy, zf), (cl, cw, ch), (1, 0, 0), side=1, floor=False, roof=GREY)
@@ -65,15 +70,27 @@ def head(v, d):
     ey0 = -(d.y + d.w / 2) + .55
     if ey1 - ey0 < .9:
         ey0 = ey1 - .9
-    engine_house(b, ex0, ex1, ey0, ey1, zf, zf + d.engine, mat=BED if smooth else "panel_grey", doors=max(2, round((ex1 - ex0) / .8)))
+    if detailed:
+        from ._diesel import package
+        package(b, ((ex0+ex1)/2, (ey0+ey1)/2, zf), ex1-ex0, ey1-ey0, d.engine)
+    else:
+        engine_house(b, ex0, ex1, ey0, ey1, zf, zf + d.engine, mat=BED if smooth else "panel_grey", doors=max(2, round((ex1 - ex0) / .8)))
     if v.near:
         ys = -(d.y + d.w / 2) + .08
         railing(b, [(F - .15, ys, zf), (x1 + .08, ys, zf)], high=1.0, every=1.1)
         yo = d.y + d.w / 2 - .08
         railing(b, [(x1 + .55, yo, zf), (x1 + .08, yo, zf), (x1 + .08, ey1 + .10, zf)], high=1.0, every=1.1)
-        ladder(b, (x1 + .85, yo + .13, .42), zf, (0, -1, 0), wide=.42, cage=False, off=.10)
+        if detailed:
+            from ._service import tractor_access
+            tractor_access(b, zf, yo, ex0, ex1, ey0, ey1, r)
+        else:
+            ladder(b, (x1 + .85, yo + .13, .42), zf, (0, -1, 0), wide=.42, cage=False, off=.10)
         lettering(b, d.text, (F + .001, 0, r * 1.22), (1, 0, 0), .30, board=False)
         badge(b, (ex1 + .003, (ey0 + ey1) / 2, zf + d.engine * .84), (1, 0, 0), .15)
+    if detailed:
+        cx, cy, ch = ex1+.27, ey0+.17, d.engine
+        from ._service import lamps
+        lamps(b)
     b.add(revolve("BEACON POST", "black", [(0, .02), (.045, .02), (.045, -.16), (0, -.16)], v.pick(20, 10, 5), "z").moved(t=(cx - .45, cy, zf + ch + .05)))
     b.lamp("BEACON", "beacon_h", "beacon", (.13, .13, .16), (cx - .45, cy, zf + ch + .12), (1, 0, 0), .05, "lens_amber")
     # the fork: two thick plates with the pin through them
@@ -84,7 +101,10 @@ def head(v, d):
         b.add(revolve("JOINT PIN", STEEL, [(0, r * .60), (.13, r * .60), (.13, r * 1.56), (.17, r * 1.56), (.17, r * 1.60), (0, r * 1.60)], v.pick(28, 14, 7), "z").moved(t=(-J, 0, 0)))
         if v.close:
             b.add(bolts("JOINT BOLTS", [(-J + .125 * math.cos(a), .125 * math.sin(a), r * 1.60) for a in np.arange(8) * math.pi / 4], "z", .013, .012))
-    return b.done()
+    model = b.done()
+    # Full includes the cab (300k budget) as well as the tractor head.
+    model.made = detailed
+    return model
 
 
 def bend_cylinders(b, a, c, off, z, name="STEERING CYLINDER"):
@@ -165,5 +185,5 @@ def tug(v, d):
     return b.done()
 
 
-shape("head", "Tractor head", head)
+shape("head", "Tractor head", head, full=True)
 shape("tug", "Tug", tug)

@@ -393,7 +393,6 @@ def big_wheel_(v, d):
         if v.close:
             b.add(bolts("RIM BOLTS", [(rim * .82 * math.cos(a), d.w * .345, rim * .82 * math.sin(a)) for a in np.arange(20) * math.pi / 10], "y", .020, .024))
             b.add(revolve("HUB", GREY, [(0, d.w * .44), (rim * .30, d.w * .44), (rim * .34, d.w * .40), (rim * .34, d.w * .10), (0, d.w * .10)], 28))
-    b.boxes = [((2 * d.r, d.w, 2 * d.r), (0, 0, 0))]
     b.doors = {"itself": Door((0.0, 0.0, 0.0), "y", 360.0)}
     return b.done()
 

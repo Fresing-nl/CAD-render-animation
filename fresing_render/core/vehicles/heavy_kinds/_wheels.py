@@ -18,6 +18,8 @@ def make(v, d):
     c = .006 if v.close else 0
     ys = [0.0] if d.n == 1 else [d.gap / 2, -d.gap / 2]
     t = max(.03, .045 * r)
+    if v.full and d.limit == 55 and d.n == 1:
+        b.block("ROTARY UNION", GREY, (.24, .10, .12), (0, -.34, H-.119))
     # the ring that turns: two races and the bolts between
     if v.near:
         b.add(revolve("SLEW RING", STEEL, [(rr, H), (rr, H - .045), (rr * .985, H - .05), (rr * .80, H - .05), (rr * .80, H)], v.pick(40, 20, 10), "z", closed=True))
@@ -90,4 +92,4 @@ def make(v, d):
     return b.done()
 
 
-shape("wheel_set", "Wheel set", make)
+shape("wheel_set", "Wheel set", make, full=True)

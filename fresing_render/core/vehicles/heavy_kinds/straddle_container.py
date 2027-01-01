@@ -72,7 +72,7 @@ def frame(v, d):
                 b.add(revolve("RING SEAT", BED, [(0, zr + .12), (.28, zr + .12), (.33, zr), (0, zr)], v.pick(30, 14, 8), "z").moved(t=(x, s * y, 0)))
             if v.close:                                          # the spring of each wheel, seen on the outside
                 b.add(revolve("SPRING CYLINDER", GREY, [(0, .52), (.085, .52), (.095, .50), (.095, .06), (.12, .05), (.12, 0), (0, 0)], 20, "z").moved(t=(x, s * y, zb + .24)))
-        if v.near:                                               # the rod that steers all four together, and its cylinder
+        if v.near and not v.full:                                # the rod that steers all four together, and its cylinder
             yo = s * (y + .36)
             b.add(tube("STEER ROD", STEEL, [(XS[0] - .1, yo, zr + .03), (XS[-1] + .1, yo, zr + .03)], .032, v.pick(12, 6, 4)))
             b.add(tube("STEER CYLINDER", GREY, [(xm - .7, yo, zr + .03), (xm + .55, yo, zr + .03)], .065, v.pick(16, 8, 5)))
@@ -108,7 +108,11 @@ def frame(v, d):
     b.block("WINCH BED", GREY, (3.6, 1.5, .10), (xm + .2, 0, z + .05), 0, 0)
     winch(b, (xm + .55, .38, z + .52), .30, 1.35, "x")
     winch(b, (xm - .55, -.38, z + .52), .30, 1.35, "x")
-    engine_house(b, -8.35, -5.65, -1.15, 1.15, z + .02, z + 1.40, doors=4)
+    if v.full:
+        from ._diesel import package
+        package(b, (-7., 0, z+.02), 2.70, 2.30, 1.18, port=True)
+    else:
+        engine_house(b, -8.35, -5.65, -1.15, 1.15, z + .02, z + 1.40, doors=4)
     b.block("CABINET", "panel_grey", (.95, 1.9, 1.15), (-.35, .12, z + .60), .02 if v.close else 0, 1)
     if v.near:
         for k in (-1, 0, 1):
@@ -116,11 +120,15 @@ def frame(v, d):
             b.block("CABINET LATCH", "black", (.02, .03, .14), (.15, .12 + k * .62 + .22, z + .60), 0, 0)
     e = y + .30
     for s in (1, -1):
+        if v.full:
+            from ._service import deck
+            deck(b, s, y, z)
+            continue
         walkway(b, -8.6, 1.0, s * (e - .30) - .38, s * (e - .30) + .38, z)
         if v.near:
             railing(b, [(1.0, s * (e + .06), z), (-8.6, s * (e + .06), z)] if s > 0 else [(-6.2, s * (e + .06), z), (1.0, s * (e + .06), z)])
     walkway(b, .30, 1.02, -e + .70, e - .70, z)
-    if v.near:
+    if v.near and not v.full:
         railing(b, [(1.0, e + .06, z), (1.0, -e - .06, z)])
         railing(b, [(-8.6, e + .06, z), (-8.6, -e - .06, z)])
     ladder(b, (legs[1] - .72, -y, zb + .28), z, (1, 0, 0))        # up the rear right leg, from a step on the wheel beam
@@ -128,7 +136,7 @@ def frame(v, d):
         b.add(tube("STEP", "yellow_hose", [(legs[1] - .92, -y - .33, zb), (legs[1] - .92, -y - .33, .55), (legs[1] - .52, -y - .33, .55), (legs[1] - .52, -y - .33, zb)], .02, 7))
         for q in (.55, .85, 1.15, 1.45, 1.75):
             b.block("STEP", "yellow_hose", (.40, .06, .03), (legs[1] - .72, -y - .33, q), 0, 0)
-    for x in (.02, 1.02):                                        # the arms the cab hangs on
+    for x in (() if v.full else (.02, 1.02)):                                        # the arms the cab hangs on
         b.block("CAB ARM", BED, (.12, .16, .62), (x, -y, zt - .55), .01 if v.close else 0, 1)
     # words, lamps, stripes
     for s in (1, -1):
@@ -142,17 +150,25 @@ def frame(v, d):
         b.lamp("DRIVING LAMP", f"dipped_{'l' if s > 0 else 'r'}", "work", (.08, .22, .14), (.72, s * y, zb + .12), (1, 0, -.15), .02, "white_lamp")
         b.lamp("TAIL LAMP", f"tail_{'l' if s > 0 else 'r'}", "tail", (.04, .20, .10), (-8.36, s * y, zb + .14), (-1, 0, 0), .01, "lens_red")
         b.lamp("BEACON", f"beacon_{'l' if s > 0 else 'r'}", "beacon", (.13, .13, .17), (.92 if s > 0 else -8.5, s * y, z + 1.22), (1, 0, 0), .05, "lens_amber")
+    if v.full:
+        from ._service import portal, lamps
+        portal(b, d, z)
+        lamps(b)
     return b.done()
 
 
 def the_cab(v, d):
     b = Bench(v)
+    if v.full:
+        from ._operator import station
+        station(b, (.38, .244, 0.), 2.18, port=True)
+        return b.done()
     cab(b, (0, 0, 0), (1.18, 1.62, 2.18), (0, 1, 0), side=1)
     return b.done()
 
 
-shape("straddle_frame", "Frame", frame)
-shape("straddle_cab", "Cab", the_cab)
+shape("straddle_frame", "Frame", frame, full=True)
+shape("straddle_cab", "Cab", the_cab, full=True)
 
 _F = (one("over", "It sets a box on", "Size", ("two", "Two others, lifts to 9.1 m", 4), ("three", "Three others, lifts to 12 m", 3), ("one", "One other, lifts to 6.2 m", 1)),
       one("load", "It carries", "What hangs in it", ("box40", "A 40-foot container", 5), ("box20", "A 20-foot container", 3), ("none", "Nothing", 2)))
@@ -169,5 +185,6 @@ def fields(sp):
 
 KIND, DESIGN_, FRAME = machine("straddle_container", "Straddle carrier for containers", "Drives over rows of containers and stacks them up to four high", Layout, fields,
                                lambda lay: f"Straddle carrier, one over {lay.got['over']}", "RAL 2004", order=("box_look", "crab", "radius", "lift", "spreader", "box_high", "wheels", "load", "over"), lead=("over", "load"))
+FRAME.full = True
 KINDS = (KIND,)
 DESIGNS = (DESIGN_,)

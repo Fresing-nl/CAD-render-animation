@@ -158,7 +158,7 @@ def rear_wheels(c, axle, y, r, w):
 def tractor(c, got, T, W, r, w):
     """Puts the head and its two wheels; -> the joint's x."""
     y = round(min(W / 2 - .72, 1.95), 3)
-    c.put("head", "head", (0, 0, 0), r=r, w=w, y=y, front=FRONT_, joint=JOINT, look=got["look"], text=f"{T:g}t", engine=1.15)
+    c.put("head", "head", (0, 0, 0), r=r, w=w, y=y, front=FRONT_, joint=JOINT, look=got["look"], text=f"{T:g}t", engine=1.15, cab_top=c.height if isinstance(c, Layout) else None)
     for s, node in ((1, "wheel_fl"), (-1, "wheel_fr")):
         c.wheel(node, 0.0, s * y, r, w)
     c.bends = (-JOINT, got["bend"])
@@ -241,5 +241,6 @@ def fields(sp):
 
 KIND, DESIGN_, FRAME = machine("pot_carrier", "Slag pot carrier", "Takes a pot of hot slag by its trunnions, carries it and tips it out: 60 to 170 t", Layout, fields, lambda lay: f"Slag pot carrier, {lay.tonnes:g} t", "RAL 1028",
                                order=("look", "bend", "tip", "raised", "load", "tonnes"), lead=("tonnes", "load"))
+FRAME.full = True
 KINDS = (KIND,)
 DESIGNS = (DESIGN_,)

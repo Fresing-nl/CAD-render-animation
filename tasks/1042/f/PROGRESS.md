@@ -1,6 +1,9 @@
 # 1042f – Heavy carriers and straddling machines
 
-**01 Jan 23:20 UTC** · The [reference log](REF.md) and [thirty priorities](COMPARE.md) are ready. The seat came through the wall and the door opened onto air. Here are the old machines.  
+**01 Jan 23:23 UTC** · The two Full drawings fit the empty dimensions within 2%. Both have a fitted cab and a service lid. Next I’ll check the moving gear.<br>
+![Tractor cab](../../1042_page/f/full/pot-cab.jpg)
+
+**01 Jan 23:20 UTC** · The [reference log](REF.md) and [thirty priorities](COMPARE.md) are ready. The seat came through the wall and the door opened onto air. Here are the old machines.<br>
 ![Old portal](../../1042_page/f/old/port-quarter.jpg) ![Old pot carrier](../../1042_page/f/old/pot-quarter.jpg)
 
 **01 Jan 23:20 UTC** · Both builds are together. The straddle carrier now uses the current hoist hinges and container. Next I’ll compare the two older machines against photos and measurements.

@@ -22,7 +22,7 @@ from ..spmt import SAID, folded
 BUDGET = {"frame": (170000, 26000, 2600), "corner": (22000, 3600, 260), "trolley": (60000, 9000, 700), "hoist": (60000, 9000, 700), "block": (6000, 900, 90), "sling": (3000, 900, 120),
           "corner_many": (12500, 1100, 200), "block_many": (1150, 230, 12), "sling_many": (1500, 250, 60), "rope": (4000, 900, 150), "cab": (40000, 7000, 500), "load": (60000, 14000, 1500)}
 FAR = {"frame": 168, "corner": 12, "trolley": 24, "hoist": 24, "block": 0, "corner_many": 12, "block_many": 0, "sling_many": 0, "sling": 12, "rope": 0, "cab": 12, "load": 36, "most": 300}
-SHELF = Shelf((), {"d": "every number this shape is drawn from"})
+SHELF = Shelf((), {"d": "every number this shape is drawn from", "tyre_r": "radius for the distant wheel"})
 
 
 @dataclass(frozen=True)
@@ -30,11 +30,11 @@ class Shape(Module):
     role = "shape"
 
 
-def shape(i: str, label: str, make, version: int = 1) -> str:
+def shape(i: str, label: str, make, version: int = 1, *, full=False) -> str:
     """Take a shape in: ``make(v, d)`` draws it from the numbers ``d.name``."""
     def run(v):
         return make(v, SimpleNamespace(**dict(v.d)))
-    SHELF.add(Shape(i, label, run, version, asks=("d",)))
+    SHELF.add(Shape(i, label, run, version, asks=("d", "tyre_r") if i == "big_wheel" else ("d",), full=full))
     return i
 
 

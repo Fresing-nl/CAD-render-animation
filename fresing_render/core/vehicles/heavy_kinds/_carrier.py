@@ -18,8 +18,8 @@ from ._straddle import CRAB, RADIUS, SHELF, STEER, Corner, Straddle, StraddleFra
 
 # triangles: close, near, light
 BUDGET = {"pair": PAIRS["pair"], "pair4": PAIRS["pair4"], "table": (130000, 26000, 2600), "head": (120000, 24000, 2400), "frame": (90000, 20000, 1800), "arm": (30000, 7000, 600), "cab": (45000, 9000, 700),
-          "power": (30000, 7000, 420), "wheel_big": (12000, 2200, 200), "wheel_set": (11500, 1850, 150), "small": (9000, 1800, 160), "load": (90000, 16000, 1800)}
-FAR = {"pair": 12, "pair4": 12, "table": 60, "head": 60, "frame": 60, "arm": 12, "cab": 12, "power": 12, "wheel_big": 20, "wheel_set": 12, "small": 0, "load": 48, "most": 600}
+          "power": (30000, 7000, 420), "wheel_big": (12000, 2200, 200), "corner": (11500, 1850, 150), "small": (9000, 1800, 160), "load": (90000, 16000, 1800)}
+FAR = {"pair": 12, "pair4": 12, "table": 60, "head": 60, "frame": 60, "arm": 12, "cab": 12, "power": 12, "wheel_big": 22, "corner": 12, "small": 0, "load": 48, "most": 600}
 
 # wheel pairs of their own, on the transporter's bent arm. "yard": 310/80 R 22.5; "works": solid rubber (tasks/0889/REF-heavy.md part 2)
 TYPES["yard"] = Type("yard", "Yard transporter", 5.0, 2.0, 1.950, .350, 1.75, .535, .31, 1.06, 80.0, 9.0, ahead=.66, lean=7.0)
@@ -67,7 +67,7 @@ class Carrier(Straddle):
     def put(self, i, kind, at, /, turn=(1, 1), node="body", spin=0.0, on="", **d):
         """A shape at a place; ``node`` = what it moves with. In "rear" ``at`` is said as if nothing were bent."""
         m = SHELF.get("shape", i)
-        self._stand_piece(m, {"d": tuple(sorted((k, plain_number(v)) for k, v in d.items()))}, kind, at, turn, node, spin, on)
+        self._stand_piece(m, {"d": tuple(sorted((k, plain_number(v)) for k, v in d.items())), "tyre_r": d.get("r")}, kind, at, turn, node, spin, on)
 
     def _stand_piece(self, m, facts, kind, at, turn, node, spin, on):
         x, y, z = (float(c) for c in at)
@@ -129,9 +129,9 @@ class Carrier(Straddle):
         self._meet(got, lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1]) < 2 * reach and (a[2] or b[2]), "wheels")
         for c in self.corners:
             if r < .16:
-                self.put("castor", "wheel_set", (c.x, c.y, 0), (1, c.side), c.node, c.turn, r=r, w=w, gap=gap, ring=ring, limit=TURN)
+                self.put("castor", "corner", (c.x, c.y, 0), (1, c.side), c.node, c.turn, r=r, w=w, gap=gap, ring=ring, limit=TURN)
                 continue
-            self.put("wheel_set", "wheel_set", (c.x, c.y, 0), (1, c.side), c.node, c.turn, r=r, w=w, n=2, gap=gap, ring=ring, rr=round(min(.40, r * .9), 3), solid=solid, guard=0, driven=c.driven, limit=TURN)
+            self.put("wheel_set", "corner", (c.x, c.y, 0), (1, c.side), c.node, c.turn, r=r, w=w, n=2, gap=gap, ring=ring, rr=round(min(.40, r * .9), 3), solid=solid, guard=0, driven=c.driven, limit=TURN)
         self.tyre = (r, w, gap + w)
 
     def wheel(self, node, x, y, r, w, on="", driven=True, up=None):
