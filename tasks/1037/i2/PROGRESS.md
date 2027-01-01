@@ -1,5 +1,9 @@
 # 1037i2 – Wear that one believes
 
+2 Jan 00:55 Amsterdam · The twelve pairs are ready. All 44 local tests passed again after the mud change. Next check the STEP pair and the complete gallery.
+
+![Paint blisters at 30 cm](../../1037_page/i2/blisters-near.jpg) ![Pits at 30 cm](../../1037_page/i2/pits-near.jpg)
+
 2 Jan 00:54 Amsterdam · The teeth keep their shine, and wet earth looks darker than dry earth. Next compare the remaining single finishes and finish the report.
 
 ![Bucket cutting edge](../../1037_page/i2/bucket-near.jpg) ![Earth on the track](../../1037_page/i2/earth-near.jpg)
