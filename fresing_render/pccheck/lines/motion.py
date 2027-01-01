@@ -3792,7 +3792,7 @@ def motion_drive_live(ctx):
     return f"{words}; {off * 1000.0:.0f} mm beside the drive at most, {ms:.2f} ms a tick"
 
 
-@line("motion.train", "Trains on tracks: a goods train into a yard and back out, a stop moved, driven with made keys", "next", (F,),
+@line("motion.train", "Trains on tracks: a goods train into a yard and back out, a stop moved, driven with made keys", "0.2.757", (F,),
       what="A made line with a yard of three tracks: a goods train goes over the turnouts into the last one, stands there 2 s and comes out; every "
            "wheel is measured against the rails and against the way it rolled; a stop dragged to another track; Stop puts it back; made keys drive "
            "it over the turnout to the left; rendered small close at a bogie (processor, draft): judge the wheels on the rails", order=931)

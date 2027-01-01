@@ -10,7 +10,7 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 ANIM = "Train into the yard"
 
 
-@tour_set("rail_drive", "Trains on tracks", added="next", order=617.5)
+@tour_set("rail_drive", "Trains on tracks", added="0.2.757", order=617.5)
 def build_rail_drive(b: Build):
     from mathutils import Vector
 
@@ -64,14 +64,14 @@ def _check_live(scene):
 stop("train", MOTION, "rail_drive", "A goods train into the yard",
      "Press Build & play. The goods train starts slowly, goes over the turnouts into the last track of the yard, stands there for 2 s and comes back "
      "out. Look at a bogie: it turns with the track, its wheels stay on the rails and roll. (The blades of the turnouts do not move yet.)",
-     where=places.where("FRESING_PT_drive"), animation=ANIM, play=True, since="next", check=_check_train, order=989.71)
+     where=places.where("FRESING_PT_drive"), animation=ANIM, play=True, since="0.2.757", check=_check_train, order=989.71)
 
 stop("train_way", MOTION, "rail_drive", "Send a train in three clicks",
      "Press Send it along the track…, click the train, click another track of the yard, press Enter: it goes there. Then drag the red dot to another "
      "track, turn the wheel over a stop to let it wait. Every change is one Ctrl+Z.",
-     where=places.where("FRESING_PT_drive"), shot="Tour: trains", since="next", check=_check_way, order=989.72)
+     where=places.where("FRESING_PT_drive"), shot="Tour: trains", since="0.2.757", check=_check_way, order=989.72)
 
 stop("train_live", MOTION, "rail_drive", "Drive a train yourself",
      "In Trains on tracks press Drive it yourself…. The up arrow goes, down brakes: it is heavy, so brake early. Left and right set the next turnout; "
      "the way lies green on the track. Enter keeps the drive, Esc throws it away.",
-     where=places.where("FRESING_PT_drive"), shot="Tour: trains", since="next", check=_check_live, order=989.73)
+     where=places.where("FRESING_PT_drive"), shot="Tour: trains", since="0.2.757", check=_check_live, order=989.73)

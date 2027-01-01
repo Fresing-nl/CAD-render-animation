@@ -2562,7 +2562,7 @@
   {
    "id": "motion.train",
    "title": "Trains on tracks: a goods train into a yard and back out, a stop moved, driven with made keys",
-   "since": "next",
+   "since": "0.2.757",
    "modes": [
     "full"
    ],
@@ -3796,7 +3796,7 @@
   {
    "id": "scene.ready_manoeuvres",
    "title": "A ship comes alongside a quay by herself and turns on the spot",
-   "since": "next",
+   "since": "0.2.757",
    "modes": [
     "full"
    ],
@@ -7200,7 +7200,7 @@
   {
    "id": "maker.area",
    "title": "Surroundings maker: Generate a yard, quay or field round the machine; its pieces changed; a workshop put on a terrain",
-   "since": "next",
+   "since": "0.2.757",
    "modes": [
     "full"
    ],
@@ -7648,7 +7648,7 @@
   {
    "id": "scene.vehicles_bus",
    "title": "Buses: a city bus and a holiday coach with their signs, one at random for every sort of work",
-   "since": "next",
+   "since": "0.2.757",
    "modes": [
     "full"
    ],
@@ -8318,7 +8318,7 @@
   {
    "id": "heavy.many_buildings",
    "title": "Big machine: 200 halls on the ground round it",
-   "since": "next",
+   "since": "0.2.757",
    "modes": [
     "heavy"
    ],
@@ -8354,7 +8354,7 @@
   {
    "id": "heavy.area",
    "title": "Big machine: a yard, a quay and a field generated round it",
-   "since": "next",
+   "since": "0.2.757",
    "modes": [
     "heavy"
    ],
@@ -8498,7 +8498,7 @@
   {
    "id": "heavy.train",
    "title": "Big machine: a goods train of 60 wagons goes 5 km beside it",
-   "since": "next",
+   "since": "0.2.757",
    "modes": [
     "heavy"
    ],

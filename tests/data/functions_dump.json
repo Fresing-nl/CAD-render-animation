@@ -6961,7 +6961,7 @@
 "scene.vehicles"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.757",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -7048,7 +7048,7 @@
 "scene.vehicles_bus"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.757",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -8883,7 +8883,7 @@
 ],
 "lesson": "",
 "since": "0.2.626",
-"changed": "next",
+"changed": "0.2.757",
 "workspaces": [
 "cnc",
 "offshore",
@@ -9019,7 +9019,7 @@
 ],
 "lesson": "",
 "since": "0.2.737",
-"changed": "next",
+"changed": "0.2.757",
 "workspaces": [
 "cnc",
 "offshore",
@@ -9154,7 +9154,7 @@
 "maker.area"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.757",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -9188,7 +9188,7 @@
 "maker.area"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.757",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -9222,7 +9222,7 @@
 "maker.area"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.757",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -13361,7 +13361,7 @@
 "scene.ready_manoeuvres"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.757",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -13414,7 +13414,7 @@
 "motion.train"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.757",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -13442,7 +13442,7 @@
 "motion.train"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.757",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -13466,7 +13466,7 @@
 "motion.train"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.757",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -13490,7 +13490,7 @@
 "motion.train"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.757",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -13514,7 +13514,7 @@
 "motion.train"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.757",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

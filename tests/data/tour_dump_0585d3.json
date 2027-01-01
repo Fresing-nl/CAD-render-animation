@@ -872,7 +872,7 @@
    "models": [],
    "build": "build_road_vehicles",
    "added": "0.2.705",
-   "changed": "next"
+   "changed": "0.2.757"
   },
   {
    "id": "maker",
@@ -1041,7 +1041,7 @@
     "test_crane_a.step"
    ],
    "build": "build_maker_area",
-   "added": "next",
+   "added": "0.2.757",
    "changed": ""
   },
   {
@@ -1052,7 +1052,7 @@
    ],
    "build": "build_rail_tracks",
    "added": "0.2.737",
-   "changed": ""
+   "changed": "0.2.757"
   },
   {
    "id": "rail_works",
@@ -1371,7 +1371,7 @@
    "title": "Trains on tracks",
    "models": [],
    "build": "build_rail_drive",
-   "added": "next",
+   "added": "0.2.757",
    "changed": ""
   },
   {
@@ -1382,7 +1382,7 @@
    ],
    "build": "build_drive_sea",
    "added": "0.2.737",
-   "changed": ""
+   "changed": "0.2.757"
   },
   {
    "id": "soil",
@@ -1409,7 +1409,7 @@
     "test_thrusters.step"
    ],
    "build": "build_manoeuvres",
-   "added": "next",
+   "added": "0.2.757",
    "changed": ""
   },
   {
@@ -2632,7 +2632,7 @@
    "title": "Vehicles: buses and coaches",
    "see": "Try it: press Add vehicle…, then Buses. Choose under What is it for? a holiday coach, or under Where? the airport, and press Random a few times. Under Signs type what the destination sign shows – a line and a place, in amber or white; the paints that suit a bus are under Scheme. Ready-made has twelve to start from. The check makes one for every sort of work on the page's rules, without the scene.",
    "where": "5 Scene & Render > Vehicles > Add vehicle… > Buses > What is it for?",
-   "since": "next",
+   "since": "0.2.757",
    "changed": "",
    "shot": "Vehicles: pick, change, many",
    "animation": "",
@@ -3409,7 +3409,7 @@
    "title": "A generated yard",
    "see": "The orange test crane stands on a fenced yard at work that one button made: a hall, a gate with a lodge on the road, stores, painted lines, a lorry, a forklift and people. Open Fresing > Surroundings maker…, tab Outdoor, and press Generate a yard, quay or field…. Press Again: another yard stands round the crane, and the crane stays where it is; Back brings this one back. Pull Quiet to busy to 0 % and press Generate: the same yard, nobody at work. Click Quay and press Generate: the crane stands on a quay by the sea. In step 12 Surfaces, quays, fences pick the fence and change Mesh to Steel pales. Ctrl+Z takes one step back at a time.",
    "where": "Fresing > Surroundings maker… (Outdoor, Generate a yard, quay or field…)",
-   "since": "next",
+   "since": "0.2.757",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -7354,7 +7354,7 @@
    "title": "A goods train into the yard",
    "see": "Press Build & play. The goods train starts slowly, goes over the turnouts into the last track of the yard, stands there for 2 s and comes back out. Look at a bogie: it turns with the track, its wheels stay on the rails and roll. (The blades of the turnouts do not move yet.)",
    "where": "4 Motion > Drive along a path",
-   "since": "next",
+   "since": "0.2.757",
    "changed": "",
    "shot": "",
    "animation": "Train into the yard",
@@ -7375,7 +7375,7 @@
    "title": "Send a train in three clicks",
    "see": "Press Send it along the track…, click the train, click another track of the yard, press Enter: it goes there. Then drag the red dot to another track, turn the wheel over a stop to let it wait. Every change is one Ctrl+Z.",
    "where": "4 Motion > Drive along a path",
-   "since": "next",
+   "since": "0.2.757",
    "changed": "",
    "shot": "Tour: trains",
    "animation": "",
@@ -7396,7 +7396,7 @@
    "title": "Drive a train yourself",
    "see": "In Trains on tracks press Drive it yourself…. The up arrow goes, down brakes: it is heavy, so brake early. Left and right set the next turnout; the way lies green on the track. Enter keeps the drive, Esc throws it away.",
    "where": "4 Motion > Drive along a path",
-   "since": "next",
+   "since": "0.2.757",
    "changed": "",
    "shot": "Tour: trains",
    "animation": "",
@@ -7459,7 +7459,7 @@
    "title": "Come alongside with one click",
    "see": "Press Build & play. The workboat comes to the quay, lies along it, goes clear and turns round where she is. Then select her and press Ready manoeuvre… > Come alongside…, and click another place on the quay: she goes there next. Her line has points and dots you can drag.",
    "where": "4 Motion > Drive along a path",
-   "since": "next",
+   "since": "0.2.757",
    "changed": "",
    "shot": "",
    "animation": "She comes alongside",
@@ -12448,7 +12448,7 @@
   "road_vehicles": {
    "fp": "cff466645cc6521c",
    "added": "0.2.705",
-   "changed": "next",
+   "changed": "0.2.757",
    "models": [],
    "helpers": [
     "_check_bus",
@@ -12484,7 +12484,7 @@
     },
     "vehicle_bus": {
      "fp": "0c20c5ef94b33700",
-     "since": "next",
+     "since": "0.2.757",
      "changed": ""
     }
    }
@@ -12881,7 +12881,7 @@
   },
   "maker_area": {
    "fp": "937ba502f862f9a0",
-   "added": "next",
+   "added": "0.2.757",
    "changed": "",
    "models": [
     "test_crane_a.step"
@@ -12890,7 +12890,7 @@
    "stops": {
     "maker_area": {
      "fp": "ddf7fafdcfc6d502",
-     "since": "next",
+     "since": "0.2.757",
      "changed": ""
     }
    }
@@ -12898,7 +12898,7 @@
   "rail_tracks": {
    "fp": "90c47cf0525e24ea",
    "added": "0.2.737",
-   "changed": "",
+   "changed": "0.2.757",
    "models": [
     "test_crane_a.step"
    ],
@@ -13814,7 +13814,7 @@
   },
   "rail_drive": {
    "fp": "39d231859bf66d29",
-   "added": "next",
+   "added": "0.2.757",
    "changed": "",
    "models": [],
    "helpers": [
@@ -13823,17 +13823,17 @@
    "stops": {
     "train": {
      "fp": "e5642594d1271474",
-     "since": "next",
+     "since": "0.2.757",
      "changed": ""
     },
     "train_way": {
      "fp": "b992d271ca40ea50",
-     "since": "next",
+     "since": "0.2.757",
      "changed": ""
     },
     "train_live": {
      "fp": "08588070ef3ef103",
-     "since": "next",
+     "since": "0.2.757",
      "changed": ""
     }
    }
@@ -13841,7 +13841,7 @@
   "drive_sea": {
    "fp": "bcbcdfa0eb131761",
    "added": "0.2.737",
-   "changed": "",
+   "changed": "0.2.757",
    "models": [
     "test_thrusters.step"
    ],
@@ -13898,7 +13898,7 @@
   },
   "manoeuvres": {
    "fp": "e9fd0d39d6711e24",
-   "added": "next",
+   "added": "0.2.757",
    "changed": "",
    "models": [
     "test_thrusters.step"
@@ -13909,7 +13909,7 @@
    "stops": {
     "ready_manoeuvres": {
      "fp": "cee1f911fae45bc5",
-     "since": "next",
+     "since": "0.2.757",
      "changed": ""
     }
    }

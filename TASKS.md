@@ -1071,18 +1071,18 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | train |
-| 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | train |
-| 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | train |
-| 1017b2 | **Inside the cab: seats and belts** · tasks/1017-trucks-in-full-detail.md | train |
-| 1017b3 | **Inside the cab: bunks, lockers, back wall, curtains** · tasks/1017-trucks-in-full-detail.md | train |
-| 1017b4 | **Inside the cab: floor, pedals, levers, linings, lamps, small things** · tasks/1017-trucks-in-full-detail.md | train |
-| 1017c1 | **Behind the front of the cab: hatch, grille, lamps, bumper** · tasks/1017-trucks-in-full-detail.md | train |
-| 1017c2 | **Behind doors, roof and steps** · tasks/1017-trucks-in-full-detail.md | train |
-| 1017l | **The materials of a cab: leather, cloth, wood, metal, with stitching** · tasks/1017-trucks-in-full-detail.md | train |
-| 1017m | **Placement and rules for personal things and name plates in the windscreen** · tasks/1017-trucks-in-full-detail.md | train |
-| 1017s | **Personal things and letters on the name plates** – further work on the shapes in 1034 · tasks/1017-trucks-in-full-detail.md | train |
-| 1017t | **Nineteen of the 44 cab finishes made fine: woods, pile, felt, grip** · tasks/1017-trucks-in-full-detail.md | train |
+| 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
+| 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
+| 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
+| 1017b2 | **Inside the cab: seats and belts** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
+| 1017b3 | **Inside the cab: bunks, lockers, back wall, curtains** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
+| 1017b4 | **Inside the cab: floor, pedals, levers, linings, lamps, small things** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
+| 1017c1 | **Behind the front of the cab: hatch, grille, lamps, bumper** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
+| 1017c2 | **Behind doors, roof and steps** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
+| 1017l | **The materials of a cab: leather, cloth, wood, metal, with stitching** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
+| 1017m | **Placement and rules for personal things and name plates in the windscreen** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
+| 1017s | **Personal things and letters on the name plates** – further work on the shapes in 1034 · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
+| 1017t | **Nineteen of the 44 cab finishes made fine: woods, pile, felt, grip** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1038a | **What turns good work red** – test planning, cab prints, visible vehicles, crash logs, lifting checks, Test reach, railway tracks and interrupted films. See tasks/1038-the-red-runs-of-new-year.md | 0.2.754 |
 | 1038b | **Five in one** – 1031a, 1031c, 1020l, 1026d and 0863h. tasks/1038-the-red-runs-of-new-year.md | 0.2.756 |
 | 0863h | **Weather of that day** – type a report or check a MET Norway forecast and optional waves, then use the values and change them, also offline · tasks/0863-a-real-place.md | 0.2.756 |
@@ -1113,21 +1113,21 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0922c | **Hydraulic track tensioner** – the end wheel, fork and rod move in over a stone and back out again. Choose the stroke and push per track set. See tasks/0922-tracks-that-give-with-the-ground.md | 0.2.753 |
 | 0847f | **An all-terrain crane drives in and sets up** – the hook travels tied to the bumper and comes off after the jacks go down. The wheels have room to steer on all four cranes. See tasks/0847-vehicles-on-their-wheels.md | 0.2.753 |
 | 1020k | **The planners stand on the finished place** – track and crossing clearances, pavement heights, orchard rows, tree totals and country defaults · tasks/1020-the-generated-world-made-really-well.md | 0.2.753 |
-| 1036f | **Workshops and yards in one (0639b, 0820c, 0860h)** · tasks/1036-his-yes-of-31-december.md | train |
-| 0860h | **Generate a yard, quay or field, place a workshop and draw surfaces, quays and fences** · tasks/0860-workshop-generator.md | train |
-| 0820c | **Many buildings on one site and faster lighting in halls** · tasks/0820-more-kinds-of-buildings.md | train |
-| 0639b | **The workshop background seen from outside, welding bays, steel and yard** · tasks/0639-workshop-with-crane.md | train |
-| 1036d | **Platforms and ship manoeuvres in one** (0891d and 0843c) · tasks/1036-his-yes-of-31-december.md | train |
-| 0891d | **Telehandlers and platforms that lift people** – 31 ready machines in the library · tasks/0891-machines-you-put-together.md | train |
-| 0843c | **Ready manoeuvres** – come alongside, push on, turn, tow and hold place · tasks/0843-driving-a-vessel.md | train |
-| 1036a | **Railways in one** – regional tracks, locomotives, wagons and train journeys together · tasks/1036-his-yes-of-31-december.md | train |
-| 0904h | **Regional railway tracks, turnouts and crossings** – nine looks and eight more kinds of track · tasks/0904-railway-tracks.md | train |
-| 0905c1 | **Three detailed locomotives** – heavy electric, diesel and shunter. Two-way yard locomotive and old locomotive still open · tasks/0905-trains-you-put-together.md | train |
-| 0905c2 | **Seventeen goods wagons** – open, hopper, tank, coil, flat and closed · tasks/0905-trains-you-put-together.md | train |
-| 0905e2 | **Trains drive on tracks in the app** – send a train in three clicks or drive it by hand · tasks/0905-trains-you-put-together.md | train |
-| 0893b | **Closed truck bodies** – nine more bodies, sliding roofs, bays, livestock gates and cold rooms · tasks/0893-truck-bodies-you-set-freely.md | train |
-| 0894d | **Fire and rescue** – engines, ladder, rescue and command trucks · tasks/0894-special-trucks-made-again.md | train |
-| 1036b | **Truck bodies, fire trucks, truck cranes and buses together** – 0893b, 0894d, 0897a and 0888g on the current frames · tasks/1036-his-yes-of-31-december.md | train |
+| 1036f | **Workshops and yards in one (0639b, 0820c, 0860h)** · tasks/1036-his-yes-of-31-december.md | 0.2.757 |
+| 0860h | **Generate a yard, quay or field, place a workshop and draw surfaces, quays and fences** · tasks/0860-workshop-generator.md | 0.2.757 |
+| 0820c | **Many buildings on one site and faster lighting in halls** · tasks/0820-more-kinds-of-buildings.md | 0.2.757 |
+| 0639b | **The workshop background seen from outside, welding bays, steel and yard** · tasks/0639-workshop-with-crane.md | 0.2.757 |
+| 1036d | **Platforms and ship manoeuvres in one** (0891d and 0843c) · tasks/1036-his-yes-of-31-december.md | 0.2.757 |
+| 0891d | **Telehandlers and platforms that lift people** – 31 ready machines in the library · tasks/0891-machines-you-put-together.md | 0.2.757 |
+| 0843c | **Ready manoeuvres** – come alongside, push on, turn, tow and hold place · tasks/0843-driving-a-vessel.md | 0.2.757 |
+| 1036a | **Railways in one** – regional tracks, locomotives, wagons and train journeys together · tasks/1036-his-yes-of-31-december.md | 0.2.757 |
+| 0904h | **Regional railway tracks, turnouts and crossings** – nine looks and eight more kinds of track · tasks/0904-railway-tracks.md | 0.2.757 |
+| 0905c1 | **Three detailed locomotives** – heavy electric, diesel and shunter. Two-way yard locomotive and old locomotive still open · tasks/0905-trains-you-put-together.md | 0.2.757 |
+| 0905c2 | **Seventeen goods wagons** – open, hopper, tank, coil, flat and closed · tasks/0905-trains-you-put-together.md | 0.2.757 |
+| 0905e2 | **Trains drive on tracks in the app** – send a train in three clicks or drive it by hand · tasks/0905-trains-you-put-together.md | 0.2.757 |
+| 0893b | **Closed truck bodies** – nine more bodies, sliding roofs, bays, livestock gates and cold rooms · tasks/0893-truck-bodies-you-set-freely.md | 0.2.757 |
+| 0894d | **Fire and rescue** – engines, ladder, rescue and command trucks · tasks/0894-special-trucks-made-again.md | 0.2.757 |
+| 1036b | **Truck bodies, fire trucks, truck cranes and buses together** – 0893b, 0894d, 0897a and 0888g on the current frames · tasks/1036-his-yes-of-31-december.md | 0.2.757 |
 | 1036e | **Close-up, wear and light in one** · tasks/1036-his-yes-of-31-december.md | 0.2.755 |
 | 0918 | **Close-up quality for things beside a machine** · tasks/0918-close-up-for-what-stands-beside.md | 0.2.755 |
 | 0921a | **Wear and dirt controls for a thing, its group and the scene** · tasks/0921-how-worn-and-how-dirty.md | 0.2.755 |
@@ -1153,7 +1153,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1023h | **The knuckle boom's cylinder goes round the outer boom** (1023b); tasks/1023-a-built-thing-checks-itself.md | 0.2.746 |
 | 1005 | **The guide in one piece** (0995 a – j together, both searches); tasks/1005-the-guide-in-one-piece.md | 0.2.746 |
 | 1016c | **A company's sling table with two different units is refused** (1011b, on 0657e); tasks/1016-what-the-readings-together-found.md | 0.2.746 |
-| 0888g | **Buses on the vehicle page** – city buses, coaches and double-deckers, new and old: at random by work and place, sign typed or invented, paint, twelve ready ones, save as mine; regional and articulated wait for 0888c, people for 0888e; **his look:** `tasks/0888_page/g/index.html`; tasks/0888-buses-and-coaches-you-put-together.md | train |
+| 0888g | **Buses on the vehicle page** – city buses, coaches and double-deckers, new and old: at random by work and place, sign typed or invented, paint, twelve ready ones, save as mine; regional and articulated wait for 0888c, people for 0888e; **his look:** `tasks/0888_page/g/index.html`; tasks/0888-buses-and-coaches-you-put-together.md | 0.2.757 |
 | 1018r | **What stands in the list stands in the picture, once** (1007i 2 – 5); tasks/1018-buildings-of-every-kind.md | no version |
 | 1018n | **Houses at 1 m: the looks of brick, stone, paint, wood, metal, cloth, glass** (owner 30 Dec) – pictures for his OK; tasks/1018-buildings-of-every-kind.md | no version |
 | 1018i | **What houses grow: extensions, bays, porches, dormers, garages, everything on wall and roof** (owner 30 Dec) – core; tasks/1018-buildings-of-every-kind.md | 0.2.744 |
@@ -1337,7 +1337,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0887c | **The medium and the electric van, drawn again** after vans of today – the medium one in two lengths and three roofs, the electric one in two lengths and two colours; two more bumpers, pairs of headlamps and grilles each; page https://claude.ai/artifact/Nk4q7WStzTEMzWiunckFaz; tasks/0887-vans-you-put-together.md | 0.2.691 |
 | 0887b | **The large van, drawn again** after a large van of today – six sizes (5.99, 6.84, 7.39 m, each with two roofs), every build; real glass, pressed sides, handles, lit number plate, flared arches; Traffic keeps its folds, a shape of under 1,000 triangles for further away waits for 0885a; measured within 30 mm and 2°; page tasks/0887_page/b/index.html; tasks/0887-vans-you-put-together.md | 0.2.691 |
 | 0887a | **The frame of a van** – six types with the lengths, wheelbases and roof heights as sold, seven builds from closed van to chassis cab, doors, drive, engine or battery, four bodies, things inside, on the roof and at the rear; what does not fit is refused in a sentence, what gives way is said. Nothing on offer yet: 0887b – i draw the real shapes on it (`tasks/0887/VAN-API.md`) | 0.2.691 |
-| 0897a | **Truck and van cranes** – ten loader sizes on trucks, timber, stiff boom, rails and demountable cranes, three kinds on vans · tasks/0897-truck-cranes-small-to-large.md | train |
+| 0897a | **Truck and van cranes** – ten loader sizes on trucks, timber, stiff boom, rails and demountable cranes, three kinds on vans · tasks/0897-truck-cranes-small-to-large.md | 0.2.757 |
 | 0883e | **Truck chassis, axles, wheels and tanks in detail** – frame, all eleven axle sets, springs, six rims, tyres for road, site and winter, tanks 150 – 1,000 l, boxes, bottles, fifth wheel, couplings and lamps drawn piece by piece; an axle's moving parts are ready for the vehicle rig; engines, hub reduction and off-road are 0896; tasks/0883-trucks-you-put-together.md | 0.2.687 |
 | 0908a | **Excavators, the joints** – a tiltrotator, tilting coupler, gripper or thumb between arm and tool, seven more arms, a walking excavator that stands on slopes up to 45°, climbs, crosses a 2 m ditch and reaches a place with its bucket's edge along the slope; numbers and shapes only, nothing in the app yet; the drawn sheet waits for the owner's look; tasks/0908-excavators-you-put-together.md | 0.2.691 |
 | 0884a | **The frame of a trailer: put together from parts, and what fits** – coupling, front, frame, 1–20 lines of axles, legs, body, load and what hangs on it; what does not fit refused in a sentence, what gives way said; the twenty trailers as starting points; behind a truck and behind another trailer, up to 25.25 m; plain shapes, no button yet (0884d – l and n build on it) | 0.2.691 |

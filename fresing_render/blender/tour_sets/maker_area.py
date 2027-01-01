@@ -7,7 +7,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("maker_area", "A generated yard round the crane", "test_crane_a.step", added="next", order=498.8)
+@tour_set("maker_area", "A generated yard round the crane", "test_crane_a.step", added="0.2.757", order=498.8)
 def build_maker_area(b: Build):
     from .. import ops_maker_area as O
     O.set_up_test(b.scene)
@@ -26,4 +26,4 @@ stop("maker_area", LOOK, "maker_area", "A generated yard",
      "or field…. Press Again: another yard stands round the crane, and the crane stays where it is; Back brings this one back. Pull Quiet to busy to 0 % and press Generate: the same yard, nobody at work. Click Quay "
      "and press Generate: the crane stands on a quay by the sea. In step 12 Surfaces, quays, fences pick the fence and change "
      "Mesh to Steel pales. Ctrl+Z takes one step back at a time.",
-     where="Fresing > Surroundings maker… (Outdoor, Generate a yard, quay or field…)", since="next", check=_check, models=ALL, order=298.8)
+     where="Fresing > Surroundings maker… (Outdoor, Generate a yard, quay or field…)", since="0.2.757", check=_check, models=ALL, order=298.8)
