@@ -1,5 +1,7 @@
 # 1043a · Rivers and waterfalls
 
+**23:29 UTC** · The test bend now keeps a sand bar below 45 cm where it rose 3.4 m. I’ll check the new bank picture and finish the timings.
+
 **23:26 UTC** · The old island edge jumped 1.34 m at the map line in the test. The new slope meets the water there. All 30 river checks passed.
 
 **23:25 UTC** · [Measured the near edges](EDGES.md) and checked 250 frames. No frame lost the water or spray. Next are the square kilometre and picture times.

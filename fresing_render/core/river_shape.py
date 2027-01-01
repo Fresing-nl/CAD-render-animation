@@ -240,6 +240,11 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
         bars *= .29
     bars *= 1 + .26*relief_at(x*.16, y*.16, seed=seed+3, octaves=2)
     bed = base[:, None] - depth*(shape-1.44*bars) + np.minimum(.14, .25*depth)*relief
+    if kind == "lowland":
+        # A deeper outer channel need not make a taller inner beach.
+        # Roll off above mean level, keeping both the shore and the scour.
+        exposed = np.maximum(0., bed-base[:, None])
+        bed += .45*np.tanh(exposed/.45)-exposed
     for ring in islands:
         # A signed ramp crosses the water at the mapped edge. A binary
         # inside mask left steps as high as the full channel depth.

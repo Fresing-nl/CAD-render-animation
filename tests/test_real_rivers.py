@@ -333,3 +333,11 @@ def test_mapped_island_has_a_shallow_sloping_rim():
     assert section[47] > 0 > section[49]
     assert abs(section[48]) < .001
     assert np.abs(np.diff(section[46:51])).max() < .15
+
+
+def test_deep_lowland_bend_builds_a_low_bar_not_a_bank_high_peak():
+    x = np.arange(-100., 101., 2.)
+    r = river.build("bend", np.column_stack([x, 36*np.sin(x/44)]), -x*.0003,
+                    widths=20., reach={"DIS_AV_CMS": 23}, seed=5, detail="near")
+    heights = grid(r)[:, 3:-3, 2] - r.levels[:, None]
+    assert .1 < heights.max() <= .46
