@@ -5,7 +5,7 @@
 
 | Part | What | Branch | Starts from | His OK |
 | --- | --- | --- | --- | --- |
-| **1038c** | Six finished tasks in one, with the last causes mended – **first** | `task/1038c-six-in-one` | `task/1038a-causes-on-main` | has it |
+| **1038c** | Five finished tasks in one, with the last causes mended – **first** | `task/1038c-five-in-one` | `main` | has it |
 | **1038b**, round 2 | Five in one: three red tests | `task/1038b-five-in-one` | itself | has it |
 | **0858h** | Lifting tools for foundations: pile, transition piece, upending | `task/0858h-foundation-tools` | `main` | pictures and clip |
 | **0862d and f** | Wheels, tracks, hook, pipe and cable in water; wet and dripping after | `task/0862d-wet-things` | `task/1038b-five-in-one` | clip |
@@ -15,7 +15,7 @@
 
 **For all parts**
 1. `git fetch --unshallow origin main` first. The branch you start from is not on `main` yet: merge its newest commit in once more before you finish, and `main` last.
-2. Take **1038a's newest commit** too (`dcf055298f` or later): without it `test_the_precheck_says_how_many_jobs_are_left` is red. When 1038c is on `main`, `main` is enough.
+2. **1038a is on `main`** (0.2.754): merge `main` before your `[full run]`, otherwise `test_the_precheck_says_how_many_jobs_are_left` and the fog lamp are red.
 3. Where he must see it first: a page after `tasks/OWNER-PAGES.md`, tests green on your machine, and **no** `[full run]` before his OK. Otherwise one `[full run]` at the very end.
 4. New test files get a recorded time (`tools/ci_status.py --time`). `python3 tools/ci_precheck.py` until it is quiet.
 5. How a thing is built decides how it is drawn: `tasks/1034-things-that-look-real.md` points 1 – 4, and `tasks/1033/b/skill/SKILL.md`. Photos and makers' drawings first, links only, sizes with their source or "guess".
@@ -97,25 +97,25 @@
 **Independent tester:** plays a hostile AI (10,000 rows, unknown names, a house in the street, a text inside a map name that gives orders), and a careless user (undo in the middle, Make again with open cards, another project opened). Nothing leaves the PC that the level does not allow: read every road out, and bring `docs/COMPANY-USE.md` up to date.
 **Done when:** a scripted stand-in for the AI improves the test village in two rounds, in the app · tour stop, PC-check line, a short guide section · one `[full run]`, `changes/1021b.md`. READY FOR THE LEAD.
 
-# 1038c – Six finished tasks in one, with the last causes mended
+# 1038c – Five finished tasks in one, with the last causes mended
 
 **Model:** GPT-6.3 Astra · High · **First of all parts here: it brings his yes of 31 December onto `main`.**
-**Why one branch:** 1017j and 1036a, b, d, e, f are built and read by the lead: good. Each is red only for something they share. The lead tried to join them: 1038a's newest commit and 1017j join by themselves, all six together meet in about six files. One branch, one run, one place in the train.
+**Why one branch:** 1017j and 1036a, b, d, f are built and read by the lead: good. Each is red only for something they share. The lead tried to join them: 1017j joins by itself, all together meet in about six files. **1036e is green and rides the train by itself (queued 15:40)**, 1038a landed with 0.2.754. One branch, one run, one place in the train.
 
 **Merge in this order,** never push to the old branches, rules 1, 2, 3, 5, 6 of `tasks/1036-his-yes-of-31-december.md` hold:
-`task/1038a-causes-on-main` (start) → `task/1017j-one-cab` → `task/1036b-bodies-and-cranes` → `task/1036a-railways` → `task/1036d-platforms-and-ships` → `task/1036f-workshops-and-yards` → `task/1036e-close-up-and-wear`.
-- **Files that clash:** `core/vehicles/truck_space.py` (1036b with 1017j), `blender/ui_drive.py` (1036d with 1036a), `blender/maker_workshop.py` (1036e with 1036f), the task file of 1036 (every report stays), the stored tour and PC-check lists (`python3 tools/merge_train.py --settle`). Look for what git joins without a word: 1017j and 1036b both work on the truck's frame and its room; 1036a and 1036b both bring vehicles, paint schemes and drawn letters.
+`main` (start) → `task/1017j-one-cab` → `task/1036b-bodies-and-cranes` → `task/1036a-railways` → `task/1036d-platforms-and-ships` → `task/1036f-workshops-and-yards`. When 1036e has landed: `main` once more.
+- **Files that clash:** `core/vehicles/truck_space.py` (1036b with 1017j), `blender/ui_drive.py` (1036d with 1036a), `blender/maker_workshop.py` (1036e on `main` with 1036f), the task file of 1036 (every report stays), the stored tour and PC-check lists (`python3 tools/merge_train.py --settle`). Look for what git joins without a word: 1017j and 1036b both work on the truck's frame and its room; 1036a and 1036b both bring vehicles, paint schemes and drawn letters.
 - 1038b has a chat of its own and is not in here.
 
 **Mend, each with a test that failed before:**
-1. **Tracks in Japan (from 1036a, run 53136329964, suite 81, `test_planners_fit.py`).** Two of 1020k's tests meet 0904h's new kind `jp_main` (1,067 mm). (a) The map says **1,435 mm** and the track comes out with 1,067: `real_rails.py` line 343 hands on an empty kind for 1,435 and then the country's own kind is taken. That is a fault for the user: **what the map says wins,** in every country whose usual gauge is another one (Spain, Portugal, Ireland, Finland, India …): test them all. (b) Without a gauge on the map the place asks for `jp_main` and gets `gauge_1067`: one of the two, the same everywhere.
-2. **`heavy.work` turns good work red:** 1.4 to 1.5 s against a median of 0.3 s in 1036a, e and f. It is red whenever the plan puts it in one piece **after** `heavy.import_into_project` (1.7 GB in memory), and green (0.3 – 0.4 s) without that neighbour; its own steps add up to 0.25 s in both. So the line pays for clearing away what came before. Let that be done before its clock starts, for every Heavy line. Show both orders with their times. A true slow-down must still be found.
+1. **Tracks in Japan: mended by 1036a's own chat** (`4d6cbdbb7f`), nothing to do. Look only that its newest commit (`730614f129`) is the one you merge; its run 53140563402 is green but for point 2.
+2. **`heavy.work` turns good work red:** 1.4 to 1.5 s against a median of 0.3 s in 1036a (three runs), 1036f and 1037f, 1.5 s in 1036e. It is red whenever the plan puts it in one piece **after** `heavy.import_into_project` (1.7 GB in memory), and green (0.3 – 0.4 s) without that neighbour; its own steps add up to 0.25 s in both. So the line pays for clearing away what came before. Let that be done before its clock starts, for every Heavy line. Show both orders with their times. A true slow-down must still be found.
 3. **The cable run can no longer be dragged (from 1036d, run 53138392770, real app r47, `cablerun`; red in both of its runs).** "INLAND" stays at 51 m when it is dragged along the line. Cause, found by reading: in `blender/drive_view.py` 1036d changed `dot.kind in ("speed", "heading")` into `dot.id[0] in (…)`. A cable run's section has the id `("section", 1)` and a kind of those two, so it is now held as a point. Keep `kind` for everybody else and leave out only 1036d's own new dots (turn, stand). The real-app test is the check; look at the other users of `drive_view` too (trains of 1036a: stops and turnouts).
 4. **1036d's tow line:** `fresing.vessel_tow_line` is in the built list of popups and not in the frozen one (`test_client_view_frozen.py`, suite 59).
-5. **1036e** was red only for a machine that could not fetch its packages (run 53137425054, r34, started again 14:10). **Green: the lead queues it by itself.** So look at `python3 tools/merge_train.py --queued` when you start and before your `[full run]`: what is on `main` already (1038a, perhaps 1036e) comes from `main`, and its `changes/` file goes from your branch.
+5. `python3 tools/merge_train.py --queued` when you start and before your `[full run]`: what has landed comes from `main`, and its `changes/` file goes from your branch.
 
-**Before the run:** the tests each of the six reports names, once on the joined branch; 60 trucks by chance with Full cabs on 1036b's new frames; the nine train trips; ten pictures, one a task, small, in `tasks/1038/c/`, so that one sees nothing got lost.
-**Then** `python3 tools/ci_precheck.py` quiet and one `[full run]`. **Report:** one line for each of the six; for the lead's queue line, `--also` with every number that lands (each one's own joined ones too).
+**Before the run:** the tests each of the five reports names, once on the joined branch; 60 trucks by chance with Full cabs on 1036b's new frames; the nine train trips; five pictures, one a task, small, in `tasks/1038/c/`, so that one sees nothing got lost.
+**Then** `python3 tools/ci_precheck.py` quiet and one `[full run]`. **Report:** one line for each of the five; for the lead's queue line, `--also` with every number that lands (each one's own joined ones too).
 
 # 1038b, round 2 – what its first run showed
 
@@ -124,7 +124,9 @@
 1. **`test_place_far_scene.py::test_the_longest_credit_is_drawn_whole`** (suite 10): with 0863h's line for MET Norway the sources no longer fit in one note and others are left out of the picture. **Every source must be named, always: their licences ask for it.** Shorter words or a second note; never one left out. Test with every source at once, 1920 × 1080 and upright.
 2. **`test_truck_frame.py::test_a_truck_in_parts_is_the_same_truck`** (suite 32): the site truck in parts has 56,446 triangles at Near, whole 63,647: 11 % apart, 6 % allowed. It comes with 1031a's cab that moves by itself (`cab_move.py`, `assembly.py`, `bake.py`). Which part lost 7,000, and does one see it? A cab thinned twice is a fault; a limit is only moved with a picture of both side by side.
 3. **`test_tour_clash.py::…[crane]`** (suite 23): 199 s on the yardstick, limit 190; 1037a, which stands on 1026d, has the same (201 s), `main` is green. What does 1026d, or another of the five, add to the crane's set, which has no sea? Count the work, `main` against the branch. Mend it; the limit stays.
-4. What the rest of that run still shows (`python3 tools/ci_status.py` where you can; otherwise the lead writes it below this line).
+4. **Real app r37:** "the container deleted: its foam goes too" failed (10/11). 1026d mended this on its own branch (Undo in both ways of deleting): what of the other four brings it back?
+5. **`test_vehicle_sweep.py::test_all_designs[truck_site]`** (suite 48): the cab and its front mirror stand 6.6 mm in each other. Most likely the same cause as point 2.
+6. `test_guide_source.py` (the order "lead-motions" / "exploded-views") is red for 1037a, which still stands on 1026d without your mend: yours is right, nothing to do.
 
 Then one `[full run]`, report, "READY FOR THE LEAD: 1038b".
 
