@@ -12,6 +12,8 @@
 
 ## Progress (UTC)
 
+**13:17** · The app's own check now switches between mesh and steel pales whichever was on the yard. The corrected check passed here, including the picture and workshop. The pictures below are unchanged.
+
 **12:21** · Wind tower sections rest on shaped supports. The fishing boat has tubs and pots near its landing. Paths separate the rows of growing tunnels. The lead can show all six examples together.
 ![Wind parts yard with tower sections on transport supports](yard_wind.jpg)
 ![Fishing quay with pots and blue tubs by the edge](quay_fishing.jpg)
