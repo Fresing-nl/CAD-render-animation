@@ -1,5 +1,5 @@
 """A carrier for slag pots (task 0889b): 60 to 170 tonnes. A tractor head, a joint that bends, a frame like a U open to the rear on two very large wheels.
-It backs up round a pot, two arms take it by its trunnions and lift it; two cylinders tip it out over the rear. Sizes: ``tasks/0889/REF-heavy.md`` part 2.
+It backs up round a pot, two arms take it by its trunnions and lift it; a rotary drive tips it over the rear. Sizes: ``tasks/0889/REF-heavy.md`` part 2.
 """
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import numpy as np
 from . import _table                                                                           # noqa: F401 – it brings the wheel
 from ._carrier import BEND, LOOKS, Carrier, Number, machine, one, shape
 from ._head import bend_cylinders
+from ._rams import hydraulics, motion
 from ._marks import lettering
 from ._steel import BED, FRONT, GREY, SIDE, STEEL, Bench, badge, bar, bolts, girder, revolve, rounded, slab, tube
 
@@ -51,6 +52,12 @@ def pot(v, d):
             b.add(slab("TRUNNION PLATE", "pot_iron", rounded([(-.52, -.40), (.52, -.40), (.42, .46), (-.42, .46)], .12, v.pick(5, 2, 1)), SIDE, s * (y0 - .16), s * (y0 + .07), .02 if v.close else 0))
             b.add(revolve("TRUNNION", STEEL, [(0, d.out), (.13, d.out), (.15, d.out - .02), (.15, y0), (0, y0)], m).moved(np.diag([1., s, 1])))
             b.add(revolve("TRUNNION COLLAR", STEEL, [(0, d.out + .05), (.20, d.out + .05), (.20, d.out), (0, d.out)], m).moved(np.diag([1., s, 1])))
+        if v.full:
+            for a0 in np.arange(12)*math.pi/6 + math.pi/12:
+                ca, sa = math.cos(a0), math.sin(a0)
+                web = [(rb-.03, bowl[-1][1]), (rb+.074, bowl[-1][1]), (r+.016, h-.30), (r-.135, h-.30)]
+                b.add(slab("CAST WEB", "pot_iron", z(web), SIDE, -.028, .028, .008).moved(
+                    np.array([[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]])))
         for k_ in range(3):                                           # the feet it stands on, the lug it is tipped by
             q = math.radians(90 + 120 * k_)
             b.block("POT FOOT", "pot_iron", (.30, .30, .42 + .28 * rb), (rb * .70 * math.cos(q), rb * .70 * math.sin(q), .21 + .14 * rb - zt), .03 if v.close else 0, 1)
@@ -74,7 +81,10 @@ def frame(v, d):
         for z in (rh * .84, rh * 1.32):
             o = rounded([(.18, -.20), (.18, .20), (-.12, .30), (-.60, .36), (-.60, -.36), (-.12, -.30)], .09, v.pick(5, 2, 1))
             b.add(slab("NECK EYE", GREY, o, np.array([[1., 0, 0], [0, 1, 0], [0, 0, 1]]), z - .05, z + .05, .01 if v.close else 0, sides=2))
-        bend_cylinders(b, .62, -.92, .46, rh * 1.08)
+        if v.full:
+            hydraulics(b, d)
+        else:
+            bend_cylinders(b, .62, -.92, .46, rh * 1.08)
     girder(b, "CROSS BEAM", (xc, -y - w * .5, zl), (xc, y + w * .5, zl), (.95, h * 1.05), lip=.05, ribs=4)
     for s in (1, -1):
         girder(b, "LEG BEAM", (xc + .40, s * y, zl), (xa, s * y, zl), (w, h), lip=.04, ribs=3)
@@ -116,6 +126,9 @@ def frame(v, d):
             b.block("SHIELD RIB", "galv", (.05, .06, d.shield - zl - h * .5 - .06), (xc - .02, q, (d.shield + zl + h * .5) / 2), 0, 0)
         if smooth:
             b.add(slab("SHIELD EDGE", BED, [(-y * .74, d.shield), (y * .74, d.shield), (y * .74, d.shield + .10), (-y * .74, d.shield + .10)], FRONT, xc - .14, xc + .02, .02 if v.close else 0))
+    if v.full:
+        from ._service import lamps
+        lamps(b)
     return b.done()
 
 
@@ -137,7 +150,24 @@ def arms(v, d):
             q.append(revolve("ARM BOSS", GREY, [(0, .20), (.18, .20), (.20, .17), (.20, -.17), (.18, -.20), (0, -.20)], n).moved(t=(0, s * d.y, 0)))
             q.append(revolve("ARM CYLINDER BOSS", GREY, [(0, .19), (.12, .19), (.12, -.19), (0, -.19)], n).moved(t=(-L * .46, s * d.y, -.02)))
         b.boxes.append(((L, .3, .6), ((R @ np.array([-L / 2, 0, 0])) + [0, s * d.y, 0]).tolist()))
+        if v.full:
+            # A raised ear lets the cross pin pass over the leg even at bottom travel.
+            u, h = -.46*L, .19*L
+            for offset in (-.12, .12):
+                yy = s*d.y+offset
+                q.append(slab("LIFT EAR", BED, rounded([(u-.42, .24), (u+.42, .24), (u+.14, h+.16),
+                              (u-.14, h+.16)], .07, 4), SIDE, yy-.03, yy+.03, c))
+            q.append(tube("LIFT PIN", STEEL, [(u, s*y, h) for y in (d.y-.17, d.outer+.12)], .066, 20))
+            # The output sleeve engages the projecting trunnion. The case stays with the arm.
+            for name, material, a0, a1, radius in (("TILT DRIVE", GREY, .16, .37, .255),
+                                                      ("DRIVE COVER", BED, .37, .407, .221)):
+                q.append(revolve(name, material, [(.156, a0), (radius, a0), (radius, a1), (.156, a1)],
+                                 36, closed=True).moved(np.diag([1., s, 1]), (-L, s*d.y, 0)))
+            q.append(tube("TILT FEED", "black", [(-.09, s*(d.y+.16), .10), (-.58, s*(d.y+.20), .19),
+                      (-L+.44, s*(d.y+.20), .14), (-L+.21, s*(d.y+.25), .11)], .023, 10))
     b.add(*(p.moved(R) for p in q))
+    if v.full:
+        return b.done()
     for s in (1, -1):                                                 # lifting cylinders: from the leg to the arm's middle
         p = np.array(d.foot) * [1, s, 1]
         e = R @ np.array([-L * .46, s * d.y, -.02])
@@ -147,7 +177,7 @@ def arms(v, d):
 
 
 for _i, _l, _m in (("slag_pot", "Slag pot", pot), ("pot_frame", "U frame", frame), ("pot_arms", "Lifting arms", arms)):
-    shape(_i, _l, _m)
+    shape(_i, _l, _m, full=True)
 
 
 def rear_wheels(c, axle, y, r, w):
@@ -197,11 +227,16 @@ class Layout(Carrier):
         ground = math.degrees(math.asin(max(-1, min(1, (zt + .12 - pz) / long))))          # there the pot stands on the ground
         raised = got["raised"] = got["raised"] if got["raised"] is not None else (4.0 if full else round(max(LO, ground), 0))
         tip = got["tip"] = got["tip"] if got.get("tip") is not None else 0.0
+        pivot = (round(px - xj, 3), pz)
+        outer = y + thick/2 + .14
+        if self.sp.get("quality") == "full":
+            for side in (-1, 1):
+                self.shares.update(motion(side, pivot, long, outer, rh, got["bend"], raised))
         self.put("pot_frame", "frame", (xj, 0, 0), node="rear", r=r, rh=rh, y=y, z=z, deep=deep, thick=thick, cross=round(cross - xj, 3), rear=round(rear - xj, 3), axle=round(axle - xj, 3), wheel_y=wy, wheel_w=w, look=got["look"],
-                 pivot=(round(px - xj, 3), pz), arm_y=arm_y, shield=round(H * .93, 3), text=f"{T:g}t")
+                 pivot=pivot, long=long, raised=raised, bend=got["bend"], arm_y=arm_y, shield=round(H * .93, 3), text=f"{T:g}t")
         rear_wheels(self, axle, wy, r, w)
         self.turns("arms", (px, 0, pz), "y", raised, LO, HI, on="rear")
-        self.put("pot_arms", "arm", (px, 0, pz), node="arms", long=long, y=arm_y, angle=raised, foot=(round(-long * .16, 3), arm_y, round(z - deep * .3 - pz, 3)))
+        self.put("pot_arms", "arm", (px, 0, pz), node="arms", outer=outer, long=long, y=arm_y, angle=raised, foot=(round(-long * .16, 3), arm_y, round(z - deep * .3 - pz, 3)))
         a = math.radians(raised)
         tx, tz = px - long * math.cos(a), pz + long * math.sin(a)
         self.top, self.load_at = round(tz, 3), (round(tx, 3), 0.0, round(tz, 4))
@@ -229,7 +264,7 @@ def pot_at(v, d):
     return m
 
 
-shape("slag_pot_at", "Slag pot", pot_at)
+shape("slag_pot_at", "Slag pot", pot_at, full=True)
 
 _F = (one("tonnes", "Carries", "Size", *STEPS), LOOKS, BEND, one("load", "It carries", "Load", ("none", "Nothing", 2), ("pot", "A slag pot", 4)), Number("raised", "Arms raised", LO, HI, 1.0, "degrees", True, "How it stands"),
       Number("tip", "The pot tips to the rear", 0.0, 115.0, 5.0, "degrees", True, "How it stands"))

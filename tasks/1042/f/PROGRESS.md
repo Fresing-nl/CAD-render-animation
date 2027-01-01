@@ -1,5 +1,8 @@
 # 1042f – Heavy carriers and straddling machines
 
+**01 Jan 23:32 UTC** · The lift and steering rams now have separate barrels, rods and pins. The tractor pins stayed put at all 25 steering positions. Next I’ll finish the roof and lifting gear on the container carrier.<br>
+![Slag-pot carrier](../../1042_page/f/full/pot-quarter.jpg)
+
 **01 Jan 23:29 UTC** · Both cab doors and both service lids now clear the steelwork through 25 positions, including a tight spot on a roof brace. Here is the driver’s view. Next are the lift and steering cylinders.<br>
 ![From the raised cab](../../1042_page/f/full/port-driver.jpg)
 

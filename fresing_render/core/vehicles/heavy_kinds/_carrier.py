@@ -6,6 +6,7 @@ A carrier's file says its sizes in a ``Carrier`` of its own: ``work(got)`` calls
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from functools import lru_cache
 
 from .. import kit, spmt
@@ -75,7 +76,12 @@ class Carrier(Straddle):
             jx, deg = self.bends
             a, b = turned(x - jx, y, deg)
             x, y, spin = jx + a, b, spin + deg
-        self.pieces_.append(Turned(m, values(m, {}, facts), (round(x, 4), round(y, 4), round(z, 4)), turn, node, kind, spin=math.radians(spin), hinge=self.nodes_.get(node), on=on))
+        hinge = self.nodes_.get(node)
+        # Layout angles are right-handed. The app's string "y" lifts the front
+        # (negative Y), so give the arm and its load an explicit positive axis.
+        if hinge and hinge.how == "y" and node in ("arms", "pot"):
+            hinge = replace(hinge, how=(0., 1., 0.))
+        self.pieces_.append(Turned(m, values(m, {}, facts), (round(x, 4), round(y, 4), round(z, 4)), turn, node, kind, spin=math.radians(spin), hinge=hinge, on=on))
 
     def _under(self, node):
         d = self.nodes_.get(node)

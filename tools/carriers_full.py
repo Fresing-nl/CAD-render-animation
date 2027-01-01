@@ -55,6 +55,8 @@ def draw(out, choice, old):
             render(tag, view, lens=43 if port else 53, aspect=1 if port or tag in ("roof", "under") else .61)
         bpy.data.objects["yard"].hide_render = False
         if not old:
+            if not port:
+                render("lift", (-8.3, 6.7, 4.31), (-6.35, 2.45, 2.63), 36)
             S.grey(scene)
             render("grey", eye, aspect=1 if port else .72)
             S.grey(scene, False)
