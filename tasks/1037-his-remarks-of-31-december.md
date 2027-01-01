@@ -132,3 +132,40 @@ Seen by somebody who did not make it, beside the films named in the findings. **
 Seen by somebody who did not make it, beside the films named in the findings; speed of a frame before and after. **Done when:** clip and page for his look, tests green locally, `[skip ci]`; no `[full run]` before his OK. "READY FOR THE LEAD: 1037m".
 
 ## Reports
+
+### 1037m · Jets and sprays, round 2 · 1 January 2027
+
+Second AI, Codex (GPT-6). The task specifies GPT-6.3 Astra · High. High suits the geometry and timing work. This session does not expose the exact picker model or effort.
+
+[Owner page](1037/m/README.md) · [35-second clip](1037/m/jets.mp4) · [Progress](1037/m/PROGRESS.md) · [References](1037/m/REF.md)
+
+**What was wrong.** The angle in 0898c frames 49–60 left the pass in front of the box ambiguous. I replayed the original example and checked the corner from the side and above. The edit has no saved frame map. The main stream ended at contact, but loose groups on adjacent rays and splash entered the box. In the repeated sweep, 36 of 60 frames had drop group centres inside the box before the change and zero did afterwards (original example frames 121–180). See the same two instants on the owner page. This check is on centres, with the ribs allowed for.
+
+**Changes.**
+
+- Sample the static face around the first hits, including edges and ribs. Limit the loose groups, mist cards and core there. Redirect some of the impact back and across the face. The same channel positions and fall times drive the moving glints and arrivals at the foot. The stain stays. The extra samples replay with the other surface answers. Build older spray films again.
+- At 135–142 the falling end looked pulsed. Stagger releases between strands, overlap neighbouring groups and give the drawing nodes distinct integer drop IDs. The broad throw, flight calculation and wet road remain. At shutoff compare each ring with its own speed at release so the last trickle thins.
+- The bar flight is only about 18 ms. Fill the space between rays of each short fan, reduce upright rebound and use all the landing points for the road. Fade by accumulated coverage near the outer fans. The mesh attribute `fr_bar` is derived. No new setting.
+- The stand in the first film used Cone. The review takes use Mist alone against a dark background with the same camera and light. Weather supplies still air and a 2.4 m/s side wind. Short samples keep the cloud attached to the outlet while it sprays.
+- To make the film, run `python tools/jets_clip.py DIR SHOT` for wall, foot, lip, jet, bar, calm and wind in a fresh directory, then `python tools/jets_clip.py DIR encode jets.mp4`. Public example only. The box is brought closer for the wall views. The broadside shot uses the original 6° lift and full flow. The effective opening follows from flow and speed.
+
+**Eyes and sources.** A separate agent checked the original and two revisions against real examples. First it found isolated bright blobs, an impact hiding too much of the box, distracting objects and a solid lane. I moved the view, cleared the sight lines, reduced the white spray and changed the wet strip. It then found the water stopped shining too soon, a gap at the Mist outlet and little V-shaped jets over a sharp edge. I added travelling highlights, followed rays from the lip, spread the short fans and carried the lighter edge into the material.
+
+The same agent checked all seven shots in motion, with the original film, the real photos and the additional films. It could follow the strike, pool, smoother turning tail and drift. It still saw a forward tail without a downward drip, regular fans and round puffs at startup. I added water detaching from the lower lip once the pressure is gone, gave it the nozzle’s velocity and gravity, held the close view longer and spread the first Mist over more, fainter groups. Each outlet can still be picked out. The [reference note](1037/m/REF.md) distinguishes three additional films sampled directly, photographs and maker descriptions. I could not play the embedded Unifire, ETT and BossTek films. No claim of matching their equipment.
+
+**Time and checks.** Original four-nozzle `test_jets.step` example, `c8c654b89` and `18d0973e2` one after the other, Linux CPU, AMD EPYC 9V74, four CPUs of quota, Blender 5.2.3. No other renders running. These timings precede the final change to the first moments of Mist and the last drips. Neither occurs in this timed sweep.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Build, one run | 1.96 s | 3.74 s |
+| Change frame, including all four sprays | 36.0 ms | 51.4 ms |
+| Monitor picture calculation alone | 8.46 ms | 12.84 ms |
+| CPU Cycles render, including frame change | 4.57 s | 4.50 s |
+
+Frame times are medians of three pass medians over frames 121–180. The extra wall and fan work costs about 15 ms per frame in playback. Cycles used the same close side view, 768 × 432, two samples, persistent data, frame 145 as warm-up then the median of 146, 149, 152, 155 and 158. The difference in render times is within the spread. The review clip adds a 60-pixel caption above the picture. It decodes to 875 frames at 25 fps.
+
+**Local tests.** Four checks failed on the old behaviour, then passed. Separate checks for a swollen dribble and the last drops falling under gravity also failed before their corrections. A save/reopen check caught a change of the tube code while tests were running. With the code fixed in place all 117 tests in `test_jets{,_app,_faults,_independent}.py` passed, including reopening in another process. Guide built. All 32 guide source and search tests, five related user guide checks and 18 compatibility checks passed. No new test file.
+
+**Separate baseline failure.** `tests/test_step_kinds_0585g.py::test_the_dump_equals_the_one_made_on_main_before_the_move` reports a crane difference. A separate dump on untouched main `e1ff30bbb` gives the same 50 keys and hash as this branch for `HYDRAULIC CYLINDER.BARREL:location:0` in the crane’s Steps 0585g, against 48 in the stored reference. Left the crane reference alone.
+
+**Limits and handoff.** The local wall check samples up to six stationary face regions around hits. Very small gaps, thin details and fast moving obstacles remain approximate. Visible trails run up to three metres. This is a visual example. The two-sample close views still show grain. The very last drops are small and individual tufts remain visible in the mist. The branch starts at 0898c `076891601`, with main `e1ff30bbb` merged into it first. Cable lift already had step number 22 there, so the unpublished Spray water step uses 23. Only the running row went to main. Every push used `[skip ci]`. No full run, queue or merge into main. The owner sees the clip first.

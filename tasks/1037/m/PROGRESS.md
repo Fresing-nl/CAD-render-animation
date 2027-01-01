@@ -1,14 +1,22 @@
-# 1037m · Jets and sprays
+# 1037m · Jets and sprays, round 2
 
-**Meant to reach** – Follow the water into a wall, down it and along the ground. Check the steady jet, rear strip and Mist in motion.
+**Meant to reach** – Follow the water into a wall and down to the road. Check the steady jet, rear strip and Mist in motion.
 
-**Reached** – The wall sheds water and the steady jet looks more continuous. The rear strip now fades at the edges and the last trickle narrows.
+**Reached** – The splash comes back, trails run down and water collects at the foot. The falling jet looks steadier, the strip fades at the edges and Mist drifts after shutoff.
 
-**Not part of it** – Pressure ratings and the reach of a real fire engine. Very fast moving obstacles remain a limit of 0898c.
+**Not part of it** – Real hose ratings or fast moving obstacles (0898c). The close views still show some grain.
 
-**Next** – Finish the two Mist shots and compare frame times.
+**Next** – Your look at the clip. The lead handles the full run and merge after your OK.
 
 “Looks pretty decent, have ChatGPT check the video out and see if it has something that is wrong.”
+
+### 1 Jan · 12:46 UTC
+The last drops now fall below the nozzle. The first mist spreads more evenly. I checked both changes in the finished clip. Next is your look.
+![Drops at the lip](drops.jpg)
+
+### 1 Jan · 12:39 UTC
+[The clip and the two views of the box](README.md) show the sweep. The cloud moves left in the wind. Next is a closer look at the nozzle.
+![Mist after shutoff](mist.jpg)
 
 ### 1 Jan · 12:21 UTC
 The outer fans now leave a lighter edge. The last water out of the nozzle used to swell as it slowed down. It now thins and falls. Next I’ll compare the two Mist shots.
