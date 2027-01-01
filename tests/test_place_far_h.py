@@ -200,3 +200,22 @@ def test_marked_bank_and_road_from_the_joint_take_precedence():
     b.crossings = (replace(bank, line=((0., 500.), (-90., 680.))), replace(road, line=((50., 500.), (150., 850.))))
     plan = town.District(s, b)
     assert plan.blocked(np.array([-90., 150., 50.]), np.array([680., 850., 850.])).tolist() == [True, True, False]
+
+
+def test_picture_size_and_landmarks_drive_the_four_bands(monkeypatch):
+    from fresing_render.core.place_far_town import District
+    s, b = Plain(), edge()
+    district = District(s, b)
+    x = np.linspace(-470, 470, 301)
+    y = np.full_like(x, 1250.)
+    assert (district.pixels(x, y, 65.) > district.pixels(x, y, 2.) * 30).all()
+    assert np.ptp(district.pixels(x, y, 10.)) > 3.
+    road = Plain()
+    road.add('road', 'primary', [(0, 0), (0, 1600)])
+    assert District(road, b).pixels(x, y, 10.)[150] > district.pixels(x, y, 10.)[150]
+    small(monkeypatch)
+    land = L.work_out(s, b)
+    houses = [f for f in land.features if f.kind == 'house']
+    assert {f.level for f in houses} == {0, 1, 2, 3}
+    assert max(f.triangles for f in houses if f.level == 3) < min(f.triangles for f in houses if f.level == 0)
+    assert land.triangles <= L.TRIANGLES

@@ -44,6 +44,7 @@ class Feature:
     angle: float
     confidence: str
     triangles: int
+    level: int = 0
 
 
 class District:
@@ -122,6 +123,21 @@ class District:
             b = np.array([s[2] for s in self.segments])
             margins = np.array([s[0].width/2 for s in self.segments])[:, None]
             self.lo, self.hi = np.minimum(a, b)-margins, np.maximum(a, b)+margins
+
+    def pixels(self, x, y, size):
+        """Projected size from the nearest possible eye in the square, fixed for the shot.
+        A street, wood margin or crest keeps its detail a little longer. Two scales
+        of drift keep a neighbourhood together without giving it a straight end.
+        """
+        d = np.maximum(1., distance(self.rect, x, y))
+        roll = L._noise(x, y, 370., 68) - .5
+        drift = L._noise(x, y, 91., 69) - .5
+        z = self.source.height(x, y)
+        crest = np.clip((2*z-self.source.height(x-70, y-40)-self.source.height(x+70, y+40))/35., 0., 1.)
+        fringe = self.source.kind(x-38, y) != self.source.kind(x+38, y)
+        route = self.blocked(x, y, 65.)
+        weight = np.clip(1. + .85*roll + .34*drift + .22*fringe + .3*crest + .25*route, .5, 1.8)
+        return self.border.focal_px * size * weight / d
 
     def inside(self, x, y, uses):
         out = np.zeros(len(x), bool)
@@ -240,7 +256,7 @@ class Town:
         self.district, self.left = district, most
         self.items, self.shapes, self.taken = [], [], {}
 
-    def add(self, name, kind, point, angle, radius, shape, known=False):
+    def add(self, name, kind, point, angle, radius, shape, known=False, level=0):
         x, y = map(float, point)
         if shape.cost > self.left or math.hypot(x, y) > 20000:
             return False
@@ -250,7 +266,7 @@ class Town:
         if not known and kind != "wire" and any((x-u)**2 + (y-v)**2 < (radius+r)**2 for cell in cells for u,v,r in self.taken.get(cell, ())):
             return False
         self.left -= shape.cost
-        self.items.append(Feature(name, kind, x, y, angle, "map" if known else "guess", shape.cost))
+        self.items.append(Feature(name, kind, x, y, angle, "map" if known else "guess", shape.cost, level))
         self.shapes.append(shape)
         for cell in cells:
             self.taken.setdefault(cell, []).append((x, y, radius))
@@ -405,7 +421,8 @@ def populate(d, most):
     x, y = (v.ravel() for v in np.meshgrid(np.arange(x0-3600, x1+3600, 96.), np.arange(y0-3600, y1+3600, 96.)))
     away = distance(rect, x, y)
     keep = (away > 15) & (away < 3600)
-    order = np.argsort(away[keep], kind="stable")
+    # A full budget must not create one last square row.
+    order = np.argsort(-d.pixels(x[keep], y[keep], 10.), kind="stable")
     x, y = x[keep][order], y[keep][order]
     cover = source.kind(x, y)
     wet = (cover == L.WATER) | d.inside(x, y, {"water"})
@@ -486,14 +503,35 @@ def populate(d, most):
         ok = (distance(rect, x, y) > 9) & ~d.blocked(x, y, 8.5)
         ok &= ((source.kind(x, y) == L.TOWN) | d.inside(x, y, {"residential"}))
         ok &= ~d.inside(x, y, WORKS | FIELDS | {"water"})
-        for j, i in enumerate(np.flatnonzero(ok)):
+        ids = np.flatnonzero(ok)
+        # One draw per address, never per frame. Small roofs dissolve into the
+        # ground sheet first. Prioritise whole streets with a scatter of outliers.
+        keys = np.array([seed(f"{d.seed}house/{x[i]:.2f}/{y[i]:.2f}") for i in ids], dtype=np.int64)
+        height = 7.5 + (keys//5) % 3
+        px = d.pixels(x[ids], y[ids], height) * (.78 + .44*(keys % 997)/997)
+        rank = np.minimum(px, 70.) / np.maximum(.008, -np.log(1. - ((keys//997) % 991)/991))**.75
+        order = np.argsort(-rank, kind="stable")
+        for j, row in enumerate(order):
+            i = ids[row]
             if j % 256 == 0:
                 source._check()
-            if town.left < L.HOUSE:
+            if town.left < 10 or rank[row] < 2.4:
                 break
             name = f"house/{x[i]:.2f}/{y[i]:.2f}"
-            k = seed(d.seed + name)
+            k = int(keys[row])
+            level = int(np.searchsorted([-42., -18., -9.], -px[row]))
+            # At the two outer scales only groups of roofs and then their
+            # coloured outlines remain. No floating roof or facing billboard.
+            if px[row] < 2.4 or (level >= 2 and k % 5 < level - 1):
+                continue
             m = M.Shape()
-            m.box(0, 0, -2, 10 + k % 4, 9, 4.5 + (k//5) % 3, L.WALLS[(k//8) % 4], L.ROOFS[(k//32) % 4], 3.)
-            town.add(name, "house", (x[i], y[i]), a[i], 7.9, m)
+            wall, roof = L.WALLS[(k//8) % 4], L.ROOFS[(k//32) % 4]
+            pitch = 2.2 + .4*(k % 4) if level < 3 else 0.
+            h = height[row] - (pitch or 1.5)
+            m.box(0, 0, -2, 10 + k % 4, 9, h, wall, roof, pitch)
+            if level == 0:
+                m.box(2, 1, h, .8, .8, h+pitch+.8, M.BRICK)
+            if level <= 1:
+                m.box(-2, -4.5, .05, 1.25, .22, 2.3, M.SLATE)
+            town.add(name, "house", (x[i], y[i]), a[i], 7.9, m, level=level)
     return town

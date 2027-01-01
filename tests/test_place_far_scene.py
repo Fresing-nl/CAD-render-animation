@@ -71,7 +71,7 @@ def test_it_stands_with_the_place_and_nobody_can_pick_it():
     assert set(obs) == {"land", "woods", "trees", "houses"} and edge_fits(sc) and MP.stands(sc) and MP.changes(sc) == []
     assert PL.about(sc)["triangles"] <= L.TRIANGLES == 150_000
     for ob in obs.values():
-        assert ob.hide_select and not ob.visible_shadow and "fr_env" not in ob and "fr_kind" not in ob
+        assert ob.hide_select and ob.visible_shadow == (ob[PL.TAG] != "land") and "fr_env" not in ob and "fr_kind" not in ob
         assert not ob.data.validate(verbose=False)
     assert max(p.dimensions.x for p in obs.values()) > 1.9 * L.REACH
     from fresing_render.blender import build

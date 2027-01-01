@@ -622,6 +622,7 @@ class Border:
     rise: np.ndarray | None = None           # rise across the first strip, from the last cell in the square
 
     detailed: bool = True
+    focal_px: float = 1663.0     # 1920 px, 60 degrees when making a place before its camera
 
     @classmethod
     def of(cls, t, colours, water=None) -> "Border":
@@ -1037,11 +1038,23 @@ def picture(source: Source, rays: Rays, photo: bool, zero: float = 0.0, wide: in
     """The ground's colour round the square: rows from the edge out, columns once round; sRGB and, fourth, water. uint8."""
     out = np.zeros((high, wide, 4), np.uint8)
     u = (np.arange(wide) + 0.5) / wide
-    for a in range(0, high, 256):                    # (a stripe at a time: Cancel is heard, less memory)
-        t = (np.arange(a, min(high, a + 256)) + 0.5) / high
-        x, y, d = (v.ravel() for v in rays.at(*(np.broadcast_arrays(u[None, :], t[:, None]))))
+    # The outer pixels cover tens of metres. Sample progressively wider
+    # footprints there and interpolate between rows, keeping the near texels.
+    for a in range(0, high, 96):
+        end = min(a+96, high)
+        stride = 1 if a < .29*high else 2 if a < .61*high else 3
+        rows = np.arange(a, end, stride)
+        if rows[-1] != end-1:
+            rows = np.append(rows, end-1)
+        t = (rows + 0.5) / high
+        x, y, d = (v.ravel() for v in rays.at(*np.broadcast_arrays(u[None, :], t[:, None])))
         rgb, wet = _colours(source, x, y, d, photo)
-        out[a:a + 256] = np.rint(np.column_stack([_srgb(rgb), np.clip(wet, 0, 1)]) * 255.0).reshape(len(t), wide, 4).astype(np.uint8)
+        out[rows] = np.rint(np.column_stack([_srgb(rgb), np.clip(wet, 0, 1)]) * 255.).reshape(len(t), wide, 4)
+        for k in range(1, stride):
+            lo = rows[:-1][rows[:-1]+k < rows[1:]]
+            hi = np.minimum(lo+stride, end-1)
+            w = (k/(hi-lo))[:, None, None]
+            out[lo+k] = np.rint(out[lo]*(1-w) + out[hi]*w)
         source._check()
     return out
 
@@ -1049,7 +1062,7 @@ def picture(source: Source, rays: Rays, photo: bool, zero: float = 0.0, wide: in
 def _colours(source: Source, x, y, d, photo: bool) -> tuple:
     n1, n2, n3 = _noise(x, y, 38.0, 1), _noise(x, y, 11.0, 2), _noise(x, y, 420.0, 3)
     # the land cover's squares with a ragged edge
-    by = np.where(d < NEAR - 200.0, 16.0, 60.0)
+    by = 16. + 44.*_smooth(3600., 5900., d + 1100.*(n3-.5))
     q, r = _noise(x, y, 26.0, 4) - 0.5, _noise(x, y, 26.0, 5) - 0.5
     kind = source.kind(x + 2 * by * q, y + 2 * by * r)
     h = source.height(x, y)
@@ -1084,13 +1097,14 @@ def _colours(source: Source, x, y, d, photo: bool) -> tuple:
     rgb = rgb * (1 - k) + (np.float32(ROCK[0]) * (1 - mix) + np.float32(ROCK[1]) * mix) * k
     # Match the square's worn and damp patches in world metres. Thin only
     # this incidental detail, not the crop, water mask or underlying rock.
-    near = (d < 340.) & (land | low)
+    reach = 290. + 120.*(n3-.5) + 32.*(n1-.5)
+    near = (d < reach) & (land | low)
     if near.any():
         from . import ground_looks
         places = ground_looks.vary(x[near], y[near])
         bank = low[near]
         tone = ground_looks.tints(np.stack([~bank, bank]), ("grass", "sand"), places)
-        rgb[near] *= 1. + (tone[:, :3] - 1.) * _smooth(340., 0., d[near])[:, None]
+        rgb[near] *= 1. + (tone[:, :3] - 1.) * _smooth(reach[near], 0., d[near])[:, None]
     wet = (kind == WATER).astype(np.float32)
     if photo and source.photo:
         c, seen = source.colour(x, y)
@@ -1145,18 +1159,29 @@ def _woods(source, rays, zero, sea, rect, most: int, district) -> tuple:
         full &= ~reserved.reshape(full.shape)
     if not full.any():
         return None, None
-    right, left_ = np.roll(full, -1, 1), np.roll(full, 1, 1)
-    out, in_ = np.vstack([full[1:], np.zeros((1, RAYS), bool)]), np.vstack([np.zeros((1, RAYS), bool), full[:-1]])
-    count = 2 * full.sum(1) + 2 * ((full & ~right).sum(1) + (full & ~left_).sum(1) + (full & ~out).sum(1) + (full & ~in_).sum(1))
-    # Cutting between rows closes the last retained row with a new wall.
-    keep = np.cumsum(count) + 2 * (full & out).sum(1) <= most
-    if not keep.any():
-        return None, None
-    full = full & np.logical_and.accumulate(keep)[:, None]
-    right, left_ = np.roll(full, -1, 1), np.roll(full, 1, 1)
-    out, in_ = np.vstack([full[1:], np.zeros((1, RAYS), bool)]), np.vstack([np.zeros((1, RAYS), bool), full[:-1]])
+    # Fit the closed mesh to the budget along a winding contour. The cost
+    # includes every newly exposed side, including the wrap across ray zero.
+    px = district.pixels(x, y, TREE).reshape(full.shape)
+    def cost(mask):
+        sides = np.count_nonzero(mask != np.roll(mask, 1, 1))
+        sides += np.count_nonzero(mask[1:] != mask[:-1]) + mask[0].sum() + mask[-1].sum()
+        return 2*(mask.sum() + sides)
+
+    if cost(full) > most:
+        lo, hi = 0., px[full].max()
+        best = np.zeros_like(full)
+        for _ in range(14):
+            mid = (lo + hi) / 2
+            take = full & (px > mid)
+            if cost(take) <= most:
+                hi, best = mid, take
+            else:
+                lo = mid
+        full = best
     if not full.any():
         return None, None
+    right, left_ = np.roll(full, -1, 1), np.roll(full, 1, 1)
+    out, in_ = np.vstack([full[1:], np.zeros((1, RAYS), bool)]), np.vstack([np.zeros((1, RAYS), bool), full[:-1]])
     # the corners a little out of line, each tree top its own height
     rng = np.random.default_rng(863)
     u = (j + rng.uniform(-0.28, 0.28, j.shape)) / RAYS
@@ -1168,7 +1193,9 @@ def _woods(source, rays, zero, sea, rect, most: int, district) -> tuple:
     border = np.ones(m, bool)                           # a wood's edge is lower and lighter than its middle
     border.reshape(i.shape)[1:-1] = ~(full[1:] & full[:-1] & left_[1:] & left_[:-1])
     top = np.where(border, 0.66 * top, top)
-    close = (d < TREES_REACH) & border                             # (no humps where one could stand before them)
+    projected = district.pixels(x, y, TREE)
+    top *= .34 + .66 * _smooth(4., 13., projected)
+    close = (projected > 22.) & border                             # (no humps where one could stand before them)
     top[close] = TREE * (0.46 + 0.12 * rng.random(int(close.sum())))
 
     def at(a, b):
@@ -1178,7 +1205,7 @@ def _woods(source, rays, zero, sea, rect, most: int, district) -> tuple:
     for side, p, q in ((~right, (0, 1), (1, 1)), (~left_, (1, 0), (0, 0)), (~out, (1, 1), (1, 0)), (~in_, (0, 0), (0, 1))):
         a, b = np.nonzero(full & side)
         k, w = at(a + p[0], b + p[1]), at(a + q[0], b + q[1])
-        c = np.minimum(d[k], d[w]) < TREES_REACH
+        c = np.maximum(projected[k], projected[w]) > 15.
         stand.append(np.stack([k[c], w[c]], 1))
         faces.append(np.stack([k + m, w + m, np.where(c, w, w + 2 * m), np.where(c, k, k + 2 * m)], 1)[:, ::-1])
     face = np.concatenate(faces)
@@ -1207,6 +1234,8 @@ def _single_trees(sides, rng, x, y, u, d, base, low, most: int, district) -> Pie
         return None
     long = np.hypot(x[sides[:, 0]] - x[sides[:, 1]], y[sides[:, 0]] - y[sides[:, 1]])
     want = long / np.maximum(4.0, d[sides[:, 0]] / 70.0)
+    px = district.pixels(x[sides[:, 0]], y[sides[:, 0]], TREE)
+    want *= _smooth(14., 48., px)
     n = np.floor(want * min(1.0, most / max(want.sum(), 1.0)) + rng.random(len(want))).astype(int)
     at = np.repeat(np.arange(len(n)), n)
     if len(at) > most:

@@ -621,8 +621,8 @@ def check_far(scene) -> str:
     d, obs = PL.about(scene), PL.objects(scene)
     if not PL.stands(scene):
         raise RuntimeError("there is no far land behind this place")
-    if any(not o.hide_select or o.visible_shadow for o in obs.values()):
-        raise RuntimeError("the far land can be picked or throws shadows")
+    if any(not o.hide_select or o.visible_shadow != (key != "land") for key, o in obs.items()):
+        raise RuntimeError("the far land can be picked or has wrong shadow settings")
     gap = PL.gap(scene)
     if gap > 0.01:
         raise RuntimeError(f"the far land stands {gap:.2f} m off the square's edge")

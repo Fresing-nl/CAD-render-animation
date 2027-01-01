@@ -43,7 +43,7 @@ class Shape:
             self.face(top, k, k+1, k+5, k+4)
             self.face(top, k+2, k+3, k+4, k+5)
         else:
-            self.face(top or colour, k, k+1, k+2, k+3)
+            self.face(colour if top is None else top, k, k+1, k+2, k+3)
         if lo > 0:
             self.face(colour, k-1, k-2, k-3, k-4)
 

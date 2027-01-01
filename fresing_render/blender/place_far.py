@@ -3,7 +3,7 @@ terrain, as objects nobody can pick.
 
 - **Made** with the place (``make_place``: ``with_place`` in its thread, ``put`` when the place stands) or, for a place that stands
   already, by a job of its own (``start``; ``make_now`` waits for it). Both read what ``place_fetch`` kept: no network here.
-- **Objects** "FR far land / woods / trees / houses" in the collection ``COLL`` inside the terrain's: not selectable, no shadow, no ``fr_env``, a
+- **Objects** "FR far land / woods / trees / houses" in the collection ``COLL`` inside the terrain's: not selectable, only the scenery casts shadows, no ``fr_env``, a
   name the clash check, Fit, the lifting checks and Drag over the ground pass over. What was made stands as JSON on the collection.
 - **The edge**: ``refresh`` lays the inner rings to the terrain's edge as it is now (after a stroke, a stamp, a river), from numbers
   kept on the mesh; the picture stays. A terrain of another size (Grow): the job runs again from what was kept.
@@ -256,7 +256,7 @@ def put(scene, land, credit=()) -> None:
         ob = bpy.data.objects.new(KEYS[key], me)
         ob[TAG] = key
         ob.hide_select = True
-        ob.visible_shadow = False
+        ob.visible_shadow = key != "land"  # the horizon rim must never shadow the square
         coll.objects.link(ob)
     coll[TAG] = json.dumps({"v": VERSION, "photo": land.photo, "zero": round(land.zero, 3), "sea": land.sea, "asked": bool(land.asked), "around": land.around,
                             "edge": land.edge, "rect": [round(v, 3) for v in edge.rect], "key": _key(edge), "credit": [str(v) for v in credit],
@@ -446,6 +446,10 @@ class Job:
         self.land, self.credit, self.damaged = None, [], False
         self._folder, self._square = folder, square
         self._edge, self._sea = border(scene), maker_water.sea_level(scene)
+        cam = scene.camera
+        if cam and cam.type == "CAMERA" and cam.data.type == "PERSP":
+            render = scene.render
+            self._edge.focal_px = render.resolution_x * render.resolution_percentage / (200 * np.tan(cam.data.angle_x/2))
         self._stop, self._end = False, ""
         self._thread = threading.Thread(target=self._run, name="Fresing far land", daemon=True)
 

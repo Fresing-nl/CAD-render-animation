@@ -368,7 +368,7 @@ def test_nothing_of_the_app_counts_it(sc):
                 "page": {k: len(v) for k, v in src["ground"].items() if k != "objects"}, "people": len(src["people"])}
 
     for o in far_objects():
-        assert o.hide_select and not o.visible_shadow and o.name not in web_names(web3d_around.sources(sc))
+        assert o.hide_select and o.visible_shadow == (o[PL.TAG] != "land") and o.name not in web_names(web3d_around.sources(sc))
     assert len(far_objects()) >= 3
     with_ = measured()
     assert with_["parts"] == ["PART 0", "PART 1"] and with_["export"] == with_["parts"]
