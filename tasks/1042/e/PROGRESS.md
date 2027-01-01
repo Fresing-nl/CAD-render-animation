@@ -1,5 +1,8 @@
 # 1042e · Building site
 
+**01 Jan 23:56 UTC** · The local precheck passed. Stopped for your look at the [loader and bulldozer](../../1042_page/e/README.md). [Report for the lead](REPORT.md)
+![Loader with the engine bay open](../../1042_page/e/l_open.jpg)
+
 **01 Jan 23:54 UTC** · All 75 earthmoving, 51 skid steer and 47 attachment checks passed in timed groups. Finishing the report for the lead.
 
 **01 Jan 23:53 UTC** · Both machines are [ready to compare](../../1042_page/e/README.md). The checker found no contact in 450 sampled poses. Next comes the local precheck.
