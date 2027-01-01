@@ -178,7 +178,7 @@ class FRESING_OT_run_check(_Do, bpy.types.Operator):
     """Checks bends, slot width, crossings and uncut stretches on the line without building the film or moving soil"""
     bl_idname = "fresing.run_check"
     bl_label = "Check bends"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}  # reading a saved terrain can restore its tile nodes
 
     def do(self, context, scene):
         w = R.worked(scene)

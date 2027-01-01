@@ -1,5 +1,7 @@
 # 1044c – The cable run says it right
 
+01 Jan 23:22 UTC – The three undo checks passed. Reading saved ground can restore tiles, so Check bends now has an undo step. The depth and label checks are running.
+
 01 Jan 23:21 UTC – The cut stays visible after it closes. Here are the same two views before and after in Sky light. Next is the depth reading.
 ![Above before](above-before.jpg) ![Above after](above-after.jpg)
 ![Slant before](slant-before.jpg) ![Slant after](slant-after.jpg)
