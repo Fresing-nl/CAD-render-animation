@@ -1,5 +1,9 @@
 # 1037i2 – Wear that one believes
 
+2 Jan 00:53 Amsterdam · Bright bumps on the track came from mud below the polished layer. The ridges now rub clear. Next check the bucket and the twelve individual finishes.
+
+![Track at 30 cm](../../1037_page/i2/track-near.jpg)
+
 2 Jan 00:48 Amsterdam · The larger frame missed the time limit at 1.36×. Direct slopes and fewer edge rays brought it to 1.239×. Ten area checks passed, including surface normals. Next refresh the remaining views.
 
 ![Relief at the flange](../../1037_page/i2/pipe-near.jpg)

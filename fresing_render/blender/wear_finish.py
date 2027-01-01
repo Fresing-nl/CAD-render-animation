@@ -228,9 +228,12 @@ def finish(b, w, base, p, up, face, rim, low, ground, big, inputs, lines):
     v = direction.outputs[0]
     tangent = vm("SUBTRACT", v, vm("SCALE", normal, scale=vm("DOT_PRODUCT", v, normal)))
     falloff = m("MAXIMUM", 0., inv(mul(dist, dist, 1. / (195. * radius) ** 2)))
+    # The ridges wipe the earth off. Keep the remaining small lumps broken
+    # and shallow, or their highlights survive through the polished steel.
+    earth = mul(.36, mud, inv(rub), soft(grain, .24, .69))
     depth = add(mul(-.21, cut), mul(-.05, score), mul(.55, lifted),
                 mul(scale, add(.52, mul(-1.35, hole))), mul(.37, salt),
-                mul(.48, weed), mul(1.7, mud), mul(.08, bloom))
+                mul(.48, weed), earth, mul(.08, bloom))
     slope = mul(4. * .001 / radius ** 2, depth, falloff)
     bumped = vm("NORMALIZE", vm("ADD", normal, vm("SCALE", tangent, scale=slope)))
     pick = b.node("ShaderNodeMix")
