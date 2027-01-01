@@ -159,6 +159,9 @@ def draw(tmp, parent, d):
         ob = _object(col,key,me)
         ob.location.z = z
         yield
+    for key, model in d.landmarks.items():
+        for ob in draw_landmark(col,key,model):
+            yield
     for plan in d.bridges:
         root = bridge_pieces.make(tmp,plan,detail="normal",collection=col)
         root[KEY] = plan.key

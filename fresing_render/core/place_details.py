@@ -122,6 +122,7 @@ class Drawing:
         self.map = pl.raw.map
         self.source = {(th.kind, th.id): th for th in self.map.things}
         self.ids = {f.piece: f.thing for f in pl.facts if f.thing}
+        self.landmarks = {}
         self.meshes, self.bridges, self.green, self.lights = [], [], [], []
         self.reaches, self.houses, self.canals, self.doors = {}, {}, {}, {}
         self.skip, self.skip_roads, self.skip_houses = set(), set(), set()
@@ -339,7 +340,30 @@ class Drawing:
     def crossings(self):
         from . import bridge_place, tunnel_ways
         if "bridges" in self.on:
+            from .landmarks import from_map
+            for b in self.pl.bridges:
+                tags = bridge_place._tags(self.pl,b)
+                model = from_map(dict(id=b.id,tags=tags),country=self.rd.country,outline=b.points,
+                                 levels=b.levels,edits=self.edits)
+                if model is None or not model.ends:
+                    continue
+                self.landmarks[b.id] = model
+                # A long crossing may have been reported as a gap by the short-span pass.
+                left = self.rd.extras.left
+                gaps = left.get("bridge", [])
+                for gap in gaps:
+                    if b.name and gap[0] == b.name:
+                        gaps.remove(gap)
+                        if not gaps:
+                            del left["bridge"]
+                        break
+                self.note(model.site.name,model.notice)
+                self.reserve(b.points,model.ends[0]["width"]+6.)
+                self.skip.update(st.id for st in self.t.stamps if isinstance(st,X.Bridge) and
+                                 np.allclose([st.points[0],st.points[-1]], [b.points[0],b.points[-1]],atol=1))
             for plan in bridge_place.of_place(self.pl, country=self.rd.country, edits=self.edits):
+                if plan.key in self.landmarks:
+                    continue
                 if plan.reason:
                     self.note(plan.key, plan.reason)
                     continue
@@ -535,7 +559,7 @@ class Drawing:
         self.doors[h.thing.id] = point.tolist()
 
     def buildings(self):
-        from . import real_parts
+        from . import real_parts, landmarks
         from .building_kinds import worship
         if not {"outlines","worship"} & self.on:
             return
@@ -550,6 +574,14 @@ class Drawing:
                 bins.setdefault(tuple(np.floor(np.asarray(xy)/50)), []).append((xy,th))
         for h in self.pl.raw.houses:
             source = h.thing
+            if "outlines" in self.on and not h.fits:
+                model = landmarks.from_map(source,country=self.rd.country,level=h.level,
+                                           outline=h.ring,edits=self.edits)
+                if model is not None and not model.ends:
+                    self.landmarks[source.id] = model
+                    self.skip_houses.add(h.id)
+                    self.note(model.site.name,model.notice)
+                    continue
             if h.fits or h.how == "box":
                 continue
             dress = "worship" in self.on and sacred(source.tags)
@@ -611,6 +643,8 @@ class Drawing:
         for key, q, tags, width in self.pl.raw.drives:
             drives.add(q.mean(0), (key, q, tags, width))
         for h in self.pl.raw.houses:
+            if h.thing.id in self.landmarks:
+                continue
             q = h.ring
             centre = q.mean(0)
             nearby = list(samples.near(centre, 48))

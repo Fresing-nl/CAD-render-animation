@@ -1,5 +1,7 @@
 # 1035n · Famous buildings
 
+**1 Jan 23:20 UTC** · Real place now replaces the matching block or complete bridge and keeps the lower river. 160 checks passed. Next are close views, photo measurements and the square kilometre.
+
 **1 Jan 23:18 UTC** · Second photo check. Giza now has staggered blocks of different shades, the Forth has shorter cross members and Sydney has bands and openings in its pylons.
 ![Exposed stone beds](../../1035_page/n/khufu-near.jpg)
 

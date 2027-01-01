@@ -88,3 +88,8 @@ def build(key, detail="normal", *, at=(0,0,0), turn=0, scale=1, opening=0, seed=
             p["mat"].fill(model.materials.index(edit["material"]))
         model.parts[name] = p
     return model
+
+
+def from_map(thing, local=None, **options):
+    from .place import from_map as place
+    return place(thing, local, **options)
