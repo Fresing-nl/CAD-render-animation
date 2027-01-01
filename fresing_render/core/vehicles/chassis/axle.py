@@ -12,6 +12,7 @@ import math
 
 import numpy as np
 
+from .. import lines
 from ..kit import bar, plate, rounded, tube
 from ..truck_frame import Shape
 from . import _steel as S
@@ -112,9 +113,7 @@ def wheel_end(b, v, z, y, s, node):
         b.add(*S.brake_cylinder(lever, (0, -s, 0), not v.lead, node, c, 16 if c else 8, .92))
     if c:
         b.add(*[rbox("BRAKE CALIPER RIB", "castiron", (.080, .10, .012), (0, 0, 0), 0, 0, node).moved(R, m + R @ np.array([deep - .040, -s * .01, q])) for q in (-.07, 0.0, .07)],
-              S.bolts("BRAKE CALIPER BOLT", "steel", [m + R @ np.array([deep - .12, -s * .105, q]) for q in (-.075, .075)], (0, -s, 0), .024, .015, node),
-              S.hose("BRAKE HOSE", "black", [lever + [0, -s * .06, .08], lever + [-.05, -s * .16, .16], [-.16, s * .30, v.frame_z - .27], [-.22, s * .36, v.frame_z - .20]], .0075, node="body"),
-              S.hose("SENSOR CABLE", "black", [(.090, s * (y + .01 if v.steered else disc - .08), z + .015), m + [.135, -s * .16, .06], [.135, s * .42, v.frame_z - .24]], .0045, 5, node="body"))
+              S.bolts("BRAKE CALIPER BOLT", "steel", [m + R @ np.array([deep - .12, -s * .105, q]) for q in (-.075, .075)], (0, -s, 0), .024, .015, node))
 
 
 # --------------------------------------------------------------------------------------------- the whole axle
@@ -136,8 +135,37 @@ def rods(b, v, z, y, c):
               S.bracket("DROP ARM", "castiron", rounded([(.46, zf - .13), (.54, zf - .13), (.535, zf - .40), (.475, zf - .40)], .03, 2), WIDE + .20, WIDE + .225),
               S.turned("DRAG LINK", "chassis", [(0, .02), (.024, .02), (.024, .05), (.019, .07), (.019, .52), (.024, .54), (.024, .57), (0, .57)], (.505, WIDE + .25, zf - .385), (-.06, y + .02, z - .02 + .13), n, node="track_rod"))
         if c:
-            b.add(S.bolts("STEERING GEAR BOLT", "steel", [(.52 + dx, WIDE + .008, zf - .16 + dz) for dx in (-.17, .17) for dz in (-.05, .05)], (0, 1, 0), .026, .016), S.bolts("DROP ARM NUT", "steel", [(.50, WIDE + .225, zf - .17)], (0, 1, 0), .05, .028),
-                  S.hose("STEERING HOSE", "black", [(.60, WIDE + .06, zf - .10), (.42, WIDE + .03, zf - .02), (.20, .37, zf - .06), (0.0, .30, zf - .10)], .010), S.hose("STEERING HOSE", "black", [(.60, WIDE + .10, zf - .10), (.40, WIDE + .06, zf + .0), (.18, .39, zf - .10), (-.05, .30, zf - .14)], .010))
+            b.add(S.bolts("STEERING GEAR BOLT", "steel", [(.52 + dx, WIDE + .008, zf - .16 + dz) for dx in (-.17, .17) for dz in (-.05, .05)], (0, 1, 0), .026, .016), S.bolts("DROP ARM NUT", "steel", [(.50, WIDE + .225, zf - .17)], (0, 1, 0), .05, .028))
+
+
+def services(b, v):
+    """Web-mounted unions, machined hose tails and removable ABS plugs."""
+    net = lines.axle_services(v)
+    for line in net.lines.values():
+        b.add(line.draw(6))
+        for key in (line.start, line.end):
+            port = net.ports[key]
+            a, end, r = port.at, lines.plus(port.at, port.direction), port.diameter/2
+            # The ferrule seats over the first straight section. The shoulder
+            # on its inner end enters the tapped hole in the casting.
+            b.add(S.turned("LINE UNION", "zinc", [(r, -.005), (1.55*r, -.005), (1.55*r, .007),
+                         (1.22*r, .009), (1.22*r, .021), (r, .021)], a, end, 6, node=port.node))
+        x, y, z = net.ports[line.end].at
+        sign = 1 if y > 0 else -1
+        if line.shape in ("BRAKE HOSE", "SENSOR CABLE"):
+            b.add(rbox("BRAKE VALVE" if x < 0 else "ABS SOCKET", "alu" if x < 0 else "black",
+                       (.086, .037, .064), (x, sign*.4435, z), .005, 1),
+                  S.bolts("VALVE BOLT", "steel", [(x+dx, y, z+.015) for dx in (-.03, .03)], (0, sign, 0), .012, .008))
+        elif line.shape == "LOCK HOSE":
+            b.add(rbox("LOCK SOLENOID", "black", (.042, .081, .040), (x, .3765, z), .004, 1))
+    if "steering pressure" in net.lines:
+        b.add(rbox("STEERING MANIFOLD", "castiron", (.075, .122, .078), (.0775, .486, v.frame_z-.075), .008, 1),
+              S.bolts("MANIFOLD BOLT", "steel", [(.0775, .547, v.frame_z-q) for q in (.055, .095)], (0, 1, 0), .015, .009))
+    if v.final == "electric":
+        for s in (-1, 1):
+            b.add(rbox("AXLE INVERTER", "alu", (.172, .087, .108), (s*.294, -.3735, v.frame_z-.193), .009, 1),
+                  *[rbox("INVERTER FIN", "alu", (.144, .010, .004), (s*.294, -.326, v.frame_z-z), 0, 0)
+                    for z in (.155, .165, .22, .23)])
 
 
 def axle(v):
@@ -164,11 +192,13 @@ def axle(v):
         rods(b, v, z, y, c)
     if v.hub_drive == "motor":
         hub_motors(b, v, z, y)
+    if c:
+        services(b, v)
     springs(b, v, z)
     if not (v.lead and v.first):
         guard(b, v)
     return b.done()
 
 
-MODULE = Shape("axle", "Axle", axle, version=2, asks=("axle_z", "tyre_r", "tyre_w", "rim_r", "frame_z", "springs", "driven", "steered", "twin", "track", "lead", "first", "partner", "lifts", "pusher", "guards",
+MODULE = Shape("axle", "Axle", axle, version=3, asks=("axle_z", "tyre_r", "tyre_w", "rim_r", "frame_z", "springs", "driven", "steered", "twin", "track", "lead", "first", "partner", "lifts", "pusher", "guards",
                                                       "final", "through", "lock", "hub_drive"), spots=spots)

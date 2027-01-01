@@ -471,7 +471,7 @@ def front(b, k):
     yw, zw = -.115 * s, .235 * s
     b.add(S.turned("WATER PUMP", "cast_alu", [(0, 0), (.088, 0), (.094, .010), (.088, .040), (.050, .046), (0, .046)], (L + .008, yw, zw), (9, yw, zw), n))
     # End the shorter return elbow behind the fan. The hose starts at this port.
-    inlet = (L + .066, yw - .19, zw - .06) if b.v._got.get("low_elbow") else (L + .12, yw - .17, zw - .06)
+    inlet = (L + .066, yw - .19, zw - .06) if b.v._got.get("low_elbow") else (L + .080, yw - .17, zw - .06)
     b.ports["water_in"], b.ports["water_out"] = inlet, (L + .055, yw - .042, k.deck + .162)
     D.pipe(b, "WATER PIPE", "cast_alu", [(L + .020, yw - .05, zw + .05), (L + .024, yw - .10, zw + .05), (L + .06, yw - .15, zw + .01), inlet], .030, 14, 5)
     if c:

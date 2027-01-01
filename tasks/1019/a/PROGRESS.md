@@ -1,5 +1,8 @@
 # 1019a · Under the truck
 
+1 Jan 15:34 Amsterdam · On the tractor, the shaft enters the nose above the axle. The dual tyres and the moving leaf packs now leave room for the brake and speed leads on the three trial chassis.
+![The tractor differential seen from below](axle.jpg)
+
 1 Jan 15:25 Amsterdam · The first trial shows the tractor from below. The loader check now finds both ends of all six brake hoses and both lamp wires. More room is needed at the twin tyres.
 ![First look underneath](first.jpg)
 

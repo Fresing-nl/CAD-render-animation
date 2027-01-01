@@ -94,9 +94,7 @@ def nose(b, v, z, off, f, small, n):
 def _cylinder(p, look, n):
     """A lock's small air cylinder: a cap on a neck, its hose on top."""
     p, d = np.asarray(p, float), np.asarray(look, float)
-    e = p + d * .075
-    return [S.turned("LOCK CYLINDER", "alu", [(0, 0), (.030, 0), (.030, .030), (.044, .034), (.044, .066), (.036, .075), (0, .075)], p, p + d, n, 30, "beam"),
-            S.hose("LOCK HOSE", "black", [e - d * .012 + [0, 0, .035], e + d * .02 + [0, 0, .12], [0.0, p[1] + .05 * np.sign(p[1] or 1), p[2] + .20]], .006, 6, node="beam")]
+    return [S.turned("LOCK CYLINDER", "alu", [(0, 0), (.030, 0), (.030, .030), (.044, .034), (.044, .066), (.036, .075), (0, .075)], p, p + d, n, 30, "beam")]
 
 
 def lock(b, z, y, f, hz):
@@ -136,9 +134,7 @@ def motors(b, v, z):
                   S.bolts("AXLE MOTOR BOLT", "steel", [(x + .096 * math.cos(a), -.216, zz + .096 * math.sin(a)) for a in np.radians(np.arange(8) * 45)], (0, -1, 0), .015, .011, "beam"))
         if b.near:
             b.add(rbox("MOTOR TERMINAL", "alu", (.12, .13, .055), (x, -.03, zz + .145), .012, 1, "beam"))
-        if c:
-            top = [(x - s * .02, -.10 - .045 * k, zz + .150) for k in range(3)]
-            b.add(*[S.hose("HIGH-VOLTAGE CABLE", "orange_plate", [p, (p[0] + .02, p[1] - .06, p[2] + .045), (.44, -.30 - .022 * k, v.frame_z - .26), (.60, -.335 - .016 * k, v.frame_z - .20)], .012, 5, node="body") for k, p in enumerate(top)])
+
     if c:
         b.add(S.bolts("GEAR CASE BOLT", "steel", [(x, .302, z + .01 + q) for x in (-.165, -.055, .055, .165) for q in (-.115, .115)] + [(x, .302, z + .01) for x in (-.175, .175)], (0, 1, 0), .017, .012, "beam"),
               S.turned("OIL PLUG", "steel", [(.022, 0), (.022, .014), (0, .014)], (.05, .302, z - .08), (.05, 1, z - .08), 6, node="beam"))

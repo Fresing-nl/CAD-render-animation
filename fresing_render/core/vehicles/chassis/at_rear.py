@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .. import lines
 from ..kit import bar, circle, plate, revolve, rounded, tube
 from ..parts import facing, lamp_box, number_plate, round_lamp, tagged
 from ..truck_frame import Thing
@@ -25,7 +26,10 @@ def lights(style):
             o = rounded([(.33, z - .075), (1.03, z - .062), (1.03, z + .062), (.42, z + .075), (.42, -.10), (.33, -.10)], .015, 3 if c else 1)
             L += [plate("REAR LAMP ARM", "chassis", o, FRONT, x0, x0 + .006, holes=holes), rbox("REAR LAMP ARM EDGE", "chassis", (.030, .60, .005), (x0 + .018, .73, z + .066), 0, 0), rbox("REAR LAMP ARM EDGE", "chassis", (.030, .68, .005), (x0 + .018, .69, z - .070), 0, 0)]
             if c:
-                L += [S.bolts("REAR LAMP ARM BOLT", "chassis", [(x0, .375, q) for q in (-.13, -.19, -.25)], (-1, 0, 0), .020, .013), S.hose("LAMP CABLE", "black", [(.03, .80, z), (.05, .60, z + .03), (.05, .46, z + .05), (.05, .385, -.12)], .007)]
+                L += [S.bolts("REAR LAMP ARM BOLT", "chassis", [(x0, .375, q) for q in (-.13, -.19, -.25)], (-1, 0, 0), .020, .013), lines.lamps(v.frame_z).lines["left lights"].draw(),
+                      S.turned("LAMP GROMMET", "rubber", [(0, 0), (.015, 0), (.015, .018), (.011, .026), (0, .026)],
+                               (-.021, .83, z), (1, .83, z), 10),
+                      rbox("REAR HARNESS", "black", (.07, .015, .052), (.065, .4325, -.12), .003, 1)]
         else:
             b.block("REAR BEAM", "chassis", (.03, 2.1, .14), (0, 0, z), 0, 0)
         if style == "round":
@@ -80,7 +84,8 @@ def underrun(v):
     o = rounded([(.10, z + .055), (.19, z + .055), (.24, -.12), (.24, -.03), (.10, -.03)], .015, 2)
     side += [S.bracket("UNDERRUN ARM", "chassis", o, .433, .441, holes=[(.17, -.10, .020), (.16, z + .19, .028)] if c else ()), rbox("UNDERRUN ARM", "chassis", (.006, .07, -.04 - z), (.103, .470, (z - .0) / 2), 0, 0), rbox("UNDERRUN SHOE", "chassis", (.10, .10, .010), (.13, .47, z + .064), .002, 1)]
     if c:
-        side += [S.bolts("FRAME BOLT", "chassis", [(x, .441, q) for x in (.13, .21) for q in (-.055, -.11)], (0, 1, 0), .024, .015), S.bolts("UNDERRUN BOLT", "steel", [(.13, .47 + q, z + .068) for q in (-.03, .03)], (0, 0, 1), .018, .012)]
+        side += [rbox("UNDERRUN PACKER", "chassis", (.135, .008, .135), (.17, .429, -.095), .002, 1),
+                 S.bolts("FRAME BOLT", "chassis", [(x, .441, q) for x in (.13, .21) for q in (-.055, -.11)], (0, 1, 0), .024, .015), S.bolts("UNDERRUN BOLT", "steel", [(.13, .47 + q, z + .068) for q in (-.03, .03)], (0, 0, 1), .018, .012)]
     b.pair(side)
     return b.done()
 
