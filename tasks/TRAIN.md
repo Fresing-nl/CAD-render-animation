@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 1036e · task/1036e-close-up-and-wear · 61afa3eba2073c82044ef6c68313edca762f55f9 · run 53144080862 · queued 1 Jan 14:40
 
 ## Left the train
 
