@@ -21,6 +21,10 @@ def tyre(b, t, node, at):
     rim = R * .575
     h = R - rim
     from ..kit import part
+    if getattr(t, "solid", False) and v.near:                   # solid rubber: a smooth band with one groove round it
+        prof = [(rim - .004, .46 * w), (R - .06, .50 * w), (R - .014, .475 * w), (R, .42 * w), *(((R, .035 * w), (R - .018, .025 * w), (R - .018, -.025 * w), (R, -.035 * w)) if v.close else ()), (R, -.42 * w), (R - .014, -.475 * w), (R - .06, -.50 * w), (rim - .004, -.46 * w)]
+        b.add(revolve("TYRE", "rubber", prof, v.pick(40, 18, 8), angle=38).moved(t=at, node=node))
+        return
     if not v.near:
         b.add(revolve("TYRE", "rubber", [(rim, w / 2), (R, w / 2), (R, -w / 2), (rim, -w / 2)], 8, angle=50).moved(t=at, node=node))
         return

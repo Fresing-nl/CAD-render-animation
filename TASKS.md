@@ -762,7 +762,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0888c | **Buses: regional, articulated** (owner 25 Dec) | worker | Opus · High | **running** (28 Dec) – `claude/relaxed-mayer-65tiu7`, from `claude/nifty-wright-x9ghjh`; stops once for his OK on the pictures; queues after 0888b | tasks/0888-buses-and-coaches-you-put-together.md |
 | 0888e | **Inside a bus: seats, poles, driver's place, lights, people** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: again, as real ones and the metros → 1042h** | tasks/0888-buses-and-coaches-you-put-together.md |
 | 0888f | **What moves on a bus: doors, kneeling, ramp, flaps, the bend in the middle, charging** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | **round 2 built, waits for his look** (28 Dec): the four points done; clip `0888f/clip.mp4` in `fresing-render-clips` – `claude/adoring-davinci-hb4vs9`, from `claude/admiring-feynman-jct30p` | tasks/0888-buses-and-coaches-you-put-together.md |
-| 0889b | **Other self-propelled carriers: yard, factory, steel works, port, reels, tubes** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: engineering, details, inside → 1042f** | tasks/0889-heavy-transporters-you-put-together.md |
 | 0889d | **Between bed and load: beams, stools, saddles, lashing; "carry my model"** (owner 25 Dec) | worker | Opus · Medium | **his OK (1 Jan): goes in with 1041c** | tasks/0889-heavy-transporters-you-put-together.md |
 | 0889e | **Straddling machines: boat lift, straddle carrier, gantry on tyres** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: engineering, details, inside → 1042f** | tasks/0889-heavy-transporters-you-put-together.md |
 | 0889f | **Transporters at random by use, on the page, twelve ready sets** (owner 25 Dec) | worker | Opus · Medium | open – after 0883l, m, 0889b and d | tasks/0889-heavy-transporters-you-put-together.md |
@@ -1071,6 +1070,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0889b | **Other self-propelled carriers: yard, factory, steel works, port, reels, tubes** (owner 25 Dec) | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
