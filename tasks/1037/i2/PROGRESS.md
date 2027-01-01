@@ -1,5 +1,9 @@
 # 1037i2 – Wear that one believes
 
+2 Jan 00:56 Amsterdam · The final [review page](../../1037_page/i2/README.md) includes the imported STEP part at 77% age. All 44 pictures and the navigation worked at both widths. Next hand over to the lead.
+
+![STEP crane at 30 cm](../../1037_page/i2/cad-near.jpg)
+
 2 Jan 00:55 Amsterdam · The twelve pairs are ready. All 44 local tests passed again after the mud change. Next check the STEP pair and the complete gallery.
 
 ![Paint blisters at 30 cm](../../1037_page/i2/blisters-near.jpg) ![Pits at 30 cm](../../1037_page/i2/pits-near.jpg)
