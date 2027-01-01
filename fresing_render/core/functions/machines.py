@@ -99,6 +99,12 @@ fn(id="machines.vehicle_tyres", order=1036.5, task_ws=('animator', 'builder'), s
    title="Tyres that squash: a flat on the ground, walls that bulge, hard or soft", family="machines", panel="FRESING_PT_vehicles",
    button="fresing.vehicle_tyres", text="Tyres", guide="vehicle-tyres", tour=("vehicle_tyres",), pccheck=("motion.vehicle_tyres",), since="0.2.691",
    manual_estimate=("use", 1200, "shape every tyre by hand where it stands and key it while the wheel turns"))
+# task 0886
+fn(id="machines.vehicle_cab", order=1036.7, task_ws=('animator', 'builder'), short="Cab on springs",
+   title="A truck's cab nods, leans and bobs on its own springs, shakes while the engine idles, and tilts forward", family="machines",
+   panel="FRESING_PT_vehicles", button="fresing.vehicle_cab_tilt", text="Tilt the cab", guide="vehicle-cab", tour=("vehicle_cab",),
+   pccheck=("motion.vehicle_cab",), since="0.2.756",
+   manual_estimate=("use", 1800, "key the cab, its springs, dampers and hoses by hand for every bend, bump and stop"))
 fn(id="machines.vehicle_presets", order=1038, task_ws=('animator', 'builder'), short="Vehicle presets", title="Vehicle presets: keep a set-up, use it on another model",
    family="machines", panel="FRESING_PT_vehicles", button="fresing.vehicle_preset_save", guide="vehicle-presets",
    tour=("vehicle_preset",), pccheck=("motion.vehicle_presets",), since="0.2.682")     # task 0847b
@@ -110,6 +116,11 @@ fn(id="machines.transporters", order=1041, short="Transporters", task_ws=('anima
    panel="FRESING_PT_transporters", button="fresing.transporter_add", guide="heavy-transporters",
    tour=("transporter_corner", "transporter_barge", "transporter_long"), pccheck=("motion.transporters",), since="0.2.703",
    changed="0.2.710")     # task 0889c
+fn(id="machines.big_ships", order=1042, short="Big ships", task_ws=('animator', 'builder'),
+   title="Big ships: sink and take a load that floats in, let trucks drive aboard, stand up on their legs", family="machines",
+   panel="FRESING_PT_big_ships", button="fresing.big_ship_add", guide="big-ships", tour=("ship_float_on", "ship_roll_on", "ship_legs"),
+   pccheck=("motion.big_ships",), since="0.2.756",
+   manual_estimate=("use", 10800, "key the ship, the load, four tugs and their lines by hand, and make the water that runs off the deck"))     # task 0890f
 fn(id="machines.track_stones", order=1039, short="Over stones", task_ws=('animator', 'builder'),
    title="Tracks that give with the ground: over stones, planks and kerbs, also without pivots", family="machines",
    panel="FRESING_PT_track_sets", prop="level", text="The frame", guide="track-stones", tour=("track_stones",),

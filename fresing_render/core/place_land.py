@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import geo, mapdata, real_place, real_roads, real_shapes as P, real_tables, real_water, world_rules
+from . import geo, mapdata, place_catalogue, real_place, real_roads, real_shapes as P, real_tables, real_water, world_rules
 
 RULES = json.loads(Path(__file__).with_name("place_land_rules.json").read_text(encoding="utf-8"))
 USES = {"farmland": "field", "meadow": "meadow", "pasture": "meadow", "orchard": "orchard",
@@ -760,18 +760,18 @@ def plan(pl, m=None, *, country="", month=6, seed=1, edits=None, waters=None, pl
 
 
 def build(pl, *, source=None, **options):
-    """Like place_street.build. Requests name absent assets separately, never drawable pieces."""
+    """Like place_street.build. Requests carry drawing choices separately from positioned pieces."""
     left = []
     pieces = plan(pl, source, left=left, **options)
     requests = []
-    missing = {"path": "bench", "worn_way": "trough", "playground": "swing",
+    wanted = {"path": "bench", "worn_way": "trough", "playground": "swing",
                "field": "crop", "vine_row": "vine", "grave_plot": "headstone"}
     for p in pieces:
-        kind = missing.get(p["role"])
+        kind = wanted.get(p["role"])
         count = 1
         if p["role"] in ("pitch_line", "court_line") and p["id"].endswith("/outside"):
             kind = {"soccer": "goal", "basketball": "basket", "tennis": "tennis_net"}[p["sport"]]
             count = 1 if kind == "tennis_net" else 2
         if kind:
-            requests.append(dict(kind=kind, piece=p["id"], count=count))
+            requests.append(dict(kind=kind, piece=p["id"], count=count, ask=place_catalogue.land(kind, p)))
     return dict(pieces=pieces, left=left, wanted=copy.deepcopy(RULES["wanted"]), requests=requests)

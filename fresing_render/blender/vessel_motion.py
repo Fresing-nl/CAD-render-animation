@@ -68,7 +68,7 @@ ASHORE = "fr_ashore"              # on the empty of a load set down: "STILL" / "
 KINDS = ("SEA", "DECK")           # surroundings a vessel can move in
 NAMES = {"vessel": "FR Vessel", "pivot": "FR Vessel pivot", "still": "FR Vessel still",
          "still_pivot": "FR Vessel still pivot", "level": "FR Vessel level", "level_pivot": "FR Vessel level pivot",
-         "unheave": "FR Vessel no heave"}
+         "unheave": "FR Vessel no heave", "still_trim": "FR Vessel still trim", "level_trim": "FR Vessel level trim"}
 MODES = (("STILL", "Still", "Stays where it is in the world: no heave, pitch or roll (a motion-compensated gangway "
                             "or a hook that holds its place)"),
          ("LEVEL", "Level", "Stays level: roll and pitch are taken out, it still rises and falls with the vessel"))
@@ -89,6 +89,14 @@ def effective(scene) -> bool:
     """Vessel motion is on and the surroundings are a sea a vessel moves in."""
     s = scene.fresing
     return bool(s.vessel.enabled) and s.background in KINDS
+
+
+def moves(scene) -> bool:
+    """There is a rig: vessel motion is on, or a fast boat lifts and trims with her speed (task 0838d) on a still ride."""
+    if effective(scene):
+        return True
+    from . import wake_fast
+    return scene.fresing.background in KINDS and wake_fast.boat(scene) is not None
 
 
 def _surroundings():
@@ -397,10 +405,24 @@ def _neg(ch: core.Channel) -> list:
     return [(-a, w, p) for a, w, p in ch.terms]
 
 
+def _pose(scene, ob, pose: dict | None, lift: float = 0.0, turn: float = 0.0) -> None:
+    """A fast boat's lift (its z) and trim (its y turn) on top of ``ob``'s own channels, times ``lift`` and ``turn``: driver
+    curves over her live speed, on the delta values (task 0838d). None: nothing."""
+    if any(ob.delta_location) or any(ob.delta_rotation_euler):
+        ob.delta_location = ob.delta_rotation_euler = (0.0, 0.0, 0.0)
+    if pose is None:
+        return
+    from . import wake_fast
+    for path, i, share, vals in (("delta_location", 2, lift, pose["lift"]), ("delta_rotation_euler", 1, turn, pose["turn"])):
+        if share:
+            wake_fast.drive(ob, path, i, scene, pose["kn"], [share * v for v in vals])
+
+
 def _build_rig(scene, mo: core.Motion, p: Vector, need_still: bool, need_level: bool,
-               need_unheave: bool = False) -> None:
+               need_unheave: bool = False, pose: dict | None = None) -> None:
     v = _empty(scene, "vessel")
     _clear_drivers(v)
+    _pose(scene, v, pose, 1.0, 1.0)
     v.location = (p.x, p.y, p.z)
     v.rotation_euler = (0.0, 0.0, 0.0)
     _channel(scene, v, "location", 2, p.z, mo.heave.terms)
@@ -413,7 +435,7 @@ def _build_rig(scene, mo: core.Motion, p: Vector, need_still: bool, need_level: 
     for role, wanted, heave in (("still", need_still, False), ("level", need_level, True)):
         top, low = rig(role), rig(role + "_pivot")
         if not wanted:
-            for ob in (low, top):
+            for ob in (low, rig(role + "_trim"), top):
                 if ob is not None:
                     bpy.data.objects.remove(ob)
             continue
@@ -427,8 +449,17 @@ def _build_rig(scene, mo: core.Motion, p: Vector, need_still: bool, need_level: 
             _channel(scene, top, "location", 2, p.z, mo.heave.terms)
         _channel(scene, top, "rotation_euler", 0, 0.0, _neg(mo.roll))
         _channel(scene, top, "rotation_euler", 1, 0.0, _neg(mo.pitch))
-        low = _empty(scene, role + "_pivot", top)
+        _pose(scene, top, pose, 1.0 if heave else 0.0)
+        mid = rig(role + "_trim")
+        if pose is not None:                      # Rx(-roll) · Ry(-pitch) · Ry(-trim)
+            mid = _empty(scene, role + "_trim", top)
+            _clear_drivers(mid)
+            _pose(scene, mid, pose, 0.0, -1.0)
+        low = _empty(scene, role + "_pivot", mid if pose is not None else top)
+        if pose is None and mid is not None:
+            bpy.data.objects.remove(mid)
         _clear_drivers(low)
+        _pose(scene, low, pose, -1.0)
         low.location = (-p.x, -p.y, -p.z)
         _channel(scene, low, "location", 2, -p.z, _neg(mo.heave))
     if need_unheave:                  # task 0817: takes the heave of a Level part out again (a load lifted off it)
@@ -436,6 +467,7 @@ def _build_rig(scene, mo: core.Motion, p: Vector, need_still: bool, need_level: 
         _clear_drivers(ob)
         ob.location = (0.0, 0.0, 0.0)
         _channel(scene, ob, "location", 2, 0.0, _neg(mo.heave))
+        _pose(scene, ob, pose, -1.0)
     elif rig("unheave") is not None:
         bpy.data.objects.remove(rig("unheave"))
 
@@ -448,7 +480,7 @@ def remove(scene=None) -> None:
     if scene is not None and top is not None and top.get("fr_ship_keyed"):
         _fleet().line_changed(scene)               # (she sails in the built film no more)
     _fleet().remove_rigs(scene)
-    for role in ("still_pivot", "level_pivot", "pivot", "still", "level", "unheave", "vessel"):
+    for role in ("still_pivot", "level_pivot", "pivot", "still_trim", "level_trim", "still", "level", "unheave", "vessel"):
         ob = rig(role)
         if ob is not None:
             bpy.data.objects.remove(ob)
@@ -696,7 +728,7 @@ def rig_of(ob):
 def surface_mode(scene, ob) -> str:
     """How the thing a load is set down on moves: "" with the vessel (also bare ground: the level the crane stands on),
     "STILL" / "LEVEL" else (task 0817)."""
-    if ob is None or not effective(scene):
+    if ob is None or not moves(scene):
         return ""
     own = _still_owners(scene, marked(scene))
     want, modes_ = _layout(scene, own)
@@ -712,7 +744,7 @@ def lift_changed(scene=None) -> None:
     """A load went on or came off a hang (``lifting_rig._attach`` / ``_detach``, a multi-crane lift): its constraints
     follow at once. Nothing without vessel motion, nor while the vessel is held still (``at_rest``: the caller syncs)."""
     scene = scene or bpy.context.scene
-    if _STATE["resting"] or not effective(scene) or rig("vessel") is None:
+    if _STATE["resting"] or not moves(scene) or rig("vessel") is None:
         return
     sync(scene)
 
@@ -774,9 +806,12 @@ def _drop_con(ob, name: str) -> bool:
 # =============================================================================
 
 
-def _key(scene, st: core.Settings, p: Vector, owners: dict) -> str:
-    return json.dumps({"m": core.key(st), "p": [round(c, 4) for c in p],
-                       "still": sorted(set(owners.values()))}, sort_keys=True)
+def _key(scene, st: core.Settings, p: Vector, owners: dict, pose: dict | None = None) -> str:
+    out = {"m": core.key(st) if effective(scene) else "", "p": [round(c, 4) for c in p],
+           "still": sorted(set(owners.values()))}
+    if pose is not None:
+        out["fast"] = pose
+    return json.dumps(out, sort_keys=True)
 
 
 def sync(scene) -> bool:
@@ -792,12 +827,13 @@ def sync(scene) -> bool:
 
 
 def _sync(scene) -> bool:
-    if not effective(scene):
+    if not moves(scene):
         had = rig("vessel") is not None or any(True for _ in _constraints(scene))
         if had:
             remove(scene)
+        _STATE["sig"].pop(scene.name, None)
         return had
-    if len(settings(scene).ships):                    # task 0839b: several vessels, each with its rig
+    if len(settings(scene).ships) and effective(scene):     # task 0839b: several vessels, each with its rig
         done = _fleet().sync(scene, _still_owners(scene, marked(scene)))
         _STATE["sig"][scene.name] = _signature(scene)
         if done and not _fleet().QUIET[0]:
@@ -814,14 +850,17 @@ def _sync(scene) -> bool:
     if st is None or p is None:
         return False
     owners = _still_owners(scene, marked(scene))
-    k = _key(scene, st, p, owners)
+    from . import wake_fast
+    pose = wake_fast.pose(scene, p)
+    k = _key(scene, st, p, owners, pose)
     changed = False
     want, _modes = _layout(scene, owners)
     roles = {role for _ob, cons in want.values() for _name, role in cons} | {"pivot"}
     v = rig("vessel")
     if v is None or v.get("fr_key") != k or any(rig(role) is None for role in roles):
-        mo = _motion(scene, st)
-        _build_rig(scene, mo, p, "still_pivot" in roles, "level_pivot" in roles, "unheave" in roles)
+        none = core.Channel()                        # (vessel motion off: a fast boat only lifts and trims)
+        mo = _motion(scene, st) if effective(scene) else core.Motion(none, none, none)
+        _build_rig(scene, mo, p, "still_pivot" in roles, "level_pivot" in roles, "unheave" in roles, pose)
         v = rig("vessel")
         v["fr_key"] = k
         m = core.measure(mo, 120.0, 0.04)
@@ -892,7 +931,7 @@ def motion_key(scene, seabed: bool = True) -> str:
     strength, bow, wind, the still/level picks; '' with vessel motion off) and, with ``seabed``, the speed the seabed
     sails at (``paths_sea.bed_key``: Vessel at work's, or its keyed steps; it moves only the seabed)."""
     try:
-        v = rig("vessel") if effective(scene) else None
+        v = rig("vessel") if moves(scene) else None
     except Exception:
         v = None
     speed = 0.0
@@ -989,7 +1028,7 @@ def _resync():
 
 def _after_undo(scene) -> None:
     """The empties a live update had made were taken out before the undo (``live_made``): made again where needed."""
-    if effective(scene) and scene == bpy.context.scene:
+    if moves(scene) and scene == bpy.context.scene:
         sync(scene)
 
 
@@ -999,7 +1038,7 @@ def _on_depsgraph(scene, _depsgraph=None):
     if _STATE["busy"] or _STATE["resting"] or scene is None:
         return
     try:
-        if not effective(scene) or rig("vessel") is None:   # the cheap test first: a name lookup costs ~1 ms on
+        if scene.name not in _STATE["sig"] and not effective(scene) or rig("vessel") is None:   # the cheap test first: a name lookup costs ~1 ms on
             return                                             # 11,000 objects, at every update (task 0326)
         if _STATE["sig"].get(scene.name) == _signature(scene):
             return

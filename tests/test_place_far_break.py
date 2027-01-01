@@ -403,13 +403,14 @@ def test_the_edge_follows_undo_and_a_second_scene_has_its_own(sc):
     changed(sc, slice(-12, None), slice(20, 50), -20.0)
     changed(sc, slice(80, 84), slice(0, 30), -6.0)
     assert PL.gap(sc) == 0.0
-    bpy.ops.ed.undo_push(message="before")
-    PL.remove(sc)
-    bpy.ops.ed.undo_push(message="taken away")
+    assert bpy.ops.ed.undo_push(message="before") == {"FINISHED"}
+    assert PL.remove(sc)
+    assert bpy.ops.ed.undo_push(message="taken away") == {"FINISHED"}
     assert not PL.stands(sc)
-    bpy.ops.ed.undo()
+    assert bpy.ops.ed.undo() == {"FINISHED"}
     sc = bpy.context.scene
-    assert PL.stands(sc) and PL.gap(sc) == 0.0
+    assert PL.stands(sc), (sc.name, list(PL.objects(sc)), [o.name for o in far_objects()])
+    assert PL.gap(sc) == 0.0
     bpy.ops.scene.new(type="FULL_COPY")
     two = bpy.context.scene
     assert two != sc and PL.stands(two) and PL.gap(two) == 0.0
@@ -419,6 +420,24 @@ def test_the_edge_follows_undo_and_a_second_scene_has_its_own(sc):
     assert not PL.stands(two) and PL.stands(sc) and PL.credit(two) == [] and len(far_objects()) == many
     MT.remove(sc)
     assert not far_objects() and not [m for m in bpy.data.materials if m.get(PL.MAT)]
+
+
+def test_one_undo_restores_the_far_land_tick_and_its_meshes(sc):
+    """Use the page's actual switch, including its update callback (1038b)."""
+    def meshes(scene):
+        return {key: (len(ob.data.vertices), len(ob.data.polygons)) for key, ob in PL.objects(scene).items()}
+
+    assert sc.fresing.maker.place_far and PL.stands(sc)
+    before = meshes(sc)
+    assert bpy.ops.ed.undo_push(message="with the far land") == {"FINISHED"}
+    sc.fresing.maker.place_far = False
+    assert not PL.stands(sc)
+    assert bpy.ops.ed.undo_push(message="without the far land") == {"FINISHED"}
+    assert bpy.ops.ed.undo() == {"FINISHED"}
+    sc = bpy.context.scene
+    assert sc.fresing.maker.place_far
+    assert meshes(sc) == before
+    assert PL.gap(sc) == 0.0
 
 
 def test_a_larger_ground_gets_a_new_one_from_what_was_kept(sc):

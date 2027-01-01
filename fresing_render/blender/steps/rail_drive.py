@@ -71,6 +71,6 @@ def _read(scene, b, before) -> None:
 
 TIME_LINE = OnTimeLine(PLAY, _track, check=_check, read=_read)
 
-KINDS = (Kind("TRAIN", 23, "Train", "Drives a train along the tracks to the places you clicked, or as you drove it by hand, set in 4 Motion > "
+KINDS = (Kind("TRAIN", 24, "Train", "Drives a train along the tracks to the places you clicked, or as you drove it by hand, set in 4 Motion > "
               "Drive along a path > Trains on tracks. The ride gives the step its length", "TRACKING", motion=True, length="PROGRAM",
               label_of=label, prepare=prepare, bake=bake, draw=draw, add=add, after=after, cleared=cleared, time_line=TIME_LINE),)

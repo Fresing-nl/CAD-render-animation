@@ -1,6 +1,6 @@
 # Along the street · 1020b
 
-`fresing_render/core/place_street.py` plans ordinary pieces in metres. It does not draw, save a project or fetch a map. Call it after the roads, crossings, garden paths and rail crossings have their final positions. The app switch and maker call wait for 1015a on main.
+`fresing_render/core/place_street.py` plans ordinary pieces in metres. It does not draw, save a project or fetch a map. Call it after the roads, crossings, garden paths and rail crossings have their final positions. The Real place maker calls it when Street things is on.
 
 ```python
 from fresing_render.core import place_street
@@ -12,7 +12,7 @@ for piece in result["pieces"]:
     print(piece["id"], piece["kind"], piece["place"])
 ```
 
-Only `pl`, a `real_place.Place`, is required. `place_street.plan(pl, m, **options)` returns just the pieces, like 1020c. Use `build` for the reasons a mapped item or edit was left out and the list of missing assets.
+Only `pl`, a `real_place.Place`, is required. `place_street.plan(pl, m, **options)` returns just the pieces, like 1020c. Use `build` for the reasons a mapped item or edit was left out and the list of requests.
 
 ## What to pass
 
@@ -33,13 +33,13 @@ The four lists or tables are plain JSON data. `pieces` is the only drawable list
 | give_line, stop_line | Road approach marks in `road_look`, with `pattern` for the row or solid line |
 | bay | Parallel parking outline using `car_parks` paint, independent of the vehicle |
 | car, van | `car_park_cars.shape(model, near)` and the supplied sRGB `colour` from its palette |
-| skip | `vehicles.bodies.skip_loader.skip`, centred with the feet on the ground |
+| skip | `street_skip`, centred with the feet on the ground |
 | tree | `plant_shapes.tree` with `variant` as seed and the given height. Size reserves crown room |
-| bin | `vehicles.bodies.refuse_more.wheeled`, 240 litres with the lid shut |
-| cabinet | `workshop_gen` loose cabinet with `workshop_kinds.THINGS` dimensions |
+| bin | `collection_bin`, using the regional profile |
+| cabinet | `electric_cabinet` with its service side towards the pavement |
 | bollard | The short steel post of `road_look` on its own |
 
-`left` gives the ID and reason for a mapped or edited piece that cannot stand safely. Blocked guesses are simply skipped. `wanted` is the catalogue of missing pieces, each with [size in metres, use]. `requests` records particular needs with location, source and text where applicable. These are never substitutes for models.
+`left` gives the ID and reason for a mapped or edited piece that cannot stand safely. Blocked guesses are simply skipped. `wanted` lists the kinds a planner can request with their estimated size and use. Each entry in `requests` keeps the location, source and text, plus an `ask` for [the street shelf](../1028/a-THINGS.md). An unsupported speed has `ask=None` so another number never replaces it. A request still needs a safe location and heading before drawing. Use the actual model outline as well as the planned size for clearance, including after edits.
 
 | Wanted | Size in metres | Use |
 | --- | --- | --- |

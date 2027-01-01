@@ -26,7 +26,8 @@ Click a thing in the list to see its settings below it. The **×** beside the li
 
 **Foam and wet band** draws a small ring of foam round each thing and a dark, wet band just above the water. If more than
 80,000 triangles of one thing reach below the top of the band, only its band is left out. With more than 20 things
-the app leaves out both the foam and the bands.
+the app leaves out both the foam and the bands. Deleting a floating object removes its foam and wet band too.
+**Undo** brings all three back.
 
 The line at the bottom says what the film costs in the project ("4 things: 889 keys, 64 kB"). When you change the sea, the
 weight or the moment it is let go after a Build, it says so: press **Build & play** again. The same settings always give the

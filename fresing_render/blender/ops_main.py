@@ -587,6 +587,7 @@ def _template_from_scene(scene) -> Template:
         "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())
         + (("exposure_auto",) if s.exposure_auto != OLDER else ())
         + (("env_things",) if s.is_property_set("env_things") else ())
+        + (("water_edge",) if s.is_property_set("water_edge") else ())
         + (states.STAND_KEYS if s.background == "SHOWROOM" else ())}
     from . import ship
     if ship.shown(s) and ship.data_of(s):        # task 0837b: her paint and set-up, when not today's
@@ -651,6 +652,8 @@ def apply_template(scene, t: Template) -> None:
         s.env_look = "PLAIN"                 # a template made before the real grounds, ship and quay (task 0638)
     if "exposure" in t.background and "exposure_auto" not in t.background and s.exposure_auto != OLDER:
         s.exposure_auto = OLDER              # a template from an older project (task 0855a): as it was seen there
+    if t.background.get("background") in ("SEA", "DECK", "QUAY") and "water_edge" not in t.background:
+        s.water_edge = False                 # a template from before the wet edges (task 0864a)
     if t.background and "sky_weather" not in t.background:
         s.sky_weather = "SUN"                # a template made before the weather existed: a sunny sky
     if t.background.get("ship"):                 # task 0837b

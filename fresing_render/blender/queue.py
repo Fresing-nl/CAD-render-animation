@@ -3194,6 +3194,8 @@ def _setup_animation(scene, job: dict, progress) -> dict:
         r.use_persistent_data = True          # keep the scene on the GPU between frames
     r.resolution_percentage = 100
     world.apply(scene, s)
+    from . import ship_moves
+    ship_moves.check_water(scene)               # Fit can move the sea after Build
     floor = bpy.data.objects.get(world.FLOOR_NAME)
     if quality == "eevee" and floor is not None and s.floor == "SHADOW":
         floor.hide_render = True              # EEVEE has no shadow catcher

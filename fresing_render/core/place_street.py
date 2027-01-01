@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import area_pieces, car_park_cars, geo, mapdata, real_place, real_shapes, real_tables, real_water
+from . import area_pieces, car_park_cars, geo, mapdata, place_catalogue, real_place, real_shapes, real_tables, real_water
 from . import road_junctions, roads, water, workshop, workshop_kinds, world_rules
 
 RULES = json.loads(Path(__file__).with_name("place_street_rules.json").read_text(encoding="utf-8"))
@@ -374,7 +374,8 @@ class _Plan:
             if not level:
                 z = self.support(rid, x, y)[0] if self.support else self.t.height(x, y)
                 piece = piece | {"place": [x, y, float(z)]}
-            poly = _box(x, y, piece["turn"], *piece["size"][:2])
+            reserved = place_catalogue.reserved(piece["kind"], piece.get("profile", "default"), piece["size"])
+            poly = _box(x, y, piece["turn"], *reserved)
             hit = self.blocked(poly, piece["kind"], rid, key, piece["size"][2], piece["place"][2])
             if hit:
                 self.left.append(dict(id=key, why=str(hit)))
@@ -419,7 +420,10 @@ class _Plan:
         if self.collect is None and key in self.edits:
             return False
         x, y = xy
-        length, width, height = size
+        profile = self.info[r.id][2].get("profile", "default")
+        if kind in place_catalogue.FURNITURE:
+            more["profile"] = profile
+        length, width = place_catalogue.reserved(kind, profile, size)
         if self.support:
             level = self.support.level(r.id, x, y)
             z = level if level is not None else self.t.height(x, y)
@@ -429,7 +433,7 @@ class _Plan:
             self.edits[key] = piece | self.collect.pop(key)
             return True
         poly = _box(x, y, angle, length+0.2, width+0.2)
-        hit = self.blocked(poly, kind, r.id, key, height, z)
+        hit = self.blocked(poly, kind, r.id, key, size[2], z)
         if hit:
             if source == "sure":
                 self.left.append(dict(id=key, why=str(hit)))
@@ -538,7 +542,8 @@ class _Plan:
 
     def want(self, key, kind, r, p, text="", source="sure"):
         self.requests.append(dict(id=key+"/"+kind, kind=kind, road=r.id, place=list(map(float, p)),
-                                  text=text, source=source))
+                                  text=text, source=source,
+                                  ask=place_catalogue.street(kind, self.info[r.id][2].get("profile", "default"), text)))
 
     def mapped_piece(self, key, kind, r, p, tags):
         if kind in RULES["wanted"]:

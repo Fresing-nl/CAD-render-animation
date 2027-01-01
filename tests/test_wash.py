@@ -157,3 +157,19 @@ def test_the_nodes_draw_the_cores_streams():
     calm = W.water(x, y, pts)["strength"]                                  # (the stand-in's noise: its middle, no wobble)
     assert np.all((white >= 0) & (white <= 1)) and np.all(white[calm > 0.5] > 0.2) and np.all(milky[calm == 0] == 0)
     assert vw.water_nodes(b, x, y, 0.0, {"thrusters": []}) == (None,) * 4
+
+
+def test_water_thrown_out_while_she_planed_is_not_drawn_as_a_stream():
+    """Task 0838d: a fast boat's own band behind her shows it; what she threw out slowly stays."""
+    t = np.arange(0.0, 60.0, 0.5)
+    shaft = V.Thruster("SHAFT", -4.0, 0.0, 0.6, 0.6)
+    (st,) = W.streams([shaft], 2.5)
+    c = V.Command(10.0, [1.0], [math.pi])
+    m = W.moves(t, [c] * len(t))
+    whole = W.points(m, st, [40.0])[0]
+    m.seen = np.where(t < 30.0, 1.0, 0.0)
+    part = W.points(m, st, [40.0])[0]
+    assert np.array_equal(whole[:, :3], part[:, :3])                       # (the same places)
+    young = np.array(W.AGES) < 9.5
+    assert (part[young, 3] == 0.0).all() and whole[1, 3] > 0.3
+    assert np.array_equal(part[~young, 3], whole[~young, 3])

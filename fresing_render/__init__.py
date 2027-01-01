@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.755"
+__version__ = "0.2.756"
 
 _modules = []
 
@@ -397,6 +397,8 @@ def register():
     track_ride.register()                    # task 0868a: machines on track sets hook into drives along a path
     from .blender import transporter
     transporter.register()                   # task 0889c: modular transporters do too
+    from .blender import ship_moves
+    ship_moves.register()                    # task 0890f: big ships, their load and their tugs
     from .blender import drive_sea
     drive_sea.register()                     # task 0843b: vessels drive over the sea
     from .blender import vessel_tow
@@ -563,6 +565,8 @@ def unregister():
     track_ride.unregister()                  # task 0868a
     from .blender import transporter
     transporter.unregister()                 # task 0889c
+    from .blender import ship_moves
+    ship_moves.unregister()                  # task 0890f
     from .blender import drive_sea
     drive_sea.unregister()                   # task 0843b
     from .blender import vessel_tow

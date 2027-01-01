@@ -414,9 +414,17 @@ fn(id="scene.moving_water", order=1518.5, title="Moves the water: a river, pond 
    tour=("moving_water",), pccheck=("scene.moving_water",), since="0.2.674", short="Moves the water", headline=True,
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 7200, "simulate the water round the part in another program and bring its meshes in"))   # task 0862b
+fn(id="scene.moving_water_hulls", order=1518.6, title="Moves the water: a ship or barge moves a river, a harbour or a lake as one hull",
+   family="scene", panel="FRESING_PT_moving_water", button="fresing.moving_water_tick", guide="moving-water-hulls",
+   tour=("moving_water_harbour",), pccheck=("scene.moving_water_hulls",), since="0.2.756", short="Ships move water",
+   workspaces=("offshore", "education", "product"),
+   manual_estimate=("use", 7200, "simulate the water round the hull in another program and bring its meshes in"))   # task 0862e
 fn(id="scene.sea_more", short="Sea: more", order=1520, title="Sea: fetch, wave groups, crest length, swells, current, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="fetch", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
+fn(id="scene.water_edge", short="Wet edges", order=1525, title="Wet edges and foam round what stands in the sea",
+   family="scene", panel="FRESING_PT_scene", prop="water_edge", guide="sea-edge", tour=("sea_edge",),
+   pccheck=("scene.water_edge",), since="0.2.756", workspaces=("offshore", "education", "product"))          # task 0864a
 fn(id="scene.sea_presets", order=1530, title="Sea presets: save a sea, use your company's", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_preset_save", guide="sea-presets",
    since="0.2.360", workspaces=("offshore", "education"))
@@ -440,6 +448,9 @@ fn(id="scene.ocean_floor", order=1555, title="Detailed ocean floor", family="sce
 fn(id="scene.real_sun", order=1557, title="The real sun for a place and a date", short="Real sun", family="scene",
    panel="FRESING_PT_scene", prop="real_sun", guide="real-sun", tour=("real_sun",), pccheck=("weather.real_sun",),
    since="0.2.666", workspaces=("offshore", "education", "product"))
+fn(id="scene.day_weather", order=1558, title="Weather of that day", short="Day's weather", family="scene",
+   panel="FRESING_PT_scene", button="fresing.day_weather", guide="day-weather", tour=("day_weather",),
+   pccheck=("weather.report",), since="0.2.756", lesson="weather:3", workspaces=("offshore", "education", "product"))
 fn(id="scene.weather", order=1560, task_ws=('sales', 'animator', 'video', 'houses'), title="Weather & time", family="scene", panel="FRESING_PT_weather", prop="enabled",
    guide="weather", tour=("weather",),
    pccheck=("weather.time", "weather.rain", "weather.snow", "weather.fog", "weather.sea"), since="0.2.88",
@@ -447,7 +458,7 @@ fn(id="scene.weather", order=1560, task_ws=('sales', 'animator', 'video', 'house
 # task 0299: weather round 2
 fn(id="scene.weather_presets", order=1570, task_ws=('animator', 'video', 'houses'), short="Weather presets", title="Weather presets with pictures", family="scene",
    panel="FRESING_PT_weather", fold="fr_weather_presets", button="fresing.weather_preset", guide="weather-presets",
-   tour=("wx_sunrise", "wx_sunset"), pccheck=("weather.sunrise", "weather.sunset"), lesson="weather:3", since="0.2.228",
+   tour=("wx_sunrise", "wx_sunset"), pccheck=("weather.sunrise", "weather.sunset"), lesson="weather:4", since="0.2.228",
    changed="0.2.330", workspaces=("offshore", "education"))     # task 0452: one name each, the picture clicks
 fn(id="scene.lightning", order=1590, task_ws=('animator', 'video'), title="Thunderstorm and lightning", family="scene", panel="FRESING_PT_weather",
    prop="lightning", guide="weather-lightning", tour=("wx_thunder",), pccheck=("weather.thunderstorm",), since="0.2.228",

@@ -547,6 +547,7 @@
 "learn.window",
 "looks.light_look",
 "machines.ball_ends",
+"machines.big_ships",
 "machines.cylinder",
 "machines.digging_chain",
 "machines.loops",
@@ -559,6 +560,7 @@
 "machines.track_stones",
 "machines.track_tension",
 "machines.transporters",
+"machines.vehicle_cab",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicle_tyres",
@@ -940,6 +942,7 @@
 "looks.rule_sets",
 "looks.rules",
 "machines.ball_ends",
+"machines.big_ships",
 "machines.chains",
 "machines.cylinder",
 "machines.digging_chain",
@@ -955,6 +958,7 @@
 "machines.track_tension",
 "machines.tracks",
 "machines.transporters",
+"machines.vehicle_cab",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicle_tyres",
@@ -4966,6 +4970,34 @@
 "short": "Soft tyres"
 },
 {
+"id": "machines.vehicle_cab",
+"title": "A truck's cab nods, leans and bobs on its own springs, shakes while the engine idles, and tilts forward",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "fresing.vehicle_cab_tilt",
+"text": "Tilt the cab",
+"prop": "",
+"guide": "vehicle-cab",
+"tour": [
+"vehicle_cab"
+],
+"pccheck": [
+"motion.vehicle_cab"
+],
+"lesson": "",
+"since": "0.2.756",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1800,
+"key the cab, its springs, dampers and hoses by hand for every bend, bump and stop"
+],
+"headline": false,
+"short": "Cab on springs"
+},
+{
 "id": "machines.track_sets",
 "title": "Set up a tracked machine: track sets that tilt with the ground",
 "family": "machines",
@@ -5110,6 +5142,36 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Transporters"
+},
+{
+"id": "machines.big_ships",
+"title": "Big ships: sink and take a load that floats in, let trucks drive aboard, stand up on their legs",
+"family": "machines",
+"panel": "FRESING_PT_big_ships",
+"fold": "",
+"button": "fresing.big_ship_add",
+"text": "",
+"prop": "",
+"guide": "big-ships",
+"tour": [
+"ship_float_on",
+"ship_roll_on",
+"ship_legs"
+],
+"pccheck": [
+"motion.big_ships"
+],
+"lesson": "",
+"since": "0.2.756",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+10800,
+"key the ship, the load, four tugs and their lines by hand, and make the water that runs off the deck"
+],
+"headline": false,
+"short": "Big ships"
 },
 {
 "id": "offshore.cables",
@@ -5720,6 +5782,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Trail"
+},
+{
+"id": "offshore.fast_boat",
+"title": "A fast boat lifts her bow and leaves a hollow, up to 45 knots",
+"family": "offshore",
+"panel": "FRESING_PT_vessel_work",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "mode",
+"guide": "vessel-work-fast",
+"tour": [
+"vessel_work"
+],
+"pccheck": [
+"scene.fast_boat"
+],
+"lesson": "",
+"since": "0.2.756",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Fast boat"
 },
 {
 "id": "offshore.float",
@@ -9188,6 +9274,38 @@
 "short": "Moves the water"
 },
 {
+"id": "scene.moving_water_hulls",
+"title": "Moves the water: a ship or barge moves a river, a harbour or a lake as one hull",
+"family": "scene",
+"panel": "FRESING_PT_moving_water",
+"fold": "",
+"button": "fresing.moving_water_tick",
+"text": "",
+"prop": "",
+"guide": "moving-water-hulls",
+"tour": [
+"moving_water_harbour"
+],
+"pccheck": [
+"scene.moving_water_hulls"
+],
+"lesson": "",
+"since": "0.2.756",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [
+"use",
+7200,
+"simulate the water round the hull in another program and bring its meshes in"
+],
+"headline": false,
+"short": "Ships move water"
+},
+{
 "id": "scene.real_place",
 "title": "Real place: a spot on the map made as ground, streets, water, plants and buildings",
 "family": "scene",
@@ -9314,6 +9432,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Sea: more"
+},
+{
+"id": "scene.water_edge",
+"title": "Wet edges and foam round what stands in the sea",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "water_edge",
+"guide": "sea-edge",
+"tour": [
+"sea_edge"
+],
+"pccheck": [
+"scene.water_edge"
+],
+"lesson": "",
+"since": "0.2.756",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Wet edges"
 },
 {
 "id": "scene.sea_presets",
@@ -9506,6 +9652,34 @@
 "short": "Real sun"
 },
 {
+"id": "scene.day_weather",
+"title": "Weather of that day",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "fresing.day_weather",
+"text": "",
+"prop": "",
+"guide": "day-weather",
+"tour": [
+"day_weather"
+],
+"pccheck": [
+"weather.report"
+],
+"lesson": "weather:3",
+"since": "0.2.756",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Day's weather"
+},
+{
 "id": "scene.weather",
 "title": "Weather & time",
 "family": "scene",
@@ -9554,7 +9728,7 @@
 "weather.sunrise",
 "weather.sunset"
 ],
-"lesson": "weather:3",
+"lesson": "weather:4",
 "since": "0.2.228",
 "changed": "0.2.330",
 "workspaces": [
@@ -9581,7 +9755,7 @@
 "pccheck": [
 "weather.thunderstorm"
 ],
-"lesson": "weather:4",
+"lesson": "weather:5",
 "since": "0.2.228",
 "changed": "0.2.330",
 "workspaces": [
@@ -10898,11 +11072,12 @@
 "lifting_path"
 ],
 "pccheck": [
-"lifting.path"
+"lifting.path",
+"lifting.hook_room"
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "0.2.709",
+"changed": "0.2.756",
 "workspaces": [
 "lifting"
 ],

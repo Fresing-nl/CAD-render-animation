@@ -248,6 +248,28 @@ Ready moves made of ordinary steps that can be changed afterwards:
 
 Water over the deck looks right (0862's or the sea's own means; say what was used and what it costs). It is a picture, not a stability calculation: said once on the page. **Independent tester (yes).** **Clip for his OK:** the float-on.
 
+## Report 0890f (29 Dec 2026)
+
+**Built.** 4 Motion > **Big ships**: put a ship down or take one that is there, and press a ready move: float the load on / off, roll on, legs down, gangway out and back, cranes up, hatches open, dredge pipe over the side. Each adds ordinary steps of one new kind (**Big ship**) that can be changed, moved and deleted. How it is built, and which part names other ship tasks have to use: `tasks/0890/MOVES-API.md`.
+- **Float on:** any model can be the load. The app finds a way round her house and her towers, places the tugs where they touch nothing, puts timber under the load, and what stands on the load goes along. How deep it floats is a guess (a third of its height) that can be typed.
+- **Roll on:** car carriers. Vans, trucks and 0889's transporter; the transporter turns inside her where the ramp lies at an angle. Only what fits is taken, the rest is refused with the number that fits.
+- **Dredge pipe:** no ship on `main` has one yet. Tried with 0890e2's hopper dredger in a throw-away copy: both heads stop at the seabed (25.0 m typed, 25.0 m reached). It works by itself once 0890e2 is on `main`.
+- Hatch covers are real covers over a hold now. Mended on the way: draught figures on one stern tower were mirrored; gaps in the car carrier's ramp that a wheel fell into.
+
+**The water.** The project's own sea lies over the deck while it is under. As the deck comes up: a thin sheet that runs off as over a weir, falling water along her sides, wet steel that dries. Two meshes under 20,000 faces, two materials, keys only: no simulation, no cache. 0862's particle water was not used. Said once on the guide page: a picture, not a stability calculation.
+
+**Measured (4-core test machine, no graphics card).** The PC-check line's film, one ship, load and four tugs: put down 2.4 s, Build 0.2 s, 1.1 ms a picture.
+
+**Independent tester** (a subagent that did not write the code; 40 checks in `tests/test_ship_does_tester.py`): 12 held, 28 failed, 24 faults. The worst: a transporter drove out through the ship's side; tugs stood in her hull after a float-off; loads went through her house. All 40 pass now. Not changed: parts of a tug stay behind when only its empty is deleted by hand; the two hidden water objects stay in the project after Stop; a `roro` ship is closed behind her ramp, so cars are refused with the reason.
+
+**Not tested:** the real app window with simulated clicks, Windows, a real imported STEP model as the load, a graphics card.
+
+**Clip:** the float-on, 30 s, 800 × 450, in the private clips repository: `0890f/clip.mp4` (`tools/ship_clip.py`; about 7 s a picture on 4 cores).
+
+**Runs:** five. Two were stopped by the next push. 52585854709 was red in 7 jobs: the tour's camera saw only 100 m, a stop's title was too long, the clash check had no two parts, the tour took too long (three van shapes made new; now one shape in three colours), a PC-check line stood in the wrong order; `test_library_keep.py` failed there too, which has nothing to do with this task and passes since. 52591670754 (the tester's faults mended) had three of the same and was stopped. **52600235917: every test green**, commit eb925070.
+**Before queueing:** one conflict with `main`, only in the written list `tests/data/tour_dump_0585d3.json` (two tasks each added a tour stop): merge `main` once, `python3 tools/merge_train.py --settle`, and push that merge with `[full run]` (a settled merge gets no catch-up run); green, then queue.
+**Model and effort:** Opus · High was right (solver for the way in, water, gangway).
+
 # 0890f, round 2 (owner, 30 Dec 2026; in the same chat)
 
 **His words:** "When the water first comes on the deck it comes through the middle of the deck. It should flow over from the sides. And a ship's hull and other objects should displace water."
@@ -257,6 +279,33 @@ Water over the deck looks right (0862's or the sea's own means; say what was use
 4. **She pushes water away:** as she sinks, the water at her sides moves (a slow swell outwards, a dip where her deck goes under, eddies at the towers' corners, foam that drifts), as she rises it runs in under her. Tugs, towers and load each have their waterline with a wet band (0864a's, on `main` or its branch `claude/sharp-shannon-675uvx`). What goes further, for every object in the sea, is **1026**: name what you would need from it.
 5. **Tests:** at 20 moments of the film, over the whole deck: water only where a front has come; never water inside the hull; the front starts at an edge. One that fails with today's code.
 6. Seen by eye from the side, from above and at deck height, at the first second, half way and full; then **a new clip** with all three, to the clips repository under the same name. "WAITING FOR YOU:".
+
+## Report 0890f, round 2 (30 Dec 2026)
+
+**Built.** The sea comes in over her lowest edge as a front with foam, runs over the deck from both sides (from the stern when she is trimmed), round the towers, the timber and a load that stands on the plates, and meets in the middle. Before a front has reached a place the sea is kept under her plates there, and out of her hull. Coming up it is the other way round: off to the edges, the middle last, the rest out of the scuppers. In the example film the front starts at picture 146 and meets in the middle at about 300: 6 s at the film's usual speed.
+- **How fast (the rule):** speed = √(g · h), h = the height of the sea over the plates at that place; timber slows it. It is the speed of a long wave in shallow water. The dam-break theory (Ritter 1892) gives twice that for the very tip on a smooth dry bed; measured tips are slower because of friction (Dressler 1952; Lauber and Hager 1998), so the simple long-wave speed was taken. That the height of the sea over the deck edge is the head to use is the usual way for water on ships' decks. **Only search results and summaries were read for this, not the papers' own numbers:** https://people.eng.unimelb.edu.au/imarusic/proceedings/20/720%20Paper.pdf , https://discovery-pp.ucl.ac.uk/10101632/1/Huang_1-s2.0-S0029801820305308-main.pdf , https://eprints.soton.ac.uk/424636 , https://arxiv.org/pdf/1308.0115 .
+- **She pushes water away:** long waves run out from her sides as she sinks and in as she rises (worked out at Build on a coarse grid from the volume she pushes aside, at most 0.8 m high), eddies at the towers' corners, foam that drifts.
+- **Wet band:** 0864a's now also on the tugs' hulls; the load had it; the ship and her towers have their own.
+- **The second AI's points on the first clip:** the towlines go slack before they are let go; each shot says what it shows, also that it is the same moment again; the shots stand in the order of the film; the lift is seen from the side until the timber is out of the water.
+
+**0864a must be on `main` first:** its finished branch (4a8c4a3dbe, green, waits for the owner's OK) is merged into this one, as the brief says.
+
+**Tests:** `tests/test_ship_flood.py`, 9. `test_twenty_moments_of_a_film` looks at the sea as it is drawn at 20 pictures over the whole deck (no water before a front, none in the hull, the front starts at an edge) and, with the flood switched off as before this round, finds water in the deck's middle before any front. One fault found on the way and mended: a sea added after Build was taken metres too low.
+
+**Measured (4-core test machine, no graphics card, the example film of 1571 pictures):** Build 7.7 s; one picture in the view about 125 ms, of which about 70 the flood and about 25 0864a's edge (31 ms with both off); the project 12.8 MB. So playing it in the view is slower than before.
+
+**What 1026 should bring** (for every object in the sea): the outline at the waterline and the volume under it per picture for any object, one shared field of long waves they all push at (here: one per ship), one shared field of foam that drifts, and the sea kept out of any hollow hull. `core/ship_flood.swell` is one ship's version of the first two.
+
+**Not done / not tested:** nobody else has tried this round (no independent tester); real app window; Windows; a graphics card. 0890d's new bulk carrier has hatches that the **Hatches open** step cannot open (it does not name them the way `MOVES-API.md` asks), so What's new says heavy-lift ships only.
+
+**Clip:** `0890f/clip.mp4` in the private clips repository (30 Dec, 37.5 s, 800 × 450, 16 MB): the front from the side, on her deck and from above, then the load, the lift, the water that runs off. Looked through as stills, not as a running film.
+
+**Runs:** two.
+- 52825884864 (`[full run]`, ac1f620), red. One fault of this task: nine new hidden values were not marked in `tests/data/compat/fields.json` (mended, 7f852e0). Three pieces ran out of time; after one re-run the tour's piece 1 and the Windows install were green, `test_tour_clash_7[vehicle_ride]` was red again (179 and 170 s of 150).
+- `vehicle_ride` is not slower through this task: 155 s here and 155 s on `main`, side by side on the web machine; 149 s with its whole file. On GitHub it took 249 and 277 s here, 102 to 147 s in three other tasks' runs. Probably the neighbour: this task's tour set moves it to another file, whose times are recorded under the old file's name, and in that piece it ran beside `test_video_labels.py`, which uses about 2.7 cores. Not proved. **For the lead:** its box of 150 s has no room left.
+- 52847784751 (7f852e0) chose the full mode by itself, without the word in the message: two pieces red, both on time. `test_drag_is_no_slower_with_the_plan` (11.35 of 11.34) was green on the re-run. PC-check line `tour.make_3` stopped at its 10 minutes twice: every step in it took 1.75 x as long as in the run before (358 s there), so a slow machine, but the piece was nearly full and this task's tour set filled it further. Mended: part 2 of the tour's check takes some of part 3's stops (`TOUR_MAKE_ENDS` in `pccheck/lines/workspaces.py`); side by side on the web machine 316 and 343 s, both green, every stop in exactly one part.
+- **No green full run yet.** The next one comes after his OK, when 0864a is on `main` and `main` is merged in: that merge needs a run anyway.
+**Model and effort:** Opus · High was right (the front, the waves, the sea's own nodes).
 
 # 0890f3 – Our ship beside a real one that goes down and comes up (31 Dec, lead; findings only)
 

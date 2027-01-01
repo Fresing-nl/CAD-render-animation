@@ -62,7 +62,7 @@ EDGE = {"yard": "pallets_high tarp_heap skip tyres wood_scrap drums_loose pallet
 
 # what -> (front, rear, half the width): ``blender/maker_area_use`` has the kinds; a test holds the sizes to the vehicles
 VEHICLES = {"lorry_flat": LORRY, "lorry_curtain": LORRY, "lorry_box": LORRY, "forklift": (1.7, -2.35, .65), "telehandler": (3.5, -3.9, 1.2), "digger": (3.5, -4.7, 1.5),
-            "loader": (3.25, -4.5, 1.3), "scissor": (.3, -1.6, .42)}
+            "loader": (3.25, -4.5, 1.3), "scissor": (.3, -1.73, .42)}
 
 
 # ------------------------------------------------------------------------------------------------------------- the lorry's way

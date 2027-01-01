@@ -261,6 +261,7 @@ def test_a_truck_in_parts_is_the_same_truck(tmp_path):
             for r in rows:
                 a = parts.shapes[r.shape].data.get(f"{level}:{r.part}" if r.part else level)
                 k += len(a["T"]) if a else 0
+        assert k <= (64000 if level == "near" else 15000)
         assert abs(k - n) < .06 * n                                   # (thinned by themselves)
     names = [p.name for q in parts.lamps.values() for p in q]
     assert sorted(names) == sorted(p.name for p in whole.lamps["body"])

@@ -142,7 +142,8 @@ def _take(t: T.Terrain, c, country: str) -> tuple:
             try:
                 J._set(j, want)
                 T._checked(j)
-                _stands(t, j, list(rds.values()))
+                with t.still():
+                    _stands(t, j, list(rds.values()))
                 return j, n == 0
             except T.TerrainError as e:
                 why = why or e
@@ -236,7 +237,8 @@ def _take_ring(t: T.Terrain, part: list, cs: list, country: str) -> tuple:
                     j.radius = round(min(radius + grow, J.RADIUS_MAX), 2)
                     J._set(j, want)
                     T._checked(j)
-                    _stands(t, j, list(arms.values()))
+                    with t.still():
+                        _stands(t, j, list(arms.values()))
                     return j, n == 0
                 except T.TerrainError as e:
                     why = why or e
