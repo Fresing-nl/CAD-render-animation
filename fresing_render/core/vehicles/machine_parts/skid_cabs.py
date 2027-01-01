@@ -323,4 +323,3 @@ def place(i, label, look, weight, *gives):
 
 
 MODULES = (place("skid_cage", "Open cage, mesh at the sides", OPEN, 5), place("skid_cab", "Closed: glass door and side panes", CLOSED, 4, "door_front"), place("skid_cage_old", "Welded cage of the nineties", OLD, 1))
-

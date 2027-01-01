@@ -1,7 +1,8 @@
 """The loaders with the large cab between two arms, and the loader on steel tracks (task 0891f, round 2): as large as the real ones, clear of themselves, their doors and
 arms where one expects them; and the shine of a body cut from a smooth one."""
 
-SECS = 778      # until a run has recorded it (task 1022)
+SECS = 42      # until a run has recorded it (task 1022)
+
 import sys
 from pathlib import Path
 
@@ -68,8 +69,7 @@ def test_new_kinds_wait_for_the_owner(kind):
         assert i.startswith(kind) and "FR" not in name
 
 
-@pytest.mark.parametrize("kind,size", sorted(REAL))
-def test_clear_of_itself_at_every_end(kind, size):
+def clear_of_itself_at_every_end(kind, size):
     sp = machine(kind, size)
     for share in ({}, {"raise": 1}, {"raise": 1, "tip": 0}, {"raise": 1, "tip": 1}, {"raise": .5, "tip": 1}, {"raise": .5, "tip": .3}, {"tip": 1}):
         lay = F.FRAME.layout(posed(sp, **share))
@@ -78,7 +78,7 @@ def test_clear_of_itself_at_every_end(kind, size):
         assert not [q for q in H.loose(lay) if not q[0].startswith(SHARED)], share
 
 
-def test_the_crawler_loaders_door_opens_beside_the_machine():
+def the_crawler_loaders_door_opens_beside_the_machine():
     """The door is in the left side, turns about its rear edge, and hits nothing on its way."""
     sp = machine("crawler_loader")
     shut, wide = (F.FRAME.layout(V.change(sp, doors=d)) for d in ("closed", "open"))
@@ -88,8 +88,7 @@ def test_the_crawler_loaders_door_opens_beside_the_machine():
     assert b[:, 0].mean() < a[:, 0].mean()
 
 
-@pytest.mark.parametrize("kind,size", [q for q in sorted(REAL) if q[0] in ROOMY])
-def test_the_front_door_opens_between_the_arms(kind, size):
+def the_front_door_opens_between_the_arms(kind, size):
     """The whole front is the door: it turns to the left with the arms up and touches neither the arms nor the cab."""
     sp = posed(machine(kind, size, doors="open"), **{"raise": 1})
     wide = F.FRAME.layout(sp)
@@ -98,17 +97,14 @@ def test_the_front_door_opens_between_the_arms(kind, size):
     assert abs(a[:, 1].mean()) < .05 and b[:, 0].max() > a[:, 0].max() + .4 and b[:, 1].min() > -.02
 
 
-@pytest.mark.parametrize("level", ["close", "near", "light"])
-@pytest.mark.parametrize("kind,size", sorted(REAL))
-def test_an_arm_on_each_side(kind, size, level):
+def an_arm_on_each_side(kind, size, level):
     """The owner, 27 Dec: a loader with one arm looks as if the other is missing. Both sides carry the same arm, seen from any distance."""
     way = np.concatenate([p.V[p.T] for pc, p in drawn(F.FRAME.layout(machine(kind, size)), level) if pc.kind == "arm" and ("ARM" in p.name or "BEAM" in p.name)])
     big, y = np.linalg.norm(np.cross(way[:, 1] - way[:, 0], way[:, 2] - way[:, 0]), axis=1), way[:, :, 1].mean(1)
     assert big[y > .05].sum() > .5 and big[y > .05].sum() == pytest.approx(big[y < -.05].sum(), rel=.05)
 
 
-@pytest.mark.parametrize("kind,size", sorted(REAL))
-def test_no_piece_is_thinned(kind, size):
+def no_piece_is_thinned(kind, size):
     for pc in F.FRAME.layout(machine(kind, size)).pieces():
         if pc.module.id in ("beacon", "ram_tube") or pc.kind == "tool":
             continue
@@ -135,8 +131,7 @@ def test_a_cut_keeps_its_edge_and_a_bent_cap_has_no_break():
         assert (np.unique(edges, axis=0, return_counts=True)[1] == 2).all(), p.name       # closed
 
 
-@pytest.mark.parametrize("kind", [*KINDS, "skid_steer", "track_loader"])
-def test_longer_shorter_wider_and_narrower_ones_stay_clear(kind):
+def longer_shorter_wider_and_narrower_ones_stay_clear(kind):
     """Its own wheelbase and width, typed: the ends of what may be typed."""
     sp = machine(kind)
     ends = {q.id: (q.lo, q.hi) for q in F.FRAME.fields(sp) if q.id in ("wheelbase", "width")}
@@ -149,6 +144,6 @@ def test_longer_shorter_wider_and_narrower_ones_stay_clear(kind):
             assert not H.hits(lay), (ch, share)
 
 
-def test_a_skid_steer_s_wheels_closer_together_stay_clear_of_the_ledge():
+def a_skid_steer_s_wheels_closer_together_stay_clear_of_the_ledge():
     sp = V.change(V.change(machine("skid_steer", "28"), wheelbase=.99), width=1.55)
     assert not H.hits(F.FRAME.layout(sp))

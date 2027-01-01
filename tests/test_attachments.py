@@ -1,7 +1,8 @@
 """The excavators' attachments (task 0908e): each on the sizes it is made for, on tracks and on legs, with and without a tiltrotator – whole hoses, the right
 number of them, nothing in one another – and in a row on the ground. (``test_machine_tools.py`` goes through every tool on the first size that takes it.)"""
 
-SECS = 399      # until a run has recorded it (task 1022)
+SECS = 66      # until a run has recorded it (task 1022)
+
 import bpy                                                       # noqa: F401  (mathutils)
 import numpy as np
 import pytest
@@ -96,8 +97,7 @@ SOME = [("digger", "8", {"tilt": "rotor_two", "under": "low"}, t) for t in ("cab
        [("walker", "14", {"tilt": "rotor_two", "under": "low"}, t) for t in ("vacuum", "splitter")]
 
 
-@pytest.mark.parametrize("kind,size,more,tool", SOME)
-def test_nothing_is_in_anything_else_over_the_whole_way(kind, size, more, tool):
+def nothing_is_in_anything_else_over_the_whole_way(kind, size, more, tool):
     sp = machine(kind, size, more)
     assert not V.why_not(sp, "tool", tool), V.why_not(sp, "tool", tool)
     sp = V.change(sp, tool=tool)

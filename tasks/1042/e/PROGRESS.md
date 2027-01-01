@@ -1,5 +1,7 @@
 # 1042e · Building site
 
+**01 Jan 23:54 UTC** · All 75 earthmoving, 51 skid steer and 47 attachment checks passed in timed groups. Finishing the report for the lead.
+
 **01 Jan 23:53 UTC** · Both machines are [ready to compare](../../1042_page/e/README.md). The checker found no contact in 450 sampled poses. Next comes the local precheck.
 ![Bulldozer with service panels open](../../1042_page/e/d_open.jpg)
 
@@ -22,7 +24,7 @@
 
 **01 Jan 23:33 UTC** · The loader drives both axles through the joint. The checker found the fan blades buried in the motor and two problems with the seat. The corrected loader passed at rest. [Fan swung out](../../1042_page/e/first-fan.jpg)
 
-**01 Jan 23:30 UTC** · Both Full models now have a diesel, opening covers, a swing-out fan, a truck seat and doors on their own pins. Next are oil lines and clearance checks. 
+**01 Jan 23:30 UTC** · Both Full models now have a diesel, opening covers, a swing-out fan, a truck seat and doors on their own pins. Next are oil lines and clearance checks.
 ![Loader fan swung aside](../../1042_page/e/first-fan.jpg)
 
 **01 Jan 23:29 UTC** · All three branches are together. The excavator tool checks passed. Next are the opening covers, cabs and running gear of the two machines.

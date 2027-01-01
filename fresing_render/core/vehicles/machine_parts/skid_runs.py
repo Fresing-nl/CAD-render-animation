@@ -168,4 +168,3 @@ MODULES = (
     Run("skid_bar", "Four, tyres with bars", None, weight=4, asks=ROWS, wheels=four, steers=("skid",), shapes={"wheel": "skid_wheel_bar", "axle": "skid_stub"}),
     Run("skid_block", "Four, tyres with blocks", None, weight=2, asks=ROWS, wheels=four, steers=("skid",), shapes={"wheel": "skid_wheel_block", "axle": "skid_stub"}),
     Run("skid_tracks", "Rubber tracks", tracks, weight=5, asks=("wheelbase", "width", "tyre_r", "tyre_w"), tracks=True, steers=("skid",)))
-

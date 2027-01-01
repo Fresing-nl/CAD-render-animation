@@ -396,4 +396,3 @@ def skin(b, v, x1):
             y = side(f.x(-3.1))
             b.add(*X.badge(f"FR {v.lifts:.0f}", float(f.x(-3.74)), float(f.x(-3.32)), float(f.z(2.03)), float(f.z(2.20)), s * y, s, .15 * f.k))
     return f
-

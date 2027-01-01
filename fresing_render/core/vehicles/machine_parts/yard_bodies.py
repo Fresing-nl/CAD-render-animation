@@ -263,4 +263,3 @@ MODULES = (
     Body("yard", "Yard loader's two halves", rear(YARD), weight=4, asks=YSIZE, base="yard_front"), Shape("yard_front", "Front half with the arm's tower", front(YARD), asks=(*YSIZE, "face")),
     Body("tele", "Two halves, a tall hood behind", rear(TELE), weight=2, asks=YSIZE, base="tele_front"), Shape("tele_front", "Front half with the arm's tower", front(TELE), asks=(*YSIZE, "face")),
     Place("yard_roof", "Seat under a roof", open_roof, weight=5, asks=("floor", "top", "seat", "room", "lifts"), mounts=roof_mounts, gives=("roof",)), C._place("yard_cab", "Small cab, round it glass", YARD_CAB, 3), C._place("tele_cab", "Cab, black, round it glass", TELE_CAB, 4))
-
