@@ -1,5 +1,7 @@
 # 1038a – What turns good work red
 
+**01 Jan 12.08 UTC** Doubling the Make timer, joint move, fresh redraw and cached redraw exceeded all four work limits. The ordinary operations passed. Next I’ll compare memory use while collecting test records.
+
 **01 Jan 12.06 UTC** No crash in 70 runs on main or 70 on 1036b. All 42 panel and key bar checks passed. The next crash will name the last edit. Next I’ll verify the lifting work limits.
 
 **01 Jan 11.57 UTC** The Assets test waits for the full list and Our swoosh’s picture. The scrolling test passes with the visible rows first. Next I’ll check Blender’s Undo and Redo runs.
