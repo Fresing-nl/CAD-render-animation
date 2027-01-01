@@ -1,6 +1,6 @@
 """0905f. Check actual vehicles on both sides of each transfer."""
 
-SECS = 73      # until a run has recorded it (task 1022)
+SECS = 65      # until a run has recorded it (task 1022)
 import pytest
 import numpy as np
 
@@ -259,3 +259,12 @@ def test_the_button_can_supply_a_loose_box_or_coil(scene):
         assert s.rw_cargo == cargo and cargo.type == "MESH"
         assert abs(root.matrix_world.translation.x-cargo.matrix_world.translation.x) < .02
         assert 1.0 < cargo.matrix_world.translation.z < 2.4
+
+
+def test_parked_wagons_already_in_each_others_way(scene):
+    from fresing_render.blender import animation as A, rail_work as jobs
+    doors = put(scene, "sliding_four", 120)
+    put(scene, "container_60", 124)
+    film, _ = jobs.add(scene, "OPEN", doors, side="LEFT")
+    warning, = [w for w in A.bake(scene, film)["warnings"] if "each other's way" in w]
+    assert "t1" in warning and "0.0 s" in warning

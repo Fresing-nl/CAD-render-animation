@@ -504,17 +504,18 @@ def conflicts(scene, anim, warnings):
         if i not in cache:
             _, _, ride, at, _, parked = legs[i]
             rows = T._room(w, ride, at, stands=parked and not at, every=.2)
-            cache[i] = rows[-1:] if parked else rows
+            cache[i] = [(at, math.inf, rows[-1][2])] if parked and rows else rows
         return cache[i]
 
     told = set()
     for i, (ids, name, ride, start, end, parked) in enumerate(legs):
-        if parked:
-            continue
         for j, (other, title, _, t0, t1, still) in enumerate(legs):
+            # Compare motion against rest from the moving side. Also check two parked rows at time zero.
+            if (parked and not still) or (parked == still and j <= i):
+                continue
             pair = frozenset((ids, other))
             lo, hi = max(start, t0), min(end, t1)
-            if lo >= hi or pair in told or (not still and j <= i) or set(ids).intersection(other):
+            if lo >= hi or pair in told or set(ids).intersection(other):
                 continue
             rows = sample(j)
             ix = 0
@@ -527,7 +528,8 @@ def conflicts(scene, anim, warnings):
                 if T._near(points, rows[ix][2]):
                     if name == title:
                         title = find(scene, other[0]).name
-                    warnings.append(meeting(w, name, title, ride, start, t))
+                    origin = t - (ride.seconds if start else 0.) if parked else start
+                    warnings.append(meeting(w, name, title, ride, origin, t))
                     told.add(pair)
                     break
 
