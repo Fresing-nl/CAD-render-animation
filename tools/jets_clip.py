@@ -22,7 +22,7 @@ from fresing_render.blender import animation, jets, jets_example as X, workspace
 SHOTS = {
     "wall": ((-1.2, 20, 5.3), (5.4, 3.2, 1.84), 37, 9, 225),
     "foot": ((3.9, 3.4, 2.1), (9.04, 6.4, 1.03), 44, 70, 190),
-    "lip": ((-.3, -1.65, 4.28), (-.18, .56, 3.42), 49, 90, 190),
+    "lip": ((-.3, -1.65, 4.28), (-.18, .56, 3.42), 49, 96, 196),
     "jet": ((24, -48, 5.5), (24, 0, 2.5), 30, 86, 196),
     "bar": ((-9.7, -3.4, 2.0), (-5.74, 0, .53), 42, 36, 110),
     "calm": ((-.8, -14.1, 2.1), (8.5, -8.7, 1.56), 34, 1, 125),
@@ -148,7 +148,7 @@ LABELS = {
     "wall": ("Fire monitor", "3 000 L/min   ·   8 bar",
              [(9, "Dry"), (16, "Starting"), (60, "Sweep"), (88, "Hold"), (126, "Shut off"), (176, "Draining")]),
     "foot": ("Wall and puddle", "Same hit   /   close view", [(70, "Sweep"), (88, "Hold"), (126, "Shut off")]),
-    "lip": ("Last water at the nozzle", "Same hit   /   close view", [(90, "Hold"), (126, "Shut off")]),
+    "lip": ("Last water at the nozzle", "Same hit   /   close view", [(96, "Hold"), (126, "Shut off")]),
     "jet": ("Side view", "6° lift   ·   3 000 L/min   ·   8 bar   ·   40.5 mm effective opening",
             [(86, "Steady"), (126, "Turning")]),
     "bar": ("Rear bar", "2.4 m   ·   12 outlets   ·   900 L/min   ·   2 bar", [(36, "Moving")]),

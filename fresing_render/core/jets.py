@@ -696,6 +696,10 @@ def picture(paths: Paths, hits: Hits, ground, t: float, amount: float = 1.0) -> 
         # each outlet several overlapping groups even on that short flight.
         n["body"] = max(n["body"], min(480 * paths.R, 2400 / paths.air) * amount)
     parts = [_body(paths, hits, ground, t, n["body"]), _fine(paths, hits, ground, t, n["fine"]), _splash(paths, hits, ground, t, n["splash"])]
+    if k.shape == JET and not w.still and w.on[now] == 0:
+        drips = _drips(paths, ground, t, now)
+        if drips is not None:
+            parts.append(drips)
     P, V, size, tone, key = (np.concatenate([p[c] for p in parts]) for c in range(5))
     puffs = tuple(np.concatenate(p) for p in zip(parts[0][5], _puffs(paths, hits, ground, t, n["puff"])))
     tube = _tube(paths, hits, t) if k.shape == JET else ()
@@ -715,6 +719,38 @@ def picture(paths: Paths, hits: Hits, ground, t: float, amount: float = 1.0) -> 
             points, faces, pat = tube
             tube = points, faces[(_clearance(faces_in_front, points)[faces] >= 0).all(1)], pat
     return Picture(P, V, size, tone, key, puffs, tube)
+
+
+def _drips(paths, ground, t, now):
+    """Residual water detaches from the lower lip once the pressure is gone."""
+    w, s = paths.way, paths.spec
+    start = max(0, now - math.ceil(.9 * w.fps))
+    active = np.flatnonzero(w.on[start:now] > 0)
+    if not len(active):
+        return None
+    closed = start + active[-1] + 1
+    if w.on[closed - 1] > .1:    # hidden abruptly, not a pressure ramp
+        return None
+    # Short clusters at first, then a few separate drops. Follow the
+    # moving nozzle up to each release, and retain its velocity.
+    tau = closed / w.fps + np.array([0., .013, .029, .054, .069, .121, .137, .210, .329, .474])
+    age = t - tau
+    i = np.flatnonzero((age >= 0) & (age < .39))
+    if not len(i):
+        return None
+    row = w.at(tau[i]).astype(int)
+    a = age[i, None]
+    v = w.v[row] + w.R[row, :, 2] * (.21 - .014 * i[:, None])
+    v[:, 2] -= .16
+    p = w.p[row] + w.R[row, :, 2] * .012 + v * a
+    p[:, 2] -= .42 * s.opening + .5 * G * age[i] ** 2
+    v[:, 2] -= G * age[i]
+    live = p[:, 2] > ground(p[:, 0], p[:, 1]) + .005
+    i = i[live]
+    r = np.clip(.115 * s.opening, .0015, .0045)
+    size = np.tile([r, .0025, .006], (len(i), 1))
+    tone = np.tile([0., .024, .5], (len(i), 1))
+    return p[live].astype(F), v[live].astype(F), size.astype(F), tone.astype(F), (-1 - i).astype(np.int32)
 
 
 def _sent(paths, rate, t, last, salt: int):
@@ -839,6 +875,13 @@ def _body(paths, hits, ground, t, rate):
             long = np.minimum(long, .014 + .45 * gone)
             fog *= .18
         if soft:                                                 # (mist is fog with a few drops in it)
+            if s.kind == "MIST" and not paths.way.still:
+                # A starting cloud has little older water to overlap. Share
+                # its opacity between five times as many young groups, then
+                # fade to the ordinary density as the cloud fills in.
+                prev = paths.way.open(tau - k.start)
+                thin = (1 - _smooth(age, .32, .61)) * (1 - _smooth(prev, .35, 1.))
+                fog += thin * (np.where(U[:, 0] < .80, .26 * there, 0.) - fog)
             there = there * 0.12
             fog = fog * (1 + 1.2 * np.exp(-gone / 1.5))           # (thick where it comes out)
     there = there * (1 - _smooth(age, 0.86 * paths.last, paths.last))

@@ -236,3 +236,19 @@ def test_a_dribble_never_swells_wider_than_the_full_stream():
     radii = np.linalg.norm(rings - rings.mean(axis=1, keepdims=True), axis=2)
     assert radii[0].mean() < .35 * s.opening
     assert radii[:12].max() < .5 * s.opening
+
+
+def test_last_drops_fall_from_the_lip_under_gravity():
+    s = J.preset("MONITOR")
+    on = J.levels(s.kind, True, [(0., False)], 101, 25.)
+    p = J.Paths(s, J.Way(np.repeat(still(s, 0, 4.).M, len(on), axis=0), on=on))
+    p.need(0, 100)
+    h = J.on_plane(p, 0.)
+    ground = J.Ground(0, 0, 1, np.zeros((1, 1)), 0.)
+    def drips(t):
+        pic = J.picture(p, h, ground, t)
+        near = (np.abs(pic.P[:, 0]) < .10) & (pic.P[:, 2] < 3.98) & (pic.P[:, 2] > 3.45)
+        return dict(zip(pic.key[near], pic.V[near, 2]))
+    a, b = drips(2.2), drips(2.24)
+    assert any(abs(b[i] - a[i] + J.G * .04) < .001 for i in a.keys() & b.keys())
+    assert not drips(2.9)
