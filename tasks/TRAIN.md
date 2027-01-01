@@ -10,14 +10,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.755 · train/0.2.755 · 50f79221d597cbf9752c5bb664bc2eecd75cb57f · tasks 1036e · started 1 Jan 14:42
-task 1036e · task/1036e-close-up-and-wear · 61afa3eba2073c82044ef6c68313edca762f55f9 · run 53144080862 · queued 1 Jan 14:40
-
 ## Left the train
 
-- 31 Dec 04:50 task 1018c waits for the next train: a conflict with task(s) 1018b in tests/data/compat/fields.json, which are not on main yet
 - 31 Dec 05:09 train 0.2.743 landed on main: tasks 1018b, 0781, 1023d, 1023e (19e4ea2)
 - 31 Dec 05:11 task 1018c sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 31 Dec 05:11 task 1013f sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
@@ -47,3 +41,4 @@ task 1036e · task/1036e-close-up-and-wear · 61afa3eba2073c82044ef6c68313edca76
 - 1 Jan 04:15 train 0.2.753 landed on main: tasks 1020k, 1036c (7a114ee)
 - 1 Jan 04:48 train no version landed on main: tasks 1032 (83ac0ca)
 - 1 Jan 14:16 train 0.2.754 landed on main: tasks 1038a (0dfac94)
+- 1 Jan 14:58 train 0.2.755 landed on main: tasks 1036e (2a9496d)
