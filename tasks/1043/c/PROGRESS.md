@@ -1,5 +1,8 @@
 # 1043c · Tunnels and underpasses
 
+23:31 UTC · The green signs give the distance to the next way out in both directions. The new views also show the ceiling duct and its building. Next I’ll check country defaults.
+![Distances](../../1043_page/c/wayout.jpg) ![Ceiling duct](../../1043_page/c/duct.jpg)
+
 23:28 UTC · A mapped cycle tunnel without street entrances now gets ramps. Its estimated depth is named in the notes. Next I’ll finish the paired views and the cost check.
 
 23:26 UTC · The [edge measurements](EDGES.md) cover all 33 sections. On the steep test bank the longest wall-top segment fell from 1.45 m to 0.29 m. Next I’ll compare the cost of the same square kilometre.
