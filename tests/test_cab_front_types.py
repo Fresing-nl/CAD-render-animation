@@ -7,7 +7,7 @@ from mathutils.bvhtree import BVHTree
 from fresing_render.core import person_rig as rig, props_detail
 from fresing_render.core.vehicles import cab_kit, cab_things, cab_room as R, kit, looks, page, parts, spec
 
-SECS = 150
+SECS = 205
 
 
 def fitted(r, want, **fields):

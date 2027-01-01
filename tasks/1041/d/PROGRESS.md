@@ -1,5 +1,7 @@
 # 1041d · One truck
 
+23:12 UTC · 1017r CAN START. The four cab parts are together. A sheet, pillow and blanket can be chosen separately and follow the moving deck. Next are the suspension corrections and joint checks.
+
 23:10 UTC · The seat bolts now meet the frame sleeves. The selected cloth wraps around the seat back. Next are the bunks and storage.
 
 23:08 UTC · The frame, cooler and hatch are together. The wiper drive survived both a fresh build and a reload. All 17 front and reload checks passed. Next are seats and controls.

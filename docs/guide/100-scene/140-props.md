@@ -197,7 +197,15 @@ taken by a centre console. Choose **Open aisle** first.
 
 Under **Cab**, **Steering wheel** moves the driver's place to the other side. The accelerator stays to the right of the brake.
 The gauges and second screen show example readings. Try the dipped beam and the position lamps at night.
-In a sleeper, choose the curtains, beds, drawer and cooler. The roof height determines whether there is an upper bed.
+In **Roof lining**, **Curtains and blinds**, **Table** and **Cold storage**, pick a shape and then its material.
+The passenger table follows the steering side. **Standard** leaves the usual fittings in place.
+
+In a wide sleeper try **Lower bunk** → **Waisted mattress**. Its middle reaches into the aisle between the seats.
+On a custom lower or upper bunk choose **Sheet**, **Blanket** and **Pillow** separately. Choose **None** to leave an item off.
+For **Pull-out centre**, slide the extension out before folding the insert down. Fold it back before closing.
+A fridge drawer lifts the bed to clear the engine cover. The **Dinette with pedestal** replaces the lower bed and storage.
+To change back, set **Table** to **Standard**. The reason beside a grey choice tells you which part to change or which cab has room.
+A personal item needs a free mounting place. Move loose bedding before replacing a bunk.
 Look behind the service hatch for the pipes and wiring, inside the doors for the window lifts and under the steps for their brackets.
 In **Full detail**, follow the seat fixings down to the crossmembers and the step brackets back to the chassis rails.
 On a tilting cab, watch the rear locks release and the cylinder extend in two stages. The springs stay under the pivot.
