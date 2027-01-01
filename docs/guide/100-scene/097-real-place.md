@@ -138,24 +138,25 @@ that would hang too low over what passes under it is refused.
 **Kinds of fences, walls and hedges.** The list **Kind** (**Edge** for a garden) has three parts:
 
 - **Fences**: boards upright or lying, woven panels, pickets, ranch and split rails, post and wire, sheep mesh, welded mesh, chain
-  link, round bars, palisade, iron bars on a low wall, bamboo, reed, corrugated sheet, site fence, snow fence and a wooden crash barrier.
+  link, round bars, palisade, iron bars on a low wall, bamboo, reed, corrugated sheet, site fence, snow fence and a wooden crash barrier. Try an arched line of boards, a trellis or a cottage gate.
 - **Walls**: brick in three bonds, dry stone, rubble in mortar, rendered, concrete panels, cast concrete, gabions, blocks, sleepers
   and a **retaining wall**: the ground on its left rises to its top.
 - **Hedges** include privet, box, beech, hornbeam, conifer, laurel, hawthorn, flowering and mixed country hedges and ivy on wire.
+  You can also plant holly, yew, blackthorn, hazel, lilac, dog rose and firethorn.
 
 **To change the planks**, choose **Close boards, upright** or **Boards, lying**. Under **Start with**, choose a stock size
 or keep **Own sizes**. Set **Height** (0.4 to 2.4 m), **Plank width** (70 to 200 mm) and **Plank thickness** (12 to 28 mm).
 Use **Gap** (0 to 60 mm) for one face or both sides. **Overlapping** covers each joint instead. Choose wood, concrete
-or steel for **Posts**. The gate uses the same planks. Raise **Age** to see grey boards, repairs and a damaged foot.
+or steel for **Posts**. On upright boards **Board top** also cuts the gate. Try pointed, rounded, slanted or dog-eared heads, or lattice. Raise **Age** to see grey boards, repairs and a damaged foot.
 
 For brick, rendered, cast concrete, dry stone and gabion walls, **Overall width** sets the thickness.
 Leave it at zero for the usual thickness or enter at least 0.1 m.
 
 **To let a hedge grow**, set **Height** (0.4 to 3.5 m) and **Overall width** (zero takes its usual width).
-Try **Last cut** on **Last year** or **Grown out**. **Gaps and dead wood** reveals the posts and wires inside.
+Try **Last cut** on **Last year** or **Grown out**. Try **Square**, **Round**, **High** or **Wild** to change the outline. **Gaps and dead wood** reveals the posts and wires inside.
 With **Season** on **Scene month**, change **Date** under **Background & surroundings** → **Real sun for this place**.
 November through March show brown leaves on beech and hornbeam, bare branches on privet, hawthorn and flowering hedges,
-and green on box, conifer and laurel. **Summer** or **Winter** keeps that hedge in one season. Distant hedges are simpler.
+and green on box, conifer, laurel, yew, holly, ivy and firethorn. Look for blackthorn blossom in April and dog rose in June and July. **Summer** or **Winter** keeps that hedge in one season. Distant hedges are simpler.
 
 Where the map leaves a choice, the country, type of neighbourhood, house age and position help choose a boundary.
 Neighbours can share one fence. Making the same place again keeps the same variations. These heights are estimates

@@ -307,3 +307,22 @@ def test_recesses_are_open_through_the_paving():
     p = pieces(fc.build(lot(surface="gravel"), country="US", detail="near"))
     for lining, grate in [("lot/wall", "lot/cellar"), ("lot/garage", "lot/garage/drain")]:
         assert (region(p[lining]["rings"]) ^ region(p[grate]["rings"])).area() < 1e-6
+
+
+def test_local_frontages_respect_space_map_and_user():
+    assert len(fc.FRONTAGES) == 12
+    for country, (finish, width, fittings) in fc.FRONTAGES.items():
+        plan = fc.build(lot(), country=country)
+        assert not plan["left_out"]
+        by_id = pieces(plan)
+        assert by_id["lot/garage"]["surface"] == finish
+        assert by_id["lot/garage"]["width"] == (5.6 if country == "US" else width)
+        assert "lot/letterbox" in by_id
+        for p in plan["pieces"]:
+            if p["kind"] in fittings.split() and p["kind"] != "carport":
+                assert (region(p["rings"]) ^ region(by_id["lot/garage"]["rings"])).area() < 1e-6
+        edits = {"lot/letterbox": {"delete": True}, "lot/garage": {"surface": "asphalt"}}
+        edited = pieces(fc.build(lot(surface="gravel"), country=country, edits=edits))
+        assert "lot/letterbox" not in edited and edited["lot/garage"]["surface"] == "asphalt"
+    assert "lot/carport" in pieces(fc.build(lot(), country="DK"))
+    assert "lot/garden" not in pieces(fc.build(lot(), country="JP"))

@@ -28,6 +28,7 @@ FINISH = {
     "grass": ("768244", 0.91, 0.03),
     "slabs": ("afa99b", 0.82, 0.02),
     "printed": ("b69279", 0.82, 0.016),
+    "grass_stones": ("91917d", .87, .018),
     "strips": ("aaa596", 0.82, 0.014),
     "gravel": ("a59886", 0.9, 0.038),
     "concrete": ("aca99e", 0.8, 0.02),
@@ -47,13 +48,29 @@ _PAVING = {
     "concrete_blocks": "clinker",
     "concrete:plates": "slabs",
     "concrete_flags": "slabs",
-    "grass_paver": "slabs",
+    "grass_paver": "grass_stones", "grass_pavers": "grass_stones",
     "tactile_tile": "slabs",
     "fine_gravel": "gravel",
     "unpaved": "gravel",
     "compacted": "gravel",
     "concrete:lanes": "strips",
     "paved": "asphalt",
+}
+# Finish, clear width and the order in which a small plot spends its space.
+# Scenery estimates. The road and building already own their thresholds.
+FRONTAGES = {
+    "NL": ("clinker", 2.9, "letterbox bike bins garden"),
+    "BE": ("grass_stones", 3.1, "letterbox gate lamp garden"),
+    "DE": ("grass_stones", 3., "letterbox bins carport bike"),
+    "DK": ("strips", 3., "letterbox carport bike garden bins"),
+    "NO": ("gravel", 3.4, "letterbox lamp carport bins"),
+    "GB": ("gravel", 2.8, "letterbox gate garden bins"),
+    "FR": ("gravel", 3.2, "letterbox gate lamp garden"),
+    "IT": ("slabs", 3., "letterbox gate lamp"),
+    "ES": ("slabs", 3.25, "letterbox lamp gate garden"),
+    "PL": ("clinker", 3.2, "letterbox gate bins bike"),
+    "US": ("asphalt", 3.5, "letterbox lamp garden"),
+    "JP": ("concrete", 2.7, "letterbox carport bike lamp"),
 }
 _YARDS = {
     "hall": "apron",
@@ -66,6 +83,7 @@ _YARDS = {
     "farm": "farmyard",
 }
 _KINDS = {
+    "apartments": "flats",
     "warehouse": "hall",
     "industrial": "hall",
     "retail": "shop",
@@ -171,7 +189,10 @@ class _Site:
         self.kind = "hall" if row.get("docks") and name not in _YARDS else _KINDS.get(name, name)
         self.paving = _surface(self.local["paving"])
         self.specified = row.get("surface") or tags.get("surface")
-        self.material = self.specified or ("gravel" if self.kind == "farm" else self.paving)
+        code = str(country).upper()
+        self.regional = FRONTAGES.get("GB" if code == "UK" else code)
+        finish, self.drive_width, _ = self.regional or (self.paving, 2.9, "")
+        self.material = self.specified or ("gravel" if self.kind == "farm" else finish)
         self.layout = row.get("layout") or self.choose()
         self.door = self.point(row["door"]) if row.get("door") is not None else self.facing()
         self.paved = Region()
@@ -216,7 +237,7 @@ class _Site:
         return garden._mid(*min(edges, key=lambda e: garden._mid(*e)[1] - 0.1 * math.dist(*e)))
 
     def choose(self):
-        if self.row.get("shared"):
+        if self.row.get("shared") or self.kind == "flats":
             return "shared"
         if self.kind == "villa" and self.front >= 12 and self.length >= 20:
             return "u"
@@ -248,13 +269,23 @@ class _Site:
             raise ValueError("Duplicate piece id")
         if not line and "move" in edit:
             shape = shape.translate(self.delta(edit["move"]))
-            fixture = kind in ("island", "bins", "pump", "bike", "bay", "court", "cellar", "downpipe")
+            outdoor = name in ("gate", "letterbox", "lamp", "carport", "garden") or (
+                name in ("bins", "bike") and self.kind not in _YARDS)
+            # A displaced canopy must still straddle the full driveway.
+            if kind == "carport":
+                a, b, c, d = shape.bounds()
+                opening = _rect((a+c)/2, (b+d)/2, c-a-.57, d-b)
+                if not garden._contains(self.paved, opening):
+                    self.omit(name, "Keep the roof over the drive")
+                    return
+            fixture = outdoor or kind in ("island", "bins", "pump", "bike", "bay", "court", "cellar", "downpipe")
             if (
                 not garden._contains(self.space, shape)
                 or (shape ^ self.fittings).area() > 1e-6
-                or (fixture and (shape ^ self.keep).area() > 1e-6)
+                or (fixture and kind != "carport" and (shape ^ self.keep).area() > 1e-6)
+                or (outdoor and kind != "carport" and (shape ^ self.paved).area() > 1e-6)
                 or (base and (shape ^ self.paved).area() > 1e-6)
-                or (not base and kind not in ("wing", "drain") and not garden._contains(self.paved, shape))
+                or (not base and not outdoor and kind not in ("wing", "drain") and not garden._contains(self.paved, shape))
             ):
                 self.omit(name, "Edit outside free ground")
                 return
@@ -443,7 +474,7 @@ class _Site:
                     )
         layout = self.layout
         if not known_drives and layout != "walk" and not self.steep:
-            w = {"double": 5.6, "farm": 5.0, "shared": 3.6}.get(layout, 2.9)
+            w = {"double": 5.6, "farm": 5.0, "shared": 3.6}.get(layout, self.drive_width)
             x = (self.x0 + self.x1) / 2
             if layout == "u":
                 r = min(self.front * 0.38, (self.length - 3.4) / 4)
@@ -457,13 +488,14 @@ class _Site:
                 if r < 4 or not self.route("loop", "drive", line, w, self.material, quiet=True):
                     self.omit("loop", "No room for both bends")
             elif layout == "side":
-                x = self.x0 - 1.7 if self.x0 - self.left > self.right - self.x1 else self.x1 + 1.7
+                offset = max(1.7, w / 2 + .2)
+                x = self.x0 - offset if self.x0 - self.left > self.right - self.x1 else self.x1 + offset
                 self.approach("side", (x, self.back), w)
             elif "garage" not in row:
                 x = self.x1 - w / 2 if self.door[0] < (self.x0 + self.x1) / 2 else self.x0 + w / 2
                 self.approach("drive", (x, self.front), w)
         if "garage" in row and "garage" not in suppressed:
-            self.approach("garage", self.point(row["garage"]), {"double": 5.6, "shared": 3.6}.get(layout, 2.9))
+            self.approach("garage", self.point(row["garage"]), {"double": 5.6, "shared": 3.6}.get(layout, self.drive_width))
         for i, p in enumerate(row.get("shared", ())):
             name = "shared/" + str(row["shared_ids"][i] if "shared_ids" in row else i)
             x, y = self.point(p)
@@ -490,6 +522,8 @@ class _Site:
             x = self.door[0]
             lo, hi = x - 6, x + 6
         start = max(1.0, y - 10) if self.kind == "church" else 0.45
+        if self.kind == "farm":
+            start = min(4., .36 * y)
         if self.kind == "shop":
             start = self.back
             y = self.end - 0.6
@@ -599,8 +633,53 @@ class _Site:
                         name + "/guide/" + str(i), "stripe", _rect(x + i * 1.6, y - 6, 0.11, 10) ^ shape, "paint"
                     )
         self.wall()
+        if self.regional and self.kind in ("house", "detached", "villa", "flats", "terrace", "residential", "yes", "farm"):
+            self.frontage()
         if self.kind in _YARDS:
             self.equipment()
+
+    def frontage(self):
+        drive = next((route for route in self.routes if route[1] == "drive"), None)
+        if not drive or self.front < 2:
+            return
+        _, _, line, width, _, path, _ = drive
+        x = line[0][0]
+        options = self.regional[2].split()
+        if self.kind == "flats":
+            options = ["letterbox", "bike", "bins", "lamp"]
+        elif self.kind == "farm":
+            options = ["gate", "letterbox", "lamp"]
+        for item in options:
+            if self.edit(item).get("delete"):
+                continue
+            if item == "carport":
+                # Four legs straddle a straight drive. There must be a clear
+                # paved rectangle under the entire roof between the posts.
+                if len(line) != 2 or abs(x-line[1][0]) > .01 or min(self.front, line[1][1]) < 6.7:
+                    continue
+                y = min(self.front, line[1][1]) - 3.7
+                shape = _rect(x, y, width+.56, 5.2)
+                if not garden._contains(path, _rect(x, y, width-.02, 5.2)):
+                    continue
+                if not garden._contains(self.space, shape) or ((shape - path) ^ (self.keep+self.fittings+self.paved)).area() > 1e-6:
+                    continue
+                self.add(item, item, shape, "steel")
+                continue
+            w, d, y = {"letterbox": (.44, .36, .86), "lamp": (.22, .22, 1.74),
+                       "gate": (.25, 2.4, 1.77), "bins": (1.55, 1., self.front-1.3),
+                       "bike": (2.65, 1.35, self.front-1.5), "garden": (2.7, 1.3, 1.16)}[item]
+            sides = (1, -1) if self.door[0] <= x else (-1, 1)
+            for margin in ((.09,) if item == "gate" else (.46, 1.3, 2.5, 4.1)):
+                for side in sides:
+                    shape = _rect(x+side*(width/2+w/2+margin), y, w, d)
+                    if item == "gate":
+                        shape += _rect(x-side*(width/2+w/2+margin), y, w, d)
+                    if garden._contains(self.space, shape) and (shape ^ (self.keep+self.paved+self.fittings)).area() < 1e-7:
+                        self.add(item, item, shape, "bin" if item == "bins" else "steel")
+                        break
+                else:
+                    continue
+                break
 
     def wall(self):
         margin = (self.house.offset(0.36, circular_segments=12) ^ self.space) - self.paved
@@ -750,6 +829,15 @@ class _Mesh:
 
     def pave(self, shape, finish, rng):
         x, y, u, v = shape.bounds()
+        if finish == "grass_stones":
+            self.cap(shape, "grass_stones")
+            step = .2 if self.near else .6
+            if (u-x)*(v-y) <= 160 and self.site.detail != "far":
+                for j in range(math.floor(y/step), math.ceil(v/step)):
+                    for i in range(math.floor(x/step), math.ceil(u/step)):
+                        hole = _rect((i+.5)*step, (j+.5)*step, .63*step, .71*step)
+                        self.cap(hole ^ shape, "grass", .004)
+            return
         if finish == "strips":
             self.cap(shape, "grass")
             for centre in ((x + u) / 2 - 0.8, (x + u) / 2 + 0.8):
@@ -784,7 +872,15 @@ class _Mesh:
         else:
             self.cap(shape, finish if finish in FINISH else "concrete")
         if finish == "gravel" and self.site.detail != "far":
-            self.cap(shape - shape.offset(-0.006), "steel", 0.009, 0)
+            # A broken, grass-filled shoulder, always inside the fitted drive.
+            if self.near and v-y < 80:
+                for side, edge in ((1, x), (-1, u)):
+                    count = max(3, math.ceil((v-y)/.13))
+                    phase = rng.random()*math.tau
+                    rim = [(edge+side*(.038+.016*math.sin(4*j*(v-y)/count+phase)
+                                      +.009*math.sin(9*j*(v-y)/count+phase)), y+j*(v-y)/count)
+                           for j in range(count+1)]
+                    self.cap(garden._region([(edge, y), *rim, (edge, v)]) ^ shape, "grass", .002)
             if self.near:
                 for _ in range(min(3800, int(shape.area() * 130))):
                     sx, sy = rng.uniform(x, u), rng.uniform(y, v)
@@ -837,7 +933,54 @@ class _Mesh:
                 0.05,
                 mat,
             )
+            self.cap(shape ^ Region.circle(.095, 14).translate((x, b+.025)), "joint", .003)
             self.tube([(x, d - 0.06, 0.23), (x, d - 0.06, 0.265)], 0.056, "channel")
+        elif kind == "carport":
+            for i in (a+.105, c-.105):
+                for j in (b+.36, d-.36):
+                    slab(i, j, .18, .18, .1, "concrete", 0)
+                    slab(i, j, .12, .12, 2.32, mat, .1)
+                slab(i, y, .14, h, 2.42, "channel", 2.30)
+            for k in range(7):
+                slab(x, b+.1+k*(h-.2)/6, w, .074, 2.51, mat, 2.42)
+            slab(x, y, w, h, 2.55, "channel", 2.51)
+            for i in range(12):
+                slab(a+(i+.5)*w/12, y, .026, h, 2.57, mat, 2.55)
+        elif kind == "gate":
+            for i in (a+.125, c-.125):
+                slab(i, b+.13, .22, .22, 1.32, "granite", 0)
+                slab(i, b+.13, .25, .25, 1.37, "concrete", 1.32)
+                for z in (.24, 1.02):
+                    slab(i, y+.18, .06, h-.36, z+.04, "channel", z)
+                    slab(i, b+.256, .11, .047, z+.09, mat, z-.05)
+                for j in range(15):
+                    slab(i, b+.32+j*.142, .039, .035, 1.2, mat, .075)
+        elif kind in ("letterbox", "lamp"):
+            slab(x, y, .16, .16, .055, "concrete", 0)
+            if kind == "lamp":
+                self.tube([(x, y, 0), (x, y, 1.19)], .052, "channel")
+                slab(x, y, .136, .136, 1.34, "paint", 1.19)
+                slab(x, y, .17, .17, 1.38, mat, 1.34)
+            else:
+                slab(x, y, .081, .081, 1.02, mat, 0)
+                slab(x, y, .39, .29, 1.27, "channel", .91)
+                slab(x, y-.15, .29, .029, 1.19, mat, 1.14)
+                slab(x, y, .43, .34, 1.30, mat, 1.27)
+        elif kind == "garden":
+            self.cap(shape, "grass", .021, 0)
+            for j in range(7):
+                i = a+.22+j*.37
+                r = rng.uniform(.14, .21)
+                cy = y+rng.uniform(-.22, .22)
+                height = rng.uniform(.19, .42)
+                # Low rosettes with arched blades and light between their tips.
+                n = 21 if self.near else 5
+                for k in range(n):
+                    angle = k * 2.4
+                    u, v = r * math.cos(angle), r * math.sin(angle)
+                    z = height * rng.uniform(.48, 1.)
+                    self.face([(i, cy, .015), (i+.48*u+.25*v, cy+.48*v-.25*u, z*.8),
+                               (i+u, cy+v, z), (i+.48*u-.25*v, cy+.48*v+.25*u, z*.8)], "leaf")
         elif kind == "bike":
             for xx in (x - 0.94, x, x + 0.94):
                 pts = [(xx, y - 0.39, 0)]
@@ -876,6 +1019,9 @@ class _Mesh:
                         )
         elif kind in ("bay", "court"):
             self.cap(shape - shape.offset(-0.08), mat, 0.005)
+            if kind == "bay":
+                for i in (x-.72, x+.72):
+                    slab(i, b+.68, .51, .15, .095, "concrete", .005)
             if kind == "court":
                 slab(x, y, w - 0.16, 0.08, 0.005, mat)
                 ring = Region.circle(1.45, 48) - Region.circle(1.37, 48)
@@ -901,6 +1047,9 @@ class _Mesh:
                 self.cap(block, mat, lambda i, j: 0.002 + (0.009 if style == "rolled" else 0.005) * (j - b) / h, 0)
         elif kind == "gutter":
             self.cap(shape, mat, 0.002)
+            if self.near:
+                for k in range(1, math.ceil(w/.6)):
+                    slab(a+.6*k, y, .006, h, .003, "joint")
             slab(x, y, w, 0.028, 0.003, "channel")
         elif kind == "stripe":
             self.cap(shape, mat, 0.004)

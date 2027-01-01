@@ -1,5 +1,8 @@
 # 1043h · Fences, hedges, yards, quays, fields and drives
 
+23:23 UTC · Twelve street fronts passed the drive checks. Denmark gets two wheel strips, a bike place and a roof where they fit. Next come the costs and a second look at the pictures.
+![Danish drive](../../1043_page/h/driveDK.jpg)
+
 23:20 UTC · All 570 large plans passed the placement checks. The menus now offer 40 yards, 25 quays and 30 fields. Next come the street approaches.
 ![Tank yard](../../1043_page/h/plot01.jpg)
 

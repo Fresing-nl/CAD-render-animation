@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import time
+import math
 
 import bpy
 
@@ -24,7 +25,7 @@ def finish(scene, key, light="noon", width=840):
     world.apply(scene, s)
     r = scene.render
     r.engine = "CYCLES"
-    scene.cycles.samples = 5
+    scene.cycles.samples = 3 if key.startswith("plot") else 5
     scene.cycles.max_bounces = 3
     scene.cycles.use_denoising = True
     r.resolution_x, r.resolution_y, r.resolution_percentage = width, int(width*.64), 100
@@ -58,14 +59,91 @@ def boundary(key):
                           gates=((2., 1.16, "swing", .21),) if j == 1 else (), age=.42, id=str(j))
             pic.put(scene, t, b, BK.CLOSE)
         pic.camera(scene, (-3., -3.4, 1.58), (-.45, 0, 1.03), 30)
-    for i, k in enumerate(("conifer", "conifer", "laurel")):
+    if not hedge:
+        # A garden path through the opening, clear of the moving gate.
+        for j in range(12):
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(0, (j-5)*.49, .005))
+            slab = bpy.context.object
+            slab.dimensions = (.97, .48, .027)
+            pic.plain("Path", (.24, .20, .16))
+    for i, k in enumerate(() if hedge else ("conifer", "conifer", "laurel")):
         pic.put(scene, t, X.Barrier(points=((i*10-15, 7), (i*10-5, 7)), style=k, height=1.86,
                                      id=f"background{i}"), BK.NORMAL)
-    pic.ground(scene, t, (-20, -8, 20, 40), 22000)
+    pic.ground(scene, t, (-8, -5, 9, 6), 17000,
+               bare=None if hedge else lambda x, y: (abs(x) < .48) & (abs(y) < 2.45))
     finish(scene, key, "grey" if "winter" in key else "morning" if hedge else "noon")
+
+
+TRADES = ("yard_tanks", "field_solar", "quay_cars", "yard_lumber", "field_hay",
+          "quay_grain", "field_training", "yard_cable", "field_camp", "yard_containers")
+
+
+def trade(key):
+    kind, use = TRADES[int(key[-2:])-1].split("_")
+    number = 5
+    from mathutils import Vector
+
+    from fresing_render.blender import cameras, maker_area, ops_maker_area as OA
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    bpy.ops.fresing.import_step(filepath=str(ROOT / "tests/data/test_crane_a.step"), quality="draft")
+    size = "M"
+    OA.forget()
+    OA.FORM.update(kind=kind, size=size, fixed={"use_" + kind: use, "busy": 0, "ship": True, "parking": False})
+    OA.generate(scene, number)
+    at = Vector(maker_area.record(scene)["at"])
+    plan = maker_area.planned(scene, kind, size, number, OA.fixed())[0].data
+    points = plan["outline"]
+    xs, ys = zip(*points)
+    width = max(xs) - min(xs)
+    to = Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2 + (10 if kind == "quay" else 0), 1))
+    side = 1 if kind == "quay" else -1
+    a = math.radians(72 * side)
+    far = max(89, width * 1.14)
+    eye = at + to + Vector((far * math.cos(a), far * math.sin(a), far * .86))
+    cam = cameras.add_camera(scene, "HIGH", 36.0, "Tile")
+    cam.matrix_world = (at + Vector(to) - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = eye
+    cam.data.clip_end = 5000.0
+    scene.camera = cam
+    finish(scene, key, width=770)
+
+
+def frontage(key):
+    # Reuse the invented street and building only. The parcel is built here.
+    import runpy
+    from plots import plot
+    args = sys.argv
+    sys.argv = args[:1]
+    ctx = runpy.run_path(str(ROOT / "tasks/1035/f/render.py"))
+    sys.argv = args
+    fc = ctx["fc"]
+    country = key[-2:]
+    _, row = plot("House", country, garage=(14, 10), level=.12)
+    out = fc.build(row, country=country, detail="near")
+    assert not out["left_out"]
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    ctx["context"].__globals__.update(scene=scene, mats={}, grey=False)
+    for p in out["pieces"]:
+        m = p["mesh"]
+        ctx["mesh"](p["id"], m["verts"], m["faces"], m["materials"])
+    ctx["context"](row, out, fc._Site(row, country, 0, "near", {}, out))
+    if "30m" in key:
+        pic.camera(scene, (18, -10, 30), (11, 9, 0), 33)
+    elif "edge" in key:
+        pic.camera(scene, (12.52, -.65, 1.53), (12.62, 3.5, .15), 38)
+    else:
+        pic.camera(scene, (18, -4.6, 1.58), (12.4, 5, 1.1), 31)
+    finish(scene, key, "grey" if country == "GB" else "noon")
 
 
 if __name__ == "__main__":
     fresing_render.register()
     for name in sys.argv[1:]:
-        boundary(name)
+        if name.startswith(("drive", "old-drive", "edge", "30m")):
+            frontage(name)
+        elif name.startswith("plot"):
+            trade(name)
+        else:
+            boundary(name)
