@@ -1,5 +1,7 @@
 # 1036d – Platforms and ship manoeuvres
 
+1 Jan · 11:58 UTC · The road, legacy tyre and tow dialog checks passed. The first sweep now clears all four telehandlers. Checking the lift pins, rear axles and trailer next.
+
 19:04 UTC · All 1,650 machine tests passed. Both tasks are in. The report lists the window test limits. The lead checks the GitHub run before queuing.
 
 18:33 UTC · All 55 ship tests, five tour checks and 11 window checks passed. The PC check measured 4 cm to the quay. Local precheck passed. Finishing the machine tests.
