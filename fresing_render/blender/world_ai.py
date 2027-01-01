@@ -38,9 +38,9 @@ def _live(scene, book, ws=None):
                             ws or MW.get(scene) or W.Workshop(), date=book.date)
 
 
-def _refresh(book, pl):
+def _refresh(book, pl, names=None):
     """Update only fields represented by the tabs. Keep map facts, permanent names and references."""
-    rooms = {tuple(p.refs["rooms"]): p for p in book if p.kind == "building"}
+    rooms = {tuple(p.refs["rooms"]): p for p in book if p.kind == "building" and (names is None or p.name in names)}
     streets = {p.refs["stamp"]: p for p in book if p.kind == "street"}
     for i, q in enumerate(world_names._houses(pl, {})):
         p = rooms.pop(tuple(q.refs["rooms"]), None)
@@ -60,6 +60,8 @@ def _refresh(book, pl):
             p.refs["open"] = q.refs["open"]
     for p in rooms.values():
         del book.pieces[p.name]
+    if names is not None:
+        return book
     for q in world_names._streets(pl, None, {}, {}):
         p = streets.get(q.refs["stamp"])
         if p:
@@ -228,7 +230,9 @@ def prepare(scene, card):
         for r in rows:
             if r is None:
                 raise H.Refused("This row is no longer in the place.")
-            rec["before"] = r.was
+            rec["before"] = WE.value_words(r.field, r.was) if r.was is not None else "not set"
+            if r.by == "hand" or r.base and "map" in r.base:
+                card["doubt"] = "Check the existing value before replacing it"
             if r.field == "put":
                 pt = r.to["points"][0] if "points" in r.to else (r.to["x"], r.to["y"])
                 card["marks"].append((r.piece, *pt))
@@ -239,6 +243,7 @@ def prepare(scene, card):
                 rec["p"]["title"] = "Waits · " + rec["p"]["title"]
             elif not card["doubt"] and (r.sure != "sure" or r.field not in ("walls", "roof_look")):
                 card["doubt"] = "Check this choice before accepting it"
+    card["marks"] = list(dict.fromkeys(card["marks"]))
     card["title"] = card["records"][0]["p"]["title"]
     if card["doubt"]:
         card["notes"] = [card["doubt"]]
@@ -251,6 +256,10 @@ def open_file(scene, source):
     book, layer, notes = _read(scene, MP.made(scene))
     data = WE.read_file(source, book)
     run = H.Run(data.run.get("ask") or "Changes from a .frworld list", helper="app:workbench")
+    if notes:
+        raise H.Refused(notes[0][1] + ". Review your changes at Make the place first.")
+    if len(data.rows) > LIMITS.changes:
+        raise H.Refused(f"Open at most {LIMITS.changes} proposed changes at a time.")
     rows = layer.add(data.rows, run.id)
     laid = WE.lay(book, layer, unresolved=notes)
     cards = []
@@ -266,11 +275,23 @@ def open_file(scene, source):
     return cards, data.aside
 
 
+def _subset(full, ids):
+    """Rooms of complete detached buildings, sharing no corners with their neighbours."""
+    rooms = [replace(r) for r in full.rooms if r.id in ids]
+    inside = {n for r in rooms for n in r.nodes}
+    walls = [replace(w) for w in full.walls if w.a in inside]
+    keys = {w.id for w in walls}
+    return W.Workshop(rooms=rooms, walls=walls, nodes={n: full.nodes[n] for n in inside},
+                    openings=[o for o in full.openings if o.wall in keys], weather=full.weather)
+
+
 def _houses(scene, d, book, layer, names):
     """Reconstruct the affected houses from their original settings, including on take-back."""
-    ws = MW.copy(scene)
+    full = MW.get(scene)
     original = d["original"]
     ids = {rid for n in names for rid in book.pieces[n].refs["rooms"]}
+    ws = _subset(full, ids)
+    rooms, walls = ws.rooms, ws.walls
     nodes = set()
     for r in ws.rooms:
         if r.id in ids:
@@ -280,7 +301,7 @@ def _houses(scene, d, book, layer, names):
         if w.a in nodes:
             w.material = original["walls"][w.id]
     pl = _live(scene, book, ws)
-    base = _refresh(book, pl)
+    base = _refresh(book, pl, names)
     subset = WE.Layer([r for r in layer.rows if r.piece in names and r.field not in ("shop", "windows")])
     laid = WE.lay(base, subset)
     written = WE.write(laid, pl, plants=False)
@@ -288,8 +309,11 @@ def _houses(scene, d, book, layer, names):
     written.finish(PF.Ready(pl, pl.scatter))
     waits = {int(k): v for k, v in d["waits"].items() if int(k) not in laid.rows}
     waits.update(written.reasons)
-    d.update(waits=waits, book=_refresh(base, pl).to_text())
-    return ws, ids
+    d.update(waits=waits, book=_refresh(base, pl, names).to_text())
+    changes = {r.id: r for r in rooms}
+    sides = {w.id: w for w in walls}
+    return replace(full, rooms=[changes.get(r.id, r) for r in full.rooms],
+                   walls=[sides.get(w.id, w) for w in full.walls]), ids
 
 
 def _rebuild(scene, ws, ids):
@@ -301,26 +325,40 @@ def _rebuild(scene, ws, ids):
         MW.put(scene, ws)
         MW.build(scene)
         return
-    for rid in ids & {r.id for r in ws.rooms}:
-        names.update(W.changes(ws, detail=det, room=rid))
     if det != "simple":
+        for rid in ids & {r.id for r in ws.rooms}:
+            names.update(W.changes(ws, detail=det, room=rid))
         MW.rebuild(scene, ws, names)
         return
     # Shell houses have neither indoor machinery nor a floor wear map. Use the same
     # mesh and material writers as Make, without the indoor rebuild hooks.
     from . import maker_looks as ML
     have = MW.objects(scene)
-    current = set(W.part_names(ws, detail=det))
-    names = (names & current) | (current - have.keys())
-    built = W.parts(ws, detail=det, only=names)
+    former = set(W.part_names(_subset(MW.get(scene), ids), detail=det))
+    small = _subset(ws, ids)
+    built = W.parts(small, detail=det)
     MW.put(scene, ws)
-    for name in have.keys() - current:
+    for name in (have.keys() & former) - built.keys():
         MW._drop(scene, have[name])
     MW._put_parts(scene, built, have)
-    ctx = ML.WL.Context(ws)
+    ctx = ML.WL.Context(small)
     obs = MW.objects(scene)
     for name, part in built.items():
         ML.apply(obs[name], name, part, ctx, ws.weather if ws.weather in ML.AGE else "used")
+    return built.keys() if former == built.keys() else None
+
+
+def _restamp(scene, stamp, ws, parts):
+    """Only these rooms and faces were written. Never adopt unrelated edits as our own."""
+    new = PF.stamp(None, [], ws)
+    for k in ("rooms", "walls", "openings"):
+        stamp[k] = new[k]
+    for w in ws.walls:
+        if "wall " + w.id in parts:
+            stamp["wall_settings"]["wall " + w.id] = PF._crc(PF._plain(vars(w)))
+    obs = MW.objects(scene)
+    for name in parts:
+        stamp["pieces"][name][2] = place_changes._colour(obs[name])
 
 
 def _fit(scene, made, book, layer):
@@ -390,7 +428,7 @@ def _terrain(scene, t, sc):
             MS.write(scene, ly.id)
 
 
-def _apply(scene, made, book, layer, rows):
+def _apply(scene, made, book, layer, rows, preview):
     d = made["world"]
     names = {r.piece for r in rows}
     local = all(n in book.pieces and book.pieces[n].kind == "building" for n in names)
@@ -415,12 +453,19 @@ def _apply(scene, made, book, layer, rows):
                     ids.update(p.refs.get("rooms", ()))
         d.update(trial.data, id=d["id"])
         previous = MT.current(scene).to_data(), MS.live(scene)
+    if preview:
+        from . import world_ai_look
+        return world_ai_look.compare(scene, WE.Book.from_text(MP.made(scene)["world"]["book"]),
+                                     WE.Book.from_text(d["book"]), ws, ids, rd.place.terrain if previous else MT.current(scene),
+                                     rows, preview["marks"])
     d["layer"] = layer.to_data()
     try:
         if previous:
             _terrain(scene, rd.place.terrain, rd.scatter)
-        _rebuild(scene, ws, ids)
-        if ids or previous:
+        parts = _rebuild(scene, ws, ids)
+        if parts and not previous and all(k in made["stamp"]["pieces"] for k in parts):
+            _restamp(scene, made["stamp"], ws, parts)
+        elif ids or previous:
             made["stamp"] = MP._stamp(scene, fresh=True)
         scene[MP.MADE] = json.dumps(made)
     except Exception:
@@ -432,7 +477,7 @@ def _apply(scene, made, book, layer, rows):
         raise
 
 
-def _change(scene, card=None, back=None):
+def _change(scene, card=None, back=None, *, preview=False):
     if not available(scene) or MP.busy():
         raise P.No("Wait for a finished place.")
     made = MP.made(scene)
@@ -459,7 +504,9 @@ def _change(scene, card=None, back=None):
         state = laid.states[row.no]
         if not row.off and state.state != "laid":
             raise P.No(state.words or "The place has changed since this proposal.")
-    _apply(scene, made, book, layer, rows)
+    pair = _apply(scene, made, book, layer, rows, card if preview else None)
+    if preview:
+        return pair
     return made["world"]["waits"], rows
 
 
@@ -490,9 +537,22 @@ def accept(scene, card, by_itself):
 
 
 def take_back(scene, run):
-    from . import ops_panels, review_things, workspaces
-    if workspaces.locked(scene) or not review_things.may_write():
-        raise P.No("Unlock this project before taking back a run.")
+    from . import ops_panels
+    P._gates(scene, {"state": P.WAITING})
     _change(scene, back=run)
     ops_panels.undo_step("Take back a run on the place")
     P._redraw()
+
+
+def example(scene):
+    """The same path as an offline file. No AI, server or project permission needed to read the example."""
+    if not available(scene):
+        raise H.Refused("Make the place first.")
+    book = WE.Book.from_text(MP.made(scene)["world"]["book"])
+    house = min((p for p in book if p.kind == "building" and p.walls and p.sources.get("walls") != "map"),
+                key=lambda p: sum(x*x for x in p.at), default=None)
+    if not house:
+        raise H.Refused("This place has no house with an unknown wall finish.")
+    colour = "brick red" if house.values.get("walls") != "brick red" else "brick yellow"
+    row = WE.make_row(book, None, house.name, "walls", colour, "Example for one house")
+    return open_file(scene, WE.file_text(book, [row], {"ask": "Try one house"}).encode())

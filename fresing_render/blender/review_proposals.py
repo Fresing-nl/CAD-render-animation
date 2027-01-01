@@ -236,7 +236,7 @@ def _link(scene, rec: dict) -> dict:
         make = p["value"]["make"]
         s = scene.fresing
         if make in ("world_edits", "world_take_back"):
-            return R.link_to(scene, "function", F.FUNCTIONS["scene.real_place"])
+            return R.link_to(scene, "function", F.FUNCTIONS["scene.world_ai"])
         if make == "queue_job":
             return R.link_to(scene, "function", F.FUNCTIONS["queue.video" if p["value"]["kind"] == "ANIMATION"
                                                             else "queue.still"])
@@ -1184,6 +1184,8 @@ def model() -> dict | None:
     for rec in card["records"]:
         p = rec["p"]
         was = ""
+        if "world" in card:
+            was = "now " + rec["before"] if card["state"] == WAITING else rec["said"]
         if rec["op"] == "set" and p["field"] not in ("answer", "built"):
             was = "now " + words(p["field"], rec["before"]) if card["state"] == WAITING else rec["said"]
         lines.append({"text": plain_axis(p["title"]), "was": was})
@@ -1228,6 +1230,8 @@ def _on_undo(*_args) -> None:
     scene = bpy.context.scene
     if scene is None or not S["cards"]:
         return
+    from . import ui_world_ai
+    ui_world_ai.clear()
     done = set(str(scene.get(ACCEPTED, "")).split(","))
     for card in S["cards"].values():
         if card["state"] == SKIPPED or _answers(card) or (card["id"] in done) == (card["state"] == DONE):
@@ -1248,6 +1252,8 @@ def _on_save(*_args) -> None:
 
 @persistent
 def _on_load(*_args) -> None:
+    from . import ui_world_ai
+    ui_world_ai.clear()
     _clean()
 
 

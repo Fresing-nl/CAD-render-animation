@@ -7038,6 +7038,22 @@
    "code": "592023f6fd09031f"
   },
   {
+   "id": "maker.world_ai",
+   "title": "Improve the place: review one house and take the change back",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Make a village from its local map, open an example .frworld list as a card in Review, compare the pictures, accept the wall colour and take the whole run back. No AI link or network connection is used.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_world_ai",
+   "code": "f81816fa7141bc43"
+  },
+  {
    "id": "scene.beach_waves",
    "title": "Waves on a beach and the wet sand",
    "since": "0.2.709",
@@ -9355,6 +9371,7 @@
   "maker_water_line",
   "maker_without_model",
   "maker_workshop",
+  "maker_world_ai",
   "milling_air",
   "milling_chips",
   "milling_coolant",
@@ -10076,7 +10093,8 @@
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
-   "scene.vehicles_train"
+   "scene.vehicles_train",
+   "maker.world_ai"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -10768,7 +10786,8 @@
     "scene.vehicles_own",
     "scene.vehicles_row",
     "scene.vehicles_full",
-    "scene.vehicles_train"
+    "scene.vehicles_train",
+    "maker.world_ai"
    ],
    "heavy": [
     "heavy.scene",
@@ -10892,6 +10911,7 @@
     "tour.car_parks",
     "tour.real_place_pieces",
     "tour.rail_tracks",
+    "tour.world_ai",
     "tour.rail_works",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
@@ -11674,7 +11694,8 @@
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
-   "scene.vehicles_train"
+   "scene.vehicles_train",
+   "maker.world_ai"
   ]
  }
 }

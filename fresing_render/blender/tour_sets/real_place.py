@@ -14,6 +14,7 @@ def build_real_place(b: Build):
     ops_real_place.set_up_test(b.scene, far=True)
     b.scene.camera = ops_real_place.test_camera(b.scene, "Tour real place")
     _shot(b, "@real_place")
+    _shot(b, "@world_ai")
     b.scene.camera = ops_real_place.far_camera(b.scene, "Tour far land")
     _shot(b, "@real_place_far")
     ops_extras.test_camera(b.scene, "Tour gardens")
@@ -61,3 +62,19 @@ stop("real_place_pieces", LOOK, "real_place", "Gardens and fences of the houses"
      "away, Ctrl+Z brings it back.",
      where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Bridges, quays, fences, gardens)", since="0.2.750",
      check=_check_pieces, models=ALL, order=296.97)
+
+
+def _check_world(scene):
+    from .. import world_ai
+    if not world_ai.available(scene):
+        raise RuntimeError("The houses have no names for the cards")
+    return "The village is ready for Try one house"
+
+
+stop("world_ai", LOOK, "real_place", "Improve a house on the map",
+     "On the Real place page under Improve the place press Try one house. A number appears on a house in the village. "
+     "Move the mouse over it to find its card in Review > Proposed. Click Before and after to see the two wall colours. "
+     "Accept the change and go back to Improve the place. Take back this run brings the old walls back. "
+     "This example works without an AI app or a network connection.",
+     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Improve the place)", since="next",
+     check=_check_world, models=ALL, order=296.98)

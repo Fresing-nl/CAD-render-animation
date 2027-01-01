@@ -370,7 +370,10 @@ class Project(Bound):
         """A small PNG of the 3D view, a camera's view, or the built film at a moment. The view, the active camera
         and the frame shown are put back."""
         from . import ops_setup
+        from . import world_ai
         sc = self.scene
+        if world_ai.available(sc) and sc.fresing.world_hide_model:
+            raise H.Refused("Hide my model is on. Use world_look for the made place.")
         win, area, region = (None, None, None) if bpy.app.background else ops_setup.main_view()
         if area is None:
             raise H.Refused("There is no 3D view to take a picture of.")

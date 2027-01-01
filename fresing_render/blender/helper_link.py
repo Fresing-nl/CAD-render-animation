@@ -103,6 +103,7 @@ class Link(core.App):
     """The open project, as the door asks for it."""
 
     def __init__(self):
+        self.hidden = False
         self.sessions: dict = {}                              # connection -> {"ses", "there", "t"}
         self.seen: tuple | None = None                        # the project and its level at the last round (``tidy``)
         self.last: dict = {}                                  # an AI app's name -> the project it was answered about
@@ -238,6 +239,11 @@ class Link(core.App):
         now = (self.project(), H.AI_LEVELS.index(ai_level.of_project()))
         was, self.seen = self.seen, now
         less = was is not None and (now[0] != was[0] or now[1] < was[1])
+        from . import world_ai
+        scene = _scene()
+        hidden = bool(scene and scene.fresing.world_hide_model and world_ai.available(scene))
+        less = less or (was is not None and hidden and not self.hidden)
+        self.hidden = hidden
         old = time.monotonic() - NEW_RUN_S
         for who in [w for w, k in self.sessions.items() if less or k["t"] < old]:
             del self.sessions[who]

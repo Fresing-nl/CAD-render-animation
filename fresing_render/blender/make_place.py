@@ -35,7 +35,7 @@ from . import place_changes
 BUILDER = "FR place being made"
 BUILDER_TAG = "fr_place_making"
 PART = "fr_real_part"                 # on the ground's, plants' and buildings' collections of a place: whose data they are
-MADE = "fr_real_made"                 # on the scene: {"square", "country", "region", "stamp", "notes", "credit"}
+MADE = "fr_real_made"                 # on the scene: {"square", "country", "region", "stamp", "notes", "credit", "world"}
 STEP_S = 0.05                         # a step of the putting down stops after this long
 TICK = 0.02
 WORK, PUT = 0.55, 0.45                # their shares of the bar
@@ -197,9 +197,9 @@ def start(scene, make, square=None, country=None, region=None, on_done=None, cre
     return j
 
 
-def make_now(scene, make, square=None, country=None, region=None, credit=(), *, far=None, photo=None) -> dict:
+def make_now(scene, make, square=None, country=None, region=None, credit=(), *, far=None, photo=None, approved=None) -> dict:
     """The same in one go; returns the job's result. ``PlaceRefused`` in words when it could not."""
-    j = start(scene, make, square, country, region, None, credit, far=far, photo=photo)
+    j = start(scene, make, square, country, region, None, credit, far=far, photo=photo, approved=approved)
     j._thread.join()
     while j.running:
         step(j)

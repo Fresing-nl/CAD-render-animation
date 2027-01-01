@@ -92,8 +92,7 @@ def _houses(ws, book):
     return tags
 
 
-def _geometry(scene, book, model, preview):
-    t = maker_terrain.current(scene)
+def _geometry(scene, book, model, preview, t):
     g = Geometry()
     g.ground(t)
     tags = _houses(maker_workshop.get(scene), book)
@@ -105,13 +104,17 @@ def _geometry(scene, book, model, preview):
             g.mesh(ob, tag)
     if preview:
         for draw in preview.values():
-            draw(g, tags)
-    streets = {p.refs["stamp"]: p.name for p in book if p.kind == "street"}
+            if draw:
+                draw(g, tags)
+    streets = {p.refs["stamp"]: p for p in book if p.kind == "street"}
+    surfaces = {"concrete": (164, 161, 154), "gravel": (148, 135, 120), "sand": (210, 190, 149)}
     for ob in maker_roads.ribbons(scene):
-        g.mesh(ob, (streets.get(ob[maker_roads.TAG], ""), ""), (85, 86, 91))
+        p = streets.get(ob[maker_roads.TAG])
+        surface = p.values.get("surface") if p else None
+        g.mesh(ob, (p.name if p else "", ""), surfaces.get(surface, (85, 86, 91)))
     for ob in maker_water.objects(scene).values():
         g.mesh(ob, colour=(61, 133, 160))
-    extras = {st.id: st for st in maker_extras.pieces(scene)}
+    extras = {st.id: st for st in t.stamps}
     for ob in maker_extras.objects(scene):
         st = extras.get(ob[maker_extras.TAG])
         if hasattr(st, "edges") and hasattr(st, "height"):
@@ -132,11 +135,11 @@ def _geometry(scene, book, model, preview):
     return g
 
 
-def picture(scene, book, x, y, height, direction, angle, width, view="street", *, preview=None):
+def picture(scene, book, x, y, height, direction, angle, width, view="street", *, preview=None, terrain=None):
     """Metres above the ground. Above looks straight down, fronts is orthographic."""
-    t = maker_terrain.current(scene)
+    t = terrain or maker_terrain.current(scene)
     model = not scene.fresing.world_hide_model and preview is None
-    g = _geometry(scene, book, model, preview)
+    g = _geometry(scene, book, model, preview, t)
     tree = BVHTree.FromPolygons(g.vertices, g.faces, all_triangles=True)
     s, c = math.sin(math.radians(direction)), math.cos(math.radians(direction))
     z = float(t.height(x, y)) + height
@@ -166,6 +169,8 @@ def picture(scene, book, x, y, height, direction, angle, width, view="street", *
     colours = np.array([*g.colours, (184, 211, 236)], dtype=np.float32)
     rgb = colours[hits] * np.asarray(shade, np.float32)[:, None]
     image = np.clip(rgb, 0, 255).astype(np.uint8).reshape(width, width, 3)
+    if preview is not None:
+        return image
     counts, walls = Counter(), {}
     for idx, n in Counter(hits).items():
         if idx >= 0:
@@ -180,3 +185,48 @@ def picture(scene, book, x, y, height, direction, angle, width, view="street", *
             "width": width, "height": width, "view": view, "seen": seen, "found": len(counts),
             "model_hidden": not model, "note": "Solid colours, simplified ground. Only visible mapped walls and roofs "
             "and street surfaces are identified. Do not infer openings from a blank wall."}
+
+
+def compare(scene, before, after, ws, ids, terrain, rows, marks):
+    """Two solid views from one spot. Generate proposed parts in memory, never install them."""
+    from . import maker_looks as ML, world_ai
+    from ..core import workshop as W
+    if not marks:
+        raise ValueError("This change has no position on the map. Read the values on the card.")
+    name, x, y = marks[0]
+    p = before.piece(name) or after.piece(name)
+    view = (x, y, 42, 0, 60, 256, "above")
+    if p and p.walls and rows[0].field not in ("roof", "pitch", "roof_look", "gone"):
+        side = rows[0].wall or (p.front[0] if p.front else "")
+        _, compass, a, b = next((w for w in p.walls if w[0] == side), p.walls[0])
+        distance = max(8., math.dist(a, b), p.values.get("eaves", 0))
+        x = (a[0]+b[0])/2 + distance*math.sin(math.radians(compass))
+        y = (a[1]+b[1])/2 + distance*math.cos(math.radians(compass))
+        view = (x, y, max(2, p.values.get("eaves", 0)/2), compass+180, 68, 256, "street")
+    replacement = {}
+    if ids:
+        small = world_ai._subset(ws, ids)
+        ctx = ML.WL.Context(small)
+        tags = _houses(small, after)
+        parts = W.parts(small, detail=maker_workshop.detail(scene))
+        for piece in before:
+            if ids.intersection(piece.refs.get("rooms", ())):
+                replacement[piece.name] = None
+
+        def draw(g, _):
+            for key, part in parts.items():
+                if key not in tags:
+                    continue
+                for points, _, kind, material in part.faces():
+                    look = ctx.face(key, kind, material)
+                    colour = tuple(255 * v ** (1 / 2.2) for v in ML.colour_for_view(look)[:3])
+                    i = len(g.vertices)
+                    g.vertices.extend(points)
+                    for j in range(1, len(points)-1):
+                        g.faces.append((i, i+j, i+j+1))
+                        g.colours.append(colour)
+                        g.tags.append(tags[key])
+
+        replacement[name] = draw
+    return (picture(scene, before, *view, preview={}),
+            picture(scene, after, *view, preview=replacement, terrain=terrain))

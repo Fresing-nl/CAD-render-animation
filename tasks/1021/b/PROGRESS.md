@@ -1,5 +1,7 @@
 # 1021b · The AI improves the world, in the app
 
+1 Jan 15:31 Amsterdam · In 301 houses a new wall colour took 0.84 s including Undo. Three views took 0.91–1.60 s each. A machine blocked a house only with Hide my model off. Map marks, the local example and comparison are in. Next are wider tests and the PC check.
+
 1 Jan 15:21 Amsterdam · The scripted helper made two rounds and took them back. The tester caught an old withdrawal that could reach a different house after Undo. Fixed and testing again. Next are picture speed and map controls.
 
 1 Jan 15:10 Amsterdam · The running line is on main. Joined the five integrations and main, keeping both Client view exceptions. Next come tests for the place, Review and the picture gate.

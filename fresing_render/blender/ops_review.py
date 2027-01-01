@@ -587,6 +587,15 @@ class FRESING_OT_proposal_open(bpy.types.Operator):
 
     card: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The card's id")
 
+    @classmethod
+    def description(cls, context, properties):
+        from . import ui_world_ai
+        card = P.S["cards"].get(properties.card)
+        if card and "world" in card and card["state"] == P.WAITING:
+            ui_world_ai.highlight(card["id"])
+            return card["title"] + ". Open the card to check the change at its mark"
+        return " ".join(cls.__doc__.split())
+
     def execute(self, context):
         said = leave_try(context.scene)
         if not P.open_card(context.scene, self.card):
@@ -684,11 +693,16 @@ class FRESING_OT_review_press(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return ui_review.shows() and context.area is not None and context.area.type == "VIEW_3D"
+        from . import ui_world_ai
+        return (ui_review.shows() or bool(ui_world_ai.VIEW["spots"])) and context.area is not None and context.area.type == "VIEW_3D"
 
     def invoke(self, context, event):
         it, _x = ui_review.at(context, context.area, context.region, event.mouse_region_x, event.mouse_region_y)
         if it is None:
+            from . import ui_world_ai
+            if cid := ui_world_ai.hit(context, event):
+                later("proposal_open", card=cid)
+                return {"FINISHED"}
             return {"PASS_THROUGH"}
         if it["id"] == "slider":
             bpy.ops.fresing.review_move("INVOKE_DEFAULT", drag=True)
@@ -707,9 +721,12 @@ class FRESING_OT_review_hover(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return ui_review.shows()
+        from . import ui_world_ai
+        return ui_review.shows() or bool(ui_world_ai.VIEW["spots"])
 
     def invoke(self, context, event):
+        from . import ui_world_ai
+        ui_world_ai.highlight(ui_world_ai.hit(context, event))
         it, _x = ui_review.at(context, context.area, context.region, event.mouse_region_x, event.mouse_region_y)
         id = it["id"] if it is not None and it["id"] != "card" else ""
         if id != M.S["hover"]:

@@ -15288,6 +15288,18 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRSceneSettings.world_hide_model": {
+   "default": true,
+   "file": "blender/world_ai.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.world_stop_doubt": {
+   "default": false,
+   "file": "blender/world_ai.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.ws_data": {
    "default": "",
    "file": "blender/props.py",
