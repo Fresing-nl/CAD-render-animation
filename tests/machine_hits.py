@@ -28,7 +28,7 @@ def solid(p):
     return m3.Manifold(m3.Mesh(np.array(u[used], np.float32), np.array(T.reshape(-1, 3), np.uint32)))
 
 
-def closed(T, most=6):
+def closed(T, most=9):
     """A triangle of no size at all that was left out of a large casting is put back: a hole of up to ``most`` edges."""
     E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     have = set(map(tuple, E.tolist()))

@@ -6,7 +6,7 @@ from __future__ import annotations
 from ..kit import Model
 from ..machine_arm import Put
 from ..machine_frame import Shape
-from ..machine_parts import forklift_35 as F35
+from ..machine_parts import forklift_35 as F35, telehandler_17 as T17
 from ..machines import fork, post
 from ._kit import (BOTH, Bench, Field, FRONT, Move, Node, Number, Option, Ram, Rig, Tool, beside, back_of, carries, goods, hang, hose, load_mass, load_put, math, np, nut, pieces, plate, plus, put, rbox,  # noqa: F401
                    ring, tool_scale, tube, valve)
@@ -15,14 +15,14 @@ from ._kit import (BOTH, Bench, Field, FRONT, Move, Node, Number, Option, Ram, R
 def fork_size(v) -> tuple:
     """(length, width of a blade, its thickness, the heel's height, between the forks' middles, the guard's width and height)."""
     s = tool_scale(v)
-    w, t, wide = .12 * s ** 1.2, .045 * s, min(v.width * .92, 2.4)
+    w, t, wide = .12 * s ** 1.2, .045 * s, getattr(v, "carriage", 0) or min(v.width * .92, 2.4)
     long = v.long if v.long is not None else 1.2 if v.lifts < 5 else 1.5 if v.lifts < 9 else 2.4
     g = goods.GOODS.get(getattr(v, "load", "none"))
     if g is not None and g.pocket:                                    # slim enough for its pockets
         w, t = min(w, .16), min(t, .065)
     gap = getattr(v, "spread", None)
     if gap is None:
-        gap = g.spread if g is not None else .56 * s
+        gap = g.spread if g is not None else 1.13 if getattr(v, "look", "") == T17.LOOK else .56 * s
     return long, w, t, .46 * s, min(max(gap, w + .03), max(wide - w, .3)), wide, 1.05 * s ** .7
 
 
@@ -133,16 +133,19 @@ def sleeves(v) -> float:
     return L if v.sleeves == "no" else round(min(L * 1.6, 2.6 if v.lifts < 9 else 4.0) / .05) * .05
 
 
+FINISHED = {F35.LOOK: "forks_35", T17.LOOK: "forks_17"}
+
+
 def finished(v) -> bool:
     """Forks of the machine with its finished look (0891b), where they stand as it was drawn."""
-    return getattr(v, "look", "") == F35.LOOK and getattr(v, "spread", None) is None and v.load == "none"
+    return getattr(v, "look", "") in FINISHED and getattr(v, "spread", None) is None and v.load == "none"
 
 
 def pair(v, on, at, nodes=None) -> list:
     L, w, t, h, gap, _W, _H = fork_size(v)
     out = []
     if nodes is None and finished(v):
-        out.append(Put("forks_35", {"long": round(L, 3)}, on, tuple(at), "tool"))
+        out.append(Put(FINISHED[v.look], {"long": round(L, 3)}, on, tuple(at), "tool"))
         return out + [put("forks", "sleeve", (sleeves(v), w, t), on, plus(at, 0, q * gap / 2)) for q in BOTH if v.sleeves == "yes"]
     for q in BOTH:
         n = nodes[q] if nodes else on
@@ -229,13 +232,14 @@ def turn_box(v):
     return lo, hi
 
 
-BIG = ("lifts", "width", "face")
+BIG = ("lifts", "width", "face", "carriage")
 LOADS = ("pallet", "cartons", "bags", "bricks", "blocks", "drums", "ibc", "crate", "reel", "timber", "pipes", "beams", "logs", "big_bag")
 SLEEVES = Field("sleeves", "Sleeves that make them longer", (Option("no", "No", 6), Option("yes", "Yes", 1)))
 LONG, SPREAD = Number("long", "Length of the forks", .8, 2.4, .05), Number("spread", "Between the forks' middles", .24, 2.2, .01)
 GUARD = Field("guard", "Load guard", (Option("yes", "Yes", 4), Option("no", "No", 1)))
 MODULES = (
     Shape("forks_35", "Forks", lambda v: Model(F35.forks(v, v.long), boxes=[b for q in BOTH for b in (((v.long, .12, .045), (v.long / 2, q * .28, .0225)), ((.05, .12, .46), (-.025, q * .28, .23)))]), asks=("long",)),
+    Shape("forks_17", "Forks", lambda v: Model(T17.forks(v, v.long), boxes=[b for q in BOTH for b in (((v.long, .125, .05), (v.long / 2, q * .565, .025)), ((.05, .125, .60), (-.025, q * .565, .30)))]), asks=("long",)),
     pieces("forks", "Forks", {"fork": d_fork, "sleeve": d_sleeve, "guard": d_guard, "slides": d_slides, "carrier": d_carrier, "ring": d_ring, "bars": d_bars}),
     Tool("forks", "Forks", None, carried="level", weight=6, version=2, asks=BIG, heads=("carriage", "coupler"), box=box, rig=rig, mass=lambda v: .05 * tool_scale(v) if v.sleeves == "yes" else 0.0, least=least, fields=(LONG, SPREAD, GUARD, SLEEVES, carries(*LOADS))),
     Tool("forks_move", "Forks the driver moves in and out", None, carried="level", weight=2, asks=BIG, heads=("carriage", "coupler"), box=far_box, rig=r_position, ahead=out_of, mass=lambda v: .06 * v.lifts, least=lambda v: least(v, .25 * v.lifts), moves=(Move("spread", "Between the forks", .2, 2.3, "m", .01, .56),),

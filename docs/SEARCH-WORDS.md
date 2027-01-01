@@ -310,6 +310,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | traffic, traffic on the road, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
 | why is the sand wet, wet sand, surf, breaking waves, breakers, swash, wash, waves on the shore, waves run up, branding, nat zand, golven op het strand | #beach-waves |
 | lift cables, hoist a cable, cable rack, cable over the machine, quadrant, crane lays a cable, slings on a cable, cable grip, load the machine | #cable-lift |
+| moor, berth, dock a ship, come alongside, crew transfer, bump and jump, tug and barge, towing, tow rope, station keeping, DP | #ready-manoeuvres |
 | sail a boat, steer a ship, ship along a line, captain, boat driving, manoeuvre | #drive-ship |
 | Claude, Claude Desktop, ChatGPT, artificial intelligence, assistant, chatbot, MCP, AI helper, connect an AI, let AI in | #ai-apps |
 | customer does not want AI, confidential model, privacy, secret model, no AI, AI permission, what does the AI see, NDA | #ai-level |
