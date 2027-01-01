@@ -27,7 +27,7 @@ def fit(r, v, base):
     for node in (base, "cab_slide", "hood_l", "hood_r"):
         r.puts.append(Put("stacker_service", {"part": node, "sizes": (rear, front, half, sx, v.floor)}, node, kind="body", full_only=True))
     r.rams += [Ram("cab_travel", "Slide cylinder", (base, (sx-.79, 0, v.floor-.077)), ("cab_slide", (sx+.12, 0, v.floor-.077)), .033, full_only=True),
-               Ram("telescope", "Boom extension", ("boom", (x+.27, 0, z+.85)), ("boom_2", (v.face-.68, 0, z+.85)), .121, full_only=True)]
+               Ram("telescope", "Boom extension", ("boom", (x+.27, 0, z+.85)), ("boom_2", (v.face-.91, 0, z+.85)), .121, full_only=True)]
 
 
 def service(v):
@@ -109,10 +109,11 @@ def service(v):
             box("HEADER", "blackpaint", (a, 1.17, 1.28), (.099, .18, .89))
             box("COOLER FOOT", "chassis", (a, .88, .82), (.11, .70, .073))
             pipe("COOLANT", "rubber", .034, (a, 1.12, 1.28+s*.22), (a, .82, 1.28+s*.22), (ex+s*.40, .32, 1.38))
-        pipe("FAN MOTOR", "castiron", .098, (cx, .79, 1.28), (cx, 1.12, 1.28))
+        pipe("FAN HUB", "blackpaint", .111, (cx, .92, 1.28), (cx, 1, 1.28))
+        pipe("FAN MOTOR", "castiron", .087, (cx, .995, 1.28), (cx, 1.12, 1.28))
         from ..machine_arm import turn
         for angle in range(0, 360, 45):
-            out.append(rbox("FAN BLADE", "plastic", (.092, .035, .29), (0, 0, .22), .012, 2).moved(turn((0, 1, 0), angle), (cx, .96, 1.28)))
+            out.append(rbox("FAN BLADE", "plastic", (.092, .035, .258), (0, 0, .227), .012, 2).moved(turn((0, 1, 0), angle), (cx, .96, 1.28)))
         box("VALVE BANK", "castiron", (cx, -1.02, 1.39), (1.02, .35, .50))
         for i in range(6):
             a = cx-.40+i*.16

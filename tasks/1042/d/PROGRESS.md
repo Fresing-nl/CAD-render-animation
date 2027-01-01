@@ -1,5 +1,9 @@
 # 1042d · Forklifts and port machines
 
+**1 Jan, 23:33 UTC** · The checker now finds no contact at rest on either example. More positions are in progress.
+![Battery out](../../1042_page/d/img/rt_open_left.jpg)
+![Cab forward and covers up](../../1042_page/d/img/rs_open_quarter.jpg)
+
 **1 Jan, 23:29 UTC** · Reach stacker · Full builds with both covers openable, the cab on rails, the shared seat and boom shoes. The first truck check exposed contact under the seat. The reduction gear now lies below the floor.
 
 **1 Jan, 23:26 UTC** · Reach truck · The battery gate opens before the tray comes out. Full builds and the two new checks pass. Camera views and contact checks are running.

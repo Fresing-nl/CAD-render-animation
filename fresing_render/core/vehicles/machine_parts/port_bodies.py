@@ -162,6 +162,7 @@ def reach(L):
         xc = v.seat[0] - v.room[0] / 2 - .10
         M = M - BIG((x1 - xc + 1, 2 * yi, 3)).translate((xc, -yi, zd)) - BIG((x1 - xa + .8, 2 * half - .10, zd - zs - .10)).translate((xa - .4, -half + .05, zs - .05))
         if v.full:
+            M -= BIG((x1-xc+.5, 1.57, 2)).translate((xc, -.785, v.floor-.175))
             # Through-opening below the deck, and space to swing the door above it.
             M -= BIG((x1-xa-.68, 2*half+.2, 1.14)).translate((xa+.14, -half-.10, .72))
             M -= BIG((x1-xc+.5, 2*half+.2, 2)).translate((xc, -half-.1, zd))
@@ -228,7 +229,8 @@ def reach(L):
         axle_frame(b, xa + .10, -R * .5, .62, zb - .34, zb + .34)
         rear_frame(b, v, x0 + .15, xa + .22, .62)
         # ---- the deck, a step lower than the hood
-        b.add(rbox("DECK", "chassis", (-R * .9 - xc, 2 * hb, .05), ((xc - R * .9) / 2, 0, zd - .03), 0, 0))
+        deck_top = v.floor - .153 if v.full else zd - .005
+        b.add(rbox("DECK", "chassis", (-R * .9 - xc, 2 * hb, .05), ((xc - R * .9) / 2, 0, deck_top - .025), 0, 0))
         zt = 2 * R + .12
         front_fenders(b, v, L, hb - .012, zt)
         # ---- steps on both sides, the way along the cab, railings
