@@ -1,5 +1,7 @@
 # 1042e · Building site
 
+**01 Jan 23:36 UTC** · The dozer now has opening battery and tank lockers, feeds to the blade, ripper and track motors, and exposed roller ends. Both closed and open passed the build checker. Next I am testing travel.
+
 **01 Jan 23:34 UTC** · Checking the joined attachments found a 14 mm overlap at the mulcher hinge. Moved its cylinder pins with the ears. All four mulcher checks passed.
 
 **01 Jan 23:33 UTC** · The loader drives both axles through the joint. The checker found the fan blades buried in the motor and two problems with the seat. The corrected loader passed at rest. [Fan swung out](../../1042_page/e/first-fan.jpg)

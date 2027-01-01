@@ -53,7 +53,7 @@ def body(q):
         W, xn, zf, zd = v.width / 2, v.nose, v.floor, v.deck
         near = X.near()
         service = v.full and v.lifts == 19
-        b.add(*frames(v, DOZER))
+        b.add(*frames(v, DOZER, ((-1.78,-1.34),) if service else ()))
         # ---- the hull between the tracks, its belly plate bent up in front, the beam across that carries the track frames
         hb = min(h - .02, p["inner"] - .10 * s)
         o = [(xn - .02, v.under + .22 * s), (xn - .30 * s, v.under), (v.rear + .45 * s, v.under), (v.rear + .20 * s, v.under + .18 * s), (v.rear + .20 * s, zc + .10 * s), (xn - .02, zc + .10 * s)]
@@ -89,10 +89,15 @@ def body(q):
             y = e * (yb[0] + yb[1]) / 2
             hw = (yb[1] - yb[0]) / 2
             low = z1 - .12 * s
-            b.add(*shell("SIDE BOX", "body", o, [.03, .06, .05, .04, .04], hw, .03 * s, y=y, sides=(e,), gaps=(rounded([(c + .16 * s, zp + .06 * s), (a - .36 * s, zp + .06 * s), (a - .36 * s, low), (c + .16 * s, low)], .03, 3),), pockets=((c + .30 * s, c + .62 * s, zp + .10 * s, low - .05 * s, 4),) if e < 0 else ()))
+            if service:
+                _service.side_box(b, o, hw, y, e)
+            else:
+                b.add(*shell("SIDE BOX", "body", o, [.03, .06, .05, .04, .04], hw, .03 * s, y=y, sides=(e,), gaps=(rounded([(c + .16 * s, zp + .06 * s), (a - .36 * s, zp + .06 * s), (a - .36 * s, low), (c + .16 * s, low)], .03, 3),), pockets=((c + .30 * s, c + .62 * s, zp + .10 * s, low - .05 * s, 4),) if e < 0 else ()))
             if near:
-                b.add(*latch(a - .44 * s, e * yb[1], (zp + low) / 2, e), *tread("WALKWAY", "blackpaint", c + .06 * s, a - .05 * s, *sorted((e * (v.room[1] / 2 + .02), e * (yb[1] - .04))), z1 + .006))
-                b.add(*few(X.turned("TANK CAP", "blackpaint", [(0, 0), (.055, 0), (.055, .028), (.046, .040), (0, .040)], 20).moved(UP, (c + .20 * s, e * (yb[1] - .14), z1)) if e < 0 else None))
+                if not service:
+                    b.add(*latch(a - .44 * s, e * yb[1], (zp + low) / 2, e))
+                b.add(*tread("WALKWAY", "blackpaint", c + .06 * s, a - .05 * s, *sorted((e * (v.room[1] / 2 + .02), e * (yb[1] - .04))), z1 + .006))
+                b.add(*few(X.turned("TANK CAP", "blackpaint", [(0, 0), (.055, 0), (.055, .028), (.046, .040), (0, .040)], 20).moved(UP, (c + .20 * s, e * (yb[1] - .14), z1)) if e < 0 and not service else None))
                 if not service:
                     b.add(*rail([(a - .02, e * (h + .015), z1 + .05), (a - .02, e * (h + .09), z1 + .10), (a + .02, e * (h + .09), zd - .05), (a + .40 * s, e * (h + .09), z_at(P, a + .4 * s) - .06), (a + .40 * s, e * (h - .002), z_at(P, a + .4 * s) - .16)], .015, .06))
         # ---- behind the cab: the tank, or the cooler with its fan
@@ -252,6 +257,49 @@ def swing(xh, zh, xe, moves):
     return lambda h: math.degrees(math.asin(max(-1, min(1, (h - zh) / R))) - a0)
 
 
+def work_hose(v):
+    # The extra circuits are only drawn on the fully fitted machine.
+    if not v.full:
+        return Model([])
+    from .shapes import hose as draw
+    return draw(v)
+
+
+def circuits(v, base, rams):
+    """Two lines per barrel. The connection follows the barrel, never the sliding rod."""
+    if v.lifts != 19:
+        return []
+    out = []
+    for r in rams:
+        rear = r.id.startswith("rip_")
+        tilt = r.id == "tilt"
+        if not (rear or tilt or r.id.startswith("angle_")):
+            continue
+        side = 1 if r.a[1][1] > 0 else -1
+        for port in (-1, 1):
+            def path(at, pose, r=r, side=side, port=port, rear=rear, tilt=tilt):
+                a, b = (np.array(at(*point, base)) for point in (r.a,r.b))
+                u = (b-a)/np.linalg.norm(b-a)
+                n = np.cross(u,(0,1,0) if not tilt else (-1,0,0))
+                n /= np.linalg.norm(n)
+                if n[2] < 0:
+                    n *= -1
+                tap = a + u*(.21+port*.048)
+                if rear:
+                    start = (v.rear-.018,side*.442,1.304+port*.028)
+                    bend = (v.rear-.25,side*.50,1.62+port*.044)
+                elif tilt:
+                    start = at("swivel",(1.04,.075+port*.025,v.arm[2]+.46),base)
+                    bend = a+(-.073,-.03,.15+port*.03)
+                else:
+                    start = (.278,side*.38,1.20+port*.027)
+                    bend = a+(.26,side*.043,.40+port*.04)
+                return K.through([start,bend,tap+n*(.136+port*.02),tap+n*(r.r*.85)],.042)
+            out.append(Line(f"{r.id}_feed_{1 if port<0 else 2}", "Oil to cylinder",base,path,
+                            "dozer_hose",{"r":.009},False))
+    return out
+
+
 def lift_hoses(v, base, rams) -> list:
     """Each lifting cylinder's two hoses: out of the hood beside its pin and along the barrel."""
     s, out = dict(v.n)["big"], []
@@ -294,7 +342,7 @@ def inside(v, base) -> Rig:
     lines = [hose(f"blade_hose_{k + 1}", "Hose to the blade", base, (base, (v.nose + .01, (.10 + .07 * k) * s, zh + .42 * s)), (1, 0, .2), ("swivel", (xb - .04 * s, (.05 + .05 * k) * s, zb + .52 * s)), (-1, 0, .5), .012, 1.03) for k in range(2)]
     moves = [Move("raise", MOVES[0].label, -round(n["down"], 2), round(n["up"], 2), "m", .01, .30), Move("angle", MOVES[1].label, -24.0, 24.0), Move("tilt", MOVES[2].label, -7.5, 7.5, "°", .5)]
     marks = [("blade", (x, q * W / 2, z)) for q in BOTH for x, z in ((xe, 0.0), (xe - .02 * h, h))]
-    return Rig(moves, nodes, puts, rams, lines + lift_hoses(v, base, rams), ("blade", (xe, 0, .02)), marks)
+    return Rig(moves, nodes, puts, rams, lines + lift_hoses(v, base, rams) + circuits(v, base, rams), ("blade", (xe, 0, .02)), marks)
 
 
 def outside(v, base) -> Rig:
@@ -428,7 +476,7 @@ def ripper(v, base) -> Rig:
             Put("rip_beam", {"wide": round(W, 3), "high": round(up, 3), "drop": round(z, 3), "count": n["shanks"], "r": round(.04 * s, 3), "back": 0}, "ripper", (x - L, 0, z), "arm")]
     puts[-1].v.pop("back")
     rams = [Ram(f"rip_{t}", f"Ripper's cylinder, {t}", (base, (x + .11 * s, q * .33 * s, z + up + .40 * s)), ("ripper", (x - L + .02 * s, q * .33 * s, z - .10 * s)), .048 * s) for q, t in ((1, "left"), (-1, "right"))]
-    return Rig([Move("rip", RIP[0].label, lo, hi, "m", .01, round(.40 * s, 2))], nodes, puts, rams, [], None, [("ripper", (x - L - .30 * s, q * W / 2, z)) for q in BOTH])
+    return Rig([Move("rip", RIP[0].label, lo, hi, "m", .01, round(.40 * s, 2))], nodes, puts, rams, circuits(v,base,rams), None, [("ripper", (x - L - .30 * s, q * W / 2, z)) for q in BOTH])
 
 
 RIP = (Move("rip", "Ripper's teeth at", -.90, .80, "m", .01, .46),)
@@ -482,6 +530,11 @@ def rip_beam(v):
     tip = [(-.13 * s, -d + .10 * s), (-.10 * s, -d + .035 * s), (.10 * s, -d), (-.02 * s, -d + .125 * s), (-.09 * s, -d + .16 * s)]
     for y in np.linspace(-W + .06 * s, W - .06 * s, n):
         out += [X.slab("RIPPER SHANK", "castiron", sh, SIDE, y - .030 * s, y + .030 * s, pick(.004, 0, 0), seg=1), X.slab("RIPPER TOOTH", "worn", tip, SIDE, y - .042 * s, y + .042 * s, pick(.004, 0, 0), seg=1)]
+        if v.full:
+            for q in BOTH:
+                yy = y+q*.067*s
+                out.append(tube("COTTER","steel",[(-.225*s,yy,zb+.156*s),(-.225*s,yy,zb+.226*s)],.004*s,10))
+                out.append(revolve("SHANK WASHER","zinc",[(.017,-.003),(.031,-.003),(.031,.003),(.017,.003)],18,"y",closed=True).moved(t=(-.225*s,y+q*.056*s,zb+.19*s)))
         if X.near():
             out += [rbox("SHANK BOX", "body", (.30 * s, .10 * s, .30 * s), (-.225 * s, y, zb), 0, 0), tube("SHANK PIN", "zinc", [(-.225 * s, y - .075 * s, zb + .19 * s), (-.225 * s, y + .075 * s, zb + .19 * s)], .016 * s, pick(10, 5, 4))]
     return Model(out)
@@ -517,11 +570,12 @@ ARM = ("n", "arm", "arm_wide", "face", "width", "wheelbase", "tyre_r", "tyre_w",
 WIDE = (Number("wide", "Blade's width", 2.2, 5.6, .01),)
 STANDS = {"half": {"raise": .5}, "up": {"raise": 1.0, "rip": 1.0}, "out": {"raise": (0.0,), "angle": (24.0,), "tilt": (3.0,), "rip": (-.3,)}}
 MODULES = (
-    Body("dozer", "Today's", body(NOW), weight=5, version=2, asks=ASKS, full=True, fields=_service.COVERS), Body("dozer_old", "Of the eighties", body(OLD), weight=1, asks=ASKS),
+    Body("dozer", "Today's", body(NOW), weight=5, version=2, asks=ASKS, full=True, fields=(*_service.COVERS, Number("boxes", "Side lockers open (Full)", 0., 100., 1., "%"))), Body("dozer_old", "Of the eighties", body(OLD), weight=1, asks=ASKS),
     Arm("dozer_blade", "Blade that turns, tilts and lifts", None, weight=4, asks=ARM, work=light, rig=inside, moves=MOVES, head="blade", stands=STANDS, digs=True, fields=WIDE),
     Arm("dozer_push", "Blade on arms outside the tracks", None, weight=2, asks=ARM, work=work, rig=outside, moves=(MOVES[0], MOVES[2]), head="blade", stands=STANDS, digs=True, fields=WIDE),
     Shape("dozer_blade", "Blade", blade, asks=("sizes", "bend", "high")), Shape("blade_ears", "Ears on the blade", blade_ears, asks=("points", "r")), Shape("dozer_frame", "Blade's frame", frame, asks=("sizes", "r")), Shape("swivel_mast", "Upright on the ball", mast, asks=("high", "r")),
     Shape("tilt_ear", "Tilting cylinder's ear", tilt_ear, asks=("sizes", "high", "long", "r")), Shape("trunnion", "Push arm's stub", trunnion, asks=("long", "r")), Shape("push_arm", "Push arm", push_arm, asks=("sizes", "long", "high", "wide", "r")),
     Extra("ripper", "Ripper behind", None, weight=3, asks=ARM + ("under",), rig=ripper, moves=RIP), Extra("winch", "Winch behind", None, weight=1, asks=ARM + ("under",), rig=winch),
-    Shape("rip_mount", "Ripper's mount", rip_mount, asks=("sizes", "r", "drop")), Shape("rip_arm", "Ripper's arms", rip_arm, asks=("long", "wide", "r")), Shape("rip_beam", "Ripper's beam", rip_beam, asks=("wide", "high", "drop", "count", "r")),
+    Shape("rip_mount", "Ripper's mount", rip_mount, asks=("sizes", "r", "drop")), Shape("rip_arm", "Ripper's arms", rip_arm, asks=("long", "wide", "r")), Shape("rip_beam", "Ripper's beam", rip_beam, full=True, asks=("wide", "high", "drop", "count", "r")),
+    Shape("dozer_hose", "Oil hose with fittings", work_hose, full=True, asks=("points","r")),
     Shape("dozer_winch", "Winch", winch_drum, asks=("r", "drop")))

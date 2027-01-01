@@ -138,6 +138,8 @@ def close_(v, f):
                 frame = frame - push(X.less(W, .0004), a, b)      # (the rubber lies over this edge)
                 glass.append((out, "SIDE", W * [-s, 1], where))
                 continue
+            if v.full and v._module.id == "dozer_cab":
+                low = max(low, .083)  # clear the non-slip walkway over both side lockers
             edge = opening(f, K.grown(line, -.020), f0 - .02, f1 + .015, low - .02, .06)
             gap = cross(edge)
             leaf = (shell ^ push(gap.offset(-.004, ROUND, 2.0, 48), *sorted((yo - s * .060, yo + s * .1)))) - push(X.less(W := opening(f, K.grown(edge, -k.posts * .82), f0, f1, low + .035, .06, free=True), .0004), a, b)

@@ -236,13 +236,33 @@ def loader_frame(b, v, front, half, centre):
     b.block("STEP SUPPORT","chassis",(.42,.46,.54),(v.waist-.48,.715,1.088))
 
 
+def side_box(b, outline, half, y, side):
+    from ..kit import cross, prism
+    from .site_shell import shell
+    outer = abs(y)+half
+    door = rounded([(-2.61,1.10),(-1.85,1.10),(-1.85,1.421),(-2.61,1.421)],.022,5)
+    inside = prism(cross(X.K.grown(rounded(outline,.037,5),-.014)),SIDE,y-half+.016,y+half-.016)
+    slot = prism(cross(door),SIDE,*sorted((side*(outer-.15),side*(outer+.1))))
+    b.add(*shell("SIDE BOX","body",outline,[.03,.06,.05,.04,.04],half,.030,y=y,cuts=(inside,slot)))
+    cover(b,door,outer,(-2.43,-1.96,1.15,1.367),1.421,b.v.boxes,side,"battery_lid" if side > 0 else "tank_lid")
+    for x in (-2.46,-2.16):
+        b.block("TRAY SUPPORT","chassis",(.048,.37,.056 if side>0 else .025),
+                (x,side*.94,1.081 if side>0 else 1.064))
+    for x in (-1.71,-1.37):
+        b.block("STEP BRACKET","chassis",(.045,.15,.163),(x,side*(outer+.04),1.185))
+        b.add(*X.screw((x,side*(outer+.116),1.21),(0,side,0),.018))
+    b.block("STEP","blackpaint",(.419,.161,.026),(-1.54,side*(outer+.093),1.101))
+    for x in np.linspace(-1.725,-1.355,11):
+        b.block("STEP GRIP","steel",(.01,.13,.012),(x,side*(outer+.093),1.119),.002)
+
+
 def dozer_front(b, profile, radii, half, floor, back, nose):
     from ..kit import cross, prism
     from .site_shell import shell
     # Keep a fixed tower under each trunnion. Access is aft of this load path.
     door = rounded([(back+.035,1.14),(-.715,1.14),(-.715,2.025),(back+.035,2.025)], .027, 5)
     inside = prism(cross(X.K.grown(rounded(profile,radii,8),-.033)),SIDE,-half+.025,half-.025)
-    b.add(*shell("HOOD","body",profile,radii,half,.06,cuts=(inside,prism(cross(door),SIDE,-1,1))))
+    b.add(*shell("HOOD","body",profile,radii,half,.06,front=(half*.75,1.09,1.50,9),cuts=(inside,prism(cross(door),SIDE,-1,1))))
     for s in (-1,1):
         cover(b,door,half,(back+.143,-.77,1.26,1.902),2.025,b.v.covers,s)
         b.block("LIFT TOWER","body",(.18,.095,.671),(-.586,s*.492,1.35),.015)
@@ -253,6 +273,19 @@ def dozer_front(b, profile, radii, half, floor, back, nose):
     for dx in (-.11,.11):
         b.add(tube("PUMP CASE","greypaint",[(-.877,dx,1.29),(-1.102,dx,1.29)],.084,24))
     diesel(b,-.46,1.30,b.v.rear+.315,1.851,b.v.exhaust,(-2.31,-.955,1.257),(-2.31,.955,1.239),.39)
+    for side in (-1,1):
+        for j in (-1,1):
+            # Two independent hydrostatic loops, stepped inboard at the track beams.
+            z = .63+j*.061
+            port = -b.v.wheelbase+j*.065
+            b.add(*X.pipe([(-1.035,side*.11+j*.036,1.235),(-1.035,side*.11+j*.036,z),
+                           (-1.24,side*.26,z),(port,side*.26,z),(port,side*.56,z),
+                           (port,side*.635,.478+j*.034),(port,side*.69,.478+j*.034)],
+                          .018,.059,"rubber","TRACK DRIVE HOSE"))
+            for clip in (-1.39,-2.23,-2.92):
+                b.block("HOSE CLAMP","zinc",(.031,.058,.056),(clip,side*.26,z),.009)
+        b.block("RIPPER UNION","steel",(.067,.10,.116),(b.v.rear+.009,side*.442,1.304))
+        b.block("BLADE UNION","steel",(.056,.067,.095),(.278,side*.353,1.20))
     for x in (-.86,-1.62,-2.36):
         b.block("BELLY GUARD","chassis",(.723,.75,.023),(x,0,b.v.under-.010),.009)
         for s in (-1,1):
