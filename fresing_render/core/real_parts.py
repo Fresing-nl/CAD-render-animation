@@ -254,6 +254,8 @@ def _walls(b):
                 u, v = max(0., (start-a)*sign), min(length, (end-a)*sign)
                 if v-u > .001:
                     blocked.append((u, v, other.base, B.eaves(other)+data[other.id]["rise"]))
+            if blocked:
+                data[p.id].setdefault("blocked", {})[i] = blocked
             w = p.walls[i]
             w.role = "yard" if i >= len(p.outline) else "side"
             bays = min(100, max(0, int((length-.4)/(3.6 if role in ("nave", "choir") else 2.8)+.4)))

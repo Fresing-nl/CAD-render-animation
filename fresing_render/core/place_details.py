@@ -14,7 +14,7 @@ PARTS = dict(wear="Wear and wet ground", far="Distant buildings and woods", seam
              waters="Local water colours", mountains="Mountain rock and snow", climbs="Mountain roads",
              ways="Footpaths and cycleways", tunnels="Inside tunnels", bridges="Long bridges",
              drives="Drives and front paths", outlines="Mapped building parts", worship="Places of worship")
-WORSHIP = {"church", "cathedral", "chapel", "mosque", "temple", "synagogue", "shrine", "monastery"}
+WORSHIP = {"church", "cathedral", "chapel", "mosque", "temple", "synagogue", "shrine", "monastery", "pagoda", "basilica"}
 PATHS = {"steps", "footway", "cycleway", "path", "pedestrian", "bridleway"}
 
 
@@ -80,6 +80,7 @@ class Options:
     enabled: frozenset = frozenset(PARTS)
     month: int = 6
     edits: dict = field(default_factory=dict)
+    building_records: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -552,7 +553,9 @@ class Drawing:
             source = h.thing
             if h.fits or h.how == "box":
                 continue
-            dress = "worship" in self.on and sacred(source.tags)
+            record = self.options.building_records.get(source.id)
+            tags = real_parts.evidence(record, source.tags, self.edits.get(source.id, {}).get("tags"))
+            dress = "worship" in self.on and sacred(tags)
             if not bins and not dress:
                 continue
             low, high = h.ring.min(0), h.ring.max(0)
@@ -564,11 +567,11 @@ class Drawing:
                 continue
             try:
                 building = real_parts.from_map(source, near, self.local, relation=relations.get(source.id),
-                                               country=self.rd.country, edits=self.edits) if near else None
+                                               country=self.rd.country, edits=self.edits, record=record) if near else None
                 if building and building.parts:
                     self.entrance(h, building)
                 if dress:
-                    drew = worship.draw(outline=h.ring.tolist(), tags=source.tags, country=self.rd.country,
+                    drew = worship.draw(outline=h.ring.tolist(), tags=tags, country=self.rd.country,
                                         parts=building or (), solid=real_parts.solid, level="full", edits=self.edits)
                 elif building and building.parts:
                     drew = real_parts.draw(building)
@@ -584,6 +587,9 @@ class Drawing:
             self.skip_houses.add(h.id)
             if building:
                 self.rd.notes.extend(building.left_out)
+            for msg in sorted(drew.said):
+                if "guess" in msg.lower():
+                    self.note(source.id, msg)
 
     def hidden_parts(self):
         ws = self.pl.workshop

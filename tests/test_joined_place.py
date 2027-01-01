@@ -136,3 +136,26 @@ def test_seasonal_shape_refills_after_save_and_panel_rows_do_not_move(tmp_path):
         assert len(shape().vertices)==n
     finally:
         fresing_render.unregister()
+
+
+def test_mapped_church_records_and_source_edits_in_the_joined_pass():
+    from fresing_render.core.building_pieces.looks import choice
+    from fresing_render.core import building_shape as shape
+
+    def make():
+        return views.square("chapel", 240)
+
+    raw = make().raw.map
+    outline = next(t for t in raw.of("building") if t.tags.get("building") == "church")
+    tower = next(t for t in raw.of("building_part") if t.tags["building:part"] == "tower")
+    edits = {tower.id: {"tags": {"height": "37"}, "move": [0, 1]}}
+    options = D.Options(frozenset({"worship", "outlines"}), edits=edits,
+                        building_records={outline.id: {"building:material": "brick", "colour": "#ba6541",
+                                                       "style": "gothic", "height": "99"}})
+    ready = place_fit.work_out(make, details=options)
+    pack, _, drawn = ready.details.houses[outline.id]
+    assert abs(pack.V[:, 2].max() - 37) < .001
+    assert choice("wall", "brick #ba6541") in pack.looks
+    assert any(slot.endswith("/cross") for slot in drawn.slots)
+    assert any("guess" in msg.lower() and outline.id in msg for msg in ready.notes)
+    assert shape.inside(ready.details.doors[outline.id], shape.rect(-12, -5, 12, 30))

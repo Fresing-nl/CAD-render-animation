@@ -1,5 +1,8 @@
 # 1043k · Real outlines and churches combined
 
+**1 Jan, 23:21 UTC** · Added fittings to the mapped walls, dome ribs and tower signs. The height, record and joint checks passed. Next the seven civic sites.
+![Cathedral entrance at five metres](../../1043_page/k/cathedral-eye.jpg)
+
 **1 Jan, 23:17 UTC** · There are now 44 families. The French towers use their own corner tops, and the Québec pinnacles scale with the shaft. Next dress the mapped versions.
 
 **1 Jan, 23:14 UTC** · Measured the 1 km² square, ten difficult maps and twenty random streets. The original build took 49.9 s. Next repeat with the new fittings.

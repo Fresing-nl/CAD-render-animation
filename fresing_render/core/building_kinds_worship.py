@@ -6,7 +6,7 @@ import random
 
 from . import building as B
 from . import building_shape as S
-from .building_pieces import STEP, WHAT, Mesh, buttress, domes, tower_tops
+from .building_pieces import STEP, WHAT, Mesh, buttress, domes, mapped_details, tower_tops
 from .building_pieces import outline as arch
 from .building_pieces.church_windows import GOLD, STONE, WOOD, bay, glaze, rose
 from .building_pieces.looks import choice
@@ -701,6 +701,8 @@ def _records(parts, solid, level, site):
             "cover": looks.get("roof"),
             "shell": solid(parts, p, level=("far", "normal", "near")[level]) if solid else None,
             "walls": p.walls,
+            "ends": p.roof.ends,
+            "blocked": info.get("blocked", {}),
             "floors": B.floors(p),
         }
 
@@ -728,6 +730,12 @@ def _rows(site, record, i, edge, wall, overlay):
             continue
         margin = min(face.margin, length * 0.25)
         pitch = (length - 2 * margin) / len(letters)
+        # A dial belongs to the whole stage, never to the first half of a blocked bay.
+        if (overlay and record["role"] == "tower" and site.kind not in MOSQUES | EAST | {"synagogue"}
+                and set(letters) == {"N"} and length > 2.4):
+            q = site.piece(f"{source}/face/{i}/clock", "bell")
+            tower_tops.clock(q, length/2, (low+high)/2, min(.22*length, .39*(high-low)), site.level == 2)
+            site.mesh.add(q, (*edge[0], 0), (dx, dy))
         for j, letter in enumerate(letters):
             name = f"{source}/face/{i}/{row}/{j}"
             mode = {"D": "door", "X": "door", "L": "louvre", "-": "blank", "N": "blank"}.get(letter, "windows")
@@ -735,10 +743,12 @@ def _rows(site, record, i, edge, wall, overlay):
                 continue
             start = margin + j * pitch
             e = [(edge[0][0] + dx * t, edge[0][1] + dy * t) for t in (start, start + pitch)]
-            if letter == "N" and record["role"] == "tower" and j == 0 and site.kind not in MOSQUES:
-                q = site.piece(name + "/clock", "bell")
-                tower_tops.clock(q, pitch / 2, (low + high) / 2, min(pitch, high - low) * 0.33, site.level == 2)
+            if overlay and mode == "door" and pitch >= 1.3 and high-low > 2.6:
+                q = site.piece(name+"/0", "door")
+                bay(q, pitch, low, high, min(pitch*.48, 2.2), low+.30, min(3.35, (high-low-.30)*.90),
+                    site.s.head, wall, site.level, "door", True)
                 site.mesh.add(q, (*e[0], 0), (dx, dy))
+                continue
             site.facade(name, e, low, high, mode, wall, overlay)
         if not overlay:
             for j, sign in enumerate((1, -1)):
@@ -796,10 +806,15 @@ def _mapped(site, record):
     z = top - rise
     m = site.piece(name)
     if shell is not None:
-        data = shell.to_mesh()
-        for tri in data.tri_verts:
-            pts = [tuple(v) for v in data.vert_properties[tri, :3]]
-            m.face(pts, roof if min(p[2] for p in pts) >= z - 0.001 else wall)
+        symbol = ""
+        if role in ("tower", "minaret", "dome"):
+            if family in MOSQUES:
+                symbol = "crescent"
+            elif family not in EAST | {"synagogue"}:
+                symbol = "cross"
+        mapped_details.shell(site, record, m, wall, roof, symbol)
+        if level:
+            site.said.add(f"{name} – guessed fittings from the building type.")
     elif role in ("tower", "minaret") and "roof" not in record and S.inside(centre, ring):
         site.said.add(f"Guessed crown of {name}.")
         if role == "minaret" or family in MOSQUES:
@@ -860,6 +875,14 @@ def _mapped(site, record):
     site.mesh.add(m)
     for i, e in enumerate(S.edges(ring)):
         if i < len(record.get("walls", ())):
+            if shell is not None:
+                minaret = family in MOSQUES and role in ("tower", "minaret")
+                if role == "dome" or minaret:
+                    if record["walls"][i].role != "joint":
+                        mapped_details.drum(site, record, i, e, wall, minaret)
+                    continue
+                mapped_details.wall_trim(site, record, i, e, wall, temple=family in EAST,
+                                         church=family not in EAST | MOSQUES | {"synagogue", "concrete"})
             _rows(site, record, i, e, wall, shell is not None)
             continue
         if i in record.get("joint", ()):

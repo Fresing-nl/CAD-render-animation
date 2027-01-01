@@ -42,7 +42,27 @@ Opened 1 January. Sizes in metres are guesses for a model unless linked to the [
 | [stave](../../1035_page/l/stave.jpg) | [view](https://commons.wikimedia.org/wiki/File:Borgund_Stave_Church_in_L%C3%A6rdalen%2C_2013_June.jpg) | NO|15 high, guess|Deep shingled skirt and posts |
 | [baroque](../../1035_page/l/baroque.jpg) | [view](https://commons.wikimedia.org/wiki/File:Jesus_Church.jpg) | IT|35 wide, earlier measurements|Pediment and projecting pilasters |
 | [parish](../../1035_page/l/parish.jpg) | [view](https://commons.wikimedia.org/wiki/File:Taunton_St_Mary_Magdalene-Tower.jpg) | GB|48 tower, earlier measurements|Stone tracery in paired bell lights |
-| [alpine](../../1035_page/l/alpine.jpg) | [view](https://commons.wikimedia.org/wiki/File:Wieskirche_003.JPG) | DE|35 high, guess|Cornice separating the tower stages |
+| [alpine](../../1035_page/l/alpine.jpg) | [view](https://commons.wikimedia.org/wiki/File:Wieskirche_003.JPG) | DE|35 high, guess|Interior cornice and mouldings above the capitals |
+| [russian](../../1035_page/l/russian.jpg) | [view](https://commons.wikimedia.org/wiki/File:Dormition_Cathedral%2C_Moscow.jpg) | RU|45 high, guess|Closely spaced drums with dark recesses |
+| [steeple](../../1035_page/l/steeple.jpg) | [view](https://commons.wikimedia.org/wiki/File:FirstCongregationalChurchofBennington.jpg) | US|15 wide, guess|Lantern tiers above painted boards |
+| [concrete](../../1035_page/l/concrete.jpg) | [view](https://commons.wikimedia.org/wiki/File:Ibaraki_Kasugaoka_Church_light_cross.jpg) | JP|6 wide, guess|Joint lines and the narrow light slots inside |
+| [chapel](../../1035_page/l/chapel.jpg) | [view](https://commons.wikimedia.org/wiki/File:St_Peters_Chapel.jpg) | GB|7 wide, guess|High small lights and rubble plinth |
+| [cascade](../../1035_page/l/cascade.jpg) | [view](https://commons.wikimedia.org/wiki/File:Istanbul_%2834223582516%29_%28cropped%29.jpg) | TR|23.5 dome, earlier measurements|Galleries at intervals on the shafts |
+| [maghreb](../../1035_page/l/maghreb.jpg) | [view](https://commons.wikimedia.org/wiki/File:Marokko0112_%28retouched%29.jpg) | MA|77 high, earlier measurements|Tall recessed panels and crown |
+| [synagogue](../../1035_page/l/synagogue.jpg) | [view](https://commons.wikimedia.org/wiki/File:Synagogue-Budapest.jpg) | HU|27 wide, earlier measurements|Masonry stripes and paired onion roofs |
+| [mosque](../../1035_page/l/mosque.jpg) | [view](https://commons.wikimedia.org/wiki/File:Iznik_Ye%C5%9Fil_Camii_7.JPG) | TR|10 dome, earlier measurements|Shallow ribs and grouped arched windows |
+| [egypt](../../1035_page/l/egypt.jpg) | [view](https://commons.wikimedia.org/wiki/File:Flickr_-_archer10_%28Dennis%29_-_Egypt-13A-061_%28cropped%29.jpg) | EG|84 high, earlier measurements|Gallery over a tapered transition |
+| [pagoda](../../1035_page/l/pagoda.jpg) | [view](https://commons.wikimedia.org/wiki/File:Toji_2015.JPG) | JP|54.8 high, earlier measurements|Repeated dark brackets and long finial |
+| [hall](../../1035_page/l/hall.jpg) | [view](https://commons.wikimedia.org/wiki/File:T%C5%8Ddai-ji_Kon-d%C5%8D.jpg) | JP|57 long, earlier measurements|Posts supporting deep eaves |
+| [hindu](../../1035_page/l/hindu.jpg) | [view](https://commons.wikimedia.org/wiki/File:Brihadisvara_Temple_during_Maha_Shivaratri-WUS03611_%28edit%29.jpg) | IN|63.4 high, earlier measurements|Stepped shelves and diminishing shrines |
+| [brick](../../1035_page/l/brick.jpg) | [view](https://commons.wikimedia.org/wiki/File:20090228_Church_Ezinge_NL_1.jpg) | NL|10 wide, guess|Gable end and detached saddle roof |
+| [romanesque](../../1035_page/l/romanesque.jpg) | [view](https://commons.wikimedia.org/wiki/File:Worms_Dom_Ostfassade_Vierung2005-05-27a.jpg) | DE|110 long, guess|Circular corner towers in stages |
+| [gothic](../../1035_page/l/gothic.jpg) | [view](https://commons.wikimedia.org/wiki/File:Delft%2C_de_Nieuwe_Kerk_foto1_RM11872_foto4_2016-03-13_12.38.jpg) | NL|108.75 high, earlier measurements|Recessed panels on a tapering shaft |
+| [cathedral](../../1035_page/l/cathedral.jpg) | [view](https://commons.wikimedia.org/wiki/File:Chartres_JBU01.JPG) | FR|130 long, earlier measurements|Different crowns above paired towers |
+| [parish](../../1035_page/l/parish.jpg) | [view](https://commons.wikimedia.org/wiki/File:Lavenham_-_geograph.org.uk_-_4044.jpg) | GB|42 high, earlier measurements|Battlements and a tall square shaft |
+| [timber](../../1035_page/l/timber.jpg) | [view](https://commons.wikimedia.org/wiki/File:Gimsoy_kirke.jpg) | NO|9 wide, guess|Upright boards and white trim |
+| [stave](../../1035_page/l/stave.jpg) | [view](https://commons.wikimedia.org/wiki/File:Stavechurch-heddal.jpg) | NO|25 high, guess|Roof returns in descending layers |
+| [baroque](../../1035_page/l/baroque.jpg) | [view](https://commons.wikimedia.org/wiki/File:Santa_Susanna_%28Rome%29_-_Front.jpg) | IT|22 wide, guess|Deep orders of the entrance pediment |
 
 ## Construction list
 

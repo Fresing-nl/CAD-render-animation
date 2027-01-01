@@ -274,3 +274,44 @@ def test_regional_buildings_follow_the_map_before_country_guesses():
     assert W.choose({"building": "church"}, "FI", 1800) != W.choose({"building": "church"}, "PL", 1800)
     assert W.choose({"building": "temple"}, "CN", 1750) != W.choose({"building": "temple"}, "JP", 1750)
     assert W.choose({"building": "mosque"}, "IR", 1700) != W.choose({"building": "mosque"}, "TR", 1700)
+
+
+def test_fittings_on_mapped_parts_share_the_profile_and_obey_detail_edits():
+    from fresing_render.core import real_parts as rp
+    from real_parts_examples import sites
+
+    cases = dict(sites())
+    for name, wanted, forbidden in [
+        ("Cathedral", {"clock", "cross", "buttress", "gutter", "steps", "lamp", "notice"}, {"crescent"}),
+        ("Mosque", {"drum", "ribs", "crescent", "gallery"}, {"clock", "cross"}),
+    ]:
+        outline, parts = cases[name]
+        b = rp.make(outline, parts)
+        def draw(level, **opts):
+            return W.draw(parts=b, solid=rp.solid, level=level, **opts)
+        far, street, close = map(draw, ("far", "normal", "near"))
+        assert far.triangles() < street.triangles() < close.triangles()
+        assert all(d.mesh.V[:, 2].max() == pytest.approx(float(outline["tags"]["height"])) for d in (far, street, close))
+        visible = {close.place(t)[0] for t in close.mesh.tag}
+        features = {slot.split("/")[-1] for slot in visible}
+        assert wanted <= features
+        assert not features & forbidden
+        edit = next(k for k in visible if k.endswith("/cross") or k.endswith("/crescent"))
+        assert all(edit not in {d.place(t)[0] for t in d.mesh.tag}
+                   for d in (draw("near", edits={edit: {"delete": True}}), draw("normal", edits={edit: {"delete": True}})))
+
+
+def test_no_clock_across_joint_and_gable_is_not_metal():
+    from fresing_render.core import real_parts as rp
+    from real_parts_examples import example, piece
+
+    b = rp.make(*example("church", "#993322", "#334466", "brick",
+                         piece("tower", (0, 0, 6, 6), 24, "spire", 8),
+                         piece("nave", (6, 0, 21, 6), 15, "gabled", 3)))
+    d = W.draw(parts=b, solid=rp.solid)
+    mesh = d.mesh
+    clocks = mesh.V[np.repeat([d.place(t)[0].endswith("/clock") for t in mesh.tag], mesh.N)]
+    assert len(clocks) and clocks[:, 0].max() <= 6
+    own = [d.place(t)[0] == "way/2" and d.place(t)[1] == "gable" for t in mesh.tag]
+    assert any(own)
+    assert all(mesh.looks[j][0] == "wall" for j in mesh.look[own])
