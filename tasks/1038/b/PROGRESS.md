@@ -1,5 +1,7 @@
 # 1038b – Five in one
 
+**01 Jan 14:24 UTC** · The crane tour passed again. The mirror contact is gone and the two known door contacts remain. The precheck passed with 176 jobs. The [report](../../1039-new-year-next.md#reports) has the lead’s list and the remaining window check. Next is the single full run.
+
 **01 Jan 14:21 UTC** · Seven truck checks and all 18 Blender float tests passed. The centre wheel shows the old flat hub. The crane needed 4.33 million surface lookups, down from 10.49 million for the same checks. Next are the precheck and report.
 ![The whole site truck, the old split and the repaired split at Near](truck.jpg)
 

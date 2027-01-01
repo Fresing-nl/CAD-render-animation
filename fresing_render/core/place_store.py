@@ -94,7 +94,7 @@ SOURCES = (
            "dataspace.copernicus.eu", "Copernicus DEM licence (free, also for commercial use)",
            "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability "
            "for any use of the Copernicus WorldDEM-30.", "2011 to 2015",
-           "Heights: Copernicus WorldDEM-30 © DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018"),
+           "Heights: Copernicus WorldDEM-30 © DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018, all rights reserved"),
     Source("cover", "Land cover, 10 m: woods, fields, bare ground",
            "which file of 3 degrees by 3 degrees (about 200 x 330 km) and which part of it",
            "what grows where the map says nothing",
@@ -112,7 +112,7 @@ SOURCES = (
            "which part of its one file for the whole coast", "how deep the water is and how the beach runs into it",
            "Rijkswaterstaat's public file store (downloads.rijkswaterstaatdata.nl)",
            "https://downloads.rijkswaterstaatdata.nl/bodemhoogte_20mtr/", "Sea bed: Rijkswaterstaat", "data.overheid.nl",
-           "CC0 1.0", "", "up to 2025"),
+           "CC0 1.0", "", "up to 2025", "Rijkswaterstaat"),
     # task 0863f: the Netherlands in detail (``place_nl``). Only asked of a square that lies in the country altogether
     Source("nl_land", "Netherlands: heights of the ground, measured from the air",
            "the corners of the square in metres of the Dutch grid",
@@ -130,13 +130,13 @@ SOURCES = (
            "https://service.pdok.nl/hwh/luchtfotorgb/wms/", "Photo from above: Beeldmateriaal Nederland", "pdok.nl",
            "Creative Commons Attribution 4.0 (CC BY 4.0)",
            "changed: its colours are shown a little darker, and it is mixed with the app's own ground where the camera is low",
-           "summer 2025"),
+           "summer 2025", "Beeldmateriaal Nederland"),
     # task 0906c: the Netherlands' railways (``place_prorail``). Only asked when railways are wanted, of a square in the
     # Netherlands, and only when the map shows a railway in it
     Source("rail_nl", "Dutch railways: tracks, turnouts, platforms, masts",
            "the corners of the square in metres of the Dutch grid", "the railway at its true place, with its bends and heights",
            "ProRail's map service (maps.prorail.nl)", "https://maps.prorail.nl/arcgis/rest/services/", "Railways: ProRail, CC BY 4.0", "maps.prorail.nl",
-           "Creative Commons Attribution 4.0 (CC BY 4.0)"),
+           "Creative Commons Attribution 4.0 (CC BY 4.0)", short="ProRail, CC BY 4.0"),
     # task 0863d: only asked for with the tick "Satellite photo on it". Licence and credit as the files' own tags and Amazon's
     # register of open data say them (read 30 Dec 2026)
     Source("photo", "Satellite photo of the far land",

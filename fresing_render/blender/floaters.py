@@ -46,7 +46,7 @@ KEY_BYTES = 72                     # one key in the file (Blender's BezTriple)
 PERSON_NO = "A person does not float here: pick a thing"
 DEEP = 60.0                        # m under the water where there is no ground (a quay's water)
 
-_STATE = {"busy": 0, "sig": {}, "count": {}}
+_STATE = {"busy": 0, "sig": {}, "members": {}}
 _BODY: dict = {}                   # fingerprint -> Body or its fault (str)
 _LIE: dict = {}                    # (spec, way up) -> (Sim-less) how it lies
 _SEA: dict = {}                    # key -> floaters.Sea
@@ -576,7 +576,7 @@ def sync(scene) -> None:
         if col is not None and not len(col.objects):
             bpy.data.collections.remove(col)
         _STATE["sig"][scene.name] = _signature(scene)
-        _STATE["count"][scene.name] = len(scene.objects)
+        _STATE["members"][scene.name] = _members(scene)
         if built and not animation._BAKING[0]:
             _ask_build(scene)
     finally:
@@ -671,6 +671,12 @@ def _live(scene, t: float | None = None, force: bool = False) -> bool:
     return done
 
 
+def _members(scene) -> tuple:
+    # The count catches copies. A deletion and an addition in the same update
+    # can leave it unchanged, so also track which floating rigs still have owners.
+    return len(scene.objects), tuple(it.key for it in items(scene))
+
+
 def _signature(scene) -> tuple:
     """What moves the things before Build: their own places."""
     out = []
@@ -701,8 +707,9 @@ def _on_depsgraph(scene, _depsgraph=None):
     if _idle(scene):
         return
     try:
-        if len(scene.objects) != _STATE["count"].get(scene.name):
-            _STATE["count"][scene.name] = len(scene.objects)
+        members = _members(scene)
+        if members != _STATE["members"].get(scene.name):
+            _STATE["members"][scene.name] = members
             _later()
         if scene.fresing.anim_baked:
             return
@@ -763,7 +770,7 @@ def _resync():
 def _resync_scene(scene):
     if _idle(scene):
         return
-    from . import float_wet
+    from . import decals, float_wet
     # Delete can unlink the object or clear the row's pointer altogether. The rig still
     # carries the row key in both cases. Keep it intact for Undo and hide only its wet parts.
     mine = {it.obj.name: it.key for it in items(scene)}
@@ -774,6 +781,9 @@ def _resync_scene(scene):
             for c in float_wet.of(ob).values():
                 if bool(c.get("fr_float_gone")) != gone:
                     c["fr_float_gone"] = gone
+                    # An unlinked owner can still feed the visibility drivers.
+                    # If Blender removed it altogether, set the flags directly too.
+                    c[decals.PROP_OFF] = int(gone)
                     c.hide_viewport = c.hide_render = gone
         con = ob.constraints.get(CON)
         if con is not None and ob.name not in mine and (con.target is None or con.target.get("fr_float_ob") != ob.name):
@@ -1132,7 +1142,7 @@ def after_model_update(scene, mapping: dict, notes: list) -> None:
 @persistent
 def _on_load(_dummy=None):
     from . import float_hits
-    for d in (_BODY, _LIE, _SEA, _STATE["sig"], _STATE["count"]):
+    for d in (_BODY, _LIE, _SEA, _STATE["sig"], _STATE["members"]):
         d.clear()
     float_hits.forget()
 
