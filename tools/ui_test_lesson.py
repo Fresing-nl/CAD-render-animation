@@ -346,6 +346,7 @@ _do_step(13)
 _click_step(14, "Queue this")
 _do_step(15)                       # task 0309: a lead motion (its editor is a window of its own: Do it for me)
 _do_step(16)                       # task 0572d: the stop chip (the slider put on the stop)
+_do_step(17)                       # task 0856e: the boom's real speed
 
 
 @step

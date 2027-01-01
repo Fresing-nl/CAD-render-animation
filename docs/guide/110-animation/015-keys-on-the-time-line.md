@@ -15,7 +15,7 @@ header (or in **6 Animation**, under **Steps on the time line**: **Drawn as**):
 Only the drawing changes, the steps stay the same. A new project starts with States, a project made before this version
 opens with Moves.
 
-**With States you change the film by dragging its keys:**
+Choose **States** to see a diamond for each pose or camera key. Drag the diamond to change when the film reaches it.
 
 - **Another time for a pose:** drag its key. The move to it and the move after it follow by themselves. A key lands on
   half seconds, on the ends of other bars and on the playhead; hold **Shift** to put it on any frame. It stops at the
@@ -28,6 +28,9 @@ opens with Moves.
 - **Take one away:** hold the mouse over the key or its bar and press **X** or **Delete**. The next move starts where
   this one started.
 - **Play only one step:** drag the small light handle in its bar, as with Moves.
+
+Labels, picture cards, the title and end card and the music stand under the keys and are dragged the same way
+([more](#scenes-and-music-on-the-time-line)).
 
 Nothing changes before you let go: until then you see where everything would stand. **Esc** or the right mouse button
 gives up, **Ctrl+Z** undoes a drag. Hold a key at the left or right end of the time line and the time line moves on. A

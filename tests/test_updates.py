@@ -215,8 +215,9 @@ def test_update_address_order(tmp_path):
     assert url == "file://SRV/share/index.json" and src.endswith(U.URL_FILE)
     url, src = U.index_url_from(str(tmp_path), env={U.URL_ENV: "https://x/index.json"})
     assert url == "https://x/index.json" and U.URL_ENV in src
+    # task 0944: set, but it cannot be read now – never GitHub instead (more: test_update_end_0944.py)
     (tmp_path / U.URL_FILE).write_text("{broken", encoding="utf-8")
-    assert U.index_url_from(str(tmp_path), env={})[0] == U.DEFAULT_INDEX_URL
+    assert U.index_url_from(str(tmp_path), env={}) == ("", str(tmp_path / U.URL_FILE))
 
 
 # ---- update helper ------------------------------------------------------------------------
@@ -550,8 +551,8 @@ def test_helper_restart_happens_once_even_after_an_error(helper_env, tmp_path, m
     monkeypatch.setattr(update_helper, "restart", restart_then_fail)
     plan_file = tmp_path / "plan.json"
     plan_file.write_text(json.dumps(plan), encoding="utf-8")
-    assert update_helper.main([str(plan_file)]) == 1
-    assert len(calls) == 2                    # asked twice (after the error too)
+    assert update_helper.main([str(plan_file)]) == 0      # task 0944: caught where it happens, nothing is done again
+    assert len(calls) == 1
     assert _status(plan)["ok"]                                       # the good result stays
     assert _wait_for(count)
     time.sleep(1.0)
@@ -792,7 +793,7 @@ def test_put_back_over_what_is_left_of_a_half_done_swap(tmp_path, monkeypatch):
     (ext / "wheels").mkdir()
     (ext / "wheels" / "a.whl").write_bytes(b"old")
     plan = {"ext_dir": str(ext), "backup_dir": str(tmp_path / "upd" / "backup" / "fresing_render"),
-            "log_file": str(tmp_path / "log.txt")}
+            "log_file": str(tmp_path / "log.txt"), "zip": _ext_zip(tmp_path / "dl.zip", "0.2.15", "# new\n")}
     old = pathlib.Path(plan["backup_dir"])
     old.mkdir(parents=True)
     (old / "stale.txt").write_text("an older backup", encoding="utf-8")

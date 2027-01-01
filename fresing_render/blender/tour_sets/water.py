@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("water", "Water on the ground", "test_crane_a.step", added="0.2.619", order=497.5)
+@tour_set("water", "Water on the ground", "test_crane_a.step", added="0.2.619", changed="0.2.685", order=497.5)
 def build_water(b: Build):
     """The 120 m test terrain round the test crane with a lake in a dug hollow, a pond and a river, seen from high on
     one side, then close to the pond's edge."""

@@ -12,7 +12,7 @@ from ..tour import Build, MOTION, _animation, _look, _shot, _surround, _update, 
 PEOPLE_ANIM = "Two people meet"
 
 
-@tour_set("people", "People walk and meet", "test_crane_a.step", added="0.2.128", changed="0.2.203", order=510)
+@tour_set("people", "People walk and meet", "test_crane_a.step", added="0.2.128", changed="0.2.685", order=510)
 def build_people(b: Build):
     import numpy as np
 

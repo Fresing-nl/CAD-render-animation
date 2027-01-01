@@ -184,8 +184,8 @@ def test_the_uninstaller_asks_only_with_ask():
     assert "[switch]$Ask" in t
     ask = t.index("if ($Ask -and -not $FromTemp)")
     # before anything is touched: before the copy in %TEMP%, the shortcuts, the folder and the entry
-    for later in ('"Uninstall-FresingRender-" + [guid]', "Remove-Item -LiteralPath (Join-Path $Desktop",
-                  "Remove-Item -LiteralPath $InstallDir -Recurse", 'Remove-Traces\nWrite-Host "Fresing Render removed'):
+    for later in ('"Uninstall-FresingRender-" + [guid]', "Remove-Shortcut (Join-Path $Desktop",
+                  "@(Remove-Files $InstallDir", 'Remove-Traces\nWrite-Host "Fresing Render removed'):
         assert ask < t.index(later), later
     q = t[ask:t.index("# Inside the folder it removes")]
     assert "Remove Fresing Render from this PC? Your projects, renders and backups are kept. (Y/N)" in q

@@ -4,10 +4,11 @@
 <img class="panel" src="img/panel_6_clash.png" alt="Clash check with Check hoses ticked: ARM.A × ARM.B, frames 49–51, 6.0 mm; a near miss with the block 2.0 mm; In the model itself: 1"> <img class="panel" src="img/view_clash.png" alt="The two arms drawn red in the view">
 
 A part that drives through another one ruins a video, and can hide a real design fault. The **Clash check**
-fold goes through the built animation and lists every two parts that run into each other.
+fold goes through the built animation and lists every two parts that run into each other. Loads made with
+**Box…** in 8 Lifting plan are checked with them.
 
-1. **Build & play** the animation first. Until then the panel shows one line and a **Build & play**
-   button; **Check for clashes** appears after the Build.
+1. Open **6 Animation > Clash check**. If the panel is hidden, switch to **Animator** in the Workspace row.
+   Press **Build & play** first. After the build the panel shows **Check for clashes**.
 2. **Check for clashes**. It shows how far it is; **Cancel** (or <kbd>Esc</kbd>) stops it. The panel's header
    then says **3 clashes**, **no clashes**, or **not checked** (the animation was built again since).
 3. The list: the two parts (their names as in the tree), the frames from–to, and how deep they go into each
@@ -69,10 +70,16 @@ What counts:
   (5 mm) without touching, when they were further apart at the first frame.
 
 <a id="clash-hoses"></a>
-#### Hoses in the clash check
+#### Hoses and ground cables in the clash check
 
-With **Check hoses** ticked (on at first) every hose and cable of 4 Motion > **Hoses and
-drag chains** is checked too, with the shape it has in the built animation at every frame. A hose that goes further
+Leave **Check hoses** ticked (on at first) to check **cables on the ground** from 4 Motion >
+[**Cables and paths**](#ground-cables) against machine parts, including while lifting a cable from a rack.
+The check skips the cable’s own wheels and guide and, for a lifted cable, its rack.
+**Build & play** separately warns about tight bends and checks cables in the same guide against each other.
+To find a cable hitting a part, press **Check for clashes**.
+
+The same tick checks every hose and cable of 4 Motion > **Hoses and drag chains** with the shape it has
+in the built animation at every frame. A hose that goes further
 into a part than the clash depth gets a row – "Hydraulic hose × BLOCK", the frames and how deep – like two parts do;
 click it to see both red.
 
@@ -83,8 +90,8 @@ click it to see both red.
   the places the check reads anyway tell which parts those are.
 - A hose with **Avoid other parts** on keeps out of parts by itself; a row for it shows where its fittings, clips or
   via points force it in.
-- Drag chains, tracks and the cables of **Cables and paths** are not checked as hoses.
-- Untick **Check hoses** to leave every hose out, then press **Check for clashes** again.
+- Drag chains, tracks and other cable paths are left out of this check.
+- Unticking **Check hoses** leaves out both hoses and ground cables. After changing it, press **Check for clashes** again.
 
 <a id="clash-model"></a>
 #### In the model itself
@@ -111,8 +118,34 @@ clashes (with how many on its right); fold it shut to hide the list. Clicking a 
 The result is kept with the project. Building the animation again with other steps clears it (the same steps
 built again keep it). Building again *while* the check runs drops its result ("…built again while the clash check
 ran: check again"): it would belong to neither build. You can scrub the time line while it runs; milling and coolant
-follow. Adding an animation to the render queue that has clashes, or was never checked, gives a
-one-line note in the status bar; the video is rendered anyway.
+follow. **Render animation** checks a film by itself before it renders
+([Clashes before the render](#clash-before-render)); only adding a film to the queue without starting it gives just a
+one-line note in the status bar.
+
+<a id="clash-before-render"></a>
+#### Clashes before the render
+
+**Render animation** (also <kbd>Ctrl</kbd>+<kbd>F12</kbd>), **Start queue**, **Start now** and **Start later** look for
+clashes first when the film was not checked since you last changed it. You need not press Build & play or Check for
+clashes before.
+
+1. In place of the button you see how far the check is, with **Render without the check** beside it. The cross (or
+   <kbd>Esc</kbd>) stops the check and renders nothing.
+2. **No clash:** the render starts by itself.
+3. **Clashes:** the app asks, for example "3 clashes, worst 38 mm: TOOL in WORKPIECE". **Look** opens the list on the
+   deepest clash and goes to that moment; nothing renders. **Render anyway** renders the film as it is.
+
+- Clashes you accepted with **Render anyway** are not asked about again until you change the film, a part or the clash
+  depth. **Check for clashes** in the panel counts too: no second check for the same film.
+- **Does the check take longer than about a minute?** Then the button says **Render now, check beside**: the render
+  starts at once, the check goes on, and tells you afterwards if it found something. If it did, **Look** shows it and
+  **Let it render** closes the question; the render itself goes on until you stop it.
+- **Start queue** checks every waiting film of the open project, one after the other. Films of other projects in the
+  queue are not checked, and neither is **Render again** on a stopped job.
+- A film in which no part moves, a turntable, a picture, a Quick look and a Time test never ask. The Client view does
+  not check either.
+- When a Build would move keys you set by hand, the app does not build it for the check: the film renders unchecked and
+  one line says so.
 
 How long it takes, measured on the 4-core cloud test machine: the test crane's animations 2.5–3.5 s (its luffing
 cylinder slides in its barrel; 0.1–0.3 s before version 0.2.101), the CNC

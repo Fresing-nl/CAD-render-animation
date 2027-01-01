@@ -111,14 +111,21 @@ def test_no_lock_saves_as_before(project):
     assert _stamp(project) != before
 
 
-def test_a_leftover_file_of_blender_is_not_taken(project):
-    """A file (not our folder) at <file>@ is Blender's own leftover: never removed, never stopped by us."""
+def test_a_leftover_file_of_blender_is_moved_aside_and_the_save_refused(project):
+    """A file (not our folder) at <file>@ is Blender's own leftover. Until task 0983 it let the save through: now it
+    is moved aside (never deleted) and the save is stopped like any other."""
     _colleague(project)
     with open(project + "@", "w") as fh:
         fh.write("x")
-    assert project_lock._guard(project) is False
+    os.utime(project + "@", (1.7e9, 1.7e9))
+    assert project_lock._guard(project) is True
+    assert os.path.isdir(project + "@")
     project_lock._unguard()
-    assert os.path.isfile(project + "@")
+    assert not os.path.exists(project + "@")
+    left = [n for n in os.listdir(os.path.dirname(project)) if "(unfinished save" in n]
+    assert len(left) == 1
+    with open(os.path.join(os.path.dirname(project), left[0])) as fh:
+        assert fh.read() == "x"
 
 
 def test_the_left_panel_line(project):

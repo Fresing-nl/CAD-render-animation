@@ -457,7 +457,9 @@ def plan(old: int, new: int, p: tuple, ch: Changer, carousel_value: float, rapid
             ph.append(Phase("seq", seq_a / speed, a=here, b=here, s0=0.0, s1=seq_a))
         if po is not None:
             s = station(po)
-            ph += _legs(here, s, ch.rapid, rf, False)
+            # With zero approach there is no down leg. Keep both events
+            # even if both tools use the same station at the same time.
+            ph += _legs(here, s, ch.rapid, rf, False) or [Phase("pause", 0.0, a=s, b=s)]
             ph[-1].after = "drop"
             ph += _legs(s, above(s), ch.rapid, rf, True)
             here = above(s)
@@ -477,7 +479,7 @@ def plan(old: int, new: int, p: tuple, ch: Changer, carousel_value: float, rapid
                 else:
                     legs = [Phase("turn", tt, a=here, b=here, v0=v0, v1=v1, least=MIN_TURN)]
             ph += legs
-            ph += _legs(target, s, ch.rapid, rf, False)
+            ph += _legs(target, s, ch.rapid, rf, False) or [Phase("pause", 0.0, a=s, b=s)]
             ph[-1].after = "swap"
             ph += _legs(s, target, ch.rapid, rf, True)
             here = target

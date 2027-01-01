@@ -376,8 +376,13 @@ def _cylinder(barrel_name: str, rod_name: str, b, r, fit: dict, out, light: bool
     b, r = np.asarray(b, float), np.asarray(r, float)
     d = K.unit(r - b)
     rb, rr = fit["barrel_r"], fit["rod_r"]
-    ew = 1.6 * rr
-    s0, s1 = 1.45 * rr, fit["barrel_len"]
+    ew = fit.get("eye_w", 1.6 * rr)
+    pin = fit.get("pin_r", 0.45 * rr)
+    # Match the cheek clearance on the large pins. A 0.5 mm gap closes
+    # between facets of the KB-200 eye in the draft STEP import.
+    pin_hole = pin + (1.0 if "pin_r" in fit else 0.5)
+    s0 = 2.4 * rr if "bore_r" in fit else 1.45 * rr
+    s1 = fit["barrel_len"]
     h0 = max(s0 + 0.25 * rb, fit["dmin"] - fit["rod_len"] - 2.0 * rr)
     bore = rr + 0.04 * rr + 2.0
     at = lambda s: b + s * d                                                                  # noqa: E731
@@ -400,10 +405,15 @@ def _cylinder(barrel_name: str, rod_name: str, b, r, fit: dict, out, light: bool
         off = rb + rp + 4.0
         pipe = g.route_solid(_line([at(a) + 0.8 * rb * o, at(a) + off * o, at(z) + off * o, at(z) + 0.8 * rb * o], 2.2 * rp), rp)
         barrel = K.one(barrel, pipe)
-    barrel = g.cut(barrel, g.cyl(bore, s1 + 10.0 - h0, at(h0), d), K.pin_across(b, 0.45 * rr + 0.5, ew))
+    barrel = g.cut(barrel, g.cyl(bore, s1 + 10.0 - h0, at(h0), d), K.pin_across(b, pin_hole, ew))
     bar = g.cyl(rr, fit["rod_len"] - 0.9 * rr, r - fit["rod_len"] * d, d)
+    if "bore_r" in fit:
+        # Keep the smaller rod guide at the mouth. The piston has two
+        # barrel radii left inside at full stroke, including that guide.
+        barrel = g.cut(barrel, g.cyl(fit["bore_r"], s1 - 0.9 * rb - h0, at(h0), d))
+        bar = K.one(bar, g.cyl(fit["bore_r"] - 2.0, 0.55 * rb, r - fit["rod_len"] * d, d))
     eye_r = g.cyl(1.25 * rr, ew, r - np.array([0, ew / 2, 0]), (0, 1, 0))
-    rod = g.cut(K.one(eye_r, bar), K.pin_across(r, 0.45 * rr + 0.5, ew))
+    rod = g.cut(K.one(eye_r, bar), K.pin_across(r, pin_hole, ew))
     return Part(barrel_name, barrel, K.BOOM_YELLOW), Part(rod_name, rod, K.CHROME)
 
 
@@ -420,6 +430,11 @@ class Boom:
         self.um, self.nm = np.array(C.boom_dir(c.main_cad)), np.array(C.boom_up(c.main_cad))
         self.uo, self.no = np.array(C.boom_dir(c.main_cad + c.knuckle_cad)), np.array(C.boom_up(c.main_cad + c.knuckle_cad))
         self.mc, self.kc = cyl["Main boom cylinder"], cyl["Knuckle cylinder"]
+        fit = self.kc["fit"]
+        self.eye_gap = fit.get("eye_w", 1.6 * fit["rod_r"]) + 10.0
+        self.eye_pin = fit.get("pin_r", 0.45 * fit["rod_r"])
+        self.base_plate = fit.get("plate", 30.0)
+        self.tip_plate = fit.get("plate", 40.0)
         self.pin_r = 0.12 * c.boom_h
         self.lug_y = c.boom_w / 2 + 30.0
         self.fork_y = self.lug_y + 20.0
@@ -444,7 +459,7 @@ def _main_boom(col: Asm, B: Boom) -> Asm:
     d1 = float((p1 - q1) @ nm) - h / 2 + 5.0 + 0.22 * w           # to the flat under side, and past its cut-off edges
     d2 = float((b2 - p1) @ nm) - h / 2 + 5.0
     pieces = [body, foot, *_ears(q1, nm, um, 1.3 * r1, 1.3 * r1, 1.3 * r1 + 0.55 * d1, d1, 1.6 * r1 + 10.0, 30.0, 0.45 * r1 + 1.0),
-              *_ears(b2, -nm, -um, 1.3 * r2, 1.3 * r2, 1.3 * r2 + 0.75 * d2, d2, 1.6 * r2 + 10.0, 30.0, 0.45 * r2 + 1.0)]
+              *_ears(b2, -nm, -um, 1.3 * r2, 1.3 * r2, 1.3 * r2 + 0.75 * d2, d2, B.eye_gap, B.base_plate, B.eye_pin + 1.0)]
     # the fork: a bridge behind the outer boom's foot and a plate each side of it, out to the knuckle pin
     wb = 2 * (B.fork_y + 20.0)
     bridge = K.solid_box(p1, um, nm, end - 2.5 * pin_r, end, wb, h)
@@ -463,7 +478,7 @@ def _main_boom(col: Asm, B: Boom) -> Asm:
     K.put(mb, Part("MAIN BOOM", shape, K.BOOM_YELLOW))
     K.put(mb, Part("KNUCKLE PIN", _pin(p2, pin_r, B.lug_y + 60.0, B.light), K.STEEL))
     K.put(mb, Part("CYLINDER PIN", K.pin_across(q1, 0.45 * r1, 0.8 * r1 + 47.0), K.STEEL))
-    K.put(mb, Part("CYLINDER PIN", K.pin_across(b2, 0.45 * r2, 0.8 * r2 + 47.0), K.STEEL))
+    K.put(mb, Part("CYLINDER PIN", K.pin_across(b2, B.eye_pin, B.eye_gap / 2 + B.base_plate + 12.0), K.STEEL))
     if not B.light:
         size = min(0.40 * h, 230.0)
         words = H.load_words(c.max_cap)
@@ -475,6 +490,25 @@ def _main_boom(col: Asm, B: Boom) -> Asm:
             m[:3, 3] = at + s * (w / 2 + 0.2) * Y
             D.add(mb, plate, m)
     return mb
+
+
+def _raised_lever(B: Boom, q, rod_r: float) -> list:
+    """Two cheeks welded to the round foot and the roof. Leave the corner
+    behind the foot open for the main boom's bridge when straight."""
+    h = B.c.boom_h
+    back = float((B.p2 - q) @ B.uo)
+    high = float((q - B.p2) @ B.no)
+    # From the eye towards the roof, with both tangents forward of the eye.
+    profile = _ear(1.35 * rod_r, 0.55 * h - back, back + 0.70 * h, high - 0.98 * h)
+    profile[1:2] = [(back + x * h, high - z * h) for x, z in
+                    ((0.22, 0.98), (0.15, 0.28), (-0.16, 0.28), (-0.30, 0.70), (-0.55, 0.98))]
+    half = B.eye_gap / 2
+    cuts = [K.pin_across(q, B.eye_pin + 1.0, half + B.tip_plate + 1.0)]
+    if not B.light:
+        hole = q + h * (0.78 * B.uo - 0.20 * B.no)
+        cuts.append(K.pin_across(hole, 0.12 * h, half + B.tip_plate + 1.0))
+    return [g.cut(_plate(profile, q, B.uo, -B.no, y, y + B.tip_plate), *cuts)
+            for y in (half, -half - B.tip_plate)]
 
 
 def _outer_boom(mb: Asm, B: Boom) -> Asm:
@@ -492,15 +526,18 @@ def _outer_boom(mb: Asm, B: Boom) -> Asm:
     # ran 17-54 mm into a solid foot)
     foot = g.cut(g.cyl(B.sweep - 20.0, w, p2 - np.array([0.0, w / 2, 0.0]), (0, 1, 0)),
                  K.solid_box(o2, uo, no, 2.2 * pin_r + 40.0, B.sweep + 10.0, w - 2 * wall, h - 2 * wall))
-    # the lever the knuckle cylinder pushes: two plates from its pin down to the foot and forward along the top
-    dist = float(np.linalg.norm(q2 - p2))
-    down = K.unit(p2 - q2)
-    r = 1.3 * r2
-    fwd = min(0.95 * h, 0.40 * front)
-    top = dist - h + 8.0                               # from the pin to just under the boom's top plate
-    hole = None if B.light else (0.09 * h, 0.72 * top, 0.36 * fwd)
-    lever = _ears(q2, down, uo, r, r, fwd, top, 1.6 * r2 + 10.0, 40.0, 0.45 * r2 + 1.0, hole)
-    lever += K.lug_pair(q2, p2 - q2, 1.6 * r2 + 10.0, 40.0, r, dist, 0.45 * r2 + 1.0)
+    if "bore_r" in B.kc["fit"]:
+        lever = _raised_lever(B, q2, r2)
+    else:
+        # the lever the knuckle cylinder pushes: two plates from its pin down to the foot and forward along the top
+        dist = float(np.linalg.norm(q2 - p2))
+        down = K.unit(p2 - q2)
+        r = 1.3 * r2
+        fwd = min(0.95 * h, 0.40 * front)
+        top = dist - h + 8.0                               # from the pin to just under the boom's top plate
+        hole = None if B.light else (0.09 * h, 0.72 * top, 0.36 * fwd)
+        lever = _ears(q2, down, uo, r, r, fwd, top, 1.6 * r2 + 10.0, 40.0, 0.45 * r2 + 1.0, hole)
+        lever += K.lug_pair(q2, p2 - q2, 1.6 * r2 + 10.0, 40.0, r, dist, 0.45 * r2 + 1.0)
     pieces = [tube, foot]
     if not B.light:
         pieces.append(g.cut(B.sec.solid(o2, uo, no, front - 55.0, front, -10.0), B.sec.solid(o2, uo, no, front - 60.0, front + 5.0, wall, 0.0)))
@@ -513,7 +550,7 @@ def _outer_boom(mb: Asm, B: Boom) -> Asm:
     ext = Extensions(B, wall)
     shape = ext.dress(shape, 0)
     K.put(ob, Part("OUTER BOOM", shape, K.BOOM_YELLOW))
-    K.put(ob, Part("CYLINDER PIN", K.pin_across(q2, 0.45 * r2, 0.8 * r2 + 57.0), K.STEEL))
+    K.put(ob, Part("CYLINDER PIN", K.pin_across(q2, B.eye_pin, B.eye_gap / 2 + B.tip_plate + 12.0), K.STEEL))
     ext.add(ob)
     _winch(ob, B, ext)
     return ob
@@ -679,6 +716,12 @@ class Extensions:
         # in the plane (no, uo) from the sheaves' axle
         far = rs + 8.0 + 0.6 * d
         tie = self._tie(far, s.head_r, d)
+        if len(B.p["rollers"]) == 2:
+            # With a single sheave the dead end is outside the bar. On a
+            # four-fall block a second fall rises inside it, so the guard
+            # must sit above the incoming tangent even at full elevation.
+            a = math.radians(105)
+            tie = (far * math.sin(a), far * math.cos(a)) if s.heads > 1 else (0.35 * far, -0.94 * far)
         prof = D.convex([(low + 0.04 * h, -back + 15.0), (low + 0.80 * h, -back + 15.0)] + D.ring(ro, n=20) + D.ring(1.5 * d, tie, 10))
         across = np.cross(no, uo)
         side = float(across[1])
@@ -699,9 +742,16 @@ class Extensions:
         tmp = Asm("ROLLER")
         foot = [tuple((o2 + (a1 + u) * uo + v * no)[[0, 2]]) for u, v in ((4.0, 0.15 * h), (12.0, 0.15 * h), (4.0, 0.46 * h), (12.0, 0.46 * h))]
         K.guide_rollers(tmp, B.p, B.p["head_joint"], d, lambda _q: foot, 1, B.light)
+        # Both rollers share the same pair of cheek plates.
+        stands = []
         for part, _u, W, *_ in g.walk(tmp):
             if isinstance(part, Part):
-                out.append(Part(part.name, g.xform(part.shape, W), part.color))
+                if part.name == "ROPE GUIDE STAND":
+                    stands.append(g.xform(part.shape, W))
+                else:
+                    out.append(Part(part.name, g.xform(part.shape, W), part.color))
+        if stands:
+            out.append(Part("ROPE GUIDE STAND", K.one(*stands) if len(stands) > 1 else stands[0], K.BOOM_YELLOW))
         return out, tube
 
 

@@ -5,8 +5,9 @@ that may be wrong for a moment (a colour half typed, a WLL twice), which the win
 words, and which is saved only when it is right. ``blender/ops_sling_tables.py`` keeps one ``Draft`` for the window and
 draws it; every rule lives here so it is tested without Blender (``tests/test_sling_draft.py``).
 
-* a **kind** at a time (round sling / web sling), a **row** selected; ``set_field`` changes the selected row (a changed
-  WLL puts the row in its place, the Default tick stays on one row per kind);
+* a **kind** at a time (round sling / web sling; task 0657e: chain / wire rope), a **row** selected; ``set_field`` changes
+  the selected row (a changed WLL – a chain's or rope's size or grade – puts the row in its place, the Default tick stays
+  on one row per kind); a new table holds no chain or rope row: ``add_row`` starts one, ``fill`` takes the usual sizes;
 * **lengths** are one text ("1, 1.5, 2, 3"); a text that does not read is kept as typed and refused in words;
 * ``problems`` = what ``sling_standard.problems`` refuses (plus the name and a table with no row), ``bad_rows`` = which
   rows, ``warnings`` = what is allowed but worth a look (an EN step in another colour);
@@ -33,7 +34,7 @@ from . import lifting_library as LL
 from . import locations as L
 from . import sling_standard as SS
 
-KINDS = SS.TEXTILE
+KINDS = SS.KINDS
 AUTO = -1                       # the Stripes field's "one per tonne" (a row's ``stripes`` None)
 
 
@@ -186,7 +187,7 @@ class Draft:
     def _now(self) -> dict:
         """All that can be typed, as plain data (to see whether anything was changed)."""
         return {"name": self.std.name, "text": dict(self._text),
-                "slings": {k: ([r.to_data() for r in self.std.rows.get(k, ())], list(self.std.lengths.get(k, ())))
+                "slings": {k: ([r.to_data(k) for r in self.std.rows.get(k, ())], list(self.std.lengths.get(k, ())))
                            for k in KINDS}}
 
     @property
@@ -224,20 +225,59 @@ class Draft:
 
     def add_row(self) -> SS.Row:
         """A new row after the selected one: its WLL the next whole tonne above the table's last free one, its size
-        the selected row's (or the kind's first), its colour EN's for that WLL."""
+        the selected row's (or the kind's first), its colour EN's for that WLL. A chain or rope: ``_next_steel``."""
         rows = self.rows()
         if len(rows) >= SS.MAX_ROWS:
             raise DraftError(f"A table holds at most {SS.MAX_ROWS} rows of one kind.")
         base = self.row() or (rows[-1] if rows else None)
+        if self.steel:
+            new = self._next_steel(rows, base)
+            rows.append(new)
+            self._sort(new)
+            return new
         wll = float(int(max((r.wll for r in rows), default=0.0)) + 1)
         while any(abs(r.wll - wll) < 1e-6 for r in rows):
             wll += 1
         new = SS.Row(wll, SS.en_colour(wll), base.width if base else 50.0, base.thickness if base else 6.0,
                      base.eye if base else 0.0, base.stripes if base else None)
         rows.append(new)
-        rows.sort(key=lambda r: r.wll)
-        self.sel = rows.index(new)
+        self._sort(new)
         return new
+
+    def _sort(self, picked: SS.Row) -> None:
+        """The rows in their order, ``picked`` still picked (two rows may be equal for a moment: told apart by identity)."""
+        self.rows().sort(key=lambda r: SS.row_key(self.kind, r))
+        self.sel = next(i for i, r in enumerate(self.rows()) if r is picked)
+
+    def _next_steel(self, rows: list, base: SS.Row | None) -> SS.Row:
+        """The next usual size above the picked row's that the table does not have, of the same grade, with the built-in WLL
+        and the picked row's tag colour; the first row of a table: a grade 8 chain of 10 mm, a rope of 16 mm. Above the
+        largest usual size: 1 mm more, its WLL by the steel."""
+        usual = SS.the_builtin().rows[self.kind]
+        if base is None:
+            r = next(x for x in usual if x.diameter == (10 if self.kind == "chain" else 16))
+            return SS.Row(**r.__dict__)
+        have = {SS.row_key(self.kind, r) for r in rows}
+        r = next((x for x in usual if x.grade == base.grade and x.diameter > base.diameter
+                  and SS.row_key(self.kind, x) not in have), None)
+        if r is None:
+            r = SS.Row(0.0, diameter=float(int(max(x.diameter for x in rows if x.grade == base.grade)) + 1), grade=base.grade)
+            r.wll = _clean(f"{SS.carries(self.kind, r):.3g}")
+        return SS.Row(**{**r.__dict__, "colour": base.colour})
+
+    @property
+    def steel(self) -> bool:
+        """Is the kind shown a chain or a wire rope (its rows are sizes)?"""
+        return self.kind in SS.STEEL
+
+    def fill(self) -> None:
+        """The usual sizes as the kind's rows, to be made the company's own – into an empty list only."""
+        if self.rows():
+            raise DraftError("There are rows already: Remove row takes one away.")
+        self.std.rows[self.kind] = SS.usual_rows(self.kind)
+        if not self.lengths_text():
+            self.std.lengths[self.kind] = list(SS.the_builtin().lengths[self.kind])
+        self.sel = 0
 
     def remove_row(self) -> None:
         rows = self.rows()
@@ -252,13 +292,15 @@ class Draft:
         r = self.row()
         if r is None:
             return
-        if name == "wll":
-            r.wll = _clean(value)
-            self.rows().sort(key=lambda x: x.wll)
-            self.sel = next(i for i, x in enumerate(self.rows()) if x is r)
+        if name in ("wll", "diameter"):
+            setattr(r, name, _clean(value))
+            self._sort(r)
+        elif name == "grade":
+            r.grade = int(value)
+            self._sort(r)
         elif name == "colour":
             r.colour = str(value).strip()
-        elif name in ("width", "thickness", "eye"):
+        elif name in ("width", "thickness", "eye", "wll2", "wll4"):
             setattr(r, name, _clean(value))
         elif name == "stripes":
             r.stripes = None if int(value) < 0 else int(value)
@@ -277,7 +319,7 @@ class Draft:
         """The selected row's value of a field (a neutral one when there is no row)."""
         r = self.row()
         if r is None:
-            return {"colour": "", "label": "", "default": False, "stripes": AUTO}.get(name, 0.0)
+            return {"colour": "", "label": "", "default": False, "stripes": AUTO, "grade": 8}.get(name, 0.0)
         if name == "stripes":
             return AUTO if r.stripes is None else int(r.stripes)
         return getattr(r, name)
@@ -325,7 +367,7 @@ class Draft:
                 out.append(f"{SS.TITLES[k]}s: {e}")
         d = self.data()
         if not d["slings"]:
-            out.append("A table needs at least one row: Add a row for a round or a web sling.")
+            out.append("A table needs at least one row: pick a kind above the list, then Add row.")
         else:
             out += SS.problems(d)
         return out
@@ -335,11 +377,11 @@ class Draft:
         k = kind or self.kind
         bad = set()
         for i, r in enumerate(self.rows(k)):
-            one = {"units": {"mass": "t", "length": "m"}, "slings": {k: {"rows": [r.to_data()], "lengths": []}}}
+            one = {"units": {"mass": "t", "length": "m"}, "slings": {k: {"rows": [r.to_data(k)], "lengths": []}}}
             if SS.problems(one):
                 bad.add(i)
-        wlls = [round(r.wll, 6) for r in self.rows(k)]
-        bad |= {i for i, w in enumerate(wlls) if wlls.count(w) > 1}
+        keys = [SS.row_key(k, r) for r in self.rows(k)]
+        bad |= {i for i, x in enumerate(keys) if keys.count(x) > 1}
         return bad
 
     def warnings(self) -> list:

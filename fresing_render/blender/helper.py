@@ -265,6 +265,7 @@ class Project(Bound):
                 joints.set_value(j, 0.0, use_limits=False)
                 RM.settle(sc)
                 m0 = geo.mats()
+                j = joints.find(sc, joint)                      # (settling may change the joint list)
                 joints.set_value(j, value, use_limits=False)
                 RM.settle(sc)
                 m1 = geo.mats()
@@ -274,6 +275,7 @@ class Project(Bound):
                     if x is not None and abs(joints.get_value(x) - v) > 0:
                         joints.set_value(x, v, use_limits=False)
                 RM.settle(sc)
+        j = joints.find(sc, joint)                              # (settling may change the joint list)
         return measure(sc, geo, m0, m1, np.array(joints.axis_world(j)[1]) if j.kind == "SLIDE" else None)
 
     def cylinder_stroke(self, barrel: str, rod: str, barrel_pin: str, rod_pin: str) -> dict | None:
@@ -392,7 +394,8 @@ class Project(Bound):
             with open(path, "rb") as fh:
                 data = fh.read()
         except (RuntimeError, OSError) as exc:
-            raise H.Refused(f"The picture could not be made: {exc}") from None
+            print(f"Fresing Render (helper): the picture: {exc}")          # (it may name a folder: not for the helper)
+            raise H.Refused("The picture could not be made.") from None
         finally:
             for ob, k, v in keep:
                 setattr(ob, k, v)
@@ -539,5 +542,5 @@ def call(ses: H.Session, name: str, args: dict | None = None) -> dict:
         return {"refused": str(exc)}
     except Exception as exc:  # noqa: BLE001 - said to the helper, the project stays as it is
         print(f"Fresing Render (helper): {name}: {exc}")
-        return {"refused": f"{name} could not be done: {exc}"}
+        return {"refused": f"{name} could not be done: a fault in the app. The project stays as it is."}
 

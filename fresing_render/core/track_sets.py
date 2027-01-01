@@ -4,10 +4,13 @@ made from, and what ``core/track_ride.py`` works with.
 A **spec** is plain data (metres, radians, machine coordinates: x forward, y left, z up, z = 0 the lowest track):
 
 ``frame``   16 numbers, the machine's coordinates -> those of the object that carries it (``track_ride.body``)
-``held``    the id of the frame part that was clicked; ``mode`` "PLANE" | "LEVEL"; ``stroke`` metres each way at a pivot
+``held``    the id of the frame part that was clicked; ``mode`` "PLANE" | "LEVEL" | "FIXED"; ``stroke`` metres each way at a pivot
 ``sets``    [{``name``, ``parts`` [ids], ``pivot`` [x, y, z], ``from`` "pin" | "middle" | "clicked", ``tilt``, ``side``,
              ``tracks`` [{``name``, ``key`` (a track of 4 Motion > Tracks and belts, or ""), ``parts``, ``y``, ``half``,
              ``shape`` [[x, z] …]}]}]
+A set's ``tens`` (task 0922c; missing = none): its hydraulic track tensioner {``on``, ``stroke`` metres, ``push`` 0 soft … 1 firm,
+``wheels`` / ``rods`` / ``barrels`` [ids]: the end wheel that slides (none: the one that does not drive), what slides with it,
+what stays}.
 """
 from __future__ import annotations
 
@@ -23,9 +26,12 @@ from .words import plural
 
 FORMAT = 1
 PLANE, LEVEL = "PLANE", "LEVEL"
+FIXED = "FIXED"                 # task 0922a: no pivots, the tracks are fast in the frame (an excavator)
 TILT, SIDE = math.radians(15.0), math.radians(5.0)
-STROKE = {PLANE: 0.30, LEVEL: 0.50}
+STROKE = {PLANE: 0.30, LEVEL: 0.50, FIXED: 0.30}
 MOST_TILT, MOST_SIDE = math.radians(45.0), math.radians(30.0)
+TENS_STROKE, TENS_PUSH, TENS_MOST = 0.10, 0.5, 1.0             # m, 0 … 1, m
+TENS_PARTS = ("wheels", "rods", "barrels")
 FAR = 0.35                      # a pivot further from the middle than this share of the set's length is said
 
 
@@ -201,6 +207,16 @@ def place_words(spots: list) -> list:
     return out
 
 
+def tens_of(s: dict) -> dict:
+    """A set's tensioner with every field, also when it has none (``on`` False)."""
+    return {"on": False, "stroke": TENS_STROKE, "push": TENS_PUSH, **{k: [] for k in TENS_PARTS}, **(s.get("tens") or {})}
+
+
+def has_tens(s: dict) -> bool:
+    t = s.get("tens") or {}
+    return bool(t.get("on")) and float(t.get("stroke", TENS_STROKE)) > 0.0
+
+
 def tidy(spec: dict) -> dict:
     """The sets front to back, left to right, with names from their places where none was typed."""
     ss = spec["sets"]
@@ -220,6 +236,12 @@ def tidy(spec: dict) -> dict:
     return spec
 
 
+def is_fast(spec: dict) -> bool:
+    """Two tracks in all and no pin between them and the frame: both are fast in it."""
+    ss = spec["sets"]
+    return bool(ss) and sum(len(s["tracks"]) for s in ss) == 2 and all(s.get("from") == "middle" for s in ss)
+
+
 def carry(new: dict, old: dict) -> dict:
     """A spec worked out anew keeps what was typed for the sets that have the same tracks."""
     was = {frozenset(s["parts"]): s for s in old.get("sets", [])}
@@ -229,7 +251,7 @@ def carry(new: dict, old: dict) -> dict:
     for s in new["sets"]:
         o = was.get(frozenset(s["parts"]))
         if o is not None:
-            for k in ("name", "typed", "tilt", "side"):
+            for k in ("name", "typed", "tilt", "side", "tens"):
                 if k in o and (o.get("typed") or k not in ("name", "typed")):
                     s[k] = o[k]
             if o.get("from") == "clicked":
@@ -249,6 +271,11 @@ def _num(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
+def _good_tens(t) -> bool:
+    return t is None or (isinstance(t, dict) and _num(t.get("stroke", 0.0)) and _num(t.get("push", 0.0))
+                         and all(isinstance(t.get(k, []), list) for k in TENS_PARTS))
+
+
 def problems(spec: dict) -> list:
     """What no set-up can be made from (a damaged or half text), in words."""
     out = []
@@ -263,7 +290,7 @@ def problems(spec: dict) -> list:
         name = s.get("name", "A set") if isinstance(s, dict) else "A set"
         good = isinstance(s, dict) and isinstance(s.get("parts"), list) and isinstance(s.get("tracks"), list) \
             and isinstance(s.get("pivot"), list) and len(s["pivot"]) == 3 and all(_num(v) for v in s["pivot"]) \
-            and _num(s.get("tilt", TILT)) and _num(s.get("side", SIDE))
+            and _num(s.get("tilt", TILT)) and _num(s.get("side", SIDE)) and _good_tens(s.get("tens"))
         good = good and all(isinstance(t, dict) and _num(t.get("y")) and _num(t.get("half")) and t["half"] > 0
                             and isinstance(t.get("shape"), list) and len(t["shape"]) > 1
                             and all(isinstance(q, list) and len(q) == 2 and all(_num(v) for v in q) for q in t["shape"])
@@ -277,7 +304,8 @@ def check(spec: dict) -> list:
     """The Check page: ``Note`` in words; ``bad`` = it cannot be set up so."""
     out = []
     ss = spec["sets"]
-    if len(ss) < 2:
+    fast = spec.get("mode") == FIXED
+    if len(ss) < (1 if fast else 2):
         out.append(Note("A machine stands on two sets or more: click the parts of a set and press Add clicked as a set", True))
     seen: dict = {}
     for i, s in enumerate(ss):
@@ -292,6 +320,8 @@ def check(spec: dict) -> list:
         seen.update({k: s["name"] for k in s["parts"]})
         if spec.get("held") and spec["held"] in s["parts"]:
             out.append(Note(f"The frame part belongs to '{s['name']}' too: click another part of the frame", True, i))
+        if fast:
+            continue
         a, b, c, d = box_of(s)
         length, x, y = max(b - a, 1e-3), s["pivot"][0], s["pivot"][1]
         off = x - (a + b) / 2
@@ -308,17 +338,23 @@ def check(spec: dict) -> list:
         if low > 0.02:
             out.append(Note(f"The tracks of '{s['name']}' are {ut.mm(low)} higher than the lowest ones as drawn: the set "
                             "comes down to the ground", False, i))
+    if fast and not any(n.bad for n in out):
+        low = [min(z for _x, z in t["shape"]) for s in ss for t in s["tracks"]]
+        if max(low) > 0.02:
+            out.append(Note(f"One track is {ut.mm(max(low))} higher than the lowest one as drawn: without pivots it stays so", False))
     return out
 
 
 def machine(spec: dict) -> T.Machine:
     """What ``core.track_ride`` rides with."""
-    sets = []
+    sets, fast = [], spec.get("mode") == FIXED
     for s in spec["sets"]:
-        tilt = float(s.get("tilt", TILT))
+        tilt = 0.0 if fast else float(s.get("tilt", TILT))
         sets.append(T.Set(tuple(float(v) for v in s["pivot"]),
                           [T.Track(float(t["y"]), float(t["half"]), [tuple(q) for q in t["shape"]], t.get("name", ""))
-                           for t in s["tracks"]], tilt, tilt, float(s.get("side", SIDE)), s.get("name", "")))
+                           for t in s["tracks"]], tilt, tilt, 0.0 if fast else float(s.get("side", SIDE)), s.get("name", "")))
+    if fast:
+        return T.Machine(sets, False, 0.0, True)
     level = spec.get("mode") == LEVEL
     return T.Machine(sets, level, max(float(spec.get("stroke", STROKE[LEVEL if level else PLANE])), 0.0))
 
@@ -348,6 +384,8 @@ def words(spec: dict, ride: T.Ride, first: int = 1, fps: float = 25.0) -> list:
     """What came to its end, one line per set and kind: the first stretch, how many more and the last frame."""
     seen: dict = {}
     for what, i, f0, f1, most in ride.ends:
+        if what == "hangs" and spec.get("mode") == FIXED:           # (what a machine without pivots does on a stone)
+            continue
         seen.setdefault((i, what), []).append((f0, f1, most))
     out = []
     level = spec.get("mode") == LEVEL
@@ -373,6 +411,8 @@ def words(spec: dict, ride: T.Ride, first: int = 1, fps: float = 25.0) -> list:
 def left_over(spec: dict, ride: T.Ride) -> str:
     """"Front left 12 mm, …": how far each set moves at its pivot, because the pivots do not lie in one plane."""
     most = np.abs(ride.slide).max(0)
+    if spec.get("mode") == FIXED:
+        return "No pivots: the machine lies as its two tracks lie"
     if not len(most):
         return ""
     if most.max() < 0.0005:
@@ -385,7 +425,7 @@ def mapped(spec: dict, to) -> dict:
     """A copy with every part id through ``to`` (None = gone: it leaves its list)."""
     out = copy.deepcopy(spec)
     for s in out.get("sets", []):
-        for lst in [s["parts"], *(t["parts"] for t in s["tracks"])]:
+        for lst in [s["parts"], *(t["parts"] for t in s["tracks"]), *((s.get("tens") or {}).get(k, []) for k in TENS_PARTS)]:
             lst[:] = [n for n in (to(k) for k in lst) if n]
     if out.get("held"):
         out["held"] = to(out["held"]) or ""

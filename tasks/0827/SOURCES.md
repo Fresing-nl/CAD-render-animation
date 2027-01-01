@@ -59,6 +59,9 @@ Everything in the five kinds on `main` was read, nothing is from memory; each fi
 0859c and 0859e hold these against a maker's table.
 **M14 settled by 0859c (24 Dec 2026): 21 mm for ISO**, 22 is the old DIN size (`tasks/0859/c/SOURCES.md`).
 
+**Settled by 0859e (24 Dec, `tasks/0859/e/SOURCES.md`):** the tester was right on the raised faces, the heights at DN 450 – 600 and the bend of DN 15; DN 65
+keeps 8 holes; the pipe walls still have one source only.
+
 **Still open for the sets:** DN 65 PN 16 (8 holes in this table, 4 also in use): EN 1092-1 decides (0859e). For 0859d: UPN and angles in
 `structuralcodes` (`_upn.py` – its flange slope is disputed –, `_l.py`); tubes in PyPI `eurocodepy` (`rhs_`, `shs_`, `chs_profiles_euro.json`).
 Refused in this session: wermac.org, steel-sections.com, de.wikipedia.org, engineersedge.com, roymech.org, amesweb.info.

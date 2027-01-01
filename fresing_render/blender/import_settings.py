@@ -1664,7 +1664,7 @@ class FRESING_OT_import_settings(bpy.types.Operator):
         stop()
         s = context.scene.fresing
         if self.update_root:
-            params = dict(filepath=self.filepath, quality=self.quality, update_root=self.update_root)
+            params = dict(filepath=self.filepath, quality=self.quality, update_root=self.update_root, look=True)
         elif self.again:
             params = dict(again=self.again, quality=self.quality, up_axis=self.up_axis)
         else:

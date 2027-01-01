@@ -164,6 +164,9 @@ wait_until("Show me does step 3 (Find joints, task 0754)", lambda: les().state()
 
 @step
 def s_next_find():
+    # Hold before Next. Between "step 4 pointed" and closing the panel, a lesson tick
+    # could already add the joint, leaving the test waiting for a second one (1029).
+    fast(False)
     with override():
         bpy.ops.fresing.lesson_next()
     return 0.3
@@ -176,17 +179,16 @@ wait_until("step 4 pointed", lambda: les().state()["step"] == 3 and les().state(
 
 @step
 def s_close_side_panel():
-    fast(False)
     S["joints"] = joints_n()
     _w, area, _r, _sb = ui()
     area.spaces.active.show_region_ui = False         # N
-    S["t_closed"] = time.time()
     fast(True)
     return 0.2
 
 
 wait_until("side panel closed: Show me still does the step (after SHOW_LATEST)",
-           lambda: les().state()["phase"] == "done" and joints_n() == S["joints"] + 1, 15)
+           lambda: les().state()["step"] == 3 and les().state()["phase"] == "done"
+           and not ui()[1].spaces.active.show_region_ui and joints_n() == S["joints"] + 1, 15)
 
 
 @step

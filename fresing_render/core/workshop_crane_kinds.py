@@ -56,12 +56,13 @@ GROUP_NAMES = {"JIB_PILLAR": {"runway": "Pillar", "bridge": "Arm"}, "JIB_WALL": 
 #: the word for the first joint
 FIRST = {"BRIDGE": "bridge", "JIB_PILLAR": "slew", "JIB_WALL": "slew", "GANTRY": "travel", "SEMI_GANTRY": "travel"}
 #: what the starting crane of a kind is
-START = {"JIB_PILLAR": dict(capacity_t=1.0, reach=4.0, height=3.2, girders=1, hook_low=0.5),
-         "JIB_WALL": dict(capacity_t=0.5, reach=4.0, height=3.2, girders=1, hook_low=0.5, slew_from=-90.0, slew_to=90.0),
+START = {"JIB_PILLAR": dict(capacity_t=1.0, reach=4.0, height=3.2, girders=1, hook_low=0.5, hoist="CHAIN"),
+         "JIB_WALL": dict(capacity_t=0.5, reach=4.0, height=3.2, girders=1, hook_low=0.5, slew_from=-90.0, slew_to=90.0,
+                          hoist="CHAIN"),
          "GANTRY": dict(capacity_t=10.0, span=12.0, height=6.0, length=24.0, girders=2),
          "SEMI_GANTRY": dict(capacity_t=5.0, span=10.0, rail_z=5.5, length=24.0, girders=1)}
 
-JIB_CAPACITY = (0.25, 5.0)              # t
+JIB_CAPACITY = (0.08, 5.0)              # t (under 0.25 t only with a chain hoist, over 1 t only with a wire rope hoist)
 JIB_REACH = (2.0, 10.0)                 # m, the hook at its furthest from the slewing axis
 JIB_HEIGHT = (2.0, 12.0)                # m, the arm's underside
 SPAN = (4.0, 35.0)                      # m, a gantry's rail to rail
@@ -133,6 +134,11 @@ class KindSizes(Sizes):
     cant_min: float = 1.0               # the shortest cantilever that makes sense
     reel_r: float = 0.4                 # the cable reel's radius
     reel_side: float = -1.0             # the side it (or the power pack on tyres) is on
+    # a jib with a chain hoist (task 0831a: ``workshop_crane_light``)
+    hoist: object = None                # its ``Hoist``, else None
+    bar: float = 0.05                   # how far it hangs under the arm
+    pendant_z: float = 1.05             # its pendant's lower end
+    feeds: tuple = ()                   # the trailing cable (``Feed``)
 
 
 def _hoist_t(q: float) -> float:
@@ -173,11 +179,21 @@ def _view(s: KindSizes) -> KindSizes:
 
 def _block_half(s: Sizes) -> float:
     """The hook block's and the hook's reach round the plumb line."""
+    if getattr(s, "hoist", None) is not None:
+        return s.hoist.half
     return max(s.block_w / 2.0 + 0.03, s.block_r, 1.5 * s.hook_a)
+
+
+def _light():
+    """The module with the chain hoist (it imports this one: asked for when it is needed)."""
+    from . import workshop_crane_light
+    return workshop_crane_light
 
 
 def _plates(s: Sizes) -> float:
     """Half the length of a single girder's trolley at its wheels (``workshop_crane._monorail``'s side plates)."""
+    if getattr(s, "hoist", None) is not None:
+        return s.t_len / 2.0
     return s.t_wheelbase / 2.0 + s.t_wheel_d / 2.0 + 0.05
 
 
@@ -188,34 +204,50 @@ def sizes(c: Crane) -> KindSizes:
 
 def _jib_sizes(c: Crane) -> KindSizes:
     q, reach, h0 = float(c.capacity_t), float(c.reach), float(c.height)
+    chain = c.hoist != "ROPE"
     s = KindSizes(**vars(C.sizes(replace(c, kind="BRIDGE", girders=1, span=10.0, rail_z=h0))))
     s.park = s.gauge = s.stop_x = 0.0
     s.k = k = _clamp(round(q ** 0.37, 3), 0.6, 1.0)              # a workshop's 0.25 t hoist is about 0.45 m long
     for name in _HOIST:
         setattr(s, name, getattr(s, name) * k)
     # ---- the arm
-    load = (1.25 * q + _hoist_t(q)) * 9.81                       # kN at the hook
+    load = (1.25 * q + (0.03 + 0.05 * q if chain else _hoist_t(q))) * 9.81                # kN at the hook
     s.tie_r = 0.62 * reach
     need = load * (reach - s.tie_r) / 140.0 * 1000.0             # cm³
-    _w, h, b, tw, tf = next((x for x in _IPE if x[0] >= need and x[1] >= reach / 32.0), _IPE[-1])
+    rows = _light()._SMALL + _IPE if chain else _IPE
+    _w, h, b, tw, tf = next((x for x in rows if x[0] >= need and x[1] >= reach / 32.0), _IPE[-1])
     s.girder, s.girder_h, s.girder_tw, s.girder_tf = "ROLLED", h, tw, tf
     s.girder_b = s.girder_bf = s.girder_bl = b
     s.end_h, s.taper = h, 0.0
     s.z_gb, s.z_gt = h0, h0 + h
     s.z_trail = s.z_gb + tf
-    s.z_frame = s.z_gb - 0.07 * k
-    s.z_rope = s.z_frame - 0.12 * k - s.gear_top
-    s.hook_high = s.z_rope - s.block_gap - s.block_drop
+    if chain:
+        s.k = k = 1.0
+        L = _light()
+        L.flange_trolley(s, L.hoist(q, c.hoist, max(0.3, h0 - 0.45 - float(c.hook_low))), q)
+        s.pendant_z = L._pendant_z(h0)
+    else:
+        s.z_frame = s.z_gb - 0.07 * k
+        s.z_rope = s.z_frame - 0.12 * k - s.gear_top
+        s.hook_high = s.z_rope - s.block_gap - s.block_drop
     # ---- the pillar or the mast
     moment = load * reach + 0.45 * (h / 0.5) ** 1.3 * reach ** 2                          # kNm, with the arm itself
     d = (moment * 1000.0 / (130e6 * 0.0229)) ** (1.0 / 3.0) * (1.0 + 0.02 * max(0.0, h0 - 3.0))
     up = _clamp(0.24 * reach, 0.5, 1.9)                          # the tie's rise over the arm
     pillar = c.kind == "JIB_PILLAR"
-    d = next((x for x in _TUBES if x >= (max(d, 0.1683) if pillar else 0.55 * d)), _TUBES[-1])
+    d = next((x for x in _TUBES if x >= (max(d, 0.1143 if chain else 0.1683) if pillar else 0.55 * d)), _TUBES[-1])
     s.post_r = d / 2.0
-    s.side = max(max(_side_reach(_view(s))) * k, s.girder_bf / 2.0 + 0.22 * k + 0.035)
-    half = max(s.t_len / 2.0, _plates(_view(s)) * k + 0.05)                 # half the trolley along the arm
+    if chain:                                                    # (the trailing cable's rail is beside the arm)
+        s.side = max(s.hoist.v, b / 2.0 + 0.085)
+        half = max(s.t_len / 2.0 + 0.06, s.hoist.u0)             # towards the axis
+    else:
+        s.side = max(max(_side_reach(_view(s))) * k, s.girder_bf / 2.0 + 0.22 * k + 0.035)
+        half = max(s.t_len / 2.0, _plates(_view(s)) * k + 0.05)             # half the trolley along the arm
     hook = _block_half(s)
+    fed = c.hoist == "CHAIN"
+    n = _light()._loops(reach) if fed else 0                     # the trailing cable's loops, pushed together there
+    if fed:
+        half += 0.06 + n * _light()._BUNCH
     if pillar:
         s.axis = 0.0
         s.head_in = s.post_r / math.cos(math.pi / _N) + 0.018
@@ -226,6 +258,8 @@ def _jib_sizes(c: Crane) -> KindSizes:
         # the hook hangs clear of the base plate's corners, the switch box and the remote's shelf on the pillar
         out = max(math.hypot(s.base, s.base) if c.hook_low < 0.6 else 0.0, s.post_r + 0.36)
         s.r_min = max(near + 0.05 + half, out + hook + 0.08)
+        if chain:                                                # the hoist over the switch box, the hand chain
+            s.r_min = max(s.r_min, s.post_r + 0.4 + s.hoist.u0, s.post_r + 0.45 + s.hoist.v)
     else:
         s.axis = round(max(s.side + 0.06, s.post_r + 0.2), 3)
         s.head_in = s.head_out = s.post_r
@@ -233,9 +267,18 @@ def _jib_sizes(c: Crane) -> KindSizes:
         s.base = 0.2 if c.bracket_on == "walls" else 0.15
         near = max(s.post_r, s.base) + 0.04
         s.r_min = max(near + 0.05 + half, 0.34 + hook)
+        if chain:
+            s.r_min = max(s.r_min, 0.34 + s.hoist.v)
     s.r_min = round(s.r_min, 3)
     s.r_max = reach
     s.arm_end = reach + half + 0.2
+    if chain:
+        s.arm_end = round(reach + max(s.t_len / 2.0 + 0.12, s.hoist.u1 + 0.03), 3)
+    if fed:
+        L, tow = _light(), s.hoist.u0 + 0.05
+        x0, y, z = s.axis + near + 0.06, b / 2.0 + 0.05, h0 - 0.02
+        s.feeds = (L._feed("trolley", (x0, y, z), (s.axis + s.r_min - tow, y, z), (1.0, 0.0, 0.0), n,
+                           s.axis + max(reach, s.r_min + 0.1) - tow - x0),)
     s.limits = {"bridge": (math.radians(float(c.slew_from)), math.radians(float(c.slew_to))),
                 "trolley": (0.0, max(0.1, s.r_max - s.r_min)), "hoist": (0.0, max(0.3, s.hook_high - float(c.hook_low)))}
     return s
@@ -396,7 +439,14 @@ def fitted(c: Crane) -> Crane:
     for k in C.KIND_FIELDS:                                      # the choices the kind does not have: at their start
         if k not in _OWN[c.kind]:
             setattr(o, k, getattr(z, k))
+    o.hoist, o.hang, o.aside = z.hoist, z.hang, z.aside
     if jib:
+        L = _light()                                             # (a chain hoist up to 1 t; the smallest only with one)
+        o.hoist = c.hoist if c.hoist in L.HOISTS and o.capacity_t <= L.JIB_CHAIN else "ROPE"
+        if o.hoist == "ROPE" and o.capacity_t < L.JIB_ROPE:
+            o.hoist = "CHAIN"
+        if o.hoist != "ROPE":
+            o.control, o.remote = "PENDANT", True
         o.girders, o.runway, o.walkway = 1, True, "AUTO"
         most = 90.0 if c.kind == "JIB_WALL" else 360.0
         a = _clamp(_num(c.slew_from, start_["slew_from"]), -most, 0.0)
@@ -447,7 +497,7 @@ def problems(c: Crane) -> list[str]:
     jib = c.kind in JIBS
     for k, (a, b) in _ranges(c.kind).items():
         v = getattr(c, k)
-        if not a <= v <= b:
+        if not a - C.SAME <= v <= b + C.SAME:
             words, unit = _SAID[k]
             out.append(f"{words} {a:g} to {b:g} {unit} (not {v:g} {unit}).")
     if not jib and c.girders not in (1, 2):
@@ -461,6 +511,13 @@ def problems(c: Crane) -> list[str]:
             out.append("The arm turns at most once round (360°).")
         elif c.slew_to - c.slew_from < 5.0:
             out.append("The arm turns at least 5°.")
+        L = _light()
+        if c.hoist not in L.HOISTS:
+            out.append("A jib has a wire rope hoist or a chain hoist, electric or by hand.")
+        elif c.hoist != "ROPE" and c.capacity_t > L.JIB_CHAIN:
+            out.append(f"A jib's chain hoist lifts at most {L.JIB_CHAIN:g} t (not {C.capacity_text(c.capacity_t)}).")
+        elif c.hoist == "ROPE" and c.capacity_t < L.JIB_ROPE:
+            out.append(f"A jib's wire rope hoist starts at {L.JIB_ROPE:g} t: under that it has a chain hoist.")
     if out:
         return out
     if c.kind == "GANTRY":
@@ -581,6 +638,8 @@ def envelope(c: Crane) -> KindEnvelope:
         far = max(-math.cos(math.radians(max(-a, b))), 0.0)      # how far round the back the arm comes
         x0 = -radius if back else -max(tail, radius * far + s.side)
         x0 = s.axis + x0 if c.kind == "JIB_PILLAR" else 0.0
+        if s.hoist is not None and c.kind == "JIB_PILLAR":       # (its slim head: the foot and the switch box reach further)
+            x0 = min(x0, -s.base, -s.post_r - 0.23)
         return KindEnvelope(radius, radius, z, z, s.z_gb, x0, s.axis + radius, radius, tail, s.axis)
     low = s.low
     top = max(C._top(c, s), s.z_leg + 0.012 if s.legs == "PORTAL" else 0.0)
@@ -664,6 +723,8 @@ def zones(c: Crane) -> list:
     them. Jib: "foot" (pillar or brackets, still), "arm", "hoist" (the hook's circle down to its lowest). Gantry:
     "track −y" / "track +y" (a rail with its legs and sill), "girders" (with the trolley and the pendant), "hoist",
     "remote" (the radio remote's stand)."""
+    if c.kind in _light().KINDS:                                 # (the small cranes of 0831a have their own)
+        return _light().zones(c)
     c = C.fitted(c)
     s = sizes(c)
     e = envelope(c)
@@ -681,7 +742,11 @@ def zones(c: Crane) -> list:
             out.append(Zone("foot", _rect(0.0, s.axis + s.post_r + 0.08, -s.base - 0.1, s.base + 0.1), 0.0, e.z_top,
                             False))
         out.append(Zone("arm", _sector(s.axis, e.radius, near, a, b), min(z_gear, s.z_low - 0.01), e.z_top))
-        if c.control == "PENDANT":
+        if s.hoist is not None:                                  # the chain hoist, its bag, pendant or hand chain
+            out[-1].z0 = min([s.z_low - 0.01, s.z_gb - 0.05] + [f.a[2] - f.deep - 0.01 for f in s.feeds])
+            out.append(Zone("trolley", _sector(s.axis, s.r_max + s.hoist.u1 + 0.02, s.hoist.v + 0.005, a, b),
+                            _light()._low(s) - 0.005, s.z_gt))
+        elif c.control == "PENDANT":
             out.append(Zone("pendant", _sector(s.axis, s.arm_end + 0.05, 0.08, a, b), 1.0, s.z_gb))
         r = s.r_max + hook
         out.append(Zone("hoist", _sector(s.axis, r, max(hook, 0.05), a, b), z_hook, s.z_gb))
@@ -729,7 +794,7 @@ def _moved(pieces, m) -> list:
 
 def _slew_drive(c: Crane) -> bool:
     """The arm of the bigger pillar jibs is turned by a motor; the others are pushed round by hand."""
-    return c.kind == "JIB_PILLAR" and c.capacity_t * c.reach >= 8.0
+    return c.kind == "JIB_PILLAR" and c.capacity_t * c.reach >= 8.0 and c.hoist != "HAND"
 
 
 def _flat(p, q, y0: float, y1: float, height: float) -> Mesh:
@@ -800,11 +865,11 @@ def _arm(c: Crane, s: KindSizes) -> list:
     dwt, pl, xp = s.t_wheel_d, _plates(_view(s)) * k, s.girder_bl / 2.0 + 0.026 * k
     for x, sg in ((s.r_min - pl - 0.045, -1.0), (s.r_max + pl + 0.045, 1.0)):
         for sy in (-1.0, 1.0):
-            ya, yb = sorted((sy * (s.girder_tw / 2.0 - 0.001), sy * (xp + 0.035 * k)))
+            ya, yb = sorted((sy * (s.girder_tw / 2.0 - 0.001), sy * (xp + (0.035 * k if s.hoist is None else 0.004))))
             arm.add(box(x, x + sg * 0.014, ya, yb, s.z_trail + 0.001, s.z_trail + 0.5 * dwt + 0.035 * k), "red")
     # the capacity plates on the web
     web = h - 2.0 * tf
-    ph = _clamp(0.6 * web, 0.08, 0.3)
+    ph = _clamp(0.6 * web, 0.08 if s.hoist is None else 0.03, 0.3)
     pw = 2.6 * ph
     zp, xm = (zt + zb) / 2.0, (s.r_min + s.r_max) / 2.0
     for sy in (-1.0, 1.0):
@@ -826,6 +891,16 @@ def _arm(c: Crane, s: KindSizes) -> list:
         tie.add(cyl(0.016, -0.036, 0.036, 14).at(T(x, 0.0, z) @ ALONG_Y), "steel")
         for sy in (-1.0, 1.0):
             tie.add(ngon(0.026, 6, 0.0, 0.012).at(T(x, sy * 0.022, z) @ (ALONG_Y if sy > 0 else R("x", 90.0))), "steel")
+    if s.hoist is not None:                                      # a chain hoist: the trailing cable beside the arm
+        if not s.feeds:
+            return [p for p in out if p is not elec]
+        x, y, z = (float(v) for v in s.feeds[0].a)
+        x -= s.axis
+        elec.add(box(x - 0.05, x - 0.02, y - 0.03, y + 0.03, z + 0.005, z + 0.065, chamfer=0.004))
+        elec.add(box(x - 0.045, x - 0.025, b / 2.0 - 0.012, y - 0.029, zb + tf, zb + tf + 0.005), "steel")
+        elec.add(tube(((ro - 0.004, 0.3 * ro, zb + 0.5 * h), (ro + 0.02, 0.3 * ro, zb + 0.5 * h), (x - 0.06, y, z + 0.035),
+                       (x - 0.045, y, z + 0.035)), 0.0055, 8), "rubber")
+        return out
     # the conductor line beside the arm (the trolley's collector runs under it: ``workshop_crane._monorail``)
     yc = b / 2.0 + 0.22 * k
     r0, r1 = s.r_min - pl - 0.04, s.arm_end - 0.08
@@ -866,7 +941,11 @@ def _pillar(c: Crane, s: KindSizes) -> list:
     if r > 0.15:                                                 # eight anchors under the bigger ones
         spots += [(sx * e, sy * 0.45 * e) for sx in (-1, 1) for sy in (-1, 1)]
     post.add(copies(join_anchor(dia, tp), [T(x, y, 0.0) for x, y in spots]), "steel")
+    if c.hoist == "HAND":                                        # nothing electric on it
+        return [post]
     z0 = 1.15
+    if s.feeds:                                                  # (a low arm's trailing cable goes over the box and its conduit)
+        z0 = min(z0, round(min(f.a[2] - f.deep - f.r for f in s.feeds) - 0.03 - 0.475, 3))
     xb = -r * math.cos(math.pi / _N)
     elec.add(box(xb - 0.02, xb + 0.01, -0.06, 0.06, z0 + 0.04, z0 + 0.36), "steel")
     elec.add(box(xb - 0.19, xb - 0.02, -0.13, 0.13, z0, z0 + 0.4, chamfer=0.01))
@@ -980,6 +1059,16 @@ def _jib_remote(c: Crane, s: KindSizes) -> list:
 
 def _jib_parts(c: Crane, s: KindSizes) -> dict:
     at = T(s.axis, 0.0, 0.0)
+    if s.hoist is not None:
+        L = _light()
+        made = L.flange_trolley_parts(s, s.hoist, at @ T(s.r_min, 0.0, s.z_gb), s.pendant_z, L._hand_low(s))
+        arm = _moved(_arm(c, s), at)
+        if s.feeds:
+            f, y = s.feeds[0], s.feeds[0].a[1]
+            arm += L.side_cable(s, f, "Arm cable", 0.0, y, f.a[0] - 0.02, s.axis + s.r_max - s.hoist.u0 - 0.03,
+                                T(0.0, 0.0, s.z_gb))
+            made["trolley"][0].add(L._side_tow(s, s.hoist, y).at(at @ T(s.r_min, 0.0, s.z_gb)), "steel")
+        return {"runway": _pillar(c, s) if c.kind == "JIB_PILLAR" else _brackets(c, s), "bridge": arm, **made}
     # the hoist hangs under a girder along y: turned to x, and brought down to its size
     gear = at @ T(s.r_min, 0.0, 0.0) @ R("z", -90.0) @ C.SC(s.k, s.k, s.k)
     cv, v = (c, s) if s.k == 1.0 else (replace(c, hook_low=c.hook_low / s.k), _view(s))

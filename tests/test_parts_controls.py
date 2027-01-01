@@ -118,3 +118,22 @@ def test_it_turns_without_a_clash(scene, kind):
         run = clash.check(scene)
         assert not [r for r in run.rows if r.kind == "CLASH"], (name, [(r.a, r.b, r.depth) for r in run.rows])
         animation.clear_keys(scene)
+
+
+@pytest.mark.parametrize("style,d", [(style, d) for style, sizes in (("star", controls.STAR), ("ball", controls.BALL)) for d in sizes])
+def test_knob_diameter_over_the_finished_head(style, d):
+    from fresing_render.core.parts import shapes
+    k = KINDS["knob"]
+    s = k.settle(dict(style=style, d=d)).s
+    head = "Head" if style == "star" else "Knob"
+    v = shapes.mesh_of(k.parts(s)[""][head][1]).v
+    assert 2 * max(math.hypot(x, y) for x, y, z in v) == pytest.approx(d)
+    assert k.arrows(s)[0].value == d
+
+
+@pytest.mark.parametrize("length", controls.LEVERS)
+def test_lever_length_to_the_outside_of_the_tip(length):
+    from fresing_render.core.parts import shapes
+    lever = KINDS["lever"].parts(dict(length=length, angle=0))["Lever"]
+    end = shapes.mesh_of(lever["End"][1]).v
+    assert end[:, 0].max() == pytest.approx(length)

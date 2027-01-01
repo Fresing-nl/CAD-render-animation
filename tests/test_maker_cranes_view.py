@@ -237,7 +237,7 @@ def _crane_moving(WC, root):
 def _box(ob):
     from fresing_render.blender import logic
     m = np.array(logic.world(ob))
-    if ob.type == "MESH" and ob.data.shape_keys is None:
+    if ob.type == "MESH" and ob.data.shape_keys is None and not ob.modifiers:
         v = np.array(ob.bound_box) @ m[:3, :3].T + m[:3, 3]
     else:
         dg = bpy.context.evaluated_depsgraph_get()

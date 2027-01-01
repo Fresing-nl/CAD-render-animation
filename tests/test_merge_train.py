@@ -409,6 +409,13 @@ class FakeEnv(mt.Env):
                 return sha, run
         return "", None
 
+    def main_greens(self):
+        return [s for s, r in reversed(self.runs.items()) if r["head_branch"] == "main" and r["conclusion"] == "success"]
+
+    def proven_commit(self, sha):
+        r = self.runs.get(sha)
+        return bool(r) and r["status"] == "completed" and self.proven(r)[0]
+
     def proven(self, run):
         if run.get("lane"):
             return False, f"run {run['id']} was a lane run (only some tests): it proves nothing"
@@ -424,6 +431,25 @@ class FakeEnv(mt.Env):
 
     def released(self):
         return {"0.2.544"}
+
+    # task 0902: never the real GitHub. ``searches``: False = it refuses to start one; else the runs, newest last
+    searches = False
+
+    def start_search(self, key, main_sha, tests, riders):
+        if self.searches is False:
+            return False
+        self.searches.append({"key": key, "id": 900 + len(self.searches), "status": "in_progress", "minutes": 0.0,
+                              "main": main_sha, "tests": tests, "riders": riders, "answers": {}})
+        return True
+
+    def search_of(self, key):
+        return next((s for s in reversed(self.searches or []) if s["key"] == key), None)
+
+    def search_answers(self, search_id):
+        return next(s["answers"] for s in self.searches if s["id"] == search_id)
+
+    def stop_search(self, search_id):
+        self.stopped = search_id
 
 
 def main_file(env, rel):
@@ -454,6 +480,40 @@ def test_queue_refuses_a_lane_run_and_a_missing_whats_new_then_queues(repo):
     assert mt.queue("0603", "task/0603-x", True, env=env, log=out.append) == 0
     st = mt.read_train(main_file(env, mt.TRAIN))
     assert [(e["task"], e["no_version"]) for e in st["waiting"]] == [("0601", False), ("0603", True)]
+
+
+def test_also_brings_the_other_tasks_a_branch_holds(repo):
+    """Task 0915: fifteen finished tasks on one branch; every one gets its row under Done and the version."""
+    head, rest = TASKS.split("| 0601 | A |")[0], "\n## Done\n\n| # | Task | V |\n| --- | --- | --- |\n"
+    row = lambda n, v="train": f"| {n} | x | {v} |\n"
+    commit(repo, {"TASKS.md": TASKS + rest + row("0500", "0.2.500")}, "a Done table")
+    git(repo, "push", "-q", "origin", "HEAD:main")
+    git(repo, "fetch", "-q", "origin")
+    env, out = FakeEnv(repo), []
+
+    def ask(also, files, no=False):
+        sha = task_branch(repo, "0610", dict({"changes/0610.md": "# Many together (with 0612, 0613)\n\n- One.\n"}, **files))
+        env.give_run(sha, "task/0610-x")
+        out.clear()
+        return mt.queue("0610", "task/0610-x", no, env=env, log=out.append, also=also)
+    done = {"TASKS.md": head + rest + row("0610") + row("0611") + row("0612") + row("0613") + row("0500", "0.2.500"),
+            "changes/0611.md": "# Eleven\n\n- Eleven.\n"}
+    assert ask(["0611"], {**done, "changes/0609.md": "# Nine\n\n- Nine.\n"}) == 1 and "changes/0609.md rides along" in out[-1]
+    assert ask(["0611", "0614"], done) == 1 and "0614 needs one row" in out[-1] and "has no changes/0614.md" in out[-1]
+    assert "0611" not in out[-1]
+    assert ask(["0500", "0611"], done) == 1 and "0500 is on main already (0.2.500)" in out[-1]
+    assert ask(["0611", "0611"], done) == 1 and "twice" in out[-1]
+    assert ask(["0611"], {**done, "changes/0611.md": "no title\n"}) == 1 and "changes/0611.md cannot be read" in out[-1]
+    assert ask(["0611"], done, no=True) == 1
+    assert ask(["0611"], {**done, "TASKS.md": done["TASKS.md"].replace(
+        "| --- | --- | --- |\n", "| --- | --- | --- |\n| 0611 | x | open |\n", 1)}) == 1 and "still has its row in the open" in out[-1]
+    assert ask(["0611", "0612", "0613"], done) == 0 and "with 0611, 0612, 0613" in out[-1]
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert [e["task"] for e in st["waiting"]] == ["0610"]
+    got = mt.build("origin/main", st["waiting"], lambda: "0.2.545", DAY, repo)
+    text = show(repo, got["head"], "TASKS.md")
+    assert all(f"| {n} | x | 0.2.545 |" in text for n in ("0610", "0611", "0612", "0613")) and "| 0500 | x | 0.2.500 |" in text
+    assert "(0611)" in show(repo, got["head"], S.CHANGELOG).split("\n")[2]
 
 
 def test_queue_names_what_a_hand_made_merge_of_main_lost(repo):
@@ -542,13 +602,13 @@ def test_a_merge_git_gives_up_on_sends_nobody_back(repo, monkeypatch):
     three_tasks(repo)
     queued(env, "0601", "0602")
     before = main_file(env, mt.TRAIN)
-    plain = mt.git
+    plain = mt.git_in_time
 
     def refuses(*a, **k):
         if a[:2] == ("merge", "--no-ff"):
             return subprocess.CompletedProcess(a, 128, "", "fatal: could not fetch 2d4afd0f from promisor remote")
         return plain(*a, **k)
-    monkeypatch.setattr(mt, "git", refuses)
+    monkeypatch.setattr(mt, "git_in_time", refuses)
     assert mt.step(env, log=out.append) == 1
     assert "could not fetch 2d4afd0f" in out[-1] and "keeps its place" in out[-1]
     assert main_file(env, mt.TRAIN) == before
@@ -852,8 +912,13 @@ def test_claude_md_says_the_merge_train_m3_m4():
                                                  "merge_train.py --queue --task NNNN`", "**End the turn.**"))
     assert i_rep < i_q < i_end
     assert "**The claim path stays the fallback**" in text
-    assert "You have my permission\n> to push to main: the task list and the merge train's queue" in text
-    assert "push your\n> report to your branch, queue for the merge train and end your turn." in text
+    with open(os.path.join(ROOT, "docs", "dev", "merge-train.md"), encoding="utf-8") as fh:      # task 0880a: its steps
+        path = fh.read()
+    steps = [path.index(x) for x in ("a. **Queue and claim", "b. **Land:", "c. **Green:**", "d. **Unclaim:**")]
+    assert steps == sorted(steps) and "docs/dev/merge-train.md" in text
+    said = " ".join(text.replace("\n> ", " ").split())                  # wherever its lines break (task 0914)
+    assert "You have my permission to push to main: the task list and the merge train's queue" in said
+    assert "push your report to your branch, queue for the merge train and end your turn." in said
     assert "While a train rides, push only `TASKS.md` / `tasks/` to `main`" in text
     assert "## 7. Release procedure (the merge train" in text and "the train looks at `main`'s run" in text
 
@@ -891,7 +956,7 @@ def test_the_train_wakes_at_the_end_of_any_branchs_tests_run():
     wf = open(os.path.join(ROOT, ".github", "workflows", "merge-train.yml"), encoding="utf-8").read()
     on = wf[wf.index("\non:"):wf.index("\nconcurrency:")]
     run = on[on.index("  workflow_run:"):on.index("  schedule:")]
-    assert "workflows: [Tests]" in run and "types: [completed]" in run
+    assert "workflows: [Tests, Merge train search]" in run and "types: [completed]" in run
     assert "branches" not in run.split("#")[0] and not any(
         ln.strip().startswith("branches") for ln in run.splitlines()), run
     assert "  push:" in on and "tasks/TRAIN.md" in on          # a queue line still wakes it at once

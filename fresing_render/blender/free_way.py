@@ -189,6 +189,9 @@ def check(scene, j) -> str:
     from . import platforms
     if platforms.of_joint(scene, j) is not None:              # task 0857e
         return "It moves a platform on cylinders: its limits are how far their strokes reach, and the app set them"
+    from . import swashplate
+    if swashplate.of_joint(scene, j) is not None and not j.follows and str(j.motion[swashplate.TAG]).endswith(("height", "tilt_x", "tilt_y")):
+        return "It moves a swashplate: its limits are how far its links and cylinders reach, and the app set them"      # task 0857g
     from . import loops
     ring = loops.plan(scene).ring_of(j.name) if loops.active(scene) else None      # task 0857f
     if loops.is_worked(j):

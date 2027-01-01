@@ -41,9 +41,13 @@ class House:
     pitch: float = 0.0
     name: str = ""
     level: float = 0.0
+    under: float = 0.0                     # the ground under it, and the lowest its floor may be beside water
+    least: float = -1e9
     id: str = ""
     raw: list = field(default_factory=list)
     told: list = field(default_factory=list)
+    guess: float | None = None             # its floor before its true roof moved it
+    fits: list = field(default_factory=list)       # task 0863f: the true roof of each of ``rooms`` (``place_nl_houses.Fit``)
 
 
 @dataclass
@@ -254,6 +258,19 @@ def height_of(h: House) -> None:
     def facts(_id, what, value, source, words, _thing):
         h.told.append((what, value, source, words))
 
+    def height_fact(mapped, drawn, source, why):
+        # Compare before rounding to centimetres so unit conversions keep their source.
+        if mapped and not math.isclose(drawn, mapped):
+            source = "guess"
+            why = f"The map gives {mapped:g} m. The height drawn is {h.height:g} m."
+            if h.eaves == W.EAVES_RANGE[1]:
+                why += f" The walls reach {h.eaves:g} m, the most the tool builds."
+            elif h.eaves == W.EAVES_RANGE[0]:
+                why += f" The walls need at least {h.eaves:g} m."
+            else:
+                why += " The roof needs more room."
+        facts(h.id, "height", f"{h.height:.1f} m", source, why, h.thing.id)
+
     h.told = []
     tags = h.thing.tags
     what = h.thing.what
@@ -266,9 +283,8 @@ def height_of(h: House) -> None:
         guess = min(TB.TANKS.get(what, 1.2) * r, TB.TANK_MOST if what != "silo" else 30.0)
         h.height = min(max(v or guess, W.EAVES_RANGE[0]), W.EAVES_RANGE[1])
         h.eaves, h.roof = h.height, "flat"
-        facts(h.id, "height", f"{h.height:.1f} m", "map" if v else "guess",
-              "the map's height" + (f" is {v:g} m: drawn as high as a wall can be here" if abs(h.height - v) > 0.05 else "")
-              if v else f"{what.replace('_', ' ')} {2 * r:.0f} m across", h.thing.id)
+        why = "the map's height" if v else f"{what.replace('_', ' ')} {2 * r:.0f} m across"
+        height_fact(v, h.height, "map" if v else "guess", why)
         return
     row = TB.BUILDINGS.get(what)
     known = row is not None
@@ -321,7 +337,7 @@ def height_of(h: House) -> None:
         hwhy += f"; drawn {hi:g} m high, the most the tool builds"
     eaves = min(max(eaves, lo), hi)
     h.eaves, h.roof, h.pitch, h.height = round(eaves, 2), roof, round(pitch, 1), round(eaves + rise, 2)
-    facts(h.id, "height", f"{h.height:.1f} m", hfrom, hwhy, h.thing.id)
+    height_fact(v, eaves + rise, hfrom, hwhy)
     facts(h.id, "roof", W.ROOF_WORDS[roof], rfrom, rwhy, h.thing.id)
 
 
@@ -343,38 +359,22 @@ def words_of(h: House) -> str:
 def build(h: Houses, ws: W.Workshop, step: float, name_of) -> None:
     """Every house as corners, walls and rooms of ``ws`` + its stamp. A house the workshop cannot close a room of is
     left out. Every building is worked out on its own: the whole town at once takes the square of its size."""
-    n = w = r = 0
+    count = [0, 0, 0]
     good = []
     for x in h.each:
         height_of(x)
-        one = W.Workshop()
-        ids: dict = {}
-        sides: dict = {}
-        rooms = []
-        for ring, open_ in x.rooms:
-            mine = []
-            for px, py in ring:
-                k = (round(float(px), 3), round(float(py), 3))
-                if k not in ids:
-                    n += 1
-                    ids[k] = f"n{n}"
-                    one.nodes[ids[k]] = k
-                mine.append(ids[k])
-            rooms.append((mine, open_))
-            for a, b in zip(mine, mine[1:] + mine[:1]):
-                if (a, b) not in sides and (b, a) not in sides:
-                    w += 1
-                    sides[(a, b)] = True
-                    one.walls.append(W.Wall(f"w{w}", a, b, TB.WALL))
-        name = words_of(x)
-        for i, (mine, open_) in enumerate(rooms):
-            r += 1
-            one.rooms.append(W.Room(f"r{r}", tuple(mine), name=f"{name} – yard" if open_ else name if len(rooms) == 1
-                                    else f"{name} {i + 1}", eaves=x.eaves, roof="open" if open_ else x.roof,
-                                    pitch=x.pitch or 6.0, level=x.level))
-        want = [q.id for q in one.rooms]
-        one.sync_rooms()
-        if sorted(q.id for q in one.rooms) != sorted(want) or [p for p in W.check(one) if p.stops]:
+        name, one = words_of(x), None
+        if x.fits:                                         # its true roof, in as many rooms as that takes (task 0863f) …
+            from . import place_nl_houses
+            one = _closed(x, name, count)
+            if one is None:                                # … whose walls do not close: the plain outline and the guess
+                x.fits, x.rooms = [], [(x.walls, False)] if x.yard is None else x.rooms
+                x.level = x.level if x.guess is None else x.guess
+            else:
+                x.told = place_nl_houses.told(x)
+                x.height = max(f.top for f in x.fits if f is not None)
+        one = one or _closed(x, name, count)
+        if one is None:
             _drop(h, "its walls do not close")
             continue
         x.name = name_of(name, "building")
@@ -389,3 +389,40 @@ def build(h: Houses, ws: W.Workshop, step: float, name_of) -> None:
         good.append(x)
     h.each = good
     h.ws = ws
+
+
+def _closed(x: House, name: str, count: list) -> W.Workshop | None:
+    """One house as a workshop of its own, None when its walls do not close. ``count`` = the last corner, wall and room."""
+    n, w, r = count
+    one = W.Workshop()
+    ids: dict = {}
+    sides: dict = {}
+    rooms = []
+    for ring, open_ in x.rooms:
+        mine = []
+        for px, py in ring:
+            k = (round(float(px), 3), round(float(py), 3))
+            if k not in ids:
+                n += 1
+                ids[k] = f"n{n}"
+                one.nodes[ids[k]] = k
+            mine.append(ids[k])
+        rooms.append((mine, open_))
+        for a, b in zip(mine, mine[1:] + mine[:1]):
+            if (a, b) not in sides and (b, a) not in sides:
+                w += 1
+                sides[(a, b)] = True
+                one.walls.append(W.Wall(f"w{w}", a, b, TB.WALL))
+    for i, (mine, open_) in enumerate(rooms):
+        r += 1
+        fit = x.fits[i] if x.fits else None
+        look = fit.room() if fit is not None else {"eaves": x.eaves, "roof": "open" if open_ else x.roof,
+                                                   "pitch": x.pitch or 6.0}
+        one.rooms.append(W.Room(f"r{r}", tuple(mine), name=f"{name} – yard" if open_ else name if len(rooms) == 1
+                                else f"{name} {i + 1}", level=x.level, **look))
+    want = [q.id for q in one.rooms]
+    one.sync_rooms()
+    count[:] = n, w, r
+    if sorted(q.id for q in one.rooms) != sorted(want) or [p for p in W.check(one) if p.stops]:
+        return None
+    return one

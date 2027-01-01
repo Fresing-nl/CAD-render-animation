@@ -45,11 +45,20 @@ def test_the_project_is_made_and_saved(made):
     assert sc.get(demo.TAG) == VERSION and demo.is_demo(sc)
     info = demo.read_summary(folder, VERSION)
     assert info["joints"] == len(sc.fresing.joints) >= demo.MIN_JOINTS and info["animation"] == demo.ANIM
-    assert info["cylinders"] == 0
+    assert info["cylinders"] == 2                                       # the deck crane's luffing cylinders (0807e)
     # the status line went through the stages with counts
     texts = [t for _s, t in made["seen"]]
     assert any(t.startswith("Writing the model") for t in texts)
     assert "Importing" in texts and any(t.startswith("Joints ") for t in texts) and "Animation" in texts
+
+
+def test_the_luffing_cylinders_follow_the_boom(made):
+    """Task 0807e: the deck crane's two cylinders are the app's own; luffed down and up their rods stay on their pins."""
+    sc = _scene()
+    assert sorted(c.name for c in sc.fresing.cylinders) == ["LUFFING CYLINDER PS", "LUFFING CYLINDER SB"]
+    for deg in (-55.0, -20.0, 10.0):
+        gap = demo.luff_gap(sc, deg)
+        assert 0.0 <= gap < 0.001, (deg, gap)
 
 
 def test_no_equipment_in_the_public_demo(made):
@@ -284,13 +293,20 @@ def test_cancel_at_the_import_then_make_it_again(made, tmp_path, monkeypatch):
                     and folder.encode() in cmd:
                 out.append(int(name))
         return out
+    previous = None
     for _ in range(2):
         with pytest.raises(demo.Cancelled):
             demo.build_project(folder, VERSION, small=True, progress=press_cancel, only=("model", "looks"))
-        assert not os.path.exists(demo.project_dir(folder, VERSION))
+        if previous is None:
+            assert not os.path.exists(demo.project_dir(folder, VERSION))
+        else:
+            assert demo.project_path(folder, VERSION) == previous
+            assert os.path.isfile(previous) and not os.path.exists(demo.cancel_path(folder, VERSION))
         assert readers() == []
         out = demo.build_project(folder, VERSION, small=True, only=("model", "looks"))
         assert os.path.isfile(out["path"]) and demo.exists(folder, VERSION)
+        assert demo.project_path(folder, VERSION) == out["path"] != previous
+        previous = out["path"]
     bpy.ops.wm.open_mainfile(filepath=made["out"]["path"])
 
 

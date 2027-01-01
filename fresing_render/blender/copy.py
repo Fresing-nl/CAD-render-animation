@@ -216,6 +216,8 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
     out["_machines"] = track_ride.for_copy(scene, names, j_in, left, onto)
     from . import platforms                 # task 0857e: a platform on cylinders, its base, its cylinders all in the copy
     out["_platforms"] = platforms.for_copy(scene, names, j_in, left)
+    from . import swashplate                # task 0857g
+    out["_swash"] = swashplate.for_copy(scene, names, j_in, left)
     out["_joints"] = [j.name for j in s.joints if j.name in j_in]          # in the list's order
     for name in out["_joints"]:
         j = joints.find(scene, name)
@@ -553,10 +555,12 @@ def _joint_specs(scene, one, uids, taken=None) -> tuple:
     objects, task 0551c)."""
     s = scene.fresing
     taken = {j.name for j in s.joints} if taken is None else taken
-    names_j = {}
+    from . import joint_sets
+    names_j = joint_sets.copied_names(scene, one["_jspecs"], lambda base, t: _free_name(one, base, t), taken)   # 0857c
     for n in one["_joints"]:
-        names_j[n] = _free_name(one, n, taken)
-        taken.add(names_j[n])
+        if n not in names_j:
+            names_j[n] = _free_name(one, n, taken)
+            taken.add(names_j[n])
     out = []
     for sp in one["_jspecs"]:
         sp = dict(sp)
@@ -584,6 +588,7 @@ def _joint_specs(scene, one, uids, taken=None) -> tuple:
         tags.pop("fr_track", None)
         sp["tags"] = tags
         out.append(sp)
+    joint_sets.new_ids(out, uids)
     return out, names_j
 
 
@@ -653,7 +658,7 @@ def _snapshot(scene, p) -> dict:
             "carried": len(s.carried.parts),
             "waycovers": len(s.waycovers), "welds": [it.key for it in scene.fresing_welds.items],
             "cables": len(s.cables), "spools": len(s.spools), "rigs": len(s.vehicle_rigs),
-            "machines": len(s.track_rides), "platforms": len(s.platforms),
+            "machines": len(s.track_rides), "platforms": len(s.platforms), "swash": len(s.swashplates),
             "groups": [(c["_root_ob"], c["_root_ob"].get(GROUP)) for c in p["copies"]]}
 
 
@@ -683,7 +688,8 @@ def _roll_back(scene, before: dict, local=None) -> None:
                     (s.carried.parts, before.get("carried", len(s.carried.parts))),
                     (s.vehicle_rigs, before.get("rigs", len(s.vehicle_rigs))),
                     (s.track_rides, before.get("machines", len(s.track_rides))),
-                    (s.platforms, before.get("platforms", len(s.platforms)))):
+                    (s.platforms, before.get("platforms", len(s.platforms))),
+                    (s.swashplates, before.get("swash", len(s.swashplates)))):
         for i in reversed(range(n, len(coll))):
             coll.remove(i)
     from . import welds
@@ -892,6 +898,8 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             notes += linkages.rebuild_from_specs(scene, mspecs, by_uid)
             notes += cylinders.rebuild_from_specs(scene, cspecs, by_uid)
             for one in lot:
+                from . import workshop_crane        # task 0803c: a copied overhead crane's rope on its own hoist
+                workshop_crane.hang_copied(scene, one["_copies"].values())
                 if one.get("_lspecs"):      # task 0857f
                     notes += loops.copy_to(scene, one["_lspecs"], one["_uids"], one["_by_uid"], one["names_j"], one.get("names_c", {}))
                 hoses = hoses or bool(one["_flex"])
@@ -904,6 +912,9 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 if one.get("_platforms"):   # task 0857e
                     from . import platforms
                     platforms.copy_to(scene, one["_platforms"], one["_uids"], one["_by_uid"], one["names_j"])
+                if one.get("_swash"):       # task 0857g
+                    from . import swashplate
+                    swashplate.copy_to(scene, one["_swash"], one["_uids"], one["_by_uid"], one["names_j"])
             _decals([c for one in lot for c in one["_copies"].values()])     # (each pass walks the whole file: one a lot)
             welds.rebuild_copied(scene, [k for one in lot for k in one["weld_keys"]])   # task 0320: the welds on the copied parts
         if hoses:
@@ -1649,13 +1660,8 @@ def read_project(path: str, again: bool = False, quick: bool = False) -> dict:
 
 
 def listing_key() -> tuple:
-    """What the saved model list depends on, cheaply (task 0708, review 0668 H 9): the file's object count, its scenes,
-    and the part tree ``logic`` keeps – the same tree object while only places, the selection or looks changed (a
-    re-parent, a new, removed or renamed object, an import, a model update, undo and a load drop it: then the list is
-    worked out again). With no tree kept, its generation (raised at any change, a move too)."""
-    tree = logic._TREE.get("tree")
-    return (len(bpy.data.objects), tuple(sc.name for sc in bpy.data.scenes if sc.library is None),
-            ("tree", tree) if tree is not None else ("gen", logic._TREE.get("gen")))
+    """Scene identity and order. The listing checks the structure independently of the panel tree."""
+    return tuple((sc.session_uid, sc.name) for sc in bpy.data.scenes if sc.library is None)
 
 
 @persistent
@@ -1663,8 +1669,8 @@ def _before_save(*_args):
     """Task 0551c: every save writes the project's model list into it (after the format stamp) – task 0708: only when
     the models may have changed since the last save (``listing_key``)."""
     try:
-        from . import models_listing
-        models_listing.write(key=listing_key())
+        from . import ai_level, models_listing
+        models_listing.write(key=(listing_key(), ai_level.for_listing()))
     except Exception as exc:  # noqa: BLE001 - never stop a save
         print("Fresing Render: the project's model list was not written:", exc)
 
@@ -1778,6 +1784,8 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
         if why:
             raise RuntimeError(why)
         _upgrade(src)
+        from . import ai_level
+        ai = ai_level._stored(src)          # task 0781: what that project's customer allowed comes along
         roots = [o for o in src.objects if o.get(build.PROP_ROOT) and not o.get("fr_lifting")]
         if uids is None:
             objs = roots
@@ -1846,6 +1854,9 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
         raise RuntimeError(f"bringing the model failed ({exc or type(exc).__name__}); nothing was added") from exc
     got.close()                              # (a plan without copies never reached take_away)
     p["beside"] = bool(beside)
+    said = ai_level.bring_along(path, ai)
+    if said:
+        p["notes"].append(said)
     LAST_BRING.update(p)
     NOTE[0] = " ".join(summary(p))
     return p

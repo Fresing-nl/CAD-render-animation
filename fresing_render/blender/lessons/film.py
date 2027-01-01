@@ -78,6 +78,13 @@ def _boom_why(scene) -> str:
     return C._boom_why(scene)
 
 
+def arrange(scene):
+    """Only on a fresh lesson import. The three cameras will be made by the learner."""
+    from .. import cameras
+    for cam in cameras.fr_cameras(scene):
+        cameras.remove_camera(cam)
+
+
 def _hero(scene):
     if camera(scene, HERO) is None:
         _ok(bpy.ops.fresing.camera_add(view=HERO), "Add camera")
@@ -108,12 +115,10 @@ def anim(scene):
 
 
 def _new_anim(scene):
-    s = scene.fresing
     if anim(scene) is None:
         _ok(bpy.ops.fresing.anim_add(), "New animation")
-        a = s.animations[s.animations_index]
-        a.name = ANIM
     a = anim(scene)
+    a.name = ANIM
     a.start_shot = OPENING
     a.tail, a.fps = 0.0, "25"
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
@@ -134,11 +139,13 @@ def _side_why(scene) -> str:
 
 def _anim_done(scene) -> bool:
     a = anim(scene)
-    return a is not None and a.start_shot == OPENING
+    return a is not None and a.name == ANIM and a.start_shot == OPENING
 
 
 def _anim_why(scene) -> str:
     a = anim(scene)
+    if a is not None and a.name != ANIM:
+        return f"double-click the animation name and call it {ANIM}"
     if a is not None and a.start_shot != OPENING:
         return f"pick \"{OPENING}\" under Start scene (the animation's settings)"
     return ""
@@ -170,9 +177,9 @@ def _path(scene):
     if b is None:
         b = _add(scene, "CAMERA")
         b.camera_mode, b.easing = "PATH", "SMOOTH"
-        b.start_rule, b.start, b.duration = "AT", 0.0, PATH_SECONDS
-        b.path_look = "MODEL"
         b.name = "Fly past the crane"
+    b.enabled, b.path_look = True, "MODEL"
+    b.start_rule, b.start, b.duration = "AT", 0.0, PATH_SECONDS
     a = anim(scene)
     s.animations_index = list(s.animations).index(a)
     a.blocks_index = list(a.blocks).index(b)
@@ -181,12 +188,18 @@ def _path(scene):
 
 def _path_done(scene) -> bool:
     b = path_step(scene)
-    return b is not None and len(b.path_points) >= 3
+    cams = [camera(scene, view) for view in (HERO, FRONT, SIDE)]
+    return (b is not None and b.enabled and _blocks(scene)[0] == b and b.path_look == "MODEL"
+            and abs(b.start) < 0.001 and abs(b.duration - PATH_SECONDS) < 0.001
+            and len(b.path_points) == 3 and all(cam is not None and math.dist(point.co, cam.matrix_world.translation) < 0.001
+                                                for point, cam in zip(b.path_points, cams)))
 
 
 def _path_why(scene) -> str:
     b = path_step(scene)
-    if b is not None and len(b.path_points) < 3:
+    if b is not None and (not b.enabled or abs(b.duration - PATH_SECONDS) >= 0.001):
+        return "enable the flight and set its duration to 6 s"
+    if b is not None and not _path_done(scene):
         return "click Make path from saved cameras in the step: the path goes through your cameras"
     return ""
 
@@ -217,12 +230,15 @@ def _up(scene):
         b.easing, b.use_from, b.to_angle = "SMOOTH", True, up * BOOM_UP
         b.name = "Boom goes up"
     b = up_step(scene)
+    b.enabled = True
+    b.to_angle = math.copysign(BOOM_UP, C.lift(scene, j))
     b.start_rule, b.length_rule = "WITH", "SAME"
 
 
 def _up_done(scene) -> bool:
     b = up_step(scene)
-    return (b is not None and b.start_rule == "WITH" and b.length_rule == "SAME"
+    return (b is not None and b.enabled and _blocks(scene).index(b) == 1
+            and b.start_rule == "WITH" and b.length_rule == "SAME"
             and abs(abs(b.to_angle) - BOOM_UP) < math.radians(2.0))
 
 
@@ -250,13 +266,15 @@ def _cut(scene):
         b = _add(scene, "CAMERA")
         b.camera_mode = "CUT"
         b.name = "Cut to the front"
+    b.enabled = True
     b.camera = camera(scene, FRONT)
     b.start_rule = "AFTER"
 
 
 def _cut_done(scene) -> bool:
     b = cut_step(scene)
-    return b is not None and b.camera is not None and b.camera == camera(scene, FRONT) and b.start_rule == "AFTER"
+    return (b is not None and b.enabled and _blocks(scene).index(b) == 2 and b.camera is not None
+            and b.camera == camera(scene, FRONT) and b.start_rule == "AFTER")
 
 
 def _cut_why(scene) -> str:
@@ -290,12 +308,14 @@ def _down(scene):
         b.joint = j.name
         b.easing, b.use_from, b.to_angle, b.duration = "SMOOTH", True, 0.0, DOWN_SECONDS
         b.name = "Boom comes down"
-    down_step(scene).start_rule = "WITH"
+    b = down_step(scene)
+    b.enabled, b.start_rule, b.duration = True, "WITH", DOWN_SECONDS
 
 
 def _down_done(scene) -> bool:
     b = down_step(scene)
-    return b is not None and b.start_rule == "WITH"
+    return (b is not None and b.enabled and _blocks(scene).index(b) == 3 and b.start_rule == "WITH"
+            and abs(b.duration - DOWN_SECONDS) < 0.001)
 
 
 def _build(scene):
@@ -306,7 +326,10 @@ def _build(scene):
 
 def _built(scene) -> bool:
     a = anim(scene)
-    return a is not None and scene.fresing.anim_baked == a.name and _down_done(scene)
+    return (_anim_done(scene) and scene.fresing.anim_baked == a.name and len(a.blocks) == 4
+            and _path_done(scene) and _up_done(scene) and _cut_done(scene) and _down_done(scene)
+            and abs(cut_step(scene).start - PATH_SECONDS) < 0.001
+            and abs(down_step(scene).start - PATH_SECONDS) < 0.001)
 
 
 def _queue(scene):
@@ -314,13 +337,14 @@ def _queue(scene):
     a = anim(scene)
     a.quality = "draft"
     s.animations_index = list(s.animations).index(a)
-    _ok(bpy.ops.fresing.queue_add(kind="ANIMATION", name=a.name), "Render animation")
+    _ok(bpy.ops.fresing.queue_add(kind="ANIMATION", name=a.name, again=True), "Render animation")
 
 
 def _queued(scene) -> bool:
     a = anim(scene)
     from ..lesson import own_jobs
-    return a is not None and any(j.kind == "ANIMATION" and j.animation == a.name for j in own_jobs(scene))
+    return _built(scene) and any(j.kind == "ANIMATION" and j.animation == a.name and j.quality == "draft"
+                                 for j in own_jobs(scene))
 
 
 FILM = lesson(Lesson(
@@ -395,4 +419,4 @@ FILM = lesson(Lesson(
              more="Draft is quick to check the film; Final takes much longer – Start later renders it tonight.",
              do=_queue, done=_queued,
              point={"panel": "FRESING_PT_queue", "button": "fresing.queue_add"}),
-    ]))
+    ], arrange=arrange))

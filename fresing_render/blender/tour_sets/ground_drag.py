@@ -11,7 +11,7 @@ from ...core import places
 from ..tour import Build, MOTION, _check, _ob, _shot, stop, tour_set
 
 
-@tour_set("ground_drag", "Drag over the ground", "test_crane_a.step", added="0.2.629", order=615)
+@tour_set("ground_drag", "Drag over the ground", "test_crane_a.step", added="0.2.629", changed="0.2.685", order=615)
 def build_ground_drag(b: Build):
     """Task 0797: the crane on the hillside (Follow the ground) and an IBC tank beside it (Stay upright)."""
     from .. import ground_drag

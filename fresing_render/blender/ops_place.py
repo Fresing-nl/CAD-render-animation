@@ -639,13 +639,19 @@ class FRESING_OT_remove_key(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        from . import drive_view, lock
+        from . import drive_view, lock, maker_rails_view
         from .maker_roads_view import point_under
         at = drive_view.under(context)                                                      # task 0846c: a path's dot
         return (lock.keys_quiet() and context.mode == "OBJECT" and not point_under(context) and not (at and at[2])  # 0629c
+                and not maker_rails_view.point_under(context)                               # task 0904c
                 and getattr(context.scene, "fresing", None) is not None)
 
     def invoke(self, context, event):
+        from . import ops_vehicles
+        if ops_vehicles.selected(context) and not remove.chosen(context.scene, list(context.selected_objects)):      # task 0836g
+            from ..core.words import plural
+            self.report({"INFO"}, f"{plural(ops_vehicles.remove_selected(context), 'vehicle')} removed. Ctrl+Z brings it back")
+            return {"FINISHED"}
         if not remove.chosen(context.scene, list(context.selected_objects)):
             self.report({"INFO"}, "Select a model, subassembly or part first: Delete then opens the Remove window")
             return {"CANCELLED"}

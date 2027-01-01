@@ -27,6 +27,12 @@ def find(scene):
     return next((a for a in scene.fresing.animations if a.get(EC.TAG)), None)
 
 
+def pending(scene):
+    a = find(scene)
+    return a is not None and any(j.animation == a.name and j.status in ("WAITING", "RUNNING")
+                                 for j in scene.fresing.queue)
+
+
 def film_of(scene):
     """The film "Start of my film" takes: the animation selected in 6 Animation (not the clip itself), else the first
     one with steps. None when there is none."""
@@ -92,13 +98,37 @@ def _camera(scene):
     return ob
 
 
+def _title(scene, film):
+    return (film.fin_title.strip() if film is not None else "") or project_name(scene)
+
+
+def card_lines(scene, mode=EC.TURN, clip=None):
+    """Before making the clip, or from the editable animation while it waits."""
+    film = film_of(scene) if mode == EC.FILM else None
+    if clip is None:
+        title = _title(scene, film)
+        subtitle = film.fin_subtitle if film is not None else ""
+        contact = scene.fresing.brand_contact
+    else:
+        title = _title(scene, clip) if clip.fin_title_on else ""
+        subtitle = clip.fin_subtitle if clip.fin_title_on else ""
+        contact = scene.fresing.brand_contact if clip.fin_end_on else ""
+    filename = bpy.path.display_name_from_filepath(bpy.data.filepath) if bpy.data.filepath else ""
+    source = " (project file name)" if filename and title == filename else ""
+    lines = [f"Title{source}: {title or '(none)'}"]
+    if subtitle:
+        lines.append(f"Subtitle: {subtitle}")
+    lines.append(f"Contact: {contact if contact.strip() else '(none)'}")
+    return lines
+
+
 def _brand(scene, a, film=None) -> None:
     """The brand kit's title card, end card and logo on the clip (the film's own texts when it has them)."""
     from . import video
     s = scene.fresing
     has_logo = bool(video._logo_path(s))
     a.fin_title_on = True
-    a.fin_title = (film.fin_title if film is not None and film.fin_title else "") or project_name(scene)
+    a.fin_title = _title(scene, film)
     a.fin_subtitle = film.fin_subtitle if film is not None else ""
     a.fin_title_seconds = EC.TITLE_SECONDS
     a.fin_end_on = has_logo or bool(s.brand_contact.strip())
@@ -178,6 +208,8 @@ def make(scene, mode: str, keep_build: bool = False) -> dict:
         a = s.animations.add()
         a.name = animation.unique_name(scene, EC.NAME)
         a[EC.TAG] = True
+        if film is not None:
+            film = film_of(scene)  # animations.add() can move the source too
     src = scene.camera if scene.camera is not None and scene.camera.type == "CAMERA" else None
     cam = _camera(scene)
     if film is not None:

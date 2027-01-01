@@ -58,6 +58,8 @@ ABOVE_WARN = 0.5        # m: … and more than this above the ground: a levee ho
 CLIMB_WARN = 0.5        # m: a path whose smoothed ground climbs more than this "climbs a hill"
 FALL_SLOPE = 0.15       # a river reach steeper than 1 : 6.7 …
 FALL_MIN = 0.3          # … that drops at least this much is a fall (0631e builds a waterfall or a weir on it)
+DROP_HEIGHT = (0.3, 10.0)  # m: the drops "Make a drop" puts in a river (what a waterfall, weir or rapid is made for)
+DROP_POOL = 6.0        # m: … the river's own rise over this far up may be used to raise the water above the step
 POND_GAP = 1.0          # m: two ponds' outlines must stay this far apart (overlapping ponds are refused – L3)
 POND_UNDER = 0.2        # m: a new pond's level under the lowest ground of its outline (``pond_level``)
 FAR = 99.0              # ``bank_height`` far from any water (and on dry ground below a water's level)
@@ -256,6 +258,11 @@ class _Body(T.Stamp):
             return None
         return c.keep(X, Y, reach)
 
+    def wade(self, X, Y, deep: float):
+        """``keep`` for a plant that stands in water up to ``deep`` m (task 0818c): 0 only where the water is deeper."""
+        c = getattr(self, "_keep", None)
+        return None if c is None else c.wade(X, Y, deep)
+
 
 class _Keep:
     """A body's water as the last ``sync`` found it, for ``keep``: per point of a window round it the water's depth
@@ -332,6 +339,16 @@ class _Keep:
                     upd = d2 < best                                   # NaN never wins
                     sx, sy, best = np.where(upd, cx, sx), np.where(upd, cy, sy), np.where(upd, d2, best)
         return sx.astype(np.float64) + ox, sy.astype(np.float64) + oy
+
+    def wade(self, X, Y, deep):
+        X, Y = np.asarray(X, float), np.asarray(Y, float)
+        h, w = self.dep.shape
+        j = np.rint((Y - self.origin[1]) / self.step).astype(np.int64) - self.win[0].start
+        i = np.rint((X - self.origin[0]) / self.step).astype(np.int64) - self.win[1].start
+        ok = (i >= 0) & (i < w) & (j >= 0) & (j < h)
+        out = np.ones(X.shape)
+        out[ok] = self.dep[j[ok], i[ok]] <= deep
+        return out
 
     def keep(self, X, Y, reach):
         X = np.asarray(X, float)
@@ -844,34 +861,45 @@ def remove_body(t: T.Terrain, sid: str) -> None:
 # ------------------------------------------------------------------------------------------------- the flood fill
 
 def flood(mask: np.ndarray, seeds: np.ndarray) -> np.ndarray:
-    """The cells of ``mask`` 4-connected to any True cell of ``seeds``. Each round fills whole runs of a row, then
-    whole runs of a column, that hold a filled cell – the number of rounds is the number of turns of the path, not its
-    length in cells (0571's shift-by-one took one round per cell)."""
+    """The cells of ``mask`` 4-connected to any True cell of ``seeds``. Worked out on whole runs of cells along a row: two
+    runs of neighbouring rows that share a column belong together, the runs that belong together get one number (the
+    smallest), and those a seed lies in are filled. The number of rounds grows with the logarithm of the water's length
+    (task 0863c; filling rows and columns in turn took one round per bend: 170 on a 2 km square of level ground)."""
     out = seeds & mask
     if not out.any():
         return out
-
-    def runs(m, o):                  # along axis 1: a run of m that holds a cell of o is filled whole
-        ny, nx = m.shape
-        flat_m = m.ravel()
-        flat_o = o.ravel()
-        start = flat_m.copy()
-        start[1:] &= ~flat_m[:-1]
-        start[::nx] = flat_m[::nx]                       # a row starts a run
-        if not start.any():
-            return o
-        lab = np.cumsum(start) * flat_m                  # run number (1 …) per cell, 0 outside m
-        hit = np.zeros(int(lab.max()) + 1, bool)
-        hit[lab[flat_o & flat_m]] = True
-        hit[0] = False
-        return hit[lab].reshape(m.shape)
-
+    ny, nx = mask.shape
+    flat = mask.ravel()
+    start = flat.copy()
+    start[1:] &= ~flat[:-1]
+    start[::nx] = flat[::nx]                             # a row starts a run
+    lab = np.cumsum(start, dtype=np.int32)               # run number 1 … per cell of the mask, 0 outside it
+    lab *= flat
+    n = int(lab.max()) + 1
+    up, dn = flat[:-nx], flat[nx:]
+    both = up & dn
+    first = both.copy()                                  # one pair per stretch two runs share
+    first[1:] &= ~both[:-1] | start[1:len(both)] | start[nx + 1:]
+    at = np.flatnonzero(first)
+    u, v = lab[at], lab[at + nx]
+    p = np.arange(n, dtype=np.int32)
     while True:
-        a = runs(mask, out)
-        b = runs(mask.T.copy(), a.T.copy()).T
-        if (b == out).all():
-            return b
-        out = b
+        pu, pv = p[u], p[v]
+        apart = pu != pv
+        if not apart.any():
+            break
+        u, v, pu, pv = u[apart], v[apart], pu[apart], pv[apart]
+        np.minimum.at(p, np.maximum(pu, pv), np.minimum(pu, pv))
+        while True:                                      # every run points straight at its group's smallest
+            q = p[p]
+            if (q == p).all():
+                break
+            p = q
+    hit = np.zeros(n, bool)
+    hit[p[lab[out.ravel()]]] = True
+    keep = hit[p]
+    keep[0] = False
+    return keep[lab].reshape(mask.shape)
 
 
 def _flood_at(h: np.ndarray, level: float, j: int, i: int, r: int = 64):
@@ -1096,6 +1124,67 @@ def falls(t: T.Terrain, r: River) -> list:
         out.append(Fall(r.id, float(L[-1]), float(P[-1, 0]), float(P[-1, 1]), float(lv[-1]), float(r.meets),
                         float(lv[-1] - r.meets), float(r.width), 0.0, math.degrees(math.atan2(d[1], d[0]))))
     return out
+
+
+def nearest(r: River, x: float, y: float) -> tuple[float, float]:
+    """(m along the river, m beside its middle line) of a point on the ground."""
+    d, s, _n = _seg_dist(np.array([float(x)]), np.array([float(y)]), r._P(), closed=False)
+    return float(s[0]), float(d[0])
+
+
+def with_drop(r: River, s: float, height: float, near: float = DROP_POOL) -> dict:
+    """The river's ``points`` and ``levels`` with a step of ``height`` m at ``s`` m along it (task 0850b: "Make a drop
+    here"), for ``move_body``. Above the step the water stands level (a pool, raised by at most half the height, and only
+    as far as the river itself rises within ``near`` m up); below it the bed is dug level until the river's own water is
+    as low. A river that ends in a lake or pond is never dug under that water: its upper part is raised instead."""
+    height, s = _num(height, "A drop's height"), _num(s, "A drop's place")
+    if not DROP_HEIGHT[0] - 1e-6 <= height <= DROP_HEIGHT[1] + 1e-6:
+        raise WaterError(f"A drop is {DROP_HEIGHT[0]:g} to {DROP_HEIGHT[1]:g} m high")
+    height = max(height, FALL_MIN + 0.001)              # (rounded levels never make the lowest one too low to count)
+    P = r._P()
+    L = _arc(P)
+    room = max(1.0, r.width / 2)
+    if s < room or s > L[-1] - room:
+        raise WaterError(f"That is too near the river's end: click at least {room:.1f} m from it")
+    lv = np.asarray(r.levels, float)
+    own = float(np.interp(s, L, r.water_levels()))
+    top = min(own + height / 2, max(float(np.interp(s - near, L, r.water_levels())), own))
+    bottom = top - height
+    if r.meets is not None and bottom < float(r.meets):
+        bottom = float(r.meets)
+        top = bottom + height
+
+    def meets_level(level, a, b):                        # where between a and b m the river's own line passes ``level``
+        at = []
+        for i in range(len(L) - 1):
+            hi, lo = lv[i], lv[i + 1]
+            if L[i + 1] > L[i] and hi > level > lo:
+                q = L[i] + (hi - level) / (hi - lo) * (L[i + 1] - L[i])
+                if a + 0.01 < q < b - 0.01:
+                    at.append(q)
+        return at
+
+    ups = sorted({*(float(v) for v in L[L < s - 1e-6]), *meets_level(top, 0.0, s)})
+    downs = sorted({*(float(v) for v in L[L > s + 1e-6]), *meets_level(bottom, s, L[-1])})
+    points, levels = [], []
+
+    def put(at, level):
+        points.append((float(np.interp(at, L, P[:, 0])), float(np.interp(at, L, P[:, 1]))))
+        levels.append(round(float(level), 4))
+
+    # a step the river already has (two points on one spot) keeps both of its levels
+    def own_levels(q):
+        on = np.nonzero(np.abs(L - q) < 1e-9)[0]
+        return [float(lv[i]) for i in on] if len(on) else [float(np.interp(q, L, lv))]
+    for q in ups:
+        for v in own_levels(q):
+            put(q, max(v, top))
+    put(s, top)
+    put(s, bottom)
+    for q in downs:
+        for v in own_levels(q):
+            put(q, min(v, bottom))
+    return {"points": tuple(points), "levels": tuple(levels)}
 
 
 def _between(t: T.Terrain, out: list) -> list:
@@ -1408,6 +1497,10 @@ def _dominant_tp(spec: S.Spec) -> float:
     return max(sy, key=lambda r: r[0])[1] if sy else spec.tp
 
 
+WALL = 0.5                          # a slope at the water steeper than this (27 degrees) is a wall: the run-up's formula is
+                                    # one for beaches; a quay's wall (2 … 6) gave 7 m of it on a calm day, all of the quay wet
+
+
 def shore(t: T.Terrain, level: float, spec: S.Spec) -> Shore:
     """The sea's shore on the terrain at the sea's still ``level`` (the one ``fr_waterline_z`` – 0631 keeps no sea
     level of its own) for the sea ``spec``. Run-up from the whole sea's Hs and the strongest system's Tp on the median
@@ -1432,7 +1525,8 @@ def shore(t: T.Terrain, level: float, spec: S.Spec) -> Shore:
     line = sea & nb
     gy, gx = np.gradient(t.h.astype(np.float64), t.step)
     slope = np.hypot(gx, gy)[line]
-    beta = float(np.median(slope)) if slope.size else 0.0
+    beach = slope[slope <= WALL]                      # (a quay's wall is no beach: 0863c)
+    beta = float(np.median(beach)) if beach.size else 0.0
     hs, tp = S.hs_total(spec), _dominant_tp(spec)
     r2, setup, swash = runup(hs, tp, beta)
     wet_band = sea & (depth < feel)

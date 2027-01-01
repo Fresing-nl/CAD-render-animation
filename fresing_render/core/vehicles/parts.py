@@ -49,7 +49,7 @@ def resample(P, n, closed=True):
 def lamp_well(skin, name, outline, look, depth=.085, mat="bezel", inset=.006, back=.80, n=64, start=3.0, tilt=(0, 0, 0)):
     """The lamp's inside behind its clear cover: a wall from the cover's edge to a back plate. ``look`` = +1 front lamps
     (outline in y, z seen from +x), −1 rear lamps."""
-    n = n if LEVEL[0] == "near" else 18
+    n = 18 if LEVEL[0] == "light" else n
     o = resample(inset_loop(outline, inset), n)
     c2, P, N = o.mean(0), [], []
     for k, p in enumerate(o):                                # beyond the corner the skin runs along the line: step in to it
@@ -276,20 +276,39 @@ def split_doors(parts, doors):
 
 
 def opened(parts, doors, share):
-    """The doors' parts put where they are when open; ``share`` = {node: 0 … 1}."""
+    """The doors' parts put where they are when open; ``share`` = {node: 0 … 1}. A part that sits on another one goes along with it."""
     out = []
     for p in parts:
-        d, f = doors.get(p.node), share.get(p.node, 0)
-        if d is None or not f:
-            out.append(p)
-        elif d.how == "z":
-            a = math.radians(d.far) * f
-            R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
-            c = np.asarray(d.pivot, float)
-            out.append(p.moved(R, c - R @ c))
-        else:
-            out.append(p.moved(t=np.asarray(d.far, float) * f))
+        node = p.node
+        while node in doors:
+            d, f = doors[node], share.get(node, 0)
+            if f:
+                p = _swung(p, d, f)
+            node = d.on
+        out.append(p)
     return out
+
+
+def _swung(p, d, f):
+    if d.how == "spin":                                             # a share of one turn of what drives it
+        a, u = 2 * math.pi * d.far[0] * f, np.asarray(d.far[1:], float)
+        K = np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]])
+        R, c = np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K, np.asarray(d.pivot, float)
+        return p.moved(R, c - R @ c)
+    if d.how == "slide":
+        return p.moved(t=np.asarray(d.far, float) * f)
+    a = math.radians(d.far) * f
+    if not isinstance(d.how, str):
+        from .bodies._special import turn
+        R = turn(d.how, d.far * f)
+    elif d.how == "z":
+        R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
+    elif d.how == "x":                                              # swings out and up about a hinge along the vehicle: + = what hangs on the left
+        R = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
+    else:                                                           # tips up about a hinge across the vehicle: + lifts what lies ahead of it
+        R = np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])
+    c = np.asarray(d.pivot, float)
+    return p.moved(R, c - R @ c)
 
 
 def piece(p, T, node):

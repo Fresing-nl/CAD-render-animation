@@ -1153,8 +1153,8 @@
     "units": "mm",
     "rope_d": 26.0,
     "ropes": 1,
-    "head_r": 253.3,
-    "block_r": 253.3,
+    "head_r": 260.0,
+    "block_r": 260.0,
     "head_pitch": 57.2,
     "block_pitch": 57.2,
     "dead_end": 78.0,
@@ -1167,51 +1167,39 @@
       ],
       "r": 330.0,
       "w": 1350.0,
-      "joint": "Slew",
-      "leave": 138.88
+      "joint": "Slew"
     },
     "guides": [
       {
         "name": "boom foot",
         "joint": "Luff",
         "centre": [
-          2253.9,
+          1950.948,
           0.0,
-          6509.5
+          6676.607
         ],
-        "r": 104.0,
-        "from": 146.66,
-        "to": 146.66,
+        "r": 260.0,
+        "under": true,
         "y": -114.4
       },
       {
         "name": "hook head",
         "joint": "Luff",
         "centre": [
-          16993.9,
+          16857.301,
           0.0,
-          33591.8
+          33667.121
         ],
-        "r": 104.0,
-        "from": 151.44,
-        "to": 95.48,
-        "y": -114.4
-      },
-      {
-        "name": "lead sheave",
-        "joint": "Luff",
-        "centre": [
-          19130.0,
-          0.0,
-          33646.7
-        ],
-        "r": 253.3,
-        "from": 95.48,
-        "to": 21.0,
+        "r": 260.0,
+        "under": false,
         "y": -114.4
       }
     ],
-    "onto": 45.0,
+    "head_centre": [
+      19130.000000000004,
+      0.0,
+      33646.655197271044
+    ],
     "k": 1.0204,
     "bearings": "roller",
     "source": "sheave efficiency 0.98 (rolling bearings), DIN 15020-1: K = 1 / 0.98"

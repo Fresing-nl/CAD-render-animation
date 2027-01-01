@@ -8,10 +8,12 @@ The whole automatic run (every stop rendered, the report) runs in the real Blend
 import glob
 import json
 import os
+from statistics import median
 
 import pytest
 import steady
 
+from tools import ci_slow
 from fresing_render.blender import tour
 from fresing_render.importer import packed
 from fresing_render.pccheck import core
@@ -26,7 +28,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 def test_every_stop_is_complete():
     ids = [s.id for s in tour.STOPS]
     assert len(ids) == len(set(ids)), "two stops with the same id"
-    assert 20 <= len(tour.STOPS) <= 320         # 261 after 0846c + 0847a; 202 after 0535 + main of 13 Dec; 151 after 0523; 111 after 0319; 110 after 0299 + 0274; 104 after 0298 + 0293; 101 after 0298; 91 after 0232; 38 after tasks 0035 + 0087, 41 after 0085 + 0077, 45 after 0058 + 0099, 52 after 0106 + 0079, 55 after 0109, 59 after 0082
+    assert 20 <= len(tour.STOPS) <= 400         # 324 after 0626b; 321 after 0916b; 261 after 0846c + 0847a; 202 after 0535 + main of 13 Dec; 151 after 0523; 111 after 0319; 110 after 0299 + 0274; 104 after 0298 + 0293; 101 after 0298; 91 after 0232; 38 after tasks 0035 + 0087, 41 after 0085 + 0077, 45 after 0058 + 0099, 52 after 0106 + 0079, 55 after 0109, 59 after 0082
     assert [s.number for s in tour.STOPS] == list(range(1, len(tour.STOPS) + 1))
     for s in tour.STOPS:
         assert s.group in tour.GROUPS, s.id
@@ -42,7 +44,7 @@ def test_every_stop_is_complete():
     assert groups == sorted(groups, key=tour.GROUPS.index)
     assert set(groups) == set(tour.GROUPS)
     for ts in tour.SETS.values():
-        assert ts.models or ts.id in ("liquid_lab", "multi_lift"), ts.id   # (0347: rigs of its own; 0613a: the lifting library)
+        assert ts.models or ts.id in ("liquid_lab", "multi_lift", "deck_cranes", "test_drive", "winch_sea", "multi_sea", "trailers", "transporters", "road_vehicles", "crane_arrival"), ts.id   # (0347: own rigs; 0613a, 0858b: cranes placed; 0916a; 0858d, 0884c, 0889c, 0858f, 0836g, 0847f)
         assert all(packed.isfile(m) for m in ts.models), ts.id
         # the title names its project file: nothing Windows (or GitHub's artifacts) refuses in a file name
         assert not set(ts.title) & set(':\\/*?"<>|'), ts.title
@@ -134,9 +136,16 @@ class Built:
     def __iter__(self):
         return iter((self.bpy, self.folder, self.out))
 
-    def build(self, *set_ids):
+    def build(self, *set_ids, progress=None):
         """Make these sets now (again, when made before); returns build_all's answer for them."""
-        got = tour.build_all(self.folder, "9.9.9", only=tuple(set_ids))
+        def boundary(*args):
+            # Vehicle helpers otherwise exit after 30 idle seconds. own_cpu sees their entire
+            # cost when they exit, which can charge a later set for building the vehicles.
+            from fresing_render.blender import vehicle_ahead
+            vehicle_ahead.close()
+            progress(*args)
+
+        got = tour.build_all(self.folder, "9.9.9", only=tuple(set_ids), progress=boundary if progress else None)
         for key in ("files", "seconds", "errors"):
             self.out[key].update(got[key])
         return got
@@ -172,23 +181,20 @@ def built(tmp_path_factory):
     fresing_render.unregister()
 
 
-# Seconds per set of one whole build (web machine, 4 cores), one set a line: a new set adds its line there (task 0792:
-# a file of its own, so two tasks' sets merge by themselves – tools/shared_lists.py). A set not listed counts as the mean
-# of the listed ones.
+# Planning weights and the existing aggregate budget only. Individual checks use GitHub history.
 SET_SECONDS = json.load(open(os.path.join(os.path.dirname(__file__), "data", "tour_set_seconds.json"), encoding="utf-8"))
-# What is too much (task 0792; before it one number every new set raised, 240 -> 560 s): the sets of a piece together a
-# quarter slower than they were recorded, on the yardstick of tests/steady.py. A new set brings its own seconds along.
-# Never less than SLACK seconds on top (task 0877a): a piece is a tenth of the tour now, and on a loaded runner a tenth
-# swings more than a quarter did (127 s against 85 recorded) – the slack is what a quarter of the tour had.
-SLOWER = 1.25
-SLACK = 55.0
 
 
-def _box(sets) -> float:
-    """The seconds the build of ``sets`` may take."""
-    mean = sum(SET_SECONDS.values()) / len(SET_SECONDS)
-    recorded = sum(SET_SECONDS.get(k, mean) for k in sets)
-    return max(SLOWER * recorded, recorded + SLACK)
+def _times(sets):
+    """Keep the original weights. Use green samples for additions once available."""
+    history = ci_slow.read()
+    known = dict(SET_SECONDS)
+    for key in tour.SETS.keys() - known.keys():
+        runs = history.get(f"tour_set.{key}")
+        if runs:
+            known[key] = median(runs.values())
+    middle = median(known.values()) if known else 1.0
+    return {k: known.get(k, middle) for k in sets}, sorted(set(sets) - known.keys())
 
 
 # The sets that cost most in their stops' checks: they are dealt first, so the pieces come out about even.
@@ -197,8 +203,8 @@ HEAVY = {"liquid4": 120, "lifting": 100, "liquid5": 95, "multi_lift": 60}
 
 def part_sets(part: int) -> list:
     """The sets of piece ``part`` (0 … PARTS - 1): the longest first into the piece with the least so far."""
-    mean = sum(SET_SECONDS.values()) / len(SET_SECONDS)
-    weight = {k: HEAVY.get(k, 0) + SET_SECONDS.get(k, mean) + 2 * sum(st.set == k for st in tour.STOPS)
+    seconds, _ = _times(tour.SETS)
+    weight = {k: HEAVY.get(k, 0) + seconds[k] + 2 * sum(st.set == k for st in tour.STOPS)
               for k in tour.SETS}
     load, got = [0.0] * PARTS, [[] for _ in range(PARTS)]
     for k in sorted(tour.SETS, key=lambda k: (-weight[k], k)):
@@ -214,23 +220,103 @@ def test_the_pieces_take_every_set():
     assert len(files) == PARTS, sorted(files)
 
 
-def check_build(built, sets):
-    out = built.build(*sets)
+def _box(recorded):
+    """The tour's original aggregate allowance per piece (0792, 0877a)."""
+    return max(1.25 * recorded, recorded + 55.0)
+
+
+def check_build(built, sets, record_property):
+    seconds, missing = _times(sets)
+    if missing:
+        record_property("tour_estimates", f"Tour sets without a time, planned at {seconds[missing[0]]:g} s each – "
+                        + ", ".join(missing))
+    # build_all reports progress at each set's start and once at the end. Its files are in build
+    # order (hub last). Charge this thread and the STEP readers it waited for, never the wait for a core.
+    marks = []
+    out = built.build(*sets, progress=lambda *_: marks.append(steady.own_cpu()))
     assert out["errors"] == {}
     assert set(out["files"]) == set(sets)
     if tour.HUB_SET in sets:
         assert out["hub"] == tour.hub_path(built.folder, "9.9.9") and os.path.isfile(out["hub"])
-    # The box catches a set that gets much slower, not the runner's speed of the day (tasks 0371, 0583c, 0771): the clock
-    # on the yardstick; making the sets lighter is the tour lane's.
-    clock = sum(out["seconds"][k] for k in sets)
-    took = steady.scaled(clock, steady.yard())
-    assert took < _box(sets), (f"{took:.0f} s on the yardstick ({clock:.0f} s clock), box {_box(sets):.0f} s – "
-                               "tests/data/tour_set_seconds.json has each set's recorded seconds", out["seconds"])
+    assert len(marks) == len(sets) + 1
+    yard = steady.yard()
+    samples = {f"tour_set.{key}": round(steady.scaled(marks[i + 1] - marks[i], yard), 6)
+               for i, key in enumerate(out["files"])}
+    record_property("tour_set_cpu", json.dumps(samples))
+    _, failures = ci_slow.compare(samples)
+    # A first observation cannot fail an otherwise healthy piece. Keep the aggregate check for known sets.
+    measured = [k for k in sets if k not in missing]
+    total = sum(samples[f"tour_set.{k}"] for k in measured)
+    limit = _box(sum(seconds[k] for k in measured))
+    if total >= limit:
+        failures.append(f"Tour builds took {total:.1f} scaled CPU s, aggregate limit {limit:.1f} s")
+    assert not failures, "\n".join(failures)
 
 
 def test_the_recorded_seconds_name_real_sets():
     assert [k for k in SET_SECONDS if k not in tour.SETS] == []
     assert all(0 < v < 60 for v in SET_SECONDS.values()), "a set of a minute: make it lighter (every run builds it)"
+
+
+def test_missing_set_seconds_are_named(monkeypatch):
+    monkeypatch.delitem(SET_SECONDS, "looks")
+    monkeypatch.setattr(ci_slow, "read", lambda: {})
+    assert _times(["looks"]) == ({"looks": median(SET_SECONDS.values())}, ["looks"])
+    assert sum("looks" in part_sets(i) for i in range(PARTS)) == 1
+    monkeypatch.setattr(ci_slow, "read", lambda: {"tour_set.looks": {"7": 13}})
+    assert _times(["looks"]) == ({"looks": 13}, [])
+
+
+def test_vehicle_helpers_are_charged_to_the_set_that_started_them(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from fresing_render import blender
+
+    pending = []
+    paid = []
+
+    def close():
+        paid.extend(pending)
+        pending.clear()
+
+    def build(folder, version, only, progress):
+        progress(0, 2, "Vehicles")
+        pending.append(12)
+        progress(1, 2, "Ground")
+        progress(2, 2, "")
+        return {"files": {}, "seconds": {}, "errors": {}}
+
+    monkeypatch.setattr(blender, "vehicle_ahead", SimpleNamespace(close=close), raising=False)
+    monkeypatch.setattr(tour, "build_all", build)
+    marks = []
+    Built(None, str(tmp_path)).build("road_vehicles", "outdoor", progress=lambda *_: marks.append(sum(paid)))
+    assert marks == [0, 12, 12]
+
+
+def test_build_uses_green_runs_and_keeps_the_aggregate_limit(monkeypatch):
+    class Build:
+        def build(self, *keys, progress):
+            for i in range(len(keys) + 1):
+                progress(i, len(keys), "")
+            return {"errors": {}, "files": dict.fromkeys(keys), "seconds": dict.fromkeys(keys, 9999)}
+
+    monkeypatch.setitem(SET_SECONDS, "free_way", 3)
+    monkeypatch.setattr(steady, "yard", lambda: steady.Y_REF)
+    ticks = iter([0, 6.7, 0, 9, 0, 9.01, 0, 58, 0, 999])
+    monkeypatch.setattr(steady, "own_cpu", lambda: next(ticks))
+    history, props = {}, {}
+    monkeypatch.setattr(ci_slow, "read", lambda: history)
+    check_build(Build(), ["free_way"], props.__setitem__)
+    assert json.loads(props["tour_set_cpu"]) == {"tour_set.free_way": 6.7}
+    history["tour_set.free_way"] = dict(enumerate([1, 2, 3, 5, 40]))
+    check_build(Build(), ["free_way"], props.__setitem__)
+    with pytest.raises(AssertionError, match="free_way"):
+        check_build(Build(), ["free_way"], props.__setitem__)
+    history.clear()
+    with pytest.raises(AssertionError, match="aggregate limit"):
+        check_build(Build(), ["free_way"], props.__setitem__)
+    check_build(Build(), ["new_set"], props.__setitem__)
+    assert "new_set" in props["tour_estimates"]
+    assert json.loads(props["tour_set_cpu"]) == {"tour_set.new_set": 999}
 
 
 def check_go(built, stop_id):
@@ -336,6 +422,7 @@ def test_go_mark_note_and_copy_buttons(built, tmp_path):
     # Go to a stop of another project opens it (in the app the stop is then set up after loading)
     assert bpy.ops.fresing.tour_go(stop="cylinder") == {"FINISHED"}
     assert bpy.context.scene[tour.TAG] == "cylinder"
+    assert tour.load_results(folder, "9.9.9")["current"] == "cylinder"
     from fresing_render.blender import ops_tour
     ops_tour._PENDING.clear()
 
@@ -462,6 +549,12 @@ def test_the_crane_opens_clean_for_a_customer(built):
     names = [ob.name for ob in bpy.context.scene.objects if ob.get("fr_camera")]
     assert names and not [n for n in names if n.startswith("Tour")], f"row 16: {names}"
     assert {"Three-quarter view", "Exploded", "Soft background", "Upright"} <= set(names)
+
+
+def test_the_brochure_stop_shows_the_whole_crane_after_a_stop_that_selects(built):
+    """The brochure picture frames what is selected (task 1000c), and the stop before may leave a part selected (task 0879b)."""
+    check_go(built, "joint")
+    check_go(built, "brochure")
 
 
 def test_the_queue_stop_adds_its_jobs_at_go(built):
@@ -695,6 +788,79 @@ def test_the_buttons_stay_in_one_place():
     assert [i for i, _t in log] == ["fresing.tour_go", "fresing.tour_go"]     # a learner: no OK / Problem
 
 
+class _Rows:
+    """A stand-in layout that counts the drawn rows: a label, button or field takes a row of its column, one row
+    of a row() holds all of them (task 0917)."""
+
+    def __init__(self, rows, row=None):
+        self.rows, self.one = rows, row
+        self.scale_y, self.enabled, self.alignment, self.active, self.alert = 1.0, True, "", True, False
+
+    def column(self, *a, **kw):
+        return _Rows(self.rows, self.one)
+
+    box = column
+
+    def row(self, *a, **kw):
+        if self.one is None:
+            self.rows.append([])
+        return _Rows(self.rows, self.one if self.one is not None else len(self.rows) - 1)
+
+    def _add(self, what):
+        if self.one is None:
+            self.rows.append([what])
+        else:
+            self.rows[self.one].append(what)
+        return type("Op", (), {})()
+
+    def label(self, text="", **kw):
+        self._add(text)
+
+    def operator(self, idname, text="", **kw):
+        return self._add(f"<{idname}> {text}")
+
+    def prop(self, data, name, text="", **kw):
+        self._add(text)
+
+    def separator(self, *a, **kw):
+        pass
+
+
+@pytest.mark.parametrize("testing", [False, True])
+@pytest.mark.parametrize("missing", [False, True])
+def test_go_and_next_stay_in_sight_after_a_big_update(monkeypatch, testing, missing):
+    """Task 0917: after a jump of many versions the hub's stops panel listed every new and changed set above Go and
+    Next – over 40 lines. At the narrowest panel Go and Next are within the first 12 rows."""
+    from types import SimpleNamespace
+
+    from fresing_render.blender import first_setup, ops_tour, ui_tour
+
+    sets = list(tour.SETS)
+    made = [k for k in sets if not missing or k != tour.STOPS[-1].set]
+    monkeypatch.setattr(tour, "tour_of_file", lambda scene: ("folder", "9.9.9"))
+    monkeypatch.setattr(tour, "made_sets", lambda folder, version: made)
+    monkeypatch.setattr(tour, "load_results", lambda folder, version: {"stops": {}, "current": tour.STOPS[0].id})
+    monkeypatch.setattr(ops_tour, "test_mode", lambda: testing)
+    monkeypatch.setattr(first_setup, "suggested_chapter", lambda: "")
+    monkeypatch.setattr(ui_tour, "_since", lambda: "0.0.1")        # every set is new to this user
+    monkeypatch.setattr(ui_tour.ui, "fold", lambda *a, **kw: None)
+    monkeypatch.setattr(ui_tour.ui, "big_row", lambda layout, *a: layout.row())
+    context = SimpleNamespace(scene=None, window_manager=SimpleNamespace(), region=SimpleNamespace(width=110),
+                              preferences=SimpleNamespace(system=SimpleNamespace(ui_scale=1.0)))
+    rows = []
+    ui_tour.FRESING_PT_tour.draw(SimpleNamespace(layout=_Rows(rows)), context)
+    go = next(i for i, row in enumerate(rows) if any("<fresing.tour_go> Go:" in c for c in row))
+    assert any("<fresing.tour_go> Next:" in c for c in rows[go])
+    assert go < 12, rows[:go + 1]
+    words = " ".join(c for row in rows for c in row)
+    assert "New or changed since" not in words
+    assert any("\u2013 New" in c for row in rows for c in row)          # the mark behind a stop stays
+    n = sum(1 for s in tour.STOPS if s.set not in made)
+    said = " ".join(c for row in rows[:go] for c in row)
+    assert (f"{n} stops' projects are not made yet." in said or f"{n} stop's project is not made yet." in said) == missing
+    assert any("<fresing.tour_make>" in c for row in rows[:go] for c in row) == missing
+
+
 def test_the_props_stop_sees_every_prop(built):
     """B8 F1 row 15 (stop 27): the camera sees every prop – a ray from the camera to each prop's middle meets that
     prop first (the container and the warehouse racks hid five of them)."""
@@ -823,9 +989,7 @@ def test_the_backup_stop_asks_nothing(built):
 # task 0447: the Learning hub for learners
 # ---------------------------------------------------------------------------
 
-def test_view_asks_before_an_unsaved_project_goes_but_not_inside_the_hub(monkeypatch):
-    """B3 row 1 (lost work): View has the same question as Show me / Build it yourself; B4 row 27: the hub's own
-    project asks nothing for a selection."""
+def test_view_asks_before_leaving_any_dirty_project(monkeypatch):
     from types import SimpleNamespace
 
     from fresing_render.blender import ops_learning, tour
@@ -839,7 +1003,8 @@ def test_view_asks_before_an_unsaved_project_goes_but_not_inside_the_hub(monkeyp
     assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"RUNNING_MODAL"} and asked
     asked.clear()
     monkeypatch.setattr(tour, "is_tour", lambda sc: True)
-    assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"FINISHED"} and not asked
+    assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"RUNNING_MODAL"} and asked
+    asked.clear()
     monkeypatch.setattr(tour, "is_tour", lambda sc: False)
     fake.data.is_dirty = False
     assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"FINISHED"} and not asked

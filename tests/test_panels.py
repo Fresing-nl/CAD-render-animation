@@ -217,6 +217,43 @@ def test_ready_made_material_and_move_to_group(scene):
     assert lamp.get(build.PROP_GROUP).startswith("SIGNAL.LAMP")
 
 
+def test_move_and_find_group_counts_include_hidden_parts_and_copies(scene):
+    from types import SimpleNamespace
+    from fresing_render.blender import ops_panels
+
+    cover = _part(scene, "COVER.ASM")
+    plate = _part(scene, "COVER.PLATE")
+    screw, hidden_screw = [o for o in scene.objects if o.get(build.PROP_NAME) == "ISO 7380 M6x12"]
+    copy = screw.copy()
+    copy[build.PROP_UID] += ":test-copy"
+    scene.collection.objects.link(copy)
+    assert copy.data == screw.data and copy.parent == screw.parent
+    logic.set_hidden(hidden_screw, True)
+    picked = [cover, plate, screw, copy]
+    context = SimpleNamespace(scene=scene, selected_objects=picked)
+    reports = []
+    op = SimpleNamespace(group="Cover parts", report=lambda level, text: reports.append(text))
+
+    def assigned_to(group):
+        return {ob for ob in scene.objects if ob.get("fr_group_manual") == group}
+
+    # One plate and three screws, including the hidden screw and the linked copy.
+    for group in ("Cover parts", "Cover parts reversed"):
+        op.group = group
+        assert ops_panels.FRESING_OT_part_move_group.execute(op, context) == {"FINISHED"}
+        assert reports[-1] == f"4 parts in {group}"
+        assert assigned_to(group) == {plate, screw, hidden_screw, copy}
+        picked.reverse()
+
+    scene.fresing.find_text = "ISO 7380"
+    assert [(row.part_name, row.count) for row in scene.fresing.found] == [("ISO 7380 M6x12", 3)]
+    op.group = "Cover screws"
+    assert ops_panels.FRESING_OT_find_assign.execute(op, context) == {"FINISHED"}
+    assert reports[-1] == "3 parts in Cover screws"
+    assert assigned_to(op.group) == {screw, hidden_screw, copy}
+    assert hidden_screw.hide_get()
+
+
 def test_tree_row_buttons(scene):
     s = scene.fresing
     row = _row(s, "COVER.ASM")
@@ -369,3 +406,31 @@ def test_tooltips_have_no_line_breaks():
             if "\n" in getattr(bpy.ops.fresing, idname).get_rna_type().description:
                 broken.append(idname)
     assert not broken, broken
+
+
+def test_group_counts_each_mesh_once_under_a_selected_assembly():
+    from types import SimpleNamespace
+    from fresing_render.blender import ops_main
+    scene = _load(os.path.join(HERE, "data", "test_cylinder_a.step"))
+    arm = next(o for o in scene.objects if o.get(build.PROP_NAME) == "ARM.ASM")
+    picked = logic.Tree(scene).members(arm)
+    parts = {o for o in picked if o.type == "MESH"}
+    assert len(parts) == 4
+    s = scene.fresing
+    logic.ensure_group(s, "Blue arm")
+    s.groups_index = s.groups.find("Blue arm")
+    context = SimpleNamespace(scene=scene, selected_objects=picked)
+    reports = []
+    op = SimpleNamespace(report=lambda level, text: reports.append(text))
+
+    def manual():
+        return {o for o in scene.objects if o.get("fr_group_manual") == "Blue arm"}
+
+    for _ in range(2):
+        assert ops_main.FRESING_OT_group_assign.execute(op, context) == {"FINISHED"}
+        assert manual() == parts
+        assert reports[-1] == "4 parts put in Blue arm"
+        assert ops_main.FRESING_OT_group_unassign.execute(op, context) == {"FINISHED"}
+        assert not manual()
+        assert reports[-1] == "4 parts follow the rules again"
+        picked.reverse()

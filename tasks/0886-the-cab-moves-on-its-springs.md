@@ -1,7 +1,7 @@
 # 0886 – The cab moves on its springs
 
 **Started by:** owner, 25 Dec 2026 ("and also the suspension of the cab etc.") · **Who:** worker · **Model:** Opus · effort Medium (a second mass on the ride 0847c built)
-**Status:** waits for his OK on 0883b, and for 0883a, 0883b and 0847g on `main`
+**Status:** open – can start from `main` (0883a, 0883b and 0847g are in)
 **Area:** `core/vehicle_ride.py` and `blender/vehicle_ride.py` by additions, the truck's rows in 0847's presets, tests, tour stop, guide
 **Not:** the shapes of springs and dampers (0883b above the frame, 0883e below) · the ride of the whole vehicle (0847c, done)
 

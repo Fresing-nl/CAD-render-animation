@@ -67,6 +67,8 @@ class Sim(mt.Env):
     push_main_ff = lambda self, sha: (True, "")
     claim_expired = lambda self, c: ""
     worktree = lambda self: contextlib.nullcontext("/nowhere")
+    search_of = lambda self, key: None                 # task 0902: no search here, and never the real GitHub
+    start_search = lambda self, *a: False
 
     def rerun_failed(self, run):
         run["run_attempt"] += 1
@@ -104,6 +106,7 @@ class Sim(mt.Env):
         monkeypatch.setattr(mt, "tests_of", self.tests_of)
         monkeypatch.setattr(mt, "_ready", lambda env, e, m: (e["sha"], ""))
         monkeypatch.setattr(mt, "_main_run", lambda env, m: ("none", None))
+        monkeypatch.setattr(mt, "lost_files", lambda env, m, log: None)      # task 0914: no repository, no files here
         for _ in range(most):
             st = mt.read_train(self.files[mt.TRAIN])
             if not st["train"] and not st["waiting"]:

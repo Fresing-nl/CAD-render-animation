@@ -13,12 +13,13 @@ import bpy
 from bpy.props import PointerProperty, StringProperty
 
 from ..core import anim_bars as core
-from . import anim_bars, ops_key_states as K, panels, ui
+from . import anim_bars, ops_add_drag, ops_key_states as K, panels, ui
 from .ui_left import LeftPanel
 
 LINES = 3                    # the lines kept for what came of a click
 MENU_ROWS = 40               # a menu scrolls, but has no search field
-HINT = "Click in the time line for the moment, then click what is reached there"
+HINT = "Drag a row onto the time line – or click there for the moment, then the row"
+HINT_PLAYS = "The film plays: stop it (Space) to drag a row onto the time line"
 
 
 def _find(text: str):
@@ -34,6 +35,10 @@ class FRAddFind(bpy.types.PropertyGroup):
     lead: _find("lead motions and stops")
     joint: _find("joints")
     weather: _find("weathers")
+    scene: _find("saved scenes")
+    shown: _find("visibility sets")
+    label: _find("labels")
+    film: _find("pictures, cards and music")
 
 
 def shown(context) -> bool:
@@ -45,7 +50,10 @@ def shown(context) -> bool:
     return bool(scene.fresing.model_count or len(scene.fresing.animations))
 
 
-def _button(row, r, at: float, text: str, icon: str = "NONE", more: str | None = None):
+def _button(row, r, at: float, text: str, icon: str = "NONE", more: str | None = None, held: tuple | None = None):
+    """``held``: the row a drag holds now (``ops_add_drag.held_row``)."""
+    if held is not None and held == (r.kind, r.name, r.more if more is None else more):
+        return row.operator("fresing.key_held", text=text, icon=icon, depress=True)
     op = row.operator("fresing.key_add", text=text, icon=icon)
     op.kind, op.name, op.more, op.at = r.kind, r.name, r.more if more is None else more, at
     return op
@@ -68,19 +76,22 @@ class FRESING_OT_key_said(bpy.types.Operator):
         return {"FINISHED"}
 
 
-def _mark(row, said: dict, key: tuple) -> None:
-    """The small place at a row's end: how the last click on it went; empty on every other row."""
+def _mark(row, said: dict, key: tuple, region, r) -> None:
+    """The small place at a row's end: how the last click on it went; empty on every other row. (Task 0856d: a drag finds
+    the row by it.)"""
     sub = row.row(align=True)
     if said.get("row", (None,))[:2] == key[:2] and said["row"][2] in key[2:]:
         sub.alert = not said["ok"]
-        sub.operator("fresing.key_said", text="", icon="CHECKMARK" if said["ok"] else "ERROR", emboss=False)
+        sub.operator("fresing.key_said", text="", emboss=False,
+                     **ops_add_drag.mark_kw(region, r, "CHECKMARK" if said["ok"] else "ERROR"))
     else:
-        sub.label(text="", icon="BLANK1")
+        sub.label(text="", **ops_add_drag.mark_kw(region, r, "BLANK1"))
 
 
 def draw_said(layout, context, said: dict) -> None:
     """Always ``LINES`` lines: what came of the last click, else how it works."""
-    text = said.get("text") or HINT
+    screen = context.screen
+    text = said.get("text") or (HINT_PLAYS if screen is not None and screen.is_animation_playing else HINT)
     width = max(12, ui._chars_per_line(context, 22))
     lines = textwrap.wrap(text, width)
     if len(lines) > LINES:
@@ -102,17 +113,16 @@ def draw_group(layout, context, g, said: dict) -> None:
         find = context.window_manager.fresing_add_find
         layout.prop(find, g.key, text="", icon="VIEWZOOM")
         rows, left = K.found(rows, getattr(find, g.key))
-    col = layout.column(align=True)
+    col, held = layout.column(align=True), ops_add_drag.held_row(context.region)
     for r in rows:
         row = col.row(align=True)
         if r.inset:
             row.separator(factor=2.0)
-        _button(row, r, K.PLAYHEAD, r.text, r.icon)
+        both = row.split(factor=ops_add_drag.D.SPLIT, align=True) if r.side else row
+        _button(both, r, K.PLAYHEAD, r.text, r.icon, held=held)
         if r.side:
-            sub = row.row(align=True)
-            sub.ui_units_x = 3.6
-            _button(sub, r, K.PLAYHEAD, r.side[0], more=r.side[1])
-        _mark(row, said, (*r.key, *r.side[1:]))
+            _button(both, r, K.PLAYHEAD, r.side[0], more=r.side[1], held=held)
+        _mark(row, said, (*r.key, *r.side[1:]), context.region, r)
     if not rows:
         ui.hint(layout, context, "Nothing with that name", inset=12)
     elif left:
@@ -136,6 +146,7 @@ class FRESING_PT_add_list(LeftPanel, bpy.types.Panel):
     def draw(self, context):
         layout, scene = self.layout, context.scene
         said = K.said(scene)
+        ops_add_drag.start_list(context.region)
         layout.label(text=f"At the playhead: {core.short(K.playhead(scene))}", icon="TIME")
         draw_said(layout, context, said)
         for g in K.groups(scene, context.active_object if context.selected_objects else None):
@@ -201,7 +212,9 @@ GROUP_MENUS = tuple(type(f"FRESING_MT_add_{key}", (bpy.types.Menu,),
                          {"bl_idname": f"FRESING_MT_add_{key}", "bl_label": title, "group": key, "draw": _draw_rows,
                           "__module__": __name__, "__doc__": f"{title} to put on the time line"})
                     for key, title in (("pose", "Poses"), ("camera", "Cameras"), ("view", "Exploded views"),
-                                       ("lead", "Lead motions"), ("joint", "Selected part"), ("weather", "Weather")))
+                                       ("lead", "Lead motions"), ("joint", "Selected part"), ("weather", "Weather"),
+                                       ("scene", "Saved scenes"), ("shown", "Visibility sets"), ("label", "Labels"),
+                                       ("film", "Cards and music")))
 
 
 def _header(self, context) -> None:

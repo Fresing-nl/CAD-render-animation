@@ -25,7 +25,7 @@ def walk(k, b, f0, f1) -> None:
 
 
 def bake(k, b, f0, f1) -> None:
-    from .. import animation, states
+    from .. import animation, joints, loops, states
     s = k.s
     pose = s.poses.get(b.pose)
     if pose is None:
@@ -33,11 +33,29 @@ def bake(k, b, f0, f1) -> None:
         return
     values, deltas = states.pose_targets(k.scene, pose)
     ostate, ident = k.ostate, k.ident
+    if f1 <= f0 <= 1:                                     # 0 s at the very start: it stands so from the first picture (task 0847f)
+        for j in k.s.joints:
+            v = joints.clamp(j, values[j.name]) if j.name in values and not (j.follows or loops.is_worked(j)) else None
+            if v is not None and j.name not in k.jkeys and abs(v - k.jstate[j.name]) > 1e-9:
+                k.jkeys[j.name] = [(1, v, "CONSTANT", "AUTO")]
+                k.jwin.setdefault(j.name, []).append((1, 2))
+                k.jsid.setdefault(j.name, []).append(k.cur_step[0])
+                k.jstate[j.name] = v
     _joints(k, b, values, f0, f1)
     for name in (() if pose.joints_only else set(ostate) | set(deltas)):   # a crane's pose: joints only
         d_from, d_to = ostate.get(name, ident), deltas.get(name, ident)
         if any(abs(d_from[r][c] - d_to[r][c]) > 1e-9 for r in range(4) for c in range(4)):
             k.object_move(name, d_from, d_to, f0, f1, b.easing)
+
+
+def ways(w, b):
+    from .. import joints
+    from ..real_speed import Way
+    pose = w.s.poses.get(b.pose)
+    if pose is None:
+        return None
+    return Way({j.name: [w.at[j.name], joints.clamp(j, float(v.value))]
+                for v in pose.joints for j in (w.free(v.joint),) if j is not None})
 
 
 def draw(context, box, col, scene, a, b) -> None:
@@ -65,4 +83,4 @@ def _check(scene, b) -> str:
 TIME_LINE = OnTimeLine(STATE, ("motion",), covers=_covers, check=_check, name_of=lambda b: b.pose)
 
 KINDS = (Kind("POSE", 1, "Go to pose", "Moves every joint and moved subassembly to a saved pose (e.g. an exploded view)",
-              "ARMATURE_DATA", motion=True, label_of=label, bake=bake, walk=walk, draw=draw, add=add, time_line=TIME_LINE),)
+              "ARMATURE_DATA", motion=True, label_of=label, bake=bake, walk=walk, ways=ways, draw=draw, add=add, time_line=TIME_LINE),)

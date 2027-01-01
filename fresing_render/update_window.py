@@ -328,7 +328,7 @@ def view(p: dict | None, now: float, shown_at: float) -> dict:
         out["sub"] = "Fresing Render opens again by itself. Please do not start it meanwhile."
     elif stage == "starting":
         out["line"], out["fraction"] = f"Starting Fresing Render {to} again …", 1.0
-        out["sub"] = "The window closes once the app is open."
+        out["sub"] = p.get("note") or "The window closes once the app is open."      # note: task 0944
     elif stage == "up":
         out["line"], out["fraction"] = f"Fresing Render {p.get('running') or to} is open again.", 1.0
         out["sub"], out["close_in"] = "", max(0.0, UP_CLOSE_SECONDS - age)
@@ -339,13 +339,16 @@ def view(p: dict | None, now: float, shown_at: float) -> dict:
         if len(msg) > MESSAGE_MAX:                       # three lines at most on the window (the log has it all)
             msg = msg[:MESSAGE_MAX - 1].rstrip() + "…"
         out["line"] = "The update did not work: " + msg
-        if p.get("changed") is False:
+        if p.get("whole") is False:                      # task 0944: the old version could not be put back whole
+            here = f"This is Fresing Render {p['installed']} now, not whole. " if p.get("installed") else ""
+            out["sub"] = here + "Run Install.bat to put it right: projects and settings stay."
+        elif p.get("changed") is False:
             out["sub"] = f"Nothing was changed: {old} still works."
         elif "installed" in p and not p.get("installed"):            # the install failed and nothing was put back
             out["sub"] = ("Start Fresing Render from the Desktop: it says what happened. If it does not open, run "
                           "Install.bat of the new version.")
         else:
-            out["sub"] = f"The old version {old} still works" + (
+            out["sub"] = f"The old version {p.get('installed') or old} still works" + (
                 " – it is open again." if p.get("open_again") else " – it opens again by itself.")
         out["failed"] = True
     else:

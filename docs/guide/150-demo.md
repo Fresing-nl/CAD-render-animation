@@ -2,26 +2,28 @@
 ## Demo project – Vessel in a wind park
 
 The **demo project** shows what the app can do on a big model, ready to show to others: an invented ship (about
-120 m, with her own deck crane and a plain working deck; about 110 parts) holding her place in an invented
+120 m, with her own deck crane and a plain working deck; about 200 parts) holding her place in an invented
 **offshore wind park** (nine turbines and a substation, about 760 parts more), with the park's power cable lying on
 the seabed right under her. It is **not** a real ship, park or anyone's design: the app draws it itself, from
 general sizes.
 
-<img class="panel" src="img/demo_overview.jpg" alt="The demo ship on the open sea in the wind park, seen from the stern quarter">
+<img class="panel" src="img/demo_overview.jpg" alt="The demo ship on the open sea in the wind park, seen from the bow">
+<img class="panel" src="img/demo_crane.jpg" alt="The demo ship's deck crane: pedestal with ladder and platform, the cab, two luffing cylinders under the boom, the ball hook">
 
 **Make it (once per version)**
 1. **Help > Make demo project…**, pick **Vessel in a wind park**, then **Make it**. It is made in the background in a
    minute or two; the bottom line of the window shows how far ("Writing the model 1/3", "Importing", "Joints 10/13",
    "Animation"). You can keep working.
-2. To stop it: **Help > Cancel demo project**. Nothing is left behind. The bottom line says "Stopping the demo
+2. To stop it: **Help > Cancel demo project**. The unfinished project is removed. Earlier demos stay. The bottom line says "Stopping the demo
    project …" until every program the build had started has ended (a few seconds); then **Make it** works again, as
    often as you like. If a model cannot be read, the message names its file, and the folder keeps "Make demo log.txt"
    with what happened, line by line.
 3. When it is ready a small window says so: click **Open demo project**. Later: **Help > Open demo project**, or **Demo project** on the start screen and in your favourites: it opens the demo of this version when it is made (the start screen has **Make again** beside it) and the Make window only when it is not. Save
    your own project first: changes that are not saved are lost when another project opens.
 
-It goes to **Documents\Fresing Render\Demo\<version>**: the project "Vessel in a wind park <version>.blend" and a
-folder "model" with the STEP files the app drew. Making it again replaces the demo of this version.
+Each build gets a new **Build-…** folder under **Documents\Fresing Render\Demo** or the folder you chose.
+Inside it, the version folder holds the project and a **model** folder with its STEP files. **Open demo project**
+picks the newest finished build of this version. Earlier builds and your own files stay where they were.
 
 **What is in it** – set up the way you would, with the app's own buttons:
 - **The ship:** a shaped hull – a raked bow with flare and a bulbous bow, a sheer forward, a flat transom with a
@@ -31,18 +33,20 @@ folder "model" with the STEP files the app drew. Making it again replaces the de
   water: two **azimuth thrusters** at the stern (a propeller in a nozzle, each turns about its upright axis) and two
   **bow tunnel thrusters** (openings through the bow, a propeller inside each).
 - **Her deck crane:** on the port side amidships, its boom parked up and forward, a **hoist** on the boom – a drum at
-  its foot, the wire along under the boom over a sheave at its head and down to the hook block.
+  its foot, the wire along under the boom over a sheave at its head and down to a ball hook. She stands on a round
+  pedestal with a door, a ladder and a platform with railings; on it turn the machinery house and the driver's cab, and
+  two **luffing cylinders** (4 Motion > Cylinders) hold the boom: move the slider of **Luff** and they follow.
 - **Looks:** the hull dark blue with light run-down streaks, a black boot-top band round the waterline, red
   antifouling below with **marine growth** under the waterline, the name "DEMO LAYER" on both bows and draft marks
   fore and aft (text decals), a non-slip deck, a white superstructure with tinted glass, a yellow crane with an orange
-  hook block, galvanised railings and davits, orange lifeboats, bronze propellers; the rubbing strake and the deck
+  ball hook, galvanised railings and davits, orange lifeboats, bronze propellers; the rubbing strake and the deck
   fittings are worn down to bare steel at their edges.
 - **4 Motion:** 13 joints on the ship and 19 in the wind park, plus the crane's wire speed. The ship's own: each
   azimuth thruster's **Steer** and **Propeller turn** (riding on the steer), each bow thruster's **Propeller turn**,
   the two radars' turn, and the deck crane's **Slew**, **Luff** (0 = parked; negative lowers the boom), **Hoist drum
   turn**, **Head sheave turn** and **Hook lower**. The crane's hoist wire is a cable of 4 Motion > Cables and paths on
   its own speed joint, **DECK CRANE: Hoist wire travel** (metres of wire paid out): it is wound on the drum in
-  layers (4 Motion > Drums and carousels; the drum turns as the wire comes off) and its end rides on the hook block,
+  layers (4 Motion > Drums and carousels; the drum turns as the wire comes off) and its end rides on the ball hook,
   whose **Hook lower** follows the wire one to one – pay out 20 m and the hook goes down 20 m.
 - **The wind park:** nine turbines on monopiles in three rows – 1.2 km apart along a row, 1.5 km between the rows –
   and an offshore substation between the rows (a jacket on piles, three decks under cladding, a helideck, a crane,
@@ -85,7 +89,7 @@ app's own demo needs no kit; a kit adds a demo of its own to the list.
    the kit is now in the list. Adding a newer zip of the same kit replaces the older one.
 3. Pick the kit in the list and click **Make it**: its demo is made in the background like the app's own (the bottom
    line shows how far, **Help > Cancel demo project** stops it). It goes to
-   **Documents\Fresing Render\Demo\Kits\<kit>\<version>**, next to the app's own demo. **Help > Open <kit name>**
+   **Documents\Fresing Render\Demo\Kits\<kit>\Build-…\<version>**, next to the app's own demo. **Help > Open <kit name>**
    opens it. A kit with films puts them in the render queue once ([A demo kit's films](#kit-films)).
 4. **Remove** (next to Add a demo kit…, with the kit picked) takes the kit off the list; a demo already made from it
    stays.

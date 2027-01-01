@@ -1,12 +1,12 @@
 <a id="start"></a>
-## Getting started: your first render in 10 minutes
+## Getting started: your first render
 
 <a id="install"></a>
 ### Install (once per PC)
 
 1. Unzip the installer folder (FresingRender-…-windows.zip) anywhere, for example in Downloads.
 2. Double-click **Install.bat**. If Windows says "Windows protected your PC", click **More info**, then
-   **Run anyway**. Unpacking takes a few minutes without a progress bar: let it finish. The installer also puts the
+   **Run anyway**. Leave the installer window open until it finishes. The installer also puts the
    [Fresing assets pack](#assets-pack) beside the app – Fresing's own looks, a download of its own (it says how many MB);
    on a PC without internet put `FresingAssets-<version>.zip` (from the pack's release page) next to Install.bat first.
    When the pack cannot be had the app is installed anyway, with its built-in looks, and offers the pack in Fresing
@@ -66,6 +66,13 @@ The Fresing assets pack goes with the app. Files you put into its folder yoursel
 without an answer – and from Settings > Installed apps when you do not press Y – they are kept in **Documents\Fresing
 Render\Own files from Fresing Assets**.
 
+**Files of your own in the install folder stay.** A project, a render or a folder you saved there (also in Blender's
+folder) is not removed: it stays where it is, and the window says how many files stayed and names them. Only what the
+app put there goes, and only while it is as the app wrote it: a file of the app that you saved over stays too. The app's
+settings go, with the presets and set-ups you saved in it. Other add-ons you installed in this Blender stay. If the window
+says that a folder could not be read, it stayed whole: restart the PC and uninstall again. When the assets pack's list is damaged, every file in its folder is kept in Documents, because
+yours cannot be told from the pack's.
+
 README.txt in the installer folder has the details: company PCs, updates, removing the app.
 
 <a id="updates"></a>
@@ -90,8 +97,8 @@ a newer version. When there is one, **Update available** appears at the top of t
      copy** of the work as it was (the window says "A backup copy is kept"). The next start does not ask to
      restore it – you chose not to keep it –, but it is in **Fresing > Restore a backup…** if you need it.
    - **Cancel** closes the window; nothing is downloaded or changed.
-3. The app downloads the new version (a minute or less), saves your project (or not, as you chose),
-   closes, installs the update and opens again. Nothing else to do. A small window **Fresing Render update**
+3. The app downloads the update and follows your save choice before it closes. It installs the update and opens
+   again. A small window **Fresing Render update**
    shows each step meanwhile, also while the app is closed ([The update window](#update-window)).
 4. At the top of the left panel it says **Updated to …**, with what's new. **Close** hides it.
 
@@ -105,17 +112,24 @@ a newer version. When there is one, **Update available** appears at the top of t
     project before closing and would save over their work. Use **File > Save As** (a new name) or open
     another project, then **Update now**;
   - the project is also open in a second Fresing Render window, or another Fresing Render still runs (a
-    second window, a queued render, the PC check): close it first.
+    second window, a queued render, the PC check): close it first;
+  - a model for 3D printing or a STEP file of library parts is still being made: wait until it is in its folder, or
+    cancel it (**Esc**).
 - **When an update fails** the app opens again with the old version and says **The update did not
   work**, with the reason. It works as before; press **Update now** again later. Even when Windows held
-  a file so the new version could not be put in place, the app puts the old version back first, so the
-  Fresing tab is always there. If the PC was switched off during an update, the next start finds that
-  out by itself and offers **Update now** again.
+  a file so the new version could not be put in place, or another version than the offered one came out, the app
+  puts the old version back first, so the Fresing tab is always there. For that it keeps a safety copy during the
+  update: when there is no room for it on the disk, nothing is changed and the message says so – make room, then
+  press **Update now** again. If the PC was switched off during an update, the next start of
+  Fresing Render finds that out by itself. When the files are not whole, the app closes once, puts the whole old version
+  back and opens again (well under a minute); then press **Update now** again. **Install.bat** does the same before it installs.
 - Your projects, renders, templates and settings stay as they are.
 - Versions before 0.2.16 cannot do this yet: run the newest installer once over them
   ([Install](#start)). A version that needs a newer Blender also comes as an installer; the app then
   says so and links to its release page.
-- If **Check now** says online access is off: click **Allow online access** in **Fresing > Settings… > Updates**
+- **Updated to … – not all of it**: the new version works, but its layout files could not be written. The app
+  tries again at every start; if the message comes back, run Install.bat of that version.
+- If **Check now** or **Update now** says online access is off: click **Allow online access** in **Fresing > Settings… > Updates**
   ([Allow online access](#allow-online)).
 - After an update's restart the questions come one at a time: first the one about work that was never saved
   (if there is any), then **What's new**. The "What's new" fold in the left panel starts folded.
@@ -125,7 +139,9 @@ a newer version. When there is one, **Update available** appears at the top of t
   ([The PC check](#pc-check)).
 
 <a id="navigate"></a>
-### Moving around in the view
+### Moving around in the view with or without a middle mouse button
+
+To zoom without a middle mouse button, drag the magnifier at the top right of the view.
 
 | To | Mouse | Without a middle mouse button |
 | --- | --- | --- |
@@ -143,11 +159,11 @@ How the wheel and the drag follow the pointer: [Zoom and turn where the pointer 
 
 <img class="panel" src="img/panel_1_import_start.png" alt="1 Import before the first import">
 
-1. In **1 Import**, leave Detail on **Normal** and Up axis on **Z up**. Click **Import STEP…**, pick
-   your .step file and click **Import STEP** in the file window. (Or drag the file from Explorer onto
-   the view.)
-2. A progress bar shows while the model is read; a big machine takes a minute or two. Then the model
-   appears in the view and the sections 2 to 7 appear under 1 Import.
+1. Click **1 Import** in the right-hand Fresing panel. Leave **Detail** on **Normal**. Leave **Up axis** on
+   **Z up** if your CAD model uses Z for height. Choose **Y up** if it uses Y.
+2. Click **Import STEP…**, choose your STEP file and click **Import STEP** in the file window. In **Import
+   settings**, click **Continue** to use the defaults. If you have told the app to skip that window, it starts
+   importing as soon as you choose the file. The model appears in the view when the progress bar finishes.
 3. Save the project: **File > Save As**, in the folder of the job. Renders then go to a folder
    "Renders" next to the project file.
 4. Look at the header of **3 Looks**. Most parts already have a material. Red "… unsorted"? That can
@@ -156,8 +172,8 @@ How the wheel and the drag follow the pointer: [Zoom and turn where the pointer 
    import has already added a camera ("Iso front-right").
 6. Under **Image size & render**: Format **Presentation 16:9**, Size **HD (1080p)**, Quality
    **Preview** for a quick first look. Click **Render image**.
-7. A render window opens and the picture builds up. When it is finished it is saved by itself;
-   **Open** and **Show in folder** appear under the button.
+7. A render window opens and the picture builds up. Wait for **Saved: …**. **Open** and **Show in folder**
+   appear under **Render image**. If it says **Not saved: …**, click **Save picture…** and choose a folder and name.
 
 For a better picture: Quality **Final**, another camera angle (**3/4 hero, low** under **Camera**, or
 turn the view and click **Where I look now**), and **Live preview** to judge the light first.

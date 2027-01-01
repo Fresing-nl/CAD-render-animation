@@ -49,6 +49,26 @@ def check(folder: str = M.BUILTIN_DIR, names=None) -> list[str]:
     return bad
 
 
+def _points(parts, most: int = 400):
+    """World points of the parts as drawn (at most ``most`` of each, its outermost ones always among them)."""
+    import bpy
+    import numpy as np
+    dg = bpy.context.evaluated_depsgraph_get()
+    out = []
+    for o in parts:
+        e = o.evaluated_get(dg)
+        n = len(e.data.vertices)
+        if not n or o.hide_render:
+            continue
+        co = np.empty(n * 3, np.float32)
+        e.data.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        pick = np.unique(np.concatenate([np.linspace(0, n - 1, min(n, most)).astype(int), co.argmin(0), co.argmax(0)]))
+        M = np.array(e.matrix_world)
+        out.append(co[pick] @ M[:3, :3].T + M[:3, 3])
+    return np.concatenate(out)
+
+
 def picture(name: str, folder: str = M.BUILTIN_DIR, size=PICTURE_SIZE, samples: int = 24) -> str:
     """<class>.png: imported with the app's importer, rigged from its file (tests/lifting_rig.py), the hoist rope made a
     cable, posed, framed from the front left, rendered with Cycles on the processor."""
@@ -74,9 +94,10 @@ def picture(name: str, folder: str = M.BUILTIN_DIR, size=PICTURE_SIZE, samples: 
     paths.refresh(sc, force=True)
     bpy.context.view_layer.update()
     parts = [o for o in build.iter_parts(sc) if o.type == "MESH"]
-    mn, mx = build.world_bounds(parts)
-    corners = np.array([[x, y, z] for x in (mn[0], mx[0]) for y in (mn[1], mx[1]) for z in (mn[2], mx[2])])
-    cam = cameras.add_camera(sc, "ISO", lens=50.0, name="Picture", points=corners, margin=0.86)
+    sc.render.resolution_x, sc.render.resolution_y = size           # first: the camera is fitted to this shape
+    # fitted to the crane's own points, not to its box: a boom goes from one corner of its box to the other, and the
+    # crane stood small in the middle of its picture (task 0807e)
+    cam = cameras.add_camera(sc, "ISO", lens=50.0, name="Picture", points=_points(parts), margin=1.08)
     sc.camera = cam
     sun = bpy.data.objects.new("Picture sun", bpy.data.lights.new("Picture sun", "SUN"))
     sun.data.energy = 3.5
@@ -93,7 +114,6 @@ def picture(name: str, folder: str = M.BUILTIN_DIR, size=PICTURE_SIZE, samples: 
     sc.cycles.device = "CPU"
     sc.cycles.samples = samples
     sc.cycles.use_denoising = True
-    ren.resolution_x, ren.resolution_y = size
     ren.resolution_percentage = 100
     ren.film_transparent = False
     ren.image_settings.file_format = "PNG"

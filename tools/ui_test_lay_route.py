@@ -304,7 +304,7 @@ def s_refused():
     check("… refused in a sentence naming the tensioner and Backspace (rows 1, 2)",
           "'TENSIONER'" in said() and "Backspace" in said() and "TRACK PAD" in said(), said())
     check("… the whole sentence in the view and kept for the Cables and paths panel (row 4)",
-          banner() == said() and od.notice(sc) == said(), banner())
+          banner().startswith(said()) and "Find stations" in banner() and od.notice(sc) == said(), banner())
     redraw()
     return 1.0
 

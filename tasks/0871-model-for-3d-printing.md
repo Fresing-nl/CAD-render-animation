@@ -40,8 +40,8 @@ A machine of 10 – 100 m becomes a model of 200 – 300 mm that a printer can m
 
 File > **Model for 3D printing…** is in the app. The invented tracked machine (`test_print.step`, ten joints) comes out at 1 : 100
 and 1 : 150 with every joint working: four track sets tilt, the digging boom and the cable guide go up and down, the crane
-slews, lifts and bends, the hook hangs on a thread. Pictures: `tasks/0871/poses.jpg` (two poses of the 1 : 100 model),
-`tasks/0871/sheet.jpg` (the picture sheet that comes with the files).
+slews, lifts and bends, the hook hangs on a thread. (The pictures and the test
+machine were taken away by task 0949a.)
 
 **How it works:** exact solids (no voxels) in a program of its own beside the app, so Blender stays usable, with progress and Cancel.
 A hinge is a tongue between two cheeks with a pin (M2 screw ★, 1.75 mm filament, 2 mm rod, or printed in place), a track set a loose

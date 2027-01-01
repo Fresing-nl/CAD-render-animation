@@ -351,6 +351,7 @@ def machining_waycover(ctx):
     for g in names:
         waycover.add_section(scene, [_ob(scene, n) for n in g])
     built, problems = waycover.make(scene)
+    c = waycover.settings(scene)                       # (adding sections may move the list)
     _check(built == 5 and not problems, f"the way cover was not made: {problems}")
     joints.set_value(joints.find(scene, "X axis"), 1.0)
     _update()

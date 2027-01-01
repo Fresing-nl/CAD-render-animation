@@ -81,3 +81,8 @@ Holds for trucks (0883), trailers (0884), vans, cars and machines (0836). A shee
 2. **Checked all round before he sees a page,** with `tools/smooth_check.py` (made by 0891b part 2; how: `tasks/0885/SMOOTH.md`). Until it is on `main`: the grey picture and one with striped light, from all sides, looked at close by. The striped picture is on his page.
 3. What is meant to be uneven (welded plate, ribs, cast letters, wear) is named with its reason.
 4. Everything made before this rule: `tasks/0910-smooth-surfaces-everywhere.md`.
+
+## Everything that differs on real ones can be chosen (owner, 28 Dec 2026)
+
+"Configurable" stands in three of his seven answers of 28 December (concrete mixer, locomotive, city bus). **For every vehicle, machine, train, boat and ship:** paint schemes and own logo (0883k), numbers and names typed by the user, parts that can be swapped (0903a), as `Field`s with plain names, so that the vehicle window draws them by
+itself (`tasks/0836/PAGE.md`). Covers, flaps and doors open as parts, with something to see behind them. The full text: top of the evening part of `tasks/answers/2026-12-28.md`.

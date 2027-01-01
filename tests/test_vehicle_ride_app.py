@@ -127,7 +127,7 @@ def test_built_again_it_is_the_same_and_nothing_else_is_written():
     animation.bake(scene, a)
     two = keys()
     assert one.keys() == two.keys() and all(np.array_equal(one[k], two[k]) for k in one)
-    mine = {root.name} | {j.motion.name for k, j in VR.joints_of(scene, rig).items() if k.endswith(".travel")}
+    mine = {root.name} | {j.motion.name for k, j in VR.joints_of(scene, rig).items() if k.endswith((".travel", ".roll")) or k == "steer"}
     assert {k[0] for k in one} == mine and other.animation_data is None
     assert handlers == {n: len(getattr(bpy.app.handlers, n)) for n in handlers}
 

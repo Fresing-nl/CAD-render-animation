@@ -39,6 +39,12 @@ def only_here(monkeypatch):
         assert to[0] == "127.0.0.1", f"a test went to the network: {to}"
         return real(self, to)
     monkeypatch.setattr(socket.socket, "connect", connect)
+    look = socket.getaddrinfo
+
+    def lookup(host, *a, **k):                         # (without a network a real server's name fails by itself: the test
+        assert host in ("127.0.0.1", "localhost"), f"a test looked up a server of the network: {host}"     # would pass by luck)
+        return look(host, *a, **k)
+    monkeypatch.setattr(socket, "getaddrinfo", lookup)
     for n in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "all_proxy", "ALL_PROXY"):
         monkeypatch.delenv(n, raising=False)
 
@@ -145,13 +151,13 @@ def test_open_sea_has_no_files(srv):
 def test_an_own_server_without_any_of_the_files_is_a_wrong_address(srv, tmp_path):
     srv.files.clear()
     j = fetch()
-    assert j.state == "failed" and "whether the address is right" in j.error and nothing_kept(tmp_path)
+    assert j.state == "failed" and "the address is wrong" in j.error and nothing_kept(tmp_path)
 
 
 def test_the_public_stores_say_that_a_file_is_not_there(srv, monkeypatch):
     """Without own servers: 404 counts as open sea only in the store's own words, not a proxy's or a hotel's page."""
     from dataclasses import replace
-    by = {k: replace(s, base=srv.servers()[k]) for k, s in P.BY_KEY.items()}
+    by = {k: replace(s, base=srv.servers()[k]) for k, s in P.BY_KEY.items() if k in P.KEYS}
     monkeypatch.setattr(P, "BY_KEY", by)
     monkeypatch.setattr(F, "policy", lambda: P.Policy("on"))
     srv.files.clear()
@@ -727,3 +733,322 @@ def test_old_temp_folders_go(srv, tmp_path):
         os.utime(f, (time.time() - 40 * 86400,) * 2)
     fetch(("map",))
     assert not old.exists() and new.exists() and other.exists()
+
+
+# ------------------------------------------------------------------------------------------------ the Dutch shore (0863c)
+
+SHORE = P.KEYS + P.COAST
+NLG = ("nl_land", "nl_roofs")
+
+def test_a_dutch_shore_comes_in_by_itself(srv):
+    sq = srv.shore()
+    want = P.wants(sq, F.policy())
+    assert want == SHORE and [r["key"] for r in F.question(sq, want)["rows"]] == list(want)
+    j = fetch(want, sq)
+    assert j.state == "done" and not j.note, j.error
+    asked = {p.split("?")[0].split("/")[1] for p in srv.paths("coast")}
+    assert asked == set(P.COAST) and "bbox=" in "".join(srv.paths("coast_land"))
+    low, high = j.kept.make("low"), j.kept.make("high")
+    assert low.coast is not None and high.coast.level - low.coast.level > 1.0 and high.coast.sea.sum() > low.coast.sea.sum()
+    assert low.coast.words().startswith("This ground: ") and low.coast.share(1) > 0.2 and low.coast.share(2, 3) > 0.2
+    credits = j.kept.credits()
+    assert any("AHN" in c for c in credits) and any("Rijkswaterstaat" in c for c in credits)
+    assert not any("Copernicus WorldDEM" in c for c in credits)              # (those heights are not in this ground)
+    n = len(srv.seen)
+    again = P.load(j.kept.folder)                                            # from the folder, without a network
+    assert np.array_equal(again.make("low").coast.z, low.coast.z) and len(srv.seen) == n
+
+
+def test_no_shore_in_the_square_asks_the_dutch_servers_nothing(srv):
+    sq = srv.shore()
+    d = json.loads(srv.map)
+    d["elements"] = [e for e in d["elements"] if e.get("tags", {}).get("natural") != "coastline"]
+    srv.map = json.dumps(d).encode()
+    j = fetch(SHORE, sq)
+    assert j.state == "done" and not srv.paths("coast") and j.kept.coast is None and j.kept.heights is not None
+    assert not any("AHN" in c for c in j.kept.credits())
+    n = len(srv.seen)
+    assert fetch(SHORE, sq).state == "done" and len(srv.seen) == n       # that it was looked at is kept
+
+
+def test_a_dutch_server_that_is_down_does_not_stop_the_place(srv):
+    sq = srv.shore()
+    srv.play["coast_bed"] = [("code", 500)]
+    j = fetch(SHORE, sq)
+    assert j.state == "done" and "sea bed" in j.note and "without it" in j.note
+    assert j.kept.coast is not None and j.kept.coast[1] is None and j.kept.make().coast.share(1) > 0.2
+    j = fetch(SHORE, sq)                                                # the next time only that one is asked for
+    assert j.state == "done" and not j.note and j.kept.coast[1] is not None
+
+
+def test_only_near_the_shore_and_never_past_the_organisations_own_servers():
+    near, inland = P.Square.of(52.10, 4.26, 800), P.Square.of(52.09, 5.12, 800)
+    assert P.wants(near) == SHORE + NLG and P.wants(inland) == P.KEYS + NLG and P.wants(SQ) == P.KEYS
+    own = {k: "https://maps.example/" for k in P.KEYS}
+    assert P.wants(near, P.Policy("on", own)) == P.KEYS
+    assert P.wants(near, P.Policy("on", {**own, **{k: "https://maps.example/" for k in P.COAST}})) == SHORE
+    assert P.allowed(P.coast_plan(near).land_addresses()[0], "coast_land") and P.allowed(
+        P.place_nl.BED_SOURCE.address, "coast_bed")
+
+
+# ------------------------------------------------------------------------------------------------ the Dutch railways (0906c)
+
+RAILS = P.KEYS + (P.RAIL_NL,)
+
+
+def test_the_dutch_railways_come_in_when_they_are_wanted(srv, monkeypatch):
+    sq = srv.railway()
+    assert P.wants(sq, F.policy()) == P.KEYS                                 # not without the tick
+    want = P.wants(sq, F.policy(), rails=True)
+    assert want == RAILS
+    real, now, most = F._once, [], []
+
+    def once(*args):
+        now.append(1)
+        most.append(len(now))
+        try:
+            return real(*args)
+        finally:
+            now.pop()
+    monkeypatch.setattr(F, "_once", once)
+    row = F.question(sq, want)["rows"][-1]
+    assert row["key"] == "rail_nl" and "corners of the square" in row["sends"]
+    j = fetch(want, sq)
+    assert j.state == "done" and not j.note, j.error
+    asked = srv.paths("rail_nl")
+    assert {p.split("?")[0].split("/", 2)[2] for p in asked} == {a.path + "/query" for a in SV.PR.LAYERS}
+    more = [p for p in asked if "resultOffset=" in p]                        # a long list comes in several answers
+    assert more and len(srv.rail["height"]["features"]) > 80
+    assert max(most) == 1 and len(most) == len(srv.seen)                     # one question at a time (counted at the app's side)
+    box = SV.PR.box_of(sq.lat, sq.lon, sq.width, sq.depth)                   # what goes out: the square, nothing else
+    for p in asked:
+        d = dict(SV.urllib.parse.parse_qsl(p.partition("?")[2]))
+        assert d["geometry"] == ",".join(f"{v:.0f}" for v in box) and d["where"] == "1=1"
+    pl = j.kept.make(rails=True)
+    assert len(pl.rails.given) == 7 and any("where ProRail has them" in n for n in pl.notes) and "ProRail, CC BY 4.0" in pl.credit
+    assert any(c.startswith("Railways: ProRail, CC BY 4.0") for c in j.kept.credits())
+    assert "ProRail" in Path(j.kept.folder, P.CREDITS_TXT).read_text(encoding="utf-8-sig")
+    assert j.kept.make().rails is None                                       # (without the tick: the gravel bed only)
+    assert not any("ProRail" in c for c in j.kept.credits(rails=False)) and len(j.kept.credits(rails=False)) == 3
+    n = len(srv.seen)
+    again = P.load(j.kept.folder)                                            # from the folder, without a network
+    assert len(again.prorail.tracks) == len(j.kept.prorail.tracks) and len(srv.seen) == n
+    assert P.look(j.kept.folder, sq, RAILS) and fetch(want, sq).state == "done" and len(srv.seen) == n
+
+
+def test_a_square_without_a_railway_asks_prorail_nothing(srv):
+    sq = srv.railway()
+    d = json.loads(srv.map)
+    d["elements"] = [e for e in d["elements"] if e.get("tags", {}).get("railway") != "rail"]
+    srv.map = json.dumps(d).encode()
+    j = fetch(RAILS, sq)
+    assert j.state == "done" and not j.note and not srv.paths("rail_nl") and j.kept.prorail is None
+    assert not any("ProRail" in c for c in j.kept.credits())
+    n = len(srv.seen)
+    assert fetch(RAILS, sq).state == "done" and len(srv.seen) == n
+
+
+@pytest.mark.parametrize("bad", [("code", 500), "html", ("raw", b'{"error":{"code":400,"message":"Invalid query"}}'), ("raw", b"[1,2"),
+                                 ("raw", b'{"features":[{"attributes":{"OTHER":1}}]}'), "drop", "cut"])
+def test_prorail_down_or_changed_leaves_the_maps_railway(srv, bad):
+    sq = srv.railway()
+    srv.play["rail_nl"] = [bad]
+    j = fetch(RAILS, sq)
+    assert j.state == "done" and "railways" in j.note and "The railway is the map's" in j.note, (j.error, j.note)
+    pl = j.kept.make(rails=True)
+    assert j.kept.prorail is None and pl.rails.worked.tracks and not pl.rails.given and "ProRail" not in pl.credit
+    j = fetch(RAILS, sq)                                                     # the next time only that one is asked for
+    assert j.state == "done" and not j.note and j.kept.prorail.tracks
+
+
+def test_a_list_that_does_not_come_is_said_and_the_tracks_are_there(srv, monkeypatch):
+    sq = srv.railway()
+    real = SV.Server.rows
+
+    def rows(self, path, ask):
+        return b"<html>" if "Energie" in path else real(self, path, ask)
+    monkeypatch.setattr(SV.Server, "rows", rows)
+    j = fetch(RAILS, sq)
+    assert j.state == "done" and len(j.kept.prorail.tracks) == 14
+    said = next(n for n in j.kept.notes if n.startswith("ProRail gave no list of"))
+    assert "posts" in said and "platforms" in said                           # (two in a row: the rest is not asked for)
+    assert len([p for p in srv.paths("rail_nl") if "Energie" in p]) == 2
+
+
+def test_cancel_while_prorail_answers(srv):
+    sq = srv.railway()
+    srv.play["rail_nl"] = ["hang"]
+    j = F.start(scene(), sq, RAILS)
+    SV.until(lambda: srv.paths("rail_nl"))
+    assert F.cancel() and j.wait(5) == "cancelled" and not os.path.exists(j.folder)
+
+
+def test_a_busy_prorail_server_is_asked_again(srv):
+    sq = srv.railway()
+    srv.play["rail_nl"] = [("busy", 1)]
+    j = fetch(RAILS, sq)
+    assert j.state == "done" and not j.note and j.kept.prorail.tracks
+
+
+def test_prorail_is_asked_in_the_netherlands_only_and_never_past_the_organisations_own_servers():
+    utrecht, atlantic, cologne = P.Square.of(52.09, 5.12, 800), SQ, P.Square.of(50.94, 6.96, 800)
+    assert P.wants(utrecht, rails=True) == P.KEYS + NLG + (P.RAIL_NL,) and P.wants(utrecht) == P.KEYS + NLG
+    assert P.wants(atlantic, rails=True) == P.wants(cologne, rails=True) == P.KEYS
+    own = {k: "https://maps.example/" for k in P.KEYS}
+    assert P.wants(utrecht, P.Policy("on", own), rails=True) == P.KEYS
+    assert P.wants(utrecht, P.Policy("on", {**own, "rail_nl": "https://maps.example/r/"}), rails=True) == RAILS
+    url = P.BY_KEY["rail_nl"].base + SV.PR.question("line", SV.PR.box_of(52.09, 5.12, 800, 800))
+    assert P.allowed(url, "rail_nl") and P.in_table(url) == "rail_nl"
+
+
+def test_the_railways_beside_the_far_land_the_photo_and_the_fine_ground():
+    """What tasks 0863d, 0863f and 0906c each ask for is asked for together, once, in the order it is fetched in."""
+    utrecht = P.Square.of(52.09, 5.12, 800)
+    every = P.wants(utrecht, rails=True, far=True, photo=True, air=True)
+    assert every == P.KEYS + P.NL + (P.RAIL_NL,) + P.FAR == tuple(k for k in P.EVERY if k in every)
+    assert "rail_nl" not in P.wants(utrecht, far=True, photo=True, air=True)
+    assert [r["key"] for r in F.question(utrecht, P.wants(utrecht, rails=True))["rows"]] == list(P.wants(utrecht, rails=True))
+    assert P.expect(utrecht, P.wants(utrecht, rails=True)).mb > P.expect(utrecht, P.wants(utrecht)).mb
+
+
+def test_a_square_across_the_border_has_prorails_tracks_and_not_the_fine_ground():
+    x, y = P.place_nl._border()[1][100]
+    sq = P.Square.of(*[float(v) for v in P.place_nl.from_rd(x, y)], 800.0)
+    want = P.wants(sq, rails=True, air=True)
+    assert "rail_nl" in want and not set(P.NL) & set(want) and P.expect(sq, want).mb > 0
+
+
+def test_the_railway_on_the_netherlands_own_fine_ground(srv):
+    """Tasks 0863f and 0906c in one place: the ground stands true to the dyke, the tracks lie where ProRail has them, and the
+    streets still meet them."""
+    sq = srv.railway()
+    k = fetch(RAILS, sq).kept
+    plain = k.make(rails=True)
+    k.fine, k.surface = True, False
+    fine = k.make(rails=True)
+    assert len(fine.rails.given) == len(plain.rails.given) == 7 and fine.counts["roads"] == plain.counts["roads"]
+    assert "ProRail, CC BY 4.0" in fine.credit and fine.counts["buildings"] == plain.counts["buildings"]
+
+
+def test_prorail_down_the_second_time_leaves_what_was_there(srv):
+    sq = srv.railway()
+    assert fetch(RAILS, sq).state == "done"
+    srv.play["rail_nl"] = [("code", 500)]
+    j = fetch(RAILS, sq, again=("rail_nl",))
+    assert j.state == "done" and "What was there of it stays" in j.note and j.kept.prorail.tracks, (j.error, j.note)
+
+
+# ---------------------------------------------------------------------------------------- the Netherlands in detail (0863f)
+
+def test_the_fine_ground_and_the_photo_come_in(srv):
+    sq = srv.polder()
+    want = P.wants(sq, F.policy(), air=True)
+    assert want == P.KEYS + P.NL and "nl_photo" not in P.wants(sq, F.policy())
+    j = fetch(want, sq)
+    assert j.state == "done" and not j.note, j.error or j.note
+    assert j.kept.fine and j.kept.photo is not None and not any("WorldDEM" in c for c in j.kept.credits())
+    assert float(j.kept.heights.max()) < 8.0                                  # (the 30 m heights say 40 m here)
+    assert srv.most == 1 and len(srv.paths("nl_photo")) == len(j.kept.photo.pieces)
+    n = len(srv.seen)
+    again = P.load(j.kept.folder)
+    assert np.array_equal(again.heights, j.kept.heights) and fetch(want, sq).state == "done" and len(srv.seen) == n
+
+
+def test_the_photo_ticked_later_asks_for_the_photo_alone(srv):
+    sq = srv.polder()
+    assert fetch(P.wants(sq, F.policy()), sq).state == "done" and not srv.paths("nl_photo")
+    n = len(srv.seen)
+    j = fetch(P.wants(sq, F.policy(), air=True), sq)
+    assert j.state == "done" and j.kept.photo is not None
+    assert len(srv.seen) - n == len(srv.paths("nl_photo"))
+
+
+def test_a_new_row_wants_a_new_yes(srv):
+    """A user who agreed before these rows were there is asked again – and not for the photo until it is ticked."""
+    sq = srv.polder()
+    srv.use = "ask"
+    F.agree(P.KEYS + P.COAST)
+    want = P.wants(sq, F.policy())
+    assert F.question(sq, want)["ask"] and not F.question(sq, P.KEYS)["ask"]
+    with pytest.raises(F.Refused, match="Nothing is sent"):
+        F.start(scene(), sq, want)
+    assert not srv.seen
+    F.agree(want)
+    assert not F.question(sq, want)["ask"] and F.question(sq, P.wants(sq, F.policy(), air=True))["ask"]
+
+
+XML = b"<?xml version='1.0'?><ServiceExceptionReport><ServiceException>Layer not defined</ServiceException></ServiceExceptionReport>"
+
+
+@pytest.mark.parametrize("key", ["nl_land", "nl_roofs", "nl_photo"])
+@pytest.mark.parametrize("how", [("code", 500), ("code", 404), "html", "half", ("raw", b""), ("raw", XML), "drop", ("big", 10 ** 12)],
+                         ids=str)
+def test_an_answer_that_cannot_be_used_leaves_the_place_as_it_was_before(srv, key, how):
+    sq = srv.polder()
+    srv.play[key] = [how]
+    j = fetch(P.wants(sq, F.policy(), air=True), sq)
+    assert j.state == "done", j.error
+    said = {"nl_land": "30 m heights", "nl_roofs": "roofs are a guess", "nl_photo": "without the photo"}[key]
+    assert said in j.note and "Get what is missing" in j.note and j.kept.missing([key]) == (key,)    # (that button is there then)
+    assert not P.look(j.kept.folder, sq, (key,)) and "127.0.0.1" not in json.dumps(P.read(j.kept.folder)["sources"])
+    if key == "nl_land":
+        assert not j.kept.fine and float(j.kept.heights.min()) == 40.0
+        assert any("WorldDEM" in c for c in j.kept.credits()) and not any("AHN" in c for c in j.kept.credits())
+    else:
+        assert j.kept.fine and (j.kept.photo is None) == (key == "nl_photo") and (j.kept.roofs is None) == (key == "nl_roofs")
+    assert j.kept.make().counts["buildings"] > 3
+    j = fetch(P.wants(sq, F.policy(), air=True), sq)                       # the next time only that one is asked for
+    assert j.state == "done" and not j.note and not j.kept.missing([key])
+
+
+@pytest.mark.parametrize("key", ["nl_land", "nl_roofs", "nl_photo"])
+def test_cancel_while_the_dutch_servers_answer(srv, key):
+    sq = srv.polder()
+    srv.play[key] = ["hang"]
+    j = F.start(scene(), sq, P.wants(sq, F.policy(), air=True))
+    SV.until(lambda: srv.paths(key))
+    assert F.cancel()
+    j._thread.join(3)
+    assert not j._thread.is_alive() and j.state == "cancelled" and not F.folder(scene())
+
+
+def test_the_shores_heights_are_not_fetched_twice(srv):
+    sq = srv.shore()
+    srv.dutch = "dyke village"
+    j = fetch(SHORE + NLG, sq)
+    assert j.state == "done" and j.kept.coast is not None and srv.paths("coast_land") and not srv.paths("nl_land")
+    assert sum("AHN" in c for c in j.kept.credits()) == 1
+
+
+def test_half_in_belgium_asks_nothing_more(srv):
+    srv.dutch = "dyke village"
+    a = P.place_nl._border()[1]
+    for x, y in (a[100], a[len(a) // 2], a[-3]):                              # (on the border with Belgium, Germany, at Baarle)
+        at = [float(v) for v in P.place_nl.from_rd(x, y)]
+        sq = P.Square.of(*at, 800.0)
+        assert not set(P.NL) & set(P.wants(sq, F.policy(), air=True)), at
+        assert not set(P.NL) & {r["key"] for r in F.question(sq, P.wants(sq, F.policy(), air=True))["rows"]}
+
+
+def test_the_true_roofs_come_page_after_page(srv, monkeypatch):
+    monkeypatch.setattr(F.place_nl_houses, "PAGE", 3)
+    sq = srv.polder()
+    j = fetch(P.wants(sq, F.policy()), sq)
+    assert j.state == "done" and not j.note, j.error or j.note
+    asked = srv.paths("nl_roofs")
+    assert len(asked) >= 3 and all("bbox=" in a and "limit=3" in a for a in asked) and "offset=6" in asked[2]
+    pl = j.kept.make()
+    assert pl.counts["roofs"] == pl.counts["buildings"] > 5 and any("roofs from data" in n for n in pl.notes)
+    assert any("3DBAG" in c for c in j.kept.credits())
+    assert P.load(j.kept.folder).make().counts == pl.counts
+
+
+def test_a_list_of_roofs_without_an_end_is_left(srv, monkeypatch):
+    """The same page for ever; pages that never end; a list that stops half way: never a hang, never half the roofs."""
+    sq = srv.polder()
+    page = json.loads(SV.polder_answer("nl_roofs", "dyke village", "/x?bbox=0,0,999999,999999&limit=5"))
+    page["numberMatched"] = 500
+    srv.play["nl_roofs"] = [("raw", json.dumps(page).encode())] * 50
+    j = fetch(P.wants(sq, F.policy()), sq)
+    assert j.state == "done" and "stopped before it was done" in j.note and "The roofs are a guess" in j.note
+    assert len(srv.paths("nl_roofs")) == 2 and not any("3DBAG" in c for c in j.kept.credits())

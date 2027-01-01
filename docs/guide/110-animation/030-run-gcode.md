@@ -6,7 +6,7 @@
 <img class="panel" src="img/panel_6_gcode_air.png" alt="A Run G-code program step with Blow the part clean at the end ticked">
 
 1. Set the machine up in 4 Motion > **CNC machine** (above).
-2. Add a step **Run G-code program** and pick the program file (`.ngc`, `.nc`, `.tap`). The line under it
+2. In **6 Animation**, click **+** beside **Steps**, choose **Run G-code program** and pick the program file (`.ngc`, `.nc`, `.tap`). The line under it
    says how many lines and moves it has and how long it takes on the machine – with acceleration on also how
    long it would take without ("2 min 14 s on the machine (1 min 51 s without acceleration)"). A copy is kept in the
    project, so the render queue and another PC have it too. Tip: keep the program (and the tool table)
@@ -78,19 +78,3 @@ to see the drill's depth and press it. It changes only the view, never a picture
 **Back from the tool**: the view, its zoom and its shading come back as they were. The parts keep their own colours,
 see-through enough to read (not a grey X-ray). The step's box also lists the tool changes with their times ("Tool
 changes: T1 at 0.0 s · T2 at 12.4 s"), as the time line's marks can hide in its short strip.
-
-6. **Build & play** (top left, on the [left panel](#left-panel)) builds the animation and plays it in the view;
-   <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again** (**Built with your own keys**
-   when it kept a key you changed, or right after you changed one), and the **X** beside it takes the animation off
-   the model, so the joints can be moved by hand again (before it is built: "Not built yet"). The X also lets go of
-   the keys you changed by hand in this animation (other animations keep theirs): its tooltip names them. Change a
-   step's **Start**, **Duration** or **Motion** while it is built and the line says **Built · changed – Build &
-   play**: the view, the clash check ("Check as built before your change") and the video estimate show the animation
-   as it was built until you build it again; an old **Time test** result goes (run it again). While an animation is
-   built, the keys set the joints: a joint's value in 4 Motion shows where the keys put it, and a value you drag
-   there is gone at the next frame – unless you key it ([Your own keys with I](#hand-keys)). Stop animation to move a
-   joint by hand without keys.
-7. **Fit camera to the whole motion** zooms the film's camera out so nothing leaves the picture: the camera you
-   look through, or the one its start scene or Camera steps start from (named in the **Video** box). In a workshop it says
-   so when the camera ends above the roof or inside or behind a wall (the picture would show the roof, not the machine).
-

@@ -352,6 +352,10 @@ def _quay(st, detail: str) -> Mesh:
         pts = pts[::-1]
     line = _Line(pts, st.closed)
     L = line.length
+    if not st.closed and any(st.meets):            # mitred where another quay goes on
+        m0, m1 = st.meets if sg < 0 else st.meets[::-1]
+        r = _right([*([m0] if m0 else []), *pts, *([m1] if m1 else [])], False)
+        line.right = r[bool(m0):bool(m0) + len(pts)]
 
     def flip(s):                                  # metres along the piece's own line -> along this one
         if sg < 0:

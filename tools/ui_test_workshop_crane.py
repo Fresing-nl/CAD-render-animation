@@ -269,8 +269,7 @@ def s_reopened():
     check("the slider still moves the crane", (wc.hook_point(sc, root) - S["place"]).length < 0.002)
     check("… and the rope follows with scripts off", rope_gap(wc, root) < 0.003, f"{rope_gap(wc, root) * 1000:.2f} mm")
     rope = wc.objects(root)["rope/Hoist rope"]
-    d = rope.data.shape_keys.animation_data.drivers[0].driver
-    check("the rope's driver is a simple expression", d.is_simple_expression and d.is_valid)
+    check("the rope hangs on the hoist joint, without a driver", wc.rope_hooked(rope) and rope.data.shape_keys is None)
     return 0.3
 
 

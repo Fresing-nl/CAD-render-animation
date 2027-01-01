@@ -399,6 +399,7 @@ def test_a_load_hangs_with_one_vessel_and_set_down_goes_with_the_other():
     animation, _bd, _vm, VS = mods()
     sc = T._new()
     c = T._crane(sc)
+    c.load_swing = "NONE"                       # with whom it sails, not how it swings (task 0803b: a new crane is Calm)
     ld = T._skid(sc)
     T._above(sc, c, ld)
     addon_utils.enable("cycles", default_set=True)

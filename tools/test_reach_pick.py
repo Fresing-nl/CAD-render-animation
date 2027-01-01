@@ -48,7 +48,7 @@ CALLS = {"load_": {"open_mainfile", "revert_mainfile"}, "save_": {"save_as_mainf
          "frame_change_": {"frame_set", "animation_play"}, "depsgraph_": {""}}                             # "" = always: every update
 # lines of blender/ found by name while a function runs; those found at the start (CLASSES, PREFS …) show in the load check
 FOUND = {"WEB_PARTS", "WEB_LEFT"}
-PREFS = {"=PREFS", "=SCENE_PROPS", "=MAKER_PROPS", "=JOINT_PROPS", "=STEP_PROPS"}
+PREFS = {"=PREFS", "=SCENE_PROPS", "=MAKER_PROPS", "=JOINT_PROPS", "=STEP_PROPS", "=CRANE_PROPS", "=WINCH_PROPS"}
 START_ENDS = re.compile(r"(^|\.)_?(un)?register(_\w+)?$|^_?(all_)?classes$|^gather$")
 FAMILY = re.compile(r"fresing_render/(core/functions/(?!__init__)|blender/(tour_sets|steps|lessons)/|pccheck/lines/)")
 LINES = APP + "pccheck/lines/"

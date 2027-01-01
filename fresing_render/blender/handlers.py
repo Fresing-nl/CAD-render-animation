@@ -14,7 +14,7 @@ from __future__ import annotations
 import bpy
 from bpy.app.handlers import persistent
 
-from . import backups, build, logic, panel_cache
+from . import backups, build, logic, models_listing, panel_cache
 
 _OWNER = object()
 _IGNORE: set[str] = set()
@@ -35,14 +35,16 @@ _PAUSED_LISTS = ("depsgraph_update_pre", "depsgraph_update_post", "frame_change_
 class pause_live:
     """``with pause_live():`` the app's own live handlers (cables, hoses, vessel motion, drums, tracks, mechanisms, section,
     milling ...) do not run: a scene that is only a working copy (the web 3D bake scene) carries the project's data, and
-    a handler acting on it crashed Blender (task 0136). The handlers are put back, in place, on the way out."""
+    a handler acting on it crashed Blender (task 0136). The handlers are put back, in place, on the way out. One that only
+    notes what Blender did (``runs_always``: ``hide_later._watch``, task 0875b) stays on."""
 
     def __enter__(self):
         pkg = __name__.rsplit(".", 2)[0]               # "fresing_render"
         self._saved = []
         for name in _PAUSED_LISTS:
             lst = getattr(bpy.app.handlers, name)
-            mine = [(i, fn) for i, fn in enumerate(lst) if getattr(fn, "__module__", "").startswith(pkg)]
+            mine = [(i, fn) for i, fn in enumerate(lst) if getattr(fn, "__module__", "").startswith(pkg)
+                    and not getattr(fn, "runs_always", False)]
             for _i, fn in reversed(mine):
                 lst.remove(fn)
             self._saved.append((lst, mine))
@@ -203,6 +205,9 @@ def _upgrade_steps():
 
 @persistent
 def _on_load(_dummy=None):
+    from . import queue
+    queue.loaded()
+    models_listing.forget()
     from . import tagged
     tagged.bump()                            # task 0555: a loaded file may hold other stamped objects
     logic.drop_tree_cache()
@@ -231,7 +236,6 @@ def _on_load(_dummy=None):
     except Exception as exc:
         print(f"Fresing Render: 3D view clip not set: {exc}")
     try:                                     # say so when a delayed queue start was lost with the old project
-        from . import queue
         note = queue.take_note()
         if note and bpy.context.scene is not None and hasattr(bpy.context.scene, "fresing"):
             bpy.context.scene.fresing.last_message = note
@@ -239,7 +243,6 @@ def _on_load(_dummy=None):
         pass
     try:                                     # a render queue started earlier may still be going
         scene = bpy.context.scene
-        from . import queue
         if scene is not None and hasattr(scene, "fresing") and queue.pc_mode():
             queue.on_load(scene)             # task 0515: the list shows the PC's one queue
             if not bpy.app.background:
@@ -257,6 +260,7 @@ def _on_load(_dummy=None):
 
 @persistent
 def _after_undo(_dummy=None):
+    models_listing.forget()
     from . import tagged
     tagged.bump()                            # task 0555
     logic.drop_tree_cache()
@@ -265,10 +269,7 @@ def _after_undo(_dummy=None):
     try:
         from . import queue
         if queue.pc_mode():                  # task 0515: an undo of Add / Remove, then the PC queue as it is
-            queue.push(bpy.context.scene)
-            queue.pull(bpy.context.scene, force=True)
-            if queue.current(bpy.context.scene)[1]:
-                queue.sync(bpy.context.scene)
+            queue.after_undo(bpy.context.scene)
         elif queue.belongs_here(bpy.context.scene):
             queue.sync(bpy.context.scene)    # put the running queue back into the restored scene
             queue.ensure_polling()
@@ -277,7 +278,14 @@ def _after_undo(_dummy=None):
 
 
 @persistent
+def _restore_queue(_dummy=None):
+    from . import queue
+    queue.after_save()
+
+
+@persistent
 def _after_save(_dummy=None):
+    _restore_queue()
     if backups.saving():                 # task 0246: an automatic backup, not the project's own save
         return
     try:
@@ -294,10 +302,11 @@ def _after_save(_dummy=None):
 
 @persistent
 def _before_save(_dummy=None):
+    from . import queue
+    queue.before_save()
     if backups.saving():
         return
     try:
-        from . import queue
         queue.warn_busy_save(bpy.context.scene)   # Ctrl+S during a House bake / web 3D export / clash check (0118)
     except Exception:
         pass
@@ -355,6 +364,8 @@ def register():
         bpy.app.handlers.load_post.append(_on_load)
     if _before_load not in bpy.app.handlers.load_pre:
         bpy.app.handlers.load_pre.append(_before_load)
+    if _restore_queue not in bpy.app.handlers.save_post_fail:
+        bpy.app.handlers.save_post_fail.append(_restore_queue)
     if _after_save not in bpy.app.handlers.save_post:
         bpy.app.handlers.save_post.append(_after_save)
     if _before_save not in bpy.app.handlers.save_pre:
@@ -374,6 +385,8 @@ def unregister():
         bpy.app.handlers.load_post.remove(_on_load)
     if _before_load in bpy.app.handlers.load_pre:
         bpy.app.handlers.load_pre.remove(_before_load)
+    while _restore_queue in bpy.app.handlers.save_post_fail:
+        bpy.app.handlers.save_post_fail.remove(_restore_queue)
     while _after_save in bpy.app.handlers.save_post:
         bpy.app.handlers.save_post.remove(_after_save)
     while _before_save in bpy.app.handlers.save_pre:

@@ -1,5 +1,8 @@
 """Task 0737 without Blender: how large a look's picture is, how sharp, where it lands, and that it meets itself."""
 
+import ast
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -24,6 +27,34 @@ def test_every_structured_look_has_a_rule_and_plain_paint_has_none():
     assert {"brick", "block", "sandwich", "trapezoid", "corrugated", "concrete_panel", "timber", "concrete", "bitumen",
             "fibre_cement", "roller_slats", "sectional_panels", "tread", "marking_yellow", "yard_concrete"} <= names
     assert not {"frame", "hardware", "steel", "handrail", "glass_clear", "gutter"} & names
+
+
+NEW_0820B = {"cassette", "cassette_mix", "perforated", "standing_seam", "larch", "plaster", "brick_painted",
+             "cast_concrete", "half_paint", "brick_white", "roof_tiles", "roof_green", "roof_solar", "floor_tiles",
+             "wood_blocks", "door_timber"}
+
+
+def test_the_looks_of_0820b_have_a_rule():
+    have = {n.partition(":")[0] for n, _ in rules()}
+    assert NEW_0820B <= have, sorted(NEW_0820B - have)
+
+
+def test_every_recipe_has_a_rule_or_a_line_that_says_why_not():
+    """Task 0881c: a recipe added later without a size on the page (or a reason) fails here. The recipes are read from
+    the sources of blender/maker_looks*.py (no Blender needed)."""
+    recipes = set()
+    for f in sorted((Path(__file__).parent.parent / "fresing_render" / "blender").glob("maker_looks*.py")):
+        for node in ast.parse(f.read_text()).body:
+            if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "RECIPES" for t in node.targets):
+                recipes |= {k.value for k in node.value.keys}
+    assert {"brick", "solar", "powder"} <= recipes
+    missing = []
+    for r in sorted(recipes - set(ws.NO_SIZE)):
+        own = [lk for lk in EVERY if lk.recipe == r or WL.ROOF_RECIPES.get(lk.recipe) == r]
+        if not own or any(ws.workshop_rule(r, lk.id, lk.numbers) is None for lk in own):
+            missing.append(r)
+    assert not missing, missing
+    assert set(ws.NO_SIZE) <= recipes
 
 
 @pytest.mark.parametrize("size", [512, 1024, 2048])

@@ -175,7 +175,7 @@ def test_the_stress_lines_are_registered_complete_and_only_in_stress():
     lines = [ln for ln in _checks().LINES if "stress" in ln.modes]
     ids = [ln.id for ln in lines]
     assert len(ids) >= 15 and ids[0] == "stress.model" and ids[-1] == "stress.update"    # the update changes the model
-    for need in ("stress.import_draft", "stress.import_normal", "stress.lists", "stress.select", "stress.hover", "stress.panel", "stress.panel_lists",
+    for need in ("stress.import_draft", "stress.import_normal", "stress.lists", "stress.select", "stress.hover", "stress.panel", "stress.panel_lists", "stress.hide",
                  "stress.solid",
                  "stress.orbit", "stress.live", "stress.build", "stress.build_again", "stress.sea", "stress.drag", "stress.drag_hidden", "stress.joint_show", "stress.clash", "stress.save", "stress.backup",
                  "stress.undo", "stress.render", "stress.web3d"):
@@ -403,3 +403,21 @@ def test_the_orbit_child_turns_a_real_3d_view(tmp_path):
     assert ans["turning"]["n"] == 10 and ans["turning"]["pictures_per_s"] > 0 and ans["overlays_off"]["n"] == 10
     assert ans["objects"] >= 60 and ans["triangles"] >= 60 * 12 and ans["read_back"]
     assert ans["backend"] and ans["renderer"] and ans["first_picture_s"] > 0
+
+
+def test_1000i_memory_on_project_switch(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    bpy = pytest.importorskip("bpy")
+    from fresing_render.pccheck import stress
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.mesh.primitive_cube_add()
+    readings = {}
+    ctx = SimpleNamespace(work=str(tmp_path), scene_of=lambda _: None,
+                          metric=lambda key, value, unit: readings.update({key: (value, unit)}))
+    monkeypatch.setattr(stress, "_joint", lambda *_: True)
+    monkeypatch.setattr(stress, "current_memory_mb", lambda: 100 + len(bpy.context.scene.objects))
+    stress.stress_save.__wrapped__(ctx)
+    assert readings["memory before switch"] == (101, "MB")
+    assert readings["memory on small project"] == (100, "MB")
+    assert len(bpy.context.scene.objects) == 1

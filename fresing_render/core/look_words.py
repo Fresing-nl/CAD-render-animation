@@ -272,7 +272,7 @@ class _Say:
 
 
 def norm(text: str) -> str:
-    t = (text or "").lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
+    t = unicodedata.normalize("NFC", text or "").lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
     t = unicodedata.normalize("NFKD", t)
     t = "".join(ch for ch in t if not unicodedata.combining(ch))
     return " ".join(re.findall(r"[a-z]+|[0-9]+", t))
@@ -981,7 +981,27 @@ class _Reader:
             return 2
         return 0
 
-    def find_or_stand_in(self, subject: _Subject) -> tuple[list, str]:
+    def find_or_stand_in(self, subject: _Subject, shown: str) -> tuple[list, str]:
+        """Only break ties between spellings of the same name. Keep the usual word and kind matches otherwise."""
+        found, says = self._matches(subject)
+        if len(found) < 2 or subject.kind not in ("name", "phrase", "table"):
+            return found, says
+        spellings = {}
+        for i, rank in found:
+            if " ".join(self.info[i].own) == subject.label:
+                name = self.parts[i].name
+                spelling = unicodedata.normalize("NFC", name).lower()
+                spellings.setdefault(spelling, []).append((i, rank))
+        if len(spellings) < 2:
+            return found, says
+        text = unicodedata.normalize("NFC", shown).lower()
+        exact = [rows for name, rows in spellings.items() if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text)]
+        if len(exact) == 1:
+            return exact[0], ""
+        names = self._names(i for rows in spellings.values() for i, _ in rows)
+        return [], f"which part do you mean? Write the exact name ({names})"
+
+    def _matches(self, subject: _Subject) -> tuple[list, str]:
         """(found, what to say): "cabinet" takes an ENCLOSURE when no part is called a cabinet; a whole name is taken
         alone; what a word takes for its kind only is named."""
         found = self.find(subject)
@@ -1101,7 +1121,10 @@ def plan(text: str, parts: list) -> Plan:
         got: dict = {}
         labels = []
         for s in subjects:
-            found, says = read.find_or_stand_in(s)
+            found, says = read.find_or_stand_in(s, shown)
+            if not found and says:
+                result.problems.append(f"{shown}: {says}")
+                return {}, [], False
             labels.append(f"{s.label} ({says})" if says else s.label)
             if not found:
                 result.problems.append(f"{s.label}: {read.why_none(s)}")
@@ -1140,7 +1163,8 @@ def plan(text: str, parts: list) -> Plan:
                 continue
             before = []
             subjects, unknown, apart = read.subjects(say.what)
-            if {i for s in subjects for i, _r in read.find_or_stand_in(s)[0]} <= refused:
+            matches = [read.find_or_stand_in(s, shown) for s in subjects]
+            if {i for found, _ in matches for i, _r in found} <= refused:
                 doubt = doubt if doubt == "list" else ""    # "don't paint the covers, boom cover red"
             if doubt == "ask":
                 result.problems.append(f"{shown}: not clear whether to paint or to leave out – write what each part gets")
@@ -1168,10 +1192,9 @@ def plan(text: str, parts: list) -> Plan:
             if unknown:
                 result.problems.append(f"{shown}: not understood: {', '.join(unknown)} (the rest of this piece is used)")
             _say_apart(apart)
-            for s in subjects:
-                found, says = read.find_or_stand_in(s)
+            for s, (found, says) in zip(subjects, matches, strict=True):
                 if not found:
-                    result.problems.append(f"{shown if len(subjects) == 1 else s.label}: {read.why_none(s)}")
+                    result.problems.append(f"{shown if len(subjects) == 1 else s.label}: {says or read.why_none(s)}")
                     continue
                 if doubt:
                     how = "read as one list with one look" if doubt == "list" else "a wish of its own, not left out"

@@ -16,6 +16,9 @@ for g in K.groups(scene, context.active_object):    # g.key, g.title, g.icon, g.
 - **A new kind of row (0856g):** a `Row` in its group (or a new `Group` in `groups`, its key also as a search string in
   `ui_add_list.FRAddFind` and in `GROUP_MENUS`), its `Thing` in `thing_of`, its tooltip in `FRESING_OT_key_add.description`.
   The left panel, the header's menu and the right-click menu follow by themselves.
+- **Rows without a `Thing` (0856g):** `K.WHOLE` = the kinds SCENE, SHOWN, LABEL, CARD, TITLE, ENDCARD, MUSIC – several steps at
+  once, or no step at all. `thing_of` gives None for them: a drag shows only a line at the moment and calls `K.add` at the
+  release, which works for every kind.
 - `K.said(scene)` = the last click's `row`, `ok`, `text`, `at`; empty once the playhead stands elsewhere, after an undo and
   in another project. `K.SAID` is session memory.
 - A list row is found in a real-app test by the highlight: `highlight.point(panel="FRESING_PT_add_list",

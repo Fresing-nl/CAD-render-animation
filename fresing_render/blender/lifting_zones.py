@@ -33,8 +33,9 @@ from ..core import lifting as core
 from ..core import lifting_around as A
 from ..core import lifting_path as P
 from ..core import lifting_zones as Z
-from . import build, joints, lifting, logic
+from . import build, joints, lifting, logic, swing
 from . import lifting_around as AR
+from . import lifting_sea as SEA
 
 RIGGING_TAG = "fr_rigging"             # lifting_rig.TAG
 LIFT_GAP = 0.02                        # m: the drawings lie this far above the ground
@@ -114,8 +115,7 @@ def _arrays(ob):
     return clash._mesh_arrays(ob.data)
 
 
-def _world(ob, v):
-    M = np.array(ob.matrix_world)
+def _world(M, v):
     return v.astype(np.float64) @ M[:3, :3].T + M[:3, 3]
 
 
@@ -224,7 +224,7 @@ def moving_objects(scene, crane, load):
     slew = rig.role.get("slew")
     out = []
     hung = {o.name for o in lifting.load_parts(load)} if load is not None else set()
-    for ob in crane.root.children_recursive:
+    for ob in lifting.crane_objects(scene, crane):
         if ob.type != "MESH" or not _visible(ob) or ob.get(build.PROP_KIND) not in ("part", None):
             continue
         if ob.get(RIGGING_TAG) is not None or ob.name in hung:
@@ -253,15 +253,16 @@ REACH_MORE = 1.0                       # m: read this much further than the lift
 SUPPORT_AROUND = 0.5                   # m: what the crane stands on reaches under its standing parts (this far round them)
 
 
-def _foot(crane, moving) -> tuple | None:
-    """(base z, xy low, xy high) of the crane's standing parts (carrier, outriggers, pads – what does not slew)."""
+def _foot(scene, crane, moving) -> tuple | None:
+    """(base z, xy low, xy high) of the crane's standing parts (carrier, outriggers, pads – what does not slew). A crane of
+    the ship's own model (task 0858b) stands where its own feet end: its root is the ship's."""
     moved = {o.name for o, _k, _j in moving}
-    standing = [o for o in crane.root.children_recursive if o.type == "MESH" and o.name not in moved and _visible(o)
+    standing = [o for o in lifting.crane_objects(scene, crane) if o.type == "MESH" and o.name not in moved and _visible(o)
                 and o.get(build.PROP_KIND) in ("part", None)]
     if not standing:
         return None
     pts = np.array([ob.matrix_world @ Vector(c) for ob in standing for c in ob.bound_box])
-    base = float(crane.root.matrix_world.translation.z)
+    base = float(pts[:, 2].min()) if crane.in_ship else float(crane.root.matrix_world.translation.z)
     return base, pts[:, :2].min(axis=0) - SUPPORT_AROUND, pts[:, :2].max(axis=0) + SUPPORT_AROUND
 
 
@@ -274,7 +275,7 @@ def obstacle_objects(scene, crane, load, moving, hidden=None) -> list:
     crane, not the load or its rigging, not what the app only draws (cable shapes, rain). What of it carries the load
     or the crane is told apart later, piece by piece (``clearance_for``). ``hidden``: a list that gets the parts that
     are there but not shown."""
-    own = {o.name for o in crane.root.children_recursive} | {crane.root.name} | {o.name for o, _k, _j in moving}
+    own = {o.name for o in lifting.crane_objects(scene, crane)} | {o.name for o, _k, _j in moving}
     if load is not None:
         own |= {o.name for o in lifting.load_parts(load)}
     out = []
@@ -318,8 +319,9 @@ def _keyed(ob, filmed) -> bool:
     return ob.name in filmed or (ob.animation_data is not None and ob.animation_data.action is not None)
 
 
-def _rides(ob, moved) -> bool:
-    while ob is not None and not _keyed(ob, moved):
+def _rides(ob, moved, swings: bool = True) -> bool:
+    """``swings`` False: a load that only swings in the film is not moved by it (task 0928)."""
+    while ob is not None and (not _keyed(ob, moved) or not swings and ob.name not in moved and swing.only_swings(ob)):
         ob = ob.parent
     return ob is not None
 
@@ -344,8 +346,21 @@ def _by_world(ob, root, filmed, known: dict) -> bool:
     return got
 
 
+def _motion_print(ob) -> bytes:
+    """Include the other end of a landing, even at frame one. Never sample a frame while drawing."""
+    from . import paths
+    ad = ob.animation_data
+    if ad is None or ad.action is None:
+        return b""
+    curves = [(fc.data_path, fc.array_index, fc.mute, fc.extrapolation,
+               [(tuple(k.co), k.interpolation, tuple(k.handle_left), tuple(k.handle_right)) for k in fc.keyframe_points])
+              for fc in paths._fcurves(ob)]
+    return repr(curves).encode() if curves else b""
+
+
 def _walk(scene, crane=None) -> tuple:
-    """(digest of every obstacle's own place, shown state and mesh size; the objects' own obstacle kinds): ONE pass over
+    """(digest of every obstacle's own place, shown state and mesh size; the objects' own obstacle kinds; at sea the same
+    digest without the ship's motion – task 0833d: a result is not out of date because another frame is shown): ONE pass over
     the scene's objects – the part of ``fingerprint`` that costs. The places are rounded in one go (task 0807b: number by
     number was half of the pass).
 
@@ -358,7 +373,21 @@ def _walk(scene, crane=None) -> tuple:
     kinds = []
     root, filmed = crane.root if crane is not None else None, _filmed(scene)
     known: dict = {}
+    if root is not None and crane.in_ship:            # task 0858b: its root is the ship's – only its own parts are the lift's crane
+        for ob in lifting.crane_objects(scene, crane):
+            known[ob.name] = False
+            up = ob.parent
+            while up is not None and str(up.get(build.PROP_KIND, "")).startswith("cyl"):       # what its cylinders' parts hang on
+                known[up.name] = False
+                up = up.parent
+        root = None
     prints: dict = {}
+    sea = SEA.on(scene)
+    still: dict = {}                     # row number -> (its place without the ship's motion, what its constraints follow)
+    rests: dict = {}
+    animated = {}
+    dg = None
+    prefix = lifting.prefix(crane) if crane is not None else None
     for ob in scene.objects:
         name, mesh = ob.name, ob.type == "MESH" or ob.type in AR.SHAPED or _is_placed(ob)
         k = ob.get(KIND_TAG)
@@ -371,11 +400,18 @@ def _walk(scene, crane=None) -> tuple:
                                          # the app's own drawn helpers (the rope on the drum) are no obstacles
         if mesh:
             while up is not None and up not in carry:
+                # The film flag and hoist swing are written after the landing check. Keep the
+                # same stamp on both sides of Build. keys_print already covers the crane's joints.
+                if up.animation_data is not None and not swing.only_swings(up):
+                    if not prefix or not up.get("fr_joint", "").startswith(prefix):
+                        animated[up.name] = _motion_print(up)
                 carry.add(up)
                 up = up.parent
-        a, b, c, d = ob.matrix_world if mesh and (ob.parent is not None or len(ob.constraints)) and \
-            _by_world(ob if len(ob.constraints) or ob.animation_data is not None else ob.parent, root, filmed,
-                      known) else ob.matrix_basis        # turned or scaled in place counts too
+        by = mesh and (ob.parent is not None or len(ob.constraints)) and \
+            _by_world(ob if len(ob.constraints) or ob.animation_data is not None else ob.parent, root, filmed, known)
+        a, b, c, d = ob.matrix_world if by else ob.matrix_basis        # turned or scaled in place counts too
+        if by and sea:
+            still[len(rows)] = SEA.rest_place(ob, rests)
         places += (*a, *b, *c, *d)
         shape = ob.data.name.split(".")[0].encode() if ob.type == "MESH" and "fr_part_key" in ob else b""          # (0859a)
         real = ob.type == "MESH"
@@ -386,13 +422,33 @@ def _walk(scene, crane=None) -> tuple:
             if me not in prints:
                 prints[me] = AR.shape_print(ob)
             shape += prints[me]
+        # Landing rays see the evaluated surface. Follow user modifiers per object,
+        # leaving out the app's animated cable and the slings' own slack.
+        if real and (ob.data.shape_keys or (ob.modifiers and AR.modified(ob))) and RIGGING_TAG not in ob:
+            if dg is None:
+                dg = bpy.context.evaluated_depsgraph_get()
+            shape += AR.shape_print(ob.evaluated_get(dg))
+        if mesh and ob.animation_data is not None:
+            animated[name] = _motion_print(ob)
         rows.append((None if mesh else ob, name.encode() + b"\0",
                      _REST(ob.hide_viewport, not _visible(ob), len(ob.data.vertices) if real else -1) + shape))
     COUNT["walk"] += 1
-    at = (np.round(np.array(places, dtype="<f8"), 5) + 0.0).tobytes()      # (+ 0.0: -0 is 0)
-    data = b"".join(n + at[i * _PLACE:(i + 1) * _PLACE] + rest for i, (empty, n, rest) in enumerate(rows)
-                    if empty is None or empty in carry)
-    return hashlib.blake2b(data, digest_size=16).hexdigest(), tuple(kinds)
+    places = np.array(places, dtype="<f8")
+
+    def digest() -> str:
+        at = (np.round(places, 5) + 0.0).tobytes()                         # (+ 0.0: -0 is 0)
+        data = b"".join(n + at[i * _PLACE:(i + 1) * _PLACE] + rest + (still[i][1] if i in still else b"")
+                        for i, (empty, n, rest) in enumerate(rows) if empty is None or empty in carry)
+        motion = sorted((name, curves) for name, curves in animated.items() if curves)
+        if motion:
+            data += repr(motion).encode()
+        return hashlib.blake2b(data, digest_size=16).hexdigest()
+    now = digest()
+    if not still:
+        return now, tuple(kinds), now
+    for i, (M, _more) in still.items():
+        places[i * 16:(i + 1) * 16] = np.array(M).ravel()
+    return now, tuple(kinds), digest()
 
 
 # task 0660: the live drawings and rows look at the pose every LIVE_EVERY s, and each look asked for the fingerprint
@@ -486,14 +542,18 @@ def moving() -> bool:
     return bool(_LOOK[0] and _WALK.get("moving"))
 
 
-def fingerprint(scene, crane, load) -> tuple:
+def fingerprint(scene, crane, load, rest: bool = False) -> tuple:
     """A cheap key of everything the clearance depends on but the joint values: every object's own place (its local
     matrix – a joint's motion, a part hung on the hook or drawn by the rigging keep theirs while the crane moves; the
-    joints' own empties left out), what is shown, the meshes' sizes, the clearance needed, the crane's place."""
-    h, kinds = _scene_part(scene, crane)
+    joints' own empties left out), what is shown, the meshes' sizes, the clearance needed, the crane's place. At sea
+    where every ship lies now too; ``rest`` (task 0833d): without the ships' motion – the same at every frame."""
+    h, kinds, still = _scene_part(scene, crane)
     rk = (load.name, load.rig_state, load.hung_on) if load is not None else None
+    sea = SEA.on(scene)
+    if rest and sea:
+        return crane.name, required(scene), kinds, rk, still, SEA.rest_root(crane.root)
     return (crane.name, required(scene), kinds, rk, h,
-            tuple(np.round(np.array(crane.root.matrix_world), 5).ravel()))
+            tuple(np.round(np.array(crane.root.matrix_world), 5).ravel()) + (SEA.rigs_now() if sea else ()))
 
 
 _CLEAR: dict = {}
@@ -517,8 +577,7 @@ def machine_names(scene, crane) -> set:
     for c in lifting.plan(scene).cranes:
         if c.name == crane.name or c.root is None:
             continue
-        out.add(c.root.name)
-        out |= {o.name for o in c.root.children_recursive}
+        out |= {o.name for o in lifting.crane_objects(scene, c)}
     return out
 
 
@@ -561,14 +620,17 @@ IN_FILM = "what other machines do in the film (they count as they stand now)"
 class _Read:
     """What ``fingerprint`` stands for, read once: the moving bodies and everything round them."""
 
-    def __init__(self, scene, crane, load, moments):
+    def __init__(self, scene, crane, load, moments, more: float = 0.0):
         """``moments``: the joint values the lift is looked at with (the pose shown first): what lies within their
-        reach is read."""
-        vals = moments[0]
+        reach is read, ``more`` (m) further at sea."""
+        from . import winch_sea
+        vals = winch_sea.with_rope(scene, crane, lifting.values(scene, crane))     # (where the parts are read, also at a frame where
+        #                                                         the load stands; task 0858e: with the rope paid out at sea now)
         rig = lifting.rig_of(crane)
         self.motion = motion = motion_of(crane, rig)
         moving = moving_objects(scene, crane, load)
         self.bodies = bodies = []
+        upright = swing.Still(scene)
         for ob, kind, jn in moving:
             v, t = _arrays(ob)
             if not len(t):
@@ -577,7 +639,7 @@ class _Read:
             loc, sp = _points(("mesh", ob.data.name, len(v), len(t)), v, t)   # in the mesh's own space, once per mesh
             if not len(loc):
                 continue
-            pw = _world(ob, loc)                                # on the surface, world, as it stands now
+            pw = _world(upright(ob), loc)                       # on the surface, world, as it stands now (0803b: hanging still)
             z = (pw - G[:3, 3]) @ G[:3, :3]                     # into the joint's frame at zero (G is rigid)
             bodies.append(Z.Body(str(ob.get(build.PROP_NAME, ob.name)), kind, jn, z, z.min(axis=0), z.max(axis=0),
                                  spacing=sp))
@@ -588,7 +650,7 @@ class _Read:
             self.corners.setdefault(b.joint, []).append(
                 [[x, y, zz] for x in (b.lo[0], b.hi[0]) for y in (b.lo[1], b.hi[1]) for zz in (b.lo[2], b.hi[2])])
         self.corners = {j: np.array(c, float).reshape(-1, 3) for j, c in self.corners.items()}
-        self.reach = reach = self.reaches(moments) + REACH_MORE  # between two looks at the path, and a small move by hand
+        self.reach = reach = self.reaches(moments) + REACH_MORE + more  # between two looks at the path, and a small move by hand
         need = Z.NEED * max(required(scene)) / core.DEFAULT_LIMITS.crane
         hidden: list = []
         obs = obstacle_objects(scene, crane, load, moving, hidden)
@@ -598,12 +660,12 @@ class _Read:
         for ob in obs:
             kinds[ob.name] = obstacle_kind(ob, machines)
         moved = _filmed(scene)
-        if any(_rides(scene.objects.get(s), moved) for s in {p.source for p in self.around.pieces if not p.own}):
+        if any(_rides(scene.objects.get(s), moved, False) for s in {p.source for p in self.around.pieces if not p.own}):
             self.around.unseen.append(IN_FILM)
         self.kinds = [Z.kind_of(p.name, False, "") if p.own else kinds.get(p.source, "structure")
                       for p in self.around.pieces]
-        foot = _foot(crane, moving)
-        self.base = float(crane.root.matrix_world.translation.z)
+        foot = _foot(scene, crane, moving)
+        self.base = foot[0] if foot is not None else float(crane.root.matrix_world.translation.z)
         self.mats, self.floors = self.around.under_crane(*foot) if foot is not None else (set(), {})
         self.stood: dict = {}                                 # small things the load stood on at a pose shown before
 
@@ -648,18 +710,19 @@ class _Read:
         return c
 
 
-def clearance_for(scene, crane, load) -> Z.Clearances:
+def clearance_for(scene, crane, load, more: float = 0.0) -> Z.Clearances:
     """The lift's clearance (cached on ``fingerprint``). What the load stands on is looked for where the lift starts
-    and ends; without a built path at the pose shown."""
+    and ends; without a built path at the pose shown. ``more``: read what lies this much further too (m; a ship that sways)."""
     key = fingerprint(scene, crane, load)
     got = _CLEAR.get(crane.name)
-    vals = lifting.values(scene, crane)
+    from . import lifting_landing
+    vals = lifting_landing.values(scene, crane)
     way = _ends(scene, crane)
     ends = way[:2]
     moments = ends or [vals]
     read = got[1] if got is not None and got[0] == key else None
-    if read is None or read.reaches([vals, *way]) > read.reach:      # the lift comes further than what was read
-        read = _Read(scene, crane, load, [vals, *way])
+    if read is None or read.reaches([vals, *way]) + more > read.reach:      # the lift comes further than what was read
+        read = _Read(scene, crane, load, [vals, *way], more)
     mk = tuple(tuple(sorted((k, round(v, 3)) for k, v in m.items())) for m in moments)
     if got is not None and got[1] is read:
         if got[2] == mk:
@@ -681,7 +744,7 @@ _LIVE_CLR: dict = {"key": None, "seen": 0.0, "row": None, "row_key": None, "time
 
 def live_row(scene, crane, load, key, force: bool = False):
     """The clearance row at the pose shown – worked out once the pose (``key``) has stood still ``LIVE_STILL`` s (a
-    drag costs nothing): until then the last row, marked as being worked out."""
+    drag costs nothing): until then grey, with the reason."""
     now = time.perf_counter()
     S = _LIVE_CLR
     if S["row_key"] == key and S["row"] is not None:
@@ -690,15 +753,10 @@ def live_row(scene, crane, load, key, force: bool = False):
         S.update(key=key, seen=now)
     if not force and now - S["seen"] < LIVE_STILL:
         _later()
-        last = S["row"]
-        if last is None:
-            return P.grey("CLR", "being worked out")
-        out = P.Row(**{k: getattr(last, k) for k in ("id", "title", "status", "use", "value", "limit", "words",
-                                                     "amber_at", "measure")})
-        out.words = last.words + " (the pose moved: working it out again)"
-        return out
+        return P.grey("CLR", "the pose or the lift changed – working it out again")
     try:
-        row = clearance_for(scene, crane, load).row(lifting.values(scene, crane))
+        from . import lifting_landing, winch_sea
+        row = clearance_for(scene, crane, load).row(winch_sea.with_rope(scene, crane, lifting_landing.values(scene, crane)))
     except Exception as exc:  # noqa: BLE001
         row = P.grey("CLR", str(exc).rstrip(".").lower())
     S.update(row=row, row_key=key)
@@ -744,7 +802,7 @@ def tail_radius(scene, crane) -> float:
     a = a / np.linalg.norm(a)
     pre = lifting.prefix(crane)
     best = 0.0
-    for ob in crane.root.children_recursive:
+    for ob in lifting.crane_objects(scene, crane) if slew else ():
         if ob.type != "MESH" or not _visible(ob):
             continue
         j = carrier_joint(scene, ob)
@@ -763,7 +821,8 @@ def load_radius(load) -> float:
         return 0.0
     pts = []
     for ob in lifting.load_parts(load):
-        pts += [np.array(logic.world(ob) @ Vector(c)) for c in ob.bound_box]     # task 0381a: hidden too
+        M = swing.still(ob)                                    # task 0381a: hidden too; 0803b: as it hangs still
+        pts += [M[:3, :3] @ np.array(c) + M[:3, 3] for c in ob.bound_box]
     if not pts:
         return 0.0
     p = np.array(pts)
@@ -771,10 +830,11 @@ def load_radius(load) -> float:
     return float(math.hypot(d[0], d[1]) / 2.0)
 
 
-def view_data(scene, crane=None, load=None, values=None, path=None) -> dict | None:
+def view_data(scene, crane=None, load=None, values=None, path=None, frame=None) -> dict | None:
     """What the plan view shows at ``values`` (default: now): world x-y (and the ground's z) of the slew centre, the
     reach rings, the footprint patches, the exclusion zone round ``path`` (hook points, world) – None without a
     crane."""
+    from . import lifting_deck as LDK
     from . import lifting_path as LP
     crane = crane if crane is not None else lifting.active_crane(scene)
     load = load if load is not None else lifting.active_load(scene)
@@ -786,13 +846,12 @@ def view_data(scene, crane=None, load=None, values=None, path=None) -> dict | No
     ck = LP.checks(scene, crane, load, clearance=False)
     ground = _flat_to_world(crane, rig, (0.0, 0.0))[2] + LIFT_GAP
     sc = lifting.to_world(crane, rig.slew_centre(vals))
-    ro = LP.P.LR.readout(rig, vals, ck.charts, lifting.setup(scene, crane), load_kg=ck.plan.load_kg,
-                         contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg,
-                         rigging_kg=ck.plan.rigging_kg)
-    re = Z.reach(ro.chart, ro.gross)
+    ck = LP.at_frame(scene, crane, load, ck, frame)
+    ro, _ = ck.use(vals)
+    re = Z.reach(ro.chart, ro.gross) if ro.gross is not None else Z.Reach(words=ro.words)
     rings = [(r, st) for r, st in ((re.full, core.RED), (re.amber, core.AMBER)) if r is not None]
     patches = []
-    for pt in Z.footprint(ck, vals):
+    for pt in Z.footprint(ck, vals) if ro.gross is not None else ():
         d = pt.to_dict()
         d["corners"] = [tuple(_flat_to_world(crane, rig, c)[:2]) for c in pt.corners]
         patches.append(d)
@@ -804,7 +863,7 @@ def view_data(scene, crane=None, load=None, values=None, path=None) -> dict | No
     return {"slew": tuple(sc[:2]), "z": float(ground), "rings": rings, "patches": patches, "zone": zone,
             "path": pts, "reach": {"full": re.full, "amber": re.amber, "longest": re.longest, "words": re.words,
                                    "gross": re.gross},
-            "hook": (ro.radius, ro.height)}
+            "hook": (ro.radius, ro.height), "sectors": LDK.view(scene, crane, vals)}
 
 
 _VIEW: dict = {"key": None, "data": None, "at": 0.0}
@@ -833,6 +892,9 @@ def live_view(scene):
         path = None
         if r is not None and not LP.stale(scene):
             path = [np.array(p) for p in (r.get("view") or {}).get("path_world", [])] or None
+            if path and SEA.on(scene):                    # checked on a still sea (task 0833d): drawn where the ship is
+                V = np.array(SEA.Way(crane.root).at(*SEA.now(scene)))
+                path = [V[:3, :3] @ p + V[:3, 3] for p in path]
         try:
             data = view_data(scene, crane, load, path=path)
         except Exception:  # noqa: BLE001 - a crane being set up, a broken file: nothing drawn
@@ -858,7 +920,8 @@ def path_view(scene, crane, load, at_vals, f0: float, f1: float, found) -> dict:
         w = found.worst.get(cid)
         if w is not None and w.t is not None:
             t = w.t
-    d = view_data(scene, crane, load, values=at_vals(t if t is not None else f0), path=pts)
+    frame = t if t is not None else f0
+    d = view_data(scene, crane, load, values=at_vals(frame), path=pts, frame=frame)
     d["path_world"] = [list(map(float, p)) for p in pts]
     d["side"] = [list(map(float, x)) for x in side]
     d["ground_t"] = t
@@ -874,10 +937,13 @@ RGBA = {core.OK: (0.30, 0.69, 0.31, 0.55), core.AMBER: (0.98, 0.66, 0.15, 0.65),
 
 
 def ground_on(scene) -> bool:
-    """Task 0660: the header's ground-drawing button is on and one of the four ticks with it."""
+    """Task 0660: the header's ground-drawing button is on and one of the ticks with it (task 0858b: the no-go areas count when a
+    crane has any)."""
     L = lifting.plan(scene)
     return bool(getattr(L, "show_ground", False)) and bool(L.show_reach or L.show_zone or L.show_footprint
-                                                          or L.show_outlines)
+                                                          or L.show_outlines or (
+                                                              L.show_sectors and any(c.use_range or len(c.areas)
+                                                                                     for c in L.cranes)))
 
 
 _BATCH: dict = {"key": None, "items": None}
@@ -926,7 +992,26 @@ def _items(L, d, o) -> list:
         out.append(("line", _segments(o.get("obstacles") or (), z), (0.35, 0.40, 0.45, 0.9), 1.5))
         out.append(("line", _segments(o.get("crane") or (), z), (0.13, 0.30, 0.60, 0.95), 2.0))
         out.append(("line", _segments(o.get("load") or (), z), (0.90, 0.45, 0.05, 0.95), 2.0))
+    if L.show_sectors and d.get("sectors"):                                  # task 0858b
+        out += _sector_items(d["sectors"])
     return [it for it in out if it[1]]
+
+
+def _sector_items(v) -> list:
+    """The slew range and no-go areas at the height of the boom's foot: red fans, the range's edge, where the boom points."""
+    z, (cx, cy), out = v["z"], v["centre"], []
+    fans = [a["outline"] for a in v["areas"]]
+    rest = v["range"]["outline"] if v["range"] else None
+    for k, pts in enumerate(fans + ([rest] if rest else [])):
+        arc, tris = pts[:-1], []                          # (the last point is the centre)
+        for a, b in zip(arc, arc[1:]):
+            tris += [(cx, cy, z), (a[0], a[1], z), (b[0], b[1], z)]
+        no_go = k < len(fans)
+        out.append(("fill", tris, (0.90, 0.22, 0.21, 0.26) if no_go else (0.55, 0.55, 0.58, 0.22), 0.0))
+        out.append(("line", _segments([pts], z), (0.85, 0.12, 0.12, 0.95) if no_go else (0.45, 0.45, 0.48, 0.9), 2.0))
+    col = (0.90, 0.10, 0.10, 1.0) if v["blocked"] else (0.12, 0.55, 0.20, 1.0)
+    out.append(("line", _segments([v["boom"]], z, closed=False), col, 4.0))
+    return out
 
 
 def drawing(scene):
@@ -963,7 +1048,7 @@ def _draw():
     from gpu_extras.batch import batch_for_shader
     flat = gpu.shader.from_builtin("UNIFORM_COLOR")
     line = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
-    key = (id(d), id(o), L.show_zone, L.show_reach, L.show_footprint, L.show_outlines)
+    key = (id(d), id(o), L.show_zone, L.show_reach, L.show_footprint, L.show_outlines, L.show_sectors)
     if _BATCH["key"] != key or _BATCH["items"] is None:
         made = []
         for kind, pts, col, width in _items(L, d, o):
@@ -1101,7 +1186,8 @@ def _plan_sheet(scene, path, u) -> str:
     L = lifting.plan(scene)
     rig = lifting.rig_of(crane)
     r = LP.result(scene)
-    fresh = r is not None and not LP.stale(scene)
+    reason = LP.stale_reason(scene)
+    fresh = r is not None and not reason
     rows = lifting_plan.sheet_rows(scene, crane, load, u, fresh)
     if fresh:
         v = r.get("view") or {}
@@ -1109,25 +1195,23 @@ def _plan_sheet(scene, path, u) -> str:
         when = f"along '{r.get('anim')}', frames {r['frames'][0]:g}–{r['frames'][1]:g} ({r['evaluations']} moments)"
     else:
         view = view_data(scene, crane, load)
-        when = "the pose shown (the path is not checked" + (" – changed since" if r is not None else "") + ")"
+        when = "the pose shown (the path is not checked" + (" – " + reason if reason else "") + ")"
     vals = lifting.values(scene, crane)
     curve = Z.range_curve(rig, vals)
     ck = LP.checks(scene, crane, load, clearance=False)
-    ro = LP.P.LR.readout(rig, vals, ck.charts, lifting.setup(scene, crane), load_kg=ck.plan.load_kg,
-                         contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg,
-                         rigging_kg=ck.plan.rigging_kg)
+    ro, _ = ck.use(vals)
     chart_rows = list(zip(ro.chart.radius, ro.chart.capacity)) if ro.chart is not None else []
     re = view.get("reach") or {}
     rng = Z.range_svg(curve, chart_rows, re.get("full"), re.get("amber"), hook=tuple(view.get("hook") or ()) or None,
                       path=[tuple(p) for p in view.get("side") or []], units=u)
     plan = Z.plan_svg(view, units=u)
-    m = lifting.load_mass(scene, load)[0] if load is not None else 0.0
+    load_line = lifting_plan.load_words(scene, crane, load, rows, u)
     old = LD._old_metric(u) and u.unit("distance").key == "m"       # Metric: the sheet's words as they always were
 
     def dist(x, fmt):
         return f"{x:{fmt}} m" if old else U.show(x, "distance", choice=u, trim=fmt == "g")
 
-    lines = [("Crane:", f"{crane.name}"), ("Load:", f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" if load else "none"),
+    lines = [("Crane:", f"{crane.name}"), ("Load:", load_line),
              ("Checked:", when), ("Chart:", (ro.chart.name + f" – at the pose shown: boom {dist(ro.boom, '.1f')}"
                                              + (f", chart row {dist(ro.row, 'g')} radius" if ro.row else ""))
                                   if ro.chart is not None else "none applies"),
@@ -1137,6 +1221,7 @@ def _plan_sheet(scene, path, u) -> str:
                        f"{dist(L.mat_size[0], 'g')} × {dist(L.mat_size[1], 'g')}") if min(L.mat_size) > 0
               else "none (the pad)"),
              ("Units:", LD.legend(u)),
+             *([("At sea:", SEA.said(scene).removeprefix("At sea: "))] if SEA.on(scene) else []),
              ("Made:", datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))]
     notes = [core.NOT_CHECKED_BY_APP[0].upper() + core.NOT_CHECKED_BY_APP[1:] + ": this sheet is a planning aid.",
              f"Clearance needed: {needed_words(scene, crane, load)}. A clearance is measured from points 5 cm apart on "

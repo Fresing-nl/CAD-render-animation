@@ -1074,8 +1074,9 @@ def move_as_one(scene, item) -> str:
                 break
         if ja is None:
             raise RuntimeError("The first part's joint was not found")
-        joints.add_members(scene, ja, [item.part_b])
-        return f"'{part_name(item.part_b)}' now moves with joint '{ja.name}'"
+        name = ja.name
+        joints.add_members(scene, ja, [item.part_b])          # (may change the joint list)
+        return f"'{part_name(item.part_b)}' now moves with joint '{name}'"
     if jb is not None:
         joints.remove_members(scene, jb, [item.part_b])
         return f"'{part_name(item.part_b)}' left joint '{jb.name}': it stands with the first part now"

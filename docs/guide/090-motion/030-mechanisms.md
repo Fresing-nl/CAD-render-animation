@@ -23,7 +23,7 @@ exactly, without ever flipping over to the other way the links could be put toge
    pin to the roller; a slider slides along its own round face (a piston's outside, a guide bore). Arms
    made of two side plates that share all their pins count as one arm.
 
-The panel shows what it found (Set-up: links, pins, rollers, sliders) and the reason when something does
+The panel shows what it found under **Set-up: links and pins** and the reason when something does
 not fit (for example: an arm that is pinned to the base twice cannot move).
 
 **Move it**
@@ -42,7 +42,8 @@ not fit (for example: an arm that is pinned to the base twice cannot move).
 - **A cylinder**: add the cylinder (Cylinders, above) with its pins on the base and on an arm, or between
   two arms. It follows the mechanism; with **Drives the arm** its stroke moves the mechanism.
 - When a position cannot be reached (a link too short, a roller beyond its line) the mechanism stays at
-  the last position it can reach and says why in red.
+  the last position it can reach and says why in red. **Build** also warns when a four-bar cannot
+  close between two frames. Shorten the turn to stay within reach.
 
 In 6 Animation, the step **Lift height** raises or lowers a scissor lift's platform from one height to
 another. When the animation is built, every link gets its place on every frame, so videos and the render

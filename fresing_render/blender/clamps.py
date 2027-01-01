@@ -6,7 +6,7 @@ step's box and in the joint's row: "Clamped by the joint's limit at 10 mm – th
 also names the machine's travel check (4 Motion > CNC machine > Machine).
 
 What Build found is kept on the scene as ``fr_clamps`` (derived: the next Build writes it again) and is shown only while
-that same animation is built. Joint and pose steps are read from their settings after the Build (``after_bake``); Lead
+that same animation is built. Joint and pose steps are read from their settings after the Build (``after_bake``); Move cylinder, Lead
 motion and G-code steps ``note`` it while they make their keys (their values come from a program or a slider).
 """
 
@@ -18,7 +18,7 @@ from ..core import units
 from . import joints
 
 KEY = "fr_clamps"
-_PENDING: list = []                 # what the G-code and Lead motion steps noted during the Build going on
+_PENDING: list = []                 # what steps noted during the Build going on
 
 
 def text_of(j, v: float) -> str:
@@ -46,6 +46,19 @@ def note(b, j, wanted: float, where: str = "", gcode: bool = False) -> None:
         return
     _PENDING.append({"step": sid, "label": block_label(b), "joint": j.name, "limit": float(lim),
                      "wanted": float(wanted), "where": where, "gcode": bool(gcode)})
+
+
+def note_stroke(b, j, cuts) -> None:
+    """Keep both ends in metres, so the step and joint also show the reached stroke after Build."""
+    from .animation import _step_id, block_label
+    _PENDING.append({"step": _step_id(b), "label": block_label(b), "joint": j.name, "strokes": cuts})
+
+
+def stroke_text(cuts) -> str:
+    def size(v):
+        return units.show(v, "size", mdec=2, trim=True)
+    return " ".join(f"The step asks for a stroke of {size(wanted)}. The rod stops at {size(actual)} because {why}."
+                    for wanted, actual, why in cuts)
 
 
 def drop_pending() -> None:
@@ -119,6 +132,8 @@ def rows(scene) -> list:
 
 def line_for(scene, r: dict) -> str:
     """One line: "Clamped by the joint's limit at 10 mm – the step takes 'X' to 20 mm"."""
+    if r.get("strokes"):
+        return stroke_text(r["strokes"])
     j = joints.find(scene, r["joint"])
     if j is None:
         return f"Clamped by the joint's limit – '{r['joint']}'"
@@ -142,6 +157,8 @@ def for_joint(scene, name: str) -> str:
     """The first clamp of joint ``name`` in the built animation, with its step's name ("" when none)."""
     for r in rows(scene):
         if r.get("joint") == name:
+            if r.get("strokes"):
+                return f"'{r['label']}' – {stroke_text(r['strokes'])}"
             j = joints.find(scene, name)
             if j is None:
                 return ""

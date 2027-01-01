@@ -75,6 +75,7 @@ SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"
            "maker": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"]),      # task 0619: fits 1080p
            "maker_cranes": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"]),   # task 0623d: the guide's picture
            "maker_terrain": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"]),  # task 0627b
+           "more_rows": ("-screen 0 1920x1300x24", ["-p", "0", "0", "1920", "1300"]),      # task 0856f: a low time line
            "windowareas_small": ("-screen 0 1800x1200x24", ["-p", "0", "0", "1000", "700"])}   # task 0821
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
@@ -92,7 +93,7 @@ LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40, "startupdate": 14}
 # precheck says so). The PC check and the test tour are judged by the line ids the code declares (ci_check_pccheck.py).
 SCRIPT_GLOBS = ("ui_test_*.py", "paths_test_blender.py", "ci_update_test.py")
 RUN_KINDS = {"app": True, "background": False, "driver": None}
-META_KEYS = {"key", "checks", "checks_quick", "run", "about"}
+META_KEYS = {"key", "checks", "checks_quick", "run", "about", "secs"}      # "secs": until a run has recorded it (task 1022)
 # the PC check and the test tour: run from the installed launcher, no script of their own
 PCC_TESTS = {
     "pccheck": ("PC check, Full, from the installed launcher (pccheck/launcher.py); on GitHub in pieces (--pcc)", "",
@@ -122,7 +123,7 @@ def meta_problems(name: str, meta) -> list[str]:
         out.append(f"tools/{name}: META has unknown keys {sorted(set(meta) - META_KEYS)} (known: {sorted(META_KEYS)})")
     if not isinstance(meta.get("key"), str) or not re.fullmatch(r"[a-z0-9_]+", meta.get("key", "")):
         out.append(f"tools/{name}: META \"key\" must be a short name of a-z, 0-9 and _")
-    for k in ("checks", "checks_quick"):
+    for k in ("checks", "checks_quick", "secs"):
         if k in meta or k == "checks":
             v = meta.get(k)
             if not isinstance(v, int) or isinstance(v, bool) or v < 1:
@@ -180,10 +181,28 @@ def scan(tools_dir: str | None = None):
 TESTS, MIN_CHECKS, MIN_CHECKS_QUICK, META_PROBLEMS = scan()
 
 
+def stated_secs(keys, tests=None, tools_dir: str | None = None) -> dict:
+    """{key: the seconds its META states ("secs")} for real-app tests no run has recorded yet (task 1022)."""
+    tools_dir = tools_dir or os.path.dirname(os.path.abspath(__file__))
+    out = {}
+    for k in keys:
+        name = (tests or TESTS)[k][1] if k in (tests or TESTS) and k not in PCC_TESTS else ""
+        secs = ((read_meta(os.path.join(tools_dir, name)) or {}).get("secs") if name else None)
+        if secs:
+            out[k] = float(secs)
+    return out
 
-def run(cmd, env, log_path, timeout):
-    """Run cmd, write all output to log_path (and echo it). Returns (exit code or None, seconds, text)."""
-    t0 = time.time()
+
+
+OVER = "its time was over"
+LINE_BEGINS = re.compile(r"^\[(\d+)/\d+\] ")          # the PC check's words when a line begins (pccheck/runner.py)
+LINE_AT = {"t": 0.0}                                  # when the last one began
+
+
+def run(cmd, env, log_path, timeout, ask=None):
+    """Run cmd, write all output to log_path (and echo it). Returns (exit code or None, seconds, text). ``ask`` (seconds,
+    a call): what to do after so long to let it end by itself (task 1022: the PC check stops after its line)."""
+    t0 = LINE_AT["t"] = time.time()
     out: list[str] = []
     with open(log_path, "w", encoding="utf-8", errors="replace") as log:
         proc = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -191,6 +210,8 @@ def run(cmd, env, log_path, timeout):
 
         def pump():
             for line in proc.stdout:
+                if LINE_BEGINS.match(line):
+                    LINE_AT["t"] = time.time()
                 log.write(line)
                 log.flush()
                 out.append(line)
@@ -199,6 +220,10 @@ def run(cmd, env, log_path, timeout):
 
         reader = threading.Thread(target=pump, daemon=True)
         reader.start()
+        soft = threading.Timer(ask[0], ask[1]) if ask else None
+        if soft:
+            soft.daemon = True
+            soft.start()
         try:
             code = proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -208,6 +233,8 @@ def run(cmd, env, log_path, timeout):
                 pass
             proc.wait()
             code = None
+        if soft:
+            soft.cancel()
         reader.join(timeout=30)
         if code is None:
             log.write(f"\n*** stopped after {timeout / 60:.0f} minutes ***\n")
@@ -258,6 +285,24 @@ def fake_install(blender: str, folder: str) -> str:
         else:
             os.symlink(os.path.join(src, name), dst)
     return os.path.join(bdir, os.path.basename(blender))
+
+
+def not_done(rows, ids) -> tuple[list[str], str, float]:
+    """Task 1022: of a PC-check piece the clock ended: (its lines that have no result yet, the line it was in, that one's
+    seconds). A line that needs one of them was skipped for it: not done either."""
+    by = {r[1]: r for r in rows}
+    cut = next((r for r in rows if "cancelled by you" in r[3]), None)
+    done = {i for i, r in by.items() if r is not cut and r[0] != "SKIP not allowed"}
+    return [i for i in ids if i not in done], cut[1] if cut else "", float(cut[2]) if cut else 0.0
+
+
+def line_begun(text: str, mode: str, ids) -> str:
+    """The PC-check line a run that said nothing more was in: its last "[3/12] …", counted in the check's order."""
+    import ci_layout
+    begun = [int(m[1]) for m in map(LINE_BEGINS.match, text.splitlines()) if m]
+    order = [i for i, _ in ci_layout.tour_stops()] if mode == "tour" else ci_layout.lines("H" if mode == "heavy" else "F")
+    todo = sorted(ids, key=lambda i: order.index(i) if i in order else -1)      # sorted keeps the piece's order for the rest
+    return todo[begun[-1] - 1] if begun and begun[-1] <= len(todo) else ""
 
 
 def judge(key: str, code, text: str, timeout_min: float, quick: bool = False, minimum: int | None = None):
@@ -327,12 +372,20 @@ def main(argv=None) -> int:
     import test_reach                                # task 0877b, on trial: what each test uses, in a full run only
     reach = test_reach.RealApp(blender, os.environ.get("FR_REACH_PARTS", ""))
     rows = []
+    heavy_notes = []
     keys = [k.strip() for k in args.only.split(",") if k.strip()]
     pieces = {}                                      # task 0583a: "pccheck#3" -> {"pcc", "ids", "with", "sets"}
     for n, piece in enumerate(json.loads(args.pcc) if args.pcc else [], 1):
         base = {"full": "pccheck", "heavy": "pccheckheavy", "tour": "tour"}[piece["pcc"]]
         pieces[f"{base}#{n}"] = piece
         keys.append(f"{base}#{n}")
+    import ci_rest
+    clock, over = ci_rest.Clock(), []                # task 1022: what this piece has no time for goes to a new one
+    known, line_known = {}, {}
+    if clock.on:
+        import ci_layout
+        times = ci_layout.load()
+        known, line_known = times.get("real_app", {}), times.get("pcc_linux", {})
     secs_of = {}                                     # task 0583a: seconds per test, for ci_status.py --record
     for key in keys:
         piece = pieces.get(key)
@@ -341,6 +394,11 @@ def main(argv=None) -> int:
         title, script, gui = TESTS[key]
         if piece:
             title = f"{title.split(',')[0].split(' (')[0]} – piece {part.split('#')[1]}: {len(piece['ids'])} lines"
+        if not clock.may_start(0.0 if piece else float(known.get(key, 0.0))):
+            over.append({"pcc": piece["pcc"], "ids": piece["ids"]} if piece else {"key": key, "secs": 0.0})
+            if clock.round == 2:
+                print(ci_rest.over_words(part, 0.0), flush=True)
+            continue
         folder = os.path.join(out, part)
         os.makedirs(folder, exist_ok=True)
         env = dict(base_env, UITEST_OUT=folder)
@@ -388,6 +446,11 @@ def main(argv=None) -> int:
                 os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
             except OSError:
                 pass
+        if key == "locations":                       # task 0873a: a first start too – without the folders another test in
+            try:                                     # the job left ("liftingmake" stores its own temporary library)
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
         if key == "firstsetup":                      # task 0276: a new settings folder of its own – no Blender
             first = os.path.join(work, "first setup é")         # preferences, no start file –, the PC lines shortened
             shutil.rmtree(first, ignore_errors=True)
@@ -418,7 +481,25 @@ def main(argv=None) -> int:
             launcher = os.path.join(user_res, "extensions", "user_default", "fresing_render", "pccheck", "launcher.py")
             env.update(FRESING_PCCHECK_DIR=os.path.join(folder, "history"), FRESING_PCCHECK_NO_OPEN="1")
             cmd = ["xvfb-run", "-a", "-s", SCREEN, blender, "--background", "--online-mode", "--python-exit-code", "1",
-                   "--python", launcher, "--", folder, {"pccheckheavy": "heavy", "tour": "tour"}.get(key, "full")]
+                   "--python", launcher, "--"]
+            if key == "tour" and (not piece or "tour.demo" in run_ids):
+                # The demo stop checks a separate Help > Make demo project build in Documents.
+                env["HOME"] = tempfile.mkdtemp(prefix="tour_home_", dir=work)
+                code, secs, _text = run(cmd + ["demobuild", "", "small"], env, os.path.join(folder, "demo_project.log"),
+                                        max(5.0, clock.left()) if clock.on else args.timeout_min * 60)
+                late = clock.on and code is None               # task 1022: the piece's time was over: all of it to a new one
+                if late and (clock.round == 1 or not ci_rest.hangs(secs)):
+                    over.append({"pcc": piece["pcc"], "ids": piece["ids"]} if piece else {"key": key, "secs": round(secs, 1)})
+                    print(ci_rest.over_words(part, secs, "the demo project") if clock.round == 2 else
+                          f"-- {title}: its time was over after {secs:.0f} s, in the demo project", flush=True)
+                    continue
+                if code != 0:
+                    detail = "the demo project " + (f"did not end in {secs / 60:.0f} min" if code is None else
+                                                    f"was not made (exit code {code})")
+                    rows.append((title, False, detail, secs, [detail]))
+                    print(f"== {title}: FAIL - {detail} ({secs:.0f} s)", flush=True)
+                    continue
+            cmd += [folder, {"pccheckheavy": "heavy", "tour": "tour"}.get(key, "full")]
             if key == "pccheckheavy":
                 env["FRESING_PCCHECK_HEAVY_SMALL"] = "1"
             if piece:                                  # task 0583a: only this piece's lines (and the tour sets they use)
@@ -454,15 +535,27 @@ def main(argv=None) -> int:
                 os.remove(cf)
         minutes = args.timeout_min if piece else max(args.timeout_min, LONG_MIN.get(key, 0))
         reach.before(env, part)
-        code, secs, text = run(cmd, env, os.path.join(folder, "blender_output.log"), minutes * 60)
+        if clock.on and (piece or clock.round == 2):
+            minutes = 60                                       # the job's clock ends it: all of the time there is, on any machine
+        box = min(minutes * 60, max(5.0, clock.left()))        # its own limit, or the piece's stop when that comes first
+        cancel = os.path.join(folder, "history", "cancel.flag")
+        soft = {"ask": (max(1.0, box - ci_rest.SOFT_MIN * 60), lambda f=cancel: open(f, "w").close())} \
+            if gui == "pccheck" and clock.on else {}
+        code, secs, text = run(cmd, env, os.path.join(folder, "blender_output.log"), box, **soft)
         if code not in (0, 1):                       # Blender itself stopped (139 = it crashed): show where
             import glob
             for cf in sorted(set(crash_files + glob.glob(os.path.join(tempfile.gettempdir(), "*.crash.txt")))):
                 if os.path.isfile(cf):
                     with open(cf, encoding="utf-8", errors="replace") as fh:
                         print(f"-- Blender's crash file {cf} (exit code {code}):\n" + fh.read()[:6000], flush=True)
-        verdict, detail, fails = judge(key, code, text, minutes, bool(os.environ.get("UITEST_QUICK")),
+        verdict, detail, fails = judge(key, code, text, box / 60, bool(os.environ.get("UITEST_QUICK")),
                                        len(run_ids) if piece else None)
+        slow = clock.on and code is None                       # stopped by the clock: no verdict of the test itself ...
+        if slow and not fails and gui != "pccheck" and (clock.round == 1 or not ci_rest.hangs(secs, float(known.get(key, 0)))):
+            over.append({"key": key, "secs": round(secs, 1)})
+            print(ci_rest.over_words(part, secs) if clock.round == 2 else
+                  f"-- {title}: its time was over after {secs:.0f} s", flush=True)
+            continue
         if not piece:
             secs_of[key] = round(secs, 1)
         bad_lines, line_secs = [], {}
@@ -474,26 +567,53 @@ def main(argv=None) -> int:
             want = run_ids if piece else ci_check_pccheck.declared({"pccheckheavy": "heavy",
                                                                     "tour": "tour"}.get(key, "full"))
             _rows, problems = ci_check_pccheck.judge(text_block, len(want), want)
+            if clock.on and piece and (slow or any("cancelled by you" in r[3] for r in _rows)):      # ... nor of the lines not done
+                rest, at, at_secs = not_done(_rows, piece["ids"])
+                if not _rows:                          # it did not end by itself: the line it was in, from its own words
+                    at, at_secs = line_begun(text, piece["pcc"], run_ids), time.time() - LINE_AT["t"]
+                need = {*rest, at}
+                problems = list(fails)                         # what failed before the time was over is red at once
+                if clock.round == 2 and at and ci_rest.hangs(at_secs, float(line_known.get(at, 0.0))):
+                    problems.append(f"{at}: did not end in {at_secs / 60:.0f} min")
+                    rest = [i for i in rest if i != at]
+                if rest or not problems:
+                    over.append({"pcc": piece["pcc"], "ids": rest or piece["ids"]})
+                    if clock.round == 2:
+                        print(ci_rest.over_words(part, secs, at), flush=True)
+                verdict, fails, run_ids = not problems, [], [i for i in run_ids if i not in need and _rows]
+                detail = f"{OVER}: {len(piece['ids']) - len(rest)} of {len(piece['ids'])} lines done"
+                want = [i for i in want if i not in need]
+                _rows = [r for r in _rows if r[0] != "SKIP not allowed"]
             ci_check_pccheck.print_line_secs(_rows, "linux")
             line_secs = {r[1]: float(r[2]) for r in _rows}
             bad_lines = [r[1] for r in _rows if r[0] not in ("OK", "skipped")] + [i for i in want if i not in line_secs][:1]
+            if key == "pccheckheavy":
+                import ci_slow
+                notes, overruns = ci_slow.compare({lid: float(s) for state, lid, s, _ in _rows if state == "OK"})
+                heavy_notes.extend(notes)
+                problems.extend(overruns)
             if problems:
                 verdict = False
                 detail += "; " + "; ".join(problems[:3])
                 fails += problems
         reach.after(part, verdict, secs, bad_lines if run_ids else fails, run_ids, line_secs)
         rows.append((title, verdict, detail, secs, fails))
-        print(f"== {title}: {'PASS' if verdict else 'FAIL'} - {detail} ({secs:.0f} s)", flush=True)
+        word = "FAIL" if not verdict else "OUT OF TIME" if detail.startswith(OVER) else "PASS"
+        print(f"== {title}: {word} - {detail} ({secs:.0f} s)", flush=True)
 
     reach.close(os.environ.get("FR_REACH_JOB", "real app"))
+    if over and clock.round == 1:
+        ci_rest.hand_over(clock, "r", over)
     if secs_of:                                      # task 0583a: read by ci_status.py --record
         print("REALAPP_SECS " + json.dumps(secs_of, sort_keys=True), flush=True)
     lines = ["### Real app (Linux, virtual screen)", "", "| Test | Result | Time |", "| --- | --- | --- |"]
     for title, ok, detail, secs, _ in rows:
-        lines.append(f"| {title} | {'✅' if ok else '❌'} {detail} | {secs / 60:.1f} min |")
+        lines.append(f"| {title} | {'❌' if not ok else '⏳' if detail.startswith(OVER) else '✅'} {detail} | {secs / 60:.1f} min |")
     for title, ok, detail, secs, fails in rows:
         if fails:
             lines += ["", f"**{title}** - failing checks:", ""] + [f"- `{f[:200]}`" for f in fails[:30]]
+    if heavy_notes:
+        lines += ["", "### Slow Heavy lines", ""] + [f"- {note}" for note in heavy_notes]
     summary = "\n".join(lines) + "\n"
     with open(os.path.join(out, "summary.md"), "w", encoding="utf-8") as fh:
         fh.write(summary)
@@ -505,7 +625,9 @@ def main(argv=None) -> int:
         if not ok:
             print(f"::error title={title}::{detail}" + (f" - first failure: {fails[0][:200]}" if fails else ""))
     shutil.rmtree(work, ignore_errors=True)
-    return 0 if rows and all(r[1] for r in rows) else 1
+    if over and clock.round == 2:
+        return 1
+    return 0 if (rows or over) and all(r[1] for r in rows) else 1
 
 
 if __name__ == "__main__":

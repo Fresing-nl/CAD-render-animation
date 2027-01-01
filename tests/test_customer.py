@@ -203,3 +203,38 @@ def test_a_picture_size_below_540p():
     sc.fresing.out_resolution = "tiny"
     assert render.picture_size(sc.fresing).height == 270
     assert render.saved_size(sc.fresing, "draft") == (240, 135)
+
+
+@pytest.mark.parametrize("limit", [0, 100_000_000])
+def test_unrelated_zip(tmp_path, monkeypatch, limit):
+    sc = fresh(MILL, tmp_path)
+    sc.fresing.web3d.light = "LIVE"
+    sc.fresing.web3d.texture_size = "512"
+    page = tmp_path / "demo.html"
+    archive = page.with_suffix(".zip")
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr("other.txt", "keep")
+    before = archive.read_bytes()
+    monkeypatch.setattr(C, "ZIP_ABOVE", limit)
+    assert bpy.ops.fresing.web3d_export(filepath=str(page)) == {"FINISHED"}
+    assert archive.exists() and archive.read_bytes() == before
+    assert web3d.send_file(web3d.settings(sc)) == str(page)
+    assert "demo.zip" in sc.fresing.last_message
+
+
+def test_zip_needs_both_our_mark_and_the_exact_page(tmp_path):
+    page = tmp_path / "demo.html"
+    page.write_bytes(b"first")
+    z = page.with_suffix(".zip")
+    with zipfile.ZipFile(z, "w") as archive:
+        archive.write(page, page.name)
+    assert not C.page_archive(page, z)
+    assert not C.zip_page(page, z)
+    assert not C.page_archive(page, z)
+    z = tmp_path / "marked.zip"
+    C.zip_page(page, z)
+    assert C.page_archive(page, z)
+    page.write_bytes(b"other")
+    assert not C.page_archive(page, z)
+    z.write_bytes(b"broken")
+    assert not C.page_archive(page, z)

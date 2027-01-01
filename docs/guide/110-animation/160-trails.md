@@ -12,7 +12,8 @@ A line that draws where a point of the machine goes: the hook of a crane, the ti
 3. **Animation**: the animation that draws it (empty: every animation). **Colour** and **Thickness**.
 4. **Draw as it goes**: the line grows behind the point as the video plays; off, the whole path shows from the
    first frame. **In pictures and videos**: off, the line shows only in the view.
-5. **Build & play** draws the line (it is read again at every Build). A project can have several lines.
+5. Click **Build & play** in the left panel. Move the playhead through the motion to check the trail. Build again
+   after changing how the part moves.
 
 The line glows in its colour without lighting the scene, so it costs almost no render time.
 

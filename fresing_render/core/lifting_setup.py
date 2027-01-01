@@ -31,13 +31,14 @@ KIND_ROLES = {
     "mobile_crane": ("slew", "luff", "telescope", "hoist"),
     "crawler_crane": ("slew", "luff", "hoist"),
     "knuckle_boom_crane": ("slew", "luff", "knuckle", "hoist"),
+    "a_frame": ("tilt", "hoist"),                       # task 0858b
 }
 OTHER_ROLES = ("slew", "luff", "hoist")
 SWEEP_STEPS = 9
 PLUMB_DEG = 0.5          # the hoist this close to straight down
 LIMIT_TOL = 1e-3         # deg / mm past a limit that is only rounding
 SUPPORT_GROUPS = ("carrier", "lower", "truck", "base")
-REACH_ROLES = ("luff", "telescope", "jib", "knuckle", "extension", "hoist")   # Hook to here and the chart need limits
+REACH_ROLES = ("luff", "telescope", "jib", "knuckle", "extension", "hoist", "tilt")   # Hook to here and the chart need limits
 
 
 @dataclass
@@ -399,6 +400,9 @@ def _outside_by(point, polygon) -> float:
 
 def cog_problems(data, values: dict | None = None) -> list[Problem]:
     """The crane's centre of gravity at rest (the start pose, or ``values``) inside its support."""
+    if data.get("stands_on") == "vessel":                   # task 0858b: bolted or welded to the deck, it cannot tip
+        return [Problem("stands", "Fixed to the vessel: what holds it to the deck (the pedestal, the hinges, the welds) is "
+                        "not checked.", lifting.AMBER)]
     fp, bad = _support(data, values)
     _mu, lu = _units(data)
     out = [Problem("masses", f"The file's '{b}' cannot be read (its sizes must be numbers, in {lu}): the support "
@@ -424,6 +428,12 @@ def cog_problems(data, values: dict | None = None) -> list[Problem]:
 def chart_problems(data) -> list[Problem]:
     """The load charts as the library reads and checks them (L1 / L2); none: amber, crane use is not checked."""
     mu, lu = _units(data)
+    if data.get("kind") == "a_frame":                       # task 0858b: a load per tilt angle
+        from . import lifting_frame
+        if not data.get("tilt_charts"):
+            return [Problem("tilt_chart", "Not checked – no loads: the A-frame can be placed and tilted, its use shows 'Not "
+                            "checked'.", lifting.AMBER)]
+        return [Problem("tilt_chart", t) for t in lifting_frame.table_problems(data)]
     raw = data.get("charts")
     if not raw:
         return [Problem("chart", "Not checked – no chart: the crane can be placed and moved, crane use shows 'Not "
@@ -452,7 +462,7 @@ def check(data, values: dict | None = None) -> list[Problem]:
     if kin is not None:
         if not out:
             try:
-                LR.Rig(data)
+                LR.rig_for(data)
             except LR.ReachError as exc:
                 out.append(Problem(exc.step, str(exc)))
         out += sweep(data)

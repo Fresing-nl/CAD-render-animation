@@ -61,7 +61,7 @@ def test_a_region_shows_its_own_plants_and_the_places_stay(site):
     assert MS.region(sc) == "" and MS.set_region(sc, "") is False
     assert MS.set_region(sc, "savanna") is True and MS.region(sc) == "savanna"
     got = _meshes(MS)
-    assert {k.split(":")[0] for k in got} == {"umbrella_acacia", "baobab", "dead_tree"}      # the oaks are gone
+    assert {k.split(":")[0] for k in got} == {"umbrella_acacia", "marula", "baobab", "dead_tree"}      # the oaks are gone
     new = MS.layer_points(sc, ly.id)
     assert set(zip(new["x"], new["y"])) <= set(zip(old["x"], old["y"])) and len(new["x"]) > 0.9 * len(old["x"])
     m = MS.live(sc).mix_of(MS.live(sc).layers[0])
@@ -186,6 +186,8 @@ def test_the_switches_near_light_far_do_not_show(blender, tmp_path):
     from fresing_render.blender import maker_scatter as MS
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
+    sc.fresing.true_colours = False                 # (the limits below were measured in the colours before 0855a)
+    sc.view_settings.view_transform, sc.view_settings.look = "AgX", "None"
     plants = [p for p in PS.plants().values() if p.kind != "grass"]
     cell, n = 64, len(plants)
     sc.render.engine, sc.cycles.device, sc.cycles.samples, sc.cycles.use_denoising = "CYCLES", "CPU", 32, False

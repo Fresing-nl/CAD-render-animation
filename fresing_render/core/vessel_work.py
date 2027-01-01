@@ -25,8 +25,7 @@ angle the shortest way round.
   as tall as ``amplitude(V)`` near the bow and fading with the distance behind it.
 * ``trail`` – the turbulent foam behind the stern (``core/sea.wake``, the wake of task 0109) at the vessel's speed.
 * ``bow_wave`` – how white the foam round the hull is: a bow wave at the stem and wash along the sides, by speed.
-* ``jet`` – a running thruster's jet of white, boiling water where it leaves the hull: as long as its load and the
-  vessel's speed make it, widening and fading away from the hull.
+* a running propeller's stream of white, boiling water: ``core/wash.py`` (task 0838c).
 
 **In a current** (task 0403; the sea's current, an ocean type's, ``blender/vessel_work.current_uv``): the vessel moves
 over the ground at V (``knots`` along the bow) and the water at U (``cur_u`` to the bow, ``cur_v`` to port, m/s, the
@@ -39,7 +38,7 @@ vessel frame). The water flows past the hull at **W = U − V** (the vessel goes
   waves): the trail and the wedge lie along W.
 * The **trail** (``trail_at``) runs along W at the speed through the water; the **Kelvin waves** (``kelvin_at``) belong
   to the speed through the water and their axis lies along W (below ~1 kn through the water they are too low to see,
-  as today). A **jet**'s boil is carried downstream: its (s, q) sheared by U x distance / ``JET_SPEED`` (``jet_at``).
+  as today). The propellers' streams are carried along by it (``core/wash.py``).
 * A **still vessel in a current** shows a faint trail downstream once the current is at least ``trail_from`` m/s (the
   setting "Trail from current", standard ``TRAIL_FROM`` 0.5); below it the current adds no trail (``trail_knots``).
 * No current: every function gives exactly what it gave before.
@@ -85,16 +84,10 @@ KELVIN_SEEN = (13.0, 35.0)                  # pixels a wave in the picture: gone
                                             # mixed waves; before, by the distance alone: 14 to 5 px at 2560 px)
 TAN_MIN = 1e-3
 
-# a thruster's jet
-JET_LENGTH = (6.0, 14.0, 1.5)               # m: a + b * load + c * knots
-JET_WIDTH = (1.5, 0.3)                      # m: half width a + b * distance from the hull
-JET_BACK = 3.0                              # m: the boil reaches this far back over the exit point
 BOW_REACH = 0.6                             # the bow wave reaches this much further out than the hull foam
 JET_BOIL = 0.25                             # m: how high the boiling water heaves (bump) at full load
 
 # in a current (task 0403)
-JET_SPEED = 6.0                             # m/s: a thruster's jet leaving the hull (its boil drifts U x s / JET_SPEED)
-JET_STRETCH_MIN = 0.5                       # (a current against the jet: the shear never folds it back)
 TRAIL_FROM = 0.5                            # m/s: "Trail from current" – a still vessel shows a trail from this current
 
 
@@ -116,10 +109,13 @@ def wrap(a: float) -> float:
 
 @dataclass(frozen=True)
 class Thruster:
-    """One propeller of the vessel: its kind and where it sits (vessel frame, m, from the hull's middle)."""
+    """One propeller of the vessel: its kind, where it sits (vessel frame, m, from the hull's middle), its diameter and how
+    deep its axis lies under the water (m; 0 = not known)."""
     kind: str = "AZIMUTH"
     u: float = 0.0
     v: float = 0.0
+    dia: float = 0.0
+    depth: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -344,55 +340,6 @@ def bow_wave(u, knots: float):
     s = smoothstep(0.5, 8.0, max(float(knots), 0.0))
     bow = smoothstep(0.75, 1.0, u)
     return s * (0.55 + 0.45 * bow), 1.0 + BOW_REACH * bow * s
-
-
-def exit_distance(u: float, v: float, jet: float, half_length: float, half_beam: float) -> float:
-    """How far a jet from (u, v) going ``jet`` travels before it leaves the hull's box (|u| <= half_length,
-    |v| <= half_beam): where it comes up beside or behind the hull."""
-    cu, sv = math.cos(jet), math.sin(jet)
-    ru = (half_length - u * math.copysign(1.0, cu)) / abs(cu) if abs(cu) > 1e-9 else math.inf
-    rv = (half_beam - v * math.copysign(1.0, sv)) / abs(sv) if abs(sv) > 1e-9 else math.inf
-    return max(min(ru, rv), 0.0)
-
-
-def jet(s, q, load: float, knots: float = 0.0):
-    """Foam (0 … 1) of a thruster's jet at ``s`` metres along it from where it leaves the hull and ``q`` across."""
-    s, q = np.asarray(s, float), np.abs(np.asarray(q, float))
-    load = _clamp(load)
-    length = JET_LENGTH[0] + JET_LENGTH[1] * load + JET_LENGTH[2] * max(float(knots), 0.0)
-    sp = np.maximum(s, 0.0)
-    w = JET_WIDTH[0] + JET_WIDTH[1] * sp
-    along = np.exp(-sp / length) * (1.0 - smoothstep(0.0, JET_BACK, -s))
-    across = 1.0 - smoothstep(0.45 * w, w, q)
-    return load * along * across
-
-
-def jet_at(pu, pv, t: Thruster, load: float, jet_angle: float, half_length: float, half_beam: float,
-           knots: float = 0.0, current=(0.0, 0.0)):
-    """Foam of one thruster's jet at vessel-frame points (pu, pv). ``current`` (u, v) m/s in the vessel frame (task
-    0403): the boil is carried downstream – a point of the jet ``s`` metres out lies U x s / ``JET_SPEED`` further
-    along the current (``jet_coords``)."""
-    r = exit_distance(t.u, t.v, jet_angle, half_length, half_beam)
-    du, dv = math.cos(jet_angle), math.sin(jet_angle)
-    eu, ev = t.u + du * r, t.v + dv * r
-    pu, pv = np.asarray(pu, float) - eu, np.asarray(pv, float) - ev
-    s, q = jet_coords(pu, pv, du, dv, current)
-    return jet(s, q, load, knots)
-
-
-def jet_coords(pu, pv, du: float, dv: float, current=(0.0, 0.0)):
-    """(s along the jet, q across it) of points (pu, pv) from the jet's exit, the jet going (du, dv). In a current U
-    the jet's points lie on p = s (d + U / JET_SPEED) + q n (n = d turned to port): solved for s and q exactly.
-    No current: s = p . d, q = p . n (as before)."""
-    cu, cv = float(current[0]), float(current[1])
-    s = pu * du + pv * dv
-    q = -pu * dv + pv * du
-    if cu == 0.0 and cv == 0.0:
-        return s, q
-    ud = (cu * du + cv * dv) / JET_SPEED
-    un = (-cu * dv + cv * du) / JET_SPEED
-    s = s / max(1.0 + ud, JET_STRETCH_MIN)
-    return s, q - s * un
 
 
 # ---------------------------------------------------------------------------

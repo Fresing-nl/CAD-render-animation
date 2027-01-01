@@ -43,7 +43,7 @@ from bpy.app.handlers import persistent
 from bpy.props import StringProperty
 from mathutils import Vector
 
-from . import build
+from . import build, joint_sets
 
 GREEN = (0.278, 0.608, 0.161)               # Fresing Green #479B29 – task 0477a: only without settings (``colours``)
 LIGHT = (0.62, 0.85, 0.55)                  # the riders of a stack: a lighter shade
@@ -251,8 +251,9 @@ def joint_clicked(s, context) -> None:
     """``joints_index`` changed (a click on the list): show that joint."""
     if _PAUSED[0]:
         return
-    if 0 <= s.joints_index < len(s.joints):
-        show(context.scene, "joint", s.joints[s.joints_index].name)
+    j = joint_sets.picked(context.scene)
+    if j is not None:
+        show(context.scene, "joint", j.name)
     else:
         clear()
 
@@ -277,7 +278,8 @@ def still_wanted(context=None) -> bool:
     if _sel_sig(context) != _S["sel"]:
         return False
     if _S["kind"] == "joint":
-        ok = 0 <= s.joints_index < len(s.joints) and s.joints[s.joints_index].name == _S["name"]
+        ok = 0 <= s.joints_index < len(s.joints) and (
+            s.joints[s.joints_index].name == _S["name"] or joint_sets.picked(scene).name == _S["name"])
         panel = "FRESING_PT_joints"
     else:
         ok = 0 <= s.mechanisms_index < len(s.mechanisms) and s.mechanisms[s.mechanisms_index].name == _S["name"]
