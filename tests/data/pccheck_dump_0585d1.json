@@ -3986,6 +3986,22 @@
    "code": "ca6dbe71e7538e25"
   },
   {
+   "id": "scene.close_up",
+   "title": "Things beside the machine from near",
+   "since": "0.2.755",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A tool trolley 1.5 m from the camera (task 0918): the picture shows its fine shape, the 3D view stays simple, nothing of it stays in the project; made, then rendered small (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_close_up",
+   "code": "f16521e3a567aeab"
+  },
+  {
    "id": "people.walk",
    "title": "People walk, carry and meet",
    "since": "0.2.128",
@@ -7294,6 +7310,22 @@
    "code": "bcbb6c25496b118f"
   },
   {
+   "id": "lifting.beams_real",
+   "title": "Lifting plan: spreader beams, frames, clamps and hoists as they are built",
+   "since": "0.2.755",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0825c: every built-in spreader beam and frame, chain and lever hoist, a beam clamp and a hook block made close and far (closed shapes, few triangles far away); a box load hung from the spreader beam SB-10 on the AT-40, a shackle in each of its padeyes; a picture of the beam's end",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_beams_real",
+   "code": "e7234ca5ff812585"
+  },
+  {
    "id": "lifting.crawlers",
    "title": "Lifting plan: a crawler crane up close",
    "since": "0.2.656",
@@ -7311,19 +7343,19 @@
   },
   {
    "id": "looks.condition",
-   "title": "New, Slightly worn, Worn out: a whole machine",
+   "title": "How worn, how dirty: a whole machine old and rusty",
    "since": "0.2.656",
    "modes": [
     "full"
    ],
    "requires": [],
-   "what": "The test crane is made worn out with one click: every part of it carries it, the exhaust-like parts rust first, a chrome rod not at all; a small picture is rendered; New gives back every look exactly",
+   "what": "The test crane is made old and rusty with one click: every part of it carries it, the exhaust-like parts rust first, a chrome rod not at all; a small picture is rendered; Brand new gives back every look exactly",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "looks_condition",
-   "code": "24a8d03773af325d"
+   "code": "d541464cb9dcd1a8"
   },
   {
    "id": "scene.vehicle_lamps",
@@ -7358,6 +7390,22 @@
    "code": "64723ed13d0a3054"
   },
   {
+   "id": "looks.wear",
+   "title": "How worn, how dirty: the sliders for a part, a group and the scene",
+   "since": "0.2.755",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Two test cranes: the scene is made muddy, one crane used, one of its parts brand new, and each shows the nearest choice; the scene's rust slider writes nothing on the parts; Show wear and dirt off and on; the way back; the seconds of a slider step",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_wear",
+   "code": "750ed0ed528703c2"
+  },
+  {
    "id": "lifting.hook_room",
    "title": "Lifting plan: the hook meets its own crane",
    "since": "next",
@@ -7388,6 +7436,22 @@
    "limit": 0.0,
    "fn": "looks_true_colours",
    "code": "f24550a157a43cec"
+  },
+  {
+   "id": "looks.round_edges",
+   "title": "Rounded edges: a line of light, and what it costs",
+   "since": "0.2.755",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The same Final picture of the test crane's blue cover without and with rounded edges: the time of both on this PC (at most a quarter more is the aim), and every look is as it was afterwards",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_round_edges",
+   "code": "6317f15fa0ee9921"
   },
   {
    "id": "structure.parts",
@@ -7828,6 +7892,22 @@
    "limit": 0.0,
    "fn": "heavy_liquid4",
    "code": "6e000159287efb35"
+  },
+  {
+   "id": "heavy.close_up",
+   "title": "A hall with 60 things, 5 from near",
+   "since": "0.2.755",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [],
+   "what": "60 props in a row of a big empty floor, five tool trolleys within 3.5 m of the camera (task 0918): the same picture with the simple shapes and with the fine ones, on the graphics card",
+   "expected": 60,
+   "shows": "How much longer a picture takes and how much memory it needs when five things show their fine shape, and how long the shapes take to make",
+   "not_shown": "Trees, vehicles and your own parts from near",
+   "limit": 0.0,
+   "fn": "heavy_close_up",
+   "code": "f0e377e619fb443b"
   },
   {
    "id": "heavy.playback",
@@ -9180,6 +9260,7 @@
   "libraries_keep",
   "libraries_start",
   "libraries_travel_check",
+  "lifting_beams_real",
   "lifting_crawlers",
   "lifting_deck_cranes",
   "lifting_gear_fold",
@@ -9234,9 +9315,11 @@
   "looks_own_material",
   "looks_picker",
   "looks_plain_steel",
+  "looks_round_edges",
   "looks_rust",
   "looks_served_cable",
   "looks_true_colours",
+  "looks_wear",
   "looks_weld_cad",
   "looks_weld_gap",
   "looks_weld_symbols",
@@ -9405,6 +9488,7 @@
   "scene_blur",
   "scene_camera_names",
   "scene_car_parks",
+  "scene_close_up",
   "scene_drive_ship",
   "scene_fast_boat",
   "scene_float",
@@ -9774,6 +9858,7 @@
    "scene.ship_setup",
    "scene.props",
    "toolchange.person",
+   "scene.close_up",
    "people.walk",
    "scene.looks",
    "scene.render_view",
@@ -9974,12 +10059,15 @@
    "lifting.gear_real",
    "lifting.mobile_look",
    "lifting.slings_real",
+   "lifting.beams_real",
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
+   "looks.wear",
    "lifting.hook_room",
    "looks.true_colours",
+   "looks.round_edges",
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
@@ -10008,6 +10096,7 @@
    "heavy.milling_finish",
    "heavy.liquid",
    "heavy.liquid4",
+   "heavy.close_up",
    "heavy.playback",
    "heavy.clash",
    "heavy.vessel",
@@ -10461,6 +10550,7 @@
     "scene.ship_setup",
     "scene.props",
     "toolchange.person",
+    "scene.close_up",
     "people.walk",
     "scene.looks",
     "scene.render_view",
@@ -10661,12 +10751,15 @@
     "lifting.gear_real",
     "lifting.mobile_look",
     "lifting.slings_real",
+    "lifting.beams_real",
     "lifting.crawlers",
     "looks.condition",
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
+    "looks.wear",
     "lifting.hook_room",
     "looks.true_colours",
+    "looks.round_edges",
     "structure.parts",
     "structure.parts_own",
     "scene.moving_water",
@@ -10695,6 +10788,7 @@
     "heavy.milling_finish",
     "heavy.liquid",
     "heavy.liquid4",
+    "heavy.close_up",
     "heavy.playback",
     "heavy.clash",
     "heavy.vessel",
@@ -10733,6 +10827,7 @@
     "tour.faces",
     "tour.look_words",
     "tour.decals",
+    "tour.round_edges",
     "tour.welds",
     "tour.welds_cad",
     "tour.workspace_welding",
@@ -10771,6 +10866,7 @@
     "tour.vehicle_row",
     "tour.vehicle_full",
     "tour.vehicle_train",
+    "tour.close_up",
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
@@ -11360,6 +11456,7 @@
    "scene.ship_setup",
    "scene.props",
    "toolchange.person",
+   "scene.close_up",
    "people.walk",
    "scene.looks",
    "scene.render_view",
@@ -11560,12 +11657,15 @@
    "lifting.gear_real",
    "lifting.mobile_look",
    "lifting.slings_real",
+   "lifting.beams_real",
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
+   "looks.wear",
    "lifting.hook_room",
    "looks.true_colours",
+   "looks.round_edges",
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
