@@ -17,7 +17,8 @@ from fresing_render.core.vehicles.modular import Values, values  # noqa: E402
 
 BODIES = ("tank_fuel", "tank_milk", "tank_water", "silo", "mixer", "concrete_pump", "refuse", "vacuum", "sweeper", "road_works", "gritter", "slide_bed", "heavy_recovery", "tow_truck", "hot_box", "tar_sprayer", "road_marking",
           "car_transporter", "cherry_picker", "workshop", "cable_drums", "winch",
-          "suction_dig", "glass_bank", "food_waste", "feed", "tank_gas", "refuse_side", "refuse_front", "refuse_crane", "refuse_drum")
+          "suction_dig", "glass_bank", "food_waste", "feed", "tank_gas", "refuse_side", "refuse_front", "refuse_crane", "refuse_drum",
+          "fire_engine", "fire_ladder", "fire_rescue", "fire_tank", "fire_command")
 THINGS = ("crash_cushion", "plough", "side_locker", "fuel_cabinet", "blower", "sweep_gear", "marking_guns", "sight_arm")
 WORK = {"work", "down", "tipped", "lift", "loading", "sweeping", "left", "right", "up", "open", "legs", "over", "far", "back", "second", "tow", "side", "corners", "narrow", "grab", "dig", "suck", "tip"}        # states a truck does not drive in
 BOOM = {"cherry_picker", "heavy_recovery"}                     # with a boom: up to 120,000 from a hand's distance (tasks/0894)
@@ -55,8 +56,12 @@ def test_its_size_is_what_it_says(i):
             v, mo = draw(m, own, L, "near")
             a, b = span(mo)
             say = f"{i} {own} {L}"
-            assert -a[0] <= L + max(.32, m.reach(v) if i == "gritter" else 0) and -a[0] >= L - .33, say                      # a step or a lamp may stand out behind, never a wall
-            assert b[0] <= {"car_transporter": 1.75, "cherry_picker": 1.75, "refuse_front": 3.6}.get(i, .06), say
+            rear = max(.32, m.reach(v)) if i == "gritter" else .32       # a step or lamp can stand out behind
+            if i.startswith("fire_"):
+                rear += m.reach(v)
+            assert L - .33 <= -a[0] <= L + rear, say
+            front = {"car_transporter": 1.75, "cherry_picker": 1.75, "refuse_front": 3.6}.get(i, .06)
+            assert b[0] <= max(front, m.ahead(v)), say
             assert max(b[1], -a[1]) <= m.width(v) / 2 + .06, say
             assert m.width(v) <= 2.55 + 1e-6, say
             assert m.high(v) - .30 <= b[2] <= m.high(v) + .02, f"{say}: says {m.high(v):.2f}, is {b[2]:.2f}"

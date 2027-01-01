@@ -182,10 +182,12 @@ class Body(Module):
     couplings: Callable = lambda v: {}  # {"fifth_wheel": (x, y, z)} in its own coordinates
     standing: Callable = lambda v: False            # drawn as it stands at work (tipped, ramps down): the sizes for the road do not count
     reach: Callable = lambda v: 0.0     # metres it reaches behind its own length (a tailgate hanging out, ramps, a container on the ground)
+    ahead: Callable = lambda v: 0.0     # metres it reaches before its own front wall (a ladder's cage before the cab)
     painted: dict = field(default_factory=dict)     # what has a colour of its own on it: {"vessel": "Drum", "second": …, "works": …} (zones 4, 5, 6: tasks/0883/PAINT-API.md)
     ready: tuple = ()                   # ready paints: ``paint.Ready``
     logo_at: tuple = ()                 # where ``spots`` has room for a logo: names of ``spots.NAMES``
     letters: Callable = None            # letters(v) -> places for a name or a logo that ``lettering.free`` cannot find itself (a drum), in its form
+    beside: Callable = lambda v: ()     # ((from, to) metres behind its front, …) where it hangs down beside the frame (a pump's front legs): nothing else goes there
     floor: Callable = lambda v: None    # where a load, or the user's own machine, stands on it -> Floor
     walls: Optional[Callable] = None    # walls(v, layout) -> {id: ``body_places.Wall``}: where doors, windows … can be set (its choice ``places``)
     stands: Callable = lambda v: []     # what stands on them when ``places`` is not said: from its short choices

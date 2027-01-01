@@ -133,6 +133,8 @@ class Layout:
         body = self.body.usual
         got = [entry(e) for src in (self.cab.usual, body(self.own("body", self.body)) if callable(body) else body) for e in src.get(i, ())]
         known = [e for e in got if f.option(e[0])]
+        if "emergency" in self.body.gives:                            # blue lights take the place of a cab's own amber ones
+            known = [e for e in known if e[0] not in ("beacons", "light_bar")]
         return [e for k, e in enumerate(known) if e[0] not in [x[0] for x in known[:k]]], False
 
     def clash(self, text: str, *fields, entry=None) -> None:
@@ -425,6 +427,9 @@ class Layout:
         free = self.between_wheels()
         if self.crane:
             a, b = self.crane_x + BESIDE, self.crane_x - self.crane.room(self.crane_v) - BESIDE
+            free = [q for x0, x1 in free for q in ((x0, max(x1, min(x0, a))), (min(x0, max(x1, b)), x1)) if q[0] - q[1] > .05]
+        for d0, d1 in () if self.tractor else self.body.beside(dict(self.own("body", self.body), length=self.bed)):
+            a, b = self.body_front - d0 + BESIDE, self.body_front - d1 - BESIDE
             free = [q for x0, x1 in free for q in ((x0, max(x1, min(x0, a))), (min(x0, max(x1, b)), x1)) if q[0] - q[1] > .05]
         return free
 
@@ -751,6 +756,7 @@ class Layout:
         if self.crane:
             top, wide = max(top, self.frame_z + self.crane.high(self.crane_v)), max(wide, self.crane.width(self.crane_v))
         front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"])
+        front = front if self.tractor else max(front, self.body_front + self.body.ahead(v))
         return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, longer=self.cab.longer, special=self.one("permit") == "yes" or self.at_work)
 
     @property
