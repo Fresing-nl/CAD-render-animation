@@ -4271,3 +4271,19 @@ def motion_cable_run(ctx):
     bpy.context.view_layer.update()
     return (f"{w.run.length:.0f} m of line, {r['pieces']} pieces of film, {info['frames']} pictures; pit {r['pit']:.1f} m deep with "
             f"{r['ends']} cable ends, {r['turf']} pieces of torn grass")
+
+
+@line("joints.fit", "Find joints on the gantry", "next",
+      what="The three slides on rails start ticked, the tight spindle mount waits for a decision.", order=526)
+def joints_fit(ctx):
+    from ...blender import auto_joints
+    scene = ctx.fresh(GANTRY)
+    try:
+        auto_joints.look(scene)
+        rows = auto_joints.rows()
+        _check([r.kind for r in rows if r.ticked] == ["slide"] * 3 and
+               any(r.kind == "turn" and not r.ticked and "tight fit" in r.doubts for r in rows),
+               "Check the slides and the spindle mount in Find joints on the gantry")
+        return "3 slides, spindle left unticked"
+    finally:
+        auto_joints.forget()

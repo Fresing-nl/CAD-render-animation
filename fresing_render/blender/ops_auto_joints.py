@@ -32,7 +32,7 @@ def _first_part(scene):
 
 class FRESING_OT_find_joints(bpy.types.Operator):
     """Looks at the parts' shapes for what can move: pins in holes, slides, cylinders, linkages. Shows them as arrows
-    on the model and in a list where you tick what is right. With parts selected it looks only at those. Nothing is made
+    on the model and in a list. A tight fit or flat faces without a known guide wait for your tick. With parts selected it looks only at those. Nothing is made
     until you press Make"""
 
     bl_idname = "fresing.find_joints"

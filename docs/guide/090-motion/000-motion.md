@@ -98,7 +98,7 @@ shapes of the parts, and names such as hinge, slewing bearing, rail, carriage, r
    **Green** = ticked, **yellow** = ticked, but with a doubt (the row says which), **red** = not ticked. Click a row to
    see the parts it moves. Under it stands **how far it goes** each way, and what ends it: "−92.0 mm (END MILL meets
    TABLE) … +420.0 mm (the end of LINEAR RAIL Z)".
-3. Tick what is right and take the tick off what is not. A joint that only a **name** speaks for is not ticked: look at it
+3. Start at the base and check each part that rides on it. Flat faces with a gap alone can also be cross tubes in a frame. Without a named guide or carriage the slide starts unticked. A tight shaft with no sign of a pivot also waits for your tick. Tick what is right and take the tick off what is not. A joint that only a **name** speaks for is not ticked: look at it
    first. Where it has two answers for one place they stand side by
    side: only one can be ticked.
 4. **Set these ways as the limits** (ticked) gives every joint its Min and Max from those lines; **Leave 5 mm** stops
