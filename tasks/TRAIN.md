@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train no version · train/no-version-1-Jan-0416 · 016ed34c5422f0297815a49a0d85b897b62db45d · tasks 1032 · started 1 Jan 04:16
 task 1032 · task/1032-tests-that-cost-runs · 2b91482a23c650b9f9c38603710f17a532ce1db7 · run 53010803234 · no version · queued 1 Jan 03:41
 
 ## Left the train
