@@ -814,7 +814,8 @@ def catalogue(place, the_map=None, known: Book | None = None) -> Book:
              layers=[(ly.id, ly.kind, ly.seed) for ly in place.scatter.layers])
     # The book cannot replay individual brush strokes, face colours or built extras.
     # Compare like stages (finished against finished), including across a book reload.
-    from . import extra_pieces
+    from . import extra_pieces, world_rules
+    b._rails = world_rules.RailSpace(place)
     b.question = {
         "ground paint": zlib.crc32(np.ascontiguousarray(t.paint)),
         "ground colours": zlib.crc32(repr([(s.kind, s.look) for s in t.slots]).encode()),

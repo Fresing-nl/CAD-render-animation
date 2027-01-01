@@ -160,6 +160,8 @@ def land(pl, sc, source, country: str = "", water=None) -> Done:
             if "runs" in p:
                 m = place_land.mask(t, p)
                 _paint(t, m, np.ones(int(m.sum())), p["shares"])
+                if "orchard" in p:
+                    _clear(t, sc, place_land.orchard_mask(t, p), False)
                 if p.get("replace_scatter"):
                     _clear(t, sc, m, p["shares"].get("grass", 0.0) < 0.9)
             else:
@@ -244,8 +246,7 @@ def _lines(piece) -> list:
                 for y in ((k - (n - 1) / 2) * 0.75 for k in range(n))]
     if piece.get("pattern") == "solid":
         return [[(-0.2, -wide / 2), (0.2, -wide / 2), (0.2, wide / 2), (-0.2, wide / 2)]]
-    n = max(1, int(wide / 0.9))                            # broken: 0.6 m on, 0.3 m off
-    return [[(-0.1, y - 0.3), (0.1, y - 0.3), (0.1, y + 0.3), (-0.1, y + 0.3)] for y in ((k - (n - 1) / 2) * 0.9 for k in range(n))]
+    return place_street.broken_line(piece.get("pattern"), wide)
 
 
 def painted(top, piece) -> tuple:
@@ -273,7 +274,7 @@ def painted(top, piece) -> tuple:
 def street(pl, sc, source, amount: str, country: str = "", water=None) -> Done:
     """The things along the streets of ``pl``, ``amount`` = "FEW" / "USUAL" / "MANY". ``sc``: the plants as they stand."""
     done = Done()
-    top = _Top(pl.terrain)
+    top = getattr(pl.raw, "support", None) or _Top(pl.terrain)
     got = place_street.build(dataclasses.replace(pl, scatter=sc), source=source, country=country or "", amount=amount.capitalize(),
                              waters=water)
     for p in got["pieces"]:
@@ -281,7 +282,7 @@ def street(pl, sc, source, amount: str, country: str = "", water=None) -> Done:
         if kind in LATER:
             done.later[kind] += 1
             continue
-        foot = (x, y, float(top(p["road"], x, y)[0]))
+        foot = tuple(p["place"])
         if kind in ("car", "van"):
             at, up = _wheels(top, p)
             done.add(kind, Thing(p["id"], ("car", p["model"]), at, p["turn"], up, colour=tuple(p["colour"])))

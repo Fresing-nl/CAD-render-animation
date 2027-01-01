@@ -1778,6 +1778,44 @@ def motion_track_stones(ctx):
     return f"leans up to {got['leans']:.1f}°, rises {got['rises'] * 100:.0f} cm, at most {got['turns']:.1f}° in three pictures"
 
 
+@line("motion.track_tension", "A hydraulic track tensioner", "0.2.753",
+      what="The invented carrier whose front wheels sit on a fork, a rod and a cylinder of its model: it drives over a stone under its "
+           "left track – the front wheel gives way with its fork and rod, comes back, and the barrel stays – and Stop puts it back",
+      order=717)
+def motion_track_tension(ctx):
+    import bpy
+
+    from ...blender import animation, cameras, render, track_chain, track_ride, track_tension
+    scene = ctx.fresh(os.path.join(DATA, track_tension.MODEL))
+    s = scene.fresing
+    rig, _item, a, _b = track_tension.set_up(scene)
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the drive with the tensioners", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = track_tension.check(scene, rig)
+    _check(0.015 < got["in"] <= track_tension.STROKE, f"the wheel gives way {got['in'] * 1000:.0f} mm")
+    _check(got["end"] < 1e-3, f"at the end it still stands {got['end'] * 1000:.0f} mm in")
+    _check(got["apart"] < 1e-3 and got["barrel"] < 1e-3, "wheel, fork and rod do not slide together, or the barrel moves")
+    far = scene.frame_start + int(got["slide"].argmax())
+    t0 = time.time()
+    for f in range(far - 25, far + 25):
+        scene.frame_set(f)
+    ctx.metric("one picture while playing", (time.time() - t0) / 50 * 1000.0, "ms")
+    scene.frame_set(far)
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Machine view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "test_track_tension.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "track_tension", "The front wheel furthest in over a stone (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    _check(not [o for o in bpy.data.objects if track_chain.GIVES in o or track_chain.SLID in o or o.delta_location.length > 0.0],
+           "Stop leaves a wheel in, or the tracks' tables behind")
+    return f"the wheel gives way up to {got['in'] * 1000:.0f} mm, at most {got['jump'] * 1000:.1f} mm in one picture"
+
+
 @line("motion.transporters", "A modular transporter takes a section round a corner, level", "0.2.703",
       what="A transporter of two trains of 8 lines drives under a steel section, lifts it off its stands, takes it round a corner and sets it "
            "down; every wheel pair rolls without sliding, the section stays level, a wheel stands where the sums say, and Stop puts "
@@ -2026,6 +2064,47 @@ def motion_vehicle_presets(ctx):
     render.render_still(scene, s, "draft", filepath=path)
     ctx.picture(path, "crane road", "The all-terrain crane ready for the road, its wheels crabbing (processor, draft)")
     return "; ".join(notes)
+
+
+@line("motion.crane_arrival", "A crane drives onto site and sets itself up", "0.2.753",
+      what="Task 0847f: Drives in and sets up… for the 50 t all-terrain crane, with a hut on its left: it comes from the right, all steps are "
+           "ordinary ones; built, it ends where it stood, then its legs, jacks and boom come in turn; the time to make and to build it",
+      order=718)
+def motion_crane_arrival(ctx):
+    import bpy
+
+    from ...blender import animation, cameras, crane_arrival, lifting, render, workspaces
+    from ...blender.tour_sets import crane_arrival as tour_arrival
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    s = scene.fresing
+    crane = lifting.place(bpy.context, os.path.join(DATA, "lifting", tour_arrival.CRANE))
+    bpy.ops.mesh.primitive_cube_add(size=6.0, location=(-22.0, 22.0, 3.0))
+    bpy.context.object["fr_prop"] = "box"
+    bpy.context.view_layer.update()
+    t0 = time.time()
+    _check(bpy.ops.fresing.crane_arrive(side="AUTO", far=15.0, how="Working") == {"FINISHED"}, "Drives in and sets up did not run")
+    ctx.metric("make the arrival", time.time() - t0, "s")
+    crane = lifting.crane_named(scene, tour_arrival.CRANE)
+    a = crane_arrival.find(scene, crane)
+    _check(a is not None, "there is no animation")
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the arrival", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour_arrival.check_arrival(scene)
+    scene.frame_set(1)
+    side = "right" if crane.root.matrix_world.translation.y < 0 else "left"
+    _check(side == "right", "it comes from the left, through the hut")
+    scene.frame_set(scene.frame_end)
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Arrival view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "crane_arrival.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "crane arrival", "The all-terrain crane at the end of its arrival: on its legs, the boom up (processor, draft)")
+    return f"from the {side}; {note}"
 
 
 @line("motion.made_chains", "Made tracks and digging chains, a boom that gets longer", "0.2.675",
@@ -3259,6 +3338,59 @@ def proposals(ctx):
         _check("part of cylinder" in out.get("refused", ""), f"the cylinder moves its barrel, but the answer is {out}")
         bpy.ops.wm.read_homefile(use_empty=True)           # nothing of the folder stays open
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
+
+
+@line("motion.vehicle_road", "Vehicles on the terrain: along a road over a speed bump, over potholes, through ruts and a ford", "0.2.753",
+      what="The test site: a street with a speed bump and potholes, a gravel yard full of potholes, a muddy track with ruts through "
+           "water. The test car takes the street – in its lane, left at the crossing – and the yard, the test truck the track. Rays "
+           "from above measure every wheel against the ground as it is drawn; the street is moved and the path must follow; "
+           "rendered small (processor, draft): judge the wheels in the potholes", order=717)
+def motion_vehicle_road(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, build, drive, drive_road, maker_roads, render
+    from ...blender.tour_sets import vehicle_road as T
+    from ...blender.tour_sets.vehicle_ride import side_camera
+    notes = []
+    for key, stands in (("car", (30.0, 10.0)), ("truck", (-44.0, 34.0))):
+        scene = ctx.fresh(os.path.join(DATA, f"test_{key}.step"))
+        s = scene.fresing
+        t0 = time.time()
+        T.site(scene)
+        if key == "car":
+            ctx.metric("vehicle site: ground, roads, yard, ford, marks", time.time() - t0, "s")
+        t = drive_road.terrain(scene)
+        root = build.model_roots(scene)[0]
+        root.location = (*stands, float(t.height(*(np.array([v]) for v in stands))[0]) + 0.1)
+        bpy.context.view_layer.update()
+        made = T.set_up(scene, *((root, None) if key == "car" else (None, root)))
+        for name, a in made.items():
+            t0 = time.time()
+            info = animation.bake(scene, a)
+            said = [w for w in info["warnings"] if "bends slow it" not in w]
+            ctx.metric(f"vehicle on the {name}: Build", time.time() - t0, "s")
+            _check(not said, "Build says: " + "; ".join(said[:2]))
+            if name == "track":
+                _check(any("goes through water up to" in w for w in info["notes"]), "Build does not say how deep the water is")
+                notes.append(T.check_ford(scene))
+            notes.append(f"{name}: " + T.check(scene, f"Test {key}", 0.02))
+            if name == "yard":
+                scene.frame_set(75)
+                side_camera(_Scene(scene), "PC check yard", *T.VIEWS["yard"], 30.0)
+                _small_output(s)
+                s.use_gpu = False
+                path = os.path.join(ctx.work, "vehicle_road.png")
+                render.render_still(scene, s, "draft", filepath=path)
+                ctx.picture(path, "vehicle_road", "The test car on a yard with potholes (processor, draft)")
+            animation.clear_keys(scene)
+        if key == "car":
+            item = drive.items(scene)[0]
+            a = np.array(drive.read(item).pieces[0].points[0], float)
+            maker_roads.drag_point(scene, maker_roads.roads(scene)[0].id, 0, (-58.0, -26.0))
+            b = np.array(drive.read(item).pieces[0].points[0], float)
+            _check(b[1] - a[1] > 1.0, "the path did not move along with the road")
+            notes.append(f"the road moved, the path went {b[1] - a[1]:.1f} m along")
 
 
 @line("motion.vehicle_drive", "A car drives a figure of eight: its wheels steer and roll without slipping", "0.2.682",

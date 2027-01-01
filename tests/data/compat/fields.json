@@ -9256,6 +9256,65 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.marks_amount": {
+   "default": 0.4,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.marks_gauge": {
+   "default": 1.8,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.marks_hole_depth": {
+   "default": 0.08,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.marks_reach": {
+   "default": 1.5,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.marks_rut_depth": {
+   "default": 0.1,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.marks_size": {
+   "default": 0.6,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.marks_tool": {
+   "default": "RUTS",
+   "file": "blender/ground_marks.py",
+   "items": {
+    "FILL": 2,
+    "HOLES": 0,
+    "RUTS": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.marks_two": {
+   "default": true,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.marks_width": {
+   "default": 0.35,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRMaker.mezz_add_room": {
    "default": null,
    "file": "blender/props.py",
@@ -17132,6 +17191,24 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRTrackSet.tens": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRTrackSet.tens_push": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrackSet.tens_stroke": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRTrackSet.tilt": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -21239,6 +21316,7 @@
   },
   "fr_fine": {
    "files": [
+    "blender/ground_pieces.py",
     "blender/shore.py",
     "blender/surroundings.py"
    ],
@@ -21822,6 +21900,20 @@
    ],
    "kind": "derived"
   },
+  "fr_ground_fine": {
+   "files": [
+    "blender/ground_drag.py",
+    "blender/ops_drive_road.py",
+    "blender/vehicle_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_fine_key": {
+   "files": [
+    "blender/vehicle_terrain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_hits": {
    "files": [
     "blender/paths_ground.py"
@@ -21850,6 +21942,12 @@
   "fr_ground_near": {
    "files": [
     "blender/ground_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_none": {
+   "files": [
+    "blender/vehicle_terrain.py"
    ],
    "kind": "derived"
   },
@@ -22051,6 +22149,18 @@
    "files": [
     "blender/people.py",
     "blender/tc_person.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_hook_tie": {
+   "files": [
+    "blender/hook_tie.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_hook_tie_mm": {
+   "files": [
+    "blender/hook_tie.py"
    ],
    "kind": "derived"
   },
@@ -24113,7 +24223,8 @@
     "blender/lifting_deck.py",
     "blender/props.py",
     "blender/surroundings.py",
-    "blender/ui_floaters.py"
+    "blender/ui_floaters.py",
+    "pccheck/lines/motion.py"
    ],
    "kind": "derived"
   },
@@ -24774,6 +24885,12 @@
    "kind": "derived"
   },
   "fr_road_cycle": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_deep": {
    "files": [
     "blender/maker_roads.py"
    ],
@@ -25815,6 +25932,12 @@
    ],
    "kind": "name"
   },
+  "fr_square": {
+   "files": [
+    "blender/vehicle_terrain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_src_": {
    "files": [
     "blender/weld_looks.py"
@@ -25860,6 +25983,12 @@
    "kind": "derived"
   },
   "fr_static_shape": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_static_slides": {
    "files": [
     "blender/chain_make.py"
    ],
@@ -26306,6 +26435,12 @@
    ],
    "kind": "derived"
   },
+  "fr_track_slide": {
+   "files": [
+    "blender/track_chain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_trail": {
    "files": [
     "blender/trails.py",
@@ -26409,6 +26544,12 @@
     "blender/track_ride.py"
    ],
    "kind": "choice"
+  },
+  "fr_tset_slid": {
+   "files": [
+    "blender/track_chain.py"
+   ],
+   "kind": "derived"
   },
   "fr_tt": {
    "files": [

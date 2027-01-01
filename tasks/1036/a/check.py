@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
 import fresing_render
-from fresing_render.blender import animation, drive_view as V, ops_rail_drive as O, rail_drive as T, rail_points, rails
+from fresing_render.blender import animation, drive_view as V, ops_rail_drive as O, queue, rail_drive as T, rail_points, rails
 from fresing_render.core import rail_make as M, rail_net as N
 from fresing_render.core.vehicles import consist
 from test_rail_drive_app import off_rails, world
@@ -96,10 +96,10 @@ def check(country, loco):
     res = animation.bake(sc, a)
     assert not res.get("warnings") and not ride.notes
     fps = animation.fps_of(a)
-    from fresing_render.blender import queue
     first, last = queue.job_piece({}, res["frames"])
     print("Server frames", first, last, "train samples", T.STATS["frames"])
-    assert first == 1 and last == sc.frame_end == T.STATS["frames"]
+    expected = max(T.STATS["frames"], 1 + round((ride.seconds + a.tail) * fps))
+    assert first == 1 and last == sc.frame_end == expected
     frames = np.unique(np.linspace(1, int(ride.seconds * fps), 41).astype(int))
     side, over, turn = off_rails(sc, it, ride, map(int, frames))
     print("wheel sideways, height (m) and roll error (rad)", side, over, turn)
