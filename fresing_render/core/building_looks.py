@@ -55,6 +55,7 @@ PAINT = {"white": "#e9e8e2", "cream": "#ddd3b7", "green": "#234435", "blue": "#2
          "grey": "#5a6063", "black": "#222427", "brown": "#50362a"}
 WOOD = {"natural": "#a37b4f", "brown": "#5b4030", "black": "#26221f", "red": "#7a2c20", "white": "#dedbd2",
         "grey": "#8b8880", "yellow": "#c99a48"}
+BRASS = "#a1834a"  # Old door furniture in building_pieces.doors uses this tint in the steel slot.
 METAL = {"zinc": "#8b9194", "anthracite": "#3a3f43", "copper": "#6f9a88", "aluminium": "#a8abad", "brown": "#4a3c33"}
 BRICK_TONES = {"red": "#8c4c39", "orange": "#a65f3f", "brown": "#5c3e34", "yellow": "#b89a68", "grey": "#85817a",
                "dark": "#403835"}
@@ -285,12 +286,13 @@ def lit(hour: float, sun_el: float) -> tuple:
 # Only these need another material when the drawing asks for close-up (1018n).
 CLOSE_RECIPES = frozenset({"brick", "render", "limewash", "ashlar", "rubble", "cast", "painted_wood",
                            "board_leaf", "louvre", "door_panel", "wood_piece", "metal", "sheet_seam", "alu", "steel",
-                           "boards", "canvas", "glass_room", "glass_frosted", "glass_dark"})
+                           "boards", "canvas", "clear", "plastic", "glass_room", "glass_frosted", "glass_dark"})
 
 # Distances in metres on the real faces, written only on a close copy.
 MEMBER = "fr_close_member"     # face: local position of a rail or slat inside a shared piece
 LOCAL = "fr_close_local"       # corner: x and y along the two sides, height on uprights, 1 elsewhere
 SECTION = "fr_close_section"   # face: lengths of the sides, 1 for the end of a member
+CLEAR = Look("clear", "Clear pane", ("panel",), "clear", porous=0.)
 CANVAS = Look("canvas", "Canvas", ("cloth",), "canvas",
               {"red": "#a63a30", "green": "#2f5a4a", "blue": "#35506e", "cream": "#e2d8c2",
                "yellow": "#c99a48", "white": "#e8e6e0"}, {"warp": 0.0011, "weft": 0.00094}, 0.6)
@@ -304,3 +306,30 @@ def canvas(choice: str) -> Resolved:
     colour = colour or colour_of("cream", CANVAS)
     key = ("striped" if stripe else "plain") + ":" + "".join(f"{round(x * 255):02x}" for x in colour)
     return Resolved(CANVAS, colour, key)
+
+
+# Ways to finish a wall. The key of a saved look and the stone cutter's
+# course heights stay as they were. Only the nearest copy consults this table.
+# Different steps decorrelate finishes without using colour, care or distance.
+FINISHES = {
+    "brick": ("flush", 1), "brick_english": ("flush", 1), "brick_flemish": ("flush", 1),
+    "render_smooth": ("combed", 3), "render_rough": ("dash", 6),
+    "limewash": ("laps", 9), "concrete": ("formwork", 11),
+    "sill_stone": ("tooled", 19), "stone_ashlar": ("tooled", 19), "stone_rubble": ("tooled", 19),
+}
+
+
+def finish(lid: str, house: float) -> str:
+    """The same treatment around a corner and across differently toned blocks."""
+    if lid not in FINISHES or not house:
+        return ""
+    name, step = FINISHES[lid]
+    roll = (house * step) % 1
+    if roll < .5:
+        return name
+    if roll < .8:
+        if name == "flush":
+            return "struck"
+        if name == "combed":
+            return "trowelled"
+    return ""
