@@ -566,7 +566,8 @@ def test_kept(side: float = 300.0) -> place_store.Kept:
 
 
 def set_up_test(scene, side: float = 300.0, far: bool = False, *, approved=None) -> dict:
-    """The village made as the page makes it (``far``: with an invented far land), the machine put on its meadow. The job's result."""
+    """Make the test village and put the machine on its meadow, optionally with invented far land.
+    A check that replaces its own edits passes the exact stamp it approved, just like the page."""
     k = test_kept(side)
     set_at(scene, *TEST_AT)
     set_square(scene, k.square)
