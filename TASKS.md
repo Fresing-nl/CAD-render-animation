@@ -957,7 +957,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1041b | **His yes, joined: rescue trucks, insides of bodies, railways** (1037d, 1037e, 0905f, 0904i, 0904f2, 0905h) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
 | 1041c | **His yes, joined: older ones** (0885a, 0887b2, 0908b, 0639d, 0927, 0894g, 0897b with the hook’s rope reeled, 0889d) | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041d | **One truck: 1017q, o, n1, n2 joined, and the suspension that clashes** (1019a; his word 1 Jan) – film and pictures | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
-| 1041e | **Speed, review and AI on the place, joined** (1040a, b, c, 1006f, 1021b, c) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041f | **The world goes in** (1035z with 1020e, h, i, 1035a – l; rivers, ways and the moor brook off as standard) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041g | **More to put under a load: timber, notched beams, saddles, rubber mats** (his words on 0889d) – pictures for his OK | second AI | GPT-6.3 Astra · Medium | running (second AI) – `task/1041g-supports` | tasks/1041-his-yes-of-1-january.md |
 | 1037i2 | **Wear and rust one believes, twelve kinds on eight parts** (1037i, round 2) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
@@ -1061,6 +1060,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1041e | **Speed, review and AI on the place, joined** · tasks/1041/e/REPORT.md | train |
 | 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK · tasks/1040-his-priorities-of-1-january.md | train |
 | 1021b | **Improve a made place in Blender** – linked tools, private views, Review cards on the map and undo by run · tasks/1039-new-year-next.md | train |
 | 1040b | **The change list** – Review by run or thing, try a previous value, take changes back and put them back. tasks/1040-his-priorities-of-1-january.md | train |
