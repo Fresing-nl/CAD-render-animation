@@ -1,5 +1,8 @@
 # 1042h – Inside a bus
 
+**1 Jan, 23:16 UTC** • [Photo and drawing references](REF.md) and [30 independent findings](REVIEW.md). The old city bus is below. Next are seat mounts, headroom and the passengers.
+![Aisle before the new work](city-before.jpg)
+
 **1 Jan, 23:15 UTC** • Joined the older interior to the current body. Found too little room above the coach window seats and missing seat supports.
 Next I’ll check the two against real photos and fix how passengers fit.
 
