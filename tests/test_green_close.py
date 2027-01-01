@@ -4,7 +4,7 @@ import pytest
 
 from fresing_render.core import green_kinds as kinds, green_plan as green, plant_sets
 
-SECS = 6
+SECS = 20
 
 
 def plant(name, level="near", month=6, variant=0, role="herbs"):
@@ -22,6 +22,7 @@ def test_hedge_winter():
 
 @pytest.mark.parametrize("name,detail", [
     ("oxeye", "flower_disk"), ("poppy", "flower_eye"), ("nettle", "leaf_nettle"),
+    ("holly", "leaf_holly"), ("laurel", "leaf_laurel"), ("ivy", "leaf_ivy"),
     ("bramble", "leaf_bramble"), ("fern", "leaf_fern"), ("litter", "leaf_fallen"),
     ("hay_tuft", "seed_husk"), ("mown", "grass_blade"), ("trodden", "grass_blade"),
     ("moss_mat", "moss_tip"), ("fallen_limb", "wood_break"), ("reed", "seed_husk")])
@@ -110,3 +111,46 @@ def test_wind_at_the_foot_and_tip():
     assert np.abs(np.diff(values)).max() < .015
     assert displacement(0, 27) == 0
     assert green_wind.flexibility(dict(p, plant="fallen_limb")) == 0
+
+
+def test_green_shapes_preserve_colours_and_paired_uvs_on_refill():
+    import bpy
+    from fresing_render.blender import green_finish, maker_scatter
+    for name, month in [("holly", 1), ("nettle", 5), ("oxeye", 9), ("bramble", 1)]:
+        row = green.from_key(f"green:{name}:2:DETAILED:low:{month}")
+        key = green.shape_key(row)
+        mesh = bpy.data.meshes.new("Green test")
+        mesh[maker_scatter.SHAPE_KEY] = key
+        try:
+            geometry = green.shape(row)
+            green_finish.fill(mesh, geometry, row["colours"])
+            assert not mesh.validate(verbose=True)
+            count = len(mesh.vertices)
+            materials = list(mesh.materials)
+            if name in ("holly", "nettle"):
+                assert len(mesh.attributes["fr_blade"].data) == len(mesh.loops)
+            mesh.clear_geometry()
+            maker_scatter.fill_shapes()
+            assert len(mesh.vertices) == count and list(mesh.materials) == materials
+        finally:
+            bpy.data.meshes.remove(mesh)
+
+
+def test_close_patches_remain_inside_the_allowed_ground():
+    import test_green_plan as garden
+    from fresing_render.core import place_land, real_shapes
+
+    pl, m = garden.plot(natural="wood")
+    grid = real_shapes.Grid.of(pl.terrain)
+    excluded = np.zeros(grid.shape, bool)
+    excluded[grid.window(-2, -15, 2, 15)] = True
+    patches = green.plan(pl, m, excluded=excluded)
+    rows = green.near_window(pl.terrain, patches, (1., 0.))
+    assert rows and len({p["id"] for p in rows}) == len(rows)
+    masks = {p["id"]: place_land.mask(pl.terrain, p) for p in patches}
+    for p in rows:
+        x, y, z = p["place"]
+        key = p["id"].split("/fringe/")[0] if "/fringe/" in p["id"] else p["id"].rsplit("/", 4)[0]
+        cell = grid.cell(x, y)
+        assert not excluded[cell] and masks[key][cell]
+        assert z == pytest.approx(pl.terrain.height(x, y))

@@ -1,5 +1,9 @@
 # 1043e · Green, close by
 
+**23:24 UTC** · After the second review, brambles peak at 92,100 triangles in fruit. All 22 close checks passed. Next are the final renders and cost figures.
+![Earlier flowers](../../1043_page/e/old-meadow.jpg)
+![Meadow](../../1043_page/e/meadow.jpg)
+
 **23:20 UTC** · The same wood floor under grey skies, before and after the first picture review. The 30 green tests passed. Next are the edge views and second comparison.
 ![Old floor](../../1043_page/e/old-floor.jpg)
 ![New floor](../../1043_page/e/floor.jpg)

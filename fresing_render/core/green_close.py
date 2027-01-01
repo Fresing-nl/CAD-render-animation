@@ -35,7 +35,7 @@ def _leaves(b, rng, origins, dirs, length, width, mat, rows, stalk=.18, kind="",
         C._stalks(b, p, end, .00086, "bark_green", shade)
         p = end
     C.blades(b, p, way, normal, length, width, mat, shade, rng, rows,
-             sickle=.13, curl=curl, fold=.26, wave=.031)
+             sickle=.13, curl=curl, fold=.47 if kind == "nettle" else .26, wave=.043)
     # Both sides of the rib share a centreline. Shape just the outer margins.
     if kind in ("holly", "ivy", "nettle", "bramble"):
         v = b.v[-1].reshape(n, rows+1, 4, 3)
@@ -91,7 +91,7 @@ def _herb(b, rng, name, fine, bloom):
             d = _ray(np.repeat(angle, 2)+np.tile([0, np.pi], len(angle)))
             d[:, 2] = np.repeat(.1+.44*t[nodes], 2)
             _leaves(b, rng, at, d, np.repeat(.142-.105*t[nodes]**3, 2), .58, "leaf_nettle",
-                    18 if fine else 5, .29, name, .65)
+                    24 if fine else 7, .29, name, .81)
             if bloom:
                 for k in (8, 9, 10):
                     q = np.linspace(0, 1, 10)[:, None]
@@ -173,9 +173,9 @@ def _grass(b, rng, name, fine):
             q = np.linspace(0, 1, count)[:, None]
             ear = path[-1]+(.17 if reed else .078)*stature*(q*UP+q*q*bow*2*d[i])
             P.tube(b, ear, np.full(count, .0007), "bark_green", 3)
-            w = (.001+.0021*np.sin(q[:, 0]*3.1))*rng.uniform(.72, 1.2, count)
-            mat = "seed_husk" if rng.random() < .68 or name == "straw_tuft" else "grass_blade"
-            _fruit(b, ear+_ray(np.arange(count)*2.4)*w[:, None]*.74, w, w*1.95, mat, rng)
+            w = (.0008+.0016*np.sin(q[:, 0]*3.1))*rng.uniform(.68, 1.2, count)
+            mat = "seed_husk" if i == 0 or rng.random() < .75 or name == "straw_tuft" else "grass_blade"
+            _fruit(b, ear+_ray(np.arange(count)*2.4)*w[:, None]*.74, w, w*2.7, mat, rng)
 
 
 def _floor(b, rng, name, fine):
@@ -183,8 +183,8 @@ def _floor(b, rng, name, fine):
         n = 75 if fine else 24
         a = rng.uniform(0, 6.28, n)
         p = _ray(a)*np.sqrt(rng.random((n, 1)))*.41
-        p[:, 2] = rng.uniform(.002, .017, n)
-        _leaves(b, rng, p, _ray(a*7)+.09*UP, .094, .59, "leaf_fallen", 7 if fine else 3, 0, curl=-.19)
+        p[:, 2] = rng.uniform(.001, .014, n)
+        _leaves(b, rng, p, _ray(a*7)+.09*UP, .086, .62, "leaf_fallen", 11 if fine else 5, 0, curl=-.31)
         return
     if name == "fallen_limb":
         t = np.linspace(-1, 1, 17)
@@ -208,7 +208,9 @@ def _floor(b, rng, name, fine):
             joint = .5*(end+q)+[.021, -.02, .014]
             P.tube(b, [q, joint, end], [.034, .018, .008], "bark", 8)
             P.tube(b, [joint, joint+[.12, lateral*.2, .04]], [.013, .002], "bark", 5)
-            _fruit(b, end, .008, .005, "wood_break", rng)
+            for angle in (0., 2.1, 4.2):
+                start = end+.003*_ray(angle)
+                P.tube(b, [start, start+rng.uniform(.09, .25)*(end-joint)], [.0045, .001], "wood_break", 4)
         return
     n = 73 if fine else 24
     p = _ray(rng.uniform(0, 6.28, n))*np.sqrt(rng.random((n, 1)))*.24
@@ -249,10 +251,12 @@ def _spray(b, rng, name, month, fine):
             phi = a+k*2.4
             axis = _ray(phi)+UP*rng.uniform(.28, 1.15)
             end = path[k]+axis*radius*rng.uniform(.21, .53)
-            P.tube(b, [path[k], end], [h*.004, .0013], bark, 4)
-            for q in np.linspace(.09, 1., 9 if fine else 5):
-                angle = phi+q*19
-                base = path[k]+q*(end-path[k])
+            q = np.linspace(0, 1, 8 if fine else 6)
+            bow = (UP*.13+_ray(phi+1.57)*.048)*radius
+            twig = path[k]+q[:, None]*(end-path[k])-(q*(1-q))[:, None]*bow
+            P.tube(b, twig, .0008+h*.003*(1-q)**1.4, bark, 4)
+            for base, s in zip(twig[1:], q[1:]):
+                angle = phi+s*19
                 at.append(base)
                 angles.append(angle)
                 if name == "bramble" and fine:
@@ -260,7 +264,7 @@ def _spray(b, rng, name, month, fine):
                     at.extend([base, base])
                     angles.extend([angle-1., angle+1.])
             if rng.random() < (.84 if name == "heather" else .4):
-                fruit.append(end)
+                fruit.append(twig[-3] if name == "holly" else end)
     d = _ray(np.array(angles))
     d[:, 2] = rng.uniform(.05, .79, len(at))
     rows = (10 if name not in ("heather", "box_hedge") else 4) if fine else 3
@@ -269,7 +273,7 @@ def _spray(b, rng, name, month, fine):
         if name == "bramble" and 7 <= month <= 10:
             _fruit(b, tip+rng.normal(0, .004, (18, 3)), .004, .004, "fruit_bramble", rng)
         if name == "holly" and month in (10, 11, 12, 1, 2):
-            _fruit(b, tip+_ray(np.arange(3)*2.1)*.005, .006, .006, "fruit_holly", rng, 1)
+            _fruit(b, tip+_ray(np.arange(4)*2.4)*.008, .007, .007, "fruit_holly", rng, 1)
         if name == "heather" and month in (7, 8, 9):
             q = np.arange(8)[:, None]
             shoot = tip+q*UP*.008

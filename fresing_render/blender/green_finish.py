@@ -27,10 +27,10 @@ def _finish(original, name, veins):
         x, y = t.n("ShaderNodeSeparateXYZ", {0: uv}).outputs[:2]
         x = t.math("ABSOLUTE", x)
         mid = t.math("LESS_THAN", x, .033)
-        w = t.math("SUBTRACT", y, t.math("MULTIPLY", x, .105))
-        ribs = t.math("LESS_THAN", t.math("FRACT", t.math("MULTIPLY", w, 7)), .046)
-        height = t.math("MAXIMUM", mid, t.math("MULTIPLY", ribs, .56))
-        colour = MS._mix_colour(t, t.math("MULTIPLY", height, .34), colour, (.31, .39, .096))
+        w = t.math("SUBTRACT", y, t.math("MULTIPLY", x, .134))
+        ribs = t.math("LESS_THAN", t.math("FRACT", t.math("MULTIPLY", w, 7)), .069)
+        height = t.math("MAXIMUM", mid, t.math("MULTIPLY", ribs, .75))
+        colour = MS._mix_colour(t, t.math("MULTIPLY", height, .52), colour, (.31, .39, .096))
         distance = .00026
     else:
         pos = t.n("ShaderNodeTexCoord").outputs["Object"]

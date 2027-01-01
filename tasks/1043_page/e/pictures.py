@@ -120,11 +120,59 @@ def bed(sc, name):
     snap(sc, name, at, target, lens)
 
 
+def edge_site(name):
+    m = sample.Map(37)
+    if name == "lawn":
+        m.area(m.box(1, 0, 38, 46), leisure="park", green_kind="pocket", direction="90")
+    else:
+        m.area([(1.45, -19), (22, -19), (22, 23), (2, 23), (2.9, 14), (1.3, 5)],
+               natural="wood", green_kind="beech")
+        m.area([(-22, -19), (1.45, -19), (1.3, 5), (2.9, 14), (2, 23), (-22, 23)],
+               landuse="meadow", green_kind="hay_meadow")
+        if name == "bank":
+            m.way([(-2.2, -20), (-1.6, 5), (-1.9, 20)], waterway="ditch", width=1.6)
+    return real_place.make(mapdata.read(json.dumps(m.data()).encode()), sample.LAT, sample.LON,
+                           60, step=.5, grass=False)
+
+
+def edges(name):
+    from fresing_render.core import green_edge, place_land
+    pl = edge_site(name)
+    plots = green_plan.plan(pl, pl.raw.map, region="temperate", country="NL")
+    for p in plots:
+        if p["kind"] != "scatter":
+            continue
+        lengths, turns = [], []
+        mask = place_land.mask(pl.terrain, p)
+        for strip in green_edge.strips(pl.terrain, mask, (0., 0.)):
+            delta = np.diff(strip, axis=0)
+            lengths.extend(np.linalg.norm(delta, axis=1))
+            turns.extend(abs(np.diff(np.unwrap(np.arctan2(delta[:, 1], delta[:, 0])))))
+        if lengths:
+            print("EDGE", name, p["recipe"], len(lengths), round(100*max(lengths), 2),
+                  round(180-np.degrees(max(turns)), 2), flush=True)
+
+
+def street(sc, name):
+    at = (0., 0., 1.62)
+    target = {"bank": (-1.66, 4., .49), "wood": (1.33, 5., .83), "lawn": (.62, 4., .38)}[name]
+    photo.camera(sc, at, target, 32)
+    make_place.make_now(sc, lambda: edge_site(name), place_store.Square.of(sample.LAT, sample.LON, 60))
+    photo.sky(sc, "morning" if name == "wood" else "noon")
+    sc.view_settings.exposure = .56
+    snap(sc, name, at, target, 32)
+    if name == "wood":
+        snap(sc, "thirty", (0, -23, 19.3), (0, 0, 0), 35)
+        snap(sc, "above", (0, -.01, 48.), (0, 0, 0), 48)
+
+
 def run(name):
     sc = photo.scene(640, 360, 4)
     sc.render.image_settings.file_format = "JPEG"
     sc.render.image_settings.quality = 91
-    if name != "square":
+    if name in ("wood", "lawn", "bank"):
+        street(sc, name)
+    elif name != "square":
         bed(sc, name)
     else:
         at, target = (0, 0, 1.65), (1, 7, .8)
