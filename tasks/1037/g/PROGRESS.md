@@ -10,6 +10,9 @@
 
 > "Looks decent, there should be more types like one without its leaves in winter, not nicely trimmed ones. Different heights and sizes, such as different plank sizes. And the different ones should be placed logically, like for different types of neighbourhood, country and such."
 
+1 Jan, 13:25 Amsterdam · The new close-up shows the dead section, wire and flowers. Repeated narrow gardens now vary by house number. The lead can review the [finished walk](README.md).
+![Dead wood beside flowering stems in July](gap-7.jpg)
+
 1 Jan, 13:23 Amsterdam · [Walk past the six homes](README.md) in both seasons. The hedge now reaches the grass and leaves room for the pavement. Checking narrow gardens and the wall sizes.
 ![The last two gardens in July](east-7.jpg)
 ![The same gardens in January](east-1.jpg)

@@ -55,4 +55,12 @@ Look through the mixed hedge in January. Some hornbeam leaves stay brown. The th
 
 Photographs by Naturenet, CC BY-SA 4.0, and Tom Hynes, CC BY-SA 3.0.
 
+## Close up · A gap in a country hedge
+
+This separate example shows **Gaps and dead wood** at 1.55 m. The shorter dead stems stay bare in July. The living hedge has grown past the last cut on either side.
+
+| July | January |
+| --- | --- |
+| ![Flowers and long shoots on the live hedge beside the gap](gap-7.jpg) | ![The same wire and dead wood between leafless stems](gap-1.jpg) |
+
 [Where the sizes and local examples come from](REF.md) · [Earlier views and what changed](PROGRESS.md)
