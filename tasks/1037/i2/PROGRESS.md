@@ -1,5 +1,9 @@
 # 1037i2 – Wear that one believes
 
+2 Jan 00:48 Amsterdam · The larger frame missed the time limit at 1.36×. Direct slopes and fewer edge rays brought it to 1.239×. Ten area checks passed, including surface normals. Next refresh the remaining views.
+
+![Relief at the flange](../../1037_page/i2/pipe-near.jpg)
+
 2 Jan 00:41 Amsterdam · New to old at 77% on the test crane. Neither part has texture coordinates. All 44 pictures fit phone and desktop screens. Next confirm timing and write the handover.
 
 ![STEP boom and pin at 1 m](../../1037_page/i2/cad.jpg) ![At 30 cm](../../1037_page/i2/cad-near.jpg)

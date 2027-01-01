@@ -136,10 +136,10 @@ def finish(b, w, base, p, up, face, rim, low, ground, big, inputs, lines):
     # Cylindrical coordinates keep circumferential scoring continuous across a full revolution.
     arc = vm("ADD", vm("SCALE", (1., 0., 0.), scale=vm("LENGTH", radial)),
              vm("SCALE", (0., 1., 0.), scale=vm("DOT_PRODUCT", axis, rel)))
-    mid = b.noise(p, 21., 1.)
+    mid = b.noise(p, 21., 0.)
     fine = b.noise(p, 127., 1.)
     grain = b.noise(p, 615., 0.)
-    grooves = b.mix("FLOAT", turned, lines(travel, 630., 12., 37., p), b.noise(arc, 660., 1.))
+    grooves = b.mix("FLOAT", turned, lines(travel, 630., 12., 37., p, 1.), b.noise(arc, 660., 1.))
     upward = soft(face, -.25, .92)
     vertical = soft(m("ABSOLUTE", face), .8, .28)
     rusts = inputs["Rusts"]
@@ -171,24 +171,29 @@ def finish(b, w, base, p, up, face, rim, low, ground, big, inputs, lines):
     ochre = tint(soft(fine, .29, .7), (.21, .085, .034), (.67, .29, .095))
     bloom = mul(w["oxide"], rusts, soft(add(worn, mul(.15, damage)), .535, .578))
     lay(bloom, ochre, .14, .74)
-    dome = soft(add(fine, mul(grain, .24)), .68, .80)
+    # The nearest irregular centre defines a small cap. Its slope below
+    # supplies both a raised blister and, with the opposite sign, a pit.
+    cells = b.node("ShaderNodeTexVoronoi", Vector=p, Scale=195., Detail=0.)
+    dist = cells.outputs["Distance"]
+    dome = mul(soft(dist, .56, .13), soft(fine, .40, .59))
     lifted = mul(w["blisters"], painted, soft(worn, .55, .59), dome)
     lay(mul(lifted, .72), ochre, .01, .81)
     scale = mul(w["pits"], rusts, soft(add(worn, mul(.16, grain)), .624, .651))
-    hole = soft(add(grain, mul(fine, .32)), .72, .81)
+    hole = mul(soft(dist, .42, .24), soft(grain, .32, .56))
     crust = tint(soft(add(fine, mul(grain, .52)), .59, .92), (.12, .065, .049), (.55, .235, .084))
     lay(scale, b.mix("RGBA", hole, crust, lin((.085, .05, .035))), 0., .94)
 
     # Stains start at a real head or seam and thin as they run down the face.
-    streaks = lines(up, 235., 3., 7., p)
+    streaks = lines(up, 235., 3., 7., p, 1.)
     run = 0.
+    scatter = mul(.013, mid)
     for j in range(FIXINGS):
         head = attr("head" + str(j))
         delta = vm("SUBTRACT", head, here)
         down = vm("DOT_PRODUCT", delta, up)
         across = vm("LENGTH", vm("CROSS_PRODUCT", delta, up))
         run = peak(run, mul(head.node.outputs["Alpha"], soft(down, -.002, .005), soft(down, .23, .008),
-                           soft(add(across, mul(.013, mid)), .026, .012)))
+                           soft(add(across, scatter), .026, .012)))
     trail = mul(w["drips"], rusts, vertical, run, soft(streaks, .29, .56))
     lay(trail, tint(fine, (.34, .11, .03), (.68, .31, .073)), 0., .71)
     salt = mul(w["saltline"], soft(add(fine, mul(mid, .48)), .61, .82))
@@ -212,21 +217,25 @@ def finish(b, w, base, p, up, face, rim, low, ground, big, inputs, lines):
     lay(nick, lin((.69, .68, .64)), .85, .38)
     lay(rub, tint(grain, (.49, .49, .47), (.76, .77, .74)), .96, .24)
 
-    # Bump height is evaluated three times in Cycles. Keep the bevel rays and the
-    # search under bolts off that path. Height is in mm, including a recessed paint step.
-    island = soft(add(fine, mul(grain, .24)), .58, .72)
-    height = add(mul(-.21, soft(fine, .42, .53), w["chips"], painted),
-                 mul(-.05, w["scores"], metal, hole), mul(.55, w["blisters"], painted, dome),
-                 mul(w["pits"], rusts, island, add(mul(.82, grain), mul(-1.35, hole))),
-                 mul(.37, w["saltline"], grain), mul(.48, w["slime"], fine), mul(1.7, w["earth"], fine), mul(.08, w["oxide"], rusts, grain))
-    relief = peak(peak(peak(damage, scale), peak(lifted, bloom)), peak(peak(salt, weed), mud))
-    bump = b.node("ShaderNodeBump", Distance=.001)
-    b.put(bump.inputs["Strength"], relief)
-    b.put(bump.inputs["Height"], height)
-    b.put(bump.inputs["Normal"], normal)
+    # Analytic slope of h * (1 - d²/r²)² inside a 3.5 mm radius.
+    # Work in the tangent plane of the existing surface so a concave pit
+    # cannot flip its normal. No repeated samples of the complete mask.
+    radius = .0035
+    delta = vm("SUBTRACT", p, cells.outputs["Position"])
+    direction = b.node("ShaderNodeVectorTransform", Vector=delta)
+    direction.vector_type = "VECTOR"
+    direction.convert_from, direction.convert_to = "OBJECT", "WORLD"
+    v = direction.outputs[0]
+    tangent = vm("SUBTRACT", v, vm("SCALE", normal, scale=vm("DOT_PRODUCT", v, normal)))
+    falloff = m("MAXIMUM", 0., inv(mul(dist, dist, 1. / (195. * radius) ** 2)))
+    depth = add(mul(-.21, cut), mul(-.05, score), mul(.55, lifted),
+                mul(scale, add(.52, mul(-1.35, hole))), mul(.37, salt),
+                mul(.48, weed), mul(1.7, mud), mul(.08, bloom))
+    slope = mul(4. * .001 / radius ** 2, depth, falloff)
+    bumped = vm("NORMALIZE", vm("ADD", normal, vm("SCALE", tangent, scale=slope)))
     pick = b.node("ShaderNodeMix")
     pick.data_type = "VECTOR"
-    b.put(pick.inputs[0], m("GREATER_THAN", relief, 0.))
+    b.put(pick.inputs[0], m("GREATER_THAN", m("ABSOLUTE", slope), 0.))
     b.put(pick.inputs[4], normal)
-    b.put(pick.inputs[5], bump.outputs["Normal"])
+    b.put(pick.inputs[5], bumped)
     return col, met, rough, pick.outputs[1], coat

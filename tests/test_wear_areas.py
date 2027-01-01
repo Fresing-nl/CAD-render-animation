@@ -1,6 +1,6 @@
 """Wear belongs to a place on the machine, including after it comes back out of the sea."""
 
-SECS = 101      # until a run has recorded it (task 1022)
+SECS = 65      # until a run has recorded it (task 1022)
 
 import numpy as np
 import pytest
@@ -361,5 +361,19 @@ def test_more_changes_only_the_chosen_patch(app, tmp_path):
             assert np.array_equal(clean, worn)
     s.wear_area_age = 100.
     assert "finish" not in areas.active(root)
+    # Compare surface normals independently of the colour, lighting and the coat.
+    ob.data.materials[0] = paint
+    s.wear_area_age = 0.
+    s.wear_area_pits = 100.
+    nt = paint.node_tree
+    output = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    b = materials._Nodes(nt)
+    b.put(output.inputs[0], b.vmath("ADD", nt.nodes[condition.NODE].outputs["Normal"], (.5, .5, .5)))
+    condition.show(sc, False)
+    original = shot(tmp_path, "original_normal").reshape(120, 160, 3)
+    condition.show(sc, True)
+    pitted = shot(tmp_path, "pitted_normal").reshape(120, 160, 3)
+    assert np.array_equal(original[65:], pitted[65:])
+    assert np.count_nonzero(np.abs(pitted[:55] - original[:55]) > .01) > 50
     assert bpy.ops.fresing.wear_area(action="REMOVE") == {"FINISHED"}
     assert not any(k.startswith(WA.PREFIX) for k in ob.keys())

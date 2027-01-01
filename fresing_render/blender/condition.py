@@ -233,16 +233,16 @@ def _build(ng, areas_only=False) -> None:
     p = b.vmath("ADD", b.vmath("SCALE", here, scale=m("POWER", m("MAXIMUM", size, 1.0), 0.5)),
                 b.vmath("SCALE", (17.0, 31.0, 23.0), scale=info.outputs["Random"]))
     p = b.vmath("ADD", b.vmath("SCALE", p, scale=less(roped)), b.vmath("SCALE", rope_at.outputs["Vector"], scale=roped))
-    big, mid, fine = b.noise(p, 2.2, 3.0), b.noise(p, 14.0, 5.0), b.noise(p, 90.0, 4.0)
+    big, mid, fine = b.noise(surface if areas_only else p, 2.2, 1. if areas_only else 3.), b.noise(p, 14.0, 5.0), b.noise(p, 90.0, 4.0)
     face = b.vmath("DOT_PRODUCT", b.coord("Normal"), up)              # the face against the machine's up, as drawn
     height = m("ADD", b.vmath("DOT_PRODUCT", here, up), floor)
     ground = times(height, size)
 
-    def lines(axis, across, length, seed, p=p):
+    def lines(axis, across, length, seed, p=p, detail=3.):
         """A noise drawn out along ``axis``: ``across`` / ``length`` features per metre."""
         q = b.vmath("ADD", b.vmath("SCALE", p, scale=across),
                     b.vmath("SCALE", axis, scale=m("MULTIPLY", b.vmath("DOT_PRODUCT", p, axis), length - across)))
-        return b.noise(b.vmath("ADD", q, (seed, 1.7 * seed, 2.3 * seed)), 1.0, 3.0)
+        return b.noise(b.vmath("ADD", q, (seed, 1.7 * seed, 2.3 * seed)), 1.0, detail)
 
     # 1 chalky paint: lighter and dull, more on what looks up
     f = times(fade, paint, m("ADD", 0.55, m("MULTIPLY", soft(face, -0.2, 0.9), 0.45)), b.map(big, 0.3, 0.7, 0.6, 1.0))
@@ -264,7 +264,12 @@ def _build(ng, areas_only=False) -> None:
     rounded.samples = 1 if areas_only else 2                                 # (radius 0 = no rays: a part without chipped or bright edges)
     sharp = m("MAXIMUM", edge, polish)
     if "chips" in worn:
-        sharp = m("MAXIMUM", sharp, m("MAXIMUM", worn["chips"], worn["rub"]))
+        # Keep the contact edge rays for the eye and specular reflections.
+        # A diffuse bounce sees the surrounding finish without extra bevel rays.
+        path = b.node("ShaderNodeLightPath")
+        direct = less(path.outputs["Is Diffuse Ray"])
+        local = times(direct, m("MAXIMUM", worn["chips"], worn["rub"]))
+        sharp = local if areas_only else m("MAXIMUM", sharp, local)
     b.put(rounded.inputs["Radius"], m("DIVIDE", times(m("GREATER_THAN", sharp, 0.0), m("ADD", 0.003, m("MULTIPLY", sharp, 0.006))),
                                       m("MAXIMUM", size, 1.0)))
     geo = b.node("ShaderNodeNewGeometry", -2400, -1850)
