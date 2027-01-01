@@ -147,6 +147,7 @@ Page: each kind from the bank, from the deck and from a boat; grey ones.
 # 1035f – Drives and the ground round every building
 
 **Starts:** now (1 Jan; 1031c's one red test is about the far land and is mended in 1038b) · **Branch:** `task/1035f-drives`, from `origin/task/1031c-gardens-and-streets` · **Area:** new `core/place_forecourt.py`, tests, note, page
+**Starts:** when 1031c says READY (its gardens and drives are the base) · **Branch:** `task/1035f-drives`, from 1031c's · **Area:** new `core/place_forecourt.py`, tests, note, page
 1. **No house without a way to it:** street → drive or path → door, garage, bike shed. One car, two, along the side, shared, a farm's, a U in front of a villa; from the map's own drives, else a guess by kind, plot and country.
 2. **How it is laid:** clinker, slabs with grass between, gravel in a steel edge, asphalt, printed concrete, two strips, sand; dropped kerb and gutter at the street, slope that a car can take (≤ 15 %, no scraping), drain at the garage.
 3. **Round every other building:** apron and turning space at halls and docks, delivery yard behind shops, school yard, church path and square, forecourt of an office, hospital drop-off, petrol station, farm yard; bays with lines, islands with planting, fire lane, bin place, bike stands.
@@ -225,3 +226,53 @@ Page: each type from the street, 3 m close, and four in their village.
 ---
 
 ## Reports
+
+### 1035j · Design
+
+The worker owns green_kinds (stand recipes and calendar), green_plan (terrain masks and visible plants),
+the eight new plant rows, tests, pictures and report. The independent observer reads only, comparing two
+successive picture sets to the reference photos and reporting faults. No shared maker changes.
+
+### 1035j · Report · 31 Dec 2026
+
+[Pictures for the owner](1035_page/j/README.md) · [Progress](1035/j/PROGRESS.md) · [How to connect it](1035/j-API.md) · [Photographs, sizes, densities and missing plants](1035/REF-j.md)
+
+Built on 1031b at 7fcb2ac4c, branch `task/1035j-green`. No version, queue, merge, button or saved fields.
+The task row requested GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not
+expose the exact picker setting. High was appropriate for the geometry, window boundaries and measurement.
+
+* 32 land recipes and eight park layouts. Ground paint and up to five planting layers share a mask.
+  A visible window gives individual plants with lasting names. Edits win over tags, then regional guesses.
+  One month changes leaves, grass and flowering without reseeding. The fitted grid, water, mapped paths,
+  bridge spans and extra exclusions decide where plants may stand. A local tree line and wind mask can override site guesses.
+* Eight new 0818 rows. Across all four variants the largest meshes were 88,210 triangles near,
+  27,599 light, 1,390 far and 26 in the view. No new growing method. Dead wood is a standing snag.
+* The independent observer compared two sets against the photos. After the first I filled out the grass and
+  undergrowth, gave the ground relief and moved the camera between rows. After the second I restored the
+  missing side of the garden, took the path round the pool, darkened trunk feet and refined the flowers.
+  The pictures are Cycles on CPU in Blender 5.2.3. Angular leaves and the finite plots are still visible.
+* Local checks passed. 13 new tests, 28 shape checks on the new plants, 170 regional, land and world checks,
+  and eight Blender region tests including brightness and coverage across levels. The 1020a check used
+  all ten 0863a maps with an invented wood added (central 100 m square) and 20 random maps, at far detail.
+  It found one young stem in an older one during development. A clearance check across window boundaries fixed it.
+  The test file carries its time from main's ci_status --time, which 1031b predates. Local precheck passed.
+* One final push requests a full run. The Cloud connection permits Git over HTTPS for selected repositories.
+  The Actions API is unavailable here. The lead should verify the verdict before taking the branch.
+
+#### Cost on the four-core Linux Cloud machine
+
+[Repeat the measurement](1035_page/j/measure.py). Invented 1 km² plots, 1 m grid, NL profile. Median CPU seconds
+of five warm plans after one start, and peak process MiB including the place, each case in a fresh process.
+The comparison replaces 1020c's compact land plan with this compact planting plan. It excludes drawing, expanding
+visible windows and unrelated land furniture. The first wood measurement loaded the world atlas separately
+and used 321 MiB. The planner now accepts the maker's region and can use a supplied country directly.
+
+| Place | 1020c seconds → 1035j | Time ratio | Peak MiB | Memory ratio |
+| --- | --- | --- | --- | --- |
+| Wood | 0.1867 → 0.1043 | 0.56 | 213 → 210 | 0.99 |
+| Mountain | 0.1645 → 0.1137 | 0.69 | 288 → 288 | 1.00 |
+| Town and park | 0.8665 → 0.9700 | 1.12 | 257 → 257 | 1.00 |
+
+For 1035z, share parcel ownership and replace coarse vegetation once. Pass the fitted region, exclusions, water
+and height information. Add one month slider, retain edits on remaking and measure the complete maker.
+The pictures still need the owner's OK.
