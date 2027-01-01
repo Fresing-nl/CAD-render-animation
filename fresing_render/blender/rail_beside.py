@@ -99,10 +99,12 @@ def overhead(scene) -> RW.Overhead | None:
     v, w = choices(scene), R.worked(scene)
     if v is None or w is None:
         return None
-    key = (R.text(scene), json.dumps(RW.to_dict(v), sort_keys=True))
+    from . import rail_works
+    rests = rail_works.rests(scene)
+    key = (R.text(scene), json.dumps(RW.to_dict(v), sort_keys=True), str(rests))
     if key not in _DONE:
         _DONE.clear()
-        _DONE[key] = RW.Overhead(w, v)
+        _DONE[key] = RW.Overhead(w, v, rests=rests)
     return _DONE[key]
 
 
@@ -276,7 +278,7 @@ def _ground(scene):
 def _whole_key(scene) -> str:
     t = MT.current(scene)
     at = _around(scene, t) if t is not None else ""
-    raw = json.dumps([R.text(scene), _saved(scene), RW.VERSION, BS.VERSION, at])
+    raw = json.dumps([R.text(scene), _saved(scene), RW.VERSION, BS.VERSION, at, str(getattr(overhead(scene), "works", None) and overhead(scene).works.rests)])
     return hashlib.blake2b(raw.encode(), digest_size=12).hexdigest()
 
 

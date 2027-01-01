@@ -819,7 +819,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0903d | **Presets, and random over all parts, trucks and vans** (owner 25 Dec) | worker | Opus · Medium | open – after 0903b, c and 0883f | tasks/0903-change-any-part.md |
 | 0904e | **Level crossings that close for a train** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | open – after 0904c, d, and 0629e on `main` | tasks/0904-railway-tracks.md |
 | 0904f2 | **Masts in more detail (his words 30 Dec); beside the track: signals, platforms, buffer stops, fences** – pictures for his OK (owner 25 Dec; 0904f's part 2) | worker | Opus · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/0904-railway-tracks.md |
-| 0904i | **Railway bridges and tunnels of many kinds, with what stands on and round them** (owner 30 Dec) – pictures for his OK | worker | Opus · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/0904-railway-tracks.md |
 | 0905c | **Locomotives and wagons, all kinds** (owner 25 Dec) | worker | Opus · High | split into **0905c1, 0905c2** (lead 28 Dec) | tasks/0905-trains-you-put-together.md |
 | 0905d | **Passenger trains, metro, trams** (owner 25 Dec) | worker | Opus · High | split into **0905d1, 0905d2** (lead 28 Dec) | tasks/0905-trains-you-put-together.md |
 | 0905h | **Metro and trams: an inside to render in, and what drives them** (owner 30 Dec) – pictures for his OK | worker | Opus · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/0905-trains-you-put-together.md |
@@ -1068,6 +1067,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0904i | **Railway bridges and tunnels of many kinds, with what stands on and round them** · tasks/0904-railway-tracks.md | train |
 | 0905f | **Couple, shunt, load and unload, doors, pantograph** · tasks/1039-new-year-next.md | train |
 | 1037e | **Inside the truck bodies: wheels, shelves, tools, lashing** · tasks/1037-his-remarks-of-31-december.md | train |
 | 1037d | **Fire and rescue trucks: the outside in detail, engineering checked** · tasks/1037-his-remarks-of-31-december.md | train |

@@ -7195,7 +7195,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_rail_tracks",
-   "code": "8ddc7b56eeb0baeb"
+   "code": "60219c96073ab789"
   },
   {
    "id": "scene.rail_works",
@@ -7211,7 +7211,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_rail_works",
-   "code": "d29fdc86827a845b"
+   "code": "a2132ddb71b0416c"
   },
   {
    "id": "maker.area",
@@ -7260,6 +7260,22 @@
    "limit": 0.0,
    "fn": "lifting_sling_table",
    "code": "5d01e96aff4e4b9f"
+  },
+  {
+   "id": "scene.rail_work_kinds",
+   "title": "Railway bridges and tunnels: every kind of bridge and tunnel mouth, the one that fits, amount and age",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, on the bridges' example: the bridge over the street taken away and put again with The one that fits; the steel one made every kind that can stand there (the slowest one's time), the others refused with a sentence; the tunnel with all eight mouths; Few and Many; Old; saved and opened again; rendered small (processor, draft): judge the bridge that was proposed and what stands round it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_rail_work_kinds",
+   "code": "91accf37f850c687"
   },
   {
    "id": "lifting.steel_table",
@@ -9641,6 +9657,7 @@
   "scene_outdoor_look",
   "scene_props",
   "scene_rail_tracks",
+  "scene_rail_work_kinds",
   "scene_rail_works",
   "scene_ready_manoeuvres",
   "scene_render_view",
@@ -10194,6 +10211,7 @@
    "maker.area",
    "app.client_pin",
    "lifting.sling_table",
+   "scene.rail_work_kinds",
    "lifting.steel_table",
    "looks.words",
    "lifting.hooks",
@@ -10903,6 +10921,7 @@
     "maker.area",
     "app.client_pin",
     "lifting.sling_table",
+    "scene.rail_work_kinds",
     "lifting.steel_table",
     "looks.words",
     "lifting.hooks",
@@ -11058,6 +11077,7 @@
     "tour.real_place_pieces",
     "tour.rail_tracks",
     "tour.rail_works",
+    "tour.rail_work_kinds",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -11824,6 +11844,7 @@
    "maker.area",
    "app.client_pin",
    "lifting.sling_table",
+   "scene.rail_work_kinds",
    "lifting.steel_table",
    "looks.words",
    "lifting.hooks",

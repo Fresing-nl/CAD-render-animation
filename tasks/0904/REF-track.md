@@ -884,3 +884,15 @@ sheets could not be opened from the session (the network refused them), so their
 | All | what a level crossing is paved with | data only | North America concrete [S: [Texas](https://www.txdot.gov/manuals/rrd/rho/replanking_projects/railroad_crossing_surfaces-i1000577/crossing_surface_details-i1000582.html)], others [E] |
 
 **Not found, so not drawn:** a hand wheel at the blades; a check rail that differs in shape by country.
+
+## Part 9 – Bridges and tunnel mouths of many kinds (0904i, 31 Dec 2026)
+
+The pictures, manuals and articles were opened by the second AI: `tasks/1024/g/REF.md` (P1–P43, M, H, E). Which kind stands where, its spans and how often a thing stands there are its
+visual ranges, marked G there: estimates, not limits of strength.
+
+| What | Size in the app | From |
+| --- | --- | --- |
+| Wire under a tunnel's roof or a lattice bridge's frame | hangers every 9 m, 0.62 m of air above it, never lower than 4.65 m over the rails | [E]; a low stiff rail for tunnels and moving bridges: E in 1024g |
+| The wire comes down before a roof | 1 in 300 | [E] |
+| Ground under a brook's box or pipe | 1.2 m wider than the water | [E] |
+| Which kind the app takes | brook < 3.5 m: box or pipe · little height over a street: two girders · water from 34 m: lattice, bow or arch · a valley from 13 m deep and 70 m long: viaduct or arch | G in 1024g, rounded |

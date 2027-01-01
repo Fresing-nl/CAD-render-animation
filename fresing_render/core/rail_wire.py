@@ -17,10 +17,11 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import rail_net as N
+from . import rail_wire_fixed as FX
 from . import rail_wire_types as WT
 from .rail_line import RailError
 
-VERSION = 1
+VERSION = 2
 BOW = 0.35                  # m the wire may lie beside the track's middle between two posts
 BOW_MOST = 0.55             # … and from here on it is said: a usual bow is about 0.8 m to either side with its horns, 0.55 without
 PART = 0.35                 # m between a main and a branch line's middle where both wires hang at one post
@@ -110,6 +111,7 @@ class Hold:
     up: np.ndarray | None = None
     ahead: np.ndarray | None = None
     k: float = 0.0
+    fixed: float | None = None          # it hangs from a tunnel's or a bridge's roof, whose underside is at this z (``rail_wire_fixed``)
 
 
 @dataclass
@@ -131,6 +133,7 @@ class Frame:
     ends: list = field(default_factory=list)        # [(post, contact end xyz, bearer end xyz, direction the wire comes from)]
     others: list = field(default_factory=list)      # m to the left of every track here
     same: dict = field(default_factory=dict)        # a post of it -> (frame, post) that stands there already
+    foot: dict = field(default_factory=dict)        # a post on a bridge -> (z it stands at, "deck" | "bracket", 1 | -1 the way out along ``n``)
 
 
 @dataclass
@@ -246,9 +249,9 @@ class Path:
 
 class Overhead:
     """Everything of the overhead line of a net. ``frames``, ``runs``, ``problems``; ``at``, ``kind_of``, ``third`` (tracks
-    with a third rail: ``rail_wire_parts`` lays it)."""
+    with a third rail: ``rail_wire_parts`` lays it). ``rests``: {a bridge's id: where it rests} when that is known (task 0904i)."""
 
-    def __init__(self, worked: N.Worked, wire: Wire = Wire()):
+    def __init__(self, worked: N.Worked, wire: Wire = Wire(), rests=None):
         self.w, self.wire = worked, wire
         self.problems: list = []
         self.frames: list = []
@@ -258,6 +261,7 @@ class Overhead:
         self.third = {i: WT.THIRDS[k] for i, k in self.kinds.items() if k in WT.THIRDS}
         self.paths = self._chain()
         self.of = {laid.id: (p, s0, way) for p in self.paths for laid, s0, way, _l in p.pieces}
+        self.works = FX.Zones(self, rests)
         self._ends()
         for p in sorted((p for p in self.paths if p.line), key=lambda p: (RANK.get(p.pieces[0][0].use.id, 9), -p.length, p.i)):
             self._lay(p)
@@ -269,6 +273,8 @@ class Overhead:
         for i, f in enumerate(self.frames):
             self._posts(i, f)
         self._room()
+        for f in self.frames:
+            self.works.stand(f)
         self.spans = {p.i: self._hang(p) for p in self.paths if len(p.sup) >= 2}
         self._look()
 
@@ -438,6 +444,7 @@ class Overhead:
         for i, (auto, m) in enumerate(want):
             f = self.frames[first + i]
             f.others = sorted([0.0] + [b for b, _o, _s in there[i]])
+            f.over = "fixed" if self.works.roof(p, m) is not None else ""
             self._take(first + i, p, m, 0.0)
             if f.stop:
                 continue
@@ -447,6 +454,8 @@ class Overhead:
                     if (b - last) * way > NEAR:
                         break
                     if o.kind != p.kind or not (o.closed or o.lo - 1.0 <= so <= o.hi + 1.0):
+                        continue
+                    if abs(b) > 1.6 and (f.over == "fixed" or not self.works.free(o, so)):       # (under a roof each wire has its own hangers)
                         continue
                     least = 0.35 * self._most(o, k, so)
                     must = any(o.around(so, x) < 5.0 for x in (*o.musts, *(v for v, e in zip((o.lo, o.hi), o.ends) if e == "turnout")))
@@ -485,6 +494,9 @@ class Overhead:
                 fixed.append(s)
         if p.closed and not fixed:
             fixed = [0.0]
+        roofs = [s for s in self.works.held(p) if all(p.around(s, x) > 2.0 for x in fixed)]
+        fixed += roofs
+        fixed += [s for s in self.works.beside(p) if (p.closed or lo < s < hi) and all(p.around(s, x) > SAME for x in fixed)]
         fixed.sort()
         out = [s for s in fixed if s not in have]
         gaps = list(zip(fixed, fixed[1:])) + ([(fixed[-1], fixed[0] + p.length)] if p.closed else [])
@@ -497,7 +509,8 @@ class Overhead:
                 c = np.concatenate([[0.0], np.cumsum(0.5 * (q[1:] + q[:-1]) * np.diff(x))])
                 n = max(1, math.ceil(c[-1] - 0.06))
                 out += [float(v) % p.length if p.closed else float(v) for v in np.interp(c[-1] * np.arange(1, n) / n, c, x)]
-        rows = [(s, s) for s in sorted(out)]
+        must = {*roofs, *p.musts, lo, hi}
+        rows = [(s, s if s in must else self.works.shift(p, s)) for s in sorted(out) if s in must or self.works.free(p, s)]
 
         def nearest(s):
             i = min(range(len(rows)), key=lambda j: p.around(rows[j][0], s), default=None)
@@ -534,7 +547,7 @@ class Overhead:
             if tr == t:
                 a, b = min(a, b), max(a, b)
                 h = min(h, low + max(a - m, m - b, 0.0) / 300.0)
-        return h
+        return self.works.low(p, s, h)
 
     def hold(self, i: int, path: int) -> Hold | None:
         return next((h for h in self.frames[i].holds if h.path == path), None)
@@ -558,6 +571,10 @@ class Overhead:
             arrow = abs(c) * long[i] ** 2 / 8.0
             zig = k.zig * (1 if i % 2 else -1)
             t = min(max((arrow - 0.08) / 0.12, 0.0), 1.0)
+            top = self.works.roof(p, _s)
+            if top is not None:                             # a stiff rail does not go from side to side at every hanger but slowly
+                zig = k.zig * math.sin(math.pi * _s / k.span)
+                h.fixed = float(w["mid"][i][2]) + top
             h.off = (1 - t) * zig - t * math.copysign(min(k.zig + 0.05, max(0.5 * arrow, 0.1)), c)
             h.mid, h.ahead, h.left, h.up, h.k = w["mid"][i], w["ahead"][i], w["left"][i], w["up"][i], c
 
@@ -580,12 +597,14 @@ class Overhead:
     def _point(self, h: Hold, p: Path, off: float, more: float = 0.0) -> tuple:
         k = p.line
         c = h.mid + h.left * off + h.up * (self.height(p, h.s) + more)
-        return c, c + np.array([0.0, 0.0, k.above if k.bearer else 0.0])
+        return c, c + np.array([0.0, 0.0, FX.RAIL_UP if h.fixed is not None else self.works.above(p, h.s, k) if k.bearer else 0.0])
 
     # ------------------------------------------------------------------------------------------------ what stands there
 
     def _posts(self, i: int, f: Frame):
         k = f.kind
+        if f.over == "fixed":
+            return
         if f.stop and not any(abs(b) < CLEAR for b in f.others if b):
             f.posts, f.over = [0.0], ""
             return
@@ -688,9 +707,12 @@ class Overhead:
         if n >= 9:
             many = max(1 if p.closed else 0, math.ceil(long / WIRE_MOST) - (0 if p.closed else 1))
             S = np.array([q[0] for q in p.sup])
-            for q in range(many):
+            bad = np.array([any(self.works.on(p, S[(i + v) % n if p.closed else min(max(i + v, 0), n - 1)]) for v in (-2, -1, 0, 1, 2)) for i in range(n)])
+            for q in range(many):                           # (never on a bridge or in a tunnel: its weights would hang there)
                 at = S[0] + long * ((q / many) if p.closed else (q + 1) / (many + 1))
-                j = int(np.argmin(np.abs(S - at)))
+                j = int(np.argmin(np.abs(S - at) + 1e6 * bad))
+                if bad[j]:
+                    continue
                 if p.closed or 3 <= j <= n - 4:
                     if j not in cuts:
                         cuts.append(j)
@@ -796,7 +818,7 @@ class Overhead:
             if not m.closed and not 0 <= i < n:
                 break
             _x, g = m.sup[i % n]
-            if self.frames[g].stop:
+            if self.frames[g].stop or self.frames[g].over == "fixed":
                 break
             last = (i % n, g)
             if step == 1 and (m.closed or 0 <= i + back < n):
@@ -885,7 +907,7 @@ class Overhead:
                                                    f"{name}: the wire lies {off[j]:.2f} m beside the track's middle at {m[j]:.0f} m; "
                                                    f"a train's bow could lose it. One more post there helps"))
         for f in self.frames:
-            for h in f.holds:
+            for h in f.holds if f.posts else ():
                 b = f.posts[h.post] - h.b
                 if abs(b) > 9.0 and f.over in ("", "half"):
                     self.problems.append(N.Problem("post", f.track, f.auto, float(f.p[0]), float(f.p[1]), abs(b), 9.0,

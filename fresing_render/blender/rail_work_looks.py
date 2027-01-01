@@ -1,7 +1,8 @@
-"""The looks of a railway's bridges, tunnels and walls (task 0904g): concrete with the marks of its boards and the rain, painted and rusty steel, brick and
-natural stone, tarred timber, zinc.
+"""The looks of a railway's bridges, tunnels and walls (tasks 0904g, 0904i): concrete with the marks of its boards and the rain, painted and rusty steel, brick and
+natural stone, tarred timber, zinc, bare rock, moss, leaves, small signs, paint others left on a wall.
 
-One material per thing for every work; what differs travels with the object: ``AGE`` 0 … 1, ``RUST`` 0 … 1, ``PAINT`` the steel's colour. A point's
+One material per thing for every work; what differs travels with the object: ``AGE`` 0 … 1, ``RUST`` 0 … 1, ``PAINT`` the steel's colour, ``TINT`` the colour its
+stone, bricks or timber are multiplied with, ``SOOT`` 0 … 1. A point's
 ``AT`` = (metres along, metres up, own number: 0 … 1, or 2 … 3 = take the place in the world by the way the face looks), ``LOW`` = metres under the piece's upper
 edge. No picture, nothing per frame."""
 
@@ -12,13 +13,14 @@ import bpy
 from ..core.rail_work_mesh import MATS
 from .rail_looks import MOSS, _B
 
-VERSION = 1
+VERSION = 2
 KEY = "fr_rail_work_look"
-AGE, RUST, PAINT = "fr_rw_age", "fr_rw_rust", "fr_rw_paint"
+AGE, RUST, PAINT, TINT, SOOT = "fr_rw_age", "fr_rw_rust", "fr_rw_paint", "fr_rw_tint", "fr_rw_soot"
 AT, LOW = "fr_rw_at", "fr_rw_low"
 PAINTS = {"green": (0.030, 0.085, 0.060), "grey": (0.190, 0.205, 0.215), "blue": (0.055, 0.105, 0.160), "red": (0.130, 0.024, 0.017), "rust": (0.085, 0.040, 0.024),
           "yellow": (0.62, 0.36, 0.015)}
 WALLS = ("concrete", "stone", "brick")
+TINTS = {"pale": (1.55, 1.52, 1.45), "dark": (0.52, 0.55, 0.60), "yellow": (1.75, 2.75, 1.9), "blue": (0.34, 0.75, 1.55), "old": (2.1, 2.3, 2.6), "fresh": (5.2, 4.6, 3.6)}
 
 
 def _places(b):
@@ -81,6 +83,14 @@ def _concrete(b):
     c = b.col(b.math("MULTIPLY", lime, 0.35), c, (0.56, 0.55, 0.52))
     up = b.times(b.up(), age)
     c = b.col(b.times(up, b.ramp(cloud, 0.35, 0.65, 0.35, 0.8)), c, (0.110, 0.104, 0.088))
+    soot = b.times(b.own(SOOT), b.ramp(broad, 0.2, 0.6, 0.35, 0.8))
+    c = b.col(soot, c, (0.030, 0.028, 0.026))
+    u2, v2 = b.math("DIVIDE", x, 1.7), b.math("DIVIDE", y, 1.1)                                       # here and there a patch of newer concrete, its edges sawn straight
+    pick = b.new("ShaderNodeTexWhiteNoise")
+    b.links.new(_vec(b, b.math("FLOOR", u2), b.math("FLOOR", v2), b.math("ADD", own, 7.0)), pick.inputs["Vector"])
+    inside = b.times(b.ramp(b.math("PINGPONG", u2, 0.5), 0.12, 0.125), b.ramp(b.math("PINGPONG", v2, 0.5), 0.16, 0.166))
+    patch = b.times(b.math("GREATER_THAN", pick.outputs["Value"], 0.955), inside, b.math("GREATER_THAN", age, 0.4))
+    c = b.col(b.math("MULTIPLY", patch, 0.85), c, b.vec("SCALE", (0.415, 0.420, 0.415), scale=b.ramp(cloud, 0.25, 0.75, 0.90, 1.05)))
     moss = b.times(up, b.ramp(b.noise(p, 1.4, 6.0), 0.55, 0.70))
     c = b.col(b.math("MULTIPLY", moss, 0.7), c, MOSS)
     h = b.math("SUBTRACT", b.math("MULTIPLY_ADD", pits, 0.5, b.math("MULTIPLY", fine, 0.25)), b.math("MULTIPLY", b.math("ADD", b.math("MULTIPLY", hole, 6.0), seam), 1.0))
@@ -126,18 +136,22 @@ def _masonry(b, wide, high, joint, a, c_, mortar, rough_deep, spread):
     b.links.new(_vec(b, b.math("FLOOR", b.math("ADD", b.math("DIVIDE", x, wide), b.math("MULTIPLY", shift, 0.5))), row, 3.0), second.inputs["Vector"])
     q = second.outputs["Value"]
     grain, cloud, broad = b.noise(p, 70.0, 5.0, 0.72), b.noise(p, 9.0, 4.0, 0.6), b.noise(p, 0.6, 5.0, 0.6)
-    c = b.col(tone, a, c_)
+    c = b.vec("MULTIPLY", b.col(tone, a, c_), b.own(TINT, True))
     c = b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", q, spread, 1.0 - 0.5 * spread))
     c = b.vec("SCALE", c, scale=b.ramp(cloud, 0.25, 0.75, 0.80, 1.15))
     c = b.vec("SCALE", c, scale=b.ramp(grain, 0.3, 0.7, 0.84, 1.10))
+    c = b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", b.times(b.math("GREATER_THAN", q, 0.965), age), 0.45, 1.0))      # here and there a stone put in anew
     m = b.vec("SCALE", mortar, scale=b.ramp(cloud, 0.3, 0.7, 0.70, 1.05))
     c = b.col(gap, c, m)
     c = b.vec("SCALE", c, scale=b.ramp(broad, 0.25, 0.75, 0.70, 1.10))
-    soot = b.times(b.ramp(broad, 0.42, 0.68), age, 0.45)
+    c = b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", age, -0.42, 1.34))                              # cleaned stone is much paler
+    soot = b.times(b.ramp(broad, 0.38, 0.66), age, 0.62)
     c = b.col(soot, c, (0.050, 0.046, 0.041))
-    c = b.col(b.times(_runs(b, x, p, low, 1.2), age, 0.72), c, (0.050, 0.046, 0.040))
+    c = b.col(b.times(_runs(b, x, p, low, 2.2), b.math("POWER", age, 1.5), 0.95), c, (0.050, 0.046, 0.040))
     lime = b.times(b.ramp(b.noise(_vec(b, b.math("MULTIPLY", x, 1.1), 0.0, b.math("MULTIPLY", y, 0.2)), 1.0, 5.0), 0.62, 0.74), age, 0.30)
     c = b.col(lime, c, (0.50, 0.48, 0.44))
+    c = b.col(b.times(b.own(SOOT), b.ramp(broad, 0.2, 0.6, 0.45, 0.9)), c, (0.026, 0.024, 0.022))
+    c = b.col(b.times(b.ramp(low, 2.5, 5.0), b.ramp(b.noise(p, 0.9, 6.0), 0.50, 0.66), b.math("POWER", age, 2.0), 0.85), c, MOSS)
     c = b.col(b.times(b.up(), b.ramp(b.noise(p, 1.6, 6.0), 0.42, 0.62), age, 0.8), c, MOSS)
     h = b.math("SUBTRACT", b.math("MULTIPLY_ADD", q, 0.25, b.math("MULTIPLY_ADD", cloud, 0.7 * rough_deep, b.math("MULTIPLY", grain, 0.25 * rough_deep))), b.math("MULTIPLY", gap, 1.0))
     b.done(c, 0.90, b.bump(h, 0.012, 0.9))
@@ -159,7 +173,7 @@ def _timber(b):
     b.links.new(_vec(b, b.math("MULTIPLY", x, 0.0), b.math("MULTIPLY", b.xyz(at)[2], 60.0), b.math("MULTIPLY", own, 50.0)), n.inputs["Vector"])
     grain = b.noise(at, 38.0, 5.0, 0.7)
     c = b.col(b.ramp(grain, 0.3, 0.7), (0.026, 0.020, 0.016), (0.092, 0.074, 0.058))
-    c = b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", own, 0.7, 0.65))
+    c = b.vec("MULTIPLY", b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", own, 0.7, 0.65)), b.own(TINT, True))
     c = b.col(b.times(b.up(), b.math("MULTIPLY_ADD", b.own(AGE), 0.5, 0.1)), c, (0.165, 0.148, 0.128))
     b.done(c, 0.82, b.bump(grain, 0.004, 0.8))
 
@@ -206,10 +220,100 @@ def _dark(b):
     b.done(b.vec("SCALE", (0.030, 0.027, 0.023), scale=b.ramp(b.noise(p, 3.0, 5.0), 0.3, 0.7, 0.6, 1.5)), 0.75)
 
 
+def _rock(b):
+    p = b.new("ShaderNodeNewGeometry").outputs["Position"]
+    x, y, z = b.xyz(p)[:3]
+    tilt = b.math("MULTIPLY_ADD", x, 0.16, b.math("MULTIPLY_ADD", y, 0.10, z))
+    layer = b.noise(_vec(b, b.math("MULTIPLY", x, 0.12), b.math("MULTIPLY", y, 0.12), b.math("MULTIPLY", tilt, 2.6)), 1.0, 6.0, 0.7)
+    big, fine = b.noise(p, 0.7, 6.0, 0.65), b.noise(p, 26.0, 6.0, 0.72)
+    crack = b.new("ShaderNodeTexVoronoi")
+    crack.feature = "DISTANCE_TO_EDGE"
+    wild = b.vec("ADD", p, b.vec("SCALE", (0.5, 0.3, 0.6), scale=big))
+    b.links.new(wild, crack.inputs["Vector"])
+    crack.inputs["Scale"].default_value = 1.3
+    gap = b.ramp(crack.outputs["Distance"], 0.035, 0.0)
+    c = b.col(b.ramp(layer, 0.35, 0.65), (0.105, 0.098, 0.090), (0.235, 0.222, 0.200))
+    c = b.vec("SCALE", c, scale=b.ramp(big, 0.25, 0.75, 0.62, 1.22))
+    c = b.vec("SCALE", c, scale=b.ramp(fine, 0.3, 0.7, 0.78, 1.14))
+    c = b.col(b.math("MULTIPLY", gap, 0.75), c, (0.030, 0.027, 0.024))
+    wet = b.ramp(b.noise(_vec(b, b.math("MULTIPLY", x, 1.3), b.math("MULTIPLY", y, 1.3), b.math("MULTIPLY", z, 0.10)), 1.0, 4.0), 0.60, 0.70)
+    c = b.col(b.math("MULTIPLY", wet, 0.55), c, (0.035, 0.033, 0.031))
+    c = b.col(b.times(b.up(), b.ramp(big, 0.35, 0.55), 0.9), c, MOSS)
+    h = b.math("SUBTRACT", b.math("MULTIPLY_ADD", layer, 0.8, b.math("MULTIPLY", fine, 0.30)), b.math("MULTIPLY", gap, 0.7))
+    b.done(c, b.mix("FLOAT", wet, 0.92, 0.45), b.bump(h, 0.05, 0.9))
+
+
+def _moss(b):
+    p = b.new("ShaderNodeNewGeometry").outputs["Position"]
+    a, f = b.noise(p, 1.6, 6.0), b.noise(p, 60.0, 4.0, 0.7)
+    c = b.col(b.ramp(a, 0.35, 0.65), (0.060, 0.072, 0.030), (0.125, 0.105, 0.070))
+    b.done(b.vec("SCALE", c, scale=b.ramp(f, 0.3, 0.7, 0.55, 1.25)), 0.97, b.bump(f, 0.02, 0.9))
+
+
+def _leaf(b):
+    """Leaves and blades: green, drier with their own number; light shines through."""
+    _x, _y, own, p, _low = _places(b)
+    n = b.noise(p, 2.2, 3.0)
+    c = b.col(b.ramp(own, 0.55, 1.0), (0.052, 0.088, 0.020), (0.190, 0.165, 0.070))
+    c = b.vec("SCALE", c, scale=b.ramp(n, 0.3, 0.7, 0.65, 1.30))
+    c = b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", b.math("FRACT", b.math("MULTIPLY", own, 37.0)), 0.5, 0.75))
+    d, t, a = b.new("ShaderNodeBsdfPrincipled"), b.new("ShaderNodeBsdfTranslucent"), b.new("ShaderNodeMixShader")
+    b.links.new(c, d.inputs["Base Color"])
+    d.inputs["Roughness"].default_value = 0.6
+    b.links.new(b.vec("SCALE", c, scale=1.5), t.inputs["Color"])
+    a.inputs[0].default_value = 0.35
+    b.links.new(d.outputs[0], a.inputs[1])
+    b.links.new(t.outputs[0], a.inputs[2])
+    b.links.new(a.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+
+
+SIGNS = ((0.62, 0.40, 0.010), (0.012, 0.012, 0.013), (0.010, 0.060, 0.250), (0.62, 0.62, 0.60), (0.36, 0.014, 0.012), (0.012, 0.180, 0.060))      # yellow, black, blue, white, red, green
+
+
+def _sign(b):
+    """A small painted plate: its own number (0, 1, 2 … tenths) says which colour."""
+    _x, _y, own, p, _low = _places(b)
+    c = SIGNS[0]
+    for i, v in enumerate(SIGNS[1:], 1):
+        c = b.col(b.math("GREATER_THAN", own, 0.1 * i - 0.05), c, v)
+    dirt = b.times(b.ramp(b.noise(p, 7.0, 5.0), 0.40, 0.75), b.own(AGE), 0.6)
+    b.done(b.col(dirt, c, (0.11, 0.095, 0.080)), 0.45)
+
+
+def _marks(b):
+    """Paint others left on a wall: rounded shapes that mean nothing, faded; nothing of a word."""
+    x, y, own, p, _low = _places(b)
+    k = b.math("MULTIPLY", own, 61.0)
+    at = _vec(b, b.math("MULTIPLY", x, 1.35), y, k)
+    bent = b.vec("ADD", at, b.vec("SCALE", b.noise(at, 1.1, 2.0), scale=0.55))
+    v = b.new("ShaderNodeTexVoronoi")
+    v.feature = "SMOOTH_F1"
+    b.links.new(bent, v.inputs["Vector"])
+    v.inputs["Scale"].default_value, v.inputs["Smoothness"].default_value = 1.9, 0.35
+    d = v.outputs["Distance"]
+    body, rim = b.ramp(d, 0.40, 0.385), b.ramp(d, 0.47, 0.455)
+    hue = b.new("ShaderNodeHueSaturation")
+    b.links.new(b.math("FRACT", b.math("MULTIPLY", own, 7.3)), hue.inputs["Hue"])
+    hue.inputs["Saturation"].default_value, hue.inputs["Color"].default_value = 0.85, (0.24, 0.07, 0.05, 1)
+    inner = b.ramp(d, 0.22, 0.20)
+    c = b.col(body, (0.016, 0.016, 0.018), hue.outputs[0])
+    c = b.col(b.math("MULTIPLY", inner, 0.7), c, (0.42, 0.42, 0.40))
+    edge = b.ramp(b.math("ADD", b.math("ABSOLUTE", b.math("SUBTRACT", y, 0.42)), b.math("MULTIPLY", b.noise(at, 0.9, 2.0), 0.5)), 0.66, 0.60)
+    worn = b.ramp(b.noise(p, 9.0, 6.0, 0.7), 0.36, 0.44)
+    s, t, mix = b.new("ShaderNodeBsdfPrincipled"), b.new("ShaderNodeBsdfTransparent"), b.new("ShaderNodeMixShader")
+    b.links.new(c, s.inputs["Base Color"])
+    s.inputs["Roughness"].default_value = 0.62
+    b.links.new(b.times(rim, edge, worn, 0.9), mix.inputs[0])
+    b.links.new(t.outputs[0], mix.inputs[1])
+    b.links.new(s.outputs[0], mix.inputs[2])
+    b.links.new(mix.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+
+
 _MAKE = {"concrete": _concrete, "steel": _steel, "timber": _timber, "stone": _stone, "brick": _brick, "zinc": _zinc, "rubber": _rubber, "rail": _rail,
-         "lamp": _lamp, "paint": _paint, "dark": _dark}
+         "lamp": _lamp, "paint": _paint, "dark": _dark, "leaf": _leaf, "moss": _moss, "rock": _rock, "sign": _sign, "marks": _marks}
 _VIEW = {"concrete": (0.42, 0.41, 0.39, 1), "steel": (0.20, 0.24, 0.24, 1), "timber": (0.12, 0.10, 0.08, 1), "stone": (0.38, 0.35, 0.30, 1), "brick": (0.36, 0.20, 0.15, 1),
-         "zinc": (0.50, 0.51, 0.52, 1), "rail": (0.22, 0.14, 0.10, 1), "lamp": (1, 0.95, 0.85, 1), "paint": (0.80, 0.60, 0.10, 1)}
+         "zinc": (0.50, 0.51, 0.52, 1), "rail": (0.22, 0.14, 0.10, 1), "lamp": (1, 0.95, 0.85, 1), "paint": (0.80, 0.60, 0.10, 1), "leaf": (0.16, 0.24, 0.07, 1),
+         "moss": (0.20, 0.21, 0.11, 1), "rock": (0.30, 0.29, 0.27, 1), "sign": (0.75, 0.62, 0.15, 1), "marks": (0.40, 0.25, 0.35, 1)}
 
 
 def material(what: str):
@@ -227,6 +331,12 @@ def material(what: str):
     return m
 
 
-def slots(wall: str) -> list:
-    """The materials of a work's mesh; ``wall``: what its walls are made of."""
-    return [material(wall if m == "wall" else m) for m in MATS]
+def slots(wall: str, used=None) -> list:
+    """The materials of a work's mesh; ``wall``: what its walls are made of; ``used``: the numbers it needs – only those are made, the others' places hold its first one
+    (task 0904i: 17 materials take half a second)."""
+    names = [wall if m == "wall" else m for m in MATS]
+    if used is None or not len(used):
+        return [material(n) for n in names]
+    made = {i: material(names[i]) for i in used}
+    first = made[min(made)]
+    return [made.get(i, first) for i in range(len(names))]

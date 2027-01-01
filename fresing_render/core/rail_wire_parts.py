@@ -13,6 +13,7 @@ from . import rail_ballast as RB
 from . import rail_beside_shapes as BS
 from . import rail_shapes as RS
 from . import rail_wire as RW
+from . import rail_wire_fixed as FX
 
 KIND = {n: i for i, n in enumerate(BS.PARTS)}
 Z = np.array([0.0, 0.0, 1.0])
@@ -146,6 +147,12 @@ class _Builder:
     def frame(self, i: int, f: RW.Frame):
         q, k = self.q, f.kind
         q.now, q.paint = i, COLOURS[self.o.wire.colour or k.colour]
+        if f.over == "fixed":
+            for h in f.holds:
+                for c, _b, state in h.wires:
+                    if state != "end" and h.fixed is not None:
+                        FX.hanger(self, f, h, c)
+            return
         if not f.posts:
             return
         z0, zb, self.under, deep, top = self._levels(f)
@@ -184,6 +191,9 @@ class _Builder:
         top = max(top, self.need.get((i, j), top))
         low = self.ground(p[0], p[1]) if self.ground is not None else None
         low = (z0 - DOWN if low is None or not math.isfinite(low) else float(low)) + 0.14
+        on = f.foot.get(j)                                 # it stands on a bridge
+        if on is not None:
+            low = on[0]
         long = top - low
         side = 1.0 if f.posts[j] >= 0.5 * (f.posts[0] + f.posts[-1]) and (len(f.posts) > 1 or f.posts[j] > 0) else -1.0
         out = f.a * -side                                  # the part's own y then looks to the track
@@ -194,6 +204,8 @@ class _Builder:
                 self._end(f, k, at, c, b, come, low)
             return
         self.tops[(i, j)] = np.array([p[0], p[1], top])
+        if on is not None and on[1] == "bracket":
+            FX.bracket(self, f, j, at, f.n * on[2])
         y = np.cross(Z, out)
         if k.post == "lattice":
             q.put("foot_lattice", at, out)
@@ -488,16 +500,21 @@ class _Builder:
             side = np.cross(Z, d)
             for s in ((-PAIR, PAIR) if k.contact == 2 else (0.0,)):
                 l.add(C + side * s, k.r_contact, "copper")
+            stiff = [self.o.frames[f].over == "fixed" for f in r.frames[j:j + 2]]
+            if all(stiff):
+                FX.rail(l, C)
+                continue
             if not k.bearer:
                 continue
+            slack = RW.bearer_sag(L) if not any(stiff) else min(RW.bearer_sag(L), 0.25)
             B = b0 + U * (b1 - b0)
-            B[:, 2] -= RW.bearer_sag(L) * bow
+            B[:, 2] -= slack * bow
             B[:, 2] = np.maximum(B[:, 2], C[:, 2] + 0.12)
             fine = np.linspace(0.0, 1.0, max(3, 2 * n + 1))[:, None]
             Bf = b0 + fine * (b1 - b0)
-            Bf[:, 2] -= RW.bearer_sag(L) * (4.0 * fine * (1.0 - fine))[:, 0]
+            Bf[:, 2] -= slack * (4.0 * fine * (1.0 - fine))[:, 0]
             l.add(Bf, k.r_bearer, "wire")
-            keep = np.ones(n, bool)
+            keep = C[1:-1, 2] + 0.15 < B[1:-1, 2] if any(stiff) else np.ones(n, bool)
             if e0:
                 keep &= u * L > 6.0
             if e1:
@@ -531,9 +548,10 @@ class _Builder:
             pts.append(top + Z * 0.255)
         if p.closed:
             pts.append(pts[0])
-        for a, b in zip(pts, pts[1:]):
+        roofs = [self.o.works.of[p.i] and any(self.o.works.roof(p, v) is not None for v in np.arange(s0, s1, 3.0)) for (s0, *_a), (s1, *_b) in zip(row, row[1:])]
+        for a, b, roof in zip(pts, pts[1:], [*roofs, False]):
             L = float(np.linalg.norm(b - a))
-            if L > 1.6 * p.line.span:
+            if L > 1.6 * p.line.span or roof:              # (through a tunnel it goes as a cable along the wall)
                 continue
             u = np.linspace(0, 1, 9)[:, None]
             P = a + u * (b - a)
