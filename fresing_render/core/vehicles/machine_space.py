@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from . import kit
 from . import machine_frame as F
 from .kit import Axle
 from .machine_arm import Node, Put, Rig
@@ -44,6 +45,7 @@ class Layout:
     def __init__(self, sp: dict):
         self.sp, self.clashes, self.auto, self.has = sp, [], {}, {}
         self.ahead = self.low = 0.0
+        self.moving = set()
         self.small = None                                             # the facts for the tools of an arm that carries smaller ones than the machine could
         fs = F.fields(sp)
         self.f = {f.id: f for f in fs}
@@ -266,6 +268,8 @@ class Layout:
                     from .machine_tools._kit import plumb
                     part = Rig(part.moves, [x for q in part.nodes.values() for x in (plumb(q.id, q.name, q.on, q.at) if q.id == "tool_hang" else [q])], part.puts, part.rams, part.lines, part.head, part.marks, part.feels, part.groups, part.look)
                 rig = rig.add(part)
+                if tool.id.startswith("port_"):
+                    self.moving = set(part.nodes)
             else:
                 rig.puts.append(Put("tool/" + tool.id, {**(self.small or f), "look": rig.look, **({"width": round(p.tool_wide / .92, 4)} if p.tool_wide else {})}, node, at, "tool"))
         legs = self.has.get("legs")
@@ -353,7 +357,7 @@ class Layout:
                 for a in np.radians(np.linspace(0, self.facts["swing"], 13)) if steer else ():        # where the turned tyre comes over the axle
                     end = min(end, y - .015 - min(r, (min(r * .24, .14) + w / 2 * math.sin(a)) / math.cos(a)) * math.sin(a) - w / 2 * math.cos(a))
                 hub = y + .4 * w - (.05 if r < .5 else .10) - .03            # the wheel's disc
-                puts.append(Put("axle", {"track": round(end, 3), "r": round(min(r * (.19 if self.plan.look else .24), .14), 3), "driven": driven, "steered": steer and run.hubs, "wide": round((hub if run.hubs or not steer else y - .012) - end, 3), "look": self.plan.look}, on, (x, 0.0, z), "axle"))
+                puts.append(Put(run.axle, {"track": round(end, 3), "r": round(min(r * (.19 if self.plan.look else .24), .14), 3), "driven": driven, "steered": steer and run.hubs, "wide": round((hub if run.hubs or not steer else y - .012) - end, 3), "look": self.plan.look}, on, (x, 0.0, z), "axle"))
             for s in (1, -1) if y else (1,):
                 name = f"wheel_{mark}{'l' if s > 0 else 'r'}"
                 at = (x, s * y, z)
@@ -622,7 +626,7 @@ class Layout:
         """Does the tool's box reach into the machine?"""
         t = np.stack(np.meshgrid(*[np.linspace(0, 1, 7)] * 3), -1).reshape(-1, 3)      # points all through it
         E = np.array((C[4] - C[0], C[2] - C[0], C[1] - C[0]))
-        if self.inside(C[0] + t @ E):
+        if self.inside(C[0] + t @ E, arm=False):
             return True
         if "tilts" in self.tags and len(self.rig.feels) > 3:
             q = (self.edges() - C[0]) @ np.linalg.inv(E)                    # its own boom, on a tool that hangs lower and turns
@@ -656,12 +660,12 @@ class Layout:
                     return True
         return False
 
-    def inside(self, P, upper=True) -> bool:
-        """Is one of these points in one of the machine's ``solids``? ``upper`` = in those that turn with the arm too."""
+    def inside(self, P, upper=True, arm=True) -> bool:
+        """Is one of these points in one of the machine's ``solids``? ``upper`` = in those that turn with the arm too, ``arm`` = in the arm's own."""
         for x0, x1, half, z0, z1, up in self.plan.solids:
-            if up and not upper:
+            if up is True and not upper or isinstance(up, str) and not arm:
                 continue
-            M = np.linalg.inv(self.state.M[self.upper if up else self.under])
+            M = np.linalg.inv(self.state.M[up if isinstance(up, str) else self.upper if up else self.under])
             q = P @ M[:3, :3].T + M[:3, 3]
             y = np.abs(q[:, 1])
             aside = y > half[0] + .02 if isinstance(half, tuple) else y < half - .02           # (a pair: outside it on both sides – a truck's legs)
@@ -742,6 +746,11 @@ class Layout:
         P += [s.at(n, a) for n, a in self.rig.marks]
         for c in self.rig.rams:
             P += [s.at(*q) + d for q in (c.a, c.b) for d in np.vstack([np.eye(3), -np.eye(3)]) * c.r * 1.05]
+        if self.moving:
+            # The box of the hanging tool misses its ends when the spreader turns or extends.
+            for piece in self.pieces():
+                if piece.node in self.moving and piece.kind not in ("line", "ram"):
+                    P.extend((piece.matrix @ [*a, 1.0])[:3] for a in reach(piece))
         P = np.concatenate([np.array(P), self.corners("swing")])
         top = max(self.tallest + s.value.get("raised", 0.0), P[:, 2].max(), *([self.low] if "arm" in self.has and not self.rig.marks else []))
         return Size(round(float(P[:, 0].min()), 4), round(float(P[:, 0].max()), 4), round(float(2 * np.abs(P[:, 1]).max()), 4), round(float(top), 4), special=True)
@@ -751,6 +760,23 @@ class Layout:
 
     def waist(self) -> float:
         return round(self.plan.deck, 3)
+
+
+_REACH: dict = {}
+
+
+def reach(p: Piece) -> np.ndarray:
+    """The outermost points of a piece as drawn from afar, in its own coordinates."""
+    k = p.key
+    if k not in _REACH:
+        with kit.at_level("light"):
+            V = [q.V for q in p.module.make(p.v.at("light", False)).parts if len(q.V)]
+        V = np.concatenate(V) if V else np.zeros((0, 3))
+        ways = np.array([(x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if x or y or z], float)
+        if len(_REACH) > 3000:
+            _REACH.clear()
+        _REACH[k] = V[np.unique((V @ ways.T).argmax(0))] if len(V) else V
+    return _REACH[k]
 
 
 def arm_has(arm, name: str) -> bool:

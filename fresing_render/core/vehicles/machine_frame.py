@@ -67,7 +67,7 @@ class Plan:
     look: str = ""                      # the finished look these places are for ("forklift_35"): the modules that have it draw it, the others are as ever
     angle: dict = field(default_factory=dict)       # {steer: degrees}: how far this one steers, where that is less than its wheels can
     link: Optional[Callable] = None     # link(ahead, y, r, w) -> steering.Link: the cylinder, rods and arms that turn the wheels of an axle (ahead: +1 the front one, -1 a rear one); None = the axle draws its own; a link whose cylinder has no radius: it lies out of sight, only the nodes beside the wheels (knuckle_fl …)
-    solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width – or (half width, ) = outside it: legs –, z0, z1, turns with the upper part), …)
+    solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width – or (half width, ) = outside it: legs –, z0, z1, turns with the upper part or name of a moving node), …)
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -149,6 +149,7 @@ class Run(Module):
     pair: bool = False                  # the last axle's two wheels turn together about their middle
     wheel: str = "wheel"                # the shape of its wheels, of the second one beside a twin (a row with y = 0: one wheel in the middle)
     second: str = "tyre"
+    axle: str = "axle"
     beam: bool = True                   # False: no axle to be seen, the wheels sit in legs or under a cover that the body draws
     hubs: bool = True                   # False: the kind draws itself what a steered wheel turns on
     role = "run"
@@ -271,7 +272,9 @@ HEADS = {  # where a tool's x = y = z = 0 is, and what holds it
     "coupler": "a boom's or loader's quick coupler: x = the forks' front face, z = the forks' underside; a bucket's back edge",
     "pins": "a digger's stick: the pin at its end; x points on along the stick, z away from the driver's side when the stick hangs",
     "hook": "a rope: the point the hook hangs from; z up",
-    "deck": "a platform: its floor's middle"}
+    "deck": "a platform: its floor's middle",
+    "frame": "a reach stacker's boom: the middle of the ring under its head, always level; a container's frame hangs from it",
+    "plate": "a coupling plate that lifts: the king pin's place at its upper side; the trailer lies towards -x"}
 
 # what a module may ask for beside its own choices: name -> what it is
 FACTS = {

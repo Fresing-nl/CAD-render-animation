@@ -775,7 +775,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0890f3 | **Our ship beside a real one that goes down and comes up, from films** (owner 31 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/0890-big-ships-you-put-together.md |
 | 0890g | **Ships at random by use, in the distance, on the page, twelve ready ones** (owner 25 Dec) | worker | Opus · Medium | open – after 0890b and two of 0890c – e | tasks/0890-big-ships-you-put-together.md |
 | 0890i | **More ships: cargo and inland** (owner 29 Dec) – a page to pick from first | worker | Opus · High | open – later, after 0890g; brief later (lead) | tasks/0890-big-ships-you-put-together.md |
-| 0891e | **Port machines: reach stacker, empty handler, terminal tractor …** (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: again, as an engineer, panels and doors that open → 1042d** | tasks/0891-machines-you-put-together.md |
 | 0891f | **Digging and loading: wheel loaders, backhoe loaders, skid steers, dumpers** – excavators: 0908 (owner 25 Dec) | worker | Opus · High | **his answer 31 Dec: more detail, real engineering and hydraulics** → round 3 = 1037c; not queued before – `claude/elegant-davinci-jsod0d` | tasks/0891-machines-you-put-together.md |
 | 0891g | **Building site, the rest: bulldozer, roller, grader, drill …** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: again, as an engineer → 1042e** | tasks/0891-machines-you-put-together.md |
 | 0891i | **Ready moves for machines: stack, load a truck, dig and tip** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | open – after 0884j (its list of ready moves; 0891a's note is there); lands after 0891c or f | tasks/0891-machines-you-put-together.md |
@@ -1118,6 +1117,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0639b | **The workshop background seen from outside, welding bays, steel and yard** · tasks/0639-workshop-with-crane.md | 0.2.757 |
 | 1036d | **Platforms and ship manoeuvres in one** (0891d and 0843c) · tasks/1036-his-yes-of-31-december.md | 0.2.757 |
 | 0891c | **All forklifts and warehouse trucks** – twenty kinds (owner 25 Dec) · tasks/0891-machines-you-put-together.md | train |
+| 0891e | **Port machines: reach stacker, empty handler, terminal tractor …** (owner 25 Dec) · tasks/0891-machines-you-put-together.md | train |
 | 0891d | **Telehandlers and platforms that lift people** – 31 ready machines in the library · tasks/0891-machines-you-put-together.md | 0.2.757 |
 | 0843c | **Ready manoeuvres** – come alongside, push on, turn, tow and hold place · tasks/0843-driving-a-vessel.md | 0.2.757 |
 | 1036a | **Railways in one** – regional tracks, locomotives, wagons and train journeys together · tasks/1036-his-yes-of-31-december.md | 0.2.757 |
