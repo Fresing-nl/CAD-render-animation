@@ -174,7 +174,7 @@ All 18 float tests passed in bpy 5.2.3. Both deletion modes ran through Undo and
 
 ### 1038c – Five finished tasks in one · 1 January 2027
 
-`task/1038c-five-in-one` · [Five pictures and progress](1038/c/PROGRESS.md) · [Repeat the 60 trucks](1038/c/check.py). All five included in the requested order. Started on 0.2.755 with 1036e in place. Merged main last through `b8954e9c4` (0.2.756), which brought 1038b. Each of the 29 tasks has a Done row and a change note. No landed note rides again.
+`task/1038c-five-in-one` · [Five pictures and progress](1038/c/PROGRESS.md) · [Repeat the 60 trucks](1038/c/check.py). All five included in the requested order. Started on 0.2.755 with 1036e in place. Merged main through `b8954e9c4` (0.2.756), which brought 1038b, then the lead’s notes through `0ad30154f` last. Each of the 29 tasks has a Done row and a change note. No landed note rides again.
 
 - **1017j** · `31a7a7a50` · Kept the Full cab and cooling fixes with main’s movable cab, mirrors and Near detail rule. The 60 Full builds covered five designs and all three sets, with saved choices, complete parts and the frame test’s clearance checks.
 - **1036b** · `d6b60b4c3` · Kept the hydrogen rack, body and crane reservations together. The two occupied-bed cases now say “Fold the loader” once. Both 500-truck sweeps passed, as did all five valve contacts on the original gas bus. Fire, bus and railway lettering stayed.
@@ -199,7 +199,9 @@ The runner restores a displaced machine or own project before timing each Heavy 
 
 **Windows and handover** · Blender 5.2.3 ran as a Python module. Its desktop download returned 403. The installed Blender 4.3.2 window passed 124 checks across cable (26), train (28), ship (11), truck (25), bus (9), yard (12) and workshop (13). Local adapters outside the repository handled older nodes, drivers, actions, shaders, view and click positions. The cable scene omitted coastal plants and used simpler ground and shore shading. Precheck passed at 176 of 178 jobs. The lead stamps versions and tour dates. Only the running row went directly to main. Nothing queued or merged into main.
 
-**After the [first run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53167570596)** · Reproduced suite 3 after 0.2.756. Switching a truck in parts to Full left the front doors in the right place while the cab stood level, but the liner reset their parent to the frame. The Full pieces now use the cab’s mounting rules, including the door hinges. Frame fittings stay on the frame. The Blender test caught both doors before the fix and now checks the seat, wheel, roof vent and window lift, including a keyed door and a switch back. All 242 affected tests and all 60 trucks passed again with the same triangle counts. One replacement `[full run]` requested.
+**After the [first run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53167570596)** · Reproduced suite 3 after 0.2.756. Switching a truck in parts to Full left the front doors in the right place while the cab stood level, but the liner reset their parent to the frame. The Full pieces now use the cab’s mounting rules, including the door hinges. Frame fittings stay on the frame. The Blender test caught both doors before the fix and now checks the seat, wheel, roof vent and window lift, including a keyed door and a switch back. All 242 affected tests and all 60 trucks passed again with the same triangle counts.
+
+**[Every cab, both ways](1038/c/doors.py)** · Six designs, 19 sizes, left and right drive, 38 configurations. With the cab tilted and the doors keyed open, all 80 doors kept their parent, object, animation and local and world transforms through Full and back, including the rear pair on the crew cab. The first run finished with no other test failures. One replacement `[full run]` requested.
 
 **For the lead**
 
