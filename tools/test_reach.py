@@ -25,6 +25,7 @@ import base64
 import glob
 import hashlib
 import io
+import itertools
 import json
 import lzma
 import os
@@ -38,6 +39,8 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
+from array import array
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -592,7 +595,7 @@ def make_records(units: dict, state: pick.State, meta: dict, start=None, n: int 
         if d["rec"] is None:
             blind[u] = "no record"
             continue
-        dep = pick.clean(d["rec"], state)
+        dep = pick.clean(unpacked(d["rec"]), state)
         if dep["blind"]:
             blind[u] = dep["blind"]
         deps[u] = dep
@@ -612,21 +615,32 @@ def make_records(units: dict, state: pick.State, meta: dict, start=None, n: int 
     g.names()
     _JOB = (g, frozenset(start), pick.called(meta.get("handlers")))
     import multiprocessing
+    # Do not keep a set of thousands of repeated key tuples per test. Number each key
+    # once as it arrives, then remap those small integers to the usual sorted table.
+    numbers, rows = {}, {}
+
+    def take(results):
+        for u, levels in zip(good, results, strict=True):
+            for lv, ks in zip(pick.LEVELS, levels):
+                rows[u, lv] = array("I", (numbers.setdefault(k, len(numbers)) for k in ks))
+
+    jobs = ((deps[u], u.startswith("R:")) for u in good)
     if n > 1 and len(good) > 8:                       # forked: the graph is shared, not copied
         with multiprocessing.get_context("fork").Pool(n) as p:
-            got = p.map(_keys_of, [(deps[u], u.startswith("R:")) for u in good], chunksize=4)
+            take(p.imap(_keys_of, jobs, chunksize=4))
     else:
-        got = [_keys_of((deps[u], u.startswith("R:"))) for u in good]
-    table = sorted({k for levels in got for ks in levels for k in ks})
-    no = {k: i for i, k in enumerate(table)}
+        take(map(_keys_of, jobs))
+    table = sorted(numbers)
+    index = [0] * len(table)
+    for i, key in enumerate(table):
+        index[numbers[key]] = i
     bits = {}
-    for u, levels in zip(good, got):
-        for lv, ks in zip(pick.LEVELS, levels):
-            b = bytearray((len(table) + 7) // 8)
-            for k in ks:
-                i = no[k]
-                b[i >> 3] |= 1 << (i & 7)
-            bits[(u, lv)] = int.from_bytes(b, "little")
+    for row, keys in rows.items():
+        b = bytearray((len(table) + 7) // 8)
+        for k in keys:
+            i = index[k]
+            b[i >> 3] |= 1 << (i & 7)
+        bits[row] = int.from_bytes(b, "little")
     used = {k[1] for k in table if k[0] in "WPE"}
     names = {f"{k[1]}:{k[2].lstrip('=')}" for k in table if k[0] in "PE"}
     meta = {**meta, "data": {k: v for k, v in (meta.get("data") or {}).items() if k in names}}
@@ -833,7 +847,17 @@ def cmd_plan(out: str, look_at: int = LOOK_AT) -> int:
 
 # ---------------------------------------------------------------------------------------------- after the run
 
-def merge_parts(parts: list[dict]) -> tuple[dict, dict]:
+def unpacked(record):
+    """Expand only the winning shards of one test. Local runs already hold a merged record."""
+    if not isinstance(record, list):
+        return record
+    result = _empty()
+    for part in record:
+        merge(result, large(json.loads(zlib.decompress(part))))
+    return result
+
+
+def merge_parts(parts, compact: bool = False) -> tuple[dict, dict]:
     """The job files of one run -> ({unit: the newest result, a cut file's pieces put together}, {test: its red checks in
     any attempt, and whether a later attempt was green}). A line of the PC check or tour counts by itself."""
     got: dict = {}                                    # unit -> {attempt: [results]}
@@ -842,6 +866,10 @@ def merge_parts(parts: list[dict]) -> tuple[dict, dict]:
             continue
         for u, d in p["units"].items():
             name = u + " " + p["job"] if d.get("ids") else u       # "R:pccheck#1" of another job is another piece
+            if compact and d["rec"]:
+                # Artifacts can arrive out of order. Keep the candidate shards compressed
+                # until all attempts are known, without holding the downloaded job.
+                d = dict(d, rec=zlib.compress(json.dumps(d["rec"]).encode(), 1))
             got.setdefault(name, {}).setdefault(p["attempt"], []).append(d)
     units, red = {}, {}
 
@@ -864,9 +892,12 @@ def merge_parts(parts: list[dict]) -> tuple[dict, dict]:
         mine = list({id(d): d for d in pieces.values()}.values())
         r = None
         if len(pieces) >= max(d.get("of", 1) for d in mine) and all(d["rec"] for d in mine):
-            r = _empty()
-            for d in mine:
-                merge(r, large(d["rec"]))
+            if compact:
+                r = [d["rec"] for d in mine]
+            else:
+                r = _empty()
+                for d in mine:
+                    merge(r, large(d["rec"]))
         units[u] = {"ok": all(d["ok"] for d in mine) and r is not None, "secs": sum(d["secs"] for d in mine),
                     "cpu": round(sum(d["cpu"] for d in mine), 1), "ids": mine[0].get("ids", []), "rec": r,
                     "lines": mine[0].get("lines", {})}
@@ -903,26 +934,25 @@ def cmd_collect(run_id: str, out: str, commit_root: str = ROOT, folder: str = ""
         if len(b) < 100:
             break
         page += 1
-    want = [a for a in arts if not a["expired"] and (a["name"] == PLAN or a["name"].startswith(PART))]
-    with ThreadPoolExecutor(12) as ex:
-        files = list(ex.map(lambda a: _safely(download, a["id"]) or {}, want))
-    parts, plan = [], None
-    for f in files:
-        for n, b in f.items():
-            d = json.loads(lzma.decompress(b))
-            if n.startswith(PLAN):
-                plan = d
-            else:
-                parts.append(d)
-    if not parts:
+    def records(artifacts):
+        for a in artifacts:
+            if not a["expired"]:
+                for b in (_safely(download, a["id"]) or {}).values():
+                    yield json.loads(lzma.decompress(b))
+
+    plans = records(a for a in arts if a["name"] == PLAN)
+    plan = next(plans, None)
+    parts = records(a for a in arts if a["name"].startswith(PART))
+    first = next(parts, None)
+    if first is None:
         print("no records in this run (not a full run, or the trial is switched off)")
         return 0
-    return finish(run, parts, plan, out, commit_root)
+    return finish(run, itertools.chain((first,), parts), plan, out, commit_root)
 
 
-def finish(run: dict, parts: list[dict], plan: dict | None, out: str, root: str = ROOT) -> int:
+def finish(run: dict, parts, plan: dict | None, out: str, root: str = ROOT) -> int:
     t0, sha = time.time(), run["head_sha"]
-    units, red = merge_parts(parts)
+    units, red = merge_parts(parts, compact=True)
     if subprocess.run(["git", "cat-file", "-e", sha + "^{commit}"], cwd=root, capture_output=True).returncode:
         subprocess.run(["git", "fetch", "-q", "--no-tags", "--depth=1", "origin", sha], cwd=root, check=True)
     state = state_of(root, sha)

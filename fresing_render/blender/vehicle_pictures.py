@@ -187,6 +187,14 @@ def ask(sp: dict, live: bool = False, plain: dict | None = None) -> str:
     return k
 
 
+def first(specs) -> None:
+    """Ask for the visible vehicles in reading order, ahead of other thumbnails, after the live preview."""
+    keys = [ask(sp) for sp in specs if sp is not None]
+    rank = {key: i for i, key in enumerate(dict.fromkeys(keys))}
+    with _LOCK:
+        S["todo"].sort(key=lambda job: -1 if job[3] else rank.get(job[0], len(rank)))
+
+
 def drop_waiting() -> None:
     """The page shows other pictures now: those asked for before and not begun are not wanted any more."""
     with _LOCK:
