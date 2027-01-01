@@ -9,4 +9,6 @@
 
 ## Progress (UTC)
 
+**11:58** · [The reference table](../REF-yards.md) covers 14 yards, 10 quays and 9 fields. Next come the working layouts and a check of what may stand in each.
+
 **11:54** · The starting version has five yard uses, three quay uses and three field uses. Checking the photos and the rules that keep old numbers working.
