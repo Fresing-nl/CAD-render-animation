@@ -29,12 +29,13 @@ def _parking(z, what, fleet):
         if what == "queue":
             z.word(str(j + 1), x, -.5 * z.B + .6, .9)
         if what in ("display", "queue"):
-            for m in range(2 if what == "queue" else 1):
-                if j or m:
-                    if z.site.r.chance(.17):
-                        continue
+            waiting = 1 + z.site.r.below(4) if what == "queue" else 1
+            for m in range(waiting):
+                if what == "display" and j and z.site.r.chance(.17):
+                    continue
                 i, seed, _, colour = z.site.shelf.one("car")
-                z.put(i, x, m * 5.6 - (2.2 if what == "queue" else 0), -90, seed=seed, look=colour)
+                y = m * 5.7 - 8.2 + z.site.r.between(-.25, .25) if what == "queue" else 0
+                z.put(i, x, y, -90, seed=seed, look=colour)
         elif not j or z.site.r.chance(.8):
             v = ("digger", "loader", "telehandler")[j % 3] if what == "machines" else "truck"
             front, rear, _ = W.VEHICLES[v]
@@ -46,12 +47,12 @@ def _block(site, item, count, like, along=False):
     a, b, _ = Y.size(item)
     gap = {"tower": 4, "panels": 2.75, "hull": 2, "tunnel": 2, "bund": 2, "tent": 3, "vessel": 4}.get(item, .7)
     for n in range(count, 0, -1):
-        turns = (0,) if item in ("panels", "arm") or along else (0, 1)
+        turns = (0,) if item == "arm" or along else (0, 1)
         z = site.zone(a + 1, n * (b + gap) - gap + 1, like, turns, gap=min(2, gap / 2))
         if z:
             for j in range(n):
                 i, seed, _, colour = site.shelf.one(item)
-                z.put(i, 0, (j - (n - 1) / 2) * (b + gap), -90 * z.q if item == "panels" else 0, seed=seed, look=colour)
+                z.put(i, 0, (j - (n - 1) / 2) * (b + gap), 0, seed=seed, look=colour)
             if item.startswith("heap_"):
                 z.blot("sandy", 0, 0, z.L, z.B, 0)
             elif not site.loose:
@@ -65,11 +66,13 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
     k = "SML".index(size)
     front = min(y for x, y in polygon)
     near = site.near(*doors[0][:2]) if doors else site.by_way
-    waterside = lambda x, y: y - front
+    def waterside(x, y):
+        return y - front
+
     posts, fleet = [], []
     dims = {"stock": (13 + k * 3, 7 + k), "boxes": (14 + 6.5 * k, 5.8), "crane": (18 + k * 4, 15.4),
             "waste": (10 + 3 * k, 4.6), "bays": (10.4 + k * 5.15, 6.2), "staff": (10.2, 2.6), "fuel": (7.2, 5.2),
-            "charging": (8.1, 5.4), "offices": (17 + k * 3, 4), "display": (16.2, 5.5), "queue": (14, 13),
+            "charging": (8.1, 5.4), "offices": (17 + k * 3, 4), "display": (16.2, 5.5), "queue": (17.5, 26),
             "trucks": (14, 8), "machines": (16.8, 9.5), "pitch": (32 + 4 * k, 18 + 2 * k), "walk": (14, 5.8)}
     zones = list(rule.zones)
     if asked and "boxes" in zones:
@@ -85,8 +88,18 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
             like = site.off(0, 0)
         elif kind == "quay" and what in ("arm", "pots", "tower", "hopper", "vessel", "shore_power", "spreader"):
             like = waterside
+        if what == "panels":
+            # Keep all tables on the same grid across the two sides of the track.
+            left, right = min(x for x, y in polygon) + 2, max(x for x, y in polygon) - 2
+            top = max(y for x, y in polygon) - 2
+            for col in range(int((right - left) / 11.4)):
+                for row in range(int((top - front) / 5)):
+                    site.try_put("panels", left + 5.7 + col * 11.4, front + 3 + row * 5, more=.8)
+            continue
+        if what == "queue":
+            like = waterside
         if what not in dims:
-            count = {"tower": 2, "panels": 5 + k, "tunnel": 3, "hull": 3, "tent": 4, "pots": 5, "reel_l": 5,
+            count = {"tower": 2, "tunnel": 3, "hull": 3, "tent": 4, "pots": 5, "reel_l": 5,
                      "pipes_big": 3, "bales_stack": 4, "scrap": 4, "frame": 3, "heap_gravel": 3}.get(what, 1)
             z = _block(site, what, count, like, kind == "quay" and what == "tower")
         else:
@@ -96,6 +109,8 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
                 z = site.zone(10, 5, like)
             if not z:
                 continue
+            if what == "queue" and z.q == 2:
+                z = W.Zone(site, z.x, z.y, 0, z.L, z.B)
             if what == "stock":
                 W.store(z, rule.stock, f"A{j}", r.pick(("", "gravel_new")) if site.loose else "concrete_old")
             elif what == "crane":
@@ -119,5 +134,13 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
     for h in halls:
         W.along_walls(site, h, rule.wall, 4 + k * 2)
     W.along_edge(site, polygon, rule.edge, (5 + k * 3) * (3 if "waste" in zones else 1))
+    if rule.surface == "grass":
+        site.strip("gravel", site.ways[0][::2], 3.2)
+    if site.loose:
+        # The track widens into a stoned entrance. Follow its actual bend.
+        way = site.ways[0]
+        site.strip("gravel_new", way[5:15], 5.2)
+        site.strip("gravel", way[15:21], 4.7)
+        site.blot("soil", *way[20], 4.4, 3, 0)
     W.ground(site, base, spot, site.ways, polygon)
     return posts, fleet

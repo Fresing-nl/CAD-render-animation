@@ -2253,6 +2253,28 @@ def _bund(k):
         k.cyl("galv", .04, .2, x, -3.6, 1.3)
 
 
+@good("bank", "Three tanks on a common header", "equipment", (32, 13, 8.6))
+def _bank(k):
+    for x in (-11, 0, 11):
+        first = len(k.out)
+        _bund(k)
+        k.out[first:] = [p.moved(t=(x, 1.65, 0)) for p in k.out[first:]]
+        for s in (-1, 1):
+            y = -3.4 if s < 0 else -4.1
+            k.t("steel", [(x + s * .8, -2.8, 1.3), (x + s * .8, y, 1.3), (x + s * .8, y, .83)], .125, 12)
+    for y in (-3.4, -4.1):
+        k.t("galv", [(-12, y, .83), (12, y, .83)], .15, 16)
+        k.t("steel", [(13, y, 1.8), (13, y, .83), (12, y, .83)], .15, 16)
+        k.cyl("red", .24, .12, 13, y, 1.74, hole=.1)
+    for x in range(-12, 14, 3):
+        k.b("concrete", .4, 1.3, .7, x, -3.75)
+    for x in (-1.6, 1.6):
+        k.cyl("yellow", .14, 1.4, x, -5.8)
+    k.b("concrete", 3.8, 1.7, .18, 0, -5.3)
+    k.t("galv", [(0, -4.1, .83), (0, -5.25, .83), (0, -5.25, 2.2), (0, -6.1, 2.2)], .16, 16)
+    k.cyl("red", .27, .14, 0, -6.2, 2.2, "y", hole=.095)
+
+
 @good("arm", "Marine loading arm", "quay", (5.8, 2.2, 8.6))
 def _arm(k):
     k.b("concrete", 5.7, 2.1, .2)
@@ -2375,8 +2397,8 @@ def _car(k):
     k.b("paint", 4.6, 1.8, .68, z=.36, r=.19, seg=4)
     k.side("glass_dark", [(-2, .95), (1.4, .95), (.55, 1.56), (back + .24, 1.56)], -.81, .81)
     k.b("paint", .55 - back, 1.65, .11, back / 2 + .275, 0, 1.5, .049, seg=3)
+    k.b("dark", .09, 1.65, .58, -.37, 0, .98)
     for s in (-1, 1):
-        k.b("dark", .09, 1.65, .58, -.37, 0, .98)
         for x in (-1.42, 1.42):
             k.cyl("rubber", .34, .235, x, s * .825 - .118, .34, "y", 24, chamfer=.04)
             k.cyl("alu", .21, .03, x, s * .94 - .015, .34, "y", 18, chamfer=.01)

@@ -77,3 +77,21 @@ def test_the_pages_draw_in_every_state():
     mk.area_busy = 80
     assert OA.fixed() == {"busy": 80} and OA.held_words() == "all as they come", "the slider is no wish"
     assert all(__import__("os").path.isfile(UA.picture_file(k)) for k in G.KINDS)
+
+
+def test_all_uses_reach_the_generator_through_the_panel():
+    sc = fresh()
+    OA._fill(sc)
+    for kind in G.KINDS:
+        OA.FORM.update(kind=kind, fixed={})
+        for use in G.uses_for(kind):
+            key = "use_" + kind
+            setattr(sc.fresing.maker, "area_w_" + key, use)
+            assert OA.fixed() == {key: use}
+            assert getattr(sc.fresing.maker, "area_w_" + key) == use
+    OA.FORM.update(kind="yard", size="S", fixed={"use_yard": "steel", "busy": 80})
+    old = dict(kind="yard", size="S", rules=1, fixed={"use_yard": "steel"}, number=4)
+    assert OA._rules(old, 4) == 1
+    assert OA._rules(old, 5) == G.RULES
+    sc.fresing.maker.area_w_use_yard = "dealer"
+    assert OA._rules(old, 4) == G.RULES

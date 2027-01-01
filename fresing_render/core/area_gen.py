@@ -789,6 +789,8 @@ def _field(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, 
     use, rule = _use(p, r, fixed)
     kind = fixed.get("hall") or (rule and rule.hall) or r.weighted((("shed", 4 if use == "farm" else 2), ("small", 2)))
     hs = r.pick({"S": ("M", "L"), "M": ("L",), "L": ("L",)}[size]) if kind == "shed" else {"S": "M", "M": "L", "L": "L"}[size]
+    if rule and use == "solar" and not fixed.get("hall"):
+        hs = "S"
     side = r.pick((-1, 1))
     lx0, xb, C, D = _bones(r, spot, side)
     near = r3(-C - WK.LANE)
@@ -1165,7 +1167,7 @@ def _things_wrong(p, spot, boxes, ways, lines, fence, whose=None) -> list:
             if k is not None:
                 whose.add(k)
     rows = standing(p)
-    lorries = ("lorry_flat", "lorry_curtain", "lorry_box")
+    lorries = ("lorry_tank", "lorry_flat", "lorry_curtain", "lorry_box")
     rows += [(v["what"].replace("_", " "), [tuple(q) for q in WK.outline(v["what"], v["x"], v["y"], v["turn"])], 0.0, 3.0) for v in p["vehicles"]]
     n_cars = len(p["vehicles"])
     rows += [("person", quad(q["x"], q["y"], 0.6, 0.6, q["turn"]), 0.0, 1.9) for q in p["people"]]

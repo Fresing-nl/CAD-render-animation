@@ -278,3 +278,18 @@ def work_numbers(kind, use):
     for zone in rule.zones:
         if zone in Y.GOODS:
             assert zone in seen
+
+
+def test_real_place_handoff():
+    from fresing_render.core import area_gen_uses as U
+    assert json.loads(json.dumps(U.MAP_RULES))[0]["terms"]
+    assert U.from_map({"industrial": "scrap", "name": "Steel Works"}) == ("yard", "scrap")
+    assert U.from_map({"harbour": "yes", "industrial": "container"}) == ("quay", "containers")
+    assert U.from_map({"landuse": "farmyard"}) == ("field", "farm")
+    assert U.from_map({"harbour": "fishing"}) == ("quay", "fishing")
+    assert U.from_map({"landuse": "industrial", "name": "West Machine Hire"}) == ("yard", "hire")
+    assert U.from_map({"name": "Park RO-RO", "harbour": "yes"}) == ("quay", "ferry")
+    assert U.from_map({"use": "solar_park"}) == ("field", "solar")
+    assert U.from_map({"name": "Steelton"}) is None
+    assert U.from_map({"landuse": "industrial"}) is None
+    assert U.from_map({}) is None

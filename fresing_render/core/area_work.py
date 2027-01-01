@@ -61,7 +61,7 @@ EDGE = {"yard": "pallets_high tarp_heap skip tyres wood_scrap drums_loose pallet
         "field": "weeds weeds weeds pallets_fallen logs heap_soil heap_gravel tyres drum wood_scrap barrow heap_rubble bales_wrapped"}
 
 # what -> (front, rear, half the width): ``blender/maker_area_use`` has the kinds; a test holds the sizes to the vehicles
-VEHICLES = {"lorry_flat": LORRY, "lorry_curtain": LORRY, "lorry_box": LORRY, "forklift": (1.7, -2.35, .65), "telehandler": (3.5, -3.9, 1.2), "digger": (3.5, -4.7, 1.5),
+VEHICLES = {"lorry_tank": (1.63, -13.13, 1.28), "lorry_flat": LORRY, "lorry_curtain": LORRY, "lorry_box": LORRY, "forklift": (1.7, -2.35, .65), "telehandler": (3.5, -3.9, 1.2), "digger": (3.5, -4.7, 1.5),
             "loader": (3.25, -4.5, 1.3), "scissor": (.3, -1.6, .42), "bus": (2.76, -9.46, 1.28),
             "van": (1.03, -4.97, 1.03), "truck": (1.63, -4.76, 1.26)}
 
@@ -612,7 +612,7 @@ def ground(site: Site, base: str, spot, loops, polygon):
         for w in loops:
             site.strip(lane, w[::2] if len(w) % 2 else np.concatenate([w[::2], w[-1:]]), 7.4)
         lo, hi = np.min(polygon, 0), np.max(polygon, 0)
-        for k in range(int((hi[0] - lo[0]) * (hi[1] - lo[1]) / 260)):               # repairs, their joint of bitumen round them
+        for k in range(int((hi[0] - lo[0]) * (hi[1] - lo[1]) / (700 if site.p.get("rules") == 2 else 260))):               # repairs, their joint of bitumen round them
             L, B = r.pick((1.2, 2.0, 3.5, 6.0, 9.0)), r.pick((.7, 1.2, 2.4, 3.2))
             x, y, t = r.between(lo[0] + 2, hi[0] - 2), r.between(lo[1] + 2, hi[1] - 2), r.pick((0, 90))
             q = quad(x, y, L + .1, B + .1, t)
@@ -769,7 +769,7 @@ def in_use(p: dict, g: Ground, number: int, busy: int, kind: str, use: str, stan
         passing = rule.traffic[1:] or rule.traffic
         asks = [(passing[j % len(passing)], threshold) for j, threshold in enumerate((.08, .28, .45, .62, .8, .93))]
         if use in ("laid_up", "sports", "solar", "garden", "tanker", "passenger"):
-            asks = asks[:2]
+            asks = [(passing[0], .8)]
     else:
         lorry = r.pick(("lorry_flat", "lorry_curtain", "lorry_flat")) if use not in ("containers",) else r.pick(("lorry_box", "lorry_curtain"))
         for k, (x, y, t) in enumerate(stands):

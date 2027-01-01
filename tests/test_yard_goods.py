@@ -72,7 +72,7 @@ def test_nothing_stacked_hangs_in_the_air_or_sinks_in():
 def test_every_upper_thing_of_a_plan_stands_on_one_below_it():
     seen, low = 0, 0
     for kind in G.KINDS:
-        for n in range(1, 25):
+        for n in range(1, 49):
             goods = G.make(kind, "SML"[n % 3], n).data["goods"]
             for t in goods:
                 if t["z"] > .02:

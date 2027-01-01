@@ -88,21 +88,19 @@ building? Press it again: both are laid anew.
 At the top of the **Outdoor** tab: **Generate a yard, quay or field…**. It makes a whole place round your machine. The machine stays
 exactly where it stands, on level ground.
 
-1. Click **Yard**, **Quay** or **Field**.
-   - **Yard**: a fenced place of work with a gate and a lodge, halls with marked doors, a way round for lorries, stores, waste, fuel, bicycles
-     and a car park. It works with steel, cable and pipe, containers, building material or repairs.
-   - **Quay**: the sea, a quay wall with bollards, fenders and ladders, a hall, a road in and a ship alongside where there is room. It is for
-     heavy lifts, for containers with a crane on rails, or for bulk.
-   - **Field**: a gravel place in open country with a road, a shed, trees and sometimes a pond: a building site, a lay-down area or a farm.
+1. Click **Yard**, **Quay** or **Field**. Open **Hold what matters** and pick **Used for**. Leave it at **As it comes** to let the number decide.
+   - **Yard** offers steel and pipe, cable and reels, containers, timber, building material, scrap and recycling, a car and truck dealer, a transport depot, machine hire, a concrete plant, tank storage, offshore wind parts, boat repair and a council depot.
+   - **Quay** offers containers, bulk, heavy lift, wind turbine parts, fishing, ferry and ro-ro, tanker, shipyard, passenger and laid-up berths. A ferry quay has lanes for waiting cars. A fishing quay has pots and fish boxes. The wall has bollards, fenders and ladders.
+   - **Field** offers a building site, a lay-down area, a farm, a solar park, a wind park site, a quarry, a market garden, a festival ground and sports. A track leads in from the road.
 2. Pick **Small**, **Medium** or **Large**. A big machine gets a bigger place by itself.
-3. **Quiet to busy**: how many lorries, forklifts and people are at work. The place itself stays the same; at 0 % nobody is there.
+3. **Quiet to busy**: how many vehicles and people are at work. At 0 % the goods stay, including cars on display or waiting in lanes.
 4. Press **Generate**. It takes 10 to 40 seconds, the first one in a project the longest. New kinds of vehicles are made once on your PC
    first: the bar at the bottom shows how far it is, **Esc** stops it.
 
 A truck with its trailer can drive in, go round and drive out again, and the free place for your machine stays empty.
 
 - **Again** makes another one, **Back** brings the one before. **Number**: the same kind, size and number give the same place on every PC.
-- **Hold what matters** ▸: fix what must be so – what it is **used for**, the kind of hall, a fence or not, a ship or not, how many containers – and leave the rest **As it comes**.
+- **Hold what matters** ▸: fix what must be so – what it is **used for**, the kind of hall, a fence or not, a ship or not, how many containers – and leave the rest **As it comes**. For stacks of shipping containers choose **Containers** under **Used for**. Other uses leave those stacks out and tell you how many were left out.
 - **Keep my workshop**: buildings you made yourself stay, and the place is laid round them.
 
 It asks first when something of yours would be replaced: ground you shaped, or a piece you changed. Everything it makes is

@@ -183,7 +183,7 @@ def specs(p: dict) -> list:
     from ..core import vehicles as V
     from ..core.vehicles import combination as C, spec as SP
     kinds = {"bus": "bus", "truck": "truck", "van": "van", "forklift": "forklift", "telehandler": "telehandler", "digger": "digger", "loader": "wheel_loader", "scissor": "scissor"}
-    bodies = {"lorry_flat": "semi_flat", "lorry_curtain": "semi_curtain", "lorry_box": "semi_container"}
+    bodies = {"lorry_tank": "semi_tank", "lorry_flat": "semi_flat", "lorry_curtain": "semi_curtain", "lorry_box": "semi_container"}
     colours = ("RAL 9010", "RAL 5010", "RAL 3020", "RAL 2004", "RAL 7016", "RAL 6005", "RAL 1021")
     out = []
     for v in p["vehicles"]:
