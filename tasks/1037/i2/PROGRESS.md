@@ -1,5 +1,7 @@
 # 1037i2 – Wear that one believes
 
+2 Jan 00:57 Amsterdam · [Pictures for your look](../../1037_page/i2/README.md) · [Report for the lead](../../1041/1037i2/REPORT.md). The final precheck passed. Waiting for your answer before any full run.
+
 2 Jan 00:56 Amsterdam · The final [review page](../../1037_page/i2/README.md) includes the imported STEP part at 77% age. All 44 pictures and the navigation worked at both widths. Next hand over to the lead.
 
 ![STEP crane at 30 cm](../../1037_page/i2/cad-near.jpg)

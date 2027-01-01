@@ -946,7 +946,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037f | **Yards, quays and fields by kind of work** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: looks ok, many more types → 1043h** | tasks/1037-his-remarks-of-31-december.md |
 | 1037g | **Fences, walls, hedges: winter, untrimmed, sizes, and which stands where** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: looks ok, many more types → 1043h** | tasks/1037-his-remarks-of-31-december.md |
 | 1037h | **Things for quays, ports and yards that hold up close by** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1031c green, his pick 1034a or b (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
-| 1037i | **Wear and rust on a chosen area only, also "where the water came"** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: not that good looking → 1037i2** | tasks/1037-his-remarks-of-31-december.md |
 | 1037j | **A look at two clips: fill, carry, empty; jets and sprays** (owner 31 Dec; findings) | second AI | GPT-6.3 Astra · Medium | **done – findings** (1 Jan): `tasks/1037/CLIPS-2nd.md` → 1037l, 1037m | tasks/1037-his-remarks-of-31-december.md |
 | 1037k | **Seasons for the whole place, the far land with it** (owner 31 Dec) – pictures for his OK | second AI | – | waits: 1020h, 1035j on `main`; brief later (lead) (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
 | 1037l | **Fill, carry, empty, round 2** (0898b; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: not yet** – the lead asked what; round 3 after that | tasks/1037-his-remarks-of-31-december.md |
@@ -966,7 +965,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1041e | **Speed, review and AI on the place, joined** (1040a, b, c, 1006f, 1021b, c) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041f | **The world goes in** (1035z with 1020e, h, i, 1035a – l; rivers, ways and the moor brook off as standard) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041g | **More to put under a load: timber, notched beams, saddles, rubber mats** (his words on 0889d) – pictures for his OK | second AI | GPT-6.3 Astra · Medium | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
-| 1037i2 | **Wear and rust one believes, twelve kinds on eight parts** (1037i, round 2) – pictures for his OK | second AI | GPT-6.3 Astra · High | running (second AI) · `task/1037i2-wear-that-shows` | tasks/1041-his-yes-of-1-january.md |
 | 1042a | **Trailers at the trucks’ level: all joined, two done first** (0884d – n, 0894c, 0884j) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
 | 1042b | **Vans at the trucks’ level: joined, two first** (0887d – g, i, 0903c) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
 | 1042c | **Boats and work ships: joined and in, then engineering on two** (0892c – f, 0890e1) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
@@ -1071,6 +1069,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1037i2 | **Wear that one believes** – New to old and twelve finishes · tasks/1041/1037i2/REPORT.md | train |
+| 1037i | **Wear in a chosen area and where the water came** · tasks/1037-his-remarks-of-31-december.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
