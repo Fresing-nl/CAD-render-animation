@@ -17,6 +17,8 @@ from itertools import product
 from . import bus_frame as F, bus_open as O, spec as SP, truck_space as TS
 from .kit import Axle, Door
 from .modular import Piece, pack, small, values
+from .bus_inside._fill import fill, style_of
+from .bus_inside.things import BENCH as CORNER
 from .spec import Size, entry
 from .truck_space import already, m2
 
@@ -171,6 +173,7 @@ class Row(NamedTuple):
     deck: int = 0
     way: int = 1
     stand: float = 0.0                  # how far below the platform the floor is; -1 = it sits on the box over a wheel
+    thing: bool = False                 # it belongs to a thing inside: a table corner
 
 
 class Layout(TS.Layout):
@@ -389,7 +392,7 @@ class Layout(TS.Layout):
         r, w, rim = t.tyre
         got = {"@": (F.SHELF, self), "half": round(t.width / 2, 4), "skirt": L.skirt, "edge": L.edge, "roof_z": L.roof, "fairing": L.fairing, "step": L.step, "clear": L.clear, "decks": 2 if L.upper else 1, "build": t.build, "upper_z": L.upper, "driver_z": L.driver, "ceiling": L.ceiling,
                "floor_z": L.floor, "under": L.skirt, "power": self.power.id, "energy_at": self.energy, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": "road", "axle_z": self.axle_z, "arch_r": self.arch,
-               "bumper": self.one("bumper"), "shell": self.one("mirror_shell"), "sign_colour": self.one("sign_colour"), **self.now}
+               "bumper": self.one("bumper"), "shell": self.one("mirror_shell"), "sign_colour": self.one("sign_colour"), "style": style_of(t.kin), "rise": L.seats, "row_pitch": self.said.get("pitch", t.pitch), "what": "", "who": 0, **self.now}
         return {**got, **more}
 
     def roof_room(self) -> list:
@@ -523,6 +526,10 @@ class Layout(TS.Layout):
                     x = round(a - q * pitch, 4)
                     z = L.upper + .10 if deck else self.seat_floor(x - pitch) + L.seats
                     self.rows.append(Row(x, side, round(z, 4), n, deck, 1, round(z - (L.upper if deck else self.floor_at(x - .38)), 3)))
+        for p in self.puts:                                            # a table corner: two rows that look at one another
+            if p.field == "inside" and p.thing.seats and self.seat is not None:
+                z = round(p.at[2] + L.seats, 4)
+                self.rows += [Row(round(p.at[0] - CORNER, 4), p.side, z, p.body, 0, -1, L.seats, True), Row(round(p.at[0] - p.length + CORNER, 4), p.side, z, p.body, 0, 1, L.seats, True)]
         self.seats += len(self.rows) * (self.seat.people if self.seat else 0)
         if self.rows:
             self.seats += t.back_row * (2 if L.upper else 1)
@@ -752,6 +759,8 @@ class Layout(TS.Layout):
                 out.append((t.id, p.field, x, x - p.length, *sorted((p.side * half, p.side * (half + .03))), z - t.tall(v) / 2, z + t.tall(v) / 2))
         pitch = self.said["pitch"]
         for r in self.rows:
+            if r.thing:
+                continue
             a, c = (r.x, r.x - pitch) if r.stand >= 0 else sorted((r.x - .14 * r.way, r.x - .66 * r.way), reverse=True)
             out.append(("seat", f"deck_{r.deck}", a, c, *sorted((r.side * .3, r.side * (half - .10))), r.z, r.z + 1.1))
         for x in self.stairs:
@@ -872,13 +881,12 @@ class Layout(TS.Layout):
                 self.in_sections(a, c, lambda x, d: put(shape["aisle"], {"length": d, "floor_z": self.floor_at(x - d / 2), "ceiling": round((L.upper - .06 if L.upper else L.edge) - .004 - self.floor_at(x - d / 2), 3)}, (x, 0, 0), 1, n, "inside"))
             if L.upper:
                 self.in_sections(b.x0, b.x1, lambda x, d: put(shape["deck"], {"length": d, "hole": tuple((round(min(q - x, 0.0), 4), round(max(q - STAIR - x, -d), 4)) for q in self.stairs if q - STAIR < x - .01 and q > x - d + .01)}, (x, 0, 0), s, n, "floor"))
-                if "style" not in shape["aisle"].asks:                  # the light up there, until the insides of task 0888e are in: they bring their own (height as over a floor of 1 m: no rails)
-                    self.in_sections(b.x0, b.x1, lambda x, d: put(shape["aisle"], {"length": d, "floor_z": 1.0, "ceiling": round(L.edge - .004 - 1.0, 3)}, (x, 0, 0), 1, n, "inside"))
         put(shape["driver"], {}, (self.driver_x, 0, 0), s, 0, "inside")
         for k, x in enumerate(self.stairs):
             put(shape["stairs"], {"length": STAIR}, (x if k else x - STAIR, 0, 0), s, 0, "inside", way=1 if k else -1)
         for r in self.rows:
-            put(self.seat, {"stand": r.stand}, (r.x, 0, r.z), r.side, r.body, "seat", self.own("seat", self.seat), way=r.way)
+            put(self.seat, {"stand": r.stand, "row_pitch": CORNER if r.thing else self.said["pitch"]}, (r.x, 0, r.z), r.side, r.body, "seat", self.own("seat", self.seat), way=r.way)
+        fill(self, put, shape)
         for k, a in enumerate(self.axle_list()):
             n = self.body_at(a.x)
             f = {"driven": a.driven, "steered": a.steered, "twin": a.twin, "track": a.y}

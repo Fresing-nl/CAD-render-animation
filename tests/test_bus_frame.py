@@ -146,9 +146,9 @@ FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "gl
         "clear": 2.52, "open": False, "floor_z": .37, "ceiling": 2.3, "under": .3, "decks": 1, "upper_z": 0.0, "driver_z": .35, "power": "diesel", "energy_at": "", "side": 1, "tyre_r": .48, "tyre_w": .275, "rim_r": .2858, "rim": "steel", "tread": "road",
         "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True),
         "bumper": "strips", "shell": "body", "sweep": 1.25, "vent": True, "last": False, "foot": (-.21, 1.115, 2.755), "room": (-.40, .40, -.96, .96, .70, 1.32), "nth": 1, "build": "", "fore": 0.0, "hole": (), "words": "12 Hafen", "plane": ((0.0, 0.0, 2.8), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
-        "wide": 1.5, "high": .09, "pitch": .0126, "sign_colour": "amber", "lamp": "sign_front", **{n: .5 for n in O.FACTS}}
+        "wide": 1.5, "high": .09, "pitch": .0126, "sign_colour": "amber", "lamp": "sign_front", "row_pitch": .75, "style": "city", "rise": .28, "what": "button", "who": 1, **{n: .5 for n in O.FACTS}}
 KIND = {"front": "front", "rear": "rear", "panel": "side", "window": "side", "door": "door", "seat": "seat", "mirror": "thing"}
-SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "sign": "sign", "number": "sign", **{r + "_room": "room" for r in ("motor", "sill", "filler", "front", "pack", "cooler", "luggage", "bottle")}, "hull": "hull"}
+SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "pole": "inside", "shield": "inside", "screens": "inside", "rack": "inside", "curtain": "inside", "podium": "inside", "step": "inside", "person": "person", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "sign": "sign", "number": "sign", **{r + "_room": "room" for r in ("motor", "sill", "filler", "front", "pack", "cooler", "luggage", "bottle")}, "hull": "hull"}
 PARTS = [(r, m.id) for r in (*KIND, "thing", "shape") for m in F.modules(r)]
 
 

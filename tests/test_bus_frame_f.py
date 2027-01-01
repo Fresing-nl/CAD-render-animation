@@ -37,3 +37,8 @@ def test_the_ends_meet_the_roof_at_every_level(t, level):
 @pytest.mark.parametrize("t", LARGE)
 def test_no_step_where_an_end_meets_the_side(t):
     O.no_step(t)
+
+
+@pytest.mark.parametrize("t", LARGE)
+def test_the_whole_bus_full_of_people_keeps_its_limit(t):
+    D.filled(t)

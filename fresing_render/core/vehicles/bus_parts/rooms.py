@@ -349,7 +349,8 @@ def bottle_room(v):
             continue
         h = L / 2 - .10
         b.disc(name, mat, ((b.x0 + b.x1) / 2, y, z), "x", [(0, -h), (.25 * r, -h), (.72 * r, -h + .30 * r), (r, -h + .80 * r), (r, h - .80 * r), (.72 * r, h - .30 * r), (.25 * r, h), (0, h)], 28)
-        b.disc("BOTTLE VALVE", "brass", (b.x1 - .085, y, z), "x", [(0, .045), (.022, .045), (.022, 0), (.034, 0), (.034, -.03)], 14)
+        b.disc("BOTTLE VALVE", "brass", (b.x1 - .085, y, z), "x", [(0, .045), (.022, .045), (.022, 0), (.034, 0), (.034, -.03), (0, -.03)], 14)
+        b.disc("PIPE UNION", "brass", (b.x1 - .048, y, z), "y", [(0, -.034), (.014, -.034), (.014, .034), (0, .034)], 6)
         for q in (.22, .78):
             b.disc("BOTTLE STRAP", "steel" if gas else "alu", (b.x0 + L * q, y, z), "x", [(r, -.022), (r + .005, -.022), (r + .005, .022), (r, .022)], 28)
     if b.near:

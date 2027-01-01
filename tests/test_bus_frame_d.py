@@ -93,7 +93,7 @@ def test_a_part_stays_in_the_place_it_was_given():
     for t in TYPES:
         lay = layout(bus(t))
         for p in lay.pieces():
-            if p.kind not in ("side", "door", "seat", "roof", "floor", "thing", "inside") or p.module.role == "mirror" or p.module.id == "driver" or p.module.role == "thing" and p.module.where == "rear":
+            if p.kind not in ("side", "door", "seat", "roof", "floor", "thing", "inside") or p.module.role == "mirror" or p.module.id in ("driver", "pole", "shield") or p.module.role == "thing" and p.module.where == "rear":
                 continue
             a, b = span(p)
             long = getattr(p.v, "length", None) or (lay.said["pitch"] if p.kind == "seat" else 9)
@@ -128,3 +128,17 @@ def test_what_moves_has_its_own_node_and_the_rear_half_goes_along(kept):
     # straight, every piece of the rear half stands where the whole bus has it
     P = np.concatenate([w.shapes[r.shape].data["near:body" if "near:body" in w.shapes[r.shape].data else "near"]["V"] * [*r.turn, 1] + r.at for r in w.rows["body_2"] if "near:body" in w.shapes[r.shape].data]) + doors["body_2"]["pivot"]
     assert abs(P[:, 0].min() - lay.x_rear) < .08 and P[:, 0].max() <= lay.bodies[1].x0 + .01
+
+# 0888e uses these same expensive ends. Share them with the drawings above.
+def filled(t):
+    lay = layout(bus(t, people="full", seed=3))
+    ps = [p for p in lay.pieces() if p.kind != "hull"]
+    for level, most in zip(("close", "near", "light"), (400000 if lay.articulated or lay.level.upper else 300000, 60000, 6000)):
+        m = modular.joined(ps, lay.axle_list(), level, False, F.BUDGET)
+        assert any(p.name == "PERSON" for p in m.parts)
+        assert 0 < kit.triangles(m.parts) <= most, (t, level, kit.triangles(m.parts))
+
+
+@pytest.mark.parametrize("t", SMALL)
+def test_the_whole_bus_full_of_people_keeps_its_limit(t):
+    filled(t)

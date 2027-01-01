@@ -37,14 +37,16 @@ SHELLS = (("black", "Black"), ("body", "In the colour of the bus"))
 SIGNS = (("amber", "Amber"), ("white", "White"), ("green", "Green"))
 LETTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,-'!?/+&():ßäëïöüáéíóúàèìòùâêîôûåãõñçčšžøÄËÏÖÜÁÉÓÀÈÂÊÔÅÇØ"      # there are lamps for these (``bus_letters.py``)
 PAINTED = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- "
+PEOPLE = (("none", "Nobody"), ("driver", "The driver alone"), ("some", "Some seats taken"), ("half", "Half full"), ("full", "Full, people standing too"))
+CURTAINS = (("open", "Curtains, drawn open"), ("none", "None"))
 OPEN = (("closed", "Closed"), ("front", "Front door open"), ("all", "All doors open"))
 ARCH = .14                              # metres a wheel arch takes beyond the tyre
 GROUPS = ("Bus", "Doors", "Windows", "Drive", "On the roof", "Inside", "Outside", "Signs", "Wheels", "Condition", "What stands open")
 
 # triangles: close, near, light. The whole bus: 300,000, 60,000, 6,000; one that bends or has two decks: 400,000 at Close-up (tasks/0888-…)
-BUDGET = {"front": (50000, 11000, 700), "rear": (25000, 9500, 700), "side": (5000, 560, 86), "door": (12000, 2400, 70), "roof": (2500, 160, 16), "floor": (1200, 90, 16), "seat": (2600, 420, 36),
-          "sign": (4000, 4000, 2), "room": (14000, 2600, 60), "wheel": (10000, 1800, 120), "axle": (8000, 700, 24), "thing": (16000, 900, 90), "inside": (8000, 900, 60), "joint": (20000, 2200, 160), "hull": (0, 0, 0)}
-FAR = {"hull": 12, "wheel": 24, "thing": 12, "front": 0, "rear": 0, "side": 0, "door": 0, "roof": 0, "floor": 0, "seat": 0, "axle": 0, "inside": 0, "sign": 0, "room": 0, "joint": 12}
+BUDGET = {"whole": (300000, 60000, 6000), "front": (50000, 11000, 700), "rear": (25000, 9500, 700), "side": (5000, 560, 86), "door": (12000, 2400, 70), "roof": (2500, 160, 16), "floor": (1200, 90, 16), "seat": (2600, 420, 36),
+          "sign": (4000, 4000, 2), "room": (14000, 2600, 60), "wheel": (10000, 1800, 120), "axle": (8000, 700, 24), "thing": (16000, 900, 90), "inside": (8000, 900, 60), "joint": (20000, 2200, 160), "person": (2500, 280, 36), "hull": (0, 0, 0)}
+FAR = {"person": 0, "hull": 12, "wheel": 24, "thing": 12, "front": 0, "rear": 0, "side": 0, "door": 0, "roof": 0, "floor": 0, "seat": 0, "axle": 0, "inside": 0, "sign": 0, "room": 0, "joint": 12}
 
 
 # --------------------------------------------------------------------------------------------- a bus type
@@ -217,6 +219,7 @@ class Thing(TF.Thing):
     tall: Callable = lambda v: .8       # on the side: the height of the panel it needs
     fits: tuple = ()
     not_for: tuple = ()
+    seats: int = 0                      # inside: rows of seats that belong to it, looking at one another (a table corner: 2)
     each: bool = False                  # on the roof: every body may have ``most`` of it
     opens: tuple = ()                   # ``bus_open.Opens``
 
@@ -238,6 +241,7 @@ FACTS = {
     "decks": "1 or 2", "upper_z": "the upper deck's floor, 0 = none", "driver_z": "the driver's floor", "power": "diesel, gas, hybrid, battery, hydrogen", "energy_at": "roof, rear, floor, \"\" = in a tank", "side": "1 left, -1 right",
     "tyre_r": "the tyre's outer radius", "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "twin": "two tyres on each side", "driven": "is this axle driven",
     "steered": "… steered", "track": "the middle of the wheel", "axle_z": "the wheels' middle above the road", "arch_r": "the wheel arch's radius", "outline": "hull: ((from x, to x, from z, to z, material), …) of the door side", "wheels": "hull: ((x, tyre's radius, rim's radius), …)", "ends": "hull: has it the bus's front, has it a rear window",
+    "row_pitch": "a seat: metres from row to row", "style": "how the inside looks: city, regional, coach, old", "rise": "how far a step, a footrest or the platform of the seats stands above the floor", "what": "a pole: button, reader, bare", "who": "a person: 0 – 7 seated, 10 – 15 standing, 20 the driver",
     "bumper": "how the bumpers look: parts, dark, body, strips", "shell": "mirrors: black, body", "sweep": "a coach's side: how high the black of its front ends at the front of this bay, 0 = none here", "vent": "the engine breathes through this bay", "last": "the last window of a coach's side: its black ends in a slant", "build": "how the sides are made (``Bus.build``)", "fore": "two decks: the black round the front reaches this far back into the panel between the decks, 0 = not here",
     "hole": "the upper deck: the opening over the stairs, ((from x, to x), …) on the driver's side", "foot": "mirrors: where an arm is bolted on, x from the front face", "room": "a room behind a cover: from x, to x, from y, to y, from z, to z", "nth": "… the how manieth of its kind (batteries: how many packs)",
     "words": "what is written there", "plane": "where: its middle, where it looks, up", "wide": "metres at most", "high": "metres of a capital", "pitch": "metres from lamp to lamp", "sign_colour": "amber, white, green",
@@ -339,7 +343,8 @@ def _fields(i: str, step: str, power: str, *parts, floor: str = "") -> tuple:
     stands = {o.id for m in drawn if m is not None for o in m.opens}
     wide = [Number(O.fact(n), label, 0, 100, 5, "%", True, "What stands open") for n, label in O.WHAT.items() if n in stands]
     out += [some("on_roof", "On the roof", "roof", "On the roof"), part("seat", "Seats", "Inside", (Option("none", "None", .02),)), *own("seat", "Inside"), Number("pitch", "From seat to seat", .68, 1.00, .01, "m", True, "Inside"),
-            some("inside", "Inside", "inside", "Inside"), part("mirror", "Mirrors", "Outside"), _pick(t, "mirror_shell", "Their housings", SHELLS, [q[0] for q in SHELLS], "Outside", True, {"black": 4.0, "body": 1.0}), some("at_rear", "At the rear", "rear", "Outside"), some("at_front", "At the front", "front", "Outside"),
+            some("inside", "Inside", "inside", "Inside"), *((_pick(t, "curtains", "Curtains", CURTAINS, [q[0] for q in CURTAINS], "Inside"),) if "coach" in t.kin else ()),
+            _pick(t, "people", "People", PEOPLE, [q[0] for q in PEOPLE], "Inside", weights={"none": 3.0, "driver": 2.0, "some": 2.0}), part("mirror", "Mirrors", "Outside"), _pick(t, "mirror_shell", "Their housings", SHELLS, [q[0] for q in SHELLS], "Outside", True, {"black": 4.0, "body": 1.0}), some("at_rear", "At the rear", "rear", "Outside"), some("at_front", "At the front", "front", "Outside"),
             some("at_side", "Along the sides", "side", "Outside"), *more, _pick(t, "rim", "Rims", RIMS, t.rims, "Wheels"), _pick(t, "open", "Doors now", OPEN, [q[0] for q in OPEN], "Condition", weights={"closed": 1.0, "front": 0.0, "all": 0.0}), *wide]
     return tuple(f for f in out if f.sort in ("number", "text") or f.options)
 
@@ -392,7 +397,7 @@ class _Parts:
 class BusFrame(Frame):
     shelf = SHELF
     limits = (BUDGET, FAR)
-    order = ("at_side", "at_front", "at_rear", "inside", "open", "rim", "mirror", "way_out", "window", "panes", "on_roof", "door_2_at", "door", "door_more", "door_1", "third", "driven", "energy_at",
+    order = ("people", "curtains", "at_side", "at_front", "at_rear", "inside", "open", "rim", "mirror", "way_out", "window", "panes", "on_roof", "door_2_at", "door", "door_more", "door_1", "third", "driven", "energy_at",
              "rear", "front", "doors", "power", "permit", "floor", "length", "pitch", "seat", "traffic")
     size_fields = ("at_rear", "at_front", "on_roof", "length", "floor")
     lead = ("length", "floor", "power")
@@ -521,7 +526,7 @@ class BusFrame(Frame):
 @lru_cache(None)
 def _every() -> frozenset:
     """Every choice any bus has: one that this one does not have is dropped; a word of a newer app is kept."""
-    out = {"permit", "energy_at", "driven", "third", "length", "floor", "traffic", "doors", "door_1", "door_more", "door_2_at", "panes", "way_out", "pitch", "on_roof", "inside", "at_rear", "at_front", "at_side", "rim", "open", "sign", "sign_colour", "number", "bumper", "mirror_shell", *O.FACTS}
+    out = {"people", "curtains", "permit", "energy_at", "driven", "third", "length", "floor", "traffic", "doors", "door_1", "door_more", "door_2_at", "panes", "way_out", "pitch", "on_roof", "inside", "at_rear", "at_front", "at_side", "rim", "open", "sign", "sign_colour", "number", "bumper", "mirror_shell", *O.FACTS}
     for role in ("front", "rear", "power", "seat", "door", "window", "mirror"):
         out |= {role, *(f"{role}_{f.id}" for m in modules(role) for f in m.fields)}
     return frozenset(out)
