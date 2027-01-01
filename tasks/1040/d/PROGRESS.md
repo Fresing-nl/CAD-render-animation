@@ -1,5 +1,7 @@
 # 1040d · Look through my film
 
+23:35 UTC · Fit the expanded guide on a 1080p screen. The browser check passes and all 160 tour sets were built. Next comes the report for the lead.
+
 23:32 UTC · Check the tyre footprint across ruts and skip off-screen wheels. The raised deck and muddy track now pass. Next come the final checks and report.
 
 23:29 UTC · Match clashes to the right film and ignored moments to the nearest frame. The ten random films gave ten correct notes. Next comes the review of the tour results.

@@ -276,6 +276,10 @@ th {{ background: var(--code); }}
                       overflow: hidden; text-overflow: ellipsis; }}
 /* task 0879b: 3 px between two section rows, not 4: 4 Motion with its 27 sections was 17 px too tall for one screen */
 .toc.fold li.toc3 {{ margin: 3px 0; }}
+/* 1040d: fit the longer Motion chapter on a 1080p screen without shrinking the letters. */
+@media screen and (min-width: 1000px) and (max-height: 1180px) {{
+  .toc.fold > li, .toc.fold li.toc3 {{ margin: 1px 0; }}
+}}
 .toc li a.here {{ color: var(--accent); font-weight: 650; }}
 .toc li.toc3 a.here {{ background: var(--tip); border-radius: 0 4px 4px 0; }}
 h2.flash, h3.flash, h4.flash {{ animation: fr-flash 1.6s; }}
