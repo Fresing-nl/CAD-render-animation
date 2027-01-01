@@ -124,7 +124,8 @@ def coach(v):
         b.block("BELT BUCKLE", "black", (.030, .024, .075), (-.500, y + s * .196, .485), .006, 1), b.block("BELT BUCKLE", "button_red", (.024, .018, .010), (-.500, y + s * .196, .526), .003, 1)
         if v.full:
             piping(b, y, True)
-            tray(b, y, Y.index(y))
+            if v.has_trays:
+                tray(b, y, Y.index(y))
             for z, x in ((1.06, -.655), (.47, -.5)):
                 b.block("BELT ANCHOR", "chassis", (.050, .049, .030), (x, y - s * .202, z), .005, 2)
             continue

@@ -85,6 +85,8 @@ def fit(lay, pieces, split):
             got["driver_z"] = max(L.driver, got["floor_z"])
             got["ceiling"] = round(ceiling - got["floor_z"], 4)
         if p.kind == "seat":
+            # Behind a rear-facing dinette seat is the cab partition.
+            got["has_trays"] = m.id == "travel" and p.turn[0] == 1
             # Never thin away buckles or thread to meet the distance-level limit.
             m = replace(m, budget=(24000, 420, 36))
         if m.id in MOVES:
@@ -107,6 +109,8 @@ def poses(lay):
         if p.module.id not in MOVES or not p.module.full:
             continue
         key = MOVES[p.module.id][0]
+        if key == "tray" and not p.v.has_trays:
+            continue
         if f := lay.num(key):
             nodes = ("tray_0", "tray_1") if key == "tray" else (key,)
             for node in nodes:

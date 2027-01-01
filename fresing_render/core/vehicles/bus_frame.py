@@ -372,7 +372,7 @@ def fields(sp: dict) -> tuple:
     i = lambda m: m.id if m is not None else ""                                                     # noqa: E731
     p = i(part_of(sp, "power"))
     basic = _fields(sp["design"][len("bus_"):], step_of(sp).id, p, i(part_of(sp, "front")), i(part_of(sp, "rear")), p, i(part_of(sp, "seat")), floor=v if (v := sp.get("floor")) and isinstance(v, str) else next(iter(bus_of(sp).levels)))
-    if sp.get("quality") == "full" and bus_of(sp).id in ("city", "coach"):
+    if sp.get("quality") == "full" and FRAME.full(sp):
         from .bus_inside._full import controls
         return basic + controls(sp)
     return basic
@@ -403,7 +403,10 @@ class _Parts:
 
 
 class BusFrame(Frame):
-    full = True
+    @staticmethod
+    def full(sp):
+        return sp.get("design") in ("bus_city", "bus_coach")
+
     shelf = SHELF
     limits = (BUDGET, FAR)
     order = ("people", "curtains", "at_side", "at_front", "at_rear", "inside", "open", "rim", "mirror", "way_out", "window", "panes", "on_roof", "door_2_at", "door", "door_more", "door_1", "third", "driven", "energy_at",

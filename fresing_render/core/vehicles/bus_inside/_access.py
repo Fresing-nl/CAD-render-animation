@@ -6,14 +6,14 @@ from ._full import swing
 
 def ramp(v):
     b = Bench(v)
-    y, z = 1.178, v.floor_z + .017
+    y, z = 1.185, v.floor_z + .029
     node = "access_ramp"
     b.doors[node] = Door((0, y, z), "x", -190)
-    b.block("SILL PLATE", "alu", (.96, .064, .010), (0, y, z - .012), .003, 1)
+    b.block("SILL PLATE", "alu", (.96, .043, .011), (0, y, z - .0235), .003, 1)
     b.rail("RAMP PIN", "steel", [(-.45, y, z), (.45, y, z)], .007, 12)
     for s in (-1, 1):
-        b.block("PIN BLOCK", "steel", (.036, .037, .025), (s * .434, y, z), .003, 1)
-        b.block("RAMP STOP", "rubber", (.04, .047, .007), (s * .36, y - .96, z - .0135), .002, 1)
+        b.block("PIN BLOCK", "steel", (.036, .037, .032), (s * .434, y, z - .005), .003, 1)
+        b.block("RAMP STOP", "rubber", (.04, .047, .017), (s * .31, y - .96, z - .0205), .002, 1)
         b.add(tube("RAMP KNUCKLE", "alu", [(s * .21, y, z), (s * .402, y, z)], .013, 12, node=node))
         b.add(rbox("RAMP EDGE", "rail_yellow", (.043, 1.004, .022), (s * .388, y - .511, z), .005, 2, node=node))
     b.add(rbox("RAMP", "alu", (.736, 1.004, .020), (0, y - .511, z), .003, 2, node=node))
@@ -29,7 +29,6 @@ def ramp(v):
 
 def folding(b, x, z):
     b.doors["tip_seat"] = Door((x, 1.135, z + .46), "x", 86)
-    b.out[-2].node = "tip_seat"
     b.rail("TIP PIN", "steel", [(x - .225, 1.135, z + .46), (x + .225, 1.135, z + .46)], .010, 10)
     for s in (-1, 1):
         b.block("TIP STOP", "alu", (.031, .105, .078), (x + .212 * s, 1.168, z + .45), .008, 1)

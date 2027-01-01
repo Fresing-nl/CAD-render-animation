@@ -51,6 +51,8 @@ def place(v):
     b.rail("GRAB BAR", "rail_yellow", [(-.18, 1.21, z + .84), (-.20, 1.155, z + .84), (-L + .10, 1.155, z + .84), (-L + .08, 1.21, z + .84)], .015, v.pick(10, 5, 0))
     x = -L + .34                                                      # folded up against the side
     b.add(pad("FOLDING SEAT", "cover_blue", [(1.135, z + .46), (1.115, z + .66), (1.12, z + .84 - .06)], .20, .045, v.pick(16, 6, 0), 0, .35, 4).moved(np.array([[0, 1.0, 0], [1, 0, 0], [0, 0, 1]]), (x, 0, 0)))
+    if v.full:
+        b.out[-1].node = "tip_seat"
     b.block("FOLDING SEAT HOLDER", "shell_dark", (.40, .05, .06), (x, 1.17, z + .44), .01, v.pick(1, 0, 0))
     if v.full:
         from ._access import folding

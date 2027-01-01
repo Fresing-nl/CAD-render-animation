@@ -1,5 +1,8 @@
 # 1042h – Inside a bus
 
+**1 Jan, 23:38 UTC** • Checked 25 positions with 3 new moving parts on the city bus and 56 on the fitted coach. Raised the ramp pivot and left trays off rear-facing dinette seats. Next are passenger checks and matched views.
+![Washroom and galley](galley.jpg) ![Crew berth](berth.jpg)
+
 **1 Jan, 23:35 UTC** • The touring coach now has a crew berth, washroom and galley. The doors reveal fittings, water tanks and plumbing. Next I’ll check their movement against nearby parts.
 
 **1 Jan, 23:33 UTC** • The first assembly check found 40 problems on the city bus. After rerouting and moving the fittings, both standard buses now give zero rows. Next I’ll check the open fittings too.
