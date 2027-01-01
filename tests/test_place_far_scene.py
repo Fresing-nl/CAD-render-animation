@@ -151,13 +151,20 @@ def test_a_project_opens_with_it_and_its_edge_still_follows(tmp_path):
     assert edge_fits(sc)
 
 
-def test_the_longest_credit_is_drawn_whole():
+@pytest.mark.parametrize("size", [(1920, 1080), (1080, 1920)])
+def test_the_longest_credit_is_drawn_whole(size):
     """Blender draws the first 511 bytes of that text and stops in the middle of a word."""
     lines = P.credit_lines([{"key": s.key, "credit": s.credit, "link": s.link, "files": [1]} for s in P.SOURCES])
     lines = [v for v in lines if not any(v in w and v != w for w in lines)]
-    text = MP.note(lines, 1920, 1080)[0]
-    assert len(text.encode()) <= MP.NOTE_MOST and all(w in text.replace("\n", " ") for w in (
-        "OpenStreetMap", "all rights reserved", "AHN", "Rijkswaterstaat", "satellite photo", "ESA WorldCover"))
+    text, px = MP.note(lines, *size)
+    assert len(text.encode()) <= MP.NOTE_MOST
+    assert len(text.splitlines()) * 1.25 * px <= size[1]
+    flat = " ".join(text.split())
+    for name in ("© OpenStreetMap contributors (openstreetmap.org/copyright)", P.BY_KEY["heights"].credit,
+                 "AHN", "Rijkswaterstaat", "© 3DBAG by tudelft3d and 3DGI (docs.3dbag.nl/en/copyright)",
+                 "Beeldmateriaal Nederland", "ProRail, CC BY 4.0", "satellite photo", "ESA WorldCover",
+                 "modified Copernicus Sentinel data", "Based on data from MET Norway"):
+        assert name in flat, name
 
 
 # --------------------------------------------------------------------------------- a place fetched before this task

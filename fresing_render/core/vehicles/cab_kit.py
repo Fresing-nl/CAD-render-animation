@@ -2057,7 +2057,7 @@ def for_slots(m, sill=1.2):
             p.name = "BUMPER BACK"
         # Only the side mirrors have feet. The site's upper ones also lie inside the screen's width.
         elif p.name.startswith("MIRROR") and p.name != "MIRROR FOOT" and p.V[:, 0].min() > .9 and abs(p.V[:, 1]).max() < 1.18:
-            p.name, p.node = "FRONT " + p.name, "body"
+            p.name, p.node = "FRONT " + p.name, "cab" if m.springs else "body"
         elif p.name == "HATCH SEAL":
             p.name = "FRONT SEAL"
         elif p.name == "VISOR FOOT":

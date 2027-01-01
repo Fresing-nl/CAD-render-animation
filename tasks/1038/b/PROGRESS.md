@@ -1,5 +1,14 @@
 # 1038b – Five in one
 
+**01 Jan 14:24 UTC** · The crane tour passed again. The mirror contact is gone and the two known door contacts remain. The precheck passed with 176 jobs. The [report](../../1039-new-year-next.md#reports) has the lead’s list and the remaining window check. Next is the single full run.
+
+**01 Jan 14:21 UTC** · Seven truck checks and all 18 Blender float tests passed. The centre wheel shows the old flat hub. The crane needed 4.33 million surface lookups, down from 10.49 million for the same checks. Next are the precheck and report.
+![The whole site truck, the old split and the repaired split at Near](truck.jpg)
+
+**01 Jan 14:16 UTC** · All source names fit in 507 bytes in both directions. The split truck now differs by 1.8% at Near and matches at Light. The front mirror goes with the cab. Testing the foam and the crane now.
+
+**01 Jan 14:09 UTC** · Round 2 includes main through 0.2.755. Reproduced the credit and both truck failures. The cab gained 1,154 triangles and the wheels lost 4,356. Next are fixes and the crane comparison.
+
 **01 Jan 12:32 UTC** · All 80 changed test files have times. The three older place files need 192, 102 and 174 seconds. The plan now covers every test in 178 jobs. Next is the lead’s review after the full run.
 
 **01 Jan 12:25 UTC** · The completed 1038a is in. All 17 server checks and 11 guide checks passed. The precheck passed with 177 jobs. The report lists the measurements, open questions and all numbers for the lead. Next is the single full run.

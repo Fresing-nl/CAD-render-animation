@@ -30,7 +30,7 @@ BUDGET["part"], FAR["part"] = SL.LIMIT, 0                              # a part 
 
 def _whole(pieces, count):
     """Count every placement, including repeat wheels. Leave cab skin, lamps
-    and shaft joints alone. Round down in tenths for reuse across trucks.
+    and shaft joints alone. Use common shares for reuse across trucks.
     """
     if any(p.kind == "rails" and "motor" in p.v._got for p in pieces):
         return pieces                                                 # stored Normal geometry
@@ -46,7 +46,18 @@ def _whole(pieces, count):
             total[level] += n
             if p.kind in fixed:
                 keep[level] += n
-    share = tuple(1 if total[q] <= limit else max(.1, int(9 * (limit - keep[q]) / (total[q] - keep[q])) / 10) for q, limit in limits.items())
+
+    def fraction(q, limit):
+        if total[q] <= limit:
+            return 1
+        room = (limit - keep[q]) / (total[q] - keep[q])
+        # Moving hinges and hoses can just tip a truck over its Near limit.
+        # A small cut then suffices. Rounding down to tenths would lose 20%.
+        if q == "near" and room >= .96:
+            return .95
+        return max(.1, int(9 * room) / 10)
+
+    share = tuple(fraction(q, limit) for q, limit in limits.items())
     if min(share) == 1:
         return pieces
     return [p if p.kind in fixed else replace(p, share=share) for p in pieces]

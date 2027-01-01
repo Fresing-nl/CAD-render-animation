@@ -135,6 +135,13 @@ def test_every_part_has_its_node_and_every_spring_its_ends(moved):
             assert p.tie.shape == (len(p.V), 3, 3) and np.isfinite(p.tie).all()
 
 
+def test_the_site_trucks_front_mirror_tilts_with_the_cab():
+    from fresing_render.core.vehicles import bake, spec
+    truck = bake.model(spec.new("truck", design="truck_site", seed=3), "light", split=True)
+    mirror = [p for p in truck.parts if p.name.startswith("FRONT MIRROR")]
+    assert mirror and {p.node for p in mirror} == {CM.CAB}
+
+
 def test_nothing_moves_nothing_and_a_nod_moves_the_heads_only(moved):
     _kind, c, parts, _doors, springs = moved
     ps = [p for p in parts if p.node == "cab_links"]
