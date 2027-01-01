@@ -1,5 +1,9 @@
 # 1037l – Fill, carry, empty, round 2
 
+**1 Jan · 13:27 Amsterdam** · [The clip and amounts are ready for your look](README.md). The last grains stop, dust drifts past the wheel and the truck clears the heap. Next, your verdict on the swing and pour.
+
+![Dry earth settles as the truck pulls away](earth.jpg)
+
 **1 Jan · 13:21 Amsterdam** · The view now clears the sideboard. In the same playback test a frame used 86.9 ms of CPU time, down from 93.1 ms. Next, finish the dust pass and check the whole clip.
 
 ![Load visible over the sideboard](drive.jpg)
