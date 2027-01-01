@@ -27,6 +27,7 @@ def available(kept):
     result = getattr(kept, "_details", None)
     if result is not None:
         return result
+    from .landmarks.place import match
     keys = {"wear"}
     if kept.far:
         keys.update(("far", "seams"))
@@ -50,6 +51,8 @@ def available(kept):
                 keys.update(("tunnels", "seams"))
             road |= th.what not in PATHS
         if th.kind == "building":
+            if match(tags):
+                keys.add("outlines")
             if sacred(tags):
                 keys.add("worship")
             keys.add("drives")
@@ -343,7 +346,7 @@ class Drawing:
             from .landmarks import from_map
             for b in self.pl.bridges:
                 tags = bridge_place._tags(self.pl,b)
-                model = from_map(dict(id=b.id,tags=tags),country=self.rd.country,outline=b.points,
+                model = from_map({"id": b.id, "tags": tags}, country=self.rd.country, outline=b.points,
                                  levels=b.levels,edits=self.edits)
                 if model is None or not model.ends:
                     continue
@@ -559,7 +562,7 @@ class Drawing:
         self.doors[h.thing.id] = point.tolist()
 
     def buildings(self):
-        from . import real_parts, landmarks
+        from . import landmarks, real_parts
         from .building_kinds import worship
         if not {"outlines","worship"} & self.on:
             return

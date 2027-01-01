@@ -101,6 +101,11 @@ or **Make it again**. Changing a tick leaves the place on screen alone.
 - **Mapped building parts** uses separate outlines such as the nave and tower.
   **Places of worship** adds details to the walls. The app estimates missing shapes,
   styles and doors. Check against a photograph if you need to recognise a particular building.
+- **Mapped building parts** and **Long bridges** also recognise twelve landmarks.
+  For example, a map that identifies the Eiffel Tower can show its open iron legs.
+  A bridge needs a complete, nearly straight crossing. If the match is uncertain,
+  the usual building or bridge stays. The note beside the landmark tells you what
+  to check before using it in a film. You decide whether to use the picture.
 - **Trees and undergrowth** fills suitable plots and banks. **Month** runs from 1
   for January to 12 for December. It affects leaves, snow and water. **Distant buildings
   and woods** needs the far land.
