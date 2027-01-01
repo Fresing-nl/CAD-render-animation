@@ -71,6 +71,8 @@ def earth(m, p, rng, ground, worn):
     toes = np.asarray([[path.at(s, sign*(w+apron)) for sign in (-1,1)] for s in ss])
     if ground is not None:
         toes[:,:,2] = ground(toes[:,:,0], toes[:,:,1])
+        if not np.isfinite(toes[:,:,2]).all():
+            raise ValueError("Missing height at the path bank")
     else:
         toes[:,:,2] -= .04
     fade_at = [path.s[i] for i in p.get("flat", ())]

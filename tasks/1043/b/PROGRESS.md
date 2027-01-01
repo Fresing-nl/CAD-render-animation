@@ -1,5 +1,7 @@
 # 1043b · Paths and mountain roads
 
+23:25 UTC · The two slope checks pass. The six roads show the same bend with no ground across the lanes. ![Swiss baskets](../../1043_page/b/CH.jpg)
+
 23:21 UTC · The guide now explains which tracks change. Morning, noon and grey views are ready. ![Morning](../../1043_page/b/forest-morning.jpg)
 
 23:20 UTC · 128 path and road tests passed, plus ten difficult maps. ![Overcast forest](../../1043_page/b/forest-grey.jpg)

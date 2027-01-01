@@ -359,3 +359,19 @@ def test_real_place_unpaved_track_gets_one_fitted_tread(monkeypatch):
     drawing = place_fit.work_out(place,details=details.Options(frozenset({"ways"}))).details
     assert {q.name for q in drawing.meshes if "fr_margin" in q.attrs} == {"way/1", "way/2"}
     assert drawing.skip_roads == {"road 1"}
+
+
+def test_cobbles_follow_the_bedding_on_a_cross_slope():
+    p = one(highway="path", surface="cobblestone", width=2, cross_fall=.1, edge="none")
+    mesh = p["mesh"]
+    tops = [mesh["verts"][v] for face,mat in zip(mesh["faces"],mesh["materials"])
+            if mat in ("cobblestone","granite","bluestone","stone") and len(face)==8
+            for v in face]
+    assert tops
+    assert max(z-.1*y for x,y,z in tops) < .024
+    assert min(z-.1*y for x,y,z in tops) > -.09
+
+
+def test_bad_bank_height_is_reported():
+    out = ways.build([row(highway="path")],ground=lambda x,y: float("nan"))
+    assert not out["pieces"] and "height" in out["left_out"][0]["reason"]

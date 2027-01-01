@@ -509,8 +509,9 @@ def _paving(m, p, rng, z):
             if mat == "cobblestone":
                 x, y = max(a,0), min(length,a+step)
                 if y-x > .015:
-                    m.stone(rng.choice((mat,mat,"stone","bluestone","granite")), (x+y)/2,
-                            (l+r-w)/2, (y-x)*.52, (r-l)*.52, rng.uniform(.002,.012), .074, rng)
+                    s, t = (x+y)/2, (l+r-w)/2
+                    m.stone(rng.choice((mat,mat,"stone","bluestone","granite")), s, t,
+                            (y-x)*.46, (r-l)*.46, z(s,t)+rng.uniform(.002,.012), .074, rng)
                 continue
             _tile(m, tile, max(0, a+.002), min(length, a+step-.002), l-w/2+.002, r-w/2-.002,
                   z, rng.uniform(-.001, .001))
