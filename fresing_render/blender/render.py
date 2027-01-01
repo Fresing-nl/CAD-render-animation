@@ -117,6 +117,8 @@ def apply_output(scene, s) -> presets.OutputSize:
 
 
 def apply_quality(scene, quality: str, use_gpu: bool = True) -> str:
+    from . import weather_fx
+    weather_fx.render_quality(scene, quality)
     samples, pct, threshold = QUALITY.get(quality, QUALITY["final"])
     c = scene.cycles
     _set(scene.render, "engine", "CYCLES")
