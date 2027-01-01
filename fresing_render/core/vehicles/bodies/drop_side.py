@@ -16,8 +16,9 @@ def fields_of(L):
     return max(1, int(np.ceil((L - .2) / 2.6)))
 
 
-def make(v):
-    s, L, h = Bed(v), v.length, v.side_height or .60
+def make(v, W=W, more=None):
+    """``W``: a van's bed is narrower; ``more(s)`` draws what else stands on it -> (its far boxes, how far its doors are open) (task 0887e)."""
+    s, L, h, HALF = Bed(v), v.length, v.side_height or .60, W / 2
     mat = {"alu": "alu", "paint": "body", "wood": "wood"}[v.look]
     bed(s, 0.0, L, W, TOP, "chassis" if v.look != "paint" else "body")
     headboard(s, W, TOP, max(1.0, h + .25), mat=mat)
@@ -60,7 +61,10 @@ def make(v):
         G.heap(s, .11, L - .05, HALF - .045, TOP + h * (.62 if v.sides == "closed" else .02), TOP + h * .62 + .42, v.cargo)
     else:
         laid(s, v.cargo, .12, L - .10, W, TOP + .001)
-    boxes = [(0, L, HALF, .10, TOP + (h if v.sides == "closed" else 0)), (0, .08, HALF, TOP, TOP + 1.0)] + ([(.15, L - .1, 1.15, TOP, TOP + 1.1)] if v.cargo != "empty" else [])
+    boxes = [(0, L, HALF, .10, TOP + (h if v.sides == "closed" else 0)), (0, .08, HALF, TOP, TOP + 1.0)] + ([(.15, L - .1, HALF - .125, TOP, TOP + 1.1)] if v.cargo != "empty" else [])
+    if more:
+        got = more(s)
+        boxes, shares = [*boxes, *got[0]], {**shares, **got[1]}
     return s.finish(boxes, shares)
 
 

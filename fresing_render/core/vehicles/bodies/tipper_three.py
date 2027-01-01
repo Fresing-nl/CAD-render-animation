@@ -8,21 +8,27 @@ from ._open import BARE, HALF, OVER_THE_REAR, SUB, Bed, arms, cargo, headboard, 
 from .tipper import gate
 
 TILT, SIDE_TILT = 48.0, 40.0
-BALL = (.80, SUB + .12)                    # the four ball sockets: y, z
+BALL = (.80, SUB + .12)                    # (on a truck) the four ball sockets: y, z
 FLOOR = SUB + .30
 W = 2 * HALF
 
 
-def make(v):
-    s, L, h = Bed(v), v.length, v.height or .80
+def ball(half):
+    return half - .475, SUB + .12
+
+
+def make(v, W=W, h=None, FLOOR=FLOOR, more=None):
+    """``W``, ``h``, ``FLOOR``: a van's is narrower and lower; ``more(s)`` draws what else stands on it (task 0887e)."""
+    s, L, h, HALF = Bed(v), v.length, h or v.height or .80, W / 2
+    BALL = ball(HALF)
     side = {"left": 1, "right": -1}.get(v.pose, 0)
     subframe(s, .05, L - .06)
-    arms(s, L)
+    arms(s, L, y=HALF - .145)
     ends = (.35, L - .35)
     for d in ends:                                                                 # a cross tube with a ball on each end
         s.pin("BALL TUBE", d, (-BALL[0], BALL[0]), BALL[1], .045)
         s.add(revolve("TIP BALL", "steel", [(0, -.06), (.04, -.048), (.06, -.015), (.06, .015), (.04, .048), (0, .06)], 18, "z").moved(t=(s.x(d), BALL[0], BALL[1])), both=True)
-        s.side_plate("BALL BRACKET", "chassis", [(d - .10, .01), (d + .10, .01), (d + .06, BALL[1]), (d - .06, BALL[1])], (.44, .70))
+        s.side_plate("BALL BRACKET", "chassis", [(d - .10, .01), (d + .10, .01), (d + .06, BALL[1]), (d - .06, BALL[1])], (BALL[0] - .36, BALL[0] - .10))
         s.box("BALL SOCKET", "body", (d - .085, d + .085), (BALL[0] - .085, BALL[0] + .085), (BALL[1] + .015, FLOOR - .10), .012, both=True, node="tip")
     # the bridge: a frame of two long beams with cross beams
     y = HALF
@@ -65,6 +71,8 @@ def make(v):
     if v.cargo != "empty":
         a = L * .45 if v.pose == "rear" else .12
         G.heap(s, a, L - .03, y - .075, FLOOR + h * (.03 if v.pose != "rest" else .72), FLOOR + h * (.55 if v.pose != "rest" else .75) + .20, v.cargo, "tip", peaks=2 if L > 5 and v.pose == "rest" else 1)
+    if more:
+        more(s)
     foot, head = (L * .44, -.20), (L * .44 - .05, FLOOR - .06)
     s.box("RAM CRADLE", "chassis", (foot[0] - .22, foot[0] + .22), (-.355, .355), (-.24, -.10), .012)
     shares = {"tip": 1.0}
@@ -82,9 +90,9 @@ def make(v):
     return s.finish([(0, L, .45, 0, SUB)], shares, far)
 
 
-def high(v):
-    h, L = v.height or .80, v.length
-    top = FLOOR + max(h + .37, 1.12)
+def high(v, HALF=HALF, h=None, FLOOR=FLOOR, least=0.0):
+    h, L, BALL = h or v.height or .80, v.length, ball(HALF)
+    top = max(FLOOR + max(h + .37, 1.12), least)
     if v.pose == "rear":
         return tipped((0, top), (L - .35, BALL[1]), TILT)[1] + .1
     if v.pose != "rest":

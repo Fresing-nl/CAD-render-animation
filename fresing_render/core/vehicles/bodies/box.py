@@ -13,19 +13,19 @@ def high(v):
     return v.height or USUAL
 
 
-def make(v):
-    b = Closed(v, high(v))
+def make(v, w=W, over=None):
+    b = Closed(v, high(v), w)
     behind, beside = v.open in ("rear", "all"), v.open in ("side", "all")
     things, holes, look = S.Things(b, v), {}, {"smooth": "plain"}.get(v.look, v.look)
     inner = "ply_wall" if look == "posts" else "plate_white"                 # (sheets between posts: lined with plywood)
     base(b)
-    front(b)
+    front(b, z1=over[0] if over else None)
     S.cut_front(b, things)
     for s, name in ((1, "left"), (-1, "right")):
         with b.only(s):
             hole = holes[name] = things.holes(name) if v.places is not None else (side_door(b, .38, min(b.top - .22, FLOOR + 2.02), share=1.0 if beside else 0.0),) if v.side_door in (name, "both") else ()
             if v.places is None and not v.posts:
-                wall(b, look, hole, inside=inner)
+                wall(b, look, hole, d0=0.0 if over else .07, inside=inner)
             else:
                 S.side_wall(b, look, hole, int(v.posts or 0), inside=inner)
     roof(b, "milk" if v.skin == "light" else "body")
@@ -35,7 +35,12 @@ def make(v):
         I.inside(b, v, .056 if look == "ribbed" else .047, .051, holes, fr[0], fr[2])
         I.load(b, v, .15, b.L - .2)
     things.draw()
-    m = b.finish(logo=-.0115 if v.look != "posts" else .002)
+    boxes = []
+    if over:
+        from .furniture import nose
+        nose(b, *over)
+        boxes = [((0, b.L), (-b.h, b.h), (.04, b.top)), ((-over[1], 0), (-b.h, b.h), (over[0], b.top))]
+    m = b.finish(boxes, logo=-.0115 if v.look != "posts" else .002)
     if v.places is not None:
         things.sticker(m)
     return m

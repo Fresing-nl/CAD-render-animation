@@ -59,14 +59,14 @@ def shell(s, L, z0, kind):
 
 def legs(s, L, z0, down, ground):
     """Four legs with a foot, in brackets under the frame; folded they lie along it."""
-    mid, y, k = L / 2, 1.275 - .13, z0 + .05
+    mid, y, k = L / 2, 1.275 - .11, z0 + .05
     long = k - ground
     for d, q in ((mid - 2.9265 + .42, 1), (mid + 2.9265 - .42, -1)):
         s.box("LEG BRACKET", "chassis", (d - .085, d + .085), (y - .065, y + .065), (z0 - .02, z0 + .10), .008, both=True)
         s.pin("LEG PIN", d, (y - .085, y + .085), k, .022, both=True)
         n0 = s.count
         s.tube("SWAP LEG", "galv", [(d, y, k), (d, y, k - long + .02)], .040, 16 if s.close else 8, both=True)
-        s.box("SWAP LEG FOOT", "galv", (d - .10, d + .10), (y - .09, y + .09), (k - long, k - long + .014), .004, both=True)
+        s.box("SWAP LEG FOOT", "galv", (d - .10, d + .10), (y - .07, y + .09), (k - long, k - long + .014), .004, both=True)
         s.tube("SWAP LEG STAY", "galv", [(d, y, k - long * .62), (d + q * .55, y, k - .05)], .018, 6, both=True) if down else None
         if not down:
             s.turned(n0, "y", (d, k), 90.0 * -q)

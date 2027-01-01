@@ -77,7 +77,7 @@ def pallets(s: Bed, d0, d1, w, z, seed=0):
     if not s.close and n > 5:
         rows = rows if not s.near else rows[:n]
     for k, d in enumerate(rows):
-        for y in (.61, -.61):
+        for y in (.61, -.61) if w > 2.4 else (.0,):                                   # (a van's bed takes one row)
             high = float(g.choice([.72, .95, 1.20]))
             if k == n - 1 and y < 0:
                 continue

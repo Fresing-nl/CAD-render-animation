@@ -67,9 +67,11 @@ def unit(b, d1, z1, wide=UNIT[0], deep=UNIT[1], tall=UNIT[2]):
     low = -.02                                                                # the pipes, lagged in black, and the cable: down the wall, clipped to it
     for y, r, m in ((h - .20, .019, "black"), (h - .25, .013, "black"), (h - .29, .007, "grey")):
         pts = [(d1 - .10, y, z0 + .01), (d1 - .06, y, z0 - .05), (d1 - .004 - r, y, z0 - .13), (d1 - .004 - r, y, low)]
+        if deep < UNIT[1]:                     # a van has only 50 mm behind the cab, run inside the insulated front wall
+            pts = [(d1 - .10, y, z0 + .01), (d1 - .055, y, z0 - .026), (d1 + .026, y, z0 - .086), (d1 + .026, y, low)]
         b.rod("COOLER PIPE", m, pts, r, 10 if close else 5, spline=5 if close else 0)
     for z in np.arange(low + .15, z0 - .16, .42 if close else .84):
-        b.box("COOLER PIPE", "galv", (d1 - .044, d1 - .001), (h - .305, h - .172), (z - .010, z + .010), .003)
+        b.box("COOLER PIPE", "galv", (d1 + .002, d1 + .050) if deep < UNIT[1] else (d1 - .044, d1 - .001), (h - .305, h - .172), (z - .010, z + .010), .003)
     b.zone = 1
 
 
@@ -147,8 +149,8 @@ def meat(b, d0, d1, y):
             b.box("MEAT RAIL HANGER", "galv", (d - .02, d + .02), (w - .010, w + .010), (top - .16, top - .058), 0, seg=0)
 
 
-def make(v):
-    b = Closed(v, high(v), WIDE)
+def make(v, w=WIDE, size=UNIT, door=None):
+    b = Closed(v, high(v), w)
     behind, beside = v.open in ("rear", "all"), v.open in ("side", "all")
     metal = "stainless" if v.look == "steel" else "alu"
     things, holes, rim = S.Things(b, v), {}, "stainless" if v.frame == "usual" else v.frame
@@ -157,7 +159,7 @@ def make(v):
     S.cut_front(b, things)
     for s, name in ((1, "left"), (-1, "right")):
         with b.only(s):
-            hole = holes[name] = things.holes(name) if v.places is not None else (side_door(b, b.L * .42, min(b.top - .24, FLOOR + 2.02), share=1.0 if beside else 0.0),) if v.side_door in (name, "both") else ()
+            hole = holes[name] = things.holes(name) if v.places is not None else (side_door(b, b.L * .42 if door is None else door, min(b.top - .24, FLOOR + 2.02), share=1.0 if beside else 0.0),) if v.side_door in (name, "both") else ()
             (wall if v.places is None else S.side_wall)(b, "plain", hole, thick=.052)
             if b.near and v.look == "steel":                                 # a bump rail and a scuff plate along the foot
                 for a, e in S.spans(.12, b.L - .10, hole, .216, .46):
@@ -172,8 +174,8 @@ def make(v):
         b.box("DOOR STAY", "stainless", (b.L - .090, b.L + .003), (-fr[0], fr[0]), (FLOOR + .011, FLOOR + .0135), .001)       # the scuff plate on the sill
     boxes = [((0, b.L), (-b.h, b.h), (.04, b.top))]
     if v.unit == "front":
-        unit(b, .006, b.top - .06)
-        boxes.append(((-UNIT[1], 0), (-UNIT[0] / 2, UNIT[0] / 2), (b.top - .06 - UNIT[2], b.top - .06)))
+        unit(b, .006, b.top - .06, *size)
+        boxes.append(((-size[1], 0), (-size[0] / 2, size[0] / 2), (b.top - .06 - size[2], b.top - .06)))
     if b.near and S.shows(v):                                        # the evaporator under the roof
         evaporator(b, .08, b.top - .088)
     if S.shows(v):

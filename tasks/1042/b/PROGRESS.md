@@ -1,3 +1,6 @@
 # 1042b – Vans
 
+**01 Jan 23:25 UTC** The chassis bodies use the truck drawings. The low lift clears the ground. Next are work fittings.
+![Tipper before Full](tipper-before.jpg)
+
 **01 Jan 23:14 UTC** The two older working vans now use the current frame and paint. Next come the chassis bodies.

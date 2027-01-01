@@ -13,12 +13,13 @@ TAIL, LOW = 1.70, .085                       # the slope's length, its rear edge
 RAMP = 2.50
 
 
-def floor_line(L):
+def floor_line(L, TAIL=TAIL):
     """The floor seen from the side: [(d, z)]."""
     return [(.05, TOP), (L - TAIL, TOP), (L, LOW)]
 
 
-def make(v):
+def make(v, TAIL=TAIL, RAMP=RAMP):
+    """``TAIL``, ``RAMP``: shorter on a van (task 0887e)."""
     s, L, w = Bed(v), v.length, v.width or 2.55
     h, down = w / 2, v.ramps == "down"
     wood = v.look == "wood"
@@ -72,7 +73,7 @@ def make(v):
     # the ramps
     zone, s.zone = s.zone, 2
     hinge, g = (L + .045, LOW - .035), grounded(v)
-    fall = math.degrees(math.asin(min(.95, (hinge[1] - g - .03) / RAMP)))
+    fall = math.degrees(math.asin(min(.95, (hinge[1] - g - (.03 if RAMP > 2 else .085)) / RAMP)))
     wide = .72
     for q in (1, -1):
         y, n = q * (h - .06 - wide / 2), f"ramp_{'l' if q > 0 else 'r'}"

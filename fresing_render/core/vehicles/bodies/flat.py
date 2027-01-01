@@ -14,9 +14,9 @@ def laid(s, what, d0, d1, w, z):
         G.drums(s, d0, d1, z)
     elif what == "pipes":
         for d in (d0 + .5, (d0 + d1) / 2, d1 - .5):
-            s.box("DUNNAGE", "wood", (d - .05, d + .05), (-1.1, 1.1), (z, z + .08), .004)
-        G.pipes(s, d0 + .02, d1 - .05, 1.08, z + .08, .70)
-        G.over(s, [d0 + .8, (d0 + d1) / 2, d1 - .8], w / 2, z, z + .74, 1.08)
+            s.box("DUNNAGE", "wood", (d - .05, d + .05), (-w / 2 + .17, w / 2 - .17), (z, z + .08), .004)
+        G.pipes(s, d0 + .02, d1 - .05, w / 2 - .195, z + .08, .70)
+        G.over(s, [d0 + .8, (d0 + d1) / 2, d1 - .8], w / 2, z, z + .74, w / 2 - .195)
 
 
 def make(v):

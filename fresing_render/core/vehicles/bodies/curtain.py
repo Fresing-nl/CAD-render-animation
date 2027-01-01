@@ -53,10 +53,10 @@ def drop_sides(b, h=BOARD, down=False):
         b.box("STANCHION", "galv", (d - .040, d + .040), (y - .034, y - .002), (FLOOR - .05, b.top - .12), .006, both=True)
 
 
-def make(v):
+def make(v, w=W, board=BOARD, more=None):
     if v.roof == "cover":
         return covered(v)
-    b = Closed(v, high(v))
+    b = Closed(v, high(v), w)
     behind, sides = v.open in ("rear", "all"), {"left": (1,), "both": (1, -1), "all": (1, -1)}.get(v.open, ())
     share, up, things = roof_open(v), lifted(v), S.Things(b, v)
     base(b)
@@ -79,12 +79,12 @@ def make(v):
         fr = rear(b, "double", behind, head=.18)
     else:
         fr = S.rear_wall(b, things, "alu", head=.18) if v.rear == "wall" else rear(b, "roller", behind, head=.18)
-    low = FLOOR + BOARD + .02 if v.look == "boards" else b.hem(.080)
+    low = FLOOR + board + .02 if v.look == "boards" else b.hem(.080)
     far = 1.0 if v.side_open is None else v.side_open / 100
     for s in (1, -1):
         with b.only(s):
             if v.look == "boards":
-                drop_sides(b, down=s in sides)
+                drop_sides(b, board, down=s in sides)
             if s in sides and far > 0:
                 pushed(b, v, far, low, up)
             else:
@@ -102,7 +102,8 @@ def make(v):
     if seen:
         fitted(b, v)
     things.draw()
-    return b.finish(logo=.006 if not sides and not up else False)
+    boxes = [((0, b.L), (-b.h, b.h), (.04, b.top)), *more(b)] if more else ()
+    return b.finish(boxes, logo=.006 if not sides and not up else False)
 
 
 def shut(b, v, low, up, d0, d1):

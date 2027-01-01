@@ -14,7 +14,9 @@ The working references are a 3.5 t medium-wheelbase single cab with a rear tippe
 | Bare 177 hp automatic, front drive, payload before conversion, gross | 1,764 + 75 driver allowance + 1,661 = 3,500 | [VW Ireland MY22 CC 35 MWB A8F, weights and dimension drawings](https://www.volkswagenvans.ie/idhub/content/dam/onehub_nfz/importers/ie/models/downloads/december-2021/MY22%20Crafter%20Chassis%20Cab%20Brochure%2001042022.pdf), 75 by subtraction |
 | Axle limits front / rear, fuel / urea | 1,800 / 2,100, 75 / 18 litres | Same sheet |
 | Minimum front reaction at full load, maximum rear overhang | 40% for N1 front drive at ML3, 1,820 subject to weight checks | [Converter guide](https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Crafter/Body-builder-guidelines-Crafter-EN-48-2023_01.pdf), §§4.1.1, 7.2.4, 8.9.2, 9.1 |
-| Turning circle | 13.6 m reference from the MWB panel van, **estimate** for a converted vehicle | [VW range guide](https://www.volkswagenvans.ie/idhub/content/dam/onehub_nfz/importers/ie/models/downloads/18062019_Crafter%20Product%20Guide.pdf) |
+| Front and rear tracks, 60 mm offset | 1,773 and 1,784 on standard front drive | Converter guide §10.4.3, W101 and W102 on p 387 |
+| Centre of VW's standard platform behind front axle | 3,409 | Converter guide §10.4.3, L515 on p 386. **Estimate** for a tipper, measure the actual load centre |
+| Turning diameter | About 13.9 m on the first D102 line or 14.2 m on the heavy front axle line | Converter guide §10.4.3, p 388. Both limits include 1,800 kg in the published table. Use the first as an estimate and check swept body corners as well as tyres |
 | Hoist | Five telescopic stages under the deck | [VW tipper features and walkaround](https://www.volkswagen-vans.co.uk/en/new-vehicles/crafter-tipper.html) |
 | Comparable kit, stroke and stage diameters | D919/A, 1,468 stroke, Ø45 / 60 / 75 / 90 / 105, 12 or 24 V, 5 / 7.5 / 10 litre tank | [Wye 3.5–7.5 t kit, second sheet](https://alphapub.blob.core.windows.net/arena/documents/7815064.pdf). **Estimate** for this installation, no claim of an exact match |
 
@@ -26,7 +28,7 @@ The electrical feed, return, wired pendant and oil hose belong to the power pack
 
 | Item | Target | Source |
 |---|---|---|
-| Kombi, length × width × height, ground clearance | 4,280 × 1,750 × 1,925, clearance 200 | [VW October 1964 instruction manual](https://files.centuryofmanuals.com/Manuals/1965/Volkswagen/1965_Volkswagen_Bus-Type-2_owners-manual_ed-1964-10.pdf), pp 67–72. Deluxe trim has different outside dimensions |
+| Delivery van and Kombi, length × width × height, ground clearance | 4,280 × 1,750 × 1,925, clearance 200 | [VW October 1964 instruction manual](https://files.centuryofmanuals.com/Manuals/1965/Volkswagen/1965_Volkswagen_Bus-Type-2_owners-manual_ed-1964-10.pdf), pp 67–72. Deluxe trim has different outside dimensions |
 | Axle spacing, track front / rear | 2,400, 1,375 / 1,360 | Same manual p 70 |
 | Turning diameter and wheels | About 12 m, 2.8 turns lock to lock, 5 JK × 14 wheels, 7.00–14 tyres | Same page |
 | Panel with driver, payload, gross, axle limits | 1,070 + 1,000 = 2,070, front 950, rear 1,150 | Same manual p 72. Kombi 1,140 + 930, Micro Bus 1,150 + 920 |
@@ -44,7 +46,7 @@ The brochures do not locate the empty centre of gravity, individual component ma
 
 ## Photographs for comparison
 
-The numbered links go to the photographer's Commons page. The comparison used thumbnails. Reference photographs stay outside this repository. For the exact tipper conversion also see [the body builder](https://ingimex.com/volkswagen/volkswagen-crafter-tipper/), [VW's vehicle and video](https://www.volkswagen-vans.co.uk/en/new-vehicles/crafter-tipper.html), [33 photographs of a 2022 MWB](https://www.anchorvans.co.uk/used/commercials/volkswagen/crafter/tipper-mwb-l2-startline-cr35-140hp-euro-6-10381) and [22 photographs of a three-way body](https://www.autohaus-bockstette.de/fahrzeug/6791528/volkswagen-crafter-dreiseitenkipperneuer-aufbau-ahk-35t?dontCompress=1). The gallery pages were located by their descriptions, their individual photographs are excluded from the numbered comparisons. The split-screen set also has [this 1965 gallery](https://bringatrailer.com/listing/1965-volkswagen-bus-32/).
+The numbered links go to the photographer's Commons page. The comparison used thumbnails. Reference photographs stay outside this repository. For the exact tipper conversion also see [the body builder](https://ingimex.com/volkswagen/volkswagen-crafter-tipper/), [VW's vehicle and video](https://www.volkswagen-vans.co.uk/en/new-vehicles/crafter-tipper.html), [33 photographs of a 2022 MWB](https://www.anchorvans.co.uk/used/commercials/volkswagen/crafter/tipper-mwb-l2-startline-cr35-140hp-euro-6-10381) and [22 photographs of a three-way body](https://www.autohaus-bockstette.de/fahrzeug/6791528/volkswagen-crafter-dreiseitenkipperneuer-aufbau-ahk-35t?dontCompress=1). The gallery pages were located by their descriptions. Their individual photographs are excluded from the numbered comparisons. The split-screen set also has [this 1965 gallery](https://bringatrailer.com/listing/1965-volkswagen-bus-32/).
 
 
 ### Single cab and tipper

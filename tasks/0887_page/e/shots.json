@@ -1,0 +1,1090 @@
+[
+ {
+  "name": "flat_a",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "flat",
+   "length": "l3",
+   "drive": "twin"
+  }
+ },
+ {
+  "name": "flat_b",
+  "van": "chassis_crew",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "flat",
+   "length": "l3",
+   "drive": "twin",
+   "body_look": "wood",
+   "body_cargo": "pallets"
+  }
+ },
+ {
+  "name": "flat_c",
+  "van": "chassis",
+  "turn": 130,
+  "colour": "RAL 5010",
+  "sp": {
+   "body": "flat",
+   "length": "l3",
+   "drive": "twin",
+   "body_sides": "open"
+  }
+ },
+ {
+  "name": "flat_d",
+  "van": "chassis",
+  "turn": -140,
+  "colour": "RAL 5010",
+  "sp": {
+   "body": "flat",
+   "length": "l4",
+   "drive": "twin",
+   "body_stakes": "tall",
+   "body_cargo": "pipes"
+  }
+ },
+ {
+  "name": "flat_grey_close",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "flat",
+   "length": "l3",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "flat_grey_near",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "flat",
+   "length": "l3",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "tipper_a",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "tipper",
+   "length": "l3",
+   "drive": "twin",
+   "body_cargo": "sand"
+  }
+ },
+ {
+  "name": "tipper_b",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "tipper",
+   "length": "l3",
+   "drive": "twin",
+   "body_pose": "rear"
+  }
+ },
+ {
+  "name": "tipper_c",
+  "van": "chassis",
+  "turn": 45,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "tipper",
+   "length": "l3",
+   "drive": "twin",
+   "body_pose": "left"
+  }
+ },
+ {
+  "name": "tipper_d",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 6018",
+  "sp": {
+   "body": "tipper",
+   "length": "l3",
+   "drive": "twin",
+   "body_cage": "yes"
+  }
+ },
+ {
+  "name": "tipper_grey_close",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "tipper",
+   "length": "l3",
+   "drive": "twin",
+   "body_cargo": "sand"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "tipper_grey_near",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "tipper",
+   "length": "l3",
+   "drive": "twin",
+   "body_cargo": "sand"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "box_a",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "box",
+   "length": "l3",
+   "drive": "twin",
+   "body_side_door": "right"
+  }
+ },
+ {
+  "name": "box_b",
+  "van": "chassis",
+  "turn": 158,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "box",
+   "length": "l3",
+   "drive": "twin",
+   "body_open": "rear",
+   "body_cargo": "pallets"
+  }
+ },
+ {
+  "name": "box_c",
+  "van": "chassis",
+  "turn": 150,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "box",
+   "length": "l3",
+   "drive": "twin",
+   "body_rear": "roller",
+   "body_open": "rear",
+   "at_rear": [
+    [
+     "tail_lift",
+     {
+      "pose": "ground"
+     }
+    ]
+   ]
+  }
+ },
+ {
+  "name": "box_d",
+  "van": "chassis",
+  "turn": 38,
+  "colour": "RAL 5010",
+  "sp": {
+   "body": "box",
+   "length": "l3",
+   "drive": "twin",
+   "body_over": "yes",
+   "at_rear": [
+    "tail_lift_under"
+   ]
+  }
+ },
+ {
+  "name": "box_grey_close",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "box",
+   "length": "l3",
+   "drive": "twin",
+   "body_side_door": "right"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "box_grey_near",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "box",
+   "length": "l3",
+   "drive": "twin",
+   "body_side_door": "right"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "reefer_a",
+  "van": "chassis",
+  "turn": 35,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "reefer",
+   "length": "l3",
+   "drive": "twin"
+  }
+ },
+ {
+  "name": "reefer_b",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "reefer",
+   "length": "l3",
+   "drive": "twin",
+   "body_side_door": "right"
+  }
+ },
+ {
+  "name": "reefer_c",
+  "van": "chassis",
+  "turn": 158,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "reefer",
+   "length": "l3",
+   "drive": "twin",
+   "body_open": "rear"
+  }
+ },
+ {
+  "name": "reefer_grey_close",
+  "van": "chassis",
+  "turn": 35,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "reefer",
+   "length": "l3",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "reefer_grey_near",
+  "van": "chassis",
+  "turn": 35,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "reefer",
+   "length": "l3",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "low_a",
+  "van": "platform",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "low",
+   "length": "l4",
+   "drive": "front",
+   "body_side_door": "right"
+  }
+ },
+ {
+  "name": "low_b",
+  "van": "platform",
+  "turn": 152,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "low",
+   "length": "l4",
+   "drive": "front",
+   "body_open": "rear",
+   "body_ramp": "yes"
+  }
+ },
+ {
+  "name": "low_c",
+  "van": "platform",
+  "turn": 38,
+  "colour": "RAL 5010",
+  "sp": {
+   "body": "low",
+   "length": "l4",
+   "drive": "front",
+   "body_over": "yes"
+  }
+ },
+ {
+  "name": "low_grey_close",
+  "van": "platform",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "low",
+   "length": "l4",
+   "drive": "front",
+   "body_side_door": "right"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "low_grey_near",
+  "van": "platform",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "low",
+   "length": "l4",
+   "drive": "front",
+   "body_side_door": "right"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "parcel_a",
+  "van": "platform",
+  "turn": 142,
+  "colour": "RAL 1032",
+  "sp": {
+   "body": "parcel",
+   "length": "l4",
+   "drive": "front"
+  }
+ },
+ {
+  "name": "parcel_b",
+  "van": "platform",
+  "turn": 155,
+  "colour": "RAL 1032",
+  "sp": {
+   "body": "parcel",
+   "length": "l4",
+   "drive": "front",
+   "body_open": "all",
+   "body_cargo": "parcels"
+  }
+ },
+ {
+  "name": "parcel_c",
+  "van": "platform",
+  "turn": 38,
+  "colour": "RAL 1032",
+  "sp": {
+   "body": "parcel",
+   "length": "l4",
+   "drive": "front"
+  }
+ },
+ {
+  "name": "parcel_grey_close",
+  "van": "platform",
+  "turn": 142,
+  "colour": "RAL 1032",
+  "sp": {
+   "body": "parcel",
+   "length": "l4",
+   "drive": "front"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "parcel_grey_near",
+  "van": "platform",
+  "turn": 142,
+  "colour": "RAL 1032",
+  "sp": {
+   "body": "parcel",
+   "length": "l4",
+   "drive": "front"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "curtain_a",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "curtain",
+   "length": "l4",
+   "drive": "twin",
+   "body_sleeper": "yes"
+  }
+ },
+ {
+  "name": "curtain_b",
+  "van": "chassis",
+  "turn": -142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "curtain",
+   "length": "l4",
+   "drive": "twin",
+   "body_open": "left",
+   "body_cargo": "pallets"
+  }
+ },
+ {
+  "name": "curtain_c",
+  "van": "chassis",
+  "turn": 38,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "curtain",
+   "length": "l4",
+   "drive": "twin",
+   "body_sleeper": "yes",
+   "body_look": "boards"
+  }
+ },
+ {
+  "name": "curtain_grey_close",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "curtain",
+   "length": "l4",
+   "drive": "twin",
+   "body_sleeper": "yes"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "curtain_grey_near",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "curtain",
+   "length": "l4",
+   "drive": "twin",
+   "body_sleeper": "yes"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "glass_a",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "glass",
+   "length": "l3",
+   "drive": "twin",
+   "body_cargo": "glass"
+  }
+ },
+ {
+  "name": "glass_b",
+  "van": "chassis",
+  "turn": 130,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "glass",
+   "length": "l3",
+   "drive": "twin"
+  }
+ },
+ {
+  "name": "glass_c",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 5010",
+  "sp": {
+   "body": "glass",
+   "length": "l3",
+   "drive": "twin",
+   "body_frames": "right",
+   "body_cargo": "slabs"
+  }
+ },
+ {
+  "name": "glass_grey_close",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "glass",
+   "length": "l3",
+   "drive": "twin",
+   "body_cargo": "glass"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "glass_grey_near",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 9003",
+  "sp": {
+   "body": "glass",
+   "length": "l3",
+   "drive": "twin",
+   "body_cargo": "glass"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "service_a",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 6018",
+  "sp": {
+   "body": "service",
+   "length": "l3",
+   "drive": "twin"
+  }
+ },
+ {
+  "name": "service_b",
+  "van": "chassis",
+  "turn": 132,
+  "colour": "RAL 6018",
+  "sp": {
+   "body": "service",
+   "length": "l3",
+   "drive": "twin",
+   "body_open": "all"
+  }
+ },
+ {
+  "name": "service_c",
+  "van": "chassis",
+  "turn": -135,
+  "colour": "RAL 6018",
+  "sp": {
+   "body": "service",
+   "length": "l3",
+   "drive": "twin",
+   "body_middle": "open",
+   "body_height": 1.1,
+   "body_open": "side"
+  }
+ },
+ {
+  "name": "service_grey_close",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 6018",
+  "sp": {
+   "body": "service",
+   "length": "l3",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "service_grey_near",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 6018",
+  "sp": {
+   "body": "service",
+   "length": "l3",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "cherry_a",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 1021",
+  "sp": {
+   "body": "cherry",
+   "length": "l3",
+   "drive": "twin"
+  }
+ },
+ {
+  "name": "cherry_b",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 1021",
+  "sp": {
+   "body": "cherry",
+   "length": "l3",
+   "drive": "twin",
+   "body_pose": "up"
+  },
+  "zoom": 0.88
+ },
+ {
+  "name": "cherry_c",
+  "van": "chassis",
+  "turn": 40,
+  "colour": "RAL 1021",
+  "sp": {
+   "body": "cherry",
+   "length": "l3",
+   "drive": "twin"
+  }
+ },
+ {
+  "name": "cherry_grey_close",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 1021",
+  "sp": {
+   "body": "cherry",
+   "length": "l3",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "cherry_grey_near",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 1021",
+  "sp": {
+   "body": "cherry",
+   "length": "l3",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "recovery_a",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 1021",
+  "sp": {
+   "body": "recovery",
+   "length": "l4",
+   "drive": "twin"
+  }
+ },
+ {
+  "name": "recovery_b",
+  "van": "chassis",
+  "turn": 122,
+  "colour": "RAL 1021",
+  "sp": {
+   "body": "recovery",
+   "length": "l4",
+   "drive": "twin",
+   "body_pose": "down"
+  }
+ },
+ {
+  "name": "recovery_c",
+  "van": "chassis",
+  "turn": -140,
+  "colour": "RAL 1021",
+  "sp": {
+   "body": "recovery",
+   "length": "l4",
+   "drive": "twin",
+   "body_look": "steel"
+  }
+ },
+ {
+  "name": "recovery_grey_close",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 1021",
+  "sp": {
+   "body": "recovery",
+   "length": "l4",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "recovery_grey_near",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 1021",
+  "sp": {
+   "body": "recovery",
+   "length": "l4",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "beaver_a",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 5010",
+  "sp": {
+   "body": "beaver",
+   "length": "l4",
+   "drive": "twin"
+  }
+ },
+ {
+  "name": "beaver_b",
+  "van": "chassis",
+  "turn": 152,
+  "colour": "RAL 5010",
+  "sp": {
+   "body": "beaver",
+   "length": "l4",
+   "drive": "twin",
+   "body_ramps": "down"
+  }
+ },
+ {
+  "name": "beaver_c",
+  "van": "chassis",
+  "turn": -140,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "beaver",
+   "length": "l4",
+   "drive": "twin",
+   "body_look": "steel"
+  }
+ },
+ {
+  "name": "beaver_grey_close",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 5010",
+  "sp": {
+   "body": "beaver",
+   "length": "l4",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "beaver_grey_near",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 5010",
+  "sp": {
+   "body": "beaver",
+   "length": "l4",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "road_works_a",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "road_works",
+   "length": "l3",
+   "drive": "twin",
+   "body_cargo": "cones"
+  }
+ },
+ {
+  "name": "road_works_b",
+  "van": "chassis",
+  "turn": 155,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "road_works",
+   "length": "l3",
+   "drive": "twin",
+   "body_board": "up",
+   "body_cargo": "cones"
+  },
+  "zoom": 0.88
+ },
+ {
+  "name": "road_works_c",
+  "van": "chassis",
+  "turn": 170,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "road_works",
+   "length": "l3",
+   "drive": "twin",
+   "body_board": "up",
+   "body_way": "right"
+  },
+  "zoom": 0.88
+ },
+ {
+  "name": "road_works_grey_close",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "road_works",
+   "length": "l3",
+   "drive": "twin",
+   "body_cargo": "cones"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "road_works_grey_near",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "road_works",
+   "length": "l3",
+   "drive": "twin",
+   "body_cargo": "cones"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "refuse_a",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "refuse",
+   "length": "l3",
+   "drive": "twin"
+  }
+ },
+ {
+  "name": "refuse_b",
+  "van": "chassis",
+  "turn": 128,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "refuse",
+   "length": "l3",
+   "drive": "twin",
+   "body_pose": "bin"
+  }
+ },
+ {
+  "name": "refuse_c",
+  "van": "chassis",
+  "turn": 128,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "refuse",
+   "length": "l3",
+   "drive": "twin",
+   "body_pose": "empty"
+  }
+ },
+ {
+  "name": "refuse_d",
+  "van": "chassis",
+  "turn": 128,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "refuse",
+   "length": "l3",
+   "drive": "twin",
+   "body_pose": "tipped",
+   "body_fill": "yes"
+  }
+ },
+ {
+  "name": "refuse_grey_close",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "refuse",
+   "length": "l3",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "refuse_grey_near",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 2004",
+  "sp": {
+   "body": "refuse",
+   "length": "l3",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "gritter_a",
+  "van": "chassis",
+  "turn": 145,
+  "colour": "RAL 2011",
+  "sp": {
+   "body": "gritter",
+   "length": "l3",
+   "drive": "twin",
+   "at_front": [
+    "plough"
+   ]
+  }
+ },
+ {
+  "name": "gritter_b",
+  "van": "chassis",
+  "turn": 38,
+  "colour": "RAL 2011",
+  "sp": {
+   "body": "gritter",
+   "length": "l3",
+   "drive": "twin",
+   "at_front": [
+    "plough"
+   ]
+  }
+ },
+ {
+  "name": "gritter_c",
+  "van": "chassis",
+  "turn": 50,
+  "colour": "RAL 2011",
+  "sp": {
+   "body": "gritter",
+   "length": "l3",
+   "drive": "twin",
+   "at_front": [
+    [
+     "plough",
+     {
+      "pose": "down"
+     }
+    ]
+   ],
+   "body_cover": "tarp"
+  }
+ },
+ {
+  "name": "gritter_grey_close",
+  "van": "chassis",
+  "turn": 145,
+  "colour": "RAL 2011",
+  "sp": {
+   "body": "gritter",
+   "length": "l3",
+   "drive": "twin",
+   "at_front": [
+    "plough"
+   ]
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "gritter_grey_near",
+  "van": "chassis",
+  "turn": 145,
+  "colour": "RAL 2011",
+  "sp": {
+   "body": "gritter",
+   "length": "l3",
+   "drive": "twin",
+   "at_front": [
+    "plough"
+   ]
+  },
+  "grey": true,
+  "level": "near"
+ },
+ {
+  "name": "food_a",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 3000",
+  "sp": {
+   "body": "food",
+   "length": "l3",
+   "drive": "twin"
+  }
+ },
+ {
+  "name": "food_b",
+  "van": "chassis",
+  "turn": 110,
+  "colour": "RAL 3000",
+  "sp": {
+   "body": "food",
+   "length": "l3",
+   "drive": "twin",
+   "body_open": "all"
+  }
+ },
+ {
+  "name": "food_c",
+  "van": "chassis",
+  "turn": 118,
+  "colour": "RAL 6018",
+  "sp": {
+   "body": "food",
+   "length": "l3",
+   "drive": "twin",
+   "body_sells": "market",
+   "body_side": "both",
+   "body_open": "flap"
+  }
+ },
+ {
+  "name": "food_grey_close",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 3000",
+  "sp": {
+   "body": "food",
+   "length": "l3",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "close"
+ },
+ {
+  "name": "food_grey_near",
+  "van": "chassis",
+  "turn": 142,
+  "colour": "RAL 3000",
+  "sp": {
+   "body": "food",
+   "length": "l3",
+   "drive": "twin"
+  },
+  "grey": true,
+  "level": "near"
+ }
+]

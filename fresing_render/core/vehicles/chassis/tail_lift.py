@@ -75,29 +75,31 @@ def ram(b, a, c, y, r):
             b.add(tube("LIFT RAM", "chassis", [tuple(q - (0, .026, 0)), tuple(q + (0, .026, 0))], r * .85, 14), tube("LIFT PIN", "steel", [tuple(q - (0, .040, 0)), tuple(q + (0, .040, 0))], r * .42, 10))
 
 
-def lift(v):
-    """The arms swing in a parallelogram from the frame to the platform's hinge; ``at`` = the platform's height."""
+def lift(v, wide=2.42, deep=DEEP, half=1.21):
+    """The arms swing in a parallelogram from the frame to the platform's hinge; ``at`` = the platform's height. ``wide``, ``deep``, ``half``
+    the body's width: a van's are smaller (task 0887e)."""
     b = Bench(v)
     ground, floor = -v.frame_z + THICK + .02, v.floor + .012
     under = v.kind == "under"
-    wide, deep = (2.10, 1.30) if under else (2.42, DEEP)
+    wide, deep = (min(wide, 2.10), min(deep, 1.30)) if under else (wide, deep)
+    bar_width = min(2.30, 2 * half)                            # (the bar under it is no wider than the body)
     pose = v.pose
     if pose == "auto":
         pose = "level" if v.rear_open and not under else "stowed"
     y, reach = .56, .62
-    root = (reach - .04, -AXIS)                           # the arms' pin on the frame
+    root = (reach - .04, -min(AXIS, v.frame_z - .25))                           # the arms' pin on the frame
     z = {"ground": ground, "level": floor}.get(pose, floor if not under else -.40)
-    b.block("LIFT BEAM", "chassis", (.13, 1.90, .13), (root[0] + .02, 0, root[1]), .012, 1)
+    b.block("LIFT BEAM", "chassis", (.13, min(1.90, 2 * half - .30), .13), (root[0] + .02, 0, root[1]), .012, 1)
     if v.near:
         b.pair([plate("LIFT BRACKET", "chassis", rect(root[0] - .10, root[1] - .08, root[0] + .16, -.04, .03, v.pick(4, 2, 1)), SIDE, .44, .458, .002 if v.close else 0,
                       holes=[circle(root[0] + .03, q, .028, 16) for q in (-.17, -.29)] if v.close else ())])
     if v.close:
-        for y1 in (-.95, .95):                                               # the beam's end plates, the bolts of its brackets
+        for y1 in (-min(.95, half - .15), min(.95, half - .15)):                                               # the beam's end plates, the bolts of its brackets
             b.block("LIFT BEAM", "chassis", (.150, .012, .150), (root[0] + .02, y1, root[1]), .004, 1)
         b.pair([heads("SCREW HEADS", "steel", [(root[0] + q, .458, z) for q in (-.06, .12) for z in (-.08, -.23, -.36)], (0, 1, 0), .013, "bolt")])
     x = -OFF
     if under and pose == "stowed":                       # folded in two on the arms, under the frame's end
-        zf = -.62
+        zf = max(-.62, .24 - v.frame_z)
         for k, dz in enumerate((0.0, .085)):
             b.add(rbox("LIFT PLATFORM", "alu", (.66, wide, .06), (.40, 0, zf - dz), .010, 1))
         if v.near:
@@ -128,11 +130,11 @@ def lift(v):
             if v.close:                                                      # the pump's lid with its catches, its hoses along the beam
                 b.add(rbox("LIFT PUMP", "black", (.352, .232, .030), (root[0] + .32, .60, -.268), .008, 2), *(rbox("LIFT PUMP", "steel", (.030, .010, .060), (root[0] + .32 + q, .714, -.285), .003, 1) for q in (-.10, .10)))
                 for q in (0, .024):
-                    b.add(tube("LIFT HOSE", "black", [(root[0] + .15, .55 - q, -.40), (root[0] + .10, .50 - q, -.42), (root[0] + .06, .40 - q, -.43 - q), (root[0] + .05, .0, -.44 - q), (root[0] + .05, -.36 + q, -.43 - q), (root[0] + .02, -.42 + q, -.50)], .009, 8, spline=4))
-    b.block("UNDERRUN BAR", "chassis", (.10, 2.30, .11), (.10 if not under else -.0, 0, -v.frame_z + .47), .015, 1)
+                    b.add(tube("LIFT HOSE", "black", [(root[0] + .15, .55 - q, -.40), (root[0] + .10, .50 - q, -.42), (root[0] + .06, .40 - q, -.43 - q), (root[0] + .05, .0, -.44 - q), (root[0] + .05, -.36 + q, -.43 - q), (root[0] + .02, -.42 + q, root[1])], .009, 8, spline=4))
+    b.block("UNDERRUN BAR", "chassis", (.10, bar_width, .11), (.10 if not under else -.0, 0, -v.frame_z + .47), .015, 1)
     if v.near:
-        b.add(tube("LIFT SWITCH", "yellow_hose", [(-.005, -1.10, -.02), (-.020, -1.10, -.14), (-.005, -1.08, -.24)], .008, 6), rbox("LIFT SWITCH", "black", (.035, .11, .15), (-.012, -.98, -.10), .010, 1),
-              *(rbox("LIFT SWITCH", m, (.010, .030, .022), (-.031, -.98, z1), .004, 1) for m, z1 in ((("lens_red", -.055), ("mark_green", -.095), ("white_lamp", -.135)) if v.close else ())))
+        b.add(tube("LIFT SWITCH", "yellow_hose", [(-.005, -half + .11, -.02), (-.020, -half + .11, -.14), (-.005, -half + .13, -.24)], .008, 6), rbox("LIFT SWITCH", "black", (.035, .11, .15), (-.012, -half + .23, -.10), .010, 1),
+              *(rbox("LIFT SWITCH", m, (.010, .030, .022), (-.031, -half + .23, z1), .004, 1) for m, z1 in ((("lens_red", -.055), ("mark_green", -.095), ("white_lamp", -.135)) if v.close else ())))
     return b.done()
 
 

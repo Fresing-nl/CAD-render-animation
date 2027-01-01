@@ -7,6 +7,7 @@ weighs. ``Layout.clashes`` = what does not go together, each one sentence. What 
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 from . import slots as SL, truck_space as TS, van_frame as F
 from .kit import Axle
@@ -123,13 +124,18 @@ class Layout(TS.Layout):
         t = self.van
         r, w, rim = getattr(self, "tyre", t.tyre)
         got = {"@": (F.SHELF, self), "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "form": self.form, "roof": self.roof_id, "side_door": self.one("side_door") or "none", "rear_doors": self.one("rear_doors") or "none",
-               "drive": self.one("drive"), "power": self.one("power"), "wheelbase": self.wb, "load": self.num("load") or 0.0}
+               "drive": self.one("drive"), "power": self.one("power"), "wheelbase": self.wb, "load": self.num("load") or 0.0, "floor": 0.0, "rear_open": False}
         if hasattr(self, "axle_z"):
             s = self.seam
             got.update(axle_z=self.axle_z, front=s.front, van_width=s.width, cab_width=s.width, cab_back=s.back, bulkhead=s.back, floor_z=self.floor, frame_z=self.floor,
                        roof_z=round(self.roof.high + self.up, 4), cab_roof=round(self.roof.high + self.up, 4), roof_half=s.top[2], inside_high=self.high_inside(), door_from=s.side[0], door_to=s.side[1])
         if hasattr(self, "end"):
             got["rear"] = self.end
+        if self.chassis and hasattr(self, "body") and self.body is not NONE:
+            length = getattr(self, "bed", 3.0)
+            v = values(self.body, self.own("body", self.body), {"bed": length})
+            deck = self.body.floor(Values(self.body, {**v._got, "length": length}))
+            got.update(floor=deck.z if deck is not None else self.body.floor_at, rear_open=self.own("body", self.body).get("open") in ("rear", "all"))
         for n in ("bed", "wide", "gap"):
             if hasattr(self, n):
                 got[n] = getattr(self, n)
@@ -450,6 +456,8 @@ class Layout(TS.Layout):
         for r in self.van.rules:
             if r.broken(now):
                 self.clash(r.why, *r.a, *r.b)
+        for text, fields in self.body.check(self.body_values(), self) if self.body is not NONE else ():
+            self.clash(text, *fields)
         door = self.one("doors")
         if door in ("slide", "work") and (self.chassis or now["side_door"] == "none"):
             self.clash("This van has no sliding door to open", "doors", "side_door")
@@ -517,10 +525,28 @@ class Layout(TS.Layout):
         rear, front, wide = self.end, self.seam.front, self.seam.width
         for p in self.puts:
             out = p.thing.room(values(p.thing, p.own, self.facts())) if p.field in ("at_rear", "at_front") else 0.0
+            if p.field == "at_front":
+                for y0, y1, *_ in p.thing.area(values(p.thing, p.own, self.facts())):
+                    wide = max(wide, -2 * y0, 2 * y1)
             rear, front = min(rear, self.end - out) if p.field == "at_rear" else rear, max(front, self.seam.front + out) if p.field == "at_front" else front
         if self.body is not NONE:
-            wide = max(wide, self.body.width(self.body_values()))
-        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(self.top, 4), self.body.conditioned)
+            v = self.body_values()
+            wide, rear = max(wide, self.body.width(v)), min(rear, self.end - self.body.reach(v))
+        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(self.top, 4), self.body.conditioned, self.standing)
+
+    @property
+    def standing(self) -> bool:
+        """Drawn at work (tipped, legs down): not a van on the road."""
+        return self.body is not NONE and bool(self.body.standing(self.body_values()))
+
+    def load_floor(self):
+        """Where a load stands on its body (``truck_frame.Floor``; the front axle x = 0, the road z = 0); None = it has no floor for one."""
+        f = self.body.floor(self.body_values()) if self.body is not NONE else None
+        if f is None:
+            return None
+        x, z = self.body_front, self.floor
+        return replace(f, z=round(f.z + z, 4), front=round(f.front + x, 4), rear=round(f.rear + x, 4), strong=tuple((round(p + x, 4), q) for p, q in f.strong),
+                       lash=tuple((round(p + x, 4), q, round(c + z, 4)) for p, q, c in f.lash))
 
     def places(self) -> list:
         """What stands in it and on it, for whoever asks: [(id, field, from x, to x, from y, to y, from z, to z)], z above the road."""
