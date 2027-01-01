@@ -127,6 +127,14 @@ def build(w):
         c = np.stack([H, np.full(len(H), sg * (yc - .19)), foot - .05], 1)
         m.boxes(c, X * .38, Y * .39, Z * .10, "steel" if box else "paint")
         if w.fine:
+            if w.fine > 1:
+                back = c - sg * .21 * Y
+                m.boxes(back, .44 * X, .036 * Y, .19 * Z, "steel")
+                # Paired triangular webs below the cantilevered shoe.
+                for side in (-1, 1):
+                    root = back + side * .25 * X - .07 * Z
+                    web = np.stack([root, root - .12 * Z, root + sg * .53 * Y], 1)
+                    B._plates(m, np.stack((web - X * .015, web + X * .015), 1), "steel")
             B.clamps(m, H, zh, sg * yc, slope, r, "cable" if not old else "paint")
             tall = zh - foot > 26.0                        # a spacer keeps the two ropes from beating each other in the wind
             if tall.any():

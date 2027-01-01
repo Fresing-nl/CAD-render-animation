@@ -1,5 +1,8 @@
 # 1043g – Great bridges close by
 
+23:13 UTC · First close views. The reviewer spotted the missing space below the sockets. Raised them on their pins and added webs, service pipes, plates and rail fixings. All 21 examples fit the mesh limits.
+![First shoes](hanger.jpg) ![First stay](stay.jpg)
+
 23:09 UTC · Paired hangers now bear on a shoe that reaches into the deck. Both new checks failed before the change. All 24 checks of the detail levels and these fixes pass. Close pictures are rendering.
 
 23:05 UTC · [30 photos and four drawings](REF.md) checked. [Twenty things](COMPARE.md) stood out in ten pairs. First up are the feet of the cables and the deck fittings.

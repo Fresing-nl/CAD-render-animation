@@ -193,10 +193,12 @@ def hangers(m, x, y, top, foot, r, mat="strand", fork=True):
     """Upright ropes from ``top`` to ``foot`` heights at the places ``x`` with sockets at their feet."""
     x, top, foot = (np.asarray(v, float) for v in (x, top, foot))
     A, B = (np.stack([x, np.full_like(x, y), v], 1) for v in (foot, top))
-    m.bars(A, B, tube(r, (4, 6, 8)[m.fine]), X, mat, smooth=True)
+    e = np.minimum(np.linalg.norm(B - A, axis=1) * .3, .55)[:, None]
+    raised = fork and m.fine > 1
+    m.bars(A + Z * .4 * e if raised else A, B, tube(r, (4, 6, 8)[m.fine]), X, mat, smooth=True)
     if fork and m.fine:
-        e = np.minimum(np.linalg.norm(B - A, axis=1) * 0.3, 0.55)[:, None]
-        m.bars(A, A + Z * e, tube(2.1 * r, 8), X, "zinc", smooth=True)
+        k = 12 if r > .05 else 8
+        m.bars(A + Z * .19 * e if raised else A, A + Z * e, tube(2.1 * r, k), X, "zinc", smooth=True)
         if m.fine > 1:
             # Through pin in the shoe, two ears welded to its base and a
             # compression gland where the wire bundle enters the casting.
@@ -204,7 +206,7 @@ def hangers(m, x, y, top, foot, r, mat="strand", fork=True):
             for sg in (-1, 1):
                 m.boxes(pin + Y * sg * 2.05 * r - Z * .10 * e, X * 1.65 * r, Y * .36 * r, Z * .25 * e, "steel")
             m.bars(pin - Y * 2.9 * r, pin + Y * 2.9 * r, tube(1.05 * r, 6), Z, "zinc")
-            m.bars(A + Z * .91 * e, A + Z * 1.03 * e, tube(2.4 * r, 6), X, "rubber")
+            m.bars(A + Z * .91 * e, A + Z * 1.03 * e, tube(2.4 * r, k), X, "rubber", smooth=True)
 
 
 def saddle(m, x, y, z, slopes, r, mat="steel"):
@@ -454,6 +456,12 @@ def bearings(m, x, ys, z0, z1, mat="steel"):
     m.boxes(c + Z * (z0 + 0.25 * h), X * 0.55, Y * 0.55, Z * 0.25 * h, "concrete")
     if m.fine:
         m.bars(c + Z * (z0 + 0.5 * h), c + Z * (z0 + 0.84 * h), tube(0.34, 14), X, mat, smooth=True)
+        if m.fine == 2:
+            plate = c + Z * (z0 + .50 * h)
+            m.boxes(plate, X * .48, Y * .45, Z * .023, mat)
+            anchor = np.vstack([plate + X * i * .404 + Y * j * .37 for i in (-1, 1) for j in (-1, 1)])
+            m.bolts(anchor + .023 * Z, Z, .038, .046, "zinc")
+            m.bars(c + Z * (z0 + .72 * h), c + Z * (z0 + .81 * h), tube(.36, 16), X, "rubber", smooth=True)
         m.boxes(c + Z * (z0 + 0.92 * h), X * 0.48, Y * 0.42, Z * 0.08 * h, "zinc")
     else:
         m.boxes(c + Z * (z0 + 0.75 * h), X * 0.35, Y * 0.35, Z * 0.25 * h, mat)
@@ -469,6 +477,11 @@ def fender(m, x, y0, y1, way, water, bed, high=2.6, mat="timber"):
     for z in np.arange(water + 0.15, water + high, 0.62) if m.fine else (water + 0.6 * high,):
         h = 0.14 if m.fine else 0.45 * high
         block(m, (x + way * r, y0, z - h), (x + way * (r + 0.16), y1, z + h), mat)
+        if m.fine == 2:
+            m.bolts(P[1:-1] + X * way * (r + .16) + Z * z, X * way, .028, .016, "dark")
+    if m.fine == 2:
+        tips = P + Z * (water + high + .23)
+        m.bars(tips, tips + Z * .06, tube(r + .012, 12), X, "zinc")
     if m.fine:
         block(m, (x - way * r, y0, water + high - 0.02), (x - way * (r + 0.9), y1, water + high + 0.05), mat)
         m.bars(P - X * way * 0.95 + Z * (min(bed, water) - 1.5), P - X * way * 0.95 + Z * (water + high + 1.05), tube(0.09, 8), X, mat, smooth=True)
@@ -500,6 +513,9 @@ def ladder(m, x, y, z0, z1, out=(0.0, 1.0), wide=0.42, cage=False):
     c = np.array([x, y, 0.0]) + o * 0.2
     m.bars([c + s * d + Z * z0 for d in (-0.5 * wide, 0.5 * wide)], [c + s * d + Z * z1 for d in (-0.5 * wide, 0.5 * wide)], rect(0.014, 0.06), o, "zinc")
     if m.fine > 1:
+        heels = np.vstack([c + s * d + Z * np.linspace(z0 + .12, z1 - .12, max(2, int((z1 - z0) / 2) + 1))[:, None]
+                           for d in (-.5 * wide, .5 * wide)])
+        m.bars(heels - o * .24, heels, rect(.03, .04), Z, "steel")
         z = np.arange(z0 + 0.15, z1, 0.30)
         m.bars(c - s * 0.5 * wide + Z * z[:, None], c + s * 0.5 * wide + Z * z[:, None], tube(0.012, 6), Z, "zinc")
         if cage:
@@ -548,6 +564,9 @@ def house(m, x, y, z, a, b, high, mat="paint", old=False, look=(1.0, 0.0), roof=
     P = [(x + v, y + sg * (b - 0.05)) for v in np.linspace(-a + 0.05, a - 0.05, n + 1) for sg in (-1, 1)] + [(x + sg * (a - 0.05), y + v) for v in np.linspace(-b + 0.05, b - 0.05, k + 1)[1:-1] for sg in (-1, 1)]
     P = np.array([(*p, 0.0) for p in P])
     m.bars(P + Z * (sill - 0.01), P + Z * (head + 0.01), rect(0.10, 0.10), X, "white" if old else mat)
+    if m.fine == 2:
+        block(m, (x - a - .06, y - b - .06, sill - .06), (x + a + .06, y + b + .06, sill), "zinc", .01)
+        block(m, (x - .52 * a, y - .52 * b, sill), (x + .52 * a, y + .52 * b, head), "dark")
     if roof and old:
         s = min(a, b)
         loft(m, [ring(x, y, z + high, a + 0.4, b + 0.4), ring(x, y, z + high + 0.12, a + 0.4, b + 0.4), ring(x, y, z + high + 0.75 * s, a - s + 0.05, b - s + 0.05)], "dark")

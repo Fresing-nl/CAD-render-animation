@@ -7,6 +7,7 @@ import math
 
 import numpy as np
 
+from . import bridge_close as close
 from . import bridge_members as B
 from .bridge_members import X, Y, Z, i_beam, rect, tube
 
@@ -57,6 +58,7 @@ def roadway(w, m, a, b, rails=True, lamps=False, foot=True, steel=False, z=None,
             m.boxes(c, X * 0.25, Y * 0.15, Z * 0.004, "dark")
             v = (np.arange(5) - 2.0) * 0.095
             m.boxes((c[:, None] + v[None, :, None] * X + Z * 0.004).reshape(-1, 3), X * 0.017, Y * 0.13, Z * 0.004, "zinc")
+        close.services(w, m, strip, slab, a, b, r, k, z, q)
     if rails:
         for sg in (1.0, -1.0):
             railing(w, m, a, b, sg * (d.half - 0.5 * d.edge), -k + 0.22, sg, z=z)
@@ -142,8 +144,9 @@ def railing(w, m, a, b, y, z0, sg, z=None, old=None, high=1.10, mat=None):
     e = 0.12
     n = max(2, int(round((b - a) / (2.4 if w.fine > 1 else 4.8))) + 1)
     x = np.linspace(a + e, b - e, n)
-    _posts(w, m, x, y, z0, high, rect(0.065, 0.042) if not old else rect(0.065, 0.065), mat, z)
+    feet = _posts(w, m, x, y, z0, high, rect(0.065, 0.042) if not old else rect(0.065, 0.065), mat, z)
     if w.fine > 1:
+        close.posts(w, m, feet, high, sg, mat)
         # Rounded hollow cap, with a different section on Nordic and Dutch paths.
         cycle = w.p.country in ("NL", "DK", "SE", "BE")
         radius = .042 if cycle else .0365
@@ -173,7 +176,15 @@ def guard_rail(w, m, a, b, y, z0, sg, z=None):
         return
     if w.fine:
         x = np.linspace(a + 0.3, b - 0.3, max(2, int(round((b - a) / (2.67 if w.fine > 1 else 5.33))) + 1))
-        _posts(w, m, x, y, z0, 0.78, rect(0.10, 0.06), "zinc", z)
+        feet = _posts(w, m, x, y, z0, 0.78, rect(0.10, 0.06), "zinc", z)
+        if w.fine > 1:
+            if w.p.L < 500:
+                close.bases(m, feet, False)
+            # Spacer between the upright and the folded rail.
+            c = feet + .58 * Z
+            m.boxes(c + sg * .054 * Y, .044 * X, .036 * Y, .075 * Z, "steel")
+            if w.p.L < 1000:
+                m.bolts(c + sg * .09 * Y, sg * Y, .024, .022, "zinc")
     f = y + sg * 0.09
     if w.fine > 1:                                         # the folded plate: two ridges
         q = np.array([(0.0, 0.42), (0.05, 0.45), (0.05, 0.50), (0.0, 0.56), (0.0, 0.60), (0.05, 0.66), (0.05, 0.71), (0.0, 0.74), (-0.006, 0.74), (0.044, 0.70), (0.044, 0.66), (-0.006, 0.60),
@@ -200,6 +211,14 @@ def lamp_posts(w, m, a, b, z=None, step=None):
     for i, u in enumerate(x):
         for sg in ((1.0, -1.0) if both else ((1.0,) if i % 2 else (-1.0,))):
             c = np.array([u, sg * y, float(z(u)) - FALL * 0.5 * d.road + 0.1])
+            if w.fine > 1:
+                if w.p.L < 1000:
+                    close.bases(m, [c + Z * (.12 if small else .01)], w.p.year < 1945, True)
+                    if not small:
+                        m.boxes([c - Y * sg * .097 + Z * .65], X * .057, Y * .018, Z * .18, "steel", .012)
+                        m.bolts([c - Y * sg * .115 + Z * h for h in (.51, .79)], -sg * Y, .011)
+                else:
+                    m.boxes([c + .032 * Z], X * .165, Y * .16, Z * .03, "steel")
             if small:
                 k = (4, 6, 10)[w.fine]
                 B.loft(m, [B.ring(c[0], c[1], c[2] + h, r, r, k) for h, r in ((0.0, 0.13), (0.7, 0.10), (0.75, 0.055), (high - 0.4, 0.045))], "steel", smooth=True)
@@ -245,6 +264,10 @@ def expansion(w, m, x, big=False, z=None):
             V = [a + X * e * (f + 0.07), a + Y * sg * r + X * e * (f + 0.07) - Z * FALL * r]
             m.bars([V[0]], [V[1]], rect(0.14, 0.016), Z, "zinc")
         m.bars([a - Z * 0.006], [a + Y * sg * r - Z * (FALL * r + 0.006)], rect(2 * f, 0.02), Z, "dark")
+    if w.fine > 1 and w.p.L < 1000:
+        q = np.arange(-r + .2, r, .40)
+        seats = np.stack([np.full(len(q), x), q, zz - FALL * abs(q) + .008], 1)
+        m.bolts(np.vstack([seats + e * X * (f + .07) for e in (-1, 1)]), Z, .023, .004, "dark")
     if big and w.fine > 1:
         n = int(d.road / 0.16)
         y = np.linspace(-r + 0.08, r - 0.08, n)
@@ -302,6 +325,12 @@ def plate_girders(w, m, a, b, depth, rows=None, z=None, slab_=True):
     for v in y:
         P = np.stack([x, np.full(len(x), v), zz], 1)
         m.bars(P[:-1], P[1:], sec, Z, "steel")
+    if w.fine == 2 and w.p.L < 700 and b - a > 9 and h > .50:
+        for sg in (-1, 1):
+            # Centre the splice between two stiffeners.
+            joints = np.arange(a + 6.25, b - 1, 14.4)
+            centres = np.stack([joints, np.full(len(joints), sg * (y[-1] + .011)), z(joints) - k - t - .5 * h], 1)
+            close.splice(m, centres, sg * Y, w.p.year < 1955, min(.36, h * .37))
     if w.fine:
         s = np.arange(a + 0.25, b, 2.4 if w.fine > 1 else 7.2)
         zs = z(s) - k - t - 0.5 * h
@@ -486,6 +515,10 @@ def marks(w, m, x, zlow, zhigh, both=True, y=None):
         zc = 0.5 * (zlow + zhigh) if zhigh - zlow > 1.6 else zhigh + 0.35
         for e in (-0.75, 0.75) if both else (0.0,):
             c = np.array([x + e, f, zc])
+            if w.fine == 2:
+                m.boxes([c - Y * sg * .063], X * .048, Y * .043, Z * .48, "zinc")
+                m.bars([c - Y * sg * .05], [(x + e, f - sg * .32, zhigh - .22)], rect(.062, .08), X, "steel")
+                m.bolts([c + Y * sg * .026 + Z * h for h in (-.40, .40)], sg * Y)
             V = np.array([c + X * s, c + Z * s, c - X * s, c - Z * s])
             m.plate(V, Y, 0.03, "mark")
             m.plate(np.array([c + X * s * 0.82, c + Z * s * 0.82, c - X * s * 0.82, c - Z * s * 0.82]) + Y * sg * 0.012, Y, 0.03, "sign")
@@ -533,6 +566,23 @@ def cradle(w, m, x, depth, z=None):
             q = np.array([x + sg * a, e * h, z - b])
             m.bars([q], [q + Z * (b + depth + 0.2)], rect(0.10, 0.10), X, "zinc")
             m.bars([q + Z * (b + depth + 0.15)], [q + Z * (b + depth + 0.15) - Y * e * 0.55], rect(0.10, 0.10), Z, "zinc")
+    if w.fine == 2:
+        for sg in (-1, 1):
+            # Wheels ride the lower flange just outside the deck. Insulated
+            # stand-offs carry a bird wire along the exposed upper cross bar.
+            y = sg * (d.half + .12)
+            q = np.array([x, y, z + depth + .15])
+            run = min(p.span * .17, 15, x, p.L - x)
+            m.bars([q - X * run], [q + X * run], i_beam(.20, .22, .025, .02), Z, "steel")
+            feet = q + X * np.linspace(-run, run, 7)[:, None]
+            m.boxes(feet, X * .075, Y * .16, Z * .055, "steel")
+            rollers = q + X * np.array([[-a], [a]])
+            m.bars(rollers + .09 * Y * sg, rollers + .23 * Y * sg, tube(.12, 16), Z, "rubber", smooth=True)
+            m.bars(rollers, rollers + .28 * Y * sg, tube(.046, 10), Z, "zinc")
+            pins = np.stack([np.full(len(row), x + sg * a), row, np.full(len(row), z)], 1)
+            m.bars(pins, pins + .14 * Z, tube(.008, 6), X, "zinc")
+            m.bars([pins[0] + .14 * Z], [pins[-1] + .14 * Z], tube(.003, 4), X, "strand")
+        B.ladder(m, x + a, h - .4, z - b, z + depth + .1, (1., 0.))
     B.block(m, (x - a, -h, z - b - 0.05), (x + a, h, z - b), "walk")
 
 

@@ -4,6 +4,7 @@ import math
 
 import numpy as np
 
+from .. import bridge_close as close
 from .. import bridge_deck as D
 from .. import bridge_members as B
 from .. import bridge_plan as BP
@@ -151,7 +152,14 @@ def build(w):
                 m.bars(P, P + Z * (zt - zb)[ok][:, None], i_beam(0.30, 0.34, 0.03, 0.02) if w.fine else rect(0.25, 0.25), X, "paint")
             else:
                 B.hangers(m, q, sg * yc, zt[ok] + 0.05, zb[ok], 0.045 + 0.00012 * s, "strand")
-            if w.fine > 1:
+            if w.fine > 1 and len(q):
+                h = min(.32, .40 * t)
+                for side in (-1, 1):
+                    C = np.stack([q, np.full(len(q), sg * yc + side * .5 * wide), zb[ok] - .5 * t], 1)
+                    close.splice(m, C, side * Y, p.year < 1955, h)
+                baseplate = np.stack([q, np.full(len(q), sg * yc), zb[ok]], 1)
+                m.boxes(baseplate, .31 * X, .23 * Y, .024 * Z, "paint", .009)
+                m.bolts(np.vstack([baseplate + i * .24 * X + j * .17 * Y for i in (-1, 1) for j in (-1, 1)]) + .024 * Z, Z, .027, .035)
                 P = np.stack([q, np.full(len(q), sg * yc), zt[ok] - 0.18], 1)
                 m.boxes(P, X * 0.28, Y * 0.022, Z * 0.26, "paint")
             for c in (a, b):                               # the foot: rib and tie grown together

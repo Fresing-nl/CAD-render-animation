@@ -11,12 +11,16 @@ import make_bridge_pictures as views  # noqa: E402
 
 # Eye and aim in bridge metres relative to mid-span and road level, then lens in mm.
 SHOTS = {
-    "arch": ("arch_over", "morning", (-2.2, 6.45, 1.65, 1.6, 5.12, .48, 34)),
-    "stay": ("stayed_one", "noon", (-2, 9.2, 1.5, 0, 7, .52, 33)),
+    "arch": ("arch_over", "morning", (-2.2, 6.45, 1.55, .4, 5.22, .50, 36)),
+    "stay": ("stayed_one", "noon", (-2, 9.6, 1.22, -.6, 7, .55, 33)),
     "hanger": ("suspension_old", "noon", (-1.9, 9, 1.15, .12, 7.18, -.03, 43)),
     "tower": ("stayed_one", "grey", (-150, 5.55, 1.65, -155, 7.8, 1.2, 35)),
     "rail": ("arch_over", "grey", (-5, 7.55, 1.55, 0, 8.2, .92, 40)),
     "joint": ("suspension_old", "morning", (-300, 3.28, 1.62, -297.6, 2.4, 0, 33)),
+    "below": ("box", "noon", (-24, 14.7, -1.7, -28, 12.35, -.96, 29)),
+    "cradle": ("box", "morning", (-24.5, 15.4, -2.3, -27.5, 12.55, -1.76, 29)),
+    "hinge": ("bascule", "noon", (-11, 10.65, .35, -13.6, 7.8, -.72, 39)),
+    "plates": ("arch_over", "noon", (-5.85, 7.33, 1.36, -4.2, 5.65, -.02, 36)),
     "lift": ("lift", "noon", "bank@74"),
     "draw": ("draw", "morning", "deck@60"),
     "bascule": ("bascule", "grey", "thirty@70"),
@@ -39,7 +43,7 @@ def picture(out, key, case, weather, view, age=None):
     s.background = "SKY"
     s.sky_weather = "OVERCAST" if weather == "grey" else "SUN"
     s.sun_elevation = 18 if weather == "morning" else 58
-    s.light_rotation = 120 if weather == "morning" else 220
+    s.light_rotation = 300 if weather == "morning" else 220
     world.apply(sc, s)
     if isinstance(view, tuple):
         dy = float(p.road(p.mid + view[0]) - p.road(p.mid))

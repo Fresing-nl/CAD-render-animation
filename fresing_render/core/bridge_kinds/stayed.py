@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from .. import bridge_close as close
 from .. import bridge_deck as D
 from .. import bridge_members as B
 from .. import bridge_plan as BP
@@ -149,6 +150,15 @@ def _pylon(w, m, x, way, main, back):
             u = np.clip((z - bot) / (top - bot), 0, 1)
             rows.append(B.ring(float(x_at(z)), side * float(y_at(z) if shape == "H" else max(float(y_at(z)), 0.42 * b if z > road else 0.0)), z, a * (1.2 - 0.45 * u), b * (1.08 - 0.2 * u), cut=0.28 * b))
         B.loft(m, rows, mat)
+        if w.fine == 2 and H > 6:
+            # Follow the actual inner face, including its batter and lean.
+            def jamb(z):
+                return np.array([np.interp(z, legs, column) for column in np.mean(np.array(rows)[:, [0, 1] if side > 0 else [4, 5]], axis=1).T])
+
+            sill = jamb(road + .18)
+            up = unit(jamb(road + 2.24) - sill)
+            normal = side * unit(np.cross(X, up))
+            close.tower_door(m, sill, up, normal)
     if shape == "Y":
         z = np.linspace(split - 0.6 * b, top, 4)
         B.loft(m, [B.ring(float(x_at(q)), 0.0, q, a * 0.98, 1.55 * b, cut=0.35 * b) for q in z], mat)
@@ -240,6 +250,11 @@ def _stay(w, m, E, T, r, sg):
         u = unit(P[-1] - P[-2])
         m.bars([T - u * 1.0], [T + u * 0.4], tube(1.5 * r + 0.03, k), Z, "zinc", smooth=True)
         m.boxes([E - t * 0.1], X * .55, (0, .30, 0), Z * .26, "steel", .025)
+        outward = np.sign(E[1]) * np.array([0., 1., 0.])
+        seat = E - t * .1 + outward * .30
+        m.boxes([seat], X * .51, outward * .022, Z * .23, "paint", .009)
+        m.bolts([seat + outward * .022 + i * .415 * X + j * .15 * Z
+                 for i in (-1, 1) for j in (-1, 1)], outward, .034, .032, "zinc")
         axis = unit(np.cross(t, Z))
         up = np.cross(t, axis)
         # Recessed strands inside the flared boot, between the seal and jacket.
