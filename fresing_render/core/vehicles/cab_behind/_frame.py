@@ -20,6 +20,13 @@ def section(name, a, b, width, depth, gauge=.0018, mat="galv"):
     return p.moved(np.stack((np.cross(y, z), y, z), axis=1), a)
 
 
+def seat_mounts(foot, low_back):
+    """Floor stations shared by the crossmembers and removable seat bases."""
+    forward = min(.041, max(0., .167-low_back))
+    pitch = min(.197, foot-.003)-.021
+    return forward, ((-.093, pitch-.038), (.355, pitch))
+
+
 def draw(c, r):
     P = c.cab
     slots = cab_room.places(r)
@@ -98,11 +105,11 @@ def draw(c, r):
     for slot in ("in_driver_seat", "in_passenger_seat"):
         place = slots[slot]
         x, y, _ = place.at
-        x += min(.041, max(0., .167 - place.says["low_back"]))  # forward slide for a projecting bunk box
-        pitch = min(.197, place.says["foot"]-.003)-.021
-        for dx, inset in ((-.093, .038), (.355, 0)):
+        forward, stations = seat_mounts(place.says["foot"], place.says["low_back"])
+        x += forward
+        for dx, pitch in stations:
             for sign in (-1, 1):
-                at = (x+dx, y+sign*(pitch-inset), floor)
+                at = (x+dx, y+sign*pitch, floor)
                 P.append(rbox("CAB SEAT CAPTIVE PLATE", "steel", (.066, .059, .005), np.add(at, (0, 0, -.0065)), .002, 1))
                 P.append(revolve("CAB SEAT CLAMP SLEEVE", "zinc", [(.006, -.058), (.010, -.058), (.010, 0), (.006, 0)],
                                  12, "z", closed=True).moved(t=at))

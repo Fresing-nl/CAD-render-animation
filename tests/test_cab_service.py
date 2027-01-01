@@ -1,4 +1,6 @@
 """1017o. Measure the installed parts, including the two ends of the wiper rack."""
+
+SECS = 229      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import numpy as np
 import pytest

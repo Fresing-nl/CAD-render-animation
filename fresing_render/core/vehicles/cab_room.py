@@ -925,6 +925,9 @@ def filled(r: Room, want: Optional[dict] = None, own: Callable = lambda slot, m:
             if n in want and n in out:
                 no.append((n, f"{out[n].part.label}: that place is taken ({small(st.part.label)})"))
             out.pop(n, None)
+    if want:
+        from .cab_inside._fit import arrange
+        arrange(r, out, no)
     # The second pair shares the choice, but has its own opening and hinges.
     if "behind_door" in out and "door_rl" in r.doors:
         from .cab_behind import _mounts
@@ -994,6 +997,8 @@ DRIVE = Field("drive", "Steering wheel", (Option(STANDARD, "On the left", 1.0), 
 def _emptied(core: Piece, r: Room, gone: tuple, stands=()) -> Piece:
     """The cab without the simple pieces of these slots."""
     from . import slots as SL
+    from .cab_inside._front import Front
+    card = next((st for st in stands if isinstance(st.part, Front) and st.part.door_trim), None)
     t = core.module
 
     def make(v):
@@ -1009,12 +1014,18 @@ def _emptied(core: Piece, r: Room, gone: tuple, stands=()) -> Piece:
             parts = list(_mounts.attach(parts, active, r.doors["door_fl"]["hinge"]))
             if v.split:
                 m = replace(m, doors={**m.doors, **dict(_mounts.shared_joints(stands))})
+        if card:
+            from .cab_inside._door_card import replace_trim
+            parts = replace_trim(parts, card)
         model = replace(m, parts=parts, seen=m.seen or m.parts, steer=() if "in_wheel" in gone else m.steer)
         if v.split and "behind_hatch" in gone:
             from .cab_behind import _linkage
             model = _linkage.attach(model, places(r)["behind_hatch"], r.blocks[0].body)
         return model
     mod = replace(t, id=f"{t.id}-without-{'-'.join(sorted(gone))}", make=make)
+    if card:
+        # The door trim travels on the cab mesh. Include its finish in that mesh's cache key.
+        mod = replace(mod, id=f"{mod.id}-{card.part.id}-{card.v._got.get('panel') or card.v.material}-{getattr(card.v, 'sewing', 'plain')}")
     return replace(core, module=mod, v=Values(mod, core.v._got))
 
 

@@ -165,7 +165,9 @@ def boards_for(r, sp):
 
 def fit(r, sp):
     """Manual choices first. Pack each strip from its middle out. A preset fills gaps only."""
-    spots, done, refused = places(r), [], []
+    from .cab_inside._fit import accessory_space
+    spots, blocked = accessory_space(sp, places(r))
+    done, refused = [], []
     seed = int(sp.get("cab_number") or 0)
     people = set()
     tray = sp.get("in_things", "standard") != "standard"
@@ -243,7 +245,8 @@ def fit(r, sp):
         key, own = spec.entry(e)
         if not put(key, own):
             label = LABELS.get(own.get("place"), "this cab")
-            refused.append(("cab_items", f"{catalogue()[key].label} needs more free room in {label}."))
+            reason = blocked.get(own.get("place"), f"{catalogue()[key].label} needs more free room in {label}.")
+            refused.append(("cab_items", reason))
     count = {"standard": 0, "few": 3, "lived": 8, "full": 64}[load]
     if count:
         for key in sorted(catalogue(), key=lambda k: spec.draw(seed, "cab", k)):
