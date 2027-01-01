@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**23:21 UTC** · The [comparison page](../../1043_page/a/) starts with three views from the bank. More falls and the view from above follow.
+![Overcast steps](../../1043_page/a/steps-grey.jpg)
+
 **23:19 UTC** · The peat edge now fades into grass. The rock teeth change the line of the crest. Next I’ll compare the ten falls and check costs.
 ![Peat](../../1043_page/a/peat.jpg) ![Fan](../../1043_page/a/fan.jpg)
 

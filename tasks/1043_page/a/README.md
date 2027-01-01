@@ -1,0 +1,35 @@
+# Rivers, falls and the brown brook · 1043a
+
+> Looks not great, there are often rocks and different formations in rivers and waterfalls. And the waterfalls' water don't look that great, and in waterfalls there is often some water flying with the wind and etc.
+>
+> Moor brook / the brown water doesn't look like real life. Search up pictures online.
+
+**Meant to reach** · Let the bed and rock shape the water. Give the wind something to carry, and let the brown brook show the bottom in the shallows.
+
+**Reached** · The stream splits round exposed stones. The falls break into strands and spray, and the brook goes from honey over sand to a dark mirror.
+
+**Not part of it** · The surrounding hills and trees are scenery for these invented places. Some cliffs still look too regular, and the deepest brown can look red where it meets a blue reflection.
+
+**Next** · After your answer the lead can decide what to keep, what to change and when to turn it on in Real place.
+
+## Standing by the water
+
+The old pictures are on the left. The views on the right use the app's sky. The lighting, cameras and surroundings differ between rounds.
+
+| First round | This round |
+|---|---|
+| ![Old mountain stream](../../1035_page/h/brook.jpg) | ![The current splits around the stones](brook.jpg) |
+| ![Old horse tail](../../1035_page/h/tail.jpg) | ![Horse tail between outcrops](tail.jpg) |
+| ![Old brown brook](../../1035_page/i/img/peat_eye.jpg) | ![Open sky reflected in the burn](peat.jpg) |
+
+## What the wind takes
+
+The foot of the fall throws water back up. The smaller drops travel furthest and darken the rock and trees on that side.
+
+![Fan and spray](fan.jpg)
+
+## On the shelves in grey weather
+
+![Three drops over broken shelves](steps-grey.jpg)
+
+[Photographs, the independent comparison and the colours at 20 cm and 1 m](../../1043/a/REF.md)
