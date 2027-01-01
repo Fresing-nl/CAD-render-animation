@@ -33,7 +33,7 @@ def square(name, side):
         m.area(m.box(-81, -59, 60, 62), natural='wood')
         m.way([(-40, -110), (-35, -60), (-34, -22)], highway='cycleway', surface='asphalt')
     if name in ("chapel", "whole"):
-        a = 225 if name == "whole" else 0
+        a = 285 if name == "whole" else 0
         m.street([(a-95,-20),(a+95,-20)], "residential", name="Tower Lane")
         m.area(m.box(a,12,22,32), building="church", religion="christian", height=12)
         m.area(m.box(a,12,22,32), building__part="nave", height=13, roof__shape="gabled")
@@ -94,6 +94,7 @@ def run(name, out, side):
             ob.rotation_euler = (0.74, -0.5, 0.18)
     cam = s.camera = ob
     cam.data.lens = 35
+    cam.data.clip_end = 20000
     s.render.engine = "CYCLES"
     s.cycles.samples = 3
     s.cycles.use_denoising = True
@@ -109,13 +110,13 @@ def run(name, out, side):
     if name == "canal":
         views = [((-17,-53,1.7),(1,8,1)), ((-50,-59,30),(1,0,1)), ((-105,-65,143),(0,0,0))]
     if name == "park":
-        views = [((-48,2,1.7),(1,10,1)), ((-50,-45,30),(0,8,0)), ((25,-73,155),(0,0,0))]
+        views = [((-48,2,1.7),(1,10,1)), ((14,53,30),(0,10,0)), ((25,-73,155),(0,0,0))]
     if name in ("pass","bore"):
         y = -6. if name == "pass" else 0.
         h = float(t.height(-73.,y))
         views = [((-73,y,h+1.7),(0,0,h+3)), ((-74,-45,h+30),(0,0,h+4)), ((-50,-114,h+150),(0,0,h+3))]
     if name == "whole":
-        views = [((-350,-535,580),(0,0,0))]
+        views = [((-590,-930,1220),(0,0,10))]
         target = out / "whole.blend"
         bpy.ops.wm.save_as_mainfile(filepath=str(target),copy=True)
         print("SIZE",target.stat().st_size,flush=True)

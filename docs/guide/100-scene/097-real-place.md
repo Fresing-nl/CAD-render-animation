@@ -83,16 +83,41 @@ windows or doors: add them on the **Workshop** tab where the camera comes close.
 A bridge marked on the map counts even over a narrow canal. A guess at the deck height stays out of the building
 count. If the map names a crop, the page keeps the name even when it has to estimate how the ground looks.
 
+#### Choosing the details
+
+After **Get the map**, look in **4 Make**. Choices appear for the map you fetched.
+They start on. Clear a tick for the simpler version on the next **Make this place**
+or **Make it again**. Changing a tick leaves the place on screen alone.
+
+- **Rivers and falls**, **Canals and locks** and **Local water colours** work separately.
+  The water colour and clarity are estimates. A missing lock or waterfall may mean
+  the map gives no position, or there is too little room for it.
+- **Mountain rock and snow**, **Mountain roads**, **Inside tunnels** and **Long bridges**
+  use the heights and crossings the map gives. **Detailed joins** fits the ends to
+  the ground. A long bridge can have supports in water. These are pictures for the scene.
+  Never use the heights, slopes or clearances to plan a lift or drive.
+- **Footpaths and cycleways** and **Drives and front paths** add surfaces between
+  the road and the buildings. **Wear and wet ground** shows traffic and wet patches.
+- **Mapped building parts** uses separate outlines such as the nave and tower.
+  **Places of worship** adds details to the walls. The app estimates missing shapes,
+  styles and doors. Check against a photograph if you need to recognise a particular building.
+- **Trees and undergrowth** fills suitable plots and banks. **Month** runs from 1
+  for January to 12 for December. It affects leaves, snow and water. **Distant buildings
+  and woods** needs the far land.
+
+On the same square, a moved or deleted detail keeps that change when you make the
+place again. The new plants move together as one group. For changes to individual
+vertices, save a separate copy before making the place again.
+
 <a id="real-place-pieces"></a>
 #### Bridges, quays, fences and gardens
 
 A place comes with the things that make it look lived in:
 
-- **Bridges** with a deck, piers and railings, joined to their streets, with room below for what passes under. A pier never
-  stands in a street, on the rails or in water. A bridge that needs one there stays open and is named.
+- **Bridges** with a deck, piers and railings, joined to their streets, with room below for what passes under. An ordinary short bridge keeps its piers out of streets, tracks and water. A bridge that needs one there stays open and is named.
   Look for the narrow metal joint across the road. Where there is room, the rails go on past the deck and turn down
   into the verge. Wing walls hold the bank and a drain runs along the foot of the stone slope.
-- **Tunnels**: the street goes down between two walls and continues into the dark opening. Where there is no room for that it stays a gap and is
+- **Tunnels**: with **Inside tunnels** the street can continue through the hill. The simpler version ends in a dark opening. Where there is no room for that it stays a gap and is
   named.
 - **Quay walls** with bollards, rubber fenders and ladders, where the map says quay or where a harbour's water meets paving. A
   narrow jetty stands on piles. Where it meets a quay, the kerb opens to let you walk straight onto the planks.

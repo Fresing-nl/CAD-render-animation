@@ -350,6 +350,11 @@ def _join(plans):
             p["line"][i] = point
             p.setdefault("flat", []).append(i)
         through = [(p, i) for p, i in group if 0 < i < len(p["line"])-1]
+        if len(through) == 2 and sum(p["kind"] in BIKES for p,i in through) == 1:
+            # Two through routes share a node. Flatten the crossfalls over
+            # their widths and carry the cycle surface over the footpath.
+            for p,i in through:
+                p.setdefault("crossing", []).append(i)
         if len(through) == 1:
             trunk, j = through[0]
             for arm, i in group:
@@ -398,6 +403,11 @@ def _bed(m, p, rng):
         for a, b, _ in p.get("mouths", ()):
             f = min(f, max(a-s, s-b, 0.))
         h, w, top = 0., half, surface
+        for i in p.get("crossing", ()):
+            weight = max(0., min(1., (4.-abs(s-path.s[i]))/2.))
+            f *= 1.-weight
+            if p["kind"] in BIKES:
+                h += .032*weight
         for e in events:
             if e["kind"] in CONTACTS:
                 f = min(f, max(0., e["a"]-s, s-e["b"]))

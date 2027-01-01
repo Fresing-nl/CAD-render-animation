@@ -89,15 +89,15 @@ def _plants(col, rows):
     shapes[TAG] = True
     cache, sizes, indices = {}, [], []
     for row in rows:
-        key = (row["plant"],row["variant"],row["lod"],row["role"],row["month"])
+        key = green_plan.shape_key(row)
         if key not in cache:
             i = len(cache)
-            name = f"FR green {i:04d} {key[0]}"
+            name = f"FR green {i:04d} {row['plant']}"
             buf = green_plan.shape(row)
-            vs = buf.arrays()[0]
-            height = float(vs[:,2].max()) if len(vs) else 1.
             mesh = bpy.data.meshes.new(name)
+            mesh[MS.SHAPE_KEY] = key
             MS._fill(mesh, buf, season=row["colours"])
+            height = max((float(v[:,2].max()) for v in buf.v if len(v)), default=1.)
             shapes.objects.link(bpy.data.objects.new(name,mesh))
             cache[key] = i, max(height,.01)
             yield
@@ -119,7 +119,7 @@ def _plants(col, rows):
 
 
 def draw(tmp, parent, d):
-    from . import bridge_pieces, buildings, mountain_pieces as MP, maker_water
+    from . import bridge_pieces, buildings, mountain_pieces as MP, maker_water, maker_falls
     from ..core.building_kinds import worship
     col = bpy.data.collections.new("FR Real place details")
     col[TAG] = True
@@ -134,8 +134,23 @@ def draw(tmp, parent, d):
     for p in d.meshes:
         if not len(p.faces):
             continue
-        me = _mesh(p,surfaces.get(p.body))
-        _object(col,p.name,me)
+        reach = d.reaches.get(p.body)
+        if reach and reach.drops and p.finishes == "water" and p.body in surfaces:
+            # 0850 reads both scalar and vector point attributes, including
+            # travel time, white water and the torn lower edge of a drop.
+            ob = _object(col,p.name,bpy.data.meshes.new("FR place "+p.name))
+            maker_falls._write(ob.data, reach.meshes["water"])
+            maker_falls._look(ob, "water", waters[p.body])
+            for key, batches in reach.points.items():
+                for label, buf in batches.items():
+                    if not len(buf["V"]):
+                        continue
+                    points = _object(col, f"{p.body}/{key}/{label}", bpy.data.meshes.new(label))
+                    maker_falls._write(points.data,buf)
+                    maker_falls._look(points,"mist" if label == "mist" else "drops",None)
+        else:
+            me = _mesh(p,surfaces.get(p.body))
+            _object(col,p.name,me)
         yield
     for key, (pack, z, drawing) in d.houses.items():
         me = buildings.mesh("FR "+key,pack)

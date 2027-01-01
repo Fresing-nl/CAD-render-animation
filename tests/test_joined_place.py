@@ -1,6 +1,6 @@
 """1035z – the same invented map with and without the new passes."""
 
-SECS = 55      # until a run has recorded it (task 1022)
+SECS = 117      # until a run has recorded it (task 1022)
 import sys
 import numpy as np
 from pathlib import Path
@@ -97,3 +97,42 @@ def test_relief_without_a_rock_wall():
     draw,ground = maps.N.MAPS["slope"]
     rd = place_fit.work_out(lambda:maps.N.make(draw,ground),details=D.Options())
     assert np.isfinite(rd.place.terrain.h).all()
+
+
+def test_seasonal_shape_refills_after_save_and_panel_rows_do_not_move(tmp_path):
+    import bpy
+    import fresing_render
+    from unittest.mock import MagicMock
+    from fresing_render.blender import maker_scatter, maker_world_parts, ui_real_place
+    from fresing_render.core import green_plan, place_store
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    fresing_render.register()
+    try:
+        scene = bpy.context.scene
+        mk = scene.fresing.maker
+        pl = views.square("park", 240)
+        k = place_store.Kept(place_store.Square.of(pl.lat,pl.lon,240),pl.raw.map,pl.terrain.base)
+        rows = []
+        for enabled in (True,False):
+            mk.place_detail_green = enabled
+            layout = MagicMock()
+            ui_real_place._make(layout,bpy.context,MagicMock(),mk,{"sure":[]},k,True,False,False)
+            rows.append([a.args[1] for a in layout.grid_flow.return_value.prop.call_args_list])
+        assert rows[0] == rows[1] and "place_detail_green" in rows[0] and "place_detail_far" not in rows[0]
+        row = green_plan.from_key("green:beech:1:FAR:trees:10")
+        row.update(turn=.2,place=[0,0,0],size=[1,1,7])
+        list(maker_world_parts._plants(scene.collection,[row]))
+        key = green_plan.shape_key(row)
+
+        def shape():
+            return next(m for m in bpy.data.meshes if m.get(maker_scatter.SHAPE_KEY)==key)
+
+        n = len(shape().vertices)
+        path = str(tmp_path/"trees.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path,copy=True)
+        assert len(shape().vertices)==n>0
+        bpy.ops.wm.open_mainfile(filepath=path,load_ui=False)
+        maker_scatter.fill_shapes()
+        assert len(shape().vertices)==n
+    finally:
+        fresing_render.unregister()

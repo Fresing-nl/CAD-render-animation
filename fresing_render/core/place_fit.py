@@ -297,6 +297,9 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
         out.things += got.things
         out.notes += got.notes()
     pl.counts["trees"] = place_land.tree_count(out.scatter, out.things)
+    if out.details and out.details.green:
+        from .green_plan import TREES
+        pl.counts["trees"] += sum(row["role"] in TREES for row in out.details.green)
     at("houses", 0.90)
     if pl.workshop.rooms:
         dress(pl.workshop)

@@ -53,7 +53,7 @@ def _borders(pl, m, ground):
     return edges
 
 
-def _park(p, style, put):
+def _park(p, style, put, mapped=False):
     """Partition on the parcel axes. Paths and pools take precedence over beds."""
     u, v = p.u, p.v
     a, b = u / p.length, v / p.width
@@ -108,7 +108,8 @@ def _park(p, style, put):
     if pool.any() and (not p.free[pool].all() or np.ptp(p.relief[pool]) > .35):
         pool[:] = False
     put("pond", pool)
-    put("path", path)
+    if not mapped:
+        put("path", path)
     if avenue:
         for i in range(-int(p.length/15), int(p.length/15)+1):
             for side in (-1, 1):
@@ -250,6 +251,11 @@ def plan(pl, m, *, country="", region=None, year=None, seed=1, month=6, edits=No
             if ground.bank is not None:
                 ground.bank[below] = False
         edges = _borders(pl, m, ground)
+        walks = None
+        if excluded is not None and getattr(pl.raw,"under_walks",None):
+            walks = np.zeros(ground.owner.shape, bool)
+            for cells, _ in pl.raw.under_walks:
+                walks[cells] = True
         out = []
         for i, (key, _, _, _, r, c) in ground.plots.items():
             if key not in kinds or not (ground.owner[r, c] == i).any():
@@ -258,7 +264,9 @@ def plan(pl, m, *, country="", region=None, year=None, seed=1, month=6, edits=No
             for role, mask in edges.items():
                 p.put(role, mask[r, c])
             if p.name in K.PARKS:
-                _park(p, p.name, p.put)
+                # A mapped route crossing this park already owns the path.
+                # A guessed loop would be sliced into isolated painted ends.
+                _park(p, p.name, p.put, mapped=walks is not None and walks[r,c].any())
             else:
                 p.wild(treeline, coast, ground.g.step)
             out.extend(p.pieces)
@@ -431,13 +439,30 @@ def expand(t, patches, *, bounds, level="normal", edits=None):
             if x0 <= p["place"][0] < x1 and y0 <= p["place"][1] < y1]
 
 
+TREES = ("trees", "old_tree", "young", "dead", "avenue", "maple")
+
+
+def shape_key(p):
+    """Plant mesh recipe. An old and a young tree can share the same crown."""
+    family = "trees" if p["role"] in TREES else "low"
+    return f'green:{p["plant"]}:{p["variant"]}:{p["lod"]}:{family}:{p["month"]}'
+
+
+def from_key(key):
+    _, plant, variant, lod, role, month = key.split(":")
+    level = {v:k for k,v in _LOD.items()}.get(lod)
+    if level is None:
+        raise ValueError("Unknown plant detail")
+    return _appearance(dict(plant=plant,variant=int(variant),role=role,month=int(month)), level)
+
+
 def shape(p):
     """0818 mesh in its own metres. Instance with size[2] / plant.height.
     A change of season leaves the underlying branches and other trees alone.
     The drawer uses the two colour endpoints on foliage materials only.
     """
     buf = plant_sets.shape(p["plant"], p["variant"], p["lod"])
-    if p["role"] in ("trees", "old_tree", "young", "dead", "avenue", "maple"):
+    if p["role"] in TREES:
         # Extend only the root collar below sloping ground. Keep the assigned foot.
         for v in buf.v:
             v[:, 2] -= .16*np.clip(1-v[:, 2]/.31, 0, 1)

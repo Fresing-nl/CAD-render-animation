@@ -152,7 +152,7 @@ class Drawing:
             return K.guess(K.what_of(tags), country=self.rd.country, lat=pl.lat, lon=pl.lon,
                            month=self.options.month, height=pl.zero, width=width)
         if pl.sea is not None and "waters" in self.on:
-            self.sea = colour({"natural": "sea"})
+            self.sea = colour({"place": "sea"})
         for st in self.t.stamps:
             if not isinstance(st, (water.River, water.Lake, water.Pond)):
                 continue
@@ -180,6 +180,8 @@ class Drawing:
                     reach = river_shape.build(key, xy, levels, tags=tags, features=features,
                                               widths=np.full(len(xy), st.width), lake=st.meets,
                                               detail="normal", edits=self.edits)
+                    if reach is None:
+                        continue
                     self.reaches[st.id] = reach
                     for name, buf in reach.meshes.items():
                         self.meshes.append(Mesh(st.id+"/"+name, "river", buf["V"], buf["F"],
@@ -265,20 +267,38 @@ class Drawing:
         kind, _, why = MK.guess(z, size, self.pl.lat, country=self.rd.country)
         shape = MS.Shape(MS.Measured(z, x0, y0, size), kind, self.pl.lat, month=self.options.month,
                          above_sea=self.pl.zero, sea=self.pl.sea, **self.pl.raw.relief)
-        sq = shape.square(t.rect, t.step)
+        # Sample regional relief at up to two metres on large terrains.
+        # The surveyed terrain and every road still keep their own grid.
+        ratio = 1
+        while t.step*ratio*2 <= 2 and max(t.shape) > 512*ratio+1 and all((n-1)%(2*ratio)==0 for n in t.shape):
+            ratio *= 2
+        sq = shape.square(t.rect, t.step*ratio)
+        sample = np.s_[::ratio, ::ratio]
         off = self.off.copy()
         off[[0,-1], :] = off[:, [0,-1]] = True
-        sq.keep_clear(P.grow(off, math.ceil(6/t.step)))
+        off = P.grow(off, math.ceil(6/t.step))
+        sq.keep_clear(off[sample])
         x, y = sq.xy
         base = shape.m.grid(z, x[None, :], y[:, None])[0]
         delta = np.clip(sq.h-base, -4., 4.) * (1.-sq.off)
-        sq.h[:] = t.base + delta
+        sq.h[:] = t.base[sample] + delta
         self.treeline = shape.tree-self.pl.zero
         skin = MW.skin(shape, sq, MW.Fine())
         stones = MW.settle(MW.stones(shape, sq, most=8000), skin, sq)
-        t.base += delta
         if skin is not None:
-            t.base -= skin.under
+            delta -= skin.under
+        white = (sq.cover["snow"]+sq.cover["ice"])*(1-sq.off)
+        if ratio > 1:
+            xx = t.origin[0]+np.arange(t.shape[1])[None,:]*t.step
+            yy = t.origin[1]+np.arange(t.shape[0])[:,None]*t.step
+            delta = sq.at(delta,xx,yy)
+            white = sq.at(white,xx,yy)
+        delta[off] = 0.
+        t.base += delta
+        bright = (white > .02) & ~off
+        if bright.any():
+            place_things._paint(t,bright,white[bright],{"snow":1.})
+            self.off |= bright & (white > .7)
         t.refresh_all()
         self.rocks = (kind, skin, stones)
         self.note("Mountains", why)
@@ -302,8 +322,17 @@ class Drawing:
                 weight = np.linspace(0,1,len(line))[:,None]
                 heights = np.maximum(top*(1-weight)+(z+.03)*weight, z+.03)
                 heights[0] = top
-                co = np.column_stack((x,y,heights.ravel()))
-                faces = [(i,i+2,i+3,i+1)[::sign] for i in range(0,len(co)-2,2)]
+                # Return the two exposed edges into the verge. The deck's
+                # top is fixed even if the water-side shoulder slopes away.
+                top_row = np.column_stack((x,y,heights.ravel()))
+                low_row = np.column_stack((x,y,np.minimum(z,heights).ravel()-.12))
+                co = np.vstack((top_row,low_row))
+                n = len(top_row)
+                faces = []
+                for i in range(0,n-2,2):
+                    faces.extend([face[::sign] for face in (
+                        (i,i+2,i+3,i+1), (i,i+n,i+n+2,i+2), (i+1,i+3,i+n+3,i+n+1))])
+                faces.append((n-2,2*n-2,2*n-1,n-1)[::sign])
                 self.meshes.append(Mesh(f"{plan.key}/walk/{end}/{sign}", "way",co,faces,"concrete"))
                 self.reserve(sides.mean(1),deck.foot)
 
@@ -389,6 +418,10 @@ class Drawing:
                 z = t.height(*q.T) + .035
                 rows.append(dict(id=name, tags=tags, line=np.column_stack([q,z]).tolist(), width=width))
         steep = "climbs" in self.on and np.ptp(t.base) > 25
+        portals = _Nearby()
+        for tun in self.pl.tunnels:
+            for endpoint in (tun.points[0],tun.points[-1]):
+                portals.add(endpoint,endpoint)
         for r in roads.roads(t):
             name = self.ids.get(r.id)
             source = self.source.get(("road", name))
@@ -396,7 +429,8 @@ class Drawing:
                 continue
             q = np.asarray(r.points)
             tags = source.tags
-            if steep and not any(r.joins) and not any(np.linalg.norm(q[i]-p) < 1 for i in (0,-1) for tun in self.pl.tunnels for p in (tun.points[0], tun.points[-1])):
+            if steep and not any(r.joins) and not any(
+                    np.linalg.norm(q[i]-p) < 1 for i in (0,-1) for p in portals.near(q[i], 1)):
                 x, y = q.T
                 span = np.maximum(abs(t.height(x+9,y)-t.height(x-9,y)), abs(t.height(x,y+9)-t.height(x,y-9)))
                 if np.max(span) > 3.6:

@@ -1,5 +1,8 @@
 # 1035z – The world joined
 
+**20:20 UTC** · All [six comparisons](../../1035_page/z/) are up. The door faces the pavement and the paths cross cleanly. The saved file fell from 40.9 to 12.4 MB. Next I am checking the timings on an idle machine.
+![Church from the street](../../1035_page/z/joined/chapel-0.jpg) ![Park paths](../../1035_page/z/joined/park-1.jpg)
+
 **20:09 UTC** · The tunnel is open, both white lines are clear and grass no longer grows through the canal edge. [Photo review](REVIEW.md). Next come the front doors and the cost of a square kilometre.
 ![Open tunnel](../../1035_page/z/joined/bore-0.jpg) ![Pass](../../1035_page/z/joined/pass-0.jpg) ![Canal](../../1035_page/z/joined/canal-0.jpg)
 

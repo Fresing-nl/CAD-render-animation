@@ -447,7 +447,14 @@ def fill_shapes() -> int:
         if len(me.vertices):
             continue
         try:
-            kind, lod, v = str(me[SHAPE_KEY]).split(":")
+            key = str(me[SHAPE_KEY])
+            if key.startswith("green:"):
+                from ..core import green_plan
+                row = green_plan.from_key(key)
+                _fill(me, green_plan.shape(row), season=row["colours"])
+                done += 1
+                continue
+            kind, lod, v = key.split(":")
             if (kind in S.KINDS or kind in plant_sets.plants()) and lod in LODS:
                 _fill(me, _buf(kind, int(v), lod))
                 done += 1
