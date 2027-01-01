@@ -18,6 +18,7 @@ from ..kit import Part, auto_smooth, manifold
 from ..paint import Ready
 from ..parts import lamp_box, number_plate, tagged
 from ..spec import Field, Number, Option
+from ._fire_fittings import curtain, gantry, lid_fittings, pump_face, rod, stripe
 from ._special import bent, m3, rbox
 from ._works import SIDE, Works, facing, circle, loft, math, normals, np, onto, plate, rect, replace, rounded, skin, solid, tube, turn, up_lathe
 
@@ -155,8 +156,9 @@ class Fire(Works):
         q = Lamp(lamp, "beacon_blue", (-d - s * .012, y - .08, (z0 + z1) / 2), (float(-s), 0.0, 0.0), .22, z1 - z0)
         self.pair([tagged(p, lamp, "face")], [q])
         if self.close:
-            for k in range(1, 4):
-                z = z0 + (z1 - z0) * k / 4
+            self.pair([plate("BLUE LIGHT FOOT", "black", [(-a, b) for a, b in o], _top(), z0 - .018, z0 + .003)])
+            for k in range(1, 6):
+                z = z0 + (z1 - z0) * k / 6
                 self.box("BLUE LIGHT RIB", "lens_blue", tuple(sorted((d - s * .22, d - s * c))), (y + .010, y + .015), (z - .003, z + .003), 0, both=True)
 
     def slats(self, name, u0, u1, z0, z1, w, mat, face="side"):
@@ -183,7 +185,11 @@ class Fire(Works):
             return
         rim = .028
         for a, e, k in ((u0, u0 + rim, 1), (u1 - rim, u1, -1)):
-            self.on("SHUTTER GUIDE", "alu", (a, e), (-.045, .004), (z0, z1), w, face, .003)
+            self.on("SHUTTER GUIDE", "alu", (a, e), (-.045, .004), (z0, z1), w, face, 0)
+            if self.close:
+                self.on("SHUTTER TRACK", "steel", (a + .009, e - .009), (.004, .008), (z0, z1), w, face, 0)
+                for z in (z0 + .11, z1 - .08):
+                    self.on("GUIDE RIVET", "chrome", (a + .010, e - .010), (.008, .011), (z - .004, z + .004), w, face, 0)
             if self.near:
                 q = (e, e + .013) if k > 0 else (a - .013, a)
                 self.on("SHUTTER SEAL", "black", q, (-.040, .002), (z0, z1), w, face, 0)
@@ -192,15 +198,8 @@ class Fire(Works):
         self.slats("SHUTTER", a, e, lo + .085, z1, w, mat, face)
         self.on("SHUTTER BAR", "alu", (a, e), (-.022, .006), (lo, lo + .085), w, face, .006)
         if self.near:
-            m = (a + e) / 2
             self.on("SHUTTER LIP", "black", (a, e), (-.016, .001), (lo - .014, lo), w, face, 0)
-            for x in (a + .035, m, e - .035):
-                self.on("SHUTTER LOCK", "black", (x - .032, x + .032), (.004, .020), (lo + .018, lo + .068), w, face, .006)
-        if self.close:
-            self.on("SHUTTER GROOVE", "black", (a + .07, e - .07), (.005, .0066), (lo + .060, lo + .064), w, face, 0)
-            for x0, x1 in ((a + .08, m - .045), (m + .045, e - .08)):
-                if x1 - x0 > .1:
-                    self.on("SHUTTER GRIP", "alu", (x0, x1), (.004, .022), (lo + .030, lo + .046), w, face, .005)
+            curtain(self, a, e, lo, w, face)
 
     # ------------------------------------------------------------------ one side
     def side(self, g, open_=False, flaps=False, look="alu", fill=(), marks="none", scene=True, side=1, lines=True, how=1.0):
@@ -297,6 +296,12 @@ class Fire(Works):
         with self.move(node, ((d0 + d1) / 2, w - .012, z0 + .012), "x", -90.0, -90.0 if down else 0.0):
             self.sheet("FLAP", "body", o, "side", w - .010, w - .001, .004)
             self.sheet("FLAP INSIDE", "alu", [(o[0][0] + .012, z0 + .012), *[(d - .012, z + .012) for d, z in o[1:-2]], (d1 - g - .012, z1 - .012), (d0 + g + .012, z1 - .012)], "side", w - .034, w - .010)
+            if self.close:
+                self.on("FLAP SEAL", "rubber", (d0, d1), (-.014, -.001), (z1, z1 + .007), w, r=0)
+                for f in (.20, .80):
+                    d = d0 + f * (o[1][0] - d0)
+                    rod(self, "FLAP HINGE", "steel", [(d - .071, w - .012, z0 + .012), (d + .071, w - .012, z0 + .012)], .020)
+                    rod(self, "HINGE SLEEVE", "alu", [(d - .036, w - .012, z0 + .012), (d + .036, w - .012, z0 + .012)], .023)
             if self.near:
                 h = z1 - z0
                 fr = [(d0 + g + .022, z0 + .022), (o[1][0] - (.008 if rise else .022), z0 + .022), *([(d1 - g - .022, z0 + rise + .012)] if rise else []), (d1 - g - .022, z1 - .022), (d0 + g + .022, z1 - .022)]
@@ -309,11 +314,15 @@ class Fire(Works):
                 self.on("FLAP EDGE", "alu", (d0 + g, d1 - g), (-.012, .004), (z1 - .020, z1), w, r=.003)
                 m = (d0 + d1) / 2
                 for d in ((m,) if d1 - d0 < .8 else (d0 + .20, d1 - .20)):
-                    self.on("FLAP LOCK", "black", (d - .045, d + .045), (-.002, .006), (z1 - .075, z1 - .035), w, r=.005)
+                    self.on("FLAP LOCK", "black", (d - .045, d + .045), (-.002, .006), (z1 - .075, z1 - .035), w, r=0)
+                    if self.close:
+                        self.on("CATCH PADDLE", "stainless", (d - .037, d + .037), (.006, .012), (z1 - .055, z1 - .039), w, r=0)
                 if down:
                     for e in ((d0 + .02, d0 + .14), (d1 - .14, d1 - .02)):
                         self.stripes("side", e, (z0 + .05, z1 - .03), w - .036, step=.05, out=-1)
                     if self.close:
+                        for z in (z1 - .04, z1 - .064):
+                            self.on("TREAD RIDGE", "steel", (d0 + .15, d1 - .15), (-.039, -.034), (z, z + .009), w, r=0)
                         n0 = len(self.out)
                         self.chequer((d0 + .16, d1 - .16), (z0 + .05, z1 - .03), 0.0, pitch=.085)
                         R = turn("x", 90)
@@ -324,6 +333,9 @@ class Fire(Works):
 
     def mark(self, marks, d0, d1, z0, z1, y, g, last):
         """The bright marks of the fire services where they run over the aluminium shutters; on paint the paint itself has them."""
+        if self.close:
+            stripe(self, marks, d0, d1, z0, z1, y - .001, g, last)
+            return
         z = g.waist + .04
         if marks == "line":
             if last:                                                       # at the rear it climbs to the upper corner
@@ -653,12 +665,15 @@ class Fire(Works):
             else:
                 self.box("ROOF LOCKER", "alu", (d0, d1), y, (z0, z1 - .035), .004)
             pivot = s * y0
+            outer = y[1] if s > 0 else y[0]
+            if self.close:
+                lid_fittings(self, d0, d1, pivot, outer, z1 - .035, s, open_)
             with self.move("roof_locker" + (".L" if s > 0 else ".R"), ((d0 + d1) / 2, pivot, z1 - .035), "x", 95.0 * s, 95.0 * s if open_ else 0.0):
                 self.box("ROOF LOCKER LID", "alu", (d0 - .012, d1 + .012), (y[0] - .012, y[1] + .012), (z1 - .034, z1), .006)
                 self.chequer((d0 + .02, d1 - .02), (y[0] + .02, y[1] - .02), z1, pitch=.115)
             if self.near:
                 n = max(2, round((d1 - d0) / .9))
-                q = s * (y1 + .001)
+                q = outer + s * .001
                 self.tread((d0, d1), (z0, z1 - .04), q, s)
                 for k in range(n + 1):
                     d = d0 + .02 + (d1 - d0 - .04) * k / n
@@ -723,6 +738,8 @@ class Fire(Works):
             for y in (-.62, .62):
                 self.lathe("TOW EYE", "red_hose", [(.022, -.012), (.045, -.012), (.045, .012), (.022, .012)], (L + .035, y, z0 + .03), "y", 10)
         n0 = len(self.out)
+        if pump and shut and self.close and not open_:
+            self.impeller(d - .30, SILL - .16)
         if pump and open_ and shut:
             self.pump(g, -half + .04, half - .04, SILL - .16, H, d)
         elif open_ and shut:
@@ -843,6 +860,14 @@ class Fire(Works):
         z0, z1 = -.30, g.T - .06
         self.ladder(d + .085, y, z0, z1, w=.34, mat="alu")
         for s in (-1, 1) if self.near else ():
+            if self.close:
+                at = y + s * .17
+                for h in (z0 + .22, z1 - .20):
+                    self.box("LADDER BRACKET", "steel", (d, d + .018), (at - .038, at + .038), (h - .055, h + .055), 0)
+                    for t in (-.035, .035):
+                        rod(self, "ANCHOR BOLT", "chrome", [(d + .018, at, h + t), (d + .028, at, h + t)], .010, 6)
+                for h in np.arange(z0 + .10, z1 - .04, .28) if s > 0 else ():
+                    self.box("RUNG STRIP", "black", (d + .074, d + .095), (y - .145, y + .145), (h + .012, h + .017), 0)
             a = y + s * .19
             self.pipe("ROOF HOOP", "yellow_hose", [(d + .06, a, g.T - .30), (d + .09, a, g.T + .10), (d + .02, a, g.T + .27), (d - .32, a, g.T + .27), (d - .40, a, g.T + .02)], .017, 8, bend=.08)
 
@@ -867,11 +892,14 @@ class Fire(Works):
             for d in np.linspace(d0 + .1, d1 - .1, 5):
                 self.box("STRETCHER GRIP", "black", (d - .045, d + .045), (y1 - .012, y1 + .002), (z + .018, z + .044), .010)
 
+    def impeller(self, p, z0):
+        self.lathe("PUMP CASING", "castiron", [(0, .10), (.12, .10), (.20, .04), (.22, -.06), (.22, -.20), (0, -.20)], (p - .06, 0, z0 + .28), (-1, 0, 0), 16)
+
     def pump(self, g, y0, y1, z0, z1, d):
         """The pump at the rear, as the crew sees it when the shutter is up: the stainless panel with its gauges and screen, outlets with their handwheels on both
         sides, the suction inlet in the middle, the first hose on its reel above."""
         p = d - .30                                                                          # the panel's face
-        self.box("LOCKER BACK", "light_grey", (d - .84, d - .82), (y0 - .04, y1 + .04), (z0, z1), 0)
+        self.box("LOCKER BACK", "light_grey", (d - .84, d - .82), (y0 - .04, y1 + .04), (z0 + .52, z1), 0)
         for y in (y0 - .04, y1 + .026):
             self.box("LOCKER WALL", "alu", (d - .82, d - .05), (y, y + .014), (z0, z1), 0)
         self.box("LOCKER FLOOR", "alu", (d - .82, d - .03), (y0 - .04, y1 + .04), (z0 - .02, z0 - .002), 0)
@@ -879,15 +907,15 @@ class Fire(Works):
         self.sheet("PUMP PANEL", "stainless", [(y0, z0 + .52), (y1, z0 + .52), (y1, zc), (y0, zc)], "front", p - .015, p, .003)
         self.box("PUMP SCREEN", "black", (p, p + .03), (-.17, .17), (z0 + .76, z0 + 1.02), .012, 2)
         self.box("PUMP SCREEN", "glass", (p + .030, p + .032), (-.14, .14), (z0 + .80, z0 + .99), .003)
-        for y in (-.42, -.29, .29, .42):
-            self.dial((p + .025, y, z0 + .95), (-1, 0, 0), .055, .3 + abs(y))
+        for y, reading in zip((-.42, -.29, .29, .42), (.12, .31, .56, .22)):
+            self.dial((p + .025, y, z0 + .95), (-1, 0, 0), .055, reading)
         if self.close:
             for k in range(8):
                 y = -.44 + .125 * k + (.01 if k > 3 else 0)
                 self.box("PUMP SWITCH", ("mark_green", "red_hose", "yellow_hose", "black")[k % 4], (p, p + .014), (y - .018, y + .018), (z0 + .66, z0 + .70), .005)
                 self.box("PUMP LABEL", "plate_white", (p, p + .002), (y - .035, y + .035), (z0 + .60, z0 + .625), 0)
         # the pump itself below, half hidden: its cast casing, the inlet, two outlets a side with their wheels
-        self.lathe("PUMP CASING", "castiron", [(0, .10), (.12, .10), (.20, .04), (.22, -.06), (.22, -.20), (0, -.20)], (p - .06, 0, z0 + .28), (-1, 0, 0), 16)
+        self.impeller(p, z0)
         self.coupling((p + .04, 0, z0 + .28), (-1, 0, 0), .075, "alu", "alu")
         for s in (1, -1):
             for k, z in enumerate((z0 + .16, z0 + .38)):
@@ -899,21 +927,23 @@ class Fire(Works):
         # the first hose on its reel
         c = (p - .16, 0, zc + .30)
         self.lathe("HOSE REEL", "alu", [(0, .44), (.27, .44), (.27, .425), (.10, .425), (.10, -.425), (.27, -.425), (.27, -.44), (0, -.44)], c, "y", 20)
-        n = 14 if self.close else 5
+        n = 25 if self.close else 5
         prof = [(.09, -.42)]
         for k in range(n):
             e = .84 / n
-            prof += [(.205, -.42 + e * k), (.222, -.42 + e * (k + .5))]
-        self.lathe("REEL HOSE", "red_hose", [*prof, (.205, .42), (.09, .42)], c, "y", 16, angle=60)
+            prof += [(.206, -.42 + e * k), (.220, -.42 + e * (k + .25)), (.220, -.42 + e * (k + .75))]
+        self.lathe("REEL HOSE", "red_hose", [*prof, (.205, .42), (.09, .42)], c, "y", 10, angle=32)
         yb = y1 - .075                                                                       # the branch pipe in its clips on the wall beside the reel, the rollers the hose runs over
         self.pipe("BRANCH PIPE", "black", [(p + .10, yb, zc + .02), (p + .10, yb, zc + .30)], .028, 8)
         self.pipe("BRANCH PIPE", "red_hose", [(p + .10, yb, zc + .30), (p + .10, yb, zc + .37)], .034, 8)
         for z in (zc + .07, zc + .24):
             self.box("PIPE CLIP", "steel", (p + .062, p + .138), (yb - .005, y1 + .028), (z, z + .025), .003)
-        for z in (zc + .015, zc + .055):
+        if self.close:
+            pump_face(self, p, z0, yb)
+        for z in (zc + .006, zc + .080):
             self.pipe("HOSE ROLLER", "stainless", [(p + .09, y0 + .02, z), (p + .09, yb - .06, z)], .014, 8)
         for y in (y0 + .01, yb - .06):
-            self.box("ROLLER STAY", "steel", (p - .01, p + .11), (y, y + .008), (zc - .01, zc + .08), 0)
+            self.box("ROLLER STAY", "steel", (p - .01, p + .11), (y, y + .008), (zc - .01, zc + .10), 0)
         for i in range(5):                                                                   # how much water is left
             self.box("TANK LEVEL", "mark_blue" if i else "red_hose", (p, p + .006), (y0 + .035, y0 + .075), (z0 + .60 + .062 * i, z0 + .652 + .062 * i), 0)
 
@@ -942,7 +972,18 @@ class Fire(Works):
                     continue
                 self.lathe("TROLLEY TYRE", "rubber", [(R * .74, -.035), (R * .97, -.035), (R, -.022), (R, .022), (R * .97, .035), (R * .74, .035)], q, "y", 18)
                 self.lathe("TROLLEY WHEEL", "red_hose", [(0, .026), (.045, .026), (.055, .012), (R * .60, .004), (R * .70, .022), (R * .76, .022), (R * .76, -.022), (R * .70, -.022), (R * .60, -.012), (0, -.012)], q, "y", 18)
+            if self.close:
+                rod(self, "TROLLEY AXLE", "steel", [(c[0], y - .36, z), (c[0], y + .36, z)], .024)
+                for side in (-1, 1):
+                    q = y + side * .297
+                    self.box("TROLLEY CATCH", "steel", (c[0] + .10, c[0] + .14), (q - .05, q + .05), (-.48, -.394), .006)
+                    self.box("TROLLEY CATCH", "red_hose", (c[0] + .13, c[0] + .19), (q - .024, q + .024), (-.425, -.39), 0)
             if fill == "hose" or k:
+                if self.close:
+                    for side in (-1, 1):
+                        q = y + side * .149
+                        self.lathe("HOSE STRAP", "black", [(.226, -.014), (.243, -.014), (.243, .014), (.226, .014)], (c[0], q, z), "y", 12)
+                        self.box("STRAP CLIP", "steel", (c[0] + .24, c[0] + .25), (q - .024, q + .024), (z - .019, z + .019), 0)
                 m = 5 if self.close else 3
                 prof = [(.05, -.24)]
                 for j in range(m):
@@ -991,6 +1032,9 @@ class Fire(Works):
                         self.box("LADDER END", ends, c, (y + s * q - .018, y + s * q + .018), (zz - .003, zz + .069), .006)
             for d in np.arange(a + .16, e - .08, .28) if self.near else ():
                 self.pipe("ROOF LADDER RUNG", "alu", [(d, y - q, zz + .033), (d, y + q, zz + .033)], .015, 6)
+        if self.close:
+            gantry(self, d0, d1, y, z, w / 2)
+            return
         for d in (d0 + .5, d1 - .5):
             self.box("LADDER REST", "black", (d - .04, d + .04), (y - w / 2 - .05, y + w / 2 + .05), (z - .06, z - .004), .008)
 
@@ -1024,6 +1068,8 @@ class Fire(Works):
         """A water cannon: its foot turns, the barrel goes up and down. The mark for the water stands at its mouth (``tasks/0898/JET-API.md``)."""
         k = size
         self.lathe("MONITOR FOOT", "alu", [(0, 0), (.14 * k, 0), (.14 * k, .018), (.09 * k, .022), (.075 * k, .10 * k), (0, .10 * k)], (d, y, z), "z", 16)
+        if self.close:
+            self.bolts([(d + .112 * k * math.cos(t), y + .112 * k * math.sin(t), z + .019) for t in np.arange(8) * math.pi / 4], "z", .009)
         with self.move(node + "_turn", (d, y, z), "z", 360.0, turned):
             zc = z + .30 * k
             self.lathe("MONITOR BASE", mat, [(0, .10 * k), (.088 * k, .10 * k), (.092 * k, .13 * k), (.092 * k, .19 * k), (.075 * k, .22 * k), (0, .22 * k)], (d, y, z), "z", 16)
@@ -1031,10 +1077,18 @@ class Fire(Works):
                 self.pipe("MONITOR PIPE", mat, [(d, y, z + .16 * k), (d + .02 * k, y + s * .13 * k, z + .20 * k), (d, y + s * .14 * k, zc), (d - .03 * k, y + s * .07 * k, zc)], .040 * k, 10, bend=.07 * k)
             if self.near:
                 self.box("MONITOR DRIVE", "black", (d + .06 * k, d + .20 * k), (y - .055 * k, y + .055 * k), (z + .10 * k, z + .22 * k), .012, 2)
+            if self.close:
+                for s in (-1, 1):
+                    rod(self, "SWIVEL BOSS", "steel", [(d, y + s * .123 * k, zc), (d, y + s * .17 * k, zc)], .061 * k, 12)
+                self.lathe("MONITOR SEAL", "black", [(.072 * k, .078 * k), (.084 * k, .08 * k), (.084 * k, .098 * k), (.072 * k, .10 * k)], (d, y, z), "z", 10)
             with self.move(node + "_raise", (d, y, zc), "y", -75.0, -raised):
                 self.pipe("MONITOR AXLE", "steel", [(d, y - .185 * k, zc), (d, y + .185 * k, zc)], .030 * k, 10)
                 self.lathe("MONITOR BARREL", mat, [(0, -.10 * k), (.062 * k, -.09 * k), (.066 * k, .06 * k), (.056 * k, .12 * k), (.043 * k, .56 * k), (0, .56 * k)], (d, y, zc), "x", 14)
                 self.lathe("MONITOR NOZZLE", "black", [(0, .55 * k), (.050 * k, .55 * k), (.074 * k, .60 * k), (.080 * k, .74 * k), (.066 * k, .75 * k), (.052 * k, .69 * k), (0, .69 * k)], (d, y, zc), "x", 14)
+                if self.close:
+                    for i in range(10):
+                        a = i * math.pi / 5
+                        rod(self, "NOZZLE GRIP", "rubber", [(d - t * k, y + .076 * k * math.cos(a), zc + .076 * k * math.sin(a)) for t in (.62, .724)], .008 * k, 5)
                 self.jets.append((mark, (-(d - .77 * k), y, zc), (1.0, 0.0, 0.0), node + "_raise"))
                 if self.near:
                     self.lathe("MONITOR RING", "steel", [(.046 * k, .52 * k), (.058 * k, .525 * k), (.058 * k, .545 * k), (.046 * k, .55 * k)], (d, y, zc), "x", 12)
@@ -1064,6 +1118,13 @@ class Fire(Works):
                     q = y + (j - (m_ - 1) / 2) * .30
                     if self.near:
                         self.box("MAST LAMP", "black", (d - .075, d - .015), (q - .135, q + .135), (zz - .085, zz + .085), .012, 1)
+                    if self.close:
+                        rod(self, "LAMP YOKE", "steel", [(d - .046, q - .138, zz), (d, q - .138, zz),
+                                                        (d, q + .138, zz), (d - .046, q + .138, zz)], .009)
+                        self.pipe("MAST LOOM", "rubber", [(d + .02, y, zz), (d + .045, q, zz - .055),
+                                                          (d - .02, q, zz - .055)], .006, 4, bend=.024)
+                        for x in (-.061, 0, .061):
+                            self.box("LENS DIVIDER", "steel", (d - .086, d - .084), (q + x - .002, q + x + .002), (zz - .07, zz + .07), 0)
                     self.lamp("MAST LAMP", f"{node}_lamp_{row * m_ + j + 1}", "work", (.010, .24, .14), (-(d - .080), q, zz), (1, 0, 0), .003 if self.close else 0, "lens_white")
             self.pipe("MAST POST", "alu", [(d, y, zt + .06), (d, y, zt + .42)], .024, 8)
         for m in reversed(stack):
@@ -1075,6 +1136,10 @@ class Fire(Works):
         s = 1 if y > 0 else -1
         q = lambda a, e: tuple(sorted((y + s * a, y + s * e)))                                 # noqa: E731
         self.box("AWNING CASE", "body", (d0, d1), q(-.06, .035), (z - .07, z + .07), .03, 3)
+        if self.close:
+            for d in (d0 + .15, (d0 + d1) / 2, d1 - .15):
+                self.box("AWNING MOUNT", "black", (d - .048, d + .048), q(-.064, .041), (z - .084, z + .078), .01)
+                rod(self, "MOUNT SCREW", "chrome", [(d, y + s * .041, z), (d, y + s * .048, z)], .011, 6)
         if out > .05:
             drop = .15 * out / 2.5
             n = 7 if self.close else 4
@@ -1110,7 +1175,18 @@ class Fire(Works):
         def size(p):
             q = np.sort(np.ptp(p.V, axis=0))
             return float(q[2] * q[1] + .02 * q[2])
-        worth = {k: (6 if k in self.load else 1) * sum(map(size, ps)) / max(1, sum(len(p.T) for p in ps)) for k, ps in kinds.items() if k not in self.keep and not (self.near and k in HOLDS) and not any(p.lamp for p in ps)}
+        # Keep a complete assembly together when the open lockers use up the budget.
+        core = ("GAUGE FACE", "COUPLING CAP", "PUMP CASING", "REEL HOSE", "PUMP PANEL")
+        detail = ("PUMP", "REEL", "HOSE ROLLER", "ROLLER STAY", "GAUGE", "COUPLING", "HANDWHEEL", "TANK", "DELIVERY", "BUMPER MAIN",
+                  "CAP TETHER", "CARDAN", "SHAFT", "PTO INPUT", "BRANCH PIPE", "DIAL", "LCD", "SOFT KEY", "STOP COLLAR", "GANTRY",
+                  "TROLLEY", "SHUTTER", "FLAP HINGE", "LADDER BRACKET", "ROOF LADDER", "MAST", "MONITOR", "LAMP YOKE", "LID ")
+        if self.near:
+            kinds_to_hold = set(core)
+            if self.close:
+                kinds_to_hold.update(k for k in kinds if k.startswith(detail))
+        else:
+            kinds_to_hold = set()
+        worth = {k: (6 if k in self.load else 1) * sum(map(size, ps)) / max(1, sum(len(p.T) for p in ps)) for k, ps in kinds.items() if k not in kinds_to_hold and k not in self.keep and not (self.near and k in HOLDS) and not any(p.lamp for p in ps)}
         for k in sorted(worth, key=worth.get):
             if n <= most:
                 break

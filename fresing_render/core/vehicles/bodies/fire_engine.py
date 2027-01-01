@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from ..spec import Field, Number, Option
 from ..truck_frame import Body
+from ._fire_fittings import pump_drive
 from ._fire import ASKS, CREW, LOCKERS, SIGNS, YES, W, Fire, open_sides, plan, ready
 
 LEFT = ("rescue", "tools", "power", "drawers")
@@ -45,15 +46,19 @@ def on_roof(b, v, g):
         b.suction(d1 - min(2.5, d1 - d0 - .2), d1, -.80, z)
     if v.box == "yes":
         b.roof_box(d1 - 1.55, d1 - .15, .10, z - .02, .56, .30)
+    swivel = (d0 + .95, -.12, z + .11)
+    if v.pump == "rear":
+        pump_drive(b, g, 2.0, swivel if v.monitor == "yes" else None)
     if v.monitor == "yes":
-        b.monitor(d0 + .95, -.12, z - .02, v.monitor_turn or 0.0, v.monitor_up or 0.0)
+        b.pipe("MONITOR RISER", "steel", [(d0 + .95, -.12, z - .02), swivel], .088, 10)
+        b.monitor(*swivel, v.monitor_turn or 0.0, v.monitor_up or 0.0)
     if v.mast != "none":
         b.mast(d0 + .02, -.20, g, 1.0 if v.mast == "up" else 0.0)
 
 
 def high(v):
     return 2.10 + max(.09, .29 if v.climb == "yes" else 0, .24 if v.ladder == "yes" else 0, .29 if v.box == "yes" else 0, .19 if v.mast == "low" else 0,
-                      .36 + .78 * _sin(v.monitor_up) if v.monitor == "yes" else 0)
+                      .50 + .78 * _sin(v.monitor_up) if v.monitor == "yes" else 0)
 
 
 def _sin(a):
@@ -101,5 +106,5 @@ MODULE = Body("fire_engine", "Fire engine with pump", make, weight=0, length=(4.
                       Field("climb", "Ladder at the rear", YES),
                       Field("trolleys", "Hose trolleys at the rear", (O("two", "Two", 5), O("one", "One", 3), O("none", "None", 4))),
                       *SIGNS),
-              usual=USUAL, check=check, mass=lambda v: 3.4 + .35 * v.bed, asks=(*ASKS, "bed"), letters=letters, ready=READY, beside=lambda v: ((0.0, 99.0),),
+              usual=USUAL, check=check, mass=lambda v: 3.4 + .35 * v.bed, asks=(*ASKS, "cab_back", "bed"), letters=letters, ready=READY, beside=lambda v: ((0.0, 99.0),),
               reach=lambda v: .95 if v.trolleys != "none" else 0.0, standing=lambda v: v.mast == "up", painted={"second": "Marks on the shutters", "works": "Frames and wheel arches"})

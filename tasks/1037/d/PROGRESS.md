@@ -4,15 +4,20 @@
 
 **Meant to reach** — Make the five bodies believable from 1.5 m and check how the pumps, ladders and supports work.
 
-**Reached** — The five starting trucks are here. The first check found that the ladder beams slide right out of their guides.
+**Reached** — The four feet stand on pads and the pump now has a drive and water connections. The independent check of the first new pictures is under way.
 
 **Not part of it** — Interiors belong to 1037e. These are models for pictures, with estimates for the weights.
 
-**Next** — Compare all five with photographs and rank the twenty fixes. After the pictures have been seen the lead handles testing and merging.
+**Next** — Fix what the photographs still give away, then compare again. The lead handles testing and merging after your look.
 
-1 January, 15:10 Amsterdam · Read the maker’s ladder figures and the first reference photos. Close views from each side and above are in progress.
+## First fittings
+
+15:24 · The four supports now bear on the ground. The reel and gauges still look angular, and the lift cylinders need their oil connections.
+![Rear pump in the first round](trial-pump.jpg) ![Support on its pad](trial-pad.jpg)
 
 ## Starting point
 
 15:16 · [The twenty findings, photos and axle estimates](REF.md) are ready for the first changes. The side view shows the flat shutters and the three little squares in place of a usable handle.
 ![Pumper before the work](before.jpg)
+
+15:10 · Maker’s ladder figures and first reference photos read.

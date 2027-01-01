@@ -25,6 +25,10 @@ def bar(v):
     if v.near:
         parts += [rbox("BLUE LIGHT BAR FOOT", "black", (.20, .07, .05), (0, .62, .022), .012, 1), rbox("BLUE LIGHT BAR JOINT", "black", (2 * x + .006, .035, z1 - z0 + .004), (0, y0 - .01, (z0 + z1) / 2), .014, 1)]
         parts += [rbox("BLUE LIGHT ROW", "reflector", (.006, y1 - y0 - .20, .045), (x - .028, (y0 + y1) / 2 - .06, (z0 + z1) / 2), 0, 0)] if v.close else []
+    if v.close:
+        parts.append(plate("BAR GASKET", "black", foot, TOP, z1 - .004, z1 + .002, 0))
+        for i in range(5):
+            parts.append(rbox("BAR FLUTE", "lens_blue", (.006, .012, .075), (x, y0 + .054 + i * (y1 - y0 - .20) / 4, .11), 0, 0))
     b.pair(parts, [Lamp("bar_blue.L", "beacon_blue", (x, (y0 + y1) / 2, (z0 + z1) / 2), (1.0, 0.0, 0.0), y1 - y0, z1 - z0)])
     mid = {"red": "red_hose", "white": "plate_white", "black": "black"}.get(v.lid, "red_hose")
     b.add(rbox("BLUE LIGHT BAR LID", mid, (2 * x - .01, 2 * y0 - .05, z1 - z0 - .008), (0, 0, (z0 + z1) / 2), .022, 2 if v.close else 1))
@@ -38,6 +42,10 @@ def domes(v):
              tagged(revolve("BLUE BEACON", "lens_blue", [(0, .185), (.050, .180), (.070, .150), (.074, .035)], n, "z").moved(t=(0, y, 0)), "blue.L", "lens" if v.near else "face")]
     if v.near:
         parts.append(tagged(revolve("BLUE BEACON", "white_lamp", [(0, .13), (.024, .13), (.024, .04)], 10, "z").moved(t=(0, y, 0)), "blue.L", "source"))
+    if v.close:
+        parts.append(revolve("BEACON FOOT", "rubber", [(.08, .016), (.091, .014), (.094, .004), (.078, .001)], 20, "z").moved(t=(0, y, 0)))
+        for h in (.05, .073, .096, .119, .142):
+            parts.append(revolve("LENS RIB", "lens_blue", [(.070, h + .005), (.076, h + .002), (.076, h - .001), (.070, h - .004)], 20, "z").moved(t=(0, y, 0)))
     b.pair(parts, [Lamp("blue.L", "beacon_blue", (0.0, y, .11), (1.0, 0.0, 0.0), .15, .15)])
     return b.done()
 
@@ -48,6 +56,8 @@ def flashers(v):
     b.pair([rbox("BLUE FLASHER CASE", "black", (.034, .17, .062), (.016, .34, 0), .010, 1)])
     b.lamp("BLUE FLASHER", "grille_blue.L", "beacon_blue", (.010, .145, .040), (.036, .34, 0), (1, 0, 0), .004 if v.near else 0, "lens_blue", both=True)
     if v.near:
+        if v.close:
+            b.pair([revolve("FLASHER OPTIC", "lens_blue", [(0, .044), (.009, .043), (.014, .040)], 8, "x").moved(t=(0, .34 + .032 * j, 0)) for j in range(-2, 3)])
         b.pair([tube("FLASHER CABLE", "black", [(.0, .34, -.03), (-.02, .34, -.05)], .006, 5)])
     return b.done()
 

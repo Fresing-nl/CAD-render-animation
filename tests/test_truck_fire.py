@@ -211,3 +211,87 @@ def test_the_awning_rolls_out_then_its_legs_come_down():
         assert any(p.name == "AWNING FOOT" for p in m.parts) == (out >= 1.5), out
     assert min(low.values()) > -.01 and low[1.5] < .04 and low[2.4] < .04
     assert low[.1] > 2.4 and low[.5] > 2.4 and low[.9] > low[1.1] > low[1.3] > low[1.5]
+
+
+def points(m, name):
+    return np.concatenate([p.V for p in m.parts if p.name == name])
+
+
+def test_outriggers_stay_in_their_cases_and_land_on_pads():
+    la, _, m = model("fire_ladder pose=legs", "close")
+    feet = [p for p in m.parts if p.name == "LEG FOOT"]
+    legs = [p for p in m.parts if p.name == "LEG"]
+    assert len(legs) == len(feet) == 4
+    for leg in legs:
+        cases = [p for p in m.parts if p.name == "LEG CASE" and abs(p.V[:, 0].mean() - leg.V[:, 0].mean()) < .02]
+        case, = cases
+        assert abs(case.V[:, 1]).max() - abs(leg.V[:, 1]).min() > .32
+    pads = [p for p in m.parts if p.name == "GROUND PAD"]
+    assert len(pads) == 4
+    for foot in feet:
+        pad = min(pads, key=lambda p: np.linalg.norm(p.V.mean(0) - foot.V.mean(0)))
+        assert pad.V[:, 2].min() == pytest.approx(-la.frame_z)
+        assert pad.V[:, 2].max() == pytest.approx(foot.V[:, 2].min())
+        assert (np.ptp(pad.V[:, :2], axis=0) >= .44).all()
+    assert all(p.name != "GROUND PAD" for p in model("fire_ladder", "close")[2].parts)
+
+
+@pytest.mark.parametrize("pose", ("raised=12 out=100", "raised=-15 out=45", "raised=10 out=95 bend=70", "raised=25 out=85 cage=five"))
+def test_ladder_rejects_excess_projection_or_below_grade(pose):
+    with pytest.raises(ValueError, match="reach|ground"):
+        lay("fire_ladder pose=work turned=90 " + pose)
+
+
+def test_ladder_centre_and_ram_at_both_ends_of_stroke():
+    lengths = []
+    for pose in ("legs", "work raised=75 out=100 turned=90"):
+        la, _, m = model("fire_ladder pose=" + pose, "close")
+        pivot = m.doors["turret"].pivot
+        for name in ("OIL SWIVEL", "SLIP RING"):
+            xyz = points(m, name)
+            assert (np.linalg.norm(xyz[:, :2] - pivot[:2], axis=1) < .20).all()
+        assert np.min(np.linalg.norm(points(m, "TURNTABLE RING")[:, :2] - pivot[:2], axis=1)) > .18
+        barrel = next(p for p in m.parts if p.name == "CYLINDER")
+        lengths.append(np.linalg.norm(np.ptp(barrel.V, axis=0)))
+        assert np.ptp(points(m, "LIFT PIN")[:, :2], axis=0).max() > 1.2
+        floor = points(m, "CAGE FLOOR")
+        assert np.ptp(floor[:, 2]) < .04
+        if pose.startswith("work"):
+            assert 25 < floor[:, 2].min() + la.frame_z <= 30.9
+    assert lengths[0] == pytest.approx(lengths[1], abs=.04)
+
+
+@pytest.mark.parametrize("kind", ["fire_engine", "fire_tank"])
+def test_real_path_to_the_pump_and_up_to_a_monitor(kind):
+    for setting in ("", " back=open shutters=open flaps=down mast=up"):
+        _, v, m = model(kind + setting, "close")
+        assert kit.triangles(m.parts) <= 80000
+        assert np.ptp(points(m, "PUMP SHAFT")[:, 0]) > v.length - 1.6
+        pipe = points(m, "DELIVERY MAIN")
+        assert pipe[:, 2].max() >= points(m, "MONITOR FOOT")[:, 2].min() - .005
+        assert pipe[:, 0].min() < -v.length + .7
+        assert points(m, "TANK SUCTION")[:, 2].min() < .35
+        if setting:
+            assert {"GAUGE FACE", "GAUGE NEEDLE", "GAUGE MARK", "HANDWHEEL", "COUPLING CAP", "CAP TETHER",
+                    "REEL LEAD", "HOSE ROLLER", "PUMP SWITCH", "PUMP CASING", "PUMP PIPE"} <= {p.name for p in m.parts}
+    near = model(kind + " back=open")[2]
+    assert {"GAUGE FACE", "COUPLING CAP", "PUMP CASING", "REEL HOSE"} <= {p.name for p in near.parts}
+    assert kit.triangles(near.parts) <= 9000
+
+
+def test_optional_pump_and_pipes():
+    assert not {"PUMP SHAFT", "PUMP CASING", "DELIVERY MAIN"} & {p.name for p in model("fire_engine pump=rack", "close")[2].parts}
+    _, _, m = model("fire_tank monitor=no bumper=yes", "close")
+    assert "DELIVERY MAIN" not in {p.name for p in m.parts}
+    assert points(m, "BUMPER MAIN")[:, 0].max() > 2
+
+
+@pytest.mark.parametrize("spec, parts", [
+    ("fire_engine", {"GANTRY ROLLER", "GANTRY LINK", "TROLLEY AXLE", "SHUTTER GRIP", "FLAP HINGE", "LADDER BRACKET"}),
+    ("fire_rescue lids=open mast=up", {"LID STAY", "LID HINGE", "LID SEAL", "MAST LOOM", "LAMP YOKE"}),
+    ("fire_command door=open awning=2", {"DOOR PIN", "DOOR SEAL", "TREAD PIN", "AWNING MOUNT"}),
+])
+def test_close_fittings_survive_the_triangle_limit(spec, parts):
+    m = model(spec, "close")[2]
+    assert parts <= {p.name for p in m.parts}
+    assert kit.triangles(m.parts) <= 80000

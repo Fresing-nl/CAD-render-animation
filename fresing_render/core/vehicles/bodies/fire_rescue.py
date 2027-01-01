@@ -35,7 +35,7 @@ def make(v):
     b.deck(g, rail=v.boxes == "none")
     if v.edge == "yes":
         b.blue_edge(g)
-    d0, d1 = FRONT + .55, g.L - .75
+    d0, d1 = FRONT + .75, g.L - .75
     if v.boxes != "none":
         b.big_boxes(g, d0, d1, sides=(1, -1) if v.boxes == "two" else (1,), open_=v.lids == "open")
     if v.boxes != "two":
