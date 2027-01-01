@@ -248,7 +248,9 @@ def _key(t: T.Terrain, st, level: str = "") -> str:
         ground = zlib.crc32(np.round(t.h[win], 3).tobytes())
         if isinstance(st, X.TunnelMouth):
             ground = zlib.crc32(np.round(t.base[win], 3).tobytes(), ground)
-    return f"{zlib.crc32(json.dumps(st.to_data(), sort_keys=True, default=str).encode()):08x}{ground:08x}{'' if level in ('', 'NORMAL') else level}"
+    settings = st.to_data(), X.seams.dependencies(t, st)
+    fine = "" if level in ("", "NORMAL") else level
+    return f"{zlib.crc32(json.dumps(settings, sort_keys=True, default=str).encode()):08x}{ground:08x}{fine}"
 
 
 def _origin(st) -> tuple:

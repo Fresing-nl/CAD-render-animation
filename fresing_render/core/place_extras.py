@@ -15,7 +15,9 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import area_pieces as A
+from . import area_shapes as AS
 from . import extra_pieces as X
+from . import place_seams as seams
 from . import real_shapes as P
 from . import road_junctions as J
 from . import roads as R
@@ -39,7 +41,7 @@ QUAY_STEP = 0.6           # m the land's height may change along one quay
 HOMES = {"house", "detached", "semidetached_house", "terrace", "bungalow", "residential", "yes", "farm", "cabin", "semi"}
 HOME_AREA = (32.0, 280.0)
 STREET_NEAR = 38.0        # m from the house to its street
-WALLS = {"wall": "brick", "city_wall": "stone", "hedge": "hedge"}
+WALLS = {"retaining_wall": "concrete", "wall": "brick", "city_wall": "stone", "hedge": "hedge"}
 METAL = {"chain_link", "wire", "metal", "chain", "barbed_wire", "electric", "wire_mesh", "mesh", "steel"}
 BARS = {"palisade", "bars", "railing", "metal_bars", "wrought_iron", "iron", "paling"}
 
@@ -195,6 +197,7 @@ def build(t: T.Terrain, pl, gardens: bool = True, stop=None) -> Extras | None:
         apart = _meet([st for st in new if isinstance(st, A.Quay)])    # (one that went leaves its neighbour's end open)
         t.refresh_areas([r for st in apart for r in st.areas()])
         _mow(t, pl, new)
+    seams.verge(t, pl.raw.works, g.wet)
     return out
 
 
@@ -320,7 +323,7 @@ def _mow(t, pl, new: list) -> None:
             continue
         for st in new:
             win = t.window(*st.bounds(), pad=1)
-            if win is None or isinstance(st, X.Bridge):
+            if win is None:
                 continue
             x, y = t.grid(win)
             k = st.keep(x, y, 0.0)
@@ -444,11 +447,11 @@ def _end(t, g: _Ground, q, e: int, path: bool, b):
         o = np.array([x[k], y[k]])
         return o, float(t.height(o[0], o[1])) + 0.02, (), None, float(s[k])
     if path:
-        return p, float(t.height(p[0], p[1])) + 0.04, (), None, 0.0
+        return p, float(t.height(p[0], p[1])), (), None, 0.0
     if not g.inside(p[0], p[1], 3.0):                                       # it runs out of the square
         return p, float(b.levels[e]), (), None, 0.0
     z = float(t.height(p[0], p[1]))
-    return (p, z + 0.05, (), None, 0.0) if b.levels[e] - z < 0.8 else None
+    return (p, z, (), None, 0.0) if b.levels[e] - z < 0.8 else None
 
 
 def _one_bridge(t, g: _Ground, q, bs, decks, names):
@@ -469,7 +472,7 @@ def _one_bridge(t, g: _Ground, q, bs, decks, names):
         pts = pts[P.simplify(pts, 0.05)]
     if np.hypot(*(pts[-1] - pts[0])) < 2.0:
         return None, "it is too short"
-    street = next((e[3] for e in ends if e[3] is not None), None)
+    street = max((e[3] for e in ends if e[3] is not None), key=lambda r: r.edge, default=None)
     if path:
         look = {"kind": "lane", "width": round(max(b.width, 1.5), 2), "shoulder": 0.0, "camber": 0.0}
     elif street is not None:
@@ -575,9 +578,8 @@ def _one_bridge(t, g: _Ground, q, bs, decks, names):
         if len(stand) == len(st.piers):
             break
         st.piers = stand
-    n = max(3, int(math.ceil(L / 4.0)) + 1)
-    v = np.linspace(0.0, 1.0, n)
-    st.levels = tuple(float(a) for a in z0 + (z1 - z0) * v + crest * 4.0 * v * (1.0 - v))
+    joins = seams.approaches(t, r) if not path else {}
+    st.levels = seams.profile(L, z0, z1, crest, joins)
     gap = st.underside(s) - need                           # as it will be drawn
     if gap[hump >= 0.05].min(initial=0.0) < -0.05:
         return None, "its ramps do not reach over what passes below"
@@ -774,14 +776,14 @@ def _jetty_line(t, g: _Ground, q, wide: float, quays: list):
             ends.append(None)
         elif face[i] <= 0.0:
             f = face[stop] / max(face[stop] - face[i], 1e-9)
-            at.append(stop + way * min(max(f - 0.1, 0.0), 1.0))
-            ends.append(float(head[i]) + 0.02)
+            at.append(stop + way * min(max(f, 0.0), 1.0))
+            ends.append(float(head[i]))
         else:                                                  # its feet stand on the land
             far = 30 if (first - i) * way > 0 else 10
             while far > 0 and 0 <= i + way < len(s) and room[i + way] and not wet[i + way] and g.inside(x[i + way], y[i + way]):
                 i, far = i + way, far - 1
             at.append(i)
-            ends.append(float(t.height(x[i], y[i])) + 0.08)
+            ends.append(float(t.height(x[i], y[i])))
     s0, s1 = (0.1 * float(v) for v in at)
     i0, i1 = int(math.ceil(s0 * 10)), int(s1 * 10)
     if s1 - s0 < 3.0 or (g.at("street", x[i0:i1 + 1], y[i0:i1 + 1]) < wide / 2 + 0.2).any():
@@ -973,7 +975,19 @@ def _quay_runs(t, g, raw, q, told: bool, done, body: float):
             if s[b] - s[a] + 1.0 < QUAY_LEAST:
                 continue
             s0, s1 = max(float(s[a]) - 0.5, 0.0), min(float(s[b]) + 0.5, float(at[-1]))
-            yield _cut(q, at, s0, s1), name
+            # A return projects past the end and further inland than the straight wall.
+            # Check its whole footprint before keeping the last half metre by a street or rail.
+            sg = 1.0 if name == "left" else -1.0
+            along = np.array([-1., 1.]) * AS.RETURN_LENGTH
+            while s1 - s0 >= QUAY_LEAST - .5:
+                ends = np.array([s0, s1])
+                ex, ey, dx, dy = _sides(q, ends, at)
+                clear = _wall_room(g, ex + dy * along, ey - dx * along, sg * dx, sg * dy, (1 + AS.RETURN_BACK) * body)
+                if clear.all():
+                    yield _cut(q, at, s0, s1), name
+                    break
+                s0 += 0 if clear[0] else .75
+                s1 -= 0 if clear[1] else .75
 
 
 def _runs(m) -> list:
@@ -1079,6 +1093,8 @@ def style_of(what: str, tags: dict, works: bool) -> tuple:
     if what in WALLS:
         style = "stone" if {"stone", "dry_stone", "flint", "rock"} & set(v) else \
             "concrete" if {"concrete", "concrete_block", "gabion", "noise_barrier"} & set(v) else WALLS[what]
+        if what == "retaining_wall":
+            return style, h or 0.6, 0.45
         return style, h or (4.0 if what == "city_wall" else 1.8), 1.2 if what == "city_wall" else 0.0
     if BARS & set(v):
         return "palisade", h or 1.6, 0.0

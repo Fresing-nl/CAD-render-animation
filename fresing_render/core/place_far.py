@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import geotiff
+from . import geotiff, place_seams
 
 REACH = 30_000.0            # m from the picked point: how far the land goes
 NEAR = 5_000.0              # m beyond the square: finer land cover, finer heights where they are there
@@ -619,6 +619,7 @@ class Border:
     water: np.ndarray | None = None              # the z of a river or pond that reaches the edge there, else nan
 
     crossings: tuple | None = None
+    rise: np.ndarray | None = None           # rise across the first strip, from the last cell in the square
 
     @classmethod
     def of(cls, t, colours, water=None) -> "Border":
@@ -635,7 +636,7 @@ class Border:
             at = at[b.wet[j[at] - r0, i[at] - c0]]
             wet[at] = np.fmax(wet[at], b.surface[j[at] - r0, i[at] - c0])
         return cls(tuple(float(v) for v in t.rect), np.stack([x0 + i * t.step, y0 + j * t.step], 1).astype(np.float64),
-                   t.h[j, i].astype(np.float32), c.astype(np.float32), wet)
+                   t.h[j, i].astype(np.float32), c.astype(np.float32), wet, rise=place_seams.rise(t, j, i))
 
     @property
     def along(self) -> np.ndarray:
@@ -805,7 +806,21 @@ def heights_of(land: Land, border: Border) -> None:
     for p in (g, land.woods, land.trees, land.town):
         if p is not None:
             p.z = lifted(g.u[:n], diff, land.around, p.u, p.d, p.base, p.low, p.high)
-    g.z[:n], g.z[n:2 * n] = border.z, top
+    join_edge(g.z, g.u, border, top, g.base)
+
+
+def join_edge(z, u, border, top, base):
+    """Also used when a brush changes the ground. Older meshes have no third copy of the edge."""
+    n = len(top)
+    z[:n], z[n:2 * n] = border.z, top
+    if np.array_equal(u[:n], u[2 * n:3 * n]):
+        rise = border.rise if border.rise is not None else 0.0
+        # A discontinuity (e.g. a 390 m cliff in one cell) has no slope to extrapolate.
+        # Follow the source there instead of inventing a spike beyond the cliff.
+        jump = base[2 * n:3 * n] - base[n:2 * n]
+        rise = np.where(np.abs(rise) > 3 * place_seams.STRIP, 0, rise)
+        rise = np.where((np.abs(jump) > 3 * place_seams.STRIP) & (np.abs(base[n:2 * n] - top) < .1), jump, rise)
+        z[2 * n:3 * n] = top + np.where(top > border.z, 0.0, rise)
 
 
 def edge_colours(border: Border, edge_u, u, d) -> np.ndarray:
@@ -813,10 +828,13 @@ def edge_colours(border: Border, edge_u, u, d) -> np.ndarray:
     out = np.zeros((len(u), 4), np.float32)
     k = max(2, int(6.0 / max(border.along[1], 0.1)))
     near = np.asarray(d) < 130.0
+    mix = _smooth(place_seams.STRIP, 35.0, np.asarray(d)[near])
     at = np.append(edge_u, edge_u[0] + 1.0)
     for c in range(3):
         v = _round(border.colour[:, c].astype(np.float64), k)
-        out[near, c] = np.interp(np.asarray(u)[near] % 1.0, at, np.append(v, v[0]))
+        pos = np.asarray(u)[near] % 1.0
+        exact = np.interp(pos, at, np.append(border.colour[:, c], border.colour[0, c]))
+        out[near, c] = exact + mix * (np.interp(pos, at, np.append(v, v[0])) - exact)
     out[near, 3] = 1.0 - _smooth(5.0, 130.0, np.asarray(d)[near])
     return out
 
@@ -831,11 +849,20 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
     source._check()
     # ---- the points: the edge's own, then the rings
     ub = rays.u_of(border.along)
-    i, j = np.meshgrid(np.arange(1, RINGS + 1), np.arange(RAYS), indexing="ij")
-    x, y, d = rays.at(j.ravel() / RAYS, i.ravel() / RINGS)
-    X, Y = (np.concatenate([a, a, b]) for a, b in zip(border.xy.T, (x, y)))
-    U, D = np.concatenate([ub, ub, j.ravel() / RAYS]), np.concatenate([np.zeros(2 * len(ub)), d])
     n = len(ub)
+    # Reserve the actual perimeter before spending triangles on distant rings and roofs.
+    rings = max(1, min(RINGS, (TRIANGLES - 4 * n - 14_000) // (2 * RAYS)))
+    i, j = np.meshgrid(np.arange(1, rings + 1), np.arange(RAYS), indexing="ij")
+    x, y, d = rays.at(j.ravel() / RAYS, i.ravel() / rings)
+    # Even on a very narrow rectangle the first coarse ring must be outside the strip.
+    bx, by = rays._edge(rays.a[:-1])
+    shift = place_seams.STRIP * (1 - _smooth(0, 100, d))
+    x += shift * np.tile(bx / np.max(bx), rings)
+    y += shift * np.tile(by / np.max(by), rings)
+    outer = place_seams.outer(border.xy, border.rect)
+    X, Y = (np.concatenate([a, a, b, c]) for a, b, c in zip(border.xy.T, outer.T, (x, y)))
+    U = np.concatenate([ub, ub, ub, j.ravel() / RAYS])
+    D = np.concatenate([np.zeros(2 * n), np.full(n, place_seams.STRIP), d])
     h, kind, wood = source.height(X, Y), source.kind(X, Y), source.wood(X, Y)
     source._check()
     water = (kind == WATER) | (kind == 0)
@@ -864,7 +891,7 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
         wall = _round(np.isfinite(border.water).astype(np.float64), 8) > 1e-6
     if n <= WALLS_ALL:                           # (where it is dry they have no height: nothing is seen of them)
         wall[:] = True
-    face, corner_u, corner_t = _faces(ub, n, RINGS + 1, wall)
+    face, corner_u, corner_t = _faces(ub, n, rings + 1, wall)
     g = Piece(np.stack([X, Y], 1), face, U.astype(np.float32), D.astype(np.float32), base.astype(np.float32),
               low.astype(np.float32), high.astype(np.float32))
     kd = np.concatenate([kind, kind[last]])
@@ -933,6 +960,10 @@ def _faces(ub, n: int, rings: int, wall) -> tuple:
     b = b % n
     walls = np.stack([a, b, n + b, n + a], 1)
     wu = np.stack([ub[a], end, end, ub[a]], 1)
+    a = np.arange(n) + n
+    b = np.roll(a, -1)
+    strip = np.stack([a, a + n, b + n, b], 1)
+    su = np.stack([ub, ub, np.append(ub[1:], 1.0), np.append(ub[1:], 1.0)], 1)
     # the sewing: both rows walked once round, always the one that is behind
     ua, ur = np.append(ub, 1.0), np.append(first, 1.0)
     order = np.argsort(np.concatenate([ua[1:], ur[1:]]), kind="stable")
@@ -941,18 +972,18 @@ def _faces(ub, n: int, rings: int, wall) -> tuple:
     r = np.concatenate([[0], np.cumsum(~step_a)])[:-1]
     idx = np.stack([a, r, np.where(step_a, a + 1, r + 1)], 1)
     ring = np.stack([np.zeros_like(a), np.ones_like(a), np.where(step_a, 0, 1)], 1) > 0
-    tri = np.where(ring, 2 * n + idx % RAYS, n + idx % n)
+    tri = np.where(ring, 3 * n + idx % RAYS, 2 * n + idx % n)
     uu = np.where(ring, ur[np.minimum(idx, RAYS)], ua[np.minimum(idx, n)])
-    tt = np.where(ring, 1.0 / RINGS, 0.0)
+    tt = np.where(ring, 1.0 / (rings - 1), 0.0)
     i, j = np.meshgrid(np.arange(rings - 1), np.arange(RAYS), indexing="ij")
     i, j = i.ravel(), j.ravel()
-    k, m = (j + 1) % RAYS, 2 * n
+    k, m = (j + 1) % RAYS, 3 * n
     quad = np.stack([m + i * RAYS + j, m + (i + 1) * RAYS + j, m + (i + 1) * RAYS + k, m + i * RAYS + k], 1)
     qu = np.stack([j, j, j + 1, j + 1], 1) / RAYS
-    qt = np.minimum(np.stack([i + 1, i + 2, i + 2, i + 1], 1) / RINGS, 1.0)
-    return (np.concatenate([walls, np.column_stack([tri, np.full(len(tri), -1)]), quad]),
-            np.concatenate([wu, np.column_stack([uu, np.zeros(len(uu))]), qu]),
-            np.concatenate([np.zeros_like(wu), np.column_stack([tt, np.zeros(len(tt))]), qt]))
+    qt = np.minimum(np.stack([i + 1, i + 2, i + 2, i + 1], 1) / (rings - 1), 1.0)
+    return (np.concatenate([walls, strip, np.column_stack([tri, np.full(len(tri), -1)]), quad]),
+            np.concatenate([wu, su, np.column_stack([uu, np.zeros(len(uu))]), qu]),
+            np.concatenate([np.zeros_like(wu), np.zeros_like(su), np.column_stack([tt, np.zeros(len(tt))]), qt]))
 
 
 # ------------------------------------------------------------------------------------------------------- the picture
