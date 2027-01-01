@@ -160,10 +160,10 @@ def _pylon(w, m, x, way, main, back):
             normal = side * unit(np.cross(X, up))
             close.tower_door(m, sill, up, normal)
             # Bridge the gap from the opening in the parapet to the threshold.
-            y0, y1 = side * (d.half - .15), sill[1] + side * .06
-            B.block(m, (x - .68, y0, level - .12), (x + .68, y1, level), "steel", .012)
+            rail_y, wall_y = side * (d.half - .15), sill[1] + side * .06
+            B.block(m, (x - .68, rail_y, level - .12), (x + .68, wall_y, level), "steel", .012)
             for e in (-1, 1):
-                ends = np.array([[x + e * .64, y, level] for y in (y0, y1)])
+                ends = np.array([[x + e * .64, y, level] for y in (rail_y, wall_y)])
                 m.bars(ends, ends + Z * 1.1, rect(.04, .04), X, "zinc")
                 for h in (.48, 1.1):
                     m.bars([ends[0] + h * Z], [ends[1] + h * Z], tube(.027), X, "zinc")

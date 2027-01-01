@@ -263,22 +263,25 @@ def expansion(w, m, x, big=False, z=None):
         return
     r = 0.5 * d.road
     f = 0.26 if big else 0.07
-    zz = float(z(x))
-    for sg in (1.0, -1.0):
-        a = np.array([x, 0.0, zz + 0.0])
-        for e in (-1.0, 1.0):
-            V = [a + X * e * (f + 0.07), a + Y * sg * r + X * e * (f + 0.07) - Z * FALL * r]
-            m.bars([V[0]], [V[1]], rect(0.14, 0.016), Z, "zinc")
-        m.bars([a - Z * 0.006], [a + Y * sg * r - Z * (FALL * r + 0.006)], rect(2 * f, 0.02), Z, "dark")
-    if w.fine > 1 and w.p.L < 1000:
+    # All parts follow the grade as well as the crossfall. With a single
+    # height at the centre, even a 3% grade swallows one of the steel strips.
+    slope = float(z(x + .5) - z(x - .5))
+    along = X + Z * slope
+    for sg in (-1, 1):
+        across = Y * sg - Z * FALL
+        a = np.array([x, 0., float(z(x))]) + .5 * r * across
+        m.boxes([a + e * along * (f + .07) for e in (-1, 1)], along * .07, across * .5 * r, .011 * Z, "zinc")
+        m.boxes([a - .006 * Z], along * f, across * .5 * r, .012 * Z, "dark")
+    if w.fine > 1 and w.p.L < 1200:
         q = np.arange(-r + .2, r, .40)
-        seats = np.stack([np.full(len(q), x), q, zz - FALL * abs(q) + .008], 1)
-        m.bolts(np.vstack([seats + e * X * (f + .07) for e in (-1, 1)]), Z, .023, .004, "dark")
+        seats = np.stack([np.full(len(q), x), q, float(z(x)) - FALL * abs(q) + .011], 1)
+        m.bolts(np.vstack([seats + e * along * (f + .07) for e in (-1, 1)]), Z, .023, .004, "dark")
     if big and w.fine > 1:
-        n = int(d.road / 0.16)
-        y = np.linspace(-r + 0.08, r - 0.08, n)
-        c = np.stack([np.where(np.arange(n) % 2 == 0, x - 0.07, x + 0.07), y, zz - FALL * np.abs(y) + 0.003], 1)
-        m.boxes(c, X * 0.19, Y * 0.034, Z * 0.008, "zinc")
+        n = int(d.road / .16)
+        y = np.linspace(-r + .08, r - .08, n)
+        u = np.where(np.arange(n) % 2 == 0, -.07, .07)
+        c = np.stack([x + u, y, float(z(x)) + slope * u - FALL * np.abs(y) + .006], 1)
+        m.boxes(c, along * .196, Y * .034, Z * .009, "zinc")
 
 
 # ---------------------------------------------------------------------------------------------------------------- what carries it
@@ -588,6 +591,9 @@ def cradle(w, m, x, depth, z=None):
             pins = np.stack([np.full(len(row), x + sg * a), row, np.full(len(row), z)], 1)
             m.bars(pins, pins + .14 * Z, tube(.008, 6), X, "zinc")
             m.bars([pins[0] + .14 * Z], [pins[-1] + .14 * Z], tube(.003, 4), X, "strand")
+            rail = np.array([x, sg * h, z])
+            m.bars([rail - X * a, rail - X * a - .56 * Z], [rail + X * a, rail + X * a - .56 * Z], tube(.034), Z, "zinc")
+            m.boxes([rail - .99 * Z], a * X, .024 * Y, .09 * Z, "sign")
         B.ladder(m, x + a, h - .4, z - b, z + depth + .1, (1., 0.))
     B.block(m, (x - a, -h, z - b - 0.05), (x + a, h, z - b), "walk")
 

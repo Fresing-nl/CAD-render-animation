@@ -133,3 +133,16 @@ def test_country_changes_near_rail_even_when_road_paint_matches():
         return m.data()["co"]
     assert np.array_equal(rail("NL", 0), rail("GB", 0))
     assert not np.array_equal(rail("NL", 2), rail("GB", 2))
+
+
+def test_both_joint_strips_clear_the_paving_on_a_grade():
+    from fresing_render.core import bridge_deck, bridge_members
+    p = BC.plan("suspension_old")
+    x = p.supports[0]
+    m = bridge_members.Mesh(3, 2)
+    bridge_deck.expansion(BB.Work(p, 2), m, x, big=True)
+    along, across, height = m.data()["co"].T
+    for end in (-1, 1):
+        outside = (along - x) * end > .39
+        up = height - p.road(along) + bridge_deck.FALL * abs(across)
+        assert np.min(up[outside]) < 0 < np.max(up[outside])

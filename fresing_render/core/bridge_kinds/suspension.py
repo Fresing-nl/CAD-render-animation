@@ -130,6 +130,9 @@ def build(w):
             if w.fine > 1:
                 back = c - sg * .21 * Y
                 m.boxes(back, .44 * X, .036 * Y, .19 * Z, "steel")
+                if old:
+                    heads = np.vstack([back + .042 * Y * sg + .14 * Z + X * offset for offset in np.linspace(-.37, .37, 6)])
+                    B.rivets(m, heads, Y * sg, .023, "paint")
                 # Paired triangular webs below the cantilevered shoe.
                 for side in (-1, 1):
                     root = back + side * .25 * X - .07 * Z

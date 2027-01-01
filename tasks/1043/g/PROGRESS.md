@@ -1,5 +1,8 @@
 # 1043g – Great bridges close by
 
+23:22 UTC · The uphill joint strip was buried. Both now follow the road grade. The new check failed before and passes now. Fixed a tower landing error caught by the wider tests.
+![Both backing strips and alternating teeth](../../1043_page/g/joint.jpg)
+
 23:19 UTC · Real place now builds the near view for Long bridges. The remake check passed. The tower now has a landing and a gap in the railing at the door. Measuring the full square.
 
 23:17 UTC · Tested all eight opening examples at five positions in close detail. Two counterweight guides touched. Moved them out 12 mm and both lift bridges now pass too.
