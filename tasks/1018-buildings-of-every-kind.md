@@ -985,6 +985,36 @@ No version change, queue or merge. Use `--no-version`.
 
 **Model and effort.** The brief specified GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. Medium suited this data and rendering work. One independent photo reader, no parallel edits.
 
+### 1018w3 · Walls, steps and fences · 31 December 2026
+
+[Picture pairs for the owner](1018_page/w3/README.md) · [Progress](1018/w3/PROGRESS.md) · `task/1018w3-walls-steps-fences` from 1018u `f1dd1c527`
+
+**Result.** Each of the six streets more than doubled its construction count. The first four are also v1’s streets. A plot can have a different gate leaf, opening angle and guard while the row keeps the same courses. A stored house keeps the previous drawing. Use `shell.new_front(b)` on a newly numbered house to select these variants. It copies the plot and sets `construction=1`, which survives save, load and Again. The lead needs to call this when combining the five parts for new numbers. Unmarked calls and the user interface remain as in 1018u.
+
+**Counts on the front and plot.** Number 1018 on the same one-sided 3 km line, 9 m wide. Each 40 is the start of its 200. Last row uses v2’s mixed walk, numbers 1000–1199. Columns count distinct kinds summed across the 18 wall-to-gate rows of v2. Each house was drawn at close. The [counter](1018_page/w3/count.py) matches tags, material and placement words, checks the actual tread depth and checks for emitted wall relief. It counts partly hidden details, excludes colours, wear, dimensions, mirrors, swing positions and the two edited deck examples. This is a geometry inventory with some sections inferred from the placed words, without a line-of-sight test.
+
+Street | 1018u 40 | w3 40 | 1018u 200 | w3 200 | w3 own / shared triangles at most
+---|---:|---:|---:|---:|---:
+Dutch row | 19 | 44 | 20 | 56 | 44,992 / 3,794
+British semi | 15 | 38 | 15 | 42 | 46,059 / 1,406
+Italian row | 15 | 38 | 15 | 39 | 54,150 / 5,830
+Plain row | 11 | 31 | 11 | 35 | 35,604 / 1,406
+Plain shop | 8 | 19 | 8 | 19 | 15,448 / 1,520
+Italian shop | 15 | 38 | 15 | 40 | 46,506 / 5,830
+Mixed | 31 | 65 | 32 | 80 | 123,946 / 5,790
+
+At 200 on the mixed walk, fences rose from 3 to 10, gates 2 to 5, balcony arrangements 2 to 7, guards 2 to 6, steps 1 to 4, feet 2 to 5, wall systems and panels 2 to 8, corner and band sections each 1 to 4, stone 2 to 5, heads 3 to 8 and sills 2 to 5. Ground treatment, brick returns, vents, band positions, surrounds and paving were unchanged in number. A shop with no forecourt still has no garden gate.
+
+**Cost.** On the 1,400 close houses, the largest complete body was 353,826 triangles and largest complete shared piece 30,250. For the w3 share the [measurement](1018_page/w3/measure.py) groups wall, opening trim, paving, boundary and guard tags, including inherited fittings. At v2’s 192 bytes per triangle the separate maxima allow 22.70 and 1.07 MiB. Over the camera’s 200 houses, distinct live packed arrays fell from 35.47 to 27.59 MiB. The walk used 3 close, 2 full, 9 light and 186 block. Distant facing on tall buildings gives way to the continuous wall material above 7.5 m at the front and 3.25 m elsewhere. The lower return and pavement stay. Large runs simplify repeated tile joints, soldier courses and hidden ties. The combined close drawing CPU sample took 745 s against 793 s. Italian shops were the outlier at 106 s against 91 s. These CPU totals include instrumentation and concurrent work.
+
+**200-house picture.** Same Dutch street and eye at (14, 3.5, 1.65), close radius 8 m, four CPU threads, Cycles at 800 × 500 and four samples. In separate processes with other jobs idle, 1018u took 8.444, 7.347 and 7.401 s. W3 took 7.991, 6.640 and 6.593 s. Median render and write time fell to **0.90×** against the 1.15× limit. Assembly was 26.90 → 23.61 s. Peak process memory was 2,033 → 1,980 MiB. No GPU measurement.
+
+**Picture check.** The [photo study](1018/close/REF-l.md) and 28 accessible reference images informed the shapes. Some linked originals were unavailable. The page shows the first batch from F through M, twin outriggers, the bay apron and the 12 mm landing fall. It includes 52 details at 1 m, 14 fronts at 3 m, a grey deck and three positions on a walk past 40 houses. The independent viewer compared the photographs with paired Cycles renders. The clearest differences were the gates, grate, clipped deck, courses and joined balconies. I corrected vertical brick beds on piers, repeated mortar inside individual tiles, side paving, obstructed views and an outrigger through a bay roof. After a second comparison I changed the camera on the privacy screen and chose a plain wall to show the V joints. The reviewer confirmed both changes. The glass remains grainy and M02 is subtle at 3 m. Masonry is still more regular than in the photographs. Wall panels stay within free spans. B03 and B06 need adjacent empty bays and are shown on matching edited houses. The British brick pitch follows the existing material. The later ranked shapes are outside this first batch. The lead coordinates shared placement and w5 owns finishes.
+
+**Checks.** The first persistence test failed on the missing selector. Local runs passed 188 checks on the area, then 44 drawing and w3 checks, then 33 including the five remaining Blender checks and all 28 final w3 cases. These runs overlap. All 684 block, light and full drawings matched the saved 1018u reference. Sixteen unmarked close houses also matched in every packed array and look. The 1018q breaker completed 5,000 histories with 35,061 actions at seed 101817. On 1018l’s 40 paired cases, 1023g `cf568e1eb` reported 79 findings before and 68 after, with zero new rows by kind and object pair. This comparison retains inherited findings. Local precheck passed with release lookup unavailable. One `[full run]` requested on the final push. [GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018w3-walls-steps-fences) still to verify. Only the running line went to main. No queue, merge, version or release entry.
+
+**Model and effort.** The brief specified GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. High was appropriate for the geometry, compatibility and paired measurements. The lead shows the pictures for the owner’s OK.
+
 # 1018y1 – y3 – Many more types of everything, with their real sizes (findings only; 31 Dec, lead)
 
 **The owner, 31 Dec, on the fifteen styles (OK):** "Looks good. And want many more types of everything, to make for real variation like different silos and Lighthouses that looks different and get the size from the real thing."

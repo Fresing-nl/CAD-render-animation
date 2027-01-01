@@ -11,6 +11,79 @@ CONCRETE = ("plinth", "concrete grey")
 STONE = ("sill", "{sill}")
 
 
+def space_below(house, letter, support):
+    """Keep outriggers out of the bay roof or hood on the floor below."""
+    gap = .80 if support == "corbels" else .65
+    for part in house.b.parts:
+        for i in range(len(part.walls)):
+            holes = house.openings(part, i)
+            for door in holes:
+                if door.letter != letter:
+                    continue
+                for q in holes:
+                    if (q.storey != door.storey - 1 or q.u1 < door.u0 - .65
+                            or q.u0 > door.u1 + .65 or door.z0 - q.z1 >= gap):
+                        continue
+                    w = house.words(q.letter)
+                    if w.get("box") or w.get("over") in ("canopy", "porch", "hood", "pediment"):
+                        return False
+    return True
+
+
+def layout(house, letter, words):
+    """Only join matching bays on one unobstructed wall. Never remove the
+    floor under a chair, a plant or a washing line to make a French guard.
+    """
+    b = house.b
+    balcony = words["balcony"]
+    if len(b.parts) != 1 or balcony.get("form") not in ("slab", "brackets") or "growth" in b.more:
+        return
+    p = b.parts[0]
+    if p.taper != 1. or house.number("long balcony") > .65:
+        return
+    openings = [(i, o) for i in range(len(p.walls)) for o in house.openings(p, i) if o.letter == letter]
+    if not openings or any(house.things.get(o.slot(p.id, i)) or o.storey <= 0 or i != 0 for i, o in openings):
+        return
+    if len(openings) == 1:
+        door = openings[0][1]
+        if min(door.u0, math.dist(*p.outline[:2]) - door.u1) < .10 or any(
+                q.letter != letter and q.u1 > door.u0 - .20 and q.u0 < door.u1 + .20
+                and q.z1 > door.z0 and q.z0 < door.z1 for q in house.openings(p, 0)):
+            return
+        words["balcony"] = dict(balcony, form="jamb", d=.14, over=.08)
+        return
+    first, last = openings[0][1], openings[-1][1]
+    if (last.u1 - first.u0 > 5.2 or any(o.storey != first.storey or o.z0 != first.z0 for i, o in openings)
+            or any(o.letter != letter and o.u1 > first.u0 - .7 and o.u0 < last.u1 + .7
+                   and o.z1 > first.z0 - .4 and o.z0 < first.z0 + 1.1 for o in house.openings(p, 0))):
+        return
+    # The gallery drawer receives one shared run across the row.
+    form = "bridge" if len(openings) == 2 and house.number("deck run") < .5 else "drained"
+    words["balcony"] = dict(balcony, form="gallery", d=1.2, rail=form)
+
+
+def jamb(op):
+    """A shallow threshold, two pairs of fixed jamb plates and an open railing."""
+    op.tag("balcony")
+    from .around import section
+    section(op.shared, -.08, op.w + .08, [(0, -.065), (-.14, -.065), (-.14, -.012), (0, 0)], STONE)
+    op.tag("rail")
+    for x in (-.05, op.w + .05):
+        for z in (.12, .94):
+            op.shared.box(x - .03, x + .03, -.025, 0, z - .047, z + .047, RAIL)
+            if op.full:
+                for dz in (-.034, .034):
+                    op.shared.tube([(x, -.025, z + dz), (x, -.038, z + dz)], .006, FASTENER, 6, caps=(False, True))
+    path = [(-.05, -.126), (op.w + .05, -.126)]
+    if op.close:
+        _fixed(op.shared, "bars", path, .05, 1.025, guard=op.words.get("_guard"), jambs=True)
+    else:
+        for x, y in path:
+            for z in (.12, .94):
+                op.shared.box(x - .016, x + .016, y, 0, z - .016, z + .016, RAIL)
+        railing(op.shared, "bars", path, .05, 1.025, op.level)
+
+
 def railing(m, word, path, z0, z1, level, said=None) -> None:
     """A railing along the corners ``path`` [(x, y)] seen from outside from left to right, from z0 up to z1."""
     if level >= CLOSE and word in ("bars", "ornate", "glass") and sum(map(math.dist, path, path[1:])) < 14:
@@ -163,7 +236,7 @@ def _shoe(m, x, y, z, rust):
                     (x + dx + .011, y - .04, z)], OXIDE)
 
 
-def _fixed(m, word, path, z0, z1, deck=False, age=0, seed=0):
+def _fixed(m, word, path, z0, z1, deck=False, age=0, seed=0, guard=None, jambs=False):
     """One post at a turn, then panels fitted between posts. Glass sits in pairs of U clips."""
     from .mesh import Mesh
 
@@ -186,7 +259,7 @@ def _fixed(m, word, path, z0, z1, deck=False, age=0, seed=0):
             if y == min(v for u, v in path):
                 m.box(x - .021, x + .021, y - .024, y + .021, z1 - .115, z1 - .08, RAIL)
             _shoe(m, x, y, foot, age >= 2 and (j + seed) % 3 != 1)
-        elif y < 0 and len(path) == 2:  # French rail fixed back into the jambs
+        elif y < 0 and len(path) == 2 and (not jambs or j in (0, len(posts) - 1)):  # jambs only
             for z in (z0 + .07, z1 - .085):
                 m.box(x - .019, x + .019, y, .015, z - .025, z + .025, RAIL)
         m.box(x - .016, x + .016, y - .016, y + .016, foot + (.026 if deck else 0), z1 - .035, RAIL)
@@ -208,11 +281,26 @@ def _fixed(m, word, path, z0, z1, deck=False, age=0, seed=0):
                     panel.tube([(x + .018, -.012, z), (x + .018, -.016, z)], .005, FASTENER, 6, caps=(False, True))
         else:
             panel.box(.016, n - .016, -.012, .012, lower - .022, lower, RAIL)
-            k = max(1, math.ceil((n - .018) / .109))
+            if guard == "kick":
+                panel.box(.016, n - .016, -.006, .006, lower, lower + .18, RAIL)
+                lower += .18
+            if guard == "neck":
+                for z in (upper - .095, upper - .054):
+                    panel.box(.016, n - .016, -.012, .012, z, z + .012, RAIL)
+            k = max(1, math.ceil((n - .018) / (.138 if guard == "paired" else .109)))
             pitch = (n - .018) / k
             for j in range(1, k):
                 x = .009 + j * pitch
-                panel.box(x - .007, x + .007, -.007, .007, lower, upper, RAIL, skip="du")
+                if guard == "paired":
+                    for u in (x - .018, x + .018):
+                        panel.box(u - .006, u + .006, -.006, .006, lower, upper, RAIL, skip="du")
+                elif guard == "flats":
+                    panel.box(x - .004, x + .004, -.020, .020, lower, upper, RAIL)
+                elif guard == "neck":
+                    for za, zb in ((lower, upper - .095), (upper - .083, upper - .054), (upper - .042, upper)):
+                        panel.box(x - .007, x + .007, -.007, .007, za, zb, RAIL, skip="du")
+                else:
+                    panel.box(x - .007, x + .007, -.007, .007, lower, upper, RAIL, skip="du")
                 if word == "ornate":
                     for z in (lower, upper - .019):
                         panel.box(x - .011, x + .011, -.011, .011, z, z + .019, RAIL)
@@ -235,6 +323,14 @@ def _plate(op) -> tuple:
 
 def _rail_round(op, x0, x1, d, rail) -> None:
     op.tag("rail")
+    if op.words.get("_support") == "cheeks" and d >= .52 and x1 - x0 >= 1:
+        front = [(x0 + .08, -d + .05), (x1 - .08, -d + .05)]
+        if op.close:
+            guard = op.words.get("_guard")
+            _fixed(op.shared, "bars" if guard else rail, front, 0., 1.02, True, guard=guard)
+        else:
+            railing(op.shared, rail, front, 0., 1.02, op.level, op.said)
+        return
     if op.close and d > .24 and x1 - x0 > .3 and rail in ("bars", "ornate", "glass", "parapet"):
         age, seed = op.words.get("_masonry", (1, 0))
         # Washing brackets and dishes in building_draw meet the post centre
@@ -246,19 +342,109 @@ def _rail_round(op, x0, x1, d, rail) -> None:
                 parapet(op.shared, a, b, -.006 + .012 * min(a[1], b[1]), 1.02, op.level)
                 op.shared.plank(a, b, -.062, .062, .948, .966, STONE)
         else:
-            _fixed(op.shared, rail, path, 0, 1.02, True, age, seed)
+            guard = op.words.get("_guard") if rail in ("bars", "ornate") else None
+            _fixed(op.shared, "bars" if guard else rail, path, 0, 1.02, True, age, seed, guard)
         return
     i = .05
     railing(op.shared, rail, [(x0 + i, -.02), (x0 + i, -d + i), (x1 - i, -d + i), (x1 - i, -.02)], 0.0, 1.02, op.level, op.said)
 
 
+def _supports(op, a, b, d, bottom):
+    """Keep the original guard line and the channel at the low edge clear."""
+    style = op.words.get("_support")
+    if not style or d < .52 or b - a < 1:
+        return
+    m = op.shared
+    if style in ("blade", "cheeks"):
+        # Fits on the outside of the existing return. Keep both feet on
+        # the slab. The cap falls away from the wall.
+        from .around import section
+        blade = style == "blade"
+        reach, top = (min(.9, d - .12), 1.76) if blade else (d - .12, 1.02)
+        for end in range(1 if blade else 2):
+            x = b - .16 if end else a
+            if not blade:
+                section(m, x, x + .16, [(0, -.010), (-reach, -.022), (-reach, top - .015),
+                        (0, top)], CONCRETE)
+                section(m, x, x + .16, [(0, top), (-reach, top - .015), (-reach, top + .01),
+                        (0, top + .025)], STONE)
+                continue
+            section(m, x, x + .018, [(0, -.024), (-reach, -.024), (-reach, top - .015),
+                    (0, top)], ("panel", "glass"))
+            if op.full:
+                for z in (.14, .92):
+                    m.box(x - .015, x + .033, -.09, 0, z, z + .036, RAIL)
+                    if op.close:
+                        m.tube([(x + .009, -.09, z + .018), (x + .009, -.10, z + .018)],
+                               .006, FASTENER, 8, caps=(False, True))
+                m.box(x - .005, x + .023, -reach - .006, -reach, -.02, top - .015, RAIL)
+    elif style == "channels":
+        for x in (a + .19, b - .19):
+            m.box(x - .006, x + .006, -d + .09, 0, bottom - .166, bottom - .014, RAIL)
+            for z in (bottom - .18, bottom - .014):
+                m.box(x - .052, x + .052, -d + .09, 0, z, z + .014, RAIL)
+            if op.full:
+                m.box(x - .095, x + .095, -.018, 0, bottom - .214, bottom, RAIL)
+                for u in (x - .072, x + .072):
+                    for z in (bottom - .045, bottom - .15):
+                        m.tube([(u, -.018, z), (u, -.03, z)], .011, FASTENER, 6, caps=(False, True))
+    elif style == "corbels":
+        from .around import section
+        for x in (a + .22, b - .22):
+            reach = min(d * .8, d - .21)
+            section(m, x - .115, x + .115, [(0, bottom - .06), (.10 - reach, bottom - .06),
+                    (-reach, bottom - .015), (-reach, bottom), (0, bottom)], STONE)
+            section(m, x - .065, x + .065, [(0, bottom - .37), (-.09, bottom - .37),
+                    (.14 - reach, bottom - .12), (.14 - reach, bottom - .06), (0, bottom - .06)], STONE)
+
+
+def _clipped(op, a, b, d, rail, look):
+    """The guard follows the two 300 mm cuts. The sloping wearing surface
+    discharges over a drip kerf returned along all five exposed edges.
+    """
+    if op.words.get("_support") != "corbels" or d < .52 or b - a < 1.2:
+        return False
+
+    def outline(inset):
+        k = .30 + (math.sqrt(2) - 1) * inset
+        return [(a + inset, 0), (a + inset, k - d), (a + k, inset - d),
+                (b - k, inset - d), (b - inset, k - d), (b - inset, 0)]
+
+    m = op.shared
+    edge = outline(0)
+    top = [(x, y, -.004 + .012 * y) for x, y in edge]
+    m.face(top, look)
+    ring = top
+    profile = [(0, -.17)]
+    if op.close:
+        profile += [(.026, -.17), (.026, -.16), (.036, -.16), (.036, -.17)]
+    for inset, z in profile:
+        inner = [(x, y, z) for x, y in outline(inset)]
+        for j in range(5):
+            m.face([inner[j], inner[j + 1], ring[j + 1], ring[j]], look)
+        ring = inner
+    m.face(ring[::-1], look)
+    _supports(op, a, b, d, -.17)
+    op.tag("rail")
+    path = [(x, min(y, -.05)) for x, y in outline(.065)]
+    if op.close:
+        guard = op.words.get("_guard")
+        _fixed(m, "bars" if guard else rail, path, 0., 1.02, True, guard=guard)
+    else:
+        railing(m, rail, path, 0., 1.02, op.level, op.said)
+    return True
+
+
 def slab(op) -> None:
     x0, x1, d, rail = _plate(op)
     op.tag("balcony")
+    if _clipped(op, x0, x1, d, rail, CONCRETE):
+        return
     if op.close:
         _deck(op, x0, x1, d, -.17, CONCRETE)
     else:
         op.shared.box(x0, x1, -d, 0, -.17, -.01, CONCRETE, skip="b")
+    _supports(op, x0, x1, d, -.17)
     _rail_round(op, x0, x1, d, rail)
 
 
@@ -266,6 +452,8 @@ def brackets(op) -> None:
     """A stone plate with a moulded edge on curled brackets."""
     x0, x1, d, rail = _plate(op)
     op.tag("balcony")
+    if _clipped(op, x0, x1, d, rail, STONE):
+        return
     m = op.shared
     if op.close:
         _deck(op, x0, x1, d, -.08, STONE)
@@ -275,6 +463,10 @@ def brackets(op) -> None:
         m.box(x0 + .03, x1 - .03, -d + .03, 0, -.12, -.08, STONE, skip="bu")
     n = 2 if x1 - x0 < 2.2 else 3
     lo = -.12 if op.full else -.08
+    _supports(op, x0, x1, d, lo)
+    if op.words.get("_support") in ("channels", "corbels") and d >= .52 and x1 - x0 >= 1:
+        _rail_round(op, x0, x1, d, rail)
+        return
     for k in range(n):
         c = x0 + .22 + (x1 - x0 - .44) * k / (n - 1)
         a, b, r, h = c - .07, c + .07, d * .82, .34
@@ -310,8 +502,28 @@ def gallery_run(op, long, d, rail, h, posts_=False) -> None:
     """An open gallery along a whole front: the plate, its edge, the railing; x = 0 … long."""
     op.tag("balcony")
     m = op.shared
-    if op.close and long < 10:
+    open_slot = rail == "drained"
+    if rail in ("bridge", "drained"):
+        if rail == "bridge":
+            from .around import section
+            for x in (.22, long / 2, long - .22):
+                section(m, x - .075, x + .075, [(0, -.47), (-.16, -.47), (-d + .12, -.25),
+                        (-d + .12, -.2), (0, -.2)], CONCRETE)
+        else:
+            # A second, lower lip outside the slab. The open 80 mm slot
+            # carries rain past the guard. Short transverse straps carry it.
+            m.box(0, long, -d - .115, -d - .08, -.18, -.10, FOLD)
+            for k in range(math.ceil(long) + 1):
+                x = .02 + (long - .04) * k / math.ceil(long)
+                m.box(x - .018, x + .018, -d - .115, -d, -.20, -.18, RAIL)
+        rail = "bars"
+    if op.close and long < 10 and not open_slot:
         _deck(op, 0, long, d, -.2, CONCRETE)
+        _rail_round(op, 0, long, d, rail)
+        return
+    if open_slot and op.close:
+        from .around import section
+        section(m, 0, long, [(0, -.20), (-d, -.20), (-d, -.004 - .012 * d), (0, -.004)], CONCRETE)
         _rail_round(op, 0, long, d, rail)
         return
     m.box(0, long, -d, 0, -.2, -.01, CONCRETE, skip="b")
@@ -343,7 +555,7 @@ def loggia(op) -> None:
     railing(op.shared, b.get("rail", "bars"), [(.02, .06), (op.w - .02, .06)], 0.0, 1.02, op.level, op.said)
 
 
-PIECES = {"rail/bars": bars, "rail/sheet": sheet, "rail/ornate": ornate, "rail/glass": glass, "rail/parapet": parapet, "balcony/slab": slab, "balcony/brackets": brackets,
+PIECES = {"balcony/jamb": jamb, "rail/bars": bars, "rail/sheet": sheet, "rail/ornate": ornate, "rail/glass": glass, "rail/parapet": parapet, "balcony/slab": slab, "balcony/brackets": brackets,
           "balcony/posts": posts, "balcony/gallery": slab, "gallery": gallery_run}
 
 __all__ = ("PIECES", "railing", "loggia", "single")
