@@ -85,6 +85,8 @@ MODULE = Cab("note_cab", "Cab of the note", make, asks=("doors",), seam=lambda v
 | `open` | True: a hole or a groove is behind it, a part must cover the outline. False: closed bodywork, a part may be smaller |
 | `room` | metres a part may reach behind the surface and out of it. **Rooms of two slots never overlap**, so two parts never stand in one place |
 | `bow`, `lean` | the surface: metres out by the way across, and by the way up (a round nose is `bow=((-1.2, -.3), (0, 0), (1.2, -.3))`) |
+| `corner` | `(from, to)` (0903c): metres behind its zero where the vehicle's side begins. A part that goes round the corner (a bumper, a lamp that wraps round) is not held against `outline` and `room` there, only against `to` |
+| `must` | lamps and reflectors every part there has to bring, `("tail", "stop", …)` (0903c); a part without one is a fault of `check_part` |
 | `form` | the name of its opening, for lamps made for one opening only |
 | `inside` | cut into which slot: `"bumper"`, `"hatch"`, or `"arches"` for a marker lamp in the edge |
 | `tags` | what parts ask for with `fits`: `truck` / `van`, `old` / `now` / `new`, `site`, `round_nose` … Add your own when a part needs it |

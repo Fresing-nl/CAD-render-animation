@@ -1,5 +1,7 @@
 # 1042b – Vans
 
+**01 Jan 23:55 UTC** JOINED. All six branches are together. Next I am testing the two vans at Full and checking the replacement parts together.
+
 **01 Jan 23:49 UTC** The classic is joined. Both windscreens now keep their shapes at a distance. Large van parts are next.
 ![Classic before Full](classic-before.jpg)
 

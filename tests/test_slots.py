@@ -16,8 +16,11 @@ from fresing_render.core import lamps as L, vehicles as V  # noqa: E402
 from fresing_render.core.vehicles import kit, modular, slots as SL, spec as S, truck_frame as TF, van_frame as VF  # noqa: E402
 from plain_cab_parts import plain_parts  # noqa: E402, F401
 
+from plain_van_parts import plain_vans                              # noqa: E402,F401
+
+pytestmark = pytest.mark.usefixtures("plain_vans")
 FRAMES = {"truck": TF, "van": VF}
-REAL = {"classic": 5, "large_old": 6, "old": 5, "large": 0, "medium": 6, "electric": 6}                             # vans drawn after a real one, and how many parts of their own they have at least (the large one's come with task 0903c): the plain ones are not measured against them
+REAL = {"classic": 5, "large_old": 6, "old": 5, "large": 8, "medium": 6, "electric": 6}                             # vans drawn after a real one, and how many parts of their own they have at least: the plain ones are not measured against them
 TYPES = [("truck", t.id) for t in TF.modules("cab") if t.slots] + [("van", t.id) for t in VF.modules("van") if t.slots]
 
 

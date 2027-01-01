@@ -13,3 +13,5 @@ Work in progress on the large chassis-cab tipper and the split-screen classic. A
 - **0887g** Used the current seats and glass openings, split long panes, restored the glazed long van, sized the aisle to the inner wall and retained the main blue beacon with a separate ambulance switch. Kept the main crane reference. All 39 passenger tests and 117 selected frame tests passed. Passenger tests draw the installed equipment separately and test the actual long van window cuts on the pressed shell.
 
 - **0887i** Kept current paint, lights, wheels, frame and levels, and the main crane reference. Of 26 classic tests, the two distant outline checks failed. Restored the classic underfloor list for the silhouette measurement and both passed on rerun. Retained the source timing of 105.1 s. The first local pass took 597 s under load.
+
+- **0903c** JOINED. Kept the large van offered as on main, kept the current slots and split tests, and moved plain test pieces off the public shelf. The 18 parts tests passed in 304 s. Kept the main crane reference. The pairwise mesh survey is separate from those tests.

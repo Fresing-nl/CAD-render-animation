@@ -810,7 +810,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0900a | **Boat lifts, slipways, ship lift, docks** – pictures for his OK (owner 25 Dec) | worker | Opus · Medium | **WAITING FOR HIS OK** – round 3 is on the page (30 Dec), from the reading – `tasks/answers/2026-12-30.md`, "Late evening" – `claude/zen-planck-9rkuq3` | tasks/0900-boat-lifts-and-launching.md |
 | 0900b | **Launched and hauled out, lengthwise and sideways** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – after his OK on 0900a; 0892g or 0890a, 0889e | tasks/0900-boat-lifts-and-launching.md |
 | 0901 | **Vehicles, the last round: paint, random, details and realism** (owner 25 Dec) | worker | Opus | later – after the vehicles have his OK | tasks/0901-vehicles-last-round.md |
-| 0903c | **The parts for the large van** – pictures for his OK (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: more detail, more real → 1042b** | tasks/0903-change-any-part.md |
 | 0903d | **Presets, and random over all parts, trucks and vans** (owner 25 Dec) | worker | Opus · Medium | open – after 0903b, c and 0883f | tasks/0903-change-any-part.md |
 | 0904e | **Level crossings that close for a train** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | open – after 0904c, d, and 0629e on `main` | tasks/0904-railway-tracks.md |
 | 0904f2 | **Masts in more detail (his words 30 Dec); beside the track: signals, platforms, buffer stops, fences** – pictures for his OK (owner 25 Dec; 0904f's part 2) | worker | Opus · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/0904-railway-tracks.md |
@@ -1066,6 +1065,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0903c | **The parts for the large van** · tasks/0903-change-any-part.md | train |
 | 0887i | **Vans: the classic "Bulli", a seventh type** – screen in two halves and curved screen, camper, open bed · tasks/0887-vans-you-put-together.md | train |
 | 0887g | **People in vans** – real side windows for every length, seats in rows (up to 22), the app's own persons in them, wheelchair place with ramp or lift, ambulance, campers, taxi, school bus, shuttle; sixteen ready-made vans for 0887h. Not on offer yet. Pictures: `tasks/0887_page/g/index.html` | train |
 | 0887f | **Work and delivery vans: racks, fit-outs, parcels, front bars, lights all round, a look per trade** · tasks/0887-vans-you-put-together.md | train |
