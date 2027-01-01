@@ -103,3 +103,45 @@ def test_before_after_and_reopen(scene, tmp_path):
     assert "Spin" in str(before.motion) and "pick" in str(before.motion).lower()
     reimport.update_model(bpy.context, root, c)
     assert "look at this" in scene["fr_update_motion"]
+
+
+def test_changed_lifting_point_and_label_are_called_out(scene, tmp_path):
+    from fresing_render.blender import update_losses, update_motion
+    root = start(scene, tmp_path)
+    load = scene.fresing.lifting.loads.add()
+    point = load.points.add()
+    point.obj = part(scene)
+    point.co = (.05, .05, .2)
+    label = scene.fresing.callouts.add()
+    label.part = part(scene)
+    label.text = "Pin"
+    b = revision(tmp_path / "larger", .7, .07)
+    before = update_losses.preview(scene, root, b)
+    for kind in ("Lift point", "Label"):
+        assert any(r[0] == kind and r[2] == "look at this" for r in before.motion)
+    reimport.update_model(bpy.context, root, b)
+    for kind in ("Lift point", "Label"):
+        assert any(r[0] == kind and r[2] == "look at this" for r in update_motion.report(scene)["rows"])
+
+
+def test_picked_flat_slide_and_rollback(scene, tmp_path, monkeypatch):
+    from fresing_render.blender import update_losses, update_motion
+    root = build.build(revision(tmp_path / "start", .2))
+    bpy.context.view_layer.update()
+    shaft = part(scene)
+    o, d, _ = joints.axis_from_hit(shaft, 10, shaft.matrix_world @ Vector((.1, .05, .1)), Vector((1, 0, 0)))
+    joints.create(scene, "SLIDE", [shaft], o, d, ref=shaft, name="Feed")
+    b = revision(tmp_path / "next", .7)
+    assert update_losses.preview(scene, root, b).motion[0][2] == "moved along"
+    with monkeypatch.context() as m:
+        def fail(*args):
+            raise RuntimeError("after rebuilding")
+        m.setattr(reimport, "_lost_notes", fail)
+        with pytest.raises(reimport.UpdateFailed, match="as it was before"):
+            reimport.update_model(bpy.context, root, b)
+    assert joints.axis_world(joints.find(scene, "Feed"))[0].x == pytest.approx(.3)
+    root = reimport.update_model(bpy.context, root, b)["root"]
+    j = joints.find(scene, "Feed")
+    assert joints.axis_world(j)[0].x == pytest.approx(.8)
+    reimport.update_model(bpy.context, root, revision(tmp_path / "wide", .7, .07))
+    assert joints.find(scene, "Feed").motion.get(update_motion.CHECK)

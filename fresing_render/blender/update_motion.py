@@ -152,10 +152,35 @@ def inventory(scene):
     for c in s.cylinders:
         rows.append(("Cylinder", c.name, [uid(x.obj) for group in (c.barrel, c.rod, c.stages) for x in group] +
                      [uid(x.parent) for x in (c.frame, c.pin) if x], ""))
+    for load in s.lifting.loads:
+        for kind, points in (("Lift point", load.points), ("Sling", load.wraps)):
+            for i, point in enumerate(points, 1):
+                rows.append((kind, f"{i} of {load.name or 'load'}", [uid(point.obj)], ""))
+    for m in s.mechanisms:
+        rows.append(("Mechanism", m.name, [uid(m.base)] + [uid(r.obj) for link in m.links for r in link.objs], ""))
+    for ring in s.loops:
+        rows.append(("Closed ring", ring.name, [uid(ring.a), uid(ring.b)], ""))
+    for c in s.flex:
+        rows.append(("Drag chain" if c.kind == "CHAIN" else "Hose", c.name,
+                     [c.part_uid, c.a_uid, c.b_uid] + [p.uid for p in c.clips], ""))
+    for lay in s.ground_lays:
+        rows.append(("Cable guide", lay.name, [lay.guide_uid], ""))
+    for drum in s.spools:
+        rows.append(("Drum", drum.name, [drum.part_uid, drum.coil_uid], drum.joint))
+    for label in s.callouts:
+        rows.append(("Label", label.text, [uid(label.part)], ""))
+    for trail in s.trails:
+        rows.append(("Trail", trail.name, [trail.part_uid], ""))
+    if s.cnc.zero_mode == "POINT" and s.cnc.workpiece_uid:
+        rows.append(("CNC", "Work zero", [s.cnc.workpiece_uid], ""))
     for ob in scene.objects:
         if ob.type == "CAMERA" and (ob.parent or ob.data.dof.focus_object or ob.constraints):
-            rows.append(("Camera", ob.name, [uid(ob.parent), uid(ob.data.dof.focus_object)] +
-                         [uid(c.target) for c in ob.constraints if hasattr(c, "target")], ""))
+            focus = ob.data.dof.focus_object
+            targets = [uid(ob.parent), uid(focus)]
+            for owner in (ob, focus):
+                if owner:
+                    targets += [uid(c.target) for c in owner.constraints if hasattr(c, "target")]
+            rows.append(("Camera", ob.name, targets, ""))
     for a in s.animations:
         for i, b in enumerate(a.blocks, 1):
             rows.append(("Step", f"{i} of {a.name}", [b.target_uid, b.aim_uid, b.far_uid], b.joint))
@@ -165,32 +190,46 @@ def inventory(scene):
 def preview_specs(scene, old, pairs, root):
     """Read the frame at zero, even when the slider is part way along. Leave the pose untouched."""
     from . import joints
-    places = {r["ob"].name: root.matrix_world @ r["mat"] for r in old}
-    places[root.name] = root.matrix_world
     specs = []
-    js = scene.fresing.joints
-    for i in joints.tree_order(scene)[0]:
-        j = js[i]
+    for j in scene.fresing.joints:
         if not joints.is_valid(j):
             continue
-        base = j.frame.parent
-        world = (places.get(base.name, base.matrix_world) @ j.frame.matrix_parent_inverse @ j.frame.matrix_basis
-                 if base else j.frame.matrix_world)
-        places[j.motion.name] = world
+        world = joints.chain_world(j.frame)
         specs.append(dict(name=j.name, world=build.mat_to_list(world),
                           members=[ob.get(build.PROP_UID) for ob in joints.members(j)], tags=j.motion))
     return anchors(specs, old, pairs, root)
+
+
+def different(o, n, memo):
+    """Include reshaped faces inside the same bounding box. Read only meshes used by motion."""
+    from . import reimport
+    if o.get("changed") or o["shape"] != n["shape"]:
+        return True
+    a, b = o["ob"].data, n["ob"].data
+    if a is b or a is None or b is None:
+        return False
+    key = a.as_pointer(), b.as_pointer()
+    if key not in memo:
+        if isinstance(b, build.Outline):
+            from .update_losses import _Faces
+            other = _Faces(b.arrays, b.mid)
+            import numpy as np
+            changed = not np.array_equal(reimport._point_set(a), reimport._point_set(other))
+        else:
+            changed = reimport._other_points(o["ob"], n["ob"], {})
+        memo[key] = changed or lines(a) != lines(b)
+    return memo[key]
 
 
 def assess(rows, old, pairs, specs):
     """The same part matches drive the preview and the applied report."""
     paired = {o["uid"]: n for o, n in pairs}
     gone = {r["uid"] for r in old} - paired.keys()
-    moved = {o["uid"] for o, n in pairs if not o["mat"] == n["mat"]}
+    moved = {o["uid"] for o, n in pairs if o["mat"] != n["mat"]}
     watched = {u for _, _, deps, _ in rows for u in deps if u}
-    changed = {o["uid"] for o, n in pairs if o["uid"] in watched and
-               (o.get("changed") or o["shape"] != n["shape"] or
-                lines(o["ob"].data) != lines(n["ob"].data))}
+    memo = {}
+    changed = {o["uid"] for o, n in pairs if o["uid"] in watched and different(o, n, memo)}
+    names = {r["uid"]: r["name"] for r in old}
     issues = {sp["name"]: sp["axis_question"] for sp in specs if sp.get("axis_question")}
     anchored = {sp["name"]: sp["anchor"][0] for sp in specs if sp.get("anchor")}
     result, joint_status = [], {}
@@ -200,7 +239,7 @@ def assess(rows, old, pairs, specs):
         status = joint_status.get(joint, "kept")
         if status == "lost":
             status, why = "look at this", f"joint '{joint}' is gone. Choose its replacement"
-        if status == "look at this":
+        elif status == "look at this":
             why = f"check joint '{joint}' before playing"
         if refs & moved and status == "kept":
             status = "moved along"
@@ -209,9 +248,13 @@ def assess(rows, old, pairs, specs):
                 if anchored[name] in changed:
                     status = "moved along"
             else:
-                status, why = "look at this", "a part changed shape. Check its position in the new model"
+                part = names[min(refs & changed)]
+                status, why = "look at this", f"'{part}' changed shape. Check its position in the new model"
+                if kind in ("Lift point", "Sling"):
+                    why = f"'{part}' changed shape. Check the pick in Lifting gear before lifting"
         if refs & gone:
-            status, why = "look at this", "a part is missing. Check its replacement"
+            part = names[min(refs & gone)]
+            status, why = "look at this", f"'{part}' is missing. Check its replacement"
             if kind in MAKERS:
                 status, why = "lost", "a wheel or block is missing. Make it again"
         if kind == "Joint":
@@ -219,6 +262,8 @@ def assess(rows, old, pairs, specs):
                 status, why = "look at this", issues[name] + ". Pick its axis again"
             elif deps[:-2] and all(u in gone for u in deps[:-2]):
                 status, why = "lost", "its moving parts are gone. Check the new parts"
+            elif status == "moved along" and name not in anchored and deps[:-2]:
+                status, why = "look at this", "no picked face confirms this move. Check the axis in Motion"
             joint_status[name] = status
         result.append([kind, name, status, why])
     return result
