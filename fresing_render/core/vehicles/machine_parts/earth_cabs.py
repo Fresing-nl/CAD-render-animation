@@ -366,12 +366,21 @@ def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=Tru
         from ..cab_inside import seats
         from ..modular import Values
         work = next(module for module in seats.MODULES if module.id == "plain_seat_narrow")
-        values = dict(hand=1, hip_high=high+.13, back=.45, low_back=.40, foot=.25, cover="usual",
+        values = dict(hand=1, hip_high=.40, back=.45, low_back=.40, foot=.25, cover="usual",
                       web="web", armrest="no", wide=.66, deep=.68, high=1.5)
         model = work.make(Values(work, values, "full"))
-        offset = (x-.08, y, z0)
-        m.parts.extend(p.moved(t=offset) for p in model.parts)
-        m.doors.update({k: replace(d, pivot=tuple(np.add(d.pivot, offset))) for k,d in model.doors.items()})
+        # A bolted riser puts the short-stroke suspension at the machine's hip height.
+        rise = high + .13 - values["hip_high"]
+        offset = np.array((x-.12, y, z0+rise))
+        m.parts.append(rbox("SEAT RISER","chassis",(.50,.423,rise),(x+.005,y,z0+rise/2),.014,2))
+        # The release pivots on the two projecting runner ends, ahead of the carriage.
+        extension = np.array((.046,0,0))
+        for side in BOTH:
+            model.parts.append(rbox("RUNNER END","steel",(.035,.032,.024),(.324,side*.176,.03),.003,2,"runner"))
+        m.parts.extend(p.moved(t=offset + (extension if p.node == "release" else 0)) for p in model.parts)
+        for key,d in model.doors.items():
+            pos = offset + d.pivot + (extension if key == "release" else 0)
+            m.doors[key] = replace(d, pivot=tuple(pos))
     else:
         seat(m, x, y, z, slim)
         out.append(rbox("SEAT PEDESTAL", "blackpaint", (.38, .36, max(high - .19, .03)), (x - .02, y, z0 + max(high - .19, .03) / 2), 0, 0))

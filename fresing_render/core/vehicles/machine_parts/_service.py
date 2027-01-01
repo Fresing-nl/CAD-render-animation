@@ -23,7 +23,7 @@ def hinged(b, parts, name, at, axis, far, percent):
     R = turn(axis, far * fraction)
     t = np.array(at) - R @ at
     b.add(*(p.moved(R, t, node=name) for p in parts))
-    b.doors[name] = Door(at, axis, far * (1 - fraction))
+    b.doors[name] = Door(at, axis, (-far if axis == "y" else far) * (1 - fraction))
     return lambda point: R @ point + t
 
 
@@ -96,14 +96,24 @@ def cooler(b, x, z, width, height, guard, pivot, axis, angle, percent):
         b.block("COOLER FOOT", "steel", (.16,.075,.115), (x,cy,z-height/2-.055))
     x -= .112
     guard += [revolve("FAN SHROUD", "blackpaint", [(r+.012,-.04),(r+.018,-.04),(r+.018,.04),(r+.012,.04)], 64, "x", closed=True).moved(t=(x,0,z)),
-              tube("FAN MOTOR", "castiron", [(x-.046,0,z),(x+.046,0,z)], .071, 28)]
-    blade = rounded([(.03,-.034),(r-.018,-.052),(r-.008,.005),(.045,.039)], .011, 4)
+              revolve("FAN MOTOR", "castiron", [(0,-.046),(.063,-.046),(.071,-.035),(.071,.032),
+                       (.058,.046),(0,.046)], 32, "x").moved(t=(x,0,z))]
+    blade = rounded([(.063,-.025),(r-.018,-.052),(r-.008,.005),(.067,.029)], .011, 4)
     for i in range(9):
         R = turn("x", 40*i) @ turn("y", 23)
         guard.append(X.slab("FAN BLADE", "alu", blade, FRONT, -.004,.004,0).moved(R,(x,0,z)))
     for h in (-1, 1):
         guard.append(tube("FAN BRACE","blackpaint", [(x-.044,h*r*.75,z-r*.72),(x-.044,0,z),(x-.044,-h*r*.75,z+r*.72)],.012,10))
+    # The loom runs down a brace, with a service loop at the hinge.
+    shoulder = (x-.046,r*.75,z+r*.72)
+    end = (pivot[0]+.018, pivot[1] if axis=="z" else r*.75, pivot[2] if axis=="y" else shoulder[2])
+    guard.extend(X.pipe([(x-.04,.041,z+.036),shoulder,end],.009,.029,"rubber","FAN LOOM"))
     pos = hinged(b, guard, "fan_guard", pivot, axis, angle, percent)
+    fixed = (pivot[0]+.063,end[1],end[2]+.025)
+    b.block("FAN SOCKET","blackpaint",(.064,.061,.061),fixed)
+    b.add(*X.pipe([fixed, np.add(fixed,(.01,.066,0)),np.add(end,(-.038,.066,0)),pos(end)],.008,.025,"rubber","FAN LEAD"))
+    guard_lock = (x-.109,0,z-r-.025) if axis == "y" else (x-.16,-.475,z)
+    b.block("GRILLE STRIKER","steel",(.046,.032,.069),guard_lock)
     for s in (-1, 1):
         a = np.eye(3)["xyz".index(axis)]
         p = pivot + s * (height if axis == "z" else width) * .35 * a
@@ -197,7 +207,7 @@ def loader_skin(b, f, shell, half, zg, rear):
     return shell - inner - prism(cross(aperture),SIDE,-2,2) - prism(cross(mouth),FRONT,rear-1,f.x(-4.70))
 
 
-def loader_frame(b, v, front, half):
+def loader_frame(b, v, front, half, centre):
     # Clear the rear axle, its trunnions and the two pairs of articulation lugs.
     b.out[:] = [p for p in b.out if p.name not in ("ENGINE","GEARBOX","AXLE PIVOT","REAR FRAME","BATTERY BOX")]
     axle = -v.wheelbase
@@ -214,7 +224,9 @@ def loader_frame(b, v, front, half):
     b.block("GEARBOX","castiron",(.42,.39,.45),(v.waist-.97,0,z+.103),.049,3)
     b.add(tube("INPUT SHAFT","steel",[(x+.415,0,1.47),(v.waist-1.10,0,1.05)],.057,18))
     b.add(tube("REAR PROPELLER SHAFT","steel",[(axle+.314,0,z),(v.waist-1.16,0,z)],.054,18))
-    b.add(tube("OUTPUT SHAFT","steel",[(v.waist-.82,0,z+.07),(v.waist,0,.877)],.031,18))
+    b.add(tube("OUTPUT SHAFT","steel",[(v.waist-.82,0,z+.07),(v.waist,0,centre)],.031,18))
+    b.add(*X.pipe([(x+.39,.298,1.933),(x+.46,.298,1.933),(x+.46,.188,2.104),
+                   (x+.46,.188,2.498)],.059,.063,"rubber","AIR DUCT"))
     diesel(b,x,1.47,v.rear+.366,1.62,v.exhaust,
            (x+.45,-.427,1.454),(x+.44,.416,1.51),half)
     for dx in (-.33,.33):

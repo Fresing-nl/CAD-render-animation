@@ -249,7 +249,8 @@ def rear(look):
         up, lo = min(zf[1] - .02, v.floor - .22 * k), zf[0] + .06 * k
         for z in (up + .055 * k, up - .055 * k, lo + .055 * k, lo - .055 * k):
             b.add(*ears("HINGE PLATE", "chassis", xf, 0, yf * .72, z, .030 * k, v.waist, rp))
-        for z, h in ((up, .115 * k), (lo, .115 * k)):
+        pin_half = (.083 if v.full and v.lifts == 20 else .115) * k
+        for z, h in ((up, pin_half), (lo, pin_half)):
             b.add(tube("HINGE PIN", "castiron", [(v.waist, 0, z - h), (v.waist, 0, z + h)], rp, pick(24, 10, 5)))
             b.add(*few(X.slab("HINGE PIN CAP", "castiron", K.circle(v.waist, 0, rp * 1.7, 24), TOP, z + .070 * k, z + .088 * k, .004), *[X.screw((v.waist + rp * 1.25 * math.cos(a), rp * 1.25 * math.sin(a), z + .088 * k), (0, 0, 1), .014 * k) for a in np.radians(range(20, 380, 60))]))
         # On the 20 t the steering pair sits under the bottom hinge.
@@ -292,7 +293,7 @@ def rear(look):
                 b.add(*rail([(x1 - .05, s * (yh - .02), zt - .30 * k), (x1 - .05, s * (yh + .08), zt - .24 * k), (x1 - .05, s * (yh + .08), zt + .30 * k), (x1 - .36 * k, s * (yh + .08), zt + .26 * k), (x1 - .36 * k, s * (yh + .08), zt - .26 * k), (x1 - .36 * k, s * (yh - .02), zt - .32 * k)]))
         b.boxes = b.boxes if L is NOW else [((x1 - x0, 2 * yh, zt - zb), ((x1 + x0) / 2, 0, (zt + zb) / 2)), ((xr - x0, 2 * yw, zc - zu), ((x0 + xr) / 2, 0, (zc + zu) / 2))]
         if L is NOW and v.full and v.lifts == 20 and v.drive == "diesel":
-            _service.loader_frame(b, v, xf, yf)
+            _service.loader_frame(b, v, xf, yf, (up+lo)/2)
         return b.done()
     return make
 
@@ -341,7 +342,15 @@ def front(look):
         up, lo = min(min(zw + .24 * k, v.floor - .16 * k) - .02, v.floor - .22 * k), v.under + .12 * k + .06 * k
         for z in (up, lo):
             b.add(*ears("HINGE PLATE", "body", x0 + .10 * k, 0, y * .80, z, .062 * k, v.waist, .058 * k))
-        b.add(rbox("FRONT FRAME", "body", (.035, 2 * y, up - lo + .16 * k), (x0 + .05 * k, 0, (up + lo) / 2), 0, 0))
+        if heavy and v.full:
+            mid, web = (up+lo)/2, x0+.05*k
+            outline = [(-y,lo-.08*k),(y,lo-.08*k),(y,up+.08*k),(-y,up+.08*k)]
+            b.add(X.slab("FRONT FRAME", "body", outline, FRONT, web-.0175,web+.0175,.004,
+                         holes=[K.circle(0,mid,.066,32)]))
+            b.add(tube("FRONT PROPELLER SHAFT", "steel", [(v.waist,0,mid),(-.21,0,zw)],.031,20),
+                  tube("UNIVERSAL JOINT", "forged", [(v.waist,-.049,mid),(v.waist,.049,mid)],.037,20))
+        else:
+            b.add(rbox("FRONT FRAME", "body", (.035, 2 * y, up - lo + .16 * k), (x0 + .05 * k, 0, (up + lo) / 2), 0, 0))
         # ---- fenders on their arms, the lamps on posts beside them
         yi, yo = y + .16 * k, W / 2 + .005
         yi = min(max(W / 2 - w1 - .04, w + .10 * k), yo - .1)
@@ -383,7 +392,7 @@ def lamp(b, x, y, z, s, w=.19, heavy=False):
 
 
 MODULES = (
-    Body("loader", "Loader's two halves", rear(NOW), weight=5, version=3, full=True, fields=_service.COVERS, asks=(*SIZES, "drive", "waist", "lifts", "top", "exhaust"), base="loader_front"), Shape("loader_front", "Loader's front half", front(NOW), version=2, asks=(*SIZES, "waist", "face", "lifts")),
+    Body("loader", "Loader's two halves", rear(NOW), weight=5, version=3, full=True, fields=_service.COVERS, asks=(*SIZES, "drive", "waist", "lifts", "top", "exhaust"), base="loader_front"), Shape("loader_front", "Loader's front half", front(NOW), full=True, version=3, asks=(*SIZES, "waist", "face", "lifts")),
     Body("loader_old", "Of the nineties", rear(OLD), weight=1, asks=(*SIZES, "waist", "lifts", "top"), base="loader_front_old"), Shape("loader_front_old", "Front half of the nineties", front(OLD), asks=(*SIZES, "waist", "face", "lifts")))
 
 del MITER
