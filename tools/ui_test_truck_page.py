@@ -350,7 +350,15 @@ def s_tab():
 @step
 def s_listed():
     UA = mod("blender.ui_asset_picker")
-    if ui_wait.more("the vehicles in the Assets window", lambda: any(i.name == "Our swoosh" for i in UA.all_items("vehicle")) and quiet(), end=300.0):
+
+    def listed():
+        items = UA.all_items("vehicle")
+        if len(items) != 1 + len(T().all_ready()) or items[0].name != "Our swoosh":
+            return False
+        sp = T().of_code(items[0].code)
+        return sp is not None and VP().icon_id(sp)
+
+    if ui_wait.more("the vehicle list and Our swoosh’s picture", listed, end=300.0):
         return "again"
     got = [i.name for i in UA.all_items("vehicle")]
     check("the Assets window lists it first, then the ready ones", got[0] == "Our swoosh" and len(got) == 35 + len(mod("core.vehicles.own").ready("rail")), str(got))
