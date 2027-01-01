@@ -176,4 +176,6 @@ def recess(c):
         blank = kit.manifold(p)
         pressed = blank - cuts[0] - cuts[1]
         if pressed.num_tri() and pressed.volume() < blank.volume()-1.e-11:
-            c.fixed[i] = kit.solid(p.name, p.mat, pressed, node=p.node)
+            face = kit.solid(p.name, p.mat, pressed, node=p.node)
+            face.panel = p.panel
+            c.fixed[i] = face

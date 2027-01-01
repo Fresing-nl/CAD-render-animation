@@ -89,7 +89,9 @@ def _clear_journals(p, axis):
         else:
             cut = kit.tube("CLEARANCE", "steel", [(x, side, low), (x, side, high)], radius, 20)
         panel -= kit.manifold(cut)
-    return kit.solid(p.name, p.mat, panel, node=p.node)
+    face = kit.solid(p.name, p.mat, panel, node=p.node)
+    face.panel = p.panel
+    return face
 
 
 def attach(parts, filled, axis=None):

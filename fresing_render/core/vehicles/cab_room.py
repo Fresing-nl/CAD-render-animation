@@ -610,7 +610,10 @@ def _places(r: Room) -> dict:
     lamp = hip[0]+.15
     if abs(lamp-cx) < length/2+.080:
         ahead, behind = cx+length/2+.084, cx-length/2-.084
-        lamp = behind if behind > x0+.062 else min(ahead, xs[-1]-.085)
+        lamp = behind if behind > x0+.11 else min(ahead, xs[-1]-.085)
+        if x0+.054 < behind <= x0+.11:
+            # On a short roof the full dome runs into the rear corner.
+            lamp = cx-length/2-.046
     put("in_lamps", (lamp, 0, float(r.above(lamp))), 2 * float(r.across(hip[0], float(r.above(hip[0])) - .10)), .60, .10, x=(-.30, .30), z=(-.10, 0),
         says={"canopy": canopy, "anchor": _r((lamp - x0, float(r.above(lamp) - out["in_roof"].at[2]))),
               "roof": _line((x, r.above(lamp + x) - r.above(lamp)) for x in np.linspace(-.30, .30, 5)), "fall": round(float(r.above(s["mid"]) - r.above(s["mid"], .8)) / .64, 3)})
