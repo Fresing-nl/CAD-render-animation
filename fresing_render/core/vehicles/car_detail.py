@@ -21,7 +21,7 @@ def cabin(v):
         out.append(kit.rbox(name,mat,size,at,r,2))
 
     # From the toe board to the rear seat crossmember.
-    box("FLOOR", "interior", ((rear-.435)/2,0,h-.038),(-rear-.435,1.637,.076))
+    box("FLOOR", "interior", ((rear-.435)/2,0,h-.021),(-rear-.435,1.637,.042))
     box("BULKHEAD", "dark", (-.439,0,h+.278),(.053,1.582,.564))
     box("FASCIA", "interior", (-.628,0,.732+rise),(.365,1.574,.268),.069)
     box("DASH TOP", "black", (-.65,0,.852+rise),(.385,1.569,.077),.033)
@@ -39,7 +39,7 @@ def cabin(v):
     if not truck:
         box("LOAD DECK","interior",(-3.157,0,.587),(1.424,1.116,.076))
         for sign in (-1,1):
-            box("BOOT TRIM","seat",(-3.166,sign*.68,.731),(1.404,.26,.279),.049)
+            box("BOOT TRIM","seat",(-3.166,sign*.68,.812),(1.404,.26,.142),.049)
         box("REAR CROSS MEMBER","black",(-3.852,0,.561),(.17,1.485,.087))
     else:
         box("BACK WALL","interior",(-2.586,0,.885),(.063,1.62,.766))
@@ -47,6 +47,15 @@ def cabin(v):
     def fit(model, at, steering=False):
         for p in model.parts:
             node = "steer" if steering and p.node not in ("body",) else "body"
+            # A higher bow clears the low carriage. The pedal spring has
+            # tangential tails to avoid a fold at the start of the first turn.
+            if p.name in ("TRACK RELEASE","RELEASE GRIP"):
+                p = p.moved(t=(0,0,.025))
+            if p.name.endswith("RETURN SPRING"):
+                y = .037 if p.name.startswith("BRAKE") else -.047
+                coil = [(.074+.008*np.cos(t),y+.003+.007*t/(6*np.pi),.032+.008*np.sin(t))
+                        for t in np.linspace(0,6*np.pi,73)]
+                p = kit.tube(p.name,p.mat,[(.082,y+.003,.007),*coil,(.082,y+.01,.048)],.00075,6)
             out.append(p.moved(t=at,node=node))
         m.lamps.extend(replace(l,at=tuple(np.add(l.at,at))) for l in model.lamps)
 

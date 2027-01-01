@@ -30,16 +30,16 @@ def bed(m,v):
     for sign in (-1,1):
         yz = [(sign*.816,z) for z in (.892,1.040,1.223,1.263)]
         box.parts.append(parts.light_bar(s,"VERTICAL BLADE",yz,.026,.023,"lens_red",-1))
-    s.cut("TAILGATE",kit.cutter(kit.rect(-.713,.849,.713,1.55,.028),kit.FRONT,-4.55,-4.290),"body",node="gate",depth=.029)
+    s.cut("TAILGATE",kit.cutter(kit.rect(-.698,.862,.698,1.55,.028),kit.FRONT,-4.55,-4.290),"body",node="gate",depth=.029)
     s.rest("BOX SKIN","body")
-    m.doors["gate"] = kit.Door((-4.305,0,.884),"y",90.)
+    m.doors["gate"] = kit.Door((-4.363,0,.881),"y",90.)
     m.parts.extend(s.parts+box.parts)
     m.lamps.extend(box.lamps)
     m.boxes.append(((1.65,1.88,.97),(-3.553,0,.884)))
     out = m.parts
     out.append(kit.rbox("LOAD FLOOR","black",(1.546,1.603,.044),(-3.535,0,.854),.009))
     out.append(kit.rbox("HEADBOARD","black",(.044,1.604,.525),(-2.757,0,1.125),.012))
-    out.append(kit.rbox("GATE LINER","black",(.056,1.397,.506),(-4.322,0,1.13),.012,node="gate"))
+    out.append(kit.rbox("GATE LINER","black",(.044,1.375,.466),(-4.338,0,1.161),.012,node="gate"))
     out.append(kit.rbox("TAILGATE RELEASE","black",(.041,.372,.099),(-4.393,0,1.269),.016,node="gate"))
     out.append(kit.rbox("STEP BUMPER","black",(.250,1.856,.185),(-4.36,0,.656),.051,3))
     out.extend(parts.number_plate((-4.486,0,.653),(-1,0,0)))
@@ -56,14 +56,14 @@ def bed(m,v):
     if v.near:
         for i in range(-8,9):
             out.append(kit.rbox("BED RIB","chassis",(1.514,.039,.014),(-3.53,i*.073,.882),.006))
-            out.append(kit.rbox("GATE RIB","chassis",(.014,.039,.420),(-4.290,i*.073,1.125),.006,node="gate"))
+            out.append(kit.rbox("GATE RIB","chassis",(.014,.039,.4),(-4.314,i*.073,1.147),.006,node="gate"))
 
 
 def make(v):
     s = skin.loft(v,D,CAB)
     m = kit.Model([], skin=s)
     skin.arches(m,v,D,(0.,))
-    skin.glass(s,"WINDSCREEN",kit.rounded([(-.418,0),(-.523,.806),(-1.079,.736),(-1.148,0),(-1.079,-.736),(-.523,-.806)],.091),kit.TOP,(1.18,2))
+    skin.glass(s,"WINDSCREEN",kit.rounded([(-.418,0),(-.523,.806),(-1.079,.686),(-1.148,0),(-1.079,-.686),(-.523,-.806)],.091),kit.TOP,(1.18,2))
     skin.glass(s,"BACK WINDOW",kit.rect(-.706,1.308,.706,1.765,.075),kit.FRONT,(-2.86,-2.38))
     skin.doors(m,v,D,OPENINGS)
     skin.lamps(m,v,1,[(.473,.827),(.788,.827),(.852,1.005),(.465,1.033)],(.639,.936))

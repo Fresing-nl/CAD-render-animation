@@ -59,7 +59,10 @@ def loft(v, d, stations):
         y, height = row[k]
         tip = min(1., max(0., 1-(stations[-1][0]-x)/.53))
         tail = min(1., max(0., 1-(x-stations[0][0])/.40))
-        x += (tail*.128-tip*.182)*t**3
+        if d.pickup and stations[-1][0]<0:
+            x += (tail*.046-tip*.034)*t**3
+        else:
+            x += (tail*(.052 if d.pickup else .128)-tip*.182)*t**3
         if k < 4:
             x += (tail-tip)*(.085, .06, .012, 0)[k]
         if k == len(row)-1:
@@ -69,6 +72,10 @@ def loft(v, d, stations):
     V, F, _ = kit.box_cage(len(stations), 9, 14, point)
     s = Press(V, F, solid=v.pick(3, 2, 2), master=3, tol=v.pick(.00035, .0011, .0032), lips=v.close)
     s.full = v.full
+    # The loft closes for subdivision. Remove its construction floor so the
+    # stamped floor, rails and engine cradle can occupy the opening.
+    s.taken.append(kit.cutter(kit.rect(stations[0][0]+.127,-.751,stations[-1][0]-.135,.751,.05),
+                              kit.TOP,-.1,bottom+.026)())
     return s
 
 
@@ -99,9 +106,9 @@ def doors(m, v, d, openings):
         span = (.60, 1.35) if sign > 0 else (-1.35, -.60)
         for key, (perimeter, window, hinge, grip) in zip("fr", openings):
             node = "door_"+key+side
-            m.doors[node] = kit.Door((hinge, sign*(d.size.width/2-.022), d.radius+.15), "z", -sign*65.)
+            m.doors[node] = kit.Door((hinge-.014, sign*(d.size.width/2+.004), d.radius+.15), "z", -sign*65.)
             glass(m.skin, "SIDE GLASS", kit.rounded(window, .044, 5), kit.SIDE, span, node)
-            m.skin.cut("DOOR", kit.cutter(kit.rounded(perimeter, .036, 5), kit.SIDE, *span), "body", node=node, depth=.022)
+            m.skin.cut("DOOR", kit.cutter(kit.rounded(perimeter, .036, 5), kit.SIDE, *span), "body", node=node, depth=.012)
             if v.near:
                 p, n = m.skin.on((grip[0], sign*2, grip[1]), (0, -sign, 0))
                 m.parts.append(kit.rbox("DOOR HANDLE", "body", (.175,.039,.037), p+n*.018, .016, 3, node))
@@ -139,6 +146,9 @@ def lamps(m, v, look, outline, centre):
             m.parts.extend(parts.bowl("PROJECTOR", tag, c-[.045 if v.near else -.006,0,0], .039, .035))
             m.lamps.append(parts.round_lamp(tag, "dipped", c, .039))
             strip("front_position", [(y-.123,z+.043),(y+.075,z+.052),(y+.135,z+.066)], "white_lamp", .009)
+        elif y>.75:
+            strip("tail", [(y-.042,z-.153),(y-.042,z+.13),(y+.029,z+.13)], "lens_red", .012)
+            strip("stop", [(y+.013,z-.149),(y+.013,z+.083)], "lens_red", .014)
         else:
             strip("tail", [(y-.115,z+.025),(y+.086,z+.016),(y+.113,z-.023)], "lens_red", .012)
             strip("stop", [(y-.115,z-.009),(y+.056,z-.016)], "lens_red", .010)

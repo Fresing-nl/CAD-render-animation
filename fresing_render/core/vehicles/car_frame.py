@@ -1,7 +1,7 @@
 """The passenger cell and four instances of a road wheel. See tasks/1042/g/REF.md."""
 from dataclasses import dataclass
 
-from . import cars, kit, modular, spec, car_detail
+from . import cars, kit, modular, spec, car_detail, car_running
 
 BUDGET = {"cab": (143000, 44200, 9950), "wheel": (10000, 2500, 500), "inside": (16500, 5800, 0)}
 FAR = {"cab": 140, "wheel": 22}
@@ -40,6 +40,12 @@ class Layout:
                          steered=k == "f", driven=(k == "r") == d.pickup)
                 for k, x, track in zip("fr", (0., -d.wheelbase), d.tracks)]
 
+    def full_pieces(self):
+        frame = spec.design_of(self.sp).frame
+        values = modular.Values(frame.gear, {"pickup": self.d.pickup, "hand": 1 if self.sp["driving_side"]=="left" else -1,
+                                              "wheelbase": self.d.wheelbase})
+        return self.pieces()+[modular.Piece(frame.gear,values,(0.,0.,0.),kind="rails")]
+
     def pieces(self):
         frame = spec.design_of(self.sp).frame
         main = modular.Values(frame.shell, {"hand": 1 if self.sp["driving_side"] == "left" else -1})
@@ -67,6 +73,7 @@ class CarFrame(modular.Frame):
         from .car_skin import road_wheel
         self.dimensions = dimensions
         self.shell = modular.Module(key, label, body, full=True, moving=cars.OPENINGS)
+        self.gear = modular.Module(key+"_chassis", "Running gear", car_running.running, full=True)
         self.trim = modular.Module(key+"_cabin", "Passenger cell", cabin_at, full=True)
         self.wheel = modular.Module("passenger_alloy", "Alloy wheel", road_wheel, full=True)
 
@@ -81,7 +88,7 @@ class CarFrame(modular.Frame):
 
     def make(self, sp, level="near", split=False):
         lay = self.layout(sp)
-        return modular.joined(lay.pieces(), lay.axle_list(), level, split, BUDGET)
+        return modular.joined(modular.pieces_at(lay,level), lay.axle_list(), level, split, BUDGET)
 
 
 def design(key, label, dimensions, body, colour):

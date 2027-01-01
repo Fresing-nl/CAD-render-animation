@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**23:22 UTC** · Powertrain and suspension fitted. Both pass the build checker shut and open. A finer sweep still sees edge contacts.
+![Linde underneath](gear.jpg)
+
 **23:17 UTC** · Pedals, instruments, screen and seats fitted. The side posts, trim and running gear come next.
 ![First interior fit](cabin.jpg)
 
