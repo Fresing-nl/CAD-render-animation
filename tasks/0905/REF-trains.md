@@ -147,7 +147,7 @@ All [S] unless marked; the owner or maker of the sheet stands behind the row. Eu
 | --- | --- | --- | --- | --- | --- |
 | **Oil and chemicals (Zans, Zacns)** | 17,000 | 11,460 [C] | 95 | 24.0 | S GATX; ladder and platform with rail at the dome or at one end |
 | Same, smaller | ~15,600 [E] | 10,090 [C] | 88 | 20.8 | S |
-| **Gas under pressure (Zags)** | 18,000 | 12,000–12,100 | 113–117 | 32–33.5 | S GATX, Ermewa; tank Ø 3,110; an orange band round the middle, often a sun shield [E] |
+| **Gas under pressure (Zags)** | 18,000 | 12,000–12,100 | 113–117 | 32–33.5 | S GATX, Ermewa; tank Ø 3,110; an orange line along both sides at half height and across the ends (seen in the photo, 0905c2), often a sun shield [E] |
 
 ## Cars
 

@@ -20,7 +20,7 @@ MODULES = (
     wagon("pocket", "Pocket wagon for a trailer", {"body": "pocket", "length": 20.0, "pivots": 14.2, "body_sunk": 10.4}, 21.0, "a trailer's wheels stand 270 mm above the rail", weight=2),
     wagon("pocket_half", "Pocket wagon, half of a double one", {"body": "pocket", "length": 17.1, "pivots": 14.2, "rear": "shared", "body_sunk": 10.4}, 19.0, weight=0),
     # ---- flat, steel
-    wagon("flat_stakes", "Flat wagon with stakes", {"body": "flat", "length": 22.35, "pivots": 17.0, "loads": ("pipes",)}, 24.0, weight=5),
+    wagon("flat_stakes", "Flat wagon with stakes", {"body": "flat", "length": 22.35, "pivots": 17.0, "body_stakes": "up", "loads": ("pipes",)}, 24.0, weight=5),
     wagon("timber", "Timber wagon", {"body": "flat", "length": 20.77, "pivots": 15.23, "body_bed": 1.27, "body_stakes": "up", "body_stake_high": 2.3, "body_ends": "yes", "loads": ("logs", "logs", "logs", "logs")}, 22.0, weight=3),
     wagon("flat_six", "Heavy flat wagon, six axles", {"body": "flat", "length": 16.4, "pivots": 9.15, "gear": "goods_three", "body_bed": 1.3, "loads": ("machine",)}, 29.4, "plates, machines, up to 101 t", weight=2),
     wagon("coils", "Coil wagon with hoods", {"body": "coils", "length": 12.04, "pivots": 7.0}, 22.0, weight=4),
@@ -40,7 +40,7 @@ MODULES = (
     wagon("silo", "Cement silo wagon", {"body": "silo", "length": 16.24, "pivots": 11.2}, 17.3, weight=3),
     # ---- tanks
     wagon("tank", "Tank wagon, oil and chemicals", {"body": "tank", "length": 17.0, "pivots": 11.46}, 24.0, weight=6, bend=75),
-    wagon("tank_gas", "Tank wagon, gas under pressure", {"body": "tank", "length": 18.0, "pivots": 12.0, "body_tank": 3.11, "body_top": 4.6, "body_band": "yes", "load": 50}, 33.0, weight=3, bend=75),
+    wagon("tank_gas", "Tank wagon, gas under pressure", {"body": "tank", "length": 18.0, "pivots": 12.0, "body_tank": 3.11, "body_top": 4.6, "body_band": "yes", "body_shield": "yes", "body_inside": "gas", "body_walk": "none", "body_skin": "bare", "load": 50}, 33.0, weight=3, bend=75),
     # ---- cars, heavy things
     wagon("cars_half", "Car carrier, one half", {"body": "cars", "length": 15.5, "pivots": 10.0, "rear": "bar"}, 16.3, "two halves, two decks", weight=0),
     wagon("well_eight", "Low bed wagon, eight axles", {"body": "well", "length": 24.78, "pivots": 17.2, "loads": ("machine",)}, 42.0, "a bed 8.5 m long, 700 mm above the rail", weight=1),
@@ -53,5 +53,5 @@ MODULES = (
     # ---- United States
     wagon("us_well", "American well wagon, containers two high", {**AMERICA, "body": "containers", "length": 21.6, "pivots": 17.4, "body_bed": 1.2, "body_top": 1.2, "loads": ("c40",)}, 22.0, "plain: the well itself comes with 0905b", weight=.6),
     wagon("us_hopper", "American covered hopper", {**AMERICA, "body": "hopper", "length": 18.3, "pivots": 13.5, "body_cover": "roof", "body_top": 4.7, "body_across": 3.2}, 29.0, weight=1),
-    wagon("us_tank", "American tank wagon", {**AMERICA, "body": "tank", "length": 18.0, "pivots": 13.0, "body_tank": 3.0, "body_top": 4.6}, 33.0, weight=.8),
+    wagon("us_tank", "American tank wagon", {**AMERICA, "body": "tank", "length": 18.0, "pivots": 13.0, "body_tank": 3.0, "body_top": 4.6, "body_walk": "side", "body_skin": "bare", "body_inside": "alcohol"}, 33.0, weight=.8),
 )

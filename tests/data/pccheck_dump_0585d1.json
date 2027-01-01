@@ -2528,6 +2528,22 @@
    "code": "a85c800b43f718b7"
   },
   {
+   "id": "motion.train",
+   "title": "Trains on tracks: a goods train into a yard and back out, a stop moved, driven with made keys",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A made line with a yard of three tracks: a goods train goes over the turnouts into the last one, stands there 2 s and comes out; every wheel is measured against the rails and against the way it rolled; a stop dragged to another track; Stop puts it back; made keys drive it over the turnout to the left; rendered small close at a bogie (processor, draft): judge the wheels on the rails",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_train",
+   "code": "ca87dd4958787503"
+  },
+  {
    "id": "motion.soil",
    "title": "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved",
    "since": "0.2.676",
@@ -8300,6 +8316,24 @@
    "code": "5405588d3b3da56f"
   },
   {
+   "id": "heavy.train",
+   "title": "Big machine: a goods train of 60 wagons goes 5 km beside it",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Task 0905e2: a curved line of 7 km beside the 3,000-part machine, a goods train of 60 wagons (1 km long) put on it and sent 5 km along; Build, then the film played",
+   "expected": 60,
+   "shows": "How long Build takes for a long train, how many keys it makes and what its 430 moving parts cost in a picture. Build may take at most 60 s",
+   "not_shown": "What the graphics card draws (the check runs without a window)",
+   "limit": 0.0,
+   "fn": "heavy_train",
+   "code": "700174fe167d7df2"
+  },
+  {
    "id": "stress.model",
    "title": "Stress model is made",
    "since": "0.2.234",
@@ -9318,6 +9352,7 @@
   "motion_track_tension",
   "motion_tracks",
   "motion_trailers",
+  "motion_train",
   "motion_transporters",
   "motion_vehicle_drive",
   "motion_vehicle_presets",
@@ -9665,6 +9700,7 @@
    "animation.user_keys",
    "motion.drive_live",
    "motion.drive_device",
+   "motion.train",
    "motion.soil",
    "motion.test_drive",
    "motion.drive_live_wheels",
@@ -10014,7 +10050,8 @@
    "heavy.crane_drag",
    "heavy.soil",
    "heavy.winch_sea",
-   "heavy.slot"
+   "heavy.slot",
+   "heavy.train"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -10190,6 +10227,9 @@
    ],
    "heavy.slot": [
     "heavy.import"
+   ],
+   "heavy.train": [
+    "heavy.import"
    ]
   },
   "ci_pccheck_lines.declared": {
@@ -10351,6 +10391,7 @@
     "animation.user_keys",
     "motion.drive_live",
     "motion.drive_device",
+    "motion.train",
     "motion.soil",
     "motion.test_drive",
     "motion.drive_live_wheels",
@@ -10700,7 +10741,8 @@
     "heavy.crane_drag",
     "heavy.soil",
     "heavy.winch_sea",
-    "heavy.slot"
+    "heavy.slot",
+    "heavy.train"
    ],
    "tour": [
     "tour.build",
@@ -10968,6 +11010,9 @@
     "tour.ground_cut",
     "tour.soil_look",
     "tour.test_drive",
+    "tour.train",
+    "tour.train_way",
+    "tour.train_live",
     "tour.drive_ship_live",
     "tour.deep_slot",
     "tour.remove",
@@ -11245,6 +11290,7 @@
    "animation.user_keys",
    "motion.drive_live",
    "motion.drive_device",
+   "motion.train",
    "motion.soil",
    "motion.test_drive",
    "motion.drive_live_wheels",

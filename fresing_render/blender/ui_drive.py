@@ -63,7 +63,9 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         scene = context.scene
         n = len(DR.items(scene))
         gone = sum(1 for it in DR.items(scene) if DR.thing_of(scene, it) is None)
-        header_status(self.layout, f"{gone} without a thing" if gone else plural(n, "path") if n else "none",
+        t = len(scene.fresing.trains)                      # (task 0905e2: trains on tracks, in the fold below)
+        header_status(self.layout, f"{gone} without a thing" if gone else ", ".join(
+            [plural(k, w) for k, w in ((n, "path"), (t, "train")) if k]) or "none",
                       icon="ERROR" if gone else "NONE", alert=bool(gone))
 
     def draw(self, context):
@@ -82,10 +84,11 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         big(layout, "fresing.drive_live", "Drive it yourself…", "EVENT_UP_ARROW")
         layout.operator("fresing.drive_road", text="Along a road…", icon="CURVE_PATH")
         ops_test_drive.draw_rows(layout, scene)
-        from . import ui_vehicle_combos
+        from . import ui_rail_drive, ui_vehicle_combos
         if not len(s.drives):
             hint(layout, context, "Anything goes along a path: a machine, a vehicle, a pallet. It follows the ground.")
             ui_vehicle_combos.draw(layout, context)
+            ui_rail_drive.draw(layout, context)
             return
         row = layout.row()
         row.template_list("FRESING_UL_drives", "", s, "drives", s, "drives_index", rows=list_rows(len(s.drives), 1, 5))
@@ -93,6 +96,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         item = DR.active(scene)
         if item is None:
             ui_vehicle_combos.draw(layout, context)
+            ui_rail_drive.draw(layout, context)
             return
         ob = DR.thing_of(scene, item)
         if len(item.takes):
@@ -143,6 +147,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         big(layout, "fresing.drive_add_step", "Add to animation", "RENDER_ANIMATION")
         _state(layout, context, scene, item)
         ui_vehicle_combos.draw(layout, context)
+        ui_rail_drive.draw(layout, context)
 
 
 def _dot(layout, item, drive, unit) -> None:

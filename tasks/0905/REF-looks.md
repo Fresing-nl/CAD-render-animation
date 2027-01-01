@@ -99,3 +99,76 @@ Sizes: the Wikipedia pages of these kinds, and `REF-trains.md`.
 | Back to back · rim width | 1,360 · 135 | S; many town networks differ, ours run on the app's normal track |
 | Doors, lamps and indicators: height above the floor or the street | the range on the page | S or E |
 | All fronts, the inside, the cabs, roofs, small parts, the third rail's shoe | – | drawn by eye after the photos above; no maker's front, no maker's marks |
+
+# The locomotives of task 0905c1
+
+Same marks as above. **[P]** here comes from camera fits: the photo's camera is worked out from published sizes in it, then points are read off (± 50 mm; the plane a point lies in is assumed, so depth is weaker than width and height).
+The size tables with ours beside the real ones: `tests/train_measure.py` (`~/venv/bin/python tests/train_measure.py electric_six`).
+
+## A heavy electric one of the 1970s – six axles, two cabs (`electric_six`)
+
+Held beside it: [corner, measured](https://commons.wikimedia.org/wiki/File:Baureihe_151_144-3.JPG) · [another corner](https://commons.wikimedia.org/wiki/File:151-129.jpg) · published sizes: [1](https://en.wikipedia.org/wiki/DB_Class_151), [2](https://de.wikipedia.org/wiki/DB-Baureihe_151) · [more photos](https://commons.wikimedia.org/wiki/Category:DB_Class_151).
+
+| What | mm | From |
+| --- | --- | --- |
+| Over buffers · width · height · weight | 19,490 · 3,110 · 4,478 · 118 t | O |
+| Axles, first to last · axles in a bogie · wheel | 13,660 · 4,450 · 1,250 | O |
+| Joints between the side's sheets, from the middle | ±2,640 · ±6,600 | P |
+| Side: lower edge · fold · ribs · belt · upper windows | 850 · 990 · 2,170 and 2,380 · 1,810 · 2,690 to 3,350, 1,030 wide | P |
+| Filter panels | 2,860 to 6,480 from the middle, 2,670 to 3,360 high | P |
+| Cab door | 7,130 to 8,000 from the middle, 1,810 to 3,490 high | P |
+| Lamps: height · white / red from the middle · upper one | 1,490 · 660 / 975 · 2,700 | P |
+| Front's lower edge · cab roof · buffer heads | 1,310 · 3,920 · 565 x 355 | P |
+
+## A six-axle diesel for the line, two cabs (`diesel_six`)
+
+Held beside it: [corner, measured](https://commons.wikimedia.org/wiki/File:Classe_66_-_52648031937.jpg) · [side](https://commons.wikimedia.org/wiki/File:6613_%28Class_66%29_der_ERS-Railways_zwischen_Wiesbaden-Schierstein_und_Niederwalluf.jpg) · [published sizes](https://en.wikipedia.org/wiki/British_Rail_Class_66).
+
+| What | mm | From |
+| --- | --- | --- |
+| Over buffers · width · height | 21,350 · 2,640 · 3,900–3,910 | O |
+| Axles in a bogie · wheel | 4,150 · 1,066 | O |
+| Bogie middles | 13,140 | worked out (`REF-trains.md`), fits the photo |
+| Lamps: white / red from the middle, height · upper one | 1,027 / 767, 1,636 · 3,384 | P |
+| Front windows: from the middle · height | 130 to 1,100 · 2,430 to 3,210 | P |
+| Nose: top · lower edge · apron down to | 2,360 · 1,335 · 180 | P |
+| Side: lower edge · ribs · radiator grille · shoulder of the roof | 1,660 · 1,920 to 3,140 · 1,880 to 3,050 · 3,450 | P |
+| Door · side window | 6,770 to 7,400 from the middle, 1,720 to 3,480 · 2,400 to 3,100 | P |
+| Fuel tank | 4,400 long, 470 to 1,150 high | P |
+
+## A three-axle shunter with a cab right across and two hoods (`shunter_new`)
+
+Held beside it: [corner, measured](https://commons.wikimedia.org/wiki/File:Vossloh_G6_Dresden_Hauptbahnhof.jpg) · [corner, measured](https://commons.wikimedia.org/wiki/File:Schweerbau_650_110_Nienburg_2107270602.jpg) · [side](https://commons.wikimedia.org/wiki/File:G6_0650_076-9_1.jpg) · [published sizes](https://en.wikipedia.org/wiki/Vossloh_G6).
+
+| What | mm | From |
+| --- | --- | --- |
+| Over buffers · width · height with the exhaust · wheel | 10,350 · 3,080 · 4,225 · 1,000 | O |
+| Cab roof, highest | about 4,000: thin and nearly flat, wide eaves; the exhaust stands above it | P |
+| Axles, first to last · the middle one | 4,400 · about 700 towards the cab, not in the middle | P |
+| Walkway · frame's lower edge | 1,430 · 810 | P |
+| Cab: length · side upright up to · from there leaning in to | 2,030 · 3,160 · 3,830 | P |
+| Long hood · short hood, top; half their width | 3,300 · 3,490 · 950 (soft) | P |
+| Rail beside the cab · further on | 2,820 · 2,470 | P |
+| White lamps · lamp housing · lowest step | 1,930 · 1,290 to 2,100 · 520 | P |
+
+## The goods wagons (task 0905c2)
+
+Held beside them: [open wagon](https://commons.wikimedia.org/wiki/File:Szeged-R%C3%B3kus_PL-ZOS_Eaos_33_51_5373_820-8_teherkocsi_2018-02-25.JPG) · [larger open wagon](https://commons.wikimedia.org/wiki/File:Szolnok_A-%C3%96BB_Eanos_5380_281-0_teherkocsi_2013-11-03.JPG) · [coal hopper](https://commons.wikimedia.org/wiki/File:DB_Falns_183_-_wagon_in_de_regen_-_Markweg_-_Europoort_-_Port_of_Rotterdam_%2820034351561%29.jpg) · [tank wagon](https://commons.wikimedia.org/wiki/File:K%C3%BCrt%C3%B6s_NL-GATXD_Zacns_3784_7840_196-1_tart%C3%A1lykocsi_2016-07-10.JPG) · [gas tank wagon](https://commons.wikimedia.org/wiki/File:Kiskunf%C3%A9legyh%C3%A1za_D-GATXD_Zagkks_3380_7921_222-5_tart%C3%A1lykocsi_2015-11-20.JPG) · [coil wagon from the corner](https://commons.wikimedia.org/wiki/File:Shimmns-u-708-in-Horka.jpg) · [coil wagon from the side](https://commons.wikimedia.org/wiki/File:Shimmns-u_730.JPG) ·
+[flat wagon](https://commons.wikimedia.org/wiki/File:Szeged-R%C3%B3kus_TH-RCH_31_55_3946_119-6_Res_teherkocsi_2021-02-23.JPG) · [timber wagon](https://commons.wikimedia.org/wiki/File:Kiskunf%C3%A9legyh%C3%A1za_NL-ORME_Smnps_37_84_4616_210-9_teherkocsi_2018-01-13.JPG) · [sliding wall wagon](https://commons.wikimedia.org/wiki/File:J37_186_Touax-Schiebewandwagen.jpg). No photo was found for: box wagons, ballast, grain, cement silo, six-axle flat and the American ones; they follow the numbers in `REF-trains.md` and what is usual [E].
+Lengths, bogie middles, empty weight and height of every sort: `REF-trains.md`, family 2 [S / O]. Here only what the photos added.
+
+| What | mm | From |
+| --- | --- | --- |
+| Open: floor above the rail · doors a side | 1,235 · two pairs | S |
+| Hopper: the lower flap leans out, the tub above it leans in; a belt between them | – | P |
+| Tank barrel across: oil · gas · cement | 2,900 · 3,110 · 2,800 | P · S · P |
+| Tank ends: a dished end, large middle radius and small corner radius | 2 r and 0.2 r | E |
+| Coil wagon: lower edge of the frame in the middle | 490 above the rail | P |
+| Coil wagon: three hoods, the front and rear one slide over the middle one | frame 10,800 long | P · S |
+| Flat wagon: floor above the rail · loading length | 1,250 · 21,000 | S |
+| Heavy flat: loading length | 15,000 | S |
+| Sliding wall wagon: over the walls | 2,900 | S |
+| Box wagon: door, wide | 2,500 (ours 2,620 with its frame) | O |
+
+What the photos taught: text stands on **smooth sheets let into** the folded wall, never across the folds; the gas tank's orange line runs **along** the barrel; a yellow lever and a yellow pole at each corner; a used wall is
+dented between its posts, not at them; **a mark or a number leans with the sheet it is on** (the owner, 28 Dec 2026: ours stood upright in front of the hopper's flap; `tests/wagon_measure.ink_off` now measures all of them).

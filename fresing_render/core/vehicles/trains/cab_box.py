@@ -89,6 +89,7 @@ def _head(v):
     cab = Cab(v.level)
     B = body(c)
     q = cab.shell(B, keep=v.pick(.85, .55, .9))
+    q.ahead = 9.0
     seam, frame_ = q.seam, q.frame                              # soft things in the joints: as many corners as one sees from there, none in traffic
     q.seam = lambda *a, n=110, **k: seam(*a, n=v.pick(int(n * .62), 24, 0), **k) if v.near else None
     q.frame = lambda *a, n=100, **k: frame_(*a, n=v.pick(int(n * .7), 28, 0), **k) if v.near else None

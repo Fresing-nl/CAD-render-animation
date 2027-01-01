@@ -71,6 +71,68 @@ In this order: `claude/loving-feynman-r6oiq5` (0918, the rule the others follow)
 
 ## Reports
 
+### 1036a – Railways in one · 31 December
+
+All four approved branches are in `task/1036a-railways`, in order. The two-way yard locomotive, old locomotive and the owner’s new requests in 1037 stay outside this lot. No queue entry or merge to main.
+
+**Clashes and choices**
+
+- 0904h · `TASKS.md` kept the owner's approval from main over the older waiting line.
+- 0904h · The tour snapshot now includes the country change described in the regional track tour. The old snapshot had missed it.
+- 0905c1 · `tasks/0905/REF-looks.md` keeps the references for passenger trains and trams alongside the locomotive sources.
+- 0905c1 · Main's fairing, bogie spacing and size checks stay. The simpler diesel roofs now include the raised covers, cooler or stack where fitted. The low shunter keeps its horns. The newer size checks failed before those repairs.
+- 0905c2 · `TASKS.md` kept main's approval.
+- 0905c2 · `tasks/0905-trains-you-put-together.md` keeps both reports.
+- 0905c2 · `tasks/0905/REF-looks.md` keeps the wagon, locomotive and passenger references together.
+- 0905c2 · `blender/vehicles.py` uses main's shared grid for panel lettering, with the wagon branch's finer fit on curved tanks and darker lettering on yellow.
+- 0905c2 · Ten wagon variants failed main's checks across distances. Corrected tank and silo tops and fittings, coil covers, stakes, covered loads and coal heights. All 19 variants now pass at the original limits.
+- 0905e2 · `TASKS.md` kept main's completed 0904c entry. All four approvals and 1036a now have separate Done rows and change notes.
+- 0905e2 · `blender/rails.py` keeps main's track-change listeners. The driving tool joins them for track changes and removal, leaving scenery updates alone.
+- 0905e2 · `tests/data/compat/fields.json` keeps `fr_train` as a saved choice and adds the train settings and step 23. Both tools use main's train reader. A test showed that Motion used to take a detached wagon 5 m to one side. It now checks the same coupling faces as the vehicle page.
+- 0905e2 · `tests/data/tour_dump_0585d3.json` was rebuilt with the regional track stop and the train ride. The PC check snapshot now includes the branch's two missing lines, `motion.train` and `heavy.train`, and the function list includes the new controls.
+- 0905e2 · `tools/guide_screens.py` keeps both the run and train panels.
+- 0905e2 · `tools/build_guide.py` keeps main's smaller contents lettering. The regional picture exceeded the guide's size limit. Recompressed at the original dimensions, it passes at 244,865 bytes.
+- 0905e2 · The guide search rejected a duplicate `trains` link. Main keeps it for assembling a train and Motion has `train-drive` for sending one. Restored a ground-mark search phrase that had slipped to fourth place in the test with extra chapters.
+- 0905e2 · The yard test first showed straight blades under a turning train. Build now hands all trips together to main's turnout code. Stop restores the earlier position and hand-keyed action.
+- 0905e2 · The app placed the train PC check after the controller, but the CI reader treated its fractional order as missing. It now shares the controller's integer order and follows it in the file. The two lists agree.
+- Shared snapshots · The same 11 crane curves differed on unmodified main on this machine. The railway merge matched that local baseline. The repository's crane data stays unchanged.
+
+**Trips and checks**
+
+The electric, diesel and shunter each hauled an open wagon, hopper, tank, coil wagon and staked flat through a turnout and the tightest yard bend (180 m) in the Netherlands, the US and Sweden. [Repeat the nine trips](1036/a/check.py). Blender 5.2.3 ran the app's Send handlers with a simulated top view, two left clicks and Enter. Build produced no warnings. At 41 frames per trip the worst wheel errors were 1.01 mm sideways and 1.07 mm vertically (limit 3 mm). The largest lengthwise coupling error was 2.08 mm. All five pairs kept positive body clearance through the bend. The turnout matched the route on each pass.
+
+The windowed Blender download returned HTTP 403. The Python runs exercised the evaluated scene, picking and motion. They could not check the window's drawing or event loop. The UI timing command failed here, so the 210 s scheduling allowance is provisional, based on the recorded track-maker and live-driving tests. It needs the first real UI timing from CI.
+
+Local checks passed for the tracks (379), locomotive models (39), wagon models (69), train frames (176), driving and turnouts (139), new driving and key tests (33), and step registration and compatibility (25). The full crane snapshot comparison is excluded from that count for the reason above. The guide passed search and layout checks, including the contents in headless Chromium at 1920 × 1080 over loopback. The app’s train PC check passed, including driving by hand. The scaled heavy check passed with four wagons beside 300 parts.
+
+The ten new pytest files have measured times. Split the long locomotive, app and driving fault checks, keeping their original test selection. Local precheck passed. The version and tour fingerprints are for the lead's merge train. One final push requests the full run. This environment has Git access only, so the remote checks and release list are unverified.
+
+Codex (GPT-6), no subagents. The brief specified High. The exact model variant and effort setting were not visible here. High was appropriate for the geometry comparisons and the two different ways of deciding which wagons belong to a train.
+
+#### 1 January · Follow-up to run 53016724933
+
+All four branches stay in. The second full run follows the three railway failures and the Assets timeout in the first.
+
+- Screen keeps its number 17 and every older step keeps its number. Cable lift is 22 and Train is 23.
+- The selected row now reads “Selected train” with a description in tooltips and Undo History.
+- The server left picture 999 behind when it sent a sequence with pictures 1, 2 and 999. A train can extend the film at Build. The server now sends the whole sequence in that case. The regression checks 1 through 59 and 999 because the train's initial duration already covered the first 59.
+- The task file keeps both the railway and driving reports. The tour test accepts both the train ride and the crane arrival. Rebuilt the shared lists and kept main's single ground-mark search row.
+- Merged main through 6c7cbe66f and 1038a through cd3d935b6. The Assets test waits for the selected picture and the visible vehicles load first. No separate truck changes here.
+
+Blender 5.2.3 on Linux passed all nine trips again. The server's whole-film range from Build matched the scene and the journey including the final hold, from 1,786 to 1,927 frames. The last movement sample was always included. Worst wheel errors were 1.01 mm sideways and 1.07 mm vertically. The largest coupling error was 2.08 mm. Minimum body clearance was 1.06 m.
+
+72 local checks passed, including all 42 render server tests, the screen and product video files, tour completeness and the Assets scrolling test. The local precheck passed. Windowed Blender downloads returned 403. The previous GitHub job containing raildrive passed. The 210 s scheduling allowance remains provisional because its individual log was unavailable. The new windowed checks go to GitHub with this report.
+
+Codex (GPT-6), no subagents. The exact variant and effort are unavailable here. The brief's High setting fits the timing and geometry checks. No queue entry or merge into main.
+
+#### 1 January · Follow-up to run 53136329964
+
+- Both windowed jobs with raildrive and truckpage passed. Suite 81 found two Tokyo faults in the newer planner checks. Before the fix a line without a gauge used generic narrow track and a mapped 1,435 mm line came out at 1,067 mm. The planner now picks the regional design only if its gauge matches. Dual gauge and embedded track keep their own choices. Both tests failed locally before and passed after. All 177 planner, real railway, rail height, place region and regional track checks passed.
+- Suite 17 expected an old warning about test times. Merged the rest of 1038a through dcf055298, including its corrected expectation. The warning, existing rails on new terrain and shortened film checks all passed locally.
+- The heavy PC check passed its 15 checks but took 1.4 s for heavy.work against a 0.3 s median. Its timing limit stays unchanged. The third full run includes this check again.
+
+READY FOR THE LEAD: 1036a
+
 ### 1036c – Driving in one
 
 **0884j stays out.** On main at 01134369e none of 0884e, f, g or h had landed. The existing bodies are from 0884a. Ready moves needs two of the four sets. Its row stays open.

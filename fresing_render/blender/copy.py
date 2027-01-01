@@ -265,6 +265,9 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
     for it in getattr(s, "drives", ()):          # task 0846c
         if it.thing is not None and it.thing.name in names:
             left.append(f"Drive '{it.name}' is not copied: the copy stands still – draw it a path of its own")
+    for it in getattr(s, "trains", ()):          # task 0905e2
+        if any(c.thing is not None and c.thing.name in names for c in it.cars):
+            left.append(f"The trip of '{it.name}' is not copied: the copy stands still – send it along the track too")
     flex = []
     for i, it in enumerate(s.flex):
         parts = [it.part] if (it.kind == "HOSE" or it.made_links) else _refs(it.links)

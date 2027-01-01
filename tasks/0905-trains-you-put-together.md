@@ -126,6 +126,42 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
 **Lead, 28 Dec – four tasks, c1, c2, d1, d2, all can start:** merge `claude/great-noether-tznltb` first (and its later pushes), queue after 0905b. By `TRAIN-WAY.md`; number, name, paint schemes, own logo and swappable parts on every one (`tasks/answers/2026-12-28.md`, section 0905b: no bare side wall). **c1:** heavy electric with six axles · diesel main line ·
 diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits until 0905b's container wagon is built** (same wagon frame). In the order given; when the session grows long, stop after a finished one and name the rest. Page for his OK, then "WAITING FOR YOU:".
 
+### Report 0905c1 (28 Dec 2026) – three locomotives; waits for his OK
+
+**Page:** https://claude.ai/artifact/NCfVSECL7UH7whEgZA2vNE (his, private) = `tasks/0905_page/c1/index.html` (pictures, choices, size tables). **Built, in the brief's order:** the heavy electric one with six axles (`electric_six`), the diesel for the line with six axles (`diesel_six`), the shunter with a hood (`shunter_new`).
+**Not built, the rest of c1:** the two-way locomotive for a yard and an old one. The brief says stop after a finished one when the session grows long; a new session takes them from this branch.
+
+- **New shapes** (`trains/`): `cab_seventy`, `body_seventy`, `cab_low`, `body_low`, `body_hood` + `walk` (hood, cab right across, walkway, steps, lamps), `gear_six` (three axles, large and usual; axles in a stiff frame, evenly or not), the `diesel` bogie, `screw_wide` (buffer heads 560 mm), `rail_blades`, `fuel_tank`. Ids of the plain ones are kept.
+  The hood parts also dress `diesel_hood`, `diesel_dutch`, `shunter_two / three / four / battery`, `us_six`: they lay out and stay within the limits; only `diesel_hood` and `shunter_three` are looked at in a picture.
+- **To choose on each:** number, mark (Fr, own logo, a word), the twelve paint schemes, coupling, length, dirt, and its own: sides (electric), air conditioning, tank depth, a typed name (diesel), where the cab stands, its length, hood height and width, deep or shallow frame, number, size and spacing of the axles (shunter).
+- **Sizes:** every one in the tables within its tolerance (`tests/train_measure.py <start>`); published ones to a few millimetres, those from photos ± 50 mm. Sources: `REF-looks.md`. Weakest: the hood's width on the shunter.
+- **Triangles** Close / Normal / Traffic: electric 277,980 / 56,035 / 3,284 · diesel 243,718 / 47,914 / 3,154 · shunter 157,836 / 41,178 / 1,324. Limits 300,000 / 60,000 / 6,000.
+- **Independent reviewer** (subagent, had not built it, photographs beside our pictures): said none was real at 20 m. Put right: empty light bogies (now dark, with sand boxes, second springs, cylinders), dampers that ended in the air, the shunter's roof (a tall lid, now thin and low), its evenly spaced axles, the pole lamp, rails that ended in the air,
+  the empty data table, the row of black holes, the electric one's bare roof and its flat plough. **Not followed:** the diesel's brow and grille (the photo shows the same shape). **Left as it is:** the pantograph and the lamps' glass are 0905b's, the brown wheel face too; the electric one's dark band is still broken up more than the real one's.
+  Not looked at again by the reviewer after the changes.
+- **Two faults found on the way.** (1) 0905b's last change to where the search for a cab's front face starts broke things on a long cab: on **0905b's own electric locomotive the radiator's frame ran 3 m back into the cab**, on the diesel here lamps and window frames fell inside. Now a number on the cab's shell (`Shell.ahead`), 9 m for trains, 3 m for trucks as before; a test holds it. **If 0905b lands first, its locomotive has that fault until this lands.**
+  (2) The weight of uneven axles in one frame did not add up; `forces` counts it, and the builder's ballast stands over their middle.
+- **Tests:** new `tests/test_train_locos.py`; run here: it, `test_train_looks`, `test_train_frame`, `test_train_note`, `test_train_texts`, the truck cab tests. The first push ran in full by itself (52407024176; no failure among the jobs that had finished) and was replaced by the `[full run]` of `fbbff8869`: **read its result before queueing.** After his OK: 0905b on `main`, merge `main` (a catch-up run if nothing else changed), queue.
+- Model Opus · High: right for the cabs and hoods. One subagent (the reviewer).
+
+### Report 0905c2 (28 Dec 2026) – goods wagons; waits for his OK
+
+**Page: `tasks/0905_page/c2/index.html`.**
+
+- **Built, in the look of 0905b's container wagon, 17 wagons in six families:** open (two sizes) · hopper (coal, ballast, grain) · tank (oil, gas with sun shield, cement silo) · coil wagon with hoods that slide · flat (stakes up, down or none; timber wagon; six axles) · closed (sliding walls on two and
+  four axles, box wagons). Every one has number, name, mark, paint schemes, wear and swappable ends; doors, hoods, stakes, ladder, roof and goods can be chosen where the real one has them. Loads: coal, sand, scrap and more loose goods, logs, pipes, plates, coils, a machine.
+- **His remark (the mark on the hopper stood off the leaning flap):** mended. A check now measures every mark, number and text on all wagons against the metal; it found nine more on eight wagons, all mended, and stays as a test. Marks on tanks are no longer cut where the barrel's
+  shape is coarse (`blender/vehicles.py`; road vehicles use the same code).
+- **A train of equal wagons can carry different containers** (left over from 0905b): `consist.mixed(train, seed)`. No button yet, like the rest of the trains.
+- **Writing on medium light paint** (a yellow wagon) was white and hard to read: now dark, like the mark. Only trains use it.
+- **Measured beside the real ones:** the table on the page. Largest differences: box wagon's door 120 mm wider, six-axle wagon's floor 92 mm longer.
+- **Independent review** (an agent that did not build it, with photos beside our pictures): 10 larger faults, among them coal through the walls, coil holders in the air, beams that stopped short, pleated silo cones, a missing Z in the class letters. All mended except the American wagons (below). Not mended
+  from its small ones: dents in the hopper are soft, the ballast hopper's upper part is a little low, steel coils' faces are blotchy.
+- **Open:** pocket wagon, car carrier, low bed wagons, self-tipping, the halves for heavy loads, tender, field railway tub: plain shape as before. **American hopper and tank wagon** have a new body, but European couplers, bogies and handles: not on the page, they need their own coupler and bogie first.
+  Class letters are written in capitals only.
+- **Tests:** `tests/test_wagon_looks.py` (69), one new in `test_train_texts.py`; the train files all green on the 4-core web machine. **Runs:** no full run yet; it comes after his OK, together with his remarks. Lane runs on GitHub wait for a free machine (28 Dec, 23:30 UTC): see the branch.
+- **Model · effort:** Opus · High: right for the shapes; the session became very long (a split in two halves would have been cheaper).
+
 # 0905e – Trains drive on the tracks
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** the core is built, full run green (26 Dec; report below) · the part in the app = **0905e2**: 0904c and this core on `main`
@@ -139,6 +175,66 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 6. 60 wagons over 5 km: nothing in Python while playing, Build's time measured; wheels at most 3 mm beside the rail.
 
 **Independent tester (yes, a solver). Clip for his OK:** a goods train through a yard's turnouts, close at a bogie, then from above.
+
+### Design 0905e2 (30 Dec 2026) – points 2 to 4 in the app
+
+New files only; the drive tool gets a line where the fold is drawn. Step kind `TRAIN`, number 23. Shared with 0905g: the mark `fr_train` on a vehicle.
+
+| File | What |
+| --- | --- |
+| `core/rail_keys.py` | poses → few keys: all curves of an object thinned at once in blocks; a wheelset's angles with its roll as one number |
+| `blender/rail_drive.py` | the list `scene.fresing.trains` (name, `trip` = `rail_drive.to_text`, `hand` = `rail_hand.take`, which of both plays, its vehicles); put a train down, take one that stands there, the user's own model; the ride kept; Build (`prepare`, `bake`, `cleared`) |
+| `blender/rail_drive_view.py` | its way in the view, the `Source` of `drive_view`: stops, turnouts, drag, wheel, right click |
+| `blender/rail_live.py` | by hand: what `ops_drive_live` drives, on `rail_hand.Driver` |
+| `blender/ops_rail_drive.py`, `ui_rail_drive.py`, `steps/rail_drive.py` | tools and buttons, the fold "Trains on tracks" in 4 Motion > Drive along a path, the step |
+
+- **Three clicks:** Send a train… → click the train (left out when it is selected) → click where it goes. More clicks = more stops; a click on a turnout on its way = the other way; Enter ends. The step is in the animation by itself.
+- **Keys:** each vehicle's place, its bogies and wheelsets as they hang on it (they are its children), all thinned to about 1 mm. Nothing runs while it plays. Stop puts the train at the start of its way: that needs nothing stored.
+- **The user's own model:** its wheels from its set-up in 4 Motion (0847a), else the finder; without wheels it stands on its length. Its wheels turn when they have joints.
+- Not here: turnouts drawn moving (0904d), two trains that see each other, "Get on the rails" for road-rail machines (0907a's note).
+
+### Report 0905e2 (30 Dec 2026) – trains drive in the app; waits for his OK on the clip
+
+**What there is.** 4 Motion > Drive along a path > **Trains on tracks**. A ready-made train is put on a track with a click. **Send it along the track…**: click the
+train, click where it goes, Enter – the way through the turnouts, its length and time show before the click, and the train is in the animation. Its way has dots
+in the view (drag a stop to another track, click a turnout for the other way, the wheel for how long it stands). **Drive it yourself…** with keys or a controller,
+left and right set the turnout ahead. The user's own crane or machine on rails goes the same way. A **Train** step; nothing in Python while it plays.
+
+**Changed beside the plan:** tracks (or a train) open 4 Motion and 6 Animation also when no machine is in the project: both stayed shut and the panel could not be
+reached. Found in the first picture of the real app.
+
+**Measured** (on the 4-core cloud machine, on the objects Blender moves, against the rails):
+
+| What | Result |
+| --- | --- |
+| 60 wagons over 5 km (12,926 frames at 25 a second) | Build 14 s, 2.0 million keys (first 7.9 million, 24 s), project file 39 MB; put down in 5 s |
+| … wheels beside / over the rail | at most 0.8 / 1.0 mm (asked: 3 mm) |
+| Goods train through a yard's turnouts and back | at most 0.9 / 0.9 mm; Build 0.3 s |
+| Rolling against the way it went | within 0.006 rad |
+
+**Independent tester** (an agent that did not write it, 24 scripts, its own sums): the driving held – all 7 ready trains, hills, bends with cant, reversals,
+24 to 60 fps, at most 0.96 mm beside and 1.15 mm over the rail; undo in the real Blender, save and reload, deleted parts, wrong numbers. Thirteen points around it:
+eleven mended, the crane rail (below) only said in the guide, of the last, a handful of small ones, two stay. A test for each where a script can see it (`tests/test_rail_drive_faults.py`): a copied wagon took the other train's vehicles; an own model slid
+back between two steps, its wheels did not turn without a set-up (they are set up by themselves now), it stood at its old start after a change while built; two
+trains with one name; trains that touch at a turnout or on a crossing were not said; changed tracks left their trains where they were; one warning per wagon;
+Send and then Esc changed what a train plays; a step's length after another train was picked; words in the guide; yellow dots without a choice. Two trifles stay:
+an own model's wheel joints begin at 0 when it is taken; an old path drive and a train on one model are said only by Build when both were there before.
+
+**Open for the lead:** the kind **Crane rail** is as wide as a train's track (1,435 mm): a portal crane's own wide rails cannot be drawn. The guide says so; wider
+rails would be a setting in `rail_net` (0904's lane). A turntable or traverser the train rides on is probably not drawn turning either (0904d; not tried).
+
+**Runs:** one lane push, which ran everything (`rails.py`, `drive.py` are shared): 169 jobs, 33 min, all green but two lists that did not know the new tour set
+(mended). The real app: 28 of 28 checks. PC check: `motion.train` and `heavy.train` (scaled down) pass here. **Opus · High** was right: a solver's keys and thirteen
+faults found from outside.
+
+**Clip:** `0905e2/clip.mp4` in the private clips repository, made by `tasks/0905/clip_e2.py` (24 s: over the turnout, close at a bogie, from above).
+
+**Seen in the clip, for 0904g (tracks, not this task's files):** inside a yard's turnout, between the two inner rails, the gravel between the sleepers is pitch black
+while it is fine outside them (clip second 8.5 to 9.5, camera 1 m over the rail): it looks as if the ballast has a hole there. Not looked into here. A plain wheel shows no turning, so
+the clip's maker paints a stripe on the locomotive's wheels (the clip only; measured 21.5 degrees in 3 frames on all four wheelsets).
+
+**Not in it, said to the owner with the clip:** the blades of a turnout do not move with the train (0904d). **0907a's "Get on the rails"** button for road-rail
+machines is not built; it needs `rail_drive.take` for the machine once its rail wheels are down.
 
 ### Report 0905d1 (29 Dec 2026) – passenger trains; his OK 29 Dec
 

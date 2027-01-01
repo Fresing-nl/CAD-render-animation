@@ -7,7 +7,8 @@ Three questions, each asked the same way everywhere:
   (``maker_workshop.NOT_MACHINE``). 2 Structure, 3 Looks and 8 Lifting plan need one, and so do the outputs made of
   the machine (product video, turntable, 3D page, instructions, exploded views).
 * ``model`` – any model root, the doors and the cranes too (they have joints and lead motions): 4 Motion and
-  6 Animation (``scene.fresing.model_count``, which ``tree.rebuild`` / ``tree.count_models`` keep).
+  6 Animation (``scene.fresing.model_count``, which ``tree.rebuild`` / ``tree.count_models`` keep). Railway tracks count
+  too (task 0905e2): a train drives on them with no machine in the project.
 * ``anything`` – a model or a place: 5 Scene & Render, 7 Render queue, Make > Picture, Animation and Queue.
 
 Nothing here is saved in the project; every answer is read from what is there (cheap: kept roots, marks)."""
@@ -50,7 +51,7 @@ def machine_count(scene) -> int:
 
 
 def place_kinds(scene) -> list:
-    """What the place is made of: "workshop", "terrain", "house", "background" (in that order; [] = none)."""
+    """What the place is made of: "workshop", "terrain", "house", "rails", "background" (in that order; [] = none)."""
     if scene is None or not hasattr(scene, "fresing"):
         return []
     out = []
@@ -72,11 +73,22 @@ def place_kinds(scene) -> list:
             out.append("house")
     except Exception:  # noqa: BLE001
         pass
+    if has_rails(scene):
+        out.append("rails")
     s = scene.fresing
     from ..core import surroundings as env
     if s.background in env.BUILT or (s.background == "HDRI" and s.hdri_path):
         out.append("background")
     return out
+
+
+def has_rails(scene) -> bool:
+    """Task 0905e2: tracks a train can drive on, or a train."""
+    try:
+        from . import rails
+        return len(scene.fresing.trains) > 0 or bool(rails.text(scene))
+    except Exception:  # noqa: BLE001 – a question the panel asks never breaks it
+        return False
 
 
 def has_place(scene) -> bool:
@@ -91,7 +103,7 @@ def has(scene, need: str) -> bool:
         return machine_count(scene) > 0
     if scene.fresing.model_count > 0:
         return True
-    return need == ANYTHING and has_place(scene)
+    return has_rails(scene) if need == MODEL else has_place(scene)
 
 
 def section_ok(scene, sec: str) -> bool:
