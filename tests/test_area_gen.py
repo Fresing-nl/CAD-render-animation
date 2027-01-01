@@ -239,7 +239,7 @@ def test_the_slab_covers_its_outline_and_nothing_else(kind):
 
 
 def test_work_choices_and_their_goods():
-    assert [len(G.uses_for(kind)) for kind in G.KINDS] == [14, 10, 9]
+    assert [len(G.uses_for(kind)) for kind in G.KINDS] == [40, 25, 30]
     from fresing_render.core import area_gen_uses as U
     assert set(U.BELONGS) == set(Y.GOODS)
     for (kind, use), rule in U.RULES.items():
@@ -313,3 +313,22 @@ def test_spacing_after_picture_checks():
     a, b = np.array(edge)
     normal = np.array([a[1] - b[1], b[0] - a[0]]) / math.dist(a, b)
     assert all(abs((p - a) @ normal) >= 9 for line in stops for p in line)
+
+
+@pytest.mark.parametrize("kind", G.KINDS)
+def test_six_approaches_and_replay(kind):
+    from fresing_render.core import area_gen_uses as U
+    use = {"yard": "precast", "quay": "grain", "field": "hay"}[kind]
+    fixed = {"use_" + kind: use}
+    forms = set()
+    for n in range(5, 11):
+        data = G.make(kind, "L", n, fixed=fixed).data
+        assert data["rules"] == 3 and not G.faults(data)
+        assert data == G.make(kind, "L", n, fixed=fixed).data
+        forms.add(data["access"])
+        assert all((kind, use) in U.BELONGS[g["good"]] for g in data["goods"])
+    assert forms == set(U.ROUTES)
+    with pytest.raises(G.AreaGenError):
+        G.make(kind, "M", 5, fixed=fixed, rules=2)
+    old = G.make(kind, "M", 5, rules=2).data
+    assert old["use"] in dict(U.choices(kind, 2)) and "access" not in old

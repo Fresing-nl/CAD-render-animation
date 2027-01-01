@@ -1,4 +1,4 @@
-"""Work on each plot, rules 2. Add <kind>_<use>.py with the next ORDER for its menu.
+"""Work on each plot, rules 2 and 3. Add <kind>_<use>.py with the next ORDER for its menu.
 STOCK, WALL and EDGE are separate even where all three allow the same thing.
 """
 from dataclasses import dataclass
@@ -22,6 +22,7 @@ class Work:
     edge: tuple
     traffic: tuple
     tags: tuple
+    access: str
 
 
 def _read():
@@ -31,14 +32,31 @@ def _read():
         kind, use = path.stem.split("_", 1)
         m = import_module("." + path.stem, __name__)
         yield (kind, use), Work(m.LABEL, m.ORDER, m.HALL, m.SURFACE, m.FENCE, m.GATE, m.MAST,
-                                *(tuple(s.split()) for s in (m.ZONES, m.STOCK, m.WALL, m.EDGE, m.TRAFFIC)), m.TAGS)
+                                *(tuple(s.split()) for s in (m.ZONES, m.STOCK, m.WALL, m.EDGE, m.TRAFFIC)), m.TAGS, getattr(m, "ACCESS", "ring"))
 
 
 RULES = dict(_read())
+OLD_COUNT = {"yard": 14, "quay": 10, "field": 9}
+ROUTES = ("dock", "elbow", "hook", "fork", "return", "ring")
+# Which approach suits the original trades. Use the same choices for new
+# numbers of a held trade, with its usual one twice as likely as any other.
+USUAL = {
+    "dock": "solar garden passenger fishing transport",
+    "elbow": "wind repair sports tanker laid_up",
+    "hook": "tanks concrete bulk farm quarry",
+    "fork": "ferry festival dealer site council",
+    "return": "steel timber cable building shipyard laydown",
+}
 
 
-def choices(kind):
-    return tuple((use, r.label) for (k, use), r in sorted(RULES.items(), key=lambda item: item[1].order) if k == kind)
+def access(kind, use, number):
+    usual = next((name for name, uses in USUAL.items() if use in uses.split()), RULES[kind, use].access)
+    return (usual, *(name for name in ROUTES if name != usual), usual)[(number - 5) % 7]
+
+
+
+def choices(kind, rules=3):
+    return tuple((use, r.label) for (k, use), r in sorted(RULES.items(), key=lambda item: item[1].order) if k == kind and (rules >= 3 or r.order <= OLD_COUNT[kind]))
 
 
 # This list also covers goods made by the shared layouts, independently of
@@ -56,7 +74,7 @@ ZONE_GOODS = {
     "pitch": "goal", "trucks": "", "machines": "", "display": "car", "queue": "car", "walk": "shelter",
     "stock": "",
 }
-CRANES = ("containers", "heavy", "bulk", "wind", "shipyard")
+CRANES = ("containers", "heavy", "bulk", "wind", "shipyard", "steel", "ore", "logs", "dredge")
 
 
 def _belongs():

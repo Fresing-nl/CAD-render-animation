@@ -41,7 +41,7 @@ from . import workshop_sets as WSETS
 from . import workshop_site as S
 from . import yard_goods as Y
 
-RULES = 2
+RULES = 3
 KINDS = ("yard", "quay", "field")
 WORDS = {"yard": "Industrial yard", "quay": "Quay", "field": "Field with a road"}
 SIZES = ("S", "M", "L")
@@ -404,9 +404,11 @@ def _worn(r: G.Rng, p: dict, rows) -> None:
 
 def _use(p, r, fixed):
     kind = p["kind"]
-    menu = WK.USES[kind] if p["rules"] == 1 else U.choices(kind)
+    menu = WK.USES[kind] if p["rules"] == 1 else U.choices(kind, p["rules"])
     use = fixed.get("use_" + kind) or r.pick([u[0] for u in menu])
-    return use, U.RULES[kind, use] if p["rules"] == 2 else None
+    if p["rules"] >= 3:
+        p["access"] = U.access(kind, use, p["number"])
+    return use, U.RULES[kind, use] if p["rules"] >= 2 else None
 
 
 def _site(p: dict, room: "_Room", halls, F, loops, spot, gate, number: int, kind: str) -> WK.Site:
@@ -420,8 +422,11 @@ def _site(p: dict, room: "_Room", halls, F, loops, spot, gate, number: int, kind
     site.g.take(room.spot, 2.0)
     if gate:
         site.g.take(gate, 0.0, True)
+    if "access" in p:
+        from .area_gen_layout import approaches
+        loops = approaches(loops, p["access"])
     for q in loops:
-        site.drive(WK.rounded(q))
+        site.drive(WK.rounded(q, step=.48 if "access" in p else 1.))
     p["ways"] = [_pts(w) for w in site.ways]
     return site
 
@@ -482,7 +487,7 @@ def _more_masts(site: WK.Site, spots, height: float, p: dict, left: list) -> Non
 
 def _filled(p: dict, site: WK.Site, use: str, size: str, F, halls, room, base: str, stands, posts, fixed: dict, left: list, number: int) -> None:
     lost: list = []
-    rule = U.RULES[p["kind"], use] if p["rules"] == 2 else None
+    rule = U.RULES[p["kind"], use] if p["rules"] >= 2 else None
     args = (size, F, [h.box for h in halls], _doors_before(halls), room.spot, base, fixed.get("containers"), lost)
     if rule:
         from . import area_gen_layout
@@ -572,13 +577,13 @@ def _yard(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
     _more_masts(site, masts, rule.mast if rule else 10.0 if size == "S" else 12.0, p, left)
     _door_paint(site, halls, base)
     turn = 180.0 if side > 0 else 0.0
-    stands = [_stand(site, r3(lx0 + side * 13.5), near, turn, base), (r3(xb - side * 13.5), D, 0.0 if side > 0 else 180.0)]
+    stands = [(lx0, front - 15, 270)] if p.get("access") == "dock" else [_stand(site, r3(lx0 + side * 13.5), near, turn, base), (r3(xb - side * 13.5), D, 0.0 if side > 0 else 180.0)]
     if base != "gravel":
         w = main.main[3] / 2
         WK.crossing(site, r3(lx0 + side * (w + 3.4)), D, 7.0, True)
         for s in (-1.5, 1.5):
             site.strip("white", [(lx0 + side * (w + 3.4) + s, front - 0.6), (lx0 + side * (w + 3.4) + s, D + 3.7)], 0.1)
-        for x, y, t in ((lx0, south + 9.0, 90.0), ((lx0 + xb) / 2, -C, turn), ((lx0 * 0.4 + xb * 0.6), D, 180.0 - turn), (xb, 0.0, 270.0)):
+        for x, y, t in (() if p.get("access") not in (None, "ring") else ((lx0, south + 9.0, 90.0), ((lx0 + xb) / 2, -C, turn), ((lx0 * 0.4 + xb * 0.6), D, 180.0 - turn), (xb, 0.0, 270.0))):
             WK.arrow(site, x, y, t)
         for g in WK.letters(r.pick(("5", "10", "10", "15"))):
             site.poly("white", [(lx0 + 1.7 + 1.5 * u, south + 5.5 + 2.2 * v) for u, v in g])
@@ -727,14 +732,16 @@ def _quay(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
     turn = 0.0 if gs > 0 else 180.0
     stands = [_stand(site, r3(gx - gs * 13.5), far, turn, base), (r3(xo + gs * 13.5), -C, 180.0 - turn)]
     WK.crossing(site, r3(lx0 + side * (main.main[3] / 2 + 3.4)), r3((far + D) / 2), 10.0, True)
-    for x, y, t in ((gx, north - 9, 270.0), ((gx + xo) / 2, -C, 180.0 - turn), ((gx * 0.35 + xo * 0.65), D, turn), (xo, 0.0, 90.0)):
+    for x, y, t in (() if p.get("access") not in (None, "ring") else ((gx, north - 9, 270.0), ((gx + xo) / 2, -C, 180.0 - turn), ((gx * 0.35 + xo * 0.65), D, turn), (xo, 0.0, 90.0))):
         WK.arrow(site, x, y, t)
     top = r.pick((1.8, 2.2, 2.6, 3.0))
     long_ = q1 - q0 - 10.0
     ship = r.pick([k for k in ("cargo", "inland") if SHIPS[k][0] <= long_] or ["work"])
     if rule:
         preferred = {"ferry": "ferry", "passenger": "ferry", "fishing": "work", "bulk": "bulk", "tanker": "tanker",
-                     "containers": "feeder"}.get(use, "cargo")
+                     "containers": "feeder", "ore": "bulk", "grain": "bulk", "cement": "bulk", "bunker": "tanker",
+                     "barge": "inland", "cars": "ferry", "river": "ferry", "yacht": "work", "rescue": "work",
+                     "pots": "work", "ice": "work", "dredge": "work"}.get(use, "cargo")
         ship = preferred if SHIPS[preferred][0] <= long_ else "work"
     deep = top + max(r.pick((5.0, 6.0, 7.0)), SHIPS[ship][2] + 1.4)
     if fixed.get("ship", fixed.get("busy", 50) >= 15):
@@ -795,7 +802,7 @@ def _field(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, 
     lx0, xb, C, D = _bones(r, spot, side)
     near = r3(-C - WK.LANE)
     name = "Shed" if kind == "shed" else "Workshop"
-    service = rule and use == "solar"
+    service = p.get("access") == "dock" or rule and use == "solar" and p["rules"] == 2
     if service or r.chance(0.5):                         # at the end of the lane, or beside the loop with its door to it
         shed = _hall(kind, hs, number, (0, -1), name)
         shed.x, shed.y = r3(lx0 - shed.main[0]), r3(D + r.stepped(5, 8, 0.5) + shed.d / 2)
@@ -980,7 +987,9 @@ def make(kind: str = "yard", size: str = "M", number: int = 1, spot=None, fixed:
     if rules == 1 and "use_" + kind in keep and keep["use_" + kind] not in dict(WK.USES[kind]):
         raise AreaGenError("This use needs the newer layout rules.")
     wide = max(GROUND[size], 64.0 * math.ceil((max(spot) * 1.6 + 190.0) / 64.0))
-    if rules == 2:
+    if rules == 2 and keep.get("use_" + kind) and keep["use_" + kind] not in dict(U.choices(kind, 2)):
+        raise AreaGenError("This use needs the newer layout rules.")
+    if rules >= 2:
         wide += 64
     why = []
     for k in range(TRIES):

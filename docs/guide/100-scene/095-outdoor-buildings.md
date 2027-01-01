@@ -89,9 +89,10 @@ At the top of the **Outdoor** tab: **Generate a yard, quay or field…**. It mak
 exactly where it stands, on level ground.
 
 1. Click **Yard**, **Quay** or **Field**. Open **Hold what matters** and pick **Used for**. Leave it at **As it comes** to let the number decide.
-   - **Yard** offers steel and pipe, cable and reels, containers, timber, building material, scrap and recycling, a car and truck dealer, a transport depot, machine hire, a concrete plant, tank storage, offshore wind parts, boat repair and a council depot.
-   - **Quay** offers containers, bulk, heavy lift, wind turbine parts, fishing, ferry and ro-ro, tanker, shipyard, passenger and laid-up berths. A ferry quay has lanes for waiting cars. A fishing quay has pots and fish boxes. The wall has bollards, fenders and ladders.
-   - **Field** offers a building site, a lay-down area, a farm, a solar park, a wind park site, a quarry, a market garden, a festival ground and sports. A track leads in from the road.
+   - **Yard** has 40 trades. Try the log sorting yard, the brick merchant or the parcel depot. Each puts its own goods beside the loading route.
+   - **Quay** has 25 uses. Try a ferry for waiting lanes, a shellfish landing for pots and tubs, or a grain elevator for silos by the water.
+   - **Field** has 30 uses, including hay, sheep pens, campsites, allotments and a grid substation.
+   - Hold the use and press **Again** to try another approach. Some drives end at the loading door and need a vehicle to reverse. A loop lets it drive round. The markings show the intended use of the space. Check the actual turning room for your vehicle.
 2. Pick **Small**, **Medium** or **Large**. A big machine gets a bigger place by itself.
 3. **Quiet to busy**: how many vehicles and people are at work. At 0 % the goods stay, including cars on display or waiting in lanes.
 4. Press **Generate**. It takes 10 to 40 seconds, the first one in a project the longest. New kinds of vehicles are made once on your PC

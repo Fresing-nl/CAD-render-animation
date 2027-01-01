@@ -12,4 +12,4 @@ STOCK = "water_tank trough hose_coil barrow crate"
 WALL = "hose_coil ladder_leaning"
 EDGE = "weeds wood_pile ibc"
 TRAFFIC = "van"
-TAGS = ("horticulture", "greenhouse horticulture", "market garden", "nursery", "plant nursery", "tuinbouw")
+TAGS = ("horticulture", "greenhouse horticulture", "market garden", "tuinbouw")

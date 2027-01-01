@@ -5,6 +5,49 @@ from . import area_work as W
 from . import yard_goods as Y
 
 
+def approaches(loops, access):
+    """Cut spurs from the clear rectangle round the machine, before the sweep.
+    Blind aisles are backed out along the same path. A fork has two arms.
+    """
+    if len(loops) == 1:
+        return loops
+    gate, end, across, back, near, _ = loops[0]
+    if access == "dock":
+        return [[gate, end]]
+    if access == "elbow":
+        return [[gate, end, across]]
+    if access == "hook":
+        return [[gate, end, across, back]]
+    if access == "fork":
+        return [[gate, end], [gate, near, back]]
+    if access == "return":
+        return [[gate, end, across, back, near]]
+    return [loops[0]]
+
+
+def _walk(site, doors):
+    """Reserve a marked walking strip beside the inbound lane to the loading face."""
+    if site.loose or not doors:
+        return
+    x, y = site.ways[0][0]
+    dx, dy, _ = min(doors, key=lambda door: abs(door[0] - x))
+    step = 1 if dy > y else -1
+    # Stay on the inside of the gatehouse, stop short of the building.
+    side = -1 if x > 0 else 1
+    u = x + side * 4.65
+    start, stop = y + step * 17, dy - step * 1.7
+    if step * (stop - start) < 3:
+        return
+    path = [(u, start), (u, stop), (dx, stop)]
+    for a, b in zip(path, path[1:]):
+        if math.dist(a, b) < .1:
+            continue
+        site.g.take(W.quad((a[0]+b[0])/2, (a[1]+b[1])/2, abs(b[0]-a[0])+1.5, abs(b[1]-a[1])+1.5))
+        site.strip("pavers", [a, b], 1.5)
+        for s in (-.72, .72):
+            site.strip("yellow", [(i+s*(a[0]==b[0]), j+s*(a[1]==b[1])) for i, j in (a, b)], .075)
+
+
 def _pitch(z):
     # Small training pitch. The run-off belongs to the zone, not the truck lane.
     a, b = z.L / 2 - 3, z.B / 2 - 2
@@ -77,6 +120,16 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
             "charging": (8.1, 5.4), "offices": (17 + k * 3, 4), "display": (16.2, 5.5), "queue": (17.5, 26),
             "trucks": (14, 8), "machines": (16.8, 9.5), "pitch": (32 + 4 * k, 18 + 2 * k), "walk": (14, 5.8)}
     zones = list(rule.zones)
+    if "access" in site.p:
+        _walk(site, doors)
+        # Repeated loading groups follow the useful edge of larger sites.
+        if "stock" in zones and not site.loose:
+            zones += ["stock"] * (k + 1)
+        if "queue" in zones:
+            centre = (min(x for x, y in polygon) + max(x for x, y in polygon)) / 2
+            for side in (-1, 1):
+                site.strip("white", [(centre+side*2, front+.5), (centre+side*2, front+9)], .17)
+            W.arrow(site, centre, front+4, 270, 1.3)
     if asked and "boxes" in zones:
         zones = ["boxes"] * math.ceil(asked / 2) + [z for z in zones if z != "boxes"]
     if "queue" in zones:
@@ -147,7 +200,8 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
         W.along_walls(site, h, rule.wall, 4 + k * 2)
     W.along_edge(site, polygon, rule.edge, (5 + k * 3) * (3 if "waste" in zones else 1))
     if rule.surface == "grass":
-        site.strip("gravel", site.ways[0][::2], 3.2)
+        for way in site.ways if "access" in site.p else site.ways[:1]:
+            site.strip("gravel", way[::2], 3.2)
     if site.loose:
         # The track widens into a stoned entrance. Follow its actual bend.
         way = site.ways[0]

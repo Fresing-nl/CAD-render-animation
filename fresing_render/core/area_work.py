@@ -614,7 +614,7 @@ def ground(site: Site, base: str, spot, loops, polygon):
         for w in loops:
             site.strip(lane, w[::2] if len(w) % 2 else np.concatenate([w[::2], w[-1:]]), 7.4)
         lo, hi = np.min(polygon, 0), np.max(polygon, 0)
-        for k in range(int((hi[0] - lo[0]) * (hi[1] - lo[1]) / (700 if site.p.get("rules") == 2 else 260))):               # repairs, their joint of bitumen round them
+        for k in range(int((hi[0] - lo[0]) * (hi[1] - lo[1]) / (700 if site.p.get("rules", 1) >= 2 else 260))):               # repairs, their joint of bitumen round them
             L, B = r.pick((1.2, 2.0, 3.5, 6.0, 9.0)), r.pick((.7, 1.2, 2.4, 3.2))
             x, y, t = r.between(lo[0] + 2, hi[0] - 2), r.between(lo[1] + 2, hi[1] - 2), r.pick((0, 90))
             q = quad(x, y, L + .1, B + .1, t)

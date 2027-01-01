@@ -1,5 +1,8 @@
 # 1043h · Fences, hedges, yards, quays, fields and drives
 
+23:20 UTC · All 570 large plans passed the placement checks. The menus now offer 40 yards, 25 quays and 30 fields. Next come the street approaches.
+![Tank yard](../../1043_page/h/plot01.jpg)
+
 23:13 UTC · 171 checks passed for 31 fences and 17 hedge choices. The fixed panels and gate now share their cuts. Next come six work routes.
 ![January](../../1043_page/h/hedge-winter.jpg)
 
