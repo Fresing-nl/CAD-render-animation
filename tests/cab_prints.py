@@ -11,8 +11,10 @@ import sys
 
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "cab_prints_1017a.json")
 # numpy's way for processors with AVX-512 gives other last digits, and a thinned shape then loses other triangles (seen on GitHub: some machines have it, some not).
-# Prints are taken without it, on every machine.
-PLAIN = {"NPY_DISABLE_CPU_FEATURES": "X86_V4 AVX512_ICL AVX512_SPR"}
+# BLAS dispatches separately. Use the same single AVX2 kernel before Python starts, including when
+# recording. The older truck integration prints were taken with Nehalem and keep their own override.
+PLAIN = {"NPY_DISABLE_CPU_FEATURES": "X86_V4 AVX512_ICL AVX512_SPR",
+         "OPENBLAS_NUM_THREADS": "1", "OPENBLAS_CORETYPE": "Haswell"}
 LEVELS = ("close", "near", "light", "distant")
 
 
