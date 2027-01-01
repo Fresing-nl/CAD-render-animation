@@ -74,7 +74,7 @@ def d_flap(v):
     h = W / 2 - .015
     P = [(.0, .0), (R * .55, .14 * R), (R * 1.15, .02 * R), (R * 1.45, -.22 * R)]
     b.add(plate("MULCHER FLAP", "body", sheet(P, .014 * s + .004), SIDE, -h, h, 0), tube("FLAP HINGE", "castiron", [(0, -h, 0), (0, h, 0)], .020 * s + .004, v.pick(14, 8, 5)))
-    b.add(*(plate("FLAP EAR", "body", rounded([(.0, .0), (.02 * s, .15 * s), (.09 * s, .16 * s), (.18 * s, .03 * s)], .02 * s, 3), SIDE, e * .20 * W + k * .038 * s - .009 * s, e * .20 * W + k * .038 * s + .009 * s, 0) for e in BOTH for k in BOTH), *(tube("CYLINDER PIN", "castiron", [(.05 * s, e * .20 * W - .05 * s, .125 * s), (.05 * s, e * .20 * W + .05 * s, .125 * s)], .018 * s, v.pick(12, 8, 5)) for e in BOTH))
+    b.add(*(plate("FLAP EAR", "body", rounded([(.0, .0), (-.036 * s, .19 * s), (.045 * s, .20 * s), (.18 * s, .03 * s)], .02 * s, 3), SIDE, e * .20 * W + k * .038 * s - .009 * s, e * .20 * W + k * .038 * s + .009 * s, 0) for e in BOTH for k in BOTH), *(tube("CYLINDER PIN", "castiron", [(.0, e * .20 * W - .05 * s, .158 * s), (.0, e * .20 * W + .05 * s, .158 * s)], .018 * s, v.pick(12, 8, 5)) for e in BOTH))
     if v.near:
         b.add(tube("FLAP EDGE", "body", [(P[-1][0], -h, P[-1][1] + .01), (P[-1][0], h, P[-1][1] + .01)], .014 * s + .003, v.pick(12, 7, 4)))
     b.boxes.append(((R * 1.3, W, .1 * R), (R * .7, 0, 0)))
@@ -91,7 +91,7 @@ def r_mulcher(v, base, at):
     N = [turning("mulch_rotor", "Mulcher's rotor", base, plus(C, x), move="rotor_on"), Node("flap", "Mulcher's flap", base, H, "y", lambda p, _a: p["flap"])]
     Q = [plain(s, base, at), put("green", "mulchbox", (W, R, x, s), base, C), put("green", "mulchrotor", (W, R, s), "mulch_rotor", plus(C, x)), put("green", "flap", (W, R, s), "flap", H)]
     Q.append(put("green", "flapears", (W, s), base, plus(C, .055 * s, 0, .10 * s)))
-    rams = [Ram(f"flap_{n}", f"Flap's cylinder, {n}", (base, plus(C, .055 * s, q * .20 * W, .10 * s)), ("flap", plus(H, .05 * s, q * .20 * W, .125 * s)), .026 * s) for n, q in (("left", 1), ("right", -1))]
+    rams = [Ram(f"flap_{n}", f"Flap's cylinder, {n}", (base, plus(C, .055 * s, q * .20 * W, .10 * s)), ("flap", plus(H, .0, q * .20 * W, .158 * s)), .026 * s) for n, q in (("left", 1), ("right", -1))]
     return Rig([ROTOR, FLAP], N, Q, rams)
 
 

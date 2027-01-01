@@ -1,5 +1,7 @@
 # 1042e · Building site
 
+**01 Jan 23:34 UTC** · Checking the joined attachments found a 14 mm overlap at the mulcher hinge. Moved its cylinder pins with the ears. All four mulcher checks passed.
+
 **01 Jan 23:33 UTC** · The loader drives both axles through the joint. The checker found the fan blades buried in the motor and two problems with the seat. The corrected loader passed at rest. [Fan swung out](../../1042_page/e/first-fan.jpg)
 
 **01 Jan 23:30 UTC** · Both Full models now have a diesel, opening covers, a swing-out fan, a truck seat and doors on their own pins. Next are oil lines and clearance checks. 
