@@ -430,6 +430,10 @@ quadrants, run through a guide and lie still again in the slot behind it. The ap
 <a id="cable-lift"></a>
 #### Lift a cable over with a crane
 
+If the crane is part of the machine, click **its hook** at the crane pick. If only the joints are there,
+check the proposed joints and press Enter to add it to Lifting equipment without a load chart. The crane
+stays on its carrier. Esc after this stops the cable pick and keeps the crane.
+
 Before a machine drives off, its cables have to come over it. The step **Lift a cable over** shows that: a crane takes a cable from its
 rack, lifts it over the machine and lays it over its quadrant, then the next one, up to eight. From the picture the hook lets go, it is
 the machine's own cable and goes into the ground when the machine drives.

@@ -1,5 +1,7 @@
 # 1044b – Find joints and a built-in crane
 
+1 Jan 23:20 UTC · The hook, folding groups and wrong-rope tests passed. Added a packaged-app click check for the full run. Next, carry a part from where it stands.
+
 1 Jan 23:17 UTC · Both new print checks passed, including clearance through the turn. The window offers a fixed joint or extra material on this print.
 
 1 Jan 23:10 UTC · Both hooks in one STEP now select the right crane in Lift a cable over, also after saving and reopening. The carrier itself stays separate. The two-crane PC check passed.

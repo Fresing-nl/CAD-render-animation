@@ -2130,3 +2130,20 @@ def lifting_hook_room(ctx):
     _check(any(r.id == row.id and r.status == "red" for r in lifting_path.live_rows(scene, force=True)),
            "No overlap at the frame shown")
     return row.words
+
+
+@line("lifting.fold", "Rig a folding crane on its own machine", "next",
+      what="Pick the house, both booms, hook block and rope. Only the crane answers to its hook.", order=2634)
+def folding_crane(ctx):
+    import bpy
+    from ...blender import build, cable_lift
+    scene = ctx.fresh(os.path.join(DATA, "test_print_crane.step"))
+    parts = {o.get(build.PROP_NAME): o for o in scene.objects}
+    groups = ["HOUSE.ASM", "LOWER BOOM.ASM", "UPPER BOOM.ASM", "HOOK.ASM"]
+    result = bpy.ops.fresing.crane_fold(groups="|".join(parts[n].name for n in groups),
+                                        rope=parts["HOOK ROPE"].name, library=os.path.join(ctx.work, "fold"))
+    _check("FINISHED" in result, "The five picks did not make a crane")
+    c = cable_lift.crane_at(scene, parts["HOOK"])
+    _check(c.in_ship and len(c.rope_objects), "The hook lost its crane or its rope")
+    _check(not cable_lift.lifting_root(scene, parts["CRAWLER FRAME"]), "The frame answers as the crane")
+    return f"{c.name}, rope drawn, frame stays separate"

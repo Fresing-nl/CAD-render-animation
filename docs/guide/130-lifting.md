@@ -9,6 +9,16 @@ and the crane slews, luffs and telescopes so its hook hangs above the load – w
 from the crane's own chart. The section shows in the workspace **Lifting plans** (and in All functions and Full
 access), never in the Client view.
 
+**Crane on the machine itself.** If the hook slides on a boom that turns on a slewing base, choose
+**Crane from hook…** and click the hook. Check the names from the base to the hook. Enter saves a new item
+in your Lifting equipment folder and uses those joints on this model. Esc leaves them alone. A second hook
+can belong to another crane on the same machine. Check the limits before moving. This gives no load chart.
+
+**Rig a folding crane…** starts with a model without joints. Click a part in each assembly in order, first
+the slewing house, then the main boom, folding boom and hook block. Click the straight rope above it. Check
+the pins and press Enter. Each assembly must sit inside the one before. Backspace takes a click back.
+If a pin is unclear, use **Set up a crane…** to pick it yourself.
+
 **The words the app uses.** The app checks a plan only against the data entered in it: the line at the top of the
 section says so every time – *"Planning aid only. Fresing Render checks this plan against the data entered in it, not
 against the real equipment, ground or load. The plan must be checked and approved by a competent person (for example

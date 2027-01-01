@@ -144,7 +144,7 @@ def _owner(scene, ob):
     if placed is not None:
         return placed
     matches = [c for c in lifting.plan(scene).cranes if c.in_ship and c.root == root
-               and ob != root and ob in lifting.crane_objects(scene, c)]
+               and ob != root and not any(r.obj == ob for r in c.foot) and ob in lifting.crane_objects(scene, c)]
     return matches[0] if len(matches) == 1 else None
 
 

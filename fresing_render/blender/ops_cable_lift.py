@@ -69,11 +69,28 @@ class FRESING_OT_cable_lift(_Picker, bpy.types.Operator):
         return ("Click the cable on its rack", "Click the rack it lies on", "Click the crane's hook, or any part of the crane",
                 "Click the quadrant or wheel the cable is laid over")[min(n, 3)]
 
+    def _take_back(self):
+        if getattr(self, "_pending", None):
+            self._pending = None
+        else:
+            super()._take_back()
+
     def _click(self, context, ob, index, loc, normal):
+        self._pending = None
         n = len(self._clicks)
         try:
             if n == 2 and not self.next:
-                cable_lift.crane_at(context.scene, ob)
+                if not cable_lift.lifting_root(context.scene, ob):
+                    from . import quick_crane
+                    try:
+                        rows = quick_crane.chain(context.scene, ob)
+                    except ValueError as exc:
+                        self._status(context, str(exc), alert=True)
+                        return {"RUNNING_MODAL"}
+                    self._pending = (ob.name, index, loc, normal)
+                    names = ", ".join(f"{r}: {j}" for j, r in rows)
+                    self._status(context, names + ". Enter adds this crane to Lifting equipment without a chart. Esc cancels.")
+                    return {"RUNNING_MODAL"}
             elif n == 3:
                 cable_lift._check_cable(context.scene, None, ob, loc)
             elif build.model_root_of(ob) is not None and cable_lift.lifting_root(context.scene, ob):
@@ -93,6 +110,18 @@ class FRESING_OT_cable_lift(_Picker, bpy.types.Operator):
         return {"RUNNING_MODAL"}
 
     def _enter(self, context):
+        if len(self._clicks) == 2 and getattr(self, "_pending", None):
+            # Its own undo step: Esc at the quadrant cancels the cable, not the confirmed crane.
+            try:
+                if "FINISHED" not in bpy.ops.fresing.crane_from_hook("EXEC_DEFAULT", True, hook=self._pending[0]):
+                    return {"RUNNING_MODAL"}
+            except RuntimeError as exc:
+                self._status(context, str(exc), alert=True)
+                return {"RUNNING_MODAL"}
+            self._clicks.append(self._pending)
+            self._pending = None
+            self._status(context, "Crane added. " + self._next_prompt(context))
+            return {"RUNNING_MODAL"}
         self._status(context, "Not yet: " + self._next_prompt(context)[0].lower() + self._next_prompt(context)[1:])
         return {"RUNNING_MODAL"}
 
