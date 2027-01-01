@@ -24,7 +24,10 @@ def draw(context, box, col, scene, a, b):
 
 def after(scene, anim, blocks, warnings):
     from .. import rail_work_parts
-    rail_work_parts.transfers(scene, anim, blocks, warnings)
+    if blocks:
+        from .. import rail_work
+        rail_work.conflicts(scene, anim, warnings)
+        rail_work_parts.transfers(scene, anim, sorted(blocks, key=lambda b: b.start), warnings)
 
 
 def cleared(scene):

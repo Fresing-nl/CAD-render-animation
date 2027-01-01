@@ -56,10 +56,10 @@ def test_block_kinds_and_the_plus_menu_come_from_the_registry():
 def test_the_flags_say_what_the_old_lists_said():
     steps = _registry()
     assert set(steps.ids(motion=True)) == {"JOINT", "MOTOR", "CYLINDER", "MECHANISM", "GCODE", "POSE", "SEQUENCE",
-                                           "CAD", "XVIEW", "DRIVE", "BED", "CABLE_LIFT", "TRAIN"}
+                                           "CAD", "XVIEW", "DRIVE", "BED", "CABLE_LIFT", "TRAIN", "RAIL_WORK"}
     assert set(steps.ids(picks_joint=True)) == {"JOINT", "MOTOR"}
     assert set(steps.ids(instant_always=True)) == {"SHOW", "HIDE", "SCREEN"}
-    assert {k.id for k in steps.all() if k.length != steps.LASTS} == {"GCODE", "SEQUENCE", "DRIVE", "CABLE_LIFT", "TRAIN"}
+    assert {k.id for k in steps.all() if k.length != steps.LASTS} == {"GCODE", "SEQUENCE", "DRIVE", "CABLE_LIFT", "TRAIN", "RAIL_WORK"}
     assert {k.id: k.new_duration for k in steps.all() if k.new_duration != 2.0} == {
         "SHOW": 0.0, "HIDE": 0.0, "SCREEN": 0.0, "FADE_OUT": 1.0, "FADE_IN": 1.0, "CAMERA_MOVE": 6.0, "BED": 12.0}
     assert all(k.label_of and k.draw and (k.bake or k.after) for k in steps.all())    # SCREEN keys once, in after (0579d)
@@ -229,7 +229,7 @@ def test_the_dump_equals_the_one_made_on_main_before_the_move(tmp_path):
     # the dump holds the kinds of 0585g; a kind added later (SCREEN 0579d, DRIVE 0846c, CAMERA_MOVE 0854b, GROUND 0869b, BED 0889c,
     # CABLE_LIFT 0870d, TRAIN 0905e2) is in the new dump only, and its fields
     # (appended to FRAnimBlock) are compared only where the old dump has them
-    later = {"SCREEN", "DRIVE", "CAMERA_MOVE", "GROUND", "BED", "CABLE_LIFT", "TRAIN"}    # (the crane set has a film of CAMERA_MOVE steps)
+    later = {"SCREEN", "DRIVE", "CAMERA_MOVE", "GROUND", "BED", "CABLE_LIFT", "TRAIN", "RAIL_WORK"}    # (the crane set has a film of CAMERA_MOVE steps)
     assert set(got["kinds_seen"]) - later == set(D.KINDS) == {k.id for k in _registry().all()} - later
     assert got["errors"] == {} and sorted(got["sets"]) == sorted(want["sets"])
     for set_id, anims in want["sets"].items():

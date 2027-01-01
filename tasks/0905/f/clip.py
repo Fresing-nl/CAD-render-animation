@@ -15,7 +15,7 @@ from fresing_render.blender import animation as A, joints, rail_drive as T, rail
 from fresing_render.core import rail_make as M, rail_net as N, workshop_crane as CC
 from fresing_render.core.vehicles import consist as C, modular, train_frame, bake
 
-FPS = 20
+FPS = 16
 out = Path(sys.argv[1])
 out.mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -60,12 +60,15 @@ net = N.Net("NL", (N.Track("t1", ((-300, 0), (300, 0)), use="side"),))
 net, tracks, _ = M.yard(net, "t1", 190, 2, 170)
 w = rails.put(s, net)
 siding = tracks[-1]
-engine = T.put(s, C.new({**C.vehicle("shunter_new"), "dirt": .28})["cars"], N.Place(siding, 99, -1))
+engine = T.put(s, C.new({**C.vehicle("shunter_new"), "dirt": .40, "paint": {"scheme":"cab","c1":"RAL 5009","c2":"RAL 1028"}})["cars"], N.Place(siding, 99, -1))
 loco = T.cars(s, engine)[0]
-flat = {**C.vehicle("container_60"), "loads": []}
+flat = {**C.vehicle("container_60"), "loads": [], "paint": {"scheme":"one","c1":"RAL 6005"}}
 row = T.put(s, C.new(flat, "container_60")["cars"], N.Place(siding, 118, -1))
 first, last = T.cars(s, row)
-passengers = T.put(s, C.new(("unit", "regional"))["cars"], N.Place("t1", 445, 1))
+unit = C.new(("unit", "regional"))["cars"]
+for car in unit:
+    car["v"]["paint"] = {"scheme":"swoosh","c1":"RAL 9010","c2":"RAL 5010","c3":"RAL 1021"}
+passengers = T.put(s, unit, N.Place("t1", 445, 1))
 coach = T.cars(s, passengers)[0]
 for item in T.items(s):
     for root in T.cars(s, item):
@@ -81,7 +84,7 @@ cargo = obj("Oxide red · 20 ft", V._mesh("Box", data, names, []))
 cargo.location = (x, y, 1.155)
 cargo.rotation_euler.z = math.pi
 yellow, dark = (.96, .44, .016), (.043, .048, .052)
-slab("Trackside", (0, 0, -.54), (1300, 650, .22), (.16, .17, .135), edge=0)
+slab("Trackside", (0, 0, -.54), (1300, 650, .22), (.088, .091, .065), edge=0)
 slab("Apron", (x, y+7, -.34), (82, 9.6, .22), (.32, .32, .305))
 for i in range(-10, 11):
     slab("Expansion joint", (x+4*i, y+7, -.225), (.017, 9.6, .01), dark, edge=0)
@@ -151,12 +154,20 @@ bg.inputs[1].default_value = .88
 nt.links.new(bg.outputs[0], world.inputs[0])
 r = s.render
 r.engine = "CYCLES"
-s.cycles.samples, s.cycles.use_denoising, s.cycles.max_bounces = int(os.getenv("SAMPLES", 3)), True, 3
-r.resolution_x = int(os.getenv("WIDTH", 832))
+s.cycles.samples, s.cycles.use_denoising, s.cycles.max_bounces = int(os.getenv("SAMPLES", 2)), True, 3
+r.resolution_x = int(os.getenv("WIDTH", 640))
 r.resolution_y, r.resolution_percentage, r.use_persistent_data = r.resolution_x*9//16, 100, True
 r.image_settings.file_format, r.image_settings.quality = "JPEG", 94
-s.view_settings.view_transform, s.view_settings.look, s.view_settings.exposure = "AgX", "AgX - Medium High Contrast", .45
+s.view_settings.view_transform, s.view_settings.look, s.view_settings.exposure = "AgX", "AgX - Medium High Contrast", .02
 station = coach.matrix_world.translation.x - 8.645
+for ob in s.objects:
+    if ob.name.startswith(("Platform", "Tactile paving", "Edge stone", "Rib", "Keep clear")) and not ob.parent:
+        ob.location += Vector((0, -.075, -.088))
+lamp = obj("Vestibule", bpy.data.lights.new("Vestibule", "AREA"))
+lamp.data.energy, lamp.data.size, lamp.location = 105, .62, (station, -.54, 2.67)
+for i in range(19):
+    slab("Roller door", (-150+18*i, 55.8+i%3*3, 1.15), (3.85, .19, 3.1), (.085,.102,.127))
+    slab("Canopy", (-150+18*i, 55.5+i%3*3, 2.79), (4.1, 1.12, .14), (.19,.24,.25))
 for i in map(int, sys.argv[2:]) if sys.argv[2:] else range(25*FPS):
     path = out / f"{i:04d}.jpg"
     if path.exists():
@@ -167,20 +178,21 @@ for i in map(int, sys.argv[2:]) if sys.argv[2:] else range(25*FPS):
                   [2, c-3.1, c, c+10, c+19, c+34, c+38, door, door+5.3])
     f = 1+fps*u
     s.frame_set(int(f), subframe=f-int(f))
+    bpy.context.view_layer.update()
     focus = Vector((x, y, 0))
     if t < 3.5:
-        here, aim, lens = focus+Vector((-29+t, -21, 6)), focus+Vector((-9, 0, 2.1)), 40
+        here, aim, lens = focus+Vector((-24+t, -32, 7)), focus+Vector((-11, 0, 2.6)), 32
     elif t < 7:
-        here, aim, lens = focus+Vector((-10.09, -2.4, 1.04)), focus+Vector((-9.87, 0, .91)), 47
+        here, aim, lens = focus+Vector((-9.96, -1.78, .31)), focus+Vector((-9.87, 0, .811)), 42
     elif t < 14:
         here, aim, lens = focus+Vector((9-(t-7)*.34, -17, 6.4)), focus+Vector((0, 1.6, 3.8)), 39
     elif t < 17:
-        here, aim, lens = focus+Vector((-31, -33, 12)), first.matrix_world.translation+Vector((0, 0, 2)), 37
+        here, aim, lens = focus+Vector((-25, -39, 12)), first.matrix_world.translation+Vector((0, 0, 2)), 37
     elif t < 20:
-        here, aim, lens = Vector((-124, -22, 8)), loco.matrix_world.translation+Vector((9, 0, 1.6)), 34
+        here, aim, lens = Vector((-93, -14, 3.6)), loco.matrix_world.translation+Vector((8, 0, 1.65)), 43
     else:
         focus = Vector((station, 0, 0))
-        here, aim, lens = focus+Vector((2.3-.24*(t-20), -6.6, 2.1)), focus+Vector((0, -1.35, 1.70)), 49
+        here, aim, lens = focus+Vector((2.7-.24*(t-20), -6.9, 2.96)), focus+Vector((0, -1.35, 1.65)), 40
     cam.location, cam.rotation_euler, cam.data.lens = here, (aim-here).to_track_quat("-Z", "Y").to_euler(), lens
     r.filepath = str(path)
     before = time.monotonic()

@@ -67,6 +67,7 @@ STEP_PROPS = _settings(True)
 SCENE_PROPS = _settings(False)
 _PLANS = {}
 _TRIPS = []
+_EVENTS = {}
 
 
 def label(b):
@@ -231,6 +232,8 @@ def _drive(k, b, f0, change):
     _TRIPS.append((ride, lambda seconds: f0 + seconds * fps))
     k.last_key = max(k.last_key, int(at[-1]))
     light(tops, ride, f0, fps)
+    from . import rail_work_parts
+    rail_work_parts.pantographs(k, ride, tops, f0, fps)
     return int(at[-1])
 
 
@@ -264,6 +267,7 @@ def bake(k, b, f0, f1):
     change = _PLANS.pop(b.as_pointer(), None)
     if not change:
         return
+    _EVENTS[b.as_pointer()] = change
     start = _drive(k, b, f0, change) if change.ride else f0
     if change.joint:
         for g in change.after:
@@ -275,6 +279,7 @@ def bake(k, b, f0, f1):
 def clear(scene):
     from . import rail_work_parts
     _TRIPS.clear()
+    _EVENTS.clear()
     _PLANS.clear()
     rail_work_parts.clear(scene)
     for ob in scene.objects:
@@ -282,3 +287,236 @@ def clear(scene):
             for prop, value in ob["rw_lights"].items():
                 ob[prop] = value
             del ob["rw_lights"]
+
+
+def draw(col, scene, settings):
+    step = settings != scene.fresing
+    job = settings.rw_job
+    col.prop(settings, "rw_job")
+    for field in ("rw_car", "rw_other", "rw_cargo", "rw_tool"):
+        if field == "rw_other" and job != "COUPLE":
+            continue
+        if field in {"rw_cargo", "rw_tool"} and job not in {"LOAD", "UNLOAD"}:
+            continue
+        if step:
+            col.prop_search(settings, field, scene, "objects")
+        else:
+            col.prop(settings, field)
+    if job == "MOVE":
+        for field in ("rw_track", "rw_metre", "rw_avoid"):
+            col.prop(settings, field)
+    else:
+        col.prop(settings, "rw_time")
+    if job in {"MOVE", "COUPLE"}:
+        col.prop(settings, "rw_speed")
+    if job in {"OPEN", "CLOSE"}:
+        col.prop(settings, "rw_side")
+    if job in {"LOAD", "UNLOAD"}:
+        col.prop(settings, "rw_share")
+
+
+def panel(body, context):
+    from .ui import gap, hint, split_props
+    gap(body)
+    body.operator("fresing.train_shunt", icon="TRACKING")
+    s = context.scene.fresing
+    draw(split_props(body), context.scene, s)
+    if s.rw_job in {"LOAD", "UNLOAD"}:
+        hint(body, context, "Set the loose load on the wagon at the start. Bring the hook or fork to that spot at hand-over.")
+    elif s.rw_job == "SPLIT":
+        hint(body, context, "Choose the first vehicle to leave behind.")
+    elif not s.rw_car:
+        hint(body, context, "Leave Vehicle empty to use the front of the selected train.")
+    body.operator("fresing.train_work", icon="ADD")
+
+
+def _root(scene, ob):
+    item = T.of_object(scene, ob)
+    if item and not item.own:
+        while ob:
+            if ob in T.cars(scene, item):
+                return ob
+            ob = ob.parent
+    raise ValueError("Choose a vehicle from Trains on tracks")
+
+
+from . import ops_rail_drive as ops
+
+
+class FRESING_OT_train_work(ops._Button, bpy.types.Operator):
+    """Put this job after the last step. Change its place or settings in 6 Animation and press Build & play"""
+    bl_idname = "fresing.train_work"
+    bl_label = "Add train job"
+
+    def do(self, scene, item):
+        s = scene.fresing
+        car = _root(scene, s.rw_car or (item.cars[0].thing if item.cars else None))
+        other = _root(scene, s.rw_other) if s.rw_job == "COUPLE" else None
+        extra = {}
+        if s.rw_job in {"LOAD", "UNLOAD"}:
+            if len({s.rw_tool, s.rw_cargo, car} - {None}) != 3:
+                raise ValueError("Choose the load and its hook, fork or spreader")
+            extra.update(tool=s.rw_tool, cargo=s.rw_cargo, share=s.rw_share)
+        a, b = add(scene, s.rw_job, car, other, s.rw_track, s.rw_metre, time=s.rw_time,
+                   side=s.rw_side, speed=s.rw_speed, avoid=s.rw_avoid, **extra)
+        return f"{label(b)} in '{a.name}' ({b.duration:.1f} s)"
+
+
+def shunt(scene, car, track, metre):
+    from . import animation
+    a = animation.active(scene)
+    y = _run(scene, a) if a else _yard(scene)
+    here = y.of(key(car))
+    active = T.active(scene)
+    engines = [uid for group in [here, *y.groups] for uid, v in zip(group.ids, group.train.row.cars)
+               if v.sp["kind"] == "rail_loco"]
+    if not engines:
+        raise ValueError("Put a locomotive on the track first")
+    engine = next((uid for uid in engines if uid in here.ids or T.of_object(scene, find(scene, uid)) == active), engines[0])
+    jobs = y.shunt(engine, key(car), track, metre)
+    n, index = (len(a.blocks), a.blocks_index) if a else (0, 0)
+    try:
+        for action, uid, options in jobs:
+            if "other" in options:
+                options["other"] = find(scene, options["other"])
+            add(scene, action, find(scene, uid), **options)
+    except Exception:
+        if a:
+            while len(a.blocks) > n:
+                a.blocks.remove(n)
+            a.blocks_index = index
+            animation.resolve_times(a)
+        elif animation.active(scene):
+            scene.fresing.animations.remove(len(scene.fresing.animations)-1)
+        raise
+    return len(jobs)
+
+
+class _ShuntTool(ops._Tool):
+    wagon = ""
+
+    def words(self):
+        return ["Click the siding where the wagon should stop" if self.wagon else "Click the wagon to leave behind"]
+
+
+class FRESING_OT_train_shunt(ops._Click, bpy.types.Operator):
+    """Click a wagon and where to leave it. The locomotive, stops and turnouts are worked out together. Esc cancels both clicks"""
+    bl_idname = "fresing.train_shunt"
+    bl_label = "Shunt a wagon…"
+    WORDS = "Click the wagon, then the siding · Backspace to pick again · Esc to cancel"
+
+    def _tool(self, context, area, region):
+        return _ShuntTool(context, area, region)
+
+    def _key(self, context, t):
+        if t == "BACK_SPACE":
+            self.tool.wagon, self.tool.last = "", None
+            self._said(context, self.WORDS)
+        return {"RUNNING_MODAL"}
+
+    def _click(self, context, m):
+        from .ops_panels import undo_step
+        tl, scene = self.tool, context.scene
+        if not tl.wagon:
+            o, d = ops.TV.ray(tl.region, ops.V.rv3d_of(tl.area), m)
+            ok, _, _, _, ob, _ = ops.hover.ray(scene, context.evaluated_depsgraph_get(), tuple(o), tuple(d))
+            tl.wagon = key(_root(scene, getattr(ob, "original", ob) if ok else None))
+            self._said(context, tl.words()[0])
+            return {"RUNNING_MODAL"}
+        if not tl.on:
+            raise ValueError("Click a track for the wagon")
+        count = shunt(scene, find(scene, tl.wagon), *tl.on[:2])
+        ops.show(context)
+        undo_step("Shunt a wagon")
+        self.report({"INFO"}, f"Added {count} steps in 6 Animation. Press Build & play")
+        return self._end(context, {"FINISHED"})
+
+
+CLASSES = (FRESING_OT_train_work, FRESING_OT_train_shunt)
+
+
+def meeting(w, first, second, ride, start, t):
+    p = ride.place(t - start)
+    return (f"'{first}' and '{second}' are in each other's way at {t:.1f} s. "
+            f"The front of '{first}' is on {w.name(p.track)} at {p.m:.1f} m. Let one wait or choose another track")
+
+
+def conflicts(scene, anim, warnings):
+    """Cut each train's time into rides and stands. A parked half stops occupying its old track when it moves."""
+    events = _EVENTS.copy()
+    _EVENTS.clear()
+    if not events:
+        return
+    w = T.worked(scene)
+    legs, standing = [], {}
+
+    def record(ids, ride, a, end, parked=False):
+        if end > a + .001:
+            name = T.of_object(scene, find(scene, ids[0])).name
+            legs.append((ids, name, ride, a, end, parked))
+
+    for item in T.items(scene):
+        if T.problem(scene, item):
+            continue
+        ids = tuple(key(ob) for ob in T.cars(scene, item))
+        standing[ids] = (T.ride_of(scene, item), 0.)
+    for b in sorted((b for b in anim.blocks if b.enabled and b.kind in {"TRAIN", "RAIL_WORK"}), key=lambda x: x.start):
+        if b.kind == "TRAIN":
+            item = T.get(scene, b.train)
+            if not item or T.problem(scene, item):
+                continue
+            ids = tuple(key(ob) for ob in T.cars(scene, item))
+            ride = T.ride_of(scene, item)
+            following = {ids: ride}
+        else:
+            c = events.get(b.as_pointer())
+            if not c or not (c.ride or c.joint):
+                continue
+            ids, ride = c.before.ids, c.ride
+            following = {g.ids: g.stand(w) for g in c.after}
+        end = b.start + (ride.seconds if ride else 0.)
+        affected = {uid for group in following for uid in group}
+        for old in list(standing):
+            if affected.intersection(old):
+                prev, at = standing.pop(old)
+                if at > b.start + .05:
+                    warnings.append(f"Two steps move the same vehicle at {b.start:.1f} s. Let the first finish")
+                stop = end if old != ids else b.start
+                record(old, prev, at, stop, True)
+        if ride:
+            record(ids, ride, b.start, end)
+        standing.update({keys: (r, end) for keys, r in following.items()})
+    for ids, (ride, start) in standing.items():
+        record(ids, ride, start, math.inf, True)
+
+    cache = {}
+    def sample(i):
+        if i not in cache:
+            _, _, ride, at, _, parked = legs[i]
+            rows = T._room(w, ride, at, stands=parked and not at, every=.2)
+            cache[i] = rows[-1:] if parked else rows
+        return cache[i]
+
+    told = set()
+    for i, (ids, name, ride, start, end, parked) in enumerate(legs):
+        if parked:
+            continue
+        for j, (other, title, _, t0, t1, still) in enumerate(legs):
+            pair = frozenset((ids, other))
+            lo, hi = max(start, t0), min(end, t1)
+            if lo >= hi or pair in told or (not still and j <= i) or set(ids).intersection(other):
+                continue
+            rows = sample(j)
+            ix = 0
+            for a, b, points in sample(i):
+                t = max(a, lo, start)
+                if t >= min(b, hi):
+                    continue
+                while ix+1 < len(rows) and rows[ix][1] <= t:
+                    ix += 1
+                if T._near(points, rows[ix][2]):
+                    if name == title:
+                        title = find(scene, other[0]).name
+                    warnings.append(meeting(w, name, title, ride, start, t))
+                    told.add(pair)
+                    break

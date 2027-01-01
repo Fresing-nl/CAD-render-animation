@@ -949,6 +949,8 @@ def bake(k, b, f0: int, _f1: int) -> None:
             k.driven[ob.name].append((f0, last, label, p[-1], A[-1, :2, 0] * ride.train.vehicles[v].way))
     from . import rail_work
     rail_work.light(tops, ride, f0, fps)
+    from . import rail_work_parts
+    rail_work_parts.pantographs(k, ride, tops, f0, fps)
     item.home = True
     k.last_key = max(k.last_key, last)
     vehicle_blur.note(k, b, f0, last)
@@ -1066,6 +1068,8 @@ WIDE = 2.7                           # m between the middles of two tracks: near
 def _meet(k, item, ride, t0: float, label: str) -> None:
     """Two trains do not see each other: said when both are in one place at one time, on one track, at a turnout or on a crossing. Those without a
     step stand where they are."""
+    if any(b.enabled and b.kind == "RAIL_WORK" for b in k.anim.blocks):
+        return  # The yard check includes the times a train splits and comes together.
     seen = k.__dict__.setdefault("rail_rides", {})
     w = worked(k.scene)
     if not seen:
@@ -1084,6 +1088,8 @@ def _meet(k, item, ride, t0: float, label: str) -> None:
         t = next((max(a[0], b[0], 0.0) for a in mine for b in (rows[i] for i in np.nonzero((lo < a[1]) & (a[0] < hi))[0]) if _near(a[2], b[2])), None)
         if t is not None:
             k.warnings.append(f"'{item.name}' and '{other}' are in each other's way at {t:.0f} s: they do not see each other. Let one wait, or send it another way")
+            from . import rail_work
+            k.warnings[-1] = rail_work.meeting(w, item.name, other, ride, t0, t)
     seen[item.name] = [*seen.get(item.name, ()), *mine]
 
 

@@ -135,6 +135,9 @@ def _doors(part, lay, side, a, b):
             continue
         if name.startswith("DOOR STEP"):
             step[sl, 1] += side * .23
+            if name == "DOOR STEP EDGE":
+                step[sl, 2] += .005
+                step[sl, 1] -= side * np.maximum(.0, abs(y) - step[sl, 1]*side + .23) * 2
         elif name.startswith(("CAR DOOR", "DOOR ")) and name not in {"DOOR SEAL", "DOOR RAIL"}:
             x0, width, _ = min(lay.doors(), key=lambda d: abs(d[0] - x - lay.body_x))
             single = width < 1.1
@@ -154,7 +157,7 @@ def _align(points, a, b, c, d):
     return c + np.outer((points - a) @ u / (u @ u), v) + np.outer((points - a) @ n, m)
 
 
-def _screw(part, bow, reach, a, b):
+def _screw(part, bow, reach, a, b, ride, fps):
     """Hung screw -> draw hook. One unused screw stays in its rack. Hoses meet below the link."""
     v = part.piece.v
     eye = np.array([.15 - v.reach, v.end_z - .04])
@@ -165,16 +168,30 @@ def _screw(part, bow, reach, a, b):
     elastic, hose = part.base.copy(), part.base.copy()
     for name, sl, (x, y, z) in part.rows:
         if name in ("BUFFER HEAD", "BUFFER PLUNGER", "BUFFER GREASE"):
-            elastic[sl, 0] -= .035
-        if name in ("BRAKE HOSE", "HOSE CLAMP", "HOSE COUPLING") and y * (1 if bow else -1) > 0:
+            elastic[sl, 0] += .035
+        if name in ("BRAKE HOSE", "HOSE CLAMP", "HOSE COUPLING"):
             pts = hose[sl]
-            fraction = np.clip((abs(pts[:, 1]) - .315) / .185, 0, 1)
-            if name != "BRAKE HOSE":
-                fraction[:] = float(abs(y) > .4)
-            # Stretch the bottom of the U out from the tap. Both metal ends sit at the centre plane.
-            pts[:, 0] += fraction * (v.reach - .112)
-            pts[:, 1] -= fraction * np.sign(y) * .185
-    part.animate("Plungers", elastic, [(a, 0), (a + d*.10, 1), (a + d*.27, 0)])
+            side = np.sign(y)
+            tap = np.array([.162 - v.reach, side*.315, v.end_z - .203])
+            end = np.array([-.098, side*.315, .497])
+            if name == "BRAKE HOSE":
+                from ..core.vehicles.kit import tube
+                path = [tap, tap+[.05, 0, -.055], tap+[.084, 0, -.18], tap+[.12, 0, -.29],
+                        end+[-.118, 0, .04], end+[-.06, 0, .01], end]
+                # Map the surviving vertices of the thinned library mesh back to the original rings.
+                hung = tap + np.array([(0,0,0), (.055,0,-.055), (.080,side*.010,-.185),
+                                       (.055,side*.045,-.320), (.010,side*.105,-.385),
+                                       (-.030,side*.165,-.335), (-.050,side*.185,-.235)])
+                before, after = [tube(name, "hose", line, .0225, 7, spline=3).V for line in (hung, path)]
+                near = np.argmin(((pts[:,None] - before)**2).sum(2), axis=1)
+                pts += after[near] - before[near]
+            elif abs(y) > .4:
+                old = tap + [-.05, side*.185, -.235]
+                pts[:] = end + (pts - old)[:, [2, 1, 0]] * [1, 1, -1]
+    if ride and ride.seconds > .1:
+        offsets = np.arange(min(round(fps), round(ride.seconds*fps)), -1, -1)
+        s = ride.motion(ride.seconds - offsets/fps)[0]
+        part.animate("Plungers", elastic, zip(a-offsets, np.minimum(1, abs(s-s[-1])/.07)))
     part.animate("Brake pipe", hose, [(a, 0), (a + d*.60, 0), (a + d*.92, 1), (b, 1)])
     if not bow:
         return
@@ -211,7 +228,9 @@ def apply(k, b, change, start, end):
         for root, lay, face, other, bow in ((u, left, ea, right.reach[eb], True), (v, right, eb, left.reach[ea], False)):
             p = next((p for p in lay.pieces() if p.kind == "end" and (p.at[0] > 0) == (face == "front")), None)
             if p and "screw" in p.module.joins:
-                _screw(_part(k, find(k.scene, root), p), bow, other, a, c)
+                _screw(_part(k, find(k.scene, root), p), bow, other, a, c, change.ride, k.scene.render.fps / k.scene.render.fps_base)
+    if b.rw_job in {"UP", "DOWN"}:
+        pantographs(k, g.stand(T.worked(k.scene)), [find(k.scene, uid) for uid in g.ids], start, 1, b.rw_job, end)
     if b.rw_job in ("OPEN", "CLOSE"):
         worked = False
         for uid, car in zip(g.ids, g.train.row.cars):
@@ -301,3 +320,151 @@ def transfers(scene, anim, blocks, warnings):
                             pt.interpolation = "CONSTANT"
     finally:
         scene.frame_set(keep)
+
+
+def _arms(piece, height, side=1):
+    """Foot, elbow and head pin (x, z) for a contact height above the mounting plane, or folded."""
+    from ..core.vehicles.trains import roof_city as city, roof_loco as loco
+    v = piece.v
+    if v.arms != "four":
+        values = {**v._got, "up": "yes" if height else "no", "reach_up": height - .012}
+        return loco.joints(modular.Values(piece.module, values))
+    # Same scissor linkage as roof_city. Solve the triangle about one fixed shaft.
+    foot = np.array([city.MID + side*city.FOOT, .275])
+    tip = np.array([city.MID + side*city.APEX, max(.405, height - .077)])
+    u = tip - foot
+    d = np.linalg.norm(u)
+    unit = u / d
+    along = np.clip((city.LOW**2 + d*d - city.UP**2)/(2*d), -city.LOW, city.LOW)
+    knee = foot + unit*along + side*np.array([unit[1], -unit[0]])*math.sqrt(max(0., city.LOW**2-along**2))
+    return foot, knee, tip
+
+
+def _raised(part, h):
+    from ..core.vehicles.trains import roof_city
+    p = part.piece
+    rest = p.v.reach_up + .012 if p.v.up == "yes" else 0
+    verts = part.base.copy()
+    for side in (-1, 1) if p.v.arms == "four" else (1,):
+        a, b, c = _arms(p, rest, side)
+        f, g, j = _arms(p, h, side)
+        for name, sl, (x, y, z) in part.rows:
+            points = verts[sl, ::2]
+            if name.startswith(("CONTACT ", "PANTO HORN", "HEAD ")) and name != "HEAD GUIDE ROD":
+                if side == 1:
+                    points += j - c
+                continue
+            if p.v.arms == "four" and (x-roof_city.MID)*side < 0:
+                continue
+            if name == "LOWER ARM":
+                points[:] = _align(points, a, b, f, g)
+            elif name in {"UPPER ARM", "HEAD GUIDE ROD", "ARM CLAMP", "CROSS ROD", "ARM GUSSET"}:
+                points[:] = _align(points, b, c, g, j)
+            elif name in {"PANTO KNEE", "KNEE LUG", "KNEE ROD"}:
+                points += g-b
+            elif name in {"COUPLING ROD", "ROD PIN"}:
+                root = a + [.30, -.03]
+                if name == "COUPLING ROD":
+                    points[:] = _align(points, root, b, root, g)
+                elif np.linalg.norm([x,z]-b) < .15:
+                    points += g-b
+    return verts
+
+
+def _wire(ride, frames, i, piece, overhead):
+    """Sample below the head, not at the locomotive's nose. Account for the body leaning on its springs."""
+    p, axes = frames.body(i)
+    car = ride.train.row.cars[i]
+    head = _arms(piece, 1.5)[2][0]
+    x = piece.at[0] + piece.turn[0]*head
+    base = p + axes @ np.array((x, piece.at[1], piece.at[2]))
+    heights = np.full(len(p), np.nan)
+    for q, ix in ride._parts(frames.t):
+        along = frames.s[ix] - car.behind(x)
+        q.line.reach(float(along.min()), float(along.max()))
+        legs = np.clip(np.searchsorted(q.line.starts, along)-1, 0, len(q.line.legs)-1)
+        for leg in np.unique(legs):
+            track, a, b, d = q.line.legs[leg]
+            m = a + d*(along[legs == leg] - q.line.starts[leg])
+            ii = ix[legs == leg]
+            offset, height = overhead.at(track, m)
+            where = overhead.w.tracks[track].at(m)
+            wire = where.mid + where.up*height[:,None] + where.left*offset[:,None]
+            local = np.einsum("nji,nj->ni", axes[ii], wire-base[ii])
+            ok = abs(local[:,1]) < float(piece.v.head_wide)/2
+            heights[ii[ok]] = local[ok,2]
+    return heights
+
+
+def _contact(part, at, heights):
+    """Two neighbouring linkage poses give the exact height between them. The keys play without drivers."""
+    from . import lamps
+    from ..core.rail_keys import curve
+    top = 2.155 if part.piece.v.arms == "four" else 3.
+    grid = np.r_[0., np.linspace(.73, top, 24)]
+    actual = grid.copy()
+    actual[0] = _arms(part.piece, 0.)[2][1]+.077
+    u = np.interp(heights, actual, np.arange(len(grid)))
+    for i, h in enumerate(grid):
+        name = f"Contact {i}"
+        weights = np.maximum(0., 1-abs(u-i))
+        if not weights.any() and name not in part.ob.data.shape_keys.key_blocks:
+            continue
+        take = curve(weights, .0005)
+        part.animate(name, _raised(part, h), zip(at[take], weights[take]))
+    for fc in lamps._curves(part.ob.data.shape_keys):
+        for point in fc.keyframe_points:
+            point.interpolation = "LINEAR"
+
+
+def pantographs(k, ride, tops, f0, fps, job="", end=None):
+    from . import rail_beside
+    if not ride.train.row:
+        return
+    overhead = rail_beside.overhead(k.scene)
+    states = k.__dict__.setdefault("yard_contact", {})
+    if not job and not overhead and not states:
+        return
+    matched, frames = False, None
+    for i, (root, car) in enumerate(zip(tops, ride.train.row.cars)):
+        bows = [p for p in car.lay.pieces() if p.module.id == "pantograph"]
+        for n, p in enumerate(bows):
+            matched = True
+            name = root.name, p.at
+            before = states.get(name, p.v.reach_up+.012 if p.v.up == "yes" else 0.)
+            # Raise one collector per car. Fold any other collector on the same roof.
+            lifting = job == "UP" and n == len(bows)-1
+            if not before and not lifting:
+                continue
+            if not job and not overhead:
+                continue
+            part = _part(k, root, p)
+            if frames is None:
+                seconds = 0 if job else ride.seconds
+                times = np.linspace(0, seconds, max(1, round(seconds*fps)+1))
+                frames = ride.on(times)
+            want = np.full(len(frames.t), p.v.reach_up+.012)
+            top = 2.155 if p.v.arms == "four" else 3.
+            if overhead and (lifting or not job):
+                heights = _wire(ride, frames, i, p, overhead)
+                good = np.isfinite(heights)
+                if (~good).any():
+                    k.warnings.append(f"'{root.name}' has no wire over its pantograph for part of the way")
+                if good.any():
+                    want[:] = np.interp(frames.t, frames.t[good], heights[good])
+            if (want < .73).any() or (want > top).any():
+                k.warnings.append(f"'{root.name}' cannot reach the wire. Contact must be 0.73 to {top:g} m above its roof")
+            want = np.clip(want, .73, top)
+            if job:
+                target = want[0] if lifting else 0.
+                at = np.linspace(f0, end, min(49, max(2, end-f0+1)))
+                folded = _arms(p, 0.)[2][1]+.077
+                u = .5-.5*np.cos(np.linspace(0., math.pi, len(at)))
+                heights = (before or folded)*(1-u) + (target or folded)*u
+                heights[0], heights[-1] = before, target
+            else:
+                at, heights = np.arange(len(want))+f0, want
+            _contact(part, at, heights)
+            states[name] = heights[-1]
+    if job and not matched:
+        k.warnings.append("Pick an electric train with a pantograph")
