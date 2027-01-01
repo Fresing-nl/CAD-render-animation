@@ -95,3 +95,18 @@ def test_all_uses_reach_the_generator_through_the_panel():
     assert OA._rules(old, 5) == G.RULES
     sc.fresing.maker.area_w_use_yard = "dealer"
     assert OA._rules(old, 4) == G.RULES
+
+
+def test_outdoor_draws_the_three_steps_in_order(monkeypatch):
+    from fresing_render.blender import maker_terrain
+    from test_blender import FakeLayout
+
+    sc = fresh(step=None)
+    maker_terrain.make(sc, 100, 100, 2.0)
+    labels = []
+    monkeypatch.setattr(FakeLayout, "label", lambda self, text="", **kw: labels.append(text))
+    expected = ["10  Railway tracks", "11  Bumps and ruts", "12  Surfaces, quays, fences"]
+    for more in (False, True):
+        labels.clear()
+        _draw(sc, more)
+        assert [label for label in labels if label in expected] == expected

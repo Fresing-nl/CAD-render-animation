@@ -159,4 +159,27 @@ At 200 only one hall was rebuilt. Edits still miss 0.2 s. Reopened the saved pro
 
 **Model** · The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex without a verifiable picker label or effort setting. High was appropriate for the checks on shared and edited objects.
 
+#### 1 January · After 1036c
+
+The lead confirmed [the first full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53063169769) was green. Merged main at `5105243cf` for 1036c and 1032. Included the published work from 1038a through `cd3d935b6`. Nothing left out of 1036f.
+
+- `asset_sources.py` and `ui.py` keep the icons for the light mast, speed bump and kerb.
+- `asset_picker.py` keeps all three short names.
+- `surroundings.py` keeps the two road props in their existing order and adds the light mast after them.
+- `props_detail.py` keeps all three shapes and their detailed and light versions.
+- `ui_maker_outdoor.py` keeps Generate above the steps. Railway tracks stays 10, Bumps and ruts stays 11 and Surfaces, quays, fences becomes 12.
+- `test_maker_rails.py` keeps the checks with and without terrain. Both failed when the road step was missing. A second test reads the three headings drawn in Simple and More.
+- `tour_dump_0585d3.json` keeps both tours. Ran `--settle` for each merge and regenerated the yard instruction for step 12.
+- This file keeps both reports. The shared search list has one row for changing the colours of ground marks.
+- The guide and What’s new say 12. The printed contents test caught the map disappearing again after the road text. Putting step 12 after step 11 with the blank line before the map restored it.
+- The Generate picture shows steps 1–3. The real-app script now saves the bottom of the panel as `0860h_step12`. The desktop here has Blender 4.3.2 and the 5.2.3 download was blocked. The new capture needs CI.
+
+**Checks after the merge** · 326 layout, workshop and site checks passed, including 1,000 layouts each for yards, quays and fields. All 33 railway and yard checks passed, plus the new heading check. The prop, terrain and asset checks passed with a writable cache. Both yard tour checks passed. The Blender 5.2.3 PC check built all three places, put the workshop on level ground with its road and rendered the yard. The planner’s three checks and the visible vehicle picture test passed.
+
+The offline guide built. 55 guide checks passed directly. Chromium’s command to print the page timed out at 180 seconds. The same browser test passed in Chromium 156 with the page in memory and eight seconds of real time. Scene measured 992 px at 1920 × 1080. The contents check passed again.
+
+The final precheck passed with 177 jobs. One new `[full run]` requested for the joined Outdoor steps. GitHub Actions results are unavailable to this Cloud session. The lead can check the verdict and the desktop capture. No queue or merge into main. Only the running row went to main.
+
+GPT-6 Codex, with no picker label or effort setting visible here. The brief’s High setting fits the checks across two merged panels. No subagents.
+
 READY FOR THE LEAD: 1036f
