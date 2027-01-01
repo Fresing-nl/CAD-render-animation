@@ -18,6 +18,16 @@ Start at the foot of the lamp in morning light. Four nuts hold the plate down. F
 |---|---|
 | ![Lamp set straight into paving](old-arch.jpg) | ![Bolted lamp and barrier feet](arch.jpg) |
 | ![Square rail and unbroken paving](old-rail.jpg) | ![Rounded handrail and paving joints](rail.jpg) |
+| ![Blank tower wall](old-tower.jpg) | ![Door, drip cap and short landing](tower.jpg) |
+| ![One edge of the joint disappears](old-joint.jpg) | ![Both bolted strips follow the slope](joint.jpg) |
+
+The tower door now faces a short landing through a gap in the rail. The lines and round marks in the concrete come from the panels and ties that held it while it set. On the old suspension bridge the teeth at the road joint interlock, with room for the deck to expand.
+
+| Guard rail at noon | Drain in morning light |
+|---|---|
+| ![Spacer, plate and four anchors](plates.jpg) | ![Scupper above the water and covered cable tray](drain.jpg) |
+
+The downpipe passes the covered cable tray on the outer face. The handrail has a wider, oval top in the Dutch, Belgian, Danish and Swedish examples. American, Canadian and Japanese posts have pale reflectors. A known paint colour on the map wins over a regional guess, and your paint choice wins over both.
 
 ## What changes with age
 

@@ -1,5 +1,8 @@
 # 1043g – Great bridges close by
 
+23:34 UTC · Checked the plate, drain and door at walking distance. The drain now shows the clip and its outlet.
+![Drain and cable tray](../../1043_page/g/drain.jpg)
+
 23:29 UTC · [All twelve in the same light at three ages](../../1043_page/g/README.md). Checking the views below the road next.
 ![Morning on the walkway](../../1043_page/g/arch.jpg)
 

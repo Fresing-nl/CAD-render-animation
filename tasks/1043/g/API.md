@@ -8,3 +8,7 @@ Condition (age from 0 to 1) can change independently of construction date, as ca
 Draw small fittings on their parent mesh, in its closed position, so they share its lasting name, edits, removal and motion.
 Near gets the fittings for 1–3 m. Normal keeps the structural parts and far keeps the outline. No new saved fields.
 The same materials serve all twelve kinds. These are visual approximations, never load or inspection data.
+
+Real place uses near for Long bridges unless the plan supplies `edits["detail"]` (near, normal or far).
+`edits["paint"]` takes a palette name or RGB triple, ahead of the recognised palette names in `bridge:colour` and `colour`.
+An unrecognised map colour falls back to the period and region. `age` and `rust` are fractions. Construction year still decides if a joint has rivets.
