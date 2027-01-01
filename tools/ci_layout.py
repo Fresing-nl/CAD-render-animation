@@ -71,9 +71,9 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # that only waits by the clock.
 # Task 1022 (31 Dec 2026): 8.0 is what it aims at. Every number above was raised by hand once new tests had made a run too
 # wide (178 jobs, ci_precheck.layout_too_big), and each time it had turned finished work red first. `fitting` does it now: the
-# next fifth of a minute at which the run fits, up to MOST_MIN (the slowest machine took 1.7 x a piece's plan: 17 of its 19).
+# next fifth of a minute at which the run fits. Task 1038a: the search grows with the work, as do the timeouts.
 TARGET_MIN = 8.0
-MOST_MIN = 10.0
+GROWTH = 1.20
 PCC_TARGET_MIN = 7.6               # pieces of the PC check and the tour in the real app (7.0 while a piece was red after 10 min)
 # The Windows pieces' target (None: TARGET_MIN). Task 0656a (28 Dec 2026): 7.6 – they wait for the build too, so at 8 they set
 # the run's planned length to exactly the 10 min of tests/test_ci_tools.py and every task with a new check broke it; 9.6 now,
@@ -329,13 +329,16 @@ def _fill(bins: list[list], items: list, workers: int, most: float) -> list:
 def _pytest_items(files: list[str], secs: dict, big: dict, target: float):
     """(items [(name, raw minutes)], {file: alone list}): a file longer than the target becomes pieces 'f@i/k'."""
     items, alone_of = [], {}
+    by_file = {}                                     # grouped once per pack, not a scan of all times for each file
+    for name, seconds in big.items():
+        by_file.setdefault(name.split("::")[0], {})[name] = seconds
     for f in files:
-        long_tests = sum(v for n, v in big.items() if n.split("::")[0] == f)
+        mine = by_file.get(f, {})
+        long_tests = sum(mine.values())
         m = max(float(secs.get(f, ci_groups.NEW_FILE_SECS)), long_tests) / 60   # a file is no shorter than its tests
         if m <= target:
             items.append((f, m))
             continue
-        mine = {n: v for n, v in big.items() if n.split("::")[0] == f}
         alone = sorted((n for n, v in mine.items() if v / 60 >= target / 2 and " " not in n), key=lambda n: -mine[n])
         rest = max(0.0, m - sum(mine[n] / 60 for n in alone))
         # task 0583d: the rest gets as many pieces as it needs (it was one piece: four of Thor's loop windows left
@@ -360,15 +363,21 @@ def fill_missing(times, ids, title, notes):
 
 def fitting(times: dict | None = None, lt: dict | None = None, root: str = ROOT, too_big=None) -> dict:
     """The full run's plan at the smallest target, from TARGET_MIN up in fifths of a minute, that is not too wide."""
-    if too_big is None:
-        import ci_precheck
-        too_big = ci_precheck.layout_too_big
+    import ci_precheck
+    too_big = too_big or ci_precheck.layout_too_big
     target = TARGET_MIN
-    while True:
-        p = plan(target, times, lt, root=root)
-        if target >= MOST_MIN or not too_big(summary(p)["jobs"]):
-            return p
+    p = plan(target, times, lt, root=root)
+    # Windows has its own target. Divide the Linux work among the remaining slots, allowing
+    # a fifth for growth and uneven packing. Even an impossible width must end the search.
+    first = summary(p)
+    slots = max(1, ci_precheck.max_jobs() - first["windows_jobs"] - 3)
+    limit = math.ceil(5 * GROWTH * max(TARGET_MIN, first["linux_min"] / slots, first["longest_linux"])) / 5
+    while target < limit:
+        if not too_big(summary(p)["jobs"]) and all(j["minutes"] <= target + 0.05 for j in p["jobs"]):
+            break
         target = round(target + 0.2, 1)
+        p = plan(target, times, lt, root=root)
+    return p
 
 
 def plan(target: float | None = None, times: dict | None = None, lt: dict | None = None, pick: dict | None = None,
