@@ -27,15 +27,15 @@ def fit(r, v, base, q):
               Node("cover", "Motor access", base, (x, .10-y, v.deck), "z", lambda p, at: p["service"] * .98),
               Node("reel", "Spring return drum", base, (b - .117, 0, .205), "y", lambda p, at: -math.degrees(p["reach"] / .087))):
         r.nodes[n.id] = n
+    u, _, z = r.nodes["nod"].at
     for node in ("gate", "tray", "runner", "cover", "reel", base, "reach", "nod", "carriage", "side"):
-        r.puts.append(Put("reach_service", {"part": node, "sizes": (a, b, x, y, v.floor, v.deck, q["tower"], v.face, r.nodes["mast"].at[0])}, node, kind="body", full_only=True))
+        r.puts.append(Put("reach_service", {"part": node, "sizes": (a, b, x, y, v.floor, v.deck, q["tower"], u, z, r.nodes["mast"].at[0])}, node, kind="body", full_only=True))
     for i, yy in enumerate((-.0225, .0225)):
         def feed(at, p, y=yy):
             return [(b-.117, y, .292), at("reach", (r.nodes["mast"].at[0]-.069, y, .292), base)]
         r.lines.append(Line(f"drum_{i}", "Reach pressure" if i else "Reach return", base, feed, "hose", {"r": .007}, False))
-    u, _, z = r.nodes["nod"].at
-    r.rams += [Ram("shift", "Side shift", ("nod", (u, -.145, .26)), ("side", (u, .155, .26)), .016, (1, 0, 0)),
-               Ram("fork_tilt", "Carriage tilt", ("carriage", (u - .079, .145, z + .045)), ("nod", (u, .145, z + .24)), .014)]
+    r.rams += [Ram("shift", "Side shift", ("nod", (u, -.16, z+.135)), ("side", (u, .074, z+.135)), .016, (1, 0, 0)),
+               Ram("fork_tilt", "Carriage tilt", ("carriage", (u - .079, .145, z + .045)), ("nod", (u, .145, z + .201)), .014)]
 
 
 def leaf(v):
@@ -59,7 +59,7 @@ def leaf(v):
 
 
 def service(v):
-    a, b, x, y, f, d, tower, face, mast = v.sizes
+    a, b, x, y, f, d, tower, u, pivot, mast = v.sizes
     z, mid = (f + d) / 2, (a + b) / 2
     w, h = b - a, d - f
     out = []
@@ -122,19 +122,20 @@ def service(v):
     elif v.part == "reach":
         box("REACH MANIFOLD", "zinc", (mast-.069, 0, .292), (.05, .104, .04))
     elif v.part in ("nod", "carriage", "side"):
-        u = face - .084
         if v.part == "carriage":
             for s in (-1, 1):
-                pipe("TILT PIN", "zinc", .014, (u, s*.13, .099), (u, s*.20, .099))
-                box("PIN EAR", "blackpaint", (u-.031, s*.18, .099), (.094, .014, .043))
-            box("TILT FOOT", "blackpaint", (u-.079, .145, .144), (.044, .049, .042))
+                pipe("TILT PIN", "zinc", .014, (u, s*.13, pivot), (u, s*.20, pivot))
+                box("PIN EAR", "blackpaint", (u-.031, s*.18, pivot), (.094, .014, .043))
+            box("TILT FOOT", "blackpaint", (u-.079, .145, pivot+.045), (.044, .049, .042))
         elif v.part == "nod":
-            box("TILT CROSSHEAD", "blackpaint", (u, 0, .339), (.026, .382, .034))
+            box("TILT CROSSHEAD", "blackpaint", (u, 0, pivot+.201), (.026, .382, .030))
             for s in (-1, 1):
-                box("TILT ARM", "blackpaint", (u, s*.16, .218), (.023, .012, .276))
-            box("SHIFT FOOT", "blackpaint", (u, -.145, .26), (.039, .035, .066))
+                box("TILT ARM", "blackpaint", (u, s*.16, pivot+.1), (.023, .012, .231))
+            box("SHIFT FOOT", "blackpaint", (u, -.16, pivot+.135), (.039, .035, .066))
         else:
-            box("SHIFT EAR", "greypaint", (u, .155, .297), (.021, .034, .117))
+            # Hang the moving lug off the lower bar. Even at +50 mm the
+            # outside edge stays 13 mm short of the right-hand tilt arm.
+            box("SHIFT EAR", "greypaint", (u, .074, pivot+.101), (.021, .034, .11))
     else:
         box("CONTROL DECK", "plastic", (mid, 0, d), (w, 2*y-.01, .032), .011)
         box("STEERING DECK", "plastic", ((x+tower)/2, 0, d), (tower-x, 2*y-.012, .036), .016)

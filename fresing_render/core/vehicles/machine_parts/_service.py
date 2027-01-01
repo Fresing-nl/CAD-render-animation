@@ -6,7 +6,7 @@ from ..machine_arm import turn
 from ..modular import Values, first
 
 
-def driver(at, degrees=0, hip=.51):
+def driver(at, degrees=0, hip=.51, cushion_width=None):
     """The cab library's compact driver's seat, bolted down at its normal setting."""
     from ..cab_inside import seats
     seat = next(m for m in seats.MODULES if m.id == "plain_seat_narrow")
@@ -14,7 +14,7 @@ def driver(at, degrees=0, hip=.51):
     v = Values(seat, dict(hip_high=hip, back=.32, low_back=.31, foot=.24, hand=1, **options), "full")
     R = turn((0, 0, 1), degrees)
     # The short runner's release bail pivots just ahead of the carriage plate.
-    parts = seat.make(v).parts
+    parts = seats.front(v, cushion_width=cushion_width).parts
     return [p.moved(R, at + R[:, 0] * (.045 if p.node == "release" else 0), node="body") for p in parts]
 
 

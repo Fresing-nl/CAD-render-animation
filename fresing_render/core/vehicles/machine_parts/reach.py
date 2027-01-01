@@ -102,7 +102,10 @@ def place(m, v):
             K.work_lamp(m, "guard." + side, at, (-1, 0, -.26), (.115, .085, .054))
             m.add(rbox("LAMP BASE", "blackpaint", (.065, .128, .012), (X0+.122, at[1], at[2]-.06), .005, 1),
                   tube("LIGHT CABLE", "rubber", [(X0+.14, at[1], at[2]), (X0+.161, at[1], at[2]+.025), (X0+.158, at[1], at[2]+.08)], .005, 8))
-        m.add(_service.driver((x, ys, f+.019), 90, .48))
+        # Bring the belt anchors above the two decks. Leave room beside
+        # the narrow squab for its buckle and suspension valves.
+        m.add(rbox("SEAT PLINTH", "interior", (.386, .42, .25), (x, ys+.065, f+.144), .015, 3),
+              _service.driver((x-.004, ys, f+.269), 90, .48, cushion_width=.390))
     else:
         m.add(L.seat((x, ys, f + .185), 90, .94), rbox("SEAT BOX", "plastic", (.40, .40, .19), (x, ys - .02, f + .10), .02, 4))
     if m.near:

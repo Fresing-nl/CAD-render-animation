@@ -1,6 +1,6 @@
 """1042d · The two trial machines. Dimensions in tasks/1042/d/REF.md."""
 
-SECS = 151      # until a run has recorded it (task 1022)
+SECS = 98      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import numpy as np
 import pytest
@@ -78,3 +78,24 @@ def test_rams_pins_and_clearances_over_pairs(kind):
                 assert lay.plan.face - lay.plan.arm[0] - .62 - 1.30 - s.p["extend"] > .7
                 assert -.79 < s.value["cab_slide"]-.56 < s.value["cab_slide"]+.56 < 1.33
                 assert abs(s.value["hood_l"] + s.value["hood_r"]) < 1e-8
+
+
+def test_stacker_steering_arms_follow_the_kingpins():
+    import math
+
+    lay = F.FRAME.layout(F.starts("reach_stacker")["reach_45t"][1])
+    rods = lay.rods["r"]
+    assert abs(lay.turns_to() - 62) < .1
+    for angle in np.linspace(-lay.turns_to(), lay.turns_to(), 25):
+        state = lay.rig.solve({"steer": angle})
+        for side in "LR":
+            link = rods[side]
+            hub = "knuckle_r" + side.lower()
+            a = state.at(rods["rack"], link["tie_in"])
+            b = state.at(hub, link["tie_out"])
+            assert abs(math.dist(a, b) - math.dist(link["tie_in"], link["tie_out"])) < .00001
+            assert np.allclose(state.at(link["tie_rod"], link["tie_out"]), b)
+            y = lay.rig.nodes[hub].at[1]
+            ideal = math.degrees(math.atan2(lay.wheelbase, lay.wheelbase / math.tan(math.radians(abs(angle)))
+                                           - y * np.sign(angle))) if angle else 0
+            assert abs(abs(state.value[hub]) - ideal) < 2

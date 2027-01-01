@@ -179,10 +179,10 @@ def _head(v, z, out, crew=False):
     out.append(rbox("HEAD INSERT", trim(v)[1], (.041, .238 if crew else .264, .135), (-.041, 0, z + .10), .020, 2 if crew else 3, "head"))
 
 
-def front(v):
+def front(v, *, cushion_width=None):
     driver = v._module.slot == "in_driver_seat"
     hand = v.hand if driver else -v.hand
-    width = .448 if v._module.id.endswith("_narrow") else .515
+    width = cushion_width or (.448 if v._module.id.endswith("_narrow") else .515)
     z = v.hip_high - .19
     out, doors = [], {}
     # In short sleepers the box can stand closer than the mattress. Move the
