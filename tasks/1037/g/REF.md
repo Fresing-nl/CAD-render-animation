@@ -22,7 +22,7 @@ Street / behind, metres unless marked. These are examples of limits or permit th
 - [UK](https://www.planningportal.co.uk/permission/common-projects/fences-gates-and-garden-walls/planning-permission/) · 1 / 2 · England next to a vehicle highway including its footway, elsewhere 2, subject to exceptions.
 - [FR](https://www.mairie-clisson.fr/fileadmin/Clisson/Telechargements/07_Urbanisme/PLU/PLU_2025/4_CLISSON_PLU_REGLEMENT_ECRIT-Zone_Urbaine.pdf) · 1.8 / 1.8 · Clisson urban Ua etc. §2.2.2.6. In Ub a solid road wall alone is limited to 1 m.
 - [ES](https://www.madrid.es/UnidadesDescentralizadas/UDCUrbanismo/PGOUM/CompendioNNUU/Compendio_2025_septiembre/COMPENDIO_MPG_NNUU_24_09_2025.pdf) · 2 / below 2.5 · Madrid 6.10.17, street option b, opaque runs up to 20 m. Option a allows a transparent or planted upper part above a 0.5 m base.
-- [IT]() · 2.2 / 2.2 · Campogalliano municipal example, specific construction types and plinth restrictions.
+- [IT](https://amministrazionetrasparente.comune.campogalliano.mo.it/images/Regolamenti/REGOLAMENTO_EDILIZIO_CAMPOGALLIANO.pdf) · 2.2 / 2.2 · Campogalliano municipal example, specific construction types and plinth restrictions.
 - [DK](https://www.retsinformation.dk/eli/lta/2023/1040) · local / 1.8 · Hegnsloven §8 usual residential shared height, above 2 by consent. Street 1 m is a guess for sight lines.
 - [NO](https://www.dibk.no/regelverk/sak/2/4/4-1) · 1.5 / 1.8 · DiBK §4-1, light roadside fence with clear view, rear screen up to 5 m at boundary or 10 m set back 1 m.
 - [PL](https://www.gov.pl/web/uw-lubelski/zgloszenie-robot-budowlanych) · 2.2 / 2.2 · Notification threshold, local plans may restrict further.
