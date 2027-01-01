@@ -153,7 +153,7 @@ def _pylon(w, m, x, way, main, back):
         B.loft(m, rows, mat)
         if w.fine == 2 and H > 6 and s <= 600:
             # Follow the actual inner face, including its batter and lean.
-            face = np.mean(np.array(rows)[:, [0, 1] if side > 0 else [4, 5]], axis=1)
+            face = np.mean(np.array(rows)[:, [7, 0] if side > 0 else [3, 4]], axis=1)
             level = road + .22 - D.FALL * .5 * d.road
             sill, head = np.array([np.interp([level, level + 2.06], legs, column) for column in face.T]).T
             up = unit(head - sill)

@@ -146,3 +146,35 @@ def test_both_joint_strips_clear_the_paving_on_a_grade():
         outside = (along - x) * end > .39
         up = height - p.road(along) + bridge_deck.FALL * abs(across)
         assert np.min(up[outside]) < 0 < np.max(up[outside])
+
+
+def test_tower_door_faces_the_landing_on_each_leg(monkeypatch):
+    from fresing_render.core import bridge_close
+    doors = []
+    monkeypatch.setattr(bridge_close, "tower_door", lambda m, sill, up, normal: doors.append((sill, normal)))
+    p = BC.plan("stayed_one")
+    BB.build(p)
+    assert len(doors) == 2
+    for sill, normal in doors:
+        assert abs(sill[0] - p.supports[1]) < .3
+        assert p.deck.half < abs(sill[1]) < p.deck.half + 1
+        assert sill[1] * normal[1] < 0
+
+
+def test_deep_lattice_hangers_reach_the_curved_lower_chord(monkeypatch):
+    from fresing_render.core import bridge_members as members
+    p = BC.plan("arch_over", edits={"kind": "steel_arch", "lattice": True, "over": True, "rib": 5.8})
+    assert not p.reason
+    chords, ends = [], []
+    original = members.lattice
+
+    def lattice(m, lo, *args, **kwargs):
+        chords.append(lo)
+        return original(m, lo, *args, **kwargs)
+
+    monkeypatch.setattr(members, "lattice", lattice)
+    monkeypatch.setattr(members, "hangers", lambda m, x, y, top, *args: ends.append((x, top)))
+    BB.build(p)
+    assert len(ends) == 2
+    for (x, top), chord in zip(ends, chords):
+        assert np.max(abs(np.interp(x, chord[:, 0], chord[:, 2]) - top)) < .1

@@ -32,17 +32,24 @@ SHOTS = {
 }
 
 
-def picture(out, key, case, weather, view, age=None):
+AGE_CASES = ("box", "arch_over", "concrete_arch", "viaduct", "truss", "stayed_one",
+             "suspension_old", "bascule", "lift", "swing", "draw", "causeway")
+
+
+def picture(out, key, case, weather, view, ages=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if not hasattr(bpy.types.Scene, "fresing"):
         views.fresing_render.register()
     from fresing_render.blender import bridge_pieces, world
     sc = bpy.context.scene
     p = views.BC.plan(case)
-    if age is not None:
-        p.edits["age"] = age
     root = bridge_pieces.make(sc, p)
-    f = views.stage(p)
+    if ages:
+        # Keep construction, country, lens, light and paving identical. Only
+        # condition changes. Face down the kerb from the edge of the road.
+        y = .5 * p.deck.road
+        view = (-3.0, y - 1.15, 1.6, 1.3, y + .42, .55, 30)
+    f = None if ages else views.stage(p)
     s = sc.fresing
     s.background = "SKY"
     s.sky_weather = "OVERCAST" if weather == "grey" else "SUN"
@@ -68,12 +75,25 @@ def picture(out, key, case, weather, view, age=None):
     width = int(os.getenv("WIDTH", "960"))
     r.resolution_x, r.resolution_y, r.resolution_percentage = width, width * 9 // 16, 100
     r.image_settings.file_format, r.image_settings.quality = "JPEG", 91
-    r.filepath = str(out / (key + ".jpg"))
-    bpy.ops.render.render(write_still=True)
+    r.use_persistent_data = ages
+    for age in ((0., .5, 1.) if ages else (None,)):
+        suffix = ""
+        if age is not None:
+            suffix = f"-{int(age * 100)}"
+            p.edits["age"] = age
+            for ob in bridge_pieces.parts(root).values():
+                bridge_pieces._dress(ob, p)
+                ob.update_tag()
+        r.filepath = str(out / (key + suffix + ".jpg"))
+        bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve()
     folder.mkdir(exist_ok=True, parents=True)
     for name in sys.argv[2:] or SHOTS:
-        picture(folder, name, *SHOTS[name])
+        if name == "ages":
+            for case in AGE_CASES:
+                picture(folder, case, case, "noon", None, ages=True)
+        else:
+            picture(folder, name, *SHOTS[name])

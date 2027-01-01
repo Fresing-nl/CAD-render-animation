@@ -81,7 +81,8 @@ def _ribs(w, m, line, ys, wide, big):
         x = 0.5 * x + 0.5 * np.linspace(p.a, p.b, n + 1)
         for y in ys:
             B.rib(m, np.stack([x, np.full(n + 1, y), line(x)], 1), wide, big, "paint", diaphragms=max(p.v["step"], 6.0) if w.fine else 0.0)
-        return
+        # Aim inside the actual drawn rib, including the coarse far chords.
+        return x, line(x)
     n = max(8, int(round(s / float(np.clip(1.15 * big, 6.0, 18.0)) / 2)) * 2)
     x = np.linspace(p.a, p.b, n + 1)
     u = np.abs(2 * (x - p.mid) / s)
@@ -93,7 +94,9 @@ def _ribs(w, m, line, ys, wide, big):
         nn = np.stack([-slope / c, np.zeros(n + 1), 1 / c], 1)
         nn[[0, -1]] = 0.0
         nn[0, 2] = nn[-1, 2] = 1.0
-        B.lattice(m, mid - nn * 0.5 * h[:, None], mid + nn * 0.5 * h[:, None], B.web(n, "pratt"), wide, "paint", riveted=riveted)
+        lower = mid - nn * .5 * h[:, None]
+        B.lattice(m, lower, mid + nn * .5 * h[:, None], B.web(n, "pratt"), wide, "paint", riveted=riveted)
+    return lower[:, 0], lower[:, 2]
 
 
 def build(w):
@@ -113,7 +116,7 @@ def build(w):
         yc = min(0.62 * d.half, d.half - 0.8)
         crown = float(w.z(p.mid)) - dd - 0.6 - 0.5 * big * (1.0 if not lat else 1.0)
         line = lambda q: crown - r * (2 * (np.asarray(q, float) - p.mid) / s) ** 2                  # noqa: E731
-        _ribs(w, m, line, (-yc, yc), wide, big)
+        chord_x, chord_z = _ribs(w, m, line, (-yc, yc), wide, big)
         D.floor(w, m, x, yc + 0.3, dd, plate="concrete", ribs=w.fine > 0)
         for sg in (-1.0, 1.0):                             # a beam along the columns' heads
             D.strip(w, m, a, b, D.slab(sg * yc - 0.25, sg * yc + 0.25, -dd - 0.12, -k - 0.30), "paint")
@@ -138,13 +141,14 @@ def build(w):
         foot = 0.5 * float(w.z(a) + w.z(b)) - k + 0.1
         base = lambda q: np.interp(q, (a, b), (float(w.z(a)) - k, float(w.z(b)) - k))                  # noqa: E731
         line = lambda q: base(np.asarray(q, float)) + r * (1 - (2 * (np.asarray(q, float) - p.mid) / s) ** 2)     # noqa: E731
-        _ribs(w, m, line, (-yc, yc), wide, big)
+        chord_x, chord_z = _ribs(w, m, line, (-yc, yc), wide, big)
         D.floor(w, m, x, yc, dd, plate="steel")
         t = _tie(p)
         for sg in (-1.0, 1.0):                             # the tie between the arch's feet = the edge beam
             D.strip(w, m, a - 0.9, b + 0.9, D.slab(sg * yc - 0.5 * wide, sg * yc + 0.5 * wide, -k - t + 0.35, -k + 0.35), "paint")
             i = np.arange(1, n)
-            zt, zb = line(x[i]) - 0.5 * big, w.z(x[i]) - k + 0.35
+            zt = np.interp(x[i], chord_x, chord_z) - (0 if lat else .48 * big)
+            zb = w.z(x[i]) - k + .35
             ok = zt - zb > 0.8
             q = x[i][ok]
             if p.year < 1955:

@@ -1,5 +1,8 @@
 # 1043g – Great bridges close by
 
+23:27 UTC · Arch braces now meet the lower rib. The tower door opens onto the landing. The 224 bridge checks and eight focused checks passed.
+![Door and access from the walkway](../../1043_page/g/tower.jpg)
+
 23:22 UTC · The uphill joint strip was buried. Both now follow the road grade. The new check failed before and passes now. Fixed a tower landing error caught by the wider tests.
 ![Both backing strips and alternating teeth](../../1043_page/g/joint.jpg)
 
