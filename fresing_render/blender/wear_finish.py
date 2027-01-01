@@ -53,8 +53,10 @@ def placement(ob, role, place, ways, tree):
     axis = np.eye(3)[extent.argmin()] if turned else condition._along(ob, 1., ways)
     pivot = centre
     parent = ob.parent
+    joint = False
     while parent is not None and not parent.get(build.PROP_ROOT):
         if parent.get(build.PROP_KIND) == "joint":
+            joint = True
             relative = ob.matrix_world.inverted_safe() @ parent.matrix_world
             axis = tuple(relative.col[2].xyz.normalized())
             pivot = tuple(relative.translation)
@@ -64,11 +66,13 @@ def placement(ob, role, place, ways, tree):
         parent = parent.parent
     name = _name(ob).lower()
     seam = bool(_SOURCE.search(name))
-    dig = any(word in name for word in ("bucket", "tooth", "lip", "track shoe", "track pad"))
-    if dig and not turned:
+    dig = bool(re.search(r"\b(bucket|tooth|lip|track shoe|track pad)\b", name))
+    if dig and not joint and not turned:
         axis = (0., 1., 0.) if "track" not in name else (1., 0., 0.)
-    contact = role in ("ROD", "SLIDE", "ROPE", "TREAD", "HOOK", "JOINT", "SHEAVE") or turned or dig
+    contact = role in ("ROD", "SLIDE", "ROPE", "TREAD", "HOOK", "JOINT", "SHEAVE") or turned or dig or joint
     data = {"axis": axis, "pivot": pivot, "work": (float(turned), 2. if dig else float(contact), float(seam))}
+    # The underside of the block carries the hook, and the upward saddle carries the load.
+    data["seat"] = (float(role in ("HOOK", "BLOCK")), float(role == "ROD"), float(extent.max()))
     if tree:
         world = place[:3, :3] @ centre + place[:3, 3]
         i = 0
@@ -82,7 +86,7 @@ def placement(ob, role, place, ways, tree):
     return {WA.PREFIX + k: v for k, v in data.items()}
 
 
-def finish(b, w, base, p, up, face, rim, low, ground, big, mid, fine, inputs, lines):
+def finish(b, w, base, p, up, face, rim, low, ground, big, inputs, lines):
     """A broken coat, a rough oxide layer and deposits. Use the existing edge rays just once."""
     from .wear_areas import _split
     m, vm, lin = b.math, b.vmath, condition._lin
@@ -122,6 +126,7 @@ def finish(b, w, base, p, up, face, rim, low, ground, big, mid, fine, inputs, li
     def attr(key):
         return condition._own(b, WA.PREFIX + key)
 
+    hook, rod, span = _split(b, attr("seat"))
     turned, contact, seam = _split(b, attr("work"))
     here, axis = b.coord(), attr("axis")
     rel = vm("SUBTRACT", here, attr("pivot"))
@@ -131,39 +136,45 @@ def finish(b, w, base, p, up, face, rim, low, ground, big, mid, fine, inputs, li
     # Cylindrical coordinates keep circumferential scoring continuous across a full revolution.
     arc = vm("ADD", vm("SCALE", (1., 0., 0.), scale=vm("LENGTH", radial)),
              vm("SCALE", (0., 1., 0.), scale=vm("DOT_PRODUCT", axis, rel)))
-    mid = b.noise(p, 21., 3.)
-    fine = b.noise(p, 127., 3.)
-    grain = b.noise(p, 615., 2.)
-    grooves = b.mix("FLOAT", turned, lines(travel, 480., 4., 37., p), b.noise(arc, 590., 2.))
+    mid = b.noise(p, 21., 1.)
+    fine = b.noise(p, 127., 1.)
+    grain = b.noise(p, 615., 0.)
+    grooves = b.mix("FLOAT", turned, lines(travel, 630., 12., 37., p), b.noise(arc, 660., 1.))
     upward = soft(face, -.25, .92)
     vertical = soft(m("ABSOLUTE", face), .8, .28)
     rusts = inputs["Rusts"]
     painted = mul(inputs["Paint"], rusts)
     metal = peak(rusts, soft(inputs["Metallic"], .25, .65))
     field = add(mul(.38, big), mul(.32, mid), mul(.22, fine), mul(.08, grain))
-    exposed = peak(rim, mul(seam, .42))
+    bias = b.node("ShaderNodeObjectInfo").outputs["Random"]
+    exposed = peak(rim, mul(seam, add(.11, mul(.56, bias))))
     dig = soft(contact, 1., 2.)
     contact = m("MINIMUM", contact, 1.)
-    worn = add(field, mul(.21, exposed), mul(.19, low))
+    worn = add(field, mul(.17, exposed), mul(.16, low), mul(.055, seam, bias))
+    # The radius of the polished band depends on what bears the load.
+    seat = mul(hook, soft(vm("DOT_PRODUCT", rel, up), -.02, -.08), upward)
+    reach = m("ABSOLUTE", vm("DOT_PRODUCT", rel, axis))
+    seal = mul(rod, soft(m("SUBTRACT", mul(.5, span), reach), .016, .003))
     # Top coat chalks first. A thin red-brown primer lip remains round a deeper cut.
     bleached = mul(w["sun"], painted, add(.22, mul(.78, upward)), soft(big, .22, .58))
     lay(bleached, b.mix("RGBA", .34, col, lin((.87, .86, .8))), 0., .86)
     cut = mul(w["chips"], painted, peak(exposed, soft(field, .59, .62)), soft(fine, .32, .49))
-    score = mul(w["scores"], metal, soft(grooves, .575, .63), soft(mid, .38, .56))
-    damage = peak(cut, score)
+    score = mul(w["scores"], metal, soft(grooves, .63, .695), soft(mid, .45, .58),
+                add(.25, mul(.75, contact)), inv(mul(.76, rod)))
+    damage = peak(peak(cut, score), mul(w["chips"], seat))
     primer = mul(painted, soft(damage, .12, .23))
     bare = soft(damage, .21, .3)
     lay(primer, tint(fine, (.30, .13, .08), (.62, .34, .18)), .02, .72)
     lay(bare, tint(grain, (.42, .44, .45), (.8, .8, .77)), .91, .32)
 
     # Bloom, raised islands and deep scale have different footprints and heights.
-    ochre = tint(soft(fine, .29, .7), (.34, .12, .036), (.83, .405, .099))
-    bloom = mul(w["oxide"], rusts, soft(add(worn, mul(.15, damage)), .55, .595))
+    ochre = tint(soft(fine, .29, .7), (.21, .085, .034), (.67, .29, .095))
+    bloom = mul(w["oxide"], rusts, soft(add(worn, mul(.15, damage)), .535, .578))
     lay(bloom, ochre, .14, .74)
     dome = soft(add(fine, mul(grain, .24)), .68, .80)
     lifted = mul(w["blisters"], painted, soft(worn, .55, .59), dome)
     lay(mul(lifted, .72), ochre, .01, .81)
-    scale = mul(w["pits"], rusts, soft(add(worn, mul(.16, grain)), .65, .674))
+    scale = mul(w["pits"], rusts, soft(add(worn, mul(.16, grain)), .624, .651))
     hole = soft(add(grain, mul(fine, .32)), .72, .81)
     crust = tint(soft(add(fine, mul(grain, .52)), .59, .92), (.12, .065, .049), (.55, .235, .084))
     lay(scale, b.mix("RGBA", hole, crust, lin((.085, .05, .035))), 0., .94)
@@ -190,29 +201,32 @@ def finish(b, w, base, p, up, face, rim, low, ground, big, mid, fine, inputs, li
     mud = mul(w["earth"], near, soft(add(field, mul(.12, near), mul(.08, dig)), .67, .706))
     wet = soft(mid, .44, .61)
     lay(mud, tint(wet, (.55, .43, .30), (.18, .116, .068)), 0., b.mix("FLOAT", wet, .97, .28))
-    oily = mul(w["oil"], peak(contact, mul(.38, exposed)), soft(mid, .39, .64))
+    oil_seat = peak(seal, peak(mul(contact, inv(mul(.82, rod))), mul(.5, exposed)))
+    oily = mul(w["oil"], oil_seat, soft(mid, .34, .61))
     lay(oily, tint(fine, (.038, .029, .022), (.18, .139, .075)), .04, .21)
     # Running faces wipe through even old deposits.
-    working = peak(mul(contact, soft(grooves, .4, .66)), mul(peak(contact, seam), rim))
-    rub = mul(w["rub"], metal, working, soft(mid, .28, .53))
+    flat = mul(contact, inv(rod), soft(add(mid, mul(.23, grooves)), .57, .81))
+    working = peak(flat, mul(peak(contact, seam), rim, soft(mid, .32, .56)))
+    rub = mul(w["rub"], metal, peak(working, peak(seat, seal)))
     nick = mul(rim, soft(fine, .48, .54), metal, peak(w["chips"], w["scores"]))
     lay(nick, lin((.69, .68, .64)), .85, .38)
-    lay(rub, tint(grooves, (.53, .54, .54), (.88, .87, .84)), .94, .22)
+    lay(rub, tint(grain, (.49, .49, .47), (.76, .77, .74)), .96, .24)
 
     # Bump height is evaluated three times in Cycles. Keep the bevel rays and the
     # search under bolts off that path. Height is in mm, including a recessed paint step.
-    # Do not feed the edge rays into the derivatives via the coloured masks.
     island = soft(add(fine, mul(grain, .24)), .58, .72)
     height = add(mul(-.21, soft(fine, .42, .53), w["chips"], painted),
-                 mul(-.085, score), mul(.55, w["blisters"], painted, dome, soft(field, .49, .56)),
+                 mul(-.05, w["scores"], metal, hole), mul(.55, w["blisters"], painted, dome),
                  mul(w["pits"], rusts, island, add(mul(.82, grain), mul(-1.35, hole))),
-                 mul(.37, salt), mul(.48, weed, fine), mul(1.7, mud, fine), mul(.08, w["oxide"], rusts, grain))
-    bump = b.node("ShaderNodeBump", Strength=.82, Distance=.001)
+                 mul(.37, w["saltline"], grain), mul(.48, w["slime"], fine), mul(1.7, w["earth"], fine), mul(.08, w["oxide"], rusts, grain))
+    relief = peak(peak(peak(damage, scale), peak(lifted, bloom)), peak(peak(salt, weed), mud))
+    bump = b.node("ShaderNodeBump", Distance=.001)
+    b.put(bump.inputs["Strength"], relief)
     b.put(bump.inputs["Height"], height)
     b.put(bump.inputs["Normal"], normal)
     pick = b.node("ShaderNodeMix")
     pick.data_type = "VECTOR"
-    b.put(pick.inputs[0], m("GREATER_THAN", add(*[w[k] for k in WA.FINISHES]), 0.))
+    b.put(pick.inputs[0], m("GREATER_THAN", relief, 0.))
     b.put(pick.inputs[4], normal)
     b.put(pick.inputs[5], bump.outputs["Normal"])
     return col, met, rough, pick.outputs[1], coat

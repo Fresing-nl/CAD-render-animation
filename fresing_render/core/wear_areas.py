@@ -105,12 +105,12 @@ def axes(y_up):
 def signature(index, a):
     """Identical slots on different machines use the same nodes. An absent attribute switches a slot off."""
     channels = ''.join(str(i) for i, d in enumerate(a["delta"]) if d)
-    detail = any(finish_values(a).values())
+    detail = sum(1 << j for j, v in enumerate(finish_values(a).values()) if v)
     if not channels and not detail:
         return ""
     shape = {"LEVEL": "L", "SEA": "L", "BOX": "X", "BALL": "B", "PARTS": "P"}[a["kind"]]
     style = "S" if a["profile"] == "SPLASH" else "U" if a["profile"] == "UNDER" else "N"
-    return f"{index}_{shape}{style}{int(bool(a['ragged']))}{a.get('planes', 1)}_{channels}" + ("_F" if detail else "")
+    return f"{index}_{shape}{style}{int(bool(a['ragged']))}{a.get('planes', 1)}_{channels}" + (f"_{detail:x}_F" if detail else "")
 
 
 def groups(sig):
@@ -122,7 +122,8 @@ def groups(sig):
     if sig.split('_')[1][1] == "U":
         keys.append("growth")
     if sig.endswith("_F"):
-        keys.extend(FINISHES)
+        mask = int(sig.split("_")[3], 16)
+        keys.extend(k for j, k in enumerate(FINISHES) if mask & (1 << j))
     return [keys[i:i+3] for i in range(0, len(keys), 3)]
 
 

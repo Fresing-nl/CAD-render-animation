@@ -95,6 +95,10 @@ def _build_numbers(ng) -> None:
             ng.interface.new_socket(k, in_out="OUTPUT", socket_type="NodeSocketFloat")
     for name in ("growth", "salt", "base rust", *WA.FINISHES):
         needed = any(("salt" if name == "base rust" else name) in keys for sig in layout for keys in WA.groups(sig))
+        if name in WA.FINISHES:
+            # Leave disconnected outputs at constant zero so Cycles can discard
+            # every unused finish without rebuilding the outer graph on a drag.
+            needed = any(sig.endswith("_F") for sig in layout)
         socket = ng.interface.items_tree.get(name)
         if needed and not socket:
             ng.interface.new_socket(name, in_out="OUTPUT", socket_type="NodeSocketFloat")
@@ -224,7 +228,8 @@ def _build(ng, areas_only=False) -> None:
     b.put(metres.inputs[0], rope_at.outputs["Vector"])
     metres = metres.outputs[0]
     roped = m("GREATER_THAN", metres, 0.5)
-    surface = b.vmath("ADD", here, b.vmath("SCALE", (17., 31., 23.), scale=info.outputs["Random"]))
+    if "chips" in worn:
+        surface = b.vmath("ADD", here, b.vmath("SCALE", (17., 31., 23.), scale=info.outputs["Random"]))
     p = b.vmath("ADD", b.vmath("SCALE", here, scale=m("POWER", m("MAXIMUM", size, 1.0), 0.5)),
                 b.vmath("SCALE", (17.0, 31.0, 23.0), scale=info.outputs["Random"]))
     p = b.vmath("ADD", b.vmath("SCALE", p, scale=less(roped)), b.vmath("SCALE", rope_at.outputs["Vector"], scale=roped))
@@ -256,7 +261,7 @@ def _build(ng, areas_only=False) -> None:
                   soft(lines((-0.80, 0.55, 0.24), 110.0, 5.0, 8.0), 0.66, 0.72))
     scratches = times(m("MAXIMUM", scratches, soft(m("ADD", mid, m("MULTIPLY", big, 0.5)), 0.96, 0.99)), scrape)
     rounded = b.node("ShaderNodeBevel", -2400, -1650)
-    rounded.samples = 2                                 # (radius 0 = no rays: a part without chipped or bright edges)
+    rounded.samples = 1 if areas_only else 2                                 # (radius 0 = no rays: a part without chipped or bright edges)
     sharp = m("MAXIMUM", edge, polish)
     if "chips" in worn:
         sharp = m("MAXIMUM", sharp, m("MAXIMUM", worn["chips"], worn["rub"]))
@@ -271,7 +276,7 @@ def _build(ng, areas_only=False) -> None:
         go.name = "Area finishes only"
         low = b.map(m("SUBTRACT", height, lowest), .0, .13, .17, .0)
         base = i["Colour"], i["Metallic"], i["Roughness"], i["Normal"], i["Coat"]
-        result = wear_finish.finish(b, worn, base, surface, up, face, rim, low, ground, big, mid, fine, i, lines)
+        result = wear_finish.finish(b, worn, base, surface, up, face, rim, low, ground, big, i, lines)
         for name, value in zip(("Colour", "Metallic", "Roughness", "Normal", "Coat"), result):
             ng.links.new(value, go.inputs[name])
         return
@@ -366,7 +371,7 @@ def _build(ng, areas_only=False) -> None:
     result = col, met, rough, pick.outputs[1], times(i["Coat"], less(times(dull, 0.9)))
     if "chips" in worn:
         from . import wear_finish
-        result = wear_finish.finish(b, worn, result, surface, up, face, rim, low, ground, big, mid, fine, i, lines)
+        result = wear_finish.finish(b, worn, result, surface, up, face, rim, low, ground, big, i, lines)
     for name, value in zip(("Colour", "Metallic", "Roughness", "Normal", "Coat"), result):
         ng.links.new(value, go.inputs[name])
 

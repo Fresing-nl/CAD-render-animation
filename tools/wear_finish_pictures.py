@@ -6,7 +6,6 @@ Dimensions and service histories illustrative. See tasks/1037/i2/REF.md.
 
 import argparse
 import math
-import os
 import statistics
 import time
 from pathlib import Path
@@ -38,6 +37,13 @@ CASES = {
               (0, -.012, 0), (.07, -.012, .04), (.33, -1, .17)),
     "tide": ("saltline 1 slime .94 oxide .8 chips .52 pits .68",
              (-.05, -.05, 0), (-.178, -.055, -.015), (.24, -1, .22)),
+}
+
+
+SINGLE = {
+    "frame": ("chips",), "bucket": ("scores",), "wheel": ("rub",), "hook": ("oxide",),
+    "pipe": ("pits",), "panel": ("blisters", "drips", "sun"), "tide": ("saltline", "slime"),
+    "track": ("earth",), "rod": ("oil",),
 }
 
 
@@ -222,6 +228,8 @@ def main():
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--only", default=",".join(CASES))
     parser.add_argument("--bench", action="store_true")
+    parser.add_argument("--single", action="store_true")
+    parser.add_argument("--px", type=int)
     parser.add_argument("--samples", type=int)
     args = parser.parse_args()
     args.folder.mkdir(parents=True, exist_ok=True)
@@ -230,7 +238,7 @@ def main():
     for kind in args.only.split(","):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         sc = bpy.context.scene
-        setup(sc, 384 if args.quick else 800, args.samples or (3 if args.quick else 8))
+        setup(sc, args.px or (384 if args.quick else 800), args.samples or (3 if args.quick else 8))
         root = model(sc, kind)
         settings, target, close, direction = CASES[kind]
 
@@ -245,7 +253,14 @@ def main():
             print(name, round(seconds, 3), flush=True)
             return seconds
 
-        if args.bench:
+        if args.single:
+            for channel in SINGLE[kind]:
+                if areas.active(root):
+                    areas.remove(sc, root)
+                apply(sc, root, kind, channel + " 1")
+                shot(channel, target, 1.)
+                shot(channel+"-near", close, .30)
+        elif args.bench:
             times = [[], []]
             shot("warm", target, 1.)
             for on in (0, 1, 1, 0, 0, 1, 1, 0):

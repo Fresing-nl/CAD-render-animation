@@ -1,5 +1,9 @@
 # 1037i2 – Wear that one believes
 
+2 Jan 00:29 Amsterdam · The second comparison is in [the notes](REVIEWS.md). The hook now carries its load on bare metal. Frame timing fell from 1.46× to 1.02× in the small test. Next come the large pictures.
+
+![Hook at a metre](../../1037_page/i2/hook.jpg) ![Bearing surface at 30 cm](../../1037_page/i2/hook-near.jpg)
+
 2 Jan 00:25 Amsterdam · Both readers spotted ten real photos. The rod now reflects light and the teeth show broken wear. Next I’ll compare the second set and time it.
 
 ![Chrome rod and steel gland](rod.jpg) ![Gear teeth and bolt heads](wheel.jpg)
