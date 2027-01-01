@@ -946,7 +946,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1020g | **The far land: which techniques make it look real, tried and shown** (owner 30 Dec; findings and pictures) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its conclusions read by the lead; **he picks A, B or C** (`tasks/1020/REF-far.md`; the lead advises B) → 1020h | tasks/1020-the-generated-world-made-really-well.md |
 | 1020h | **The far land, round 2** – pictures for his OK | second AI | GPT-6.3 Astra · High | **green at the second try (53016023231), waits for his look (Reviews page)** (1 Jan) – `task/1020h-far-land-2` | tasks/1020-the-generated-world-made-really-well.md |
 | 1020i | **The seams: bridge, road and ground, quay and bank, square and far land** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **green at the second try (53014284167), waits for his look (Reviews page)** (1 Jan) – `task/1020i-seams` | tasks/1020-the-generated-world-made-really-well.md |
-| 1020l | **A town of 4 km² in a third of the time (1007l)** | second AI | GPT-6.3 Astra · High | **goes in with 1038b** (1 Jan) – `task/1020l-quicker-place` | tasks/1020-the-generated-world-made-really-well.md |
 | 1021p | **An AI improves the world: tried by hand first** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running** (second AI, 30 Dec) – `tasks/1021/REF-ai-eye.md` | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021b | **… in Blender: the tools on the open place, looking, cards on the map** | worker | Opus · High | open – after 1021a, 0863d, f, 0820c, 1015a; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK | worker | Opus · High | open – after 1021b, 1020a; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
@@ -1082,6 +1081,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1020l | **Faster towns** – reuse the ground at crossings and grow plants after fitting. tasks/1020-the-generated-world-made-really-well.md | train |
 | 1031c | **Gardens, yards, fences, streets and land together** – 1015c to 1015g, 1028a and 1028b; tasks/1031-the-finished-ones-brought-together.md | train |
 | 1015c | **Garden sheds, toys, bikes, furniture and household objects** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | train |
 | 1015d | **Things for quays, ports and industrial yards** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | train |

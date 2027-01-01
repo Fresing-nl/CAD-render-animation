@@ -214,10 +214,8 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
                 say(key, share)
 
     at("ground", 0.0)
-    pl = make()
-    t = pl.terrain
+    pl, t, out = S.for_fit(make, Ready)
     pl.raw.placed = tuple(placed)
-    out = Ready(pl, S.Scatter.from_data(pl.scatter.to_data()))
     said = dry_land(pl)
     if said:
         out.notes.append(said)
