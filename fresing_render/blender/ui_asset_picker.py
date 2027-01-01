@@ -281,6 +281,18 @@ class FRESING_OT_asset_page(bpy.types.Operator):
 CLASSES = (FRESING_OT_asset_page,)
 
 
+def _vehicles_first(items, region, columns, size, scale):
+    """Blender lays out even the cells outside the scrolled region. Estimate the rows in view,
+    allowing for the tabs and page header, the name and badge. Other rows still get drawn."""
+    from . import ops_truck_page, vehicle_pictures
+    unit = 20 * scale
+    row = (size + 3) * unit
+    top = -region.view2d.region_to_view(0, region.height - 1)[1] - 3 * unit
+    start = max(0, int(top // row)) * columns
+    end = max(start + columns, (int((top + region.height) // row) + 1) * columns)
+    vehicle_pictures.first(ops_truck_page.of_code(it.code) for it in items[start:end] if it.code)
+
+
 def _grid(col, context, st, width: float, kind: str) -> None:
     items = visible(context, st)
     from . import ui_material_picker as UI
@@ -302,6 +314,8 @@ def _grid(col, context, st, width: float, kind: str) -> None:
         return
     chars = ML2.chars_for(width, n, scale)
     labels = ML2.unique([it.name for it in page_items], chars)
+    if kind == "vehicle":
+        _vehicles_first(page_items, context.region, n, st.size, scale)
     grid = col.grid_flow(row_major=True, columns=n, even_columns=True, even_rows=False, align=False)
     for it, lines in zip(page_items, labels):              # task 0704: only this page's pictures are asked for
         cell = grid.column(align=True)

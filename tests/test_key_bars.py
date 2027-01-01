@@ -428,7 +428,7 @@ def test_an_older_project_stays_with_moves_a_new_one_starts_with_states(crane, m
     assert "bpy.app.background" in src and "fr_format" in src
 
 
-def test_ten_random_films_edited_by_drags_play_their_states(crane):
+def test_ten_random_films_edited_by_drags_play_their_states(crane, capsys):
     """Each film: things put down at random, then keys, ends and copies dragged with the mouse's rules (some given up with
     Esc), some taken off; built – and at every state's moment the machine stands in that pose, the camera is there."""
     sc, a = crane
@@ -444,15 +444,22 @@ def test_ten_random_films_edited_by_drags_play_their_states(crane):
             if n % 2:
                 ks.drop(sc, a, ks.camera(rng.choice((front, side))), rng.randint(1, 30) / 2)
         assert ks.drop(sc, a, ks.orbit(1.0, 0.1), 16.0).ok
-        for _ in range(25):
+        for edit in range(25):
             bars = anim_bars.state_bars(sc, a)
             b = rng.choice(bars)
-            sc.frame_set(rng.randint(1, 400))
+            frame = rng.randint(1, 400)
+            with capsys.disabled():
+                print(f"film {seed}, edit {edit}, bar {b.index}: go to frame {frame}", flush=True)
+            sc.frame_set(frame)
             if rng.random() < 0.08 and len(bars) > 4:
+                with capsys.disabled():
+                    print("remove step", flush=True)
                 assert ops_anim_bars.remove_step(sc, a, b.index, build=False)[1]
                 done["remove"] += 1
                 continue
             part = rng.choice((C.KEY, C.KEY, C.START)) if b.is_key else rng.choice((C.BODY, C.END))
+            with capsys.disabled():
+                print("drag", part, flush=True)
             d = grab(sc, a, b.index, part)
             copy = rng.random() < 0.25
             at = d.pressed
@@ -478,6 +485,8 @@ def test_ten_random_films_edited_by_drags_play_their_states(crane):
             got = sorted((x.label, round(x.start, 2), round(x.end, 2)) for x in anim_bars.state_bars(sc, a))
             assert got == want, (seed, part, copy, old[b.index], _said)
             done["copy" if copy and part in (C.KEY, C.BODY) else {C.START: "start", C.END: "end"}.get(part, "move")] += 1
+        with capsys.disabled():
+            print(f"build film {seed}", flush=True)
         assert not [w for w in T.build(sc, a) if "at the same time" in w]
         for k in ks.keys(sc, a):
             if k.role != K.STATE:

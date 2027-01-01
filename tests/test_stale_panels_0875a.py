@@ -128,7 +128,7 @@ def test_a_joint_s_freed_part_is_noticed_as_the_others_are():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("seed", (1, 2))
-def test_random_changes_with_undo_and_redo_never_leave_an_old_answer(seed):
+def test_random_changes_with_undo_and_redo_never_leave_an_old_answer(seed, capsys):
     rnd = random.Random(seed)
     _fresh()
     _model()
@@ -192,26 +192,30 @@ def test_random_changes_with_undo_and_redo_never_leave_an_old_answer(seed):
             rows.move(len(rows) - 1, 0)
             if len(rows) > 3:
                 rows.remove(1)
-    changes = [swap, reparent, joint, follow, camera, unlink, hide, scenes, scene_out, lists,
-               lambda: _model(6, 3, name="More"),
-               lambda: bpy.data.objects.remove(rnd.choice(of("part"))),
-               lambda: joints.remove(scene(), rnd.choice(list(scene().fresing.joints))),
-               lambda: weather_sky.add_work_light(scene(), rnd.choice(of("part")), "SPOT"),
-               lambda: weather_sky.remove_work_light(scene(), rnd.choice(weather_sky.work_lights(scene()))),
-               lambda: bpy.data.objects.remove(rnd.choice([o for o in bpy.data.objects if o.type == "CAMERA"]))]
-    steps = [bpy.ops.ed.undo] * 5 + [bpy.ops.ed.redo] * 3 + [lambda: logic.cached_tree(scene())]
+    changes = [(f.__name__, f) for f in (swap, reparent, joint, follow, camera, unlink, hide, scenes, scene_out, lists)]
+    changes += [
+        ("add model", lambda: _model(6, 3, name="More")),
+        ("remove part", lambda: bpy.data.objects.remove(rnd.choice(of("part")))),
+        ("remove joint", lambda: joints.remove(scene(), rnd.choice(list(scene().fresing.joints)))),
+        ("add light", lambda: weather_sky.add_work_light(scene(), rnd.choice(of("part")), "SPOT")),
+        ("remove light", lambda: weather_sky.remove_work_light(scene(), rnd.choice(weather_sky.work_lights(scene())))),
+        ("remove camera", lambda: bpy.data.objects.remove(rnd.choice([o for o in bpy.data.objects if o.type == "CAMERA"])))]
+    steps = [("undo", bpy.ops.ed.undo)] * 5 + [("redo", bpy.ops.ed.redo)] * 3 + [("tree", lambda: logic.cached_tree(scene()))]
     done = 0
     for k in range(350):
-        fn = rnd.choice(changes + steps)
+        action = rnd.choice(changes + steps)
+        name, fn = action
+        with capsys.disabled():                   # a native crash loses pytest's captured output
+            print(f"seed {seed}, step {k}: {name}", flush=True)
         try:
             fn()
             done += 1
-            if fn in changes:
+            if action in changes:
                 bpy.ops.ed.undo_push(message=str(k))
         except (IndexError, ValueError, RuntimeError):           # nothing there to change, nothing to undo
             pass
         js = list(scene().fresing.joints)
-        _compare(f"{k}: {getattr(fn, '__name__', fn)}", only_joint=rnd.choice(js) if js else None)
+        _compare(f"{k}: {name}", only_joint=rnd.choice(js) if js else None)
         s = scene().fresing
         for row in [*s.animations, *s.lead_motions, *(r for m in s.lead_motions for r in [*m.rows, *m.stops])]:
             assert item_path.path_of(row) == row.path_from_id()

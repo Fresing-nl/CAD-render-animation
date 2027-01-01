@@ -637,6 +637,8 @@ def driver():
     if _i[0] >= len(STEPS):
         return None
     fn = STEPS[_i[0]]
+    if not _w[0]:
+        log("Starting", fn.__name__)
     try:
         r = fn()
     except Exception:
