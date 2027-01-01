@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-from . import rail_tunnel_shapes, real_roads
+from . import rail_tunnel_shapes, real_roads, tunnel_rules
 from .place_extras import CLEAR, DEPTH
 from .rail_work_mesh import Mesh, tube
 from .tunnel_kinds import BAY, WALL, applies, choose
@@ -51,6 +51,9 @@ class Tunnel:
     parts: list = field(default_factory=list)
     lights: list = field(default_factory=list)
     rail: object = None
+    profile_id: str = ""
+    mouth: str = ""
+    equipment: tunnel_rules.Plan = field(default_factory=tunnel_rules.Plan)
 
 
 def _stations(samples):
@@ -606,13 +609,15 @@ def build(key, line, tags, ground, *, country="", year=None, detail="normal", se
                 raise
             # Keep the 1015a street level when a shallow slab fits below a hill
             # which would cut through the guessed arch.
-            c = replace(c, kind="slab", shape="box")
+            c = replace(c, kind="slab", mouth="slab", shape="box")
             out.cover = _check(r, c, ground, crossings, layer, False)
         out.kind, out.section, out.guesses = c.kind, c.shape, c.guesses
+        out.profile_id, out.mouth = c.profile_id, c.mouth
+        out.equipment = tunnel_rules.plan(c, tags, r.length)
         if passage:
             out.construction = "covered passage"
         else:
-            out.construction = "cut and cover" if out.cover < 1 or c.kind == "city" else "bored"
+            out.construction = "cut and cover" if out.cover < 1 or c.kind == "city" else c.method
         d = _Draw(out, r, c, detail, edits, seed)
         for index, centre in enumerate(c.centres):
             d.prefix = f"{index}/"

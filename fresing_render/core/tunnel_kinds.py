@@ -7,7 +7,7 @@ import re
 
 import numpy as np
 
-from . import place_region, real_roads
+from . import place_region, real_roads, tunnel_rules as R
 from .extra_pieces import MOUTH_HIGH
 from .place_extras import CLEAR
 
@@ -43,10 +43,17 @@ class Section:
     paint: str
     bright: bool
     guesses: tuple
+    profile_id: str
+    mouth: str
+    country: str
+    lanes: int
+    finish: str
+    method: str
+    tram: bool
 
     @property
     def half(self):
-        return self.width / 2 + {"road": .95, "path": .35, "canal": .75}.get(self.use, .1)
+        return self.width / 2 + {"road": .95, "path": .35, "canal": .75, "rail": 1.15}.get(self.use, .1)
 
     @property
     def centres(self):
@@ -98,7 +105,7 @@ def choose(tags, country, year):
     old = age is not None and age < 1970
     t = tags.get("tunnel")
     use = "road"
-    if tags.get("railway") not in (*OFF, None):
+    if tags.get("railway") not in (*OFF, None) and not (tags.get("railway") == "tram" and tags.get("highway")):
         use = "rail"
     elif t == "culvert" or tags.get("waterway") in ("stream", "ditch", "drain"):
         use = "culvert"
@@ -108,25 +115,47 @@ def choose(tags, country, year):
         use = "animal"
     elif tags.get("highway") in PATHS:
         use = "path"
-    default = {"canal": "canal", "animal": "animal", "culvert": "slab", "path": "city"}.get(use)
+    code = str(country).upper()
+    name = R.select(tags, code, old, use)
+    spec = R.SECTIONS.get(name)
+    if "tunnel:section" not in tags:
+        guesses.append("section")
+    elif not any(k in tags for k in ("highway", "railway", "waterway")):
+        use = spec.use
+    default = spec.mouth if spec else {"canal": "canal", "culvert": "slab", "path": "city"}[use]
+    if t == "underpass":
+        default = "city"
     if t in ("building_passage", "avalanche_protector") or tags.get("covered", "") not in OFF or tags.get("building_passage", "") not in OFF:
         default = "gallery" if t == "avalanche_protector" else "slab"
-    if not default:
-        default = "stone" if old else "city" if t == "underpass" else "bell"
-    kind = tags.get("tunnel:portal", default)
+    mouth = tags.get("tunnel:portal", default)
+    kind = R.FAMILY.get(mouth, mouth)
     if kind not in KINDS:
         raise ValueError("This tunnel entrance is unknown.")
     if "tunnel:portal" not in tags:
         guesses.append("portal")
     if kind in ("canal", "animal") and use != "rail":
         use = kind
-    shape = tags.get("tunnel:shape", "round" if use == "culvert" else
-                     "box" if kind in ("slab", "city", "animal", "gallery") else "horseshoe")
+    shape = "round" if use == "culvert" else "box" if kind in ("slab", "city", "animal", "gallery") else "horseshoe"
+    if spec and mouth == spec.mouth:
+        shape = spec.shape
+    shape = tags.get("tunnel:shape", shape)
     if shape not in ("round", "horseshoe", "box"):
         raise ValueError("Choose a round, horseshoe or box tunnel.")
     path = 2.6 if old else 4.8 if region["country"] in ("NL", "DK") else 3.6
     w = dict(path=path, canal=4, culvert=1.6, animal=4, road=7, rail=5)[use]
     h = dict(path=2.9, canal=3, culvert=1.4, animal=2.5, road=MOUTH_HIGH, rail=5.6)[use]
+    lanes = spec.lanes if spec else 1
+    if spec and spec.use == use:
+        w, h = spec.width, spec.height
+    lane_key = "tracks" if use == "rail" else "lanes"
+    if use in ("road", "rail") and lane_key in tags:
+        raw = str(tags[lane_key])
+        if raw in ("1", "2", "3", "4"):
+            number = int(raw)
+            w *= number/lanes
+            lanes = number
+    if "traffic:per_lane" not in tags and use == "road":
+        guesses.append("traffic")
     for k in ("width", "height", "tunnel:shape", "surface"):
         if k not in tags:
             guesses.append(k)
@@ -134,4 +163,8 @@ def choose(tags, country, year):
     h = _metres(tags.get("height", h), CLEAR.get(use, CLEAR["water"]), 12)
     surface = dict(canal="water", culvert="water", animal="earth").get(use, "asphalt")
     return Section(kind, shape, use, w, h, tags.get("surface", surface),
-                   region["markings"]["centre"], region["country"] in ("NL", "DK") and not old, tuple(guesses))
+                   region["markings"]["centre"], region["country"] in ("NL", "DK") and not old, tuple(guesses),
+                   name or use, mouth, code or (spec.country if spec else ""), lanes,
+                   tags.get("tunnel:lining", spec.finish if spec else "lining"),
+                   tags.get("tunnel:construction", spec.build if spec else "cut and cover"),
+                   name == "nl-tram" or tags.get("railway") == "tram")

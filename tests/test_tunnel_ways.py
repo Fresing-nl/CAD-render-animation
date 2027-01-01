@@ -230,3 +230,39 @@ def test_twin_shells_do_not_touch_even_at_an_escape_bay(shape):
              line=[(0, 0, 0), (600, 0, 0)])
     left, right = [p for p in t.parts if p.material == "shell"]
     assert np.min(right.co[:, 1])-np.max(left.co[:, 1]) >= .39
+
+
+def test_country_sections_and_priority():
+    from fresing_render.core import tunnel_rules as R
+
+    assert len(R.SECTIONS) >= 25 and len({p.country for p in R.SECTIONS.values()}) >= 8
+    assert len({p.mouth for p in R.SECTIONS.values()}) >= 20
+    for name, spec in R.SECTIONS.items():
+        c = K.choose({"tunnel:section": name}, "", None)
+        assert (c.width, c.height, c.shape, c.mouth) == (spec.width, spec.height, spec.shape, spec.mouth)
+    assert K.choose({"lanes": "3"}, "JP", None).width == 10.5
+    assert K.choose({"railway": "tram", "highway": "primary"}, "NL", None).use == "road"
+    assert K.choose({"railway": "subway"}, "DE", None).profile_id == "metro"
+    t = make(tags={"tunnel:section": "no-95", "width": 9, "height": 5, "tunnel:portal": "stone"},
+             edits={"tunnel/42": {"tags": {"width": 8}}})
+    assert t.ends[0].width == 8 and t.kind == "stone" and t.profile_id == "no-95"
+
+
+def test_spacings_by_use_traffic_and_length():
+    from fresing_render.core import tunnel_rules as R
+
+    def plan(length, country="", **tags):
+        return R.plan(K.choose(tags, country, None), tags, length)
+    assert not plan(80).exits and not plan(80).stations and not plan(80).vent
+    assert not plan(500).stations and plan(501).stations
+    assert not plan(1500).bays and plan(1501).bays
+    assert not plan(3100, **{"traffic:per_lane": 2000}).bays
+    for length in (501, 999, 1501, 3621, 20000):
+        for country, spacing in [("NO", 125), ("US", 150)]:
+            p = plan(length, country, **{"tunnel:portal": "twin"})
+            for xs, pitch in [(p.stations, spacing), (p.hydrants, 250), (p.signs, 25),
+                              (p.exits, 250 if country == "NO" else 500)]:
+                assert np.max(np.diff([0, *xs, length])) <= pitch+1e-6
+    assert not plan(1000, railway="rail").exits
+    assert len(plan(1800, railway="rail").exits) == 1
+    assert len(plan(1800, railway="rail", **{"tunnel:portal": "twin"}).exits) == 3
