@@ -173,6 +173,15 @@ def swing(v):
     s = Bench(v)
     c, y, z, r = s.close, v.inner - v.tyre_w / 2 - .085, v.bogie_z, v.tyre_r - .012
     o = [(-.16, z - .22), (.16, z - .22), (.34, .70), (.10, .38), (-.03, .30), (-.08, .40), (.10, .72)]
+    if v.many > 1 and not c:
+        if not v.near:
+            s.box("SWING ARM", s.frame, (-.10, .24), (-y - .06, y + .06), (.36, z - .22), 0, 0)
+        else:
+            s.tube("SWIVEL", s.frame, [(0, y, z - .05), (0, y, z - .24)], .20, 10, both=True)
+            s.side_plate("SWING ARM", s.frame, o, (y - .065, y + .065))
+            s.tube("AXLE", "castiron", [(0, v.inner - v.tyre_w / 2, r), (0, v.track - .1, r)], .055, 6, both=True)
+            s.tube("SWING RAM", "chrome", [(-.10, y, z - .26), (.04, y, .52)], .042, 6, both=True)
+        return s.ready()
     if not v.near:
         s.side_plate("SWING ARM", s.frame, o, (y - .065, y + .065), bevel=.006)
         return s.ready()
@@ -219,6 +228,8 @@ def wheel(v):
     s = Bench(v)
     if v.tyre_w < .2:
         return _small(s, v, v.pick(56, 40, 12))
+    if v.many > 1 and not v.close:
+        return _crowd(s, v, SimpleNamespace(r=v.tyre_r, rim=v.rim_r, w=v.tyre_w))
     c, near, rim, k, w = s.close, v.near, v.rim_r, v.rim_r / .2858, v.tyre_w
     b, dish, style = w / 2 * .82, bool(v.twin), "alloy" if v.rim == "alu" else "steel"
     mat = W.PAINT[style]
@@ -254,6 +265,20 @@ def wheel(v):
             turn, at = np.diag([-1., -1., 1.]), (0, -v.twin_gap, 0)
             out += [p.moved(turn, at) for p in W.tyre(t, False, True)] + [W.barrel(rim, b, mat, 24 if cc else 10).moved(turn, at)]
     s.add(out)
+    return s.ready()
+
+
+def _crowd(s, v, t):
+    r, q, b, n = t.r, t.rim, t.w / 2, 16 if v.many > 3 else 28
+    if not v.near or v.many == 3:                                     # (a twin from afar, or between two rows of modules: one wide tyre)
+        s.add(revolve("TYRE", "rubber", [(r * .6, -b - v.twin_gap), (r, -b * .85 - v.twin_gap), (r, b * .85), (q, b * .9)] if v.twin else [(r * .6, -b), (r, -b * .85), (r, b * .85), (q, b * .9)], 14 if v.near else 5 if v.many == 3 else 7, angle=50), revolve("RIM", "alu" if v.rim == "alu" else "rim", [(q, b * .8), (0, b * .3)], 9 if v.near else 5, angle=50))
+        return s.ready()
+    s.add(revolve("TYRE", "rubber", [(q, b * .80), (q + .02, b * .95), ((q + r) / 2, b), (r - .012, b * .86), (r, b * .70), (r, -b * .85), (q, -b * .85)], n, angle=40))
+    deep = -b * .30 if v.twin else b * .55
+    s.add(revolve("RIM", "alu" if v.rim == "alu" else "rim", [(q + .004, b * .82), (q - .012, b * .80), (q - .030, deep), (q * .50, deep + .05), (q * .42, deep + .03)], n * 3 // 4, angle=40))
+    s.add(revolve("HUB", "castiron", [(q * .45, deep), (q * .40, deep + .10), (q * .28, deep + .14), (0, deep + .14)], 9, angle=40))
+    if v.twin:
+        s.add(revolve("TYRE", "rubber", [(q, -b * .9), (r, -b * .8), (r, b * .8), (q, b * .9)], n, angle=40).moved(t=(0, -v.twin_gap, 0)))
     return s.ready()
 
 
@@ -378,7 +403,7 @@ def _track(t, w):
 _TYRE = ("tyre_r", "tyre_w", "twin")
 MODULES = (
     Axle("beam", "Air-sprung axles", beam, weight=9, asks=(*_TYRE, "rim_r", "track", "inner", "hang", "many", "paint", "girder", "steered", "way", "lifted"), track=_track),
-    Axle("swing", "Swinging axles of heavy modules", swing, weight=.3, asks=(*_TYRE, "track", "inner", "bogie_z", "paint"), track=lambda t, w: (round(w / 2 - .25, 4), round(w / 2 - .50, 4)), guards=False),
+    Axle("swing", "Swinging axles of heavy modules", swing, weight=.3, asks=(*_TYRE, "track", "inner", "bogie_z", "paint", "many"), track=lambda t, w: (round(w / 2 - .25, 4), round(w / 2 - .50, 4)), guards=False),
     Axle("torsion", "Rubber-sprung axle under the bed", torsion, weight=.5, asks=(*_TYRE, "rim_r", "track", "floor", "beside"), track=lambda t, w: (round(w / 2 - t.w / 2 - .03, 4), 0.0)),
     Axle("beside", "Rubber-sprung axle, wheels beside the bed", torsion, weight=.5, asks=(*_TYRE, "rim_r", "track", "floor", "beside"), track=lambda t, w: (round(w / 2 + t.w / 2 + .05, 4), 0.0)),
     Shape("wheel", "Wheel", wheel, asks=(*_TYRE, "rim_r", "rim", "twin_gap", "many")),

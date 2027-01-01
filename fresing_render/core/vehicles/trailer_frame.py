@@ -54,6 +54,7 @@ class Lay:
     split: tuple = ()                   # where it is pulled apart: what lies behind moves with the rear part
     spots: tuple = ()                   # where a 20 ft container may stand (its front), the rearmost first; () = at the rear only
     seat: tuple = ()                    # (d0, d1): what a load that is locked or held at its ends rests on (container locks, bolsters)
+    laid: tuple = ()                    # numbers of the frame's own that its ``lay`` worked out and its drawing asks for (``v.laid``); a load on a shaft: how high that is, first
 
 
 @dataclass(frozen=True)
@@ -111,6 +112,11 @@ class Chassis(Module):
     out: float = 0.0                    # the lamp bar stands this far behind its rear edge
     top: Callable = lambda q: 0.0       # its highest point above the road where that is not a deck
     trough: Callable = lambda q: ()     # a well in its bed for steel coils: (from, to) behind the bed's front edge, how deep
+    follows: Optional[Callable] = None  # follows(q) -> {number: value}: what is automatic by the load it holds ("pull" by a blade's length); ``q.held`` = the load
+    tare: Optional[Callable] = None     # tare(q, lines) -> tonnes empty, without the body, where the usual rule by length does not hold (nothing between two dollies)
+    pack: Callable = lambda q: 0.0      # how high the timbers under a load are, where its wheels stand up through the bed
+    slow: float = 1.0                   # driven only slowly (10 to 25 km/h): its tyres carry that many times what they do on a motorway
+    rows: Callable = lambda q: (0.0,)   # modules side by side: the middle of each, the right one first (at most two)
     role = "frame"
 
 
@@ -191,7 +197,10 @@ class Body(Module):
 class Load(Module):
     """What it carries. x = 0 the load's front, y = 0 its middle, z = 0 what it stands on."""
     size: Callable = lambda v: (1.0, 1.0, 1.0)      # metres: length, width, height
-    on: str = "bed"                     # bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | neck | seat (between ``Lay.seat``: a well, bunks)
+    on: str = "bed"                     # bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | neck | shaft (a drum between two arms: ``Lay.seat`` its place, ``Lay.laid`` its height)
+    round: bool = False                 # a tube: what holds it is a saddle, not a flat beam
+    feet: Callable = None               # feet(v) -> metres from its front where it stands across the trailer; None (or nothing) = on its whole length
+    rails: Callable = lambda v: 0.0     # it stands on two skids along the trailer: metres from its middle to one of them
     places: tuple = ()                  # (nothing said: in the middle)
     states: tuple = ()                  # choices it brings under their own name ("doors")
     away: dict = field(default_factory=dict)        # as ``Body.away``
@@ -219,7 +228,7 @@ FACTS = {
     "neck": "from the king pin to the neck's end", "neck_z": "the neck's deck above the road", "bed": "the low bed's length", "pull": "metres it is pulled out", "joint": "where it is pulled apart (() = nowhere)",
     "axles": "every line, metres behind the king pin", "lines": "how many lines", "front_lines": "… of them before the bed", "pitch": "metres between two lines",
     "tyre_r": "the tyre's outer radius", "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "steel or alu", "twin": "are there two tyres a side", "track": "the middle of the outer wheel",
-    "inner": "the middle of the inner one (0: none)", "many": "more than four lines: draw it plainer", "steered": "does this axle steer", "way": "how it is steered (STEERING)", "lifted": "is this axle lifted", "hang": "the height the axle hangs at: the beams' lower edge there", "arm_y": "the middle of its arms",
+    "inner": "the middle of the inner one (0: none)", "many": "more than four lines: draw it plainer; 2: more than twelve, 3: such a wheel between two rows; 4: a wheel of more than 20 lines", "steered": "does this axle steer", "way": "how it is steered (STEERING)", "lifted": "is this axle lifted", "hang": "the height the axle hangs at: the beams' lower edge there", "arm_y": "the middle of its arms",
     "paint": "the frame's paint: \"chassis\" (dark) or \"body\"", "edge": "what the body wants for the floor's edge", "slope": "from the neck down to the bed: the length of the slope, 0 = a wall", "bogie_z": "the deck over the wheels of heavy modules", "seat": "where a load that is held at its ends rests: two places behind the king pin",
     "twin_gap": "from the outer tyre's middle to the inner one's (0: single)", "legs": "\"down\" or \"up\"", "ledge": "is there an edge of a bed to hang from (else arms from the beams)", "girder": "the beams: metres from the middle", "under": "their lower edge above the road",
     "top": "where it hangs or reaches: its upper end above the road", "leg_y": "the middle of a leg", "beside": "is the bed low enough for wheels beside it", "closed": "is there a closed body on the bed",
@@ -228,7 +237,10 @@ FACTS = {
     "look": "1 = looks to the front, -1 = to the rear", "bar_long": "a drawbar's length from the eye to the bed", "turns": "metres from the eye to the axle that turns with the drawbar", "weight": "tonnes on it",
     "special": "a wide or long load", "trough": "a well in the bed for steel coils: (from, to) behind the bed's front edge, how deep; () = none", "doors": "the body's rear doors: \"closed\" or \"open\"",
     "load_box": "the load: its front and rear behind the king pin, its width, its height; () = none", "body_high": "a load: how high the body's boards or stakes are (0: none)",
-    "pulled": "from where to where its frame is pulled apart, behind the bed's front; () = nowhere", "bays": "a load: in how many piles it lies"}
+    "pulled": "from where to where its frame is pulled apart, behind the bed's front; () = nowhere", "bays": "a load: in how many piles it lies",
+    "laid": "numbers the frame's own ``lay`` worked out for its drawing", "widen": "metres it is made wider, both sides together", "rows": "modules side by side",
+    "carried": "what lies on it: (length, width, height, 1 when it is round); () = nothing", "bars": "where the load wants something across under it, metres behind the king pin; () = nothing lies there",
+    "pack": "how high the timbers under the load are"}
 
 
 class TrailerShelf(Shelf):
@@ -525,7 +537,7 @@ class TrailerFrame(Frame):
             C = module("coupling", out.get("coupling"))
             stand = module("stand", out.get("stand"))
             if same("stand") and C is not None and (stand is None or C.id not in stand.couples or moved and "stand" in F.usual):
-                out["stand"] = F.usual["stand"] if moved and "stand" in F.usual else next(m.id for m in modules("stand") if C.id in m.couples)
+                out["stand"] = F.usual["stand"] if moved and "stand" in F.usual else next((m.id for m in modules("stand") if C.id in m.couples), "none")
         if moved and was.get("frame") is not None:
             for n in ("steering", "permit", "guards", "frame_paint", "lamps", "rim"):
                 if n in F.usual and same(n):
