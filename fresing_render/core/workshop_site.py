@@ -33,6 +33,7 @@ import numpy as np
 
 from . import terrain as T
 from . import workshop as W
+from . import workshop_things
 
 STEP_DOWN = 0.15          # m: the outside ground lies this far under the floor's top (a threshold, the plinth shows)
 MARGIN = 1.0              # m: flat ground beyond the walls' outer faces (at least 2 grid steps – R1)
@@ -1450,6 +1451,15 @@ def move_building(ws: W.Workshop, b: Building, dx: float, dy: float, turn: float
     for e in ws.cranes if isinstance(ws.cranes, list) else []:
         if STANDS.has_place(e) and holds(*STANDS.middle(e)):
             STANDS.move(e, f, float(turn))
+    for q in _things(ws):                             # task 0860d
+        if holds(q["x"], q["y"]):
+            workshop_things.move(q, f, float(turn))
+
+
+def _things(ws: W.Workshop) -> list:
+    """The rows of the loose things that have a place."""
+    got = ws.more.get(workshop_things.KEY) if isinstance(ws.more, dict) else None
+    return [q for q in got if isinstance(q, dict) and _finite(q.get("x")) and _finite(q.get("y"))] if isinstance(got, list) else []
 
 
 def remove_building(ws: W.Workshop, b: Building) -> None:
@@ -1477,4 +1487,7 @@ def remove_building(ws: W.Workshop, b: Building) -> None:
         from . import workshop_stands as STANDS
         ws.cranes = [e for e in ws.cranes if not (STANDS.is_stand(e) and (       # (0831b: or hung from its roof)
             e.get("wall") in walls or (STANDS.SMALL.hung(e) and e.get("room") in b.rooms) or (STANDS.has_place(e) and holds(*STANDS.middle(e)))))]
+    gone = [q for q in _things(ws) if holds(q["x"], q["y"])]
+    if gone:                                          # task 0860d: the loose things in it go too
+        ws.more[workshop_things.KEY] = [q for q in ws.more[workshop_things.KEY] if not any(q is g for g in gone)]
     ws.sync_rooms()

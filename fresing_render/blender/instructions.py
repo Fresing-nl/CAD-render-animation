@@ -522,7 +522,8 @@ def run(scene, opts: dict, out_dir: str, progress=None, should_stop=None):
     total = len(steps) + 1
     files = []
     _setup(scene, quality, picture_size(1, quality, scale))
-    with Picture(scene, rd, cam_src if cam_src is not None and cam_src.type == "CAMERA" else None) as pic:
+    from . import close_up                       # task 0918: what stands close to each picture's camera
+    with Picture(scene, rd, cam_src if cam_src is not None and cam_src.type == "CAMERA" else None) as pic, close_up.swept():
         for k in range(0, len(steps) + 1):
             if should_stop is not None and should_stop():
                 from . import queue
@@ -537,6 +538,7 @@ def run(scene, opts: dict, out_dir: str, progress=None, should_stop=None):
             bpy.context.view_layer.update()
             name = "assembly.png" if k == 0 else f"step {k:02d}.png"
             path = os.path.join(folder, name)
+            close_up.still(scene)
             got = _render(scene, path)
             files.append(path)
             if k == 0:
@@ -546,6 +548,8 @@ def run(scene, opts: dict, out_dir: str, progress=None, should_stop=None):
                 if opts.get("balloons", True):
                     info.balloons[k] = balloons(scene, pic.cam, pic, steps[k - 1], items)
             yield k + 1, total
+    from . import round_edges
+    round_edges.off()                                # task 0855b: only in the pictures
     progress(96.0, "Writing the PDF")
     pdf_path = os.path.join(out_dir, stem + ".pdf")
     try:

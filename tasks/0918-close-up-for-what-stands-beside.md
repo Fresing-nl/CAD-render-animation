@@ -49,3 +49,47 @@ Props, a workshop's things and fittings, lifting gear and plants each choose bet
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**Built (26 Dec 2026), waits for the owner's OK on the pictures.** Opus · High.
+
+**The switch** (`core/close_up.py` the rule, `blender/close_up.py`, hand-over note `tasks/0918/CLOSE-API.md` on `main` since the first hour):
+- Fine shapes are made only for a picture or film, shared by all copies, taken out after it (also after a stop, an error, a save, an
+  undo, a paste). A thing gets one when a picture point covers ≤ 2 mm of it and it is ≥ 100 points long: at 1920 × 1080 a trolley from
+  about 4 m, a shackle from about 2 m, twice as far in 4K. One level for a whole shot.
+- **5 Scene & Render > Image size & render > From near:** Up to Close-up / Normal, Plants, the clicked thing by hand (Automatic, Close-up,
+  Normal, Light), **Show in the view**. A load's gear: **Detail** under 8 Lifting plan > Rigging.
+- The same level in Cycles, EEVEE, the queue, Quick look, the instructions, a saved scene. The 3D page takes Normal or Light.
+- **How worn (owner, evening of 26 Dec; `tasks/0921/WEAR-API.md`):** the materials have no wear of their own. How much is the thing's own
+  numbers, read on the thing that shows the shared shape: two copies, one new and one worn, tried in Cycles and EEVEE. No numbers = brand new.
+
+**The two:** shackle about 38,600 triangles (limit 40,000), tool trolley 117,374 (limit 120,000).
+
+**Measured (4-core web machine, processor only, 960 × 540, 32 samples; not on a graphics card).** Measured with the first materials;
+those with the wear numbers were not timed again.
+
+| | before | after |
+| --- | --- | --- |
+| Hall, 60 things, 5 trolleys near: render | 11.9 s | 15.4 s |
+| – preparing (time to the first picture) | 0.02 s | 0.60 s |
+| – peak memory | 575 MB | 667 MB |
+| Lift with all its gear, 1 shackle near: render | 24.2 s | 26.6 s |
+| – preparing | 0.07 s | 0.29 s |
+| – peak memory | 1,226 MB | 1,248 MB |
+| A frame while playing beside 11,500 parts | 47 ms | 51 ms (noise: nothing of it is there while playing) |
+
+**Independent tester** (a subagent that did not write the code): 12 faults, no crash. Fixed, most with a test: edited things came out as the
+app's own shape; X-ray, Fade and own colours were lost; "Automatic" stuck on Normal; a paste with the button on left a fine shape in the
+scene; Convert to Mesh emptied the thing; old colour after a change; a long film missed a short visit; Quick look and queue differed for a
+square film with Crop; leftovers after a failure; copies written without a save. Its scripts for the edited, pasted, undone and converted
+things were run again on the fixed code, in the real app too.
+
+**Left open:** a graphics card and Windows (his PC); a real Esc; plants have no shape yet (0818c); things in a collection instance or only in
+a second view layer stay Normal; 101 different shackle sizes near at once took 28 s to make; choosing Light while **Show in the view** is on
+shows after it is off; things begin brand new until 0921b gives them "Nearly new".
+
+**From real ones** (looked at, no picture or badge kept): tool trolley – Hazet
+<https://uk.rs-online.com/web/p/tool-chests-tool-cabinets/0644758>, Bahco <https://uk.rs-online.com/web/p/tool-chests-tool-cabinets/1762441>,
+Bott <https://uk.rs-online.com/web/p/tool-chests-tool-cabinets/0659256>. Shackle – Crosby
+<https://www.thecrosbygroup.com/wp-content/uploads/catalog/2022/en-US/36.pdf>, pewag
+<https://shop.pewag.com/it/downloads/download/pewag-shackles-brochure-en>, EN 13889
+<https://knowledge.bsigroup.com/products/forged-steel-shackles-for-general-lifting-purposes-dee-shackles-and-bow-shackles-grade-6-safety>.

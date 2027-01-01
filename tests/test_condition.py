@@ -36,7 +36,7 @@ def _names() -> set:
 def test_every_part_name_has_a_role_that_fits():
     assert {n: CO.role_of(n) for n in WANT} == WANT
     names = _names()
-    assert len(names) > 300 and {CO.role_of(n) for n in names} >= set(CO.ROLES) - {"ALU"}
+    assert len(names) > 300 and {CO.role_of(n) for n in names} >= set(CO.ROLES) - {"ALU", "THING"}
     for n in names:                                        # chrome never rusts; nor do wood, rubber, glass, cloth and signs
         if re.search(r"CYLINDER ROD|WINDOW|GLASS|TYRE|TIMBER|HOSE$|STRAP|NAMEPLATE|(WEB|ROUND) SLING \d", n):
             a = CO.amounts(CO.role_of(n), "WORN")
@@ -56,7 +56,7 @@ def test_a_part_with_another_name_goes_by_its_look():
 def test_worn_out_is_more_than_slightly_worn_and_new_is_nothing():
     for role, row in CO.ROLES.items():
         assert len(row) == len(CO.KEYS) and all(0.0 <= v <= 1.0 for v in row), role
-        new, slight, worn = (CO.amounts(role, k) for k in CO.LEVELS)
+        new, slight, worn = (CO.amounts(role, k) for k in ("NEW", "SLIGHT", "WORN"))
         assert not any(new.values()) and any(slight.values())
         assert all(slight[k] <= worn[k] and (slight[k] < worn[k] or not worn[k]) for k in CO.KEYS)
     assert set(CO.LABELS) == set(CO.TIPS) == set(CO.LEVELS) and CO.clean("gone") == "NEW"
@@ -113,7 +113,7 @@ def worn(o):
 
 
 def any_left():
-    return [o.name for o in bpy.data.objects if any(k.startswith("fr_used") for k in o.keys()) or CO.CHOICE in o]
+    return [o.name for o in bpy.data.objects if any(k.startswith("fr_used") for k in o.keys())]
 
 
 def test_worn_out_and_new_again_gives_every_look_back(app):
@@ -300,7 +300,8 @@ def test_only_the_worn_crane_is_worn_and_its_rods_do_not_rust(two):
     sc, a, b = two
     _c, pa, named = of(sc, a)
     _d, pb, _n = of(sc, b)
-    assert len(pa) > 200 and all(condition.is_worn(o) for o in pa.values()) and not any(condition.is_worn(o) for o in pb.values())
+    assert len(pa) > 200 and all(condition.is_worn(o) for o in pa.values()) and condition.level_of(_d.root) == "NEARLY"
+    assert not any(worn(o)[k] for o in pb.values() if condition.is_worn(o) for k in ("rust", "streak", "edge", "scrape")), "nearly new"
     assert {s.material for o in pa.values() for s in o.material_slots} & {s.material for o in pb.values() for s in o.material_slots}
     assert worn(named("MAIN CYLINDER ROD"))["rust"] == 0.0 < worn(named("MAIN CYLINDER ROD"))["grease"]
     assert worn(named("TRUCK CHASSIS"))["rust"] == pytest.approx(CO.amounts("FRAME", "WORN")["rust"], abs=1e-5)
@@ -372,6 +373,7 @@ def test_saved_opened_and_new_again(two, tmp_path):
     condition.set_machine(sc, c.root, "SLIGHT")
     assert worn(next(o for n, o in pa.items() if n.startswith("FR rope")))["rust"] < 0.3
     condition.set_machine(sc, c.root, "NEW")
+    condition.set_machine(sc, lifting.plan(sc).cranes[b].root, "NEW")            # (a crane of the library begins nearly new)
     assert not any_left() and not any(m.get(condition.WIRED) for m in bpy.data.materials)
     d = lifting.plan(sc).cranes[b]
     condition.set_machine(sc, d.root, "WORN")

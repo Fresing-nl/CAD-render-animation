@@ -559,6 +559,8 @@ def mesh_of(name: str, parts, M=None) -> bpy.types.Mesh:
     from . import props_scale
     lod = me.attributes.new(props_scale.LOD_ATTR, "INT", "FACE")
     lod.data.foreach_set("value", np.concatenate(lods))
+    from . import close_gear
+    close_gear.mark(me, parts, M)                       # task 0918: the pieces with a Close-up form
     nv = np.vstack(nrm)
     nv /= np.maximum(np.linalg.norm(nv, axis=1), 1e-12)[:, None]
     rows = [("custom_normal", nv, "CORNER" if corners else "POINT")]
@@ -967,6 +969,7 @@ def _plain(name: str, m, M, mat, part, scene, ld, info: dict):
     ob[RG.TAG] = ld.name
     ob[SPREADER_KEY] = json.dumps(info)
     ob.hide_select = True
+    gear_looks.two_levels(ob, scene, m)
     r = ld.rig_objects.add()
     r.obj = ob
     return ob
@@ -986,7 +989,7 @@ def spreader_pieces(scene, ld, res) -> list:
     look = RG.lookup(scene)
     g = LS.flatten(_graph(ld))
     wll_t = float(plan.get("wll") or 0.0) / 1000.0 or 5.0
-    m = SH.spreader(plan["bottom"], wll_t, plan["top"])
+    m = SH.spreader(plan["bottom"], wll_t, plan["top"], rated=bool(plan.get("wll")))
     out = [("Spreader", m.moved(Ms @ _fit_height(m, plan, wll_t)), "spreader")]
     tops = [lg for lg in res.hang.legs if lg.name in sh.top_legs]
     nodes = list(plan.get("top_nodes") or [])
@@ -1156,6 +1159,8 @@ def put_on(scene, ld, hook=None) -> dict:
                 p["length"] = float(L)               # (not through its update: that would work the set out again)
     obs = [] if blocked else draw(scene, ld, res)
     sp = [] if blocked else draw_spreader(scene, ld, res)
+    from . import condition                              # task 0921a: as worn as the load's gear was chosen
+    condition.follow_gear(scene, ld)
     return {"result": res, "objects": obs, "spreader": sp, "words": words(res), "blocked": blocked,
             "ms": (time.perf_counter() - t0) * 1000.0}
 

@@ -3178,6 +3178,8 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     from . import video                          # task 0018: square / upright videos: crop or extend the framing
     video.apply_shape_fit(scene, anim.shape_fit, anim.out_format)
     if quality == "eevee":
+        from . import round_edges
+        round_edges.off()
         r.engine = "BLENDER_EEVEE"
         try:
             scene.eevee.taa_render_samples = int(os.environ.get(EEVEE_SAMPLES_ENV) or 64)
@@ -3212,7 +3214,11 @@ def _setup_animation(scene, job: dict, progress) -> dict:
         anim_part = ""
     else:
         anim_part = "_" + render._safe(anim.name)
-    return {"anim": anim, "frames": info["frames"], "quality": quality, "size": size, "device": device,
+    from . import close_up                       # task 0918: what stands close to the camera, shot by shot of the whole film
+    close = close_up.Film(scene, anim, info["frames"], (size.width, size.height))
+    if close.shots and any(close.plans):
+        print(f"Close-up: {close.words()} ({close.seconds:.1f} s)", flush=True)
+    return {"anim": anim, "frames": info["frames"], "quality": quality, "size": size, "device": device, "close": close,
             "composite": composite, "color": tuple(render.linear_to_srgb(c) for c in s.background_color[:3]),
             "name": f"{stem}{anim_part}_{size.width}x{size.height}_{quality}"}
 
@@ -3251,6 +3257,8 @@ def _render_frame(scene, setup: dict, f: int, final: str, say=None) -> tuple[flo
     """Render frame ``f`` to ``final``. Returns (seconds rendering, seconds saving). ``say(part)``: ``_Watch``."""
     r = scene.render
     t0 = time.time()
+    if (close := setup.get("close")) is not None:
+        close.at(f)
     scene.frame_set(f)
     from . import vehicle_blur
     vehicle_blur.apply(scene, f)              # task 0847e: motion blur in the frames of a drive that has the tick
@@ -3355,8 +3363,28 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
                            "stopped") from exc
 
 
+@contextlib.contextmanager
+def _picture_settings(scene, job, progress):
+    """The film worker and the time test share the same lifetime, including failed setup."""
+    from . import close_up, round_edges
+    setup = None
+    try:
+        setup = _setup_animation(scene, job, progress)
+        yield setup
+    finally:
+        round_edges.off()
+        if setup is None:
+            close_up.drop()
+        elif (close := setup.get("close")) is not None:
+            close.end()
+
+
 def _film(scene, job: dict, progress, should_stop) -> str:
-    setup = _setup_animation(scene, job, progress)
+    with _picture_settings(scene, job, progress) as setup:
+        return _film_frames(scene, job, setup, progress, should_stop)
+
+
+def _film_frames(scene, job: dict, setup: dict, progress, should_stop) -> str:
     anim, f_end, device = setup["anim"], setup["frames"], setup["device"]
     size = setup["size"]
     p0, p1 = job_piece(job, f_end)
@@ -3431,6 +3459,8 @@ def _film(scene, job: dict, progress, should_stop) -> str:
                 print(f"frame {f}: rest {rest:.1f} s ({_rest_reason(pacer)})", flush=True)
     if pacer is not None and pacer.summary():
         print(pacer.summary(), flush=True)
+    if (close := setup.get("close")) is not None:
+        close.end()
     if share is not None and not share.last(p0, p1, lambda f: os.path.join(folder, f"frame_{f:04d}.png")):
         return None                               # another card has the last frames, or makes the video
     if anim.video == "MP4":
@@ -3570,6 +3600,8 @@ def _scene_settings(s):
         yield "sea", json.dumps(states.sea_data(s), sort_keys=True)
     if s.true_colours:                           # task 0855a (an older project adds nothing)
         yield "colours", (s.true_colours, s.exposure_auto)
+    if getattr(s, "round_edges", False):         # task 0855b (off adds nothing: older jobs keep their stamp)
+        yield "round_edges", True
     if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
         yield "env_look", s.env_look
         if s.background == "QUAY":               # task 0815
@@ -3683,7 +3715,11 @@ def time_test(scene, job: dict, progress, should_stop) -> tuple[str, str]:
 
     The first frame includes loading the model onto the graphics card; the middle one is
     what every further frame costs. Returns (the middle frame, the estimate)."""
-    setup = _setup_animation(scene, job, progress)
+    with _picture_settings(scene, job, progress) as setup:
+        return _time_test(scene, job, setup, progress, should_stop)
+
+
+def _time_test(scene, job: dict, setup: dict, progress, should_stop) -> tuple[str, str]:
     f_end, size = setup["frames"], setup["size"]
     p0, p1 = job_piece(job, f_end)                # task 0513: a piece counts only its own frames
     n = p1 - p0 + 1
@@ -3727,9 +3763,14 @@ def _rough_time(scene, setup: dict, frame: int, n: int, progress) -> tuple[str, 
     from . import estimate
     progress(2, "A tiny picture first, for a rough time")
     size, q = setup["size"], setup["quality"]
+    if (close := setup.get("close")) is not None:
+        close.at(frame)
     scene.frame_set(frame)
     t0 = time.time()
     sp = estimate.measure(scene, q, size.width, size.height, video=True)
+    # The tiny measurement restores the project. The next frame is full size again.
+    from . import round_edges
+    round_edges.for_quality(scene, q)
     if sp is None:
         return "", 0.0
     samples = estimate._samples(q)

@@ -12,6 +12,10 @@ roof, doors, windows, crane, lamps, looks – round your machine, with its free 
 3. Press **Generate**. The hall appears in the view. Press **×** beside **Generate a workshop** to return to the
    workshop controls.
 
+Click a workbench, cabinet or rack in a furnished workshop to move or turn it. A copy you make belongs to the workshop too.
+**Again** keeps your changes to the things inside when it changes the looks. Watch the page for a warning if a thing
+now stands in the way of a door or a column.
+
 Not quite it?
 
 - **Again** makes another workshop of that kind and size on the same place. **Back** brings the one before.
