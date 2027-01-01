@@ -129,19 +129,52 @@ def tanks(b):
             b.add(S.turned("DRAIN VALVE", "steel", [(0, 0), (.010, 0), (.010, .02), (.018, .022), (.018, .028), (0, .028)], (a - L / 2, s * .178, -.49), (a - L / 2, s * .178, -1), 8))
 
 
+def extensions(b, feet):
+    """Dropped box extensions and paired triangulated step brackets.
+    Use separate web seats, keeping the diagonal in front of the wheel.
+    """
+    from ..cab_behind._frame import section
+    f = b.v.front
+    for s in (-1, 1):
+        for x, y, z in feet.get("behind_bumper", ()):
+            end = (x+.004, s*y, z)
+            root = (f-.056, s*(WIDE-.014), -.137)
+            b.add(section("DROPPED EXTENSION", root, end, .074, .089, .006, "chassis"),
+                  rbox("EXTENSION SOCKET", "steel", (.143, .024, .176), (f-.071, s*(WIDE+.008), -.14), .005, 1),
+                  rbox("RECOVERY FLANGE", "steel", (.015, .110, .092), (x-.006, s*y, z), .003, 1))
+            for dz in (-.19, -.084):
+                b.add(S.bolts("EXTENSION BOLT", "steel", [(f-t, s*(WIDE+.020), dz) for t in (.034, .108)],
+                              (0, s, 0), .024, .016))
+        for x, y, z in feet.get("behind_steps", ()):
+            # An outlying toe (low-entry cab) picks up the dropped extension.
+            a = min(x, f-.067)
+            h = -.075
+            if x > f and feet.get("behind_bumper"):
+                end, _, bottom = feet["behind_bumper"][0]
+                a = min(x, end-.052)
+                h = -.137 + (bottom+.137)*(a-f+.056)/(end-f+.056) + .038
+            b.add(rbox("OUTRIGGER SEAT", "chassis", (.085, .024, .167), (a, s*(WIDE+.009), h-.058), .005, 1),
+                  rbox("OUTRIGGER TOE PLATE", "steel", (.055, .013, .060), (x, s*(y-.006), z-.008), .003, 1))
+            for dz in (0., -.115):
+                b.add(section("STEP OUTRIGGER", (a, s*(WIDE+.015), h+dz), (x, s*(y-.009), z+dz*.15),
+                              .033, .031, .003, "chassis"),
+                      S.bolts("OUTRIGGER BOLT", "steel", [(a+dx, s*(WIDE+.021), h+dz) for dx in (-.026,.026)],
+                              (0, s, 0), .018, .014))
+
+
 def cab_feet(b):
     """What carries the cab: the tilting bearings at the front, the foot of the tilt cylinder, and the bearers for the springs behind."""
     v, c = b.v, b.v.close
+    if v.full:  # The Full cab supplies the two forks and spring brackets.
+        return extensions(b, v._got.get("cab_feet", {}))
     f, r = v.front - .14, v.cab_back - .04
     for s in (1, -1):
-        # At Full the cab supplies both brackets at its actual hinge axis.
-        if not v.full:
-            y0, y1 = sorted((s * WIDE, s * (WIDE + .030)))
-            o = rounded([(f - .16, -.20), (f + .10, -.20), (f + .11, -.02), (f + .05, .13), (f - .05, .13), (f - .15, -.02)], [.02, .02, .03, .04, .04, .03], 3 if c else 1)
-            b.add(S.bracket("CAB BEARING", "castiron", o, y0, y1, holes=[(f - .02, -.05, .028)] if c else ()))
-            if c:
-                b.add(*S.eye("CAB BEARING EYE", "castiron", (f, s * (WIDE + .045), .10), .042, .075), S.bolts("FRAME BOLT", "chassis", [(f + dx, s * (WIDE + .030), z) for dx in (-.11, .06) for z in (-.16, -.09)], (0, s, 0), .026, .016),
-                      rbox("CAB BEARING RIB", "castiron", (.014, .05, .16), (f - .09, s * (WIDE + .05), -.09), .003, 1))
+        y0, y1 = sorted((s * WIDE, s * (WIDE + .030)))
+        o = rounded([(f - .16, -.20), (f + .10, -.20), (f + .11, -.02), (f + .05, .13), (f - .05, .13), (f - .15, -.02)], [.02, .02, .03, .04, .04, .03], 3 if c else 1)
+        b.add(S.bracket("CAB BEARING", "castiron", o, y0, y1, holes=[(f - .02, -.05, .028)] if c else ()))
+        if c:
+            b.add(*S.eye("CAB BEARING EYE", "castiron", (f, s * (WIDE + .045), .10), .042, .075), S.bolts("FRAME BOLT", "chassis", [(f + dx, s * (WIDE + .030), z) for dx in (-.11, .06) for z in (-.16, -.09)], (0, s, 0), .026, .016),
+                  rbox("CAB BEARING RIB", "castiron", (.014, .05, .16), (f - .09, s * (WIDE + .05), -.09), .003, 1))
         # behind: an arm out from the rail to y = 0.60 and a foot for damper and spring
         o = rounded([(r - .085, -.22), (r + .085, -.22), (r + .085, -.03), (r - .085, -.03)], .02, 2)
         b.add(S.bracket("CAB BEARER FOOT", "castiron", o, *sorted((s * WIDE, s * (WIDE + .014)))),

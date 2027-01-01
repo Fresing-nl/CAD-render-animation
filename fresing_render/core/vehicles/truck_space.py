@@ -287,6 +287,19 @@ class Layout:
         out = self.pieces(full=True)
         i = next(k for k, p in enumerate(out) if p.kind == "cab")
         out[i], more = CR.pieces(out[i], self.room, self.inner[0], self.sp["kind"])
+        # Only the Full rail mesh depends on the feet of the selected
+        # bumper and steps. Keep the datums in its piece key, in rail space.
+        from .cab_behind import impact, steps
+        j = next(k for k, p in enumerate(out) if p.kind == "rails")
+        rail = out[j]
+        feet = {}
+        for st in self.inner[0]:
+            station = {"behind_steps": steps.toes, "behind_bumper": impact.shoes}.get(st.place.slot)
+            if station:
+                x, y, z = st.place.at
+                feet[st.place.slot] = tuple((round(x+a, 5), round(y+b, 5), round(z+d-self.seam.frame, 5))
+                                            for a, b, d in station(st.v))
+        out[j] = replace(rail, v=Values(rail.module, {**rail.v._got, "cab_feet": feet}))
         return out + more
 
     def room_behind(self) -> float:

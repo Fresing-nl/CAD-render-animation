@@ -1008,6 +1008,7 @@ class Link:
     r: float = .03
     mat: str = "chassis"
     sag: tuple = ()                                                                     # a hose: where its loop hangs
+    stroke: float = 0.  # positive for the two-stage tilt ram
 
 
 def _along(p, a, b):
@@ -1024,6 +1025,9 @@ def link_parts(k: Link, a=None, b=None, near=True) -> list:
     a, b = np.asarray(k.a if a is None else a, float), np.asarray(k.b if b is None else b, float)
     L, L0, n = float(np.linalg.norm(b - a)), float(np.linalg.norm(np.subtract(k.b, k.a))), 20 if near else 8
     r = k.r
+    if k.stroke:
+        from .cab_behind._cradle import ram
+        return ram(k, a, b)
     if k.kind == "bellows":
         q = min(r * 1.12, r * (L0 / L) ** .35)                                               # two folds, fatter when pressed
         prof = [(0, L), (r * .62, L), (r * .62, L - .012)] + [(q * (.80 + .20 * abs(math.sin(t))), L - .012 - (L - .040) * t / (2 * math.pi)) for t in np.linspace(.35, 2 * math.pi - .35, 15)] \
@@ -1093,9 +1097,12 @@ class CabModel:
     close: bool = True
     ties: list = field(default_factory=list)     # the links as they stand at rest
 
+    station: tuple = ()
+    carrier: list = field(default_factory=list)  # sprung frame stays down on tilt
+
     @property
     def parts(self) -> list:
-        return self.cab + self.fixed + self.ties
+        return self.cab + self.fixed + self.carrier + self.ties
 
     def posed(self, up=0.0, nod=0.0, lean=0.0, tilt=0.0, hatch=0.0) -> list:
         """The parts with the cab moved: ``up`` metres, ``nod`` degrees nose down, ``lean`` degrees to the left, ``tilt`` and ``hatch`` 0 … 1. Springs, dampers, tilt
@@ -1110,8 +1117,14 @@ class CabModel:
         R2 = _ry(math.radians(self.tilt * tilt))
         if nod or lean or up:
             out = turned(out, R1, mid, (0, 0, up))
+        if self.carrier:
+            at = R1 @ (at - mid) + mid + [0, 0, up]
         if tilt:
             out = turned(out, R2, at)
+        if self.carrier:
+            from .cab_behind._cradle import release
+            out += turned([p.moved(t=(-release(tilt * self.tilt), 0, 0)) if p.name == "CAB LOCK CLAW" else p
+                           for p in self.carrier], R1, mid, (0, 0, up))
 
         def head(b):
             b = R1 @ (np.asarray(b, float) - mid) + mid + [0, 0, up]
@@ -1119,7 +1132,9 @@ class CabModel:
         ties = []
         for k in self.links:
             b = head(k.b)
-            if k.kind == "lock" and tilt:                                                     # open: the hook stays with the cab
+            if self.carrier and k.kind != "cylinder":
+                ties += link_parts(k, None, R1 @ (k.b - mid) + mid + [0, 0, up], self.close)
+            elif k.kind == "lock" and tilt:                                                     # open: the hook stays with the cab
                 ties += turned([p for p in link_parts(k, near=self.close) if p.name.endswith("CLAW")], R2, at) + [p for p in link_parts(k, near=self.close) if p.name.endswith("HOUSING")]
             elif tilt > .05 and k.kind in ("bellows", "coil") or tilt > .05 and k.name.startswith("CAB REAR DAMPER"):       # they let go of the cab
                 ties += link_parts(k, near=self.close)
@@ -1173,10 +1188,21 @@ def cab(kind: str, size: str = "", level: str = "near", drive: str = "left", **c
     size = size or c.sizes[0].id
     if size not in [s.id for s in c.sizes]:
         raise ValueError(f"{c.title} has no size '{size}': one of {', '.join(s.id for s in c.sizes)}")
-    with at_level("near"), driven_from(drive):      # the kit's simple shapes know these two
+    if level == FULL:
+        r = cab_room.room(kind, size, drive, **{k: v for k, v in choices.items() if k not in ("split", "open_doors")})
+    with at_level("near"), driven_from(drive, r.blocks[0].vent if level == FULL else ()):      # the kit's simple shapes know these two
         m = c.make(size, level, **choices)
     if level == FULL:
-        m.cab, m.fixed, m.ties = ([p if p.mat in GLASS or p.lamp else true_sides(two_sided(p)) for p in q] for q in (m.cab, m.fixed, m.ties))
+        from . import cab_move
+        from .cab_behind import _frame, _cradle
+        if m.station:
+            dx, dz = cab_move.HINGE.get(kind, (0., 0.))
+            m.pivot = (m.pivot[0]+dx, 0., m.pivot[2]+dz)
+            _cradle.draw(m, r, m.station)
+        _frame.draw(m, r)
+        m.cab, m.fixed, m.carrier, m.ties = ([p if p.mat in GLASS or p.lamp else true_sides(two_sided(p)) for p in q] for q in (m.cab, m.fixed, m.carrier, m.ties))
+        if m.station:
+            _cradle.recess(m)
     elif level == "close":                                                              # what one only sees dark, through a gap or a pane, needs no fine skin
         m.cab, m.fixed = ([thinned(p, .35) if p.name in BEHIND and len(p.T) > 200 else p for p in q] for q in (m.cab, m.fixed))
     else:
@@ -1369,15 +1395,16 @@ _HAND = threading.local()
 
 
 @contextlib.contextmanager
-def driven_from(drive: str):
+def driven_from(drive: str, vent=()):
     """Cabs made in here have the driver on this side: "left" or "right"."""
     if drive not in ("left", "right"):
         raise ValueError(f"the driver sits on the left or on the right, not '{drive}'")
+    previous, _HAND.vent = getattr(_HAND, "vent", ()), vent
     was, _HAND.side = getattr(_HAND, "side", 1), 1 if drive == "left" else -1
     try:
         yield
     finally:
-        _HAND.side = was
+        _HAND.side, _HAND.vent = was, previous
 
 
 class Cab:
@@ -1394,6 +1421,12 @@ class Cab:
 
     def shell(self, body, **kw) -> Shell:
         s = Shell(self, body, **kw)
+        vent = getattr(_HAND, "vent", ())
+        if self.full and not self.shells and vent and vent[1]:
+            # Punch the aperture before cutting the separate roof panel.
+            # The same tool goes through the backing and the simple lining.
+            from .cab_behind.roof import opening
+            s.room("VENT OPENING", cutter(opening(*vent), TOP, body.top-.60, body.top+.25))
         self.shells.append(s)
         return s
 
@@ -1407,11 +1440,12 @@ class Cab:
 
     def door(self, s: Shell, outline, hinge, degrees=70, mat="body"):
         """The door: its panel, a seal lying deep in the joint all round, and what goes with it when it opens."""
+        self.door_axis = hinge[1]
         self.door_line = o = np.asarray(outline)
         x0 = o[:, 0].min() - .02
         self.doors = {"door_fl": Door((*hinge, 0), "z", -degrees), "door_fr": Door((hinge[0], -hinge[1], 0), "z", degrees)}
         self.with_ = {"door_fl": (self.MOVES, 1, (x0, 3)), "door_fr": (self.MOVES, -1, (x0, 3))}
-        s.cut("CAB DOOR", s.s2(o), mat, gap=.0075, r=.0035, depth=.030)
+        s.cut("CAB DOOR", s.s2(o), mat, gap=.0075, r=.002 if self.full else .0035, depth=.003 if self.full else .030)
         if self.near:
             s.seam("DOOR SEAL", o, "side", out=-.010, w=.007, deep=.030, n=84)
 
@@ -1448,8 +1482,26 @@ class Cab:
         for pts, r in tubes:
             L.append(tube("MIRROR ARM", mat, pts, r, 9, spline=4 if len(pts) > 2 else 0))
         for size, at in blocks:
+            if self.full and at[1] < self.door_axis + .10:
+                # The upper foot stays behind the raked A-post. The lower
+                # foot lands ahead of the descending edge of the glass.
+                if at[2] < self.door_line[:, 1].min() + .75 * np.ptp(self.door_line[:, 1]):
+                    at = (max(at[0], self.doors["door_fl"].pivot[0]-.004), at[1], at[2])
             L.append(soft_box("MIRROR FOOT", mat, size, at, near=self.near, r=.014))
+            if self.full and at[1] < self.door_axis + .10:
+                L.extend(self.spreader((at[0], at[1]-size[1]/2, at[2]), min(.062, size[0]*.63)))
         self.pair(L)
+
+    @staticmethod
+    def spreader(at, pitch, camera=False):
+        x, y, z = at
+        out = [rbox("MIRROR DOUBLER", "galv", (pitch+.034, .008, .059), (x, y-.003, z), .003, 1)]
+        for dx in (-pitch/2, pitch/2):
+            out.append(tube("MIRROR SLEEVE", "steel", [(x+dx, y+t, z) for t in (-.016, .012)], .007, 12))
+            out.append(tube("MIRROR NUT", "zinc", [(x+dx, y+t, z) for t in (-.016, -.008)], .010, 6))
+        if camera:
+            out.append(tube("MIRROR GLAND", "rubber", [(x, y+t, z) for t in (-.018,.022)], .010, 12))
+        return out
 
     def front_mirror(self, s: Shell, y=-.98, z=3.02, drop=.15, reach=.12):
         """The mirror over the screen on the far side: one sees the bumper in it."""
@@ -1465,6 +1517,8 @@ class Cab:
         """A camera in place of a mirror: a slim wing over the door."""
         P, N = side_line(s.S, [(x, z)])
         c = P[0]
+        if self.full:
+            self.pair(self.spreader(c-[0, .020, 0], .065, True))
         fn = lambda u, v: np.stack([c[0] + (v - .5) * (.16 - .05 * u) - .02 * u, c[1] - .02 + u * length, c[2] + .012 * np.sin(v * math.pi) + .02 * u], 0)        # noqa: E731
         self.pair([sheet("MIRROR ARM", "gloss", fn, 7, 7, .028, self.near), soft_box("MIRROR", "body", (.15, .07, .075), c + [-.03, length, .015], near=self.near),
                    rbox("MIRROR GLASS", "gloss", (.01, .04, .045), c + [-.108, length, .015], .004, 1)])
@@ -1519,7 +1573,10 @@ class Cab:
         a = math.atan2(P2[0][2] - P[0][2], .2)
         R = np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])
         o = rect(-size[0] / 2, -size[1] / 2, size[0] / 2, size[1] / 2, .09, 5)
-        self.out += [plate("ROOF HATCH FRAME", "black", inset_loop(o, -.03), TOP, -.05, .016, .006).moved(R, P[0]), plate("ROOF HATCH", "smoke", o, TOP, .012, .044, .012).moved(R, P[0])]
+        holes = [inset_loop(o, .035)] if self.full else []
+        self.out += [plate("ROOF HATCH FRAME", "black", inset_loop(o, -.03), TOP, -.05,
+                           .010 if self.full else .016, .006, holes=holes).moved(R, P[0]),
+                     plate("ROOF HATCH", "smoke", o, TOP, .012, .044, .012).moved(R, P[0])]
 
     def antenna(self, s: Shell, x, y, h=.42):
         P, _N = on_line(s.S, [(x, y, 9)], (0, 0, -1), 0)
@@ -1591,6 +1648,9 @@ class Cab:
         the wheel has its rear springs behind its back wall (``wall`` = its x) and close to the rails (``y``): there the steered wheel comes."""
         u, near, F, K = under or s.under, self.near, self.fixed, self.links
         P, y = self.out, y or rail + .175
+        if self.full:
+            self.station = zf, rail, x0, front, kind, u, y
+            return
         yd = y + (.055 if wall is None else 0)
         arm = (x0 - .065, max(x0 + .065, -9 if wall is None else wall + .14))
         zb = zf - .185                                                                           # the cross member's upper edge
@@ -1749,7 +1809,7 @@ class Cab:
         ties = [q for k in self.links for q in link_parts(k, near=self.near)]
         V = np.concatenate([p.V for p in out + self.fixed if not any(w in p.name for w in ("MIRROR", "ANTENNA", "CAMERA"))])
         B = s.B
-        return CabModel(out, self.fixed, self.links, self.lamps, self.doors, self.steer, s.S, B.rear, under, B.top, float(V[:, 2].max()), float(V[:, 0].max()), float(2 * np.abs(V[:, 1]).max()), self.mounts, list(logo), close=self.near, ties=ties, **more)
+        return CabModel(out, self.fixed, self.links, self.lamps, self.doors, self.steer, s.S, B.rear, under, B.top, float(V[:, 2].max()), float(V[:, 0].max()), float(2 * np.abs(V[:, 1]).max()), self.mounts, list(logo), close=self.near, ties=ties, station=getattr(self, "station", ()), **more)
 
 
 def shield(low, high, z0, z1, depth, nose, soft=.030, ends=None, to=9.0, fade=(.11, .05)):
@@ -1788,7 +1848,7 @@ def rear_doors(c: Cab, s: Shell, outline, hinge, degrees=70):
     c.doors |= {"door_rl": Door((*hinge, 0), "z", -degrees), "door_rr": Door((hinge[0], -hinge[1], 0), "z", degrees)}
     box = (x0, float(o[:, 0].max()) + .02)
     c.with_ |= {"door_rl": (c.MOVES, 1, box), "door_rr": (c.MOVES, -1, box)}
-    s.cut("CAB DOOR", s.s2(o), "body", gap=.0075, r=.0035, depth=.030)
+    s.cut("CAB DOOR", s.s2(o), "body", gap=.0075, r=.002 if c.full else .0035, depth=.003 if c.full else .030)
     if c.near:
         s.seam("DOOR SEAL", o, "side", out=-.010, w=.007, deep=.030, n=84)
     turn = lambda q: q if np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]) > 0 else q[::-1]
@@ -2059,7 +2119,7 @@ def for_slots(m, sill=1.2):
         if p.name == "JOINT BACK" and p.V[:, 2].max() < sill:
             p.name = "BUMPER BACK"
         # Only the side mirrors have feet. The site's upper ones also lie inside the screen's width.
-        elif p.name.startswith("MIRROR") and p.name != "MIRROR FOOT" and p.V[:, 0].min() > .9 and abs(p.V[:, 1]).max() < 1.18:
+        elif p.name.startswith("MIRROR") and not p.name.startswith(("MIRROR FOOT", "MIRROR DOUBLER", "MIRROR SLEEVE", "MIRROR NUT", "MIRROR GLAND")) and p.V[:, 0].min() > .9 and abs(p.V[:, 1]).max() < 1.18:
             p.name, p.node = "FRONT " + p.name, "cab" if m.springs else "body"
         elif p.name == "HATCH SEAL":
             p.name = "FRONT SEAL"

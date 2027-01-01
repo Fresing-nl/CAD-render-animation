@@ -124,6 +124,8 @@ def survey_classes():
 
         def pane(self, name, outline, look="side", *a, **kw):
             self._cut(name, look, outline)
+            if name == "DOOR GLASS":
+                self.note.glass_band = a[0] if a else kw.get("band", .045)
 
         def panel(self, name, outline, look="front", *a, **kw):
             self._cut(name, look, outline)
@@ -452,7 +454,9 @@ ASKS = {"transition": "end of the lower cover beneath a sleeper drawer from the 
         "anchor": "lamp centre from roof zero (x, z)", "rise": "clearance housing above the floor", "pan_depth": "floor depth over the tilt arm", "start": "rear edge of the housing from floor zero", "heel_x": "heel position ahead of the back wall", "canopy": "grid of roof heights (x, y, z) from the slot zero",
         "skid": "a skid plate already protects the bottom", "intake_low": "the air opening above the bumper foot",
         "sill_height": "base of the fixed windscreen cowl above the hatch foot",
-        "carrier": "the front service mounting plane, x from this part’s zero", "swing": "opening angle of the service hatch in degrees",
+        "carrier": "the front service mounting plane, x from this part’s zero", "swing": "opening angle of the door or service hatch in degrees",
+        "lid_face": "underside of the raised lid at the hinge and keeper",
+        "window_stop": "clear drop inside the window pocket", "glass_band": "printed border of the pane",
         "door_skin": "x, z and the y of the outer door sheet", "crown": "x, absolute y and the z of the roof lining",
         "vent": "centre x, length and width of the roof hatch", "treads": "each tread’s height, depth and thickness", "open_steps": "exposed running boards",
         "driver_y": "y of the driver's middle from the zero", "front": "((y, x), …): the inside of the front from the zero, at the slot's height", "floor": "z of the floor from the zero",
@@ -602,13 +606,20 @@ def _places(r: Room) -> dict:
             y=(-mount, mount), x=(-(hip[0] - .22 - x0), float(r.ahead(0, rail)) - hip[0] + .22), z=(-(rail - s["dash_top"] + .15), .05),
             says={"half": mount, "openings": out["in_back_wall"].says["openings"], "divider": rail - s["bunk_z"] if s["bunk"] else 0,
                   "front": _line(zip(np.linspace(-.9, .9, 9), r.ahead(np.linspace(-.9, .9, 9), rail) - (hip[0] - .22)))})
-    put("in_lamps", (hip[0] + .15, 0, float(r.above(hip[0] + .15))), 2 * float(r.across(hip[0], float(r.above(hip[0])) - .10)), .60, .10, x=(-.30, .30), z=(-.10, 0),
-        says={"canopy": canopy, "anchor": _r((hip[0] + .15 - x0, float(r.above(hip[0] + .15) - out["in_roof"].at[2]))),
-              "roof": _line((x, r.above(hip[0] + .15 + x) - r.above(hip[0] + .15)) for x in np.linspace(-.30, .30, 5)), "fall": round(float(r.above(s["mid"]) - r.above(s["mid"], .8)) / .64, 3)})
+    cx, length, _ = r.blocks[0].vent
+    lamp = hip[0]+.15
+    if abs(lamp-cx) < length/2+.080:
+        ahead, behind = cx+length/2+.084, cx-length/2-.084
+        lamp = behind if behind > x0+.062 else min(ahead, xs[-1]-.085)
+    put("in_lamps", (lamp, 0, float(r.above(lamp))), 2 * float(r.across(hip[0], float(r.above(hip[0])) - .10)), .60, .10, x=(-.30, .30), z=(-.10, 0),
+        says={"canopy": canopy, "anchor": _r((lamp - x0, float(r.above(lamp) - out["in_roof"].at[2]))),
+              "roof": _line((x, r.above(lamp + x) - r.above(lamp)) for x in np.linspace(-.30, .30, 5)), "fall": round(float(r.above(s["mid"]) - r.above(s["mid"], .8)) / .64, 3)})
     put("in_things", (dash, 0, top), 2 * around(dash + .1, top - .02, top + .1) - .10, float(lines.min()) if lines.min() > .1 else .10, .25, says={"driver_y": round(hip[1], 3)})
     _behind(r, put)
     from .cab_behind import _mounts
     out["behind_door"] = _mounts.door(r, "door_fl")
+    x, length, width = r.blocks[0].vent
+    out["in_roof"].says["vent"] = _r((x-x0, length, width))
     _mounts.roof(r, put)
     if "behind_steps" not in out and r.blocks[0].boards:
         _mounts.boards(r.blocks[0], put)
@@ -827,6 +838,22 @@ def misplaced(m: Inner, p: Place, r: Room, v: Optional[Values] = None, slack=.00
             out.append(f"{m.label}: it crosses the face of the steel channel")
     elif p.slot in BEHIND and p.slot != "behind_engine_wall" and not p.says.get("open_steps"):                            # (that one stands before the wall, in the open)
         off = np.min([b.body.field(Q) for b in r.blocks], 0)
+        if p.slot == "behind_roof":
+            # The moving leaves pass through the aperture to the underside
+            # of the lid, which stands above the crown, on its own rake.
+            x, length, width = p.says["vent"]
+            front, rear = p.says["lid_face"]
+            lid = (front+rear)/2 + (P[:, 0]-x)*(front-rear)/length
+            through = (abs(P[:, 0]-x) <= length/2-.030) & (abs(P[:, 1]) < width/2-.04)
+            moving = np.repeat([q.node == "vent" for q in parts], [len(q.V) for q in parts])
+            off[through & moving] = (P[:, 2]-lid)[through & moving]
+        if p.slot == "behind_door":
+            # The exposed journal and the two leaves bridge from the
+            # external swing axis to the door pressing and fixed post.
+            # The rest of the wet hardware must stay under the skin.
+            barrel = np.hypot(P[:, 0], P[:, 1]-p.says["hinge"][1]) <= .105
+            fittings = np.repeat([q.name.startswith(("HINGE PIN", "HINGE KNUCKLE", "HINGE NECK", "PILLAR ", "CHECK ", "GUIDE BRIDGE", "DOOR CHECK STRAP")) for q in parts], [len(q.V) for q in parts])
+            off[barrel & fittings] = 0
         if p.slot == "behind_hatch" and r.hatch:
             # The hinge runs in the gap between shells. Count the two pin
             # barrels as part of the skin, confined to 12 mm about its axis.
@@ -969,7 +996,7 @@ def _emptied(core: Piece, r: Room, gone: tuple, stands=()) -> Piece:
         if "behind_door" in gone or "behind_roof" in gone:
             from .cab_behind import _mounts
             active = {st.place.slot for st in stands if st.part.moving}
-            parts = list(_mounts.attach(parts, active))
+            parts = list(_mounts.attach(parts, active, r.doors["door_fl"]["hinge"]))
             if v.split:
                 m = replace(m, doors={**m.doors, **dict(_mounts.shared_joints(stands))})
         return replace(m, parts=parts, seen=m.seen or m.parts, steer=() if "in_wheel" in gone else m.steer)
@@ -982,13 +1009,27 @@ def _on_door(v: Values) -> kit.Model:
     from . import slots as SL
     from .parts import opened
     m = SL._HUNG[f"{v._part}.{v._module.version}"]
-    own = {k: q for k, q in v._got.items() if k not in ("_part", "_doors", "_right", "_called")}
+    own = {k: q for k, q in v._got.items() if k not in ("_part", "_doors", "_right", "_called", "_post")}
     out = m.make(Values(m, own, v.level, v.split))
+    if v._post is not None:
+        # Flat returns to the fixed post webs, outside the wet door module.
+        for q in list(out.parts):
+            if q.name not in ("PILLAR BACKING", "KEEPER PLATE", "CHECK CLEVIS"):
+                continue
+            x, y, z = (q.V.max(0)+q.V.min(0))/2
+            if q.name == "CHECK CLEVIS":
+                x, y = q.V[:, 0].max()-.004, q.V[:, 1].min()+.004
+            h = .010 if q.name == "CHECK CLEVIS" else .075
+            out.parts.append(kit.rbox("JAMB WEB", "steel", (.031, abs(y-v._post)+.003, h),
+                                      (x, (y+v._post)/2, z), .002, 1, "pillar"))
     if v._right:
         out = placed(out, Piece(m, v, (0.0, 0.0, 0.0), (1, -1)))
     node, hinge, how, far, _on, stand = v._doors[0]
-    called = lambda n: v._called + n if n in out.doors else node                                                            # noqa: E731
-    doors = {called(n): replace(d, on=called(d.on)) for n, d in out.doors.items()}
+    def called(n):
+        if n == "pillar":
+            return "body"  # the host piece is parented to the sprung cab
+        return v._called + n if n in out.doors else node                                                            # noqa: E731
+    doors = {called(n): replace(d, on="" if d.on == "pillar" else called(d.on)) for n, d in out.doors.items()}
     doors[node] = kit.Door(tuple(hinge), how, far)
     parts, lamps, share = [replace(q, node=called(q.node)) for q in out.parts], out.lamps, {node: stand}
     if stand and not v.split:
@@ -1020,7 +1061,8 @@ def pieces(cab: Piece, r: Room, stands: list, of: str) -> tuple:
             d = r.doors[p.on]                                          # on a door: as the parts of the outside hang there (``slots._put``)
             hinge = tuple(round(a - b, 5) for a, b in zip((d["hinge"][0], side * d["hinge"][1], d["hinge"][2]), (p.at[0], side * p.at[1], p.at[2])))
             stand = SL.stands(cab.module, cab.v).get(node, 0.0)
+            post = round(float(r.across(r.hip[0], r.floor+.3))-.142-p.at[1], 5) if p.slot == "behind_door" else None
             hung = replace(m, id=f"{m.id}-{node}", make=_on_door)
-            out.append(Piece(hung, Values(hung, {**st.v._got, "_part": f"{of}.{m.id}", "_doors": ((node, hinge, d["how"], d["far"] * side, "", float(stand)),), "_right": side < 0, "_called": called}), at, node=mount, kind=kind, shelf=of))
+            out.append(Piece(hung, Values(hung, {**st.v._got, "_part": f"{of}.{m.id}", "_doors": ((node, hinge, d["how"], d["far"] * side, "", float(stand)),), "_right": side < 0, "_called": called, "_post": post}), at, node=mount, kind=kind, shelf=of))
             SL._HUNG[f"{of}.{m.id}.{m.version}"] = m
     return (_emptied(cab, r, tuple(sorted(gone)), stands) if gone else cab), out
