@@ -1937,9 +1937,9 @@ def test_when_a_layout_has_too_many_jobs():
     assert P.beside_two(148) == (148, 0)                 # all three run every job at once (task 0698's 148)
     assert P.beside_two(152) == (141, 11)                # task 0771: all but eleven – one short round more
     most = max(n for n in range(100, 400) if not P.layout_too_big(n))
-    assert most == 178 and P.beside_two(178) == (89, 89)
+    assert most == P.max_jobs() == 178 and P.beside_two(178) == (89, 89)
     assert all(P.layout_too_big(n) for n in range(179, 400))
-    assert "179 jobs" in P.layout_too_big(179) and "TARGET_MIN" in P.layout_too_big(179)
+    assert "179 jobs" in P.layout_too_big(179) and "record the times" in P.layout_too_big(179)
     assert 178 == 2 * (P.SLOTS - P.MERGE_RESERVE) // 5    # n = 2 x (slots - reserve - 2 n): from the two numbers alone
 
 
@@ -1951,11 +1951,25 @@ def test_pieces_grow_by_themselves_when_new_tests_make_a_run_too_wide():
     times = _groups().load_times()
     more = {"pytest_files": {f: v * 1.33 for f, v in L.usual(times["pytest_files"], times["pytest_history"]).items()}}
     p = L.plan(times=more)
-    assert now["target"] < p["target"] <= L.MOST_MIN and L.cover_problems(p) == []
+    assert now["target"] < p["target"] and L.cover_problems(p) == []
     assert not P.layout_too_big(L.summary(p)["jobs"]) and max(j["minutes"] for j in p["jobs"]) <= p["target"] + 0.05
-    assert P.layout_too_big(L.summary(L.plan(round(p["target"] - 0.2, 1), times=more))["jobs"])        # no longer than it must be
-    assert L.fitting(too_big=lambda n: "always")["target"] == L.MOST_MIN                                # it ends
+    prev = L.plan(round(p["target"] - 0.2, 1), times=more)
+    assert P.layout_too_big(L.summary(prev)["jobs"]) or max(j["minutes"] for j in prev["jobs"]) > prev["target"] + 0.05
     assert L.plan(pick={"pytest": ["tests/test_ci_rest_1022.py"], "real": [], "windows": ()})["target"] == L.TARGET_MIN
+
+
+def test_fitting_grows_past_ten_and_stops_even_when_no_width_fits(monkeypatch):
+    L, P = _layout(), _pre()
+
+    def pack(target, *args, **kwargs):
+        # A fifth more work than a full run of nine-minute pieces. One indivisible app test.
+        count = L.math.ceil((P.max_jobs() - 3) * 9 * 1.2 / target)
+        jobs = [{"minutes": target, "kind": "pytest", "name": "suite"}] * (count - 1)
+        return dict(target=target, jobs=jobs + [dict(minutes=11.1, kind="real", name="app")])
+
+    monkeypatch.setattr(L, "plan", pack)
+    assert L.fitting()["target"] == 11.2
+    assert 11.2 < L.fitting(too_big=lambda n: "always")["target"] < 14
 
 
 def test_ten_tasks_building_each_get_a_full_runs_jobs():
