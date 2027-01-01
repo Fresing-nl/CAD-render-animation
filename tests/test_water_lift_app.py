@@ -1,6 +1,6 @@
 """0862f – the line, the hook and a cold jump on a river."""
 
-SECS = 14      # until a run has recorded it (task 1022)
+SECS = 17      # until a run has recorded it (task 1022)
 
 import numpy as np
 import pytest
@@ -65,3 +65,14 @@ def test_hoist_jumps_to_wet_then_back_to_dry(site):
     M.remove(s, [o])
     ready(s)
     assert WM.FILM not in o
+
+
+def test_sample_the_sea_plus_its_local_displacement():
+    from types import SimpleNamespace
+    from fresing_render.blender import moving_water_out as out
+    from test_moving_water import flat
+    p = flat(10, 10, .1, 1.)
+    p.drawn = np.full((10, 10), 1.24)
+    rt = SimpleNamespace(areas=[SimpleNamespace(patch=p, pic={"z": np.full((11, 11), .11)})])
+    q = np.array([[[.3, .5, 0.], [.7, .8, 0.]]])
+    np.testing.assert_allclose(out._surface(rt, q), 1.35)

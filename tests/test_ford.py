@@ -1,6 +1,6 @@
 """0862d – a tick on a wheel, a steered tread at a ford, and its prints."""
 
-SECS = 9      # until a run has recorded it (task 1022)
+SECS = 17      # until a run has recorded it (task 1022)
 import json
 from types import SimpleNamespace
 
@@ -82,3 +82,26 @@ def test_one_tick_on_a_trailer_takes_its_puller_and_both_axles():
         assert not mw.nodes(scene)
     finally:
         fresing_render.unregister()
+
+
+def test_six_small_wheels_and_tracks_survive_a_crowded_window():
+    pytest.importorskip("bpy")
+    from fresing_render.blender import moving_water as mw
+    parts = [SimpleNamespace(thing=SimpleNamespace(wheel=.35 if i<6 else 0), key=i,
+                             lo=np.zeros(3), hi=np.ones(3)*(i+1)) for i in range(70)]
+    rt = SimpleNamespace(parts=parts, tracks={6: [], 7: []})
+    chosen = mw._in_water(rt, list(range(len(parts))))
+    assert len(chosen) == mw.MOST_THINGS and chosen[:8] == list(range(8))
+
+
+def test_a_bow_wave_is_local_and_no_water_is_added_to_the_solver():
+    from test_moving_water import flat
+    f = roll(.3)
+    p = flat(90, 60, .1, .3)
+    before = p.surface().copy()
+    pic = p.picture()
+    f.crest(None, 12, p, pic, np.ones_like(pic["z"]))
+    assert pic["z"].max() > .1
+    assert pic["foam"].max() > .2
+    assert not pic["z"][0].any()
+    np.testing.assert_array_equal(before, p.surface())

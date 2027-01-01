@@ -491,13 +491,26 @@ def _meshes(scene, rt) -> list:
         lead = Out.vehicle(scene, node)
         roots = Out.members(scene, lead) if lead else [node]
         got = [o for top in roots for o in meshes_of(scene, top, below) if o.name not in seen]
-        if len(got) > MOST_READ and not lead:
-            size = {o.name: max(o.dimensions) for o in got}
-            got = sorted(got, key=lambda o: (-size[o.name], o.name))[:MOST_READ]
-            rt.left.append(f"'{shown_name(node)}': its {MOST_READ} largest parts are looked at")
+        if len(got) > MOST_READ:
+            from . import tracks
+            wheels = _wheels(scene) if lead else {}
+            rolling = [o for o in got if o.get(tracks.TAG) or o.get(build.PROP_UID) in wheels]
+            keep = set(rolling)
+            body = sorted((o for o in got if o not in keep), key=lambda o: (-max(o.dimensions), o.name))
+            got = rolling + body[:max(0, MOST_READ-len(rolling))]
+            rt.left.append(f"'{shown_name(node)}': its wheels, tracks and largest parts are looked at")
         seen |= {o.name for o in got}
         obs += got
     return _tracks_whole(scene, rt, obs)
+
+
+def _in_water(rt, parts):
+    """Keep every rolling contact, even among many larger chassis parts."""
+    if len(parts) <= MOST_THINGS:
+        return parts
+    rolling = {k for k in parts if rt.parts[k].thing.wheel or rt.parts[k].key in rt.tracks}
+    body = sorted((k for k in parts if k not in rolling), key=lambda k: -np.prod(rt.parts[k].hi-rt.parts[k].lo))
+    return sorted([*rolling, *body[:max(0, MOST_THINGS-len(rolling))]])
 
 
 def _tracks_whole(scene, rt, obs) -> list:
@@ -716,7 +729,7 @@ def _too_thin(p) -> bool:
     P_ = p.path[np.isfinite(p.path[:, 0, 0])]
     scale = np.linalg.norm(P_[:, :3, :3], axis=1).max(0) if len(P_) else np.abs(np.array(p.ob.matrix_world.to_scale()))
     sizes = np.sort((p.hi - p.lo) * scale)
-    if sizes[2] > 3*sizes[1] or p.ob.type == "CURVE":
+    if not p.thing.wheel and (sizes[2] > 3*sizes[1] or p.ob.type == "CURVE" or len(p.thing.P) <= 1024):
         p.line = Out.line_axis(p.thing, scale)
     return sizes[1] < SMALLEST and p.line is None
 
@@ -1293,10 +1306,9 @@ def plan(scene, read=None) -> None:
         except W.WaterError as exc:
             rt.left.append(str(exc))
             continue
-        ks = win.parts
-        if len(ks) > MOST_THINGS:
-            ks = sorted(sorted(ks, key=lambda k: -float(np.prod(rt.parts[k].hi - rt.parts[k].lo)))[:MOST_THINGS])
-            rt.left.append(f"{P.title(win.body)}: only the {MOST_THINGS} largest of {len(win.parts)} parts move the water")
+        ks = _in_water(rt, win.parts)
+        if len(ks) < len(win.parts):
+            rt.left.append(f"{P.title(win.body)}: wheels, tracks and the largest parts move the water ({len(ks)} of {len(win.parts)})")
         a.things = ks + _propellers(rt, win.body, ks)
         areas.append(a)
         if CH.base(a.patch).cut:                        # (her whole way, not the window that goes along with her)
@@ -1316,8 +1328,12 @@ def plan(scene, read=None) -> None:
         elif first_changed(a):
             a.at = None
     rt.areas = areas
+    had_runoff = rt.runoff is not None
     Out.plan(scene, rt, waters, areas)
-    if rt.runoff is not None:
+    if had_runoff and rt.runoff is None:
+        Out.draw(scene, rt)
+        _write_spray(scene, rt)
+    if had_runoff or rt.runoff is not None:
         for a in areas:
             a.at = None
     text = json.dumps({"card": bool(card), "rects": [[a.win.body, *(round(v, 6) for v in a.win.rect), round(a.win.dx, 9)]
@@ -1843,7 +1859,8 @@ def _live(scene, rt) -> float | None:
                 a = _lay(scene, rt, win, old)
             except W.WaterError:
                 continue
-            a.things = win.parts[:MOST_THINGS] + _propellers(rt, win.body, win.parts[:MOST_THINGS])
+            ks = _in_water(rt, win.parts)
+            a.things = ks + _propellers(rt, win.body, ks)
             if a not in old:
                 a.film = None
             a.live = False
