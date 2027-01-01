@@ -909,6 +909,10 @@ class Layout(TS.Layout):
             put(shape["bellows"], {"length": BELLOWS}, at, 1, n - 1, "joint")
             put(shape["turntable"], {"length": BELLOWS}, at, 1, n - 1, "joint")
         q = at_floor(self.front.arm, L) or (.065, t.width / 2 + .005, max(min(L.edge, L.upper or 9.0, 3.1) - .10, self.clear("front") + .12))
+        # The hanging arm has a 54 mm mounting boss behind its datum.
+        # Keep it on the nose, clear of the header at the start of the side.
+        if self.mirror.id in ("mirrors", "one_each"):
+            q = (max(q[0], .060), *q[1:])
         put(self.mirror, {"foot": (round(q[0] - self.front.deep, 4), *q[1:]), "clear": self.clear("front")}, (self.x_front, 0, 0), s, 0, "thing")
         for p in self.puts:
             f = {"length": round(p.length, 3), "side": p.side, "floor_z": p.at[2] if p.field == "inside" else base["floor_z"]}

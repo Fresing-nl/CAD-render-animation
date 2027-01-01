@@ -1,5 +1,7 @@
 # 1042h – Inside a bus
 
+**1 Jan, 23:52 UTC** • The whole-vehicle test passed on rerun. One of 60 generated layouts had a mirror foot in the door header. Moved the mounting point clear and reran all 24 layout checks successfully.
+
 **1 Jan, 23:50 UTC** • The occupied coach now comes to 5,918 triangles at Traffic, below 6,000. The close interiors are unchanged. Next I’ll confirm the regression test and final branch state.
 
 **1 Jan, 23:49 UTC** • The page now has 54 pictures, including both undersides and grey views. Both Full assemblies gave zero checker rows, open and shut. I’m investigating one distance-limit regression from the wider bus tests.
