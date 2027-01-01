@@ -1,3 +1,5 @@
+**01 Jan 23:31 UTC** 1021c joined, only its workbench and pages. Replayed the village. All 20 edits matched and all ten views changed. All 180 local links resolve.
+
 **01 Jan 23:25 UTC** 1021b joined. Cards on the map open in Changes. Linked and offline edits, undo, take-back and reopen passed. Next is the workbench.
 
 **01 Jan 23:14 UTC** Changes joined beside Motions and Film. Four tour stops and three PC checks passed. Fix cards follow undo and Save As. Next is the map.

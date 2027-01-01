@@ -913,7 +913,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1020h | **The far land, round 2** – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1041f; his words 1 Jan → 1043f** | tasks/1020-the-generated-world-made-really-well.md |
 | 1020i | **The seams: bridge, road and ground, quay and bank, square and far land** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041f** | tasks/1020-the-generated-world-made-really-well.md |
 | 1021p | **An AI improves the world: tried by hand first** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running** (second AI, 30 Dec) – `tasks/1021/REF-ai-eye.md` | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
-| 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
 | 1021d | **… the page "Improve with AI" in the app** | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) – from `origin/task/1021c-workbench` | tasks/1040-his-priorities-of-1-january.md |
 | 1033a | **Better work for less usage: how we work, where usage goes, skills of our own** (owner 31 Dec; findings, two skills tried) – page to pick from | worker | Opus · Medium | **done – findings; page waits for his picks** (31 Dec): https://claude.ai/artifact/52rUyfNeMLXEa8fS8CrTPt · for the lead: a fault on `main` (railway tracks and "A real place"), part 5 of the findings | tasks/1033-better-work-for-less-usage.md |
 | 1033b | **How things get to look real: way of building, tools, a skill** (owner 31 Dec; findings) | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/1033-better-work-for-less-usage.md |
@@ -1062,6 +1061,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 ## Done
 
 | # | Task | Version |
+| 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK · tasks/1040-his-priorities-of-1-january.md | train |
 | --- | --- | --- |
 | 1021b | **Improve a made place in Blender** – linked tools, private views, Review cards on the map and undo by run · tasks/1039-new-year-next.md | train |
 | 1040b | **The change list** – Review by run or thing, try a previous value, take changes back and put them back. tasks/1040-his-priorities-of-1-january.md | train |
