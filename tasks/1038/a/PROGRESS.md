@@ -1,5 +1,7 @@
 # 1038a – What turns good work red
 
+**01 Jan 12.12 UTC** All 55 Test reach tests passed. Peak collector memory fell from 2,491 to 754 MiB on 160 simulated jobs with identical results. Next I’ll push the railway fix.
+
 **01 Jan 12.08 UTC** Doubling the Make timer, joint move, fresh redraw and cached redraw exceeded all four work limits. The ordinary operations passed. Next I’ll compare memory use while collecting test records.
 
 **01 Jan 12.06 UTC** No crash in 70 runs on main or 70 on 1036b. All 42 panel and key bar checks passed. The next crash will name the last edit. Next I’ll verify the lifting work limits.
