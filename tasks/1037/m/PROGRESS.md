@@ -14,6 +14,10 @@
 
 “The water need to spread accros the field not only at the end point. Also all over the ground under the main flow.”
 
+### 1 Jan · 15:37 UTC
+[The revised film](FARM.md) shows water along both arcs. All ten sections received drops in each half-second check. The rows stay wet as the jet moves away. Next is your look.
+![Rain across the whole throw from the travelling gun](farm-reel.jpg)
+
 ### 1 Jan · 15:21 UTC
 From the top down, the first film, the same moment with rain under the whole jet, then the wet rows after the sweep. Next I’ll check the spread over time for both arcs.
 ![Water under the sprinkler and the track darkening as the water lands](coverage.jpg)

@@ -514,6 +514,161 @@ class Boom(J.Spec):
         return 20
 
 
+CROP = .19
+
+
+class Rain:
+    """Follow small groups shed along the jet, including spray off the arm.
+
+    Sample the moving jet once per release, at its own time and direction.
+    The spread, drag and proportion of fine water are visual estimates.
+    """
+    def __init__(self, run):
+        paths, hits = run.paths, run.hits
+        gun = run.spec.kind == "MONITOR"
+        self.gun = gun
+        self.scale = 2.7 if gun else 1.
+        rate = 3200 if gun else 3600
+        rng = np.random.default_rng(1037)
+        n = round(rate*(paths.way.E-1)/FPS)
+        self.sent = sent = (np.arange(n)+rng.random(n))/rate
+        ray = rng.integers(0, paths.R, n)
+        flight, _ = hits.met(sent*FPS, ray)
+
+        # The impact arm knocks some water down near the stand. Further
+        # along, groups break off continuously, retaining forward speed.
+        near = rng.random(n) < (.09 if gun else .15)
+        off = flight*.89*rng.random(n)**1.55
+        off[near] = .001
+        at = paths.index(sent, off)
+        self.start = paths.look(paths.P, ray, at)
+        v = paths.look(paths.V, ray, at)
+        self.release = sent+off
+        self.slow = rng.uniform(.22, .54, n) * (1.22 if gun else 1.)
+        self.slow[near] *= .64
+        spread = rng.normal(size=v.shape)*[1.2, 1.2, .92]
+        retain = rng.uniform(.47, .98, n)
+        retain[near] = rng.uniform(.03, .55, near.sum())
+        spread[near, 2] -= 2.
+        self.v = v*retain[:, None]+spread
+        # Find first contact on the descending part of each trajectory.
+        lo, hi = np.zeros(n), np.full(n, 8.)
+        for _ in range(18):
+            mid = (lo+hi)*.5
+            above = self.fly(slice(None), mid)[0][:, 2] > CROP
+            lo, hi = np.where(above, mid, lo), np.where(above, hi, mid)
+        self.land = self.release+hi
+        self.hit, _ = self.fly(slice(None), hi)
+        self.rnd = rng.random(n)
+
+    def fly(self, i, age):
+        return J._drift(self.start[i], self.v[i], age, self.slow[i], J.G, (0., 0., 0.))
+
+    def draw(self, pic, t):
+        i = np.flatnonzero((self.release <= t) & (self.land > t))
+        close = self.gun and t < PRE_ROLL + CUT["reel"]/FPS
+        if close:
+            i = i[i % 2 == 0]
+        age = t-self.release[i]
+        p, v = self.fly(i, age)
+        # Expose the falling drops for 1/67 s. The shared drawing uses
+        # 1/600 s for the much faster core. Keep the trajectories intact.
+        rnd = self.rnd[i]
+        radius = self.scale*(.017+.019*rnd)
+        size = np.column_stack((.0008+.0006*rnd, radius, radius*.8))
+        tone = np.column_stack((np.ones(len(i)), .006+.012*rnd, rnd))
+        pic.P = np.vstack((pic.P, p)).astype('f')
+        pic.V = np.vstack((pic.V, v*9)).astype('f')
+        pic.size = np.vstack((pic.size, size)).astype('f')
+        pic.tone = np.vstack((pic.tone, tone)).astype('f')
+        pic.key = np.r_[pic.key, i+14000000].astype(np.int32)
+        # A fraction of the unresolved small drops catches the light.
+        fine = (i % (80 if close else 22) == 0) & (age > .06)
+        cards = np.column_stack((self.scale*(.13+.20*rnd), .13+.17*rnd, rnd))
+        pic.puffs = tuple(np.vstack((a, b[fine])).astype('f') for a, b in zip(pic.puffs, (p, cards)))
+
+
+class WetField:
+    """A world-space texture shared by soil and leaves. Only actual arrivals
+    contribute, so the darkened strip stays put when the nozzle turns.
+    """
+    N = 256
+
+    def __init__(self, run):
+        gun = run.shot == "reel"
+        self.span, self.x = (64., 18.) if gun else (32., 0.)
+        age = run.hits.age
+        self.when = (np.arange(len(age))[:, None]/FPS+age).ravel()
+        xy = run.hits.at[:, :, :2].reshape(-1, 2)
+        if run.rain:
+            self.when = np.r_[self.when, run.rain.land]
+            xy = np.vstack((xy, run.rain.hit[:, :2]))
+        cell = np.floor(((xy-[self.x, 0])/self.span+.5)*self.N).astype(int)
+        self.index = cell[:, 0]+cell[:, 1]*self.N
+        assert cell.min() >= 0 and cell.max() < self.N
+        # Blur across the small patch represented by each group of drops.
+        self.kernel = np.exp(-.5*(np.arange(-5, 6)/1.6)**2)
+        self.kernel /= self.kernel.sum()
+        self.gain = {"boom": .97, "reel": .32, "sprinkler": .73}[run.shot]
+
+    def coverage(self, t):
+        a = np.bincount(self.index[self.when <= t], minlength=self.N**2).reshape(self.N, self.N)
+        for axis in (0, 1):
+            a = np.apply_along_axis(np.convolve, axis, a, self.kernel, "same")
+        return 1-np.exp(-self.gain*a)
+
+    def bind(self):
+        self.textures = []
+        self.image = None
+        for key in ("soil", "furrow", "leaf0", "leaf1", "leaf2", "leaf3"):
+            nt = MATS[key].node_tree
+            link = nt.links.new
+            bs = nt.nodes.get("Principled BSDF")
+            p = nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"]
+            uv = nt.nodes.new("ShaderNodeVectorMath")
+            uv.operation = "MULTIPLY_ADD"
+            link(p, uv.inputs[0])
+            uv.inputs[1].default_value = (1/self.span, 1/self.span, 0)
+            uv.inputs[2].default_value = (.5-self.x/self.span, .5, 0.)
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.extension = "CLIP"
+            self.textures.append(tex)
+            link(uv.outputs[0], tex.inputs["Vector"])
+            mix = nt.nodes.new("ShaderNodeMixRGB")
+            mix.blend_type = "MULTIPLY"
+            link(tex.outputs[0], mix.inputs[0])
+            base = bs.inputs["Base Color"]
+            if base.is_linked:
+                link(base.links[0].from_socket, mix.inputs[1])
+            else:
+                mix.inputs[1].default_value = base.default_value
+            # Keep green leaves brighter than soaked soil.
+            leaf = key.startswith("leaf")
+            mix.inputs[2].default_value = (.42, .51, .54, 1.) if leaf else (.20, .33, .38, 1.)
+            link(mix.outputs[0], base)
+            rough = nt.nodes.new("ShaderNodeMath")
+            rough.operation = "MULTIPLY_ADD"
+            link(tex.outputs[0], rough.inputs[0])
+            rough.inputs[1].default_value = -.25 if leaf else -.31
+            rough.inputs[2].default_value = .55
+            link(rough.outputs[0], bs.inputs["Roughness"])
+
+    def update(self, t):
+        rgba = np.ones((self.N, self.N, 4), dtype='f')
+        rgba[:, :, :3] = self.coverage(t)[:, :, None]
+        # Persistent Cycles can keep reading the first set of pixels when
+        # a generated image is edited in place. Swap it at every frame.
+        image = bpy.data.images.new("Water received", self.N, self.N, float_buffer=True)
+        image.colorspace_settings.name = "Non-Color"
+        image.pixels.foreach_set(rgba.ravel())
+        image.update()
+        for tex in self.textures:
+            tex.image = image
+        if self.image:
+            bpy.data.images.remove(self.image)
+        self.image = image
+
+
 class FarmRun(jets._Run):
     """Match the drawn drop groups to fine tips and to the macro lens."""
     def picture(self, t):
@@ -534,7 +689,12 @@ class FarmRun(jets._Run):
                 pic.tone[:, 1] *= 1 - .70*end
                 pic.size[:, 1] *= 1 + .65*end
                 pic.puffs[1][:, 1] *= .66
-            if self.spec.kind == "HOSE" and t < PRE_ROLL + CUT["sprinkler"]/FPS:
+            if self.shot == "reel" or t >= PRE_ROLL + CUT[self.shot]/FPS:
+                # The thick outer plume no longer carries all the water.
+                pic.tone[:, 1] *= .62
+                pic.puffs[1][:, 1] *= .56
+                self.rain.draw(pic, t)
+            else:
                 spoon(pic, self.way, t, d)
         return pic
 
@@ -561,10 +721,12 @@ def water(shot):
             m[:3, :3] = J.aim(gun_angle(t), 24)
     run = FarmRun("Farm", spec, J.Way(poses, fps=FPS), None, down=0.)
     # Approximate the top of the crop as one landing surface.
-    run.hits = J.on_plane(run.paths, .19)
-    run.ground = J.Ground(0, 0, 1., np.array([[.19]]))
+    run.hits = J.on_plane(run.paths, CROP)
+    run.ground = J.Ground(0, 0, 1., np.array([[CROP]]))
     assert np.isfinite(run.hits.at).all() and (run.hits.on == 0).all()
     print(shot, spec, "First ray lands at", run.hits.at[PRE_ROLL*FPS, 0], flush=True)
+    run.shot = shot
+    run.rain = None if shot == "boom" else Rain(run)
     return run
 
 
@@ -640,6 +802,8 @@ def render(folder, shot, frames):
     landscape(shot)
     pose = tractor() if shot == "boom" else impact_head() if shot == "sprinkler" else reel()
     run = water(shot)
+    wet = WetField(run)
+    wet.bind()
     folder.mkdir(exist_ok=True, parents=True)
     for f in frames or range(DURATION[shot]*FPS):
         dest = folder/f"{shot}{f:03}.png"
@@ -649,6 +813,7 @@ def render(folder, shot, frames):
         t = f/FPS
         pose(t)
         view(sc.camera, shot, t)
+        wet.update(t+PRE_ROLL)
         jets._show(sc, run, t+PRE_ROLL)
         sc.render.filepath = str(dest)
         bpy.ops.render.render(write_still=True)
@@ -694,6 +859,37 @@ def encode(folder, target):
         raise subprocess.CalledProcessError(proc.returncode, cmd)
 
 
+def check_coverage(run):
+    """Check landings throughout the wide shot, including the first sweep."""
+    field = WetField(run)
+    before = field.coverage(0.)
+    assert not before.any()
+    for t in np.arange(0., DURATION[run.shot]+.25, .25)+PRE_ROLL:
+        now = field.coverage(t)
+        assert np.all(now >= before) and now.max() <= 1.
+        assert now.sum() > before.sum()
+        before = now
+    if not run.rain:
+        return
+    rain = run.rain
+    assert (rain.land > rain.release).all()
+    np.testing.assert_allclose(rain.hit[:, 2], CROP, atol=.0005)
+    # Compare each group with the centre line at the time it left the
+    # nozzle, not the current aim. Only count impacts near that line.
+    i = np.rint(run.way.at(rain.sent)).astype(int)
+    reach = run.hits.at[i, 0, :2]-run.way.p[i, :2]
+    delta = rain.hit[:, :2]-run.way.p[i, :2]
+    sq = np.sum(reach**2, axis=1)
+    along = np.sum(delta*reach, axis=1)/sq
+    side = (delta[:, 0]*reach[:, 1]-delta[:, 1]*reach[:, 0])/sq
+    keep = np.abs(side) < .12
+    start, stop = CUT[run.shot]/FPS, DURATION[run.shot]
+    times = PRE_ROLL+np.linspace(start, stop, round((stop-start)*2)+1)
+    counts, _, _ = np.histogram2d(rain.land[keep], along[keep], bins=(times, np.linspace(0, 1, 11)))
+    print("Closest to furthest, groups per interval", counts.astype(int))
+    assert np.all(counts > 0)
+
+
 def check():
     """Follow all the tips from their mount to the first point of the flight."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -704,9 +900,10 @@ def check():
         ("reel", reel, "Rain gun", [(.69, 0, .307)]),
     ):
         pose, run = rig(), water(shot)
+        check_coverage(run)
         ob = bpy.data.objects[name]
         assert run.hits.age.max() < PRE_ROLL  # pre-roll covers the whole arc
-        assert np.allclose(run.hits.at[:, :, 2], .19)
+        assert np.allclose(run.hits.at[:, :, 2], CROP)
         assert run.spec.outlets == len(local)
         if shot == "boom":
             assert np.isclose(run.spec.flow / len(local), 1.08)
