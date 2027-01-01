@@ -1,5 +1,7 @@
 # 1042d · Forklifts and port machines
 
+**1 Jan, 23:21 UTC** · The [reference measurements](REF.md) and [independent review](REVIEW.md) are up. The sled runs past both rails and the stacker has solid plates across the sliding sections.
+
 **1 Jan, 23:20 UTC** · JOINED · Both machines build. The warehouse checks passed. The longer tests are running.
 
 **1 Jan, 23:13 UTC** · Brought in the warehouse trucks and reconnected their tests. The older reach truck shown here runs off its rails when fully out. Next come the port machines.
