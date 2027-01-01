@@ -24,6 +24,20 @@ Read before drawing. Dimensions in mm except where noted. I read indexed technic
 
 The other fittings use the same construction. Cartons fold over and close with tape. Tray and shelf returns take the load. Stops keep it on the shelf. Bench drawers run in pairs of channels. Laminated desk and table tops have edge strips, office seats and bunks use separate sewn pads on frames. Serving pans sit in a stainless counter. Cabinet doors and safe fronts hang on knuckles. Stage lamps pivot in yokes. Partitions have a flexible bottom and bolted top rails. Use the vehicle's rubber, bare metals, paint, cloth, wood and plastic finishes. Fine seams and wear go on contact edges.
 
+## Sizes used for the close views
+
+These are modelling guesses in mm unless a source is given above. The existing choices still set the truck size and which objects are present. Those choices can change the number of items on the [count sheet](INVENTORY.md).
+
+| Assembly | How the visible parts meet |
+| --- | --- |
+| Wheel and rack | The 18 inch seat radius is 228.6. Tyres are 660 × 250 on the rack and 640 × 200 on the car. Two rows of 32 rubber blocks stand 6 above the channels. Five pairs of spokes join the bored centre to the barrel. Rack rails are 36 diameter at 380 centres. Each hub is 348 from both rail axes. |
+| Parcel shelves | 3 sheet with folded edges, 32 wide uprights with 10 × 28 slots and hooks 8 wide. A 24 wide belt crosses the parcel fronts. The mail tote has 6 walls and a separate lip. |
+| Workbench | A drawer opens 115 on runners, with a folded aluminium pull. Hand tools sit on pegs or clips. A 180 diameter swivel base bolts the vice to the top. The jack rolls into a floor channel and the can sits behind a 35 wide web in its cradle. |
+| Cages and catering carts | Cage castors are 120 diameter, trolley wheels 100. Brake tabs sit under the door. A shank of 33 diameter clears two 26 diameter cage posts across a 60 gap. Its foot bears on the lining. |
+| Cargo | The crate is 400 × 300 × 290 with stacking ribs and an open handhold. Bands pass beneath the pallet cross boards. The green carton bands are 18 wide and 0.8 thick so two fit between pallets 2 apart. |
+| Gas supply | Each 300 diameter cylinder stands on a rolled foot ring in a tray. The welded guard spans 172. A web wraps the pair and two flexible leads go to separate brass inlets on the wall. |
+| Animal partitions and lift | The 490 rubber skirt hangs below the padded leaf. A 110 × 88 bolted foot stands clear of the rear frame. The main lift's thin grip strips leave 1.5 clearance to the opposing flutes when the tip folds back. |
+
 ## Photographs and diagrams
 
 The linked Commons files were inspected in groups, including context views. Some searches return period or unrelated views. They do not establish dimensions. I could not get eight relevant detail views of each component or a separate dimensioned drawing for every fitting. No source picture is stored here.

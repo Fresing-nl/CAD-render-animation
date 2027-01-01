@@ -3,9 +3,14 @@
 > "Looks good, but the parts used in interiors like the wheels, shelves and such can get more details and look more like the real thing."
 
 - **Meant to reach** – Make the fittings believable from a metre away.
-- **Reached** – The race truck has a clear aisle and a bolted vice. You can trace the strap over the tyre to its ratchet.
-- **Not part of it** – Outside detail on the fire trucks belongs to 1037d.
-- **Next** – Check the final measurements at Normal and show you the complete set of pictures.
+- **Reached** – The 16 new views show the workshop, wheels and cargo fittings. The rack leaves the wheel centre visible and the shelf belts hold the smaller parcels.
+- **Not part of it** – Tyre lettering stays off. The little holes in the car deck still look flat, and the jack socket can look capped.
+- **Next** – Your look at these pictures, then the lead’s review. The full checks and merge wait for your OK.
+
+15:50 Amsterdam · I checked the separate gas feeds, the load bars against the lining and the feet clear of the horse ramp. Next is your look at the whole set.
+![Two bottles with their own hoses and a common changeover valve](gas.jpg)
+![Cages behind telescopic bars with rubber pressure feet](bars.jpg)
+![Horse partitions, padded faces and skirts](horses.jpg)
 
 15:49 Amsterdam · The second look found smooth crate panels and bands that seemed to stop above the pallet. There are now ribs across the openings and the bands turn underneath. I’m checking the cost at Normal.
 ![Crate stacks with moulded ribs and two bands each](crates.jpg)
@@ -32,3 +37,6 @@
 ![Workshop before the first corrections](first.jpg)
 
 15:11 Amsterdam · Started from 1036b. First up are the wheel racks, the bench and the shelves.
+
+
+[How many of each fitting and what they cost](INVENTORY.md) · [Sizes and reference links](REF.md)
