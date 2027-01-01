@@ -879,7 +879,7 @@ def rbox(name, mat, size, at=(0, 0, 0), r=0.01, seg=2, node="body", taper=None):
     return part(name, mat, V + np.asarray(at, float), tris(F), 40, node)
 
 
-def tube(name, mat, pts, r, n=10, node="body", closed=False, spline=0, flat=1.0, caps=True):
+def tube(name, mat, pts, r, n=10, node="body", closed=False, spline=0, flat=1.0, caps=True, bisect=False):
     """A round bar or hose along points; ``spline`` = extra points per piece (Catmull-Rom)."""
     P = np.asarray(pts, float)
     if LEVEL[0] == "light":
@@ -895,6 +895,12 @@ def tube(name, mat, pts, r, n=10, node="body", closed=False, spline=0, flat=1.0,
                 out.append(0.5 * (2 * b + (c - a) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (3 * b - a - 3 * c + d) * s ** 3))
         P = np.array(out + [P[-1]])
     t = np.gradient(P, axis=0) if not closed else np.roll(P, -1, 0) - np.roll(P, 1, 0)
+    if bisect:
+        # Fillets meet long straight runs. Give both spans the same weight
+        # at the joint so the short inside face cannot turn inside out.
+        legs = np.diff(P, axis=0)
+        legs /= np.linalg.norm(legs, axis=1, keepdims=True)
+        t[1:-1] = legs[1:] + legs[:-1]
     t /= np.linalg.norm(t, axis=1, keepdims=True)
     up = np.array([0, 0, 1.0]) if abs(t[0][2]) < 0.9 else np.array([1.0, 0, 0])
     R = np.broadcast_to(np.asarray(r, float), (len(P),))

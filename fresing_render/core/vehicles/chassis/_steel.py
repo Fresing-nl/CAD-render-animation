@@ -180,10 +180,10 @@ def bellows(z0, z1, at, r=.14, n=22, near=True, node="body", high="", stroke=())
     if high:
         # Leave room for the piston under the upper plate even at bump.
         # Roll the inner lip down far enough to retain it at rebound.
-        reach = min(h*.8, h-stroke[1]-.012) if stroke else h*.8
+        reach = min(h*.8, h-stroke[1]-.028) if stroke else h*.8
         if stroke:
             lip = min(h*.30, reach-stroke[0]-.008)
-            prof[-3:] = [(r*.92, lip+.009), (r*.80, lip), (r*.67, lip+.008)]
+            prof[-3:] = [(r*.92, lip+.009), (r*.88, lip), (r*.84, lip+.008)]
         foot = [(0, reach), (r*.60, reach), (r*.64, reach-.006), *foot[1:]]
     if plain():
         prof, foot, n = fewer(prof, .008), fewer(foot, .010), min(n, 10)

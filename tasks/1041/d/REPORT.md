@@ -20,3 +20,9 @@ All four cab parts are together. Choose a lower or upper bed type to expose its 
 - cooling.py keeps the short two-core pack and the new bends around the fan. The extra support for the tractor connections stays beside q’s extensions. The Full tractor regression failed before that support went back.
 - Kept the landed 1036b entry and both 1039 reports. The settle pass regenerated unrelated crane animation curves differently on this host. Kept main’s crane dump intact.
 - 21 original tests passed together. The loader also found the dashboard, hatch and floor across the cooler and fuel pipe, reproducible on main. The site cooler now ends below the hatch return. The floor ends at the sides of the raised tunnel. The loader and tractor regressions both passed on rerun.
+
+## Motion work
+
+The new 4×2 test first failed on the radius rod, bag, damper, hose, stay and stabiliser. The axle and frame now share revised pivots. A shorter stop on raised axles leaves room for both halves of the spring. Steering on a trailing axle now has a dropped arm. The stabiliser crosses below the shaft, the open crossmember over the transfer drive is shallower and the supports for the guards rise beside the rail. The two sides of the cable loops enter their unions from the wheel well. On the driven-front trucks the last sensor contact was on the rear dual tyre at droop. Turning its feed in towards the frame cleared the casing.
+
+The cab checker also caught folded tube walls at close bends. The drawn rings now bisect the angle between the two runs, with more bend radius where there is room. Each pump has its own rise. Service runs pass around the floor ties, and the short site cab has a raised centre in its front tie.

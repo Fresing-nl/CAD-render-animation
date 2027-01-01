@@ -27,13 +27,13 @@ def dot(a, b):
     return sum(x*y for x, y in zip(a, b))
 
 
-def elbows(way, radius):
+def elbows(way, radius, preferred=0.):
     """Circular fillets with straight lands at both ends. Reject a tight
     corner rather than silently making a smaller die fit the available space.
     """
     yield way[0]
     last = 0.
-    for a, b, c in zip(way, way[1:], way[2:]):
+    for i, (a, b, c) in enumerate(zip(way, way[1:], way[2:])):
         u, v = unit(a, b), unit(b, c)
         co = min(1., max(-1., dot(u, v)))
         if co > .9999999:
@@ -42,7 +42,16 @@ def elbows(way, radius):
             raise ValueError("A return bend needs room between its legs.")
         si = sqrt(1 - co*co)
         angle = atan2(si, co)
-        cut = radius * si / (1 + co)
+        # A long run can take a larger die. Reserve the next bend's
+        # minimum straight length before taking up any of its room.
+        r = radius
+        if preferred > radius:
+            room = dist(b, c)
+            if i+3 < len(way):
+                cosine = dot(v, unit(c, way[i+3]))
+                room -= radius * sqrt(max(0., 1-cosine)/max(1e-10, 1+cosine))
+            r = max(r, min(preferred, .93*min(dist(a,b)-last, room)*(1+co)/si))
+        cut = r * si / (1 + co)
         if cut + last >= dist(a, b) or cut >= dist(b, c):
             raise ValueError(f"No room for a {radius*1000:g} mm elbow at {b}.")
         last = cut
@@ -51,7 +60,7 @@ def elbows(way, radius):
         n = max(3, round(angle*3))
         for i in range(n+1):
             t = angle*i/n
-            yield plus(plus(start, u, radius*sin(t)), normal, radius*(1 - cos(t)))
+            yield plus(plus(start, u, r*sin(t)), normal, r*(1 - cos(t)))
     yield way[-1]
 
 
@@ -85,7 +94,7 @@ class Line:
 
     def draw(self, sides=7, node="body"):
         from .kit import tube
-        return tube(self.shape, self.material, self.points, self.diameter/2, sides, node)
+        return tube(self.shape, self.material, self.points, self.diameter/2, sides, node, bisect=True)
 
 
 def length(pts):
@@ -102,7 +111,10 @@ def flex(a, b, size, bow):
     if size < 2*lead + dist(p, q):
         raise ValueError(f"The hose from {a.name} to {b.name} pulls tight.")
     t = np.linspace(0, 1, 21)[:, None]
-    mid = (1-t)*p + t*q
+    # Ease the straight run through the crown of the loop. A narrow
+    # sine bow alone can kink at the crown as the wheel rises.
+    u = t - .055*np.sin(2*np.pi*t) if a.kind in ("brake air", "sensor") else t
+    mid = (1-u)*p + u*q
     offset = np.sin(np.pi*t)*bow
     low, high = 0., size
     for _ in range(18):
@@ -151,7 +163,7 @@ class Network:
             size = dist(a.at, b.at) + spare
             pts = flex(a, b, size, loop)
         else:
-            pts = tuple(elbows(pts, bend))
+            pts = tuple(elbows(pts, bend, diameter*.68 if kind in ("charge air", "coolant") else 0.))
             size = length(pts)
         self.lines[name] = Line(a.name, b.name, kind, diameter, bend, pts, shape, mat, size, loop)
 
@@ -249,15 +261,15 @@ def axle_services(v):
         node = ("knuckle." + side[0].upper()) if v.steered else "beam"
         lever = (-sqrt(.75)*deep, s*(disc-.095), z+.5*deep)
         can = plus(lever, (0, -s*.05888, .07912))
-        target = (-.22, s*.462, h-.20)
+        target = (-.125, s*.462, h-.20)
         net.connect(side+" brake", "brake air", .015, .018, "brake cylinder", "brake valve",
-                    [can, plus(can, (0, 0, .05)), plus(target, (0, s*.05, 0)), target],
-                    "BRAKE HOSE", nodes=(node, "body"), loop=(.8, -s*.6, 0.) if v.twin else (-1., 0., 0.), spare=.18)
+                    [can, plus(can, (0, -s*.05, 0) if v.twin else (0, 0, .05)), plus(target, (0, s*.05, 0)), target],
+                    "BRAKE HOSE", nodes=(node, "body"), loop=(.8, -s*.6, 0.) if v.twin else (-1., 0., 0.), spare=.196)
         pickup = (.090, s*(pin_y(v)+.01 if v.steered else disc-.08), z+.015)
         target = (.135, s*.462, h-.20)
         net.connect(side+" speed", "sensor", .009, .011, "hub carrier", "ABS socket",
-                    [pickup, plus(pickup, (.06, 0, 0)), plus(target, (0, s*.04, 0)), target],
-                    "SENSOR CABLE", nodes=(node, "body"), loop=(-.566, -s*.707, .424) if v.twin else (1., 0., 0.), spare=.205)
+                    [pickup, plus(pickup, (0, -s*.05, 0) if v.twin else (.025, -s*.05, 0) if v.steered else (.06, 0, 0)), plus(target, (-.04, s*.014, 0) if v.twin else (0, s*.04, 0)), target],
+                    "SENSOR CABLE", nodes=(node, "body"), loop=(-.81, -s*.56, -.18) if v.twin else (.76, -s*.62, -.20) if v.driven else (.965, -s*.26, 0.), spare=.205 if v.twin else .24)
     if v.lead and v.first and v.springs != "independent":
         for i, label in enumerate(("pressure", "return")):
             y = .477 + .044*i
@@ -275,7 +287,7 @@ def axle_services(v):
             b = (f*(.272+.046*k), .336, h-.20)
             net.connect("through lock" if k else "axle lock", "brake air", .012, .012,
                         "lock cylinder", "lock solenoid", [a, plus(a, (0, 0, .05)), plus(b, (0, -.05, 0)), b],
-                        "LOCK HOSE", nodes=("beam", "body"), loop=(-f, 0., 0.), spare=.14)
+                        "LOCK HOSE", nodes=("beam", "body"), loop=(-f, 0., 0.), spare=.161)
     if v.final == "electric":
         for s, end in ((1, "front"), (-1, "rear")):
             for k, phase in enumerate("UVW"):
@@ -341,8 +353,8 @@ def cooling(v):
             e = (xr+.073, y1, low+.8*(top-low))
             n.connect(name, "charge air", .088 if v.fan_r < .37 else .096, .033,
                       "inlet manifold" if s > 0 else "turbo", "charge cooler",
-                      [a, plus(a, (.04, 0, 0)), (a[0]+.08, y1, a[2]-(.04 if s > 0 else 0)),
-                       (max(a[0]+.15, x+.02), y1, (a[2]+e[2])/2), (xr-.06, y1, e[2]), e], "CHARGE AIR PIPE", "cast_alu")
+                      [a, plus(a, (.055, 0, 0)), (a[0]+.106, y1, a[2]-(.04 if s > 0 else 0)),
+                       (xr-.06, y1, e[2]), e], "CHARGE AIR PIPE", "cast_alu")
     return n
 
 

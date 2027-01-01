@@ -10,6 +10,7 @@ import math
 
 import numpy as np
 
+from .. import lines
 from ..chassis import _steel as S
 from ..chassis._steel import rbox
 from ..kit import SIDE, plate, rounded, tube
@@ -23,7 +24,11 @@ def cable(b, pts, r=.0135, ends=(1, 1)):
     """A high-voltage cable with its glands."""
     if not b.near:
         return
-    b.add(tube("HIGH-VOLTAGE CABLE", HV, pts, r, 9 if b.c else 5, spline=5 if b.c else 1))
+    if b.c and not ends[1] and pts[0][0] > 1:
+        pts = list(lines.elbows(pts, .022))
+        b.add(tube("HIGH-VOLTAGE CABLE", HV, pts, r, 9, bisect=True))
+    else:
+        b.add(tube("HIGH-VOLTAGE CABLE", HV, pts, r, 9 if b.c else 5, spline=5 if b.c else 1))
     if b.c:
         P = np.asarray(pts, float)
         for on, a, e in ((ends[0], P[0], P[1]), (ends[1], P[-1], P[-2])):
@@ -160,9 +165,9 @@ def power(v):
     for q, x in enumerate((.70, .84, .98)):
         b.add(S.turned("COOLING PUMP", "black", [(0, 0), (.036, 0), (.040, .006), (.040, .075), (.030, .085), (0, .085)], (x, -.20, .040), (x, -.20, 9), 18 if c else 7), S.turned("COOLING PUMP", "cast_alu", [(.030, 0), (.048, .002), (.048, .030), (.030, .034), (0, .034)], (x, -.20, .122), (x, -.20, 9), 18 if c else 7))
         if c:
-            h = .25-.04*q
-            D.pipe(b, "COOLANT HOSE", "rubber", [(x, -.20, .155), (x, -.20, h), (x+.04, -.20, h),
-                    (1.02, -.235+.04*q, h), (1.082, -.235+.04*q, h-.016), (1.082, -.235+.04*q, .144)], .015, 10, 4, True)
+            h, y = .282-.039*q, -.235+.04*q
+            path = [(x, -.20, .155), (x, -.20, h), (1.082, y, h), (1.082, y, .144)]
+            D.pipe(b, "COOLANT HOSE", "rubber", list(lines.elbows(path, .032)), .015, 10, 0, True)
             D.plug(b, (x - .03, -.225, .09), (0, -1, 0), (.022, .026, .018))
     if c:
         for q, y in enumerate((.02, .08, .16, .22)):

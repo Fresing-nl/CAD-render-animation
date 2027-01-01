@@ -1,6 +1,6 @@
 """1019a. A turn at the crank, wheel travel and the joint plan."""
 
-SECS = 89      # until a run has recorded it (task 1022)
+SECS = 91      # until a run has recorded it (task 1022)
 import math
 
 import numpy as np

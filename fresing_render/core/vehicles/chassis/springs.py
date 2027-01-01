@@ -52,6 +52,9 @@ KINDS = {
 def arm_drop(v) -> float:
     """How far under the rail an arm is pinned: deep, and deeper under a raised frame, so that it lies nearly level and an axle that goes up does not pull at it."""
     under = v.frame_z - HIGH
+    if not v.lead and v.springs == "air":
+        # Below the forward spring seat even with the beam at rebound.
+        return round(under - v.axle_z + .19, 4)
     return round(max(.12, under - v.axle_z - .13) if v.lead else max(.22, under - v.axle_z - .03), 4)
 
 
@@ -82,7 +85,7 @@ def hung(v) -> dict:
         out[node] = {"at": at, "to": to, "on": on, "bends": bends}
 
     def turns(y, back):                                               # an end of the stabiliser
-        add("steady.L", (-back, y - .02, z - .07), (-.06, y + .05, z - .02))
+        add("steady.L", (-back, .225, z - .215), (-.155, .225, z - (.232 if v.lead else .165 if v.driven else .12)))
     k = v.springs
     if k in ("steel", "leaves", "rubber") and v.partner:
         P, w, yy, pin = v.partner, 1 if v.partner < 0 else -1, .470 if k == "rubber" else PACK, z - (.02 if k != "rubber" else .165)
@@ -100,9 +103,9 @@ def hung(v) -> dict:
         add("arm.L", (.66, RAIL, under - arm_drop(v)), (.03, RAIL, z - .13))
         turns(.47, .36)
         return out
-    add("arm.L", (MID, y, under - arm_drop(v)), (BAG - .17 if k == "air" else .10, y, low - .015))
+    add("arm.L", (MID, y, under - arm_drop(v)), (BAG - .17 if k == "air" else .10, y, z - .155 if k == "air" else low - .015))
     if v.driven:
-        add("stay", (.72, 0.0, zf - .155), (.03, 0.0, top_of(v) + .040))
+        add("stay", (.72, 0.0, zf - .315), (.03, 0.0, top_of(v) + .040))
     else:
         add("panhard", (-.12, .34, under + .02), (-.12, -.40, z + .03))
     turns(RAIL + .10, BAG + .20)
@@ -129,16 +132,29 @@ def points(v) -> dict:
     upright = v.springs == "hydraulic" or (v.first and v.springs == "steel")
     # With dual tyres hang the shock on the inside of the channel,
     # clear of its lower flange even at full suspension travel.
-    low, high = (.285, .285) if v.twin else (DAMP[1], WIDE + .055)
+    low, high = (.195, .195) if v.twin else (DAMP[1], WIDE + .055)
     out = {"spring_low": [back * DAMP[0], low, z + DAMP[2]], "spring_top": [back * DAMP[0] * (1.0 if upright else 1.5), high, zf - .07]}
+    if v.twin:
+        out["spring_top"][0] = .37 if v.through else .31
     if v.steered:
-        out.update(kingpin=[0.0, y, z - .10], kingpin_top=[0.0, y - .012, z + .10], tie_out=[-.20, y - .03, z - .09])
+        out.update(kingpin=[0.0, y, z - .10], kingpin_top=[0.0, y - .012, z + .10], tie_out=[-.20, y - .03, tie_height(v)])
     return out
+
+
+def tie_height(v):
+    """The steering arm on a tag drops below the trailing spring beam."""
+    return v.axle_z - (.09 if v.lead else .198)
 
 
 def travel(v) -> tuple:
     """(down, up) in metres from where it stands now: a loaded spring has less left on its way up."""
     k = KINDS[v.springs]
+    if v.springs in ("air", "air_two"):
+        # A lifted axle has already used part of the bellows stroke.
+        foot = (-.010 if v.driven else -.0675) if v.lead else (-.024 if v.springs == "air" else -.044)
+        height = v.frame_z - HIGH - .012 - v.axle_z - foot
+        scale = min(1., (height - .065) / sum(k.travel))
+        return tuple(round(t * scale, 4) for t in k.travel)
     return k.pair if v.partner and k.pair else k.travel
 
 
@@ -164,15 +180,19 @@ def steady(b, z, way, y, c, under, back=.36):
     if not b.near:
         return
     x = way * back
-    low = z - (.130 if b.v.lead else .07)                             # (in front it passes below the oil pan)
-    q = [(x, y - .02, z - .07), *([(x, y - .09, z - .07), (x, y - .15, low)] if low < z - .08 else [])]
-    b.add(tube("STABILISER", "chassis", [(px, -py, pz) for px, py, pz in q] + q[::-1], .021, 10 if c else 5))      # it twists between the frame's eyes …
-    for s, side in ((1, "L"), (-1, "R")):                             # … and each end goes with its side of the axle
-        b.add(tube("STABILISER", "chassis", [(x, s * (y - .03), z - .07), (x, s * (y - .01), z - .07), (x - .06 * way, s * (y + .05), z - .06), (way * .06, s * (y + .05), z - .02)], .021, 10 if c else 5, f"steady.{side}"))
+    # Cross under the shaft. Turn the arms inside the bellows and connect
+    # their eyes to the moving housing on short drop brackets.
+    low = z - .215
+    b.add(tube("STABILISER", "chassis", [(x, -.37, low), (x, .37, low)], .021, 10 if c else 5))
+    for s, side in ((1, "L"), (-1, "R")):
+        tip = (-.155, s * .225, z - (.232 if b.v.lead else .165 if b.v.driven else .12))
+        b.add(tube("STABILISER", "chassis", [(x, s * .225, low), (x + .06, s * .225, low), tip],
+                   .021, 10 if c else 5, f"steady.{side}"),
+              tube("STABILISER CLEVIS", "chassis", [(-.04, s * .225, z - .04), tip], .023, 8, "beam"))
     # Leave the inside edge of the rail clear for the retarder hoses.
     eye = .347 if b.v.first else .325
     for s in (1, -1):                                                 # a link a side, up to an eye under the rail; it stays with the frame, the bar's arms turn
-        lo, up = (x, s * .37, z - .07), (x, s * .37, under - .045)
+        lo, up = (x, s * .37, low), (x, s * .37, under - .045)
         if c:
             b.add(*S.rod("STABILISER LINK", "chassis", lo, up, .013, "body", 10, .030, "x"), S.bracket("STABILISER EYE", "chassis", rounded([(x - .040, under), (x + .040, under), (x + .025, under - .065), (x - .025, under - .065)], .012, 2), *sorted((s * eye, s * (eye + .007)))),
                   rbox("STABILISER EYE", "chassis", (.09, .075, .008), (x, s * .365, under - .004), .002, 1), tube("STABILISER PIN", "steel", [(x, s * .322, under - .045), (x, s * .405, under - .045)], .010, 8))
@@ -196,7 +216,8 @@ def stay(b, v, c):
     top = (0.0, 0.0, on + .040)
     b.add(rbox("V-STAY SEAT", "castiron", (.15, .15, .06), (0, 0, on), .02, 1, "beam"))
     for s in (1, -1):
-        b.add(*S.rod("V-STAY", "castiron", (.72, s * .33, zf - .155), (.03, s * .035, top[2]), .027, "stay", 12 if c else 6, .042, "z", c))
+        b.add(*S.rod("V-STAY", "castiron", (.72, s * .33, zf - .315), (.03, s * .035, top[2]), .027, "stay", 12 if c else 6, .042, "z", c))
+        b.add(rbox("V-STAY BRACKET", "chassis", (.105, .10, .145), (.72, s * .36, zf - .272), .009, 1))
     b.add(S.turned("V-STAY EYE", "castiron", [(0, 0), (.058, 0), (.062, .006), (.062, .064), (.058, .07), (0, .07)], (0, 0, top[2] - .035), (0, 0, 9), 18 if c else 8, node="beam"))
     if c:
         b.add(S.bolts("V-STAY BOLT", "steel", [(0, 0, top[2] + .035)], (0, 0, 1), .046, .026, "beam"))
@@ -278,7 +299,7 @@ def air_rear(b, v, z):
                 bag_plate(b, d, y, s, under)
         if b.near:
             b.add(*S.u_bolts(0, s * y, low - .085, z + .11 if v.driven else z + .085, .105, .17, .011, "beam", c))
-        b.add(*S.rod("RADIUS ROD", "castiron", (MID, s * y, under - arm_drop(v)), (BAG - .17, s * y, low - .015), .030, "arm" + side, 12 if c else 6, .044, close=c))
+        b.add(*S.rod("RADIUS ROD", "castiron", (MID, s * y, under - arm_drop(v)), (BAG - .17, s * y, z - .155), .030, "arm" + side, 12 if c else 6, .044, close=c))
         hanger(b, MID, s, under, arm_drop(v), .15)
     hold(b, v, z, BAG + .20)
 
@@ -587,7 +608,7 @@ def lift(b, v, z, c):
     under = v.frame_z - HIGH
     for s, side in ((1, ".L"), (-1, ".R")):
         y = s * (RAIL + .02)
-        b.add(rbox("LIFT ARM", "castiron", (.24, .075, .035), (MID - .13, y, under - .20), .01, 1, "arm" + side), *S.bellows(under - .185, under - .012, (MID - .16, y), .085, 18 if c else 8, c, "arm" + side, "body"))
+        b.add(rbox("LIFT ARM", "castiron", (.24, .075, .035), (MID - .13, y, under - .20), .01, 1, "arm" + side), *S.bellows(under - .185, under - .012, (MID - .16, y), .085, 18 if c else 8, c, "arm" + side, "body", (.048, .052)))
 
 
 def springs(b, v, z):

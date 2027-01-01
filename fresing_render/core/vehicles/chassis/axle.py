@@ -21,7 +21,7 @@ from ._kit import Bench
 from .driven import FRONT_OFF, LOW, hub_motors, housing
 from .guards import guard, spots
 from .rails import WIDE
-from .springs import PIN, RAIL, hung, pin_y, points, springs, travel, upright        # noqa: F401 (points, travel: for whoever asks the axle)
+from .springs import PIN, RAIL, hung, pin_y, points, springs, tie_height, travel, upright        # noqa: F401 (points, travel: for whoever asks the axle)
 
 
 def shape_of(v) -> str:
@@ -100,7 +100,7 @@ def wheel_end(b, v, z, y, s, node):
                   rbox("KNUCKLE ARM", "castiron", (.085, .075, .036), (0, s * (y + .045), z + q * .085), .008, 1, node))
             if c:
                 b.add(P("KING PIN COVER", "steel", [(0, 0), (.036, 0), (.036, .006), (.012, .009), (0, .009)], (0, s * y, z + q * .106), (0, s * y, z + q * 5), 12))
-        b.add(tube("STEERING ARM", "castiron", [(-.03, s * (y + .05), z - .085), (-.11, s * (y + .015), z - .092), (-.20, s * (y - .03), z - .09)], [.026, .022, .024], 10 if c else 6, node))
+        b.add(tube("STEERING ARM", "castiron", [(-.03, s * (y + .05), z - .085), (-.11, s * (y + .015), z - .092), (-.20, s * (y - .03), tie_height(v))], [.026, .022, .024], 10 if c else 6, node))
     # the caliper grips the disc from behind and above; its cylinder points inwards
     a = math.radians(150)
     R = np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])
@@ -119,7 +119,7 @@ def wheel_end(b, v, z, y, s, node):
 # --------------------------------------------------------------------------------------------- the whole axle
 def rods(b, v, z, y, c):
     """The rod between the two wheels, and on the first axle the steering gear with its arm and rod."""
-    n, zz = 12 if c else 6, z - .09
+    n, zz = 12 if c else 6, tie_height(v)
     e = y - .03
     if v.springs == "independent":                                    # (a rack of its own, ``springs.independent``)
         return

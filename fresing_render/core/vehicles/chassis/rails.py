@@ -54,7 +54,7 @@ def cross_member(b, x, sort):
     if sort == "tube":
         b.add(tube("CROSS TUBE", "chassis", [(x, -inn, -.135), (x, inn, -.135)], .057, 18 if close else 8))
     else:
-        h = .20 if sort == "deep" else .155
+        h = .20 if sort == "deep" else (.078 if x > -2.35 else .155)
         w = .10 if sort == "deep" else .075
         P = np.array([(x + w / 2, -inn + .012, -.030), (x + w / 2, inn - .012, -.030)])
         b.add(bar("CROSS MEMBER", "chassis", P, S.cee(w, h, .007, .010, 3 if close else 2), [1.0, 0, 0], angle=30))

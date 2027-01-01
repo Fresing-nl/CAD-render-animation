@@ -99,7 +99,16 @@ def draw(c, r):
     for x, name in ((back, "REAR HEADER"), (brow, "SCREEN HEADER")):
         P.append(section(name, (x, -eave, top(x)), (x, eave, top(x)), .080, .045))
     for x in (back, end):
-        crossmember(x, "CAB FLOOR END TIE", base, .073, .065)
+        if x == end and r.kind == "site" and r.size == "short_day":
+            # The shallow nose puts the two charge elbows directly below
+            # this tie. Step over both between the longitudinal members.
+            raised = base + .144
+            P.append(section("CAB FLOOR END TIE", (x, -.527, raised), (x, .527, raised), .073, .065))
+            for s in (-1, 1):
+                P.extend([section("CAB FLOOR END TIE", (x, s*.52, base), (x, s*.52, raised), .068, .064),
+                          section("CAB FLOOR END TIE", (x, s*.51, base), (x, s*side, base), .073, .065)])
+        else:
+            crossmember(x, "CAB FLOOR END TIE", base, .073, .065)
     # The bolt heads are on the rails and their inboard rear ears. Captive
     # plates and crush tubes are installed before closing the seat hats.
     for slot in ("in_driver_seat", "in_passenger_seat"):

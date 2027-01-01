@@ -120,7 +120,7 @@ def make(v, grade):
         # An angle down from the tray, with a folded foot on the radiator stay.
         b = y - np.sign(y)*.057
         foot = (xr, np.sign(y)*.396, bottom+.115)
-        leg = x-.093 if old else x-.006
+        leg = x-.093 if old else x+.027 if not electric and not site and v.bay[3] <= .8 else x-.006
         a.line("HEADER BRACE", metal, [(leg, b, z-.080), (leg, b, bottom+.16),
                (xr, b, bottom+.115), foot], .012, smooth=0)
         a.box("HEADER FOOT", metal, foot, (.07, .042, .014))
@@ -146,9 +146,10 @@ def make(v, grade):
             xr, bottom, top, inlet, outlet, u, h, air = v.pack
             # Bend in over the radiator before crossing a floor or suspension leg.
             if s > 0:
-                path = [end, (x-.17, b*.46, level+.012), (xr-.014, -.10, top+.128)]
+                # Rise before crossing the front floor tie.
+                path = [end, (x-.145, b*.46, level+.076), (xr-.014, -.10, top+.128)]
             else:
-                path = [end, (x-.19, b*.46, level-.018), (xr+.044, -.297, top-.036),
+                path = [end, (x-.19, b*.46, level-.018), (xr-.024, -.297, top-.036),
                         (xr-.02, -.381, inlet[2]+.066), (inlet[0]+.087, -.378, inlet[2]), inlet]
             a.run("HEADER BLEED HOSE" if s>0 else "BALANCE HOSE", "hose", path, .005 if s>0 else .013)
     if electric:
@@ -157,9 +158,9 @@ def make(v, grade):
         a.boss("PORT CAP", "case_blue", (x+.036, .715, .115), .018, .012)
         a.box("PORT SHIELD", metal, (x-.05, .715, .167), (.174, .132, .007))
         a.box("PUMP CRADLE", "rubber", (x-.084, .715, .068), (.108, .106, .017))
-        a.run("THERMAL HOSE", "hose", [(x-.08, y, z-.061), (x-.095, .544, .092), (x-.11, .675, .111)], .013)
+        a.run("THERMAL HOSE", "hose", [(x-.08, y, z-.061), (x-.12, .428, .052), (x-.13, .59, .052), (x-.11, .675, .111)], .013)
         if v.pack:
-            a.run("CHILLER HOSE", "hose", [(x-.139, .715, .115), (x-.158, .366, .12),
+            a.run("CHILLER HOSE", "hose", [(x-.139, .715, .115), (x-.165, .62, .046), (x-.165, .366, .046),
                   (xr+.029, .22, top+.023), (xr-.018, -.165, top+.041), (xr-.174, -.321, top-.018),
                   (outlet[0]-.042, -.343, outlet[2]+.066), outlet], .012)
             a.box("PUMP CONTROLLER", "black", (x-.094, .782, .116), (.098, .046, .069))
@@ -185,11 +186,17 @@ def make(v, grade):
             front = outlet[0]-.125
             path = [(x, b, d), (x-.08, b, d-.03), (x-.161, side*.396, d-.063),
                     (front+.08, side*.396, h+.225), (front, side*.266, h+.136), (front, side*.15, h+.12)]
+            low_floor = site or (not old and v.bay[3] <= .8)
+            if low_floor:
+                # The site and town cabs have their intakes at floor height. Drop down
+                # outside the end tie before turning in under the foot pan.
+                path[1:3] = [(x-.008, b, d-.125), (x-.161, side*.396, d-.143)]
             if old:
                 path = [(x, b, d), (x+.078, b, h+.316), (front-.067, side*.293, h+.218),
                         (front, side*.16, h+.126)]
             a.run("OIL FILL PIPE", "rubber", path, .024)
-            a.run("DIPSTICK GUIDE", "steel", [(x-.021, stick, d+.01), (x-.125, side*.369, d-.056),
+            a.run("DIPSTICK GUIDE", "steel", [(x-.021, stick, d+.01), *([(x-.026, stick, d-.105)] if low_floor else []),
+                  (x-.125, side*.369, d-(.121 if low_floor else .056)),
                   (front-.055, side*.357, h+.152), (front-.125, side*.245, h-.074),
                   (front-.24, side*.14, h-.215)], .006)
     if old and v.pack and air:

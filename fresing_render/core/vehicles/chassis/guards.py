@@ -52,7 +52,7 @@ def guard(b, v):
     if near and "to_axle" not in v._got:
         from .springs import travel
         # The return lip and the stay below it cost another 52 mm.
-        clearance = travel(v)[1] + .058
+        clearance = travel(v)[1] + (.115 if v.steered else .068)
         r = v.tyre_r + clearance
         top = max(top, r)
     steer = v.steered and not v.twin
@@ -70,7 +70,7 @@ def guard(b, v):
 def stays(b, s, y, w, at, z0, c, mat="chassis"):
     """Round bars from the rail out under the guard, with their clamps."""
     for x, z in at:
-        b.add(tube("MUDGUARD STAY", mat, [(x, s * .425, z0), (x, s * (y - w - .02), z0), (x, s * (y - w + .02), z), (x, s * (y + w - .05), z)], .017, 8 if c else 5))
+        b.add(tube("MUDGUARD STAY", mat, [(x, s * .425, z0), (x, s * .45, z0), (x, s * .477, z), (x, s * (y + w - .05), z)], .017, 8 if c else 5))
         if c:
             b.add(rbox("MUDGUARD CLAMP", "black", (.05, .035, .030), (x, s * (y - w * .55), z + .010), 0, 0), rbox("MUDGUARD CLAMP", "black", (.05, .035, .030), (x, s * (y + w * .55), z + .010), 0, 0),
                   rbox("MUDGUARD STAY FOOT", "chassis", (.09, .012, .09), (x, s * .431, z0), .004, 1), S.bolts("FRAME BOLT", "chassis", S.pattern(x, z0, .055, .055, s * .437), (0, s, 0), .016, .011))
