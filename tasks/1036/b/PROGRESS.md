@@ -1,5 +1,7 @@
 # 1036b – Truck bodies, fire trucks, truck cranes and buses
 
+01 Jan 12:09 UTC – All 137 local checks passed, including the original gas bus, both searches and the Undo case. Main and the first four 1038a fixes are joined. The lead can check the second full run.
+
 01 Jan 11:55 UTC – The loader still fits behind the cab. The test read the rear-only crane instead. The door check now builds the exact furniture truck from main. Next I will check both search results with the latest changes on main.
 
 01 Jan 00:47 UTC – 0888g joined. Number 10231 now draws a diesel coach. The test names the original gas city bus and still checks all five valves. All nine Blender page checks and the local precheck passed. The lead can check the hosted run.

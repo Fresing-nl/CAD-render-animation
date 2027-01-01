@@ -166,7 +166,18 @@ READY FOR THE LEAD: 1036c
 - **Animation dumps** – local regeneration produced different keys for the separate crane and workshop crane. Reproduced those differences on untouched main. Left those snapshots alone. The bus merge settled cleanly.
 - **Left out** – no task. The owner's separate requests stay with 1037d and 1037e. The regional and articulated buses still wait for 0888c.
 - **Timing** – recorded all ten new pytest files and the real bus page with `ci_status.py --time`. Several took over five minutes here. Kept their measured times for the planner, which splits long Python files by test.
-- **Runs** – one `[full run]` requested in this push. Local precheck passed with no missing times for this branch. The tour version record stays for the train. The GitHub API is unavailable here. Precheck compared the version with main. The hosted result is unconfirmed. No queue or merge into main.
-- **Model** – the brief names GPT-6.3 Astra · High. Codex reports the GPT-6 family here, without the picker label or effort setting. High was appropriate for the frame and geometry checks. No subagents.
+
+#### After [run 53064777096](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53064777096) went red
+
+- **Steel truck** – the table test let the last crane overwrite the other cranes’ places and sizes. It now checks each crane the row offers. The rear-only crane keeps its limit. Ten steel trucks matched main for chassis, body, cargo, crane size and place. A new check builds number 7 with its loader behind the cab.
+- **Furniture truck 207** – the extra cranes changed the random edits to a flatbed with a detachable crane. The tyre test now builds the original furniture truck explicitly. Every stored choice matched 207 on main. The door above the second front axle still has no step and the tyres clear the body.
+- **Search** – “turntabel” put the fire ladder first. Changed the function title to “aerial ladder” and regenerated the function list. The unchanged tour stop finds Turntable first. Added the guide test’s exact row for “put a truck beside the machine”, which had fallen to fourth.
+- **Main at `6faf523c9`** – kept both reports and rebuilt the conflicting tour list. All 156 sets and 379 stops from the two sides remain, including the bus. The PC check and function lists were regenerated too. All five Done rows and all eleven test timings remain.
+- **1038a through `cd3d935b6`** – kept its job planning, cab prints and picture priority. The Assets test waits for the selected picture and the list, including the twelve new buses. All 40 ready entries had different keys and read back with the Blender 5.2.3 Python module. The scrolling test and all three planning checks passed.
+- **Panel crash** – 1038a added the last edit to the log. On this branch seed 2 completed all 350 edits, including Undo and Redo. This single repeat cannot rule out an intermittent crash.
+- **Local checks** – all 28 truck-use checks passed, including 2,000 trucks and the saved versions. All 44 app and guide search checks, including the tour stop and the guide questions, passed together. The 60 checks of bodies, tyres, wheels, rails and functions passed, including all five gas valve contacts on the original city bus. In total 137 checks passed.
+- **Handover** – the local precheck passed with 160 jobs out of 178. The train writes the tour version. The first run went red. This push requests one replacement `[full run]`. This environment permits Git but cannot read the Actions result. The installed Blender app is 4.3.2 and the 5.2.3 download returned HTTP 403, so the windowed truck test awaits GitHub.
+- **Branch** – `task/1036b-bodies-and-cranes`. Only the running row went to main. Nothing queued or merged into main. No task left out.
+- **Model** – the brief specifies GPT-6.3 Astra · High. Codex reports GPT-6 without a picker label or effort setting. High suited the frame and geometry checks. No subagents.
 
 READY FOR THE LEAD: 1036b
