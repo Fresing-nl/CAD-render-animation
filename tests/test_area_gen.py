@@ -51,7 +51,7 @@ GOLDEN = {
 @pytest.mark.parametrize("kind", G.KINDS)
 def test_golden_the_same_number_is_the_same_area_for_ever(kind):
     """A changed hash = every project's number gives another area: a new ``RULES`` number, never a new hash."""
-    assert {f"{s} {n}": crc(plan(kind, s, n)) for s in SIZES for n in (1, 2, 77, 4711)} == GOLDEN[kind]
+    assert {f"{s} {n}": crc(G.make(kind, s, n, rules=1)) for s in SIZES for n in (1, 2, 77, 4711)} == GOLDEN[kind]
 
 
 def a_thousand(kind, part):
@@ -236,3 +236,45 @@ def test_the_slab_covers_its_outline_and_nothing_else(kind):
         tris = [list(q) for q in AS._ears(ol)]
         assert abs(sum(area(q) for q in tris) - abs(area(ol))) < 0.01, n
         assert all(area(q) > 0 and _inside(ol, sum(p[0] for p in q) / 3, sum(p[1] for p in q) / 3) for q in tris), n
+
+
+def test_work_choices_and_their_goods():
+    assert [len(G.uses_for(kind)) for kind in G.KINDS] == [14, 10, 9]
+    from fresing_render.core import area_gen_uses as U
+    assert set(U.BELONGS) == set(Y.GOODS)
+    for (kind, use), rule in U.RULES.items():
+        assert U.from_map({"name": rule.label}, kind) == (kind, use)
+        assert all((kind, use) in U.BELONGS[g] for g in rule.stock)
+
+
+def work_numbers(kind, use):
+    """1037f. Exercise the final plan, including direct placements outside the stock pools."""
+    from fresing_render.core import area_gen_uses as U
+    rule = U.RULES[kind, use]
+    seen = set()
+    for n in range(1, 201):
+        p = plan(kind, SIZES[n % 3], n, **{"use_" + kind: use, "busy": (0, 50, 100)[(n // 3) % 3]}).data
+        assert p["use"] == use
+        goods = {t["good"] for t in p["goods"]}
+        seen.update(goods)
+        for g in goods:
+            assert (kind, use) in U.BELONGS[g], (kind, use, n, g)
+        vehicles = {v["what"] for v in p["vehicles"]}
+        allowed = set(rule.traffic)
+        if "machines" in rule.zones:
+            allowed.update(("loader", "telehandler", "digger"))
+        assert vehicles <= allowed, (kind, use, n, vehicles - allowed)
+        if use != "farm":
+            assert not goods.intersection(("harrow", "bale_round", "bales_stack"))
+        if use != "containers":
+            assert not goods.intersection(BOXES)
+        if kind != "quay":
+            assert not goods.intersection(("portal_crane", "lifebuoy", "arm", "fish_boxes"))
+        if use in ("sports", "passenger", "festival", "ferry", "dealer", "garden"):
+            assert not goods.intersection(("scrap", "offcuts", "tank_diesel", "heap_rubble", "gas_cage", "pipes_big"))
+        if use in ("tanker", "tanks"):
+            assert not goods.intersection(("welder", "gas_cage", "wood_scrap"))
+    assert seen.intersection(rule.stock), (kind, use, seen)
+    for zone in rule.zones:
+        if zone in Y.GOODS:
+            assert zone in seen

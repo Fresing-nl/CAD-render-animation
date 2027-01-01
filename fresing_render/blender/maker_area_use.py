@@ -182,7 +182,7 @@ def specs(p: dict) -> list:
     """The vehicles of a plan as the app's own: [(spec, x, y, turn)] – a lorry is two of them, its truck and its trailer."""
     from ..core import vehicles as V
     from ..core.vehicles import combination as C, spec as SP
-    kinds = {"forklift": "forklift", "telehandler": "telehandler", "digger": "digger", "loader": "wheel_loader", "scissor": "scissor"}
+    kinds = {"bus": "bus", "truck": "truck", "van": "van", "forklift": "forklift", "telehandler": "telehandler", "digger": "digger", "loader": "wheel_loader", "scissor": "scissor"}
     bodies = {"lorry_flat": "semi_flat", "lorry_curtain": "semi_curtain", "lorry_box": "semi_container"}
     colours = ("RAL 9010", "RAL 5010", "RAL 3020", "RAL 2004", "RAL 7016", "RAL 6005", "RAL 1021")
     out = []
@@ -243,7 +243,8 @@ def put_people(scene, coll, p: dict, at, z_at, show: bool) -> None:
 
 # ------------------------------------------------------------------------------------------------------------- the ship
 
-BOATS = {"cargo": ("cargo", "general_cargo"), "inland": ("cargo", "inland_ship"), "work": ("small", "work_boat_2")}
+BOATS = {"ferry": ("carrier", "fast_ferry"), "tanker": ("cargo", "tanker"), "feeder": ("cargo", "container_ship"),
+         "bulk": ("cargo", "bulk_carrier"), "cargo": ("cargo", "general_cargo"), "inland": ("cargo", "inland_ship"), "work": ("small", "work_boat_2")}
 
 
 def put_ship(scene, coll, p: dict, at, show: bool):
@@ -255,7 +256,9 @@ def put_ship(scene, coll, p: dict, at, show: bool):
     if not d or quay is None:
         return None
     kind, design = BOATS[d["what"]]
-    sp = C.new(kind, design=design, seed=int(p["number"]) % 9973)
+    from ..core.area_gen import SHIP_LENGTH
+    length = SHIP_LENGTH.get(d["what"])
+    sp = C.new(kind, design=design, seed=int(p["number"]) % 9973, **({"length": length} if length else {}))
     water = at[2] - p["shore"]["top"]
     a = math.radians(d["turn"])
     root = B.add(scene, sp, (d["x"] + at[0], d["y"] + at[1], water), a, lights=False)

@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import area_gen_uses as U
 from . import area_pieces as A
 from . import area_work as WK
 from . import path_c2 as C2
@@ -40,7 +41,7 @@ from . import workshop_sets as WSETS
 from . import workshop_site as S
 from . import yard_goods as Y
 
-RULES = 1
+RULES = 2
 KINDS = ("yard", "quay", "field")
 WORDS = {"yard": "Industrial yard", "quay": "Quay", "field": "Field with a road"}
 SIZES = ("S", "M", "L")
@@ -83,7 +84,7 @@ class Wish:
 _HALL = {"yard": ("small", "machine", "fabrication", "assembly", "warehouse"),
          "quay": ("fabrication", "machine", "assembly", "warehouse", "shipyard"), "field": ("shed", "small")}
 WISHES = (
-    *(Wish("use_" + k, "Used for", "choice", (k,), choices=WK.USES[k], tip="What the place works with: it decides what is stored there and how it is laid out.")
+    *(Wish("use_" + k, "Used for", "choice", (k,), choices=U.choices(k), tip="What the place works with: it decides what is stored there and how it is laid out.")
       for k in KINDS),
     Wish("hall", "Hall", "choice", KINDS, choices=tuple((k, G.K.table(1)[k]["words"]) for k in G.K.ORDER),
          tip="Which kind of building stands there."),
@@ -401,8 +402,11 @@ def _worn(r: G.Rng, p: dict, rows) -> None:
 
 # ---------------------------------------------------------------------------------------------------- the three kinds
 
-def _use(kind: str, r: G.Rng, fixed: dict) -> str:
-    return fixed.get("use_" + kind) or r.pick([u[0] for u in WK.USES[kind]])
+def _use(p, r, fixed):
+    kind = p["kind"]
+    menu = WK.USES[kind] if p["rules"] == 1 else U.choices(kind)
+    use = fixed.get("use_" + kind) or r.pick([u[0] for u in menu])
+    return use, U.RULES[kind, use] if p["rules"] == 2 else None
 
 
 def _site(p: dict, room: "_Room", halls, F, loops, spot, gate, number: int, kind: str) -> WK.Site:
@@ -478,10 +482,16 @@ def _more_masts(site: WK.Site, spots, height: float, p: dict, left: list) -> Non
 
 def _filled(p: dict, site: WK.Site, use: str, size: str, F, halls, room, base: str, stands, posts, fixed: dict, left: list, number: int) -> None:
     lost: list = []
-    more = WK.lay_out(p, site, use, size, F, [h.box for h in halls], _doors_before(halls), room.spot, base, fixed.get("containers"), lost)
+    rule = U.RULES[p["kind"], use] if p["rules"] == 2 else None
+    args = (size, F, [h.box for h in halls], _doors_before(halls), room.spot, base, fixed.get("containers"), lost)
+    if rule:
+        from . import area_gen_layout
+        more, fleet = area_gen_layout.lay_out(site, rule, *args)
+    else:
+        more, fleet = WK.lay_out(p, site, use, *args), []
     for _c, n, of in lost:
         _left(left, "containers", "{n} of {of} containers do not fit", True, n=(n, "count"), of=(of, "count"))
-    WK.in_use(p, site.g, number, fixed.get("busy", 50), p["kind"], use, stands, site.ways, posts + more, _doors_before(halls))
+    WK.in_use(p, site.g, number, fixed.get("busy", 50), p["kind"], use, stands, site.ways, posts + more, _doors_before(halls), rule, fleet)
     p["use"], p["stands"] = use, [[r3(v) for v in t] for t in stands]
 
 
@@ -495,8 +505,8 @@ def _bones(r: G.Rng, spot: tuple, side: int) -> tuple:
 
 def _yard(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, left: list) -> None:
     half = p["ground"]["width"] / 2
-    use = _use("yard", r, fixed)
-    kind = fixed.get("hall") or r.weighted({"S": (("small", 3), ("machine", 3), ("warehouse", 1)), "M": (("machine", 3), ("fabrication", 3), ("warehouse", 3), ("small", 1)),
+    use, rule = _use(p, r, fixed)
+    kind = fixed.get("hall") or (rule and rule.hall) or r.weighted({"S": (("small", 3), ("machine", 3), ("warehouse", 1)), "M": (("machine", 3), ("fabrication", 3), ("warehouse", 3), ("small", 1)),
                                             "L": (("fabrication", 3), ("assembly", 2), ("warehouse", 3), ("machine", 2))}[size])
     hs = {"S": r.pick(("S", "M")) if kind == "small" else "S", "M": "S" if kind not in ("small", "shed") else "L",
           "L": "M" if kind not in ("assembly", "shipyard") else "S"}[size]
@@ -514,7 +524,7 @@ def _yard(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
     north = main.y + main.d / 2 + r.stepped(3, 12, 1)
     halls = [main]
     # the store: over the lane from the machine with its doors to it, or beside the hall
-    if fixed.get("store", r.chance(0.8)):
+    if fixed.get("store", r.chance(.8 if not rule else .35)):
         sk = r.pick(("small", "small", "shed")) if size == "S" else r.pick(("small", "machine", "warehouse", "shed"))
         ss = "L" if sk == "shed" else "S" if sk in ("machine", "warehouse") else r.pick(("S", "M", "L"))
         st = _hall(sk, ss, number + 101, (side, 0), "Store")
@@ -531,6 +541,10 @@ def _yard(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
         north = max(north, st.y + st.d / 2 + 4)
     x0, x1, north = r3(x0), r3(x1), r3(north)
     # the fence: never a plain rectangle
+    if rule:
+        # Keep a loading strip outside the swept loop.
+        margin = 20 if use in ("tanks", "wind", "scrap", "containers") else 13
+        x0, x1 = x0 - margin, x1 + margin
     n0, n1 = north, north + r.stepped(0, 10, 2)
     if r.chance(0.5):
         n0, n1 = n1, n0
@@ -540,9 +554,9 @@ def _yard(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
     if r.chance(0.6):
         F = F[:c] + ([(x1 - cut, south), (x1, south + cut * 0.8)] if c else [(x0, south + cut * 0.8), (x0 + cut, south)]) + F[c + 1:]
     F = [(r3(a), r3(b)) for a, b in F]
-    base = r.pick(("concrete", "concrete", "asphalt"))
+    base = rule.surface if rule else r.pick(("concrete", "concrete", "asphalt"))
     loops = [[(lx0, south - 13), (lx0, D), (xb, D), (xb, y), (lx0, y), (lx0, south - 13)] for y in (near, -C)]
-    gate = r.stepped(7.0, 9.0, 0.5)
+    gate = rule.gate if rule else r.stepped(7.0, 9.0, 0.5)
     site = _site(p, room, halls, F, loops, spot, rect(lx0 - 3.4, south - 1, lx0 + 3.4, near), number, "yard")
     # at the gate: the porter's lodge, the barrier
     lx1 = r3(lx0 - side * 5.6)
@@ -555,7 +569,7 @@ def _yard(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
     site.put("bike", lx1 - side * 2.1, south + 4.4, 90.0, 0, r.below(3))
     masts = [(x0 + 2.2, south + 2.2 + (cut if c == 0 else 0), 45), (x1 - 2.2, south + 2.2 + (cut if c else 0), 135), (x1 - 2.2, n1 - 3, 225),
              (x0 + 2.2, n0 - 3, 315), (xb + side * 5.0, 0.0, 180 if side > 0 else 0)]
-    _more_masts(site, masts, 10.0 if size == "S" else 12.0, p, left)
+    _more_masts(site, masts, rule.mast if rule else 10.0 if size == "S" else 12.0, p, left)
     _door_paint(site, halls, base)
     turn = 180.0 if side > 0 else 0.0
     stands = [_stand(site, r3(lx0 + side * 13.5), near, turn, base), (r3(xb - side * 13.5), D, 0.0 if side > 0 else 180.0)]
@@ -589,7 +603,7 @@ def _yard(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
         P = list(F)
         i = next(k for k in range(len(P)) if P[k][1] == P[(k + 1) % len(P)][1] == south)
         P = P[i:] + P[:i]
-        p["pieces"].append(_piece("fence", FENCE, points=_pts(P), closed=True, style=r.pick(("mesh", "mesh", "palisade")), height=2.0,
+        p["pieces"].append(_piece("fence", FENCE, points=_pts(P), closed=True, style=rule.fence if rule else r.pick(("mesh", "mesh", "palisade")), height=2.0,
                                   gates=[[r3(lx0 - P[0][0]), gate, "slide", r.pick((1.0, 1.0, 0.85))]]))
     if cars:
         n = {"S": 8, "M": 12, "L": 18}[size]
@@ -639,18 +653,23 @@ def _on(road, x: float) -> float:
 SHIPS = {"cargo": (94.7, 15.5, 5.6), "inland": (110.0, 11.5, 3.1), "work": (16.9, 6.5, 2.4)}
 
 
+# Actual envelope of the small variants made by maker_area_use.put_ship.
+SHIP_LENGTH = {"ferry": 72, "tanker": 90, "feeder": 120, "bulk": 90}
+SHIPS.update(ferry=(77, 18.5, 2.6), tanker=(99.4, 15.41, 5.88), feeder=(129.4, 20.7, 7.3), bulk=(99.4, 15.6, 5.9))
+
+
 def _quay(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, left: list) -> None:
     """Laid out with the water to the south; ``make`` turns it so that the water lies at +y, as a beach's."""
     half = p["ground"]["width"] / 2
     lx, ly = spot
-    use = _use("quay", r, fixed)
-    kind = fixed.get("hall") or r.weighted({"S": (("machine", 2), ("warehouse", 3), ("small", 1)), "M": (("fabrication", 2), ("warehouse", 4), ("machine", 2)),
+    use, rule = _use(p, r, fixed)
+    kind = fixed.get("hall") or (rule and rule.hall) or r.weighted({"S": (("machine", 2), ("warehouse", 3), ("small", 1)), "M": (("fabrication", 2), ("warehouse", 4), ("machine", 2)),
                                             "L": (("fabrication", 2), ("assembly", 1), ("shipyard", 1), ("warehouse", 4))}[size])
     hs = "S" if kind != "small" else "L"
     main = _hall(kind, hs, number, (0, -1), "Quay hall")
     side = r.pick((-1, 1))
     lx0, xb, C, D = _bones(r, spot, side)                # (the hall's door lies on the line x = lx0)
-    crane = use != "heavy" or size == "L"
+    crane = use in U.CRANES if rule else use != "heavy" or size == "L"
     yq = r3(-C - (7.2 if crane else 5.5))
     far = r3(D + WK.LANE)                                # the lane where a lorry stands, towards the hall
     front = r3(far + r.stepped(5, 8, 0.5))
@@ -660,20 +679,24 @@ def _quay(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
     gx = r3(gs * max(gs * main.x + main.w / 2 + r.stepped(11.5, 15, 0.5), lx / 2 + 8.5))
     xo = r3(-gs * max(lx / 2 + 8.5 + r.stepped(0, 7, 1), 44.5 - gs * gx))
     x0, x1 = min(main.x - main.w / 2, gx - 6, xo - 6) - r.stepped(8, 20, 2), max(main.x + main.w / 2, gx + 6, xo + 6) + r.stepped(8, 20, 2)
+    if rule:
+        x0, x1 = x0 - 14, x1 + 14
     x0, x1 = r3(max(x0, -half + 30)), r3(min(x1, half - 30))
     north = r3(max(main.y + main.d / 2 + r.stepped(5, 11, 1), far + 14.5))
+    if rule:
+        north += 13 if use in ("ferry", "passenger", "containers") else 5
     F = [(x0, yq), (x1, yq), (x1, north), (x0, north)]
-    base = r.pick(("concrete", "asphalt"))
+    base = rule.surface if rule else r.pick(("concrete", "asphalt"))
     loops = [[(gx, north + 12), (gx, -C), (xo, -C), (xo, y), (gx, y), (gx, north + 12)] for y in (far, D)]
     site = _site(p, room, [main], rect(x0, yq + 1.0, x1, north), loops, spot, rect(gx - 3.4, far, gx + 3.4, north + 1), number, "quay")
-    gate = r.stepped(7.0, 9.0, 0.5)
+    gate = rule.gate if rule else r.stepped(7.0, 9.0, 0.5)
     g, seed, _t, look = site.shelf.one("lodge")
     site.put(g, gx + gs * 5.7, north - 4.4, 270.0 if gs > 0 else 90.0, 0, seed, look)
     site.put("arm_barrier_up", gx + gs * 3.6, north - 1.4, 180.0 if gs > 0 else 0.0)
     site.put("signs", gx - gs * 3.9, north - 1.4, 180.0, 0, r.below(4))
     n = max(2, int((x1 - x0) / 34))
     ax = np.linspace(x0 + 6, x1 - 6, n + 1).tolist()
-    _more_masts(site, [(r3(x), r3(front - 1.6), 270) for x in ax], 14.0, p, left)
+    _more_masts(site, [(r3(x), r3(front - 1.6), 270) for x in ax], rule.mast if rule else 14.0, p, left)
     _door_paint(site, [main], base)
     # the edge: crane rails, what a ship needs, a strip nobody parks in
     q0, q1 = max(x0 - 22, -half + 14), min(x1 + 22, half - 14)
@@ -709,6 +732,10 @@ def _quay(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
     top = r.pick((1.8, 2.2, 2.6, 3.0))
     long_ = q1 - q0 - 10.0
     ship = r.pick([k for k in ("cargo", "inland") if SHIPS[k][0] <= long_] or ["work"])
+    if rule:
+        preferred = {"ferry": "ferry", "passenger": "ferry", "fishing": "work", "bulk": "bulk", "tanker": "tanker",
+                     "containers": "feeder"}.get(use, "cargo")
+        ship = preferred if SHIPS[preferred][0] <= long_ else "work"
     deep = top + max(r.pick((5.0, 6.0, 7.0)), SHIPS[ship][2] + 1.4)
     if fixed.get("ship", fixed.get("busy", 50) >= 15):
         L, B, _d = SHIPS[ship]
@@ -738,7 +765,7 @@ def _quay(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
                                                                 "width": 6.5, "pins": [[2, TOP - 0.03], [3, TOP]]}]
     if fixed.get("fence", True):
         P = [(x1, yq + 2.2), (x1, north), (x0, north), (x0, yq + 2.2)]
-        p["pieces"].append(_piece("fence", FENCE, points=_pts(P), closed=False, style="mesh", height=2.0,
+        p["pieces"].append(_piece("fence", FENCE, points=_pts(P), closed=False, style=rule.fence if rule else "mesh", height=2.0,
                                   gates=[[r3(north - yq - 2.2 + x1 - gx), gate, "slide", 1.0]]))
     n = _how_many(r, fixed, (1, 2, 3), (6, 8, 10))
     if n:
@@ -759,8 +786,8 @@ def _quay(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
 
 def _field(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, left: list) -> None:
     half = p["ground"]["width"] / 2
-    use = _use("field", r, fixed)
-    kind = fixed.get("hall") or r.weighted((("shed", 4 if use == "farm" else 2), ("small", 2)))
+    use, rule = _use(p, r, fixed)
+    kind = fixed.get("hall") or (rule and rule.hall) or r.weighted((("shed", 4 if use == "farm" else 2), ("small", 2)))
     hs = r.pick({"S": ("M", "L"), "M": ("L",), "L": ("L",)}[size]) if kind == "shed" else {"S": "M", "M": "L", "L": "L"}[size]
     side = r.pick((-1, 1))
     lx0, xb, C, D = _bones(r, spot, side)
@@ -777,6 +804,10 @@ def _field(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, 
     xs = [lx0 - side * r.stepped(7, 13, 1), xb + side * r.stepped(7, 13, 1), shed.x - shed.w / 2 - 3, shed.x + shed.w / 2 + 3]
     x0, x1 = r3(min(xs)), r3(max(xs))
     y1 = r3(max(D + r.stepped(5, 11, 1), shed.y + shed.d / 2 + 3))
+    if rule:
+        # A continuous strip beside the access loop fits a training pitch or parallel tables.
+        extra = 28 if use in ("sports", "solar", "garden", "festival") else 14
+        x0, x1 = x0 - extra, x1 + extra
     G0 = rect(x0, y0, x1, y1)
     # a gravel yard with an edge nobody drew: corners cut, sides bulging out
     ol = []
@@ -803,6 +834,11 @@ def _field(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, 
         site.put(g, lx0 - side * 5.4, y0 + 2.4, 0.0, 0, seed, look)
         for k in range(5):
             site.try_put("fence_panel", r3(lx0 + side * (6.0 + 3.55 * k)), r3(y0 + 1.4), r3(r.between(-3, 3)))
+    if rule and rule.mast:
+        _more_masts(site, [(x0 + 2, y0 + 2, 45), (x1 - 2, y1 - 2, 225)], rule.mast, p, left)
+    if rule and rule.fence == "mesh":
+        p["pieces"].append(_piece("fence", FENCE, points=_pts(G0), closed=True, style="mesh",
+                                  height=2.0, gates=[[r3(lx0 - x0), rule.gate, "slide", 1.0]]))
     _door_paint(site, [shed], "gravel")
     turn = 180.0 if side > 0 else 0.0
     stands = [(r3(lx0 + side * 13.5), near, turn), (r3(xb - side * 13.5), D, 180.0 - turn)]
@@ -811,6 +847,8 @@ def _field(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, 
     p["pieces"].append(_piece("ground_pad", PADS, outline=_pts(grown(G0, 1.5)), plane=[0.0, 0.0, 0.0], bank=3.0, margin=2.0, slot=-1))
     p["pieces"].append(_piece("surface", GRAVEL, outline=_pts(ol), surface="gravel", plane=[0.0, 0.0, 0.0], drain="channel", fall=0.0, at=[0.0, 0.0],
                               axis=[1.0, 0.0], ragged=1.2))
+    if rule and rule.surface == "grass":
+        p["pieces"][-1]["slot"] = 0
     p["roads"] = [{"id": ROAD, "kind": what, "points": road},
                   {"id": TRACK, "kind": r.pick(("farm", "track")), "points": track, "joins": [ROAD, ""], "pins": [[2, -0.02], [3, 0.0]]}]
     p["hills"] = {"amp": r3(r.between(9.0, 15.0)), "scale": r3(r.between(75, 115)), "seed": int(r.between(1, 999999))}
@@ -906,7 +944,7 @@ def halls_for(kind: str) -> tuple:
 
 
 def uses_for(kind: str) -> tuple:
-    return tuple(u[0] for u in WK.USES[kind])
+    return tuple(u[0] for u in U.choices(kind))
 
 
 def spot_for(size: str, machine=None) -> tuple:
@@ -932,7 +970,11 @@ def make(kind: str = "yard", size: str = "M", number: int = 1, spot=None, fixed:
         raise AreaGenError(f"An area's number is a whole number from {NUMBERS[0]} to {NUMBERS[1]}.")
     spot = spot_for(size) if spot is None else (float(spot[0]), float(spot[1]))
     keep = read_fixed(kind, fixed)
+    if rules == 1 and "use_" + kind in keep and keep["use_" + kind] not in dict(WK.USES[kind]):
+        raise AreaGenError("This use needs the newer layout rules.")
     wide = max(GROUND[size], 64.0 * math.ceil((max(spot) * 1.6 + 190.0) / 64.0))
+    if rules == 2:
+        wide += 64
     why = []
     for k in range(TRIES):
         p = {"rules": rules, "kind": kind, "size": size, "number": number, "spot": [r3(v) for v in spot], "fixed": keep,

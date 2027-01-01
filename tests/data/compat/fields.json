@@ -8665,8 +8665,14 @@
    "items": {
     "ANY": 0,
     "farm": 3,
+    "festival": 8,
+    "garden": 7,
     "laydown": 2,
-    "site": 1
+    "quarry": 6,
+    "site": 1,
+    "solar": 4,
+    "sports": 9,
+    "wind": 5
    },
    "kind": "derived",
    "type": "ENUM"
@@ -8678,7 +8684,14 @@
     "ANY": 0,
     "bulk": 3,
     "containers": 2,
-    "heavy": 1
+    "ferry": 6,
+    "fishing": 5,
+    "heavy": 1,
+    "laid_up": 10,
+    "passenger": 9,
+    "shipyard": 8,
+    "tanker": 7,
+    "wind": 4
    },
    "kind": "derived",
    "type": "ENUM"
@@ -8690,9 +8703,18 @@
     "ANY": 0,
     "building": 4,
     "cable": 2,
+    "concrete": 11,
     "containers": 3,
+    "council": 14,
+    "dealer": 8,
+    "hire": 10,
     "repair": 5,
-    "steel": 1
+    "scrap": 7,
+    "steel": 1,
+    "tanks": 12,
+    "timber": 6,
+    "transport": 9,
+    "wind": 13
    },
    "kind": "derived",
    "type": "ENUM"
