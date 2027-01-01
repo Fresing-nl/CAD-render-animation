@@ -48,6 +48,11 @@ def test_hs_and_tp_typed_read_no_part_and_keep_every_object(scene, detailed):
     assert _env("hull_foam"), "the test vessel touches the water: hull foam"
     world_nodes = [n.as_pointer() for n in scene.world.node_tree.nodes]
     reads, in_place = surroundings.STATS["waterline reads"], surroundings.STATS["in place"]
+    if detailed:
+        # 1026e: the first Hs edit used to swap these two, even though the groups themselves stayed.
+        from fresing_render.blender import wake_waves, water_edge
+        mods = _env("sea")[0].modifiers
+        assert 0 <= mods.find(wake_waves.MOD) < mods.find(water_edge.MOD)
     before, ids = _pointers(), _ids()
     for key, value in (("hs", 2.5), ("tp", 8.0), ("hs", 3.0), ("tp", 9.5)):
         setattr(s.sea, key, value)                     # (typed: the setting's own update builds the sea)

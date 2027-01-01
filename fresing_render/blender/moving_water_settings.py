@@ -39,9 +39,26 @@ def _moving_water_seen(self, context):
 _MW_SEEN = props._raw_value("seen", False, after=_moving_water_seen, kind=bool)
 
 
+def _moving_water_body(self, context):
+    """Task 0862e: another shape for the water."""
+    from . import moving_water
+    if isinstance(self.id_data, bpy.types.Scene):
+        moving_water.soon(self.id_data, 0.0)
+
+
+_MW_BODY = props._raw_value("body", 0, after=_moving_water_body, kind=int)
+
+
 class FRMovingWaterPart(bpy.types.PropertyGroup):
     """Task 0862b: a part, sub-assembly or prop with the tick "Moves the water"."""
     part: PointerProperty(type=bpy.types.Object)
+    body: EnumProperty(name="Counts as", default="AUTO", get=_MW_BODY[0], set=_MW_BODY[1],
+                       items=[("AUTO", "By itself", "A vessel, a boat of the app and what a drive keeps level count as one hull. "
+                                                    "Everything else moves the water part by part", 0),
+                              ("PARTS", "Part by part", "Every part moves the water by its own shape", 1),
+                              ("HULL", "One hull", "All its parts together are one closed hull: water never stands in an open "
+                                                   "barge. Cargo on deck and cranes do not count", 2)],
+                       description="How the water sees this: part by part, or as the closed hull of a ship, barge or boat")
 
 
 class FRMovingWater(bpy.types.PropertyGroup):

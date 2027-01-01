@@ -46,7 +46,7 @@ REAL_PARTS = 300                  # up to this many parts follow the mouse for r
 REAL_FILE = 8000                  # … in a file of at most this many objects (study 0756's measurements)
 CHANGED = 0.002                   # m: ground that moved this much under it = "the ground under it changed"
 STATS: dict = {}                  # the last drag's times (the PC check, the report)
-NOT_GROUND_ENV = {"sea", "shore_net", "sea_cut", "hull_foam", "spray", "photo_dome", "soil", "lights", "root"}
+NOT_GROUND_ENV = {"sea", "shore_net", "sea_cut", "hull_foam", "spray", "fast_spray", "photo_dome", "soil", "lights", "root"}
 WORKSHOPS = ("fr_ws_doors", "fr_wcrane")      # the workshop's own doors and cranes: they go with their wall and rails
 VEHICLES = ("forklift", "truck", "trailer", "van", "car", "excavator", "loader", "tractor", "trolley", "reach truck",
             "heftruck", "vrachtwagen", "aanhanger", "stapler", "lkw", "anhänger", "bagger")
@@ -147,7 +147,7 @@ def members(scene, objs) -> dict:
         tree = logic.cached_tree(scene)
         for o in models:
             out.update((d.name, d) for d in tree.descendants(o))
-    maps = tree_maps.Maps()
+    maps = tree_maps.reading()                              # (asked for one thing after the other – task 0890f – one map is enough)
     todo = list(out.values())
     while todo:
         o = todo.pop()

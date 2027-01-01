@@ -99,6 +99,9 @@ fn(id="offshore.vessel_work", order=1170, title="Vessel at work: wake, waves, th
 fn(id="offshore.wake_trail", order=1172, short="Trail", title="The trail behind the vessel", family="offshore",
    panel="FRESING_PT_vessel_work", prop="trail", guide="vessel-work-trail", tour=("vessel_work",),
    pccheck=("scene.wake",), since="0.2.659")
+fn(id="offshore.fast_boat", order=1173, short="Fast boat", title="A fast boat lifts her bow and leaves a hollow, up to 45 knots",
+   family="offshore", panel="FRESING_PT_vessel_work", prop="mode", guide="vessel-work-fast", tour=("vessel_work",),
+   pccheck=("scene.fast_boat",), since="next")
 fn(id="offshore.float", order=1175, title="Let it float: things ride on the waves", family="offshore",
    panel="FRESING_PT_floaters", button="fresing.float_add", guide="let-it-float", tour=("float", "float_let_go"),
    pccheck=("scene.float",), since="0.2.657",

@@ -185,11 +185,18 @@ def floating(before: str, first: int, centre, reach: float, moves) -> dict:
     return {"with": before, "from": int(first), "c": [round(float(v), 5) for v in c], "d": d, "q": t}
 
 
-def middle(places, near: float) -> dict | None:
-    """The middle of the drawn waves (sea's x, y) at every frame from the camera's (``surroundings._camera_centre``)."""
-    e = np.asarray(places, np.float64)
+def drawn_round(places, near: float, her=None) -> np.ndarray:
+    """The middle of the drawn waves (sea's x, y) at every frame: the camera's place, but never further than ``near`` / 2 from
+    the machine – or from ``her``, the places of a driven vessel (``surroundings._camera_centre``)."""
+    her = 0.0 if her is None else np.asarray(her, np.float64)
+    e = np.asarray(places, np.float64) - her
     r = np.maximum(np.hypot(e[:, 0], e[:, 1]), 1e-6)
-    e = e * np.minimum(1.0, 0.5 * near / r)[:, None]
+    return e * np.minimum(1.0, 0.5 * near / r)[:, None] + her
+
+
+def middle(places, near: float, her=None) -> dict | None:
+    """``drawn_round`` for the page."""
+    e = drawn_round(places, near, her)
     return table(e, (0.05, 0.05), (MID_TOL, MID_TOL)) if len(e) else None
 
 

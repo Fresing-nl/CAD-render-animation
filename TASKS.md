@@ -776,7 +776,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0890e3 | **Work ships 2, the rest: cutter dredger, backhoe dredger, production ship** – one a session, pictures for his OK | worker | Opus · High | **round 2, the cutter dredger: built, waits for his OK** (30 Dec; page https://claude.ai/artifact/KMF1RDqQqwMjgrk4NSRppX); the other two are 0890e4 and e5 – `claude/trusting-clarke-1jattx` | tasks/0890-big-ships-you-put-together.md |
 | 0890e4 | **Backhoe dredger** – pictures for his OK | second AI | GPT-6.3 Astra · High | **built, waits for his OK** (31 Dec; Reviews page) – `task/0890e4-backhoe` | tasks/0890-big-ships-you-put-together.md |
 | 0890e5 | **Offshore production ship** – pictures for his OK | second AI | GPT-6.3 Astra · High | **built, waits for his OK** (31 Dec; Reviews page) – `task/0890e5-production-ship` | tasks/0890-big-ships-you-put-together.md |
-| 0890f | **What big ships do: sink and take a load, ramps and cars, legs, gangway** – clip for his OK (owner 25 Dec) | worker | Opus · High | **his yes (31 Dec): goes in with 1026d**; round 3 after 0890f3 – `claude/practical-allen-ll88c4` | tasks/0890-big-ships-you-put-together.md |
 | 0890f3 | **Our ship beside a real one that goes down and comes up, from films** (owner 31 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/0890-big-ships-you-put-together.md |
 | 0890g | **Ships at random by use, in the distance, on the page, twelve ready ones** (owner 25 Dec) | worker | Opus · Medium | open – after 0890b and two of 0890c – e | tasks/0890-big-ships-you-put-together.md |
 | 0890i | **More ships: cargo and inland** (owner 29 Dec) – a page to pick from first | worker | Opus · High | open – later, after 0890g; brief later (lead) | tasks/0890-big-ships-you-put-together.md |
@@ -875,7 +874,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0837c2 | **Boats: harbour tugs, multicats, pilot boats** – 4 + 3 + 2 designs | worker | Opus · High | replaced by 0892d (25 Dec) | tasks/0837-ships-lights-and-paint.md |
 | 0837c3 | **Ships: platform supply vessels, coasters** – 3 + 3 designs | worker | Opus · High | replaced by 0892e (25 Dec) | tasks/0837-ships-lights-and-paint.md |
 | 0837c4 | **Flat barges, jack-ups** – 3 + 2 designs (the car carrier: 0890b) | worker | Opus · High | replaced by 0892e (25 Dec) | tasks/0837-ships-lights-and-paint.md |
-| 0838d | **The fast-boat wake** – narrow V, hollow, rooster tail, spray, up to 45 knots; pictures for his OK | worker | Opus · High | **goes in with 1026d** (his yes 31 Dec); remarks on the wake go to a next round – `claude/epic-tesla-fryke3` | **running – round 2** since 30 Dec (branch `claude/epic-tesla-fryke3`): the waves run out to the sides, white of grain, large slow ships, bends, driven boats; `tasks/0838-wake-round-2.md`, "round 2"; pictures and a clip for his OK |
 | 0838e | **The wake: tour, guide, lesson** | worker | Sonnet · Low | open – after 0838c, d | tasks/0838-wake-round-2.md |
 | 0839d | **Foam, wake and waves for each vessel** – pictures for his OK | worker | Opus · Medium | open – after 0838c (his pick; same files) and 0837a (`blender/surroundings.py`; 0842b, 0841 are in) | tasks/0839-vessels-that-sail.md |
 | 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, d (c done) | tasks/0839-vessels-that-sail.md |
@@ -894,7 +892,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0861d | **Sand and soil that move: Helper program and single grains** | worker | Opus · High | open – after 0861b, the owner's test; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861e | **Sand and soil that move: Final level (the bucket: 0898a)** | worker | Opus · High | open – after 0861d; brief later (lead). **Owner, 24 Dec: the bucket that scoops, carries and tips soil as a task of its own** – a simple heap may not need 0861d (lead to check) | tasks/0861-sand-that-moves.md |
 | 0862d | **Water that moves round things: Wheels and tracks, wet tyres** | worker | Opus · Medium | open – after 0862e is on `main` (same file); brief 29 Dec | tasks/0862-water-that-moves.md |
-| 0862e | **Water that moves round things: Hulls in rivers and harbours, lakes and sea** | worker | Opus · High | **his OK (30 Dec)**; goes in with 1026d (31 Dec) – `claude/admiring-clarke-1xxwan` | tasks/0862-water-that-moves.md |
 | 0862f | **Water that moves round things: Hook, pipe, cable; dripping** | worker | Opus · Medium | open – after 0862b, 0850a; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862g | **Water that moves round things: Real 3D water near the part** | worker | Opus · High | open – after 0861d, the owner's test; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0863c | **A real place from map data: "Real place" in the Outdoor tab** | worker | Opus · High | **his OK, green, queued** (30 Dec) – `claude/exciting-shannon-ssw60e` | tasks/0863-a-real-place.md |
@@ -1003,12 +1000,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1024h | **Backhoe dredger, read before it is built** (findings only, for 0890e3) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec), read by the lead → 0890e4 – `tasks/1024/h/REF.md` | tasks/1024-looked-at-beside-the-real-one.md |
 | 1024i | **Offshore production ship, read before it is built** (findings only, for 0890e3) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec), read by the lead → 0890e5 – `tasks/1024/i/REF.md` | tasks/1024-looked-at-beside-the-real-one.md |
 | 1026p | **The sea makes room: hulls and other things displace water. The reading** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its conclusions read by the lead → 1026a, b: `tasks/1026/REF-room.md` | tasks/1026-the-sea-makes-room.md |
-| 1026c | **A deck floods every time, from the corner that goes under first** (1007k 2 – 5) | second AI | GPT-6.3 Astra · High | **done, goes in with 1026d** (31 Dec) – `task/1026c-every-flood` | tasks/1026-the-sea-makes-room.md |
-| 1026d | **One order for all that moves the sea; the white line goes along** (1007k 7, 8) | second AI | GPT-6.3 Astra · High | **goes in with 1038b** (1 Jan) – `task/1026d-one-order` | tasks/1026-the-sea-makes-room.md |
-| 1026e | **From harbour water to wake and back** (1007k 6) | second AI | GPT-6.3 Astra · High | **done, goes in with 1026d** (31 Dec) – `task/1026e-harbour-to-wake` | tasks/1026-the-sea-makes-room.md |
 | 1026a | **… built** – clip for his OK | worker | Opus · High | waits: 0838d, 0862e, 0890f, 1026c – e on `main` (30 Dec) | tasks/1026-the-sea-makes-room.md |
 | 1026b | **The sea is pushed away and comes back: ring, dip, level, splash** (owner 30 Dec) – clip for his OK | worker | Opus · High | waits: 1026a | tasks/1026-the-sea-makes-room.md |
-| 0864a | **The water at the edge: The wet band and the lace of foam** | worker | Opus · High | **his answer 31 Dec: not yet** (the wet stands higher than the waves) → round 3 = 1037b – `claude/sharp-shannon-675uvx` | tasks/0864-water-at-the-edge.md |
 | 0864b | **The water at the edge: Mirrored waves at walls** | worker | Opus · High | open – after 0864a; brief later (lead) | tasks/0864-water-at-the-edge.md |
 | 0864c | **The water at the edge: Clear shallow water and the light net** | worker | Opus · High | open – after 0864b, 0841; brief later (lead) | tasks/0864-water-at-the-edge.md |
 | 0865a | **Independent review of 22 and 23 December: cables, sea, ships, driving** (findings only) | worker | Opus · Medium | **done – findings** (23 Dec: 14 findings, 7 fix rows A – G; worst: wires and hoses drawn in the app are 0.2 – 7 m off on the 3D page of a moving ship; a driven vehicle floats 8 – 22 cm once a background is picked; 0845b, 0839b, 0846c, 0838b, 0840b were not merged yet) | tasks/0865-review-of-22-and-23-december.md |
@@ -1081,6 +1074,13 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1026d | **The white line follows the hull and the sea keeps one order** – tasks/1026-the-sea-makes-room.md | train |
+| 1026c | **A deck floods on every dip, from its first wet corner** – tasks/1026-the-sea-makes-room.md | train |
+| 1026e | **One bow wave from harbour to sea and back** – tasks/1026-the-sea-makes-room.md | train |
+| 0890f | **Big ships take a load, lower ramps and legs, and reach out a gangway** – tasks/0890-big-ships-you-put-together.md | train |
+| 0862e | **Ships move the water in rivers and harbours** – tasks/0862-water-that-moves.md | train |
+| 0838d | **Wakes, spray and the lift of a fast boat** – tasks/0838-wake-round-2.md | train |
+| 0864a | **The wet band and the lace of foam at the water’s edge** – tasks/0864-water-at-the-edge.md | train |
 | 1020l | **Faster towns** – reuse the ground at crossings and grow plants after fitting. tasks/1020-the-generated-world-made-really-well.md | train |
 | 1031c | **Gardens, yards, fences, streets and land together** – 1015c to 1015g, 1028a and 1028b; tasks/1031-the-finished-ones-brought-together.md | train |
 | 1015c | **Garden sheds, toys, bikes, furniture and household objects** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | train |

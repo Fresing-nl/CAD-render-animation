@@ -434,6 +434,7 @@
  ["move a pose to another time on the time line", ["keys-on-the-time-line"]],
  ["what are the diamonds on the time line", ["keys-on-the-time-line"]],
  ["make the wake behind the ship shorter", ["vessel-work-trail", "vessel-work"]],
+ ["speedboat that planes with its bow up", ["vessel-work-fast"]],
  ["make a cam lift a valve", ["follow-curve"]],
  ["planetary gear", ["follow-curve"]],
  ["a joint that stops at its limit while the other goes on", ["follow-curve"]],
@@ -484,6 +485,9 @@
  ["spmt", ["heavy-transporters"]],
  ["drive a heavy load onto a barge", ["heavy-transporters"]],
  ["two transporters under one load in reverse", ["heavy-transporters"]],
+ ["a ship sinks and takes a load that floats in", ["big-ships"]],
+ ["trucks drive into a ship over the ramp", ["big-ships"]],
+ ["jack-up ship stands on its legs", ["big-ships"]],
  ["put a truck beside the machine", ["add-vehicles"]],
  ["my company logo on a truck", ["vehicle-paint"]],
  ["traffic on the road", ["many-vehicles"]],
@@ -491,6 +495,7 @@
  ["make waves break on the beach", ["beach-waves"]],
  ["why is the sand wet", ["beach-waves"]],
  ["put a side door in a truck body", ["truck-doors"]],
+ ["foam and a wet band round a quay wall or pile", ["sea-edge"]],
  ["make potholes in the road", ["bumps-ruts"]],
  ["muddy track with ruts", ["bumps-ruts"]],
  ["put a speed bump on the road", ["speed-bumps"]],
@@ -1025,5 +1030,7 @@
  ["my customer does not allow AI", ["ai-level"]],
  ["railway bridge over a road", ["railway-bridges"]],
  ["train goes into a tunnel", ["railway-bridges"]],
- ["inspection pit under a train", ["railway-hall"]]
+ ["inspection pit under a train", ["railway-hall"]],
+ ["a ship moves the water in a harbour", ["moving-water-hulls"]],
+ ["wake of a barge in a river", ["moving-water-hulls"]]
 ]
