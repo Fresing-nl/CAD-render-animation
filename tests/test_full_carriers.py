@@ -1,6 +1,6 @@
 """1042f – measured on the production drawings, in metres."""
 
-SECS = 55      # until a run has recorded it (task 1022)
+SECS = 52      # until a run has recorded it (task 1022)
 import numpy as np
 import pytest
 

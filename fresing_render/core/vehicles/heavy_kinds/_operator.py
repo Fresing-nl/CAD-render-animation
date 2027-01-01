@@ -9,12 +9,12 @@ from ..kit import Door, rect
 from ._steel import BED, FRONT, GREY, SIDE, TOP, Bench, axes, rbox, slab, tube
 
 
-def _controls(b, x):
+def _controls(b, x, port):
     """Use truck fittings at their own size. The pedestal swivels in the space behind the column."""
     for slot, at in (
         ("driver_seat", (-.24, .04, .102)), ("levers", (-.06, -.376, .232)),
         ("pedals", (x - .27, .04, .102)), ("wheel", (x - .40, .04, .881)),
-        ("instruments", (x - .217, .04, .965)), ("screen", (x - .161, -.343, .92)),
+        ("instruments", (x - .217, .04, 1.069)), ("screen", (x - .161, -.343, .92)),
         ("stalks", (x - .34, .04, .846)),
     ):
         place = room.Place("in_" + slot, at, .64, .80, 1.52, (),
@@ -22,8 +22,15 @@ def _controls(b, x):
         part, error = room.choose(place)
         if error:
             raise ValueError(error)
-        values = room.values_at(part, place, SimpleNamespace(hand=1), {"power": "on"})
+        values = room.values_at(part, place, SimpleNamespace(hand=1), {"power": "off" if slot == "instruments" else "on"})
         model = part.make(values.at("full", False))
+        if slot == "instruments":
+            # Use the parked needles. The lit truck example reads 80 km/h.
+            from ..cab_inside.driver_controls import cluster, legend, mm, tilt
+            dx, dz = cluster(values.dash)
+            for label, h, z in (("P", 29, 22), ("HOIST" if port else "LIFT", 12, -18)):
+                mark = legend("CARRIER DISPLAY", (-7, 0, z), label, h)
+                model.parts.append(mark.moved(tilt(22), mm((dx, 0, dz))))
         for p in model.parts:
             # Compact seat base. Clear the track release before it rises at the front.
             if p.name == "CARRIAGE PLATE":
@@ -119,7 +126,7 @@ def station(b, at, height, port=False):
     _glazing(q, FRONT, -w+.056, w-.056, .10, h-.104, x-.018)
     _glazing(q, FRONT, -w+.056, w-.056 if port else -.171, .10, h-.104, -x+.018)
     _access(q, x, w, h, port)
-    _controls(q, x)
+    _controls(q, x, port)
     q.add(tube("WIPER ARM", "black", [(x, -.35, h-.07), (x+.023, -.35, h-.15), (x+.023, .06, h-.66)], .009, 10))
     q.block("WIPER BLADE", "rubber", (.022, .02, .68), (x+.012, .06, h-.66), .006)
     if not port:
