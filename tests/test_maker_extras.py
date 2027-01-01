@@ -39,14 +39,18 @@ def test_every_piece_is_an_object_with_its_looks_and_can_be_changed_alone():
         me.polygons.foreach_get("material_index", idx)
         assert len(me.polygons) and all(me.materials) and idx.max() < len(me.materials) and not me.validate()
     g = [s for s in st if isinstance(s, X.Garden) and s.style == "hedge"]
-    others = {k: len(o.data.polygons) for k, o in obs.items() if k != g[0].id}
-    top = max(v.co.z for v in obs[g[0].id].data.vertices)
-    MX.change(sc, g[0].id, height=2.4)
-    ob, _n = faces(sc, g[0].id)
+    # A garden mesh can include a roof higher than the hedge. Compare the
+    # same hedge before and after the edit, regardless of the order of plots.
+    target = min((s for s in g if s.edges and not s.shed), key=lambda s: s.height)
+    neighbour = next(s for s in g if s.id != target.id)
+    others = {k: len(o.data.polygons) for k, o in obs.items() if k != target.id}
+    top = max(v.co.z for v in obs[target.id].data.vertices)
+    MX.change(sc, target.id, height=2.4)
+    ob, _n = faces(sc, target.id)
     assert max(v.co.z for v in ob.data.vertices) > top + 0.3
     assert {k: faces(sc, k)[1] for k in others} == others
     assert MP.changes(sc) == ["1 bridge, quay, fence or garden"]
-    MX.remove(sc, g[1].id)
+    MX.remove(sc, neighbour.id)
     assert MP.changes(sc) == ["2 bridges, quays, fences or gardens"]
     n = len([s for s in MX.pieces(sc) if isinstance(s, X.Garden)])
     assert MX.remove_gardens(sc) == n and not [s for s in MX.pieces(sc) if isinstance(s, X.Garden)]
