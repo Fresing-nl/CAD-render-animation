@@ -109,6 +109,22 @@ The ten new pytest files have measured times. Split the long locomotive, app and
 
 Codex (GPT-6), no subagents. The brief specified High. The exact model variant and effort setting were not visible here. High was appropriate for the geometry comparisons and the two different ways of deciding which wagons belong to a train.
 
+#### 1 January · Follow-up to run 53016724933
+
+All four branches stay in. The second full run follows the three railway failures and the Assets timeout in the first.
+
+- Screen keeps its number 17 and every older step keeps its number. Cable lift is 22 and Train is 23.
+- The selected row now reads “Selected train” with a description in tooltips and Undo History.
+- The server left picture 999 behind when it sent a sequence with pictures 1, 2 and 999. A train can extend the film at Build. The server now sends the whole sequence in that case. The regression checks 1 through 59 and 999 because the train's initial duration already covered the first 59.
+- The task file keeps both the railway and driving reports. The tour test accepts both the train ride and the crane arrival. Rebuilt the shared lists and kept main's single ground-mark search row.
+- Merged main through 6c7cbe66f and 1038a through cd3d935b6. The Assets test waits for the selected picture and the visible vehicles load first. No separate truck changes here.
+
+Blender 5.2.3 on Linux passed all nine trips again. The server's whole-film range from Build matched the scene and the journey including the final hold, from 1,786 to 1,927 frames. The last movement sample was always included. Worst wheel errors were 1.01 mm sideways and 1.07 mm vertically. The largest coupling error was 2.08 mm. Minimum body clearance was 1.06 m.
+
+72 local checks passed, including all 42 render server tests, the screen and product video files, tour completeness and the Assets scrolling test. The local precheck passed. Windowed Blender downloads returned 403. The previous GitHub job containing raildrive passed. The 210 s scheduling allowance remains provisional because its individual log was unavailable. The new windowed checks go to GitHub with this report.
+
+Codex (GPT-6), no subagents. The exact variant and effort are unavailable here. The brief's High setting fits the timing and geometry checks. No queue entry or merge into main.
+
 READY FOR THE LEAD: 1036a
 
 ### 1036c – Driving in one
