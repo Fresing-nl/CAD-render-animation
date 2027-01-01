@@ -1,0 +1,16 @@
+close_bollard_kinddouble|Double bollard
+close_mooring_rope|Mooring rope
+close_fishing_net|Fishing net with its floats
+close_crab_pots|Crab pots
+close_anchor_kindstock|Old anchor
+close_reel|Large cable reel
+close_lifting_basket|Lifting basket
+close_grab|Clamshell grab
+close_chain_stopper|Chain stopper
+close_ibc|Tank in a cage
+close_generator|Generator
+close_gas_cage|Gas cage
+close_steel_coil|Steel coil
+close_pallet_stack_statebroken|Broken pallets
+close_transformer_box|Transformer box
+close_waste_skip|Waste skip

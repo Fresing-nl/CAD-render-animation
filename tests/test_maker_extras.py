@@ -57,6 +57,17 @@ def test_every_piece_is_an_object_with_its_looks_and_can_be_changed_alone():
     assert not [s for s in MX.pieces(sc) if isinstance(s, X.Garden)] and MP.changes(sc) == []
 
 
+def test_a_change_of_one_piece_never_makes_another_plainer(monkeypatch):
+    sc = scene()
+    make(side=300.0)
+    g = [s for s in MX.pieces(sc) if isinstance(s, X.Garden) and s.style == "hedge"]
+    before = {o[MX.TAG]: len(o.data.polygons) for o in MX.objects(sc)}
+    monkeypatch.setattr(X, "MOST", 1000)                      # nothing may be fine any more: only the piece that is changed is drawn anew
+    MX.change(sc, g[0].id, height=1.9)
+    now = {o[MX.TAG]: len(o.data.polygons) for o in MX.objects(sc)}
+    assert {k for k in now if now[k] != before[k]} == {g[0].id} and now[g[0].id] < before[g[0].id] / 4
+
+
 def test_the_pages_buttons():
     sc = scene()
     make(side=300.0)
@@ -83,7 +94,7 @@ def test_the_pages_buttons():
 def test_a_fence_becomes_a_wall_with_the_same_gate_and_a_quay_loses_its_bollards():
     sc = scene()
     MT.make(sc, 80.0, 60.0, 0.5, centre=(0.0, 0.0))
-    MX.add(sc, A.Fence(points=((-20, 0), (20, 0)), style="mesh", gates=((10.0, 3.0, "swing", 0.0),), id="fence 1"))
+    MX.add(sc, A.Fence(points=((-20, 0), (20, 0)), style="mesh", gates=((10.0, 3.0, "swing", 1.0),), id="fence 1"))
     OX.select(sc, "fence 1")
     assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", style="stone", height=1.3) == {"FINISHED"}
     st = OX.picked(sc)

@@ -169,3 +169,103 @@ clock; nothing of it is changed here). 52981074797: green, no job run again.
 **For others:** 1020k (planners): like cars in a row; the hedge of an orchard. 1028a draws bins, cabinets, skips, car parks, sports lines: add the kind in
 `core/place_things.py` (`LATER` → a shape) and `blender/maker_things.py`. 0906b: merge `main`, its tick belongs beside the two new ones in box 4.
 **Model and effort:** right; no subagents. Branches that can go once this has landed: those named in the rows of the joined tasks, but not `claude/happy-carson-hpsg2t`.
+
+### 1031c – Gardens, yards, fences and street things in one (31 Dec 2026)
+
+[Progress and pictures](1031/c/PROGRESS.md) · [Drawing calls for 1034](1015/THINGS-API.md) · [Repeat the village check](1031/c/village.py)
+
+Started at 1031b `7fcb2ac4c` (green run 52981074797) with the brief from main. Joined 1015g `71277f673` including c, d, e and f,
+then 1028a `5758b2644`, then 1028b `b38c2675e`. Settled and tested each in turn. All seven are in. Both guide passages, both uses
+of `fr_tone`, the tour and the colour inventory are together. Kept main's 1028 brief and both reports. The land branch had a design
+note, so its handover records what was verified here. Each task has its own Done row. Kept the existing change notes and covered
+1015c, 1015e and 1028a in the 1031c note.
+
+**What fits together**
+
+- The garden, street and land shelves have 68, 44 and 53 names. Each can be read separately. The combined reader rejects duplicates.
+  The 75 yard things keep their own reader. Five names occur in both readers (`bollard`, `shelter`, `site_hut`, `cone`, `picnic_table`).
+  The reader selects the right drawing. A street lamp had displaced a small garden lamp in a tidy garden. The recipe keeps its garden lamp.
+- The [street](1020/STREET-API.md) and [land](1020/LAND-API.md) planners resolve all 12 and 9 requested kinds respectively.
+  The request carries the drawing and its choices as plain data. Planning also works without Blender. A street bench and a wayside bench
+  keep their own drawings. Only the planners' fitted pieces go into the scene. A request still needs a safe position and direction.
+- The maker now draws fitted bins, cabinets and skips. Equal models share a mesh. Their colour and wear stay on each object.
+  The planner reserves room for the whole outline, including after an edit. Two bins that fit in the Netherlands would have put
+  two Japanese cages through each other. The test now leaves room for one cage. The sizes, positions and choices of the models stay intact.
+- **Still missing** are the maker's car parks and sports lines, which it counts as undrawn. The sign models carry 30, 50 and 80.
+  A different mapped limit has no drawing. Barley, oats, rice and soy in the crop table have no model. They keep their painted fields.
+  Unsupported values give an empty `ask` (`None`), so no other crop or speed is shown. Drawing replacements belong to 1034.
+
+**The 700 m village** has 301 buildings. Gardens and land were on, with the usual amount of street furniture, as in 1031b.
+The two local rows use the same offline map, script and Linux machine with four CPU cores and Blender 5.2.3 as a Python module.
+Each ran in a fresh process. Other checks shared the machine, so the times are indicative. Peak memory is for the process at the end of the build.
+
+| Build | Seconds | Objects | Peak memory | Longest step |
+| --- | ---: | ---: | ---: | ---: |
+| 1031b as published | 34 | 3,206 | 2.0 GB | 2.0 s |
+| 1031b repeated here | 112.87 | 3,206 | 1,890.8 MiB | 5.37 s |
+| 1031c here | 112.22 | 3,298 | 3,146.1 MiB | 5.76 s |
+
+Peak memory rose by 1,255.3 MiB. It was already 3,168.3 MiB in a separate build after 1015g, before the street and land shelves.
+
+**For 1020l, evening measurement.** The peak comes in `make_place._after`, at the end of “Sky, sea and cameras”.
+Both builds reached it between the 0.995 progress update and the call to `surroundings.refresh_ground`.
+That call added nothing to the peak. The difference was already present when the scene went into the project.
+
+Same offline village again on Linux with Blender 5.2.3. Main 0.2.752 took 107.77 s for 3,206 objects and this branch
+took 118.28 s for 3,298. Other tests shared the four CPU cores. Each column gives the process peak so far in MiB.
+
+| Last step completed | Main 0.2.752 | 1031c |
+| --- | ---: | ---: |
+| Plan plants | 739.7 | 739.9 |
+| Plan streets, including garden shapes | 739.7 | 1,466.1 |
+| Build streets | 848.7 | 1,661.6 |
+| Build bridges, quays, fences and gardens | 858.7 | 2,144.8 |
+| Put the scene in the project | 1,181.7 | 2,474.5 |
+| Update the view layer | 1,671.1 | 2,940.1 |
+| Finish sky, sea and cameras | 1,860.0 | 3,144.6 |
+
+The first large difference appears in `place_fit.work_out` under “streets”, where the planner also builds the garden
+shapes. In a separate run without Blender,
+the peak went from 322.5 MiB just before the first `extra_pieces.shape` call to 1,040.5 MiB by the start of “water”.
+On main it stayed at 319.9 MiB through that loop.
+
+The shape arrays still held by the plan total 872.9 MiB here against 53.9 MiB on main. Gardens with hedges alone
+account for 825.6 MiB against 10.0 MiB, including 820.9 MiB at Normal detail in this build. These are sums of array
+sizes, separate from the process peaks. No memory changes here. Run `python3 tasks/1031/c/village.py` in a fresh
+Linux Blender Python environment to see the peaks at the planner and scene steps and the five largest groups of shapes.
+
+The 92 extra objects are 70 bins and 22 cabinets. There was no skip in this village. 1020a checked the scene with all 933 loose
+objects at their actual positions and 100 views. No overlap, blocked door, road obstruction or object in water was reported.
+The same two warnings appeared in both builds. Two cars on Church Lane share a pose and six roofs repeat in a row.
+
+**Local checks**
+
+- After 1015g, 998 tests passed across gardens, yards, fences, Blender meshes, place extras, stress cases and compatibility.
+  This includes the Dutch example rerun with its local server. The standalone Blender 5.2.3 test was skipped here.
+  Its child script ran separately in the Blender module with all 21 checks passing, including Undo, Redo, save and reopen.
+- After 1028a, 287 street, garden and layout checks passed. After 1028b, 57 land and eight shared checks passed.
+  Repeated the 18 compatibility checks and the Undo script. The guide built with both sections.
+- The joined planners and maker passed seven catalogue, 16 street, 29 land and ten scene and placement tests.
+  Checked all 17 profiles including the default against the street requests and the three fitted models.
+
+**Evening follow-up, 31 Dec**
+
+The first full run (52994111789) stopped in precheck for missing test times. Merged main 0.2.752 (`8bf314264`)
+into this branch. The tour and PC check keep their 0.2.750 introductions and the dry stone wall example with age 0.8.
+Regenerated the shared records. Both PC checks passed in Blender 5.2.3 on Linux with CPU renders. The garden check
+found 108 gardens, 45 with a shed. The street and land check found 250 things including 46 cars and 41 lamps.
+The `real_place_pieces` tour stop passed its Go and check test.
+
+After the merge, the full-run timing check named 12 new files. `ci_status.py --time` ran all 978 tests successfully
+and recorded 2 to 192 seconds per file. The timing check now finds no missing time on this branch. Its remaining
+warnings concern files already on main. Another 49 planner and scene tests passed, including changing one fence,
+moving a lamp, saving, reopening, rebuilding and removing the place.
+
+The local precheck passed in full mode with 174 jobs planned. The timing check was also called with the branch
+name and `[full run]`, as it is on GitHub.
+
+**For the lead** the second full run is on `task/1031c-gardens-and-streets`. No local Windows, GPU or live map test.
+The train owns version and tour stamps. Once green, use `--also 1015c,1015d,1015e,1015f,1015g,1028a,1028b`. This worker did not queue or merge into main.
+
+**Model and effort** requested GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex and does not expose
+the picker variant or effort. High was appropriate for the geometry and compatibility checks. No subagents.

@@ -92,11 +92,23 @@ A place comes with the things that make it look lived in:
   make the place. Harbours and industry get none.
 
 To change one: open the fold **Bridges, quays, fences, gardens** at the bottom of the page, press **Click a piece in the view** and
-click it. **Change…** shows what that piece has: a fence's kind and height, a quay's bollards, a bridge's railing, a garden's
+click it. **Change…** shows what that piece has: a fence's kind, height, age and season, a quay's bollards, a bridge's railing, a garden's
 hedge, path and shed. **Remove** takes it away, **Remove all gardens** takes all of them. **Ctrl+Z** brings everything back. A deck
 that would hang too low over what passes under it is refused.
 
 <img src="img/real_place_pieces.png" alt="Brick houses in a row with hedges, low fences, slab paths to the doors and a small wooden shed, seen from above the gardens">
+
+**Kinds of fences, walls and hedges.** The list **Kind** (**Edge** for a garden) has three parts:
+
+- **Fences**: boards upright or lying, woven panels, pickets, ranch and split rails, post and wire, sheep mesh, welded mesh, chain
+  link, palisade, iron bars on a low wall, bamboo, reed, corrugated sheet, site fence, snow fence and a wooden crash barrier.
+- **Walls**: brick in three bonds, dry stone, rubble in mortar, rendered, concrete panels, cast concrete, gabions, blocks, sleepers
+  and a **retaining wall**: the ground on its left rises to its top.
+- **Hedges**: privet, box, beech, conifer, laurel, hawthorn, a loose flowering one and ivy on wire.
+
+**Age** goes from new (0) to neglected (1): wood turns grey, a post leans, a board is off or was put in new, steel rusts, moss and
+weeds grow, a hedge gets thin places and a hole at its foot. **Season** on **Winter** turns beech brown and leaves hawthorn and the
+flowering hedge bare. Hedges take the most triangles, so in a big place those far from its middle are drawn plainer.
 
 <a id="real-place-things"></a>
 #### Street things and land in detail
@@ -104,15 +116,16 @@ that would hang too low over what passes under it is refused.
 Two choices in box **4 Make**, both off until you switch them on. They count at the next **Make this place** or **Make it again**; a
 place that stands already stays as it is.
 
-- **Street things** – **Few**, **Usual** or **Many**: lamps, give-way signs with their line on the street, parked cars and vans, trees
-  and bollards. **Many** means more cars, trees and bollards; lamps and signs stand where the street needs them.
-- **Land in detail**: wheel tracks and ditches in the fields, fences and hedges round them, orchards in rows, rides and cleared spots in
-  the woods, paths and old trees in the parks.
+- **Street things** adds lamps, give-way signs and their lines, parked cars and vans, trees, bollards, bins, street cabinets
+  and occasional skips. Choose **Few**, **Usual** or **Many**. **Many** adds more cars, trees and bollards.
+  Lamps and signs stand where the street needs them.
+- **Land in detail** adds wheel tracks and ditches in the fields, fences and hedges round them, orchards in rows, rides and cleared
+  spots in the woods, paths and old trees in the parks.
 
-What the map does not say **is a guess**. Every lamp, car and single tree is an object of its own: click it, move it or press
-**Delete**. The app knows what you changed and asks before it makes the place again. The fences are changed under **Bridges, quays,
-fences, gardens**. **What is not there, and what is a guess** counts what was put in, and names what the app cannot draw yet:
-bins, street cabinets, skips, car parks and the lines of sports grounds. The trees stay off a 3D web page: they would fill it.
+What the map does not say **is a guess**. Click a bin, lamp, car or single tree to move it or press **Delete**.
+The app knows what you changed and asks before it makes the place again. Change fences under **Bridges, quays,
+fences, gardens**. **What is not there, and what is a guess** counts the objects and lists any car parks or sports
+ground lines that the place maker cannot draw yet. The trees stay off a 3D web page because they would fill it.
 
 <img src="img/real_place_street.png" alt="A street of an invented village: cars parked along the kerb, a lamp and a bollard on the pavement, trees between the houses">
 

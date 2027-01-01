@@ -19697,6 +19697,13 @@
    ],
    "kind": "derived"
   },
+  "fr_barrier": {
+   "files": [
+    "blender/barrier_looks.py",
+    "pccheck/lines/scene.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bases_ok": {
    "files": [
     "blender/joints.py"
@@ -20851,6 +20858,12 @@
    ],
    "kind": "derived"
   },
+  "fr_edge": {
+   "files": [
+    "blender/yard_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_email": {
    "files": [
     "blender/video.py",
@@ -21611,6 +21624,44 @@
     "blender/gcode.py"
    ],
    "kind": "derived"
+  },
+  "fr_g_c": {
+   "files": [
+    "blender/garden_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_g_w": {
+   "files": [
+    "blender/garden_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_garden": {
+   "files": [
+    "blender/garden_things.py"
+   ],
+   "json": true,
+   "kind": "choice"
+  },
+  "fr_garden_level": {
+   "files": [
+    "blender/garden_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_garden_shape": {
+   "files": [
+    "blender/garden_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_gardens": {
+   "files": [
+    "blender/garden_things.py"
+   ],
+   "json": true,
+   "kind": "choice"
   },
   "fr_gc_from": {
    "files": [
@@ -23109,6 +23160,7 @@
     "blender/float_hits.py",
     "blender/floaters.py",
     "blender/props_scale.py",
+    "blender/yard_things.py",
     "pccheck/assets_test_pack.py",
     "pccheck/lines/lifting.py"
    ],
@@ -26123,7 +26175,8 @@
   },
   "fr_tone": {
    "files": [
-    "blender/plant_close.py"
+    "blender/plant_close.py",
+    "blender/yard_looks.py"
    ],
    "kind": "derived"
   },
@@ -26648,6 +26701,7 @@
   "fr_v": {
    "files": [
     "blender/boats.py",
+    "blender/garden_looks.py",
     "blender/lamps.py",
     "blender/maker_falls_look.py",
     "blender/outdoor_looks.py",
@@ -26872,6 +26926,7 @@
     "blender/crane_chain.py",
     "blender/fade.py",
     "blender/float_wet.py",
+    "blender/garden_things.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py",
     "blender/plant_close.py",
@@ -26883,7 +26938,8 @@
     "blender/transporter.py",
     "blender/vehicle_cab.py",
     "blender/vehicle_pieces.py",
-    "blender/vehicles.py"
+    "blender/vehicles.py",
+    "blender/yard_things.py"
    ],
    "kind": "stamp"
   },
@@ -27774,6 +27830,80 @@
    "files": [
     "blender/web3d_xview.py",
     "pccheck/lines/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_ask": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "json": true,
+   "kind": "choice"
+  },
+  "fr_yard_colour": {
+   "files": [
+    "blender/yard_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_key": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_level": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_yard_many": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_rows": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "json": true,
+   "kind": "choice"
+  },
+  "fr_yard_seed": {
+   "files": [
+    "blender/yard_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_shape": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_size": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_turn": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_version": {
+   "files": [
+    "blender/yard_looks.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_yard_wear": {
+   "files": [
+    "blender/yard_looks.py"
    ],
    "kind": "derived"
   },
