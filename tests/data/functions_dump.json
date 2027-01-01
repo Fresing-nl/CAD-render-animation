@@ -601,7 +601,9 @@
 "motion.train_live",
 "motion.train_own",
 "motion.train_put",
+"motion.train_shunt",
 "motion.train_step",
+"motion.train_work",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1001,7 +1003,9 @@
 "motion.train_live",
 "motion.train_own",
 "motion.train_put",
+"motion.train_shunt",
 "motion.train_step",
+"motion.train_work",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1165,7 +1169,9 @@
 "motion.train_live",
 "motion.train_own",
 "motion.train_put",
+"motion.train_shunt",
 "motion.train_step",
+"motion.train_work",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -13544,6 +13550,54 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Ground look"
+},
+{
+"id": "motion.train_work",
+"title": "Couple, uncouple and move, load or empty a wagon, open doors on one side and raise the pantograph",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_work",
+"text": "",
+"prop": "",
+"guide": "train-work",
+"tour": [
+"train_work"
+],
+"pccheck": [
+"motion.train_work"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Train jobs"
+},
+{
+"id": "motion.train_shunt",
+"title": "Pick a wagon and a siding to plan the moves, stops and turnouts",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_shunt",
+"text": "",
+"prop": "",
+"guide": "train-work",
+"tour": [
+"train_work"
+],
+"pccheck": [
+"motion.train_work"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Shunt a wagon"
 },
 {
 "id": "motion.drive_device",

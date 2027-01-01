@@ -48,6 +48,14 @@ READY = (                            # what "Put a train on the track" offers; e
     ("DOUBLE", "Double deck train", "A double deck intercity train", (("unit", "double_deck"),)),
     ("FAST", "High speed train", "A high speed train", (("unit", "fast"),)),
     ("LOCO", "Locomotive alone", "One electric locomotive", ("electric",)),
+    ("SHUNTER", "Diesel shunter", "A short locomotive to fetch or leave wagons", ("shunter_new",)),
+    ("FLAT", "Container wagon", "A 60 ft wagon with empty pins for a loose container", ("container_60",)),
+    ("COILS", "Coil wagon", "An empty cradle with its hoods open at the front", ("coils",)),
+    ("HOPPER", "Hopper", "A loaded hopper with discharge gates on both sides", ("hopper",)),
+    ("TIPPING", "Tipping wagon", "Two tubs that empty to one side", ("tipping",)),
+    ("SLIDING", "Sliding wall wagon", "Open its sliding wall on the loading side", ("sliding_four",)),
+    ("METRO", "Metro", "A metro set with doors on both sides", (("unit", "metro"),)),
+    ("TRAM", "Tram", "An articulated tram with low steps", (("unit", "tram"),)),
 )
 WAGONS = ("GOODS", "GOODS_LONG")     # those that get the number of wagons
 _RIDES: dict = {}                    # item name -> (what it was made from, Ride or the words why not)
@@ -411,6 +419,11 @@ def _follow(scene, new: bool) -> None:
 def tracks_changed(scene) -> None:
     """The tracks were changed (``rails.put``, ``rails.remove``): every train stands on them again, its steps are as long as its ride is now and a
     built animation is out of date. One that has no way any more stays where it is, and the panel says why."""
+    from . import animation
+    for a in scene.fresing.animations:
+        for b in a.blocks:
+            if b.kind == "RAIL_WORK":
+                animation.timing_changed(scene, b)
     for it in items(scene):
         changed(scene, it, stands=True)
 
@@ -459,6 +472,10 @@ def ready_cars(kind: str, wagons: int) -> list:
     """The vehicles of a ready train."""
     from ..core.vehicles import consist
     row = next(r for r in READY if r[0] == kind)[3]
+    if kind == "FLAT":
+        return consist.new({**consist.vehicle(row[0]), "loads": []})["cars"]
+    if kind == "COILS":
+        return consist.new({**consist.vehicle(row[0]), "body_hoods": "front", "body_coils": "no"})["cars"]
     if kind in WAGONS:
         row = (row[0], (row[1][0], max(int(wagons), 1)))
     return consist.new(*row)["cars"]
@@ -942,6 +959,10 @@ def bake(k, b, f0: int, _f1: int) -> None:
                 else:
                     _keep(rows, part, "QUATERNION", at, g, RP.quats(B))
             k.driven[ob.name].append((f0, last, label, p[-1], A[-1, :2, 0] * ride.train.vehicles[v].way))
+    from . import rail_work
+    rail_work.light(tops, ride, f0, fps)
+    from . import rail_work_parts
+    rail_work_parts.pantographs(k, ride, tops, f0, fps)
     item.home = True
     k.last_key = max(k.last_key, last)
     vehicle_blur.note(k, b, f0, last)
@@ -1059,6 +1080,8 @@ WIDE = 2.7                           # m between the middles of two tracks: near
 def _meet(k, item, ride, t0: float, label: str) -> None:
     """Two trains do not see each other: said when both are in one place at one time, on one track, at a turnout or on a crossing. Those without a
     step stand where they are."""
+    if any(b.enabled and b.kind == "RAIL_WORK" for b in k.anim.blocks):
+        return  # The yard check includes the times a train splits and comes together.
     seen = k.__dict__.setdefault("rail_rides", {})
     w = worked(k.scene)
     if not seen:
@@ -1077,6 +1100,8 @@ def _meet(k, item, ride, t0: float, label: str) -> None:
         t = next((max(a[0], b[0], 0.0) for a in mine for b in (rows[i] for i in np.nonzero((lo < a[1]) & (a[0] < hi))[0]) if _near(a[2], b[2])), None)
         if t is not None:
             k.warnings.append(f"'{item.name}' and '{other}' are in each other's way at {t:.0f} s: they do not see each other. Let one wait, or send it another way")
+            from . import rail_work
+            k.warnings[-1] = rail_work.meeting(w, item.name, other, ride, t0, t)
     seen[item.name] = [*seen.get(item.name, ()), *mine]
 
 

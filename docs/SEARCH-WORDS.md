@@ -314,6 +314,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | put a trailer behind my truck, how wide a road does a truck with a trailer need, truck with a trailer, truck and trailer, semi-trailer truck, articulated lorry, artic, tractor unit, change the trailer, hang a trailer on, combination, turning circle of a truck, oplegger, vrachtwagen met oplegger, Sattelzug, Auflieger | #truck-and-trailer |
 | put a train together, make a goods train, add a wagon to a train, random train, container train, ready-made train, put a train on the track, locomotive with wagons, railway wagons in a yard, freight train, passenger train, trein samenstellen, goederentrein, wagons, Zug zusammenstellen, Güterzug, Rangierbahnhof | #trains |
 | train, goods train, locomotive, animate a train, train animation, trein, Zug, bogies turn, set the points, turnout position | #train-drive |
+| shunt a wagon, couple, uncouple, train jobs, siding, load a wagon, open train doors, pantograph, rangeren, aankoppelen, Rangieren, Stromabnehmer | #train-work |
 | gantry crane on rails, portal crane on rails, rail crane, machine on rails, kraan op rails, Kran auf Schienen | #train-own |
 | save my own truck, my own vehicle, keep a vehicle, save as mine, vehicle library, ready-made truck, frvehicle | #own-vehicles |
 | traffic, traffic on the road, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |

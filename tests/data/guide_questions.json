@@ -570,6 +570,8 @@
  ["let a train drive over the tracks", ["train-send", "train-drive"]],
  ["drive a train myself", ["train-live"]],
  ["my own crane on rails", ["train-own"]],
+ ["shunt a wagon", ["train-work"]],
+ ["open train doors", ["train-work"]],
  ["steer a ship with the arrow keys", ["drive-ship"]],
  ["let a ship moor at a quay", ["ready-manoeuvres"]],
  ["tow a barge behind a tug", ["ready-manoeuvres"]],
