@@ -70,3 +70,40 @@ In this order: `claude/loving-feynman-r6oiq5` (0918, the rule the others follow)
 - Together they may cost no more than 1.15 x of 1018u's street of 40 houses in triangles, memory and time at Normal; Close-up is measured. One page with the six streets, all parts on, before and after.
 
 ## Reports
+
+### 1036f – Workshops and yards in one
+
+All three joined on `task/1036f-workshops-and-yards` from `9e85f675c`, in order 0639b, 0820c, 0860h. Nothing left out. No yard tuning or 1037f changes.
+
+- 0639b · `tasks/0639-workshop-with-crane.md` keeps both the outside view and the later 0639c report. The cutaway uses main’s sky and controls.
+- 0820c · `maker_site.py` keeps main’s apron cleanup and road warnings. The site and its neighbour check reuse the same building list.
+- 0820c · `maker_workshop.py` keeps both imports. Whole and partial rebuilds use 0820c’s list of objects to keep or remove and main’s scene-aware removal and ownership checks.
+- 0820c · An untouched background left 53 objects instead of 52 on its branch and here. A second lamp also kept five data blocks alive. Only large sites need the second light. Mark it on creation and release an untouched, unshared pair together. The original two removal checks and the new pair test failed before the fix. The edited pair stays.
+- 0820c · [Run 52796688126](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52796688126/job/163424254787) failed only the 190-node drop in the gear test (155.6 ms, limit 150, 44/45 passed). Kept main’s 1022 fix (`221b07e5b`, `2f12be1ec`). It counts drawing work and keeps a separate time limit. All 42 local gear checks passed.
+- 0860h · Regenerated `functions_dump.json` from both sets of functions.
+- 0860h · Regenerated `pccheck_dump_0585d1.json` with the yard check and main’s lines.
+- 0860h · Regenerated `tour_dump_0585d3.json` with the yard stop and main’s stops.
+- 0860h · Restored the overwritten runs of 0860g, 0860b and 0860h round one in `tasks/0860-workshop-generator.md`. Both rounds stay. Railway tracks remain step 10, surfaces, quays and fences are step 11.
+- Guide search · With 20 extra sections, “change the colours of the marks in the ground” fell to fourth place. Added the existing question to `docs/SEARCH-WORDS.md` for the marks section. The same test now passes.
+- Printed contents · The end of the new yard text swallowed the next anchor. Kept the separator before “A real place from the map”. The new contents check failed without it.
+- The first two merges regenerated 11 different crane curves. All 11 matched a fresh build of unchanged main here. Kept main’s references.
+
+**Site measurements** · Blender 5.2.3 Python module, AMD EPYC 9V74, four cores, CPU only. `tasks/0820c/measure.py` at Full on 1 km² with the 3,050-object Heavy test machine. One build and the median of three changes each, in seconds.
+
+| Halls | Build | Eaves | Door | Move | Workshop meshes | File MiB | Peak MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 3.11 | 0.226 | 0.227 | 0.252 | 20 | 192 | 1,027 |
+| 20 | 11.65 | 0.131 | 0.251 | 0.404 | 21 | 244 | 1,272 |
+| 200 | 48.26 | 0.284 | 0.432 | 0.651 | 201 | 412 | 2,119 |
+
+At 200 only one hall was rebuilt. Edits still miss 0.2 s. Reopened the saved project with 3,719 lamps. Cycles at 960 × 540 took 113.8 s [outside](1036/f/site.jpg) at 32 samples and 32.9 and 33.1 s [inside](1036/f/hall.jpg) at 24. No desktop orbit measurement here.
+
+**First yard** · `tasks/0860/area_measure.py yard M 8`, test crane, one project. Yard 1 took 55.7 s including 28.2 s for vehicles. Yards 2–8 took 17.4, 36.8, 15.7, 16.0, 17.8, 17.7 and 17.9 s (mean 19.9 s). Vehicles took 22.0 s on yard 3. In a fresh project with those shapes cached, yard 1 took 33.6 s, including 4.4 s for vehicles and 14.6 s for plants. That is still about twice round one’s 16.5 s, close to round two’s 32.4 s.
+
+**Local checks** · 64 workshop checks, 33 for many buildings, 34 site, 25 opening, 17 removal, 42 gear, 79 yard (1,000 layouts of each kind), 17 railway, 34 guide and guide source, the yard tour and the PC check. The offline guide built. The browser check passed with the generated HTML in memory in Chromium 156 at 1920 × 1080 with a real eight-second wait. Chromium 131 showed the same overflow on main and here for Motion and Scene (1,091 px on both). The newer browser measured 992 px on both.
+
+**Timing and CI** · Split the longer tests and ran `tools/ci_status.py --time` on all 19 new pytest files (longest 211 s). No Blender 5.2.3 desktop executable here, only its Python module. The click script could not start. Its 240 s planning estimate covers a 152 s headless replay including both undos, about 55 s of scripted waits and room for startup and screenshots. The real clicks, including the gear-node rerun, need CI. Local precheck passed. One `[full run]` requested for the joined branch.
+
+**Model** · The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex without a verifiable picker label or effort setting. High was appropriate for the checks on shared and edited objects.
+
+READY FOR THE LEAD: 1036f

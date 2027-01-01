@@ -1,5 +1,9 @@
 # 1036f – Workshops and yards in one
 
+**01:35** · The old gear failure was a 155.6 ms drop against 150 ms. Main already checks the drawing work as well as time. All 34 guide checks and the branch precheck passed. Sending the full run.
+
+**01:32** · The workshop, site, yard, railway, tour and PC checks passed. Restored the map entry in the printed guide. The desktop click run needs GitHub. Next is the lead’s check.
+
 **01:28** · 0860h joined. All 79 checks passed, including 1,000 yards, 1,000 quays and 1,000 fields. The tour and PC check passed. Next come the branch checks.
 
 **01:10** · The first yard took 33.6 s with vehicle shapes saved, still twice the original 16.5 s. All eight yards built. Next come the timing checks for the test files.
