@@ -16,7 +16,48 @@ from fresing_render.blender import make_place, maker_terrain
 from fresing_render.core import mapdata, place_store, real_place, terrain
 
 
+def neighbourhoods(m):
+    """Connect the five demonstration sites. Keep the extra land uses in
+    the invented map so no houses are guessed on a user's empty ground."""
+    # Connect the two ends of the bridge and the two ends of the bore.
+    for sign in (-1, 1):
+        m.street([(sign*150, 0), (sign*170, 0), (sign*180, -20)], "secondary")
+        m.street([(sign*135, -302), (sign*180, -302), (sign*205, -336)], "secondary")
+        m.street([(sign*180, -302), (sign*180, -180), (sign*180, -20),
+                  (sign*167, 130), (sign*125, 291 if sign < 0 else 308)], "tertiary")
+        m.area(m.box(sign*94, -180, 118, 94), landuse="meadow")
+        m.area(m.box(sign*115, 145, 66, 104), landuse="orchard")
+        m.area(m.box(sign*117, -438, 160, 138), landuse="farmland")
+        m.area(m.box(sign*302, 420, 334, 132), landuse="forest")
+        m.area(m.box(sign*310, 278, 214, 116), natural="scrub")
+    m.street([(-180,-20),(-221,-20)], "residential")
+    m.street([(180,-20),(190,-20)], "residential")
+    m.street([(380,-20),(430,-20),(525,-62)], "residential")
+    m.street([(430,-20),(443,92),(410,139),(167,130)], "residential")
+    m.street([(430,-20),(411,-182),(370,-227),(180,-180)], "residential")
+    m.street([(411,-182),(400,-321),(329,-355),(205,-336)], "residential")
+    m.street([(-221,121),(-221,199),(-350,196),(-415,109),(-524,105)], "residential")
+    m.street([(-221,-121),(-221,-214),(-376,-203),(-415,-139),(-415,109)], "residential")
+    m.street([(-376,-203),(-388,-370),(-320,-425),(-205,-336)], "residential")
+    m.area(m.box(-360, 0, 76, 222), landuse="meadow")
+    m.area(m.box(-468, -215, 72, 510), landuse="farmland")
+    m.area(m.box(295,-82,172,78), leisure="park")
+    m.area(sample.ring(320,-91,21), natural="water", water="pond")
+    m.area(m.box(471,-253,70,354), landuse="forest")
+    m.area(m.box(300,-446,149,90), landuse="orchard")
+    for line in ([(182,130),(399,139)], [(195,-184),(351,-223)], [(402,-310),(337,-347)],
+                 [(-240,199),(-337,196)], [(-410,93),(-410,-125)], [(-380,-226),(-388,-357)],
+                 [(-237,-212),(-357,-204)], [(397,-57),(386,-153)]):
+        m.houses(line, every=19, back=16)
+    for x, y in ((-314,-312),(-310,121),(230,-278),(343,-270)):
+        m.area(m.box(x,y,64,35), building="warehouse", height=9)
+
+
 def square(name, side):
+    # Keep the original sparse map for the 1035z timing comparison.
+    full = name == "whole"
+    if name == "cost":
+        name = "whole"
     m = sample._new(35)
     grid = terrain.Terrain.new(side, side, 1)
     x, y = grid.grid(grid.whole())
@@ -68,6 +109,8 @@ def square(name, side):
         m.way([(-110,-14),(-54,1),(0,10),(50,20),(108,59)],highway="cycleway",surface="asphalt")
         m.way([(-112,72),(-55,35),(0,10),(55,-15)],highway="footway",surface="gravel")
         m.area(sample.ring(3,65,21), natural="water",water="pond")
+    if full:
+        neighbourhoods(m)
     return real_place.make(mapdata.read(json.dumps(m.data()).encode()), sample.LAT, sample.LON,
                            side, ground=z, step=1, grass=True)
 
@@ -76,9 +119,13 @@ def run(name, out, side):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fresing_render.register()
     s = bpy.context.scene
+    if name == "cost" and hasattr(s.fresing.maker, "place_detail_ways"):
+        from fresing_render.core import place_details
+        for key in place_details.PARTS:
+            setattr(s.fresing.maker, "place_detail_" + key, True)
     start = time.perf_counter()
     from fresing_render.core import place_far
-    far = (place_far.Invented(), False) if name == "whole" else None
+    far = (place_far.Invented(), False) if name in ("whole", "cost") else None
     got = make_place.make_now(s, lambda: square(name, side), place_store.Square.of(sample.LAT, sample.LON, side), far=far)
     print("MADE", time.perf_counter()-start, got, make_place.TIMES, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, flush=True)
     t = maker_terrain.current(s)
@@ -115,8 +162,10 @@ def run(name, out, side):
         y = -6. if name == "pass" else 0.
         h = float(t.height(-73.,y))
         views = [((-73,y,h+1.7),(0,0,h+3)), ((-74,-45,h+30),(0,0,h+4)), ((-50,-114,h+150),(0,0,h+3))]
-    if name == "whole":
+    if name in ("whole", "cost"):
         views = [((-590,-930,1220),(0,0,10))]
+        if name == "whole":
+            views.append(((-360,-705,595), (15,0,12)))
         target = out / "whole.blend"
         bpy.ops.wm.save_as_mainfile(filepath=str(target),copy=True)
         print("SIZE",target.stat().st_size,flush=True)

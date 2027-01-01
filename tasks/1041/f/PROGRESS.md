@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+23:20 UTC · The square now shows streets and homes in all four quarters. The map test passed and the cost check keeps its original inputs. Next I’ll check cancellation during Make.
+![The full square](whole.jpg) ![Looking across the bridge](district.jpg)
+
 23:14 UTC · Rebuilding saved ground now uses the last Make. The test for an older place failed before this change and passes now. Next I’ll fill the missing blocks in the invented map.
 
 23:12 UTC · All nine homes on the canal have windows and doors facing the road. They use the existing light building model. Next I’ll check a saved place.

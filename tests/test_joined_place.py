@@ -229,3 +229,12 @@ def test_reopening_uses_the_details_at_make_not_the_current_ticks():
             assert scene.fresing.maker.place_detail_wear
     finally:
         fresing_render.unregister()
+
+
+def test_whole_square_has_mapped_neighbourhoods_in_all_four_quarters():
+    pl = views.square("whole", 1000)
+    centres = np.array([h.ring.mean(0) for h in pl.raw.houses])
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            assert np.count_nonzero((centres[:, 0]*sx > 150) & (centres[:, 1]*sy > 100)) >= 8
+    assert pl.counts["road_m"] > 4000

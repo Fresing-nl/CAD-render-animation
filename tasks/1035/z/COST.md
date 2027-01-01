@@ -26,10 +26,10 @@ Use the project Python with Blender 5.2.3. Keep the script from this branch and 
 ```bash
 script="$PWD/tasks/1035/z/views.py"
 mkdir -p "$out/main" "$out/joined"
-(cd "$main_checkout" && OPENBLAS_NUM_THREADS=1 ~/venv/bin/python "$script" whole "$out/main" 1000)
-OPENBLAS_NUM_THREADS=1 ~/venv/bin/python "$script" whole "$out/joined" 1000
+(cd "$main_checkout" && OPENBLAS_NUM_THREADS=1 ~/venv/bin/python "$script" cost "$out/main" 1000)
+OPENBLAS_NUM_THREADS=1 ~/venv/bin/python "$script" cost "$out/joined" 1000
 ```
 
-Set `out` and `main_checkout` to absolute paths first. For the six comparisons replace `whole` with `bridge`, `chapel`, `canal`, `pass`, `bore` or `park` and use 240 for the side. The three views use the same local camera positions for both versions. JPEGs alone go in the repository.
+From 1041f onward, `cost` keeps the original map used for this table. Use `whole` to see the expanded neighbourhoods. Set `out` and `main_checkout` to absolute paths first. For the six comparisons replace `cost` with `bridge`, `chapel`, `canal`, `pass`, `bore` or `park` and use 240 for the side. The three views use the same local camera positions for both versions. JPEGs alone go in the repository.
 
 The first number after MADE is wall time in seconds from just before making the invented place to the end of Make. It includes the source map and the distant land. The last number is Linux peak resident memory through Make in KiB, including Blender. SIZE is the actual saved copy in bytes. VIEW measures the Cycles render and writing the JPEG after that save. These timings do not include starting Python or registering the app.
