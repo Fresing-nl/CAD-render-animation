@@ -101,7 +101,8 @@ class Lookup:
         r["name"] = t.name
         if r["op"] == "make":
             if kind == "function":
-                r["external"] = "Check the job in the PC queue"
+                r["external"] = ("See Improve the place for this run" if lk["id"] == "scene.world_ai"
+                                 else "Check the job in the PC queue")
             return t.name
         if kind == "function" and f in P.SCENE_FIELDS:
             return P.read(self.scene, "scene", f)

@@ -142,6 +142,7 @@ MOST_ROWS = 12                    # cards of one request shown in the list; the 
 
 def draw_proposed(layout, context, waiting) -> None:
     """What a helper proposed, a request at a time (task 0780): its cards with Accept and Skip, and Accept all."""
+    from . import ui_world_ai as world
     if not waiting:
         return
     wait = sum(map(len, waiting.values()))
@@ -155,24 +156,38 @@ def draw_proposed(layout, context, waiting) -> None:
         ui.wrap(box, context, f"by {P.by(run['helper'])}: “{run['ask']}”", inset=16)
         col = box.column(align=True)
         shown = mine[:MOST_ROWS]
+        if len(mine) > MOST_ROWS:
+            over = next((c for c in mine if c["id"] == world.VIEW["hover"]), None)
+            if over and over not in shown:
+                shown[-1] = over
         for c in shown:
             row = col.split(factor=0.74, align=True)       # the two buttons keep their place beside a long title
             go = row.row(align=True)
             go.alignment = "LEFT"
             level = C.worst(c["checks"])
             icon = {P.WAITING: ICONS[level] if level != C.FINE else "RADIOBUT_OFF", P.DONE: "CHECKMARK"}.get(c["state"], "X")
-            go.operator("fresing.proposal_open", text=P.plain_axis(c["title"]), icon=icon, emboss=False,
-                        depress=P.S["open"] == c["id"]).card = c["id"]
+            marked = "world" in c and c["state"] == P.WAITING
+            prefix = f'{c["step"]} · ' if marked else ""
+            go.operator("fresing.proposal_open", text=prefix + P.plain_axis(c["title"]), icon=icon,
+                        emboss=marked and world.VIEW["hover"] == c["id"],
+                        depress=c["id"] in (P.S["open"], world.VIEW["hover"])).card = c["id"]
             side = row.row(align=True)
             side.enabled = c["state"] == P.WAITING
             side.operator("fresing.proposal_accept", text="", icon="CHECKMARK").card = c["id"]
             side.operator("fresing.proposal_skip", text="", icon="X").card = c["id"]
+            if marked:
+                col.operator("fresing.world_compare", icon="IMAGE_DATA", depress=world.VIEW["card"] == c["id"]).card = c["id"]
+                if any(r["p"]["title"].startswith("Waits") for r in c["records"]):
+                    ui.wrap(col, context, c["doubt"], inset=16)
         if len(shown) < len(mine):
             ui.hint(box, context, f"{len(mine) - len(shown)} more: open a card and go on with ›")
         row = box.row()
         row.enabled = len(mine) > 1
         row.operator("fresing.proposal_accept_all", text=f"Accept all {len(mine)}" if len(mine) > 1 else "Accept all",
                      icon="CHECKMARK").run = run["id"]
+        if mine and "world" in mine[0]:
+            row.enabled = True
+            row.operator("fresing.world_skip", icon="X").run = run["id"]
     ui.wrap(body, context, P.S["said"] or P.S["folder"] or "Click a card: its parts light up and it opens over the model",
             inset=16)
 

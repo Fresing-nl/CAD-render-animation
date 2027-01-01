@@ -172,6 +172,8 @@ PLACES = {
         "Task 0549a P1: palette().box(...). Was: Same family as hub_progress.py; BTN_MAIN follows the app colour (main_colours), BG/EDGE/TEXT/BTN/GREY fixed dark."),
     B + "ui_review_film.py": row("Film notes and the time line marks", "time line", "no", ASKS,
         "Marks use the palette. The arrow and ring use both black and white against any film picture."),
+    B + "ui_world_ai.py": row("Place proposals and comparison labels (task 1021b)",
+        "on the 3D view", "yes", FINE, "Uses ui_review._colours() for text, highlight and shadow. The pictures show the place itself."),
     B + "ui_review.py": row("The review's card over the 3D view (task 0779): place_popups' card colours; buttons, slider and marks in the app colour",
         "draws its own dark box", "yes", ASKS,
         "palette().box(...) once per draw, main_colours() for what is pressed or on; tones for a problem / a remark by the ground."),

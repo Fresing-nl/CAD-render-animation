@@ -88,8 +88,10 @@ TOOLS = (
        "Which styles, kinds, roofs, looks, plants, things … there are for a field, and which fit a piece. Use only these.",
        {"field": {"type": "string", "enum": [f for f in WE.FIELDS if f not in WE.HAND_ONLY]}, "piece": _PIECE}, ["field"]),
     _t("world_look", READ,
-       "A picture of the place as it stands now, from a point (x, y, height over the ground) towards a compass direction.",
-       {"x": _N, "y": _N, "height": _N, "direction": _N, "angle": _N, "width": {"type": "integer", "description": "pixels, 256 … 1600"}},
+       "A picture of the place as it stands now, from a point (x, y, height over the ground) towards a compass direction. "
+       "Use above for a plan or fronts for a straight elevation. Choose 512 or 1024 pixels.",
+       {"x": _N, "y": _N, "height": _N, "direction": _N, "angle": _N, "width": {"type": "integer", "description": "pixels, 256 … 1600"},
+        "view": {"type": "string", "enum": ["street", "above", "fronts"]}},
        ["x", "y", "direction"], level=PICTURES),
     _t("world_check", READ,
        "What the app's own check of the place finds: things that stand in each other, doors that cannot be reached, holes. Call it after "
@@ -313,7 +315,7 @@ class WorldSession(Session):
         b, laid = self.book, self._laid()
         n = laid.count()
         x0, y0, x1, y1 = b.rect
-        left = {k: max(getattr(self.limits, k) - self.used[k], 0) for k in ("changes", "calls", "pictures")}
+        left = {k: max(getattr(self.limits, k) - self.used[k], 0) for k in ("changes", "calls", "pictures", "rounds")}
         return {"latitude": round(b.lat, 5), "longitude": round(b.lon, 5), "x": [x0, x1], "y": [y0, y1], "holds": WE.say(b),
                 "streets": [{"name": p.name, "is": p.words, "length_m": round(p.size[0])} for p in
                             sorted((p for p in b if p.kind == "street"), key=lambda p: -p.size[0])[:SHOWN]],
@@ -390,7 +392,7 @@ class WorldSession(Session):
             out["note"] = {"windows": "rows of letters", "gone": "world_take_away", "shop": "yes or no"}.get(field, "a number: the tool says its limits")
         return out
 
-    def t_world_look(self, x, y, direction, height=1.7, angle=60.0, width=800) -> dict:
+    def t_world_look(self, x, y, direction, height=1.7, angle=60.0, width=512, view="street") -> dict:
         if self.look is None:
             raise Refused("No picture of the place can be made here yet: go by world_in_view and world_near.")
         if self.used["pictures"] >= self.limits.pictures:
@@ -401,7 +403,7 @@ class WorldSession(Session):
         if not (x0 - 500 <= x <= x1 + 500 and y0 - 500 <= y <= y1 + 500):
             raise Refused("world_look: that point lies far outside the place.")
         self.used["pictures"] += 1
-        return self.look(x, y, height, direction % 360, angle, int(width))
+        return self.look(x, y, height, direction % 360, angle, int(width), *(() if view == "street" else (view,)))
 
     def _finding(self, laid, finding):
         from .world_check import Finding
@@ -652,6 +654,9 @@ class WorldSession(Session):
         mine = [r for r in rows if r.by == "ai"]
         if not mine:
             raise Refused("These are the user's own changes: only the user takes them back." if rows else "There is no change like that to take back (world_changes lists them).")
+        if self.used["changes"] + len(mine) > self.limits.changes:
+            raise Refused("Taking those changes back would exceed the limit of this run.")
+        self.used["changes"] += len(mine)
         what = f"{plural(len(mine), 'change')}" + (f" of run {run}" if run else "")
         return self._propose([proposal(f"Take back {what}", piece or "the place", "world_edits",
                                        {"make": "world_take_back", "numbers": [r.no for r in mine]}, WE.text(why) or "asked for")],

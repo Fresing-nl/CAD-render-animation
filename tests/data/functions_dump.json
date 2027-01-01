@@ -9381,6 +9381,40 @@
 "short": "The far land"
 },
 {
+"id": "scene.world_ai",
+"title": "Improve the place with a linked AI or a .frworld list of changes",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.world_file",
+"text": "",
+"prop": "",
+"guide": "world-ai",
+"tour": [
+"world_ai"
+],
+"pccheck": [
+"maker.world_ai"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"find the houses on the map and change their finishes one by one"
+],
+"headline": false,
+"short": "Place changes"
+},
+{
 "id": "scene.place_pieces",
 "title": "A real place's bridges, tunnels, quays, fences, hedges and gardens, changed one by one",
 "family": "scene",

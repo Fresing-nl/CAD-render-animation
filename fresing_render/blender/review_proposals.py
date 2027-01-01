@@ -238,6 +238,8 @@ def _link(scene, rec: dict) -> dict:
     if rec["op"] == "make":
         make = p["value"]["make"]
         s = scene.fresing
+        if make in ("world_edits", "world_take_back"):
+            return R.link_to(scene, "function", F.FUNCTIONS["scene.world_ai"])
         if make == "queue_job":
             return R.link_to(scene, "function", F.FUNCTIONS["queue.video" if p["value"]["kind"] == "ANIMATION"
                                                             else "queue.still"])
@@ -396,6 +398,9 @@ class Sink:
         step = 1 + sum(1 for c in S["cards"].values() if c["run"] == run.id)
         card = {"id": cid, "scene": scene.session_uid, "run": run.id, "step": step, "records": recs, "state": WAITING, "checks": checks,
                 "title": recs[0]["p"]["title"], "notes": [], "said": "", "why": ""}
+        if recs[0]["op"] == "make" and recs[0]["p"]["value"]["make"] in ("world_edits", "world_take_back"):
+            from . import world_ai
+            world_ai.prepare(scene, card)
         for rec in recs:
             body = _body(scene, card, rec)
             rec["link"] = body["thing"]
@@ -405,6 +410,8 @@ class Sink:
         wait, why = _waits(scene, card, run.level)
         if run.helper.startswith("note:"):
             wait, why = True, "Check the proposed fix first"
+        if card.get("doubt"):
+            wait, why = True, card["doubt"]
         if r["stop"]:
             wait, why = True, r["stop"]
         if not wait:
@@ -528,7 +535,7 @@ def _body(scene, card: dict, rec: dict) -> dict:
                    dict(label="Proposed", value=p["value"], checks=[_check_words(c) for c in card["checks"]])]
     return RS.record_body(card["run"], card["step"], p["title"], link, rec["op"], p["field"],
                           system="motion" if limit or rec["op"] == "make" and p["value"]["make"] in
-                          ("joint", "cylinder") else "", unit=_unit(p["field"]), proposed=p["value"],
+                          ("joint", "cylinder") else "", unit=_unit(p["field"]), proposed=p["title"] if "world" in card else p["value"],
                           before=rec["before"], why=p["why"],
                           candidates=choices, state="choose" if choices else "proposed",
                           parts={"n": len(objs), "uids": [str(o.get(build.PROP_UID) or "") for o in objs[:5]]},
@@ -942,6 +949,9 @@ def accept(scene, cid: str, by_itself: bool = False) -> dict:
     if card is None:
         raise No("That card is gone")
     _gates(scene, card)
+    if "world" in card:
+        from . import world_ai
+        return world_ai.accept(scene, card, by_itself)
     moved = []
     for rec in card["records"]:                             # is it still what the card was made for?
         if rec["op"] == "set" and not (rec["p"]["thing"] in rec["new"] and rec["p"]["field"] in LIMITS):
@@ -1224,6 +1234,8 @@ def model() -> dict | None:
     for rec in card["records"]:
         p = rec["p"]
         was = ""
+        if "world" in card:
+            was = "now " + rec["before"] if card["state"] == WAITING else rec["said"]
         if rec["op"] == "set" and p["field"] not in ("answer", "built"):
             was = "now " + words(p["field"], rec["before"]) if card["state"] == WAITING else rec["said"]
         lines.append({"text": plain_axis(p["title"]), "was": was})
@@ -1271,6 +1283,8 @@ def _on_undo(*_args) -> None:
     scene = bpy.context.scene
     if scene is None or not S["cards"]:
         return
+    from . import ui_world_ai
+    ui_world_ai.clear()
     done = set(str(scene.get(ACCEPTED, "")).split(","))
     for card in S["cards"].values():
         if card["scene"] != scene.session_uid or card["state"] == SKIPPED or _answers(card):
@@ -1295,6 +1309,8 @@ def _on_save(*_args) -> None:
 def _on_load(*_args) -> None:
     from . import ui_review_changes
     ui_review_changes.clear()
+    from . import ui_world_ai
+    ui_world_ai.clear()
     _clean()
 
 

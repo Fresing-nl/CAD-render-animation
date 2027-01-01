@@ -3658,6 +3658,33 @@ def maker_real_place(ctx):
     return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
 
 
+@line("maker.world_ai", "Improve the place: review one house and take the change back", "next",
+      what="Make a village from its local map, open an example .frworld list as a card in Review, compare the pictures, "
+           "accept the wall colour and take the whole run back. No AI link or network connection is used.", order=2597)
+def maker_world_ai(ctx):
+    import numpy as np
+    from ...blender import make_place as MP, ops_real_place as O, review_proposals as P, world_ai as WA
+    from ...core import world_edits as WE
+    scene = ctx.fresh(CRANE_A)
+    O.set_up_test(scene, side=160)
+    cards, aside = WA.example(scene)
+    _check(len(cards) == 1 and not aside, "the example has no card")
+    card = P.S["cards"][cards[0]]
+    name = card["marks"][0][0]
+
+    def walls():
+        return WE.Book.from_text(MP.made(scene)["world"]["book"]).piece(name).values.get("walls")
+
+    old = walls()
+    a, b = WA.compare(scene, card)
+    _check(not np.array_equal(a, b) and walls() == old, "the two choices must be visible before acceptance")
+    P.accept(scene, card["id"])
+    _check(walls() != old, "the wall colour did not change")
+    WA.take_back(scene, card["run"])
+    _check(walls() == old and not MP.changes(scene), "taking the run back left a change")
+    return f"{name} has its old wall colour again"
+
+
 @line("maker.real_place_far", "The far land behind a real place: hills, woods, towns and a lake to the horizon", "0.2.747",
       what="Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it "
            "(nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), "
@@ -3668,7 +3695,7 @@ def maker_real_place_far(ctx):
 
     import bpy
 
-    from ...blender import maker_terrain as MT, ops_real_place as O, place_far as PL
+    from ...blender import make_place as MP, maker_terrain as MT, ops_real_place as O, place_far as PL
     scene = ctx.fresh(CRANE_A)
     _check(hasattr(bpy.ops.fresing, "place_far"), "the Real place page's button Get the far land is missing")
     O.set_up_test(scene, far=True)
@@ -3684,7 +3711,9 @@ def maker_real_place_far(ctx):
     scene.fresing.maker.place_far = False
     _check(not PL.stands(scene), "the far land stayed when Land to the horizon was taken off")
     scene.fresing.maker.place_far = True
-    O.set_up_test(scene, far=True)
+    now = MP._stamp(scene)
+    _check("the shape of the ground" in MP.changes(scene, now), "Make did not ask about the raised ground")
+    O.set_up_test(scene, far=True, approved=now)
     O.far_camera(scene, "PC check far land")
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "maker_real_place_far", "The far land behind the village (processor, draft)", model_check=False)

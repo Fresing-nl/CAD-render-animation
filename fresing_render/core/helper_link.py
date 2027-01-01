@@ -55,7 +55,7 @@ USED_EVERY_S = 5.0                        # the file says at most this often tha
 LOOK_S = 0.2                              # … but this soon when another app was used in between (so often is it looked at)
 FILE = re.compile(r"[0-9]+\.json")
 
-TOO_LATE = ("The user has not answered yet: the change waits on its card in Fresing Render (Review > Proposed) and nothing "
+TOO_LATE = ("The user has not answered yet: the change waits on its card in Fresing Render (Review > Changes > Proposed) and nothing "
             "has changed. Tell the user so. Ask for the card's state later; do not propose the same change again.")
 ACCEPTED = "The user accepted this change; it is done."
 SKIPPED = "The user skipped this change; nothing changed. Ask what they want instead, do not propose it again."

@@ -133,6 +133,30 @@ Then one `[full run]`, report, "READY FOR THE LEAD: 1038b".
 
 ## Reports
 
+### 1021b · Design
+
+The builder owns the app, tests and guide. Make takes a snapshot before starting, applies the layer before fitting, then stores the finished book with the successful swap. The link calls the world tools through the existing helper and Review. Pictures use an isolated view of place geometry. The independent tester owns only scratch probes, through the public helper, Review and Make entry points. No pushes from the tester.
+
+### 1021b · The AI improves the world in the app · 1 January 2027
+
+**Branch** `task/1021b-ai-on-the-place` · [Hand-over to 1021c](1021/APP-API.md) · [Progress](1021/b/PROGRESS.md)
+
+**What changed.** Make lays the changes before fitting. It saves the finished names, source references, original choices and layer with the place. A different centre keeps its own changes. The replacement question includes work by hand and open cards. Cancelling leaves the current place alone. A successful replacement retires its old cards. The linked app and offline lists share Review. The numbers and cards point to each other. Compare works in memory. Accept can rebuild one house, and the user can take a whole run back.
+
+**What I tried.** Before the build the app refused `world_summary`. A scripted helper now makes two rounds in the village. The tests cover the limits, changes to the approval setting, an offline list with AI off, the picture gate and Client view, Undo between two cards, a larger map, saving and reopening, and a colour on one face. With Hide my model on, putting a machine in front of a wall left the PNG identical. Clearing it changed the picture. The tour, PC check, short guide, company note and What's new are included.
+
+**Independent test.** The tester used scratch projects and the link, Review and Make. A list with 10,000 rows, unknown names, a blocked street, instructions in map text, loss of permission, a second project and Undo and Redo were tried. Undo could let an old withdrawal reach a different change with the same number. It now checks the whole saved row. New placements gained marks, the review log keeps the proposed words, and turning Hide my model on discards unsent pictures. After bringing in 1038b I checked the shared test lists and reran the app and PC checks.
+
+**Measurements.** On this cloud machine with bpy 5.2.3 and 301 houses, accepting a wall finish including its undo step took 0.73 s. At 512 pixels the street took 1.29 s, above 1.12 s and fronts 1.02 s. These are single runs. Several test processes together took the wall change to 1.40 s. A separate desktop check in Blender 4.3.2 used a temporary panel and omitted plant modifiers. It caught the missing draw handler and the sidebar over the second picture. I checked both hover directions and saw Accept all and Take back change the wall and restore it.
+
+**Limits.** Solid views simplify land and vegetation. The list identifies visible mapped buildings, wall ids and streets. Compare looks at the first marked piece. Choices labelled Waits can give identical pictures. Neighbouring changes such as a road need the original map folder after reopening. They fit the map in memory and update affected parts. A real linked model on five places belongs to 1021c, its own page to 1021d.
+
+**Local checks.** The three app tests passed and have a recorded time. The final regression group passed 131 tests for Make, Undo, Review, Client view, world tools and saved fields. The 219 helper and local link checks passed with local sockets enabled. The independent tests passed again after the fixes. Guide build, PC line and precheck passed.
+
+**Runs.** The [first run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53155243982) showed that a house could be listed twice in the replacement question. Make now keeps the counts there and uses the detailed notes for the guard. The garden, waterfall, street furniture and far land tests now check or acknowledge the edits before remaking their village. I added the Review palette to the colour inventory. The affected tests, PC fingerprint and precheck passed locally. The far land check reached the render with its edge intact, using a local stand-in for the final still. The same run also had a Windows self-test timeout and a slow heavy.work check. The corrective push requests the second full run.
+
+**Handover.** The lead handles the queue and merge. The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. High is appropriate for the replacement and privacy checks.
+
 ### 1038b – Five in one, round 2 · 1 January 2027
 
 Continued `task/1038b-five-in-one` from `7be745b6e` after [run 53138980233](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53138980233). Merged main through `99dbb27a6` (0.2.755). 1038a landed in 0.2.754 and is out of both the change files and the list below. [First report](1038-the-red-runs-of-new-year.md#1038b--five-in-one--1-january-2027) · [Progress](1038/b/PROGRESS.md)

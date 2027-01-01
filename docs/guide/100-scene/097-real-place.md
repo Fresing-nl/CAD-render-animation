@@ -168,6 +168,28 @@ the sea. It is there to be looked at, not to work on: you cannot click it, it ma
 Woods and towns out there are simple shapes: tree tops, single trees along the nearest woods, houses as blocks. Put the camera inside the
 square, or make the square larger where it comes closer. The far land adds at most 150,000 triangles to the project.
 
+<a id="world-ai"></a>
+#### Improve the place with an AI app
+
+After **Make the place**, open **Improve the place**. Press **Try one house** for a local example,
+or **Open .frworld…** for a list made for this square. Both work without a link.
+In **Review > Changes > Proposed**, point to a card or to its number in the view. **Before and after**
+compares the first marked piece in solid colours. Click again to close the pictures.
+**Waits** means the choice can be saved but the app cannot show it exactly yet.
+Use **Accept** or **Skip** on each card, **Accept all** or **Skip all** for the rest.
+**Take back this run** on the Real place page removes the accepted changes of one request together.
+
+A linked AI gets map names and measurements at **Text only**. **Text and pictures** lets it see
+the village from a street, from above or with the fronts side by side. Leave **Hide my model** on
+to keep the machine out of those pictures and block view and film pictures. The linked app may
+forward what it gets. **No AI** blocks the link for this project.
+The limits are shown before you start. With **Stops when in doubt** on, a sure wall or roof finish
+can go straight onto a house. Leave it off to check every change yourself.
+
+Save the project to keep the choices. Keep its map folder too. If you have changed the place by hand,
+read the list at **Make the place** first. Cancel to keep everything as it is. Making it again can
+replace work such as paint on a single face. A change that no longer fits the map is set aside.
+
 <a id="real-place-credits"></a>
 #### Whose map it is: the line in your pictures
 

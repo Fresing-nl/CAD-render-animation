@@ -36,8 +36,8 @@ def small():
                            ground=TP.ground("river", *t.grid(t.whole())))
 
 
-def put():
-    MP.make_now(bpy.context.scene, small, PS.Square.of(TP.LAT, TP.LON, SIDE), credit=["© somebody"])
+def put(approved=None):
+    MP.make_now(bpy.context.scene, small, PS.Square.of(TP.LAT, TP.LON, SIDE), credit=["© somebody"], approved=approved)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -110,5 +110,8 @@ def test_made_again_the_place_has_no_fall_left():
     """(That it says so first is task 1015a's.)"""
     sc = bpy.context.scene
     assert MF.objects(sc)
-    put()
+    with pytest.raises(MP.PlaceRefused, match="Make the place"):
+        put()
+    assert MF.objects(sc) and MP.changes(sc)
+    put(approved=MP._stamp(sc))
     assert not MF.choices(sc) and not MF.objects(sc) and not OF.places(sc)

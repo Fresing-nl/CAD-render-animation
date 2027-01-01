@@ -7070,6 +7070,22 @@
    "code": "f27ab425159036d1"
   },
   {
+   "id": "maker.world_ai",
+   "title": "Improve the place: review one house and take the change back",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Make a village from its local map, open an example .frworld list as a card in Review, compare the pictures, accept the wall colour and take the whole run back. No AI link or network connection is used.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_world_ai",
+   "code": "da826a77913ca98c"
+  },
+  {
    "id": "scene.falling_water",
    "title": "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them",
    "since": "0.2.750",
@@ -7131,7 +7147,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "maker_real_place_far",
-   "code": "1b7bfac74aa268e9"
+   "code": "e592aaeee96e2c83"
   },
   {
    "id": "scene.road_shapes",
@@ -9508,6 +9524,7 @@
   "maker_water_line",
   "maker_without_model",
   "maker_workshop",
+  "maker_world_ai",
   "milling_air",
   "milling_chips",
   "milling_coolant",
@@ -10200,6 +10217,7 @@
    "maker.generate",
    "maker.beach",
    "maker.real_place",
+   "maker.world_ai",
    "scene.falling_water",
    "scene.road_interchange",
    "scene.beach_waves",
@@ -10910,6 +10928,7 @@
     "maker.generate",
     "maker.beach",
     "maker.real_place",
+    "maker.world_ai",
     "scene.falling_water",
     "scene.road_interchange",
     "scene.beach_waves",
@@ -11076,6 +11095,7 @@
     "tour.car_parks",
     "tour.real_place_pieces",
     "tour.rail_tracks",
+    "tour.world_ai",
     "tour.rail_works",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
@@ -11833,6 +11853,7 @@
    "maker.generate",
    "maker.beach",
    "maker.real_place",
+   "maker.world_ai",
    "scene.falling_water",
    "scene.road_interchange",
    "scene.beach_waves",
