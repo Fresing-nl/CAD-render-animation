@@ -208,3 +208,34 @@ def pose(spec, plan, turns, travel, steer=0.):
             values[rig.key(i, s, "roll")] = tau*turns[axle["sides"][s]["wheel"]["parts"][0]]
     moved = rig.place(plan, values)
     return {part: moved[j.key] for j in plan for part in j.parts}
+
+
+def moving_lines(network, matrices):
+    """Replace the flexible runs of a split model at a joint sample.
+    Metal tails and fittings stay on their own joints. The replacement
+    tubes already have truck coordinates, including the moving endpoint.
+    """
+    moved = network.posed(matrices)
+    faults = moved.check()
+    if faults:
+        raise ValueError(" ".join(faults))
+    return [line.draw(6) for line in moved.lines.values() if line.loop]
+
+
+def service_cab(cab, tilt, mounted=()):
+    """The cab in the service position, including roof accessories and
+    constant-length lines in the hinge brackets. Input in cab coordinates.
+    """
+    import numpy as np
+    from . import cab_kit, lines, kit
+    net = lines.cab_looms(cab, tilt)
+    if errors := net.check():
+        raise ValueError(" ".join(errors))
+    parts = [p for p in cab.posed(tilt=tilt) if p.name != "CAB LOOM"]
+    parts += cab_kit.turned(mounted, cab_kit._ry(np.radians(tilt*cab.tilt)), np.array(cab.pivot))
+    if net.lines:
+        parts.extend(line.draw() for line in net.lines.values())
+        for port in net.required["ignition"]:
+            x, _, z = port.at
+            parts.append(kit.rbox("LOOM CONNECTOR", "chassis", (.048,.244,.045), (x,.544,z), .004, 1))
+    return parts

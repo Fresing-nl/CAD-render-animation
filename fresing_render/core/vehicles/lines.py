@@ -353,6 +353,8 @@ def truck(lay):
             result.install(axle_services(piece.v), piece.at, piece.prefix, piece.prefix)
         elif piece.kind == "rails":
             result.install(backbone(piece.v), piece.at)
+        elif piece.kind == "gearbox" and piece.v._got.get("pump"):
+            result.install(take_off(piece.module.length, 1 if piece.v.transfer else -1, piece.v.tilt), piece.at)
         elif piece.kind == "cooling":
             result.install(cooling(piece.v), piece.at)
         elif piece.kind == "thing" and piece.module.id in ("lamps", "lamps_round"):
@@ -400,6 +402,11 @@ def backbone(v):
             y = s*(.271 + .020*i)
             net.connect(name, kind, diameter, .045, "front distribution block", "rear distribution block",
                         [(-.95, y, -.248), (-v.length+.16, y, -.248)], "PIPE", mat)
+    x = min(-1.75, v.axles_x[0]+1.62)
+    for s, label in ((1,"service"), (-1,"parking")):
+        net.connect(label+" reservoir", "brake air", .016, .035, "air tank", "dryer valve",
+                    [(x,s*.178,-.385), (x+.10,s*.178,-.385),
+                     (x+.19,s*.282,-.365), (x+.19,s*.315,-.331)], "AIR PIPE")
     return net
 
 
@@ -438,4 +445,48 @@ def side_pack(v, module):
                 net.connect(f"pack {i+1} {key}", "coolant", .026, .035, "pack cold plate", "thermal manifold",
                             [(x-.10-.05*j,.61,-.084), (x-.12-.05*j,.53,-.03-.02*j),
                              (x-.22-.06*j,.455,-.13-.04*j)], "COOLANT HOSE")
+    return net
+
+
+def cab_looms(cab, tilt=0.):
+    """Five frame-to-cab connections at the near hinge. A rear crossing
+    would need over two metres of spare cable on a sleeper. Put the fixed
+    socket bank under the pivot and the moving one on its return arm.
+    """
+    from .cab_kit import _ry
+    if not 0 <= tilt <= 1:
+        raise ValueError("The tilt is outside the cab stops.")
+    x, _, z = cab.pivot
+    net = Network()
+    sockets = (("ignition", "24 V"), ("instruments", "sensor"), ("signals", "24 V"),
+               ("parking control", "brake air"), ("service control", "brake air"))
+    links = [k for k in cab.links if k.kind == "hose"]
+    for i, (k, (name, kind)) in enumerate(zip(links, sockets)):
+        y = .477+i*.039
+        a, b = (x-.046,y,z-.076), (x-.199,y,z+.05)
+        net.connect(name, kind, 2*k.r, k.r, "hinge bracket", "cab hinge arm",
+                    [a, plus(a, (-.04,0,0)), plus(b, (0,0,-.04)), b],
+                    "CAB LOOM", k.mat, nodes=("body", "cab"), loop=(-.766,0,-.643), spare=.18)
+    m = np.eye(4)
+    m[:3,:3] = _ry(np.radians(tilt*cab.tilt))
+    m[:3,3] = cab.pivot - m[:3,:3] @ cab.pivot
+    return net.posed({"cab":m})
+
+
+def take_off(size, side, tilt=0.):
+    """The pair of ports on the P.T.O. pump. The frame-side half of the
+    disconnect is on a bridge from the inside face of the frame rail.
+    """
+    from .drivelines._draw import lean
+    net = Network()
+    x = -size+.175
+    for i, label in enumerate(("suction", "pressure")):
+        route = [(x-.10, .235, -.155), (x-.10, .28, -.155),
+                 (x-.15, .315, -.135), (x-.30, .340, -.095), (x-.46, .345, -.085)]
+        if i:
+            route = [(x-.155, .185, -.155), (x-.20, .187, -.155),
+                     (x-.26, .225, -.125), (x-.36, .285, -.080), (x-.46, .290, -.075)]
+        net.connect("pump "+label, "oil", .026 if i else .046, .044,
+                    "hydraulic pump", "body oil coupling", [lean(tilt) @ (u,side*v,w) for u,v,w in route],
+                    "HYDRAULIC HOSE", "rubber")
     return net

@@ -1,5 +1,8 @@
 # 1019a · Under the truck
 
+1 Jan 15:46 Amsterdam · Both ends of the brake hose and wheel pickup show here with the wheels off. The rerun covered 370,149 lines on 10,000 trucks. Next up are the clip and the timings.
+![Rear connections](brakes.jpg)
+
 1 Jan 15:34 Amsterdam · On the tractor, the shaft enters the nose above the axle. The dual tyres and the moving leaf packs now leave room for the brake and speed leads on the three trial chassis.
 ![The tractor differential seen from below](axle.jpg)
 
