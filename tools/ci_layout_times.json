@@ -1929,6 +1929,7 @@
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[crane]": 221.7,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[moving_cable]": 40.6,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[platforms]": 102.0,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[vehicle_road]": 63.5,
   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[doublearm]": 53.6,
   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[liquid4]": 30.6,
   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[transporters]": 32.0,
