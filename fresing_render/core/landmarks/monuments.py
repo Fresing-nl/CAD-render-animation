@@ -2,7 +2,7 @@
 from itertools import product, combinations
 import numpy as np
 
-from .pieces import Mesh, X, Y, Z, B, line, rotation, pitch
+from .pieces import LOOKS, Mesh, X, Y, Z, B, line, rotation, pitch
 
 
 def eiffel(model):
@@ -32,6 +32,8 @@ def eiffel(model):
         upper = line(32*a,-32,55)
         m.beam(p,upper,.29,"iron")
         m.beam(p[1:],upper[:-1],.22,"iron")
+        m.beam(p[:-1],upper[1:],.28,"iron")
+        m.truss(line(34*a,-34,54),line(34*a,-34,57),.48,"iron",True)
         for low,high in [(8,11),(11,13),(13,15)]:
             k = slice(low,high+1)
             w = centre[k]+width[k]/2
@@ -78,7 +80,11 @@ def khufu(model):
             centres = line(along, r-.86+depth/2, (lo+hi)/2)
             rot = rotation(j*np.pi/2)
             m.boxes(centres@rot.T, ((np.diff(edges)-.045)[:,None]*X/2)@rot.T,
-                    (depth[:,None]*Y/2)@rot.T,Z*(hi-lo-.045)/2,"ochre" if rng.random()<.19 else "stone",.045 if i<12 else 0)
+                    (depth[:,None]*Y/2)@rot.T,Z*(hi-lo-.045)/2,"stone",.045 if i<12 else 0)
+            # Each independent block has six faces (or a chamfered set).
+            if i>=12:
+                tones = rng.choice(["stone","ochre","light"],len(along),p=[.72,.23,.05])
+                m.M[-1][:] = np.repeat([tuple(LOOKS).index(t) for t in tones],6)
     m = model.part("crown")
     m.box(line(rng.uniform(-4,4,27),rng.uniform(-4,4,27),138.05),(1.4,1,.9),"ochre",.12)
     if m.fine == 2:
@@ -205,6 +211,10 @@ def brandenburg(model):
         for x in np.linspace(16.5,30,6):
             m.column(x*s,-3,0,8.8,.54)
         m.tower(23.5*s,0,[(8.8,15.5,11),(9.5,15.5,11),(11.85,.2,11)],"stone",.06)
+    m = model.part("pedestal")
+    m.box((0,0,20.15),(11,12.5,2.7),"stone")
+    m.box((0,0,21.38),(12,13,.44),"light")
+    m.box((0,0,18.3),(33,13.2,.31),"light")
     m = model.part("chariot")
     for x in (-2.4,-.8,.8,2.4):
         for dx in (-.36,.36):
@@ -226,7 +236,9 @@ def colosseum(model):
             for group in range(5):
                 t = a[group::5]
                 if not ring:
-                    t = t[(t<3.45-.18*j)|(t>5.98+.09*j)]
+                    t = t[(t<3.45-.16*j)|(t>5.99+.08*j)]
+                elif j==2:
+                    t = t[(t<4.2)|(t>4.78)]
                 if not len(t):
                     continue
                 centres = line(rx*np.cos(t),ry*np.sin(t),z)
@@ -247,6 +259,15 @@ def colosseum(model):
                 for pos,turn,w in zip(centres,angle,k):
                     m.repeat(u,[pos],[turn])
                     m.V[-1] += np.outer(u.data()["co"][:,0]*(w/3.08-1),rotation(turn)@X)
+    m = model.part("ruin")
+    for t in (3.45,5.99,4.2,4.78):
+        r = 92 if t in (3.45,5.99) else 79
+        step = -.023 if t in (3.45,4.2) else .023
+        for j in range(7):
+            h = 23.4+(j+1)*1.6
+            p = (r*np.cos(t),(r-16)*np.sin(t),h/2)
+            m.box(p,(4,4,h),"brick",.2)
+            t += step
     m = model.part("seats")
     for j in range((5,14,32)[m.fine]):
         n = (5,14,32)[m.fine]

@@ -130,7 +130,7 @@ def tower(model):
                 m.spire(x+dx,y,53,2.65,11)
             for level in (16,24,32,40,47):
                 m.box((x,y,level),(16,7,.6),"light")
-                m.windows(line(x+np.arange(-4,5,2),s*13,level-2.8),1.2,2.5)
+                m.windows(line(x+np.arange(-4,5,2),s*13.45,level-2.8),1.6,3.8)
         m.box((x,0,37),(14,19,29),"ashlar")
         m.tower(x,0,[(51,15,20),(61,4,9)],"slate")
         m.spire(x,0,60,1.1,4.92)
@@ -168,7 +168,8 @@ def forth(model):
                 lo = line(x+side*(24+196*t),s*(16-12*t),9+29*(2*t-t*t))
                 hi = line(x+side*(19+201*t),s*(5-t),108-59*t)
                 m.truss(lo,hi,3.25,"red",False,True)
-                m.beam(hi,hi-2*Y*hi[:,1,None],1.2,"red")
+                if s==1:
+                    m.beam(hi,hi-2*Y*hi[:,1,None],1.2,"red")
                 if m.fine:
                     mid = (lo+hi)/2
                     m.beam(mid[:-1],mid[1:],.66,"red")
@@ -199,5 +200,8 @@ def sydney(model):
             x = side*271
             m.tower(x,21*s,[(-1,29,18),(47,24,15),(48,25,16),(83,20,13),(89,18,12)],"ashlar",1)
             m.box((x,21*s,87),(21,14,2),"stone")
+            for h in (47,58,79,84):
+                m.box((x,21*s,h),(24 if h==47 else 22,15.2,.8),"stone")
+            m.windows(line(x+np.arange(-6,7,3),s*28.1,74),1.85,7,"ashlar")
             m.box((side*251.5,21*s,5),(18,14,12),"ashlar")
             m.beam((side*251.5,18*s,11),(side*251.5,24*s,11),3,"steel",round=True)

@@ -1,5 +1,8 @@
 # 1035n · Famous buildings
 
+**1 Jan 23:18 UTC** · Second photo check. Giza now has staggered blocks of different shades, the Forth has shorter cross members and Sydney has bands and openings in its pylons.
+![Exposed stone beds](../../1035_page/n/khufu-near.jpg)
+
 **1 Jan 23:15 UTC** · Built the five bridges. The two London leaves and one Rotterdam leaf rise with their rails. The first comparison caught gaps above the Arc’s side vaults, now closed.
 ![Six early views](first.jpg)
 

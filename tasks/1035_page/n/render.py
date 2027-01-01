@@ -67,13 +67,17 @@ def render(key, detail):
     if key=="golden" and detail=="normal":
         side = -.91
     if key=="colosseum" and detail!="near":
-        side = .74
+        side = -.94
+    if key=="khufu" and detail!="near":
+        side = .58
+    if detail=="far" and bridge:
+        side = .08
     eye = 1.65 + (lm.CATALOGUE[key].deck[2] if bridge and detail=="near" else 0)
     c.location = (target[0]+side*dist,target[1]-sign*dist*math.sqrt(1-side**2),eye)
     c.rotation_euler = (Vector(target)-c.location).to_track_quat("-Z","Y").to_euler()
     field = 17 if detail=="near" else size*1.28
     if detail=="normal" or grey:
-        field = min(field, 344) if key!="khufu" else 448
+        field = min(field, 344) if key!="khufu" else 545
     if key in ("eiffel","pisa","atomium","arc") and detail!="near":
         field *= 1.42
     c.data.lens = 36*dist/field
