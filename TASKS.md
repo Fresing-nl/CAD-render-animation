@@ -951,7 +951,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1044a | **A changed model keeps its joints, axes, chains and routes, or says what it lost** (dry run of his January job; first of all) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1044-what-a-dry-run-found.md |
 | 1044b | **Find joints one can trust, a crane inside a model, fewer clicks** (dry run) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1044-what-a-dry-run-found.md |
 | 1044c | **The cable run and the cut: picks, warnings and depths that are right** (dry run) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1044-what-a-dry-run-found.md |
-| 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041b | **His yes, joined: rescue trucks, insides of bodies, railways** (1037d, 1037e, 0905f, 0904i, 0904f2, 0905h) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
 | 1041c | **His yes, joined: older ones** (0885a, 0887b2, 0908b, 0639d, 0927, 0894g, 0897b with the hook’s rope reeled, 0889d) | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041d | **One truck: 1017q, o, n1, n2 joined, and the suspension that clashes** (1019a; his word 1 Jan) – film and pictures | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
@@ -1063,6 +1062,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) · tasks/1041-his-yes-of-1-january.md | train |
 | 0858h | **Cranes on a ship's deck: Foundation tools** · tasks/1039-new-year-next.md | train |
 | 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | train |
 | 0898c | **Jets and sprays of water: fire monitor, hose, spray bar, mist** – clip for his OK (owner 25 Dec) · tasks/0898-vehicles-that-work-with-material.md | train |

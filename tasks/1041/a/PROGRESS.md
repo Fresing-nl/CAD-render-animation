@@ -1,5 +1,7 @@
 # 1041a – Water, wake, jets and lifting tools
 
+**1 Jan 23:44 UTC** · All five branches are together. [Read the report](REPORT.md) for timings, checks and the desktop test still to verify. The lead handles the queue.
+
 **1 Jan 23:44 UTC** · Main now includes the Windows fix. The shared lists and five repeat checks passed. Next are the final checks and the full run.
 
 **1 Jan 23:40 UTC** · The 30 m pile and its lifting head put 93.512 t on the hook. All 54 foundation checks passed. Next I’ll bring in the Windows timeout fix from main.

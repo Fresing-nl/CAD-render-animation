@@ -74,3 +74,11 @@ Nine app and geometry cases and 45 independent cases passed, including undo. The
 ## Main before the full run
 
 Main `1a0f69da1` includes 1040e. The Windows timeout fix and other tasks' current rows came in cleanly. The final settlement rebuilt the tour, PC and function lists with no differences. All five focused checks passed again on this version, one each for the stopping wake, Cycles wet band, dripping hook, jet film and baked crane lift.
+
+## Handoff
+
+`python3 tools/ci_precheck.py` passed. It planned 177 jobs. All 189 CI helper tests passed. The repository’s check of the seven accompanying task numbers found no issues. The full-run timing check found no missing time on a file this branch adds. The three new tour sets still have their `next` stamps for landing. Each task has its own release note and one Done row marked `train`. The two copies of the generated water truck STEP retain their CAD writer’s trailing spaces.
+
+The final push requests one full run. I cannot see the GitHub Actions run list from this environment. It allows Git over HTTPS for selected repositories and blocks the GitHub API. The precheck could not read releases either. I did not queue the branch or merge it into main.
+
+Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. I cannot verify the picker label or effort setting here. High was an appropriate choice for checking the overlapping sea effects, timing and crane path.
