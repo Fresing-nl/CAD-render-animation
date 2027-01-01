@@ -1,0 +1,254 @@
+"""Wear belongs to a place on the machine, including after it comes back out of the sea."""
+
+SECS = 16      # until a run has recorded it (task 1022)
+
+import numpy as np
+import pytest
+
+from fresing_render.core import condition as CO
+from fresing_render.core import wear_areas as WA
+
+
+def test_signed_sliders_and_materials():
+    a = WA.area("LEVEL")
+    a["delta"] = [0, .6, 0, -.8, -.1, 0]
+    c = WA.adjust(CO.ready("SLIGHT"), a)
+    assert c.v == pytest.approx((.42, .92, .32, 0, .40, .55))
+    assert CO.amounts("ALU", c)["rust"] == 0
+    assert WA.adjust(CO.NEW, a).v[1] == .6
+
+
+def test_tilted_waterline_follows_the_part():
+    # A post lying on its side at the lowest frame. World z is local x + 0.1.
+    m = np.eye(4)
+    m[:3, :3] = ((0, 0, -1), (0, 1, 0), (1, 0, 0))
+    m[2, 3] = .1
+    line = WA.plane(m, .35)
+    assert np.allclose(line, (1, 0, 0, .25))
+
+
+bpy = pytest.importorskip("bpy")
+
+
+@pytest.fixture(scope="module")
+def app():
+    import fresing_render
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    fresing_render.register()
+    yield
+    fresing_render.unregister()
+
+
+def test_machine(app):
+    from test_condition import crane
+    from fresing_render.blender import wear_areas as areas, condition
+    sc, root = crane()
+    obs = condition.parts_of(sc, root)
+    areas.add(sc, root, "PARTS", [obs[0]])
+    assert WA.ACTIVE in obs[0] and all(WA.ACTIVE not in ob for ob in obs[1:])
+    for kind in ("BOX", "BALL", "LEVEL"):
+        areas.add(sc, root, kind)
+    stack, i = areas.read(root)
+    WA.preset(stack[i], "UNDER")
+    areas.save(sc, root, stack, i)
+    ng = bpy.data.node_groups[condition.NUMBERS]
+    assert ng.interface.items_tree.get("growth")
+    assert all(WA.ACTIVE in ob for ob in obs)
+    def has_scene_curves():
+        return any(n.type == "ATTRIBUTE" and n.attribute_name == CO.VARY for n in ng.nodes)
+
+    assert not has_scene_curves()
+    condition.set_scene(sc, "SLIGHT")
+    assert has_scene_curves()
+    condition.set_scene(sc, "WORN")
+    condition.set_scene(sc, None)
+    assert not has_scene_curves()
+    for _ in stack:
+        areas.remove(sc, root)
+    assert WA.LAYOUT not in ng and WA.AREAS not in root
+    assert not any(condition.is_worn(ob) or WA.MARKS in ob or WA.ACTIVE in ob for ob in obs)
+
+
+def test_rotation_dips_one_end_and_scan_restores_subframe(app):
+    from fresing_render.blender import wear_areas as areas, surroundings
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    bpy.ops.mesh.primitive_cube_add(size=2)
+    ob = bpy.context.object
+    ob.scale = (1, .05, .05)
+    sea = bpy.data.objects.new("Sea", None)
+    sc.collection.objects.link(sea)
+    sea[surroundings.TAG] = "sea"
+    sc.frame_start, sc.frame_end = 1, 3
+    for i, tilt in enumerate([0., np.pi / 2, 0.], 1):
+        ob.location.z = .3 if i == 2 else .2
+        ob.rotation_euler.y = tilt
+        ob.keyframe_insert("location", frame=i)
+        ob.keyframe_insert("rotation_euler", frame=i)
+    sc.frame_set(1, subframe=.25)
+    marks = areas.scan(sc, [ob])[ob]
+    assert sc.frame_current == 1 and sc.frame_subframe == pytest.approx(.25)
+    assert max(line[3] - line[0] for line in marks) == pytest.approx(.7)
+    assert max(line[3] + line[0] for line in marks) < 0
+
+
+def test_controls_and_model_update(app, tmp_path):
+    from test_condition import crane
+    from test_wear_0921a import CRANE_B, pick
+    from fresing_render.blender import build, copy, condition, wear_areas as areas
+    sc, root = crane()
+    part = next(ob for ob in build.iter_parts(sc) if ob.get(build.PROP_NAME) == "BOOM")
+    pick(part)
+    op = bpy.ops.fresing.wear_area
+    assert op(action="PARTS") == {"FINISHED"}
+    assert op(action="LEVEL") == {"FINISHED"}
+    s = sc.fresing
+    s.wear_area_soft = 4.
+    s.wear_area_rust = -37.
+    a = areas.active(root)
+    assert a["soft"] == pytest.approx(.04) and a["delta"][1] == pytest.approx(-.37)
+    assert op(action="UP") == {"FINISHED"}
+    stack, i = areas.read(root)
+    assert stack[0] == a and i == 0
+    assert bpy.ops.fresing.import_step(filepath=CRANE_B, quality="draft", update_root=root.name) == {"FINISHED"}
+    root = build.model_roots(sc)[0]
+    part = next(ob for ob in build.iter_parts(sc) if ob.get(build.PROP_NAME) == "BOOM")
+    assert areas.read(root)[0] == stack and stack[1]["id"] in part[WA.MARKS]
+    assert all(WA.ACTIVE in ob for ob in condition.parts_of(sc, root))
+    copy.paste(sc, [root])
+    bpy.context.view_layer.update()
+    other = next(r for r in build.model_roots(sc) if r != root)
+    assert areas.read(other)[0] == stack
+    areas.remove(sc, other)
+    assert len(areas.read(other)[0]) == 1 and areas.read(root)[0] == stack
+    path = str(tmp_path / "area.blend")
+    name = root.name
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    sc, root = bpy.context.scene, bpy.data.objects[name]
+    assert areas.read(root)[0] == stack
+    assert WA.LAYOUT in bpy.data.node_groups[condition.NUMBERS]
+    bpy.context.preferences.edit.use_global_undo = True
+    bpy.ops.ed.undo_push(message="With areas")
+    areas.remove(sc, root)
+    bpy.ops.ed.undo_push(message="Remove one area")
+    assert len(areas.read(root)[0]) == 1
+    bpy.ops.ed.undo()
+    assert areas.read(bpy.data.objects[name])[0] == stack
+
+
+def test_masks_on_one_flat_face_and_in_a_render_copy(app, tmp_path):
+    """Read the actual shader as light so the assertions do not depend on paint, shadows or random chips."""
+    from mathutils import Vector
+    from test_wear_0921a import shot
+    from fresing_render.blender import build, condition, materials, wear_areas as areas
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    bpy.ops.object.empty_add()
+    root = bpy.context.object
+    root[build.PROP_ROOT], root[build.PROP_KIND] = True, "assembly"
+    bpy.ops.mesh.primitive_cube_add(size=2)
+    ob = bpy.context.object
+    ob[build.PROP_KIND], ob.parent = "part", root
+    mat = materials.ensure_material("Sample", "paint_satin", "RAL 5015")
+    ob.data.materials.append(mat)
+    condition.set_choice(sc, root, "SLIGHT")
+    nt = mat.node_tree
+    b = materials._Nodes(nt)
+    rgb = b.node("ShaderNodeCombineXYZ")
+    amounts = condition.numbers(b)
+    for i, key in enumerate(("rust", "fade", "dust")):
+        b.put(rgb.inputs[i], amounts[key])
+    output = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    b.put(output.inputs[0], rgb.outputs[0])
+    bpy.ops.object.camera_add(location=(0, -4, 0), rotation=Vector((0, 1, 0)).to_track_quat("-Z", "Y").to_euler())
+    sc.camera = bpy.context.object
+    sc.camera.data.type, sc.camera.data.ortho_scale = "ORTHO", 2.
+    sc.view_settings.view_transform = "Raw"
+    sc.render.dither_intensity = 0.
+    bpy.context.view_layer.update()
+
+    def pixels(name):
+        return shot(tmp_path, name).reshape(120, 160, 3)
+
+    base = pixels("plain")
+    stack = [WA.area(k) for k in ("LEVEL", "BOX", "BALL")]
+    for a in stack:
+        a.update(centre=[0, -1, 0], soft=0., ragged=0., delta=[0.] * 6)
+    stack[0]["delta"][1] = .65
+    stack[1]["delta"][2] = .65
+    stack[1]["size"] = [.8, .5, .8]
+    stack[2]["delta"][1] = -.6
+    stack[2]["radius"] = .2
+    areas.save(sc, root, stack, 2)
+    pic = pixels("areas")
+    assert pic[15, 80, 0] > base[15, 80, 0] + .1     # below
+    assert np.allclose(pic[105, 80], base[105, 80], atol=.005)
+    assert pic[55, 80, 0] < .01 and pic[55, 80, 1] > base[55, 80, 1] + .1  # ball wins inside box
+    assert pic[55, 105, 0] > base[55, 105, 0] + .1
+    assert np.allclose(pic[:, :, 2], base[:, :, 2], atol=.005)
+    path = str(tmp_path / "queued.blend")
+    from fresing_render.blender import queue
+    queue.save_copy(sc, path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    sc = bpy.context.scene
+    root = build.model_roots(sc)[0]
+    assert np.array_equal(pic, pixels("opened"))
+    areas.save(sc, root, stack[::-1], 0)
+    assert pixels("reordered")[55, 80, 0] > .3
+    condition.show(sc, False)
+    assert not pixels("hidden")[60, 80].any()
+    condition.show(sc, True)
+    for a in stack:
+        a["delta"] = [0.] * 6
+    areas.save(sc, root, stack, 0)
+    assert np.array_equal(base, pixels("zero"))
+
+    # An already rusty surface must keep its original bump outside the patch too.
+    mat = next(o for o in condition.parts_of(sc, root)).data.materials[0]
+    nt = mat.node_tree
+    b = materials._Nodes(nt)
+    output = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    normal = nt.nodes[condition.NODE].outputs["Normal"]
+    b.put(output.inputs[0], b.vmath("ADD", normal, (.5, .5, .5)))
+    condition.set_choice(sc, root, "WORN")
+    old = pixels("old")
+    stack[0]["delta"][1] = -1.
+    areas.save(sc, root, stack, 0)
+    rubbed = pixels("rubbed")
+    assert np.array_equal(old[65:], rubbed[65:])
+    assert np.any(old[:55] != rubbed[:55])
+
+
+def test_panel_and_placement_outlines(app):
+    from types import SimpleNamespace
+    from test_condition import crane
+    from test_wear_0921a import pick
+    from fresing_render.blender import condition, ui, ui_wear_areas as panel, wear_areas as areas
+    sc, root = crane()
+    pick(condition.parts_of(sc, root)[0])
+    props, buttons = [], []
+
+    class Layout:
+        def prop(self, owner, key, **kw):
+            props.append((key, getattr(owner, key)))
+
+        def operator(self, button, **kw):
+            buttons.append(button)
+            return SimpleNamespace()
+
+        def __getattr__(self, _name):
+            return lambda *args, **kw: self
+
+    ui.fold_set("fr_wear_areas", True)
+    try:
+        for kind, count in (("LEVEL", 8), ("BOX", 24), ("BALL", 288)):
+            a = WA.area(kind)
+            assert len(panel._outline(a, (-1, -1, 0), (1, 1, 1))) == count
+            areas.save(sc, root, [a], 0)
+            props.clear()
+            panel.draw(Layout(), bpy.context)
+            assert {k for k, _ in props} >= {"wear_area_" + k for k in CO.SLIDERS}
+            assert "fresing.wear_place" in buttons
+    finally:
+        ui.fold_set("fr_wear_areas", False)

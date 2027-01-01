@@ -95,3 +95,9 @@ fn(id="looks.texture_folder", order=3050, short="Texture folder", title="Materia
    "give once", family="looks", panel="FRESING_PT_looks", button="fresing.library_add_texture", guide="texture-folder",
    tour=("poly_haven",), pccheck=("assets.poly_haven",), since="0.2.433",
    workspaces=_WORK + ("lifting",))          # task 0509 (owner 0550 P2 (a))
+
+
+fn(id="looks.wear_areas", order=576, task_ws=("sales", "quick"), short="Local wear",
+   title="Wear in one area, including rust where the water came", family="looks",
+   panel="FRESING_PT_wear", fold="fr_wear_areas", button="fresing.wear_area", guide="wear-areas",
+   tour=("wear_areas",), pccheck=("looks.wear_areas",), since="next")

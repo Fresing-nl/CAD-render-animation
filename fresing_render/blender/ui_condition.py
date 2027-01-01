@@ -413,6 +413,8 @@ class FRESING_PT_wear(_Panel, bpy.types.Panel):
             row.operator("fresing.wear_group_drop", text="", icon="X")
         gap(layout)
         hint(layout, context, "Chipped edges show in rendered pictures, not in the Material preview")
+        from . import ui_wear_areas
+        ui_wear_areas.draw(layout, context)
 
 
 CLASSES = (FRESING_OT_wear_back, FRESING_OT_wear_all_alike, FRESING_OT_wear_group_pick, FRESING_OT_wear_group_make,

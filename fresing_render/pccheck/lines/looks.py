@@ -1159,3 +1159,30 @@ def looks_round_edges(ctx):
         ctx.picture(os.path.join(ctx.work, f"round_edges_{name}.png"), f"round_edges_{name}", title, model_check=False,
                     width=960)
     return f"{100 * share:.1f} % of the picture changed, {ratio:.2f} x the time"
+
+
+@line("looks.wear_areas", "Wear in one area of a machine", "next", (F,), order=2634,
+      what="Put the splash zone halfway up the sample crane, change its soft edge, then set the sliders to zero and remove it")
+def looks_wear_areas(ctx):
+    import bpy
+    from ...blender import build, condition, wear_areas
+    from ...core import condition as CO
+    from ...core import wear_areas as WA
+    scene = ctx.fresh(CRANE_A)
+    root = build.model_roots(scene)[0]
+    bpy.context.view_layer.objects.active = _ob(scene, "BOOM")
+    s = scene.fresing
+    for action in ("LEVEL", "SPLASH"):
+        _check(bpy.ops.fresing.wear_area(action=action) == {"FINISHED"}, "the splash zone could not be put on")
+    s.wear_area_soft = 7.
+    a = wear_areas.active(root)
+    _check(a["profile"] == "SPLASH" and abs(a["soft"] - .07) < 1.e-5, "the edge is not 7 cm wide")
+    obs = condition.parts_of(scene, root)
+    ng = bpy.data.node_groups[condition.NUMBERS]
+    _check(any(WA.ACTIVE in ob for ob in obs) and WA.LAYOUT in ng, "no part has the area")
+    for k in CO.SLIDERS:
+        setattr(s, "wear_area_" + k, 0.)
+    _check(WA.LAYOUT not in ng and all(WA.ACTIVE not in ob for ob in obs), "the zero sliders left wear on the crane")
+    bpy.ops.fresing.wear_area(action="REMOVE")
+    _check(WA.AREAS not in root, "the area was not removed")
+    return "Splash zone on the crane, soft edge 7 cm, no wear left at zero"

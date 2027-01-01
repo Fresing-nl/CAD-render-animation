@@ -33,6 +33,7 @@ import numpy as np
 
 from ..core import condition as CO
 from ..core import ral
+from ..core import wear_areas as WA
 
 GROUP = "FR condition"
 NUMBERS = "FR wear numbers"
@@ -77,12 +78,27 @@ def _own(b, name: str, kind: str = "INSTANCER"):
     return a.outputs["Vector"]
 
 
+def _scene_curves(layout):
+    # No part can follow a scene choice if there is none in the file. Changing that choice
+    # calls tidy(), which restores the curves before the first scene slider is used.
+    return not layout or any(CO.CHOICE in sc for sc in bpy.data.scenes)
+
+
 def _build_numbers(ng) -> None:
     """The ten amounts of the thing that is drawn: its own, times the scene's where it follows the scene; 0 with "Show wear and
     dirt" off."""
     from .materials import _Nodes
-    for k in (*CO.KEYS, "shown"):
-        ng.interface.new_socket(k, in_out="OUTPUT", socket_type="NodeSocketFloat")
+    layout = json.loads(ng.get(WA.LAYOUT, "[]"))
+    if not ng.interface.items_tree:
+        for k in (*CO.KEYS, "shown"):
+            ng.interface.new_socket(k, in_out="OUTPUT", socket_type="NodeSocketFloat")
+    for name in ("growth", "salt", "base rust"):
+        needed = any(("salt" if name == "base rust" else name) in keys for sig in layout for keys in WA.groups(sig))
+        socket = ng.interface.items_tree.get(name)
+        if needed and not socket:
+            ng.interface.new_socket(name, in_out="OUTPUT", socket_type="NodeSocketFloat")
+        elif socket and not needed:
+            ng.interface.remove(socket)
     b = _Nodes(ng)
     m = b.math
     go = b.node("NodeGroupOutput", 900, 0)
@@ -92,25 +108,40 @@ def _build_numbers(ng) -> None:
         b.put(n.inputs[0], sock)
         return n.outputs[0], n.outputs[1], n.outputs[2]
 
-    at = b.node("ShaderNodeAttribute", -2600, 0)
-    at.attribute_type, at.attribute_name = "INSTANCER", CO.VARY
-    follows = at.outputs["Alpha"]                       # (there at all: 1)
-    off = three(at.outputs["Vector"])
     slide, differ, hidden = three(_own(b, CO.S_MORE, "VIEW_LAYER"))
     shown = m("SUBTRACT", 1.0, hidden)
-    by = [m("ADD", 1.0, m("MULTIPLY", differ, x)) for x in off]
+    scene_curves = _scene_curves(layout)
+    if scene_curves:
+        at = b.node("ShaderNodeAttribute", -2600, 0)
+        at.attribute_type, at.attribute_name = "INSTANCER", CO.VARY
+        follows = at.outputs["Alpha"]                       # (there at all: 1)
+        off = three(at.outputs["Vector"])
+        by = [m("ADD", 1.0, m("MULTIPLY", differ, x)) for x in off]
     rows = [(k, part, scene) for keys, own, layer in (
         (("fade", "dirt", "dust"), CO.USED, CO.S_USED), (("edge", "scrape", "polish"), CO.EDGE, CO.S_EDGE),
         (("rust", "streak", "grease"), CO.RUST, CO.S_RUST))
         for k, part, scene in zip(keys, three(_own(b, own)), three(_own(b, layer, "VIEW_LAYER")))]
     rows.append(("slide", b.vmath("LENGTH", _own(b, CO.ALONG)), slide))
+    values = {}
     for k, part, scene in rows:
+        if not scene_curves:
+            values[k] = part
+            continue
         at = m("MULTIPLY", scene, by[CO.DIFFERS[k]])                    # ``CO.much``, in nodes
         first = b.map(at, 0.0, 1.0, 0.0, 1.0)
         more = m("MULTIPLY", b.map(at, 1.0, 2.0, 0.0, 1.0),
                  m("SUBTRACT", m("MAXIMUM", part, m("MINIMUM", CO.TOP, m("MULTIPLY", part, CO.TIMES))), part))
         times = m("ADD", m("SUBTRACT", 1.0, follows), m("MULTIPLY", follows, first))
-        ng.links.new(m("MULTIPLY", m("ADD", m("MULTIPLY", part, times), m("MULTIPLY", follows, more)), shown), go.inputs[k])
+        values[k] = m("ADD", m("MULTIPLY", part, times), m("MULTIPLY", follows, more))
+    if layout:
+        from . import wear_areas
+        if ng.interface.items_tree.get("base rust"):
+            values["base rust"] = values["rust"]
+        values = wear_areas.shade(b, layout, values, shown)
+    else:
+        values = {k: m("MULTIPLY", v, shown) for k, v in values.items()}
+    for k, v in values.items():
+        ng.links.new(v, go.inputs[k])
     ng.links.new(shown, go.inputs["shown"])
 
 
@@ -138,14 +169,15 @@ def workshop_numbers(b, used, full) -> dict:
 def _build(ng) -> None:
     from . import rust as rs
     from .materials import _bump, _Nodes
-    for name, kind, d in (("Colour", "NodeSocketColor", (0.8, 0.8, 0.8, 1.0)), ("Metallic", "NodeSocketFloat", 0.0),
-                          ("Roughness", "NodeSocketFloat", 0.4), ("Normal", "NodeSocketVector", (0.0, 0.0, 1.0)),
-                          ("Coat", "NodeSocketFloat", 0.0), ("Rusts", "NodeSocketFloat", 1.0), ("Paint", "NodeSocketFloat", 1.0),
-                          ("Clear", "NodeSocketFloat", 0.0)):
-        ng.interface.new_socket(name, in_out="INPUT", socket_type=kind).default_value = d
-    for name, kind in (("Colour", "NodeSocketColor"), ("Metallic", "NodeSocketFloat"), ("Roughness", "NodeSocketFloat"),
-                       ("Normal", "NodeSocketVector"), ("Coat", "NodeSocketFloat")):
-        ng.interface.new_socket(name, in_out="OUTPUT", socket_type=kind)
+    if not ng.interface.items_tree:
+        for name, kind, d in (("Colour", "NodeSocketColor", (0.8, 0.8, 0.8, 1.0)), ("Metallic", "NodeSocketFloat", 0.0),
+                              ("Roughness", "NodeSocketFloat", 0.4), ("Normal", "NodeSocketVector", (0.0, 0.0, 1.0)),
+                              ("Coat", "NodeSocketFloat", 0.0), ("Rusts", "NodeSocketFloat", 1.0), ("Paint", "NodeSocketFloat", 1.0),
+                              ("Clear", "NodeSocketFloat", 0.0)):
+            ng.interface.new_socket(name, in_out="INPUT", socket_type=kind).default_value = d
+        for name, kind in (("Colour", "NodeSocketColor"), ("Metallic", "NodeSocketFloat"), ("Roughness", "NodeSocketFloat"),
+                           ("Normal", "NodeSocketVector"), ("Coat", "NodeSocketFloat")):
+            ng.interface.new_socket(name, in_out="OUTPUT", socket_type=kind)
     b = _Nodes(ng)
     i = b.node("NodeGroupInput", -2600, 0).outputs
     go = b.node("NodeGroupOutput", 1800, 0)
@@ -211,7 +243,11 @@ def _build(ng) -> None:
     rough = b.mix("FLOAT", f, rough, 0.78)
 
     # 2 bare steel: slide marks along a boom section (thin ones, a few broad ones), scratches every way, chipped edges
-    way = b.vmath("NORMALIZE", along)
+    layout = json.loads(bpy.data.node_groups[NUMBERS].get(WA.LAYOUT, "[]"))
+    direction = along
+    if any("0" in sig.split("_")[2] for sig in layout):
+        direction = b.vmath("ADD", along, _own(b, WA.DIRECTION))
+    way = b.vmath("NORMALIZE", direction)
     marks = m("MAXIMUM", soft(lines(way, 130.0, 0.8, 3.0), 0.56, 0.66), soft(lines(way, 16.0, 0.35, 11.0), 0.565, 0.62))
     marks = times(marks, slide, b.map(big, 0.35, 0.65, 0.55, 1.0))
     scratches = m("MAXIMUM", soft(lines((0.62, 0.71, 0.33), 160.0, 6.0, 5.0), 0.66, 0.72),
@@ -233,6 +269,10 @@ def _build(ng) -> None:
     # upright faces. The drawn rope: stretches of its length, and by its end fitting
     low = m("MAXIMUM", b.map(ground, 0.2, 1.5, 0.16, 0.0), b.map(times(m("SUBTRACT", height, lowest), size), 0.0, 0.30, 0.17, 0.0))
     t = m("ADD", m("ADD", m("ADD", m("MULTIPLY", big, 0.55), m("MULTIPLY", mid, 0.45)), low), m("MULTIPLY", knocked, 0.10))
+    if "salt" in worn:
+        # Wet edges lose their coat first. Keep islands of paint between pits on the flat.
+        edge_loss = m("ADD", times(rim, .21), times(fine, .13))
+        t = m("ADD", t, times(worn["salt"], m("ADD", edge_loss, .052)))
     d = m("SUBTRACT", t, m("SUBTRACT", 0.80, m("MULTIPLY", patch, 0.32)))
     on = times(soft(patch, 0.0, 0.02), less(roped))
     rust = times(soft(d, 0.0, 0.035), on)
@@ -252,6 +292,9 @@ def _build(ng) -> None:
     rs.named(rust, "FR rust")
     fresh = b.mix("RGBA", soft(m("ADD", m("MULTIPLY", fine, 0.7), m("MULTIPLY", mid, 0.3)), 0.40, 0.62),
                   rs.color(b, 420.0, x=-300, y=-900), rs._lin((0.60, 0.33, 0.15)))         # orange where it is fresh
+    if "salt" in worn:
+        oxide = b.mix("RGBA", soft(d, .0, .065), _lin((.79, .41, .12)), fresh)
+        fresh = b.mix("RGBA", worn["salt"], fresh, oxide)
     lay(rust, fresh, 0.0, 0.88)
 
     # 4 grease: a dark film, thick in places, wet
@@ -270,14 +313,33 @@ def _build(ng) -> None:
     lay(thrown, b.mix("RGBA", soft(mid, 0.35, 0.65), _lin(MUD), _lin(DUST)), 0.0, 0.92)
     lay(times(soft(face, 0.45, 0.95), dust, b.map(mid, 0.3, 0.7, 0.35, 0.9), 0.8), _lin(DUST), 0.0, 0.9)
 
+    if "growth" in worn:
+        weed = soft(m("ADD", mid, times(fine, .4)), .75, .81)
+        lay(times(worn["growth"], weed, 2.8), b.mix("RGBA", fine, _lin((.11, .14, .06)), _lin((.34, .39, .17))), 0., .87)
+
     # 6 edges that run on something: bright through mud and rust
     shine = times(rim, polish, soft(fine, 0.36, 0.50), rusts)
     lay(shine, _lin(BRIGHT), 1.0, 0.28)
 
     # (a bump works its height out three times: from the three noises only, not from the scratches and the bevel's rays)
+    # Keep the original relief outside the selected area. Bump samples Height three times.
+    # Use its ordinary flake pattern on aged steel and fine grain on newly exposed steel.
+    base = times(worn["base rust"], rusts) if "salt" in worn else patch
+    active = times(soft(base, 0.0, 0.02), less(roped)) if "salt" in worn else on
     grown = m("ADD", m("ADD", m("MULTIPLY", big, 0.55), m("MULTIPLY", mid, 0.45)), low)
-    grown = times(soft(m("SUBTRACT", grown, m("SUBTRACT", 0.80, m("MULTIPLY", patch, 0.32))), 0.0, 0.035), on)
-    flake = _bump(b, times(grown, m("ADD", 0.5, fine)), 0.6, 0.0005, i["Normal"], 1400, -300)
+    grown = times(soft(m("SUBTRACT", grown, m("SUBTRACT", 0.80, m("MULTIPLY", base, 0.32))), 0.0, 0.035), active)
+    flakes = times(grown, m("ADD", 0.5, fine))
+    if "salt" in worn:
+        aged = m("GREATER_THAN", base, 0.)
+        flakes = b.mix("FLOAT", aged, fine, flakes)
+        left = m("MINIMUM", 1., m("DIVIDE", patch, base))
+        relief = b.node("ShaderNodeBump", 1400, -300, Distance=.0005)
+        b.put(relief.inputs["Strength"], times(b.mix("FLOAT", aged, rust, left), .6))
+        b.put(relief.inputs["Height"], flakes)
+        b.put(relief.inputs["Normal"], i["Normal"])
+        flake = relief.outputs["Normal"]
+    else:
+        flake = _bump(b, flakes, 0.6, 0.0005, i["Normal"], 1400, -300)
     # (a part without the numbers keeps its look's own normal: a bump of nothing still costs a little rounding)
     pick = b.node("ShaderNodeMix", 1600, -500)
     pick.data_type = "VECTOR"
@@ -625,13 +687,19 @@ def _seats(scene, root, obs, drawn) -> list:
             for ob, (way, z, lo, _hi) in zip(obs, seats)]
 
 
-def _amounts(scene, obs, drawn, chosen, thing: str, seats: dict | None = None) -> int:
+def _amounts(scene, obs, drawn, chosen, thing: str, seats: dict | None = None, root=None) -> int:
     """The amounts on these parts (and where they sit, ``seats`` {name: numbers}), their materials ready for it. Returns how
     many changed."""
+    from . import wear_areas
+    layers = wear_areas.slots(root)
+    memo = {}
     much, ways, mats, n = _Much(), {}, set(), 0
     for ob in obs:
         got = chosen(ob)
-        if got[1] != "scene" and got[0].new or got[1] == "scene" and got[0] == CO.NEW:
+        local = False
+        if layers or WA.ACTIVE in ob:
+            local = wear_areas.write_part(ob, root, layers, memo, _role(ob, drawn), got[0], ways)
+        if not local and (got[0] == CO.NEW if got[1] == "scene" else got[0].new):
             n += _clean(ob)
             continue
         v = much.of(ob, _role(ob, drawn), got, thing)
@@ -652,9 +720,9 @@ def write(scene, root, obs, drawn, chosen=None) -> int:
     chosen = chosen or Chosen(scene)
     ways = {ob.name: chosen.of(ob if ob.name not in drawn else root) for ob in obs}
     seats = None
-    if any(not (c[0].new if c[1] != "scene" else c[0] == CO.NEW) for c in ways.values()):
+    if WA.AREAS in root or any(not (c[0].new if c[1] != "scene" else c[0] == CO.NEW) for c in ways.values()):
         seats = {ob.name: v for ob, v in _seats(scene, root, obs, drawn)}
-    return _amounts(scene, obs, drawn, lambda ob: ways[ob.name], root.name, seats)
+    return _amounts(scene, obs, drawn, lambda ob: ways[ob.name], root.name, seats, root)
 
 
 def _again(scene, obs, chosen) -> int:
@@ -663,12 +731,16 @@ def _again(scene, obs, chosen) -> int:
     by: dict = {}
     for ob in obs:
         root = build.model_root_of(ob)
-        by.setdefault(root.name if root is not None else "", []).append(ob)
-    return sum(_amounts(scene, some, {}, chosen.of, name) for name, some in by.items())
+        by.setdefault(root, []).append(ob)
+    return sum(_amounts(scene, some, {}, chosen.of, r.name if r else "", root=r) for r, some in by.items())
 
 
-def tidy() -> None:
+def tidy(areas_changed=False) -> None:
     """The node out of every material that no worn part uses any more (it costs time to draw)."""
+    numbers_group = bpy.data.node_groups.get(NUMBERS)
+    if areas_changed or numbers_group is not None and WA.LAYOUT in numbers_group:
+        from . import wear_areas
+        wear_areas.sync_nodes()            # also when the last machine with an area has just been deleted
     wired = {m for m in bpy.data.materials if m.get(WIRED)}
     if not wired:
         return
@@ -711,7 +783,7 @@ def _follow_part(scene, holder) -> int:
         return 0
     if mine and all(CO.AT in ob for ob in mine):
         chosen = Chosen(scene)
-        return _amounts(scene, mine, drawn, lambda ob: chosen.of(root if ob.name in drawn else ob), root.name)
+        return _amounts(scene, mine, drawn, lambda ob: chosen.of(root if ob.name in drawn else ob), root.name, root=root)
     return write(scene, root, obs, drawn)
 
 
@@ -806,7 +878,12 @@ def set_scene(scene, what) -> int:
     def carried(c):                              # do the parts that follow carry numbers?
         return c is not None and c != CO.NEW
     if was is not None and now is not None and carried(was) == carried(now):
-        return 0
+        numbers_group = bpy.data.node_groups.get(NUMBERS)
+        if numbers_group is None or WA.LAYOUT not in numbers_group:
+            return 0
+        # Only machines with areas need new relative targets. Other parts still read the scene directly.
+        from . import build
+        return sum(follow(scene, r) for r in build.model_roots(scene) if WA.AREAS in r)
     n = refresh(scene)
     tidy()
     return n
@@ -990,7 +1067,7 @@ def carry_over(old, new) -> None:
     """A model update: a part keeps the choice made for it and the group it is in."""
     if old == new:
         return
-    for k in (CO.CHOICE, CO.IN_SET, CO.START):
+    for k in (CO.CHOICE, CO.IN_SET, CO.START, WA.AREAS, WA.MARKS):
         if k in old:
             new[k] = old[k]
 

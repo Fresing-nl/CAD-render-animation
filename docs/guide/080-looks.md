@@ -549,6 +549,28 @@ pictures, not in the Material preview. The 3D web page gives every worn part one
 A close shot of a worn machine takes longer to render, up to about twice as long; when all is brand new it costs nothing extra. **8 Lifting plan >
 Equipment** has the same ready ones for the crane picked there (**Condition**) and for the lifting gear of a load.
 
+<a id="wear-areas"></a>
+### Wear in one area – rust where the water came
+
+To keep a mark on the part of a machine that went into the sea, build the animation first. You can be back on deck when you add the wear.
+
+1. Click a part of the machine. Open **3 Looks > How worn, how dirty > Wear in one area**.
+2. Click **Where the water came**. The app reads every frame, then takes you back to the frame you were on.
+3. Choose **Under water** for a dull surface with patches of growth and less dust. For extra rust just above the line, click **Where the water came** again and choose **Splash zone** on the second area.
+4. Switch to **Material preview** or render a picture. The mark stays on the machine when you move it. After changing the animation or the sea, click **Read water again** for each water area you want to update.
+
+<img src="img/wear_area_sea.jpg" alt="The blue sample frame halfway into the sea beside the deck">
+<img src="img/wear_area_deck.jpg" alt="The frame back on deck with more rust low down and a broken band just above the water line">
+
+Here the two areas show what repeated dips can look like. The mark is there throughout the film. The app samples wave height at each part’s centre and keeps the highest reach at its centre and corners. One long part can span several waves, so the line is an estimate.
+
+- **Below a height** puts a level on the machine. Click **Place in view**, drag the outline to the height you want and release. **Esc** cancels. You can also type **Height**, measured from the machine’s origin.
+- **In a box** and **In a ball** let you place the centre the same way. Type the full sizes of the box or the radius of the ball. Try **Rubbed by a cable** or **Walked on**.
+- **Chosen parts** takes the parts you picked on this machine. Pick an assembly to include its parts.
+- Each area has six sliders. A positive value adds wear to the ordinary choice. A negative value takes it away. At zero that slider leaves the surface alone. Steel can rust, glass cannot.
+- **Soft edge** sets the width of the change. **Ragged edge** breaks up the outline. Whole parts need no edge.
+- Click an area in the list to change it. Use the arrows to change the order. The last area that changes a slider wins where areas overlap. **Remove area** leaves the others in place.
+
 <a id="rule-sets"></a>
 ### Rule sets
 

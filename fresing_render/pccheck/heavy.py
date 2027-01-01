@@ -2627,3 +2627,28 @@ def heavy_slot(ctx):
     _memory(ctx)
     return (f"a picture takes {on:.0f} ms with a slot 10 m deep, {plain:.0f} ms with a furrow 1 m deep, {off:.0f} ms without the ground; "
             f"{n} pictures worked out in {made:.1f} s ({made1:.1f} s without the slot)")
+
+
+@line("heavy.wear_areas", "Big machine: where the water came", "next", (H,), requires=("heavy.import",), expected=60,
+      what="Step through the film of the big machine at sea and find the highest water line on each part",
+      shows="Seconds for one reading of the sea and how many parts were measured",
+      not_shown="Render speed or the effect of detailed waves")
+def heavy_wear_areas(ctx):
+    from ..blender import build, wear_areas
+    scene = ctx.scene_of("heavy.import")
+    s = scene.fresing
+    before = s.background, s.env_detail, scene.frame_end
+    try:
+        s.env_detail, s.background = "SIMPLE", "SEA"
+        frames = max(10, int(sizes()["seconds"] * scene.render.fps))
+        scene.frame_end = scene.frame_start + frames - 1
+        obs = list(build.iter_parts(scene))
+        start = time.perf_counter()
+        marks = wear_areas.scan(scene, obs)
+        elapsed = time.perf_counter() - start
+        _check(len(marks) == len(obs) > 0, "some parts have no water line")
+        ctx.metric("Reading the sea", elapsed, "s")
+        ctx.metric("Parts measured", len(marks), "parts")
+        return f"{len(obs)} parts over {frames} frames in {elapsed:.2f} s"
+    finally:
+        s.background, s.env_detail, scene.frame_end = before

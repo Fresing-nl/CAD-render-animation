@@ -40,6 +40,14 @@ def build_lifting_make(b: Build):
     carrier = [o for o in condition.parts_of(sc, c.root) if o.matrix_world.translation.z < 2.6 and "OUTRIGGER" in o.name]
     _camera(b, "ISO", "Tour condition", lens=50.0, points=_carrier_points(carrier))
     _shot(b, "@condition")
+    from .. import wear_areas
+    from ...core import wear_areas as WA
+    wear_areas.add(sc, c.root, "LEVEL")
+    rows, i = wear_areas.read(c.root)
+    WA.preset(rows[i], "UNDER")
+    rows[i]["centre"][2] = wear_areas.bounds(c.root, carrier)[0][2] + .65
+    wear_areas.save(sc, c.root, rows, i)
+    _shot(b, "@wear_areas")
 
 
 def _carrier_points(obs):
@@ -110,3 +118,22 @@ stop("condition", MOTION, "lifting_make", "Looks: a machine old and rusty",
      "dirt: all is brand new until you tick it again. Under Scene the same sliders are for everything that has no choice of its own.",
      where="3 Looks > How worn, how dirty (the crane's: 8 Lifting plan > Equipment > Condition)", since="0.2.656", changed="0.2.755",
      check=_check_condition, models=ALL, order=865)
+
+
+def _check_area(scene):
+    from .. import condition, lifting, wear_areas
+    from ...core import wear_areas as WA
+    root = lifting.plan(scene).cranes[0].root
+    a = wear_areas.active(root)
+    if not a or a["kind"] != "LEVEL" or a["delta"][4] >= 0:
+        raise ValueError("the low area has not lost its dust")
+    if not any(WA.ACTIVE in ob for ob in condition.parts_of(scene, root)):
+        raise ValueError("the crane has no wear area")
+    return "Below a height on the crane, less dust under the line"
+
+
+stop("wear_areas", MOTION, "lifting_make", "Looks: wear below a height",
+     "Pick a wheel of the crane and open Wear in one area. The Under water setting takes dust off the lower parts. "
+     "Click Place in view and drag the line higher on the crane. In Material preview, look for the change on the legs. "
+     "Move Rust to the left to take rust off below the line.",
+     where="3 Looks > How worn, how dirty > Wear in one area", since="next", check=_check_area, models=ALL, order=866)

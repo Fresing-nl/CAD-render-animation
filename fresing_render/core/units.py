@@ -183,7 +183,7 @@ IMPERIAL_UNITS = {"size": "in", "distance": "ft_in", "mass": "lb", "force": "kip
 
 # the stored unit of a setting that is not SI today (``show(v, kind, stored="mm")``): name -> (dimension, factor)
 STORED = {
-    "mm": ("L", 0.001), "m": ("L", 1.0), "km": ("L", 1000.0),
+    "mm": ("L", 0.001), "cm": ("L", 0.01), "m": ("L", 1.0), "km": ("L", 1000.0),
     "kg": ("M", 1.0), "t": ("M", 1000.0),
     "kN": ("F", 1000.0), "N": ("F", 1.0),
     "m/s": ("V", 1.0), "mm/s": ("V", 0.001), "m/min": ("V", 1 / 60), "mm/min": ("V", 0.001 / 60),
