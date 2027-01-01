@@ -1,3 +1,5 @@
+**01 Jan 23:31 UTC** Five checks pass, including actual Blender undo and redo. Similar notes keep separate links. A tour restart leaves user cards alone. Opening medians were 7.36 s on main and 6.26 s here.
+
 **01 Jan 23:31 UTC** 1021c joined, only its workbench and pages. Replayed the village. All 20 edits matched and all ten views changed. All 180 local links resolve.
 
 **01 Jan 23:25 UTC** 1021b joined. Cards on the map open in Changes. Linked and offline edits, undo, take-back and reopen passed. Next is the workbench.

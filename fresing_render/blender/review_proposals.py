@@ -1254,8 +1254,9 @@ def example(scene, limit=1.5) -> str:
     """Three cards on the test crane, as a helper would propose them (the test tour, the PC check, the guide's
     pictures): the same tools, the same cards. An example that still waits is skipped first. Returns the run's id."""
     from . import helper
-    for card in [c for c in waiting() if S["runs"][c["run"]]["ask"].startswith(EXAMPLE)]:
-        skip(scene, card["id"])
+    for card in waiting():
+        if card["scene"] == scene.session_uid and S["runs"][card["run"]].get("example"):
+            skip(scene, card["id"])
     run = H.Run(f"{EXAMPLE}{limit:g} metres", helper="rules")
     ses = helper.session(scene, run)
     for tool, args in (("hide_parts", {"parts": ["COVER"]}), ("add_label", {"part": "TROLLEY", "text": "Trolley 5 t"})):
@@ -1264,6 +1265,7 @@ def example(scene, limit=1.5) -> str:
             raise No(out["refused"])
     Sink(scene).propose(run, [H.proposal(f"'Trolley': furthest {limit * 1000:g} mm", "Trolley", "slide_max", limit,
                                          "asked: " + run.ask)])
+    S["runs"][run.id]["example"] = True
     return run.id
 
 

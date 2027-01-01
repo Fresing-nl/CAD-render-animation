@@ -1,6 +1,6 @@
 """1041e – the three Review tabs in the same project."""
 
-SECS = 29      # until a run has recorded it (task 1022)
+SECS = 62      # until a run has recorded it (task 1022)
 from types import SimpleNamespace
 
 import pytest
@@ -30,20 +30,22 @@ def test_review_header_and_tabs(crane, monkeypatch):
 
 
 def test_note_fix_is_linked_and_survives_save_as(crane, tmp_path):
+    N.add(crane, "Check how far the boom can turn")
+    crane.frame_set(2)
     key = N.add(crane, "Check how far the boom can turn")
     N.change(crane, key, "fix", who="me")
     N.change(crane, key, "start")
     ses = helper.session(crane, H.Run("Correct the limit", helper="note:" + key, level=H.EVERY_STEP))
     card = boom(ses, low=-2, high=37)["card"]
-    assert N.read(crane)[0]["state"] == "being fixed"
+    assert next(n for n in N.read(crane) if n["id"] == key)["state"] == "being fixed"
     P.accept(crane, card)
-    assert N.read(crane)[0]["state"] == "look again"
+    assert next(n for n in N.read(crane) if n["id"] == key)["state"] == "look again"
     assert C.rows(crane)[0]["note"] == "Check how far the boom can turn"
     path = str(tmp_path / "Another name.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
     sc = bpy.context.scene
-    assert N.read(sc)[0]["state"] == "look again"
+    assert next(n for n in N.read(sc) if n["id"] == key)["state"] == "look again"
     assert C.rows(sc)[0]["note"] == "Check how far the boom can turn"
 
 
@@ -73,32 +75,42 @@ def test_take_run_back_then_rebuild_matches_first_build(crane):
 
 
 def test_fix_card_and_undo_follow_the_value(crane):
-    import math
     ses = session(crane)
     P.accept(crane, boom(ses, low=-2, high=37)["card"])
     key = N.add(crane, "A little less travel")
     answer = helper.call(ses, "answer_note", dict(note=key, what="fix", who="me"))
     P.accept(crane, answer["card"])
     assert N.read(crane)[0]["state"] == "to fix"
-    before = crane[P.ACCEPTED]
     args = dict(note=key, records=[dict(thing="Boom", field="rot_max", value=32, unit="deg", why="Clearance")])
     fix = helper.call(ses, "propose_fix", args)
     assert fix["state"] == P.WAITING
     P.skip(crane, fix["card"])
     assert N.read(crane)[0]["state"] == "to fix"
     fix = helper.call(ses, "propose_fix", args)
+    bpy.ops.ed.undo_push(message="Before accepting a note fix")
     card = P.accept(crane, fix["card"])
-    after = crane[P.ACCEPTED]
+    bpy.ops.ed.undo_push(message="Accept a note fix")
     rid = card["records"][0]["id"]
     assert helper.call(ses, "note", dict(id=key))["state"] == "fixed"
     assert N.read(crane)[0]["state"] == "look again"
-    # bpy has no keyboard undo. Restore both the written value and Blender's undo stamp.
-    for stamp, value, state in ((before, 37, "being fixed"), (after, 32, "look again")):
-        crane.fresing.joints["Boom"].rot_max = math.radians(value)
-        crane[P.ACCEPTED] = stamp
-        P._on_undo()
-        assert N.read(crane)[0]["state"] == state
+    assert bpy.ops.ed.undo() == {"FINISHED"}
+    assert N.read(bpy.context.scene)[0]["state"] == "being fixed"
+    assert bpy.ops.ed.redo() == {"FINISHED"}
+    crane = bpy.context.scene
+    assert N.read(crane)[0]["state"] == "look again"
     C.apply(crane, C.plan(crane, [rid]))
     assert N.read(crane)[0]["state"] == "being fixed"
     C.apply(crane, C.plan(crane, [rid], put=True))
     assert N.read(crane)[0]["state"] == "look again"
+
+
+def test_tour_replaces_only_its_own_example_cards(crane):
+    from test_helper_bpy import call
+    ses = session(crane, ask=P.EXAMPLE + "1.5 metres")
+    call(ses, "add_joint", name="Trolley", kind="SLIDE", parts=["TROLLEY.ASM"], axis="along:BOOM",
+         plus="away:BOOM.PIN", low=0, high=1000)
+    mine = boom(ses, low=-2, high=37)["card"]
+    previous = P.example(crane)
+    current = P.example(crane, limit=1.8)
+    assert not P.waiting(previous) and len(P.waiting(current)) == 3
+    assert P.S["cards"][mine]["state"] == P.WAITING

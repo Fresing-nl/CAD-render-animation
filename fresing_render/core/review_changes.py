@@ -6,7 +6,7 @@ from __future__ import annotations
 import datetime
 import json
 
-from . import review_store as store, review_things as things, review_try as tries
+from . import review_notes, review_store as store, review_things as things, review_try as tries
 from .words import plural
 
 
@@ -21,7 +21,9 @@ def notes(lines):
     found = {}
     for d in lines:
         if d["e"] == "note":
-            stamp = d.get("stamp")
+            # Two film notes can have the same words and links at different frames.
+            key = d.get("id")
+            stamp = key if isinstance(key, str) and review_notes.NOTE_ID.fullmatch(key) else d.get("stamp")
             identity = stamp or json.dumps([d.get(k) for k in ("by", "text", "words", "anchor", "time", "links")],
                                            sort_keys=True)
             found.setdefault(str(identity), d)
