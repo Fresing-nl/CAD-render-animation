@@ -12,6 +12,12 @@
 
 “Could we also try, a water sprayer on a farm?” · “all of them?”
 
+“The water need to spread accros the field not only at the end point. Also all over the ground under the main flow.”
+
+### 1 Jan · 15:21 UTC
+From the top down, the first film, the same moment with rain under the whole jet, then the wet rows after the sweep. Next I’ll check the spread over time for both arcs.
+![Water under the sprinkler and the track darkening as the water lands](coverage.jpg)
+
 ### 1 Jan · 15:05 UTC
 [The 17-second film](FARM.md) shows all three sprayers. I checked the nozzles, hose and six captioned views. Next is your look.
 ![Reel feeding the cart and the full throw](farm-reel.jpg)
