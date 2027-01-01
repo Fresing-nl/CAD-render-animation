@@ -322,3 +322,14 @@ def test_fork_has_a_rock_between_the_two_jets():
     assert rock["at"][2] < r.levels[-1]
     assert rock["at"][2]+rock["height"] > r.levels[np.searchsorted(r.s, 40)]
     assert not any(p["id"] == rock["id"] for p in cascade("fork", edits={rock["id"]: {"deleted": True}}).pieces)
+
+
+def test_mapped_island_has_a_shallow_sloping_rim():
+    ring = [(20, -1), (30, -1), (30, 1), (20, 1)]
+    r = channel(islands=[ring], widths=10, detail="near")
+    i = np.searchsorted(r.s, 24)
+    section = grid(r)[i, 3:-3, 2] - r.levels[i]
+    # The mapped shoreline is at 1 m, eight near samples from mid-channel.
+    assert section[47] > 0 > section[49]
+    assert abs(section[48]) < .001
+    assert np.abs(np.diff(section[46:51])).max() < .15

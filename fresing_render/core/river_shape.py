@@ -241,8 +241,12 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
     bars *= 1 + .26*relief_at(x*.16, y*.16, seed=seed+3, octaves=2)
     bed = base[:, None] - depth*(shape-1.44*bars) + np.minimum(.14, .25*depth)*relief
     for ring in islands:
-        mask = water._inside(x, y, ring)
-        bed[mask] = np.broadcast_to(base[:, None]+.35, bed.shape)[mask]
+        # A signed ramp crosses the water at the mapped edge. A binary
+        # inside mask left steps as high as the full channel depth.
+        shore = water._signed(x, y, ring)
+        slope = np.clip(.63+.14*relief, .44, .85)
+        bar = base[:, None] + np.minimum(.35, -slope*shore)
+        bed = np.maximum(bed, bar)
     z = np.broadcast_to(r.levels[:, None], bed.shape).copy()
     foam = np.zeros_like(z)
     tear = np.zeros_like(z)

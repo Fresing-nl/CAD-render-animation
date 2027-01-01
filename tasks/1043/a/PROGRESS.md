@@ -1,5 +1,7 @@
 # 1043a · Rivers and waterfalls
 
+**23:26 UTC** · The old island edge jumped 1.34 m at the map line in the test. The new slope meets the water there. All 30 river checks passed.
+
 **23:25 UTC** · [Measured the near edges](EDGES.md) and checked 250 frames. No frame lost the water or spray. Next are the square kilometre and picture times.
 ![Through the curtain](../../1043_page/a/curtain-behind.jpg)
 
