@@ -387,7 +387,7 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
         turf = np.zeros_like(floor, dtype="f")
         turf[:, :3] = [1., .49, .03]
         turf[:, -3:] = [.03, .49, 1.]
-        r.meshes["bed"]["fr_turf"] = turf.ravel()
+        r.meshes["bed"]["fr_river_turf"] = turf.ravel()
     if not dry:
         # Keep a submerged margin at high stage. Each station is shared by
         # both neighbouring rows, including the lip and the foot.
@@ -406,7 +406,7 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
         waterline = falls._surface(*pos.transpose(2, 0, 1), z, lateral, time*falls.RATE,
                                    lateral, foam, (tear, 1.), .14*wet, .12*foam, age=age, ripple=np.minimum(1., foam*1.6+min(.48, grade*10)), lanes=foam)
         if r.drops:
-            waterline["fr_ring"] = rings.reshape(-1, 3)
+            waterline["fr_river_ring"] = rings.reshape(-1, 3)
         waterline["fr_depth"] = np.maximum(z-bed, .2*wet).ravel().astype("f")
         r.meshes["water"] = waterline
 

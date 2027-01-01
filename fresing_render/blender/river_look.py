@@ -29,7 +29,7 @@ def material(kind):
     if kind == "peat":
         grass = n.mix(n.ramp(n.noise(pos, .54, 6), .28, .71),
                       (.012, .018, .003, 1.), (.15, .235, .053, 1.))
-        mask = n.mad(noise, .35, n.attr("fr_turf"))
+        mask = n.mad(noise, .35, n.attr("fr_river_turf"))
         colour = n.mix(n.ramp(mask, .28, 1.), colour, grass)
     wet = n.attr("fr_wet")
     n.put(shader.inputs["Base Color"], n.mix(wet, colour, (*a, 1.)))
@@ -85,13 +85,13 @@ def pieces(reach, create):
 
 def rings(ob):
     """Two overlapping wave trains from the pool. Advect them downstream."""
-    if "fr_ring" not in ob.data.attributes:
+    if "fr_river_ring" not in ob.data.attributes:
         return
     tree, n = player.look._tree("FR river pool rings")
     if n is not None:
         gi, go = n.node("NodeGroupInput"), n.node("NodeGroupOutput")
         t = n.node("GeometryNodeInputSceneTime").outputs["Seconds"]
-        radius, fade, downstream = n.xyz(n.at("fr_ring"))
+        radius, fade, downstream = n.xyz(n.at("fr_river_ring"))
         travel = n.mad(downstream, -.21, radius)
         a = n.m("SINE", n.mad(t, -6.4, n.m("MULTIPLY", 3.2, travel)))
         b = n.m("SINE", n.mad(t, -8.7, n.m("MULTIPLY", 4.7, radius)))

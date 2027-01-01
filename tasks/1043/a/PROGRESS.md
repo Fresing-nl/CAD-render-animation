@@ -1,5 +1,7 @@
 # 1043a · Rivers and waterfalls
 
+**23:33 UTC** · The rings and peat edge have their own names. Blender read both back. All 31 river checks and the edge table still agree. Next is the final compatibility result.
+
 **23:30 UTC** · The lowland bar slopes into the water again. The page now shows the cut bank and where the sand changes sides. I’ll finish the checks and report.
 ![Along the bend](../../1043_page/a/lowland-edge.jpg)
 

@@ -26022,6 +26022,20 @@
    ],
    "kind": "derived"
   },
+  "fr_river_ring": {
+   "files": [
+    "blender/river_look.py",
+    "core/river_shape.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_river_turf": {
+   "files": [
+    "blender/river_look.py",
+    "core/river_shape.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rnd": {
    "files": [
     "blender/maker_falls_look.py"
@@ -28932,6 +28946,7 @@
     "blender/maker_water.py",
     "blender/moving_water.py",
     "blender/moving_water_look.py",
+    "blender/river_look.py",
     "core/falls.py"
    ],
    "kind": "derived"

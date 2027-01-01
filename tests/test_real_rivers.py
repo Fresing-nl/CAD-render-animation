@@ -301,7 +301,7 @@ def test_splash_wets_nearby_trees_and_rings_fade():
     sites = [(x, 17), (x, -17), (x+50, 0)]
     assert river_detail.splash_zone([r], sites, (0., 8.)).tolist() == [True, False, False]
     assert river_detail.splash_zone([r], sites, (0., -8.)).tolist() == [False, True, False]
-    amplitude = r.meshes["water"]["fr_ring"][:, 1].reshape(len(r.s), -1)
+    amplitude = r.meshes["water"]["fr_river_ring"][:, 1].reshape(len(r.s), -1)
     assert not amplitude[:j].any() and amplitude[j].max() == 1
     assert (np.diff(amplitude[j:].max(axis=1)) < 0).all()
 
