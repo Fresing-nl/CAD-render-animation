@@ -3,6 +3,8 @@ core/extra_pieces.py). Invented maps, no Blender."""
 
 from __future__ import annotations
 
+SECS = 102      # until a run has recorded it (task 1022)
+
 import sys
 from pathlib import Path
 

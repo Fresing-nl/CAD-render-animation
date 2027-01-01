@@ -986,7 +986,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037k | **Seasons for the whole place, the far land with it** (owner 31 Dec) – pictures for his OK | second AI | – | waits: 1020h, 1035j on `main`; brief later (lead) (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
 | 1037l | **Fill, carry, empty, round 2** (0898b; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** (1 Jan) | tasks/1037-his-remarks-of-31-december.md |
 | 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** (1 Jan) | tasks/1037-his-remarks-of-31-december.md |
-| 1038a | **Causes on `main` that turn good work red: too many jobs, the processor, pictures in the Assets window, Blender stopped, Test reach** | second AI | GPT-6.3 Astra · High | **running (second AI)** (1 Jan) – `task/1038a-causes-on-main` | tasks/1038-the-red-runs-of-new-year.md |
 | 1023b | **… all kinds gone through with it** (findings only) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its fix rows read by the lead → 1023e, f: `tasks/1023/FOUND-all.md` | tasks/1023-a-built-thing-checks-itself.md |
 | 1024a | **Looked at again beside the real one: Cutter dredger** (owner 30 Dec; findings only, for 0890e3) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its conclusions read by the lead; goes to 0890e3: `tasks/1024/a/REF.md` | tasks/1024-looked-at-beside-the-real-one.md |
 | 1024b | **Looked at again beside the real one: Platforms on pontoons, and how the crane ropes run** (owner 30 Dec; findings only, for 0890c) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its conclusions read by the lead; goes to 0890c: `tasks/1024/b/REF.md` | tasks/1024-looked-at-beside-the-real-one.md |
@@ -1072,6 +1071,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1038a | **What turns good work red** – test planning, cab prints, visible vehicles, crash logs, lifting checks, Test reach, railway tracks and interrupted films. See tasks/1038-the-red-runs-of-new-year.md | train |
 | 1038b | **Five in one** – 1031a, 1031c, 1020l, 1026d and 0863h. tasks/1038-the-red-runs-of-new-year.md | train |
 | 0863h | **Weather of that day** – type a report or check a MET Norway forecast and optional waves, then use the values and change them, also offline · tasks/0863-a-real-place.md | train |
 | 1026d | **The white line follows the hull and the sea keeps one order** – tasks/1026-the-sea-makes-room.md | train |

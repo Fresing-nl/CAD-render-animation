@@ -1,6 +1,8 @@
 """Task 1031b: "Street things" and "Land in detail" of a real place – off unless asked for, written into the Outdoor tab's own data or
 standing as single objects, counted when changed by hand. Invented places, no network."""
 
+SECS = 175      # until a run has recorded it (task 1022)
+
 import json
 import math
 import sys

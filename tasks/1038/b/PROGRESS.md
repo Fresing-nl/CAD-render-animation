@@ -1,5 +1,9 @@
 # 1038b – Five in one
 
+**01 Jan 12:32 UTC** · All 80 changed test files have times. The three older place files need 192, 102 and 174 seconds. The plan now covers every test in 178 jobs. Next is the lead’s review after the full run.
+
+**01 Jan 12:25 UTC** · The completed 1038a is in. All 17 server checks and 11 guide checks passed. The precheck passed with 177 jobs. The report lists the measurements, open questions and all numbers for the lead. Next is the single full run.
+
 **01 Jan 12:23 UTC** · One Undo brought the far land back in all 30 runs alone and all 30 after its neighbours. The page switch and all 49 checks passed. The fog lamp, lifting, railway and two plan checks passed with 1038a. Next is the final precheck.
 
 **01 Jan 12:12 UTC** · 0863h passed its 22 weather tests. The forecast has its own row beside the server and local checks. The town took 873.5 then 450.4 seconds with nine matching results. Next are the guide search and final checks.

@@ -1,6 +1,8 @@
 """Task 1015a in Blender: bridges, quays, fences and gardens of a real place drawn (blender/maker_extras.py), picked and changed on
 the page (blender/ops_extras.py), known by "what you changed" and by Make again. Invented places, no network."""
 
+SECS = 192      # until a run has recorded it (task 1022)
+
 import os
 import subprocess
 import sys
