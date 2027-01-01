@@ -12,7 +12,7 @@
 | AI | **1021c** | An AI improves five places: the workbench and the proof | `task/1021c-workbench` | `task/1021b-ai-on-the-place` |
 | Optimization | **1006f** | Panels, search and clicks on a large model; brief in `tasks/1006-what-the-night-of-29-dec-found.md` | `task/1006f-quick-panels` | `main` (no branch was ever pushed: from the beginning) |
 | Optimization | **1040c** | Build and pictures quicker: 1006g and 1006h onto `main` | `task/1040c-quicker-build-and-pictures` | `main` |
-| Tests | **1040e** | Two test pieces that run into their time limit | `task/1040e-two-long-pieces` | `main` |
+| Tests | **1040e** | Test pieces that run into their time limit | `task/1040e-long-pieces` | `main` |
 | January job, animation tools | **0872d** | A dry run of his January job; private repository, `tasks/0872-tracked-trencher-practice.md` | there | there |
 
 **Waits:** 1040d, the app's own remarks on a film (stage RV6 of 0749), after 1040a · a colleague's notes (RV5) after 1040a · the AI looks at the film and mends a note (RV8) after 1040b, 1040d and **his 15 minutes for 0775** (the link to Claude Desktop on his PC) · 1021d after 1021c · 1017r after n1, n2 · 1017e, f after 1017q.
@@ -65,13 +65,13 @@
 4. **Measure again** on today's `main`, before and after: 2,000, 10,000, 25,000 parts; Build first and again; a picture with ground, rain, water. Name the machine. **And the three slowest things he still feels** on a 25,000-part project (opening, saving, selecting, playing, Build, a step dragged on the time line): a list with times, no fix. The lead makes the next round from it.
 5. One `[full run]`, `changes/1040c.md` with both in it.
 
-# 1040e – Two test pieces that run into their time limit
+# 1040e – Test pieces that run into their time limit
 
 **Model:** GPT-6.3 Astra · Medium · he sees nothing of it, but finished work waits for it
 1. **"Windows - install i"** is stopped at its 15 minutes: 1038c (run 53172748373) and 1021b three times today; green ones took 15 to 16 minutes, the plan says 6.3. Its log: nine installs of about a minute each, the render server 2 minutes, then the self-test that is cut off. Make two pieces of it (`tools/ci_layout.py`, `tools/ci_windows_install.ps1`): **i** install, repair, stopped repairs, kept files, uninstall · **j** one install, then icons, toolbox, server, self-test. Nothing tested less. Find out too why one install went from some seconds to a minute (what is unpacked or checked each time?) and say it; mend it only if it is small.
-2. **`tests/test_truck_frame.py`** takes 860 s on GitHub, limit 14 minutes, and grows with every truck task. Cut it into files of at most 4 minutes each after the rule in `CLAUDE.md` ("A long test file", `SPLIT_FROM`). Take it as it stands on `task/1038c-five-in-one`; that one lands first.
+2. `tests/test_truck_frame.py`, the other one, is cut by 1038c itself (round 3): not yours.
 3. Any other piece over 80 % of its limit in the last green full run: a list.
-One `[full run]`. Both changes need it.
+One `[full run]`.
 
 # 1021c – An AI improves five places: the workbench and the proof
 
