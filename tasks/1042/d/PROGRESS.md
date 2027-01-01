@@ -1,5 +1,7 @@
 # 1042d · Forklifts and port machines
 
+**1 Jan, 23:58 UTC** · The nearest row now agrees with the drawing to within 1%. Both locks and the full stroke cleared the checker. Kept the original cab mounting on the terminal tractor. Its four tests passed.
+
 **1 Jan, 23:56 UTC** · In the first row the four locks reached 15.06 m. The drawing says 15.71 m. With a longer inner box and more stroke they reach 15.78 m. The boom reaches 18.94 m.
 ![Stacker at work](../../1042_page/d/img/rs_work_act.jpg)
 

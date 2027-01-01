@@ -49,6 +49,7 @@ class Cab:
     """Its places on this machine."""
     def __init__(self, v, look):
         self.k = look
+        self.on_rails = 'boom_wide' in dict(getattr(v, 'n', ()))
         self.L, self.x1 = v.room[0], v.seat[0] + v.room[0] / 2
         self.c, self.w = v.seat[1], v.room[1] / 2
         self.z0, self.top = v.floor, v.top - look.high * .55
@@ -58,7 +59,7 @@ class Cab:
         return self.x1 - f * self.L
 
     def z(self, h):
-        return self.z0 + max(h, -.012) * self.h
+        return self.z0 + (max(h, -.012) if self.on_rails else h) * self.h
 
     def P(self, pts):
         return np.array([(self.x(a), self.z(b)) for a, b in pts])
