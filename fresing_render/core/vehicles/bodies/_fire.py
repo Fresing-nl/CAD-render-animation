@@ -658,9 +658,11 @@ class Fire(Works):
                     if k % 2:
                         self.crate(c - .28, c + .28, a + .06, e - .06, z0 + .03, zi - z0 - .10, "mark_blue" if k % 4 == 1 else "red_hose")
                     else:                                                                    # shovels and brooms, their handles along the box
+                        for x in (c - .25, c + .16):
+                            self.box("TOOL REST", "black", (x - .022, x + .022), (a + .04, e - .04), (z0 + .03, z0 + .145), 0)
                         for i in range(4):
                             y1 = a + .10 + (e - a - .20) * i / 3
-                            self.pipe("TOOL HANDLE", "plywood", [(c - .34, y1, z0 + .16 + .03 * (i % 2)), (c + .34, y1, z0 + .16 + .03 * (i % 2))], .016, 6)
+                            self.pipe("TOOL HANDLE", "plywood", [(c - .34, y1, z0 + .16), (c + .34, y1, z0 + .16)], .016, 6)
                             self.box("TOOL HEAD", "steel" if i % 2 else "red_hose", (c + .22, c + .36), (y1 - .07, y1 + .07), (z0 + .13, z0 + .16), .004)
             else:
                 self.box("ROOF LOCKER", "alu", (d0, d1), y, (z0, z1 - .035), .004)
@@ -913,7 +915,11 @@ class Fire(Works):
             for k in range(8):
                 y = -.44 + .125 * k + (.01 if k > 3 else 0)
                 self.box("PUMP SWITCH", ("mark_green", "red_hose", "yellow_hose", "black")[k % 4], (p, p + .014), (y - .018, y + .018), (z0 + .66, z0 + .70), .005)
-                self.box("PUMP LABEL", "plate_white", (p, p + .002), (y - .035, y + .035), (z0 + .60, z0 + .625), 0)
+                self.box("PUMP SURROUND", "black", (p, p + .008), (y - .024, y + .024), (z0 + .654, z0 + .706), .004)
+                # Level marks below each pair of valve controls.
+                for j in range(1 + k % 4):
+                    q = y - .005 * (k % 4) + j * .010
+                    self.box("PUMP INDEX", "black", (p, p + .002), (q - .003, q + .003), (z0 + .622, z0 + .638), 0)
         # the pump itself below, half hidden: its cast casing, the inlet, two outlets a side with their wheels
         self.impeller(p, z0)
         self.coupling((p + .04, 0, z0 + .28), (-1, 0, 0), .075, "alu", "alu")
@@ -922,8 +928,8 @@ class Fire(Works):
                 y = s * (.27 + .16 * (k == 0))
                 self.pipe("PUMP PIPE", "castiron", [(p - .14, s * .12, z0 + .30), (p - .10, y, z), (p + .02, y, z)], .045, 8, bend=.08)
                 self.coupling((p + .02, y, z), (-1, 0, -.35), .048, "alu", "red_hose" if s > 0 else "mark_blue")
-                self.pipe("PUMP VALVE", "castiron", [(p - .02, y, z), (p - .02, y + s * .02, z + .088)], .024, 8)
-                self.handwheel((p - .02, y + s * .02, z + .085), (-.6, 0, .8), .042, "red_hose" if s > 0 else "mark_blue")
+                self.pipe("PUMP VALVE", "castiron", [(p - .02, y, z), (p + .045, y + s * .02, z + .074)], .024, 8)
+                self.handwheel((p + .045, y + s * .02, z + .074), (-.88, 0, .475), .042, "red_hose" if s > 0 else "mark_blue")
         # the first hose on its reel
         c = (p - .16, 0, zc + .30)
         self.lathe("HOSE REEL", "alu", [(0, .44), (.27, .44), (.27, .425), (.10, .425), (.10, -.425), (.27, -.425), (.27, -.44), (0, -.44)], c, "y", 20)
@@ -931,8 +937,8 @@ class Fire(Works):
         prof = [(.09, -.42)]
         for k in range(n):
             e = .84 / n
-            prof += [(.206, -.42 + e * k), (.220, -.42 + e * (k + .25)), (.220, -.42 + e * (k + .75))]
-        self.lathe("REEL HOSE", "red_hose", [*prof, (.205, .42), (.09, .42)], c, "y", 10, angle=32)
+            prof += [(.203, -.42 + e * k), (.220, -.42 + e * (k + .36)), (.220, -.42 + e * (k + .64))]
+        self.lathe("REEL HOSE", "red_hose", [*prof, (.205, .42), (.09, .42)], c, "y", 15 if self.close else 10, angle=65)
         yb = y1 - .075                                                                       # the branch pipe in its clips on the wall beside the reel, the rollers the hose runs over
         self.pipe("BRANCH PIPE", "black", [(p + .10, yb, zc + .02), (p + .10, yb, zc + .30)], .028, 8)
         self.pipe("BRANCH PIPE", "red_hose", [(p + .10, yb, zc + .30), (p + .10, yb, zc + .37)], .034, 8)
@@ -988,8 +994,11 @@ class Fire(Works):
                 prof = [(.05, -.24)]
                 for j in range(m):
                     e = .48 / m
-                    prof += [(.225, -.24 + e * j + .004), (.240, -.24 + e * (j + .5)), (.225, -.24 + e * (j + 1) - .004)]
-                self.lathe("TROLLEY HOSE", "hose_white", [*prof, (.05, .24)], c, "y", 16, angle=50)
+                    prof += [(.213, -.24 + e * j), (.238, -.24 + e * (j + .10)), (.238, -.24 + e * (j + .9))]
+                self.lathe("TROLLEY HOSE", "hose_white", [*prof, (.213, .24), (.05, .24)], c, "y", 18, angle=48)
+                if self.close:
+                    self.box("HOSE CLIP", "black", (c[0] + .223, c[0] + .261), (y - .047, y + .047), (z - .046, z + .046), 0)
+                    self.coupling((c[0] + .248, y, z), (-1, 0, 0), .044, cap="steel")
                 for s in (1, -1):
                     self.lathe("TROLLEY DRUM", "red_hose", [(0, -.008), (.27, -.008), (.27, .008), (0, .008)], (c[0], y + s * .252, z), "y", 18)
             else:                                                                              # cones and lamps for the road
@@ -1084,8 +1093,9 @@ class Fire(Works):
             with self.move(node + "_raise", (d, y, zc), "y", -75.0, -raised):
                 self.pipe("MONITOR AXLE", "steel", [(d, y - .185 * k, zc), (d, y + .185 * k, zc)], .030 * k, 10)
                 self.lathe("MONITOR BARREL", mat, [(0, -.10 * k), (.062 * k, -.09 * k), (.066 * k, .06 * k), (.056 * k, .12 * k), (.043 * k, .56 * k), (0, .56 * k)], (d, y, zc), "x", 14)
-                self.lathe("MONITOR NOZZLE", "black", [(0, .55 * k), (.050 * k, .55 * k), (.074 * k, .60 * k), (.080 * k, .74 * k), (.066 * k, .75 * k), (.052 * k, .69 * k), (0, .69 * k)], (d, y, zc), "x", 14)
+                self.lathe("MONITOR NOZZLE", "black", [(0, .55 * k), (.050 * k, .55 * k), (.074 * k, .60 * k), (.080 * k, .74 * k), (.066 * k, .75 * k), (.055 * k, .742 * k), (.043 * k, .58 * k), (0, .58 * k)], (d, y, zc), "x", 14)
                 if self.close:
+                    self.lathe("NOZZLE LINER", "steel", [(.057 * k, .744 * k), (.050 * k, .744 * k), (.040 * k, .622 * k), (.050 * k, .622 * k)], (d, y, zc), "x", 14)
                     for i in range(10):
                         a = i * math.pi / 5
                         rod(self, "NOZZLE GRIP", "rubber", [(d - t * k, y + .076 * k * math.cos(a), zc + .076 * k * math.sin(a)) for t in (.62, .724)], .008 * k, 5)
@@ -1108,6 +1118,9 @@ class Fire(Works):
             self.pipe("MAST TUBE", "alu", [(d, y, z - stage - .10 if up > .05 else z - .20), (d, y, z + .06 + .035 * k)], r, 12)
             self.lathe("MAST COLLAR", "black", [(0, 0), (r + .010, 0), (r + .010, .034), (0, .034)], (d, y, z + .03 + .035 * k), "z", 10)
         zt = z + .06 + .035 * n
+        if self.near:
+            rod(self, "MAST NECK", "steel", [(d, y, zt - .05), (d, y, zt)], .026)
+            rod(self, "MAST PIVOT", "steel", [(d, y - .069, zt), (d, y + .069, zt)], .019)
         with self.move(node + "_head", (d, y, zt), "y", -90.0, 0.0 if up > .05 else -90.0):          # up: its bar stands over the mast; low: it lies to the rear
             self.box("MAST HEAD", "black", (d - .05, d + .05), (y - .06, y + .06), (zt - .02, zt + .09), .012, 2)
             m_ = heads // 2
@@ -1123,6 +1136,11 @@ class Fire(Works):
                                                         (d, q + .138, zz), (d - .046, q + .138, zz)], .009)
                         self.pipe("MAST LOOM", "rubber", [(d + .02, y, zz), (d + .045, q, zz - .055),
                                                           (d - .02, q, zz - .055)], .006, 4, bend=.024)
+                        self.box("LENS DIVIDER", "steel", (d - .086, d - .084), (q - .12, q + .12), (zz - .002, zz + .002), 0)
+                        for x in (-.09, -.03, .03, .09):
+                            for dz in (-.035, .035):
+                                self.lathe("LAMP REFLECTOR", "reflector", [(.013, 0), (.020, .006), (.025, .006), (.027, 0)],
+                                           (d - .085, q + x, zz + dz), "x", 5)
                         for x in (-.061, 0, .061):
                             self.box("LENS DIVIDER", "steel", (d - .086, d - .084), (q + x - .002, q + x + .002), (zz - .07, zz + .07), 0)
                     self.lamp("MAST LAMP", f"{node}_lamp_{row * m_ + j + 1}", "work", (.010, .24, .14), (-(d - .080), q, zz), (1, 0, 0), .003 if self.close else 0, "lens_white")
@@ -1159,6 +1177,11 @@ class Fire(Works):
                     self.box("AWNING FOOT", "black", (d - .06, d + .06), tuple(sorted((e - .06, e + .06))), (ground - .02, ground), .004)
 
     # ------------------------------------------------------------------ the end of it
+    def edge(self, r, seg=1):
+        # Spend the close view on the controls and connections. Sheet edges under
+        # five millimetres can stay square when a locker and its equipment are open.
+        return 0 if self.open and r < .005 else super().edge(r, seg)
+
     def thin(self):
         """From further off whole kinds of small pieces go, those with the most triangles for their size first; ``keep`` and what is a lamp stay."""
         most = {"close": 79000, "near": 8850, "light": 880}.get(self.v.level)
@@ -1179,7 +1202,9 @@ class Fire(Works):
         core = ("GAUGE FACE", "COUPLING CAP", "PUMP CASING", "REEL HOSE", "PUMP PANEL")
         detail = ("PUMP", "REEL", "HOSE ROLLER", "ROLLER STAY", "GAUGE", "COUPLING", "HANDWHEEL", "TANK", "DELIVERY", "BUMPER MAIN",
                   "CAP TETHER", "CARDAN", "SHAFT", "PTO INPUT", "BRANCH PIPE", "DIAL", "LCD", "SOFT KEY", "STOP COLLAR", "GANTRY",
-                  "TROLLEY", "SHUTTER", "FLAP HINGE", "LADDER BRACKET", "ROOF LADDER", "MAST", "MONITOR", "LAMP YOKE", "LID ")
+                  "TROLLEY", "SHUTTER", "FLAP HINGE", "LADDER BRACKET", "ROOF LADDER", "MAST", "MONITOR", "LAMP YOKE", "LID ",
+                  "SWIVEL", "NOZZLE", "SUCTION VALVE", "PANEL SCREW", "LENS DIVIDER", "HOSE CLIP", "GUIDE RIVET",
+                  "WATER CELL", "HOSE STRAP", "STRAP CLIP", "BLUE LIGHT", "ANCHOR BOLT", "HINGE SLEEVE", "PIPE CLIP")
         if self.near:
             kinds_to_hold = set(core)
             if self.close:

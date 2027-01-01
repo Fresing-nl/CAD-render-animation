@@ -25,9 +25,11 @@ def pump_drive(b, g, volume, monitor, bumper=False):
         return
     p, z = g.L - .388, SHAFT_Z
     # Driven socket on the transmission's side, with a step-up to clear the chassis.
-    drive = max(.13, 1.06 + (b.v.cab_back or -.6) - (b.v.gap or .10))
-    b.box("PUMP PTO", "castiron", (drive - .105, drive + .12), (.104, .275), (-.235, .297), .022)
-    rod(b, "PTO INPUT", "steel", [(drive, 0, -.19), (drive, .22, -.19)], .062, 12)
+    # The day cab's gearbox shell ends 956 mm behind axle 1. Take
+    # power from the case, ahead of the optional transfer box.
+    drive = .86 + (b.v.cab_back or -.6) - (b.v.gap or .10)
+    b.box("PUMP PTO", "castiron", (drive - .090, drive + .12), (.175, .29), (-.26, .297), .022)
+    rod(b, "PTO INPUT", "steel", [(drive, .12, -.225), (drive, .22, -.225)], .062, 12)
     start, joint, end = (drive + .11, .185, z), (1.66, 0, z), (p - .19, 0, z)
     for a, e in ((start, joint), (joint, end)):
         rod(b, "PUMP SHAFT", "steel", [a, e], .041, 12)
@@ -35,6 +37,7 @@ def pump_drive(b, g, volume, monitor, bumper=False):
         rod(b, "PUMP FLANGE", "castiron", [(d - .045, y, h), (d + .045, y, h)], .074, 12)
         rod(b, "CARDAN CROSS", "steel", [(d, y - .082, h), (d, y + .082, h)], .026)
     b.box("SHAFT BEARING", "black", (1.63, 1.69), (-.11, .11), (.08, .20), .008)
+    b.box("SHAFT BRIDGE", "chassis", (1.61, 1.71), (-.45, .45), (.01, .09), .006)
     a, e = g.D + .04, g.L - .90
     top = TANK_BOTTOM + volume / ((e - a) * 2 * TANK_HALF)
     b.box("WATER CELL", "light_grey", (a, e), (-TANK_HALF, TANK_HALF), (TANK_BOTTOM, top), .035, 2)
@@ -60,7 +63,7 @@ def pump_face(b, p, z, yb):
     """Gauges crimped into the fascia and a guide that feeds the first line to its branch."""
     for y in (-.42, -.29, .29, .42):
         b.lathe("DIAL BEZEL", "chrome", [(.049, 0), (.058, 0), (.058, .009), (.049, .012), (.049, 0)],
-                (p + .030, y, z + .95), (-1, 0, 0), 10)
+                (p + .030, y, z + .95), (-1, 0, 0), 16)
         rod(b, "DIAL HUB", "black", [(p + .028, y, z + .95), (p + .034, y, z + .95)], .006)
     for row in range(3):
         q = z + .84 + row * .052
@@ -82,8 +85,10 @@ def pump_face(b, p, z, yb):
     for y, h in [(0, .28)] + [(s * y, h) for s in (1, -1) for y, h in ((.43, .16), (.27, .38))]:
         c = p + (.14 if not y else .11)
         h += z - (.03 if y else 0)
-        rod(b, "CAP TETHER", "steel", [(c, y, h), (c + .015, y + .012, h - .085),
-                                        (c - .016, y + .04, h - .105), (p + .06, y + .055, h)], .004, 5)
+        path = [(c + .009 * math.sin(2 * t) - (c - p - .06) * t ** 3, y + .055 * t,
+                 h - .091 * math.sin(math.pi * t)) for t in (0, .18, .32, .42, .5, .58, .68, .82, 1)]
+        rod(b, "CAP TETHER", "steel", path, .003, 5)
+        rod(b, "CAP EYE", "steel", [(c - .012, y, h), (c + .006, y, h)], .008)
 
 
 def gantry(b, a, e, y, z, half):
@@ -136,16 +141,19 @@ def stripe(b, marks, d0, d1, z0, z1, y, g, last):
     vertices, triangles = [], []
     for i in range(n):
         start = base + i * pitch
-        l, h = max(start + .004, lo), min(start + pitch - .004, high)
+        l, h = max(start + .001, lo), min(start + pitch - .001, high)
         if l >= h:
             continue
-        levels = sorted({l, h, *(t for t in (hi, low, start + pitch / 2) if l < t < h)})
+        levels = sorted({l, h, *(t for t in (hi, low, start + .004, start + pitch / 2, start + pitch - .004) if l < t < h)})
         for bottom, top in zip(levels, levels[1:]):
             j = len(vertices)
             for t in (bottom, top):
                 left = k + (e - k) * (t - hi) / (high - hi) if rise and bottom >= hi else a
                 right = min(e, k + (e - k) * (t - lo) / (low - lo)) if rise else e
                 offset = .0012 - .0024 * abs(t - start - pitch / 2) / (pitch / 2 - .004)
+                edge = min(t - start, start + pitch - t)
+                if edge < .004:
+                    offset = -.0075 + edge * .0063 / .004
                 vertices.extend([(-left, y + offset, t), (-right, y + offset, t)])
             triangles.extend([(j, j + 1, j + 3), (j, j + 3, j + 2)])
     if triangles:

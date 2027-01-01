@@ -4,6 +4,8 @@ Only on a body that says ``gives=("emergency",)``: blue belongs to the fire serv
 state "Working" turns them."""
 from __future__ import annotations
 
+import math
+
 from ..chassis._kit import Bench
 from ..kit import TOP, plate, rbox, revolve, rounded, tube
 from ..spec import Field, Option
@@ -44,6 +46,10 @@ def domes(v):
         parts.append(tagged(revolve("BLUE BEACON", "white_lamp", [(0, .13), (.024, .13), (.024, .04)], 10, "z").moved(t=(0, y, 0)), "blue.L", "source"))
     if v.close:
         parts.append(revolve("BEACON FOOT", "rubber", [(.08, .016), (.091, .014), (.094, .004), (.078, .001)], 20, "z").moved(t=(0, y, 0)))
+        for i in range(12):
+            angle = i * math.pi / 6
+            c, s = math.cos(angle), math.sin(angle)
+            parts.append(tube("BEACON FLUTE", "lens_blue", [(.073 * c, y + .073 * s, .041), (.071 * c, y + .071 * s, .15)], .003, 5))
         for h in (.05, .073, .096, .119, .142):
             parts.append(revolve("LENS RIB", "lens_blue", [(.070, h + .005), (.076, h + .002), (.076, h - .001), (.070, h - .004)], 20, "z").moved(t=(0, y, 0)))
     b.pair(parts, [Lamp("blue.L", "beacon_blue", (0.0, y, .11), (1.0, 0.0, 0.0), .15, .15)])
@@ -64,8 +70,8 @@ def flashers(v):
 
 O = Option
 MODULES = (
-    Thing("blue_bar", "Blue light bar", bar, weight=0, where="roof", mount="roof_front", gives=("blue",), needs=ONLY, high=lambda v: .17, area=lambda v: ((-(v.half or .8), v.half or .8, -(v.deep or .1), v.deep or .1),), asks=("half", "deep"),
+    Thing("blue_bar", "Blue light bar", bar, weight=0, version=2, where="roof", mount="roof_front", gives=("blue",), needs=ONLY, high=lambda v: .17, area=lambda v: ((-(v.half or .8), v.half or .8, -(v.deep or .1), v.deep or .1),), asks=("half", "deep"),
           fields=(Field("lid", "Between the lamps", (O("red", "Red", 6), O("white", "White", 2), O("black", "Black", 2))),)),
-    Thing("blue_beacons", "Blue beacons", domes, weight=0, where="roof", mount="roof_front", gives=("blue",), needs=ONLY, high=lambda v: .19, area=lambda v: ((-.74, -.58, -.08, .08), (.58, .74, -.08, .08))),
-    Thing("blue_grille", "Blue lamps in the grille", flashers, weight=0, where="front", mount="grille", gives=("blue",), needs=ONLY, area=lambda v: ((-.44, -.24, -.05, .05), (.24, .44, -.05, .05)), room=lambda v: .045),
+    Thing("blue_beacons", "Blue beacons", domes, weight=0, version=2, where="roof", mount="roof_front", gives=("blue",), needs=ONLY, high=lambda v: .19, area=lambda v: ((-.74, -.58, -.08, .08), (.58, .74, -.08, .08))),
+    Thing("blue_grille", "Blue lamps in the grille", flashers, weight=0, version=2, where="front", mount="grille", gives=("blue",), needs=ONLY, area=lambda v: ((-.44, -.24, -.05, .05), (.24, .44, -.05, .05)), room=lambda v: .045),
 )

@@ -98,7 +98,7 @@ READY = (
     ready("forest", "Yellow, for forest fires", "fire_line", "RAL 1026", "RAL 3000", works="RAL 1026", low="", name="FIRE", marks="line", hatch="yellow"),
     ready("plain", "All red, no marks", "one", "RAL 3000", works="RAL 3000", low="", marks="none", hatch="none"),
 )
-MODULE = Body("fire_tank", "Tank engine for rough ground", make, weight=0, length=(4.4, 6.9, .05, 5.5), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: WATER.get(v.water, 4.0) + .6,
+MODULE = Body("fire_tank", "Tank engine for rough ground", make, weight=0, version=2, length=(4.4, 6.9, .05, 5.5), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: WATER.get(v.water, 4.0) + 1.0,
               fields=(Field("water", "Water", (O("w4", "4,000 l", 5), O("w5", "5,000 l", 4), O("w6", "6,000 l", 3))), *LOCKERS,
                       Field("monitor", "Water cannon on the roof", YES), Number("monitor_turn", "It is turned", -180, 180, 5, "°", True), Number("monitor_up", "It is raised", -15, 75, 5, "°", True),
                       Field("gauge", "Water gauge at the front", YES), Field("ladder", "Ladder on the roof", YES), Field("suction", "Suction hoses on the roof", YES),

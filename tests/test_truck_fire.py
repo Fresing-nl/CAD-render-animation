@@ -295,3 +295,53 @@ def test_close_fittings_survive_the_triangle_limit(spec, parts):
     m = model(spec, "close")[2]
     assert parts <= {p.name for p in m.parts}
     assert kit.triangles(m.parts) <= 80000
+
+
+@pytest.mark.parametrize("angle,out,bend", [(0, 65, 0), (50, 65, 40), (75, 100, 0)])
+def test_reach_is_measured_to_the_actual_level_basket(angle, out, bend):
+    from fresing_render.core.vehicles.bodies import fire_ladder
+
+    la, v, m = model(f"fire_ladder pose=work raised={angle} out={out} turned=90 bend={bend}", "close")
+    radius, height = fire_ladder.cage_position(fire_ladder.shape(v))
+    xyz = points(m, "CAGE FLOOR")
+    pivot = m.doors["turret"].pivot
+    corners = np.linalg.norm(xyz[:, :2] - pivot[:2], axis=1)
+    assert radius - .06 < corners.max() <= radius + 1e-5 <= 19.801
+    assert xyz[:, 2].min() == pytest.approx(height)
+    assert 0 < height + la.frame_z < 30.9
+    assert sum(p.name == "RAM HOSE" for p in m.parts) == 4
+    assert points(m, "ROTARY CORE")[:, 2].max() >= points(m, "SLIP RING")[:, 2].max()
+
+
+def test_stowed_lights_clear_the_cannon_and_the_rescue_lockers():
+    for truck, part, axis in (("engine", "MONITOR NOZZLE", 2), ("rescue", "ROOF LOCKER", 0)):
+        _, _, m = model("fire_" + truck, "close")
+        sign = -1 if axis == 0 else 1
+        lamps = points(m, "MAST LAMP")[:, axis] * sign
+        assert lamps.max() + .01 < (points(m, part)[:, axis] * sign).min()
+        assert points(m, "MAST NECK")[:, 2].max() >= points(m, "MAST HEAD")[:, 2].min()
+
+
+def test_entry_front_follows_the_bottom_step():
+    la, _, m = model("fire_command door=open", "close")
+    front = points(m, "STEP DRAWER")
+    bottom = min((p for p in m.parts if p.name == "STEP"), key=lambda p: p.V[:, 2].min())
+    assert front[:, 2].max() == pytest.approx(bottom.V[:, 2].max() + .01)
+    assert front[:, 2].min() + la.frame_z > 0
+
+
+@pytest.mark.parametrize("capacity,water", [(4, "w4"), (5, "w5"), (6, "w6")])
+def test_tank_capacity_and_full_crew_fit_the_selected_chassis(capacity, water):
+    la, v, m = model(f"fire_tank water={water}" + (" length=6.9 axles=6x4" if capacity == 6 else ""), "close")
+    assert v.water == water
+    assert la.empty + capacity + 1.0 <= la.most
+    cell = points(m, "WATER CELL")
+    assert np.prod(np.ptp(cell, axis=0)) == pytest.approx(capacity)
+    assert cell[:, 2].min() > points(m, "PUMP SHAFT")[:, 2].max()
+    assert cell[:, 2].max() < _fire.TOP
+    # Compare in truck coordinates. The PTO input must enter the transmission.
+    gearbox = F.joined([p for p in la.pieces() if p.kind == "gearbox"], [], "close", False, F.BUDGET)
+    case = points(gearbox, "GEARBOX")
+    pin = points(m, "PTO INPUT") + [la.body_front, 0, la.frame_z]
+    assert np.all(pin.min(0) < case.max(0)) and np.all(case.min(0) < pin.max(0))
+    assert points(m, "PUMP SHAFT")[:, 0].min() < points(m, "PUMP CASING")[:, 0].max()

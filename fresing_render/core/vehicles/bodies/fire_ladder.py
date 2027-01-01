@@ -152,6 +152,10 @@ def podium(b, v, g, left, right):
                     b.box("STEP EDGE", "yellow_hose", (d0 + .03, d1 - .03), (w - .014, w - .006), (z - .030, z + .002), 0)
                     if b.close:
                         b.chequer((d0 + .05, d1 - .05), (w - .24, w - .03), z, pitch=.055)
+                if b.close:
+                    for h in (zt + .08, z1 - .08):
+                        b.box("RAIL SOCKET", "black", (d1 - .078, d1 - .027), (w - .12, w - .07), (h - .026, h + .026), .005)
+                        b.pipe("SOCKET BOLT", "steel", [(d1 - .086, w - .095, h), (d1 - .03, w - .095, h)], .008, 4)
                 b.pipe("GRAB RAIL", "slats", [(d1 - .055, w - .10, zt + .08), (d1 - .055, w + .010, zt + .10), (d1 - .055, w + .010, z1 - .10), (d1 - .055, w - .10, z1 - .08)], .013, 8, bend=.03)
         for k, (d0, d1) in enumerate(((s1, a), (e, r0))):
             if d1 - d0 < .34:
@@ -206,8 +210,6 @@ def podium(b, v, g, left, right):
 
 def low_locker(b, d0, d1, y0, y1, z0, z1, k):
     """One of the podium's lockers: crates on a shelf, hose and cones below."""
-    if b.near:
-        b.keep += ("GROUND PAD", "LEG ANKLE", "LIFT PIN", "CYLINDER STAGE")
     b.open = True
     b.box("LOCKER BACK", "light_grey", (d0, d1), (y0, y0 + .012), (z0, z1), 0)
     b.box("LOCKER FLOOR", "alu", (d0, d1), (y0, y1), (z0 - .015, z0), 0)
@@ -272,7 +274,7 @@ def legs(b, g):
             y1, z1 = 1.215, LOW + .035
             foot = z1 - .115                                                           # the foot's underside, drawn in
             out = 1.12
-            drop = foot - ground - PAD
+            drop = foot - ground - (PAD if b.near else 0)
             lean = drop / out
             # Staggered left and right cases pass one another across the centre.
             y0 = -.42
@@ -317,7 +319,7 @@ def turret(b, v, g):
     p, z = g.p, g.P
     b.lathe("TURNTABLE RING", "black", [(.53, -.02), (.66, -.02), (.66, .03), (.60, .035), (.60, .115), (.53, .115), (.53, -.02)] if b.close else [(.66, -.02), (.64, .115)], (p, 0, z), "z", 40)
     if b.close:
-        b.pipe("ROTARY CORE", "steel", [(p, 0, z - .36), (p, 0, z + .37)], .080, 12)
+        b.pipe("ROTARY CORE", "steel", [(p, 0, z - .36), (p, 0, z + .43)], .080, 12)
         for y, mat in ((-.23, "black"), (.23, "rubber"), (0, "black")):
             b.pipe("FIXED SUPPLY", mat, [(p - 1.15, y, z - .35), (p - .23, y, z - .35), (p, 0, z - .31)], .021, 6, bend=.07)
         b.bolts([(p + .63 * math.cos(t), .63 * math.sin(t), z + .03) for t in np.linspace(0, 2 * math.pi, 25)[:-1]], "z")
@@ -348,12 +350,21 @@ def turret(b, v, g):
         # the cylinders
         a = math.radians(g.raised)
         reach = 2.05
-        foot = (p - .72, zt + .20)
+        foot = (p - .50, zt + .20)
         eye = (g.hd - reach * math.cos(a) - .02 * math.sin(a), g.hz + reach * math.sin(a) - .02 * math.cos(a))
         for s in (1, -1):
             y = s * .30
             b.box("CYLINDER FOOT", "body", (foot[0] - .10, foot[0] + .10), (y - .075, y + .075), (zt + .08, foot[1] + .05), .012)
             cylinder(b, foot, eye, y, s, g)
+            if b.close:
+                # Supply and return flex over the outside of each foot to ports on the moving barrel.
+                for i, t in enumerate((.13, .22)):
+                    q = y + s * (.12 + i * .058)
+                    f = t / math.dist(foot, eye)
+                    d, h = (a + f * (e - a) for a, e in zip(foot, eye))
+                    b.pipe("RAM UNION", "steel", [(d, y + s * .06, h), (d, q, h)], .022, 6)
+                    b.pipe("RAM HOSE", "black", [(p + .19, q, zt + .24), (p - .05, q, zt + .20),
+                                                (p - .32, q, zt + .145), (d - .06, q, h - .06), (d, q, h)], .014, 6, bend=.065)
         with b.move("raise", (g.hd, 0, g.hz), "y", -75.0, -g.raised):
             ladders(b, v, g)
 
@@ -362,15 +373,15 @@ def cylinder(b, foot, eye, y, s, g):
     """A raising cylinder; the animation of the ladder turns it about its foot and draws its rod."""
     (d0, z0), (d1, z1) = foot, eye
     length = math.dist(foot, eye)
-    # A fixed barrel with three nested stages. The gland does not move with the eye.
-    k = min(.80, .82 / length)
+    # A fixed barrel with four nested stages. The gland does not move with the eye.
+    k = .69 / length
     m = (d0 + (d1 - d0) * k, z0 + (z1 - z0) * k)
     tail = ".L" if s > 0 else ".R"
     with b.move("cylinder" + tail, (d0, y, z0), "y", 80.0, 0.0):
         b.pipe("CYLINDER", "body", [(d0, y, z0), (m[0], y, m[1])], .068, 14)
         if b.near:
-            for i, radius in enumerate((.057, .048)):
-                t = k + (1 - k) * (i + 1) / 3
+            for i, radius in enumerate((.057, .048, .040)):
+                t = k + (1 - k) * (i + 1) / 4
                 b.pipe("CYLINDER STAGE", "steel" if i == 0 else "chrome",
                        [(m[0], y, m[1]), (d0 + (d1 - d0) * t, y, z0 + (z1 - z0) * t)], radius, 10)
         if b.close:
@@ -380,7 +391,7 @@ def cylinder(b, foot, eye, y, s, g):
             if b.close:
                 b.pipe("ROD EYE", "steel", [(d1, y - .025, z1), (d1, y + .025, z1)], .052, 10)
                 b.pipe("RAM PIN", "chrome", [(d1, y - .070, z1), (d1, y + .070, z1)], .029, 10)
-            b.pipe("CYLINDER ROD", "chrome", [(m[0], y, m[1]), (d1, y, z1)], .040, 12)
+            b.pipe("CYLINDER ROD", "chrome", [(m[0], y, m[1]), (d1, y, z1)], .032, 12)
 
 
 def stand(b, v, g, z):
@@ -434,6 +445,8 @@ def ladders(b, v, g):
     """The four ladders, drawn drawn-in; each slides out of the one before."""
     z0 = g.hz + .055
     for s in (1, -1):                                                              # what the cylinders push against
+        if b.close:
+            b.box("LIFT EAR", "alu", (g.hd - .09, g.hd + .09), tuple(sorted((s * .47, s * .52))), (g.hz - .065, z0 + .045), .03, 2)
         b.sheet("CYLINDER EYE", "alu", rounded([(g.hd - 1.88, z0 + .02), (g.hd - 2.24, z0 + .02), (g.hd - 2.11, g.hz - .09), (g.hd - 1.99, g.hz - .09)], .03, 2 if b.close else 0), "side", *sorted((s * .255, s * .275)))
         b.box("CYLINDER BEAM", "alu", (g.hd - 2.24, g.hd - 1.88), tuple(sorted((s * .24, s * HALF[0]))), (z0 - .012, z0 + .03), 0)
     with_line = {"yellow": "bright_yellow", "white": "plate_white", "red": "red_hose"}.get(v.line)
@@ -626,13 +639,15 @@ def cage_position(g, big=False):
     lift = .055 + RISE[3] + .02
     x = length * math.cos(a) - lift * math.sin(a) + (BENT + .10) * math.cos(tip) - .10 * math.sin(tip)
     z = length * math.sin(a) + lift * math.cos(a) + (BENT + .10) * math.sin(tip) + .10 * math.cos(tip)
-    return x - (g.hd - g.p) + .16 + (1.10 if big else .98), g.hz + z - .62
+    half = 1.10 if big else .98
+    # Include the cage width. Bound its rounded corners by the full enclosing rectangle.
+    return math.hypot(x - (g.hd - g.p) + .16 + half, half), g.hz + z - .62
 
 
 def check(v, lay):
     g = shape(v)
-    if v.pose == "work" and g.bend > 1 and g.fly < BENT + .2 - .345:
-        return ((f"The last piece bends only when it is out of the ladder below it: draw the ladder out to {math.ceil(100 * (BENT + .2 - .345) / (3 * g.one) / 5) * 5:.0f} % or more", ("body_bend", "body_out")),)
+    if v.pose == "work" and g.bend > 1 and g.fly < BENT + .20 - .115:
+        return ((f"The last piece bends only when it is out of the ladder below it: draw the ladder out to {math.ceil(100 * (BENT + .20 - .115) / (3 * g.one) / 5) * 5:.0f} % or more", ("body_bend", "body_out")),)
     if v.pose == "work" and g.raised < 8 and abs(math.sin(math.radians(g.turn))) < .5 and math.cos(math.radians(g.turn)) > 0:
         return (("So low the ladder would lie in the cab: raise it to 8° or more, or turn it to the side", ("body_raised", "body_turned")),)
     if v.pose == "work":
@@ -662,7 +677,7 @@ READY = (
     ready("plain", "All red, no marks", "one", "RAL 3000", works="RAL 3000", second="RAL 7035", low="", marks="none", hatch="white"),
 )
 YES = (O("yes", "Yes", 6), O("no", "No", 3))
-MODULE = Body("fire_ladder", "Turntable ladder", make, weight=0, length=(5.7, 7.2, .05, 6.3), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: .5,
+MODULE = Body("fire_ladder", "Turntable ladder", make, weight=0, version=2, length=(5.7, 7.2, .05, 6.3), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: .5,
               fields=(Field("pose", "Ladder and legs", (O("road", "On the road", 9), O("legs", "Legs out", 0), O("work", "At work", 0))),
                       Number("turned", "Ladder turned", -180, 180, 5, "°", True), Number("raised", "Ladder raised", -15, 75, 1, "°", True), Number("out", "Ladder drawn out", 0, 100, 5, "%", True),
                       Number("bend", "Last piece bent down", 0, 75, 5, "°", True),

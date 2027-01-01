@@ -39,7 +39,7 @@ def make(v):
     if v.boxes != "none":
         b.big_boxes(g, d0, d1, sides=(1, -1) if v.boxes == "two" else (1,), open_=v.lids == "open")
     if v.boxes != "two":
-        b.flat_ladder(d0, d1 + .3, -.80 if v.boxes == "one" else -.45, g.T + .06, ends="red_hose")
+        b.flat_ladder(d0, d1 + .3, -.87 if v.boxes == "one" else -.45, g.T + .06, ends="red_hose")
     if v.mast != "none":
         b.mast(FRONT + .22, 0.0, g, 1.0 if v.mast == "up" else 0.0)
     return b.finish(g)
@@ -74,7 +74,7 @@ READY = (
     ready("blue", "Blue and white: disaster relief", "broad", "RAL 5002", "RAL 9010", works="RAL 5002", low="", name="RESCUE", marks="none", hatch="white"),
     ready("plain", "All red, no marks", "one", "RAL 3000", works="RAL 3000", low="", marks="none", hatch="none"),
 )
-MODULE = Body("fire_rescue", "Rescue truck", make, weight=0, length=(4.2, 6.8, .05, 5.0), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("low_tail", "emergency"), least=lambda v: 2.5,
+MODULE = Body("fire_rescue", "Rescue truck", make, weight=0, version=2, length=(4.2, 6.8, .05, 5.0), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("low_tail", "emergency"), least=lambda v: 2.5,
               fields=(*LOCKERS, Field("boxes", "Boxes on the roof", (O("two", "On both sides", 5), O("one", "On the left, a ladder beside", 3), O("none", "None, two ladders", 2))),
                       Field("lids", "Their lids", (O("shut", "Shut", 9), O("open", "Open", 0))),
                       Field("mast", "Light mast", (O("low", "Folded down", 6), O("up", "Up, lit", 0), O("none", "None", 3))),

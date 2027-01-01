@@ -151,11 +151,12 @@ def entry(b, v, g, steps, z0):
     z = min(z0 - .03, FLOOR - .26)                                  # the first step: a stair's height below the room's floor
     n = 4
     with b.move("entry_steps.R", ((a + e) / 2, w - .02, z - .06), "slide", (0.0, .78, 0.0), 1.0 if on else 0.0):
-        b.box("STEP DRAWER", "body", (a + .006, e - .006), (w - .03, w - .003), (z - .16, z + .01), .006)
         for k in range(n):                                          # the treads lie in the drawer; let down they hang one below the other
             y0 = w - .76 + .175 * k
             drop = (z - ground - .20) * k / (n - 1)
             with b.move(f"tread_{k + 1}.R", ((a + e) / 2, y0, z), "slide", (0.0, 0.0, -max(.05, drop)), 1.0 if on else 0.0):
+                if k == n - 1:
+                    b.box("STEP DRAWER", "body", (a + .006, e - .006), (w - .03, w - .003), (z - .16, z + .01), .006)
                 b.box("STEP", "alu", (a + .05, e - .05), (y0, y0 + .205), (z - .020, z), .004)
                 if b.near:
                     b.chequer((a + .07, e - .07), (y0 + .01, y0 + .195), z, pitch=.055)
@@ -295,7 +296,7 @@ READY = (
     ready("white_blue", "White and blue: disaster relief", "rescue", "RAL 9010", "RAL 5002", works="RAL 9010", low="", name="RESCUE", hatch="white"),
     ready("plain", "All red, no marks", "one", "RAL 3000", works="RAL 3000", low="", hatch="none"),
 )
-MODULE = Body("fire_command", "Command vehicle", make, weight=0, length=(4.4, 7.4, .05, 5.9), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: 1.5,
+MODULE = Body("fire_command", "Command vehicle", make, weight=0, version=2, length=(4.4, 7.4, .05, 5.9), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: 1.5,
               fields=(Field("desk", "The room", (O("desks", "Desks with screens", 6), O("table", "Two tables with benches", 4))),
                       Field("door", "Door and steps", (O("shut", "Shut", 9), O("open", "Open, steps let down", 0))),
                       Field("awning_fit", "Awning on the right", YES), Number("awning", "It is drawn out", 0, 2.6, .1, "m", True),
