@@ -249,6 +249,7 @@ def test_cycles_draws_the_cores_numbers(scene, tmp_path, built):
         meta = {"images": {i["fr_wake_map"]: i for i in bpy.data.images if i.get("fr_wake_map")}, "x0": m.x0, "y0": m.y0,
                 "texel": m.texel, "angle": m.angle, "w": m.shape[1], "h": m.shape[0], "reach": m.reach, "beam": m.beam,
                 "lead": m.lead}
+        meta.update(variable=p.variable, until=p.last_motion + W.release.OLD[1] if np.isfinite(p.last_motion) else None)
         assert 1.0 < p.knots_at(t) < 7.0
     else:
         p, meta = W.passages(W.ahead([0.0], [8.0], 0.0, *lay["mid"]), hull), None

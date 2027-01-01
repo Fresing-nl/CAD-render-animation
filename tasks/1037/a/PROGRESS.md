@@ -1,5 +1,8 @@
 # 1037a – The wake when a ship slows down
 
+**12:27 UTC** · [The corrected film and report are ready for the lead](../../1037-his-remarks-of-31-december.md#reports). The bow stays clear until she slows and the old wave runs past her. Next comes the full run and his look.
+![A fast boat after the throttle closes](view1.jpg)
+
 **12:22 UTC** · [Three wakes took 63 ms at speed and 107 ms after a stop](TIMES.md). The same crest now returns when the film starts half a second later. Next I’ll check the final film and run the project checks.
 ![A stop with reverse thrust](view2.jpg)
 

@@ -128,4 +128,6 @@ def of_passages(track: W.Track, hull: W.Hull, times) -> tuple[dict, bytes] | Non
     h, w = m.shape
     return ({"kind": W.MAP, "k": constants(), "hull": _hull(hull), "reach": _r(m.reach), "x0": _r(m.x0), "y0": _r(m.y0),
              "texel": _r(m.texel), "angle": _r(m.angle), "w": w, "h": h, "layers": len(layers), "step": list(STEP),
+             "variable": p.variable, "onset": p.onset, "until": p.last_motion + W.release.OLD[1] if np.isfinite(p.last_motion) else None,
+             "packets": None if p.groups is None else [p.groups[0], p.groups[1].transpose(1, 0, 2).reshape(-1, 12).tolist()],
              "way": _way(m.line), "now": _now(p, np.asarray(times, float))}, data)
