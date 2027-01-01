@@ -29,6 +29,10 @@ def material(key, kind):
     mat = bpy.data.materials.get(name)
     if mat:
         return mat
+    if kind == "tunnel":
+        from . import tunnel_materials
+        if key in tunnel_materials.PAINT:
+            return tunnel_materials.material(key, name)
     finish = place_forecourt.FINISH if kind == "drive" else ways_small.FINISH
     if key in finish:
         rgb, rough, _ = finish[key]
@@ -166,8 +170,8 @@ def draw(tmp, parent, d):
             child[KEY] = plan.key+"/"+name
         yield
     for i,xyz in enumerate(d.lights):
-        data = bpy.data.lights.new("Tunnel lamp","POINT")
-        data.energy = 65
+        from . import tunnel_materials
+        data = tunnel_materials.lamp(d.tunnel_watts[i])
         _object(col,f"Tunnel lamp {i}",data).location = xyz
     if d.rocks:
         kind, skin, stones = d.rocks

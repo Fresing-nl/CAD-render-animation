@@ -93,6 +93,13 @@ class Mesh:
     body: str = ""
 
 
+def tunnel_mesh(part, faces):
+    attrs = {}
+    if part.material in ("masonry", "brick", "tile", "panels", "kerb", "wall"):
+        attrs = {"fr_tunnel_"+k: v for k, v in zip("syz", part.local.T)}
+    return Mesh(part.name, "tunnel", part.co, faces, part.material, attrs)
+
+
 class _Nearby:
     """Small index for street samples, parcels and access points, in metres."""
 
@@ -123,6 +130,7 @@ class Drawing:
         self.source = {(th.kind, th.id): th for th in self.map.things}
         self.ids = {f.piece: f.thing for f in pl.facts if f.thing}
         self.meshes, self.bridges, self.green, self.lights = [], [], [], []
+        self.tunnel_watts = []
         self.reaches, self.houses, self.canals, self.doors = {}, {}, {}, {}
         self.skip, self.skip_roads, self.skip_houses = set(), set(), set()
         self.off = np.zeros(self.t.shape, bool)
@@ -380,9 +388,10 @@ class Drawing:
                 self.t.channel("fr_road_openings")[win][mask] = 1
                 self.off[win] |= mask
             self.lights.extend(plan.lights)
+            self.tunnel_watts.extend(plan.watts)
             for p in plan.parts:
                 faces = np.split(p.loops, np.cumsum(p.counts)[:-1])
-                self.meshes.append(Mesh(p.name, "tunnel", p.co, faces, p.material))
+                self.meshes.append(tunnel_mesh(p, faces))
 
     def under_climb(self, plan):
         # The regular ribbon hider knows only the old road width. The new

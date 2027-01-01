@@ -44,7 +44,7 @@ def _digits(d, values, xs, y, z, size, material="symbol", across=False, directio
             for letter in strokes[int(digit)]:
                 u, v, horizontal = ((0, 1, 1), (.5, .5, 0), (.5, -.5, 0), (0, -1, 1),
                                     (-.5, -.5, 0), (-.5, .5, 0), (0, 0, 1))[ord(letter)-97]
-                shift = (u+1.5*(i-(len(label)-1)/2))*size
+                shift = (u+(2.0 if across else 1.5)*(i-(len(label)-1)/2))*size
                 centres.append((x, y+direction*shift, z+v*size, horizontal) if across else
                                (x+shift, y, z+v*size, horizontal))
     if not centres:
@@ -200,7 +200,10 @@ def controls(d, a, z, sg):
     # The clearance in metres with one decimal place.
     face = x+sg*.12
     _digits(d, [math.floor(c.height*10)], [face], pole, height, .154, "ink", across=True, direction=sg)
-    d.box(face, pole+sg*.011, height-.13, .009, .036, .038, "ink")
+    d.box(face, pole+sg*.011, height-.13, .009, .059, .053, "ink")
+    for k in (-1,1):
+        d.plate([[face,pole-.09,height+k*.32],[face,pole+.09,height+k*.32],
+                 [face,pole,height+k*.207]], [1,0,0], .01, "ink")
     if not d.out.equipment.signals:
         return
     high = base+c.height+.78

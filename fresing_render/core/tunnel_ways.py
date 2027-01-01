@@ -50,6 +50,7 @@ class Tunnel:
     cuts: list = field(default_factory=list)
     parts: list = field(default_factory=list)
     lights: list = field(default_factory=list)
+    watts: list = field(default_factory=list)
     rail: object = None
     profile_id: str = ""
     mouth: str = ""
@@ -144,7 +145,8 @@ class _Draw(Mesh):
 
     def box(self, x, y, z, a, b, h, mat, bevel=0.):
         q = np.stack(np.broadcast_arrays(x, y, z), -1).reshape(-1, 3)
-        self.boxes(q, [a/2, 0, 0], [0, b/2, 0], [0, 0, h/2], mat, bevel if self.near else 0)
+        span = np.broadcast_to(a, (len(q),))
+        self.boxes(q, np.column_stack((span/2, np.zeros((len(q), 2)))), [0, b/2, 0], [0, 0, h/2], mat, bevel if self.near else 0)
 
     def strip(self, s, y, z, width, mat):
         y = np.broadcast_to(y, s.shape)
@@ -276,7 +278,7 @@ def _lining(d):
         def row(y, z):
             return np.stack(np.broadcast_arrays(s, y, z), 1)
         d.grid(np.stack((row(foot, 0), row(foot, kerb-.025), row(foot+.025*side, kerb),
-                         row(edge, kerb)), 1), "kerb")
+                         row(edge, kerb), row(edge, 0)), 1), "kerb")
         if c.use == "canal":
             continue
         d.strip(s, side*(w+.018)+(edge-side*c.half), .004, .085, "drain")
@@ -297,6 +299,10 @@ def _lining(d):
                     y = e*(c.side(z)-.009)/c.half
                     a = x+d.rng.uniform(-.1, .1)
                     d.grid(np.stack([np.column_stack((a+sg*width, y, z)) for sg in (-1, 1)]), "damp")
+    if d.near and c.use in ("road", "path"):
+        for side in (-1, 1):
+            slots = np.arange(.15,L,.24)
+            d.box(slots, side*(w+.016), .008, .041, .082, .008, "steel")
     if c.use == "road":
         _markings(d, s, np.zeros_like(s))
     if c.use == "canal":
@@ -340,12 +346,20 @@ def _equipment(d):
         if top-.28 < CLEAR[c.use]:
             # On a low soffit hang the case over the service strip.
             y = sg*(c.half-.16)
-        d.box(x, y, top-.12, .88, .24, .24, "housing", .025)
-        d.box(x, y, top-.25, .79, .19, .035, "lamp", .012)
+        span = .88 if path else 1.68 if c.finish in ("panels", "tile") else 1.35
+        span = np.minimum(span, 2*np.minimum(x, L-x)-.02)
+        d.box(x, y, top-.12, span, .24, .24, "housing", .025)
+        d.box(x, y, top-.25, span-.09, .19, .035, "lamp", .012)
+        if d.near:
+            for dy in (-.11, .11):
+                d.strip(d.s, y+dy, top-.069, .05, "steel")
+            d.box(x, y, top-.27, .034, .21, .018, "steel")
         edit = d.edits.get(d.out.name+"/"+d.prefix+"lamp", {})
         if not edit.get("delete"):
             lights = np.stack(np.broadcast_arrays(x, y+d.offset, top-.31), 1)
             d.out.lights.extend(map(tuple, d.r.xyz(lights)+_move(edit)))
+            power = 38 if path else 340 if c.shape == "box" else 465
+            d.out.watts.extend(np.where(np.minimum(x,L-x)<30, power, power*.84))
     if path:
         return
     s = d.s
@@ -373,6 +387,10 @@ def _equipment(d):
                         d.boxes([[a+.02*side, y, z]+.19*v], [.016, 0, 0], v*.16,
                                 np.cross([.044, 0, 0], v), "housing")
                 d.box(x+side*.88, y, h-.2, .085, .09, .52, "steel")
+                if d.near:
+                    d.box(x+side*.88, y, h-.40, .1, .94, .08, "steel", .012)
+                    d.bars([[x+side*.88-.04, y, z]], [[x+side*.88+.04, y, z]],
+                           tube(.426, 24), [0,0,1], "housing")
 
 
 def _path(d):
@@ -447,8 +465,11 @@ def _mouth(d, end, ground, mouth, setback):
             def edge(y, dz):
                 return np.column_stack((a, np.full_like(a, side*y), z+dz))
             high = .4 if c.use == "canal" else .15
-            d.grid(np.stack((edge(foot, 0), edge(foot, high-.025),
-                             edge(foot+.025, high), edge(w, high)), 1), "kerb")
+            # Drop the kerb to the roadway over the last two metres, closing
+            # the outer cheek as well as the visible front.
+            taper = np.clip((length-s)/2, 0, 1) if c.use != "canal" else np.ones_like(s)
+            d.grid(np.stack((edge(foot, 0), edge(foot, (high-.025)*taper),
+                             edge(foot+.025, high*taper), edge(w, high*taper), edge(w, 0)), 1), "kerb")
             if c.use == "canal":
                 rail = edge(w-.1, high+1)
                 d.bars(rail[:-1], rail[1:], tube(.035), [0,0,1], "steel")
@@ -477,6 +498,10 @@ def _mouth(d, end, ground, mouth, setback):
                 posts = row(.14, top+.55)[::4]
                 d.box(posts[:, 0], posts[:, 1], posts[:, 2], .06, .06, 1.1, "steel")
     if path:
+        # The stair landing interrupts the left walk. Close the exposed kerb.
+        f = c.width/2+.07
+        d.add([[x,f,0],[x,w,0],[x,w,.15],[x,f+.025,.15],[x,f,.125]],
+              [np.array([[0,1,2,3]]),np.array([[0,3,4]])], "kerb")
         count = max(1, math.ceil(rise/.16))
         step = rise/count
         d.box(x+sg*.55, w+extra/2, -.06, 1.1, extra, .12, "concrete")

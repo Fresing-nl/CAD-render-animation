@@ -317,3 +317,15 @@ def test_no_step_in_lines_or_kerbs_on_both_lips():
                 lip = part.local[part.local[:,0] == end]
                 _,count = np.unique(lip, axis=0, return_counts=True)
                 assert len(count) >= 4 and np.min(count) >= 2
+
+
+def test_adaptation_lighting_and_wall_coordinates():
+    from fresing_render.core import place_details as D
+
+    t = make(tags={"tunnel:section": "us-city"})
+    assert len(t.lights) == len(t.watts) > 2
+    assert max(t.watts) > min(t.watts) > max(make(tags={"highway":"cycleway"}).watts)
+    tile = next(p for p in t.parts if p.material == "tile")
+    wall = D.tunnel_mesh(tile, [])
+    assert np.array_equal(wall.attrs["fr_tunnel_s"], tile.local[:, 0])
+    assert np.array_equal(wall.attrs["fr_tunnel_z"], tile.local[:, 2])
