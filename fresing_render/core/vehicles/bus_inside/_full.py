@@ -62,6 +62,9 @@ def fit(lay, pieces, split):
                 p = replace(p, at=(p.at[0], p.turn[1] * .957, p.at[2]))
             if 10 <= got["who"] < 20:
                 got["rail"] = min(1.95, ceiling - p.at[2] - .20)
+        if m.id == "pole":
+            got["bar_z"] = min(ceiling - .20, L.floor + 1.95)
+            got["reach"] = round(.4 - abs(p.at[1]), 3)
         if m.id == "aisle":
             got["standing"] = lay.one("people") == "full"
         if p.kind == "person" and got["who"] == 20:

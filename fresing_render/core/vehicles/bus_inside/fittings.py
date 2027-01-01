@@ -33,6 +33,9 @@ def aisle(v):
         if v.close:
             for y, z in lit:                                          # the strip's frame
                 b.add(rbox("CEILING LIGHT FRAME", "alu", (L, .008, .010), (-L / 2, s * y, z - .003), 0, 0))
+    if v.full:
+        from ._overhead import lining
+        lining(b, L, zc, lit)
     b.lamps.append(Lamp("inside", "cab", (-L / 2, 0.0, zc - .06), (0.0, 0.0, -1.0), 1.3, .3, "pos", round=False, power=150.0))
     if b.near and city:
         z, mat = min(zc - .20, v.floor_z + 1.95), "rail_yellow" if v.style == "city" else "chrome"
@@ -64,16 +67,31 @@ def pole(v):
     if v.close:
         for z, k in ((z0, 1), (zc, -1)):
             b.add(revolve("POLE FOOT", "alu", [(0, 0), (.036, 0), (.036, k * .008), (.018, k * .030), (0, k * .030)][::k], 18, "z").moved(t=(0, 0, z)))
+    if v.full:
+        z = v.bar_z
+        y = v.reach
+        b.rail("POLE JOINT", "alu", [(0, 0, z), (0, y, z)], .014, 10)
+        b.rail("POLE COLLAR", "alu", [(0, 0, z - .025), (0, 0, z + .025)], .022, 12)
+        b.rail("BAR COLLAR", "alu", [(-.022, y, z), (.022, y, z)], .021, 12)
     if v.what == "button":
         z = z0 + 1.28
         b.block("STOP BUTTON", "shell_dark", (.040, .046, .115), (.014, 0, z), .010, v.pick(2, 0, 0))
         b.block("STOP BUTTON", "button_red", (.012, .032, .032), (.036, 0, z - .012), .005, v.pick(2, 0, 0))
+        if v.full:
+            b.add(text("STOP LEGEND", "screen_white", "STOP", (.035, -.017, z + .016), .010))
+            b.block("STOP TELLTALE", "rail_yellow", (.004, .023, .005), (.034, 0, z + .038), .001, 1)
     if v.what == "reader":                                            # it faces who comes in: the bus's outside
         z = z0 + 1.12
         b.block("CARD READER", "rail_yellow", (.135, .085, .235), (0, .045, z), .022, v.pick(3, 0, 0))
         b.block("CARD READER SCREEN", "screen_blue", (.095, .004, .065), (0, .0885, z + .055), .001, v.pick(1, 0, 0))
         if v.close:
             b.add(revolve("CARD READER FIELD", "screen_white", [(0, 0), (.036, 0), (.036, .003), (0, .003)], 24).moved(t=(0, .0865, z - .045)), revolve("CARD READER RING", "shell_dark", [(.036, 0), (.042, 0), (.042, .004), (.036, .004)], 24, closed=True).moved(t=(0, .0865, z - .045)))
+        if v.full:
+            b.add(text("READER STATUS", "screen_white", "OK", (.017, .091, z + .044), .021, (-1, 0, 0)))
+            b.rail("READER WIRE", "black", [(0, .012, z - .154), (0, .035, z - .137), (0, .035, z - .11)], .005)
+            for k in range(3):
+                r = .013 + k * .008
+                b.rail("TAP", "screen_blue", [(.012 - r * np.cos(a), .090, z - .045 + r * np.sin(a)) for a in np.linspace(-.75, .75, 12)], .0016, 6)
     return b.done()
 
 
@@ -85,6 +103,10 @@ def shield(v):
     low, high = z + .10, z + min(1.52, v.ceiling - .35)
     b.add(plate("DOOR SHIELD", "panel_light", rounded([(y0 + .02, low), (y1, low), (y1, z + .70), (y0 + .02, z + .70)], .02, v.pick(3, 1, 0)), FRONT, -.009, .009), plate("DOOR SHIELD GLASS", "pane", rounded([(y0 + .02, z + .715), (y1, z + .715), (y1, high), (y0 + .02, high)], .03, v.pick(4, 1, 0)), FRONT, -.004, .004))
     b.rail("GRAB BAR", "rail_yellow" if v.style != "old" else "chrome", [(0, y0, z + .72), (0, y0, high - .04), (0, y0 + .05, high + .012), (0, y1, high + .012)], .014, v.pick(10, 4, 0))
+    if v.full:
+        b.rail("GLASS CHANNEL", "rubber", [(0, y0, z + .708), (0, y1, z + .708)], .014, 8)
+        for h in (.18, .64, .81, 1.41):
+            b.block("SHIELD CLIP", "alu", (.046, .087, .035), (0, y0 + .029, z + h), .005, 2)
     return b.done()
 
 
@@ -103,12 +125,14 @@ def screens(v):
         x = -.057
         look = "screen_blue" if k == -1 else "screen_white"
         b.add(flat("SCREEN PICTURE", look, [(x, c + w / 2, z - h / 2), (x, c - w / 2, z - h / 2), (x, c - w / 2, z + h / 2), (x, c + w / 2, z + h / 2)]))
-        if not v.close or v.style == "coach":
+        if v.full:
+            b.rail("SCREEN BRACKET", "alu", [(-.0285, c, z + .149), (-.0285, c, zc)], .019)
+        if not v.close or (v.style == "coach" and not v.full):
             continue
         x -= .001
         way = (0, -1, 0)                                              # one reads it from behind: from his left to his right
-        if k == 1:
-            b.add(flat("SCREEN BAND", "screen_blue", [(x, c + w / 2, z + h * .28), (x, c - w / 2, z + h * .28), (x, c - w / 2, z + h / 2), (x, c + w / 2, z + h / 2)]), text("SCREEN LETTERS", "screen_white", "Next stop", (x - .001, c + w * .46, z + h * .325), .034, way))
+        if k >= 0:
+            b.add(flat("SCREEN BAND", "screen_blue", [(x, c + w / 2, z + h * .28), (x, c - w / 2, z + h * .28), (x, c - w / 2, z + h / 2), (x, c + w / 2, z + h / 2)]), text("SCREEN LETTERS", "screen_white", "12  Next stop" if v.full else "Next stop", (x - .001, c + w * .46, z + h * .325), .034, way))
             b.add(rbox("SCREEN LINE", "screen_blue", (.001, .006, h * .52), (x, c + w * .42, z - h * .13), 0, 0))
             for n, name in enumerate(STOPS):
                 q = z + h * (.10 - .23 * n)
@@ -136,6 +160,9 @@ def rack(v):
         for x in ((-L * .25, -L * .75) if v.close else (-L / 2,)):
             b.rail("LUGGAGE RACK HOLDER", "shell_dark", [(x, 1.14, z - .015), (x, .72, z - .010), (x, .685, z + .045), (x, .70, zc - .05)], .012, v.pick(8, 3, 0))
         return b.done()
+    if v.full:
+        from ._overhead import locker
+        return locker(v)
     lines = [(out, zc - .275), (out, zc - .10), (.90, zc - .06), (.74, zc - .055), (.690, zc - .095), (.700, zc - .205), (.765, zc - .255), (.90, zc - .275)]
     b.add(strip("LUGGAGE RACK", "headliner", L, rounded(lines, [0, 0, .01, .03, .03, .05, .05, .02], v.pick(5, 2, 0))))
     n = max(1, round(L / .78))
