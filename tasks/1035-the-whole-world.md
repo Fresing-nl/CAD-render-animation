@@ -146,7 +146,7 @@ Page: each kind from the bank, from the deck and from a boat; grey ones.
 
 # 1035f – Drives and the ground round every building
 
-**Starts:** when 1031c says READY (its gardens and drives are the base) · **Branch:** `task/1035f-drives`, from 1031c's · **Area:** new `core/place_forecourt.py`, tests, note, page
+**Starts:** now (1 Jan; 1031c's one red test is about the far land and is mended in 1038b) · **Branch:** `task/1035f-drives`, from `origin/task/1031c-gardens-and-streets` · **Area:** new `core/place_forecourt.py`, tests, note, page
 1. **No house without a way to it:** street → drive or path → door, garage, bike shed. One car, two, along the side, shared, a farm's, a U in front of a villa; from the map's own drives, else a guess by kind, plot and country.
 2. **How it is laid:** clinker, slabs with grass between, gravel in a steel edge, asphalt, printed concrete, two strips, sand; dropped kerb and gutter at the street, slope that a car can take (≤ 15 %, no scraping), drain at the garage.
 3. **Round every other building:** apron and turning space at halls and docks, delivery yard behind shops, school yard, church path and square, forecourt of an office, hospital drop-off, petrol station, farm yard; bays with lines, islands with planting, fire lane, bin place, bike stands.

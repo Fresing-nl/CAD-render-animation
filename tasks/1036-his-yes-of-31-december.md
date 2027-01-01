@@ -71,6 +71,59 @@ In this order: `claude/loving-feynman-r6oiq5` (0918, the rule the others follow)
 
 ## Reports
 
+### 1036c – Driving in one
+
+**0884j stays out.** On main at 01134369e none of 0884e, f, g or h had landed. The existing bodies are from 0884a. Ready moves needs two of the four sets. Its row stays open.
+
+- **0847d** · `core/roads.py` keeps the motorway lanes counted from the shoulder. On ordinary streets the lane centre allows for cycle strips and vehicle width.
+- `core/terrain.py` keeps every stamp and adds potholes and ruts. Existing roads get no marks by default.
+- `blender/maker_roads.py` keeps the bridge, interchange and railway work. The marks follow the remaining road surface after the rail cut. Both the rail bed and road hide the ground beneath them.
+- `ui_maker_outdoor.py` keeps Railway tracks at 10 and puts Bumps and ruts at 11 in the panel, guide and tour.
+- `test_tour_clash.py` keeps the Cable run and all three drives. Regenerated the function and tour lists with the new step number.
+- A new test found two bumps in the wrong places on a four-lane motorway. Each lane now gets one at its centre. 106 road and terrain checks passed.
+- **0847f** · Rebuilt AT-40, AT-100, AT-250 and AT-500 from the joined code. The STEP names and parent–child counts match both sides (313, 436, 486 and 457 placements). Each settings file matches main byte for byte.
+- Regenerated the PC check and tour lists with both tasks. Kept main’s steering for crab travel, which already includes the 0847f fix.
+- Arrival and steering checks were long here. Split by subject, kept the same 16 arrival cases and 10 steering cases, checked the test bodies against the originals and reran them. All 65 crane checks passed.
+- **0922c** · `TASKS.md` keeps the lead’s approval and has one Done row per included task. The trailer row stays open.
+- `looks.py` already kept the steel group’s name before closing the project. Kept main’s fix and the incoming test for reads after close.
+- `motion.py` keeps both the transporter and tensioner checks. Regenerated the function, PC check and tour lists.
+- `test_setup_window.py` counts both the tensioner step and the three steps from 0857g.
+- The end wheel used to be calculated eight times for a test drive with three changes of uneven ground. The test now counts three. The pins still follow chain travel, and the wheel eases across the whole drive.
+- Blender wrote 18 curves for the two wheels, forks and rods. The test found 12 of them moved less than four nanometres. Ignoring components below one millionth of the main movement leaves six curves. The check now passes, as do the other 104 track and related checks.
+- With 20 extra sections in the guide search test, “change the colours of the marks in the ground” dropped to fourth. Added the missing words for that section.
+- After each merge, the steps check reported the same 11 animation curves on two unrelated cranes. I reproduced all 11 on unchanged main on this machine. Each of the three locally generated files matched the first one byte for byte, so main’s stored file stays. The two changed Outdoor tour instructions now say 11.
+
+#### Playback on the tracked test machine
+
+Blender 5.2.3 on the same AMD EPYC 9V74, no GPU. I built 404 frames of the 0922c test drive, on level ground and over a 26 cm stone. The six machines drove at once on twelve tracks. I compared the tensioner switched off, the original 0922c code (90e5b5738) and the joined code.
+
+I reopened the saved drives in all six orders with the other tests finished. After ten warm-up frames I timed 56 calls to `scene.frame_set` per pass in the same part of the drive, 336 per cell. Each cell gives **median / mean / 90th percentile** in milliseconds. The last column compares the joined median and mean with the tensioner off.
+
+| Drive | Off | 0922c | Joined | Change from off |
+| --- | ---: | ---: | ---: | ---: |
+| One, flat | 9.72 / 10.32 / 14.64 | 6.83 / 8.52 / 10.74 | 9.87 / 11.45 / 15.75 | +1.6% / +10.9% |
+| One, stone | 7.10 / 8.97 / 14.15 | 5.49 / 6.29 / 9.17 | 6.54 / 7.79 / 10.71 | -7.9% / -13.2% |
+| Six, one stone each | 50.40 / 62.18 / 103.78 | 39.25 / 45.22 / 66.48 | 43.09 / 53.63 / 83.92 | -14.5% / -13.8% |
+
+All three medians met the 5% aim. The flat mean missed it. On flat ground the whole drive skips the tensioner, with zero wheel calculations and zero slide curves in all three versions. I compared the saved drives. All nine object animation curves had identical keys and all 170 world transforms matched exactly at seven frames. I found no added tensioner work there to remove.
+
+The timings varied too much to claim a playback speedup. With the processor restricted to two cores the mean differences were +29.6%, +21.9% and −23.6%. On the unrestricted run even the six-machine baseline ranged from 34.2 to 118.1 ms per frame across passes. The original 0922c also timed faster than the joined code on this run.
+
+The repeatable saving is in Build. A first single-core test put the stone drive 8.9% above the time with the tensioner off. I found two costs. Build calculated the end wheel on unchanged ground, and playback evaluated three curves on every sliding part. After both fixes, one machine over the stone used 503 wheel calculations instead of 758, six used 3,018 instead of 4,548, and the slide curves fell from 108 to 36 on six machines. Maximum wheel movement stayed 25.24 mm. On the two-core build the six drives took 11.95 s off, 15.05 s before and 12.59 s after.
+
+#### Checks and handover
+
+- 276 driving and related tests passed. The three PC checks passed in Blender 5.2.3 on the processor. The crane started 43 m away, stopped within 1 mm, set its legs down and let go of the hook.
+- All 56 guide checks passed across two runs. Chromium timed out when opening the guide from disk. Managed Chromium blocks file URLs here. I reran the same navigation assertions in offline Chromium with the generated HTML in memory.
+- Ran `ci_status.py --time` on every new test file. The new pytest files have measured times. This machine has the Blender 5.2.3 Python module only, the download was refused and Xvfb was missing. The windowed road test passed in GitHub job r49. The five tests together took 333 s. GitHub refused the log download, so the individual 198 s in its file is a planning estimate from two recorded times (road maker 97.7 s and vehicle 99.9 s, rounded up).
+- [First full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53017932135) · Suite 23 caught the old assumption in `test_maker_rails.py` that Railway tracks always comes last. Both cases failed here too. The test now checks steps 10 and 11 and which one works without terrain. All 17 railway tests passed locally after the change.
+- Suite 39 counted 108 triangles on the long square cab’s fog lamp rim instead of 92. The vehicle kit, test and reference are unchanged. The same case passed here on the joined branch and on main at 01134369e. Left the cab and reference alone.
+- The local precheck passed. The second full run is for the failed Outdoor page test. The “next” stamps await the lead’s train.
+- Branch `task/1036c-driving`. No queue, claim, version bump or merge into main. Only the running row went to main.
+- The brief specified GPT-6.3 Astra · High. This session identifies itself as Codex (GPT-6) and does not expose a more exact model or effort setting. High fits the geometry and timing work. No subagents.
+
+READY FOR THE LEAD: 1036c
+
 ### 1036b – Truck bodies, fire trucks, truck cranes and buses
 
 - Started at `8bf314264` on main with 1019c (0.2.752). Merged in the order below.

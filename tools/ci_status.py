@@ -347,7 +347,7 @@ def _one_core(secs: float, workers: int) -> float:
     return ci_layout.one_core(secs, workers)
 
 
-def layout_times_of(jobs, log) -> dict:
+def layout_times_of(jobs, log, samples=None) -> dict:
     """Task 0583a: one green full run's seconds for tools/ci_layout_times.json – real_app (REALAPP_SECS lines of the
     real-app jobs), pcc_linux / pcc_windows (PCC_LINE_SECS of the PC-check pieces), pytest_big (pytest's --durations
     lines of BIG_SECS and more, call + setup of one test)."""
@@ -359,7 +359,9 @@ def layout_times_of(jobs, log) -> dict:
         n = workers_of(text)
         for line in text.splitlines():
             line = line.strip()
-            if line.startswith("REALAPP_SECS "):
+            if samples is not None and line.startswith("TOUR_SET_CPU "):
+                samples.update(json.loads(line[len("TOUR_SET_CPU "):]))
+            elif line.startswith("REALAPP_SECS "):
                 out["real_app"].update(json.loads(line[len("REALAPP_SECS "):]))
             elif line.startswith("PCC_LINE_SECS "):
                 plat, _, rest = line[len("PCC_LINE_SECS "):].partition(" ")
@@ -520,13 +522,18 @@ def record(run, fresh=()) -> int:
     for key in forget(lt, times, fresh):
         print(f"Forgot the older times of {key}")
     merge_file_times(times, files)
+    from tools import ci_slow
+    samples = {}
+    layout = layout_times_of(jobs, logs.__getitem__, samples)
+    samples.update({k: v for k, v in layout["pcc_linux"].items() if k.startswith("heavy.")})
+    if samples:
+        ci_slow.record(run["id"], samples)
     for f, t in cpus.items():                              # the middle of what it was and what it is
         have = times.setdefault("pytest_cpu", {})
         have[f] = round((have[f] + t) / 2 if f in have and f not in (fresh or ()) else t, 1)
     if speeds:
         print(f"The machines of the suite's pieces took {min(speeds):.2f} to {max(speeds):.2f} times the usual processor "
               "time: taken out of the files' times")
-    layout = layout_times_of(jobs, logs.__getitem__)
     merge_layout_times(lt, layout, ran_files=files)
     lt["recorded_from"] = f"run {run['id']} ({run['head_branch']} @ {run['head_sha'][:7]}, {run['created_at'][:10]})"
     with open(LAYOUT_TIMES, "w", encoding="utf-8") as fh:
