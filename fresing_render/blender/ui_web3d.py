@@ -190,13 +190,26 @@ def draw_export(layout, context, w, rt) -> None:
     _caps_hint(layout, context, w)
 
 
+def _estimate_line(layout, context, text, reserve, inset=0, alert=False):
+    """Reserve the same number of wrapped lines while waiting and when the numbers arrive."""
+    import textwrap
+    width = ui._chars_per_line(context, inset + 22)
+    col = wrap(layout, context, text, icon="TIME", inset=inset, alert=alert)
+    for _ in range(len(textwrap.wrap(text, width)), len(textwrap.wrap(reserve, width))):
+        col.label(text="", icon="BLANK1")
+
+
 def draw_before(layout, context, scene) -> None:
     """Task 0852n: how long the export takes on this PC and what will not be on the page – two lines that are always
     there, so nothing moves when they change."""
     from ..core import web3d_around as core_around
-    lo, hi, known = web3d_around.time_of(scene)
-    wrap(layout, context, f"Export takes {core_around.span_words(lo, hi, known)}"
-         + (", as the last one on this PC went" if known else ": a range until this PC has made one"), icon="TIME")
+    estimate = web3d_around.panel_time(scene)
+    text = "Estimating export time…"
+    if estimate is not None:
+        lo, hi, known = estimate
+        text = f"Export takes {core_around.span_words(lo, hi, known)}" + (
+            ", as the last one on this PC went" if known else ": a range until this PC has made one")
+    _estimate_line(layout, context, text, "Export takes 999 min – 9999 hours: a range until this PC has made one")
     left = web3d.left_before(scene)
     wrap(layout, context, f"Not on the page: {'; '.join(left)}" if left else "Not on the page: only the finest looks, "
          "named below", icon="INFO")
@@ -288,14 +301,17 @@ def draw_light(context, layout, w):
     body.row(align=True).prop(w, "light_quality", expand=True)
     col = split_props(body)
     col.prop(w, "light_texels", text="Points per metre")
-    est = web3d.light_estimate(context.scene)
-    where = "graphics card" if est["gpu"] else "processor"
-    long = web3d.long_bake(web3d_around.bake_seconds(est))      # task 0742: orange above ~2 min; Export asks once
-    known = web3d_around.light_time(context.scene, est)[2]      # task 0852n: as this PC's last bake went, else a range
-    wrap(body, context, f"Bake {web3d_around.words(est)} on this PC's {where} "
-                        f"({'as its last one went' if known else 'a range: no bake on this PC yet'}), file about "
-                        f"+{core.mb(est['bytes'])}; {est['texels_per_m']:.0f} points per metre.", inset=12,
-         icon="TIME", alert=long)
+    text, long = "Estimating bake time and file size…", False
+    if web3d_around.panel_time(context.scene) is not None:
+        est = web3d.light_estimate(context.scene)
+        where = "graphics card" if est["gpu"] else "processor"
+        long = web3d.long_bake(web3d_around.bake_seconds(est))
+        known = web3d_around.light_time(context.scene, est)[2]
+        text = (f"Bake {web3d_around.words(est)} on this PC's {where} "
+                f"({'as its last one went' if known else 'a range: no bake on this PC yet'}), file about "
+                f"+{core.mb(est['bytes'])}; {est['texels_per_m']:.0f} points per metre.")
+    _estimate_line(body, context, text, "Bake 999 min – 9999 hours on this PC's graphics card "
+                   "(a range: no bake on this PC yet), file about +9999.9 MB; 9999 points per metre.", 12, long)
     if web3d.needs_light_question(context.scene):
         wrap(body, context, "Everything baked: the shadows stay where they are while the parts or the vessel "
                             "move. Soft light baked keeps the sun's shadows moving.", inset=12, icon="ERROR")

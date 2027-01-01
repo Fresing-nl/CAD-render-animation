@@ -366,10 +366,18 @@ def apply_scheme(scene, name: str) -> int:
     sch = s.schemes.get(name)
     if sch is None:
         return 0
-    from .props import held_looks
-    with held_looks():                                  # task 0366: one walk over the parts, not one per change
+    from . import machining, props
+    with props.held_looks():
         n = _scheme_looks(scene, s, sch)
+        # The complete pass below includes face groups and merged parts. Consume just this
+        # scheme's pending assignments, leaving any outer held_looks batch untouched.
+        changed = props._HELD[-1].pop(scene.name, None)
     refresh_group_materials(scene)
+    if changed:
+        try:
+            machining.cut_look_changed(scene)
+        except Exception as exc:
+            print("Fresing Render: cut faces' look not updated:", exc)
     return n
 
 

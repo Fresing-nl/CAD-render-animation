@@ -1034,7 +1034,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1002b | **Read before it lands: the digging film once more, from nothing** (findings only; needed by 2 Jan) | second AI | GPT-6.3 Astra · High | **done – findings** (29 Dec, may still grow) → 1006c, d, 0879b | tasks/1002-read-before-it-lands.md |
 | 1002c | **Read before it lands: the eight that wait, together** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (29 Dec, may still grow) → 1006a, b, 0986; none of the eight is held back | tasks/1002-read-before-it-lands.md |
 | 1006a | **New vehicle shapes beside old ones** (1002c 2, 7) | second AI | GPT-6.3 Astra · Medium | built, one red of its own; waits for 0888d and 0958 on `main` (0888d mends number 207) – `tasks/answers/2026-12-30.md` – `task/1006a-new-beside-old` | tasks/1006-what-the-night-of-29-dec-found.md |
-| 1006f | **Panels, search and clicks on a large model** (0997b, d) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan: no branch was ever pushed) – `task/1006f-quick-panels` | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006g | **Build on a large model** (0997c, 0955) | second AI | GPT-6.3 Astra · High | built, lands by 1040c – `tasks/answers/2026-12-30.md`, "Afternoon" – `task/1006g-build-many-parts` | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006h | **A picture with live ground, rain or water costs less** (0997f) | second AI | GPT-6.3 Astra · High | built, lands by 1040c – `tasks/answers/2026-12-30.md`, "Afternoon" – `task/1006h-ground-per-picture` | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006k | **Fixed parts as one piece while rendering: prototype and proof** (findings only; never merged) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec): no go, 27 of 288 pictures changed – `tasks/1006/k/DESIGN.md`; nothing is built from it now | tasks/1006-what-the-night-of-29-dec-found.md |
@@ -1070,6 +1069,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1006f | **Panels, search and clicks on a large model** (0997b, d) – tasks/1006-what-the-night-of-29-dec-found.md | train |
 | 1038a | **What turns good work red** – test planning, cab prints, visible vehicles, crash logs, lifting checks, Test reach, railway tracks and interrupted films. See tasks/1038-the-red-runs-of-new-year.md | 0.2.754 |
 | 1038b | **Five in one** – 1031a, 1031c, 1020l, 1026d and 0863h. tasks/1038-the-red-runs-of-new-year.md | 0.2.756 |
 | 0863h | **Weather of that day** – type a report or check a MET Norway forecast and optional waves, then use the values and change them, also offline · tasks/0863-a-real-place.md | 0.2.756 |
