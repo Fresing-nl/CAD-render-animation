@@ -84,7 +84,7 @@ def frame(v, d):
                 joint(b, (x, s * y, z), (0, 0, 1), (.85, .48), up=(0, 1, 0))
             for a in (1, -1):
                 gusset(b, (x + a * .46, s * y, zb + .24), (a, 0, 0), (0, 0, 1), .55)
-                gusset(b, (x + a * .39, s * y, zt - .30), (a, 0, 0), (0, 0, -1), .75)
+                gusset(b, (x + a * .39, s * y, zt - .30), (a, 0, 0), (0, 0, -1), .39 if v.full and x == legs[0] and s < 0 and a > 0 else .75)
             if v.near:                                           # the rail the spreader runs along, on the inside
                 b.block("GUIDE RAIL", STEEL, (.10, .06, zt - zb - 1.0), (x, s * (y - .27), (zt + zb) / 2 + .1), 0, 0)
         girder(b, "TOP GIRDER", (.95, s * y, zt), (-8.55, s * y, zt), (w, .60), ribs=9)

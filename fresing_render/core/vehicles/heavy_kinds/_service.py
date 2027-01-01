@@ -62,7 +62,7 @@ def portal(b, d, z):
     floor = top-2.75
     walkway(b, -.53, .25, -2.48, -1.36, floor+.01)
     b.block("THRESHOLD", "galv", (.23, .72, .045), (.136, -2.098, floor+.038))
-    railing(b, [(-.51, -2.44, floor), (.24, -2.44, floor)])
+    railing(b, [(-.51, -2.44, floor), (.092, -2.44, floor)])
     for x in (.30, 1.50):
         b.block("CAB HANGER", BED, (.09, .85, .61), (x, -1.96, top-.29))
         b.block("ROOF OUTRIGGER", BED, (.125, 4.65, .28), (x, 0, top+.155))

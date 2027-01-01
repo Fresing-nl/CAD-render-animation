@@ -77,20 +77,22 @@ def _access(b, x, w, h, port):
         def xyz(u, z, offset=0):
             return d+offset, u, z
     _glazing(b, plane, a, end, .119, h-.114, d, True)
-    pivot = xyz(hinge, .119, sign*.035)
+    pivot = xyz(hinge, .119, sign*.067)
     b.doors["access"] = Door(pivot, "z", 86.)
     for z in (.32, h-.34):
         for i in (-1, 0, 1):
-            b.add(tube("HINGE KNUCKLE", GREY, [xyz(hinge, z+i*.043+dz, sign*.035) for dz in (-.02, .02)],
+            b.add(tube("HINGE KNUCKLE", GREY, [xyz(hinge, z+i*.043+dz, sign*.067) for dz in (-.02, .02)],
                        .022, 16, node="access" if i == 0 else "body"))
-        b.add(tube("HINGE PIN", "steel", [xyz(hinge, z+dz, sign*.035) for dz in (-.075, .075)], .009, 12))
+        b.add(tube("HINGE LEAF", GREY, [xyz(hinge, z, sign*.067), xyz(hinge+.024, z, sign*.012)], .013, 12, "access"))
+        b.add(tube("HINGE FOOT", GREY, [xyz(hinge, z-.043, sign*.067), xyz(hinge-.023, z-.043)], .012, 12))
+        b.add(tube("HINGE PIN", "steel", [xyz(hinge, z+dz, sign*.067) for dz in (-.075, .075)], .009, 12))
     for side in (-1, 1):
         b.add(tube("PULL HANDLE", "black", [xyz(free, z, side*q) for q, z in
                    ((.012, .85), (.08, .85), (.08, 1.07), (.012, 1.07))], .014, 12, "access"))
     b.add(rbox("LOCK", GREY, (.074, .076, .107), xyz(free+.027, .96), .009, 2, "access"))
-    b.add(tube("LOCK STRIKER", "steel", [xyz(end+.008, z) for z in (.91, 1.02)], .009, 12))
+    b.add(tube("LOCK STRIKER", "steel", [xyz(end+.011, z) for z in (.91, 1.02)], .009, 12))
     # A rotary check on the upper pin limits opening.
-    b.add(tube("DOOR CHECK", GREY, [xyz(hinge, z, sign*.035) for z in (h-.185, h-.08)], .036, 20))
+    b.add(tube("DOOR CHECK", GREY, [xyz(hinge, z, sign*.067) for z in (h-.185, h-.08)], .036, 20))
 
 
 def station(b, at, height, port=False):

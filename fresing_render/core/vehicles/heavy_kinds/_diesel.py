@@ -89,7 +89,7 @@ def package(b, at, length, width, height, port=False):
     q.block("PUMP BLOCK", STEEL, (.23, .29, .45), (-.88, -.34, .54), .024)
     line(q, "SUCTION HOSE", "black", [(-.84, .46, .68), (-.89, .32, .82), (-.89, -.21, .82), (-.89, -.28, .74)], .03)
     # Lid hinges clear of the return. The rotary stay shares the hinge axis.
-    hinge = (0, y-.014, h+.036)
+    hinge = (0, y+.044, h+.036)
     q.doors["service"] = Door(hinge, "x", -78.)
     for name, mat, inset, d, z in (("SERVICE LID", BED, .005, .012, h+.033),
                                     ("LID LINING", "panel_grey", .04, .006, h+.009)):
@@ -100,7 +100,9 @@ def package(b, at, length, width, height, port=False):
         xx = s*x*.68
         q.add(tube("STAY PIN", STEEL, [(xx+a, *hinge[1:]) for a in (-.16, .16)], .014, 12))
         q.add(tube("FRICTION STAY", GREY, [(xx+a, *hinge[1:]) for a in (-.10, .10)], .031, 18, "service"))
-        q.block("HINGE BRACKET", GREY, (.08, .056, .114), (xx+.135, y-.026, h))
+        q.block("HINGE BRACKET", GREY, (.052, .052, .114), (xx+.135, y+.044, h))
+        q.block("STAY FOOT", GREY, (.052, .092, .04), (xx+.135, y+.025, h-.05))
+        q.add(rbox("STAY LEAF", GREY, (.115, .12, .012), (xx, y-.008, h+.04), .003, 1, "service"))
         q.add(rbox("QUARTER TURN LOCK", "black", (.087, .055, .02), (xx, -y+.088, h+.047), .008, 1, "service"))
         q.add(tube("LIFT HANDLE", "steel", [(xx+u, -y+.19, h+dh) for u, dh in
                    ((-.11, .036), (-.11, .112), (.11, .112), (.11, .036))], .012, 10, "service"))

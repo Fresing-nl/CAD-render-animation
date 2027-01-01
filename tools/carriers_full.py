@@ -28,9 +28,15 @@ def draw(out, choice, old):
         root, lay = C.put(scene, sp, level)
         center = (-3.85, 0, 6.25) if port else (-4, 0, 2.1)
 
+        fill = bpy.data.objects.new("Inspection light", bpy.data.lights.new("Cab light", "POINT"))
+        scene.collection.objects.link(fill)
+        fill.data.shadow_soft_size = .22
+        fill.location = (.84, -1.92, 9.62) if port else (.80, 1.65, 3.64)
+
         def render(tag, eye, target=center, lens=45, aspect=.72):
             path = out / f"{name}-{tag}.jpg"
             if not path.exists():
+                fill.data.energy = 32 if tag in ("driver", "detail", "door") else 0
                 S.shoot(scene, cam, sun, str(path), eye, target, lens, aspect, 680)
 
         eye = (11, -14, 8) if port else (8, 11, 5)
@@ -41,8 +47,8 @@ def draw(out, choice, old):
             cam.data.clip_start = .016
             render("driver", (.87, -2.104, 9.33) if port else (.61, 1.545, 3.39),
                    (.9, -1.32, 8.82) if port else (1.51, 1.51, 2.91), 17, .78)
-            render("detail", (.87, -1.98, 9.085) if port else (1.06, 1.54, 3.17),
-                   (.86, -1.46, 8.986) if port else (1.55, 1.54, 3.055), 37, .75)
+            render("detail", (.87, -1.98, 9.085) if port else (1.05, 1.78, 3.33),
+                   (.86, -1.46, 8.986) if port else (1.476, 1.48, 3.12), 37, .75)
         for tag, view in [("left", (-4, 23, 1.5)), ("right", (-4, -23, 1.5)), ("front", (18, 0, 1.5)),
                           ("rear", (-26, 0, 1.5)), ("roof", (-4, -.01, 30)), ("under", (-4, .01, -19))]:
             bpy.data.objects["yard"].hide_render = tag == "under"
@@ -64,7 +70,7 @@ def draw(out, choice, old):
                    (-7, 0, 12.22) if port else (0, -.53, 3.14), 36, .86)
             render("door", (-.39, -2.15, 9.31) if port else (-1.11, 2.08, 3.37),
                    (.89, -1.89, 8.82) if port else (1.13, 1.45, 2.946), 19, .9)
-        for ob in [*root.children, root]:
+        for ob in [*root.children, root, fill]:
             bpy.data.objects.remove(ob)
 
 

@@ -88,7 +88,8 @@ def head(v, d):
         lettering(b, d.text, (F + .001, 0, r * 1.22), (1, 0, 0), .30, board=False)
         badge(b, (ex1 + .003, (ey0 + ey1) / 2, zf + d.engine * .84), (1, 0, 0), .15)
     if detailed:
-        cx, cy, ch = ex1+.27, ey0+.17, d.engine
+        cx, cy, ch = ex1+.57, ey0+.17, d.engine
+        b.block("BEACON BRACKET", GREY, (.19, .13, .08), (ex1+.086, cy, zf+ch-.086))
         from ._service import lamps
         lamps(b)
     b.add(revolve("BEACON POST", "black", [(0, .02), (.045, .02), (.045, -.16), (0, -.16)], v.pick(20, 10, 5), "z").moved(t=(cx - .45, cy, zf + ch + .05)))
@@ -103,7 +104,10 @@ def head(v, d):
             b.add(bolts("JOINT BOLTS", [(-J + .125 * math.cos(a), .125 * math.sin(a), r * 1.60) for a in np.arange(8) * math.pi / 4], "z", .013, .012))
     model = b.done()
     # Full includes the cab (300k budget) as well as the tractor head.
-    model.made = detailed
+    if detailed:
+        from ..kit import within
+        model.parts = within(model.parts, 300000)
+        model.made = True
     return model
 
 

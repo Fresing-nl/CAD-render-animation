@@ -1,5 +1,8 @@
 # 1042f – Heavy carriers and straddling machines
 
+**01 Jan 23:29 UTC** · Both cab doors and both service lids now clear the steelwork through 25 positions, including a tight spot on a roof brace. Here is the driver’s view. Next are the lift and steering cylinders.<br>
+![From the raised cab](../../1042_page/f/full/port-driver.jpg)
+
 **01 Jan 23:23 UTC** · The two Full drawings fit the empty dimensions within 2%. Both have a fitted cab and a service lid. Next I’ll check the moving gear.<br>
 ![Tractor cab](../../1042_page/f/full/pot-cab.jpg)
 

@@ -428,4 +428,3 @@ def flat_bar(b, name, mat, pts, wide, thick, node="body"):
     y = np.array([0, 1.0, 0])
     up = [np.cross(q / np.linalg.norm(q), y) for q in d]
     b.add(bar(name, mat, P, [(-thick / 2, -wide / 2), (thick / 2, -wide / 2), (thick / 2, wide / 2), (-thick / 2, wide / 2)], up=up, node=node))
-
