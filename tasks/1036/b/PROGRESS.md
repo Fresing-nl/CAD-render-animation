@@ -1,5 +1,7 @@
 # 1036b – Truck bodies, fire trucks, truck cranes and buses
 
+01 Jan 00:47 UTC – 0888g joined. Number 10231 now draws a diesel coach. The test names the original gas city bus and still checks all five valves. All nine Blender page checks and the local precheck passed. The lead can check the hosted run.
+
 01 Jan 00:33 UTC – 0897a joined. 180 trucks and 90 vans passed the checks against their cranes. Both sets of 500 trucks passed too. Next I will check what bus 10231 becomes.
 
 01 Jan 00:04 UTC – 0894d joined. Five fire trucks passed the size and wheel checks. The water tanker now keeps its battery clear of the pump pipes. Next are truck and van cranes.

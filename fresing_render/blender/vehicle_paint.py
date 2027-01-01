@@ -8,7 +8,7 @@ import bpy
 
 from ..core.vehicles import lettering, paint
 
-VERSION = 7                         # of these node groups: raise it (and ``vehicles.VERSION``) when they change
+VERSION = 8                         # of these node groups: raise it (and ``vehicles.VERSION``) when they change
 LETTERS = "FR vehicle letters"
 
 

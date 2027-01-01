@@ -44,3 +44,8 @@ worked out from the vehicle. **0883l:** its uses name one of these rows. How oft
 **A new name** goes at the end of `COMPANIES`; then `tools/make_vehicle_letters.py`. Invented, and a number of 01632 960 000 – 999.
 
 Not shown far away (beyond ~120 m): the frame's, wheels' and edges' own colours. Pictures: `tools/paint_sheet.py`.
+
+## Buses (0888g)
+
+`schemes(sp)` gives a bus only what suits one (`paint.BUS`); without a word on its work it takes the row "city bus", "coach" (types with "coach" in their id) or "old bus" of `USES`. Its names are those of `lettering.COMPANIES`
+with "coach" or "city bus" in their last column. It gets no number from the paint: a bus has its fleet number among its choices.

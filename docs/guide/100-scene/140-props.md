@@ -129,7 +129,7 @@ update's report: press **Place again** and click a flat face of its part.
 
 <img class="panel" src="img/panel_5_vehicles.png" alt="Vehicles">
 
-Vans, trucks and trailers that look real from close by, with lamps that work. The app makes them itself: legal lengths and heights, no badges, and
+Vans, trucks, trailers and buses that look real from close by, with lamps that work. The app makes them itself: legal lengths and heights, no badges, and
 number plates that exist nowhere.
 
 When you frame a close view, you can see the clearance above a van’s front tyres and the gap between a diesel forklift’s front guards and the fork bars. On a container wagon, look behind the wheels for the brake rods and their levers.
@@ -264,6 +264,22 @@ group instead, for example all the paint, or everything. Tick **Each its own, at
 changed; Delete in the view removes it. Drag a vehicle over the ground as you drag a machine; **X** deletes it.
 
 Vehicles in a project stay as they were made. When a newer version of the app has a better shape of that design, the button **Newest shape** appears.
+
+<a id="buses"></a>
+**Buses and coaches.** Pick the type **Buses** on top: city bus, coach, double-deck city bus and coach, and an older city bus and coach.
+
+<img class="shot" src="img/vehicles_bus.jpg" alt="The page with a bus: the picture, its choices, what it is for">
+
+- **What is it for?** – city line, regional line, express line, school, holiday, airport shuttle, crew bus, in place of trains, driving school, sightseeing, mobile library, camper or a restored
+  old one. **Where?** – in town, at a station, a hotel, an airport, a port, a building site, on the road to a wind farm … **Random** then makes only what you would see there, with the paint,
+  the dirt and the sign that go with it.
+- **Signs** – type what the **destination sign** shows, such as `12 Station`, and choose amber or white letters. It shines at the front, the side and the rear. Leave it empty and the sign is dark.
+  Random writes invented lines and places. **Fleet number** is the number on the body.
+- **Scheme** under **Paint** shows what suits a bus: one colour, a line, a broad stripe, a sweep to the rear, two halves, large lettering, or your company's colours and logo. All names are invented.
+- **Ready-made** has twelve buses to start from; **Save as mine…** keeps yours.
+- **Many at once…** knows them too: tick only **Buses** for a coach park or a row at a terminal. Buses in one row share up to 24 builds, each with its own paint, dirt and plate.
+
+A bus this PC has not made yet takes about half a minute. A bus has no people in it yet, and the regional and the articulated bus are still being made.
 
 <a id="many-vehicles"></a>
 #### Many vehicles at once

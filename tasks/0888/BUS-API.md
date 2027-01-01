@@ -220,3 +220,8 @@ lay.rows, lay.places()                                  # the seats; everything 
 ```
 
 Law in sentences (`REF-buses.md`, part 1): two axles 13.50 m, more 15.00 m, articulated or with a trailer 18.75 m, longer only with the choice "Its own route, with a permit"; 4.00 m high; 4.30 m only where traffic drives on the left (our own limit there: 4.40 m); weight 19.5 / 26 / 28 t (30 t articulated with battery or hydrogen). The bus must carry all its seats taken; what is left is for standing people.
+
+## On offer, and at random (0888g)
+
+A type is on the page with `offered=True`. Random does not read the modules' `weight`: it draws from `bus_uses.py`, by what the bus is for. A new type or a new choice that Random shall use needs a row or a value there, with the
+next version (`tasks/0883/USES.md`). Paint that suits a bus: `paint.BUS`; rows "city bus", "coach", "old bus" of `paint.USES`. A new thing or part is on the page by itself.

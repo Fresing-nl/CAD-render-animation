@@ -7374,6 +7374,22 @@
    "code": "3af93c436986c043"
   },
   {
+   "id": "scene.vehicles_bus",
+   "title": "Buses: a city bus and a holiday coach with their signs, one at random for every sort of work",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Two of the ready buses put down, with the time of each; the text of the sign changed on the page's rules; a bus at random for every sort of work and every place; rendered small (processor, draft): judge the lit signs at the front and the side, the windows and the paint",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles_bus",
+   "code": "6f7f761e0bfddd77"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -9271,6 +9287,7 @@
   "scene_under_water",
   "scene_vehicle_lamps",
   "scene_vehicles",
+  "scene_vehicles_bus",
   "scene_vehicles_full",
   "scene_vehicles_own",
   "scene_vehicles_row",
@@ -9808,7 +9825,8 @@
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
-   "scene.vehicles_train"
+   "scene.vehicles_train",
+   "scene.vehicles_bus"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -10485,7 +10503,8 @@
     "scene.vehicles_own",
     "scene.vehicles_row",
     "scene.vehicles_full",
-    "scene.vehicles_train"
+    "scene.vehicles_train",
+    "scene.vehicles_bus"
    ],
    "heavy": [
     "heavy.scene",
@@ -10580,6 +10599,7 @@
     "tour.vehicle_row",
     "tour.vehicle_full",
     "tour.vehicle_train",
+    "tour.vehicle_bus",
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
@@ -11362,7 +11382,8 @@
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
-   "scene.vehicles_train"
+   "scene.vehicles_train",
+   "scene.vehicles_bus"
   ]
  }
 }

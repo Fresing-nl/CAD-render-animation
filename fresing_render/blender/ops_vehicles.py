@@ -633,7 +633,7 @@ def _another(sp: dict, locks, several: bool) -> dict:
         new = PG.another_of(ops_truck_page.specs(), sp, seed, locks)
         if new is not None:
             return {**C.alone(new), "state": sp.get("state", "AUTO")}
-    new = PG.another(sp, seed, locks, *((p.use, p.place) if p is not None else ()))
+    new = PG.another(sp, seed, locks, *((p.use, p.place) if p is not None and p.group == SP.get(sp["kind"]).group else ()))
     new = C.alone(new)                                                   # (what stands there stays one vehicle)
     return M.few(new, seed) if several and set(locks) <= {"group", "design"} else new
 

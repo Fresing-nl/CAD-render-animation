@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 
 from .. import ral
-from . import combination as combo, paint, spec, spots, train_row, train_uses, truck_uses
+from . import bus_uses, combination as combo, paint, spec, spots, train_row, train_uses, truck_uses
 
 ALL = "*"                          # in ``touched``: the whole vehicle, not single choices
 SCHEME_WORDS = {                    # what each colour of a scheme is on the vehicle (``paint.numbers``)
@@ -128,9 +128,14 @@ def designs(group: str, also: str = "") -> list:
     return out
 
 
+def table_of(group: str):
+    """The table of what these vehicles are for: ``truck_uses``, ``bus_uses``, ``train_uses``."""
+    return {"rail": train_uses, "bus": bus_uses}.get(group, truck_uses)
+
+
 def has_uses(group: str) -> bool:
-    """Is there a table of what these vehicles are for (``truck_uses``, ``train_uses``)?"""
-    if group == "rail":
+    """Is there a table of what these vehicles are for?"""
+    if group in ("rail", "bus"):
         return True
     return any(spec.get(k) is not None and spec.get(k).group == group for k in truck_uses.kinds_built())
 
@@ -215,8 +220,11 @@ def another(sp: dict, seed: int, locks=(), use: str = "", place: str = "", more:
     k = spec.get(sp["kind"])
     if has_uses(k.group):
         hold.update({n: v for n, v in (("use", use), ("place", place)) if v})
+        if k.group == "bus" and (use or place):                              # (a work and a place belong to its own type)
+            hold["group"] = "bus"
     if "design" in locks:
         hold["design"] = sp["design"]
+        hold.pop("group", None)
     elif "group" in locks:
         hold["group"] = k.group
     if "dirt" in locks:

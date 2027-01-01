@@ -302,3 +302,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | sail a boat, steer a ship, ship along a line, captain, boat driving, manoeuvre | #drive-ship |
 | Claude, Claude Desktop, ChatGPT, artificial intelligence, assistant, chatbot, MCP, AI helper, connect an AI, let AI in | #ai-apps |
 | customer does not want AI, confidential model, privacy, secret model, no AI, AI permission, what does the AI see, NDA | #ai-level |
+| put a bus in the scene | #buses |
