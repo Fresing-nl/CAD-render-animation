@@ -1,5 +1,8 @@
 # 1043k · Real outlines and churches combined
 
+**1 Jan, 23:29 UTC** · The high nave windows now clear the aisle. Each tower carries one dial. All 125 local checks passed. The second look found the temple entrance still too like a church door.
+![Three stages](../../1043_page/k/cathedral.jpg)
+
 **1 Jan, 23:24 UTC** · All four stands now have seats facing the pitch. The castle, station and other civic parts keep the existing windows. 52 map checks passed.
 ![Station in three stages](../../1043_page/k/station.jpg)
 

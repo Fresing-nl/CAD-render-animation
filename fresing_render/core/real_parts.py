@@ -127,7 +127,7 @@ def _looks(tags, defaults, guesses):
 def _role(use, tags, shape, w, h, top, main):
     role = tags.get("building:part", "")
     role = {"steeple": "tower", "minaret": "tower", "stairs": "stair_tower", "staircase": "stair_tower",
-            "entrance": "porch", "apse": "choir", "spire": "tower"}.get(role, role)
+            "entrance": "porch", "apse": "choir", "spire": "tower", "transept": "wing"}.get(role, role)
     if role in ROLES:
         return role, 1.
     if tags.get("man_made") == "chimney":
@@ -213,7 +213,9 @@ def _record(b, region, source, tags, dims, guesses, use, defaults, on):
         lengths = [math.dist(a, c) for a, c in B.wall_edges(p)]
         if min(lengths) > .85*max(lengths) and min(x1-x, y1-y) > .85*max(x1-x, y1-y):
             p.body = "round"
-    n = count or (1 if role in ("nave", "aisle", "choir", "chimney") else round(wall/3))
+    hall = role in ("nave", "aisle", "choir", "chimney") or (
+        role == "wing" and use in CHURCH | {"temple", "mosque", "synagogue"})
+    n = count or (1 if hall else round(wall/3))
     n = min(B.STOREYS_MOST, max(1, math.ceil(wall/40), min(n, int(wall/1.8))))
     if count is not None and n != count:
         guesses.append("storeys limited to fit height")
@@ -266,7 +268,7 @@ def _walls(b):
             for st, z in enumerate(B.floors(p)[:-1]):
                 h = p.heights[st]
                 letter = {"stair_tower": "C", "tower": "L", "chimney": "-"}.get(role, "W")
-                if role in ("nave", "aisle", "choir") and h >= 5.5:
+                if role in ("nave", "aisle", "choir", "wing") and h >= 5.5:
                     letter = "H"
                 if role == "tower":
                     # The bell chamber is open, the shaft below it mostly solid.

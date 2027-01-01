@@ -185,7 +185,7 @@ def wall_trim(site, record, i, edge, wall, temple=False, church=False):
                 if "D" in row and abs(u-x) < 1.85:
                     continue
                 q = site.piece(f"{name}/{j}/buttress")
-                buttress.pier(q, min(12., (z-base)*.81), wall, site.level)
+                buttress.pier(q, min(28. if role == "tower" else 12., (z-base)*.81), wall, site.level)
                 m.add(q, (u, 0, base), (0, 1))
         if tower := role in ("tower", "chimney"):
             m.tag = site.piece(name+"/string", "band").tag
@@ -282,6 +282,9 @@ def drum(site, record, i, edge, wall, minaret):
         a = low+h*.78
         m.box(-.16, u+.16, -.57, 0, a-.19, a, STONE)
         m.box(-.10, u+.10, -.35, 0, a-.37, a-.19, wall)
+        m.box(-.065, u+.065, -.23, 0, a-.52, a-.37, STONE)
+        m.box(-.045, u+.045, -.16, 0, z-.47, z-.31, wall)
+        m.box(-.06, u+.06, -.22, 0, z-.31, z-.18, STONE)
         m.box(-.14, u+.14, -.54, -.46, a+.82, a+.92, STONE)
         for j in range(max(1, math.ceil(u/.2))):
             x = j*u/math.ceil(u/.2)
@@ -289,10 +292,14 @@ def drum(site, record, i, edge, wall, minaret):
     else:
         m = site.piece(name+"/drum", "band")
         m.box(0, u, -.09, 0, z-.20, z-.045, STONE)
-        if u > .42 and not record.get("blocked", {}).get(str(i)):
+        m.box(0, u, -.085, 0, low, low+.28, wall)
+        m.box(0, u, -.13, 0, low+.28, low+.38, STONE)
+        if u > .42 and h > 1.85 and not record.get("blocked", {}).get(str(i)):
             w = min(.55*u, .85, .24*h)
             bay(m, u, low, z, w, z-min(h*.8, 2.45), min(h*.54, 1.83), "round",
-                wall, site.level, overlay=True)
+                wall, 1, overlay=True)
+            if site.level == 2:
+                m.box(.5*(u-w)-.04, .5*(u+w)+.04, -.12, 0, z-min(h*.8, 2.45)-.08, z-min(h*.8, 2.45), STONE)
     site.mesh.add(m, (*edge[0], 0), S.direction(edge))
 
 

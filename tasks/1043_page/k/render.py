@@ -91,7 +91,9 @@ def sheet(title, rows, old, out):
     cx, cy = (x + X) / 2, (y + Y) / 2
     top = float(rows[0]["tags"]["height"])
     dist = max(math.hypot(X - x, Y - y), top * 1.44) * 1.35
-    ground = form(plan.offset(3.2).extrude(.24).translate((0, 0, -.235)), (.39, .355, .29))
+    # Clearance strip for the samples. The place builder owns the path to the road.
+    paving = (.17, .15, .12) if title in ("Cathedral", "Mosque", "Temple") else (.39, .355, .29)
+    ground = form(plan.offset(3.2).extrude(.24).translate((0, 0, -.25 if old else -.235)), paving)
     light("noon")
     key = title.lower().replace(" ", "-")
     close = {
@@ -133,6 +135,34 @@ def sheet(title, rows, old, out):
     ground.hide_render = True
 
 
+def street(out):
+    """Five metres off a wall or in front of the stands, camera 1.65 m above ground."""
+    pairs = {
+        "Castle": ((-9.2, -2, 1.65), (-3.7, 3, 5)),
+        "Station": ((18, -8, 1.65), (24, -3, 3.75)),
+        "Stadium": ((33, 22, 1.65), (40, 14, 2.8)),
+        "Weaving mill": ((11, -11, 1.65), (6, -6, 3.5)),
+        "Water tower": ((-4, -12, 1.65), (0, -6, 4.5)),
+        "Museum": ((-7, -10, 1.65), (0, -5, 3.6)),
+    }
+    light("noon")
+    for title, rows in towns():
+        if title in pairs:
+            home = draw(title, rows, rp.make(*rows), "near")
+            shoot(*pairs[title], 24, out / (title.lower().replace(" ", "-")+"-eye.jpg"), (600, 420))
+            home.hide_render = True
+    for country, use, w, d in (("FI", "church", 15, 32), ("IE", "church", 14, 34),
+                               ("CN", "temple", 27, 16), ("IR", "mosque", 25, 30)):
+        ring = [(-w/2, 0), (w/2, 0), (w/2, d), (-w/2, d)]
+        drawn = worship.draw(country=country, tags={"building": use}, outline=ring, yard=True)
+        mesh = buildings.mesh(country, drawn.mesh, drawn.number)
+        worship.apply_glass(drawn, mesh, lambda n: bpy.data.materials.get(n) or bpy.data.materials.new(n))
+        home = obj(country, mesh)
+        high = drawn.mesh.V[:, 2].max()
+        shoot((w, -max(43, high*1.52), 1.65), (0, 7, high*.42), 30, out / (country+".jpg"), (640, 495))
+        home.hide_render = True
+
+
 def cost(out):
     import views
     from fresing_render.core import place_far
@@ -167,6 +197,9 @@ if __name__ == "__main__":
     out = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else HERE
     if "cost" in sys.argv:
         cost(out)
+    elif "street" in sys.argv:
+        light("noon")
+        street(out)
     else:
         form(m.Manifold.cube((1600, 1600, .4)).translate((-800, -800, -.65)), (.115, .165, .06))
         for title, rows in towns():

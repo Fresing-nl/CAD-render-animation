@@ -714,6 +714,7 @@ def _rows(site, record, i, edge, wall, overlay):
     floors = record["floors"]
     dx, dy = S.direction(edge)
     length = S.length(edge)
+    blocked = record.get("blocked", {}).get(str(i), ())
     for row, (low, high) in enumerate(itertools.pairwise(floors)):
         letters = face.rows[row] if row < len(face.rows) else ""
         if face.role in ("joint", "party") or not letters or not site.level:
@@ -724,17 +725,32 @@ def _rows(site, record, i, edge, wall, overlay):
         pitch = (length - 2 * margin) / len(letters)
         # A dial belongs to the whole stage, never to the first half of a blocked bay.
         if (overlay and record["role"] == "tower" and site.kind not in MOSQUES | EAST | {"synagogue"}
-                and set(letters) == {"N"} and length > 2.4):
+                and set(letters) == {"N"} and length > 2.4 and not record.get("has_clock")
+                and not any(lo < high and hi > low for _, _, lo, hi in blocked)):
+            record["has_clock"] = True
             q = site.piece(f"{source}/face/{i}/clock", "bell")
             tower_tops.clock(q, length/2, (low+high)/2, min(.22*length, .39*(high-low)), site.level == 2)
             site.mesh.add(q, (*edge[0], 0), (dx, dy))
         for j, letter in enumerate(letters):
             name = f"{source}/face/{i}/{row}/{j}"
             mode = {"D": "door", "X": "door", "L": "louvre", "-": "blank", "N": "blank"}.get(letter, "windows")
-            if mode == "blank" and overlay:
-                continue
             start = margin + j * pitch
             e = [(edge[0][0] + dx * t, edge[0][1] + dy * t) for t in (start, start + pitch)]
+            if overlay and mode == "blank":
+                if letter == "-" and record["role"] in ("nave", "wing", "choir"):
+                    # An aisle may hide the lower wall but leave the clerestory clear.
+                    tops = [hi for a, b, lo, hi in blocked if a < start+pitch and b > start and lo <= low]
+                    if tops and high-max(tops) > 2.3:
+                        site.facade(name+"/clerestory", e, max(tops)+.15, high, "windows", wall, True)
+                continue
+            if overlay and mode == "louvre" and high-low >= 2.5 and pitch >= 1.6:
+                q = site.piece(name+"/bells", "louvre")
+                sill = max(low-.7, max((t for _, _, _, t in blocked), default=low-.7)+.15, floors[0]+.25)
+                if high-sill > 2:
+                    bay(q, pitch, sill-.14, high, min(pitch*.56, 1.85), sill,
+                        high-sill-.46, site.s.head, wall, site.level, "louvre", True)
+                    site.mesh.add(q, (*e[0], 0), (dx, dy))
+                continue
             if overlay and mode == "door" and pitch >= 1.3 and high-low > 2.6:
                 q = site.piece(name+"/0", "door")
                 bay(q, pitch, low, high, min(pitch*.48, 2.2), low+.30, min(3.35, (high-low-.30)*.90),
