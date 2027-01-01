@@ -53,3 +53,15 @@ The tall fall shows a remaining weak point. The change from broken stone to the 
 | First round | This round |
 |---|---|
 | ![Old veil](../../1035_page/h/veil.jpg) | ![Veil in morning sun](veil-morning.jpg) |
+
+## From behind the curtain
+
+At this distance individual strands show against the sky. Some still look too straight.
+
+![Through the curtain from behind](curtain-behind.jpg)
+
+## Looking into the brook
+
+Overhanging sedge at the dark edge, with the pale bed just visible on the other side.
+
+![Sedge and dark pool](peat-down.jpg)

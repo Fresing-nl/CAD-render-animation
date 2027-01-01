@@ -65,6 +65,8 @@ def scene(name, width, samples):
         eye, target, lens = ((17., 3., 1.65), (2., 4.2, .22), 34) if view in old.SITES else (
             ((20., -16., 1.65), (-12., -14., .12), 29) if view == "gravel" else
             ((19., 3., 1.65), (-4., -13., .06), 29))
+    if "behind" in name:
+        eye, target, lens = (1.25, 2., 1.65), (6., -1., 1.9), 24
     if "down" in name:
         eye, target, lens = (10., 2.8, 1.55), (8., 2.4, -.35), 31
     bpy.ops.object.camera_add(location=eye)

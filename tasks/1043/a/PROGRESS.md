@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**23:25 UTC** · [Measured the near edges](EDGES.md) and checked 250 frames. No frame lost the water or spray. Next are the square kilometre and picture times.
+![Through the curtain](../../1043_page/a/curtain-behind.jpg)
+
 **23:25 UTC** · All ten fall shapes are on the page. I’m checking the views along the banks and the timing.
 ![Split fall](../../1043_page/a/fork.jpg) ![Morning veil](../../1043_page/a/veil-morning.jpg)
 
