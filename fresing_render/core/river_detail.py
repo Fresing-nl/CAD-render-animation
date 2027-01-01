@@ -72,11 +72,13 @@ def walls(r, d, fwd, normal, wind, seed, edits, reserved, dry):
             high = height*(1.02+.19*rng.random()-.28*(k % 3))
             radius = span*edit.get("scale", 1.)
             at = np.r_[xy, r.levels[j]-.25] + edit.get("offset", (0, 0, 0))
-            if edit.get("deleted") or radius <= 0 or (reserved and reserved(*at[:2], radius)):
+            angle = theta+rng.uniform(-.51, .51)
+            if (edit.get("deleted") or not np.isfinite([*at, radius]).all()
+                    or radius <= 0 or (reserved and reserved(*at[:2], radius))):
                 continue
             r.pieces.append(dict(id=key, kind="strata", at=tuple(at), radius=radius,
-                                 height=high+.25, angle=theta+rng.uniform(-.51, .51), variant=k+(side+1)*11,
-                                 wet=0. if dry else max(.21, .71+.35*blown-.14*(k//3)),
+                                 height=(high+.25)*radius/span, angle=angle, variant=k+(side+1)*11,
+                                 wet=0. if dry else np.clip(.71+.35*blown-.14*(k//3), .21, 1.),
                                  source="user" if edit else "guess"))
 
 

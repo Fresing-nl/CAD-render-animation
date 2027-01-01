@@ -309,10 +309,18 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
         pool = np.where(downstream >= 0, np.exp(-downstream**2), 0.)
         # Landing scallops continue into the boil, then vanish downstream.
         if d.kind == "waterfall":
-            front = np.exp(-((u-d.toe)/max(.2, min(2., r.widths[j]*.25)))**2)
+            # Smooth short lips in proportion to width. Do not disturb the
+            # fixed end sections, including on very short mapped drops.
+            run = d.toe-d.along
+            span = min(run, max(.2, min(2., r.widths[j]*.25)))
+            crest = np.exp(-((u-d.along)/span)**2)*np.clip((d.toe-u)/span, 0., 1.)
+            crest *= np.minimum(1., u/span)
+            change = min(.29*span, .04*r.widths[i])*(.61*np.sin(7*a+seed)+.26*np.sin(16*a))
+            pos += (crest*change)[:, :, None]*fwd[:, None]
+            front = np.exp(-((u-d.toe)/span)**2)
             front *= np.minimum(1., np.maximum(0., u-d.along)/max(.001, d.toe-d.along))
             front *= np.minimum(1., (u[-1]-u)/2.)
-            shift = front*(.51*np.sin(11*a+seed)+.23*np.sin(24*a+seed))
+            shift = front*min(.42*span, .048*r.widths[j])*(.71*np.sin(9*a+seed)+.21*np.sin(19*a))
             pos += shift[:, :, None]*fwd[:, None]
         bed -= pool*(1-a*a)*min(3., d.height*.24)
         # A scalloped landing zone feeds fine trails downstream.
@@ -353,7 +361,9 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
     if detail == "near":
         for _ in range(4):
             rim[1:-1] = .25*(rim[:-2]+2*rim[1:-1]+rim[2:])
-            rim_z[1:-1] = .25*(rim_z[:-2]+2*rim_z[1:-1]+rim_z[2:])
+            # Keep the shoulder on the high side at the crest.
+            residual = rim_z - bank_level[:, None, None]
+            rim_z[1:-1] = bank_level[1:-1, None, None] + .25*(residual[:-2]+2*residual[1:-1]+residual[2:])
     coords = np.concatenate([rim[:, ::-1, 0], r.xy[:, None]+(a*w/2)[:, :, None]*normal[:, None], rim[:, :, 1]], axis=1)
     floor = np.column_stack([rim_z[:, ::-1, 0], bed, rim_z[:, :, 1]])
     _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, reserved)
@@ -364,6 +374,11 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
     stone = np.pad(wet, ((0, 0), (3, 3)), mode="edge")
     r.meshes["bed"] = dict(V=np.dstack([coords, floor]).reshape(-1, 3).astype('f'),
                            F=falls._grid_faces(*floor.shape), fr_wet=stone.ravel().astype('f'))
+    if r.sources["colour"] == "PEAT":
+        turf = np.zeros_like(floor, dtype="f")
+        turf[:, :3] = [1., .49, .03]
+        turf[:, -3:] = [.03, .49, 1.]
+        r.meshes["bed"]["fr_turf"] = turf.ravel()
     if not dry:
         # Keep a submerged margin at high stage. Each station is shared by
         # both neighbouring rows, including the lip and the foot.

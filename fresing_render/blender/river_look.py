@@ -26,6 +26,11 @@ def material(kind):
     }[kind]
     noise = n.noise(pos, scale, 5, .67)
     colour = n.mix(n.ramp(noise, .31, .68), (*a, 1.), (*b, 1.))
+    if kind == "peat":
+        grass = n.mix(n.ramp(n.noise(pos, .54, 6), .28, .71),
+                      (.012, .018, .003, 1.), (.15, .235, .053, 1.))
+        mask = n.mad(noise, .35, n.attr("fr_turf"))
+        colour = n.mix(n.ramp(mask, .28, 1.), colour, grass)
     wet = n.attr("fr_wet")
     n.put(shader.inputs["Base Color"], n.mix(wet, colour, (*a, 1.)))
     n.put(shader.inputs["Roughness"], n.mad(wet, -.49, .81))
@@ -66,7 +71,9 @@ def pieces(reach, create):
                 buf["fr_wet"] = np.full(len(buf["V"]), item["wet"], "f")
             me = bpy.data.meshes.new("FR river "+kind)
             player._write(me, buf)
-            player._smooth(me, kind == "strata")
+            player._smooth(me, False)
+            if kind == "strata":
+                me.set_sharp_from_angle(angle=.94)
             me.materials.append(material("wood" if kind == "roots" else kind))
             cache[key] = me
         ob = create(item["id"], me)

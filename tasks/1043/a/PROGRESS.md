@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**23:19 UTC** · The peat edge now fades into grass. The rock teeth change the line of the crest. Next I’ll compare the ten falls and check costs.
+![Peat](../../1043_page/a/peat.jpg) ![Fan](../../1043_page/a/fan.jpg)
+
 **23:17 UTC** · The first bank view shows water splitting round exposed rocks. I’m measuring the edges and checking the animation next.
 ![Running brook](../../1043_page/a/brook.jpg)
 

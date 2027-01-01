@@ -304,3 +304,12 @@ def test_splash_wets_nearby_trees_and_rings_fade():
     amplitude = r.meshes["water"]["fr_ring"][:, 1].reshape(len(r.s), -1)
     assert not amplitude[:j].any() and amplitude[j].max() == 1
     assert (np.diff(amplitude[j:].max(axis=1)) < 0).all()
+
+
+def test_edit_of_one_wall_keeps_every_other_wall_in_place():
+    r = cascade("fan")
+    walls = [p for p in r.pieces if p["kind"] == "strata"]
+    again = cascade("fan", edits={walls[0]["id"]: {"deleted": True}})
+    assert [p for p in again.pieces if p["kind"] == "strata"] == walls[1:]
+    lip = np.searchsorted(r.s, r.drops[0].along)
+    assert np.ptp(grid(r, "water")[lip, :, 0]) > .1
