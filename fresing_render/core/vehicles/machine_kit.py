@@ -1350,16 +1350,17 @@ SKIN = ("COUNTERWEIGHT", "COVER", "GUARD", "DOOR", "FENDER", "HOOD", "SEAT", "MI
 FIRST = ("COUNTERWEIGHT", "COVER", "GUARD", "HOOD", "SILL", "FENDER", "SEAT", "BOOM")                                             # large and near the eye: thinned only when nothing else is left
 
 
-def fewer(parts, limit, floor=0):
+def fewer(parts, limit, floor=0, *, keep=()):
     """Thin what has the most triangles until the whole is within the limit: small and hidden things first, then doors and wheels, the large skins last.
-    What has less than ``floor`` triangles stays as it is (0 = by the limit of a whole machine; a single piece of one says it)."""
+    What has less than ``floor`` triangles stays as it is (0 = by the limit of a whole machine; a single piece of one says it).
+    Parts named in ``keep`` retain their full shape even when larger than the floor."""
     n = triangles(parts)
     floor = floor or (160 if limit > 90000 else 60 if limit > 9000 else 40)
     rank = lambda p: 2 if p.mat == "body" or any(w in p.name for w in FIRST) else 1 if any(w in p.name for w in SKIN) else 0          # noqa: E731
     for most, least in ((0, .60), (0, .60), (1, .60), (1, .60), (1, .60), (2, .60), (2, .60), (2, .60), (2, .30), (2, .30)):
         if n <= limit:
             break
-        can = [p for p in parts if len(p.T) >= floor and not any(w in p.name for w in KEEP) and rank(p) <= most]
+        can = [p for p in parts if len(p.T) >= floor and p.name not in keep and not any(w in p.name for w in KEEP) and rank(p) <= most]
         c = triangles(can)
         f = max(least, 1 - (n - limit) * 1.06 / max(c, 1))
         ids = {id(p) for p in can}

@@ -50,7 +50,7 @@ class Sheet:
         self.boxes.append(((x1 - x0, 2 * half, z1 - z0), ((x0 + x1) / 2, y, (z0 + z1) / 2)))
 
 
-def drawn(kind, most=48, limits=()):
+def drawn(kind, most=48, limits=(), *, keep=()):
     """``make(v)`` from a function ``fn(m, v)`` that draws on a ``Sheet``; ``kind`` = whose limit of triangles it has (``machine_frame.BUDGET``),
     or ``limits`` = its own (close, near, light): the module says the same as its ``budget``."""
     def wrap(fn):
@@ -70,7 +70,7 @@ def drawn(kind, most=48, limits=()):
                         fn(m, v)
                         if m.light:                                 # nothing hides the driver's place: ``kit.light_only`` goes by the name
                             m.parts = [replace(p, name=p.name.replace("SEAT", "CHAIR").replace("STEERING WHEEL", "HAND WHEEL")) for p in m.parts if p is not None]
-                        m.parts = K.fewer(m.parts, (limits or BUDGET[kind])[("close", "near", "light").index(v.level)])
+                        m.parts = K.fewer(m.parts, (limits or BUDGET[kind])[("close", "near", "light").index(v.level)], keep=keep if not m.light else ())
                 finally:
                     K.DETAIL[0], LEVEL[0] = was, old
                 while len(kept) >= most:

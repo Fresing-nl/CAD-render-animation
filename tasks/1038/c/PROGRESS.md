@@ -1,5 +1,7 @@
 # 1038c – Five finished tasks in one
 
+**1 Jan · 16:16** Ten groups of machines in random poses passed. At Near, one boom pipe used to cut through the cylinder. The pipe bends and the hollow walls now keep their shape. The truck, bus and workshop windows passed on Blender 4.3.2. More tests are running.
+
 **1 Jan · 15:46** The yard has two buildings, a fence and a road to the workshop door. The quay and field worked too. The train, ship and bus PC checks passed. The longer test groups are running.
 
 ![1036f · Generated yard with workshop and access road](yard.jpg)

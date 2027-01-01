@@ -852,7 +852,8 @@ def push_hose(s, base, at, behind) -> list:
     return [V.tied("push_hose", "Hoses to the cylinder in the boom", base, (base, behind), (-.2, 0, 1), ("boom", (round(x + gx, 4), gy, round(z + s.u, 4))), (-1, 0, 0), .007, 1.08)]
 
 
-@drawn("arm", limits=(16000, 2600, 420))
+# Thinning can pull a pipe bend or a hollow wall across the extension cylinder.
+@drawn("arm", limits=(16000, 2600, 420), keep=("BOOM", "BOOM PIPE"))
 def boom(m, v):
     """One section of a boom, along x from 0, its middle line at y = z = 0. ``part`` 0 = the first, with its pin ``back`` from its end and ``drop`` below its middle and the lifting cylinder's
     ears; 2 = the last, whose two nose plates hold the level head's pin ``ahead`` of its end, ``up`` over its middle; ``count`` = which one it is, from 0."""
@@ -1236,6 +1237,6 @@ MODULES = (
     Run("lift_wide", "Four wheels, axles slid out", None, asks=RUN_ASKS, wheels=lambda v: rows(v, OUT), wheel="lift_wheel", steers=("rear", "front", "all", "crab"), angle=TURNS, beam=False),
     Shape("lift_wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven", "look")),
     Shape("lift_steer_plate", "Steering plate", steer_plate, asks=("long", "tyre_r", "tyre_w")),
-    Shape("lift_boom", "Boom section", boom, asks=("long", "high", "wide", "thick", "part", "back", "drop", "sizes", "ahead", "up", "scale", "look", "count"), budget=(16000, 2600, 420)),
+    Shape("lift_boom", "Boom section", boom, version=2, asks=("long", "high", "wide", "thick", "part", "back", "drop", "sizes", "ahead", "up", "scale", "look", "count"), budget=(16000, 2600, 420)),
     Shape("lift_level", "Level head", level, asks=("long", "high", "drop", "scale", "back", "up")), Shape("lift_jib", "Jib", jib, asks=("long", "scale")), Shape("lift_jib_links", "Jib's link bars", jib_links, asks=("long", "scale"), budget=(4000, 700, 90)),
     Shape("lift_head", "Basket's head", head, asks=("scale", "count", "up")), Shape("lift_basket", "Basket", platform, asks=("wide", "long", "ahead", "up", "scale", "count", "high", "look"), budget=(26000, 5200, 900)))
