@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**23:37 UTC** · The steering clears the tyres at full lock. The pickup now has a prop shaft tunnel and the estate has a lined boot. Next are the review views.
+![Kade in copper](../../1042_page/g/pickupfullhero.jpg)
+
 **23:32 UTC** · Both bodies have trim, wipers, inner door panels and hinge pins. All six openings clear each other in the sweep.
 ![Linde with the new trim](../../1042_page/g/carfullhero.jpg)
 
