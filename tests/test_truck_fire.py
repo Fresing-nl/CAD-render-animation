@@ -327,6 +327,10 @@ def test_stowed_lights_clear_the_cannon_and_the_rescue_lockers():
         lamps = points(m, "MAST LAMP")[:, axis] * sign
         assert lamps.max() + .01 < (points(m, part)[:, axis] * sign).min()
         assert points(m, "MAST NECK")[:, 2].max() >= points(m, "MAST HEAD")[:, 2].min()
+        if truck == "rescue":
+            # Use the two-sided window shader here. A solid-glass back face
+            # turns the lamps black when viewed from the side.
+            assert sum(p.name == "LAMP WINDOW" and p.mat == "pane" for p in m.parts) == 6
 
 
 def test_entry_front_follows_the_bottom_step():

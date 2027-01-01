@@ -1137,7 +1137,7 @@ class Fire(Works):
                         self.pipe("MAST LOOM", "rubber", [(d + .02, y, zz), (d + .045, q, zz - .055),
                                                           (d - .02, q, zz - .055)], .006, 4, bend=.024)
                         self.box("LENS DIVIDER", "steel", (d - .086, d - .084), (q - .12, q + .12), (zz - .002, zz + .002), 0)
-                        self.box("LAMP WINDOW", "clear", (d - .096, d - .093), (q - .121, q + .121), (zz - .071, zz + .071), 0)
+                        self.box("LAMP WINDOW", "pane", (d - .096, d - .093), (q - .121, q + .121), (zz - .071, zz + .071), 0)
                         for x in (-.09, -.03, .03, .09):
                             for dz in (-.035, .035):
                                 self.lathe("LAMP REFLECTOR", "reflector", [(.013, 0), (.020, .006), (.025, .006), (.027, 0)],

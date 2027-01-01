@@ -4,11 +4,19 @@
 
 **Meant to reach** — Make the five bodies believable from 1.5 m and check how the pumps, ladders and supports work.
 
-**Reached** — Both picture comparisons are in. The pump, ladders and fittings on all five trucks have changed. The axle estimates cover seven loaded examples.
+**Reached** — All five trucks have the outside details from the twenty findings. Two picture comparisons led to fixes, and the axle estimates cover seven loaded examples.
 
-**Not part of it** — Interiors belong to 1037e. These are models for pictures, with estimates for the weights.
+**Not part of it** — Interiors belong to 1037e. The weights and reach are estimates for pictures, unsuitable for operating a real truck.
 
-**Next** — Check the last lamp and step views. The lead handles testing and merging after your look.
+**Next** — Please look at the pictures. After your OK, the lead handles the full run, queue and merge.
+
+## Lights and lockers
+
+15:44 · On the rescue truck, the lamps sit on a pinned head above the last mast tube. The two sides show the reflector cups behind glass and the cables running along the bars.
+![Reflectors and head pivot](mast.jpg) ![Cables behind the six lamps](wiring.jpg)
+
+15:43 · The blue lenses have ribs, reflectors and black mounting feet. The rescue truck’s roof lids have hinges, seals and stays, and the handles of the long tools now sit on supports.
+![Blue lights on the cab](beacons.jpg) ![Open roof lockers on the rescue truck](boxes.jpg)
 
 ## Access
 
@@ -17,13 +25,13 @@
 
 ## Pump, water and ladder
 
-15:39 · [Axle loads and reach](REF.md#full-tank-road-reactions) include all three water sizes. The pump turns from the gearbox through the shaft. With the tank removed, the upturned inlet is visible beside the pump.
+15:39 · [Axle loads and reach](REF.md#full-tank-road-reactions) include all three water sizes. The gearbox drives the pump through the shaft. With the tank removed, the upturned inlet is visible beside the pump.
 ![Gearbox and pump drive](shaft.jpg) ![Tank, pump and delivery to the roof and bumper](drive.jpg)
 
 15:38 · The reel now has individual turns and guides. The valve wheels, cap tethers and display are visible below it. The roof nozzle has a recessed bore.
 ![Tank engine with rear shutter raised](pump.jpg) ![Water cannon at the roof](monitor.jpg)
 
-15:37 · The bent ladder fits in the frame. Its feet stand on pads and the raised tip stays level at the cage. The model reaches 26.5 m at the floor with the ladder straight up at 75°.
+15:37 · The bent ladder fits in the frame. Its feet stand on pads and the cage stays level as the tip bends. The model reaches 26.5 m at the floor with the ladder straight and raised to 75°.
 ![Ladder at 50 degrees with its last piece bent by 40 degrees](reach.jpg) ![Foot, pin and pad](legs.jpg)
 
 15:36 · The roof ladder of the pumper sits on rollers. The catch and folded links hold the carrier on its shoes.

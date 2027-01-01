@@ -90,7 +90,7 @@ The same script gives the last accepted 5% extension step for a straight ladder 
 | 60° | 100% | 12.90 | 24.04 |
 | 75° | 100% | 6.77 | 26.51 |
 
-Our four shorter sections stop 4.39 m below the published maximum. The photograph of the bent ladder uses 50° lift, 65% extension and 40° bend, with a radius of 14.09 m and the floor 12.95 m above the frame. The four staggered jacks retain about 430 mm of overlap. Foot centres span 4.54 m, compared with up to 5.2 m in the export example. Pads are 500 × 480 × 45 mm. Bearing capacity, wind, slope, deflection, stability and independent levelling on rough ground are outside this model.
+Our four shorter sections stop 4.39 m below the published maximum. The render of the bent ladder uses 50° lift, 65% extension and 40° bend, with a radius of 14.09 m and the floor 12.95 m above the frame. The four staggered jacks retain about 430 mm of overlap. Foot centres span 4.54 m, compared with up to 5.2 m in the export example. Pads are 500 × 480 × 45 mm. Bearing capacity, wind, slope, deflection, stability and independent levelling on rough ground are outside this model.
 
 ## Behind the panels
 
@@ -99,4 +99,4 @@ The transmission housing on the day cab ends about 956 mm behind the front axle 
 ## Two comparisons after building
 
 - First pass against the photos, twelve views. The reel broke into triangles, valve wheels hid under the fascia, tethers were squared off, straps were missing hose seams, film looked dashed, the mast head floated, and the step front stayed up across the exit. Added supported lamp pivots, a lined nozzle, hose unions at both rams, reel grooves and the other visible fixes. Added rests under the roof tools.
-- Second pass against the photos, including cutaways. Restored a crew-door grip lost when the pump was open, added sockets to the ladder steps and reflector cups to the lamps. Corrected the foot height at Light, included the gearbox in the shaft view and widened the views of the basket and command entry.
+- Second pass against the photos, including cutaways. Restored a crew-door grip lost when the pump was open, added sockets to the ladder steps and reflector cups behind clear lamp windows. Gave the blue domes a tinted cover over the source. Corrected the foot height at Light, included the gearbox in the shaft view and widened the views of the basket and command entry.
