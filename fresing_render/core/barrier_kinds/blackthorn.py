@@ -10,4 +10,4 @@ def draw(run):
 
 
 KIND = Kind("blackthorn", "Blackthorn", "Bare in winter with white April blossom", "hedge", draw, high=1.7, wide=1.2,
-            post=("bw_green", .11), map=("blackthorn", "prunus_spinosa", "blackthorn"), order=62)
+            post=("bw_green", .11), map=("blackthorn", "prunus_spinosa"), order=62)

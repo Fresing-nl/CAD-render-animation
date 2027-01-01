@@ -1,5 +1,8 @@
 # 1043h · Fences, hedges, yards, quays, fields and drives
 
+23:32 UTC · The hedge ends no longer fold back on themselves. The steepest turn measured on the four cuts fell below 34°. Next come the new trade pictures.
+![May](../../1043_page/h/hedge-spring.jpg)
+
 23:28 UTC · The second look led to a clear view of the gravel, a tighter Japanese plot and a path to the gate. The ten views for a blind trade guess are ready.
 ![Gravel and grass](../../1043_page/h/edgeGB.jpg)
 

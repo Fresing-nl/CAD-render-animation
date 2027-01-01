@@ -532,7 +532,7 @@ def gate(run: Run, K, g) -> None:
         o = far_open * L * (1.0 if room[0] >= room[1] else -1.0)
         s = P[0] + d * (0.02 + o) + np.array([d[1], -d[0]]) * (run.wide / 2 + 0.08)
         z = run.z(np.array([s, s + d * wide]))
-        _leaf(run, Bays(s[None], d[None], np.array([wide]), z[:1], z[1:], np.zeros(1), one), K, wide, lh)
+        _leaf(run, Bays(s[None], d[None], np.array([wide]), z[:1], z[1:], np.zeros(1), one), K, wide, lh, slide=True)
 
 
 def _on_street(t, P) -> bool:
@@ -547,7 +547,7 @@ def _on_street(t, P) -> bool:
     return False
 
 
-def _leaf(run: Run, G: Bays, K, w: float, h: float) -> None:
+def _leaf(run: Run, G: Bays, K, w: float, h: float, slide=False) -> None:
     look = K.post[0] if K.family == "fence" and K.leaf != "iron" else "bw_green" if K.leaf == "boards" else "bw_iron"
     lo = 0.07
     one = np.zeros(1, int)
@@ -559,9 +559,14 @@ def _leaf(run: Run, G: Bays, K, w: float, h: float) -> None:
         # Pintles share an axis on the post. The strap and the thumb latch sit
         # on the exposed plank face, clear of the second layer on lapped boards.
         face = .025 + run.details.get("thickness", .018) * (2 if run.details.get("layout") == "overlap" else 1)
-        for v in (.18, .82):
-            z = lo + (h - lo) * v
-            run.box(G, one, .065, w - .065, z - .04, z + .04, -.025, .025, look, bottom=True)
+        if run.details.get("rails"):
+            face = .063
+            levels = (lo+.14, h-.055)
+        else:
+            levels = tuple(lo + (h-lo)*v for v in (.18, .82))
+            for z in levels:
+                run.box(G, one, .065, w - .065, z - .04, z + .04, -.025, .025, look, bottom=True)
+        for z in (() if slide else levels):
             run.plate(G, one, [(-.02, z - .026), (.24, z - .012), (.28, z), (.24, z + .012), (-.02, z + .026)],
                       face + .001, face + .008, "bw_iron")
             run.wire(G, one, [[(-.015, z - .05, face), (-.015, z + .05, face)]], .013, "bw_iron", 8, cap=True)
@@ -573,6 +578,17 @@ def _leaf(run: Run, G: Bays, K, w: float, h: float) -> None:
         run.box(G, one, w - .072, w + .046, z - .025, z - .01, face + .011, face + .025, "bw_iron", bottom=True)
         decking(run, G, lo, h, K.id == "boards_lying" or run.details.get("lying"), .025, gate=True)
         return
+    if run.close:
+        # The catch clamps onto the end stile. A sliding leaf has no pintles.
+        face = .035 if K.leaf == "bars" else .021
+        z = lo + .68*(h-lo)
+        run.box(G, one, w-.07, w+.04, z-.016, z+.016, face-.008, face+.018, "bw_iron", bottom=True)
+        run.wire(G, one, [[(w-.04, z, face), (w-.04, z, face+.06), (w-.14, z, face+.06)]],
+                 .009, "bw_iron", 8, cap=True)
+        if not slide:
+            for z in (lo+.08, h-.08):
+                run.wire(G, one, [[(-.015, z-.045, 0), (-.015, z+.045, 0)]], .014, "bw_zinc", 8, cap=True)
+                run.box(G, one, -.04, .055, z-.024, z+.024, -.015, .015, "bw_iron", bottom=True)
     if K.leaf in ("frame", "iron", "sheet"):
         look = "bw_iron" if K.leaf == "iron" else "bw_zinc"
         if K.leaf != "iron" and K.post[0] in ("bw_moss", "bw_grey"):   # coated as its posts

@@ -15,16 +15,16 @@ HEIGHTS = {"NL": (1., 2.), "BE": (1., 2.), "DE": (1.2, 2.), "GB": (1., 2.),
            "FR": (1., 1.8), "ES": (1.2, 2.), "IT": (1.2, 2.2), "DK": (1., 1.8),
            "NO": (1.2, 1.8), "PL": (1.2, 2.2), "US": (1., 2.4), "JP": (1.2, 2.2)}
 # Local favourites supplement the existing shares, particularly along water.
-LOCAL = {"NL": "beech wood", "BE": "brick_flemish hornbeam", "DE": "hornbeam weld_mesh",
-         "GB": "brick_english hedge", "FR": "rendered laurel", "ES": "rendered iron_low_wall",
-         "IT": "iron_low_wall stone", "DK": "beech wood", "NO": "picket ranch",
-         "PL": "concrete_panel chain_link", "US": "picket wood", "JP": "block bamboo"}
+LOCAL = {"NL": "beech wood", "BE": "brick_flemish hornbeam", "DE": "hornbeam weld_mesh yew",
+         "GB": "brick_english hedge holly cottage", "FR": "rendered laurel lilac", "ES": "rendered iron_low_wall firethorn",
+         "IT": "iron_low_wall stone", "DK": "beech wood slat_screen", "NO": "picket ranch",
+         "PL": "concrete_panel chain_link", "US": "picket wood shadowbox", "JP": "block bamboo"}
 DISTRICTS = {
     "old town": ("front", "iron_low_wall brick_flemish stone hedge"),
     "1930s rows": ("front", "hedge brick beech iron_low_wall"),
     "new estate": ("front", "boards_lying wood hornbeam box"),
     "villa": ("front", "laurel iron_low_wall conifer beech"),
-    "farm": ("farm", "ranch mixed hawthorn post_wire dry_stone"),
+    "farm": ("farm", "ranch mixed hawthorn post_wire dry_stone hazel dogrose blackthorn four_rail"),
     "flats": ("public", "bars weld_mesh hedge hornbeam"),
     "industry": ("works", "weld_mesh chain_link pales concrete_panel"),
     "port": ("works", "pales chain_link weld_mesh"),
@@ -33,7 +33,7 @@ DISTRICTS = {
     "motorway": ("road", "post_wire weld_mesh gabion concrete_panel"),
 }
 SIDES = {"street": "picket hedge box brick", "between neighbours": "wood boards_lying hornbeam",
-         "back": "conifer wood laurel", "water": "ranch post_wire iron_low_wall"}
+         "back": "conifer wood laurel trellis", "water": "ranch post_wire iron_low_wall"}
 AGES = ((1918, "stone brick_english iron_low_wall"), (1950, "hedge beech brick"),
         (1990, "chain_link wood conifer"), (9999, "boards_lying hornbeam weld_mesh"))
 STOCK = {"pine": (.140, .018, .010), "hardwood": (.145, .016, .006)}

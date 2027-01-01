@@ -95,7 +95,23 @@ def _surface(run, sp: Spec, s, m: int, inset: float):
     thin = np.clip((_kit.noise(P * [1, 1, 1.3], 0.75, run.flip + 11) - 0.80 + 0.85 * max(0.0, age - 0.25)) * 2.5, 0, 1) if not run.far else np.zeros((n, m))
     d = amp * _kit.noise(P, sp.lump * (1 + 0.6 * sp.loose), 2) + 0.4 * amp * _kit.noise(P, sp.lump * 0.35, 4) - inset - 0.10 * thin * min(1.0, run.wide / 0.5)
     lim = 0.42 * half[:, None]
-    P = P + N * np.clip(d, -lim, lim)[..., None]
+    shift = N * np.clip(d, -lim, lim)[..., None]
+    if run.close:
+        # Keep each slice in its own plane. Moving along the normal at a
+        # rounded end can otherwise turn the inner surface back on itself.
+        axis = P[:, -1, :2] - P[:, 0, :2]
+        axis /= np.maximum(np.linalg.norm(axis, axis=1, keepdims=True), 1e-8)
+        shift[..., :2] = axis[:, None] * (shift[..., :2] * axis[:, None]).sum(axis=2, keepdims=True)
+    P += shift
+    if run.close and len(s) > 2:
+        # Ease the skin between stems. The short extra end intervals need
+        # interpolation by distance. The projecting leaves keep their noise.
+        weight = ((s[1:-1]-s[:-2])/(s[2:]-s[:-2]))[:, None, None]
+        for _ in range(3):
+            along = P[:-2]*(1-weight) + P[2:]*weight
+            P[1:-1] += .55*(along-P[1:-1])
+        N = _normals(P)
+        v = P[..., 2] - G[:, None]
     return P, N, v, thin
 
 
@@ -160,8 +176,12 @@ def _branches(run, sp, brown=False):
         tips = grow(p, 1, h * .53, .16, .038, 3)
         grow(tips[:, -1], 3, h * .56, .65, .021, 2)
         return
-    stems = grow(p, 1, h * .43, .14, .027, 4)
-    if run.close and length > .6:
+    if run.close and sp.loose > .5 and n > 6:
+        keep = rg.random(n) > .14
+        keep[0] = True
+        p = p[keep]
+    stems = grow(p, 1, h * .43, .14, .035 if sp.loose > .5 else .027, 4)
+    if run.close and length > .6 and len(stems) > 2:
         # Pleached stems rise diagonally through the next two stools.
         q = stems[:-2, 1, None] + np.linspace(0, 1, 4)[None, :, None] * (
             stems[2:, -1, None] - stems[:-2, 1, None])

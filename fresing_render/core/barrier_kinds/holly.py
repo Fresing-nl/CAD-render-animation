@@ -10,4 +10,4 @@ def draw(run):
 
 
 KIND = Kind("holly", "Holly", "Evergreen with small May and June flowers", "hedge", draw, high=1.9, wide=0.75,
-            post=("bw_green", .11), map=("holly", "ilex", "holly"), order=60)
+            post=("bw_green", .11), map=("holly", "ilex"), order=60)

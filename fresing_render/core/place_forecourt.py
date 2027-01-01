@@ -767,6 +767,13 @@ class _Site:
                 self.mark(f"bay/{i}/oil", "oil", [(x - 0.13, y - 1), (x + 0.13, y - 1)], 0.32)
 
 
+def _shoulder(edge, side, y, v, phase):
+    count = max(3, math.ceil((v-y)/.13))
+    step = (v-y)/count
+    return [(edge+side*(.038+.016*math.sin(4*j*step+phase)+.009*math.sin(9*j*step+phase)), y+j*step)
+            for j in range(count+1)]
+
+
 class _Mesh:
     """One indexed face list per selectable item. No Blender dependencies."""
 
@@ -875,11 +882,7 @@ class _Mesh:
             # A broken, grass-filled shoulder, always inside the fitted drive.
             if self.near and v-y < 80:
                 for side, edge in ((1, x), (-1, u)):
-                    count = max(3, math.ceil((v-y)/.13))
-                    phase = rng.random()*math.tau
-                    rim = [(edge+side*(.038+.016*math.sin(4*j*(v-y)/count+phase)
-                                      +.009*math.sin(9*j*(v-y)/count+phase)), y+j*(v-y)/count)
-                           for j in range(count+1)]
+                    rim = _shoulder(edge, side, y, v, rng.random()*math.tau)
                     self.cap(garden._region([(edge, y), *rim, (edge, v)]) ^ shape, "grass", .002)
             if self.near:
                 for _ in range(min(3800, int(shape.area() * 130))):

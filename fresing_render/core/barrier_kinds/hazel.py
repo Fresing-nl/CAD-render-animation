@@ -10,4 +10,4 @@ def draw(run):
 
 
 KIND = Kind("hazel", "Hazel", "Bare in winter with early catkins", "hedge", draw, high=2.1, wide=1.35,
-            post=("bw_green", .11), map=("hazel", "corylus", "hazel"), order=63)
+            post=("bw_green", .11), map=("hazel", "corylus"), order=63)

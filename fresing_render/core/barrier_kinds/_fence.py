@@ -134,7 +134,7 @@ def decking(run, B, lo, hi, lying, face, gate=False):
     d = run.details
     profile = d.get("top", "flat")
     if d.get("rails"):
-        rail_fill(run, B, lo, hi)
+        rail_fill(run, B, lo, hi, .044 if gate else .069)
         return
     if profile == "lattice" and not lying:
         border = hi - min(.32, (hi - lo) * .23)
@@ -160,7 +160,7 @@ def decking(run, B, lo, hi, lying, face, gate=False):
         inner = side * (face + lift)
         outer = inner + side * thickness
         w0, w1 = np.minimum(inner, outer), np.maximum(inner, outer)
-        fresh = np.clip(run.age + run.rng.normal(0, .08, len(i)) * run.age, 0, 1)
+        fresh = np.clip(run.age + run.rng.normal(0, .16, len(i)) * run.age, 0, 1)
         bottom = np.full(len(i), lo)
         top = hi - run.rng.uniform(0., .004 + .021 * run.age ** 2, len(i))
         if run.age > .68 and len(i) > 2 and not gate:
@@ -252,9 +252,9 @@ def lattice(run, B, bottom, top, face):
             run.plate(B, np.full(count, i), np.array(corners[::turn]).transpose(2, 0, 1), w, w+.012, "bw_larch")
 
 
-def rail_fill(run, B, lo, hi):
+def rail_fill(run, B, lo, hi, face=.069):
     rails(run, B, np.linspace(lo+.14, hi-.055, run.details["rails"]), .087, .038,
-          "bw_larch", off=.069, sag=0)
+          "bw_larch", off=face, sag=0)
     if run.details.get("brace"):
         for direction in (1, -1):
             z, t = lo+.14, hi-.055

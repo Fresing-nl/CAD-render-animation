@@ -126,6 +126,7 @@ def test_garden_exclusions_and_gates_are_checked_before_drawing():
 
 def test_map_species_and_construction_take_priority():
     from fresing_render.core.place_extras import style_of
+    assert style_of("hedge", {"species": "Prunus spinosa", "genus": "Prunus"}, False)[0] == "blackthorn"
     assert style_of("hedge", {"genus": "Carpinus"}, False)[0] == "hornbeam"
     assert style_of("wall", {"material": "gabion"}, False)[0] == "gabion"
     assert style_of("fence", {"fence_type": "bars"}, False)[0] == "bars"

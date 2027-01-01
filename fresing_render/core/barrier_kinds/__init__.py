@@ -143,6 +143,13 @@ def of_word(word: str, number: float = 0.5) -> str:
 
 def of_map(tags: dict, family: str) -> str:
     """The kind a map's own words name (``fence_type``, ``wall``, ``material``, ``genus``, ``species``), "" when they say nothing."""
+    # A full botanical name is more precise than its genus. For example,
+    # Prunus spinosa is blackthorn even when genus=Prunus also appears.
+    if family == "hedge":
+        species = "_".join(str(tags.get("species", "")).lower().split())
+        for k in kinds().values():
+            if k.family == family and species in k.map:
+                return k.id
     v = " ".join(str(tags.get(k, "")) for k in ("fence_type", "wall", "material", "species", "genus")).lower()
     v = set(v.replace(";", " ").replace(",", " ").split())
     for k in kinds().values():

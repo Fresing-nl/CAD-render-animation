@@ -10,4 +10,4 @@ def draw(run):
 
 
 KIND = Kind("lilac", "Lilac", "Bare in winter with late spring flowers", "hedge", draw, high=2, wide=1.15,
-            post=("bw_green", .11), map=("lilac", "syringa", "lilac"), order=64)
+            post=("bw_green", .11), map=("lilac", "syringa"), order=64)
