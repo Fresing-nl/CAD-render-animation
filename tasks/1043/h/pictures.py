@@ -21,6 +21,7 @@ def finish(scene, key, light="noon", width=840):
     s.background = "SKY"
     if key.endswith("town"):
         s.floor = "NONE"
+        s.env_look = "PLAIN"  # This benchmark supplies its own land, roads and buildings.
     s.light_rotation = 148
     s.sky_weather = "OVERCAST" if light == "grey" else "SUN"
     s.sun_elevation = 18 if light == "morning" else 45

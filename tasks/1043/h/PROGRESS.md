@@ -1,5 +1,8 @@
 # 1043h · Fences, hedges, yards, quays, fields and drives
 
+23:42 UTC · The field entrance now fades into the grass. In the 1 km² test, building took 1.04 times as long and rendering took 0.98 times as long. Next is the lead's handoff.
+![Field track](../../1043_page/h/along05.jpg)
+
 23:39 UTC · The fresh reviewer recognised eight out of ten. Woven, reed and bamboo gates now use their own filling too. The six cuts below all use the same upright boards.
 ![Board tops](../../1043_page/h/profiles.jpg)
 

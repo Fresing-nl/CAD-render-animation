@@ -345,3 +345,19 @@ def test_return_lane_and_patch_edges():
         assert math.dist(left[i], right[i]) == pytest.approx(7.4)
     assert any(m[1].startswith("mend_") for m in p["marks"])
     assert all(m[0] == "strip" for m in p["marks"] if m[1] == "bitumen")
+
+
+def test_track_softens_at_the_ends_and_sides():
+    from fresing_render.blender.maker_area_use import _faces
+    line = [(0, 0), (1, 0), (3, 0), (4, 0)]
+    faces = _faces([["strip", "gravel", line, 3.2], ["strip", "white", line, .12]])
+    assert faces[0][2] == [(0, 0), (.5, 0), (.5, 1), (0, 1)]
+    assert faces[2][2] == [(.5, 0), (1, 0), (1, 1), (.5, 1)]
+    assert all(u == .5 for _, _, uv in faces[3:] for u, v in uv)
+
+
+@pytest.mark.parametrize("kind,use,good", [("field", "camp", "camp_tent"), ("field", "hay", "bale_round"),
+                                           ("quay", "grain", "grain_bin")])
+def test_unlabelled_examples_have_their_stock(kind, use, good):
+    p = plan(kind, "M", 5, **{"use_"+kind: use, "busy": 0}).data
+    assert sum(t["good"] == good for t in p["goods"]) >= 4

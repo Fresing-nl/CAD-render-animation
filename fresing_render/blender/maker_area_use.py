@@ -13,7 +13,7 @@ import numpy as np
 
 MARKS = "GROUND_MARKS"           # its prop kind
 STAMP = "fr_area_marks"
-VERSION = 1
+VERSION = 2
 BOAT = "fr_area_boat"            # on the ship's own empty
 
 # look -> (height over the ground in mm, how it is made, colour, roughness)
@@ -26,7 +26,7 @@ MARK_LOOKS = {
     "rusty": (8, "stain", (.16, .07, .03), .9), "sandy": (8, "stain", (.40, .30, .19), .95), "mud": (8, "stain", (.09, .06, .04), .8), "puddle": (8.5, "puddle", (.028, .028, .026), .03),
     "white": (10, "worn", (.66, .66, .62), .7), "yellow": (10, "worn", (.62, .40, .03), .7), "green": (10, "worn", (.05, .30, .12), .7), "rail": (11, "rail", (.34, .33, .32), .35),
 }
-SEEN_THROUGH = ("stain", "puddle", "worn")
+SEEN_THROUGH = ("stain", "puddle", "worn", "loose")
 
 
 def material(look: str):
@@ -73,7 +73,17 @@ def material(look: str):
         t.put(sep.inputs[0], t.n("UVMap").outputs[0])
         u, v = (t.m("SUBTRACT", t.m("MULTIPLY", sep.outputs[i], 2.0), 1.0) for i in (0, 1))
         r = t.m("SQRT", t.m("ADD", t.m("MULTIPLY", u, u), t.m("MULTIPLY", v, v)))              # 0 in the middle, 1 at the rim
-        if how == "worn":                                                                      # paint that traffic has taken off
+        if how == "loose":
+            # Gravel thins out among the grass. Break up both the long
+            # shoulders and the end caps without widening the fitted lane.
+            rim = t.m("MAXIMUM", t.m("ABSOLUTE", u), t.m("ABSOLUTE", v))
+            if look == "soil":
+                rim = r
+            worn = t.m("MULTIPLY", t.m("SUBTRACT", mid, .5), .7)
+            grit = t.m("MULTIPLY", t.m("SUBTRACT", fine, .5), .56)
+            on = t.rng(t.m("ADD", rim, t.m("ADD", worn, grit)), .76, .93, 1., 0.)
+            on = t.m("MULTIPLY", on, t.rng(rim, .90, .995, 1., 0.))
+        elif how == "worn":                                                                      # paint that traffic has taken off
             on = t.m("MULTIPLY", t.rng(t.noise(9.0, 7.0, .7), .60, .50), t.rng(t.noise(.8, 4.0), .66, .50, .35, 1.0))
         elif how == "puddle":
             on = t.rng(t.m("ADD", r, t.m("MULTIPLY", t.m("SUBTRACT", t.noise(.7, 5.0, .6), .5), 1.5)), .62, .70, 1.0, 0.0)
@@ -126,8 +136,12 @@ def _faces(marks):
         elif m[0] == "strip":
             got = _strip(m[2], m[3])
             if got:
-                L, R, _s = got
-                out += [(m[1], [tuple(R[i]), tuple(R[i + 1]), tuple(L[i + 1]), tuple(L[i])], [(.5, 0), (.5, 0), (.5, 1), (.5, 1)]) for i in range(len(L) - 1)]
+                L, R, distance = got
+                u = np.full(len(L), .5)
+                if MARK_LOOKS[m[1]][1] == "loose":
+                    u = .5 * np.clip(distance, 0, 1) + .5 * np.clip(1+distance-distance[-1], 0, 1)
+                out += [(m[1], [tuple(R[i]), tuple(R[i + 1]), tuple(L[i + 1]), tuple(L[i])],
+                         [(u[i], 0), (u[i+1], 0), (u[i+1], 1), (u[i], 1)]) for i in range(len(L) - 1)]
         else:
             _b, look, x, y, a, b, t = m
             c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
