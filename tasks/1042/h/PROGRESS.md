@@ -1,5 +1,7 @@
 # 1042h – Inside a bus
 
+**1 Jan, 23:53 UTC** • Both mirror checks passed. [Review the first two interiors](../../1042_page/h/README.md) · [Report and limits](REPORT.md). Waiting for your look before any more buses or CI.
+
 **1 Jan, 23:52 UTC** • The whole-vehicle test passed on rerun. One of 60 generated layouts had a mirror foot in the door header. Moved the mounting point clear and reran all 24 layout checks successfully.
 
 **1 Jan, 23:50 UTC** • The occupied coach now comes to 5,918 triangles at Traffic, below 6,000. The close interiors are unchanged. Next I’ll confirm the regression test and final branch state.
