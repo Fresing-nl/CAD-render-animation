@@ -1,5 +1,6 @@
 """Film notes, task 1040a. The time on the film is in seconds from frame 1."""
 import json
+from pathlib import Path
 
 import pytest
 
@@ -36,7 +37,7 @@ def test_file_contains_only_words():
 
 def test_forty_notes_follow_six_changes(tmp_path):
     import numpy as np
-    import bpy
+    bpy = pytest.importorskip("bpy")
     import addon_utils
     import fresing_render
     from fresing_render.blender import animation, build, review_notes as film, review_things as R
@@ -66,7 +67,11 @@ def test_forty_notes_follow_six_changes(tmp_path):
         for i in range(1, 41):
             sc.frame_set(i + 1)
             keys.append(film.add(sc, f"Note {i}", end=i + 5, part=part, picture=px if i == 1 else None))
-        assert film.picture_path(R.folder(), keys[0]).endswith(".png")
+        assert Path(film.picture_path(R.folder(), keys[0])).read_bytes().startswith(b"\x89PNG")
+        with pytest.raises(S.Refused):
+            film.picture_path(R.folder(), "../foreign")
+        ui.mark(px, "ARROW", 5, 95)
+        assert tuple(px[85, 8, :3]) == (255, 255, 255)
         stats = []
 
         def check(start, scale, lost=False):
@@ -107,10 +112,39 @@ def test_forty_notes_follow_six_changes(tmp_path):
         for i, lk in enumerate(first["links"]):
             film.jump(bpy.context, first, i)
             assert sc.frame_current == 53
+        # A note, its step link, then the field. Read back the selection and time.
+        sc.frame_set(1)
+        op = bpy.ops.fresing.film_answer
+        assert op(key=keys[0], action="open") == {"FINISHED"}
+        assert op(key=keys[0], action="go", index=step) == {"FINISHED"}
+        assert sc.frame_current == 53 and animation.active(sc).blocks[a.blocks_index].name == "Lift"
+        assert op(key=keys[0], action="drop", index=step) == {"FINISHED"}
+        key = ("step", R.id_of("step", a.blocks[0]), R.id_of("animation", a))
+        assert film.cached(sc)["counts"][key] == 39
+        assert op(key=keys[0], action="keep", index=step) == {"FINISHED"}
+        assert film.cached(sc)["counts"][key] == 40
+        for action in ("fix", "start", "fixed"):
+            assert op(key=keys[0], action=action, who="me" if action == "fix" else "") == {"FINISHED"}
+        sc.frame_set(1)
+        assert bpy.ops.fresing.film_replay(key=keys[0]) == {"FINISHED"}
+        assert sc.frame_current == 53
+        assert op(key=keys[0], action="close") == {"FINISHED"}
+        assert film.cached(sc)["counts"][key] == 39
         animation.clear_keys(sc)
         a.blocks.remove(0)
         check(0, 1, True)
         assert stats == [(40, 0, 0)] * 5 + [(0, 40, 0)]
+        # A long stretch keeps its two ends and only three extra steps.
+        for i in range(70):
+            step = a.blocks.add()
+            step.name, step.kind, step.joint = f"Boom {i}", "JOINT", "Boom"
+            step.start_rule, step.length_rule = "AT", "OWN"
+            step.start, step.duration = 2 * i, 1
+        sc.frame_set(2)
+        long_key = film.add(sc, "Across the whole lift", end=138 * 25 + 2)
+        long = next(n for n in film.read(sc) if n["id"] == long_key)
+        steps = [lk["name"] for lk in long["links"] if lk["kind"] == "step"]
+        assert len(steps) == 5 and {"Boom 0", "Boom 69"} <= set(steps)
         workspaces.switch(sc, "Client view")
         assert not film.read(sc) and not film.cached(sc)
         with pytest.raises(S.Refused):

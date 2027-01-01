@@ -129,6 +129,11 @@ class FRESING_OT_film_note(bpy.types.Operator):
         scene = context.scene
         return bool(scene and not notes.locked(scene) and animation.active(scene))
 
+    def _target(self, context):
+        if hasattr(self, "_picked"):
+            return context.scene.objects.get(self._picked)
+        return _part(context)
+
     def invoke(self, context, event):
         if (event.type == "N" and not context.screen.is_animation_playing
                 and context.window_manager.fresing_film_tab != "FILM"):
@@ -141,12 +146,24 @@ class FRESING_OT_film_note(bpy.types.Operator):
         self.shape = "NONE"
         self.text = ""
         self.selected = True
+        self.x, self.y = 50, 50
         part = _part(context)
-        if part and context.scene.camera:
+        spot = part.matrix_world.translation if part else None
+        self._local = None
+        if event.type == "N" and context.area.type == "VIEW_3D" and context.region.type == "WINDOW":
+            from . import hover
+            hit = hover.pick(context, event)
+            if hit and (not part or hit[0] == part):
+                part, _, spot, _ = hit
+                self._local = list(part.matrix_world.inverted_safe() @ spot)
+        self._picked = part.name if part else ""
+        if spot is not None and context.scene.camera:
             from bpy_extras.object_utils import world_to_camera_view
-            p = world_to_camera_view(context.scene, context.scene.camera, part.matrix_world.translation)
+            p = world_to_camera_view(context.scene, context.scene.camera, spot)
             if p.z > 0 and 0 <= p.x <= 1 and 0 <= p.y <= 1:
                 self.x, self.y = p.x * 100, p.y * 100
+                if self._local is not None:
+                    self.shape = "CIRCLE"
         return context.window_manager.invoke_props_dialog(self, width=350, confirm_text="Keep note")
 
     def draw(self, context):
@@ -154,8 +171,9 @@ class FRESING_OT_film_note(bpy.types.Operator):
         col.activate_init = True
         col.prop(self, "text", text="")
         col.prop(self, "end", text=f"Frame {context.scene.frame_current} to")
-        if _part(context):
-            col.prop(self, "selected", text=_part(context).name)
+        part = self._target(context)
+        if part:
+            col.prop(self, "selected", text=part.name)
         col.row().prop(self, "shape", expand=True)
         if self.shape != "NONE":
             row = col.row(align=True)
@@ -171,8 +189,9 @@ class FRESING_OT_film_note(bpy.types.Operator):
         except (RuntimeError, ValueError, OSError):
             picture = None
         try:
-            key = notes.add(scene, self.text, end=self.end or None, part=_part(context) if self.selected else None,
-                            picture=picture, spot=[self.shape, self.x, self.y])
+            part = self._target(context) if self.selected else None
+            spot = dict(mark=self.shape, x=self.x, y=self.y, local=getattr(self, "_local", None) if part else None)
+            key = notes.add(scene, self.text, end=self.end or None, part=part, picture=picture, spot=spot)
             _open(context, key)
             _preview(scene, next(n for n in notes.refresh(scene) if n["id"] == key))
         except (ValueError, OSError, StopIteration) as exc:
@@ -296,7 +315,8 @@ class FRESING_OT_film_replay(bpy.types.Operator):
         scene = context.scene
         a = animation.active(scene)
         n = next((n for n in notes.refresh(scene) if n["id"] == self.key), None)
-        if not n or not a or n["film"] != R.id_of("animation", a) or scene.fresing.anim_baked != a.name or scene.get(animation.STALE):
+        if (not n or not a or n["film"] != R.id_of("animation", a)
+                or scene.fresing.anim_baked != a.name or scene.get(animation.STALE)):
             self.report({"WARNING"}, "Build this animation first to see the new film")
             return {"CANCELLED"}
         _stop(context)
@@ -390,7 +410,8 @@ def _detail(layout, context, n):
         icon = {"joint": "CON_PIVOT", "group": "MATERIAL", "part": "MESH_CUBE", "camera": "CAMERA_DATA",
                 "step": "TIME"}.get(lk["kind"], "OBJECT_DATA")
         _button(go, "go", n["names"][i], key, i, icon=icon)
-        _button(row, "keep", "", key, i, icon="CHECKMARK", down=d == "kept")
+        _button(row, "keep", "", key, i, icon="CHECKMARK" if d == "kept" else "CHECKBOX_HLT" if d == "proposed" else "CHECKBOX_DEHLT",
+                down=d == "kept")
         _button(row, "drop", "", key, i, icon="X", down=d == "dropped")
     if n["state"] == "to fix":
         _button(layout, "start", "Start fixing", key, icon="PLAY")

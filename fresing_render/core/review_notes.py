@@ -92,6 +92,8 @@ def _valid(note):
     if at["anim"] is not None and (not things.is_link(at["anim"]) or at["anim"]["kind"] != "animation"
                                    or not things.is_id(at["anim"].get("id")) or not _words(at["anim"].get("name"))):
         return False
+    if "camera" in at and (not things.is_link(at["camera"]) or at["camera"]["kind"] != "camera"):
+        return False
     for p in (at["a"], at["b"]):
         if not _seconds(p["t"]):
             return False
@@ -193,7 +195,8 @@ def meeting(notes):
     rows = []
     for n in notes:
         who = n["assigned_by"] if n["who"] == "me" else n["who"]
-        links = [lk["name"] for lk, d in zip(n["links"], n["decisions"]) if d != "dropped"]
-        details = " · ".join(filter(None, (n["state"], who, n["reason"], n["request"], *links)))
+        links = [name for name, d in zip(n["names"], n["decisions"]) if d != "dropped"]
+        title = (n["at"].get("anim") or {}).get("name", "")
+        details = " · ".join(filter(None, (title, n["state"], who, n["reason"], n["request"], *links)))
         rows.append(f'{n["start"]:.2f}–{n["end"]:.2f} s · {n["by"]} · {n["text"]}\n    {details} {n["warning"]}')
     return "\n".join(rows)

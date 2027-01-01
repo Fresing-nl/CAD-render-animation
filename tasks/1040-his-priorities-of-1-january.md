@@ -45,6 +45,62 @@ using the [interface](1040/NOTES-API.md) and the practice crane, and reports wha
 Use 0776 for identity, undo of ids and Save As. Resolve both ends against the current step windows. Keep Blender
 references out of the list between redraws. Film has its own N shortcut, marks and controls.
 
+## Report for 1040a
+
+Built on `task/1040a-film-notes` from `main` at `8dfd5e12f`, 1 January 2027. Second AI, Codex (GPT-6).
+The brief specifies **GPT-6.3 Astra · High**. The session does not expose a more precise model or effort setting.
+High fits this task because a wrong link can look right after undo, a scene copy or a model update.
+
+**What changed**
+
+* Press N during playback or open Review > Film. Keep a moment or stretch with words, writer, time, camera
+  and a marked still. A picked spot also has coordinates on the part. The still is a Solid camera preview up to
+  320 px. If capture fails, the words are kept and the app warns that the picture is missing.
+* Follow a suggested link or keep or drop it. Joint and step rows count open notes. The time line shows state
+  above the bars. Both ends follow their share of a step or pause. A changed target or length asks for a look.
+  A missing step keeps its name and original seconds. Make counts unfinished work and still allows rendering.
+* Choose the answer and who will do it, check the repair against the kept picture, play the stretch and close
+  or reopen it. Copy the filtered list for a meeting. Project undo leaves the review history in its folder.
+  Writer and owner rules are conventions on a local folder with no accounts. Client view hides private notes.
+* Added the crane tour stop, lesson step, PC check, guide, help search, tooltips and What's new.
+  The shared Review panel needed an import, visibility check and tab entry. Changes and Motions keys are untouched.
+  [The interface](1040/NOTES-API.md) covers future writers, plain text exchange and proposed fixes.
+  Choosing AI records an assignment only. Page intake and applying proposals belong to later tasks.
+
+**Measured on the practice crane** with Blender 5.2.3 LTS through bpy on Linux, AMD EPYC 9V74, five cores available.
+
+| Change to the same 40 notes | Right | Lost and said | Lost in silence |
+| --- | ---: | ---: | ---: |
+| Build again | 40 | 0 | 0 |
+| Move the step two seconds | 40 | 0 | 0 |
+| Double its duration | 40 | 0 | 0 |
+| Rename the step | 40 | 0 | 0 |
+| Update from the same crane STEP file and build again | 40 | 0 | 0 |
+| Remove the step | 0 | 40 | 0 |
+
+* Both ends were checked. A 70-step stretch kept both ends and suggested only three extra steps.
+  From a visible note the route to a changed duration takes **three clicks**. Click the note, its step,
+  then the duration field, type and press Enter. Four including Film from Review. The operators selected
+  the renamed step at frame 53. This is a count of the controls, without a live mouse test.
+* The independent tester exercised 200 notes, two scenes, Save As and reopening the original, a removed part,
+  undo across note actions, a colleague's file containing orders, author permissions and Client view.
+  Fixed scene name reuse, recovery before the first normal save, a malformed note and a guest changing
+  the displayed assignee by starting work. All ten independent tests passed.
+* All 23 film, Client view and colour tests passed. A separate operator test created a marked note,
+  set it aside and checked the Open and All filters. The review, lesson, tour, guide,
+  form and undo checks passed across the focused runs and retests. Chromium blocked file URLs so the guide
+  test ran with its generated HTML in memory through Playwright. PC check `motion.film_notes` followed the
+  boom from frame 26 to 51 and closed the note. Compatibility and CI precheck passed locally.
+
+**For the lead**
+
+* Check actual N input, the GPU stills and paired replay, time line clearance and panel fit in a window
+  and on Windows. The pinned desktop Blender download returned HTTP 403 here. Headless checks covered
+  the marks, PNG, preview pixels and replay start. They do not prove the live layout or playback timing.
+* Automatic approval review refused the running-status push to shared `main`. The task list and early API
+  document are on this branch. The final push carries both requested tags. GitHub normally skips push workflows
+  with `[skip ci]` even when `[full run]` is present. No full GitHub result is claimed. No queue or merge.
+
 # 1040b – The change list
 
 **What he gets:** one list of what was changed in the project by him, by the app's "find" buttons and by an AI: what it was, what it is, why, checked or not; and a button that takes one of them back without touching the rest.

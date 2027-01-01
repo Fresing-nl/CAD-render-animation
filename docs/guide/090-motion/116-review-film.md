@@ -3,7 +3,8 @@
 
 1. Save the project. Select a part you want to watch, for example the trolley on the practice crane.
 2. Click **Build & play**. With the pointer over the 3D view, press **N** when you see the problem.
-   The film stops. You can also pause first and click **Review > Film > New note** in the left panel.
+   The film stops. With nothing selected, point at a part as you press **N** to circle that spot.
+   You can also pause first and click **Review > Film > New note** in the left panel.
 3. Type a few words, such as “The trolley starts too early”. Leave the last frame as it is for a single
    moment, or increase it to cover a stretch. To mark a spot, choose **Circle** or **Arrow**.
    Adjust its position across from the left and up from the bottom, in percent. Click **Keep note**.

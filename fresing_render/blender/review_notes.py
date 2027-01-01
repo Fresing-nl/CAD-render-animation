@@ -87,10 +87,12 @@ def _windows(scene, anim, give=False):
     frames = animation.frames_of(anim, [(t.start, t.duration) for _, _, t in on])
     fps = animation.fps_of(anim)
     out = []
+    seen = set()
     for (_, b, _), (first, last) in zip(on, frames):
         sid = R.id_of("step", b)
-        if give and not sid:
+        if give and (not sid or sid in seen):
             sid = R.give_id(scene, "step", b, anim)
+        seen.add(sid)
         joint = scene.fresing.joints.get(b.joint)
         target = 0
         key = b.kind
@@ -159,12 +161,24 @@ def _make(scene, t0, t1, part):
     if part is not None:
         offer("group", scene.fresing.groups.get(part.get(build.PROP_GROUP, "")))
     primary = {at["a"].get("step"), at["b"].get("step")}
-    for w, (_, b, _) in zip(windows, on):
-        if w.id in primary or (w.start <= t1 and w.end >= t0 and
-                              (w.id in prefer or b.kind in ("CAMERA", "CAMERA_MOVE") or not prefer)):
-            offer("step", b, a)
-            if b.joint and not movers:
-                offer("joint", scene.fresing.joints.get(b.joint))
+    # Keep both ends even across hundreds of steps. Prefer the selected part's own
+    # steps and limit unrelated suggestions to three (0749, section 11).
+    running = [(w, b) for w, (_, b, _) in zip(windows, on) if w.start <= t1 and w.end >= t0]
+    extra = 0
+    for w, b in sorted(running, key=lambda pair: (pair[0].id not in primary, pair[0].id not in prefer,
+                                                  pair[1].kind not in ("CAMERA", "CAMERA_MOVE"))):
+        if w.id not in primary and w.id not in prefer:
+            if extra >= 3:
+                continue
+            extra += 1
+        offer("step", b, a)
+        if b.joint and not movers:
+            offer("joint", scene.fresing.joints.get(b.joint))
+    if len(links) > 64:
+        # Keep the part, camera and the two anchors ahead of other links in a full row.
+        links.sort(key=lambda lk: lk["kind"] not in (*T.PART_KINDS, "camera") and lk["id"] not in primary)
+        at["omitted"] = len(links) - 64
+        links = links[:64]
     return at, links
 
 
@@ -242,6 +256,8 @@ def read(scene):
         at = n["at"]
         warnings = []
         n.update(start=at["t0"], end=at["t1"], place="ok", names=[], available=[], film="")
+        if type(at.get("omitted")) is int:
+            warnings.append(f'Too many links. {at["omitted"]} left out. Try a shorter stretch.')
         if at["anim"]:
             answer = resolve(at["anim"])
             if not T.writable(answer):
