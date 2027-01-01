@@ -1253,9 +1253,15 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         if _ship.shown(s):                                # task 0837b: her paint and set-up
             _ship.draw(layout, col, context, s)
             col = split_props(layout)
-        if hall:                                          # task 0637: a floor that is worked on, or as new
+        crane_hall = bg == env.CRANE_HALL
+        if hall or crane_hall:                            # task 0637: a floor that is worked on, or as new
             row = col.row(align=True)
             row.prop(s, "env_floor", text="Floor", expand=True)
+        if crane_hall:                                    # task 0639c: what the hall is, and where to change it
+            from . import bg_workshop
+            hint(layout, context, bg_workshop.line(context.scene) or "The hall is made with the surroundings.")
+            layout.operator("fresing.maker", text="Change in the Surroundings maker…", icon="MOD_BUILD").tab = "WORKSHOP"
+            col = split_props(layout)
         if stand:                                         # task 0643: how it looks, whose colours, what stands on it
             from . import showroom_looks
             col.prop(s, "env_stand_style", text="Style")
@@ -1299,6 +1305,7 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
                     text="Turn sun" if sky else ("Turn photo" if bg == "HDRI" else "Turn light"))
         col.prop(s, "light_strength", text="Brightness")
         col.prop(s, "exposure", text="Exposure")
+        col.prop(s, "true_colours")                         # task 0855a
         if timed:
             wrap(layout, context, f"The sun, the sky and the clouds follow {where('weather')}: "
                  + weather_mod.header(context.scene) + ".", icon="INFO")
@@ -1357,7 +1364,7 @@ def effective_lighting(s) -> str:
     """What really lights the machine: the photo, the sky (also on the sea) or the Light choice."""
     if s.background == "HDRI":
         return "HDRI"
-    if s.background == "SKY" or s.background in env.SEA_KINDS:
+    if s.background == "SKY" or s.background in env.SKY_LIT:
         return "SKY"
     return s.lighting
 
@@ -1484,7 +1491,8 @@ class FRESING_PT_props(_Panel, bpy.types.Panel):
         ui_asset_picker.draw_strip(layout, context, "prop")
         grid = layout.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
         icons = {"PERSON": "USER", "CONTAINER": "PACKAGE", "PALLET": "MESH_GRID", "BARRIER": "CON_TRACKTO",
-                 "IBC": "MESH_CUBE", "GAS_RACK": "MOD_ARRAY", "TOOL_TROLLEY": "TOOL_SETTINGS"}
+                 "IBC": "MESH_CUBE", "GAS_RACK": "MOD_ARRAY", "TOOL_TROLLEY": "TOOL_SETTINGS",
+                 "SPEED_BUMP": "SPHERECURVE", "KERB": "SNAP_EDGE"}
         for kind, (label, _desc) in env.PROPS.items():
             grid.operator("fresing.prop_add", text=label, icon=icons.get(kind, "ADD")).kind = kind
         if surroundings.props(context.scene):

@@ -281,18 +281,59 @@ UP, DOWN, OUT, IN, PLUS_X, PLUS_Y, PLUS_Z = "up", "down", "out", "in", "+x", "+y
 OUT_ROLES = ("telescope", "extension", "outrigger")   # where "out" in a name or a step is clear: away from the base
 ROLE_WAYS = {"luff": UP, "jib": UP, "knuckle": UP, "telescope": OUT, "extension": OUT, "outrigger": OUT,
              "hoist": DOWN, "jack": DOWN}          # the crane roles' own "+ = …" (props.FRJoint.role)
-_WORDS = ((UP, ("up", "lifts", "raise", "raises", "rises", "higher")),   # never "luff": it goes both ways
-          (DOWN, ("down", "lowers")),          # never "lower": "the lower boom" names a place
-          (OUT, ("out", "extend", "extends", "outwards")),
-          (IN, ("in", "retract", "retracts", "inwards")))
+BY_NAME = ""         # ``way_round``'s "who" for the joint's own name: a name is no promise (owner, 22 Dec 2026), only "look"
+# English, Dutch, German. Never "luff" (it goes both ways), "lower" ("the lower boom" names a place) or "op" / "auf"
+_WORDS = ((UP, "up upwards lifts raise raises rises higher omhoog opwaarts stijgt heffen hijsen hijst "
+               "hoch rauf herauf hinauf aufwärts hebt heben anheben hochfahren hochklappen"),
+          (DOWN, "down downwards lowers omlaag neer neerwaarts zakt zakken daalt dalen neerlaten "
+                 "runter herunter hinunter abwärts senkt senken absenken herunterfahren runterfahren herunterlassen"),
+          (OUT, "out extend extends outwards uit uitwaarts uitschuiven uitschuift aus raus heraus hinaus auswärts ausfahren"),
+          (IN, "in retract retracts inwards inwaarts inschuiven inschuift intrekken ein rein herein hinein einwärts "
+               "einfahren einziehen"))
+_WAY = {w: way for way, words in _WORDS for w in words.split()}
+_TWO = {("naar", "boven"): UP, ("nach", "oben"): UP, ("naar", "beneden"): DOWN, ("nach", "unten"): DOWN,
+        ("naar", "buiten"): OUT, ("nach", "außen"): OUT, ("nach", "aussen"): OUT,
+        ("naar", "binnen"): IN, ("nach", "innen"): IN}
+_LITTLE = set("in ein out aus uit".split())       # also "in the cradle", "uit de houder": a way only at the end or before …
+_AFTER = set("again fully slowly first now then slightly weer langzaam eerst wieder ganz langsam zuerst by to".split())
+# words that go with "up" or "down" and then say no way: pick up, set up, hold down, shut down …
+_WITH = set("pick set clean warm start power line speed close hook lock boot shut slow cool break tie clamp hold keep "
+            "stay count".split())
+_HOLD = set("hold holds holding keep keeps keeping stay stays staying houden houdt vasthouden blijft blijven halten hält "
+            "festhalten bleibt bleiben".split())             # "keep the boom up": it stays where it is
+# from here on the words say when or from where, not which way: "slew with the boom up", "from up"
+_CUT = set("with when while after before until from met terwijl wanneer als nadat voordat tot van vanaf mit wenn während "
+           "nachdem bevor bis von vom".split())
+
+
+def _bare(word: str) -> set:
+    """'picks', 'picking', 'setting' -> with 'pick', 'set' beside it."""
+    out = {word}
+    if word.endswith("s"):
+        out.add(word[:-1])
+    if word.endswith("ing"):
+        out |= {word[:-3], word[:-4], word[:-3] + "e"}
+    return out
 
 
 def way_in_words(text: str) -> str:
-    """What a name or a step's label promises about "+": 'Boom goes up' -> up, 'Trolley out' -> out. Two promises
-    that disagree ('up and down') promise nothing."""
+    """What a name or a step's label promises about "+": 'Boom goes up' -> up, 'Giek omlaag' -> down. Two promises that
+    disagree ('up and down') promise nothing; nor does a word that belongs to another one ('Hold down lever', 'Pick up
+    arm', 'Set up slide') or that says when ('Slew with the boom up')."""
     t = (text or "").strip().lower()
     words = [w.strip(".,:;()'\"!?") for w in t.replace("_", " ").replace("/", " ").split()]   # "set-up" is no "up"
-    found = {way for way, keys in _WORDS if any(w in keys for w in words)}
+    words = [w for w in words if w]
+    end = next((i for i, w in enumerate(words) if w in _CUT), len(words))
+    if any(w in _HOLD for w in words[:end]):
+        return ""
+    found = set()
+    for i, w in enumerate(words[:end]):
+        before, after = words[i - 1] if i else "", words[i + 1] if i + 1 < len(words) else ""
+        way = _TWO.get((before, w)) or _WAY.get(w, "")
+        if not way or w in ("up", "down") and _bare(before) & _WITH or w in _LITTLE and after and after not in _AFTER \
+                and after not in _CUT and after not in ("and", "or", "en", "of", "und", "oder"):
+            continue
+        found.add(way)
     return found.pop() if len(found) == 1 else ""
 
 
@@ -329,11 +370,16 @@ def plus_words(kind: str, d, away: float) -> str:
 def way_round(name: str, promises, done: dict) -> list:
     """``promises`` = [(who says it, way, link or None, sign)]: the joint's own name or role (sign +1), a step or
     lead row that takes the joint towards + (sign +1) or − (sign −1) and whose words say where it should go. One
-    check per broken promise; an empty list when nothing promises anything."""
+    check per broken promise; an empty list when nothing promises anything. Who = ``BY_NAME``: only the joint's name
+    says it – something to look at, never a problem."""
     out = []
     for who, way, thing, sign in promises:
         got = done.get(way, 0) * (1 if sign >= 0 else -1)
-        if got < 0:
+        if got < 0 and who == BY_NAME:
+            out.append(check("way_round", LOOK, f"The way round: '{name}' has \"{WAY_SAYS[way].split(' (')[0]}\" in its "
+                                                f"name, but + goes {OPPOSITE[way]} – fine if that is only its name",
+                             [thing] if thing else (), {"way": way}))
+        elif got < 0:
             out.append(check("way_round", PROBLEM,
                              f"The wrong way round: {who} should go {WAY_SAYS[way]}, but '{name}' goes "
                              f"{OPPOSITE[way]}", [thing] if thing else (), {"way": way}))

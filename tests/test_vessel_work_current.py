@@ -1,4 +1,5 @@
-"""Vessel at work in a current (task 0403, piece D): the wake, the Kelvin waves and the jets drift with the current.
+"""Vessel at work in a current (task 0403, piece D): the wake and the Kelvin waves drift with the current
+(the propellers' streams: ``test_wash.py``).
 
 Without Blender: ``core/vessel_work`` – ``water_frame`` (the flow past the hull W = U − V, the speed through the water
 and the drift), ``turned_stern``, the trail and the Kelvin waves along W, the jets' boil carried downstream, a still
@@ -73,10 +74,6 @@ def test_current_zero_gives_todays_numbers_exactly():
         assert np.array_equal(W.trail_at(xb, y, 6.0, kn), W.trail(xb, y, 6.0, kn))
         assert np.array_equal(W.kelvin_at(xb, y, kn), W.kelvin(xb, y, kn))
         assert W.trail_knots(kn, 0.0, 0.0) == kn
-    t = W.Thruster("TUNNEL", 12.0, 0.0)
-    a = W.jet_at(xb - 20, y, t, 0.7, W.PORT, 20.0, 6.0, 3.0)
-    b = W.jet_at(xb - 20, y, t, 0.7, W.PORT, 20.0, 6.0, 3.0, current=(0.0, 0.0))
-    assert np.array_equal(a, b)
     assert W.drift_words(8.0, 0.0, 0.0) == ""
 
 
@@ -109,28 +106,6 @@ def test_kelvin_belongs_to_the_speed_through_the_water_and_turns_with_it():
     assert float(far_side) == pytest.approx(0.0, abs=1e-9)
 
 
-def test_jets_boil_is_carried_downstream():
-    """A tunnel jet to port, a current flowing aft at 1 m/s: 10 m out, the boil lies 10 / JET_SPEED m further aft."""
-    t = W.Thruster("TUNNEL", 12.0, 0.0)
-    hl, hb = 20.0, 6.0
-    r = W.exit_distance(t.u, t.v, W.PORT, hl, hb)
-    ev = t.v + r
-    us = np.linspace(0.0, 24.0, 2401)
-    s_out = 10.0
-    still = W.jet_at(us, ev + s_out, t, 0.8, W.PORT, hl, hb)
-    moved = W.jet_at(us, ev + s_out, t, 0.8, W.PORT, hl, hb, current=(-1.0, 0.0))
-    def centre(f):                                    # (the band is flat across its middle: its centre of mass)
-        return float((us * f).sum() / f.sum())
-    assert centre(still) == pytest.approx(12.0, abs=0.01)
-    assert centre(moved) == pytest.approx(12.0 - s_out / W.JET_SPEED, abs=0.01)
-    assert moved.max() == pytest.approx(still.max(), rel=1e-6)
-    # along the jet the current stretches it (its own distance s stays the jet's)
-    s, q = W.jet_coords(np.array([0.0]), np.array([12.0]), 0.0, 1.0, current=(0.0, 3.0))
-    assert float(s[0]) == pytest.approx(12.0 / 1.5) and float(q[0]) == pytest.approx(0.0)
-    s, _q = W.jet_coords(np.array([0.0]), np.array([12.0]), 0.0, 1.0, current=(0.0, -6.0))   # (never folds back)
-    assert float(s[0]) == pytest.approx(12.0 / W.JET_STRETCH_MIN)
-
-
 def test_a_still_vessel_shows_a_faint_trail_from_trail_from():
     cu, cv = 0.0, 0.5                                  # 0.5 m/s across, the vessel lies still
     _kw, d = W.water_frame(0.0, cu, cv)
@@ -157,20 +132,6 @@ def _vw():
     pytest.importorskip("bpy")
     from fresing_render.blender import vessel_work
     return vessel_work
-
-
-@pytest.mark.parametrize("cur", [None, (0.0, 0.0), (-1.0, 0.0), (0.4, -1.2)])
-def test_jet_nodes_are_core_jet_at(cur):
-    vw = _vw()
-    t = W.Thruster("AZIMUTH", -18.0, 3.0)
-    load, ang, kn, hl, hb = 0.8, 2.4, 2.0, 20.0, 6.0
-    b = Num({"ahead": kn, "t0": load, "a0": ang})
-    u, v = np.meshgrid(np.linspace(-45.0, 5.0, 81), np.linspace(-10.0, 30.0, 61))
-    V = b.new("ShaderNodeAttribute", attribute_type="VIEW_LAYER",
-              attribute_name=W.prop("ahead")).outputs["Fac"]
-    got = vw._jet_nodes(b, u, v, V, 0, t.u, t.v, hl, hb, cur)
-    want = W.jet_at(u, v, t, load, ang, hl, hb, kn, current=cur or (0.0, 0.0))
-    assert np.allclose(got, want, atol=1e-9)
 
 
 # ---------------------------------------------------------------------------

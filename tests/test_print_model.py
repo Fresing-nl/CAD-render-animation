@@ -1,4 +1,5 @@
-"""Model for 3D printing (task 0871): the whole job – the tracked machine that moves, its pieces, files and sheet."""
+"""Model for 3D printing (task 0871): the whole job – a crane that moves, its pieces, files and sheet; track sets that
+tilt and an arm that goes under the ground are bare things of ``print_jobs`` (task 0949a)."""
 
 from __future__ import annotations
 
@@ -43,7 +44,7 @@ def sides(res) -> dict:
 
 @pytest.fixture(scope="module")
 def crane():
-    job, meshes = print_jobs.machine(CRANE, ratio=100.0, how="ASSEMBLY")
+    job, meshes = print_jobs.machine(ratio=100.0, how="ASSEMBLY")
     return pm.work(job, meshes)
 
 
@@ -83,17 +84,29 @@ def test_the_files_read_back(crane, tmp_path):
         assert p.name.split("&")[0] in text
 
 
-def test_every_joint_of_the_machine_at_1_to_150():
-    """Everything that moves on the invented machine moves in the print, also at 1 : 150 (about 20 s)."""
-    job, meshes = print_jobs.machine(ratio=150.0, how="ASSEMBLY", base=True, ground=True, trench=45.0)
+STYLES = {print_jobs.crane: {"Slew": "TURNTABLE", "Boom": "HINGE", "Boom bend": "HINGE", "Hook": "THREAD"},
+          print_jobs.tilting_sets: {"Set 1": "LOOSE", "Set 2": "LOOSE"},
+          print_jobs.post_with_arms: {"Arm": "HINGE", "Back arm": "HINGE"}}
+
+
+@pytest.mark.parametrize("make, ratio", [(print_jobs.crane, 150), (print_jobs.tilting_sets, 100), (print_jobs.tilting_sets, 150),
+                                         (print_jobs.post_with_arms, 100), (print_jobs.post_with_arms, 150)],
+                         ids=lambda v: getattr(v, "__name__", str(v)))
+def test_every_joint_moves_and_it_stands_on_its_ground(make, ratio):
+    """The crane, two track sets on their pins and an arm with an arm on its back: all of it moves, also at 1 : 150."""
+    job, meshes = print_jobs.machine(make, ratio=float(ratio), how="ASSEMBLY", base=True, ground=True, trench=45.0)
     res = pm.work(job, meshes)
-    assert {j["name"] for j in res["joints"]} == {j["name"] for j in job["joints"]} and not res["refused"]
+    assert {j["name"]: j["style"] for j in res["joints"]} == STYLES[make] and not res["refused"]
     for j in res["joints"]:
         assert j["least"] is None or j["least"] > 0.08, j
-    assert res["stand"]["room"] > 0 if "room" in res["stand"] else res["stand"]
-    assert any(p.name == "Base plate" for p in res["pieces"])
+    assert res["stand"]["room"] > 0
     for p in res["pieces"]:
         assert closed(*ps.as_mesh(p.solid)) and len(p.solid.decompose()) == 1, p.name
+    plate, = [ps.as_mesh(p.solid)[0] for p in res["pieces"] if p.name == "Base plate"]
+    if make is print_jobs.tilting_sets:                          # uneven under the sets on one side only
+        assert plate[plate[:, 1] > 5][:, 2].max() > 1.0 and plate[plate[:, 1] < -5][:, 2].max() < 0.1
+    if make is print_jobs.post_with_arms:                        # a trench as deep as the arm goes
+        assert set(res["deep"]) == {"Arm"} and plate[:, 2].min() < -res["deep"]["Arm"][2] < -20
 
 
 def test_the_job_runs_as_a_program_of_its_own(tmp_path):
@@ -124,9 +137,13 @@ def test_a_plate_with_letters_and_a_logo():
 
 
 def test_the_model_files_are_the_makers():
-    with open(os.path.join(ROOT, "tests", "data", "test_print.step"), "rb") as a, \
-            open(os.path.join(ROOT, "fresing_render", "data", "test_print.step"), "rb") as b:
+    import make_test_print_crane as mk
+
+    from fresing_render.blender import print_model
+    with open(os.path.join(ROOT, "tests", "data", "test_print_crane.step"), "rb") as a, \
+            open(os.path.join(ROOT, "fresing_render", "data", "test_print_crane.step"), "rb") as b:
         assert a.read() == b.read()
+    assert [tuple(j) for j in mk.JOINTS] == list(print_model.TEST_JOINTS)
 
 
 def test_the_crane_s_files_hold_in_32_bits(crane):

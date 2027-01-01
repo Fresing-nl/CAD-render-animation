@@ -12,7 +12,7 @@ from ..tour import Build, MOTION, _animation, _camera, _check, _look, _shot, _up
 TRACKS_ANIM = "Tracks"
 
 
-@tour_set("tracks", "Tracks and a belt", "test_tracks.step", added="0.2.87", changed="0.2.374", order=260)
+@tour_set("tracks", "Tracks and a belt", "test_tracks.step", added="0.2.87", changed="0.2.683", order=260)
 def build_tracks(b: Build):
     from .. import tracks
     sc = b.scene
@@ -76,16 +76,16 @@ def _check_track_drive(scene):
     from .. import joints, tracks
     it = tracks.find(scene, "Belt")
     _check(it is not None and it.drive == TRACK_MOTOR, "the belt does not follow the motor")
-    mot = joints.find(scene, TRACK_MOTOR)
     wa = next(w for w in it.wheels if w.name == "BELT PULLEY A")
-    pa = joints.find(scene, wa.joint)
+    pulley = wa.joint
     off = slip = turn = 0.0
     for f in sorted(set(range(scene.frame_start, scene.frame_end + 1, 20)) | {scene.frame_end}):
         scene.frame_set(f)
         _update()
-        x = joints.get_value(mot) * it.drive_radius
+        x = joints.get_value(joints.find(scene, TRACK_MOTOR)) * it.drive_radius
         t = tracks.travel_now(scene, it)
         slip = max(slip, min(abs(t - x % it.length), abs(t - (-x) % it.length), it.length - abs(t - x % it.length)))
+        mot, pa = joints.find(scene, TRACK_MOTOR), joints.find(scene, pulley)   # (not held over travel_now)
         turn = max(turn, abs(abs(joints.get_value(pa)) - abs(joints.get_value(mot))))
         for ob in [o for o in tracks.parts_of(scene, it) if o.get(tracks.ROLE) == "link"][::3]:
             a, b = tracks.hinge_world(scene, it, ob)

@@ -7,7 +7,8 @@ change every item is taken again by its index or name.
 This reads the code (no Blender). In every function of the package it follows the statements (branches, loops,
 ``continue`` / ``return``) and notes which names hold an item of one of the app's lists (every ``CollectionProperty``):
 from ``[i]``, ``.get()``, ``.add()``, ``next(… for x in list)``, a ``for`` over it, or a function that returns one. A
-change of that list – written there or in a function it calls – makes those names stale; reading one afterwards fails.
+change of that list – written there or in a function it calls, however many calls down (task 0835k) – makes those
+names stale; reading one afterwards fails.
 
     ~/venv/bin/python tests/test_list_items_rule.py     # every place, with the line that changed the list
 """
@@ -85,6 +86,21 @@ class Package:
                         self.grows[key].add(changed)
                 if isinstance(n, ast.Return) and n.value is not None and self.item_of(key[0], n.value):
                     self.gives[key].add(self.item_of(key[0], n.value))
+        self._follow_calls()
+
+    def _follow_calls(self):
+        """A function changes a list also when something it calls does, at any depth (task 0835k)."""
+        calls = {key: {self.resolve(key[0], n) for n in ast.walk(fn) if isinstance(n, ast.Call)} - {None}
+                 for key, fn in self.funcs.items()}
+        more = True
+        while more:
+            more = False
+            for key, called in calls.items():
+                for to in called:
+                    new = self.grows[to] - self.grows[key]
+                    if new:
+                        self.grows[key] |= new
+                        more = True
 
     def _aliases(self, module: str, tree) -> dict:
         """name -> a module of the package, or (module, function)."""
@@ -377,6 +393,17 @@ def through_a_helper(a):
     grow(a)
     fly.enabled = False
 
+def deeper(a):
+    through_a_helper_grow(a)
+
+def through_a_helper_grow(a):
+    grow(a)
+
+def two_levels_down(a, i):
+    d = a.blocks[i]
+    deeper(a)
+    d.enabled = False
+
 def next_round(a, n):
     first = a.blocks[0]
     for _i in range(n):
@@ -415,7 +442,7 @@ def test_it_finds_a_planted_mistake():
     found = problems({"planted.py": ast.parse(PLANTED)})
     assert sorted(found) == ["planted.py:duplicate:b", "planted.py:next_round:first",
                              "planted.py:over_the_list:x", "planted.py:removed:c",
-                             "planted.py:through_a_helper:fly"], "\n".join(found.values())
+                             "planted.py:through_a_helper:fly", "planted.py:two_levels_down:d"], "\n".join(found.values())
 
 
 if __name__ == "__main__":

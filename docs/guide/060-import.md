@@ -23,11 +23,11 @@ your work.
    come in with the new facets, and painted faces, joints and looks stay.
 2. **Up axis**: **Z up** for most files. **Y up** when the model comes in lying on its back. You can still
    change it after the import, per model (below).
-3. Click **Import STEP…** and pick the file, or drag a .step file onto the view.
-4. **Import settings** opens: the file's colours, each **Paint** or **Material**, the welds, Detail and Up axis
-   (the choices above are its starting values), and what to leave out of a big model (part size, bolts,
-   sub-assemblies). Check them and click **Continue** (see [Import settings](#import-settings) and
-   [Import options](#import-options) below).
+3. Click **Import STEP…**, select your file and click **Import STEP** in the file window. You can also drag a
+   STEP file from Explorer onto the view.
+4. If **Ask for import settings at each import** is on, **Import settings** opens. Check **Detail**, **Up axis**
+   and the choices for colours, welds and parts to leave out. Click **Continue**. See [Import settings](#import-settings)
+   and [Import options](#import-options) below.
 5. Wait for the progress bar. Big files are read on all processor cores but one, so the PC stays
    usable. <kbd>Esc</kbd> with the mouse over the view cancels.
 
@@ -48,10 +48,9 @@ copy (**More > Clear import cache** throws those copies away if disk space is sh
 
 <img class="panel" src="img/window_import_settings.png" alt="Import settings: the colours of a file, each Paint or Material">
 
-After you pick (or drop) a STEP file, a small window shows how it will come in, **before** the file is read. Nothing
-is imported until you click **Continue**; **Cancel** (or <kbd>Esc</kbd> with the mouse over the window) imports
-nothing. <kbd>Enter</kbd> over the window is **Continue**. **Update to new revision…** and **Import again** open it
-too, filled with that model's own choices.
+Use this window to check the choices before bringing in the model. Press **Continue** or <kbd>Enter</kbd> to
+start the import, or **Cancel** to close the window. **Update to new revision…** and **Import again** start with
+the choices for that model. See [Import options](#import-options) to bring the window back if you skipped it.
 
 - **Finish**: **Keep CAD paint** (the default) brings parts and faces that are painted in the CAD file in painted in
   their colour, and bare parts as their material. **CAD material only** brings every part in as its CAD material and
@@ -64,8 +63,8 @@ too, filled with that model's own choices.
   colour – one of the paints (it keeps the CAD colour) or any material of the library, your own materials included.
   More than 8 colours: the list scrolls. While a big file is still being read the window says **Reading the file…**;
   **Continue** works already – every colour then gets its default.
-- **Welds**: on, weld beads in the file become welds you can paint and list (3 Looks > Welds); off, they are left out
-  – as welds and as parts. The line under it says how many parts are named as welds; beads without such a name are
+- **Weld beads become welds** is on by default. With it on, you can paint and list the beads in **3 Looks >
+  Welds**. Switch it off to leave the weld beads out of the import. The line under it says how many parts are named as welds; beads without such a name are
   found by their shape while importing.
 - **Detail** and **Up axis**: as described above; they stay the starting values for the next import.
 
@@ -117,7 +116,8 @@ is", so a file comes in as before unless you change one.
   less – or **Leave out**. The line under it says how many the file has.
 - **More options** (click to open):
   - **Sub-assemblies to include**: **Choose…** shows every sub-assembly of the file with a tick box, all ticked.
-    Untick one to leave it out with everything in it; the line above the list says how many parts that leaves out.
+    Wait for the list to load, then untick a subassembly to leave out all its parts. The line above the list gives
+    the number of parts left out.
     The arrows open and close a branch; type in the list's search field to find one by name. **Tick all** /
     **Untick all** under the list.
   - **For very large models** – two switches, both off unless you switch them on (or your saved settings have them):
@@ -143,16 +143,18 @@ is", so a file comes in as before unless you change one.
 - **Use these next time without asking** (bottom left): your choices become your defaults (not the colours – they
   belong to each file) and the window is skipped from then on: a picked or dropped file comes in with them, and the
   message says **Imported with your saved import settings – change them in Settings**. **Update to new revision…** and
-  **Import again** then use the model's own settings. To get the window back: **Fresing > Settings > General >
-  Ask for import settings at each import**, or **Forget them and ask again** under it.
+  **Import again** then use the model's own settings. To show Import settings again, open **Fresing > Settings… >
+  General** and tick **Ask for import settings at each import**. **Forget them and ask again** also clears your
+  saved defaults.
 
 **What is left out is not imported at all**: it is not read past the file's structure and not meshed, which is what
 makes the import faster. The **import report** in 1 Import lists it by reason – sub-assemblies you unticked, bolts,
 nuts and washers, parts smaller than the size, parts hidden inside other parts, weld bodies (Welds off), and parts
 with only lines or points (no faces – nothing to show, whatever the settings) – with the most common names. A sub-assembly
-that loses all its parts is not made. The choices are stored with the model: **Update to new revision…** or **Import
-again** open the window with them, and changing them there brings the parts back – they come in as **new** in the
-update report, not as missing (and parts the new choices leave out are listed as left out, not missing).
+that loses all its parts is not made. The model keeps these choices. To bring back parts you left out, turn on
+**Ask for import settings at each import** if needed, then use **Update to new revision…** to change the choices. Pick the same STEP file if
+you have no new revision. The returned parts appear as **New**. The report lists any newly omitted parts as
+**Left out**.
 
 **Supplier files: parts of several bodies, surfaces, loose patches.** A file from a supplier often has parts that
 are not one closed solid: a part of several bodies (a multibody part, or a whole small machine saved as ONE part), a
@@ -176,7 +178,7 @@ small machine saved as ONE part), split it:
 - **At the import:** tick **Split parts of several bodies into parts of their own** in the Import settings (it says
   how many parts have several bodies; off at first, remembered like the other choices).
 - **Later, on one part:** right-click it in the view > **Split into its bodies…**, or select it and click
-  **Split…** on its row in 2 Structure. The window lists what happens before you click OK.
+  **Split into its bodies…** below the tree in **2 Structure**. Read the list of changes, then click **Split**.
 
 The part becomes a **sub-assembly of the same name at the same place**, with one part per body: a body keeps its own
 name from the file where it has one, else it is called "NAME body 1", "NAME body 2" … (biggest first). Colours,
@@ -188,9 +190,11 @@ other part. A part of more than 1,000 bodies asks first: the 1,000 biggest becom
 What hangs on the part moves with it: its **joint, cylinder, cable, pose and animation steps** stay on the new
 sub-assembly; **labels, decals and painted faces** go to the body they sit on, and so does a group you picked for a CAD
 colour. What cannot be carried (a weld bead on the part; a part that is a milling bit, the workpiece or a CNC tool –
-pick one of its bodies again) is named in the window **before** you click OK, for every copy.
+pick one of its bodies again) is named in the window **before** you click **Split**, for every copy. When you copied the whole
+model, its copies change with it. The window and the message after splitting name the work lost on each copy.
 
-**One part again…** (same places) puts the bodies back together. Painted faces (also those painted on one copy only),
+Select a body or its parent in **2 Structure**, choose **One part again…**, read the list and click **One part**
+to put the bodies back together. Painted faces (also those painted on one copy only),
 logos and labels go back onto the part. The part gets a **material group** you gave its bodies only when all bodies have
 the same one; otherwise it gets the group it had as one part. What hangs on one body alone cannot stay, and the
 window names all of it first: a joint, a cylinder, a hose end, a camera that rides on it, a pose's move, the milling
@@ -210,16 +214,15 @@ are the same (the report says "… is now called …"). The split needs the mode
 the window says to import again.
 
 <a id="drop-a-file"></a>
-**Drop a file on the view.** Dragging a .step / .stp file (or a glTF, OBJ or FBX mesh model) from Explorer onto the
-3D view or the Outliner does exactly what **Import STEP…** does: the side panel opens on **1 Import** (also when
-another section's tab was chosen or the side panel was hidden), a STEP file's **Import settings** come first
-(starting with the **Detail** and **Up axis** chosen there), then the progress bar with <kbd>Esc</kbd> to cancel,
-the model's box and the same message; one <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the import back. Several files dropped at once: the **first** one is imported and
-the panel says so – drop the others one at a time once it is in.
+**Drop a STEP file on the view.** Drag a .step or .stp file from Explorer to the 3D view or the Outliner. The side
+panel opens on **1 Import**. If **Import settings** opens, click **Continue**. Watch the progress bar for the
+import to finish. <kbd>Esc</kbd> over the view cancels an import in progress. The model's box appears once it
+is in. One <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the import back. Drop files one at a time. If you drop several,
+the app imports the first and says so. You can also drop a glTF, OBJ or FBX mesh model.
 
 <a id="up-axis-after-import"></a>
-**Up axis after the import.** Each model's box has **Up axis: Z up / Y up**. Clicking the other one turns the whole
-model at its own origin, exactly as the import's Up axis would have. Everything you made on it keeps working: joints,
+**Fix a model lying on its side after import.** Open **1 Import** and find the model's box. Under **Up
+axis**, click **Y up** if the CAD file uses Y for height, or **Z up** if it uses Z. The model turns at its own origin. Everything you made on it keeps working: joints,
 cylinders, mechanisms, slices, poses, saved scenes, labels and cameras riding on its parts. When the project holds
 only this model, its other cameras turn with it, so saved views still look at it. A built animation is taken off
 (the message says **Build again**); built again it gives the same motion, turned. One <kbd>Ctrl</kbd>+<kbd>Z</kbd>
@@ -250,8 +253,9 @@ cache** for all.
 
 **The same file twice** (two cranes on one quay): import it again. Each copy is its own machine: hiding
 a part, visibility sets, poses, Show/Hide steps and model updates of one copy never touch the other.
-Sorting rules and materials treat both copies alike. Projects made before 0.2.44 with a file imported
-twice are sorted out when they are opened: the first copy keeps everything that was saved for it.
+Sorting rules and materials treat both copies alike. To make a second machine that follows the original
+when you update its STEP file, use [Copy and Paste](#copy-paste) on the whole model. Projects made before 0.2.44 with a file
+imported twice are sorted out when they are opened: the first copy keeps everything that was saved for it.
 
 **Placing a copy:** select the model's top row (its root) and move or turn it in the 3D view (<kbd>G</kbd>,
 <kbd>R</kbd>). The whole model stays where you put it: through Build & play, poses, saved scenes, the start
@@ -261,26 +265,45 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
 <a id="update-model"></a>
 **Update to a new revision**
 
-1. Click **Update to new revision…** under the model's name and pick the new STEP file. Only the parts that changed
-   are meshed again: a part whose shape, face colours and Detail are the same keeps its mesh from the last import, so
-   an update with a few changed parts is much quicker than reading the model fresh. (The first update of a project
-   imported with an older version reads every part once.) A part that did not change stays the very same part in the
-   project – only its place is set from the new file –, so an update of a big model with a few changed parts takes
-   seconds, not minutes, and the report says how many parts were kept. Only new and changed parts are made again, and
-   only missing ones are deleted.
-2. Your work stays: materials, painted faces, logos and stickers, hidden parts, joints, cylinders,
+1. In **1 Import**, click **Update to new revision…** below the model's name. Choose the new STEP file. If
+   **Import settings** opens, check the saved choices and click **Continue**. A part with the same shape, face
+   colours and Detail keeps its mesh and takes its position from the new file. The report says how many parts
+   were kept. The first update of a project imported with an older version can read every part again.
+   Only new and changed parts are made again, and only missing parts are deleted.
+2. **Before anything changes, the app looks at what would be lost.** Is there something – a joint, a hidden part, a step
+   of an animation, a label, a group you picked by hand – that has no part in the new file any more, or painted faces
+   and logos whose face is another one there, the window
+   **What the update would lose** opens and names it. Nothing lost: no window.
+
+   <img class="panel" src="img/window_update_look.png" alt="What the update would lose: two parts to pick, and the joint and the group that would go">
+
+   - **Which new part is it now?** lists the old parts and assemblies with work on them that were not found, or that fit
+     two new ones equally well (the app never guesses then). Pick the new one next to **Is now**: its work goes along,
+     and the list under it gets shorter at once. In a row of equal modules one answer decides the rest of the row. Leave
+     **None of these** when the part is really gone.
+   - **Update** goes on, with your choices. **Cancel** leaves the project as it is.
+   - Changed your mind after the update? <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings the old model back with all its work, and
+     the project as it was just before is in **File > Backups…**.
+3. Your work stays: materials, painted faces, logos and stickers, hidden parts, joints, cylinders,
    mechanisms, way covers, slices, poses, saved scenes, animations, labels and the camera's sharp spot. Joints,
    cylinders and mechanisms that link this model to another one in the project (a crane on a ship's
    deck) stay too, whichever of the two you update.
-3. A report lists the parts that are **New** (**Select new parts** selects them, so you can give them
+4. **Moved and renamed in one go** is found too: when a whole assembly stands somewhere else and its parts have new
+   names, the app compares the shapes at their places *inside* the assembly. The report says so in one line, for example
+   "FEED UNIT: 4 parts moved about 250 mm and have new names. Same shapes at the same places inside it: they kept their
+   work".
+5. A report lists the parts that are **New** (**Select new parts** selects them, so you can give them
    a material) and **Missing**, the parts that **changed shape** (for example "14 parts changed shape: BOOM TIP
    SHEAVE, …" – their work is kept; **Select changed parts** selects them so you can look at them), parts whose
    faces changed so their painted faces are gone (paint them again) and labels whose part is gone (pick their point
-   again). × closes the report.
-4. The model, its parts and their meshes keep their names: a part is called the same after the update as before it,
+   again), and what else went with a part that is gone. A part that **could not be read** from the new file is named
+   there: the old one stays in your project (update once more to try again). Was the part also **renamed** in the new
+   file? Then the app cannot know it is the same one: the old one goes and the report names it. With copies of the model in the project, the report also says what each copy lost, for
+   example "Copy 'CRANE (2)': …". × closes the report.
+6. The model, its parts and their meshes keep their names: a part is called the same after the update as before it,
    never "….001". Copies of a standard part keep the CAD name in front ("ISO 4762 M24 x 60 - 12.9.001", not
    "ISO 4762 M24 x 60 - 12.001"), also in a fresh import.
-5. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
+7. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
    line says **Model update failed** and why, and the project stays exactly as it was: nothing is
    half-updated.
 
@@ -362,7 +385,8 @@ the right of the file window choose:
   model**. Below it you read how many shown parts go in. Nothing selected: the whole model is picked for you.
 - **Units**: mm or m. STL starts in mm, OBJ and glTF in m (glTF always counts in metres; other programs expect that).
 - **One file per part** (STL only): a folder named after the file, with one STL per part (`BASE.stl`, `BOLT.stl`,
-  `BOLT 2.stl` …).
+  `BOLT 2.stl` …). Each export gets a new folder. If `parts` exists, look for `parts 2`, then `parts 3` and so on.
+  The message names the folder to send, even for one part. Earlier folders keep their files.
 
 Only what the view shows goes in: hidden and left-out parts stay out, fasteners and welds go along as they show,
 hoses, cables and tracks as they are drawn, every part where it stands at the frame shown. Stickers stay out. The
@@ -375,9 +399,9 @@ On a big model the status bar shows how far it is; **Esc** stops it. In the Clie
 
 **File > Model for 3D printing…** turns the machine in your project into a scale model for a 3D printer. The model
 **moves like the machine**: every joint you made in [4 Motion](#motion) works in the print, with the joint's limits as
-its stops – track sets tilt, a digging boom goes up and down, a crane slews, lifts and bends, a hook hangs on a thread.
+its stops – a crane slews, its boom goes up and bends, a hook hangs on a thread, a track set tilts.
 
-<img src="img/print_machine.png" alt="The invented test machine as a printed model on its ground plate">
+<img src="img/print_machine.png" alt="A plain crawler crane as a printed model on its base plate">
 
 You get files for your slicer (Bambu Studio, PrusaSlicer …), one file per piece for a print service, and a **picture
 sheet** (PDF) with every piece, every joint, what to buy and how it goes together.
@@ -389,12 +413,24 @@ sheet** (PDF) with every piece, every joint, what to buy and how it goes togethe
 2. Put the machine in the pose you want to see in the window. Joints you switch off are printed in this pose.
 3. Click **File > Model for 3D printing…**. A window opens.
 4. **How big**: pick a scale (**1 : 50** … **1 : 200** or **Own**), or **By length** and type the longest side in mm. The
-   line below says both: "1 : 100 = 325 × 84 × 84 mm".
+   line below gives the **assembled size**. A model can be bigger than the bed. Make cuts large pieces and spreads
+   the pieces over as many beds as needed.
 5. Pick your **Printer**. The Bambu Lab H2S is ready; pick **Own numbers** to type another printer's build space.
 6. **What moves**: every joint has a tick. Leave **The app picks** as it is, or choose how a joint is made (below).
-7. Read **At this size** at the bottom: what gets thicker, what falls away, and which joint is too small – with the
-   scale at which it would work. Nothing has been made yet: change the size and read again.
-8. Press **Make**. The status bar shows how far it is; **Esc** stops it. You can keep working meanwhile.
+   The line under **Own gap** says whether the joints work: a moment after your last change the app **tries them**, with
+   the same work as Make – can the two sides be put together by hand, does the screwdriver reach the screw, does the joint
+   run its whole way. **Tried: all 4 joints move freely** is what you want to read. On a big machine (more than 400
+   parts) press **Try the joints** yourself.
+7. Read **At this size** at the bottom: which joint **cannot move**, why, at which scale it did move when the app tried it and
+   what you can buy instead; which one moves but needs your eye; which joints
+   are printed stiff, what is left out and what gets thicker. A part that is there more than once counts copy by copy:
+   "2 × PAD" means that two of them are too small. A part shorter in every direction than the minimum wall also
+   drops out. For bolts the app checks the diameter against the small-part limit.
+   The first thickness list is an **estimate**. When the joint trial finishes it shows the parts the trial actually
+   made thicker. For example, the hook can need a thicker wall while thread replaces its rope. Check the final
+   list after **Make**.
+8. Read **Goes into**, the line above it: the folder, and what happens to a model that is there already (below).
+9. Press **Make**. The status bar shows how far it is; **Esc** stops it. You can keep working meanwhile.
 
 <img class="panel" src="img/print_model.png" alt="The window Model for 3D printing">
 
@@ -402,28 +438,68 @@ When it is done a second window lists the joints that work, what to buy and what
 shows the PDF, **Show in folder** the files: `… plate 1.3mf` (all pieces of one bed, laid out, with their names and
 colours), the folder `STL` (one file per piece) and `Gap test - print this first.3mf`.
 
+**Make** reads back the STL and 3MF files and checks every triangle. If a piece appears under **Did not pass the check: do not print these**, leave it out and try another scale.
+
+**Making it again.** The files go to a folder with the model's name. A new model takes the place of the last one only when
+all its files are written and checked. When you stop it, or the disk is full, the last one is still there, whole.
+
+- **Another scale** replaces the last one too; the window says so before you start. Type another **Name** to keep both.
+- **Another project** with the same name gets a folder of its own, "… (2)". If the app recovers a print from an old
+  assets pack and the folder name is taken, look for "… (own)" beside it.
+- **A file of the last one is open** in your slicer: Windows may keep that folder as it is. The new model then goes into
+  "… (2)", and the app says so. The same happens when a file of the new one did not pass its check.
+- **Your own files** in that folder, such as a project of your slicer, stay: the app takes away only files it wrote itself.
+  When you saved over one of the app's files, yours stays too, with "(yours)" behind its name.
+- **A folder from an older version of the app** stays as it is, and the new model goes into "… (2)": the app cannot tell
+  there which files are yours.
+
 <a id="print-gap"></a>
 #### First print the gap test: which gap your printer needs
 
-Every printer leaves a slightly different gap. Print `Gap test - print this first.3mf` before the model: a small bar
-with five discs that sit loose in it, five holes and a peg, for gaps of 0.1, 0.2, 0.3, 0.4 and 0.5 mm. It takes about half
-an hour.
+Every printer leaves a slightly different gap. Print `Gap test - print this first.3mf` before the model. It takes one to one
+and a half hours and has, for gaps of 0.1, 0.2, 0.3, 0.4 and 0.5 mm:
 
-1. Turn each disc with a small screwdriver. Try the peg in each hole.
-2. The **smallest gap that turns freely** is yours.
-3. In the window tick **Own gap**, type it, and press **Make** again.
+- a bar with five discs that sit loose in it, five holes and a peg;
+- a bar with the holes your **screws or pins** go through, printed the way the model's eyes are; the last hole, without a
+  number, is the one a screw cuts its own thread in;
+- when the model has a slide, a short **slide** as the model gets it.
 
-Then print one track set with its pivot, and the crane. When those move well, print the big pieces.
+1. Take the pieces off the bed. **Free the discs**: turn each with a small screwdriver, both ways. That is what a joint
+   printed in place needs too.
+2. Try the peg in each hole and your real M2 screw (or the filament, or the rod) in each hole of the second bar.
+3. The **smallest gap where all of them move freely** is yours. In the window tick **Own gap**, type it, and press **Make**
+   again.
+4. Drive a screw into the last hole. It must hold when you pull. Put the slide in from its open end and its screw in.
+
+**What you may open, and what never.** Take supports and strings out of a slot, and run a 2 mm drill by hand through the hole
+a screw goes *through*. Never drill or file the hole a screw *holds in*, and never file a slide's slot wider: the screw's head
+lies on its two lips, and the sheet says on how many mm². A slide that sticks needs a bigger gap, not a file.
+
+<a id="print-week"></a>
+#### What to buy, and the order of the week
+
+The second window and the sheet's first page list what the model needs: **To buy**, with the length of every screw. Buy a
+few more than it says, and have ready: M2 screws of 6, 8, 10, 12 and 16 mm with nuts and washers, a small screwdriver, a 2 mm
+drill, sewing thread, plastic glue, small nuts or steel balls as weight.
+
+1. **First day:** the gap test. Type your gap, press Make again.
+2. **Then one joint**, the smallest one: only its two pieces. Put it together, move it fifty times. If it is loose, tight or
+   breaks, change the gap or the scale now, before the long prints.
+3. **The small pieces and the arms**, printed solid with four walls.
+4. **The big pieces** overnight.
+5. **Put it together without glue**, every joint once, in the order on the sheet; then glue. No glue near faces that move.
+6. Keep a day free for the piece that has to be printed again.
 
 <a id="print-joints"></a>
 #### How the joints are made
 
 | In the list | What you get | For |
 | --- | --- | --- |
-| **Hinge** | a tongue between two cheeks, a pin through all three; it stays where you put it | booms, arms, cable guides |
+| **Hinge** | a tongue between two cheeks, a pin through all three; it stays where you put it | booms, arms |
 | **Loose pivot** | the same, but it swings freely and leans a little sideways | track sets that must lie flat on the ground |
 | **Turntable** | a round seat with a screw through its middle | a crane that slews |
-| **Slide** | a tongue in a slot with a stop at each end | telescopic parts |
+| **Slide** | a tongue in a slot with a stop at each end; it goes in from one end, the screw's head keeps it in | telescopic parts |
+| *(by itself)* | a wheel between two plates turns all the way round on an axle | wheels, rollers |
 | **On a thread** | an eye on both sides, a thread between them | a hook |
 
 **Pins** says what holds them:
@@ -432,16 +508,32 @@ Then print one track set with its pivot, and the crane. When those move well, pr
   drop of glue on the nut.
 - **1.75 mm filament**: a piece of printing filament pushed through. Nothing to buy.
 - **2 mm rod**: steel or brass rod.
-- **Printed in place**: both sides come off the printer as one, with a gap between them. No pins, but loose, and it needs a
-  printer that keeps the gap open.
+- **Printed in place**: both sides come off the printer as one piece, with a gap between them. No pins, but loose, and it needs
+  a gap of 0.3 mm or more. Free it by turning; there is nothing to glue.
+
+Which screw goes where, and from which side, is worked out with the finished pieces: head, nut and screwdriver need room on
+the joint's whole way. Where they have none, the app takes another length, sinks the head or turns the screw round, and when
+nothing fits it says so and names what to buy.
 
 An eye has to be about 5 mm to hold a 2 mm pin. Where the scale gives less, the app makes the eye bigger and the sheet
 says how much ("1.3 × what the scale gives"). Where even that does not fit, the joint is printed stiff and the list names
-the scale at which it works. A joint without **Limits** is made for 45° each way – tick Limits on the joint for its own range.
+a scale at which it moved when the app **tried** it, or says that it stayed stiff there too. A joint without **Limits** is made
+for 45° each way – tick Limits on the joint for its own range; one with a single limit gets 45° (a slide 20 mm) on the open
+side, and the list says so. When nothing on the print stops a joint at one end, the sheet says that too. A wheel without limits turns all the way round.
 
-Every joint is checked in numbers over its whole range with the finished pieces: the sheet shows the smallest room on its
-way. What is **not** in the print: joints that follow another joint and motors are off until you tick them; cylinders,
-hoses and cables between two parts that move against each other are left out, because a print cannot make them follow.
+**A chain or belt over wheels that move apart** (a chain on a boom that slides out) is printed as one stiff piece, so it would
+hold that joint. The window names the joint; tick **Leave these chains out** and the joint moves – buy a small chain or a
+rubber belt for it. A chain whose wheels stay together is printed with its machine.
+
+Every joint is checked in numbers over its whole range, on the files as they were written: the sheet shows the smallest room
+on its way, and how much is left when the printer makes its gaps 0.15 mm tighter. A joint that would touch then gets an orange
+line with what to change. A gap under 0.15 mm is too small to put anything together by hand. The list also names where a
+joint, or what sits on it, runs into another part of the machine. What is **not** in the print: joints that follow another joint and motors are off until you tick them; cylinders,
+hoses and cables between two parts that move against each other are left out, because a print cannot make them follow. That
+goes for a cable that runs through a moving guide as well. One that is drawn as a sub-assembly, such as a tube with its
+cap and gland, is left out with all its parts. The window names each of them before you press Make, and so do the list and
+the sheet afterwards. A joint whose parts are all
+hidden is not in the print and not on the sheet.
 
 <a id="print-pieces"></a>
 #### Pieces, thin parts and what falls away
@@ -454,6 +546,13 @@ hoses and cables between two parts that move against each other are left out, be
   under "Look at this": glue a pin or a wire to it, or hide the part and make the model again.
 - **Thin parts are made thicker**: with a 0.4 mm nozzle nothing thinner than 0.8 mm prints well, so a railing or a deck
   plate becomes 0.8 mm. Small holes close, open or inside-out faces are mended, surfaces without thickness get one.
+- **On the bed** pieces lie **13 mm** apart and as far from the edge, so the skirt and the supports your slicer adds do not
+  run into each other; with a wide brim type more under **More > Room between pieces**. A piece that would hardly touch the bed
+  is laid on a broader side, or the sheet says: print it with a brim. Long undersides and slots that may get supports are
+  named with their piece.
+- **Two colours at a time** (under **More**): for a printer with two spools. Every colour of the machine is **Light** or
+  **Dark** – press the button beside it to change that –, each on beds of its own. Small arms and eyes get beds of their own as
+  well, because they are printed solid. The file's name says how: `… plate 2 - light, solid.3mf`.
 - **What falls away**: bolts and loose parts under 2 mm on the print and parts nobody sees from outside. Change both under
   **More**.
 - Everything that was changed or left out is on the sheet's last page.
@@ -462,8 +561,8 @@ hoses and cables between two parts that move against each other are left out, be
 #### Base plate and ground
 
 Tick **Base plate** for a plate with the model's name, the scale and your **Logo** (a PNG or JPG), raised or sunk.
-**Ground with a trench** makes the plate into ground: uneven under the track sets on one side, so you see them tilt, with a
-trench where a boom goes below the tracks. **Trench at most** keeps the plate low; a boom that goes deeper then stops on
+**Ground with a trench** makes the plate into ground: uneven on one side when the machine has track sets that tilt, with a
+trench where an arm goes below the ground. **Trench at most** keeps the plate low; a boom that goes deeper then stops on
 the trench's bottom.
 
 The app works out whether the model stands by itself in every pose of the crane. When it does not, the sheet says how many

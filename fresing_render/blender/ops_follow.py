@@ -10,7 +10,7 @@ import bpy
 from bpy.props import EnumProperty, FloatProperty, IntProperty
 
 from ..core import follow_curve as FC
-from . import joints
+from . import joint_sets, joints
 
 UNIT = {"ROTATE": "°", "SLIDE": " mm"}
 _LIFT = {"ROTATE": 30.0, "SLIDE": 20.0}                 # a ready shape's first size
@@ -19,8 +19,7 @@ _FAR = {"ROTATE": 360.0, "SLIDE": 100.0}                # how far a new curve go
 
 def active(context):
     """(the joint picked in 4 Motion > Joints, its leader) when it follows one by a ratio or a curve, else (None, None)."""
-    s = context.scene.fresing
-    j = s.joints[s.joints_index] if 0 <= s.joints_index < len(s.joints) else None
+    j = joint_sets.picked(context.scene)
     if j is None or not joints.is_valid(j) or not j.follows or j.couple_table:
         return None, None
     lead = joints.leader(context.scene, j)

@@ -12,6 +12,47 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRAnimBlock.bed_height": {
+   "default": 1.5,
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.bed_load": {
+   "default": "KEEP",
+   "file": "blender/transporter_settings.py",
+   "items": {
+    "KEEP": 0,
+    "LEAVE": 2,
+    "TAKE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.bed_long": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.bed_of": {
+   "default": "",
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.bed_side": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.cable_lift": {
+   "default": "",
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRAnimBlock.cad_whole": {
    "default": true,
    "file": "blender/props.py",
@@ -27,6 +68,31 @@
   "FRAnimBlock.cam_blend": {
    "default": 1.0,
    "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.cam_shake": {
+   "default": "NONE",
+   "file": "blender/camera_moves.py",
+   "items": {
+    "DECK": 4,
+    "HANDHELD": 1,
+    "NONE": 0,
+    "VEHICLE": 3,
+    "WALK": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.cam_shake_speed": {
+   "default": 1.0,
+   "file": "blender/camera_moves.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.cam_shake_strength": {
+   "default": 1.0,
+   "file": "blender/camera_moves.py",
    "kind": "choice",
    "type": "FLOAT"
   },
@@ -62,6 +128,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRAnimBlock.drive_blur": {
+   "default": false,
+   "file": "blender/vehicle_blur.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimBlock.duration": {
    "default": 2.0,
    "file": "blender/props.py",
@@ -81,6 +153,7 @@
     "EASE_IN": 2,
     "EASE_OUT": 3,
     "LINEAR": 1,
+    "MACHINE": 4,
     "SMOOTH": 0
    },
    "kind": "choice",
@@ -119,6 +192,18 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
+  },
+  "FRAnimBlock.far_name": {
+   "default": "",
+   "file": "blender/camera_moves.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.far_uid": {
+   "default": "",
+   "file": "blender/camera_moves.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRAnimBlock.from_angle": {
    "default": 0.0,
@@ -290,6 +375,18 @@
    "kind": "choice",
    "type": "INT"
   },
+  "FRAnimBlock.ground_from": {
+   "default": 0.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.ground_to": {
+   "default": 100.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRAnimBlock.jet": {
    "default": "",
    "file": "blender/jets.py",
@@ -329,6 +426,8 @@
    "default": "JOINT",
    "file": "blender/props.py",
    "items": {
+    "BED": 21,
+    "CABLE_LIFT": 22,
     "CAD": 13,
     "CAMERA": 2,
     "CAMERA_MOVE": 19,
@@ -337,8 +436,9 @@
     "FADE_IN": 10,
     "FADE_OUT": 9,
     "GCODE": 8,
+    "GROUND": 20,
     "HIDE": 4,
-    "JET": 22,
+    "JET": 23,
     "JOINT": 0,
     "LEAD": 15,
     "MECHANISM": 7,
@@ -389,11 +489,36 @@
    "file": "blender/props.py",
    "items": {
     "OWN": 0,
+    "REAL": 3,
     "SAME": 2,
     "WHOLE": 1
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRAnimBlock.lift_base": {
+   "default": 0.0,
+   "file": "blender/lifting_landing.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.lift_ground": {
+   "default": "",
+   "file": "blender/lifting_landing.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRAnimBlock.lift_least": {
+   "default": 0.0,
+   "file": "blender/lifting_landing.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.machine_ramp": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRAnimBlock.mechanism": {
    "default": "",
@@ -418,6 +543,18 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRAnimBlock.mv_closeness_by": {
+   "default": 0.0,
+   "file": "blender/camera_moves.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.mv_closeness_own": {
+   "default": -1.0,
+   "file": "blender/camera_moves.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRAnimBlock.mv_distance": {
    "default": "NORMAL",
    "file": "blender/props.py",
@@ -429,6 +566,18 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRAnimBlock.mv_distance_by": {
+   "default": 0.0,
+   "file": "blender/camera_moves.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.mv_distance_own": {
+   "default": -1.0,
+   "file": "blender/camera_moves.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRAnimBlock.mv_ends": {
    "default": "CORNER",
    "file": "blender/props.py",
@@ -436,6 +585,16 @@
     "CORNER": 2,
     "FRONT": 0,
     "SIDE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.mv_flight": {
+   "default": "DOWN",
+   "file": "blender/camera_moves.py",
+   "items": {
+    "DOWN": 0,
+    "LEVEL": 1
    },
    "kind": "choice",
    "type": "ENUM"
@@ -451,12 +610,27 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRAnimBlock.mv_height_by": {
+   "default": 0.0,
+   "file": "blender/camera_moves.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.mv_height_own": {
+   "default": -1.0,
+   "file": "blender/camera_moves.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRAnimBlock.mv_kind": {
    "default": "ORBIT",
    "file": "blender/props.py",
    "items": {
     "CRANE_DOWN": 5,
     "CRANE_UP": 4,
+    "FLY_OVER": 10,
+    "FOCUS_PULL": 12,
+    "FOLLOW": 11,
     "HERO": 6,
     "LOOP": 1,
     "ORBIT": 0,
@@ -468,6 +642,29 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRAnimBlock.mv_lag": {
+   "default": "SOFT",
+   "file": "blender/camera_moves.py",
+   "items": {
+    "LITTLE": 0,
+    "LOOSE": 2,
+    "SOFT": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.mv_lag_by": {
+   "default": 0.0,
+   "file": "blender/camera_moves.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.mv_lag_own": {
+   "default": -1.0,
+   "file": "blender/camera_moves.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRAnimBlock.mv_look": {
    "default": "MODEL",
@@ -486,6 +683,7 @@
     "EASE_IN": 2,
     "EASE_OUT": 3,
     "LINEAR": 1,
+    "MACHINE": 4,
     "SMOOTH": 0
    },
    "kind": "derived",
@@ -501,6 +699,18 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRAnimBlock.mv_pace_by": {
+   "default": 0.0,
+   "file": "blender/camera_moves.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.mv_pace_own": {
+   "default": -1.0,
+   "file": "blender/camera_moves.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRAnimBlock.mv_pace_s": {
    "default": 0.0,
@@ -518,6 +728,18 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRAnimBlock.mv_rise_by": {
+   "default": 0.0,
+   "file": "blender/camera_moves.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.mv_rise_own": {
+   "default": -1.0,
+   "file": "blender/camera_moves.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRAnimBlock.mv_side": {
    "default": 0.0,
@@ -548,6 +770,18 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRAnimBlock.mv_travel_by": {
+   "default": 0.0,
+   "file": "blender/camera_moves.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.mv_travel_own": {
+   "default": -1.0,
+   "file": "blender/camera_moves.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRAnimBlock.mv_turn": {
    "default": 3.14159,
    "file": "blender/props.py",
@@ -560,6 +794,39 @@
    "items": {
     "LEFT": 1,
     "RIGHT": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.mv_when": {
+   "default": "MIDDLE",
+   "file": "blender/camera_moves.py",
+   "items": {
+    "EARLY": 0,
+    "LATE": 2,
+    "MIDDLE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.mv_when_by": {
+   "default": 0.0,
+   "file": "blender/camera_moves.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.mv_when_own": {
+   "default": -1.0,
+   "file": "blender/camera_moves.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.mv_where": {
+   "default": "SIDE",
+   "file": "blender/camera_moves.py",
+   "items": {
+    "BEHIND": 1,
+    "SIDE": 0
    },
    "kind": "choice",
    "type": "ENUM"
@@ -639,6 +906,12 @@
    "default": 0.5,
    "file": "blender/props.py",
    "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.ramp_typed": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
    "type": "FLOAT"
   },
   "FRAnimBlock.ride_camera": {
@@ -867,6 +1140,7 @@
    "items": {
     "AFTER": 0,
     "AT": 2,
+    "STATE": 3,
     "WITH": 1
    },
    "kind": "choice",
@@ -1346,6 +1620,7 @@
    "file": "blender/props.py",
    "items": {
     "FIXED": 0,
+    "GROUND": 3,
     "SPOOL": 2,
     "WHEEL": 1
    },
@@ -1415,6 +1690,7 @@
    "file": "blender/props.py",
    "items": {
     "FIXED": 0,
+    "GROUND": 3,
     "SEA": 2,
     "WHEEL": 1
    },
@@ -1517,6 +1793,8 @@
    "default": "NONE",
    "file": "blender/props.py",
    "items": {
+    "DATA": 16,
+    "LAND": 15,
     "MACHINE": 11,
     "NONE": 0,
     "OFFSHORE": 13,
@@ -1568,6 +1846,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
+  },
+  "FRCable.ground": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRCable.joint": {
    "default": "",
@@ -2105,6 +2389,105 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRCableLift.crane": {
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRCableLift.gear": {
+   "default": "TWO",
+   "file": "blender/cable_lift.py",
+   "items": {
+    "GRIP": 2,
+    "ONE": 1,
+    "TWO": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRCableLift.leg": {
+   "default": 2.5,
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableLift.name": {
+   "default": "",
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCableLift.rack": {
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRCableLift.rows": {
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "of": "FRCableLiftRow",
+   "type": "COLLECTION"
+  },
+  "FRCableLift.rows_index": {
+   "default": 0,
+   "file": "blender/cable_lift.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRCableLiftRow.clear": {
+   "default": 1.5,
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableLiftRow.fetch": {
+   "default": 6.0,
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableLiftRow.lift": {
+   "default": 9.0,
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableLiftRow.name": {
+   "default": "",
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCableLiftRow.part": {
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRCableLiftRow.problem": {
+   "default": "",
+   "file": "blender/cable_lift.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRCableLiftRow.spot": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableLiftRow.until": {
+   "default": 0,
+   "file": "blender/cable_lift.py",
+   "kind": "derived",
+   "type": "INT"
+  },
   "FRCableRider.at": {
    "default": 5.0,
    "file": "blender/props.py",
@@ -2213,6 +2596,102 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRCableRun.camera": {
+   "default": true,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCableRun.caption": {
+   "default": false,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCableRun.line": {
+   "default": "",
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCableRun.marks": {
+   "default": 100.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableRun.name": {
+   "default": "",
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCableRun.own_sections": {
+   "default": false,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCableRun.own_takes": {
+   "default": false,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCableRun.pit": {
+   "default": true,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCableRun.pit_deep": {
+   "default": 0.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableRun.pit_long": {
+   "default": 8.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableRun.pit_wide": {
+   "default": 3.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableRun.sections": {
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "of": "FRRunSection",
+   "type": "COLLECTION"
+  },
+  "FRCableRun.sections_index": {
+   "default": 0,
+   "file": "blender/cable_run.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRCableRun.takes": {
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "of": "FRRunTake",
+   "type": "COLLECTION"
+  },
+  "FRCableRun.takes_index": {
+   "default": 0,
+   "file": "blender/cable_run.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRCableRun.turf": {
+   "default": 100.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCallout.enabled": {
    "default": true,
    "file": "blender/props.py",
@@ -2276,6 +2755,143 @@
    "type": "STRING"
   },
   "FRCamPathPoint.roll": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRChainMake.block": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRChainMake.boom": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRChainMake.height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRChainMake.kind": {
+   "default": "TRIPLE",
+   "file": "blender/props.py",
+   "items": {
+    "DOUBLE": 1,
+    "FLAT": 3,
+    "RUBBER": 4,
+    "SINGLE": 0,
+    "TRIPLE": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRChainMake.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRChainMake.on": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRChainMake.pattern": {
+   "default": "LMR",
+   "file": "blender/props.py",
+   "items": {
+    "FULL": 3,
+    "LMR": 0,
+    "SPIRAL": 1,
+    "V": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRChainMake.problem": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRChainMake.reach": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRChainMake.rollers": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRChainMake.scraper": {
+   "default": 6,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRChainMake.shapes": {
+   "file": "blender/props.py",
+   "kind": "derived",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRChainMake.shoe": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRChainMake.speed": {
+   "default": 0.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRChainMake.sprocket": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRChainMake.state": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRChainMake.swap": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRChainMake.teeth": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRChainMake.what": {
+   "default": "TRACK",
+   "file": "blender/props.py",
+   "items": {
+    "CHAIN": 1,
+    "TRACK": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRChainMake.width": {
    "default": 0.0,
    "file": "blender/props.py",
    "kind": "choice",
@@ -3395,6 +4011,72 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCombo.data": {
+   "default": "",
+   "file": "blender/vehicle_combos.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCombo.hand_angle": {
+   "default": 0.0,
+   "file": "blender/vehicle_combos.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRCombo.hand_crab": {
+   "default": 0.0,
+   "file": "blender/vehicle_combos.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRCombo.hand_time": {
+   "default": 0.0,
+   "file": "blender/vehicle_combos.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRCombo.home": {
+   "default": "",
+   "file": "blender/vehicle_combos.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCombo.name": {
+   "default": "",
+   "file": "blender/vehicle_combos.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRCombo.on": {
+   "default": true,
+   "file": "blender/vehicle_combos.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCombo.puller": {
+   "file": "blender/vehicle_combos.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRCombo.steers": {
+   "default": "OWN",
+   "file": "blender/vehicle_combos.py",
+   "items": {
+    "HAND": 3,
+    "LED": 2,
+    "OWN": 0,
+    "STIFF": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRCombo.trailer": {
+   "file": "blender/vehicle_combos.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
   "FRCoolant.auto_count": {
    "default": 2,
    "file": "blender/props.py",
@@ -3564,6 +4246,24 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRCraneArea.first": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneArea.last": {
+   "default": 0.523599,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneArea.name": {
+   "default": "No-go area",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRCraneAxis.direction": {
    "default": [
     0.0,
@@ -3615,6 +4315,12 @@
    "type": "FLOAT"
   },
   "FRCraneChart.counterweight": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneChart.hs": {
    "default": 0.0,
    "file": "blender/props.py",
    "kind": "choice",
@@ -3867,6 +4573,12 @@
    "of": "FRCraneGroup",
    "type": "COLLECTION"
   },
+  "FRCraneSetup.hold": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRCraneSetup.hook_block_t": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -3999,6 +4711,16 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCraneSetup.stands_on": {
+   "default": "GROUND",
+   "file": "blender/props.py",
+   "items": {
+    "GROUND": 0,
+    "VESSEL": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRCraneSetup.start_pose": {
    "default": "",
    "file": "blender/props.py",
@@ -4008,6 +4730,175 @@
   "FRCraneSetup.stroke": {
    "default": 0.0,
    "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneSetup.tilt_angle": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneSetup.tilt_tables": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRCraneTiltTable",
+   "type": "COLLECTION"
+  },
+  "FRCraneSetup.winch": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRCraneWinch",
+   "type": "POINTER"
+  },
+  "FRCraneSetup.winch_lead": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneSetup.winch_lead_set": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCraneSetup.winch_part": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneSetup.winch_size": {
+   "default": [
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneTiltRow.moving": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneTiltRow.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneTiltRow.still": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneTiltRow.tilt": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneTiltTable.hs": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneTiltTable.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneTiltTable.rows": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRCraneTiltRow",
+   "type": "COLLECTION"
+  },
+  "FRCraneWinch.accel": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.delay": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.delay_known": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCraneWinch.modes": {
+   "default": [],
+   "file": "blender/props.py",
+   "flag": true,
+   "items": {
+    "active": 2,
+    "passive": 1,
+    "tension": 4
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRCraneWinch.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneWinch.off_lead": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.side_lead": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.speed": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.unit_max": {
+   "default": 0.0,
+   "file": "blender/winch_sea.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.unit_min": {
+   "default": 0.0,
+   "file": "blender/winch_sea.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.unit_period": {
+   "default": 0.0,
+   "file": "blender/winch_sea.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.unit_stroke": {
+   "default": 0.0,
+   "file": "blender/winch_sea.py",
    "kind": "choice",
    "type": "FLOAT"
   },
@@ -4830,6 +5721,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRExplodedView.start": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRExplodedView.target": {
    "default": "",
    "file": "blender/props.py",
@@ -5425,6 +6322,561 @@
    "kind": "derived",
    "type": "BOOLEAN"
   },
+  "FRGroundCut.beside": {
+   "default": "AUTO",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "AUTO": 0,
+    "TYPED": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.beside_at": {
+   "default": 0.5,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.bold": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.borders": {
+   "default": "WAVY",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "STRAIGHT": 1,
+    "UNEVEN": 2,
+    "WAVY": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.brand": {
+   "default": true,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.deep": {
+   "default": 3.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.deep_on": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.digger": {
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRGroundCut.end": {
+   "default": [
+    5.0,
+    0.0
+   ],
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.front": {
+   "default": "AUTO",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "AUTO": 0,
+    "AWAY": 2,
+    "PIT": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.layers": {
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "of": "FRGroundLayer",
+   "type": "COLLECTION"
+  },
+  "FRGroundCut.layers_index": {
+   "default": 0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRGroundCut.length": {
+   "default": 12.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.line_colour": {
+   "default": [
+    0.94,
+    0.94,
+    0.92
+   ],
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.line_thick": {
+   "default": 100.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.mark": {
+   "default": true,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.mark_at": {
+   "default": 54.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.mark_part": {
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRGroundCut.mark_side": {
+   "default": "LEFT",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "LEFT": 0,
+    "RIGHT": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.mark_size": {
+   "default": 100.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.mark_text": {
+   "default": "",
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundCut.name": {
+   "default": "",
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundCut.names": {
+   "default": true,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.on": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.open": {
+   "default": 100.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.other_way": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.part": {
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRGroundCut.plate": {
+   "default": "PLATE",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "NONE": 2,
+    "OUTLINE": 1,
+    "PLATE": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.plate_colour": {
+   "default": [
+    0.0075,
+    0.0144,
+    0.0273
+   ],
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.shift": {
+   "default": 0.7,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.side": {
+   "default": "AUTO",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "AUTO": 0,
+    "LEFT": 1,
+    "RIGHT": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.slot": {
+   "default": "DUG",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "DUG": 0,
+    "NONE": 2,
+    "TYPED": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.slot_deep": {
+   "default": 1.5,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.slot_wide": {
+   "default": 0.4,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.staff": {
+   "default": true,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.staff_at": {
+   "default": 12.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.staff_look": {
+   "default": "BLOCKS",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "BLOCKS": 0,
+    "LINE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.start": {
+   "default": [
+    -5.0,
+    0.0
+   ],
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.text_colour": {
+   "default": [
+    0.94,
+    0.94,
+    0.92
+   ],
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.thicks": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.water": {
+   "default": 1.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.water_mark": {
+   "default": true,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.water_on": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.where": {
+   "default": "WAY",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "LINE": 1,
+    "WAY": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.wide": {
+   "default": 4.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.window": {
+   "default": "TRAVELS",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "STAYS": 1,
+    "TRAVELS": 0,
+    "WHOLE": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundLay.ahead": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLay.arrange": {
+   "default": "BESIDE",
+   "file": "blender/props.py",
+   "items": {
+    "BESIDE": 0,
+    "OVER": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundLay.behind": {
+   "default": 20.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLay.depth": {
+   "default": 1.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLay.depth_from": {
+   "default": "TOOL",
+   "file": "blender/props.py",
+   "items": {
+    "TOOL": 0,
+    "TYPED": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundLay.draw_from": {
+   "default": "AHEAD",
+   "file": "blender/props.py",
+   "items": {
+    "AHEAD": 0,
+    "BEHIND": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundLay.entry": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLay.gap": {
+   "default": 0.01,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLay.guide": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRGroundLay.guide_box": {
+   "default": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLay.guide_uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundLay.mouth": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLay.mover": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundLay.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundLay.notes": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRGroundLay.order": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRGroundRow",
+   "type": "COLLECTION"
+  },
+  "FRGroundLay.order_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRGroundLay.own_order": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundLay.pickup": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLay.problem": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRGroundLay.radius": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLay.width": {
+   "default": 0.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLayer.colour": {
+   "default": [
+    0.4,
+    0.285,
+    0.155
+   ],
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLayer.kind": {
+   "default": "SAND",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "CLAY": 4,
+    "GRAVEL": 6,
+    "GREY": 2,
+    "PEAT": 5,
+    "ROCK": 7,
+    "SAND": 1,
+    "SILT": 3,
+    "TOP": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundLayer.name": {
+   "default": "",
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundLayer.own_colour": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundLayer.thick": {
+   "default": 1.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundRow.cable": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundRow.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRGroupAlias.name": {
    "default": "",
    "file": "blender/props.py",
@@ -5976,6 +7428,18 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRJoint.real_slide": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRJoint.real_turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRJoint.role": {
    "default": "NONE",
    "file": "blender/props.py",
@@ -5988,9 +7452,11 @@
     "knuckle": 5,
     "luff": 2,
     "outrigger": 9,
+    "payout": 14,
     "slew": 1,
     "swing": 8,
     "telescope": 3,
+    "tilt": 13,
     "track": 11,
     "travel": 12
    },
@@ -6008,6 +7474,58 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRJoint.set_hand": {
+   "default": "RIGHT",
+   "file": "blender/joint_sets.py",
+   "items": {
+    "LEFT": 1,
+    "RIGHT": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRJoint.set_id": {
+   "default": "",
+   "file": "blender/joint_sets.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRJoint.set_kind": {
+   "default": "",
+   "file": "blender/joint_sets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJoint.set_moves": {
+   "default": "",
+   "file": "blender/joint_sets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJoint.set_name": {
+   "default": "",
+   "file": "blender/joint_sets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJoint.set_other": {
+   "default": "",
+   "file": "blender/joint_sets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJoint.set_pitch": {
+   "default": 4.0,
+   "file": "blender/joint_sets.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRJoint.set_role": {
+   "default": "",
+   "file": "blender/joint_sets.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRJoint.slide_max": {
    "default": 1.0,
@@ -6123,6 +7641,7 @@
     "EASE_IN": 2,
     "EASE_OUT": 3,
     "LINEAR": 1,
+    "MACHINE": 4,
     "SMOOTH": 0
    },
    "kind": "choice",
@@ -6216,6 +7735,18 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRLiftCrane.areas": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRCraneArea",
+   "type": "COLLECTION"
+  },
+  "FRLiftCrane.areas_on": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRLiftCrane.boom_m": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -6247,11 +7778,29 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRLiftCrane.deck": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
   "FRLiftCrane.falls": {
    "default": 0,
    "file": "blender/props.py",
    "kind": "choice",
    "type": "INT"
+  },
+  "FRLiftCrane.foot": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRObjectRef",
+   "type": "COLLECTION"
+  },
+  "FRLiftCrane.hold": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRLiftCrane.hook_choice": {
    "default": "AUTO",
@@ -6270,6 +7819,18 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRLiftCrane.hs": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftCrane.in_ship": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRLiftCrane.item_name": {
    "default": "",
    "file": "blender/props.py",
@@ -6281,6 +7842,17 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRLiftCrane.load_swing": {
+   "default": "NONE",
+   "file": "blender/swing.py",
+   "items": {
+    "CALM": 1,
+    "LIVELY": 2,
+    "NONE": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
   },
   "FRLiftCrane.name": {
    "default": "",
@@ -6299,6 +7871,18 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRLiftCrane.range_first": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftCrane.range_last": {
+   "default": 3.14159,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRLiftCrane.reeved": {
    "default": false,
@@ -6324,8 +7908,74 @@
    "of": "FRObjectRef",
    "type": "COLLECTION"
   },
+  "FRLiftCrane.sea_allowed": {
+   "default": 0.0,
+   "file": "blender/lifting_ship_rows.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftCrane.sea_daf": {
+   "default": 0.0,
+   "file": "blender/lifting_ship_rows.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftCrane.sea_mode": {
+   "default": "OFF",
+   "file": "blender/winch_sea.py",
+   "items": {
+    "ACTIVE": 2,
+    "OFF": 0,
+    "PASSIVE": 1,
+    "TENSION": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRLiftCrane.sea_on": {
+   "default": "",
+   "file": "blender/winch_sea.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLiftCrane.sea_on_name": {
+   "default": "",
+   "file": "blender/winch_sea.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRLiftCrane.sea_stiffness": {
+   "default": 0.0,
+   "file": "blender/lifting_ship_rows.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRLiftCrane.spread_from_pose": {
    "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRLiftCrane.tilting": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRLiftCrane.use_range": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRLiftCrane.winch": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRCraneWinch",
+   "type": "POINTER"
+  },
+  "FRLiftCrane.winch_set": {
+   "default": false,
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
@@ -6868,6 +8518,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRLifting.show_sectors": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRLifting.show_zone": {
    "default": true,
    "file": "blender/props.py",
@@ -6952,6 +8608,146 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRMaker.car_park_accessible": {
+   "default": 0,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.car_park_angle": {
+   "default": "90",
+   "file": "blender/maker_car_park.py",
+   "items": {
+    "0": 3,
+    "45": 2,
+    "60": 1,
+    "90": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.car_park_arrows": {
+   "default": false,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.car_park_barriers": {
+   "default": false,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.car_park_charging": {
+   "default": 0,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.car_park_fill": {
+   "default": 0.0,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.car_park_floors": {
+   "default": 0,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.car_park_lamps": {
+   "default": false,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.car_park_length": {
+   "default": 0.0,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.car_park_modules": {
+   "default": 0,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.car_park_pick": {
+   "default": "",
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.car_park_ramp": {
+   "default": "STRAIGHT",
+   "file": "blender/maker_car_park.py",
+   "items": {
+    "ROUND": 1,
+    "STRAIGHT": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.car_park_surface": {
+   "default": "ASPHALT",
+   "file": "blender/maker_car_park.py",
+   "items": {
+    "ASPHALT": 0,
+    "CONCRETE": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.car_park_trees": {
+   "default": false,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.car_park_turn": {
+   "default": 0.0,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.car_park_use": {
+   "default": "CAR",
+   "file": "blender/maker_car_park.py",
+   "items": {
+    "BUS": 3,
+    "CAR": 0,
+    "TRUCK": 2,
+    "VAN": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.car_park_width": {
+   "default": 0.0,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.car_park_x": {
+   "default": 0.0,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.car_park_y": {
+   "default": 0.0,
+   "file": "blender/maker_car_park.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.car_parks": {
+   "default": "",
+   "file": "blender/maker_car_park.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRMaker.collection": {
    "file": "blender/props.py",
    "kind": "derived",
@@ -7010,6 +8806,24 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.crane_add_kind": {
+   "default": "BRIDGE",
+   "file": "blender/ops_maker_crane_place.py",
+   "items": {
+    "BRIDGE": 0,
+    "GANTRY": 3,
+    "GANTRY_CASTORS": 9,
+    "JIB_PILLAR": 1,
+    "JIB_WALL": 2,
+    "LIGHT": 5,
+    "LIGHT_FRAME": 6,
+    "MONORAIL": 7,
+    "MONORAIL_POSTS": 8,
+    "SEMI_GANTRY": 4
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRMaker.crane_add_room": {
    "default": null,
    "file": "blender/props.py",
@@ -7027,17 +8841,51 @@
    "kind": "derived",
    "type": "ENUM"
   },
+  "FRMaker.crane_aside": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_at": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.crane_bay": {
    "default": 0,
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
   },
+  "FRMaker.crane_cant_high": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_cant_low": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.crane_capacity": {
    "default": 0.0,
    "file": "blender/props.py",
    "kind": "derived",
    "type": "FLOAT"
+  },
+  "FRMaker.crane_chain": {
+   "default": "CHAIN",
+   "file": "blender/ops_maker_crane_place.py",
+   "items": {
+    "CHAIN": 0,
+    "HAND": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
   },
   "FRMaker.crane_control": {
    "default": "PENDANT",
@@ -7049,6 +8897,12 @@
    "kind": "derived",
    "type": "ENUM"
   },
+  "FRMaker.crane_fills": {
+   "default": false,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
   "FRMaker.crane_girders": {
    "default": "ONE",
    "file": "blender/props.py",
@@ -7058,6 +8912,12 @@
    },
    "kind": "derived",
    "type": "ENUM"
+  },
+  "FRMaker.crane_height": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
   },
   "FRMaker.crane_hook_low": {
    "default": 0.0,
@@ -7094,6 +8954,12 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.crane_reach": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.crane_remote": {
    "default": false,
    "file": "blender/props.py",
@@ -7107,6 +8973,85 @@
    "kind": "derived",
    "type": "ENUM"
   },
+  "FRMaker.crane_slew_from": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_slew_to": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_small_height": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_small_span": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_small_track": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_span": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_supports": {
+   "default": "ROOF",
+   "file": "blender/ops_maker_crane_place.py",
+   "items": {
+    "FRAME": 1,
+    "ROOF": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_swing": {
+   "default": "NONE",
+   "file": "blender/ops_maker_cranes.py",
+   "items": {
+    "CALM": 1,
+    "LIVELY": 2,
+    "NONE": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_track": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_travel": {
+   "default": "RAILS",
+   "file": "blender/ops_maker_crane_place.py",
+   "items": {
+    "RAILS": 0,
+    "TYRES": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_turn": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.crane_walkway": {
    "default": "AUTO",
    "file": "blender/props.py",
@@ -7117,6 +9062,18 @@
    },
    "kind": "derived",
    "type": "ENUM"
+  },
+  "FRMaker.crane_x": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_y": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
   },
   "FRMaker.detail": {
    "default": "FULL",
@@ -7164,6 +9121,198 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.fall_at": {
+   "default": [
+    0.0,
+    0.0
+   ],
+   "file": "blender/ops_maker_falls.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.fall_detail": {
+   "default": "SIMPLE",
+   "file": "blender/ops_maker_falls.py",
+   "items": {
+    "FULL": 1,
+    "SIMPLE": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.fall_gate": {
+   "default": "NONE",
+   "file": "blender/ops_maker_falls.py",
+   "items": {
+    "HALF": 2,
+    "NONE": 0,
+    "OPEN": 3,
+    "SHUT": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.fall_height": {
+   "default": 1.5,
+   "file": "blender/ops_maker_falls.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.fall_mist": {
+   "default": "NONE",
+   "file": "blender/ops_maker_falls.py",
+   "items": {
+    "LITTLE": 1,
+    "MUCH": 3,
+    "NONE": 0,
+    "NORMAL": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.fall_stones": {
+   "default": "NONE",
+   "file": "blender/ops_maker_falls.py",
+   "items": {
+    "FEW": 1,
+    "MANY": 3,
+    "NONE": 0,
+    "NORMAL": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.fall_water": {
+   "default": "LITTLE",
+   "file": "blender/ops_maker_falls.py",
+   "items": {
+    "FLOOD": 3,
+    "LITTLE": 0,
+    "MUCH": 2,
+    "NORMAL": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_angle": {
+   "default": 0.0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.interchange_below": {
+   "default": "ROAD",
+   "file": "blender/ops_maker_roads.py",
+   "items": {
+    "RAIL": 1,
+    "ROAD": 0,
+    "WATER": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_follow": {
+   "default": false,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.interchange_form": {
+   "default": "DIAMOND",
+   "file": "blender/ops_maker_roads.py",
+   "items": {
+    "CLOVERLEAF": 2,
+    "DIAMOND": 0,
+    "FLYOVERS": 5,
+    "HALF_ACROSS": 3,
+    "HALF_BESIDE": 4,
+    "LIGHTS": 9,
+    "ONE_SIDE": 11,
+    "ROUND": 10,
+    "SERVICE": 12,
+    "STACK": 7,
+    "TRUMPET": 1,
+    "TURBINE": 6,
+    "Y": 8
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_height": {
+   "default": 0.0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.interchange_lanes": {
+   "default": 0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.interchange_lanes2": {
+   "default": 0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.interchange_level": {
+   "default": "AUTO",
+   "file": "blender/ops_maker_roads.py",
+   "items": {
+    "AUTO": 0,
+    "DOWN": 2,
+    "HALF": 3,
+    "UP": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_size": {
+   "default": 0.0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.interchange_speed": {
+   "default": "S80",
+   "file": "blender/ops_maker_roads.py",
+   "items": {
+    "S100": 1,
+    "S120": 2,
+    "S80": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_top": {
+   "default": "SECOND",
+   "file": "blender/ops_maker_roads.py",
+   "items": {
+    "MOTORWAY": 1,
+    "SECOND": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_turn": {
+   "default": 0.0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.interchange_up": {
+   "default": 0.0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.interchange_width2": {
+   "default": 0.0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.junction_apron": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -7198,6 +9347,7 @@
    "default": "CROSSING",
    "file": "blender/props.py",
    "items": {
+    "BRIDGE": 2,
     "CROSSING": 0,
     "ROUNDABOUT": 1
    },
@@ -7285,6 +9435,65 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.marks_amount": {
+   "default": 0.4,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.marks_gauge": {
+   "default": 1.8,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.marks_hole_depth": {
+   "default": 0.08,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.marks_reach": {
+   "default": 1.5,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.marks_rut_depth": {
+   "default": 0.1,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.marks_size": {
+   "default": 0.6,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.marks_tool": {
+   "default": "RUTS",
+   "file": "blender/ground_marks.py",
+   "items": {
+    "FILL": 2,
+    "HOLES": 0,
+    "RUTS": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.marks_two": {
+   "default": true,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.marks_width": {
+   "default": 0.35,
+   "file": "blender/ground_marks.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRMaker.mezz_add_room": {
    "default": null,
    "file": "blender/props.py",
@@ -7364,6 +9573,12 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRMaker.motorway_lanes": {
+   "default": 0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "INT"
   },
   "FRMaker.name": {
    "default": "",
@@ -7453,11 +9668,367 @@
    "kind": "derived",
    "type": "STRING"
   },
+  "FRMaker.place_air": {
+   "default": false,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_at": {
+   "default": "",
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMaker.place_country": {
+   "default": "AUTO",
+   "file": "blender/ops_real_place.py",
+   "items": {
+    "AUTO": 0,
+    "DE": 3,
+    "FR": 5,
+    "GB": 4,
+    "NL": 2,
+    "PLAIN": 1,
+    "US": 6
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.place_depth": {
+   "default": 500.0,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.place_far": {
+   "default": true,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_gardens": {
+   "default": true,
+   "file": "blender/ops_extras.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_land": {
+   "default": false,
+   "file": "blender/maker_things.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_level": {
+   "default": 0.0,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.place_photo": {
+   "default": false,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_stand": {
+   "default": "LEVEL",
+   "file": "blender/ops_real_place.py",
+   "items": {
+    "LEVEL": 0,
+    "SLOPE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.place_street": {
+   "default": "OFF",
+   "file": "blender/maker_things.py",
+   "items": {
+    "FEW": 1,
+    "MANY": 3,
+    "OFF": 0,
+    "USUAL": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.place_text": {
+   "default": "",
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMaker.place_water": {
+   "default": "MEAN",
+   "file": "blender/ops_real_place.py",
+   "items": {
+    "HIGH": 2,
+    "LOW": 0,
+    "MEAN": 1,
+    "OWN": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.place_width": {
+   "default": 500.0,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRMaker.plan": {
    "file": "blender/props.py",
    "kind": "choice",
    "of": "FRPlan",
    "type": "POINTER"
+  },
+  "FRMaker.rail_age": {
+   "default": "NEW",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "NEW": 0,
+    "SLIGHT": 1,
+    "WORN": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_apart": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_country": {
+   "default": "NL",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "BE": 2,
+    "DE": 1,
+    "FR": 3,
+    "GB": 4,
+    "NL": 0,
+    "PLAIN": 6,
+    "US": 5
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_dirt": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_follow": {
+   "default": false,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.rail_group": {
+   "default": "main",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "broad": 10,
+    "crane": 11,
+    "fast": 1,
+    "industry": 5,
+    "main": 0,
+    "metro": 7,
+    "mountain": 8,
+    "port": 4,
+    "rack": 9,
+    "side": 2,
+    "tram": 6,
+    "yard": 3
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_height": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_kind": {
+   "default": null,
+   "file": "blender/ops_maker_rails.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_new_apart": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_new_count": {
+   "default": 0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.rail_new_group": {
+   "default": "main",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "broad": 10,
+    "crane": 11,
+    "fast": 1,
+    "industry": 5,
+    "main": 0,
+    "metro": 7,
+    "mountain": 8,
+    "port": 4,
+    "rack": 9,
+    "side": 2,
+    "tram": 6,
+    "yard": 3
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_new_kind": {
+   "default": null,
+   "file": "blender/ops_maker_rails.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_pick": {
+   "default": "",
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.rail_point": {
+   "default": 1,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.rail_radius": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_row": {
+   "default": null,
+   "file": "blender/ops_maker_rails.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_stones": {
+   "default": "grey",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "basalt": 1,
+    "grey": 0,
+    "pale": 3,
+    "red": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_surface": {
+   "default": "panels",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "asphalt": 1,
+    "panels": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_use": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_weeds": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_work_deck": {
+   "default": "timber",
+   "file": "blender/ops_rail_works.py",
+   "items": {
+    "ballast": 1,
+    "timber": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_work_from": {
+   "default": 0.0,
+   "file": "blender/ops_rail_works.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_work_kind": {
+   "default": null,
+   "file": "blender/ops_rail_works.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_work_look": {
+   "default": null,
+   "file": "blender/ops_rail_works.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_work_new": {
+   "default": null,
+   "file": "blender/ops_rail_works.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_work_side": {
+   "default": "both",
+   "file": "blender/ops_rail_works.py",
+   "items": {
+    "both": 0,
+    "left": 1,
+    "right": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_work_span": {
+   "default": 0.0,
+   "file": "blender/ops_rail_works.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_work_to": {
+   "default": 0.0,
+   "file": "blender/ops_rail_works.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_yard_both": {
+   "default": false,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.rail_yard_tracks": {
+   "default": 0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "INT"
   },
   "FRMaker.road_country": {
    "default": "PLAIN",
@@ -7509,6 +10080,7 @@
    "items": {
     "farm": 5,
     "lane": 1,
+    "motorway": 6,
     "road": 2,
     "street": 3,
     "track": 4,
@@ -8738,6 +11310,78 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRMovingWater.cells": {
+   "default": "AUTO",
+   "file": "blender/moving_water_settings.py",
+   "items": {
+    "AUTO": 0,
+    "CM10": 1,
+    "CM2": 3,
+    "CM5": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMovingWater.down": {
+   "default": "AUTO",
+   "file": "blender/moving_water_settings.py",
+   "items": {
+    "AUTO": 0,
+    "M10": 2,
+    "M20": 3,
+    "M5": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMovingWater.foam": {
+   "default": 1.0,
+   "file": "blender/moving_water_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMovingWater.laid": {
+   "default": "",
+   "file": "blender/moving_water_settings.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMovingWater.name": {
+   "default": "",
+   "file": "blender/moving_water_settings.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMovingWater.parts": {
+   "file": "blender/moving_water_settings.py",
+   "kind": "choice",
+   "of": "FRMovingWaterPart",
+   "type": "COLLECTION"
+  },
+  "FRMovingWater.seen": {
+   "default": false,
+   "file": "blender/moving_water_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMovingWater.traces": {
+   "default": true,
+   "file": "blender/moving_water_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMovingWaterPart.name": {
+   "default": "",
+   "file": "blender/moving_water_settings.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMovingWaterPart.part": {
+   "file": "blender/moving_water_settings.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
   },
   "FRMultiLift.apart_by": {
    "default": "",
@@ -10415,11 +13059,116 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRRunSection.depth": {
+   "default": 2.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunSection.gives": {
+   "default": 0.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunSection.kind": {
+   "default": "BEACH",
+   "file": "blender/cable_run.py",
+   "items": {
+    "BEACH": 1,
+    "GAP": 2,
+    "INLAND": 3,
+    "WATER": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRRunSection.name": {
+   "default": "",
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRRunSection.speed": {
+   "default": 3.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunSection.start": {
+   "default": 0.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunTake.end": {
+   "default": 10.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunTake.name": {
+   "default": "",
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRRunTake.seconds": {
+   "default": 6.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunTake.start": {
+   "default": 0.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunTake.view": {
+   "default": "SIDE",
+   "file": "blender/cable_run.py",
+   "items": {
+    "BACK": 1,
+    "ENDS": 7,
+    "FAR": 5,
+    "FRONT": 2,
+    "PIT": 6,
+    "SIDE": 0,
+    "SLOT": 4,
+    "TOP": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRSceneSettings.active_shot": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRSceneSettings.ai_answer": {
+   "default": "",
+   "file": "blender/ai_level.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.ai_customer": {
+   "default": false,
+   "file": "blender/ai_level.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.ai_level": {
+   "default": "text",
+   "file": "blender/ai_level.py",
+   "items": {
+    "no_ai": 0,
+    "pictures": 2,
+    "text": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
   },
   "FRSceneSettings.anim_baked": {
    "default": "",
@@ -10592,6 +13341,18 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRSceneSettings.cable_lifts": {
+   "file": "blender/cable_lift.py",
+   "kind": "choice",
+   "of": "FRCableLift",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.cable_run": {
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "of": "FRCableRun",
+   "type": "POINTER"
+  },
   "FRSceneSettings.cable_speed": {
    "default": "",
    "file": "blender/props.py",
@@ -10673,6 +13434,12 @@
    "kind": "choice",
    "of": "FRCnc",
    "type": "POINTER"
+  },
+  "FRSceneSettings.combos": {
+   "file": "blender/vehicle_combos.py",
+   "kind": "choice",
+   "of": "FRCombo",
+   "type": "COLLECTION"
   },
   "FRSceneSettings.coolant": {
    "file": "blender/props.py",
@@ -10855,6 +13622,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSceneSettings.exposure_auto": {
+   "default": -99.0,
+   "file": "blender/view_colours.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.face_group": {
    "default": "",
    "file": "blender/props.py",
@@ -10915,6 +13688,18 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.float_bump": {
+   "default": true,
+   "file": "blender/float_hits.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.float_ship_waves": {
+   "default": true,
+   "file": "blender/float_hits.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.floating": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -10965,6 +13750,34 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRSceneSettings.ground_cut": {
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "of": "FRGroundCut",
+   "type": "POINTER"
+  },
+  "FRSceneSettings.ground_kind": {
+   "default": "LAND",
+   "file": "blender/props.py",
+   "items": {
+    "DATA": 1,
+    "LAND": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSceneSettings.ground_lays": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRGroundLay",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.ground_thickness": {
+   "default": 0.1,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRSceneSettings.group_aliases": {
    "file": "blender/props.py",
@@ -11132,6 +13945,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRSceneSettings.lift_film_s": {
+   "default": 0.0,
+   "file": "blender/lifting_film.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.lifting": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -11241,6 +14060,12 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRSceneSettings.moving_water": {
+   "file": "blender/moving_water_settings.py",
+   "kind": "choice",
+   "of": "FRMovingWater",
+   "type": "POINTER"
   },
   "FRSceneSettings.name": {
    "default": "",
@@ -11429,6 +14254,30 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.print_loops_out": {
+   "default": false,
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.print_room": {
+   "default": 13.0,
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.print_swap": {
+   "default": "",
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.print_two": {
+   "default": false,
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.printing": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -11528,6 +14377,12 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRSceneSettings.quay_cars": {
+   "default": true,
+   "file": "blender/vehicle_sets.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRSceneSettings.queue": {
    "file": "blender/props.py",
@@ -11871,12 +14726,14 @@
    "file": "blender/props.py",
    "items": {
     "CNC": 0,
+    "CRANE_AFRAME": 9,
     "CRANE_CRAWLER": 3,
     "CRANE_KNUCKLE": 4,
     "CRANE_MOBILE": 2,
     "CRANE_OTHER": 5,
     "MECH": 1,
     "PLATFORM": 8,
+    "SWASHPLATE": 10,
     "TRACKED": 7,
     "VEHICLE": 6
    },
@@ -11929,6 +14786,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSceneSettings.soil": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRSoilSettings",
+   "type": "POINTER"
+  },
   "FRSceneSettings.spools": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -11965,6 +14828,18 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRSceneSettings.swashplates": {
+   "file": "blender/swashplate.py",
+   "kind": "choice",
+   "of": "FRSwashplate",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.swashplates_index": {
+   "default": 0,
+   "file": "blender/swashplate.py",
+   "kind": "derived",
+   "type": "INT"
   },
   "FRSceneSettings.toolpath": {
    "file": "blender/props.py",
@@ -12008,6 +14883,18 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.transporters": {
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "of": "FRTransporter",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.transporters_index": {
+   "default": 0,
+   "file": "blender/transporter_settings.py",
+   "kind": "derived",
+   "type": "INT"
+  },
   "FRSceneSettings.tree": {
    "file": "blender/props.py",
    "kind": "derived",
@@ -12031,6 +14918,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRSceneSettings.true_colours": {
+   "default": false,
+   "file": "blender/view_colours.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRSceneSettings.turntable_height": {
    "default": "MIDDLE",
@@ -12148,6 +15041,12 @@
    "kind": "choice",
    "of": "FRVisSet",
    "type": "COLLECTION"
+  },
+  "FRSceneSettings.wading": {
+   "file": "blender/wading_machine.py",
+   "kind": "choice",
+   "of": "FRWading",
+   "type": "POINTER"
   },
   "FRSceneSettings.water_keel": {
    "default": 0.0,
@@ -13388,6 +16287,210 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSoilPart.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSoilPart.part": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRSoilPart.press": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilPart.slot": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilPart.slot_heaps": {
+   "default": "BOTH",
+   "file": "blender/props.py",
+   "items": {
+    "AWAY": 3,
+    "BOTH": 0,
+    "LEFT": 1,
+    "RIGHT": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSoilPart.slot_hold": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.slot_own": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilPart.slot_shuts": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.slot_up": {
+   "default": 10.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.slot_width": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.slot_within": {
+   "default": 6.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.takes": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.takes_on": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilSettings.crumbs": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilSettings.detail": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "COARSE": 3,
+    "FINE": 1,
+    "MEDIUM": 2,
+    "ROUGH": 4
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSoilSettings.dust": {
+   "default": 40.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.falls": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.falls_time": {
+   "default": 60.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.hard": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.hard_on": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilSettings.kind": {
+   "default": "DRY",
+   "file": "blender/props.py",
+   "items": {
+    "CLAY": 2,
+    "DRY": 0,
+    "GRAVEL": 3,
+    "MUD": 4,
+    "WET": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSoilSettings.level": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSoilSettings.parts": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRSoilPart",
+   "type": "COLLECTION"
+  },
+  "FRSoilSettings.parts_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRSoilSettings.place": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "BED": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSoilSettings.show": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilSettings.sight": {
+   "default": 3.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.water": {
+   "default": -0.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.water_on": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSpool.a_bot": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -13719,6 +16822,108 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSwashplate.blade": {
+   "file": "blender/swashplate.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRSwashplate.data": {
+   "default": "",
+   "file": "blender/swashplate.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSwashplate.front": {
+   "default": "+X",
+   "file": "blender/swashplate.py",
+   "items": {
+    "+X": 0,
+    "+Y": 2,
+    "-X": 1,
+    "-Y": 3
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRSwashplate.height": {
+   "default": 0.0,
+   "file": "blender/swashplate.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSwashplate.house": {
+   "file": "blender/swashplate.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRSwashplate.ids": {
+   "default": "",
+   "file": "blender/swashplate.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSwashplate.made": {
+   "default": "",
+   "file": "blender/swashplate.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSwashplate.mast": {
+   "file": "blender/swashplate.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRSwashplate.name": {
+   "default": "Swashplate",
+   "file": "blender/swashplate.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSwashplate.rotor": {
+   "default": 0.0,
+   "file": "blender/swashplate.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSwashplate.strokes": {
+   "default": "",
+   "file": "blender/swashplate.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRSwashplate.tilt": {
+   "file": "blender/swashplate.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRSwashplate.tilt_x": {
+   "default": 0.0,
+   "file": "blender/swashplate.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSwashplate.tilt_y": {
+   "default": 0.0,
+   "file": "blender/swashplate.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSwashplate.turn": {
+   "file": "blender/swashplate.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRSwashplate.uid": {
+   "default": "",
+   "file": "blender/swashplate.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRToolpath.angle": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -13931,6 +17136,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRTrack.make": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRChainMake",
+   "type": "POINTER"
+  },
   "FRTrack.name": {
    "default": "",
    "file": "blender/props.py",
@@ -14029,6 +17240,7 @@
    "default": "PLANE",
    "file": "blender/props.py",
    "items": {
+    "FIXED": 2,
     "LEVEL": 1,
     "PLANE": 0
    },
@@ -14119,6 +17331,24 @@
    "type": "STRING"
   },
   "FRTrackSet.side": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrackSet.tens": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRTrackSet.tens_push": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrackSet.tens_stroke": {
    "default": 0.0,
    "file": "blender/props.py",
    "kind": "derived",
@@ -14305,6 +17535,102 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRTransporter.height": {
+   "default": 1.5,
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRTransporter.lean_long": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRTransporter.lean_side": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRTransporter.load_about": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTransporter.load_t": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRTransporter.loads": {
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "of": "FRTransporterLoad",
+   "type": "COLLECTION"
+  },
+  "FRTransporter.may_lean": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRTransporter.name": {
+   "default": "",
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTransporter.name_was": {
+   "default": "",
+   "file": "blender/transporter_settings.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRTransporter.ramp": {
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRTransporter.ship": {
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRTransporter.ship_gives": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRTransporter.top": {
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRTransporter.with_": {
+   "default": "",
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTransporterLoad.name": {
+   "default": "",
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTransporterLoad.thing": {
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
   "FRTreeItem.depth": {
    "default": 0,
    "file": "blender/props.py",
@@ -14421,6 +17747,12 @@
    "of": "FRVehicleAxle",
    "type": "COLLECTION"
   },
+  "FRVehicleRig.crab": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRVehicleRig.data": {
    "default": "",
    "file": "blender/props.py",
@@ -14477,6 +17809,30 @@
   },
   "FRVehicleRig.ride_load": {
    "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRVehicleRig.speed_acc": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRVehicleRig.speed_back": {
+   "default": 7.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRVehicleRig.speed_dec": {
+   "default": 2.5,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRVehicleRig.speed_top": {
+   "default": 85.0,
    "file": "blender/props.py",
    "kind": "derived",
    "type": "FLOAT"
@@ -14866,6 +18222,30 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRWading.dries": {
+   "default": 8.0,
+   "file": "blender/wading_machine.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRWading.name": {
+   "default": "",
+   "file": "blender/wading_machine.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRWading.sand": {
+   "default": 0.0,
+   "file": "blender/wading_machine.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRWading.wet": {
+   "default": true,
+   "file": "blender/wading_machine.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRWayCover.axis": {
    "default": "",
@@ -15355,6 +18735,18 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRWeb3D.env_ground": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRWeb3D.env_hall": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRWeb3D.env_haze": {
    "default": false,
    "file": "blender/props.py",
@@ -15376,6 +18768,12 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRWeb3D.env_people": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRWeb3D.env_quality": {
    "default": "BALANCED",
@@ -15399,6 +18797,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRWeb3D.env_sail": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRWeb3D.env_sea": {
    "default": false,
@@ -15459,6 +18863,12 @@
   },
   "FRWeb3D.env_vessel": {
    "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRWeb3D.env_wake": {
+   "default": true,
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
@@ -16024,6 +19434,12 @@
    ],
    "kind": "derived"
   },
+  "fr_a": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
   "fr_absorb": {
    "files": [
     "blender/underwater.py"
@@ -16122,7 +19538,6 @@
     "blender/panel_cache.py",
     "blender/product_video.py",
     "blender/props.py",
-    "blender/queue.py",
     "blender/rebake.py",
     "blender/review_proposals.py",
     "blender/states.py",
@@ -16222,6 +19637,20 @@
    "kind": "stamp",
    "why": "the app version that saved the project (task 0416a; was fr_saved_by)"
   },
+  "fr_ar": {
+   "files": [
+    "blender/tour_sets/vessel.py",
+    "blender/web3d.py",
+    "pccheck/lines/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_arc": {
+   "files": [
+    "blender/lifting_rope.py"
+   ],
+   "kind": "derived"
+  },
   "fr_area_blank": {
    "files": [
     "blender/areas.py"
@@ -16268,12 +19697,39 @@
    ],
    "kind": "derived"
   },
+  "fr_at": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
+    "blender/soil_draw.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_at_x": {
+   "files": [
+    "blender/shore_sand.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_at_y": {
+   "files": [
+    "blender/shore_sand.py"
+   ],
+   "kind": "derived"
+  },
   "fr_atc": {
    "files": [
     "blender/doublearm.py",
     "blender/joints.py",
     "blender/product_video.py",
     "blender/section.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_auto_spindle_limits": {
+   "files": [
+    "blender/gcode.py",
+    "blender/props.py"
    ],
    "kind": "derived"
   },
@@ -16330,6 +19786,7 @@
     "blender/gear_window.py",
     "blender/ground_drag.py",
     "blender/helper.py",
+    "blender/joint_sets.py",
     "blender/joints.py",
     "blender/lifting_rig.py",
     "blender/linkages.py",
@@ -16342,10 +19799,12 @@
     "blender/parts.py",
     "blender/parts_put.py",
     "blender/paths.py",
+    "blender/paths_ground.py",
     "blender/platforms.py",
     "blender/round_parts.py",
     "blender/setup_crane.py",
     "blender/spool.py",
+    "blender/swashplate.py",
     "blender/tools.py",
     "blender/tour_sets/cylinder.py",
     "blender/tour_sets/linkage.py",
@@ -16374,6 +19833,7 @@
     "blender/finishes.py",
     "blender/gear_window.py",
     "blender/ground_drag.py",
+    "blender/joint_sets.py",
     "blender/joints.py",
     "blender/lifting_rig.py",
     "blender/loops.py",
@@ -16383,6 +19843,7 @@
     "blender/own_gear.py",
     "blender/parts.py",
     "blender/parts_put.py",
+    "blender/setup_crane.py",
     "blender/tools.py",
     "blender/web3d.py",
     "blender/xviews.py",
@@ -16394,6 +19855,18 @@
    "files": [
     "blender/machining.py",
     "core/axis_radii.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_b": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_back": {
+   "files": [
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
@@ -16503,6 +19976,36 @@
    ],
    "kind": "choice"
   },
+  "fr_boat": {
+   "files": [
+    "blender/boats.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_boat_level": {
+   "files": [
+    "blender/boats.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_boat_part": {
+   "files": [
+    "blender/boats.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_boat_rest": {
+   "files": [
+    "blender/boats.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_boat_shape": {
+   "files": [
+    "blender/boat_pieces.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bodies": {
    "files": [
     "blender/bodies.py"
@@ -16518,6 +20021,12 @@
   "fr_bolt": {
    "files": [
     "blender/weather_sky.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_born": {
+   "files": [
+    "blender/run_turf.py"
    ],
    "kind": "derived"
   },
@@ -16538,7 +20047,8 @@
     "blender/asset_use.py",
     "blender/props_place.py",
     "blender/ship.py",
-    "blender/showroom_looks.py"
+    "blender/showroom_looks.py",
+    "blender/soil_draw.py"
    ],
    "kind": "derived",
    "why": "a library prop's box, measured from its collection when it is put in (task 0508)"
@@ -16550,6 +20060,13 @@
    "kind": "derived",
    "why": "marks the camera a brochure preset made, so the next preset replaces it (task 0517)"
   },
+  "fr_c": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
+   ],
+   "kind": "derived"
+  },
   "fr_c0": {
    "files": [
     "blender/tracks.py"
@@ -16558,13 +20075,19 @@
   },
   "fr_c1": {
    "files": [
-    "blender/showroom_looks.py"
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
+    "blender/showroom_looks.py",
+    "blender/wading.py"
    ],
    "kind": "derived"
   },
   "fr_c2": {
    "files": [
-    "blender/showroom_looks.py"
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
+    "blender/showroom_looks.py",
+    "blender/wading.py"
    ],
    "kind": "derived"
   },
@@ -16575,7 +20098,9 @@
     "blender/joints.py",
     "blender/paths.py",
     "blender/same_setup.py",
-    "blender/setup_crane.py"
+    "blender/setup_crane.py",
+    "core/gear_slings.py",
+    "core/lifting_shapes.py"
    ],
    "kind": "derived"
   },
@@ -16606,6 +20131,18 @@
   "fr_cable_frames": {
    "files": [
     "blender/paths.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cable_lift": {
+   "files": [
+    "blender/cable_lift.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cable_lift_of": {
+   "files": [
+    "blender/cable_lift.py"
    ],
    "kind": "derived"
   },
@@ -16696,6 +20233,13 @@
    ],
    "kind": "name"
   },
+  "fr_cables_ground": {
+   "files": [
+    "blender/ui_paths_ground.py",
+    "core/functions/offshore.py"
+   ],
+   "kind": "name"
+  },
   "fr_cables_more": {
    "files": [
     "blender/ui_paths.py"
@@ -16721,9 +20265,11 @@
     "blender/bodies.py",
     "blender/build.py",
     "blender/import_settings.py",
+    "blender/lifting_deck.py",
     "blender/ops_import.py",
     "blender/reimport.py",
     "blender/tour_sets/import.py",
+    "blender/update_losses.py",
     "pccheck/stress.py"
    ],
    "kind": "derived"
@@ -16788,9 +20334,16 @@
    ],
    "kind": "derived"
   },
+  "fr_car_park": {
+   "files": [
+    "blender/maker_car_park.py"
+   ],
+   "kind": "derived"
+  },
   "fr_card": {
    "files": [
     "blender/jets_look.py",
+    "blender/maker_falls_look.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -16874,6 +20427,24 @@
   "fr_client_view": {
    "files": [
     "blender/lock.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_close_local": {
+   "files": [
+    "core/building_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_close_member": {
+   "files": [
+    "core/building_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_close_section": {
+   "files": [
+    "core/building_looks.py"
    ],
    "kind": "derived"
   },
@@ -16976,6 +20547,18 @@
    ],
    "kind": "derived"
   },
+  "fr_coast": {
+   "files": [
+    "blender/maker_coast.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_coast_beyond": {
+   "files": [
+    "blender/maker_coast.py"
+   ],
+   "kind": "derived"
+  },
   "fr_cog": {
    "files": [
     "blender/lifting.py",
@@ -17069,6 +20652,55 @@
    ],
    "kind": "derived"
   },
+  "fr_cp_key": {
+   "files": [
+    "blender/maker_car_park.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cp_kind": {
+   "files": [
+    "blender/maker_car_park.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cp_paint": {
+   "files": [
+    "blender/maker_car_park.py",
+    "blender/maker_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cp_role": {
+   "files": [
+    "blender/maker_car_park.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cp_size": {
+   "files": [
+    "blender/maker_car_park.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cp_turn": {
+   "files": [
+    "blender/maker_car_park.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cp_version": {
+   "files": [
+    "blender/maker_car_park.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_cp_world": {
+   "files": [
+    "blender/maker_car_park.py"
+   ],
+   "kind": "derived"
+  },
   "fr_crane": {
    "files": [
     "blender/lifting_rig_out.py",
@@ -17079,6 +20711,19 @@
   "fr_crane_cog": {
    "files": [
     "blender/setup_crane.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_crane_draw": {
+   "files": [
+    "blender/crane_chain.py",
+    "blender/props_scale.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_crane_end": {
+   "files": [
+    "blender/crane_chain.py"
    ],
    "kind": "derived"
   },
@@ -17129,6 +20774,8 @@
   },
   "fr_cut_key": {
    "files": [
+    "blender/ground_cut_draw.py",
+    "blender/ground_cut_marks.py",
     "blender/machining.py"
    ],
    "kind": "derived"
@@ -17139,16 +20786,41 @@
    ],
    "kind": "derived"
   },
+  "fr_cut_number": {
+   "files": [
+    "blender/ground_cut_marks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_cut_r": {
    "files": [
     "blender/bg_workshop.py",
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/web3d_around.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cut_reach": {
+   "files": [
+    "blender/ground_cut_marks.py"
    ],
    "kind": "derived"
   },
   "fr_cut_slot": {
    "files": [
     "blender/machining.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cut_unit": {
+   "files": [
+    "blender/ground_cut_marks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cut_wide": {
+   "files": [
+    "blender/ground_cut_marks.py"
    ],
    "kind": "derived"
   },
@@ -17206,10 +20878,18 @@
    ],
    "kind": "derived"
   },
+  "fr_damp": {
+   "files": [
+    "blender/soil_draw.py",
+    "blender/soil_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_decal": {
    "files": [
     "blender/decals.py",
     "blender/ground_drag.py",
+    "blender/soil.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -17252,6 +20932,8 @@
   },
   "fr_deep": {
    "files": [
+    "blender/maker_falls_look.py",
+    "blender/plant_close.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -17271,8 +20953,20 @@
   },
   "fr_depth": {
    "files": [
+    "blender/maker_falls_look.py",
     "blender/maker_water.py",
+    "blender/moving_water_look.py",
+    "core/falls.py",
     "core/water.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_df": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
+    "blender/wading.py",
+    "blender/wading_look.py"
    ],
    "kind": "derived"
   },
@@ -17289,6 +20983,7 @@
     "blender/flex_avoid.py",
     "blender/joints.py",
     "blender/paths.py",
+    "blender/paths_ground.py",
     "blender/ui_flex.py",
     "blender/winch.py"
    ],
@@ -17297,6 +20992,31 @@
   "fr_drawn_owner": {
    "files": [
     "blender/drawn.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_drift": {
+   "files": [
+    "blender/soil_air.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_drip": {
+   "files": [
+    "blender/buildings.py",
+    "core/building_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_drive_blur": {
+   "files": [
+    "blender/vehicle_blur.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_drive_blur_was": {
+   "files": [
+    "blender/vehicle_blur.py"
    ],
    "kind": "derived"
   },
@@ -17328,9 +21048,11 @@
   "fr_env": {
    "files": [
     "blender/assets_scene.py",
+    "blender/float_hits.py",
     "blender/ground_drag.py",
     "blender/lay_window.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
     "blender/maker_water.py",
     "blender/ocean_floor.py",
     "blender/paths_sea.py",
@@ -17341,13 +21063,18 @@
     "blender/showroom_looks.py",
     "blender/surroundings.py",
     "blender/tagged.py",
+    "blender/test_drive.py",
     "blender/tour_sets/vessel.py",
+    "blender/track_soil.py",
     "blender/underwater.py",
+    "blender/vehicle_sets.py",
     "blender/vessel_work.py",
     "blender/wake.py",
     "blender/weather_fx.py",
     "blender/weather_look.py",
     "blender/weather_sky.py",
+    "blender/web3d.py",
+    "blender/web3d_around.py",
     "pccheck/assets_test_pack.py"
    ],
    "kind": "derived"
@@ -17361,6 +21088,7 @@
   },
   "fr_env_version": {
    "files": [
+    "blender/soil_look.py",
     "blender/surroundings.py"
    ],
    "kind": "stamp"
@@ -17386,7 +21114,22 @@
   },
   "fr_extra": {
    "files": [
+    "blender/ground_drag.py",
+    "blender/lifting_around.py",
+    "blender/maker_extras.py",
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_extra_key": {
+   "files": [
+    "blender/maker_extras.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_extras": {
+   "files": [
+    "blender/maker_extras.py"
    ],
    "kind": "derived"
   },
@@ -17445,6 +21188,7 @@
    "files": [
     "blender/fade.py",
     "blender/jets_look.py",
+    "blender/maker_falls_look.py",
     "blender/shore.py",
     "blender/web3d.py"
    ],
@@ -17458,9 +21202,122 @@
    ],
    "kind": "derived"
   },
+  "fr_fall": {
+   "files": [
+    "blender/maker_falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fall_a": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "blender/web3d_around.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fall_choices": {
+   "files": [
+    "blender/maker_falls.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_fall_key": {
+   "files": [
+    "blender/maker_falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fall_n": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_falls": {
+   "files": [
+    "blender/maker_falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_falls_river": {
+   "files": [
+    "blender/maker_falls_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_falls_ver": {
+   "files": [
+    "blender/maker_falls_look.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_far": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/weather_sky.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_base": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_d": {
+   "files": [
+    "blender/outdoor_looks.py",
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_edge": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_high": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_land": {
+   "files": [
+    "blender/place_far.py",
+    "blender/weather_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_mat": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_shade": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_u": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_wall": {
+   "files": [
+    "blender/place_far.py"
    ],
    "kind": "derived"
   },
@@ -17481,12 +21338,26 @@
    "files": [
     "blender/build.py",
     "blender/mesh_import.py",
-    "blender/web3d.py"
+    "blender/web3d.py",
+    "blender/web3d_around.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_film": {
+   "files": [
+    "blender/queue.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_film_check": {
+   "files": [
+    "blender/film_check.py"
    ],
    "kind": "derived"
   },
   "fr_fine": {
    "files": [
+    "blender/ground_pieces.py",
     "blender/shore.py",
     "blender/surroundings.py"
    ],
@@ -17686,7 +21557,8 @@
   },
   "fr_float_ob": {
    "files": [
-    "blender/floaters.py"
+    "blender/floaters.py",
+    "blender/web3d_sail.py"
    ],
    "kind": "derived"
   },
@@ -17767,6 +21639,8 @@
   },
   "fr_flow": {
    "files": [
+    "blender/moving_water.py",
+    "core/falls.py",
     "core/water.py"
    ],
    "kind": "derived"
@@ -17790,6 +21664,12 @@
    "kind": "derived"
   },
   "fr_foam_th": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_foam_v": {
    "files": [
     "blender/surroundings.py"
    ],
@@ -17838,6 +21718,7 @@
    "files": [
     "blender/anim_bars.py",
     "blender/models_listing.py",
+    "blender/open_check_run.py",
     "blender/sea_settings.py",
     "core/compat.py",
     "core/compat_fields.py"
@@ -17902,7 +21783,9 @@
   "fr_g": {
    "files": [
     "blender/coolant.py",
-    "blender/jets_look.py"
+    "blender/jets_look.py",
+    "blender/maker_falls_look.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -18015,6 +21898,12 @@
    ],
    "kind": "derived"
   },
+  "fr_green": {
+   "files": [
+    "blender/run_turf.py"
+   ],
+   "kind": "derived"
+  },
   "fr_grip": {
    "files": [
     "blender/grips.py"
@@ -18041,11 +21930,37 @@
    "json": true,
    "kind": "choice"
   },
+  "fr_ground_cut": {
+   "files": [
+    "blender/ground_cut_draw.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_distance": {
    "files": [
     "blender/ground_looks.py"
    ],
    "kind": "derived"
+  },
+  "fr_ground_fine": {
+   "files": [
+    "blender/ground_drag.py",
+    "blender/ops_drive_road.py",
+    "blender/vehicle_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_fine_key": {
+   "files": [
+    "blender/vehicle_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_hits": {
+   "files": [
+    "blender/paths_ground.py"
+   ],
+   "kind": "choice"
   },
   "fr_ground_key": {
    "files": [
@@ -18072,6 +21987,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ground_none": {
+   "files": [
+    "blender/vehicle_terrain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_photo_key": {
    "files": [
     "blender/ground_photo.py"
@@ -18093,6 +22014,12 @@
   "fr_ground_pieces_key": {
    "files": [
     "blender/ground_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_shore": {
+   "files": [
+    "blender/shore_sand.py"
    ],
    "kind": "derived"
   },
@@ -18127,6 +22054,7 @@
     "blender/build.py",
     "blender/lessons/mill.py",
     "blender/props.py",
+    "blender/reimport.py",
     "blender/tour_sets/marks.py",
     "pccheck/lines/milling.py"
    ],
@@ -18156,6 +22084,7 @@
     "blender/tour_sets/finishes.py",
     "blender/tour_sets/flex_drawn.py",
     "blender/ui.py",
+    "blender/update_losses.py",
     "blender/workshop_crane.py",
     "pccheck/lines/looks.py"
    ],
@@ -18163,7 +22092,9 @@
   },
   "fr_h": {
    "files": [
-    "blender/float_wet.py"
+    "blender/float_wet.py",
+    "blender/maker_falls_look.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -18204,7 +22135,9 @@
     "blender/lessons/basics.py",
     "blender/logic.py",
     "blender/pattern.py",
+    "blender/reimport.py",
     "blender/review_proposals.py",
+    "blender/soil.py",
     "blender/tree.py",
     "blender/ui.py"
    ],
@@ -18213,6 +22146,14 @@
   "fr_hide": {
    "files": [
     "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_hide_with": {
+   "files": [
+    "blender/chain_make.py",
+    "blender/logic.py",
+    "blender/ops_export_mesh.py"
    ],
    "kind": "derived"
   },
@@ -18234,6 +22175,12 @@
    ],
    "kind": "derived"
   },
+  "fr_holds": {
+   "files": [
+    "core/carried_marks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_hole": {
    "files": [
     "blender/outdoor_looks.py"
@@ -18244,6 +22191,18 @@
    "files": [
     "blender/people.py",
     "blender/tc_person.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_hook_tie": {
+   "files": [
+    "blender/hook_tie.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_hook_tie_mm": {
+   "files": [
+    "blender/hook_tie.py"
    ],
    "kind": "derived"
   },
@@ -18259,13 +22218,21 @@
    ],
    "kind": "derived"
   },
+  "fr_hoses": {
+   "files": [
+    "blender/combo_hoses.py"
+   ],
+   "kind": "derived"
+  },
   "fr_house": {
    "files": [
+    "blender/buildings.py",
     "blender/cameras.py",
     "blender/ground_drag.py",
     "blender/house_import.py",
     "blender/lifting_around.py",
-    "blender/toolbox_inbox.py"
+    "blender/toolbox_inbox.py",
+    "core/building_looks.py"
    ],
    "kind": "derived"
   },
@@ -18275,9 +22242,34 @@
    ],
    "kind": "derived"
   },
+  "fr_house_age": {
+   "files": [
+    "blender/building_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_house_close": {
+   "files": [
+    "blender/building_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_house_key": {
+   "files": [
+    "blender/building_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_house_lamp": {
    "files": [
     "blender/house_import.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_house_lit": {
+   "files": [
+    "blender/buildings.py",
+    "core/building_looks.py"
    ],
    "kind": "derived"
   },
@@ -18293,6 +22285,12 @@
    ],
    "kind": "derived"
   },
+  "fr_house_version": {
+   "files": [
+    "blender/building_looks.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_house_video_": {
    "files": [
     "blender/house_bake.py"
@@ -18302,6 +22300,12 @@
   "fr_how_animation": {
    "files": [
     "blender/ui_motion.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_cable_run": {
+   "files": [
+    "blender/ui_cable_run.py"
    ],
    "kind": "name"
   },
@@ -18407,6 +22411,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_ground_cut": {
+   "files": [
+    "blender/ui_ground_cut.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_jets": {
    "files": [
     "blender/ui_jets.py"
@@ -18467,6 +22477,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_moving_water": {
+   "files": [
+    "blender/ui_moving_water.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_parts": {
    "files": [
     "blender/ui_parts.py"
@@ -18509,9 +22525,21 @@
    ],
    "kind": "name"
   },
+  "fr_how_soil": {
+   "files": [
+    "blender/ui_soil.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_spools": {
    "files": [
     "blender/ui_spool.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_swashplates": {
+   "files": [
+    "blender/ui_swashplate.py"
    ],
    "kind": "name"
   },
@@ -18539,9 +22567,16 @@
    ],
    "kind": "name"
   },
+  "fr_how_transporters": {
+   "files": [
+    "blender/ui_transporter.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_vehicles": {
    "files": [
-    "blender/ui_vehicle_rig.py"
+    "blender/ui_vehicle_rig.py",
+    "blender/ui_vehicles.py"
    ],
    "kind": "name"
   },
@@ -18590,7 +22625,8 @@
     "blender/lightbake.py",
     "blender/linkages.py",
     "blender/reimport.py",
-    "blender/review_things.py"
+    "blender/review_things.py",
+    "blender/update_losses.py"
    ],
    "kind": "derived",
    "why": "a late id review links go by (task 0776) and a light bake's; without it a link finds its thing by name and asks"
@@ -18617,6 +22653,12 @@
   "fr_imported": {
    "files": [
     "blender/build.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_in": {
+   "files": [
+    "blender/soil_draw.py"
    ],
    "kind": "derived"
   },
@@ -18685,6 +22727,7 @@
   },
   "fr_jet_draw": {
    "files": [
+    "blender/hover.py",
     "blender/jets.py"
    ],
    "kind": "derived"
@@ -18721,8 +22764,10 @@
   },
   "fr_joint": {
    "files": [
+    "blender/chain_make.py",
     "blender/doublearm.py",
-    "blender/joints.py"
+    "blender/joints.py",
+    "blender/lifting_zones.py"
    ],
    "kind": "derived"
   },
@@ -18742,6 +22787,18 @@
    "kind": "derived",
    "why": "an id the kept key edits (fr_anim_edits) go by; without it they are found by the joint's name"
   },
+  "fr_joint_set_made": {
+   "files": [
+    "blender/ui_joint_sets.py"
+   ],
+   "kind": "name"
+  },
+  "fr_joint_set_setup": {
+   "files": [
+    "blender/ui_joint_sets.py"
+   ],
+   "kind": "name"
+  },
   "fr_joint_setup": {
    "files": [
     "blender/lesson.py",
@@ -18757,7 +22814,15 @@
   },
   "fr_k": {
    "files": [
-    "blender/float_wet.py"
+    "blender/float_wet.py",
+    "blender/maker_falls_look.py",
+    "core/falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_keep": {
+   "files": [
+    "blender/web3d.py"
    ],
    "kind": "derived"
   },
@@ -18791,20 +22856,26 @@
     "blender/lamps.py",
     "blender/lamps_bench.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
+    "blender/lifting_ship_rows.py",
     "blender/lock.py",
     "blender/models_listing.py",
     "blender/place.py",
     "blender/sea_detail.py",
     "blender/shore_maps.py",
+    "blender/soil_look.py",
     "blender/surroundings.py",
+    "blender/tour_sets/linkage.py",
     "blender/tour_sets/productvideo.py",
     "blender/tour_sets/stand.py",
     "blender/tour_sets/welds.py",
     "blender/ui_flex.py",
+    "blender/vehicle_sets.py",
     "blender/vehicles.py",
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
     "blender/weather_sky.py",
+    "blender/web3d_around.py",
     "blender/web3d_env.py",
     "core/libraries.py",
     "pccheck/lines/animation.py",
@@ -18819,6 +22890,13 @@
    ],
    "kind": "choice"
   },
+  "fr_l": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
+   ],
+   "kind": "derived"
+  },
   "fr_labels_": {
    "files": [
     "blender/video.py"
@@ -18828,6 +22906,7 @@
   "fr_lamp": {
    "files": [
     "blender/lamps.py",
+    "blender/vehicle_combos.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -18870,6 +22949,7 @@
   },
   "fr_lamp_glow": {
    "files": [
+    "blender/ground_drag.py",
     "blender/lamps.py"
    ],
    "kind": "derived"
@@ -18883,6 +22963,13 @@
   "fr_lamp_light": {
    "files": [
     "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_n0": {
+   "files": [
+    "blender/lamps.py",
+    "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
   },
@@ -18910,6 +22997,12 @@
    ],
    "kind": "choice"
   },
+  "fr_lamp_window": {
+   "files": [
+    "blender/ship_looks.py"
+   ],
+   "kind": "choice"
+  },
   "fr_lamps": {
    "files": [
     "blender/lamps.py"
@@ -18925,11 +23018,23 @@
    ],
    "kind": "derived"
   },
+  "fr_landing": {
+   "files": [
+    "blender/lifting_landing.py"
+   ],
+   "kind": "derived"
+  },
   "fr_layer_key": {
    "files": [
     "blender/spool.py"
    ],
    "kind": "derived"
+  },
+  "fr_layers_ground_cut": {
+   "files": [
+    "blender/ui_ground_cut.py"
+   ],
+   "kind": "name"
   },
   "fr_lead": {
    "files": [
@@ -18982,6 +23087,7 @@
   },
   "fr_len": {
    "files": [
+    "blender/chain_make.py",
     "blender/paths_riders.py"
    ],
    "kind": "derived"
@@ -19024,6 +23130,12 @@
    ],
    "kind": "stamp"
   },
+  "fr_lesson_screws": {
+   "files": [
+    "blender/lessons/parts.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_lesson_step": {
    "files": [
     "blender/lesson.py"
@@ -19057,7 +23169,8 @@
   },
   "fr_lift_cad": {
    "files": [
-    "blender/lifting.py"
+    "blender/lifting.py",
+    "blender/lifting_deck.py"
    ],
    "kind": "derived"
   },
@@ -19068,6 +23181,12 @@
    ],
    "kind": "choice"
   },
+  "fr_lift_ground": {
+   "files": [
+    "blender/lifting_landing.py"
+   ],
+   "kind": "derived"
+  },
   "fr_lift_groups": {
    "files": [
     "blender/copy.py",
@@ -19075,10 +23194,17 @@
    ],
    "kind": "derived"
   },
+  "fr_lift_made": {
+   "files": [
+    "blender/maker_cranes.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_lifting": {
    "files": [
     "blender/copy.py",
     "blender/lifting.py",
+    "blender/lifting_deck.py",
     "blender/models_listing.py",
     "blender/ops_import.py",
     "blender/reimport.py",
@@ -19087,6 +23213,13 @@
     "blender/xviews.py"
    ],
    "kind": "derived"
+  },
+  "fr_lifting_areas": {
+   "files": [
+    "blender/ui_lifting_deck.py",
+    "core/functions/lifting.py"
+   ],
+   "kind": "name"
   },
   "fr_lifting_library": {
    "files": [
@@ -19100,6 +23233,12 @@
    ],
    "kind": "name"
   },
+  "fr_lifting_sea_limits": {
+   "files": [
+    "blender/ui_lifting_deck.py"
+   ],
+   "kind": "name"
+  },
   "fr_lifting_signoff": {
    "files": [
     "blender/ui_lifting.py"
@@ -19109,6 +23248,12 @@
   "fr_lifting_volume": {
    "files": [
     "blender/ui_lifting.py"
+   ],
+   "kind": "name"
+  },
+  "fr_lifting_winch": {
+   "files": [
+    "blender/ui_lifting_deck.py"
    ],
    "kind": "name"
   },
@@ -19126,6 +23271,7 @@
   },
   "fr_light": {
    "files": [
+    "blender/ground_cut_draw.py",
     "blender/lightbake.py",
     "blender/surroundings.py",
     "blender/underwater.py"
@@ -19137,6 +23283,12 @@
     "blender/video.py"
    ],
    "kind": "name"
+  },
+  "fr_link": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
   },
   "fr_liquid": {
    "files": [
@@ -19159,6 +23311,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/clash.py",
     "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
@@ -19193,6 +23346,7 @@
   "fr_lod": {
    "files": [
     "blender/assets_scene.py",
+    "blender/float_hits.py",
     "blender/floaters.py",
     "blender/props_scale.py",
     "pccheck/assets_test_pack.py",
@@ -19246,6 +23400,12 @@
    ],
    "kind": "derived"
   },
+  "fr_main": {
+   "files": [
+    "core/rail_wire_types.py"
+   ],
+   "kind": "name"
+  },
   "fr_make_crane_": {
    "files": [
     "lifting_model/job.py"
@@ -19270,10 +23430,19 @@
   },
   "fr_mark": {
    "files": [
+    "blender/ground_cut_draw.py",
+    "blender/soil_draw.py",
+    "blender/soil_look.py",
     "blender/tour_sets/crane.py",
     "core/functions/help.py"
    ],
    "kind": "derived"
+  },
+  "fr_marks_ground_cut": {
+   "files": [
+    "blender/ui_ground_cut.py"
+   ],
+   "kind": "name"
   },
   "fr_material": {
    "files": [
@@ -19292,6 +23461,7 @@
     "blender/tour_sets/flex_drawn.py",
     "blender/tour_sets/marine.py",
     "blender/tour_sets/mill.py",
+    "blender/wading_look.py",
     "blender/weather_look.py",
     "blender/web3d_drawn.py",
     "blender/weld_looks.py",
@@ -19318,11 +23488,13 @@
   "fr_max": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
     "blender/vessel_sail.py",
     "blender/vessel_work.py",
+    "blender/wading_machine.py",
     "blender/weather_sky.py",
     "blender/web3d_env.py",
     "pccheck/lines/scene.py"
@@ -19359,6 +23531,7 @@
     "blender/merged.py",
     "blender/reimport.py",
     "blender/ui_xviews.py",
+    "blender/update_losses.py",
     "blender/xviews.py"
    ],
    "kind": "derived"
@@ -19416,11 +23589,13 @@
   "fr_min": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
     "blender/vessel_sail.py",
     "blender/vessel_work.py",
+    "blender/wading_machine.py",
     "blender/weather_sky.py",
     "blender/web3d_env.py",
     "pccheck/lines/scene.py"
@@ -19430,6 +23605,14 @@
   "fr_misfit": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_mix": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
+    "blender/wading.py"
    ],
    "kind": "derived"
   },
@@ -19483,6 +23666,12 @@
    ],
    "kind": "derived"
   },
+  "fr_more_ground_cut": {
+   "files": [
+    "blender/ui_ground_cut.py"
+   ],
+   "kind": "name"
+  },
   "fr_mount_z": {
    "files": [
     "blender/coolant.py"
@@ -19493,6 +23682,21 @@
    "files": [
     "blender/surroundings.py",
     "blender/underwater.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_moving_from": {
+   "files": [
+    "blender/moving_water.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_moving_water": {
+   "files": [
+    "blender/hover.py",
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
+    "blender/swing.py"
    ],
    "kind": "derived"
   },
@@ -19549,6 +23753,18 @@
    ],
    "kind": "derived"
   },
+  "fr_multi_sea": {
+   "files": [
+    "blender/lifting_multi_sea.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_multi_sea_built": {
+   "files": [
+    "blender/lifting_multi_sea.py"
+   ],
+   "kind": "derived"
+  },
   "fr_multi_spreader": {
    "files": [
     "blender/lifting_multi_sets.py"
@@ -19558,6 +23774,12 @@
   "fr_multi_wide": {
    "files": [
     "blender/lifting_multi_gear.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_n": {
+   "files": [
+    "blender/paths_ground.py"
    ],
    "kind": "derived"
   },
@@ -19579,6 +23801,7 @@
     "blender/lessons/film.py",
     "blender/lessons/lay.py",
     "blender/lessons/lay_film.py",
+    "blender/lessons/parts.py",
     "blender/lessons/winch.py",
     "blender/models_listing.py",
     "blender/review_motions.py",
@@ -19616,7 +23839,8 @@
   },
   "fr_odd": {
    "files": [
-    "blender/shore.py"
+    "blender/shore.py",
+    "blender/wading.py"
    ],
    "kind": "derived"
   },
@@ -19628,9 +23852,22 @@
    ],
    "kind": "choice"
   },
+  "fr_omega": {
+   "files": [
+    "blender/shore_sand.py"
+   ],
+   "kind": "derived"
+  },
   "fr_on_face": {
    "files": [
     "blender/decals.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_on_links": {
+   "files": [
+    "blender/chain_make.py",
+    "blender/materials.py"
    ],
    "kind": "derived"
   },
@@ -19710,7 +23947,14 @@
   },
   "fr_own": {
    "files": [
+    "blender/chain_make.py",
     "blender/materials.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_own_": {
+   "files": [
+    "blender/ops_vehicles.py"
    ],
    "kind": "derived"
   },
@@ -19743,7 +23987,8 @@
    "files": [
     "blender/float_wet.py",
     "blender/jets.py",
-    "blender/jets_look.py"
+    "blender/jets_look.py",
+    "blender/maker_falls_look.py"
    ],
    "kind": "derived"
   },
@@ -19770,6 +24015,13 @@
   "fr_page_check_": {
    "files": [
     "core/web3d_env.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_pane": {
+   "files": [
+    "blender/buildings.py",
+    "core/building_looks.py"
    ],
    "kind": "derived"
   },
@@ -19902,9 +24154,16 @@
    ],
    "kind": "derived"
   },
+  "fr_piece": {
+   "files": [
+    "blender/buildings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_pixel_angle": {
    "files": [
     "blender/ground_looks.py",
+    "blender/soil_bits.py",
     "core/assets_pack.py",
     "core/finishes.py",
     "pccheck/assets_test_pack.py"
@@ -19917,11 +24176,77 @@
    ],
    "kind": "derived"
   },
+  "fr_place_credits": {
+   "files": [
+    "blender/ui_real_place.py"
+   ],
+   "kind": "name"
+  },
   "fr_place_frame": {
    "files": [
     "blender/copy.py",
     "blender/joints.py",
     "blender/place.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_place_making": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_place_notes": {
+   "files": [
+    "blender/ui_real_place.py"
+   ],
+   "kind": "name"
+  },
+  "fr_place_photo": {
+   "files": [
+    "blender/place_photo.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_place_photo_off": {
+   "files": [
+    "blender/place_photo.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_place_pieces": {
+   "files": [
+    "blender/ui_extras.py"
+   ],
+   "kind": "name"
+  },
+  "fr_place_signed": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_places": {
+   "files": [
+    "blender/paths_ground.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_places_first": {
+   "files": [
+    "blender/paths_ground.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_places_ground": {
+   "files": [
+    "blender/paths_ground.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_places_of": {
+   "files": [
+    "blender/paths_ground.py"
    ],
    "kind": "derived"
   },
@@ -19968,6 +24293,13 @@
    ],
    "kind": "choice"
   },
+  "fr_porous": {
+   "files": [
+    "blender/building_looks.py",
+    "blender/weather_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_product_video": {
    "files": [
     "blender/product_video.py",
@@ -19985,12 +24317,15 @@
   },
   "fr_prop": {
    "files": [
+    "blender/float_hits.py",
     "blender/floaters.py",
     "blender/ground_drag.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
     "blender/props.py",
     "blender/surroundings.py",
-    "blender/ui_floaters.py"
+    "blender/ui_floaters.py",
+    "pccheck/lines/motion.py"
    ],
    "kind": "derived"
   },
@@ -20011,6 +24346,20 @@
    "files": [
     "blender/jets.py",
     "blender/jets_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_pulled": {
+   "files": [
+    "blender/animation.py",
+    "blender/camera_moves.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_pulled_spot": {
+   "files": [
+    "blender/animation.py",
+    "blender/camera_moves.py"
    ],
    "kind": "derived"
   },
@@ -20048,6 +24397,19 @@
    ],
    "kind": "derived"
   },
+  "fr_quay_cars": {
+   "files": [
+    "blender/surroundings.py",
+    "blender/vehicle_sets.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_queue_drives": {
+   "files": [
+    "blender/queue.py"
+   ],
+   "kind": "derived"
+  },
   "fr_queue_films": {
    "files": [
     "blender/queue.py"
@@ -20073,7 +24435,9 @@
   "fr_r": {
    "files": [
     "blender/jets_look.py",
-    "blender/weather_fx.py"
+    "blender/maker_falls_look.py",
+    "blender/weather_fx.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -20083,9 +24447,323 @@
    ],
    "kind": "derived"
   },
+  "fr_ra_a": {
+   "files": [
+    "blender/rail_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_about": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_across": {
+   "files": [
+    "blender/rail_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_age": {
+   "files": [
+    "blender/rail_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_b": {
+   "files": [
+    "blender/rail_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_dirt": {
+   "files": [
+    "blender/rail_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_go": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_kind": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_pin": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_place": {
+   "files": [
+    "blender/rail_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_sink": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_size": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_tone": {
+   "files": [
+    "blender/rail_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_turn": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_u": {
+   "files": [
+    "blender/rail_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_use": {
+   "files": [
+    "blender/rail_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ra_var": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_at": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_rail_base": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_beside": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_beside_key": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_rail_beside_look": {
+   "files": [
+    "blender/rail_beside_looks.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_rail_beside_of": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_beside_set": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_rail_beside_shape": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_bridge": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_country": {
+   "files": [
+    "blender/maker_rails.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_rail_joint": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "name"
+  },
+  "fr_rail_key": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_rail_look": {
+   "files": [
+    "blender/rail_looks.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_rail_looks": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_rail_mat": {
+   "files": [
+    "blender/rail_beside_looks.py",
+    "blender/rail_looks.py",
+    "blender/rails.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_net": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_rail_points": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_rail_set": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_shape": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_where": {
+   "files": [
+    "blender/rail_points.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_work": {
+   "files": [
+    "blender/rail_works.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_work_key": {
+   "files": [
+    "blender/rail_works.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_rail_work_look": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_rail_work_mat": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rails": {
+   "files": [
+    "blender/rails.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rapid": {
    "files": [
     "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_colour": {
+   "files": [
+    "blender/rail_beside_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_gone": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_kind": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_mat": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_near": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_r": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_size": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_small": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_turn": {
+   "files": [
+    "blender/rail_beside.py"
    ],
    "kind": "derived"
   },
@@ -20101,6 +24779,18 @@
     "blender/ground_looks.py"
    ],
    "kind": "derived"
+  },
+  "fr_real_made": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_real_part": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "stamp"
   },
   "fr_real_place": {
    "files": [
@@ -20253,7 +24943,9 @@
   },
   "fr_rim": {
    "files": [
-    "blender/ocean_floor.py"
+    "blender/ocean_floor.py",
+    "blender/soil_draw.py",
+    "blender/soil_look.py"
    ],
    "kind": "derived"
   },
@@ -20271,7 +24963,8 @@
   },
   "fr_rnd": {
    "files": [
-    "blender/jets_look.py"
+    "blender/jets_look.py",
+    "blender/maker_falls_look.py"
    ],
    "kind": "derived"
   },
@@ -20296,6 +24989,12 @@
    "kind": "derived"
   },
   "fr_road_cycle": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_deep": {
    "files": [
     "blender/maker_roads.py"
    ],
@@ -20366,7 +25065,32 @@
   },
   "fr_roof": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/web3d_around.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_room": {
+   "files": [
+    "blender/combo_room.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_room_of": {
+   "files": [
+    "blender/combo_room.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_room_said": {
+   "files": [
+    "blender/combo_room.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_room_wide": {
+   "files": [
+    "blender/combo_room.py"
    ],
    "kind": "derived"
   },
@@ -20398,10 +25122,28 @@
    "json": true,
    "kind": "choice"
   },
+  "fr_row": {
+   "files": [
+    "blender/track_chain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rpm": {
    "files": [
     "blender/coolant.py",
     "blender/liquid.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_camera": {
+   "files": [
+    "blender/cable_run.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_film": {
+   "files": [
+    "blender/cable_run.py"
    ],
    "kind": "derived"
   },
@@ -20417,9 +25159,39 @@
    ],
    "kind": "derived"
   },
+  "fr_run_pieces": {
+   "files": [
+    "blender/ui_cable_run.py"
+   ],
+   "kind": "name"
+  },
+  "fr_run_rows": {
+   "files": [
+    "blender/cable_run.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_sods": {
+   "files": [
+    "blender/run_turf.py"
+   ],
+   "kind": "derived"
+  },
   "fr_run_steps": {
    "files": [
     "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_turf": {
+   "files": [
+    "blender/run_turf.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_was": {
+   "files": [
+    "blender/cable_run.py"
    ],
    "kind": "derived"
   },
@@ -20443,8 +25215,39 @@
    ],
    "kind": "stamp"
   },
+  "fr_rw_age": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rw_at": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rw_low": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rw_paint": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rw_rust": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_s": {
    "files": [
+    "blender/moving_water_look.py",
     "blender/paths.py",
     "blender/paths_riders.py",
     "blender/weather_fx.py"
@@ -20474,6 +25277,13 @@
    ],
    "kind": "stamp",
    "why": "the old name of fr_app_version: read when the new one is missing, taken off at a save"
+  },
+  "fr_sc": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
+   ],
+   "kind": "derived"
   },
   "fr_scale": {
    "files": [
@@ -20641,6 +25451,12 @@
    ],
    "kind": "derived"
   },
+  "fr_sea_built": {
+   "files": [
+    "blender/winch_sea.py"
+   ],
+   "kind": "derived"
+  },
   "fr_sea_more": {
    "files": [
     "blender/ui_sea.py",
@@ -20648,9 +25464,21 @@
    ],
    "kind": "name"
   },
+  "fr_sea_numbers": {
+   "files": [
+    "blender/winch_sea.py"
+   ],
+   "kind": "derived"
+  },
   "fr_sea_state": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sea_still": {
+   "files": [
+    "blender/winch_sea.py"
    ],
    "kind": "derived"
   },
@@ -20667,15 +25495,29 @@
    ],
    "kind": "derived"
   },
+  "fr_sea_winch": {
+   "files": [
+    "blender/winch_sea.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_seabed": {
+   "files": [
+    "blender/soil_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_seabed_bump": {
    "files": [
+    "blender/soil_look.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
   },
   "fr_seacut": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/wading_look.py"
    ],
    "kind": "derived"
   },
@@ -20741,6 +25583,12 @@
    ],
    "kind": "derived"
   },
+  "fr_seq": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
   "fr_seq_preview": {
    "files": [
     "blender/sequence.py"
@@ -20783,7 +25631,8 @@
   },
   "fr_sh_a": {
    "files": [
-    "blender/shore.py"
+    "blender/shore.py",
+    "blender/wading.py"
    ],
    "kind": "derived"
   },
@@ -20795,13 +25644,20 @@
   },
   "fr_sh_n": {
    "files": [
-    "blender/shore.py"
+    "blender/shore.py",
+    "blender/wading.py"
    ],
    "kind": "derived"
   },
   "fr_sh_p": {
    "files": [
     "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_shape": {
+   "files": [
+    "blender/chain_make.py"
    ],
    "kind": "derived"
   },
@@ -20836,6 +25692,7 @@
   },
   "fr_ship_": {
    "files": [
+    "blender/boats.py",
     "blender/outdoor_looks.py"
    ],
    "kind": "derived"
@@ -20877,6 +25734,12 @@
   "fr_ship_way": {
    "files": [
     "blender/vessel_sail.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ship_wear": {
+   "files": [
+    "blender/boats.py"
    ],
    "kind": "derived"
   },
@@ -20953,6 +25816,7 @@
     "blender/coolant.py",
     "blender/jets.py",
     "blender/jets_look.py",
+    "blender/maker_falls_look.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py"
    ],
@@ -20981,13 +25845,32 @@
   },
   "fr_slot": {
    "files": [
-    "blender/chips.py"
+    "blender/buildings.py",
+    "blender/chips.py",
+    "blender/soil_draw.py",
+    "blender/soil_look.py"
    ],
    "kind": "derived"
   },
   "fr_slot_key": {
    "files": [
     "blender/merged.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_slots": {
+   "files": [
+    "blender/buildings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil": {
+   "files": [
+    "blender/paths_ground.py",
+    "blender/run_turf.py",
+    "blender/soil_bits.py",
+    "blender/soil_draw.py",
+    "blender/soil_look.py"
    ],
    "kind": "derived"
   },
@@ -20999,9 +25882,69 @@
    ],
    "kind": "derived"
   },
+  "fr_soil_dug": {
+   "files": [
+    "blender/soil_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_dust": {
+   "files": [
+    "blender/soil_air.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_dust_v": {
+   "files": [
+    "blender/soil_air.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_light": {
+   "files": [
+    "blender/soil_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_look": {
+   "files": [
+    "blender/soil_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_lump": {
+   "files": [
+    "blender/soil_bits.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_outlines": {
+   "files": [
+    "blender/soil_draw.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_sea": {
+   "files": [
+    "blender/soil_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_step": {
+   "files": [
+    "blender/soil.py"
+   ],
+   "kind": "derived"
+  },
   "fr_soil_top": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_water": {
+   "files": [
+    "blender/soil_look.py"
    ],
    "kind": "derived"
   },
@@ -21095,6 +26038,12 @@
    ],
    "kind": "name"
   },
+  "fr_square": {
+   "files": [
+    "blender/vehicle_terrain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_src_": {
    "files": [
     "blender/weld_looks.py"
@@ -21130,6 +26079,24 @@
     "blender/place_sun.py",
     "blender/states.py",
     "blender/weather.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_static": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_static_shape": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_static_slides": {
+   "files": [
+    "blender/chain_make.py"
    ],
    "kind": "derived"
   },
@@ -21173,6 +26140,7 @@
   },
   "fr_sun": {
    "files": [
+    "blender/film_stamp.py",
     "blender/underwater.py"
    ],
    "kind": "derived"
@@ -21180,6 +26148,19 @@
   "fr_surf": {
    "files": [
     "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sw": {
+   "files": [
+    "core/wet_sand.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_swash": {
+   "files": [
+    "blender/joints.py",
+    "blender/swashplate.py"
    ],
    "kind": "derived"
   },
@@ -21204,7 +26185,8 @@
   },
   "fr_t": {
    "files": [
-    "blender/machining.py"
+    "blender/machining.py",
+    "blender/moving_water_look.py"
    ],
    "kind": "derived"
   },
@@ -21318,6 +26300,24 @@
    ],
    "kind": "derived"
   },
+  "fr_test_drive": {
+   "files": [
+    "blender/test_drive.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_test_drive_at": {
+   "files": [
+    "blender/test_drive.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_test_drive_thing": {
+   "files": [
+    "blender/test_drive.py"
+   ],
+   "kind": "choice"
+  },
   "fr_test_old": {
    "files": [
     "blender/animation.py"
@@ -21333,9 +26333,23 @@
    ],
    "kind": "choice"
   },
+  "fr_thing": {
+   "files": [
+    "blender/maker_things.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_things": {
+   "files": [
+    "blender/maker_things.py"
+   ],
+   "kind": "choice"
+  },
   "fr_time": {
    "files": [
     "blender/float_wet.py",
+    "blender/maker_falls_look.py",
+    "blender/shore_sand.py",
     "blender/surroundings.py",
     "blender/underwater.py"
    ],
@@ -21343,7 +26357,8 @@
   },
   "fr_tint": {
    "files": [
-    "blender/chips.py"
+    "blender/chips.py",
+    "blender/soil_air.py"
    ],
    "kind": "derived"
   },
@@ -21363,7 +26378,8 @@
    "files": [
     "blender/jets.py",
     "blender/jets_example.py",
-    "blender/jets_look.py"
+    "blender/jets_look.py",
+    "blender/plant_close.py"
    ],
    "kind": "derived"
   },
@@ -21387,6 +26403,7 @@
   },
   "fr_toolpath": {
    "files": [
+    "blender/gcode.py",
     "blender/toolpath.py"
    ],
    "kind": "derived"
@@ -21473,6 +26490,18 @@
    ],
    "kind": "derived"
   },
+  "fr_tour_web3d_sail_": {
+   "files": [
+    "blender/tour_sets/float.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tour_web3d_wake_": {
+   "files": [
+    "blender/tour_sets/vessel_work.py"
+   ],
+   "kind": "derived"
+  },
   "fr_toward": {
    "files": [
     "blender/surroundings.py"
@@ -21493,10 +26522,18 @@
   },
   "fr_track": {
    "files": [
+    "blender/chain_make.py",
     "blender/copy.py",
     "blender/joints.py",
     "blender/same_setup.py",
+    "blender/soil.py",
     "blender/tracks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_track_gives": {
+   "files": [
+    "blender/track_chain.py"
    ],
    "kind": "derived"
   },
@@ -21504,6 +26541,12 @@
    "files": [
     "blender/lay_window.py",
     "blender/tracks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_track_slide": {
+   "files": [
+    "blender/track_chain.py"
    ],
    "kind": "derived"
   },
@@ -21523,6 +26566,31 @@
   "fr_trail_ng": {
    "files": [
     "blender/trails.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_train": {
+   "files": [
+    "blender/vehicle_rail.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_transporter_home": {
+   "files": [
+    "blender/transporter.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_transporter_table": {
+   "files": [
+    "blender/transporter.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tread": {
+   "files": [
+    "blender/soil_draw.py",
+    "blender/soil_look.py"
    ],
    "kind": "derived"
   },
@@ -21585,6 +26653,12 @@
     "blender/track_ride.py"
    ],
    "kind": "choice"
+  },
+  "fr_tset_slid": {
+   "files": [
+    "blender/track_chain.py"
+   ],
+   "kind": "derived"
   },
   "fr_tt": {
    "files": [
@@ -21672,6 +26746,7 @@
     "blender/review_things.py",
     "blender/tour.py",
     "blender/tour_sets/crane.py",
+    "blender/tour_sets/linkage.py",
     "blender/tour_sets/vessel_work.py",
     "pccheck/heavy.py",
     "pccheck/lines/animation.py",
@@ -21703,7 +26778,9 @@
    "files": [
     "blender/lifting_around.py",
     "blender/maker_scatter.py",
-    "blender/maker_scatter_view.py"
+    "blender/maker_scatter_view.py",
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
    ],
    "kind": "derived"
   },
@@ -21783,8 +26860,18 @@
    ],
    "kind": "choice"
   },
+  "fr_uv": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
+    "blender/plant_close.py",
+    "blender/soil_draw.py"
+   ],
+   "kind": "derived"
+  },
   "fr_uw": {
    "files": [
+    "blender/film_stamp.py",
     "blender/underwater.py"
    ],
    "kind": "derived"
@@ -21803,6 +26890,7 @@
   },
   "fr_uw_role": {
    "files": [
+    "blender/soil_draw.py",
     "blender/underwater.py"
    ],
    "kind": "derived"
@@ -21815,18 +26903,74 @@
   },
   "fr_v": {
    "files": [
+    "blender/boats.py",
     "blender/lamps.py",
+    "blender/maker_falls_look.py",
     "blender/outdoor_looks.py",
+    "blender/shore_sand.py",
     "blender/underwater.py",
+    "blender/vehicle_paint.py",
     "blender/vehicles.py",
     "blender/weather_fx.py",
-    "blender/weather_sky.py"
+    "blender/weather_sky.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
   "fr_v_": {
    "files": [
+    "blender/ops_truck_page.py",
+    "blender/ops_vehicles.py",
+    "blender/ui_truck_page.py",
+    "blender/vehicle_combos.py",
     "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_at": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_count": {
+   "files": [
+    "blender/ops_train_page.py",
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_dirt": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_logo_size": {
+   "files": [
+    "blender/ops_truck_page.py",
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_name": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_number": {
+   "files": [
+    "blender/ops_truck_page.py",
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_sg": {
+   "files": [
+    "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
   },
@@ -21836,11 +26980,37 @@
    ],
    "kind": "derived"
   },
+  "fr_v_w1": {
+   "files": [
+    "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_w2": {
+   "files": [
+    "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_z": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vact": {
+   "files": [
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "derived"
+  },
   "fr_value": {
    "files": [
     "blender/joints.py",
     "blender/machining.py",
+    "blender/moving_water.py",
     "blender/ops_track_ride.py",
+    "blender/soil.py",
     "blender/tour_sets/vehicle_ride.py"
    ],
    "kind": "derived"
@@ -21855,15 +27025,35 @@
   },
   "fr_vehicle": {
    "files": [
+    "blender/ground_drag.py",
+    "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
    "kind": "choice"
+  },
+  "fr_vehicle_": {
+   "files": [
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "name"
   },
   "fr_vehicle_axle_": {
    "files": [
     "blender/ui_vehicle_rig.py"
    ],
    "kind": "name"
+  },
+  "fr_vehicle_by": {
+   "files": [
+    "blender/vehicle_sets.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_vehicle_carry": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
   },
   "fr_vehicle_logo": {
    "files": [
@@ -21873,7 +27063,15 @@
   },
   "fr_vehicle_meta": {
    "files": [
+    "blender/transporter.py",
+    "blender/vehicle_pieces.py",
     "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_of": {
+   "files": [
+    "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
   },
@@ -21883,6 +27081,36 @@
    ],
    "kind": "derived"
   },
+  "fr_vehicle_part_level": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_parts_paint": {
+   "files": [
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "name"
+  },
+  "fr_vehicle_piece": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_rows": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_sets": {
+   "files": [
+    "blender/vehicle_sets.py"
+   ],
+   "kind": "choice"
+  },
   "fr_vehicle_shape": {
    "files": [
     "blender/vehicles.py"
@@ -21891,13 +27119,22 @@
   },
   "fr_version": {
    "files": [
+    "blender/boat_pieces.py",
+    "blender/combo_hoses.py",
     "blender/condition.py",
+    "blender/crane_chain.py",
     "blender/fade.py",
     "blender/float_wet.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py",
+    "blender/plant_close.py",
     "blender/props_scale.py",
+    "blender/rail_beside.py",
+    "blender/rail_points.py",
+    "blender/rails.py",
     "blender/showroom_looks.py",
+    "blender/transporter.py",
+    "blender/vehicle_pieces.py",
     "blender/vehicles.py"
    ],
    "kind": "stamp"
@@ -21973,7 +27210,23 @@
   },
   "fr_vm": {
    "files": [
-    "blender/web3d.py"
+    "blender/web3d.py",
+    "pccheck/lines/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vn_": {
+   "files": [
+    "blender/ops_vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vpath": {
+   "files": [
+    "blender/ops_truck_page.py",
+    "blender/ops_vehicles.py",
+    "blender/ui_truck_page.py",
+    "blender/ui_vehicles.py"
    ],
    "kind": "derived"
   },
@@ -22004,6 +27257,38 @@
   "fr_vw_step": {
    "files": [
     "blender/vessel_work.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_w": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wade_deck": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_wade_sea": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wading": {
+   "files": [
+    "blender/wading.py",
+    "blender/wading_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wading_foam": {
+   "files": [
+    "blender/wading_look.py"
    ],
    "kind": "derived"
   },
@@ -22043,6 +27328,12 @@
    "files": [
     "blender/surroundings.py",
     "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wash_film": {
+   "files": [
+    "blender/vessel_work.py"
    ],
    "kind": "derived"
   },
@@ -22092,7 +27383,9 @@
   },
   "fr_wcrane_part": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
+    "blender/web3d_drawn.py",
     "blender/workshop_crane.py"
    ],
    "kind": "name"
@@ -22315,11 +27608,65 @@
    "files": [
     "blender/chips.py",
     "blender/coolant.py",
+    "blender/film_stamp.py",
     "blender/ground_looks.py",
     "blender/jets.py",
     "blender/jets_example.py",
     "blender/jets_look.py",
-    "blender/maker_water.py"
+    "blender/maker_falls_look.py",
+    "blender/maker_water.py",
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
+    "core/falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_film": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_high": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_node": {
+   "files": [
+    "blender/wading_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_on": {
+   "files": [
+    "blender/materials.py",
+    "blender/wading_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_rest": {
+   "files": [
+    "blender/wading_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_sand": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_way": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wheel": {
+   "files": [
+    "blender/lifting_rope.py"
    ],
    "kind": "derived"
   },
@@ -22338,7 +27685,9 @@
   },
   "fr_window": {
    "files": [
-    "blender/spool.py"
+    "blender/buildings.py",
+    "blender/spool.py",
+    "core/building_looks.py"
    ],
    "kind": "derived"
   },
@@ -22480,6 +27829,12 @@
    ],
    "kind": "derived"
   },
+  "fr_written": {
+   "files": [
+    "blender/mesh_same.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_age": {
    "files": [
     "blender/maker_looks.py",
@@ -22596,9 +27951,11 @@
   "fr_ws_part": {
    "files": [
     "blender/cameras.py",
+    "blender/ground_cut.py",
     "blender/ground_drag.py",
     "blender/lifting_around.py",
-    "blender/maker_workshop.py"
+    "blender/maker_workshop.py",
+    "blender/soil_draw.py"
    ],
    "kind": "derived"
   },
@@ -22662,6 +28019,12 @@
     "blender/xviews.py"
    ],
    "kind": "choice"
+  },
+  "fr_xv_home": {
+   "files": [
+    "blender/xviews.py"
+   ],
+   "kind": "derived"
   },
   "fr_xview": {
    "files": [

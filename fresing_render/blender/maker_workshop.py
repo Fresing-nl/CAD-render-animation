@@ -44,6 +44,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 
 from ..core import workshop as W
+from . import maker_cleanup
 
 COLLECTION = "FR workshop"
 LAMP_LIGHT = "FR ws lamp light"     # the collection holding the one light the lamps instance (not in the scene)
@@ -102,6 +103,8 @@ def _read(text: str):
 def get(scene) -> W.Workshop | None:
     """The workshop of the project (read once per change of its text), or None (none, or its text cannot be read –
     ``error(scene)`` says why). Do not change it: ``copy`` gives one to change."""
+    if _HELD and _HELD[-1][0] is not None and _HELD[-1][0] == scene:
+        return _HELD[-1][1]
     text = state(scene).workshop
     if not text:
         return None
@@ -314,10 +317,54 @@ def _look_for(kind: str, choice: str):
             bsdf.inputs["Emission Color"].default_value = (1.0, 0.97, 0.9, 1.0)
             bsdf.inputs["Emission Strength"].default_value = 30.0
     m[KIND_TAG] = kind
-    return m
+    return maker_cleanup.made(m, "workshop")
 
 
 material = _look_for                 # the prototype's name
+
+_HELD: list = []                     # … and the settings read once meanwhile: (scene, workshop)
+_SLOTS: list = [None]                # … and the mesh new ones are copied from
+_KEPT: list = []                     # task 0863c: the looks asked for so far while many parts are written (``looks_kept``)
+
+
+@contextlib.contextmanager
+def looks_kept(scene=None):
+    """While many parts are written in one go each surface's look is asked once (a town's 1,800 parts asked the same 33
+    looks 61,000 times, 7 of 11 s), ``scene``'s settings are read once, and a new mesh starts as a copy of one that has the
+    slots. Nothing that takes a material away or changes the settings may run inside."""
+    _KEPT.append({})
+    _HELD.append((scene, get(scene)) if scene is not None else (None, None))
+    try:
+        yield
+    finally:
+        _KEPT.pop()
+        _HELD.pop()
+        if not _KEPT and _SLOTS[0] is not None:
+            bpy.data.meshes.remove(_SLOTS[0])
+            _SLOTS[0] = None
+
+
+def _new_mesh(name: str):
+    """An empty mesh; while many are made (``looks_kept``) with every kind's slot from the start (copied: 31 slots added one
+    by one took 1.3 ms a part in a town)."""
+    if not _KEPT or name.startswith(PREFIX + "yard "):        # (a yard has no use for them, see ``write_mesh``)
+        return bpy.data.meshes.new(name)
+    if _SLOTS[0] is None:
+        _SLOTS[0] = bpy.data.meshes.new("FR workshop slots")
+        for k in W.KIND_IDS:
+            _SLOTS[0].materials.append(_kept_look(k, ""))
+    me = _SLOTS[0].copy()
+    me.name = name
+    return me
+
+
+def _kept_look(kind: str, choice: str):
+    if not _KEPT:
+        return _look_for(kind, choice)
+    got = _KEPT[-1]
+    if (kind, choice) not in got:
+        got[kind, choice] = _look_for(kind, choice)
+    return got[kind, choice]
 
 
 def _look_of_part(name: str, kind: str, choice: str):
@@ -390,7 +437,8 @@ def write_mesh(me, part: W.Part) -> None:
     """A part into a mesh with foreach_set (CLAUDE.md 8: fast enough while the mouse moves). The slots are kept: only
     a material the mesh has no slot for yet (a new choice) rewrites them. A material the user put on a surface by hand
     stays on it (``hand_materials``, task 0700)."""
-    hand = hand_materials(me) if len(me.polygons) else {}
+    stood = len(me.polygons) > 0
+    hand = hand_materials(me) if stood else {}
     a = part.arrays()
     n = len(a["co"])
     me.clear_geometry()
@@ -405,16 +453,20 @@ def write_mesh(me, part: W.Part) -> None:
     me.polygons.foreach_set("loop_start", a["loop_start"])
     uv = me.uv_layers.new(name="metres")
     uv.data.foreach_set("uv", a["uv"].ravel())
-    want = [hand.get((kind, choice)) or _look_of_part(part.name, kind, choice) or _look_for(kind, choice)
+    want = [hand.get((kind, choice)) or _look_of_part(part.name, kind, choice) or _kept_look(kind, choice)
             for kind, choice in a["slots"]]
     have = list(me.materials)
     if set(want) - set(have):                    # a new material: Blender rebuilds relations (~1.5 s at 25k objects)
-        if have:                                 # so every mesh holds a slot for every kind's default from the start
+        if have and stood:                       # so every mesh holds a slot for every kind's default from the start
             SLOTS_CHANGED[0] += 1                # (a new mesh's first slots are no rewrite)
-        base = [_look_for(k, "") for k in W.KIND_IDS]
+        # A yard slab never turns into a wall, floor or lamp. Avoid the whole hall's
+        # spare looks (and its wear picture) on a site with only paving.
+        base = [] if part.name.startswith("yard ") else [_kept_look(k, "") for k in W.KIND_IDS]
         extra = [m for m in dict.fromkeys(have + want) if m not in base]
-        me.materials.clear()
-        for m in base + extra:
+        if have != (base + extra)[:len(have)]:
+            me.materials.clear()
+            have = []
+        for m in (base + extra)[len(have):]:
             me.materials.append(m)
         have = base + extra
     where = {m: i for i, m in enumerate(have)}   # the same materials in another order: renumber the faces only
@@ -437,7 +489,7 @@ MADE_OR_DROPPED = [0]               # task 0700: goes up whenever a part's objec
 
 def _new_object(coll, name: str, part: W.Part):
     MADE_OR_DROPPED[0] += 1
-    me = bpy.data.meshes.new(PREFIX + name)
+    me = _new_mesh(PREFIX + name)
     write_mesh(me, part)
     ob = bpy.data.objects.new(PREFIX + name, me)
     ob[TAG] = name
@@ -468,14 +520,15 @@ def _leaf_names(claims: dict) -> set:
 def _put_parts(scene, built: dict, have: dict) -> tuple:
     coll = collection(scene)
     made = changed = 0
-    for name, part in built.items():
-        ob = have.get(name)
-        if ob is None:
-            _new_object(coll, name, part)
-            made += 1
-        else:
-            write_mesh(ob.data, part)
-            changed += 1
+    with looks_kept(scene):
+        for name, part in built.items():
+            ob = have.get(name)
+            if ob is None:
+                _new_object(coll, name, part)
+                made += 1
+            else:
+                write_mesh(ob.data, part)
+                changed += 1
     return made, changed
 
 
@@ -531,7 +584,7 @@ def build(scene, problems: list | None = None, was_claims: dict | None = None) -
     _copies_out(scene)
     have = objects(scene)
     for name in set(have) - set(built):
-        _drop(have.pop(name))
+        _drop(scene, have.pop(name))
     for ob in have.values():                          # task 0700 (0666 A 8): a part moved by hand goes back
         _put_back(ob)
     made, changed = _put_parts(scene, built, have)
@@ -567,7 +620,7 @@ def rebuild(scene, ws: W.Workshop, names: set, was_names: set | None = None) -> 
     built = W.parts(ws, detail=det, only=names, problems=probs)
     t1 = time.perf_counter()
     for name in set(have) - now:
-        _drop(have.pop(name))
+        _drop(scene, have.pop(name))
     made, changed = _put_parts(scene, built, have)
     t2 = time.perf_counter()
     if was_names is not None and set(was_names) != now or any(n.startswith(("lamps ", "roof ", "wall "))
@@ -647,7 +700,14 @@ def throw_away(rows: list) -> None:
     _BIN.extend(rows)
 
 
-def _drop(ob) -> None:
+def _linked_elsewhere(ob):
+    return ob.use_fake_user or ob.asset_data or (ob.users > 1 and len(ob.users_collection) > 1)
+
+
+def _drop(scene, ob) -> None:
+    if _linked_elsewhere(ob):
+        collection(scene).objects.unlink(ob)
+        return
     MADE_OR_DROPPED[0] += 1
     data = ob.data
     if _BIN is not None:
@@ -673,13 +733,32 @@ def remove_objects(scene) -> None:
             pass
     if coll is None:
         return
-    obs = list(coll.objects)                          # task 0639a: together (one by one 0.12 s each beside 11,000 parts)
+    # Normally two users: this scene and its maker pointer. Leave another scene's
+    # collection (or an instance source) intact.
+    if coll.users > 2 or coll.library or coll.use_fake_user or coll.asset_data:
+        state(scene).collection = None
+        if coll.name in scene.collection.children:
+            scene.collection.children.unlink(coll)
+        return
+    _copies_out(scene)
+    obs = []
+    for ob in coll.objects:
+        if TAG in ob or LAMP_TAG in ob:
+            if not _linked_elsewhere(ob):
+                obs.append(ob)
+        elif len(ob.users_collection) == 1:
+            scene.collection.objects.link(ob)
+    for child in coll.children:
+        if child.users == 1:
+            scene.collection.children.link(child)
     MADE_OR_DROPPED[0] += len(obs)
     datas = {ob.data for ob in obs if ob.data is not None}
     bpy.data.batch_remove(obs)
     bpy.data.batch_remove([d for d in datas if d.users == 0])
     bpy.data.collections.remove(coll)
     state(scene).collection = None
+    maker_cleanup.release("workshop")
+    _release_light()
 
 
 def remove(scene) -> None:
@@ -690,6 +769,8 @@ def remove(scene) -> None:
     st.pick = ""
     forget()
     _plan_follows(scene)
+    from . import surroundings
+    surroundings.refresh_ground(scene)  # its earlier hook still saw the old building footprint
 
 
 # ------------------------------------------------------------------------------------------------------------- lamps
@@ -723,8 +804,24 @@ def _lamp_light():
     data = bpy.data.lights.new("FR ws lamp", "POINT")
     data.energy = LAMP_POWER
     data.shadow_soft_size = 0.25
-    lc.objects.link(bpy.data.objects.new(LAMP_LIGHT, data))
+    ob = bpy.data.objects.new(LAMP_LIGHT, data)
+    lc.objects.link(ob)
+    for block in (data, ob, lc):
+        maker_cleanup.made(block, "lamp")
     return lc
+
+
+def _release_light():
+    """Only our untouched, off-scene instance, after its last Geometry Nodes user went."""
+    lc = bpy.data.collections.get(LAMP_LIGHT)
+    if lc is None or lc.users or lc.children or len(lc.objects) != 1:
+        return
+    ob = lc.objects[0]
+    if ob.type != "LIGHT" or ob.users != 1 or ob.data.users != 1 or ob.constraints or ob.modifiers:
+        return
+    blocks = [lc, ob, ob.data]
+    if all(maker_cleanup.unchanged(x, "lamp") for x in blocks):
+        bpy.data.batch_remove(blocks)
 
 
 def lamp_positions(scene, ws: W.Workshop) -> list:
@@ -766,8 +863,10 @@ WEB_PARTS = web_objects
 
 
 def web_left_out(scene) -> list:
-    """The ground the buildings stand on is not on the page (task 0738): named under Export…."""
-    from . import maker_terrain
+    """The ground the buildings stand on, named under Export… while its tick is off (task 0852n)."""
+    from . import maker_terrain, web3d_around
+    if "ground" in web3d_around.ticked(scene):
+        return []
     return ["the terrain the buildings stand on"] if any(ob.visible_get() for ob in maker_terrain.tiles(scene)) else []
 
 
@@ -827,13 +926,18 @@ def lamps(scene, ws: W.Workshop) -> int:
     pts = lamp_positions(scene, ws)
     ob = lamp_object(scene)
     if ob is None:
+        if not ws.rooms:
+            return 0
         me = bpy.data.meshes.new("FR ws lamps")
         ob = bpy.data.objects.new("FR ws lamps", me)
         ob[LAMP_TAG] = "all"
         coll.objects.link(ob)
         mod = ob.modifiers.new("FR lamps", "NODES")
+        new = bpy.data.node_groups.get(LAMP_TREE) is None
         mod.node_group = _lamp_tree()
         mod.node_group.nodes["light"].inputs[0].default_value = _lamp_light()
+        if new:
+            maker_cleanup.made(mod.node_group, "workshop")
     me = ob.data
     me.clear_geometry()
     if pts:

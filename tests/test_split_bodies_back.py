@@ -12,8 +12,8 @@ bpy = pytest.importorskip("bpy")
 from mathutils import Vector  # noqa: E402
 
 import test_split_bodies as T  # noqa: E402
-from fresing_render.blender import (animation, bodies, build, decals, faces, joints, logic, machining,  # noqa: E402
-                                    ops_bodies, screens)
+from fresing_render.blender import (animation, bodies, build, copy as copy_mod, decals, faces, joints, logic,  # noqa: E402
+                                    machining, ops_bodies, screens)
 from test_split_bodies import UNIT, addon, imported, named, splits, update  # noqa: E402,F401
 
 NOTHING = "nothing of your work is lost"
@@ -324,3 +324,109 @@ def test_both_ways_say_that_the_film_comes_off():
     join(sc)
     assert not animation.has_keys(sc) and ops_bodies.TAKEN_OFF in sc.fresing.last_message
     assert len(sc.fresing.animations[0].blocks) == 1     # its steps stay
+
+
+# ---- 5. a copied model (task 0881a, review 0865b finding 4) -----------------------------------------------------------
+
+def two_models():
+    """The supplier unit's model and its copy, with one split unit of each to work on."""
+    sc = imported()
+    split(sc)
+    copy_mod.paste(sc, [build.model_roots(sc)[0]])
+    update()
+    a, b = build.model_roots(sc)
+    return sc, a, b, [next(u for u in splits(sc) if build.model_root_of(u) == r) for r in (a, b)]
+
+
+def body(sc, unit, name):
+    return next(o for o in bodies.body_parts(unit, logic.Tree(sc)) if o.get(build.PROP_NAME) == name)
+
+
+def _joint(sc, ob, k):
+    joints.create(sc, "ROTATE", [ob], ob.matrix_world @ Vector((0.17, 0.08, 0.22)), Vector((0, 0, 1)),
+                  name=f"Swing {k}")
+    return f"Swing {k}"
+
+
+def _group(sc, ob, k):
+    assign(sc, [ob], f"My red {k}")
+    return f'Material group "My red {k}"'
+
+
+def _hidden(sc, ob, k):
+    logic.set_hidden(ob, True)
+    return "Hidden alone: it shows again"
+
+
+def _pose(sc, ob, k):
+    pose = sc.fresing.poses.add()
+    pose.name = f"Folded {k}"
+    pose.places.add().uid = ob[build.PROP_UID]
+    return f'Pose "Folded {k}": its move of'
+
+
+def _lines(sc, unit):
+    return ops_bodies._join_lines(bpy.context, unit)[-1]
+
+
+@pytest.mark.parametrize("pressed", [0, 1], ids=["pressed-on-original", "pressed-on-copy"])
+@pytest.mark.parametrize("where", [(0,), (1,), (0, 1)], ids=["original", "copy", "both"])
+@pytest.mark.parametrize("make", [_joint, _group, _hidden, _pose], ids=["joint", "group", "hidden", "pose"])
+def test_what_is_lost_on_any_copy_is_named_with_its_model(make, where, pressed):
+    sc, a, b, units_ = two_models()
+    roots = (a, b)
+    made = [(make(sc, body(sc, units_[k], "ARM"), k), roots[k].name) for k in where]
+    update()
+    line = _lines(sc, units_[pressed])
+    assert line.startswith(ops_bodies.LOST) and NOTHING not in line, line
+    for what, model in made:
+        assert what in line and f"ARM in {model}" in line, (what, model, line)
+    for k in {0, 1} - set(where):                       # and nothing of the model that loses nothing
+        assert f"in {roots[k].name}," not in line and f"in {roots[k].name})" not in line, line
+    assert bpy.ops.fresing.one_part_again("EXEC_DEFAULT", part=units_[pressed].name) == {"FINISHED"}
+    assert not splits(sc)
+    for what, model in made:
+        assert what in sc.fresing.last_message and f"ARM in {model}" in sc.fresing.last_message
+
+
+@pytest.mark.parametrize("where", [(0,), (1,), (0, 1)], ids=["original", "copy", "both"])
+def test_paint_logos_and_labels_of_every_copy_come_back(where):
+    sc, a, b, units_ = two_models()
+    for k in where:
+        arm = body(sc, units_[k], "ARM")
+        f = T.cad_face_at(arm, T.ARM_TOP, (0, 0, 1))
+        hit = (arm, f) if k == 0 else (body(sc, units_[k], "COLUMN"),
+                                       T.cad_face_at(body(sc, units_[k], "COLUMN"), T.COLUMN_SIDE, (1, 0, 0)))
+        faces.paint(hit[0], [hit[1]], f"Painted {k}", only_this_copy=True)     # (a face of its own: one shared mesh)
+        decals.add(arm, f, (0.20, 0.08, 0.244), (0, 0, 1), "TEXT", text=f"LOGO {k}", only_copy=True)
+        c = sc.fresing.callouts.add()
+        c.part, c.text = body(sc, units_[k], "COLUMN"), f"Label {k}"
+    logic.apply_rules(sc)
+    update()
+    for u in units_:
+        assert NOTHING in _lines(sc, u)
+    assert bpy.ops.fresing.one_part_again("EXEC_DEFAULT", part=units_[0].name) == {"FINISHED"}
+    msg = sc.fresing.last_message
+    assert ops_bodies.LOST not in msg and bodies.ALSO_LOST not in msg, msg
+    for k in where:
+        ones = [o for o in T.parts(sc) if o.get(build.PROP_NAME) == UNIT and build.model_root_of(o) == (a, b)[k]]
+        assert any(f"Painted {k}" in look(o).values() for o in ones), k
+        assert any(it.name and not it.lost for o in ones for it in o.fresing_decals), k
+        assert next(c for c in sc.fresing.callouts if c.text == f"Label {k}").part in ones
+
+
+@pytest.mark.parametrize("where", [0, 1], ids=["original", "copy"])
+def test_split_names_what_a_copy_loses_before_and_after(where):
+    sc = imported()
+    copy_mod.paste(sc, [build.model_roots(sc)[0]])
+    update()
+    root = build.model_roots(sc)[where]
+    first = next(o for o in T.parts(sc) if o.get(build.PROP_NAME) == UNIT and build.model_root_of(o) == root)
+    machining.set_workpiece(sc, first)
+    update()
+    pressed = next(o for o in T.parts(sc) if o.get(build.PROP_NAME) == UNIT
+                   and build.model_root_of(o) == build.model_roots(sc)[0])
+    said = [t for t in ops_bodies._split_lines(bpy.context, pressed) if t.startswith(ops_bodies.NOT_CARRIED)]
+    assert len(said) == 1 and "workpiece" in said[0] and said[0].endswith(f"– in {root.name}"), said
+    assert bpy.ops.fresing.split_bodies("EXEC_DEFAULT", part=pressed.name) == {"FINISHED"}
+    assert said[0] in sc.fresing.last_message

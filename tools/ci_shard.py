@@ -33,6 +33,15 @@ def dump_at(env) -> float:
         return 0.0
 
 
+def _listen() -> None:
+    """Task 1022: a piece whose time is over asks where the test stands before it stops it (tools/test_reach.py). Not into
+    the job's log: a file that was only slow would be read there as one that failed."""
+    if os.environ.get("FR_EACH_AT") and hasattr(faulthandler, "register") and "PYTEST_XDIST_WORKER" not in os.environ:
+        import signal
+        _DUMP["where"] = open(os.environ["FR_EACH_AT"] + ".where", "w")
+        faulthandler.register(signal.SIGUSR1, file=_DUMP["where"], all_threads=True, chain=False)
+
+
 def _open_dump() -> None:
     """The job's real error output, before pytest takes it over: a worker opens the one of the main process."""
     _DUMP["at"] = dump_at(os.environ)
@@ -55,11 +64,25 @@ def _arm() -> None:
 
 
 _open_dump()
+_listen()
 _arm()
 
 
 def pytest_runtest_logstart(nodeid, location):
+    at = os.environ.get("FR_EACH_AT")          # task 0877b: tools/test_reach.py names the test a stopped process was in
+    if at and "PYTEST_XDIST_WORKER" not in os.environ:
+        with open(at, "w", encoding="utf-8") as fh:
+            fh.write(nodeid)
     _arm()                 # again for every test: pytest takes the timer off after a failed one
+
+
+def pytest_runtest_logreport(report):
+    """Task 1022: a failure is written down when it happens. After the Ctrl+C of a piece whose time is over nobody can tell
+    a fault from the stop (Blender turns the stop into an error of the operator it was in), and a killed process says nothing."""
+    at = os.environ.get("FR_EACH_AT")
+    if at and report.failed and "PYTEST_XDIST_WORKER" not in os.environ:
+        with open(at + ".red", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"id": report.nodeid, "text": str(report.longrepr)[-6000:]}) + "\n")
 
 
 def piece_of(nodeids: list[str], k: int, alone: list[str]) -> dict[str, int]:

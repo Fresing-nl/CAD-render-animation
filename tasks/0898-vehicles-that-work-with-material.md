@@ -23,7 +23,7 @@
 
 # 0898a – Material in a bed, bucket or drum, as numbers
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `main`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (25 Dec 2026, on the train) · **Starts from:** `main`
 **Area:** new `core/carried.py`, tests, **`tasks/0898/MATERIAL-API.md` early on `main`** (`[skip ci]`: 0893c, 0894, 0891f, h write their insides by it). Reads `core/soil.py` and `tasks/0861/SOIL-API.md`, changes nothing there (0861b, c are in work); what it needs from it is written in the report
 
 1. **A container is a shape:** the inside of a tipper, skip, bucket, hopper, drum or tank, from the app's own bodies as numbers or found from any closed or open mesh (the user's own). How much goes in, level and heaped.
@@ -36,6 +36,42 @@
 
 **Independent tester (yes, a solver):** upside down, shaken, a container without a floor, a stream that misses, ten trucks, a jump into the middle; the amount every time.
 **Done when:** the tests · a sheet of pictures from the numbers for the owner (a truck filled by five buckets, driven, tipped) · the note.
+
+## Report 0898a (25 Dec 2026)
+
+**Built:** `core/carried.py` (the solver), `core/carried_shape.py` (the inside of any mesh), `core/carried_marks.py` (how a vehicle names
+its bed or bucket: one text), the note `tasks/0898/MATERIAL-API.md`, the picture sheet `tasks/0898/sheet.jpg` (made by `make_sheet.py`),
+166 tests. No Blender, nothing in the app yet: no version. `core/soil.py` is unchanged. What is where: `tasks/layout/0898a.md`.
+
+**Measured on the web machine (4 cores):**
+
+| What | Asked | Is |
+| --- | --- | --- |
+| The amount over bucket, truck, stream and heap (the sheet's five buckets, 5 m3 firm = 5.9 m3 loose) | 0.5 % | below 0.00001 % |
+| A truck being filled by a belt, all 13 kinds, 0.3 – 1 m3/s | at most 5 ms a picture | 1.6 – 4.3 ms (single pictures up to 9) |
+| A truck being filled by three bucket loads | at most 5 ms | 2.4 – 3.1 ms on average; the picture in which a bucket turns over 12 – 24 |
+| The live ground while a bucket digs (`soil.py`'s own) | – | comes on top, 2 – 30 ms |
+| A tank, a bed and a trough drawn in 180 poses each | – | all found, within 4 % |
+
+**Independent tester** (one subagent, two rounds, wrote its tests from the brief): 19 faults in the first round, 7 in the second. All
+mended but the ring-shaped tank (below); its 78 tests are in `tests/test_carried_breaks.py`. The worst: a container on its head kept everything
+for good; what was thrown passed through walls and roofs, later only through moving ones; two lids on one column gave out more than was in
+it; a tumbling round tank leaked; one deep cut put 3.5 times too much in a bucket; a leaning drawing was not found. The tester did not see
+the mending of the second round again; its tests and my own cover it.
+
+**Known limits** (note, section 5): one material per container · on the live ground everything becomes that ground's soil · a ring-shaped tank
+is refused · sand leaves a tank through a hatch in its roof only when it is turned well over · in the sheet the tipped heap shows fine ripples
+where the truck creeps on.
+
+**Wanted from `soil.py`** (0861's lane, nothing changed there): a public call to pour at many points (`carried.Ground` does it itself now by
+subclassing `Sim`) · how much each tool took (today worked out from the difference) · more than one soil per ground.
+
+**For 0898b:** start from the note, section 4 (what to draw). Its time per picture is on top of 0861b's.
+
+**Runs on GitHub:** 3 – one early (a test of my own that was too strict), the first full run red (the mark `fr_holds` was not in
+`tests/data/compat/fields.json`: my miss; a runner also hung before its tests), the second full run green after re-running one job (the real-app
+test `lessons`, "side panel closed: Show me still does the step", which was green in the run before; the app does not load these files yet). **Model · effort:** Opus · High, right: a solver, and the tester's second round still found a fault that mattered.
+
 
 # 0898b – In the app: fill, carry, empty
 

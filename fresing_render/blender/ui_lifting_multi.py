@@ -151,6 +151,12 @@ def draw_shares(layout, scene, lm) -> bool:
         g = r.row()
         g.ui_units_x = 3
         g.label(text=ut.deg(deg, 1))
+    from . import lifting_multi_sea                         # task 0858f: how two sides move against each other
+    text, bad = lifting_multi_sea.line(scene, it, short=True)
+    if text:
+        r = col.row()
+        r.alert = bad
+        r.label(text=text, icon="ERROR" if bad else "MOD_OCEAN")
     if probs:
         col.label(text=probs[0], icon="INFO")
     _done(t0)

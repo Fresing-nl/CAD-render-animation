@@ -31,7 +31,7 @@ def draw(layout, col, context, s, bg: str) -> None:
     if custom:
         col.prop(s, "sea_state", text="Sea")       # a drop-down: "From the wind" was cut off as a button
         _state_line(col, context)
-        draw_start_scene(col, context, ["sea_state", "water_level"])   # Build puts the start scene's sea back (0160)
+        draw_start_scene(col, context, ["sea_state", "water_level", "sea"])   # Build puts the start scene's sea back (0160)
     else:
         UF.prop(col, sea, "hs", text="Height Hs")          # task 0554 (0550 row 11): what an offshore engineer types
         col.prop(sea, "tp", text="Period Tp (s)")
@@ -41,7 +41,7 @@ def draw(layout, col, context, s, bg: str) -> None:
         UF.prop(col, sea, "from_deg", text="Waves from")
         UF.prop(col, sea, "swell_hs", text="Swell")
         col.prop(sea, "swell_from", text="Swell from (°)")
-        draw_start_scene(col, context, ["water_level"])
+        draw_start_scene(col, context, ["water_level", "sea"])
     if bg == "SEA":
         UF.prop(col, s, "water_level", text="Water level")
         _suggestion(col, context, s)

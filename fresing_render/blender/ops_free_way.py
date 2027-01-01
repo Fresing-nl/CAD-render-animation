@@ -7,12 +7,11 @@ import bpy
 from bpy.props import BoolProperty
 
 from ..core import joint_ways as W
-from . import auto_joints, free_way, joints, longjob
+from . import auto_joints, free_way, joint_sets, joints, longjob
 
 
 def _active(context):
-    s = context.scene.fresing if context.scene is not None else None
-    return s.joints[s.joints_index] if s is not None and 0 <= s.joints_index < len(s.joints) else None
+    return joint_sets.picked(context.scene) if context.scene is not None else None
 
 
 def _redraw(context) -> None:

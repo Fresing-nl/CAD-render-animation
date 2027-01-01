@@ -307,7 +307,7 @@ class Job:
             raise Stopped(WENT_BACK)
 
     def _record(self, work: str, t0: float):
-        from . import animation, callouts, queue, video
+        from . import animation, callouts, moving_water, queue, video
         scene = self.scene
         s = scene.fresing
         a = s.animations.get(self.name)
@@ -350,6 +350,7 @@ class Job:
                 a = self._anim()
                 t1 = time.perf_counter()
                 scene.frame_set(f)
+                moving_water.sync(scene)                     # task 0862b: the water at this frame, worked out to the end
                 pixels = self._draw(size, self.look)
                 drawn.append(time.perf_counter() - t1)
                 with open(os.path.join(work, f"frame_{f:04d}.png"), "wb") as fh:
@@ -413,12 +414,13 @@ def _finishing(scene, a, first: int, last: int, frames: int, size, labels: dict 
     piece = (first, last) != (1, frames)
     if piece:
         video.for_piece(fin, first, fps)
-        steps = video.steps_for_piece(steps, first, fps)
     if callouts.any_labels(scene):
         fin.label_px = callouts.C.font_px(size[1], scene.fresing.callout_size)
         if labels is None:
-            track = callouts.track_for_animation(scene, a, frames, fps, size, fin.font)
-            labels = {f - first + 1: v for f, v in track.items() if first <= f <= last} if piece else track
+            labels = callouts.track_for_animation(scene, a, frames, fps, size, fin.font, first=first, last=last)
         fin.label_track = labels
     fin.lift_track = video_lift.track(scene, a, frames, first, last)             # task 0613d
+    from . import make_place
+    if lines := make_place.credit(scene):
+        fin.credit = make_place.note(lines, size[0], size[1])
     return fin, steps

@@ -6,7 +6,9 @@ window's button does (its own undo step): its node picture on the canvas turns t
 brings the EN green back, Ctrl+Shift+Z the blue. Version 2 of the table with another colour is offered ('Use the new
 one'), changes nothing before it is taken, and one Ctrl+Z takes it back. Put on the load draws the two slings in their
 colours; the table window opens from the Size list's last line. Pictures (``0657d_*``) go to $UITEST_OUT/img – the
-guide's two pictures are made from ``0657d_1_size`` and ``0657d_3_table_window``.
+guide's pictures are made from ``0657d_1_size``, ``0657d_3_table_window`` and ``0657e_2_table_chains``. Task 0657e: the
+card '4 legs', the four alike chains drawn as one given the company's 13 mm grade 10 with one pick, one Ctrl+Z; the
+table window's chain page.
 
     BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/st xvfb-run -a -s "-screen 0 2560x1440x24" blender \\
         -p 0 0 2560 1440 --app-template fresing_render --enable-event-simulate --python tools/ui_test_sling_table.py
@@ -16,11 +18,11 @@ guide's two pictures are made from ``0657d_1_size`` and ``0657d_3_table_window``
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "slingtable",
-    "checks": 16,
+    "checks": 21,
     "run": "app",
     "about": ("Real app: a company's own sling colours (task 0657d) – a size picked for a sling, its node picture in "
               "the company's colour, Ctrl+Z / Ctrl+Shift+Z, a newer table offered and taken, Put on drawing the "
-              "slings in their colours, the table window (ui_test_sling_table.py)"),
+              "slings in their colours, four alike chains given a size of the table, the table window (ui_test_sling_table.py)"),
 }
 
 import copy
@@ -179,8 +181,17 @@ def sling_a():
     return next(n for n in GN().graph(the_load()).nodes if n["kind"] == "round_sling")
 
 
+def TS():
+    return mod("blender.tour_sets.lifting_steel")
+
+
+def chains():
+    return [n for n in GN().graph(the_load()).nodes if n["kind"] == "chain"]
+
+
 def write_table(version, colour):
     data = copy.deepcopy(TW().EXAMPLE_TABLE)
+    data["slings"].update(copy.deepcopy(TS().STEEL_TABLE["slings"]))          # task 0657e: its chains and wire ropes too
     data["version"] = version
     for r in data["slings"]["round_sling"]["rows"]:
         if r["wll"] == TW().COMPANY_WLL:
@@ -421,6 +432,45 @@ def s_put_on():
           len(drawn) == 2 and any(TW().COMPANY_COLOUR in m for m in mats)
           and len({m for m in mats if m.startswith("FR Sling round sling")}) == 2, str(sorted(set(mats))[:5]))
     shot("0657d_4_put_on", "area", part("view"))
+    return 0.5
+
+
+@step
+def s_chain_card():
+    """Task 0657e: a new set on the card '4 legs' – its four alike chains are one node with '× 4'."""
+    GW().take_off(bpy.context.scene, the_load())
+    op("gear_card", card="4 legs")
+    S["chain"] = chains()[0]["id"]
+    GN().select_node(S["chain"])
+    with ov():
+        bpy.ops.ed.undo_push(message="Ready")
+    redraw()
+    check("the card's four chains are the table's (10 mm grade 8 is not in it: the 10 mm grade 10)",
+          [(n["diameter"], n["grade"], n.get("colour")) for n in chains()] == [(10, 10, "#1E88E5")] * 4, str(chains()[:1]))
+    return 1.0
+
+
+@step
+def s_chain_pick():
+    row = TS().CHAIN
+    r = op("gear_leg_set", "words", node=S["chain"], diameter=f"{row['diameter']:g}", grade=str(row["grade"]))
+    check("one pick gives all four chains the company's 13 mm grade 10", r == {"FINISHED"} and len(chains()) == 4
+          and all(n.get("wll") == row["wll"] and n.get("wll4") == row["wll4"] and n["diameter"] == 13 for n in chains()), str(r))
+    GN().select_node(S["chain"])
+    redraw()
+    return 2.0
+
+
+@step
+def s_chain_shot():
+    shot("0657e_1_chain_size")
+    view_key("Z", ctrl=True)
+    return 1.0
+
+
+@step
+def s_chain_undo():
+    check("one Ctrl+Z takes all four back", [n["diameter"] for n in chains()] == [10] * 4, str([n["diameter"] for n in chains()]))
     with ov(part("words"), "TOOLS"):
         bpy.ops.fresing.sling_tables("INVOKE_DEFAULT")
     return 1.5
@@ -455,6 +505,50 @@ def s_table_shot():
         H = int(subprocess.run(["identify", "-format", "%h", path], capture_output=True, text=True).stdout or 1440)
         subprocess.run(["convert", path, "-crop", f"{w.width}x{w.height}+{w.x}+{H - w.y - w.height}", "+repage",
                         os.path.join(IMG, "0657d_3_table_window_100.png")], check=False)
+    return 0.5
+
+
+def table_op(name, **kw):
+    w = S["win"]
+    a = max(w.screen.areas, key=lambda x: x.width * x.height)
+    with bpy.context.temp_override(window=w, screen=w.screen, area=a, region=region(a, "TOOLS")):
+        return getattr(bpy.ops.fresing, name)("EXEC_DEFAULT", **kw)
+
+
+@step
+def s_chain_page():
+    """Task 0657e: the table window's chain page: the company's three rows, the 13 mm one picked."""
+    if S.get("win") is None:
+        return 0.1
+    form = mod("blender.form_window").data("fresing.sling_tables")
+    form.kind = "chain"
+    table_op("sling_table_pick", index=2)
+    d = mod("blender.ops_sling_tables").draft()
+    check("the table window's Chains page holds the company's rows", len(d.rows()) == 3
+          and (form.row_diameter, form.row_grade, round(form.row_wll4, 2)) == (13, "10", 14.0) and not d.dirty,
+          str([(r.grade, r.diameter, r.wll) for r in d.rows()]))
+    for a in S["win"].screen.areas:
+        a.tag_redraw()
+    redraw()
+    return 1.5
+
+
+@step
+def s_chain_page_shot():
+    w = S.get("win")
+    if w is None:
+        return 0.1
+    with bpy.context.temp_override(window=w, screen=w.screen):
+        bpy.ops.wm.redraw_timer(type="DRAW_WIN_SWAP", iterations=2)
+    path = os.path.join(IMG, "0657e_2_table_chains_screen.png")
+    subprocess.run(["import", "-window", "root", path], check=False)
+    H = int(subprocess.run(["identify", "-format", "%h", path], capture_output=True, text=True).stdout or 1440)
+    subprocess.run(["convert", path, "-crop", f"{w.width}x{w.height}+{w.x}+{H - w.y - w.height}", "+repage",
+                    os.path.join(IMG, "0657e_2_table_chains_100.png")], check=False)
+    d = mod("blender.ops_sling_tables").draft()
+    mod("blender.form_window").data("fresing.sling_tables").kind = "wire_rope"
+    check("and its Wire ropes page theirs", [r.diameter for r in d.rows()] == [10, 16], str(d.rows()[:1]))
+    mod("blender.form_window").data("fresing.sling_tables").kind = "round_sling"
     return 0.5
 
 

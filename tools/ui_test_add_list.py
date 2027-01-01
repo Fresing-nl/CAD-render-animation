@@ -17,7 +17,7 @@ Screenshots and ui_test_add_list.log go to $UITEST_OUT (default ~/fresing_ui_tes
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "add_list",
-    "checks": 16,
+    "checks": 21,
     "run": "app",
     "about": ("Real app: Add to the animation (task 0856b) – four poses and two cameras on the time line with ten clicks "
               "and no typed number, a refusal beside its row, Add here in the time line's right-click menu, Add in its "
@@ -408,6 +408,179 @@ shot("3_refused")
 
 
 @step
+def s_media():
+    """Task 0856g: a saved scene, a picture, music and a label to click; the time line pulled taller by its top edge."""
+    from mathutils import Vector
+    s, joints, states = sc(), mod("blender.joints"), mod("blender.states")
+    made, a = mod("blender.tour_sets.crane"), anim().active(sc())
+    s.frame_set(1)
+    trolley = mod("blender.tour")._ob(s, "TROLLEY.ASM")
+    joints.set_value(joints.find(s, "Boom"), 0.3)
+    mod("blender.logic").set_hidden_many([trolley], True)
+    states.save_shot(s, "Trolley off")
+    states.show_all(s)
+    joints.set_value(joints.find(s, "Boom"), 0.0)
+    c = a.cards.add()
+    c.path, c.name = made._logo(os.path.join(OUT, "photo.png")), "Yard photo"
+    c.duration, c.enabled = 2.0, False
+    a.music_file = made._music(os.path.join(OUT, "music.wav"))
+    part = next(o for o in trolley.children_recursive if o.type == "MESH")
+    mod("blender.callouts").add(s, part, Vector(part.matrix_world.translation), "Trolley 5 t")
+    ui_mod = mod("blender.ui")
+    for key in ("pose", "camera", "lead", "part", "weather", "xview"):
+        ui_mod.fold_set("fr_add_" + key, False)
+    for key in ("scene", "shown", "label", "film"):
+        ui_mod.fold_set("fr_add_" + key, True)
+    op("fresing.anim_build")
+    with override():
+        bpy.ops.ed.undo_push(message="Ready for scenes")
+    win, area, region = timeline()
+    x, y = area.x + area.width // 2, area.y + area.height
+    STATE["edge"] = (x, y)
+    move(x, y)
+    ev("LEFTMOUSE", "PRESS", x, y)
+    return 0.4
+
+
+@step
+def s_taller():
+    x, y = STATE["edge"]
+    move(x, y + 60)
+    move(x, y + 130)
+    return 0.3
+
+
+@step
+def s_taller_done():
+    x, y = STATE["edge"]
+    ev("LEFTMOUSE", "RELEASE", x, y + 130)
+    return 1.0
+
+
+@step
+def s_at_two():
+    region = timeline()[2]
+    STATE["steps"] = len(anim().active(sc()).blocks)
+    click(x_at(9.0), region.y + region.height - 8)
+    return 0.6
+
+
+find("Trolley off", click)
+
+
+@step
+def s_scene_there():
+    a = anim().active(sc())
+    if ui_wait.more("the scene on the time line", lambda: len(a.blocks) > STATE["steps"]):
+        return "again"
+    got = sorted(b.kind for b in a.blocks if abs(b.start + b.duration - 9.0) < 0.09)
+    check("a saved scene with one click: pose, camera, the trolley hidden", got == ["CAMERA", "HIDE", "POSE"], f"{got} {K().said(sc())}")
+    return 0.3
+
+
+@step
+def s_to_two():
+    region = timeline()[2]
+    click(x_at(2.0), region.y + region.height - 8)
+    return 0.6
+
+
+find("Yard photo", click)
+find("Title card", click)
+find("Music", click)
+find("Trolley 5 t", click)
+
+
+@step
+def s_extras():
+    lay, _v, _b = bars_mod().layout(timeline()[2], sc(), anim().active(sc()))
+    STATE["extras"] = lay
+    names = sorted(b.bar.label for b in lay.extras)
+    if ui_wait.more("the four bars", lambda: len(names) == 4):
+        return "again"
+    check("picture, title card, music and label stand under the keys", names ==
+          ["Music", "Title card", "Trolley 5 t", "Yard photo"] and not lay.unseen, f"{names} unseen {lay.unseen}")
+    return 0.3
+
+
+shot("7_things")
+
+
+def card_at():
+    region = timeline()[2]
+    lay, _v, _b = bars_mod().layout(region, sc(), anim().active(sc()))
+    p = next(p for p in lay.extras if p.bar.label == "Yard photo")
+    return region.x + (p.x0 + p.x1) / 2, region.y + (p.y0 + p.y1) / 2
+
+
+@step
+def s_card_over():
+    x, y = STATE["card"] = card_at()
+    move(x + 3, y)
+    move(x, y)
+    return 0.3
+
+
+@step
+def s_card_press():
+    x, y = STATE["card"]
+    ev("LEFTMOUSE", "PRESS", x, y)
+    move(x + (x_at(3.0) - x_at(2.0)) / 2, y)
+    return 0.3
+
+
+@step
+def s_card_to():
+    x, y = STATE["card"]
+    move(x + x_at(3.5) - x_at(2.0), y)
+    return 0.3
+
+
+shot("8_drag")
+
+
+@step
+def s_card_drop():
+    x, y = STATE["card"]
+    c = anim().active(sc()).cards[0]
+    STATE["was"] = c.start
+    ev("LEFTMOUSE", "RELEASE", x + x_at(3.5) - x_at(2.0), y)
+    return 0.5
+
+
+@step
+def s_card_there():
+    c = anim().active(sc()).cards[0]
+    check("a picture card dragged in time, written at the release", abs(STATE["was"] - 2.0) < 0.05
+          and abs(c.start - 3.5) < 0.12, f"{STATE['was']:.2f} -> {c.start:.2f}")
+    x, y = STATE["card"] = card_at()
+    move(x + 3, y)
+    move(x, y)
+    return 0.3
+
+
+@step
+def s_card_x():
+    ev("X", "PRESS", *STATE["card"])
+    ev("X", "RELEASE", *STATE["card"])
+    return 0.6
+
+
+@step
+def s_card_off():
+    a = anim().active(sc())
+    check("X over it switches it off, the picture stays in the list", len(a.cards) == 1 and not a.cards[0].enabled, said())
+    undo()
+    return 0.6
+
+
+@step
+def s_card_back():
+    check("... and Ctrl+Z brings it back", anim().active(sc()).cards[0].enabled)
+    return 0.3
+
+
+@step
 def s_zoom():
     win, area, region = timeline()
     with bpy.context.temp_override(window=win, area=area, region=region):
@@ -468,7 +641,7 @@ shot("5_search")
 def s_long_seen():
     g = K().groups(sc())[0]
     got, left_over = K().found(g.rows, "pose 1")
-    check("past ten rows a search field shortens the list", len(g.rows) == 17 and [r.name for r in got] ==
+    check("past ten rows a search field shortens the list", len(g.rows) == 18 and [r.name for r in got] ==
           ["Pose 1", "Pose 10", "Pose 11", "Pose 12"] and not left_over, f"{len(g.rows)} rows")
     bpy.context.window_manager.fresing_add_find.pose = ""
     bpy.context.preferences.view.ui_scale = 2.0

@@ -5,7 +5,7 @@
 
 Words or a logo across the picture, for a draft you send before the final render.
 
-1. **Watermark**: the words **DRAFT**, **CONFIDENTIAL** or **Own text**, or a logo: **Fresing logo** or
+1. Open **6 Animation > Watermark**. Under **Watermark**, choose **DRAFT**, **CONFIDENTIAL** or **Own text**, or a logo: **Fresing logo** or
    **Brand kit logo** (the logo of the kit above). **Size** is how tall the letters are (for a logo: how big it
    is), **See-through** how strong it is (1 = solid).
    A logo has two more choices. **Place**: **Centre** (one logo in the middle), **Tiled** (a pattern of logos

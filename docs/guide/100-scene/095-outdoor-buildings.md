@@ -1,10 +1,14 @@
 <a id="outdoor-buildings"></a>
 ### Surroundings maker, Outdoor: buildings on the ground
 
-Step **8 Buildings** of the **Outdoor** tab puts sheds, stores, halls and offices on the ground round the machine.
+In **Fresing > Surroundings maker… > Outdoor**, **8 Buildings** puts sheds, stores, halls and offices on the
+ground round the machine.
 Each stands on its own flat piece of ground with a strip of gravel along its walls, and has a sloped concrete **apron**
 before every outside door. They are all part of one workshop: walls, roof, doors and windows are changed on the
 **Workshop** tab.
+
+For a building or tank taken from a map, check the height note. If the wall or roof limits require a different height,
+the note gives both the map height and the height drawn. The adjusted height counts as an estimate.
 
 <img src="img/maker_site.png" alt="The Surroundings maker's Outdoor tab with a hall, an office and a store on hilly ground, a dark yard in front of the hall; the picked store has a blue ring with a knob and two arrows round it">
 
@@ -43,15 +47,97 @@ bottom then says "The animation was taken off: Build & play again".
 - **Add building ▾** – **Shed**, **Store**, **Hall** or **Office**: its form follows the mouse, a click puts it down
   with its floor fitted to the ground.
 - The **list** shows every building with its floor's height, then the yards; click one to pick it.
-- With **More**, the picked building's **Floor level**, **Fit to the ground** (the height that needs about as much earth
+- Pick a building and choose **More** to see its **Floor level**, **Fit to the ground** (the height that needs about as much earth
   dug away as filled in; the line under it says how much), **X**, **Y** and **Turn**, **Edit in the Workshop tab** and
   **Remove**.
 - The row at the bottom says what is wrong or odd: a building on a road, in a pond, on another building, or partly off
   the ground. Nothing is refused – you may want it so.
+- **Beside a road** the road keeps its shape: the bank between the two takes the room there is, and no ground comes
+  through the road. It needs about 1.5 m between the wall, the paved strip before a door or the yard and the road. With
+  less, or when they lie on each other, this row and the road's own (step **6 Roads**) say which building and which road,
+  and what to do, for example "The Store lies 0.7 m from Lane 1 and its ground 0.38 m below it … Move it 0.8 m further
+  away, or bring it to the road's height". A road may end in a yard: its last metre goes under the slab.
 
 **Yards** (More): press **Draw yard** and click its corners in the view; the first corner again or **Enter** closes it,
 Backspace takes the last one back. It lies on the ground with a light slope and meets the apron or wall it runs up to.
 Pick **Concrete**, **Asphalt** or **Gravel** under the list; **Fit to the ground** fits it again.
+**Remove** takes away the picked yard and brings back the ground underneath. The other yards and any ground you painted stay. Press **Ctrl+Z** to put the yard back.
 
 A picture needs no extra step: buildings and yards are in it like everything else.
 
+<a id="car-parks"></a>
+#### Car parks, lorry yards and multi-storeys
+
+Step **9 Car parks** of the **Outdoor** tab makes car parks, lorry yards and multi-storey car parks, with vehicles standing in
+them. It works on a terrain and without one.
+
+<img src="img/car_parks.jpg" alt="A car park half full: cars between white lines, an island with a tree, lamp posts">
+
+1. Press **Add car park ▾** and pick **Car park**, **Lorry yard** or **Multi-storey**: it stands beside your model, half full.
+2. Or press **Draw…** and click its corners in the view. The first corner again, or **Enter**, closes it; **Backspace** takes the
+   last corner back, **Esc** stops. Its lanes run along its longest side.
+3. Under the list you change the picked one:
+   - **Cars**, **Vans**, **Lorries** or **Buses**: the bays and the lanes get the size they need.
+   - **90°**, **60°**, **45°** or **Along** (as at a kerb). Slanted bays have lanes one way.
+   - **Filled**: how many bays have a vehicle in them. More adds vehicles; those that stand there stay. The round arrows
+     beside it give other vehicles in other bays.
+   - **Length**, **Width**, **X**, **Y** and **Turn**. A drawn outline becomes a rectangle again when you type a length or width.
+   - A multi-storey: **Floors** (2 to 6, the roof counts), **Straight** or **Round** ramps, and how many **Lanes** lie side by side.
+4. With **More**: how many **Wheelchair** and **Charging** bays, **Trees**, **Lamps**, **Barriers**, **Arrows**, asphalt or
+   concrete, and **Move the way in** – click on the edge where one comes in.
+
+<img src="img/car_parks_inside.jpg" alt="Inside a multi-storey car park: cars on both sides of the lane, columns, lamps under the ceiling, arrows on the floor">
+
+On a terrain the ground under a car park is made level; **Remove** gives it back as you made it. The row at the bottom says when
+something does not fit: the car park then stays as it was.
+
+A car bay is 2.5 × 5 m with a lane of 6 m, a wheelchair bay 3.5 m wide. These are common Dutch and German sizes, for a picture:
+have a real car park worked out by someone who knows the rules of the place.
+
+The vehicles are simple ones of no make, detailed near the camera and light far away. They do not go along to the web 3D page.
+
+<a id="slots-here"></a>
+#### Slots here…: bays on your own model
+
+<img src="img/slots_here.png" alt="Step 9 Car parks beside the view: a pontoon with bays and cars on its deck, round the hatch and the house">
+
+1. Press **Slots here…**.
+2. Click a flat surface of your model: a deck, a floor, a yard. Its outline is drawn in blue.
+3. Click where one comes onto it, near its edge.
+
+Lanes and bays are laid from there, round everything that stands on the surface. They belong to that part: move the
+machine and they go along, also with its joints. It takes the flat piece of **one** part; a deck of several plates is several surfaces.
+After a model update they lie on the new part; when it is gone they stay where they were, and the row at the bottom says so.
+
+<a id="bumps-ruts"></a>
+#### Bumps, potholes and ruts
+
+<img class="wide" src="img/view_bumps_yard.jpg" alt="The test car on a gravel yard with potholes: its front wheel goes down into one">
+
+Potholes and wheel ruts lie in the ground with their real depth, in millimetres. A vehicle [on its wheels](#vehicles-on-wheels) that drives over
+them goes down into each one, and what you see is what it feels.
+
+1. Open **Fresing > Surroundings maker…**, tab **Outdoor**, with a [ground](#outdoor-terrain). Go to step **11 Bumps and ruts**.
+2. Press **Potholes** or **Ruts** and set how deep they are. Then drag over the ground in the window's view.
+3. **Esc** ends the brush. Every stroke is one Ctrl+Z.
+
+- **Potholes**: **Deep** and **Pothole** (its width) are those of the largest one in a stroke; the others are smaller. **How many** says how
+  close together they come, **Brush** how far from the mouse. **[** and **]** change the brush in the view.
+- **Ruts**: **Deep**, **Track wide**, and **Two tracks** with their distance **Apart**; without the tick it is one track. In soft ground the
+  mud stands up beside them.
+- **Fill up**, or **Ctrl** with the other two: the ground is level again where you drag.
+
+They go in the ground, in a drawn road and in a gravel yard. On a paved yard or a building's floor the page says that it cannot.
+
+<img class="wide" src="img/view_bumps_track.jpg" alt="The test truck on a muddy track with two deep ruts, halfway through a shallow pond">
+
+<a id="speed-bumps"></a>
+**Speed bumps and kerbs**
+
+Right click on a road and pick **Speed bump here**: a black and yellow bump of 60 mm lies on every lane, square to the road. **Speed bump**
+and **Kerb stones** (120 mm high) are also with the other [props for scale](#props). They are ordinary props: drag them, copy them, press X.
+Wheels climb over anything that lies there, so a plank or a cable ramp from your own model works the same way.
+
+<img class="wide" src="img/view_bumps_road.jpg" alt="The test car on a street, its front wheels on a black and yellow speed bump">
+
+Press **Build & play** again after a change: the wheels are worked out at Build.

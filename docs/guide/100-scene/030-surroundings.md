@@ -3,13 +3,15 @@
 
 The 3D view sees as far as the scene reaches (the sea, the wind park), so nothing far away is cut off.
 
-**Background** says where the machine stands. The list has five groups:
+In **5 Scene & Render**, find **Background & surroundings**. Click a picture in the row to use it or **More…**
+to browse the library. To find the **360° photo** option in **Background & surroundings**, open the **Background**
+list and look under **Photo**. The list has five groups:
 
 - **Studio**: **Solid colour**, **None (transparent)** (a PNG for slides) or **Sky** (daylight with
   sun).
 - **Photo**: **360° photo** – a photo all around the machine that is both background and light.
   With **Stand on its ground** ticked, the photo's floor lies flat under the machine and catches its
-  shadow, so the machine stands in the photo. **Photo taken at** is the height the photo was taken
+  shadow, so the machine stands in the photo. With that box ticked, **Photo taken at** is the height the photo was taken
   from (most: 1.5–2 m): change it until the machine has the right size against the photo's floor.
   The small icon next to **Photo** picks a photo from your Backgrounds folders ([Locations](#locations)); **How to get free 360°
   photos** opens a list of good free photos (harbours, workshops, halls) and how to add them. When the Fresing
@@ -165,6 +167,21 @@ Pick it under **Background** and a complete workshop stands round the machine: a
 a bigger machine, its floor at the machine's lowest point. In it an overhead crane (5, 10, 20 or 32 t, by the
 machine's size; its hook comes at least 2 m over the machine), welding bays behind red curtains, a rack with steel,
 plates, gas bottles and workbenches. The big door at the end stands open to a yard. The machine is not moved.
+
+<img src="img/scene_bg_workshop.jpg" alt="The test mill in the workshop under the yellow crane, the sky seen through the open end door">
+
+<img class="panel" src="img/panel_5_bg_workshop.png" alt="The workshop's settings: Detail, Floor, the hall's size and the button to change it">
+
+Under the choice:
+
+- **Detail**: **Detailed** puts more on the welding bays, racks and benches; the building itself stays the same.
+- **Floor**: **Used** (a workshop that is worked in) or **Clean** (as new).
+- A line says what stands now, for example "A 30 by 15 m hall, 10 t crane.", or that your own workshop or your
+  changes stay.
+- **Change in the Surroundings maker…** opens the maker on its Workshop tab.
+
+The hall is lit by its own lamps and by the sky, which also shows through the open door: **Weather** (Sun or
+Overcast), **Sun height** and **Turn sun** are under **Light**, as on the sea.
 
 - **Move the crane:** top bar, **Lead motions ▾** → **Lift and move**: the hook goes from inside the open door to over the
   machine. It starts at 0 %. Its three joints are in **4 Motion → Joints**.

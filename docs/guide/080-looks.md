@@ -45,7 +45,7 @@ keeps it, and the rest of the part gets the part's material (see [Paint faces](#
 
 1. Click the group in the list (the number is how many parts it has; a brush with a number: a group
    used only by painted faces).
-2. **More materials…** (in the group's box, above Material) opens the **Materials** window: a picture of every
+2. **More materials…** (in the group's box, above Material) opens the **Assets** window on the **Materials** tab: a picture of every
    material – aluminium profile, anodised, stainless, ground or turned steel, chrome, hydraulic chrome rod, cast
    iron, galvanised, rubber, POM, RAL paints, knurls, carbon fibre … – and your own (see
    [The material picker](#material-picker)). Click a name twice to give the group that material. The materials you
@@ -90,8 +90,8 @@ keeps it, and the rest of the part gets the part's material (see [Paint faces](#
   towards -y); a blade drawn the other way round wears on its back edge.
   **Concrete**: cast concrete for foundations and pedestals, matte light grey.
 
-Projects made with an older version get the new looks when you open them; every group keeps its
-material and colour.
+An older project keeps its looks when you open it. To bring in the new looks, open the **Fresing** menu and
+click **Use the new Fresing looks…**. The window shows the look now and with the new looks before you make the change.
 
 **More in this section**
 
@@ -103,7 +103,8 @@ material and colour.
   2 Structure): every part in that subassembly goes into this group, also in later revisions.
 - **+** adds a group; **−** removes the selected group (its parts are sorted again by the rules).
 - Click a part in the view (with **Part** chosen in 2 Structure): a box shows its group, CAD colour
-  and CAD material, with **Move selected to group…**.
+  and CAD material, with **Move selected to group…**. When the selection includes a subassembly,
+  all its parts go into the group, including hidden ones. The message counts each placed part once.
 - **Sort parts into groups** sorts everything again with the rules. Parts you put in a group yourself
   stay there.
 
@@ -117,7 +118,8 @@ work; a customer's words can be pasted in. No AI reads them and nothing leaves t
 - **Looks**: a RAL code or the RAL name of a colour ("traffic yellow"), a colour word (yellow, anthracite, gelb …), a
   material (galvanised, stainless, chrome, aluminium, anodised, rubber, powder coated, gloss, matt …).
 - **Steel** and **bare steel** (blank staal, blanker Stahl) mean unpainted steel: "rails and spindle bare steel".
-  "Steel" beside a colour or another material is only what the part is made of: "steel frame red" paints it red.
+  "Steel" beside a colour or another material is only what the part is made of: "steel frame red" paints it red. In
+  front of a part it says which part: "paint the steel frame" asks for the look.
 - **Parts**: a part word (frame, boom, cylinder, rods, guard, cover, grating, rail, handrail, cabinet, hose, pipe,
   motor, wheel, bolts …), any word that is in a part's or sub-assembly's name, "blue parts" (the parts the CAD file painted blue) or
   "everything".
@@ -126,10 +128,12 @@ work; a customer's words can be pasted in. No AI reads them and nothing leaves t
 - **The last word of a part's name says what it is**: MOTOR GUARD is a guard, so "motors blue" leaves it alone.
   "Rails" are all rails (linear rails, door rail, hand rails); "handrail" only the hand rails.
 - **A part called just what you wrote** is taken alone: "spindle" paints SPINDLE, not SPINDLE HOUSING or SPINDLE
-  MOTOR, and "sliding door" or "doors" not the DOOR RAIL. The list names what was not taken along.
+  MOTOR, "skid" only the SKID and not the other frames, and "sliding door" or "doors" not the DOOR RAIL. The list names
+  what was not taken along, and what a word took only for its kind (a boom is a welded frame too).
 - **Cabinet** (kast, Schrank) takes the ENCLOSURE when no part is called a cabinet; the list says so.
 - **Leave parts out**: "everything grey except the boom", "alles grijs behalve de giek", "alles grau bis auf den
-  Ausleger", "don't paint the covers red", "leave the hoses". **Left out** in the list names what stays as it is.
+  Ausleger", "don't paint the boom, pedestal and hook red" (none of the three), "leave the hoses". **Left out** in the list names
+  what stays as it is. "But also" (maar ook, aber auch) adds a part; "but not" leaves it out.
 - Put a **comma** between two looks. The list under the line shows what each piece would paint and how many parts;
   **Apply these looks** does it (Ctrl+Z takes it back).
 - **Not understood** lists what was not used: an unknown word, a part that does not exist, two looks in one
@@ -160,10 +164,10 @@ beside the picture strips in 5 Scene & Render (on the tab of that strip).
 
 The tabs Environments, 360° photos and Props work alike:
 
-- **Sources** on the left: **Fresing** always first (the app's own environments, props and the pack's photos), then
+- **Source** on the left: **Fresing** always first (the app's own environments, props and the pack's photos), then
   each [library by address](#libraries-by-address), **Company**, each **Department** and **Mine** – only those that
-  have something of this kind. **Show All / On this PC** leaves out what would have to be downloaded first.
-  **+ Add my own…** puts a file of your own in ([+ Add my own](#add-my-own)); **Look in the folders again** reads your
+  have something of this kind. Under **Show**, choose **On this PC** to leave out what would have to be downloaded first.
+  **Add my own…** puts a file of your own in ([+ Add my own](#add-my-own)); **Look in the folders again** reads your
   folders again after you copied files into them.
 - **Find**: words in the name, the description, the tags, the source or the licence. It searches only what is on this
   PC – the libraries' listings included – and never asks the internet.
@@ -173,8 +177,8 @@ The tabs Environments, 360° photos and Props work alike:
   opens quickly and the online sources are asked for little.
 - **The pictures**: one per item, with its **source** under it and a **licence badge**: **FAL** (the Fresing assets
   licence), **CC0**, **RF** (royalty-free), **CC BY**, **GPL** (the app's own built-in looks), **own** (your
-  own), **?** (not known). A **download mark** (an arrow into a tray) means the item is not on this PC yet: Use
-  downloads it first (a line in the window shows how far). Without internet such items say so
+  own), **?** (not known). A **download mark** (an arrow into a tray) means the item is still online. **Download and use**
+  fetches it first (a line in the window shows how far). Without internet such items say so
   and only what is on this PC can be used – nothing waits and no window pops up. A download that comes in after you
   opened another project is not put into that one: it stays on this PC, and the window says so – press **Use** to put
   it into the project open now.
@@ -184,8 +188,8 @@ The tabs Environments, 360° photos and Props work alike:
   Blender's small icon shows meanwhile) and keeps it on this PC – never in the project. When the
   [Fresing assets pack](#assets-pack) has its own picture of an item, that picture is shown instead.
 - **Click a picture**: it shows large on the right with its **Source**, **Licence**, **Real size** (for props),
-  **May travel** (yes / no / ask – may a project that uses it be given to a client) and **On this PC**. **Use** (or a
-  second click on the picture) puts it in:
+  **May travel** (yes / no / ask – may a project that uses it be given to a client) and **On this PC**. Click **Use** for a local item or **Download and use** for an online one.
+  A quick second click on the picture does the same:
   - an **environment** stands under the machine, its floor where the machine stands; a second environment replaces
     the first;
   - a **360° photo** becomes the background and the light, packed inside the project once (so it opens on any PC);
@@ -195,9 +199,8 @@ The tabs Environments, 360° photos and Props work alike:
 - **Keep…** copies a downloaded library item into your own folder, so it stays usable offline and when the library
   drops it ([Keep…](#add-my-own)).
 
-Everything Use puts in carries its facts (source, licence, may travel) in the project, so the check before a project
-leaves the PC knows where it came from. The window never walks the whole model: on a big model it opens as fast as on
-a small one, and Use touches only what it adds.
+Each asset carries its source, licence and **May travel** details in the project. The check before a project
+leaves the PC uses those details.
 
 **Picture strips.** Under **Background & surroundings** (5 Scene & Render) a strip of small pictures shows Factory,
 Sea and Quay and the environments and photos you used last; **Props for scale** has one with the props. A click puts it
@@ -227,8 +230,8 @@ the pages, a photo's size (1k · 2k · 4k) and ambientCG's credit line work too 
   colour (the group's)" = paints that take your colour, or white, grey, black, red … metal-coloured) and **Look**
   (gloss, satin, matte, brushed, machined / turned, polished, textured, knurled / patterned, see-through, glowing,
   weathered). **Show all** clears them. **Size** makes the pictures larger or smaller.
-- **Click a name**: the material shows large on the right with where it comes from, its tags and one line on what
-  it is. **Click it again** (or **Use for <group>**) and the group gets it – every part and painted face of the
+- **Click a name** to preview a material before using it. The picture, source, tags and description show on the right.
+  **Click it again within a second**, or click **Use for** followed by the group name, and the group gets it – every part and painted face of the
   group changes at once. A paint keeps the group's colour; change it right there (**Colour**), and **Wear**.
 - **The star** next to a name (or **Add to this project**) puts the material on **This project's materials**: the
   row of small pictures in 3 Looks above Material. A click there gives the picked group that material; the **×**
@@ -270,7 +273,7 @@ settings, and keeps its downloads in `blenderkit_data` and next to your projects
 **Adjust a look: a few plain sliders**
 
 Every ready-made look can be changed without knowing anything about nodes. In the Assets window (tab Materials), pick the material
-the group uses (or click a name twice to use it): under **Use for <group>** a box **Adjust** shows the sliders that
+the group uses (or click a name twice to use it): under the **Use for** button a box **Adjust** shows the sliders that
 mean something for that look, and the group's parts change while you move them.
 
 - **Colour** (paints and coloured plastics: a RAL code, a hex colour or the magnifier's list), **Shine** (left duller,
@@ -587,7 +590,8 @@ and cannot be changed; make a copy to change it.
 
 <img class="panel" src="img/panel_3_faces.png" alt="Paint faces, with one face of the boom painted">
 
-Gives single faces of a part another look: a painted end face, a coloured edge strip, a label area.
+To paint just one face of a part, open **Paint faces** under **3 Looks**. Use it for an end face, a coloured
+edge strip or a label area.
 
 1. **Paint with**: the group whose look the faces get. Empty: the group selected in the list above.
    For a new colour, first add a group with **+** and give it its material.
@@ -600,7 +604,8 @@ Gives single faces of a part another look: a painted end face, a coloured edge s
    and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> brings it back. Undo back to before your first click
    ends painting.
 4. Click a part to see its painted faces under the button. **Other group…** gives a set of faces the
-   look of another group; **Whole part** makes them look like the rest of the part again.
+   look of another group. **Whole part** makes them look like the rest of the part again. **Only this copy**
+   applies to both buttons.
 
 Faces painted in CAD are listed the same way. A sorting rule on their colour can give them another
 material, for example "CAD colour is #C0C0C0 → Anodised"; only colour and CAD-material rules act on
@@ -832,7 +837,7 @@ once (300 welds: about 7 seconds on a 4-core machine).
 
 See inside or behind a part in a still picture: an X-ray part is see-through with glowing edges.
 
-1. Pick the **Colour** (light blue by default) and the **Strength**.
+1. Pick the **Colour** (light blue by default) and the **Strength** (0.7 by default).
 2. Select a subassembly or a part and click **X-ray the selected**; or pick a material group in the list
    above and click **X-ray this group** (the parts in it now).
 3. **Selected back to own look** takes the look off the selected parts, **All parts back to own look** off every part. Changing the
@@ -853,12 +858,13 @@ switch the slice off and they are whole again.
 
 <img class="wide" src="img/cutaway.jpg" alt="The test crane with its pedestal and boom sliced open: red hatched cut faces, the pin inside">
 
-1. Choose **Plane** (cuts the parts in two) or **Box** (takes away a corner or a quarter).
+1. Open **Slice** under **3 Looks**. Choose **Plane** (the default, cuts the parts in two) or **Box**
+   (takes away a corner or a quarter).
 2. Select a subassembly (or a part) and click **Add slice: the selected**; or pick a material group in the list
    above and click **This group**; or **Whole model**. The slice goes through the middle of what it cuts and takes
    away the side that faces you in the view (or the camera), so you see the inside at once.
 3. Under the list of slices: **Flip** (the other side goes; for a box: everything outside it), the **Cap colour**,
-   **Hatch lines** with their spacing, and for a box its size. **Cuts … parts** lists what it cuts: **Add
+   **Hatch lines** with **Line spacing**, and **Box size** for a box. **Cuts … parts** lists what it cuts: **Add
    selected** / **Add group** adds more, the × takes one out (a gearbox housing sliced, the gears inside whole).
 4. Move it: **Select the arrow**, then in the view press **G** to move it or **R** to turn it. The arrow points to
    the side a plane takes away. Or set it in **Place by numbers** (in the model's coordinates). **To the middle**
@@ -943,7 +949,7 @@ shape as part type "Seals & O-rings".
   colours; **Use** switches to the new scheme, and Every paint scheme renders a picture or video in it (it is ticked
   there already). The colours on screen are the commonly published screen values of the RAL colours; compare with a
   real RAL fan for an exact match.
-- A **template** keeps the rule set, paint schemes, background and image settings, and the logos and
+- A **template** keeps the rule set, paint schemes, background (with the sea and its ocean floor) and image settings, and the logos and
   stickers on parts ([Logos & stickers](#decals)), for the next project. **Save** writes a template file, **Load** reads one, **Library** picks one from your
   Templates folders.
 - The folders the app reads from – 360° photos, templates, rule sets, logos, stickers and more – are set in

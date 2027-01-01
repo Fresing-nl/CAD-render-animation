@@ -293,7 +293,7 @@ def test_a_newer_autosave_after_a_sudden_stop_is_offered_with_a_plain_line(place
     monkeypatch.setattr(welcome, "_window_override", lambda: {})
     assert backups.ask()
     assert shown and shown[0].get("autosave") == auto
-    at = datetime.fromtimestamp(os.path.getmtime(auto)).strftime("%H:%M")
+    at = core.hm(os.path.getmtime(auto))                 # (with its day in the first minutes after midnight)
     assert core.closed_text(got[1], os.path.getmtime(auto)) == \
         f"Fresing Render closed by itself at {at} – your work from {at} is here."
 

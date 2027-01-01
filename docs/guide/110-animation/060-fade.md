@@ -8,13 +8,13 @@ back.
 
 1. Select the housing (a subassembly or a part) in the view or in 2 Structure.
 2. Add a step **Fade out subassembly** (**+** next to the steps). It takes the selected subassembly and lasts
-   1 s; set **Start**, **Duration** and **Motion** as for any step.
+   1 second. Set the times beside **Starts** and **Lasts**, then choose the **Motion**.
 3. **Stop at**: how much stays visible at the end. 0 % = gone: the parts are hidden from the end of the step
    on, so they cost no render time and cast no shadow any more. 20 % = a faint ghost stays.
 4. Or tick **Fade to X-ray**: the parts turn see-through with glowing edges in the **X-ray colour** (light blue
    by default) instead of vanishing; **Strength** sets how strongly.
-5. To bring it back: a step **Fade in subassembly** later on. With **Start at** 0 % a part that was showing is
-   hidden until the step starts.
+5. To bring it back later, add **Fade in subassembly**. Use **Start at** 0% for a hidden part, or tick
+   **Fade in from X-ray** to bring it back from X-ray.
 6. **Build & play**. The fade shows in the rendered view (Z > Rendered), in pictures and in videos, in both
    Cycles and EEVEE. The grey solid view does not show see-through parts.
 

@@ -20,8 +20,7 @@ table). The part and the stock come in as triangles (``(n, 3, 3)`` arrays).
   walls), so the walls carry even stock for the finish. Zigzag, not contour-parallel offset rings: it is simple,
   never leaves islands of uncut stock between rings, and works the same round pockets, bosses and holes; the
   contour pass round the walls gives the clean edge the rings would. Links between lines stay down when the way
-  across is in the area; otherwise the tool lifts just above the material on the way (a map of the material left
-  is kept), moves over, and goes into material on a **ramp** (never straight down).
+  across is in the area; otherwise the tool lifts above the raw block, moves over, and goes into material on a **ramp** (never straight down).
 * **Finishing** (``finish``): parallel lines (a raster) at the pass direction, the stepover worked out from the
   scallop height for a ball or bull tool. Along each line the drop-cutter is read every fraction of a millimetre;
   where it jumps (a wall) the samples are halved down to a few micrometres and the tool goes up or down at the
@@ -44,6 +43,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import gcode
 from . import tools as tools_core
 from . import units_text as ut
 
@@ -524,8 +524,11 @@ def cutting(spec: tools_core.Spec, material: str, finish: bool = False, rpm: flo
     z = s.inserts if s.kind == "FACE" else (s.flutes or 2)
     fz = min(max(k * D, 0.01), 0.2) * (0.6 if finish else 1.0)
     f = feed if feed > 0 else n * z * fz
-    n, f = round(n / 10) * 10, max(10.0, round(f / 10) * 10)
-    return Cutting(rpm=n, feed=f, plunge=max(10.0, round(f * 0.5 / 10) * 10))
+    if rpm <= 0:
+        n = max(1, round(n / 10) * 10)
+    if feed <= 0:
+        f = max(10.0, round(f / 10) * 10)
+    return Cutting(rpm=n, feed=f, plunge=f * 0.5)
 
 
 @dataclass
@@ -843,20 +846,8 @@ def rough(fld: Field, dc: np.ndarray, capd: np.ndarray, part_dc: DropCutter, sha
     def go_safe():
         nonlocal cur
         if cur is not None and cur[2] < safe - 1e-6:
-            moves.append(Move(True, (cur[0], cur[1], safe)))
+            moves.append(Move(False, (cur[0], cur[1], safe), cut.feed))
             cur = (cur[0], cur[1], safe)
-
-    def link_height(a, b, Mdil, z):
-        """Above the material (and the part) on the straight way from a to b."""
-        L = math.hypot(b[0] - a[0], b[1] - a[1])
-        k = max(2, int(L / min(rx, ry)) + 2)
-        t = np.linspace(0.0, 1.0, k)
-        px = a[0] + (b[0] - a[0]) * t
-        py = a[1] + (b[1] - a[1]) * t
-        ii = np.clip(np.round((px - xs[0]) / rx).astype(int), 0, nx - 1)
-        jj = np.clip(np.round((py - ys[0]) / ry).astype(int), 0, ny - 1)
-        h = max(float(Mdil[jj, ii].max()), float(dc[jj, ii].max()), z)
-        return h + CLEAR
 
     def stays_in(a, b, allowed):
         L = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -882,29 +873,20 @@ def rough(fld: Field, dc: np.ndarray, capd: np.ndarray, part_dc: DropCutter, sha
             moves.append(Move(False, (start[0], start[1], z), cut.feed))
             cur = (start[0], start[1], z)
             return
-        if cur is None:
-            moves.append(Move(True, (start[0], start[1], safe)))
-            cur = (start[0], start[1], safe)
-        else:
-            h = link_height(cur, start, Mdil, z) if cur[2] < safe - 1e-6 else safe
-            h = min(max(h, cur[2]), safe)
-            if cur[2] < h - 1e-6:
-                moves.append(Move(True, (cur[0], cur[1], h)))
-            moves.append(Move(True, (start[0], start[1], h)))
-            cur = (start[0], start[1], h)
+        go_safe()
+        moves.append(Move(True, (*start, safe)))
         jj = int(np.clip(round((start[1] - ys[0]) / ry), 0, ny - 1))
         ii = int(np.clip(round((start[0] - xs[0]) / rx), 0, nx - 1))
         mat = float(Mdil[jj, ii])
-        if mat <= z + 0.01:                     # air under the tool: straight down
-            approach = z + CLEAR
-            if cur[2] > approach:
-                moves.append(Move(True, (start[0], start[1], approach)))
+        # Mdil estimates the start of the ramp. It cannot certify a rapid:
+        # only some of the grid cells in the planned region have actually been cut.
+        approach = safe - SAFE + CLEAR
+        moves.append(Move(True, (*start, approach)))
+        if mat <= z + 0.01:
             moves.append(Move(False, (start[0], start[1], z), cut.plunge))
             cur = (start[0], start[1], z)
             return
         zr = mat + 0.2
-        if cur[2] > zr + CLEAR:
-            moves.append(Move(True, (start[0], start[1], zr + CLEAR)))
         moves.append(Move(False, (start[0], start[1], zr), cut.plunge))
         r = _ramp([start] + [(float(q[0]), float(q[1])) for q in path[1:]], zr, z, cut.plunge)
         if not r:                               # nowhere to ramp: down slowly
@@ -1201,7 +1183,7 @@ def finish(part: Mesh, stock_tris, shape: Shape, st: Settings, cut: Cutting, flo
         first = pts[0]
         if cur is None:
             moves.append(Move(True, (first[0], first[1], safe)))
-            moves.append(Move(True, (first[0], first[1], first[2] + CLEAR)))
+            moves.append(Move(True, (first[0], first[1], safe - SAFE + CLEAR)))
             moves.append(Move(False, first, cut.plunge))
         else:
             k = max(3, int(math.hypot(first[0] - cur[0], first[1] - cur[1]) / s) + 2)
@@ -1216,15 +1198,14 @@ def finish(part: Mesh, stock_tris, shape: Shape, st: Settings, cut: Cutting, flo
                 if first[2] < top_ - 1e-6:
                     moves.append(Move(False, first, cut.feed))
             else:
-                hz = min(safe, max(h, cur[2], first[2]) + CLEAR)
-                moves.append(Move(True, (cur[0], cur[1], hz)))
-                moves.append(Move(True, (first[0], first[1], hz)))
+                moves.append(Move(False, (cur[0], cur[1], safe), cut.feed))
+                moves.append(Move(True, (first[0], first[1], safe)))
                 moves.append(Move(False, first, cut.plunge))
         for q in pts[1:]:
             moves.append(Move(False, q, cut.feed))
         cur = pts[-1]
     if cur is not None:
-        moves.append(Move(True, (cur[0], cur[1], safe)))
+        moves.append(Move(False, (cur[0], cur[1], safe), cut.feed))
     return p, {"stepover": so, "lines": len(out_lines)}
 
 
@@ -1265,8 +1246,10 @@ def make(part_tris, stock_tris, rough_tool: tools_core.Spec | None, finish_tool:
         shape = shape_of(rough_tool)
         cut = cutting(rough_tool, st.material, False, st.rough_rpm, st.rough_feed)
         h = min(det["grid"], max(shape.R / 6.0, 0.2))
-        x0, x1 = max(slo[0], plo[0] - shape.R) - shape.R, min(shi[0], phi[0] + shape.R) + shape.R
-        y0, y1 = max(slo[1], plo[1] - shape.R) - shape.R, min(shi[1], phi[1] + shape.R) + shape.R
+        x0, x1 = slo[0] - shape.R, shi[0] + shape.R
+        y0, y1 = slo[1] - shape.R, shi[1] + shape.R
+        if (x1 - x0) * (y1 - y0) > 4_000_000 * h * h:
+            raise ToolpathError("The stock is too large for this roughing grid. Try Draft or a smaller block")
         xs = np.arange(x0, x1 + h * 0.5, h)
         ys = np.arange(y0, y1 + h * 0.5, h)
         yield 0.01, "Roughing: reading the part"
@@ -1308,9 +1291,14 @@ def make(part_tris, stock_tris, rough_tool: tools_core.Spec | None, finish_tool:
     for p in res.passes:
         for m in p.moves:
             q = rinv @ np.array(m.p)
+            # Rounding a flat face down to the next micron would cut the part.
+            if p.title == "Finishing" and q[2] < safe:
+                q[2] = math.ceil(q[2] * 1000) / 1000
             m.p = (float(q[0]), float(q[1]), float(q[2]))
     yield 0.97, "Writing the program"
     res.text = program_text(res, st, safe)
+    yield 0.99, "Checking the program against the stock"
+    check_program(res, stock, coolant_codes(st))
     res.seconds = time.perf_counter() - t0
     res.stats["safe"] = safe
     return res
@@ -1337,6 +1325,17 @@ def _num(v: float) -> str:
     return "0" if s in ("-0", "") else s
 
 
+def _comment(text: str) -> str:
+    # Parentheses do not nest. A name must never introduce a second block.
+    return "(" + " ".join(text.replace("(", "[").replace(")", "]").split()) + ")"
+
+
+def _speed(value: float) -> str:
+    if not math.isfinite(value) or value <= 0 or round(value, 6) == 0:
+        raise ToolpathError("Choose a positive spindle speed and feed that the control can read")
+    return f"{value:.6f}".rstrip("0").rstrip(".")
+
+
 def tool_comment(spec: tools_core.Spec) -> str:
     s = tools_core.resolved(spec)
     D = s.diameter / MM
@@ -1354,7 +1353,7 @@ def coolant_codes(st: Settings) -> tuple[str, str]:
 def program_text(res: Result, st: Settings, safe: float) -> str:
     out = []
     title = st.name or "Toolpath made by Fresing Render"
-    out.append(f"({title})")
+    out.append(_comment(title))
     names = []
     for p in res.passes:
         if p.tool.number not in names:
@@ -1369,7 +1368,7 @@ def program_text(res: Result, st: Settings, safe: float) -> str:
     on, off = coolant_codes(st)
     current = None
     for k, p in enumerate(res.passes):
-        out.append(f"({p.title}: {tools_core.resolved(p.tool).label()})")
+        out.append(_comment(f"{p.title}: {tools_core.resolved(p.tool).label()}"))
         n = p.tool.number
         if n != current:
             out.append(f"T{n} M6")
@@ -1378,7 +1377,7 @@ def program_text(res: Result, st: Settings, safe: float) -> str:
             nxt = next((q.tool.number for q in res.passes[k + 1:] if q.tool.number != n), None)
             if nxt is not None:
                 out.append(f"T{nxt}")
-        out.append(f"S{int(round(p.cut.rpm))} M3")
+        out.append(f"S{_speed(p.cut.rpm)} M3")
         if on:
             out.append(on)
         last = [None, None, None]
@@ -1398,8 +1397,8 @@ def program_text(res: Result, st: Settings, safe: float) -> str:
                 out.append("G0 " + " ".join(words))
             else:
                 fw = ""
-                if f_last is None or abs(m.feed - f_last) > 1e-6:
-                    fw = f" F{int(round(m.feed))}"
+                if f_last is None or m.feed != f_last:
+                    fw = f" F{_speed(m.feed)}"
                     f_last = m.feed
                 out.append("G1 " + " ".join(words) + fw)
         out.append(f"G0 Z{_num(safe)}")
@@ -1468,3 +1467,78 @@ def gouge(moves, mesh_tris, spec: tools_core.Spec, step: float = 0.05, leave: fl
         o = np.argsort(-depth)[:10]
         worst.extend((float(depth[k]), tuple(float(v) for v in Q[k])) for k in o)
     return float(depth.max())
+
+
+class _RemainingStock:
+    """Upper bound on the stock under a holder, in mm. Start with the entire
+    bounding box. Lower a cell only when one actual feed sweeps ALL of it,
+    including its corners, through the previous top. Uncertain cells stay high.
+    """
+
+    def __init__(self, lo, hi):
+        self.pitch = max(0.5, max(hi[:2] - lo[:2]) / 1500)
+        self.x, self.y = [np.arange(a, b, self.pitch) + self.pitch / 2 for a, b in zip(lo[:2], hi[:2])]
+        self.z = np.full((len(self.y), len(self.x)), hi[2])
+
+    def sweep(self, move, radius, *, cut=None):
+        x, y, z = move.a
+        u, v, w = move.b
+        pad = self.pitch / math.sqrt(2)
+        r = radius + pad
+        i, j = self.x.searchsorted([min(x, u) - r, max(x, u) + r], side="left")
+        k, l = self.y.searchsorted([min(y, v) - r, max(y, v) + r], side="left")
+        top = self.z[k:l, i:j]
+        dx, dy = self.x[None, i:j] - x, self.y[k:l, None] - y
+        a, b = u - x, v - y
+        t = np.clip((dx * a + dy * b) / max(a * a + b * b, 1e-20), 0, 1)
+        d = np.hypot(dx - t * a, dy - t * b)
+        if cut is None:
+            return top[d <= r].max(initial=NEG)
+        # At this centre on the segment the entire cell fits inside the
+        # cutter. Use the actual bottom radius even for a tapered face mill.
+        shape, length = cut
+        tip = z + t * (w - z)
+        inside = (d + pad <= radius) & (top <= tip + length)
+        lower = tip + shape.t(d + pad)
+        top[inside] = np.minimum(top[inside], lower[inside])
+
+
+def check_program(res: Result, stock, switches=()) -> None:
+    """Check the rounded blocks, across tool changes. Start with the tip at
+    clearance in work coordinates. The controller's trip to M6 is external.
+    """
+    pts = np.asarray(stock).reshape(-1, 3)
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    program = gcode.read(res.text, start=(0, 0, hi[2] + SAFE))
+    problems = [p for p in program.problems if p.code not in switches]
+    if problems or not program.ended:
+        reason = problems[0].describe() if problems else "Missing program end"
+        raise ToolpathError(f"Cannot verify the program. {reason}")
+    cutters = {}
+    holders = {}
+    for p in res.passes:
+        s = tools_core.resolved(p.tool)
+        cutters[s.number] = (s.diameter / (2 * MM), shape_of(s), s.flute_length / MM)
+        if s.holder != "NONE":
+            holders[s.number] = (s.stick_out / MM, max(r for z, r in tools_core.holder_rings(s)) / MM)
+    # A holder that never descends to the raw top needs no stock grid.
+    track = any(m.tool in holders and min(m.a[2], m.b[2]) + holders[m.tool][0] <= hi[2]
+                for m in program.moves if m.moving)
+    remaining = _RemainingStock(lo, hi) if track else None
+    for m in program.moves:
+        if not m.moving:
+            continue
+        if m.tool not in cutters or m.kind not in ("RAPID", "FEED"):
+            raise ToolpathError(f"Cannot check the tool or motion on line {m.line}")
+        low = min(m.a[2], m.b[2])
+        if m.kind == "RAPID" and low <= hi[2]:
+            raise ToolpathError(f"Rapid move on line {m.line} may enter stock")
+        if remaining is None or low > hi[2]:
+            continue
+        if m.tool in holders:
+            height, radius = holders[m.tool]
+            if low + height <= hi[2] and low + height <= remaining.sweep(m, radius):
+                raise ToolpathError(f"T{m.tool} holder may hit stock on line {m.line}. Check the stick-out")
+        if m.kind == "FEED":
+            radius, shape, length = cutters[m.tool]
+            remaining.sweep(m, radius, cut=(shape, length))

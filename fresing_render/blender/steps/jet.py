@@ -1,4 +1,4 @@
-"""Spray water: a nozzle opens, shuts or swings (task 0898c; number 22). Its film is worked out by ``jets.bake``."""
+"""Spray water: a nozzle opens, shuts or swings (task 0898c; number 23). Its film is worked out by ``jets.bake``."""
 
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ def _check(_scene, b) -> str:
     return "" if _row(b) is not None else "pick a nozzle first"
 
 
-KINDS = (Kind("JET", 22, "Spray water", "A nozzle opens, shuts or swings to another direction (5 Scene & Render > Sprays water). "
+KINDS = (Kind("JET", 23, "Spray water", "A nozzle opens, shuts or swings to another direction (5 Scene & Render > Sprays water). "
               "The water runs up, flies on where it was sent and dribbles out", "MOD_FLUIDSIM", label_of=label, instant=instant,
               after=after, cleared=cleared, draw=draw, draw_motion=draw_motion, add=add, new_duration=3.0,
               time_line=OnTimeLine(_role, _track, fills=False, check=_check)),)

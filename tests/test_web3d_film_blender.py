@@ -45,13 +45,21 @@ def crane(tmp_path):
 
 @pytest.fixture(scope="module")
 def made(tmp_path_factory):
-    """The crane with its film, exported twice: all three tick boxes on, and all off."""
+    """The crane with its film, exported by name and with every combination of private film settings."""
     tmp = tmp_path_factory.mktemp("film")
     sc = crane(tmp)
     web3d_film.set_up_test(sc)
     on = web3d.export(sc, str(tmp / "on.glb"), size=512, animation=True, film_captions=True, film_labels=True,
-                      film_cards=True, light="LIVE")
-    off = web3d.export(sc, str(tmp / "off.glb"), size=512, animation=True, light="LIVE")
+                      film_cards=True, light="LIVE", hide_names=False)
+    from itertools import product
+    for captions, labels, cards in product((True, False), repeat=3):
+        off = web3d.export(sc, str(tmp / "off.glb"), size=512, animation=True, light="LIVE",
+                           hide_names=True, film_captions=captions, film_labels=labels, film_cards=cards)
+        with open(off["html"], encoding="utf-8") as file:
+            html = file.read()
+        film = env.page_settings(html)["films"][0]
+        assert not {"labels", "captions", "cards"}.intersection(film)
+        assert b"The trolley runs back" not in html.encode() + env.page_glb(html)
     cam = web3d_film.camera(sc)
     dg = bpy.context.evaluated_depsgraph_get()
     w, h = sc.render.resolution_x, sc.render.resolution_y

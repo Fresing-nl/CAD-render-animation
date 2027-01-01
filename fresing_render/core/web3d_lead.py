@@ -413,7 +413,8 @@ def clip_places(doc: dict, binary: bytes, clip: int, node_ids: list, t: float) -
         if n in got:
             nd = doc["nodes"][n]
             out[k] = _trs(got[n].get("translation", nd.get("translation", [0, 0, 0])),
-                          got[n].get("rotation", nd.get("rotation", [0, 0, 0, 1])), nd.get("scale", [1, 1, 1]))
+                          got[n].get("rotation", nd.get("rotation", [0, 0, 0, 1])),
+                          got[n].get("scale", nd.get("scale", [1, 1, 1])))
     return out
 
 

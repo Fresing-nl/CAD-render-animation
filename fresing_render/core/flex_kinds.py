@@ -25,6 +25,10 @@ the standards themselves are paywalled and were not read:
   D >= 20 d, values quoted by kinocranes.com's sheave calculator) – the radius to the middle of the rope = 10 d.
 * No standard: machine (drag-chain) cables, power cables, the offshore power cable, protective sleeves and drag
   chains. Their series below are **invented**, generic round numbers – no maker's names, part numbers or catalogue.
+* Cables into the ground (task 0870b, 24 Dec 2026): invented round sizes too. Their smallest bends are usual figures seen in
+  web search results of data sheets: a single-core high-voltage land cable 15 x its diameter while it is laid (ABB's "XLPE Land
+  Cable Systems, User's Guide"), a fibre-optic cable for direct burial 15 – 20 x while it is pulled, an HDPE duct of 40 / 33 mm
+  18 – 20 x (tiu.cz "TIU-Duct HDPE 40/33").
 """
 
 from __future__ import annotations
@@ -113,6 +117,11 @@ MACHINE_SIZES = tuple(_round(f"M{od:g}", f"{od:g} mm", od, 7.5 * od) for od in (
 POWER_SIZES = tuple(_round(f"P{od}", f"{od} mm", od, 10 * od) for od in (10, 14, 18, 24, 32, 40, 50, 60))
 # invented: offshore export / array cable, smallest bend 20 x
 OFFSHORE_SIZES = tuple(_round(f"O{od}", f"{od} mm", od, 20 * od) for od in (100, 120, 150, 180, 200, 250, 300))
+# invented: high- and medium-voltage land cable, smallest bend 15 x while it is laid; data cables and the ducts they are
+# blown into, 20 x (module docstring)
+LAND_SIZES = tuple(_round(f"L{od}", f"{od} mm", od, 15 * od) for od in (40, 50, 60, 80, 100, 120, 140))
+DATA_SIZES = tuple(_round(f"D{od}", f"{od} mm", od, 20 * od) for od in (12, 16, 20, 25)) + tuple(
+    _round(f"U{od}", f"Duct {od} mm", od, 20 * od, "a plastic duct the cable is blown into") for od in (32, 40, 50, 63))
 # wire rope: nominal diameters (EN 12385-4 series as makers list it), smallest bend 10 d (sheave D = 20 d, M5)
 ROPE_SIZES = tuple(_round(f"R{d}", f"{d} mm", d, 10 * d, "sheave at least 20 x d (ISO 4308-1, M5)")
                    for d in (6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64))
@@ -182,6 +191,14 @@ KINDS: tuple = (
           Colour("GALVANISED", "Galvanised", _hex("#8E9194"), "wire_rope_galv", look="ROPE",
                  group="Wire ropes, galvanised")),
          ROPE_SIZES),
+    Kind("LAND", "cable", 15, "Land power cable", "A medium- or high-voltage cable for in the ground: a thick smooth sheath",
+         (_c("BLACK", "Black", "#121212", "cable_black", text=""), _c("RED", "Red", "#A81E1A", "plastic_matte"),
+          _c("GREY", "Grey", "#6E7176", "plastic_matte")),
+         LAND_SIZES),
+    Kind("DATA", "cable", 16, "Data cable", "A fibre-optic cable for in the ground, or the plastic duct it is blown into",
+         (_c("ORANGE", "Orange", "#E8650E", "plastic_matte"), _c("BLACK", "Black", "#1A1A1A", "plastic_matte"),
+          _c("GREEN", "Green", "#2E8B3D", "plastic_matte"), _c("BLUE", "Blue", "#1F5FA8", "plastic_matte")),
+         DATA_SIZES),
     # drag chains
     Kind("OPEN", "chain", 21, "Open chain", "Side links and a crossbar at the top and bottom of every link: the "
          "cables show", _PLASTIC, PLASTIC_CHAIN_SIZES, links="OPEN"),
@@ -195,7 +212,7 @@ KINDS: tuple = (
 
 BY_ID = {k.id: k for k in KINDS}
 HOSE_ITEM_KINDS = ("HYDRAULIC", "BRAIDED", "PNEUMATIC", "SLEEVE", "MACHINE", "POWER")   # a hose item of flex.py
-CABLE_ITEM_KINDS = ("MACHINE", "POWER", "OFFSHORE", "ROPE")                             # a cable of paths.py
+CABLE_ITEM_KINDS = ("MACHINE", "POWER", "OFFSHORE", "ROPE", "LAND", "DATA")             # a cable of paths.py
 CHAIN_ITEM_KINDS = ("OPEN", "CLOSED", "HALF", "STEEL")
 
 

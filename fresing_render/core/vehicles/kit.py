@@ -12,14 +12,27 @@ from __future__ import annotations
 
 import contextlib
 import math
-from dataclasses import dataclass, field
+import threading
+from dataclasses import dataclass, field, replace
 
 import manifold3d as m3
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-LEVEL = ["near"]          # what the simple shapes are made for: "near" or "light"
+
+class _Level(threading.local):
+    """``LEVEL[0]``, for each thread its own: the page of 0836g draws its pictures beside the app's own work."""
+    level = "near"
+
+    def __getitem__(self, _i):
+        return self.level
+
+    def __setitem__(self, _i, level):
+        self.level = level
+
+
+LEVEL = _Level()          # what the simple shapes are made for: "close", "near" or "light"
 
 
 @contextlib.contextmanager
@@ -158,15 +171,33 @@ class Part:
     N: np.ndarray
     node: str = "body"                       # what it moves with: body, wheel_fl, door_fl, steer …
     lamp: str = ""                           # "dipped:lens": the lamp it belongs to and its role there (core.lamps.ROLES)
-    zone: int = 0                            # paint: 0 = the cab, 1 = the body behind it, 2 = its rear (hatching)
+    zone: int = 0                            # paint: 0 = the cab, 1 = the body behind it, 2 = its rear (hatching), 3 = a crane, 4 = a drum or tank in a colour of its own, 5 = its second colour, 6 = the working part
     uv: np.ndarray | None = None             # per point, only the number plate: 0 … 1 across and up
+    spin_axis: tuple = ()                    # capped surface of revolution, for thinning after placement
+    panel: bool = False                      # cut from the skin with both its sides (level "Full"): ``cab_kit.panels`` lists them
 
     def moved(self, R=None, t=(0, 0, 0), name=None, node=None):
         R = np.eye(3) if R is None else np.asarray(R, float)
         V, N, T = self.V @ R.T + np.asarray(t, float), self.N @ R.T, self.T
         if np.linalg.det(R) < 0:
             T = T[:, ::-1]
-        return Part(name or self.name, self.mat, V, T, N, node or self.node, self.lamp, self.zone, self.uv)
+        axis = tuple(R @ self.spin_axis) if self.spin_axis else ()
+        return Part(name or self.name, self.mat, V, T, N, node or self.node, self.lamp, self.zone, self.uv, axis, self.panel)
+
+    def remeshed(self, V, T, angle=35):
+        """The same part with new triangles. Only the old per-vertex UVs no longer apply."""
+        V, T, N = auto_smooth(V, T, angle)
+        return replace(self, V=V, T=T, N=N, uv=None)
+
+    def end_rings(self, vertices):
+        """A point on an end ring may go onto another on that ring, never down the slope. A pole stays put."""
+        if not self.spin_axis or not len(vertices):
+            return ()
+        along = vertices @ self.spin_axis
+        ends = np.zeros(len(vertices), np.int8)
+        ends[along <= along.min() + 1e-7] = -1
+        ends[along >= along.max() - 1e-7] = 1
+        return tuple(ends.tolist())
 
     def mirrored(self, node=None, name=None):
         """The same on the other side (y -> -y); a left lamp's face becomes the right one's."""
@@ -177,11 +208,12 @@ class Part:
 
 @dataclass
 class Door:
-    """What opens: the hinge's place, how (``"z"`` = turns about an upright hinge, ``"slide"``) and how far (degrees, or metres
-    along x, y, z)."""
+    """What opens: the hinge's place, how (``"z"`` = turns about an upright hinge, ``"y"`` = tips about one across, ``"x"`` = swings up about one along the vehicle, ``"slide"``) and how far
+    (degrees, or metres along x, y, z); ``"spin"`` = turns round and round, ``far`` = (turns for each turn of what drives it, x, y, z of the axis). ``on`` = the part it sits on and goes along with (a tailgate on the body that tips)."""
     pivot: tuple
-    how: str
+    how: str | tuple                    # tuple: a right-handed turn about a sloping axis
     far: object
+    on: str = ""
 
 
 @dataclass
@@ -195,20 +227,25 @@ class Axle:
     steered: bool = False
     driven: bool = False
     twin: bool = False
+    up: float = 0.0                                        # its middle above the road when that is more than ``r``: an axle that is lifted
 
 
 @dataclass
 class Model:
     """One vehicle's shape at one level: what a kind's ``make`` gives."""
     parts: list
-    skin: object = None                                     # the smooth surface (stickers and the far shape are laid on it)
+    skin: object = None                                     # the smooth surface (stickers and the far shape are laid on it); None = flat bodies: ``boxes``
     lamps: list = field(default_factory=list)               # core.lamps.Lamp
     axles: list = field(default_factory=list)
     doors: dict = field(default_factory=dict)               # node -> Door
     boxes: list = field(default_factory=list)               # (size, middle) of the far shape's boxes
+    far: list = field(default_factory=list)                 # parts of few triangles the far shape has too (a tank)
     logo: list = field(default_factory=list)                # (side +1 / -1, x, z, width, height, y or None = on the skin)
     steer: tuple = ()                                       # the steering wheel: middle, axis
     warp: object = None                                     # points of the skin -> where they are after a stretch
+    made: bool = False                                      # drawn for its level already: nothing is left out or thinned any more
+    seen: list = None                                       # parts the far shape takes its colours from instead of ``parts``: the whole cab's, when some of them are drawn elsewhere
+    look: list = field(default_factory=list)                # what the far shape's picture is taken of, when that is not its parts
 
 
 def join(parts, name=None, mat=None, node=None):
@@ -217,7 +254,53 @@ def join(parts, name=None, mat=None, node=None):
         V.append(p.V), T.append(p.T + n), N.append(p.N)
         n += len(p.V)
     p = parts[0]
-    return Part(name or p.name, mat or p.mat, np.concatenate(V), np.concatenate(T), np.concatenate(N), node or p.node, p.lamp, p.zone)
+    # A mixed group has no single axis or panel identity.
+    axis = p.spin_axis if p.spin_axis and all(q.spin_axis == p.spin_axis for q in parts) else ()
+    if axis and len(parts) > 1:
+        # Parallel cylinders may stand apart. Only one pair of end rings can
+        # describe the joined mesh, so check both end planes and their centres.
+        ends = []
+        for v in V:
+            if len(v):
+                along = v @ axis
+                ends.append([v[abs(along - x) <= 1e-7].mean(0) for x in (along.min(), along.max())])
+        if len(ends) != len(parts) or np.ptp(ends, axis=0).max() > 1e-7:
+            axis = ()
+    return Part(name or p.name, mat or p.mat, np.concatenate(V), np.concatenate(T), np.concatenate(N),
+                node or p.node, p.lamp, p.zone, spin_axis=axis, panel=all(q.panel for q in parts))
+
+
+FLATS = [False]            # True: a big flat face keeps its own way out and the bevel beside it bends all the way (task 0891b; machines)
+
+
+@contextlib.contextmanager
+def flats_keep():
+    was, FLATS[0] = FLATS[0], True
+    try:
+        yield
+    finally:
+        FLATS[0] = was
+
+
+def _flat_areas(V, T, un, ar):
+    """For each triangle the area of the flat face it is a part of, and which face that is."""
+    e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
+    e = e[:, 0] * (len(V) + 1) + e[:, 1]
+    o = np.argsort(e, kind="stable")
+    same = e[o][1:] == e[o][:-1]
+    a, b = o[1:][same] % len(T), o[:-1][same] % len(T)
+    k = np.einsum("ij,ij->i", un[a], un[b]) > 1 - 1.4e-5                          # 0.3 degrees
+    a, b = a[k], b[k]
+    label = np.arange(len(T))
+    while True:
+        m = np.minimum(label[a], label[b])
+        new = label.copy()
+        np.minimum.at(new, label[a], m), np.minimum.at(new, label[b], m)
+        new = new[new]
+        if np.array_equal(new, label):
+            break
+        label = new[new]
+    return np.bincount(label, ar, len(T))[label], label
 
 
 def auto_smooth(V, T, angle=35.0):
@@ -239,9 +322,27 @@ def auto_smooth(V, T, angle=35.0):
     off = np.arange(cnt.sum()) - np.repeat(np.cumsum(cnt) - cnt, cnt)
     b = order[start[cv[a]] + off]
     near = np.einsum("ij,ij->i", un[a // 3], un[b // 3]) > math.cos(math.radians(angle))
+    soft = near.copy()
+    if FLATS[0]:
+        area, face = _flat_areas(V, T, un, ar)
+        flat = area[b // 3]
+        most = np.zeros(3 * nt)
+        np.maximum.at(most, a[near], flat[near])
+        near &= flat > most[a] / 6
     N = np.zeros((3 * nt, 3))
     np.add.at(N, a[near], fn[b[near] // 3])
     N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-14)
+    if FLATS[0]:                                                                  # a slope between two flats that both keep theirs: it has edges, or it would vanish
+        m = N.reshape(nt, 3, 3).sum(1)
+        P = V[T]
+        wide = ar / np.maximum(np.linalg.norm(P - np.roll(P, 1, 1), axis=2).max(1), 1e-12)
+        lost = (np.einsum("ij,ij->i", m, un) < np.linalg.norm(m, axis=1) * math.cos(math.radians(11))) & (wide > .0025)
+        lost = np.isin(face, np.unique(face[lost]))
+        own = lost[a // 3] & soft & (face[a // 3] == face[b // 3])
+        n = np.zeros((3 * nt, 3))
+        np.add.at(n, a[own], fn[b[own] // 3])
+        i = np.repeat(lost, 3)
+        N[i] = n[i] / np.maximum(np.linalg.norm(n[i], axis=1, keepdims=True), 1e-14)
     key = np.concatenate([cv[:, None], np.round(N * 1000).astype(int)], 1)
     _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
     return V[cv[first]], inv.reshape(-1, 3), N[first]
@@ -447,6 +548,45 @@ def weld(V, T, eps=2e-5):
     return V[first[used]], re[T]
 
 
+def together(n: int, T) -> np.ndarray:
+    """Per triangle a number of the piece it belongs to: what hangs together by its points (``n`` points, welded)."""
+    mark = np.arange(n)
+    while len(T):
+        new = mark.copy()
+        np.minimum.at(new, T.ravel(), np.repeat(mark[T].min(1), 3))
+        new = new[new]
+        if (new == mark).all():
+            break
+        mark = new
+    return mark[T[:, 0]] if len(T) else np.zeros(0, int)
+
+
+def true_sides(p: "Part") -> "Part":
+    """Every face looks out and is lit from the side it looks to (task 1017a). Blender draws both sides of a face and turns a normal that points the wrong way; a game does neither: a
+    closed piece that is inside out is hollow there, and a small triangle at a rolled edge whose normals point against it is a bright dot. A closed piece that is inside out is turned;
+    a corner whose normal points against its face gets the face's own."""
+    if not len(p.T):
+        return p
+    P, T, N = p.V.astype(float), p.T.copy(), p.N.astype(float).copy()
+    f = lambda T: np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])                                              # noqa: E731
+    key = np.unique(np.round(P / 2e-5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
+    W, of = key[T], together(int(key.max()) + 1, key[T])
+    v = np.einsum("ij,ij->i", P[T[:, 0]] - P.mean(0), f(T))
+    for k in np.unique(of):
+        m = of == k
+        if v[m].sum() < -1e-9 and not loops(W[m][(W[m][:, 0] != W[m][:, 1]) & (W[m][:, 1] != W[m][:, 2]) & (W[m][:, 0] != W[m][:, 2])]):
+            T[m] = T[m][:, ::-1]
+            u = np.unique(T[m])
+            if np.einsum("ij,ij->i", f(T[m]), N[T[m]].mean(1)).sum() < 0:
+                N[u] = -N[u]
+    F = f(T)
+    F /= np.maximum(np.linalg.norm(F, axis=1, keepdims=True), 1e-18)
+    i, c = np.nonzero(np.einsum("ijk,ik->ij", N[T], F) < 0)                                  # these corners get a point of their own
+    old = T[i, c]
+    T[i, c] = len(P) + np.arange(len(i))
+    return replace(p, V=np.concatenate([p.V, p.V[old]]), N=np.concatenate([N, F[i]]).astype(p.N.dtype), T=T, uv=None if p.uv is None else np.concatenate([p.uv, p.uv[old]]))
+
+
 def loops(T):
     """The open borders of a triangle mesh as rings of points, the surface on their left."""
     E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
@@ -517,11 +657,18 @@ def _normals(V, T):
     return np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
 
 
-def decimate(V, T, want, rounds=60):
+def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0, smear=0.0, rim_least=0.0, rings=()):
     """About ``want`` triangles, the flat places thinned first (quadric edge collapse, many far-apart edges at once). A
-    border keeps its line (points on a straight stretch of it go); no triangle turns over; points are left out, never moved."""
+    border keeps its line (points on a straight stretch of it go); no triangle turns over; points are left out, never moved.
+    ``shine`` = (normal of every point, metres): how far the normals turn away from the full shape's counts too, as that many metres a radian (quadrics of
+    the attributes, after Hoppe): along a fold points go, across it they stay, and none is drawn from a fold far into the flat, which shows as a scratch. ``until`` = stop where the next
+    edge would cost more: metres off, squared, over the square root of the area round it, so that a small thing and a large one lose their shape together.
+    ``turn`` = a point never goes onto one whose normal is further away than this cosine (the sheet beside its rolled edge), and one beside such a turn stays beside it.
+    ``smear`` = metres: no triangle whose corner leans away from it (radians) times its size (root of its area) is more: a corner on a pressed edge would
+    draw its light far into the flat field beside it. ``rim_least`` = metres: a border's pieces weigh as if they were at least this long."""
     V, T = np.asarray(V, float), np.asarray(T, np.int64).copy()
     n = len(V)
+    ends = np.asarray(rings)
     fn = _normals(V, T)
     ar = np.linalg.norm(fn, axis=1)
     pl = np.concatenate([fn, -np.einsum("ij,ij->i", fn, V[T[:, 0]])[:, None]], 1) / np.maximum(ar, 1e-15)[:, None]
@@ -530,6 +677,24 @@ def decimate(V, T, want, rounds=60):
     for c in range(3):
         np.add.at(Q, T[:, c], K)
     H = np.concatenate([V, np.ones((n, 1))], 1)
+    area = np.bincount(T.ravel(), np.repeat(ar / 6, 3), n)
+    if shine is not None:                                              # each normal as a plane over its triangle: Q takes the squares, L and W the rest
+        NN, much = shine
+        e1, e2, m = V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]], pl[:, :3]
+        d1, d2 = NN[T[:, 1]] - NN[T[:, 0]], NN[T[:, 2]] - NN[T[:, 0]]
+        g1, g2 = np.cross(e2, m), np.cross(m, e1)
+        slim = ar < .02 * np.maximum((e1 * e1).sum(1), (e2 * e2).sum(1))
+        G = (d1[:, :, None] * g1[:, None] + d2[:, :, None] * g2[:, None]) / np.maximum(ar, 1e-12)[:, None, None]      # (triangle, which normal, x y z)
+        G[slim] = 0
+        mid = V[T].mean(1)
+        G = np.concatenate([G, (NN[T].mean(1) - np.einsum("tkj,tj->tk", G, mid))[:, :, None]], 2)
+        w = ar / 2 * much ** 2
+        K, Lk = np.einsum("tki,tkj,t->tij", G, G, w).reshape(-1, 16), (G * w[:, None, None]).reshape(-1, 12)
+        L, W_ = np.zeros((n, 12)), np.zeros(n)
+        for c in range(3):
+            np.add.at(Q, T[:, c], K)
+            np.add.at(L, T[:, c], Lk)
+            np.add.at(W_, T[:, c], w)
     # a border: a plane through it, upright on its triangle, holds its line
     E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     code, first, cnt = np.unique(np.minimum(E[:, 0], E[:, 1]) * n + np.maximum(E[:, 0], E[:, 1]), return_index=True, return_counts=True)
@@ -539,7 +704,8 @@ def decimate(V, T, want, rounds=60):
         w = np.cross(d, fn[b % len(T)])
         w /= np.maximum(np.linalg.norm(w, axis=1, keepdims=True), 1e-15)
         pl = np.concatenate([w, -np.einsum("ij,ij->i", w, V[E[b, 0]])[:, None]], 1)
-        K = np.einsum("ij,ik,i->ijk", pl, pl, 3 * np.einsum("ij,ij->i", d, d)).reshape(-1, 16)
+        d = np.linalg.norm(d, axis=1)                                  # (a round corner of short pieces weighs as much as a straight one)
+        K = np.einsum("ij,ik,i->ijk", pl, pl, 3 * d * np.maximum(d, rim_least)).reshape(-1, 16)
         for c in (0, 1):
             np.add.at(Q, E[b, c], K)
     refused, idle = np.zeros(0, np.int64), 0                          # edges that turned a triangle over; asked again later
@@ -554,11 +720,27 @@ def decimate(V, T, want, rounds=60):
         rim[E[cnt > 2].ravel()] = 9
         S = (Q[E[:, 0]] + Q[E[:, 1]]).reshape(-1, 4, 4)
         cost = np.stack([np.einsum("ij,ijk,ik->i", H[E[:, b]], S, H[E[:, b]]) for b in (1, 0)], 1)     # 0 onto 1, 1 onto 0
-        cost += 1e-9 * np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1)[:, None]
+        long2 = ((V[E[:, 0]] - V[E[:, 1]]) ** 2).sum(1)
+        cost += 1e-9 * np.sqrt(long2)[:, None]
+        if shine is not None:
+            l, w = (L[E[:, 0]] + L[E[:, 1]]).reshape(-1, 3, 4), W_[E[:, 0]] + W_[E[:, 1]]
+            cost += np.stack([w * (NN[E[:, b]] ** 2).sum(1) - 2 * np.einsum("ek,ekj,ej->e", NN[E[:, b]], l, H[E[:, b]]) for b in (1, 0)], 1)
+        if until:
+            cost /= np.sqrt(area[E[:, 0]] + area[E[:, 1]] + 1e-9)[:, None]
         cost[(rim[E] > 0) & ~((cnt == 1)[:, None] & (rim[E] == 2))] = np.inf          # a border point only along its border
+        if ends.size:
+            pair = ends[E]
+            cost[(pair != 0) & (pair != pair[:, ::-1])] = np.inf
+        if turn > -1:
+            over = np.einsum("ij,ij->i", NN[E[:, 0]], NN[E[:, 1]]) < turn
+            cost[over] = np.inf
+            fold = np.bincount(E[over].ravel(), minlength=n) > 0
+            cost[np.stack([fold[E[:, b]] & ~fold[E[:, 1 - b]] for b in (0, 1)], 1)] = np.inf
         way = cost.argmin(1)
         cost = cost.min(1)
         ok = np.isfinite(cost) & ~np.isin(code, refused)
+        if until:
+            ok &= cost <= until
         if not ok.any():
             if idle or not len(refused):
                 break
@@ -594,6 +776,12 @@ def decimate(V, T, want, rounds=60):
         long = lambda F: np.stack([np.linalg.norm(V[F[:, c]] - V[F[:, c - 1]], axis=1) for c in range(3)], 1).max(1) ** 2     # noqa: E731
         thin = l1 / long(W[touched]) < np.minimum(.03, .8 * l0 / long(T[touched]))
         turned = (np.einsum("ij,ij->i", a0, a1) < .5 * l0 * l1) | thin
+        if smear and shine is not None:
+            def lean(F, a, l):
+                c = np.einsum("tkj,tj->tk", NN[F], a / np.maximum(l, 1e-15)[:, None]).min(1)
+                return np.arccos(np.clip(c, -1, 1)) * np.sqrt(l / 2)
+            new = lean(W[touched], a1, l1)
+            turned |= (new > smear) & (new > 1.02 * lean(T[touched], a0, l0))
         bad[who[T[touched[turned]]].max(1)] = True
         gone = (len(T) - want) // 2 + 1
         refused = np.concatenate([refused, code[pick[bad]]])
@@ -604,6 +792,10 @@ def decimate(V, T, want, rounds=60):
         idle, to = 0, np.arange(n)
         to[u[good]] = v[good]
         np.add.at(Q, v[good], Q[u[good]])
+        np.add.at(area, v[good], area[u[good]])
+        if shine is not None:
+            np.add.at(L, v[good], L[u[good]])
+            np.add.at(W_, v[good], W_[u[good]])
         T = to[T]
         T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
     u, inv = np.unique(T, return_inverse=True)
@@ -626,9 +818,17 @@ def rect_sd(x, z, x0, z0, x1, z1, r):
 def revolve(name, mat, prof, n=48, axis="y", angle=30.0, node="body", closed=False):
     """``prof`` = [(radius, along)] turned round the axis; the solid on the left going along the list."""
     P = np.asarray(prof, float)
+    # A loop or a profile capped at both poles encloses a solid. Keep its interior on
+    # the left, even for outlines supplied from the top down (e.g. beacons).
+    if closed or P[0, 0] == P[-1, 0] == 0:
+        r, z = P.T
+        if r @ np.roll(z, -1) < z @ np.roll(r, -1):
+            P = P[::-1]
     n = min(n, 10 if LEVEL[0] == "light" else 40 if P[:, 0].max() > .15 else 24)
     k = len(P)
     a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    if axis == "y" and n % 4 and LEVEL[0] == "light":                # a wheel of few corners stands on one of them, not over the road (task 0888d)
+        a -= math.pi / 2
     c, s = np.cos(a), np.sin(a)
     V = np.stack([np.outer(P[:, 0], c), np.repeat(P[:, 1:2], n, 1), np.outer(P[:, 0], s)], 2).reshape(-1, 3)
     T = []
@@ -641,10 +841,17 @@ def revolve(name, mat, prof, n=48, axis="y", angle=30.0, node="body", closed=Fal
     T = np.concatenate(T)
     if axis == "x":
         V = V[:, [1, 0, 2]] * [1, -1, 1]
+        direction = (1, 0, 0)
     elif axis == "z":
         V = V[:, [0, 2, 1]] * [1, -1, 1]
+        direction = (0, 0, 1)
+    else:                                    # also the concrete pump’s "-y" fittings
+        direction = (0, 1, 0)
     V, T = weld(V, T, 1e-7)
-    return part(name, mat, V, T, angle, node)
+    p = part(name, mat, V, T, angle, node)
+    if not closed and P[0, 0] == P[-1, 0] == 0:
+        p.spin_axis = direction
+    return p
 
 
 def rbox(name, mat, size, at=(0, 0, 0), r=0.01, seg=2, node="body", taper=None):
@@ -777,15 +984,14 @@ def manifold(p: Part):
 def thinned(p: Part, ratio, angle=35):
     """A finished shape with fewer triangles, its shine taken from the full one."""
     V, T = weld(p.V, p.T, 1e-6)
-    V, T = decimate(V, T, int(ratio * len(T)))
-    q = part(p.name, p.mat, V, T, angle, p.node)
-    q.lamp, q.zone = p.lamp, p.zone
+    V, T = decimate(V, T, int(ratio * len(T)), rings=p.end_rings(V))
+    q = p.remeshed(V, T, angle)
     near = BVHTree.FromPolygons(p.V.tolist(), p.T.tolist()).find_nearest
     t = p.T[[near(v)[2] for v in q.V.tolist()]]
     w = 1 / (np.linalg.norm(p.V[t] - q.V[:, None], axis=2) + 1e-6)
     n = (p.N[t] * w[:, :, None]).sum(1)
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
-    same = np.einsum("ij,ij->i", n, q.N) > .7
+    same = np.einsum("ij,ij->i", n, q.N) > (.985 if FLATS[0] else .7)
     q.N[same] = n[same]
     return q
 
@@ -793,13 +999,15 @@ def thinned(p: Part, ratio, angle=35):
 PAINT = ("EDGE", "PANEL", "CAB DOOR", "FRONT DOOR", "SLIDING DOOR", "REAR DOOR", "BONNET", "BUMPER", "FLAP")             # where a coarse triangle shows in the reflection
 
 
-def within(parts, limit, keep=("BODY", "CAB", "LETTERS", "INNER SHELL"), skin=("BUMPER", "PANEL", "GLASS", "SCREEN", "BONNET", "DOOR", "COWL", "TRIM", "STRIP", "TAIL", "COVER", "PLATE")):
+def within(parts, limit, keep=("BODY", "CAB", "LETTERS", "INNER SHELL", "BOX WALL", "BOX WALL INNER", "BOX LINING", "BOX SIDE RIBS", "BOX FRONT", "REAR WALL", "ROOF SHEET"), skin=("BUMPER", "PANEL", "GLASS", "SCREEN", "BONNET", "DOOR", "COWL", "TRIM", "STRIP", "TAIL", "COVER", "PLATE"), *, least=150):
     """Thin the parts with the most triangles until the whole is within ``limit`` (the same shape once, however often used)."""
     n = triangles(parts)
     if n <= limit:
         return parts
-    can = [p for p in parts if len(p.T) >= (150 if limit > 9000 else 40) and p.name not in keep and not any(w in p.name for w in (PAINT if limit > 9000 else skin))]
+    can = [p for p in parts if len(p.T) >= (least if limit > 9000 else 40) and p.name not in keep and not any(w in p.name for w in (PAINT if limit > 9000 else skin))]
     c = triangles(can)
+    if not c:
+        return parts
     f = max(.25, 1 - (n - limit) * 1.04 / c)
     ids = {id(p) for p in can}
     return [thinned(p, f) if id(p) in ids else p for p in parts]

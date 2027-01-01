@@ -33,7 +33,7 @@ from .areas import set_regions
 from . import build, logic
 
 MENU = "VIEW3D_MT_object_context_menu"
-HIT = {"part": "", "target": "", "point": (0.0, 0.0, 0.0), "hidden": False, "client": False,
+HIT = {"part": "", "target": "", "point": (0.0, 0.0, 0.0), "hidden": False, "client": False, "road": None,
        "face": -1,            # task 0658: the polygon under the click (a merged object's member for Find in)
        "copy": "",            # task 0798: a light copy of a pattern under the click
        "prop": "",            # task 0840b: a prop for scale under the click
@@ -48,7 +48,9 @@ ON = [False]                 # Blender's menu drawing is swapped for ours
 ON_PART = ("Find in", "Zoom to it",
            "Pick from list…",                                    # task 0553c
            "Hide",            # task 0658: Find in › (Show in 2 Structure is its first line)
-           "Show only this", "Show all", "Add a label here",
+           "Show only this", "Show all",
+           "Fly around this", "Push in to this", "Follow this",  # tasks 0854c, 0854e: a ready-made camera move
+           "Add a label here",
            "Add joint here…", "Weld to another part…",           # task 0319
            "Unlock so it can move",                              # "Lock in place" once unlocked (task 0307)
            "Move / turn…",                                        # task 0292
@@ -60,7 +62,7 @@ ON_PART = ("Find in", "Zoom to it",
            "Remove…")                                             # task 0292
 ON_PROP = ("Let it float", "Drag over the ground", "Zoom to all", "Show all", "Paste")       # task 0840b
 ON_EMPTY = ("Zoom to all", "Show all", "Paste")
-CLIENT_DROPS = ("Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
+CLIENT_DROPS = ("Fly around this", "Push in to this", "Follow this", "Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
                 "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…", "Pattern…",
                 "Let it float")
 
@@ -142,7 +144,7 @@ def pick(context, hit) -> None:
     scene = context.scene
     ob = _model(hit[0]) if hit else None
     is_client = client(scene)
-    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1, ray=None, copy="", prop="")
+    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1, ray=None, copy="", prop="", road=None)
     REFS[:] = [None, None]
     if hit and not is_client and hit[0].get("fr_pattern"):       # task 0798: a pattern's light copy
         from . import ops_pattern
@@ -168,6 +170,9 @@ def pick(context, hit) -> None:
             if prop.visible_get() and not prop.hide_select:
                 prop.select_set(True)
                 context.view_layer.objects.active = prop
+        else:
+            from . import ops_drive_road                         # task 0847d: a road, with what drives still selected
+            HIT["road"] = ops_drive_road.road_under(scene, hit)
     HIT["hidden"] = anything_hidden(scene)
 
 
@@ -237,6 +242,13 @@ def _draw(self, context):
                 layout.operator("fresing.ground_drag", text=drag_text(context), icon="VIEW_PAN")
                 layout.operator_context = "EXEC_DEFAULT"
             layout.separator()
+        if HIT["road"] is not None and _shows(context.scene, "motion.drive_road"):      # task 0847d
+            layout.operator_context = "INVOKE_DEFAULT"
+            op = layout.operator("fresing.drive_road", text="Drive along this road…", icon="AUTO")
+            op.here, op.at = True, HIT["road"]
+            layout.operator_context = "EXEC_DEFAULT"
+            layout.operator("fresing.road_bump", text="Speed bump here", icon="SPHERECURVE").at = HIT["road"]
+            layout.separator()
         layout.operator("fresing.ctx_zoom", text="Zoom to all", icon="VIEWZOOM").part = ""
         layout.operator("fresing.ctx_show_all", text="Show all", icon="HIDE_OFF")
         from . import ops_copy                   # task 0293: a copy beside the original
@@ -262,6 +274,13 @@ def _draw(self, context):
     if HIT["client"]:
         return None
     layout.separator()
+    if _shows(sc, "animation.camera_moves"):                 # task 0854c: a camera step at the playhead
+        for move, text, icon in (("ORBIT", "Fly around this", "ORIENTATION_GIMBAL"),
+                                 ("PUSH_IN", "Push in to this", "ZOOM_IN"),
+                                 ("FOLLOW", "Follow this", "CON_FOLLOWTRACK")):
+            op = layout.operator("fresing.camera_move_add", text=text, icon=icon)
+            op.move, op.part = move, ob.name
+        layout.separator()
     if _shows(sc, "animation.labels"):
         op = layout.operator("fresing.ctx_label", text="Add a label here", icon="FONT_DATA")
         op.part, op.point = HIT["part"], HIT["point"]

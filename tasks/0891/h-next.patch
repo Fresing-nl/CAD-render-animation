@@ -1,0 +1,57 @@
+diff --git a/fresing_render/core/vehicles/machine_tools/buckets.py b/fresing_render/core/vehicles/machine_tools/buckets.py
+index f1c552d44..9d0ae7ab3 100644
+--- a/fresing_render/core/vehicles/machine_tools/buckets.py
++++ b/fresing_render/core/vehicles/machine_tools/buckets.py
+@@ -133,7 +133,7 @@ def d_bucket(v):
+             b.add(*(rbox("SPILL GUARD", "body", (.02, .03, .20 * s), (.10 * H, y, H + .10 * s), .003, 1) for y in np.linspace(-W / 2 + .05, W / 2 - .05, v.pick(15, 11, 0))), tube("SPILL GUARD", "body", [(.10 * H, -W / 2 + .03, H + .20 * s), (.10 * H, W / 2 - .03, H + .20 * s)], .018 * s, 8))
+     for q in BOTH:                                                    # what it hangs by
+         hook(b, s, q * .28 * s, "body")
+-    b.add(*(rbox("BUCKET BRACE", "body", (.05 * s, .07 * s, .44 * s), (.020 * s, q * .28 * s, .25 * s), .006, 1) for q in BOTH))
++    b.add(*(rbox("BUCKET BRACE", "body", (.02 * s + .016, .07 * s, .44 * s), (.008 - .01 * s, q * .28 * s, .25 * s), .006, 1) for q in BOTH))
+     b.boxes += [((D, W, .12 * H), (D / 2, 0, .07 * H)), ((.10 * D, W, H), (.05 * D, 0, H / 2))]
+     return b.done()
+ 
+diff --git a/fresing_render/core/vehicles/machine_tools/clamps.py b/fresing_render/core/vehicles/machine_tools/clamps.py
+index 0c179e5f8..aff4e4b1e 100644
+--- a/fresing_render/core/vehicles/machine_tools/clamps.py
++++ b/fresing_render/core/vehicles/machine_tools/clamps.py
+@@ -176,7 +176,7 @@ def r_roll(r0, turns, two):
+             N.append(Node(i, f"Clamp arm, {name}", node, A, "z", lambda p, _a, q=q: q * p["open"]))
+             Q.append(put("clamps", "arm", (s, y, cx - px, r, h), i, A, q))
+             foot = plus(at, x0 + .085 * s, q * (y - .26 * s if y > .3 * s else .04 * s), z)
+-            rams.append(Ram(f"clamp_{name}", f"Clamp's cylinder, {name}", (node, foot), (i, plus(A, -.080 * s, q * .16 * s, 0)), round(max((.030 if r > .4 else .020) * s, .0175), 4), (0.0, 0.0, 1.0)))
++            rams.append(Ram(f"clamp_{name}", f"Clamp's cylinder, {name}", (node, foot), (i, plus(A, -.080 * s, q * .16 * s, 0)), round(max((.027 if r > .4 else .020) * s, .0175), 4), (0.0, 0.0, 1.0)))
+         zl = z - (goods.GOODS[v.load].size[2] / 2 if v.load != "none" else 0)
+         return Rig(M, N, Q + load_put(v, node, plus(at, cx - r, 0, zl)), rams)
+ 
+diff --git a/fresing_render/core/vehicles/machine_tools/road.py b/fresing_render/core/vehicles/machine_tools/road.py
+index 7ba64c1ee..d3badee55 100644
+--- a/fresing_render/core/vehicles/machine_tools/road.py
++++ b/fresing_render/core/vehicles/machine_tools/road.py
+@@ -139,11 +139,11 @@ def d_plough(v):
+             b.add(tube("MARKER POLE", "white_lamp", [(top[0] - .03, q * (W / 2 - .03), top[1]), (top[0] - .03, q * (W / 2 - .03), top[1] + .42)], .009, 8), tube("MARKER POLE", "red_hose", [(top[0] - .03, q * (W / 2 - .03), top[1] + .28), (top[0] - .03, q * (W / 2 - .03), top[1] + .425)], .011, 8))
+             y = q * W * .30                                           # springs: it folds when it meets a kerb
+             b.add(tube("TRIP SPRING", "red_hose", [(cx - .44 * s, y, .32 * H), (cx - .39 * s, y, .64 * H)], .030 * s, v.pick(14, 8, 5)), tube("SPRING ROD", "chrome", [(cx - .448 * s, y, .26 * H), (cx - .372 * s, y, .76 * H)], .011 * s, 8),
+-                  rbox("SPRING LUG", "body", (.13 * s, .05 * s, .03 * s), (cx - .395 * s, y, .30 * H), .003, 1), rbox("SPRING LUG", "body", (.14 * s, .05 * s, .03 * s), (cx - .32 * s, y, .74 * H), .003, 1))
++                  rbox("SPRING LUG", "body", (.13 * s, .05 * s, .03 * s), (cx - .395 * s, y, .30 * H), .003, 1), rbox("SPRING LUG", "body", (.11 * s, .05 * s, .03 * s), (cx - .337 * s, y, .74 * H), .003, 1))
+             b.add(tube("SHOE POST", "castiron", [(cx - .37 * s, q * W * .40, .03), (cx - .37 * s, q * W * .40, .34 * H)], .020, 10), revolve("PLOUGH SHOE", "castiron", [(0, 0), (.07, 0), (.085, .02), (.05, .035), (0, .04)], 20, "z").moved(t=(cx - .37 * s, q * W * .40, 0)))
+     z = .22 * v.sizes[5]
+     b.add(rbox("PLOUGH BEAM", "body", (.10 * s, W * .84, .10 * s), (cx - .32 * s, 0, .30 * H), .008, 1), rbox("SWING HEAD", "body", (cx - .28 * s, .16 * s, .11 * s), ((cx - .28 * s) / 2, 0, z + .08 * s), .012, 2), *(rbox("PLOUGH ARM", "body", (.05 * s, .08 * s, abs(z + .08 * s - .30 * H) + .10 * s), (cx - .32 * s, q * .07 * s, (z + .08 * s + .30 * H) / 2), .005, 1) for q in BOTH))
+-    b.add(*(rbox("BLADE FOOT", "body", (.16 * s, .05 * s, .06 * s), (cx - .24 * s, q * W * .22, .30 * H), .005, 1) for q in BOTH), *(rbox("RAM EAR", "body", (.12 * s, .05 * s, .07 * s), (cx - .42 * s, q * .19 * v.sizes[5], .30 * H), .004, 1) for q in BOTH))
++    b.add(*(rbox("BLADE FOOT", "body", (.125 * s, .05 * s, .06 * s), (cx - .272 * s, q * W * .22, .30 * H), .005, 1) for q in BOTH), *(rbox("RAM EAR", "body", (.12 * s, .05 * s, .07 * s), (cx - .42 * s, q * .19 * v.sizes[5], .30 * H), .004, 1) for q in BOTH))
+     b.boxes.append(((.12, W, H), (cx, 0, H * .55)))
+     return b.done()
+ 
+diff --git a/tools/tool_sheet.py b/tools/tool_sheet.py
+index 5ac55286e..f89828599 100644
+--- a/tools/tool_sheet.py
++++ b/tools/tool_sheet.py
+@@ -42,7 +42,7 @@ SHOTS = [
+     ("basket", "Work basket", "Fixed, or on a ring that turns.", [s("telehandler", TELE, tool="basket"), s("telehandler", TELE, tool="basket", tool_turns="yes", to_round=60.0, to_raise=10.0)]),
+     ("bucket", "Loading buckets", "For earth, for light goods, for rock, and one that opens; an edge or teeth; new, used, worn; empty or full.",
+      [s("wheel_loader", LOAD), s("wheel_loader", LOAD, tool_kind="rock", tool_teeth="yes", tool_wear="worn", tool_fill="gravel"), s("wheel_loader", LOAD, tool_kind="light", tool_fill="sand"), s("wheel_loader", LOAD, tool_kind="open", to_jaw=55.0, to_raise=10.0), s("telehandler", TELE, tool="bucket", tool_fill="earth")]),
+-    ("digging", "Digging bucket", "New, and worn and full.", [s("digger", DIG, tool_wear="new", **LAID), s("digger", DIG, tool_wear="worn", tool_fill="earth", to_raise=25.0, to_stick=-85.0, to_curl=-115.0), s("digger", DIG, "side", coupler="hitch", **LAID)]),
++    ("digging", "Digging bucket", "New, and worn and full.", [s("digger", DIG, tool_wear="new", **LAID), s("digger", DIG, tool_wear="worn", tool_fill="earth", to_raise=25.0, to_stick=-85.0, to_curl=-100.0), s("digger", DIG, "side", coupler="hitch", **LAID)]),
+     ("ditch", "Ditch bucket, tilting", "", [s("digger", DIG, tool="ditch", **LAID), s("digger", DIG, tool="ditch", to_tilt_side=35.0, **LAID), s("digger", DIG, "rear", tool="ditch", **LAID)]),
+     ("sorting", "Sorting bucket", "Stones stay in, sand falls through.", [s("digger", DIG, tool="sorting", **LAID)]),
+     ("hammer", "Hammer", "", [s("digger", DIG, tool="hammer", to_raise=25.0, to_stick=-75.0, to_curl=-35.0)]),

@@ -1145,7 +1145,7 @@ def _under_cranes(ws) -> list:
     from . import workshop_crane as C
     from . import workshop_runway as RW                  # lazy: it imports workshop, which imports us
     try:
-        placed = [p for p in RW.plan(ws) if p.made]
+        placed = [p for p in RW.plan(ws) if p.made and p.crane.kind == "BRIDGE"]     # (0626b: the others say it)
     except (TypeError, ValueError, KeyError, IndexError, AttributeError, ArithmeticError, RecursionError):
         return []                                        # the cranes' own check says what is wrong with them
     if not placed:

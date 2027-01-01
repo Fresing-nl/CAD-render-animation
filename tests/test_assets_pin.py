@@ -152,5 +152,5 @@ def test_the_uninstaller_keeps_own_files_unless_told():
 
 
 def test_the_pin_names_in_the_scripts_match_the_app():
-    assert ai.PIN in INSTALL and ai.READY in INSTALL                 # the installer skips the app's own mark too
+    assert ai.PIN in INSTALL and re.escape(ai.READY) in INSTALL      # the installer skips the app's own mark too
     assert ai.NEW in INSTALL and ai.OLD in INSTALL

@@ -244,6 +244,8 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
     # task 0340: set by a button, a drop, Import again or Update – the import settings window comes first; a scripted
     # call (EXEC: tests, the test tour, the PC check, demo kits, the queue) never sets it and imports with the defaults
     ask: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})
+    # task 1000g: a model update from a button (never a script): say what would be lost before the new model goes in
+    look: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})
 
     @classmethod
     def description(cls, context, properties):
@@ -264,6 +266,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         self.quality = s.import_quality
         self.up_axis = s.import_up_axis
         self.ask = _can_ask(context)                                # task 0340: the import settings window first
+        self.look = self.ask and bool(self.update_root)             # task 1000g
         if self.again:                                              # task 0289: the Imported models fold
             if self.ask:
                 return _ask(self, context, again=self.again)
@@ -294,6 +297,8 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         return self.filepath
 
     def execute(self, context):
+        from . import update_ask
+        update_ask.begins()                          # task 1000g
         if self.update_root and _locked(self):
             return {"CANCELLED"}
         if self.ask and not self.again:              # task 0340: the file is picked – its settings before the import
@@ -329,7 +334,10 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
                                                                                        "INCLUDE"),
                                     skip=list(have.get("skip") or ()))
                         data["leave"] = import_settings.leave_of(data)
-            if entry is not None and entry.state != "changed":   # unchanged or moved: the stored copy, nothing read
+            from ..importer.runner import unread_parts
+            hole = entry is not None and entry.state == "ok" and entry.kind != "mesh" \
+                and bool(unread_parts(entry.folder))         # task 0983: stored without a part the mesher stopped on
+            if entry is not None and entry.state != "changed" and not hole:   # unchanged or moved: the stored copy
                 self._job = _Stored(entry)
                 self.quality = entry.quality if entry.quality in ("draft", "normal", "fine") else self.quality
                 if entry.state == "moved" and not self._note:
@@ -338,7 +346,8 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             if entry is not None:
                 self.filepath = entry.source
                 self.quality = entry.quality if entry.quality in ("draft", "normal", "fine") else self.quality
-                self._note = " (the file had changed since it was stored: read again)"
+                self._note = (" (read again: a part of it could not be read the last time)" if hole else
+                              " (the file had changed since it was stored: read again)")
         path = self._path()
         if not packed.isfile(path):
             # task 0444 (B3 row 19): Import with a folder and no file picked – a plain line, no red box over Import
@@ -424,10 +433,13 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             return {"CANCELLED"}
         old_root = bpy.data.objects.get(self.update_root) if self.update_root else None
         if old_root is not None:
-            from . import backups, reimport
+            from . import backups, reimport, update_ask
+            answers = update_ask.taken(old_root, job.cache_dir)          # task 1000g
+            if answers is None and self.look and update_ask.first(self, context, old_root, job):
+                return {"CANCELLED"}                         # nothing changed: its Update starts this again
             backups.before_model_update(context.scene)       # task 0525: the work as it is, labelled
             try:
-                res = reimport.update_model(context, old_root, job.cache_dir)
+                res = reimport.update_model(context, old_root, job.cache_dir, answers=answers)
             except reimport.UpdateFailed as exc:          # the project is as it was (task 0052)
                 _forget_choices(getattr(job, "step_path", ""))
                 s.last_message = f"Model update failed: {exc}"
@@ -456,6 +468,11 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         placed = surroundings_first.after_import(context.scene, first)   # task 0746: its pad, where it stands
         if placed:
             s.last_message += ". " + placed
+        from ..importer.runner import unread_parts
+        holes = unread_parts(job.cache_dir)        # task 0983: said, never a silent hole in the model
+        if holes:
+            s.last_message += (f". Could not be read from the file: {', '.join(holes[:6])}"
+                               + (" …" if len(holes) > 6 else "") + ". Import it again to try once more")
         _redraw_panel()
         self.report({"INFO"}, s.last_message)
         from . import rule_sets
@@ -592,6 +609,12 @@ def _forget_choices(path: str) -> None:
         import_settings.PENDING.pop(import_settings.path_key(path), None)
 
 
+def forget(path: str) -> None:
+    """Task 1000g: a model update cancelled in the window that says what it would lose."""
+    _forget_choices(path)
+    _took_saved(path)
+
+
 def _busy(op) -> bool:
     if _ACTIVE_JOB is not None and not _ACTIVE_JOB.done:
         try:
@@ -691,6 +714,7 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
                ("on", "On", "Every loose piece becomes a part"),
                ("off", "Off", "Each mesh of the file stays one part")])
     update_root: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    look: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})            # task 1000g, as Import STEP's
 
     @classmethod
     def description(cls, context, properties):
@@ -709,6 +733,7 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
         if self.update_root and _locked(self):
             return {"CANCELLED"}
         root = bpy.data.objects.get(self.update_root) if self.update_root else None
+        self.look = root is not None and _can_ask(context)
         if root is not None:
             from . import mesh_import
             opts = mesh_import.options(root)
@@ -730,6 +755,8 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
     _cleanup = FRESING_OT_import_step._cleanup
 
     def execute(self, context):
+        from . import update_ask
+        update_ask.begins()                          # task 1000g
         if self.update_root and _locked(self):
             return {"CANCELLED"}
         global _ACTIVE_JOB
@@ -810,10 +837,13 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
         before = {g.name for g in s.groups}
         old_root = bpy.data.objects.get(self.update_root) if self.update_root else None
         if old_root is not None:
-            from . import backups, reimport
+            from . import backups, reimport, update_ask
+            answers = update_ask.taken(old_root, job.cache_dir)          # task 1000g
+            if answers is None and self.look and update_ask.first(self, context, old_root, job):
+                return {"CANCELLED"}                         # nothing changed: its Update starts this again
             backups.before_model_update(context.scene)       # task 0525: the work as it is, labelled
             try:
-                res = reimport.update_model(context, old_root, job.cache_dir)
+                res = reimport.update_model(context, old_root, job.cache_dir, answers=answers)
             except reimport.UpdateFailed as exc:
                 s.last_message = f"Model update failed: {exc}"
                 self.report({"ERROR"}, s.last_message)

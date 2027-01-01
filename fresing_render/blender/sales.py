@@ -29,9 +29,9 @@ def _light_look(scene, look: str) -> None:
 
 
 def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
-    """Set the weather (or the studio look) and a camera fitted to the whole model (``camera`` False: the light and
+    """Set the light and frame the selection or machine (``camera`` False: the light and
     weather only – the e-mail clip fits its own). Returns {"camera", "fitted"}. Raises RuntimeError in plain words."""
-    from . import animation, cameras, props, weather, world
+    from . import animation, cameras, props, view_colours, weather, world
     s = scene.fresing
     if s.model_count <= 0:
         raise RuntimeError("Import a model first")
@@ -64,6 +64,7 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
             finally:
                 del w["_busy"]
             weather.write_channels(scene, weather.channels(scene))
+        view_colours.by_the_app(s)               # task 0855a
     finally:
         keep.__exit__(None, None, None)
         s.live_update = live
@@ -72,10 +73,11 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
         s.last_message = f"Light: {b.label}" + (TOOK_OFF if cleared else "")
         return {"camera": None, "fitted": None}
     cam = cameras.turntable_camera(scene, 0.0, 20.0, lens=b.lens, tag=TAG, name=CAMERA)
-    cam.data.lens = b.lens
-    fitted = cameras.fit_whole_model(cam, scene, direction=b.direction)
+    fitted, warning, selected = cameras.fit_brochure(cam, scene, b)
     scene.camera = cam
-    s.last_message = core.brochure_words(bid, fitted) + (TOOK_OFF if cleared else "")
+    subject = "selection" if selected else "machine"
+    words = warning or f"Brochure picture: {b.label} – the {subject} in the picture. Now Make > Picture (or F12)"
+    s.last_message = words + (TOOK_OFF if cleared else "")
     return {"camera": cam, "fitted": fitted}
 
 
@@ -124,11 +126,7 @@ def queue_weathers(scene, presets) -> list:
     for name in presets:
         shot_name = states.unique_shot_name(scene, core.weather_shot_name(name))
         shot = states.save_shot(scene, shot_name, camera=cam)
-        shot[queue.QUEUE_ONLY] = True                 # hidden from the scene list, as Current view's
-        shot[queue.SHOT_FRAME] = scene.frame_current
-        floor_z = queue.animation_floor_z(scene)
-        if floor_z is not None:
-            shot[queue.FLOOR_PIN] = floor_z
+        queue.mark_view(scene, shot)                  # hidden from the scene list, as Current view's
         shot.world = core.weather_world(shot.world, name)
         jobs.append(queue.add_job(scene, "STILL", shot=shot_name).job_id)
     s.shots_index = keep_index

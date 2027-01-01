@@ -310,6 +310,10 @@ def _from_link(t: str) -> Reading | None:
             return got
         return Reading("ok", got.lat, got.lon, float(z.group(1) or z.group(2)))
 
+    turned = re.match(r"(?:https?://)?(?:[\w-]+\.)*yandex\.", t, re.IGNORECASE)     # (Yandex writes east first, in all it has)
+    m = re.search(r"[?&]pt=" + _NUM + _COMMA + _NUM + r"(?=$|[&#,~])", t, re.IGNORECASE) if turned else None
+    if m:
+        return view_zoom(_place(float(m.group(2)), float(m.group(1))))
     lat, lon = (rx.search(t) for rx in _MARKER)
     if lat and lon:
         return view_zoom(_place(float(lat.group(1)), float(lon.group(1))))
@@ -325,7 +329,8 @@ def _from_link(t: str) -> Reading | None:
     for rx in _VIEWS:
         m = rx.search(t)
         if m:
-            return view_zoom(_place(float(m.group(1)), float(m.group(2))))
+            a, b = float(m.group(1)), float(m.group(2))
+            return view_zoom(_place(b, a) if turned else _place(a, b))
     lat, lon = (rx.search(t) for rx in _OLD)
     if lat and lon:
         return view_zoom(_place(float(lat.group(1)), float(lon.group(1))))

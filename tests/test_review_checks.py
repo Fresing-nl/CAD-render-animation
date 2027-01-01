@@ -72,6 +72,16 @@ def test_the_way_round_from_names_roles_and_steps():
     assert C.way_in_words("Boom goes up") == C.UP
     assert C.way_in_words("Trolley out") == C.OUT
     assert C.way_in_words("Boom up and down") == ""                   # two promises that disagree: none
+    for text, way in {"Giek omhoog": C.UP, "Giek gaat naar beneden": C.DOWN, "Ausleger hoch": C.UP, "nach unten": C.DOWN,
+                      "Teleskop ausfahren": C.OUT, "Telescoop uit": C.OUT, "Boom back up": C.UP, "Boom up again": C.UP,
+                      "Boom goes up to 35°": C.UP, "Boom down with the hook up": C.DOWN, "Trolley in": C.IN,
+                      "Hold down lever": "", "Pick up arm": "", "Picking up": "", "Set up slide": "", "Setting up": "",
+                      "Shut down lever": "", "Keep the boom up": "", "Slew with boom up": "", "From up to low": "",
+                      "Trolley in the cradle": "", "Giek omhoog en omlaag": "", "Trolley in and out": "", "Set-up": "",
+                      "Boom": "", "": ""}.items():
+        assert C.way_in_words(text) == way, text
+    name = C.way_round("Boom down", [(C.BY_NAME, C.DOWN, None, 1)], C.way_done((0.0, 0.0, 0.2), 0.1))
+    assert [c["level"] for c in name] == [C.LOOK]                     # a joint's name: only to look at (owner, 22 Dec)
     assert C.ROLE_WAYS["luff"] == C.UP and C.ROLE_WAYS["telescope"] == C.OUT
     down = C.way_done((0.0, 0.0, -0.2), -0.1)
     said = C.way_round("Boom", [("the step 'Boom goes up' of 'Film'", C.UP, None, 1)], down)

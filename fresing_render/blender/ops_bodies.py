@@ -46,6 +46,10 @@ class _Body:
             wrap(self.layout, context, line)
 
 
+NOT_CARRIED = "Not carried over: "
+LOST = "Lost – it hangs on one body alone: "
+
+
 def _split_lines(context, ob) -> list:
     name = ob.get(build.PROP_NAME, ob.name)
     solids = bodies.solid_count(ob)
@@ -65,7 +69,7 @@ def _split_lines(context, ob) -> list:
                  "go to the body under them")
     lost = bodies.losses(context.scene, ob, True)
     if lost:
-        lines.append("Not carried over: " + "; ".join(lost))
+        lines.append(NOT_CARRIED + "; ".join(lost))
     film = bodies.film_line(context.scene)
     if film:
         lines.append(film)
@@ -81,7 +85,7 @@ def _join_lines(context, ob) -> list:
         lines.append(f"Every copy of it becomes one part again ({plural(copies, 'copy', 'copies')})")
     lost = bodies.losses(context.scene, ob, False)
     if lost:
-        lines.append("Lost – it hangs on one body alone: " + "; ".join(lost))      # all of it, however long
+        lines.append(LOST + "; ".join(lost))      # all of it, however long
     else:
         lines.append("Nothing hangs on one body alone: nothing of your work is lost")
     film = bodies.film_line(context.scene)
@@ -138,6 +142,7 @@ class FRESING_OT_split_bodies(_Body, bpy.types.Operator):
         from . import reimport
         name = ob.get(build.PROP_NAME, ob.name)
         film = bodies.film_line(context.scene)
+        lost = bodies.losses(context.scene, ob, True)          # asked before: afterwards it is not there to name
         try:
             bodies.run(context, ob, True)
         except reimport.UpdateFailed as exc:
@@ -150,9 +155,11 @@ class FRESING_OT_split_bodies(_Body, bpy.types.Operator):
         msg = f"{name} is split into {plural(n, 'part')}, one per body. One part again (right-click a body) undoes it"
         if film:
             msg += f". {TAKEN_OFF}"
+        if lost:
+            msg += f". {NOT_CARRIED}{'; '.join(lost)}"
         context.scene.fresing.report_title = msg
         _note(context, msg)
-        self.report({"INFO"}, msg)
+        self.report({"WARNING"} if lost else {"INFO"}, msg)
         return {"FINISHED"}
 
 
@@ -213,6 +220,7 @@ class FRESING_OT_one_part_again(_Body, bpy.types.Operator):
         from . import reimport
         name = ob.get(build.PROP_NAME, ob.name)
         film = bodies.film_line(context.scene)
+        lost = bodies.losses(context.scene, ob, False)
         try:
             out = bodies.run(context, ob, False)
         except reimport.UpdateFailed as exc:
@@ -223,11 +231,13 @@ class FRESING_OT_one_part_again(_Body, bpy.types.Operator):
         msg = f"{name} is one part again. Ctrl+Z brings the split back"
         if film:
             msg += f". {TAKEN_OFF}"
+        if lost:
+            msg += f". {LOST}{'; '.join(lost)}"
         if out["also_lost"]:                     # the comparison of before and after found more than the window named
             msg += f". {bodies.ALSO_LOST}{'; '.join(out['also_lost'])}"
         context.scene.fresing.report_title = msg
         _note(context, msg)
-        self.report({"WARNING"} if out["also_lost"] else {"INFO"}, msg)
+        self.report({"WARNING"} if lost or out["also_lost"] else {"INFO"}, msg)
         return {"FINISHED"}
 
 

@@ -286,7 +286,7 @@ lists, colour inventory and settings-sections lists updated. Not seen on screen 
 
 # 0657e – Company tables P4: chains and wire ropes (lead's brief, 14 Dec)
 
-**Who:** worker · **Status:** open – waits: 0657d merged · **Branch:** `task/0657e-chain-rope-tables`
+**Who:** worker · **Status:** done (30 Dec, on the merge train) · **Branch:** `claude/zealous-maxwell-enivmg`
 **Model:** Opus · effort High · **Area:** `core/sling_standard.py` (table kinds chain / wire_rope), the gear window's
 Size rows for chain and wire-rope legs, `lifting_shapes.py` (drawn sizes), the table window's columns, tests, visible
 bits.
@@ -297,7 +297,82 @@ a chain / rope leg today and what a size changes (link size, rope Ø).
 row) picked in the gear window like the textile slings. **Done when:** a chain and a rope table round-trip; a stamped
 chain leg draws its link size; ratings unchanged for unstamped legs; tour stop / PC-check line / guide; report.
 
-**Sent back by the train (22 Dec 08:29), merged main and queued again:** conflict in the guide chapter `130-lifting.md`
+## Findings (0657e)
+
+**What the standards give, with the source of every number**
+
+- **Chain, grade 8 (EN 818-4)** – read whole in two makers' sheets that agree: Brindley Chains, LINX-8 G8 brochure 2020, p. 4, and
+  the George Taylor / Weissenfels grade 8/10 sheet, pp. 9–10. WLL in t, up to 45° between a leg and the vertical:
+
+  | Ø mm | 1 leg | 2 legs | 3–4 legs | | Ø mm | 1 leg | 2 legs | 3–4 legs |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 6 | 1.12 | 1.6 | 2.36 | | 18 | 10 | 14 | 21.2 |
+  | 7 | 1.5 | 2.12 | 3.15 | | 20 | 12.5 | 17 | 26.5 |
+  | 8 | 2 | 2.8 | 4.25 | | 22 | 15 | 21.2 | 31.5 |
+  | 10 | 3.15 | 4.25 | 6.7 | | 26 | 21.2 | 30 | 45 |
+  | 13 | 5.3 | 7.5 | 11.2 | | 32 | 31.5 | 45 | 67 |
+  | 16 | 8 | 11.2 | 17 | | | | | |
+
+  45–60°: factor 1 (2 legs), 1.5 (3–4 legs); choked × 0.8. The app's one-leg numbers were already these. The app multiplies by
+  1.4 / 2.1, a tag is rounded: 10 mm on 2 legs is 4.41 t against 4.25 t marked.
+- **Chain, grade 10** – not in EN 818-4; a maker's rating (the Weissenfels sheet): 6 mm 1.4 · 7 1.9 · 8 2.5 · 10 4 · 13 6.7 · 16 10 ·
+  19 14 · 20 16 · 22 19 · 26 26.5 t. The app's built-in ones (1.25 × grade 8) are slightly lower (10 mm: 3.94 t).
+- **Link size (EN 818-2)** – the LINX-8 brochure p. 5: pitch 3 d, outside width about 3.7 d. The app draws this already.
+- **Wire rope (EN 13414-1)** – **only partly checked.** WLL = breaking force × ferrule factor ÷ (5 × g), leg factors 1 / 1.4 / 2.1, from
+  search summaries; a few sizes from H-Lift's page (steel core, one leg: 8 mm 0.75 · 10 1.15 · 12 1.7 · 14 2.25 · 16 3.0 t). No whole
+  table was found, and that page names two rope strengths. The makers' sites that have it are blocked for this session (the request
+  to allow them was rejected by the environment service). The app's rope sizes are its own planning steps, slightly under these;
+  they are named "planning sizes" everywhere and the guide says to check each WLL against the maker's certificate.
+- **Tag colour** – no colour prescribed was found (search summaries: red is common for grade 8, blue or purple for grade 10, by maker).
+  So it is the company's own choice, and empty is a plain metal tag.
+
+**What the app drew before:** link size and rope Ø came from the leg's diameter already; there was no list to pick a size from, no
+company table for them, and the tag was always plain metal.
+
+## Design (0657e)
+
+- Two table kinds, `chain` and `wire_rope`. A row is found by its size (chain: grade + diameter; rope: diameter), not its WLL.
+- `wll2` / `wll4` = what the tag says for 2 and for 3–4 legs up to 45°. The rating uses them as a ceiling only.
+- The built-in table has the app's own chain and rope sizes. Picking one writes only size and grade, as before this task.
+- A new company table brings no chains or ropes; "Fill with usual sizes" does. A kind the company's table does not hold is picked
+  from the built-in sizes (now also round and web slings, for a table of chains only).
+- A card's chains keep their size when the table has it, else the smallest row that carries as much, else they stay as they were.
+
+## Report (0657e)
+
+**What changed**
+- **Sling colours and sizes** has four pages in one row: Round slings, Web slings, **Chains**, **Wire ropes**. The page has the same
+  lines on each. New button **Fill with usual sizes**.
+- **Lifting gear window:** Size and Length lists for chain and wire rope legs, the "From:" line, a newer table offered. A new chain
+  from the strip takes the Default row (else the one nearest 2 t).
+- **Drawn:** the links and the rope in the picked size; the tag on the ring in the hook in the company's colour.
+- **Rating:** never above what the table says is on the tag.
+- **An existing fault fixed:** with four alike legs drawn as one ("× 4"), Size and Length changed only the first leg while the window
+  said all four. This was so for round and web slings too.
+- Tour stop "Lifting: own chains, ropes" (set `lifting_steel`), PC-check line `lifting.steel_table`, the function entry, the guide section
+  with one new and one remade picture, a guide question, notes in `tasks/layout/0657e.md`.
+
+**Tested (4-core Linux machine)**
+- A chain and a rope table round-trip, also in kg; 20 broken rows are refused in words.
+- Ratings without a table: 4,104 results (every built-in size on 1–4 legs, six cards, all methods and angles) are the same, words
+  included, as with the code before.
+- A stamped 20 mm chain is drawn 2.0 × as wide as the 10 mm one; a 32 mm rope 2 × the 16 mm one; the tag has the table's colour.
+- Real app `slingtable`: 21 of 21 (16 before): one pick changes all four chains, one Ctrl+Z takes them back.
+- GitHub: one full run, 52656913430 on 3da862a88, green at the first try (22 min, 167 jobs); no lane runs.
+- No subagent tried to break it (the brief asks for none): the second AI's review after the merge is the independent check.
+
+**Left open**
+- The **wire rope numbers** need the whole EN 13414-1 table from a maker; until then the built-in rope sizes are planning sizes.
+- One row per rope diameter: two ropes of one size with different cores cannot both stand in a table.
+- The **plan sheet's** sling rows use one leg's WLL and do not know the tag's number for 2 or 3–4 legs. The gear window can therefore
+  show a lower rating than the sheet, never a higher one. For the lead: a small follow-up in the lane.
+- A chain's new size does not change the master link or quad set above it; the rating names that piece when it limits the set.
+- An app older than this one refuses a table file that holds chains or wire ropes: a company updates first (guide, What's new).
+- A tag is drawn only on a set that hangs in a hook, not after Put on alone, nor on slings round a part.
+
+**Model / effort:** Opus · High; right for the rating and the table core, the visible part could have been Medium.
+
+**0657d, sent back by the train (22 Dec 08:29), merged main and queued again:** conflict in the guide chapter `130-lifting.md`
 with the "One sling across two padeyes" section (both kept); also the guide questions and the generated lists (both
 tasks' rows kept, lists written again with `merge_train.py --settle`); the function entry `lifting.sling_table` moved
 to order 1826 (1824 and 1825 were taken). Full run 51008771012 on c942d88 green at the first try (15.4 min).

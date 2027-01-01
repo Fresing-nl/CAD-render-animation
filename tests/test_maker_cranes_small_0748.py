@@ -74,7 +74,7 @@ def test_pressed_again_the_motion_is_made_again():
         assert bpy.ops.fresing.ws_crane_lead() == {"FINISHED"}
     assert len(lms) == 1
     assert lms[0].name == "Lift and move – " + MC.WC.crane_of(MC.roots(sc)["k1"]).name
-    MC._MADE.clear()                                           # another session: just as made = still ours
+    del lms[0][MC.LIFT]                                        # one from an older version: just as made = still ours
     assert bpy.ops.fresing.ws_crane_lead() == {"FINISHED"}
     assert len(lms) == 1
 

@@ -20,6 +20,8 @@ What it does:
  With --gui, 2-5 run twice (task 0316): "save" - a saved project with a change, Update now saves it;
  "dont_save" - a new project never saved, with a change, **Update without saving**: the app closes without
  Blender's "Save changes?", updates and opens again empty, one backup copy kept and not offered at the start.
+ After them (task 0973) an update is stopped half-way and the app started again: it must close, put the whole version back
+ and start once more - also when the extension does not start any more (then its app template does it).
  The second one takes the same files from a folder instead, with no network (task 0790): every web address goes to a
  proxy nothing answers at.
 
@@ -34,7 +36,7 @@ from __future__ import annotations
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "update",
-    "checks": 66,
+    "checks": 76,
     "run": "driver",
     "about": ('In-app update: old version + 0.2.10 template -> Update now -> new version (ci_update_test.py)'),
 }
@@ -262,6 +264,8 @@ def main(argv=None) -> int:
             if case == "dont_save" or args.from_folder:   # task 0790: from the folder, no network
                 case_env.update(without_network(), FRESING_UPDATE_URL=os.path.join(pub, "index.json"))
             run_case(case, blender, case_env, args, out, work, old_zip)
+        if args.gui and not args.old_zip and "save" in cases:
+            stopped_cases(blender, dict(env), work, old_zip, new_zip)
     finally:
         srv.shutdown()
         if xvfb is not None:
@@ -353,6 +357,24 @@ def run_case(case, blender, env, args, out, work, old_zip) -> None:
             os.path.join(user_res, "config", "fresing_update"))))
     print(f"== update{tag} took {secs:.0f} s from start of the old app to the new app's checks "
           f"({sum(1 for r in RESULTS[n0:] if r[1])}/{len(RESULTS) - n0} passed)", flush=True)
+
+
+def stopped_cases(blender, env, work, old_zip, new_zip) -> None:
+    """Task 0973, in the settings folder the case "save" left (this version installed)."""
+    import ci_update_stops
+    from fresing_render import update_helper
+    end = time.time() + 120
+    while update_helper.other_blenders(os.path.dirname(blender)) and time.time() < end:
+        time.sleep(1.0)
+    user = os.path.join(work, "blender user é")
+    env["BLENDER_USER_RESOURCES"] = os.environ["BLENDER_USER_RESOURCES"] = user
+    stops = ci_update_stops.Stops(blender, user, old_zip, new_zip, os.path.join(work, "stops"))
+    app = [blender, "--app-template", "fresing_render"]
+    stops.app_mends("a stopped update, one file gone", "one gone", app, env)
+    stops.app_mends("a stopped update, the extension does not start", "half deleted", app, env)
+    for name, ok, detail in stops.checks:
+        check(name, ok, detail)
+    print(open(os.path.join(stops.folder, "update.log"), encoding="utf-8").read()[-3000:], flush=True)
 
 
 def github_check(blender, env, args, out, work) -> int:

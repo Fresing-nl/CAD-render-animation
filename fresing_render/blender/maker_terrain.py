@@ -175,7 +175,7 @@ def _level_arrays(t: T.Terrain, tx: int, ty: int) -> dict:
     L = G.levels(t.shares, t.tile_window(tx, ty), kinds, t.step, noise=noise)
     Z = G.bases(L, kinds).reshape(T.SLOTS, -1).T
     return {"z0": np.ascontiguousarray(Z[:, :4]), "z1": np.ascontiguousarray(Z[:, 4:]),
-            "tt": G.tints(L, kinds, places).reshape(-1, 4), "one": G.alone(L).reshape(-1)}
+            "tt": G.tints(L, kinds, places).reshape(-1, 4), "one": G.alone(L).reshape(-1), "vary": places}
 
 
 _DRAWN = (("z0", LEVELS[0]), ("z1", LEVELS[1]), ("tt", TINT))
@@ -251,8 +251,7 @@ def _fill(me, arr: dict) -> None:
     me.polygons.add(len(f) // 4)
     me.polygons.foreach_set("loop_start", _FACES["s"])
     me.update(calc_edges=True)
-    co = np.asarray(arr["co"], float).reshape(-1, 3)
-    _write_vary(me, G.vary(co[:, 0] + arr["corner"][0], co[:, 1] + arr["corner"][1]))
+    _write_vary(me, arr["vary"])
     _write_attrs(me, arr)
     _face_slots(me, arr)
 
@@ -406,6 +405,11 @@ def _give_mats_now(me, mats: list) -> None:
 
 
 def _face_slots(me, arr: dict) -> None:
+    if (idx := _slot_indices(me, arr)) is not None:
+        me.polygons.foreach_set("material_index", idx)
+
+
+def _slot_indices(me, arr: dict):
     """Each quad's material = the slot with the largest share at its four corners (as drawn: ``w0`` / ``w1``) – its
     ground alone where all four hold no other (``one``), else the one that mixes."""
     if len(me.materials) < 2:
@@ -420,7 +424,7 @@ def _face_slots(me, arr: dict) -> None:
         one = arr["one"][f].reshape(-1, 4).all(1) & (who == who[:, :1]).all(1)
         idx[one] = who[one, 0] + T.SLOTS
     np.minimum(idx, len(me.materials) - 1, out=idx)
-    me.polygons.foreach_set("material_index", idx)
+    return idx
 
 
 def _put_meta(coll, t: T.Terrain) -> None:
@@ -536,7 +540,11 @@ def _read(scene, coll) -> T.Terrain | None:
         _REFUSED[_key(scene, coll)] = (_store_mark(store), msg)
         return None
     t.take_dirty()
-    _sync_tiles(coll, t, new=False)
+    # Undo already restored complete real-place tiles, including hand-painted
+    # faces. Giving them all the first tile's slots would erase that work.
+    from . import make_place
+    if make_place.PART not in coll or set(full) != set(t.tile_ids()) or len(have) != len(full):
+        _sync_tiles(coll, t, new=False)
     _put_meta(coll, t)
     return t
 
@@ -576,6 +584,9 @@ def problem(scene) -> str:
         return ""
     ref = _REFUSED.get(_key(scene, coll))
     return ref[1] if ref is not None else ""
+
+
+BEFORE_REMOVE: list = []         # task 0873a: hooks fn(scene, put_back) before the terrain's things go
 
 
 def _after(scene, ids) -> None:
@@ -797,19 +808,21 @@ def _pad_rect(scene, local: dict):
 
 # ---------------------------------------------------------------------------------------------------- make / remove
 
-def make(scene, width: float, depth: float, step: float = T.STEP, centre=None) -> T.Terrain:
+def make(scene, width: float = 0.0, depth: float = 0.0, step: float = T.STEP, centre=None,
+         made: T.Terrain | None = None) -> T.Terrain:
     """A new terrain (any old one is removed): ``width`` x ``depth`` metres in whole tiles round ``centre`` (None: the
     models' middle, else 0, 0), with the machine's pad under the models. Its tiles are made in a new collection that
-    is linked into the scene once."""
+    is linked into the scene once. ``made`` (task 0873a): a terrain worked out already (a beach) is taken as it is, without
+    a pad."""
     t0 = time.perf_counter()
     took = _took(collection(scene))
     remove(scene, put_back=False)
     local = _measure(scene)
     rect = _pad_rect(scene, local) if local else None
-    if centre is None:
+    if made is None and centre is None:
         centre = ((rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2) if rect else (0.0, 0.0)
-    t = T.Terrain.new(width, depth, float(step), centre=centre)
-    if rect is not None:
+    t = made if made is not None else T.Terrain.new(width, depth, float(step), centre=centre)
+    if rect is not None and made is None:
         z = _pad_z(scene, None)                          # task 0834c: the ground starts at the height the machine stands on
         if abs(z) > 1e-6:
             t.base += np.float32(z)
@@ -859,11 +872,16 @@ def remove(scene, put_back: bool = True) -> bool:
     SAID["remove"] = ""
     if coll is None:
         return False
+    for fn in list(BEFORE_REMOVE):
+        try:
+            fn(scene, put_back)
+        except Exception as e:  # noqa: BLE001 – a hook's fault never keeps the terrain
+            print(f"Fresing Render: a terrain hook failed ({e})")
     if put_back:
         SAID["remove"] = give_back_the_floor(scene)
-    obs = [ob for ob in coll.objects if ob.get(TAG) is not None]
+    from . import ground_looks, ground_pieces, vehicle_terrain
+    obs = [ob for ob in coll.objects if ob.get(TAG) is not None or ob.get(vehicle_terrain.TAG) is not None]
     mats = {m for ob in obs if ob.data is not None for m in ob.data.materials if m is not None}
-    from . import ground_looks, ground_pieces
     ground_pieces.remove(scene)
     view = ground_view.group_of(obs)
     _CACHE.pop(_key(scene, coll), None)
@@ -1181,6 +1199,35 @@ def grow(scene, metres: float) -> int:
     return made
 
 
+def make_room(scene, rect, step: float = 1.0) -> str:
+    """Task 0629e: the ground made to cover ``rect`` (x0, y0, x1, y1), with a point every ``step`` m where it is finer now.
+    What was painted, dug and put on it stays. Returns what was done in words ('' = it was there already)."""
+    t = current(scene)
+    if t is None:
+        return ""
+    x0, y0, x1, y1 = t.rect
+    if rect[0] >= x0 and rect[1] >= y0 and rect[2] <= x1 and rect[3] <= y1:
+        return ""
+    coll = collection(scene)
+    less = t.step < step
+    if less:
+        t = t.coarser(step)
+    k = t.step * T.TILE
+    t.grow((math.floor(rect[0] / k), math.floor(rect[1] / k), math.ceil(rect[2] / k), math.ceil(rect[3] / k)))
+    if less:                                         # the same tile numbers lie elsewhere now: every tile written again
+        for (tx, ty), ob in _tile_map(coll).items():
+            if ob.data is not None:
+                ob.data.clear_geometry()
+            ob.location = (tx * k, ty * k, 0.0)
+        _CACHE[_key(scene, coll)] = t
+    _sync_tiles(coll, t)
+    _put_meta(coll, t)
+    _flush(scene)
+    update(scene)
+    _see_all(scene)
+    return f"The ground is {summary(scene)} detail now, to make room"
+
+
 def summary(scene) -> str:
     """"256 × 256 m · 0.5 m" (numbers in the user's units), or "" without a terrain."""
     t = current(scene)
@@ -1274,9 +1321,9 @@ def give_back_the_floor(scene) -> str:
     if "floor" in took and s.floor == "NONE":
         values["floor"] = took["floor"]
         said.append("the background's floor is back")
-    if "background" in took and s.background == "SKY":
+    if "background" in took and (s.background == "SKY" or s.background == "SEA" and took.get("sea")):
         values["background"] = took["background"]
-        said.append("the studio background is back")
+        said.append("the background is as it was" if took.get("place") else "the studio background is back")
     if not values:
         return ""
     look_was = _look_name(s)

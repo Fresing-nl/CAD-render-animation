@@ -24,7 +24,7 @@ LESSONS = os.path.join(ROOT, "fresing_render", "blender", "lessons")
 def test_the_lessons_are_read_without_blender_and_every_link_is_right():
     steps = functions.read_lessons(LESSONS)
     assert {"crane", "mill", "weather"} <= set(steps)        # task 0304: + the Basics and Workspaces chapters
-    assert len(steps["crane"]) == 16 and 10 <= len(steps["mill"]) <= 14 and len(steps["weather"]) == 4
+    assert len(steps["crane"]) == 17 and 10 <= len(steps["mill"]) <= 14 and len(steps["weather"]) == 4
     assert steps["crane"][0] == steps["mill"][0] == steps["weather"][0] == "import.step"
     linked = {f.id: f.lesson for f in functions.FUNCTIONS.values() if f.lesson}
     for fid, link in linked.items():
@@ -53,7 +53,7 @@ def test_a_broken_lesson_link_is_refused():
 def test_the_precheck_reads_the_lessons():
     got = functions.read_repo(ROOT)
     assert {k: got["lessons"][k] for k in ("crane", "mill", "weather")} == {
-        "crane": 16, "mill": len(got["lesson_steps"]["mill"]), "weather": 4}
+        "crane": 17, "mill": len(got["lesson_steps"]["mill"]), "weather": 4}
     assert functions.problems(**got) == []
 
 
@@ -151,7 +151,7 @@ def _build_to_the_end(scene, lesson):
 
 
 @pytest.mark.parametrize("lesson_id", ["crane", "mill", "weather", "lay", "winch", "film",
-                                       "drums", "tensioner", "into_sea", "ship_at_sea"])
+                                       "drums", "tensioner", "into_sea", "ship_at_sea", "parts"])
 def test_view_show_me_and_build_it_yourself_make_the_same_project(blender, lesson_id, tmp_path, monkeypatch):
     bpy = blender
     from fresing_render.blender import highlight, lesson

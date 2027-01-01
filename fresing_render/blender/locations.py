@@ -331,6 +331,17 @@ def pick_up() -> list:
 # ---------------------------------------------------------------------------------------------------------------------
 # start
 
+def _make_folders(folders) -> None:
+    """A successful mkdir already answers the first reachability check."""
+    for folder in folders:
+        try:
+            os.makedirs(folder, exist_ok=True)
+        except OSError as exc:
+            print("Fresing Render: could not make", folder, exc)
+        else:
+            made(folder)
+
+
 def load() -> None:
     """At the start (after the settings file was read): the state, set-ups from IT's folder, the migration, the
     ready-made folders made."""
@@ -349,19 +360,11 @@ def load() -> None:
         pick_up()
         p = _prefs()
         lib = bpy.path.abspath(p.library_path) if p is not None and p.library_path else ""
-        for folder in L.migrate(st, lib, documents(), bool(st["setups"])):
-            try:
-                os.makedirs(folder, exist_ok=True)
-            except OSError as exc:
-                print("Fresing Render: could not make", folder, exc)
+        _make_folders(L.migrate(st, lib, documents(), bool(st["setups"])))
         save_state()
     new_kinds = L.add_new_kinds(st, documents())     # task 0402: a kind added after the migration (Sea presets)
     if new_kinds:
-        for folder in new_kinds:
-            try:
-                os.makedirs(folder, exist_ok=True)
-            except OSError as exc:
-                print("Fresing Render: could not make", folder, exc)
+        _make_folders(new_kinds)
         save_state()
     _S["loaded"] = True
 

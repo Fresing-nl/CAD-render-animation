@@ -192,7 +192,7 @@ def main() -> int:
         try:
             # every job starts from the saved project, so jobs do not affect each other
             bpy.ops.wm.open_mainfile(filepath=blend, load_ui=False)
-            res = queue.run_job(bpy.context.scene, job, progress,
+            res = queue.run_job(bpy.context.scene, dict(job, _status=st), progress,
                                 lambda jid=job["id"]: should_stop() or stopped_alone(jid))
             out, msg = res if isinstance(res, tuple) else (res, "Saved " + os.path.basename(res))
             if not isinstance(res, tuple) and out:   # task 0516: "Saved to <project> – for the customer: <file>"

@@ -35,7 +35,7 @@ import json
 
 import numpy as np
 
-from . import build
+from . import build, mesh_same
 
 MERGED = "fr_merged"            # on a merged object: how many parts it holds
 SET_ATTR = "fr_set"             # on a merged mesh: the face set of each polygon + 1 (0: none), a FACE attribute
@@ -198,6 +198,7 @@ def _layout(ob) -> tuple:
 
 
 def _write_slots(me, order: list, groups: list) -> None:
+    mesh_same.forget(me)                     # (task 0861f: see ``faces._write``)
     lut = np.array([0] + [order.index(g) for g in groups], dtype=np.int32)
     sets = _sets_of(me)
     mi = lut[np.clip(sets, 0, len(lut) - 1)]

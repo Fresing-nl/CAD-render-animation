@@ -39,6 +39,10 @@ def note(item, rows: list) -> None:
     got = _S.get(item.name)
     if got is not None and got["text"] == text:
         return
+    if t.get("s") is not None:                  # (task 0870b: a cable into the ground says where itself)
+        _S[item.name] = {"text": text, "s": float(t["s"])}
+        _PLACE.pop(item.name, None)
+        return
     for r in rows:
         if r["name"] == t.get("name") and r["label"] == t.get("label"):
             _S[item.name] = {"text": text, "s": float(r["s"])}
@@ -88,10 +92,9 @@ def place(scene, cb):
         return hit[1]
     out = None
     try:
-        arrays = paths._arrays(scene, cb)
+        along = paths.lengths_now(scene, cb)
         pts = paths.shape_now(scene, cb)
-        if arrays is not None and len(pts):
-            along = arrays[1][paths._moment_now(scene, cb)]
+        if len(pts):
             i = int(abs(along - got["s"]).argmin())
             out = (tuple(float(v) for v in pts[i]), max(0.15, 3.0 * float(cb.diameter)))
     except Exception:  # noqa: BLE001 - a ring never breaks the view

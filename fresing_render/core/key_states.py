@@ -50,6 +50,7 @@ class Span:
     f1: int
     covers: tuple = ()             # tracks (and everything under them) it moves as well
     instant: bool = False          # a state without a move into it (a camera cut)
+    own: bool = False              # its move keeps its length when it is dragged (task 0856e: at real speed)
 
     @property
     def at(self) -> int:
@@ -295,7 +296,7 @@ def move(spans, index: int, frame: int, end_of=None) -> Plan:
     else:
         new = replace(me, f1=frame)
         start = lowest(new, was.values())
-        if me.f0 != lowest(me, was.values()):                  # held before it: it keeps its own time
+        if me.own or me.f0 != lowest(me, was.values()):        # held before it: it keeps its own time
             start = max(start, frame - (me.f1 - me.f0))
         if start >= frame:
             return _refuse(NO_ROOM)
@@ -344,7 +345,7 @@ def settle(steps: list, want: dict, fps: int, free_length=(), touched=()) -> tup
     [(row, "start" | "length")] of the rules that became a typed time)."""
     steps = [replace(s) for s in steps]
     for i, (start, dur) in want.items():                       # what is typed already is typed right
-        if T.start_rule_of(steps[i]) == T.AT:
+        if T.start_rule_of(steps[i]) in (T.AT, T.STATE):       # (which state is before it goes by where it is)
             steps[i].start = start
         if T.length_rule_of(steps[i]) == T.OWN and not steps[i].instant:
             steps[i].duration = dur
@@ -357,7 +358,7 @@ def settle(steps: list, want: dict, fps: int, free_length=(), touched=()) -> tup
             frames_of(t.start, t.duration, fps)[end] == frames_of(start, dur, fps)[end]
 
     for _ in range(2 * len(steps) + 1):
-        for i, t in enumerate(T.work_out(steps)):              # the first one that is off: those under it may follow it
+        for i, t in enumerate(T.work_out(steps, fps)):         # the first one that is off: those under it may follow it
             if i not in want:                                  # (switched off: it is nowhere)
                 continue
             start, dur = want[i]

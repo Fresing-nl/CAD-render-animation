@@ -2,7 +2,8 @@
 ## How do I …? – quick answers for Sales, Engineers and Animators
 
 You know what you want to make, not which section to open. Find your question, follow the few steps, and use the link
-at the end to read the whole section. Every answer starts from a project that has a model in it
+at the end to read the whole section. If a button is missing, choose **All functions** in **Workspace** on the
+left of the view. Start from a project that has a model in it
 ([Your first render](#first-render) if you have not imported one yet). Press **Ctrl+K** (or **/**) to search the whole
 guide with your own words.
 
@@ -67,19 +68,21 @@ The video loops, so it can play on repeat on a screen or a website. More: [Turnt
 1. Show the machine as it should look (hide what the customer should not see in 2 Structure).
 2. In **5 Scene & Render > Web 3D model**, choose a **Texture size** (**1024** suits most screens) and leave **Hide part
    names** on, so your part numbers stay private.
-3. Click **Export…** and save the page.
-4. Send that one `.html` file: it opens by double-click in any web browser – drag to turn, scroll to zoom.
+3. Click **Export…**, choose a file name and save. **Open page** shows the result in your browser.
+4. Send the `.html` file, or the `.zip` if the app packed the page. Double-click the unpacked page to open it.
+   Drag to turn the model and scroll to zoom.
 
 More: [Web 3D model](#web3d).
 
 <a id="how-brochure-picture"></a>
 #### How do I make a brochure picture with a nice sky?
 
-1. Under the **Light look** buttons, click one of the four **Brochure picture** buttons: **Morning mist**, **Night in
-   the park**, **Clear noon** or **Overcast studio**. They set weather, light and a camera together.
-2. Choose where the machine stands under **Background & surroundings** – **Open sea**, **Quayside**, a hall … (the
-   sky shows outdoors).
-3. Render with **Make > Picture** (or F12). For print, choose **Brochure A4** under **Format** first.
+1. Choose **Background & surroundings** first. For print, choose **Brochure A4** under **Format**.
+2. Select the machine you want, or clear the selection to show all machines. Under **Light look**, choose
+   **Morning mist**, **Night in the park**, **Clear noon** or **Overcast studio**.
+3. Check the camera view. A workshop you built stays in place. If a wall or roof blocks the view, select a smaller
+   subject and press the brochure button again, or move the camera inside.
+4. When the view is clear, render with **Make > Picture** (or F12).
 
 More: [Brochure picture](#brochure), [Background & surroundings](#surroundings), [Image size & render](#image-size).
 
@@ -88,8 +91,12 @@ More: [Brochure picture](#brochure), [Background & surroundings](#surroundings),
 
 1. Open **Make > Animation** and click **Short clip for e-mail**.
 2. When the project has a film, answer the one question: **Turn round the model** or **Start of my film**.
-3. The line under the button says the time and the size (about 4 MB) before anything is made; say Start.
-4. It renders in the background (7 Render queue). The MP4 is in the Renders folder.
+3. Read the title and contact line above **Start**. The title can come from the project file name. If the words
+   are private, cancel. You can set a film title in **6 Animation** and choose **Start of my film**. Change the
+   contact line in **Brand kit & logo**.
+4. Press **Start** to render in the background. If a clip is waiting, select its row in **7 Render queue** to
+   check the words. Pressing **Short clip for e-mail** again leaves the waiting clip and your edits alone.
+5. Check the MP4 in the Renders folder, including its file name, before sending it.
 
 More: [Short clip for e-mail](#email-clip).
 
@@ -105,23 +112,25 @@ More: [Short clip for e-mail](#email-clip).
 More: [7 Render queue](#queue), [Paint schemes & templates](#schemes).
 
 <a id="how-draft-watermark"></a>
-#### How do I send a draft that nobody can reuse?
+#### How do I mark and send a draft picture or video?
 
 1. In **6 Animation > Watermark**, pick **DRAFT** or **CONFIDENTIAL** (or your logo) and set **Size** and
    **See-through**.
 2. Switch **Watermark on the next renders** on.
-3. Render the picture or video as usual. The project does not change.
+3. Render the picture or video as usual. Open the finished file to check the mark, then send that file as your draft.
 4. Switch it off again and render once more for the clean final.
+
+Send the marked draft to your customer for review. People can still copy a watermarked file.
 
 More: [Watermark](#watermark).
 
 <a id="how-lock-for-customer"></a>
 #### How do I let a customer look at the project without changing anything?
 
-1. Save the project, then pick the workspace **Client view** in the **Workspace** row at the top of the Fresing tab.
-2. The project is locked: nothing can be moved or deleted, but the customer can turn the view, switch saved scenes,
-   render and measure.
-3. **Fresing > Unlock…** leaves the Client view again (it asks first).
+1. Pick **Client view** in **Workspace** on the left of the view.
+2. Press **File > Save** so the project opens in Client view next time. The customer can turn the view, switch
+   saved scenes, render and measure.
+3. To edit again, choose **Fresing > Unlock…**, then **Leave it**.
 
 More: [Client view](#client-view), [Workspaces](#workspaces).
 
@@ -202,11 +211,14 @@ plan](#lifting), [Equipment](#lifting-place), [Load](#lifting-load), [Plan and d
 <a id="how-new-revision"></a>
 #### How do I update the model to a new CAD revision and keep my work?
 
-1. In **1 Import**, click **Update to new revision…** under the model's name and pick the new STEP file.
-2. Wait for the report: only the changed parts are read again.
-3. Your joints, looks, labels, saved scenes and animations stay. The report lists parts that are **New** or
+1. In **1 Import**, click **Update to new revision…** under the model's name and pick the new STEP file. If
+   **Import settings** opens, check the saved choices and click **Continue**.
+2. If the window **What the update would lose** opens: pick which new part each old one is now, then **Update** (or
+   **Cancel**: nothing changes).
+3. Wait for the report: only the changed parts are read again.
+4. Your joints, looks, labels, saved scenes and animations stay. The report lists parts that are **New** or
    **Missing**.
-4. **Select new parts** selects the new ones, so you can give them a material.
+5. **Select new parts** selects the new ones, so you can give them a material.
 
 More: [Update to a new revision](#update-model).
 
@@ -238,7 +250,7 @@ More: [Measure in the 3D view](#measure).
 1. In **2 Structure**, click the part or subassembly (or type part of its name in **Find in the tree**).
 2. Click **Hide**, or the eye in its row. **Show only** hides everything else; **Show all** brings everything back.
 3. To keep a set of hidden parts, click **+** under **Visibility sets** and type a name; **Use** restores it.
-4. After **Build & play**, build the animation again so the video shows the parts as you left them.
+4. If the animation was already built, click **Build & play** again to use the new visibility.
 
 More: [2 Structure](#structure), [Visibility sets](#visibility).
 
@@ -258,7 +270,8 @@ More: [Draw a hose](#draw-hose), [Hoses and drag chains](#hoses).
 <a id="how-first-animation"></a>
 #### How do I make my first animation?
 
-1. Make the joints first (4 Motion) and save a start scene (5 Scene & Render > **Saved scenes**, **+**).
+1. Make the joints in **4 Motion** and add a camera in **5 Scene & Render**. To start with a particular pose,
+   camera and look together, click **+** in **Saved scenes** to save a start scene.
 2. In **6 Animation**, click **+** next to the animation list and give it a name.
 3. Click **+** next to the list of steps and pick a **Move joint** step: set **To**, **Starts**, **Lasts** and
    **Motion** (**Smooth** is a good start).
@@ -274,7 +287,7 @@ Next: the lesson **Animate a camera** in [Learn](#learn). More: [6 Animation](#a
 2. Pick the **Length** (20, 30, 60 or 90 seconds), what to **Take apart** and how many **Motions to show**.
 3. Fill the **Brand kit & logo** if you want your title card, end card and logo.
 4. Click **Make a product video**. The new animation **Product video** is an ordinary animation: change any step.
-5. Click **Time test: Product video** to know the render time, then **Build & play** or add it to the queue.
+5. Click **Time test: Product video** to know the render time, then **Build & play** to watch it. To render, use **Make > Animation > Render animation** or add it to the [render queue](#queue).
 
 More: [Make a product video](#product-video), [Brand kit & logo](#brand-kit).
 
@@ -304,7 +317,7 @@ Quicker: a [ready-made move](#camera-moves) (Orbit, Push in, Crane up …) fits 
 #### How do I fade a cover away to show what moves inside?
 
 1. Select the housing in the view or in 2 Structure.
-2. In 6 Animation, add a step **Fade out subassembly**; set **Start** and **Duration**.
+2. In **6 Animation**, add a step **Fade out subassembly** and set the times beside **Starts** and **Lasts**.
 3. **Stop at** 0 % makes it vanish; or tick **Fade to X-ray** for a see-through look with glowing edges.
 4. Add a step **Fade in subassembly** later to bring it back.
 5. **Build & play**.

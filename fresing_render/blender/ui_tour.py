@@ -87,18 +87,13 @@ class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
                                      "for the one after it.")
         since = _since()
         made = tour.made_sets(folder, version)
-        if len(made) < len(tour.SETS):            # task 0199: only the new and changed lesson models are made
-            ui.wrap(layout, context, f"Only {plural(len(made), 'lesson model project')} of {len(tour.SETS)} are made "
-                                     "(the new and changed ones). The other stops need the whole Learning hub.",
-                    icon="INFO")
+        missing = sum(1 for s in tour.STOPS if s.set not in made)
+        if missing:                               # task 0199: only the new and changed lesson models are made
+            text = "1 stop's project is" if missing == 1 else f"{missing} stops' projects are"
+            ui.wrap(layout, context, f"{text} not made yet.", icon="INFO")
             layout.operator("fresing.tour_make", text="Make the whole Learning hub", icon="FILE_REFRESH").test = testing
-        if since:
-            from ..core import start
-            from .. import __version__
-            sets = [ts for ts in tour.SETS.values() if start.mark(ts.added, ts.changed, since, __version__)]
-            if sets:
-                ui.wrap(layout, context, f"New or changed since {since}: " + ", ".join(ts.title for ts in sets) + ".",
-                        icon="ADD")
+        # task 0917: nothing here lists the new and changed sets – after a big update that list pushed Go and Next off
+        # the screen; the marks "New" / "Changed" at each stop say it
         st = current
         state = rows.get(st.id, {}).get("state", "")
         note = rows.get(st.id, {}).get("note", "")

@@ -250,6 +250,7 @@ def test_let_go_off_a_ship_that_sails_far_from_the_camera():
     bpy.context.view_layer.update()
     F.add(sc, [on], start="RELEASE", release=3.0)
     F.add(sc, [off])
+    sc.fresing.float_bump = False                            # (else it lies on her deck and goes along: task 0840c)
     seen, real = [], vessel_sail.refine
     vessel_sail.refine = lambda *a, **k: seen.append(real(*a, **k)) or seen[-1]
     try:

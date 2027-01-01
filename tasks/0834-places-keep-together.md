@@ -90,6 +90,46 @@
 3. The hook never ends inside the machine (test with the case 8 → 6 m).
 4. The plate rounds down (4.996 t is not "5 t").
 
+## Report 0834b (25 Dec 2026)
+
+**What changed**
+1. **Lift and move is made again** when the hall, the crane or the machine changes, as long as it is still the app's own;
+   the slider keeps its place, and a film built on it is taken off and said so. One the user changed stays, and the crane's
+   page says it was made for the hall as it was; its button then reads **Make again**.
+2. **The words say where the hook really ends:** "over the machine" only when it gets there with the hook block, trolley
+   and bridge all clear on the way; else how far it stops short and why (outside the crane's reach, or too low to pass).
+3. **The hook never ends inside the machine.** Where it cannot pass above, it stops beside it; no room beside it either:
+   no motion is made, and the page says so. The review's case (eaves 8 → 6 m) is a test.
+4. **The plate rounds down:** 4.996 t reads 4.99 t, no longer 5 t.
+
+New: `core/crane_lift.py` (where the hook can end, no Blender); the record of what the app made lies on the lead motion
+(`fr_lift_made`). Notes for other tasks: `tasks/layout/0834b.md`.
+
+**Tested and measured** (4-core web machine, unless said)
+- The review's own script before the change: after a wall moved, the hook still ended at the old place. Now a test, with
+  the lower and the higher hall: `tests/test_lift_follows_0834b.py`.
+- Random halls, cranes and machines against the drawn shapes: seeds 1 – 7, 125 each. Seed 2 found one fault (the words, not
+  the place), fixed; seeds 2, 5, 6, 7 ran after that fix, seeds 1, 3, 4 only before it. 80 more run in the suite.
+- 68 related test files: 1,244 passed; the files touched after that run once more: 46 passed. Workshop animations: 0 clashes.
+- PC check `maker.crane`, `scene.overhead_crane` OK; the real app's crane test 12 of 12; both states of the page looked at.
+- 25,000 parts: making the motion again takes 0.21 s; a change of the eaves 0.55 s in all, moving the machine 0.5 s.
+- **Not tested:** Windows by hand, a graphics card, a real STEP model of the owner's.
+
+**Open**
+- A pendant (it hangs down to 1.25 m) is not checked against the machine. Several machines count as one box.
+- Jib and gantry cranes: only the hook is checked, not the arm or the legs.
+- A machine moved with Blender's own tools is not followed at once; the page says "Make again".
+- A motion from an older project that the app cannot recognise as its own is never overwritten, only marked.
+
+**GitHub:** one `[full run]`, green the first time (run 51690067007, 178 jobs, 34 min: GitHub was short of runners).
+
+**Sent back once by the merge train** (25 Dec, conflicts in `maker_cranes.py` and `place.py`) and merged by hand: the cranes
+now come before the doors (0860b), and what a change takes away is thrown out before the hook's way is worked out again.
+New test: Generate… six times over with a Lift and move standing. 20 affected test files: 295 passed.
+A second `[full run]` (run 51846829774, 180 jobs) is green; one job had hung in GitHub's own checkout and was run once more.
+
+**Model · effort:** Opus as the brief says; the session stood at effort Low, not Medium. It was enough. No subagents.
+
 # 0834c – Machine, building and ground keep one height
 
 **Who:** worker · **Model:** Opus · effort High (saved projects, several tools) · **Branch:** the session's · **Findings:** B1, B2, B3, B16, B19 and the suspected cables, drums and vessel motion · **Waits:** 0800 merged (`maker_terrain.py`)
@@ -355,3 +395,43 @@ a node group gets no repeat breaker, as before.
 **Runs:** two `[full run]`s. 51670441757 was red from this change (the two new saved keys were not classified in
 `fields.json`; an older test expected the red message on one line). 51673115195: green.
 
+
+## Report 0834i – No ground through a road (30 Dec 2026)
+
+**What was wrong** (finding repeated first, `tasks/0829/b/site`): a building's or yard's ground bent the road beside it, and
+the ground came up to 28 mm through the drawn road. Neither page said a word.
+
+**What changed:**
+- **Where there is room**, the building's and yard's ground leaves the road's own strip as it is; the bank lies between
+  the two. Roads, crossings and roundabouts.
+- **Where there is no room** (under 3 ground cells between road and wall, or one over the other), the drawn road is lifted
+  just over the ground, and Buildings and Roads both say who is in whose way and what to do: a building on a road, a door's
+  paved strip on a road, a yard that hides over 5 m of it, a wall right beside a road at another height. At most 4 lines,
+  then "N more places". Nothing is refused.
+- "Stands on" goes by the road as drawn (bends, pavements, crossings, roundabouts).
+- Nothing new is saved. Files outside the brief's list: `real_place.py` (its houses follow the same rule),
+  `maker_roads.py`, `maker_site.py`, `ops_maker_roads.py`, and two speed-ups (`roads.Road.line`, `real_shapes.area`).
+
+**Measured** (web machine, 4 cores, no graphics card):
+- 31 cases (store or yard; lane or street; flat and sloping; crossing and roundabout; 0–16 m): the app's own check gives
+  −2.9 mm or lower in every one. That is also its value for a road with no building near.
+- Adding a building with 10 roads there, before → after (median of 5): beside with room 0.40 → 0.39 s, no room
+  0.34 → 0.41 s, on a road 0.35 → 0.34 s. The list of problems the first time: 3 → 6–9 ms.
+- A square kilometre of town (1,000+ buildings) from map data: as fast as before (8.2 s both). The first version was
+  1–3 s slower and broke that test's 10 s limit; the limit is unchanged.
+
+**Tested:** `tests/test_roads_beside_0834i.py`, 21 tests. Locally 40 test files of the area, 1,695 tests, green.
+Not looked at in the running app or on Windows by hand.
+
+**Open:**
+- Without room the road still tilts there, as before; it is said when the two differ by more than 20 cm. The largest lift
+  of a drawn road was 14 cm (a pavement by a crossing, the store 0.3 m away and 0.55 m lower), a case that is said.
+- Interchanges are said, and get their strip back where there is room; where there is none they are not lifted.
+- An older project gets the new ground beside its roads at the next change of the ground there; until then it is drawn as saved.
+
+**Model · effort:** Opus · Medium, as in the brief; right. No subagents.
+**Runs:** two `[full run]`s. 52817593525: green. Its job "test suite 45 + packaged self-test" was cut off at its 19-minute
+limit (`tests/test_train_frame.py` alone took 17 minutes on a slow runner; all 33 files of the piece were green) and was
+run again by itself.
+A second `[full run]`, 52874171288, green the first time: `main` (0.2.740) clashed in one line of imports in
+`blender/maker_site.py`; both stay (31 Dec).

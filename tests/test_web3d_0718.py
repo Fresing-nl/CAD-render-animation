@@ -50,6 +50,18 @@ def test_only_selection_is_the_one_entry_rule():
     assert not web3d._only_selection(_dg())              # none: a change made by script
 
 
+def test_no_more_than_two_entries_of_an_update_are_asked_for():
+    """Task 0875b: the whole list was counted, 10 ms per Hide on 25,000 objects."""
+    asked = []
+
+    def entries():
+        for u in _dg(*[""] * 1000).updates:
+            asked.append(u)
+            yield u
+    assert not web3d._only_selection(types.SimpleNamespace(updates=entries()))
+    assert len(asked) == 2
+
+
 def test_a_project_with_a_sea_starts_the_page_as_the_project():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene

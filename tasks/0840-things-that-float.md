@@ -151,7 +151,55 @@ The train sent it back (`vessel_motion.moved`, which 0859a had changed too): `ma
 
 # 0840c – Hits and a passing ship's waves
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (0839b and 0840b done; not beside 0866f: same file `core/floaters.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (25 Dec) · **Branch:** the session's
 **Area:** new `core/floater_hits.py`, `blender/floaters.py`
 
 Ship against body, body against body, against a pile or quay wall. Momentum is kept; nothing sinks into a hull (at most 2 cm); a body squeezed between ship and quay does not fly off. The passing ship's own waves rock it (the study: a tug 25 m off at 10 knots, 7.5°). A clip for the owner's OK.
+
+
+## Report 0840c (25 Dec 2026)
+
+**Clip:** sent to the owner in the session (a workboat pushes two containers aside, a third rocks in her waves). Queued on his
+instruction, given twice, without his word on the clip yet: what he wants changed is a follow-up.
+
+**What there is now**
+- At Build, what floats bumps into ships, a quay, piles, still parts and the other floating things. A thing let go over a deck or
+  a quay lies on it; on a ship that sails it goes along with her.
+- The waves of a vessel that sails past rock what lies beside her way.
+- Two ticks at the foot of 5 Scene & Render > Let it float, both on: **Bumps into things**, **Rocked by passing ships**.
+- After the Build a line says when things lay in each other at the start (they pass through until clear), or that there was no
+  room between ship and quay, and how much was missing.
+- How: `tasks/layout/0840c.md`, `tasks/0840/FLOAT-API.md` ("Hits"). Bodies are the hull of their points; ships, quays and piles are
+  their own shape, cut into outlines. All of it is worked out at Build and keyed; nothing runs while playing.
+
+**Measured** (web machine, 4 cores)
+- Nothing lies more than 5 mm in anything in the example (boat at 9 knots, 14 s: pushes 28 and 17 m), nor in 43 random hits up to
+  8 m/s. Containers, plates and poles at 5 m/s: 1.1 cm at most.
+- Momentum between bodies is kept to rounding. The same Build gives the same film.
+- Squeezed with too little room, a body never gets faster than the ship and lies still afterwards; it may be pressed under or
+  ride up the quay's edge. Where there is no room at all, things do lie in each other, and the app says how much is missing.
+- The example's Build: 21 – 26 s, 51 kB in the project.
+- A loaded container 25 m off a 32 m tug at 10 knots rolls **3.7°**, not the study's 7.5° (15 m: 4.1°, 40 m: 1.8°). The 7.5° came from a
+  wave length that 0838b corrected later: the study's own solver gives 7.5° with the old one and 3.3° with today's.
+
+**Independent test** (one subagent that did not write the code; the brief: new solver): 10 findings, the worst: two equal containers
+exactly in line went 2.44 m into each other. Mended: that one, fast hits (5 cm deep), balls (5 cm), round rubbing strips not seen,
+her waves jolting when she turns back, wrong numbers in the "no room" line, a mesh drawn twice, small ones. Each has a test.
+
+**Left open**
+- **Over 2 cm still:** a 14 – 20 m pole or a box of a few kg hit at 20 knots, up to 4.4 cm; a 5 cm cube 2.4 cm at 10 knots and
+  6.6 cm at 20.
+- An open plate of 1 cm lets a body through that is thrown at it at 6 m/s or more; a closed hull holds.
+- A ship is not pushed back or slowed by what she hits.
+- Parts that tilt more than ~20°, hoses, cables and tracks are no obstacles.
+- A body with a hollow (a basket, a boat's hold) counts as closed.
+- Many parts at the waterline make the Build slower: 150 loose cylinders took 7.5 s to read once.
+
+**Tested:** 27 + 4 new tests, the neighbouring float, wake and vessel tests, tour set "float_hits" (0 clashes), PC-check line
+`scene.float_hits`. Not tried: a graphics card, several sailing ships at once, a click through the ticks in the real app.
+
+**Runs:** 2 full runs. 1 red (51694725346): the new tour stop's title was too long, and it said "no thrusters" for a vessel that lies
+still – a false line for users too, mended in `vessel_work.py`; also the lessons' real-app test
+(`ui_test_lesson_independent.py`, "side panel closed"), which this task does not touch and which passed in the next run. 2 green
+(51698318727, 20 min).
+**Model:** Opus · High – right: a new solver, and the independent test found faults the author's tests had not.

@@ -96,7 +96,8 @@ def own(scene):
 
 
 def has_line(sh) -> bool:
-    return bool(sh.sails) and len(sh.points) > 1
+    from . import drive_sea
+    return bool(sh.sails) and len(sh.points) > 1 or drive_sea.driven(sh)
 
 
 @reading
@@ -527,9 +528,10 @@ def layout(scene, owners: dict) -> tuple[dict, dict]:
                 add(ob, con_of[modes[n]], who[n])
         elif n not in hung and n not in modes:
             modes[n] = "STILL"
-    for emp, root in free:
-        if root is not None:
-            mode, uid = VM._mode(root, moving, owners), _above(root, who)
+    for emp, held in free:
+        got = [(VM._mode(root, moving, owners), _above(root, who)) for root in held]
+        if got:                                    # task 0858f: between two vessels, or one and a quay, nothing moves it but
+            mode, uid = got[0] if len({(u, m if u else "") for m, u in got}) == 1 else ("", None)        # the lift's own curves
         else:
             mode, uid = str(emp.get(VM.ASHORE, "") or ""), _set_down_on(scene, emp, who)
         if uid is None:                            # it stands ashore: nothing moves it
@@ -823,6 +825,10 @@ def _leaves(scene, sh, h: Hull):
 
 
 def _line_key(scene, sh, h: Hull) -> str:
+    from . import drive_sea
+    driven = drive_sea.key(scene, sh)                 # task 0843b: the film's Drive steps
+    if driven:
+        return f"{driven} {h.length:.3f}"
     ox, oy = _sea_place(scene)
     pts = [[round(p.at[0], 4), round(p.at[1], 4), round(p.speed, 4) if p.use_speed else None,
             round(p.stop_time, 3) if p.stop else None, bool(p.astern)] for p in sh.points]
@@ -833,8 +839,11 @@ def _line_key(scene, sh, h: Hull) -> str:
 
 
 def _film(scene):
-    """The animation that is built, else the picked one, or None."""
+    """The animation that is built (in a running Build: the one it builds), else the picked one, or None."""
+    from . import animation
     s = scene.fresing
+    if animation.BUILDS and s.animations.get(animation.BUILDS[-1]) is not None:
+        return s.animations[animation.BUILDS[-1]]
     a = s.animations.get(s.anim_baked) if s.anim_baked else None
     if a is None and 0 <= s.animations_index < len(s.animations):
         a = s.animations[s.animations_index]
@@ -855,6 +864,10 @@ def trip(scene, sh) -> tuple:
     h = hull(scene, sh)
     if h is None:
         return None, f"'{sh.name}' has no model on the water, so it does not sail"
+    from . import drive_sea
+    driven = drive_sea.trip(scene, sh)                # task 0843b
+    if driven is not None:
+        return driven
     key = _line_key(scene, sh, h)
     got = _TRIPS.get(key)
     if got is None:
@@ -1225,7 +1238,8 @@ def notes(scene, sh) -> list[str]:
         return [why] if why else []
     out = [f"'{sh.name}': {n}" for n in tr.notes]
     h = hull(scene, sh)
-    top = max([p.speed for p in sh.points if p.use_speed] + [sh.speed]) * KNOT
+    from . import drive_sea
+    top = tr.fastest if isinstance(tr, drive_sea.Way) else max([p.speed for p in sh.points if p.use_speed] + [sh.speed]) * KNOT
     if h is not None and core.planing(top, h.length):
         out.append(f"'{sh.name}' is so fast for its length that it would rise onto the water: its motion on the waves "
                    "is a guess")
@@ -1325,7 +1339,7 @@ def meets(scene, step: float = 0.5) -> list[str]:
     fleet = [(sh, hull(scene, sh)) for sh in ships(scene)]
     fleet = [(sh, h) for sh, h in fleet if h is not None]
     t0 = _first_second(scene)
-    end = max(t0 + sh.wait + trip(scene, sh)[0].seconds for sh, _h in fleet if sh.uid in going)
+    end = max(tr.t0 + tr.seconds for tr in (trip(scene, sh)[0] for sh, _h in fleet if sh.uid in going))
     a = _film(scene)
     if a is not None and len(a.blocks):            # (what comes after the film's end never shows)
         end = min(end, t0 + animation.length_seconds(a))
@@ -1388,18 +1402,21 @@ def problems(scene) -> list[str]:
             if not got and hull(scene, sh) is None:
                 got = [f"'{sh.name}' has no model: give it one, or remove it from the list"]
             out += got
-    return out + cannot(scene) + meets(scene)
+    from . import drive_sea
+    return out + drive_sea.said(scene) + cannot(scene) + meets(scene)
 
 
 @reading
 def web_left_out(scene) -> list[str]:
-    """What the 3D page says beside Export… (``web3d.hooks``): the vessels lie still on it (0844b brings them)."""
+    """What the 3D page says beside Export… (``web3d.hooks``) when the vessels lie still on it (task 0844b: they sail there
+    with the tick Sailing vessels)."""
+    from . import web3d_sail
     names = [sh.name for sh in sailing(scene)]
-    if not names:
+    if not names or web3d_sail.goes(scene):
         return []
     who = ", ".join(f"'{n}'" for n in names[:3]) + (" …" if len(names) > 3 else "")
-    return [f"The way {who} {'sail' if len(names) > 1 else 'sails'}: on the page every vessel lies where it was put, and "
-            "the page has no Film"]
+    return [f"The way {who} {'sail' if len(names) > 1 else 'sails'}: on this page every vessel lies where it was put "
+            "(tick Sea, Vessel motion, Sailing vessels and Animation to take it along)"]
 
 
 WEB_LEFT = web_left_out

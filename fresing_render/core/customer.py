@@ -13,7 +13,11 @@ than the page's base64 text).
 
 from __future__ import annotations
 
+import functools
 import os
+import stat
+import tempfile
+import zlib
 import zipfile
 
 CUSTOMER = "for the customer"
@@ -83,17 +87,57 @@ def needs_zip(page_bytes: int) -> bool:
     return int(page_bytes) > ZIP_ABOVE
 
 
-def zip_page(page: str, zip_path: str) -> str:
-    """Packs the one-file page into ``zip_path`` (deflate; written beside, then put in place). Returns the path."""
-    tmp = zip_path + ".part"
+_PAGE_MARK = b"Fresing Render web page v1"
+
+
+def archive_stamp(path):
     try:
+        info = os.lstat(path)
+    except OSError:
+        return None
+    if stat.S_ISREG(info.st_mode):
+        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    return None
+
+
+def page_archive(page, archive):
+    """Return the stamp only for our single-page archive of the current file."""
+    stamp = archive_stamp(archive)
+    original = archive_stamp(page)
+    if stamp and original and _matches(page, archive, original, stamp):
+        return stamp
+    return None
+
+
+@functools.lru_cache(maxsize=8)  # the panel asks again on each redraw
+def _matches(page, archive, original, stamp):
+    try:
+        with zipfile.ZipFile(archive) as z:
+            if z.comment != _PAGE_MARK or z.namelist() != [os.path.basename(page)]:
+                return False
+            entry = z.infolist()[0]
+            if entry.file_size != original[2]:
+                return False
+            with z.open(entry) as packed, open(page, "rb") as source:
+                while chunk := source.read(1024 * 1024):
+                    if packed.read(len(chunk)) != chunk:
+                        return False
+                return not packed.read(1)
+    except (OSError, EOFError, ValueError, RuntimeError, zipfile.BadZipFile, zlib.error):
+        return False
+
+
+def zip_page(page: str, zip_path: str, previous=None) -> str:
+    """Pack the page in a private temporary directory beside the destination."""
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(zip_path) or ".") as folder:
+        tmp = os.path.join(folder, "page.zip")
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+            zf.comment = _PAGE_MARK
             zf.write(page, os.path.basename(page))
+        # A large page takes time to pack. Someone may have saved a different zip meanwhile.
+        if os.path.lexists(zip_path) and (not previous or archive_stamp(zip_path) != previous):
+            return ""
         os.replace(tmp, zip_path)
-    except BaseException:                                  # task 0849: nothing half is left behind
-        if os.path.exists(tmp):
-            os.remove(tmp)
-        raise
     return zip_path
 
 

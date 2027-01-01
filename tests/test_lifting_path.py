@@ -80,6 +80,15 @@ def test_search_agrees_with_every_frame():
     assert f.evaluations < ref.evaluations / 10
 
 
+def test_of_equally_bad_moments_the_first_is_named():
+    """Task 0803b: a slew at one radius uses the crane the same all along – the last digit of a float must not pick the
+    frame the plan sheet names."""
+    def at(noise):
+        return lambda t: [P.Row("C1", "Crane use", lifting.OK, 0.33734660194 + noise * math.sin(7.0 * t))]
+    ts = [P.search(at(n), 0.0, 100.0, keys=(0.0, 50.0, 100.0)).worst["C1"].t for n in (0.0, 1e-14, -1e-14, 1e-12)]
+    assert ts == [0.0] * 4
+
+
 def test_search_skips_constant_checks():
     calls = []
 

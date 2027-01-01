@@ -31,13 +31,16 @@ from ..core import terrain as T
 from ..core import units
 from ..core import workshop as W
 from ..core import workshop_site as S
-from . import build
+from ..core.words import plural
+from . import build, maker_cleanup
 from . import machine_floor as MF
 from . import maker_workshop as MW
 
 TIMES: dict = {}                    # the last sync's / change's times (s) – tests and the PC check read them
 PENDING = [False]                   # a sync was skipped while a corner was dragged (``maker_cranes.HOLD``)
 _BEFORE: list = []                  # task 0834c: [the buildings a machine stood in when that drag began]
+ROAD_LINES = 4                  # the page names this many places where a road and a building meet, then how many more
+_ROADS: dict = {}               # ``road_words`` as last worked out
 _KEPT: dict = {"ws": None, "buildings": [], "forms": {}}      # the buildings of the workshop read last (every redraw asks)
 FIT_WORDS: dict = {}                # {building's stamp id: the last Fit's words} – the page's line under the level
 
@@ -141,11 +144,20 @@ def sync(scene, ws=None) -> dict:
             machine.add(b.id)
             held.update(inside)
     from . import maker_terrain
+    before = {st.id: st.slot for st in t.stamps if st.KIND in ("yard", "building")}
+    aprons = {st.id for st in t.stamps if st.KIND == "building" and st.aprons}
     done = S.sync(t, ws, machine, maker_terrain.on_pad(scene, held))
     t1 = time.perf_counter()
     if any(done.values()):
         maker_terrain._put_meta(maker_terrain.collection(scene), t)
         maker_terrain.update(scene)
+        lost = {before[sid] for sid in done["removed"]}
+        lost.update(before[sid] for sid in done["moved"] if t.stamp(sid).slot != before[sid])
+        if aprons.intersection(done["removed"] + done["moved"]):
+            lost.add(S.SURFACES["concrete"])
+        if lost:
+            from . import ground_looks
+            ground_looks.trim_site(t, maker_terrain.tiles(scene), lost)
     TIMES.update(sync_core=t1 - t0, sync_tiles=time.perf_counter() - t1)
     return done
 
@@ -396,6 +408,7 @@ def add(scene, kind: str, x: float, y: float, turn: float = 0.0, fit: bool = Tru
         ws = W.Workshop(name="Workshop")
         bid, _kw = edit(ws)
         MW.new_from(scene, ws)
+        maker_cleanup.made(MW.collection(scene), "site")
     else:
         bid = _site_change(scene, edit)
     for k, f in said.items():
@@ -526,7 +539,11 @@ def remove(scene, bid: str) -> str:
         from ..core import workshop_halls
         workshop_halls.remove(ws, _find(ws, bid))     # with its cranes, a generated one's record and things (0860b)
         return None, {}
-    if len(buildings(scene)) == 1 and not yards(scene) and not (MW.get(scene).columns or MW.get(scene).markings):
+    left = MW.copy(scene)                               # task 0626b: a gantry crane that stands outside it stays
+    S.remove_building(left, _find(left, bid))
+    outside = any(isinstance(e, dict) and e.get("kind") and not e.get("room") for e in left.cranes or ())
+    if len(buildings(scene)) == 1 and not yards(scene) and not outside and \
+            not (MW.get(scene).columns or MW.get(scene).markings):
         if MW.locked(scene):
             return ""
         MW.remove(scene)
@@ -556,6 +573,7 @@ def draw_yard(scene, points, surface: str = "asphalt") -> str:
         ws = W.Workshop(name="Workshop")
         yid, _kw = edit(ws)
         MW.new_from(scene, ws)
+        maker_cleanup.made(MW.collection(scene), "site")
     else:
         yid = MW._change(scene, edit)
     pick(scene, f"yard {yid}")
@@ -579,7 +597,17 @@ def fit_yard(scene, yid: str) -> str:
 
 
 def remove_yard(scene, yid: str) -> None:
-    MW._change(scene, lambda ws: (S.remove_yard(ws, yid), {"yard": yid}))
+    if MW.locked(scene):
+        return
+    ws = MW.get(scene)
+    if (ws is not None and len(ws.yards) == 1 and S.yards(ws) and ws.yards[0]["id"] == yid
+            and ws == W.Workshop(name="Workshop", yards=ws.yards)
+            and maker_cleanup.unchanged(MW.collection(scene, make=False), "site")):
+        # The otherwise empty workshop draw_yard made. Keep even a lone wall, plan or crane.
+        MW.remove(scene)
+    else:
+        MW._change(scene, lambda ws: (S.remove_yard(ws, yid), {"yard": yid}))
+        maker_cleanup.release("workshop")
     if scene.fresing.maker.site_pick == f"yard {yid}":
         scene.fresing.maker.site_pick = ""
 
@@ -613,6 +641,20 @@ def yard_words(y) -> str:
     c, gx, gy = y.get("plane", (0.0, 0.0, 0.0))
     g = math.hypot(gx, gy) * 100.0
     return f"slopes {g:.1f} %" if g >= 0.05 else "level"
+
+
+def road_words(scene) -> list:
+    """Task 0834i: where a road and a building or yard are in each other's way (``core/workshop_site.road_words``), worked
+    out once per change of the ground – this page and the road's ask it at every redraw."""
+    t = terrain(scene)
+    if t is None:
+        return []
+    names = {b.stamp_id: f"the {b.name}" for b in buildings(scene)}
+    names.update((f"yard {y['id']}", yard_name(y)) for y in yards(scene))
+    key = (id(t), t.version, tuple(sorted(names.items())))
+    if _ROADS.get("key") != key:
+        _ROADS.update(key=key, words=S.road_words(t, names))
+    return _ROADS["words"]
 
 
 def problems(scene) -> list:
@@ -652,6 +694,13 @@ def problems(scene) -> list:
             w = M.stands_on(t, ws, b)
             if w:
                 out.append(w)
+    if t is not None:
+        lines = list(dict.fromkeys(w for _s, _r, w in road_words(scene)))
+        out += lines[:ROAD_LINES]                       # (a real village has a house at the kerb every few metres)
+        if len(lines) > ROAD_LINES:
+            n = len(lines) - ROAD_LINES
+            out.append(f"{plural(n, 'more place')} where a road and a building or yard are in each other's way: pick a road, "
+                       "step 6 Roads says its own.")
     _KEPT.update(problems_key=key, problems=out)
     return out
 
@@ -668,13 +717,14 @@ def set_up_test(scene) -> dict:
         cx, cy = MT._middle(t)
         t.hills(amp=4.0, scale=45.0, seed=4, keep_flat=18.0, centre=(cx, cy))
         MT.update(scene)
-    from . import world
+    from . import view_colours, world
     from ..core import studio
     s = scene.fresing
     live, s.live_update = s.live_update, False
     try:
         for k, v in studio.look_settings("SUN", s.background).items():      # the app's "Outdoor sun"
             setattr(s, k, v)
+        view_colours.by_the_app(s)
     finally:
         s.live_update = live
     world.apply(scene, s)
@@ -736,12 +786,22 @@ def forget(*_args) -> None:
     PENDING[0] = False
     _BEFORE.clear()
     MF.forget()
+    _ROADS.clear()
     _KEPT.clear()
     _KEPT.update(ws=None, buildings=[], forms={})
     FIT_WORDS.clear()
 
 
+def _terrain_removed(scene, ids):
+    from . import maker_terrain
+    if not ids and maker_terrain.collection(scene) is None:
+        maker_cleanup.release("ground")
+
+
 def register():
+    from . import maker_terrain
+    if _terrain_removed not in maker_terrain.AFTER_UPDATE:
+        maker_terrain.AFTER_UPDATE.append(_terrain_removed)
     if after not in MW.AFTER:
         MW.AFTER.append(after)
     for name in ("load_post", "undo_post", "redo_post"):
@@ -751,6 +811,9 @@ def register():
 
 
 def unregister():
+    from . import maker_terrain
+    if _terrain_removed in maker_terrain.AFTER_UPDATE:
+        maker_terrain.AFTER_UPDATE.remove(_terrain_removed)
     if after in MW.AFTER:
         MW.AFTER.remove(after)
     for name in ("load_post", "undo_post", "redo_post"):

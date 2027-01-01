@@ -34,7 +34,7 @@ def _done(scene, out: dict) -> tuple[set, str]:
         msg += f"; {also}"
     web3d.remember(scene, dict(out, text=f"{out['text']} · {also}") if failed else out)
     scene.fresing.last_message = msg
-    return {"WARNING"} if failed else {"INFO"}, msg
+    return {"WARNING"} if failed or out.get("kept_zip") else {"INFO"}, msg
 
 
 class FRESING_OT_web3d_export(bpy.types.Operator):
@@ -93,7 +93,8 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
         if not self.asked:                       # task 0107 / 0742: one ask at most – moving shadows, a long bake
             moving = web3d.needs_light_question(context.scene)
             w = web3d.settings(context.scene)
-            secs = web3d.light_estimate(context.scene)["seconds"] if w.light != "LIVE" else 0.0
+            from . import web3d_around               # task 0852n: as this PC's last bake went, when there was one
+            secs = web3d_around.bake_seconds(web3d.light_estimate(context.scene)) if w.light != "LIVE" else 0.0
             if moving or web3d.long_bake(secs):
                 self.asking = True
                 self.long_seconds = secs if web3d.long_bake(secs) else 0.0
@@ -119,7 +120,11 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
                 from . import lightbake
                 if web3d.needs_light_question(context.scene):
                     col.separator()
-                col.label(text=f"The light bake takes {lightbake.duration(self.long_seconds)} on this PC.", icon="TIME")
+                from . import web3d_around
+                est = web3d.light_estimate(context.scene)
+                known = web3d_around.light_time(context.scene, est)[2]
+                words = lightbake.duration(self.long_seconds) if known else web3d_around.words(est)
+                col.label(text=f"The light bake takes {words} on this PC.", icon="TIME")
                 self.layout.prop(self, "long_answer", expand=True)
 
     def execute(self, context):

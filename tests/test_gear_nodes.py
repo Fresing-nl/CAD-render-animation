@@ -546,7 +546,7 @@ def test_the_strip(tmp_path, monkeypatch):
     gn = GN()
     groups = GL.strip_items()
     titles = [t for t, _ in groups]
-    assert titles[:6] == ["Hooks and fixed points", "Links and shackles", "Legs and slings", "Hoists and swivels",
+    assert titles[:7] == ["Hooks and fixed points", "Links and shackles", "Legs and slings", "Hoists and swivels", "Heave units",
                           "Spreaders", "Ends"]
     cells, h = gn.strip_cells(216, 1.0)
     pics = [c for c in cells if c[0] == "cell"]
@@ -728,8 +728,7 @@ def test_a_round_part_snaps_under_a_web_sling_and_refusals_are_said():
     got = gn.add("chain", under=ends[0])               # nothing below a round part
     assert not got.ok and got.message == LS.ROUND_PART_IS_END
     hook = gn.graph(sc).starts()[0]["id"]
-    got = gn.add("lift_point", under=hook)             # no lift points beside round parts
-    assert not got.ok and got.message == LS.MIXED_ENDS
+    assert LS.wrap_refusals(gn.graph(sc)) == []
     assert _shape(gn.graph(sc)) == _shape(gear_sets.SETS["w"]())
     # a new web sling and its round part from the strip: the next letter
     got = gn.add("web_sling", under=hook)
@@ -738,6 +737,9 @@ def test_a_round_part_snaps_under_a_web_sling_and_refusals_are_said():
     assert got2.ok
     n = gn.graph(sc).node(got2.id)
     assert n["name"] == "C" and n["hitch"] == "choke" and n["wraps"] == 1
+    # task 0656a: a chain and its lift point beside them
+    c = gn.add("chain", under=hook)
+    assert c.ok and gn.add("lift_point", under=c.id).ok
 
 
 def test_round_part_node_line_and_dot_follow_its_spot():

@@ -96,6 +96,7 @@ class FRESING_PT_waycover(_Panel, bpy.types.Panel):
         row = layout.row(align=True)
         row.prop_search(c, "axis", scene.fresing, "joints", text="", icon="DRIVER")
         problem = waycover.axis_problem(scene, c) if c.axis else ""
+        c = waycover.settings(scene)                 # (the item is taken again after any call)
         if problem:
             wrap(layout, context, problem, icon="ERROR", alert=True)
         elif not c.axis:
@@ -133,6 +134,7 @@ class FRESING_PT_waycover(_Panel, bpy.types.Panel):
         layout.operator("fresing.waycover_read_drawn", text="Drawn at: read from the axis", icon="IMPORT")
         if c.sections:
             wrap(layout, context, waycover.check_line(scene, c), icon="INFO")
+            c = waycover.settings(scene)
         if c.sections:
             wrap(layout, context, core.summary(len(c.sections), c.total * 1000.0, c.housing_counts), icon="INFO")
 

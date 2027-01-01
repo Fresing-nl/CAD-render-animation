@@ -6,15 +6,16 @@ A label is a few words in a box with a thin line to a spot on a part: "Gripper",
 
 <img class="panel" src="img/panel_6_labels.png" alt="Labels fold: two labels, the second one picked">
 
-1. Press **Add a label**, then click the spot on the machine that the label should point at. (Esc cancels.
-   The face under the mouse lights up with the part's name before you click.)
+1. Open **6 Animation > Labels** and press **Add a label**. Aim at the machine until the face lights up with
+   the part’s name, then click the spot for the line. Press **Esc** to cancel.
 2. Type the words in **Words**. The label is in the list; the tick in front of it switches it on or off.
 3. The box goes beside the machine by itself, near its spot, never on top of another label. You do not
    place it.
 4. The spot belongs to the part you clicked: when that part moves in an animation, the line follows it in
    every frame. When the part is hidden (a **Hide** step, or its subassembly is hidden), its label is hidden too.
 5. **Only during**: pick an animation step and the label shows only while that step happens, fading in
-   and out. Empty: all the time. In stills every label that is on shows.
+   and out. Empty: all the time. In stills every label that is on shows. The same with one click: **Labels** in
+   [Add to the animation](#scenes-and-music-on-the-time-line).
 6. **Move the point** clicks a new spot; **Select part** shows which part the label points at.
    **Text size** makes all words bigger or smaller; **Draw labels in renders** switches them all off.
    **Show in the camera view** draws them over the 3D view's camera view as the video has them

@@ -8,7 +8,7 @@ Before a film or a render you want to know that every joint turns the right way,
 cables, lead motions and the steps of your animations – from the base outwards, so a wrong first axis shows before what
 rides on it.
 
-1. Save the project once: the marks lie beside it, in its review folder.
+1. Save the project once. The app keeps the review marks in a folder named **…_review** beside the project file.
 2. Open **Review** in the left panel and click the first motion. Its parts light up, its row in 4 Motion is picked, and
    its **card** opens over the 3D view – at the top or the bottom, where fewer moving parts are.
 3. Read the card: the name, what it does ("Joint · turns about Y · moves 6 parts") and what the checks found, in words.
@@ -28,6 +28,14 @@ rides on it.
 - **The first look** reads the settings only. **Check this motion** also moves it and looks for clashes at a few moments;
   **Check all … motions** does that for the whole list, with progress. **Stop** works after the motion being checked: up to
   7 seconds on a big model. What was checked is kept until the motion changes.
+- **The film counts as Build plays it.** Each step starts where the steps before it have brought the joint – a saved pose, a
+  lead motion, a lift, a cylinder, a program – or where it stands now. So "Boom goes down" after a pose with the boom up is
+  right, and a pose that takes a joint past its limit, or moves it while another step does, is red.
+- **Names.** A step called "Boom goes up" that takes the boom down is red. The name of a joint alone is never red: "Boom down"
+  that rises is orange, a thing to look at. English, Dutch and German words count (up, omhoog, hoch, down, omlaag,
+  runter …); "Hold down lever", "Pick up arm" and "Set up slide" are read as names.
+- **"With the other joints as they stand now"** behind a clash means: the film has another joint somewhere else, or
+  moving too, at that moment. Look at it in the film before you change anything.
 - It looks at a few moments of each motion only. To be sure, run **Check for clashes** in 6 Animation: that looks
   at the whole film.
 - **A built film holds the model.** The card says so; press **Stop** at the top left and the motions can be moved again.
@@ -64,7 +72,7 @@ Something not right? Try it on the card, without changing the project yet.
 <a id="review-proposed"></a>
 #### Proposed changes: accept or skip them
 
-A helper – an AI app you let work with the project, once that link is there – never changes anything by itself. What it
+A helper – an AI app you [let work with the project](#ai-apps) – never changes anything by itself. What it
 wants to change waits for you under **Proposed**, below the list in **Review**, grouped by what was asked ("by Claude
 Desktop: …"). The test tour's stop *Proposed changes on cards* shows it with an example.
 
@@ -75,7 +83,7 @@ Desktop: …"). The test tour's stop *Proposed changes on cards* shows it with a
    leave behind.
 3. Press **Accept** (or Enter). The app writes the value, reads it back and checks the motion. Or press **Skip**: the
    project stays as it is.
-4. You saw the whole plan and it is right? **Accept all** takes the waiting cards of that request in their order. It stops
+4. You saw the whole plan and it is right? **Accept all** (or **Accept all** followed by a count) takes the waiting cards of that request in their order. It stops
    at a problem and opens that card.
 
 - **Ctrl+Z** takes one accepted card back, and the card waits again. A joint with its limits is one card and one step.
@@ -84,5 +92,7 @@ Desktop: …"). The test tour's stop *Proposed changes on cards* shows it with a
 - While you try a value on a motion's card, Accept waits: Apply or Reset first.
 - What was accepted and skipped is kept beside the project, in its review folder. Save a new project once for that.
 - A card that cannot be done says why and changes nothing: a film you built stays built.
+- Parts hidden by a card while a film is built show again at **Stop**: the card says so. To hide them for good, press
+  Stop first.
 - A helper's conversation is about one project. Open another project and the helper has to start a new one.
 - In the Client view nothing is proposed and nothing can be accepted.

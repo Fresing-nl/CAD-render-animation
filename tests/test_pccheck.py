@@ -471,6 +471,20 @@ def test_heavy_with_an_own_model_adds_the_own_heavy_lines():
     assert not any(runner.is_own(ln) for ln in lines if ln.id.startswith("heavy."))
 
 
+def test_a_heavy_line_with_a_project_of_its_own_says_so():
+    """The machine in a crane project left its crane in every Heavy line after it: 76 materials instead of 15, and the
+    EEVEE line ran out of its time on GitHub (task 0878a)."""
+    import ast
+    tree = ast.parse(open(os.path.join(ROOT, "fresing_render", "pccheck", "heavy.py"), encoding="utf-8").read())
+    seen = 0
+    for fn in (n for n in tree.body if isinstance(n, ast.FunctionDef)):
+        text = ast.unparse(fn)
+        if "read_homefile(" in text:
+            seen += 1
+            assert "ctx.loaded = ('', '')" in text, f"{fn.name} opens a project of its own and does not say so"
+    assert seen
+
+
 def test_playback_milliseconds_are_flagged_when_they_jump():
     ok = _res("heavy.playback", metrics={"per frame": (30.0, "ms/frame")})
     h = _history(_run([_res("heavy.playback", metrics={"per frame": (3.0, "ms/frame")})], mode="heavy"))

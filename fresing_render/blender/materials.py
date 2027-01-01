@@ -540,12 +540,19 @@ def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "",
     if mat.get("fr_condition_on") and not tweak:      # task 0807b: worn parts use it (blender/condition.py)
         from . import condition
         condition.wire(mat, spec, bool(rkind))
+    if mat.get("fr_wet_on") and not tweak:            # task 0874: parts of a machine that stood in the sea use it
+        from . import wading_look
+        wading_look.wet_wire(mat)
 
     grid = spec.get("grid")
     if grid:
         _grid_holes(nt, bsdf, grid)
         if hasattr(mat, "surface_render_method"):
             mat.surface_render_method = "DITHERED"
+
+    if mat.get("fr_on_links"):                  # task 0868b: the links of a made chain take their pattern along
+        from . import chain_make
+        chain_make.ride_along(mat)
 
     # viewport (solid mode) look
     mat.diffuse_color = (*lin, 1.0)

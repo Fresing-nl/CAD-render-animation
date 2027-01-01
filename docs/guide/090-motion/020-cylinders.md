@@ -29,7 +29,8 @@ If **Add cylinder** is grey or refuses, the line under it says why (for example 
 with a joint: remove it from that joint first).
 
 Move the arm: the cylinder goes along (**Follows the arm**). Two cylinders side by side on one arm each
-get their own entry. The list shows how far each rod is out.
+get their own entry. The list shows how far each rod is out. Scaling the whole model keeps the
+stroke in the cylinder's own units in both modes.
 
 **Set the stroke instead: Drives the arm**
 
@@ -42,7 +43,9 @@ cylinder). A cylinder that pushes a carriage on a slide works the same way.
   the piston can go back to the end cap and out to the gland. "measured" means they were found that way;
   "rough guess" means the parts did not show it – type the values from the cylinder's data sheet.
 - In 6 Animation, the step **Move cylinder** moves the rod from one stroke to another; the arm moves
-  with it, at the cylinder's pace. Poses and saved scenes keep the arm's position, so the stroke too.
+  with it, at the cylinder's pace. If the cylinder, the joint limits or the reach of the arm cut the
+  move short, the step check and **Build** show the stroke you asked for and the stroke the rod reaches.
+  Poses and saved scenes keep the arm's position, so the stroke too.
 - When drive mode is not possible, the reason is shown in red (for example: nothing moves the rod's pin
   yet, or the arm's joint does not turn about the pins' direction).
 
@@ -66,7 +69,7 @@ never spins about its own line, and a label on the barrel stays on top. More tha
 is no shortest way any more; the app warns.
 
 **Too long or too short** is always said, with the name and by how many millimetres: in the list and under it while you
-move the joints, after **Build animation** (the worst moment, with its frame: it looks at the starts, middles
+move the joints, after **Build & play** (the worst moment, with its frame: it looks at the starts, middles
 and ends of the steps) and in **Review**. The rod then stays on its first ball and
 points at the other one; it is never stretched. For a steering, the second wheel must turn by the linkage's own table, not
 one to one – see [Couplings](#couplings).
@@ -80,10 +83,10 @@ under Export… says when a model has one.
 
 A rod out further than its stroke allows shows a short red **Beyond stroke** on the Stroke row.
 
-**Set-up** (the fold): the barrel's, rod's and stages' parts, each with **Add selected** and **×** per part (the
+**Set-up: parts and pins** (the fold): the barrel's, rod's and stages' parts, each with **Add selected** and **×** per part (the
 stroke is read again from all of them; the barrel and the rod keep at least one); **Stages** for a telescopic
 cylinder (select its sections between the barrel and the rod, then press Add selected: each section slides out
-the same share of the travel); which part holds each pin (select the part, then **Barrel pin** or **Rod pin**); **Pins again**
+the same share of the travel); which part holds each pin (select the part, then **Barrel pin** or **Rod pin**); **Pins again** (or **Ends again** for ball ends)
 (click both ends again; clicking two balls turns a cylinder on pins into one with ball ends, and back); **Select parts**. The cylinder's pin markers show and hide with **Show joint
 arrows in the view**.
 

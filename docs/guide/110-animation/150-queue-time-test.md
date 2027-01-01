@@ -1,8 +1,8 @@
 <a id="queue-time-test"></a>
 ### Make the video
 
-1. **Size** (from 960 × 540 to 4K), **Shape** (**16:9**, **1:1**, **4:5** upright for LinkedIn and Instagram
-   – 1080 × 1350 at 1080p –, or **9:16** upright for phones; the
+1. Select the animation and find the **Video** box in **6 Animation**, or open **Make > Animation**. Choose **Size** (from **Very small (480 × 270)** to **4K (3840 × 2160)**), **Shape** (**16:9**, **1:1**, **4:5**
+   upright for LinkedIn and Instagram – 1080 × 1350 at 1080p –, or **9:16** upright for phones; the
    **Finishing** fold has the framing for the last two),
    **File** (**MP4 video**, plus the single frames; or **PNG frames only**) and **Quality**.
    The line under them names the **camera** of the film. It is the one you look through: pick another in 5 Scene &
@@ -12,7 +12,7 @@
 2. First check the motion with [Quick look](#quick-look), or with Quality **Fast preview (EEVEE)**: minutes instead of
    hours on a PC with a graphics card. Without one Fast preview is slower than **Draft**: the row then says
    **Slow here**, and a click on that picks Draft. Render the real video with **Preview** or **Final**.
-3. **Time test:** and the film's name renders the first frame and a typical one with these settings, then shows
+3. Click **Time test** with the film’s name. It renders the first frame and a typical one with these settings, then shows
    how long the whole video will take. The length and frames count the title and end card everywhere; the cards take no
    render time, so the result also says how many frames are rendered. The test frame is kept, so you can check the look. A rough
    time comes first, from a tiny picture: "rough: about 17 min for the video. Exact time: frame 1 of 2", and the exact
@@ -31,6 +31,9 @@ under them says what will be rendered: "Renders 12.0 – 14.5 s (60 frames)". **
 that piece, the **Time test** times only the piece, and the file gets the piece in its name
 (`…_12.0-14.5s.mp4`), so it never overwrites the whole film. The title and end card, picture cards and music belong to
 the whole film and are left out of a piece; captions keep their times. **Build & play** still plays the whole film.
+If you shorten the film so the queued piece no longer fits, the job stops. Choose **From – to** again
+and add a new job. Labels and weld symbols appear in MP4 videos only. The queue warns you if you
+choose PNG frames with labels on.
 Untick it to render the whole film again. A **Time test** of the whole film stays good for a piece of it: the line then
 gives the piece's own time ("130.0 s per frame: about 17 min for 8 frames"), and Render animation uses it. Only a test
 of another piece, another quality or another size says **Changed – test again**.

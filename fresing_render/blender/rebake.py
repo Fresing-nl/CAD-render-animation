@@ -225,7 +225,7 @@ def camera_objects(scene) -> list:
         if mode not in camera_path.MODES:
             continue
         for uid in ((b.target_uid if mode == "RIDE" else ""),
-                    (b.aim_uid if camera_path.looks_at_part(b) else "")):
+                    (b.aim_uid if camera_path.looks_at_part(b) else ""), camera_moves.far_uid(b)):
             ob = uids.get(uid) if uid else None
             if ob is not None and not any(m.type == "NODES" for m in getattr(ob, "modifiers", ())) and \
                     not (mode == "READY" and camera_moves.still(ob)):

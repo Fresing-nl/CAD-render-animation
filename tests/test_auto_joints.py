@@ -382,11 +382,23 @@ def test_mechanisms_say_what_linkages_create_needs(made):
 
 # ------------------------------------------------------------------------------------------------ the stress model
 
+# What the search may do on the ~11,000 parts, counted (task 1003): about 1.5 x what it did on 29 Dec 2026. A search
+# that looks at all 63 million pairs of parts goes far over.
+STRESS_WORK = {"pairs": 40_000,               # pairs of parts whose contacts are worked out (27,010)
+               "gaps": 1_000,                 # surface distances of loose parts (615)
+               "sweep_values": 160_000_000,   # box values worked on to find the near pairs (104 million)
+               "box_values": 1_100_000_000,   # … by the whole search (738 million)
+               "steps": 8_500_000}            # loop turns and calls in the app's Python (5.6 million)
+# Only against a search many times slower in a way the counts do not see: the 10 s limit this test had read 8.8–11.4 s
+# for the same work (the yardstick does not follow a search over this much memory beside other test workers).
+STRESS_SECONDS = 30.0
+
 _MEASURE = r"""
-import json, resource, sys
+import json, sys
 sys.path[:0] = [sys.argv[2], sys.argv[3]]
+import numpy as np
 import steady
-from fresing_render.core import auto_contacts as AC, auto_joints as AJ
+from fresing_render.core import auto_contacts as AC, auto_joints as AJ, loose_parts as LP
 
 
 def rss(key):
@@ -394,23 +406,78 @@ def rss(key):
         return next(int(ln.split()[1]) for ln in f if ln.startswith(key)) / 1024.0      # MB
 
 
-fresh = [AC.from_cache(sys.argv[1]) for _ in range(3)]       # each try reads its faces anew, as the button would
-runs = iter(fresh[1:])
+fresh = [AC.from_cache(sys.argv[1]) for _ in range(3)]       # each run reads its faces anew, as the button would
 with open("/proc/self/clear_refs", "w") as f:                # the peak so far was the loading: start it again here
     f.write("5")
 before = rss("VmRSS:")
 AJ.find(fresh[0])
 mb = rss("VmHWM:") - before
-t, y = steady.best(lambda: AJ.find(next(runs)), tries=2)
-print(json.dumps({"t": t, "y": y, "scaled": steady.scaled(t, y), "mb": mb, "parts": len(fresh[0])}))
+t, y = steady.best(lambda: AJ.find(fresh[1]), tries=1)
+
+# the work, counted (task 1003): the same on a slow, a fast and a busy machine
+work = {"pairs": 0, "gaps": 0, "box_values": 0, "sweep_values": 0, "steps": 0}
+
+
+class Counted(np.ndarray):
+    "The parts' boxes and whatever is worked out from them: every value NumPy works on is counted."
+
+    def __array_ufunc__(self, ufunc, method, *inputs, out=None, **kw):
+        args = [x.view(np.ndarray) if isinstance(x, Counted) else x for x in inputs]
+        if out is not None:
+            kw["out"] = tuple(o.view(np.ndarray) if isinstance(o, Counted) else o for o in out)
+        r = getattr(ufunc, method)(*args, **kw)
+        work["box_values"] += np.broadcast(*args).size if method == "__call__" else np.size(args[0])
+        if out is not None:
+            return out[0]
+        return r.view(Counted) if isinstance(r, np.ndarray) else r
+
+
+def counting(key, fn):
+    def run(*a, **kw):
+        work[key] += 1
+        return fn(*a, **kw)
+    return run
+
+
+def sweeping(fn):
+    "What of the box values the search for near boxes took."
+    def run(*a, **kw):
+        was = work["box_values"]
+        out = fn(*a, **kw)
+        work["sweep_values"] += work["box_values"] - was
+        return out
+    return run
+
+
+boxes = AC.boxes
+AC.near_pairs = sweeping(AC.near_pairs)
+AC.boxes = lambda parts: tuple(a.view(Counted) for a in boxes(parts))
+AC.pair_contacts = counting("pairs", AC.pair_contacts)
+LP.Near.gap = counting("gaps", LP.Near.gap)
+
+mon = sys.monitoring                                          # every turn of a Python loop and call in the app
+
+
+def step(code, *_):
+    if "fresing_render" not in code.co_filename:
+        return mon.DISABLE
+    work["steps"] += 1
+
+
+mon.use_tool_id(mon.PROFILER_ID, "work")
+for ev in (mon.events.JUMP, mon.events.PY_START):
+    mon.register_callback(mon.PROFILER_ID, ev, step)
+mon.set_events(mon.PROFILER_ID, mon.events.JUMP | mon.events.PY_START)
+AJ.find(fresh[2])
+mon.set_events(mon.PROFILER_ID, 0)
+print(json.dumps({"t": t, "y": y, "scaled": steady.scaled(t, y), "mb": mb, "parts": len(fresh[0]), "work": work}))
 """
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="memory read with ru_maxrss (kB on Linux)")
 def test_stress_model_steady(tmp_path):
-    """The invented ~11,000-part topside (made and imported at Draft here, ~3 min): not one wrong joint, at most 10 s
-    and 300 MB more on the web machine (processor time, best of 2 – each on freshly read parts –, scaled by
-    ``tests/steady.py``; task 0745; the memory is the peak over what the loaded parts held)."""
+    """The invented ~11,000-part topside (made and imported at Draft here, ~3 min): not one wrong joint, the search's
+    work within ``STRESS_WORK`` and 300 MB more at most (the peak over what the loaded parts held)."""
     pytest.importorskip("OCP")
     from test_auto_joints_score import (STRESS_EXPLAINED, STRESS_MAKER, score, stress_missed_explained,
                                         stress_truth, table)
@@ -433,7 +500,8 @@ def test_stress_model_steady(tmp_path):
                        timeout=900)
     assert r.returncode == 0, r.stderr[-2000:]
     m = json.loads(r.stdout.strip().splitlines()[-1])
-    print(f"\nstress: {m['parts']} parts, {m['t']:.2f} s here, {m['scaled']:.2f} s on the web machine, "
-          f"+{m['mb']:.0f} MB")
-    assert m["scaled"] <= 10.0, m
+    print(f"\nstress: {m['parts']} parts, {m['work']}, +{m['mb']:.0f} MB, {m['scaled']:.2f} s on the web machine")
+    over = {k: (m["work"][k], top) for k, top in STRESS_WORK.items() if m["work"][k] > top}
+    assert not over, (over, m)
+    assert m["scaled"] <= STRESS_SECONDS, m
     assert m["mb"] <= 300.0, m

@@ -42,6 +42,7 @@ class FRESING_OT_toolpath_make(bpy.types.Operator):
     _timer = None
     _gen = None
     _job = None
+    _approved = None
 
     @classmethod
     def poll(cls, context):
@@ -49,26 +50,29 @@ class FRESING_OT_toolpath_make(bpy.types.Operator):
 
     def invoke(self, context, event):
         self.modal_run = True
-        path = toolpath.edited_by_hand(context.scene)
-        if path:
+        try:
+            self._approved = toolpath.conflict(context.scene)
+        except (OSError, core.ToolpathError) as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        if self._approved:
             return context.window_manager.invoke_confirm(
                 self, event, title="Replace the program?",
-                message=f"The program was changed by hand since the app wrote it ({path}). Making the toolpath "
-                        "again writes over it",
+                message=f"A different program exists at {self._approved[0]}. Make toolpath will replace it.",
                 confirm_text="Replace it", icon="WARNING")
         return self.execute(context)
 
     def execute(self, context):
         scene = context.scene
         try:
-            self._job = toolpath.Job(scene)
+            self._job = toolpath.Job(scene, approved=self._approved)
         except (toolpath.NotReady, core.ToolpathError) as exc:
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
         if not self.modal_run or context.window is None:
             try:
                 out = self._job.run()
-            except core.ToolpathError as exc:
+            except (OSError, core.ToolpathError) as exc:
                 self.report({"WARNING"}, str(exc))
                 return {"CANCELLED"}
             self.report({"WARNING"} if out.get("undercut") else {"INFO"}, _done_message(scene, out))

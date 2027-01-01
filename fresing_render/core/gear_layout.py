@@ -22,9 +22,8 @@ change from the set's links alone (their port order, ``core/lifting_set``); noth
 * ``STRIP`` / ``strip_items`` – the gear strip's groups and pieces (pick 2 + note a), the user's own items as nodes.
 * **Slings round a part** (task 0604b, study 0504 pick 1): "Round a part" is an end like a lift point – nothing hangs
   below it, it hangs only right below a sling that goes round a part (round, web, chain), nothing is put in between
-  them; a set never mixes lift points and round parts – for now (the owner's answer 1 of 11 Dec,
-  ``lifting_set.wrap_refusals``); since task 0655b a round part may hang below a spreader (not below two, and every
-  round part or none). ``decide`` tries the drop on a copy of the set and refuses one that
+  them; lift points and round parts go in one set (task 0656a); since task 0655b a round part may hang below a spreader
+  (not below two, and every end of the set or none: ``lifting_set.wrap_refusals``). ``decide`` tries the drop on a copy of the set and refuses one that
   would make such a set (a set that already was one is not made worse – any other change of it is left as it is).
 """
 from __future__ import annotations
@@ -55,10 +54,10 @@ def roots(g) -> list:
     return starts + [i for i in ids if i not in starts]
 
 
-def cap(g, nid: str) -> int:
+def cap(g, nid: str, lookup=None) -> int:
     """How many pieces may hang below a node (4 when its item does not say)."""
     n = g.node(nid)
-    c = LS._max_outs(g, n) if n is not None else None
+    c = LS._max_outs(g, n, lookup=lookup) if n is not None else None
     return 4 if c is None else c
 
 
@@ -215,25 +214,26 @@ def is_leg(kind: str) -> bool:
     return kind in LS.LEGS
 
 
-def decide(g, target: str, kind: str | None = None, moving: str | None = None, extra=()) -> Decision:
+def decide(g, target: str, kind: str | None = None, moving: str | None = None, extra=(), lookup=None) -> Decision:
     """What a drop of a NEW piece of ``kind`` – or of the node ``moving`` with everything below it – on ``target`` does.
     The rules of the lead's mock-up (owner's pick 4 Dec) and 0478's refusals, in G1's terms. ``extra``: the kinds of
-    everything below a pasted piece (task 0604b: a pasted branch with round parts or lift points in it)."""
-    d = _decide(g, target, kind, moving)
+    everything below a pasted piece (task 0604b: a pasted branch with round parts or lift points in it).
+    ``lookup``: reads a spreader kept in the project (task 0926), else the library's."""
+    d = _decide(g, target, kind, moving, lookup)
     if not d.ok or d.how == "same":
         return d
-    why = _wraps_refused(g, d, kind if moving is None else g.kind(moving), moving, extra)
+    why = _wraps_refused(g, d, kind if moving is None else g.kind(moving), moving, extra, lookup)
     return Decision(False, target=target, message=why) if why else d
 
 
-def _wraps_refused(g, d: Decision, kind: str, moving: str | None, extra=()) -> str:
-    """Task 0604b: the set after the drop, tried on a copy – a new mix of lift points and round parts is refused in
-    ``lifting_set``'s words; since task 0655b also a new set of round parts W4 does not hang (two spreaders, some of
-    them under a spreader and some not – ``lifting_set.wrap_refusals``)."""
+def _wraps_refused(g, d: Decision, kind: str, moving: str | None, extra=(), lookup=None) -> str:
+    """Task 0655b: the set after the drop, tried on a copy – a set with round parts that cannot be hung is refused in
+    ``lifting_set``'s words (two spreaders, some of its ends under a spreader and some not –
+    ``lifting_set.wrap_refusals``). Lift points beside round parts are fine since task 0656a."""
     kinds = {n.get("kind") for n in g.nodes} | {kind} | set(extra)
     if LS.ROUND_PART not in kinds:
         return ""
-    before = set(LS.wrap_refusals(g))
+    before = set(LS.wrap_refusals(g, lookup=lookup))
     t = LS.Graph({"nodes": copy.deepcopy(g.nodes), "links": copy.deepcopy(g.links), "next": g.next})
     try:
         nid = apply(t, d, kind=None if moving is not None else kind, moving=moving)
@@ -242,11 +242,11 @@ def _wraps_refused(g, d: Decision, kind: str, moving: str | None, extra=()) -> s
     for k in extra:                                    # a pasted branch: its own pieces below the new top
         if k in LS.END_KINDS:
             t.link(nid, t.add(k))
-    after = LS.wrap_refusals(t)
+    after = LS.wrap_refusals(t, lookup=lookup)
     return next((w for w in after if w not in before), "")
 
 
-def _decide(g, target: str, kind: str | None = None, moving: str | None = None) -> Decision:
+def _decide(g, target: str, kind: str | None = None, moving: str | None = None, lookup=None) -> Decision:
     if moving is not None:
         kind = g.kind(moving)
         if target == moving or target in below(g, moving):
@@ -269,10 +269,20 @@ def _decide(g, target: str, kind: str | None = None, moving: str | None = None) 
     if is_leg(kind) and is_leg(pk):
         return Decision(False, target=target, message=f"{_a(T).capitalize()} cannot hang straight from {_a(P)}: put "
                         "a shackle or a master link between them.")
+    if kind == LS.HEAVE_UNIT and any(g.kind(x) in LS.SLINGS + ("spreader",) for x in LS.path_up(g, target)):
+        return Decision(False, target=target, message=LS.UNIT_PLACE)
+    room = cap(g, target, lookup)
+    if (is_leg(kind) or kind == "spreader") and pk not in LS.END_KINDS and len(kids(g, target)) >= room \
+            and any(g.kind(x) == LS.HEAVE_UNIT for c in kids(g, target) for x in below(g, c) | {c}):
+        return Decision(False, target=target, message=LS.UNIT_PLACE)       # it would end up above the unit
     if moving is not None and moving in kids(g, target):
         return Decision(True, "same", target)
     have = [c for c in kids(g, target) if c != moving]
-    room = cap(g, target)
+    if kind == LS.HEAVE_UNIT and have:                     # task 0858g: it goes into the line, never beside it
+        if len(have) == 1 and (moving is None or not kids(g, moving)):
+            return Decision(True, "between", target, have[0])
+        return Decision(False, target=target, message=f"The passive heave unit takes one piece below it: put a "
+                        f"master link under the {P} first, then drop the unit above it.")
     if len(have) < room:
         return Decision(True, "add", target)
     mine_free = moving is None or not kids(g, moving)
@@ -329,6 +339,7 @@ DEFAULTS = {                        # a new piece's numbers (the window's Gear s
     "web_sling": {"wll": 2.0, "length": 3.0},
     "round_part": {"hitch": "choke", "wraps": 1, "turn": 0.0, "pads": False},
     "hoist": {"ref": "builtin:CH-5", "chain_out": 1.0},
+    "heave_unit": {"ref": "builtin:HU-30"},
     "spreader": SPREADER,
     "crane_hook": {"wll": 10.0}, "hoist_hook": {"wll": 5.0}, "fixed_point": {"wll": 10.0}, "lift_point": {},
 }
@@ -493,7 +504,7 @@ def copy_branch(g, nid: str) -> dict:
             "top": nid}
 
 
-def paste_branch(g, data: dict, target: str) -> tuple[Decision, str | None]:
+def paste_branch(g, data: dict, target: str, lookup=None) -> tuple[Decision, str | None]:
     """A copied branch hung below ``target`` by the drop rules (Ctrl+V): new ids, lift points renamed when taken.
     (decision, the new top id or None)."""
     nodes = {n["id"]: n for n in data.get("nodes", [])}
@@ -501,7 +512,7 @@ def paste_branch(g, data: dict, target: str) -> tuple[Decision, str | None]:
     if top not in nodes:
         return Decision(False, target=target, message="Nothing to paste."), None
     kind = nodes[top].get("kind")
-    d = decide(g, target, kind, extra=tuple(n.get("kind") for i, n in nodes.items() if i != top))
+    d = decide(g, target, kind, extra=tuple(n.get("kind") for i, n in nodes.items() if i != top), lookup=lookup)
     if d.ok and d.how == "between" and len(nodes) > 1:
         d = Decision(False, target=target, message=f"The {word(g.kind(target))} is full: a copied piece with gear "
                      "below it does not go in between. Paste it on a node with a free place below.")
@@ -710,6 +721,9 @@ STRIP = (
                          ("round_sling", "Round sling", {}), ("web_sling", "Web sling", {}))),
     ("Hoists and swivels", (("hoist", "Chain hoist", {}), ("hoist", "Lever hoist", {"ref": "builtin:LH-3"}),
                             ("swivel", "Swivel", {}))),
+    ("Heave units", (("heave_unit", "Heave unit 10 t", {"ref": "builtin:HU-10"}),
+                     ("heave_unit", "Heave unit 30 t", {"ref": "builtin:HU-30"}),
+                     ("heave_unit", "Heave unit 80 t", {"ref": "builtin:HU-80"}))),
     ("Spreaders", (("spreader", "Spreader", {}),)),
     ("Ends", (("lift_point", "Lift point", {}), ("round_part", "Round a part", {}))),
 )
@@ -719,7 +733,7 @@ IN_PROJECT = "In this project"         # task 0607: own lifting gear kept in the
 ITEM_KIND = {"shackle": "shackle", "hook": "hook", "master_link": "master_link", "quad_set": "quad_set",
              "chain_hoist": "hoist", "lever_hoist": "hoist", "beam_clamp": "fixed_point", "eye_bolt": "lift_point",
              "swivel_point": "lift_point", "spreader_beam": "spreader", "lifting_frame": "spreader",
-             "rigging_set": "group"}
+             "rigging_set": "group", "heave_unit": "heave_unit"}
 
 
 def item_node(item) -> tuple[str, dict] | None:
