@@ -97,6 +97,11 @@ def place(m, v):
     L.guard(m, [(X3 - .045, D + .012), (X3 - .045, v.top - .025)], [(X0 + .16, D + .02), (X0 + .11, v.top - .30), (X0 + .19, v.top - .025)], y - .035, v.top, .055, .050, 11, inset=.05, along=True)
     x, ys = v.seat
     if v.full:
+        for sign, side in ((1, "L"), (-1, "R")):
+            at = (X0+.087, sign*(y-.055), v.top-.203)
+            K.work_lamp(m, "guard." + side, at, (-1, 0, -.26), (.115, .085, .054))
+            m.add(rbox("LAMP BASE", "blackpaint", (.065, .128, .012), (X0+.122, at[1], at[2]-.06), .005, 1),
+                  tube("LIGHT CABLE", "rubber", [(X0+.14, at[1], at[2]), (X0+.161, at[1], at[2]+.025), (X0+.158, at[1], at[2]+.08)], .005, 8))
         m.add(_service.driver((x, ys, f+.019), 90, .48))
     else:
         m.add(L.seat((x, ys, f + .185), 90, .94), rbox("SEAT BOX", "plastic", (.40, .40, .19), (x, ys - .02, f + .10), .02, 4))

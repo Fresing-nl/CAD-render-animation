@@ -95,6 +95,7 @@ class Line:
     shape: str = "hose"
     v: dict = field(default_factory=dict)
     keeps: bool = True
+    full_shape: str = ""                # optional linked assembly at Full, within the part budget
 
 
 # --------------------------------------------------------------------------------------------- small geometry
@@ -391,7 +392,8 @@ class Rig:
         self.sizes()
         for q in self.lines:
             P = np.asarray(q.path(state.at, state.p), float)
-            put(q.shape, {**q.v, "points": tuple(tuple(round(float(c), 4) for c in a) for a in P - P[0])}, "line", q.id, P[0], np.eye(3), tuple(P[0]), q.on)
+            fine = full and q.full_shape
+            put(fine or q.shape, {**q.v, "points": tuple(tuple(round(float(c), 4) for c in a) for a in P - P[0])}, "part" if fine else "line", q.id, P[0], np.eye(3), tuple(P[0]), q.on)
         return out
 
     def carried(self) -> dict:

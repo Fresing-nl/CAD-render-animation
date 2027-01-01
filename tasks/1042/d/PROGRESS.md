@@ -1,5 +1,7 @@
 # 1042d · Forklifts and port machines
 
+**1 Jan, 23:40 UTC** · Reach truck · Individual chain plates, two work lamps and a pair of extending tray runners. The independent check found a guard foot in the tray path. The foot now bears on the outer wall.
+
 **1 Jan, 23:34 UTC** · The pair tests passed at 25 positions in each direction. They cover ram lengths, roller travel, chains, tray timing and a level spreader. Suspended containers keep all four locks turned.
 
 **1 Jan, 23:33 UTC** · The checker now finds no contact at rest on either example. More positions are in progress.

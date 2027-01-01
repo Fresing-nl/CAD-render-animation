@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import math
 
-from ..kit import Model, rbox, tube
+import numpy as np
+
+from ..kit import Model, join, rbox, tube
+from ..port_kit import written
 from ..machine_arm import Line, Move, Node, Put, Ram, turn
 from ..machine_frame import Shape
 from ._service import panel
@@ -13,14 +16,18 @@ MOVES = (Move("battery", "Battery out (Full)", 0, 100, "%"), Move("service", "Re
 
 def fit(r, v, base, q):
     a, b, x, y = q["battery"], q["front"], q["rear"], q["y"]
+    for line in r.lines:
+        if line.shape == "chain":
+            line.full_shape = "reach_leaf"
     r.moves.extend(MOVES)
     r.groups.append(("battery", "service"))
     for n in (Node("gate", "Battery gate", base, (a + .008, y, v.floor), "z", lambda p, at: min(p["battery"] * 4.5, 90)),
+              Node("runner", "Middle runners", base, (a, 0, v.floor), "slide", lambda p, at: max(0, p["battery"] - 20) * (2*y - .03) / 160, (0, 1, 0)),
               Node("tray", "Cell tray", base, (a, 0, v.floor), "slide", lambda p, at: max(0, p["battery"] - 20) * (2*y - .03) / 80, (0, 1, 0)),
               Node("cover", "Motor access", base, (x, .10-y, v.deck), "z", lambda p, at: p["service"] * .98),
               Node("reel", "Spring return drum", base, (b - .117, 0, .205), "y", lambda p, at: -math.degrees(p["reach"] / .087))):
         r.nodes[n.id] = n
-    for node in ("gate", "tray", "cover", "reel", base, "reach", "nod", "carriage", "side"):
+    for node in ("gate", "tray", "runner", "cover", "reel", base, "reach", "nod", "carriage", "side"):
         r.puts.append(Put("reach_service", {"part": node, "sizes": (a, b, x, y, v.floor, v.deck, q["tower"], v.face, r.nodes["mast"].at[0])}, node, kind="body", full_only=True))
     for i, yy in enumerate((-.0225, .0225)):
         def feed(at, p, y=yy):
@@ -29,6 +36,26 @@ def fit(r, v, base, q):
     u, _, z = r.nodes["nod"].at
     r.rams += [Ram("shift", "Side shift", ("nod", (u, -.145, .26)), ("side", (u, .155, .26)), .016, (1, 0, 0)),
                Ram("fork_tilt", "Carriage tilt", ("carriage", (u - .079, .145, z + .045)), ("nod", (u, .145, z + .24)), .014)]
+
+
+def leaf(v):
+    """Two interlaced pairs of plates, joined at their pin centres along the pitch line."""
+    path = np.asarray(v.points)
+    d = np.r_[0., np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    n = max(2, round(d[-1] / .0381))
+    stations = np.linspace(0, d[-1], n+1)
+    pins = np.column_stack([np.interp(stations, d, axis) for axis in path.T])
+    step = v.wide / 4
+    out = []
+    for i, (a, b) in enumerate(zip(pins, pins[1:])):
+        dx, _, dz = b - a
+        R = turn((0, 1, 0), math.degrees(math.atan2(-dz, dx)))
+        plate = rbox("LEAF PLATE", "grease", (math.dist(a, b)+.007, step-.0006, v.thick), r=0, seg=0)
+        for side in (-1, 1):
+            y = side * step * (.5 if i % 2 else 1.5)
+            out.append(plate.moved(R, (a+b)/2 + [0, y, 0]))
+    pin = tube("CHAIN PIN", "steel", [(0, -.54*v.wide, 0), (0, .54*v.wide, 0)], v.thick*.31, 8)
+    return Model([join(out), join([pin.moved(t=a) for a in pins])])
 
 
 def service(v):
@@ -43,7 +70,15 @@ def service(v):
     def pipe(name, mat, r, *points):
         out.append(tube(name, mat, points, r, 16))
 
-    if v.part == "tray":
+    if v.part == "runner":
+        for s in (-1, 1):
+            box("RUNNER WEB", "worn", (mid+s*.092, 0, f+.08), (.006, 2*y-.096, .039))
+            for z0 in (.062, .098):
+                box("RUNNER FLANGE", "zinc", (mid+s*.087, 0, f+z0), (.014, 2*y-.096, .003), .001)
+    elif v.part == "tray":
+        # Captive rails telescope into the two channels under the cell tray.
+        for s in (-1, 1):
+            box("TRAY RUNNER", "worn", (mid+s*.082, 0, f+.08), (.012, 2*y-.112, .03))
         span = y - .086
         box("BATTERY TRAY", "greypaint", (mid, 0, f + .073), (.174, 2*span, .032))
         for s in (-1, 1):
@@ -66,9 +101,13 @@ def service(v):
         box("DISCONNECT", "gasred", (mid, -span+.024, d-.081), (.11, .047, .035))
     elif v.part == "gate":
         out.extend(panel(mid, y, z, w-.016, h-.054, 1))
+        out.extend(written("FR 16", .036, (mid, y+.003, z+.092), (0, 1, 0), mat="white"))
+        for j in range(3):
+            box("WARNING BAND", "ink", (mid+.056*(j-1), y+.003, z-.124), (.047, .002, .012), 0)
         pipe("GATE PIN", "zinc", .008, (a+.008, y, f+.08), (a+.008, y, d-.08))
     elif v.part == "cover":
         out.extend(p.moved(turn((0, 0, 1), 90), (x, 0, z)) for p in panel(0, 0, 0, 2*y-.20, h-.049, 1, vent=True))
+        out.extend(written("FRESING", .045, (x-.003, 0, z+.23), (-1, 0, 0), mat="white"))
         pipe("HINGE PIN", "zinc", .009, (x, .10-y, f+.055), (x, .10-y, d-.055))
     elif v.part == "reel":
         rx = b - .117
@@ -100,9 +139,11 @@ def service(v):
         box("CONTROL DECK", "plastic", (mid, 0, d), (w, 2*y-.01, .032), .011)
         box("STEERING DECK", "plastic", ((x+tower)/2, 0, d), (tower-x, 2*y-.012, .036), .016)
         for s in (-1, 1):
-            for xx in (x+.16, b-.024):
-                box("GUARD FOOT", "blackpaint", (xx, s*(y-.035), z), (.051, .05, h+.04))
-            box("BATTERY GUIDE", "greypaint", (mid+s*.094, 0, f+.05), (.012, 2*y-.04, .044))
+            box("GUARD FOOT", "blackpaint", (x+.16, s*(y-.035), z), (.051, .05, h+.04))
+            # The post sits on a cap carried by the outside of the battery pocket.
+            box("GUARD FOOT", "blackpaint", (b-.011, s*(y-.035), z), (.022, .05, h))
+            box("POST CAP", "blackpaint", (b-.038, s*(y-.035), d+.008), (.076, .05, .024))
+            box("BATTERY GUIDE", "greypaint", (mid+s*.103, 0, f+.062), (.014, 2*y-.04, .08))
             box("BATTERY WALL", "body", (mid+s*(w/2-.006), 0, z), (.012, 2*y-.04, h-.038))
             box("REAR CORNER", "body", (x+.102, s*(y-.052), z), (.202, .10, h-.045), .038)
             box("HINGE BLOCK", "blackpaint", (x+.018, .10-y, z+s*.20), (.048, .032, .046))
@@ -121,6 +162,21 @@ def service(v):
         box("OIL TANK", "blackpaint", (x+.11, -.37, z), (.15, .20, .414), .018)
         pipe("FILLER", "body", .031, (x+.11, -.37, z+.205), (x+.11, -.37, z+.242))
         box("CONTACTOR", "plastic", (x+.11, .429, z), (.12, .095, .25))
+        # Bolted feet, gland fittings and the two looms out of the controller.
+        for cy in (.212, -.18, -.377, .43):
+            box("EQUIPMENT FOOT", "chassis", (x+.126, cy, f+.042), (.168, .083, .064))
+            box("MOUNTING STRAP", "chassis", (x+.177, cy, z), (.065, .039, h-.084))
+        for zz in (.49, .85):
+            pipe("PUMP BAND", "zinc", .069, (x+.115, -.18, zz), (x+.115, -.18, zz+.013))
+        for k in range(3):
+            yy = .092+k*.045
+            pipe("MOTOR LEAD", "rubber", .009, (x+.079, yy, z+.191), (x+.079, yy, d-.063),
+                 (x+.048, yy-.03, d-.042), (x+.049, -.017+k*.017, d-.042), (x+.069, -.017+k*.017, .741))
+            pipe("GLAND", "zinc", .016, (x+.079, yy, z+.201), (x+.079, yy, z+.225))
+        for cy in (.09, .307):
+            for zz in (.516, .855):
+                pipe("BOLT", "zinc", .009, (x+.039, cy, zz), (x+.069, cy, zz))
+        box("FUSE COVER", "gasred", (x+.043, .431, z+.035), (.018, .079, .092))
         for s in (-1, 1):
             zz = z + s*.067
             pipe("SUCTION" if s < 0 else "RETURN", "rubber", .012, (x+.09, -.34, zz), (x+.044, -.262, zz), (x+.089, -.18, zz))
@@ -130,4 +186,5 @@ def service(v):
     return Model(out)
 
 
-MODULES = (Shape("reach_service", "Reach truck service parts", service, asks=("part", "sizes"), full=True),)
+MODULES = (Shape("reach_leaf", "Leaf chain", leaf, asks=("points", "wide", "thick"), full=True),
+           Shape("reach_service", "Reach truck service parts", service, asks=("part", "sizes"), full=True),)
