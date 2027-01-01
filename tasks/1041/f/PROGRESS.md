@@ -1,5 +1,7 @@
 # 1041f – The world goes in
 
+23:22 UTC · Stop now has a turn before the new place replaces the old one. The late cancellation test failed twice before and now passes, including rebuilding afterwards. Next I’ll compare cost and a saved project.
+
 23:21 UTC · Synced main at 7731cb609. Four checks passed for the map, the ground and reopening. The Windows change is still on the train. Next I’ll repeat the late Stop check.
 
 23:20 UTC · The square now shows streets and homes in all four quarters. The map test passed and the cost check keeps its original inputs. Next I’ll check cancellation during Make.

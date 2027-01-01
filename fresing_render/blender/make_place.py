@@ -37,6 +37,7 @@ BUILDER_TAG = "fr_place_making"
 PART = "fr_real_part"                 # on the ground's, plants' and buildings' collections of a place: whose data they are
 MADE = "fr_real_made"                 # on the scene: {"square", "country", "region", "stamp", "notes", "credit"}
 STEP_S = 0.05                         # a step of the putting down stops after this long
+BEFORE_SWITCH = 0.96                  # last chance to cancel before replacing the place
 TICK = 0.02
 WORK, PUT = 0.55, 0.45                # their shares of the bar
 
@@ -256,6 +257,10 @@ def step(j: Job, budget: float = 0.0) -> None:
                 TIMES["slow"] = sorted([*TIMES.get("slow", ()), (round(dt, 2), words, round(share, 3))], reverse=True)[:9]
             TIMES["longest"] = max(TIMES["longest"], dt)
             j.words, j.share = words, WORK + PUT * share
+            # A row of detailed houses can replace every shell counted by the
+            # progress bar. Give Stop a turn even if the last steps were quick.
+            if share == BEFORE_SWITCH:
+                return
     except StopIteration:
         j._finish("done")
         if j.on_done:
@@ -470,7 +475,7 @@ def _put(scene, j: Job):
     for _ in maker_things.put_steps(tmp, rd.things):
         yield "Lamps, signs, cars and trees", clock.now
     # ---- the switch
-    yield "Putting it in the project", 0.96
+    yield "Putting it in the project", BEFORE_SWITCH
     # No yield between the last comparison and unlinking. An answer approves exactly
     # what the question described, even if another edit gives the same count.
     while (now := _stamp(scene)) != j.approved:
@@ -478,7 +483,7 @@ def _put(scene, j: Job):
         j.waiting = rows or place_changes.changed(j.approved, now) or ["changes to the place"]
         j.approved = now
         j.state = "waiting"
-        yield "Waiting for your choice", 0.96
+        yield "Waiting for your choice", BEFORE_SWITCH
     j.switched = True
     _switch(scene, tmp, j)
     yield "Putting it in the project", 0.98
