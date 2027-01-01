@@ -265,3 +265,24 @@ def test_lock_layouts_and_motion():
                 if layout in ('lift', 'incline'):
                     assert np.allclose(parts['L/pool'].vertices[:, 2], 8-.06*t)
                     assert 'L/tray' in parts
+
+
+def test_civil_works_and_crossings():
+    for kind in ('weir', 'siphon', 'aqueduct', 'pump', 'swing_bridge', 'lift_bridge',
+                 'basin', 'marina', 'boathouse', 'culvert', 'sluice'):
+        counts = []
+        for setup in range(1, 4):
+            def scene(t):
+                p = banks.build('c', [(0, 0), (90, 0)], {'width': 14}, level=1,
+                                items=[dict(id='x', s=45, kind=kind, drop=.7, setup=setup, slider=t)])
+                validate(p)
+                assert not p.notes
+                if kind == 'weir':
+                    assert p.ends[-1]['level'] == pytest.approx(.3)
+                return meshes(p)['x']
+            m = scene(0)
+            counts.append(len(m.faces))
+            if kind in ('swing_bridge', 'lift_bridge', 'sluice', 'boathouse', 'pump'):
+                opened = scene(100)
+                assert not np.array_equal(m.vertices, opened.vertices)
+        assert len(set(counts)) == 3, kind

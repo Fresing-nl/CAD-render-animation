@@ -122,9 +122,58 @@ def lock(name):
          'grey' if kind in ('double', 'sector') else 'morning' if kind == 'rolling' else 'noon', lens)
 
 
+WORKS = ('swing_bridge', 'lift_bridge', 'aqueduct', 'basin', 'marina', 'boathouse',
+         'pump', 'siphon', 'weir', 'culvert', 'sluice')
+
+
+def work(name):
+    kind, _, setting = name.partition('-')
+    n = int(setting or 2)
+    item = dict(kind=kind, id='site', s=45, slider=35, setup=n, drop=1.3)
+    p = wb.build('c', [(0, 0), (90, 0)], {'width': 10, 'bank':'sheet'},
+                 items=[item], style='town', detail='near')
+    land = mesh.Mesh('Meadow')
+    rng = random.Random(72)
+    for sign in (-1, 1):
+        for start, end, hi, lo in p.reaches:
+            if kind == 'aqueduct' and start and end < 90:
+                continue
+            edge = 9.56
+            if start and end < 90:
+                edge = 6.2 if sign < 0 else (7+(5+2*n if kind == 'boathouse' else 7+4*n))
+                if kind == 'weir':
+                    edge = 5.36
+            land.face('grass', (start,sign*edge,hi+1.4), (end,sign*edge,lo+1.4),
+                      (end,sign*130,lo+1.4), (start,sign*130,hi+1.4))
+        for i in range(6):
+            x = 14+12*i+rng.uniform(-2,2)
+            banks.plane_tree(land, x, sign*rng.uniform(29, 42), p.level(x)+1.2, rng, True)
+    low = -10 if kind == 'aqueduct' else -3
+    land.box('grass', 45, 0, low-1, 190, 160, 1)
+    eye, aim = (24,-17,13), (45,0,2.4)
+    if kind in ('marina', 'basin'):
+        eye, aim = (31,-24,24), (45,8,0)
+    if kind == 'boathouse':
+        eye, aim = (39,-4,2.8), (45,7,1.9)
+    if kind in ('pump','siphon'):
+        eye, aim = (37,-1,3.8), (45,6,2.35)
+    if kind in ('weir','sluice','culvert'):
+        eye, aim = (58,-3,2.4), (45,0,.4)
+    if kind == 'aqueduct':
+        eye, aim = (51,-36,-1), (45,0,-3)
+    draw(name, [*p.pieces, land], eye, aim, 'grey' if kind == 'pump' else 'noon', 34)
+
+
 if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fresing_render.register()
-    for name in sys.argv[1:] or BANKS:
-        bank(name) if name in BANKS else lock(name)
+    for name in sys.argv[1:] or (*BANKS, *WORKS, 'eye', 'above', 'staircase', 'double',
+                                  'lift', 'incline', 'ponds', 'rolling', 'sector', 'guillotine',
+                                  'lock-0', 'lock-50', 'lock-100'):
+        if name in BANKS:
+            bank(name)
+        elif name.split('-')[0] in WORKS:
+            work(name)
+        else:
+            lock(name)
     fresing_render.unregister()

@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**1 Jan 23:20 UTC** · Weirs now lower the next reach. Three arrangements each for crossings, basins, boat houses and machinery passed their checks. Next are picture corrections and the square kilometre comparison.
+![Lock and bypass](../../1043_page/d/lock-50.jpg)
+
 **1 Jan 23:16 UTC** · Five layouts, four gate types and moving levels. The first pictures exposed missing ground beside the locks. I closed those gaps and added the hoists and track bed. Next are crossings and harbours.
 ![Lock from a boat](../../1043_page/d/eye.jpg)
 

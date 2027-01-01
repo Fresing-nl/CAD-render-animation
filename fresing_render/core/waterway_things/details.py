@@ -82,12 +82,18 @@ def draw(m, item, section, z, detail):
     colour = item.get('colour', 'green' if side > 0 else 'red')
     if colour not in ('green', 'red', 'yellow', 'white'):
         colour = 'red'
+    n = item.get('setup', 2)
+    progress = item.get('slider', 50)/100
     if kind == 'buoy':
         y = side*(w-.58)
         m.turned(colour, x, y, [(z-.26, .22), (z+.07, .42), (z+.18, .42), (z+.26, .25),
-                                (z+.29, .095), (z+.99, .072)], 12)
+                                (z+.29, .095), (z+.99, .072)], 24 if fine else 12)
         m.turned('white', x, y, [(z+.48, .094), (z+.68, .087)])
         m.turned(colour, x, y, [(z+.99, .2), (z+1.34, .014 if colour == 'green' else .2)])
+        if fine:
+            from .quays import ring
+            ring(m, x, y, z+1.39, .061, .012)
+            m.turned('iron', x, y, [(z+.26,.16),(z+.295,.16)], 12)
     elif kind in ('post', 'light', 'daymark', 'sign', 'kilometre'):
         y = bank+side*.32
         if kind == 'kilometre':
@@ -159,28 +165,35 @@ def draw(m, item, section, z, detail):
                 for i in range(1, 15):
                     t = i/15
                     m.box('steel', x, a+(b-a)*t, high+(low-high)*t, 5.8, .036, .022)
-    elif kind == 'weir':
-        weir(m, x, bank+side*2.2, z, z-item.get('drop', .6), 3.)
     elif kind in ('sluice', 'flood_gate'):
-        span = min(w*2, 4.) if kind == 'sluice' else 2*w
-        for i in (-1, 1):
-            m.box('concrete', x, i*(span/2+.19), base, 1.7, .38, top+2-base)
-            m.turned('iron', x, i*span*.38, [(top+.5, .052), (top+2.48, .052)])
-        m.box('zinc', x, 0, top+2, .79, span+.8, .26)
-        m.box('steel', x, 0, base, .19, span, top+.53-base)
-        for i in range(4):
-            m.box('iron', x-.14, 0, z+i*.22, .12, span, .075)
+        span = 2*w/n
+        travel = (top-base+.54)*progress
+        height = top+top-base+1.35
+        for i in range(n+1):
+            m.box('concrete', x, i*span-w, base, 1.7, min(.38,span*.24), height-base, bevel=.05)
+        m.box('zinc', x, 0, height, .79, 2*w+.8, .26)
+        for i in range(n):
+            y = (i+.5)*span-w
+            m.turned('iron', x, y, [(top+.5+travel,.052), (height+.48+travel,.052)])
+            m.box('steel', x, y, base+travel, .19, span, top+.53-base)
+            for k in range(4):
+                m.box('iron', x-.14, y, z+k*.22+travel, .12, span, .075)
     else:
         if kind == 'pump':
             house(m, x, bank+side*3.1, top, fine, True)
-        for u in (-.54, .54):
+        for i in range(n):
+            u = (i-(n-1)/2)*.94
             y1, y2 = bank+side*1.3, side*max(w-.52, w*.32)
             if kind == 'siphon':
                 # Down each bank, beneath the bed and up again.
                 path = [(y1, top+.32), (bank, top+.32), (y2, base-.5),
                         (-y2, base-.5), (-bank, top+.32), (-y1, top+.32)]
             else:
-                path = [(y1, top+.68), (y2, top+.68), (y2, z-.4)]
+                path = [(y1, top+.68), (y2, top+.68), (y2, z+.32)]
+                m.turned('steel', x+u, y2, [(z+.32,.24), (z+.41,.24)], 16)
+                if progress:
+                    m.turned('water', x+u, y2, [(z,.15*progress), (z+.33,.185*progress)], 12)
+                    m.turned('foam', x+u, y2, [(z-.02,.34*progress),(z+.027,.31*progress)], 12)
             for a, b in zip(path, path[1:]):
                 m.rod('steel', (x+u, *a), (x+u, *b), .21, 12)
                 m.turned('iron', x+u, a[0], [(a[1]-.14, .26), (a[1]+.14, .26)])

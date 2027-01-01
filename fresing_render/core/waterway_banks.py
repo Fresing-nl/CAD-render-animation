@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import locks, place_region
-from .waterway_things import banks, details
+from .waterway_things import banks, details, works as structures
 from .waterway_things.mesh import Mesh
 
 # Surface width, depth, freeboard, horizontal bank run, towpath, bank, air draft.
@@ -38,7 +38,7 @@ CEMT = {
     'VIC': (22.8, 5., 9.1, 'convoy'), 'VII': (34.2, 5., 9.1, 'convoy'),
 }
 BANKS = {row[5] for row in STYLES.values()} | {'asphalt'}
-CROSSING = {'lock', 'flood_gate', 'sluice', 'siphon'}
+CROSSING = {'lock', 'flood_gate', 'sluice', 'siphon'} | structures.CUTS.keys() | structures.CROSSINGS.keys()
 
 
 def _metres(value, limit=2000):
@@ -229,7 +229,10 @@ def _items(plan, items, stations, along, edits):
                        for i, k in enumerate(stations[1:-1])):
                     raise ValueError
             else:
-                reserve = details.KINDS[kind]
+                if kind in structures.CUTS or kind in structures.CROSSINGS:
+                    reserve = structures.reserve(kind, item['setup'], plan.section)
+                else:
+                    reserve = details.KINDS[kind]
                 if kind == 'weir':
                     item['drop'] = _metres(item.get('drop'), 30) or .6
                 item['side'] = -1 if float(item.get('side', 1)) < 0 else 1
@@ -272,7 +275,7 @@ def build(name, line, tags, *, country='', year=None, style=None, level=0., fall
         raise ValueError('Check detail, water level and downstream fall.')
     plan.guesses[name] = plan.section.guesses
     works = _items(plan, items, stations, along, edits)
-    chambers = [w for w in works if w['kind'] == 'lock']
+    chambers = [w for w in works if w['kind'] == 'lock' or w['kind'] in structures.CUTS]
     # A distant bend must not shear a rectangular chamber. Insert square
     # sections at both ends, where the normal bank strips meet the wings.
     if chambers:
@@ -303,13 +306,25 @@ def build(name, line, tags, *, country='', year=None, style=None, level=0., fall
         if w is None:
             break
         key = w['id']
+        if w['kind'] in structures.CUTS:
+            structures.cut(make(key), w, plan.section, z, detail)
+            level = z-w['drop'] if w['kind'] == 'weir' else z
+            if w['kind'] == 'weir':
+                plan.reaches.extend([(end, w['s']-.5, z, z), (w['s']-.5, w['s']+1, z, level),
+                                     (w['s']+1, w['end'], level, level)])
+            else:
+                plan.reaches.append((end, w['end'], z, level))
+            cursor = w['end']
+            continue
         state = locks.cycle(z, z-w['drop'], w['slider'])
         plan.states[key] = state
         locks.draw(lambda part: make(f'{key}/{part}'), w, plan.section, state, detail, plan.reaches)
         cursor, level = w['end'], state.low
 
     for item in works:
-        if item['kind'] != 'lock':
+        if item['kind'] in structures.CROSSINGS:
+            structures.crossing(make(item['id']), item, plan.section, plan.level(item['s']), detail)
+        elif item['kind'] != 'lock' and item['kind'] not in structures.CUTS:
             details.draw(make(item['id']), item, plan.section, plan.level(item['s']), detail)
     for m in shapes:
         edit = edits.get(m.name, {})

@@ -198,12 +198,13 @@ class Drawing:
             what = f["tags"].get("waterway")
             pos = water.nearest(st, *f["xy"])[0]
             if what == "lock_gate":
-                gates.append((pos, f["id"]))
-            elif what in ("lock", "weir", "sluice", "pump") or f["tags"].get("lock") == "yes":
-                items.append(dict(id=f["id"], kind=what or "lock", s=pos, tags=f["tags"]))
+                gates.append((pos, f["id"], f["tags"]))
+            elif what in ("lock", "weir", "sluice", "sluice_gate", "pump", "siphon", "aqueduct",
+                          "swing_bridge", "lift_bridge", "basin", "marina", "boathouse", "culvert") or f["tags"].get("lock") == "yes":
+                items.append(dict(id=f["id"], s=pos, tags=f["tags"]))
         gates.sort()
-        for (a, name), (b, _) in zip(gates[::2], gates[1::2]):
-            items.append(dict(id=name, kind="lock", s=(a+b)/2, length=b-a))
+        for (a, name, upper), (b, _, lower) in zip(gates[::2], gates[1::2]):
+            items.append(dict(id=name, kind="lock", s=(a+b)/2, length=b-a, tags={**lower, **upper}))
         plan = waterway_banks.build(key, xy, dict(tags, width=str(st.width)), country=self.rd.country,
                                     level=float(levels[0]), items=items, edits=self.edits)
         if plan.pieces:
