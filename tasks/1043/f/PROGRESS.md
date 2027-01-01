@@ -1,5 +1,7 @@
 # 1043f · The far land and mountains
 
+**23:46 UTC** · [Review page](../../1043_page/f/README.md) and [report](REPORT.md) ready. All 91 far checks and 85 mountain and join checks passed across the work. The next step is the owner’s look. No full run, queue or merge.
+
 **23:44 UTC** · Walking out to each level exposed a solid green wall. The test caught the wrong shade values. Now the crowns break the outline. All 13 district checks pass again.
 ![Before the fix](../../1043_page/f/levels/earlier.jpg) ![After](../../1043_page/f/levels/woods1.jpg)
 **23:44 UTC** · [All 24 examples](../../1043_page/f/README.md#all-24-kinds) are up. The examples share the same ground tools. Low ranges and moors are hardest to tell apart.
