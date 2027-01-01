@@ -1,5 +1,7 @@
 # 1044a – A changed model keeps its motion
 
+1 Jan 23:32 UTC · GitHub stopped at precheck for missing test times. Measured the three new files with the repository tool. All 14 passed again and the branch timing check now passes. Requesting the corrected full run.
+
 1 Jan 23:28 UTC · The guide and report are ready. The local browser found tall Motion and Scene contents, identical in markup to main. The packaged desktop check needs Blender 5.2. Requesting the full GitHub run with this push.
 
 1 Jan 23:23 UTC · 14 targeted checks pass, plus 83 checks in the update and copy run. Flipping keeps the pick. Each copy reports its own motion once. The precheck passed. Next, finish the report and request the full run.

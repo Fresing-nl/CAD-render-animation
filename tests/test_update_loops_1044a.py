@@ -1,4 +1,6 @@
 """Model update on a made track: keep the loop or say which maker to use, and ask before removing orphan rotations."""
+
+SECS = 21      # until a run has recorded it (task 1022)
 import json
 from pathlib import Path
 

@@ -1,4 +1,6 @@
 """Five individual drawn routes on repeated assemblies and a sixth in the next revision."""
+
+SECS = 42      # until a run has recorded it (task 1022)
 import json
 
 import numpy as np

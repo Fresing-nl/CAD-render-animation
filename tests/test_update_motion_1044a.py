@@ -1,4 +1,6 @@
 """A pivot belongs to the picked shaft or hole, even on a different part from the mover."""
+
+SECS = 28      # until a run has recorded it (task 1022)
 import json
 import random
 
