@@ -1,5 +1,7 @@
 # 1044a – A changed model keeps its motion
 
+1 Jan 23:28 UTC · The guide and report are ready. The local browser found tall Motion and Scene contents, identical in markup to main. The packaged desktop check needs Blender 5.2. Requesting the full GitHub run with this push.
+
 1 Jan 23:23 UTC · 14 targeted checks pass, plus 83 checks in the update and copy run. Flipping keeps the pick. Each copy reports its own motion once. The precheck passed. Next, finish the report and request the full run.
 
 1 Jan 23:15 UTC · 11 targeted checks pass, including the flat slide, rollback, and warnings for a reshaped part with a lifting point and label. The wider run passed 201 tests. Next, finish the user guide and verify the branch.
