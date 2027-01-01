@@ -26,3 +26,7 @@ All four cab parts are together. Choose a lower or upper bed type to expose its 
 The new 4×2 test first failed on the radius rod, bag, damper, hose, stay and stabiliser. The axle and frame now share revised pivots. A shorter stop on raised axles leaves room for both halves of the spring. Steering on a trailing axle now has a dropped arm. The stabiliser crosses below the shaft, the open crossmember over the transfer drive is shallower and the supports for the guards rise beside the rail. The two sides of the cable loops enter their unions from the wheel well. On the driven-front trucks the last sensor contact was on the rear dual tyre at droop. Turning its feed in towards the frame cleared the casing.
 
 The cab checker also caught folded tube walls at close bends. The drawn rings now bisect the angle between the two runs, with more bend radius where there is room. Each pump has its own rise. Service runs pass around the floor ties, and the short site cab has a raised centre in its front tie.
+
+## Main before the run
+
+Fetched main 1a0f69da1. It includes 1040e. The Windows split, task rows and train record joined cleanly. The settle pass found nothing to regenerate. The two layout coverage cases passed. Checking a local planning test that reported a failure and the rest of the CI tools file separately from the truck tests.
