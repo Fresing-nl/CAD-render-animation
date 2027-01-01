@@ -1,5 +1,9 @@
 # 1037i2 – Wear that one believes
 
+2 Jan 00:41 Amsterdam · New to old at 77% on the test crane. Neither part has texture coordinates. All 44 pictures fit phone and desktop screens. Next confirm timing and write the handover.
+
+![STEP boom and pin at 1 m](../../1037_page/i2/cad.jpg) ![At 30 cm](../../1037_page/i2/cad-near.jpg)
+
 2 Jan 00:40 Amsterdam · [Eight parts and twelve separate finishes](../../1037_page/i2/README.md) at both distances. All 44 tests passed. Next check the age slider on an imported crane.
 
 ![One finish on the tooth](../../1037_page/i2/scores-near.jpg) ![Salt alone](../../1037_page/i2/saltline-near.jpg)

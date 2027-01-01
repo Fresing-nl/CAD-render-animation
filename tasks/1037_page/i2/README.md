@@ -9,7 +9,7 @@
 
 ## Eight parts
 
-Each part uses several finishes on a mesh without texture coordinates. The last pair shows the frame again at the water line.
+Each part uses several finishes on a mesh without texture coordinates. Two extra pairs show an imported crane part and the frame at the water line.
 
 ### Welded frame
 
@@ -114,6 +114,19 @@ Each part uses several finishes on a mesh without texture coordinates. The last 
 | 1 m | 30 cm |
 | --- | --- |
 | ![Riveted panel at 1 m](panel.jpg) | ![Riveted panel at 30 cm](panel-near.jpg) |
+
+### Imported crane boom and pin
+
+- **Meant to reach** · Try the age slider alone on an imported part.
+- **Reached** · At 77% on New to old, the blue paint breaks up on the lug and the pin stays darker. Both came straight from a STEP model without texture coordinates.
+- **Not part of it** · Only the boom and pin of the test crane are visible.
+- **Next** · Compare the bare pin with the painted cheek.
+
+[Real photo](https://commons.wikimedia.org/wiki/File:Old_huge_crane_claw_in_Rix%C3%B6_quarry_3.jpg)
+
+| 1 m | 30 cm |
+| --- | --- |
+| ![Imported crane boom and pin at 1 m](cad.jpg) | ![Imported crane boom and pin at 30 cm](cad-near.jpg) |
 
 ### The frame at the water line
 
