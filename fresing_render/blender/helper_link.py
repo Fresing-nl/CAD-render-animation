@@ -94,6 +94,11 @@ def _windows() -> list:
     return list(wm.windows) if wm is not None else []
 
 
+def _tool(name):
+    from ..core import world_tools
+    return H.BY_NAME.get(name) or world_tools.BY_NAME.get(name)
+
+
 class Link(core.App):
     """The open project, as the door asks for it."""
 
@@ -105,7 +110,7 @@ class Link(core.App):
     # ---------------------------------------------------------------- the gate
     def gate(self, name: str) -> str:
         from . import ai_level
-        return H.allowed(name, ai_level.of_project(), False).why
+        return H.allowed(_tool(name) or name, ai_level.of_project(), False).why
 
     def pictures(self) -> bool:
         from . import ai_level
@@ -114,9 +119,20 @@ class Link(core.App):
     def tools(self) -> dict:
         from . import ai_level, workspaces
         level = ai_level.of_project()
-        there = H.offered(level, bool(workspaces.locked(_scene())))
+        from ..core import world_tools
+        from . import world_ai
+        scene = _scene()
+        locked = bool(workspaces.locked(scene))
+        there = H.offered(level, locked)
+        world = world_tools.offered(level, locked, level != H.NO_AI and world_ai.available(scene))
+        instructions = H.SYSTEM
+        if world:
+            there = [*there, *world]
+            instructions += "\n" + world_tools.SYSTEM + "\n" + world_ai.UNTRUSTED
+            if scene.fresing.world_hide_model:
+                there = [t for t in there if t.name not in ("view_picture", "film_still")]
         return {"tools": [dict(t.for_client(), annotations={"readOnlyHint": t.kind != H.CHANGE}) for t in there],
-                "instructions": H.SYSTEM, "why": "" if there else self.gate("")}
+                "instructions": instructions, "why": "" if there else self.gate("")}
 
     def project(self) -> str:
         from . import helper
@@ -152,7 +168,7 @@ class Link(core.App):
 
     def call(self, who: int, client: str, name: str, args: dict) -> tuple:
         out = self._call(who, client, name, args)
-        tool = H.BY_NAME.get(name)
+        tool = _tool(name)
         made = tool is not None and tool.kind == H.CHANGE and out.get("state") == core.WAITING
         return out, str(out.get("card") or "") if made else ""        # (card_state only tells of one)
 
@@ -168,7 +184,11 @@ class Link(core.App):
             if scene is None:
                 return {"refused": "No project is open in Fresing Render."}
             ses = self._session(who, client, scene)["ses"]
-            tool = H.BY_NAME[name]
+            tool = _tool(name)
+            if name in ("view_picture", "film_still") and scene.fresing.world_hide_model:
+                from . import world_ai
+                if world_ai.available(scene):
+                    return {"refused": "Hide my model is on. Use world_look for the place."}
             if tool.kind != H.READ or tool.level == H.PICTURES:
                 doing = busy(scene)
                 if doing:

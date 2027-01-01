@@ -1,0 +1,182 @@
+"""Small CPU views of the standing place. No viewport, camera, temporary files or render handlers."""
+from __future__ import annotations
+
+import base64
+import math
+from collections import Counter
+
+import numpy as np
+from mathutils.bvhtree import BVHTree
+
+from ..core import quick_look, world_tools
+from . import maker_extras, maker_roads, maker_terrain, maker_things, maker_water, maker_workshop
+
+
+class Geometry:
+    """The visible face index supplies the colour, map name and wall in a single pass."""
+    def __init__(self):
+        self.vertices, self.faces, self.tags, self.colours = [], [], [], []
+
+    def mesh(self, ob, tag=("", ""), colour=None):
+        if ob.type != "MESH" or ob.hide_render:
+            return
+        me = ob.data
+        # Distant kit details (individual twigs, bolts and pebbles) need not
+        # fill the eye's memory. Garden boundaries are supplied separately.
+        if len(me.polygons) > 25000 and not tag[0]:
+            return
+        n = len(me.loop_triangles)
+        if not n:
+            return
+        xyz = np.empty((len(me.vertices), 3), np.float32)
+        me.vertices.foreach_get("co", xyz.ravel())
+        matrix = np.array(ob.matrix_world, np.float32)
+        triangles = np.empty((n, 3), np.int32)
+        me.loop_triangles.foreach_get("vertices", triangles.ravel())
+        self.faces.extend((triangles + len(self.vertices)).tolist())
+        self.vertices.extend((xyz @ matrix[:3, :3].T + matrix[:3, 3]).tolist())
+        self.tags.extend([tag] * n)
+        if colour is not None or not me.materials:
+            self.colours.extend([colour or (160, 159, 154)] * n)
+        else:
+            palette = np.array([m.diffuse_color[:3] if m else (.4, .4, .4) for m in me.materials])
+            slots = np.empty(n, np.int32)
+            me.loop_triangles.foreach_get("material_index", slots)
+            self.colours.extend((255 * np.clip(palette, 0, 1) ** (1 / 2.2))[slots.clip(0, len(palette)-1)].tolist())
+
+    def edge(self, t, points, height, style):
+        for a, b in zip(points, points[1:]):
+            i = len(self.vertices)
+            for x, y in (a, b):
+                z = float(t.height(x, y))
+                self.vertices.extend([(x,y,z), (x,y,z+height)])
+            self.faces.extend([(i,i+2,i+1), (i+1,i+2,i+3)])
+            self.tags.extend([("", "")]*2)
+            self.colours.extend([(62,101,46) if style == "hedge" else (130,117,95)]*2)
+
+    def ground(self, t):
+        # A coarser surface keeps a large map affordable. Streets have their own fitted meshes.
+        step = max(1, math.ceil(max(t.shape) / 140))
+        rows, cols = (np.unique(np.r_[0:n:step, n-1]) for n in t.shape)
+        i, j = np.meshgrid(cols, rows)
+        x, y = t.rect[:2]
+        self.vertices.extend(np.column_stack((x + i.ravel()*t.step, y + j.ravel()*t.step, t.h[j, i].ravel() - .04)).tolist())
+        k = np.arange(i.size).reshape(i.shape)[:-1, :-1].ravel()
+        w = len(cols)
+        faces = np.vstack([np.column_stack((k, k+1, k+w)), np.column_stack((k+1, k+w+1, k+w))])
+        self.faces.extend(faces.tolist())
+        self.tags.extend([("", "")] * len(faces))
+        ground = {"asphalt": (87, 87, 85), "concrete": (155, 151, 141), "gravel": (144, 136, 121),
+                  "sand": (211, 191, 147), "mud": (125, 97, 70)}
+        palette = np.array([ground.get(slot.kind, (121, 145, 86)) for slot in t.slots])
+        self.colours.extend(palette[t.paint[:, j, i].argmax(0)[:-1, :-1].ravel()].tolist() * 2)
+
+
+def _houses(ws, book):
+    if ws is None:
+        return {}
+    rooms = {rid: p for p in book if p.kind == "building" for rid in p.refs["rooms"]}
+    tags = {f"roof {rid}": (p.name, "") for rid, p in rooms.items()}
+    at = {node: rooms[r.id] for r in ws.rooms if r.id in rooms for node in r.nodes}
+    for wall in ws.walls:
+        p = at.get(wall.a)
+        if p is None:
+            continue
+        a, b = ws.nodes[wall.a], ws.nodes[wall.b]
+        # Choose the collinear outer face containing this segment (the book joins adjacent spans).
+        def distance(face):
+            _, _, u, v = face
+            return sum(abs(math.dist(pt, u) + math.dist(pt, v) - math.dist(u, v)) for pt in (a, b))
+        side = min(p.walls, key=distance, default=None)
+        tags["wall " + wall.id] = (p.name, side[0] if side and distance(side) < .1 else "")
+    return tags
+
+
+def _geometry(scene, book, model, preview):
+    t = maker_terrain.current(scene)
+    g = Geometry()
+    g.ground(t)
+    tags = _houses(maker_workshop.get(scene), book)
+    for key, ob in maker_workshop.objects(scene).items():
+        if key in tags:
+            tag = tags[key]
+            if preview and tag[0] in preview:
+                continue
+            g.mesh(ob, tag)
+    if preview:
+        for draw in preview.values():
+            draw(g, tags)
+    streets = {p.refs["stamp"]: p.name for p in book if p.kind == "street"}
+    for ob in maker_roads.ribbons(scene):
+        g.mesh(ob, (streets.get(ob[maker_roads.TAG], ""), ""), (85, 86, 91))
+    for ob in maker_water.objects(scene).values():
+        g.mesh(ob, colour=(61, 133, 160))
+    extras = {st.id: st for st in maker_extras.pieces(scene)}
+    for ob in maker_extras.objects(scene):
+        st = extras.get(ob[maker_extras.TAG])
+        if hasattr(st, "edges") and hasattr(st, "height"):
+            if st.style != "none":
+                for edge in st.edges:
+                    g.edge(t, edge, st.height, st.style)
+        elif st and hasattr(st, "style") and hasattr(st, "points") and hasattr(st, "height"):
+            g.edge(t, st.points, st.height, st.style)
+        else:
+            g.mesh(ob)
+    for ob in maker_things.objects(scene):
+        g.mesh(ob)
+    if model:
+        from . import build
+        for ob in scene.objects:
+            if build.PROP_UID in ob:
+                g.mesh(ob)
+    return g
+
+
+def picture(scene, book, x, y, height, direction, angle, width, view="street", *, preview=None):
+    """Metres above the ground. Above looks straight down, fronts is orthographic."""
+    t = maker_terrain.current(scene)
+    model = not scene.fresing.world_hide_model and preview is None
+    g = _geometry(scene, book, model, preview)
+    tree = BVHTree.FromPolygons(g.vertices, g.faces, all_triangles=True)
+    s, c = math.sin(math.radians(direction)), math.cos(math.radians(direction))
+    z = float(t.height(x, y)) + height
+    spread = math.tan(math.radians(angle) / 2)
+    offsets = ((np.arange(width) + .5) / width * 2 - 1) * spread
+    origin = (x, y, z)
+    ray = tree.ray_cast
+    sun = (.42, -.52, .74)
+    hits, shade = [], []
+    across = offsets.tolist()
+    for v in across:
+        for u in across:
+            if view == "fronts":
+                point = (x + 25*u*c, y - 25*u*s, z + 25*v)
+                vector = (s, c, 0.)
+            elif view == "above":
+                point, vector = origin, (u*c + v*s, -u*s + v*c, -1.)
+            else:
+                point, vector = origin, (s + u*c, c - u*s, v)
+            _, normal, idx, _ = ray(point, vector)
+            if idx is None:
+                hits.append(-1)
+                shade.append(1.)
+            else:
+                hits.append(idx)
+                shade.append(.68 + .40 * max(0., normal.dot(sun)))
+    colours = np.array([*g.colours, (184, 211, 236)], dtype=np.float32)
+    rgb = colours[hits] * np.asarray(shade, np.float32)[:, None]
+    image = np.clip(rgb, 0, 255).astype(np.uint8).reshape(width, width, 3)
+    counts, walls = Counter(), {}
+    for idx, n in Counter(hits).items():
+        if idx >= 0:
+            name, face = g.tags[idx]
+            if name:
+                counts[name] += n
+                if face:
+                    walls.setdefault(name, set()).add(face)
+    seen = [{"name": name, "walls_seen": sorted(walls.get(name, ())), "pixels": pixels,
+             "values": book.pieces[name].values} for name, pixels in counts.most_common(world_tools.SHOWN)]
+    return {"picture": base64.b64encode(quick_look.png_bytes(image)).decode("ascii"), "type": "image/png",
+            "width": width, "height": width, "view": view, "seen": seen, "found": len(counts),
+            "model_hidden": not model, "note": "Solid colours, simplified ground. Only visible mapped walls and roofs "
+            "and street surfaces are identified. Do not infer openings from a blank wall."}

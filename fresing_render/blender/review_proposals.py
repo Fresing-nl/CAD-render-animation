@@ -235,6 +235,8 @@ def _link(scene, rec: dict) -> dict:
     if rec["op"] == "make":
         make = p["value"]["make"]
         s = scene.fresing
+        if make in ("world_edits", "world_take_back"):
+            return R.link_to(scene, "function", F.FUNCTIONS["scene.real_place"])
         if make == "queue_job":
             return R.link_to(scene, "function", F.FUNCTIONS["queue.video" if p["value"]["kind"] == "ANIMATION"
                                                             else "queue.still"])
@@ -393,11 +395,16 @@ class Sink:
         step = 1 + sum(1 for c in S["cards"].values() if c["run"] == run.id)
         card = {"id": cid, "run": run.id, "step": step, "records": recs, "state": WAITING, "checks": checks,
                 "title": recs[0]["p"]["title"], "notes": [], "said": "", "why": ""}
+        if recs[0]["op"] == "make" and recs[0]["p"]["value"]["make"] in ("world_edits", "world_take_back"):
+            from . import world_ai
+            world_ai.prepare(scene, card)
         for rec in recs:
             _keep(scene, "record", rec["id"], _body(scene, card, rec))
         S["cards"][cid] = card
         S["order"].append(cid)
         wait, why = _waits(scene, card, run.level)
+        if card.get("doubt"):
+            wait, why = True, card["doubt"]
         if r["stop"]:
             wait, why = True, r["stop"]
         if not wait:
@@ -508,7 +515,7 @@ def _body(scene, card: dict, rec: dict) -> dict:
     limit = p["field"] in LIMITS
     return RS.record_body(card["run"], card["step"], p["title"], _link(scene, rec), rec["op"], p["field"],
                           system="motion" if limit or rec["op"] == "make" and p["value"]["make"] in
-                          ("joint", "cylinder") else "", unit=_unit(p["field"]), proposed=p["value"],
+                          ("joint", "cylinder") else "", unit=_unit(p["field"]), proposed=p["title"] if "world" in card else p["value"],
                           before=rec["before"], why=p["why"],
                           parts={"n": len(objs), "uids": [str(o.get(build.PROP_UID) or "") for o in objs[:5]]},
                           needs=[first["id"]] if rec is not first and first["op"] == "make" else [],
@@ -917,6 +924,9 @@ def accept(scene, cid: str, by_itself: bool = False) -> dict:
     if card is None:
         raise No("That card is gone")
     _gates(scene, card)
+    if "world" in card:
+        from . import world_ai
+        return world_ai.accept(scene, card, by_itself)
     moved = []
     for rec in card["records"]:                             # is it still what the card was made for?
         if rec["op"] == "set" and not (rec["p"]["thing"] in rec["new"] and rec["p"]["field"] in LIMITS):

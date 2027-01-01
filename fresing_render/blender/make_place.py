@@ -69,6 +69,8 @@ class Job:
         self.t0 = time.perf_counter()
         self.ticked = 0.0                                # when the last step ended (``tick``)
         self.approved = _stamp(scene) if approved is None else approved
+        from . import world_ai
+        self.world = world_ai.Make(scene, self.approved, approved is not None)
         self.waiting = []
         self._stop = False
         self._end = ""                          # what the thread ended with
@@ -107,7 +109,8 @@ class Job:
         end, error = "failed", ""
         try:
             self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop, self.gardens,
-                                     self.street, self.land_too)
+                                     self.street, self.land_too, edits=self.world.write)
+            self.world.finish(self.ready)
             self._far_land()
             end = "ready"
         except PF.Stopped:
@@ -620,9 +623,10 @@ def _after(scene, j: Job):
                 "words": result_words(pl, rd)}
     scene[MADE] = json.dumps({
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
-        "credit": list(j.credit),
+        "world": j.world.data, "credit": list(j.credit),
         "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
         "roofs": int(pl.counts.get("roofs") or 0), "stamp": _stamp(scene, fresh=True), "bounds": place_changes.bounds(scene)})
+    j.world.installed(scene, j)
     if j.photo is not None:
         do("The photo from above", set_photo, scene, j.photo)
         if faults and faults[-1].startswith("The photo"):
@@ -822,7 +826,10 @@ def stands(scene) -> bool:
 def changes(scene, now=None) -> list:
     """What the user changed since the place was made, in words (reads the whole ground: for a button, not for a draw)."""
     was = made(scene).get("stamp")
-    return place_changes.changed(was, now if now is not None else _stamp(scene)) if was else []
+    from . import world_ai
+    now = now if now is not None else _stamp(scene)
+    rows = place_changes.changed(was, now) if was else []
+    return world_ai.question(scene, now, rows)
 
 
 def own_things(scene) -> list:
@@ -1033,6 +1040,8 @@ def _save_pre(*_args) -> None:
 
 @persistent
 def _load_pre(*_args) -> None:
+    from . import world_ai
+    world_ai._SOURCE.clear()
     j, _JOB[0] = _JOB[0], None
     if j is not None and (j.running or j.waiting):
         j.waiting = []
