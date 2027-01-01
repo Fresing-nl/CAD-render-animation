@@ -726,6 +726,7 @@ def _rows(site, record, i, edge, wall, overlay):
         # A dial belongs to the whole stage, never to the first half of a blocked bay.
         if (overlay and record["role"] == "tower" and site.kind not in MOSQUES | EAST | {"synagogue"}
                 and set(letters) == {"N"} and length > 2.4 and not record.get("has_clock")
+                and record.get("dial_face", i) == i
                 and not any(lo < high and hi > low for _, _, lo, hi in blocked)):
             record["has_clock"] = True
             q = site.piece(f"{source}/face/{i}/clock", "bell")
@@ -884,6 +885,12 @@ def _mapped(site, record):
             for a, b in S.edges(yard):
                 m.face([(*a, base), (*b, base), (*b, z), (*a, z)], wall)
     site.mesh.add(m)
+    if shell is not None and role == "tower":
+        # A tower set into the nave may have only one free side. Give it the clock.
+        free = [i for i, e in enumerate(S.edges(ring))
+                if str(i) not in record["blocked"] and S.length(e) > 2.4]
+        if len(free) == 1:
+            record["dial_face"] = free[0]
     for i, e in enumerate(S.edges(ring)):
         if i < len(record.get("walls", ())):
             if shell is not None:

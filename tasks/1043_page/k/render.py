@@ -187,9 +187,13 @@ def cost(out):
     print("Make", time.perf_counter()-start, "peak KiB", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, flush=True)
     light("noon")
     sc.cycles.samples = 3
+    terrain = views.maker_terrain.current(sc)
+    eye = (274., -58., float(terrain.height(274., -58.))+1.7)
+    target = (285., 3., float(terrain.height(285., 3.))+16.)
+    print("Camera", eye, target, flush=True)
     for i in range(3):
         start = time.perf_counter()
-        shoot((250, -78, 1.7), (285, 3, 17), 35, out / "town.jpg", (640, 360))
+        shoot(eye, target, 29, out / "town.jpg", (640, 360))
         print("Picture", time.perf_counter()-start, "peak KiB", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
               flush=True)
 

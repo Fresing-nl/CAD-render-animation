@@ -67,7 +67,7 @@ Opened 1 January. Sizes in metres are guesses for a model unless linked to the [
 ## Construction list
 
 * Coursed masonry carries a 0.35 m plinth. Project a sloped stone drip at the offsets and under the sill. Keep the entrance free. Return the buttress weatherings into the wall.
-* Timber leaves hang on iron straps between the stone orders. A 150 mm riser and 300 mm tread support the approach. Fix the handrails to the treads. Pin a small brass plate and a covered notice case to the masonry beside the jamb. Bolt the lamp bracket above reach.
+* Timber leaves hang on iron straps between the stone orders. The trial approach uses three 100 mm rises and a 300 mm tread. Fix the handrails to the treads. Pin a small brass plate and a covered notice case to the masonry beside the jamb. Bolt the lamp bracket above reach.
 * Set leaded panes behind the mullions. Bell openings have louvres instead. A clock attaches to an exposed solid stage.
 * Clip folded metal flashing over the roof foot. Bend a half-round gutter on brackets and turn the pipe back to the wall with collars. Cap a chimney with projecting courses. Fix the lightning conductor to the highest bearing.
 * Follow a mapped dome with ribs from its own springing to the crown. Carry the ring on the drum. Keep crosses and crescents within the given overall height. Raked seats bear on continuous tiers with open aisles.

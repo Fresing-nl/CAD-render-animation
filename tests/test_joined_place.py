@@ -159,3 +159,24 @@ def test_mapped_church_records_and_source_edits_in_the_joined_pass():
     assert any(slot.endswith("/cross") for slot in drawn.slots)
     assert any("guess" in msg.lower() and outline.id in msg for msg in ready.notes)
     assert shape.inside(ready.details.doors[outline.id], shape.rect(-12, -5, 12, 30))
+
+
+def test_projected_tower_front_is_exposed_on_the_joined_square():
+    from fresing_render.core import geo, real_parts
+
+    square = views.square("whole", 1000)
+    raw = square.raw.map
+    outline = next(t for t in raw.of("building") if t.tags.get("building") == "church")
+    b = real_parts.from_map(outline, raw.of("building_part"), geo.Local(square.lat, square.lon))
+    info = b.more["real_parts"]
+    nave = next(p for p in b.parts if info[p.id]["role"] == "nave")
+    tower = next(p for p in b.parts if info[p.id]["role"] == "tower")
+    # Latitude projection shifts the two ends of the same straight street front by < 1 mm.
+    assert not nave.yards
+    assert len(tower.outline) == 4
+    blocked = info[tower.id]["blocked"]
+    assert len(blocked) == 3
+    from fresing_render.core.building_kinds import worship
+    d = worship.draw(parts=b, solid=real_parts.solid)
+    clock, = [name for name in d.slots if name.endswith("/clock")]
+    assert clock.split("/")[-2] not in blocked

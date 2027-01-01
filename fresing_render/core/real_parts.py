@@ -366,7 +366,9 @@ def make(outline, parts, *, country="", year=0, neighbours=(), edits=None, recor
             b.left_out.append(f"{source} is outside or covered by another part.")
             continue
         pieces.extend((area, source, tags, dims, guesses) for area in clipped.decompose() if not area.is_empty())
-        ground += clipped
+        # Keep the original cutting edge. Clipping it twice can round it back
+        # inside the site and leave a false courtyard at the front of a tower.
+        ground += region
 
     # Fill survey cracks from one adjacent wall. Preserve every hole in the original site.
     guesses = []
@@ -443,9 +445,33 @@ def from_map(outline, parts, local, *, relation=None, **options):
         ids = {key for role, key in relation.members if role == "part"}
         parts = [p for p in parts if p.id in ids]
         missing = sorted(ids.difference(p.id for p in parts))
-    if relation is not None:
         options["record"] = evidence(options.get("record"), getattr(relation, "tags", None))
-    b = make(projected(outline), [projected(p) for p in parts], **options)
+    parent = projected(outline)
+    rows = [projected(p) for p in parts]
+    # Geographic projection can turn a straight frontage into a hairline courtyard.
+    # Snap a whole sub-edge only when both ends lie on the same outline segment
+    # within the plan cleaner's 1 mm tolerance. The site itself stays untouched.
+    outer = next(iter(parent["rings"]), [])
+    step = .00001 if outer and building_shape.area(outer) > 0 else -.00001
+    edges = [e for e in building_shape.edges(outer) if math.dist(*e) > .001] if outer else []
+    for row in rows:
+        for ring in row["rings"]:
+            if len(ring)*len(edges) > 50000:
+                continue
+            for i, point in enumerate(ring):
+                other = ring[i-1]
+                for a, c in edges:
+                    distance, end = building_shape.to_edge(point, a, c)
+                    if distance > .001:
+                        continue
+                    d, start = building_shape.to_edge(other, a, c)
+                    if d <= .001 and max(distance, d) > 1e-7:
+                        # Cross the boundary by 10 microns so rounding two intersections
+                        # cannot leave the whole edge just inside. make clips to the site.
+                        dx, dy = building_shape.direction((a, c))
+                        ring[i-1], ring[i] = [(x+dy*step, y-dx*step) for x, y in (start, end)]
+                        break
+    b = make(parent, rows, **options)
     b.left_out.extend(f"{key} is missing from the building relation." for key in missing)
     return b
 

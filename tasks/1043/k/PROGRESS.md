@@ -1,5 +1,8 @@
 # 1043k · Real outlines and churches combined
 
+**1 Jan, 23:41 UTC** · The street view exposed a strip of nave wall across a tower. Aligned the projected edges and put the clock on the free side. All 128 tests passed. Next check the repeat picture.
+![Original joined church](../../1043_page/k/town-old.jpg)
+
 **1 Jan, 23:34 UTC** · Cleared the windows behind the stadium seats, checked the temple door and rebuilt the guide. All 127 local checks passed. Next finish the page and the cost comparison.
 ![Looking along the front row](../../1043_page/k/stadium-eye.jpg)
 
