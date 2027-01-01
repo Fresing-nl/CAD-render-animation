@@ -107,6 +107,11 @@ def engine(b, v):
     for y in (-.79, -.45):
         b.disc("AIR FILTER CLIP", "galv", (x + .16, y, z1 - .17), "y", [(.115, -.012), (.121, -.012), (.121, .012), (.115, .012)], 32)
     b.hose("INTAKE PIPE", "black", [(x + .16, -.42, z1 - .17), (x + .15, -.30, z1 - .15), (x + .17, -.18, z1 - .12), (x + .24, -.10, z1 - .13)], .045, 8)
+    if b.h > .75:
+        b.box("INTAKE ELBOW", "castiron", (x + .19, -.151, z1 - .182), (x + .295, -.049, z1 - .085), .021)
+        b.drum("INLET", "black", (x + .24, -.10, (z1 - .17 + z0 + .49) / 2), "z", .046, b.h - .66)
+        for h in (z1 - .195, z0 + .52):
+            b.drum("INLET BAND", "galv", (x + .24, -.10, h), "z", .049, .016)
     fan(b, (x + .03, .60, z0 + .28), .215)
     b.hose("HOSE", "black", [(x + .10, .40, z0 + .45), (x + .06, .30, z0 + .50), (x + .09, .20, z0 + .44), (x + .14, .13, z0 + .40)], .026, 8)
     b.hose("HOSE", "black", [(x + .10, .40, z0 + .09), (x + .06, .30, z0 + .06), (x + .10, .20, z0 + .10), (x + .14, .15, z0 + .14)], .026, 8)
@@ -156,13 +161,17 @@ def sill_room(v):
     y, z = b.y1 - .105, b.z0 + .115
     if v.nth % 3 == 0:                                                 # two tanks for the air, one behind the other, with their straps and cock
         r = min(.088, (b.y1 - b.y0) / 2 - .01, b.h / 2 - .02)
+        if v.full and v.low:
+            # Sit above the saloon floor and behind the wheel-box return.
+            r, y = .055, b.y1 - .073
+            L, m = (L - .78, m + .11) if L > 1.45 else (L - .27, m - .135)
         long = min(L / 2 - .07, .62)
         for k in (-1, 1):
-            c = (m + k * (long / 2 + .02), y, b.z0 + r + .035)
+            c = (m + k * (long / 2 + .02), y, b.z0 + r + (.088 if v.full and v.low else .035))
             b.drum("AIR TANK", "galv", c, "x", r, long, 32, .35)
             for q in (-.3, .3) if b.near else ():
                 b.disc("TANK STRAP", "black", (c[0] + q * long, *c[1:]), "x", [(r, -.014), (r + .004, -.014), (r + .004, .014), (r, .014)], 32)
-            b.hose("AIR PIPE", "black", [(c[0] + k * long * .40, y, c[2] + r - .003), (c[0] + k * long * .38, y + .02, c[2] + r + .05), (m + k * .05, y + .03, b.z1 - .055), (m, y + .03, b.z1 - .045)], .006, 5)
+            b.hose("AIR PIPE", "black", [(c[0] + k * long * .40, y, c[2] + r - .003), (c[0] + k * long * .38, y + .02, c[2] + r + .05), (m + k * .16, y + .03, b.z1 - .074), (m + k * .044, y + .03, b.z1 - .055)], .006, 0)
         b.box("AIR VALVE", "alu", (m - .05, y - .01, b.z1 - .085), (m + .05, y + .06, b.z1 - .030))
     elif v.nth % 3 == 1:                                               # two batteries on their tray
         w = min(.56, L / 2 - .01)
@@ -275,7 +284,7 @@ def front_room(v):
         b.disc("HORN", "black", (x - .05, -.20 - .15 * k, z0 + .12), "x", [(0, -.045), (.5 * r, -.040), (r, -.022), (r, 0), (.9 * r, .012), (.45 * r, .018), (.35 * r, .010), (0, .010)], 28)
     b.drum("WIPER MOTOR", "castiron", (x - .06, -.10, z1 - .055), "y", .036, .15, 20)
     b.box("WIPER LINK", "galv", (x - .035, -.52, z1 - .064), (x - .025, .46, z1 - .044), .002)
-    b.hose("CABLE LOOM", "black", [(x - .08, -.56, z0 + .06), (x - .05, -.42, z0 + .035), (x - .04, -.10, z0 + .028), (x - .05, .10, z0 + .045), (x - .055, .10, z0 + .06)], .014, 6)
+    b.hose("CABLE LOOM", "black", [(x - .08, -.56, z0 + .06), (x - .05, -.42, z0 + .035), (x - .04, -.10, z0 + .028), (x - .05, .04, z0 + .034), (x - .055, .10, z0 + .06)], .014, 3)
     b.hose("HOSE", "black", [(x - .06, .30, z0 + .215), (x - .05, .28, z0 + .27), (x - .04, .10, z1 - .10), (x - .05, -.02, z1 - .09)], .006, 6)
     return b.done()
 

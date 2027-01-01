@@ -6,7 +6,7 @@ from ._full import swing
 
 def ramp(v):
     b = Bench(v)
-    y, z = 1.235, v.floor_z + .017
+    y, z = 1.178, v.floor_z + .017
     node = "access_ramp"
     b.doors[node] = Door((0, y, z), "x", -190)
     b.block("SILL PLATE", "alu", (.96, .064, .010), (0, y, z - .012), .003, 1)
@@ -15,8 +15,8 @@ def ramp(v):
         b.block("PIN BLOCK", "steel", (.036, .037, .025), (s * .434, y, z), .003, 1)
         b.block("RAMP STOP", "rubber", (.04, .047, .007), (s * .36, y - .96, z - .0135), .002, 1)
         b.add(tube("RAMP KNUCKLE", "alu", [(s * .21, y, z), (s * .402, y, z)], .013, 12, node=node))
-        b.add(rbox("RAMP EDGE", "rail_yellow", (.043, 1.004, .022), (s * .39, y - .511, z), .005, 2, node=node))
-    b.add(rbox("RAMP", "alu", (.74, 1.004, .020), (0, y - .511, z), .003, 2, node=node))
+        b.add(rbox("RAMP EDGE", "rail_yellow", (.043, 1.004, .022), (s * .388, y - .511, z), .005, 2, node=node))
+    b.add(rbox("RAMP", "alu", (.736, 1.004, .020), (0, y - .511, z), .003, 2, node=node))
     for s in (-1, 1):
         b.add(rbox("TREAD", "platform", (.718, .941, .002), (0, y - .49, z + s * .011), .0008, 1, node=node))
         b.add(rbox("LIFT RECESS", "black", (.12, .036, .002), (0, y - .985, z + s * .011), .001, 1, node=node))

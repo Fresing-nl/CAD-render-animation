@@ -47,6 +47,10 @@ def fit(lay, pieces, split):
         v = modular.Values(m, {"floor_z": lay.floor_at(x)})
         pieces.append(modular.Piece(m, v, (x, 0, 0), (1, lay.s), kind="inside"))
     for i, p in enumerate(pieces):
+        if p.module.id == "sill_room" and not coach:
+            m = replace(p.module, full=True)
+            out.append(replace(p, module=m, v=modular.Values(m, dict(p.v._got, low="low" in L.tags))))
+            continue
         if p.kind not in ("seat", "inside", "roof", "floor", "person"):
             out.append(p)
             continue

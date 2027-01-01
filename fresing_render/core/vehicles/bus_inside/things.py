@@ -16,11 +16,18 @@ def sign(b, kind, at, size):
     b.add(plate("FLOOR SIGN", "screen_blue", rounded([(x - size / 2, y - size / 2), (x + size / 2, y - size / 2), (x + size / 2, y + size / 2), (x - size / 2, y + size / 2)], .04, 4), TOP, z, z + .002))
     line, (hy, hz), (cy, cz, r) = SIGN[kind]
     at3 = lambda p, q: (x + q * size, y - p * size, z + .0025)        # noqa: E731
-    b.add(tube("FLOOR SIGN PICTURE", "screen_white", [at3(p, q) for p, q in line], .035 * size, 6, flat=.06))
+    # Screen-printed strokes lie flat on the floor, including the two joined curves.
+    def stroke(points, width):
+        for (u, w), (a, c) in zip(points, points[1:]):
+            scale = width / np.hypot(a - u, c - w)
+            du, dw = (c - w) * scale, (u - a) * scale
+            b.add(flat("FLOOR SIGN PICTURE", "screen_white", [at3(u + du, w + dw), at3(a + du, c + dw),
+                                                             at3(a - du, c - dw), at3(u - du, w - dw)]))
+    stroke(line, .035)
     if kind == "wheelchair":
         b.add(revolve("FLOOR SIGN PICTURE", "screen_white", [(0, 0), (.075 * size, 0), (.075 * size, .001), (0, .001)], 16, "z").moved(t=at3(hy, hz)))
         a = np.linspace(np.radians(100), np.radians(380), 18)
-        b.add(tube("FLOOR SIGN PICTURE", "screen_white", [at3(cy + r * np.cos(q), cz + r * np.sin(q)) for q in a], .03 * size, 5, flat=.06))
+        stroke([(cy + r * np.cos(q), cz + r * np.sin(q)) for q in a], .03)
     else:
         for p in (-.16, .20):
             b.add(revolve("FLOOR SIGN PICTURE", "screen_white", [(0, 0), (r * size, 0), (r * size, .001), (0, .001)], 16, "z").moved(t=at3(p, cz)))

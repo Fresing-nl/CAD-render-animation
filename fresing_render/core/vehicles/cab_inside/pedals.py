@@ -33,8 +33,8 @@ def make(v, style):
         out.append(tube(name + " SENDER", "black", [(x, y - width / 2 - 0.004, 0.032), (x, y - width / 2 + 0.006, 0.032)], 0.013, 16))
         # Coil on the pin, with one tail against the clevis, the other at the arm.
         turns = np.linspace(0, 6 * math.pi, 43)
-        coil = [(x + 0.008 * math.cos(t), y + 0.003 + 0.006 * t / turns[-1], 0.032 + 0.008 * math.sin(t)) for t in turns]
-        out.append(tube(name + " RETURN SPRING", "steel", [(x + 0.004, y + 0.003, 0.038), *coil, (x + 0.011, y + 0.012, 0.009)], 0.00085, 6))
+        coil = [(x + 0.008 * math.cos(t), y + 0.003 + 0.006 * t / turns[-1], 0.032 - 0.008 * math.sin(t)) for t in turns]
+        out.append(tube(name + " RETURN SPRING", "steel", [(x + 0.008, y + 0.003, 0.043), *coil, (x + 0.011, y + 0.012, 0.009)], 0.00085, 6))
         yy = y - width / 2
         out.append(
             tube(

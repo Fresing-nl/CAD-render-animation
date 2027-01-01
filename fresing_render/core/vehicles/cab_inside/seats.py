@@ -60,7 +60,7 @@ def _suspension(v, width, hand, out, doors, clearance):
     out.append(tube("TRACK RELEASE", "black", [(.284, -rail, .038), (.375, -rail, .058), (.390, -rail + .025, .058),
                                                (.390, rail - .025, .058), (.375, rail, .058), (.284, rail, .038)], .006, 10, "release"))
     out.append(rbox("RELEASE GRIP", "bezel", (.026, min(.145, rail * 1.65), .022), (.39, 0, .058), .009, 2, "release"))
-    out.append(rbox("CARRIAGE PLATE", "chassis", (.37, foot * 2, .018), (.135, 0, .048), .004, 1, "runner"))
+    out.append(rbox("CARRIAGE PLATE", "chassis", (.324, foot * 2, .018), (.112, 0, .048), .004, 1, "runner"))
     out.append(rbox("SEAT PAN", "chassis", (.465, width - .023, .030), (.147, 0, z - .015), .012, 2, "lift"))
     out.append(rbox("PAN RETURN", "grey", (.463, width - .008, .009), (.147, 0, z - .004), .004, 1, "lift"))
     # Air bag and a separate telescopic shock inside the gaiter.
