@@ -1,5 +1,9 @@
 # 1037i2 – Wear that one believes
 
+2 Jan 00:54 Amsterdam · The teeth keep their shine, and wet earth looks darker than dry earth. Next compare the remaining single finishes and finish the report.
+
+![Bucket cutting edge](../../1037_page/i2/bucket-near.jpg) ![Earth on the track](../../1037_page/i2/earth-near.jpg)
+
 2 Jan 00:53 Amsterdam · Bright bumps on the track came from mud below the polished layer. The ridges now rub clear. Next check the bucket and the twelve individual finishes.
 
 ![Track at 30 cm](../../1037_page/i2/track-near.jpg)
