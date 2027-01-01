@@ -1,5 +1,7 @@
 # 1041f – The world goes in
 
+23:49 UTC · All four costs are below 1.6 times main. Make took 42.08 s against 30.38 s. Peak memory was 1.19×, file size 1.39× and picture time 0.89×. Next is the report and the single full run.
+
 23:46 UTC · Main now includes the Windows fix. All 189 CI helper tests passed, as did eight editing checks and the 14 joined-place checks. These views show the editable homes. I’m repeating the cost check before handoff.
 ![The full square](whole.jpg) ![Neighbourhoods](district.jpg)
 
