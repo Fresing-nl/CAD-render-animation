@@ -192,3 +192,48 @@ def draw(p):
     else:
         out = [box(k.upper(), {"plastic":"support_yellow","plate":steel}.get(k,rubber),w,l,h)]
     return out + (_loop(l,w,h) if p.handles else [])
+
+
+def proposal(shape):
+    if shape.tube():
+        return "round", "Round underside. A matching cut keeps it from rolling."
+    return "ribs", "Rubber protects paint and grips a flat underside."
+
+
+def size(shape, kind, x, y, length=0, width=0, height=0, radius=0, **options):
+    from .heavy_edit import round_at
+    if kind == "auto":
+        kind = proposal(shape)[0]
+    hit = round_at(shape, x, y) if kind in CUT else None
+    r = radius or (hit[0] if hit else shape.wide/2)
+    l = 1.1 * (2*r if hit else shape.wide)
+    w = min(.4, .18*shape.long)
+    h = min(.4, max(.10, .45*r))
+    if kind in ("pad", "stand", "stool", "crib", "plastic"):
+        l = w = min(.9, .4*min(shape.long,shape.wide))
+    if kind in ("wedge","chock","corner","strap"):
+        l = min(.45,l)
+    if kind in ("ribs","studs"):
+        w = .34*shape.long
+    h = {"ribs":.025,"studs":.025,"strip":.012,"pad":.03,"strap":.008,"plastic":.065,
+         "plate":.018,"corner":.12,"plank":.04,"stool":.6,"stand":.8,"stack":.45,"crib":.52}.get(kind,h)
+    return Piece(kind, length or l, width or w, height or h, r, **options)
+
+
+def on_face(shape, p, x, y, turn):
+    """Lowest face above the footprint and projected area actually covered by that face."""
+    a, b = math.cos(turn), math.sin(turn)
+    # Sample in support coordinates so thin pads and very long models still have a footprint.
+    u,v = np.meshgrid((np.arange(24)+.5)/24-.5, (np.arange(96)+.5)/96-.5)
+    i,j = shape.cell(x + a*u*p.w - b*v*p.l, y + b*u*p.w + a*v*p.l)
+    ok = (i >= 0) & (i < shape.n[0]) & (j >= 0) & (j < shape.n[1])
+    z = shape.low[i[ok],j[ok]]
+    if not np.isfinite(z).any():
+        return 0., 0.
+    low = float(z.min())
+    if p.kind in CUT:
+        covered = (np.abs(v[ok]*p.l) <= p.half) & np.isfinite(z)
+        fraction = covered.sum() / max(1, (np.abs(v*p.l) <= p.half).sum())
+    else:
+        fraction = (z < low + .003).sum()/u.size
+    return low, float(area(p)*fraction)

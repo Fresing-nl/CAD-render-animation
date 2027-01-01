@@ -133,6 +133,8 @@ class FRESING_PT_vehicle_supports(_Panel, bpy.types.Panel):
                                 "Click a support: move it with G (its height follows), give it a size or a material; Delete takes it away", "Make it drive in Heavy transporters"], key="fr_how_supports", used=top is not None)
         gap(layout)
         big(layout, "fresing.supports_carry", "Carry my model", "PACKAGE")
+        from . import dunnage
+        dunnage.panel(layout, context)
         layout.menu("FRESING_MT_supports_load", icon="MESH_CYLINDER")
         gap(layout)
         col = split_props(layout)

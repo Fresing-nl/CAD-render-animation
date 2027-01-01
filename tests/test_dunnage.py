@@ -41,3 +41,36 @@ def test_seat_is_tangent(kind, radius):
         assert p.bearing - radius * (math.sqrt(1 + p.slope**2) - 1) > 0
     else:
         assert min(dist) == pytest.approx(radius)
+
+
+from test_vehicle_supports import addon, scene  # noqa: E402,F401
+
+
+def test_loose_on_a_pipe(scene):
+    from fresing_render.blender import dunnage as B
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=.5, depth=4, rotation=(0,math.pi/2,0))
+    pipe = bpy.context.active_object
+    op = bpy.ops.fresing.dunnage
+    assert op(tonnes=10) == {"FINISHED"}
+    ob = bpy.context.active_object
+    assert len(B.pieces(scene,pipe)) == 2 and "5 t" in ob[B.NOTE]
+    assert "Round notch" in ob.name
+    assert ob.dimensions.y == pytest.approx(1.1,abs=.02)
+    pipe.scale = (2,2,2)
+    bpy.context.view_layer.update()
+    assert op(action="fit") == {"FINISHED"}
+    assert ob.dimensions.y == pytest.approx(2.2,abs=.02)
+    assert op(action="edit",kind="vee",length=3,tonnes=200,wear="SLIGHT",turn=.12) == {"FINISHED"}
+    assert "OVER" in ob[B.NOTE] and ob.dimensions.y > 2.9
+    assert op(action="copy",kind="stand",along=.1,tonnes=10) == {"FINISHED"}
+    assert len(B.pieces(scene,pipe)) == 3
+
+
+def test_flat(scene):
+    from fresing_render.blender import dunnage as B
+    bpy.ops.mesh.primitive_cube_add()
+    ob = bpy.context.active_object
+    assert bpy.ops.fresing.dunnage(lift=True,tonnes=12) == {"FINISHED"}
+    assert ob.location.z == pytest.approx(.025)
+    assert "Ribbed" in bpy.context.active_object.name
+    assert len(B.pieces(scene,ob)) == 2

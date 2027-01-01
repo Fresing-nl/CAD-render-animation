@@ -21908,6 +21908,24 @@
    ],
    "kind": "derived"
   },
+  "fr_dunnage": {
+   "files": [
+    "blender/dunnage.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_dunnage_load": {
+   "files": [
+    "blender/dunnage.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_dunnage_note": {
+   "files": [
+    "blender/dunnage.py"
+   ],
+   "kind": "derived"
+  },
   "fr_edge": {
    "files": [
     "blender/close_mesh.py",
