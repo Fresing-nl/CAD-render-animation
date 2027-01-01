@@ -108,3 +108,9 @@ One `[full run]`.
 ---
 
 ## Reports
+
+### 1040b – Design
+
+The change list reads the review folder and waiting cards. It compares current settings by lasting ID on opening or refreshing. Draw reads only the resulting page. Take back and Put back check the project again before writing. A try uses 0777's gate and save handling.
+
+The builder owns the implementation, area tests, guide, tour and PC check. The independent tester owns only `tests/test_review_changes_break.py`. In `blender.review_changes`, `rows(scene)` returns a list of records with a live `status` string, `plan(scene, ids, put=False)` prepares the question, `apply(scene, plan)` checks again and carries it out. Refusals raise `Refused`. The tester tries wrong order, a try left open, updated models, swapped names and hostile input.
