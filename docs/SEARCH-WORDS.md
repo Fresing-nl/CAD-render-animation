@@ -221,6 +221,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
 | find limits, joint limits, min and max, end stop, how far, free way, travel of an axis, anschlag, eindstop, slaglengte | #joint-limits |
 | review, check my joints, does every joint move right, go through all joints, checked mark, tick off motions, test move, mark fell off, what did I check already, motions checklist | #review-motions |
+| leave a note on the film, film notes, comment on a frame, open notes, review the film, notes for a meeting | #review-film |
 | try a limit, try another value, what if, test a limit without changing, put the old value back, apply or reset | #review-try |
 | accept a change, proposed by claude, what does the ai want to change, skip a proposal, accept all, ai changes my project | #review-proposed |
 | saw-tooth, sawtooth, north light roof, shed roof with glass, roof teeth, glazed roof, daylight through the roof | #workshop-sawtooth |
