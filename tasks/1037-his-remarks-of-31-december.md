@@ -132,3 +132,9 @@ Seen by somebody who did not make it, beside the films named in the findings. **
 Seen by somebody who did not make it, beside the films named in the findings; speed of a frame before and after. **Done when:** clip and page for his look, tests green locally, `[skip ci]`; no `[full run]` before his OK. "READY FOR THE LEAD: 1037m".
 
 ## Reports
+
+### 1037i – Design
+
+- Worker owns all code, guide and tests. A read-only independent checker compares the pictures twice against the reference photos and tries the resulting behaviour. No shared edits.
+- Keep an ordered list on each machine and chosen membership or the measured plane on each part. A model update carries both through the existing part match. Metres inside, centimetres for the edges. Sample the built animation at whole frames and return to the original frame.
+- Feed the existing ten amounts through local masks in FR wear numbers. Use the same role curves and material exclusions as the six global controls. Leave no area nodes when no area is active. The project carries the shader to the render machine.
