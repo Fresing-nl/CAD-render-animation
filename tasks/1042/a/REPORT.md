@@ -6,4 +6,6 @@ Join the eleven branches on dd6826b91 in the listed order. Keep the current fram
 
 The independent reviewer collects real pictures and drawings in scratch and compares the two joined models against them. I own the repository files, including REF.md and the ranked findings. Positions are metres behind the coupling, left and up. Use the existing trailer modules, hinges and moves.
 
-- **0884d** Kept the current truck rig, Traffic wheel and variable neck clearance. Combined them with the detailed wheels and painted beams. 29 chassis tests passed. The list writer changed crane key counts in the steps dump on Linux. Neither trailer branch nor chassis touches those cranes. Kept the main dump and will check against a clean baseline.
+- **0884d** Kept the current truck rig, Traffic wheel and variable neck clearance. Combined them with the detailed wheels and painted beams. 29 chassis tests passed. The list writer changed crane key counts in the steps dump on Linux. Neither trailer branch nor chassis touches those cranes. Kept the main dump. Clean dd6826b91 produced the identical local file (Git blob 84a39b373).
+
+- **0884e** Kept current hinge and spin handling, field groups and chassis detail. Used the new closed bodies, lockers, door clearance and conditional choices. Two high-volume tests failed until the thin ladder frame asked for the axle and tyre data used by the detailed beams. All 92 now pass.
