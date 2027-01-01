@@ -154,15 +154,26 @@ def hood(c, length):
     h = c.shell(B, keep=.60, tol=.0008)
     a = np.radians(np.linspace(-20, 200, 40))
     h.room("WHEEL ROOM", both(np.stack([(ARCH + .048) * np.cos(a), AZ + (ARCH + .048) * np.sin(a)], 1), SIDE, .452, 1.2))
-    h.sunk("GRILLE", GRILLE, "front", .070, "body", "dark", deep=.30, hole=True, r=.006, gap=.002)
+    compact = c.full and length == "short"
+    h.sunk("GRILLE", GRILLE, "front", .006 if compact else .070, "body", "dark", deep=.30, hole=True, r=.006, gap=.002)
     front = B.nose - .085
     lid = [(-1.5, 1.668), (front - .40, 1.650), (front - .02, 1.640), (front + .015, 1.672), (front + .015, 2.4), (-1.5, 2.4)]
     h.cut("BONNET LID", cutter(rounded(lid, [0, .8, .02, .02, 0, 0], 5), SIDE, -1.2, 1.2), "body", gap=.006, r=.005, depth=.022)
     h.rest("BONNET SIDE")
     ys = np.linspace(-.341, .341, 15)
-    h.upright("GRILLE BAR", "chrome", GRILLE, ys, [(-.042, -.0085), (-.010, -.0100), (.000, -.0060), (.000, .0060), (-.010, .0100), (-.042, .0085)], .012, n=7)
-    h.frame("GRILLE FRAME", "chrome", GRILLE, [(-.040, -.004), (.006, -.006), (.016, .002), (.014, .014), (.004, .020), (-.040, .012)])
-    h.across("GRILLE BAND", "body", GRILLE, (sum(BAND) / 2,), [(-.030, -.024), (.004, -.024), (.012, -.012), (.012, .012), (.004, .024), (-.030, .024)], .004)
+    if compact:
+        # A shallow, proud grille on the short nose. The deep channel bars
+        # of the long one would pass through the removable stone screen.
+        h.upright("GRILLE BAR", "chrome", GRILLE, ys, [(-.013, -.0085), (-.005, -.010), (0., -.006),
+                  (0., .006), (-.005, .010), (-.013, .0085)], -.032, n=7)
+        h.frame("GRILLE FRAME", "chrome", GRILLE, [(-.005, -.004), (.028, -.006), (.036, .002),
+                (.034, .014), (.004, .020), (-.005, .012)])
+        h.across("GRILLE BAND", "body", GRILLE, (sum(BAND) / 2,), [(-.011, -.024), (.004, -.024),
+                 (.012, -.012), (.012, .012), (.004, .024), (-.011, .024)], -.031)
+    else:
+        h.upright("GRILLE BAR", "chrome", GRILLE, ys, [(-.042, -.0085), (-.010, -.0100), (.000, -.0060), (.000, .0060), (-.010, .0100), (-.042, .0085)], .012, n=7)
+        h.frame("GRILLE FRAME", "chrome", GRILLE, [(-.040, -.004), (.006, -.006), (.016, .002), (.014, .014), (.004, .020), (-.040, .012)])
+        h.across("GRILLE BAND", "body", GRILLE, (sum(BAND) / 2,), [(-.030, -.024), (.004, -.024), (.012, -.012), (.012, .012), (.004, .024), (-.030, .024)], .004)
     if not c.full:
         h.radiator(GRILLE, .115, 1.60)
     h.badge(1.700, .085)

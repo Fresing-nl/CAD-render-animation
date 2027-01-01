@@ -70,7 +70,7 @@ def check_front_sets(kind, size):
                         assert {end, end+" UNION", end+" ELBOW"} <= names
                 if slot == "behind_hatch":
                     cap = next(q for q in model.parts if q.name == "WASHER FILL CAP")
-                    assert np.sign(cap.V[:, 1].mean()) == r.hand
+                    assert np.sign(cap.V[:, 1].mean()) == (1 if v.bay[1] else -1)
                     assert np.ptp(cap.V[:, 1]) == pytest.approx(.064)
                     def part(name):
                         return next(q for q in model.parts if q.name == name)
@@ -92,7 +92,7 @@ def test_finish_and_moving_parts_reach_the_truck():
     hatch = next(p for p in pieces if p.module.id == "behind_hatch_show")
     model = hatch.module.make(hatch.v.at("full", True))
     assert next(q for q in model.parts if q.name == "WIPER CHANNEL").mat == "body"
-    assert {"fuses", "washer_lid", "coolant_lid", "catch", "flap", "crank", "link"} <= model.doors.keys()
+    assert {"fuses", "washer_lid", "filter", "catch", "flap", "crank", "link"} <= model.doors.keys()
     from fresing_render.core.vehicles.parts import opened
     for fraction in (0., .5, 1.):
         moved = opened(model.parts, model.doors, dict.fromkeys(model.doors, fraction))

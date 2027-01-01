@@ -634,3 +634,41 @@ In **Full** detail, open **Inside the cab**. Choose **Lived in** to start with a
 One final `[full run]` push. Git transport is available here, the Actions API is unavailable. The remote verdict is unverified. In particular, see 1017j point 8 on main for 1017m's prior lower-detail comparison and suite 79 timeout. I have not queued or merged anything.
 
 The assignment says GPT-6.3 Astra · High. The runtime identifies itself as Codex on GPT-6 and exposes no more precise model label or effort setting. High was appropriate for the geometry, the private lettering and the loaded cab checks.
+
+### 1017o · Under the hatch · second AI · 1 Jan 2027
+
+[37 inspection views](1017_page/o/README.md) · [Progress](1017/o/PROGRESS.md) · [Design references](1017/full/REF-k2.md) · [Repeat the whole-truck comparison](1017/o/check.py)
+
+**Build.** Branch `task/1017o-under-the-hatch` starts at `280127f75` on `origin/task/1038c-five-in-one`. I used the next-round brief on main. The cab survey measures the cowl, feet, hinge and real air opening. The Full front uses the installed engine ports and the same frame-mounted cooler and fan as the underside. Lower levels and the saved choices keep their existing paths.
+
+- The washer reservoir sits below its flip lid. With 3 mm walls and 10% allowed for rounding and headspace, the 238 × 408 × 178 mm moulding gives an estimated 14.44 litres. The 125 × 200 × 235 mm period bottle gives 4.76 litres. These are geometric estimates. The coolant chamber, oil extension and dipstick stay on the frame. The electric layout has a separate pump and capped connection and omits the diesel oil fittings.
+- A gasketed lid protects the fuses and relays. The air filter pulls forward. The wiring follows a tray and supports. The site clutch supply follows the pedals. The service lines stay on their respective sides of the tilt pivot. Existing cab links carry the moving loom. The electric fascia feed splits at the lid hinge.
+- The spring and quadrant stay turn about the measured hinge. The lid drives its striker and inner ribs. A single crank command in `parts.opened` turns both outputs and carries the tie rod. The outer arms use the local slope of the glass.
+- Both bonnet lengths use the drive's six, sump, pump, filters, belts, alternator and fan. The fixed scuttle carries the heater fittings and ceramic fuses. Added a banded cleaner to the measured air inlet. The short nose uses a short shroud, two shallow cores, a proud grille and a lowered screen. The long one also has a condenser. The round lamp backs have their own bowl, terminals and adjusters.
+
+**Checks.** All 19 sizes, left and right, including Work, Comfort and Show in the front fit tests. Standard and Show counts over the 38 installations peaked at 262,714 triangles inside and 142,696 behind the panels before adding the frame port runs. The largest of the eight assembled trucks below had 778,097 triangles. The screen and pack were checked against the grille surfaces on both bonnet lengths. On the short one the blade tips stop at x829 mm, the first radiator tube starts at x840, the screen ends at x957 and the bars start at x975. No grille or frame contact with the screen or cores remained.
+
+The rack was sampled at 25 positions. On eight assembled trucks the pin and socket centres agreed in the plane of motion within 0.001 mm. Checked frame parts stayed fixed over nine combinations of shut, half and open hatch and cab travel per truck. The bonnet cab has zero tilt. The old bonnet washer feed initially stood 42 mm outside the skin. Routing it up the scuttle fixed both sizes.
+
+**Local tests.** 83 passed across the front, service and build checker suites. The broader run passed 65 checks and exposed the two bonnet feed errors above. Both passed on rerun. It covered cab sets, joined parts, the floor pack, lower-detail comparisons and the assembled Full truck. After the last grille adjustment the short-bonnet regression passed again, including a direct mesh comparison of the grille and pack.
+
+**1023g at rest.** Same seed 3, Show, Full, split on both revisions. Compared the counts for every ordered pair of part names and finding kind. All 189 remaining findings are inherited by this measure. No checker rules or allowances changed.
+
+| Truck | Starting branch | 1017o | New | Triangles |
+|---|---:|---:|---:|---:|
+| Long round high | 24 | 22 | 0 | 778,097 |
+| Site | 18 | 16 | 0 | 682,456 |
+| Electric | 31 | 29 | 0 | 672,440 |
+| Old bonnet long | 30 | 27 | 0 | 641,123 |
+| Old bonnet short | 30 | 27 | 0 | 637,795 |
+| Town crew right | 31 | 29 | 0 | 768,795 |
+| Long square high right | 23 | 21 | 0 | 770,763 |
+| Electric low entry right | 20 | 18 | 0 | 614,995 |
+
+**Independent check.** A separate tester who drew none of the parts compared the pictures with seven linked component and truck photos, exercised the controls and checked mesh contacts. That found the separate lid and rack controls, the short grille clash, the unsupported header, badges left behind, the pump lead and obscured half-open pictures. I corrected them and added regression tests. The tester confirmed the revised views and linkage. I verified the final short grille correction by triangle intersection after that review.
+
+**Limits and handoff.** The pictures use the project's meshes and original finishes. The wear strip is an illustrative shader study. The references do not establish an exact complete bay. The rigid blades approximate the curved glass. At full sweep the tester measured 19–27 mm median blade vertex distances on the round and site cabs, with tip departures up to 91 mm. Pin alignment does not prove rubber contact. The checks do not certify every accessory combination throughout motion, fluid flow, service access with a jug, or physical hose flex. The existing tow beam and frame mounts still need the lead's combined check with 1017q.
+
+The shared hooks are in `cab_room`, `cab_kit`, `truck_space`, `parts` and the compact option in `drivelines/cooling`. At `2268a360f`, 1017q had published progress and pictures only. Its branch had no frame code to test together. I did not merge, queue, or push a running row to main. The final message on the branch includes both requested markers. GitHub may skip the run because of `[skip ci]`. No hosted result is claimed.
+
+**Model.** The brief asks for GPT-6.3 Astra · High. This runtime identifies itself as Codex on GPT-6 and does not expose a more precise picker label or effort setting. High was appropriate for the geometry and independent measurements.

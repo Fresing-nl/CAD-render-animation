@@ -1,5 +1,9 @@
 # 1017o – Under the hatch
 
+**1 Jan · 20:24 UTC** Both grille lengths now clear the cooler. The pins stayed in their sockets through the sweep, and the eight complete trucks added no new checker findings.
+The [full picture page](../../1017_page/o/README.md) and [report](../../1017-trucks-in-full-detail.md) are ready for the lead. The blade tips still lift from the curved glass.
+![Under the bonnet from the right](../../1017_page/o/bonnet-right.jpg)
+
 **1 Jan · 20:19 UTC** Look up under the half-open lid of the site truck. The pump lead now runs along the support, and the badge rises with the lid.
 Both lengths of the old bonnet cleared the cooler check. Next I’ll finish counting the parts on every size and side.
 ![The site truck at one metre](../../1017_page/o/site-half-1.jpg)

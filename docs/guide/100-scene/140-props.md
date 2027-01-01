@@ -191,7 +191,11 @@ then choose its upholstery and belt colour. Choosing another whole set clears th
 Under **Cab**, **Steering wheel** moves the driver's place to the other side. The accelerator stays to the right of the brake.
 The gauges and second screen show example readings. Try the dipped beam and the position lamps at night.
 In a sleeper, choose the curtains, beds, drawer and cooler. The roof height determines whether there is an upper bed.
-Look behind the service hatch for the pipes and wiring, inside the doors for the window lifts and under the steps for their brackets.
+Look inside the doors for the window lifts and under the steps for their brackets.
+
+**Behind the service hatch.** The blue cap leads to the washer bottle. Follow the small hose up to the two jets beside the wipers.
+The coolant filler and the cooler stay on the frame as the cab tips. The diesel front has an oil filler and dipstick.
+On the electric truck look for the pump and capped cooling connection. Under the old bonnet you can follow the engine down to its sump.
 
 Under **Personal things** choose **A few**, **Lived in** or **Full**. Change **Arrangement number** to try another layout.
 Use **Add accessories** to put individual things where you want them. The page tells you if a place is full.

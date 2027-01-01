@@ -65,6 +65,10 @@ def duct(a, v, metal, grade):
     w = .552 if old else .628
     h = min(.58, high-low-.038)
     z = (low+high)/2
+    if compact:
+        # The opening narrows at its arched head. Seat the screen just above
+        # the lower lip so its square upper corners clear the chrome return.
+        z = low + .017 + h/2
     surround(a, "STONE SCREEN RIM", metal, (x, 0, z), (.016, w, h), .011, "screen")
     a.doors["screen"] = kit.Door((x, 0, z), "slide", (0., 0., h+.02))
     for b in np.arange(-w/2+.015, w/2-.012, (.014, .012, .010)[grade]):
