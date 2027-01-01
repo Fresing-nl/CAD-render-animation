@@ -767,6 +767,13 @@ class Sheet:
         not the same all round."""
         o = np.asarray(outline, float)
         inner = grown(o, -band) if inner is None else np.asarray(inner, float)
+        if name == "SIDE GLASS" and self.van.tint:
+            from .van_people._windows import TINTS
+            mat = TINTS[self.van.tint]
+            if self.van.vents == "slide" and self.van.near:
+                x = (inner[:, 0].min() + inner[:, 0].max()) / 2
+                z0, z1 = inner[:, 1].min(), inner[:, 1].max()
+                self.seam("SLIDING PANE FRAME", rect(x - .009, z0, x + .009, z1, .003, 2), look, w=.009)
         self.cut(name, self.by(look, inner, deep), mat, gap=0, lip=False, lift=-back)
         self.cut(name + " EDGE", self.by(look, o, deep), edge, gap=gap, r=.0012, depth=.005, lift=-back)
         self.holes.append(self.by(look, grown(inner, .012), deep)())
@@ -1227,6 +1234,7 @@ class Van:
     """A van while it is made: its pieces, lamps and doors, and the things that are not sheet: mirrors, inside, below, wheels."""
     def __init__(self, v):
         self.near, self.close, self.level = v.near, v.close, "close" if v.close else "near" if v.near else "light"
+        self.tint, self.vents = getattr(v, "_got", {}).get("glass"), getattr(v, "_got", {}).get("vents")
         self.out, self.lamps, self.doors, self.with_, self.steer = [], [], {}, {}, ()
 
     def pair(self, parts, lamps=()):

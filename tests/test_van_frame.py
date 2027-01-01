@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 import pytest
 
@@ -13,7 +14,7 @@ from fresing_render.core import vehicles as V  # noqa: E402
 from fresing_render.core.vehicles import kit, modular, spec as S, van_frame as F  # noqa: E402
 
 TYPES = tuple(t.id for t in F.modules("van"))
-LISTS = ("left", "right", "floor", "on_roof", "at_rear", "at_front", "outside", "inside")
+LISTS = ("left", "right", "floor", "on_roof", "at_rear", "at_front", "outside", "inside", "in_front")
 
 
 def van(i="large", **kw):
@@ -41,7 +42,7 @@ def anything(seed, held=None):
             if not fits:
                 break
             i = S.pick(seed, f"{n}{k}", [(o.id, 1.0) for o in fits])
-            sp = V.change(sp, **{n: [*(V.value(sp, n) or ()), i]})
+            sp = V.change(sp, **{n: [*lay(sp).listed(n), i]})          # (as the page does: ``value`` would hold the length something grew to)
     return sp
 
 
@@ -216,12 +217,30 @@ def where(role, i):
     if role == "shape":
         return van("large", form="chassis", drive="twin") if i == "rails" else van("large", power="battery" if i == "battery" else "engine")
     base = van("large", form="chassis", body="box") if any(g == "chassis_form" for g, _w in m.needs) else van("large", form="chassis") if any(g == "-van" for g, _w in m.needs) else van("large", form="glazed", length="l4", wall="none") if m.where == "floor" else van("large")
-    list_ = {"wall": "left", "floor": "floor", "roof": "on_roof", "rear": "at_rear", "front": "at_front", "outside": "outside", "inside": "inside"}[m.where]
+    if any(g == "roof_low" for g, _w in m.needs):
+        base = van("medium")
+    if any(g == "open_rear" for g, _w in m.needs):                    # (none of the first six can open its doors: one that says it can)
+        base = V.new("van", design="van_with_doors", doors="rear")
+    if m.mount == "second":
+        base = van("large", form="crew")
+    if any(g == "-roof_low" for g, _w in m.needs) and m.where != "floor":
+        base = van("large", roof="high")
+    list_ = {"cab": "in_front", "inside": "inside", "wall": "left", "floor": "floor", "roof": "on_roof", "rear": "at_rear", "front": "at_front", "outside": "outside"}[m.where]
     return V.change(base, **{list_: ["rack", i] if m.on == "rack" else [i]})
 
 
+@pytest.fixture(scope="module")
+def with_doors():
+    """A van type whose doors stand open: 0887b – d draw theirs so."""
+    F.add(replace(F.module("van", "large"), id="with_doors", opens=("slide", "rear", "work"), often=0))
+    S.register_design(next(d for d in F.designs() if d.id == "van_with_doors"))
+    yield
+    S.unregister_design("van_with_doors")
+    F.drop("van", "with_doors")
+
+
 @pytest.mark.parametrize("role,i", CASES, ids=lambda x: x)
-def test_a_module_keeps_its_limits_and_its_room(role, i):
+def test_a_module_keeps_its_limits_and_its_room(role, i, with_doors):
     sp = where(role, i)
     assert V.problems(sp) == []
     ps = [p for p in lay(sp).pieces() if p.module.id == i and p.module.role == role]

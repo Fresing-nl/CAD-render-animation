@@ -38,6 +38,7 @@ FUNCTIONS = {
     "mast": "Masthead lights", "side": "Side lights", "stern": "Stern light", "tow": "Towing lights",
     "anchor": "Anchor lights", "ram": "Unable to give way (red, white, red)", "nuc": "Not under command (red, red)",
     "deck": "Deck floodlights", "search": "Search light", "window": "Lit windows",
+    "blue": "Blue lights", "inside": "Lights for passengers",
 }
 PREFIX = "fr_lamp_"
 SEED = PREFIX + "seed"          # 0 … 1: when a vehicle's indicators and beacons flash (all its objects the same)
@@ -52,7 +53,7 @@ def prop(function: str) -> str:
 
 
 _LIT = {"low": DUSK, "pos": DUSK}
-_DRIVE = {**_LIT, "drl": DAY}
+_DRIVE = {**_LIT, "drl": DAY, "inside": DUSK}
 # id: (label, tooltip, levels). What is not named is off
 STATES = {
     "OFF": ("Off", "Every lamp is off", {}),
@@ -256,6 +257,8 @@ _K = (
     Kind("sign", "Destination sign", "pos", AMBER, "app: letters of light on a bus (0888b)", glow=0.1, bright=1.6, lens=(0.80, 0.30, 0.02), facing=0.5),
     Kind("sign_white", "Destination sign, white", "pos", WHITE, "app: letters of light on a bus (0888b)", glow=0.1, bright=1.6, facing=0.5),
     Kind("sign_green", "Destination sign, green", "pos", (0.25, 1.0, 0.10), "app: letters of light on a bus (0888b)", glow=0.1, bright=1.4, lens=(0.25, 0.75, 0.12), facing=0.5),
+    Kind("saloon", "Passengers' light", "inside", WARM, "app", "work", rank=2, glow=0.0, bright=4.0, facing=0.5,
+         beam=Beam(1000, 80.0, 80.0, 0.0, 0.9, 0.12)),
     # -- sea: COLREG
     Kind("masthead", "Masthead light", "mast", WHITE, "COLREG 21(a), 23(a)", "sea", (-112.5, 112.5), glow=1.4,
          bright=3.5),
@@ -281,6 +284,8 @@ _K = (
     Kind("inside", "Light inside", "pos", (1.0, 0.86, 0.68), "app", glow=0.0, bright=9.0, facing=0.3),
     Kind("train_sign", "Lit letters on a train", "pos", (1.0, 0.36, 0.04), "app", glow=0.0, bright=1.6, facing=1.0),
 )
+# Same blue optic, independent switch on the ambulance.
+_K = (*_K, replace(next(k for k in _K if k.id == "beacon_blue"), id="ambulance_blue", function="blue"))
 KINDS = {k.id: k for k in _K}
 ALL_DAY = ("inside", "train_sign")          # a train's: by day too as long as its state asks for the small lamps, not from dusk (task 0905d2)
 CUT_OFF = (-0.010, -0.015)      # R48 6.2.6.1.2: how far a dipped beam's edge falls per metre (headlamps below 0.8 m)
@@ -489,7 +494,7 @@ def real_lights(lamps, setting: str = "NORMAL") -> list[Real]:
             continue
         x = frame(p.aim)[0]
         key = (p.kind, p.fn, p.tint, tuple(round(c, 1) for c in x)) if pair and k.blink != "BEACON" \
-            and k.id not in ("work", "deck_flood", "search") else (i,)
+            and k.id not in ("work", "deck_flood", "search", "saloon") else (i,)
         groups.setdefault(key, []).append(i)
     for idx in groups.values():
         ps = [lamps[i] for i in idx]

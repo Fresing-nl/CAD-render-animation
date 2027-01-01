@@ -752,7 +752,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0885a | **Traffic made better, and one more level for further away** (owner 25 Dec) – pictures from 25 to 400 m for his OK | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0885-simple-and-detailed-vehicles.md |
 | 0885b | **The level chosen by itself, by the camera, or by hand** (owner 25 Dec) | worker | Opus · High | open – after 0885a, and 0883b, 0887b on `main` | tasks/0885-simple-and-detailed-vehicles.md |
 | 0887b2 | **The small city van, after the Caddy Cargo** (0887b, part 3; a row of its own, as 0887b's goes when the large van lands) – with 0903a's slots, handles and arches as mended on the large van; stops for his OK on the pictures | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0887-vans-you-put-together.md |
-| 0887g | **People: minibus, shuttle, crew, wheelchair, ambulance, camper** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: more detail, more real → 1042b** | tasks/0887-vans-you-put-together.md |
 | 0887h | **Vans at random by use, on the vehicle page, twelve ready ones** (owner 25 Dec) | worker | Opus · Medium | open – after two of 0887e – g | tasks/0887-vans-you-put-together.md |
 | 0887i | **Vans: the classic "Bulli", a seventh type** – screen in two halves and curved screen, camper, open bed (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: more detail, more real → 1042b** | tasks/0887-vans-you-put-together.md |
 | 0888p | **Which real buses and coaches there are: sizes, glass, doors, what moves** (findings only) (owner 25 Dec) | worker | Opus · Medium | **done** (25 Dec) – `tasks/0888/REF-buses.md` | tasks/0888-buses-and-coaches-you-put-together.md |
@@ -1068,6 +1067,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0887g | **People in vans** – real side windows for every length, seats in rows (up to 22), the app's own persons in them, wheelchair place with ramp or lift, ambulance, campers, taxi, school bus, shuttle; sixteen ready-made vans for 0887h. Not on offer yet. Pictures: `tasks/0887_page/g/index.html` | train |
 | 0887f | **Work and delivery vans: racks, fit-outs, parcels, front bars, lights all round, a look per trade** · tasks/0887-vans-you-put-together.md | train |
 | 0887e | **Chassis vans and what is built on them** – flat bed, tipper, box, cooling, walk-in parcel van, service body … · tasks/0887-vans-you-put-together.md | train |
 | 0887d | **Vans: large ten years older, old working van** · tasks/0887-vans-you-put-together.md | train |

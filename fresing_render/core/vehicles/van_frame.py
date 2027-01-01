@@ -26,6 +26,7 @@ VANS = tuple(i for i, _l in FORMS if i not in OPEN)
 CRANE_AT = {"behind_cab": "Behind the cab", "rear_right": "On the bed, right at the rear", "rear_left": "On the bed, left at the rear", "front_right": "On the bed, right behind the headboard",
             "front_left": "On the bed, left behind the headboard", "rear_door": "Beside the rear doors", "side_door": "Beside the sliding door"}
 INDOORS = ("rear_door", "side_door")                    # a crane's places inside a van; the others are on a chassis
+GLAZED = ("crew", "half", "glazed")                     # the builds with side windows (``van_people/_windows.py``)
 ROOFS = (("low", "Low roof"), ("medium", "Medium roof"), ("high", "High roof"), ("extra_high", "Extra-high roof"))
 SIDES = (("right", "Sliding door on the right"), ("both", "Sliding doors on both sides"), ("none", "No side door"))
 REARS = (("doors", "Two doors"), ("glass", "Two doors with windows"), ("wide", "Two doors, 270 degrees"), ("gate", "Tailgate"))
@@ -40,6 +41,7 @@ GROUPS = ("Van", *SL.GROUPS, "Doors", "Drive", "Inside", "On the roof", "Outside
 BUDGET = {"cab": (145000, 48500, 9000), "wheel": (9000, 2200, 500), "axle": (4000, 700, 40), "under": (8000, 900, 100), "body": (50000, 9000, 700), "crane": (60000, 6000, 450), "thing": (12000, 1200, 190)}
 FAR = {"cab": 120, "wheel": 28, "axle": 0, "under": 0, "body": 48, "crane": 24, "thing": 12}
 BUDGET["part"], FAR["part"] = SL.LIMIT, 0                              # a part in a slot of the van (``slots.py``)
+BUDGET["seating"], FAR["seating"] = (75000, 13500, 190), 12
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -80,6 +82,10 @@ class VanSeam:
     panel: float = .07                  # how far ahead of its rear end the rear doors' sheet lies, at the number plate (0887f)
     free: tuple = ()                    # what a mark on the rear doors leaves free (handle, badge): ((from y, to y, from z, to z), …), left = +y
     glass: tuple = (.12, .72, 1.40, 2.00)           # a window in the left rear door: from y, to y, from z, to z
+    driver: tuple = ()                  # where the driver sits: x, y, z of the hips on the cushion (0887g); () = nobody can sit there
+    wheel: tuple = ()                   # the steering wheel: x, y, z of its middle, how far it leans from upright (radians), its radius
+    beside: tuple = ()                  # y of the other seats in the front, on the driver's x and z
+    second: tuple = ()                  # a crew cab's second row: x, (y, …), z of the hips
 
 
 @dataclass(frozen=True)
@@ -125,14 +131,16 @@ class Van(Module):
 
 @dataclass(frozen=True)
 class Thing(TF.Thing):
-    """Something in or on a van. ``where``: wall | floor | roof | rear | front | outside | inside (the truck's ``room``, ``grow``, ``likes``,
+    """Something in or on a van. ``where``: wall | floor | cab | roof | rear | front | outside | inside (the truck's ``room``, ``grow``, ``likes``,
     ``slots``, ``area``, ``high``, ``most``, ``fills`` mean the same). ``inside`` = on the walls, the floor and the ceiling of the load space, over
     its whole length: it takes no place, but ``thick`` from the room at the walls and under the roof."""
     where: str = "wall"
-    mount: str = "middle"               # on the roof: front | middle | rear = what ``area`` counts from
+    mount: str = "middle"               # on the roof: front | middle | rear = what ``area`` counts from; on the floor: rear = at the rear doors; cab: driver | second
     deep: Callable = lambda v: .35      # on a wall: how far it stands into the van
     wide: Callable = lambda v: 1.2      # on the floor: its width
     over: bool = True                   # on a wall: may stand over the wheel box
+    above: bool = False                 # on the floor: stands over the wheel boxes too (seats)
+    kind: str = "thing"                 # whose limit of triangles it has: "thing", or "seating" for many seats
     on: str = ""                        # on the roof: stands on what gives this tag (a ladder on a "rack")
     people: Callable = lambda v: 0      # seats it brings
     thick: Callable = lambda v: 0.0     # inside: metres it takes from each wall and from the ceiling
@@ -150,7 +158,10 @@ FACTS = {
     "bulkhead": "x of the wall behind the seats", "tail": "x of the rear doors' inner side", "half": "from the middle to the wall inside, at the floor", "half_top": "... and under the roof",
     "box_in": "from the middle to a wheel box", "box_high": "how high a wheel box stands above the load floor", "arch": "half a wheel box's length", "panel": "from its rear end ahead to the rear doors' sheet",
     "roof_from": "x from where back the roof is flat", "roof_to": "... and to where", "rear_glass": "a window in the left rear door: from y, to y, from z, to z; () = none",
-    "rear_free": "what a mark on the rear doors leaves free", "doors": "which stand open", **SL.FACTS}
+    "rear_free": "what a mark on the rear doors leaves free", "doors": "which stand open", **SL.FACTS,
+    "sill": "x of the side door's front end behind the wall behind the seats (metres back from the place where the load space begins)",
+    "wheel_ahead": "the steering wheel ahead of the driver's hips", "wheel_above": "… above them", "wheel_lean": "… its lean from upright, radians", "wheel_radius": "… its radius",
+    "beside": "y of the other seats in the front, from the driver", "second": "y of the second row's seats, from the van's middle"}
 # what a van type always gets, without asking
 SHELL = ("form", "wheelbase", "rear", "roof", "high", "floor_up", "side_door", "rear_doors", "wall", "doors", "power", "twin")
 
@@ -209,6 +220,7 @@ def _fixed(i: str, chassis: bool) -> tuple:
     if not chassis:
         out += [one("wall", "Wall behind the seats", WALLS, [w for w, _l in WALLS], "Inside", weights={"solid": 6, "window": 3, "none": 1}), some("left", "Along the left wall", "wall", "Inside"),
                 some("right", "Along the right wall", "wall", "Inside"), some("floor", "On the floor", "floor", "Inside"), some("inside", "Walls, floor and ceiling", "inside", "Inside")]
+    out += [some("in_front", "In the seats", "cab", "Inside")]
     out += [some("on_roof", "On the roof", "roof", "On the roof"), some("at_rear", "At the rear", "rear", "Outside"), some("at_front", "At the front", "front", "Outside"), some("outside", "Along the sides", "outside", "Outside")]
     last = [one("rim", "Rims", RIMS, t.rims, "Wheels"), one("doors", "Doors", DOORS, [d for d, _l in DOORS if d == "closed" or d in t.opens], "Condition", weights={d: float(d == "closed") for d, _l in DOORS})]
     return tuple(out), tuple(last)
@@ -259,6 +271,8 @@ def body_of(sp: dict) -> Optional[Body]:
 def fields(sp: dict) -> tuple:
     chassis = form_of(sp) in OPEN
     head, last = _fixed(sp["design"][len("van_"):], chassis)
+    if form_of(sp) not in GLAZED:
+        head = tuple(f for f in head if f.id not in ("van_glass", "van_vents"))
     b, c = body_of(sp), crane_of(sp)
     return (*head, *SL.fields(SHELF, van_of(sp), {**sp, "form": form_of(sp)}), *(_of_body(b.id if b else "none") if chassis else ()), *_of_crane(c.id if c else "none", chassis), *last)
 
@@ -292,7 +306,7 @@ class VanFrame(Frame):
     shelf = SHELF
     limits = (BUDGET, FAR)
     most = (60000, 12000)                                   # normal, traffic: ``bake.model``
-    order = ("at_front", "outside", "at_rear", "on_roof", "floor", "right", "left", "load", "under", "rim", "wall", "doors", "rear_doors", "side_door", "body_length", "power", "drive", "roof", "crane_at", "crane", "length", "body", "form")
+    order = ("in_front", "at_front", "outside", "at_rear", "on_roof", "floor", "right", "left", "load", "under", "rim", "wall", "doors", "rear_doors", "side_door", "body_length", "power", "drive", "roof", "crane_at", "crane", "length", "body", "form")
     size_fields = ("body_length", "body_height", "body_width", "on_roof", "at_rear", "length", "roof", "crane", "crane_at", "body", "bumper", "rearbumper")
     lead = ("form", "body", "crane", "length", "roof", "drive")
     prefixes = ("body", "crane", *SL.SLOTS)
@@ -349,6 +363,7 @@ class VanFrame(Frame):
         out = {k: v for k, v in out.items() if k in now or k not in _every() and k.partition("_")[0] not in self.prefixes}
         if any(n == "crane" or n.startswith("crane_") for n in choices) and crane_of(out) is not None:
             said = [*said, self.layout(out).crane_says()]
+        out |= {f.id: first(f) for f in self.fields(out) if f.id not in out}            # (a van that got windows: which glass)
         return out, said
 
     def _lost(self, sp, t, choices, other) -> list:

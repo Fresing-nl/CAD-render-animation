@@ -10,6 +10,7 @@ import numpy as np
 from ..slots import Slot, about, corners
 from ..van_frame import OPEN, Mount, Roof, Step, VanSeam
 from ..van_frame import Van as VanType
+from ..van_people import _windows
 from ..van_kit import (FRONT, SIDE, circle, cross, far_off, grown, prism, solid, resample, Cut, Form, Part, Pressed, Sheet, Van, bar, bowl, curve, cutter, dress, fr_badge, halves, lamp_box, lamp_over, less, number_plate, part, plate, poly_sd,
                        rbox, rect, revolve, round_lamp, rounded, smoothstep, sym, tagged, through, tube)
 from ..van_people._seat import seats
@@ -594,7 +595,8 @@ def seam(v):
     open_, back = v.form in OPEN, back_at(v)
     end = v.rear if not open_ else back - .20
     flat = (-.20, round(end + .42, 4), .70)
-    return VanSeam(front=1.10, width=2.05, back=back, floor=.72, half=HALF, half_top=.80, tail=round(end + .14, 4), side=SLIDE, boxes=BOXES, arch=BOX, top=flat,
+    return VanSeam(driver=(-0.195, 0.44, 1.165 + RIDE), wheel=(0.36, 0.44, 1.345 + RIDE, 1.02, .20), beside=(-0.560, -0.120),
+                   second=(back_at(v) + .23, (-.5, 0., .5), 1.165 + RIDE) if v.form in ("crew", "chassis_crew") else (), front=1.10, width=2.05, back=back, floor=.72, half=HALF, half_top=.80, tail=round(end + .14, 4), side=SLIDE, boxes=BOXES, arch=BOX, top=flat,
                    dip=.02 if v.form == "chassis" else 0.0, mounts={"bumper": Mount((1.095, 0.0, .50), (1.0, 0.0, 0.0), .92, .20)})
 
 
@@ -625,7 +627,7 @@ SLOTS = (
     Slot("plateholder", (-3.649, .435, .879), corners(-.29, -.10, .29, .10), "rear", drawn=("NUMBER PLATE@rear", "PLATE"), open=False, room=(.02, .09), tags=_T, only=SHUT, sized=_back((-3.649, .435, .879))),
 )
 # sizes: tasks/0887/REF-vans.md, type 6 (the longest only as a chassis); empty weights are estimates
-MODULE = VanType("old", "Old working van", make, seam=seam, waist=lambda v: 1.02,
+MODULE = VanType("old", "Old working van", make, seam=seam, fields=_windows.FIELDS, waist=lambda v: 1.02,
                  steps=(Step("l1", 2.500, 4.84, ("low", "high"), (*ALL, "chassis"), 4.80), Step("l2", 2.950, 5.40, ("low", "high"), (*ALL, *BARE), 5.40), Step("l3", 3.650, 6.560, ("low",), BARE, 6.56)),
                  roofs={"low": Roof(2.16, .20), "high": Roof(2.58, .10)}, forms={"closed": 5, "crew": 2, "half": 1, "glazed": 2, "chassis": 2, "chassis_crew": 2}, sides=("right", "none"), rears=("glass", "doors"), drives=("rear", "twin", "four"),
                  tyre=(.335, .185, .1778), twin=(.335, .185, .1778), track=(.865, .865), rims=("steel_old",), gross={"rear": 2.8, "twin": 4.6, "four": 3.0}, kerb=1.60, usual={"length": "l1", "roof": "low"}, colour="RAL 1015", often=.8,

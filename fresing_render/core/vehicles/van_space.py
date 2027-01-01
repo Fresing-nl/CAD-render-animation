@@ -21,6 +21,8 @@ LEAN = .09                              # … and to rear doors that lean in tow
 HITCH = .40                             # the tow ball above the road (ISO 1103: 350 - 420 mm with a load)
 GRILLE = (-.05, .34)                    # a van that does not say where its grille is has it here, from its bumper's middle: ahead, up
 WHEEL_BOX = .24                         # how high the wheel boxes stand above the lowest load floor
+OVER_EDGE = .15                         # what fills the roof may reach down over its rounded edge (a high roof of plastic)
+PERSON = .075                           # tonnes: one in a seat
 LIGHT = .010                            # tonnes: what weighs less does not count on the roof (beacons)
 
 
@@ -133,7 +135,10 @@ class Layout(TS.Layout):
                        roof_z=round(self.roof.high + self.up, 4), cab_roof=round(self.roof.high + self.up, 4), roof_half=s.top[2], inside_high=self.high_inside(), door_from=s.side[0], door_to=s.side[1],
                        tail=s.tail, half=s.half, half_top=s.half_top, box_in=s.boxes[1 if self.twin else 0], box_high=round(WHEEL_BOX - self.floor_up, 4), arch=s.arch, panel=s.panel, roof_from=s.top[0], roof_to=s.top[1],
                        rear_glass=(*s.glass[:2], round(s.glass[2] + self.up, 4), round(s.glass[3] + self.up, 4)) if self.one("rear_doors") not in (None, "none", "doors") else (),
-                       rear_free=tuple((a, b, round(c + self.up, 4), round(d + self.up, 4)) for a, b, c, d in s.free))
+                       rear_free=tuple((a, b, round(c + self.up, 4), round(d + self.up, 4)) for a, b, c, d in s.free),
+                       sill=round(max(0.0, s.back - WALL - s.side[0]), 4), second=tuple(s.second[1]) if s.second else (), beside=tuple(round(y - s.driver[1], 4) for y in s.beside) if s.driver else ())
+            if s.driver and s.wheel:
+                got.update(wheel_ahead=round(s.wheel[0] - s.driver[0], 3), wheel_above=round(s.wheel[2] - s.driver[2], 3), wheel_lean=s.wheel[3], wheel_radius=s.wheel[4])
         if hasattr(self, "end"):
             got["rear"] = self.end
         if self.chassis and hasattr(self, "body") and self.body is not NONE:
@@ -260,8 +265,14 @@ class Layout(TS.Layout):
         for (k, t, own, r), x in zip(items, at):
             v = values(t, own, facts)
             y = min(self.room_at(0), self.room_at(t.high(v)))
+            deep = self.seam.half - y + t.deep(v)
+            meets = next((o for other in self.walls.values() for o, p, q, far, _h in other if q < x - 1e-6 and x - r < p - 1e-6 and far + deep > 2 * self.seam.half - BESIDE), None)
+            if meets is not None:                                      # what stands at the other wall reaches as far
+                if chosen:
+                    self.clash(f"{t.label}: {small(meets.label)} on the other wall is in the way", name, "length", entry=(name, k))
+                continue
             self.puts.append(Put(t, name, k, own, (round(x, 4), round(sign * y, 4), self.floor), sign, r))
-            out.append((t, x, x - r, self.seam.half - y + t.deep(v), t.high(v)))
+            out.append((t, x, x - r, deep, t.high(v)))
         return out
 
     def too_high(self, t, v, high, name, k, chosen) -> None:
@@ -299,18 +310,29 @@ class Layout(TS.Layout):
         facts, count, x = self.facts(length=0.0), {}, a
         c, d, box = self.box()
 
-        def strip(x0, x1, h):
+        def least(k):                                                  # what the things from number k on need at least
+            return sum(BESIDE + F.module("thing", i).room(values(F.module("thing", i), o, facts)) for i, o in got[k:])
+
+        def strip(x0, x1, h, above=False):
             """What is free across between what stands there: (from y, to y)."""
             y = min(self.room_at(0), self.room_at(h))
             side = {}
             for name in ("left", "right"):
                 near = [deep for _t, p, q, deep, _h in self.walls[name] if q < x0 - 1e-6 and x1 < p - 1e-6]
                 side[name] = min([y] + [self.seam.half - n - BESIDE for n in near])
-            if x1 < c - 1e-6 and d < x0 - 1e-6:
+            if x1 < c - 1e-6 and d < x0 - 1e-6 and not above:
                 side = {n: min(s, box - .01) for n, s in side.items()}
             return -side["right"], side["left"]
         for k, (i, own) in enumerate(got):
             t = F.module("thing", i)
+            g = next((f for f in t.fields if f.id == t.grow), None)
+            if g is not None and own.get(g.id) is None:                # as many as there is room for
+                most = t.likes(values(t, own, facts)) if callable(t.likes) else t.likes
+                for q in range(int(round((min(most or g.hi, g.hi) - g.lo) / g.step)), -1, -1):
+                    more = {**own, g.id: round(g.lo + q * g.step, 4)}
+                    if x - t.room(values(t, more, facts)) - least(k + 1) >= b - 1e-6 or q == 0:
+                        own = more
+                        break
             v = values(t, own, facts)
             count[i] = count.get(i, 0) + 1
             room, wide = t.room(v), t.wide(v)
@@ -321,8 +343,10 @@ class Layout(TS.Layout):
                 self.too_high(t, v, high, "floor", k, chosen)
                 continue
             hit, best, at = None, 0.0, x
-            while at - room >= b - 1e-6:                               # the first place that is wide enough, from the seats back
-                y0, y1 = strip(at, at - room, t.high(v))
+            if t.mount == "rear":                                      # it stands at the rear doors
+                at = round(b + room, 4)
+            while at - room >= b - 1e-6 and (t.mount != "rear" or at <= x + 1e-6):                               # the first place that is wide enough, from the seats back
+                y0, y1 = strip(at, at - room, t.high(v), t.above)
                 best = max(best, y1 - y0)
                 if y1 - y0 >= wide - 1e-6:
                     hit = at, min(max(0.0, y0 + wide / 2), y1 - wide / 2)
@@ -336,7 +360,10 @@ class Layout(TS.Layout):
                         self.clash(f"{does(t.label, 'is', 'are')} {full(wide)} wide; on the floor {spare(best)} are free across", "floor", "right", "left", "drive", "length", "roof", "form", entry=("floor", k))
                 continue
             self.puts.append(Put(t, "floor", k, dict(own), (round(hit[0], 4), round(hit[1], 4), self.floor), 1, room))
-            x = hit[0] - room - BESIDE
+            if t.mount == "rear":
+                b = round(b + room + BESIDE, 4)
+            else:
+                x = hit[0] - room - BESIDE
 
     # ------------------------------------------------------------------ on the roof
     def roof_things(self) -> None:
@@ -366,7 +393,8 @@ class Layout(TS.Layout):
             v = values(t, own, self.facts(length=long))
             at = {"front": x0, "middle": (x0 + x1) / 2, "rear": x1}[t.mount]
             rects = [(p + at, q + at, y0, y1) for y0, y1, p, q in t.area(v)]
-            out = t.fills and long < 1.0 or any(p < x1 - 1e-3 or q > x0 + 1e-3 or -c > half + 1e-6 or d > half + 1e-6 for p, q, c, d in rects)
+            most = half + (OVER_EDGE if t.fills else 0.0)
+            out = t.fills and long < 1.0 or any(p < x1 - 1e-3 or q > x0 + 1e-3 or -c > most + 1e-6 or d > most + 1e-6 for p, q, c, d in rects)
             hits = [o for o, on, qs in taken if bool(on) == bool(t.on) and any(r[0] < e[1] - 1e-3 and e[0] < r[1] - 1e-3 and r[2] < e[3] - 1e-6 and e[2] < r[3] - 1e-6 for e in qs for r in rects)]
             if out or hits:
                 if chosen and out:
@@ -434,23 +462,30 @@ class Layout(TS.Layout):
 
     # ------------------------------------------------------------------ at the rear, the front, along the sides
     def ends(self) -> None:
-        for name in ("at_rear", "at_front", "outside"):
+        for name in ("in_front", "at_rear", "at_front", "outside"):
             got, chosen = self.many(name)
             taken: dict = dict(self.parts.held)
             for k, (i, own) in enumerate(got):
                 t = F.module("thing", i)
                 bad = list({taken[q].id: taken[q] for q in t.slots if q in taken}.values())
-                M = self.seam.mounts.get(t.mount) if name == "at_front" else None
+                M = self.seam.mounts.get(t.mount) if name == "at_front" else self.seat(t.mount) if name == "in_front" else None
                 if name == "at_front" and M is None and t.mount == "grille" and "bumper" in self.seam.mounts:
                     B = self.seam.mounts["bumper"]
                     M = F.Mount((B.at[0] + GRILLE[0], B.at[1], B.at[2] + GRILLE[1]), B.look, B.half, B.deep)
-                if bad or name == "at_front" and M is None:
+                if bad or name in ("at_front", "in_front") and M is None:
                     for why in ([already(t, o) for o in bad] or [f"This van has no place for this: {small(t.label)}"]) if chosen else ():
                         self.clash(why, name, *(f.slot.id for f in self.parts), entry=(name, k))
                     continue
                 taken.update({q: t for q in t.slots})
                 at = {"at_rear": (self.end, 0.0, 0.0), "outside": (0.0, 0.0, 0.0)}.get(name) or (M.at[0], M.at[1], round(M.at[2] + self.up, 4))
                 self.puts.append(Put(t, name, k, dict(own), at))
+
+    def seat(self, mount):
+        """Where someone sits: the driver, or the second row of a crew cab."""
+        s = self.seam
+        if mount == "second":
+            return F.Mount((s.second[0], 0.0, s.second[2])) if s.second else None
+        return F.Mount(tuple(s.driver)) if s.driver and s.wheel else None
 
     # ------------------------------------------------------------------ what must be there
     def needs(self) -> None:
@@ -462,10 +497,13 @@ class Layout(TS.Layout):
         if not self.chassis:
             self.tags |= {"side_right"} if side in ("right", "both") else set()
             self.tags |= {"side_left"} if side == "both" else set()
+            self.tags |= {"no_side"} if side == "none" else set()
             self.tags |= {"windows"} if self.form in ("crew", "half", "glazed") else set()
             self.tags |= {"rear_glass"} if rear != "doors" else set()
             self.tags |= {"wall"} if self.one("wall") != "none" else set()
             self.tags |= {"tailgate"} if rear == "gate" else {"two_doors"}
+            self.tags |= {"open_rear"} if self.one("doors") in ("rear", "work") else set()
+            self.tags |= {"open_side"} if self.one("doors") in ("slide", "work") else set()
         for m, own, e in [(self.van, ("form",), None), *self.parts.needs(), (self.body, ("body",), None), *([(self.crane, ("crane", "crane_at"), None)] if self.crane else ()), *((p.thing, (p.field,), (p.field, p.number)) for p in list(self.puts))]:
             for tag, why in m.needs:
                 if (tag[1:] in self.tags) if tag.startswith("-") else tag not in self.tags:
@@ -513,6 +551,9 @@ class Layout(TS.Layout):
                 self.clash(f"Empty it weighs {own:.2f} t already and may weigh {self.most:g} t", *way)
         elif load > room + .01:
             self.clash(f"With {load:g} t in it the van weighs {full(own + load, "t")}; it may weigh {self.most:g} t", *way)
+        n = self.seats
+        if n * PERSON > room + 1e-6 and load is not None and any(p.thing.people(values(p.thing, p.own, self.facts(length=p.length))) > 3 for p in self.puts):
+            self.clash(f"{n} people weigh {full(n * PERSON, "t")}, and empty it weighs {own:.2f} t; it may weigh {self.most:g} t", *way)
         self.load = self.said["load"] = round(load, 2)
 
     def height(self) -> None:
@@ -636,7 +677,7 @@ class Layout(TS.Layout):
         if self.crane:
             out.append(P(self.crane, self.crane_v, (self.crane_x, 0.0, self.crane_z), kind="crane"))
         for p in self.puts:
-            out.append(P(p.thing, values(p.thing, p.own, self.facts(length=round(p.length, 3), side=p.side)), p.at, (1, p.side), kind="thing"))
+            out.append(P(p.thing, values(p.thing, p.own, self.facts(length=round(p.length, 3), side=p.side)), p.at, (1, p.side), kind=p.thing.kind))
         return out
 
 

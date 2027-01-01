@@ -10,6 +10,7 @@ from ..slots import Also, Slot, about, corners
 from ..spec import Rule
 from ..van_frame import OPEN, Mount, Roof, Step, VanSeam
 from ..van_frame import Van as VanType
+from ..van_people import _windows
 from ..van_kit import (FRONT, SIDE, TOP, far_off, resample, Cut, Form, Part, Pressed, Sheet, Van, bar, bowl, circle, cross, curve, cutter, dress, fr_badge, grown, grown_cut, halves, join, lamp_box, lamp_over, less, m3,
                        number_plate, part, plate, poly_sd, prism, rbox, rect, revolve, round_lamp, rounded, smoothstep, soft_box, solid, sym, tagged, through, tube)
 from ..van_people._seat import seats
@@ -272,7 +273,7 @@ def side_windows(s, van, t):
     """The windows behind the front doors: in the second row's side, or all along."""
     z0, z1, r = 1.395, 2.010, .055
     rows = {"crew": [(-1.660, -2.935)], "half": [(-1.660, -2.935)], "glazed": [(-1.660, -2.935), (-3.150, t + .400)], "chassis_crew": [(-1.600, -2.215)]}.get(van.form, ())
-    for x0, x1 in rows:
+    for x0, x1 in (pair for a, b in rows for pair in _windows.row(a, b)):
         n = len(s.out)
         s.pane("SIDE GLASS", "side", rounded([(x1, z0), (x0, z0), (x0, z1), (x1, z1 - (.02 if x1 < -3.2 else 0))], r, 5), band=.030, back=.006, gap=.006, dots=((.006, .0030), (.014, .0020)))
         new = s.out[n:]
@@ -581,7 +582,8 @@ def seam(v):
     open_, back = v.form in OPEN, back_at(v)
     end = v.rear if not open_ else back - .20
     flat = (-1.45, round(end + .30, 4), .72) if not open_ else (-1.45 if v.form == "chassis_crew" else -1.20, round(back + .05, 4), .72)
-    return VanSeam(front=1.02, width=2.05, back=back, floor=(.58 if v.form == "platform" else .70) if open_ else FLOOR, half=HALF, half_top=.80, tail=round(end + .13, 4), side=(-1.470, -3.043), boxes=BOXES, arch=BOX,
+    return VanSeam(driver=(-0.975, 0.5, 1.045 + RIDE), wheel=(-0.555, 0.5, 1.36 + RIDE, 0.85, .20), beside=(-0.620, -0.180),
+                   second=(back_at(v) + .23, (-.5, 0., .5), 1.045 + RIDE) if v.form in ("crew", "chassis_crew") else (), front=1.02, width=2.05, back=back, floor=(.58 if v.form == "platform" else .70) if open_ else FLOOR, half=HALF, half_top=.80, tail=round(end + .13, 4), side=(-1.470, -3.043), boxes=BOXES, arch=BOX,
                    top=flat, dip=.04 if v.form in ("chassis", "platform") else 0.0, mounts={"bumper": Mount((1.02, 0.0, .55), (1.0, 0.0, 0.0), .925, .25)})
 
 
@@ -680,8 +682,8 @@ SLOTS = (
     Slot("plateholder", outline=tuple(about(SPOT["plateholder"], [(.080, .572), (.672, .572), (.672, 1.225), (.080, 1.225)])), drawn=("NUMBER PLATE@rear", "PLATE HOLDER", "PLATE VISOR", "PLATE LAMP"), open=False, room=(.045, .08), **_rear("plateholder", ((.08, .002), (.70, -.013)))),
 )
 # lengths, wheelbases and what is sold with what: tasks/0887/REF-vans.md, type 3. The roofs as drawn, half loaded (empty the maker says 2.355, 2.590, 2.798). Roof loads and empty weights are estimates
-MODULE = VanType("large", "Large van", make, seam=seam, waist=lambda v: 1.15,
-                 steps=(Step("l3", 3.640, 5.986, ("low", "high"), (*ALL, *BARE), 5.996), Step("l4", 4.490, 6.836, ("high", "extra_high"), (*ALL, *BARE), 6.846), Step("l5", 4.490, 7.391, ("high", "extra_high"), ("closed",))),
+MODULE = VanType("large", "Large van", make, seam=seam, fields=_windows.FIELDS, waist=lambda v: 1.15,
+                 steps=(Step("l3", 3.640, 5.986, ("low", "high"), (*ALL, *BARE), 5.996), Step("l4", 4.490, 6.836, ("high", "extra_high"), (*ALL, *BARE), 6.846), Step("l5", 4.490, 7.391, ("high", "extra_high"), ("closed", "glazed"))),
                  roofs={"low": Roof(2.305, .30), "high": Roof(2.525, .15), "extra_high": Roof(2.733, 0.0)}, forms={"closed": 8, "crew": 2, "half": 1, "glazed": 1.5, "chassis": 3, "chassis_crew": 1, "platform": .5},
                  drives=("front", "rear", "twin", "four"), powers=("engine", "battery"), tyre=(.356, .235, .2032), twin=(.357, .205, .2032), track=(.870, .870), rims=("steel", "cover"),
                  gross={"front": 3.5, "rear": 3.5, "twin": 5.0, "four": 3.5, "battery": 4.25}, floors={"rear": .10, "twin": .12, "four": .05},

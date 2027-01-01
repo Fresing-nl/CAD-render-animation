@@ -9,6 +9,7 @@ from .. import van_more as M
 from ..slots import Also, Slot, about, corners
 from ..van_frame import Mount, Roof, Step, VanSeam
 from ..van_frame import Van as VanType
+from ..van_people import _windows
 from ..van_kit import (FRONT, SIDE, far_off, Cut, Form, Pressed, Sheet, Van, bar, circle, cross, curve, cutter, dress, fr_badge, grown, halves, less, number_plate, part, plate, prism, rbox, rect, replace, revolve, rounded, solid, sym, tagged, through, tube,
                        lamp_over)
 
@@ -501,7 +502,8 @@ def distant(v):
 
 
 def seam(v):
-    return VanSeam(front=.82, width=1.985, back=back_at(v), floor=FLOOR, half=HALF, half_top=.75, tail=round(v.rear + .20, 4), side=(-1.480, SPLIT), boxes=BOXES, arch=BOX,
+    return VanSeam(driver=(-1.000, 0.42, 0.955 + RIDE), wheel=(-0.56, 0.42, 1.13 + RIDE, 0.62, .20), beside=(-0.540, -0.100),
+                   second=(back_at(v) + .23, (-.5, 0., .5), 0.955 + RIDE) if v.form in ("crew", "chassis_crew") else (), front=.82, width=1.985, back=back_at(v), floor=FLOOR, half=HALF, half_top=.75, tail=round(v.rear + .20, 4), side=(-1.480, SPLIT), boxes=BOXES, arch=BOX,
                    top=(-1.00, round(v.rear + .60, 4), .60), mounts={"bumper": Mount((.82, 0.0, .50), (1.0, 0.0, 0.0), .86, .25)})
 
 
@@ -543,6 +545,6 @@ SLOTS = (
     Slot("steps", (-1.50, .952, .330), corners(-.88, -.045, .88, .045), look="side", pair=True, open=False, room=(.35, .20), tags=TAGS, sized=_steps, label="Side step"),
 )
 # sizes: tasks/0887/REF-vans.md, type 5; empty weights are estimates
-MODULE = VanType("electric", "Electric van", make, seam=seam, waist=lambda v: 1.17, steps=(Step("l1", 2.989, 4.712), Step("l2", 3.238, 4.962)), roofs={"low": Roof(1.940, .10)}, forms={"closed": 7, "crew": 1, "glazed": 4},
+MODULE = VanType("electric", "Electric van", make, seam=seam, fields=_windows.FIELDS, waist=lambda v: 1.17, steps=(Step("l1", 2.989, 4.712), Step("l2", 3.238, 4.962)), roofs={"low": Roof(1.940, .10)}, forms={"closed": 7, "crew": 1, "glazed": 4},
                  rears=("gate", "doors", "glass"), drives=("rear", "four"), powers=("battery",), tyre=(.343, .215, .2163), track=(.80, .80), rims=("aero",), gross={"rear": 3.0, "four": 3.0}, kerb=1.80, battery=.35, usual={"length": "l1"},
                  colour="RAL 6027", often=1.5, offered=True, about="An electric van, two lengths", slots=SLOTS)

@@ -10,6 +10,7 @@ import numpy as np
 from ..slots import Slot, about, corners
 from ..van_frame import OPEN, Mount, Roof, Step, VanSeam
 from ..van_frame import Van as VanType
+from ..van_people import _windows
 from ..van_kit import (FRONT, PLAIN, SIDE, TOP, circle, cross, far_off, grown, grown_cut, join, m3, prism, resample, solid, Cut, Form, Part, Pressed, Sheet, Van, bar, bowl, curve, cutter, dress, fr_badge, halves, lamp_box, lamp_over, less, number_plate,
                        plate, poly_sd, rbox, rect, revolve, round_lamp, rounded, smoothstep, soft_box, sym, tagged, through, tube)
 from ..van_people._seat import seats
@@ -657,7 +658,8 @@ def seam(v):
     open_, back = v.form in OPEN, back_at(v)
     end = v.rear if not open_ else back - .20
     flat = (-1.45, round(end + .36, 4), .72) if not open_ else (-1.30 if v.form != "chassis_crew" else -1.45, round(back + .05, 4), .72)
-    return VanSeam(front=1.00, width=2.05, back=back, floor=.72 if open_ else FLOOR, half=HALF, half_top=.78, tail=round(end + .13, 4), side=SLIDE, boxes=BOXES, arch=WBOX,
+    return VanSeam(driver=(-1.030, 0.54, 1.085 + RIDE), wheel=(-0.62, 0.54, 1.385 + RIDE, 0.85, .20), beside=(-0.660, -0.220),
+                   second=(back_at(v) + .23, (-.5, 0., .5), 1.085 + RIDE) if v.form in ("crew", "chassis_crew") else (), front=1.00, width=2.05, back=back, floor=.72 if open_ else FLOOR, half=HALF, half_top=.78, tail=round(end + .13, 4), side=SLIDE, boxes=BOXES, arch=WBOX,
                    top=flat, dip=.04 if v.form == "chassis" else 0.0, mounts={"bumper": Mount((1.00, 0.0, .55), (1.0, 0.0, 0.0), .92, .25)})
 
 
@@ -688,7 +690,7 @@ SLOTS = (
     Slot("plateholder", (-4.818, .391, .693), corners(-.355, -.115, .355, .118), "rear", drawn=("NUMBER PLATE@rear", "PLATE HOLDER", "PLATE VISOR", "PLATE LAMP"), open=False, room=(.05, .09), tags=_T, only=SHUT, sized=_back((-4.818, .391, .693))),
 )
 # sizes: tasks/0887/REF-vans.md, type 4; empty weights are estimates
-MODULE = VanType("large_old", "Large van, ten years older", make, seam=seam, waist=lambda v: 1.12,
+MODULE = VanType("large_old", "Large van, ten years older", make, seam=seam, fields=_windows.FIELDS, waist=lambda v: 1.12,
                  steps=(Step("l1", 3.250, 5.245, ("low", "high"), (*ALL, *BARE), 5.30), Step("l2", 3.665, 5.910, ("low", "high", "extra_high"), (*ALL, *BARE), 5.90), Step("l3", 4.325, 6.940, ("high", "extra_high"), (*ALL, *BARE), 6.93), Step("l4", 4.325, 7.345, ("high", "extra_high"), ("closed",))),
                  roofs={"low": Roof(2.385, .30), "high": Roof(2.630, .15), "extra_high": Roof(3.000, 0.0)}, forms={"closed": 8, "crew": 2, "half": 1, "glazed": 1, "chassis": 3, "chassis_crew": 1.5}, drives=("rear", "twin", "four"),
                  tyre=(.345, .225, .2032), twin=(.350, .195, .2032), track=(.880, .880), rims=("steel_ovals", "cover"), gross={"rear": 3.5, "twin": 5.0, "four": 3.5}, kerb=2.00, usual={"length": "l2", "roof": "high", "rear_doors": "glass"}, colour="RAL 9002", often=2,

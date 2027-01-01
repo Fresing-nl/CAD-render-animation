@@ -10,6 +10,7 @@ from ..slots import Also, Slot, about, corners
 from ..spec import Rule
 from ..van_frame import OPEN, Mount, Roof, Step, VanSeam
 from ..van_frame import Van as VanType
+from ..van_people import _windows
 from ..van_kit import (FRONT, SIDE, TOP, far_off, Cut, Form, Pressed, Sheet, Van, bar, circle, cross, curve, cutter, dress, fewer, fr_badge, grown, less, number_plate, part, plate, poly_sd, prism, rbox, rect, replace, revolve,
                        rounded, smoothstep, soft_box, solid, sym, tagged, through, tube, lamp_over)
 
@@ -541,7 +542,8 @@ def seam(v):
     open_, back = v.form in OPEN, back_at(v)
     end = v.rear if not open_ else back - .20
     flat = (-1.15, round(end + .50, 4), .62) if not open_ else (-1.08, round(back + .05, 4), .62)
-    return VanSeam(front=.91, width=1.91, back=back, floor=(.52 if v.form == "platform" else .66) if open_ else FLOOR, half=HALF, half_top=.76, tail=round(end + .19, 4), side=(-1.357, SPLIT), boxes=BOXES, arch=BOX,
+    return VanSeam(driver=(-0.890, 0.43, 0.985 + RIDE), wheel=(-0.48, 0.43, 1.245 + RIDE, 0.75, .20), beside=(-0.550, -0.110),
+                   second=(back_at(v) + .23, (-.5, 0., .5), 0.985 + RIDE) if v.form in ("crew", "chassis_crew") else (), front=.91, width=1.91, back=back, floor=(.52 if v.form == "platform" else .66) if open_ else FLOOR, half=HALF, half_top=.76, tail=round(end + .19, 4), side=(-1.357, SPLIT), boxes=BOXES, arch=BOX,
                    top=flat, dip=.04 if v.form in ("chassis", "platform") else 0.0, mounts={"bumper": Mount((.91, 0.0, .55), (1.0, 0.0, 0.0), .86, .25)})
 
 
@@ -588,7 +590,7 @@ SLOTS = (
     Slot("steps", (-1.50, .925, .320), corners(-.88, -.045, .88, .045), look="side", pair=True, open=False, room=(.35, .20), tags=TAGS, only={"form": ALL}, sized=_steps, label="Side step"),
 )
 # sizes: tasks/0887/REF-vans.md, type 2; a chassis cab is sold with the long wheelbase; empty weights are estimates
-MODULE = VanType("medium", "Medium van", make, seam=seam, waist=lambda v: 1.05,
+MODULE = VanType("medium", "Medium van", make, seam=seam, fields=_windows.FIELDS, waist=lambda v: 1.05,
                  steps=(Step("l1", 3.000, 4.904, ("low", "medium"), ALL), Step("l2", 3.400, 5.304, ("low", "medium", "high"), (*ALL, *BARE), 5.50)),
                  roofs={"low": Roof(1.990, .10), "medium": Roof(2.176, .10), "high": Roof(2.476, .05)}, forms={"closed": 7, "crew": 3, "half": 1, "glazed": 3, "chassis": 1, "chassis_crew": .8, "platform": .3},
                  rears=("gate", "doors", "glass", "wide"), drives=("front", "four"), tyre=(.337, .215, .2032), track=(.815, .815), rims=("slots", "steel", "cover"), gross={"front": 3.0, "four": 3.08}, kerb=1.80,
