@@ -238,3 +238,21 @@ def test_whole_square_has_mapped_neighbourhoods_in_all_four_quarters():
         for sy in (-1, 1):
             assert np.count_nonzero((centres[:, 0]*sx > 150) & (centres[:, 1]*sy > 100)) >= 8
     assert pl.counts["road_m"] > 4000
+
+
+def test_saved_crossings_without_seams_refill_their_original_meshes():
+    """The three pieces are empty in a saved file. Refill as on 0.2.757."""
+    from fresing_render.core import area_pieces, extra_pieces, roads, terrain
+    t = terrain.Terrain.new(100, 100, 1)
+    t.base[:] = 10
+    t.detail_seams = False
+    bridge = extra_pieces.Bridge(points=((-20, 0), (20, 0)), levels=(6., 6.))
+    mouth = extra_pieces.TunnelMouth(points=((-20, 27), (20, 27)), levels=(5., 5.))
+    quay = area_pieces.Quay(points=((-20, -25), (20, -25)))
+    for piece in (bridge, mouth, quay, roads.Road(points=mouth.points, levels=mouth.levels, surface="ribbon")):
+        t.add_stamp(piece)
+    t.refresh_all()
+    assert t.height(21., 27.) == 5.
+    assert "road" not in extra_pieces.shape(t, mouth).looks
+    assert "felt" not in extra_pieces.shape(t, bridge).looks
+    assert [len(extra_pieces.shape(t, st).co) for st in (bridge, mouth, quay)] == [1088, 1420, 2026]

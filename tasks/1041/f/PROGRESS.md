@@ -1,5 +1,7 @@
 # 1041f – The world goes in
 
+23:24 UTC · I found a 36 cm drop in an older tunnel when Blender rebuilt the empty meshes. Seven checks now pass, including the original bridge, quay and tunnel dimensions. Next I’ll compare the two renders of one saved file.
+
 23:22 UTC · Stop now has a turn before the new place replaces the old one. The late cancellation test failed twice before and now passes, including rebuilding afterwards. Next I’ll compare cost and a saved project.
 
 23:21 UTC · Synced main at 7731cb609. Four checks passed for the map, the ground and reopening. The Windows change is still on the train. Next I’ll repeat the late Stop check.

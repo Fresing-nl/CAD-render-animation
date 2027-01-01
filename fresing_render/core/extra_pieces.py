@@ -132,6 +132,10 @@ def _bbox(pts, by: float) -> tuple:
 class _OnRoad(A.Piece):
     """A piece along a line with heights: it asks a road of its own (never on the terrain) for places and heights."""
 
+    def joins(self) -> bool:
+        t = self._on() if self._on is not None else None
+        return getattr(t, "detail_seams", True)
+
     def road(self) -> R.Road:
         key = (self.points, self.levels, self.dirs, self.look)
         if getattr(self, "_road_key", None) != key:
@@ -192,8 +196,12 @@ class Bridge(_OnRoad):
     over: str = ""
     free: tuple = ()
     id: str = "bridge 1"
-    order = 35                   # trim the approaches’ fill after the streets have formed their banks
     WORDS = "bridge"
+
+    @property
+    def order(self):
+        # The old cut preceded the streets. New approaches trim their banks afterwards.
+        return 35 if self.joins() else 25
 
     @property
     def half(self) -> float:
@@ -247,6 +255,8 @@ class Bridge(_OnRoad):
         s, o, a, near = r.locate(X, Y, far=self.reach_out)
         m = near & (a <= 0.0)
         out = np.maximum(np.abs(o) - self.half - 0.7 * self._cell, 0.0)
+        if not self.joins():
+            return m, r.z_centre(s) - self.deep(s) - 0.12 + 1.5 * out, s, o
         # Sloping shoulders, not a vertical saw cut beside the beam. Never raise a bed.
         cut = self.deep(s) + 0.12
         d = np.minimum(s, r.line().length - s)
@@ -260,7 +270,7 @@ class Bridge(_OnRoad):
 
     def paint(self, X, Y, W):
         """Under cover only the grass becomes dry gravel. Keep paths, beds and the street underneath."""
-        if self.carries == "jetty":
+        if self.carries == "jetty" or not self.joins():
             return W
         m, _top, _s, o = self._gone(X, Y)
         dry = m * T.smoothstep(self.half, self.half - 0.5, np.abs(o)) * W[0]
@@ -272,7 +282,7 @@ class Bridge(_OnRoad):
     def shape(self, X, Y, H):
         m, top, s, o = self._gone(X, Y)
         t = self._on() if self._on is not None else None
-        if self.carries == "road" and t is not None and m.any():
+        if self.carries == "road" and t is not None and self.joins() and m.any():
             # Trim only the approach fill to the pitched apron. Never trench the natural bank into a river.
             d = np.minimum(s, self.road().line().length - s)
             base = t._bilinear(t.base, np.asarray(X), np.asarray(Y))
@@ -297,7 +307,7 @@ def _bridge(t: T.Terrain, b: Bridge) -> Shape:
     solid = b.carries == "road"
     stuff = D.MAT_CONCRETE if solid else _NO["planks"]
     at = np.unique(np.concatenate([np.linspace(0.0, L, max(3, int(math.ceil(L / 3.0)) + 1)), b.piers]))
-    if not solid:
+    if joins and not solid:
         landing = min(.45, L / 6)
         at = np.unique(np.r_[at, landing, L - landing])
     at = at[np.concatenate([[True], np.diff(at) > 1e-3])]
@@ -305,16 +315,20 @@ def _bridge(t: T.Terrain, b: Bridge) -> Shape:
     deep = b.deep(at)
 
     def z(s, o):
-        return r.section(s, np.clip(o, -r.edge, r.edge)) + (R.LIFT if solid else 0.0)
+        return r.section(s, np.clip(o, -r.edge, r.edge)) + (R.LIFT if solid or not joins else 0.0)
     side = max(BEAM * (1.0 if solid else 0.35), 0.1)
     up = BEAM_UP if solid else 0.0
     low = np.minimum(0.45, deep) if solid else deep
     ins = 0.9 if solid and edge.min() > 2.0 else 0.0
     # Keep the slab below the gutter, also when the pavement is higher than the road crown.
     top = -r.kerb_h - 0.06 if solid else 0.0
+    if not joins:
+        # Saved projects refill their original ten-sided section, including plank decks.
+        up = BEAM_UP if solid else (0.10 if b.carries == "path" else 0.0)
+        top = -0.03 if solid else 0.02
     ring = [(-edge - side, up), (-edge - side, -low), (-edge + ins, -deep), (edge - ins, -deep), (edge + side, -low),
             (edge + side, up), (edge, up), (edge, top), (-edge, top), (-edge, up)]
-    if not solid:
+    if joins and not solid:
         ring = [(-edge - side, 0), (-edge - side, -deep), (edge + side, -deep), (edge + side, 0)]
     rings = np.empty((len(at), len(ring), 3))
     for j, (o, h) in enumerate(ring):
@@ -323,10 +337,13 @@ def _bridge(t: T.Terrain, b: Bridge) -> Shape:
     run = np.concatenate([[0.0], np.cumsum([float(np.max(abs(ring[j + 1][0] - ring[j][0]))) + abs(float(np.max(ring[j + 1][1] - ring[j][1])))
                                             for j in range(len(ring) - 1)])])
     uv = np.stack([np.broadcast_to(run[None], rings.shape[:2]), np.broadcast_to(at[:, None], rings.shape[:2])], -1)
-    if not solid:
+    if joins and not solid:
         seams.dock(t, b, rings)
-    M.sweep(rings, stuff, D.CONCRETE, uv=uv, caps=not solid)
-    if solid:
+    M.sweep(rings, stuff, D.CONCRETE, uv=uv, caps=not (joins and solid))
+    if solid and not joins:
+        road_mesh = R.mesh(r, (), None)
+        road_mesh["wear"] = np.ones(len(road_mesh["co"]))
+    if solid and joins:
         # The section is concave. A triangle fan fills the opening above the asphalt.
         cap = np.array([[0, 1, 8, 9], [1, 2, 7, 8], [2, 3, 4, 7], [4, 5, 6, 7]])
         M.quads(cap[:, ::-1], stuff)
@@ -350,13 +367,24 @@ def _bridge(t: T.Terrain, b: Bridge) -> Shape:
         for sg in (1.0, -1.0):
             o = sg * (edge + side / 2)
             line = np.column_stack([r.place(at, o), z(at, o) + up])
-            if not solid:
+            if joins and not solid:
                 line[:, 2] = rings[:, 0 if sg < 0 else -1, 2]
-            D.railing(M, seams.rail_ends(t, r, line, ends, sg, b.side + side / 2))
+            D.railing(M, seams.rail_ends(t, r, line, ends, sg, b.side + side / 2) if joins else line)
     if joins and b.carries != "jetty":
         for i in (0, 1):
             seams.abutment(M, t, b, i, edge[-i] + side, _NO["steel"], _NO["stone"])
     edge = r.edge + b.side
+    if not joins:
+        # its ends: a block of concrete down into the ground
+        for s, way in ((0.0, 1.0), (L, -1.0)):
+            if b.carries == "jetty":
+                continue
+            ss = np.array([s + way * 0.02, s + way * (1.1 if solid else 0.6)])
+            q = [r.place(ss[k:k + 1], np.array([o]))[0] for k, o in ((0, -edge - side), (0, edge + side), (1, edge + side),
+                                                                     (1, -edge - side))]
+            zt = float(z(ss[:1], np.zeros(1))[0]) - 0.04
+            foot = min(float(np.min(t.height(np.array([p[0] for p in q]), np.array([p[1] for p in q])))), zt - float(deep[0])) - 0.6
+            D._block(M, q, foot, [zt - 0.02 if solid else zt] * 4)
     # piers: a wall each, narrower than the deck; under a jetty two piles
     for s in b.piers:
         zt = float(z(np.array([s]), np.zeros(1))[0]) - float(b.deep(np.array([s]))[0]) + 0.05
@@ -441,10 +469,13 @@ class TunnelMouth(_OnRoad):
         inside = (d <= held) & (a <= MOUTH + 1.45 * self._cell)
         # Outside the ribbon the terrain grid straddles the gutter. Extending
         # the crown here lifts alternate triangles through the painted line.
-        shoulder = z
-        if getattr(self._on(), "detail_seams", True):
+        if self.joins():
             shoulder = r.section(s, np.copysign(r.edge, o))
-        out = np.where(inside, np.where(d <= r.edge, np.where(past & (a > 1e-5), z - .36, H), shoulder), H + (up - H) * goes)
+            bed = np.where(past & (a > 1e-5), z - .36, H)
+        else:
+            shoulder = z
+            bed = np.where(past, z, H)
+        out = np.where(inside, np.where(d <= r.edge, bed, shoulder), H + (up - H) * goes)
         return np.where(near, out, H)
 
     def keep(self, X, Y, reach: float = 0.0):
@@ -511,7 +542,7 @@ def _mouth(t: T.Terrain, b: TunnelMouth) -> Shape | None:
     for o in (f - 0.03, -f):                                 # the sides and the roof inside: dark from half a metre in
         box(0.6, MOUTH, o, o + 0.03, zt - 0.6, inner, "dark")
     box(0.6, MOUTH, -f, f, inner - 0.03, inner, "dark")
-    floor = seams.tunnel_floor(t, b, MOUTH)
+    floor = seams.tunnel_floor(t, b, MOUTH) if getattr(t, "detail_seams", True) else None
     if floor is None:
         box(0.6, MOUTH, -f, f, zt - 0.3, zt + 0.05, "dark")
     else:
@@ -844,7 +875,10 @@ def shape(t: T.Terrain, st, level: str = BK.NORMAL) -> Shape | None:
         if m is not None:
             m.level = level
         return m
-    m = AS._quay(st, "full", *seams.dependencies(t, st)) if isinstance(st, A.Quay) else AS.mesh(t, st)
+    if isinstance(st, A.Quay) and getattr(t, "detail_seams", True):
+        m = AS._quay(st, "full", *seams.dependencies(t, st))
+    else:
+        m = AS.mesh(t, st)
     if m is None:
         return None
     a = m.arrays()
