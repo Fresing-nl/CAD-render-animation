@@ -57,3 +57,21 @@ The flight showed how often the same roofs lined up. The new view gives groups o
 | Before | Now |
 |---|---|
 |![Old valley](old-town.jpg)|![Revised roof groups](town.jpg)|
+
+## All 24 kinds
+
+- **Meant to reach** — Recognise the rock and what shaped it in different countries.
+- **Reached** — The first eight now have sixteen companions. The app uses the map, the region and the measured slopes and heights.
+- **Not part of it** — These examples show land shapes without the near trees or houses. The names give real places to compare with the invented land.
+- **Next** — Please flag any pair that still looks too much alike. Low hills, moorland and drumlins are the closest.
+
+| Land | Land | Land |
+|---|---|---|
+|**High Alps**<br>Western Alps<br>![High Alps](atlas/high_alps.jpg)|**Norwegian fjord wall**<br>Western Norway<br>![Norwegian fjord wall](atlas/fjord_wall.jpg)|**Scottish and Welsh hills**<br>Scottish Highlands<br>![Scottish and Welsh hills](atlas/british_hills.jpg)|
+|**Limestone of the south**<br>Verdon, France<br>![Limestone of the south](atlas/south_limestone.jpg)|**Desert table and canyon**<br>Colorado Plateau, USA<br>![Desert table and canyon](atlas/desert_table.jpg)|**Volcano**<br>Fuji, Japan<br>![Volcano](atlas/volcano.jpg)|
+|**Green tropical mountain**<br>Kauai, USA<br>![Green tropical mountain](atlas/tropical.jpg)|**Low wooded range**<br>Black Forest, Germany<br>![Low wooded range](atlas/wooded_range.jpg)|**Dolomite towers**<br>Dolomites, Italy<br>![Dolomite towers](atlas/dolomite.jpg)|
+|**Granite dome**<br>Sierra Nevada, USA<br>![Granite dome](atlas/granite_dome.jpg)|**Slate ridge**<br>North Wales<br>![Slate ridge](atlas/slate.jpg)|**Badlands**<br>Utah and South Dakota, USA<br>![Badlands](atlas/badlands.jpg)|
+|**Karst cones**<br>Ha Long, Vietnam<br>![Karst cones](atlas/karst.jpg)|**Eroded volcano**<br>Canary Islands, Spain<br>![Eroded volcano](atlas/old_volcano.jpg)|**Collapsed caldera**<br>Toba, Indonesia<br>![Collapsed caldera](atlas/caldera.jpg)|
+|**Fold ridges**<br>Appalachians, USA<br>![Fold ridges](atlas/fold.jpg)|**Glacial trough and hanging valleys**<br>Yosemite, USA<br>![Glacial trough and hanging valleys](atlas/glacial_valley.jpg)|**Arête and horn**<br>Pennine Alps, Switzerland<br>![Arête and horn](atlas/horn.jpg)|
+|**Drumlins**<br>Clew Bay, Ireland<br>![Drumlins](atlas/drumlin.jpg)|**Wind dunes**<br>Namib, Namibia<br>![Wind dunes](atlas/dunes.jpg)|**Loess gullies**<br>Loess Plateau, China<br>![Loess gullies](atlas/loess.jpg)|
+|**Chalk cliffs**<br>Dover, England<br>![Chalk cliffs](atlas/chalk.jpg)|**Moorland**<br>Dartmoor, England<br>![Moorland](atlas/moor.jpg)|**Rift escarpment**<br>Great Rift Valley, Kenya<br>![Rift escarpment](atlas/rift.jpg)|

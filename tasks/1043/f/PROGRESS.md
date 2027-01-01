@@ -1,5 +1,7 @@
 # 1043f · The far land and mountains
 
+**23:44 UTC** · [All 24 examples](../../1043_page/f/README.md#all-24-kinds) are up. The examples share the same ground tools. Low ranges and moors are hardest to tell apart.
+![Dolomite](../../1043_page/f/atlas/dolomite.jpg) ![Fold ridges](../../1043_page/f/atlas/fold.jpg)
 **23:43 UTC** · [Ground clip](../../1043_page/f/walk.mp4) also verified at 200 frames and 20 seconds. Neither clip showed a sudden switch. The road and wood edges are under a closer check.
 ![Revised roof groups](../../1043_page/f/town.jpg)
 **23:39 UTC** · Six glacier and join tests passed including the new check along every open mesh edge. The rock comparison is up. Smaller batches brought the mountain memory below the starting branch.
