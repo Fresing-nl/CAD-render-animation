@@ -986,6 +986,7 @@
   "tests/test_truck_note.py": 2.3,
   "tests/test_truck_pieces.py": 178.3,
   "tests/test_van_break.py": 364.7,
+  "tests/test_van_classic.py": 105.1,
   "tests/test_van_frame.py": 13.1,
   "tests/test_van_note.py": 1.5,
   "tests/test_van_pieces.py": 158.1,

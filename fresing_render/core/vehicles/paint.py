@@ -14,10 +14,13 @@ import numpy as np
 from .. import ral
 from . import lettering, spec as SP
 
+AGE = {"kept": .20, "restored": 0.0, "faded": .62, "rusty": 1.0}
+UPPER = {"RAL 9010": 50, "RAL 9001": 30, "RAL 1015": 12, "RAL 7035": 6, "RAL 9005": 2}
 SCHEMES = {                 # id: (words, how often at random when nothing is said about its use)
     "white": ("Plain white", 40), "one": ("One colour", 26), "line": ("Two colours with a line", 8), "cab": ("Cab in one colour, body in another", 14),
     "stripes": ("Stripes, slanting", 3), "company": ("Company colours and logo", 0), "contractor": ("Contractor yellow or orange, hatched rear", 4),
     "broad": ("Broad stripe with fine lines", 4), "fine": ("Fine stripes", 3), "swoosh": ("Swoosh to the rear", 4), "diagonal": ("Diagonal bands", 3),
+    "two": ("Two colours along the waist", 6),
     "fade": ("One colour fades into another", 2), "letters": ("Large lettering and number", 5), "old": ("Old style: lines and shaded letters", 0),
     "municipal": ("Municipal orange, red and white", 1), "rescue": ("Rescue: yellow with squares", 0), "fire_line": ("Fire service: a bright line", 0),
     "fire_slant": ("Fire service: slanting stripes", 0), "utility": ("Utility: a band and warning strips", 1),
@@ -143,7 +146,7 @@ def schemes(sp: dict) -> list:
     if SP.get(sp["kind"]).group == "bus":
         return list(BUS)
     behind = SP.trait(sp, "zones") or isinstance(sp.get("trailer"), dict)
-    return [s for s in SCHEMES if behind or s not in ("cab", "primer", "bare")]
+    return [s for s in SCHEMES if (behind or s not in ("cab", "primer", "bare")) and (s != "two" or SP.design_of(sp).belt)]
 
 
 def old_bus(sp: dict) -> bool:
@@ -177,11 +180,13 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None, use: str = "
     ``use`` = a row of ``USES`` ("" = worked out from the vehicle)."""
     k = SP.get(sp["kind"])
     ok = [s for s in schemes(sp) if held is None or s in held]
+    if held is None and SP.design_of(sp).belt:                    # an old private one, a camper, one at an event: never a parcel or building van of today
+        ok = [s for s in ok if s in ("white", "one", "two")]
     if colours and held is None:                                  # "these three colours": the schemes that show nothing else
         ok = [s for s in ok if s in ("one", "cab", "line", "stripes")]
     use = use if use in USES else use_of(sp)
     often = USES[use] if held is None and not colours else {s: SCHEMES[s][1] or 1 for s in ok}
-    scheme = SP.pick(seed, "scheme", [(s, often.get(s, 0)) for s in ok]) or "one"
+    scheme = SP.pick(seed, "scheme", [(s, 90 if s == "two" else often.get(s, 0)) for s in ok]) or "one"
     road = ROAD.get(k.group, ROAD["van"])
     if k.group == "machine" and scheme == "white" and held is None:   # a machine wears its owner's one colour (0889a)
         scheme = "one"
@@ -202,6 +207,9 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None, use: str = "
             line = OLD_BUS_LINES[SP.pick(seed, "set", [(i, 1) for i in range(len(OLD_BUS_LINES))])]
             return {**out, "c1": one("colour", OLD_BUS)} if scheme == "one" else {**out, **dict(zip(("c1", "c2", "c3"), line))}
     whites = () if colours else ("RAL 9010", "RAL 9016")
+    if scheme == "two":
+        c1 = one("colour", road, whites)
+        return {"scheme": scheme, "c1": c1, "c2": one("upper", UPPER, (c1,))}
     if scheme == "contractor":
         out["c1"] = one("contractor", CONTRACTOR)
     elif scheme == "cab":
@@ -334,7 +342,7 @@ def numbers(sp: dict, places=()) -> dict:
     half = .011
     if s == "white":
         a = b = "RAL 9010"
-    elif s == "cab":
+    elif s in ("cab", "two"):
         b = c2
     elif s == "line":
         p = [w, .018, 0.0]
@@ -415,7 +423,7 @@ def numbers(sp: dict, places=()) -> dict:
     out.update(a=linear(a), b=linear(b), c=linear(c), d=linear(d), p=tuple(p), q=tuple(q), r=(float(sp.get("dirt", .25)), shiny, half),
                cl=said(part["low"]), cf=said(part["frame"]), cw=said(part["wheels"]), ce=said(part["edges"]), ct=said(part["tarp"]), cr=said(part["crane"]),
                g=(w * .98 if part["low"] and s == "old" else w * .80 if part["low"] else 0.0, *grade), x=(front, 1 / max(length, 1.0), 1.0 if finish == "pearl" else 0.0),
-               e1=tuple(wear[2:]) if wear else (0., 0., getattr(SP.design_of(sp), "tired", 0.0)), e2=tuple(1.0 + float(pt[f"wear_{n}"]) if f"wear_{n}" in pt else 0.0 for n in ("cab", "body", "frame")))
+               e1=tuple(wear[2:]) if wear else (0., 0., AGE.get(sp.get("van_age"), getattr(SP.design_of(sp), "tired", 0.0))), e2=tuple(1.0 + float(pt[f"wear_{n}"]) if f"wear_{n}" in pt else 0.0 for n in ("cab", "body", "frame")))
     out.update(cv=said(part["vessel"]), ck=said(part["works"]), cs=said(part["second"]))
     if not part["second"] and "second" in (getattr(body_of(sp), "painted", None) or ()):                              # stripes on a drum: the cab's colour, or one that shows
         ground = linear(part["vessel"]) if part["vessel"] else out["b"]

@@ -33,7 +33,8 @@ REARS = (("doors", "Two doors"), ("glass", "Two doors with windows"), ("wide", "
 DRIVES = (("front", "Front-wheel drive"), ("rear", "Rear-wheel drive"), ("twin", "Rear-wheel drive, twin tyres"), ("four", "Four-wheel drive, raised"))
 POWERS = (("engine", "Engine"), ("battery", "Battery"), ("engine_rear", "Engine at the rear"))
 WALLS = (("solid", "Closed"), ("window", "With a window"), ("none", "None"))
-RIMS = (("cover", "Wheel covers"), ("steel", "Steel"), ("slots", "Steel, silver"), ("steel_old", "Steel, old, dark cap"), ("aero", "Smooth covers"), ("steel_ovals", "Steel, large holes"))
+RIMS = (("cover", "Wheel covers"), ("steel", "Steel"), ("slots", "Steel, silver"), ("steel_old", "Steel, old, dark cap"), ("aero", "Smooth covers"), ("steel_ovals", "Steel, large holes"),
+        ("classic", "Painted steel, domed bright cap"), ("whitewall", "White-wall tyres"))
 DOORS = (("closed", "Closed"), ("driver", "Driver's door open"), ("slide", "Sliding door open"), ("rear", "Rear doors open"), ("work", "Sliding and rear doors open"))
 GROUPS = ("Van", *SL.GROUPS, "Doors", "Drive", "Inside", "On the roof", "Outside", "Body", "Crane", "Wheels", "Condition")
 
@@ -82,6 +83,8 @@ class VanSeam:
     panel: float = .07                  # how far ahead of its rear end the rear doors' sheet lies, at the number plate (0887f)
     free: tuple = ()                    # what a mark on the rear doors leaves free (handle, badge): ((from y, to y, from z, to z), …), left = +y
     glass: tuple = (.12, .72, 1.40, 2.00)           # a window in the left rear door: from y, to y, from z, to z
+    long: float = 0.0                   # length including the chosen face
+    bed: float = 0.0                    # length of the matching pick-up bed
     driver: tuple = ()                  # where the driver sits: x, y, z of the hips on the cushion (0887g); () = nobody can sit there
     wheel: tuple = ()                   # the steering wheel: x, y, z of its middle, how far it leans from upright (radians), its radius
     beside: tuple = ()                  # y of the other seats in the front, on the driver's x and z
@@ -122,6 +125,9 @@ class Van(Module):
     slots: tuple = ()                   # ``slots.Slot``: what of it can be changed for another part (tasks/0903/PARTS-API.md)
     hinges: object = field(default_factory=dict)    # {"door_fl": kit.Door(…), "door_side": …}: what parts can hang on; a right door follows from the left one
     stands: Callable = None             # stands(v) -> {"door_fl": 1.0}: what is open; None = as ``v.doors`` says
+    words: dict = field(default_factory=dict)       # {"side_door": {"right": "Side door on the right"}}: another name than in the lists above
+    odds: dict = field(default_factory=dict)        # {"roof": {"low": 6, "high": 1}}: how often, where the lists above say nothing
+    belt: bool = False                  # its shape has two zones along its dividing line (0 below it, 1 above): it can be painted in two colours there
     role = "van"
 
     def __post_init__(self):
@@ -176,7 +182,7 @@ def van_of(sp: dict) -> Van:
 def designs() -> list:
     """The van types as designs of the kind "van"."""
     return [Design("van_" + t.id, t.label, "van", lambda sp: FRAME.layout(sp).size(), make, version=t.version, weight=t.often, offered=t.offered, colour=t.colour, about=t.about, tired=t.tired,
-                   zones=lambda sp: form_of(sp) in OPEN and body_of(sp) is not None, waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: FRAME.layout(sp).coupling(), fields=(), frame=FRAME)
+                   zones=lambda sp: not van_of(sp).belt and form_of(sp) in OPEN and body_of(sp) is not None, waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: FRAME.layout(sp).coupling(), fields=(), frame=FRAME, belt=t.belt)
             for t in sorted(modules("van"), key=lambda t: t.id)]
 
 
@@ -203,7 +209,7 @@ def _fixed(i: str, chassis: bool) -> tuple:
     lead = t.usual.get
 
     def one(n, label, names, ids, group, shape=True, weights=None):
-        return Field(n, label, _pick(names, ids, lead(n), weights), shape, group)
+        return Field(n, label, _pick([(q, t.words.get(n, {}).get(q, w)) for q, w in names], ids, lead(n), t.odds.get(n, weights)), shape, group)
 
     def some(n, label, where, group):
         return Several(n, label, _things(where), True, group)
@@ -227,9 +233,9 @@ def _fixed(i: str, chassis: bool) -> tuple:
 
 
 @lru_cache(None)
-def _of_body(i: str) -> tuple:
-    """The body behind a cab, and its own choices."""
-    out = [Field("body", "Body", (*(Option(m.id, m.label, m.weight) for m in modules("body")), Option("none", "None, a bare chassis", .3)), True, "Body")]
+def _of_body(i: str, lead: str = "") -> tuple:
+    """The body behind a cab, and its own choices; ``lead`` = the one a type is mostly built with."""
+    out = [Field("body", "Body", (*(Option(m.id, m.label, m.weight) for m in sorted(modules("body"), key=lambda m: m.id != lead)), Option("none", "None, a bare chassis", .3)), True, "Body")]
     m = module("body", i)
     if m is not None:
         out.append(Number("body_length", "Body length", *m.length[:3], "m", True, "Body"))
@@ -265,7 +271,7 @@ def form_of(sp: dict) -> str:
 def body_of(sp: dict) -> Optional[Body]:
     """The body on a chassis; None = none, or a van."""
     v = sp.get("body")
-    return None if form_of(sp) not in OPEN or isinstance(v, str) and v == "none" else module("body", v) or next(iter(modules("body")), None)
+    return None if form_of(sp) not in OPEN or isinstance(v, str) and v == "none" else module("body", v) or module("body", van_of(sp).usual.get("body")) or next(iter(modules("body")), None)
 
 
 def fields(sp: dict) -> tuple:
@@ -274,7 +280,7 @@ def fields(sp: dict) -> tuple:
     if form_of(sp) not in GLAZED:
         head = tuple(f for f in head if f.id not in ("van_glass", "van_vents"))
     b, c = body_of(sp), crane_of(sp)
-    return (*head, *SL.fields(SHELF, van_of(sp), {**sp, "form": form_of(sp)}), *(_of_body(b.id if b else "none") if chassis else ()), *_of_crane(c.id if c else "none", chassis), *last)
+    return (*head, *SL.fields(SHELF, van_of(sp), {**sp, "form": form_of(sp)}), *(_of_body(b.id if b else "none", van_of(sp).usual.get("body", "")) if chassis else ()), *_of_crane(c.id if c else "none", chassis), *last)
 
 
 @lru_cache(None)

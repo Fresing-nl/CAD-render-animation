@@ -39,7 +39,7 @@ def model(sp, level="near", i=None):
 
 
 def test_all_of_them_are_there():
-    assert {m.id for m in F.modules("body")} == set(BODIES)
+    assert {m.id for m in F.modules("body")} == {*BODIES, "classic_bed"}
 
 
 @pytest.mark.parametrize("i", BODIES)

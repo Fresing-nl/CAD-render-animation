@@ -19,6 +19,7 @@ For 0903b, c, 0883c, d, f, 0887c, d, i, later cars and buses. The code is on bra
 | `grille` | Upper grille | yes, cut into `hatch` | yes (its lower one belongs to the bumper) | open |
 | `intake` | Lower grille | yes, cut into `bumper` | – | open |
 | `foglamps` | Fog lamps | yes | yes | open, cut into `bumper` |
+| `badge` | Badge | – | the classic one | closed; on the nose of a classic van the spare wheel hangs in its place (0887i) |
 | `visor` | Sun visor | yes | – | closed |
 | `mirrors` | Mirrors | yes | yes | closed |
 | `steps` | Steps (vans: `label="Side step"`) | yes | yes | trucks open, vans closed |

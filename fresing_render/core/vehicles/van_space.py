@@ -106,7 +106,8 @@ class Layout(TS.Layout):
 
     @property
     def rear(self) -> float:
-        return round(self.van.seam(self.shell_values(0.0)).front - self.step.length, 4)
+        s = self.van.seam(self.shell_values(0.0))
+        return round(s.front - (s.long or self.step.length), 4)
 
     def shell_values(self, rear=None):
         """What the type draws from. A chassis cab does not know its wheelbase: one mesh for every length."""
@@ -431,7 +432,7 @@ class Layout(TS.Layout):
         self.gap, self.space, self.walls = TS.GAP, (0.0, 0.0), {"left": [], "right": []}
         lo, hi = -self.wb - t.behind[0], -self.wb - t.behind[1] * self.wb     # where a body may end
         if b is NONE:
-            self.bed, self.end = 0.0, round(self.nose - (self.step.bare or self.step.length), 4)
+            self.bed, self.end = 0.0, round(self.nose - (s.long or self.step.bare or self.step.length), 4)
             self.on_bed(place)
             return
         l0, l1, step, usual = b.length
@@ -439,7 +440,7 @@ class Layout(TS.Layout):
         if L is None:
             top = l0 + math.floor((min(l1, x0 - hi) - l0) / step + 1e-6) * step
             low = l0 + math.ceil((max(l0, x0 - lo) - l0) / step - 1e-6) * step
-            L = max(l0, min(max(usual, low), top))
+            L = max(l0, min(max(s.bed or usual, low), top))
         self.bed, self.end = round(L, 4), round(x0 - L, 4)
         if not hi - 1e-6 <= self.end <= lo + 1e-6:
             self.clash(f"{a(b.label).capitalize()} of {m2(L)} ends {m2(abs(-self.wb - self.end))} {'behind' if self.end < -self.wb else 'before'} the rear axle; at a wheelbase of {m2(self.wb)} it is "
@@ -517,7 +518,8 @@ class Layout(TS.Layout):
                 self.clash(why, *(o if o in ("crane_at", "body_length", "length", "doors") else "crane_" + o for o in own))
 
     def rules(self) -> None:
-        now = {n: self.one(n) for n in ("form", "length", "roof", "side_door", "rear_doors", "wall", "drive", "power") if n in self.f}
+        now = {n: self.one(n) for n in ("form", "length", "roof", "side_door", "rear_doors", "wall", "drive", "power", "body") if n in self.f}
+        now.update({n: self.one(n) for n in ("van_" + f.id for f in self.van.fields if f.sort == "one") if n in self.f})
         for r in self.van.rules:
             if r.broken(now):
                 self.clash(r.why, *r.a, *r.b)
@@ -590,7 +592,7 @@ class Layout(TS.Layout):
         return Values(self.body, {**got, "length": self.bed})
 
     def size(self) -> Size:
-        rear, front, wide = self.end, self.seam.front, self.seam.width
+        rear, front, wide = min(self.end, self.seam.front - self.seam.long) if self.seam.long else self.end, self.seam.front, self.seam.width
         for p in self.puts:
             out = p.thing.room(values(p.thing, p.own, self.facts())) if p.field in ("at_rear", "at_front") else 0.0
             if p.field == "at_front":
@@ -669,7 +671,7 @@ class Layout(TS.Layout):
         below = {"battery": "battery", "engine": "exhaust"}.get(self.one("power"))             # (an engine at the rear is the type's own)
         if below:
             out.append(P(shape[below], values(shape[below], {}, self.facts()), (0.0, 0.0, self.up), kind="under"))
-        if self.chassis and not (self.form == "platform" and self.body is not NONE):       # (a low body carries itself)
+        if self.chassis and not (self.form == "platform" and self.body is not NONE) and "own_frame" not in t.gives:       # (a low body carries itself)
             r = shape["rails"]
             out.append(P(r, values(r, {}, self.facts(length=round(self.seam.back - self.end, 4), tyre_r=self.tyre[0])), (self.seam.back, 0.0, self.floor), kind="under"))
         if self.body is not NONE:

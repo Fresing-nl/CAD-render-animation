@@ -51,6 +51,13 @@ Worked example: `fresing_render/core/vehicles/vans_new/large.py`. Tools: `core/v
 - **What pokes out below**: boxes of the underside and the arches' liners must end 14 mm and more behind the sheet. Look from 0.3 m above the ground at all four corners.
 - **A closed wheel** is made of two discs: from far away it is drawn once (`distant_wheels`).
 - A van without an engine has no box under its nose; its belly is flat and black, its sill cover runs from arch to arch.
+## Learned from the classic van (0887i): no drawing, only photos
+
+- **The camera behind each photo can be worked out**: mark 15 – 25 points seen in several photos, let one calculation find the cameras and the points together, the wheelbase as the scale (rest 10 – 20 mm on the van). Render ours through the same camera and lay both on each other. **Leave widths free too**: one width taken from memory put a nose 5 cm out on each side.
+- A photo shows the van as it stands: 0.7° nose-down is its springs, not its shape.
+- **The corner of roof and side needs one radius along the whole van**: two radii meeting at the rear corner gave a crumpled strip.
+- **Cut a door seam from the side it faces**: a seam on the side, cut from the front, comes out wavy.
+- The first things that say "toy": wheels too plain, rubber too thick, lamps too big, wipers standing off the glass.
 
 ## Limits
 

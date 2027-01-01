@@ -1090,7 +1090,7 @@ AWAY = ("BADGE", "GRILLE FIN", "STOP LAMP HOUSING", "MIRROR ARM", "DOOR HANDLE",
 PLAIN = [False]                                                                                     # the sheet without its folds, for further away
 
 
-def far_off(make, v):
+def far_off(make, v, limit=0):
     """A van for further away from its own ``make``: Traffic's, drawn on the smooth sheet, as one skin. -> ``kit.Model``"""
     PLAIN[0] = True
     try:
@@ -1098,7 +1098,7 @@ def far_off(make, v):
             m = make(v)
     finally:
         PLAIN[0] = False
-    m.parts = distant(light_only(m.parts))
+    m.parts = distant(light_only(m.parts), limit)
     return m
 
 
@@ -1463,3 +1463,17 @@ class Van:
 # added for the old vans (0887d)
 FINE = (*FINE, "ROUND REFLECTOR")                                                           # small round things of the lamps
 AWAY = (*AWAY, "ROUND REFLECTOR")
+
+
+# the classic van's round lamps and bright rings (0887i): thinned they go to pieces; from 70 m their glass goes
+KEEP += ("HEAD LAMP BEZEL", "HEAD LAMP DOME", "HEAD LAMP BARREL", "INDICATOR BEZEL", "INDICATOR DOME", "TAIL LAMP BEZEL", "TAIL LAMP DOME", "BADGE RING", "REFLECTOR DISC", "MIRROR SHELL")
+AWAY += ("HEAD LAMP DOME",)
+
+
+# wheels a type brings itself: rim -> make(v, the usual wheel) -> parts (0887i)
+RIMS, _usual_wheel = {}, wheel
+
+
+def wheel(v):                                                          # noqa: F811
+    """A left wheel, as above; a kind in ``RIMS`` draws its own."""
+    return RIMS[v.rim](v, _usual_wheel) if v.rim in RIMS else _usual_wheel(v)

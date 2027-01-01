@@ -1,5 +1,8 @@
 # 1042b – Vans
 
+**01 Jan 23:49 UTC** The classic is joined. Both windscreens now keep their shapes at a distance. Large van parts are next.
+![Classic before Full](classic-before.jpg)
+
 **01 Jan 23:34 UTC** Drivers now sit at the current wheels. Passenger rows fit the narrower walls. Next comes the classic van.
 
 **01 Jan 23:29 UTC** Work fittings now fit the triangle limits, including the rear lamps in traffic. Passenger fittings are next.

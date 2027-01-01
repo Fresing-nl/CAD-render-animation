@@ -55,8 +55,8 @@ def boxes(sp):
 
 
 # --------------------------------------------------------------------------------------------- the steps
-def test_six_types_the_three_drawn_again_are_offered():
-    assert set(TYPES) == {"city", "medium", "large", "electric", "large_old", "old"}
+def test_seven_types_three_on_offer_until_review():
+    assert set(TYPES) == {"city", "medium", "large", "electric", "large_old", "old", "classic"}
     assert {d.id for d in V.designs_of("van")} == {"van_large", "van_medium", "van_electric"}      # (task 0836g; the others after the owner's look)
 
 
@@ -213,6 +213,8 @@ CASES = [(m.role, m.id) for r in ("thing", "body", "shape") for m in F.modules(r
 def where(role, i):
     m = F.module(role, i)
     if role == "body":
+        if i == "classic_bed":
+            return van("classic", form="chassis")
         return van("large", form="platform" if i in ("low", "parcel") else "chassis", body=i)
     if role == "shape":
         return van("large", form="chassis", drive="twin") if i == "rails" else van("large", power="battery" if i == "battery" else "engine")
