@@ -344,3 +344,20 @@ def test_end_wheel_cannot_replace_the_digging_arm(run):
     assert bpy.ops.fresing.run_digs() == {"CANCELLED"}
     assert R.tool_joint(scene).name == got["joint"]
     assert R.worked(scene).why == ""
+
+
+def test_check_before_build_marks_the_uncut_stretch(run, monkeypatch):
+    import time
+    import bpy
+    from fresing_render.blender import cable_run as R, run_dots
+    scene, _ = run
+    R._WORK.pop(scene.session_uid, None)
+    with monkeypatch.context() as patch:
+        patch.setattr(R, "film_of", lambda *args: pytest.fail("checking a bend built a film"))
+        start = time.perf_counter()
+        assert bpy.ops.fresing.run_check() == {"FINISHED"}
+        assert time.perf_counter() - start < 30
+        w = R.known(scene)
+        assert w.run.gaps and not w.run.faults
+        line = run_dots.line_of(scene)
+        assert line.tight and any("uncut" in text for _, text in line.notes)

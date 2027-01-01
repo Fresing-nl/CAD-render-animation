@@ -47,7 +47,8 @@ class FRESING_PT_cable_run(_Panel, bpy.types.Panel):
             header_status(self.layout, "not ready", icon="ERROR", alert=True)
         else:
             bad = sum(1 for f in w.run.findings if f.tight or f.fault)
-            header_status(self.layout, f"{bad} too tight" if bad else ut.about(w.run.length), icon="ERROR" if bad else "NONE", alert=bool(bad))
+            issue = "too tight" if any(f.tight for f in w.run.findings) else "to check"
+            header_status(self.layout, f"{bad} {issue}" if bad else ut.about(w.run.length), icon="ERROR" if bad else "NONE", alert=bool(bad))
 
     def draw(self, context):
         layout, scene = self.layout, context.scene
@@ -57,7 +58,7 @@ class FRESING_PT_cable_run(_Panel, bpy.types.Panel):
                                 "Set the machine on its tracks, give its tool a joint, lay its cables through the guide",
                                 "Select the machine, Draw the line…: click from the sea inland, Enter ends it",
                                 "Click the part that digs, press This part digs",
-                                "Red in the view = too tight: Round it, or Lift, turn, lower",
+                                "Red in the view: check the slot, the bend or the crossing",
                                 "Add to animation, then Build & play"],
               key="fr_how_cable_run", used=R.there(scene))
         gap(layout)
@@ -102,7 +103,7 @@ class FRESING_PT_cable_run(_Panel, bpy.types.Panel):
             row.label(text="Not checked yet: see below", icon="QUESTION")
         elif found:
             q = f or found[0]
-            row.label(text=f"At {ut.about(q.s)}: " + (f"bend {ut.about(q.radius)}, needs {ut.about(q.needs)}" if q.tight and q.needs < 1e5 else "does not fit")
+            row.label(text=f"At {ut.about(q.s)}: " + (f"bend {ut.about(q.radius)}, needs {ut.about(q.needs)}" if q.tight and q.needs < 1e5 else q.summary)
                       + (f" · {len(found) - 1} more" if len(found) > 1 else ""), icon="ERROR")
         else:
             row.label(text="Everything goes through", icon="CHECKMARK")
@@ -111,8 +112,10 @@ class FRESING_PT_cable_run(_Panel, bpy.types.Panel):
         row.operator("fresing.run_mend", text="Round it", icon="SPHERECURVE").how = "round"
         row.operator("fresing.run_mend", text="Lift, turn, lower", icon="FILE_REFRESH").how = "lift"
         row = box.row(align=True)
-        row.enabled = len([q for q in found if q.tight]) > 1
-        op = row.operator("fresing.run_mend", text="Round every place")
+        row.operator("fresing.run_check", icon="VIEWZOOM")
+        sub = row.row(align=True)
+        sub.enabled = len([q for q in found if q.tight]) > 1
+        op = sub.operator("fresing.run_mend", text="Round every place")
         op.how, op.every = "round", True
 
     def _sections(self, layout, context, scene, s, w) -> None:
@@ -178,7 +181,7 @@ class FRESING_PT_cable_run(_Panel, bpy.types.Panel):
         elif w.run is None:
             wrap(layout, context, w.why, icon="ERROR", alert=True)
         else:
-            for f in w.run.findings[:4]:
+            for f in sorted(w.run.findings, key=lambda x: not x.fault)[:4]:
                 wrap(layout, context, f.words, icon="ERROR" if f.tight or f.fault else "INFO", alert=bool(f.tight or f.fault))
             for q in w.run.gaps[:3]:
                 wrap(layout, context, q.words, icon="INFO")

@@ -174,6 +174,21 @@ class FRESING_OT_run_digs(_Do, bpy.types.Operator):
         return f"{soil.shown_name(obs[0])} digs the slot"
 
 
+class FRESING_OT_run_check(_Do, bpy.types.Operator):
+    """Checks bends, slot width, crossings and uncut stretches on the line without building the film or moving soil"""
+    bl_idname = "fresing.run_check"
+    bl_label = "Check bends"
+    bl_options = {"INTERNAL"}
+
+    def do(self, context, scene):
+        w = R.worked(scene)
+        if w.run is None:
+            raise ValueError(w.why)
+        if w.run.faults:
+            raise ValueError(w.run.faults[0].words)
+        return w.run.gaps[0].words if w.run.gaps else "Everything goes through"
+
+
 class FRESING_OT_run_sections(_Do, bpy.types.Operator):
     """Reads the sections from the ground under the line again: your own starts and kinds go, depths and speeds stay with their kind of
     ground"""
@@ -367,5 +382,5 @@ def tight(scene):
     return min(bad, key=lambda f: (f.kind != "tool", f.s0), default=None)
 
 
-CLASSES = (FRESING_OT_run_draw, FRESING_OT_run_machine, FRESING_OT_run_digs, FRESING_OT_run_sections, FRESING_OT_run_mend,
+CLASSES = (FRESING_OT_run_draw, FRESING_OT_run_machine, FRESING_OT_run_digs, FRESING_OT_run_check, FRESING_OT_run_sections, FRESING_OT_run_mend,
            FRESING_OT_run_here, FRESING_OT_run_piece, FRESING_OT_run_film, FRESING_OT_run_queue, FRESING_OT_run_remove)

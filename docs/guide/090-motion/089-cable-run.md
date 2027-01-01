@@ -15,7 +15,11 @@ You need three things first:
    Backspace takes the last point back, Enter ends the line, Esc draws nothing.
 2. Click the part that digs and press **This part digs**. For a chain pick the arm that carries the wheels.
    If you pick a wheel the app tells you which one it is and keeps the previous choice.
-3. Look at the line: **Everything goes through** with a tick, or a red place ([too tight](#cable-run-tight)).
+3. Press **Check bends** before building. It checks the line without making the film or moving soil.
+   Red shows where the slot is too narrow even on a straight, a bend is too tight, the tool comes down on earlier cables,
+   or a stretch stays uncut. Point at the line for the metres. Widen a narrow slot in Live ground or move the return line
+   away from earlier cables. For a tight bend use the buttons below.
+   Look at the line: **Everything goes through** with a tick, or a red place ([too tight](#cable-run-tight)).
 4. Press **Add to animation**, then **Build & play**. A long line takes a few minutes.
 
 <img class="panel" src="img/panel_cable_run.png" alt="Cable run: the machine and what digs, whether everything goes through, the sections, the open pit, the film">
