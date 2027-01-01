@@ -101,7 +101,7 @@ when you press **Make this place** or **Make it again**.
   Never use the heights, slopes or clearances to plan a lift or drive.
 - **Footpaths and cycleways** and **Drives and front paths** add surfaces between
   the road and the buildings. **Wear and wet ground** shows traffic and wet patches.
-- **Mapped building parts** uses separate outlines such as the nave and tower.
+- **Mapped building parts** adds doors and windows to small homes and uses separate outlines such as the nave and tower.
   **Places of worship** adds details to the walls. The app estimates missing shapes,
   styles and doors. Check against a photograph if you need to recognise a particular building.
 - **Trees and undergrowth** fills suitable plots and banks. **Month** runs from 1

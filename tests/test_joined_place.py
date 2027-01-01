@@ -192,3 +192,17 @@ def test_narrower_bore_does_not_paint_a_second_pair_on_the_wide_road():
     assert not plan.reason
     white, = [p for p in plan.parts if p.material == "white"]
     assert np.min(white.co[:, 0]) >= 0
+
+
+def test_canal_houses_have_openings_and_only_one_shell():
+    from fresing_render.core import building_draw
+    rd = place_fit.work_out(lambda: views.square("canal", 240), details=D.Options())
+    d = rd.details
+    houses = rd.place.raw.houses
+    assert len(houses) >= 8
+    for h in houses:
+        pack, z, _ = d.houses[h.thing.id]
+        assert z == h.level and h.id in d.hidden_parts()
+        faces = {building_draw.WHATS[t % building_draw.STEP] for t in pack.tag}
+        assert "glass" in faces and h.thing.id in d.doors
+        assert d.doors[h.thing.id][0] < h.ring.mean(0)[0]

@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+23:12 UTC · All nine homes on the canal have windows and doors facing the road. They use the existing light building model. Next I’ll check a saved place.
+![The original canal camera](canal.jpg)
+
 23:11 UTC · The road edges now stay visible up to the tunnel. All 30 tunnel checks passed. Next are the houses.
 ![The original tunnel camera](bore.jpg)
 

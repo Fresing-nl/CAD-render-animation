@@ -16,6 +16,7 @@ PARTS = dict(wear="Wear and wet ground", far="Distant buildings and woods", seam
              drives="Drives and front paths", outlines="Mapped building parts", worship="Places of worship")
 DEFAULTS = frozenset(PARTS) - {"rivers", "ways", "moor"}
 WORSHIP = {"church", "cathedral", "chapel", "mosque", "temple", "synagogue", "shrine", "monastery"}
+HOMES = {"house", "detached", "semidetached_house", "terrace", "residential", "yes"}
 PATHS = {"steps", "footway", "cycleway", "path", "pedestrian", "bridleway"}
 
 
@@ -54,6 +55,8 @@ def available(kept):
             if sacred(tags):
                 keys.add("worship")
             keys.add("drives")
+            if tags.get("building") in HOMES:
+                keys.add("outlines")
         if th.kind == "building_part":
             keys.add("outlines")
         if th.kind in ("water", "sea", "coast", "river"):
@@ -560,18 +563,33 @@ class Drawing:
             if h.fits or h.how == "box":
                 continue
             dress = "worship" in self.on and sacred(source.tags)
-            if not bins and not dress:
+            home = ("outlines" in self.on and source.tags.get("building") in HOMES and not sacred(source.tags)
+                    and h.yard is None and 25 <= h.area <= 350 and h.height <= 15)
+            if not bins and not dress and not home:
                 continue
             low, high = h.ring.min(0), h.ring.max(0)
             a,b = np.floor(low/50).astype(int)
             c,d = np.floor(high/50).astype(int)
             near = [p for i in range(a,c+1) for j in range(b,d+1)
                     for xy,p in bins.get((i,j), ()) if np.all(low <= xy) and np.all(xy <= high)]
-            if not near and not dress:
-                continue
             try:
-                building = real_parts.from_map(source, near, self.local, relation=relations.get(source.id),
-                                               country=self.rd.country, edits=self.edits) if near else None
+                if near:
+                    building = real_parts.from_map(source, near, self.local, relation=relations.get(source.id),
+                                                   country=self.rd.country, edits=self.edits)
+                elif home:
+                    # Keep the fitted footprint, roof and height from the survey.
+                    # Use the same light walls, windows and doors as mapped parts.
+                    tags = dict(source.tags)
+                    tags.setdefault("height", h.height)
+                    tags.setdefault("building:levels", max(1, min(round(h.eaves / 3), int(h.eaves / 2.5))))
+                    tags.setdefault("roof:shape", "gabled" if h.roof == "pitched" else h.roof)
+                    tags.setdefault("roof:height", h.height - h.eaves)
+                    outline = dict(id=source.id, rings=[h.ring.tolist()], tags=tags)
+                    building = real_parts.make(outline, [], country=self.rd.country, edits=self.edits)
+                elif dress:
+                    building = None
+                else:
+                    continue
                 if building and building.parts:
                     self.entrance(h, building)
                 if dress:
