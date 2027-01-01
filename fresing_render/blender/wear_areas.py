@@ -168,7 +168,8 @@ def _features(layout):
     """Only these features change the surrounding material, independent of order and shape."""
     return (any("0" in s.split("_")[2] for s in layout),
             any("1" in s.split("_")[2] for s in layout),
-            any(s.split("_")[1][1] == "U" for s in layout))
+            any(s.split("_")[1][1] == "U" for s in layout),
+            any(s.endswith("_F") for s in layout))
 
 
 def sync_nodes():
@@ -239,8 +240,10 @@ def shade(b, layout, values, shown):
         first = b.node("ShaderNodeAttribute")
         first.attribute_type, first.attribute_name = "INSTANCER", prefix + "0"
         mask = first.outputs["Alpha"]
+        salt = mask
         if shape != "P":
             d, inverse, rough = _distance(b, vector, shape, int(count))
+            plane = d
             if ragged == "1":
                 if noise is None:
                     seed = b.node("ShaderNodeObjectInfo").outputs["Random"]
@@ -253,8 +256,12 @@ def shade(b, layout, values, shown):
                 if noise is not None and ragged == "1":
                     d = m("ADD", d, m("MULTIPLY", rough, noise))
             mask = m("MULTIPLY", mask, m("ADD", .5, m("MULTIPLY", d, inverse), clamp=True))
+            if sig.endswith("_F"):
+                # The crust sits at the high water mark even on one large, flat CAD face.
+                line = b.map(m("ABSOLUTE", plane), .003, .026, 1., 0.)
+                salt = m("MULTIPLY", mask, line)
         for i, keys in enumerate(WA.groups(sig)):
             v = first.outputs["Vector"] if i == 0 else vector(str(i))
             for key, target in zip(keys, _split(b, v)):
-                values[key] = b.mix("FLOAT", mask, values.get(key, 0.), target)
+                values[key] = b.mix("FLOAT", salt if key == "saltline" else mask, values.get(key, 0.), target)
     return {k: m("MULTIPLY", v, shown) for k, v in values.items()}

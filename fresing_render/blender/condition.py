@@ -38,7 +38,7 @@ from ..core import wear_areas as WA
 GROUP = "FR condition"
 NUMBERS = "FR wear numbers"
 NODE = "FR condition"
-VERSION = 3                                    # raise when the nodes change: the group is made again
+VERSION = 4                                    # raise when the nodes change: the group is made again
 WIRED = "fr_condition_on"                      # on a material: it has the node (build_nodes puts it back)
 
 MUD = (0.47, 0.40, 0.32)                       # sRGB
@@ -92,7 +92,7 @@ def _build_numbers(ng) -> None:
     if not ng.interface.items_tree:
         for k in (*CO.KEYS, "shown"):
             ng.interface.new_socket(k, in_out="OUTPUT", socket_type="NodeSocketFloat")
-    for name in ("growth", "salt", "base rust"):
+    for name in ("growth", "salt", "base rust", *WA.FINISHES):
         needed = any(("salt" if name == "base rust" else name) in keys for sig in layout for keys in WA.groups(sig))
         socket = ng.interface.items_tree.get(name)
         if needed and not socket:

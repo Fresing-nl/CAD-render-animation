@@ -34,7 +34,47 @@ PRESETS = {
 }
 
 
+# Label, onset and full strength on the age scale. Amounts are independent of
+# the six signed changes kept for existing projects and the four quick settings.
+FINISHES = {
+    "chips": ("Chipped edges", .04, .86),
+    "scores": ("Scratches along travel", .08, .90),
+    "rub": ("Rubbed bright", .03, .69),
+    "oxide": ("Thin rust film", .23, .95),
+    "blisters": ("Blistered paint", .42, .94),
+    "pits": ("Flakes and pits", .61, 1.),
+    "drips": ("Runs below fixings", .31, .95),
+    "saltline": ("Salt at the water line", .12, .66),
+    "slime": ("Growth and slime", .35, 1.),
+    "earth": ("Dry and wet mud", .14, .92),
+    "oil": ("Oil and grease", .09, .81),
+    "sun": ("Sun-bleached paint", .10, 1.),
+}
+
+
+def finish_values(a):
+    age = a.get("age", 0.)
+    values = {}
+    for key, (_, start, full) in FINISHES.items():
+        v = min(1., max(0., (age - start) / (full - start)))
+        if key in ("saltline", "slime") and a["kind"] != "SEA":
+            v = 0.
+        values[key] = a.get("finish", {}).get(key, v)
+    return values
+
+
+def set_age(a, age):
+    a.update(age=age, profile="", delta=[0.] * 6)
+    a.pop("finish", None)
+
+
+def set_finish(a, key, amount):
+    a.update(profile="", delta=[0.] * 6)
+    a.setdefault("finish", {})[key] = amount
+
+
 def preset(a, key):
+    set_age(a, 0.)
     _, changes, soft, ragged, _ = PRESETS[key]
     a.update(profile=key, delta=list(changes), soft=soft, ragged=ragged)
 
@@ -65,11 +105,12 @@ def axes(y_up):
 def signature(index, a):
     """Identical slots on different machines use the same nodes. An absent attribute switches a slot off."""
     channels = ''.join(str(i) for i, d in enumerate(a["delta"]) if d)
-    if not channels:
+    detail = any(finish_values(a).values())
+    if not channels and not detail:
         return ""
     shape = {"LEVEL": "L", "SEA": "L", "BOX": "X", "BALL": "B", "PARTS": "P"}[a["kind"]]
     style = "S" if a["profile"] == "SPLASH" else "U" if a["profile"] == "UNDER" else "N"
-    return f"{index}_{shape}{style}{int(bool(a['ragged']))}{a.get('planes', 1)}_{channels}"
+    return f"{index}_{shape}{style}{int(bool(a['ragged']))}{a.get('planes', 1)}_{channels}" + ("_F" if detail else "")
 
 
 def groups(sig):
@@ -80,6 +121,8 @@ def groups(sig):
         keys.append("salt")
     if sig.split('_')[1][1] == "U":
         keys.append("growth")
+    if sig.endswith("_F"):
+        keys.extend(FINISHES)
     return [keys[i:i+3] for i in range(0, len(keys), 3)]
 
 
@@ -89,6 +132,8 @@ def vectors(sig, a, place, mark, role, choice, off):
     if kind in ("SEA", "PARTS") and mark is None:
         return {}
     values = CO.amounts(role, adjust(choice, a), off)
+    if sig.endswith("_F"):
+        values.update(finish_values(a))
     values["salt"] = max(0., a["delta"][1])
     values["growth"] = max(0., a["delta"][3])
     out = {str(i): tuple(values[k] for k in group) + (0.,) * (3 - len(group)) for i, group in enumerate(groups(sig))}

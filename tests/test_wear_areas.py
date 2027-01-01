@@ -252,3 +252,39 @@ def test_panel_and_placement_outlines(app):
             assert "fresing.wear_place" in buttons
     finally:
         ui.fold_set("fr_wear_areas", False)
+
+
+def test_age_and_individual_finishes():
+    a = WA.area("PARTS")
+    ordered = []
+    for percent in range(101):
+        WA.set_age(a, percent / 100)
+        row = WA.finish_values(a)
+        assert len(row) == 12 and all(0 <= v <= 1 for v in row.values())
+        if not percent:
+            assert not WA.signature(0, a)
+        ordered.append(row)
+    starts = [next(i for i, row in enumerate(ordered) if row[k]) for k in ("chips", "oxide", "blisters", "pits")]
+    assert starts == sorted(set(starts))
+    assert not ordered[-1]["saltline"] and not ordered[-1]["slime"]
+    sea = WA.area("SEA")
+    WA.set_age(sea, 1.)
+    assert WA.finish_values(sea)["slime"] > 0
+    WA.set_age(a, 0)
+    WA.set_finish(a, "pits", .75)
+    assert sum(WA.finish_values(a).values()) == .75
+    WA.preset(a, "WALK")
+    assert not any(WA.finish_values(a).values())
+
+
+def test_age_vectors_and_water_channels():
+    a = WA.area("SEA")
+    WA.set_age(a, .85)
+    sig = WA.signature(0, a)
+    mark = [(0., 0., 1., .42)]
+    assert WA.vectors(sig, a, np.eye(4), None, "STEEL", CO.NEW, 0.) == {}
+    vectors = WA.vectors(sig, a, np.eye(4), mark, "STEEL", CO.NEW, 0.)
+    assert vectors[WA.PREFIX + sig + "rim"][0] == .42
+    channels = {k: v for j, keys in enumerate(WA.groups(sig))
+                for k, v in zip(keys, vectors[WA.PREFIX + sig + str(j)])}
+    assert channels == WA.finish_values(a)
