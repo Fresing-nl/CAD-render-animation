@@ -1,5 +1,8 @@
 # 1042e · Building site
 
+**01 Jan 23:53 UTC** · Both machines are [ready to compare](../../1042_page/e/README.md). The checker found no contact in 450 sampled poses. Next comes the local precheck.
+![Bulldozer with service panels open](../../1042_page/e/d_open.jpg)
+
 **01 Jan 23:50 UTC** · All 29 site and 45 dumper checks pass in smaller groups. The final loader sweep covered the arm, bucket, steering, covers, fan, cab door and seat.
 
 **01 Jan 23:49 UTC** · Checked the shared tracks against the drilling rig and kept the extra roller detail on the dozer. Updated the quality hint for both machines.
