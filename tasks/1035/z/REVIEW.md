@@ -37,3 +37,9 @@ I did not build the scenes. I opened the twenty photographs below and compared t
 18. [Blick vom Hohfelsen](https://commons.wikimedia.org/wiki/File:Blick_vom_Hohfelsen.jpg)
 19. [LightningVolt Barn](https://commons.wikimedia.org/wiki/File:LightningVolt_Barn.jpg)
 20. [MountainBikeTrail](https://commons.wikimedia.org/wiki/File:MountainBikeTrail.jpg)
+
+## What changed after the first comparison
+
+The independent reviewer checked the second pictures and then the last two joins again. In the revised views the tunnel opens onto daylight, both white lines on the pass stay clear and the canal towpaths meet the bank. The church now has a street-facing door and a link to the pavement. The cycleway runs through the park crossing without the gravel wedge or the extra guessed loop. The bridge has closed sides under the walks and a continuous railing across the end joint.
+
+Items 7–10 remain for the named parts or for a richer map. The church has its detailed trim now. Neighbouring ordinary houses still show simple shells.

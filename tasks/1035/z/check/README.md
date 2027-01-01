@@ -11,7 +11,7 @@ does not intersect every rendered triangle or test a moving vehicle.
 | --- | ---: | --- | --- |
 | Bridge | 4,254 | square | 1035z sample, all houses follow the river crossing road |
 | Church | 7,192 | square, edge, empty | 1035z sample, houses follow Tower Lane. 1031b street items off |
-| Park | 14,969 | edge, empty | 1031b street items off |
+| Park | 16,547 | edge, empty | 1031b street items off |
 | Canal | 2,326 | edge, empty | 1031b street items off |
 | Mountain pass | 2,006 | none | |
 | Tunnel | 8,629 | none | |

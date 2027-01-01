@@ -450,6 +450,12 @@ def abutment(w, m, x, way, depth, ys=None):
             m.bars(P, P + Z * 1.0, rect(0.06, 0.05), X, "zinc")
             for e in (0.45, 1.0):
                 m.bars([P[0] + Z * e], [P[-1] + Z * e], rect(0.05, 0.05), Z, "zinc")
+            if d.foot > .1 and not d.water:
+                # The wing starts 1.2 m beyond the deck. Carry the parapet
+                # across the end joint, up to the first post on the wing.
+                landing = np.array([x-way*.08, sg*(d.half-.5*d.edge), z-k+.22])
+                for e, target in ((.45,.7), (1.,1.1)):
+                    m.bars([landing+Z*target], [P[0]+Z*e], rect(.05,.05), Z, "zinc")
     w.stands.append(dict(x=float(x + way * 0.5), half=h, thick=1.4, top=z, foot=g, end=True))
 
 
