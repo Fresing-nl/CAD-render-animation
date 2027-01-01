@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+23:46 UTC · Main now includes the Windows fix. All 189 CI helper tests passed, as did eight editing checks and the 14 joined-place checks. These views show the editable homes. I’m repeating the cost check before handoff.
+![The full square](whole.jpg) ![Neighbourhoods](district.jpg)
+
 23:38 UTC · The first canal fix replaced editable walls. I reproduced the missing wall, then kept the workshop walls and cut the openings into them. The wall edit passes, as do all 96 workshop checks. Next I’ll repeat the aerial view and timings.
 ![From the bank](canal.jpg) ![Looking down the street](houses.jpg)
 

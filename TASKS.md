@@ -955,7 +955,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1040b | **The change list** (0749 RV7): what he, the app or an AI changed, and taking one of them back (owner 16 Dec, 1 Jan) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
 | 1040c | **Build and pictures quicker: 1006g and 1006h onto `main`**, measured again (owner 1 Jan) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
 | 1040d | **The app's own remarks on a film** (0749 RV6) | second AI | GPT-6.3 Astra · High | running (second AI) – from `origin/task/1040a-film-notes` | tasks/1040-his-priorities-of-1-january.md |
-| 1040e | **Test pieces that run into their time limit**: Windows install i | second AI | GPT-6.3 Astra · Medium | built and read: good (1 Jan); its run is going, then the lead queues it – `task/1040e-long-pieces` | tasks/1040-his-priorities-of-1-january.md |
 | 1044a | **A changed model keeps its joints, axes, chains and routes, or says what it lost** (dry run of his January job; first of all) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1044-what-a-dry-run-found.md |
 | 1044b | **Find joints one can trust, a crane inside a model, fewer clicks** (dry run) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1044-what-a-dry-run-found.md |
 | 1044c | **The cable run and the cut: picks, warnings and depths that are right** (dry run) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1044-what-a-dry-run-found.md |
@@ -1083,6 +1082,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1017m | **Placement and rules for personal things and name plates in the windscreen** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017s | **Personal things and letters on the name plates** – further work on the shapes in 1034 · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017t | **Nineteen of the 44 cab finishes made fine: woods, pile, felt, grip** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
+| 1040e | **Long test pieces** – Windows install and repair separate from the installed app. See tasks/1040-his-priorities-of-1-january.md | no version |
 | 1038a | **What turns good work red** – test planning, cab prints, visible vehicles, crash logs, lifting checks, Test reach, railway tracks and interrupted films. See tasks/1038-the-red-runs-of-new-year.md | 0.2.754 |
 | 1038b | **Five in one** – 1031a, 1031c, 1020l, 1026d and 0863h. tasks/1038-the-red-runs-of-new-year.md | 0.2.756 |
 | 0863h | **Weather of that day** – type a report or check a MET Norway forecast and optional waves, then use the values and change them, also offline · tasks/0863-a-real-place.md | 0.2.756 |
