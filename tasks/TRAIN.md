@@ -10,14 +10,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.754 · train/0.2.754 · cdb090b7beb4bd837a36e1a68ca68784cc0155a1 · tasks 1038a · started 1 Jan 14:02
-task 1038a · task/1038a-causes-on-main · dcf055298f72a1a108b0c939e5eacffc00987fd1 · run 53137978952 · queued 1 Jan 14:00
-
 ## Left the train
 
-- 31 Dec 04:50 task 1017a sent back: a conflict with main in fresing_render/blender/tour_sets/road_vehicles.py, fresing_render/core/vehicles/own.py, fresing_render/pccheck/lines/scene.py – merge main into your branch, push, queue again
 - 31 Dec 04:50 task 1018c waits for the next train: a conflict with task(s) 1018b in tests/data/compat/fields.json, which are not on main yet
 - 31 Dec 05:09 train 0.2.743 landed on main: tasks 1018b, 0781, 1023d, 1023e (19e4ea2)
 - 31 Dec 05:11 task 1018c sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
@@ -47,3 +41,4 @@ task 1038a · task/1038a-causes-on-main · dcf055298f72a1a108b0c939e5eacffc00987
 - 31 Dec 18:20 train 0.2.752 landed on main: tasks 1019c (f318903)
 - 1 Jan 04:15 train 0.2.753 landed on main: tasks 1020k, 1036c (7a114ee)
 - 1 Jan 04:48 train no version landed on main: tasks 1032 (83ac0ca)
+- 1 Jan 14:16 train 0.2.754 landed on main: tasks 1038a (0dfac94)
