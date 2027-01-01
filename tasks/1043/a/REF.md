@@ -108,3 +108,29 @@ Depth | Old | New
 1 m | 140 107 49 | 49 43 49
 
 The darkest pool still depends on what is reflected. The new shallow colour is darker than the lit stones in 30. The peat absorption at 440 nm (40 per metre) and screen limit (green loss up to 2.23 times red) are fits for the drawing. The 1 m bed now returns under 2% in every channel. The other eighteen kinds use the same path through water to the bed and back, with their own mixtures.
+
+## The same depth check for every pick
+
+Same sand, sky and units. These are colour calculations. They exclude surface cover, breaking waves and film exposure. The single-water calculation and map field agree to within 0.006 linear bed return per channel at these depths.
+
+Water | 20 cm | 1 m
+---|---|---
+Mountain spring | 202 193 159 | 158 185 156
+Glacier milk | 182 183 155 | 113 159 147
+Alpine lake | 201 192 156 | 156 179 144
+Peat water | 152 94 49 | 49 43 49
+Lowland river | 186 171 124 | 114 114 71
+River in flood | 128 113 88 | 128 113 88
+Dutch canal | 188 173 117 | 116 112 59
+Ditch with duckweed | 188 162 86 | 116 85 51
+Algae pond | 141 143 82 | 82 96 63
+Harbour | 193 180 135 | 129 133 81
+Estuary | 150 134 91 | 111 104 78
+North Sea | 192 180 140 | 126 136 92
+Norwegian fjord | 202 192 156 | 157 180 141
+Mediterranean | 202 193 159 | 159 185 155
+Coral lagoon | 202 193 158 | 157 183 153
+Open ocean | 202 193 159 | 159 186 157
+Salt lake | 195 189 155 | 135 166 138
+Pink salt lake | 189 129 122 | 158 100 108
+Swimming pool | 202 193 159 | 159 185 157

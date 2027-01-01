@@ -55,6 +55,18 @@ def walls(r, d, fwd, normal, wind, seed, edits, reserved, dry):
     size = min(width*.31, max(.3, height*.2), 4.)
     rng = np.random.default_rng(seed)
     theta = np.arctan2(fwd[i, 1], fwd[i, 0])
+    if d.style == "fork":
+        key = d.id + "/divider"
+        edit = edits.get(key, {})
+        scale = edit.get("scale", 1.)
+        radius = min(width*.195, height*.35)*scale
+        foot = r.xy[i]+fwd[i]*min(.56*radius, (d.toe-d.along)*.41)
+        at = np.r_[foot, r.levels[j]-.25] + edit.get("offset", (0, 0, 0))
+        if (not edit.get("deleted") and np.isfinite([*at, radius]).all()
+                and radius > 0 and not (reserved and reserved(*at[:2], radius))):
+            r.pieces.append(dict(id=key, kind="strata", at=tuple(at), radius=radius,
+                                 height=(height+.25)*scale+.44*radius, angle=theta, variant=52,
+                                 wet=0. if dry else .86, source="user" if edit else "guess"))
     for side in (-1, 1):
         blown = np.clip(side*(wind @ normal[i])/5., -1, 1)
         for k in range(6+3*int(min(5., height/(size*4)))):

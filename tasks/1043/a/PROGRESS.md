@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**23:22 UTC** · The fork now has a central outcrop. The slide and strands are on the page, with the [nineteen colour comparisons](REF.md).
+![Slide](../../1043_page/a/slide.jpg) ![Strands](../../1043_page/a/strands.jpg)
+
 **23:21 UTC** · The [comparison page](../../1043_page/a/) starts with three views from the bank. More falls and the view from above follow.
 ![Overcast steps](../../1043_page/a/steps-grey.jpg)
 

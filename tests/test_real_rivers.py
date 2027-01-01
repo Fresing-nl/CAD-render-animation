@@ -313,3 +313,12 @@ def test_edit_of_one_wall_keeps_every_other_wall_in_place():
     assert [p for p in again.pieces if p["kind"] == "strata"] == walls[1:]
     lip = np.searchsorted(r.s, r.drops[0].along)
     assert np.ptp(grid(r, "water")[lip, :, 0]) > .1
+
+
+def test_fork_has_a_rock_between_the_two_jets():
+    r = cascade("fork")
+    rock, = [p for p in r.pieces if p["id"] == "lip/divider"]
+    assert rock["kind"] == "strata"
+    assert rock["at"][2] < r.levels[-1]
+    assert rock["at"][2]+rock["height"] > r.levels[np.searchsorted(r.s, 40)]
+    assert not any(p["id"] == rock["id"] for p in cascade("fork", edits={rock["id"]: {"deleted": True}}).pieces)

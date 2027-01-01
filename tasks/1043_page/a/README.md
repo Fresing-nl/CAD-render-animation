@@ -33,3 +33,9 @@ The foot of the fall throws water back up. The smaller drops travel furthest and
 ![Three drops over broken shelves](steps-grey.jpg)
 
 [Photographs, the independent comparison and the colours at 20 cm and 1 m](../../1043/a/REF.md)
+
+## Different rock, different water
+
+| Slide along the rock | Separate strands |
+|---|---|
+| ![Slide](slide.jpg) | ![Strands](strands.jpg) |
