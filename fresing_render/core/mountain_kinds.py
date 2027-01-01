@@ -8,7 +8,7 @@ Units: metres, degrees, shares 0 … 1. Colours are linear RGB, as ``core/ground
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -79,9 +79,9 @@ KINDS: dict[str, Kind] = {k.id: k for k in (
          "Sharp horns and saw-tooth ridges, snow and ice above 2,800 m, a green trough valley below.",
          "Ribs and gullies that all run down to grey scree fans; snow left in the gullies.",
          "Split grey gneiss and slate, cracks a hand wide, orange and grey-green lichen.",
-         gully=(120.0, 52.0, 24.0), cut=(0.13, 0.12, 0.09), crest=1.0, vee=0.85, soil=(33.0, 43.0), wall=49.0,
+         gully=(120.0, 52.0, 24.0), cut=(0.13, 0.12, 0.09), crest=1.0, vee=0.72, soil=(28.0, 39.0), wall=49.0,
          beds=((9.0, 0.7), (5.0, 0.35), (12.0, 0.9), (4.0, 0.3)), stairs=((30.0, 0.8), (18.0, 0.4)), bed_share=0.25, dip=(38.0, 160.0), fold=30.0,
-         joint=(11.0, 3.6, 1.2), tilt=0.35, plates=0.0, stick=3.6, upright=1.5, scree=0.9, stone=(0.10, 1.0), field=0.05, blocks=7.0, ledge=0.45, ice=True,
+         joint=(11.0, 3.6, 1.2), tilt=0.35, plates=0.0, stick=3.6, upright=1.5, scree=0.9, stone=(0.10, 1.0), field=0.05, blocks=7.0, ledge=0.18, ice=True,
          wood=(("spruce", 0.55), ("larch", 0.45)), woods=0.7, dwarf=(("dwarf_pine", 0.7), ("juniper", 0.3)),
          rock=((0.142, 0.130, 0.115), (0.235, 0.217, 0.192), (0.055, 0.052, 0.050)), stain=((0.165, 0.112, 0.070), 0.05), lichen=((0.150, 0.130, 0.060), 0.22),
          scree_col=(0.205, 0.188, 0.165)),
@@ -133,7 +133,7 @@ KINDS: dict[str, Kind] = {k.id: k for k in (
          "One cone that steepens to the top, crater in it, grooves that spread out from it like a fan.",
          "Dark ash slopes at one angle, lava ribs between the grooves, small side cones.",
          "Black and rust-red cinders, blistered lava with sharp edges.",
-         gully=(130.0, 50.0, 20.0), cut=(0.17, 0.13, 0.07), crest=0.3, vee=1.0, soil=(42.0, 54.0), wall=44.0,
+         gully=(130.0, 50.0, 20.0), cut=(0.21, 0.15, 0.09), crest=0.85, vee=1.0, soil=(42.0, 54.0), wall=44.0,
          beds=((5.0, 0.9), (4.0, 0.15), (9.0, 0.9), (7.0, 0.2)), dip=(0.0, 0.0), fold=14.0,
          joint=(5.0, 1.9, 0.7), tilt=0.6, plates=0.0, stick=2.8, upright=1.1, scree=1.6, scree_deg=(20.0, 40.0), stone=(0.04, 0.5), blocks=3.0, ledge=0.0,
          snow_shift=700.0, tree_shift=-1750.0, tree_width=350.0, wood=(("forest_pine", 1.0),), woods=0.35, dwarf=(("thorn_bush", 0.6), ("gorse", 0.4)), stream=0.0,
@@ -161,6 +161,83 @@ KINDS: dict[str, Kind] = {k.id: k for k in (
          rock=((0.175, 0.160, 0.142), (0.265, 0.245, 0.215), (0.070, 0.066, 0.060)), lichen=((0.075, 0.095, 0.028), 0.6), streak=0.4,
          scree_col=(0.200, 0.188, 0.168), turf=((0.050, 0.070, 0.020), (0.110, 0.100, 0.040))),
 )}
+
+
+# Regional examples, not a geological survey. Reuse the parent material and
+# weathering model, changing the strata, joint scales and exposure of each rock.
+REGIONS = dict(high_alps="Western Alps", fjord_wall="Western Norway", british_hills="Scottish Highlands",
+               south_limestone="Verdon, France", desert_table="Colorado Plateau, USA", volcano="Fuji, Japan",
+               tropical="Kauai, USA", wooded_range="Black Forest, Germany")
+
+
+def _variant(key, parent, region, title, far, near, close, **changes):
+    REGIONS[key] = region
+    KINDS[key] = replace(KINDS[parent], id=key, name=title, far=far, near=near, close=close, **changes)
+
+
+_variant("dolomite", "south_limestone", "Dolomites, Italy", "Dolomite towers",
+         "Isolated teeth above the tree line.", "Pale upright ribs with a skirt of rubble.", "Cream blocks and deep joints.",
+         crest=1., upright=3.8, joint=(21., 6., 1.6), wall=42., dip=(12., 50.), bed_share=.23,
+         soil=(26., 38.), scree=1., ledge=.1, snow_shift=-120., holes=.25, stick=4.)
+_variant("granite_dome", "wooded_range", "Sierra Nevada, USA", "Granite dome",
+         "A high round back cut off on one side.", "Large bare slabs.", "Peeling plates and sandy cracks.",
+         joint=(29., 11., 2.8), smooth=.85, plates=.7, soil=(23., 34.), wall=40., field=.02,
+         cut=(.04, .025, .02), stick=1.2, tilt=.12, ledge=.08, streak=.8)
+_variant("slate", "british_hills", "North Wales", "Slate ridge",
+         "A narrow dark crest.", "Tilted beds above slate fans.", "Thin overlapping blue-grey plates.",
+         beds=((.55, .9), (.22, .25)), dip=(54., 136.), joint=(4., 1.2, .38), upright=.36, plates=1.,
+         soil=(27., 36.), crest=.85, stone=(.04, .38), scree=1.1, scree_col=(.12,.13,.15))
+_variant("badlands", "desert_table", "Utah and South Dakota, USA", "Badlands",
+         "Closely spaced fins.", "Branching gullies in soft bands.", "Crumbly ochre clay.",
+         gully=(54., 27., 12.), cut=(.25, .21, .14), vee=.63, crest=.98, joint=(3., .9, .32),
+         bed_share=.18, wall=61., smooth=.54, blocks=.5, stick=.65, stone=(.04, .24), soil=(15., 30.))
+_variant("karst", "tropical", "Ha Long, Vietnam", "Karst cones",
+         "Separate steep green cones.", "Bare pale flanks below wooded tops.", "Sharp solution grooves and pockets.",
+         wall=48., holes=1., joint=(14., 3., .65), upright=3., tilt=.2, soil=(41., 60.), crest=.4,
+         rock=KINDS["south_limestone"].rock, streak=1., bush=1.5)
+_variant("old_volcano", "volcano", "Canary Islands, Spain", "Eroded volcano",
+         "A breached cone with long spurs.", "Deep radial ravines.", "Oxidised lava and dark ash.",
+         gully=(185., 75., 32.), cut=(.24,.19,.15), crest=.85, soil=(29., 40.), scree=.7,
+         upright=2.1, bed_share=.45, stairs=((20.,.8),(9.,.25)), ledge=.5, turf=KINDS["british_hills"].turf)
+_variant("caldera", "volcano", "Toba, Indonesia", "Collapsed caldera",
+         "A broken rim surrounding a basin.", "Stepped inner cliffs.", "Cinders below stacked lava flows.",
+         bed_share=.85, stairs=((40., .9), (19., .18)), wall=39., dip=(7., 45.), soil=(31., 39.),
+         upright=2.8, stick=3.5, scree=.65, ledge=.45, turf=KINDS["tropical"].turf)
+_variant("fold", "wooded_range", "Appalachians, USA", "Fold ridges",
+         "Parallel wooded ridges.", "Bands of sandstone dipping together.", "Hard ledges above soft shale.",
+         dip=(34., 118.), fold=63., beds=((5.,.97),(3.,.2)), stairs=((32.,.95),(12.,.1)), bed_share=.85,
+         crest=.52, plates=.75, joint=(9., 3.2, .7), smooth=.08, cut=(.14,.11,.08))
+_variant("glacial_valley", "high_alps", "Yosemite, USA", "Glacial trough and hanging valleys",
+         "A U-shaped valley with side valleys high up.", "Rounded shoulders end at a steep lip.", "Scoured slabs and till.",
+         crest=.36, vee=1.35, smooth=.58, joint=(20., 7., 2.), stick=2., wall=45., streak=.83, cut=(.08,.06,.04))
+_variant("horn", "high_alps", "Pennine Alps, Switzerland", "Arête and horn",
+         "Several knife ridges converge on a horn.", "Exposed ribs between snow chutes.", "Sharp shattered blocks.",
+         vee=.62, cut=(.18,.15,.11), upright=2.3, joint=(14., 5., 1.5), wall=43., ledge=.05, soil=(22., 32.))
+_variant("drumlin", "british_hills", "Clew Bay, Ireland", "Drumlins",
+         "Low oval hills in ranks.", "Smooth backs with a steep nose.", "Sod over glacial gravel.",
+         crest=0., bed_share=0., cut=(.05,.03,.015), wall=65., smooth=.94, field=.01, blocks=.8,
+         stone=(.06,.36), soil=(38., 52.), treads=.15, turf=KINDS["fjord_wall"].turf)
+_variant("dunes", "desert_table", "Namib, Namibia", "Wind dunes",
+         "Pale overlapping crescents.", "Sharp crests and steep lee slopes.", "Fine sand ripples.",
+         crest=.85, bed_share=0., beds=(), tint=(), cut=(.015,.009,.005), soil=(54.,70.), wall=82.,
+         smooth=1., field=0., scree=0., blocks=0., dwarf=(), turf=((.43,.27,.11),(.56,.38,.19)),
+         soil_col=(.45,.31,.16), grain=.3, joints_far=0.)
+_variant("loess", "badlands", "Loess Plateau, China", "Loess gullies",
+         "Flat uplands cut by branching ravines.", "Yellow silt banks with a grassy cap.", "Fine dust and vertical fissures.",
+         gully=(87.,41.,17.), cut=(.21,.17,.12), soil=(31.,42.), upright=3., bed_share=0., beds=(), tint=(),
+         turf=KINDS["south_limestone"].turf, rock=((.42,.28,.13),(.55,.38,.19),(.17,.10,.04)), blocks=0.)
+_variant("chalk", "south_limestone", "Dover, England", "Chalk cliffs",
+         "Bright cliff below a green cap.", "White ribs divided by dark cuts.", "Flints in soft chalk.",
+         rock=((.67,.65,.59),(.81,.8,.76),(.34,.32,.28)), beds=((2., .82),(.16,.3)), tint=((1.,1.,1.),(.5,.52,.52)),
+         dip=(2., 90.), bed_share=.12, joint=(9., 2., .65), tilt=.1, holes=.1, woods=.05, turf=KINDS["fjord_wall"].turf)
+_variant("moor", "british_hills", "Dartmoor, England", "Moorland",
+         "Open rolling plateau.", "Short tors among heather.", "Peat, lichens and coarse tussocks.",
+         smooth=.52, joint=(5.,2.,.7), crest=.04, field=.14, bed_share=.1, cut=(.09,.06,.04),
+         treads=.2, bush=.45, woods=.015, turf=((.085,.065,.044),(.18,.12,.054)))
+_variant("rift", "old_volcano", "Great Rift Valley, Kenya", "Rift escarpment",
+         "A long broken scarp above a tilted plain.", "Triangular spurs above fans.", "Fractured volcanic steps.",
+         dip=(17., 82.), fold=4., bed_share=.7, stairs=((64.,.95),(25.,.3)), gully=(190.,84.,32.),
+         joint=(18.,6.,1.3), upright=1.3, crest=.47, ledge=.2, turf=KINDS["south_limestone"].turf)
 
 
 def kind(k) -> Kind:
@@ -212,7 +289,7 @@ def ice_line(k, lat: float) -> float:
 
 # ------------------------------------------------------------------------------------------------- which kind is it
 
-def guess(z, step: float, lat: float, country: str = "", dry: float = 0.5, volcano: bool = False) -> tuple:
+def guess(z, step: float, lat: float, country: str = "", dry: float = 0.5, volcano: bool = False, *, lon=None, clues=()) -> tuple:
     """(kind id, how sure 0 … 1, why) for heights ``z`` (m above the sea, every ``step`` m) at latitude ``lat``. ``dry`` 0
     (rain forest) … 1 (desert), ``volcano`` = the map has one here. A guess: the user's choice wins."""
     import numpy as np
@@ -223,6 +300,61 @@ def guess(z, step: float, lat: float, country: str = "", dry: float = 0.5, volca
     c = country.upper()
     if volcano:
         return "volcano", 0.9, "the map has a volcano here"
+    # Local tags beat regional examples. Only a clue in the selected square
+    # should reach us. Coordinates narrow a guess, never replace the survey.
+    clues = set(clues)
+    if "glacier" in clues:
+        return "glacial_valley", .9, "mapped glacier"
+    if "arete" in clues:
+        return "horn", .9, "mapped arête"
+    if rise < 12:
+        return "wooded_range", .2, "too little relief for a reliable guess"
+
+    def region(south, north, west, east):
+        return lon is not None and south <= lat <= north and west <= lon <= east
+
+    if "dune" in clues:
+        return "dunes", .9, "mapped sand dune"
+    if c in ("GB", "FR") and region(49., 51.6, -1.6, 2.) and ("cliff" in clues or steep > 38) and high < 300:
+        return "chalk", .7, "low Channel cliffs"
+    if region(45.8, 47.1, 11., 12.8) and steep > 26 and rise > 180:
+        return "dolomite", .7, "steep Dolomites"
+    if region(36., 39., -120.3, -118.) and steep > 23 and high > 1050:
+        return "granite_dome", .6, "steep Sierra Nevada"
+    if region(52.6, 53.4, -4.4, -3.4) and steep > 20:
+        return "slate", .6, "steep slopes in the Welsh slate belt"
+    if region(20., 26., 104., 111.) and steep > 20 and rise > 90:
+        return "karst", .65, "steep limestone country of southern China and Vietnam"
+    if region(-5., 4., 35., 37.) and rise > 220 and steep > 18:
+        return "rift", .55, "steep side of the East African rift"
+    if region(34., 41., 103., 113.) and 12 < steep < 44 and high < 2400:
+        return "loess", .55, "dissected Loess Plateau"
+    if region(34., 43., -84., -75.) and rise > 100:
+        return "fold", .6, "Appalachian ridge country"
+    if region(44.8, 47.8, 5., 15.) and high > 3100 and steep > 44:
+        return "horn", .55, "very high sharp alpine crest"
+    if region(45., 48., 5., 15.) and rise > 520 and steep > 28 and (slope < 9).mean() > .22:
+        return "glacial_valley", .55, "steep alpine walls and a broad floor"
+    if region(50., 59., -7., 0.) and c == "GB" and 260 < high < 750 and steep < 19:
+        return "moor", .5, "rolling British upland"
+    if c in ("GB", "IE", "CA", "FI") and abs(lat) > 49 and 24 < rise < 135 and high < 320 and steep < 24:
+        return "drumlin", .4, "low rolling glaciated land"
+    if region(-28., -19., 12., 16.) or region(18., 28., 44., 56.) or dry > .8:
+        if rise < 150 and steep < 34:
+            return "dunes", .5, "low sandy desert"
+    if region(36., 38., -113., -110.) and rise > 180 and steep > 30:
+        return "desert_table", .65, "high desert cliffs of the Colorado Plateau"
+    if (region(43., 45., -103., -101.) or region(37., 39., -113., -111.)) and steep > 15:
+        return "badlands", .55, "dissected sedimentary hills"
+    if (c in ("IS", "JP", "ID", "PH") or region(27., 30., -19., -13.) or region(40.6, 41., 14.2, 14.6)) and rise > 160:
+        centre = z[z.shape[0]//2, z.shape[1]//2]
+        rim = np.concatenate((z[0], z[-1], z[:, 0], z[:, -1]))
+        if np.percentile(rim, 20) > centre + .45*rise:
+            return "caldera", .5, "deep enclosed volcanic basin"
+        if centre > np.percentile(rim, 85) + .55*rise:
+            return "volcano", .55, "isolated volcanic summit"
+        if steep > 24:
+            return "old_volcano", .4, "eroded volcanic upland"
     if dry > 0.8:
         return "desert_table", 0.6, "a desert"
     if abs(lat) < 24 and dry < 0.6:

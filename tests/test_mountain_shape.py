@@ -216,7 +216,7 @@ def test_twenty_lands_by_chance():
         n = 34
         z = sum(a * np.kron(r.normal(size=(c, c)), np.ones((8, 8)))[:n, :n] for a, c in ((r.uniform(5, 160), 5),))
         z = MS._blur(z, 3) * 3 + r.uniform(0, 2500)
-        sh = MS.Shape(MS.Measured(z, -500.0, -500.0, 30.0), kinds[seed % 8], r.uniform(-65, 65), r.uniform(1, 12), seed)
+        sh = MS.Shape(MS.Measured(z, -500.0, -500.0, 30.0), kinds[seed % len(kinds)], r.uniform(-65, 65), r.uniform(1, 12), seed)
         sq = sh.square((-128, -128, 128, 128), 2.0)
         assert MS.missed(sh, sq)["over"] == 0, seed
         assert all(np.isfinite(v).all() for v in (sq.h, *sq.cover.values())), seed
@@ -328,3 +328,43 @@ def test_no_slit_where_a_wall_or_the_ice_crosses_the_edge_of_the_square():
         assert cut[:, 0].any(), kind                             # (the case is there at all)
         u = piece.under
         assert max(u[0].max(), u[-1].max(), u[:, 0].max(), u[:, -1].max()) == 0.0, kind
+
+
+def test_more_kinds_have_a_place_and_map_clues_win():
+    assert len(MK.KINDS) >= 20
+    assert MK.KINDS.keys() == MK.REGIONS.keys()
+    y, x = np.mgrid[-15:16, -15:16] * 30.
+    cone = 2800. - np.hypot(x, y)
+    assert MK.guess(cone, 30, 46.5, 'IT', lon=12.)[0] == 'dolomite'
+    assert MK.guess(cone, 30, 46.5, 'IT', lon=12., volcano=True)[0] == 'volcano'
+    assert MK.guess(cone, 30, 46.5, 'IT', lon=12., clues={'glacier'})[0] == 'glacial_valley'
+    assert MK.guess(cone, 30, 46.5, 'IT', lon=12., clues={'arete'})[0] == 'horn'
+    assert MK.guess(cone, 30, 37.7, 'US', lon=-119.5)[0] == 'granite_dome'
+    assert MK.guess(cone, 30, 35., 'JP', lon=138.7)[0] == 'volcano'
+    assert MK.guess(3000.-cone, 30, 35., 'JP', lon=138.7)[0] == 'caldera'
+    assert MK.guess(cone*.1, 30, 50.8, 'GB', lon=1.2, clues={'cliff'})[0] == 'chalk'
+    assert MK.guess(cone*.1, 30, 50.8, 'GB', lon=1.2)[0] != 'chalk'
+    assert MK.guess(np.zeros_like(x), 30, 46.5, 'IT', lon=12.)[1] < .5
+
+
+def test_mapped_ice_edge_breaks_between_the_survey_points():
+    from fresing_render.core import geo, mapdata, place_details, real_shapes
+    from types import SimpleNamespace
+    local = geo.Local(46., 10.)
+    drawing = place_details.Drawing.__new__(place_details.Drawing)
+    drawing.local = local
+    area = np.array([[-400, -400], [-15, -400], [-15, 400], [-400, 400]])
+    def glacier(shift):
+        return mapdata.Thing(str(shift), "land", "glacier", {}, rings=[np.column_stack(local.ll(*(area+shift).T))])
+    drawing.map = mapdata.MapData()
+    drawing.map.things = [glacier(2000)]
+    grid = real_shapes.Grid((-450., -450.), 30., (31, 31))
+    assert drawing._mountain_map(grid, 4) == (set(), None)
+    drawing.map.things.append(glacier(0))
+    clues, ice = drawing._mountain_map(grid, 4)
+    assert clues == {"glacier"} and ice[15, 14] and not ice[15, 15]
+    shape = MS.Shape(MS.Measured(np.zeros_like(ice, float), *grid.origin, grid.step, ice), "glacial_valley")
+    y = np.arange(-270., 270.)
+    assert np.ptp(shape._ice(np.full_like(y, -15.), y)) > .7
+    assert np.all(shape._ice(np.full_like(y, -30.), y) == 1.)
+    assert np.all(shape._ice(np.zeros_like(y), y) == 0.)

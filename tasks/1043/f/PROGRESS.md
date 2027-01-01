@@ -1,5 +1,7 @@
 # 1043f · The far land and mountains
 
+**23:16 UTC** · 24 survey examples passed the first height checks. The map test keeps the middle of each ice cell fixed. Next comes a second look at the village.
+![From the meadow](../../1043_page/f/eye.jpg) ![Looking down](../../1043_page/f/air.jpg)
 **23:10 UTC** · All four levels fit in the dense town. Twelve district checks passed. The village and mountain views are next.
 
 **23:06 UTC** · An independent reader compared ten pairs. [Photos and twenty findings](REF.md) are ready. Next come the distance bands.

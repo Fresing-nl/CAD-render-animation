@@ -32,7 +32,7 @@ _KEEP = 1.5                # … what the shape itself allows (the rest: the gri
 FLAT = (7.0, 20.0)          # deg of the measured land: up to the first nothing is added, from the second on all of it
 SCREE_CELL = 15.0           # m: the grid on which stones fall
 LAYERS = ("rock", "scree", "turf", "soil", "snow", "ice")
-_CHUNK = 160_000
+_CHUNK = 62_000
 _THREADS = 4
 
 
@@ -337,7 +337,7 @@ class Shape:
         if k.crest > 0:
             off = (gx * cx + gy * cy) / np.minimum(low, -1e-6)
             bend = np.clip(-low - 0.0035, 0.0, 0.05)
-            out = out + k.crest * bend * (0.24 * st * st) * np.clip(1.0 - np.abs(off) / (0.95 * st), 0, 1) ** 2 * smooth(3.0, 14.0, deg + 700.0 * bend)
+            out = out + k.crest * bend * ((0.31 if k.ice else 0.24) * st * st) * np.clip(1.0 - np.abs(off) / (0.95 * st), 0, 1) ** 2 * smooth(3.0, 14.0, deg + 700.0 * bend)
         off = -(gx * -cy + gy * cx) / np.maximum(high, 1e-6)      # and the valley lines, a little
         bend = np.clip(high - 0.004, 0.0, 0.05)
         out = out - 0.55 * bend * (0.24 * st * st) * np.clip(1.0 - np.abs(off) / (0.8 * st), 0, 1) ** 2 * go * (1.0 - ice)
@@ -440,7 +440,15 @@ class Shape:
     def _ice(self, x, y):
         if self.m.ice is None:
             return np.zeros(np.shape(x))
-        return smooth(0.35, 0.65, self.m.grid(self.m.ice.astype(float), x, y, "line"))
+        # Break up the margin below the survey spacing. The centres of
+        # mapped cells stay ice or land, even at the tip of a narrow tongue.
+        fraction = self.m.grid(self.m.ice, x, y, "line")
+        rim = np.flatnonzero((fraction > 0.) & (fraction < 1.))
+        if len(rim):
+            u, v = x[rim], y[rim]
+            shift = .29*noise(u, v, 26., self.seed+411, 2) + .11*noise(u, v, 7., self.seed+412)
+            fraction[rim] += shift * 4*fraction[rim]*(1-fraction[rim])
+        return smooth(.38, .62, fraction)
 
     def _scree(self, deg, fall):
         k = self.k
@@ -496,7 +504,12 @@ class Shape:
         wide = np.degrees(np.arctan(np.sqrt(mx * mx + my * my)))
         ice = self._ice(x, y)
         bare = smooth(k.soil[0], k.soil[1], deg + 5.0 * patch + 4.0 * fine)
-        high = smooth(self.tree + 250.0, self.tree + 900.0, up + 120.0 * patch) if self.lat and k.snow > 0 else 0.0   # turf ends in the cold
+        high = smooth(self.tree + 250.0, self.tree + 900.0, up + 120.0 * patch) if self.lat and k.snow > 0 else 0.0
+        if k.ice:
+            # Thin soil on convex, wind-scoured shoulders above the wood.
+            exposure = smooth(self.tree-80., self.tree+510., up + 115.*patch)
+            high = np.maximum(high, exposure)
+            bare = np.maximum(bare, exposure*smooth(9., 29., wide + 5.*fine))   # turf ends in the cold
         fall = m_line(self._fm, x, y)
         scree = self._scree(wide + 3.0 * fine, fall + 0.45 * patch + 0.04 * np.clip(bowl, -8, 8))
         scree = scree * (1.0 - smooth(k.scree_deg[1] + 3.0, k.scree_deg[1] + 9.0, deg))

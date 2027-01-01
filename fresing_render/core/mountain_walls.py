@@ -621,7 +621,7 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
     rim = np.clip(at(side), 0, 1)
     along = MS.smooth(0.95, 0.55, rim) * 0.7
     X, Y = p[:, 0] + 5 * MS.noise(p[:, 0], p[:, 1], 40.0, shape.seed + 401, 2), p[:, 1] + 5 * MS.noise(p[:, 0], p[:, 1], 40.0, shape.seed + 402, 2)
-    t = 0.6 * along                                                      # beside the walls they run up-stream at a slant
+    t = 0.6 * along + .36 * MS.noise(X, Y, 62., shape.seed+415, 2)                                                      # beside the walls they run up-stream at a slant
     sx, sy = fx * np.cos(t) - fy * np.sin(t), fx * np.sin(t) + fy * np.cos(t)
     c1, s1 = MS._stripes(X, Y, sx, sy, 27.0, shape.seed + 403)
     c2, s2 = MS._stripes(X, Y, sx, sy, 13.0, shape.seed + 404)
@@ -631,7 +631,9 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
     w1 = MS.smooth(0.90 - 0.12 * much, 0.97, c1) * much * ends
     w2 = MS.smooth(0.86 - 0.10 * much, 0.96, c2) * MS.smooth(0.5, 0.9, much) * MS.smooth(0.1, -0.2, MS.noise(p[:, 0], p[:, 1], 26.0, shape.seed + 415, 2))
     thin = MS.smooth(0.55, 0.95, c2) * MS.smooth(-0.25, 0.2, MS.noise(p[:, 0], p[:, 1], 30.0, shape.seed + 416, 2))      # hair cracks and melted furrows all over
-    deep = np.maximum(np.maximum(w1, 0.7 * w2), 0.22 * thin)
+    # Shear fractures break the toe into short, dirty blocks.
+    shear = along * MS.smooth(.42, .93, c2) * ends
+    deep = np.maximum.reduce((w1, .7*w2, .22*thin, shear))
     inside = MS.smooth(0.1, 0.8, at(ice.astype(float)))
     base = MS._parts(lambda u, v: g.grid(square.h, u, v), len(p), p[:, 0], p[:, 1])
     # the stones the walls drop on it travel with it: grey sides, and dark bands that keep their distance from the margin
@@ -647,6 +649,7 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
         ridge = np.maximum(ridge, MS.smooth(1.3 * wide, 0.0, off) * there)
     dirt = np.clip(dirt, 0, 1) * (1 - 0.8 * deep)
     lump = 1.2 * MS.noise(p[:, 0], p[:, 1], 34.0, shape.seed + 406, 3) + 0.55 * np.abs(MS.noise(p[:, 0], p[:, 1], 9.0, shape.seed + 412, 3)) * (edge < 3.0)
+    lump += 2.4 * along * MS.facets(X, Y, 9., shape.seed+428)
     v = np.column_stack([p[:, 0], p[:, 1], base + inside * (0.5 + lump + 4.5 * ridge - 5.5 * deep) - 2.0 * (1 - inside)])
     snow = np.clip(at(square.cover["snow"]) + MS.smooth(0.0, 0.5, 0.35 * MS.noise(p[:, 0], p[:, 1], 90.0, shape.seed + 408, 3)
                    + (p[:, 2] + shape.above - _ice_line(shape)) / 350.0), 0, 1)

@@ -242,13 +242,13 @@ def make(kind: str, seed: int = 1, size: float = 6600.0, up: float = 0.0) -> Pla
         cx, cy = n * 0.52, n * 0.56
         r_ = np.hypot(i - cx, j - cy) * STEP
         cone = 2400 * np.exp(-r_ / 2050)
-        rim = 2400 * math.exp(-170 / 2050)
-        cone = np.where(r_ < 170, rim - 85 * (1 - (r_ / 170) ** 2), cone) + rough * 0.5
+        rim = 2400 * math.exp(-78 / 2050)
+        cone = np.where(r_ < 78, rim - 58 * (1 - (r_ / 78) ** 2), cone) + rough * 0.5
         turn = np.arctan2(j - cy, i - cx)
         cone -= 75 * np.exp(-((turn - 0.9) / 0.30) ** 2) * np.exp(-((r_ - 190) / 130) ** 2)                      # the notch in its rim
         rr = np.random.default_rng((seed, 59))
         ring = np.interp((turn / (2 * math.pi) % 1.0) * 46 + 0.6 * _noise(n, n, 20, seed + 58, 2), np.arange(-3, 50), np.concatenate([(q := rr.uniform(0, 1, 46))[-3:], q, q[:4]]))
-        cone -= 85 * np.abs(2 * ring - 1) ** 0.7 * np.clip((r_ - 230) / 300, 0, 1) * np.exp(-r_ / 1700)           # the grooves that run out from it
+        cone -= 85 * np.abs(2 * ring - 1) ** 0.7 * np.clip((r_ - 75) / 170, 0, 1) * np.exp(-r_ / 1700)           # the grooves that run out from it
         for q in range(7):
             rr = np.random.default_rng((seed, 60 + q))
             t, dd, s = rr.uniform(0, 6.28), rr.uniform(1500, 3100), rr.uniform(110, 230)
@@ -270,6 +270,57 @@ def make(kind: str, seed: int = 1, size: float = 6600.0, up: float = 0.0) -> Pla
     elif kind == "wooded_range":
         z, _a = _wear(rough, 9 * up, 0.12, 50, low, seed, diffuse=0.16, steep=0.42)
         z, lat = _blur(z * 540 / np.percentile(z, 99.7) + 330 + 70 * along, 1), 48.4
+    elif kind in EXTRA:
+        # Distinct invented surveys. Dimensions in metres, all rotated and
+        # warped below, before the same 30 m sampling used for the other eight.
+        y, x = (np.mgrid[:n, :n] - n/2) * STEP
+        u, v = x + 1.6*rough, y + 75*big
+        rad = np.hypot(u, v)
+        lat = EXTRA[kind]
+        if kind == "dolomite":
+            z = 1670 + .6*rough + 380*np.exp(-rad/900)
+            for a, b, radius, h in ((-370, 0, 157, 650), (0, 40, 212, 950), (365, -50, 120, 690)):
+                z += h*np.clip(1.2 - (np.hypot(u-a, v-b)/radius)**4, 0., 1.)
+        elif kind == "granite_dome":
+            z = 1100 + 860*np.sqrt(np.maximum(0, 1-(rad/920)**2))*np.clip((u+300)/110, 0, 1) + .21*rough
+        elif kind == "slate":
+            z = 420 + 350*np.exp(-abs(u)/340) + 60*np.sin(v/164) + rough
+        elif kind in ("badlands", "loess"):
+            z = 980 + (165 if kind == "loess" else 240)*np.sqrt(np.clip(d/11, 0, 1))
+            z += 65*np.abs(_noise(n, n, 5, seed, 3)) + .7*rough
+        elif kind in ("karst", "drumlin"):
+            z = np.zeros_like(rad)
+            for a, b in np.random.default_rng(seed).uniform(-1450, 1450, (42, 2)):
+                if kind == "karst":
+                    peak = 350*np.maximum(0., 1.-np.hypot(u-a, v-b)/250)**.58
+                else:
+                    peak = 95*np.exp(-((x-a)/127)**2-((v-b)/380)**2)
+                z = np.maximum(z, peak)
+            z += 40 + .12*rough
+        elif kind in ("caldera", "old_volcano"):
+            z = 670 + 890*np.exp(-rad/1000) + rough
+            if kind == "caldera":
+                z -= 645*np.clip((690-rad)/220, 0, 1)
+            else:
+                z -= 150*np.abs(np.sin(8*np.arctan2(v, u)))*np.minimum(rad/320, 1.)
+        elif kind == "fold":
+            z = 630 + 210*np.sin((u+110*np.sin(v/470))/177) + .7*rough
+        elif kind == "glacial_valley":
+            z = 1520 + np.minimum((abs(u)/25)**2, 1030) + .2*v
+            z -= 350*np.exp(-((v+150)/190)**2)*np.clip((u-350)/450, 0., 1.)
+            z += .35*rough
+        elif kind == "horn":
+            z = 1920 + 1880*np.exp(-np.maximum(abs(x), .68*abs(x)+.71*abs(y))/950) + rough
+        elif kind == "dunes":
+            phase = (x+80*np.sin(v/310)+.3*rough) % 440
+            z = 120 + np.minimum(.26*phase, .64*(440-phase)) + .09*rough
+        elif kind == "chalk":
+            z = 8 + 130*np.clip((u+60)/45, 0, 1) + .08*rough
+            sea = 10
+        elif kind == "moor":
+            z = 420 + 160*big + .95*rough + 54*np.cos(v/210)
+        elif kind == "rift":
+            z = 890 + 730*np.clip((u+140)/410, 0, 1) + .12*x + .85*rough
     else:
         raise ValueError(f"There is no invented place of the kind '{kind}'")
     z = np.round(z + np.random.default_rng((seed, 99)).normal(0, 0.15, z.shape), 2)[MARGIN:-MARGIN, MARGIN:-MARGIN]
@@ -278,4 +329,6 @@ def make(kind: str, seed: int = 1, size: float = 6600.0, up: float = 0.0) -> Pla
     return Place(kind, z, half, half, lat=lat, sea=sea, ice=ice)
 
 
-KINDS = ("high_alps", "fjord_wall", "british_hills", "south_limestone", "desert_table", "volcano", "tropical", "wooded_range")
+EXTRA = dict(dolomite=46.5, granite_dome=37.7, slate=53., badlands=44., karst=21., old_volcano=28., caldera=3.,
+             fold=39., glacial_valley=37., horn=46., drumlin=53., dunes=-24., loess=36., chalk=51., moor=50.6, rift=-1.)
+KINDS = ("high_alps", "fjord_wall", "british_hills", "south_limestone", "desert_table", "volcano", "tropical", "wooded_range", *EXTRA)

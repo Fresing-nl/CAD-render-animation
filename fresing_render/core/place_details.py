@@ -242,6 +242,32 @@ class Drawing:
         t.base[win] += weight*(z+s.freeboard-.08-t.base[win])
         t.refresh_all()
 
+    def _mountain_map(self, grid, pad):
+        clues, ice = set(), None
+        for th in self.map.things:
+            if th.what not in {"glacier", "arete", "cliff", "volcano", "dune"}:
+                continue
+            if th.rings and not th.open:
+                rings = [np.column_stack(self.local.xy(*r.T)) for r in th.rings]
+                j, i, mask = P.fill(grid, rings)
+                if not mask.any():
+                    continue
+                on = np.zeros(grid.shape, bool)
+                on[j, i] = mask
+                if not on[pad:-pad, pad:-pad].any():
+                    continue
+                if th.what == "glacier":
+                    ice = on if ice is None else ice | on
+            elif th.points is not None and len(th.points):
+                x, y = self.local.xy(*th.points.T)
+                a, b, c, d = self.t.rect
+                if x.min() > c or x.max() < a or y.min() > d or y.max() < b:
+                    continue
+            else:
+                continue
+            clues.add(th.what)
+        return clues, ice
+
     def relief(self):
         from . import mountain_shape as MS, mountain_kinds as MK, mountain_walls as MW
         t = self.t
@@ -264,8 +290,15 @@ class Drawing:
         pad = math.ceil(120/size)+1
         z = np.pad(t.base[::stride, ::stride], pad, mode="edge")
         x0, y0 = np.asarray(t.origin)-pad*size
-        kind, _, why = MK.guess(z, size, self.pl.lat, country=self.rd.country)
-        shape = MS.Shape(MS.Measured(z, x0, y0, size), kind, self.pl.lat, month=self.options.month,
+        # Classify the actual survey in metres above sea level. The padding
+        # and a low project origin otherwise turn high passes into low hills.
+        clues, ice = self._mountain_map(P.Grid((x0, y0), size, z.shape), pad)
+        survey = z[pad:-pad, pad:-pad]
+        if min(survey.shape) < 2:
+            return
+        kind, _, why = MK.guess(survey + self.pl.zero, size, self.pl.lat, country=self.rd.country,
+                                lon=self.pl.lon, clues=clues, volcano="volcano" in clues)
+        shape = MS.Shape(MS.Measured(z, x0, y0, size, ice), kind, self.pl.lat, month=self.options.month,
                          above_sea=self.pl.zero, sea=self.pl.sea, **self.pl.raw.relief)
         # Sample regional relief at up to two metres on large terrains.
         # The surveyed terrain and every road still keep their own grid.
@@ -288,20 +321,25 @@ class Drawing:
         if skin is not None:
             delta -= skin.under
         white = (sq.cover["snow"]+sq.cover["ice"])*(1-sq.off)
+        bare = (sq.cover["rock"] + sq.cover["scree"])*(1-sq.off)
         if ratio > 1:
             xx = t.origin[0]+np.arange(t.shape[1])[None,:]*t.step
             yy = t.origin[1]+np.arange(t.shape[0])[:,None]*t.step
             delta = sq.at(delta,xx,yy)
             white = sq.at(white,xx,yy)
+            bare = sq.at(bare,xx,yy)
         delta[off] = 0.
         t.base += delta
+        exposed = (bare > .03) & ~off
+        if exposed.any():
+            place_things._paint(t, exposed, bare[exposed], {"rock": 1.})
         bright = (white > .02) & ~off
         if bright.any():
             place_things._paint(t,bright,white[bright],{"snow":1.})
             self.off |= bright & (white > .7)
         t.refresh_all()
         self.rocks = (kind, skin, stones)
-        self.note("Mountains", why)
+        self.note("Mountains", f"{shape.k.name} (guess) — {why}")
 
     def bridge_paths(self, plan):
         """Taper a raised walk onto dry ground at each end of the deck."""
