@@ -82,7 +82,10 @@ class Report:
             amount = plural(int(value), {"notes": "note", "files": "file", "matches": "match"}[unit])
         else:
             amount = f"{value:.3g} {unit}"
-        words = f"{rule.title} · {detail + ' · ' if detail else ''}{amount}. {rule.advice}"
+        advice = rule.advice
+        if key == "end" and detail:
+            advice = "Extend the time line through the last step."
+        words = f"{rule.title} · {detail + ' · ' if detail else ''}{amount}. {advice}"
         row = Remark(key, start, end, subject, words, step)
         self.rows.append(row)
         self._last[identity] = row

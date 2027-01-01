@@ -46,6 +46,9 @@ def test_real_film_scan(tmp_path):
     addon_utils.enable("cycles", default_set=True)
     fresing_render.register()
     try:
+        from fresing_render.blender import prefs
+        if prefs.get() is None:
+            bpy.context.preferences.addons.new().module = prefs.ADDON_ID
         sc = _make("crane", tmp_path)
         animation.clear_keys(sc)
         a = sc.fresing.animations.add()
@@ -90,8 +93,11 @@ def test_real_film_scan(tmp_path):
         b.start = 7
         animation.bake(sc, a)
         sc.frame_end = 178
-        list(rv.scan(sc))
+        assert bpy.ops.fresing.film_silence(rule="draft") == {"FINISHED"}
+        assert not prefs.get().remark_on_draft
+        assert bpy.ops.fresing.film_remarks() == {"FINISHED"}
         after = notes.read(sc)
+        assert not any(r["source"] == "app:draft" for r in after)
         assert sum(r["source"] == "app:pause" for r in after) == 1
         assert sum(r["source"] == "app:jerk" for r in after) == 1
         assert any(r["source"] == "app:end" and r["start"] == 177 / 25 for r in after)
