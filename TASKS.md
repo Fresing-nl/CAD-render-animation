@@ -829,7 +829,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0907b | **Machines that look after the track: tamper, grinder, rail crane …** – pictures for his OK (owner 25 Dec) | worker | Opus · High | **running – pictures ready, waits for the owner's OK** (29 Dec, [page](https://claude.ai/artifact/QFSXpXdtzT3kwFGhz8pdoj), branch `claude/modest-maxwell-mg0fnh`; from `claude/great-noether-tznltb` (0905b), merge its later pushes, queue after it) | tasks/0907-work-on-the-track.md |
 | 0907c | **The train that builds track, the look** – pictures for his OK (owner 25 Dec) | worker | Opus · High | **running** (29 Dec, branch `claude/sleepy-turing-cy2iz9`; from `claude/great-noether-tznltb`, merge its later pushes, queue after 0905b) | tasks/0907-work-on-the-track.md |
 | 0907d | **The train that builds track works: track appears behind it** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – after 0907c, 0904b, 0905e | tasks/0907-work-on-the-track.md |
-| 0908b | **The look of excavators, proven on two: 22 t on tracks, then the walking excavator** – pictures for his OK (owner 25 Dec) | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0908-excavators-you-put-together.md |
 | 0908c | **Excavators on tracks, 1 t to mining, all arms** – pictures for his OK (owner 25 Dec) | worker | Opus · High | open – after his OK on 0908b round 2, 0908a's note (0908p's part 1 is on `main`: `tasks/0908/REF-excavators.md`) | tasks/0908-excavators-you-put-together.md |
 | 0908d | **Excavators on wheels, walking in three sizes, amphibious, material handler and other special ones** – pictures for his OK (owner 25 Dec) | worker | Opus · High | open – after his OK on 0908b round 2, 0908a's note (0908p's part 2 is on `main`: `tasks/0908/REF-excavators.md`) | tasks/0908-excavators-you-put-together.md |
 | 0908e | **All the attachments, also under a tiltrotator** – pictures for his OK (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: again, as an engineer → 1042e** | tasks/0908-excavators-you-put-together.md |
@@ -1070,6 +1069,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0908b | **The look of excavators, proven on two: 22 t on tracks, then the walking excavator** – pictures for his OK (owner 25 Dec); tasks/0908-excavators-you-put-together.md | train |
 | 0887b2 | **The small city van, after the Caddy Cargo** (0887b, part 3; a row of its own, as 0887b's goes when the large van lands) – with 0903a's slots, handles and arches as mended on the large van; stops for his OK on the pictures; tasks/0887-vans-you-put-together.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |

@@ -32,7 +32,7 @@ from ..core import brand, vehicles as core
 from ..core.lamps import Lamp, state_levels
 from ..core.vehicles import bake, lettering, looks, modular, paint, spec as SP, truck_rig, words
 from ..core.vehicles.spots import Spot, fits, points
-from . import build, lamps, vehicle_marks, vehicle_paint, vehicle_pieces as pieces
+from . import build, lamps, machine_wear, vehicle_marks, vehicle_paint, vehicle_pieces as pieces
 from .lamps import _N
 
 TEXT = "fr_vehicle"                 # on a vehicle: its choices
@@ -43,7 +43,7 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 8                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
+VERSION = 9                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
 PAINT = paint.NAMES                 # the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
@@ -259,9 +259,11 @@ def material(key: str):
     if key == "mirror":
         got = _surface(b, (.82, .85, .86), .0, 1.0, 0.0, 0.0)
         m.diffuse_color = (.6, .65, .7, 1)
-    elif key == "body":
+    elif key in looks.COLOURED:
         g = _painted(b)
-        got = _surface(b, g["Color"], g["Rough"], g["Metallic"], g["Coat"], 1.0, coat_normal=_grain(b, 210.0, .035, .0015))
+        lumps, grain = _grain(b, *looks.GRAIN[key]) if key in looks.GRAIN else None, _grain(b, 210.0, .035, .0015)
+        got = _surface(b, g["Color"], g["Rough"], g["Metallic"], g["Coat"], 1.0, normal=lumps, coat_normal=lumps or grain)
+        got = machine_wear.over(b, key, got, g["Color"], g["Rough"], g["Metallic"], g["Coat"], lumps or grain, lumps)
         m.diffuse_color = (.8, .8, .8, 1)
     elif key == "tarp":                                          # a curtain: the paint's colours on coated cloth
         g = _painted(b, 1.0)
@@ -281,7 +283,9 @@ def material(key: str):
         got = _surface(b, _plate(b), .32, 0.0, .3, .35)
         m.diffuse_color = (.8, .8, .78, 1)
     elif key == "rubber":
-        got = _surface(b, (.018, .018, .019), .72, 0.0, 0.0, .5, normal=_grain(b, 60.0, .10, .001, 4.0), under=1.0, rusts=False)
+        grain = _grain(b, 60.0, .10, .001, 4.0)
+        got = _surface(b, (.018, .018, .019), .72, 0.0, 0.0, .5, normal=grain, under=1.0, rusts=False)
+        got = machine_wear.over(b, key, got, (.018, .018, .019), .72, 0.0, 0.0, normal=grain)
         m.diffuse_color = (.02, .02, .02, 1)
     else:
         c, rough, metal, coat, takes = looks.PLAIN[key]
@@ -293,7 +297,12 @@ def material(key: str):
                 on = b.m("MULTIPLY", on, b.m("COMPARE", b.attr("GEOMETRY", "zone"), 1.5, 1.0))
             c, metal = _mix(b, on, c, tone), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, on), float(metal))
             coat = b.m("ADD", b.m("MULTIPLY", on, .6), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, on), float(coat)))
-        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, *looks.GRAIN[key]) if key in looks.GRAIN else None, under=float(key in looks.UNDER), rusts=key in looks.UNDER)
+        grain = _grain(b, *looks.GRAIN[key]) if key in looks.GRAIN else None
+        got = _surface(b, c, rough, metal, coat, takes, normal=grain, under=float(key in looks.UNDER), rusts=key in looks.UNDER)
+        if key in looks.EMIT:
+            got.node.inputs["Emission Color"].default_value, got.node.inputs["Emission Strength"].default_value = (*c, 1), looks.EMIT[key]
+        elif key in machine_wear.KEYS:
+            got = machine_wear.over(b, key, got, c, rough, metal, coat, normal=grain)
         if key == "milk":                                        # a sheet has two faces: each lets two thirds on, half of it scattered
             for shader, share in (("ShaderNodeBsdfTranslucent", .33), ("ShaderNodeBsdfTransparent", .50)):
                 s, mx = b.new(shader), b.new("ShaderNodeMixShader")

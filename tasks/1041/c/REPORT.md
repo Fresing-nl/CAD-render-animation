@@ -1,4 +1,4 @@
-0885a stays out under rule 5. Porting and validating the new level across the current fleet exceeds an hour.
+0885a and 0897b stay out under rule 5. Each needs more than an hour to implement and check safely.
 
 # 1041c – Older ones with your OK
 
@@ -7,3 +7,9 @@
 - Combined van_kit thinning controls and retained main’s wheel pairing. Combined both sets of measurements, cameras and VAN-WAY notes.
 - All 15 city tests and four city slot checks passed. The single file took 506 s here. Split it for CI.
 - Settle regenerated unrelated crane and workshop crane key counts in the steps dump. Retained main’s reference curves.
+- 0908b combined the wear and emission materials with the newer markings, lights and translucent sheets. Raised the material and bake cache keys so the edited shapes rebuild.
+- Kept the newer callable budgets, Full mode and train paint zones in modular.py. Took the excavator triangle allowances in machine_frame and MACHINE-API. Kept the newer smoothing rule and included a corner’s own face to prevent black corners.
+- Kept main’s wheels, axles and hollow cylinders with pistons, valves and pipes in shapes.py. Added the formed hoses and pressed ends from cylinders.py.
+- The old fittings check expected old forklift and scissor geometry. Ran the checker on the pre-merge shapes with the same 2 mm gap and 5 mm penetration thresholds. The split tests record the existing contact pairs, worst depths and counts for comparison. These include fastenings and sockets. They need a separate look before calling any existing contact a fault. Neither excavator has exceptions.
+- 0897b analysis of 726d9fa4a found a fixed shackle at the boom tip. The solver uses hook height plus a constant seat offset for every boom position. There is no rope payout, sheave path or drum in its moving state. A reel step would need new reach and load paths, synchronized drum and fall geometry, clearance through folding and the lift trials again. Left the whole task for a dedicated follow-up.
+- 0908b passed 88 tests including all 21 machine designs and two deliberately misplaced rail positions. The three timed city files passed 11, 2 and 2 checks.

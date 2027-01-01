@@ -1,4 +1,4 @@
-"""The shapes every machine is made of (task 0891a): wheels, axles, cylinders, hoses, chains."""
+"""The shapes every machine is made of (task 0891a): wheels, axles, chains and cylinders; hoses: ``cylinders.py``."""
 from __future__ import annotations
 
 from ..kit import Model
@@ -100,18 +100,6 @@ def ram_rod(v):
     return Model(out)
 
 
-def hose(v):
-    n = v.pick(10, 6, 3)
-    P = [p for k, p in enumerate(v.points) if v.near or k % 4 == 0 or k == len(v.points) - 1]
-    out = [tube("HOSE", "black", P, v.r, n)]
-    if v.close:
-        P = np.array(v.points)
-        for a, c in ((P[0], P[1]), (P[-1], P[-2])):
-            d = (c - a) / np.linalg.norm(c - a)
-            out.append(tube("HOSE END", "steel", [a, a + d * v.r * 5], v.r * 1.3, 8))
-    return Model(out)
-
-
 def chain(v):
     """A leaf chain along its way, ``wide`` across (y), ``thick`` deep; close by one sees its links."""
     P, w, t = np.array(v.points), v.wide / 2, v.thick / 2
@@ -143,4 +131,4 @@ MODULES = (
     Shape("wheel", "Wheel", wheel, version=3, budget=lambda v: (T17 if getattr(v, "look", "") in T17.WEARS else F35).MOST["wheel"], asks=("tyre_r", "tyre_w", "tyre", "driven", "look")), Shape("tyre", "Second tyre", twin, asks=("tyre_r", "tyre_w", "tyre")),
     Shape("axle", "Axle", axle, version=2, asks=("track", "r", "driven", "steered", "wide", "look")), Shape("spindle", "Steered hub", spindle, version=2, asks=("long", "wide", "r", "look")), Shape("bogie", "Steered pair", bogie, asks=("tyre_r", "track", "high")),
     Shape("ram_tube", "Cylinder", ram_tube, version=2, asks=("long", "r", "bore", "foot")), Shape("ram_rod", "Cylinder rod", ram_rod, version=2, asks=("long", "r", "eye", "bore")),
-    Shape("hose", "Hose", hose, asks=("points", "r")), Shape("chain", "Chain", chain, asks=("points", "wide", "thick")), Shape("rope", "Rope", rope, asks=("points", "r")))
+    Shape("chain", "Chain", chain, asks=("points", "wide", "thick")), Shape("rope", "Rope", rope, asks=("points", "r")))

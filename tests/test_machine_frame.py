@@ -41,7 +41,7 @@ def test_the_seven_have_their_sizes(i):
 def every_level(i):
     """The limits, and the same size at every level: one share of the ready machines each in ``test_machine_levels_a`` to ``_d`` (close up one takes 10 to 40 s)."""
     sp, box = STARTS[i][1], {}
-    for level, most in (("close", 200000), ("near", 60000), ("light", 6000)):
+    for level, most in (("close", 350000), ("near", 60000), ("light", 6000)):
         m = F.make(sp, level)
         assert 0 < kit.triangles(m.parts) <= most
         assert all(len(p.V) for p in m.parts), [p.name for p in m.parts if not len(p.V)]
