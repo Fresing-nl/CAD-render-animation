@@ -861,8 +861,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0860f | **A generator for workshops and yards: The number in saved workshops** | worker | Sonnet · Medium | open – after 0860d is on `main` (it changes the same `workshop_presets.py`, `maker_presets.py`); brief later (lead): tasks/0860/HALLS-API.md | tasks/0860-workshop-generator.md |
 | 0861d | **Sand and soil that move: Helper program and single grains** | worker | Opus · High | open – after 0861b, the owner's test; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861e | **Sand and soil that move: Final level (the bucket: 0898a)** | worker | Opus · High | open – after 0861d; brief later (lead). **Owner, 24 Dec: the bucket that scoops, carries and tips soil as a task of its own** – a simple heap may not need 0861d (lead to check) | tasks/0861-sand-that-moves.md |
-| 0862d | **Water that moves round things: Wheels and tracks, wet tyres** | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1039-new-year-next.md |
-| 0862f | **Water that moves round things: Hook, pipe, cable; dripping** | second AI | GPT-6.3 Astra · High | running (second AI) – `task/0862d-wet-things` | tasks/1039-new-year-next.md |
 | 0862g | **Water that moves round things: Real 3D water near the part** | worker | Opus · High | open – after 0861d, the owner's test; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0863c | **A real place from map data: "Real place" in the Outdoor tab** | worker | Opus · High | **his OK, green, queued** (30 Dec) – `claude/exciting-shannon-ssw60e` | tasks/0863-a-real-place.md |
 | 0863g | **A real place from map data: The map page in the browser** | worker | Sonnet · Medium | open – after after the new website is decided; brief later (lead) | tasks/0863-a-real-place.md |
@@ -1069,6 +1067,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0862f | **Water that moves round things: Hook, pipe, cable; dripping** · tasks/1039-new-year-next.md | train |
+| 0862d | **Water that moves round things: Wheels and tracks, wet tyres** · tasks/1039-new-year-next.md | train |
 | 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | train |
 | 1037a | **The wake when a ship slows down; a faster wake** (owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |

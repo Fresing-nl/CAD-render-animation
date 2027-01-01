@@ -241,3 +241,41 @@ Precheck passed at 175 of 178 jobs. One round 3 full run requested. The lead han
 **Model and effort** · Codex reports GPT-6. The requested GPT-6.3 Astra · High picker label and actual effort were unavailable. High suited the shared geometry, timing and saved project checks. No subagents.
 
 READY FOR THE LEAD: 1038c
+
+
+### 0862d and 0862f – Wheels, tracks and lifting · 1 January 2027
+
+**Owner review pending.** The 20 s comparison is in the private clips repository on `task/0862d-wet-things`, folder `0862d`. The lead can put it on the phone review page. There is a cover still and a four-line introduction with the film credits. Verified 240 frames at 12 fps, H.264, yuv420p, fast start, 3,738,726 bytes. Each five-second section has a film still beside it. The shots are retimed. The impact and rod are references for the motion of the water. [Pictures and progress](0862/d/PROGRESS.md) · [Sources and guesses](0862/d/REF.md)
+
+**0862d.** Selecting a wheel, a link or the body takes the powered vehicle and its coupled trailers. The rig reader now finds the wheels inside the axle’s sides and the shapes inside the library’s instances. Rolling contacts have priority in crowded windows. The panel counts wheels or tracks and compares the deepest contact with its hub. The two test ponds are 0.30 and 0.60 m deep. On the slopes the deepest readings were 0.316 and 0.619 m, with hub heights 0.337 and 0.406 m.
+
+The spray starts at the trailing intersection, follows the steering and turns to runoff over the rear sprocket on tracks. One local wet line turns with the part, using the existing FR wet shader and drying from above. Standing river parts keep the old band. Prints follow the width at contact and the ground surface, fade over about 8 m of rolling and dry in 60 s. The live bed uses the wet sand look on dry sand and samples the rut. Its existing bed updates admit the water.
+
+**Wheel measurements.** Peak bow above still water in cm. Each cell gives the drawn result and then study 0796 §4. One 0.55 m radius, 0.36 m wide wheel on 0.10 m cells, 25 fps, after 3–5 m of travel. Measured ahead of the hub across a 1.2 m strip. The broken crest adds height to the picture only.
+
+| Depth | 1.5 m/s | 3 m/s | 6 m/s |
+| --- | ---: | ---: | ---: |
+| 10 cm | 13.0 / 15 | 15.8 / 31 | 15.5 / 8 |
+| 30 cm | 13.1 / 21 | 32.7 / 40 | 30.6 / 39 |
+| 60 cm | 12.7 / 30 | 36.2 / 47 | 45.0 / 48 |
+
+The crest is low in the deeper, slow runs. At 10 cm it misses the study’s peak at 3 m/s and retains too much height at 6 m/s. Do not use the effect to judge a safe crossing.
+
+**0862f.** A descending part makes rings. At 2.8 m/s it also raises a crown and opens a hollow that closes in 0.34 s. The speed is the deep seal example from Speirs et al., a visual proxy for a tool. A regression at 2.4 m/s caught the older solver still throwing spray. Both use the same threshold now. A thin mesh or bevelled line below two cells draws its contact and lee wake on the local surface, with no displacement in the solver. On exit, the low edge or flooded lip sheds a sheet, threads and beads. Wet triangle area sets the dripping time. Ballistic landings give rings on water or marks on solid ground. Launches, impacts and marks are sampled by frame, so seeking does not depend on playing the intervening pictures.
+
+**Cost.** Blender 5.2.3 CPU. Median of three means of 240 pictures each after warm-up. Measured the additional draw path with six synthetic wheel paths or a dripping block, including Blender mesh writes, marks, wet properties and local surface effects. The hook interval starts at lift-out. Excludes planning, fluid solve, dependency graph evaluation and rendering.
+
+| Other objects | Dry baseline | Six wheels extra | Hook extra |
+| ---: | ---: | ---: | ---: |
+| 0 | 0.009 ms | 1.383 ms | 2.780 ms |
+| 11,500 | 0.196 ms | 1.381 ms | 2.064 ms |
+
+A first timing found a large buffer still being written after the crown. Empty meshes now clear once and large batches shrink as the spray dies. No launches or prints are built on dry paths.
+
+**Review and limits.** Two independent picture checks for each pair. The first pair led to a lower camera, broken foam, a smaller following crest and prints reaching the last shoes. On the second pair the long glassy spikes were shortened, the base left foamy, the fixed cable streak softened and the rings made smoother. The crown can still look pointed. The line uses a straight principal axis and the deck is sampled at planning time. A sharply bent sling or a deck moving under the drops can show an offset. The overlay estimates wet area and drainage. It does not solve liquid inside a container. Road and live sand were not separately filmed. No hardware GPU measurement.
+
+**Branch.** From 1038b with 0862e. Integrated 1038b through `db8041694` and checked main last through `99dbb27a6`. Kept 1038b’s combined workspace check. Rebuilt `tests/data/functions_dump.json` with the supplied writer for the new entry. No version, full CI request, queue entry or merge into main. All pushes use the skip flag. The lead handles the next step after the owner sees the clip.
+
+**Local checks.** All three new files passed and have recorded times from `ci_status.py --time`. The final solver and lifting app run passed 36 tests. The moving-water app, look and lift math run passed 37 with one standalone Blender undo test skipped. That executable was unavailable. The Python Blender module was 5.2.3. The 22 wading app cases passed across the initial run and a five-case rerun after fixing the one failure, the tracked machine’s automatic setting. Guide and function checks passed 42. The two tour checks passed, the ford PC check passed twice and the local precheck passed. A separate Blender check sampled a bare floor and a deck at 0.30 m, found the deck spots at 0.304 m and the road prints at 0.308 m, and verified the wet sand group with a running dry sand simulation.
+
+**Model and effort.** Codex (GPT-6). The brief requests GPT-6.3 Astra · High. The runtime does not expose a more specific model or the effort setting. High was appropriate for the geometry, the checks across two water systems and the two rounds of independent picture review.

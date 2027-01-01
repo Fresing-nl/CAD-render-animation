@@ -13,3 +13,5 @@ Started from main with 1038c aboard. Only the running row went directly to main.
 Linux, four CPU cores available, Blender 5.2.3 LTS Python module. The 13 slowing tests passed, then 107 wake, mesh, Cycles, web and tour checks.
 
 The wet-edge check rendered a second band at strength 1.0 on a part that already carried its local wet coat. The shader now checks the same per-part film threshold as the river. A Cycles readback failed before and passed after the change, including the return to the sea band when the coat dries. The new PC check samples the bottom of the dip, so its recorded code changed with it.
+
+- **0862d and 0862f** at `a65bf25fa`. Kept both the generated-yard and ford PC checks and both reports. Regenerated the missing ford tour and PC entries. Split the hook release note out of the ford entry so both have their own. All 14 checks passed. The hook test now compares positions, speeds and sizes of all live spray points with the water and runoff sources. Unused slots do not count.

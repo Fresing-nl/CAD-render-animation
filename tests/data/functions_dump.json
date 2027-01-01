@@ -9306,6 +9306,35 @@
 "short": "Ships move water"
 },
 {
+"id": "scene.moving_water_ford",
+"title": "Cross a ford or lift a dripping part out of the water",
+"family": "scene",
+"panel": "FRESING_PT_moving_water",
+"fold": "",
+"button": "fresing.moving_water_tick",
+"text": "",
+"prop": "",
+"guide": "moving-water-ford",
+"tour": [
+"moving_water_ford"
+],
+"pccheck": [
+"scene.moving_water_ford"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Wet tracks"
+},
+{
 "id": "scene.real_place",
 "title": "Real place: a spot on the map made as ground, streets, water, plants and buildings",
 "family": "scene",

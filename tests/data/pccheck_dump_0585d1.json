@@ -7566,6 +7566,22 @@
    "code": "3a4e759b49fe3060"
   },
   {
+   "id": "scene.moving_water_ford",
+   "title": "Through a ford on wheels and tracks",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Build the crossing, check the van's four wheels, both tracks and the wet prints. Jump back to check that the drops return to the same places.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_moving_water_ford",
+   "code": "76536299d44f223e"
+  },
+  {
    "id": "scene.vehicles",
    "title": "Vehicles: a queue in one go, one changed in place, Shuffle, saved and opened",
    "since": "0.2.705",
@@ -9618,6 +9634,7 @@
   "scene_hall_floor",
   "scene_looks",
   "scene_moving_water",
+  "scene_moving_water_ford",
   "scene_moving_water_hulls",
   "scene_ocean_floor",
   "scene_ocean_types",
@@ -10197,6 +10214,7 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.moving_water_hulls",
+   "scene.moving_water_ford",
    "scene.vehicles",
    "scene.vehicles_own",
    "scene.vehicles_row",
@@ -10905,6 +10923,7 @@
     "structure.parts_own",
     "scene.moving_water",
     "scene.moving_water_hulls",
+    "scene.moving_water_ford",
     "scene.vehicles",
     "scene.vehicles_own",
     "scene.vehicles_row",
@@ -11036,6 +11055,7 @@
     "tour.real_place_far",
     "tour.beach_waves",
     "tour.car_parks",
+    "tour.moving_water_ford",
     "tour.real_place_pieces",
     "tour.rail_tracks",
     "tour.rail_works",
@@ -11824,6 +11844,7 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.moving_water_hulls",
+   "scene.moving_water_ford",
    "scene.vehicles",
    "scene.vehicles_own",
    "scene.vehicles_row",

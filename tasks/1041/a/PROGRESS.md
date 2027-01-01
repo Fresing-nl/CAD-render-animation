@@ -1,5 +1,8 @@
 # 1041a – Water, wake, jets and lifting tools
 
+**1 Jan 23:24 UTC** · The ford, tracks and dripping hook passed all 14 checks. The boat is slowing beside the rising hook in the new film. Next are jets and sprays.
+![Water leaving the hook](lift.jpg)
+
 **1 Jan 23:17 UTC** · The wet hull and foam passed 66 checks. A separate Cycles test caught a second wet band and passed after the fix. Next are wheels, tracks and the dripping hook.
 
 **1 Jan 23:08 UTC** · The wake keeps moving when the boat stops. All 120 checks passed, including Cycles and the 3D page. Next is the wet hull.
