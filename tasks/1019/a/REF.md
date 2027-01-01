@@ -31,3 +31,12 @@ Look from below and across the side at 1600 pixels wide, then follow a moving sp
 | Gears | 2.6 road, 3.6 site from the project drive note, 3.33 planetary from the RTH2610F sheet in 1019p | Match total reductions across a driven pair. The pinion takes the mean of both wheels. |
 
 Service bend allowances, tube walls, working strokes, clamp intervals and valve positions are drawing estimates. The pictures cannot establish pressure ratings or the space inside a casting.
+
+## Assumptions used for the movement checks
+
+- The road and site single reductions use 2.6 and 3.6. A hub truck uses a total of 4.5, including the 3.33 planetary stage. The total is an estimate. Front and rear driven wheels must agree on straight ground. An electric central reduction of 3 and a direct axle reduction of 10 are estimates too.
+- Gear is a signed ratio supplied to the turn calculation. The film uses 1.5, with a 2.6 final drive. Reversing the input in the film keeps the same tooth ratio. Tests also reverse by selecting a negative gear.
+- The trial lengths for the flexible sections add 180 mm at the brake, 205 at the speed lead, 140 at the pneumatic lock and phase lead, and 180 at the hinge. These are estimates checked at the travel stops. The elbow radii are modelling allowances. A fabricated bend, a moulded rubber elbow and a cable do not share a manufacturer's rating.
+- Axle motion uses the existing travel data for each spring. The two nominal 70 mm reaches of a slip joint and the bearing and plate clearance allowances come from the drawing. The damper rod keeps 35 mm of engagement at nominal rebound and the piston allows 12 mm below the top plate at nominal bump. These are estimates.
+- The step fastener sits in the recess 52 mm inboard of the support. The bumper support picks up the 64 mm shoe behind the beam or the cleat on a short channel bumper. Those dimensions come from the existing step and bumper drawings. Outrigger thicknesses and bolt sizes are estimates. The trailer panel plinth meets the lower edge of the stays 92 mm above the frame in the fifth-wheel drawing.
+- In the detailed drawing the belt occupies 21 mm of the 22 mm pulley land. The idler centre on the tall six uses the 13-litre setting, 192 mm to one side and 70 mm above the crank. The half-millimetre margins and idler setting are modelling estimates based on the pulley profile and the tangent construction.

@@ -148,3 +148,22 @@ def test_spring_stroke_and_wheel_clearance():
                 rod = next(p for p in parts if p.name=="DAMPER ROD")
                 body = next(p for p in parts if p.name=="DAMPER")
                 assert rod.V[:,2].min()+rebound < body.V[:,2].max()
+
+
+def test_tall_six_belt_clears_its_own_return_and_all_six_rims():
+    from mathutils.bvhtree import BVHTree
+    from fresing_render.core.vehicles.drivelines import inline, _draw
+
+    def mesh(part):
+        return BVHTree.FromPolygons(part.V.tolist(), part.T.tolist(), all_triangles=True)
+
+    module = F.module("engine", "six_16")
+    with kit.at_level("close"):
+        front = _draw.Drive(M.values(module, {}, {}).at("close", True))
+        inline.front(front, inline.KINDS["six_16"])
+    belt = mesh(next(p for p in front.out if p.name == "BELT"))
+    assert not belt.overlap(belt)
+    pulleys = [p for p in front.out if p.name == "PULLEY"]
+    assert len(pulleys) == 6
+    for p in pulleys:
+        assert not belt.overlap(mesh(p)), p.node

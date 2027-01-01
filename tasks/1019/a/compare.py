@@ -11,12 +11,12 @@ from fresing_render.core import vehicles as V
 from fresing_render.core.vehicles import truck_frame as F, modular as M, assembly
 
 
-def run(folder, worker):
-    for level in ("full", "close", "near"):
+def run(folder, worker, levels=("full", "close", "near"), repeats=3):
+    for level in levels:
         for name in ("long_round", "site", "electric"):
             sp = V.new("truck", design="truck_"+name)
             with tempfile.TemporaryDirectory() as cache:
-                for i in range(4):
+                for i in range(repeats+1):
                     barrier = folder/f"{level}-{name}-{i}"
                     barrier.with_suffix(f".{worker}").touch()
                     until = time.monotonic()+600
@@ -33,4 +33,5 @@ def run(folder, worker):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), int(sys.argv[2]))
+    options = {"levels": [sys.argv[3]], "repeats": int(sys.argv[4])} if len(sys.argv)>3 else {}
+    run(Path(sys.argv[1]), int(sys.argv[2]), **options)
