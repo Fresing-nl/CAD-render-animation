@@ -10,6 +10,11 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
+## On the train
+
+train 0.2.756 · train/0.2.756 · e852277dd448db789a96d4c2f241a679a2f7b9da · tasks 1038b · started 1 Jan 15:51
+task 1038b · task/1038b-five-in-one · db8041694a439680d498d657028baa601804bc78 · run 53151643925 · queued 1 Jan 15:49
+
 ## Left the train
 
 - 31 Dec 05:09 train 0.2.743 landed on main: tasks 1018b, 0781, 1023d, 1023e (19e4ea2)
