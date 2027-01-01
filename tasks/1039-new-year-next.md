@@ -131,3 +131,16 @@
 Then one `[full run]`, report, "READY FOR THE LEAD: 1038b".
 
 ## Reports
+
+### Design for 0858h
+
+The worker owns the implementation, pictures and wiring. `core/lifting_foundation.py` supplies
+`Pile(diameter, wall, length, taper, flange)` in metres (taper is the reduction in diameter,
+flange is thickness), `tool(kind, size)` (flange, internal, cradle, ring, yoke, guide, sizes S/M/L),
+`reaction(pile, gear, angle, *, inverted=False, cog=None)` (degrees above deck, optional axial
+CoG from the heel in m, C9 Result in N), and `sheet(pile, gear, angle)` (plain text, kg and m).
+Invalid fits, reversed tools and outlying centres raise ValueError. The drawing shares its dimensions
+with these sums. An independent tester owns only tests/test_lifting_foundation_independent.py
+and tests/foundation_undo_child.py in a separate worktree. Check ten different lifts using only the
+printed sheet, wrong sizes and orientation, centres outside the supports, then the undo steps in
+Blender. A separate viewer will compare pictures with the references in two rounds.
