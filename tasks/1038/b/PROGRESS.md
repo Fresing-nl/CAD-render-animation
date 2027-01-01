@@ -1,5 +1,7 @@
 # 1038b – Five in one
 
+**01 Jan 14:16 UTC** · All source names fit in 507 bytes in both directions. The split truck now differs by 1.8% at Near and matches at Light. The front mirror goes with the cab. Testing the foam and the crane now.
+
 **01 Jan 14:09 UTC** · Round 2 includes main through 0.2.755. Reproduced the credit and both truck failures. The cab gained 1,154 triangles and the wheels lost 4,356. Next are fixes and the crane comparison.
 
 **01 Jan 12:32 UTC** · All 80 changed test files have times. The three older place files need 192, 102 and 174 seconds. The plan now covers every test in 178 jobs. Next is the lead’s review after the full run.
