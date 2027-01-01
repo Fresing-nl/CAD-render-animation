@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**1 Jan 23:29 UTC** · [All 32 pictures beside earlier views](../../1043_page/d/README.md) and [report](REPORT.md) ready. All 57 local checks passed. The lead has the next step.
+![Lift](../../1043_page/d/lift.jpg)
+
 **1 Jan 23:27 UTC** · [Both banks measured](EDGES.md). The 1 km² picture took 7.78 seconds here, against 9.64 before. Next is the comparison page.
 ![Double lock](../../1043_page/d/double.jpg) ![Three steps](../../1043_page/d/staircase.jpg)
 
