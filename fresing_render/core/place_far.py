@@ -1203,6 +1203,14 @@ def _woods(source, rays, zero, sea, rect, most: int, district) -> tuple:
     top *= .34 + .66 * _smooth(4., 13., projected)
     close = (projected > 22.) & border                             # (no humps where one could stand before them)
     top[close] = TREE * (0.46 + 0.12 * rng.random(int(close.sum())))
+    # At a convex corner the last crowns give way to scrub. Shrink the
+    # cutout and the canopy together, including at the first and last ring.
+    across = full.astype(np.uint8) + left_
+    neighbours = np.zeros(i.shape, np.uint8)
+    neighbours[:-1] += across
+    neighbours[1:] += across
+    taper = np.where(neighbours.ravel() == 1, .14 + .26*_noise(x, y, 34., 72), 1.)
+    top *= taper
 
     def at(a, b):
         return a * RAYS + b % RAYS
@@ -1213,13 +1221,15 @@ def _woods(source, rays, zero, sea, rect, most: int, district) -> tuple:
         k, w = at(a + p[0], b + p[1]), at(a + q[0], b + q[1])
         c = np.maximum(projected[k], projected[w]) > 15.
         stand.append(np.stack([k[c], w[c]], 1))
-        faces.append(np.stack([k + m, w + m, np.where(c, w, w + 2 * m), np.where(c, k, k + 2 * m)], 1)[:, ::-1])
+        # The top uses shade, the sides need height. Sharing those upper
+        # vertices turns the shader cutout into a solid rectangular wall.
+        faces.append(np.stack([k + m, w + m, w + 2*m, k + 2*m], 1)[:, ::-1])
     face = np.concatenate(faces)
     side = np.arange(len(face)) >= len(faces[0])
     # the border: a curtain as high as the highest tree, the look cuts the crowns out of it (its points carry WALL + metres up)
     X, Y, UU, DD = np.tile(x, 3), np.tile(y, 3), np.tile(u.ravel() % 1.0, 3), np.tile(d, 3)
-    B = np.concatenate([base + top, base - 1.5, base + CURTAIN])
-    L = np.concatenate([low + top, low - 1.5, low + CURTAIN])
+    B = np.concatenate([base + top, base - 1.5, base + CURTAIN*taper])
+    L = np.concatenate([low + top, low - 1.5, low + CURTAIN*taper])
     shade = np.concatenate([0.75 + 0.5 * rng.random(m), np.full(m, WALL - 1.5), np.full(m, WALL + CURTAIN)])
     used = np.unique(face)
     new = np.zeros(3 * m, np.int64)

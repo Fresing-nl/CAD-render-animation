@@ -75,3 +75,22 @@ The flight showed how often the same roofs lined up. The new view gives groups o
 |**Fold ridges**<br>Appalachians, USA<br>![Fold ridges](atlas/fold.jpg)|**Glacial trough and hanging valleys**<br>Yosemite, USA<br>![Glacial trough and hanging valleys](atlas/glacial_valley.jpg)|**Arête and horn**<br>Pennine Alps, Switzerland<br>![Arête and horn](atlas/horn.jpg)|
 |**Drumlins**<br>Clew Bay, Ireland<br>![Drumlins](atlas/drumlin.jpg)|**Wind dunes**<br>Namib, Namibia<br>![Wind dunes](atlas/dunes.jpg)|**Loess gullies**<br>Loess Plateau, China<br>![Loess gullies](atlas/loess.jpg)|
 |**Chalk cliffs**<br>Dover, England<br>![Chalk cliffs](atlas/chalk.jpg)|**Moorland**<br>Dartmoor, England<br>![Moorland](atlas/moor.jpg)|**Rift escarpment**<br>Great Rift Valley, Kenya<br>![Rift escarpment](atlas/rift.jpg)|
+
+## Standing out in the scenery
+
+- **Meant to reach** — Check for a straight cut at each change of detail.
+- **Reached** — The solid rectangular edge behind the first trees has gone. Roof groups thin out across the fields.
+- **Not part of it** — These cameras stand outside the village, close to shapes normally seen from far away. The wood still looks dense and some sides look steep.
+- **Next** — Please judge the outline from the village first. These close views show where the simple shapes still give it away.
+
+| Earlier in this pass | After cutting around the crowns |
+|---|---|
+|![Hard green edge](levels/earlier.jpg)|![Revised edge](levels/woods1.jpg)|
+
+The three columns follow the changes between four levels. The last row shows the hedge, which goes sooner than the trees.
+
+| First | Second | Third |
+|---|---|---|
+|![Houses near](levels/houses0.jpg)|![Houses in groups](levels/houses1.jpg)|![Outer roofs](levels/houses2.jpg)|
+|![Near wood](levels/woods0.jpg)|![Middle wood](levels/woods1.jpg)|![Outer wood](levels/woods2.jpg)|
+|![Field and hedge](levels/hedge0.jpg)| | |

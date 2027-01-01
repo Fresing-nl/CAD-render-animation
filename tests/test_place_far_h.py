@@ -115,6 +115,10 @@ def test_avenue_keeps_phase_and_clears_the_wood(monkeypatch):
     assert [f.y for f in land.features if f.kind == "tree"] == list(range(503, 820, 17))
     assert land.crossings == b.crossings
     assert land.woods and land.trees and land.triangles <= L.TRIANGLES
+    # Every side needs the height channel that cuts out the crown, even
+    # where individual trees stand in front of it.
+    wood = land.woods
+    assert np.all(wood.colour[wood.face[wood.flat]] > .5 * L.WALL)
     for m in (land.woods, land.trees):
         x, y = m.xy.T
         assert not ((abs(x) < 6) & (y >= 500) & (y <= 1200)).any()

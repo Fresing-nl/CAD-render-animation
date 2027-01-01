@@ -1,5 +1,7 @@
 # 1043f · The far land and mountains
 
+**23:44 UTC** · Walking out to each level exposed a solid green wall. The test caught the wrong shade values. Now the crowns break the outline. All 13 district checks pass again.
+![Before the fix](../../1043_page/f/levels/earlier.jpg) ![After](../../1043_page/f/levels/woods1.jpg)
 **23:44 UTC** · [All 24 examples](../../1043_page/f/README.md#all-24-kinds) are up. The examples share the same ground tools. Low ranges and moors are hardest to tell apart.
 ![Dolomite](../../1043_page/f/atlas/dolomite.jpg) ![Fold ridges](../../1043_page/f/atlas/fold.jpg)
 **23:43 UTC** · [Ground clip](../../1043_page/f/walk.mp4) also verified at 200 frames and 20 seconds. Neither clip showed a sudden switch. The road and wood edges are under a closer check.
