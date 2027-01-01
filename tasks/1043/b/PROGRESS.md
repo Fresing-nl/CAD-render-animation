@@ -1,5 +1,7 @@
 # 1043b · Paths and mountain roads
 
+23:29 UTC · [Pictures for your look](../../1043_page/b/README.md) and [report](REPORT.md) ready. Waiting for the lead and your review.
+
 23:29 UTC · All 85 path checks passed with the tighter joints. ![Cobbles](../../1043_page/b/cobblestone.jpg)
 
 23:26 UTC · The six joined place checks passed. The inside of a bend now wears wider. ![Before](../../1043_page/b/old-forest.jpg) ![After](../../1043_page/b/forest.jpg)
