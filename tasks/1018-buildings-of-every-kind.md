@@ -985,6 +985,65 @@ No version change, queue or merge. Use `--no-version`.
 
 **Model and effort.** The brief specified GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. Medium suited this data and rendering work. One independent photo reader, no parallel edits.
 
+## Report 1018w4 · Shops, awnings and terraces · 31 Dec 2026
+
+[Pictures for the owner's OK](1018_page/w4/README.md) · [Local page](1018_page/w4/index.html) · [Progress](1018/w4/PROGRESS.md) · [Measurements](1018_page/w4/check.py) · [Cameras](1018_page/w4/pictures.py)
+
+**On the walk.** The 200 numbered fronts show 11 shop constructions, 9 shade mechanisms and 6 terrace plans. A second entrance can now sit back behind the glass. The tables stay off its approach. The empty window has taped paper, the bakery has some open trays and some covers, and the books can stand or lie on blocks. A closing choice rolls the shade in, lowers a fitted shutter, clears the cups and folds the parasol where present.
+
+**How to call it.** Based on 1018u `f1dd1c527`. For a new building use `b = life.numbered(b, B.number_of(b))` after generation, including after Again, with the real plot already set. A different non-negative number selects another frontage. Save the returned building normally. Its choices travel in the existing opening words. A style can also specify `shopfront`, `stock` and `shade` directly. No change to the file format, generator, street code, version or merge queue. The ordinary generator by itself does not opt in. Old and new buildings can have exactly the same house number. Choosing which houses receive new fronts, including the 30 m rule, belongs to the lead and 1018x. One deliberate correction also applies to the old close drawing. A low segmental shop pane routed to the door drawing no longer puts tables or a bin in its way.
+
+**What changed.** S01–06 give centre and side lobbies, a panelled riser, high lights, pilasters and a serving hatch. A01–05 add the bound apron, fixed wedge, roller guides, cassette and spring arm. The moving arms use the selected extension at all drawn distances. T01–06 give a bench, counter, two free rounds, paired tables under a blind, end screens and linked tubs. Z01–04 change the table supports and chairs. U01–03 change the roof and ribs. Y01–05 change the display. E01–06 add a cable loop, pot ring, basket, meter cover, mailboxes and a pulley. The sign blade, service loops, dish joint and box drains use the existing carriers. Close furniture still needs a single main part, a front bay at least 2.4 m wide and 4.3 m clear depth. The numbered version also excludes fences, papered windows and entrance bays. The shared windows, doors, materials and placement files stay with their owners.
+
+### What the same streets give
+
+Each pair is **first 40 / first 200**. Same 1018 street, 3,000 m, width 9, one side, one kind and style, v1's four followed by v2's two more. The first two columns are the original v2 instructions. They remain identical. The next columns distinguish shop sections on the same action and head, and the selected mechanism on an awning request. They measure instructions before drawing. The Italian row has only round shop doors in this count. None of the six offers ground for a terrace.
+
+Street | Shop action × head | Awning request | Shop section 1018u → w4 | Shade request 1018u → w4
+---|---:|---:|---:|---:
+Dutch row | 0/0 | 0/0 | 0/0 → 0/0 | 0/0 → 0/0
+British semi | 0/0 | 0/0 | 0/0 → 0/0 | 0/0 → 0/0
+Italian row | 1/1 | 0/0 | 1/1 → 1/1 | 0/0 → 0/0
+Plain row | 0/0 | 0/0 | 0/0 → 0/0 | 0/0 → 0/0
+Plain shop | 1/1 | 0/0 | 1/1 → 5/5 | 0/0 → 0/0
+Italian shop | 3/3 | 1/1 | 3/3 → 8/9 | 1/1 → 7/7
+
+**Placed constructions.** The four-style mixed walk follows v2 in order, seeds 1000–1199. Positions four and six in each ten have a 4.5 m forecourt and no fence. These are the only plots changed. Both runs read the front placements at close. Counts use the final section and emitted tags. Twenty bays actually get a terrace in w4, including two closed settings. A mirror, different size, condition, extension or colour adds nothing. Paper does not count as merchandise. Covered parasols earn no new roof kind. Rows overlap.
+
+Family | 1018u 40 / 200 | w4 40 / 200
+---|---:|---:
+Shop sections including the door routes | 4 / 5 | 10 / 11
+Shade mechanisms | 4 / 4 | 8 / 9
+Goods | 2 / 2 | 5 / 6
+Display constructions | 1 / 1 | 4 / 5
+Terrace plans | 1 / 1 | 5 / 6
+Open parasol structures | 1 / 1 | 2 / 3
+Furniture sets including the counter | 1 / 1 | 3 / 5
+
+### Checks and limits
+
+**Physical checks.** The low segmental entry test failed on 1018u. A later test caught a foot below paving. The cable ends now enter two sockets. A counter moved away from a shutter must also clear the long blind, checked on 1173. The 1023g checker at `cf568e1eb` ran on the 40 examples from m plus the 80 mixed shops at full and close. A wedge crossed a lintel in example 56 on the first pass. The numbered choice now excludes that combination. The comparison fell from 687 rows to 685, with no new row by example, level, fault and unordered part names. Two unsupported shutter reports disappeared at 63 and 68. I rechecked sixteen close examples after adjusting the sockets, paper, clothes, bracket and blind clearance, including the affected shop 1173 at index 109. Those also gave no new rows. The check groups by placement, slot and tag, so it cannot certify every screw or moving clearance. The inherited unsupported sign in example 47 at full is on both sides.
+
+**Size.** Peak own geometry on the 200 close drawings was 395,409 triangles on both branches. The shop-only screen using standard clearances charged all the shop panes and door bodies to w4. The largest sum on one building was 241 triangles, 0.0211 MiB. The other new parts are shared. Largest shared front piece went from 30,250 triangles and 2.152 MiB to 33,602 triangles and 2.457 MiB. Summing unique front packs across the successive drawings gave 254.792 → 225.785 MiB. This sum is separate from the simultaneous camera test. No fallback warning on the walk. The 80,000 common reserve and division among parts still need checking on the five-way integration.
+
+**Time.** Linux, AMD EPYC 9V74, four CPU quota, Blender 5.2.3. The 200 close drawings took 257.627 → 295.707 CPU seconds (1.148×). This measures the drawing calls alone in successive walks, with other jobs running. It excludes selecting the fronts. The margin is small. The paired street picture has 100 shops on each side, the same daylight and camera, nearest at close up to 8 m, full to 17, light to 72, then block. Cycles CPU, 880 × 528, five samples, two render threads. **On separate cores the median picture took 50.023 → 49.199 s, 0.984× against the 1.15× limit.** Each process had a dedicated core, with the other jobs pinned elsewhere. All three paired renders were within the limit. Peak process RSS fell from 2,294 to 2,239 MiB and the packed drawing cache at the end of building the scene from 14.695 to 10.445 MiB. No new resident memory was needed against the 36 MiB allowance on that view.
+
+Run | 1018u elapsed render seconds | w4 elapsed render seconds
+---|---:|---:
+Shared CPUs, first attempt | 56.094 | 72.446
+Shared CPUs, processor assignments exchanged | 63.780 / 54.959 / 67.776 | 79.621 / 54.963 / 49.219
+Separate cores, same scene | 46.146 / 50.023 / 53.036 | 45.916 / 49.199 / 53.471
+
+The first two cold frames on shared CPUs exceeded the time limit. Other jobs were running on the same cores. For example, the first pair used 32.585 and 32.671 CPU seconds respectively. The separate-core build before the render took 55.052 → 53.474 s. No GPU measurement.
+
+**Pictures.** The independent reader compared the renders to Wikimedia photographs. They found the bakery too dark and regular and café tables at clothing shops. I brightened the shelves, changed their levels, mixed trays with covered cakes, turned the seats separately and kept clothes off the café fronts. The second look found the recessed doors, joints and ribs convincing and caught hanger wires through clothing and a bracket over a bell. I moved the garments around the hangers and lifted the bracket. Shop goods still have regular shapes. The photographs are linked, and the rendered examples carry no brand or copied façade. These are static positions. The supplemental close shots use test walls so a neighbouring front cannot hide the part. A wind-driven tuck, a separate free-standing shade mast, a recess cut into another part's arch stone and material wear such as drain trails are outside these drawings.
+
+**Reproduction.** Run the w4 scripts with the checkout being measured on `PYTHONPATH`. Use `check.py streets` for the six rows, `check.py` for the mixed walk, `check.py panes` for the shop bodies. Put 1023g's `build_check.py` on that path as `checker.py` and save `check.py inspect` on each side. Run `check.py compare before.log after.log`. Use `pictures.py out time0-sun` for the picture test. Use the other picture names without the suffix .jpg as shot arguments.
+
+**Local results.** 515 distinct pytest cases passed. The recipe, terrace, close API and w4 group passed 433, the drawing and drawing breaker group 81, and the final w4 rerun 38 including one additional test for shop 1173. The 23 warnings concern Blender's future removal of Material.use_nodes. The separate 1018q breaker passed 5,000 recipes and 35,061 steps in 344 groups, seed 101817. Its unplaced wishes and dropped edits are reported by the breaker as expected outcomes. It exercises the original generation path. The w4 tests also check that the numbered copy survives JSON, the original stays untouched and the next house can be numbered again. All 684 stored block, light and full drawings matched. The local CI plan passed, with release lookup unavailable in the sandbox. [Full run on the task branch](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018w4-shops-awnings-terraces). Owner approval, queue and merge remain with the lead.
+
+**Model and effort.** Requested GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex, with no exact picker label or effort setting visible. High suited the clearance, compatibility and drawing checks. One independent photo reader took two looks.
+
 ### 1018w3 · Walls, steps and fences · 31 December 2026
 
 [Picture pairs for the owner](1018_page/w3/README.md) · [Progress](1018/w3/PROGRESS.md) · `task/1018w3-walls-steps-fences` from 1018u `f1dd1c527`

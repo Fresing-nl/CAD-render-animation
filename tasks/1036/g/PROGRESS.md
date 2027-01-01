@@ -1,5 +1,7 @@
 # 1036g – The houses in one
 
+**01 Jan, 23:19 UTC** · Shops and terraces joined, with both reports kept. All 61 checks passed. The 89 saved houses matched 1018u in all four drawings. Next come the finishes.
+
 **01 Jan, 23:13 UTC** · Walls, steps and fences joined. All 48 checks passed. Both the wall report and the newer building types brief stay. Shops are next.
 
 **01 Jan, 23:08 UTC** · Roofs joined, both sets of drawing notes kept and 36 checks passed. The same 11 crane curves differed on unchanged main, so its file stays. Next come walls and fences.
