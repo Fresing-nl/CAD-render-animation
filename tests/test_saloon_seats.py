@@ -1,6 +1,6 @@
 """Task 0905h, after its independent check: seats and people in metro cars and trams at the level "Full" – nothing in the air, room for the knees, nobody where a camera stands."""
 
-SECS = 180      # until a run has recorded it (task 1022)
+SECS = 138      # until a run has recorded it (task 1022)
 import numpy as np
 import pytest
 from test_saloon import F, V, body, plan_of

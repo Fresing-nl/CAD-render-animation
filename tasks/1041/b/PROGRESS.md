@@ -1,5 +1,7 @@
 # 1041b – Rescue trucks, truck interiors and railways
 
+01 Jan 23:48 UTC – All 15 yard tests and 23 seating and passenger checks passed again. The crowded metro now takes 257 seconds here. Next are the final plan and the report.
+
 01 Jan 23:46 UTC – The first full yard check caught a pantograph that would not lift. The film now uses the new rod pins. It follows the wire and folds. Both rod sizes passed at five heights. Remeasuring the suite.
 
 01 Jan 23:43 UTC – Brought in main with 1040e. The lists settled and precheck passed. Checking the Windows test split and measuring the crowded metro again.

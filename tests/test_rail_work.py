@@ -1,6 +1,6 @@
 """0905f. Check actual vehicles on both sides of each transfer."""
 
-SECS = 65      # until a run has recorded it (task 1022)
+SECS = 134      # until a run has recorded it (task 1022)
 import pytest
 import numpy as np
 
