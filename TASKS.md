@@ -821,7 +821,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0904f2 | **Masts in more detail (his words 30 Dec); beside the track: signals, platforms, buffer stops, fences** – pictures for his OK (owner 25 Dec; 0904f's part 2) | worker | Opus · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/0904-railway-tracks.md |
 | 0905c | **Locomotives and wagons, all kinds** (owner 25 Dec) | worker | Opus · High | split into **0905c1, 0905c2** (lead 28 Dec) | tasks/0905-trains-you-put-together.md |
 | 0905d | **Passenger trains, metro, trams** (owner 25 Dec) | worker | Opus · High | split into **0905d1, 0905d2** (lead 28 Dec) | tasks/0905-trains-you-put-together.md |
-| 0905h | **Metro and trams: an inside to render in, and what drives them** (owner 30 Dec) – pictures for his OK | worker | Opus · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/0905-trains-you-put-together.md |
 | 0906b | **"Railways" in Real place** – pictures for his OK (owner 25 Dec) | worker | Opus · Medium | **built, read: good; goes in with 1031b** (31 Dec) – his OK on the pictures is still open – `claude/happy-carson-hpsg2t` | tasks/0906-real-railways-from-the-map.md |
 | 0906d | **Sleeper and rail kind from an aerial photo: a try-out** (findings only) (owner 25 Dec) | worker | Opus · Medium | later – after 0906c, only if 0904p finds a photo that may be used | tasks/0906-real-railways-from-the-map.md |
 | 0907a | **Service vehicles for road and rail: truck, van, excavator, platform** – clip for his OK (owner 25 Dec) | worker | Opus · High | **built, waits for his OK (29 Dec)** on the second round of the clip, `0907a/clip.mp4` in the private clips repository – `claude/serene-newton-wn1uzk`; 0905e2 and 0908d: `tasks/0907/ROADRAIL-API.md` | tasks/0907-work-on-the-track.md |
@@ -1067,6 +1066,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0905h | **Metro and trams: an inside to render in, and what drives them** · tasks/0905-trains-you-put-together.md | train |
 | 0904i | **Railway bridges and tunnels of many kinds, with what stands on and round them** · tasks/0904-railway-tracks.md | train |
 | 0905f | **Couple, shunt, load and unload, doors, pantograph** · tasks/1039-new-year-next.md | train |
 | 1037e | **Inside the truck bodies: wheels, shelves, tools, lashing** · tasks/1037-his-remarks-of-31-december.md | train |

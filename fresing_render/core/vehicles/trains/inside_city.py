@@ -241,4 +241,4 @@ def dress(P, v, out, benches, seats):
         for x in (-P.L * .45, P.L * .45):
             out += [rbox("FLOOR TRAP", "zinc", (.66, .52, .004), (x, 0, P.bed + .003), .002, 0), rbox("FLOOR TRAP", "rail_floor", (.62, .48, .005), (x, 0, P.bed + .0035), 0, 0)]
         for i, (x, h) in enumerate(P.doors):
-            out += ticket(x + h * .5, .0, P.floor_at(x) + (P.bed - P.floor_at(x)), 1) if i == 1 else []
+            out += ticket(x, 0, P.bed, 1) if i == 1 else []                            # on the post in the middle of the door's room

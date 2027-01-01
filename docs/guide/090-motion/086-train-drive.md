@@ -96,6 +96,9 @@ as the weight changes. Use **Empty** on a full hopper or tipping wagon. The gate
 beside the track. Allow room for it. The amounts and spring travel are for the picture.
 
 For **Open doors** and **Close doors**, choose **Platform** left or right looking towards the train's front. Only that side opens,
-also on a metro, tram or sliding wall wagon. Allow time between opening and closing. **Raise pantograph** brings the collector to the
+also on a metro, tram or sliding wall wagon. Allow time between opening and closing. In a metro car or tram, use **Vehicles > Camera inside**
+and choose **At the door** to watch the doors open from inside the car.
+
+**Raise pantograph** brings the collector to the
 overhead wire. With no overhead line it rises to the height set on the vehicle. **Lower pantograph** folds it down. If the wire is out of
 reach, check the roof and the height of the wire.

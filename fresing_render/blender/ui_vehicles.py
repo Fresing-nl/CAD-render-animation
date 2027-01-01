@@ -212,6 +212,7 @@ class FRESING_PT_road_vehicles(_Panel, bpy.types.Panel):
         row.operator("fresing.veh_remove", icon="TRASH")
         row = col.row(align=True)
         row.operator("fresing.veh_train_select", icon="RESTRICT_SELECT_OFF")
+        col.menu("FRESING_MT_veh_inside", icon="CAMERA_DATA")
         if any(O.is_old(sp) for sp in (B.spec(r) for r in got[:50]) if sp):
             col.operator("fresing.veh_newest", icon="MODIFIER")
         there = S.sets(scene)

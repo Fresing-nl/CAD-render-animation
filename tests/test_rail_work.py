@@ -268,3 +268,44 @@ def test_parked_wagons_already_in_each_others_way(scene):
     film, _ = jobs.add(scene, "OPEN", doors, side="LEFT")
     warning, = [w for w in A.bake(scene, film)["warnings"] if "each other's way" in w]
     assert "t1" in warning and "0.0 s" in warning
+
+
+@pytest.mark.parametrize("kind,side", [("metro_mid", 1), ("tram_mid", -1)])
+def test_full_car_door_from_inside(scene, kind, side, monkeypatch):
+    """The actual keyed body keeps its Full interior and moves both skins of each leaf together."""
+    from fresing_render.blender import animation as A, rail_drive as T, rail_work as jobs, rail_work_parts as parts
+    from fresing_render.core.vehicles import spec, train_frame
+    sp = spec.change(C.vehicle(kind), quality=spec.FULL, body_people="none")
+    root, = T.cars(scene, T.put(scene, C.new(sp)["cars"], N.Place("t1", 175)))
+    film, _ = jobs.add(scene, "OPEN", root, side="LEFT" if side == 1 else "RIGHT")
+    made = []
+    original = parts.Part
+
+    def capture(*args):
+        part = original(*args)
+        made.append(part)
+        return part
+
+    monkeypatch.setattr(parts, "Part", capture)
+    assert not A.bake(scene, film)["warnings"]
+    lay = train_frame.FRAME.layout(sp)
+    part, = made
+    keys = part.ob.data.shape_keys.key_blocks
+
+    def shift(key):
+        co = np.empty_like(part.base, dtype="f4")
+        keys[key + str(side)].data.foreach_get("co", co.ravel())
+        return co - part.base
+
+    slide, plug = shift("Slide"), shift("Plug")
+    inside, outside = set(), set()
+    for name, sl, (x, y, _) in part.rows:
+        if name.startswith(("ROOM DOOR", "DOOR SIGNAL", "DOOR FLAP")) or side * y < 0:
+            assert np.max(np.abs(slide[sl])) < .0001 and np.max(np.abs(plug[sl])) < .0001, name
+        elif name.startswith(("ROOM LEAF", "CAR DOOR")):
+            centre, width, _ = min(lay.doors(), key=lambda d: abs(d[0] - x - lay.body_x))
+            dx = width if width < 1.1 else np.sign(x + lay.body_x - centre) * width / 2
+            assert np.allclose(slide[sl], (dx, 0, 0), atol=.0001), name
+            assert np.allclose(plug[sl], (0, side * .09, 0), atol=.0001), name
+            (inside if name.startswith("ROOM") else outside).add((centre, dx))
+    assert inside == outside and len(inside) == sum(1 if w < 1.1 else 2 for _, w, _ in lay.doors())

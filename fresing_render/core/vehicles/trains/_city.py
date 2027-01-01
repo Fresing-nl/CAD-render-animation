@@ -3,6 +3,7 @@ who stand. The shell, the panes and the doors are ``body_car``'s. x along the ca
 from __future__ import annotations
 
 import math
+from typing import NamedTuple
 
 import numpy as np
 
@@ -35,6 +36,12 @@ class City(Plan):
 
     def base(self, x):
         return self.floor_at(x)
+
+    well = .52                                                                 # how far a step's well reaches in from the wall, where a door is lower than the floor
+
+    def housings(self):
+        """The boxes over wheels that reach higher than the floor, on both sides: [(x0, x1, y of the inner side, z of the lid)]."""
+        return []
 
     def cuts(self):
         """x where what the seats stand on changes its height."""
@@ -92,14 +99,19 @@ def _tall(p, g):
     return p
 
 
-def seating(P, v, out):
-    """Benches along the walls, seats in fours across, or one stretch so and the next so."""
-    kind, close = v.inside, v.close
-    if kind == "empty":
-        return
-    wall, wide = P.S.half(P.bed + .7) - WALL - .015, .45
-    rng = np.random.default_rng(int(P.L * 200) + 11)
-    full, seats, benches, folk, legs = FULL[v.people], [], {1: [], -1: []}, [], []
+class Placed(NamedTuple):
+    """Where a car's seats stand. ``seats``, ``legs``: (x, y, z, looking to +x or −x); ``benches`` {1 left, -1 right: the same, their backs to the wall}; ``boxes`` under them (x0, x1, y of the
+    wall, z); ``grabs`` (x, y) of the posts at the seats in fours."""
+    seats: list
+    benches: dict
+    legs: list
+    boxes: list
+    grabs: list
+
+
+def placed(P, v, wide=.45) -> Placed:
+    kind, wall = v.inside, P.S.half(P.bed + .7) - WALL - .015
+    seats, benches, legs, boxes, grabs = [], {1: [], -1: []}, [], [], []
     rows = []
     for x0, x1, _f, _d in zones(P):
         stops = [x0, *[c for c in P.cuts() if x0 + .4 < c < x1 - .4], x1]
@@ -108,7 +120,9 @@ def seating(P, v, out):
         a, b = x0 + .06, x1 - .06
         z = P.base((a + b) / 2)
         if kind == "rows":                                                     # one behind the other, one on each side
-            n = max(1, round((b - a) / .82))
+            if b - a < .75:                                                    # too short for a seat and its knees
+                continue
+            n = max(1, int((b - a - .5) / .72))
             for k in range(n):
                 x = a + (b - a - .5) * (k + .5) / n + .02
                 seats += [(x, sgn * (wall - .30), z, 1) for sgn in (1, -1)]
@@ -120,21 +134,43 @@ def seating(P, v, out):
                 for sgn in (1, -1):
                     benches[sgn].append((x, sgn * (wall - .075), z, 1))
             for sgn in (1, -1):
-                out.append(rbox("BENCH BOX", "rail_shell", (n * wide, .30, .10), ((a + b) / 2, sgn * (wall - .22), z + .32), 0, 0))
-                out.append(rbox("BENCH FOOT", "rail_shell", (n * wide - .1, .06, .30), ((a + b) / 2, sgn * (wall - .10), z + .16), 0, 0))
+                boxes.append(((a + b - n * wide) / 2, (a + b + n * wide) / 2, sgn * wall, z))
         else:
-            n = max(1, round((b - a) / 1.55))
+            n = max(1, int((b - a) / 1.50 + .1))                               # room for two pairs of knees; what is left over takes a row behind the last four
             w = (b - a) / n
+            behind = w - 1.50 > .80 / n
+            w = min(1.66, (b - a - .80) / n) if behind else w
+            back = .15 if P.style == "back" else .11                           # a tram's seats have a grip behind them
             two = 2 if P.S.w > 1.28 else 1
             for k in range(n):
                 p, q = a + k * w, a + (k + 1) * w
                 for y in [*[wall - (j + .5) * wide for j in range(2)], *[-wall + (j + .5) * wide for j in range(two)]]:
-                    seats += [(p + .09, y, z, 1), (q - .09, y, z, -1)]
+                    seats += [(p + back, y, z, 1), (q - back, y, z, -1)]
                 for sgn, m in ((1, 2), (-1, two)):
                     y = sgn * (wall - m * wide)
-                    legs += [(p + .26, y + sgn * .20, z, 1), (q - .26, y + sgn * .20, z, 1)]
-                    if v.near:                                                 # a post on the aisle's corner, behind the seat's back
-                        out.append(tube("GRAB POST", Fit.POSTS[P.style], [(p + .02, y, P.floor_at(p) + .01), (p + .02, y, P.ceiling + .01)], .016, v.pick(8, 4, 3)))
+                    legs += [(p + back + .17, y + sgn * .20, z, 1), (q - back - .17, y + sgn * .20, z, 1)]
+                    grabs.append((p + .02, y))
+            for sgn, m in ((1, 2), (-1, two)) if behind else ():
+                seats += [(b - back, sgn * (wall - (j + .5) * wide), z, -1) for j in range(m)]
+                legs.append((b - back - .17, sgn * (wall - m * wide + .20), z, 1))
+                grabs.append((a + n * w + .02, sgn * (wall - m * wide)))
+    return Placed(seats, benches, legs, boxes, grabs)
+
+
+def seating(P, v, out):
+    """Benches along the walls, seats in fours across, or one stretch so and the next so."""
+    close, wide = v.close, .45
+    if v.inside == "empty":
+        return
+    got = placed(P, v, wide)
+    seats, benches, legs = got.seats, got.benches, got.legs
+    rng = np.random.default_rng(int(P.L * 200) + 11)
+    full = FULL[v.people]
+    for x0, x1, y, z in got.boxes:
+        out.append(rbox("BENCH BOX", "rail_shell", (x1 - x0, .30, .10), ((x0 + x1) / 2, y - math.copysign(.22, y), z + .32), 0, 0))
+        out.append(rbox("BENCH FOOT", "rail_shell", (x1 - x0 - .1, .06, .30), ((x0 + x1) / 2, y - math.copysign(.10, y), z + .16), 0, 0))
+    for x, y in got.grabs if v.near else ():                                   # a post on the aisle's corner, behind the seat's back
+        out.append(tube("GRAB POST", Fit.POSTS[P.style], [(x, y, P.floor_at(x)), (x, y, P.ceiling + .01)], .016, v.pick(8, 4, 3)))
     one = chair(v, wide, style=P.style)
     limit = 20000 if close else 0
     out += I.many(one, seats, limit)
@@ -182,10 +218,10 @@ def screens(P, v, out):
             for side in (1, -1):
                 y = side * (wall - .55)
                 out += [rbox("SCREEN WALL", "rail_wall", (.030, .50, .50), (q, side * (wall - .27), f + .50), .01, 1), rbox("SCREEN GLASS", "clear", (.008, .50, .80), (q, side * (wall - .27), f + 1.15), 0, 0),
-                        tube("GRAB POST", yellow, [(q, y, f + .02), (q, y, f + 1.50), (q, y + side * .02, f + 1.75), (q, side * min(abs(y) + .10, P.S.half(top) - WALL), top)], .017, n, spline=v.pick(4, 0, 0))]
+                        tube("GRAB POST", yellow, [(q, y, f), (q, y, f + 1.50), (q, y + side * .02, f + 1.75), (q, side * min(abs(y) + .10, P.S.half(top) - WALL), top + .02)], .017, n, spline=v.pick(4, 0, 0))]
         if P.L - abs(x) < 1.1 and P.style in ("back", "old"):                  # by the cab's door, by the passage: nothing in the way
             continue
-        out += Fit.split_post(x, f, top, yellow) if P.style == "shell" and v.close else [tube("GRAB POST", yellow, [(x, 0, f + .01), (x, 0, top + .02)], .019, n)]
+        out += Fit.split_post(x, f, top, yellow) if P.style == "shell" and v.close else [tube("GRAB POST", yellow, [(x, 0, f), (x, 0, top + .02)], .019, n)]
         if v.close:
             out += [rbox("POST RING", "stainless", (.05, .05, .03), (x, 0, z), .008, 0) for z in (f + .015, top)]
     y, z = rail(P)
@@ -194,5 +230,5 @@ def screens(P, v, out):
         if v.close:
             for x in np.arange(-P.L + .6, P.L - .5, 1.15):
                 out.append(tube("RAIL HANGER", yellow, [(x, sgn * y, z), (x, sgn * y, top + .03)], .010, 5))
-                for d in (.30, .72):
+                for d in (q for q in (.30, .72) if x + q < P.L - .36):                       # (the rail ends .3 before the wall)
                     out += [rbox("STRAP", "black", (.022, .006, .15), (x + d, sgn * y, z - .075), 0, 0), tube("STRAP LOOP", "rail_shell", [(x + d + .045 * math.cos(t), sgn * y, z - .185 + .045 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)[:-1]], .008, 5, closed=True)]

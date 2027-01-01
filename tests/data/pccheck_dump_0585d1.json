@@ -7694,6 +7694,22 @@
    "code": "6f7f761e0bfddd77"
   },
   {
+   "id": "scene.vehicles_inside",
+   "title": "A camera inside a tram: its inside made, back to Automatic, the tram beside it unchanged",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "One of two equal trams gets its inside, goes back to Automatic and gets it again with a camera on a seat, with the time; floor, ceiling and both walls are round the camera; rendered small (processor, draft): judge the seats' cloth, the posts, the doors and the lamps, no hole to the outside",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles_inside",
+   "code": "7db37c6248ec9d89"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -9680,6 +9696,7 @@
   "scene_vehicles",
   "scene_vehicles_bus",
   "scene_vehicles_full",
+  "scene_vehicles_inside",
   "scene_vehicles_own",
   "scene_vehicles_row",
   "scene_vehicles_train",
@@ -10238,7 +10255,8 @@
    "scene.vehicles_row",
    "scene.vehicles_full",
    "scene.vehicles_train",
-   "scene.vehicles_bus"
+   "scene.vehicles_bus",
+   "scene.vehicles_inside"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -10948,7 +10966,8 @@
     "scene.vehicles_row",
     "scene.vehicles_full",
     "scene.vehicles_train",
-    "scene.vehicles_bus"
+    "scene.vehicles_bus",
+    "scene.vehicles_inside"
    ],
    "heavy": [
     "heavy.scene",
@@ -11050,6 +11069,7 @@
     "tour.vehicle_full",
     "tour.vehicle_train",
     "tour.vehicle_bus",
+    "tour.vehicle_inside",
     "tour.close_up",
     "tour.maker_plan",
     "tour.maker_workshop",
@@ -11871,7 +11891,8 @@
    "scene.vehicles_row",
    "scene.vehicles_full",
    "scene.vehicles_train",
-   "scene.vehicles_bus"
+   "scene.vehicles_bus",
+   "scene.vehicles_inside"
   ]
  }
 }

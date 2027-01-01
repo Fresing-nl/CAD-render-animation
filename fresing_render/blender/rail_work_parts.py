@@ -11,7 +11,7 @@ from dataclasses import replace
 import bpy
 import numpy as np
 
-from ..core.vehicles import bake, modular, train_frame
+from ..core.vehicles import bake, modular, spec, train_frame
 from . import rail_drive as T, vehicle_pieces as VP, vehicles as V
 
 LEVELS = ("Near", "Light", "Far")
@@ -78,9 +78,9 @@ def clear(scene):
 
 
 class Part:
-    def __init__(self, body, piece):
+    def __init__(self, body, piece, level):
         self.piece = piece
-        self.model = model = modular.model_of(piece, "near", True, train_frame.BUDGET)
+        self.model = model = modular.model_of(piece, level, True, train_frame.BUDGET)
         parts = [p for p in model.parts if p.node == "body"]
         data, names = bake._arrays(parts, model, {})
         self.base = data["V"]
@@ -122,11 +122,14 @@ def _part(k, root, piece):
     name = root.name, piece.kind, piece.at
     if name not in cache:
         body = T._nodes(k.scene, [root])[root.name]["body"]
-        cache[name] = Part(body, piece)
+        # A camera inside a car uses its Full body even while the doors are keyed.
+        level = modular.FULL if piece.kind == "body" and spec.is_full(V.spec(root)) else "near"
+        cache[name] = Part(body, piece, level)
     return cache[name]
 
 
 def _doors(part, lay, side, a, b):
+    from ..core.vehicles.trains.body_car import TWO_LEAVES
     slide, plug, step = (part.base.copy() for _ in range(3))
     for name, sl, (x, y, z) in part.rows:
         if y * side <= 0:
@@ -141,9 +144,10 @@ def _doors(part, lay, side, a, b):
             if name == "DOOR STEP EDGE":
                 step[sl, 2] += .005
                 step[sl, 1] -= side * np.maximum(.0, abs(y) - step[sl, 1]*side + .23) * 2
-        elif name.startswith(("CAR DOOR", "DOOR ")) and name not in {"DOOR SEAL", "DOOR RAIL", "DOOR RAIL COVER", "DOOR GUIDE"}:
+        elif name.startswith(("CAR DOOR", "ROOM LEAF", "DOOR GLASS", "DOOR BACK", "DOOR REVEAL",
+                              "DOOR EDGE", "DOOR BUTTON", "DOOR HANDLE")):
             x0, width, _ = min(lay.doors(), key=lambda d: abs(d[0] - x - lay.body_x))
-            single = width < 1.1
+            single = width < TWO_LEAVES
             sense = 1 if single or x + lay.body_x >= x0 - .002 else -1
             plug[sl, 1] += side * .09
             slide[sl, 0] += sense * (width if single else width / 2)

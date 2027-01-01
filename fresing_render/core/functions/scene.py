@@ -76,6 +76,9 @@ fn(id="scene.vehicles_train", order=1478, title="Trains: put together, at random
 fn(id="scene.vehicles_bus", order=1479, title="Buses and coaches: put together, at random by work and place, ready ones, your own destination sign", short="Buses",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_wish", guide="buses", tour=("vehicle_bus",),
    pccheck=("scene.vehicles_bus",), since="0.2.757", workspaces=("offshore", "product", "education", "lifting"))   # task 0888g
+fn(id="scene.vehicles_inside", order=1478.5, title="A camera inside a metro car or a tram: on a seat, at a door, along the whole car", short="Inside a train",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_inside", guide="inside-a-train", tour=("vehicle_inside",),
+   pccheck=("scene.vehicles_inside",), since="next", workspaces=("offshore", "product", "education", "lifting"))   # task 0905h
 fn(id="scene.vehicles_paint", order=1475, title="Vehicle paint: ready paints, a drum's or a tail's own colour, your logo or name", short="Vehicle paint",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_paint", guide="vehicle-paint", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.711", workspaces=("offshore", "product", "education", "lifting"))             # task 0894b

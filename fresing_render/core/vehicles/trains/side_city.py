@@ -94,12 +94,13 @@ def leaves(s, A, P, v, first=.62):
     if not v.close:
         return
     z = P.door_z[0]
+    deep = P.proud - ({"shell": .0385, "bench": .0475}.get(P.style, .0515) if v.full else .0135)         # on the pane, wherever that is
     for x, h in P.doors:
         for k in (1, -1) if 2 * h > 1.05 else (1,):
             c = x + k * h * .5 if 2 * h > 1.05 else x
             a = P.S.at_z(z + first + .62)
-            A.panel("DOOR MARK", ("wear_blue", "tap_red")[k > 0], box(c - .032, a - .032, c + .032, a + .032, .031, 6), d=P.proud - .0155, r=0)
-            A.panel("DOOR MARK", "plate_white", box(c - .018, a - .005, c + .018, a + .005), d=P.proud - .0145, r=0)
+            A.panel("DOOR MARK", ("wear_blue", "tap_red")[k > 0], box(c - .032, a - .032, c + .032, a + .032, .031, 6), d=deep - .002, r=0)
+            A.panel("DOOR MARK", "plate_white", box(c - .018, a - .005, c + .018, a + .005), d=deep - .001, r=0)
         a = P.S.at_z(z + .34)
         A.panel("DOOR LOCK", "zinc", box(x + h * .82 - .018, a - .018, x + h * .82 + .018, a + .018, .017, 5), d=P.proud - .012, r=.002, deep=.006)
 

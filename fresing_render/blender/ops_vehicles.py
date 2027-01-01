@@ -330,7 +330,8 @@ def _not_told(lines: list) -> list:
     return lines
 
 
-def _changed(op, context, jobs, words) -> set:
+def _changed(op, context, jobs, words, after=None) -> set:
+    """``after(context)``: what else belongs to it, in the same undo step, once they are changed."""
     names = [(r.name, sp) for r, sp in jobs]                              # (time may go by before ``now``)
 
     def now(op, context) -> set:
@@ -348,6 +349,8 @@ def _changed(op, context, jobs, words) -> set:
         if not n:
             op.report({"ERROR"}, said[0] if said else "Nothing changed")
             return {"CANCELLED"}
+        if after is not None:
+            after(context)
         from .ops_panels import undo_step
         undo_step("Change vehicle")
         op.report({"WARNING"} if said else {"INFO"}, f"{plural(n, 'vehicle')} changed" + (f". {said[0]}" if said else ""))

@@ -18,8 +18,16 @@ def wheelset(v):
 
 
 def _wheelset(v):
+    if v.full:
+        from ._gear_pit import wheelset as whole
+        return whole(v)
+    return _simple(v)
+
+
+def _simple(v):
     """Turns as one: x = z = 0 is its axle. Rim 135 mm wide, flange 28 mm high; the backs of the wheels 1,360 mm apart on 1,435 mm track."""
     s, r, back = Look(v, LIMITS["set"]), v.wheel_r, (v.gauge - .075) / 2
+    city = bool(getattr(v, "city", False))                      # a metro's or tram's: its gear case belongs to the bogie, its brake discs turn with it
     big = bool(v.driven) and r > .48
     k = min(1.0, r / .46)
     hub = .115 * k if not big else .135
@@ -51,12 +59,15 @@ def _wheelset(v):
     elif .32 <= r < .34:                                        # an old tram's: its frame lies between the wheels, outside only the hub's cap shows
         s.put(tube("AXLE", "castiron", [(0, -back - .13, 0), (0, back + .13, 0)], .070, v.pick(20, 12, 6)))
         s.both(M._revolved("HUB CAP", "wheelpaint", [(.098, back + .10), (.098, back + .150), (.080, back + .162), (.030, back + .168), (0, back + .168)], v.pick(28, 14, 6)))
-        if v.driven:
+        if v.driven and not city:
             s.put(revolve("GEAR WHEEL CASE", "chassis", [(0, .20), (r * .60, .20), (r * .64, .22), (r * .64, .34), (r * .60, .36), (0, .36)], v.pick(28, 14, 6), "y"))
     else:
         s.put(tube("AXLE", "castiron", [(0, -back - .30, 0), (0, -back - .13, 0), (0, back + .13, 0), (0, back + .30, 0)], np.array([.070, .080, .080, .070]), v.pick(20, 12, 6)))
-        if v.driven:
+        if v.driven and not city:
             s.put(revolve("GEAR WHEEL CASE", "chassis", [(0, .20), (r * .60, .20), (r * .64, .22), (r * .64, .34), (r * .60, .36), (0, .36)], v.pick(28, 14, 6), "y"))
+    if city and v.close:
+        from ._gear_pit import discs_near
+        s.put(*discs_near(v))
     if v.close:                                                 # what shows it turn: a paint mark across rim and disc, the balance weight's dent
         s.both(M.slab("WHEEL MARK", "white", [(r - .058, -.012), (r - .014, -.012), (r - .014, .012), (r - .058, .012)], SIDE, back + .1345, back + .1356, 0))
     return s.ready()
@@ -232,7 +243,7 @@ def top_of(v):
 
 
 MODULES = (
-    Shape("wheelset", "Wheelset", wheelset, version=2, asks=("wheel_r", "gauge", "driven")),
+    Shape("wheelset", "Wheelset", wheelset, version=3, full=True, asks=("wheel_r", "gauge", "driven", "city")),
     Gear("electric", "Bogie, two axles, large wheels", bogie, version=2, weight=6, kinds=("rail_loco",), axles=lambda v: (1.5, -1.5), wheel=lambda v: .625, half=lambda v: 2.25, high=1.12, load=22.5, speed=230, mass=16.5,
          driven=lambda v: tuple(range(9)), bend=100, asks=("axles_x", "wheel_r", "gauge", "gear_high")),
     Gear("diesel", "Bogie, two axles", bogie, version=2, weight=5, kinds=("rail_loco",), axles=lambda v: (1.2, -1.2), wheel=lambda v: .5, half=lambda v: 1.85, high=1.02, load=22.5, speed=140, mass=12.0,

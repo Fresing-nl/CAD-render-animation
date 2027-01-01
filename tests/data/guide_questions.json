@@ -523,6 +523,7 @@
  ["railway turnout blades and machine", ["railway-turnouts"]],
  ["how wide a road does a truck with a trailer need", ["truck-and-trailer"]],
  ["put a train together", ["trains"]],
+     ["camera inside a metro or a tram", ["inside-a-train"]],
  ["American switch stand", ["railway-turnouts"]],
  ["what do turnouts look like in Japan", ["railway-turnouts"]],
  ["wagons in a yard", ["trains", "many-vehicles"]],

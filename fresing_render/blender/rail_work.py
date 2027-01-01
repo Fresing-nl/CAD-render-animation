@@ -384,6 +384,7 @@ def shunt(scene, car, track, metre):
         raise ValueError("Put a locomotive on the track first")
     engine = next((uid for uid in engines if uid in here.ids or T.of_object(scene, find(scene, uid)) == active), engines[0])
     jobs = y.shunt(engine, key(car), track, metre)
+    previous = scene.fresing.animations_index if a else None
     n, index = (len(a.blocks), a.blocks_index) if a else (0, 0)
     try:
         for action, uid, options in jobs:
@@ -391,7 +392,8 @@ def shunt(scene, car, track, metre):
                 options["other"] = find(scene, options["other"])
             add(scene, action, find(scene, uid), **options)
     except Exception:
-        if a:
+        if previous is not None:
+            a = scene.fresing.animations[previous]
             while len(a.blocks) > n:
                 a.blocks.remove(n)
             a.blocks_index = index
@@ -547,7 +549,7 @@ def tour_example(scene, item):
         add(scene, "SPLIT", wagon)
         add(scene, "MOVE", loco, track="t1", metre=104, speed=5)
         add(scene, "COUPLE", loco, wagon)
-        return a
+        return animation.active(scene)
     finally:
         settings.animations_index = old
 
