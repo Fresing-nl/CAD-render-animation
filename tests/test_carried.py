@@ -444,3 +444,20 @@ def test_marks_refuse_in_words():
         marks.mark("BED", inside=("egg", {}))
     with pytest.raises(ValueError, match="three corners"):
         marks.lid(GATE[:2])
+
+
+@pytest.mark.parametrize("kind", ["Wet sand", "Gravel"])
+def test_impact_sheds_a_smaller_piece_downhill_and_finishes(kind):
+    w = carried.World(floor=lambda x, y: -0.5 * x)
+    a = w.air = np.zeros((1, 14))
+    a[:, carried.KIND] = w._number(carried.KINDS[kind])
+    a[:, carried.MUCH], a[:, carried.WIDE] = 0.002, 0.08
+    a[:, carried.Z], a[:, carried.VZ] = 0.05, -3
+    w.given = 0.002
+    w.step(carried.Frame([]), 0.04)
+    assert 0 < w.parts()["air"] < w.given
+    assert w.air[0, carried.VX] > 0
+    for _ in range(50):
+        w.step(carried.Frame([]), 0.04)
+        assert abs(w.error()) < 1e-6
+    assert w.parts()["air"] == 0

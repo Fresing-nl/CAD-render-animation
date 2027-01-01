@@ -376,12 +376,12 @@ def test_a_load_is_hidden_with_its_part(sc):
 
 
 def test_the_stream_is_drawn_when_the_hand_is_uneven(sc):
-    """The band shows every row of the stream that has material in it, however fast the mouse went."""
+    """Every falling parcel has a clod, however fast the mouse went."""
     bed(sc, 80.0)
     soil.refresh(sc)
     turn(sc, Tailgate=-55)
     soil.refresh(sc)
-    r, deg, worst = soil.run_of(sc), 0.0, 1.0
+    r, deg, seen = soil.run_of(sc), 0.0, 0
     for d in np.random.default_rng(1).choice([0.5, 1, 2, 4, 6], 16):
         deg = min(deg + d, 48.0)
         turn(sc, Tip=deg)
@@ -390,12 +390,12 @@ def test_the_stream_is_drawn_when_the_hand_is_uneven(sc):
         for k in range(1, hops + 1):
             r.sim.step(now if k == hops else soil._between(old, now, k / hops), soil.SETTLE_DT / hops)
         r.last_places = now
-        st = [s for s in r.sim.world.streams() if s.much.sum() > 1e-3]
-        rows = sum(len(s.born) for s in st)
-        if rows >= 4:
-            band = carried_draw.ribbons(st, carried_look.of("Gravel"), 0.02, r.sim.world.t)
-            worst = min(worst, float((band[:, 0, 3] > 0).sum()) / rows)
-    assert worst > 0.8
+        w = r.sim.world
+        bits = carried_draw.pieces(w, "Gravel", carried_look.of("Gravel"), 0.02)
+        drawn = bits[bits[:, 3] > 0]
+        seen += len(drawn)
+        np.testing.assert_allclose(drawn[:, :3] + (0.02, 0.02, 0), w.air[:, :3], atol=1e-6)
+    assert seen > 4
 
 
 # ---- cleaning up ------------------------------------------------------------------------------------------------------------

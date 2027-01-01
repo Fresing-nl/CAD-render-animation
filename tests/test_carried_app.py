@@ -33,15 +33,20 @@ def registered():
 
 
 @pytest.fixture
-def sc(tmp_path):
+def imported(tmp_path):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("cycles", default_set=True)
     scene = bpy.context.scene
     scene.fresing.out_folder = str(tmp_path)
     assert bpy.ops.fresing.import_step(filepath=MODEL, quality="draft") == {"FINISHED"}
     bpy.context.view_layer.update()
-    X.add_joints(scene)
     return scene
+
+
+@pytest.fixture
+def sc(imported):
+    X.add_joints(imported)
+    return imported
 
 
 def named(sc, n):
@@ -290,9 +295,9 @@ def test_the_bucket_digs_and_the_bed_catches(sc):
     assert build(sc, a) == []
     dug = at(sc, 95)
     assert dug["in"]["BUCKET"] > 0.1 and dug["ground"] < -0.05         # out of the ground, into the bucket
-    bed0, bed = at(sc, 1)["in"]["BED"], at(sc, 230)["in"]["BED"]
-    assert bed > bed0 + 0.08 and at(sc, 230)["in"]["BUCKET"] < 0.3 * dug["in"]["BUCKET"]
-    assert at(sc, 230)["lost"] < 1e-5
+    bed0, bed = at(sc, 1)["in"]["BED"], at(sc, 248)["in"]["BED"]
+    assert bed > bed0 + 0.08 and at(sc, 248)["in"]["BUCKET"] < 0.3 * dug["in"]["BUCKET"]
+    assert at(sc, 248)["lost"] < 1e-5
 
 
 def test_two_containers_share_one_film_and_none_hides_the_other(sc):
@@ -371,3 +376,76 @@ def test_a_copy_carries_the_same_and_a_removed_part_nothing(sc):
     assert rows[1].gate is not None and rows[1].gate != rows[0].gate
     remove.remove(sc, [rows[1].part])
     assert len(sc.fresing.carried.parts) == 1
+
+
+@pytest.mark.parametrize("kind", ["Wet sand", "Gravel", "Fresh concrete"])
+def test_air_draws_only_the_actual_pieces(kind):
+    w = K.World()
+    a = w.air = np.zeros((3, 14))
+    a[:, K.KIND] = w._number(K.KINDS[kind])
+    a[:, K.X], a[:, K.Z], a[:, K.VZ] = [0, 3, 5], 2, -3
+    a[:, K.BORN], a[:, K.MUCH], a[:, K.WIDE] = [0, 0, 0.04], 0.00015, 0.2
+    w.t = 0.1
+
+    def drawn():
+        p = carried_draw.pieces(w, kind, carried_look.of(kind), 0.0)
+        return p[p[:, 3] > 0]
+
+    pts = drawn()
+    assert len(pts) == 3
+    np.testing.assert_allclose(pts[:, :3], a[:, :3])
+    w.air = a[:1]
+    assert len(drawn()) == 1
+    w.air = a[1:2]
+    assert (drawn() == pts[1]).all()
+
+
+def test_one_scoop_springs_and_hoist(imported):
+    scene = imported
+    assert not build(scene, X.set_up_review(scene))
+    got = X.result(scene)
+    assert got["start"]["BED"] == 0 and not X.wrong(got), got
+    # The concrete has its own book. Check the sand alone at each review picture,
+    # including a pour and the final residue. Picture zero is Blender frame one.
+    world = soil.run_of(scene).sim.world
+    for picture in (0, 54, 76, 104, 116, 145, 180, 210, 261):
+        scene.frame_set(1 + 2 * picture)
+        bed, _, _, form, bucket = world.containers
+        air = world.air
+        sand = air[np.isin(air[:, K.FROM], (0, 4)), K.MUCH].sum()
+        total = bucket.firm() + bed.firm() + sand + world.ground.amount()
+        assert total == pytest.approx(world.lifted, abs=1e-6)
+        assert abs(world.error()) < 1e-6
+    assert sand < 1e-7 and world.ground.amount() > 0.15
+    assert form.firm() > 0.4
+
+    tyre = named(scene, "WHEEL RL")
+    chassis = named(scene, "CHASSIS")
+    travel = []
+    for frame in (1, 280, 445):
+        scene.frame_set(frame)
+        assert min((tyre.matrix_world @ v.co).z for v in tyre.data.vertices) == pytest.approx(0, abs=0.002)
+        ram = scene.objects["Hoist barrel"]
+        base, top = [c.target.matrix_world.translation for c in ram.constraints[:2]]
+        axis = ram.matrix_world.to_3x3().col[2].normalized()
+        assert (ram.matrix_world.translation - base).length < 0.001
+        assert axis.dot((top - base).normalized()) > 0.999
+        travel.append((chassis.matrix_world.translation.z, (top - base).length))
+    empty, full, raised = travel
+    assert 0.03 < empty[0] - full[0] < 0.06
+    assert full[0] < raised[0] <= empty[0]
+    assert full[1] == pytest.approx(empty[1], abs=0.001)
+    assert 0.5 < raised[1] - full[1] < 1.2
+
+
+def test_concrete_follows_the_flow_only_as_far_as_the_next_near_piece():
+    w = K.World()
+    a = w.air = np.zeros((4, 14))
+    a[:, K.KIND] = w._number(K.KINDS["Fresh concrete"])
+    a[:, K.MUCH], a[:, K.VZ] = 0.00025, -1.0
+    a[:, K.Z] = [2, 1.86, 1.72, 1]
+    a[2, K.EXIT] = 1
+    bits = carried_draw.pieces(w, "Fresh concrete", carried_look.of("Fresh concrete"), 0.0)
+    extra = bits[4:][bits[4:, 3] > 0]
+    assert len(extra) > 0
+    assert np.all((extra[:, 2] < 2) & (extra[:, 2] > 1.86))

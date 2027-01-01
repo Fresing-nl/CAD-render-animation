@@ -6,14 +6,12 @@ edge, 200 + depth = material. In the collection "FR live ground", tagged by a te
 
 - ``load:<row>``   what lies in one container, in the axes of the part that carries it (a Copy Transforms constraint: it moves
                    with the part also between two pictures and before the next one is worked out)
-- ``air:<kind>``   what runs out: a closed ribbon per stream; ``bits:<kind>`` = the loose pieces that fall with it
+- ``bits:<kind>``  individual parcels in flight
 - ``heap:<kind>:<x>,<y>``   heaps on a floor (4 x 4 tiles of 40 cells); on the live ground its own tiles draw them
 
 Never saved (``soil_draw.blank`` before a save, ``settle`` when nothing moves: they carry the same tag)."""
 
 from __future__ import annotations
-
-import math
 
 import bpy
 import numpy as np
@@ -26,12 +24,10 @@ from . import soil_draw as D
 
 MOD = "FR carried"
 FOLLOW = "FR carried"
-VERSION = 2
-ROUND, LONG = 13, 400               # points round a stream's ribbon; rows for all streams of a kind together
+VERSION = 3
 BITS = 64                           # 64 x 64 pieces of a kind in the air
 BLOCK = 4                           # tiles along a heap sheet's side
 DRUM_IN = 0.09                      # m a drum's sheet stays off its shell
-FALL = 3.0                          # the pattern of a stream: so many m of it a second
 
 
 # ---------------------------------------------------------------------------------------------------- the node trees
@@ -108,7 +104,7 @@ def _pieces(b, gi, geo, share, size, lift):
     on.inputs["Pick Instance"].default_value = True
     b.put(on.inputs["Instance Index"], _random(b, "INT", 0, 3, who, 2))
     b.put(on.inputs["Rotation"], _random(b, "FLOAT_VECTOR", (0.0, 0.0, 0.0), (6.283, 6.283, 6.283), who, 3))
-    much = b.math("MULTIPLY", size, _random(b, "FLOAT", 0.55, 1.35, who, 4))
+    much = b.math("MULTIPLY", size, _random(b, "FLOAT", 0.55, 1.35, who, 4)) if lift else size
     b.put(on.inputs["Scale"], much)
     out = on.outputs[0]
     if lift:                                                          # not in rows, and half sunk in
@@ -139,11 +135,8 @@ def _sheet_nodes(b) -> None:
     geo = _store(b, geo, "fr_full", full)
     pos = b.new("GeometryNodeInputPosition").outputs[0]
     deep = b.math("SUBTRACT", what, b.math("MULTIPLY_ADD", full, 100.0, 100.0))
-    geo = _store(b, geo, "fr_deep", b.mix("FLOAT", gi.outputs["Stream"], deep, 0.05))
-    p = b.new("ShaderNodeSeparateXYZ")
-    b.links.new(pos, p.inputs[0])
-    flow = D._xyz(b, p.outputs[0], p.outputs[1], b.math("MULTIPLY", deep, FALL))
-    geo = _store(b, geo, "fr_tex", b.mix("VECTOR", gi.outputs["Stream"], pos, flow), "FLOAT_VECTOR")
+    geo = _store(b, geo, "fr_deep", deep)
+    geo = _store(b, geo, "fr_tex", pos, "FLOAT_VECTOR")
     geo = _store(b, geo, "fr_lump", 0.0)
     gone = b.new("GeometryNodeDeleteGeometry")                           # a face of four edge points: nothing is there
     gone.domain = "FACE"
@@ -190,7 +183,7 @@ def _bits_nodes(b) -> None:
 
 
 def sheet_group():
-    return _group("FR carried sheet", (("Picture", "Image"), ("Material", "Material"), ("Lumps", "Collection"), ("Stream", "Float"),
+    return _group("FR carried sheet", (("Picture", "Image"), ("Material", "Material"), ("Lumps", "Collection"),
                                        ("Uneven", "Float"), ("Waves", "Float"), ("Share", "Float"), ("Size", "Float")), _sheet_nodes)
 
 
@@ -233,7 +226,6 @@ class Sheets:
             if con.target != b.mover.top:
                 con.target = b.mover.top
         for kind in self.kinds():
-            self.sheet(f"air:{kind}", kind, (LONG, ROUND))
             self.sheet(f"bits:{kind}", kind, (BITS, BITS))
 
     def kinds(self) -> list:
@@ -293,15 +285,14 @@ class Sheets:
         self.kind_of[tag] = kind
         ob, im = self.obs[tag]
         k, what = L.of(kind), tag.partition(":")[0]
-        v = {"Picture": im, "Material": L.material(kind), "Lumps": L.lumps(k.form)}
+        form = "drop" if what == "bits" and kind == "Fresh concrete" else k.form
+        v = {"Picture": im, "Material": L.material(kind), "Lumps": L.lumps(form)}
         if what == "bits":
             D.give(ob.modifiers[MOD], bits_group(), {**v, "Size": k.bit})
             return
-        air = what == "air"
         D.give(ob.modifiers[MOD], sheet_group(), {
-            **v, "Stream": 1.0 if air else 0.0, "Uneven": min(k.uneven, 0.03) if air else k.uneven,
-            "Waves": 6.0 if air else min(max(0.35 / max(k.uneven, 0.01), 3.0), 12.0),
-            "Share": 0.0 if air else k.share, "Size": k.lump})
+            **v, "Uneven": k.uneven, "Waves": min(max(0.35 / max(k.uneven, 0.01), 3.0), 12.0),
+            "Share": k.share, "Size": k.lump})
 
     def write(self, tag: str, data) -> None:
         ob, im = self.obs[tag]
@@ -353,7 +344,7 @@ class Sheets:
         out = c.picture(h, w)
         if out is None:
             return None
-        A = b.on if c.drum is None else np.linalg.inv(at) @ c.place
+        A = b.on if c.drum is None or c.place is None else np.linalg.inv(at) @ c.place
         there = out[..., 3] > 50
         q = out[..., :3].astype(np.float64)
         if c.drum is not None:                                          # its shell is thin and round, the columns are square
@@ -364,30 +355,27 @@ class Sheets:
         return out
 
     def fall(self, world, h: float, make: bool) -> int:
-        """What is in the air: ribbons and pieces per kind."""
-        by: dict = {}
-        for s in world.streams() if len(world.air) else ():
-            by.setdefault(s.kind.name, []).append(s)
+        """Draw each parcel where it is. Close ones overlap, no surface spans empty space."""
+        kinds = {world._names[int(i)].name for i in np.unique(world.air[:, K.KIND])}
+        if world.wet:
+            kinds.add("Water")
         n = 0
-        for kind in {*by, *(t[4:] for t in self.obs if t.startswith("air:"))}:
-            tags = (f"air:{kind}", f"bits:{kind}")
-            if kind not in by:
-                for tag in tags:
-                    if self.was.get(tag, 0) is not None:
-                        self.write(tag, None)
-                        self.was[tag] = None
-                        n += 1
+        for tag in {f"bits:{kind}" for kind in kinds} | {t for t in self.obs if t.startswith("bits:")}:
+            kind = tag[5:]
+            if kind not in kinds:
+                if self.was.get(tag, 0) is not None:
+                    self.write(tag, None)
+                    self.was[tag] = None
+                    n += 1
                 continue
-            if tags[0] not in self.obs:
+            if tag not in self.obs:
                 if not make:
                     self.short = True
                     continue
-                self.sheet(tags[0], kind, (LONG, ROUND))
-                self.sheet(tags[1], kind, (BITS, BITS))
-            self.write(tags[0], ribbons(by[kind], L.of(kind), h, world.t))
-            self.write(tags[1], pieces(world, kind, L.of(kind), h))
-            self.was[tags[0]] = self.was[tags[1]] = True
-            n += 2
+                self.sheet(tag, kind, (BITS, BITS))
+            self.write(tag, pieces(world, kind, L.of(kind), h))
+            self.was[tag] = True
+            n += 1
         return n
 
     def heaps(self, world, make: bool) -> int:
@@ -464,91 +452,59 @@ def block(f, at) -> np.ndarray:
     return out
 
 
-def _soft(a, n: int = 2):
-    """A row's numbers with its neighbours', ends kept."""
-    for _i in range(n):
-        if len(a) > 2:
-            a = np.concatenate([a[:1], (a[:-2] + 2 * a[1:-1] + a[2:]) / 4, a[-1:]])
-    return a
-
-
-def _across(st):
-    """Which way each row is wide: a row that is nearly round says nothing, so its neighbours' say counts with their width."""
-    T = _soft((st.across[:, :, None] * st.across[:, None] * (st.wide ** 2)[:, None, None]).reshape(-1, 9), 8)
-    x = np.linalg.eigh(T.reshape(-1, 3, 3))[1][:, :, 2]
-    turn = np.sign((x[1:] * x[:-1]).sum(1))
-    return x * np.concatenate([[1.0], np.cumprod(np.where(turn == 0, 1.0, turn))])[:, None]
-
-
-def ribbons(streams, look, h: float, now: float) -> np.ndarray:
-    """All streams of a kind: a closed band round each, a row per picture it left in, an empty row between two. A stream that
-    is nearly nothing is narrow, not thin: what is left of it are the loose pieces."""
-    out = np.zeros((LONG, ROUND, 4), np.float32)
-    turn = np.linspace(0, 2 * math.pi, ROUND)
-    c, s = np.cos(turn), np.sin(turn)
-    least = min(max(look.bit, 0.006), 0.02)
-    k = 0
-    for st in sorted(streams, key=lambda q: -float(q.much.sum())):
-        born = st.born
-        if len(born) < 2:
-            continue
-        gap = -np.diff(born)
-        step = float(gap.min())
-        thick = np.maximum(_soft(st.thick), 0)
-        wide = _soft(np.minimum(st.wide, st.wide * thick / least), 4)
-        thick, at, across = np.maximum(thick, least) / 2, st.at, _across(st)
-        for q in np.split(np.arange(len(born)), np.flatnonzero(gap > 1.6 * step) + 1):
-            if len(q) < 2 or wide[q].max() < 0.03 or k + len(q) + 3 > LONG:
-                continue
-            p, w, t, x, b = at[q], wide[q], thick[q], across[q], born[q]
-            n = len(q)
-            if now - b[0] < 1.5 * step:                                 # still running: on to the edge it comes over
-                p, w, t, x, b = (np.concatenate([e, v]) for e, v in (
-                    ((2 * p[:1] - p[1:2]), p), (w[:1], w), (t[:1], t), (x[:1], x), (b[:1] + step, b)))
-            p, w, t, x, b = (np.concatenate([v, e]) for v, e in (        # and into what it falls on
-                (p, 1.5 * p[-1:] - 0.5 * p[-2:-1]), (w, w[-1:] * 0.9), (t, t[-1:] * 0.6), (x, x[-1:]), (b, b[-1:] - step)))
-            n = len(p)
-            go = np.gradient(p, axis=0)
-            go /= np.maximum(np.linalg.norm(go, axis=1), 1e-9)[:, None]
-            side = np.cross(go, x)
-            side /= np.maximum(np.linalg.norm(side, axis=1), 1e-9)[:, None]
-            x = np.cross(side, go)
-            out[k:k + n, :, :3] = p[:, None] + (c[None, :, None] * (w / 2)[:, None, None] * x[:, None]
-                                                + s[None, :, None] * t[:, None, None] * side[:, None]) - (h, h, 0)
-            out[k:k + n, :, 3] = (200.0 + np.mod(b, 60.0))[:, None]
-            k += n + 1
-    return out
+def _flow(out, a, size, unit):
+    """Smooth only short gaps in one liquid stream. Return the number of extra lobes."""
+    p = a[:, K.X:K.VX]
+    v = a[:, K.VX:K.MUCH]
+    direction = v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-8)
+    d = p[None, :] - p[:, None]
+    along = np.einsum("ijk,ik->ij", d, direction)
+    distance = np.einsum("ijk,ijk->ij", d, d)
+    across = distance - along * along
+    same = (a[:, None, K.FROM] == a[:, K.FROM]) & (a[:, None, K.EXIT] == a[:, K.EXIT])
+    reach = np.minimum(0.20, size[:, None] + size)
+    near = same & (along > 0) & (across < (0.25 * reach)**2) & (distance < reach**2)
+    src = np.flatnonzero(near.any(1))
+    if not len(src):
+        return 0
+    dst = np.argmin(np.where(near[src], (distance + 4 * across)[src], np.inf), axis=1)
+    # Share the diameter along the short join. A stream tails off as the parcels shrink.
+    n = len(src)
+    for k in range(1, 4):
+        t = 0.25 * k
+        at = len(a) + (k - 1) * n
+        out[at:at + n, :3] = out[src, :3] + t * d[src, dst]
+        out[at:at + n, 3] = 200 + 0.88 * ((1 - t) * size[src] + t * size[dst]) / unit
+    return 3 * n
 
 
 def pieces(world, kind: str, look, h: float) -> np.ndarray:
-    """The loose pieces that fall with it, and the drops where water lands. Which parcel has which pieces goes by the moment
-    it left: always the same ones."""
+    """Each point is a separate instance. Scale its diameter with loose volume, independent
+    of neighbouring exits, birth times and how many other parcels are still in flight."""
     names = [q.name for q in world._names]
-    a = world.air[world.air[:, K.KIND] == names.index(kind)] if kind in names else world.air[:0]
     out = np.zeros((BITS * BITS, 4), np.float32)
-    if len(a):
-        each = int(min(max(1, BITS * BITS // max(len(a), 1)), 6))
-        a = a[-BITS * BITS // each:]
-        n = len(a)
-        i = np.floor(a[:, K.BORN] * 1000 + 0.5).astype(np.int64)
-        j = np.arange(n) - np.maximum.accumulate(np.where(np.r_[True, i[1:] != i[:-1]], np.arange(n), 0))
-        much = a[:, K.MUCH] * world._names[names.index(kind)].swell / (0.4 * look.bit ** 3)      # as many as there is material for
-        much = much + C.noise(i, j, 39)
-        for e in range(each):
-            r = [C.noise(i, j * 8 + e, 40 + q).astype(np.float64) for q in range(4)]
-            wide = np.maximum(a[:, K.WIDE], 0.08)
-            old = np.maximum(world.t - a[:, K.BORN], 0)
-            loose = 0.5 + 0.5 * np.minimum(old / 0.5, 1.0)               # it comes apart while it falls
-            p = a[:, K.X:K.VX] + (np.stack(r[:3], 1) - 0.5) * (wide * loose * 0.95)[:, None]
-            m = slice(e * n, (e + 1) * n)
-            out[m, :3] = p - (h, h, 0)
-            out[m, 3] = np.where(much > e + 1, 200.35 + r[3], 0)
+    used = 0
+    if kind in names:
+        number = names.index(kind)
+        a = world.air[world.air[:, K.KIND] == number]
+        if len(a) > len(out):
+            a = a[np.argpartition(a[:, K.MUCH], -len(out))[-len(out):]]
+        used = len(a)
+        material = world._names[number]
+        # A rough clod fills about a third of its bounding cube. The liquid lobes overlap.
+        size = np.cbrt(a[:, K.MUCH] * material.swell * (4.0 if material.runs else 3.0))
+        out[:len(a), :3] = a[:, K.X:K.VX] - (h, h, 0)
+        out[:len(a), 3] = 200.0 + size / look.bit
+        if material.runs and 1 < len(a) <= 384:
+            # Close neighbours along a flow overlap as smooth lobes. Never extend the
+            # ends or span a hole, even for two parcels from the same frame.
+            used += _flow(out, a, size, look.bit)
     if world.wet and kind == "Water":
         w = np.concatenate(world.wet, 1)
         old = world.t - w[4]
         m = old < 0.35
         w, old = w[:, m][:, -400:], old[m][-400:]
-        n = min(w.shape[1], BITS * BITS // 4)
+        n = min(w.shape[1], (len(out) - used) // 2, BITS * BITS // 4)
         for e in range(2):
             i = np.floor(w[4, :n] * 1000).astype(np.int64)
             r = [C.noise(i + 7 * np.arange(n), np.full(n, e), 50 + q).astype(np.float64) - 0.5 for q in range(3)]

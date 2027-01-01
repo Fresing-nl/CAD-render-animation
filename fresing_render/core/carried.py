@@ -587,12 +587,19 @@ class Container:
                 p[:, V.ax] = V.sign * w[k, 2] / much
                 v[:, V.a0 if ax == 1 else V.a1] = w[k, 1] / much
                 wide = V.dy if ax == 1 else V.dx
-                g = round(0.16 / wide)
+                g = round((0.08 if kind.lumps else 0.16) / wide)
                 if g > 1 and len(k) > 1:                                # narrow columns: neighbours leave together
                     _u, q = np.unique(j // g * nx + i if ax == 1 else i // g * V.ny + j, return_inverse=True)
                     m = np.bincount(q, much)
                     p, v = (np.stack([np.bincount(q, much * a[:, c]) for c in range(3)], 1) / m[:, None] for a in (p, v))
                     much, wide = m, wide * g
+                # A continuous run of concrete over a narrow open gutter lip
+                # contracts as it leaves. Never gather across an empty column.
+                if (kind.name == "Fresh concrete" and any(gate.always for gate in self.gates)
+                        and len(p) > 1 and len(p) * wide <= 1.0 and np.all(np.diff(k) == 1)
+                        and np.all(np.linalg.norm(np.diff(p, axis=0), axis=1) < 1.2 * wide)):
+                    p, v = (np.average(a, axis=0, weights=much)[None] for a in (p, v))
+                    much = np.array([much.sum()])
                 out.append((p @ self.shape.B, v @ self.shape.B, much, wide,
                             1 + 2 * (V.a0 if ax == 1 else V.a1) + (way > 0)))
         k = np.flatnonzero(fell > 0)
@@ -639,11 +646,14 @@ class Container:
             return []
         self.M = self.M * (1 - much / total)
         self._still = False
-        (lo, hi), n = S.lids[0], 5
+        lo, hi = S.lids[0]
+        # Viscous mix comes off the lowest part of the drum lip in one run.
+        across = np.zeros(1) if self.kind.name == "Fresh concrete" else np.linspace(-0.35, 0.35, 5)
+        n = len(across)
         p = np.zeros((n, 3))
         p[:, 0] = max(lo[0], hi[0])
-        p[:, 1] = np.linspace(-0.35, 0.35, n) * (hi[1] - lo[1]) + (hi[1] + lo[1]) / 2
-        p[:, 2] = lo[2] + (hi[2] - lo[2]) * (0.5 - np.sqrt(0.25 - np.linspace(-0.35, 0.35, n) ** 2)) + 0.03
+        p[:, 1] = across * (hi[1] - lo[1]) + (hi[1] + lo[1]) / 2
+        p[:, 2] = lo[2] + (hi[2] - lo[2]) * (0.5 - np.sqrt(0.25 - across ** 2)) + 0.03
         return [(p @ S.B, np.tile((0.7, 0.0, 0.0), (n, 1)), np.full(n, much / n), (hi[1] - lo[1]) / n, 8)]
 
     def _ways(self, dam):
@@ -773,7 +783,7 @@ class Container:
 
     def picture(self, rows, cols, thin=0.004):
         """The same as one block of numbers of a size that never changes, for a grid that is drawn from a picture (0898b): (rows,
-        cols, 4) = place in its own axes, and 0 = nothing there, 100 + its height over the floor = the edge, 200 + … = material.
+        cols, 4) = place in its own axes, and 0 = nothing there, 100 + clearance from floor and roof = the edge, 200 + … = material.
         A face of the grid counts when its four corners are there and one of them is material. None when it is empty."""
         got = self.grid(thin)
         if got is None:
@@ -785,7 +795,11 @@ class Container:
         p[..., V.a0], p[..., V.a1], p[..., V.ax] = XX, YY, V.sign * z
         out = np.zeros((rows, cols, 4), np.float32)
         ny, nx = min(rows, W.shape[0]), min(cols, W.shape[1])
-        what = np.where(set_, 100.0 + 100.0 * W + np.clip(z - low, 0, 99), 0)
+        # A tipped bucket can have steel above a full column. Limit the surface
+        # clods by the space on both sides, without moving or losing material.
+        room = z - low
+        room[1:-1, 1:-1] = np.minimum(room[1:-1, 1:-1], V.roof - z[1:-1, 1:-1])
+        what = np.where(set_, 100.0 + 100.0 * W + np.clip(room, 0, 99), 0)
         whole = np.concatenate([np.where(set_[..., None], p @ self.shape.B, 0), what[..., None]], -1)
         out[:ny, :nx] = (whole[:, ::-1] if self.flipped else whole)[:ny, :nx]
         return out
@@ -1393,6 +1407,7 @@ class World:
         off = (who >= 0) & (col < 0)                                    # it hit something from outside: on from there
         # the ground
         end = np.where(off[:, None], place, P[-1])
+        rolling = None
         left = np.flatnonzero(~gone)
         if len(left):
             z = self.height(end[left, 0], end[left, 1])
@@ -1402,7 +1417,9 @@ class World:
                 z0, z1 = self.height(p0[:, 0], p0[:, 1]), z[end[left, 2] <= z]
                 f = np.clip((p0[:, 2] - z0) / np.maximum((p0[:, 2] - z0) - (p1[:, 2] - z1), 1e-9), 0, 1)
                 x, y = (p0 + (p1 - p0) * f[:, None])[:, :2].T
-                self._land(x, y, z1, air[hit], kinds[hit])
+                landed = air[hit]
+                rolling = self._break_off(x, y, landed)
+                self._land(x, y, z1, landed, kinds[hit])
                 gone[hit] = True
             lost = left[(end[left, 2] < -1e5) & ~gone[left]]            # over the edge of the world: no ground there
             if len(lost):
@@ -1419,8 +1436,40 @@ class World:
             air[off, NOT] += np.where(count > 150, 2.0 ** who[off], 0)
         air[air[:, BORN] == self.t, FALLS] *= off[air[:, BORN] == self.t]
         self.air = air[~gone]
+        if rolling is not None:
+            self.air = np.concatenate((self.air, rolling))
         if self.wet:
             self.wet = tuple(w for w in self.wet if self.t - w[4, 0] < 5.0)
+
+    def _break_off(self, x, y, landed):
+        """A clod hitting a flank gives up part of its volume to a short downhill hop.
+        Mark that part in EXIT above the wall deflection codes so it lands only once more.
+        The field handles sliding and the final angle of repose."""
+        granular = np.array([not k.runs and k.lumps > 0 for k in self._names])
+        ids = np.flatnonzero(granular[landed[:, KIND].astype(int)] & (landed[:, EXIT] < 32)
+                             & (landed[:, VZ] < -0.5) & (landed[:, MUCH] > 1e-5))
+        if not len(ids):
+            return None
+        x, y = x[ids], y[ids]
+        d = self.ground.f.cell if self.ground is not None else self.cell
+        left, right, back, front = self.height(np.stack([x - d, x + d, x, x]), np.stack([y, y, y - d, y + d]))
+        down = np.stack([left - right, back - front], 1) / (2 * d)
+        slope = np.linalg.norm(down, axis=1)
+        use = slope > 0.12
+        if not use.any():
+            return None
+        ids, x, y = ids[use], x[use], y[use]
+        roll = landed[ids]
+        speed = np.minimum(-roll[:, VZ] * 0.24, 1.15)
+        roll[:, MUCH] *= np.minimum(0.35, 0.15 + 0.25 * slope[use])
+        landed[ids, MUCH] -= roll[:, MUCH]
+        roll[:, X], roll[:, Y], roll[:, Z] = x, y, self.height(x, y) + 0.015
+        roll[:, VX:VZ] = down[use] * (speed / slope[use])[:, None]
+        roll[:, VZ] = 0.45 * speed
+        roll[:, WIDE] *= 0.6
+        roll[:, EXIT] += 32
+        roll[:, BORN] = self.t
+        return roll
 
     def _land(self, x, y, z, air, kinds):
         for k in np.unique(kinds):
@@ -1544,7 +1593,7 @@ class World:
 
     # ---- for drawing
     def streams(self):
-        """What is in the air as ribbons: a list of ``Stream``."""
+        """Statistics by birth time, not connected surfaces: a list of ``Stream``."""
         out = []
         A = self.air
         for src, way in np.unique(A[:, (FROM, EXIT)], axis=0) if len(A) else ():

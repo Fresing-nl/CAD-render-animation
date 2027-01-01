@@ -26,6 +26,10 @@ too: a bucket into a bed, a drum into a formwork. What falls beside lies on the 
 seabed or the floor. **Floor's height** says where the floor is when your scene has none of these; the arrow beside it measures it
 under the machine.
 
+To follow a single scoop, start the bed at **0 %**. Curl the bucket before you swing it and open it over the bed.
+Give the swing more time if too much flies over the rim. Wet sand falls in clods. On a slope, smaller pieces can
+break away and roll farther down. A little sand can stay on the steel after tipping.
+
 A part says what it needs when something is missing. A drum needs a joint that turns it. A flap opens when its own joint moves it.
 
 **By hand or in a film.** What you tip by hand stays until you close the project, and **Ctrl+Z** puts it back. **Fill again** fills

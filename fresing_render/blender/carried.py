@@ -696,6 +696,10 @@ class Both:
                  or any(c.shown and not c._still and c.firm() > K.NOTHING for c in w.containers))
         return {True} if going else set()
 
+    def _covers(self, *args):
+        """The live ground hides loose crumbs under a tool, also when the tool carries a load."""
+        return self.g._covers(*args)
+
     def amount(self) -> float:
         return self.world.error()
 
