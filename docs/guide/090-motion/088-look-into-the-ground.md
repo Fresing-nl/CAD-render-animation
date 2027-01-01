@@ -16,7 +16,9 @@ The opening goes along with the machine and slides open in the film.
 3. Tick **Cut the ground open**. Without a film yet? Lower the boom into the ground first.
    Drag the **Open** slider to see more or less of the cut.
 4. Click the cable and press the arrow beside **Depth line to**. The depth line now ends on the cable and shows how deep its
-   top lies under the ground, wherever it lies across the slot. For a tool that sticks out of the ground it goes down to its foot.
+   top lies below the old ground directly above it. Read both heights at the same place in the same picture.
+   The slot can go deeper. Loose soil beside it or soil that falls back in does not change this reference.
+   Moving **Line at** moves the mark without working out the ground again. For a tool that sticks out of the ground it goes down to its foot.
    If that row is hidden, open **Change the marks** and tick **Depth line**.
 
 <img class="wide" src="img/render_ground_cut.jpg" alt="An invented trencher lays three cables in a slot: the ground beside it is cut open and shows its layers, a scale in metres and a line that says how deep the cable lies">

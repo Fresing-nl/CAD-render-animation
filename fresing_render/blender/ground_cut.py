@@ -30,7 +30,7 @@ FLAT = 9.0                           # m: a pit that had to be wider for the cam
 BY_HAND = 40.0                       # m the line goes on both ways without a film: the machine can be dragged that far
 AWAY = 400.0                         # m: "everything in front of it"
 EDGE = 0.1                           # m between two places that are asked along a long edge of a part
-GRID = 0.5                           # m between the points of the ground's height round the line
+GRID = 0.125                         # m between the points of the ground's height round the line
 REACH = 6.0                          # m beside the line the ground's height is read at least
 _PLANS: dict = {}                    # scene.session_uid -> Plan
 _STATE = {"guard": 0}
@@ -369,7 +369,7 @@ def solve(scene) -> Plan:
     p.whole = whole_line
     line = line.facing(_right_side(scene, line, about))
     p.line, p.about = line, about
-    p.at = at = G.stations(line)
+    p.at = at = G.stations(line, step=GRID)
     near = line.at(at)
     top = height(near[:, 0], near[:, 1])
     # the slot
@@ -610,7 +610,10 @@ def _show(scene, p: Plan) -> None:
     bench = G.bench(p.lows, p.top) if slot > 0.0 else p.top - deep
     bottom = np.minimum(smooth - deep, bench - 0.3)
     lo, hi = min(back - 1.0, -REACH), min(max(front + 1.0, REACH), 30.0)
-    us = np.linspace(lo, hi, max(int((hi - lo) / GRID), 2) + 1)
+    # Keep the existing sample budget. A coarse cross-section missed ridges
+    # directly above a cable even when the terrain mesh showed them clearly.
+    columns = max(3, min(int((hi - lo) / GRID) + 1, max(400_000 // len(p.at), int((hi - lo) / 0.5) + 1)))
+    us = np.linspace(lo, hi, columns)
     k = max(1, len(p.at) * len(us) // 400_000 + 1)
     at, rows = p.at, {"gc_top": p.top, "gc_low": p.lows, "gc_bot": bottom, "gc_bench": bench}
     side, most = G.fan(p.line, p.at, front)
@@ -656,7 +659,25 @@ def _show(scene, p: Plan) -> None:
     _mod(body, D.body_group(), {"Line": line, "Face": face})
     dress(scene, everything=True)
     from . import ground_cut_marks
+    p.mark_args = back, ledge, deep, face.name, wet
     ground_cut_marks.write(scene, p, line, back, ledge, deep, face, wet)
+
+
+def move_marks(scene):
+    """The scale and depth line read the existing cut, even with live ground under it."""
+    from . import ground_cut_marks
+    if _STATE["guard"] or not wanted(scene):
+        return
+    p = _PLANS.get(scene.session_uid)
+    line = part(scene, LINE, new=False)
+    if line is not None and getattr(p, "mark_args", None):
+        back, ledge, deep, name, wet = p.mark_args
+        face = bpy.data.materials.get(name)
+        if face is not None:
+            ground_cut_marks.write(scene, p, line, back, ledge, deep, face, wet)
+            part(scene, MARKS).update_tag(refresh={"DATA"})
+            return
+    changed(scene, solve_again=False)
 
 
 # ---------------------------------------------------------------------------------------------------- the film

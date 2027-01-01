@@ -21,6 +21,11 @@ def _look_in_drawn(self, context):
     ground_cut.changed(self.id_data, solve_again=False)
 
 
+def _marks_moved(self, context):
+    from . import ground_cut
+    ground_cut.move_marks(self.id_data)
+
+
 def _soil_kinds():
     from ..core import ground_cut as G
     return [(k.id, k.name, k.about, n) for n, k in enumerate(G.KINDS)]
@@ -123,12 +128,12 @@ class FRGroundCut(bpy.types.PropertyGroup):
     staff: BoolProperty(name="Depth scale", default=True, update=_look_in_drawn,
                         description="A staff with the depth under the ground, in your units")
     staff_at: FloatProperty(name="Scale at", default=12.0, min=0.0, max=100.0, precision=0, subtype="PERCENTAGE",
-                            update=_look_in_drawn, description="How far from its end of the opening the scale stands")
+                            update=_marks_moved, description="How far from its end of the opening the scale stands")
     mark: BoolProperty(name="Depth line", default=True, update=_look_in_drawn,
-                       description="One dimension line from the ground down to the cable, or to the slot's bottom. Its number "
+                       description="From the old ground to the cable's top or the slot's bottom. Its number "
                                    "follows the depth while the film runs")
     mark_at: FloatProperty(name="Line at", default=54.0, min=0.0, max=100.0, precision=0, subtype="PERCENTAGE",
-                           update=_look_in_drawn, description="Where the depth line stands along the opening, from the scale's end")
+                           update=_marks_moved, description="Where the depth line stands along the opening, from the scale's end")
     mark_part: PointerProperty(type=bpy.types.Object)                  # what the depth line goes down to; None: the slot's bottom
     mark_text: StringProperty(name="Words", default="", update=_look_in_drawn,
                               description="Words in front of the number, for example Cable")

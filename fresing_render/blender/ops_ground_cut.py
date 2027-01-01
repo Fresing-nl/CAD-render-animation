@@ -26,7 +26,10 @@ def give(scene, role: str, ob) -> bool:
     setattr(s, ROLES[role][0], ob)             # (never ``s[…] =``: once the empty field was read, Blender refuses it)
     if role == "MARK" and ob is not None and not s.mark_text:
         s["mark_text"] = "Cable" if "CABLE" in soil.shown_name(ob).upper() else ""
-    C.changed(scene, solve_again=role != "MARK")
+    if role == "MARK":
+        C.move_marks(scene)
+    else:
+        C.changed(scene)
     return True
 
 
@@ -43,7 +46,7 @@ class FRESING_OT_ground_cut_pick(bpy.types.Operator):
         return {"DIGGER": "The part you clicked in the view digs the slot: a chain, a share, a wheel. How deep it goes in the film "
                           "is how deep the slot is drawn",
                 "PART": "The opening goes along with the part you clicked in the view. Without one: with the digging part's machine",
-                "MARK": "The depth line goes down to the part you clicked in the view, for example a cable. Without one: to the "
+                "MARK": "Measures from the old ground down to the top of the cable you clicked. Without one: to the "
                         "slot's bottom"}[p.role]
 
     @classmethod
