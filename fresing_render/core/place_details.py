@@ -37,7 +37,7 @@ def available(kept):
     for th in kept.map.things:
         tags = th.tags
         if th.kind == "road":
-            if th.what in PATHS or any(k.startswith(("sidewalk", "cycleway")) for k in tags):
+            if th.what in PATHS or th.what == "track" or any(k.startswith(("sidewalk", "cycleway")) for k in tags):
                 keys.add("ways")
             if tags.get("bridge", "no") != "no":
                 keys.add("seams")
@@ -409,6 +409,7 @@ class Drawing:
         from . import road_edges, road_mountain, ways_small
         t = self.t
         rows = []
+        tracks = {}
         if "ways" in self.on:
             for name, q, tags, width in self.pl.raw.walks:
                 # The cut line may have only two vertices over a long, uneven bank.
@@ -448,6 +449,19 @@ class Drawing:
                             for p in parts:
                                 self.meshes.append(Mesh(p.name, "climb", p.vertices, p.faces, p.material))
                             continue
+            # A stand-alone farm track comes through the road fitter, not
+            # raw.walks. Keep fitted junctions, bridges and paved lanes intact.
+            if ("ways" in self.on and source.what == "track" and not any(r.joins)
+                    and tags.get("bridge","no") == "no" and tags.get("tunnel","no") == "no"
+                    and tags.get("surface") in (None,"grass","gravel","dirt","earth","ground","unpaved","sand","mud")
+                    and (tags.get("surface") or tags.get("tracktype") != "grade1")):
+                ln = r.line()
+                stations = np.linspace(0,ln.length,max(2,math.ceil(ln.length/1.5)+1))
+                xy, _, _ = ln.at(stations)
+                line = np.column_stack([xy,r.z_centre(stations)+.035])
+                rows.append(dict(id=name, tags=tags, width=r.width, line=line.tolist()))
+                tracks[name] = r.id
+                continue
             if "ways" in self.on and any(k.startswith(("sidewalk","cycleway")) for k in tags):
                 ln = r.line()
                 rows.append(dict(id=name, tags=tags, width=r.width,
@@ -462,6 +476,8 @@ class Drawing:
                     t.paint[:, cells[0], cells[1]] = shares
                 t.refresh_all()
             for p in plan["pieces"]:
+                if p["id"] in tracks:
+                    self.skip_roads.add(tracks[p["id"]])
                 self.reserve(p["line"], p["width"])
 
     def paving(self, plan, kind):

@@ -1,5 +1,7 @@
 # 1043b · Paths and mountain roads
 
+23:18 UTC · The invented map now draws one worn track in place of its plain surface. ![Wheel tracks](../../1043_page/b/track.jpg)
+
 23:17 UTC · The outer seam is gone in the forest view. All 80 path checks pass. ![Forest](../../1043_page/b/forest.jpg)
 
 23:14 UTC · 126 checks passed. The root and tread show clearly, but the outer grass still has a visible seam. ![Trial trail](second-trail.jpg)

@@ -342,3 +342,20 @@ def test_real_place_uses_margin_and_road_finishes():
         assert draw.material("repair","climb").diffuse_color[0] < draw.material("asphalt","climb").diffuse_color[0]
     finally:
         bpy.data.meshes.remove(data)
+
+
+def test_real_place_unpaved_track_gets_one_fitted_tread(monkeypatch):
+    from pathlib import Path
+    from fresing_render.core import mapdata, real_place, place_fit, place_details as details
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]/"tools"))
+    import make_test_places as sample
+
+    def place():
+        m = sample._new(35)
+        m.street([(-35,3),(20,4)],"track",surface="dirt")
+        m.way([(-35,-12),(20,-10)],highway="path",surface="gravel")
+        return real_place.make(mapdata.read(json.dumps(m.data()).encode()), sample.LAT, sample.LON, 120)
+
+    drawing = place_fit.work_out(place,details=details.Options(frozenset({"ways"}))).details
+    assert {q.name for q in drawing.meshes if "fr_margin" in q.attrs} == {"way/1", "way/2"}
+    assert drawing.skip_roads == {"road 1"}
