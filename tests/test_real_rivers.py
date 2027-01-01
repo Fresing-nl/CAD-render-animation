@@ -272,3 +272,22 @@ def test_broken_crests_shelves_and_slide():
     assert len(shapes) == len(steps.STYLES)
     r = cascade("fan", edits={"lip": {"style": "slide"}})
     assert r.drops[0].style == "slide"
+
+
+def test_stones_move_the_surface_and_spray_reaches_downwind_bank():
+    def mountain(**kw):
+        return river.build("run", [(0, 0), (42, 0)], [2, 0], widths=4, detail="near",
+                           reach={"DIS_AV_CMS": 2}, **kw)
+    r = mountain()
+    bare = mountain(reserved=lambda *args: True)
+    assert np.ptp(grid(r, "water")[:, :, 2]-grid(bare, "water")[:, :, 2]) > .02
+    assert {p["kind"] for p in r.pieces} >= {"slab", "boulder"}
+    assert r.sources["channel"] == "step pool"
+    left, right = [cascade(wind=(0., y)) for y in (-7., 7.)]
+    for sign, plan in [(-1, left), (1, right)]:
+        walls = [p for p in plan.pieces if p["kind"] == "strata"]
+        assert walls
+        assert np.mean([p["wet"] for p in walls if p["at"][1]*sign > 0]) > np.mean(
+            [p["wet"] for p in walls if p["at"][1]*sign < 0])
+    assert not channel().meshes["water"]["fr_w"][:, 0].any()
+    assert any(p["kind"] == "sedge" for p in channel(tags={"water_colour": "PEAT"}).pieces)

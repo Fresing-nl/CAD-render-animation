@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import falls, falls_from_map as steps, real_water, river_data as data, water
+from . import falls, falls_from_map as steps, real_water, river_data as data, river_detail, water
 
 # Longitudinal spacing, half-section subdivisions, rows per fall
 DETAIL = {"near": (.35, 40, 72), "normal": (2.4, 16, 36), "far": (6., 6, 12)}
@@ -207,6 +207,8 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
     lateral = a*w/2
     pos = r.xy[:, None] + lateral[:, :, None]*normal[:, None]
     x, y = pos.transpose(2, 0, 1)
+    kind = river_detail.channel(tags, grade, np.median(w), r.drops)
+    r.sources.update(channel=kind, colour=tags.get("water_colour", ""), detail=detail)
     riffle = np.cos(u*np.pi/(3*np.median(w))+seed)
     # Sub-metre grain is unresolved in the two cheaper meshes. Sample
     # only a few long waves there instead of evaluating 3D noise at every vertex.
@@ -220,8 +222,20 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
     cut = np.clip(bend[:, None]*1.8, -1, 1)*a
     shape = (1-a*a)*(1-.24*riffle-.92*cut)
     shape += 1.65*np.maximum(-cut, 0)*np.exp(-((abs(a)-.71)/.27)**2)*(1-a**8)
+    if kind == "step pool":
+        # Partially buried cross-channel rock ribs with scour in their lee.
+        phase = u*1.6 + .68*np.sin(u*.75+seed) + a*.94
+        shape -= .62*np.exp(-6*(1.-np.cos(phase)))
+        shape += .38*np.exp(-2*(1.-np.sin(phase)))
     bars = _bars(r, a, tags, seed)
     bars = np.maximum(bars, np.maximum(cut, 0)*1.13 * np.exp(-((abs(a)-.71)/.32)**2))
+    if kind == "braided":
+        # Secondary tongues grow out from the main bars and trail off.
+        along = u/np.median(w)
+        for k in range(5):
+            axis = -.75+.37*k+.17*np.sin(3*along+k)
+            reach = np.clip(.54+.56*np.cos(2.9*along-2.7*k), 0., 1.)
+            bars = np.maximum(bars, reach*np.exp(-((a-axis)/(.028+.086*reach))**2))
     bars *= 1 + .26*relief_at(x*.16, y*.16, seed=seed+3, octaves=2)
     bed = base[:, None] - depth*(shape-1.44*bars) + np.minimum(.14, .25*depth)*relief
     for ring in islands:
@@ -309,6 +323,11 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
     rim_z = rim_z + .16*relief_at(*rim.transpose(3, 0, 1, 2), seed=seed)
     coords = np.concatenate([rim[:, ::-1, 0], r.xy[:, None]+(a*w/2)[:, :, None]*normal[:, None], rim[:, :, 1]], axis=1)
     floor = np.column_stack([rim_z[:, ::-1, 0], bed, rim_z[:, :, 1]])
+    _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, reserved)
+    if detail != "far":
+        for k, d in enumerate(r.drops):
+            if d.kind == "waterfall":
+                river_detail.walls(r, d, fwd, normal, np.asarray(wind), seed+k, edits, reserved, dry)
     stone = np.pad(wet, ((0, 0), (3, 3)), mode="edge")
     r.meshes["bed"] = dict(V=np.dstack([coords, floor]).reshape(-1, 3).astype('f'),
                            F=falls._grid_faces(*floor.shape), fr_wet=stone.ravel().astype('f'))
@@ -320,15 +339,16 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
         extra = np.clip((r.levels-base)[:, None]/bank, 0, .97)
         extension = np.where(wet[:, :1] > 0, 0., bank*(.05+extra))
         pos += (a**9*extension)[:, :, None]*normal[:, None]
-        foam = np.maximum(foam, np.clip(grade*6, 0, .55)*np.maximum(0, riffle+relief))
         if grade > .015:
-            white = np.clip((.55+relief)*(.8+.65*riffle), 0, 1)
-            foam = np.maximum(foam, white*.85)
+            river_detail.wakes(r, pos, z, foam, avoid, fwd)
+            shallow = np.clip(1.-(z-bed)/np.maximum(.05, depth), 0., 1.)
+            churn = np.clip((r.speeds[:, None]-.86)*.67, 0., 1.)
+            foam = np.maximum(foam, .73*churn*shallow*np.clip(riffle+relief, 0, 1))
+            np.minimum(foam, 1., out=foam)
         waterline = falls._surface(*pos.transpose(2, 0, 1), z, lateral, time*falls.RATE,
-                                   lateral, foam, (tear, 1.), .14*wet, .12*foam, age=age, ripple=.8, lanes=foam)
+                                   lateral, foam, (tear, 1.), .14*wet, .12*foam, age=age, ripple=np.minimum(1., foam*1.6+.03), lanes=foam)
         waterline["fr_depth"] = np.maximum(z-bed, .2*wet).ravel().astype("f")
         r.meshes["water"] = waterline
-    _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, reserved)
 
 
 def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, reserved):
@@ -362,7 +382,7 @@ def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, r
                         return
         occupied.setdefault(cell, []).append((x, y, radius))
         r.pieces.append(dict(id=key, kind=kind, at=(x, y, z), radius=radius,
-                             angle=float(angle), source="user" if edit else "guess"))
+                             angle=float(angle), row=int(i), source="user" if edit else "guess"))
 
     rng = np.random.default_rng(seed)
     # Large features first so small gravel cannot crowd out a trunk.
@@ -387,6 +407,14 @@ def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, r
         elif k % 5 == seed % 5:
             put(f"{r.id}/wood/{k}", "wood", i, 2 if not k%2 else cols-3,
                 min(.83, r.widths[i]*.22), angle+.18)
+    if r.sources["colour"] == "PEAT":
+        for k, i in enumerate(np.searchsorted(r.s, np.arange(.2, r.s[-1], .23 if detail == "near" else 1.15))):
+            if avoid[i]:
+                continue
+            angle = np.arctan2(-normal[i, 0], normal[i, 1])
+            for side in (0, 1):
+                put(f"{r.id}/sedge/{side}/{int(round(r.s[i]*100))}", "sedge", i,
+                    1 if not side else cols-2, .23+.09*np.sin(k*3.4+side), angle+side*np.pi)
     # Broken edges, including projecting ledges in the middle of a cascade.
     for d in r.drops:
         if d.kind in ("dam", "weir", "rapids"):
@@ -398,7 +426,7 @@ def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, r
                 if d.style != "steps" and abs(j-cols//2) < cols*.27 and rng.random() < .83:
                     continue
                 size = min(.6, r.widths[i]*.1, d.height*.1)*rng.uniform(.55, 1.55)
-                put(f"{d.id}/ledge/{m}/{k}", "boulder", i, j, size, rng.random()*6)
+                put(f"{d.id}/ledge/{m}/{k}", "slab", i, j, size, rng.random()*6)
     count = min(30000, int(r.s[-1]*np.median(r.widths)*2)+1)
     samples = rng.random((count, 4))
     stride = 1 if detail == "near" else 18
@@ -416,7 +444,8 @@ def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, r
         size = min(.22*r.widths[i], (.18+1.07*b**2) if grain == "boulder" else .025+.085*b)
         if grain == "sand":
             size *= .48
-        put(f"{r.id}/stone/{k}", "boulder" if size > .15 else "gravel", i, j, size, turn*6.28)
+        kind = ("slab" if k % 4 == 0 else "boulder") if size > .15 else "gravel"
+        put(f"{r.id}/stone/{k}", kind, i, j, size, turn*6.28)
 
 
 def _twig(path, radius):
@@ -442,7 +471,11 @@ def shapes(pieces, detail="normal"):
         rot = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
         kind = item["kind"]
         vs, fs, count = batches.setdefault(kind, ([], [], 0))
-        if kind in ("wood", "roots"):
+        if kind == "strata":
+            parts = [river_detail.strata(item, detail)]
+        elif kind == "sedge":
+            parts = [river_detail.sedge(item["row"], detail)]
+        elif kind in ("wood", "roots"):
             if kind == "wood":
                 paths = [([(-.94, 0, 0), (-.4, .07, .1), (.24, .10, .09), (.93, 0, .05)], [.11, .13, .09, .05]),
                          ([(.24, .1, .09), (.43, .23, .21), (.56, .35, .29)], [.076, .049, .01])]
@@ -455,9 +488,10 @@ def shapes(pieces, detail="normal"):
                                   ([end, (.42*i-.05, .58, -.64), (.4*i-.08, .63, -.8)], [.046, .022, .004])])
             parts = [_twig(np.asarray(path, float), np.array(thickness)) for path, thickness in paths]
         else:
-            sub = (2 if detail == "near" else 1) if kind == "boulder" else 0
-            v, f = falls._boulder(int(angle*2), sub)
-            parts = [(v*(1., .84, .71), f)]
+            sub = (2 if detail == "near" else 1) if kind in ("boulder", "slab") else 0
+            slab = kind == "slab"
+            v, f = falls._boulder(int(angle*2) % 12 + (falls.BLOCKS if slab else 0), sub)
+            parts = [(v*(1., .84, .36 if slab else .71), f)]
         for v, f in parts:
             vs.append((radius*v)@rot+item["at"])
             fs.append(f+count)

@@ -1,0 +1,121 @@
+"""Small-scale river relief, local metres. The section grid is shared with river_shape."""
+import numpy as np
+
+
+
+def channel(tags, grade, width, drops):
+    if tags.get("braided") == "yes" or tags.get("waterway") == "braided":
+        return "braided"
+    if tags.get("gorge") == "yes" or any(d.height > width for d in drops):
+        return "gorge"
+    if grade > .036 and width < 9:
+        return "step pool"
+    return "mountain" if grade > .015 else "lowland"
+
+
+def wakes(r, pos, z, foam, avoid, fwd):
+    """Sample only a stone's neighbourhood. A bow wave, lee hollow and
+    diverging standing waves, masked out at falls and fixed end sections.
+    """
+    for item in r.pieces:
+        if item["kind"] not in ("slab", "boulder"):
+            continue
+        i = item["row"]
+        radius = item["radius"]
+        px, py, pz = item["at"]
+        top = pz + radius*(.33 if item["kind"] == "slab" else .62)
+        if top < r.levels[i]-.16 or pz > r.levels[i]+.14 or avoid[i]:
+            continue
+        speed = r.speeds[i]
+        run = r.s[i] + (np.array([px, py])-r.xy[i]) @ fwd[i]
+        a, b = np.searchsorted(r.s, run+np.array([-2.3, 5.2])*radius)
+        sl = slice(max(a, 1), min(b, len(z)-1))
+        if sl.start >= sl.stop:
+            continue
+        dx, dy = fwd[i]
+        x, y = ((pos[sl]-(px, py))/radius).transpose(2, 0, 1)
+        u, v = x*dx+y*dy, abs(y*dx-x*dy)
+        bow = np.exp(-3.2*((u+.64)**2+v*v*.56))
+        lee = np.exp(-((u-.92)**2+v*v*2))
+        fold = np.exp(-9*(v-.5-.32*u)**2-.48*(u-1.25)**2)
+        force = np.clip((top-r.levels[i]+.16)/.23, 0, 1)*(~avoid[sl, None])
+        z[sl] += force*min(.17*radius, .044*speed**2)*(.95*bow+.85*fold-.63*lee)
+        foam[sl] = np.maximum(foam[sl], force*min(1., max(0., speed-.78))*(fold+.45*lee))
+
+
+def walls(r, d, fwd, normal, wind, seed, edits, reserved, dry):
+    """Stack broken, bedded rock into the two abutments and the back of
+    the plunge. The top course projects over a darker, recessed foot.
+    """
+    i, j = np.searchsorted(r.s, [d.along, d.toe])
+    height = r.levels[i]-r.levels[j]
+    if height <= .1:
+        return
+    width = r.widths[i]
+    size = min(width*.31, max(.3, height*.2), 4.)
+    rng = np.random.default_rng(seed)
+    theta = np.arctan2(fwd[i, 1], fwd[i, 0])
+    for side in (-1, 1):
+        blown = np.clip(side*(wind @ normal[i])/5., -1, 1)
+        for k in range(6):
+            key = f"{d.id}/abutment/{side}/{k}"
+            edit = edits.get(key, {})
+            span = size*rng.uniform(.85, 1.28)
+            u = (k % 3)*.95-.64
+            v = .5*width + size*(.22+1.25*(k//3)+rng.uniform(-.17, .18))
+            if d.style in ("veil", "plunge", "fan"):
+                v -= size*.33
+            xy = r.xy[i]+fwd[i]*size*u+normal[i]*side*v
+            high = height*(1.02+.13*rng.random()-.14*(k % 3))
+            radius = span*edit.get("scale", 1.)
+            at = np.r_[xy, r.levels[j]-.25] + edit.get("offset", (0, 0, 0))
+            if edit.get("deleted") or radius <= 0 or (reserved and reserved(*at[:2], radius)):
+                continue
+            r.pieces.append(dict(id=key, kind="strata", at=tuple(at), radius=radius,
+                                 height=high+.25, angle=theta, variant=k+(side+1)*3,
+                                 wet=0. if dry else .61+.35*blown-.21*(k//3),
+                                 source="user" if edit else "guess"))
+
+
+def strata(item, detail):
+    """Offset courses with chipped arrises and horizontal fissures."""
+    rng = np.random.default_rng(42+item["variant"])
+    height = item["height"]/item["radius"]
+    count = int(np.clip(height*2.7, 5, 28))
+    cuts = np.r_[0., rng.uniform(.45, 1.5, count).cumsum()]
+    cuts /= cuts[-1]
+    n = 16 if detail == "near" else 10
+    angle = np.arange(n)*2*np.pi/n
+    ring = np.stack([np.cos(angle), np.sin(angle)], axis=1)
+    ring /= (abs(ring)**5).sum(axis=1, keepdims=True)**.2
+    rings = []
+    for a, b in zip(cuts, cuts[1:]):
+        centre = rng.uniform(-.17, .17, 2)
+        centre[0] += .35*b**4-.28
+        broken = ring*rng.uniform(.72, 1.06, (n, 1))
+        for t, f in ((0., .83), (.11, .97), (.84, 1.), (.99, .87)):
+            xy = centre+broken*f+rng.normal(0., .023, (n, 2))
+            z = (a+(b-a)*t)*height+.075*xy[:, 0]-.048*xy[:, 1]
+            rings.append(np.column_stack([xy, z]))
+    rings.extend([rings[-1]*[.35, .35, 1], rings[-1]*[0., 0., 1.]])
+    rings[-1][:, 2] = height
+    q = np.arange(len(rings)*n).reshape(-1, n)
+    q1 = np.roll(q, -1, axis=1)
+    return np.vstack(rings), np.stack([q[:-1], q1[:-1], q1[1:], q[1:]], -1).reshape(-1, 4)
+
+
+def sedge(variant, detail):
+    """Blades curled outwards and down over an undercut peat bank."""
+    rng = np.random.default_rng(variant)
+    n = 49 if detail == "near" else 13
+    t = np.linspace(0, 1, 6 if detail == "near" else 4)[:, None]
+    lean = rng.uniform(-1.3, 1.3, n)
+    arc = rng.uniform(.32, 1.35, n)
+    x = rng.uniform(-.66, .66, n)+np.sin(lean)*t*.62
+    y = rng.uniform(-.2, .22, n)+np.cos(lean)*t*arc
+    z = t*rng.uniform(.84, 1.6, n)-t*t*arc*1.55
+    v = np.stack([x, y, z], axis=2)
+    edge = (.026*(1-t)+.001)[:, :, None]*np.stack([np.cos(lean), -np.sin(lean), lean*.2], axis=1)
+    q = np.arange(t.size*n).reshape(t.size, n)*2
+    return (np.stack([v-edge, v+edge], axis=2).reshape(-1, 3),
+            np.stack([q[:-1], q[:-1]+1, q[1:]+1, q[1:]], -1).reshape(-1, 4))
