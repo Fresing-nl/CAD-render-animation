@@ -1,5 +1,7 @@
 # 1042e · Building site
 
+**01 Jan 23:38 UTC** · All three combinations of driving, raising and tipping passed the loader check. The latest changes on main are in this branch and left the machines unchanged.
+
 **01 Jan 23:38 UTC** · Moved the front cab mounts back. Both pairs of movements involving full steering lock passed the second check. The seat tilt and dozer blade tilt have separate controls.
 ![Closed pressed cover](../../1042_page/e/l_hood.jpg)
 
