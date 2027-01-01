@@ -116,7 +116,8 @@ def inside(v):
     s.tube("AXLE STUB", "steel", [(0, e - .005, z), (0, v.track - .03, z)], .022, 8, both=True)
     if v.near:
         s.add(S.turned("BRAKE BACK PLATE", "galv", [(0, 0), (v.rim_r * .60, 0), (v.rim_r * .72, .008), (v.rim_r * .72, .014), (0, .014)], (0, e + .004, z), (0, 9, z), 24 if c else 10), both=True)
-        s.tube("BRAKE CABLE", "black", [(.05, e - .01, z + .05), (-.10, e - .10, up), (-.30, .06, up + .02)], .006, 6 if c else 4, both=True)
+        s.box("BRAKE EQUALISER", "galv", (-.57, -.53), (-.055, .055), (z - .097, z - .073), .003)
+        s.tube("BRAKE CABLE", "black", [(.05, e - .01, z + .05), (-.10, e - .10, up), (-.30, .06, z - .03), (-.55, .02, z - .085)], .006, 6 if c else 4, both=True)
     return s.ready()
 
 

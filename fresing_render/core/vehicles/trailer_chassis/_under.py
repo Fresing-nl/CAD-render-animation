@@ -149,7 +149,7 @@ def tail_pipes(s, d, y, z, to):
         a = np.array([d - .05 + .05 * (k % 3), y + q * .11, z - .01])
         e = np.asarray(e, float)
         m = (a + e) / 2 + [0, 0, -.035]
-        hose(s, "AIR HOSE", "black", [a, a + [0, q * .05, -.006], m, e], .0065)
+        hose(s, "AIR HOSE", "black", [a, a + .18 * (e - a) + [0, q * .044, -.018], m, e], .0065)
 
 
 def knobs(s, d, y, z):
@@ -239,7 +239,7 @@ def legs(s, d, top, y, up, style, beam, low):
     # braces: flat ends, a tube between them
     to = max(.30, min(.55, beam))
     for q in (-1, 1):
-        ways = [((d, q * y, .60), (d + .46, q * to, top)), ((d, -q * (y - h), .60), (d, q * y * .12, top)) if low is None else ((d, q * (y - h), .60), (d, q * (beam + .02), top))]
+        ways = [((d + h, q * y, .60), (d + .46, q * to, top)), ((d, -q * (in_ - .028), .60), (d, q * y * .12, top)) if low is None else ((d, q * (in_ - .028), .60), (d, q * (beam + .02), top))]
         for a, b in ways:
             s.tube("LEG BRACE", mat, [a, b], .021, 8 if c else 5)
             if c:
@@ -299,7 +299,12 @@ def rear(s, d, z, style, w, h, arms, arm_top, mat):
     if arm_top - z > .16:
         s.box("UNDERRUN TOP", mat, (f - .36, f - .08), (arms - .070, arms + .070), (arm_top - .012, arm_top), .003, both=True)
         bolts(s, "UNDERRUN BOLT", [(f - q, arms + a, arm_top - .012) for q in (.32, .12) for a in (-.054, .054)], (0, 0, -1), .022, .014, both=True)
-    hose(s, "LAMP CABLE", "black", [(f - .094, w / 2 - .20, z + .02), (f - .115, w / 2 - .30, z - .01), (f - .110, arms + .12, z + .025), (f - .17, arms + .045, z + .10), (f - .22, arms + .045, max(z + .12, arm_top - .04))], .008, 6, both=True)
+    # Terminate on the outer face of the lamp arm below its mounting plate.
+    shoulder = arms + .058
+    plug = max(z + .024, min(z + .14, arm_top - .094))
+    s.box("LAMP SOCKET", "black", (f - .232, f - .17), (arms + .013, shoulder), (plug - .022, plug + .022), .004, both=True)
+    hose(s, "LAMP CABLE", "black", [(f - .094, w / 2 - .20, z + .02), (f - .145, (w / 2 - .20 + shoulder) / 2, z - .012),
+                                    (f - .20, shoulder + .036, plug - .018), (f - .20, shoulder, plug)], .008, 6, both=True)
     if c:
         for q in (-.27, .27):                                         # the number plate's frame
             s.box("PLATE HOLDER", "black", (f - .002, f + .009), (q - .006, q + .006), (z - .060, z + .060), .002)
@@ -315,7 +320,7 @@ def service(s, top, bottom, y, axles, r, front, members=True):
     if not s.near:
         return
     mat, a = s.frame, top[0][0]
-    z = lambda d: max(at(bottom, d) + .065, at(top, d) - .150)          # noqa: E731
+    z = lambda d: min(at(top, d) - .070, max(at(bottom, d) + .065, at(top, d) - .150))          # noqa: E731
     first = axles[0] if len(axles) else top[-1][0]
     dv = first - r - .22                                              # the valve: just before the first wheel
     behind = sorted(d for d in axles if d > front) or [first]

@@ -215,6 +215,8 @@ def torsion(v):
         s.add(S.turned("BRAKE BACK PLATE", "galv", [(0, 0), (v.rim_r * .60, 0), (v.rim_r * .72, .008), (v.rim_r * .72, .014), (0, .014)], X(0, e + .004, z), X(0, 9, z), 24 if c else 10), both=True)
         yb = .62 * (v.track + v.tyre_w / 2 + .03 if not v.beside else v.track - v.tyre_w / 2 - .05)      # under the bed's own beam
         s.box("AXLE BRACKET", "galv", (.06, .22), (yb - .035, yb + .035), (up + .038, max(up + .048, v.floor - .118)), .003, both=True)
+        s.box("BRAKE EQUALISER", "galv", (-.57, -.53), (-.055, .055), (up + .018, up + .042), .003)
+        s.tube("BRAKE ROD", "steel", [(-.55, 0, up + .03), (-.55, 0, z - .085)], .009, 6)
         s.tube("BRAKE CABLE", "black", [(.05, e - .01, z + .05), (-.10, e - .10, up), (-.30, .06, up + .02), (-.55, .02, up + .03)], .006, 6 if c else 4, both=True)
         if c:
             U.bolts(s, "AXLE BOLT", [(d, e - q, up + .038) for d in (.075, .205) for q in (e - yb - .02, e - yb + .02)], (0, 0, -1), .016, .010, both=True)

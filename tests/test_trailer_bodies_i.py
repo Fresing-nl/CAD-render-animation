@@ -1,7 +1,7 @@
 """Small trailers, farm trailers and the ones a truck pulls by a drawbar (task 0884i): what they are, what opens, what fits, no two faces in one place."""
 from __future__ import annotations
 
-SECS = 38      # until a run has recorded it (task 1022)
+SECS = 24      # until a run has recorded it (task 1022)
 
 import bpy                                          # noqa: F401 – first: it brings mathutils
 import numpy as np

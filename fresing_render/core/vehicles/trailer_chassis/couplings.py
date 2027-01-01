@@ -136,6 +136,11 @@ def ball(v):
         s.tube("HAND BRAKE", "galv", [(.55, .068, z - .02), (.50, .068, z + .10), (.36, .068, z + .30)], .011, 8 if c else 5)
         s.tube("HAND BRAKE GRIP", "lens_red", [(.41, .068, z + .23), (.35, .068, z + .315)], .016, 8 if c else 5)
         s.add(S.turned("HAND BRAKE PIVOT", "steel", [(0, 0), (.030, 0), (.030, .024), (0, .024)], X(.55, .052, z - .02), X(.55, 9, z - .02), 12 if c else 6))
+        if v.axles:
+            # The overrun lever pulls one link under the axle tubes, through the equaliser at each axle.
+            link = v.tyre_r - .097
+            s.tube("OVERRUN LEVER", "galv", [(.55, .052, z - .02), (.60, 0, link)], .012, 8)
+            s.tube("BRAKE ROD", "steel", [(.60, 0, link), (v.axles[-1] - .55, 0, link)], .008, 8)
         U.hose(s, "BREAKAWAY CABLE", "lens_red", [(.53, .075, z + .03), (.40, .10, z - .06), (.20, .08, z - .065), (.04, .055, z - .02)], .003, 5)
         U.hose(s, "PLUG CABLE", "black", [(.60, .0, z + .040), (.56, -.02, z + .10), (.50, -.075, z + .09), (.42, -.085, z + .02), (.28, -.06, z + .075)], .006, 6)
         s.add(S.turned("PLUG", "black", [(0, 0), (.012, 0), (.022, .012), (.024, .05), (.020, .055), (0, .055)], X(.30, -.06, z + .068), X(-.2, -.05, z + .16), 14 if c else 7))
@@ -153,5 +158,5 @@ MODULES = (
     Coupling("king_pin", "King pin, on a fifth wheel", king_pin, weight=9, asks=("pin", "ahead", "floor", "paint"), how="fifth_wheel", height=(.95, 1.35, 1.15), ahead=(.50, 2.00, 1.60), fold=90.0),
     Coupling("drawbar", "Drawbar that turns the front axle", drawbar, weight=2, asks=("pin", "turns", "floor", "paint"), how="drawbar", height=(.40, 1.05, .82), ahead=(1.00, 4.00, 1.75), turns=True, fold=70.0, needs=(("-light", "A front axle that turns needs a heavier frame than this light bed"),)),
     Coupling("bar", "Stiff drawbar, axles in the middle", stiff, weight=2, asks=("pin", "bar_long", "floor", "paint"), how="drawbar", height=(.35, 1.05, .82), ahead=(1.20, 5.00, 2.20), fold=60.0),
-    Coupling("ball", "Ball coupling, behind a car", ball, weight=.5, asks=("pin", "bar_long", "floor", "wide"), how="ball", wide=(1.0, 2.55), needs=(("light", "Behind a car goes a light bed"),), height=(.35, .50, .42), ahead=(.80, 2.50, 1.30), fold=70.0),
+    Coupling("ball", "Ball coupling, behind a car", ball, weight=.5, asks=("pin", "bar_long", "floor", "wide", "tyre_r", "axles"), how="ball", wide=(1.0, 2.55), needs=(("light", "Behind a car goes a light bed"),), height=(.35, .50, .42), ahead=(.80, 2.50, 1.30), fold=70.0),
 )

@@ -1,5 +1,7 @@
 # 1042a – Trailers
 
+**23:41 UTC** · Five trailers now pass the line and bracket check. Next are lashings and loads.
+
 **23:39 UTC** · Drawbar and small trailers joined. Next are lashings and loads.
 
 **23:36 UTC** · Carrier bodies joined. Drawbar and small trailers are next.
