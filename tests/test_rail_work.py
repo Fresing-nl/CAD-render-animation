@@ -1,6 +1,6 @@
 """0905f. Check actual vehicles on both sides of each transfer."""
 
-SECS = 67      # until a run has recorded it (task 1022)
+SECS = 73      # until a run has recorded it (task 1022)
 import pytest
 import numpy as np
 
@@ -132,7 +132,7 @@ def test_empty_wagon(scene, kind):
     for t in (0, 3, 6):
         scene.frame_set(A.frame_of(film, t))
         visible = [o for o in piles if not o.hide_render]
-        assert len(visible) == int(t > 0)
+        assert len(visible) == int(t > 0 or kind == "tipping")
         if visible:
             assert max(v.co.z for v in visible[0].data.vertices) > .05
     A.clear_keys(scene)
@@ -243,3 +243,19 @@ def test_shunt_bakes_separate_editable_steps(scene):
     assert (loco.matrix_world.translation-a).length == pytest.approx(4., abs=.02)
     A.clear_keys(scene)
     assert not [o for o in bpy.data.objects if o.name.startswith("ZYard")]
+
+
+def test_the_button_can_supply_a_loose_box_or_coil(scene):
+    from fresing_render.blender import animation as A, rail_drive as T, rail_work as jobs
+    s = scene.fresing
+    tool = bpy.data.objects.new("Spreader", None)
+    scene.collection.objects.link(tool)
+    for k, kind in enumerate(("FLAT", "COILS")):
+        root = T.cars(scene, T.put(scene, T.ready_cars(kind, 1), N.Place("t1", 125+50*k)))[0]
+        s.rw_car, s.rw_job, s.rw_tool, s.rw_cargo = root, "LOAD", tool, None
+        assert bpy.ops.fresing.train_work() == {"FINISHED"}
+        b = A.active(scene).blocks[-1]
+        cargo = jobs.find(scene, b.rw_cargo)
+        assert s.rw_cargo == cargo and cargo.type == "MESH"
+        assert abs(root.matrix_world.translation.x-cargo.matrix_world.translation.x) < .02
+        assert 1.0 < cargo.matrix_world.translation.z < 2.4

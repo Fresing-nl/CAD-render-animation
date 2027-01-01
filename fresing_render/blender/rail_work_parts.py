@@ -71,7 +71,7 @@ def clear(scene):
             body.delta_location.z = body["rw_spring"]
             del body["rw_spring"]
         for c in list(body.constraints):
-            if c.name.startswith("FR yard · "):
+            if c.name.startswith("FR yard · ") and getattr(c, "target", None) and c.target.get(MADE):
                 body.constraints.remove(c)
     if trash:
         bpy.data.batch_remove(list(trash))
@@ -141,7 +141,7 @@ def _doors(part, lay, side, a, b):
             if name == "DOOR STEP EDGE":
                 step[sl, 2] += .005
                 step[sl, 1] -= side * np.maximum(.0, abs(y) - step[sl, 1]*side + .23) * 2
-        elif name.startswith(("CAR DOOR", "DOOR ")) and name not in {"DOOR SEAL", "DOOR RAIL"}:
+        elif name.startswith(("CAR DOOR", "DOOR ")) and name not in {"DOOR SEAL", "DOOR RAIL", "DOOR RAIL COVER", "DOOR GUIDE"}:
             x0, width, _ = min(lay.doors(), key=lambda d: abs(d[0] - x - lay.body_x))
             single = width < 1.1
             sense = 1 if single or x + lay.body_x >= x0 - .002 else -1
@@ -250,16 +250,24 @@ def apply(k, b, change, start, end):
     if b.rw_job in {"UP", "DOWN"}:
         pantographs(k, g.stand(T.worked(k.scene)), [find(k.scene, uid) for uid in g.ids], start, 1, b.rw_job, end)
     if b.rw_job in ("OPEN", "CLOSE"):
+        opened = k.__dict__.setdefault("yard_doors", {})
         worked = False
         for uid, car in zip(g.ids, g.train.row.cars):
             lay = car.lay
             if not lay.doors() and not car.sp["design"].startswith("rail_sliding"):
                 continue
             side = (1 if b.rw_side == "LEFT" else -1) * (-1 if car.turned else 1)
+            worked = True
+            if b.rw_job == "OPEN":
+                if uid in opened:
+                    continue
+                opened[uid] = side
+            else:
+                # A reversal between bars changes what "left" means. Retract the actual open leaves.
+                side = opened.pop(uid, side)
             p = lay.pieces()[0]
             a, c = (start, end) if b.rw_job == "OPEN" else (end, start)
             _doors(_part(k, find(k.scene, uid), p), lay, side, a, c)
-            worked = True
         if not worked:
             k.warnings.append("Pick a train with passenger doors or sliding walls")
 
@@ -488,9 +496,16 @@ def pantographs(k, ride, tops, f0, fps, job="", end=None):
         k.warnings.append("Pick an electric train with a pantograph")
 
 
-def _pour_mesh(w):
+def _pour_mesh(w, tipping):
     """The ordinary 0898a field and streams. Keep the rendering here separate from the volumes (1037l)."""
     verts, faces = [], []
+    if tipping:
+        for tub in w.containers:
+            surface = tub.surface()
+            if surface:
+                points, quads, _ = surface
+                faces.extend((np.array(quads) + len(verts)).tolist())
+                verts.extend(points @ tub.place[:3,:3].T + tub.place[:3,3])
     for heap in w.heaps.values():
         f = heap.f
         size = .5*f.cell
@@ -550,7 +565,7 @@ def _pour(k, part, matrix, start, end):
     from mathutils import Matrix
     piece = part.piece
     tipping = piece.module.id == "tipping"
-    samples = [(u, left, _pour_mesh(w)) for u, left, w in discharge(piece.v, tipping)]
+    samples = [(u, left, _pour_mesh(w, tipping)) for u, left, w in discharge(piece.v, tipping)]
     # Separate draw records have changing topology. Key their visibility, never use a frame-change handler.
     material = bpy.data.materials.new("Yard material")
     material[MADE] = True
@@ -566,7 +581,10 @@ def _pour(k, part, matrix, start, end):
     span = max(1, end-start)
     frames = np.linspace(start, end, len(samples))
     keys = [(f, 1-left) for f, (_, left, _) in zip(frames, samples)]
-    part.animate("Discharged", empty, [*keys, (end, 1.)])
+    if tipping:  # World supplies the moving free surface inside the bed from here on.
+        part.animate("Discharged", empty, [(start-1, 0), (start, 1), (end, 1)])
+    else:
+        part.animate("Discharged", empty, [*keys, (end, 1.)])
     states = np.array([u for u, _, _ in samples])
     # Lift, discharge, then reset the empty wagon.
     for i in range(1, 13):
@@ -599,3 +617,34 @@ def _pour(k, part, matrix, start, end):
         for fc in lamps._curves(ob):
             for point in fc.keyframe_points:
                 point.interpolation = "CONSTANT"
+
+
+def loose(scene, root):
+    """Make an ordinary editable load on the seat, from the vehicle library's pins or cradle."""
+    from mathutils import Matrix
+    from ..core.vehicles import consist, kit
+    from ..core.vehicles.trains import _wagon
+    item = T.of_object(scene, root)
+    car = T.train_of(scene, item).row.cars[T.cars(scene, item).index(root)]
+    lay = car.lay
+    if car.sp["design"] == "rail_container_60" and not lay.stands:
+        row = consist.Row(consist.new({**car.sp, "loads": ["c20"]}))
+        box = next(p for p in row.cars[0].lay.pieces() if p.module.id == "c20")
+        model = modular.model_of(box, "near", True, train_frame.BUDGET)
+        name, seat = "20 ft container", Matrix(box.matrix)
+    elif lay.body.id == "coils" and lay.body_v.hoods != "closed" and lay.body_v.coils == "no":
+        # The central cradle uses the same two 340 mm high wedges as body_coils.inside.
+        r, angle = .80, math.atan2(.34, .60)
+        z = lay.body_v.floor + r/math.cos(angle) - .20*math.tan(angle) + .03
+        seat = Matrix.Translation((lay.body_x, 0, z))
+        name = "Steel coil"
+        model = kit.Model(_wagon.coil(lay.body_v.at("near", True), r, 1.4))
+    else:
+        raise ValueError("Choose a loose load, or use an empty Container wagon or open Coil wagon")
+    data, names = bake._arrays(model.parts, model, {})
+    cargo = bpy.data.objects.new(name, V._mesh(name, data, names, []))
+    scene.collection.objects.link(cargo)
+    body = T._nodes(scene, [root])[root.name]["body"]
+    bpy.context.view_layer.update()
+    cargo.matrix_world = body.matrix_world @ seat
+    return cargo

@@ -9,7 +9,7 @@ import numpy as np
 from bpy.props import EnumProperty, FloatProperty, StringProperty, PointerProperty
 
 from ..core import rail_work as W, rail_keys as K, rail_pose as P
-from . import build, rail_drive as T
+from . import build, rail_drive as T, ops_rail_drive as ops
 
 JOBS = [
     ("COUPLE", "Couple", "Walk up to the other train, connect the screw and brake pipe"),
@@ -34,7 +34,7 @@ def key(ob):
 def find(scene, uid):
     if not uid:
         return None
-    return next((o for o in scene.objects if o.get(build.PROP_UID) == uid), scene.objects.get(uid))
+    return scene.objects.get(uid) or next((o for o in scene.objects if o.get(build.PROP_UID) == uid), None)
 
 
 def _changed(self, context):
@@ -146,11 +146,13 @@ def add(scene, action, car, other=None, track="", metre=0, **options):
         raise ValueError(why)
     a = animation.active(scene)
     new = a is None
+    old_index = scene.fresing.animations_index
+    make_load = options.pop("make_load", False)
     if new:
         a = scene.fresing.animations.add()
         a.name = animation.unique_name(scene)
         scene.fresing.animations_index = len(scene.fresing.animations) - 1
-    i = len(a.blocks)
+    i, old_block = len(a.blocks), a.blocks_index
     b = a.blocks.add()
     try:
         b.kind = "RAIL_WORK"
@@ -164,13 +166,24 @@ def add(scene, action, car, other=None, track="", metre=0, **options):
         prepare(scene, a, b, warnings)
         if warnings:
             raise ValueError(warnings[0])
+        _PLANS.pop(b.as_pointer(), None)
+        if make_load:
+            from . import rail_work_parts
+            cargo = rail_work_parts.loose(scene, car)
+            b.rw_cargo = key(cargo)
+            scene.fresing.rw_cargo = cargo
         a.blocks_index = i
         animation.resolve_times(a)
         return a, b
     except Exception:
+        _PLANS.pop(b.as_pointer(), None)
         a.blocks.remove(i)
         if new:
             scene.fresing.animations.remove(len(scene.fresing.animations) - 1)
+            scene.fresing.animations_index = old_index
+        else:
+            a.blocks_index = old_block
+            animation.resolve_times(a)
         raise
 
 
@@ -322,7 +335,7 @@ def panel(body, context):
     s = context.scene.fresing
     draw(split_props(body), context.scene, s)
     if s.rw_job in {"LOAD", "UNLOAD"}:
-        hint(body, context, "Set the loose load on the wagon at the start. Bring the hook or fork to that spot at hand-over.")
+        hint(body, context, "Leave Load empty to make a box or coil on the empty wagon. Bring the tool to its seat at hand-over.")
     elif s.rw_job == "SPLIT":
         hint(body, context, "Choose the first vehicle to leave behind.")
     elif not s.rw_car:
@@ -340,9 +353,6 @@ def _root(scene, ob):
     raise ValueError("Choose a vehicle from Trains on tracks")
 
 
-from . import ops_rail_drive as ops
-
-
 class FRESING_OT_train_work(ops._Button, bpy.types.Operator):
     """Put this job after the last step. Change its place or settings in 6 Animation and press Build & play"""
     bl_idname = "fresing.train_work"
@@ -354,9 +364,9 @@ class FRESING_OT_train_work(ops._Button, bpy.types.Operator):
         other = _root(scene, s.rw_other) if s.rw_job == "COUPLE" else None
         extra = {}
         if s.rw_job in {"LOAD", "UNLOAD"}:
-            if len({s.rw_tool, s.rw_cargo, car} - {None}) != 3:
-                raise ValueError("Choose the load and its hook, fork or spreader")
-            extra.update(tool=s.rw_tool, cargo=s.rw_cargo, share=s.rw_share)
+            if not s.rw_tool or s.rw_tool in {car, s.rw_cargo} or s.rw_cargo == car:
+                raise ValueError("Choose a separate hook, fork or spreader")
+            extra.update(tool=s.rw_tool, cargo=s.rw_cargo, share=s.rw_share, make_load=not s.rw_cargo)
         a, b = add(scene, s.rw_job, car, other, s.rw_track, s.rw_metre, time=s.rw_time,
                    side=s.rw_side, speed=s.rw_speed, avoid=s.rw_avoid, **extra)
         return f"{label(b)} in '{a.name}' ({b.duration:.1f} s)"
@@ -445,9 +455,9 @@ def conflicts(scene, anim, warnings):
     """Cut each train's time into rides and stands. A parked half stops occupying its old track when it moves."""
     events = _EVENTS.copy()
     _EVENTS.clear()
-    if not events:
-        return
     w = T.worked(scene)
+    if not w:
+        return
     legs, standing = [], {}
 
     def record(ids, ride, a, end, parked=False):
@@ -456,7 +466,7 @@ def conflicts(scene, anim, warnings):
             legs.append((ids, name, ride, a, end, parked))
 
     for item in T.items(scene):
-        if T.problem(scene, item):
+        if not item.cars or T.problem(scene, item):
             continue
         ids = tuple(key(ob) for ob in T.cars(scene, item))
         standing[ids] = (T.ride_of(scene, item), 0.)

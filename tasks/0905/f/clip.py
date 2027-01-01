@@ -186,7 +186,7 @@ for i in map(int, sys.argv[2:]) if sys.argv[2:] else range(25*FPS):
         here, aim, lens = focus+Vector((-9.96, -1.78, .31)), focus+Vector((-9.87, 0, .811)), 42
     elif t < 14:
         here, aim, lens = focus+Vector((9-(t-7)*.34, -17, 6.4)), focus+Vector((0, 1.6, 3.8)), 39
-    elif t < 17:
+    elif t <= 17:
         here, aim, lens = focus+Vector((-25, -39, 12)), first.matrix_world.translation+Vector((0, 0, 2)), 37
     elif t < 20:
         here, aim, lens = Vector((-93, -14, 3.6)), loco.matrix_world.translation+Vector((8, 0, 1.65)), 43

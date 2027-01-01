@@ -87,8 +87,9 @@ selected train is used. **Couple** moves its train to the **Other train**. For *
 Use a vehicle in either half for its next **Move**. Keep adding jobs to the same animation. Use a **Train** trip before the first
 change of row. Use **Move** for the changed train. Lamps follow the direction of travel.
 
-**Load** and **Unload** use three objects. Put a loose container on the pins of an empty wagon or a loose coil in an open cradle
-before you build. Choose that **Load**, its wagon and the moving **Tool** (the crane hook, fork carriage or reach stacker's spreader).
+**Load** and **Unload** use three objects. Choose an empty **Container wagon** or **Coil wagon** and leave **Load** empty
+to make a separate box or coil when you add the job. For your own load, put it on the wagon before you build and pick it under
+**Load**. Choose the moving **Tool** (the crane hook, fork carriage or reach stacker's spreader).
 The load must be a separate object. A box drawn as part of the wagon stays on it. Animate the tool so it meets the load at **Hand over**
 (halfway through the bar at 0.5). For Load it carries the object until then. For Unload it carries it from then on. The suspension settles
 as the weight changes. Use **Empty** on a full hopper or tipping wagon. The gates or tubs move, the material falls and a heap stays
