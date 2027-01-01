@@ -35,6 +35,10 @@ def test_time_and_label():
     report = R.Report({"pause": 5})
     report.timing([(0, 5), (9, 10)], 11)
     assert not report.top([])
+    report.timing([(0, 3)], 3.00000004)
+    assert "hold 0 s" in report.rows[0].text
+    report.test("jerk", 0, 40800, unit="mm/s")
+    assert "40800 mm/s" in report.rows[-1].text
 
 
 def test_real_film_scan(tmp_path):

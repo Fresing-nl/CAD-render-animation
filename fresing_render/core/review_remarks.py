@@ -78,15 +78,16 @@ class Report:
             prev.end = max(prev.end, end)
             return
         unit = unit or rule.unit
+        number = f"{value:.3f}".rstrip("0").rstrip(".")
         if unit in ("notes", "files", "matches"):
             amount = plural(int(value), {"notes": "note", "files": "file", "matches": "match"}[unit])
         elif key == "draft":
             amount = f"quality {value:.0f} of 5"
         elif " " in unit:
             measure, symbol = unit.rsplit(" ", 1)
-            amount = f"{measure} {value:.3g} {symbol}"
+            amount = f"{measure} {number} {symbol}"
         else:
-            amount = f"{value:.3g} {unit}"
+            amount = f"{number} {unit}"
         advice = rule.advice
         if key == "end" and detail:
             advice = "Extend the time line through the last step."
