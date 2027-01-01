@@ -1,5 +1,9 @@
 # 1017n2 · More types behind
 
+1 Jan, 20:06 UTC · All 38 designs now have material choices. The first ten truck checks added no findings. The independent comparison led to new camera angles for the curtains and table feet. Next I’ll check the revised fittings and views.
+![Lower beds](../../1017_page/n2/bed.jpg)
+![Cold storage](../../1017_page/n2/cold.jpg)
+
 1 Jan, 19:57 UTC · The three upper beds are drawn. A shelf needs more headroom than the two hung beds. I am checking the combinations in complete trucks.
 ![Upper bunks at 50 cm](../../1017_page/n2/upper.jpg)
 

@@ -165,7 +165,8 @@ def boards_for(r, sp):
 
 def fit(r, sp):
     """Manual choices first. Pack each strip from its middle out. A preset fills gaps only."""
-    spots, done, refused = places(r), [], []
+    from .cab_inside._furniture import free_mounts
+    spots, done, refused = free_mounts(sp, places(r)), [], []
     seed = int(sp.get("cab_number") or 0)
     people = set()
     tray = sp.get("in_things", "standard") != "standard"

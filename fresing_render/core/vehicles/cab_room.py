@@ -392,7 +392,8 @@ def _r(p, n=4) -> tuple:
 INSIDE = {"in_dashboard": "Dashboard", "in_instruments": "Instruments", "in_screen": "Second screen", "in_wheel": "Steering wheel", "in_stalks": "Stalks", "in_levers": "Levers",
           "in_pedals": "Pedals", "in_driver_seat": "Driver's seat", "in_passenger_seat": "Passenger's seat", "in_rear_seats": "Second row", "in_floor": "Floor", "in_tunnel": "Engine tunnel",
           "in_linings": "Linings", "in_roof": "Roof lining", "in_lockers_front": "Lockers over the screen", "in_lockers_rear": "Lockers over the bunk", "in_bunk_low": "Lower bunk",
-          "in_bunk_high": "Upper bunk", "in_under_bunk": "Under the bunk", "in_back_wall": "Back wall", "in_curtains": "Curtains and blinds", "in_lamps": "Lamps inside", "in_things": "Small things"}
+          "in_bunk_high": "Upper bunk", "in_under_bunk": "Under the bunk", "in_back_wall": "Back wall", "in_curtains": "Curtains and blinds", "in_lamps": "Lamps inside", "in_things": "Small things",
+          "in_table": "Table", "in_cold": "Cold storage"}
 BEHIND = {"behind_engine_wall": "Engine-side wall", "behind_hatch": "Behind the hatch", "behind_grille": "Behind the grille", "behind_lamps": "Behind the lamps", "behind_bumper": "Behind the bumper",
           "behind_door": "Inside the doors", "behind_roof": "Inside the roof", "behind_steps": "Under the steps"}
 SLOTS = {**INSIDE, **BEHIND}
@@ -870,6 +871,9 @@ def filled(r: Room, want: Optional[dict] = None, own: Callable = lambda slot, m:
     """([Stand], [(slot, why it does not go there)]) for a cab: in every slot the family chosen in ``want``, else its most common one; a slot without a part, or
     one whose place another part takes, keeps the simple piece. ``own(slot, part)`` = the part's own choices."""
     want, there, out, no = want or {}, places(r), {}, []
+    if want:
+        from .cab_inside._furniture import arrange
+        there, want, no = arrange(r, there, want)
     for i, c in want.items():
         if i not in there:
             no.append((i, f"{SLOTS[i]}: this cab has no place for it"))
