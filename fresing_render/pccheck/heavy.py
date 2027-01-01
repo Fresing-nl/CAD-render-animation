@@ -2076,6 +2076,133 @@ def heavy_move_building(ctx):
             f"{max(downs):.2f} s (slowest of 5)")
 
 
+@line("heavy.many_buildings", "Big machine: 200 halls on the ground round it", "next", (H,), requires=("heavy.import",), expected=240,
+      what="A 1 km ground with hills and 200 made-up halls on it (scaled down 12) round the 3,000-part machine: made, one of them "
+           "changed (its height, a door, moved) three times each, the project saved, the 3D view turned round with and without the "
+           "halls in a second Fresing Render with a window, and two pictures: all halls from outside, and one hall from inside",
+      shows="Whether a site of many buildings stays quick on this PC: one change (about 0.15 to 0.3 s on the 4-core test machine), how "
+            "much slower the view turns with 200 halls (the aim: at most 1.2 times), and – first numbers with a graphics card – "
+            "what a picture of them costs",
+      not_shown="Your own buildings; the pictures are plain test pictures with a fixed number of samples")
+def heavy_many_buildings(ctx):
+    import statistics
+
+    import bpy
+    from mathutils import Vector
+
+    from ..blender import maker_far, maker_lamps, maker_site as MS, maker_terrain as MT, maker_workshop as MW, render, world
+    from ..core import studio
+    from . import estate, stress
+    scene = ctx.scene_of("heavy.import")
+    n = 12 if small() else 200
+    folder = os.path.join(ctx.work, "many_buildings")
+    os.makedirs(folder, exist_ok=True)
+
+    def save(name):
+        path = os.path.join(folder, name + ".blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+        return path
+
+    def timed(fn, *a, **kw):
+        t0 = time.perf_counter()
+        fn(*a, **kw)
+        bpy.context.view_layer.update()
+        return time.perf_counter() - t0
+    before = save("Heavy machine")
+    try:
+        side = 500.0 if small() else 1000.0
+        t = MT.make(scene, side, side, 2.0)
+        t.hills(amp=4.0, scale=120.0, seed=4, keep_flat=40.0, centre=MT._middle(t))
+        MT.update(scene)
+        bare = save("Ground")
+        ws = estate.workshop(n, MT._middle(t), t)
+        made = timed(MW.new_from, scene, ws)
+        ctx.metric("halls", n, "")
+        ctx.metric("halls made", made, "s")
+        _check(len(set(maker_far.joined(scene).values())) == n, "not every hall is one object")
+        MW.checked(scene)
+        b = MS.buildings(scene)[0]
+        oid = next(o.id for o in MW.get(scene).openings if o.kind == "door")
+        MW.set_room(scene, b.rooms[0], eaves=6.0)                       # (the first change after a build is not the measure)
+        eaves = [timed(MW.set_room, scene, b.rooms[0], eaves=6.1 + 0.1 * k) for k in range(3)]
+        door = [timed(MW.set_opening, scene, oid, width=1.05 + 0.05 * k) for k in range(3)]
+        move = [timed(MS.move, scene, b.id, 1.0 if k % 2 else -1.0, 0.0) for k in range(3)]
+        change = [statistics.median(v) for v in (eaves, door, move)]
+        for name, v in zip(("a hall's height changed", "a door changed", "a hall moved"), change):
+            ctx.metric(name, v, "s")
+        full = save("Halls")
+        ctx.metric("the halls add to the project", (os.path.getsize(full) - os.path.getsize(bare)) / 1e6, "MB")
+        turn = _turned(ctx, stress, folder, {"ground": bare, "halls": full})
+
+        s = scene.fresing
+        s.live_update = False
+        for k, v in studio.look_settings("SUN", s.background).items():
+            setattr(s, k, v)
+        world.apply(scene, s)
+        cam = bpy.data.objects.new("Heavy halls", bpy.data.cameras.new("Heavy halls"))
+        cam.data.clip_end = 5000.0
+        scene.collection.objects.link(cam)
+        scene.camera = cam
+        device = render.apply_quality(scene, "final")
+        r, c = scene.render, scene.cycles
+        r.resolution_x, r.resolution_y, r.resolution_percentage = (320, 180, 100) if small() else (1920, 1080, 100)
+        r.image_settings.file_format = "PNG"
+        c.samples, c.use_adaptive_sampling = (4 if small() else 64), False
+
+        def shot(name, at, to, lens):
+            cam.data.lens = lens
+            m = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+            m.translation = at
+            cam.matrix_world = m
+            bpy.context.view_layer.update()
+            maker_lamps.sync_for_render(scene)
+            r.filepath = os.path.join(folder, name + ".png")
+            return timed(bpy.ops.render.render, write_still=True)
+        x, y = MT._middle(MT.current(scene))
+        shot("Warm up", (x - 210.0, y - 260.0, 95.0), (x, y, 0.0), 32.0)            # (the graphics card's programs are made)
+        out = shot("Outside", (x - 210.0, y - 260.0, 95.0), (x, y, 0.0), 32.0)
+        _check(c.use_light_tree, "the picture from outside is not set up for many lamps")
+        b = MS.building(scene, b.id)
+        poly = b.polys[0]
+        (ax, ay), (cx, cy) = poly[0], poly[2]
+        z = b.level
+        inside = shot("Inside", (ax + 0.06 * (cx - ax), ay + 0.06 * (cy - ay), z + 2.6), (cx, cy, z + 2.8), 20.0)
+        _check(not c.use_light_tree, "the picture from inside is not set up for one hall's lamps")
+        ctx.metric("picture from outside", out, "s")
+        ctx.metric("picture inside a hall", inside, "s")
+        ctx.metric("pictures made with", device[:60], "")
+        _memory(ctx)
+    finally:
+        bpy.ops.wm.open_mainfile(filepath=before)                       # the lines after this one see the machine as it was
+    _check(max(change) < 2.0, f"one change of one hall took {max(change):.1f} s: too slow")
+    return (f"{n} halls made in {made:.0f} s; one changed in {change[0]:.2f} s (height), {change[1]:.2f} s (a door), {change[2]:.2f} s "
+            f"(moved); {turn}; a picture from outside {out:.1f} s, inside one hall {inside:.1f} s")
+
+
+def _turned(ctx, stress, folder: str, projects: dict) -> str:
+    """The 3D view turned in each project ({name: .blend}, the first is what the last is held against), in words."""
+    exe = stress.orbit_program()
+    if not exe:
+        return "the view's turning not measured (Blender as a Python module has no window)"
+    if not ctx.has_gpu and sys.platform == "win32":
+        return "the view's turning not measured (no graphics card here)"
+    pictures = stress.ORBIT_PICTURES if ctx.has_gpu else stress.ORBIT_PICTURES_NO_GPU
+    ms = []
+    for name, blend in projects.items():
+        answer = os.path.join(folder, f"turned {name}.json")
+        ans = stress.run_orbit_child(stress.orbit_command(exe, blend, answer, pictures), answer,
+                                     os.path.join(folder, f"turned {name}.log"))
+        if ans.get("error"):
+            if not ctx.has_gpu:
+                ctx.gpu_optional(RuntimeError(ans["error"]))
+            raise RuntimeError("the Blender with a window: " + str(ans["error"])[:200])
+        ms.append(float((ans.get("turning") or {}).get("median_ms", 0.0)))
+        ctx.metric(f"a picture of the turning view, {name}", ms[-1], "ms")
+    k = ms[-1] / ms[0] if ms[0] else 0.0
+    ctx.metric("the view with the halls", k, "x")
+    return f"the view turns {k:.2f} times as slowly with them" + ("" if ctx.has_gpu else " (no graphics card here: not judged)")
+
+
 @line("heavy.generate", "Big machine: a generated workshop round it, Again ten times", "0.2.671", (H,),
       requires=("heavy.import",), expected=60,
       what="A machine shop generated round the 3,000-part machine, then Again ten times, Only the looks and Only the things",

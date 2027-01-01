@@ -138,6 +138,7 @@ def apply_quality(scene, quality: str, use_gpu: bool = True) -> str:
     _set(c, "glossy_bounces", 6)
     _set(c, "caustics_reflective", True)
     _set(c, "caustics_refractive", True)
+    _set(c, "use_light_tree", True)              # (a picture inside a hall: ``maker_lamps.sync_for_render``)
     _set(scene.render, "resolution_percentage", pct)
     from . import view_colours
     view_colours.apply(scene)                    # task 0855a: the project's own colour view
@@ -408,6 +409,8 @@ def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     rails.sync_for_render(scene)
     from . import shore_maps                         # task 0842b: the waves on the terrain's own coast
     shore_maps.sync_for_render(scene)
+    from . import maker_lamps                        # task 0820c: the hall's lamps as they are cheapest for this camera
+    maker_lamps.sync_for_render(scene)
     from . import moving_water                       # task 0862b: the water at this frame worked out to the end
     moving_water.sync(scene)
     from . import cameras

@@ -636,6 +636,27 @@ def to_data(ws: Workshop) -> dict:
     return data
 
 
+def duplicate(ws: Workshop) -> Workshop:
+    """What ``from_data(to_data(ws))`` gives for a workshop that was read or stored before, without reading every setting
+    again (task 0820c: 200 halls are 2,500 things)."""
+    def twin(obj):
+        new = copy.copy(obj)
+        for k, v in vars(new).items():
+            if isinstance(v, (list, tuple)):
+                setattr(new, k, tuple(v) if k == "nodes" else list(v))
+        new.more = dict(obj.more)
+        return new
+    new = copy.copy(ws)
+    new.nodes = {str(k): (float(p[0]), float(p[1])) for k, p in ws.nodes.items()}
+    for name in ("walls", "rooms", "openings", "columns"):
+        setattr(new, name, [twin(o) for o in getattr(ws, name)])
+    for name in ("mezzanines", "cranes", "markings"):
+        setattr(new, name, list(getattr(ws, name)))
+    new.yards = [dict(y) if isinstance(y, dict) else y for y in ws.yards] if isinstance(ws.yards, list) else []
+    new.more = dict(ws.more)
+    return new
+
+
 def _num(v, what: str, none: bool = False):
     if v is None and none:
         return None
@@ -2800,12 +2821,12 @@ def _build_lamps(T: _Topo, sh: _Shape, pts: list) -> Part:
 # openings: the frame and the still leaf
 # ----------------------------------------------------------------------------------------------------------------------
 
-def opening_spec(ws: Workshop, oid: str, topo: "_Topo | None" = None) -> dict:
+def opening_spec(ws: Workshop, oid: str, topo: "_Topo | None" = None, o: Opening | None = None) -> dict:
     """Where an opening is, for whatever hangs a door in it: its ``centre`` on the wall's centre line at floor
     level (``level`` = that floor's height, task 0630a: a door's root stands at z = level), the direction ``along`` the wall, ``inner`` (the unit normal to the side the leaf and its gear are on),
     width / height / sill / kind / open, the wall's ``thickness`` and ``hinges`` (floor points, one per leaf)."""
     T = topo or _Topo(ws)
-    o = ws.opening(oid)
+    o = o or ws.opening(oid)                         # (``o``: a caller that holds it – no search through the site's)
     if _wrong(o) or o.kind not in OPENINGS:
         raise WorkshopError("This opening has a setting that does not hold what it should – see the checks.")
     mine = T.of_wall.get(o.wall, ())
@@ -2833,7 +2854,7 @@ def opening_spec(ws: Workshop, oid: str, topo: "_Topo | None" = None) -> dict:
 
 def _build_opening(T: _Topo, o: Opening):
     """One opening's frame part and its still leaf (None for a window: its glass is in the frame part)."""
-    sp = opening_spec(T.ws, o.id, T)
+    sp = opening_spec(T.ws, o.id, T, o)
     frame = Part(f"opening {o.id} frame", "openings")
     leaf = Part(f"opening {o.id} leaf", "openings")
     (cx, cy), (dx, dy), (ix, iy) = sp["centre"], sp["along"], sp["inner"]
@@ -2964,9 +2985,15 @@ def _build_opening(T: _Topo, o: Opening):
 ADDONS = ("workshop_steel", "workshop_mezz", "workshop_marks", "workshop_site", "workshop_outside")
 
 
+_ADDONS: dict = {}                                    # task 0820c: every lamp of every room asks
+
+
 def _addons() -> list:
-    import importlib
-    return [importlib.import_module(f"{__package__}.{name}") for name in ADDONS + LOOK_ADDONS]
+    names = ADDONS + LOOK_ADDONS
+    if names not in _ADDONS:
+        import importlib
+        _ADDONS[names] = [importlib.import_module(f"{__package__}.{name}") for name in names]
+    return _ADDONS[names]
 
 
 LOOK_ADDONS = ("workshop_fittings",)                 # task 0820b: what two looks need as real shapes: rails, solar panels
@@ -3288,6 +3315,14 @@ def lamp_points(ws: Workshop, rid: str) -> list:
     sh = T.shape_of.get(rid)
     lv = T.room_level.get(rid, 0.0)
     return [(x, y, z + lv) for x, y, z, _top in _lamp_points(T, sh)] if sh is not None else []
+
+
+def lamps_of(ws: Workshop) -> dict:
+    """{room id: ``lamp_points`` of it} of every room as built that has lamps (task 0820c: 200 halls asked one by one
+    were worked out 200 times)."""
+    T = _Topo(ws)
+    return {rid: [(x, y, z + T.room_level.get(rid, 0.0)) for x, y, z, _top in _lamp_points(T, sh)]
+            for rid, sh in T.shape_of.items() if sh.room.lamps != "none"}
 
 
 def column_points(ws: Workshop, rid: str) -> list:

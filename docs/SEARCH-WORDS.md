@@ -270,6 +270,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | pale paint, paint looks pale, washed out, faded, wrong colour in the render, old colours, agx, khronos, tone mapping, colour view | #true-colours |
 | google maps, openstreetmap, osm, map link, coordinates, latitude, longitude, real location, real site, my town, city, terrain from a map, height data, satellite, village, dutch coast, beach, tide, NAP | #real-place |
 | map credit, copyright line in the picture, line at the top of my picture, contributors | #real-place-credits |
+| many buildings make the project slow | #many-buildings |
 | small line about openstreetmap in my picture | #real-place-credits |
 | parked cars and lamps along the streets of a real place, parked cars, street lamps, traffic signs, ditches, orchards, crops, farm tracks | #real-place-things |
 | keep the cable tight when sheaves move, winch payout over moving sheaves | #moving-cable |

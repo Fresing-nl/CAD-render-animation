@@ -716,7 +716,9 @@ def update_bounds(scene, roots=None):
         measured += len(others)
         BOUNDS_STATS.append({"whole": True, "measured": measured, "roots": len(current)})
     del BOUNDS_STATS[:-20]
-    got = _union(list(entries.values()) + [loose, rest])
+    from . import maker_far
+    far = maker_far.door_box(scene)          # task 0820c: the workshop's doors count, also where they are only drawn
+    got = _union(list(entries.values()) + [loose, rest] + ([{"shown": (far, None), "all": (far, None)}] if far else []))
     if got is None:
         mn, mx = np.zeros(3), np.ones(3)
     else:

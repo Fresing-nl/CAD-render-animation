@@ -86,7 +86,7 @@ RECIPES = {"floor": floor, "marking": marking}
 
 def floor_objects(scene) -> list:
     from . import maker_workshop as MW
-    return [ob for name, ob in MW.objects(scene).items() if name.startswith("floor ") or name == "markings"]
+    return [ob for name, ob in MW.objects(scene).items() if name.startswith(("floor ", "building ")) or name == "markings"]
 
 
 ROOT_BOX = "fr_wm_box"      # task 0725: on a machine's model root – its parts' box (x0, y0, x1, y1) in the root's frame;
@@ -176,7 +176,9 @@ def _key(ws, machines) -> str:
     import hashlib
     import json
     from ..core import workshop as W
-    text = json.dumps([W.to_data(ws), [[[round(c, 3) for c in p] for p in poly] for poly in machines]],
+    from . import maker_workshop as MW
+    data = MW._CACHE["text"] if ws is not None and MW._CACHE["ws"] is ws else W.to_data(ws)      # (its text: task 0820c)
+    text = json.dumps([data, [[[round(c, 3) for c in p] for p in poly] for poly in machines]],
                       sort_keys=True, default=str)
     return hashlib.sha1(text.encode()).hexdigest()
 
@@ -187,17 +189,53 @@ def make_map(ws, obs, machines=(), scene=None):
     corners)."""
     if ws is None or not ws.nodes:
         return None
-    xs = [p[0] for p in ws.nodes.values()]
-    ys = [p[1] for p in ws.nodes.values()]
-    m = FW.MAP_MARGIN
-    cell = FL.map_cell(min(xs) - m, min(ys) - m, max(xs) + m, max(ys) + m, FW.MAP_CELL)
-    wm = FW.wear_map(ws, cell=cell, seed=SEED, machines=machines)
+    many = _many(ws)
+    box = FW.map_box(ws, many=many)
+    cell = FL.map_cell(*box, FW.MAP_CELL)
+    wm = _part_of_map(ws, box, cell, machines, scene) if many else None
+    if wm is None:
+        wm = FW.wear_map(ws, cell=cell, seed=SEED, machines=machines, box=box, many=many)
     if wm is None:
         return None
     FL.set_map(wm, obs)
     if scene is not None:
         WRITTEN[scene.name] = _key(ws, machines)
+        MAP.clear()
+        if many:
+            MAP[scene.name] = (box, cell, _feet(machines), wm.px, WRITTEN[scene.name])
     return wm
+
+
+MAP: dict = {}              # task 0820c: {scene name: (box, cell, the machines' feet, the map's numbers, its key)} of a big site
+REACH = 8.0                 # m: what a building's walls, doors and lanes write of the map lies nearer than this
+
+
+def _many(ws) -> bool:
+    """A site of many buildings: each room's stains come from its own id, and a change writes its own piece of the map."""
+    from ..core import workshop_far as F
+    return len(ws.rooms) >= F.MANY and F.Site(ws).many
+
+
+def _feet(machines) -> list:
+    return [[[round(c, 3) for c in p] for p in poly] for poly in machines]
+
+
+def _part_of_map(ws, box, cell, machines, scene):
+    """The map with only the piece round the changed buildings worked out; None: it has to be the whole one."""
+    from . import maker_workshop as MW
+    ch = MW.CHANGE[0]
+    kept = MAP.get(scene.name) if scene is not None else None
+    if ch is None or kept is None or kept[:3] != (box, cell, _feet(machines)) or kept[4] != WRITTEN.get(scene.name):
+        return None
+    px = kept[3]
+    h, w = px.shape[:2]
+    for b in ch.boxes:
+        i0, i1 = max(0, int((b[1] - REACH - box[1]) / cell)), min(h, int((b[3] + REACH - box[1]) / cell) + 1)
+        j0, j1 = max(0, int((b[0] - REACH - box[0]) / cell)), min(w, int((b[2] + REACH - box[0]) / cell) + 1)
+        if i0 < i1 and j0 < j1:
+            px[i0:i1, j0:j1] = FW.wear_map(ch.after, cell=cell, seed=SEED, machines=machines, box=box,
+                                           region=(i0, i1, j0, j1), many=True).px
+    return FW.WearMap(px, float(box[0]), float(box[1]), float(cell))
 
 
 def _remake(scene, ws, again: bool = False) -> None:
@@ -211,7 +249,7 @@ def after(scene, ws, names) -> None:
     """``maker_workshop.AFTER``'s hook: a build or a change that touched walls, doors or rooms makes the map again."""
     if ws is None or not names:
         return
-    if not any(n.startswith(("floor ", "wall ", "opening ", "roof ", "flashings ")) for n in names):
+    if not any(n.startswith(("floor ", "wall ", "opening ", "roof ", "flashings ", "building ")) for n in names):
         if "markings" in names:                      # task 0624a: only the markings – they read the map that stands
             _tell_markings(scene)
         return
@@ -282,6 +320,7 @@ def _on_undo(*_args) -> None:
 
 @persistent
 def _on_load(*_args) -> None:
+    MAP.clear()
     WRITTEN.clear()                                  # a project's own (packed) picture shows its own workshop
 
 

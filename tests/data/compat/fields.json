@@ -21848,6 +21848,12 @@
    ],
    "kind": "derived"
   },
+  "fr_hi": {
+   "files": [
+    "blender/maker_lamps.py"
+   ],
+   "kind": "derived"
+  },
   "fr_hidden": {
    "files": [
     "blender/context_menu.py",
@@ -22957,6 +22963,12 @@
    "files": [
     "blender/liquid_lab.py",
     "blender/tour_sets/liquid_lab.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lo": {
+   "files": [
+    "blender/maker_lamps.py"
    ],
    "kind": "derived"
   },
@@ -24072,6 +24084,12 @@
     "core/functions/queue.py"
    ],
    "kind": "name"
+  },
+  "fr_quick": {
+   "files": [
+    "blender/maker_lamps.py"
+   ],
+   "kind": "derived"
   },
   "fr_r": {
    "files": [
@@ -27460,6 +27478,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ws_door_box": {
+   "files": [
+    "blender/maker_far.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_door_joint": {
    "files": [
     "blender/maker_doors.py"
@@ -27507,6 +27531,19 @@
    ],
    "kind": "derived"
   },
+  "fr_ws_faces": {
+   "files": [
+    "blender/maker_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_gen": {
+   "files": [
+    "blender/maker_far.py",
+    "blender/maker_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_hand": {
    "files": [
     "blender/maker_workshop.py"
@@ -27522,6 +27559,7 @@
   "fr_ws_key": {
    "files": [
     "blender/bg_workshop_view.py",
+    "blender/maker_far.py",
     "blender/maker_looks.py",
     "blender/maker_workshop.py",
     "blender/ui_maker_looks.py",
@@ -27548,6 +27586,13 @@
    ],
    "kind": "derived"
   },
+  "fr_ws_obj": {
+   "files": [
+    "blender/maker_far.py",
+    "blender/maker_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_part": {
    "files": [
     "blender/cameras.py",
@@ -27556,6 +27601,19 @@
     "blender/lifting_around.py",
     "blender/maker_workshop.py",
     "blender/soil_draw.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_rnd": {
+   "files": [
+    "blender/maker_far.py",
+    "blender/maker_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_rooms": {
+   "files": [
+    "blender/maker_far.py"
    ],
    "kind": "derived"
   },

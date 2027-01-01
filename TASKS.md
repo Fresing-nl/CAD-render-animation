@@ -713,7 +713,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0806 | **Study: birds, fish and other animals** (owner 22 Dec) – which ones where, how they move, whose models, four clips, "Add life" in one button; pick page in the owner's form; findings only | worker | Opus · Medium | done – findings (22 Dec; pick page `tasks/0806_page/index.html`) | tasks/0806-study-animals.md |
 | 0808 | **Study: joints and mechanisms the app cannot do yet** (owner 22 Dec: "complex mechanisms like helicopter rotor swashplate") – ball, universal, screw and flat joints, cams, differentials, 3D loops with several inputs; prototypes: a swashplate and a platform on six cylinders; findings + pick page | worker | Opus · High | **picked 23 Dec: all ★ → 0857** · **done – findings (pick page `tasks/0808_page/`, 6 choices)** (22 Dec: a swashplate and a gangway on six cylinders that stays still at sea both work as prototypes and play in a plain Blender without scripts; rods keep their length within 0.001 mm (gangway 0.003); the gangway needs only cylinders with ball ends, the swashplate a small loop solver, 0.8 ms a frame, no outside library; ball, screw, planetary, cam and two-cylinder frames work today with tricks nobody would find; ★ small joints first, then platforms, then the swashplate; 8 build tasks J1 – J8, J1 / J2 / J4 can run side by side) | tasks/0808-study-joints-and-mechanisms.md |
 | 0820b | **More kinds of halls: looks and sets** – surfaces, seven sets that belong together, Shuffle | worker | Opus · Medium | done (row under Done) | tasks/0820-more-kinds-of-buildings.md |
-| 0820c | **Many buildings on one site** – measure 1, 20 and 200 and the inside of a hall, then make it quick | worker | Opus · High | **his yes (31 Dec): goes in with 1036f** – `claude/modest-mayer-sp1me1` | tasks/0820-more-kinds-of-buildings.md |
 | 0820d | **More kinds of halls in the app** – lists, sets with pictures, Shuffle, tour, guide | worker | Sonnet · Medium | open – after 0820c | tasks/0820-more-kinds-of-buildings.md |
 | 0825c | **Lifting gear made again: spreader beams, frames, clamps, hoists** | worker | Opus · Medium | **his yes (31 Dec): goes in with 1036e** – `claude/great-newton-7e487b` | tasks/0825-lifting-gear-looks-real.md |
 | 0825d | **Lifting gear made again: gear pictures, guide, tour** | worker | Sonnet · Medium | open – after 0825c (0825b is in) | tasks/0825-lifting-gear-looks-real.md |
@@ -1097,6 +1096,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0820c | **Many buildings on one site and faster lighting in halls** · tasks/0820-more-kinds-of-buildings.md | train |
 | 0639b | **The workshop background seen from outside, welding bays, steel and yard** · tasks/0639-workshop-with-crane.md | train |
 | 1035q | **The map is asked for more: building parts, waterfalls, locks, cliffs, steps** – core; tasks/1035-the-whole-world.md | 0.2.751 |
 | 1018x | **No two alike beside one another** – street and square planning, with before and after counts · tasks/1018-buildings-of-every-kind.md | 0.2.751 |
