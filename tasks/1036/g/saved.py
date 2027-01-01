@@ -23,16 +23,39 @@ def fingerprint(record):
     return result
 
 
+def picture_houses():
+    """The fifteen 1018u examples with two houses from each street."""
+    import runpy
+    from fresing_render.core import building_gen as G
+
+    cases = runpy.run_path("tests/test_building_styles_in_one.py")["CASES"]
+    records = {}
+    for style, kind, n in cases:
+        a = G.make(kind, n, style)
+        if kind == "row":
+            b, c = R.row(n, kind, style, count=6)[:2]
+        else:
+            b, c = G.make(kind, n-1, style), G.make(kind, n+1, style)
+        for i, house in enumerate((a, b, c)):
+            records[f"{style}/{i}"] = B.to_data(house)
+    assert len(records) == 45
+    return records
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--pictures", action="store_true", help="write the 1018u picture sample instead of the block and fixtures")
     parser.add_argument("file", type=Path)
     args = parser.parse_args()
     if args.write:
-        houses = R.block([(0, 0), (95, 0), (95, 78), (0, 78)], 1018, {"shop": 1, "row": 2}, "plain", depth=10)
-        assert len(houses) == 45
-        records = {f"block {i}": B.to_data(b) for i, b in enumerate(houses)}
-        records.update(json.loads(Path("tests/data/building_golden.json").read_text()))
+        if args.pictures:
+            records = picture_houses()
+        else:
+            houses = R.block([(0, 0), (95, 0), (95, 78), (0, 78)], 1018, {"shop": 1, "row": 2}, "plain", depth=10)
+            assert len(houses) == 45
+            records = {f"block {i}": B.to_data(b) for i, b in enumerate(houses)}
+            records.update(json.loads(Path("tests/data/building_golden.json").read_text()))
         records = json.loads(json.dumps(records))
     else:
         records, expected = json.loads(args.file.read_text())
