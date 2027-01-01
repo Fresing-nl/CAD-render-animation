@@ -1,5 +1,7 @@
 # 1035f · Drives and the ground round every building
 
+1 Jan 12:15 UTC · [Report](../../1035-the-whole-world.md#reports) written. The 720-house run added 5.6% time and 5.5% peak memory. Next are the full run and the lead’s look.
+
 1 Jan 12:14 UTC · [All 18 plots and the close views](../../1035_page/f/README.md) are ready. Parking now leaves room to unload behind the shop. Next is the final run.
 ![Shop from behind](../../1035_page/f/16.jpg) ![Cellar light](../../1035_page/f/wall.jpg)
 
