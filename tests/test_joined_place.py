@@ -1,6 +1,6 @@
 """1035z – the same invented map with and without the new passes."""
 
-SECS = 55      # until a run has recorded it (task 1022)
+SECS = 73      # until a run has recorded it (task 1022)
 import sys
 import numpy as np
 from pathlib import Path

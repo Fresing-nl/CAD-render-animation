@@ -907,11 +907,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018l | **Houses at 1 m: stone, brick corners, steps, balconies, fences, the foot of the wall** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK; goes in with 1018r** (31 Dec) – `task/1018l-stone-and-railings` | tasks/1018-buildings-of-every-kind.md |
 | 1018m | **Houses at 1 m: sunshades, parasols, shop fronts, terraces, what people add** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK; goes in with 1018r** (31 Dec) – `task/1018m-sunshades-and-terraces` | tasks/1018-buildings-of-every-kind.md |
 | 1020p | **The generated world: twelve places judged, what gives each away** (owner 30 Dec: "made really well"; findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec): `tasks/1020/REF-judged.md`; mends: 1020j, b, c, e, 0860h | tasks/1020-the-generated-world-made-really-well.md |
-| 1020e | **The ground: edges, wear, wet and dry** – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041f** | tasks/1020-the-generated-world-made-really-well.md |
 | 1020f | **The world put together and measured: 1, 4 and 25 km²** – pictures for his OK | worker | Opus · High | open – after 1020a – d, 0863d, f, 0820c, 1015a on `main`; brief later (lead) | tasks/1020-the-generated-world-made-really-well.md |
 | 1020g | **The far land: which techniques make it look real, tried and shown** (owner 30 Dec; findings and pictures) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its conclusions read by the lead; **he picks A, B or C** (`tasks/1020/REF-far.md`; the lead advises B) → 1020h | tasks/1020-the-generated-world-made-really-well.md |
-| 1020h | **The far land, round 2** – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1041f; his words 1 Jan → 1043f** | tasks/1020-the-generated-world-made-really-well.md |
-| 1020i | **The seams: bridge, road and ground, quay and bank, square and far land** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041f** | tasks/1020-the-generated-world-made-really-well.md |
 | 1021p | **An AI improves the world: tried by hand first** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running** (second AI, 30 Dec) – `tasks/1021/REF-ai-eye.md` | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021b | **… in Blender: the tools on the open place, looking, cards on the map** | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1039-new-year-next.md |
 | 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
@@ -922,21 +919,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1034b | **The same six, built by the second AI** (owner 31 Dec) – page beside 1034a's for his pick | second AI | GPT-6.3 Astra · High | **built, waits for his pick beside 1034a's** (1 Jan) – `task/1034b-six-things`, merged by nobody | tasks/1034-things-that-look-real.md |
 | 1034c | **All other things in cab, garden, yard and street by the way that won** – in lots | later | – | waits: his pick on 1034a, b; brief later (lead) | tasks/1034-things-that-look-real.md |
 | 1035p | **Famous and special buildings: what may be shown, what the data gives, the way for each** (owner 31 Dec; findings) – he picks the first twelve | second AI | GPT-6.3 Astra · High | **done – findings; his answer 1 Jan: they may be added, the film maker decides → 1035n** | tasks/1035-the-whole-world.md |
-| 1035a | **Mountains: ridges, cliffs, scree, snow and tree line** (owner 31 Dec) – pictures for his OK | worker | Opus · High | **goes in with 1041f; his words 1 Jan → 1043f** | tasks/1035-the-whole-world.md |
-| 1035b | **Mountain roads: hairpins, walls, barriers, galleries** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1041f (1035c off as standard); his words 1 Jan → 1043b** | tasks/1035-the-whole-world.md |
-| 1035c | **Ways on foot and by bike, steps, trails** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1041f (1035c off as standard); his words 1 Jan → 1043b** | tasks/1035-the-whole-world.md |
-| 1035d | **Tunnels and underpasses, inside too** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1041f; his words 1 Jan → 1043c** | tasks/1035-the-whole-world.md |
-| 1035e | **Great bridges: twelve kinds, 40 to 2,000 m, movable ones move** (owner 31 Dec) – pictures for his OK | worker | Opus · High | **goes in with 1041f; his words 1 Jan → 1043g** | tasks/1035-the-whole-world.md |
-| 1035f | **Drives and the ground round every building** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: looks ok, many more types → 1043h** | tasks/1035-the-whole-world.md |
-| 1035g | **Canals and waterways: banks, locks, marks** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1041f; his words 1 Jan → 1043d** | tasks/1035-the-whole-world.md |
-| 1035h | **Rivers and waterfalls from real data** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1041f (rivers and the moor brook off as standard); his words 1 Jan → 1043a** | tasks/1035-the-whole-world.md |
-| 1035i | **Waters that look different: sixteen kinds** (owner 31 Dec) – pictures for his OK | worker | Opus · High | **goes in with 1041f (rivers and the moor brook off as standard); his words 1 Jan → 1043a** | tasks/1035-the-whole-world.md |
-| 1035j | **Green of every kind: 30 kinds of land, parks, heights, seasons** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1041f; his words 1 Jan → 1043e** | tasks/1035-the-whole-world.md |
-| 1035k | **A real building from the map's own parts** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1041f; his words 1 Jan → 1043k** | tasks/1035-the-whole-world.md |
-| 1035l | **Churches, mosques, temples: sixteen types** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1041f; his words 1 Jan → 1043k** | tasks/1035-the-whole-world.md |
 | 1035m | **Other special buildings: castle, station hall, stadium, museum …** – pictures for his OK | – | – | waits: 1035l, 1018y3; brief later (lead) (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035n | **Landmarks from recipes: the first twelve** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1043-the-world-round-2.md |
-| 1035z | **All of 1035 in Real place, each part a tick and a merge of its own; six places measured** – pictures for his OK | second AI | GPT-6.3 Astra · High | built and read (1 Jan): goes in with 1041f – `task/1035z-whole-world` | tasks/1040-his-priorities-of-1-january.md |
 | 1036g | **The houses’ five parts made one** (1018w1 – w5, with 1018x) | second AI | GPT-6.3 Astra · High | running (second AI) – `task/1036g-houses-in-one` | tasks/1036-his-yes-of-31-december.md |
 | 1037a | **The wake when a ship slows down; a faster wake** (owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
@@ -963,7 +947,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1041c | **His yes, joined: older ones** (0885a, 0887b2, 0908b, 0639d, 0927, 0894g, 0897b with the hook’s rope reeled, 0889d) | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041d | **One truck: 1017q, o, n1, n2 joined, and the suspension that clashes** (1019a; his word 1 Jan) – film and pictures | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
 | 1041e | **Speed, review and AI on the place, joined** (1040a, b, c, 1006f, 1021b, c) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
-| 1041f | **The world goes in** (1035z with 1020e, h, i, 1035a – l; rivers, ways and the moor brook off as standard) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041g | **More to put under a load: timber, notched beams, saddles, rubber mats** (his words on 0889d) – pictures for his OK | second AI | GPT-6.3 Astra · Medium | running (second AI) – `task/1041g-supports` | tasks/1041-his-yes-of-1-january.md |
 | 1037i2 | **Wear and rust one believes, twelve kinds on eight parts** (1037i, round 2) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
 | 1042a | **Trailers at the trucks’ level: all joined, two done first** (0884d – n, 0894c, 0884j) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
@@ -1070,6 +1053,23 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1041f | **The world goes in** · tasks/1041-his-yes-of-1-january.md | train |
+| 1035z | **All of 1035 in Real place, each part a tick and a merge of its own** · tasks/1040-his-priorities-of-1-january.md | train |
+| 1020e | **The ground: edges, wear, wet and dry** · tasks/1020-the-generated-world-made-really-well.md | train |
+| 1020h | **The far land, round 2** · tasks/1020-the-generated-world-made-really-well.md | train |
+| 1020i | **The seams: bridge, road and ground, quay and bank, square and far land** · tasks/1020-the-generated-world-made-really-well.md | train |
+| 1035a | **Mountains: ridges, cliffs, scree, snow and tree line** · tasks/1035-the-whole-world.md | train |
+| 1035b | **Mountain roads: hairpins, walls, barriers, galleries** · tasks/1035-the-whole-world.md | train |
+| 1035c | **Ways on foot and by bike, steps, trails** · tasks/1035-the-whole-world.md | train |
+| 1035d | **Tunnels and underpasses, inside too** · tasks/1035-the-whole-world.md | train |
+| 1035e | **Great bridges: twelve kinds, 40 to 2,000 m, movable ones move** · tasks/1035-the-whole-world.md | train |
+| 1035f | **Drives and the ground round every building** · tasks/1035-the-whole-world.md | train |
+| 1035g | **Canals and waterways: banks, locks, marks** · tasks/1035-the-whole-world.md | train |
+| 1035h | **Rivers and waterfalls from real data** · tasks/1035-the-whole-world.md | train |
+| 1035i | **Waters that look different: sixteen kinds** · tasks/1035-the-whole-world.md | train |
+| 1035j | **Green of every kind: 30 kinds of land, parks, heights, seasons** · tasks/1035-the-whole-world.md | train |
+| 1035k | **A real building from the map's own parts** · tasks/1035-the-whole-world.md | train |
+| 1035l | **Churches, mosques, temples: sixteen types** · tasks/1035-the-whole-world.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
