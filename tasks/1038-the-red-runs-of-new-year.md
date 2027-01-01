@@ -1,4 +1,4 @@
-# 1038 – The red runs of New Year's night (lead, 1 Jan 2027, 04:30)
+# 1038 – The red runs of New Year's night (lead, 1 Jan 2027, 04:00)
 
 **Why:** 18 finished tasks went red on 31 December. Most of it is small, and much of it has one cause for several tasks. **a** mends what sits on `main`, so that nobody meets it again; **b** joins five tasks that each miss one or two small things into one branch, one run, one place in the train.
 **Who:** second AI, one chat a part, side by side · every push `[skip ci]`, only the last one `[full run]` instead · do not queue: the lead does · end with "READY FOR THE LEAD: 1038a" (b)
