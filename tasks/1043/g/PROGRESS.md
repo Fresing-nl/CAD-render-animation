@@ -1,5 +1,7 @@
 # 1043g – Great bridges close by
 
+23:39 UTC · [Report for the lead](REPORT.md). The repeated picture took 1.05× as long. One first render took 2.32× as long. [Review the pictures](../../1043_page/g/README.md).
+
 23:36 UTC · [Before and after, the machinery and all twelve kinds](../../1043_page/g/README.md). All 226 local checks passed. Comparing the time for a picture again.
 ![Swing bridge rollers](../../1043_page/g/race.jpg)
 

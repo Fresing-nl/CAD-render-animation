@@ -37,3 +37,15 @@ Independent comparison before building. The reviewer saw ten pairs side by side 
 18. Hard to see what carries the gantry.
 19. Sharp continuous handrail.
 20. Fender boards look unfastened.
+
+## What changed after the comparison
+
+| Points | What to look for now |
+|---|---|
+| 1, 5, 7, 19 | [Lamp plinth](../../1043_page/g/arch.jpg), guard rail spacers and anchors, broken paving lines, sleeves and a rounded rail cap. Long spans simplify the anchors. |
+| 2, 3 | [Stay boot](../../1043_page/g/flange.jpg) with the strands briefly visible, a bolted flange, two braces and a seated foot. [Paired hangers](../../1043_page/g/hanger.jpg) have separate pins on a common shoe. |
+| 4, 12, 17 | Splices and bases at arch hangers, ends following the rib, bearing sole plates, pads and anchors. Old tower bases could still use more variation in masonry. |
+| 6, 16 | Three ages of paint, road repairs, kerb dirt and faded lines. The tide band breaks up with height and surface noise. Wear is still subtle on some of the paint. |
+| 8, 9, 10, 14 | Strapped counterweights and fixed guides break up the lift tower. Washers and pins at both ends of the draw rods. [Covered trunnion](../../1043_page/g/hinge.jpg) on the bascule. |
+| 11, 18 | [Outlet, clip and service tray](../../1043_page/g/drain.jpg). Gantry track, rollers, guards, bird wire and ladder brackets. |
+| 15, 20 | A sill and shaded core in the keeper's room. Bolts through the boards and caps on the fender piles. |
