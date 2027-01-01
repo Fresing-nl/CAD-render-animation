@@ -994,7 +994,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037k | **Seasons for the whole place, the far land with it** (owner 31 Dec) – pictures for his OK | second AI | – | waits: 1020h, 1035j on `main`; brief later (lead) (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
 | 1037l | **Fill, carry, empty, round 2** (0898b; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** (1 Jan) | tasks/1037-his-remarks-of-31-december.md |
 | 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** (1 Jan) | tasks/1037-his-remarks-of-31-december.md |
-| 1038a | **Causes on `main` that turn good work red: too many jobs, the processor, pictures in the Assets window, Blender stopped, Test reach** | second AI | GPT-6.3 Astra · High | **running (second AI)** (1 Jan) – `task/1038a-causes-on-main` | tasks/1038-the-red-runs-of-new-year.md |
 | 1038b | **Five in one: 1026d, 1031a, 1031c, 1020l, 0863h** | second AI | GPT-6.3 Astra · High | **running (second AI)** (1 Jan) – `task/1038b-five-in-one` | tasks/1038-the-red-runs-of-new-year.md |
 | 1028a | **Things for streets: benches, stops, lamps, signs, cabinets, drains, road works …** (wanted by 1020b) – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1031c** (his yes 31 Dec) – `task/1028a-street-things` | tasks/1028-things-for-streets-and-land.md |
 | 1028b | **Things for the land: playground, sports, gates, bales, vines, crops …** (wanted by 1020c) – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1031c** (his yes 31 Dec) – `task/1028b-land-things` | tasks/1028-things-for-streets-and-land.md |
@@ -1091,6 +1090,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1038a | **What turns good work red** – test planning, cab prints, visible vehicles, crash logs, lifting checks, Test reach, railway tracks and interrupted films. See tasks/1038-the-red-runs-of-new-year.md | train |
 | 1032 | **Three tests that turn good work red** (suite 45, the full disk, new tour sets); tasks/1032-three-tests-that-cost-runs.md | no version |
 | 1036c | **Driving in one** – roads, crane arrival and track tensioners together. Ready moves waits for two trailer body sets. See tasks/1036-his-yes-of-31-december.md | 0.2.753 |
 | 0922c | **Hydraulic track tensioner** – the end wheel, fork and rod move in over a stone and back out again. Choose the stroke and push per track set. See tasks/0922-tracks-that-give-with-the-ground.md | 0.2.753 |
