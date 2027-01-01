@@ -30,3 +30,70 @@ def test_time_and_label():
     report = R.Report({"pause": 5})
     report.timing([(0, 5), (9, 10)], 11)
     assert not report.top([])
+
+
+def test_real_film_scan(tmp_path):
+    import math
+    import numpy as np
+    bpy = pytest.importorskip("bpy")
+    import addon_utils
+    import fresing_render
+    from test_review_things import _make
+    from fresing_render.blender import animation, review_notes as notes, review_remarks as rv, review_try
+    from fresing_render.core.quick_look import png_bytes
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    try:
+        sc = _make("crane", tmp_path)
+        animation.clear_keys(sc)
+        a = sc.fresing.animations.add()
+        a.name, a.fps = "Test lift", "25"
+        sc.fresing.animations_index = len(sc.fresing.animations) - 1
+        b = a.blocks.add()
+        b.name, b.kind, b.joint = "Up", "JOINT", "Boom"
+        b.start_rule, b.length_rule = "AT", "OWN"
+        b.start, b.duration = 5, .5
+        b.to_angle = math.radians(25)
+        b.easing = "LINEAR"
+        a.fin_title = "FictionalName"
+        a.quality = "draft"
+        animation.bake(sc, a)
+        bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "film.blend"))
+        sc.frame_set(9, subframe=.25)
+        stream = rv.scan(sc)
+        for _ in range(6):
+            next(stream)
+        stream.close()
+        assert (sc.frame_current, sc.frame_subframe) == (9, .25)
+        assert not notes.read(sc)
+        pictures = tmp_path / "frames"
+        pictures.mkdir()
+        for f, colour in [(1, 0), (13, 255)]:
+            pixels = np.full((90, 160, 4), colour, np.uint8)
+            pixels[:, :, 3] = 255
+            (pictures / f"frame_{f:04d}.png").write_bytes(png_bytes(pixels))
+        list(rv.scan(sc, {"draft": None}, "fictionalname", str(pictures)))
+        rows = {r["source"]: r for r in notes.read(sc)}
+        assert "app:draft" not in rows
+        assert {"app:client", "app:dark", "app:burnt", "app:missing", "app:pause", "app:jerk"} <= rows.keys()
+        assert "FictionalName" not in rows["app:client"]["text"]
+        assert rows["app:pause"]["end"] == 5
+        assert b.easing == "LINEAR"
+        notes.change(sc, rows["app:pause"]["id"], "ignore", reason="Intentional")
+        animation.clear_keys(sc)
+        rv.show_fix(sc, rows["app:jerk"]["id"])
+        assert b.easing == "SMOOTH"
+        review_try.reset_try(sc)
+        assert b.easing == "LINEAR"
+        b.start = 7
+        animation.bake(sc, a)
+        sc.frame_end = 178
+        list(rv.scan(sc))
+        after = notes.read(sc)
+        assert sum(r["source"] == "app:pause" for r in after) == 1
+        assert sum(r["source"] == "app:jerk" for r in after) == 1
+        assert any(r["source"] == "app:end" and r["start"] == 177 / 25 for r in after)
+    finally:
+        fresing_render.unregister()

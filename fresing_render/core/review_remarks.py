@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import math
 
 from . import shot_rules
+from .words import plural
 
 
 @dataclass(frozen=True)
@@ -54,7 +55,7 @@ class Remark:
     end: float
     subject: str
     text: str
-    step: str = ""
+    step: int | None = None  # transient, only until the note has its lasting step link
 
 
 class Report:
@@ -64,7 +65,7 @@ class Report:
         self.rows = []
         self._last = {}
 
-    def test(self, key, start, value, detail="", *, end=None, subject="", step="", gap=0):
+    def test(self, key, start, value, detail="", *, end=None, subject="", step=None, gap=0, unit=""):
         """One measurement. Only bridge consecutive samples of the same subject."""
         rule = RULES[key]
         limit = self.limits[key]
@@ -76,7 +77,12 @@ class Report:
         if prev and prev.start <= start <= prev.end + gap + 1e-6:
             prev.end = max(prev.end, end)
             return
-        words = f"{rule.title} · {detail + ' · ' if detail else ''}{value:.3g} {rule.unit}. {rule.advice}"
+        unit = unit or rule.unit
+        if unit in ("notes", "files", "matches"):
+            amount = plural(int(value), {"notes": "note", "files": "file", "matches": "match"}[unit])
+        else:
+            amount = f"{value:.3g} {unit}"
+        words = f"{rule.title} · {detail + ' · ' if detail else ''}{amount}. {rule.advice}"
         row = Remark(key, start, end, subject, words, step)
         self.rows.append(row)
         self._last[identity] = row
@@ -90,9 +96,10 @@ class Report:
         if last < length:
             self.test("pause", last, length - last, end=length)
         if last:
-            self.test("end", min(length, last), max(0, length - last), end=length)
+            detail = "The time line ends before the last step" if length < last - 1e-5 else ""
+            self.test("end", min(length, last), max(0, length - last), detail, end=length)
 
-    def label(self, start, end, text, step=""):
+    def label(self, start, end, text, step=None):
         if text.strip():
             self.test("short", start, len(text.strip()) / max(.001, end - start), text[:48],
                       end=end, subject=text, step=step)

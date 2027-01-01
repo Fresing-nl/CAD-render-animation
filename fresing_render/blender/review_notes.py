@@ -115,7 +115,7 @@ def _windows(scene, anim, give=False):
     return out, on
 
 
-def _make(scene, t0, t1, part):
+def _make(scene, t0, t1, part, step=None):
     from . import film_walk
     a = animation.active(scene)
     links = []
@@ -142,7 +142,7 @@ def _make(scene, t0, t1, part):
     anim = R.link_to(scene, "animation", a) if a is not None else None
     windows, on = _windows(scene, a, give=True)
     moves = film_walk.walk(scene, a) if a is not None and movers else []
-    prefer = set()
+    prefer = {w.id for w, (i, _, _) in zip(windows, on) if i == step}
     for w, (i, b, _) in zip(windows, on):
         if w.end < t0 or w.start > t1:
             continue
@@ -194,7 +194,8 @@ def picture_path(folder, key, create=False):
     return path
 
 
-def add(scene, text, *, end=None, part=None, source="me", picture=None, spot=None):
+def add(scene, text, *, end=None, part=None, source="me", picture=None, spot=None,
+        start=None, subject="", step=None):
     text = S.clean(text)
     if not text:
         raise S.Refused("Write a few words first")
@@ -202,14 +203,16 @@ def add(scene, text, *, end=None, part=None, source="me", picture=None, spot=Non
         raise S.Refused("Unknown writer")
     a = animation.active(scene)
     fps = animation.fps_of(a) if a else scene.render.fps
-    first = scene.frame_current
+    first = scene.frame_current if start is None else start
     last = first if end is None else end
     if not 1 <= first <= last <= 1_048_574:
         raise S.Refused("End the note at this frame or later")
     st = _writer(scene)
     key = S.new_id("n-" + st.who["id"])
-    at, links = _make(scene, (first - 1) / fps, (last - 1) / fps, part)
+    at, links = _make(scene, (first - 1) / fps, (last - 1) / fps, part, step)
     body = dict(text=text, source=source, scene=scene_key(scene, True), scene_name=scene.name, at=at, links=links, spot=spot, picture=picture is not None)
+    if source.startswith("app:"):
+        body["subject"] = S.clean(subject)
     if picture is not None:
         from ..core.quick_look import png_bytes
         pixels = png_bytes(picture)
