@@ -131,3 +131,9 @@
 Then one `[full run]`, report, "READY FOR THE LEAD: 1038b".
 
 ## Reports
+
+### Design 0905f
+
+- The yard in `core/rail_work.py` takes the starting rows, keeps vehicle identities through a split or join and asks the existing planner for each movement. Distances are metres along the track, times in seconds.
+- `blender/rail_work.py` and its animation step rebuild the rows from object pointers at Build, share the driving keys and turnout plan, and key the moving parts. Each bar identifies a vehicle even after it changes trains. Stop removes the work poses.
+- Independent tester only, scratch files outside Git. Test the public entry point `rail_work.add(scene, action, car, other=None, track="", metre=0, **options)` with vehicle roots and COUPLE, SPLIT (before car), MOVE. Check actual evaluated poses on curves, grades, a reversed train, edited track and older scenes. Compare the pictures twice against the photos.
