@@ -2197,6 +2197,8 @@ def _carry_over(context, st) -> dict:
         for o, n in pairs_ob:
             if o is not n:
                 pattern.repoint(o, n)
+    from . import paths
+    paths.remap_routes(scene, mapping)
     states.remap_uids(scene, mapping)
     lap("repoint")
 

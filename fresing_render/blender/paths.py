@@ -6172,6 +6172,17 @@ def _keep_after_update(scene, name) -> list[str]:
     return notes
 
 
+def remap_routes(scene, mapping):
+    """The next revision must look up each click by its new ID. Only commit this after a successful rebuild."""
+    from . import update_lanes
+    for item in scene.fresing.cables:
+        data = update_lanes.route(item)
+        if data:
+            for p in update_lanes.clicks(data):
+                p["uid"] = mapping.get(p["uid"], p["uid"])
+            item[ROUTE] = json.dumps(data)
+
+
 def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
     """The model was replaced by a new revision: every cable goes to the matching new parts (by their part IDs),
     its joints are found again (they came back through the joints' own rebuild), and the cable is read again from
@@ -6184,6 +6195,10 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
 
     def concerned(it) -> bool:                  # a cable of another model stays as it is
         uids = [it.part_uid, it.a_uid, it.b_uid] + [u for c in it.contacts for u in (c.part_uid, c.carrier_uid)]
+        from . import update_lanes
+        data = update_lanes.route(it)
+        if data:
+            uids.extend(p["uid"] for p in update_lanes.clicks(data))
         return any(u and (u in mapping or u in by_uid) for u in uids)
 
     names = [i for i, it in enumerate(s.cables) if concerned(it)]
