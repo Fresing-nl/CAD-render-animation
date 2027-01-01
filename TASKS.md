@@ -1033,7 +1033,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1002b | **Read before it lands: the digging film once more, from nothing** (findings only; needed by 2 Jan) | second AI | GPT-6.3 Astra · High | **done – findings** (29 Dec, may still grow) → 1006c, d, 0879b | tasks/1002-read-before-it-lands.md |
 | 1002c | **Read before it lands: the eight that wait, together** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (29 Dec, may still grow) → 1006a, b, 0986; none of the eight is held back | tasks/1002-read-before-it-lands.md |
 | 1006a | **New vehicle shapes beside old ones** (1002c 2, 7) | second AI | GPT-6.3 Astra · Medium | built, one red of its own; waits for 0888d and 0958 on `main` (0888d mends number 207) – `tasks/answers/2026-12-30.md` – `task/1006a-new-beside-old` | tasks/1006-what-the-night-of-29-dec-found.md |
-| 1006f | **Panels, search and clicks on a large model** (0997b, d) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006k | **Fixed parts as one piece while rendering: prototype and proof** (findings only; never merged) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec): no go, 27 of 288 pictures changed – `tasks/1006/k/DESIGN.md`; nothing is built from it now | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1007a | **Read before it lands: seven finished ones** (findings only) | second AI | GPT-6.3 Astra · High | **findings are in** (30 Dec, may still grow) → 1013a – d | tasks/1007-more-readings-no-test-run.md |
 | 1007b | **The model that moves, from the app to the printer's plate** (findings only; needed by 2 Jan) | second AI | GPT-6.3 Astra · High | **done** (29 Dec): ten findings, ten fixes, a week's plan – `tasks/1007/b/REVIEW-2nd.md`; the fixes are 1010 | tasks/1007-more-readings-no-test-run.md |
@@ -1066,10 +1065,11 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 ## Done
 
 | # | Task | Version |
+| --- | --- | --- |
+| 1006f | **Panels, search and clicks on a large model** (0997b, d) – tasks/1006-what-the-night-of-29-dec-found.md | train |
 | 0955 | **Build measures a machine's height once** (0950b) · tasks/0951-what-the-film-from-nothing-found.md | train |
 | 1006g | **Build on a large model** (0997c, 0955) · tasks/1006-what-the-night-of-29-dec-found.md | train |
 | 1006h | **A picture with live ground, rain or water costs less** (0997f) · tasks/1006-what-the-night-of-29-dec-found.md | train |
-| --- | --- | --- |
 | 1040c | **Quicker repeat Builds and pictures** – 1006g (including 0955) and 1006h on current main. tasks/1040-his-priorities-of-1-january.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |

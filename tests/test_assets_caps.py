@@ -119,13 +119,16 @@ def test_a_pack_photo_is_sent_at_2048_at_most(pack, monkeypatch, quality, asked)
 
 
 def test_a_pack_photo_in_the_window_line(pack, monkeypatch):
-    sc = bpy.context.scene
+    from types import SimpleNamespace
     big = photo("big", 4096, True)
-    monkeypatch.setattr(web3d_env, "light_picture", lambda scene, c: (big, 0.0, True))
+    sc = SimpleNamespace(fresing=SimpleNamespace(background="HDRI", hdri_path="fresing:big"))
+    monkeypatch.setattr(assets, "own_copy", lambda scene, key: big if key == "hdri:big" else None)
     assert "360° photo is sent at 2,048 px" in web3d_env.caps_line(sc, {"quality": "BEST"}, 512)
     assert web3d_env.caps_line(sc, {"quality": "BALANCED"}, 512) == ""      # 2,048 asked: nothing was lowered
+    assert web3d_env.caps_line(sc, {"quality": "BEST", "sky": False}, 512) == ""
+    assert web3d_env.caps_line(sc, {"quality": "BEST", "sky_source": "TIME"}, 512) == ""
     own = photo("own", 4096, False)
-    monkeypatch.setattr(web3d_env, "light_picture", lambda scene, c: (own, 0.0, True))
+    monkeypatch.setattr(assets, "own_copy", lambda scene, key: own)
     assert web3d_env.caps_line(sc, {"quality": "BEST"}, 512) == ""          # not a pack photo: no line
 
 

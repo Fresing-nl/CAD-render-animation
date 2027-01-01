@@ -351,14 +351,19 @@ def is_pack(idb) -> bool:
 def caps_line(scene, ch: dict, size: int) -> str:
     """Task 0364: the export window's one grey line – what the pack's licence would lower for this export ('' = nothing;
     also without the pack). ``ch``: the export's choices (``quality``, ``sky``), ``size``: the looks' px per tile."""
-    from . import assets_looks
+    from . import assets, assets_looks, world
     photo = looks = False
     try:
-        pic = light_picture(scene, ch)
-        if pic is not None and pic[2] and is_pack(pic[0]):
-            q = env.QUALITY.get(ch.get("quality"), env.QUALITY["BALANCED"])
-            width = min(q["sky"], 2 ** int(math.log2(max(pic[0].size[0], 256))))
-            photo = assets_caps.lowered(True, width, "photo")
+        # Only a visible pack photo can be capped. Look up the project's own copy:
+        # light_picture is for export and may load a file or even build the studio.
+        q = env.QUALITY.get(ch.get("quality"), env.QUALITY["BALANCED"])
+        if (assets_caps.lowered(True, q["sky"], "photo") and ch.get("sky", True)
+                and ch.get("sky_source") != "TIME" and scene.fresing.background == "HDRI"):
+            code = world.photo_id(scene.fresing.hdri_path)
+            img = assets.own_copy(scene, "hdri:" + code) if code else None
+            if img is not None and is_pack(img):
+                width = min(q["sky"], 2 ** int(math.log2(max(img.size[0], 256))))
+                photo = assets_caps.lowered(True, width, "photo")
         if assets_caps.lowered(True, size, "look"):
             # task 0711 (0668 FG 8): the file's materials in use – a few hundred – not every object's slots (21 ms a redraw
             # at 25,000 objects)

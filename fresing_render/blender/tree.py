@@ -18,7 +18,8 @@ OPEN = "fr_tree_open"           # object property: this assembly row is open
 ISO_HIDDEN = "fr_iso_hidden"    # object property: hidden by "Show only"
 
 _STATE = {"from_view": False}   # the list index is being moved by a click in the view
-_INDEX: dict = {}               # scene name -> (tree length, {object name: row})
+_INDEX: dict = {}               # scene name -> (row key, {object name: row})
+_REVISION = [0]                 # a rebuild can replace rows without changing their number
 
 
 # ---------------------------------------------------------------------------
@@ -71,58 +72,92 @@ def rebuild(scene, new_roots=None) -> None:
         if (len(old) + len(new) == len(roots) and roots[len(old):] and all(r.name in new for r in roots[len(old):])
                 and [o.name if o is not None else None for o in _row_roots(s)] == [r.name for r in old]):
             start = len(old)
+    previous = _INDEX.get(scene.name)
+    rows = previous[1] if previous and previous[0] == _row_key(scene) else None
     if not start:
-        s.tree.clear()
-    t = logic.cached_tree(scene)        # task 0708: the kept walk (a paste dropped it once; the rows, Place and the
-                                        # click handler then share one)
-    counts: dict[str, int] = {}
+        rows = {}
+    t = logic.cached_tree(scene)
+    offset = len(s.tree) if start else 0
+    plan = []
 
-    def count(node) -> int:
-        if node.name in counts:
-            return counts[node.name]
+    def count_other(node):
+        # Even a child without an assembly row can have counted mesh parts below it.
+        return sum((c.type == "MESH") if c.get(build.PROP_KIND) == "part" else count_other(c)
+                   for c in t.children(node))
+
+    def walk(node, depth: int, parent: int, label: str) -> int:
+        idx = offset + len(plan)
+        if rows is not None:
+            rows[node.name] = idx
+        if node.get(build.PROP_KIND) == "part":
+            plan.append((node, depth, parent, label, True, 1, False, False, 0))
+            return int(node.type == "MESH")
+        plan.append(None)                    # fill the assembly row when its count is known
+
+        # Count on the way back up. Keep the sort keys and names from the one pass over the children.
+        subs, parts = [], []
         n = 0
-        for c in t.children(node):
-            # task 0292: a part without a shape (an empty in the CAD file) is not counted – as 2 Structure's header
-            # counts (the owner's model: header 562, the model's box 564)
-            if c.get(build.PROP_KIND) == "part":
-                n += 1 if c.type == "MESH" else 0
-            else:
-                n += count(c)
-        counts[node.name] = n
-        return n
-
-    def walk(node, depth: int, parent: int, label: str, same: int = 1) -> None:
-        idx = len(s.tree)
-        item = s.tree.add()
-        item.obj = node
-        item.depth = depth
-        item.parent_index = parent
-        item.label = label
-        item.is_part = node.get(build.PROP_KIND) == "part"
-        item.same = same
-        if item.is_part:
-            return
-        item.parts = count(node)
         kids = t.children(node)
-        subs = sorted((c for c in kids if c.get(build.PROP_KIND) == "assembly"),
-                      key=lambda c: (c.get(build.PROP_NAME, c.name).lower(), c.get(build.PROP_UID, "")))
-        parts = sorted((c for c in kids if c.get(build.PROP_KIND) == "part"),
-                       key=lambda c: (c.get(build.PROP_NAME, c.name).lower(), c.get(build.PROP_UID, "")))
-        item.has_kids = bool(subs or parts)
-        item.expanded = bool(node.get(OPEN, depth == 0))
+        for c in kids:
+            kind = c.get(build.PROP_KIND)
+            if kind == "assembly":
+                subs.append(c)
+            elif kind == "part":
+                name = c.get(build.PROP_NAME, c.name)
+                parts.append((name.lower(), c.get(build.PROP_UID, ""), name, c))
+                n += c.type == "MESH"
+            else:
+                n += count_other(c)
+        subs.sort(key=lambda c: (c.get(build.PROP_NAME, c.name).lower(), c.get(build.PROP_UID, "")))
         for c, lab in _labelled(subs):
-            walk(c, depth + 1, idx, lab)
-        # identical parts next to each other: one row
+            n += walk(c, depth + 1, idx, lab)
         by_name: dict[str, list] = {}
-        for c in parts:
-            by_name.setdefault(c.get(build.PROP_NAME, c.name), []).append(c)
-        for name, same_parts in by_name.items():
-            walk(same_parts[0], depth + 1, idx, name, len(same_parts))
+        for _, _, name, c in sorted(parts, key=lambda p: p[:2]):
+            by_name.setdefault(name, []).append(c)
+        shared = {}
+        for name, group in by_name.items():
+            if rows is not None:
+                rows[group[0].name] = offset + len(plan)
+                if len(group) > 1:
+                    shared[name] = offset + len(plan)
+            plan.append((group[0], depth + 1, idx, name, True, len(group), False, False, 0))
+        if shared:
+            _shared_rows(rows, kids, shared)
+        plan[idx - offset] = (node, depth, parent, label, False, 1, bool(subs or parts),
+                              bool(node.get(OPEN, depth == 0)), n)
+        return n
 
     for root in roots[start:]:
         walk(root, 0, -1, root.get(build.PROP_NAME, root.name))
+    # Blender's rows are expensive to create and to write. A refresh with the same number
+    # of rows can keep the list, even if a few labels, parents or counts changed.
+    items = s.tree
+    reuse = not start and len(items) == len(plan)
+    if not start and not reuse:
+        items.clear()
+    old = iter(items) if reuse else None
+    changed = not reuse
+    for values in plan:
+        if reuse:
+            it = next(old)
+            if (it.obj, it.depth, it.parent_index, it.label, it.is_part, it.same,
+                    it.has_kids, it.expanded, it.parts) == values:
+                continue
+            changed = True
+        else:
+            it = items.add()
+        it.obj, it.depth, it.parent_index, it.label, it.is_part = values[:5]
+        if reuse or values[5] != 1:
+            it.same = values[5]
+        if reuse or not it.is_part:
+            it.has_kids, it.expanded, it.parts = values[6:]
+    if changed:
+        _REVISION[0] += 1
     s.model_count = len(roots)
-    _INDEX.pop(scene.name, None)
+    if rows is not None:
+        _INDEX[scene.name] = (_row_key(scene), rows)
+    else:
+        _INDEX.pop(scene.name, None)
     if keep is not None:
         row = row_of(scene, keep)
         if row is not None:
@@ -153,6 +188,7 @@ def _rows_out(scene, roots: list) -> bool:
     left = parent[on]
     s.tree.foreach_set("parent_index", np.where(left >= 0, new[left], -1).astype(np.int32))
     s.model_count = len(roots)
+    _REVISION[0] += 1
     _INDEX.pop(scene.name, None)
     if keep is not None:
         row = row_of(scene, keep)
@@ -177,28 +213,56 @@ def count_models(scene) -> bool:
     return True
 
 
+def _row_key(scene):
+    return scene.session_uid, logic._TREE["gen"], len(scene.fresing.tree)
+
+
+def _shared_rows(rows, kids, shared):
+    for c in kids:
+        row = shared.get(c.get(build.PROP_NAME, c.name))
+        if row is not None:
+            rows[c.name] = row
+
+
+def warm_rows(scene, every=2000):
+    """For an existing list after load/undo. Never keep a Blender collection iterator across timer ticks."""
+    key = _row_key(scene)
+    hit = _INDEX.get(scene.name)
+    if hit and hit[0] == key:
+        return
+    revision = _REVISION[0]
+    items = scene.fresing.tree
+    rows, shared, parents = {}, {}, {}
+    for start in range(0, len(items), every):
+        if revision != _REVISION[0]:
+            return
+        block = items if every >= len(items) else items[start:start + every]
+        for i, it in enumerate(block, start):
+            ob = it.obj
+            if ob is None:
+                continue
+            rows[ob.name] = i
+            if not it.is_part:
+                parents[i] = ob
+            elif it.same > 1 and it.parent_index in parents:
+                shared.setdefault(parents[it.parent_index], {})[ob.get(build.PROP_NAME, ob.name)] = i
+        yield start
+    if revision != _REVISION[0]:
+        return
+    if shared:
+        t = logic.cached_tree(scene)
+        for parent, names in shared.items():
+            _shared_rows(rows, t.children(parent), names)
+    _INDEX[scene.name] = (key, rows)
+
+
 def row_of(scene, ob) -> int | None:
     """Row of an object in the list (a part in a 'x 24' row gives that row)."""
-    s = scene.fresing
     hit = _INDEX.get(scene.name)
-    if hit is None or hit[0] != len(s.tree):
-        rows: dict[str, int] = {}
-        t = None
-        for i, it in enumerate(s.tree):
-            o = it.obj
-            if o is None:
-                continue
-            rows[o.name] = i
-            if it.is_part and it.same > 1 and 0 <= it.parent_index < len(s.tree):
-                parent = s.tree[it.parent_index].obj
-                name = o.get(build.PROP_NAME, o.name)
-                if parent is not None:
-                    t = t or logic.cached_tree(scene)   # one walk over the scene, kept while it is unchanged (0498)
-                    for c in t.children(parent):
-                        if c.get(build.PROP_NAME, c.name) == name:
-                            rows[c.name] = i
-        hit = (len(s.tree), rows)
-        _INDEX[scene.name] = hit
+    if hit is None or hit[0] != _row_key(scene):
+        for _ in warm_rows(scene, every=max(1, len(scene.fresing.tree))):
+            pass
+        hit = _INDEX[scene.name]
     return hit[1].get(ob.name)
 
 
@@ -224,16 +288,19 @@ def row_objects(scene, item, tree: logic.Tree | None = None) -> list:
 
 
 def set_open(s, row: int, is_open: bool) -> None:
-    it = s.tree[row]
+    _open_item(s.tree[row], is_open)
+
+
+def _open_item(it, is_open):
     it.expanded = is_open
     if it.obj is not None:
         it.obj[OPEN] = is_open
 
 
 def open_all(s, is_open: bool) -> None:
-    for i, it in enumerate(s.tree):
+    for it in s.tree:
         if it.has_kids:
-            set_open(s, i, is_open or it.depth == 0)
+            _open_item(it, is_open or it.depth == 0)
 
 
 def reveal(s, row: int) -> None:
@@ -249,6 +316,10 @@ def visible_rows(s, search: str = "") -> list[bool]:
     """Which rows the list shows: open branches, or the matches of a search with the rows above them."""
     n = len(s.tree)
     items = s.tree
+    import numpy as np
+    column = np.empty(n, np.int32)
+    items.foreach_get("parent_index", column)
+    parents = column.tolist()
     if search:
         needle = search.lower()
         show = [False] * n
@@ -257,13 +328,12 @@ def visible_rows(s, search: str = "") -> list[bool]:
                 j = i
                 while 0 <= j and not show[j]:
                     show[j] = True
-                    j = items[j].parent_index
+                    j = parents[j]
         return show
     # read the two columns in one go (row by row is ~40 ms on 2,000 rows, at every redraw)
-    parents = [0] * n
-    opened = [False] * n
-    items.foreach_get("parent_index", parents)
-    items.foreach_get("expanded", opened)
+    column = np.empty(n, bool)
+    items.foreach_get("expanded", column)
+    opened = column.tolist()
     vis = [False] * n
     for i in range(n):
         p = parents[i]

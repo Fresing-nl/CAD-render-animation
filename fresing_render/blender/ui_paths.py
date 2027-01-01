@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import time
 
 import bpy
 import numpy as np
@@ -33,15 +32,14 @@ LEVEL_ICONS = {"OK": "CHECKMARK", "WARN": "ERROR", "ERROR": "ERROR", "OFF": "INF
 NAME_SHARE = 0.5                          # of a row of "What it touches": the name; the numbers have the rest
 TOP = 0.95                                # the cable passes a wheel's top when it comes within 18° of straight above
 GAP_NOTE = "the CAD cable is drawn"      # a contact's note that begins so is no fault: said without the red
-FOUND_AGE = 5.0                           # seconds the number on "Add all … found" is kept before it is counted again
 
 # runtime only: names and numbers, nothing of Blender is kept
-_FOUND = {"key": None, "n": 0, "at": 0.0}
+_FOUND = {"key": None, "n": 0}
 _PASSES: dict = {}
 
 
 def forget() -> None:
-    _FOUND.update(key=None, n=0, at=0.0)
+    _FOUND.update(key=None, n=0)
     _PASSES.clear()
 
 
@@ -78,13 +76,17 @@ def counts(scene) -> tuple[str, bool]:
 
 
 def found_count(scene) -> int:
-    """How many parts are named like a cable and are no cable yet. Looking walks every part's name, so the number
-    is kept until parts or cables come or go (and for at most ``FOUND_AGE`` seconds)."""
+    """Keep the count until the model, CAD names, groups, exclusions or assigned parts change."""
+    from . import flex, logic, panel_cache, tree
     s = scene.fresing
-    key = (scene.name, len(scene.objects), len(s.cables), len(s.flex))
-    now = time.monotonic()
-    if _FOUND["key"] != key or now - _FOUND["at"] > FOUND_AGE:
-        _FOUND.update(key=key, n=len(paths.candidates(scene)), at=now)
+    # Membership can change without adding/removing a cable or a hose. A group can be renamed
+    # without sorting. The tree is rebuilt on CAD name changes, including in-place model updates.
+    key = (panel_cache.state_key(scene), tree._REVISION[0], logic.SORT_GEN[0], logic.EXCLUDE_GEN[0],
+           tuple(g.name for g in s.groups),
+           tuple(ob.session_uid for ob in paths.cable_parts(scene)),
+           tuple(ob.session_uid for ob in flex.flex_parts(scene)))
+    if _FOUND["key"] != key:
+        _FOUND.update(key=key, n=len(paths.candidates(scene)))
     return _FOUND["n"]
 
 

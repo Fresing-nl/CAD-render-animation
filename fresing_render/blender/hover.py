@@ -630,6 +630,9 @@ def _warm_pieces(scene, dg, key):
         tree = logic.Tree.__new__(logic.Tree)
         yield from tree.grow(scene)
         logic.keep_tree(scene, tree)
+    from . import pick, tree as tree_mod
+    yield from tree_mod.warm_rows(scene)
+    yield from pick.warm_levels(scene, logic.cached_tree(scene))
 
 
 def warm_step():

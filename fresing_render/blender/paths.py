@@ -5946,6 +5946,9 @@ _NOT_WORDS = flex._NOT_WORDS + ("ROLLER", "ROLLERS", "ROL", "ROLLE", "SHEAVE", "
                                 "KETTE", "HIGHWAY", "LADDER", "TRAY", "PROTECTOR", "ANCHOR", "ARCH", "QUADRANT",
                                 "FRAME", "TOWER", "CRADLE", "STAND", "COVER", "BOX", "CUTTER", "GRIPPER", "LOCK")
 _GROUPS = ("Cables",)
+_CABLE_PREFIXES = tuple(g + " #" for g in _GROUPS)
+_CABLE_TOKENS = frozenset(_WORDS)
+_HOLDER_TOKENS = frozenset(_NOT_WORDS)
 
 
 def candidates(scene) -> list:
@@ -5954,13 +5957,13 @@ def candidates(scene) -> list:
     taken = {ob.name for ob in cable_parts(scene)} | {ob.name for ob in flex.flex_parts(scene)}
     out = []
     for ob in build.iter_parts(scene):
-        if ob.name in taken or ob.get(build.PROP_EXCLUDED) or ob.get("fr_drawn"):
+        if (taken and ob.name in taken) or ob.get(build.PROP_EXCLUDED) or ob.get("fr_drawn"):
             continue
         never, named = _cable_words(_part_name(ob))
         if never:
             continue
         group = str(ob.get(build.PROP_GROUP, "") or "")
-        if named or any(group == g or group.startswith(g + " #") for g in _GROUPS):
+        if named or group in _GROUPS or group.startswith(_CABLE_PREFIXES):
             out.append(ob)
     return out
 
@@ -5970,8 +5973,9 @@ def _cable_words(name: str) -> tuple:
     """(the name says it holds, guides, stores or ends a cable; it is called a cable) – kept per name: the Lay line
     window asks for every part at every changed row (task 0532e)."""
     words = name.upper().replace(".", " ").replace("_", " ").replace("-", " ")
-    words = " " + " ".join(words.split()) + " "
-    return any(f" {w} " in words for w in _NOT_WORDS), any(f" {w} " in words for w in _WORDS)
+    # The only compound, WIRE ROPE, also matches either of its words.
+    tokens = words.split()
+    return not _HOLDER_TOKENS.isdisjoint(tokens), not _CABLE_TOKENS.isdisjoint(tokens)
 
 
 def _clash_hook(scene):
