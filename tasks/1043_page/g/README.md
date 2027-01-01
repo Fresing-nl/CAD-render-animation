@@ -27,7 +27,40 @@ The tower door now faces a short landing through a gap in the rail. The lines an
 |---|---|
 | ![Spacer, plate and four anchors](plates.jpg) | ![Scupper above the water and covered cable tray](drain.jpg) |
 
-The downpipe passes the covered cable tray on the outer face. The handrail has a wider, oval top in the Dutch, Belgian, Danish and Swedish examples. American, Canadian and Japanese posts have pale reflectors. A known paint colour on the map wins over a regional guess, and your paint choice wins over both.
+The downpipe passes the covered cable tray on the outer face. The handrail has a wider, oval top on Dutch, Belgian, Danish and Swedish bridges here. American, Canadian and Japanese posts have pale reflectors. Your choice of paint comes first, then a recognised map colour, then a guess from the country and year.
+
+## What holds the cables
+
+At noon, look just above the yellow shipping mark on the old suspension bridge. Two pinned sockets share a shelf that reaches back into the edge beam. On the cable-stayed bridge, two short struts steady the socket.
+
+| Before | Now |
+|---|---|
+| ![Plain pair of cones](old-hanger.jpg) | ![Pinned pair and backing plate](hanger.jpg) |
+| ![Plain cap on a stay](old-stay.jpg) | ![Braced stay and bolted connection](stay.jpg) |
+
+| At the seal | Under the road |
+|---|---|
+| ![Short length of strands going into the white jacket](flange.jpg) | ![Access ladder and inspection platform](cradle.jpg) |
+
+Only a short length of the strands shows between the seal and the white jacket. Below the deck, the inspection platform runs on rails. A thin wire above the crossbar keeps birds off.
+
+## On the water
+
+The round cover gives access to the shaft the bascule turns on. On the old truss the fasteners have round rivet heads. Look for rust breaking through the green paint.
+
+| Before | Now |
+|---|---|
+| ![Plain wall at the hinge](old-hinge.jpg) | ![Bolted cover over the shaft](hinge.jpg) |
+
+| Riveted truss below the deck | Drawbridge pivot |
+|---|---|
+| ![Two rows of rivets in the splice plate](splice.jpg) | ![Pin and washer through the beam](drawpin.jpg) |
+
+| Vertical lift | Swing bridge |
+|---|---|
+| ![Strap holding the counterweight slabs together](weight.jpg) | ![Rollers under the turning span](race.jpg) |
+
+The strapped weights travel down as the lift span goes up. On the swing bridge the steel ring turns with the road while the pins stay on the pier.
 
 ## What changes with age
 
@@ -47,3 +80,11 @@ Read across in the same midday light. Look at the white line, the dirt against t
 | Swing | ![Swing, fresh](swing-0.jpg) | ![Swing, used](swing-50.jpg) | ![Swing, weathered](swing-100.jpg) |
 | Drawbridge | ![Drawbridge, fresh](draw-0.jpg) | ![Drawbridge, used](draw-50.jpg) | ![Drawbridge, weathered](draw-100.jpg) |
 | Causeway | ![Causeway, fresh](causeway-0.jpg) | ![Causeway, used](causeway-50.jpg) | ![Causeway, weathered](causeway-100.jpg) |
+
+## From 30 metres, then above
+
+| Bascule opening in grey weather | Swing span turned for shipping |
+|---|---|
+| ![Raised road between barriers](bascule.jpg) | ![Open channel from above](swing.jpg) |
+
+[Details in the photographs and drawings](../../1043/g/REF.md) · [The first twenty things that stood out](../../1043/g/COMPARE.md)

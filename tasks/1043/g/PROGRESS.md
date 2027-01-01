@@ -1,5 +1,8 @@
 # 1043g – Great bridges close by
 
+23:36 UTC · [Before and after, the machinery and all twelve kinds](../../1043_page/g/README.md). All 226 local checks passed. Comparing the time for a picture again.
+![Swing bridge rollers](../../1043_page/g/race.jpg)
+
 23:34 UTC · The sleeve and cable jacket now taper into each other. The dark edge is gone. Seven checks passed.
 ![Strands at the seal](../../1043_page/g/flange.jpg)
 
