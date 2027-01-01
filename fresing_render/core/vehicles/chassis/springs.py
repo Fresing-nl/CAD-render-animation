@@ -607,8 +607,15 @@ def lift(b, v, z, c):
     """What lifts the axle: a short bellow a side on the bracket before it, that pushes the arm down in front of its pin."""
     under = v.frame_z - HIGH
     for s, side in ((1, ".L"), (-1, ".R")):
-        y = s * (RAIL + .02)
-        b.add(rbox("LIFT ARM", "castiron", (.24, .075, .035), (MID - .13, y, under - .20), .01, 1, "arm" + side), *S.bellows(under - .185, under - .012, (MID - .16, y), .085, 18 if c else 8, c, "arm" + side, "body", (.048, .052)))
+        # The small lift bellows sits alongside the load bag, clear of
+        # the latter's seat at full bump. A cantilever carries its plate.
+        y = s * .195
+        b.add(rbox("LIFT BAG BRACKET", "chassis", (.17, .30, .012), (MID-.16, s*.26, under-.006), .002, 1),
+              rbox("LIFT ARM", "castiron", (.24, .10, .035), (MID-.13, y, under-.20), .01, 1, "arm"+side),
+              tube("LIFT ARM", "castiron", [(MID-.04, y, under-.20), (MID, y, under-arm_drop(v)),
+                   (MID, s*(RAIL+.02), under-arm_drop(v))], .023, 10, "arm"+side),
+              *S.bellows(under-.185, under-.012, (MID-.16, y), .085, 18 if c else 8, c,
+                         "arm"+side, "body", (.048, .052)))
 
 
 def springs(b, v, z):

@@ -30,3 +30,7 @@ The cab checker also caught folded tube walls at close bends. The drawn rings no
 ## Main before the run
 
 Fetched main 1a0f69da1. It includes 1040e. The Windows split, task rows and train record joined cleanly. The settle pass found nothing to regenerate. The two layout coverage cases passed. Checking a local planning test that reported a failure and the rest of the CI tools file separately from the truck tests.
+
+The raised 6×2 exposed the lift piston against its plate. Shortening that stroke brought the skirt across the adjacent spring seat. The small bag now sits on an inboard shelf with the arm reaching back to the pin. The short site cab needed another 46 mm over the vent and an outboard bend around the fan. Both cases passed in the installed mesh regression.
+
+The 504-truck test uses reproducible random specifications, signed steering limits, opposite and equal stops, moving service ports and the rod relative to the moving air spring seat. It runs in four groups of 126. All four passed. The separate mesh test checks actual surfaces at eight positions per example. All 10 line and 13 drive and motion cases passed, including the 300 other installation checks. A short drive first rejected a 33 mm elbow where the intermediate bend doubled back. The two remaining straights now meet directly.

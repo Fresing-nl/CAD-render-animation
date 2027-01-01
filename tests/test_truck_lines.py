@@ -1,6 +1,6 @@
 """1019a. Service connections on assembled trucks, in truck metres."""
 
-SECS = 148      # until a run has recorded it (task 1022)
+SECS = 161      # until a run has recorded it (task 1022)
 from dataclasses import replace
 
 import numpy as np

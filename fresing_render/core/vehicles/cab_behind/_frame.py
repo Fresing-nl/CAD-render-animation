@@ -102,7 +102,7 @@ def draw(c, r):
         if x == end and r.kind == "site" and r.size == "short_day":
             # The shallow nose puts the two charge elbows directly below
             # this tie. Step over both between the longitudinal members.
-            raised = base + .144
+            raised = base + .190
             P.append(section("CAB FLOOR END TIE", (x, -.527, raised), (x, .527, raised), .073, .065))
             for s in (-1, 1):
                 P.extend([section("CAB FLOOR END TIE", (x, s*.52, base), (x, s*.52, raised), .068, .064),

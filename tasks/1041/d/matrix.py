@@ -65,15 +65,35 @@ def clashes(parts, net, m):
                 yield a,b,hits
 
 
-def depth(a,b,hits):
-    # Largest measured normal intrusion among the intersecting triangles' vertices.
-    samples = []
-    for p,q,col in ((a,b,0),(b,a,1)):
-        for pt in p.p.V[np.unique(p.p.T[np.unique(np.array(hits)[:,col])])]:
-            hit,normal,idx,d = q.tree.find_nearest(pt)
-            if hit is not None and np.dot(pt-hit,normal)<0:
-                samples.append(d)
-    return round(max(samples,default=0)*1000,2)
+def depth(a, b, hits):
+    """Shortest tested translation along a truck axis to clear this pair, in mm.
+
+    A long triangle can cut through a tube without any of its vertices
+    inside. Move the smaller mesh and query both complete surfaces again.
+    """
+    from mathutils.bvhtree import BVHTree
+    if len(a.p.T) > len(b.p.T):
+        a, b = b, a
+    faces = a.p.T.tolist()
+    directions = [(b.hi[i]-a.lo[i], i, 1) for i in range(3)]
+    directions += [(a.hi[i]-b.lo[i], i, -1) for i in range(3)]
+    best = min(directions)[0]+.0001
+    for span, axis, sign in sorted(directions):
+        step = np.eye(3)[axis]*sign
+        def crosses(distance):
+            moved = BVHTree.FromPolygons(a.p.V+distance*step, faces, all_triangles=True)
+            return moved.overlap(b.tree)
+        lo, hi = 0., best
+        if span >= hi and crosses(hi):
+            continue
+        while hi-lo > .00025:
+            mid = (lo+hi)*.5
+            if crosses(mid):
+                lo = mid
+            else:
+                hi = mid
+        best = hi
+    return round(float(best)*1000, 2)
 
 
 def sweep(lay, cache=None):

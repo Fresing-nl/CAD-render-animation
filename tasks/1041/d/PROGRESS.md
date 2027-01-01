@@ -1,5 +1,7 @@
 # 1041d · One truck
 
+23:47 UTC · All 504 seeded trucks passed at full lock. The short site cab now steps over the pipes. Each lift bellows sits beside the load spring. Next are the before-and-after table and pictures.
+
 23:44 UTC · The lead’s Windows test split is in. The joined truck passed the 300-truck line checks and the motion tests. Comparing the complete trucks again, including the short cab’s raised frame tie.
 
 23:39 UTC · The air spring has room for its piston. The rod passes below the seat and the stabiliser clears the housing. The driven fronts and raised tags just passed both steering stops. Next are all the combinations again and the film.

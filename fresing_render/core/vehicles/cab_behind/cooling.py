@@ -149,7 +149,11 @@ def make(v, grade):
                 # Rise before crossing the front floor tie.
                 path = [end, (x-.145, b*.46, level+.076), (xr-.014, -.10, top+.128)]
             else:
-                path = [end, (x-.19, b*.46, level-.018), (xr-.024, -.297, top-.036),
+                # A shallow site cab carries the fan ahead of the filler.
+                # Pass outboard of the blades before turning into the tank.
+                outer = site and xr > -.10
+                path = [end, (x-.19, -.46 if outer else b*.46, level-.018),
+                        (xr-.024, -.423 if outer else -.297, top-.036),
                         (xr-.02, -.381, inlet[2]+.066), (inlet[0]+.087, -.378, inlet[2]), inlet]
             a.run("HEADER BLEED HOSE" if s>0 else "BALANCE HOSE", "hose", path, .005 if s>0 else .013)
     if electric:
