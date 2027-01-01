@@ -353,11 +353,11 @@ def transfers(scene, anim, blocks, warnings):
 
 
 def _arms(piece, height, side=1):
-    """Foot, elbow and head pin (x, z) for a contact height above the mounting plane, or folded."""
+    """Foot, elbow and head pin (x, z), plus both coupling rod pins on the single-arm collector."""
     from ..core.vehicles.trains import roof_city as city, roof_loco as loco
     v = piece.v
     if v.arms != "four":
-        values = {**v._got, "up": "yes" if height else "no", "reach_up": height - .012}
+        values = {**v._got, "up": "yes" if height else "no", "reach_up": height}
         return loco.joints(modular.Values(piece.module, values))
     # Same scissor linkage as roof_city. Solve the triangle about one fixed shaft.
     foot = np.array([city.MID + side*city.FOOT, .275])
@@ -373,11 +373,11 @@ def _arms(piece, height, side=1):
 def _raised(part, h):
     from ..core.vehicles.trains import roof_city
     p = part.piece
-    rest = p.v.reach_up + .012 if p.v.up == "yes" else 0
+    rest = p.v.reach_up if p.v.up == "yes" else 0
     verts = part.base.copy()
     for side in (-1, 1) if p.v.arms == "four" else (1,):
-        a, b, c = _arms(p, rest, side)
-        f, g, j = _arms(p, h, side)
+        a, b, c, *rod = _arms(p, rest, side)
+        f, g, j, *raised = _arms(p, h, side)
         for name, sl, (x, y, z) in part.rows:
             points = verts[sl, ::2]
             if name.startswith(("CONTACT ", "PANTO HORN", "HEAD ")) and name != "HEAD GUIDE ROD":
@@ -388,16 +388,20 @@ def _raised(part, h):
                 continue
             if name == "LOWER ARM":
                 points[:] = _align(points, a, b, f, g)
-            elif name in {"UPPER ARM", "HEAD GUIDE ROD", "ARM CLAMP", "CROSS ROD", "ARM GUSSET"}:
+            elif name in {"UPPER ARM", "ARM CLAMP", "CROSS ROD", "ARM GUSSET", "KNEE CRANK"}:
                 points[:] = _align(points, b, c, g, j)
+            elif name == "HEAD GUIDE ROD":
+                offset = np.array([0., .060])
+                points[:] = _align(points - offset, b, c, g, j) + offset
+            elif name == "GUIDE LEVER":
+                points += g-b if abs(x-b[0]) < abs(x-c[0]) else j-c
             elif name in {"PANTO KNEE", "KNEE LUG", "KNEE ROD"}:
                 points += g-b
-            elif name in {"COUPLING ROD", "ROD PIN"}:
-                root = a + [.30, -.03]
-                if name == "COUPLING ROD":
-                    points[:] = _align(points, root, b, root, g)
-                elif np.linalg.norm([x,z]-b) < .15:
-                    points += g-b
+            elif name == "COUPLING ROD":
+                points[:] = _align(points, *rod, *raised)
+            elif name == "ROD PIN" and rod:
+                pin = np.argmin(np.linalg.norm(np.asarray(rod) - [x, z], axis=1))
+                points += raised[pin] - rod[pin]
     return verts
 
 
@@ -461,7 +465,7 @@ def pantographs(k, ride, tops, f0, fps, job="", end=None):
         for n, p in enumerate(bows):
             matched = True
             name = root.name, p.at
-            before = states.get(name, p.v.reach_up+.012 if p.v.up == "yes" else 0.)
+            before = states.get(name, p.v.reach_up if p.v.up == "yes" else 0.)
             # Raise one collector per car. Fold any other collector on the same roof.
             lifting = job == "UP" and n == len(bows)-1
             if not before and not lifting:
@@ -473,7 +477,7 @@ def pantographs(k, ride, tops, f0, fps, job="", end=None):
                 seconds = 0 if job else ride.seconds
                 times = np.linspace(0, seconds, max(1, round(seconds*fps)+1))
                 frames = ride.on(times)
-            want = np.full(len(frames.t), p.v.reach_up+.012)
+            want = np.full(len(frames.t), p.v.reach_up)
             top = 2.155 if p.v.arms == "four" else 3.
             if overhead and (lifting or not job):
                 heights = _wire(ride, frames, i, p, overhead)
