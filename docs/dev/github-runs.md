@@ -10,7 +10,7 @@ free runners (4 cores, no graphics card). A newer push to the same branch cancel
 run; runs on `main` always finish. **Since task 0583d (10 Dec 2026) a full run is ~125 short jobs ("pieces") that
 all start at once** – GitHub Enterprise gives the organization 500 jobs at a time – and takes about 11 minutes (10.7–10.8 measured, ~8 planned): as
 long as its longest piece plus the precheck (~1 min) and the verdict, on whatever runner that piece draws. The planner `tools/ci_layout.py` (run inside the precheck) packs
-every piece up to `TARGET_MIN` (8.0 with its set-up since task 1022; before that 8.8 without it; when that makes too many jobs, `ci_layout.fitting` lengthens the pieces by itself, up to `MOST_MIN` = 10) minutes of plan from `tools/ci_times.json` and `tools/ci_layout_times.json`: pytest
+every piece up to `TARGET_MIN` (8.0 with its set-up since task 1022; before that 8.8 without it; `ci_layout.fitting` adds 0.2 minutes at a time until both the job count and the longest piece fit. The search allows 20% above the greater of the target, the longest Linux piece and the Linux minutes per available job) minutes of plan from `tools/ci_times.json` and `tools/ci_layout_times.json`: pytest
 files (each in a process of its own, four at a time, `tools/test_reach.py each`; files too long for that, over ~3 min
 alone, two at a time and filled up with short ones, task 1004; a file too long for that too is cut by test with the
 `ci_shard` plugin; a file that compares a clock with a limit runs alone, `tools/ci_timed.py`), real-app tests, the PC check Full and Heavy and the test tour cut into pieces of lines / stops (each tour piece
