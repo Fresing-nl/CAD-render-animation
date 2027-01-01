@@ -1,5 +1,7 @@
 # 1042f – Heavy carriers and straddling machines
 
+**01 Jan 23:42 UTC** · All seven Full checks passed. Both loaded machines returned zero rows in the geometry checker. A second look at the pictures flagged the last climb to the cab, so I’ll check that route through the roof beams.
+
 **01 Jan 23:39 UTC** · The [side-by-side pictures](../../1042_page/f/README.md) are ready. The arms cleared all 25 heights, and the pot cleared 625 lift and pour combinations. The older 204 checks passed again. Next I’ll record the build times and last checks.<br>
 ![Portal](../../1042_page/f/full/port-quarter.jpg)
 

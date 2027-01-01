@@ -1,4 +1,6 @@
 """1042f – measured on the production drawings, in metres."""
+
+SECS = 55      # until a run has recorded it (task 1022)
 import numpy as np
 import pytest
 
@@ -141,7 +143,9 @@ def test_portal_steering_and_rope_travel():
     rods = [p for p in steel.parts if p.name == "SPRING PISTON"]
     assert len(barrels) == len(rods) == 8
     for rod, barrel in zip(rods, barrels):
-        np.testing.assert_allclose(rod.V[:, :2].mean(0), barrel.V[:, :2].mean(0), atol=.001)
+        # Vertex density varies at the seam. Compare the centres of the two circular envelopes.
+        centres = [(p.V[:, :2].min(0)+p.V[:, :2].max(0))/2 for p in (rod, barrel)]
+        np.testing.assert_allclose(*centres, atol=1e-5)
         for bump in np.linspace(-.05, .05, 25):
             assert barrel.V[:, 2].min() < rod.V[:, 2].max()+bump < barrel.V[:, 2].max()
             assert 2*rest.wheel_["r"]+bump < rest.wheel_["ring"]
