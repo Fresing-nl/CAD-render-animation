@@ -1,5 +1,7 @@
 # 1043k · Real outlines and churches combined
 
+**1 Jan, 23:14 UTC** · Measured the 1 km² square, ten difficult maps and twenty random streets. The original build took 49.9 s. Next repeat with the new fittings.
+
 **1 Jan, 23:12 UTC** · Heights in feet, materials, colours and year now follow the map and supplied records. Moves apply once. 93 checks passed. Next fit the local styles.
 ![Original cathedral entrance](../../1043_page/k/cathedral-old.jpg)
 
