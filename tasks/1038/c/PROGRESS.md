@@ -1,5 +1,7 @@
 # 1038c – Five finished tasks in one
 
+**1 Jan · 18:08** The first run caught a door coming off the cab when switching to Full. Fixed the mounting points. All 242 affected checks and all 60 trucks passed again. Checking the replacement run next.
+
 **1 Jan · 17:39** The two Heavy timings are now 0.341 s and 0.318 s. A real slow operation still shows up. All selected groups passed with the existing expected failures. [The lead’s report](../../1039-new-year-next.md#1038c--five-finished-tasks-in-one--1-january-2027) lists what changed and what CI must still verify.
 
 **1 Jan · 17:18** Checked again on 0.2.756. All 60 Full trucks, nine trips and seven window scripts passed. The guide opened and the contents fit the screen in Chromium. The remaining test groups are running.

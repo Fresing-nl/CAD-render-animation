@@ -39,6 +39,10 @@ def check(i):
     assert not clashes, (seed, clashes)
     model = F.make(sp, "full", split=True)
     assert V.write(sp) == text and model.parts
+    if "cab" in model.doors:
+        for node in ("door_fl", "door_fr", "door_rl", "door_rr", "in_driver_seat.runner", "behind_roof.vent"):
+            if node in model.doors:
+                assert model.doors[node].on == "cab", (seed, node, model.doors[node])
     assert all(np.isfinite(p.V).all() for p in model.parts)
     print(seed, sp["design"], sp["body"], sp["crane"], SETS[i % len(SETS)], kit.triangles(model.parts), flush=True)
     return sp["design"], sp["body"], sp["crane"]

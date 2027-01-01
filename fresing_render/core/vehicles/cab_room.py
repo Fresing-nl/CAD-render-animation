@@ -1000,9 +1000,11 @@ def _on_door(v: Values) -> kit.Model:
 
 def pieces(cab: Piece, r: Room, stands: list, of: str) -> tuple:
     """(the cab's own piece without what is replaced, the pieces of what stands in it). ``cab`` = the piece of its core, where it stands on the truck."""
-    from . import slots as SL
+    from . import cab_move, slots as SL
     gone = {st.place.slot for st in stands if st.place.slot in DRAWN} | {n for st in stands for n in st.part.takes if n in DRAWN}
     out = []
+    # The Full liner also supplies the door hinge. Its parent must still be the cab.
+    mount = cab_move.of_slot(cab.module, "cab", ())
     for st in stands:
         p, m = st.place, st.part
         kind = "inside" if p.slot in INSIDE else "behind"
@@ -1013,12 +1015,12 @@ def pieces(cab: Piece, r: Room, stands: list, of: str) -> tuple:
             at = _r((p.at[0] + cab.at[0], side * p.at[1] + cab.at[1], p.at[2] + cab.at[2]))
             node = p.on if side > 0 else SL.right(p.on)
             if node in ("cab", "frame"):
-                out.append(Piece(m, st.v, at, (1, side), kind=kind, prefix=called, shelf=of))
+                out.append(Piece(m, st.v, at, (1, side), node=mount if node == "cab" else "body", kind=kind, prefix=called, shelf=of))
                 continue
             d = r.doors[p.on]                                          # on a door: as the parts of the outside hang there (``slots._put``)
             hinge = tuple(round(a - b, 5) for a, b in zip((d["hinge"][0], side * d["hinge"][1], d["hinge"][2]), (p.at[0], side * p.at[1], p.at[2])))
             stand = SL.stands(cab.module, cab.v).get(node, 0.0)
             hung = replace(m, id=f"{m.id}-{node}", make=_on_door)
-            out.append(Piece(hung, Values(hung, {**st.v._got, "_part": f"{of}.{m.id}", "_doors": ((node, hinge, d["how"], d["far"] * side, "", float(stand)),), "_right": side < 0, "_called": called}), at, kind=kind, shelf=of))
+            out.append(Piece(hung, Values(hung, {**st.v._got, "_part": f"{of}.{m.id}", "_doors": ((node, hinge, d["how"], d["far"] * side, "", float(stand)),), "_right": side < 0, "_called": called}), at, node=mount, kind=kind, shelf=of))
             SL._HUNG[f"{of}.{m.id}.{m.version}"] = m
     return (_emptied(cab, r, tuple(sorted(gone)), stands) if gone else cab), out
