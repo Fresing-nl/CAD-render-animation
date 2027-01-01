@@ -56,6 +56,7 @@ def scene(tmp_path):
     queue.on_load(sc)
     a = sc.fresing.animations.add()
     a.name = "A"
+    a.fin_logo = "BR"  # the external logo in the size and slow-server checks must actually be used
     yield bpy.context.scene
     queue.cancel_delay()
     queue.use_store("", pc=None)

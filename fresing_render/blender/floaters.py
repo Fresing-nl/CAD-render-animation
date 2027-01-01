@@ -46,7 +46,7 @@ KEY_BYTES = 72                     # one key in the file (Blender's BezTriple)
 PERSON_NO = "A person does not float here: pick a thing"
 DEEP = 60.0                        # m under the water where there is no ground (a quay's water)
 
-_STATE = {"busy": 0, "sig": {}, "count": {}}
+_STATE = {"busy": 0, "sig": {}, "members": {}}
 _BODY: dict = {}                   # fingerprint -> Body or its fault (str)
 _LIE: dict = {}                    # (spec, way up) -> (Sim-less) how it lies
 _SEA: dict = {}                    # key -> floaters.Sea
@@ -576,7 +576,7 @@ def sync(scene) -> None:
         if col is not None and not len(col.objects):
             bpy.data.collections.remove(col)
         _STATE["sig"][scene.name] = _signature(scene)
-        _STATE["count"][scene.name] = len(scene.objects)
+        _STATE["members"][scene.name] = _members(scene)
         if built and not animation._BAKING[0]:
             _ask_build(scene)
     finally:
@@ -671,6 +671,12 @@ def _live(scene, t: float | None = None, force: bool = False) -> bool:
     return done
 
 
+def _members(scene) -> tuple:
+    # The count catches copies. A deletion and an addition in the same update
+    # can leave it unchanged, so also track which floating rigs still have owners.
+    return len(scene.objects), tuple(it.key for it in items(scene))
+
+
 def _signature(scene) -> tuple:
     """What moves the things before Build: their own places."""
     out = []
@@ -701,8 +707,9 @@ def _on_depsgraph(scene, _depsgraph=None):
     if _idle(scene):
         return
     try:
-        if len(scene.objects) != _STATE["count"].get(scene.name):
-            _STATE["count"][scene.name] = len(scene.objects)
+        members = _members(scene)
+        if members != _STATE["members"].get(scene.name):
+            _STATE["members"][scene.name] = members
             _later()
         if scene.fresing.anim_baked:
             return
@@ -755,25 +762,32 @@ def _later() -> None:
 def _resync():
     """After an undo step was made (a thing deleted, a copy put down): only settings are written here, nothing is made or
     taken out – an undo would keep a pointer to it (task 0810). The next button, Build or save clears up (``sync``)."""
-    from . import float_wet
     for scene in bpy.data.scenes:
-        if _idle(scene):
-            continue
-        mine = {}
-        for it in settings(scene).items:
-            alive = it.obj is not None and it.obj.name in scene.objects
-            if alive:
-                mine[it.obj.name] = it.key
-            cog = body_empty(it)
-            for c in float_wet.of(cog).values() if cog is not None else ():     # (no foam round a thing that is gone)
-                if bool(c.get("fr_float_gone")) == alive:
-                    c["fr_float_gone"] = not alive
-                    c.hide_viewport = c.hide_render = not alive
-        for ob in scene.objects:
-            con = ob.constraints.get(CON)
-            if con is not None and ob.name not in mine and (con.target is None or con.target.get("fr_float_ob") != ob.name):
-                _drop_con(ob)
+        _resync_scene(scene)
     return None
+
+
+def _resync_scene(scene):
+    if _idle(scene):
+        return
+    from . import decals, float_wet
+    # Delete can unlink the object or clear the row's pointer altogether. The rig still
+    # carries the row key in both cases. Keep it intact for Undo and hide only its wet parts.
+    mine = {it.obj.name: it.key for it in items(scene)}
+    alive = set(mine.values())
+    for ob in scene.objects:
+        if ob.get(TAG) == "body":
+            gone = ob.get(OF) not in alive
+            for c in float_wet.of(ob).values():
+                if bool(c.get("fr_float_gone")) != gone:
+                    c["fr_float_gone"] = gone
+                    # An unlinked owner can still feed the visibility drivers.
+                    # If Blender removed it altogether, set the flags directly too.
+                    c[decals.PROP_OFF] = int(gone)
+                    c.hide_viewport = c.hide_render = gone
+        con = ob.constraints.get(CON)
+        if con is not None and ob.name not in mine and (con.target is None or con.target.get("fr_float_ob") != ob.name):
+            _drop_con(ob)
 
 
 # =============================================================================
@@ -1128,12 +1142,14 @@ def after_model_update(scene, mapping: dict, notes: list) -> None:
 @persistent
 def _on_load(_dummy=None):
     from . import float_hits
-    for d in (_BODY, _LIE, _SEA, _STATE["sig"], _STATE["count"]):
+    for d in (_BODY, _LIE, _SEA, _STATE["sig"], _STATE["members"]):
         d.clear()
     float_hits.forget()
 
 
 def register() -> None:
+    from . import live_made
+    live_made.draw_again_after_undo(_resync_scene)
     h = bpy.app.handlers
     for lst, fn in ((h.depsgraph_update_post, _on_depsgraph), (h.frame_change_pre, _on_frame), (h.load_post, _on_load)):
         if fn not in lst:

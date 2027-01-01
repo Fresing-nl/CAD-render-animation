@@ -103,8 +103,9 @@ class _Ground:
             r1, c1 = g.cell(c[0] + far, c[1] + far)
             win = np.s_[int(r0):int(r1) + 1, int(c0):int(c1) + 1]
             Xw, Yw = t.grid(win)
-            on = geo.cover(Xw, Yw, 0.0)
-            out = geo.cover(Xw, Yw, -1.5)
+            field = geo.field(Xw, Yw)
+            on = geo.cover(Xw, Yw, 0.0, field=field)
+            out = geo.cover(Xw, Yw, -1.5, field=field)
             self.street[win] = np.where(on, np.minimum(self.street[win], -0.5),
                                         np.where(out, np.minimum(self.street[win], 0.4), self.street[win]))
         self.path = self._lines([(q, w / 2) for q, w, rail in raw.strips if not rail and len(q) > 1])
@@ -188,13 +189,33 @@ def build(t: T.Terrain, pl, gardens: bool = True, stop=None) -> Extras | None:
         for st in new:                                         # (each quay's banks as far as this ground needs them)
             if isinstance(st, A.Quay):
                 st.reach = A._settle(t, st)
-        t.refresh_areas([r for st in new for r in st.areas()])
+        _refresh_new(t, new)
         _hold_water(t, pl, g, new, out)
         _look_again(t, pl, new, out)
         apart = _meet([st for st in new if isinstance(st, A.Quay)])    # (one that went leaves its neighbour's end open)
         t.refresh_areas([r for st in apart for r in st.areas()])
         _mow(t, pl, new)
     return out
+
+
+def _refresh_new(t, new):
+    """Banks need all earlier stamps. A fence changes no ground and the lawn
+    paints whole points in the last slot pass, without changing any heights."""
+    gardens = [s for s in new if isinstance(s, X.Garden)]
+    banks = [s for s in new if not isinstance(s, (X.Garden, X.Barrier, A.Fence))]
+    if gardens and any(s.order > X.Garden.order and type(s).paint is not T.Stamp.paint for s in t.stamps):
+        # A later paint must still win, even on a previously made terrain.
+        banks += gardens
+        gardens = []
+    t.refresh_areas([r for st in banks for r in st.areas()])
+    for st in gardens:
+        win = t.window(*st.bounds(), pad=1)
+        if win is not None:
+            shares = t.shares[:, win[0], win[1]]
+            shares[:] = st.paint(*t.grid(win), shares)
+            t._dirty(win)
+    if not banks and not gardens:
+        t.version += 1  # fences still affect scatter
 
 
 def _drop(t, pl, new: list, out: Extras, st, why: str) -> None:
@@ -1222,7 +1243,15 @@ def _gardens(t, pl, g: _Ground, names, out: Extras) -> list:
             g.taken[rs, cs] |= m
             for e in st.edges:
                 e = np.array(e)
-                g.edges = np.minimum(g.edges, P.near(g.g, e[:-1], e[1:], 3.0)) if len(e) > 1 else g.edges
+                if len(e) > 1:
+                    # Only the strip around this hedge can change. Keep the
+                    # original grid alignment and the same distance calculation.
+                    rs, cs = g.g.window(*(e.min(0) - 3.0), *(e.max(0) + 3.0))
+                    old = g.edges[rs, cs]
+                    if old.size:
+                        origin = (g.g.origin[0] + cs.start * g.g.step, g.g.origin[1] + rs.start * g.g.step)
+                        local = P.Grid(origin, g.g.step, old.shape)
+                        np.minimum(old, P.near(local, e[:-1], e[1:], 3.0), out=old)
     return new
 
 

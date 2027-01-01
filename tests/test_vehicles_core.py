@@ -353,7 +353,12 @@ def test_doors_open_outwards_and_the_parts_add_up(kind, design):
         for node, d in m.doors.items():
             shut = np.concatenate([p.V for p in m.parts if p.node == node])
             opened = np.concatenate([p.V for p in kit_opened(m, node)])
-            if d.how == "z" and "door_f" in node:
+            if node in ("cab", "hatch"):                                         # task 0886: they go forward (a cab with a bonnet does not tilt, its bonnet goes up)
+                if d.far:
+                    assert opened[:, 0].max() > shut[:, 0].max() + .2 or opened[:, 2].max() > shut[:, 2].max() + .3, (kind, node)
+            elif node.startswith("mirror"):                                      # on its door, and it only shakes
+                assert len(shut)
+            elif d.how == "z" and "door_f" in node:
                 assert np.abs(opened[:, 1]).max() > half + .5, (kind, node)
             elif d.how == "z":
                 # it stands out behind, or it is folded right round and lies outside the body's side (0883g)

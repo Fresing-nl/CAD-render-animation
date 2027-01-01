@@ -371,6 +371,13 @@ def film(scene) -> dict | None:
         return None
 
 
+def _streams_seen(lay: dict, commands):
+    """How much of her propellers' streams is drawn: a planing boat's are the band behind her (task 0838d)."""
+    from ..core import wake as W
+    hull = W.Hull(length=2.0 * float(lay.get("hl", 1.0)), hb=float(lay.get("hb", 1.0)))
+    return 1.0 - W.narrow(np.array([max(c.ahead, 0.0) for c in commands], float) * core.KNOT, hull)
+
+
 def sync_streams(scene) -> None:
     """The streams as the panel sets them; in a built film whose steps key them: made again when what they stand on
     changed (the current of another ocean type)."""
@@ -385,6 +392,7 @@ def sync_streams(scene) -> None:
     c = core.command(setting(scene), [core.Thruster(*t) for t in lay["thrusters"]])
     at = _frame_of(lay)
     m = wash.steady(c, **at)
+    m.seen = _streams_seen(lay, [c, c])
     for n, st in enumerate(streams(lay)):
         for k, vals in enumerate(wash.points(m, st, [1.0])[0]):
             _write_stream(scene, stream_name(n, k), np.round(vals, 5))
@@ -426,6 +434,7 @@ def key_streams(scene, end: int, fps: float) -> bool:
     pose = None if tr is None else (np.interp(seconds, tr.t, tr.x - tr.ox), np.interp(seconds, tr.t, tr.y - tr.oy),
                                     np.interp(seconds, tr.t, np.unwrap(tr.psi)))
     m = wash.moves(seconds, commands, pose=pose, **at)
+    m.seen = _streams_seen(lay, commands)
     cb = animation._channelbag(scene, "SCENE")
 
     def key(name, index, vals, tol):
@@ -909,6 +918,8 @@ def hull_nodes(b, u_attr, k_static):
     bow = _smooth(b, u_attr, 0.75, 1.0)
     strength = b.math("MAXIMUM", k_static, b.math("MULTIPLY", s, b.math("MULTIPLY_ADD", bow, 0.45, 0.55)))
     reach = b.math("MULTIPLY_ADD", b.math("MULTIPLY", bow, s), core.BOW_REACH, 1.0)
+    reach = b.math("MULTIPLY", reach, b.math("MULTIPLY_ADD", b.math("MULTIPLY", _smooth(b, u_attr, *core.BOW_BACK[:2]), s),
+                                             -core.BOW_BACK[2], 1.0))
     return strength, reach
 
 

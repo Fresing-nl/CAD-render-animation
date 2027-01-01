@@ -71,6 +71,7 @@ FROZEN_ALLOWED = [
     "fresing.screen_pause_all",    # task 0579f: one Pause / Play of all screens
     "fresing.screen_pick", "fresing.screen_view", "fresing.screens_window",    # task 0579b2: the Screens window (View only)
     "fresing.self_test",
+    "fresing.server_files",        # 1013f: confirm only the files of the already restricted queue
     "fresing.server_here",         # task 0878b: Render again on this PC, own jobs only (as fresing.queue_again)
     "fresing.shot_apply", "fresing.shot_save", "fresing.show_in_folder", "fresing.show_panel",
     "fresing.space_key", "fresing.text_size", "fresing.text_size_pick", "fresing.time_test_esc",
@@ -126,11 +127,12 @@ FROZEN_POPUPS = [
     "fresing.lifting_chart_settings",  # task 0946: confirm hook block and wind before importing a CSV
     "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
     "fresing.model_rename", "fresing.multi_event_name", "fresing.multi_offer",    # task 0611: a name each
-    "fresing.open_app_layout", "fresing.pattern_remove",
+    "fresing.open_app_layout", "fresing.pattern_remove", "fresing.picture_support",
     "fresing.plants_region_list",    # task 0818d: a list to pick from
     "fresing.rule_set_switch", "fresing.save_as",
     "fresing.save_picture",        # task 0835b: that name is there already – Keep both / Replace it
     "fresing.search_do",           # task 0852f: the question in the search window, narrow enough for it
+    "fresing.server_files",        # 1013f: confirm before sending
     "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
     "fresing.web3d_export", "fresing.welcome", "fresing.whats_new",
 ]

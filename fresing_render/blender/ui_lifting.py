@@ -932,7 +932,8 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
         if r is None:
             state = "Not checked yet."
         elif stale:
-            state = "Check again – " + reason.split(" – ")[0] + "."
+            state = ("Check again – the hook and load need room on the crane." if reason == LP.OLDER_RULES_WORDS
+                     else "Check again – " + reason.split(" – ")[0] + ".")
         else:
             words = LP.P.headline(rows)
             state = f"Checked: {r['evaluations']} moments." if words.startswith("worst: ") else f"{words[0].upper()}{words[1:]}."
@@ -1141,6 +1142,11 @@ def _draw_rows(layout, context, rows, go: bool, stale: bool = False):
     from . import lifting_path as LP
     col = layout.column(align=True)
     for r in rows:
+        if r.id == "ROOM":
+            wrap(col, context, r.words, icon=STATUS_ICON[r.status], alert=r.status == core.RED and not stale)
+            if go and r.t is not None:
+                col.operator("fresing.lifting_path_go", text="Show it", icon="VIEWZOOM").check = r.id
+            continue
         row = col.row(align=True)
         row.alert = r.status == core.RED and not stale
         sp = row.split(factor=0.55, align=True)
@@ -1160,6 +1166,8 @@ def _draw_rows(layout, context, rows, go: bool, stale: bool = False):
     body = fold(layout, "fr_lifting_words" if go else "fr_lifting_words_now", "In words", icon="TEXT", closed=True)
     if body is not None:
         for r in rows:
+            if r.id == "ROOM":  # already in words above
+                continue
             wrap(body, context, r.words, icon=STATUS_ICON[r.status], alert=r.status == core.RED and not stale)
             if r.value or r.limit:
                 hint(body, context, f"Worst value {r.value or '–'} · limit {r.limit or '–'}"

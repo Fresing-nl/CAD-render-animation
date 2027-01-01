@@ -55,6 +55,13 @@ class FRESING_PT_moving_water(_Panel, bpy.types.Panel):
         body = fold(layout, "moving_water_more", "More", closed=True)
         if body is not None:
             col = split_props(body)
+            it = MW.entry(scene, ob)
+            if it is not None:
+                col.prop(it, "body")
+            else:                                        # (the row is always there: nothing moves)
+                sub = col.row()
+                sub.active = False
+                sub.label(text="Counts as: nothing ticked")
             col.prop(s, "cells")
             col.prop(s, "down")
             col.prop(s, "foam", slider=True)

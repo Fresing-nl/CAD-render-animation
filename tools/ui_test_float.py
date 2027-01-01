@@ -405,18 +405,27 @@ def s_built():
     for o in list(bpy.context.selected_objects):
         o.select_set(False)
     box = bpy.data.objects[S["box"]]
+    wet = mod("blender.float_wet").of(F().body_empty(F().item_of(scene(), box)))
+    S["wet"] = {o.name for o in wet.values()}
     box.select_set(True)
     with override():
         bpy.context.view_layer.objects.active = box
         bpy.ops.object.delete("EXEC_DEFAULT", True)
+        bpy.context.view_layer.update()
+    S["deleted"] = time.monotonic()
     return 1.0
 
 
 @step
 def s_deleted():
+    # The window can run this timer before the deferred visibility update.
+    if bpy.app.timers.is_registered(F()._resync) and time.monotonic() - S["deleted"] < 5:
+        return "again"
     rings = [o for o in bpy.data.objects if o.get("fr_float_gone")]
-    check("the container deleted: its foam goes too", len(rings) == 2 and all(o.hide_render for o in rings),
-          str([o.name for o in rings]))
+    hidden = {o.name for o in rings}
+    check("the container deleted: its foam goes too", S["box"] not in scene().objects and
+          len(hidden) == 2 and hidden == S["wet"] and all(o.hide_render and o.hide_viewport for o in rings),
+          f"expected {S['wet']}, got {[(o.name, o.hide_render, o.hide_viewport) for o in rings]}")
     S["n"], S["round"], S["bad"], S["way"] = 0, 0, [], "undo"
     return 0.3
 

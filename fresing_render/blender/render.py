@@ -411,6 +411,8 @@ def _prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     apply_output(scene, s)
     device = apply_quality(scene, quality, s.use_gpu)
     world.apply(scene, s)
+    from . import ship_moves
+    ship_moves.check_water(scene)               # Fit can move the sea after Build
     from . import soil                               # task 0861b: the live ground at the frame shown
     soil.sync_for_render(scene)
     from . import section                        # cut-away in step here, on the main thread (bug hunt 0118 row 15)

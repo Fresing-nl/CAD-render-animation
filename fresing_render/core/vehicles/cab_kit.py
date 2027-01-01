@@ -1195,6 +1195,10 @@ def as_module(kind: str, v, size: str = "", **more):
         with driven_from(drive):
             return cabs()[kind].make(size or v.cab_size, "room", **more)
     c = cab(kind, size or v.cab_size, v.level, drive, split=v.split, open_doors=("door_fl" if drive == "left" else "door_fr",) if v.doors == "driver" else (), **more)
+    if v.split:                                                                       # in parts: the cab moves on its springs (task 0886)
+        from . import cab_move
+        parts, doors, springs = cab_move.split(c, kind)
+        return Model(parts, skin=c.skin, lamps=c.lamps, doors=doors, logo=c.logo, steer=c.steer, made=True, springs=springs)
     return Model(c.parts, skin=c.skin, lamps=c.lamps, doors=c.doors, logo=c.logo, steer=c.steer, made=True)
 
 
@@ -2053,7 +2057,7 @@ def for_slots(m, sill=1.2):
             p.name = "BUMPER BACK"
         # Only the side mirrors have feet. The site's upper ones also lie inside the screen's width.
         elif p.name.startswith("MIRROR") and p.name != "MIRROR FOOT" and p.V[:, 0].min() > .9 and abs(p.V[:, 1]).max() < 1.18:
-            p.name, p.node = "FRONT " + p.name, "body"
+            p.name, p.node = "FRONT " + p.name, "cab" if m.springs else "body"
         elif p.name == "HATCH SEAL":
             p.name = "FRONT SEAL"
         elif p.name == "VISOR FOOT":

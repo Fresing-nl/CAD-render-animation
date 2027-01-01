@@ -2100,6 +2100,35 @@ def lifting_slings_real(ctx):
     return f"8 sizes in 4 materials, at most {most:,} triangles a leg, eyes at most {1000 * max(deep, 0):.1f} mm in their steel"
 
 
+@line("lifting.hook_room", "Lifting plan: the hook meets its own crane", "0.2.756",
+      what="Lower the AT-40 hook through the deck and lift clear again. Check along the path names the steel "
+           "in the way and Show it goes to the first overlap.", order=2633)
+def lifting_hook_room(ctx):
+    import bpy
+    from ...blender import lifting, lifting_path
+
+    scene = ctx.fresh(CRANE_A)
+    crane = lifting.place(bpy.context, os.path.join(DATA, "lifting", "AT-40"), (8., 0., 0.), math.pi)
+    lifting.set_values(scene, crane, {"Luff": 61.5, "Hoist": 6000., "Slew": 0., "Telescope": 0.})
+    bpy.context.view_layer.update()
+    anim = scene.fresing.animations.add()
+    anim.name = "Lower over the carrier"
+    for i, (start, end) in enumerate(((6., 11.), (11., 6.))):
+        b = anim.blocks.add()
+        b.kind, b.joint, b.start, b.duration = "JOINT", lifting.prefix(crane) + "Hoist", 2 * i, 2.
+        b.use_from, b.from_dist, b.to_dist = False, start, end
+    lifting_path.use_animation(scene, anim.name)
+    _check(bpy.ops.fresing.lifting_path_check() == {"FINISHED"}, "Check along the path failed")
+    row = next((r for r in lifting_path.rows(scene) if r.id == "ROOM"), None)
+    _check(row and row.status == "red" and row.measure > 0 and "block" in row.words, "No hook block warning")
+    _check(scene.frame_start < row.t < (scene.frame_start + scene.frame_end) / 2, row.words)
+    _check(bpy.ops.fresing.lifting_path_go(check=row.id) == {"FINISHED"}, "Show it failed")
+    _check(abs(scene.frame_current_final - row.t) < .001, "Show it stopped at another frame")
+    _check(any(r.id == row.id and r.status == "red" for r in lifting_path.live_rows(scene, force=True)),
+           "No overlap at the frame shown")
+    return row.words
+
+
 @line("lifting.foundation", "Lifting plan: upend a pile on deck", "next",
       what="A six metre pile turns on its heel until the hook takes the whole weight. The gates close and the heel "
            "lands five metres below deck. The sample sheet leaves structural and water checks open.", order=264)

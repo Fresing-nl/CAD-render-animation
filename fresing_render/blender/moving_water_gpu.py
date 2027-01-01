@@ -309,9 +309,9 @@ class CardPatch(Patch):
 
     def _well_up(self, dt):
         """The processor fills the hollows; the card's own copy of the water is brought up to date with it."""
-        h = self.h
+        h, u = self.h, self.u
         super()._well_up(dt)
-        if self.h is not h and not self.trouble and getattr(self, "_cur", None) is not None:
+        if (self.h is not h or self.u is not u) and not self.trouble and getattr(self, "_cur", None) is not None:
             try:
                 self._cur = _tex(self._pad(self.h, self.u, self.v))
             except Exception as e:              # noqa: BLE001
@@ -325,7 +325,7 @@ class CardPatch(Patch):
             w, h = self.nx + 1, self.ny + 1
             c = self.c
             self._go(shaders()["surf"], dt, 1.0, g["f2"], g["c2"], ints=(("new_", tuple(int(v) for v in new)),),
-                     floats=(("fade", W.FADE ** dt), ("gain", self.foam_gain)), s0=self._cur, tw=_tex(self._pad(self.pier)),
+                     floats=(("fade", self.fades ** dt), ("gain", self.foam_gain)), s0=self._cur, tw=_tex(self._pad(self.pier)),
                      st=g["st"], bs=g["bs"], tt=self._tt, fc=_tex(self._pad(self.foam)),
                      cc=_tex(self._pad(c[0][..., 0], c[0][..., 1], c[1][..., 0], c[1][..., 1])))
             foam, C = _read(g["f2"], h, w)[:-1, :-1, 0].copy(), _read(g["c2"], h, w)[:-1, :-1]

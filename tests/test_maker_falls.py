@@ -430,3 +430,35 @@ def test_moving_water_and_a_fall_never_lie_on_each_other(first, moving):
     moving.plan(sc)
     assert moving.objects(sc) == {} or not len(moving.objects(sc)["river 1"].data.polygons)
     assert (layers(sc, xy[off]) == 1).mean() > 0.995
+
+
+def test_a_hull_whose_window_goes_along_says_it_too(moving):
+    """Task 0862e (found in reading 1011c): a barge that sails to the foot of a fall has a small window that goes along with her; the
+    cut lies in her whole way, and there the note was asked for in the window."""
+    from fresing_render.blender import moving_water_harbour as MB
+    from fresing_render.core import moving_water_hulls as CH
+    sc, _t = site(drops=((-20.0, 1.0),), width=7.0)
+    MF().add(sc, MF().places(sc)[0].fall)
+    level = float(MW().bodies(sc)[0].surface(np.array([25.0]), np.array([0.0]))[0])
+    hull = MB.barge(sc, (30.0, 0.0, level), 180.0, long=5.0, beam=1.6, draught=0.3, rail=0.3, hold=False)
+    sc.frame_start, sc.frame_end = 1, 200
+    hull.keyframe_insert("location", frame=1)
+    hull.location.x = -12.0
+    hull.keyframe_insert("location", frame=200)
+    bpy.context.view_layer.update()
+    moving.settings(sc).cells = "CM10"
+    assert moving.add(sc, [hull]) == [hull]
+    moving.settings(sc).parts[0].body = "HULL"
+    moving.prepare(sc)
+    rt = moving.runtime(sc)
+    patch = rt.areas[0].patch
+    whole = CH.base(patch)
+    assert whole is not patch, (patch.nx, patch.ny, patch.dx, rt.areas[0].win, rt.left)
+    assert whole.cut and whole.pieces and not patch.cut
+    assert any("waterfall" in w for w in rt.left), rt.left
+    sc.frame_set(3)
+    moving.sync(sc)
+    ob = moving.objects(sc)["river 1"]
+    from fresing_render.core import moving_water as CM
+    xy = points(ob)[:, :2]
+    assert min(float(CM.outside(q, xy[:, 0], xy[:, 1]).min()) for q in whole.pieces) > -1e-4         # (nor is it drawn there)

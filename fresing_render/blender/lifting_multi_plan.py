@@ -162,7 +162,7 @@ def _data(scene, it, views: bool) -> S.Data:
     for r in it.cranes:
         w, ch = _crane_words(scene, r.crane)
         cranes.append(S.CraneSheet(r.crane, w, ch))
-    d = S.gather(lift, _info(scene, it, lift), cranes)
+    d = S.gather(lift, _info(scene, it, lift), cranes, hook_room=ML.hook_room(scene))
     from . import gear_rating                       # task 0833a: never rated for several cranes – said on the sheet
     d.words.insert(1, gear_rating.SEVERAL_PLAN)
     from . import lifting_sea

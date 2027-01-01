@@ -41,7 +41,9 @@ PARTLY = {"Car drives an eight": ((1, 6), (152, 172), (430, 450)), "Truck drives
           # task 0857g: every part of a rotor head moves past every other in every picture: the start and both furthest tilts
           "Collective and cyclic": ((1, 3), (74, 77), (100, 102)),
           # task 0847f: the crane's way in likewise, then its hook as it is let go, its boom
-          "AT-40 drives in": ((1, 3), (300, 303), (586, 589), (784, 786), (859, 861), (934, 936), (1084, 1086))}
+          "AT-40 drives in": ((1, 3), (300, 303), (586, 589), (784, 786), (859, 861), (934, 936), (1084, 1086)),
+          # task 0890f: a minute each on a moving sea, and the only parts are those of a stiff load: at the start, under tow, on deck. Whole: 0 rows by hand
+          "A load floats on": ((1, 6), (700, 706), (1180, 1200)), "Vans drive aboard": ((1, 6), (800, 806))}
 
 
 def partly(monkeypatch, scene, name: str) -> None:

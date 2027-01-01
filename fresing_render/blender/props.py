@@ -331,6 +331,8 @@ def _background_changed(self, context):
             self.live_update = live
     level = self.water_level
     if not KEEP_LOOK[0]:
+        from . import water_edge             # task 0864a: a sea that is picked gets wet edges; an older project keeps its
+        water_edge.pick(self)
         from . import draught               # task 0851c: a hull gets a water level suggested on its first sea
         QUIET_LEVEL[0] = True
         try:
@@ -2735,7 +2737,7 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                ("DP", "Sideways", "Pushed sideways by its thrusters (DP, holding or shifting its place): tunnel "
                                   "thrusters and azimuths push to one side, white jets beside the hull"),
                ("TURN", "Turning", "Turns on the spot: the bow thrusters push one way, the stern thrusters the other")])
-    vw_speed: FloatProperty(name="Speed", default=8.0, min=0.0, max=20.0, precision=1,
+    vw_speed: FloatProperty(name="Speed", default=8.0, min=0.0, max=45.0, soft_max=20.0, precision=1,
                             description="Speed ahead (knots) at the end of the step: the wake, the bow wave and the "
                                         "propellers follow it. A cable-lay vessel lays at walking pace or slower")
     vw_side: EnumProperty(
@@ -6389,11 +6391,12 @@ class FRWeather(bpy.types.PropertyGroup):
         name="Flag", default=False, update=_weather_changed,
         description="A flag on a pole at the stern (or the back of the machine) that flies in the wind")
     vessel_speed: FloatProperty(
-        name="Vessel speed", default=0.0, min=0.0, max=20.0, precision=1, update=_weather_changed,
+        name="Vessel speed", default=0.0, min=0.0, max=45.0, soft_max=20.0, precision=1, update=_weather_changed,
         description="How fast the vessel sails (knots): a wake with its wave pattern behind the stern, a bow wave, "
                     "the propellers turn, the seabed under a cable into the sea set to this speed sails by (5 Scene & "
                     "Render > Vessel at work: Ahead). 0 for a vessel that lays cable "
-                    "(walking pace or slower) or lies still")
+                    "(walking pace or slower) or lies still. Up to 45 knots: a boat fast for her length lifts her "
+                    "bow and leaves a hollow behind the transom")
     bow: EnumProperty(
         name="Bow", default="AUTO", update=_weather_changed,
         items=(("AUTO", "From the hull", "The end where the hull is narrower at the waterline is the bow (a hull "
@@ -9344,6 +9347,14 @@ class FRVehicleRig(bpy.types.PropertyGroup):
                              options={"SKIP_SAVE"}, **_vehicle("get_lean", "set_lean", "vehicle_ride"),
                              description="How far the body leans out in bends and dips its nose when it brakes. 1 = as a real "
                                          "one, 0 = not at all, 2 = twice as much for a video")
+    ride_cab_firm: FloatProperty(name="Cab: Soft – Firm", min=0.0, max=1.0, subtype="FACTOR", default=0.5, options={"SKIP_SAVE"},
+                                 **_vehicle("get_firm", "set_firm", "vehicle_cab"),
+                                 description="The springs under the cab: soft nods and leans more and swings slower, firm less. The "
+                                             "middle is a usual truck. Press Build & play to see it on a drive")
+    ride_idle: FloatProperty(name="Engine idles", min=0.0, max=1.0, subtype="FACTOR", default=0.0, options={"SKIP_SAVE"},
+                             **_vehicle("get_idle", "set_idle", "vehicle_cab"),
+                             description="The cab and its mirrors shake a little while the engine idles, less the faster it "
+                                         "drives. 0 = off. Press Build & play to see it")
     speed_top: FloatProperty(name="Top speed", min=0.4, max=360.0, soft_max=200.0, step=500, precision=0, default=85.0,
                              options={"SKIP_SAVE"}, **_vehicle("get_top", "set_top", "vehicle_presets"),
                              description="The fastest it drives, in km/h, however fast its path asks for")

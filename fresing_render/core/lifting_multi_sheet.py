@@ -103,7 +103,7 @@ def _use_of(m, k) -> float:
     return float(r.use) if r is not None and r.use is not None else float("nan")
 
 
-def gather(lift: MM.Lift, info: LS.Info, cranes: list | None = None, n: int | None = None) -> Data:
+def gather(lift: MM.Lift, info: LS.Info, cranes: list | None = None, n: int | None = None, *, hook_room=None) -> Data:
     """The sheets' data from a proposed core lift (``lift.plan`` set): the live moments along the slider (the curves),
     the events (under the user's names in ``lift.names``), the bands, each crane's worst moment per check (with the
     3-D hang, as ``Lift.check``), the words. ``cranes``: [CraneSheet] with the app's words (default: the keys)."""
@@ -129,6 +129,7 @@ def gather(lift: MM.Lift, info: LS.Info, cranes: list | None = None, n: int | No
         for w in m.problems:
             if w not in problems:
                 problems.append(w)
+    lift.add_hook_room(hook_room, worst, problems)
     notes += [b.words for b in bands]
     keys = [c.key for c in lift.cranes]
     by = {c.key: c for c in (cranes or [])}

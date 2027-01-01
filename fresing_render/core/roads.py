@@ -345,6 +345,12 @@ class Road(T.Stamp):
 
     # ---- geometry ----------------------------------------------------------------------------------------------------
     keep_near = True
+    skip_distant = True
+
+    @property
+    def tight(self):
+        # The mitre of a skewed join can run past the normal bank bounds.
+        return not any(len(e) >= JOIN_LEN for e in self.ends)
 
     def bounds(self):
         xy = self.line().xy
@@ -383,25 +389,30 @@ class Road(T.Stamp):
         P, S = ln.xy, ln.s
         far = (self.outer + self.reach + 1.0) if far is None else far
         nseg = len(P) - 1
-        ci = np.r_[np.arange(0, nseg, COARSE), nseg]                  # coarse points = dense indices
-        kc, dc, tc = _nearest_segment(P[ci], x, y, far + 1.0)           # coarse segment per point (-1: too far)
+        # These arrays belong to the immutable sampled line, not to the
+        # road's settings. Moving a point replaces the line.
+        search = getattr(ln, "_search", None)
+        if search is None:
+            ci = np.r_[np.arange(0, nseg, COARSE), nseg]
+            dx, dy = np.diff(P, axis=0).T
+            search = ln._search = (P[ci], S[ci], dx, dy, dx * dx + dy * dy)
+        coarse, Sc, vx, vy, lengths = search
+        kc, dc, tc = _nearest_segment(coarse, x, y, far + 1.0)
         bs = np.zeros(x.shape)
         bo = np.zeros(x.shape)
         best = np.full(x.shape, np.inf)
         idx = np.nonzero(kc >= 0)[0]
         W = 2 * FINE_WINDOW + 1
-        Sc = S[ci]
         for b0 in range(0, len(idx), BATCH):
             q = idx[b0:b0 + BATCH]
             s_c = Sc[kc[q]] + tc[q] * (Sc[kc[q] + 1] - Sc[kc[q]])     # the station on the coarse chord
             first = np.clip(np.searchsorted(S, s_c) - 1 - FINE_WINDOW, 0, max(nseg - W, 0))
-            seg = np.minimum(first[:, None] + np.arange(W)[None, :], nseg - 1)
-            A, B = P[seg], P[seg + 1]
-            dx, dy = B[..., 0] - A[..., 0], B[..., 1] - A[..., 1]
-            L2 = dx * dx + dy * dy
-            px, py = x[q][:, None], y[q][:, None]
-            t = np.clip(((px - A[..., 0]) * dx + (py - A[..., 1]) * dy) / L2, 0.0, 1.0)
-            qx, qy = A[..., 0] + t * dx - px, A[..., 1] + t * dy - py
+            seg = first[:, None] + np.arange(min(W, nseg))
+            ax, ay = P[seg, 0], P[seg, 1]
+            dx, dy, L2 = vx[seg], vy[seg], lengths[seg]
+            px, py = x[q, None], y[q, None]
+            t = np.clip(((px - ax) * dx + (py - ay) * dy) / L2, 0.0, 1.0)
+            qx, qy = ax + t * dx - px, ay + t * dy - py
             d2 = qx * qx + qy * qy
             k = d2.argmin(1)
             r = np.arange(len(q))
@@ -629,12 +640,21 @@ class Road(T.Stamp):
         if not near.any():
             return H
         H = np.asarray(H, float)
+        # A long street can cross just a corner of the requested grid. A mitred
+        # end may run beyond the bank, so keep its full query.
+        if not any(self.ends) and near.size > 64 and not near.all() and near.shape == H.shape:
+            out = H.copy()
+            out[near] = self._banks(X, Y, H[near], s[near], o[near], a[near], near[near])
+            return out
+        return self._banks(X, Y, H, s, o, a, near)
+
+    def _banks(self, X, Y, H, s, o, a, near):
         d = np.abs(o)
         inside = near & (a <= 0.0) & (d <= self.outer)
         road = self.section(s, o)
         # banks: distance outside the corridor (along an end too)
         D = np.sqrt(np.maximum(d - self.outer, 0.0) ** 2 + a * a)
-        ze = self.section(s, np.clip(o, -self.outer, self.outer))
+        ze = road  # section already clamps to the outer edge
         low = ze - D / self.fill            # a fill bank falls this way
         high = ze + D / self.cut            # a cut bank rises this way
         banked = np.minimum(np.maximum(H, low), high)
@@ -872,14 +892,19 @@ def new(kind: str, points, id: str = "road 1", **settings) -> Road:
     return r
 
 
-def ground_under(t: T.Terrain, road: Road, x, y):
+def _below(t, road):
+    """The centre and the six bank readings in a fit share one stamp order."""
+    order = road.order
+    return sorted((st for st in t.stamps if st.order < order and st.id != road.id
+                   and type(st).shape is not T.Stamp.shape), key=lambda st: st.order)
+
+
+def ground_under(t: T.Terrain, road: Road, x, y, *, below=None):
     """The ground a road sits on at points: the base + every stamp applied before it (not itself)."""
     X = np.asarray(x, float)
     Y = np.asarray(y, float)
     H = t._bilinear(t.base, X, Y).astype(np.float64)
-    for st in sorted(t.stamps, key=lambda s: s.order):
-        if st is road or st.id == road.id or st.order >= road.order:
-            continue
+    for st in _below(t, road) if below is None else below:
         H = st.shape(X, Y, H)
     return H
 
@@ -996,13 +1021,13 @@ def _noded(road: Road, lv: np.ndarray) -> tuple:
     return tuple(float(v) for v in planes(lv))
 
 
-def profile(t: T.Terrain, road: Road, smooth_m: float = 15.0):
+def profile(t: T.Terrain, road: Road, smooth_m: float = 15.0, *, below=None):
     """The fitted height line: stations s (every ``FIT_STEP``), the ground under the centre, the road's z."""
     ln = road.line()
     m = max(2, int(math.ceil(ln.length / FIT_STEP)) + 1)
     s = np.linspace(0.0, ln.length, m)
     xy, _tg, _k = ln.at(s)
-    g = ground_under(t, road, xy[:, 0], xy[:, 1])
+    g = ground_under(t, road, xy[:, 0], xy[:, 1], below=below)
     ds = s[1] - s[0]
     n = max(1, int(round(smooth_m / ds / 2)))
     z = g.copy()
@@ -1059,7 +1084,8 @@ def profile(t: T.Terrain, road: Road, smooth_m: float = 15.0):
 
 def fit(t: T.Terrain, road: Road) -> dict:
     """Work the road's levels and bank reach out from the ground (it must be on ``t`` or about to be)."""
-    s, xy, g, z = profile(t, road)
+    below = _below(t, road)
+    s, xy, g, z = profile(t, road, below=below)
     ln = road.line()
     n = max(2, int(math.ceil(ln.length / LEVEL_STEP)) + 1)
     st = np.linspace(0.0, ln.length, n)
@@ -1080,7 +1106,7 @@ def fit(t: T.Terrain, road: Road) -> dict:
     for side in (1.0, -1.0):
         for extra in (2.0, 8.0, 20.0):
             p = xy + nrm * side * (road.outer + extra)
-            gg = ground_under(t, road, p[:, 0], p[:, 1])
+            gg = ground_under(t, road, p[:, 0], p[:, 1], below=below)
             dz = gg - ze
             need = max(need, float(np.max(np.where(dz > 0, dz * road.cut, -dz * road.fill))))
     reach = min(REACH_MAX, max(3.0, need + 2.0))
@@ -1797,8 +1823,22 @@ def _nearest_segment(P, x, y, far):
     # only the segments that can be within ``far`` of any of these points (task 0863a: a lane of some km asked by one tile)
     lo, hi = np.minimum(P[:-1], P[1:]) - far, np.maximum(P[:-1], P[1:]) + far
     segs = np.nonzero((lo[:, 0] <= x.max()) & (hi[:, 0] >= x.min()) & (lo[:, 1] <= y.max()) & (hi[:, 1] >= y.min()))[0]
-    for a0 in range(0, len(segs), CHUNK):
-        ks = segs[a0:a0 + CHUNK]
+    # A join asks for a handful of points against the entire line. Do those
+    # comparisons together, still breaking ties in original segment order.
+    if len(segs) and len(segs) * len(x) <= 16000:
+        A = P[segs]
+        dx, dy = (P[segs + 1] - A).T
+        px, py = x[:, None], y[:, None]
+        t = np.clip(((px - A[:, 0]) * dx + (py - A[:, 1]) * dy) / (dx * dx + dy * dy), 0.0, 1.0)
+        qx, qy = A[:, 0] + t * dx - px, A[:, 1] + t * dy - py
+        d2 = qx * qx + qy * qy
+        k = d2.argmin(1)
+        rows = np.arange(len(x))
+        best = d2[rows, k]
+        return np.where(best <= far * far, segs[k], -1), best, t[rows, k]
+    chunk = 256 if len(x) <= 16 else CHUNK
+    for a0 in range(0, len(segs), chunk):
+        ks = segs[a0:a0 + chunk]
         A, B = P[ks], P[ks + 1]
         lo = np.minimum(A.min(0), B.min(0)) - far
         hi = np.maximum(A.max(0), B.max(0)) + far

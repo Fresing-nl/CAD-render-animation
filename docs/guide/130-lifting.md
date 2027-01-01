@@ -703,7 +703,11 @@ size, and fits a 1080p screen.
    slider. It also hangs the slings between each hook and the load, with their links and shackles: they turn with the
    lift, and go along on the web 3D page as plain lines. In a lift made with an older version: press Propose again.
    **Check** runs along the whole slider and finds the **events** – lift-off, hand-overs, a rope going slack –
-   and the stretches where a few centimetres of hook move tonnes. The slings and shackles of such a lift are **not
+   and the stretches where a few centimetres of hook move tonnes. Each hook carries its own gear in the capacity
+   check. If a block or hoist rope runs into its own crane, the warning names the crane, the part, the slider
+   percentage and the overlap. The crane’s plan sheet includes the same check. In **Events**, click the
+   percentage beside the hook room event to see it.
+   Check the shared load separately. The slings and shackles of such a lift are **not
    checked** – Check and the sheets say so: check each one by hand against its WLL and leg angle.
 6. **Events** (folded): each event's place; **Go** puts the slider there, the pencil renames it.
 
@@ -1009,6 +1013,16 @@ angle**, standing still and while tilting.
    looking for each check's worst moment. A load standing on its bed counts from lift-off through the last
    frame it hangs free. For a cable lift the app also checks every picture, because the length the hook carries
    can change while the crane stands still. Moving to another frame afterwards keeps the checked result.
+
+**Room on the crane.** A hook can be above ground and still be inside the crane. **Check along the path** looks
+for the first place the hook block, including its wheels, the hoist rope or the box around the hanging load
+runs into the crane carrying it. A red sentence names the part, the frame and the measured overlap. Choose
+**Show it** to go to that frame. The lift stays as you set it. **Now (the pose shown)** checks the current position too.
+
+A load can rest on the truck bed. The bed counts if the load box goes into it. For an irregular load, an empty
+corner of the box can reach steel before the load itself. Look at the shape there. The check follows the still
+lift, samples more closely near steel and can miss a very brief contact. The overlap alone does not tell you how far
+to move the hook. Check an older plan again to include this warning.
 
 <a id="lifting-at-sea"></a>
 **On a ship at sea** ([Vessel motion](#vessel-motion) on) the check takes the ship's motion into the **Clearance**: what

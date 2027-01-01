@@ -260,6 +260,6 @@ SLOTS = (
          lean=((-1.27, .026), (-.3, .012), (0, 0), (.6, -.03), (1.27, -.07))),
     Slot("markers", (-.60, 1.22, 1.165), corners(-.066, -.021, .066, .021), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T),
 )
-MODULE = Module("long_round", "Long distance, round nose", lambda v: cab_kit.for_slots(cab_kit.as_module("long_round", v, free=v.free)), version=2, asks=("doors", "free"), seam=seam, sizes=("high", "sleeper", "extra_high"),
+MODULE = Module("long_round", "Long distance, round nose", lambda v: cab_kit.for_slots(cab_kit.as_module("long_round", v, free=v.free)), version=2, moves=("HATCH", "GRILLE", "CORNER VANE", "VANE STAY"), asks=("doors", "free"), seam=seam, sizes=("high", "sleeper", "extra_high"),
                 tyre=(.46, .54), gives=("side_fairings", "air_intake"), tonnes=.35, longer=.25, colour="RAL 5005", often=5, waist=lambda v: 1.17, about="Today's long-distance truck with the longer nose", offered=True, slots=SLOTS, hinges={"door_fl": Door((1.09, 1.20, 0), "z", -70)},
                 usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "alloy", "left": (["tank", {"style": "alu"}], "skirts"), "right": (["tank", {"style": "alu"}], "battery", "skirts")})

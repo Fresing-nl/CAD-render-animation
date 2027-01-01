@@ -10,7 +10,7 @@ import manifold3d as m3
 import numpy as np
 
 from . import fit as F, plain as PL, ship_kit as K
-from ..vehicles.kit import part, rounded
+from ..vehicles.kit import FRONT, part, plate, rounded
 from .cabin import ccw
 from .hull import arrays
 
@@ -266,8 +266,12 @@ def pipe_run(s0, s1, k, node, name="SUCTION PIPE", first=True) -> list:
             out += [cyl("PIPE BOLT", "steel", (-s - .13 * k, r * 1.16 * math.cos(a), r * 1.16 * math.sin(a)), (-s + .13 * k, r * 1.16 * math.cos(a), r * 1.16 * math.sin(a)), .035 * k, 6, node) for a in np.arange(12) * math.pi / 6]
     z, j = r + .34 * k, .19 * k
     out.append(tube("JET PIPE", W, [(-s0 - .3 * k, 0, z), (-s1 + .3 * k, 0, z)], j, 14, node))
+    # The plate cradles the jet pipe. Cut the seat around its outside
+    # instead of running the pipe through a solid rectangular plate.
+    outline = [(-.26 * k, r - .05 * k), (.26 * k, r - .05 * k), (.26 * k, z + .10 * k), (-.26 * k, z + .10 * k)]
+    seat = [(j * math.cos(a), z + j * math.sin(a)) for a in np.arange(28) * math.pi / 14]
     for s in np.arange(s0 + 1.6 * k, s1 - .8 * k, (6.2 if PL.plain() else 3.1) * k):
-        out.append(PL.slab("PIPE CLAMP PLATE", W, -s - .06 * k, -s + .06 * k, -.26 * k, .26 * k, r - .05 * k, z + .10 * k, .01, node))
+        out.append(plate("PIPE CLAMP PLATE", W, outline, FRONT, -s - .06 * k, -s + .06 * k, node=node, holes=[seat]))
         if not PL.plain():
             out.append(ring("JET FLANGE", W, -s - .8 * k, 0, z, j * 1.35, .04 * k, node, 14))
     out.append(tube("PIPE CABLE", "rubber", [(-s0, .80 * r, .75 * r), (-s1, .80 * r, .75 * r)], .055 * k, 6, node))
@@ -336,9 +340,10 @@ def pump(s0, s1, k, node) -> list:
         xx = min(m + (g - .4) * k, xp - 1.15 * k)
         out.append(cyl("PUMP UNION", "steel", (xx, .50 * k, .48 * k), (xx, .80 * k, .48 * k),
                        .09 * k, 10, node))
-        out.append(tube("PUMP HOSE", "rubber", [(m + g * k, .76 * k, h - .22 * k),
-                        (xx + .28 * k, .84 * k, .78 * k), (xx, .88 * k, .54 * k),
-                        (xx, .80 * k, .48 * k)], .05 * k, 6, node, spline=4))
+        # Turn into the union along its axis, leaving room for the inside of the bend.
+        path = [(m + g * k, .76 * k, h - .22 * k), (xx, .97 * k, .72 * k),
+                (xx, .97 * k, .48 * k), (xx, .80 * k, .48 * k)]
+        out.append(tube("PUMP HOSE", "rubber", bend(path, .12 * k), .05 * k, 6, node))
     z = h + .24 * k
     out.append(tube("JET PIPE", W, [(x0 - .4 * k, 0, .89 * k), (x0 + .5 * k, 0, z), (x1 - .5 * k, 0, z), (x1 + .4 * k, 0, .89 * k)], .30 * k, 14, node))
     return out
