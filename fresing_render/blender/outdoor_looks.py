@@ -83,7 +83,7 @@ def _haze_group(eevee: bool = False) -> bpy.types.ShaderNodeTree:
 
 
 FAR_HAZE = "FR_env far haze"          # task 0863d
-FAR_HAZE_VERSION = 1
+FAR_HAZE_VERSION = 2
 FAR_PLACE, FAR_COVER = "FR far place", "FR far cover"      # what it tells the weather's fog: where each pixel is, how much of it
 
 
@@ -105,18 +105,40 @@ def _far_haze_group(eevee: bool = False) -> bpy.types.ShaderNodeTree:
     t = _NT(None, ng)
     b = F._B(t)
     gi, go = t.node("NodeGroupInput"), t.node("NodeGroupOutput")
-    d = t.node("ShaderNodeCameraData").outputs["View Distance"]
+    view = t.node("ShaderNodeCameraData").outputs["View Distance"]
     away = t.node("ShaderNodeAttribute", _attribute_name=FAR_AWAY).outputs["Fac"]
-    d = b.m("MINIMUM", d, b.mul(away, 3.0))
-    x, y, _z = b.xyz(t.node("ShaderNodeNewGeometry").outputs["Position"])
+    d = b.m("MINIMUM", view, b.mul(away, 3.0))
+    geo = t.node("ShaderNodeNewGeometry")
+    x, y, z = b.xyz(geo.outputs["Position"])
     r = b.vec("LENGTH", b.combine(x, y))
-    clear = b.mul(b.m("EXPONENT", b.mul(d, -weather.CLEAR_FOG / 1000.0)),
+    inc = geo.outputs["Incoming"]
+    # Integrate exponential air density along the actual sloping ray. Start at
+    # its lower end, so the exponential never grows, even looking down a cliff.
+    dz = b.mul(b.xyz(inc)[2], view)
+    bottom = b.mx(-100., b.add(z, b.m("MINIMUM", dz, 0.)))
+    span = b.mx(.001, b.mul(b.m("ABSOLUTE", dz), 1./1200))
+    mean = b.m("DIVIDE", b.sub(1., b.m("EXPONENT", b.mul(span, -1.))), span)
+    air = b.mul(mean, b.m("EXPONENT", b.mul(bottom, -1./1200)))
+
+    def channel(key):
+        return t.node("ShaderNodeAttribute", _attribute_type="VIEW_LAYER", _attribute_name=weather.prop(key)).outputs["Fac"]
+
+    # Forward scattering uses the animated sky's own sun, including cloud
+    # attenuation. With no weather the portal still samples the actual sky.
+    az, el = (b.m("RADIANS", channel(key)) for key in ("sun_az", "sun_el"))
+    horiz = b.m("COSINE", el)
+    sun = b.combine(b.mul(horiz, b.m("COSINE", az)), b.mul(horiz, b.m("SINE", az)), b.m("SINE", el))
+    toward = b.mul(-1., b.vec("DOT_PRODUCT", inc, sun))
+    glint = b.mul(b.step(toward, .70, 1.), b.mul(channel("sun"), b.step(el, 0., .12)))
+    # Only the existing clear term changes. weather_sky adds the excess
+    # optical depth and sea mist exactly once using FAR_PLACE and FAR_COVER.
+    optical = b.mul(b.mul(d, air), b.m("MULTIPLY_ADD", glint, .45, 1.))
+    clear = b.mul(b.m("EXPONENT", b.mul(optical, -weather.CLEAR_FOG / 1000.0)),
                   b.step(r, 0.70 * place_far.REACH, 0.97 * place_far.REACH, 1.0, 0.0))
     lp = t.node("ShaderNodeLightPath")
     # (seen in a mirror too, except by the haze's own in EEVEE; no transparent haze: the hill behind would show through this one)
     f = b.mul(b.sub(1.0, clear), b.mx(lp.outputs["Is Camera Ray"], lp.outputs["Is Transmission Ray"], lp.outputs["Is Shadow Ray"],
                                       lp.outputs["Is Glossy Ray"]))
-    inc = t.node("ShaderNodeNewGeometry").outputs["Incoming"]
     ix, iy, iz = b.xyz(inc)
     way = b.vec("NORMALIZE", b.combine(b.mul(ix, -1.0), b.mul(iy, -1.0), b.mx(b.mul(iz, -1.0), 0.02)))      # just over the horizon, or higher
     if eevee:
@@ -180,7 +202,11 @@ def far_ground(t, image, sea=None):
     t.link(t.node("ShaderNodeUVMap").outputs[0], tex.inputs[0])
     edge = t.node("ShaderNodeAttribute", _attribute_name=FAR_EDGE)
     n_mid, n_fine = b.noise(p, 1 / 7.0, 3.0), b.noise(p, 1 / 0.6, 2.0)
-    col = b.mix(b.m("MULTIPLY", edge.outputs["Alpha"], b.step(n_mid, 0.25, 0.6, 0.75, 1.25), clamp=True), tex.outputs["Color"], edge.outputs["Color"])
+    # Low, non-zero alpha carries the routes in the packed colour sheet.
+    # Preserve their direction instead of smearing the edge average over them.
+    plain = b.step(tex.outputs["Alpha"], .015, .14, 1., 0.)
+    fade = b.m("MULTIPLY", edge.outputs["Alpha"], b.step(n_mid, 0.25, 0.6, 0.75, 1.25), clamp=True)
+    col = b.mix(b.mul(fade, plain), tex.outputs["Color"], edge.outputs["Color"])
     grain = b.m("MULTIPLY_ADD", b.sub(b.m("MULTIPLY_ADD", n_mid, 0.6, b.mul(n_fine, 0.4)), 0.5), b.step(d, 150.0, 2500.0, 1.5, 0.0), 1.0)
     land = _diffuse(t, b, F_scaled(b, col, grain))
     wet = b.step(tex.outputs["Alpha"], 0.35, 0.65)
@@ -284,6 +310,11 @@ def far_town(t, image=None):
     pane = b.mul(b.step(b.m("PINGPONG", b.m("DIVIDE", along, 3.2), 0.5), 0.27, 0.30),
                  b.step(b.m("PINGPONG", b.m("DIVIDE", z, 2.9), 0.5), 0.24, 0.27))
     pane = b.mul(b.mul(pane, b.m("LESS_THAN", b.m("ABSOLUTE", nz), 0.3)), b.step(d, 500.0, 3000.0, 0.85, 0.0))
+    # The same batch contains tanks, cargo and trees. Only the four house
+    # plaster colours take windows. Face attributes are constant per face.
+    from ..core.place_far import WALLS
+    plaster = b.mx(*(b.m("LESS_THAN", b.vec("LENGTH", b.vec("SUBTRACT", col, tuple(wall))), .001) for wall in WALLS))
+    pane = b.mul(pane, plaster)
     return _far_hazed(t, b, _diffuse(t, b, b.mix(pane, col, (0.030, 0.034, 0.038))))
 
 

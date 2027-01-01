@@ -170,8 +170,12 @@ the sea. It is there to be looked at, not to work on: you cannot click it, it ma
 
 <img src="img/real_place_far.png" alt="The invented village from above with the far land behind it: fields, a lake, a town and mountains in the haze">
 
-Woods and towns out there are simple shapes: tree tops, single trees along the nearest woods, houses as blocks. Put the camera inside the
-square, or make the square larger where it comes closer. The far land adds at most 150,000 triangles to the project.
+Follow a road, railway, ditch or row of trees out of the square. Where the saved map goes on, the line follows it.
+The app keeps the route clear and uses building outlines where it has them. Elsewhere, rows of roofs, towers, turbines
+and the ships and cranes along a working quay are **guesses**. The woods have individual crowns along their edges
+and a roof of leaves inside. In clear air, high ridges show through more clearly than low ground.
+
+For a close view, make the square larger to include the spot. The far land adds at most 150,000 triangles to the project.
 
 <a id="real-place-credits"></a>
 #### Whose map it is: the line in your pictures
