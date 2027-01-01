@@ -16,7 +16,7 @@ from .machine_arm import MEASURED, Move, Rig
 from .modular import Frame, Module, Shelf, joined
 from .spec import Design, Field, Kind, Number, Option, Several
 
-GROUPS = ("Machine", "Drive and wheels", "Driver", "Arm", "In front", "Legs", "Things", "How it stands", "Condition")
+GROUPS = ("Machine", "Drive and wheels", "Driver", "Arm", "In front", "Also on it", "Legs", "Things", "How it stands", "Condition")
 ROLES = {  # what a machine is made of: role -> (name of the choice, its group), in the order of the page
     "body": ("Body", "Machine"), "weight": ("Counterweight", "Machine"), "drive": ("Drive", "Drive and wheels"), "run": ("Wheels", "Drive and wheels"),
     "place": ("Driver's place", "Driver"), "arm": ("Arm", "Arm"), "coupler": ("Quick coupler", "In front"), "tilt": ("Tilts and turns the tool", "In front"),
@@ -24,6 +24,7 @@ ROLES = {  # what a machine is made of: role -> (name of the choice, its group),
 CHAIN = ("coupler", "tilt", "under")    # what may sit between the arm's head and the tool, in this order (task 0908a)
 TYRES = (("air", "Air", 5), ("solid", "Solid rubber", 5), ("foam", "Filled with foam", 1), ("poly", "Polyurethane", 5))
 STEERS = {"rear": "Rear wheels", "front": "Front wheels", "all": "All wheels", "bent": "Bent in the middle", "skid": "One side faster than the other", "each": "Every wheel by itself", "crab": "All wheels alike, also sideways"}
+ROLES["extra"] = ("Also on it", "Also on it")      # a second thing that moves, beside the arm: a ripper behind a bulldozer, a hood that opens (0891g)
 STANDS = (("drive", "As it drives", 4), ("half", "Half up", 0), ("up", "Up", 0), ("out", "Up and out", 0))
 
 # triangles: close, near, light (tasks/0885-simple-and-detailed-vehicles.md: the whole machine at most 200,000, 60,000, 6,000)
@@ -59,7 +60,7 @@ class Plan:
     legs: tuple = ()                    # free stretches for legs: ((x from, x to), …), the front one first
     leg_z: float = .6
     mounts: dict = field(default_factory=dict)      # roof_front, roof_rear, hood, rear, side, post, … -> Mount; the driver's place brings the roof's
-    exhaust: tuple = ()                 # where an exhaust comes out: (x, y, z); () = beside the hood's rear
+    exhaust: tuple = ()                 # where an exhaust comes out: (x, y, z), a fourth number: its end turns to that side; () = beside the hood's rear
     bottle: tuple = ()                  # where a gas bottle lies: the middle of its cradle's foot
     flap: tuple = ()                    # the engine's or battery's cover on the side: (x from, x to, y, z from, z to)
     tool_wide: float = 0.0              # how wide what hangs in front may be, 0 = as wide as the machine
@@ -153,6 +154,8 @@ class Run(Module):
     beam: bool = True                   # False: no axle to be seen, the wheels sit in legs or under a cover that the body draws
     hubs: bool = True                   # False: the kind draws itself what a steered wheel turns on
     shapes: dict = field(default_factory=dict)      # {"wheel": the id of its own shape for it, "axle": …, "tyre": …} (0891f)
+    moves: tuple = ()                   # numbers of its own: front wheels that lean, a drum set off sideways (0891g)
+    more: Optional[Callable] = None     # more(v, rig) -> the wheels' ``Rig`` with what these numbers move put in (0891g)
     fits: Callable = lambda v: ()       # as ``Tool.fits`` (0891f)
     role = "run"
 
@@ -181,6 +184,7 @@ class Arm(Module):
     stands: dict = field(default_factory=dict)      # {"half": {move: share of its way up}, …} when it is not simply all of them
     tools: Callable = lambda v: 1.0     # how big a tool it carries, against the usual one of this machine (a long arm: a small one)
     poses: Callable = lambda v, pose: ()    # as ``Legs.poses``: numbers that depend on each other (nothing goes up before the legs are down)
+    digs: bool = False                  # its end may go below the ground: a blade, a trencher's boom (0891g)
     role = "arm"
 
 
@@ -253,6 +257,16 @@ class Legs(Module):
 
 
 @dataclass(frozen=True)
+class Extra(Module):
+    """A second thing that moves, not the arm: a ripper, a hood that opens (0891g). ``rig(v, base)`` stands on the node ``base`` the arm stands on – or on one the
+    wheels brought (``Run.more``)."""
+    rig: Callable = None
+    moves: tuple = ()
+    fits: Callable = lambda v: ()       # as ``Tool.fits``
+    role = "extra"
+
+
+@dataclass(frozen=True)
 class Thing(Module):
     """A small thing on an edge. ``mount`` = the names of the edges it can sit on, best first; ``wide(v)`` = metres it takes along it; ``at`` = where on it
     it would like to be: -1 the right end … 1 the left; ``both`` = one at each end. ``at`` may be a function of ``v``."""
@@ -286,7 +300,7 @@ FACTS = {
     "tyre_r": "the (front) tyre's radius", "tyre_w": "its width", "rear_r": "the rear tyre's radius", "rear_w": "its width", "tyre": "air, solid or foam", "run": "the wheels' module", "steer": "which wheels steer",
     "swing": "degrees the steered wheels turn at most, the inner one", "clear": "half the width that stays free between the wheels, turned too",
     "drive": "the drive's module", "place": "the driver's place's module", "weight": "the counterweight's module", "tool": "the tool's module", "doors": "closed or open", "n": "the size class's other numbers, as ((name, number), …)",
-    "exhaust": "x, y, z where an exhaust comes out", "carriage": "how wide the carriage is that forks hang on, 0 = as wide as a tool may be", "bottle": "x, y, z of a gas bottle's cradle", "flap": "x from, x to, y, z from, z to of the engine's or battery's cover",
+    "exhaust": "x, y, z where an exhaust comes out, optional fourth number for the outlet side", "carriage": "how wide the carriage is that forks hang on, 0 = as wide as a tool may be", "bottle": "x, y, z of a gas bottle's cradle", "flap": "x from, x to, y, z from, z to of the engine's or battery's cover",
     "look": "the finished look the places are for, '' = none", "half": "a small thing: half the length of the edge it sits on",
     # shapes: what ``Put.v`` may say
     "long": "a shape's length", "high": "its height", "wide": "its width", "thick": "its wall", "r": "its radius", "bore": "a tube's inner radius", "foot": "a cylinder's barrel: it has the lower eye",
@@ -433,7 +447,7 @@ def starts(machine_id: str = "") -> dict:
 class MachineFrame(Frame):
     shelf = SHELF
     limits = (BUDGET, FAR)
-    order = ("things", "doors", "stand", "tyre", "top", "wheelbase", "width", "weight", "coupler", "steer", "drive", "place", "legs", "run", "door", "body", "thumb", "under", "tilt", "tool", "arm", "size")
+    order = ("things", "doors", "stand", "tyre", "top", "wheelbase", "width", "weight", "coupler", "steer", "drive", "place", "legs", "run", "door", "body", "extra", "thumb", "under", "tilt", "tool", "arm", "size")
     size_fields = ()
     lead = ("size", "run", "arm", "tool")
     prefixes = tuple(ROLES)

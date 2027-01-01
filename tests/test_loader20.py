@@ -144,3 +144,9 @@ def test_lock_feeds_land_on_cylinder_clear_of_bars():
     for feed in feeds:
         assert feed.overlap(lock)
         assert not any(feed.overlap(bar) for bar in bars)
+
+
+def test_unreachable_pin_height_reports_the_limit_and_keeps_a_drawable_pose():
+    lay = loader(arm_height=7.)
+    assert any("arm_height" in c.fields for c in lay.clashes)
+    assert lay.limits()["arms"] == loader(arm_height=4.10).limits()["arms"]

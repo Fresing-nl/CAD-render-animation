@@ -235,7 +235,12 @@ class Layout:
         if run.tracks:
             puts.append(Put("run/" + run.id, f, self.under, kind="body"))
         rig = rig.add(Rig([], [], puts))
-        rig = rig.add(self.wheel_rig())
+        rig = rig.add(run.more(self.v("run"), self.wheel_rig()) if run.more else self.wheel_rig())
+        extra = self.has.get("extra")
+        if extra is not None:
+            for text, about in extra.fits(self.v("extra")):
+                self.clash(text, *("extra_" + a for a in about), "extra", "size")
+            rig = rig.add(extra.rig(self.v("extra"), self.base))
         arm = self.has.get("arm")
         if arm is not None:
             rig = rig.add(arm.rig(self.v("arm"), self.base))
@@ -289,7 +294,7 @@ class Layout:
         rig.key = tuple((f, repr(self.sp.get(f))) for f in self.f if f not in LOOSE and not f.startswith("to_")) + (self.m.id,)
         self.rig = rig
         for c, a, b in rig.impossible():
-            about = [r for r in ("arm", "legs", "tool") if r in self.has]
+            about = [r for r in ("arm", "legs", "extra", "tool") if r in self.has]
             self.clash(f"{c.name}: no cylinder goes from {m2(a)} to {m2(b)}, as this machine would need", *(f"{r}_{x.id}" for r in about for x in self.has[r].fields), *about, "wheelbase", "size")
 
     def way_of(self) -> tuple:
@@ -369,7 +374,7 @@ class Layout:
                 nodes.append(Node(name, f"{where[:1].upper() + where[1:]} wheel" + (f", {SIDES[s]}" if y else ""), "bogie" if pair else on, at, "z", side(s) if steer and not pair else (lambda q, at: 0.0)))
                 puts.append(Put(run.shapes.get("wheel", run.wheel), look, name, at, "wheel", (1, s)))
                 if steer and not pair and run.beam and run.hubs and hung is None:
-                    puts.append(Put("spindle", {"long": round(y - end + .03, 3), "wide": round(hub - y, 3), "r": round(min(r * .24, .14) * .6, 3), "look": self.plan.look}, name, at, "axle", (1, s)))
+                    puts.append(Put(run.shapes.get("spindle", "spindle"), {"long": round(y - end + .03, 3), "wide": round(hub - y, 3), "r": round(min(r * .24, .14) * .6, 3), "look": self.plan.look}, name, at, "axle", (1, s)))
                 if twin:
                     puts.append(Put(run.shapes.get("tyre", run.second), look, name, (x, s * (y - w - .03), z), "tyre", (1, s)))
             self.axles.append(Axle(x, y, r, w, {"L": f"wheel_{mark}l", "R": f"wheel_{mark}r"} if y else {"L": f"wheel_{mark}l"}, bool(steer), bool(driven), bool(twin)))
@@ -452,7 +457,8 @@ class Layout:
                     self.clash(f"{t.label}: this machine has no place for it", "things", "place", entry=("things", k))
                 continue
             if usual and self.door is not None:                       # nobody asked for it: rather through the door than on the roof
-                spots = [n for n in spots if not n.startswith("roof") or self.mounts[n].at[2] + t.high(values(t, {q.id: own.get(q.id, first(q)) for q in t.fields}, {**self.facts, "half": self.mounts[n].half})) <= self.door - SPARE + 1e-6]
+                edge = lambda n: self.mounts[n][1] if isinstance(self.mounts[n], tuple) else self.mounts[n]            # noqa: E731
+                spots = [n for n in spots if not n.startswith("roof") or edge(n).at[2] + t.high(values(t, {q.id: own.get(q.id, first(q)) for q in t.fields}, {**self.facts, "half": edge(n).half})) <= self.door - SPARE + 1e-6]
                 if not spots:
                     continue
             for name in spots:
@@ -616,7 +622,7 @@ class Layout:
             if self.inside(Q, False):
                 self.clash(f"The {small(self.has['arm'].label)} would hit the machine itself", *moves, "stand")
                 return
-        if tool is None and self.marked:
+        if tool is None and self.marked and not ("arm" in self.has and self.has["arm"].digs):
             low = min(self.state.at(n, a)[2] for n, a in [*self.rig.marks, *([self.rig.head] if self.rig.head else [])])
             if low < -.03:
                 self.clash(f"The end of the {small(self.has['arm'].label).split(',')[0]} would be {m2(-low)} in the ground", *moves, "stand")

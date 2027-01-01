@@ -67,13 +67,16 @@ def test_every_choice_fits_or_says_why(design):
                 assert lay(sp).clashes == [] and sp["size"] == k.id and sp[f.id] == o.id
 
 
+SMALL = {"machine_plate", "machine_roller_hand", "machine_site_mixer", "machine_generator", "machine_compressor"}                 # an engine, a handle or a hood, what they stand on
+
+
 def test_random_machines_in_random_poses():
     rng, seen = random.Random(891), set()
-    for _k in range(110):
-        sp = H.anyone(rng)
+    for k in range(110):                                                   # every design at least once
+        sp = H.anyone(rng, [F.designs()[k]] if k < len(F.designs()) else None)
         q = lay(sp)
         assert all(H.sentence(c.text) for c in q.clashes), q.clashes
-        assert all(set(c.fields) - {f.id for f in F.fields(sp)} <= {"arm", "size", "run", "steer", "tool", "stand", "weight", "coupler", "legs"} for c in q.clashes)
+        assert all(set(c.fields) - {f.id for f in F.fields(sp)} <= {"arm", "size", "run", "steer", "tool", "stand", "weight", "coupler", "legs", "extra"} for c in q.clashes)
         for r in q.rig.rams:                                              # a rod never leaves its tube, nor comes out of its foot
             lo, hi = q.rig.sizes()[r.id]
             now = np.linalg.norm(q.state.at(*r.b) - q.state.at(*r.a))
@@ -81,7 +84,7 @@ def test_random_machines_in_random_poses():
             tubes = q.rig.tubes(r)
             for (_l, _r, _a, end), (long, _q, x0, x1) in zip(tubes, tubes[1:]):
                 assert x1 - long < end - .02 and x0 - long > -.001
-        assert len(q.pieces()) > 8
+        assert len(q.pieces()) > (3 if sp["design"] in SMALL else 8)
         json.dumps(q.mechanism())
         seen.add(sp["design"])
     assert seen == set(TYPES)

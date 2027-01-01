@@ -314,3 +314,37 @@ a slightly uneven shine, not visible in a close picture. Real loaders of these t
 The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
 
 - **0891c – g:** what is left on the drafts: COUNTERWEIGHT (9°), RIM (8°), FRAME (11°), HOOD (12°), CAB ROOF (10°). **0891h:** COUNTERWEIGHT (8°), GRAB ARM (5°), FRAME (11°), RIM (8°), PEEL LEAF (8°).
+
+## Design 0891g (26 Dec 2026)
+
+Modules of the frame, the way of 0891f and 0908b. **The bulldozer is the pattern** (`machine_kinds/bulldozer.py`, `machine_parts/dozer_parts.py`): read its files first.
+**One owner per file; nobody edits another one's or a shared one:**
+
+| Who | Files (all in `fresing_render/core/vehicles/`) | Kinds |
+| --- | --- | --- |
+| the session | `machine_kinds/bulldozer.py`, `paver.py`, `machine_parts/site_*.py`, `dozer_*.py`, `paver_*.py`, every shared file, tests, page, notes | `bulldozer` (8, 19, 48 t; today's, eighties), `paver` (small, normal) |
+| helper "rollers" | `machine_kinds/rollers.py`, `grader.py`, `machine_parts/roller_*.py`, `grader_*.py` | `roller_soil` (one drum), `roller_road` (two drums, small and large), `roller_tyres`, `roller_hand` (walked behind; the plate), `grader` |
+| helper "rigs" | `machine_kinds/drill_rig.py`, `piling_rig.py`, `trencher.py`, `machine_parts/rig_*.py`, `trencher_*.py` | `drill_rig`, `piling_rig` (one tracked base, two masts), `trencher` |
+| helper "concrete and power" | `machine_kinds/concrete.py`, `power.py`, `machine_parts/concrete_*.py`, `power_*.py` | `concrete_pump` (on a trailer), `self_mixer` (loads itself), `site_mixer` (150 l), `generator`, `compressor`, `light_tower` |
+
+**New in the frame:** role `extra` = a second thing that moves beside the arm (ripper, winch, a hood that opens): `Extra(id, label, None, rig=…, moves=…)`; `Run.moves` + `Run.more(v, rig)` = wheels that lean, a frame that
+bends elsewhere; `Arm.digs` = its end may go below the ground.
+**Shared pieces, to use and not to copy:** `site_shell.shell` (a hood or box with its shape, rounded edge, gaps, louvred pockets, grilles; `latch`, `grip`, `letters`, `tread`), `site_tracks` (runs `dozer_tracks`,
+`rig_tracks`, `paver_tracks`; `frames(v, look)` belongs in the body), `site_places` (`dozer_cab`, `dozer_canopy`, `light_roof`, `roll_bar`; `canopy(Roof(…))`), 0891f's `earth_cabs`, `earth_wheels`, `loader_bodies`.
+Real sizes: `tasks/0891/REF-machines.md` section g. **Left out, too rare:** the large trench cutter (18 – 27 t).
+**Stands on** 0891a, b, h and f (their code is in this branch): lands after them.
+
+### Report 0891g (26 Dec 2026)
+
+**Built, `offered=False`, waits for the owner's OK on the page** `tasks/0891_page/g/index.html` (https://claude.ai/artifact/V4her7hJwgon1pEznDWzr5) (17 machines, 135 pictures). Model Opus · Medium: right for it.
+**The kinds:** bulldozer 8 · 19 · 48 t; grader 12 · 16 · 24 t; rollers: one drum 7 · 12.5 · 20 t (smooth or pads), two drums 2.8 · 4 · 10 t, rubber wheels 16 · 27 t, walked behind 0.6 · 0.7 t; vibrating plate 100 · 250 · 500 kg;
+paver 10 · 19 t; trench cutter 7.4 t; drill rig 50 · 93 t; piling rig 45 · 72 t; concrete pump 2.5 · 4.9 t; mixer that loads itself 2.5 · 3.5 m³; small mixer 150 · 190 l; generator 20 · 60 · 200 kVA; compressor 2.6 · 5 m³; light tower 7.5 · 8 m.
+An old look beside today's: bulldozer, grader, the three big rollers, paver, trench cutter, both rigs, generator, light tower's lamps. One look only: pump, mixers, compressor, walked behind and plate (two forms each).
+**Triangles** (limits 200,000 / 60,000 / 6,000): the largest is the 93 t drill rig, 198,370 / 55,707 / 5,172; bulldozer 48 t 114,844 / 30,700 / 2,700; grader 24 t 134,532 / 35,528 / 3,348. Single pieces a little over their own share, the whole machine well under: the bulldozer's ripper mount and beam in Traffic, the self-loading mixer's axle at Normal.
+**Checked:** every size and look for what touches and what hangs loose: every movement at both ends, at seven places between and random ones; every cylinder's length; the smooth check at Close-up and Normal. `tests/test_site_machines.py` (29 tests) and the frame's, pieces' and 0891f's machine tests: 497 passed on the web machine.
+**Not smooth yet, seen by the check:** the shared cab frame, steering column, cylinder and beacon (steps of 6 – 9°; 0910's), and of these machines: the rigs' rope over the top wheel (15°), the grader's drawbar at Normal (4 mm).
+**The independent look (22 points) and what it led to:** drivers' places that stood through the windscreen of short cabs (0891f mended the same in `earth_cabs.room_for`; roofs and open seats use it now), two black sheets (a bevel as large as its corner's radius folds a slab's ends: the plate's base, the small mixer's yoke), levers instead of a wheel on bulldozers and rigs (`Look.wheel`), the grader's pipes, names clear of seams and bars, hoses on the bulldozer's lifting cylinders. Looking between a movement's ends found two more: the self-loading mixer's shovel went through its cab (longer arms, a higher pin, no mirrors) and its steered wheels left their axle (an arm to the pin, `mixer_knuckle`).
+**Smaller than the real one:** the grader's blade turns ±48° (real: all round) and goes less far up, down and over; the rigs' masts lie down to 75° / 72° with their drive on, no folding top; the trencher on wheels steers like a skid steer.
+**Left out, too rare:** the large trench cutter (18 – 27 t). **Estimated** sizes say so in the page's tables.
+**For others:** the shared `spindle` turns about the wheel's middle and its inner end swings free of the axle (every steered axle of 0891a's frame; `Run.shapes["spindle"]` takes a shape of one's own now); `earth_check.py hits` looks at a movement's ends and at random poses only. 0891a's cylinder tube (Normal) and beacon (Traffic, its shine) are over their budget and not smooth on every machine: 0910's. A corner radius smaller than the rounded rim folds a sheet (a black crease the smooth check does not see).
+**Subagents:** three built (rollers + grader; rigs + trench cutter; concrete + power), one that built nothing looked at all of it.

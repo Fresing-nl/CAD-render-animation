@@ -777,7 +777,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0890i | **More ships: cargo and inland** (owner 29 Dec) – a page to pick from first | worker | Opus · High | open – later, after 0890g; brief later (lead) | tasks/0890-big-ships-you-put-together.md |
 | 0891c | **All forklifts and warehouse trucks** – twenty kinds (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: again, as an engineer, panels and doors that open → 1042d** | tasks/0891-machines-you-put-together.md |
 | 0891e | **Port machines: reach stacker, empty handler, terminal tractor …** (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: again, as an engineer, panels and doors that open → 1042d** | tasks/0891-machines-you-put-together.md |
-| 0891g | **Building site, the rest: bulldozer, roller, grader, drill …** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: again, as an engineer → 1042e** | tasks/0891-machines-you-put-together.md |
 | 0891i | **Ready moves for machines: stack, load a truck, dig and tip** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | open – after 0884j (its list of ready moves; 0891a's note is there); lands after 0891c or f | tasks/0891-machines-you-put-together.md |
 | 0891j | **Machines at random by use, on the page, sixteen ready ones** (owner 25 Dec) | worker | Opus · Medium | open – after 0883l, m, 0891c and one of 0891d – f | tasks/0891-machines-you-put-together.md |
 | 0892c | **Crew and fast boats, all types** (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: looks good, one more look at details and engineering → 1042c (goes in there first)** | tasks/0892-boats-you-put-together.md |
@@ -1069,6 +1068,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0891g | **Building site, the rest: bulldozer, roller, grader, drill …** (owner 25 Dec) · tasks/0891-machines-you-put-together.md | train |
 | 1037c | **Loaders and dumpers, round 3: engineering and hydraulics, the 20 t loader first** (0891f; owner 31 Dec) – pictures for his OK · tasks/1037-his-remarks-of-31-december.md | train |
 | 0891f | **Digging and loading: wheel loaders, backhoe loaders, skid steers, dumpers** – excavators: 0908 (owner 25 Dec) · tasks/0891-machines-you-put-together.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |

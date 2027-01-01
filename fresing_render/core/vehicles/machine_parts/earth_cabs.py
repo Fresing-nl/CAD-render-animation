@@ -41,6 +41,7 @@ class Look:
     foot: float = .965                                                # its own floor ends here (share of the length): behind it the machine's housing comes up, the seat stands on that
     pan: float = .44                                                  # the seat over the floor (metres)
     body: tuple = ()                                                  # inside this outline (shares, as the edges) frame and door have the machine's colour: the panel under the slanting window, the post behind
+    wheel: bool = True                                                # False = driven with levers: one on each side of the seat
 
 
 LOADER = Look(front=((.035, -.06), (.0, .10), (.205, .925)), back=((.965, .925), (1.0, .40), (1.0, -.06)), round_=(.05, .16, .12, .12, 1.6, .05), panes=((1, 2),), left=(("door", .04, .60, .01), ("pane", .655, .94, .36)),
@@ -242,7 +243,7 @@ def roof(v, f) -> list:
         h, L_ = k.high, x1 - x0
         P = [(x0, z1 - h), (x1, z1 - h), (x1 - .015, z1 - h * .72), (x1 - .15 * L_, z1 - h * .20), (x0 + .52 * L_, z1 + h * .05), (x0 + .15 * L_, z1 - h * .14), (x0 + .02, z1 - h * .70)]
         rr = [.012, .012, .05, .9, 2.0, .7, .05]
-        M = X.cushion(P, rr, SIDE, c - y, c + y, .070, pick(9, 4, 1), pick(7, 3, 1)) - prism(cross(rounded([(x0 + .05, z1 - h - .1), (x1 - .06, z1 - h - .1), (x1 - .10, z1 - h * .62), (x0 + .09, z1 - h * .62)], .03, 3)), SIDE, c - y + .035, c + y - .035)
+        M = X.cushion(P, rr, SIDE, c - y, c + y, .070, pick(7, 4, 1), pick(7, 3, 1)) - prism(cross(rounded([(x0 + .05, z1 - h - .1), (x1 - .06, z1 - h - .1), (x1 - .10, z1 - h * .62), (x0 + .09, z1 - h * .62)], .03, 3)), SIDE, c - y + .035, c + y - .035)
         out = [X.true(solid("CAB ROOF", k.roof, M, 32), X.Curve(P, rr, SIDE, c - y, c + y, .070))]
         out.append(X.slab("CAB ROOF", k.roof, [(x0 + .09, c - y + .04), (x1 - .10, c - y + .04), (x1 - .10, c + y - .04), (x0 + .09, c + y - .04)], TOP, z1 - h * .75, z1 - h * .60, 0))
         out.append(tube("AERIAL", "blackpaint", [(x0 + .30, c - y + .16, z1 - h * .3), (x0 + .30, c - y + .16, z1 + .02), (x0 + .22, c - y + .16, z1 + .20)], [.014, .008, .003], pick(8, 3, 3)))
@@ -331,8 +332,8 @@ def seat(m, x, y, z, slim=1.0):
     m.parts += few(tube("SEAT BELT", "plastic", [(x - .26, y + .25 * slim, z - .02), (x - .22, y + .262 * slim, z + .09)], .014, 8), rbox("BELT BUCKLE", "plastic", (.028, .02, .09), (x - .16, y - .256 * slim, z + .05), .005, 1), rbox("BELT BUCKLE", "gasred", (.018, .014, .012), (x - .16, y - .256 * slim, z + .099), 0, 0))
 
 
-def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=True, high=.44, foot=1.0, near_=0.0):
-    """Where one sits and what the hands and feet have: ``z0`` = the floor, ``x`` = the seat's middle; ``console`` = the side it stands on (0 = none). ``foot`` = how far the column's foot and
+def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=True, high=.44, foot=1.0, near_=0.0, side=.345):
+    """Where one sits and what the hands and feet have: ``z0`` = the floor, ``x`` = the seat's middle; ``console`` = the side it stands on (0 = none, 2 = both, each with its lever); ``side`` = how far from the seat's middle. ``foot`` = how far the column's foot and
     the pedals reach (1 = 0.80 m before the seat's middle, 0 = right under the wheel), ``near_`` = how much nearer the wheel stands: ``room_for`` says both."""
     z = z0 + high
     out = []
@@ -357,8 +358,8 @@ def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=Tru
             at = (X_(.80) - .10, yy, z0 + .10)
             out.append(X.slab("PEDAL", "rubber", rounded([(-.10, -wd / 2), (.10, -wd / 2), (.10, wd / 2), (-.10, wd / 2)], .014, pick(3, 1, 1)), K.FLAT, 0, .014, 0).moved(R2, at))
             out += few([rbox("PEDAL RIB", "rubber", (.007, wd * .8, .005), (d, 0, .016), 0, 0).moved(R2, at) for d in np.linspace(-.08, .08, 7)], rbox("PEDAL", "blackpaint", (.04, .03, .10), (X_(.80) - .08, yy, z0 + .05), 0, 0))
-    if console:
-        yy = y + console * .345
+    for e in {0: (), 2: (-1, 1)}.get(console, (console,)):
+        yy = y + e * side
         out.append(X.pressed("CONSOLE", "plastic", [(x + .34, z + .17), (x + .33, z + .245), (x + .20, z + .285), (x - .20, z + .235), (x - .30, z + .20), (x - .28, z - .10), (x + .02, z - .10), (x + .16, z + .13)], [.03, .04, .06, .05, .04, .04, .08, .10], SIDE, yy - .085, yy + .085, .020, pick(7, 3, 1), pick(4, 1, 1)))
         out.append(X.slab("ARMREST", "vinyl", rounded([(x + .06, yy - .055), (x - .26, yy - .055), (x - .26, yy + .055), (x + .06, yy + .055)], .03, pick(5, 1, 1)), TOP, z + .245, z + .300, pick(.016, .010, 0), seg=pick(3, 1, 1)))
         if lever:
@@ -394,7 +395,7 @@ def inside(m, f):
     k, x, z, c, w = f.k, f.x, f.z, f.c, f.w
     out = [X.slab("CAB FLOOR", "rubber", rounded([(x(.045), c - w + .05), (x(k.foot), c - w + .05), (x(k.foot), c + w - .05), (x(.045), c + w - .05)], .03, 2), TOP, f.z0 - .01, f.z0 + .012, 0)]
     xs, foot, near_ = room_for(f)
-    driver(m, xs, c, f.z0 + .012, k.lever, high=k.pan, foot=foot, near_=near_)
+    driver(m, xs, c, f.z0 + .012, k.lever, 0 if w < .42 else -1 if k.wheel else 2, wheel=k.wheel, high=k.pan, foot=foot, near_=near_, side=min(.345, w - .13))
     zt = f.z(.52)
     xf = f.front_at(zt)
     screen(m, (xf - .20, c - w + .17, zt), (-1, .55, .08))

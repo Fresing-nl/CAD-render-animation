@@ -35,7 +35,8 @@ def reach(v) -> tuple:
     px, pz, _o = pin(v)
     L = math.hypot(px - x, z - pz)
     if v.lifts == 20:
-        return L, large.LOW, math.degrees(math.asin((v.height - z) / L)), large.REST
+        height = work(v)[0]["height"]  # An explicit out-of-range request still needs a drawable preview.
+        return L, large.LOW, math.degrees(math.asin((height - z) / L)), large.REST
     return L, -math.degrees(math.asin((z - min(.22 + .03 * L / 2.45, pz - .004)) / L)), math.degrees(math.asin(min(.95, (v.height - z) / L))), -math.degrees(math.asin((z - pz) / L))
 
 
