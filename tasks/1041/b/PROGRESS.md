@@ -1,5 +1,7 @@
 # 1041b – Rescue trucks, truck interiors and railways
 
+01 Jan 23:43 UTC – Brought in main with 1040e. The lists settled and precheck passed. Checking the Windows test split and measuring the crowded metro again.
+
 01 Jan 23:40 UTC – 0904f2 · 118 trackside checks, 270 wire, scene and colour checks and 62 bridge and tunnel line checks passed. Next are main and the final precheck.
 
 01 Jan 23:33 UTC – 0905h · 114 cab, drive, camera, interior and seating tests passed. Three more checks confirmed which doors move. Next are the detailed masts.
