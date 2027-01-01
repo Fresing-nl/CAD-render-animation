@@ -723,11 +723,12 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
     """The vehicle of this number. ``hold`` = what is held, one id or several: ``{"group": "truck"}``, ``{"kind": "van", "scheme":
     "white"}``, ``{"colours": ["RAL 5010", "RAL 3020", "RAL 9016"]}``, ``{"dirt": 0.1}``, ``{"cab": ("day", "sleeper")}``. One design, several, or how often each:
     ``{"design": "van_a"}``, ``("van_a", "van_b")``, ``{"van_a": 3, "van_b": 1}`` (kinds and fields take such numbers too). Only designs on
-    offer are drawn, unless one is held by its id. Trucks start from what they are for: ``use``, ``place`` and more to hold – ``truck_uses.Hold``."""
-    from . import paint, truck_uses
+    offer are drawn, unless one is held by its id. Trucks start from what they are for: ``use``, ``place`` and more to hold – ``truck_uses.Hold``;
+    buses too, from their own table: ``bus_uses``."""
+    from . import bus_uses, paint, truck_uses
     hold = dict(hold or {})
     if {"use", "place"} & set(hold):
-        return truck_uses.random_truck(seed, hold)
+        return bus_uses.random_bus(seed, hold) if bus_uses.meant(hold) else truck_uses.random_truck(seed, hold)
 
     def held(n):
         v = hold.get(n)
@@ -753,6 +754,8 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
         raise ValueError("No vehicle fits what is held")
     if truck_uses.has(kid) and all(d.frame is not None for d in ks[kid]):
         return truck_uses.random_truck(seed, hold, tuple(d.id for d in ks[kid]))
+    if kid == "bus" and (known := tuple(d.id for d in ks[kid] if bus_uses.draws(d.id, int(hold.get("version") or 0)))):
+        return bus_uses.random_bus(seed, hold, known)
     k = get(kid)
     did = pick(seed, "design", [(d.id, weight("design", d.id, d.weight)) for d in ks[kid]]) or ks[kid][0].id
     d = design(did)

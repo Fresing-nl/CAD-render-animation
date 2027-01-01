@@ -8,7 +8,7 @@ under "What a shape does".**
 
 | key | what | example |
 |---|---|---|
-| `scheme` | one of `paint.SCHEMES` (23): white, one, line, cab, stripes, company, contractor, broad, fine, swoosh, diagonal, fade, letters, old, municipal, rescue, utility, heavy, rental, primer, bare, halves, works (0905b; what a train is offered: `paint.RAIL`) | `"swoosh"` |
+| `scheme` | one of `paint.SCHEMES` (25): white, one, line, cab, stripes, company, contractor, broad, fine, swoosh, diagonal, fade, letters, old, municipal, rescue, fire_line, fire_slant (0894d), utility, heavy, rental, primer, bare, halves, works (0905b; what a train is offered: `paint.RAIL`) | `"swoosh"` |
 | `c1` `c2` `c3` | the scheme's colours, RAL or `#RRGGBB` | `"RAL 5010"` |
 | `low` `frame` `wheels` `edges` `tarp` `crane` | that part in a colour of its own (`paint.PARTS`); left out = as it always was | `"RAL 3020"` |
 | `vessel` `second` `works` | parts of a body in a colour of their own (0894b): zones 4, 5, 6; which a body has and what they are called: `Body.painted` | `"RAL 6018"` |
@@ -44,3 +44,8 @@ worked out from the vehicle. **0883l:** its uses name one of these rows. How oft
 **A new name** goes at the end of `COMPANIES`; then `tools/make_vehicle_letters.py`. Invented, and a number of 01632 960 000 – 999.
 
 Not shown far away (beyond ~120 m): the frame's, wheels' and edges' own colours. Pictures: `tools/paint_sheet.py`.
+
+## Buses (0888g)
+
+`schemes(sp)` gives a bus only what suits one (`paint.BUS`); without a word on its work it takes the row "city bus", "coach" (types with "coach" in their id) or "old bus" of `USES`. Its names are those of `lettering.COMPANIES`
+with "coach" or "city bus" in their last column. It gets no number from the paint: a bus has its fleet number among its choices.

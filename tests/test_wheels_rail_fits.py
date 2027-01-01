@@ -48,7 +48,13 @@ def contacts(parts, name, other):
 def test_fits(kind, seed, name):
     from fresing_render.core import build_check
     machine = kind in ("wheel_loader", "rope_crawler")
-    limits, state = maker("machine" if machine else "vehicle", draw(kind, seed, kind == "semi_tank"))
+    if kind == "bus":
+        # The bus table now draws a diesel coach for 10231. Keep the original city bus with bottles on the roof.
+        sp = spec.new("bus", design="bus_city", seed=seed, length="l2", floor="low", doors="front_rear", power="gas", energy_at="roof",
+                      way_out="hammer", mirror="one_each", dirt=.06, paint={"scheme": "line", "c1": "RAL 1021", "c2": "RAL 3020", "c3": "RAL 5010"})
+    else:
+        sp = draw(kind, seed, kind == "semi_tank")
+    limits, state = maker("machine" if machine else "vehicle", sp)
     poses = [{}]
     if machine:
         for end in (0, 1):

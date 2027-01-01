@@ -231,6 +231,11 @@ def litres(v):
     return round(area(g.o) * (g.c - g.a + .22) * .95 * 1000, -2)
 
 
+def beside(own):
+    """The pump platform's beams and pressure pipe must clear the side boxes and their brackets."""
+    return ((own["length"] - DECK - .20 - .30, own["length"]),)
+
+
 def high(v):
     g = shape(v)
     top = max(g.walk + .17, g.z1 + .20)
@@ -258,7 +263,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("tank_water", "Tank for water", make, weight=1, version=2, hangs=.30, length=(3.8, 7.6, .05, 5.0), high=high, gives=("closed", "tank"), usual=REAR, letters=letters, ready=READY,
+MODULE = Body("tank_water", "Tank for water", make, weight=1, version=2, hangs=.30, beside=beside, length=(3.8, 7.6, .05, 5.0), high=high, gives=("closed", "tank"), usual=REAR, letters=letters, ready=READY,
               painted={"vessel": "Tank", "second": "Second colour", "works": "Platform and racks"},
               fields=(Field("style", "Shape", (O("round", "Round", 6), O("oval", "Oval", 5))),
                       Field("livery", "Tank's paint", (O("plain", "One colour", 6), O("band", "A band along it", 4), O("slash", "Two colours, slanting", 2))),

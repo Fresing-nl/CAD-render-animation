@@ -120,6 +120,20 @@ session grows long, stop after a finished one and name the rest.** Page for his 
 | **f** | cherry picker (small on a van to 70 m) · sliding bed · heavy recovery · tow truck with wheel lift · road works with board and cushion · **new:** pothole mender with hot box · tar sprayer · road marking. (The concrete pump: 0894h) |
 | **g** | mobile winch · cable drums (both also for his own trade: rope, guides and brakes right) · workshop and service, with tyre and lorry service as a filling · **new:** overhead line and mast truck · drilling rig for wells |
 
+### Report 0894d
+
+**Five new bodies: fire engine, turntable ladder, rescue truck, tank engine for rough ground, command vehicle. Waits for his OK on the page.** Page: `tasks/0894_page/d` (made by `tasks/0894/make_page_d.py`), https://claude.ai/artifact/4ubRiHr3Mvntw7tb1vAFmg (private to him). Clip: private repository `fresing-render-clips`, `0894d/clip.mp4` (made by `tasks/0894/make_fire_clip.py`). Model · effort: Opus · High was right (new shapes, a ladder that folds and turns).
+
+- **What opens and moves:** roller shutters on real contents, flaps as steps, pump at the rear with a pull-out hose trolley, water cannon on the roof and on the bumper, light mast, ladder with four legs, turntable, four pieces and cage (its end folds), awning, steps, door, dish and roof boxes of the command vehicle. All with a hinge, limits and plain names.
+- **By choice:** crew cabin or none, pump rear or none, shutters / flaps, contents, crane behind the cab or at the rear or none, winch, cannon, roof load, marks (line, slanting stripes, squares), words FIRE / BRANDWEER / FEUERWEHR / RESCUE, blue lights as a bar or beacons, ready paints in the German, Dutch and British ways. What does not fit is refused with a sentence. No real brigade's crest, name or number.
+- **Blue lights only on these bodies**, never burning by themselves; a cab's usual amber beacons stay off them.
+- **Triangles** close / 5 m / far, everything open: engine 78,974 / 8,784 / ≤ 900, rescue 76,352 / 8,824, tank 77,386 / 8,666, command 47,262 / 8,490, ladder at work 76,018 / 8,776. The bodies stay under the limits themselves: the frame's own thinning tore the stripes and made wheels eight-cornered.
+- **Three rounds.** The last by a subagent that did not build it; nearly all its points are built. **Not judged by it again.** Not followed: the crane stays behind the cab unless chosen otherwise (the brief: "rescue truck with crane").
+- **Tested here:** `tests/test_truck_fire.py` (64), all 413 tests of the other trucks and those of lamps, paint, function list and guide, and the special bodies' tests for these five (15) pass. **No `[full run]` yet:** it comes after his OK, with `main` merged.
+- **A shared test made finer:** `test_no_two_things_stand_in_one_place` put one box round a slanting part; the ladder over the cab (11 cm clear) and, on `main` too, a spray bar beside an air tank counted as in one place. `_slices` cuts such parts short now; a new test shows that a real touch is still found.
+- **Left open:** water from the cannons waits for 0898c (`nozzles()` is ready, `tasks/layout/0894d.md`) · the airport engine needs a chassis of its own · Random does not draw them before his OK (`Use("fire")` in `truck_uses.py`, `LIKED`) · the cab is not the final one (0883b).
+- **Shared files touched, for the lead:** `truck_frame.py` (`Body.beside`, `ahead`), `truck_space.py`, `paint.py`, `page.py`, `lettering.py` with its letters (`data/vehicle_letters.*`), `core/lamps.py`, `bodies/facts.py`, `blender/vehicle_paint.py`, `tools/paint_sheet.py`, `tools/truck_special_sheet.py`.
+
 ### Report 0894e (29 Dec 2026)
 
 **All twelve kinds are built, and four more waste trucks after the photos he sent on 29 Dec. The pictures wait for his OK.** Page `tasks/0894_page/e` (every kind: before and after, at work, close by, three lengths, every choice, ready paints), to tick: https://claude.ai/artifact/AJG87wofqD1my6o4QcRnPw (private to him), clip `0894e/clip.mp4` in the private repository of clips. Model · effort: Opus · High was right (new shapes); long: next time cut in two.

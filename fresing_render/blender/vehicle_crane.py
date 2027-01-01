@@ -14,7 +14,7 @@ import bpy
 from mathutils import Vector
 
 from ..core import lifting_library as LL
-from ..core.vehicles import truck_frame as F
+from ..core.vehicles import truck_frame, truck_frame as F, van_frame
 from ..core.vehicles.cranes import loader
 from . import build, lamps, lifting, vehicles
 
@@ -37,8 +37,21 @@ def item(sp: dict):
     return lifting.item_at(os.path.join(LL.BUILTIN_DIR, name))
 
 
+def other_kind(root) -> str:
+    """The name of a crane of another kind on this truck or van, as the page writes it; "" = none."""
+    if root is None or not vehicles.is_vehicle(root):
+        return ""
+    sp = vehicles.spec(root)
+    frame = {"truck": truck_frame, "van": van_frame}.get(sp.get("kind"))
+    c = frame.crane_of(sp) if frame is not None else None
+    return c.label if c is not None and c.id != loader.MODULE.id else ""
+
+
 def why_not(root) -> str:
     """Why the swap cannot be made, in a sentence; "" = it can."""
+    other = other_kind(root)
+    if other:
+        return f"{other}: this kind of crane is only for the picture, there is no working one yet"
     if spec(root) is None:
         return "Pick a truck with a loader crane first"
     if any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in lamps._family(root)):
@@ -90,7 +103,8 @@ class FRESING_OT_vehicle_working_crane(bpy.types.Operator):
         if context.scene is None:
             return False
         if picked(context) is None:
-            cls.poll_message_set("Pick a truck with a loader crane first")
+            ob = context.active_object
+            cls.poll_message_set(why_not(vehicles.of(ob) if ob is not None else None) or "Pick a truck with a loader crane first")
             return False
         return True
 

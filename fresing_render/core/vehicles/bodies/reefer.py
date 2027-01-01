@@ -81,11 +81,70 @@ def evaporator(b, d0, z1):
     for q in (-.52, 0, .52):
         H.fan(b, d0 + .622, q, z1 - .118, .088, 1)
     b.across("EVAPORATOR TRAY", "stainless", [(d0, zb - .003), (d0 + .50, zb + .017), (d0 + .605, zb + .067), (d0 + .612, zb + .060), (d0 + .50, zb + .004), (d0, zb - .018)], -y - .006, y + .006)
-    b.rod("EVAPORATOR DRAIN", "plate_white", [(d0 + .03, y - .06, zb - .01), (d0 + .03, y - .06, FLOOR + .01)], .012, 10)
+    b.rod("EVAPORATOR DRAIN", "plate_white", [(d0 + .06, y - .06, zb - .004), (d0 + .06, y - .06, FLOOR + .01)], .012, 10)
+    b.rod("DRAIN CUP", "stainless", [(d0 + .06, y - .06, FLOOR - .002), (d0 + .06, y - .06, FLOOR + .016)], (.045, .036), b.v.pick(18, 9, 4))
     if close:
         for q in (-.26, .26):                                                # its panels' joints, screws
             b.box("EVAPORATOR SEAM", "grey", (d0 + .10, d0 + .622), (q - .001, q + .001), (zb + .02, zt), 0, seg=0)
         b.rivets([(d0 + .6205 - .125 * (z1 - .03 - z), s * q, z) for s in (1, -1) for q in (.39, .655, .79) for z in (z1 - .045, z1 - .175)], .005, both=False, look="x")
+
+
+def two_rooms(b, d):
+    """The wall between the two rooms, .08 m thick, with a wide door, and the second evaporator behind it."""
+    y, z1, a, t = b.h - .067, b.top - .09, .55, min(FLOOR + 2.0, b.top - .24)
+    hole = rect(-a, FLOOR + .012, a, t, .02, 2)
+    b.put(kit.plate("COLD WALL", "plate_white", rect(-y, FLOOR, y, z1, 0, 1), kit.FRONT, -d - .04, -d + .04, 0, "body", (hole,)))
+    b.put(kit.plate("COLD WALL FRAME", "stainless", rect(-a - .06, FLOOR + .002, a + .06, t + .06, .02, 1), kit.FRONT, -d - .046, -d + .046, 0, "body", (hole,)))
+    b.put(kit.plate("COLD DOOR", "plate_white", rect(-a + .006, FLOOR + .018, a - .006, t - .006, .02, 1), kit.FRONT, -d - .052, -d + .030))
+    b.box("COLD DOOR GRIP", "stainless", (d + .050, d + .085), (a - .16, a - .12), (FLOOR + .90, FLOOR + 1.20), .006)
+    for z in (FLOOR + .30, t - .30):
+        b.box("COLD DOOR HINGE", "stainless", (d + .040, d + .060), (-a - .05, -a + .16), (z - .025, z + .025), .005)
+    evaporator(b, d + .045, b.top - .088)
+    b.box("STRIP RAIL", "stainless", (d - .075, d - .053), (-a - .03, a + .03), (t - .045, t), .003)              # eight strips on a rail before the door
+    w = 2 * a / 7.2
+    for k in range(8):
+        q = -a - .02 + (2 * a + .04 - w) * k / 7
+        b.box("STRIP CURTAIN", "milk", (d - .068 + .006 * (k % 2), d - .065 + .006 * (k % 2)), (q, q + w), (FLOOR + .02, t - .040), 0, seg=0)
+
+
+def guard(b, half):
+    """Bars that keep the load off the front wall, so that the air can come back behind it."""
+    for y in np.linspace(-half + .10, half - .10, b.v.pick(9, 5, 3)):
+        b.box("AIR GUARD", "alu", (.080, .156), (y - .015, y + .015), (FLOOR + .10, FLOOR + 1.30), .003)
+    for z in (FLOOR + .10, FLOOR + 1.27):
+        b.box("AIR GUARD", "alu", (.155, .167), (-half + .06, half - .06), (z, z + .05), .002)
+
+
+def duct(b, d0, d1):
+    """The cold air's way over the load: a flat duct of cloth under the roof, open at its sides."""
+    z, w = b.top - .090, .325
+    n = max(2, round((d1 - d0) / (.30 if b.v.close else 1.2)))
+    b.run("AIR DUCT", "plate_white", [(-w, z), (-w, z - .06), (-w + .07, z - .115), (0, z - .125), (w - .07, z - .115), (w, z - .06), (w, z)], d0, d1)
+    for d in np.linspace(d0 + .05, d1 - .05, n):
+        b.run("AIR DUCT RIB", "grey", [(-w - .002, z), (-w - .002, z - .061), (-w + .069, z - .117), (0, z - .127), (w - .069, z - .117), (w + .002, z - .061), (w + .002, z)], d - .006, d + .006)
+
+
+def rooms(b, v, first, last, behind) -> list:
+    """[(from, to), …] that can be filled: ``first`` metres behind the front wall, ``last`` before the rear, ``behind`` the wall between two rooms (its door needs the room)."""
+    if v.rooms != "two" or v.partition != "none":
+        return [(first, b.L - last)]
+    d = I.split_at(v)
+    return [(first, d - .14), (d + .045 + behind, b.L - last)]
+
+
+def meat(b, d0, d1, y):
+    """Rails for hanging meat under the roof, their hangers, hooks that slide on them."""
+    top = b.top - .088
+    n = b.v.pick(5, 5, 3)
+    at = np.linspace(-y + .28, y - .28, n)
+    for w in at:
+        b.box("MEAT RAIL", "galv", (d0, d1), (w - .006, w + .006), (top - .20, top - .14), .002, seg=1)
+        for d in np.arange(d0 + .25, d1 - .1, .19 if b.v.close else .60):
+            b.rod("MEAT HOOK", "stainless", [(d, w - .016, top - .150), (d, w, top - .132), (d, w + .016, top - .150), (d, w + .014, top - .27), (d, w - .02, top - .31), (d, w - .04, top - .28)], .005, 5 if b.v.close else 3)
+    for d in np.linspace(d0 + .10, d1 - .10, max(3, round((d1 - d0) / 1.2))):
+        b.box("MEAT RAIL BEAM", "alu", (d - .025, d + .025), (-y + .013, y - .013), (top - .062, top - .001), .004)
+        for w in at:
+            b.box("MEAT RAIL HANGER", "galv", (d - .02, d + .02), (w - .010, w + .010), (top - .16, top - .058), 0, seg=0)
 
 
 def make(v):
@@ -118,8 +177,19 @@ def make(v):
     if b.near and S.shows(v):                                        # the evaporator under the roof
         evaporator(b, .08, b.top - .088)
     if S.shows(v):
+        if v.rooms == "two" and v.partition == "none" and b.near:            # frozen at the front, chilled behind: a thick wall with a door, a second cold end
+            two_rooms(b, I.split_at(v))
+        if v.meat == "yes" and v.cargo == "none" and b.near:
+            for p, q in rooms(b, v, .80, .30, .80):
+                meat(b, p, q, b.h - .069)
         I.inside(b, v, .069, .081, holes, fr[0], fr[2], cold=True)
-        I.load(b, v, .70, b.L - .2, 2.42)
+        for p, q in rooms(b, v, .70, .2, 1.10):
+            I.load(b, v, p, q, 2.42)
+        if b.near:
+            guard(b, b.h - .069)
+            if v.meat != "yes" and v.lights != "round" and v.partition == "none" and not [i for i in v.places or () if i["wall"] == "roof"]:
+                for p, q in rooms(b, v, .72, .9, .72):
+                    duct(b, p, q)
     things.draw()
     m = b.finish(boxes, logo=-.0115)
     if v.places is not None:
@@ -130,6 +200,14 @@ def make(v):
 def check(v, lay):
     yield from S.nothing_opens(v)
     yield from I.check(v, high(v))
+    if v.rooms == "two" and v.partition != "none":
+        yield "Two rooms have their own thick wall between them: choose no partition wall", ("body_partition",)
+    if v.rooms == "two" and v.deck != "none":
+        yield "The second floor would go through the wall between the two rooms", ("body_deck",)
+    if v.meat == "yes" and v.deck != "none":
+        yield "Under meat rails there is no room for a second floor", ("body_deck",)
+    if v.meat == "yes" and v.cargo != "none":
+        yield "Meat rails hang where the load stands: leave it empty", ("body_cargo",)
     if v.unit == "front":
         room, need = lay.frame_z + SUB + high(v) - .06 - lay.top, UNIT[2] + .06
         if room < need - 1e-6:
@@ -156,7 +234,8 @@ FIELDS = (Field("unit", "Cooling unit", (Option("front", "Over the cab", 5), Opt
           Field("rear", "Rear", (Option("double", "Two doors", 4), Option("roller", "Roller door", 1), S.CLOSED)),
           Field("side_door", "Door in the side", (Option("none", "None", 4), Option("right", "On the right", 2), Option("left", "On the left", .3), Option("both", "On both sides", .2))),
           height(2.2, 3.0), OPEN(Option("side", "Side doors open", 0), Option("all", "Everything open", 0)), CARGO, S.PLACES,
+          Field("rooms", "Rooms", (Option("one", "One", 1), Option("two", "Two, each with its own cold", 0)), group=I.MORE), Field("meat", "Meat rails", (Option("none", "None", 1), Option("yes", "Rails with hooks", 0)), group=I.MORE),
           *(f for f in I.fields() if f.id != "skin"))
-MODULE = Body("reefer", "Refrigerated body", make, version=2, weight=4, fields=FIELDS, length=(4.2, 9.6, .05, 7.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: WIDE, floor_at=FLOOR, bearing=bearing, conditioned=True,
+MODULE = Body("reefer", "Refrigerated body", make, version=3, weight=4, fields=FIELDS, length=(4.2, 9.6, .05, 7.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: WIDE, floor_at=FLOOR, bearing=bearing, conditioned=True,
               gives=("floor", "closed", "cold"), mass=lambda v: 1.1 + .27 * v.bed + I.heavier(v), asks=("bed", "tyres_up", "side_steps"), over_tyres=.10, usual=usual, check=check,
               walls=walls, stands=stands, short=("side_door",), says=lambda v: I.says(v, high(v)))

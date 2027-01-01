@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, LOOK, _check, _shot, stop, tour_set
 
 
-@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="0.2.752", order=490.5)
+@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="next", order=490.5)
 def build_road_vehicles(b: Build):
     """Task 0836g: a queue made in one go, one of it changed by hand, and one that was put down alone."""
     from .. import ops_vehicles
@@ -99,3 +99,22 @@ stop("vehicle_train", LOOK, "road_vehicles", "Vehicles: put a train together",
      "couples there. Choose under What is it for? a mixed goods train and press Random a few times. Then Place it: one click puts the whole train down. The check puts "
      "one together on the page's rules, without the scene.",
      where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Trains > Add behind it…", since="0.2.742", shot="Vehicles: pick, change, many", check=_check_train, order=291.8)
+
+
+def _check_bus(_scene):
+    from ...core.vehicles import bus_uses as U, own as OW, page as PG, spec as SP
+    got = OW.ready("bus")
+    _check(len(got) == 12 and not any(SP.problems(sp) for _i, _n, sp in got), "the twelve ready buses are not all there")
+    p = PG.Page(PG.first("bus"))
+    _check(p.choose("sign", "12 Station") and p.sp.get("sign") == "12 Station", "the destination sign does not take a text")
+    for k, u in enumerate(U.uses()):
+        sp = PG.another(p.sp, k, (), u.id)
+        _check(sp.get("use") == u.id and not SP.problems(sp), f"{u.label} at random does not hold together")
+    return f"{len(U.uses())} sorts of work at random, {len(got)} ready buses"
+
+
+stop("vehicle_bus", LOOK, "road_vehicles", "Vehicles: buses and coaches",
+     "Try it: press Add vehicle…, then Buses. Choose under What is it for? a holiday coach, or under Where? the airport, and press Random a few times. Under Signs type what the "
+     "destination sign shows – a line and a place, in amber or white; the paints that suit a bus are under Scheme. Ready-made has twelve to start from. The check makes one "
+     "for every sort of work on the page's rules, without the scene.",
+     where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Buses > What is it for?", since="next", shot="Vehicles: pick, change, many", check=_check_bus, order=291.85)
