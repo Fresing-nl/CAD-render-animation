@@ -1,6 +1,6 @@
 """1042g · Exercise new vehicles through the catalogue, assembly and hinge APIs."""
 
-SECS = 146  # until a run has recorded it (task 1022)
+SECS = 76  # until a run has recorded it (task 1022)
 import math
 
 import numpy as np

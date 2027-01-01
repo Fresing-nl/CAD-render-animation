@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**23:42 UTC** · The [review page](../../1042_page/g/README.md) shows the comparison views, both cabins and the open panels. Next is your look.
+![Linde with all openings raised or swung out](../../1042_page/g/carfullopen.jpg)
+
 **23:39 UTC** · All four wheels clear on both vehicles through the sampled travel. The bed floor now ends at the tubs. Next is the comparison page.
 ![Kade with the gate folded](../../1042_page/g/pickupfullcargo.jpg)
 

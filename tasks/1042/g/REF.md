@@ -21,6 +21,13 @@ Linde uses a welded passenger cell. Sills, pillars and crossmembers around the d
 Kade uses a ladder frame. Crossmembers support separate cab and box. A longitudinal engine drives a gearbox and shaft to a live rear axle on leaf springs. The load passes from the corrugated bed through its transverse bearers to both rails. The gate folds down at the bed sill.
 Both have a cooling pack directly behind the intake. The outer door pressing folds over an inner sheet. The front stile takes the hinge pair and the back stile takes the latch. A rubber strip separates glass from painted metal.
 
+## Photographs with panels open
+
+- [Estate load space](https://www.autoevolution.com/news/skoda-details-the-660-liter-boot-of-the-new-superb-combi-96841.html) and [luggage compartment fittings](https://www.skoda-auto.com/models/layers/layers/all-new-superb-combi-interior)
+- [Estate engine bay](https://commons.wikimedia.org/wiki/File:Passat_Variant_B8_2.0BiTDI_engine.jpg)
+- [Crew pickup with gate down](https://www.vehiclesizes.com/cars/ford/ranger/ranger-iv-supercrew-americas-2019/images/91216-open-red-pickup-truck-cargo-bed-tailgate) and [exterior gallery](https://www.caranddriver.com/photos/g60228943/2024-ford-ranger-drive-gallery/)
+- [Crew pickup under the bonnet](https://www.vehiclesizes.com/cars/ford/ranger/ranger-iv-supercrew-americas-2019/images/91217-engine-bay-open-hood-engine-components-2019)
+
 ## Estate photographs · form, glazing, interior
 - [Volvo V90 (SPA) 1X7A0384.jpg](<https://commons.wikimedia.org/wiki/File:Volvo_V90_%28SPA%29_1X7A0384.jpg>)
 - [Volvo V90 Diesel registered November 2018 1969cc.jpg](<https://commons.wikimedia.org/wiki/File:Volvo_V90_Diesel_registered_November_2018_1969cc.jpg>)
@@ -46,11 +53,9 @@ Both have a cooling pack directly behind the intake. The outer door pressing fol
 - [VOLVO V70 1997-2000.JPG](<https://commons.wikimedia.org/wiki/File:VOLVO_V70_1997-2000.JPG>)
 - [2008 Volvo V50 (MY09) LE station wagon (2015-07-15) 01.jpg](<https://commons.wikimedia.org/wiki/File:2008_Volvo_V50_%28MY09%29_LE_station_wagon_%282015-07-15%29_01.jpg>)
 - [Opel Insignia Sportstourer Edition Pannacotta Interieur.JPG](<https://commons.wikimedia.org/wiki/File:Opel_Insignia_Sportstourer_Edition_Pannacotta_Interieur.JPG>)
-- [2008 Volkswagen Passat (3C) R36 4MOTION sedan (2010-07-19) 01.jpg](<https://commons.wikimedia.org/wiki/File:2008_Volkswagen_Passat_%283C%29_R36_4MOTION_sedan_%282010-07-19%29_01.jpg>)
 - [VW Passat Variant 2.0 TDI R-Line (B9) – f 07072024.jpg](<https://commons.wikimedia.org/wiki/File:VW_Passat_Variant_2.0_TDI_R-Line_%28B9%29_%E2%80%93_f_07072024.jpg>)
 - [Volvo V60 – Frontansicht, 12. Juni 2011, Düsseldorf.jpg](<https://commons.wikimedia.org/wiki/File:Volvo_V60_%E2%80%93_Frontansicht%2C_12._Juni_2011%2C_D%C3%BCsseldorf.jpg>)
 - [2018 Volkswagen Passat GTE Advance S-A 1.4 Rear.jpg](<https://commons.wikimedia.org/wiki/File:2018_Volkswagen_Passat_GTE_Advance_S-A_1.4_Rear.jpg>)
-- [BMW 5 SERIES LWB SEDAN (BMW G38) China.jpg](<https://commons.wikimedia.org/wiki/File:BMW_5_SERIES_LWB_SEDAN_%28BMW_G38%29_China.jpg>)
 - [Audi A6 Avant 2.8.jpg](<https://commons.wikimedia.org/wiki/File:Audi_A6_Avant_2.8.jpg>)
 
 ## Pickup photographs · tracks, cabs, door opening, bed
@@ -130,3 +135,24 @@ Independent views of main's parked estate and quay pickup, 1.5 m from the faces,
 28. Pickup bumpers, step and plates.
 29. Axles, springs and steering absent.
 30. No powertrain, tank or exhaust.
+
+## Overlay check
+
+The [estate](../../1042_page/g/car.svg) and [pickup](../../1042_page/g/pickup.svg) drawings show the nominal envelope in orange behind the body sections. The side and plan points come from the original loft tables. The front and rear outlines are construction sketches. Use the orthographic views on the [review page](../../1042_page/g/README.md) to judge the finished corners.
+
+I placed the side panel vertices over five photographs per vehicle, using the two visible hubs for the axle line and interpolating the vertical scale from the tyre radii. These are the wheel centres in pixels from the top left of each 346 × 186 comparison cell. Each pair is front then rear, followed by the corresponding radii. The photos stay with their publishers.
+
+| Vehicle | Photo | Front | Rear | Radii |
+| --- | --- | --- | --- | --- |
+| Linde | [1](<https://commons.wikimedia.org/wiki/File:2017_Volvo_V90_Momentum_in_Black_Stone%2C_rear_right%2C_2025-05-17.jpg>) | 311, 121 | 159, 133 | 25, 27 |
+| Linde | [2](<https://commons.wikimedia.org/wiki/File:Volvo_V90_Ocean_Race_Rear.jpg>) | 279, 97 | 186, 133 | 17, 25 |
+| Linde | [3](<https://commons.wikimedia.org/wiki/File:Volvo_V60_%E2%80%93_Frontansicht%2C_12._Juni_2011%2C_D%C3%BCsseldorf.jpg>) | 171, 140 | 306, 111 | 31, 24 |
+| Linde | [4](<https://commons.wikimedia.org/wiki/File:2018_Volkswagen_Passat_GTE_Advance_S-A_1.4_Rear.jpg>) | 321, 120 | 195, 138 | 26, 33 |
+| Linde | [5](<https://commons.wikimedia.org/wiki/File:Volvo_V90_%28SPA%29_1X7A0384.jpg>) | 167, 137 | 35, 108 | 34, 24 |
+| Kade | [1](<https://commons.wikimedia.org/wiki/File:Ford_Ranger_Stormtrak_%28T6%2C_P375%29_1X7A0369.jpg>) | 34, 121 | 169, 142 | 24, 31 |
+| Kade | [2](<https://commons.wikimedia.org/wiki/File:2024_Volkswagen_Amarok_Highline_3.0_V6_%28facelift%2C_Argentina%29_%281-3%29.jpg>) | 178, 139 | 283, 98 | 30, 21 |
+| Kade | [3](<https://commons.wikimedia.org/wiki/File:2007_Ford_Ranger_Thunder_TDCI_Automatic_3.0_Front.jpg>) | 162, 139 | 293, 122 | 31, 27 |
+| Kade | [4](<https://commons.wikimedia.org/wiki/File:2017_Ford_Ranger_Limited.jpg>) | 161, 142 | 55, 118 | 32, 23 |
+| Kade | [5](<https://commons.wikimedia.org/wiki/File:2016_Toyota_HiLux_Invincible_D-4D_4WD_2.4_Front.jpg>) | 196, 140 | 53, 119 | 30, 25 |
+
+The wheel centres align by construction. The roof and belt broadly follow the photos, with visible differences at the estate rear pillar and the pickup cab back and bonnet. At this scale one pixel represents about 10–20 mm. Differences in viewing angle, camera and the reference bodies rule out a 10 mm surface claim. The dimensions above and the measured model widths in the report are the checks that can be repeated reliably.

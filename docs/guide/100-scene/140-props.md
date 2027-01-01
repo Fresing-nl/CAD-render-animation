@@ -145,6 +145,11 @@ When you frame a close view, you can see the clearance above a van’s front tyr
 4. **Place it: click where it goes.** The vehicle hangs on the mouse and stands on the ground, leaning with a slope. **R** turns it 15° (Shift+R the
    other way); beside a road of the terrain it turns with the lane. Click puts it down, Esc stops.
 
+**Estate and pickup.** In **Add vehicle…**, choose **Estate** for **Linde** or **Pickup** for **Kade**.
+Set **Steering wheel** to **Left** or **Right**. Under **Open**, set each of the four doors, the **Bonnet** and
+the **Tailgate** from 0 to 100%. The estate hatch swings up and the pickup gate folds down. Choose **Full detail**
+for a view under the bonnet or underneath the vehicle.
+
 <a id="vehicle-paint"></a>
 **Ready paints, your own name or logo.** A concrete mixer, the refuse trucks, tanks, sweeper, gritter and the like have more under **Paint**:
 
