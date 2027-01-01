@@ -4182,3 +4182,27 @@ def motion_cable_run(ctx):
     bpy.context.view_layer.update()
     return (f"{w.run.length:.0f} m of line, {r['pieces']} pieces of film, {info['frames']} pictures; pit {r['pit']:.1f} m deep with "
             f"{r['ends']} cable ends, {r['turf']} pieces of torn grass")
+
+
+@line("motion.train_work", "Leave two wagons, draw clear and couple again", "next", (F,),
+      what="Check that the wagons stay put, the locomotive comes back to the buffers and Stop removes the moving parts", order=931.1)
+def motion_train_work(ctx):
+    import bpy
+    from ...blender import animation, rail_drive, rail_work, rail_work_parts
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    item, _, _ = rail_drive.set_up_test(scene, wagons=2)
+    a = rail_work.tour_example(scene, item)
+    scene.fresing.animations_index = len(scene.fresing.animations)-1
+    _, wagon = rail_drive.cars(scene, item)[:2]
+    _update()
+    before = wagon.matrix_world.translation.copy()
+    warnings = animation.bake(scene, a)["warnings"]
+    _check(not warnings, " ".join(warnings))
+    away, back = rail_work.check_example(scene)
+    scene.frame_set(animation.frame_of(a, a.blocks[-1].start))
+    _check((wagon.matrix_world.translation-before).length < .003, "The standing wagon moved")
+    _check(away > 5.9 and back < .003, "The locomotive missed its wagon")
+    animation.clear_keys(scene)
+    _check(not any(rail_work_parts.BASE in ob for ob in scene.objects), "The coupling stayed on after Stop")
+    return f"Drew clear by {away:.2f} m and came back within {back*1000:.1f} mm"

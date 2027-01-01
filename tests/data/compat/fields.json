@@ -414,6 +414,7 @@
     "MECHANISM": 7,
     "MOTOR": 5,
     "POSE": 1,
+    "RAIL_WORK": 24,
     "SCREEN": 17,
     "SEQUENCE": 11,
     "SHOW": 3,
@@ -906,6 +907,94 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRAnimBlock.rw_avoid": {
+   "default": "",
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.rw_car": {
+   "default": "",
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.rw_cargo": {
+   "default": "",
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.rw_job": {
+   "default": "COUPLE",
+   "file": "blender/rail_work.py",
+   "items": {
+    "CLOSE": 7,
+    "COUPLE": 0,
+    "DOWN": 9,
+    "EMPTY": 5,
+    "LOAD": 3,
+    "MOVE": 2,
+    "OPEN": 6,
+    "SPLIT": 1,
+    "UNLOAD": 4,
+    "UP": 8
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.rw_metre": {
+   "default": 0.0,
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.rw_other": {
+   "default": "",
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.rw_share": {
+   "default": 0.5,
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.rw_side": {
+   "default": "LEFT",
+   "file": "blender/rail_work.py",
+   "items": {
+    "LEFT": 0,
+    "RIGHT": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.rw_speed": {
+   "default": 15.0,
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.rw_time": {
+   "default": 2.5,
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.rw_tool": {
+   "default": "",
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.rw_track": {
+   "default": "",
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRAnimBlock.scr_at": {
    "default": 0.0,
@@ -14363,6 +14452,94 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.rw_avoid": {
+   "default": "",
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.rw_car": {
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRSceneSettings.rw_cargo": {
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRSceneSettings.rw_job": {
+   "default": "COUPLE",
+   "file": "blender/rail_work.py",
+   "items": {
+    "CLOSE": 7,
+    "COUPLE": 0,
+    "DOWN": 9,
+    "EMPTY": 5,
+    "LOAD": 3,
+    "MOVE": 2,
+    "OPEN": 6,
+    "SPLIT": 1,
+    "UNLOAD": 4,
+    "UP": 8
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSceneSettings.rw_metre": {
+   "default": 0.0,
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.rw_other": {
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRSceneSettings.rw_share": {
+   "default": 0.5,
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.rw_side": {
+   "default": "LEFT",
+   "file": "blender/rail_work.py",
+   "items": {
+    "LEFT": 0,
+    "RIGHT": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSceneSettings.rw_speed": {
+   "default": 15.0,
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.rw_time": {
+   "default": 2.5,
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.rw_tool": {
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRSceneSettings.rw_track": {
+   "default": "",
+   "file": "blender/rail_work.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRSceneSettings.saved_by": {
    "default": "",
    "file": "blender/props.py",
@@ -14747,13 +14924,21 @@
    "default": "GOODS",
    "file": "blender/rail_drive.py",
    "items": {
+    "COILS": 9,
     "DOUBLE": 4,
     "FAST": 5,
+    "FLAT": 8,
     "GOODS": 0,
     "GOODS_LONG": 1,
+    "HOPPER": 10,
     "INTERCITY": 3,
     "LOCO": 6,
-    "REGIONAL": 2
+    "METRO": 13,
+    "REGIONAL": 2,
+    "SHUNTER": 7,
+    "SLIDING": 12,
+    "TIPPING": 11,
+    "TRAM": 14
    },
    "kind": "choice",
    "type": "ENUM"

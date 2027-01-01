@@ -64,6 +64,9 @@ def clear(scene):
             trash.add(body)
             if body.data:
                 trash.add(body.data)
+                trash.update(m for m in body.data.materials if m and m.get(MADE))
+            if body.animation_data and body.animation_data.action:
+                trash.add(body.animation_data.action)
         if "rw_spring" in body:
             body.delta_location.z = body["rw_spring"]
             del body["rw_spring"]
@@ -229,6 +232,21 @@ def apply(k, b, change, start, end):
             p = next((p for p in lay.pieces() if p.kind == "end" and (p.at[0] > 0) == (face == "front")), None)
             if p and "screw" in p.module.joins:
                 _screw(_part(k, find(k.scene, root), p), bow, other, a, c, change.ride, k.scene.render.fps / k.scene.render.fps_base)
+    if b.rw_job == "EMPTY":
+        i = g.ids.index(b.rw_car)
+        p = g.train.row.cars[i].lay.pieces()[0]
+        if p.module.id not in {"hopper", "tipping"} or not p.v.fill:
+            k.warnings.append("Pick a full hopper or tipping wagon")
+            return
+        emptied = k.__dict__.setdefault("yard_empty", set())
+        if b.rw_car in emptied:
+            k.warnings.append("That wagon has already been emptied")
+            return
+        emptied.add(b.rw_car)
+        point, axes = g.stand(T.worked(k.scene)).on([0]).body(i)
+        M = np.eye(4)
+        M[:3,3], M[:3,:3] = point[0], axes[0]
+        _pour(k, _part(k, find(k.scene, b.rw_car), p), M @ p.matrix, start, end)
     if b.rw_job in {"UP", "DOWN"}:
         pantographs(k, g.stand(T.worked(k.scene)), [find(k.scene, uid) for uid in g.ids], start, 1, b.rw_job, end)
     if b.rw_job in ("OPEN", "CLOSE"):
@@ -468,3 +486,116 @@ def pantographs(k, ride, tops, f0, fps, job="", end=None):
             states[name] = heights[-1]
     if job and not matched:
         k.warnings.append("Pick an electric train with a pantograph")
+
+
+def _pour_mesh(w):
+    """The ordinary 0898a field and streams. Keep the rendering here separate from the volumes (1037l)."""
+    verts, faces = [], []
+    for heap in w.heaps.values():
+        f = heap.f
+        size = .5*f.cell
+        nx, ny = math.ceil(10/f.cell), math.ceil(8/f.cell)
+        z = f.read(-nx, -ny, 2*nx, 2*ny)[0]
+        k = np.arange(z.size).reshape(z.shape)
+        q = np.stack((k[:-1,:-1], k[:-1,1:], k[1:,1:], k[1:,:-1]), -1).reshape(-1, 4)
+        q = q[(z.ravel()[q] > .002).any(1)]
+        used, order = np.unique(q.ravel(), return_inverse=True)
+        y, x = np.unravel_index(used, z.shape)
+        faces.extend((order.reshape(-1,4) + len(verts)).tolist())
+        verts.extend(np.column_stack(((x-nx)*f.cell+size, (y-ny)*f.cell+size, z[y,x]+f.z0)))
+    for stream in w.streams():
+        if len(stream.at) < 2:
+            continue
+        along = np.gradient(stream.at, axis=0)
+        up = np.cross(along, stream.across)
+        up /= np.maximum(1e-8, np.linalg.norm(up, axis=1))[:, None]
+        first = len(verts)
+        for p, side, normal, width, thick in zip(stream.at, stream.across, up, stream.wide, stream.thick):
+            i = len(verts)
+            for x, y in ((-1,-1), (1,-1), (1,1), (-1,1)):
+                verts.append(p + x*width*.5*side + y*thick*.5*normal)
+            if i != first:
+                faces.extend((i+j-4, i+(j+1)%4-4, i+(j+1)%4, i+j) for j in range(4))
+    return verts, faces
+
+
+def _stroke(part, tipping, u):
+    v = part.piece.v
+    verts = part.base.copy()
+    w = v.wide/2 - .04
+    pivot = np.array([-.8*w, v.floor])
+    def turn(points, angle, axis):
+        c, s = math.cos(angle), math.sin(angle)
+        return (points - axis) @ np.array([[c, s], [-s, c]]) + axis
+    for name, sl, (x, y, z) in part.rows:
+        p = verts[sl, 1:]
+        if not tipping and name in {"FLAP", "FLAP LIP", "FLAP END", "FLAP FOOT", "FLAP STAY"}:
+            hinge = np.array([(w-.11)*np.sign(y), v.floor+1.05*(v.high-v.floor)/2.75-.055])
+            p[:] = turn(p, np.sign(y)*1.1*u, hinge)
+        if tipping and name.startswith("TIP TUB"):
+            if name == "TIP TUB":
+                # The discharge wall swings clear about the floor edge before the bed comes up.
+                gate = p[:,0] < -w*.86
+                p[gate] = turn(p[gate], min(1., u*3)*1.17, pivot)
+            p[:] = turn(p, math.pi/4*u, pivot)
+        if tipping and name == "TIP CYLINDER":
+            foot, top = np.array([y, v.floor-.55]), np.array([y, v.floor])
+            p[:] = _align(p, foot, top, foot, turn(top, math.pi/4*u, pivot))
+    return verts
+
+
+def _pour(k, part, matrix, start, end):
+    from ..core.rail_work import discharge
+    from . import animation, lamps
+    from mathutils import Matrix
+    piece = part.piece
+    tipping = piece.module.id == "tipping"
+    samples = [(u, left, _pour_mesh(w)) for u, left, w in discharge(piece.v, tipping)]
+    # Separate draw records have changing topology. Key their visibility, never use a frame-change handler.
+    material = bpy.data.materials.new("Yard material")
+    material[MADE] = True
+    colour = {"coal": (.05, .047, .045), "grain": (.58, .34, .095)}.get(getattr(piece.v, "goods", ""), (.24, .20, .17))
+    material.diffuse_color = (*colour, 1.)
+    shader = material.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value = (*colour, 1.)
+    shader.inputs["Roughness"].default_value = .95
+    empty = part.base.copy()
+    for name, sl, _ in part.rows:
+        if name.startswith("HEAP"):
+            empty[sl] = (0, 0, piece.v.floor)
+    span = max(1, end-start)
+    frames = np.linspace(start, end, len(samples))
+    keys = [(f, 1-left) for f, (_, left, _) in zip(frames, samples)]
+    part.animate("Discharged", empty, [*keys, (end, 1.)])
+    states = np.array([u for u, _, _ in samples])
+    # Lift, discharge, then reset the empty wagon.
+    for i in range(1, 13):
+        values = np.maximum(0., 1-abs(states*12-i))
+        part.animate(f"Stroke {i}", _stroke(part, tipping, i/12),
+                     [*zip(start+(frames-start)*.78, values), (start+.78*span, values[-1]),
+                      (end-.22*span*(i+1)/12, 0) if i < 12 else (end-.22*span, 1),
+                      (end-.22*span*i/12, 1), (end-.22*span*(i-1)/12, 0), (end, 0)])
+    shown = {}
+    for f, (_, _, shape) in zip(frames, samples):
+        shown[round(start + (f-start)*.78)] = shape
+    times = list(shown)
+    for i, (f, (verts, faces)) in enumerate(shown.items()):
+        if not faces:
+            continue
+        me = bpy.data.meshes.new("Discharge")
+        me.from_pydata(verts, [], faces)
+        me.materials.append(material)
+        me.shade_smooth()
+        ob = bpy.data.objects.new("Falling load", me)
+        k.scene.collection.objects.link(ob)
+        ob[MADE] = True
+        ob.hide_select = True
+        ob.matrix_world = Matrix(matrix)
+        animation._channelbag(ob, "OBJECT")
+        for frame, hidden in [(f-1, True), (f, False)] + ([(times[i+1], True)] if i+1 < len(times) else []):
+            ob.hide_render = ob.hide_viewport = hidden
+            for prop in ("hide_render", "hide_viewport"):
+                ob.keyframe_insert(data_path=prop, frame=frame)
+        for fc in lamps._curves(ob):
+            for point in fc.keyframe_points:
+                point.interpolation = "CONSTANT"

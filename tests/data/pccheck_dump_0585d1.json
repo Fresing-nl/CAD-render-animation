@@ -2544,6 +2544,22 @@
    "code": "ca87dd4958787503"
   },
   {
+   "id": "motion.train_work",
+   "title": "Leave two wagons, draw clear and couple again",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Check that the wagons stay put, the locomotive comes back to the buffers and Stop removes the moving parts",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_train_work",
+   "code": "d8e7d2cedb690b7b"
+  },
+  {
    "id": "motion.soil",
    "title": "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved",
    "since": "0.2.676",
@@ -9337,6 +9353,7 @@
   "motion_tracks",
   "motion_trailers",
   "motion_train",
+  "motion_train_work",
   "motion_transporters",
   "motion_vehicle_drive",
   "motion_vehicle_presets",
@@ -9983,6 +10000,7 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
+   "motion.train_work",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
@@ -10673,6 +10691,7 @@
     "structure.parts_own",
     "scene.moving_water",
     "scene.vehicles",
+    "motion.train_work",
     "scene.vehicles_own",
     "scene.vehicles_row",
     "scene.vehicles_full",
@@ -10993,6 +11012,7 @@
     "tour.train",
     "tour.train_way",
     "tour.train_live",
+    "tour.train_work",
     "tour.drive_ship_live",
     "tour.deep_slot",
     "tour.remove",
@@ -11570,6 +11590,7 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
+   "motion.train_work",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",

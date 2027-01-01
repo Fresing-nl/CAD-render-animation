@@ -27,6 +27,10 @@ def build_rail_drive(b: Build):
     shot = _shot(b, "Tour: trains")
     a.name, a.start_shot = ANIM, shot.name
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
+    from .. import rail_work
+    job = rail_work.tour_example(b.scene, _it)
+    job.start_shot = shot.name
+    job.quality, job.out_resolution, job.out_format = "draft", "preview", "presentation"
 
 
 def _check_train(scene):
@@ -75,3 +79,16 @@ stop("train_live", MOTION, "rail_drive", "Drive a train yourself",
      "In Trains on tracks press Drive it yourself…. The up arrow goes, down brakes: it is heavy, so brake early. Left and right set the next turnout; "
      "the way lies green on the track. Enter keeps the drive, Esc throws it away.",
      where=places.where("FRESING_PT_drive"), shot="Tour: trains", since="next", check=_check_live, order=989.73)
+
+
+def _check_work(scene):
+    from .. import rail_work
+    away, back = rail_work.check_example(scene)
+    _check(away > 5.9 and back < .003, "The locomotive did not come back to its wagon")
+    return f"The locomotive drew clear by {away:.1f} m and came back within {back*1000:.1f} mm"
+
+
+stop("train_work", MOTION, "rail_drive", "Leave the wagons and come back",
+     "Watch the coupling behind the locomotive. It leaves the wagons where they stand, moves six metres, then backs up slowly. "
+     "In 6 Animation there is a separate bar for each of the three jobs.",
+     where=places.where("FRESING_PT_drive"), animation="Fetch the wagons", play=True, since="next", check=_check_work, order=989.74)

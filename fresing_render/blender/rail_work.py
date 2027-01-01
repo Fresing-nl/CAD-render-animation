@@ -520,3 +520,39 @@ def conflicts(scene, anim, warnings):
                     warnings.append(meeting(w, name, title, ride, start, t))
                     told.add(pair)
                     break
+
+
+def tour_example(scene, item):
+    """Uncouple and come back to the same wagon. Leave the existing trip in its own film."""
+    from . import animation
+    settings = scene.fresing
+    old = settings.animations_index
+    a = settings.animations.add()
+    a.name = animation.unique_name(scene, "Fetch the wagons")
+    settings.animations_index = len(settings.animations)-1
+    try:
+        loco, wagon = T.cars(scene, item)[:2]
+        add(scene, "SPLIT", wagon)
+        add(scene, "MOVE", loco, track="t1", metre=104, speed=5)
+        add(scene, "COUPLE", loco, wagon)
+        return a
+    finally:
+        settings.animations_index = old
+
+
+def check_example(scene):
+    from . import animation
+    a = animation.active(scene)
+    item = T.active(scene)
+    engine, wagon = T.cars(scene, item)[:2]
+    frame = scene.frame_current
+    def gap(f):
+        scene.frame_set(f)
+        return (engine.matrix_world.translation - wagon.matrix_world.translation).length
+    try:
+        start = gap(1)
+        away = gap(animation.frame_of(a, a.blocks[-1].start)) - start
+        back = gap(animation.frame_of(a, a.blocks[-1].start+a.blocks[-1].duration)) - start
+        return away, abs(back)
+    finally:
+        scene.frame_set(frame)

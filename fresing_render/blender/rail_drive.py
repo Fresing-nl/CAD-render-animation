@@ -48,6 +48,14 @@ READY = (                            # what "Put a train on the track" offers; e
     ("DOUBLE", "Double deck train", "A double deck intercity train", (("unit", "double_deck"),)),
     ("FAST", "High speed train", "A high speed train", (("unit", "fast"),)),
     ("LOCO", "Locomotive alone", "One electric locomotive", ("electric",)),
+    ("SHUNTER", "Diesel shunter", "A short locomotive to fetch or leave wagons", ("shunter_new",)),
+    ("FLAT", "Container wagon", "A 60 ft wagon with empty pins for a loose container", ("container_60",)),
+    ("COILS", "Coil wagon", "An empty cradle with its hoods open at the front", ("coils",)),
+    ("HOPPER", "Hopper", "A loaded hopper with discharge gates on both sides", ("hopper",)),
+    ("TIPPING", "Tipping wagon", "Two tubs that empty to one side", ("tipping",)),
+    ("SLIDING", "Sliding wall wagon", "Open its sliding wall on the loading side", ("sliding_four",)),
+    ("METRO", "Metro", "A metro set with doors on both sides", (("unit", "metro"),)),
+    ("TRAM", "Tram", "An articulated tram with low steps", (("unit", "tram"),)),
 )
 WAGONS = ("GOODS", "GOODS_LONG")     # those that get the number of wagons
 _RIDES: dict = {}                    # item name -> (what it was made from, Ride or the words why not)
@@ -464,6 +472,10 @@ def ready_cars(kind: str, wagons: int) -> list:
     """The vehicles of a ready train."""
     from ..core.vehicles import consist
     row = next(r for r in READY if r[0] == kind)[3]
+    if kind == "FLAT":
+        return consist.new({**consist.vehicle(row[0]), "loads": []})["cars"]
+    if kind == "COILS":
+        return consist.new({**consist.vehicle(row[0]), "body_hoods": "front", "body_coils": "no"})["cars"]
     if kind in WAGONS:
         row = (row[0], (row[1][0], max(int(wagons), 1)))
     return consist.new(*row)["cars"]

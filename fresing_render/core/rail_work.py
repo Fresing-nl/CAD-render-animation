@@ -194,3 +194,45 @@ class Yard:
             raise ValueError("The siding is too short for the locomotive to draw clear")
         take("MOVE", engine, track=clear.track, metre=clear.m, speed=WALK)
         return moves
+
+
+def discharge(v, tipping):
+    """0898a in wagon coordinates. Return samples of the stroke, the share still aboard and the actual World.
+
+    Treat each tub as a side-dumping bed, each side of the hopper saddle as a bin ending over its chute.
+    Times are illustrative. The animation step scales the whole pour, including the last fall and settling.
+    """
+    import math
+    from . import carried
+    count = int(v.tubs) if tipping else 2
+    length = (v.length - .5) / count
+    width = v.wide / 2 - .04
+    if tipping:
+        inside = carried.bed(1.6*width, length-.3, v.high-v.floor-.1, cell=.18)
+    else:
+        inside = carried.hopper((v.length-.8, width-.15), (v.length-1.6, .76),
+                                (v.high-v.floor)*.57, box=(v.high-v.floor)*.4, cell=.18)
+    kind = "Gravel" if tipping or v.goods != "grain" else "Grain"
+    bins = [carried.Container(inside, kind, v.fill) for _ in range(count)]
+    world = carried.World(bins, floor=-.36, cell=.20)
+    for i in range(321):
+        u = min(i / (34 if tipping else 12), 1.)
+        angle = u*math.pi/4
+        c, s = math.cos(angle), math.sin(angle)
+        matrices = []
+        for j in range(count):
+            if tipping:
+                x = length * (j+.5-count/2)
+                matrices.append(np.array([[0, -1, 0, x], [c, 0, -s, -.8*width],
+                                          [s, 0, c, v.floor+.04], [0, 0, 0, 1.]]))
+            else:
+                M = np.eye(4)
+                M[:3,3] = 0, (1 if j else -1)*(width+.31), v.floor-.26
+                matrices.append(M)
+        world.step(carried.Frame(matrices, [[u]]*count), .05 if i else 0.)
+        parts = world.parts()
+        left = parts["containers"] / max(1e-8, world.given)
+        if i % 2 == 0:
+            yield u, left, world
+            if u == 1 and parts["air"] < .0001 * world.given and left < .03:
+                return
