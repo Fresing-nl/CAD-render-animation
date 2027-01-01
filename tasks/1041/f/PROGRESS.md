@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+23:32 UTC · The same older file opened on both versions. All 650 meshes match and both gaps measure 0 m. The first Make took 1.74 times main, so I’m cutting repeated plant work and measuring again.
+![Saved place opened on main](old-main.jpg) ![Same file on this branch](old-joined.jpg)
+
 23:24 UTC · I found a 36 cm drop in an older tunnel when Blender rebuilt the empty meshes. Seven checks now pass, including the original bridge, quay and tunnel dimensions. Next I’ll compare the two renders of one saved file.
 
 23:22 UTC · Stop now has a turn before the new place replaces the old one. The late cancellation test failed twice before and now passes, including rebuilding afterwards. Next I’ll compare cost and a saved project.
