@@ -99,8 +99,11 @@ def test_on_a_usual_frame_the_body_stays_one_shape():
 
 
 def test_number_207_and_no_step_over_a_wheel():
-    from test_truck_frame import wild
-    sp, _no = wild(207)
+    # The extra cranes changed the random edits for 207. Keep its original furniture truck.
+    sp = V.change(V.new("truck", design="truck_site"), body="furniture", axles="8x4", height="low",
+                  wheelbase=6.1, load=5.5, side=["ladder"], front=[])
+    sp = V.change(sp, body_side_doors="one")
+    assert not V.problems(sp)
     assert (sp["axles"], sp["body_side_doors"], sp["wheelbase"], sp["load"]) == ("8x4", "one", 6.1, 5.5)
     assert sp["body"] == "furniture" and sp["height"] == "low" and in_tyres(sp) == {}
     lay = F.FRAME.layout(sp)                                                                                    # its side door stands over the second front axle

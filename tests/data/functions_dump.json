@@ -6805,7 +6805,7 @@
 },
 {
 "id": "scene.vehicles_fire",
-"title": "Fire and rescue trucks: fire engine, turntable ladder, rescue truck, tank engine, command vehicle",
+"title": "Fire and rescue trucks: fire engine, aerial ladder, rescue truck, tank engine, command vehicle",
 "family": "scene",
 "panel": "FRESING_PT_road_vehicles",
 "fold": "",
