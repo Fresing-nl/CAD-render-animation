@@ -3,9 +3,14 @@
 > "Looks good, but the parts used in interiors like the wheels, shelves and such can get more details and look more like the real thing."
 
 - **Meant to reach** – Make the fittings believable from a metre away.
-- **Reached** – The first workshop is in the truck. The reviewer wants more shoulder detail on the tyres and fewer repeated tools.
+- **Reached** – You can see through the wheel, into the slots in the shelf posts and down to the trolley brakes.
 - **Not part of it** – Outside detail on the fire trucks belongs to 1037d.
-- **Next** – Compare the new pictures with real equipment twice, then show them for your approval.
+- **Next** – Check the cargo fittings against photos again and compare the cost at Normal.
+
+15:34 Amsterdam · The second look caught a brace across the wheel nuts. A shorter brace now meets a top rail. The next pictures show what holds the load.
+![A spare wheel on two tubes](rack.jpg)
+![Slotted posts, folded edges, labels and parcels](parcels.jpg)
+![Airport catering trolleys with brake pedals and a retaining bar](trolleys.jpg)
 
 15:20 Amsterdam · First look at the workshop. The rack post hides the hub from this angle. I’ll move the camera and refine the tools.
 ![Workshop before the first corrections](first.jpg)
