@@ -103,3 +103,70 @@ def test_real_film_scan(tmp_path):
         assert any(r["source"] == "app:end" and r["start"] == 177 / 25 for r in after)
     finally:
         fresing_render.unregister()
+
+
+def test_every_rule_has_an_independent_limit_and_switch():
+    for key, rule in R.RULES.items():
+        check = R.Report()
+        check.test(key, 1, rule.limit * (.5 if rule.below else 2))
+        assert check.rows and check.rows[0].rule == key
+        for limit in [None, rule.limit * (.25 if rule.below else 3)]:
+            check = R.Report({key: limit})
+            check.test(key, 1, rule.limit * (.5 if rule.below else 2))
+            assert not check.rows
+
+
+def test_only_use_live_clash_rows(monkeypatch):
+    from types import SimpleNamespace as Obj
+    pytest.importorskip("bpy")
+    from fresing_render.blender import review_remarks as rv
+    scene = Obj(fresing=Obj(cables=[Obj(part=Obj(name="Cord"))]))
+    a = Obj(name="Example", fps="25")
+    rows = [Obj(part_a=name, part_b="Shelf", label_a=name, label_b="Shelf", depth=.006, kind=kind,
+                frame_from=26, frame_to=51) for name, kind in
+            [("Cord", "CLASH"), ("Arm", "CLASH"), ("Hook", "NEAR"), ("Bolt", "MODEL")]]
+    monkeypatch.setattr(rv.film_check, "is_current", lambda sc, name: True)
+    monkeypatch.setattr(rv.clash, "settings", lambda sc: Obj(rows=rows))
+    monkeypatch.setattr(rv.clash, "state", lambda sc: {"checked": False})
+    report = R.Report()
+    assert not rv._clashes(scene, a, report) and not report.rows
+    monkeypatch.setattr(rv.clash, "state", lambda sc: {"checked": True})
+    assert rv._clashes(scene, a, report)
+    assert [(r.rule, r.start, r.end) for r in report.rows] == [("cable", 1., 2.), ("clash", 1., 2.)]
+
+
+def test_wheel_and_load_on_a_raised_surface(monkeypatch):
+    from types import SimpleNamespace as Obj
+    pytest.importorskip("bpy")
+    from mathutils import Vector
+    from fresing_render.blender import joints, lifting, lifting_rig, place, review_remarks as rv
+    report, last = R.Report(), {}
+    load = Obj(name="Box", rig_state="DOWN")
+    motion = Obj(matrix_world=Obj(translation=Vector((0, 0, 2.5))))
+    wheel = Obj(name="Wheel", motion=motion, roll=0)
+    monkeypatch.setattr(joints, "get_value", lambda j: j.roll)
+    monkeypatch.setattr(place, "floor_z", lambda s: 0.)
+    monkeypatch.setattr(lifting_rig, "surface_at", lambda s, xy, z, **kw: (2, "deck"))
+    monkeypatch.setattr(lifting, "plan", lambda s: Obj(loads=[load]))
+    monkeypatch.setattr(lifting_rig, "ground_gap", lambda s, ld: {"gap": 0.})
+    for i in range(2):
+        wheel.roll = 2 * i
+        motion.matrix_world.translation = Vector((i, 0, 2.5))
+        rv._contact(None, report, [(wheel, .5, set())], last, i, 1)
+    assert not report.rows
+    motion.matrix_world.translation = Vector((2, 0, 2.8))
+    monkeypatch.setattr(lifting_rig, "ground_gap", lambda s, ld: {"gap": .3})
+    rv._contact(None, report, [(wheel, .5, set())], last, 2, 1)
+    assert {r.rule for r in report.rows} == {"load", "wheel", "hang"}
+
+
+def test_one_sibling_stays_behind():
+    from types import SimpleNamespace as Obj
+    import numpy as np
+    pytest.importorskip("bpy")
+    from fresing_render.blender import review_remarks as rv
+    group = [Obj(name=name, matrix_world=Obj(translation=(x, 0, 0)))
+             for name, x in [("A", 0), ("B", 1.1), ("C", 1.2)]]
+    report = R.Report()
+    rv._left_behind([(group, np.array([[0, 0, 0], [.1, 0, 0], [.2, 0, 0]]))], 1, .5, report)
+    assert [(r.rule, r.subject) for r in report.rows] == [("behind", "A")]

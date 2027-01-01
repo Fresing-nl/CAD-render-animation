@@ -1,5 +1,7 @@
 # 1040d · Look through my film
 
+23:26 UTC · Check wheels against the road and cameras against the seabed. Seven tests pass. Next come the final film counts and timings.
+
 23:21 UTC · Teach film review on the practice crane. The guide builds and the Full and scaled Heavy PC checks pass. Next comes tuning on the tour.
 
 23:15 UTC · Add Look through my film, Stop and rule settings. The independent retest found 13 of 13 faults and both controls stayed clean. Next come the guide and measurements.

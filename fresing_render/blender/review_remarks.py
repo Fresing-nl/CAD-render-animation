@@ -98,7 +98,7 @@ def _clashes(scene, a, report):
 
 def _existing(scene, a):
     film = things.id_of("animation", a)
-    return [n for n in notes.read(scene) if film and n["film"] == film]
+    return notes.read(scene, film=film) if film else []
 
 
 def show_fix(scene, key):
@@ -128,6 +128,7 @@ def scan(scene, limits=None, clients="", folder=""):
         raise S.Refused(review_try.blocked(scene))
     length = animation.length_seconds(a)
     report = R.Report(limits)
+    signature = film_check.steps_key(scene, a)
     yield "Checking steps and words"
     cuts = _steps(scene, a, report, length, clients)
     skipped = []
@@ -135,7 +136,7 @@ def scan(scene, limits=None, clients="", folder=""):
         skipped.append("run Clash check for intersections")
     yield "Checking pictures"
     yield from _pictures(scene, a, report, length, cuts, folder, skipped)
-    if animation.active(scene) != a or notes.locked(scene):
+    if animation.active(scene) != a or notes.locked(scene) or film_check.steps_key(scene, a) != signature:
         raise S.Refused("The animation changed. Look through it again")
     existing = _existing(scene, a)
     report.test("open", 0, sum(n["state"] in N.OPEN and not n["source"].startswith("app:") for n in existing))
@@ -143,7 +144,8 @@ def scan(scene, limits=None, clients="", folder=""):
     for row in reversed(found):  # Film shows the latest note first.
         notes.add(scene, row.text, start=animation.frame_of(a, row.start), end=animation.frame_of(a, row.end),
                   source="app:" + row.rule, subject=row.subject, step=row.step)
-    notes.refresh(scene)
+    if found:
+        notes.refresh(scene)
     from ..core.words import plural
     yield " · ".join([plural(len(found), "new note"), *skipped])
 
@@ -172,14 +174,17 @@ def _labels(scene, a, boxes, size, t, gap, report):
             report.test("cover", t, 100 * share, pair[:60], subject=pair, gap=gap)
 
 
-def _camera(scene, boxes, size, t, gap, report, previous, cut):
+def _camera(scene, boxes, size, t, gap, report, previous, cut, obstacles):
     from ..core import shot_rules
-    from . import place, shot_proposals
+    from . import place, shot_proposals, surroundings
     cam = scene.camera
     eye = cam.matrix_world.translation
     axes = cam.matrix_world.to_quaternion().to_matrix()
     direction = -axes.col[2]
-    report.test("ground", t, (place.floor_z(scene) - eye.z) * 1000, gap=gap)
+    floor = surroundings.seabed_z(scene)
+    if floor is None:
+        floor = place.floor_z(scene)
+    report.test("ground", t, (floor - eye.z) * 1000, gap=gap)
     if abs(direction.z) < .99:
         report.test("tilt", t, abs(math.degrees(math.atan2(axes[2][0], axes[2][1]))), gap=gap)
     world = boxes.world_corners(scene)
@@ -203,8 +208,12 @@ def _camera(scene, boxes, size, t, gap, report, previous, cut):
             report.test("hidden", t, 100, gap=gap)
         return state
     # A back face in both directions is evidence of being inside a solid, unlike a bounding box.
-    dg = bpy.context.evaluated_depsgraph_get()
-    hit, p, normal, _, ob, _ = scene.ray_cast(dg, eye, direction)
+    # Asking Blender for a ray builds a scene-wide acceleration structure. A camera
+    # outside every part, with no possible foreground, needs no ray at all.
+    hit = False
+    if obstacles or (world.min(axis=0) <= eye).all() and (world.max(axis=0) >= eye).all():
+        dg = bpy.context.evaluated_depsgraph_get()
+        hit, p, normal, _, ob, _ = scene.ray_cast(dg, eye, direction)
     if hit and ob.get("fr_kind") == "part" and normal.dot(direction) > 0:
         back, q, n, _, other, _ = scene.ray_cast(dg, eye, -direction)
         if back and other == ob and n.dot(direction) < 0:
@@ -220,7 +229,7 @@ def _camera(scene, boxes, size, t, gap, report, previous, cut):
     if not front.any() or (hi < 0).any() or (lo > 1).any():
         report.test("hidden", t, 100, gap=gap)
         return state
-    if hit and ob.get("fr_kind") != "part" and not ob.hide_render:
+    if hit and ob.name in obstacles and not ob.hide_render:
         # Confirm obstruction towards several different parts before calling a machine hidden.
         centres = world.reshape(-1, 8, 3).mean(axis=1)
         rays = centres[::max(1, len(centres) // 9)][:9]
@@ -228,7 +237,7 @@ def _camera(scene, boxes, size, t, gap, report, previous, cut):
         for point in rays:
             delta = point - np.array(eye)
             ok, _, _, _, cover, _ = scene.ray_cast(dg, eye, delta, distance=float(np.linalg.norm(delta)))
-            blocked += int(ok and not cover.hide_render and cover.get("fr_kind") != "part")
+            blocked += int(ok and not cover.hide_render and cover.name in obstacles)
         report.test("hidden", t, 100 * blocked / len(rays), gap=gap)
     fill = max(hi - lo)
     report.test("small", t, 100 * fill, gap=gap)
@@ -243,16 +252,17 @@ def _wheels(scene):
     for rig in vehicle_rig.rigs(scene):
         if vehicle_rig.is_made(rig):
             js = vehicle_rig.joints_of(scene, rig)
+            own = {p.name for p in vehicle_rig.parts_below(rig.top, scene)} if rig.top else set()
             for i, side, data in V.stations(vehicle_rig.spec(rig)):
                 joint = js.get(V.key(i, side, "roll"))
                 if joint and joint.motion:
-                    yield joint, V.radius(data)
+                    yield joint, V.radius(data), own
 
 
 def _contact(scene, report, wheels, last, t, gap):
     from . import lifting, lifting_rig, place
     floor = place.floor_z(scene)
-    for j, radius in wheels:
+    for j, radius, own in wheels:
         p = j.motion.matrix_world.translation
         angle = joints.get_value(j)
         if j.name in last:
@@ -261,7 +271,7 @@ def _contact(scene, report, wheels, last, t, gap):
             if travel > .05:
                 report.test("wheel", t, abs(travel - roll) * 100 / travel, j.name, subject=j.name, gap=gap)
         last[j.name] = p, angle
-        ground, _ = lifting_rig.surface_at(scene, p.xy, p.z - radius - .001, ground=floor)
+        ground, _ = lifting_rig.surface_at(scene, p.xy, p.z, ignore=own, ground=floor)
         report.test("hang", t, (p.z - radius - ground) * 1000, j.name, subject=j.name, gap=gap)
     for load in lifting.plan(scene).loads:
         if load.rig_state == "DOWN" or (load.rig_state == "HUNG" and not load.hang):
@@ -319,7 +329,11 @@ def _pictures(scene, a, report, length, cuts, folder, skipped):
     size = presets.compute(a.out_format, a.out_resolution, "auto", 300, 0., 1920, 1080)
     size = size.width, size.height
     fps = animation.fps_of(a)
+    built = film_check.is_current(scene, a.name)
     last = animation.frame_of(a, length)
+    if built:
+        last = max(last, scene.frame_end)
+        length = (last - 1) / fps
     stride = max(1, round(fps / 2))
     frames = set(range(1, last + 1, stride)) | {last} | cuts | {f - 1 for f in cuts if f > 1}
     frames.update(m.frame for m in scene.timeline_markers if m.camera and 1 <= m.frame <= last)
@@ -334,15 +348,18 @@ def _pictures(scene, a, report, length, cuts, folder, skipped):
     absent = [im for im in images if not os.path.isfile(bpy.path.abspath(im.filepath, library=im.library))]
     if absent:
         report.test("missing", 0, len(absent), "Linked pictures", subject="linked")
-    built = film_check.is_current(scene, a.name)
     if not built:
         skipped.append("Build for moving pictures")
-    if not scene.camera:
-        skipped.append("no camera")
+
+    use_camera = scene.camera and (not built or animation.shows_film_camera(scene, a))
+    if not use_camera:
+        skipped.append("select the film camera" if scene.camera else "no camera")
     saved = scene.frame_current, scene.frame_subframe, scene.camera
     previous, wheels, positions, groups = None, list(_wheels(scene)), {}, []
     try:
         boxes = None
+        obstacles = {ob.name for ob in scene.objects if ob.type == "MESH" and ob.get("fr_kind") != "part"
+                     and not ob.is_shadow_catcher and ob.visible_camera and not ob.hide_render}
         before = 1
         for f in sorted(frames):
             t, gap = (f - 1) / fps, (f - before) / fps
@@ -354,8 +371,8 @@ def _pictures(scene, a, report, length, cuts, folder, skipped):
                     boxes = callouts.PartBoxes(scene)
                 if not boxes.valid(scene):
                     raise S.Refused("The model changed during review. Look again")
-                if scene.camera:
-                    previous = _camera(scene, boxes, size, t, gap, report, previous, f in cuts)
+                if use_camera and scene.camera:
+                    previous = _camera(scene, boxes, size, t, gap, report, previous, f in cuts, obstacles)
                     _labels(scene, a, boxes, size, t, gap, report)
                 _contact(scene, report, wheels, positions, t, gap)
                 _left_behind(groups, t, gap, report)

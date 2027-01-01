@@ -237,13 +237,15 @@ def change(scene, note_id, action, *, who="", reason="", index=0):
     invalidate()
 
 
-def read(scene):
+def read(scene, *, film=None):
     if locked(scene):
         return []
     st = R.store(scene, make=False)
     if not st.exists() or not scene_key(scene):
         return []
     notes = N.fold(st.lines(), st.owner().get("id"), scene_key(scene))
+    if film is not None:
+        notes = [n for n in notes if (n["at"]["anim"] or {}).get("id") == film]
     look, answers, films = None, {}, {}
 
     def resolve(link):
@@ -298,7 +300,7 @@ def read(scene):
                 if not T.writable(ans):
                     n["place"] = "lost"
         n["warning"] = " ".join(dict.fromkeys(warnings))
-    return notes
+    return notes if film is None else [n for n in notes if n["film"] == film]
 
 
 # Only plain values cross redraw, load, scene switch or undo. Refresh outside drawing.
