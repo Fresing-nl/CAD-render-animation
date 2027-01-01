@@ -2028,7 +2028,7 @@
   {
    "id": "motion.big_ships",
    "title": "A big ship sinks, takes a load that floats in and brings it up",
-   "since": "next",
+   "since": "0.2.756",
    "modes": [
     "full"
    ],
@@ -2060,7 +2060,7 @@
   {
    "id": "motion.vehicle_cab",
    "title": "A truck's cab on its own springs: a bump, a bend, hard braking, the engine idling, the cab tilted",
-   "since": "next",
+   "since": "0.2.756",
    "modes": [
     "full"
    ],
@@ -3108,7 +3108,7 @@
   {
    "id": "scene.water_edge",
    "title": "Sea: wet edges and foam round a pile and a crate that dips in",
-   "since": "next",
+   "since": "0.2.756",
    "modes": [
     "full"
    ],
@@ -3220,7 +3220,7 @@
   {
    "id": "weather.report",
    "title": "Weather of that day",
-   "since": "next",
+   "since": "0.2.756",
    "modes": [
     "full"
    ],
@@ -3844,7 +3844,7 @@
   {
    "id": "scene.fast_boat",
    "title": "A fast boat: bow up, the hollow behind her, 45 knots",
-   "since": "next",
+   "since": "0.2.756",
    "modes": [
     "full"
    ],
@@ -7408,7 +7408,7 @@
   {
    "id": "lifting.hook_room",
    "title": "Lifting plan: the hook meets its own crane",
-   "since": "next",
+   "since": "0.2.756",
    "modes": [
     "full"
    ],
@@ -7504,7 +7504,7 @@
   {
    "id": "scene.moving_water_hulls",
    "title": "A barge that moors moves the water",
-   "since": "next",
+   "since": "0.2.756",
    "modes": [
     "full"
    ],

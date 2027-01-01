@@ -409,7 +409,7 @@
     "test_float.step"
    ],
    "build": "build_sea_edge",
-   "added": "next",
+   "added": "0.2.756",
    "changed": ""
   },
   {
@@ -627,7 +627,7 @@
    "title": "A truck's cab on its springs",
    "models": [],
    "build": "build_vehicle_cab",
-   "added": "next",
+   "added": "0.2.756",
    "changed": ""
   },
   {
@@ -635,7 +635,7 @@
    "title": "What big ships do",
    "models": [],
    "build": "build_big_ships",
-   "added": "next",
+   "added": "0.2.756",
    "changed": ""
   },
   {
@@ -1012,7 +1012,7 @@
    ],
    "build": "build_real_place",
    "added": "0.2.747",
-   "changed": "0.2.750"
+   "changed": "0.2.756"
   },
   {
    "id": "beach_waves",
@@ -1092,7 +1092,7 @@
    ],
    "build": "build_weather",
    "added": "0.2.88",
-   "changed": "0.2.685"
+   "changed": "0.2.756"
   },
   {
    "id": "house",
@@ -1581,7 +1581,7 @@
     "test_crane_a.step"
    ],
    "build": "build_moving_water_harbour",
-   "added": "next",
+   "added": "0.2.756",
    "changed": ""
   }
  ],
@@ -2373,7 +2373,7 @@
    "title": "Weather of that day",
    "see": "Fog on the quay in Rotterdam. The report gives 300 m of sight and a south-east wind. Under Weather & time you can change the values again. No internet connection is needed.",
    "where": "5 Scene & Render > Background & surroundings > Real sun for this place",
-   "since": "next",
+   "since": "0.2.756",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -3024,7 +3024,7 @@
    "title": "A ship moves the river",
    "see": "Press Build & play. The barge comes up the river with a small wave before her bow and a wake behind her, turns before the quay and moors beside it. Her waves come back from the quay, and the water comes to rest when she lies still. Click the barge: the panel says that her hull moves River 1 – the boxes on her deck do not count. The first time through it works each picture out, so it plays slowly once.",
    "where": "5 Scene & Render > Moving water",
-   "since": "next",
+   "since": "0.2.756",
    "changed": "",
    "shot": "",
    "animation": "Barge moors at the quay",
@@ -5235,7 +5235,7 @@
    "title": "A truck's cab on its springs",
    "see": "Press Build & play. The tractor drives over a speed bump, round a bend and brakes hard: its cab bobs, leans and nods on springs of its own. It stands with its engine idling – cab and mirrors shake a little –, then the front hatch opens and the cab tilts forward. Under 4 Motion > Vehicles on their wheels, change Cab: Soft – Firm or Engine idles, then press Build & play again to see it.",
    "where": "4 Motion > Vehicles on their wheels",
-   "since": "next",
+   "since": "0.2.756",
    "changed": "",
    "shot": "",
    "animation": "Truck: cab on its springs",
@@ -5424,7 +5424,7 @@
    "title": "A ship takes a floating load",
    "see": "Press Build & play. The ship sinks until water runs over her deck. Four tugs tow the pontoon in from the side. She rises, the pontoon lands on its timber, the water runs off her sides, and the tugs leave.",
    "where": "4 Motion > Big ships",
-   "since": "next",
+   "since": "0.2.756",
    "changed": "",
    "shot": "",
    "animation": "A load floats on",
@@ -5466,7 +5466,7 @@
    "title": "Vans drive into a car carrier",
    "see": "Press Build & play. The ramp unfolds onto the quay in three pieces, then three vans drive over it into her car deck, one behind the other. The ramp's end stays on the quay while she sinks a little under their weight.",
    "where": "4 Motion > Big ships",
-   "since": "next",
+   "since": "0.2.756",
    "changed": "",
    "shot": "",
    "animation": "Vans drive aboard",
@@ -5487,7 +5487,7 @@
    "title": "A ship stands up on her legs",
    "see": "Press Build & play. The four legs go down to the seabed, then the hull climbs 8 m out of the water. The feet stay where they stand.",
    "where": "4 Motion > Big ships",
-   "since": "next",
+   "since": "0.2.756",
    "changed": "",
    "shot": "",
    "animation": "Up on her legs",
@@ -5550,7 +5550,7 @@
    "title": "Wet edges and foam",
    "see": "A crate is lowered into a rough sea and lifted out again. The pile is dark and wet just above the water, and the waves run up and down it. While the crate is in the water a torn lace of foam lies round it; when it comes out it shines and is dark, and it slowly dries. The slim pile has no ring of foam.",
    "where": "5 Scene & Render > Background & surroundings > Wet edges and foam",
-   "since": "next",
+   "since": "0.2.756",
    "changed": "",
    "shot": "",
    "animation": "In and out of the sea",
@@ -11198,7 +11198,7 @@
   },
   "sea_edge": {
    "fp": "d6e0cb572c029275",
-   "added": "next",
+   "added": "0.2.756",
    "changed": "",
    "models": [
     "test_float.step"
@@ -11209,7 +11209,7 @@
    "stops": {
     "sea_edge": {
      "fp": "1ce996f4d98e0dd7",
-     "since": "next",
+     "since": "0.2.756",
      "changed": ""
     }
    }
@@ -11674,7 +11674,7 @@
   },
   "vehicle_cab": {
    "fp": "c55f410254e26227",
-   "added": "next",
+   "added": "0.2.756",
    "changed": "",
    "models": [],
    "helpers": [
@@ -11683,14 +11683,14 @@
    "stops": {
     "vehicle_cab": {
      "fp": "bc6e2eda1ff19e0a",
-     "since": "next",
+     "since": "0.2.756",
      "changed": ""
     }
    }
   },
   "big_ships": {
    "fp": "3c746b1df48f6b88",
-   "added": "next",
+   "added": "0.2.756",
    "changed": "",
    "models": [],
    "helpers": [
@@ -11701,17 +11701,17 @@
    "stops": {
     "ship_float_on": {
      "fp": "25c76831d01afac7",
-     "since": "next",
+     "since": "0.2.756",
      "changed": ""
     },
     "ship_roll_on": {
      "fp": "9d4d864460d85945",
-     "since": "next",
+     "since": "0.2.756",
      "changed": ""
     },
     "ship_legs": {
      "fp": "2918e5d3cd694378",
-     "since": "next",
+     "since": "0.2.756",
      "changed": ""
     }
    }
@@ -12660,7 +12660,7 @@
   "real_place": {
    "fp": "8902912ef0fd60b0",
    "added": "0.2.747",
-   "changed": "0.2.750",
+   "changed": "0.2.756",
    "models": [
     "test_crane_a.step"
    ],
@@ -12845,7 +12845,7 @@
   "weather": {
    "fp": "22873ed895da90a4",
    "added": "0.2.88",
-   "changed": "0.2.685",
+   "changed": "0.2.756",
    "models": [
     "test_crane_a.step"
    ],
@@ -12934,7 +12934,7 @@
     },
     "day_weather": {
      "fp": "c9ee464b8955c025",
-     "since": "next",
+     "since": "0.2.756",
      "changed": ""
     }
    }
@@ -14081,7 +14081,7 @@
   },
   "moving_water_harbour": {
    "fp": "784c8af6f7cf5205",
-   "added": "next",
+   "added": "0.2.756",
    "changed": "",
    "models": [
     "test_crane_a.step"
@@ -14092,7 +14092,7 @@
    "stops": {
     "moving_water_harbour": {
      "fp": "dd34241816aac118",
-     "since": "next",
+     "since": "0.2.756",
      "changed": ""
     }
    }

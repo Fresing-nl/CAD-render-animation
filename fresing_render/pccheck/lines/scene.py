@@ -504,7 +504,7 @@ def scene_under_water(ctx):
     return f"{words}; 6 looks; rendered in {info['seconds']} s"
 
 
-@line("scene.water_edge", "Sea: wet edges and foam round a pile and a crate that dips in", "next",
+@line("scene.water_edge", "Sea: wet edges and foam round a pile and a crate that dips in", "0.2.756",
       what="Task 0864a: a davit on its pile in a rough sea lowers a crate into the water and lifts it out, built; the pile and "
            "the crate get wet, the crate comes out dripping and dries, unticked nothing of it is left; a picture just "
            "after it came out (processor, draft)", order=1147)
@@ -1178,7 +1178,7 @@ def scene_wake(ctx):
     return "live, a stop, Trail and Clear keys all show the right water"
 
 
-@line("scene.fast_boat", "A fast boat: bow up, the hollow behind her, 45 knots", "next",
+@line("scene.fast_boat", "A fast boat: bow up, the hollow behind her, 45 knots", "0.2.756",
       what="The workboat (test model) at a quarter of its size, a 10 m boat: at 6 knots she lies as before, at 25 knots she "
            "lifts her bow and leaves a hollow, a hump and white water behind her, at 45 knots the panel says that such a hull "
            "does not go that fast. One small picture at 25 knots (processor, draft): judge the hollow right behind the boat",
@@ -1266,7 +1266,7 @@ def scene_moving_water(ctx):
     return text
 
 
-@line("scene.moving_water_hulls", "A barge that moors moves the water", "next",
+@line("scene.moving_water_hulls", "A barge that moors moves the water", "0.2.756",
       what="A river with a quay and a plain barge that comes up it, turns and moors, built and worked out: her hull as one "
            "body, the window that goes along with her, the wave before her bow, how well the water meets the river at its edge, the "
            "time per picture; rendered small (processor, draft): judge her wake, and no line round the moving water", order=2646)

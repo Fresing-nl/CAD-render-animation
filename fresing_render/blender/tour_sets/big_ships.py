@@ -12,7 +12,7 @@ FILMS = {"float": ("ship_float_on", "A load floats on", 0.0, (-20.0, 0.0, 2.0), 
          "legs": ("ship_legs", "Up on her legs", 500.0, (0.0, 0.0, 6.0), (-120.0, -170.0, 45.0))}
 
 
-@tour_set("big_ships", "What big ships do", added="next", order=272)
+@tour_set("big_ships", "What big ships do", added="0.2.756", order=272)
 def build_big_ships(b: Build):
     import bpy
     from mathutils import Vector
@@ -89,11 +89,11 @@ WHERE = places.where("FRESING_PT_big_ships")
 stop("ship_float_on", MOTION, "big_ships", "A ship takes a floating load",
      "Press Build & play. The ship sinks until water runs over her deck. Four tugs tow the pontoon in from the side. She rises, the pontoon lands on its "
      "timber, the water runs off her sides, and the tugs leave.",
-     where=WHERE, animation=FILMS["float"][1], play=True, since="next", check=check_float, auto="clip", order=689)
+     where=WHERE, animation=FILMS["float"][1], play=True, since="0.2.756", check=check_float, auto="clip", order=689)
 stop("ship_roll_on", MOTION, "big_ships", "Vans drive into a car carrier",
      "Press Build & play. The ramp unfolds onto the quay in three pieces, then three vans drive over it into her car deck, one behind the other. The ramp's end "
      "stays on the quay while she sinks a little under their weight.",
-     where=WHERE, animation=FILMS["roll"][1], play=True, since="next", check=check_roll, auto="clip", order=691)
+     where=WHERE, animation=FILMS["roll"][1], play=True, since="0.2.756", check=check_roll, auto="clip", order=691)
 stop("ship_legs", MOTION, "big_ships", "A ship stands up on her legs",
      "Press Build & play. The four legs go down to the seabed, then the hull climbs 8 m out of the water. The feet stay where they stand.",
-     where=WHERE, animation=FILMS["legs"][1], play=True, since="next", check=check_legs, auto="clip", order=692)
+     where=WHERE, animation=FILMS["legs"][1], play=True, since="0.2.756", check=check_legs, auto="clip", order=692)

@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("real_place", "A real place from a map", "test_crane_a.step", added="0.2.747", changed="0.2.750", order=498.5)
+@tour_set("real_place", "A real place from a map", "test_crane_a.step", added="0.2.747", changed="0.2.756", order=498.5)
 def build_real_place(b: Build):
     from .. import ops_extras, ops_real_place
     ops_real_place.set_up_test(b.scene, far=True)

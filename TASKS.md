@@ -1066,30 +1066,30 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | # | Task | Version |
 | --- | --- | --- |
 | 1038a | **What turns good work red** – test planning, cab prints, visible vehicles, crash logs, lifting checks, Test reach, railway tracks and interrupted films. See tasks/1038-the-red-runs-of-new-year.md | 0.2.754 |
-| 1038b | **Five in one** – 1031a, 1031c, 1020l, 1026d and 0863h. tasks/1038-the-red-runs-of-new-year.md | train |
-| 0863h | **Weather of that day** – type a report or check a MET Norway forecast and optional waves, then use the values and change them, also offline · tasks/0863-a-real-place.md | train |
-| 1026d | **The white line follows the hull and the sea keeps one order** – tasks/1026-the-sea-makes-room.md | train |
-| 1026c | **A deck floods on every dip, from its first wet corner** – tasks/1026-the-sea-makes-room.md | train |
-| 1026e | **One bow wave from harbour to sea and back** – tasks/1026-the-sea-makes-room.md | train |
-| 0890f | **Big ships take a load, lower ramps and legs, and reach out a gangway** – tasks/0890-big-ships-you-put-together.md | train |
-| 0862e | **Ships move the water in rivers and harbours** – tasks/0862-water-that-moves.md | train |
-| 0838d | **Wakes, spray and the lift of a fast boat** – tasks/0838-wake-round-2.md | train |
-| 0864a | **The wet band and the lace of foam at the water’s edge** – tasks/0864-water-at-the-edge.md | train |
-| 1020l | **Faster towns** – reuse the ground at crossings and grow plants after fitting. tasks/1020-the-generated-world-made-really-well.md | train |
-| 1031c | **Gardens, yards, fences, streets and land together** – 1015c to 1015g, 1028a and 1028b; tasks/1031-the-finished-ones-brought-together.md | train |
-| 1015c | **Garden sheds, toys, bikes, furniture and household objects** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | train |
-| 1015d | **Things for quays, ports and industrial yards** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | train |
-| 1015e | **Households and working yards laid out by plot** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | train |
-| 1015f | **Kinds of fences, walls and hedges** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | train |
-| 1015g | **Neighbouring gardens, working yards and fences fit together** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | train |
-| 1028a | **Street furniture and road works** – joined in 1031c; tasks/1028-things-for-streets-and-land.md | train |
-| 1028b | **Things for farms, parks, sports grounds and fields** – joined in 1031c; tasks/1028-things-for-streets-and-land.md | train |
-| 1031a | **The small finished ones brought together: 0886, 1013f, g, 1023g, i** – combined on task/1031a-small-ones for the lead. tasks/1031-the-finished-ones-brought-together.md | train |
-| 1023i | **The lifting plan says where the hook cannot go (1023d)** – check the block and rope on each crane. tasks/1023-a-built-thing-checks-itself.md | train |
-| 1023g | **The checker sees more and cries less** (1007j, 1023b; a tool) – follow the pin and vehicle hinges. tasks/1023-a-built-thing-checks-itself.md | train |
-| 1013g | **Left-over files and logs that name a customer** (1007c) – clean up previews and share only the last picture entry. tasks/1013-what-the-readings-of-30-dec-found.md | train |
-| 1013f | **The render server gets only what the picture uses** (1007c) – review the files and sizes before sending. tasks/1013-what-the-readings-of-30-dec-found.md | train |
-| 0886 | **The cab moves on its springs** – nods, leans and bobs on a drive, idles, tilts forward with **Tilt the cab**; springs, dampers and hoses follow; the owner's OK on the clip 30 Dec; tasks/0886-the-cab-moves-on-its-springs.md | train |
+| 1038b | **Five in one** – 1031a, 1031c, 1020l, 1026d and 0863h. tasks/1038-the-red-runs-of-new-year.md | 0.2.756 |
+| 0863h | **Weather of that day** – type a report or check a MET Norway forecast and optional waves, then use the values and change them, also offline · tasks/0863-a-real-place.md | 0.2.756 |
+| 1026d | **The white line follows the hull and the sea keeps one order** – tasks/1026-the-sea-makes-room.md | 0.2.756 |
+| 1026c | **A deck floods on every dip, from its first wet corner** – tasks/1026-the-sea-makes-room.md | 0.2.756 |
+| 1026e | **One bow wave from harbour to sea and back** – tasks/1026-the-sea-makes-room.md | 0.2.756 |
+| 0890f | **Big ships take a load, lower ramps and legs, and reach out a gangway** – tasks/0890-big-ships-you-put-together.md | 0.2.756 |
+| 0862e | **Ships move the water in rivers and harbours** – tasks/0862-water-that-moves.md | 0.2.756 |
+| 0838d | **Wakes, spray and the lift of a fast boat** – tasks/0838-wake-round-2.md | 0.2.756 |
+| 0864a | **The wet band and the lace of foam at the water’s edge** – tasks/0864-water-at-the-edge.md | 0.2.756 |
+| 1020l | **Faster towns** – reuse the ground at crossings and grow plants after fitting. tasks/1020-the-generated-world-made-really-well.md | 0.2.756 |
+| 1031c | **Gardens, yards, fences, streets and land together** – 1015c to 1015g, 1028a and 1028b; tasks/1031-the-finished-ones-brought-together.md | 0.2.756 |
+| 1015c | **Garden sheds, toys, bikes, furniture and household objects** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | 0.2.756 |
+| 1015d | **Things for quays, ports and industrial yards** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | 0.2.756 |
+| 1015e | **Households and working yards laid out by plot** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | 0.2.756 |
+| 1015f | **Kinds of fences, walls and hedges** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | 0.2.756 |
+| 1015g | **Neighbouring gardens, working yards and fences fit together** – joined in 1031c; tasks/1015-a-real-place-looks-lived-in.md | 0.2.756 |
+| 1028a | **Street furniture and road works** – joined in 1031c; tasks/1028-things-for-streets-and-land.md | 0.2.756 |
+| 1028b | **Things for farms, parks, sports grounds and fields** – joined in 1031c; tasks/1028-things-for-streets-and-land.md | 0.2.756 |
+| 1031a | **The small finished ones brought together: 0886, 1013f, g, 1023g, i** – combined on task/1031a-small-ones for the lead. tasks/1031-the-finished-ones-brought-together.md | 0.2.756 |
+| 1023i | **The lifting plan says where the hook cannot go (1023d)** – check the block and rope on each crane. tasks/1023-a-built-thing-checks-itself.md | 0.2.756 |
+| 1023g | **The checker sees more and cries less** (1007j, 1023b; a tool) – follow the pin and vehicle hinges. tasks/1023-a-built-thing-checks-itself.md | 0.2.756 |
+| 1013g | **Left-over files and logs that name a customer** (1007c) – clean up previews and share only the last picture entry. tasks/1013-what-the-readings-of-30-dec-found.md | 0.2.756 |
+| 1013f | **The render server gets only what the picture uses** (1007c) – review the files and sizes before sending. tasks/1013-what-the-readings-of-30-dec-found.md | 0.2.756 |
+| 0886 | **The cab moves on its springs** – nods, leans and bobs on a drive, idles, tilts forward with **Tilt the cab**; springs, dampers and hoses follow; the owner's OK on the clip 30 Dec; tasks/0886-the-cab-moves-on-its-springs.md | 0.2.756 |
 | 1032 | **Three tests that turn good work red** (suite 45, the full disk, new tour sets); tasks/1032-three-tests-that-cost-runs.md | no version |
 | 1036c | **Driving in one** – roads, crane arrival and track tensioners together. Ready moves waits for two trailer body sets. See tasks/1036-his-yes-of-31-december.md | 0.2.753 |
 | 0922c | **Hydraulic track tensioner** – the end wheel, fork and rod move in over a stone and back out again. Choose the stroke and push per track set. See tasks/0922-tracks-that-give-with-the-ground.md | 0.2.753 |

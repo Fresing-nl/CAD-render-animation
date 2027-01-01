@@ -1854,7 +1854,7 @@ def motion_transporters(ctx):
     return f"the section went {got['went']:.1f} m, level to {got['lean']:.2f}°, wheels roll to {got['slide']:.2f}°"
 
 
-@line("motion.big_ships", "A big ship sinks, takes a load that floats in and brings it up", "next",
+@line("motion.big_ships", "A big ship sinks, takes a load that floats in and brings it up", "0.2.756",
       what="A heavy transport ship goes 11 m deeper, four tugs tow a pontoon in over her deck, she rises, the pontoon lands on its timber and stays "
            "there; the water runs off her deck, and Stop puts everything back", order=720)
 def motion_big_ships(ctx):
@@ -3578,7 +3578,7 @@ def motion_vehicle_ride(ctx):
     return "; ".join(notes)
 
 
-@line("motion.vehicle_cab", "A truck's cab on its own springs: a bump, a bend, hard braking, the engine idling, the cab tilted", "next",
+@line("motion.vehicle_cab", "A truck's cab on its own springs: a bump, a bend, hard braking, the engine idling, the cab tilted", "0.2.756",
       what="One of the app's tractors drives over a speed bump, round a bend and brakes hard: its cab must bob, lean and nod, then its front hatch "
            "opens and the cab tilts forward with nothing in its way. Stop puts everything back; the cab's share of Build is timed; rendered small "
            "(processor, draft): judge the tilted cab, its cylinder and hoses", order=720)
