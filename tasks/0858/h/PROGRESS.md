@@ -1,9 +1,13 @@
 # 0858h · Lifting tools for foundations
 
-**Meant to reach** Turn a pile upright on deck, lower it through a gripper and set a transition piece on top.  
-**Reached** All six tools have three sizes. The film follows one small pile from the deck of the app’s vessel to the seabed.  
-**Not part of it** The figures are dry samples. Hinge strength, gripper loads, water forces and ovalisation need separate checks. Water effects belong to 0862.  
-**Next** The lead takes your comments on the pictures and clip before the full run.
+**Meant to reach** Turn a pile upright on deck, lower it through a gripper and set a transition piece on top.<br>
+**Reached** All six tools have three sizes. The film follows one small pile from deck to seabed, and the last picture shows the transition piece seated.<br>
+**Not part of it** The figures are dry samples. Hinge strength, gripper loads, water forces and ovalisation need separate checks. Water effects belong to 0862.<br>
+**Next** The lead takes your comments on the pictures and clip. The full run waits for your OK.
+
+### 15:33 UTC · 1 January
+The crane landed the transition piece on the same spot as the pile head. Both hooks tracked the crosshead on land and on one vessel. Next is the lead’s review.
+![A transition piece on its pile](seated.jpg)
 
 ### 15:21 UTC · 1 January
 [All the tools beside their references and the clip](README.md). Second look led to changes to the pins, pads and lighting. The hook now follows the eye to within 0.4 mm. Next are the tour and two cranes together.

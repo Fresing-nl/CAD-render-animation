@@ -1,9 +1,9 @@
 # 0858h · Lifting tools for foundations
 
-**Meant to reach** Turn a pile upright on deck, lower it through a gripper and set a transition piece on top.  
-**Reached** All six tools have three sizes. The film follows one small pile from the deck of the app’s vessel to the seabed.  
-**Not part of it** The figures are dry samples. Hinge strength, gripper loads, water forces and ovalisation need separate checks. Water effects belong to 0862.  
-**Next** The lead takes your comments on the pictures and clip before the full run.
+**Meant to reach** Turn a pile upright on deck, lower it through a gripper and set a transition piece on top.<br>
+**Reached** All six tools have three sizes. The film follows one small pile from deck to seabed, and the last picture shows the transition piece seated.<br>
+**Not part of it** The figures are dry samples. Hinge strength, gripper loads, water forces and ovalisation need separate checks. Water effects belong to 0862.<br>
+**Next** The lead takes your comments on the pictures and clip. The full run waits for your OK.
 
 ## Deck to seabed
 
@@ -54,5 +54,9 @@ Each roller has a flared guide with a replaceable dark pad. Compare with [1](htt
 The platform, ladders and boat landing count towards its weight. The off-centre steel shifts the lifting point towards the landing.
 
 ![Transition piece with platform and boat landing](transition.jpg)
+
+![Transition piece seated on the pile, with its lifting yoke](seated.jpg)
+
+The assembly view shows the top of the pile above the working plane. The second lift is a separate move. The heads change at touchdown, with no animation of removing the pins.
 
 [Reference dimensions and what was guessed](../REF-foundation.md) · [Progress](PROGRESS.md)
