@@ -262,11 +262,14 @@ def rear(look):
         zp = v.floor - .05 * v_h(v)
         c, half = v.seat[1], v.room[1] / 2
         b.add(X.slab("PLATFORM", "chassis", rounded([(cab[0] + .02, c - half + .02), (cab[1] - .04, c - half + .02), (cab[1] - .04, c + half - .02), (cab[0] + .02, c + half - .02)], .04, pick(4, 1, 1)), TOP, zp - .055, zp + .012, pick(.005, 0, 0), seg=1))
-        for x in (cab[0] + .16, cab[1] - .22):
+        # Keep the forward isolators and their crossmember aft of the valve bank at both locks.
+        beam_end = min(cab[1]-.05, v.waist+.04) if v.lifts == 20 and L is NOW else cab[1]-.05
+        for x in (cab[0] + .16, beam_end - .17):
             for s in BOTH:
                 if near:
                     b.add(X.turned("CAB FOOT", "rubber", [(0, 0), (.055 * k, 0), (.055 * k, .03), (.04 * k, .05), (.055 * k, .07), (0, .07)], pick(16, 8, 5)).moved(np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]), (x, s * yf * .9, zp - .125)))
-        b.add(rbox("CAB BEAM", "chassis", (cab[1] - cab[0] - .1, 2 * yf, .05), ((cab[0] + cab[1]) / 2, 0, zp - .15), 0, 0))
+        start = cab[0]+.05
+        b.add(rbox("CAB BEAM", "chassis", (beam_end-start, 2*yf, .05), ((start+beam_end)/2, 0, zp-.15), 0, 0))
         b.add(*(rbox("CAB POST", "chassis", (.10 * k, 2 * yf, max(zp - .15 - zf[1], .02) + .04), (x, 0, (zp - .15 + zf[1]) / 2), 0, 0) for x in (cab[0] + .16, xf - .04)))
         xs0, xs1 = xw + R + .10 * k, v.waist - .22 * k               # free of the rear wheel and of the front one when it bends
         ys = min(W / 2 - .10, half + .12)

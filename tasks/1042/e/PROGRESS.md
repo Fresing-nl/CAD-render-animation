@@ -1,5 +1,8 @@
 # 1042e · Building site
 
+**01 Jan 23:38 UTC** · Moved the front cab mounts back. Both pairs of movements involving full steering lock passed the second check. The seat tilt and dozer blade tilt have separate controls.
+![Closed pressed cover](../../1042_page/e/l_hood.jpg)
+
 **01 Jan 23:36 UTC** · The dozer now has opening battery and tank lockers, feeds to the blade, ripper and track motors, and exposed roller ends. Both closed and open passed the build checker. Next I am testing travel.
 
 **01 Jan 23:34 UTC** · Checking the joined attachments found a 14 mm overlap at the mulcher hinge. Moved its cylinder pins with the ears. All four mulcher checks passed.

@@ -379,10 +379,16 @@ def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=Tru
         extension = np.array((.046,0,0))
         for side in BOTH:
             model.parts.append(rbox("RUNNER END","steel",(.035,.032,.024),(.324,side*.176,.03),.003,2,"runner"))
-        m.parts.extend(p.moved(t=offset + (extension if p.node == "release" else 0)) for p in model.parts)
-        for key,d in model.doors.items():
+        # The blade already owns “tilt”. Keep all the seat switches under their own names.
+        def seat_node(key):
+            return "seat_" + key if key in model.doors else key
+
+        for p in model.parts:
+            t = offset + (extension if p.node == "release" else 0)
+            m.parts.append(p.moved(t=t, node=seat_node(p.node)))
+        for key, d in model.doors.items():
             pos = offset + d.pivot + (extension if key == "release" else 0)
-            m.doors[key] = replace(d, pivot=tuple(pos))
+            m.doors[seat_node(key)] = replace(d, pivot=tuple(pos), on=seat_node(d.on))
     else:
         seat(m, x, y, z, slim)
         out.append(rbox("SEAT PEDESTAL", "blackpaint", (.38, .36, max(high - .19, .03)), (x - .02, y, z0 + max(high - .19, .03) / 2), 0, 0))
