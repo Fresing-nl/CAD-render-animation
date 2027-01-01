@@ -1,5 +1,7 @@
 # 1037a – The wake when a ship slows down
 
+**13:19 UTC** · The first full run caught a missing copy of the film credit and three wake entries in the project checklist. I fixed both and all 30 checks passed here. The corrected branch goes back for the full check.
+
 **12:27 UTC** · [The corrected film and report are ready for the lead](../../1037-his-remarks-of-31-december.md#reports). The bow stays clear until she slows and the old wave runs past her. Next comes the full run and his look.
 ![A fast boat after the throttle closes](view1.jpg)
 
