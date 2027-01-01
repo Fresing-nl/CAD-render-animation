@@ -11,7 +11,7 @@ from bisect import bisect_right
 from itertools import pairwise
 from math import ceil, cos, dist, pi, sin
 
-from . import place_region
+from . import place_region, way_verge
 from .way_steps import Mesh, Path, bridge, miter, normal, stations, steps
 
 # Local estimates until 1020d has cycle profiles. Lane, one-way track, two-way
@@ -30,6 +30,9 @@ BIKE = {
 }
 # sRGB, roughness, metres per grain. Smaller scale than the mesh relief.
 FINISH = {
+    "chalk": ("c5bb9c", .93, .021), "clay": ("935937", .64, .019),
+    "cobblestone": ("817970", .86, .034), "blade": ("718137", .85, .01),
+    "straw": ("b8a565", .91, .017),
     "red": ("a35445", .82, .012), "asphalt": ("555556", .81, .015),
     "blue": ("3872a1", .68, .01), "green": ("348466", .72, .01),
     "white": ("f1efe4", .59, .003), "yellow": ("edbb43", .54, .004),
@@ -48,6 +51,7 @@ FINISH = {
     "mud": ("574532", .7, .034), "moss": ("69723f", .95, .04),
 }
 ALIASES = {
+    "pasture": "grass", "limestone": "chalk", "cobblestone:flattened": "cobblestone",
     "concrete_flags": "slab", "concrete:plates": "slab", "concrete": "slab",
     "concrete_blocks": "pavers", "patterned_tile": "pavers", "paving_stones": "pavers",
     "sett": "pavers", "bricks": "clinker", "brick": "clinker", "paved": "asphalt",
@@ -55,7 +59,7 @@ ALIASES = {
     "ground": "forest", "dirt": "forest", "unpaved": "forest", "rock": "trail",
     "grass_paver": "grass", "boardwalk": "wood", "asphalt_red": "red", "black": "asphalt",
 }
-LOOSE = {"forest", "trail", "earth", "grass", "chips", "gravel", "sand", "shells", "mud"}
+LOOSE = {"chalk", "clay", "forest", "trail", "earth", "grass", "chips", "gravel", "sand", "shells", "mud"}
 CONTACTS = {"crossing", "stop", "door", "square", "drive"}
 BIKES = {"cycleway", "lane", "track", "bike_street"}
 WALKS = {"path", "footway", "pedestrian", "steps", "bridleway", "sidewalk"}
@@ -106,6 +110,9 @@ def _specs(row, region, edits):
         hw = "bike_street"
     if hw == "path" and tags.get("bicycle") == "designated":
         hw = "cycleway"
+    if hw == "track":
+        yield name, "farm", tags, 0., 0.
+        return
     if hw in WALKS | BIKES:
         yield name, hw, tags, 0., 0.
         if hw != "bike_street":
@@ -197,6 +204,8 @@ def _plan(row, spec, region, edits, cuts):
         default = 4.5 if kind == "bike_street" else profile[0 if kind == "lane" else 2 if twin else 1]
         paving = profile[3]
         guesses.append("cycle markings")
+    elif kind == "farm":
+        default, paving = 3., "earth"
     elif kind in ("path", "bridleway"):
         default, paving = 1.15, "trail" if "sac_scale" in tags else "forest"
     else:
@@ -226,7 +235,7 @@ def _plan(row, spec, region, edits, cuts):
                     "none" if kind in ("lane", "bike_street") else "kerb")
     if "cross_fall" not in tags:
         guesses.append("cross fall")
-    fall = _number(tags.get("cross_fall"), -.02 if offset > 0 else .02, -.12, .12)
+    fall = _number(tags.get("cross_fall"), 0. if surf in LOOSE else -.02 if offset > 0 else .02, -.12, .12)
     if kind == "steps" or tags.get("bridge", "no") != "no" or surf == "wood" or kind == "lane":
         fall = 0.
     dx, dy, dz = edit.get("move", (0, 0, 0))
@@ -436,7 +445,7 @@ def _bed(m, p, rng):
         return (1-f)*(heights[i]+t*falls[i])+f*(heights[i+1]+t*falls[i+1])
 
     p["ends_fall"] = [falls[0], falls[-1]]
-    tiled = surface in ("clinker", "pavers", "slab") and near
+    tiled = surface in ("clinker", "pavers", "slab", "cobblestone") and near
     gaps = [e for e in events if e["kind"] in ("stones", "plank")]
     last = None
     depth = .035 if p["kind"] == "lane" else .26 if p["kind"] in ("track", "sidewalk") else .115
@@ -483,9 +492,11 @@ def _tile(m, mat, a, b, l, r, z, height=.001, bevel=.002):
 
 def _paving(m, p, rng, z):
     length, w, mat = m.path.length, p["width"], p["surface"]
-    if m.detail != "near" or mat not in ("clinker", "pavers", "slab"):
+    if m.detail != "near" or mat not in ("clinker", "pavers", "slab", "cobblestone"):
         return
     step, row = (.4, .4) if mat == "slab" else (.2, .1)
+    if mat == "cobblestone":
+        step, row = .155, .125
     pits = [e for e in p["events"] if e["kind"] in ("tree", "plank", "stones")]
     rows = stations(w, row)
     for j, (l, r) in enumerate(pairwise(rows)):
@@ -495,6 +506,12 @@ def _paving(m, p, rng, z):
             if any(e["a"] <= a+step*.5 <= e["b"] and (e["kind"] != "tree" or (l < .85 if p["tags"].get("side") == "right" else r > w-.85)) for e in pits):
                 continue
             tile = rng.choice((mat, mat, "burnt")) if mat == "clinker" else mat
+            if mat == "cobblestone":
+                x, y = max(a,0), min(length,a+step)
+                if y-x > .015:
+                    m.stone(rng.choice((mat,mat,"stone","bluestone","granite")), (x+y)/2,
+                            (l+r-w)/2, (y-x)*.52, (r-l)*.52, rng.uniform(.002,.012), .074, rng)
+                continue
             _tile(m, tile, max(0, a+.002), min(length, a+step-.002), l-w/2+.002, r-w/2-.002,
                   z, rng.uniform(-.001, .001))
 
@@ -632,7 +649,7 @@ def _detail(m, p, z, rng):
     length, at, w = m.path.length, m.path.at, p["width"]/2
     near = m.detail == "near"
     mat = p["surface"]
-    if mat == "grass" and m.detail != "far":
+    if mat == "grass" and m.detail != "far" and "_margin" not in p:
         for a, b in pairwise(m.path.s):
             _tile(m, "earth", a, b, -.44*w, .44*w, z, .002, 0)
     if mat in LOOSE and near:
@@ -641,11 +658,13 @@ def _detail(m, p, z, rng):
             if any(e["a"] <= s <= e["b"] and e["kind"] in ("plank", "stones") for e in p["events"]):
                 continue
             t = rng.uniform(-w, w)
-            size = rng.uniform(.009, .042)
+            size = .005+.035*rng.random()**3
             if mat in ("trail", "forest") and abs(t) > .63*w:
-                size *= 3.
+                size *= 2.4
             colour = {"gravel": "stone", "shells": "shells", "chips": "oak", "grass": "moss",
                       "sand": "gravel", "forest": "root"}.get(mat, "stone")
+            if rng.random() < .35:
+                colour = rng.choice(("stone","gravel","granite","earth"))
             m.stone(colour, s, t, size, size*(.22 if mat == "chips" else .67), z(s, t)+size*.42, size, rng, 5)
     for e in p["events"]:
         first = len(m.faces)
@@ -690,7 +709,7 @@ def _detail(m, p, z, rng):
                     points.append(at(x, t, z(x, t)-(.046 if j in (0, 7) else .006)))
                 for i, (start, end) in enumerate(pairwise(points)):
                     m.rod("root", start, end, (.04-i*.004)*(1-.32*k))
-        elif kind == "wet":
+        elif kind == "wet" and "_margin" not in p:
             for sign in (-1, 1):
                 prev = None
                 for u in stations(1, .075):
@@ -702,8 +721,7 @@ def _detail(m, p, z, rng):
                         m.face((prev[0], ids[0], ids[1], prev[1]), "mud")
                     prev = ids
         elif kind == "puddle" and m.detail != "far":
-            t = -.31*w
-            m.stone("water", s, t, min(.65, (b-a)*.42), w*.38, z(s, t)+.009, .028, rng, 18)
+            way_verge.puddle(m, e, z, w)
         elif kind == "ford" and near:
             for i in range(ceil((b-a)*8)):
                 x, y = rng.uniform(a, b), rng.uniform(-w, w)
@@ -712,13 +730,16 @@ def _detail(m, p, z, rng):
             e["faces"] = (first, len(m.faces))
 
 
-def _make(p, detail, region, seed):
+def _make(p, detail, region, seed, ground):
     path = Path(p["line"])
     if detail == "near" and (path.length > 500 or path.length*p["width"] > 1200):
         # Keep the whole network. Avoid millions of individual bricks on a
         # single uncut map feature, even if a caller requests near everywhere.
         detail = "normal"
     p["detail"] = detail
+    standalone = p["kind"] in ("farm","path","footway","bridleway","steps","pedestrian")
+    if standalone and p["tags"].get("bridge", "no") == "no" and not p.get("mouths") and not p.get("flat") and detail != "far":
+        path = way_verge.Rounded(p["line"])
     for i, cut in p.pop("cuts", {}).items():
         path.left[i] = cut
     # The edge-to-edge cuts can be oblique at a bend or a T.
@@ -754,7 +775,13 @@ def _make(p, detail, region, seed):
         p["conflict"] = tags.get("crossing:colour", profile[4])
         if p["conflict"] not in FINISH:
             p["conflict"] = profile[4]
-        z = _bed(m, p, rng)
+        worn = standalone and p["edge"] == "frayed" and p["surface"] in LOOSE and detail != "far"
+        if worn:
+            z = way_verge.earth(m, p, rng, ground, True)
+        else:
+            if standalone and (ground is not None or detail == "near") and detail != "far" and not p.get("mouths"):
+                way_verge.earth(m, p, rng, ground, False)
+            z = _bed(m, p, rng)
         if p["surface"] == "wood":
             for a, b in pairwise(stations(path.length, .16 if detail != "far" else 2.)):
                 w = p["width"]/2
@@ -770,12 +797,15 @@ def _make(p, detail, region, seed):
         fall = p.get("ends_fall", (0., 0.))[i]
         p["sections"].append([path.at(path.s[i], t, t*fall) for t in (-half, half)])
     p["mesh"] = m.data()
+    if "_margin" in p:
+        mask = p.pop("_margin")
+        p["mesh"]["margin"] = mask+[0.]*(len(m.verts)-len(mask))
     p.pop("flat", None)
     p.pop("end_slopes", None)
     return p
 
 
-def build(rows, *, country="", seed=0, detail="normal", edits=None):
+def build(rows, *, country="", seed=0, detail="normal", edits=None, ground=None):
     """Make independent, JSON-ready pieces. Invalid or delegated ways are reported."""
     if detail not in ("far", "normal", "near"):
         raise ValueError("detail must be far, normal or near")
@@ -804,7 +834,7 @@ def build(rows, *, country="", seed=0, detail="normal", edits=None):
     _join(plans)
     for p in plans:
         try:
-            pieces.append(_make(p, detail, region, seed))
+            pieces.append(_make(p, detail, region, seed, ground))
         except ValueError as exc:
             left_out.append(dict(id=p["id"], reason=str(exc)))
             continue

@@ -1,5 +1,7 @@
 # 1043b · Paths and mountain roads
 
+23:07 UTC · 78 path checks passed. The tread now shares its edges with the bank. Next are kerbs, stairs and road walls.
 
-23:06 UTC · [Photographs and drawings](REF.md) and [twenty problems](COMPARE.md) checked. Next up are the sunken path and wheel ruts.
+
+23:04 UTC · [Photographs and drawings](REF.md) and [twenty problems](COMPARE.md) checked. Next up are the sunken path and wheel ruts.
 23:01 UTC · Started from the joined world. Comparing the old pictures with real trails and mountain passes first.

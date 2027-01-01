@@ -453,7 +453,7 @@ class Drawing:
                 rows.append(dict(id=name, tags=tags, width=r.width,
                                  line=np.column_stack([ln.xy, r.z_centre(ln.s)]).tolist()))
         if rows:
-            plan = ways_small.build(rows, country=self.rd.country, edits=self.edits)
+            plan = ways_small.build(rows, country=self.rd.country, edits=self.edits, ground=t.height)
             self.paving(plan, "way")
             if plan["pieces"] and not plan["left_out"]:
                 # Discard the temporary painted path only where the new tread
@@ -466,14 +466,15 @@ class Drawing:
 
     def paving(self, plan, kind):
         for row in plan["left_out"]:
-            self.note(row["id"], row["why"])
+            self.note(row["id"], row["reason"] if kind == "way" else row["why"])
         for p in plan["pieces"]:
             m = p["mesh"]
             vertices = np.asarray(m["verts"], float)
             if kind == "drive" and len(vertices):
                 x,y = vertices[:,:2].T
                 vertices[:,2] = np.maximum(vertices[:,2], self.t.height(x,y)+.028)
-            self.meshes.append(Mesh(p["id"], kind, vertices, m["faces"], m["materials"]))
+            attrs = {"fr_margin": m["margin"]} if kind == "way" and "margin" in m else {}
+            self.meshes.append(Mesh(p["id"], kind, vertices, m["faces"], m["materials"], attrs))
 
     def street_index(self):
         if hasattr(self, "_samples"):

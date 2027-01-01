@@ -288,3 +288,28 @@ def test_long_way_keeps_both_ends_with_bounded_close_detail():
     p = one(surface="clinker", line=((0, 0, 0), (2000, 0, 4)))
     assert p["detail"] == "normal" and p["line"][-1] == (2000, 0, 4)
     assert len(p["mesh"]["faces"]) < 100
+
+
+def test_worn_section_and_level_pool():
+    path = row("mud", "path", ((0, 0, .1), (12, 0, .15)),
+               [dict(kind="puddle", at=6)], surface="clay", width=2)
+    result = ways.build([path], ground=lambda x, y: .1*y, detail="near")
+    p, = result["pieces"]
+    sound(p)
+    assert p["surface"] == "clay"
+    m = p["mesh"]
+    pool = [m["verts"][v][2] for f, mat in zip(m["faces"], m["materials"]) if mat == "water" for v in f]
+    assert len(pool) > 10 and max(pool)-min(pool) < 1e-8
+    cross = [(y, z) for x, y, z in m["verts"] if abs(x-6) < 1e-6]
+    assert min(z for y, z in cross if abs(y) < .3) < min(pool)
+    assert max(y for y, z in cross) > 1.5
+    assert len(m["margin"]) == len(m["verts"])
+
+
+def test_track_ruts_and_user_surface():
+    track = row("cart", "track", surface="ground", width=3)
+    p, = ways.build([track], detail="near")["pieces"]
+    sound(p)
+    assert {"grass", "earth", "blade"} <= set(p["mesh"]["materials"])
+    assert ways.build([track], edits={"cart": {"tags": {"surface": "chalk"}}})["pieces"][0]["surface"] == "chalk"
+    assert not ways.build([track], edits={"cart": {"delete": True}})["pieces"]
