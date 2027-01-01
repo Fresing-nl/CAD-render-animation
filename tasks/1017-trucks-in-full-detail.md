@@ -634,3 +634,7 @@ In **Full** detail, open **Inside the cab**. Choose **Lived in** to start with a
 One final `[full run]` push. Git transport is available here, the Actions API is unavailable. The remote verdict is unverified. In particular, see 1017j point 8 on main for 1017m's prior lower-detail comparison and suite 79 timeout. I have not queued or merged anything.
 
 The assignment says GPT-6.3 Astra · High. The runtime identifies itself as Codex on GPT-6 and exposes no more precise model label or effort setting. High was appropriate for the geometry, the private lettering and the loaded cab checks.
+
+### 1017q – Design
+
+The Full cab supplies the pivot, forks, sprung supports and floor structure in metres from the front axle. The rails keep their simpler mounts at lower levels. The door slot uses its measured hinge and carries stationary hardware on the cab. The roof and step slots meet the frame at measured points. Compare with 1038c and k3, then have an independent reader check the pictures and motion. The lead handles approval, queue and merge.
