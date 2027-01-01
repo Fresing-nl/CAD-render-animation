@@ -30,7 +30,7 @@ def cabin(v):
     box("ARMREST", "seat", (-1.413,0,h+.37),(.337,.212,.077),.034)
     box("GEAR SELECTOR", "grey", (-1.045,0,h+.387),(.088,.063,.12),.026)
     for sign in (-1,1):
-        box("SILL", "chassis", (-1.47,sign*.804,h-.021),(1.99,.105,.086),.021)
+        box("SILL", "chassis", (-1.47,sign*.755,h-.038),(1.99,.08,.063),.021)
         box("MAT", "dark", (-.849,sign*.40,h+.006),(.72,.486,.012),.005)
         box("VENT BEZEL", "black", (-.812,sign*.66,.797+rise),(.023,.126,.055))
         if v.close:

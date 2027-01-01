@@ -1,7 +1,7 @@
 """The passenger cell and four instances of a road wheel. See tasks/1042/g/REF.md."""
 from dataclasses import dataclass
 
-from . import cars, kit, modular, spec, car_detail, car_running
+from . import cars, parts, kit, modular, spec, car_detail, car_running
 
 BUDGET = {"cab": (143000, 44200, 9950), "wheel": (10000, 2500, 500), "inside": (16500, 5800, 0)}
 FAR = {"cab": 140, "wheel": 22}
@@ -48,7 +48,7 @@ class Layout:
 
     def pieces(self):
         frame = spec.design_of(self.sp).frame
-        main = modular.Values(frame.shell, {"hand": 1 if self.sp["driving_side"] == "left" else -1})
+        main = modular.Values(frame.shell, {"hand": 1 if self.sp["driving_side"] == "left" else -1, "pose": cars.pose(self.sp)})
         out = [modular.Piece(frame.shell, main, (0., 0., 0.), kind="cab")]
         inside = modular.Values(frame.trim, {"pickup": self.d.pickup, "hand": main.hand})
         out.append(modular.Piece(frame.trim, inside, (0.,0.,0.),kind="inside"))
@@ -72,7 +72,12 @@ class CarFrame(modular.Frame):
         super().__init__()
         from .car_skin import road_wheel
         self.dimensions = dimensions
-        self.shell = modular.Module(key, label, body, full=True, moving=cars.OPENINGS)
+        def shell(v):
+            m = body(v)
+            if not v.split and v.pose:
+                m.parts = parts.opened(m.parts, m.doors, v.pose)
+            return m
+        self.shell = modular.Module(key, label, shell, full=True, moving=cars.OPENINGS)
         self.gear = modular.Module(key+"_chassis", "Running gear", car_running.running, full=True)
         self.trim = modular.Module(key+"_cabin", "Passenger cell", cabin_at, full=True)
         self.wheel = modular.Module("passenger_alloy", "Alloy wheel", road_wheel, full=True)
@@ -83,11 +88,16 @@ class CarFrame(modular.Frame):
     def work_out(self, sp):
         return Layout(sp)
 
+    def drawn(self, sp, split=False):
+        if split and cars.pose(sp):
+            sp = dict(sp, **dict.fromkeys(cars.OPENINGS, 0))
+        return self.layout(sp)
+
     def title(self, sp):
         return self.shell.label
 
     def make(self, sp, level="near", split=False):
-        lay = self.layout(sp)
+        lay = self.drawn(sp, split)
         return modular.joined(modular.pieces_at(lay,level), lay.axle_list(), level, split, BUDGET)
 
 

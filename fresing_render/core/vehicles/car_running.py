@@ -82,7 +82,7 @@ def running(v):
                 block("STRUT TOWER","body",(coil_x,sign*.505,z+h),(.221,.253,.086),.036)
             pipe("DAMPER","chassis",[(coil_x,sign*.552,z-.062),(coil_x,sign*.552,z+.118)],.029)
             upper = z + (.250 if rear and truck else h-.04)
-            pipe("PISTON ROD","chrome",[(coil_x,sign*.552,z+.086),(coil_x,sign*.552,upper)],.017)
+            pipe("PISTON ROD","chrome",[(coil_x,sign*.552,z+.053),(coil_x,sign*.552,upper)],.017)
             if truck and rear:
                 block("DAMPER BRACKET","chassis",(coil_x,sign*.476,upper),(.083,.218,.048))
         pipe("TIE ROD","steel",[(-.166,sign*.334,z),(-.136,sign*.679,z)],.013)

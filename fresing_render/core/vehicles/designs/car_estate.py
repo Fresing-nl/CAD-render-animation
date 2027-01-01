@@ -3,7 +3,7 @@ from .. import car_skin as skin, kit
 from ..car_frame import Dimensions, design
 from ..spec import Size
 
-D = Dimensions(Size(-3.960, .960, 1.850, 1.482), 2.839, (1.580,1.566), .334,.235,.390)
+D = Dimensions(Size(-3.960, .960, 1.850, 1.482), 2.839, (1.580,1.566), .334,.235,.400)
 SECTIONS = [
     (-3.963,1.050,.974,.872,.768),(-3.930,1.092,.982,.903,.770),
     (-3.832,1.228,.990,.917,.765),(-3.632,1.420,.995,.922,.727),
@@ -25,8 +25,8 @@ def make(v):
     s = skin.loft(v,D,SECTIONS)
     m = kit.Model([], skin=s)
     skin.arches(m,v,D)
-    skin.glass(s,"WINDSCREEN",kit.rounded([(-.446,0),(-.601,.766),(-1.235,.607),(-1.305,0),(-1.235,-.607),(-.601,-.766)],.117),kit.TOP,(.88,2))
-    skin.glass(s,"HATCH GLASS",kit.rounded([(-.685,1.072),(.685,1.072),(.622,1.374),(-.622,1.374)],.061),kit.FRONT,(-4.2,-3.3),"gate")
+    skin.glass(s,"WINDSCREEN",kit.rounded([(-.446,0),(-.601,.728),(-1.235,.568),(-1.305,0),(-1.235,-.568),(-.601,-.728)],.117),kit.TOP,(.88,2))
+    skin.glass(s,"HATCH GLASS",kit.rounded([(-.641,1.072),(.641,1.072),(.622,1.374),(-.622,1.374)],.061),kit.FRONT,(-4.2,-3.3),"gate")
     for sign in (-1,1):
         skin.glass(s,"QUARTER GLASS",kit.rounded([(-2.764,1.042),(-2.784,1.373),(-3.397,1.338),(-3.621,1.109)],.073),
                    kit.SIDE,(.61,1.26) if sign>0 else (-1.26,-.61))
@@ -35,14 +35,15 @@ def make(v):
     skin.lamps(m,v,-1,[(.474,.846),(.846,.825),(.872,.962),(.51,.953)],(.681,.899))
     skin.nose(m,v,D,[(-.303,.530),(.303,.530),(.370,.668),(-.370,.668)],
               [(-.635,.267),(.635,.267),(.515,.409),(-.515,.409)],
-              [(-.415,-.745),(.644,-.606),(.853,-.349),(.853,.349),(.644,.606),(-.415,.745)],(-.407,0,.967))
+              [(-.415,-.745),(.644,-.606),(.853,-.349),(.853,.349),(.644,.606),(-.415,.745)],(-.305,0,.894))
     m.doors["gate"] = kit.Door((-3.53,0,1.459),"y",-100.)
-    s.cut("TAILGATE",kit.cutter(kit.rounded([(-.579,.608),(.579,.608),(.69,1.052),(.674,1.55),(-.674,1.55),(-.69,1.052)],.052),
-                               kit.FRONT,-4.1,-3.510),"body",node="gate")
+    s.cut("TAILGATE",kit.cutter(kit.rounded([(-.579,.608),(.579,.608),(.659,1.052),(.674,1.55),(-.674,1.55),(-.659,1.052)],.052),
+                               kit.FRONT,-4.1,-3.510),"body",node="gate",depth=.004,r=.001)
     s.cut("FRONT VALANCE",kit.cutter(kit.rect(.36,0,1.2,.226),kit.SIDE,-1.2,1.2),"black")
     s.cut("REAR VALANCE",kit.cutter(kit.rect(-4.2,0,-3.20,.325),kit.SIDE,-1.2,1.2),"black")
     s.rest("BODY","body")
     m.parts += s.parts
+    skin.fittings(m,v,D)
     return m
 
 

@@ -52,10 +52,10 @@ def loft(v, d, stations):
         u = h-z
         # The two nearly coincident rows at the shoulder make a continuous highlight.
         row = [(w-.085, bottom), (w-.046, bottom+.032), (w-.037, bottom+.105),
-               (w-.007, bottom+.19), (w-.022, z-.20), (w-.006, z-.096),
+               (w+.003, bottom+.19), (w-.009, z-.20), (w-.006, z-.096),
                (w+.002, z-.081), (w, z-.062), (w-.020, z-.022),
-               (w-.056, z), (w-.062, z+.12*u), (top+.025, z+.85*u),
-               (top, h-.026), (top-.044, h)]
+               (w-.056, z), (w-.062, z+.12*u), (top+.025, min(z+.85*u,h-.042)),
+               (top, h-.021), (top-.044, h)]
         y, height = row[k]
         tip = min(1., max(0., 1-(stations[-1][0]-x)/.53))
         tail = min(1., max(0., 1-(x-stations[0][0])/.40))
@@ -93,7 +93,7 @@ def arches(m, v, d, centres=None):
         outline = [(x+d.arch+.021, 0), *arc, (x-d.arch-.021, 0)]
         cut = kit.both(outline, kit.SIDE, .42, 1.4)
         s.cut("ARCH", cut, "", keep=False, gap=0, lip=False)
-        s.cut("ARCH RETURN", lambda off: cut(off+(.045 if d.pickup else .021)),
+        s.cut("ARCH RETURN", lambda off: cut(off+(.032 if d.pickup else .021)),
               "black" if d.pickup else "body", gap=0, r=.0016, lift=.006 if d.pickup else .002)
         if v.near:
             for p in (wheels.fender_liner(x, d.radius, d.arch+.004, .429, .864, 0, 180),
@@ -106,9 +106,16 @@ def doors(m, v, d, openings):
         span = (.60, 1.35) if sign > 0 else (-1.35, -.60)
         for key, (perimeter, window, hinge, grip) in zip("fr", openings):
             node = "door_"+key+side
-            m.doors[node] = kit.Door((hinge-.014, sign*(d.size.width/2+.004), d.radius+.15), "z", -sign*65.)
+            m.doors[node] = kit.Door((hinge-(.068 if key=="f" else .082), sign*(d.size.width/2-.024), d.radius+.15), "z", -sign*65.)
             glass(m.skin, "SIDE GLASS", kit.rounded(window, .044, 5), kit.SIDE, span, node)
-            m.skin.cut("DOOR", kit.cutter(kit.rounded(perimeter, .036, 5), kit.SIDE, *span), "body", node=node, depth=.012)
+            if v.near:
+                # The outer sash bridges the rubber and the door edge.
+                h0 = min(p[1] for p in window)-.026
+                h1 = max(p[1] for p in window)+.034
+                edge = kit.cutter(kit.rect(-3.0,h0,0.,h1,.008),kit.SIDE,*span)
+                outer = kit.cutter(kit.rounded(perimeter,.036,5),kit.SIDE,*span)
+                m.skin.cut("SASH",lambda off: edge(off)^outer(off),"gloss",gap=.003,node=node,r=.001,depth=.005)
+            m.skin.cut("DOOR", kit.cutter(kit.rounded(perimeter, .036, 5), kit.SIDE, *span), "body", node=node, depth=.007)
             if v.near:
                 p, n = m.skin.on((grip[0], sign*2, grip[1]), (0, -sign, 0))
                 m.parts.append(kit.rbox("DOOR HANDLE", "body", (.175,.039,.037), p+n*.018, .016, 3, node))
@@ -176,3 +183,76 @@ def nose(m, v, d, grille, inlet, bonnet, pivot):
     p,n = s.on((2,0,.945 if d.pickup else .615), (-1,0,0))
     if v.near:
         m.parts.extend(parts.fr_badge(p,n,.068,v.close))
+
+
+def fittings(m, v, d):
+    """Fixed pillars, door linings, stationary pins and spring-assisted hinges."""
+    if not v.near:
+        return
+    s, out, truck = m.skin, m.parts, d.pickup
+    z = 1.262 if truck else .968
+    low = .507 if truck else .318
+    centre = -1.566 if truck else -1.62
+    for hand, side in ((1,"l"),(-1,"r")):
+        path = [(centre,hand*.790,low-.04),(centre,hand*.811,z-.11),
+                (centre-.064,hand*(.767 if truck else .663),z+(.556 if truck else .428))]
+        out.append(kit.bar("CENTRE POST","interior",path,kit.rect(-.041,-.028,.041,.028,.012),up=(1,0,0)))
+        if not truck:
+            xz = [(-3.391,1.455),(-3.22,1.475),(-2.885,1.485),(-2.121,1.492),(-1.688,1.486),(-1.437,1.453)]
+            rail = [(x,hand*.556,h-.012) for x,h in xz]
+            out.append(kit.bar("ROOF RAIL","rim",rail,kit.rect(-.02,-.016,.02,.016,.011),up=(0,0,1)))
+            out.append(kit.tube("ROOF RAIL BASE","black",[(x,y,h-.018) for x,y,h in rail],.017,8))
+            out.append(kit.rbox("SILL FINISHER","black",(1.994,.055,.064),(-1.416,hand*.87,.235),.022,2))
+        if v.close:
+            y = hand*.31
+            out.extend(parts.wiper(s,(y-.18,z+.014),(y,z+.111),((y-.276,z+.085),(y+.269,z+.129))))
+        for key in ("f","r"):
+            name = "door_"+key+side
+            pivot = m.doors[name].pivot
+            lead = pivot[0]-.029
+            end = (centre+.085 if key=="f" else -2.467 if truck else -2.321)
+            mid = (lead+end)/2
+            y = hand*(.892 if truck else .854)
+            h = z-low-.083
+            out.append(kit.rbox("DOOR CARD","interior",(lead-end,.061,h),(mid,y,low+h*.5),.03,3,name))
+            out.append(kit.rbox("ARM REST","black",((lead-end)*.65,.083,.061),(mid,y-hand*.044,low+h*.51),.019,2,name))
+            if not v.full:
+                continue
+            out.append(kit.rbox("DOOR RELEASE","rim",(.117,.018,.024),(mid+.163,y-hand*.035,low+h*.807),.008,2,name))
+            out.append(kit.rbox("POCKET","black",(.421,.065,.114),(mid,y-hand*.043,low+.088),.018,2,name))
+            out.append(kit.rbox("LATCH","chassis",(.039,.039,.079),(end+.012,y,low+.296),.006,1,name))
+            for u in (-.029,0,.029):
+                out.append(kit.rbox("WINDOW KEY","grey",(.021,.028,.009),(mid+.127+u,y-hand*.049,low+h*.51+.034),.003,1,name))
+            # The hinge knuckles straddle the moving leaf. Both are concentric
+            # with the stationary pin. A detent spring checks door travel.
+            for height in (low+.145,low+h-.136):
+                x, b, _ = pivot
+                a = np.array([x,b,height])
+                out.append(kit.tube("HINGE PIN","steel",[a-[0,0,.039],a+[0,0,.039]],.004))
+                out.append(kit.revolve("HINGE BUSH","chassis",[(.0045,-.02),(.008,-.02),(.008,.02),(.0045,.02)],
+                                       16,"z",node=name,closed=True).moved(t=a))
+                for dz in (-.030,.030):
+                    out.append(kit.tube("HINGE EAR","chassis",[a+[0,0,dz],[x+.013,y,height+dz]],.005))
+                out.append(kit.tube("HINGE LEAF","chassis",[a+[-.008,0,0],[lead-.015,y,height]],.004,8,name))
+    if not truck:
+        out.append(kit.rbox("HATCH RELEASE","black",(.027,.255,.045),(-3.956,0,.824),.012,2,"gate"))
+        out.append(kit.rbox("ROOF SPOILER","body",(.183,1.271,.039),(-3.626,0,1.421),.017,3,"gate"))
+        out.append(kit.rbox("HIGH STOP","lens_red",(.018,.402,.017),(-3.718,0,1.415),.006,2,"gate"))
+        if v.close:
+            p,n = parts.back_line(s,[(y,1.131+.055*y) for y in np.linspace(-.19,.443,11)])
+            out.append(kit.tube("HATCH WIPER","black",p+n*.013,.009,8,"gate"))
+    if not v.full:
+        return
+    for name in ("gate","bonnet"):
+        x, _, z0 = m.doors[name].pivot
+        for sign in (-1,1):
+            y = sign*(.623 if name=="gate" else .461)
+            out.append(kit.tube("HINGE PIN","steel",[(x,y-.068,z0),(x,y+.068,z0)],.008))
+            spring = [(x+.013*math.cos(t),y+.001*t-.034,z0+.013*math.sin(t)) for t in np.linspace(0,22*math.pi,145)]
+            out.append(kit.tube("TORSION SPRING","steel",spring,.0022,6))
+            for dy in (-.054,.054):
+                out.append(kit.revolve("HINGE SLEEVE","chassis",[(.0085,-.011),(.016,-.011),(.016,.011),(.0085,.011)],
+                                       12,"y",node=name,closed=True).moved(t=(x,y+dy,z0)))
+        lock = ((.724,0,1.034) if truck else (.762,0,.710)) if name=="bonnet" else (
+                (-4.362,0,1.237) if truck else (-3.908,0,.642))
+        out.append(kit.rbox("LOCK","chassis",(.063,.091,.051),lock,.009,2,name))

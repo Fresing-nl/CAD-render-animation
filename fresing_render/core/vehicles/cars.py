@@ -5,7 +5,7 @@ OPENINGS = {"door_fl": "Front left door", "door_fr": "Front right door",
             "door_rl": "Rear left door", "door_rr": "Rear right door",
             "bonnet": "Bonnet", "gate": "Tailgate"}
 FIELDS = (Field("driving_side", "Steering wheel", (Option("left", "Left"), Option("right", "Right"))),
-          *(Number(k, label, 0, 100, 1, "%", shape=False, group="Open") for k, label in OPENINGS.items()))
+          *(Number(k, label, 0, 100, 1, "%", group="Open") for k, label in OPENINGS.items()))
 
 
 def pose(sp):

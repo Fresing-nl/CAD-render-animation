@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**23:32 UTC** · Both bodies have trim, wipers, inner door panels and hinge pins. All six openings clear each other in the sweep.
+![Linde with the new trim](../../1042_page/g/carfullhero.jpg)
+
 **23:22 UTC** · Powertrain and suspension fitted. Both pass the build checker shut and open. A finer sweep still sees edge contacts.
 ![Linde underneath](gear.jpg)
 
