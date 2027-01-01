@@ -619,8 +619,9 @@ class Border:
     water: np.ndarray | None = None              # the z of a river or pond that reaches the edge there, else nan
 
     crossings: tuple | None = None
-    detailed: bool = True
     rise: np.ndarray | None = None           # rise across the first strip, from the last cell in the square
+
+    detailed: bool = True
 
     @classmethod
     def of(cls, t, colours, water=None) -> "Border":

@@ -98,6 +98,8 @@ class Raw:
     map: object = None                             # the map it was made from (``core/place_things.py``, task 1031b)
     relief: dict = field(default_factory=dict)
     walks: list = field(default_factory=list)
+    drives: list = field(default_factory=list)
+    under_walks: list = field(default_factory=list)
 
 
 @dataclass
@@ -776,6 +778,8 @@ class _Maker:
                 self.strips.append((th, q, way.width, way.slot, False))
                 if th.what in ("path", "steps", "footway", "cycleway", "bridleway", "pedestrian"):
                     self.place.raw.walks.append((th.id, q, th.tags, way.width))
+                if th.tags.get("service") == "driveway":
+                    self.place.raw.drives.append((th.id, q, th.tags, way.width))
             else:
                 self.streets.append(way)
         if self.tracks is not None:
@@ -1144,6 +1148,7 @@ class _Maker:
         g, t = self.g, self.t
         self.code[self.quay] = self.code_of("quay", {"concrete": 1.0})
         tread = None
+        before = self.code.copy() if self.place.raw.walks else None
         for rail, slot, wide, A, B in self._strip_groups():
             # Even a diagonal path between grid points needs the nearest vertices on its own surface.
             half = max(wide / 2, (0.6 if rail else 0.71) * t.step)
@@ -1163,6 +1168,18 @@ class _Maker:
             green = np.array([s[PR.T_SLOTS["grass"]] >= 0.3 for s, _a, _b in self.codes])
             self.code[(gx * gx + gy * gy > STEEP ** 2) & green[self.code]] = self.code_of("steep", {"rock": 1.0})
         table = np.array([s for s, _a, _b in self.codes], np.float32)
+        if before is not None:
+            saved = np.zeros(g.shape, bool)
+            for _, line, _, width in self.place.raw.walks:
+                radius = max(.71*t.step, width/2)
+                win = t.window(*(line.min(0)-radius), *(line.max(0)+radius))
+                if win is None:
+                    continue
+                y,x = win
+                small = P.Grid((t.origin[0]+x.start*t.step,t.origin[1]+y.start*t.step),t.step,saved[win].shape)
+                saved[win] |= np.isfinite(P.near(small, line[:-1], line[1:], radius))
+            cells = np.nonzero(saved & (before != self.code) & (self.w.own == 0))
+            self.place.raw.under_walks.append((cells, table[before[cells]].T))
         total = np.zeros(g.shape, np.float32)
         for k in range(T.SLOTS):
             v = table[:, k]

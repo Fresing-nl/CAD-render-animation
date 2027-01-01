@@ -536,6 +536,8 @@ def _switch(scene, tmp, j: Job) -> None:
     from . import maker_scatter as MS
     from . import maker_terrain as MT
     from . import maker_workshop as MW
+    from . import maker_world_parts
+    j.saved_details = maker_world_parts.replay(scene, tmp, made(scene), j.square)
     place_changes.keep_own(scene)
     took = MT._took(MT.collection(scene))
     if MT.collection(scene) is not None:
@@ -610,8 +612,9 @@ def _after(scene, j: Job):
     do("The floor", MT.take_the_floor, scene)
     yield words, 0.985
     if pl.sea is not None:
-        if rd.details and rd.details.sea:
-            from . import water_look
+        from . import water_look
+        pick = water_look.sea_pick(scene)
+        if rd.details and (pick is None or pick.guess):
             do("Sea colour", water_look.set_sea, scene, rd.details.sea)
         do("The sea", set_sea, scene, pl)
         yield words, 0.99
@@ -636,7 +639,7 @@ def _after(scene, j: Job):
                 "words": result_words(pl, rd)}
     scene[MADE] = json.dumps({
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
-        "credit": list(j.credit),
+        "credit": list(j.credit), "detail_objects": j.saved_details,
         "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
         "roofs": int(pl.counts.get("roofs") or 0), "stamp": _stamp(scene, fresh=True), "bounds": place_changes.bounds(scene)})
     if j.photo is not None:
@@ -1088,15 +1091,15 @@ HANDLERS = (("save_pre", place_changes.before_save), ("save_post", place_changes
             ("load_post", _load_post), ("load_post_fail", _load_failed), ("undo_post", _undo_post), ("redo_post", _undo_post), ("render_init", sign))
 
 
-def _open_tunnels(scene, t, tx, ty):
-    if "bore" in t.channels:
-        return t.channels["bore"][t.tile_window(tx, ty)][:-1, :-1] > .5
+def _road_openings(scene, t, tx, ty):
+    if "fr_road_openings" in t.channels:
+        return t.channels["fr_road_openings"][t.tile_window(tx, ty)][:-1, :-1] > .5
 
 
 def register():
     from . import maker_roads, maker_terrain
-    if _open_tunnels not in maker_roads.HIDERS:
-        maker_roads.HIDERS.append(_open_tunnels)
+    if _road_openings not in maker_roads.HIDERS:
+        maker_roads.HIDERS.append(_road_openings)
     if _photo_goes not in maker_terrain.BEFORE_REMOVE:
         maker_terrain.BEFORE_REMOVE.append(_photo_goes)
     if _things_go not in maker_terrain.BEFORE_REMOVE:
@@ -1114,8 +1117,8 @@ def register():
 
 def unregister():
     from . import maker_roads, place_far
-    if _open_tunnels in maker_roads.HIDERS:
-        maker_roads.HIDERS.remove(_open_tunnels)
+    if _road_openings in maker_roads.HIDERS:
+        maker_roads.HIDERS.remove(_road_openings)
     place_far.unregister()
     cancel()
     from . import maker_terrain

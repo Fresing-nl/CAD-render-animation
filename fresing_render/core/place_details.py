@@ -93,6 +93,24 @@ class Mesh:
     body: str = ""
 
 
+class _Nearby:
+    """Small index for street samples, parcels and access points, in metres."""
+
+    def __init__(self):
+        self.bins = {}
+
+    def add(self, point, value):
+        key = tuple(math.floor(a/40) for a in point)
+        self.bins.setdefault(key, []).append(value)
+
+    def near(self, point, radius=40):
+        a,b = np.floor((point-radius)/40).astype(int)
+        c,d = np.floor((point+radius)/40).astype(int)
+        for i in range(a,c+1):
+            for j in range(b,d+1):
+                yield from self.bins.get((i,j), ())
+
+
 class Drawing:
     def __init__(self, rd, options):
         self.rd, self.options = rd, options
@@ -105,7 +123,7 @@ class Drawing:
         self.source = {(th.kind, th.id): th for th in self.map.things}
         self.ids = {f.piece: f.thing for f in pl.facts if f.thing}
         self.meshes, self.bridges, self.green, self.lights = [], [], [], []
-        self.reaches, self.houses, self.canals = {}, {}, {}
+        self.reaches, self.houses, self.canals, self.doors = {}, {}, {}, {}
         self.skip, self.skip_roads, self.skip_houses = set(), set(), set()
         self.off = np.zeros(self.t.shape, bool)
         self.sea = self.rocks = self.treeline = None
@@ -188,9 +206,39 @@ class Drawing:
                                     level=float(levels[0]), items=items, edits=self.edits)
         if plan.pieces:
             self.canals[st.id] = plan
+            self.bank(plan, xy)
             self.rd.notes.extend(plan.notes)
             for p in plan.pieces:
                 self.meshes.append(Mesh(p.name, "canal", p.vertices, p.faces, p.looks, body=st.id))
+
+    def bank(self, plan, xy):
+        """Meet the back of each coping or towpath without raising the bed."""
+        t = self.t
+        s = plan.section
+        half = s.width/2
+        outer = half+s.run+.46+1.6
+        reach = outer+s.path+3*t.step
+        win = t.window(*(xy.min(0)-reach), *(xy.max(0)+reach))
+        if win is None:
+            return
+        y,x = win
+        g = P.Grid((t.origin[0]+x.start*t.step,t.origin[1]+y.start*t.step),t.step,t.h[win].shape)
+        dist, side = P.near(g, xy[:-1], xy[1:], reach, "side")
+        path = (side > 0) | (s.style in ("town","venice","french"))
+        end = outer+np.where(path,s.path,0.)
+        self.off[win] |= dist <= end+t.step
+        if not self.t.detail_seams:
+            return
+        stations = water._arc(xy)
+        _, along = P.near(g, xy[:-1], xy[1:], reach, (stations[:-1], stations[1:]))
+        z = np.interp(along, [a for a,b,h,k in plan.reaches]+[plan.reaches[-1][1]],
+                      [h for a,b,h,k in plan.reaches]+[plan.reaches[-1][3]])
+        weight = np.clip(2-(dist-end)/t.step,0,1)
+        weight[dist < half+s.run] = 0.
+        if self.pl.raw.quay is not None:
+            weight[self.pl.raw.quay[win]] = 0.
+        t.base[win] += weight*(z+s.freeboard-.08-t.base[win])
+        t.refresh_all()
 
     def relief(self):
         from . import mountain_shape as MS, mountain_kinds as MK, mountain_walls as MW
@@ -228,10 +276,36 @@ class Drawing:
         self.treeline = shape.tree-self.pl.zero
         skin = MW.skin(shape, sq, MW.Fine())
         stones = MW.settle(MW.stones(shape, sq, most=8000), skin, sq)
-        t.base += delta - skin.under
+        t.base += delta
+        if skin is not None:
+            t.base -= skin.under
         t.refresh_all()
         self.rocks = (kind, skin, stones)
         self.note("Mountains", why)
+
+    def bridge_paths(self, plan):
+        """Taper a raised walk onto dry ground at each end of the deck."""
+        deck = plan.deck
+        inner = deck.road/2+deck.guard+deck.plane
+        for end, contact in enumerate(plan.ends()):
+            origin = np.mean(contact["line"], axis=0)[:2]
+            along = np.array(contact["direction"])
+            across = np.array([-along[1], along[0]])
+            top = contact["level"]+.13-contact["crossfall"]*deck.road/2
+            for sign in (-1,1):
+                line = origin+np.linspace(0,6,13)[:,None]*along
+                sides = line[:,None,:]+sign*np.array([inner,inner+deck.foot])[None,:,None]*across
+                x,y = sides.reshape(-1,2).T
+                z = self.t.height(x,y).reshape(-1,2)
+                if np.max(abs(z-top)) > .85:
+                    continue
+                weight = np.linspace(0,1,len(line))[:,None]
+                heights = np.maximum(top*(1-weight)+(z+.03)*weight, z+.03)
+                heights[0] = top
+                co = np.column_stack((x,y,heights.ravel()))
+                faces = [(i,i+2,i+3,i+1)[::sign] for i in range(0,len(co)-2,2)]
+                self.meshes.append(Mesh(f"{plan.key}/walk/{end}/{sign}", "way",co,faces,"concrete"))
+                self.reserve(sides.mean(1),deck.foot)
 
     def crossings(self):
         from . import bridge_place, tunnel_ways
@@ -245,6 +319,8 @@ class Drawing:
                        np.allclose([s.points[0], s.points[-1]], [b.points[0], b.points[-1]], atol=1)]
                 self.skip.update(s.id for s in old)
                 self.bridges.append(plan)
+                if self.t.detail_seams and plan.deck.foot and not plan.deck.water:
+                    self.bridge_paths(plan)
                 self.reserve(b.points, max(b.width, 2 * plan.deck.half) + 6.)
         if "tunnels" not in self.on:
             return
@@ -272,12 +348,33 @@ class Drawing:
                     continue
                 x, y = self.t.grid(win)
                 mask = P.inside(cut, x+self.t.step/2, y+self.t.step/2)
-                self.t.channel("bore")[win][mask] = 1
+                self.t.channel("fr_road_openings")[win][mask] = 1
                 self.off[win] |= mask
             self.lights.extend(plan.lights)
             for p in plan.parts:
                 faces = np.split(p.loops, np.cumsum(p.counts)[:-1])
                 self.meshes.append(Mesh(p.name, "tunnel", p.co, faces, p.material))
+
+    def under_climb(self, plan):
+        # The regular ribbon hider knows only the old road width. The new
+        # paving can widen along a bend. Hide whole cells inside its shoulders.
+        t = self.t
+        a, b = plan.xy[:-1], plan.xy[1:]
+        width = np.minimum(plan.sides[-1].edge, plan.sides[1].edge) + 1.15
+        reach = width.max()+t.step
+        win = t.window(*(plan.xy.min(0)-reach), *(plan.xy.max(0)+reach))
+        if win is None:
+            return
+        y, x = win
+        grid = P.Grid((t.origin[0]+x.start*t.step, t.origin[1]+y.start*t.step), t.step, t.h[win].shape)
+        dist, edge = P.near(grid, a, b, reach, (width[:-1],width[1:]))
+        inside = dist < edge
+        xx, yy = t.grid(win)
+        for i, sign in ((0,1),(-1,-1)):
+            u, v = plan.tangent[i]
+            inside &= sign*((xx-plan.xy[i,0])*u+(yy-plan.xy[i,1])*v) >= -.01
+        hide = inside[:-1,:-1] & inside[:-1,1:] & inside[1:,:-1] & inside[1:,1:]
+        t.channel("fr_road_openings")[win][:-1,:-1][hide] = 1
 
     def roads(self):
         from . import road_edges, road_mountain, ways_small
@@ -311,6 +408,7 @@ class Drawing:
                         self.note(name, ex)
                     else:
                         if parts:
+                            self.under_climb(plan)
                             self.skip_roads.add(r.id)
                             self.reserve(plan.xy, r.width+4)
                             for p in parts:
@@ -323,6 +421,12 @@ class Drawing:
         if rows:
             plan = ways_small.build(rows, country=self.rd.country, edits=self.edits)
             self.paving(plan, "way")
+            if plan["pieces"] and not plan["left_out"]:
+                # Discard the temporary painted path only where the new tread
+                # owns the strip. Keep the paint on a refused route.
+                for cells, shares in self.pl.raw.under_walks:
+                    t.paint[:, cells[0], cells[1]] = shares
+                t.refresh_all()
             for p in plan["pieces"]:
                 self.reserve(p["line"], p["width"])
 
@@ -331,7 +435,70 @@ class Drawing:
             self.note(row["id"], row["why"])
         for p in plan["pieces"]:
             m = p["mesh"]
-            self.meshes.append(Mesh(p["id"], kind, m["verts"], m["faces"], m["materials"]))
+            vertices = np.asarray(m["verts"], float)
+            if kind == "drive" and len(vertices):
+                x,y = vertices[:,:2].T
+                vertices[:,2] = np.maximum(vertices[:,2], self.t.height(x,y)+.028)
+            self.meshes.append(Mesh(p["id"], kind, vertices, m["faces"], m["materials"]))
+
+    def street_index(self):
+        if hasattr(self, "_samples"):
+            return self._samples
+        streets = roads.roads(self.t)
+        samples = _Nearby()
+        for r in streets:
+            ln = r.line()
+            s = np.linspace(0,ln.length,max(2,math.ceil(ln.length/3)+1))
+            centres, tangent, _ = ln.at(s)
+            for p, u, z in zip(centres, tangent, r.z_centre(s)):
+                samples.add(p, (p, u, z, r.edge, r.kerb_h))
+        self._samples = samples
+        return samples
+
+    def entrance(self, h, building):
+        """Where k guessed a door, use an exposed bay facing the street.
+        Pass that same threshold to the front path, before l draws the wall."""
+        from . import building as B
+        centre = h.ring.mean(0)
+        nearby = list(self.street_index().near(centre, 48))
+        if not nearby:
+            return
+        origin = min(nearby, key=lambda a: np.linalg.norm(a[0]-centre))[0]
+        if np.linalg.norm(origin-centre) < .1:
+            return
+        aim = (origin-centre)/np.linalg.norm(origin-centre)
+        candidates, old = [], []
+        for part in building.parts:
+            if part.base != 0:
+                continue
+            for w, (a,b) in zip(part.walls,B.wall_edges(part)):
+                if not w.rows or w.role in ("joint","yard"):
+                    continue
+                edge = np.subtract(b,a)
+                length = np.linalg.norm(edge)
+                if length < 1:
+                    continue
+                normal = np.array([edge[1],-edge[0]])/length
+                row = w.rows[0]
+                margin = min(w.margin,.25*length)
+                for i, letter in enumerate(row):
+                    if letter == "D":
+                        old.append((w,i))
+                    if letter not in "DWH" or normal@aim < .7:
+                        continue
+                    u = (margin+(i+.5)*(length-2*margin)/len(row))/length
+                    point = a+u*edge
+                    distance = np.linalg.norm(point-origin)
+                    candidates.append((distance, point, w, i))
+        if not old or not candidates:
+            return
+        _, point, wall, slot = min(candidates,key=lambda item:item[0])
+        for w,i in old:
+            w.rows[0] = w.rows[0][:i]+"W"+w.rows[0][i+1:]
+            w.role = "side"
+        wall.rows[0] = wall.rows[0][:slot]+"D"+wall.rows[0][slot+1:]
+        wall.role = "front"
+        self.doors[h.thing.id] = point.tolist()
 
     def buildings(self):
         from . import real_parts
@@ -364,6 +531,8 @@ class Drawing:
             try:
                 building = real_parts.from_map(source, near, self.local, relation=relations.get(source.id),
                                                country=self.rd.country, edits=self.edits) if near else None
+                if building and building.parts:
+                    self.entrance(h, building)
                 if dress:
                     drew = worship.draw(outline=h.ring.tolist(), tags=source.tags, country=self.rd.country,
                                         parts=building or (), solid=real_parts.solid, level="full", edits=self.edits)
@@ -398,19 +567,24 @@ class Drawing:
             return
         # The back garden does not include the strip from door to pavement.
         # Fit that strip in the street frame, stopping before either neighbour.
-        samples = []
-        for r in streets:
-            ln = r.line()
-            s = np.linspace(0,ln.length,max(2,math.ceil(ln.length/3)+1))
-            centres, tangent, _ = ln.at(s)
-            samples.extend(zip(centres,tangent,r.z_centre(s),[r.edge]*len(s)))
-        points = np.array([a for a,*_ in samples])
-        gardens = [s for s in self.t.stamps if isinstance(s,X.Garden) and s.door]
+        samples = self.street_index()
+        gardens, houses, drives = (_Nearby() for _ in range(3))
+        for st in self.t.stamps:
+            if isinstance(st,X.Garden) and st.door:
+                gardens.add(st.door[:2], st)
+        for h in self.pl.raw.houses:
+            houses.add(h.ring.mean(0), h)
+        for key, q, tags, width in self.pl.raw.drives:
+            drives.add(q.mean(0), (key, q, tags, width))
         for h in self.pl.raw.houses:
             q = h.ring
             centre = q.mean(0)
+            nearby = list(samples.near(centre, 48))
+            if not nearby:
+                continue
+            points = np.array([item[0] for item in nearby])
             i = np.argmin(np.sum((points-centre)**2,axis=1))
-            origin, u, z, edge = samples[i]
+            origin, u, z, edge, kerb = nearby[i]
             v = np.array([-u[1],u[0]])
             if (centre-origin)@v < 0:
                 v = -v
@@ -425,11 +599,22 @@ class Drawing:
             front = [base+left*u, base+right*u]
             back = v*(max(depth)-edge+.3)
             plot = np.array([*front,front[1]+back,front[0]+back])
-            garden = next((s for s in gardens if np.linalg.norm(np.array(s.door[:2])-centre)<max(5,np.ptp(depth))
+            garden = next((s for s in gardens.near(centre) if np.linalg.norm(np.array(s.door[:2])-centre)<max(5,np.ptp(depth))
                            and np.dot(s.door[2:],v)<-.5), None)
             lot = dict(id=h.thing.id, plot=plot.tolist(), street=np.array(front).tolist(), building=q.tolist(),
-                       tags=h.thing.tags, street_z=float(z)+.02, level=h.level)
-            if garden:
+                       tags=h.thing.tags, street_z=float(self.t.height(*base))+.02+kerb, level=h.level)
+            lot["blocked"] = [other.ring.tolist() for other in houses.near(centre, 65)
+                              if other is not h and np.all(other.ring.max(0) >= plot.min(0))
+                              and np.all(other.ring.min(0) <= plot.max(0))]
+            lot["drives"] = []
+            rect = (left, 0, right, max(depth)-edge+.3)
+            for key, line, tags, width in drives.near(centre, 60):
+                axes = np.stack((u,v))
+                for clipped, _ in P.clip_line((line-base)@axes.T, rect):
+                    lot["drives"].append(dict(id=key, line=(base+clipped@axes).tolist(), width=width, tags=tags))
+            if h.thing.id in self.doors:
+                lot["door"] = self.doors[h.thing.id]
+            elif garden:
                 lot["door"] = garden.door[:2]
             plan = place_forecourt.build(lot, country=self.rd.country, edits=self.edits, detail="normal")
             if not plan["ends"]:
@@ -455,19 +640,38 @@ class Drawing:
         if not patches:
             return
         used = np.zeros(t.shape,bool)
+        x0,y0,x1,y1 = t.rect
+        # Index a patch once. Only expand tiles the patch touches, with the
+        # same 11 m halo as _grow. Keep at most a small budget of full masks.
+        cells = {}
+        budget = 32 * 1024**2
         for p in patches:
             if "runs" in p:
                 mask = place_land.mask(t, p)
                 used |= mask
                 if p.get("shares"):
                     place_things._paint(t, mask, np.ones(mask.sum()), p["shares"])
-        place_things._clear(t, rd.scatter, used, False)
-        x0,y0,x1,y1 = t.rect
-        for y in np.arange(y0,y1,100):
-            for x in np.arange(x0,x1,100):
-                bounds = (x,y,min(x+100,x1),min(y+100,y1))
-                if not used[t.window(*bounds)].any() and not any(p["kind"]=="plant" for p in patches):
+                if p["kind"] != "scatter" or not mask.any():
                     continue
-                level = "normal" if np.hypot(x+50,y+50)<60 else "far"
-                self.green.extend(green_plan.expand(t, patches, bounds=bounds, level=level, edits=self.edits))
+                rows, cols = np.nonzero(mask)
+                lo = np.array([cols.min(),rows.min()])*t.step
+                hi = np.array([cols.max(),rows.max()])*t.step
+                if mask.nbytes <= budget:
+                    p = dict(p, _mask=mask)
+                    budget -= mask.nbytes
+            else:
+                lo = hi = np.asarray(p["place"][:2])-[x0,y0]
+            a,b = np.maximum(0,np.floor((lo-11)/100).astype(int))
+            c,d = np.floor((hi+11)/100).astype(int)
+            for j in range(b,d+1):
+                for i in range(a,c+1):
+                    cells.setdefault((j,i),[]).append(p)
+        place_things._clear(t, rd.scatter, used, False)
+        for (j,i), local in sorted(cells.items()):
+            x,y = x0+100*i, y0+100*j
+            if x >= x1 or y >= y1:
+                continue
+            bounds = (x,y,min(x+100,x1),min(y+100,y1))
+            level = "normal" if np.hypot(x+50,y+50)<60 else "far"
+            self.green.extend(green_plan.expand(t, local, bounds=bounds, level=level, edits=self.edits))
         t.refresh_all()

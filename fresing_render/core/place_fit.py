@@ -51,7 +51,6 @@ class Ready:
     """A place worked out: all that Blender still has to write."""
     place: object
     scatter: S.Scatter
-    details: object = None
     ribbons: dict = field(default_factory=dict)        # road or junction id -> its ribbon's numbers
     parts: dict = field(default_factory=dict)          # building part name -> workshop.Part
     water: dict = field(default_factory=dict)          # core/water.sync's cache
@@ -63,6 +62,7 @@ class Ready:
     region: str = ""
     notes: list = field(default_factory=list)          # what is not there, or not as in the map, in words
     seconds: dict = field(default_factory=dict)
+    details: object = None
 
 
 def country_at(lat: float, lon: float) -> str:

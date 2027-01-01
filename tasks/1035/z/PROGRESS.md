@@ -1,6 +1,9 @@
 # 1035z – The world joined
 
-**20:03 UTC** · The bridge now stays on the crossing. The first remake test passed. Next I am checking the tunnel opening and the church front.
+**20:09 UTC** · The tunnel is open, both white lines are clear and grass no longer grows through the canal edge. [Photo review](REVIEW.md). Next come the front doors and the cost of a square kilometre.
+![Open tunnel](../../1035_page/z/joined/bore-0.jpg) ![Pass](../../1035_page/z/joined/pass-0.jpg) ![Canal](../../1035_page/z/joined/canal-0.jpg)
+
+**20:01 UTC** · The bridge now stays on the crossing. The first remake test passed. Next I am checking the tunnel opening and the church front.
 ![Truss bridge from the road](../../1035_page/z/joined/bridge-0.jpg)
 
 **19:45 UTC** · Fifteen parts joined. Restored the missing stone at the bridge ends. This is the ordinary bridge before connecting the new generators.

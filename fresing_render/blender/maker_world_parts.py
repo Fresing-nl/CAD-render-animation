@@ -96,7 +96,8 @@ def _plants(col, rows):
             buf = green_plan.shape(row)
             vs = buf.arrays()[0]
             height = float(vs[:,2].max()) if len(vs) else 1.
-            mesh = MS.mesh_from(name,buf)
+            mesh = bpy.data.meshes.new(name)
+            MS._fill(mesh, buf, season=row["colours"])
             shapes.objects.link(bpy.data.objects.new(name,mesh))
             cache[key] = i, max(height,.01)
             yield
@@ -146,6 +147,8 @@ def draw(tmp, parent, d):
     for plan in d.bridges:
         root = bridge_pieces.make(tmp,plan,detail="normal",collection=col)
         root[KEY] = plan.key
+        for name, child in bridge_pieces.parts(root).items():
+            child[KEY] = plan.key+"/"+name
         yield
     for i,xyz in enumerate(d.lights):
         data = bpy.data.lights.new("Tunnel lamp","POINT")
@@ -154,7 +157,7 @@ def draw(tmp, parent, d):
     if d.rocks:
         kind, skin, stones = d.rocks
         for label, fn, part in (("Wall",MP.mesh,skin),("Stones",MP.stones,stones)):
-            if not len(part.v if label == "Wall" else part):
+            if part is None or not len(part.v if label == "Wall" else part):
                 continue
             ob = fn(f"FR {label} {col.session_uid}",part,kind,tmp)
             tmp.collection.objects.unlink(ob)
@@ -173,3 +176,74 @@ def collection(scene):
 
 def remove_unused(drop):
     drop([c for c in bpy.data.collections if c.get(TAG) and not c.users and not c.library])
+
+
+def _objects(scene):
+    col = collection(scene)
+    result = {}
+    if col:
+        for ob in col.objects:
+            if KEY in ob:
+                result.setdefault(ob[KEY], ob)
+    return result
+
+
+def _pose(ob):
+    return [round(v, 6) for row in ob.matrix_basis for v in row]
+
+
+def _slots(ob):
+    return [s.material.name if s.material else "" for s in ob.material_slots]
+
+
+def replay(scene, tmp, made, square):
+    """Carry the user's object edits to the next Make of this square.
+
+    Compare against last Make at handover, after the last change check. Write
+    only to the temporary objects. Keep edits for a temporarily disabled part.
+    """
+    from mathutils import Matrix
+    from . import bridge_pieces
+
+    old = made.get("detail_objects", {}) if square and square.to_data() == made.get("square") else {}
+    edits = old.get("edits", {})
+    previous = _objects(scene)
+    for key, (pose, slots) in old.get("original", {}).items():
+        ob = previous.get(key)
+        if ob is None:
+            edits[key] = {"deleted": True}
+            continue
+        change = {}
+        if _pose(ob) != pose:
+            change["pose"] = _pose(ob)
+        chosen = {str(i): name for i, name in enumerate(_slots(ob))
+                  if i < len(slots) and name and name != slots[i]}
+        if chosen:
+            change["slots"] = chosen
+        if change:
+            edits[key] = change
+        else:
+            edits.pop(key, None)
+    current = _objects(tmp)
+    original = {}
+    remove = []
+    for key, ob in current.items():
+        change = edits.get(key, {})
+        if change.get("deleted"):
+            remove.append(ob)
+            continue
+        original[key] = [_pose(ob), _slots(ob)]
+        if "pose" in change:
+            a = change["pose"]
+            ob.matrix_basis = Matrix([a[i:i+4] for i in range(0,16,4)])
+        for slot, name in change.get("slots", {}).items():
+            if int(slot) < len(ob.material_slots) and name in bpy.data.materials:
+                ob.material_slots[int(slot)].material = bpy.data.materials[name]
+    for ob in remove:
+        if bridge_pieces.TAG in ob:
+            for child in ob.children_recursive:
+                original.pop(child.get(KEY), None)
+            bridge_pieces.remove(tmp, ob)
+        else:
+            bpy.data.objects.remove(ob, do_unlink=True)
+    return dict(original=original, edits=edits)

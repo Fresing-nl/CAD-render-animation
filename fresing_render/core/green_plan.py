@@ -284,7 +284,11 @@ _LOD = {"near": "DETAILED", "normal": "LIGHT", "far": "FAR"}
 
 def _random(i, j, seed, stream):
     """Coordinate-based choices so windowing and camera changes cannot move plants."""
-    a = (i.astype(np.uint32)*73856093 ^ j.astype(np.uint32)*19349663
+    # Opposite cells have identical XOR products for many signed pairs.
+    # Vary scale and heading without moving any previously planted foot.
+    u = i.astype(np.uint32)*73856093
+    v = j.astype(np.uint32)*19349663
+    a = ((u+v if stream in (3, 5) else u^v)
          ^ np.uint32((seed+stream*2654435761) & 0xffffffff))
     a ^= a >> 16
     a *= np.uint32(0x7feb352d)
@@ -326,7 +330,9 @@ def _appearance(p, level):
 
 
 def _grow(t, patch, bounds, level):
-    mask = land.mask(t, patch)
+    mask = patch.get("_mask")
+    if mask is None:
+        mask = land.mask(t, patch)
     g = P.Grid.of(t)
     x0, y0, x1, y1 = bounds
     margin = 10

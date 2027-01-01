@@ -355,8 +355,12 @@ def _colours(name: str) -> tuple:
 WOODS_MAT = "FR woods "                # the same materials for the big woods in the 3D view (task 0819), never saved
 
 
-def _material(name: str, woods: bool = False):
+def _material(name: str, woods: bool = False, season=None):
     full = (WOODS_MAT if woods else "FR plant ") + name
+    what, c, c2 = _colours(name)
+    if season and what in ("leaf", "silver", "grass"):
+        c, c2 = map(tuple, season)
+        full += " " + "".join(f"{round(v*255):02x}" for v in c+c2)
     m = bpy.data.materials.get(full)
     if m is not None and m.get("fr_version") == MAT_VERSION:
         return m
@@ -364,7 +368,6 @@ def _material(name: str, woods: bool = False):
     if new:
         m = live_made.made("materials", bpy.data.materials.new(full))
         m.is_runtime_data = woods
-    what, c, c2 = _colours(name)
     m["fr_version"] = MAT_VERSION
     shown = c if what in ("rock", "birch") else tuple(1.35 * (a + b) / 2 for a, b in zip(c, c2))    # the Solid view
     m.diffuse_color = (*shown, 1.0)
@@ -388,7 +391,7 @@ def _material(name: str, woods: bool = False):
     return maker_cleanup.made(m, "plants") if new and not woods else m
 
 
-def _fill(me, buf: P.MeshBuf, woods: bool = False) -> None:
+def _fill(me, buf: P.MeshBuf, woods: bool = False, season=None) -> None:
     """Write a ``plant_shapes.MeshBuf`` into a mesh in place (``foreach_set``: fast); its material slots are set and
     each face's own number stored (``LEAF_ATTR``)."""
     V, loops, sizes, names, idx, u = buf.arrays()
@@ -399,7 +402,7 @@ def _fill(me, buf: P.MeshBuf, woods: bool = False) -> None:
     me.attributes[".corner_vert"].data.foreach_set("value", loops.astype(np.int32))
     me.polygons.add(len(sizes))
     me.polygons.foreach_set("loop_start", np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32))
-    mats = [_material(n, woods) for n in names]
+    mats = [_material(n, woods, season) for n in names]
     if list(me.materials) != mats:
         me.materials.clear()
         for m in mats:

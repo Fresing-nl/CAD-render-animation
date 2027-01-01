@@ -77,7 +77,9 @@ def run(name, out, side):
     fresing_render.register()
     s = bpy.context.scene
     start = time.perf_counter()
-    got = make_place.make_now(s, lambda: square(name, side), place_store.Square.of(sample.LAT, sample.LON, side))
+    from fresing_render.core import place_far
+    far = (place_far.Invented(), False) if name == "whole" else None
+    got = make_place.make_now(s, lambda: square(name, side), place_store.Square.of(sample.LAT, sample.LON, side), far=far)
     print("MADE", time.perf_counter()-start, got, make_place.TIMES, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, flush=True)
     t = maker_terrain.current(s)
     sky = s.world = bpy.data.worlds.new("Sky")

@@ -1,0 +1,35 @@
+[
+ {
+  "code": "square",
+  "piece": "building/0a711c3474ea8755eae6",
+  "other": "building/e5f2ddfc392ae9391c36",
+  "point": [
+   48.48,
+   -7.124,
+   4.93
+  ],
+  "what": "All buildings follow the same right-angled grid (13 buildings)"
+ },
+ {
+  "code": "edge",
+  "piece": "road/235c0731eedc14e6d6fc",
+  "other": "",
+  "point": [
+   -10.912,
+   -22.75,
+   -0.071
+  ],
+  "what": "A long straight street edge is empty (83.1 m)"
+ },
+ {
+  "code": "empty",
+  "piece": "road/235c0731eedc14e6d6fc",
+  "other": "",
+  "point": [
+   -89.008,
+   -20.0,
+   -0.156
+  ],
+  "what": "Few street items are visible (0, 0, 0 within 10, 50 and 200 m, 1020p guess)"
+ }
+]
