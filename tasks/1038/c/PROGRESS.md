@@ -1,5 +1,7 @@
 # 1038c – Five finished tasks in one
 
+**1 Jan · 17:39** The two Heavy timings are now 0.341 s and 0.318 s. A real slow operation still shows up. All selected groups passed with the existing expected failures. [The lead’s report](../../1039-new-year-next.md#1038c--five-finished-tasks-in-one--1-january-2027) lists what changed and what CI must still verify.
+
 **1 Jan · 17:18** Checked again on 0.2.756. All 60 Full trucks, nine trips and seven window scripts passed. The guide opened and the contents fit the screen in Chromium. The remaining test groups are running.
 
 **1 Jan · 16:45** Main brought in 0.2.756. Saved ship steps keep number 23. Trains now use 24. The yard leaves room for the scissor lift's rear. All 176 train frame checks and 55 guide checks passed. Repeating the truck and train runs now.

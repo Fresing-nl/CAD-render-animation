@@ -171,3 +171,40 @@ All 18 float tests passed in bpy 5.2.3. Both deletion modes ran through Undo and
 ```
 
 **Model and effort.** Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. I could not verify the picker label or effort setting here. High suited the clash measurements and the Blender Undo work.
+
+### 1038c – Five finished tasks in one · 1 January 2027
+
+`task/1038c-five-in-one` · [Five pictures and progress](1038/c/PROGRESS.md) · [Repeat the 60 trucks](1038/c/check.py). All five included in the requested order. Started on 0.2.755 with 1036e in place. Merged main last through `b8954e9c4` (0.2.756), which brought 1038b. Each of the 29 tasks has a Done row and a change note. No landed note rides again.
+
+- **1017j** · `31a7a7a50` · Kept the Full cab and cooling fixes with main’s movable cab, mirrors and Near detail rule. The 60 Full builds covered five designs and all three sets, with saved choices, complete parts and the frame test’s clearance checks.
+- **1036b** · `d6b60b4c3` · Kept the hydrogen rack, body and crane reservations together. The two occupied-bed cases now say “Fold the loader” once. Both 500-truck sweeps passed, as did all five valve contacts on the original gas bus. Fire, bus and railway lettering stayed.
+- **1036a** · `730614f129` includes the Japan correction. The rounded feet of two pantographs took the dual locomotive to 300,390 triangles. Matching each insulator’s 16 sides brought it to 299,878, under the unchanged 300,000 limit. [Nine trips](1036/a/check.py) passed. Worst errors were 1.01 mm sideways, 1.07 mm vertically and 2.08 mm along the coupling. Minimum body clearance was 1.06 m.
+- **1036d** · `633556f2a` · Kept both Drive menus, the steering rods and main’s cab joints. Preserved the boom’s hollow walls and pipe bends after the bent 18 m lift hit its extension cylinder at Near. Kept all triangle limits. The ship combines main’s fast-boat lift and trim with bow contact. It stopped 4 cm from the quay and turned 178°.
+- **1036f** · `1b0985c46` · Kept the fast site copy and main’s loose workshop contents. The scissor lift extended 1.722 m behind its origin against 1.60 m reserved. The plan now allows 1.73 m. Yard, quay, field, workshop access, gates and Undo passed.
+
+**Heavy PC check** · With the 300-part machine, Blender 5.2.3 and CPU rendering on this Linux host, the measured seconds for `heavy.work` were
+
+| Previous line | Before | After |
+| --- | ---: | ---: |
+| `heavy.import` | 0.3376 | 0.3407 |
+| `heavy.import_into_project` | 1.4787 | 0.3183 |
+
+The runner restores a displaced machine or own project before timing each Heavy line that needs it. The whole run still pays for it. The clock test first counted 4.25 s for 0.25 s of work. Now it counts 0.25 s and still flags a real 3 s operation against 0.25 s.
+
+**Dragging and towing** · Speed and heading slide by kind except the ship’s turn and stand. INLAND moved from 50.9 m to 58.9 m without moving the path. A train stop moved to the other track and Undo returned it. Checked turnout handling too. Added the missing `fresing.vessel_tow_line` to the frozen popups. The failing drag and popup tests pass.
+
+**Saved projects and lists** · Both branches used step 23. Main’s published Ship keeps 23. Train takes 24. A train step saved on the unpublished railway branch used 23, so use a fresh train project when testing this join. Both steps can extend a film on the render server. Kept both sets of panels, colours and tour exceptions, every 1036 report and the new shape cache numbers for the pantograph and lift boom. Regenerated the lists and verified their union against all five tips and main. 564 functions, 163 sets, 393 stops, 558 PC checks, 2,838 fields and 1,367 keys. The saved-field writer sorted the combined list and restored three source references. The train’s shared-list check found no losses.
+
+**Local checks** · 6,910 passed across 232 test files and selections, with 28 existing expected failures in the vehicle sweep. Also ran six distant workshop checks, 16 tour checks and the guide. The 25,000-object workshop timing failed under load and passed unchanged on a quiet repeat. The 16 animation sets produced the same 11 differing crane curves here and on a clean copy of `b8954e9c4`. Kept main’s recording. All 55 guide and search checks outside the browser passed. Chromium timed out reading the guide from disk. The browser assertions passed in memory at 1920 × 1080, as did rotation of the scaled Heavy export in memory.
+
+**Windows and handover** · Blender 5.2.3 ran as a Python module. Its desktop download returned 403. The installed Blender 4.3.2 window passed 124 checks across cable (26), train (28), ship (11), truck (25), bus (9), yard (12) and workshop (13). Local adapters outside the repository handled older nodes, drivers, actions, shaders, view and click positions. The cable scene omitted coastal plants and used simpler ground and shore shading. The packaged window, Windows and the Actions verdict remain for CI. Precheck passed at 176 of 178 jobs. The lead stamps versions and tour dates. Only the running row went directly to main. One `[full run]` requested, nothing queued or merged into main.
+
+**For the lead**
+
+```
+--also 1017j,1017b1,1017b2,1017b3,1017b4,1017c1,1017c2,1017l,1017m,1017s,1017t,1036b,0893b,0894d,0897a,0888g,1036a,0904h,0905c1,0905c2,0905e2,1036d,0891d,0843c,1036f,0639b,0820c,0860h
+```
+
+**Model and effort** · Codex reports GPT-6. The requested GPT-6.3 Astra · High picker label and actual effort were unavailable. High suited the shared geometry, timing and saved project checks. No subagents.
+
+READY FOR THE LEAD: 1038c
