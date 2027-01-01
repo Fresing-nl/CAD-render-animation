@@ -11,7 +11,10 @@ def quick(v):
     a = .085                                                          # its front, the back of what hangs on it
     zt, zl = .46 * s, .10 * s
     pin = min(.017 * s, .027)                                         # (it and its cylinder stay behind what hangs in front, also on a heavy one)
-    b.add(rbox("COUPLER BAR", "black", (.045, w, .08 * s), (a - .030, 0, zt - .02 * s), .010, 2), tube("COUPLER TOP", "black", [(a - .030, -w / 2, zt + .030), (a - .030, w / 2, zt + .030)], .024, v.pick(18, 10, 5)), rbox("COUPLER BAR", "black", (.045, w, .09 * s), (a - .030, 0, zl), .008, 1))
+    b.add(rbox("COUPLER BAR", "black", (.045, w, .08 * s), (a - .030, 0, zt - .02 * s), .010, 2), tube("COUPLER TOP", "black", [(a - .030, -w / 2, zt + .030), (a - .030, w / 2, zt + .030)], .024, v.pick(18, 10, 5)))
+    # The lock barrel forms the middle of the bottom rail. Leave its ports accessible.
+    for q in BOTH:
+        b.add(rbox("COUPLER BAR", "black", (.045, .38 * w, .09 * s), (a - .030, q * .31 * w, zl), .008, 1))
     for q in BOTH:
         b.add(plate("COUPLER SIDE", "black", rounded([(.004, zl - .06 * s), (a - .008, zl - .06 * s), (a - .008, zt + .05), (.030, zt + .05), (.004, zt - .06 * s)], .015, v.pick(4, 2, 1)), SIDE, *sorted((q * w * .30, q * (w * .30 + .030))), .003 if v.near else 0),
               plate("COUPLER SIDE", "black", rounded([(.012, zl - .05 * s), (a - .008, zl - .05 * s), (a - .008, zt + .03), (.040, zt + .03), (.012, zt - .08 * s)], .015, v.pick(4, 2, 1)), SIDE, *sorted((q * (w / 2 - .024), q * w / 2)), .003 if v.near else 0))

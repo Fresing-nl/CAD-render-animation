@@ -68,6 +68,7 @@ class Plan:
     angle: dict = field(default_factory=dict)       # {steer: degrees}: how far this one steers, where that is less than its wheels can
     link: Optional[Callable] = None     # link(ahead, y, r, w) -> steering.Link: the cylinder, rods and arms that turn the wheels of an axle (ahead: +1 the front one, -1 a rear one); None = the axle draws its own; a link whose cylinder has no radius: it lies out of sight, only the nodes beside the wheels (knuckle_fl …)
     solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width – or (half width, ) = outside it: legs –, z0, z1, turns with the upper part), …)
+    axle_roll: float = 0.0              # free travel either side of level on the rear trunnions, degrees
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -151,6 +152,8 @@ class Run(Module):
     second: str = "tyre"
     beam: bool = True                   # False: no axle to be seen, the wheels sit in legs or under a cover that the body draws
     hubs: bool = True                   # False: the kind draws itself what a steered wheel turns on
+    shapes: dict = field(default_factory=dict)      # {"wheel": the id of its own shape for it, "axle": …, "tyre": …} (0891f)
+    fits: Callable = lambda v: ()       # as ``Tool.fits`` (0891f)
     role = "run"
 
 
@@ -160,6 +163,7 @@ class Place(Module):
     mounts: Callable = lambda v: {}
     roof: bool = True
     high: Callable = lambda v: v.deck
+    marks: Callable = lambda v: ()      # places it reaches out to further than the machine, as ``Rig.marks`` but on what carries it (0891f)
     role = "place"
 
 
@@ -395,7 +399,7 @@ def fields(sp: dict) -> tuple:
     out.append(Field("stand", "Stands", tuple(Option(*s) for s in STANDS), True, "How it stands"))
     out += _pose(tuple(ids))
     run = part_of(sp, "run")
-    if run is not None and not run.tracks and (sp.get("steer") or "") != "skid" and m.steers != ("each",):
+    if run is not None and not run.tracks and m.steers not in (("skid",), ("each",)) and (sp.get("steer") or "") != "skid":
         out.append(_number(STEER))
     if "turns" in m.gives:
         out.append(_number(SLEW))
@@ -415,9 +419,15 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
     return out
 
 
+def _whole(sp: dict) -> dict:
+    """Without the numbers of a movement this machine does not have (the usual arm had it, the chosen one does not)."""
+    ids = {f.id for f in fields(sp)}
+    return {k: v for k, v in sp.items() if not (k.startswith("to_") and k not in ids)}
+
+
 def starts(machine_id: str = "") -> dict:
     """{id: (name, the whole text)}: the machines to begin with."""
-    return {i: (label, SP.new(m.kind[0], design="machine_" + m.id, **c)) for m in modules("machine") if machine_id in ("", m.id) for i, (label, c) in m.starts.items()}
+    return {i: (label, _whole(SP.new(m.kind[0], design="machine_" + m.id, **c))) for m in modules("machine") if machine_id in ("", m.id) for i, (label, c) in m.starts.items()}
 
 
 class MachineFrame(Frame):

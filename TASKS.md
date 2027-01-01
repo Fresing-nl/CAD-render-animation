@@ -777,7 +777,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0890i | **More ships: cargo and inland** (owner 29 Dec) – a page to pick from first | worker | Opus · High | open – later, after 0890g; brief later (lead) | tasks/0890-big-ships-you-put-together.md |
 | 0891c | **All forklifts and warehouse trucks** – twenty kinds (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: again, as an engineer, panels and doors that open → 1042d** | tasks/0891-machines-you-put-together.md |
 | 0891e | **Port machines: reach stacker, empty handler, terminal tractor …** (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: again, as an engineer, panels and doors that open → 1042d** | tasks/0891-machines-you-put-together.md |
-| 0891f | **Digging and loading: wheel loaders, backhoe loaders, skid steers, dumpers** – excavators: 0908 (owner 25 Dec) | worker | Opus · High | **his answer 31 Dec: more detail, real engineering and hydraulics** → round 3 = 1037c; not queued before – `claude/elegant-davinci-jsod0d` | tasks/0891-machines-you-put-together.md |
 | 0891g | **Building site, the rest: bulldozer, roller, grader, drill …** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: again, as an engineer → 1042e** | tasks/0891-machines-you-put-together.md |
 | 0891i | **Ready moves for machines: stack, load a truck, dig and tip** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | open – after 0884j (its list of ready moves; 0891a's note is there); lands after 0891c or f | tasks/0891-machines-you-put-together.md |
 | 0891j | **Machines at random by use, on the page, sixteen ready ones** (owner 25 Dec) | worker | Opus · Medium | open – after 0883l, m, 0891c and one of 0891d – f | tasks/0891-machines-you-put-together.md |
@@ -940,7 +939,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1036g | **The houses’ five parts made one** (1018w1 – w5, with 1018x) | second AI | GPT-6.3 Astra · High | running (second AI) – `task/1036g-houses-in-one` | tasks/1036-his-yes-of-31-december.md |
 | 1037a | **The wake when a ship slows down; a faster wake** (owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
-| 1037c | **Loaders and dumpers, round 3: engineering and hydraulics, the 20 t loader first** (0891f; owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: engine covers and all round the engine → 1042e** | tasks/1037-his-remarks-of-31-december.md |
 | 1037d | **Fire and rescue trucks: the outside in detail, engineering checked** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/1037-his-remarks-of-31-december.md |
 | 1037e | **Inside the truck bodies: wheels, shelves, tools, lashing** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/1037-his-remarks-of-31-december.md |
 | 1037f | **Yards, quays and fields by kind of work** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: looks ok, many more types → 1043h** | tasks/1037-his-remarks-of-31-december.md |
@@ -1071,6 +1069,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1037c | **Loaders and dumpers, round 3: engineering and hydraulics, the 20 t loader first** (0891f; owner 31 Dec) – pictures for his OK · tasks/1037-his-remarks-of-31-december.md | train |
+| 0891f | **Digging and loading: wheel loaders, backhoe loaders, skid steers, dumpers** – excavators: 0908 (owner 25 Dec) · tasks/0891-machines-you-put-together.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |

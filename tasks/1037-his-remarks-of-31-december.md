@@ -132,3 +132,14 @@ Seen by somebody who did not make it, beside the films named in the findings. **
 Seen by somebody who did not make it, beside the films named in the findings; speed of a frame before and after. **Done when:** clip and page for his look, tests green locally, `[skip ci]`; no `[full run]` before his OK. "READY FOR THE LEAD: 1037m".
 
 ## Reports
+
+### 1037c · First machine for his look · 31 December
+
+[20 t pictures](1037/c/PROGRESS.md) · [Sources, pin estimates and calculation](1037/REF-loader.md) · `task/1037c-loaders` from 0891f with main brought in first.
+
+- Five single-stage cylinders and a passive rear axle in Parts. Close-up adds the pump, bank, steering tees, clamped pipes, swivels, barrel connections and lock feeds. The independent reviewer `eyes` compared both rounds against the photos. That led to changes to the ram ports and hoses, reinforced arms, grille, wear plates, cutting edge, lamp mounts and lenses.
+- Standard pin-on earth bucket, measured at the blade. Reach 1.153 m against 1.150, clearance 2.961 m against 2.950, dump 45° against 45°. Ideal hydraulic breakout 157.7 kN against 158. No load or stability rating. Steering goes to ±40°. Roll limited to ±8° on this body because the tyre met the hood at 13°.
+- The first test found three cylinders where five were needed. The sweep exposed a spare port against the cross tube and a low link against the front frame. Both were mended. Checked 18 flexible runs at 30 poses with the coupler, the frame extremes, lock connections, and 187 linkage poses with the solid checker (12 mm tolerance). These are sampled checks. No proof for every tool and custom size. Close-up now has 169,141 triangles. Normal and Light stay below the old 30,118 and 2,920 triangles. The nine new tests passed and have a recorded time. The 24 selected loader and linkage checks passed. The guide built. The local precheck passed with the release API unavailable, so its version check used main only.
+- The pin layout and routing are estimates based on the public drawings, tables, service and parts indexes and photographs. No factory pin coordinates or full workshop book were available. The brief requests GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose the picker name or effort, so I cannot verify that setting or judge it.
+- Local timing runs of the inherited 0891f suites passed, 75 machine, 32 yard, 51 skid and 45 dumper checks. The suites ran alongside other work during development. Only their timing lines changed. Before the full run, split and re-time the three inherited files over five minutes (machines, skids and dumpers). The 20 t file is 27 s. The middle of each unlit headlamp is still dark in the close view.
+- First-machine stop under point 1. No other machine redrawn. No queue, merge into main or full run. His look comes before point 5 and the final full run.

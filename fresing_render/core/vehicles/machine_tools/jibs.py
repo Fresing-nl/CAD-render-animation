@@ -33,6 +33,14 @@ def hanging(v, on, at) -> list:
     return out
 
 
+def corners(v, on, at) -> list:
+    """Where that load ends, for the machine's size over all: it hangs straight down, however the arm stands (0891f)."""
+    if v.load == "none":
+        return []
+    a, b, _h = goods.GOODS[v.load].size
+    return [(on, plus(at, p * a / 2, q * b / 2, -down(v))) for p in (-1, 1) for q in (-1, 1)]
+
+
 def need(v, x) -> float:
     d = v.face + .5
     return .2 * v.lifts * d / (v.face + x) if v.load == "none" else load_mass(v) * max(1.0, (v.face + x) / d)
@@ -158,7 +166,7 @@ def r_jib(v, base, at):
     P = plus(at, L + .10 * s, 0, .33 * s + up * (L + .10 * s) / L - .115 * s)
     N = [Node("jib_out", "Jib, slid out", base, P, "slide", lambda p, _a: p["out"], (float(d[0]), 0.0, float(d[1]))), level("tool_hook", "Hook", "jib_out", P)]
     Q = [put("jibs", "jib", (s, L, up, h), base, at), put("jibs", "inner", (s, round(L * .93, 3), L, up, h), "jib_out", P), *hanging(v, "tool_hook", P)]
-    return Rig([Move("out", "Jib slid out", 0.0, way, "m", .01)], N, Q)
+    return Rig([Move("out", "Jib slid out", 0.0, way, "m", .01)], N, Q, marks=corners(v, "tool_hook", P))
 
 
 def jib_box(v):

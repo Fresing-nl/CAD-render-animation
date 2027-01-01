@@ -77,6 +77,8 @@ class Ram:
     axis: tuple = (0.0, 1.0, 0.0)
     span: Optional[tuple] = None        # (shortest, longest), when it is known
 
+    barrel: str = "ram_tube"         # a body with its own ports can supply its own shape
+
     def part(self, k: int) -> str:
         """The part's name of its tube ``k``, -1 = the rod (never a joint's: a digger's stick has a cylinder "stick")."""
         return f"ram_{self.id}" + ("_rod" if k < 0 else f"_{k + 1}" if k else "")
@@ -376,7 +378,7 @@ class Rig:
             for k, (long, rad, x0, x1) in enumerate(tubes[:-1]):
                 inner = tubes[k + 1][1]
                 front = x0 + (x1 - x0) * out_
-                put("ram_tube", {"long": round(long, 3), "r": round(rad, 4), "bore": round(inner + .0015, 4), "foot": k == 0}, "ram", r.part(k), A + d / L * (front - (long if k else 0) if k else 0.0), R, tuple(A), r.a[0])
+                put(r.barrel, {"long": round(long, 3), "r": round(rad, 4), "bore": round(inner + .0015, 4), "foot": k == 0}, "ram", r.part(k), A + d / L * (front - (long if k else 0) if k else 0.0), R, tuple(A), r.a[0])
             long, rad = tubes[-1][:2]
             # the rod hangs on the other node: seen from there
             Ab, Bb = state.at(*r.a, base=r.b[0]), np.asarray(r.b[1], float)

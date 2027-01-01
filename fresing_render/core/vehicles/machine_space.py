@@ -44,6 +44,7 @@ class Layout:
     def __init__(self, sp: dict):
         self.sp, self.clashes, self.auto, self.has = sp, [], {}, {}
         self.ahead = self.low = 0.0
+        self.marked = False                                           # the arm says itself where its ends are
         self.small = None                                             # the facts for the tools of an arm that carries smaller ones than the machine could
         fs = F.fields(sp)
         self.f = {f.id: f for f in fs}
@@ -117,6 +118,8 @@ class Layout:
         self.swing()
         if self.klass.lifts > run.most:
             self.clash(f"{run.label} carry a machine of at most {run.most:g} t; this one is of the {self.klass.label} class", "run", "size")
+        for text, about in run.fits(values(run, self.own("run"), base)):
+            self.clash(text, *about)
 
     def places(self) -> None:
         run = self.has["run"]
@@ -125,7 +128,8 @@ class Layout:
         self.turns, self.bends = "turns" in self.m.gives, self.steer == "bent" and not run.tracks
         self.under = "raised" if "legs" in self.has and self.has["legs"].raises is not None else "body"      # what it all stands on: the ground, or legs that lift it
         self.upper = "upper" if self.turns else self.under            # what the driver sits on
-        self.base = "upper" if self.turns else "front" if self.bends else self.under     # what the arm stands on
+        self.trails = self.bends and "trails" in self.m.gives         # it bends, and the driver sits on the front half: the rear one is the part that turns
+        self.base = "upper" if self.turns else ("tail" if self.trails else "front") if self.bends else self.under         # what the arm stands on
         w = self.has.get("weight")
         self.facts.update({"rear": p.rear, "nose": p.nose, "under": p.under, "floor": p.floor, "deck": p.deck, "seat": p.seat, "room": p.room, "arm": p.arm, "arm_wide": p.arm_wide, "face": p.face,
                            "ring": p.ring, "waist": p.waist, "legs": p.legs, "leg_z": p.leg_z, "look": p.look,
@@ -221,10 +225,10 @@ class Layout:
             self.steer_move = replace(F.STEER, lo=-most, hi=most)
             rig.moves.append(self.steer_move)
         if self.bends:
-            rig = rig.add(Rig([], [Node("front", "Front half", self.under, (p.waist, 0.0, p.floor), "z", lambda q, at: q["steer"])]))
+            rig = rig.add(Rig([], [Node("tail", "Rear half", self.under, (p.waist, 0.0, p.floor), "z", lambda q, at: -q["steer"]) if self.trails else Node("front", "Front half", self.under, (p.waist, 0.0, p.floor), "z", lambda q, at: q["steer"])]))
         puts = [Put("body/" + body.id, f, self.upper, kind="body")]
         if body.base:
-            puts.append(Put(body.base, f, "front" if self.bends else self.under, kind="body"))
+            puts.append(Put(body.base, f, self.under if self.turns else self.base, kind="body"))
         for r, kind in (("weight", "weight"), ("drive", "drive"), ("place", "cab")):
             if r in self.has:
                 puts.append(Put(f"{r}/{self.has[r].id}", f, self.upper, kind=kind))
@@ -235,6 +239,7 @@ class Layout:
         arm = self.has.get("arm")
         if arm is not None:
             rig = rig.add(arm.rig(self.v("arm"), self.base))
+            self.marked = bool(rig.marks)
         self.tool_at = rig.head
         tool, cp = self.has.get("tool"), self.has.get("coupler")
         if rig.head is not None and (arm.head in tool.heads if tool is not None else "tilt" in self.has and arm.head in self.has["tilt"].heads):
@@ -330,8 +335,12 @@ class Layout:
             z = round(r * .985, 4)
             where = "front" if k == 0 else "rear" if k == n - 1 else f"{k + 1}."
             mark = "f" if k == 0 else "r" if k == n - 1 else str(k + 1)
-            on = "front" if self.bends and x > self.plan.waist else self.under
+            on = ("tail" if self.trails else "front") if self.bends and (x > self.plan.waist) != self.trails else self.under
             look = {"tyre_r": r, "tyre_w": w, "tyre": f["tyre"], "driven": driven, "look": self.plan.look}
+            if k == n - 1 and self.plan.axle_roll:
+                # A passive hinge in Parts. On level ground both tyres sit at the same height.
+                nodes.append(Node("rear_axle", "Swinging rear axle", on, (x, 0.0, z), "x"))
+                on = "rear_axle"
             ahead = 1 if x > mid else -1
             hung = self.plan.link(ahead, y, r, w) if self.plan.link and steer and y and not run.pair else None
             if hung is None or not hung.r:
@@ -353,16 +362,16 @@ class Layout:
                 for a in np.radians(np.linspace(0, self.facts["swing"], 13)) if steer else ():        # where the turned tyre comes over the axle
                     end = min(end, y - .015 - min(r, (min(r * .24, .14) + w / 2 * math.sin(a)) / math.cos(a)) * math.sin(a) - w / 2 * math.cos(a))
                 hub = y + .4 * w - (.05 if r < .5 else .10) - .03            # the wheel's disc
-                puts.append(Put("axle", {"track": round(end, 3), "r": round(min(r * (.19 if self.plan.look else .24), .14), 3), "driven": driven, "steered": steer and run.hubs, "wide": round((hub if run.hubs or not steer else y - .012) - end, 3), "look": self.plan.look}, on, (x, 0.0, z), "axle"))
+                puts.append(Put(run.shapes.get("axle", "axle"), {"track": round(end, 3), "r": round(min(r * (.19 if self.plan.look else .24), .14), 3), "driven": driven, "steered": steer and run.hubs, "wide": round((hub if run.hubs or not steer else y - .012) - end, 3), "look": self.plan.look}, on, (x, 0.0, z), "axle"))
             for s in (1, -1) if y else (1,):
                 name = f"wheel_{mark}{'l' if s > 0 else 'r'}"
                 at = (x, s * y, z)
                 nodes.append(Node(name, f"{where[:1].upper() + where[1:]} wheel" + (f", {SIDES[s]}" if y else ""), "bogie" if pair else on, at, "z", side(s) if steer and not pair else (lambda q, at: 0.0)))
-                puts.append(Put(run.wheel, look, name, at, "wheel", (1, s)))
+                puts.append(Put(run.shapes.get("wheel", run.wheel), look, name, at, "wheel", (1, s)))
                 if steer and not pair and run.beam and run.hubs and hung is None:
                     puts.append(Put("spindle", {"long": round(y - end + .03, 3), "wide": round(hub - y, 3), "r": round(min(r * .24, .14) * .6, 3), "look": self.plan.look}, name, at, "axle", (1, s)))
                 if twin:
-                    puts.append(Put(run.second, look, name, (x, s * (y - w - .03), z), "tyre", (1, s)))
+                    puts.append(Put(run.shapes.get("tyre", run.second), look, name, (x, s * (y - w - .03), z), "tyre", (1, s)))
             self.axles.append(Axle(x, y, r, w, {"L": f"wheel_{mark}l", "R": f"wheel_{mark}r"} if y else {"L": f"wheel_{mark}l"}, bool(steer), bool(driven), bool(twin)))
         if self.has["run"].tracks:
             r, w = t["tyre_r"], t["tyre_w"]
@@ -497,6 +506,8 @@ class Layout:
             got = self.num("to_" + q.id)
             if got is None and q.id in shares:
                 got = q.share(shares[q.id]) if not isinstance(shares[q.id], tuple) else shares[q.id][0]
+            if got is None and q.id == "raise" and "door_front" in self.tags and self.one("doors") == "open":
+                got = q.hi                                                # the arms stand up: the door in front opens under the tool
             v = q.rest if got is None else got
             if not q.lo - 1e-6 <= v <= q.hi + 1e-6:
                 about = [r for r, g in self.has.items() if q.id in [x.id for x in getattr(g, "moves", ())]] or ["run", "steer"]
@@ -605,7 +616,7 @@ class Layout:
             if self.inside(Q, False):
                 self.clash(f"The {small(self.has['arm'].label)} would hit the machine itself", *moves, "stand")
                 return
-        if tool is None and self.rig.marks:
+        if tool is None and self.marked:
             low = min(self.state.at(n, a)[2] for n, a in [*self.rig.marks, *([self.rig.head] if self.rig.head else [])])
             if low < -.03:
                 self.clash(f"The end of the {small(self.has['arm'].label).split(',')[0]} would be {m2(-low)} in the ground", *moves, "stand")
@@ -615,6 +626,8 @@ class Layout:
             return
         if not tool.digs and C[:, 2].min() < -.03:
             self.clash(f"{tool.label} would be {m2(-C[:, 2].min())} in the ground", *moves, "stand")
+        if "door_front" in self.tags and self.one("doors") == "open" and C[:, 2].min() < self.plan.floor + 1.2:
+            self.clash(f"The {small(tool.label)} is in the way of the open door in front: lift the arms first", "doors", *moves)
         if self.within(C):
             self.clash(f"{tool.label} would hit the machine itself", *moves, "stand", "tool")
 
@@ -710,7 +723,10 @@ class Layout:
 
     def limits(self) -> dict:
         """{node: (least, most)} of its joint over every pose tried, this one too."""
-        return {n: (min(lo, self.state.value[n]), max(hi, self.state.value[n])) for n, (lo, hi) in self.rig.limits().items()}
+        limits = {n: (min(lo, self.state.value[n]), max(hi, self.state.value[n])) for n, (lo, hi) in self.rig.limits().items()}
+        if self.plan.axle_roll:
+            limits["rear_axle"] = (-self.plan.axle_roll, self.plan.axle_roll)
+        return limits
 
     def shares(self) -> dict:
         lim = self.limits()
@@ -740,6 +756,8 @@ class Layout:
             z = round(a.r * .985, 4)
             P += [s.at(a.wheels.get(side, self.under), (a.x + d, q * a.y + e * a.w / 2, z + u)) for side, q in (("L", 1), ("R", -1)) for d, u in ((-a.r, 0), (a.r, 0), (0, -a.r), (0, a.r)) for e in (-1, 1)]
         P += [s.at(n, a) for n, a in self.rig.marks]
+        if self.has.get("place"):
+            P += [s.at(self.upper, a) for a in self.has["place"].marks(self.v("place"))]
         for c in self.rig.rams:
             P += [s.at(*q) + d for q in (c.a, c.b) for d in np.vstack([np.eye(3), -np.eye(3)]) * c.r * 1.05]
         P = np.concatenate([np.array(P), self.corners("swing")])

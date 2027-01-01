@@ -135,6 +135,10 @@ number plates that exist nowhere.
 
 When you frame a close view, you can see the clearance above a van’s front tyres and the gap between a diesel forklift’s front guards and the fork bars. On a container wagon, look behind the wheels for the brake rods and their levers.
 
+On the **20 t wheel loader**, look between the front wheels in **Close-up**. The centre cylinder turns the rocker to tip the bucket.
+The two beside it lift the arms. As the loader steers, one cylinder below the middle joint extends while the other draws in.
+With the quick coupler fitted, follow the two smaller pipes along the arms to the lock.
+
 1. **Add vehicle…** opens a page. Pick the **type** on top, then a **design** from the pictures – or one of the **Ready-made** ones.
 2. Set its choices on the right, group by group: cab, front, axles and length, what is on the frame, the body, crane, things, wheels, paint, condition.
    Press the button of a choice and the left side shows **a picture of every option on your vehicle**; click one. The large picture follows. A greyed
