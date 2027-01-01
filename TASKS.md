@@ -878,11 +878,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018v1 | **How many kinds are there really: windows, doors, roofs** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (31 Dec), its conclusions read by the lead → 1018w1 – w5, x – `tasks/1018/variety/v1.md` | tasks/1018-buildings-of-every-kind.md |
 | 1018v2 | **How many kinds are there really: walls, shops, terraces, looks** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (31 Dec), its conclusions read by the lead → 1018w1 – w5, x – `tasks/1018/variety/v2.md` | tasks/1018-buildings-of-every-kind.md |
 | 1018w | **More kinds, more detail, in five parts (w1 – w5)** – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start, five chats** (31 Dec): 1018u is READY; brief complete | tasks/1018-buildings-of-every-kind.md |
-| 1018w1 | **Windows and doors** | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1036g**; more options later | tasks/1018-buildings-of-every-kind.md |
-| 1018w4 | **Shops, awnings, terraces** | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1036g**; more options later | tasks/1018-buildings-of-every-kind.md |
-| 1018w3 | **Walls, steps, fences** | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1036g**; more options later | tasks/1018-buildings-of-every-kind.md |
-| 1018w2 | Roofs | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1036g**; more options later | tasks/1018-buildings-of-every-kind.md |
-| 1018w5 | **Looks** | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1036g**; more options later | tasks/1018-buildings-of-every-kind.md |
 | 1018y1 | **Many more types with their real sizes: silos, tanks, water towers, chimneys** (owner 31 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018y2 | **Many more types with their real sizes: lighthouses, harbour lights, towers, windmills** (owner 31 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018y3 | **Many more types with their real sizes: the types inside every other style** (owner 31 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
@@ -937,7 +932,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1035m | **Other special buildings: castle, station hall, stadium, museum …** – pictures for his OK | – | – | waits: 1035l, 1018y3; brief later (lead) (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035n | **Landmarks from recipes: the first twelve** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1043-the-world-round-2.md |
 | 1035z | **All of 1035 in Real place, each part a tick and a merge of its own; six places measured** – pictures for his OK | second AI | GPT-6.3 Astra · High | built and read (1 Jan): goes in with 1041f – `task/1035z-whole-world` | tasks/1040-his-priorities-of-1-january.md |
-| 1036g | **The houses’ five parts made one** (1018w1 – w5, with 1018x) | second AI | GPT-6.3 Astra · High | running (second AI) – `task/1036g-houses-in-one` | tasks/1036-his-yes-of-31-december.md |
 | 1037a | **The wake when a ship slows down; a faster wake** (owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1037c | **Loaders and dumpers, round 3: engineering and hydraulics, the 20 t loader first** (0891f; owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: engine covers and all round the engine → 1042e** | tasks/1037-his-remarks-of-31-december.md |
@@ -1071,6 +1065,12 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1036g | **The five house catalogues together with street planning** · tasks/1036-his-yes-of-31-december.md | train |
+| 1018w1 | **Windows and doors** · tasks/1018-buildings-of-every-kind.md | train |
+| 1018w2 | **Roof fittings** · tasks/1018-buildings-of-every-kind.md | train |
+| 1018w3 | **Walls, steps and fences** · tasks/1018-buildings-of-every-kind.md | train |
+| 1018w4 | **Shops, awnings and terraces** · tasks/1018-buildings-of-every-kind.md | train |
+| 1018w5 | **Close finishes** · tasks/1018-buildings-of-every-kind.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |

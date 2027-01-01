@@ -1,5 +1,7 @@
 # 1036g – The houses in one
 
+**01 Jan, 23:38 UTC** · Normal stayed below 1.15×. Close-up used fewer triangles and less memory too. All 296 tests in the final two local runs passed. [Report and measurements](../../1036-his-yes-of-31-december.md#1036g--the-houses-in-one). Next is the lead’s check after GitHub runs.
+
 **01 Jan, 23:33 UTC** · The 15 picture examples with two neighbours each also matched at every detail level. The project precheck passed for 175 jobs. The 40-house street is next.
 
 **01 Jan, 23:31 UTC** · All 130 tests in the six new files passed. Reopening 89 saved houses gave 356 matching drawings. The wider building checks are running.

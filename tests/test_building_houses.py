@@ -1,4 +1,6 @@
 """1036g. The five catalogues on one house, before drawing and after a file."""
+
+SECS = 62      # until a run has recorded it (task 1022)
 import json
 
 from fresing_render.core import building as B, building_draw as D, building_gen as G

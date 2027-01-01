@@ -422,3 +422,70 @@ The final precheck passed with 177 jobs. One new `[full run]` requested for the 
 GPT-6 Codex, with no picker label or effort setting visible here. The brief’s High setting fits the checks across two merged panels. No subagents.
 
 READY FOR THE LEAD: 1036f
+
+### 1036g – The houses in one
+
+Joined all five approved branches in order on [task/1036g-houses-in-one](https://github.com/Fresing-nl/CAD-render-animation/tree/task/1036g-houses-in-one). Nothing left out. Started from main at 171a0da83, which included 1018x and 1038c. [Six streets before and after](1036/g/README.md) · [Progress](1036/g/PROGRESS.md).
+
+#### What met
+
+- 1018w1 · Windows and doors joined cleanly. The drawing and planner now use the same fitted divisions and leaf choices. Every kind keeps its catalogue number. A fixed member now pins the shared entrance without trying to move it.
+- 1018w2 · Both branches appended to `tasks/1018/DRAW-API.md`. Kept both instructions. The planner includes roof fittings where the front supports them.
+- 1018w3 · The report met main’s 1018y types brief at the end of `tasks/1018-buildings-of-every-kind.md`. Kept both. The planner uses the fitted balcony and guard.
+- 1018w4 · The shop report met the wall report and the types brief in the same file. All three stay. The planner and drawing share the terrace choice. The shop number no longer makes a separate shared mesh for every address.
+- 1018w5 · Both looks files joined cleanly. A test of neighbouring old and new houses caught the new close treatments on an old house. The old cache names and treatments stay with the original houses. The numbered close materials have their own names.
+- 1018x · Kept main’s siting, shared designs, fixed neighbours and planning across boundaries. The count used to record deliberate window matches before the last choice. It now agrees with the reopened plain street.
+- All five settlements regenerated the same 11 differences in two unrelated crane animations. Regenerated the file on unchanged main as well. Its bytes matched all five local results. Kept main’s committed file.
+- No new button or visible default. Use `varied=True` on a new row, street or block, or `G.varied(b)` after siting an individual new house and before planning. Six Done rows, no version or release notes under the lot’s `--no-version` instruction.
+
+#### Five walks
+
+[Repeat the count](1036/g/walks.py). Each walk uses the same first 200 addresses as 1018x. Compared its planned result with all five sets planned together. Windows count separately by storey, whole fronts strictly under 30 m. Other pairs are next door. Intentional matches are counted separately.
+
+| Walk | Whole fronts, first 40 | Whole fronts, 200 | Windows, 200 | Other remaining matches, 200 | Shared, 200 |
+| --- | ---: | ---: | ---: | --- | ---: |
+| Dutch rows | 0 → 0 | 0 → 0 | 2 → 2 | 2 bays, 1 balcony | 212 |
+| British semis | 0 → 0 | 0 → 0 | 63 → 1 | 4 roofs | 201 |
+| Italian rows | 0 → 0 | 0 → 0 | 18 → 18 | 11 shops, 5 rails, 3 shades, 3 balconies | 0 |
+| Plain rows | 1 → 0 | 13 → 0 | 56 → 0 | None | 413 |
+| Mixed | 0 → 0 | 0 → 0 | 34 → 1 | 3 shops, 2 rails, 1 balcony, 1 bay, 1 shade | 0 |
+
+**13 → 0 whole fronts, 339 → 59 unwanted layer matches.** Entrances and fences stayed at zero. Of 173 window matches, 22 remain. Two Dutch and one British pair have decorative glass. The remaining 19 have the same two lights. The planner had one compatible construction on those storeys. All 14 shop repeats are round entrances. None has a display to vary. Four shades are closed cassettes kept clear of louvred shutters. The rest are four hipped roofs with tall pots, three glazed bays and the fitted slabs, brackets and ornate rails in the table. These are construction comparisons, independent of paint and the camera. They count matching designs even when something in front hides them.
+
+#### Forty houses
+
+**Normal stayed below 1.15× on every measure.** Its first picture took 0.452 s longer. Including the build, the first picture was ready 2.50 s sooner. These timings describe one street on this machine.
+
+[Measurement script](1036/g/street.py). Dutch rows, street 1018. Fresh Blender processes on the same machine, four Cycles CPU threads, 640 × 360, three samples. For Normal the nearest ten houses were full and the next 30 light. For Close-up the nearest two changed to close. All 40 stayed at the requested detail.
+
+| Measure | Normal 1018u | All five | Ratio | Close-up 1018u | All five | Ratio |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Placed triangles | 175,006 | 156,774 | 0.896× | 477,284 | 424,984 | 0.890× |
+| Mesh bytes | 22,364,289 | 18,423,449 | 0.824× | 45,399,046 | 36,525,518 | 0.805× |
+| Peak process MiB | 958.344 | 949.949 | 0.991× | 1475.027 | 1349.773 | 0.915× |
+| Draw again, CPU s | 1.020 | 0.954 | 0.936× | 2.670 | 1.427 | 0.534× |
+| Build scene, s | 19.711 | 16.760 | 0.850× | 33.645 | 28.873 | 0.858× |
+| First picture, s | 6.065 | 6.517 | 1.074× | 6.715 | 6.193 | 0.922× |
+| Repeat picture, median s | 4.650 | 4.166 | 0.896× | 4.562 | 4.412 | 0.967× |
+| Build plus first picture, s | 25.776 | 23.276 | 0.903× | 40.360 | 35.066 | 0.869× |
+
+Triangles include every placement. Mesh bytes count shared arrays once per key. Peak memory is the process high water mark through four pictures. Build includes laying out the whole 3 km street and putting its first 40 buildings into Blender. Repeat pictures reuse scene data. Draw again measures the 40 core drawings separately after rendering.
+
+Normal repeat times in seconds, 4.522, 4.650, 4.855 → 3.966, 4.166, 4.444.
+Close-up repeat times in seconds, 4.522, 4.873, 4.562 → 4.412, 4.186, 4.784.
+
+#### Reopening 1018u
+
+[Saved-house check](1036/g/saved.py) against `f1dd1c527`. The 95 × 78 m mixed block has 45 houses. Also checked all 44 entries in the stored drawing file. For a separate sample of 45, used the 15 examples from 1018u’s pictures with two neighbours each (`--write --pictures`). All 536 comparisons matched at block, light, full and close. Compared the drawing level, triangle count, every packed array, the placed pieces and their looks.
+
+For the old Dutch row house 24, compared the material assigned to each of the 115,173 faces, shader node counts by type, and local, section and member attributes with Blender on 1018u. The first comparison found a spare stone slot missing. Restored it and checked all 69 slots. A regression test keeps that house beside a newly numbered one. The planner tests cover fixed and shared choices, edited openings, the divisions actually drawn on the plain street, Again and the shared shop key.
+
+#### Checks and handover
+
+After the individual joins, 38 window and door checks, 36 roof checks, 48 wall checks, 61 shop checks and 14 finish checks passed. All 684 block, light and full drawings in `tools/building_same.py` matched 1018u. After fitting the five sets together, 130 tests passed across the six timed files, including the six integration checks. A further 166 existing tests passed for buildings, neighbouring designs, drawings, styles and Blender materials. The full precheck passed with 175 jobs.
+
+The brief named GPT-6.3 Astra · High. This session identifies as GPT-6 Codex and does not expose a picker label or effort setting. High suited the planner, drawing and saved-material checks. No subagents.
+
+One GitHub full run requested on the final push. Only the running row went to main. No queue entry or merge into main.
+
+READY FOR THE LEAD: 1036g
