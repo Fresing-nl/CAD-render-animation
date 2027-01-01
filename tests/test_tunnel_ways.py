@@ -266,3 +266,30 @@ def test_spacings_by_use_traffic_and_length():
     assert not plan(1000, railway="rail").exits
     assert len(plan(1800, railway="rail").exits) == 1
     assert len(plan(1800, railway="rail", **{"tunnel:portal": "twin"}).exits) == 3
+
+
+def test_long_and_short_equipment_and_low_point():
+    short = make()
+    assert not ({"hydrant", "door", "fan", "louvre", "signal"} & materials(short))
+    t = make(line=[(0, 0, 2), (830, 8, 0), (3400, 0, 4)], ground=lambda x,y: 16,
+             tags={"tunnel:section": "nl-immersed"})
+    assert {"hydrant", "door", "louvre", "signal", "cabinet", "duct", "sump", "speaker", "lens"} <= materials(t)
+    sump = next(p for p in t.parts if p.material == "sump")
+    assert np.mean(sump.co[:, 0]) == pytest.approx(830, abs=.2)
+    assert max(p.co[:, 2].max() for p in t.parts if p.material == "louvre") > 16
+    assert t.equipment.controlled and t.equipment.bays
+    twin = make(line=[(0, 0, 0), (1250, 0, 0)], tags={"tunnel:portal": "twin"})
+    assert "passage" in materials(twin)
+    doors = [p for p in twin.parts if p.material == "door"]
+    assert len(doors) == 2 and np.allclose(np.sort(doors[0].co[:, 1]), np.sort(-doors[1].co[:, 1]))
+
+
+@pytest.mark.parametrize("section,count", [("rail", 2), ("rail-double", 4), ("metro", 2), ("nl-tram", 4)])
+def test_tracks_at_both_lips(section, count):
+    t = make(tags={"tunnel:section": section}, line=[(0, 0, 0), (1250, 0, 0)])
+    assert "railhead" in materials(t)
+    rail = next(p for p in t.parts if p.material == "railhead")
+    assert np.sum(rail.local[:, 0] == -6) == 2*count
+    assert np.sum(rail.local[:, 0] == 1256) == 2*count
+    if section != "nl-tram":
+        assert "door" in materials(t) and "fan" not in materials(t)

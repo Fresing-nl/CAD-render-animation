@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-from . import rail_tunnel_shapes, real_roads, tunnel_rules
+from . import rail_tunnel_shapes, real_roads, tunnel_rules, tunnel_fittings as fittings
 from .place_extras import CLEAR, DEPTH
 from .rail_work_mesh import Mesh, tube
 from .tunnel_kinds import BAY, WALL, applies, choose
@@ -230,18 +230,17 @@ def _rings(d, s, inset=0.):
     y, z = d.profile.T
     bay = np.zeros_like(s, dtype=float)
     if len(d.bays):
-        # Bays have a 180 m pitch. Only the nearest can contribute.
-        i = np.clip(np.rint((s-d.bays[0])/180).astype(int), 0, len(d.bays)-1)
-        bay = np.clip((12 - abs(s-d.bays[i]))/6, 0, 1)
+        i = np.searchsorted(d.bays, s)
+        distance = np.minimum(abs(s-d.bays[i-1]), abs(s-d.bays[i.clip(max=len(d.bays)-1)]))
+        bay = np.clip((24-distance)/12, 0, 1)
     yy = y[None] * (1 - inset / d.c.half) + bay[:, None] * BAY * np.maximum(y/d.c.half, 0)
     return np.stack(np.broadcast_arrays(s[:, None], yy, z[None]*(1-inset/d.c.crown)), 2)
 
 
 def _lining(d):
     c, L = d.c, d.length
-    d.bays = np.arange(L/2 % 180, L-24, 180) if c.use == "road" and L >= 100 else []
-    d.bays = np.array([x for x in d.bays if x >= 24])
-    s = _stations(np.r_[d.s, [x+o for x in d.bays for o in (-12, -6, 0, 6, 12)]])
+    d.bays = np.asarray(d.out.equipment.bays)
+    s = _stations(np.r_[d.s, [x+o for x in d.bays for o in (-24,-12,0,12,24)]])
     inner, outer = _rings(d, s), _rings(d, s, -WALL)
     mat = "tile" if c.use == "path" else "rock" if c.kind == "rock" else "lining"
     if mat == "lining" and c.shape != "round":
@@ -252,6 +251,7 @@ def _lining(d):
         d.grid(inner, mat)
     d.grid(outer[:, ::-1], "shell")
     d.grid(inner[:, [0, -1]], c.surface)
+    fittings.tracks(d, s, np.zeros_like(s))
     for i in (0, -1):
         d.grid(np.stack((inner[i], outer[i]), 0), "reveal")
     if d.far:
@@ -267,18 +267,19 @@ def _lining(d):
             continue
         edge = inner[:, 0 if side < 0 else -1, 1]
         kerb = .15 if c.use != "canal" else .4
-        foot = side*(w+.07)
+        foot = side*(w+.07) + (edge-side*c.half if side > 0 else 0.)
         def row(y, z):
             return np.stack(np.broadcast_arrays(s, y, z), 1)
         d.grid(np.stack((row(foot, 0), row(foot, kerb-.025), row(foot+.025*side, kerb),
                          row(edge, kerb)), 1), "kerb")
+        foot = side*(w+.07)
         for i in (0, -1):
             d.add([[s[i], foot, 0], [s[i], edge[i], 0], [s[i], edge[i], kerb],
                    [s[i], foot+.025*side, kerb], [s[i], foot, kerb-.025]],
                   [np.array([[0, 1, 2, 3]]), np.array([[0, 3, 4]])], "kerb")
         if c.use == "canal":
             continue
-        d.strip(s, side*(w+.018), .004, .085, "drain")
+        d.strip(s, edge-side*(c.half-w-.018), .004, .085, "drain")
         if c.use == "road":
             d.strip(s, side*(w-.12), .006, .12, "white")
             if c.shape != "round":
@@ -296,36 +297,29 @@ def _lining(d):
                     y = e*(c.side(z)-.009)/c.half
                     a = x+d.rng.uniform(-.1, .1)
                     d.grid(np.stack([np.column_stack((a+sg*width, y, z)) for sg in (-1, 1)]), "damp")
-    if c.use == "road" and c.width >= 5:
-        for x in np.arange(.3, L-.1, 9):
-            b = min(x+3, L)
-            d.strip(np.r_[x, s[(s>x) & (s<b)], b], 0, .008, .135, c.paint)
+    if c.use == "road":
+        _markings(d, s, np.zeros_like(s))
     if c.use == "canal":
         return
-    for x in d.bays:
-        y = c.side(1.2) * (1+BAY/c.half)
-        d.box(x, y-.09, 1.31, 1.42, .2, 2.32, "frame", .045)
-        d.box(x, y-.20, 1.26, 1.18, .05, 2.16, "door", .02)
-        d.box(x, y-.26, 1.1, .95, .09, .07, "steel")
-        _sign(d, x, c.side(2.68)*(1+BAY/c.half)-.048, 2.68, door=True)
     _equipment(d)
+    if c.use in ("road", "rail"):
+        fittings.services(d)
 
 
-def _sign(d, x, y, z, door=False):
-    d.box(x, y+.055, z, .50, .045 if door else .12, .17, "steel")
-    d.box(x, y, z, .86, .075, .42, "exit", .018)
-    # Backlit directional arrow on the face.
-    if door:
-        d.box(x, y-.043, z, .052, .014, .26, "symbol")
-        for sg in (-1, 1):
-            d.boxes([[x+sg*.06, y-.043, z-.066]], [.074*sg, 0, .058],
-                    [0, .007, 0], [.014*sg, 0, -.018], "symbol")
+def _markings(d, s, level):
+    """Anchor a single dash pattern to chainage, including both approaches."""
+    c = d.c
+    if c.width < 5:
         return
-    d.box(x, y-.043, z, .46, .014, .062, "symbol")
-    direction = 1 if x >= d.length/2 else -1
-    for sg in (-1, 1):
-        d.boxes([[x+direction*.17, y-.043, z+.052*sg]], [.082*direction, 0, -.065*sg],
-                [0, .007, 0], [.018*direction, 0, .023*sg], "symbol")
+    if s[0] > s[-1]:
+        s, level = s[::-1], level[::-1]
+    for lane in range(1, c.lanes):
+        y = c.width*(lane/c.lanes-.5)
+        for start in np.arange(9*math.floor((s[0]+1.5)/9)-1.5, s[-1], 9):
+            a, b = max(start, s[0]), min(start+3, s[-1])
+            if b-a > 1e-6:
+                q = np.r_[a, s[(s>a) & (s<b)], b]
+                d.strip(q, y, np.interp(q, s, level)+.008, .135, c.paint)
 
 
 def _equipment(d):
@@ -362,10 +356,7 @@ def _equipment(d):
     for i in range(3 if d.near else 1):
         q = np.column_stack((s, np.full_like(s, y+.06*(i-1)), np.full_like(s, 2.99)))
         d.bars(q[:-1], q[1:], tube(.036, 8), [0, 0, 1], "cable")
-    for x in np.arange(14, L-2, 40):
-        if all(abs(x-b) > 13 for b in d.bays):
-            _sign(d, x, c.side(2.2)-.08, 2.2)
-    if h < CLEAR["road"] + 1.2 or c.half < 2:
+    if d.out.equipment.vent != "jet" or h < CLEAR["road"] + 1.2 or c.half < 2:
         return
     for x in np.arange(35, L-6, 100):
         z = h-.78
@@ -442,9 +433,28 @@ def _mouth(d, end, ground, mouth, setback):
     d.out.approaches.append(End(tuple(map(tuple, across)), across[0, 2], c.width, 0.,
                                 tuple(sg*d.r.tangent[-end]), c.surface))
     d.strip(a, 0, z, 2*(w+gap), c.surface)
+    fittings.tracks(d, a, z)
     if c.use == "road":
+        _markings(d, a, z)
+        fittings.controls(d, a, z, sg)
         for side in (-1, 1):
             d.strip(a, side*(c.width/2-.12), z+.006, .12, "white")
+    if c.use in ("road", "rail", "canal", "path") and not d.far:
+        for side in (-1, 1):
+            if (c.use == "canal" and side < 0) or (path and side > 0):
+                continue
+            foot = c.width/2+.07
+            def edge(y, dz):
+                return np.column_stack((a, np.full_like(a, side*y), z+dz))
+            high = .4 if c.use == "canal" else .15
+            d.grid(np.stack((edge(foot, 0), edge(foot, high-.025),
+                             edge(foot+.025, high), edge(w, high)), 1), "kerb")
+            if c.use == "canal":
+                rail = edge(w-.1, high+1)
+                d.bars(rail[:-1], rail[1:], tube(.035), [0,0,1], "steel")
+                d.box(a[::4], side*(w-.1), z[::4]+high+.5, .065, .065, 1, "steel")
+            else:
+                d.strip(a, side*(c.width/2+.018), z+.004, .085, "drain")
     for y, side in ((left, -1), (right, 1)):
         pts = d.r.xyz(np.column_stack((a, np.full_like(a, d.offset+y), z)))
         upper = np.asarray(ground(pts[:, 0], pts[:, 1])) - pts[:, 2] + z
@@ -580,8 +590,8 @@ def build(key, line, tags, ground, *, country="", year=None, detail="normal", se
         if detail not in ("near", "normal", "far"):
             raise ValueError("Choose near, normal or far.")
         c = choose(tags, country, year)
-        if c.use == "rail":
-            if rail_site is None or rail_site.kind.id != "tunnel":
+        if c.use == "rail" and rail_site is not None:
+            if rail_site.kind.id != "tunnel":
                 raise ValueError("The railway needs its fitted tunnel site.")
             out.kind = "rail"
             out.rail = rail_tunnel_shapes.build(rail_site, ground)
@@ -623,6 +633,8 @@ def build(key, line, tags, ground, *, country="", year=None, detail="normal", se
             d.prefix = f"{index}/"
             d.offset = centre
             _lining(d)
+            if not passage and not d.far:
+                fittings.ventilation(d, ground)
             if c.use == "path" and not d.far:
                 _path(d)
             for e, (s, sign) in enumerate(((0., -1), (r.length, 1))):
