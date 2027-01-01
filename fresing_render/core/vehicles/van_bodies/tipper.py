@@ -6,6 +6,8 @@ import numpy as np
 
 from ..bodies import tipper_three as T
 from ..modular import Values
+from ..van_full import travel
+from . import hoist
 from ._kit import SIDES, WIDE, body, one
 
 FLOOR = .36                                # above the frame
@@ -48,12 +50,15 @@ def caged(v, s, w, h):
 def make(v):
     w, h = wide(v), side(v)
     cage = v.cage == "yes"
-    return T.make(of(v), w, h, FLOOR, (lambda s: caged(v, s, w, h)) if cage else None)
+    press = hoist if v.full and v.ways == "rear" else None
+    return T.make(of(v), w, h, FLOOR, (lambda s: caged(v, s, w, h)) if cage else None, press)
 
 
 def high(v):
     w, h = wide(v), side(v)
     got = T.high(of(v), w / 2, h, FLOOR, FLOOR + h + CAGE if v.cage == "yes" else 0.0)
+    if v.ways == "rear":
+        return T.high(of(v), w / 2, h, FLOOR, max(FLOOR + 1.26, FLOOR + h + CAGE if v.cage == "yes" else 0.))
     return got
 
 
@@ -64,10 +69,12 @@ def check(v, lay):
         yield "With the cage on it this tipper tips only to the rear", ("body_pose", "body_cage")
 
 
-MODULE = body("tipper", "Tipper", make, weight=3, length=(2.0, 3.9, .05, 3.2), gives=("open", "tips"),
+MODULE = body("tipper", "Tipper", make, weight=3, full=True, asks=("bed", "wheelbase", "rear", "tyre_r", "axle_z", "frame_z", "load"), length=(2.0, 3.9, .05, 3.2), gives=("open", "tips"),
               fields=(one("ways", "Tips", ("three", "Three ways", 3), ("rear", "To the rear", 3)), one("look", "Look", ("steel", "Steel", 3), ("alu", "Aluminium sides", 2)), SIDES, WIDE,
                       one("cage", "Cage for green waste", ("no", "None", 4), ("yes", "On the sides", 1)),
                       one("pose", "Position", ("rest", "Down", 1), ("rear", "Tipped to the rear", 0), ("left", "Tipped to the left", 0), ("right", "Tipped to the right", 0)),
+                      travel("raise_by", "Lift when tipping"), travel("tail", "Tailboard"), travel("drop_l", "Left board"), travel("drop_r", "Right board"),
+                      one("prop", "Safety prop at full lift", ("down", "Stowed", 1), ("up", "Supporting", 0)),
                       one("cargo", "On it", ("empty", "Empty", 2), ("sand", "Sand", 1), ("gravel", "Gravel", 1), ("soil", "Soil", 1))),
-              high=high, width=lambda v: wide(v) if v.pose in ("rest", "rear") else 3.6, mass=lambda v: .25 + .13 * v.bed, least=lambda v: .5, standing=lambda v: v.pose != "rest",
+              high=high, width=lambda v: wide(v) if v.pose in ("rest", "rear") else 3.6, mass=lambda v: .501 * v.bed / 3.45 if v.ways == "rear" else .25 + .13 * v.bed, least=lambda v: .5, standing=lambda v: v.pose != "rest",
               reach=lambda v: .10 if v.pose != "rear" else .55, check=check)

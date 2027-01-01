@@ -7,7 +7,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from .. import van_kit
+from .. import van_full, van_kit
 from ..slots import Slot, corners
 from ..spec import Field, Option, Rule
 from ..van_frame import OPEN, Mount, Roof, Step, VanSeam
@@ -131,6 +131,9 @@ def make(v):
     van, v = v, Van(v)
     face = F.FACES[van.face]
     open_, split, f = van.form in OPEN, face.id == "split", F.form(face.id)
+    v.full = v.full and split and van.form == "closed"
+    if v.full:
+        v.openings = {"FRONT DOOR", "SIDE DOOR", "TAILGATE", "ENGINE LID", "FUEL FLAP"}
     s = Sheet(v, f, pressed(face, van))
     near = v.near
     back = CAB.get(van.form)
@@ -172,7 +175,7 @@ def make(v):
     for p in m.parts:
         if p.name == "CORE":                                                                     # Traffic's sheet along the middle ends where the van does
             p.V[:, 2] = np.maximum(p.V[:, 2], face.low + RIDE)
-    return m
+    return van_full.fit(m, van, True) if v.full else m
 
 
 def camper(van):
@@ -502,7 +505,7 @@ def two_tone(v, face, van):
     v.out[:] = got
 
 
-BACK, FLOOR, TRACK = -.430, .480, (.688, .695)
+BACK, FLOOR, TRACK = -.430, .480, (.6875, .680)
 
 
 def for_far(v):
@@ -573,7 +576,7 @@ def seam(v):
     long = round(face.front - face.rear, 4)
     d = SIDE_DOOR[face.id]
     wheel = (.20, .42, 1.045 + RIDE, 1.02, .22) if face.id == "split" else (.27, .42, 1.030 + RIDE, .98, .22)
-    return VanSeam(driver=(-.18, .42, .925 + RIDE), wheel=wheel, beside=(0., -.42), front=face.front, width=1.75 if face.id == "split" else 1.76, back=back, floor=DECK + RIDE if open_ else FLOOR, half=.74, half_top=.62, tail=-2.02, side=(d[0], d[2]), boxes=(.52, .52), arch=.36, ceiling=.07,
+    return VanSeam(driver=(-.18, .42, .802 + RIDE), wheel=wheel, beside=(0., -.42), front=face.front, width=1.75 if face.id == "split" else 1.76, back=back, floor=DECK + RIDE if open_ else FLOOR, half=.74, half_top=.62, tail=-2.02, side=(d[0], d[2]), boxes=(.52, .52), arch=.36, ceiling=.07,
                    top=(-.35, -2.55, .56) if not open_ else (-.05, round(back + .05, 4), .50), dip=.02, bed={("split", "chassis"): 2.65, ("curved", "chassis"): 2.80, ("split", "chassis_crew"): 1.75, ("curved", "chassis_crew"): 1.90}.get((face.id, v.form), 0.0), mounts={"bumper": Mount((face.front, 0.0, .45), (1.0, 0.0, 0.0), .70, .11)}, long=long)
 
 
@@ -607,10 +610,10 @@ FIELDS = (Field("age", "Condition", (Option("kept", "Well kept", 5), Option("res
           Field("curtains", "Curtains", (Option("none", "None", 3), Option("orange", "Orange", 1), Option("cream", "Cream", 1)), True, "Van"),
           Field("awning", "Awning", (Option("none", "None", 8), Option("rolled", "Rolled up", 1.5), Option("out", "Out, on two poles", .4)), True, "Van"))
 van_kit.RIMS.update(classic=X.painted_wheel, whitewall=X.painted_wheel)
-MODULE = VanType("classic", "Classic van", make, seam=seam, waist=lambda v: F.FACES[v.face].belt + RIDE, fields=FIELDS,
+MODULE = VanType("classic", "Classic van", make, seam=seam, waist=lambda v: F.FACES[v.face].belt + RIDE, fields=(*FIELDS, *van_full.CLASSIC), full=True,
                  steps=(Step("l1", WB, 4.280, ("low", "medium", "high", "extra_high"), ("closed", "crew", "half", "glazed", "chassis", "chassis_crew")),),
                  roofs={"low": Roof(1.940, .08), "medium": Roof(2.045, 0.0), "high": Roof(2.300, 0.0), "extra_high": Roof(2.950, 0.0)}, forms={"closed": 2, "crew": 1, "half": 1, "glazed": 4, "chassis": 1, "chassis_crew": .6},
-                 sides=("right", "none", "both"), rears=("gate",), drives=("rear",), powers=("engine_rear",), tyre=(.332, .165, .1905), track=TRACK, rims=("classic", "whitewall", "steel_old", "slots"), gross={"rear": 2.10}, kerb=1.10, behind=(.50, .37),
+                 sides=("right", "none", "both"), rears=("gate",), drives=("rear",), powers=("engine_rear",), tyre=(.332, .165, .1778), track=TRACK, rims=("classic", "whitewall", "steel_old", "slots"), gross={"rear": 2.07}, kerb=1.070, behind=(.50, .37),
                  seats=3, usual={"rear_doors": "gate", "wall": "none", "body": "classic_bed"}, colour="RAL 5024", often=.15, belt=True, slots=SLOTS, gives=("classic", "own_frame"),
                  words={"length": {"l1": "4.28 m, or 4.42 m with the curved windscreen"}, "roof": {"low": "Steel roof", "medium": "Lifting roof, down", "high": "High roof", "extra_high": "Lifting roof, up"},
                         "side_door": {"right": "Side door on the right", "both": "Side doors on both sides"}, "form": {"chassis": "Pick-up", "chassis_crew": "Pick-up with crew cab"}},

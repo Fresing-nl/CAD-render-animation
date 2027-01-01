@@ -169,7 +169,7 @@ FACTS = {
     "wheel_ahead": "the steering wheel ahead of the driver's hips", "wheel_above": "… above them", "wheel_lean": "… its lean from upright, radians", "wheel_radius": "… its radius",
     "beside": "y of the other seats in the front, from the driver", "second": "y of the second row's seats, from the van's middle"}
 # what a van type always gets, without asking
-SHELL = ("form", "wheelbase", "rear", "roof", "high", "floor_up", "side_door", "rear_doors", "wall", "doors", "power", "twin")
+SHELL = ("form", "wheelbase", "rear", "roof", "high", "floor_up", "side_door", "rear_doors", "wall", "doors", "drive", "power", "twin")
 
 SHELF = Shelf(("van_base", "van_bodies", "van_cranes", "van_fit", "van_people", "van_parts", "vans_new", "vans_first"), FACTS, once=("vans_first",))     # a van in ``vans_new`` replaces the first one
 module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
@@ -309,6 +309,7 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 
 
 class VanFrame(Frame):
+    full = True
     shelf = SHELF
     limits = (BUDGET, FAR)
     most = (60000, 12000)                                   # normal, traffic: ``bake.model``

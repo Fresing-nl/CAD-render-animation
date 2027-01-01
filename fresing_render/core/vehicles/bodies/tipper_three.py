@@ -17,7 +17,7 @@ def ball(half):
     return half - .475, SUB + .12
 
 
-def make(v, W=W, h=None, FLOOR=FLOOR, more=None):
+def make(v, W=W, h=None, FLOOR=FLOOR, more=None, equipment=None):
     """``W``, ``h``, ``FLOOR``: a van's is narrower and lower; ``more(s)`` draws what else stands on it (task 0887e)."""
     s, L, h, HALF = Bed(v), v.length, h or v.height or .80, W / 2
     BALL = ball(HALF)
@@ -25,7 +25,9 @@ def make(v, W=W, h=None, FLOOR=FLOOR, more=None):
     subframe(s, .05, L - .06)
     arms(s, L, y=HALF - .145)
     ends = (.35, L - .35)
-    for d in ends:                                                                 # a cross tube with a ball on each end
+    if equipment:
+        equipment.pivots(s, HALF, FLOOR)
+    for d in (() if equipment else ends):                                                                 # a cross tube with a ball on each end
         s.pin("BALL TUBE", d, (-BALL[0], BALL[0]), BALL[1], .045)
         s.add(revolve("TIP BALL", "steel", [(0, -.06), (.04, -.048), (.06, -.015), (.06, .015), (.04, .048), (0, .06)], 18, "z").moved(t=(s.x(d), BALL[0], BALL[1])), both=True)
         s.side_plate("BALL BRACKET", "chassis", [(d - .10, .01), (d + .10, .01), (d + .06, BALL[1]), (d - .06, BALL[1])], (BALL[0] - .36, BALL[0] - .10))
@@ -39,7 +41,8 @@ def make(v, W=W, h=None, FLOOR=FLOOR, more=None):
     s.box("BRIDGE SILL", "body", (.02, L), (y - .06, y - .004), (FLOOR - .12, FLOOR + .004), .012, both=True, node="tip")
     s.box("BRIDGE END", "body", (L - .05, L), (-y + .061, y - .061), (FLOOR - .12, FLOOR + .004), .010, node="tip")
     n0 = s.count
-    headboard(s, W, FLOOR, max(h + .35, 1.1), mat="body", post="body")
+    if not equipment:
+        headboard(s, W, FLOOR, max(h + .35, 1.1), mat="body", post="body")
     for p in s.m.parts[n0:]:
         p.node = "tip"
     # corner posts, a middle post on long ones
@@ -53,7 +56,7 @@ def make(v, W=W, h=None, FLOOR=FLOOR, more=None):
         for q in (1, -1):
             since = s.count
             if v.look == "alu":
-                side_panel(s, a, b, y - .028, z, h, mat, "tip", side=q)
+                side_panel(s, a, b, y - (.008 if equipment else .028), z, h, mat, "tip", side=q)
             else:
                 f = lambda u, w: (q * u, q * w)                                       # noqa: E731
                 s.box("STEEL SIDE", mat, (a, b), f(y - .030, y - .020), (z, z + h), 0, node="tip")
@@ -63,16 +66,26 @@ def make(v, W=W, h=None, FLOOR=FLOOR, more=None):
                     s.box("STEEL SIDE POST", mat, (d - .035, d + .035), f(y - .021, y + .008), (z + .02, z + h - .04), .010, node="tip")
                     if s.near:
                         s.pin("SIDE HINGE", d, (min(f(y - .03, y + .012)), max(f(y - .03, y + .012))), z - .02, .018, node="tip")
-            if v.pose != "rest" and (q == side):
+            if equipment:
+                equipment.leaf(s, since, q, y, z - .012)
+            elif v.pose != "rest" and (q == side):
                 s.turned(since, "x", (q * (y - .004), z - .012), -q * 94.0)
-    since = gate(s, L, W - .20, FLOOR, z + h - .02)
-    if v.pose == "rear":
+    top = FLOOR + .56 if equipment else z + h - .02
+    since = gate(s, L, W - (.04 if equipment else .20), FLOOR, top)
+    if equipment:
+        equipment.tail(s, since, W, FLOOR, top)
+    elif v.pose == "rear":
         s.turned(since, "y", (L - .07, z + h + .075), -TILT * .92)
-    if v.cargo != "empty":
+    if v.cargo != "empty" and equipment:
+        equipment.load(s, y, FLOOR)
+    elif v.cargo != "empty":
         a = L * .45 if v.pose == "rear" else .12
         G.heap(s, a, L - .03, y - .075, FLOOR + h * (.03 if v.pose != "rest" else .72), FLOOR + h * (.55 if v.pose != "rest" else .75) + .20, v.cargo, "tip", peaks=2 if L > 5 and v.pose == "rest" else 1)
     if more:
         more(s)
+    if equipment:
+        shares = equipment.build(s, W, FLOOR)
+        return s.finish([(0, L, .45, 0, SUB)], shares)
     foot, head = (L * .44, -.20), (L * .44 - .05, FLOOR - .06)
     s.box("RAM CRADLE", "chassis", (foot[0] - .22, foot[0] + .22), (-.355, .355), (-.24, -.10), .012)
     shares = {"tip": 1.0}

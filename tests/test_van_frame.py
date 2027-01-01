@@ -184,6 +184,12 @@ def test_a_chassis_has_a_body_and_no_inside():
 
 @pytest.mark.parametrize("body", [m.id for m in F.modules("body")])
 def test_a_body_s_length_is_free_within_the_wheelbase(body):
+    if body == "classic_bed":
+        assert V.why_not(van("large", form="chassis"), "body", body)
+        for form in ("chassis", "chassis_crew"):
+            l = lay(van("classic", form=form, body=body))
+            assert l.body.length[0] <= l.bed <= l.body.length[1]
+        return
     b = F.module("body", body)
     for s in ("l3", "l4"):
         form = "platform" if body in ("low", "parcel") else "chassis"

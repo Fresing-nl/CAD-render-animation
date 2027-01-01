@@ -182,7 +182,7 @@ def lever_handle(s, x, z, look="side", way=1, mat="chrome"):
     """A bright handle: a round foot with the grip lying before the sheet, towards ``way``."""
     P, N = s.line([(x, z), (x + way * .135, z)], look)
     L = [revolve("DOOR HANDLE", mat, [(0, .030), (.011, .030), (.014, .022), (.014, .010), (.022, .006), (.024, 0)], 20 if s.near else 6, "x").moved(turned(N[0]), P[0])]
-    q = [P[0] + N[0] * .026, P[0] * .5 + P[1] * .5 + (N[0] + N[1]) * .5 * .036, P[1] + N[1] * .030, P[1] + N[1] * .022]
+    q = [P[0] + N[0] * .026, P[0] * .5 + P[1] * .5 + (N[0] + N[1]) * .5 * .036, P[1] + N[1] * .030]
     L.append(tube("DOOR HANDLE", mat, q, .0095, 12 if s.near else 5, spline=5 if s.near else 0, flat=.8))
     return L
 
@@ -482,7 +482,8 @@ def painted_wheel(v, usual):
             if p.name == "RIM":
                 p.name, p.mat = ("RIM", "cream") if np.ptp(p.V[:, 0]) > .2 else ("HUB CAP", "chrome")
     else:
-        got = [p for p in usual(With(v, rim="steel_old")) if p.name not in ("RIM", "HUB CAP", "WHEEL BOLTS")]
+        got = [p for p in usual(With(v, rim="steel_old")) if p.name not in ("RIM", "HUB CAP", "WHEEL BOLTS", "BRAKE DISC")]
+        got.append(revolve("BRAKE DRUM", "castiron", [(0, -.047), (.125, -.047), (.132, -.053), (.132, -.092), (0, -.092)], n))
         got.append(revolve("RIM", "cream", [(rim + .010, b), (rim + .004, b + .003), (rim - .010, b - .008), (rim - .016, b - .024), (rim - .030, b - .036), (rim - .040, b - .030), (.140, b - .024), (.110, b - .030), (.0, b - .030)], n, angle=45))
         got.append(revolve("RIM", "cream", [(rim - .045, b - .040), (rim - .045, -b)], n))
         got.append(revolve("HUB CAP", "chrome", [(0, b + .012), (.033, b + .0115), (.066, b + .008), (.097, b + .001), (.121, b - .009), (.136, b - .018), (.141, b - .026)], n, angle=60))

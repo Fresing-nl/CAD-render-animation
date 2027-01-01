@@ -1,5 +1,8 @@
 # 1042b – Vans
 
+**01 Jan 23:59 UTC** Both vans now open. The rear engine, cab fittings, five-stage lift and service prop are in place. Next come the clearance checks and the comparison page.
+[Rear engine](../../1042_page/b/img/classic-open-bay.jpg) · [Raised bed](../../1042_page/b/img/large-open-action.jpg)
+
 **01 Jan 23:55 UTC** JOINED. All six branches are together. Next I am testing the two vans at Full and checking the replacement parts together.
 
 **01 Jan 23:49 UTC** The classic is joined. Both windscreens now keep their shapes at a distance. Large van parts are next.

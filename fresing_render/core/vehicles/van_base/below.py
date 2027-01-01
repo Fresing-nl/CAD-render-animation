@@ -23,6 +23,13 @@ def axle(v):
     if v.near:
         b.pair([bar("LEAF SPRING", "chassis", [(d, .52, z + .06 + .10 * (d / .6) ** 2) for d in np.linspace(-.55, .55, 7)], [(-.012, -.035), (.012, -.035), (.012, .035), (-.012, .035)], [0, 0, 1.0]),
                 revolve("BRAKE DRUM", "castiron", [(0, .05), (.13, .05), (.13, -.03), (0, -.03)], 20).moved(t=(0, end, z))])
+        if not v.steered and not v.driven and v.form == "chassis" and v.drive == "front":
+            # The wheel carries the rotor. Only its bearing housing remains on the dead beam.
+            m = b.done()
+            m.parts = [p for p in m.parts if p.name != "BRAKE DRUM"]
+            for side in (-1, 1):
+                m.parts.append(tube("REAR HUB", "castiron", [(0, side * end, z), (0, side * (v.track - .013), z)], .071, 16))
+            return m
     return b.done()
 
 
@@ -72,14 +79,20 @@ def rails(v):
     b.block("END BEAM", "chassis", (.05, 1.5, .12), (-L + .03, 0, -h), .01, 1)
     if tank(v):
         b.block("FUEL TANK", "dark", (tank(v)[0], .42, .26), (tank(v)[1], .60, -.24), .05, 2)
+        if v.full:
+            length, centre = tank(v)
+            for x in (centre - .3 * length, centre + .3 * length):
+                path = [(x, y, z) for y, z in ((.38, -.10), (.795, -.10), (.818, -.14), (.818, -.345),
+                                                (.787, -.379), (.413, -.379), (.383, -.34), (.383, -.14))]
+                b.add(bar("TANK STRAP", "steel", path, [(-.017, -.003), (.017, -.003), (.017, .003), (-.017, .003)], [1., 0, 0]))
     b.boxes = [((L, .90, .16), (-L / 2, 0, -h))]
     return b.done()
 
 
 MODULES = (
     Shape("wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "rim_r", "rim", "twin")),
-    Shape("axle", "Axle", axle, asks=("axle_z", "track", "driven", "steered", "twin"), close=False),
+    Shape("axle", "Axle", axle, asks=("axle_z", "track", "driven", "steered", "twin", "form", "drive"), close=False),
     Shape("exhaust", "Exhaust", exhaust, asks=("wheelbase",), close=False),
     Shape("battery", "Battery", battery, asks=("wheelbase",), close=False),
-    Shape("rails", "Frame", rails, asks=("length", "wheelbase", "cab_back", "tyre_r"), close=False),
+    Shape("rails", "Frame", rails, full=True, asks=("length", "wheelbase", "cab_back", "tyre_r"), close=False),
 )

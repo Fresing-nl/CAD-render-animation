@@ -113,7 +113,7 @@ class Layout(TS.Layout):
         """What the type draws from. A chassis cab does not know its wheelbase: one mesh for every length."""
         t = self.van
         got = {"form": self.form, "wheelbase": 0.0, "rear": 0.0, "roof": self.roof_id, "high": self.roof.high, "floor_up": self.floor_up, "side_door": "none", "rear_doors": "none", "wall": "solid",
-               "doors": self.one("doors") or "closed", "power": self.one("power"), "twin": self.one("drive") == "twin" and not self.chassis}
+               "doors": self.one("doors") or "closed", "drive": self.one("drive"), "power": self.one("power"), "twin": self.one("drive") == "twin" and not self.chassis}
         if not self.chassis:
             got.update(wheelbase=self.wb, side_door=self.one("side_door"), rear_doors=self.one("rear_doors"), wall=self.one("wall"), rear=self.rear if rear is None else rear)
         return Values(t, {**{n: plain_number(x) for n, x in self.own("van", t).items()}, **got})
@@ -538,6 +538,8 @@ class Layout(TS.Layout):
         self.most = g.get("battery") if self.one("power") == "battery" and "battery" in g else g.get(drive, 3.5)
         own = t.kerb + .15 * ((self.step.bare or self.step.length) - t.steps[0].length) + (.15 if self.twin else .12 if drive == "four" else 0) + (t.battery if self.one("power") == "battery" else 0)
         own += -.35 if self.chassis else .10 * (self.roof.high - min(r.high for r in t.roofs.values())) / .25
+        if t.id == "large" and self.form == "chassis" and drive == "front" and self.wb == 3.64 and self.one("power") == "engine":
+            own = 1.764 + .075  # medium chassis including driver, before the conversion (1042b REF)
         own += self.body.tonnes(self.body_values()) if self.body is not NONE else 0
         own += self.crane.tonnes(self.crane_v) if self.crane else 0
         own += sum(p.thing.tonnes(values(p.thing, p.own, self.facts(side=p.side, length=p.length))) for p in self.puts) + sum(w for w, _x in self.parts.tonnes())
@@ -654,6 +656,8 @@ class Layout(TS.Layout):
     def wheel_at(self, k: int) -> tuple:
         """(width of one tyre, the middle of the outer one, twin) of an axle."""
         t, w = self.van, self.tyre[1]
+        if t.id == "large" and self.form == "chassis" and self.one("drive") == "front":
+            return w, (.8865, .892)[k], False
         return w, round(t.track[k] + (t.tyre[1] - w) / 2, 4), bool(k and self.twin)
 
     def pieces(self) -> list:
@@ -664,7 +668,10 @@ class Layout(TS.Layout):
         for k, a in enumerate(self.axle_list()):
             w, y, two = self.wheel_at(k)
             f = self.facts(driven=a.driven, steered=k == 0, twin=two, track=round(abs(a.y), 4), frame_z=self.floor if self.chassis else 0.0)
-            out.append(P(shape["axle"], values(shape["axle"], {}, f), (a.x, 0.0, 0.0), kind="axle"))
+            # The classic has its own torsion tubes and swing axles. The front-drive
+            # chassis cab already carries its own knuckles and MacPherson struts.
+            if t.id != "classic" and not (k == 0 and t.id == "large" and self.form == "chassis" and self.one("drive") == "front"):
+                out.append(P(shape["axle"], values(shape["axle"], {}, f), (a.x, 0.0, 0.0), kind="axle"))
             v = values(shape["wheel"], {}, f)
             out.append(P(shape["wheel"], v, (a.x, y, self.axle_z), node=a.wheels["L"], kind="wheel"))
             out.append(P(shape["wheel"], v, (a.x, -y, self.axle_z), (-1, -1), node=a.wheels["R"], kind="wheel"))

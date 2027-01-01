@@ -82,18 +82,24 @@ def lift(v):
 
 class Low:
     """What the truck's lamp bar is drawn from, on a van's chassis: 0.60 m above the road, narrower."""
-    frame_z = 0.0
+    frame_z = .89
 
     def __init__(self, v):
         self.near, self.close = v.near, v.close
 
 
 def rear_lamps(v):
-    m, k, up = lights("long")(Low(v)), .90, -.10
+    m, k, up = lights("long")(Low(v)), .90, Low.frame_z - .10
     if not v.near:
         m.parts = [rbox(p.name, p.mat, np.ptp(p.V, axis=0), (p.V.min(0) + p.V.max(0)) / 2, 0, 0, p.node)
                    if p.name == "REAR LAMP HOUSING" else p for p in m.parts]
     m.parts = [replace(p, V=p.V * [1, k, 1] + [0, 0, up]) for p in m.parts]
+    from ..kit import tube
+    for i, p in enumerate(m.parts):
+        if p.name == "LAMP CABLE":
+            hand = np.sign(p.V[:, 1].mean())
+            m.parts[i] = tube(p.name, p.mat, [(x, y * hand, z) for x, y, z in
+                              ((-.015, .72, .6), (-.025, .49, .505), (.088, .38, .505), (.12, .356, .59))], .007, 10)
     m.lamps = [replace(q, at=(q.at[0], q.at[1] * k, q.at[2] + up)) for q in m.lamps]
     m.boxes = [((s[0], s[1] * k, s[2]), (a[0], a[1], a[2] + up)) for s, a in m.boxes]
     return m

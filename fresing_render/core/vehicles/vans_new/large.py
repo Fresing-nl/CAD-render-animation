@@ -11,6 +11,7 @@ from ..spec import Rule
 from ..van_frame import OPEN, Mount, Roof, Step, VanSeam
 from ..van_frame import Van as VanType
 from ..van_people import _windows
+from .. import van_full
 from ..van_kit import (FRONT, SIDE, TOP, far_off, resample, Cut, Form, Part, Pressed, Sheet, Van, bar, bowl, circle, cross, curve, cutter, dress, fr_badge, grown, grown_cut, halves, join, lamp_box, lamp_over, less, m3,
                        number_plate, part, plate, poly_sd, prism, rbox, rect, revolve, round_lamp, rounded, smoothstep, soft_box, solid, sym, tagged, through, tube)
 from ..van_people._seat import seats
@@ -174,6 +175,9 @@ def make(v):
     here = lambda x: end is None or x > end                                                                       # noqa: E731
     van = v
     v, glazed, split = Van(v), van.rear_doors != "doors", van.split
+    v.full = v.full and van.form == "chassis" and van.power == "engine" and van.drive == "front"
+    if v.full:
+        v.openings = {"FRONT DOOR", "BONNET"}
     f = form(q)
     s = Sheet(v, f, pressed(q, van.form), end)
     near, out, t, wb = v.near, v.out, q.tail, q.wb
@@ -258,7 +262,8 @@ def make(v):
         out.append(plate("CAB BACK", "body", o, FRONT, end - .002, end + .012))
         if near:
             out.append(plate("CAB BACK WINDOW", "gloss", rect(-.52, 1.46, .52, 1.88, .06, 4), FRONT, end - .005, end + .002, 0))
-    return v.done(s, RIDE, split, end, () if open_ else [(k, (-3.10 + t + .33) / 2, 1.70, 1.3, .5, None) for k in (1, -1)])
+    m = v.done(s, RIDE, split, end, () if open_ else [(k, (-3.10 + t + .33) / 2, 1.70, 1.3, .5, None) for k in (1, -1)])
+    return van_full.fit(m, van, False) if v.full else m
 
 
 def section(s, x):
@@ -682,7 +687,7 @@ SLOTS = (
     Slot("plateholder", outline=tuple(about(SPOT["plateholder"], [(.080, .572), (.672, .572), (.672, 1.225), (.080, 1.225)])), drawn=("NUMBER PLATE@rear", "PLATE HOLDER", "PLATE VISOR", "PLATE LAMP"), open=False, room=(.045, .08), **_rear("plateholder", ((.08, .002), (.70, -.013)))),
 )
 # lengths, wheelbases and what is sold with what: tasks/0887/REF-vans.md, type 3. The roofs as drawn, half loaded (empty the maker says 2.355, 2.590, 2.798). Roof loads and empty weights are estimates
-MODULE = VanType("large", "Large van", make, seam=seam, fields=_windows.FIELDS, waist=lambda v: 1.15,
+MODULE = VanType("large", "Large van", make, seam=seam, fields=(*_windows.FIELDS, *van_full.LARGE), full=True, waist=lambda v: 1.15,
                  steps=(Step("l3", 3.640, 5.986, ("low", "high"), (*ALL, *BARE), 5.996), Step("l4", 4.490, 6.836, ("high", "extra_high"), (*ALL, *BARE), 6.846), Step("l5", 4.490, 7.391, ("high", "extra_high"), ("closed", "glazed"))),
                  roofs={"low": Roof(2.305, .30), "high": Roof(2.525, .15), "extra_high": Roof(2.733, 0.0)}, forms={"closed": 8, "crew": 2, "half": 1, "glazed": 1.5, "chassis": 3, "chassis_crew": 1, "platform": .5},
                  drives=("front", "rear", "twin", "four"), powers=("engine", "battery"), tyre=(.356, .235, .2032), twin=(.357, .205, .2032), track=(.870, .870), rims=("steel", "cover"),

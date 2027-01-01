@@ -15,3 +15,7 @@ Work in progress on the large chassis-cab tipper and the split-screen classic. A
 - **0887i** Kept current paint, lights, wheels, frame and levels, and the main crane reference. Of 26 classic tests, the two distant outline checks failed. Restored the classic underfloor list for the silhouette measurement and both passed on rerun. Retained the source timing of 105.1 s. The first local pass took 597 s under load.
 
 - **0903c** JOINED. Kept the large van offered as on main, kept the current slots and split tests, and moved plain test pieces off the public shelf. The 18 parts tests passed in 304 s. Kept the main crane reference. The pairwise mesh survey is separate from those tests.
+
+## The two review vehicles
+
+- **Full** The classic has two cargo leaves, a separate luggage hatch, engine lid and fuel flap. Both cabs use the pressed outer leaves and truck pedals. The chassis cab also uses truck seats. The shared truck bridge has a rear pivot and a five-stage lift in Full. Passed five dimensional, reaction, pin and stay tests and 38 selected frame tests. The generic length test had tried to put the dedicated classic platform on a large van. It now checks that refusal and both classic cabs instead.

@@ -477,7 +477,7 @@ class Shape(Skin):
             P = P + d * np.clip(-self.form.field(P) / np.minimum(np.einsum("ij,ij->i", g, d), -.12), -.02, .02)[:, None]
         return self.shape(P, self.normals(P))
 
-    def finish(self, name, M, mat, *a, **kw):
+    def finish(self, name, M, mat, r=.0022, depth=.012, node="body", lift=0., lip=True):
         """Cut along the scores that lie on this piece; each cuts only the bits it touches (what most of the time went to)."""
         bits = [(q, np.array(q.bounding_box())) for q in ([] if M.is_empty() else [M])]
         for c, k in self.scores:
@@ -490,7 +490,17 @@ class Shape(Skin):
             bits = new
         self.bits, all_, self.scores = [q for q, _b in bits], self.scores, []
         try:
-            return super().finish(name, M, mat, *a, **kw)
+            if not (getattr(self, "double", False) and lip and self.lips):
+                return super().finish(name, M, mat, r, depth, node, lift, lip)
+            from .kit import add_lips
+            from .cab_kit import GLASS, double
+            p = super().finish(name, M, mat, r, depth, node, lift, False)
+            outer = p.V, p.T, p.N
+            add_lips(p, r, depth)
+            if mat not in GLASS:
+                double(p, *outer, r, depth, 2)
+                p.panel = True
+            return p
         finally:
             self.scores, self.bits = all_, None
 
@@ -645,6 +655,7 @@ class Sheet:
         self.S = Shape(form, .029 if close else .046 if near else .10 if PLAIN[0] else .08, .00030 if close else .0016 if near else .014 if PLAIN[0] else .004, height=pressed if pressed and pressed.of else None, scores=pressed.scores if pressed else (),
                        lips=near, end=end, fine=(.025, .0005, .008) if close else (.09, .0018, .030) if near else None if PLAIN[0] else (.13, .003, .045))
         self.S.parts = van.out
+        self.S.double = getattr(van, "full", False)
         self.van, self.B, self.out, self.near = van, form, van.out, near
         self.holes = []                                                              # where one looks through the lining behind the sheet
 
@@ -668,6 +679,9 @@ class Sheet:
         return Cut(lambda off=0.0: a(off) ^ b(off), True)
 
     def cut(self, name, c, mat="body", gap=.006, r=.003, depth=.020, lift=0.0, **kw):
+        if self.S.double and name in self.van.openings:
+            # Remove the inner shell as well. Leave a land for the seal and latch.
+            self.holes.append(c(-.022 if name != "FUEL FLAP" else -.008))
         return self.S.cut(name, c, mat, gap=gap, r=r, depth=depth + max(lift, 0), lift=lift, **kw)
 
     def panel(self, name, look, outline, mat="body", deep=None, **kw):
@@ -1233,6 +1247,8 @@ def wheel(v):
 class Van:
     """A van while it is made: its pieces, lamps and doors, and the things that are not sheet: mirrors, inside, below, wheels."""
     def __init__(self, v):
+        self.full = getattr(v, "full", False)
+        self.openings = set()
         self.near, self.close, self.level = v.near, v.close, "close" if v.close else "near" if v.near else "light"
         self.tint, self.vents = getattr(v, "_got", {}).get("glass"), getattr(v, "_got", {}).get("vents")
         self.out, self.lamps, self.doors, self.with_, self.steer = [], [], {}, {}, ()
@@ -1367,7 +1383,7 @@ class Van:
             return
         h = float(B.side(np.array([wall]), np.array([1.2]))[0]) - .06
         # Leave the front wheel houses open, including the swept corners at full lock.
-        side = [(wall, h - .05), (-.46, h - .05), (-.34, .54), (dash + .50, .54)]
+        side = [(wall, h - .05), (-.46, h - .05), (-.34, .54), (dash + (.33 if self.full else .50), .54)]
         out.append(plate("FLOOR", "interior", side + [(x, -y) for x, y in reversed(side)], TOP, floor - .02, floor + .02, .005))
         ys = np.linspace(-(h - .03), h - .03, 21)
         path = np.stack([dash - .10 * (ys / h) ** 2, ys, np.full(21, sill)], 1)
@@ -1457,7 +1473,7 @@ class Van:
             self.steer = ((*self.steer[0][:2], self.steer[0][2] + ride), self.steer[1]) if self.steer else ()
         skin = s.S if end is None else Ended(s.S, end)
         skin.warp = (lambda P: np.asarray(P, float) + [0, 0, ride]) if ride else None
-        return Model(fewer(out, self.level, begin=getattr(self, "begin", 0.0), own=getattr(self, "own", None)), skin=skin, lamps=self.lamps, doors=self.doors, steer=self.steer, logo=list(logo), warp=skin.warp)
+        return Model(fewer(out, self.level, limit=295000 if self.full else 0, begin=getattr(self, "begin", 0.0), own=getattr(self, "own", None)), skin=skin, lamps=self.lamps, doors=self.doors, steer=self.steer, logo=list(logo), warp=skin.warp)
 
 
 # added for the old vans (0887d)
