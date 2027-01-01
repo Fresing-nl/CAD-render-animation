@@ -10,6 +10,7 @@ import math
 
 import numpy as np
 
+from .. import lines
 from ..kit import SIDE, bar, plate, revolve, rounded, tube
 from ..truck_frame import Shape
 from . import _steel as S
@@ -103,16 +104,15 @@ def pipes(b, end):
         for s in (1, -1):
             b.add(rbox("PIPES", "black", (a - e, .03, .045), ((a + e) / 2, s * .392, -.085), 0, 0))
         return
-    for s, rows in ((1, ((.402, -.060, .0065, "black"), (.402, -.078, .0065, "yellow_hose"), (.402, -.096, .0065, "red_hose"), (.387, -.069, .0065, "black"), (.385, -.092, .012, "black"))),
-                    (-1, ((.398, -.070, .016, "black"), (.402, -.100, .009, "black"), (.383, -.094, .009, "black")))):
-        for y, z, r, mat in rows:
-            b.add(tube("PIPE", mat, [(a, s * y, z), (e, s * y, z)], r, 6))
-        for x in np.arange(a - .15, e, -.60):
-            b.add(rbox("PIPE CLAMP", "black", (.024, .050, .066), (float(x), s * .392, -.080), 0, 0))
-    # brake valves on the frame, their pipes going down to the axles
-    for k, x in enumerate(b.v.axles_x):
-        b.add(rbox("BRAKE VALVE", "alu", (.13, .10, .085), (x + .28, .29, -.16), .015, 1), S.turned("BRAKE VALVE", "black", [(0, 0), (.036, 0), (.04, .008), (.04, .05), (0, .055)], (x + .28, .29, -.11), (x + .28, .29, 0), 12))
-        b.add(S.hose("BRAKE HOSE", "black", [(x + .28, .24, -.17), (x + .20, .18, -.24), (x + .05, .16, -.27), (x - .02, .22, -.36)], .008))
+    a = lines.BUNDLE_START
+    b.add(*(line.draw(6) for line in lines.backbone(b.v).lines.values()))
+    for s in (1, -1):
+        for x in (a+.030, e-.030):
+            b.add(rbox("DISTRIBUTION BLOCK", "black", (.060, .084, .054), (x, s*.301, -.245), .004, 1))
+        for x in np.arange(a-.15, e, -.55):
+            b.add(rbox("CLAMP STRAP", "steel", (.024, .158, .005), (float(x), s*.335, -.2675), 0, 0),
+                  rbox("PIPE CLAMP", "black", (.024, .085, .036), (float(x), s*.301, -.247), .004, 1),
+                  S.bolts("CLAMP BOLT", "zinc", [(x, s*.301, -.270)], (0, 0, -1), .010, .006))
 
 
 def tanks(b):
@@ -123,6 +123,8 @@ def tanks(b):
         p = [(0, 0), (r * .55, .006), (r * .88, .030), (r, .062), (r, L - .062), (r * .88, L - .030), (r * .55, L - .006), (0, L)]
         b.add(S.turned("AIR TANK", "chassis", p, (a, s * .178, -.385), (a - 1, s * .178, -.385), 20 if b.v.close else 10))
         if b.v.close:
+            b.add(rbox("DRYER VALVE", "alu", (.085, .084, .061), (a-L-.19, s*.315, -.3005), .009, 1),
+                  S.bolts("VALVE STUD", "steel", [(a-L-.19, s*.34, -.331)], (0,0,-1), .016, .009))
             for q in (.17, L - .17):
                 b.add(S.turned("AIR TANK STRAP", "steel", [(r, 0), (r + .004, 0), (r + .004, .028), (r, .028)], (a - q, s * .178, -.385), (a - q - 1, s * .178, -.385), 20),
                       rbox("AIR TANK HANGER", "chassis", (.05, .105, .020), (a - q - .014, s * .335, -.285), .005, 1))
@@ -166,6 +168,8 @@ def cab_feet(b):
     """What carries the cab: the tilting bearings at the front, the foot of the tilt cylinder, and the bearers for the springs behind."""
     v, c = b.v, b.v.close
     if v.full:  # The Full cab supplies the two forks and spring brackets.
+        from .services import panel_bearer
+        panel_bearer(b)
         return extensions(b, v._got.get("cab_feet", {}))
     f, r = v.front - .14, v.cab_back - .04
     for s in (1, -1):
@@ -183,7 +187,7 @@ def cab_feet(b):
             b.add(plate("CAB BEARER RIB", "castiron", [(s * (WIDE + .012), -.21), (s * (WIDE + .012), -.068), (s * .61, -.068), (s * .60, -.085)], np.array([[0., 0, 1], [1, 0, 0], [0, 1, 0]]), r - .008, r + .008),
                   S.bolts("FRAME BOLT", "chassis", S.pattern(r, -.125, .11, .13, s * (WIDE + .014)), (0, s, 0), .024, .015),
                   S.bolts("CAB BEARER BOLT", "steel", [(r + q, s * .575, -.040) for q in (-.038, .038)], (0, 0, 1), .019, .014))
-    if c:                                                             # the tilt cylinder's foot, on the right behind the front axle
+    if c:                                                           # the tilt cylinder's foot, on the right behind the front axle
         x = v.front - .75
         b.add(*[S.bracket("TILT CYLINDER FOOT", "castiron", rounded([(x - .08, -.17), (x + .08, -.17), (x + .04, .035), (x - .04, .035)], .02, 2), -WIDE - q - .010, -WIDE - q) for q in (.012, .066)],
               rbox("TILT CYLINDER FOOT", "castiron", (.17, .012, .15), (x, -WIDE - .006, -.10), .003, 1),
@@ -219,12 +223,15 @@ def rails(v):
         (_previous.motor if v.motor == "electric" else _previous.engine)(b)
     else:
         f = v.front - .06                                                 # the front cross member hangs below the rails: the coolers stand over it
-        b.add(tube("FRONT CROSS TUBE", "chassis", [(f, -.417, -.40), (f, .417, -.40)], .042, 14 if v.close else 6),
-              *[S.bracket("FRONT CROSS TUBE BRACKET", "chassis", rounded([(f - .07, -.45), (f + .05, -.45), (f + .055, -.10), (f - .09, -.10)], .02, 2), *sorted((s * WIDE, s * (WIDE + .010)))) for s in (1, -1)])
+        b.add(tube("FRONT CROSS TUBE", "chassis", [(f, -.425, -.462), (f, .425, -.462)], .042, 14 if v.close else 6),
+              *[S.bracket("FRONT CROSS TUBE BRACKET", "chassis", rounded([(f - .07, -.514), (f + .05, -.514), (f + .055, -.10), (f - .09, -.10)], .02, 2), *sorted((s * WIDE, s * (WIDE + .010)))) for s in (1, -1)])
+        if v.close:
+            for s in (1, -1):
+                b.add(S.bolts("CROSS TUBE BOLT", "steel", S.pattern(f-.02, -.179, .082, .09, s*.435), (0, s, 0), .024, .014))
     pipes(b, end)
     tanks(b)
     cab_feet(b)
     return b.done()
 
 
-MODULE = Shape("rails", "Frame", rails, full=True, asks=("length", "front", "axles_x", "cab_back"))
+MODULE = Shape("rails", "Frame", rails, version=3, full=True, asks=("length", "front", "axles_x", "cab_back", "panel_x", "power_source"))

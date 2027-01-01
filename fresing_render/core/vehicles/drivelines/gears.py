@@ -243,8 +243,13 @@ def take_off(b, L, side=-1):
         return
     b.add(S.turned("POWER TAKE-OFF", "castiron", [(0, 0), (.040, 0), (.044, .008), (.044, .030), (0, .034)], (x + .115, y + side * .020, z), (9, y + side * .020, z), n), S.bolts("POWER TAKE-OFF BOLT", "steel", [(x + .055 + u, y + side * .0745, z + w) for u in (-.045, .045) for w in (-.055, .055)], (0, side, 0), .015, .010),
           S.bolts("HYDRAULIC PUMP BOLT", "steel", [(x - .021, y + side * .020 + .052 * math.cos(t), z + .052 * math.sin(t)) for t in np.radians((45, 135, 225, 315))], (-1, 0, 0), .015, .012))
-    D.pipe(b, "HYDRAULIC HOSE", "rubber", [(x - .10, y + side * .070, z), (x - .10, y + side * .115, z), (x - .15, y + side * .150, z + .02), (x - .30, y + side * .175, z + .06), (x - .46, y + side * .180, z + .07)], .023, 12, 4, True)
-    D.pipe(b, "HYDRAULIC HOSE", "rubber", [(x - .155, y + side * .020, z), (x - .20, y + side * .022, z), (x - .26, y + side * .06, z + .03), (x - .36, y + side * .120, z + .075), (x - .46, y + side * .125, z + .08)], .013, 10, 4, True)
+    from .. import lines
+    for line in lines.take_off(L, side).lines.values():
+        b.add(line.draw(12))
+        a = line.points[-1]
+        b.add(S.turned("OIL COUPLING", "steel", [(0, 0), (.027, 0), (.027, .036), (0,.036)],
+                       a, (-9, a[1], a[2]), 10))
+    b.add(rbox("BODY OIL COUPLING", "chassis", (.048,.162,.085), (x-.508,side*.336,-.080),.004,1))
 
 
 DROP, ASIDE = .225, -.270                                             # the transfer box' lower shaft below and beside the upper one

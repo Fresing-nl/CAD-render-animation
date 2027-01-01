@@ -1,5 +1,5 @@
 """1017n2 · Furniture chosen by hand at Full detail."""
-SECS = 240
+SECS = 193
 import bpy  # noqa: F401
 import numpy as np
 import pytest

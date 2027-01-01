@@ -450,7 +450,10 @@ def front(b, k):
     xb = L + .058                                                     # the belts run here
     rc = .128 if k.n == 6 else .108
     s = k.deck / .41
-    wheels = [("crank", 0.0, 0.0, rc, 1), ("pulley_1", .205 * s, .135 * s + UP, .036, 1), ("pulley_2", .165 * s, .305 * s, .034, 1), ("pulley_3", .040 * s, .215 * s, .038, -1), ("pulley_4", -.115 * s, .235 * s, .082 * s, 1), ("pulley_5", -.192 * s, .070 * s, .034, -1)]
+    # The back idler has a slotted foot. Scaling it further out on the
+    # tall six wraps the belt right round it and across its incoming run.
+    idler = min(s, 1.) if c else s
+    wheels = [("crank", 0.0, 0.0, rc, 1), ("pulley_1", .205 * s, .135 * s + UP, .036, 1), ("pulley_2", .165 * s, .305 * s, .034, 1), ("pulley_3", .040 * s, .215 * s, .038, -1), ("pulley_4", -.115 * s, .235 * s, .082 * s, 1), ("pulley_5", -.192 * idler, .070 * idler, .034, -1)]
     zf = .365 * k.deck / .41 if k.n < 8 else .30                                               # the fan sits on a bearing of its own above the crankshaft
     if c:
         D.flange_bolts(b, "FRONT COVER BOLT", L + .020, 0, 0, k.wide * .80, 10, 1, -170, -10, .013)
@@ -459,7 +462,9 @@ def front(b, k):
         D.pulley(b, name, xb, y, z, r, .030, 0 if not q else 6, ratio=(1 if way > 0 else -1) * rc / r, damper=q)
         if not q:
             b.add(S.turned("PULLEY BEARING", P if r > .05 else "cast_alu", [(0, 0), (min(r * .9, .045), 0), (.024, .038 - .0), (0, .038)], (L + .018, y, z), (9, y, z), 14 if c else 6))
-    D.belt(b, xb + .002, .026, [(y, z, r, way) for _n, y, z, r, way in wheels])
+    # Leave 0.5 mm clear of the lips at each side of the 22 mm land.
+    width = .021 if c else .026
+    D.belt(b, xb + (.030-width)/2, width, [(y, z, r, way) for _n, y, z, r, way in wheels])
     yt, zt = .040 * s, .215 * s                                       # the tensioner's arm with its spring in a drum
     if c:
         b.add(plate("BELT TENSIONER", "cast_alu", np.r_[kit.circle(yt, zt, .026, 12, 0, 180), kit.circle(yt + .015, zt - .105, .036, 12, 180, 360)], D.ACROSS, L + .022, L + .046, .004), S.turned("BELT TENSIONER", "cast_alu", [(0, 0), (.040, 0), (.040, .022), (.012, .026), (0, .026)], (L + .020, yt + .015, zt - .105), (9, yt + .015, zt - .105), 20))
@@ -471,7 +476,7 @@ def front(b, k):
     yw, zw = -.115 * s, .235 * s
     b.add(S.turned("WATER PUMP", "cast_alu", [(0, 0), (.088, 0), (.094, .010), (.088, .040), (.050, .046), (0, .046)], (L + .008, yw, zw), (9, yw, zw), n))
     # End the shorter return elbow behind the fan. The hose starts at this port.
-    inlet = (L + .066, yw - .19, zw - .06) if b.v._got.get("low_elbow") else (L + .12, yw - .17, zw - .06)
+    inlet = (L + .066, yw - .19, zw - .06) if b.v._got.get("low_elbow") else (L + .080, yw - .17, zw - .06)
     b.ports["water_in"], b.ports["water_out"] = inlet, (L + .055, yw - .042, k.deck + .162)
     D.pipe(b, "WATER PIPE", "cast_alu", [(L + .020, yw - .05, zw + .05), (L + .024, yw - .10, zw + .05), (L + .06, yw - .15, zw + .01), inlet], .030, 14, 5)
     if c:

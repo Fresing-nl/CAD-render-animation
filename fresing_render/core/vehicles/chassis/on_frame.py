@@ -19,6 +19,17 @@ FULL = {"alu": .385, "drum": .3265, "box": .39, "plastic": .375}      # m2 insid
 FRONT = np.array([[0., 0, 1], [1, 0, 0], [0, 1, 0]])
 
 
+def fittings(b, module):
+    from ..lines import side_pack
+    net = side_pack(b.v, module)
+    for line in net.lines.values():
+        x, y, z = net.ports[line.end].at
+        b.add(line.draw(), rbox("FRAME UNION", "black", (.034, y-.425, .034),
+                                (x, (y+.425)/2, z), .003, 1))
+        if line.shape == "COOLANT HOSE":
+            b.add(rbox("PACK COUPLING", "alu", (.036,.04,.03), net.ports[line.start].at, .003, 1))
+
+
 def tank_room(v):
     return round((v.litres or 0) / 1000 / FULL.get(v.style, .39), 3)
 
@@ -73,9 +84,8 @@ def tank(v):
     filler(b, fx, y + hy * (.42 if style != "drum" else .43), top)
     if c:
         b.add(S.turned("LEVEL SENDER", "black", [(0, 0), (.036, 0), (.036, .010), (.022, .012), (.022, .028), (0, .030)][::-1], (-L * .55, y - .08, z + hz - .004), (-L * .55, y - .08, 9), 16),
-              S.hose("FUEL HOSE", "black", [(-L * .55 + .012, y - .10, z + hz + .012), (-L * .55 + .05, y - .22, z + hz + .05), (-L * .55 + .03, .50, -.05), (-L * .55 - .10, .44, -.10)], .009),
-              S.hose("FUEL HOSE", "black", [(-L * .55 - .012, y - .10, z + hz + .012), (-L * .55 - .05, y - .20, z + hz + .045), (-L * .55 - .06, .50, -.07), (-L * .55 - .16, .44, -.12)], .007),
               S.turned("DRAIN PLUG", "steel", [(.020, 0), (.020, .010), (.012, .012), (.012, .020), (0, .020)], (-L * .5, y, z - hz), (-L * .5, y, -9), 6))
+        fittings(b, "tank")
         if style in ("alu", "drum") and L > .75:                       # a step on top of it, tread plate on two feet
             w = min(.62, L - .5)
             x = -L + .10 + w / 2
@@ -111,7 +121,7 @@ def battery(v):
             S.latch(b, x, y1 - .002, z0 + .13)
         for q in np.linspace(-.10, -L + .10, 4):
             b.add(rbox("BATTERY BOX RIB", "black", (.020, y1 - y0 - .16, .010), (float(q), (y0 + y1) / 2, z1 + .002), .003, 1))
-        b.add(S.hose("BATTERY CABLE", "red_hose", [(-.14, y0 + .02, z0 + .16), (-.14, .50, z0 + .24), (-.20, .45, -.16)], .012), S.hose("BATTERY CABLE", "black", [(-.20, y0 + .02, z0 + .16), (-.21, .50, z0 + .22), (-.28, .45, -.18)], .012))
+        fittings(b, "battery")
     else:
         b.add(*[rbox("BATTERY BOX RIB", "black", (L - .22, .012, .030), (-L / 2, y1 - .010, z0 + .175 + q * .087), 0, 0) for q in range(3)], *[rbox("CATCH", "steel", (.030, .020, .10), (x, y1 + .006, z0 + .13), 0, 0) for x in (-.075, -L + .075)])
     b.add(rbox("BATTERY STEP", "alu", (L - .06, .16, .008), (-L / 2, y1 + .015, z0 - .02), .002, 1 if c else 0), *[rbox("BATTERY STEP ARM", "chassis", (.03, .30, .020), (x, y1 - .06, z0 - .034), .004, 1 if c else 0) for x in (-.12, -L + .12)])
@@ -138,8 +148,8 @@ def adblue(v):
     b.add(S.turned("ADBLUE NECK", "black", [(.045, 0), (.045, .05), (0, .05)], p, p + d, 16 if c else 8), S.turned("ADBLUE CAP", "mark_blue", [(.050, 0), (.053, .004), (.053, .024), (.046, .032), (0, .033)], p + d * .045, p + d, 16 if c else 8))
     if c:
         b.add(rbox("ADBLUE CAP GRIP", "mark_blue", (.075, .014, .014), (0, 0, 0), .003, 1).moved(S.turn_to(d) @ np.array([[1., 0, 0], [0, 0, 1], [0, -1, 0]]), p + d * .082),
-              S.turned("LEVEL SENDER", "black", [(.045, 0), (.045, .012), (.028, .015), (.028, .035), (0, .037)], (-L + .11, ym - .06, z1 - .004), (-L + .11, ym - .06, 9), 16),
-              S.hose("ADBLUE HOSE", "black", [(-L + .12, ym - .06, z1 + .03), (-L + .10, .52, z1 + .05), (-L + .04, .45, -.08)], .009), S.hose("ADBLUE HOSE", "black", [(-L + .09, ym - .06, z1 + .03), (-L + .06, .53, z1 + .035), (-L + .02, .45, -.10)], .009))
+              S.turned("LEVEL SENDER", "black", [(.045, 0), (.045, .012), (.028, .015), (.028, .035), (0, .037)], (-L + .11, ym - .06, z1 - .004), (-L + .11, ym - .06, 9), 16))
+        fittings(b, "adblue")
     return b.done()
 
 
@@ -160,9 +170,10 @@ def traction(v):
             for z in np.linspace(z0 + .13, z1 - .13, 5):
                 b.add(rbox("BATTERY PACK RIB", "alu", (w - .10, .010, .040), (x, y1 - .052, float(z)), .004, 1))
             b.add(S.bolts("BATTERY PACK BOLT", "steel", [(x + e, y1 - .058, z1 - .054) for e in np.linspace(-w / 2 + .05, w / 2 - .05, 6)], (0, 0, 1), .012, .008),
-                  rbox("PLUG", "orange_plate", (.11, .05, .07), (x + .08, y0 + .06, z1 - .02), .010, 1), S.hose("HIGH-VOLTAGE CABLE", "orange_plate", [(x + .06, y0 + .06, z1), (x + .02, y0 - .02, z1 + .01), (x - .06, .45, -.06), (x - .20, .44, -.09)], .015),
-                  S.hose("COOLANT HOSE", "black", [(x - .10, y0 + .08, z1 - .04), (x - .12, y0, z1), (x - .22, .455, -.13)], .013), S.hose("COOLANT HOSE", "black", [(x - .15, y0 + .08, z1 - .04), (x - .17, y0, z1 - .02), (x - .28, .455, -.17)], .013),
+                  rbox("PLUG", "orange_plate", (.11, .05, .07), (x + .08, y0 + .06, z1 - .02), .010, 1),
                   plate("WARNING SIGN", "yellow_hose", rounded([(x - .045, -.26), (x + .045, -.26), (x, -.18)], .008, 2), SIDE, y1 - .054, y1 - .0515))
+    if c:
+        fittings(b, "traction")
     for z in (z0 + .075, z1 - .165):                                  # the crash bars in front of the packs, on spacers
         b.add(bar("CRASH BAR", "chassis", [(0, y1 - .028, z + .05), (-L, y1 - .028, z + .05)], [(.028, -.10), (.022, -.106), (-.010, -.106), (-.010, .006), (.022, .006), (.028, 0), (.028, -.036), (.012, -.042), (.012, -.058), (.028, -.064)], [0, 1.0, 0], angle=25))
     for x in (-.006, -L + .006):
@@ -210,7 +221,8 @@ def exhaust(v):
     holes = [rounded([(x - .026, z - .006), (x + .026, z - .006), (x + .026, z + .006), (x - .026, z + .006)], .0055, 2) for x in np.linspace(-.50, -.12, 6) for z in np.linspace(-.49, -.17, 9)] if c else ()
     b.add(plate("HEAT SHIELD", "stainless", o, SIDE, 1.166, 1.1685, holes=holes))
     b.add(S.hose("EXHAUST", "steel", [(-.30, 1.02, -.56), (-.30, 1.03, -.66), (-.33, 1.06, -.71), (-.40, 1.14, -.735), (-.46, 1.20, -.745)], .058, 16 if c else 8, 3 if c else 1),
-          S.hose("EXHAUST", "steel", [(-.03, .72, -.24), (-.005, .66, -.22), (-.03, .56, -.20), (-.10, .47, -.20)], .050, 14 if c else 7, 3 if c else 1))
+          S.hose("EXHAUST", "steel", [(-.125, .78, -.245), (-.075, .655, -.222), (-.005, .655, -.222)] if c else
+                 [(-.03, .72, -.24), (-.005, .66, -.22), (-.03, .56, -.20), (-.10, .47, -.20)], .050, 14 if c else 7, 3 if c else 1))
     if c:
         b.add(revolve("EXHAUST END", "dark", [(0, 0), (.050, 0)], 16).moved(S.turn_to((-.06, .06, -.01)), (-.4605, 1.2005, -.7451)),
               S.bolts("HEAT SHIELD BOLT", "steel", [(x, 1.168, z) for x in (-.535, -.085) for z in (-.515, -.145)], (0, 1, 0), .014, .008), *[S.turned("HEAT SHIELD FOOT", "steel", [(.008, 0), (.008, .03), (0, .03)], (x, 1.139, z), (x, 9, z), 6) for x in (-.535, -.085) for z in (-.515, -.145)],

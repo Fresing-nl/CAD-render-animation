@@ -213,7 +213,7 @@ def dampers(b, v, z, c):
     p = points(v)
     for s, side in ((1, ".L"), (-1, ".R")):
         a, e = [np.array(p[k]) * [1, s, 1] for k in ("spring_low", "spring_top")]
-        b.add(*S.damper(a, e, .034, ("damper_low" + side, "damper_high" + side), 14 if c else 7, c))
+        b.add(*S.damper(a, e, .034, ("damper_low" + side, "damper_high" + side), 14 if c else 7, c, rebound=travel(v)[0]))
         if v.twin:
             b.add(rbox("DAMPER BRACKET", "castiron", (.17, .05, .05), (a[0] * .64, a[1], a[2] - .02), .006, 1, "beam"))
         elif v.springs != "independent":
@@ -247,7 +247,10 @@ def air_front(b, v, z):
     """One large bellow a side above the beam, a long arm to the front."""
     c, under, low = b.v.close, heights(v)["under"], heights(v)["low"]
     for s, side in ((1, ".L"), (-1, ".R")):
-        b.add(*S.bellows(low + .02, under + .01, (0, s * RAIL), .125, 22 if c else 10, c, "beam", "body"))
+        foot = low+.02 if v.driven else z-.0675
+        b.add(*S.bellows(foot, under-.012, (0, s * RAIL), .125, 22 if c else 10, c, "beam", "body", travel(v)))
+        if c:
+            bag_plate(b, 0., RAIL, s, under)
         front_arm(b, v, z, s, side)
     steady(b, z, -1, .47, c, under)
     dampers(b, v, z, c)
@@ -270,7 +273,7 @@ def air_rear(b, v, z):
         b.add(S.bracket("SPRING BEAM", "castiron", rounded(o, .025, 2 if c else 1), *sorted((s * (y - .040), s * (y + .040))), node="beam", bevel=.004 if c else 0))
         for d in (BAG, -BAG):
             seat(b, d, y, s, at, c)
-            b.add(*S.bellows(at + .006, under - .012, (d, s * y), .135, 18 if c else 10 if b.near else 6, c, "beam", "body"))
+            b.add(*S.bellows(at + .006, under - .012, (d, s * y), .135, 18 if c else 10 if b.near else 6, c, "beam", "body", travel(v)))
             if c:
                 bag_plate(b, d, y, s, under)
         if b.near:
@@ -313,7 +316,7 @@ def air_two(b, v, z):
         if c:
             b.add(*S.eye("SPRING ARM EYE", "chassis", (MID, s * y, under - arm_drop(v)), .040, .10, node="arm" + side))
         seat(b, -BAG, y, s, at, c)
-        b.add(*S.bellows(at + .006, under - .012, (-BAG, s * y), .150, 22 if c else 10 if b.near else 6, c, "beam", "body"))
+        b.add(*S.bellows(at + .006, under - .012, (-BAG, s * y), .150, 22 if c else 10 if b.near else 6, c, "beam", "body", travel(v)))
         if c:
             bag_plate(b, -BAG, y, s, under)
         if b.near:

@@ -1,5 +1,7 @@
 # 1041d · One truck
 
+23:27 UTC · The tractor panel and cab supports fit together. The loader passed its detailed check after opening the floor below the engine tunnel. Next are the moving axle contacts.
+
 23:12 UTC · 1017r CAN START. The four cab parts are together. A sheet, pillow and blanket can be chosen separately and follow the moving deck. Next are the suspension corrections and joint checks.
 
 23:10 UTC · The seat bolts now meet the frame sleeves. The selected cloth wraps around the seat back. Next are the bunks and storage.

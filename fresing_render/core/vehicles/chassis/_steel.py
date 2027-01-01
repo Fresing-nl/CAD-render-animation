@@ -170,7 +170,7 @@ def strap(name, mat, sec, x, w, t=.004, axis="x") -> Part:
     return loft(name, mat, [(x - w / 2, c), (x - w / 2, o), (x + w / 2, o), (x + w / 2, c)], axis, 30, caps=False)
 
 
-def bellows(z0, z1, at, r=.14, n=22, near=True, node="body", high="") -> list:
+def bellows(z0, z1, at, r=.14, n=22, near=True, node="body", high="", stroke=()) -> list:
     """An air spring between ``z0`` (its piston's foot) and ``z1`` (the plate under the frame). ``high`` = what its bag and plate move with
     when that is not ``node``: the piston then reaches up into the bag, so it can go in and out of it."""
     h, x, y = z1 - z0, at[0], at[1]
@@ -178,7 +178,13 @@ def bellows(z0, z1, at, r=.14, n=22, near=True, node="body", high="") -> list:
     prof = [(0, h), (r * .80, h), (r * .82, h - .008), (r * .90, h - .012), (r * .99, h - .035), (r, h * .72), (r * 1.01, h * .52), (r * .985, h * .40), (r * .92, h * .325), (r * .80, h * .30), (r * .70, h * .33), (r * .66, h * .38)]
     foot = [(r * .655, h * .42), (r * .67, p * .8), (r * .72, .02), (r * .74, .006), (r * .74, 0), (0, 0)]
     if high:
-        foot = [(0, h * .80), (r * .60, h * .80), (r * .64, h * .76), *foot[1:]]
+        # Leave room for the piston under the upper plate even at bump.
+        # Roll the inner lip down far enough to retain it at rebound.
+        reach = min(h*.8, h-stroke[1]-.012) if stroke else h*.8
+        if stroke:
+            lip = min(h*.30, reach-stroke[0]-.008)
+            prof[-3:] = [(r*.92, lip+.009), (r*.80, lip), (r*.67, lip+.008)]
+        foot = [(0, reach), (r*.60, reach), (r*.64, reach-.006), *foot[1:]]
     if plain():
         prof, foot, n = fewer(prof, .008), fewer(foot, .010), min(n, 10)
     top = high or node
@@ -211,13 +217,19 @@ def eye(name, mat, at, r=.032, w=.06, axis="y", inner=.013, node="body", n=14) -
     return [ring_, core]
 
 
-def damper(p0, p1, r=.034, nodes=("body", "body"), n=14, close=True, axis="y") -> list:
+def damper(p0, p1, r=.034, nodes=("body", "body"), n=14, close=True, axis="y", rebound=0.) -> list:
     """A shock absorber: ``p0`` its lower eye, ``p1`` its upper one; the cover hangs over the tube."""
     p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
     L = drawn(p1 - p0)
     low = turned("DAMPER", "chassis", [(0, .02), (.012, .02), (r * .8, .035), (r, .05), (r, L * .60), (0, L * .60)], p0, p1, n, 30, nodes[0])
     top = turned("DAMPER COVER", "black", [(r * 1.12, L * .42), (r * 1.22, L * .42), (r * 1.22, L - .055), (r * .9, L - .040), (.012, L - .034), (.012, L - .02), (0, L - .02)], p0, p1, n, 30, nodes[1])
     out = [low, top]
+    if rebound:
+        # A polished rod inside the dust cover. At full droop there must
+        # still be a bearing length in the bottom cylinder.
+        rod = min(.40*L, .60*L-rebound-.035)
+        out.append(turned("DAMPER ROD", "steel", [(0, rod), (.011, rod), (.011, L-.044), (0, L-.044)],
+                          p0, p1, n, 30, nodes[1]))
     if close:
         out += eye("DAMPER EYE", "chassis", p0, .028, .055, axis, node=nodes[0]) + eye("DAMPER EYE", "chassis", p1, .028, .055, axis, node=nodes[1])
     return out

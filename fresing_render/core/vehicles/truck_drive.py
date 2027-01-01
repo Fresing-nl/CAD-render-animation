@@ -255,6 +255,10 @@ class Drive:
         if e.fan_r:
             m = self.shelf.get("shape", "cooling")
             top = min(lay.cab.engine_room - .03, 2 * e.fan_r + .10 + LOWEST) if own["under"] else 2 * e.fan_r + .12 + LOWEST
+            if not full and lay.cab.id == "site":
+                # The closed site cab has a low, solid hatch above the grille.
+                # Keep the second bank below its lower return.
+                top = min(top, .185)
             if full and lay.room.dash > 0:
                 # Cab over engine. Above the radiator allow for the header tank
                 # with its cap (193 mm), the tunnel lid (36 mm) and 11 mm play.

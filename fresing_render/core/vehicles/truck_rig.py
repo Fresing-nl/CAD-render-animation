@@ -96,3 +96,146 @@ def onto(axle: dict, more: dict) -> None:
         axle["travel"] = more["travel"]
     for s, side in axle["sides"].items():
         side.update(more.get(s, {}))
+
+
+def drive(lay, turns, gear=1., *, steer=0., pto=False, locked=False, brake=0.):
+    """Turns at the named rig nodes for an engaged gear (negative for reverse,
+    zero for neutral). Positive wheel rotation is about world +Y on BOTH sides.
+    The input PTO runs with the clutch open. An output retarder opposes rotation
+    without reversing it. Ratios are generic approximations, see 1019/a/REF.md.
+    """
+    import math
+    from .. import vehicle_rig as rig
+    from .drivelines.shafts import spans
+
+    if not all(map(math.isfinite, (turns, gear, steer, brake))) or not 0 <= brake <= 1:
+        raise ValueError("Give finite turns, gear and steering, and a brake setting from zero to one.")
+    power = lay.drive
+    direct = power.gearbox.id == "axle_motors"
+    electric = bool(power.engine.unit)
+    ratio = (3.6 if lay.cab.id == "site" else 2.6) if lay.final() != "hub" else 4.5
+    output = turns / gear if gear else 0.
+    if electric:
+        output /= 3. if not direct else 10.
+    mean = output if direct else output / ratio
+    axles = lay.axle_list()
+    spec = wheel_spec(lay)
+    driven = [i for i, a in enumerate(axles) if a.driven]
+    # Roll a unit distance first. On a curve each tyre follows its own
+    # arc. The differential fixes the mean of the driven wheels.
+    rolls = rig.roll_step(spec, steer, 1.)[1]
+    def roll(i, side):
+        return rolls[rig.key(i, side, "roll")]
+    average = sum(roll(i, s) for i in driven for s in "LR") / (2*len(driven))
+    result = {"motor" if electric else "crank": turns}
+    if not electric:
+        result.update({n: turns for n in ("fan", *(f"pulley_{i}" for i in range(1, 6)))})
+    if not direct:
+        result["flange"] = output
+    if power.transfer:
+        result["flange_front"] = output
+    if power.pump:
+        result["pto"] = turns if pto else 0.
+    if power.gearbox.id == "auto_12_retarder":
+        result["retarder"] = output
+        result["retarder_torque"] = -math.copysign(brake, output) if output else 0.
+    interlock = locked and lay.one("locks") == "all"
+    for i, a in enumerate(axles):
+        both = [mean*roll(i, s)/average for s in "LR"]
+        carrier = sum(both)*.5
+        if a.driven and locked and (interlock or lay.one("locks") == "rear" and i >= len(lay.axles.front)):
+            both = [mean if interlock else carrier]*2
+        for s, w in zip("LR", both):
+            result[a.wheels[s]] = w
+            if a.driven:
+                result[f"axle{i+1}.sun.{s}"] = w*(3.33 if lay.final() == "hub" or i < len(lay.axles.front) else 1.)
+        if direct and a.driven:
+            result[f"axle{i+1}.motor"] = sum(both)*5.
+    targets = []
+    for p in power.pieces():
+        if p.kind != "shafts":
+            continue
+        for node, _, _, _, _, _, target in spans(p.v):
+            result[node] = output
+            if target is not None:
+                result[node+".end"] = output
+                targets.append(target)
+    if sorted(targets) != ([] if direct else sorted(axles[i].x for i in driven)):
+        raise ValueError("Every driven axle needs exactly one input shaft.")
+    return result
+
+
+def wheel_spec(lay):
+    """Wheel centres and IDs for the application's steering and roll solver."""
+    return {"axles": [{"steered": a.steered, "sides": {
+        s: {"wheel": {"at": [a.x, sign*a.y, a.up], "r": a.r, "w": a.w, "parts": [a.wheels[s]]}}
+        for s, sign in (("L", 1), ("R", -1))}} for a in lay.axle_list()]}
+
+
+def running_gear(lay, nodes, doors):
+    """Use the app's joint planner. Parent shaft spin to each moving half
+    at its own flange. The same spin ratio also drives the engine auxiliaries.
+    """
+    import numpy as np
+    from .. import vehicle_rig as rig
+    spec = wheel_spec(lay)
+    for axle, more in zip(spec["axles"], suspension(lay.sp, {n: n for n in nodes})):
+        onto(axle, more)
+    plan = rig.plan(spec)
+    parents = {part: j.key for j in plan for part in j.parts}
+    for node, d in doors.items():
+        if d.how != "spin" or node not in nodes:
+            continue
+        for j in plan:
+            if node in j.parts:
+                j.parts.remove(node)
+        plan.append(rig.Joint("turn."+node, "ROTATE", np.array(d.pivot), np.array(d.far[1:]), [node],
+                              parents.get(node, ""), "drive."+node, ratio=d.far[0]))
+    return spec, plan
+
+
+def pose(spec, plan, turns, travel, steer=0.):
+    """Part matrices at one sample. Motion inputs in turns, metres, radians."""
+    from math import tau
+    from .. import vehicle_rig as rig
+    values = {"steer": steer, **{"drive."+name: tau*v for name, v in turns.items()}}
+    for i, axle in enumerate(spec["axles"]):
+        for s, t in zip("LR", travel[i]):
+            lo, hi = axle["travel"]
+            if not lo-1e-8 <= t <= hi+1e-8:
+                raise ValueError(f"Axle {i+1} is beyond its stops.")
+            values[rig.key(i, s, "travel")] = t
+            values[rig.key(i, s, "roll")] = tau*turns[axle["sides"][s]["wheel"]["parts"][0]]
+    moved = rig.place(plan, values)
+    return {part: moved[j.key] for j in plan for part in j.parts}
+
+
+def moving_lines(network, matrices):
+    """Replace the flexible runs of a split model at a joint sample.
+    Metal tails and fittings stay on their own joints. The replacement
+    tubes already have truck coordinates, including the moving endpoint.
+    """
+    moved = network.posed(matrices)
+    faults = moved.check()
+    if faults:
+        raise ValueError(" ".join(faults))
+    return [line.draw(6) for line in moved.lines.values() if line.loop]
+
+
+def service_cab(cab, tilt, mounted=()):
+    """The cab in the service position, including roof accessories and
+    constant-length lines in the hinge brackets. Input in cab coordinates.
+    """
+    import numpy as np
+    from . import cab_kit, lines, kit
+    net = lines.cab_looms(cab, tilt)
+    if errors := net.check():
+        raise ValueError(" ".join(errors))
+    parts = [p for p in cab.posed(tilt=tilt) if p.name != "CAB LOOM"]
+    parts += cab_kit.turned(mounted, cab_kit._ry(np.radians(tilt*cab.tilt)), np.array(cab.pivot))
+    if net.lines:
+        parts.extend(line.draw() for line in net.lines.values())
+        for port in net.required["ignition"]:
+            x, _, z = port.at
+            parts.append(kit.rbox("LOOM CONNECTOR", "chassis", (.048,.244,.045), (x,.544,z), .004, 1))
+    return parts

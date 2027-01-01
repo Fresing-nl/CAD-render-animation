@@ -18,7 +18,11 @@ def exhaust_run(v):
         return b.done()
     m = (a + e) / 2 - [0, .030, 0]                                   # clear of the cab's bearer
     P = [a + [0, 0, .010], a + [-.004, 0, -.060], a + [-.050, -.004, -.110], [m[0], m[1], min(a[2], e[2]) - .110], e + [.075, 0, -.050], e + [.020, 0, -.012], e]
-    D.pipe(b, "EXHAUST PIPE", "hot", P, .056, 20 if b.c else 9, 5 if b.c else 2)
+    if b.c:
+        from ..lines import exhaust
+        b.add(exhaust(v.run).lines["exhaust"].draw(20))
+    else:
+        D.pipe(b, "EXHAUST PIPE", "hot", P, .056, 9, 2)
     if b.c:                                                           # its clamp at the engine's side
         b.add(S.turned("EXHAUST PIPE CLAMP", "steel", [(.057, 0), (.064, 0), (.064, .028), (.057, .028)], a + [0, 0, -.030], a + [0, 0, 9], 24), rbox("EXHAUST PIPE BOLT", "zinc", (.030, .014, .014), a + [.074, 0, -.016], .002, 1))
     return b.done()

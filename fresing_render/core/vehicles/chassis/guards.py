@@ -49,6 +49,12 @@ def guard(b, v):
     c, near = b.v.close, b.near
     (w, y, r), z = sizes(v), v.axle_z
     top = max(v.frame_z - z - .025, v.tyre_r + .022)                  # low bodies: flat on top, close over the tyre
+    if near and "to_axle" not in v._got:
+        from .springs import travel
+        # The return lip and the stay below it cost another 52 mm.
+        clearance = travel(v)[1] + .058
+        r = v.tyre_r + clearance
+        top = max(top, r)
     steer = v.steered and not v.twin
     if not near:
         for s in (1, -1):
@@ -101,7 +107,7 @@ def whole(b, v, s, y, w, r, z, top, c, steer):
 def metal(b, v, s, y, w, r, z, top, c, steer):
     """Sheet metal folded: a flat top and slanting ends, a tread pattern to stand on, a folded edge outside."""
     h = z + top
-    k = v.tyre_r + .03
+    k = r - .028
     P = np.array([(k + .02, s * y, z + .10), (k * .80, s * y, z + v.tyre_r * .66), (k * .50, s * y, h), (-k * .50, s * y, h), (-k * .80, s * y, z + v.tyre_r * .66), (-k - .02, s * y, z + .10)])
     d = np.gradient(P, axis=0)
     up = np.stack([-d[:, 2], 0 * d[:, 0], d[:, 0]], 1) * -1

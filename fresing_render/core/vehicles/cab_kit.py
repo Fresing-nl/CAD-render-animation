@@ -1736,7 +1736,13 @@ class Cab:
             self.steer = ((wheel, seats[1] * self.hand, sill + up + .05), (-.58, 0, .81))
             return
         sill, h, rear, sy, seat_z = box["sill"], box["half"], box["rear"], seats[1] * self.hand, box["seat_z"]
-        out += [rbox("FLOOR", "interior", *box["FLOOR"], .005, 1), rbox("ENGINE TUNNEL", "interior", *box["ENGINE TUNNEL"], .04, 1)]
+        # Leave the space under the raised tunnel for the engine and its fuel lines.
+        (length, width, thick), (cx, _, cz) = box["FLOOR"]
+        gap = box["ENGINE TUNNEL"][0][1]
+        for sign in (-1, 1):
+            out.append(rbox("FLOOR", "interior", (length, (width-gap)/2, thick),
+                            (cx, sign*(width+gap)/4, cz), .005, 1))
+        out.append(rbox("ENGINE TUNNEL", "interior", *box["ENGINE TUNNEL"], .04, 1))
         ys = np.linspace(-(h - .10), h - .10, 15 if near else 5)
         front = float(B.nose_at(0, sill + .05)) - .10
         path = np.stack([np.minimum(dash - .10 * (ys / h) ** 2, B.nose_at(ys, sill) - .3), ys, np.full(len(ys), sill)], 1)

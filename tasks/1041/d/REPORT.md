@@ -13,3 +13,10 @@
 **1017r CAN START**
 
 All four cab parts are together. Choose a lower or upper bed type to expose its sheet, blanket and pillow fields. They default to none. Suspension and the combined motion and picture checks follow on this branch.
+
+## Joining 1019a
+
+- 4e0f2aed9 met the newer truck_space. Kept the newer crane and hydrogen checks and the installed cab and engine interfaces.
+- cooling.py keeps the short two-core pack and the new bends around the fan. The extra support for the tractor connections stays beside q’s extensions. The Full tractor regression failed before that support went back.
+- Kept the landed 1036b entry and both 1039 reports. The settle pass regenerated unrelated crane animation curves differently on this host. Kept main’s crane dump intact.
+- 21 original tests passed together. The loader also found the dashboard, hatch and floor across the cooler and fuel pipe, reproducible on main. The site cooler now ends below the hatch return. The floor ends at the sides of the raised tunnel. The loader and tractor regressions both passed on rerun.
