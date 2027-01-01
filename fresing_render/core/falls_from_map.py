@@ -10,7 +10,37 @@ import numpy as np
 from . import falls, real_water, water
 
 SHELVES = np.array([0., .45, .64, 1.])
-STYLES = ("veil", "horse tail", "steps", "block", "curtain")
+# Lip aperture, widest part of the jet, breakup, number of channels.
+# Dimensions relative to mapped width. Keep both joins at full width.
+STYLES = {
+    "veil": (.47, .57, .92, 3), "horse tail": (.52, .94, .72, 2),
+    "steps": (.85, .68, .68, 4), "block": (.97, .94, .48, 2),
+    "curtain": (.99, 1., .64, 9), "slide": (.86, .72, .46, 3),
+    "fan": (.29, 1., .81, 5), "strands": (.96, .91, .94, 5),
+    "plunge": (.32, .39, .75, 1), "fork": (.89, .98, .83, 2),
+}
+
+
+def aperture(style, t):
+    lip, foot, _, _ = STYLES[style]
+    span = lip + (foot-lip)*t
+    if style == "steps":
+        span = np.interp(t, [0., .29, .55, .82, 1.], [lip, .49, .87, .54, foot])
+    # Narrowest at the lip, then flare into the pool.
+    return 1 - (1-span)*np.minimum(1., np.minimum(28*t, 16*(1-t)))
+
+
+def breakup(style, a, phase, seed):
+    """Channels left open between the rock teeth. Smooth at each new lip."""
+    _, _, loss, count = STYLES[style]
+    vein = np.cos(np.pi*count*a + .48*np.sin(11*a+seed))
+    ridge = np.clip(.46-.54*vein+.17*np.sin(37*a+seed), 0., 1.)
+    if style == "fork":
+        ridge = np.maximum(ridge*.55, np.exp(-(a/.29)**2))
+    broken = style in ("strands", "fork")
+    split = (1.38 if broken else .85)*ridge
+    return np.minimum(1.35, (loss*phase**.85*(1.-.56*ridge) + split*np.minimum(1., 9*phase))
+                      * np.minimum(1., (1-phase)*16))
 
 
 @dataclass(frozen=True)
@@ -88,6 +118,8 @@ def detect(name, s, xy, ground, width, features, edits):
         if not np.isfinite(at):
             raise ValueError("Give a finite distance for the drop")
         style = edit.get("style", style).replace("_", " ")
+        style = {"cascade": "steps", "horsetail": "horse tail", "segmented": "strands",
+                 "punchbowl": "plunge", "plunging": "plunge"}.get(style, style)
         if style not in STYLES:
             style = "curtain" if width > 1.5*h else "veil" if h > 6*width else "block"
         out.append((at, key, kind, h, source, style))
@@ -98,13 +130,20 @@ def detect(name, s, xy, ground, width, features, edits):
         if end-at < 1e-4:
             continue
         run = min(40., 5*h) if kind == "rapids" else (2.4 if style == "steps" else 1.6)*np.sqrt(2*h/falls.G)
+        if kind == "waterfall":
+            if style == "slide":
+                run = 1.38*h
+            elif style == "steps":
+                run = max(run, min(.86*h, .65*(end-at)))
+            elif style == "plunge":
+                run *= 1.65
         result.append(Drop(key, kind, at, min(end, at+rapid_length.get(key, run)), float(h), source, style))
     return result
 
 
 def fraction(drop, t):
     """Fraction of vertical descent. Shelves interrupt the parabola."""
-    if drop.kind == "rapids":
+    if drop.kind == "rapids" or drop.style == "slide":
         return t
     if drop.style == "steps":
         step = np.minimum(np.floor(3*t), 2)
@@ -175,7 +214,16 @@ def spray(drop, start, end, width, wind, rng, detail):
     height = start[2]-end[2]
     flight = np.sqrt(2*height*np.diff(levels)[shelf]/falls.G)
     drift = np.array([*wind, 0.])
+    # A slide sheds splash along the slope rather than a free jet above it.
+    slide = drop.style == "slide" and drop.kind == "waterfall"
     side = rng.uniform(-.48, .48, n)*width
+    if drop.kind == "waterfall":
+        if drop.style in ("strands", "fork"):
+            count = STYLES[drop.style][3]
+            side = (np.round(side*count/width)+rng.normal(0., .105, n))*width/count
+            if drop.style == "fork":
+                side = np.sign(side)*rng.uniform(.16, .38, n)*width
+        side *= aperture(drop.style, (shelf+.45)/steps)
     origin = start + shelf[:, None]*(end-start)/steps
     origin[:, 2] = start[2] - height*levels[shelf]
     spread = .35 if drop.style == "horse tail" else .13
@@ -193,11 +241,13 @@ def spray(drop, start, end, width, wind, rng, detail):
     times = rng.uniform(0, 40, n)
     gate = rng.random(n)*.6
     out = {}
-    if drop.kind != "rapids":
+    if drop.kind != "rapids" and not slide:
         out["drops"] = falls._points(pos, v, times, flight-late, rng.uniform(.002, .009, n)*size,
                                      side, late, gate, rng)
     impact = origin + (end-start)/steps + across*side[:, None]
     impact[:, 2] = start[2] - height*levels[shelf+1]
+    if slide or drop.kind == "rapids":
+        impact -= rng.uniform(0., 1., (n, 1))*(end-start)
     impact += rng.normal(size=(n, 3))*(.13, .13, 0)
     v = rng.normal(size=(n, 3))*(1., 1., 1.6)
     v[:, 2] = abs(v[:, 2])+.1
@@ -207,14 +257,14 @@ def spray(drop, start, end, width, wind, rng, detail):
     if drop.height > 1:
         # Limit overlapping transparent cards in narrow gorges. Beyond
         # Cycles' transparent bounce budget a cloud turns into a black box.
-        m = min(n//12, max(12, int(width*6/size)))
+        m = min(n//12, max(36, int(width*12/size)))
         p = impact[:m].copy()
         p[:, 2] += size*.15
-        if height > 10:
+        if height > 10 and not slide:
             p[::3] = pos[:m:3]
         v = .55*drift + rng.normal(size=(m, 3))*.4
         v[:, 2] += .6*size
         out["mist"] = falls._points(p, v, times[:m], rng.uniform(1., 4., m),
-                                    rng.uniform(.12, .43, m)*size, side[:m], flight[:m],
+                                    rng.uniform(.28, .81, m)*size, side[:m], flight[:m],
                                     gate[:m], rng, gravity=0., slow=1.)
     return out

@@ -253,6 +253,8 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
             if stair:
                 ledge = np.minimum((3*t).astype(int), 2)
                 descent = steps.SHELVES[ledge] + np.diff(steps.SHELVES)[ledge]*np.minimum((3*t-ledge)*8, 1)
+            if d.style == "slide":
+                descent = t
             rock = base[i] - d.height*descent - np.minimum(.4, depth[sl])
             rough = 0. if d.kind in ("dam", "weir") else .28
             bed[sl] = rock + rough*relief[sl] + .7*abs(a)**8
@@ -264,26 +266,29 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
             if h > .01:
                 envelope = 4*phase*(1-phase)
                 ropes = np.sin(a*41+seed)+.5*np.sin(a*73)
-                spread = {"horse tail": .42, "block": .025, "curtain": .05, "steps": .12, "veil": .16}[d.style]
-                scale = 1 + spread*envelope*(2*t-.45)
+                scale = steps.aperture(d.style, t)
                 if stair:
-                    scale *= np.interp(t, [0., .29, .55, .82, 1.], [1., .59, .87, .74, 1.])
-                    # Shelves do not break at a uniform height across the face.
                     z[sl] += np.sin(t*np.pi)*min(.69, .04*h)*np.sin(5*a)
+                    # Flight time restarts over each bench.
+                    flights = np.sqrt(np.diff(steps.SHELVES))*flight
+                    clock = np.r_[0., flights.cumsum()][ledge] + flights[ledge]*(3*t-ledge)
+                    travel[i+1:j+1] = np.diff(clock[:, 0])
+                    age[sl] = phase*flights[ledge]
                 lateral[sl] *= scale
-                # Undulations across the sheet, anchored to both joins.
-                offset = envelope*(.035*ropes + .10*relief[sl])*min(2., h*.4)
+                offset = envelope*(.09*ropes + .24*relief[sl])*min(2., h*.4)
                 pos[sl] = (r.xy[sl, None] + lateral[sl, :, None]*normal[sl, None]
                            + offset[:, :, None]*fwd[sl, None])
-                foam[sl] = np.clip(.47+.62*phase+.16*ropes+.36*relief[sl], 0, 1)
-                strength = {"veil": .74, "horse tail": .57, "block": .28}.get(d.style, .41)
-                tear[sl] = strength*phase*np.minimum(1., (1-phase)*10)*(.65+.35*np.sin(21*a))
-                foam[sl] *= .87+.13*np.sin(31*a+seed)
-                foam[sl] = np.maximum(foam[sl], np.clip(phase**5, 0, 1))
+                foam[sl] = np.clip(.15+.84*phase+.21*ropes+.43*relief[sl], 0, 1)
+                tear[sl] = steps.breakup(d.style, a, phase, seed)
+                foam[sl] *= .83+.17*np.sin(31*a+seed)
         downstream = (u-d.toe)/max(1., min(15., r.widths[j]))
         pool = np.where(downstream >= 0, np.exp(-downstream**2), 0.)
         bed -= pool*(1-a*a)*min(3., d.height*.24)
-        foam = np.maximum(foam, pool*np.clip(1.-a*a+.65*relief, 0, 1))
+        # A scalloped landing zone feeds fine trails downstream.
+        lanes = .5+.5*np.cos(19*a+2.6*downstream+3*relief)
+        foam = np.maximum(foam, pool*np.clip(1.32-.8*a*a+.75*relief, 0, 1))
+        tail = np.exp(-np.maximum(downstream, 0.)*.63)*(downstream >= 0)
+        foam = np.maximum(foam, tail*lanes*.78*(1.-a**4))
         if not dry and h > .01 and detail != "far":
             start, end = np.r_[r.xy[i], r.levels[i]], np.r_[r.xy[j], r.levels[j]]
             r.points[d.id] = steps.spray(d, start, end, r.widths[i], wind,

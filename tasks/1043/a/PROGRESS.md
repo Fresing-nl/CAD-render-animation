@@ -1,5 +1,7 @@
 # 1043a · Rivers and waterfalls
 
+**23:06 UTC** · Ten fall shapes pass the river checks. The shelf run now leaves room for a pool even below a 300 m drop. Next come the rock faces and wakes.
+
 **23:05 UTC** · Checked all nineteen waters. [The moor brook](REF.md) now darkens from amber to near black. Next come shelves and spray.
 
 

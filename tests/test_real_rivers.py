@@ -248,3 +248,27 @@ def test_long_rapid_keeps_its_length_and_bad_heights_are_handled():
         river.build("x", [(0, 0), (0, 0)], [1, 0])
     with pytest.raises(ValueError):
         river.build("x", [(0, 0), (2, 0)], [np.inf, np.nan])
+
+
+def test_broken_crests_shelves_and_slide():
+    from fresing_render.core import falls_from_map as steps
+    assert len(steps.STYLES) >= 10
+    shapes = set()
+    for style in steps.STYLES:
+        r = cascade(style)
+        assert r.drops[0].style == style
+        d = r.drops[0]
+        assert np.all(np.diff(r.levels) <= 1e-8)
+        m = r.meshes["water"]
+        t = (r.s-d.along)/(d.toe-d.along)
+        tear = m["fr_w"][:, 1].reshape(len(t), -1)
+        assert not tear[t == 0].any()
+        assert tear[(t > .45) & (t < .97)].max() > .35
+        shapes.add(tear.round(3).tobytes())
+        if style == "slide":
+            assert d.toe-d.along > d.height
+        if style == "strands":
+            assert (tear.max(axis=0) > .9).any()
+    assert len(shapes) == len(steps.STYLES)
+    r = cascade("fan", edits={"lip": {"style": "slide"}})
+    assert r.drops[0].style == "slide"
