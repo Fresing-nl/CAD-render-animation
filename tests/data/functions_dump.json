@@ -5028,7 +5028,7 @@
 "motion.track_tension"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.753",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -8278,7 +8278,7 @@
 "motion.vehicle_road"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.753",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8312,7 +8312,7 @@
 "motion.vehicle_road"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.753",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -9951,7 +9951,7 @@
 ],
 "lesson": "",
 "since": "0.2.682",
-"changed": "next",
+"changed": "0.2.753",
 "workspaces": [
 "lifting"
 ],
@@ -9976,7 +9976,7 @@
 "motion.crane_arrival"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.753",
 "changed": "",
 "workspaces": [
 "lifting"
@@ -12605,7 +12605,7 @@
 "motion.vehicle_road"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.753",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [

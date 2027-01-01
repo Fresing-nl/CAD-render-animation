@@ -494,7 +494,7 @@
     "test_truck.step"
    ],
    "build": "build_vehicle_road",
-   "added": "next",
+   "added": "0.2.753",
    "changed": ""
   },
   {
@@ -573,14 +573,14 @@
    ],
    "build": "build_vehicle_presets",
    "added": "0.2.682",
-   "changed": ""
+   "changed": "0.2.753"
   },
   {
    "id": "crane_arrival",
    "title": "A crane drives onto site",
    "models": [],
    "build": "build_crane_arrival",
-   "added": "next",
+   "added": "0.2.753",
    "changed": ""
   },
   {
@@ -601,7 +601,7 @@
     "test_tensioner.step"
    ],
    "build": "build_tracktension",
-   "added": "next",
+   "added": "0.2.753",
    "changed": ""
   },
   {
@@ -4737,7 +4737,7 @@
    "title": "A hydraulic track tensioner",
    "see": "Press Build & play. The stone pushes the shoes up between the front wheel and the roller behind it: the front wheel gives way, its fork and rod slide into the cylinder, and the cylinder pushes them out again. The same happens each time the stone passes between two rollers. It is ticked in step 5 of 4 Motion > Machines on track sets > Set up a tracked machine.",
    "where": "4 Motion > Machines on track sets",
-   "since": "next",
+   "since": "0.2.753",
    "changed": "",
    "shot": "",
    "animation": "Track tensioner",
@@ -4822,7 +4822,7 @@
    "see": "Ready for the road put the AT-40's legs in, its boom down on the rest and its hook on a sling at the bumper, and its six wheels roll. Here it is set to On site: every axle steers, and it crabs – all wheels stand 15° the same way. Move Forward in 4 Motion > Vehicles on their wheels: the crane goes slantwise without turning. Back to start puts it back.",
    "where": "8 Lifting plan > Equipment",
    "since": "0.2.682",
-   "changed": "next",
+   "changed": "0.2.753",
    "shot": "@crane_road",
    "animation": "",
    "at": 0.0,
@@ -4842,7 +4842,7 @@
    "title": "Along a road, over a speed bump",
    "see": "Press Build & play. The test car drives along the street in its own lane, climbs over the black and yellow bump, drops into the potholes and turns left at the crossing. Right click on the street: Drive along this road… makes such a path; at the crossing click the way it goes. Move the street in the Surroundings maker and the path moves along.",
    "where": "4 Motion > Drive along a path",
-   "since": "next",
+   "since": "0.2.753",
    "changed": "",
    "shot": "",
    "animation": "Car along the street",
@@ -4884,7 +4884,7 @@
    "title": "Over a yard full of potholes",
    "see": "The test car crosses a gravel yard with potholes up to 90 mm deep: each wheel goes down into its own holes, none floats and none sinks into the ground. In Fresing > Surroundings maker…, Outdoor, step 11 Bumps and ruts, brush more of them.",
    "where": "Fresing > Surroundings maker… (Outdoor > 11 Bumps and ruts)",
-   "since": "next",
+   "since": "0.2.753",
    "changed": "",
    "shot": "",
    "animation": "Car over the yard",
@@ -4905,7 +4905,7 @@
    "title": "A crane drives in and sets up",
    "see": "Press Build & play. The AT-40 comes from its left, turns into its place – every axle steers – and stops where it stood. Then its legs come out, its jacks go down, its hook is let go from the bumper, the boom goes up and out and the hook comes down. One button made it: Drives in and sets up…. All of it is ordinary steps: make one longer in 6 Animation, or drag a dot of its path.",
    "where": "8 Lifting plan > Equipment",
-   "since": "next",
+   "since": "0.2.753",
    "changed": "",
    "shot": "",
    "animation": "AT-40 drives in",
@@ -4926,7 +4926,7 @@
    "title": "Ruts in the mud, through water",
    "see": "The test truck follows two deep ruts through the mud and drives through a shallow pond: its wheels stand on the bottom. Build says how deep the water is.",
    "where": "Fresing > Surroundings maker… (Outdoor > 11 Bumps and ruts)",
-   "since": "next",
+   "since": "0.2.753",
    "changed": "",
    "shot": "",
    "animation": "Truck on the muddy track",
@@ -11150,7 +11150,7 @@
   },
   "vehicle_road": {
    "fp": "665d950100ccc948",
-   "added": "next",
+   "added": "0.2.753",
    "changed": "",
    "models": [
     "test_car.step",
@@ -11164,17 +11164,17 @@
    "stops": {
     "vehicle_road_street": {
      "fp": "10dcbc90561cde5c",
-     "since": "next",
+     "since": "0.2.753",
      "changed": ""
     },
     "vehicle_road_yard": {
      "fp": "b61c165f78835e04",
-     "since": "next",
+     "since": "0.2.753",
      "changed": ""
     },
     "vehicle_road_track": {
      "fp": "9cdc024120f3b25f",
-     "since": "next",
+     "since": "0.2.753",
      "changed": ""
     }
    }
@@ -11322,7 +11322,7 @@
   "vehicle_presets": {
    "fp": "5a921b63274261cc",
    "added": "0.2.682",
-   "changed": "",
+   "changed": "0.2.753",
    "models": [
     "test_truck.step"
    ],
@@ -11339,13 +11339,13 @@
     "crane_road": {
      "fp": "9b535b1f47ad2f49",
      "since": "0.2.682",
-     "changed": "next"
+     "changed": "0.2.753"
     }
    }
   },
   "crane_arrival": {
    "fp": "dc324e602b53a652",
-   "added": "next",
+   "added": "0.2.753",
    "changed": "",
    "models": [],
    "helpers": [
@@ -11355,7 +11355,7 @@
    "stops": {
     "crane_arrival": {
      "fp": "e1273b00ee96737f",
-     "since": "next",
+     "since": "0.2.753",
      "changed": ""
     }
    }
@@ -11380,7 +11380,7 @@
   },
   "tracktension": {
    "fp": "a8259d37cc029677",
-   "added": "next",
+   "added": "0.2.753",
    "changed": "",
    "models": [
     "test_tensioner.step"
@@ -11392,7 +11392,7 @@
    "stops": {
     "track_tension": {
      "fp": "6e66b1df56d07b78",
-     "since": "next",
+     "since": "0.2.753",
      "changed": ""
     }
    }

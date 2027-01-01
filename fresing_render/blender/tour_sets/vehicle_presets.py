@@ -18,7 +18,7 @@ TRUCK_ANIM = "Truck from a preset"
 CRAB = 15.0                       # degrees
 
 
-@tour_set("vehicle_presets", "Vehicle presets, a crane on the road", "test_truck.step", added="0.2.682", order=269)
+@tour_set("vehicle_presets", "Vehicle presets, a crane on the road", "test_truck.step", added="0.2.682", changed="0.2.753", order=269)
 def build_vehicle_presets(b: Build):
     import bpy
 
@@ -94,5 +94,5 @@ stop("crane_road", MOTION, "vehicle_presets", "A crane ready for the road",
      "Ready for the road put the AT-40's legs in, its boom down on the rest and its hook on a sling at the bumper, and its six wheels roll. Here it is set to On site: "
      "every axle steers, and it crabs – all wheels stand 15° the same way. Move Forward in 4 Motion > Vehicles on their wheels: the crane "
      "goes slantwise without turning. Back to start puts it back.",
-     where=places.where("FRESING_PT_lifting_equipment"), since="0.2.682", changed="next", shot="@crane_road", models=("crane",),
+     where=places.where("FRESING_PT_lifting_equipment"), since="0.2.682", changed="0.2.753", shot="@crane_road", models=("crane",),
      check=check_crane, order=679)

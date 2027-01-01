@@ -117,7 +117,7 @@ fn(id="machines.track_stones", order=1039, short="Over stones", task_ws=('animat
 fn(id="machines.track_tension", order=1039.5, short="Track tensioner", task_ws=('animator', 'builder'),
    title="Hydraulic track tensioner: a cylinder that pushes an end wheel outward and keeps the track tight", family="machines",
    panel="FRESING_PT_track_sets", button="fresing.trackset_setup", guide="track-tension", tour=("track_tension",),
-   pccheck=("motion.track_tension",), since="next")     # task 0922c
+   pccheck=("motion.track_tension",), since="0.2.753")     # task 0922c
 fn(id="machines.track_drive", order=1040, title="A track that follows a joint (a motor, a cable)", family="machines",
    panel="FRESING_PT_tracks", prop="drive", text="Follows", guide="track-drive", tour=("track_drive",),
    pccheck=("motion.track_drive",), since="0.2.374")

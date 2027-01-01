@@ -146,7 +146,7 @@ fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'),
 fn(id="motion.drive_road", order=2328.5, task_ws=('animator', 'builder', 'video'), short="Along a road",
    title="Drive along this road: in its lane, on the country's side, the way out of a crossing or roundabout with a click",
    family="motion", panel="FRESING_PT_drive", button="fresing.drive_road", guide="drive-road", tour=("vehicle_road_street",),
-   pccheck=("motion.vehicle_road",), since="next",
+   pccheck=("motion.vehicle_road",), since="0.2.753",
    manual_estimate=("use", 420, "click a path point by point in the middle of the lane, round every bend and roundabout"))
 # task 0847e
 fn(id="motion.drive_blur", order=2329.1, task_ws=('animator', 'video'), short="Motion blur",

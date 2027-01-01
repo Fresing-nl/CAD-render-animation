@@ -1868,7 +1868,7 @@
   {
    "id": "motion.track_tension",
    "title": "A hydraulic track tensioner",
-   "since": "next",
+   "since": "0.2.753",
    "modes": [
     "full"
    ],
@@ -1900,7 +1900,7 @@
   {
    "id": "motion.vehicle_road",
    "title": "Vehicles on the terrain: along a road over a speed bump, over potholes, through ruts and a ford",
-   "since": "next",
+   "since": "0.2.753",
    "modes": [
     "full"
    ],
@@ -1948,7 +1948,7 @@
   {
    "id": "motion.crane_arrival",
    "title": "A crane drives onto site and sets itself up",
-   "since": "next",
+   "since": "0.2.753",
    "modes": [
     "full"
    ],

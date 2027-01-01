@@ -23,7 +23,7 @@ def set_up(scene, name: str = CRANE, far: float = 12.0):
     return lifting.crane_named(scene, name), got
 
 
-@tour_set("crane_arrival", "A crane drives onto site", added="next", order=269.5)
+@tour_set("crane_arrival", "A crane drives onto site", added="0.2.753", order=269.5)
 def build_crane_arrival(b: Build):
     from .vehicle_ride import side_camera
     sc = b.scene
@@ -95,5 +95,5 @@ stop("crane_arrival", MOTION, "crane_arrival", "A crane drives in and sets up",
      "Press Build & play. The AT-40 comes from its left, turns into its place – every axle steers – and stops where it stood. Then its "
      "legs come out, its jacks go down, its hook is let go from the bumper, the boom goes up and out and the hook comes down. One button made it: Drives in and sets "
      "up…. All of it is ordinary steps: make one longer in 6 Animation, or drag a dot of its path.",
-     where=places.where("FRESING_PT_lifting_equipment"), animation="AT-40 drives in", play=True, since="next", models=("crane",),
+     where=places.where("FRESING_PT_lifting_equipment"), animation="AT-40 drives in", play=True, since="0.2.753", models=("crane",),
      check=check_arrival, auto="clip", order=679.5)

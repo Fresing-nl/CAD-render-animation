@@ -1778,7 +1778,7 @@ def motion_track_stones(ctx):
     return f"leans up to {got['leans']:.1f}°, rises {got['rises'] * 100:.0f} cm, at most {got['turns']:.1f}° in three pictures"
 
 
-@line("motion.track_tension", "A hydraulic track tensioner", "next",
+@line("motion.track_tension", "A hydraulic track tensioner", "0.2.753",
       what="The invented carrier whose front wheels sit on a fork, a rod and a cylinder of its model: it drives over a stone under its "
            "left track – the front wheel gives way with its fork and rod, comes back, and the barrel stays – and Stop puts it back",
       order=717)
@@ -2066,7 +2066,7 @@ def motion_vehicle_presets(ctx):
     return "; ".join(notes)
 
 
-@line("motion.crane_arrival", "A crane drives onto site and sets itself up", "next",
+@line("motion.crane_arrival", "A crane drives onto site and sets itself up", "0.2.753",
       what="Task 0847f: Drives in and sets up… for the 50 t all-terrain crane, with a hut on its left: it comes from the right, all steps are "
            "ordinary ones; built, it ends where it stood, then its legs, jacks and boom come in turn; the time to make and to build it",
       order=718)
@@ -3340,7 +3340,7 @@ def proposals(ctx):
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
 
 
-@line("motion.vehicle_road", "Vehicles on the terrain: along a road over a speed bump, over potholes, through ruts and a ford", "next",
+@line("motion.vehicle_road", "Vehicles on the terrain: along a road over a speed bump, over potholes, through ruts and a ford", "0.2.753",
       what="The test site: a street with a speed bump and potholes, a gravel yard full of potholes, a muddy track with ruts through "
            "water. The test car takes the street – in its lane, left at the crossing – and the yard, the test truck the track. Rays "
            "from above measure every wheel against the ground as it is drawn; the street is moved and the path must follow; "

@@ -9,7 +9,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_set
 
 
-@tour_set("tracktension", "Hydraulic track tensioner", "test_tensioner.step", added="next", order=270)
+@tour_set("tracktension", "Hydraulic track tensioner", "test_tensioner.step", added="0.2.753", order=270)
 def build_tracktension(b: Build):
     from mathutils import Vector
 
@@ -46,5 +46,5 @@ stop("track_tension", MOTION, "tracktension", "A hydraulic track tensioner",
      "Press Build & play. The stone pushes the shoes up between the front wheel and the roller behind it: the front wheel gives way, its "
      "fork and rod slide into the cylinder, and the cylinder pushes them out again. The same happens each time the stone passes "
      "between two rollers. It is ticked in step 5 of 4 Motion > Machines on track sets > Set up a tracked machine.",
-     where=places.where("FRESING_PT_track_sets"), animation="Track tensioner", play=True, since="next", check=_check_track_tension,
+     where=places.where("FRESING_PT_track_sets"), animation="Track tensioner", play=True, since="0.2.753", check=_check_track_tension,
      auto="clip", order=678)

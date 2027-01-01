@@ -95,7 +95,7 @@ VIEWS = {"street": ((-13.0, -42.0, 3.4), (-23.0, -31.5, 0.2)), "yard": ((44.0, -
          "track": ((-15.0, 15.0, 4.2), (-24.0, 29.0, 0.2))}
 
 
-@tour_set("vehicle_road", "On the terrain and along a road", "test_car.step", "test_truck.step", added="next", order=267)
+@tour_set("vehicle_road", "On the terrain and along a road", "test_car.step", "test_truck.step", added="0.2.753", order=267)
 def build_vehicle_road(b: Build):
     from .. import build, logic
     from .vehicle_ride import side_camera
@@ -187,17 +187,17 @@ stop("vehicle_road_street", MOTION, "vehicle_road", "Along a road, over a speed 
      "Press Build & play. The test car drives along the street in its own lane, climbs over the black and yellow bump, drops into "
      "the potholes and turns left at the crossing. Right click on the street: Drive along this road… makes such a path; at the "
      "crossing click the way it goes. Move the street in the Surroundings maker and the path moves along.",
-     where=places.where("FRESING_PT_drive"), animation=STREET_ANIM, play=True, since="next", models=("car",),
+     where=places.where("FRESING_PT_drive"), animation=STREET_ANIM, play=True, since="0.2.753", models=("car",),
      check=lambda scene: check(scene, "Test car", 0.03), auto="clip", order=679)
 
 stop("vehicle_road_yard", MOTION, "vehicle_road", "Over a yard full of potholes",
      "The test car crosses a gravel yard with potholes up to 90 mm deep: each wheel goes down into its own holes, none floats and "
      "none sinks into the ground. In Fresing > Surroundings maker…, Outdoor, step 11 Bumps and ruts, brush more of them.",
-     where="Fresing > Surroundings maker… (Outdoor > 11 Bumps and ruts)", animation=YARD_ANIM, play=True, since="next", models=("car",),
+     where="Fresing > Surroundings maker… (Outdoor > 11 Bumps and ruts)", animation=YARD_ANIM, play=True, since="0.2.753", models=("car",),
      check=lambda scene: check(scene, "Test car", 0.03), auto="clip", order=679.3)
 
 stop("vehicle_road_track", MOTION, "vehicle_road", "Ruts in the mud, through water",
      "The test truck follows two deep ruts through the mud and drives through a shallow pond: its wheels stand on the bottom. "
      "Build says how deep the water is.",
-     where="Fresing > Surroundings maker… (Outdoor > 11 Bumps and ruts)", animation=TRACK_ANIM, play=True, since="next",
+     where="Fresing > Surroundings maker… (Outdoor > 11 Bumps and ruts)", animation=TRACK_ANIM, play=True, since="0.2.753",
      models=("truck",), check=lambda scene: check(scene, "Test truck", 0.02) + ", " + check_ford(scene), auto="clip", order=679.6)

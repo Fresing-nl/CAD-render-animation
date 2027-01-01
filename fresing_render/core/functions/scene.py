@@ -283,12 +283,12 @@ fn(id="scene.road_bridge", order=1517.5, title="Roads: one road over another on 
    manual_estimate=("use", 7200, "model a bridge with piers and railings and build the banks up to it"))      # task 0629e
 fn(id="scene.bumps_ruts", order=1516.97, title="Potholes and ruts brushed into the ground, with their real depth: wheels sink into them",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_marks_brush", guide="bumps-ruts",
-   tour=("vehicle_road_yard", "vehicle_road_track"), pccheck=("motion.vehicle_road",), since="next", short="Bumps and ruts",
+   tour=("vehicle_road_yard", "vehicle_road_track"), pccheck=("motion.vehicle_road",), since="0.2.753", short="Bumps and ruts",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 2400, "sculpt every hole and track into a fine mesh and measure how deep it is"))
 fn(id="scene.speed_bump", order=1516.98, title="A speed bump on every lane, with a right click on a road; kerb stones: wheels feel them",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.road_bump", guide="speed-bumps",
-   tour=("vehicle_road_street",), pccheck=("motion.vehicle_road",), since="next", short="Speed bump",
+   tour=("vehicle_road_street",), pccheck=("motion.vehicle_road",), since="0.2.753", short="Speed bump",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                               # task 0847d
 fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.site_add", guide="outdoor-buildings",
