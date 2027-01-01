@@ -95,9 +95,13 @@ or **Make it again**. Changing a tick leaves the place on screen alone.
 - **Mountain rock and snow**, **Mountain roads**, **Inside tunnels** and **Long bridges**
   use the heights and crossings the map gives. **Detailed joins** fits the ends to
   the ground. A long bridge can have supports in water. These are pictures for the scene.
+  On a mountain road, a mapped wall or barrier takes priority. Where the details are missing,
+  the app estimates them from the slope, country and road age.
   Never use the heights, slopes or clearances to plan a lift or drive.
 - **Footpaths and cycleways** and **Drives and front paths** add surfaces between
   the road and the buildings. **Wear and wet ground** shows traffic and wet patches.
+  Tick **Footpaths and cycleways** for worn edges along dirt paths and two wheel ruts on
+  separate unpaved farm tracks. Tracks at road junctions keep their road surface.
 - **Mapped building parts** uses separate outlines such as the nave and tower.
   **Places of worship** adds details to the walls. The app estimates missing shapes,
   styles and doors. Check against a photograph if you need to recognise a particular building.

@@ -1,5 +1,7 @@
 # 1043b · Paths and mountain roads
 
+23:21 UTC · The guide now explains which tracks change. Morning, noon and grey views are ready. ![Morning](../../1043_page/b/forest-morning.jpg)
+
 23:20 UTC · 128 path and road tests passed, plus ten difficult maps. ![Overcast forest](../../1043_page/b/forest-grey.jpg)
 
 23:18 UTC · The invented map now draws one worn track in place of its plain surface. ![Wheel tracks](../../1043_page/b/track.jpg)

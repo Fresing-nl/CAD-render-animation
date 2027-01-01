@@ -118,8 +118,8 @@ def road(which):
     from fresing_render.core.terrain import fbm
     t,r = np.meshgrid(np.linspace(-1.3,1.3,375),np.linspace(105.,730.,152))
     x,y = r*np.cos(t),r*np.sin(t)
-    ridges = 1-abs(fbm(x,y,180,7,311,.64))
-    h = -62+np.clip((r-125)/300,0,1)*(154*ridges+68*fbm(x,y,280,6,109,.62))
+    ridges = 1-abs(fbm(x,y,240,7,311,.54))
+    h = -62+np.clip((r-125)/300,0,1)*(92*ridges+24*fbm(x,y,280,6,109,.49))
     strip(np.stack((x,y,h),-1)[::-1],"hills","bluestone")
     for sign,side in plan.sides.items():
         rows = [side.toe]
