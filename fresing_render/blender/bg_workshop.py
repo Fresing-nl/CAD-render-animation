@@ -27,15 +27,21 @@ drives its crane. A workshop of the user's own stays as it is; it gets a crane w
 from __future__ import annotations
 
 import hashlib
+import math
 import time
 import uuid
 
 import bpy
+from bpy.props import EnumProperty
 from mathutils import Vector
 
 from ..core import bg_workshop as core
+from ..core import bg_workshop_small as small
 from ..core import workshop as W
 from . import bg_workshop_view as VIEW
+
+from ..core import workshop_small as SMALL
+from .props import _world_changed
 
 KIND = core.KIND
 HALL = "fr_bg_hall"                 # on the background's root: the id of the hall that goes with it
@@ -44,6 +50,17 @@ SHAPES = "fr_bg_shapes"             # on the contents' and the yard's object: wh
 WEATHER = {"CLEAN": "new", "USED": "used"}       # the panel's Floor row -> the maker's weather
 CHANGED = "Your workshop was changed in the Surroundings maker: it stays as you made it – make it bigger there."
 OWN = "Your workshop from the Surroundings maker stays: the background adds what stands in it."
+SCENE_PROPS = {                     # task 0639d (blender/module_props.py)
+    "env_workshop_size": EnumProperty(
+        name="Size", default="HALL", update=_world_changed,
+        description="How big the workshop round the machine is made. Pick Small workshop for a machine on a bench or a "
+                    "small mill: the room and its crane are made again at once",
+        items=[("HALL", "Crane hall", "A hall of at least 30 by 15 m with an overhead crane, welding bays, steel racks and "
+                                      "a yard outside its open door", 0),
+               ("SMALL", "Small workshop", "A close room round a small machine: a workbench with its tools, a cabinet, a "
+                                           "shelf and a light crane under the roof. For machines up to 6 m² of floor and "
+                                           "3 m high; a bigger one gets the crane hall", 1)]),
+}
 _BUSY = [False]                     # the background itself writes the workshop
 TIMES: dict = {}
 
@@ -112,12 +129,14 @@ def _hall(scene, s, root, lo, hi, have) -> tuple:
     """The hall made round the machine, or the one that stands made to fit it again. (workshop, the panel's line)."""
     from . import maker_cranes as MC
     from . import maker_workshop as MW
-    p = core.plan(lo, hi, {"size": "HALL", "floor_gap": s.floor_offset, "weather": WEATHER.get(s.env_floor, "used")})
+    p = core.plan(lo, hi, {"size": s.env_workshop_size, "floor_gap": s.floor_offset, "weather": WEATHER.get(s.env_floor, "used")})
     old = core.record(have)
     p.ws.more[core.KEY]["id"] = (old or {}).get("id") or uuid.uuid4().hex[:12]
     mine = _lift_is_ours(scene, old) if old else True
     if have is None or not core.same(p.ws, have):
         MW.new_from(scene, p.ws)
+        if old and old.get("size") != p.ws.more[core.KEY]["size"]:
+            _doors_as_made(scene)
     elif have.weather != p.ws.weather:                      # only Floor: Used / Clean changed
         from . import maker_looks
         maker_looks.set_weather(scene, p.ws.weather)
@@ -131,9 +150,26 @@ def _hall(scene, s, root, lo, hi, have) -> tuple:
         if cid:
             _lift(scene, cid)                               # from inside the open door to over the machine, at 0 %
     from ..core import units
-    size = f"A {units.show(p.hall[0], 'distance')} by {units.show(p.hall[1], 'distance')} hall"
-    words = f"{size}, {p.capacity_t:g} t crane." if p.crane is not None else f"{size}."
-    return MW.get(scene), " ".join([words] + p.notes)
+    close = p.ws.more[core.KEY]["size"] == "SMALL"
+    size = f"A {units.show(p.hall[0], 'distance')} by {units.show(p.hall[1], 'distance')} {'workshop' if close else 'hall'}"
+    words = [f"{size}, {p.capacity_t:g} t {'light ' if close else ''}crane." if p.crane is not None else f"{size}."] + p.notes
+    if small.NEEDS_HALL in words:                           # (first what became of the choice)
+        words.sort(key=lambda t: t != small.NEEDS_HALL)
+    if close and p.crane is not None:
+        words.append(SMALL.HANGS)
+    return MW.get(scene), " ".join(words)
+
+
+def _doors_as_made(scene) -> None:
+    """Every door as open as its size starts with (task 0639d): the hall's shut front door and the small workshop's
+    open one share an id, and a door keeps its joint's value when the workshop is made again."""
+    from . import joints
+    from . import maker_doors as MD
+    from . import maker_workshop as MW
+    for o in MW.get(scene).openings:
+        j = MD.joint(scene, o.id) if o.kind != "window" else None
+        if j is not None:
+            joints.set_value(j, min(max(o.open, 0.0), 1.0) * joints.limits(j)[1])
 
 
 def _lift(scene, cid: str) -> None:
@@ -322,6 +358,8 @@ def leave(scene) -> bool:
 
 # ---------------------------------------------------------------------------------- the tour stop and the PC check
 
+BESIDE = -0.65                      # m, where the small workshop's Lift and move ends beside the machine's middle
+SMALL_AT = 45.0                     # … of the small workshop's
 VIEW_AT = 67.0                      # % of Lift and move in the tour and the PC check's picture
 
 
@@ -345,6 +383,41 @@ def set_up_test(scene):
     cam.matrix_world = m
     scene.camera = cam
     return cam
+
+
+def set_up_small(scene):
+    """The small workshop (Size) picked round the project's machine, the hook on its way there, and a camera at eye
+    height in the front corner beside the open door: the machine, the bench wall and the light crane."""
+    from . import cameras
+    s = scene.fresing
+    s.env_workshop_size, s.background = "SMALL", KIND
+    if len(s.lead_motions):
+        lm = s.lead_motions[-1]
+        bridge = next((r for r in lm.rows if r.joint.endswith("bridge")), None)
+        if bridge is not None:                              # beside the mill's column, as in the garage (0831b): over its
+            bridge.v1 += BESIDE                             # middle the pendant, which hangs at the hoist, would be in it
+        lm.position = SMALL_AT
+    bpy.context.view_layer.update()
+    cam = cameras.add_camera(scene, "ISO", 16.0, "Small workshop")
+    cam.matrix_world = small_view(scene)
+    scene.camera = cam
+    return cam
+
+
+def small_view(scene):
+    """The camera's place in the small workshop: in the front corner at the far end from the shelf."""
+    from . import maker_workshop as MW
+    ws = MW.get(scene)
+    sp = core.spot(ws, core.ROOM)
+    c, n = math.cos(sp.turn), math.sin(sp.turn)
+
+    def world(x, y, z):
+        return Vector((sp.at[0] + c * x - n * y, sp.at[1] + n * x + c * y, W.room_level(ws, core.ROOM) + z))
+    eye = world(sp.gap + 0.35, sp.gap + 0.35, 1.65)
+    aim = world(sp.length * 0.62, sp.width * 0.62, min(1.55, 0.36 * ws.rooms[0].eaves))
+    m = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    m.translation = eye
+    return m
 
 
 def check_test(scene) -> str:
@@ -371,7 +444,10 @@ def check_test(scene) -> str:
     c = WC.crane_of(next(iter(cranes.values())))
     from ..core import workshop_crane as K
     hook = K.sizes(c).hook_high
-    need(hook >= hi.z - lo.z + core.CLEAR_OVER - 0.01, f"the hook comes only {hook:.1f} m high")
+    close = core.record(ws).get("size") == "SMALL"
+    over = small.CLEAR_OVER if close else core.CLEAR_OVER
+    need((c.kind == "LIGHT") == close, f"the crane is of another kind ({c.kind})")
+    need(hook >= hi.z - lo.z + over - 0.01, f"the hook comes only {hook:.1f} m high")
     door = next((o for o in ws.openings if o.wall == core.END_WALL), None)
     j = MD.joint(scene, door.id) if door is not None else None
     need(j is not None and joints.get_value(j) > 0.95 * joints.limits(j)[1], "the end door is not open")
@@ -379,7 +455,7 @@ def check_test(scene) -> str:
     need(sum(parts.get(r, 0) for r in core.ROLES) > 100 and parts.get("yard", 0) > 0, "no welding bays, racks or yard")
     need(len(scene.fresing.lead_motions) >= 1, "no Lift and move for the crane")
     xs, ys = [p[0] for p in ws.nodes.values()], [p[1] for p in ws.nodes.values()]
-    return (f"hall {max(xs) - min(xs):.0f} x {max(ys) - min(ys):.0f} m, eaves {ws.rooms[0].eaves:g} m; {c.capacity_t:g} t "
+    return (f"{'small workshop' if close else 'hall'} {max(xs) - min(xs):.1f} x {max(ys) - min(ys):.1f} m, eaves {ws.rooms[0].eaves:g} m; {c.capacity_t:g} t "
             f"crane, hook up to {hook:.1f} m; floor at {level:.2f} m")
 
 

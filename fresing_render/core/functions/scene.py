@@ -33,6 +33,10 @@ fn(id="scene.bg_workshop_crane", order=1456, title="Background: a workshop with 
    short="Crane workshop", family="scene", panel="FRESING_PT_scene", prop="background", guide="bg-workshop-crane",
    tour=("bg_workshop",), pccheck=("scene.bg_workshop",), since="0.2.651",
    manual_estimate=("use", 7200, "model a workshop with an overhead crane round the machine"))              # task 0639a
+fn(id="scene.bg_workshop_small", order=1456.5, title="Size: a small workshop close round the machine, with a light crane",
+   short="Small workshop", family="scene", panel="FRESING_PT_scene", prop="env_workshop_size", guide="bg-workshop-size",
+   tour=("bg_workshop_small",), pccheck=("scene.bg_workshop_small",), since="next",
+   manual_estimate=("use", 5400, "model a small workshop with a bench wall and a light crane round a machine"))   # task 0639d
 fn(id="scene.outdoor_look", order=1457, title="Outdoors as a real place: ground to the horizon, a real ship, a quay in use",
    short="Real outdoors", family="scene", panel="FRESING_PT_scene", prop="env_look", guide="outdoor-look",
    tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.625",

@@ -83,7 +83,11 @@ def planes(scene, ws, room: str, centre) -> dict:
     from . import maker_doors as MD
     from . import maker_looks
     from . import maker_workshop as MW
+    from ..core import bg_workshop
     side = walls(ws, room, centre)
+    if (bg_workshop.record(ws) or {}).get("size") == "SMALL":
+        # The open door fills almost all of the end wall. Look through it.
+        side.pop(bg_workshop.END_WALL, None)
     wall_of = {o.id: o.wall for o in ws.openings}
     obs = {n: ob for n, ob in MW.objects(scene).items() if ob.type == "MESH" and ob.data is not None}
     none, out = (0.0, 0.0, 0.0), {}
