@@ -127,6 +127,9 @@ OTHER = {
 }
 
 
+REVIEW_FILM = "Film"
+
+
 def section_of(panel: str) -> str:
     """The section (class name) a panel belongs to: itself for a section, '' for a panel outside the seven."""
     seen = set()

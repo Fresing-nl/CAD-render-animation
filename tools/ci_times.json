@@ -910,6 +910,8 @@
   "tests/test_ci_waits.py": 36.7,
   "tests/test_lay_window.py": 53.7,
   "tests/test_review_app.py": 69.0,
+  "tests/test_film_notes.py": 19.5,
+  "tests/test_film_notes_break.py": 21.7,
   "tests/test_lifting_mobile_look.py": 262.5,
   "tests/test_review_try_break.py": 175.0,
   "tests/test_lifting_shackled_0812.py": 1.7,

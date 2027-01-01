@@ -2474,6 +2474,22 @@
    "code": "98f31e64687bc95b"
   },
   {
+   "id": "motion.film_notes",
+   "title": "Film notes follow the boom",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Leave a note halfway through the lift, lengthen the step, find the note and answer it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "film_notes",
+   "code": "07720d262526294e"
+  },
+  {
    "id": "motion.proposals",
    "title": "Review: proposed changes accepted and skipped",
    "since": "0.2.636",
@@ -5615,13 +5631,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (17 steps: Find joints, joints, the review, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (18 steps: Find joints, joints, the review, camera, scene, animation, Build, exploded view, the queue, a lead motion, speed and film notes); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "e16ed31eaa944818"
+   "code": "86bd42301bb97ffc"
   },
   {
    "id": "app.lesson_lay",
@@ -9337,6 +9353,7 @@
   "falling_water_line",
   "files_model_name",
   "files_name",
+  "film_notes",
   "find_in",
   "gcode_acceleration",
   "gcode_round",
@@ -9886,6 +9903,7 @@
    "motion.there_and_back",
    "motion.lead_bars",
    "motion.review",
+   "motion.film_notes",
    "motion.proposals",
    "motion.drive",
    "animation.user_keys",
@@ -10594,6 +10612,7 @@
     "motion.there_and_back",
     "motion.lead_bars",
     "motion.review",
+    "motion.film_notes",
     "motion.proposals",
     "motion.drive",
     "animation.user_keys",
@@ -11080,6 +11099,7 @@
     "tour.lead_motions",
     "tour.review",
     "tour.proposals",
+    "tour.film_notes",
     "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
@@ -11513,6 +11533,7 @@
    "motion.there_and_back",
    "motion.lead_bars",
    "motion.review",
+   "motion.film_notes",
    "motion.proposals",
    "motion.drive",
    "animation.user_keys",

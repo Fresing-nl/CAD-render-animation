@@ -410,6 +410,8 @@ def register():
     from .blender import review_motions
     review_motions.register()                # task 0778: the motion checks' kept test moves dropped at load / undo
     from .blender import ops_review
+    from .blender import ui_review_film
+    ui_review_film.register()
     ops_review.register()                    # task 0779: the review's list, card, keys and handlers
     from .blender import helper
     helper.register()                        # task 0835h: a helper's conversation ends with its project
@@ -587,6 +589,8 @@ def unregister():
     helper.unregister()                      # task 0835h
     from .blender import review_proposals
     review_proposals.unregister()            # task 0780
+    from .blender import ui_review_film
+    ui_review_film.unregister()
     ops_review.unregister()                  # task 0779
     from .blender import review_motions
     review_motions.unregister()              # task 0778

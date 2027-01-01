@@ -287,6 +287,17 @@ def _check_proposals(scene):
     return f"3 cards wait; the trolley's furthest position is {P.words('slide_max', trolley['before'])} now"
 
 
+def _check_film_notes(scene):
+    from .. import animation, review_notes
+    from ...core import review_notes as notes
+    a = scene.fresing.animations["Boom up"]
+    windows, _ = review_notes._windows(scene, a)
+    t = 1.0
+    point = notes.anchor(windows, t, [w.id for w in windows if w.name == "Boom goes up"])
+    _check(point.get("step") and notes.locate(point, windows)[:2] == (t, "ok"), "The note missed the lift")
+    return f"A note at frame {animation.frame_of(a, t)} follows {point['name']}"
+
+
 def _check_review(scene):
     """Task 0779: the review – the list, the Boom's card, a test move that leaves nothing behind."""
     import bpy
@@ -1717,6 +1728,12 @@ stop("review", MOTION, HUB_SET, "Review the motions",
      "mark falls off and says why.",
      where="Left panel > Review; the card over the 3D view", since="0.2.631", shot="Tour view", check=_check_review,
      order=462)
+
+stop("film_notes", MOTION, HUB_SET, "Notes on the film",
+     "Press N while the boom rises. Write ‘Too fast here’ and click Keep note. In Review > Film click the step "
+     "under the note. The time line returns to this moment and the step opens on the right.",
+     where="Left panel > Review > Film", since="next", animation="Boom up", at=0.5, play=True, select=("BOOM",),
+     check=_check_film_notes, order=464)
 
 stop("proposals", MOTION, HUB_SET, "Proposed changes on cards",
      "In the left panel open Review and look under the list, at Proposed: three changes wait, and nothing is changed yet. "

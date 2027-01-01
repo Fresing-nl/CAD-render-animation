@@ -579,6 +579,7 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
+"motion.film_notes",
 "motion.ground_cut",
 "motion.ground_layers",
 "motion.ground_marks",
@@ -714,6 +715,7 @@
 "looks.cutaway",
 "looks.xray",
 "make.parts_list",
+"motion.film_notes",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -1146,6 +1148,7 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
+"motion.film_notes",
 "motion.ground_cut",
 "motion.ground_layers",
 "motion.ground_marks",
@@ -12933,6 +12936,40 @@
 ],
 "headline": false,
 "short": "Try a value"
+},
+{
+"id": "motion.film_notes",
+"title": "Notes on the film with links to the moment, part, joint and step",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.film_note",
+"text": "",
+"prop": "",
+"guide": "review-film",
+"tour": [
+"film_notes"
+],
+"pccheck": [
+"motion.film_notes"
+],
+"lesson": "crane:18",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+40,
+"write down the frame and camera, find the joint, step and part again"
+],
+"headline": false,
+"short": "Film notes"
 },
 {
 "id": "motion.proposals",

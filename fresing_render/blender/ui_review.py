@@ -13,7 +13,7 @@ from ..core import ui_colours as U
 from ..core.words import plural
 from . import review_marks as M
 from . import review_proposals as P
-from . import ui
+from . import ui, ui_review_film
 from .ui_left import LeftPanel
 
 ICONS = {C.FINE: "CHECKMARK", C.LOOK: "INFO", C.PROBLEM: "ERROR"}
@@ -58,7 +58,7 @@ class FRESING_PT_review(LeftPanel, bpy.types.Panel):
     def poll(cls, context):
         s = getattr(context.scene, "fresing", None)
         return s is not None and bool(len(s.joints) or len(s.lead_motions) or len(s.cylinders) or len(s.mechanisms)
-                                      or P.S["cards"])
+                                      or P.S["cards"] or len(s.animations) or ui_review_film.notes.scene_key(context.scene))
 
     def draw_header(self, context):
         self.layout.label(icon="CHECKMARK")
@@ -72,6 +72,8 @@ class FRESING_PT_review(LeftPanel, bpy.types.Panel):
 
     def draw(self, context):
         layout, scene, wm = self.layout, context.scene, context.window_manager
+        if ui_review_film.tab(layout, context):
+            return
         M.want(scene)
         S = M.S
         lock = M.locked(scene)
