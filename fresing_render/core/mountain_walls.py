@@ -659,7 +659,9 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
     v = np.column_stack([p[:, 0], p[:, 1], base + inside * (0.5 + lump + 4.5 * ridge - 5.5 * deep) - 2.0 * (1 - inside)])
     snow = np.clip(at(square.cover["snow"]) + MS.smooth(0.0, 0.5, 0.35 * MS.noise(p[:, 0], p[:, 1], 90.0, shape.seed + 408, 3)
                    + (p[:, 2] + shape.above - _ice_line(shape)) / 350.0), 0, 1)
-    under = np.where(MS._blur((ice > 0.5).astype(float), 2) > 0.98, 7.0, 0.0)
+    # Taper the bed below the fractured sides too. Leave the outside
+    # ring untouched so that the lip still runs into solid ground.
+    under = 7.0 * MS.smooth(.55, .97, MS._blur(ice, 2)) * MS.smooth(.2, .8, ice)
     a = {"cover": np.zeros((len(p), 4), np.float32), "white": np.column_stack([snow * (1 - deep), np.ones(len(p)), dirt, deep]).astype(np.float32),
          "tone": tones(shape, p)}
     return Mesh(v.astype(np.float32), f.astype(np.int32), a, under)

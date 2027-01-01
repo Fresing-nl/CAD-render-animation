@@ -1,5 +1,7 @@
 # 1043f · The far land and mountains
 
+**23:29 UTC** · The glacier now passes the original clearance and crevasse test. Next I am comparing the same ice margin from the ground and from above.
+
 **23:28 UTC** · Measured all seven crossovers. Smoothing the road influence removed the worst kinks. The unmarked views are back. A glacier test found ground through the cracked edge.
 
 **23:23 UTC** · Real place now builds the mapped glacier and keeps the measured rows aligned. Both checks passed. Next are the edge measurements.
