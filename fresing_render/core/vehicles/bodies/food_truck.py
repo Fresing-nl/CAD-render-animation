@@ -301,5 +301,12 @@ FIELDS = (Field("kind", "Sells", (Option("food", "Hot food: a kitchen inside", 2
           height(2.2, 2.8), S.PLACES,
           Number("counter", "Counter outside, depth", 20, 60, 5, "cm", True, MORE), Field("chimney", "Chimney", (Option("yes", "Yes", 1), Option("no", "No", 0)), group=MORE),
           Field("gas", "Gas bottles", (Option("yes", "Yes", 1), Option("no", "No", 0)), group=MORE), Field("landing", "Platform for the customers", (Option("yes", "Yes", 1), Option("no", "No", 0)), group=MORE), Field("legs", "Legs on the road", (Option("yes", "Yes", 1), Option("no", "No", 0)), group=MORE))
+def beside(own):
+    """The levelling legs and their hoses hang below the open stall on both sides."""
+    if own["open"] == "closed" or own["legs"] != "yes":
+        return ()
+    return ((.15, .35), (own["length"] - .45, own["length"] - .25))
+
+
 MODULE = Body("food_truck", "Food truck, market stall", make, version=1, weight=0, fields=FIELDS, length=(3.8, 8.4, .05, 4.8), high=lambda v: SUB + high(v) + max(S.tops(v), .18 if v.kind == "food" and v.chimney == "yes" else 0), width=lambda v: W,
-              floor_at=FLOOR, bearing=bearing, gives=("closed",), mass=lambda v: 1.2 + .30 * v.bed, asks=("bed", "frame_z"), usual=LAMPS, standing=lambda v: v.open != "closed", reach=lambda v: .85 if v.open == "all" else 0.0, walls=walls, stands=stands, fitted=True, says=lambda v: {"counter": 35})
+              floor_at=FLOOR, bearing=bearing, beside=beside, gives=("closed",), mass=lambda v: 1.2 + .30 * v.bed, asks=("bed", "frame_z"), usual=LAMPS, standing=lambda v: v.open != "closed", reach=lambda v: .85 if v.open == "all" else 0.0, walls=walls, stands=stands, fitted=True, says=lambda v: {"counter": 35})

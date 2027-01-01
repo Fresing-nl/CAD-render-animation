@@ -1,5 +1,7 @@
 # 1036b – Truck bodies, fire trucks, truck cranes and buses
 
+01 Jan 00:33 UTC – 0897a joined. 180 trucks and 90 vans passed the checks against their cranes. Both sets of 500 trucks passed too. Next I will check what bus 10231 becomes.
+
 01 Jan 00:04 UTC – 0894d joined. Five fire trucks passed the size and wheel checks. The water tanker now keeps its battery clear of the pump pipes. Next are truck and van cranes.
 
 23:55 UTC – 0893b joined. All 176 body and tyre tests passed. Next are the five fire and rescue bodies.

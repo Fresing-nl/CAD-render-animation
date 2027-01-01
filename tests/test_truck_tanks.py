@@ -67,6 +67,19 @@ def test_a_container_hangs_from_the_trucks_own_crane():
     sheet.spec(f"glass_bank pose=work {AT_WORK}crane_reach=5 crane_lift=7")
 
 
+def test_the_hook_above_the_frame_includes_the_cranes_mount():
+    from fresing_render.core.vehicles.cranes import _numbers as N
+    sp, _ = sheet.spec(f"glass_bank pose=work {AT_WORK}crane_reach=5 crane_lift=7")
+    lay = F.FRAME.layout(sp)
+    v = lay.crane_v
+    assert lay.crane_z > 0
+    assert lay.body_values().hook[2] + lay.frame_z == pytest.approx(N.plan(v).tip[1] - N.hang(v) + v.frame_z, abs=.0001)
+
+
+def test_a_stiff_crane_on_a_tipping_body_is_refused():
+    assert "tipper" in says("glass_bank crane=stiff crane_pose=work")
+
+
 def test_the_arm_reaches_the_kerb_on_the_side_asked_for():
     m = F.module("body", "refuse_side")
     for kerb, s in (("right", -1), ("left", 1)):
