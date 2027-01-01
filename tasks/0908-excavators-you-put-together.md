@@ -137,13 +137,43 @@ On wheels 7 – 22 t (twin tyres, blade and feet, axle that rocks, plates and la
 
 # 0908e – All the attachments
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (26 Dec) · **Starts from:** a's branch `claude/brave-darwin-9wmb4m` · **Area:** new files in `machine_tools/`, one per family; 0891h's files only where a tool of theirs must hang under a tiltrotator
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, green (26 Dec), waits for his OK · **Starts from:** a's branch `claude/brave-darwin-9wmb4m` · **Area:** new files in `machine_tools/`, one per family; 0891h's files only where a tool of theirs must hang under a tiltrotator
 
 1. Everything on p's list that 0891h does not have, by family: earth and trench · rock and demolition · forest and green · road, pipe and cable · foundations · water · handling. What turns, opens or cuts really moves, with its number.
 2. **Tiltrotators and couplers get their real look here,** three sizes, with hoses, gear housing and gripper cassette.
 3. Each tool on each size class it is made for, on tracks, wheels and legs, with and without tiltrotator: no overlap, hoses whole, the right number of hoses.
 4. A rack or row of tools on the ground beside the machine, as on a real site; changing a tool is a ready move of f.
 **Pictures for his OK:** one sheet per family, and 22 t and 8 t with twelve tools each.
+
+### Report (0908e, 26 Dec 2026)
+
+**55 attachments hang on every excavator** (43 new, 12 of 0891h's), in seven families: earth and trench 12, rock and demolition 12, forest and green 12, road, pipe and cable 8, foundations 5,
+water 1, handling 5. What opens, turns or cuts moves with its own number. No make in any name or picture.
+
+- **Tiltrotators and couplers** have their real look: tilt pin with two, one or no cylinders, turning gear with worm and motor, hoses, lower coupler, gripper cassette with two fingers, thumb. Three sizes, each drawn for its class.
+- **On which machines:** every tool says from and to which weight it goes, and the biggest machine it also suits under a tiltrotator (less than straight on the stick). What does not fit says so in one sentence.
+  Four tools (levelling beam, kerb clamp, vacuum lifter, pipe hook) are refused beside a gripper: it would be in the way.
+- **How the arm stands** with a long tool is part of the tool (a drill's mast upright, a harvester head out in front); what the user sets wins.
+- **On the ground:** `tool_row.py` lays tools on timbers beside the machine, each on the side it lies on best, with the place of its pins for 0908f's "change the tool".
+- **What buckets hold (for 0898b):** `machine_tools/_holds.py`; a 22 t digging bucket 1.0 m³ heaped, ditch .74, cable .54, rock .92, clamshell .49.
+- **For the others:** `tasks/0908/TOOLS-API.md`; the files in `tasks/layout/0908e.md`.
+
+**Tested (web machine, 4 cores):** every tool on 8, 22 and 50 t on tracks and on the 14 t walking excavator, straight on and under a tiltrotator, over its whole way: nothing stands in anything else (12 mm), every hose
+whole, the right number of hoses; random machines in random poses; triangles within the budget.
+
+**Changed in files of others:** `machine_frame.py` (a tool may say how the arm starts; it is told whether something tilts), `machine_space.py` (uses it; a coupler is drawn with a tool's share of triangles),
+`tilt_heads.py` (0908a's: how it moves stays, the shapes are in the new `_heads.py`), `couplers.py` (0891h's quick coupler drawn again), `digger_arms_more.py` (front shovel: its size counts the stick's butt; sliding stick: boom hoses 3 cm forward).
+
+**Open:** excavators on wheels do not exist yet (0908d): they take the same list, their pictures are made there · buckets made of bars (sorting, mowing) have no "how much is in it" yet (0898b) · rail tools belong to 0907 ·
+changing a tool by itself is 0908f · nothing shows in the app until his OK (`offered=False`).
+
+**Pictures for his OK:** `tasks/0908_page/e/index.html` = https://claude.ai/artifact/DzYw7SKbq6PBvmER9C6cV7 (private).
+**Model:** Opus · High – right for this one (new shapes, 43 of them, that must not touch). Subagents: none; the checks go through every tool on every machine by the numbers.
+**GitHub runs:** one `[full run]` (51879859284, commit f448a88), green after its failed pieces were run again: three pieces the first time (Blender stopped in `test_chips`' queued render, also seen in
+another task's run that night; one piece stopped at its 15 minutes on a slow machine; `test_render_server.py::test_both_cards_share_the_film_and_the_faster_does_more`), then only the last one, which **failed twice and passed the
+third time**. It passes here, and nothing it uses was changed: for the lead, that test looks as if it depends on how busy the machine is. `test_machine_tools.py` was cut in two (`_b`): it had grown past 5 minutes.
+
+**To land it:** his OK on the pictures, then 0891h and 0908a on `main`; then merge `main` once more, a run, and `--queue --task 0908e --no-version`.
 
 # 0908f – In the app: on the slope, walking, digging
 

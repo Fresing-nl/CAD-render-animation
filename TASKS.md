@@ -831,7 +831,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0908b | **The look of excavators, proven on two: 22 t on tracks, then the walking excavator** – pictures for his OK (owner 25 Dec) | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0908-excavators-you-put-together.md |
 | 0908c | **Excavators on tracks, 1 t to mining, all arms** – pictures for his OK (owner 25 Dec) | worker | Opus · High | open – after his OK on 0908b round 2, 0908a's note (0908p's part 1 is on `main`: `tasks/0908/REF-excavators.md`) | tasks/0908-excavators-you-put-together.md |
 | 0908d | **Excavators on wheels, walking in three sizes, amphibious, material handler and other special ones** – pictures for his OK (owner 25 Dec) | worker | Opus · High | open – after his OK on 0908b round 2, 0908a's note (0908p's part 2 is on `main`: `tasks/0908/REF-excavators.md`) | tasks/0908-excavators-you-put-together.md |
-| 0908e | **All the attachments, also under a tiltrotator** – pictures for his OK (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: again, as an engineer → 1042e** | tasks/0908-excavators-you-put-together.md |
 | 0908f | **Excavators in the app: stand on the slope, walk, dig, pull a bank smooth** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – after 0908a and 0898b on `main`, and 0908c or d | tasks/0908-excavators-you-put-together.md |
 | 0908g | **Excavators: ready set-ups with one click** (owner 26 Dec) – bucket with hydraulic thumb, trench, tiltrotator with gripper, demolition, long reach, forest …; own ones saved; pictures for his OK | worker | Opus · Medium | open – after 0908c, 0908e and 0915 on `main` | tasks/0908-excavators-you-put-together.md |
 | 0910 | **Smooth surfaces: the check over every vehicle, boat and ship, and what it finds mended** (owner 25 Dec) | worker | Opus · Medium | built, `[full run]` green (26 Dec, run 51894978079), report on the branch, **queues when 0891b is on `main`** (with 0883a, 0891a) – `claude/determined-hypatia-0av7vm`, no version | tasks/0910-smooth-surfaces-everywhere.md |
@@ -1068,6 +1067,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0908e | **All the attachments, also under a tiltrotator** – pictures for his OK (owner 25 Dec) · tasks/0908-excavators-you-put-together.md | train |
 | 0891g | **Building site, the rest: bulldozer, roller, grader, drill …** (owner 25 Dec) · tasks/0891-machines-you-put-together.md | train |
 | 1037c | **Loaders and dumpers, round 3: engineering and hydraulics, the 20 t loader first** (0891f; owner 31 Dec) – pictures for his OK · tasks/1037-his-remarks-of-31-december.md | train |
 | 0891f | **Digging and loading: wheel loaders, backhoe loaders, skid steers, dumpers** – excavators: 0908 (owner 25 Dec) · tasks/0891-machines-you-put-together.md | train |

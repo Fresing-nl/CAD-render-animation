@@ -186,7 +186,7 @@ class Layout:
         if not lo - 1e-6 <= self.klass.lifts <= hi + 1e-6:
             self.clash(f"{tool.label}: made for machines {'up to ' + format(hi, 'g') if self.klass.lifts > hi else 'from ' + format(lo, 'g')} t, this one is of the {self.klass.label} class", "tool", "size")
         for text, about in tool.fits(self.v("tool")):
-            self.clash(text, *("tool_" + a for a in about), "tool", "size")
+            self.clash(text, *("tool_" + a if arm_has(tool, a) else a for a in about), "tool", "size")
         if head in ("carriage", "coupler"):
             tv, w = self.v("tool"), self.has.get("weight")
             out = self.plan.face + self.ahead + tool.ahead(tv)
@@ -250,7 +250,7 @@ class Layout:
         if rig.head is not None and (arm.head in tool.heads if tool is not None else "tilt" in self.has and arm.head in self.has["tilt"].heads):
             node, at = arm_end = rig.head
             if cp is not None and self.ahead is not None:
-                rig.puts.append(Put("coupler/" + cp.id, self.small or f, node, at, "arm"))
+                rig.puts.append(Put("coupler/" + cp.id, self.small or f, node, at, "tool"))
                 at = tuple(np.add(at, (self.ahead, 0, 0)).tolist())
             for r in ("tilt", "under"):                               # what tilts and turns, and the coupler under it: each hangs on the one before
                 g = self.has.get(r)
@@ -261,7 +261,7 @@ class Layout:
                     rig = rig.add(g.rig(gv, node, at))
                     node, at = rig.head
                 else:
-                    rig.puts.append(Put(f"{r}/{g.id}", self.small or f, node, at, "arm"))
+                    rig.puts.append(Put(f"{r}/{g.id}", self.small or f, node, at, "tool"))
                     at = tuple(np.add(at, (g.ahead(gv), 0, 0)).tolist())
             self.tool_at = (node, at)
             if "thumb" in self.has:
@@ -508,8 +508,11 @@ class Layout:
         way, arm = self.one("stand"), self.has.get("arm")
         shares = {k: (v,) for k, v in self.m.drives.items()} if way == "drive" else {} if arm is None else arm.stands.get(way, {q.id: {"half": .45, "up": 1.0, "out": .8}[way] for q in arm.moves})
         self.pose = {}
+        with_it = dict(self.has["tool"].starts) if way == "drive" and "tool" in self.has else {}
         for q in self.rig.moves:
             got = self.num("to_" + q.id)
+            if got is None and q.id in with_it:
+                got = min(q.hi, max(q.lo, with_it[q.id]))
             if got is None and q.id in shares:
                 got = q.share(shares[q.id]) if not isinstance(shares[q.id], tuple) else shares[q.id][0]
             if got is None and q.id == "raise" and "door_front" in self.tags and self.one("doors") == "open":
@@ -550,10 +553,11 @@ class Layout:
             return
         up = [q for q in free if q.id in ("lift", "raise")]
         turns = [q for q in free if q.id in ("stick", "curl")]
-        for t in [None, *((q, x) for q in turns[::-1] for x in np.linspace(q.rest, q.hi if q.rest < (q.lo + q.hi) / 2 else q.lo, 7)[1:])]:
+        rest = {q.id: self.pose[q.id] if q.id in dict(tool.starts) else self.m.drives.get(q.id, q.rest) if q in up else q.rest for q in free}
+        for t in [None, *((q, x) for q in turns[::-1] for x in np.linspace(rest[q.id], q.hi if rest[q.id] < (q.lo + q.hi) / 2 else q.lo, 7)[1:])]:
             for q in up:
-                n = max(1, min(60, math.ceil((q.hi - q.rest) / q.step)))
-                for x in np.linspace(self.m.drives.get(q.id, q.rest), q.hi, n + 1):
+                n = max(1, min(60, math.ceil((q.hi - rest[q.id]) / q.step)))
+                for x in np.linspace(rest[q.id], q.hi, n + 1):
                     pose = {**self.pose, q.id: q.on_step(float(x)), **({t[0].id: t[0].on_step(float(t[1]))} if t else {})}
                     if not bad(pose, .10):
                         self.pose = pose
