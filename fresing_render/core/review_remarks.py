@@ -80,6 +80,11 @@ class Report:
         unit = unit or rule.unit
         if unit in ("notes", "files", "matches"):
             amount = plural(int(value), {"notes": "note", "files": "file", "matches": "match"}[unit])
+        elif key == "draft":
+            amount = f"quality {value:.0f} of 5"
+        elif " " in unit:
+            measure, symbol = unit.rsplit(" ", 1)
+            amount = f"{measure} {value:.3g} {symbol}"
         else:
             amount = f"{value:.3g} {unit}"
         advice = rule.advice
@@ -107,13 +112,15 @@ class Report:
             self.test("short", start, len(text.strip()) / max(.001, end - start), text[:48],
                       end=end, subject=text, step=step)
 
-    def top(self, existing):
+    def top(self, existing, fps=None):
         """Use the note's *resolved* stretch after a Build. The caller restricts existing to this film."""
         order = {k: i for i, k in enumerate(RULES)}
+        # Notes store whole frames. A step target can fall halfway between two.
+        tolerance = .5 / fps + 1e-6 if fps else 1e-5
         result = []
         for r in sorted(self.rows, key=lambda x: (order[x.rule], x.start)):
             if any(n["source"] == "app:" + r.rule and n.get("subject", "") == r.subject
-                   and n["start"] <= r.end + 1e-5 and n["end"] >= r.start - 1e-5
+                   and n["start"] <= r.end + tolerance and n["end"] >= r.start - tolerance
                    for n in existing):
                 continue
             result.append(r)

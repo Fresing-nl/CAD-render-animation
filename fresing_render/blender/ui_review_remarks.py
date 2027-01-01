@@ -60,6 +60,12 @@ def controls(layout, context):
                 row = body.row(align=True)
                 row.prop(p, "remark_on_" + k)
                 row.prop(p, "remark_limit_" + k)
+    pending = review_try.read_try(context.scene)
+    if pending and not pending.get("broken"):
+        ui.wrap(layout, context, pending["words"])
+        row = layout.row(align=True)
+        row.operator("fresing.review_try_apply")
+        row.operator("fresing.review_try_reset")
     if JOB["running"]:
         layout.operator("fresing.stop_film_check", icon="CANCEL")
     else:
@@ -74,12 +80,8 @@ def detail(box, scene, n):
     key = n["source"].removeprefix("app:")
     if key not in R.RULES:
         return
-    if key == "jerk":
-        if review_try.read_try(scene):
-            row = box.row(align=True)
-            row.operator("fresing.review_try_apply")
-            row.operator("fresing.review_try_reset")
-        elif animation.has_keys(scene):
+    if key == "jerk" and not review_try.read_try(scene):
+        if animation.has_keys(scene):
             box.label(text="Stop the built film to try the fix")
         else:
             box.operator("fresing.film_fix").key = n["id"]
@@ -162,7 +164,8 @@ class FRESING_OT_film_remarks(bpy.types.Operator):
         try:
             while budget is None or time.monotonic() - start < budget:
                 JOB["line"] = next(self._scan)
-        except StopIteration:
+        except StopIteration as finished:
+            JOB["line"] = finished.value
             film.STATE.update(page=0, focus="film", filter=False, key="")
             self._finish(context)
             return {"FINISHED"}

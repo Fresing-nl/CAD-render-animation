@@ -97,11 +97,18 @@ def stress(scene, count):
     print("BUILT", len(list(build.iter_parts(scene))), flush=True)
     start = now = time.perf_counter()
     times = []
-    for line in review_remarks.scan(scene):
+    reader = review_remarks.scan(scene)
+    while True:
+        try:
+            line = next(reader)
+        except StopIteration as done:
+            tick = time.perf_counter()
+            times.append((tick - now, done.value))
+            break
         tick = time.perf_counter()
         times.append((tick - now, line))
         now = tick
-    print("TIME", count, now - start, "slowest slice", max(times), "last", times[-1], flush=True)
+    print("TIME", count, tick - start, "slowest slice", max(times), "last", times[-1], flush=True)
 
 
 if __name__ == "__main__":

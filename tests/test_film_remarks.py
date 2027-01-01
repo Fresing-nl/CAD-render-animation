@@ -16,6 +16,11 @@ def test_stretches_rank_ignore_and_other_places():
     assert [(r.start, r.end) for r in top] == [(0, 24.5), (1, 1), (30, 30)]
     ignored = dict(source="app:edge", subject="boom", state="ignored", start=0, end=24.5)
     assert report.top([ignored]) == top[1:]
+    instant = R.Report()
+    instant.test("limit", 1.015, 10)
+    stored = dict(source="app:limit", subject="", start=1., end=1.)
+    assert not instant.top([stored], fps=25)
+    assert instant.top([stored], fps=60)
     for i in range(50):
         report.test("pause", i * 10, 5)
     report.test("limit", 501, 10)
@@ -126,11 +131,14 @@ def test_only_use_live_clash_rows(monkeypatch):
                 frame_from=26, frame_to=51) for name, kind in
             [("Cord", "CLASH"), ("Arm", "CLASH"), ("Hook", "NEAR"), ("Bolt", "MODEL")]]
     monkeypatch.setattr(rv.film_check, "is_current", lambda sc, name: True)
-    monkeypatch.setattr(rv.clash, "settings", lambda sc: Obj(rows=rows))
+    saved = Obj(anim="Another film", rows=rows)
+    monkeypatch.setattr(rv.clash, "settings", lambda sc: saved)
     monkeypatch.setattr(rv.clash, "state", lambda sc: {"checked": False})
     report = R.Report()
     assert not rv._clashes(scene, a, report) and not report.rows
     monkeypatch.setattr(rv.clash, "state", lambda sc: {"checked": True})
+    assert not rv._clashes(scene, a, report) and not report.rows
+    saved.anim = a.name
     assert rv._clashes(scene, a, report)
     assert [(r.rule, r.start, r.end) for r in report.rows] == [("cable", 1., 2.), ("clash", 1., 2.)]
 

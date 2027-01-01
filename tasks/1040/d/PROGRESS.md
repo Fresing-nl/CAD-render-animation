@@ -1,5 +1,7 @@
 # 1040d · Look through my film
 
+23:29 UTC · Match clashes to the right film and ignored moments to the nearest frame. The ten random films gave ten correct notes. Next comes the review of the tour results.
+
 23:26 UTC · Check wheels against the road and cameras against the seabed. Seven tests pass. Next come the final film counts and timings.
 
 23:21 UTC · Teach film review on the practice crane. The guide builds and the Full and scaled Heavy PC checks pass. Next comes tuning on the tour.

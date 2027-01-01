@@ -84,9 +84,12 @@ def _clashes(scene, a, report):
     """Only the current Clash check knows the answer, including the cable hooks."""
     if not film_check.is_current(scene, a.name) or not clash.state(scene)["checked"]:
         return False
+    result = clash.settings(scene)
+    if result.anim != a.name:
+        return False
     cables = {c.part.name for c in scene.fresing.cables if c.part}
     fps = animation.fps_of(a)
-    for row in clash.settings(scene).rows:
+    for row in result.rows:
         if row.kind == "CLASH":
             pair = sorted([row.part_a, row.part_b])
             key = "cable" if cables.intersection(pair) else "clash"
@@ -97,7 +100,7 @@ def _clashes(scene, a, report):
 
 
 def _existing(scene, a):
-    film = things.id_of("animation", a)
+    film = things.id_of("animation", a) if a else ""
     return notes.read(scene, film=film) if film else []
 
 
@@ -140,14 +143,14 @@ def scan(scene, limits=None, clients="", folder=""):
         raise S.Refused("The animation changed. Look through it again")
     existing = _existing(scene, a)
     report.test("open", 0, sum(n["state"] in N.OPEN and not n["source"].startswith("app:") for n in existing))
-    found = report.top(existing)
+    found = report.top(existing, fps=animation.fps_of(a))
     for row in reversed(found):  # Film shows the latest note first.
         notes.add(scene, row.text, start=animation.frame_of(a, row.start), end=animation.frame_of(a, row.end),
                   source="app:" + row.rule, subject=row.subject, step=row.step)
     if found:
         notes.refresh(scene)
     from ..core.words import plural
-    yield " · ".join([plural(len(found), "new note"), *skipped])
+    return " · ".join([plural(len(found), "new note"), *skipped])
 
 
 def _labels(scene, a, boxes, size, t, gap, report):
