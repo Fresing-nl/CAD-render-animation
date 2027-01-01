@@ -516,6 +516,7 @@ def scene_water_edge(ctx):
     bad = W.test_errors(scene)
     _check(not bad, "; ".join(bad))
     float_example.camera(scene, "Wet edge", eye=(5.0, -3.0, 2.2), at=(0.2, 2.6, 1.0), lens=35.0)
+    scene.frame_set(1 + round(W.UP * scene.render.fps))       # sample the dip before showing the crate lifted out
     scene.frame_set(1 + round((W.UP + 1.1) * scene.render.fps))
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "water_edge", "The crate just out of the sea (processor, draft)", model_check=False)

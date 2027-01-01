@@ -3813,7 +3813,12 @@ def _spray_nodes(nt, own, bft_sea: float, toward: float, wind, outline, radius: 
             vy = b.math("MULTIPLY_ADD", side, xyz["Y"], wy * 0.35 * u)
             return vx, vy, xyz["Z"]
 
-        parts.append(_spray_points(b, int(3000 * amount) + 200, 23, (0.9, 1.6), t, bow_spawn, bow_velocity, 0.1))
+        bow = _spray_points(b, int(3000 * amount) + 200, 23, (0.9, 1.6), t, bow_spawn, bow_velocity, 0.1)
+        mark = b.new("GeometryNodeStoreNamedAttribute", domain="POINT", data_type="BOOLEAN")
+        b.put(mark.inputs["Geometry"], bow)
+        b.put(mark.inputs["Name"], "bow_drop")
+        b.put(mark.inputs["Value"], True)
+        parts.append(mark.outputs[0])
     if not parts:
         geo = b.new("GeometryNodePoints").outputs[0]
     elif len(parts) == 1:

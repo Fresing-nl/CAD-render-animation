@@ -282,6 +282,8 @@ def register():
     ui_pattern.register()                    # task 0798: the outlines while Pattern… is open
     vessel_motion.register()
     from .blender import underwater
+    from .blender import water_contact
+    water_contact.register()
     underwater.register()                    # task 0841: a camera in the water sees the sea from inside
     from .blender import floaters                # task 0840b
     floaters.register()
@@ -658,6 +660,8 @@ def unregister():
     paths.unregister()
     from .blender import flex
     from .blender import underwater
+    from .blender import water_contact
+    water_contact.unregister()
     underwater.unregister()
     flex.unregister()
     from .blender import vessel_motion
