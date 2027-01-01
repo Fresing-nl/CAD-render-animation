@@ -1,5 +1,7 @@
 # 1041g · More to put under a load
 
+23:36 UTC · Supports now travel with the load during playback. Delete one and its neighbour takes the weight. All 34 checks passed. Next is the report.
+
 23:35 UTC · All twelve pictures are ready. The local precheck passed. Next I’ll check load movement.
 ![Stack](02_machine_stack.jpg) ![Crib](03_machine_crib.jpg) ![Drum](10_drum_round.jpg)
 ![Boat on steel](11_boat_saddle.jpg) ![Boat on timber](12_boat_vee.jpg)

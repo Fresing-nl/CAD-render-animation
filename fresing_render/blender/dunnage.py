@@ -111,7 +111,14 @@ def fit(scene, root, items, tonnes, lift=False):
             old, ob.data = ob.data, mesh
             if not old.users:
                 bpy.data.meshes.remove(old)
-        ob.matrix_world = frame @ Matrix.Translation(at) @ Matrix.Rotation(q["turn"], 4, "Z")
+        # A film evaluates constraints without running the editor's resize timer.
+        # Keep this separate from the transporter's own hold and release commands.
+        follow = ob.constraints.get("Follow supported load") or ob.constraints.new("CHILD_OF")
+        follow.name = "Follow supported load"
+        follow.set_inverse_pending = False
+        follow.target = root
+        follow.inverse_matrix = root.matrix_world.inverted_safe()
+        ob.matrix_basis = frame @ Matrix.Translation(at) @ Matrix.Rotation(q["turn"], 4, "Z")
         ob[LOAD] = root
         ob[CHOICE] = json.dumps(dict(q, tonnes=tonnes))
         if area:
@@ -123,7 +130,7 @@ def fit(scene, root, items, tonnes, lift=False):
         ob[CO.CHOICE] = CO.pack(CO.of(q["wear"]))
         condition.write(scene, ob, [ob], {})
         out.append(ob)
-    _watched.add(root.session_uid)
+    _watched[root.session_uid] = len(out)
     return out
 
 
@@ -278,7 +285,7 @@ CLASSES = (FRESING_OT_dunnage,)
 
 
 # Keep only session ids between edits. A file open or undo can replace every object.
-_watched = set()
+_watched = {}
 _pending = set()
 
 
@@ -288,7 +295,8 @@ def remember(*args):
     _pending.clear()
     for ob in bpy.data.objects:
         if CHOICE in ob and ob.get(LOAD):
-            _watched.add(ob[LOAD].session_uid)
+            uid = ob[LOAD].session_uid
+            _watched[uid] = _watched.get(uid, 0) + 1
 
 
 @bpy.app.handlers.persistent
@@ -298,6 +306,14 @@ def changed(scene, graph):
         return
     if bpy.context.screen and bpy.context.screen.is_animation_playing:
         return
+    if graph.id_type_updated("COLLECTION"):
+        # Deleting one of a pair changes the pressure on the survivor.
+        counts = {}
+        for ob in scene.objects:
+            if CHOICE in ob and ob.get(LOAD):
+                uid = ob[LOAD].session_uid
+                counts[uid] = counts.get(uid, 0) + 1
+        _pending.update(uid for uid, n in counts.items() if _watched.get(uid) != n)
     for update in graph.updates:
         if not (update.is_updated_geometry or update.is_updated_transform):
             continue
@@ -325,7 +341,7 @@ def refresh():
     for root in [o for o in scene.objects if o.session_uid in todo]:
         items = pieces(scene, root)
         if not items:
-            _watched.discard(root.session_uid)
+            _watched.pop(root.session_uid, None)
             continue
         try:
             fit(scene, root, items, items[0][1]["tonnes"])

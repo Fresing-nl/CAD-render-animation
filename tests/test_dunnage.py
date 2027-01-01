@@ -1,6 +1,6 @@
 """Loose supports, in metres and tonnes."""
 
-SECS = 43  # until a run has recorded it (task 1022)
+SECS = 18  # until a run has recorded it (task 1022)
 import math
 
 import numpy as np
@@ -39,7 +39,7 @@ def test_seat_is_tangent(kind, radius):
     dist = np.hypot(y, z - p.bearing - radius)
     assert min(dist) >= radius - 1e-6
     if kind == "vee":
-        assert (p.h - p.bearing + radius * (math.sqrt(1 + p.slope**2) - 1)) > 0
+        assert (p.bearing + radius - z[1]) / math.hypot(1, p.slope) == pytest.approx(radius)
         assert p.bearing - radius * (math.sqrt(1 + p.slope**2) - 1) > 0
     else:
         assert min(dist) == pytest.approx(radius)
@@ -91,3 +91,25 @@ def test_loose_example(scene):
     assert len(seats) == 2
     assert seats[0].dimensions.y == pytest.approx(4.4, abs=.06)
     assert "30 t on" in tour.find("loose_supports").check(scene)
+
+
+def test_loose_follows_during_render(scene):
+    from fresing_render.blender import dunnage as B
+
+    bpy.ops.mesh.primitive_cube_add()
+    load = bpy.context.active_object
+    assert bpy.ops.fresing.dunnage(tonnes=12) == {"FINISHED"}
+    ob = bpy.context.active_object
+    before = ob.matrix_world.translation.copy()
+    load.location.x += 8
+    bpy.context.view_layer.update()  # No timer callback during a film.
+    assert ob.matrix_world.translation.x == pytest.approx(before.x + 8)
+    B.refresh()
+    bpy.context.view_layer.update()
+    assert ob.matrix_world.translation.x == pytest.approx(before.x + 8)
+    assert len(ob.constraints) == 1
+    other = next(o for o, _ in B.pieces(scene, load) if o != ob)
+    bpy.data.objects.remove(other, do_unlink=True)
+    bpy.context.view_layer.update()
+    B.refresh()
+    assert "12 t on" in ob[B.NOTE]

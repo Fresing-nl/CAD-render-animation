@@ -89,4 +89,3 @@ def view(look, at) -> Matrix:
     m.translation = Vector(at)
     return m
 
-
