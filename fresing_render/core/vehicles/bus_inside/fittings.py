@@ -78,7 +78,7 @@ def pole(v):
         b.block("STOP BUTTON", "shell_dark", (.040, .046, .115), (.014, 0, z), .010, v.pick(2, 0, 0))
         b.block("STOP BUTTON", "button_red", (.012, .032, .032), (.036, 0, z - .012), .005, v.pick(2, 0, 0))
         if v.full:
-            b.add(text("STOP LEGEND", "screen_white", "STOP", (.035, -.017, z + .016), .010))
+            b.add(text("STOP LEGEND", "screen_white", "STOP", (.035, -.017 * v.side, z + .016), .010, (0, v.side, 0)))
             b.block("STOP TELLTALE", "rail_yellow", (.004, .023, .005), (.034, 0, z + .038), .001, 1)
     if v.what == "reader":                                            # it faces who comes in: the bus's outside
         z = z0 + 1.12
@@ -87,7 +87,7 @@ def pole(v):
         if v.close:
             b.add(revolve("CARD READER FIELD", "screen_white", [(0, 0), (.036, 0), (.036, .003), (0, .003)], 24).moved(t=(0, .0865, z - .045)), revolve("CARD READER RING", "shell_dark", [(.036, 0), (.042, 0), (.042, .004), (.036, .004)], 24, closed=True).moved(t=(0, .0865, z - .045)))
         if v.full:
-            b.add(text("READER STATUS", "screen_white", "OK", (.017, .091, z + .044), .021, (-1, 0, 0)))
+            b.add(text("READER STATUS", "screen_white", "OK", (.017 * v.side, .091, z + .044), .021, (-v.side, 0, 0)))
             b.rail("READER WIRE", "black", [(0, .012, z - .154), (0, .035, z - .137), (0, .035, z - .11)], .005)
             for k in range(3):
                 r = .013 + k * .008

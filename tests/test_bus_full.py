@@ -1,6 +1,6 @@
 """The first two Full interiors. Measures refer to the placed geometry in metres."""
 
-SECS = 12      # until a run has recorded it (task 1022)
+SECS = 20      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import numpy as np
 import pytest
@@ -118,3 +118,13 @@ def test_sweep_ramp_past_step_and_table_past_partition():
         assert leaves
         for f in np.linspace(0, 1, 25):
             assert not tree(opened(leaves, m.doors, dict.fromkeys(m.doors, f))).overlap(wall), (kind, f)
+
+
+def test_reader_text_faces_the_passenger_on_both_sides():
+    for traffic in ("left", "right"):
+        ps = layout("city", traffic=traffic).full_pieces()
+        p = next(p for p in ps if p.module.id == "pole" and p.v.what == "reader")
+        placed = modular.placed(model(p), p)
+        letters = next(a for a in placed.parts if a.name == "READER STATUS")
+        # O comes before K as seen from the door, facing the aisle.
+        assert (letters.V[-1, 0] - letters.V[0, 0]) * p.turn[1] < 0

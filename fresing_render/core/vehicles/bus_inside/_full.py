@@ -77,6 +77,7 @@ def fit(lay, pieces, split):
                 got["grip_y"] = .40 - p.turn[1] * p.at[1]
                 got["rail"] = min(1.95, ceiling - p.at[2] - .20)
         if m.id == "pole":
+            got["side"] = p.turn[1]
             got["bar_z"] = min(ceiling - .20, L.floor + 1.95)
             got["reach"] = round(.4 - abs(p.at[1]), 3)
         if m.id == "aisle":
