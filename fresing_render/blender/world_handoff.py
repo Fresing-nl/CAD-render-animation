@@ -32,9 +32,19 @@ def observe(seen, camera, picture):
             spots.append(point)
 
 
-def problem(book, row, seen, never):
+def protected(book, row, never):
     if row.piece in never:
-        return "You chose Never here for this piece."
+        return True
+    if row.field == "number" and never:
+        area = book.piece(row.piece)
+        if area and area.kind != "building":
+            return any(p.name in never and WE._covers(area, p.at) for p in book.in_box(*area.bounds(), ("building",)))
+    return False
+
+
+def problem(book, row, seen, never):
+    if protected(book, row, never):
+        return "You chose Never here for a piece this would change."
     if row.piece.startswith(("tree/", "trees/")) and not seen.get(row.piece):
         return "This tree is not visible by name. Leave it alone."
     if row.field == "number":
@@ -42,8 +52,6 @@ def problem(book, row, seen, never):
         if area and area.kind != "building":
             for house in book.in_box(*area.bounds(), ("building",)):
                 if WE._covers(area, house.at):
-                    if house.name in never:
-                        return "You chose Never here for a house in this area."
                     if len(seen.get(house.name, ())) < 2:
                         return f"Ask for a second view of {house.name} before changing the area."
             return ""
@@ -56,15 +64,19 @@ def problem(book, row, seen, never):
 def screen_answer(scene, world, book, data):
     st = page(scene, world)
     token = data.run.get("id", "")
+    if token.startswith("view-") and len(data.rows) + len(data.aside) > 40:
+        raise H.Refused("Ask for at most 40 changes in a folder answer.")
     if token.startswith("view-") and (token != st["request"] or st["book"] != world["book"]):
         raise H.Refused("This answer belongs to an earlier view. Use Look again for the current place.")
     seen = st["seen"] if token and token == st["request"] and ai_level.of_project() == H.PICTURES else {}
     keep = []
     for row in data.rows:
+        if row.was == row.to:
+            continue
         why = problem(book, row, seen, st["never"])
         if why:
             data.aside.append((row.piece, why))
-        elif row.was != row.to:
+        else:
             keep.append(row)
     data.rows = keep
 
@@ -136,3 +148,34 @@ def paste(scene, text):
     if len(text) > WE.FILE_MOST:
         raise WE.WorldFileError("The answer is too long.")
     return WA.open_file(scene, text.encode("utf-8"))
+
+
+def feedback(scene, cid, action):
+    world = MP.made(scene).get("world")
+    if not world or workspaces.locked(scene):
+        raise P.No("Use an unlocked, finished place.")
+    st = page(scene, world)
+    if action == "RESET":
+        st["never"].clear()
+        st["more"].clear()
+        return
+    card = P.S["cards"].get(cid)
+    if not card or card.get("world") != world["id"] or card["state"] != P.WAITING or "withdraw" in card:
+        raise P.No("Choose a waiting proposal for this place.")
+    if action == "MORE":
+        for rec in card["records"]:
+            for row in rec["p"]["value"]["rows"]:
+                example = {k: row[k] for k in ("piece", "field", "to")}
+                if example not in st["more"]:
+                    st["more"].append(example)
+    elif action == "NEVER":
+        st["never"].update(n for n, *_ in card["marks"])
+        st["more"] = [r for r in st["more"] if r["piece"] not in st["never"]]
+        book = WE.Book.from_text(world["book"])
+        for c in P.waiting():
+            if c.get("world") != world["id"] or "withdraw" in c:
+                continue
+            if any(protected(book, WE.read_row(row, stranger=True), st["never"])
+                   for rec in c["records"] for row in rec["p"]["value"]["rows"]):
+                P.skip(scene, c["id"])
+    P._redraw()

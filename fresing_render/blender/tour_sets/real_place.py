@@ -15,6 +15,7 @@ def build_real_place(b: Build):
     b.scene.camera = ops_real_place.test_camera(b.scene, "Tour real place")
     _shot(b, "@real_place")
     _shot(b, "@world_ai")
+    _shot(b, "@world_handoff")
     b.scene.camera = ops_real_place.far_camera(b.scene, "Tour far land")
     _shot(b, "@real_place_far")
     ops_extras.test_camera(b.scene, "Tour gardens")
@@ -72,9 +73,27 @@ def _check_world(scene):
 
 
 stop("world_ai", LOOK, "real_place", "Improve a house on the map",
-     "On the Real place page under Improve the place press Try one house. A number appears on a house in the village. "
+     "On the Real place page under Improve with AI… press Try one house. A number appears on a house in the village. "
      "Move the mouse over it to find its card in Review > Proposed. Click Before and after to see the two wall colours. "
-     "Accept the change and go back to Improve the place. Take back this run brings the old walls back. "
+     "Accept the change and go back to Improve with AI…. Take back this run brings the old walls back. "
      "This example works without an AI app or a network connection.",
-     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Improve the place)", since="next",
+     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Improve with AI…)", since="next",
      check=_check_world, models=ALL, order=296.98)
+
+
+def _check_handoff(scene):
+    from .. import make_place, world_handoff
+    _check_world(scene)
+    st = world_handoff.page(scene, make_place.made(scene)["world"])
+    if not st["wish"]:
+        raise RuntimeError("The page has no wish")
+    return "The wish is ready. Nothing has been sent."
+
+
+stop("world_handoff", LOOK, "real_place", "Improve with AI",
+     "In Real place… press Improve with AI… and Write a wish. Choose Text only on this invented village. "
+     "Press Copy for your AI… and choose a folder. The new folder holds wish.txt and place.json, with no pictures. "
+     "Try one house shows how an answer comes back. Click More like this and Skip. Look again… puts your example "
+     "in a fresh folder. You can try all of this without sending anything.",
+     where="Fresing > Surroundings maker… (Outdoor > Real place… > Improve with AI…)", since="next",
+     check=_check_handoff, models=ALL, order=296.99)

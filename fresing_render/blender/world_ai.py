@@ -277,8 +277,8 @@ def prepare(scene, card):
             card["streets"].add((piece.name if piece.kind == "street" else piece.street) if piece else "")
             if piece and "numbers" not in v:
                 key = "style" if r.field == "fence" else r.field
-                if piece.sources.get(key) in WE.KNOWN or (
-                        key == "storeys" and piece.sources.get("eaves") in WE.KNOWN):
+                keys = {"storeys": ("storeys", "eaves"), "roof": ("roof", "pitch", "roof_look")}.get(key, (key,))
+                if any(piece.sources.get(k) in WE.KNOWN for k in keys) or (key == "gone" and piece.thing):
                     card["measured"] = True
                     rec["p"]["title"] = "Map value · " + rec["p"]["title"]
             if r.by == "hand" or r.base and r.base[-1] in WE.KNOWN:
@@ -511,7 +511,11 @@ def _plan(scene, card, back):
                 raise P.No("These changes have changed since this card was proposed. Look again before taking them back.")
         numbers = WT.accept(layer, props, card["run"], {k: run[k] for k in ("ask", "helper", "level")})
         rows = [layer.row(no) for no in numbers]
+        from . import world_handoff
+        never = world_handoff.page(scene, made["world"])["never"]
         for row in rows:
+            if not row.off and world_handoff.protected(book, row, never):
+                raise P.No("You chose Never here for a piece this would change.")
             piece = book.piece(row.piece)
             if not row.off and piece and WE._now(piece.values, row) != row.was:
                 raise P.No(f"{row.piece} changed after this card was made. Look again first.")
@@ -580,14 +584,9 @@ def _change(scene, card=None, back=None):
 
 
 def accept(scene, card, by_itself):
-    from . import ops_panels, review_marks, world_handoff
+    from . import ops_panels, review_marks
     if by_itself and card.get("measured"):
         raise P.No("Accept this map value separately.")
-    if not available(scene):
-        raise P.No("Make the place first.")
-    st = world_handoff.page(scene, MP.made(scene)["world"])
-    if any(n in st["never"] for n, *_ in card["marks"]) and "withdraw" not in card:
-        raise P.No("You chose Never here for this piece.")
     try:
         waits, rows = _change(scene, card)
     except (ValueError, RuntimeError, H.Refused) as exc:

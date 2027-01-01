@@ -5265,3 +5265,30 @@ def scene_car_parks(ctx):
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "car_parks", "Bays on a deck, a car park, a multi-storey (processor, draft)", model_check=False)
     return f"{note}; filled up in {fill:.2f} s; render {info['seconds']} s"
+
+
+@line("maker.world_handoff", "Improve with AI · copy a village and read an answer", "next",
+      what="Use Text only on a test village, copy the wish and list, paste a wall colour, then skip the card. "
+           "Check that no picture went into the folder and no change was made. No AI app is needed.", order=2597.5)
+def maker_world_handoff(ctx):
+    import json
+    import tempfile
+    from ...blender import ai_level, make_place as MP, ops_real_place as O, review_proposals as P, world_handoff as hand
+    from ...core import helper_tools as H, world_edits as WE
+    scene = ctx.fresh(CRANE_A)
+    O.set_up_test(scene, side=160)
+    ai_level.write(H.TEXT, False, "")
+    before = scene[MP.MADE]
+    book = WE.Book.from_text(MP.made(scene)["world"]["book"])
+    with tempfile.TemporaryDirectory() as folder:
+        path = hand.copy_for_ai(scene, folder)
+        _check(sorted(p.name for p in path.iterdir()) == ["place.json", "wish.txt"], "Text only gave more than two files")
+        _check(hand.DEFAULT in (path / "wish.txt").read_text(encoding="utf-8"), "missing wish")
+        pieces = json.loads((path / "place.json").read_text(encoding="utf-8"))["pieces"]
+        house = next(p for p in pieces if "walls" in p["values"] and p["values"]["walls"] != "brick red")
+        row = WE.make_row(book, None, house["name"], "walls", "brick red", "Local brick")
+        cards, aside = hand.paste(scene, WE.file_text(book, [row]))
+        _check(len(cards) == 1 and not aside, "the answer needs one waiting card")
+        P.skip(scene, cards[0])
+        _check(scene[MP.MADE] == before, "the list changed the village")
+    return "Two text files, one skipped card, no change to the village"

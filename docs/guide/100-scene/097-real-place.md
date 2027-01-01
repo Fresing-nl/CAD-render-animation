@@ -171,20 +171,43 @@ square, or make the square larger where it comes closer. The far land adds at mo
 <a id="world-ai"></a>
 #### Improve the place with an AI app
 
-After **Make the place**, open **Improve the place**. Press **Try one house** for a local example,
-or **Open .frworld…** for a list made for this square. Both work without a link.
-In **Review > Proposed**, point to a card or to its number in the view. **Before and after**
-compares the first marked piece in solid colours. Click again to close the pictures.
-**Waits** means the choice can be saved but the app cannot show it exactly yet.
-Use **Accept** or **Skip** on each card, **Accept all** or **Skip all** for the rest.
-**Take back this run** on the Real place page removes the accepted changes of one request together.
+After **Make the place**, open **Improve with AI…** in **Real place…**. To try the cards without sharing
+anything, press **Try one house**.
 
-A linked AI gets map names and measurements at **Text only**. **Text and pictures** lets it see
-the village from a street, from above or with the fronts side by side. Leave **Hide my model** on
-to keep the machine out of those pictures and block view and film pictures. The linked app may
-forward what it gets. **No AI** blocks the link for this project.
-The limits are shown before you start. With **Stops when in doubt** on, a sure wall or roof finish
-can go straight onto a house. Leave it off to check every change yourself.
+1. Press **Write a wish** and say what should change, for example “Give the sheds along the canal blue walls”.
+   Or leave **Make it look real**.
+2. Check the project's AI level. **No AI** blocks copying for AI and the link. **Text only** allows
+   the wish, map centre, names, positions, sizes, current looks and your preferences.
+   **Text and pictures** adds seven small solid views to the folder. Leave **Hide my model** on
+   to keep your machine out of pictures. A linked app can still read project text such as part names.
+   Your AI app may forward what it gets to its provider.
+3. Choose how to ask.
+
+   - **By hand.** Press **Copy for your AI…**, choose a folder and give the contents of the new
+     **Fresing-…** folder to your AI. Include **wish.txt**, **place.json** and any pictures together.
+     Copy just the JSON answer and press **Paste answer**. Keep the request id in the answer.
+   - **With a link.** Connect your AI app under **Settings > General > AI apps**.
+     Press **Copy wish for linked app** and paste it into that app. Ask there. Its proposals come back here.
+     Leave **Stops when in doubt** off to check every change. With it on, a sure wall or roof finish
+     can go straight onto a house.
+   - **From a file.** Press **Open .frworld…** and choose a list for this place. Opening a list
+     works offline. A file and a pasted answer always wait for your decision.
+
+4. Use the arrows to read the cards. **Before and after** shows the first marked spot twice from the same
+   position. Click again to close. The cost counts changes, including houses affected by an area.
+   **Waits** means the app can keep the choice but cannot show it exactly yet.
+   **More like this** gives your next request an example without accepting it. **Never here** skips cards
+   on those pieces and keeps them out of later proposals until you clear your preferences, remake the place
+   or reopen the project.
+5. **Accept** or **Skip** one card, **Accept this street** for the waiting changes along one street,
+   or use **Accept all** or **Skip all** for this request. A **Map value** always needs a separate yes.
+   The same cards stand in **Review > Proposed**, linked to the numbers in the view.
+6. **Look again…** makes a fresh folder with the accepted changes. If the answer adds nothing, stop.
+   **Take back this run** removes one request's accepted changes together.
+
+Heights, storeys and roofs need two pictures that show the piece from different spots. The app checks its
+own views for this request. It leaves out trees it cannot identify in the picture. A text list alone
+cannot establish what a picture shows. If the request is stale, use **Look again…** and ask with the new files.
 
 Save the project to keep the choices. Keep its map folder too. If you have changed the place by hand,
 read the list at **Make the place** first. Cancel to keep everything as it is. Making it again can

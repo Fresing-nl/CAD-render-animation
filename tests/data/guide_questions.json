@@ -555,6 +555,7 @@
  ["railway turnout", ["railway-turnouts"]],
  ["shunting yard", ["railway-yard"]],
  ["steer a ship with the arrow keys", ["drive-ship"]],
+ ["copy for your AI and paste answer", ["world-ai"]],
  ["improve the place with an AI app or open a frworld list", ["world-ai"]],
  ["make my own village from a map link", ["real-place"]],
  ["small line about openstreetmap in my picture", ["real-place-credits", "real-place"]],

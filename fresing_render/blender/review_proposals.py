@@ -1098,11 +1098,12 @@ def waiting(run: str = "") -> list:
 def accept_all(scene, run: str, *, street="", world="") -> str:
     """The run's waiting cards one after the other, an undo step each; it stops at the first one that is in doubt.
     Returns what happened in one line."""
-    n = 0
+    n = held = 0
     for card in waiting(run):
-        if world and card.get("world") != world:
+        if world and card.get("world") != world or street and card.get("streets") != {street}:
             continue
-        if card.get("measured") or street and card.get("streets") != {street}:
+        if card.get("measured"):
+            held += 1
             continue
         bad = [c for c in card["checks"] if c["level"] == C.PROBLEM]
         if bad and n:
@@ -1119,6 +1120,8 @@ def accept_all(scene, run: str, *, street="", world="") -> str:
         if bad and waiting(run):
             S["open"] = waiting(run)[0]["id"]
             return f"{plural(n, 'card')} accepted. Stopped after '{card['title']}': {bad[0]['says']}"
+    if held:
+        return f"{plural(n, 'card')} accepted. Map values need a separate yes ({held})."
     return f"{plural(n, 'card')} accepted: Ctrl+Z takes them back one by one" if n else "No card waits"
 
 

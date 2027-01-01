@@ -39,6 +39,10 @@ def draw(layout, context) -> None:
     from . import ui
     scene = context.scene
     mk, st = scene.fresing.maker, OP.state(scene)
+    from . import ui_extras, ui_world_ai
+    if st.get("improving") and ui_world_ai.WA.available(scene):
+        ui_world_ai.draw_page(layout, context, not (F.busy() or MP.busy() or PL.busy()))
+        return
     row = layout.row()
     row.enabled = not MP.busy()
     row.operator("fresing.place_page", text="Back to the Outdoor steps", icon="BACK").on = False
@@ -57,7 +61,6 @@ def draw(layout, context) -> None:
     _make(layout.box().column(), context, ui, mk, st, got, same, making, fetching)
     _machine(layout.box().column(), context, ui, mk, still)
     _far(layout.box().column(), context, ui, mk, st, sq, got, same, still)
-    from . import ui_extras, ui_world_ai
     ui_world_ai.draw(layout, context, still)
     ui_extras.draw(layout, context, still)                 # task 1015a
     _notes(layout, context, ui, st, got)
