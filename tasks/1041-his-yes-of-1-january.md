@@ -18,6 +18,7 @@
 
 ## Rules for all lots
 
+0. `test_place_far_break.py…second_scene_has_its_own` red in your run: 1041f mends it; start that one piece again or name it.
 1. The rules 1 – 7 of `tasks/1036-his-yes-of-31-december.md` hold (never push to an old branch, one merge at a time, both sides stay, `main` is newer, a time for every new test file, `ci_precheck.py` quiet).
 2. **`[skip ci]` and `[full run]` never in one commit message.** GitHub starts nothing when `[skip ci]` is in it: six finished tasks had no run tonight for this. Every push while you work carries `[skip ci]`; **the last one carries `[full run]` and no `[skip ci]`.** Look half a minute later whether the run is there; if you cannot see GitHub's runs, say so in the report.
 3. **"Windows - install i" stopped at its 15 minutes** is mended by 1040e. Is that on `main`: merge it first. Not yet: name it, no second run for it.
@@ -51,7 +52,8 @@ In this order: `task/1037a-slowing-wake`, `task/1037b-wet-hull` (three lists red
 ## d – One truck: the cab's four new parts, and the suspension
 
 `task/1017q-frame-that-holds` first (it moves floor, posts, hinges), then `task/1017o-under-the-hatch`, `task/1017n1-types-in-front`, `task/1017n2-types-behind`, then `task/1019a-lines-two-ends`.
-0. Runs started by the lead: 1017o 53203137389; 1017q 53201280939 is green but for "Windows - install i"; 1017n1 53194673443 and n2 53194380340 too, but for that and `test_truck_frame.py`, which 1038c has cut. Read 1017o's first.
+0. Runs started by the lead: 1017o 53203137389; 1017q 53201280939 is green but for "Windows - install i"; 1017n1 53194673443 and n2 53194380340 too, but for that and `test_truck_frame.py`, which 1038c has cut. **1017o's shows one cause in 20 places:** `Door.__init__() got an unexpected keyword argument 'driver'` (Full trucks by parts, saved and opened again): two sides of a call that do not know each other.
+   **Seen by the lead on the pictures, mend here:** in the mixed cabs of n1 the seat's colour runs into white over its shell (`mix2`, `mix3`, `mix5`: the finish is laid over from one side; on the sheet `seats.jpg` they are right) · the beds of n2 are smooth blocks: at least pillow, blanket and sheet as things one can choose, and a seam · "old" under the hatch is round brown spots on everything: no rust on plastic, and 1037i2's wear when it is there.
 1. **Each of the four asks for a check beside the others; do them:** sill, seat fixings and door clearance of n1 and n2 on q's floor; o's lid, tow beam and mounts on q's frame; q's row 8 with o; hatch, cab tilt, door, seat travel, both bunks, 25 steps each, all 19 sizes, both drives. 1023g's checker: no new row.
 2. **The suspension, his words: "in the animation of the suspension I see some clashing."** Find it first: 1019a's own film, picture by picture, and the same move for every axle set and spring kind (leaf, air, driven, steered, lifted, hub reduction), full bump to full droop, both sides apart (one wheel up, one down), steered to the stop at the same time. **A table: which two parts, how many mm, at which position.** Wheel against arch, chassis and spring; drive shaft and its joint; rods and arms; air bag against its plate; hose against tyre; stabiliser. Mend the cause: travel, place, length, bump stop. Not the limit of the check.
 3. **A test of it over 500 trucks by chance,** moved and steered, so that it cannot come back.
@@ -63,7 +65,8 @@ The pictures of the four go to him now; he may still send a type back. Each stay
 
 `task/1040c-quicker-build-and-pictures`, `task/1006f-quick-panels`, `task/1040a-film-notes`, `task/1040b-change-list`, `task/1021b-ai-on-the-place`, `task/1021c-workbench` (only its tool and its pages).
 - **1040a's own run (53203131425, started by the lead) shows two things of its own:** the PC-check line `app.lessons` still counts the crane lesson without 1040a's new step (Linux and Windows), and the built list of functions or guide entries lacks it (suites 59 and 70). `python3 tools/merge_train.py --red 53203131425` names them all. 1040b brings a step to the same lesson or set: count once, for both.
-- The runs of 1040b (53203134593) and 1040c (53203128652) were started at 22:35: read them the same way first.
+- **1040b's run (53203134593), two causes of its own:** `NameError: name 'waiting' is not defined` while the Review panel is drawn, hundreds of times in nine real-app pieces: **first of all, it hits everybody who opens the panel**; and the stored list of PC-check lines lacks its line (suite 59). Look besides at `tour.make_1`: the step takes "Trolley" to 1,750 mm, its limit is 1,500.
+- **1040c's run (53203128652):** `tests/test_list_items_rule.py`: in `blender/lifting_landing.py:951` and `pccheck/lift_drag.py:113` the joint `j` is used after the list may have changed. Take it again by its name.
 - 1006f is red for one missing time of `tests/test_quick_panels.py` only: record it.
 - 1040a and 1040b both write in `ui_review.py`, `core/places.py`, the crane's tour set and lesson: two tabs, Film and Changes, beside Motions. **A note's fix made through the list of changes:** the note says "fixed, look again" and the change names the note. Undo, save under another name, an older project.
 - 1040b's reversal and 1040c's kept curves: take back a run on a built film, Build again: same as from nothing.
@@ -77,7 +80,8 @@ Everything of 1035z goes in. He said OK to 1020e and 1020i, "looks decent" or "l
 2. **Seen by the lead on the joined pictures, mend here:** the white edge lines at the tunnel mouth jump sideways in steps of a metre (`joined/bore-0.jpg`): a line follows the road's true edge, and ends cleanly where the road gets narrower · the canal's houses stand as bare boxes while `main` has better ones · the whole square seen from above is nearly empty.
 3. **An older project** with a real place opens and looks as before until Make is pressed.
 4. Cost again after the merge of `main`: under 1.6 x, as measured.
-5. 1018's joined houses come by 1036g: if it is on `main` before your run, take it in; else not.
+5. **`tests/test_place_far_break.py::test_the_edge_follows_undo_and_a_second_scene_has_its_own` was red in three of tonight's runs** (1017o, 1017q, 1040e) and green in 1038c's: after an undo the far land of the scene "Scene" is not where it should be. Green alone on a worker's machine. It is a real order of things that now and then goes wrong, not a bad test: find it and mend it, **first of all, since it stops everybody.**
+6. 1018's joined houses come by 1036g: if it is on `main` before your run, take it in; else not.
 
 ## g – More to put under a load
 
