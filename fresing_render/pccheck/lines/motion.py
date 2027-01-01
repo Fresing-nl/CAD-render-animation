@@ -4271,3 +4271,33 @@ def motion_cable_run(ctx):
     bpy.context.view_layer.update()
     return (f"{w.run.length:.0f} m of line, {r['pieces']} pieces of film, {info['frames']} pictures; pit {r['pit']:.1f} m deep with "
             f"{r['ends']} cable ends, {r['turf']} pieces of torn grass")
+
+
+@line("motion.cable_list", "Several cables in one list through one guide", "next", (F,),
+      what="Five wheels picked in order, the guide's top and foot once, five sizes and kinds pasted together. "
+           "Each cable has its own wheel, kind and thickness", order=939)
+def motion_cable_list(ctx):
+    import json
+
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import build, ground_cable_example as EX, paths, paths_ground
+    scene = ctx.fresh(os.path.join(DATA, EX.MODEL), quality="draft")
+    root = build.model_roots(scene)[0]
+
+    def click(ob, p):
+        return ob.name, tuple(root.matrix_world @ Vector(p))
+
+    x, z, radius = EX.WHEEL
+    picks = [click(EX.wheel(scene, y), (x, y, z + radius)) for y, _, _ in EX.LANES]
+    picks += [click(EX.named(scene, "CABLE GUIDE"), p) for p in (EX.TOP, EX.FOOT)]
+    sizes = "100 Power; 120 Power; 60 Data; 120 Power; 100 Power"
+    result = bpy.ops.fresing.ground_bundle(picks=json.dumps(picks), sizes=sizes)
+    _check("FINISHED" in result and len(paths_ground.lays(scene)) == 1, "The list did not make one guide")
+    its = paths_ground.cables_of(scene, paths_ground.lays(scene)[0])
+    _check(len(its) == 5, "The guide did not get all five cables")
+    for it, (y, diameter, kind) in zip(its, EX.LANES):
+        _check(it.cable_kind == kind and abs(it.diameter - diameter) < 1e-6 and paths._wheels(it)[0].part == EX.wheel(scene, y),
+               f"Check the wheel, kind and diameter of {it.name} in the list")
+    return "Five cables through one guide in wheel order"

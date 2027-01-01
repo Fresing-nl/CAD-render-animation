@@ -12,7 +12,7 @@ Screenshots and ui_test_ground_cables.log go to $UITEST_OUT (default ~/fresing_u
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "groundcables",
-    "checks": 10,
+    "checks": 11,
     "run": "app",
     "about": ("Real app: cables from the ground into the ground – five cables set up with real clicks, a refused click, the fold drawn, "
               "a film over a bend with a change of depth built and stopped, Ctrl+Z (ui_test_ground_cables.py)"),
@@ -210,6 +210,28 @@ def s_view():
     S["presses"] = 0
     redraw()
     return 1.5
+
+
+@step
+def s_bundle():
+    press("fresing.ground_cable", bundle=True)
+    S["picked"] = 0
+    return 0.8
+
+
+@step
+def s_pick_list():
+    i = S["picked"]
+    if i < len(EX().LANES):
+        y = EX().LANES[i][0]
+        click(EX().wheel(scene(), y), on_wheel(y))
+        S["picked"] += 1
+        return "again", 0.8
+    words = mod("blender.ops_drawn").BANNER.get("text") or ""
+    check("Several cables takes all five wheels in one pick", "5 wheels picked" in words and not cables(), words)
+    key("ESC")
+    S["presses"] = 0
+    return 0.8
 
 
 @step

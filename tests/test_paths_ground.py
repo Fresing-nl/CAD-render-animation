@@ -661,3 +661,24 @@ def test_cable_depth_between_points_at_a_corner():
         assert d == pytest.approx(gap, abs=0.00005)
     # A crossing keeps its depth inside the part, including when a point is repeated.
     assert distance([(-0.2, 0, 0), (-0.2, 0, 0), (0.1, 0, 0)]) == pytest.approx(-0.025, abs=0.00005)
+
+
+def test_one_list_in_wheel_order_and_one_guide():
+    scene, root = fresh()
+    def click(ob, p):
+        return [ob.name, list(root.matrix_world @ Vector(p))]
+    wheels = [click(EX.wheel(scene, y), (EX.WHEEL[0], y, sum(EX.WHEEL[1:]))) for y, _, _ in EX.LANES]
+    guide = [click(EX.named(scene, "CABLE GUIDE"), p) for p in (EX.TOP, EX.FOOT)]
+    rows = "100 Power; 120 LAND; 60 Data; 120 Power; 100 Power"
+    def make(picks, text):
+        return bpy.ops.fresing.ground_bundle(picks=json.dumps(picks + guide), sizes=text)
+    assert make(wheels, "100 Power; 120 Data") == {"CANCELLED"}
+    assert make(wheels, rows.replace("60 Data", "-60 Data")) == {"CANCELLED"}
+    assert make(wheels[:-1] + [wheels[0]], rows) == {"CANCELLED"}
+    assert not cables(scene) and not PG.lays(scene) and not scene.fresing.joints
+    assert make(wheels, rows) == {"FINISHED"}
+    assert len(cables(scene)) == 5 and len(PG.lays(scene)) == 1
+    for it, (y, diameter, kind) in zip(cables(scene), EX.LANES):
+        assert it.cable_kind == kind and it.diameter == pytest.approx(diameter)
+        assert paths._wheels(it)[0].part == EX.wheel(scene, y)
+    check_drawn(scene)
