@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 
 import bpy
-from bpy.props import StringProperty
+from bpy.props import FloatVectorProperty, StringProperty
 from mathutils import Vector
 
 from ..core import lifting_library as LL, lifting_reach as LR
@@ -289,4 +289,142 @@ class FRESING_OT_crane_fold(_Quick, bpy.types.Operator):
         return fold(scene, self.groups, scene.objects.get(self.rope), self.library)
 
 
-CLASSES = (FRESING_OT_crane_from_hook, FRESING_OT_crane_fold)
+
+def _poses(scene, crane, load, proposal):
+    from . import states
+    names = [j.name for j in lifting.own_joints(scene, crane)]
+    now = lifting.values(scene, crane)
+    try:
+        for label, values in (("Pickup", proposal.steps[0].before), ("Release", proposal.end)):
+            lifting.set_values(scene, crane, {**now, **values})
+            base = f"{label} {load.name}"[:48]
+            name = base
+            i = 1
+            while scene.fresing.poses.get(name):
+                i += 1
+                name = f"{base} {i}"
+            states.save_pose(scene, name, joints=names, places=False)
+    finally:
+        lifting.set_values(scene, crane, now)
+
+
+def carry(scene, hook, part, point, place):
+    """Make an ordinary lift path, with both ends on the ground, or leave the previous plan in place."""
+    from . import animation, lifting_hook_choice as HC, lifting_path as LP, lifting_rig as RG
+    if not hook or not part:
+        raise ValueError("A picked part is gone. Pick the hook and load again.")
+    if animation.has_keys(scene):
+        raise ValueError("Stop the animation before picking up a part.")
+    c = cable_lift.crane_at(scene, hook)
+    s = scene.fresing
+    plan = lifting.plan(scene)
+    if cable_lift.lifting_root(scene, part) or SC._carrier_of(scene, part):
+        raise ValueError(f"'{part.name}' moves on a joint. Pick a free part to carry.")
+    if any(ld.rig_state == "HUNG" and ld.hung_on == c.name for ld in plan.loads):
+        raise ValueError(f"'{c.name}' is carrying a load. Take it off the hook in Rigging first.")
+    ld = lifting.load_of_object(scene, part)
+    if ld and ld.rig_state != "NONE":
+        raise ValueError(f"'{ld.name}' already has rigging. Take it off in Rigging first.")
+    old = lifting.values(scene, c), HC.in_use(c), c.pose
+    previous = plan.crane_index, plan.load_index, plan.path_anim, plan.path_result, tuple(plan.set_down), plan.has_set_down
+    counts = len(s.animations), len(s.poses), s.animations_index, s.poses_index
+    fresh = ld is None
+    if fresh:
+        ld = lifting.new_load(scene, [part])
+    gear = ld.sling, ld.shackle, len(ld.points)
+    try:
+        plan.crane_index, plan.load_index = list(plan.cranes).index(c), list(plan.loads).index(ld)
+        if not ld.points:
+            RG.add_point(scene, ld, part, point)
+        lifting._update()
+        target = lifting.above_load(scene, ld, rigging=True, crane=c)
+        if target is None:
+            raise ValueError(f"Check the centre of gravity of '{ld.name}' under Load.")
+        answer = lifting.hook_to(scene, c, target, ld)
+        if not answer.ok:
+            raise ValueError(f"Cannot pick up '{ld.name}'. {answer.reason} Check the crane position and hoist limits.")
+        RG.hang(scene, c, ld)
+        plan.path_anim = ""
+        pr = LP.propose(scene, c, ld, place)
+        if not pr.ok:
+            raise ValueError(f"Cannot set down '{ld.name}'. {pr.reason} Choose a closer place or move the crane.")
+        if not pr.steps or pr.steps[0].kind != "take" or pr.steps[-1].kind != "put":
+            end = "pickup" if not pr.steps or pr.steps[0].kind != "take" else "release"
+            raise ValueError(f"'{ld.name}' cannot stand at {end}. Check the hoist travel and the surface below the load.")
+        _poses(scene, c, ld, pr)
+        return plan.message
+    except Exception:
+        na, np, ai, pi = counts
+        for items, size in ((s.animations, na), (s.poses, np)):
+            while len(items) > size:
+                items.remove(len(items) - 1)
+        s.animations_index, s.poses_index = ai, pi
+        if fresh:
+            lifting.remove_load(scene, ld)
+        else:
+            if ld.rig_state == "HUNG":
+                RG.remove(scene, ld)
+            ld["sling"], ld["shackle"] = gear[:2]
+            while len(ld.points) > gear[2]:
+                RG.remove_point(scene, ld, len(ld.points) - 1)
+        HC.back(scene, c, old[1])
+        lifting.set_values(scene, c, old[0])
+        c.pose = old[2]
+        plan.crane_index, plan.load_index, plan.path_anim, plan.path_result, plan.set_down, plan.has_set_down = previous
+        raise
+
+
+class FRESING_OT_crane_carry(_Quick, bpy.types.Operator):
+    """Click the hook, the lift point on a part and the place to set it down. Make a lift animation and save pickup and release poses. Check the rigging and path before use"""
+
+    bl_idname = "fresing.crane_carry"
+    bl_label = "Carry a part…"
+    hook: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The clicked hook")
+    part: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The part to carry")
+    point: FloatVectorProperty(size=3, options={"HIDDEN", "SKIP_SAVE"}, description="Lift point on the part")
+    place: FloatVectorProperty(size=3, options={"HIDDEN", "SKIP_SAVE"}, description="Where the part must stand")
+    prompts = ("Click the crane hook", "Click the lift point on the part to carry", "Click where to set it down")
+
+    def _click(self, context, ob, index, loc, normal):
+        scene = context.scene
+        if not self._clicks:
+            if not cable_lift.lifting_root(scene, ob):
+                self._status(context, f"Use Crane from hook on '{ob.name}' first, or pick a crane in Lifting.", alert=True)
+                return {"RUNNING_MODAL"}
+            self.hook = ob.name
+        else:
+            from . import lifting_rig as RG
+            self.part, self.point = ob.name, RG.point_of_click(ob, index, loc, normal)
+        self._clicks.append((ob.name, index, loc, normal))
+        self._status(context, self._next_prompt(context))
+        return {"RUNNING_MODAL"}
+
+    def modal(self, context, event):
+        from . import hover, ops_lifting
+        if (len(self._clicks) == 2 and event.type == "LEFTMOUSE" and event.value == "PRESS" and hover.active()):
+            ray = ops_lifting._region_ray(context, event)
+            if ray is None:
+                return {"PASS_THROUGH"}
+            scene = context.scene
+            c = cable_lift.crane_at(scene, scene.objects.get(self.hook))
+            names = set(lifting.own_names(scene, c)) | {self.part}
+            hit = ops_lifting.surface_hit(context, *ray, names, float(c.root.matrix_world.translation.z))
+            if hit is None:
+                self._status(context, "Click a surface under the load, or look down at the ground.", alert=True)
+                return {"RUNNING_MODAL"}
+            self.place = hit[0]
+            return self._finish(context)
+        return super().modal(context, event)
+
+    def execute(self, context):
+        scene = context.scene
+        try:
+            msg = carry(scene, scene.objects.get(self.hook), scene.objects.get(self.part), self.point, self.place)
+        except (ValueError, RuntimeError, LL.LibraryError, OSError) as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        self.report({"INFO"}, "Pickup and release saved. Check the rigging and path. " + msg)
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_crane_from_hook, FRESING_OT_crane_fold, FRESING_OT_crane_carry)

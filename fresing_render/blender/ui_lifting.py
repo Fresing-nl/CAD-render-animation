@@ -173,6 +173,7 @@ class FRESING_PT_lifting(_Panel, bpy.types.Panel):
         if scene.fresing.model_count:
             layout.operator("fresing.crane_from_hook", icon="EYEDROPPER")
             layout.operator("fresing.crane_fold", icon="CON_ROTLIKE")
+            layout.operator("fresing.crane_carry", icon="EMPTY_ARROWS")
         said(layout, context, "main", lines=2)
 
 

@@ -46,3 +46,62 @@ def test_wrong_rope_creates_nothing(tmp_path):
     assert bpy.ops.fresing.crane_fold(groups="|".join(parts[n].name for n in groups),
                                      rope=parts["CRAWLER FRAME"].name, library=str(tmp_path)) == {"CANCELLED"}
     assert not scene.fresing.joints and not list(tmp_path.iterdir())
+
+
+def test_carry_from_pick_to_release():
+    import test_lifting_rigging as T
+    from fresing_render.blender import animation, lifting_landing, lifting_path as LP, lifting_rig as RG
+    sc = T._new()
+    c = T._crane(sc)
+    ld = T._skid(sc)
+    part = lifting.load_parts(ld)[0]
+    target = lifting.above_load(sc, ld) + np.array([3., -5., 0.])
+    target[2] = 0.
+    count = len(sc.fresing.poses)
+    pick = dict(hook=LP._hook_part(sc, c).name, part=part.name)
+    before = lifting.values(sc, c)
+    assert bpy.ops.fresing.crane_carry(**pick, place=(500, 300, 0)) == {"CANCELLED"}
+    assert lifting.values(sc, c) == pytest.approx(before) and ld.rig_state == "NONE"
+    assert len(sc.fresing.poses) == count
+    assert bpy.ops.fresing.crane_carry(**pick, place=target) == {"FINISHED"}
+    assert len(sc.fresing.poses) == count + 2
+    assert [p.name.split()[0] for p in list(sc.fresing.poses)[-2:]] == ["Pickup", "Release"]
+    animation.bake(sc, LP.path_anim(sc))
+    for f in (sc.frame_start, sc.frame_end):
+        sc.frame_set(f)
+        assert lifting_landing.standing(ld)
+        assert abs(RG.ground_gap(sc, ld, pose=RG.rest_matrix(ld))["gap"]) < 0.005
+
+
+def test_carry_a_single_part_without_preparing_a_load():
+    import test_lifting_rigging as T
+    from fresing_render.blender import lifting_path as LP
+    sc = T._new()
+    c = T._crane(sc)
+    part = next(o for o in build.iter_parts(sc) if o.get(build.PROP_NAME) == "SKID FRAME")
+    lo, hi = build.world_bounds([part])
+    point = (lo + hi) / 2
+    point[2] = hi[2]
+    pick = dict(hook=LP._hook_part(sc, c).name, part=part.name, point=point)
+    assert bpy.ops.fresing.crane_carry(**pick, place=(500, 300, 0)) == {"CANCELLED"}
+    assert not lifting.plan(sc).loads
+    assert bpy.ops.fresing.crane_carry(**pick, place=(point[0] + 3, point[1] - 5, 0)) == {"FINISHED"}
+    assert lifting.active_load(sc).rig_state == "HUNG"
+    assert LP.path_anim(sc).blocks[0].lift_ground
+
+
+def test_carry_with_the_models_own_hook(tmp_path):
+    from fresing_render.blender import lifting_path as LP
+    sc, parts = model()
+    print_model.set_up_test_model(sc)
+    assert bpy.ops.fresing.crane_from_hook(hook=parts["HOOK"].name, library=str(tmp_path)) == {"FINISHED"}
+    root = lifting.import_model(bpy.context, os.path.join(os.path.dirname(__file__), "data", "test_loads.step"), "draft")
+    root.location.x = 11.
+    lifting._update()
+    part = next(o for o in build.iter_parts(sc) if o.get(build.PROP_NAME) == "SKID FRAME")
+    lo, hi = build.world_bounds([part])
+    point = (lo + hi) / 2
+    point[2] = hi[2]
+    pick = dict(hook=parts["HOOK"].name, part=part.name, point=point)
+    assert bpy.ops.fresing.crane_carry(**pick, place=(9., 6., 0.)) == {"FINISHED"}
+    assert LP.path_anim(sc).blocks[0].lift_ground

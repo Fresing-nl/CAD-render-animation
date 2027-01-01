@@ -1,5 +1,7 @@
 # 1044b – Find joints and a built-in crane
 
+1 Jan 23:25 UTC · Three carry tests and the PC check passed. A single part needs three picks. The test load stood within 5 mm of ground at both ends. An out-of-reach pick left no new load.
+
 1 Jan 23:20 UTC · The hook, folding groups and wrong-rope tests passed. Added a packaged-app click check for the full run. Next, carry a part from where it stands.
 
 1 Jan 23:17 UTC · Both new print checks passed, including clearance through the turn. The window offers a fixed joint or extra material on this print.

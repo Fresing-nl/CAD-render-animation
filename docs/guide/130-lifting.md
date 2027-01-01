@@ -19,6 +19,12 @@ the slewing house, then the main boom, folding boom and hook block. Click the st
 the pins and press Enter. Each assembly must sit inside the one before. Backspace takes a click back.
 If a pin is unclear, use **Set up a crane…** to pick it yourself.
 
+**Carry a part…** takes three clicks. Click the hook, then a lift point on the part and finally the place
+on the ground or deck where it must stand. A prepared load keeps its own lift points. Otherwise click as
+close as possible above the centre of gravity. Check the load weight, sling and clearances in the plan.
+The app saves **Pickup** and **Release** as crane poses. Play the new lift in **6 Animation** to see
+the load stand at both ends. If the hoist cannot reach, move the crane or pick a closer place.
+
 **The words the app uses.** The app checks a plan only against the data entered in it: the line at the top of the
 section says so every time – *"Planning aid only. Fresing Render checks this plan against the data entered in it, not
 against the real equipment, ground or load. The plan must be checked and approved by a competent person (for example
