@@ -105,3 +105,28 @@ def test_carry_with_the_models_own_hook(tmp_path):
     pick = dict(hook=parts["HOOK"].name, part=part.name, point=point)
     assert bpy.ops.fresing.crane_carry(**pick, place=(9., 6., 0.)) == {"FINISHED"}
     assert LP.path_anim(sc).blocks[0].lift_ground
+
+
+@pytest.mark.parametrize("button", ["cable", "carry"])
+def test_a_hook_offer_waits_for_enter(tmp_path, monkeypatch, button):
+    from types import SimpleNamespace
+    from fresing_render.blender import ops_cable_lift, quick_crane
+    sc, parts = model()
+    print_model.set_up_test_model(sc)
+    monkeypatch.setattr(lifting, "user_folder", lambda make=False: str(tmp_path))
+    cls = (ops_cable_lift.FRESING_OT_cable_lift if button == "cable"
+           else quick_crane.FRESING_OT_crane_carry)
+    messages = []
+    count = 2 if button == "cable" else 0
+    pick = SimpleNamespace(_clicks=[None] * count, next=False, _status=lambda ctx, text, **kw: messages.append(text),
+                           _next_prompt=lambda ctx: "Next pick")
+    for take in (False, True):
+        cls._click(pick, bpy.context, parts["HOOK"], 0, (0, 0, 0), (0, 0, 1))
+        assert "Boom bend" in messages[-1] and "Enter" in messages[-1]
+        assert not lifting.plan(sc).cranes
+        if not take:
+            cls._take_back(pick)
+            assert not pick._pending and len(pick._clicks) == count
+        else:
+            assert cls._enter(pick, bpy.context) == {"RUNNING_MODAL"}
+    assert len(pick._clicks) == count + 1 and len(lifting.plan(sc).cranes) == 1

@@ -88,6 +88,10 @@ fn(id="machines.track_make", order=1031, short="Make a track", task_ws=('animato
 fn(id="machines.digging_chain", order=1032, short="Digging chain", task_ws=('animator', 'builder'), title="Make a digging chain round a boom",
    family="machines", panel="FRESING_PT_tracks", button="fresing.digging_chain_make", guide="make-digging-chain",
    tour=("digging_chain_make",), pccheck=("motion.made_chains",), since="0.2.675")
+fn(id="machines.wheel_pairs", order=1033, short="More wheel pairs", task_ws=('animator', 'builder'),
+   title="More wheel pairs like these two", family="machines", panel="FRESING_PT_tracks",
+   button="fresing.track_more_pairs", guide="wheel-pairs", tour=("wheel_pairs",),
+   pccheck=("motion.track_pairs",), since="next")
 fn(id="machines.vehicles", order=1035, short="Vehicles", task_ws=('animator', 'builder'), title="Set up a vehicle: wheels, steering, suspension",
    family="machines", panel="FRESING_PT_vehicles", button="fresing.vehicle_setup", guide="vehicles-on-wheels",
    tour=("vehicle_car", "vehicle_truck"), pccheck=("motion.vehicles",), since="0.2.649")

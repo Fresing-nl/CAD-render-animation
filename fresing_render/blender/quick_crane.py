@@ -196,6 +196,37 @@ def fold(scene, names, rope, library):
     return crane
 
 
+def offer(picker, context, ob, index, loc, normal):
+    """Review the joint names before either lift accepts a hook that is new to the plan."""
+    picker._pending = None
+    if cable_lift.lifting_root(context.scene, ob):
+        return False
+    try:
+        if not lifting.understood():
+            raise ValueError("Open 8 Lifting plan and read the planning note before adding a crane.")
+        rows = chain(context.scene, ob)
+    except ValueError as exc:
+        picker._status(context, str(exc), alert=True)
+        return True
+    picker._pending = (ob.name, index, loc, normal)
+    names = ", ".join(f"{r}: {j}" for j, r in rows)
+    picker._status(context, names + ". Enter adds this crane to Lifting equipment without a chart. Esc cancels.")
+    return True
+
+
+def accept(picker, context):
+    # Its own undo step. Esc later cancels the lift and keeps the confirmed equipment.
+    try:
+        if "FINISHED" not in bpy.ops.fresing.crane_from_hook("EXEC_DEFAULT", True, hook=picker._pending[0]):
+            return
+    except RuntimeError as exc:
+        picker._status(context, str(exc), alert=True)
+        return
+    picker._clicks.append(picker._pending)
+    picker._pending = None
+    picker._status(context, "Crane added. " + picker._next_prompt(context))
+
+
 class _Quick(_Picker):
 
     @classmethod
@@ -354,8 +385,8 @@ def carry(scene, hook, part, point, place):
         _poses(scene, c, ld, pr)
         return plan.message
     except Exception:
-        na, np, ai, pi = counts
-        for items, size in ((s.animations, na), (s.poses, np)):
+        na, pose_count, ai, pi = counts
+        for items, size in ((s.animations, na), (s.poses, pose_count)):
             while len(items) > size:
                 items.remove(len(items) - 1)
         s.animations_index, s.poses_index = ai, pi
@@ -385,11 +416,21 @@ class FRESING_OT_crane_carry(_Quick, bpy.types.Operator):
     place: FloatVectorProperty(size=3, options={"HIDDEN", "SKIP_SAVE"}, description="Where the part must stand")
     prompts = ("Click the crane hook", "Click the lift point on the part to carry", "Click where to set it down")
 
+    def _take_back(self):
+        if getattr(self, "_pending", None):
+            self._pending = None
+        else:
+            super()._take_back()
+
+    def _enter(self, context):
+        if getattr(self, "_pending", None):
+            self.hook = self._pending[0]
+            accept(self, context)
+        return {"RUNNING_MODAL"}
+
     def _click(self, context, ob, index, loc, normal):
-        scene = context.scene
         if not self._clicks:
-            if not cable_lift.lifting_root(scene, ob):
-                self._status(context, f"Use Crane from hook on '{ob.name}' first, or pick a crane in Lifting.", alert=True)
+            if offer(self, context, ob, index, loc, normal):
                 return {"RUNNING_MODAL"}
             self.hook = ob.name
         else:
@@ -406,8 +447,16 @@ class FRESING_OT_crane_carry(_Quick, bpy.types.Operator):
             if ray is None:
                 return {"PASS_THROUGH"}
             scene = context.scene
-            c = cable_lift.crane_at(scene, scene.objects.get(self.hook))
+            hook, part = scene.objects.get(self.hook), scene.objects.get(self.part)
+            if not part or not hook or not cable_lift.lifting_root(scene, hook):
+                self._end(context)
+                self.report({"WARNING"}, "A picked part is gone. Pick the hook and load again.")
+                return {"CANCELLED"}
+            c = cable_lift.crane_at(scene, hook)
+            load = lifting.load_of_object(scene, part)
             names = set(lifting.own_names(scene, c)) | {self.part}
+            if load:
+                names.update(o.name for o in lifting.load_parts(load))
             hit = ops_lifting.surface_hit(context, *ray, names, float(c.root.matrix_world.translation.z))
             if hit is None:
                 self._status(context, "Click a surface under the load, or look down at the ground.", alert=True)

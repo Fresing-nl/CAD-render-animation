@@ -21,6 +21,15 @@ fn(id="lifting.place", order=1730, short="Place a crane", title="Place a crane f
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_place", guide="lifting-place", tour=("lifting_place",),
    pccheck=("lifting.place", "lifting.place_numbers", "lifting.hooks", "lifting.mobile_look", "lifting.crawlers", "lifting.truck_cranes"), lesson="ws_lifting:2", since="0.2.156", changed="0.2.689",
    workspaces=_LIFT)     # task 0687: much quicker beside a big model; 0807a: real hooks; 0807b: mobile cranes; 0807c: crawler cranes in detail; 0807d: the knuckle-boom cranes made again
+fn(id="lifting.from_hook", order=1731, short="Crane from hook", title="Find the crane from its hook on a machine",
+   family="lifting", panel="FRESING_PT_lifting", button="fresing.crane_from_hook", guide="built-in-crane",
+   tour=("crawler_hook",), pccheck=("lifting.carry",), since="next", workspaces=_LIFT)
+fn(id="lifting.fold", order=1732, short="Folding crane", title="Rig a folding crane",
+   family="lifting", panel="FRESING_PT_lifting", button="fresing.crane_fold", guide="built-in-crane",
+   tour=("crawler_hook",), pccheck=("lifting.fold",), since="next", workspaces=_LIFT)
+fn(id="lifting.carry", order=1733, short="Carry a part", title="Carry a part from pickup to release",
+   family="lifting", panel="FRESING_PT_lifting", button="fresing.crane_carry", guide="carry-part",
+   tour=("lifting_path",), pccheck=("lifting.carry",), since="next", workspaces=_LIFT)
 fn(id="lifting.setup", order=1740, short="Crane pose", title="Crane pose and chart set-up (counterweight, outrigger spread)", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_setup_value", guide="lifting-setup",
    tour=("lifting_place",), pccheck=("lifting.place",), since="0.2.156", workspaces=_LIFT)

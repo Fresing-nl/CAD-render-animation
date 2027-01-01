@@ -50,3 +50,18 @@ stop("print_model", OUT, "print_model", "A 3D print that moves",
      "gets thicker. Make writes the files for the slicer and a picture sheet (about half a minute).",
      where="File > Model for 3D printing…", animation="Everything that moves in the print", play=True,
      check=_check_print_model, auto="clip", since="0.2.666", order=1545)
+
+
+def _check_hook(scene):
+    from .. import build, quick_crane
+    hook = next(o for o in build.iter_parts(scene) if o.get(build.PROP_NAME) == "HOOK BLOCK")
+    rows = quick_crane.chain(scene, hook)
+    _check([role for _, role in rows] == ["slew", "luff", "knuckle", "hoist"], "Check the four joints above the hook")
+    return ", ".join(name for name, _ in rows)
+
+
+stop("crawler_hook", OUT, "print_model", "Find the crane from its hook",
+     "This crawler has four joints. Choose Crane from hook… and click the orange hook block. Read the names from Slew "
+     "to Hook. Esc leaves the model alone. Enter adds the crane to Lifting equipment without a load chart.",
+     where="8 Lifting plan > Crane from hook…", shot="Tour: model for 3D printing", check=_check_hook,
+     since="next", order=1546)
