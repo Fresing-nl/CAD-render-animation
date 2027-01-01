@@ -1,5 +1,7 @@
 # 1036a – Railways in one
 
+**1 Jan 12:37 UTC**  The windowed train and truck jobs passed. Fixed the Tokyo map gauge and picked up the remaining 1038a changes. All 177 railway and planner checks passed. Next is the repeat full run.
+
 **1 Jan 12:07 UTC**  All 72 local checks and nine trips passed. The server counted every frame through the final hold. The 1038a picture fix is in. Next is the full GitHub run.
 
 **1 Jan 11:53 UTC**  A train film could leave later pictures behind on its way to the server. Reproduced with picture 999 and fixed the transfer. Next I’ll check the frame counts on all nine trips.

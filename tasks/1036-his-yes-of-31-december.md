@@ -125,6 +125,12 @@ Blender 5.2.3 on Linux passed all nine trips again. The server's whole-film rang
 
 Codex (GPT-6), no subagents. The exact variant and effort are unavailable here. The brief's High setting fits the timing and geometry checks. No queue entry or merge into main.
 
+#### 1 January · Follow-up to run 53136329964
+
+- Both windowed jobs with raildrive and truckpage passed. Suite 81 found two Tokyo faults in the newer planner checks. Before the fix a line without a gauge used generic narrow track and a mapped 1,435 mm line came out at 1,067 mm. The planner now picks the regional design only if its gauge matches. Dual gauge and embedded track keep their own choices. Both tests failed locally before and passed after. All 177 planner, real railway, rail height, place region and regional track checks passed.
+- Suite 17 expected an old warning about test times. Merged the rest of 1038a through dcf055298, including its corrected expectation. The warning, existing rails on new terrain and shortened film checks all passed locally.
+- The heavy PC check passed its 15 checks but took 1.4 s for heavy.work against a 0.3 s median. Its timing limit stays unchanged. The third full run includes this check again.
+
 READY FOR THE LEAD: 1036a
 
 ### 1036c – Driving in one
