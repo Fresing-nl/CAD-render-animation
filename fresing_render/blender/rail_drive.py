@@ -173,7 +173,7 @@ class FRTrain(bpy.types.PropertyGroup):
 
 SCENE_PROPS = {
     "trains": CollectionProperty(type=FRTrain),
-    "trains_index": IntProperty(),
+    "trains_index": IntProperty(name="Selected train", description="Choose the train to edit or send along the track"),
     "train_kind": EnumProperty(name="Train", items=[(a, b, c, i) for i, (a, b, c, _d) in enumerate(READY)],
                                description="Which train is put on the track"),
     "train_wagons": IntProperty(name="Wagons", default=6, min=1, max=100, soft_max=40, description="How many wagons the goods train has"),

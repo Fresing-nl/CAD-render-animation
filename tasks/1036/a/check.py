@@ -96,6 +96,10 @@ def check(country, loco):
     res = animation.bake(sc, a)
     assert not res.get("warnings") and not ride.notes
     fps = animation.fps_of(a)
+    from fresing_render.blender import queue
+    first, last = queue.job_piece({}, res["frames"])
+    print("Server frames", first, last, "train samples", T.STATS["frames"])
+    assert first == 1 and last == sc.frame_end == T.STATS["frames"]
     frames = np.unique(np.linspace(1, int(ride.seconds * fps), 41).astype(int))
     side, over, turn = off_rails(sc, it, ride, map(int, frames))
     print("wheel sideways, height (m) and roll error (rad)", side, over, turn)
