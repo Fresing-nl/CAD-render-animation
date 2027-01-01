@@ -1,5 +1,9 @@
 # 1043e · Green, close by
 
+**23:20 UTC** · The same wood floor under grey skies, before and after the first picture review. The 30 green tests passed. Next are the edge views and second comparison.
+![Old floor](../../1043_page/e/old-floor.jpg)
+![New floor](../../1043_page/e/floor.jpg)
+
 **23:15 UTC** · The 25-frame wind check passed. The first square still shows angular leaves above the flowers. Next I’ll fix those and inspect the near views.
 ![Before](before.jpg)
 ![First pass](first.jpg)

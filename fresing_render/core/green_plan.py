@@ -479,7 +479,7 @@ def shape(p):
         buf = plant_sets.shape(p["plant"], p["variant"], p["lod"])
     else:
         buf = green_close.shape(p)
-    if p["role"] in TREES:
+    if p["role"] in TREES and not hasattr(buf, "points"):
         # Extend only the root collar below sloping ground. Keep the assigned foot.
         for v in buf.v:
             v[:, 2] -= .16*np.clip(1-v[:, 2]/.31, 0, 1)
@@ -487,8 +487,11 @@ def shape(p):
         for v in buf.v:
             v[:, 2] = np.minimum(v[:, 2], .67)
     if p["season"] == "bare" or not p["flowers"]:
-        buf._f = [(f, m, u) for f, m, u in buf._f if not m.startswith(("petal_", "flower_"))
-                  and (p["season"] != "bare" or m.startswith(("bark", "culm")))]
+        keep = [i for i, (_, m, _) in enumerate(buf._f) if not m.startswith(("petal_", "flower_"))
+                and (p["season"] != "bare" or m.startswith(("bark", "culm")))]
+        buf._f = [buf._f[i] for i in keep]
+        if hasattr(buf, "_uv"):
+            buf._uv = [buf._uv[i] for i in keep]
     return buf
 
 

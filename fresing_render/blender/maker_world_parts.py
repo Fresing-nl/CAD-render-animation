@@ -86,7 +86,7 @@ def _object(col, key, data):
 
 def _plants(col, rows):
     """Reuse the rock instancer. One copy of a plant mesh per variant and season."""
-    from . import green_wind, maker_scatter as MS
+    from . import green_finish, green_wind, maker_scatter as MS
     from ..core import green_plan
     shapes = bpy.data.collections.new("FR place plant shapes")
     shapes[TAG] = True
@@ -99,7 +99,7 @@ def _plants(col, rows):
             buf = green_plan.shape(row)
             mesh = bpy.data.meshes.new(name)
             mesh[MS.SHAPE_KEY] = key
-            MS._fill(mesh, buf, season=row["colours"])
+            green_finish.fill(mesh, buf, season=row["colours"])
             height = max((float(v[:,2].max()) for v in buf.v if len(v)), default=1.)
             shapes.objects.link(bpy.data.objects.new(name,mesh))
             cache[key] = i, max(height,.01)

@@ -164,14 +164,18 @@ def _grass(b, rng, name, fine):
         b.add(v, f.reshape(-1, 4), "grass_blade", np.repeat(u, k-1))
     if name not in ("meadow", "mown", "trodden"):
         for i in range(min(n, 6 if fine else 3)):
-            path = line[i] if reed else foot[i] + h*(s[:, None]*UP+.18*s[:, None]**2*d[i])
+            stature = rng.uniform(.72, 1.17)
+            bow = rng.uniform(.07, .42)
+            path = line[i] if reed else foot[i] + h*(stature*s[:, None]*UP+bow*s[:, None]**2*d[i])
             if not reed:
                 P.tube(b, path, .0016-.0008*s, "bark_green", 4)
             count = 34 if fine else 10
             q = np.linspace(0, 1, count)[:, None]
-            ear = path[-1]+(.17 if reed else .078)*(q*UP+q*q*.48*d[i])
+            ear = path[-1]+(.17 if reed else .078)*stature*(q*UP+q*q*bow*2*d[i])
             P.tube(b, ear, np.full(count, .0007), "bark_green", 3)
-            _fruit(b, ear+_ray(np.arange(count)*2.4)*.0016, .0027, .0058, "seed_husk", rng)
+            w = (.001+.0021*np.sin(q[:, 0]*3.1))*rng.uniform(.72, 1.2, count)
+            mat = "seed_husk" if rng.random() < .68 or name == "straw_tuft" else "grass_blade"
+            _fruit(b, ear+_ray(np.arange(count)*2.4)*w[:, None]*.74, w, w*1.95, mat, rng)
 
 
 def _floor(b, rng, name, fine):
@@ -186,7 +190,10 @@ def _floor(b, rng, name, fine):
         t = np.linspace(-1, 1, 17)
         line = np.stack((.76*t, .04*np.sin(5*t), .051+.018*np.cos(5*t)), axis=1)
         sides = 17 if fine else 7
-        P.tube(b, line, .06-.024*t, "bark", sides, False)
+        c = C.Close(depth=.009, cell=.018, long=6.)
+        grain = np.random.default_rng(rng.integers(10**6))
+        path, radii, along = C._resample(line, .06-.024*t, .009 if fine else .055)
+        C.skin(b, path, radii, along, "bark", 48 if fine else 11, c, int(grain.integers(9999)), cap=False)
         # Exposed wood and a splintered end grain at both breaks.
         for point, sign, r in [(line[0], -1, .084), (line[-1], 1, .036)]:
             axis = np.array([sign, 0., 0.])
@@ -196,16 +203,20 @@ def _floor(b, rng, name, fine):
                 P.tube(b, [q-.02*axis, q+rng.uniform(.016, .073)*axis], [.009, .001], "wood_break", 4)
         for i in (4, 9, 12):
             q = line[i]
-            P.tube(b, [q, q+[.05, .13, .08], q+[.18, .24, rng.uniform(.09, .18)]],
-                   [.032, .019, .01], "bark", 7)
+            lateral = rng.choice([-1, 1])*rng.uniform(.07, .31)
+            end = q+[rng.uniform(-.14, .23), lateral, rng.uniform(.04, .16)]
+            joint = .5*(end+q)+[.021, -.02, .014]
+            P.tube(b, [q, joint, end], [.034, .018, .008], "bark", 8)
+            P.tube(b, [joint, joint+[.12, lateral*.2, .04]], [.013, .002], "bark", 5)
+            _fruit(b, end, .008, .005, "wood_break", rng)
         return
     n = 73 if fine else 24
     p = _ray(rng.uniform(0, 6.28, n))*np.sqrt(rng.random((n, 1)))*.24
-    p[:, 2] = rng.uniform(.004, .028, n)
-    _fruit(b, p, rng.uniform(.035, .076, n), rng.uniform(.024, .053, n), "moss_tip", rng, int(fine))
+    p[:, 2] = rng.uniform(.001, .014, n)
+    _fruit(b, p, rng.uniform(.035, .076, n), rng.uniform(.013, .031, n), "moss_tip", rng, int(fine))
     if fine:
-        bases = np.repeat(p, 9, axis=0)+rng.normal(0, .014, (9*n, 3))
-        _leaves(b, rng, bases, _ray(np.arange(9*n))+2.6*UP, .057, .12, "moss_tip", 3, 0)
+        bases = np.repeat(p, 12, axis=0)+rng.normal(0, .011, (12*n, 3))
+        _leaves(b, rng, bases, _ray(np.arange(12*n))+2.6*UP, .058, .21, "moss_tip", 3, 0)
 
 
 def _spray(b, rng, name, month, fine):
@@ -219,7 +230,7 @@ def _spray(b, rng, name, month, fine):
         "heather": (.51, .49, .043, .14, "needles_heather"),
     }[name]
     at, angles, fruit = [], [], []
-    count = 18 if name in ("heather", "box_hedge") else 10
+    count = {"holly": 24, "laurel": 19, "box_hedge": 24, "heather": 21}.get(name, 10)
     for j in range(count):
         a = j*2.4+rng.normal(0, .23)
         t = np.linspace(0, 1, 10)
@@ -233,7 +244,7 @@ def _spray(b, rng, name, month, fine):
         path = _ray(a)*radius*spread*(start+(1-start)*t[:, None]) + UP*(z[:, None]*h-.008)
         path += _ray(a+1.57)*(.045*np.sin(6*t))[:, None]
         bark = "bark_green" if name in ("ivy", "bramble") else "bark"
-        P.tube(b, path, h*(.013-.011*t), bark, 6)
+        P.tube(b, path, h*(.008-.007*t), bark, 6)
         for k in range(2, 10):
             phi = a+k*2.4
             axis = _ray(phi)+UP*rng.uniform(.28, 1.15)
@@ -248,7 +259,7 @@ def _spray(b, rng, name, month, fine):
                     # Three leaflets from one petiole.
                     at.extend([base, base])
                     angles.extend([angle-1., angle+1.])
-            if rng.random() < .34:
+            if rng.random() < (.84 if name == "heather" else .4):
                 fruit.append(end)
     d = _ray(np.array(angles))
     d[:, 2] = rng.uniform(.05, .79, len(at))
@@ -260,7 +271,10 @@ def _spray(b, rng, name, month, fine):
         if name == "holly" and month in (10, 11, 12, 1, 2):
             _fruit(b, tip+_ray(np.arange(3)*2.1)*.005, .006, .006, "fruit_holly", rng, 1)
         if name == "heather" and month in (7, 8, 9):
-            _fruit(b, tip+np.arange(6)[:, None]*UP*.006, .005, .006, "flower_heather", rng)
+            q = np.arange(8)[:, None]
+            shoot = tip+q*UP*.008
+            P.tube(b, shoot, np.full(len(q), .001), "bark_green", 3)
+            _fruit(b, shoot+_ray(q[:, 0]*2.4)*.003, .005, .0055, "flower_heather", rng)
 
 
 def _tree(row):
@@ -276,7 +290,7 @@ def _tree(row):
     elif name == "silver_birch":
         c = replace(c, bark="peel", rough_foot=.9, depth=.005)
     elif name in ("old_oak", "olive"):
-        c = replace(c, bark="furrow", depth=.019, twist=.076)
+        c = replace(c, bark="furrow", depth=.012, cell=.021, twist=.076)
     if p.way in ("stems", "umbrella"):
         n = replace(n, flare=1.65, limb=max(1.48, n.limb), spread=n.spread*.78)
     if p.way == "umbrella":
@@ -302,5 +316,38 @@ def shape(row):
     elif fine and plant_sets.plants()[name].way in ("tree", "stems", "umbrella", "hanging"):
         return _tree(row)
     else:
-        return plant_sets.shape(name, row["variant"], row["lod"])
+        return _round_leaves(plant_sets.shape(name, row["variant"], row["lod"]), fine, rng)
     return b
+
+def _round_leaves(buf, fine, rng):
+    """Expand the paired half blades of 0814 at their original twig positions."""
+    verts = buf.verts()
+    finish = C.CloseBuf()
+    kept = []
+    i = 0
+    while i < len(buf._f):
+        f, mat, shade = buf._f[i]
+        i += 1
+        if mat.startswith(("leaf_", "flower_")) and i < len(buf._f):
+            other, m, _ = buf._f[i]
+            if (mat == m and f.shape == other.shape and f.shape[1] in (3, 4)
+                    and np.array_equal(f[:, 0], other[:, -1]) and np.array_equal(f[:, -1], other[:, 0])):
+                i += 1
+                at, end = verts[f[:, 0]], verts[f[:, -1]]
+                way = P._unit(end-at)
+                length = np.linalg.norm(end-at, axis=1)
+                cross = verts[f[:, 1]]-verts[other[:, -2]]
+                wide = np.linalg.norm(cross, axis=1)/np.maximum(length, .0001)
+                normal = P._unit(np.cross(way, cross))
+                C.blades(finish, at, way, normal, length, wide, mat, shade, rng, 6 if fine else 4)
+                C._stalks(finish, at-way*(length*.12)[:, None], at, .0011, "bark_green", shade)
+                continue
+        kept.append((f, mat, shade))
+    if finish.n:
+        buf._f = kept
+        offset = buf.n
+        buf.v.extend(finish.v)
+        buf.n += finish.n
+        for f, m, u in finish._f:
+            buf.faces(f, m, offset, u)
+    return buf

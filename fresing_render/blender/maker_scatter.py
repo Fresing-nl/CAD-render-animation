@@ -451,7 +451,8 @@ def fill_shapes() -> int:
             if key.startswith("green:"):
                 from ..core import green_plan
                 row = green_plan.from_key(key)
-                _fill(me, green_plan.shape(row), season=row["colours"])
+                from . import green_finish
+                green_finish.fill(me, green_plan.shape(row), season=row["colours"])
                 done += 1
                 continue
             kind, lod, v = key.split(":")
