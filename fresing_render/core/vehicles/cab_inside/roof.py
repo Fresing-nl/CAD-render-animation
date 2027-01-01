@@ -5,6 +5,7 @@ import math
 
 import numpy as np
 
+from .. import kit
 from ..kit import Model, tube
 from ._trim import finishes, sheet, surface
 
@@ -43,7 +44,14 @@ def make(v, style):
         for offset in (0, 0.036) if style == "show" else (0,):
             y = sign * (half - 0.006 - offset)
             out.append(tube("HEADLINING EDGE", v.accent, [(x, y, height(x, y) - 0.019) for x in np.linspace(start, end, 38)], 0.005, 8))
+    from ..cab_behind.roof import opening
+    cut = kit.cutter(opening(*v.vent), kit.TOP, -1., 1.)()
+    for i, p in enumerate(out):
+        if not p.name.startswith(("HEADLINING BAY", "ROOF BINDING")):
+            continue
+        if abs(p.V[:, 0].mean()-v.vent[0]) < v.vent[1]/2+np.ptp(p.V[:, 0])/2:
+            out[i] = kit.solid(p.name, p.mat, kit.manifold(p)-cut)
     return Model(out)
 
 
-MODULES = finishes("roof", make, ("formed liner", "padded liner", "quilted liner"), ("canopy",), ("grey", "trim", "brass"))
+MODULES = finishes("roof", make, ("formed liner", "padded liner", "quilted liner"), ("canopy", "vent"), ("grey", "trim", "brass"))

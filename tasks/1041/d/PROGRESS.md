@@ -1,0 +1,7 @@
+# 1041d · One truck
+
+23:05 UTC · All 19 sizes passed the frame checks, including left and right seat fixings. The fittings also follow the cab through tilt. Next comes the service bay.
+
+23:02 UTC · The cab frame is on the released base. Checking all 19 sizes. Next comes the service hatch and its wiper drive.
+
+23:00 UTC · Replayed the 108 positions of the original suspension film on the original truck. The radius rods run through the air spring seats. Checking the other axles and steering stops too.

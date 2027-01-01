@@ -328,8 +328,9 @@ def make(v):
 
 def pieces(lay, base):
     """Fit about the cab zero, including the drop of its suspension on this chassis."""
-    from . import slots
+    from . import cab_move, slots
     cab = next(p for p in base if p.kind == "cab")
+    mount = cab_move.of_slot(getattr(cab, "module", None), "cab", ())
     r = lay.room
     out = [q for q in base if not (q.prefix == "in_things." and lay.one("in_things") == "standard")]
     # Keep the fittings and all the names in a packed cab. Tiny lettering
@@ -359,5 +360,6 @@ def pieces(lay, base):
                 data["door"] = (node, pivot, info["how"], side*info["far"], fraction)
                 prefix = ""
         at = tuple(a+b for a,b in zip(cab.at, q.at))
-        out.append(modular.Piece(module, modular.Values(module, data), at, node=q.place.on if q.place.name == "bunk" else "body", kind="inside", prefix=prefix, shelf="truck"))
+        out.append(modular.Piece(module, modular.Values(module, data), at, node=q.place.on if q.place.name == "bunk" else mount,
+                                 kind="inside", prefix=prefix, shelf="truck"))
     return out

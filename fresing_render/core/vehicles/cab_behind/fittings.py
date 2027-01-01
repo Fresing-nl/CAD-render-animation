@@ -24,7 +24,7 @@ def materials(v):
 def fastener(parts, name, at, direction):
     """Flat washer and hex head. The fixing face is at 'at'."""
     d = np.array(direction, float)
-    parts.append(tube(name + " WASHER", "steel", [at, at + d * .0014], .009, 14))
+    parts.append(tube(name + " WASHER", "steel", [at, at + d * .0014], .009, 10))
     parts.append(tube(name + " BOLT", "zinc", [at + d * .0014, at + d * .0054], .0065, 6))
 
 
@@ -44,7 +44,13 @@ def fitted(parts, grid, axis):
     out, start = [], 0
     for p in parts:
         stop = start + len(p.V)
-        q = part(p.name, p.mat, points[start:stop], p.T, 35, p.node)
+        if p.name.endswith((" BOLT", " WASHER", " SPINDLE", " PULLEY")):
+            # Do not bend circular fittings with the stamping.
+            delta = np.zeros(3)
+            delta[axis] = np.mean(points[start:stop, axis] - p.V[:, axis])
+            q = p.moved(t=delta)
+        else:
+            q = part(p.name, p.mat, points[start:stop], p.T, 35, p.node)
         out.append(replace(q, lamp=p.lamp))
         start = stop
     return out

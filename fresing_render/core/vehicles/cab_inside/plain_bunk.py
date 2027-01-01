@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 from ..cab_room import repeats
-from ..kit import Door, Model, box_cage, part, rbox, rect, smooth, tris, tube
+from ..kit import SIDE, Door, Model, box_cage, circle, part, plate, rbox, rect, smooth, tris, tube
 from .sleeper import finish, screw, sets
 
 
@@ -68,6 +68,8 @@ def make(v, trim):
     back, front = .046, v.deep - (.065 if high else .036)
     w = min(v.wide - .058, 2.00 if high else 2.08)
     x, d = (front + back)/2, front - back
+    # Cap travel at the available overhead clearance, even on the first high roof.
+    limit = min(80, math.degrees(math.asin(min(1., (v.clearance-top-.048)/(front+.04-back))))) if high else 45
     out = []
     for s in (-1, 1):
         y = s*(w/2 + .009)
@@ -79,7 +81,16 @@ def make(v, trim):
         out += screw(.022, y-s*.14, .071)
         out += screw(.074, y, .036)
         out.append(tube("BERTH HINGE PIN", "steel", [(.055, y-s*.034, top), (.055, y+s*.016, top)], .006, 10))
-        out.append(rbox("BERTH HINGE LEAF", "steel", (.024, .012, top), (.055, s*(w/2-.006), top/2+.006), .004, 1, "lift"))
+        # A spring plunger bears against the leaf. Its socket comes
+        # under the nose exactly at the raised stop.
+        rim = rect(.043, .006, .067, top+.006, .004, 3)
+        face = sorted((s*w/2, s*(w/2-.012)))
+        out.append(plate("BERTH HINGE LEAF", "steel", rim, SIDE, *face, node="lift",
+                         holes=[circle(.055, top-.018, .0048, 12)]))
+        a = math.radians(limit)
+        px, pz = .055 + .018*math.sin(a), top - .018*math.cos(a)
+        out.append(tube("BERTH DETENT", "zinc", [(px, s*(w/2+t), pz) for t in (0., .023)], .004, 12))
+        out.append(tube("DETENT CAP", "black", [(px, s*(w/2+t), pz) for t in (.017, .024)], .007, 12))
         out.append(rbox("BUNK FRAME", shell, (.033, w, .038), (x+s*(d-.033)/2, 0, .019), .005, 1, "lift"))
         out.append(rbox("BUNK FRAME END", shell, (d-.066, .025, .038), (x, s*(w-.025)/2, .019), .004, 1, "lift"))
     n, gap = repeats(w-.05, .060, .032)
@@ -126,8 +137,6 @@ def make(v, trim):
                           "cloth" if trim == "work" else "rail_linen", compact))
         out.append(tube("BUNK LIFT LOOP", "vinyl", [(front+.005, y, z) for y, z in
                          ((-.05, .021), (-.044, .07), (0, .077), (.044, .07), (.05, .021))], .006, 8, "lift", spline=3))
-    # Cap travel at the available overhead clearance, even on the first high roof.
-    limit = min(80, math.degrees(math.asin(min(1., (v.clearance-top-.048)/(front+.04-back))))) if high else 45
     return Model(out, doors={"lift": Door((.055, 0, top), "y", limit)})
 
 

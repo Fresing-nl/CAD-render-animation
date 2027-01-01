@@ -16,6 +16,7 @@ from .kit import Door, rbox, tube
 CAB, HATCH, LINKS = "cab", "hatch", "cab_links"
 MIRRORS = {"door_fl": "mirror_l", "door_fr": "mirror_r"}
 BARREL, ROD, SPRING, HEAD, HOSE = 1.0, 2.0, 3.0, 4.0, 5.0        # aims at the head | aims and gets longer | gets longer and fatter | goes along | hangs
+STAGE, PAWL = 6., 7.  # rigid telescopic stage and sliding rear lock (Full only)
 LETS_GO = (3.0, 5.0)                                            # degrees tilted between which springs and rear dampers come off the cab
 STUFF = .06                                                     # m of rod that always shows
 # m ahead and up: where these cabs really turn over, seen from ``CabModel.pivot``. About that one their lower edge went through the headlamps, the cooler or a
@@ -155,7 +156,7 @@ def split(c, cab: str = "") -> tuple:
     if not c.links or not c.travel:
         return c.parts, c.doors, {}
     hinge, deg, names = c.hatch if c.hatch else ((0, 0, 0), 0.0, ())
-    ahead, up = HINGE.get(cab, (0.0, 0.0))
+    ahead, up = (0., 0.) if c.carrier else HINGE.get(cab, (0.0, 0.0))
     pivot = (c.pivot[0] + ahead, c.pivot[1], c.pivot[2] + up)
     hoses = _hoses(c, pivot, cab)
     old = ("LOOM CLIP", "CAB LOOM") if hoses else ()             # the cab's own drawing of them: for one that never moves
@@ -165,7 +166,7 @@ def split(c, cab: str = "") -> tuple:
         if p.name in old:
             continue
         node = p.node
-        if node in MIRRORS and p.name.startswith("MIRROR") and node in c.doors:
+        if node in MIRRORS and p.name.startswith("MIRROR") and not p.name.startswith(("MIRROR DOUBLER", "MIRROR SLEEVE", "MIRROR NUT", "MIRROR GLAND")) and node in c.doors:
             node = MIRRORS[node]
             if node not in feet or p.name.startswith("MIRROR ARM") and _middle_of(p)[2] < feet[node][2]:
                 feet[node] = _middle_of(p)
@@ -174,6 +175,12 @@ def split(c, cab: str = "") -> tuple:
         out.append(p if node == p.node else p.moved(node=node))
         out[-1].skin = getattr(p, "skin", None)
     out += [p for p in c.fixed if p.name not in old] + hoses
+    for p in c.carrier:
+        q = p.moved(node=LINKS)
+        q.tie = np.empty((len(p.V), 3, 3), "f4")
+        q.tie[:, 0], q.tie[:, 1] = middle(c), pivot
+        q.tie[:, 2] = (PAWL if p.name == "CAB LOCK CLAW" else HEAD, 1., -pivot[0])
+        out.append(q)
     for p in c.ties:
         if p.name in old:
             continue
@@ -191,7 +198,13 @@ def split(c, cab: str = "") -> tuple:
         else:
             kind = {"bellows": SPRING, "coil": SPRING}.get(k.kind) or (ROD if p.name.endswith(" ROD") else BARREL)
         q = p.moved(node=LINKS)
+        if k.stroke and kind != HEAD:
+            kind = STAGE
         q.tie = _tie(k, p, kind)
+        if k.stroke:
+            q.tie[:, 2, 2] = 1. if p.name.endswith(" ROD") else .5 if p.name.endswith((" STAGE", " STOP")) else 0.
+        elif c.carrier:
+            q.tie[:, 2, 2] = -pivot[0]
         out.append(q)
     for n, d in c.doors.items():
         doors[n] = Door(d.pivot, d.how, d.far, d.on or CAB)
@@ -235,7 +248,16 @@ def follow(V, tie, M) -> np.ndarray:
     a, b, kind, s, off = tie[:, 0], tie[:, 1], tie[:, 2, 0], tie[:, 2, 1], tie[:, 2, 2]
     go = lambda P: P @ M[:3, :3].T + M[:3, 3]                   # noqa: E731
     turn = math.degrees(math.acos(min(max((np.trace(M[:3, :3]) - 1) / 2, -1.0), 1.0)))
-    held = 1.0 - np.where(kind == HOSE, 0, off) * min(max((turn - LETS_GO[0]) / (LETS_GO[1] - LETS_GO[0]), 0.0), 1.0)
+    held = 1.0 - np.where((kind == HOSE) | (kind == STAGE), 0, off) * min(max((turn - LETS_GO[0]) / (LETS_GO[1] - LETS_GO[0]), 0.0), 1.0)
+    # A pure service tilt leaves the sprung carrier at rest. Recover the
+    # centre of the XZ turn from t=(I-R)p, distinguishing it from road pitch
+    # about the middle of the cab. Negative off stores the hinge abscissa.
+    axis = -off
+    tipping = np.zeros(len(V), bool)
+    if turn > 1e-6 and abs(M[1, 1]-1.) < 1e-8:
+        x = .5 * (M[0, 3] + M[0, 2] * M[2, 3] / max(1e-15, 1.-M[0, 0]))
+        tipping = (off < 0) & (abs(axis - x) < .0001)
+    held = np.where(off < 0, ~tipping, held)
     head = b + (go(b) - b) * held[:, None]
     L0, L = np.linalg.norm(b - a, axis=1), np.linalg.norm(head - a, axis=1)
     u, v = (b - a) / L0[:, None], (head - a) / L[:, None]
@@ -243,12 +265,16 @@ def follow(V, tie, M) -> np.ndarray:
     q = _turned(r, u, v)
     barrel = a + v * np.minimum(s * L0, L - STUFF)[:, None] + q
     rod = a + v * (s * L)[:, None] + q
+    stage = a + v * (s * L0 + off * (L - L0))[:, None] + q
     fat = 1 + (np.clip((L0 / L) ** .35, .8, 1.12) - 1) * np.sin(np.pi * np.clip(s, 0, 1))
     spring = a + (head - a) * s[:, None] + r * fat[:, None]     # its ends stay flat on frame and cab
     rigid = V + (go(V) - V) * held[:, None]
+    from .cab_behind._cradle import release
+    pawl = rigid.copy()
+    pawl[tipping, 0] -= release(turn)
     (P0, t0), (P1, t1) = hang(a, b, off, s), hang(a, go(b), off, s)                # (a hose has its length where the others have "lets go")
     hose = P1 + _turned(V - P0, t0 / np.linalg.norm(t0, axis=1)[:, None], t1 / np.linalg.norm(t1, axis=1)[:, None])
     out = V.copy()
-    for k, P in ((BARREL, barrel), (ROD, rod), (SPRING, spring), (HEAD, rigid), (HOSE, hose)):
+    for k, P in ((BARREL, barrel), (ROD, rod), (SPRING, spring), (HEAD, rigid), (HOSE, hose), (STAGE, stage), (PAWL, pawl)):
         out[kind == k] = P[kind == k]
     return out

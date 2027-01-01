@@ -192,6 +192,9 @@ Under **Cab**, **Steering wheel** moves the driver's place to the other side. Th
 The gauges and second screen show example readings. Try the dipped beam and the position lamps at night.
 In a sleeper, choose the curtains, beds, drawer and cooler. The roof height determines whether there is an upper bed.
 Look behind the service hatch for the pipes and wiring, inside the doors for the window lifts and under the steps for their brackets.
+In **Full detail**, follow the seat fixings down to the crossmembers and the step brackets back to the chassis rails.
+On a tilting cab, watch the rear locks release and the cylinder extend in two stages. The springs stay under the pivot.
+The frame is drawn for pictures and animation. Its dimensions do not give load ratings.
 
 Under **Personal things** choose **A few**, **Lived in** or **Full**. Change **Arrangement number** to try another layout.
 Use **Add accessories** to put individual things where you want them. The page tells you if a place is full.

@@ -24,7 +24,7 @@ from . import joints
 from . import vehicle_rig as VR
 
 GROUP = "FR cab links"
-VERSION = 2
+VERSION = 3
 KEYS = ("cab.up", "cab.nod", "cab.lean")
 MIRRORS = ("cab.mirror.L", "cab.mirror.R")
 HATCH_S, TILT_S, LAP_S = 2.5, 10.0, .4        # seconds: the hatch opens, the pump lifts the cab, between the two
@@ -140,7 +140,7 @@ def node_group():
 
     def v(op, a, b=(0.0, 0.0, 0.0)):
         nd = n("ShaderNodeVectorMath", {0: a, 1: b}, operation=op)
-        return nd.outputs["Value" if op in ("LENGTH", "DOT_PRODUCT") else "Vector"]
+        return nd.outputs["Value" if op in ("LENGTH", "DISTANCE", "DOT_PRODUCT") else "Vector"]
 
     def by(a, s):
         return n("ShaderNodeVectorMath", {0: a, "Scale": s}, operation="SCALE").outputs["Vector"]
@@ -157,6 +157,13 @@ def node_group():
         return n("FunctionNodeTransformPoint", {0: v("SUBTRACT", p, gi["Rest"]), 1: T}).outputs[0]
     lo, hi = (math.radians(q) for q in CM.LETS_GO)
     held = m("SUBTRACT", 1.0, m("MULTIPLY", off, m("DIVIDE", m("SUBTRACT", turned, lo), hi - lo, True)))
+    # A service tilt leaves the pivot still. On the road the carrier
+    # follows the cab. Legacy spring meshes keep their release interval.
+    service = m("LESS_THAN", v("DISTANCE", go(gi["Rest"]), gi["Rest"]), .00001)
+    def choose(test, yes, no):
+        return n("GeometryNodeSwitch", {0: test, 1: no, 2: yes}, input_type="FLOAT").outputs[0]
+    held = choose(m("LESS_THAN", off, 0.), m("SUBTRACT", 1., service), held)
+    held = choose(m("GREATER_THAN", kind, CM.STAGE-.1), choose(m("LESS_THAN", kind, CM.STAGE+.1), 1., held), held)
     shift = v("SUBTRACT", go(B), B)
     head = v("ADD", B, by(shift, held))
     d0, d1 = v("SUBTRACT", B, A), v("SUBTRACT", head, A)
@@ -173,17 +180,20 @@ def node_group():
         return v("ADD", v("ADD", A, by(d, s)), n("ShaderNodeCombineXYZ", {2: z}).outputs[0]), v("NORMALIZE", v("ADD", d, n("ShaderNodeCombineXYZ", {2: dz}).outputs[0]))
     barrel = v("ADD", v("ADD", A, by(w, m("MINIMUM", m("MULTIPLY", s, L0), m("SUBTRACT", L1, CM.STUFF)))), q)
     rod = v("ADD", v("ADD", A, by(d1, s)), q)
+    stage = v("ADD", v("ADD", A, by(w, m("ADD", m("MULTIPLY", s, L0), m("MULTIPLY", off, m("SUBTRACT", L1, L0))))), q)
     fat = m("MINIMUM", m("MAXIMUM", m("POWER", m("DIVIDE", L0, L1), .35), .8), 1.12)
     along = m("MINIMUM", m("MAXIMUM", s, 0.0), 1.0)
     bulge = m("SINE", m("MULTIPLY", along, math.pi))
     spring = v("ADD", v("ADD", A, by(d1, s)), by(r, m("ADD", 1.0, m("MULTIPLY", m("SUBTRACT", fat, 1.0), bulge))))
     rigid = v("ADD", P, by(v("SUBTRACT", go(P), P), held))
+    withdraw = m("MULTIPLY", service, m("DIVIDE", turned, math.radians(.12), True))
+    pawl = v("ADD", rigid, by((-.047, 0., 0.), withdraw))
     (h0, t0), (h1, t1) = hang(d0), hang(v("ADD", d0, shift))
     r, x, c = v("SUBTRACT", P, h0), v("CROSS_PRODUCT", t0, t1), v("DOT_PRODUCT", t0, t1)
     q = v("ADD", v("ADD", by(r, c), v("CROSS_PRODUCT", x, r)), by(x, m("DIVIDE", v("DOT_PRODUCT", x, r), m("ADD", 1.0, c))))
     hose = v("ADD", h1, q)
     out = P
-    for k, to in ((CM.BARREL, barrel), (CM.ROD, rod), (CM.SPRING, spring), (CM.HEAD, rigid), (CM.HOSE, hose)):
+    for k, to in ((CM.BARREL, barrel), (CM.ROD, rod), (CM.SPRING, spring), (CM.HEAD, rigid), (CM.HOSE, hose), (CM.STAGE, stage), (CM.PAWL, pawl)):
         out = n("GeometryNodeSwitch", {0: n("ShaderNodeMath", {0: kind, 1: k, 2: .1}, operation="COMPARE").outputs[0], 1: out, 2: to}, input_type="VECTOR").outputs[0]
     real = n("GeometryNodeRealizeInstances", {0: gi["Geometry"]}).outputs[0]
     n("NodeGroupOutput", {0: n("GeometryNodeSetPosition", {"Geometry": real, "Position": out}).outputs[0]})

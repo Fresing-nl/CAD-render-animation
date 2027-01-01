@@ -3,14 +3,21 @@ from ..kit import Model, rbox, tube, plate, SIDE, rect
 from .fittings import families, fastener, materials
 
 
-def make(v):
-    style, metal, bright = materials(v)
-    parts = []
+def toes(v):
     top = max(z for x, z in v.outline) - .042
     back = -max(d for z, d, t in v.treads) - .014
     half = v.deep / 2 - (.099 if v.open_steps else .052)
     if v.open_steps:
         back = -v.wide + .061
+
+    return tuple((x, back-.052, top-.014) for x in (-half, half))
+
+
+def make(v):
+    style, metal, bright = materials(v)
+    parts = []
+    half, toe, height = toes(v)[1]
+    back, top = toe+.052, height+.014
 
     def box(name, mat, at, size, r=.002):
         parts.append(rbox(name, mat, size, at, r, 1))
