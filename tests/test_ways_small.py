@@ -389,3 +389,13 @@ def test_foot_traffic_cuts_inside_a_bend():
     left = edges([(0,0,0),(10,0,0),(18,6,0)])
     assert left[0] == pytest.approx(straight[0])
     assert left[1] > straight[1]+.06
+
+
+def test_cobbles_fill_most_of_their_bed():
+    m = one(highway="path",surface="cobblestone",width=2,edge="none")["mesh"]
+    area = 0.
+    for face,mat in zip(m["faces"],m["materials"]):
+        if len(face) == 8 and mat in ("cobblestone","granite","bluestone","stone"):
+            ring = [m["verts"][i] for i in face]
+            area += max(0.,sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(ring,ring[1:]+ring[:1]))/2)
+    assert .64 < area/(2*12) < .96

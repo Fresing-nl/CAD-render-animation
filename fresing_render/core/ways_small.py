@@ -510,8 +510,18 @@ def _paving(m, p, rng, z):
                 x, y = max(a,0), min(length,a+step)
                 if y-x > .015:
                     s, t = (x+y)/2, (l+r-w)/2
-                    m.stone(rng.choice((mat,mat,"stone","bluestone","granite")), s, t,
-                            (y-x)*.46, (r-l)*.46, z(s,t)+rng.uniform(.002,.012), .074, rng)
+                    # Split setts almost touch at the bedding. Round each
+                    # corner separately and carry the cross slope through it.
+                    dx, dy = .48*(y-x), .48*(r-l)
+                    c1,c2,c3,c4 = (rng.uniform(.12,.42) for _ in range(4))
+                    rim = ((-1+c1,-1),(1-c2,-1),(1,-1+c2),(1,1-c3),
+                           (1-c3,1),(-1+c4,1),(-1,1-c4),(-1,-1+c1))
+                    top = rng.uniform(.002,.012)
+                    def ring(scale, h):
+                        pts = [(s+scale*dx*u,t+scale*dy*v) for u,v in rim]
+                        return [m.path.at(i,j,z(i,j)+h) for i,j in pts]
+                    m.loft(rng.choice((mat,mat,"stone","bluestone","granite")),
+                           (ring(1.,-.052), ring(1.,top-.009), ring(.91,top)))
                 continue
             _tile(m, tile, max(0, a+.002), min(length, a+step-.002), l-w/2+.002, r-w/2-.002,
                   z, rng.uniform(-.001, .001))

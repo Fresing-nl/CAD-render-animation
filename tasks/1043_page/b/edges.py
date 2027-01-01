@@ -21,8 +21,8 @@ def measure(lines):
 for name in views.PATHS:
     p, *_ = views.path_data(name)
     m = p["mesh"]
-    # End the bed where the first unmasked details start. Two saturated
-    # stations on each bank and all intermediate shoulder samples.
+    # End the bed where the first unmasked details start. Two boundary
+    # samples on each bank and all intermediate shoulder samples.
     n = {"steps":7, "boardwalk":7, "cobblestone":7, "kerb":7, "track":15}.get(name,13)
     end = np.flatnonzero(m["margin"])[-1]+1
     rows = np.array(m["verts"][:end]).reshape(-1,n,3)
