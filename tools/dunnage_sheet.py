@@ -88,12 +88,16 @@ def boat():
         yield tube("RAIL", STEEL, [(-1.94, s, 1.16), (1.65, s, 1.16)], 0.018)
 
 
-def put(scene, name, parts, at):
+def put(scene, name, parts, at, worn=False):
     ob = bpy.data.objects.new(name, SU.V._mesh(name, *SU.SH.arrays(list(parts)), []))
     scene.collection.objects.link(ob)
     if name in D.TITLES:
-        dunnage.finish(ob.data, crib=name == "crib")
+        dunnage.finish(ob.data, worn=worn, crib=name == "crib")
     ob.location = at
+    if worn:
+        bpy.context.view_layer.update()
+        ob[dunnage.CO.CHOICE] = dunnage.CO.pack(dunnage.CO.of("HARD"))
+        dunnage.condition.write(scene, ob, [ob], {})
     return ob
 
 
@@ -114,7 +118,7 @@ def main():
         parts = boat() if hull else cylinder(model == "drum") if curved else machine()
         obs = [put(scene, model, parts, (0, 0, p.bearing + (r if curved and not hull else 0)))]
         for x in (-d, d):
-            obs.append(put(scene, k, D.draw(p), (x, 0, 0)))
+            obs.append(put(scene, k, D.draw(p), (x, 0, 0), worn=i == 10))
         close = i in (2, 4, 5, 7, 10, 12)
         at = (d + 0.65, -l / 2 - 0.65, height + 0.38) if close else (3.4, -5.7, 2.05)
         target = (d, -l * 0.32, height * 0.69) if close else (0, 0, height * 0.85 + 0.28)

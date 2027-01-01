@@ -142,17 +142,11 @@ def _wood(p, mat):
         top = [(-b, 0.06 * h), ((0.45 if p.kind == "wedge" else 0.18) * l, h), (b, h)]
     outline = [(-b, 0), (b, 0), *reversed(top)]
     out = [slab("SAWN", mat, outline, FRONT, -w / 2, w / 2, min(0.002, h / 40, w / 40), sides=2)]
-    # Open arcs on the end face, with a checking split running out from the heart.
+    # The grain shader draws the rings. Add a split from the heart to the edge.
     for sign in (-1, 1):
         if sign < 0 and p.kind in ("wedge", "chock"):
             continue
         d = min(w, h)
-        for i in range(1, 9):
-            arc = [
-                (0.06 * w + i * 0.047 * d * math.cos(t), sign * (b + 0.00005), 0.48 * h + i * 0.042 * d * math.sin(t))
-                for t in np.linspace(0.2 * i, 0.2 * i + 6.05, 38)
-            ]
-            out.append(tube("END GRAIN", "timber_dark", arc, min(0.00055, 0.003 * d), 5))
         out.append(
             tube(
                 "CHECK",

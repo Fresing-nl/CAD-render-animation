@@ -27,14 +27,14 @@ def finish(mesh, worn=False, crib=False):
             mat = original.copy()
             mat.name = name
             if key.startswith("timber"):
-                grain(mat, across)
+                grain(mat, across, worn)
             if worn:
                 condition.wire(mat, {}, key.startswith("support_"))
         mesh.materials[i] = mat
     return mesh
 
 
-def grain(mat, across):
+def grain(mat, across, worn):
     """Sawn faces and annual rings in object metres. Bark-free timber runs along Y."""
     tree = mat.node_tree
     new, link = tree.nodes.new, tree.links.new
@@ -72,7 +72,30 @@ def grain(mat, across):
     bump.inputs["Strength"].default_value = 0.36
     bump.inputs["Distance"].default_value = 0.00065
     link(mix.outputs[0], bump.inputs["Height"])
-    link(bump.outputs[0], shader.inputs["Normal"])
+    normal = bump.outputs[0]
+    if worn:
+        # Use the same knocks and grease as the app's wear group. A knocked timber
+        # face shows compressed grain, with no change to the bearing dimensions.
+        attr = new("ShaderNodeAttribute")
+        attr.attribute_type, attr.attribute_name = "INSTANCER", CO.EDGE
+        amount = new("ShaderNodeSeparateXYZ")
+        link(attr.outputs["Vector"], amount.inputs[0])
+        knocks = new("ShaderNodeTexNoise")
+        knocks.inputs["Scale"].default_value = 31
+        knocks.inputs["Detail"].default_value = 1.5
+        link(coords, knocks.inputs[0])
+        pits = new("ShaderNodeMapRange")
+        pits.inputs["From Min"].default_value = 0.66
+        pits.inputs["From Max"].default_value = 0.81
+        link(knocks.outputs[0], pits.inputs[0])
+        dent = new("ShaderNodeBump")
+        dent.name, dent.invert = "Compressed grain", True
+        dent.inputs["Distance"].default_value = 0.003
+        link(amount.outputs[0], dent.inputs["Strength"])
+        link(pits.outputs[0], dent.inputs["Height"])
+        link(normal, dent.inputs["Normal"])
+        normal = dent.outputs[0]
+    link(normal, shader.inputs["Normal"])
 
 
 def read(scene, root, tonnes):

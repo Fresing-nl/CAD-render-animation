@@ -1,6 +1,6 @@
 """Loose supports, in metres and tonnes."""
 
-SECS = 18  # until a run has recorded it (task 1022)
+SECS = 16  # until a run has recorded it (task 1022)
 import math
 
 import numpy as np
@@ -69,6 +69,8 @@ def test_loose_on_a_pipe(scene):
     assert ob.dimensions.y == pytest.approx(2.2, abs=0.02)
     assert op(action="edit", kind="vee", length=3, tonnes=200, wear="SLIGHT", turn=0.12) == {"FINISHED"}
     assert "OVER" in ob[B.NOTE] and ob.dimensions.y > 2.9
+    assert ob[B.CO.EDGE][0] > 0 and ob[B.CO.RUST][2] > 0
+    assert ob.data.materials[0].node_tree.nodes["Compressed grain"].invert
     assert op(action="copy", kind="stand", along=0.1, tonnes=10) == {"FINISHED"}
     assert len(B.pieces(scene, pipe)) == 3
 
