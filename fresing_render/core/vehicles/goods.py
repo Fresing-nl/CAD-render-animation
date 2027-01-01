@@ -90,7 +90,7 @@ def bags(b):
                 at = [(.2 + .4 * i, q * .20, (.40, .40)) for i in range(3) for q in (1, -1)]
             else:
                 at = [(.30 + .60 * i, q * .265, (.60, .27)) for i in range(2) for q in (1, 0, -1)]
-            b.add(*(rbox("BAG", "bag" if (k + i) % 5 else "paper", (w[0] - .01, w[1] - .01, .115), (x, y, zc), .05, b.v.pick(4, 2, 1)) for i, (x, y, w) in enumerate(at)))
+            b.add(*(rbox("BAG", "bag" if (k + i) % 5 else "paper", (w[0] - .01, w[1] - .01, .115), (x, y, zc), .05, b.v.pick(2, 2, 1)) for i, (x, y, w) in enumerate(at)))
     b.boxes = [((1.2, .8, .88), (.6, 0, .44))]
 
 

@@ -9,6 +9,8 @@ sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "too
 from fresing_render.core import vehicles as V                                                  # noqa: E402
 from fresing_render.core.vehicles import machine_frame as F, modular as M                      # noqa: E402
 
+from test_machine_frame import STARTS  # noqa: E402
+
 WAREHOUSE = ("reach_truck", "order_picker", "stacker", "stacker_agv", "pallet_walk", "pallet_ride", "pallet_hand", "tow_tractor")
 SPECIAL = ("side_loader", "four_way", "carried", "bent_aisle")
 SMALL = ("truck_e3", "truck_e4", "truck_ic", "truck_old")
@@ -18,7 +20,7 @@ KINDS = WAREHOUSE + SPECIAL + SMALL + BIG
 
 
 def start(name, **more):
-    d = F.starts()[name][1]
+    d = STARTS[name][1]
     return V.change(d, **more) if more else d
 
 
@@ -29,7 +31,7 @@ def parts(sp, only=None, level="near"):
 def from_afar(kind):
     """The 300 triangles one sees from afar reach as far as the machine itself, tilted, slid out or steered too (they lost all that was turned)."""
     from fresing_render.core.vehicles import far as FAR
-    name = next(i for i, (_l, sp) in F.starts().items() if sp["design"] == "machine_" + kind)
+    name = next(i for i, (_l, sp) in STARTS.items() if sp["design"] == "machine_" + kind)
     moves = {q.id: q for q in F.FRAME.layout(start(name)).rig.moves}
     for pose in ({}, {"to_" + q: moves[q].hi for q in ("tilt", "reach") if q in moves}, {"to_steer": moves["steer"].hi * .6} if "steer" in moves else {}):
         sp = start(name, **pose)
@@ -42,7 +44,7 @@ def from_afar(kind):
 def signs(kind):
     """Every badge, name and sign found ground under all its edges, in its smallest, usual and largest size (names hung over their hood's edge)."""
     from fresing_render.core.vehicles.machine_parts import _lift as L
-    name = next(i for i, (_l, sp) in F.starts().items() if sp["design"] == "machine_" + kind)
+    name = next(i for i, (_l, sp) in STARTS.items() if sp["design"] == "machine_" + kind)
     f = next(q for q in F.FRAME.fields(start(name)) if q.id == "size")
     ids = [o.id for o in f.options]
     for i in dict.fromkeys((ids[0], F.FRAME.read(start(name))["size"], ids[-1])):
@@ -53,7 +55,7 @@ def signs(kind):
 
 def dearest(kind):
     """The limits are for a machine with what it carries: the ready one and the largest size, with every load that fits."""
-    d = next(sp for i, (_l, sp) in F.starts().items() if sp["design"] == "machine_" + kind)
+    d = next(sp for i, (_l, sp) in STARTS.items() if sp["design"] == "machine_" + kind)
     fields = {q.id: q for q in F.FRAME.fields(d)}
     for size in {F.FRAME.read(d)["size"], fields["size"].options[-1].id}:
         sp = V.change(d, size=size)
@@ -68,21 +70,22 @@ def dearest(kind):
 
 
 def starts(kinds):
-    return [i for i, (_l, sp) in F.starts().items() if sp["design"][len("machine_"):] in kinds]
+    return [i for i, (_l, sp) in STARTS.items() if sp["design"][len("machine_"):] in kinds]
 
 
 def whole(name):
     """What ``test_machine_frame.py`` asks of every ready machine it draws: its triangles, one size at every level, nothing hanging in the air."""
     import test_machine_frame as T
-    T.test_triangles_and_one_size_at_every_level(name)
-    T.test_nothing_hangs_in_the_air(name)
+    from test_machine_frame_whole import test_nothing_hangs_in_the_air
+    T.every_level(name)
+    test_nothing_hangs_in_the_air(name)
     smooth(name, *(75, 55 if name == "b_ship_25t" else 25) if name.startswith("b_") else ())
 
 
 def smooth(name, most=60, painted=12):
     """``tools/smooth_check.py`` on the machine as one sees it from close by: no more uneven places than it had when it landed (the 3.5 t he approved has up to 75)."""
     import smooth_check
-    P = [p for p in F.make(F.starts()[name][1], "close").parts if p.name != "BAG"]             # (what it carries is 0891h's)
+    P = [p for p in F.make(STARTS[name][1], "close").parts if p.name != "BAG"]             # (what it carries is 0891h's)
     got, _out = smooth_check.check(P)
     seen = [q for q in got if P[q.index].mat == "body"]
     assert len(got) <= most and len(seen) <= painted, "\n".join(q.text() for q in [*seen, *got][:20])
@@ -91,4 +94,4 @@ def smooth(name, most=60, painted=12):
 def stands(kind, seed):
     """A random machine of this kind in a random pose: nothing stands in something else."""
     import test_machine_frame as T
-    T.test_nothing_stands_in_something_else("machine_" + kind, seed, 1)
+    T.nothing_stands_in_something_else("machine_" + kind, seed, 1)

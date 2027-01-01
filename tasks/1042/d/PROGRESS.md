@@ -1,3 +1,6 @@
 # 1042d · Forklifts and port machines
 
+**1 Jan, 23:13 UTC** · Brought in the warehouse trucks and reconnected their tests. The older reach truck shown here runs off its rails when fully out. Next come the port machines.
+![Original reach truck](../../0891_page/c/img/reach_1.jpg)
+
 **1 Jan, 23:04 UTC** · Started from main with the latest truck parts. First bring in the warehouse trucks, then the port machines. Only the reach truck and reach stacker get the close views this round.

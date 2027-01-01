@@ -60,3 +60,9 @@ def test_the_forks_go_up_and_stay_level():
             tip = F[F[:, 0] > F[:, 0].max() - .02]
             assert tip[:, 2].min() - F[:, 2].min() < .06, design
         assert z[0] < .45 and z[1] > z[0] + 2.5, (design, z)
+
+
+def test_lowered_diesel_fork_bars_stay_in_front_of_both_fenders():
+    parts = bake.model(made("forklift_diesel_cab", False), "near", split=True).parts
+    nose = max(p.V[:, 0].max() for p in parts if p.name == "FENDER")
+    assert min(p.V[:, 0].min() for p in parts if p.name == "FORK BAR") > nose + .005

@@ -18,6 +18,10 @@ SEVEN = {"electric_2t": (-1.61, 1.47, 1.15, 2.06, 1.25), "diesel_3_5t": (-2.539,
          "compact_6m": (-3.075, 2.120, 1.84, 1.89, 2.39), "site_17m": (-4.420, 3.140, 2.44, 2.69, 2.75), "rotating_25m": (-4.70, 4.335, 2.49, 3.05, 3.05)}
 STARTS = F.starts()
 TYPES = [d.id for d in F.designs()]
+TRUCKS = {"machine_" + k for k in ("reach_truck", "order_picker", "stacker", "stacker_agv", "pallet_walk", "pallet_ride", "pallet_hand", "tow_tractor", "side_loader", "four_way", "carried", "bent_aisle",
+                                   "truck_e3", "truck_e4", "truck_ic", "truck_old", "truck_mid", "truck_heavy", "truck_steel", "rough")}      # drawn in test_machine_trucks*.py, a family each
+DRAWN = [i for i in STARTS if STARTS[i][1]["design"] not in TRUCKS]
+OTHER_KINDS = [i for i in TYPES if i not in TRUCKS]
 
 
 def lay(sp):
@@ -69,8 +73,8 @@ def test_every_choice_fits_or_says_why(design):
 
 def test_random_machines_in_random_poses():
     rng, seen = random.Random(891), set()
-    for _k in range(70):
-        sp = H.anyone(rng)
+    for k in range(len(TYPES) + 50):
+        sp = H.anyone(rng, [V.design(TYPES[k])]) if k < len(TYPES) else H.anyone(rng)      # every kind once, then any
         q = lay(sp)
         assert all(H.sentence(c.text) for c in q.clashes), q.clashes
         assert all(set(c.fields) - {f.id for f in F.fields(sp)} <= {"arm", "size", "run", "steer", "tool", "stand", "weight", "coupler", "legs"} for c in q.clashes)
@@ -81,7 +85,7 @@ def test_random_machines_in_random_poses():
             tubes = q.rig.tubes(r)
             for (_l, _r, _a, end), (long, _q, x0, x1) in zip(tubes, tubes[1:]):
                 assert x1 - long < end - .02 and x0 - long > -.001
-        assert len(q.pieces()) > 8
+        assert len(q.pieces()) > 6                                      # (a tow tractor on its own has 8)
         json.dumps(q.mechanism())
         seen.add(sp["design"])
     assert seen == set(TYPES)
@@ -237,10 +241,10 @@ def test_the_steel_things_stand_beside_each_other():
     assert any("battery" in c.text for c in q.clashes)
 
 
-def nothing_stands_in_something_else(design):
+def nothing_stands_in_something_else(design, seed=7, most=5):
     """Five random ones of a kind (half of the kinds each in ``test_machine_frame_poses_a`` and ``_b``: 10 to 60 s a kind)."""
-    rng, bad, n = random.Random(7), {}, 0
-    while n < 5:
+    rng, bad, n = random.Random(seed), {}, 0
+    while n < most:
         sp = H.anyone(rng, [V.design(design)])
         if lay(sp).clashes:                                               # (a pose into the ground is refused, not drawn)
             continue
