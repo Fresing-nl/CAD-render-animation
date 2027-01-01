@@ -17,14 +17,15 @@ SHOTS = {
     "tower": ("stayed_one", "grey", (-150, 5.55, 1.65, -155, 7.8, 1.2, 35)),
     "rail": ("arch_over", "grey", (-5, 7.55, 1.55, 0, 8.2, .92, 40)),
     "joint": ("suspension_old", "morning", (-300, 3.28, 1.62, -297.6, 2.4, 0, 33)),
-    "below": ("box", "noon", (-24, 14.7, -1.7, -28, 12.35, -.96, 29)),
+    "drain": ("box", "morning", (-22.45, 13.95, -1.03, -24, 12.27, -.52, 45)),
+    "splice": ("truss", "morning", (48.52, 7.84, -1.52, 47.96, 6.25, -1.27, 38)),
     "cradle": ("stayed_one", "morning", (44, 9.9, -2.3, 40.55, 7.24, -1.9, 29)),
     "hinge": ("bascule", "noon", (-11, 10.65, .35, -13.6, 7.8, -.72, 39)),
     "plates": ("arch_over", "noon", (-1.28, 7.45, .76, .07, 5.64, .03, 43)),
-    "weight": ("lift", "grey", (-21.3, 6.42, 19.55, -22.7, 5.45, 19.55, 33)),
+    "weight": ("lift", "grey", (-20.25, 6.42, 20.25, -22.7, 5.45, 19.8, 29)),
     "drawpin": ("draw", "morning", (-.24, 8.67, 7.65, -1.42, 7.0, 7.0, 46)),
     "race": ("swing", "grey", (-18.0, 7.37, -2.27, -19.28, 5.44, -2.28, 38)),
-    "flange": ("stayed_one", "morning", (-4.2, 9.10, 1.35, -2.8, 7.1, 1.93, 34)),
+    "flange": ("stayed_one", "morning", (-.24, 8.26, 1.87, 1.02, 6.98, 1.19, 57)),
     "lift": ("lift", "noon", "bank@74"),
     "draw": ("draw", "morning", "deck@60"),
     "bascule": ("bascule", "grey", "thirty@70"),
@@ -56,6 +57,10 @@ def picture(out, key, case, weather, view, ages=False):
     s.sun_elevation = 18 if weather == "morning" else 58
     s.light_rotation = 300 if weather == "morning" else 220
     world.apply(sc, s)
+    # Expose for the mechanism in shade, keeping the application sky and sun.
+    if key in {"race", "weight", "splice", "drain", "hinge", "hanger"}:
+        sc.view_settings.exposure += {"race": 2.45, "weight": 1.65, "hinge": 1.1, "splice": 3.2,
+                                      "hanger": .8}.get(key, 1.45)
     if isinstance(view, tuple):
         dy = float(p.road(p.mid + view[0]) - p.road(p.mid))
         view = (*view[:2], view[2] + dy, *view[3:5], view[5] + dy, view[6])

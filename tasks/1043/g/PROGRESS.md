@@ -1,5 +1,8 @@
 # 1043g – Great bridges close by
 
+23:34 UTC · The sleeve and cable jacket now taper into each other. The dark edge is gone. Seven checks passed.
+![Strands at the seal](../../1043_page/g/flange.jpg)
+
 23:34 UTC · Checked the plate, drain and door at walking distance. The drain now shows the clip and its outlet.
 ![Drain and cable tray](../../1043_page/g/drain.jpg)
 

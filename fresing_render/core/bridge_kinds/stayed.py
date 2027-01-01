@@ -248,10 +248,17 @@ def _stay(w, m, E, T, r, sg):
         return
     # The bundle terminates inside the sealed damper. At the tower the
     # bearing plate must reach back into even a tapered, leaning leg.
-    B.cable(m, P, r, "sheath", k=6 if w.fine == 1 else 12)
-
     t = unit(P[1] - P[0])
-    k = 8 if w.fine == 1 else 12
+    if w.fine == 1 or np.linalg.norm(v) <= 4.0:
+        B.cable(m, P, r, "sheath", k=6 if w.fine == 1 else 12)
+    else:
+        # Keep the flared boot and jacket on one surface. Equal-radius
+        # overlapping shells made a jagged dark ring in grazing light.
+        boot = E + np.array([3.48, 3.64, 3.67, 3.68, 3.72, 3.92, 3.96])[:, None] * t
+        tail = P[np.linalg.norm(P - E, axis=1) > 3.97]
+        radii = np.r_[.94, .94, .94, 1.32, 1.32, 1., 1., np.ones(len(tail))]
+        B.cable(m, np.vstack((boot, tail)), radii * r, "sheath", k=16, side=unit(np.cross(t, Z)))
+    k = 8 if w.fine == 1 else 20
     m.bars([E - t * 0.5], [E + t * 3.3], tube(1.35 * r + 0.02, k), Z, "zinc", smooth=True)
     if w.fine > 1:
         m.bars([E + t * 3.3, E + t * 0.4], [E + t * 3.55, E + t * 0.62], tube(1.65 * r + 0.035, k), Z, "dark", smooth=True)
@@ -270,10 +277,8 @@ def _stay(w, m, E, T, r, sg):
         spokes = np.cos(theta[:, None]) * axis + np.sin(theta[:, None]) * up
         core = E + 3.48 * t + spokes * r
         m.bars(core, core + .24 * t, tube(.16 * r, 6), axis, "strand", smooth=True)
-        B.cable(m, E + np.array([3.67, 3.72, 3.92])[:, None] * t,
-                [1.32 * r, 1.32 * r, r], "sheath", side=axis)
         flange = E + 3.29 * t
-        m.bars([flange - .045 * t], [flange + .045 * t], tube(1.65 * r + .09, 16), axis, "steel")
+        m.bars([flange - .045 * t], [flange + .045 * t], tube(1.65 * r + .09, 24), axis, "steel")
         m.bolts(flange + .045 * t + spokes[::2] * (1.65 * r + .061), t, .018, .024, "zinc")
         m.boxes([T - sg * X * .36], X * .47, (0, .36, 0), Z * .38, "steel", .03)
         q = E + t * 3.4                                    # the damper's two struts down to the deck
