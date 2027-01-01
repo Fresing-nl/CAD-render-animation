@@ -95,8 +95,9 @@ def test_waves_fade_with_distance_and_grow_with_speed():
 def test_bow_wave_by_speed_and_place():
     s0, r0 = W.bow_wave(np.array([0.2, 1.0]), 0.0)
     assert np.all(s0 == 0.0) and np.all(r0 == 1.0)
-    s, r = W.bow_wave(np.array([0.2, 1.0]), 10.0)
-    assert s[1] > s[0] > 0.5 and r[1] > r[0] == 1.0
+    s, r = W.bow_wave(np.array([0.2, 0.9, 1.0]), 10.0)
+    assert s[2] > s[1] > s[0] > 0.5 and r[1] > r[0] == 1.0
+    assert r[2] < 0.5                                  # nothing white ahead of her stem (0838d)
     assert W.bow_wave(1.0, 4.0)[0] < W.bow_wave(1.0, 10.0)[0]
 
 

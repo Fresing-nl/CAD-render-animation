@@ -755,25 +755,29 @@ def _later() -> None:
 def _resync():
     """After an undo step was made (a thing deleted, a copy put down): only settings are written here, nothing is made or
     taken out – an undo would keep a pointer to it (task 0810). The next button, Build or save clears up (``sync``)."""
-    from . import float_wet
     for scene in bpy.data.scenes:
-        if _idle(scene):
-            continue
-        mine = {}
-        for it in settings(scene).items:
-            alive = it.obj is not None and it.obj.name in scene.objects
-            if alive:
-                mine[it.obj.name] = it.key
-            cog = body_empty(it)
-            for c in float_wet.of(cog).values() if cog is not None else ():     # (no foam round a thing that is gone)
-                if bool(c.get("fr_float_gone")) == alive:
-                    c["fr_float_gone"] = not alive
-                    c.hide_viewport = c.hide_render = not alive
-        for ob in scene.objects:
-            con = ob.constraints.get(CON)
-            if con is not None and ob.name not in mine and (con.target is None or con.target.get("fr_float_ob") != ob.name):
-                _drop_con(ob)
+        _resync_scene(scene)
     return None
+
+
+def _resync_scene(scene):
+    if _idle(scene):
+        return
+    from . import float_wet
+    # Delete can unlink the object or clear the row's pointer altogether. The rig still
+    # carries the row key in both cases. Keep it intact for Undo and hide only its wet parts.
+    mine = {it.obj.name: it.key for it in items(scene)}
+    alive = set(mine.values())
+    for ob in scene.objects:
+        if ob.get(TAG) == "body":
+            gone = ob.get(OF) not in alive
+            for c in float_wet.of(ob).values():
+                if bool(c.get("fr_float_gone")) != gone:
+                    c["fr_float_gone"] = gone
+                    c.hide_viewport = c.hide_render = gone
+        con = ob.constraints.get(CON)
+        if con is not None and ob.name not in mine and (con.target is None or con.target.get("fr_float_ob") != ob.name):
+            _drop_con(ob)
 
 
 # =============================================================================
@@ -1134,6 +1138,8 @@ def _on_load(_dummy=None):
 
 
 def register() -> None:
+    from . import live_made
+    live_made.draw_again_after_undo(_resync_scene)
     h = bpy.app.handlers
     for lst, fn in ((h.depsgraph_update_post, _on_depsgraph), (h.frame_change_pre, _on_frame), (h.load_post, _on_load)):
         if fn not in lst:

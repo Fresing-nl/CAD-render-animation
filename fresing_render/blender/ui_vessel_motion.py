@@ -181,12 +181,15 @@ class FRESING_PT_vessel_work(_Panel, bpy.types.Panel):
         elif vw.mode in ("DP", "TURN"):
             col.row(align=True).prop(vw, "side", text="Bow to" if vw.mode == "TURN" else "Push to", expand=True)
             col.prop(vw, "thrust", text="Thrust", slider=True)
-        wrap(layout, context, vessel_work.words(scene), icon="INFO")
+        from . import wake_fast                              # task 0838d
+        wrap(layout, context, wake_fast.work_words(scene, vessel_work.words(scene)), icon="INFO")
         from .ops_scene import draw_start_scene             # task 0160: Build puts back the start scene's setting
         draw_start_scene(layout, context, ["vessel_work", "weather.vessel_speed"])
         if not s.sea_foam:
             wrap(layout, context, "Tick 'Foam' (Background & surroundings) to see the wake and the jets.",
                  icon="ERROR")
+        for line in wake_fast.words(scene):
+            wrap(layout, context, line, icon="INFO")
 
         # -- the thrusters
         gap(layout)

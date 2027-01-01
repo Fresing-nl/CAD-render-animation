@@ -1,5 +1,5 @@
 <a id="exploded-views"></a>
-### Exploded views
+#### Exploded views
 
 <img class="panel" src="img/xviews_window.png" alt="The Exploded views window: the list of views, Explode, Shown, and the clicked piece's row">
 

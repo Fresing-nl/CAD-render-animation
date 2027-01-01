@@ -58,6 +58,36 @@ film has to be run through once to read the new movement – press the round arr
   Pictures and videos from the render queue show the same water as the view.
 - Changing the river afterwards is fine: the water is worked out again on the new one.
 
+<a id="moving-water-hulls"></a>
+#### A ship, a barge or a boat
+
+<img src="img/moving_water_hull.jpg" alt="A plain barge that turns in a river before a quay, foam at her bow and a wake behind her">
+
+A ship that lies or sails in a **river, canal, harbour or lake** moves the water round her: a small wave before her bow, a wake
+behind her, waves that come back from the quay, and water that comes to rest when she lies still.
+
+1. Click any part of the ship and tick **Moves the water**. The line under it names her: "The hull of 'Barge' moves River 1".
+2. Move her: along a drawn path ([Drive along a path](#drive-path)), along the line she sails ([Vessel motion](#vessel-motion)), or by hand.
+3. Press **Build & play**.
+
+- **Her whole hull counts as one body**, up to where the water can reach. What stands on her deck does not count, nor do her cranes:
+  tick a box on deck and her hull gets the tick.
+- **Counts as** (under **More**): **By itself** knows a vessel of the Vessels list, a boat from the props and what floats on a
+  drawn path. Choose **One hull** for a ship it does not know, and **Part by part** when every part moves the water by itself.
+- **On a long trip** the piece of moving water goes along with her. Its cells follow her size: 10 cm for a rowing boat, 25 cm for a
+  6 m wide barge, 0.5 – 1 m for a ship.
+- **Does the first picture show her under way?** Then she has her wake already.
+- **In the app's sea with terrain**, a stopped ship keeps the water round her. When she sails slowly (up to about 3 knots)
+  in shallow water or near the shore, you see the harbour water too. In deep water away from shore or at higher speed,
+  the wake from **Drive** takes over in about a second and a half. It fades back as she comes in or stops.
+  If Drive has no wake for her, the harbour water follows her all the way, also when you move her by hand or along a sailing line.
+- **Her propellers** push the water in a river or a lake. They do so for the vessel that [Vessel at work](#vessel-work) is about. In
+  the sea you see the white water that Vessel at work draws.
+- **Little water under her keel**: the water beside her sinks and runs faster. That a real ship sinks deeper then (squat) is **not**
+  shown: she stays at the height you gave her.
+- A quay, a lock or a pier must be **ground from the Surroundings maker** or another ticked part, at least as thick as one cell of
+  the water. A wall that is only drawn does not hold the water.
+
 **What it does not do.** It is made to look right. **It is no calculation**: don't read forces, levels or flow from it.
 
 - At a **waterfall** the water stays as it is drawn; the panel says so.
@@ -65,3 +95,4 @@ film has to be run through once to read the new movement – press the round arr
   out of a bucket. Drops are drawn on top.
 - **Moves the water** alone leaves the part where it is. To make it bob or drift, use [**Let it float**](#let-it-float).
 - Parts thinner than 2 cm move no water, and one much smaller than the cells only a little.
+<!-- End the list before the next section’s anchor when the guide is joined. -->

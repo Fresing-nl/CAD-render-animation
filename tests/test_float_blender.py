@@ -213,6 +213,49 @@ def test_it_lies_in_the_water_before_any_build_and_follows_the_time_line():
     assert c.matrix_world.translation.x == pytest.approx(10.0, abs=1.0)
 
 
+@pytest.mark.parametrize("global_delete", [False, True])
+def test_delete_a_floating_container_undo_and_redo(global_delete):
+    scene = _new()
+    assert bpy.ops.fresing.import_step(filepath=STEP, quality="draft") == {"FINISHED"}
+    X.looks(scene)
+    X.sea(scene, 3.0, X.PILE)
+    box = surroundings.add_prop(scene, "CONTAINER")
+    box.location = (-3.0, 12.0, 0.0)
+    other = X.named(scene, "BUOY.ASM")
+    F.add(scene, [other])
+    F.add(scene, [box], weight_mode="TYPED", weight=20000.0)
+    X.sea(scene, 5.0, X.PILE)
+    animation.bake(scene, _wait(scene, 2.0))
+    animation.clear_keys(scene)
+    names = []
+    for ob in (box, other):
+        wet = float_wet.of(F.body_empty(F.item_of(scene, ob)))
+        assert set(wet) == {"ring", "band"}
+        names.append([c.name for c in wet.values()])
+    bpy.ops.object.select_all(action="DESELECT")
+    box.select_set(True)
+    bpy.context.view_layer.objects.active = box
+    bpy.ops.ed.undo_push(message="Both floating")
+    assert bpy.ops.object.delete(use_global=global_delete) == {"FINISHED"}
+    bpy.ops.ed.undo_push(message="Container gone")
+
+    def check(gone):
+        F._resync()  # in a window the timer runs after the undo step
+        assert len(F.items(bpy.context.scene)) == (1 if gone else 2)
+        for i, pair in enumerate(names):
+            for name in pair:
+                c = bpy.data.objects[name]
+                assert c.hide_viewport == c.hide_render == (gone and i == 0)
+                assert bool(c.get("fr_float_gone")) == c.hide_render
+
+    check(True)
+    for _ in range(2):
+        assert bpy.ops.ed.undo() == {"FINISHED"}
+        check(False)
+        assert bpy.ops.ed.redo() == {"FINISHED"}
+        check(True)
+
+
 def test_let_go_off_a_ships_deck():
     """The thing stands on the moving ship and is let go: until then it goes with the ship, then it floats by itself."""
     scene = _new()

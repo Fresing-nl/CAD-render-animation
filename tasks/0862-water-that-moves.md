@@ -311,6 +311,88 @@ Read first: `tasks/0862/APP-API.md`, `WATER-API.md` (3, 5, 7), `tasks/0874/WADIN
 **An independent tester** who did not write it: a hull as wide as the canal, one that runs aground, two that pass, a 400 m ship, a rowing boat, a hull without a deck, undo, a line changed after Build.
 **Done when:** test vessel and harbour made from plain shapes (a box hull and a plain barge: no vessel equipment, `CLAUDE.md` 6) as a tour stop and PC-check line · a clip of 12 s: a barge comes up a river, turns before the quay and moors, from above and from the quay, **for the owner's OK** (private clips repository, the four lines of `tasks/OWNER-PAGES.md`) · then `[full run]`, report, queued · `tasks/0862/APP-API.md` gets a section "Hulls".
 
+## Design 0862e (30 Dec 2026)
+
+Measured first (4-core web machine, one core used; box hull 90 × 11.4 m, 2.5 m deep in 4 m of water, window 250 × 70 m): a picture
+costs 14 ms at 1 m cells, 23 ms at 0.75 m, 42 ms at 0.5 m (reading the hull 0.1 s, once). Drawing: the points of a sheet cost
+0.14 ms per 1,000 whatever changed, the UV layers next to nothing.
+
+- **One window that goes along, over one sheet for the whole way.** The water, the ground and the push that holds the river are laid once
+  for the whole trip (`rect`, one hole in the river, one mesh: no seam can come). Worked out is a window of a fixed size in it that the
+  hull pushes along (`core/moving_water_hulls.going`): it moves only when she would come nearer than a margin to its side, so astern she goes
+  back through her own wake. Several windows in a row would each start from still water (a jump in the wake) and cut the river again
+  at every change. The window's place is part of a kept state: a jump gives what playing gives.
+- **Cells by the hull** (`hull_cell`): about a 20th of her beam, 0.1 … 1 m, coarser until the window and the sheet fit the budget.
+- **The hull = one body** (`core.Hull`): per upright column her lowest skin; all above it up to her rail counts as hull. So an
+  open barge stays dry, plates and frames inside cost nothing, and rolling and pitching need no new reading.
+- **Which parts** (`blender/moving_water_hulls.py`): the vessel's fixed parts (`VS._members`, `_fixed`) that reach down to the water. A
+  vessel = one of the vessels' list, a boat of the app, what drives level; the tick chooses "One hull" for what floats clear of the ground
+  (never a machine on tracks), and a tick on her cargo goes to her hull. Everything else by the choice "Counts as".
+- **Her propellers** = a push on the water, in rivers and lakes, for the vessel "Vessel at work" is about; in the sea 0838's churn is seen.
+- **Open sea or harbour** = `core.moving_water_hulls.harbour(…)`, the only place.
+- Two hulls whose ways meet: one still window round both, coarser cells.
+
+## Report 0862e (30 Dec 2026)
+
+**What is there.** All seven points of the brief. The border between moving water and the sea's own wake, and what was learned:
+`tasks/layout/0862e.md`; for other tasks: `tasks/0862/APP-API.md` 8. A tour stop "A ship moves the river", a PC-check line, a guide part.
+
+**Measured** (4-core web machine, processor, bench of still water unless named):
+
+| What | Got | Against |
+| --- | --- | --- |
+| Bow wave, barge 24 x 6 m, 1.1 m deep in 4 m, at 1 / 2 / 3 m/s | 0.03 / 0.08 / 0.12 m at most | v2/2g: 0.05 / 0.20 / 0.46 m |
+| The same, hull 2.5 m deep in 4 m | 0.12 / 0.30 / 0.57 m at most (mean 0.05 / 0.24 / 0.50) | **over the limit at single cells**, by a third at 2 and 3 m/s, more at 1 |
+| Wave angle, shallow (Froude 1.75) / deep | 33.8° / 15.6° | book 34.9° / 19.5°, prototype 37.9° / 22.4° |
+| Water lost or made in a closed basin, 60 s | 0.03 millionths | 0 |
+| At the window's edge, app / core, also while it travels | 0.007 mm / 0.003 mm | 0.0 mm |
+| Build twice; a jump against playing | the same to the last bit | the same |
+| A picture alone (test film) | ~55 ms: water 33, drawing 22; the whole step 66–68 ms | 60 ms |
+| Beside 11,500 parts | 92 ms the whole step (water 31, drawing 23); a kept picture 47 ms | – |
+| Memory | under 400 MB | 400 MB |
+
+**The deep waves run at a narrower angle than the book's** (15.6° for 19.5°): the hull's cells are coarse for the short waves at the edge.
+
+**The independent tester** (a subagent that did not write it) found nine faults, all mended, each with a test
+(`tests/test_moving_water_hulls_tester.py`): a pit of 1.3 – 3.6 m that ran behind a fast hull in shallow water (now less than half her draught) ·
+half a hull with Mirror and auto smooth · a rudder with keys: 4.5 s a picture · hulls without a bottom flooded · a scaled box read four
+times too broad · a crane on deck made her 24 m broad · coarse cells stayed after a second hull went · capsizing read all anew ·
+lamp glows counted as hull. What it tried that held: a hull as wide as the canal, aground, two that pass, moored side by side, 400 m,
+a 4 m boat, no deck, loose plates, undo and redo in the real Blender, a line changed after Build, save and open again.
+
+**Found by the author's own runs:** the film was read again at every picture (11,500 parts: 20 s each); a tracked machine in the sea counted as a ship.
+
+**Left open**
+- A film of one single picture shows no bow wave: there is no way to read her speed from.
+- A hull hidden and shown again in the film pushes the water away at once: a wave of up to 0.65 m runs off.
+- A wall of the terrain narrower than its own grid is no wall for the water (the guide says how thick it must be).
+- Not tried: the graphics card, the model update with a ticked hull, a lock with gates.
+- In the app's own sea a thin side of an open hold may still let a strip of water through (the river's sheet: mended after the clip).
+- **Reading 1011c, finding 5** (a driven ship on the open sea loses her wake as soon as a terrain lies under it: `wading.names` leaves every drive
+  out) comes from 0843b, stands under no task in the lead's answers, and is not mended here: for the lead.
+
+**The clip** (private clips repository, `0862e/clip.mp4`): the owner's OK on 30 Dec 2026.
+
+**After his OK, with `main`** (0862c, 0850a, 0843b, 0925): the three decisions for the merge as in `tasks/1011/c/REVIEW-2nd.md`, and its four points for
+this task, each with a test that failed on the old code: the propellers' rows have two more numbers (preparing a river stopped with an error) – and
+`JET_SPEED` was gone from `main` too, which the reading had not reached · a copy keeps "Counts as" · a hull that sails to a waterfall says that the water
+there is its own · the shore is put on once with a ship in its water (it went round in a circle). Also: a driven ship's propellers push where she
+lies, not only along x.
+
+**Found in reading 1026p, real, mended before landing:** in the app's sea the water in a hull's hold was cut at a height in the world, while the
+sea's picture counts from the sea as it is drawn. A sea at +5 m: the water stood in the hold; at -5 m: cut 4.6 - 5.3 m too deep; at 0 m: off by the
+wave's height. Now the same at -5, 0 and +5 m with a wave of Hs 0.6 m: 1.11 m or more under the still level, the test barge's hold floor lies at 0.85
+(`tests/test_moving_water_hulls.py::test_the_sea_is_under_her_hold_whatever_its_level`, red on the old code at all three). A river was never touched by it.
+
+**Runs:** four. The first red (a guide picture was missing, a tour title one letter too long), the second red (one stored array written the wrong way),
+the third green before the clip; after the merge with `main` the one `[full run]` (its first try, 52821239366, never got a machine
+and was replaced when the sea's level was mended). **Its result, 52826910566 on 1aa7a35e9: everything green, Windows and the
+real app too, but suite 45, stopped at its 19 minutes three times.** All its 1,286 tests passed each time; it holds 45 - 47 minutes of computing
+(train frames, a crane, halls: all from `main`, none of this task) and was planned at 9. Task 1022 mends that. **Not queued yet:** the queue asks for a green run.
+To queue once suite 45 is through: `gh api -X POST repos/Fresing-nl/CAD-render-animation/actions/runs/52826910566/rerun-failed-jobs`, green, then
+`python3 tools/merge_train.py --queue --task 0862e`; or, when 1022 is on `main` first: merge `main`, one `[full run]`, queue.
+**Model and effort:** Opus · High – right: the window that goes along, the tester's nine faults and the pit behind a fast hull needed it.
+
 # 0862d – Wheels and tracks in water, wet tyres (brief 29 Dec, lead)
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – starts when 0862e is on `main` (same file `blender/moving_water.py`) · **Branch:** the session's
