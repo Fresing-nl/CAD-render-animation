@@ -140,3 +140,27 @@ def test_seasonal_shape_refills_after_save_and_panel_rows_do_not_move(tmp_path):
         assert len(shape().vertices)==n
     finally:
         fresing_render.unregister()
+
+
+def test_spray_darkens_only_downwind_tree_and_wind_comes_from_weather(monkeypatch):
+    import bpy
+    import fresing_render
+    from fresing_render.blender import maker_water, maker_world_parts
+    from fresing_render.core import green_plan, sea
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    fresing_render.register()
+    try:
+        scene = bpy.context.scene
+        monkeypatch.setattr(maker_water, "wind", lambda scene: (4., 90.))
+        options = maker_world_parts.options(scene.fresing.maker)
+        np.testing.assert_allclose(options.river_wind, (0., sea.bft_to_ms(4.)), atol=1e-6)
+        row = green_plan.from_key("green:beech:1:FAR:trees:10")
+        row.update(turn=.2, place=[0, 0, 0], size=[1, 1, 7])
+        wet = dict(row, river_spray=True, place=[0, 10, 0])
+        list(maker_world_parts._plants(scene.collection, [row, wet]))
+        trees = bpy.data.collections["FR place plant shapes"].objects
+        assert len(trees) == 2
+        assert trees[1].active_material.name.startswith("FR spray ")
+        assert trees[1].active_material != trees[0].active_material
+    finally:
+        fresing_render.unregister()

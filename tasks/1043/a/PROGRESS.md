@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**23:23 UTC** · The weather and tree tests passed. The same tree now has separate wet and dry leaves where spray reaches the bank.
+![Block](../../1043_page/a/block.jpg) ![Plunge](../../1043_page/a/plunge.jpg)
+
 **23:22 UTC** · The fork now has a central outcrop. The slide and strands are on the page, with the [nineteen colour comparisons](REF.md).
 ![Slide](../../1043_page/a/slide.jpg) ![Strands](../../1043_page/a/strands.jpg)
 

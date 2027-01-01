@@ -39,3 +39,5 @@ The foot of the fall throws water back up. The smaller drops travel furthest and
 | Slide along the rock | Separate strands |
 |---|---|
 | ![Slide](slide.jpg) | ![Strands](strands.jpg) |
+| ![Broad block](block.jpg) | ![Plunge into a hollow pool](plunge.jpg) |
+| Broad block | Narrow plunge |
