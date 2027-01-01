@@ -855,7 +855,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0847g | **The wheels turn when it drives** – joins 0846c's path and 0847a's wheels | worker | Opus · Medium | done – 0.2.682 (26 Dec; this row was stale) | tasks/0847-vehicles-on-their-wheels.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
 | 0858c | **Cranes on a ship's deck: Invented ship cranes** | worker | Opus · Medium | **running** (26 Dec; branch claude/gallant-albattani-d7305v); pictures for his OK | tasks/0858-cranes-on-ships.md |
-| 0858h | **Cranes on a ship's deck: Foundation tools** | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1039-new-year-next.md |
 | 0860e | **A generator for workshops and yards: Cranes, mezzanines and doors in it** | worker | Sonnet · Medium | open – after 0626a, 0860c, 0860d (brief 24 Dec) | tasks/0860-workshop-generator.md |
 | 0860f | **A generator for workshops and yards: The number in saved workshops** | worker | Sonnet · Medium | open – after 0860d is on `main` (it changes the same `workshop_presets.py`, `maker_presets.py`); brief later (lead): tasks/0860/HALLS-API.md | tasks/0860-workshop-generator.md |
 | 0861d | **Sand and soil that move: Helper program and single grains** | worker | Opus · High | open – after 0861b, the owner's test; brief later (lead) | tasks/0861-sand-that-moves.md |
@@ -1065,6 +1064,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0858h | **Cranes on a ship's deck: Foundation tools** · tasks/1039-new-year-next.md | train |
 | 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | train |
 | 0898c | **Jets and sprays of water: fire monitor, hose, spray bar, mist** – clip for his OK (owner 25 Dec) · tasks/0898-vehicles-that-work-with-material.md | train |
 | 0862f | **Water that moves round things: Hook, pipe, cable; dripping** · tasks/1039-new-year-next.md | train |

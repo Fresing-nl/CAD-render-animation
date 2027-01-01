@@ -1,5 +1,8 @@
 # 1041a – Water, wake, jets and lifting tools
 
+**1 Jan 23:40 UTC** · The 30 m pile and its lifting head put 93.512 t on the hook. All 54 foundation checks passed. Next I’ll bring in the Windows timeout fix from main.
+![The CC-1600 lifts the 30 m pile](pile.jpg)
+
 **1 Jan 23:36 UTC** · [Watch the six-second film](stop.mp4). All 117 jet tests passed. The combined picture took 19.98 seconds against a limit of 22.46. Next is the big crane.
 
 **1 Jan 23:24 UTC** · The ford, tracks and dripping hook passed all 14 checks. The boat is slowing beside the rising hook in the new film. Next are jets and sprays.

@@ -615,6 +615,22 @@
    "code": "3b09478435383774"
   },
   {
+   "id": "lifting.foundation",
+   "title": "Lifting plan: upend a pile on deck",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A six metre pile turns on its heel until the hook takes the whole weight. The gates close and the heel lands five metres below deck. The sample sheet leaves structural and water checks open.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_foundation",
+   "code": "29c4e14b521d5040"
+  },
+  {
    "id": "lifting.two_hooks",
    "title": "Lifting plan: a loader crane's two hooks, two ropes on the CC-1600",
    "since": "0.2.663",
@@ -9414,6 +9430,7 @@
   "lifting_beams_real",
   "lifting_crawlers",
   "lifting_deck_cranes",
+  "lifting_foundation",
   "lifting_gear_fold",
   "lifting_gear_real",
   "lifting_gear_window",
@@ -9805,6 +9822,7 @@
    "lifting.multi_sheet",
    "lifting.multi_window",
    "lifting.reeve",
+   "lifting.foundation",
    "lifting.two_hooks",
    "lifting.deck_cranes",
    "lifting.ship_own_cranes",
@@ -10515,6 +10533,7 @@
     "lifting.multi_sheet",
     "lifting.multi_window",
     "lifting.reeve",
+    "lifting.foundation",
     "lifting.two_hooks",
     "lifting.deck_cranes",
     "lifting.ship_own_cranes",
@@ -11234,6 +11253,7 @@
     "tour.winch_sea",
     "tour.multi_sea",
     "tour.ship_checks",
+    "tour.foundation",
     "tour.lifting_path",
     "tour.lifting_ground",
     "tour.lifting_zones",
@@ -11439,6 +11459,7 @@
    "lifting.multi_sheet",
    "lifting.multi_window",
    "lifting.reeve",
+   "lifting.foundation",
    "lifting.two_hooks",
    "lifting.deck_cranes",
    "lifting.ship_own_cranes",

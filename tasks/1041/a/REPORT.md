@@ -44,3 +44,17 @@ All 117 jet tests passed, including saving, reopening, hitting obstacles and spr
 I ran `tools/ci_status.py --time` on all four jet test files and the desktop test. The desktop script could not run. The available executable is Blender 4.3.2, the 5.2.3 download returned HTTP 403 and Xvfb is missing. Its **233 s is a planning estimate** using the recorded clickpick and pickundo times. The first real desktop run still needs to confirm the clicks and time.
 
 Two more checks failed and passed after the fixes. Shortened the ford tour title to fit the 32-character panel. Classified the hull contact map as a shader data texture. I rebuilt the two crane sets separately on untouched main `7731cb609` and found all eleven curve hashes from the settlement warnings there too.
+
+## 0858h · The 30 m lift
+
+[See the example](pile.jpg) · [Open the page](../../0858/h/README.md)
+
+Joined `58de17255`. Kept both sets of reports in 1039 and both rail drive and foundation in the tour checks. The PC check, tour and functions lists lacked the foundation entries on both sides. Regenerated them from the joined code.
+
+Open **Upend a pile** in the tour. The CC-1600 lifts a tapered 30 m tube with a 3.4 m heel, 3.05 m top, 35 mm wall and a 140 mm flange. The heel starts in the cradle and ends 18 m below the working plane. The camera follows the lift in a fixed view of the load and crane base. The small deck rig remains in the PC check and its original film.
+
+The 84.512 t pile and 9 t flange head together give 93.512 t suspended. At the start the sheet shows 494.058 kN at the hook and 422.981 kN at the hinge. Upright it gives 917.039 kN and zero. These are sample dry forces at the load, before seabed contact. The crane block is separate. Water loads, tool strength, hinge and gripper still need engineering checks.
+
+The new tests first found the old 6 m example and no explanation of the tool weight in the form. Both passed after the change. The form, tour, guide and page now say that the tool’s own weight counts. The page also explains why the tool accounts for most of the reading in the original small deck film. I built the real tour stop, baked the move and checked all 376 frames. The greatest hook error was 1.551 mm or less. The test allows 2 mm.
+
+Nine app and geometry cases and 45 independent cases passed, including undo. The guide built. After joining, it had 312 search rows for 621 sections. Removed the old duplicate ground mark phrase already in the longer row and grouped all three water-driving phrases under their one destination. All 22 guide search tests passed. The colour inventory caught the Foundation sheet’s theme alert and now lists it. The saved field, client view and tour checks passed.

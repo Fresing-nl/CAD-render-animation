@@ -22710,6 +22710,15 @@
    "kind": "stamp",
    "why": "the project format (core/compat.FORMAT)"
   },
+  "fr_foundation": {
+   "files": [
+    "blender/lifting.py",
+    "blender/lifting_foundation.py",
+    "blender/lifting_plan.py",
+    "blender/lifting_rig.py"
+   ],
+   "kind": "choice"
+  },
   "fr_frame": {
    "files": [
     "blender/gcode.py",

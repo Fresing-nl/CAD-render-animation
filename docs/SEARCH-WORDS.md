@@ -43,6 +43,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | heave compensation, active heave, AHC, passive heave, PHC, constant tension, hook moves with the waves, load goes up and down | #winch-at-sea |
 | offshore lift check, dynamic amplification factor, DAF, off-lead check, resonance of the load, pendulum period, splash zone, winch too slow for the waves | #ship-crane-checks |
 | two cranes of one ship lift together | #multi-crane-sea |
+| foundation tools, monopile, upend a monopile through a gripper, upending, pile hinge, flange head, transition piece, boat landing | #foundation-tools |
 | A-frame, stern frame, gantry over the stern, tilting frame, launch frame, load per tilt | #a-frame |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
 | bevel, chamfer in the picture, sharp edges, razor sharp edges, edge highlight, line of light, rounding, looks like cg | #round-edges |
@@ -271,9 +272,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | free hdri | #poly-haven |
 | render the place before the machine is imported | #surroundings-first |
 | make hills | #terrain-brushes |
-| drive into the water | #drive-into-sea |
-| how deep can the machine go | #drive-into-sea |
-| wet tracks | #drive-into-sea |
+| drive into the water, how deep can the machine go, wet tracks | #drive-into-sea |
 | cable run | #cable-run |
 | landfall | #cable-run |
 | open pit | #cable-run |
@@ -305,7 +304,6 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | how much room does the transport need | #trailer-room |
 | how far can a joint go before it hits something | #joint-limits |
 | cross section of the ground, cutaway of the soil, look under the ground, inside the trench, burial depth, depth of burial, how deep is the cable, how deep the cable lies, show the depth of the cable, cable in the ground, underground, depth line, depth scale | #look-into-the-ground |
-| change the colours of the marks in the ground | #look-into-the-ground-marks |
 | soil layers, strata, ground layers, earth layers, ground water, water table, geology | #look-into-the-ground-layers |
 | change the colours of the marks in the ground, ground mark colours, depth line colour, change ground mark colours, colours of the marks in the ground | #look-into-the-ground-marks |
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |

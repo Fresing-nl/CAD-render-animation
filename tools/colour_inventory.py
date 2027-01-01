@@ -281,6 +281,7 @@ PLACES = {
     B + "house_bake.py": row("House bake images", "n/a", "no", OUT_, "Renders."),
     B + "decals.py": row("Decal pictures on parts (image pixels)", "n/a", "no", OUT_, "Render content."),
     B + "compat.py": row("Project format stamp; `.pixels` in a summary/picture helper for the test projects", "n/a", "no", OUT_, "Not UI."),
+    B + "lifting_foundation.py": row("Foundation sheet uses the theme alert for a load over sample capacity", "form", "no", FINE),
     B + "lifting_plan.py": row("Lifting plan page picture generator (pixels)", "n/a", "no", OUT_, "A document picture on white paper."),
     "fresing_render/selftest.py": row("Install self-test (gpu platform info, test render pixels)", "n/a", "no", OUT_, "Not UI."),
     "fresing_render/pccheck/runner.py": row("PC check runner (pixels of pictures)", "n/a", "no", OUT_, "Test content."),

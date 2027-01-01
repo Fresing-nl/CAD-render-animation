@@ -2127,3 +2127,38 @@ def lifting_hook_room(ctx):
     _check(any(r.id == row.id and r.status == "red" for r in lifting_path.live_rows(scene, force=True)),
            "No overlap at the frame shown")
     return row.words
+
+
+@line("lifting.foundation", "Lifting plan: upend a pile on deck", "next",
+      what="A six metre pile turns on its heel until the hook takes the whole weight. The gates close and the heel "
+           "lands five metres below deck. The sample sheet leaves structural and water checks open.", order=264)
+def lifting_foundation(ctx):
+    import bpy
+    from ...blender import animation, deck_example as deck, lifting, lifting_foundation as B, swing, workspaces
+    from ...blender.tour import _update
+    from ...blender.tour_sets.foundation import check_foundation
+    from ...core import lifting_foundation as F
+
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    scene.fresing.background = "DECK"
+    _update()
+    crane = lifting.place(bpy.context, deck.item("pedestal"), (-15.75, -.55, 0), math.pi/2,
+                          on=bpy.data.objects[deck.FLOOR])
+    _update()
+    swing.crane_hoist(scene, crane).swing = "NONE"
+    move = F.Move(F.Pile(1.4, .011, 6., .1, .055), F.tool("flange", "S"), 5., 4.)
+    _, parts = B.create(scene, move, [crane], (-15, 6.45, 0))
+    animation.bake(scene, scene.fresing.animations[-1])
+    scene.frame_set(scene.frame_start)
+    first = check_foundation(scene, length=6.)
+    _check("hinge 0.000 N" not in first, first)
+    gate = parts["Gate 1"]
+    start = gate.rotation_euler.z
+    scene.frame_set(scene.frame_end)
+    last = check_foundation(scene, length=6.)
+    _check("hinge 0.000 N" in last, last)
+    _check(abs(parts["Load"].location.z + 5.) < .001, "Heel missed the seabed")
+    _check(abs(gate.rotation_euler.z-start) > .1, "The gripper did not close")
+    return first + " to " + last

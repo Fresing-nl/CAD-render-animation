@@ -11123,6 +11123,32 @@
 "short": "Multi-crane lift"
 },
 {
+"id": "lifting.foundation",
+"title": "Upend a monopile through a gripper and set a transition piece",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.foundation",
+"text": "",
+"prop": "",
+"guide": "foundation-tools",
+"tour": [
+"foundation"
+],
+"pccheck": [
+"lifting.foundation"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Foundations"
+},
+{
 "id": "lifting.path",
 "title": "Lift path: a set-down point, the proposed steps and every check along the path with its worst moment",
 "family": "lifting",

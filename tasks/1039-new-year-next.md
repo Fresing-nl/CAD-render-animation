@@ -279,3 +279,38 @@ A first timing found a large buffer still being written after the crown. Empty m
 **Local checks.** All three new files passed and have recorded times from `ci_status.py --time`. The final solver and lifting app run passed 36 tests. The moving-water app, look and lift math run passed 37 with one standalone Blender undo test skipped. That executable was unavailable. The Python Blender module was 5.2.3. The 22 wading app cases passed across the initial run and a five-case rerun after fixing the one failure, the tracked machine’s automatic setting. Guide and function checks passed 42. The two tour checks passed, the ford PC check passed twice and the local precheck passed. A separate Blender check sampled a bare floor and a deck at 0.30 m, found the deck spots at 0.304 m and the road prints at 0.308 m, and verified the wet sand group with a running dry sand simulation.
 
 **Model and effort.** Codex (GPT-6). The brief requests GPT-6.3 Astra · High. The runtime does not expose a more specific model or the effort setting. High was appropriate for the geometry, the checks across two water systems and the two rounds of independent picture review.
+
+
+
+### Design for 0858h
+
+The worker owns the implementation, pictures and wiring. `core/lifting_foundation.py` supplies
+`Pile(diameter, wall, length, taper, flange)` in metres (taper is the reduction in diameter,
+flange is thickness), `tool(kind, size)` (flange, internal, cradle, ring, yoke, guide, sizes S/M/L),
+`reaction(pile, gear, angle, *, inverted=False, cog=None)` (degrees above deck, optional axial
+CoG from the heel in m, C9 Result in N), and `sheet(pile, gear, angle)` (plain text, kg and m).
+Invalid fits, reversed tools and outlying centres raise ValueError. The drawing shares its dimensions
+with these sums. An independent tester owns only tests/test_lifting_foundation_independent.py
+and tests/foundation_undo_child.py in a separate worktree. Check ten different lifts using only the
+printed sheet, wrong sizes and orientation, centres outside the supports, then the undo steps in
+Blender. A separate viewer will compare pictures with the references in two rounds.
+
+### Report for 0858h · 1 January 2027
+
+[Six tools beside their references, seated piece and 15 s clip](0858/h/README.md) · [Progress](0858/h/PROGRESS.md) · [Sources and guesses](0858/REF-foundation.md)
+
+**Branch** `task/0858h-foundation-tools`, code through `8d9e75631`. Main through `b8954e9c4` came into this branch. Kept both additions to the PC checks, the tour's list of sets and these reports. The only push I made to main was the running line in `d5ed29bd1`. Every push carries `[skip ci]`. Awaiting the owner's look. No full run, queue or merge into main.
+
+**In the app** Open 8 Lifting plan > Equipment > Foundation tools… or the tour stop **Upend a pile**. Six sample tools in S, M and L. The lead motion locks the toes or expands the inside shoes, turns the saddle and bail, lifts clear, crosses the rail, swings the gripper gates shut and rolls the tapered shell through the guides. With the pile at Seabed, open the window again to set the transition piece. Its eye slides over the combined centre of gravity. Replaying the first move restores the head. A separate animation holds the pile down while landing the piece. The guide, guide search, tooltips, What's new, function list and PC check are included.
+
+**Numbers** Steel at a sample 7,850 kg/m³. Integrated the tapered annulus and inward flange, including first moments. The transition piece uses the tube and member list behind its drawing, including the two flanges, platform, ladder flights, landing and handrails. Gusset details on tools are covered by sample own masses. Cosmetic seams and paint have no mass. The existing C9 supplies the dry reactions. Its inputs are on the foundation sheet and in the plan PDF. The gear list keeps deck equipment out of suspended mass. The crane rows use the full suspended load, also for a pair. The two-hook figure is the ideal static half on a centred crosshead, with its weight in the head sample. Actual sharing and skew need separate assessment. No change to 0858a, the cranes or the ship.
+
+**Independent checks** The tester wrote the independent tests and Blender undo child in a separate worktree. Ten sums taken from the printed masses and stations, taking moments about the opposite end, differed by less than 0.000004% against 1% allowed. The tester also checked wrong sizes, outside centres, upside-down heads and undo and redo at each placement. I fixed the sheet still reporting reactions after inversion and the angle rounding up before transfer. The viewer compared the tools twice with public handling photos and the reference notes. First pass led to new bearing and saddle details, better guide clearance, a retained slide and more space in the pictures. Second pass led to changes to the stiffeners, fasteners, bearing finish and light. The public photos show handling and overall shapes. Several makers' image hosts were unavailable. The hidden joints and all ratings and sizes in the app are invented samples.
+
+**Motion and pictures** In Blender 5.2.3 as a Python module on Linux, the tour's 6 m example went from 93.102 kN on the hook and 17.876 kN at the hinge to 110.978 kN and zero. Solving each boom position independently left up to 24 cm between hook and eye in the film. Continuing the solutions along the move reduced the maximum to 0.383 mm over 376 frame positions. Two pedestal cranes on land followed the crosshead, and the same pair on the work vessel stayed within 0.62 mm at ten sampled frames. On deck the yoke landed the foot at the same XYZ as the pile top. The plate around the eye now clears the carriage at maximum diameter. The form accepts round-off when restoring dimensions. The stills are Cycles renders. The 1,152 × 648 H.264 clip uses 375 pictures at 25 fps from the baked scene, drawn locally with VTK, simplified rope lines, colours and water, and a cutaway at touchdown.
+
+**Local verification** The final timed files passed all 8 integration and geometry cases and 45 independent cases, recorded at 36 and 12 seconds. The broader run covering the lifting plan, gear, undo and searches had 116 passes and two failures. The new form names were out of alphabetical order, and the search process had the old functions in memory when the merged guide added four questions. Corrected the inventory and reran both checks in a fresh process. All 155 tests in the post-merge group passed, including both searches, foundation and 0858f. All 49 form and client-view tests passed. These groups overlap. The new tour built in 5.5 seconds, reopened, played and passed its clash test. The PC check, sample three-page PDF, guide build, tooltip check and final local precheck passed. The train owns the version and new tour stamp.
+
+**Limits** Use plumb hooks, Load swings None and winches Off. One or two cranes on one deck or on land. The move uses the 0858f support and winch checks and the multi-crane reach and share calculations. No relative-motion lift between separate vessels or between ship and quay. A hook path that cannot be followed continuously is refused. No crane approach or tool-removal animation. The figures end just before contact and remain relative to the deck. Hinge strength, gripper, water action and ovalisation stay marked not checked. No engineering sign-off. The installed desktop and Windows runs remain for CI.
+
+**Model and effort** The brief named GPT-6.3 Astra · High. The session identifies itself as Codex on GPT-6 and does not expose a verifiable picker variant or effort. High was appropriate for the load transfer, independent calculation and frame checks.

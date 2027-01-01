@@ -220,6 +220,8 @@ class FRESING_PT_lifting_equipment(_Panel, bpy.types.Panel):
             _draw_library(body, context, L)
         from . import ui_lifting_make
         ui_lifting_make.draw_in_equipment(layout, context)     # task 0204: Make a crane…
+        from . import lifting_foundation
+        lifting_foundation.panel(layout, context)
         _draw_own_gear(layout, context, L)                     # task 0606: Make lifting gear…, kept gear, Edit…
 
 
