@@ -240,3 +240,28 @@ def test_bank_choice_and_berth_details():
                 assert 'c/start/left/0/'+part in groups
             counts.append(sum(len(m.faces) for m in p.pieces))
         assert len(set(counts)) == 3
+
+
+def test_lock_layouts_and_motion():
+    for layout in ('single', 'double', 'staircase', 'lift', 'incline'):
+        for setup in (1, 2, 3):
+            gate = ('guillotine', 'sector', 'rolling')[setup-1]
+            for t in (0, 50, 100):
+                item = dict(kind='lock', id='L', s=130, layout=layout, setup=setup, slider=t,
+                            gate=gate, drop=6, ponds=setup if layout == 'single' else 0)
+                p = banks.build('a', [(0, 0), (260, 0)], {'width': 18}, level=8, items=[item])
+                assert not p.notes
+                validate(p)
+                parts = meshes(p)
+                assert p.ends[-1]['level'] == 2
+                assert 'L/sill' in parts
+                if layout == 'single':
+                    assert f'L/pond/{setup-1}' in parts
+                    assert 'L/'+gate in parts
+                if layout == 'double':
+                    assert 'L/parallel/pool' in parts
+                if layout == 'staircase':
+                    assert f'L/step/{setup}/pool' in parts
+                if layout in ('lift', 'incline'):
+                    assert np.allclose(parts['L/pool'].vertices[:, 2], 8-.06*t)
+                    assert 'L/tray' in parts

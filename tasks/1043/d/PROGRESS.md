@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**1 Jan 23:16 UTC** · Five layouts, four gate types and moving levels. The first pictures exposed missing ground beside the locks. I closed those gaps and added the hoists and track bed. Next are crossings and harbours.
+![Lock from a boat](../../1043_page/d/eye.jpg)
+
 **1 Jan 23:09 UTC** · Eight bank finishes and three mooring layouts. All 46 waterway checks passed. Next are locks and moving gates.
 ![Brick](../../1043_page/d/brick.jpg) ![Folded steel](../../1043_page/d/sheet.jpg)
 

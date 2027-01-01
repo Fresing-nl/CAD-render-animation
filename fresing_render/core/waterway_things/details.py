@@ -43,16 +43,33 @@ def house(m, x, y, z, fine, pump=False):
             m.box('steel', x-3, y, z+1+h*.17, .24, 2, .12)
 
 
-def weir(m, x, y, hi, lo, width):
+def weir(m, x, y, hi, lo, width, bays=2):
     """Side spillway with a curved nappe and two retaining cheeks."""
     for side in (-1, 1):
         m.box('concrete', x, y+side*(width/2+.18), lo-.6, 4, .36, hi-lo+1.1)
     m.box('stone', x, y, lo-.6, 4, width, .35)
     m.box('concrete', x-.7, y, lo-.25, .6, width, hi-lo+.18)
-    profile = [(-2, hi), (-.5, hi), (0, hi-.14*(hi-lo)), (.5, hi-.49*(hi-lo)), (1, lo), (2, lo)]
+    # Footbridge on braced columns above a divided ogee crest.
+    m.box('oak', x-.7, y, hi+.36, 1., width+.74, .14)
+    for side in (-1, 1):
+        u = x-.7+.42*side
+        m.rod('steel', (u,y-width/2,hi+1.46), (u,y+width/2,hi+1.46), .043)
+        for j in range(bays+1):
+            v = y+width*(j/bays-.5)
+            m.box('steel', u, v, lo-.24, .12, .12, hi-lo+1.71)
+            if j < bays:
+                m.rod('steel', (u,v,hi-.22), (u,v+width/bays,hi+.36), .047)
+    profile = [(-2, hi)]+[(-.5+1.5*i/12, hi-(hi-lo)*(i/12)**2) for i in range(13)]
     for (a, za), (b, zb) in zip(profile, profile[1:]):
-        m.face('foam' if a >= .5 else 'water', (x+a, y-width/2, za), (x+b, y-width/2, zb),
-               (x+b, y+width/2, zb), (x+a, y+width/2, za))
+        m.face('foam' if a >= .75 else 'water', (x+a,y-width/2,za), (x+b,y-width/2,zb),
+               (x+b,y+width/2,zb), (x+a,y+width/2,za))
+    for j in range(24):
+        v = y+width*(j/24-.5)
+        vv = v+width/24
+        edge = 1.51+.16*math.sin(1.7*j)
+        end = 1.51+.16*math.sin(1.7*(j+1))
+        m.face('foam', (x+1,v,lo), (x+edge,v,lo+.026), (x+end,vv,lo+.026), (x+1,vv,lo))
+        m.face('water', (x+edge,v,lo+.026), (x+2,v,lo), (x+2,vv,lo), (x+end,vv,lo+.026))
 
 
 def draw(m, item, section, z, detail):

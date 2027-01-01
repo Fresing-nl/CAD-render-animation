@@ -161,7 +161,10 @@ def reach(make, section, a, b, level, bends, seed, detail, blocked):
             def band(look, d, z, dd, zz):
                 for u, v in zip(axis, axis[1:]):
                     pts = (at(u,d,z), at(v,d,z), at(v,dd,zz), at(u,dd,zz))
-                    m.face(look, *pts[::side])
+                    finish = look
+                    if look == 'algae' and u > a and quays.wave(.45*u, side) < -.12:
+                        finish = 'wet'
+                    m.face(finish, *pts[::side])
 
             look = {'timber': 'wood', 'sheet': 'steel', 'willow': 'wood', 'gabion': 'stone',
                     'crumble': 'mud', 'reed': 'grass'}.get(lining, lining)

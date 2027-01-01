@@ -191,6 +191,9 @@ def _items(plan, items, stations, along, edits):
             kind = 'lock'
         item = dict(kind=kind, width=tags.get('width'), length=tags.get('length'),
                     drop=tags.get('lock:height', tags.get('height')))
+        for key in ('layout', 'gate', 'gear', 'setup', 'ponds', 'slider'):
+            if key in tags:
+                item[key] = tags[key]
         item.update(source)
         item.update(edits.get(ident, {}))
         item['id'] = ident
@@ -199,11 +202,17 @@ def _items(plan, items, stations, along, edits):
         kind = item['kind']
         try:
             s = item['s'] = float(item['s'])
+            item['setup'] = int(item.get('setup', plan.section.setup))
+            item['slider'] = float(item.get('slider', 50))
+            if item['setup'] not in (1, 2, 3) or not 0 <= item['slider'] <= 100:
+                raise ValueError
             if kind == 'lock':
                 length, width = locks.SIZES[item.get('size', plan.section.size)]
-                if 'size' not in item and plan.section.cemt in ('VIC', 'VII'):
-                    length = 300.
-                    width = CEMT[plan.section.cemt][0]+1.2
+                if 'size' not in item and plan.section.cemt:
+                    c = plan.section.cemt
+                    # Upper vessel envelope (west of Elbe), then guessed working room.
+                    length = locks.LENGTHS[c]
+                    width = CEMT[c][0]+(.25 if c == 'I' else .6 if c in ('II','III','IV','VA','VB') else 1.2)
                 if 'size' not in item:
                     plan.guesses[ident] = ('size',)
                 for key, limit in (('length', 500), ('width', 50), ('drop', 30)):
@@ -212,10 +221,9 @@ def _items(plan, items, stations, along, edits):
                 item['length'] = _metres(item.get('length'), 500) or length
                 item['width'] = _metres(item.get('width'), 50) or width
                 item['drop'] = _metres(item.get('drop'), 30) or 2.
-                item['slider'] = float(item.get('slider', 50))
                 if not 0 <= item['slider'] <= 100 or item['length'] < max(12., item['width']*2) or item['width'] < 2:
                     raise ValueError
-                reserve = item['length']/2+max(4., item['width']*.65)
+                reserve = locks.configure(item)
                 # Survey points along a straight wall are harmless, a corner is not.
                 if any(s-reserve < k < s+reserve and np.dot(along[i], along[i+1]) < .999999
                        for i, k in enumerate(stations[1:-1])):
@@ -297,9 +305,7 @@ def build(name, line, tags, *, country='', year=None, style=None, level=0., fall
         key = w['id']
         state = locks.cycle(z, z-w['drop'], w['slider'])
         plan.states[key] = state
-        a, b = w['s']-w['length']/2, w['s']+w['length']/2
-        plan.reaches.extend([(end, a, z, z), (a, b, state.level, state.level), (b, w['end'], state.low, state.low)])
-        locks.draw(lambda part: make(f'{key}/{part}'), w, plan.section, state, detail)
+        locks.draw(lambda part: make(f'{key}/{part}'), w, plan.section, state, detail, plan.reaches)
         cursor, level = w['end'], state.low
 
     for item in works:

@@ -27,8 +27,13 @@ def draw(name, pieces, eye, aim, weather='noon', lens=30):
     s.background = 'SKY'
     s.sky_weather = 'OVERCAST' if weather == 'grey' else 'SUN'
     s.sun_elevation = 18 if weather == 'morning' else 55
-    s.light_rotation = 212
+    s.light_rotation = 275 if name.startswith('eye') else 128
+    s.floor = 'NONE'
     world.apply(scene, s)
+    # The stock flat meadow would fill a cut below zero. Supply the actual banks.
+    for ob in scene.objects:
+        if ob.type == 'MESH':
+            ob.hide_render = True
     render.apply_quality(scene, 'draft', use_gpu=False)
     scene.cycles.samples = int(os.getenv('SAMPLES', 6))
     scene.render.resolution_percentage = 100
@@ -60,16 +65,66 @@ def bank(name):
     for sign in (-1, 1):
         edge = 6.5+p.section.run+4.56
         land.box('grass', 26, sign*(edge+17), -3, 92, 34, 3+rim-.022)
-        for x in range(5, 65, 8):
-            banks.plane_tree(land, x, sign*(edge+1.6), rim-.04, rng, True)
+        for x in range(5, 49, 8):
+            banks.plane_tree(land, x+rng.uniform(-2, 2), sign*(edge+rng.uniform(.9, 3.2)), rim-.04, rng, True)
             details.house(land, x+1, sign*(edge+7), rim, True)
     draw(name, [*p.pieces, land], (1, 2.85, 1.65), (7.4, 6.38, 1.12),
          ('noon', 'morning', 'grey')[i % 3], 32)
+
+
+def lock(name):
+    kind, _, phase = name.partition('-')
+    layout = kind if kind in ('double', 'staircase', 'incline', 'lift') else 'single'
+    gate = kind if kind in ('guillotine', 'sector', 'rolling') else 'mitre'
+    item = dict(kind='lock', id='L', s=100, layout=layout, gate=gate, size='barge',
+                setup=2, length=25, slider=int(phase or 50), drop=5 if layout != 'single' else 1.8,
+                ponds=2 if kind == 'ponds' else 0)
+    p = wb.build('c', [(0, 0), (200, 0)], {'width': 14, 'bank':'brick'},
+                 items=[item], style='narrow', detail='near')
+    land = mesh.Mesh('Meadow')
+    rng = random.Random(72)
+    for sign in (-1, 1):
+        # Continue each outer turf line into the surrounding field.
+        wall = next(m for m in p.pieces if m.name == 'L/bank')
+        edges = []
+        for f, look in zip(wall.faces, wall.looks):
+            if look != 'stone':
+                continue
+            left, right = sorted(wall.vertices[list(f[:2])], key=lambda pt: pt[0])
+            if left[1]*sign > 0 and left[0] < right[0]:
+                edges.append((left, right))
+        far = 7+2.06+(1.6 if sign > 0 else 0)
+        edges.extend([((0,sign*far,.46),(p.reaches[0][1],sign*far,.46)),
+                      ((p.reaches[-1][0],sign*far,.46-item['drop']), (200,sign*far,.46-item['drop']))])
+        for (u,y,h),(v,yy,k) in edges:
+            land.face('grass', (u,y,h), (v,yy,k), (v,sign*260,k), (u,sign*260,h))
+            land.face('stone', (v,yy,k), (v,sign*260,k), (v,sign*260,-10), (v,yy,-10))
+        for i in range(8):
+            x = 56+13*i+rng.uniform(-3,3)
+            h = next((pt[2] for pt,end in edges if pt[0] <= x < end[0]), p.level(x))
+            banks.plane_tree(land, x, sign*rng.uniform(18, 35), h-.23, rng, True)
+        land.box('grass', 100, sign*47, -11, 240, 154, 3)
+    if kind == 'eye':
+        eye, target, lens = (79, -.7, 1.63), (88, 1, .32), 31
+    elif kind == 'above':
+        eye, target, lens = (100, 0, 65), (100, 0, 0), 35
+    elif kind in ('guillotine', 'sector', 'rolling'):
+        eye, target, lens = (76, -6.4, 5), (88, 0, 1), 32
+    elif kind == 'staircase':
+        eye, target, lens = (155, -61, 43), (100, 0, -2), 32
+    elif kind == 'lift':
+        eye, target, lens = (66, -33, 24), (100, 0, 3), 31
+    elif kind == 'incline':
+        eye, target, lens = (122, -50, 25), (100, 0, -2), 32
+    else:
+        eye, target, lens = (78, -31, 30), (100, 0, -1), 32
+    draw(name, [*p.pieces, land], eye, target,
+         'grey' if kind in ('double', 'sector') else 'morning' if kind == 'rolling' else 'noon', lens)
 
 
 if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fresing_render.register()
     for name in sys.argv[1:] or BANKS:
-        bank(name)
+        bank(name) if name in BANKS else lock(name)
     fresing_render.unregister()

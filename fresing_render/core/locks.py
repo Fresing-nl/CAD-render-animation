@@ -1,12 +1,40 @@
-"""Mitre locks. Positive x is downstream. Both pairs point into the high pound."""
+"""Locks, staircases and moving troughs. Positive x is downstream. Both pairs point into the high pound."""
 import math
 from dataclasses import dataclass
 
+from .waterway_things.quays import ring
 from .waterway_things.details import bollard, house, weir
 
 # Between gate axes, clear width in m. Reserve extra length for the upper leaves.
 SIZES = {'narrow': (22., 2.3), 'barge': (40., 5.3), 'ship': (120., 12.), 'convoy': (200., 24.)}
 MITRE = .32
+# Between gate axes with a margin over the vessel length, see 1043/d/REF.
+LENGTHS = dict(I=40., II=60., III=85., IV=92., VA=120., VB=200., VIA=120.,
+               VIB=210., VIC=300., VII=310.)
+
+
+def configure(item):
+    layout = item.setdefault('layout', 'single')
+    gate = item.setdefault('gate', 'mitre')
+    gear = item.setdefault('gear', 'wind' if item['width'] < 6 else 'hydraulic')
+    if (layout not in ('single', 'double', 'staircase', 'lift', 'incline')
+            or gate not in ('mitre', 'guillotine', 'sector', 'rolling')
+            or gear not in ('wind', 'hydraulic')):
+        raise ValueError
+    item['ponds'] = int(item.get('ponds', 0))
+    if not 0 <= item['ponds'] <= 3:
+        raise ValueError
+    item['stages'] = item['setup']+1 if layout == 'staircase' else 1
+    item['travel'] = item['drop']*(3+item['setup']) if layout == 'incline' else 0
+    item['span'] = item['length']*item['stages']+item['travel']
+    if layout in ('lift', 'incline'):
+        item['gate'] = 'guillotine'
+    if item['ponds']:
+        item['weir'] = False
+    if layout != 'single':
+        item.setdefault('weir', False)
+    return item['span']/2+max(4., item['width']*.65)
+
 
 
 @dataclass(frozen=True)
@@ -32,7 +60,7 @@ def cycle(high, low, slider):
                  ramp(20, 30)-ramp(70, 80))
 
 
-def _pair(m, x, half, base, top, opening, paddle, detail):
+def _pair(m, x, half, base, top, opening, detail):
     # From heel pin to meeting post. Each end sweeps upstream into its own wall.
     length = half*math.hypot(1, MITRE)
     angle = math.atan(MITRE) + opening*math.atan(1/MITRE)
@@ -77,21 +105,179 @@ def _pair(m, x, half, base, top, opening, paddle, detail):
             for t in (.06, .48, .91):
                 beam('zinc', t, top, .054, .05, 1.03)
             beam('zinc', .485, top+1, length*.9, .06, .055)
-        # Paddle slides in a pair of steel guides. A rising rack shows the stroke above the gate.
-        stroke = .45*paddle
-        beam('iron', .65, base+.29+stroke, .42, thick+.14, .52)
-        for offset in (-.24, .24):
-            beam('steel', .65+offset/length, base+.24, .04, thick+.19, 1.1)
-        m.turned('zinc', *at(.65), [(base+.8+stroke, .028), (top+.58+stroke, .028)])
-        beam('iron', .65, top+.05, .2, .24, .3)
-        beam('white', .65, top+.56+stroke, .2, .055, .05)
+
+        # Each half carries its own catwalk, so the guard turns with it.
+        beam('oak' if half < 3 else 'steel', .5, top+.055, length*.97, .56, .074)
+        offset = .244
+        ux, uy = offset*math.sin(turn), -offset*math.cos(turn)
+        for t in (.07, .5, .93):
+            u, v = at(t)
+            m.turned('zinc', u+ux, v+uy, [(top+.12,.024), (top+1.12,.024)], 8)
+        u, v = at(.5)
+        for h in (.63, 1.11):
+            m.box('white', u+ux, v+uy, top+h, length*.86, .042, .046, turn)
 
 
-def draw(make, item, section, state, detail):
-    """Includes approach splays and the whole water surface up to both handoffs."""
+def _gate(make, name, x, half, base, top, opening, paddle, item, detail, centre=0):
+    """Use the same gate axis and footprint for a shared staircase threshold."""
+    kind = item['gate']
+    m = make(name)
+    fine = detail == 'near'
+    sill = make('sill' if name == 'upper' else name+'/sill')
+    sill.box('stone', x, centre, base-.17, .78, 2*half, .26)
+    if kind == 'mitre':
+        _pair(m, x, half, base, top, opening, detail)
+    else:
+        frame = make(kind if name == 'upper' else name+'/'+kind)
+        if kind == 'guillotine':
+            clearance = top-base+2.8+item['setup']
+            for side in (-1, 1):
+                y = side*(half+.26)
+                frame.box('concrete', x, y, base, .94, .52, clearance+top-base+.54, bevel=.065)
+                frame.box('iron', x-.48, y, top, .064, .14, clearance+.32)
+                frame.rod('steel', (x, y, top+clearance+.25), (x, y, top+clearance+.9), .22, 12)
+                frame.rod('iron', (x, side*(half-.13), top+opening*clearance),
+                          (x, side*(half-.13), top+clearance+.43), .034)
+            frame.box('steel', x, 0, top+clearance+.32, .94, 2*half+1.2, .38, bevel=.04)
+            dx, dy, dz = 0, 0, opening*clearance
+        elif kind == 'rolling':
+            dx, dy, dz = 0, opening*(2*half+.16), 0
+            for sign in (-1, 1):
+                frame.box('steel', x+sign*.28, half+.12, base, .105, 4*half+.8, .14)
+            frame.box('concrete', x, 2*half+.31, top, 1.05, 2*half+.7, .39)
+            for i in range(5):
+                y = dy+half*(i/2-1)
+                m.rod('iron', (x-.32, y, base+.16), (x+.32, y, base+.16), .17, 12)
+        else:
+            # Two circular sectors. Curved skin and radial arms rotate about
+            # fixed trunnions. Their closed meeting line is at x, y=0.
+            for side in (-1, 1):
+                y = side*half
+                frame.turned('steel', x, y, [(base,.17),(top+.38,.17)], 12)
+                last = None
+                for j in range(13):
+                    t = opening*math.pi/2+j*math.pi/42
+                    u, v = x-half*math.sin(t), y-side*half*math.cos(t)
+                    if last:
+                        a, b = last
+                        m.face('steel', (a,b,base), (u,v,base), (u,v,top), (a,b,top))
+                        m.rod('white', (a,b,top), (u,v,top), .055)
+                    if j % 4 == 0:
+                        for h in (base+.23, top-.17):
+                            m.rod('iron', (x,y,h), (u,v,h), .086)
+                        m.turned('iron', u, v, [(base,.042), (top,.042)])
+                    last = u, v
+        if kind != 'sector':
+            m.box('steel', x+dx, dy, base+dz, .32, half*2, top-base)
+            for j in range(5):
+                m.box('iron', x, dy, base+dz+(top-base)*j/5, .43, half*2, .095)
+            m.box('yellow', x, dy, top+dz, .49, half*2, .16)
+        if centre:
+            frame.vertices = [(u, v+centre, z) for u, v, z in frame.vertices]
+    if centre:
+        m.vertices = [(u, v+centre, z) for u, v, z in m.vertices]
+    if detail == 'far':
+        return
+    # Ground paddles stay on the wall as the leaves move.
+    for sign in (-1, 1):
+        y = centre+sign*(half+.88)
+        u = x+.74
+        stroke = .53*paddle
+        sill.box('steel', u, y, base+.24+stroke, .17, .52, .58)
+        for offset in (-.29, .29):
+            sill.box('iron', u, y+offset, base+.17, .24, .056, 1.4)
+        sill.turned('zinc', u, y, [(base+.57+stroke,.036), (top+.94+stroke,.036)])
+        sill.box('iron', u, y, top, .33, .38, .68, bevel=.047)
+        if item['gear'] == 'wind':
+            ring(sill, u, y+sign*.24, top+.6, .245, .022, 'steel')
+            for j in range(4):
+                t = (j/2+3*paddle)*math.pi
+                v = y+sign*.24
+                pt = (u+.244*math.cos(t),v,top+.6+.244*math.sin(t))
+                sill.rod('iron', (u,v,top+.6), pt, .017)
+                if j == 0:
+                    sill.rod('wood', pt, (pt[0],v+sign*.15,pt[2]), .027)
+            if fine:
+                for j in range(11):
+                    sill.box('steel', u-.04, y, top+.67+stroke+j*.034, .041, .063, .017)
+        else:
+            sill.turned('yellow', u, y, [(top+.42,.12),(top+.86,.12),(top+.9,.09)])
+            sill.turned('iron', u, y, [(top+.91+stroke,.08),(top+.99+stroke,.08)])
+
+
+def _tray(make, item, state, a, b, half, base, free, detail):
+    travel = item['travel']
+    progress = (state.high-state.level)/(state.high-state.low)
+    start = a+travel*progress
+    end = start+item['length']
+    z = state.level
+    bottom = z-(state.low-base)
+    m = make('tray')
+    m.box('iron', (start+end)/2, 0, bottom-.36, end-start, half*2, .36)
+    track = make('guides')
+    track.box('concrete', (a+b)/2, 0, base-1.42, b-a, 2*half, .31)
+    for sign in (-1, 1):
+        track.box('concrete', (a+b)/2, sign*(half+.64), base-1.42, b-a, 1.28, state.low+free-base+1.42)
+        y = sign*(half-.13)
+        m.box('steel', (start+end)/2, y, bottom, end-start, .26, z-bottom+free)
+        m.box('yellow', (start+end)/2, y, z+free, end-start, .3, .11)
+        if detail != 'far':
+            for j in range(13):
+                u = start+.12+(end-start-.24)*j/12
+                m.turned('zinc', u, y, [(z+free,.027), (z+free+1,.027)], 6)
+            for h in (.56, 1.):
+                m.rod('zinc', (start,y,z+free+h), (end,y,z+free+h), .028)
+        if travel:
+            for j in range(item['setup']+1):
+                u = a+item['length']*(.15+.7*j/item['setup'])
+                v = sign*half*.72
+                track.rod('steel', (u,v,base+item['drop']-.72),
+                          (u+travel,v,base-.72), .085, 8)
+                x = u+travel*progress
+                m.rod('iron', (x,v-.12,bottom-.49), (x,v+.12,bottom-.49), .19, 12)
+        else:
+            for j in range(2+item['setup']):
+                x = a+(b-a)*(.1+.8*j/(item['setup']+1))
+                v = sign*(half+.64)
+                h = state.high+free+5.4
+                track.box('concrete', x, v, base-1, .84, 1.24, h-base+1, bevel=.085)
+                track.rod('iron', (x,y,z+free), (x,y,h), .034)
+                if detail != 'far':
+                    track.rod('iron', (x,v-sign*.56,base), (x,v-sign*.56,h), .113, 8)
+                    track.box('steel', x, v, h-.56, 1.21, 1.57, .61, bevel=.09)
+                    track.box('yellow', x, v, h-.57, 1.23, 1.59, .09)
+                if sign > 0:
+                    track.box('steel', x, 0, h, 1.04, 2*half+2.6, .76, bevel=.08)
+                if detail != 'far':
+                    track.rod('iron', (x-.52,y,h+.38), (x+.52,y,h+.38), .36, 16)
+    for x, opening in ((start, state.upper), (end, state.lower)):
+        m.box('steel', x, 0, bottom+opening*(free+z-bottom+3), .16, 2*half, free+z-bottom)
+    return start, end
+
+
+def _ponds(make, item, state, half, base, top):
+    count = item['ponds']
+    x, length = item['s'], item['span']*.72
+    for j in range(count):
+        y = -(half+3.6+4*j)
+        m = make(f'pond/{j}')
+        for sign in (-1, 1):
+            m.box('stone', x, y+sign*1.82, base, length+.3, .26, top-base)
+            m.box('stone', x+sign*length/2, y, base, .26, 3.64, top-base)
+        h = state.low+(state.high-state.level)*(j+1)/(count+1)
+        m.face('water', (x-length/2,y-1.82,h), (x+length/2,y-1.82,h),
+               (x+length/2,y+1.82,h), (x-length/2,y+1.82,h))
+        m.rod('steel', (x+j,y,base+.24), (x+j,-half,base+.24), .21)
+
+
+def draw(make, item, section, state, detail, reaches):
+    """Fixed approach waters. Each gate is drawn once, even between two steps."""
     x = item['s']
-    half = item['width']/2
-    a, b = x-item['length']/2, x+item['length']/2
+    lane = item['width']/2
+    double = item['layout'] == 'double'
+    moving = item['layout'] in ('incline', 'lift')
+    half = 2*lane+1.5 if double else lane
+    a, b = x-item['span']/2, x+item['span']/2
     first, last = item['start'], item['end']
     top = state.high+section.freeboard
     base = state.low-section.depth
@@ -99,81 +285,177 @@ def draw(make, item, section, state, detail):
     bypass = item.get('weir', True)
     port = min(section.width*.18, 3.) if bypass else 0.
     bank = section.width/2
-    # The splitter tapers to a nose at each end of the right-hand branch.
     mouth = bank-port
     wall = make('chamber')
-    wall.box('concrete', x, 0, base-.34, b-a, 2*half, .34)
+    stages = item['stages']
+    step = item['drop']/stages
+    states = [cycle(state.high-j*step, state.high-(j+1)*step,
+                    max(0, min(100, item['slider']*stages-j*100))) for j in range(stages)]
+    mitre = MITRE*lane if item['gate'] == 'mitre' else 0.
+    reaches.append((first, a, state.high, state.high))
+    for j, st in enumerate(states):
+        start = a+j*item['length']
+        stop = start+item['length']
+        cap = st.high+section.freeboard
+        if moving:
+            start, stop = _tray(make, item, st, a, b, lane, base, section.freeboard, detail)
+            if start > a:
+                reaches.append((a, start, st.high, st.high))
+        else:
+            wall.box('concrete', (start+stop)/2, 0, base-.34, stop-start, 2*half, .34)
+        reaches.append((start, stop, st.level, st.level))
+        if moving and stop < b:
+            reaches.append((stop, b, st.low, st.low))
+        for index, centre in enumerate((-(lane+1.5), lane+1.5) if double else (0.,)):
+            prefix = 'parallel/' if index else f'step/{j}/' if j else ''
+            def part(name):
+                return make(prefix+name)
+            for sign in (-1, 1):
+                y = centre+sign*(lane+.64)
+                if not moving:
+                    wall.box('brick' if lane < 3 else 'concrete', (start+stop)/2, y,
+                             base, stop-start, 1.28, cap-base-.14)
+                    wall.box('algae', (start+stop)/2, centre+sign*lane, st.low-.1, stop-start, .016, .21)
+                    n = math.ceil((stop-start)/1.2) if fine else 1
+                    length = (stop-start)/n
+                    for i in range(n):
+                        wall.box('stone' if i % 11 == 2 else 'coping', start+(i+.5)*length,
+                                 y, cap-.14, length-.006, 1.36, .14, bevel=.009)
+                    for t in (.24, .5, .82):
+                        bollard(wall, start+t*(stop-start), y, cap, fine)
+                    if detail != 'far':
+                        ladder = part('ladder'+str(sign))
+                        u, v = (start+stop)/2+1.38, centre+sign*(lane-.13)
+                        for i in (-.21, .21):
+                            ladder.turned('zinc', u+i, v, [(base,.027),(cap+.63,.027)])
+                            ladder.rod('zinc', (u+i,v,cap+.61), (u+i,y,cap+.61), .027)
+                            ladder.turned('zinc', u+i, y, [(cap,.027),(cap+.61,.027)])
+                        for i in range(int((cap-base)/.29)):
+                            h = cap-.12-i*.29
+                            ladder.rod('zinc', (u-.21,v,h), (u+.21,v,h), .018)
+            if not j:
+                _gate(part, 'upper', a, lane, base, cap, st.upper, 0., item, detail, centre)
+            opening = st.lower if j+1 == stages else min(st.lower, states[j+1].upper)
+            _gate(part, 'lower', b if moving else stop, lane, base, cap, opening,
+                  st.paddle, item, detail, centre)
+            pool = part('pool')
+            for sign in (-1, 1):
+                y = centre+sign*lane
+                pool.face('water', *[(start-mitre,centre,st.level), (stop-mitre,centre,st.level),
+                                     (stop,y,st.level), (start,y,st.level)][::sign])
+    reaches.append((b, last, state.low, state.low))
+    if double:
+        wall.box('concrete', x, 0, base, b-a, .49, top-base)
+        for u, v in ((first,a), (last,b)):
+            wall.loft('concrete', [[(i,-d,base), (i,d,base), (i,d,h), (i,-d,h)]
+                                   for i,d,h in ((u,.01,top-.24), (v,1.5,top))])
+    if item['ponds']:
+        _ponds(make, item, state, half+(5 if bypass else 0), base, top)
+    # A single reach splits at the centre pier of a double lock.
+    for name, u, v, h in (('inlet', first, a, state.high), ('outlet', last, b, state.low)):
+        pool = make(name)
+        for side in (-1, 1):
+            far = side*(mouth if side < 0 else bank)
+            if double:
+                centre = side*(lane+1.5)
+                for k, point in enumerate((1.5, half)):
+                    offset = k*far
+                    pool.face('water', (u,far/2,h), (v-mitre,centre,h),
+                              (v,side*point,h), (u,offset,h))
+            else:
+                pts = [(u,0,h), (v-mitre,0,h), (v,side*half,h), (u,far,h)]
+                if name == 'outlet':
+                    pts = [pts[1], pts[0], pts[3], pts[2]]
+                pool.face('water', *pts[::side])
     for side in (-1, 1):
-        y = side*(half+.64)
-        wall.box('brick' if half < 3 else 'concrete', x, y, base, b-a, 1.28, top-base-.14)
-        wall.box('coping', x, y, top-.14, b-a, 1.36, .14)
-        wall.box('algae', x, side*half, state.low-.1, b-a, .016, .21)
-        for u in (a+.24*(b-a), x, b-.18*(b-a)):
-            bollard(wall, u, y, top, fine)
         light = make('signal'+str(side))
         u = a-1.6 if side == 1 else b+1.6
         t = 1.6/(a-first)
-        y = side*(half+.64+((bank if side == 1 else mouth-.64)-half)*t)
+        y = side*(half+1.01+((bank if side == 1 else mouth-.64)-half)*t)
         foot = top if side == 1 else top-t*(state.high-state.low)
         light.turned('iron', u, y, [(foot, .068), (top+1.93, .068)])
         light.box('iron', u, y, top+1.35, .29, .41, .83, bevel=.05)
-        green = (state.upper if side == 1 else state.lower) == 1
+        green = (states[0].upper if side == 1 else states[-1].lower) == 1
         for j in (0, 1):
             colour = ('go' if green else 'iron') if j == 0 else ('iron' if green else 'stop')
             light.rod(colour, (u, y, top+1.56+j*.38), (u-side*.2, y, top+1.56+j*.38), .13, 12)
-        y = side*(half+.64)
-        if detail != 'far':
-            ladder = make('ladder'+str(side))
-            u, v = x+2.3, side*(half-.13)
-            for i in (-.21, .21):
-                ladder.turned('zinc', u+i, v, [(base, .027), (top+.63, .027)])
-                ladder.rod('zinc', (u+i, v, top+.61), (u+i, y, top+.61), .027)
-                ladder.turned('zinc', u+i, y, [(top, .027), (top+.61, .027)])
-            for j in range(int((top-base)/.29)):
-                z = top-.12-j*.29
-                ladder.rod('zinc', (u-.21, v, z), (u+.21, v, z), .018)
         for u, v, h in ((a, first, state.high), (b, last, state.low)):
             split = side == -1 and bypass
-            sections = ((u, half, 1.28, top), (v, mouth if split else bank, .06 if split else 1.28, h+section.freeboard))
+            cap = top if u == a else (state.low if moving else states[-1].high)+section.freeboard
+            sections = ((u, half, 1.28, cap), (v, mouth if split else bank, .06 if split else 1.28, h+section.freeboard))
             wall.loft('concrete', [[(i, side*w, base), (i, side*(w+d), base),
                                     (i, side*(w+d), z), (i, side*w, z)] for i, w, d, z in sections])
-    _pair(make('upper'), a, half, base, top, state.upper, 0., detail)
-    _pair(make('lower'), b, half, base, top, state.lower, state.paddle, detail)
-
-    # Break each water face at the mitre, so high water cannot show through a closed leaf.
-    for name, u, v, h, left, right in (
-            ('inlet', first, a, state.high, section.width/2, half),
-            ('pool', a, b, state.level, half, half),
-            ('outlet', b, last, state.low, half, section.width/2)):
-        pool = make(name)
-        for side in (-1, 1):
-            start = mouth if side < 0 and u == first else left
-            end = mouth if side < 0 and v == last else right
-            points = [(u if u == first else u-MITRE*half, 0, h),
-                      (v if v == last else v-MITRE*half, 0, h), (v, side*end, h), (u, side*start, h)]
-            pool.face('water', *points[::side])
     # Dry ground follows both splays. Leave a proper opening for the bypass.
     earth = make('bank')
-    outer = max(section.width/2+section.path+section.run+2.06, half+8.)
+    outer = max(section.width/2+section.path+section.run+2.06, half+8., half+2+4*item['ponds'])
     for sign in (-1, 1):
         spill = sign < 0 and item.get('weir', True)
         edge = half+1.28
-        for inside, outside in ([(edge, half+2.32), (half+5.68, outer)] if spill else [(edge, outer)]):
-            earth.face('grass', (a, sign*inside, top-.013), (b, sign*inside, top-.013),
-                       (b, sign*outside, top-.013), (a, sign*outside, top-.013))
+        strips = [(edge, half+2.32), (half+5.68, outer)] if spill else [(edge, outer)]
+        if sign < 0 and item['ponds']:
+            inside = half+(5 if spill else 0)+1.78
+            strips[-1] = (strips[-1][0], inside)
+            outside = inside+4*(item['ponds']-1)+3.64
+            strips.append((outside, max(outer, outside+1.6)))
+        for inside, outside in strips:
+            for j, st in enumerate(states):
+                u, v = a+j*(b-a)/stages, a+(j+1)*(b-a)/stages
+                h = st.high+section.freeboard-.013
+                h2 = st.low+section.freeboard-.013 if moving else h
+                earth.face('grass', (u,sign*inside,h), (v,sign*inside,h2),
+                           (v,sign*outside,h2), (u,sign*outside,h))
+                if outside == outer:
+                    earth.face('stone', (u,sign*outside,h), (v,sign*outside,h2),
+                               (v,sign*outside,base-1.42), (u,sign*outside,base-1.42))
+                if moving and inside == edge:
+                    earth.face('concrete', (u,sign*inside,h), (v,sign*inside,h2),
+                               (v,sign*inside,base-1.42), (u,sign*inside,base-1.42))
+                if j+1 < stages:
+                    earth.face('stone', (v,sign*inside,h), (v,sign*outside,h),
+                               (v,sign*outside,h-step), (v,sign*inside,h-step))
+        end_top = (state.low if moving else states[-1].high)+section.freeboard
         for u, v, z in ((first, a, top), (last, b, state.low+section.freeboard)):
+            cap = top if v == a else end_top
+            earth.face('stone', (u,sign*outer,z-.013), (v,sign*outer,cap-.013),
+                       (v,sign*outer,base-1.42), (u,sign*outer,base-1.42))
             shoulder, edge = bank+1.28, half+1.28
             if spill:
                 earth.face('grass', (u, -mouth-.06, z-.013), (v, -edge, top-.013),
                            (v, -half-2.32, top-.013))
                 shoulder, edge = bank+.06, half+5.68
-            earth.face('grass', (u, sign*shoulder, z-.013), (v, sign*edge, top-.013),
-                       (v, sign*outer, top-.013), (u, sign*outer, z-.013))
-    house(make('keeper'), x, half+5., top, fine)
+            earth.face('grass', (u, sign*shoulder, z-.013), (v, sign*edge, cap-.013),
+                       (v, sign*outer, cap-.013), (u, sign*outer, z-.013))
+    # Piled waiting stage in each splay, clear of the mitre sweep.
+    if detail != 'far':
+        for u, v, h, tag in ((first,a,state.high,'high'), (last,b,state.low,'low')):
+            jetty = make('waiting/'+tag)
+            sign = 1 if bypass else (-1 if item['setup'] == 1 else 1)
+            depth = min(.84, bank*.21)
+            for i in range(3+item['setup']):
+                t = .04+.49*i/(3+item['setup'])
+                t2 = t+.49/(3+item['setup'])
+                pts = [(u+(v-u)*f, sign*(bank+(half-bank)*f-d), h+.31)
+                       for f, d in ((t,0),(t,depth),(t2,depth),(t2,0))]
+                jetty.loft('oak', [pts, [(r,s,z+.085) for r,s,z in pts]])
+                if i % 2 == 0:
+                    r,s,z = pts[1]
+                    jetty.turned('wood', r, s, [(base,.088), (z+.32,.076)])
+                    jetty.turned('white', r, s, [(z+.32,.078), (z+.42,.075)])
+    x_house = a+item['length']*.5 if not moving else a+4
+    if detail != 'far':
+        path = make('path')
+        path.box('gravel', x_house, half+2.15, top-.023, 1.42, 1.89, .03)
+        for side, u, h in ((1, a, top), (-1, b, state.low+section.freeboard)):
+            sign = make('sign'+str(side))
+            v = side*(half+1.64)
+            sign.turned('iron', u, v, [(h-.22,.055),(top+1.44,.055)])
+            sign.box('red', u, v, top+.98, .068, .72, .56)
+            sign.box('white', u, v, top+1.18, .082, .6, .16)
+    house(make('keeper'), x_house, half+5., top, fine)
     if item.get('weir', True):
         m = make('weir')
         y = -half-4.
-        weir(m, x, y, state.high, state.low, 3.)
+        weir(m, x, y, state.high, state.low, 3., item['setup'])
         for u, v, h in ((first, a, state.high), (last, b, state.low)):
             m.face('water', (u, -bank, h), (v, y-1.5, h), (v, y+1.5, h), (u, -mouth-.06, h))
             for near, far, direction in ((-bank, y-1.5, -1), (-mouth-.06, y+1.5, 1)):
