@@ -4,11 +4,30 @@
 
 **Meant to reach** — Make the five bodies believable from 1.5 m and check how the pumps, ladders and supports work.
 
-**Reached** — The shutter stripes follow each slat. The ladder stands on pads and its lift cylinders have oil feeds. The first independent comparison led to fixes on all five trucks.
+**Reached** — Both picture comparisons are in. The pump, ladders and fittings on all five trucks have changed. The axle estimates cover seven loaded examples.
 
 **Not part of it** — Interiors belong to 1037e. These are models for pictures, with estimates for the weights.
 
-**Next** — Finish the second picture comparison and check the new limits. The lead handles testing and merging after your look.
+**Next** — Check the last lamp and step views. The lead handles testing and merging after your look.
+
+## Access
+
+15:40 · Opening the pump compartment now leaves the crew-door handle in place. The command vehicle’s red step front goes down with the lowest tread and leaves the way out clear.
+![Whole pumper with pump exposed](whole.jpg) ![Command vehicle with its steps down](entry.jpg)
+
+## Pump, water and ladder
+
+15:39 · [Axle loads and reach](REF.md#full-tank-road-reactions) include all three water sizes. The pump turns from the gearbox through the shaft. With the tank removed, the upturned inlet is visible beside the pump.
+![Gearbox and pump drive](shaft.jpg) ![Tank, pump and delivery to the roof and bumper](drive.jpg)
+
+15:38 · The reel now has individual turns and guides. The valve wheels, cap tethers and display are visible below it. The roof nozzle has a recessed bore.
+![Tank engine with rear shutter raised](pump.jpg) ![Water cannon at the roof](monitor.jpg)
+
+15:37 · The bent ladder fits in the frame. Its feet stand on pads and the raised tip stays level at the cage. The model reaches 26.5 m at the floor with the ladder straight up at 75°.
+![Ladder at 50 degrees with its last piece bent by 40 degrees](reach.jpg) ![Foot, pin and pad](legs.jpg)
+
+15:36 · The roof ladder of the pumper sits on rollers. The catch and folded links hold the carrier on its shoes.
+![Ladder carrier and rollers](ladder.jpg)
 
 ## Second look
 

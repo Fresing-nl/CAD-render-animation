@@ -471,11 +471,25 @@ def ladders(b, v, g):
         b.sheet("BEND PLATE", "alu", rounded([(hinge - .16, z - .03), (hinge + .22, z - .03), (hinge + .22, z + h * .55), (hinge, z + h), (hinge - .16, z + h * .55)], .03, 2 if b.close else 0), "side", *sorted((s * (w + .012), s * (w + .026))))
     if b.close:
         b.pipe("BEND PIN", "steel", [(hinge, -w - .042, z + .02), (hinge, w + .042, z + .02)], .033, 8)
+    if b.near:
+        # Fixed clevis on the top rail behind the hinge. The other end travels
+        # with the articulated section. Pin heights are relative to the hinge.
+        a = math.radians(g.bend)
+        nose = hinge - .36 * math.cos(a) - .29 * math.sin(a)
+        height = z + .02 - .36 * math.sin(a) + .29 * math.cos(a)
+        for side in (-1, 1):
+            y = side * (w - .07)
+            start, end = (hinge + .30, y, z + .31), (nose, y, height)
+            t = .49 / math.dist(start, end)
+            gland = tuple(u + (v - u) * t for u, v in zip(start, end))
+            b.pipe("BEND RAM", "steel", [start, gland], .028, 8)
+            b.pipe("BEND ROD", "chrome", [gland, end], .018, 8)
+            if b.close:
+                for d, _, h_pin in (start, end):
+                    b.pipe("BEND CLEVIS", "steel", [(d, y - .045, h_pin), (d, y + .045, h_pin)], .020, 6)
     with b.move("bend", (hinge, 0, z + .02), "y", 75.0, g.bend):
         lattice(b, tip, hinge - .02, w, h, z, 3, with_line)
         if b.near:
-            for s in (1, -1):
-                b.pipe("BEND ROD", "chrome", [(hinge - .85, s * (w - .07), z + .10), (hinge - .06, s * (w - .07), z + h * .72)], .022, 8)
             b.pipe("WATER PIPE", "alu", [(hinge - .1, 0, z - .045), (tip + .2, 0, z - .045)], .036, 10)
         level = -(g.raised - g.bend)
         with b.move("cage", (tip - .10, 0, z + .12), "y", 90.0, -level):

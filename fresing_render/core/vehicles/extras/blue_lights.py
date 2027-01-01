@@ -41,17 +41,18 @@ def domes(v):
     b, y = Bench(v), .66
     n = 28 if v.close else 16 if v.near else 6
     parts = [revolve("BLUE BEACON", "black", [(0, 0), (.080, 0), (.080, .035), (0, .035)][::-1], n, "z").moved(t=(0, y, 0)),
-             tagged(revolve("BLUE BEACON", "lens_blue", [(0, .185), (.050, .180), (.070, .150), (.074, .035)], n, "z").moved(t=(0, y, 0)), "blue.L", "lens" if v.near else "face")]
+             tagged(revolve("BLUE BEACON", "beacon_glass" if v.close else "lens_blue", [(0, .185), (.050, .180), (.070, .150), (.074, .035)], n, "z").moved(t=(0, y, 0)), "blue.L", "lens" if v.near else "face")]
     if v.near:
         parts.append(tagged(revolve("BLUE BEACON", "white_lamp", [(0, .13), (.024, .13), (.024, .04)], 10, "z").moved(t=(0, y, 0)), "blue.L", "source"))
     if v.close:
         parts.append(revolve("BEACON FOOT", "rubber", [(.08, .016), (.091, .014), (.094, .004), (.078, .001)], 20, "z").moved(t=(0, y, 0)))
+        parts.append(revolve("BEACON REFLECTOR", "reflector", [(.031, .061), (.055, .061), (.055, .05), (.031, .045)], 12, "z").moved(t=(0, y, 0)))
         for i in range(12):
             angle = i * math.pi / 6
             c, s = math.cos(angle), math.sin(angle)
-            parts.append(tube("BEACON FLUTE", "lens_blue", [(.073 * c, y + .073 * s, .041), (.071 * c, y + .071 * s, .15)], .003, 5))
+            parts.append(tube("BEACON FLUTE", "clear", [(.073 * c, y + .073 * s, .041), (.071 * c, y + .071 * s, .15)], .003, 5))
         for h in (.05, .073, .096, .119, .142):
-            parts.append(revolve("LENS RIB", "lens_blue", [(.070, h + .005), (.076, h + .002), (.076, h - .001), (.070, h - .004)], 20, "z").moved(t=(0, y, 0)))
+            parts.append(revolve("LENS RIB", "beacon_glass", [(.070, h + .005), (.076, h + .002), (.076, h - .001), (.070, h - .004)], 20, "z").moved(t=(0, y, 0)))
     b.pair(parts, [Lamp("blue.L", "beacon_blue", (0.0, y, .11), (1.0, 0.0, 0.0), .15, .15)])
     return b.done()
 

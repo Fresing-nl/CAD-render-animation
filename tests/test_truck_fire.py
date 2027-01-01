@@ -252,13 +252,16 @@ def test_ladder_centre_and_ram_at_both_ends_of_stroke():
             assert (np.linalg.norm(xyz[:, :2] - pivot[:2], axis=1) < .20).all()
         assert np.min(np.linalg.norm(points(m, "TURNTABLE RING")[:, :2] - pivot[:2], axis=1)) > .18
         barrel = next(p for p in m.parts if p.name == "CYLINDER")
-        lengths.append(np.linalg.norm(np.ptp(barrel.V, axis=0)))
+        # A rotated bounding box includes part of the diameter. Project on
+        # the long axis of the barrel to measure its actual length.
+        axis = np.linalg.svd(barrel.V - barrel.V.mean(0), full_matrices=False)[2][0]
+        lengths.append(np.ptp(barrel.V @ axis))
         assert np.ptp(points(m, "LIFT PIN")[:, :2], axis=0).max() > 1.2
         floor = points(m, "CAGE FLOOR")
         assert np.ptp(floor[:, 2]) < .04
         if pose.startswith("work"):
             assert 25 < floor[:, 2].min() + la.frame_z <= 30.9
-    assert lengths[0] == pytest.approx(lengths[1], abs=.04)
+    assert lengths == pytest.approx([.69, .69], abs=.001)
 
 
 @pytest.mark.parametrize("kind", ["fire_engine", "fire_tank"])
@@ -271,6 +274,8 @@ def test_real_path_to_the_pump_and_up_to_a_monitor(kind):
         assert pipe[:, 2].max() >= points(m, "MONITOR FOOT")[:, 2].min() - .005
         assert pipe[:, 0].min() < -v.length + .7
         assert points(m, "TANK SUCTION")[:, 2].min() < .35
+        if kind == "fire_engine":
+            assert len([p for p in m.parts if p.name == "DOOR HANDLE"]) == 4
         if setting:
             assert {"GAUGE FACE", "GAUGE NEEDLE", "GAUGE MARK", "HANDWHEEL", "COUPLING CAP", "CAP TETHER",
                     "REEL LEAD", "HOSE ROLLER", "PUMP SWITCH", "PUMP CASING", "PUMP PIPE"} <= {p.name for p in m.parts}
@@ -310,6 +315,8 @@ def test_reach_is_measured_to_the_actual_level_basket(angle, out, bend):
     assert xyz[:, 2].min() == pytest.approx(height)
     assert 0 < height + la.frame_z < 30.9
     assert sum(p.name == "RAM HOSE" for p in m.parts) == 4
+    for part in ("BEND CLEVIS", "BEND RAM", "BEND ROD"):
+        assert len(points(m, part)) > 0
     assert points(m, "ROTARY CORE")[:, 2].max() >= points(m, "SLIP RING")[:, 2].max()
 
 
@@ -345,3 +352,21 @@ def test_tank_capacity_and_full_crew_fit_the_selected_chassis(capacity, water):
     pin = points(m, "PTO INPUT") + [la.body_front, 0, la.frame_z]
     assert np.all(pin.min(0) < case.max(0)) and np.all(case.min(0) < pin.max(0))
     assert points(m, "PUMP SHAFT")[:, 0].min() < points(m, "PUMP CASING")[:, 0].max()
+
+
+def test_beacon_glass_keeps_a_source_and_feet_on_both_sides():
+    from fresing_render.core.vehicles import looks
+
+    la = lay("fire_tank")
+    beacons = [p for p in la.pieces() if p.module.id == "blue_beacons"]
+    assert beacons
+    for level in ("close", "near", "light"):
+        m = F.joined(beacons, [], level, False, F.BUDGET)
+        assert len(m.lamps) == 2
+        assert {p.lamp.split(":")[0] for p in m.parts if p.lamp} == {lamp.name for lamp in m.lamps}
+        if level == "close":
+            assert len([p for p in m.parts if p.mat == "beacon_glass" and p.lamp.endswith(":lens")]) == 2
+            assert "beacon_glass" in looks.GLASS
+            assert len([p for p in m.parts if p.lamp and p.lamp.endswith(":source")]) == 2
+            for name in ("BEACON REFLECTOR", "BEACON FOOT"):
+                assert sum(p.name == name for p in m.parts) == 2

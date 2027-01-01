@@ -64,11 +64,39 @@ Run `~/venv/bin/python tasks/1037/d/loads.py` from the root. Tonnes, distances i
 
 | Picture choice | Span | Dry | Dry front | Tank x | Front full | Rear full | Gross | Model limit |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Pumper | 4.35 | 12.89 | 6.45 | 3.87 | 7.45 | 8.96 | 16.41 | 18 |
+| Pumper | 4.35 | 12.89 | 6.45 | 3.88 | 7.44 | 8.97 | 16.41 | 18 |
 | Ladder | 4.85 | 14.78 | 6.44 | – | 6.90 | 8.92 | 15.83 | 18 |
 | Rescue with crane | 4.60 | 13.89 | 6.62 | – | 7.20 | 9.19 | 16.39 | 18 |
-| Tank 4,000 l | 4.35 | 12.23 | 6.29 | 3.25 | 7.77 | 9.46 | 17.23 | 18 |
-| Tank 6,000 l, 6×4 | 5.08 | 13.49 | 5.83 | 3.95 | 7.62 | 12.87 together | 20.49 | 26 |
+| Tank 4,000 l | 4.35 | 12.23 | 6.29 | 3.27 | 7.75 | 9.48 | 17.23 | 18 |
+| Tank 5,000 l, 4×2 | 4.35 | 11.36 | 5.72 | 3.27 | 7.42 | 9.94 | 17.36 | 18 |
+| Tank 6,000 l, 6×4 | 5.08 | 13.49 | 5.83 | 3.97 | 7.59 | 12.90 together | 20.49 | 26 |
 | Command | 4.60 | 10.48 | 4.93 | – | 5.50 | 6.48 | 11.98 | 18 |
 
-Assumptions for the road, guessed unless sourced above. 100 kg per equipped person, two over the front axle plus seven at 1.55 m for the engine, three in the front cab for each of the others. 1 kg/l including foam. Loose equipment at the body's centre, respectively 500, 750, 2,200, 200, 200 and 1,200 kg. The centre of the tanks is midway between the first locker and the pump compartment. The rescue's crane makes it heavier than the 16 t RW example, so use the model's 18 t chassis. The 6,000 l option would overload this two-axle model. Its existing payload check requires more capacity. The steering axle stays below the app's 9 t design figure and each driven axle below 11.5 t ([96/53/EC Annex I](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:31996L0053)). Estimates for pictures only. No axle rating, structural or stability certification.
+Assumptions for the road, guessed unless sourced above. 100 kg per equipped person, two over the front axle plus seven at 1.55 m for the engine, three in the front cab for each of the others. 1 kg/l including foam. Loose equipment at the body's centre, respectively 500, 750, 2,200, 200, 200, 200 and 1,200 kg. The centre of the tanks is midway between the first locker and the pump compartment. The rescue's crane makes it heavier than the 16 t RW example, so use the model's 18 t chassis. With 5,000 l the first 4×4 would weigh 12.23 + 5 + 0.5 + 0.3 + 0.2 = 18.23 t. Reserving 1.0 t in addition to the water brings the app to a lighter 4×2. The 6,000 l example uses three axles. These are checks on automatic choices with the stated equipment. The user can set a different load. The steering axle stays below the app's 9 t design figure and each driven axle below 11.5 t ([96/53/EC Annex I](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:31996L0053)). Estimates for pictures only. No axle rating, structural or stability certification.
+
+
+## Ladder against the maker’s working diagram
+
+Compare page 12 of the [Magirus export sheet](https://sanginkar.com/wp-content/uploads/2018/11/TTL-32M-AS-web.pdf). The RC400 chart gives projections of 18.7, 19.8, 21.1, 22.9 and 24.9 m for 400, 300, 200, 100 and 0 kg respectively. For the three-person cage we use the 300 kg line, a 19.8 m maximum projection and the stated 30.9 m floor height. The five-person choice is outside this load table. Its 18 m limit is a guess, deliberately inside the heaviest plotted line. Ground is the lower bound. These are bounds from the diagram, without interpolating a safe load at each angle.
+
+The same script gives the last accepted 5% extension step for a straight ladder turned sideways. The base hinge sits 0.72 m behind the slew axis. The first moving section to extend is the top fly. The 4.7 m joint must clear the section under it by 0.20 m before bending. Project the straight length at the lift angle and the last section at lift less bend, including the offset of each hinge. Keep the cage level. Measure height at the underside of the floor and radius to the enclosing front corner, including half the basket width.
+
+| Lift | Extension | Radius in m | Floor above ground in m |
+|---:|---:|---:|---:|
+| 0° | 65% | 19.37 | 2.20 |
+| 15° | 70% | 19.54 | 7.32 |
+| 30° | 80% | 19.09 | 13.01 |
+| 45° | 100% | 18.19 | 20.07 |
+| 60° | 100% | 12.90 | 24.04 |
+| 75° | 100% | 6.77 | 26.51 |
+
+Our four shorter sections stop 4.39 m below the published maximum. The photograph of the bent ladder uses 50° lift, 65% extension and 40° bend, with a radius of 14.09 m and the floor 12.95 m above the frame. The four staggered jacks retain about 430 mm of overlap. Foot centres span 4.54 m, compared with up to 5.2 m in the export example. Pads are 500 × 480 × 45 mm. Bearing capacity, wind, slope, deflection, stability and independent levelling on rough ground are outside this model.
+
+## Behind the panels
+
+The transmission housing on the day cab ends about 956 mm behind the front axle in these truck models. The estimated power take-off sits at 860 mm, driving the shaft 240 mm above frame level. The bearing bridge and two joints lead to the rear pump. A rectangular cell 1,008 mm wide starts 370 mm above the frame, 40 mm behind the first locker post, and ends 900 mm before the rear. Its net volume sets its height. Foam, baffles and wall thickness are allowances only. The 132 mm suction and 96 mm delivery diameters, couplings, control panel and all hydraulic routing are estimates. The cutaways hide the truck around these same parts. The separate blue-light and water-jet controls remain available.
+
+## Two comparisons after building
+
+- First pass against the photos, twelve views. The reel broke into triangles, valve wheels hid under the fascia, tethers were squared off, straps were missing hose seams, film looked dashed, the mast head floated, and the step front stayed up across the exit. Added supported lamp pivots, a lined nozzle, hose unions at both rams, reel grooves and the other visible fixes. Added rests under the roof tools.
+- Second pass against the photos, including cutaways. Restored a crew-door grip lost when the pump was open, added sockets to the ladder steps and reflector cups to the lamps. Corrected the foot height at Light, included the gearbox in the shaft view and widened the views of the basket and command entry.

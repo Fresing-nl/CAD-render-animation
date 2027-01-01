@@ -49,7 +49,7 @@ def details():
     yield "mast", "fire_rescue mast=up", (-.85, 1.3, 6.86, .64, 0, 6.94, 44)
     yield "wiring", "fire_rescue mast=up", (2.12, -1.32, 7.24, .64, 0, 6.94, 44)
     yield "boxes", "fire_rescue lids=open mast=up", (5.98, 1.5, 3.9, 3.09, .12, 2.43, 35)
-    yield "entry", "fire_command door=open awning=1.8", (2.62, -5.23, 1, 1.10, -1.60, .75, 25)
+    yield "entry", "fire_command door=open awning=1.8", (2.62, -5.23, 1, 1.10, -1.60, .62, 22)
     yield "monitor", "fire_tank monitor_turn=25 monitor_up=12", (-.25, 1.75, 3.17, 1.25, .02, 2.49, 39)
     yield "beacons", "fire_tank", (-4.2, 1.52, 2.59, -1.51, 0, 1.96, 38)
 

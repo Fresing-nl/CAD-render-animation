@@ -557,8 +557,8 @@ class Fire(Works):
                     self.box("PANE FRAME", "frit", (e - .30, e - .288), (w + .004, w + .0068), (glass[0] + .11, glass[1] - .19), 0)
                 self.box("DOOR LINING", "interior", (a + .05, e - .05), (w - .075, w - .040), (.08, glass[0] - .04), .02)
                 x = e - .10
-                self.box("DOOR HANDLE", "plate_white", (x - .040, x + .040), (w + .002, w + .034), (.36, .88), .018, 3)
-                self.box("DOOR HANDLE", "black", (x - .022, x + .022), (w + .030, w + .037), (.44, .80), .010, 2)
+                self.box("DOOR HANDLE", "plate_white", (x - .040, x + .040), (w + .002, w + .034), (.36, .88), .018, 1)
+                self.box("DOOR HANDLE", "black", (x - .022, x + .022), (w + .030, w + .037), (.44, .80), .010, 1)
             if s < 0:
                 self.flip(n0, h0)
             self.box("CREW GUTTER", "black", (.20, C - .012), tuple(sorted((s * (w - .002), s * (w + .012)))), (T - .125, T - .112), .003)
@@ -1137,6 +1137,7 @@ class Fire(Works):
                         self.pipe("MAST LOOM", "rubber", [(d + .02, y, zz), (d + .045, q, zz - .055),
                                                           (d - .02, q, zz - .055)], .006, 4, bend=.024)
                         self.box("LENS DIVIDER", "steel", (d - .086, d - .084), (q - .12, q + .12), (zz - .002, zz + .002), 0)
+                        self.box("LAMP WINDOW", "clear", (d - .096, d - .093), (q - .121, q + .121), (zz - .071, zz + .071), 0)
                         for x in (-.09, -.03, .03, .09):
                             for dz in (-.035, .035):
                                 self.lathe("LAMP REFLECTOR", "reflector", [(.013, 0), (.020, .006), (.025, .006), (.027, 0)],
@@ -1199,12 +1200,12 @@ class Fire(Works):
             q = np.sort(np.ptp(p.V, axis=0))
             return float(q[2] * q[1] + .02 * q[2])
         # Keep a complete assembly together when the open lockers use up the budget.
-        core = ("GAUGE FACE", "COUPLING CAP", "PUMP CASING", "REEL HOSE", "PUMP PANEL")
+        core = ("MAST NECK", "MAST PIVOT", "GAUGE FACE", "COUPLING CAP", "PUMP CASING", "REEL HOSE", "PUMP PANEL")
         detail = ("PUMP", "REEL", "HOSE ROLLER", "ROLLER STAY", "GAUGE", "COUPLING", "HANDWHEEL", "TANK", "DELIVERY", "BUMPER MAIN",
                   "CAP TETHER", "CARDAN", "SHAFT", "PTO INPUT", "BRANCH PIPE", "DIAL", "LCD", "SOFT KEY", "STOP COLLAR", "GANTRY",
                   "TROLLEY", "SHUTTER", "FLAP HINGE", "LADDER BRACKET", "ROOF LADDER", "MAST", "MONITOR", "LAMP YOKE", "LID ",
                   "SWIVEL", "NOZZLE", "SUCTION VALVE", "PANEL SCREW", "LENS DIVIDER", "HOSE CLIP", "GUIDE RIVET",
-                  "WATER CELL", "HOSE STRAP", "STRAP CLIP", "BLUE LIGHT", "ANCHOR BOLT", "HINGE SLEEVE", "PIPE CLIP")
+                  "DOOR HANDLE", "WATER CELL", "HOSE STRAP", "STRAP CLIP", "BLUE LIGHT", "ANCHOR BOLT", "HINGE SLEEVE", "PIPE CLIP")
         if self.near:
             kinds_to_hold = set(core)
             if self.close:
