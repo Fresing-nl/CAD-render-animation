@@ -95,3 +95,65 @@ def portal(b, d, z):
             for k in range(5):
                 b.block("BUFFER STRIPE", "yellow_hose" if k%2 == 0 else "black", (.01, .10, .39),
                         (x+side*.11, s*y+(k-2)*.10, 2.20), .003)
+
+
+def switchboard(b, z):
+    """Three front-opening cells on the upper deck, facing forward."""
+    from ..kit import Door, rbox
+    b.block("SWITCH BACK", GREY, (.034, 1.94, 1.12), (-.80, .12, z+.59))
+    for height in (.046, 1.146):
+        b.block("SWITCH TRAY", "panel_grey", (.92, 1.94, .032), (-.35, .12, z+height))
+    for k in range(4):
+        b.block("SWITCH PARTITION", "panel_grey", (.89, .026, 1.08), (-.35, -.81+.62*k, z+.60))
+    for k in range(3):
+        y = -.50+.62*k
+        name = f"switch{k}"
+        b.block("BREAKERS", GREY, (.56, .51, .90), (-.455, y, z+.60))
+        for h in (.36, .63, .90):
+            b.block("BREAKER RAIL", "galv", (.045, .48, .05), (-.157, y, z+h))
+            for i in range(-2, 3):
+                u = y+.088*i
+                b.block("BREAKER", "panel_grey", (.098, .075, .14), (-.092, u, z+h))
+                b.block("TOGGLE", "black", (.033, .049, .045), (-.03, u, z+h))
+                line(b, "BREAK FEED", "black", [(-.10, u, z+h-.054), (-.10, u, z+h-.102),
+                                              (-.19, u, z+h-.11)], .007)
+        hinge = (.183, y-.285, z+.60)
+        b.doors[name] = Door(hinge, "z", -84.)
+        b.add(rbox("SWITCH LEAF", "panel_grey", (.018, .56, 1.03), (.139, y, z+.60), .006, 2, name))
+        b.add(rbox("SWITCH LINING", GREY, (.012, .532, .99), (.124, y, z+.60), .004, 2, name))
+        for s in (-1, 1):
+            b.add(rbox("SWITCH RETURN", "panel_grey", (.029, .012, 1.02), (.124, y+s*.273, z+.60), .003, 1, name))
+            h = z+.60+s*.38
+            b.add(tube("SWITCH PIN", STEEL, [(.183, y-.285, h+q) for q in (-.066, .066)], .009, 10))
+            b.add(tube("SWITCH CHECK", GREY, [(.183, y-.285, h), (.142, y-.256, h)], .016, 12, name))
+            b.block("SWITCH BRACKET", GREY, (.118, .022, .026), (.13, y-.307, h-.05), .004)
+        b.add(rbox("SWITCH LATCH", "black", (.025, .027, .14), (.16, y+.219, z+.60), .006, 1, name))
+
+
+def reeving(b, z):
+    """Fixed drum leads above the variable length falls. Power pays out alongside them."""
+    from ._steel import revolve
+    for s in (-1, 1):
+        cx, y = -3.85+s*.55, s*.38
+        b.add(tube("DRUM BRAKE", STEEL, [(cx-offset, y, z+.52) for offset in (.72, .76)], .241, 32))
+        b.block("CALIPER", GREY, (.14, .18, .16), (cx-.74, y, z+.312))
+        line(b, "MOTOR CABLE", "black", [(-.80, s*.67, z+.36), (-1.35, s*1.14, z+.20),
+             (cx+1.24, s*1.14, z+.20), (cx+1.24, y, z+.45)], .025)
+        for end in (-1, 1):
+            x = -3.85+1.75*end
+            for offset in (-.19, .19):
+                yy = s*(.62+offset)
+                b.add(tube("DRUM LEAD", STEEL, [(cx+.46*end+offset*.44, y+s*.18, z+.69),
+                    (x, yy, z+.44), (x, yy, z-.24)], .012, 10))
+                b.add(tube("FAIRLEAD", GREY, [(x, yy+v, z+.43) for v in (-.051, .051)], .102, 20))
+                b.block("FAIRLEAD FOOT", GREY, (.10, .06, .48), (x, yy+.073, z+.21))
+    # Reel fixed below the deck, directly over the spreader's inlet.
+    x = -4.85
+    b.add(revolve("SUPPLY REEL", "black", [(0, -.17), (.22, -.17), (.22, -.15), (.195, -.15),
+          (.195, .15), (.22, .15), (.22, .17), (0, .17)], 30).moved(t=(x, 0, z-.46)))
+    for s in (-1, 1):
+        b.block("REEL BRACKET", GREY, (.10, .04, .53), (x, s*.186, z-.235))
+    line(b, "GENERATOR LINE", "black", [(-5.65, .71, z+.31), (-5.35, 1.18, z+.16),
+         (-1.31, 1.18, z+.16), (-.80, .81, z+.28)], .028)
+    line(b, "REEL FEED", "black", [(x, .158, z-.46), (x, .24, z-.43),
+         (x, 1.18, z-.34), (x, 1.18, z+.16)], .019)

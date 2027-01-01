@@ -22,6 +22,9 @@ CARRY = {20: 5.853, 30: 8.918, 40: 11.985}                       # corner castin
 def _ropes(v, d):
     """``p`` = ((x, y at the top, x, y at the bottom), …); its zero at the top, ``long`` metres down."""
     b = Bench(v)
+    if v.full and getattr(d, "supply", False):
+        # The same Z scale as the falls keeps the take-up reel above the inlet.
+        b.add(tube("SPREADER SUPPLY", "black", [(-.80, 0, 0), (-.80, 0, -d.long)], .024, 12))
     ropes(b, [(x, y, 0) for x, y, _p, _q in d.p], [(p, q, -d.long) for _x, _y, p, q in d.p], d.r)
     return b.done()
 
@@ -82,6 +85,15 @@ def _spreader(v, d):
     m = 2.55                                                    # half the middle part
     z = .42
     for y in (.42, -.42):                                       # the middle: two hollow girders the ends slide in
+        if v.full:
+            from ..kit import rect
+            opening = rect(y-.121, z-.144, y+.121, z+.144, .012, 4)
+            for x in np.linspace(-m+.06, m-.06, 6):
+                b.add(slab("SPREADER COLLAR", BED, rect(y-.18, z-.21, y+.18, z+.21, .02, 4),
+                           FRONT, x-.025, x+.025, .004, (opening,), 2))
+            b.add(slab("SPREADER GIRDER", BED, rect(y-.15, z-.18, y+.15, z+.18, .016, 4),
+                       FRONT, -m, m, .004, (opening,), 2))
+            continue
         b.block("SPREADER GIRDER", BED, (2 * m, .30, .36), (0, y, z), .012 if v.close else 0, 1)
         if v.close:
             for x in np.linspace(-m + .06, m - .06, 6):
@@ -90,6 +102,14 @@ def _spreader(v, d):
         b.block("SPREADER CROSS", BED, (.22, .60, .26), (x, 0, z), .01 if v.close else 0, 1)
     b.block("SPREADER HYDRAULICS", "panel_grey", (.95, .40, .34), (.72, 0, z + .28), .03 if v.close else 0, 1)
     b.block("SPREADER CABLE BASKET", "galv", (.70, .52, .30), (-.80, 0, z + .26), .02 if v.close else 0, 1)
+    if v.full:
+        b.add(tube("CABLE INLET", GREY, [(-.80, 0, h) for h in (.82, 1.17)], .051, 14))
+        for s in (-1, 1):
+            b.block("YOKE", BED, (.19, 3.32, .15), (s*2.85, 0, .83))
+            for side in (-1, 1):
+                b.block("YOKE FOOT", BED, (.54, .20, .22), (s*2.62, side*.42, .69))
+                b.block("GUIDE SHOE", GREY, (.21, .12, .29), (s*2.85, side*1.703, .84))
+                b.block("WEAR PAD", "rubber", (.142, .012, .18), (s*2.85, side*1.769, .84))
     rx, ry = d.reeve
     for x in (rx, -rx):
         b.block("HEAD BEAM", BED, (.26, 2 * ry + .3, .22), (x, 0, z + .32), .01 if v.close else 0, 1)
@@ -372,4 +392,4 @@ def _legs(v, d):
 
 for _i, _l, _m in (("ropes", "Hoist ropes", _ropes), ("block", "Rope block", _block), ("sling", "Sling", _sling), ("spreader", "Spreader", _spreader), ("yard_hook", "Hook", _yard_hook), ("boat", "Boat", _boat),
                    ("box", "Container", _box), ("girder", "Concrete girder", _girder), ("legs", "Slings", _legs)):
-    shape(_i, _l, _m)
+    shape(_i, _l, _m, full=_i in ("spreader", "ropes"))

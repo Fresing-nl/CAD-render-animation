@@ -52,7 +52,7 @@ class Layout(Straddle):
         zs = z + .42 + .75
         P = [(x, y_ + e, x, y_ + e) for x in (REEVE[0], -REEVE[0]) for y_ in (REEVE[1], -REEVE[1]) for e in (-.24, -.14, .14, .24)]
         P = [(a, b_, c, y0 + np.sign(b_ - y0) * .19) for (a, b_, c, _d), y0 in zip(P, [q for x in (1, 1) for q in (REEVE[1],) * 4 + (-REEVE[1],) * 4])]
-        self.put("ropes", "rope", (mid, 0, zu), node="rope", p=tuple(tuple(map(float, q)) for q in P), long=round(zu - zs, 4), r=.012)
+        self.put("ropes", "rope", (mid, 0, zu), node="rope", p=tuple(tuple(map(float, q)) for q in P), long=round(zu - zs, 4), r=.012, supply=True)
         if box != "none":
             self.put("box", "load", (mid, 0, lift), node="hoist", ft=ft, high=high_, mat={"red": "red_hose", "green": "mark_green", "grey": "panel_grey"}[got.get("box_look", "red")])
             self.size_box = FT[ft], high_
@@ -70,6 +70,10 @@ def frame(v, d):
         for x in XS:
             if v.near:
                 b.add(revolve("RING SEAT", BED, [(0, zr + .12), (.28, zr + .12), (.33, zr), (0, zr)], v.pick(30, 14, 8), "z").moved(t=(x, s * y, 0)))
+            if v.full:
+                b.add(tube("SPRING PISTON", "chrome", [(x, s*y, h) for h in (zr+.02, zb+.33)], .062, 20))
+                b.add(tube("STEERING MOTOR", GREY, [(x, s*y, h) for h in (zr, zr+.11)], .216, 24))
+                b.add(tube("STEERING INLET", "black", [(x, s*y, zr+.05), (x, s*2.35, zr+.05)], .021))
             if v.close:                                          # the spring of each wheel, seen on the outside
                 b.add(revolve("SPRING CYLINDER", GREY, [(0, .52), (.085, .52), (.095, .50), (.095, .06), (.12, .05), (.12, 0), (0, 0)], 20, "z").moved(t=(x, s * y, zb + .24)))
         if v.near and not v.full:                                # the rod that steers all four together, and its cylinder
@@ -113,8 +117,13 @@ def frame(v, d):
         package(b, (-7., 0, z+.02), 2.70, 2.30, 1.18, port=True)
     else:
         engine_house(b, -8.35, -5.65, -1.15, 1.15, z + .02, z + 1.40, doors=4)
-    b.block("CABINET", "panel_grey", (.95, 1.9, 1.15), (-.35, .12, z + .60), .02 if v.close else 0, 1)
-    if v.near:
+    if v.full:
+        from ._service import reeving, switchboard
+        reeving(b, z)
+        switchboard(b, z)
+    else:
+        b.block("CABINET", "panel_grey", (.95, 1.9, 1.15), (-.35, .12, z + .60), .02 if v.close else 0, 1)
+    if v.near and not v.full:
         for k in (-1, 0, 1):
             b.block("CABINET DOOR", "panel_grey", (.02, .58, 1.0), (.135, .12 + k * .62, z + .60), .006 if v.close else 0, 1)
             b.block("CABINET LATCH", "black", (.02, .03, .14), (.15, .12 + k * .62 + .22, z + .60), 0, 0)

@@ -55,6 +55,8 @@ def draw(out, choice, old):
             render(tag, view, lens=43 if port else 53, aspect=1 if port or tag in ("roof", "under") else .61)
         bpy.data.objects["yard"].hide_render = False
         if not old:
+            if port:
+                render("spreader", (-.41, -1.32, 6.37), (-2.96, -.35, 4.92), 26)
             if not port:
                 render("lift", (-8.3, 6.7, 4.31), (-6.35, 2.45, 2.63), 36)
             S.grey(scene)
@@ -64,10 +66,12 @@ def draw(out, choice, old):
                 if p.module.id not in ("straddle_frame", "straddle_cab", "head"):
                     continue
                 m = modular.model_of(p, level, False, V.design_of(sp).frame.limits[0])
-                m.parts = parts.opened(m.parts, m.doors, {"access": 1., "service": 1.})
+                m.parts = parts.opened(m.parts, m.doors, dict.fromkeys(m.doors, 1.))
                 arrays, names = bake._arrays(m.parts, m, {})
                 ob = next(o for o in root.children if o.data.name.split(".")[0] == f"full {p.module.id}")
                 ob.data = B._mesh(p.module.label, arrays, names, m.lamps)
+            if port:
+                render("switch", (2.37, .88, 12.65), (-.15, .12, 11.63), 36, .86)
             render("service", (-9.1, -3.4, 14.4) if port else (1.91, -3.4, 5.3),
                    (-7, 0, 12.22) if port else (0, -.53, 3.14), 36, .86)
             render("door", (-.39, -2.15, 9.31) if port else (-1.11, 2.08, 3.37),

@@ -1,5 +1,8 @@
 # 1042f – Heavy carriers and straddling machines
 
+**01 Jan 23:34 UTC** · The portal now has three opening switchboard doors, a reeled supply to the spreader and open sleeves around its telescoping arms. All five leaves on this machine clear each other through the sampled positions. Next are load and steering checks.<br>
+![Fixed barrel and sliding rod on the slag carrier](../../1042_page/f/full/pot-lift.jpg)
+
 **01 Jan 23:32 UTC** · The lift and steering rams now have separate barrels, rods and pins. The tractor pins stayed put at all 25 steering positions. Next I’ll finish the roof and lifting gear on the container carrier.<br>
 ![Slag-pot carrier](../../1042_page/f/full/pot-quarter.jpg)
 
