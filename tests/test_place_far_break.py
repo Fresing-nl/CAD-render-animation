@@ -593,3 +593,24 @@ def test_what_it_was_made_from_is_kept_in_the_project(sc):
     c[PL.TAG] = "not JSON"                                         # (damaged: nothing falls over)
     assert PL.about(sc) == {} and PL.credit(sc) == [] and PL.refresh(sc) is False
     assert PL.stands(sc)
+
+
+def test_undo_removing_one_scenes_far_land_keeps_linked_objects(sc):
+    """The copy has its own terrain collection but Blender links the objects."""
+    name = sc.name
+    before = set(PL.objects(sc))
+    two = bpy.data.scenes.new("Other terrain")
+    two.collection.children.link(MT.collection(sc).copy())
+    bpy.context.window.scene = two
+    assert MT.collection(two) != MT.collection(sc)
+    assert PL.objects(two)["land"] == PL.objects(sc)["land"]
+    assert bpy.ops.ed.undo_push(message="both scenes") == {"FINISHED"}
+    assert PL.remove(two)
+    assert not PL.stands(two)
+    assert set(PL.objects(sc)) == before
+    assert bpy.ops.ed.undo_push(message="only the original") == {"FINISHED"}
+    assert bpy.ops.ed.undo() == {"FINISHED"}
+    for scene in (bpy.data.scenes[name], bpy.data.scenes["Other terrain"]):
+        assert set(PL.objects(scene)) == before and PL.gap(scene) == 0
+    assert bpy.ops.ed.redo() == {"FINISHED"}
+    assert not PL.stands(bpy.data.scenes["Other terrain"]) and PL.stands(bpy.data.scenes[name])
