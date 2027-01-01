@@ -27788,6 +27788,12 @@
    ],
    "kind": "choice"
   },
+  "fr_update_motion": {
+   "files": [
+    "blender/update_motion.py"
+   ],
+   "kind": "derived"
+  },
   "fr_update_stats": {
    "files": [
     "blender/reimport.py",

@@ -1,4 +1,6 @@
 """Model updates: match the picked feature before any old mesh is replaced."""
+import json
+
 from mathutils import Vector
 
 from . import build
@@ -19,7 +21,7 @@ def remember(motion, ref):
 
 def lines(mesh):
     """The STEP reader groups faces on one shaft. Only distinguish one line from several here."""
-    axes = mesh.get("fr_axes", ()) if mesh is not None else ()
+    axes = mesh.axes if isinstance(mesh, build.Outline) else mesh.get("fr_axes", ()) if hasattr(mesh, "get") else ()
     out = []
     for i in range(0, len(axes) - 6, 7):
         p, d = Vector(axes[i:i+3]), Vector(axes[i+3:i+6]).normalized()
@@ -43,7 +45,12 @@ def fit(local, old, new, picked):
             if new is None or not len(new.polygons):
                 return None, "the picked face is gone"
             from mathutils.bvhtree import BVHTree
-            tree = BVHTree.FromPolygons([v.co for v in new.vertices], [f.vertices[:] for f in new.polygons])
+            if isinstance(new, build.Outline):
+                tree = BVHTree.FromPolygons(new.arrays[f"p{new.mid}"], new.arrays[f"t{new.mid}"])
+            elif hasattr(new, "vertices") and hasattr(new.vertices, "__iter__"):
+                tree = BVHTree.FromPolygons([v.co for v in new.vertices], [f.vertices[:] for f in new.polygons])
+            else:
+                return None, "the picked face changed"
             _, normal, _, dist = tree.find_nearest(p, TOL)
             if dist is None or normal.cross(d).length > .001:
                 return None, "the picked face changed"
@@ -111,7 +118,153 @@ def anchors(specs, old, pairs, root):
 def copy_pick(tags, uids):
     """The copy must never follow the original shaft on its next update."""
     uid = tags.pop(PICK, None)
-    if uid in uids:
+    if uid and uid in uids:
         tags[PICK] = uids[uid]
     elif uid:
         tags[CHECK] = "its picked part was outside the copy"
+
+
+REPORT = "fr_update_motion"
+
+
+def inventory(scene):
+    """Only plain values may cross the dissolution of all the joints."""
+    from . import chain_make, joints, paths
+    s = scene.fresing
+
+    def uid(ob):
+        return ob.get(build.PROP_UID, "") if ob else ""
+
+    rows = []
+    for j in s.joints:
+        if joints.is_valid(j):
+            rows.append(("Joint", j.name, [uid(o) for o in joints.members(j)] +
+                         [j.motion.get(PICK, ""), uid(j.frame.parent)], ""))
+    for t in s.tracks:
+        kind = ("Digging chain" if t.make.what == "CHAIN" else "Track") if chain_make.is_made(t) else "Loop"
+        rows.append((kind, t.name, [t.chain_uid] + [w.part_uid for w in t.wheels], t.joint))
+    for c in s.cables:
+        parts = [c.part_uid, c.a_uid, c.b_uid] + [p.part_uid for p in c.contacts]
+        if c.get(paths.ROUTE):
+            route = json.loads(c[paths.ROUTE])
+            parts += [p["uid"] for p in [route["start"], *route["wheels"], route.get("end")] if p]
+        rows.append(("Cable", c.name, parts, c.joint))
+    for c in s.cylinders:
+        rows.append(("Cylinder", c.name, [uid(x.obj) for group in (c.barrel, c.rod, c.stages) for x in group] +
+                     [uid(x.parent) for x in (c.frame, c.pin) if x], ""))
+    for ob in scene.objects:
+        if ob.type == "CAMERA" and (ob.parent or ob.data.dof.focus_object or ob.constraints):
+            rows.append(("Camera", ob.name, [uid(ob.parent), uid(ob.data.dof.focus_object)] +
+                         [uid(c.target) for c in ob.constraints if hasattr(c, "target")], ""))
+    for a in s.animations:
+        for i, b in enumerate(a.blocks, 1):
+            rows.append(("Step", f"{i} of {a.name}", [b.target_uid, b.aim_uid, b.far_uid], b.joint))
+    return rows
+
+
+def preview_specs(scene, old, pairs, root):
+    """Read the frame at zero, even when the slider is part way along. Leave the pose untouched."""
+    from . import joints
+    places = {r["ob"].name: root.matrix_world @ r["mat"] for r in old}
+    places[root.name] = root.matrix_world
+    specs = []
+    js = scene.fresing.joints
+    for i in joints.tree_order(scene)[0]:
+        j = js[i]
+        if not joints.is_valid(j):
+            continue
+        base = j.frame.parent
+        world = (places.get(base.name, base.matrix_world) @ j.frame.matrix_parent_inverse @ j.frame.matrix_basis
+                 if base else j.frame.matrix_world)
+        places[j.motion.name] = world
+        specs.append(dict(name=j.name, world=build.mat_to_list(world),
+                          members=[ob.get(build.PROP_UID) for ob in joints.members(j)], tags=j.motion))
+    return anchors(specs, old, pairs, root)
+
+
+def assess(rows, old, pairs, specs):
+    """The same part matches drive the preview and the applied report."""
+    paired = {o["uid"]: n for o, n in pairs}
+    gone = {r["uid"] for r in old} - paired.keys()
+    moved = {o["uid"] for o, n in pairs if not o["mat"] == n["mat"]}
+    watched = {u for _, _, deps, _ in rows for u in deps if u}
+    changed = {o["uid"] for o, n in pairs if o["uid"] in watched and
+               (o.get("changed") or o["shape"] != n["shape"] or
+                lines(o["ob"].data) != lines(n["ob"].data))}
+    issues = {sp["name"]: sp["axis_question"] for sp in specs if sp.get("axis_question")}
+    anchored = {sp["name"]: sp["anchor"][0] for sp in specs if sp.get("anchor")}
+    result, joint_status = [], {}
+    for kind, name, deps, joint in rows:
+        refs = set(filter(None, deps))
+        why = ""
+        status = joint_status.get(joint, "kept")
+        if status == "lost":
+            status, why = "look at this", f"joint '{joint}' is gone. Choose its replacement"
+        if status == "look at this":
+            why = f"check joint '{joint}' before playing"
+        if refs & moved and status == "kept":
+            status = "moved along"
+        if refs & changed:
+            if kind == "Joint" and name in anchored:
+                if anchored[name] in changed:
+                    status = "moved along"
+            else:
+                status, why = "look at this", "a part changed shape. Check its position in the new model"
+        if refs & gone:
+            status, why = "look at this", "a part is missing. Check its replacement"
+            if kind in MAKERS:
+                status, why = "lost", "a wheel or block is missing. Make it again"
+        if kind == "Joint":
+            if name in issues:
+                status, why = "look at this", issues[name] + ". Pick its axis again"
+            elif deps[:-2] and all(u in gone for u in deps[:-2]):
+                status, why = "lost", "its moving parts are gone. Check the new parts"
+            joint_status[name] = status
+        result.append([kind, name, status, why])
+    return result
+
+
+MAKERS = {"Loop": "track_add", "Track": "track_make", "Digging chain": "digging_chain_make"}
+
+
+def finish(scene, rows, notes, title):
+    """Check what was actually rebuilt, including failures which depend on fitting a new loop."""
+    s = scene.fresing
+    have = {kind: {x.name for x in items} for kind, items in
+            (("Joint", s.joints), ("Loop", s.tracks), ("Track", s.tracks), ("Digging chain", s.tracks), ("Cable", s.cables), ("Cylinder", s.cylinders))}
+    for row in rows:
+        kind, name, status, why = row
+        if kind in have and name not in have[kind]:
+            row[2:] = ["lost", "could not be rebuilt. Make it again"]
+        elif status == "lost":
+            row[2:] = ["look at this", "a part is missing. Check the parts it uses"]
+        elif status != "look at this" and any(f"'{name}'" in n for n in notes):
+            row[2:] = ["look at this", "check the update note above"]
+    scene[REPORT] = json.dumps(dict(title=title, rows=rows))
+
+
+def report(scene):
+    return json.loads(scene.get(REPORT, "{}"))
+
+
+def draw(layout, context, rows, applied=False):
+    from .ui import wrap
+    if not rows:
+        return
+    box = layout.box()
+    box.label(text="Motion", icon="DRIVER")
+    for status in ("lost", "look at this", "moved along", "kept"):
+        group = [r for r in rows if r[2] == status]
+        if not group:
+            continue
+        box.label(text=f"{status.capitalize()} ({len(group)})")
+        for kind, name, _, why in group:
+            text = f"{kind} ‘{name}’"
+            wrap(box, context, f"{text} – {why}" if why else text)
+            if applied and kind in MAKERS and status == "lost":
+                box.operator("fresing." + MAKERS[kind], text="Make it again")
+    if applied:
+        for j in context.scene.fresing.joints:
+            if j.motion and j.motion.get(CHECK):
+                op = box.operator("fresing.joint_pick_axis", text=f"Pick axis for {j.name}", icon="EYEDROPPER")
+                op.for_joint = j.name

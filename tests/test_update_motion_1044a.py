@@ -83,3 +83,23 @@ def test_thirty_changes(scene, tmp_path):
         folder = revision(tmp_path / str(i), x, rng.uniform(.05, .09), (u,))
         root = reimport.update_model(bpy.context, root, folder)["root"]
         check_spin(scene, x, u)
+
+
+def test_before_after_and_reopen(scene, tmp_path):
+    from fresing_render.blender import update_losses
+    root = start(scene, tmp_path)
+    b = revision(tmp_path / "longer", .7)
+    before = update_losses.preview(scene, root, b)
+    assert "moved along" in str(before.motion) and "Spin" in str(before.motion)
+    root = reimport.update_model(bpy.context, root, b)["root"]
+    assert "moved along" in scene["fr_update_motion"]
+    title = scene.fresing.report_title
+    assert bpy.ops.fresing.report_clear() == {"FINISHED"}
+    assert not scene.fresing.report_title
+    assert bpy.ops.fresing.report_clear(reopen=True) == {"FINISHED"}
+    assert scene.fresing.report_title == title
+    c = revision(tmp_path / "missing", .8, .06, ())
+    before = update_losses.preview(scene, root, c)
+    assert "Spin" in str(before.motion) and "pick" in str(before.motion).lower()
+    reimport.update_model(bpy.context, root, c)
+    assert "look at this" in scene["fr_update_motion"]

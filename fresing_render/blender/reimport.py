@@ -1504,6 +1504,9 @@ def _hangs_on_gone(scene, st, old_recs, pairs, deltas) -> None:
     if st.specs:
         from . import update_motion
         st.specs = update_motion.anchors(st.specs, old_recs, pairs, st.old_root)
+    if st.motion:
+        from . import update_motion
+        st.motion = update_motion.assess(st.motion, old_recs, pairs, st.specs or [])
     did = {id(o) for o, _n in pairs}
     gone = [r for r in old_recs if id(r) not in did]
     if not gone:
@@ -1978,6 +1981,8 @@ def _carry_over(context, st) -> dict:
     tree = logic.Tree(scene)
     old_objs = _model_objects_of(old_root, tree)
     st.old_objs = old_objs
+    from . import update_motion
+    st.motion = update_motion.inventory(scene)
     st.cyl_specs, st.mech_specs, st.specs, st.loop_specs = _take_apart(scene, old_root)
     old_set = {ob.name for ob in old_objs}
     deltas = {bpy.data.objects[n].get(build.PROP_UID): d for n, d in joints.free_moves(scene).items()
@@ -2292,5 +2297,6 @@ def _carry_over(context, st) -> dict:
         f", {len(unread)} could not be read" if unread else "") + (
         f", {left_total - no_faces} left out by the import settings" if left_total > no_faces else "") + (
         f", {no_faces} without faces left out" if no_faces else "")
+    update_motion.finish(scene, st.motion, notes, s.report_title)
     return {"kept": kept, "left_out": left_total, "new": len(new_parts), "missing": len(missing),
             "changed": len(changed), "unread": len(unread), "notes": unread_notes + notes, "root": new_root}

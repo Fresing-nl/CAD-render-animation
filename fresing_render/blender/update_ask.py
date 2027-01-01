@@ -62,7 +62,7 @@ def first(op, context, root, job) -> bool:
     except Exception as exc:  # noqa: BLE001 – a look ahead that fails never stops an update: the update says why itself
         print("Fresing Render: the look before the model update failed:", exc)
         return False
-    if p.quiet:
+    if p.quiet and not p.motion:
         return False
     STATE.clear()
     STATE.update(root=root.name, folder=job.cache_dir, preview=p, answers={}, order=[r.uid for r in p.rows], items={},
@@ -261,6 +261,7 @@ class FRESING_OT_update_look(bpy.types.Operator):
             return
         root = bpy.data.objects[STATE["root"]]
         layout.label(text=f"{root.get(build.PROP_NAME, root.name)}: update to {STATE['file']}", icon="FILE_REFRESH")
+        layout.label(text="Parts")
         wrap(layout, context, update_losses.counted(p) + ". Nothing has changed yet")
         rows = shown()
         if rows:
@@ -291,6 +292,8 @@ class FRESING_OT_update_look(bpy.types.Operator):
                 wrap(box, context, f"… and {plural(len(p.lines) - LINES, 'more line')}")
         else:
             box.label(text="Nothing of your work is lost with these choices", icon="CHECKMARK")
+        from . import update_motion
+        update_motion.draw(layout, context, p.motion)
         wrap(layout, context, WAY_BACK)
 
     def execute(self, context):

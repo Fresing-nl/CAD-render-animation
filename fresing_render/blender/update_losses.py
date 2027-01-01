@@ -39,6 +39,7 @@ class Preview:
     rows: list = field(default_factory=list)
     gone: int = 0                # parts of the old model without a new one
     new: int = 0
+    motion: list = field(default_factory=list)
 
     @property
     def quiet(self) -> bool:
@@ -434,6 +435,7 @@ def preview(scene, root, cache_dir: str, answers: dict | None = None) -> Preview
             r.pop("renamed", None)
         more = _preview(scene, other, fresh, answers, arrays, top)
         name = other.get(build.PROP_NAME, other.name)
+        first.motion += more.motion
         first.lines += [f"Copy '{name}': {t}" for t in more.lines if t not in first.lines]
         have = {r.uid for r in first.rows}
         first.rows += [r for r in more.rows if r.uid not in have]
@@ -461,6 +463,11 @@ def _preview(scene, root, fresh, answers, arrays, top) -> Preview:
         lines += on_changed(pairs, arrays)
     out = Preview(lines=lines, gone=sum(1 for o in gone if o["kind"] == "part"),
                   new=sum(1 for n in came if n["kind"] == "part"))
+    from . import update_motion
+    rows = update_motion.inventory(scene)
+    if rows:
+        specs = update_motion.preview_specs(scene, old, pairs, root)
+        out.motion = update_motion.assess(rows, old, pairs, specs)
     if not on:
         return out
     fn = own_place.Family(new)
