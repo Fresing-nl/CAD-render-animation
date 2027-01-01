@@ -1,5 +1,8 @@
 # 1042e · Building site
 
+**01 Jan 23:49 UTC** · Checked the shared tracks against the drilling rig and kept the extra roller detail on the dozer. Updated the quality hint for both machines.
+![Dozer filters behind the lift tower](../../1042_page/e/d_service.jpg)
+
 **01 Jan 23:45 UTC** · Both filters now face the service opening. The dozer reaches the blade and ripper settings on the drawing. The guide now explains how to open the two machines.
 ![Filters behind the loader cover](../../1042_page/e/l_service.jpg)
 

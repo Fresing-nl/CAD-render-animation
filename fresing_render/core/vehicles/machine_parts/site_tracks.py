@@ -166,7 +166,7 @@ def frames(v, q, step=()) -> list:
         yo = y + .176 * k
         o = rounded([(X_[0] + .06 * k, lo + .004), (X_[0] + .02 * k, zr - .055 * k), (X_[-1] - .02 * k, zr - .055 * k), (X_[-1] - .06 * k, lo + .004)], [0, .05 * k, .05 * k, 0], pick(4, 2, 1))
         holes = []
-        if v.full and q is DOZER:
+        if q is DOZER and v.full:
             for x in X_:
                 holes.append(K.circle(x,zr,.042*k,24))
                 one.append(tube("ROLLER HUB", "castiron", [(x,y+.12*k,zr),(x,yo+.015*k,zr)],.034*k,20))
@@ -200,7 +200,7 @@ def frames(v, q, step=()) -> list:
         t = i * math.pi / 6
         one += few(X.screw((-L + .210 * k * math.cos(t), y + .062 * k, r + .210 * k * math.sin(t)), (0, 1, 0), .016 * k, "castiron", washer=False))
     one.append(X.turned("TRACK MOTOR", mat, [(0, -.30 * k), (.13 * k, -.30 * k), (.15 * k, -.28 * k), (.15 * k, -.034 * k), (0, -.034 * k)], pick(24, 10, 6)).moved(t=(-L, y, r)))
-    if v.full and q is DOZER:
+    if q is DOZER and v.full:
         rim = rounded([(-L-.204*k,r-.203*k),(-L+.14*k,r-.203*k),(a+.02,lo+.01),
                        (a+.02,hi-.02),(-L+.14*k,r+.203*k),(-L-.204*k,r+.203*k)],.055*k,6)
         one.append(X.slab("DRIVE PLATE", mat, rim, SIDE, y-.15*k,y-.11*k,.006,
