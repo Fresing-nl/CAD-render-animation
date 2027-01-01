@@ -411,6 +411,11 @@ def _follow(scene, new: bool) -> None:
 def tracks_changed(scene) -> None:
     """The tracks were changed (``rails.put``, ``rails.remove``): every train stands on them again, its steps are as long as its ride is now and a
     built animation is out of date. One that has no way any more stays where it is, and the panel says why."""
+    from . import animation
+    for a in scene.fresing.animations:
+        for b in a.blocks:
+            if b.kind == "RAIL_WORK":
+                animation.timing_changed(scene, b)
     for it in items(scene):
         changed(scene, it, stands=True)
 
@@ -942,6 +947,8 @@ def bake(k, b, f0: int, _f1: int) -> None:
                 else:
                     _keep(rows, part, "QUATERNION", at, g, RP.quats(B))
             k.driven[ob.name].append((f0, last, label, p[-1], A[-1, :2, 0] * ride.train.vehicles[v].way))
+    from . import rail_work
+    rail_work.light(tops, ride, f0, fps)
     item.home = True
     k.last_key = max(k.last_key, last)
     vehicle_blur.note(k, b, f0, last)
