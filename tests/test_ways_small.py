@@ -324,3 +324,21 @@ def test_stonework_follows_country_and_keeps_bank_levels():
         assert [e["level"] for e in case["ends"]] == [0,2]
         assert "joint" in p["mesh"]["materials"]
     assert cases[0]["pieces"][0]["mesh"] != cases[1]["pieces"][0]["mesh"]
+
+
+def test_real_place_uses_margin_and_road_finishes():
+    bpy = pytest.importorskip("bpy")
+    from fresing_render.blender import maker_world_parts as draw
+    from fresing_render.core.place_details import Mesh
+    p = one(highway="path", surface="chalk")
+    m = p["mesh"]
+    data = draw._mesh(Mesh("trail","way",m["verts"],m["faces"],m["materials"],
+                           {"fr_margin":m["margin"]}), None)
+    try:
+        assert max(v.value for v in data.attributes["fr_margin"].data) == 1
+        mat = draw.material("chalk","way")
+        assert any(n.type == "ATTRIBUTE" and n.attribute_name == "fr_margin" for n in mat.node_tree.nodes)
+        assert draw.material("rock","climb").diffuse_color[:] != draw.material("concrete","climb").diffuse_color[:]
+        assert draw.material("repair","climb").diffuse_color[0] < draw.material("asphalt","climb").diffuse_color[0]
+    finally:
+        bpy.data.meshes.remove(data)

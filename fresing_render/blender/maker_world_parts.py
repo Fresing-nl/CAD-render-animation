@@ -42,6 +42,9 @@ def material(key, kind):
     bs = mat.node_tree.nodes.get("Principled BSDF")
     bs.inputs["Base Color"].default_value = mat.diffuse_color
     bs.inputs["Roughness"].default_value = rough
+    if kind in ("way", "climb"):
+        from . import way_finish
+        way_finish.finish(mat, bs, key)
     if key in ("steel","iron","zinc"):
         bs.inputs["Metallic"].default_value = .7
     return mat
