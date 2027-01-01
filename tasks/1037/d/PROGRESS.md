@@ -11,3 +11,8 @@
 **Next** — Compare all five with photographs and rank the twenty fixes. After the pictures have been seen the lead handles testing and merging.
 
 1 January, 15:10 Amsterdam · Read the maker’s ladder figures and the first reference photos. Close views from each side and above are in progress.
+
+## Starting point
+
+15:16 · [The twenty findings, photos and axle estimates](REF.md) are ready for the first changes. The side view shows the flat shutters and the three little squares in place of a usable handle.
+![Pumper before the work](before.jpg)
