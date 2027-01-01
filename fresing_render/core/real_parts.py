@@ -287,6 +287,13 @@ def _walls(b):
                 w.rows.append("".join(row))
             if any(u < .01 and v > length-.01 and lo <= p.base and hi >= B.eaves(p) for u, v, lo, hi in blocked):
                 w.role = "joint"
+    if b.more["map_context"]["tags"].get("building") == "stadium":
+        # Seats rise to 2.71 m. Leave a solid backing below the upper boxes.
+        for p in b.parts:
+            for w in p.walls:
+                for i, z in enumerate(B.floors(p)[:-1]):
+                    if z < 2.71:
+                        w.rows[i] = "-"*len(w.rows[i])
     if door:
         _, w, j = door
         w.role = "front"
@@ -405,11 +412,14 @@ def make(outline, parts, *, country="", year=0, neighbours=(), edits=None, recor
         if not clipped.is_empty():
             b.left_out.append(f"{source} has an unsupported area at {base:g} m, left out.")
     _walls(b)
+    inherited = {key for key, decode in (("building:colour", _colour), ("roof:colour", _colour),
+                                          ("building:material", WALL.get), ("roof:material", ROOF.get))
+                 if decode(parent.get(key, ""))}
     for info in b.more["real_parts"].values():
         if info["confidence"] < 1:
             info["guesses"].append("role " + info["role"])
         # A known parent material remains a fact on a child without an override.
-        info["guesses"] = [g for g in info["guesses"] if g not in parent or g not in defaults]
+        info["guesses"] = [g for g in info["guesses"] if g not in inherited]
     return b
 
 
@@ -522,5 +532,7 @@ def draw(b, level="normal", *, edits=None):
                                       .1, looks.choice("roof", p.looks["roof"]), n=6, caps=(True, True))
                             break
     d.mesh = Pack.join([pack, Pack.of(caps)])
+    for info in b.more["real_parts"].values():
+        d.said.update(f"{info['source']} guess – {msg}" for msg in info["guesses"])
     mapped_details.civic(b, d, edits)
     return d

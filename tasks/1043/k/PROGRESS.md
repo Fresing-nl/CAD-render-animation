@@ -1,5 +1,8 @@
 # 1043k · Real outlines and churches combined
 
+**1 Jan, 23:34 UTC** · Cleared the windows behind the stadium seats, checked the temple door and rebuilt the guide. All 127 local checks passed. Next finish the page and the cost comparison.
+![Looking along the front row](../../1043_page/k/stadium-eye.jpg)
+
 **1 Jan, 23:31 UTC** · Two new tests caught a roof rise lost on a single outline and a period name changing a mosque into a church. Both pass now. The drum has stone frames and slender bars. Next measure the joined town again.
 ![Windows below the dome](../../1043_page/k/mosque-eye.jpg)
 

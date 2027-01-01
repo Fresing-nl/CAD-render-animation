@@ -314,6 +314,10 @@ def test_seats_only_on_stands_facing_the_court_and_edits_persist():
     slots = [d.place(t)[0] for t in d.mesh.tag]
     seats = {s for s in slots if s.endswith("/seats")}
     assert len(seats) == 4
+    for p in b.parts:
+        # Keep the first two metres behind the last row solid.
+        assert all("W" not in wall.rows[0] for wall in p.walls)
+    assert any("guess" in msg and "storeys" in msg for msg in d.said)
     vertices = d.mesh.V[np.repeat([s in seats for s in slots], d.mesh.N)]
     assert np.all(vertices[:, :2].min(0) >= (12, 12)) and np.all(vertices[:, :2].max(0) <= (63, 48))
     assert np.ptp(vertices[:, 2]) > 1

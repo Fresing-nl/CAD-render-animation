@@ -152,19 +152,21 @@ def street(out):
     pairs = {
         "Castle": ((-9.2, -2, 1.65), (-3.7, 3, 5)),
         "Station": ((18, -8, 1.65), (24, -3, 3.75)),
-        "Stadium": ((33, 22, 1.65), (40, 14, 2.8)),
+        "Stadium": ((33, 38, 1.65), (40, 46, 2.8)),
         "Weaving mill": ((11, -11, 1.65), (6, -6, 3.5)),
         "Water tower": ((-4, -12, 1.65), (0, -6, 4.5)),
         "Museum": ((-7, -10, 1.65), (0, -5, 3.6)),
     }
     light("noon")
     for title, rows in towns():
-        if title in pairs:
+        if title in pairs and (len(sys.argv) < 4 or title in sys.argv[3:]):
             home = draw(title, rows, rp.make(*rows), "near")
             shoot(*pairs[title], 24, out / (title.lower().replace(" ", "-")+"-eye.jpg"), (600, 420))
             home.hide_render = True
     for country, use, w, d in (("FI", "church", 15, 32), ("IE", "church", 14, 34),
                                ("CN", "temple", 27, 16), ("IR", "mosque", 25, 30)):
+        if len(sys.argv) >= 4 and country not in sys.argv[3:]:
+            continue
         ring = [(-w/2, 0), (w/2, 0), (w/2, d), (-w/2, d)]
         drawn = worship.draw(country=country, tags={"building": use}, outline=ring, yard=True)
         mesh = buildings.mesh(country, drawn.mesh, drawn.number)

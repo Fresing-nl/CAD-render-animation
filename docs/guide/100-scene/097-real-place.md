@@ -98,9 +98,11 @@ or **Make it again**. Changing a tick leaves the place on screen alone.
   Never use the heights, slopes or clearances to plan a lift or drive.
 - **Footpaths and cycleways** and **Drives and front paths** add surfaces between
   the road and the buildings. **Wear and wet ground** shows traffic and wet patches.
-- **Mapped building parts** uses separate outlines such as the nave and tower.
-  **Places of worship** adds details to the walls. The app estimates missing shapes,
-  styles and doors. Check against a photograph if you need to recognise a particular building.
+- Turn on **Mapped building parts** and **Places of worship** together to put the bell openings
+  on the mapped tower and the high windows along the nave. The map can give each part its own
+  height, roof and finish. With only an outline, the app fits a likely local type to it.
+  The style, doors and other missing details are estimates. Check a photograph if you need to
+  recognise a particular building.
 - **Trees and undergrowth** fills suitable plots and banks. **Month** runs from 1
   for January to 12 for December. It affects leaves, snow and water. **Distant buildings
   and woods** needs the far land.
