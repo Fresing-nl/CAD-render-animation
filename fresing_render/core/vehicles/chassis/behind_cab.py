@@ -41,7 +41,9 @@ def stack(v):
         return b.done()
     n = 24 if c else 12
     b.add(S.turned("SILENCER", "steel", [(0, 0), (.10, 0), (.138, .02), (.145, .03), (.145, .66), (.138, .67), (.10, .70), (0, .70)], (x, y, .06), (x, y, 9), n),
-          S.hose("EXHAUST", "steel", [(x, y, .10), (x, y, -.06), (x + .01, -.80, -.14), (x + .02, -.62, -.16), (x + .02, -.45, -.18)], .055, 14 if c else 7, 3 if c else 1),
+          S.hose("EXHAUST", "steel", [(x, y, .10), (x, y, -.06), (x + .01, -.80, -.14), *(
+              [(x-.057, -.568, -.171), (x+.018, -.535, -.171)] if c else
+              [(x+.02, -.62, -.16), (x+.02, -.45, -.18)])], .055, 14 if c else 7, 3 if c else 1),
           tube("EXHAUST", "stainless", [(x, y, .74), (x, y, top - .20), (x - .010, y, top - .12), (x - .045, y, top - .05), (x - .11, y, top - .010), (x - .16, y, top)], .058, n))
     b.add(revolve("EXHAUST END", "dark", [(0, 0), (.050, 0)], 16).moved(S.turn_to((-.98, 0, .19)), (x - .1605, y, top + .0002)))
     z0, z1, r = .82, top - .32, .088                                  # the shield: half a tube round the pipe, 2 mm, with rows of holes

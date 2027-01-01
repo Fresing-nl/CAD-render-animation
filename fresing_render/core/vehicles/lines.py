@@ -355,6 +355,8 @@ def truck(lay):
             result.install(backbone(piece.v), piece.at)
         elif piece.kind == "gearbox" and piece.v._got.get("pump"):
             result.install(take_off(piece.module.length, 1 if piece.v.transfer else -1, piece.v.tilt), piece.at)
+        elif piece.kind == "exhaust":
+            result.install(exhaust(piece.v.run), piece.at)
         elif piece.kind == "cooling":
             result.install(cooling(piece.v), piece.at)
         elif piece.kind == "thing" and piece.module.id in ("lamps", "lamps_round"):
@@ -373,9 +375,14 @@ def truck(lay):
     return result
 
 
+def bundle_start(v):
+    # The rear motor foot sits 540 mm behind the electric drive joint.
+    # Leave space for its casting and the front face of the manifold.
+    return -1.38 if v._got.get("power_source") in ("electric","fuel_cell") else -.95
+
+
 def backbone(v):
-    """Leave the web free for the feet of crossmembers. Both bundles follow
-    the lower flange on rubber-lined clips, below even the deep tie bars.
+    """Follow the lower flange on rubber-lined clips, below the deep tie bars.
     """
     net = Network()
     from .chassis.rails import members
@@ -401,7 +408,7 @@ def backbone(v):
         for i, (name, kind, diameter, mat) in enumerate(circuits):
             y = s*(.271 + .020*i)
             net.connect(name, kind, diameter, .045, "front distribution block", "rear distribution block",
-                        [(-.95, y, -.248), (-v.length+.16, y, -.248)], "PIPE", mat)
+                        [(bundle_start(v), y, -.248), (-v.length+.16, y, -.248)], "PIPE", mat)
     x = min(-1.75, v.axles_x[0]+1.62)
     for s, label in ((1,"service"), (-1,"parking")):
         net.connect(label+" reservoir", "brake air", .016, .035, "air tank", "dryer valve",
@@ -444,7 +451,7 @@ def side_pack(v, module):
             for j, key in enumerate(("cold", "hot")):
                 net.connect(f"pack {i+1} {key}", "coolant", .026, .035, "pack cold plate", "thermal manifold",
                             [(x-.10-.05*j,.61,-.084), (x-.12-.05*j,.53,-.03-.02*j),
-                             (x-.22-.06*j,.455,-.13-.04*j)], "COOLANT HOSE")
+                             (x-.155-.05*j,.470,-.13-.04*j)], "COOLANT HOSE")
     return net
 
 
@@ -489,4 +496,21 @@ def take_off(size, side, tilt=0.):
         net.connect("pump "+label, "oil", .026 if i else .046, .044,
                     "hydraulic pump", "body oil coupling", [lean(tilt) @ (u,side*v,w) for u,v,w in route],
                     "HYDRAULIC HOSE", "rubber")
+    return net
+
+
+def exhaust(run):
+    """The upright has a transverse inlet. Approach the side can lengthwise.
+    Both receiver caps use the joint in Drive.run, including the 3 degree lean.
+    """
+    a, e = run[:3], run[3:]
+    upright = e[1] > -.60
+    net = Network()
+    if upright:
+        path = [a, plus(a, (0,0,-.121)), ((a[0]+e[0])/2,-.54,a[2]-.121),
+                plus(e, (.075,.033,0)), e]
+    else:
+        path = [a, plus(a, (0,0,-.125)), plus(e, (.15,0,0)), e]
+    net.connect("exhaust", "exhaust", .112, .055, "flexible downpipe",
+                "vertical silencer" if upright else "frame silencer", path, "EXHAUST PIPE", "hot")
     return net

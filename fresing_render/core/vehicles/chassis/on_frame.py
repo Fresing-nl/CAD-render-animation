@@ -221,7 +221,8 @@ def exhaust(v):
     holes = [rounded([(x - .026, z - .006), (x + .026, z - .006), (x + .026, z + .006), (x - .026, z + .006)], .0055, 2) for x in np.linspace(-.50, -.12, 6) for z in np.linspace(-.49, -.17, 9)] if c else ()
     b.add(plate("HEAT SHIELD", "stainless", o, SIDE, 1.166, 1.1685, holes=holes))
     b.add(S.hose("EXHAUST", "steel", [(-.30, 1.02, -.56), (-.30, 1.03, -.66), (-.33, 1.06, -.71), (-.40, 1.14, -.735), (-.46, 1.20, -.745)], .058, 16 if c else 8, 3 if c else 1),
-          S.hose("EXHAUST", "steel", [(-.03, .72, -.24), (-.005, .66, -.22), (-.03, .56, -.20), (-.10, .47, -.20)], .050, 14 if c else 7, 3 if c else 1))
+          S.hose("EXHAUST", "steel", [(-.125, .78, -.245), (-.075, .655, -.222), (-.005, .655, -.222)] if c else
+                 [(-.03, .72, -.24), (-.005, .66, -.22), (-.03, .56, -.20), (-.10, .47, -.20)], .050, 14 if c else 7, 3 if c else 1))
     if c:
         b.add(revolve("EXHAUST END", "dark", [(0, 0), (.050, 0)], 16).moved(S.turn_to((-.06, .06, -.01)), (-.4605, 1.2005, -.7451)),
               S.bolts("HEAT SHIELD BOLT", "steel", [(x, 1.168, z) for x in (-.535, -.085) for z in (-.515, -.145)], (0, 1, 0), .014, .008), *[S.turned("HEAT SHIELD FOOT", "steel", [(.008, 0), (.008, .03), (0, .03)], (x, 1.139, z), (x, 9, z), 6) for x in (-.535, -.085) for z in (-.515, -.145)],

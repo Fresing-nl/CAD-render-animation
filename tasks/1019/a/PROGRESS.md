@@ -1,5 +1,8 @@
 # 1019a · Under the truck
 
+1 Jan 15:53 Amsterdam · The [six-second clip](drive.mp4) shows the shaft turning both ways, with the travel of each side below it. The [three trucks](README.md) now have a number for every route. The last checks cover the exhaust and the electric motor feet.
+![One frame looking up at the drive](drive.jpg)
+
 1 Jan 15:46 Amsterdam · Both ends of the brake hose and wheel pickup show here with the wheels off. The rerun covered 370,149 lines on 10,000 trucks. Next up are the clip and the timings.
 ![Rear connections](brakes.jpg)
 

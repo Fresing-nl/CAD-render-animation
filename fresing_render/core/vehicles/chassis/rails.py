@@ -104,6 +104,7 @@ def pipes(b, end):
         for s in (1, -1):
             b.add(rbox("PIPES", "black", (a - e, .03, .045), ((a + e) / 2, s * .392, -.085), 0, 0))
         return
+    a = lines.bundle_start(b.v)
     b.add(*(line.draw(6) for line in lines.backbone(b.v).lines.values()))
     for s in (1, -1):
         for x in (a+.030, e-.030):
