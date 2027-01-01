@@ -745,7 +745,7 @@ def weather_real_sun(ctx):
     return f"14:00: the sun {el:.1f}° high; 23:30: {there.sun(hour)[0]:.1f}°"
 
 
-@line("weather.report", "Weather of that day", "next",
+@line("weather.report", "Weather of that day", "0.2.756",
       what="Type fog and wind for the quay in Rotterdam, use them and change the sight again, all offline", order=1186)
 def weather_report(ctx):
     from ...blender.lessons import weather

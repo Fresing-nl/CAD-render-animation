@@ -35,7 +35,7 @@ stop("moving_water", LOOK, "moving_water", "Water moves round your parts",
      check=_check_moving_water, models=ALL, order=296.95)
 
 
-@tour_set("moving_water_harbour", "A barge that moors", "test_crane_a.step", added="next", order=662)
+@tour_set("moving_water_harbour", "A barge that moors", "test_crane_a.step", added="0.2.756", order=662)
 def build_moving_water_harbour(b: Build):
     """The river with its quay and the plain barge that comes up it, turns and moors (task 0862e)."""
     from .. import moving_water_harbour as MH
@@ -58,5 +58,5 @@ stop("moving_water_harbour", LOOK, "moving_water_harbour", "A ship moves the riv
      "the quay and moors beside it. Her waves come back from the quay, and the water comes to rest when she lies still. Click "
      "the barge: the panel says that her hull moves River 1 – the boxes on her deck do not count. The first time through it works "
      "each picture out, so it plays slowly once.",
-     where=places.where("FRESING_PT_moving_water"), animation="Barge moors at the quay", play=True, since="next",
+     where=places.where("FRESING_PT_moving_water"), animation="Barge moors at the quay", play=True, since="0.2.756",
      check=_check_harbour, models=ALL, order=296.96)

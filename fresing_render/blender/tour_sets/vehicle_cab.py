@@ -62,7 +62,7 @@ def set_up(scene, design: str = "truck_long_round", idle: float = 1.0, tilts: bo
     return a, rig
 
 
-@tour_set("vehicle_cab", "A truck's cab on its springs", added="next", order=271)
+@tour_set("vehicle_cab", "A truck's cab on its springs", added="0.2.756", order=271)
 def build_vehicle_cab(b: Build):
     _look("PRODUCT")
     a, _rig = set_up(b.scene)
@@ -105,4 +105,4 @@ stop("vehicle_cab", MOTION, "vehicle_cab", "A truck's cab on its springs",
      "Press Build & play. The tractor drives over a speed bump, round a bend and brakes hard: its cab bobs, leans and nods on springs of its own. "
      "It stands with its engine idling – cab and mirrors shake a little –, then the front hatch opens and the cab tilts forward. Under "
      "4 Motion > Vehicles on their wheels, change Cab: Soft – Firm or Engine idles, then press Build & play again to see it.",
-     where=places.where("FRESING_PT_vehicles"), animation=ANIM, play=True, since="next", models=(), check=check_cab, auto="clip", order=684)
+     where=places.where("FRESING_PT_vehicles"), animation=ANIM, play=True, since="0.2.756", models=(), check=check_cab, auto="clip", order=684)

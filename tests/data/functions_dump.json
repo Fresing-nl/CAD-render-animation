@@ -4967,7 +4967,7 @@
 "motion.vehicle_cab"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.756",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -5143,7 +5143,7 @@
 "motion.big_ships"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.756",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -5781,7 +5781,7 @@
 "scene.fast_boat"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.756",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -9111,7 +9111,7 @@
 "scene.moving_water_hulls"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.756",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -9305,7 +9305,7 @@
 "scene.water_edge"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.756",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -9523,7 +9523,7 @@
 "weather.report"
 ],
 "lesson": "weather:3",
-"since": "next",
+"since": "0.2.756",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -10932,7 +10932,7 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "next",
+"changed": "0.2.756",
 "workspaces": [
 "lifting"
 ],

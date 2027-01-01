@@ -2100,7 +2100,7 @@ def lifting_slings_real(ctx):
     return f"8 sizes in 4 materials, at most {most:,} triangles a leg, eyes at most {1000 * max(deep, 0):.1f} mm in their steel"
 
 
-@line("lifting.hook_room", "Lifting plan: the hook meets its own crane", "next",
+@line("lifting.hook_room", "Lifting plan: the hook meets its own crane", "0.2.756",
       what="Lower the AT-40 hook through the deck and lift clear again. Check along the path names the steel "
            "in the way and Show it goes to the first overlap.", order=2633)
 def lifting_hook_room(ctx):

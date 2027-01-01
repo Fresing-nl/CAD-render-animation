@@ -5,6 +5,153 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.756 – 1 Jan 2027 – Waves and wakes of boats and ships (0838d) · Ships move the water in rivers and harbours (0862e) · Weather of that day (0863h) · Wet edges and foam in the sea (0864a) · A truck's cab moves on its own springs (0886) · Big ships that do something (0890f) · Check the files before a server render (1013f) · Share the last picture result with support (1013g) · Garden models (1015c) · Things for quays, ports and industrial yards (1015d) · Garden and yard layouts (1015e) · Fences, walls and hedges of many kinds (1015f) · Gardens, yards and fences fit together (1015g) · A quicker town from the map (1020l) · More accurate checks on moving cranes (1023g) · Where the hook runs into the crane (1023i) · Water comes over a ship's deck on every dip (1026c) · The white line follows the hull (1026d) · A bow wave from harbour to sea and back (1026e) · Street furniture (1028a) · Things for the land (1028b) · Clearance on the truck and the hopper dredger, and a checker that follows a turning crane (1023g) (1031a) · Gardens, yards, fences and street things in one place (with 1015c, 1015e, 1028a) (1031c) · Real places, moving trucks and floating objects (1038b)
+
+### Waves and wakes of boats and ships (task 0838d)
+
+- Her waves are **real height in the sea** now, for every vessel that sails: behind a fast boat two smooth ridges run out to both sides as far as one can see on calm water, beside a ship the wave at her bow and the waves that run out from bow and stern. How high they are comes from measured waves of boats and ships. Nothing to switch on: they come with **5 Scene & Render > Vessel at work > Ahead**.
+- **The white of a wake** begins where the spray lands: one band on each side and one in the middle, which tear into lace and drift apart. It lies still on the water. Along a ship thin threads of foam run aft, break and start again.
+- **In a bend** the whole wake follows her, the outer side thicker.
+- Speed goes up to 45 knots (was 20). A small, light boat at speed now planes: she rises, her bow comes up, and the water stands open behind her transom, closes and shoots up into a white hump. How far comes from her own hull and is shown under the buttons.
+- Thin sheets of water fly out beside a planing boat. The wedge of waves gets narrower the faster she goes, without a jump.
+- A boat you **drive** in the video lies, throws water and leaves her hollow at the speed she really sails, also with **Still** picked.
+- Faster than a hull like hers usually goes: a line says so, and she sails at that speed all the same.
+
+### Ships move the water in rivers and harbours (task 0862e)
+
+- **5 Scene & Render > Moving water**: tick **Moves the water** on a ship, barge or boat in a river, canal, harbour or lake.
+  Her whole hull moves the water as one body: a small wave before her bow, a wake behind her, waves that come back from the quay,
+  and water that comes to rest when she lies still. Boxes on her deck and her cranes do not count.
+- On a long trip the moving water goes along with her; no line shows where it ends.
+- **More > Counts as**: By itself, Part by part or One hull.
+- The app's sea moves round a ship that lies or goes slowly in shallow water or near a quay. On the open sea nothing changes.
+- Her propellers push the water of a river or a lake (the vessel of Vessel at work).
+- A new stop in the test tour: a barge comes up a river, turns and moors.
+
+### Weather of that day (task 0863h)
+
+- Under **Real sun for this place**, type a weather report or ask MET Norway for a forecast. Check the wind, cloud, rain or snow, sight and optional waves before you use them. Read the saved forecast again offline.
+
+### Wet edges and foam in the sea (task 0864a)
+
+- **5 Scene & Render > Background & surroundings > Wet edges and foam**: quay walls, piles, hulls and machine legs in the sea
+  are wet where the waves just were, darker up to the highest crest, and dry slowly.
+- A torn lace of foam lies round what goes down through the surface: more in rough weather and on the side the waves come from. Patches let go of it, drift off and break up.
+- The white caps near the camera are torn foam, no smooth white patches any more (with the same tick).
+- A part that is lowered into the sea and lifted out comes up dripping (press Build & play).
+- On when you pick a sea; a project from before keeps its picture until you tick it.
+
+### A truck's cab moves on its own springs (task 0886)
+
+- **4 Motion > Vehicles on their wheels**: the cab of the app's trucks now stands on springs of its own. On a drive it nods when the truck brakes and pulls away, leans a little later than the frame, bobs over a bump and comes to rest. Its springs, dampers, tilt cylinder and hoses go along.
+- **Cab: Soft – Firm** sets the springs under the cab. **Engine idles** lets cab and mirrors shake a little while the truck stands (off at the start).
+- **Tilt the cab** adds the move to your animation: the front hatch opens, then the cab tilts forward. When a door is open or something stands in the way it says which. **Put it back** adds the way back.
+- Trucks already in a project, trucks in **Traffic** or **Far** and all other vehicles stay as they are. To give an older truck the new cab, put a new one down.
+
+### Big ships that do something (task 0890f)
+
+- 4 Motion > **Big ships**: put a ship down, or take one that is there, and press a ready move. Each one adds ordinary steps you can change afterwards.
+- **Float the load on**: she sinks until the sea is over her deck, tugs tow the load in, she rises, the water runs off and the load stands on its timber. The water comes in over her edges, lowest one first, as a front with foam that meets in the middle, and runs off the same way back. The sea round her moves with her. Your own model can be the load. **Float the load off** is the other way round.
+- **Roll on**: a car carrier's ramp unfolds onto the quay, and vehicles, trailers or a heavy transporter drive aboard.
+- **Legs down, hull up**, **Gangway out and back** (its tip stays on the spot while she moves on the waves), **Cranes up**, **Hatches open**, and a dredge pipe over the side for a ship that has one.
+- Hatch covers of heavy-lift ships are now real covers over a hold and can open.
+- It is a picture, not a stability calculation.
+
+### Check the files before a server render (task 1013f)
+
+- **7 Render queue** shows the project copies, outside files and sizes before sending. Choose **Send** or **Cancel**.
+  Only the jobs starting together count. A logo chosen for printing alone stays on this PC.
+- Keep the app open for a delayed server start so you can check the files. If you quit first and keep the start,
+  this PC renders it. A started transfer goes on as before.
+
+### Share the last picture result with support (task 1013g)
+
+- **Help > Last picture for support…** shows the last log entry with names and paths removed. Check it and click **Copy** to paste just those lines into a request for help.
+- A failed material picture leaves a short reason in the console. The app removes the temporary job folder.
+
+### Garden models (task 1015c)
+
+- The drawing library now includes 68 kinds of garden objects, from sheds and greenhouses to bicycles, toys and bins. Each has three levels of detail.
+
+### Things for quays, ports and industrial yards (task 1015d)
+
+- The app can draw about 75 things that make a quay, a port, an offshore base or a yard look used: bollards, mooring ropes, nets, crab pots,
+  anchors, buoys, reels, pipe racks, lifting baskets, tank containers, bulk heaps, conveyors, grabs, racks with steel, coils, scaffold, silos,
+  tanks, site huts, waste skips, pallets, barriers and more – and the oil marks, tyre marks, pools, weeds and straps between them.
+- Every thing has its own colour, number and wear, from brand new to forgotten, and is drawn simpler when it is far away. Thousands of them
+  cost next to nothing. The gardens and yards of a real place will use them.
+
+### Garden and yard layouts (task 1015e)
+
+- The layout tools can vary what goes in each garden and plan storage in a working yard. They use the sizes of the objects to keep routes clear.
+
+### Fences, walls and hedges of many kinds (task 1015f)
+
+- A real place's fences, walls and hedges now come in **38 kinds**: 18 fences (boards, woven panels, pickets, ranch rails, sheep mesh, palisade, site fence …), 12 walls (brick in three bonds, dry stone, gabions, sleepers, a retaining wall that holds the ground …) and 8 hedges (box, privet, beech, conifer, laurel, hawthorn, flowering, ivy on wire).
+- **Age** makes each new or neglected: grey wood, a leaning post, a board off, rust, moss, weeds, a hedge with holes. **Season** on Winter turns beech brown and hawthorn bare.
+- Gates have posts and a leaf that fits their fence. Fences follow a slope or step down it, each in its own way.
+- Click a piece on the page **Real place**, then **Change…** to choose.
+
+### Gardens, yards and fences fit together (task 1015g)
+
+- The layout tools for real places can now plan both sides of a street and a working yard together. Neighbours share one fence. Bikes rest on their tyres, bins vary by household and a guessed shed keeps clear of windows and doors.
+- The layout stays the same when the scene origin moves. These tools are ready for use by the place maker.
+
+### A quicker town from the map (task 1020l)
+
+- **Real place** spends less time making streets and gardens. A new garden paints just its own patch of ground. Trees and bushes grow once, after the crossings and paths are in place.
+
+### More accurate checks on moving cranes (task 1023g)
+
+- The model checker follows the working layer of rope on the drum and the wheels it runs over. It distinguishes the hoist from the other ropes on the crane.
+
+### Where the hook runs into the crane (task 1023i)
+
+- **8 Lifting plan → Lift path & checks** warns when the hook block, hoist rope or load box runs into the crane carrying it. **Show it** takes you to the first overlap found, even if the lift ends clear. The warning leaves the lift as you set it.
+- On a multi-crane lift, **Check** names the crane and the slider position where its block or hoist rope first meets its own steel.
+
+### Water comes over a ship's deck on every dip (task 1026c)
+
+- In **4 Motion > Big ships**, water comes in at the lowest corner, even if only one end or side goes under. The deck can flood again as often as it dips. Plates the water never reaches stay dry.
+- If the sea level changes after Build, **Big ships** warns you. Undo the change or press **Build & play** again before rendering.
+
+### The white line follows the hull (task 1026d)
+
+- **Wet edges and foam** follow a prop when you move it by hand or jump to another frame of a film.
+- Changing a boat's speed or fitting the surroundings again keeps the same order for waves, harbour water and foam.
+- Deleting a floating object takes its foam and wet band with it. **Undo** brings them back.
+
+### A bow wave from harbour to sea and back (task 1026e)
+
+- With **Moves the water** ticked, a short departure no longer takes the harbour water away from a stopped ship. A ship moved by hand or along a sailing line keeps her bow wave even when Drive has no wake to show. When Drive has a wake, it blends in and out along the way.
+
+### Street furniture (task 1028a)
+
+- The drawing library now has 44 kinds of street furniture, including benches, bollards and signs. Models vary by country and by distance from the camera.
+
+### Things for the land (task 1028b)
+
+- Added 53 kinds of field, allotment, playground and sports scenery to the shared drawing library. The seven crops have young, full-grown and cut forms. Automatic placement comes separately.
+
+### Clearance on the truck and the hopper dredger, and a checker that follows a turning crane (1023g) (task 1031a)
+
+- The hoses under a tilting truck cab now pass clear of the engine, fan housing and electric drive.
+- The square-front truck’s hatch clears the lip below the windscreen as it opens.
+- On the hopper dredger the jet pipe sits in shaped supports. The pump hoses and the pipes across the hopper have room to bend.
+
+### Gardens, yards, fences and street things in one place (with 1015c, 1015e, 1028a) (task 1031c)
+
+- On the Real place page, **Street things** now puts bins and cabinets beside the street and an occasional skip in a parking space. You can move or delete each one.
+- The garden and yard layout tools now work alongside the street and land catalogues. Garden lamps keep their small size.
+
+### Real places, moving trucks and floating objects (task 1038b)
+
+- Bins, cabinets and skips keep their planned height on a fitted street. The planner leaves room for the full width of the local model when you move it.
+- Pictures keep every source name when map, height, photo, railway and weather credits appear together.
+- The front mirror tilts with the truck cab. A four-axle site truck keeps more wheel and axle detail when its cab moves.
+- Deleting a floating container hides its foam and wet band even when another object takes its place in the same update.
+- Clash checks spend less time testing repeated turns of the same part.
+
 ## 0.2.755 – 1 Jan 2027 – Spreader beams, frames, clamps and hoists look like the real thing (0825c) · Edges that catch the light (0855b) · Small fittings outside the workshop (0860c) · Things inside a workshop (0860d) · Things beside the machine from near (0918) · How worn, how dirty (0921a) · From near (1036e)
 
 ### Spreader beams, frames, clamps and hoists look like the real thing (task 0825c)
