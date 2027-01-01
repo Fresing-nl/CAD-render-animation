@@ -456,7 +456,9 @@ def _mouth(d, end, ground, mouth, setback):
     left, right = -w-gap, w+gap+extra
     cut = [[u, d.offset+y, 0] for u, y in ((x, left), (x, right), (x+sg*length, right), (x+sg*length, left))]
     d.out.cuts.append(d.r.xyz(cut)[:, :2])
-    s = np.linspace(0, length, math.ceil(length/.5)+1)
+    step = .1 if d.near else .5
+    post_stride = round(2/step)
+    s = np.linspace(0, length, math.ceil(length/step)+1)
     a, z = x+sg*s, rise*s/length
     if mouth is not None:
         # The last metres already have a street profile from 1015a.
@@ -488,7 +490,7 @@ def _mouth(d, end, ground, mouth, setback):
             if c.use == "canal":
                 rail = edge(w-.1, high+1)
                 d.bars(rail[:-1], rail[1:], tube(.035), [0,0,1], "steel")
-                d.box(a[::4], side*(w-.1), z[::4]+high+.5, .065, .065, 1, "steel")
+                d.box(a[::post_stride], side*(w-.1), z[::post_stride]+high+.5, .065, .065, 1, "steel")
             else:
                 d.strip(a, side*(c.width/2+.018), z+.004, .085, "drain")
     for y, side in ((left, -1), (right, 1)):
@@ -496,7 +498,10 @@ def _mouth(d, end, ground, mouth, setback):
         upper = np.asarray(ground(pts[:, 0], pts[:, 1])) - pts[:, 2] + z
         if not np.isfinite(upper).all():
             raise ValueError("The approach lies beyond the known ground.")
-        top = np.maximum(upper+.12, z+.12)
+        # Blend the coping into the low parapet without a kink at grade.
+        top = np.maximum(upper,z)+.12
+        if d.near:
+            top += .25*np.maximum(.48-abs(upper-z),0)**2/.48
         def row(offset, level):
             return np.column_stack((a, np.full_like(a, y+offset*side), level))
         d.grid(np.stack((row(0, z-.12), row(0, top), row(.32, top), row(.32, upper-.2)), 1),
@@ -510,7 +515,7 @@ def _mouth(d, end, ground, mouth, setback):
                 for dz in (.55, 1.1):
                     rail = row(.14, top+dz)
                     d.bars(rail[:-1], rail[1:], tube(.035), [0, 0, 1], "steel")
-                posts = row(.14, top+.55)[::4]
+                posts = row(.14, top+.55)[::post_stride]
                 d.box(posts[:, 0], posts[:, 1], posts[:, 2], .06, .06, 1.1, "steel")
     if path:
         count = max(1, math.ceil(rise/.16))

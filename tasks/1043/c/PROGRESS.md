@@ -1,5 +1,8 @@
 # 1043c · Tunnels and underpasses
 
+23:26 UTC · The [edge measurements](EDGES.md) cover all 33 sections. On the steep test bank the longest wall-top segment fell from 1.45 m to 0.29 m. Next I’ll compare the cost of the same square kilometre.
+![Passage door](../../1043_page/c/escape.jpg) ![Metro walk](../../1043_page/c/train.jpg)
+
 23:23 UTC · 41 tunnel checks pass. Doors and handrails follow the widened walk. The roof keeps its signed clearance and an explicit section is refused if it won’t fit.
 ![Emergency cabinet](../../1043_page/c/station.jpg)
 

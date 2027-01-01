@@ -26,14 +26,14 @@ VIEWS = {
     "signal": ("us-interstate",1200,"grey",(-21,-2.7,1.63),(0,0,4.35),28),
     "cycle": ("nl-cycle",35,"grey",(-5,-1.4,1.6),(7,.5,1.52),23),
     "tram": ("nl-tram",85,"noon",(-9,-1.8,1.65),(8,0,2.3),25),
-    "rail": ("rail-double",1150,"morning",(-20,-3,1.62),(0,0,4.8),26),
+    "rail": ("rail-double",1150,"morning",(-22,-3,1.62),(0,0,5.3),25),
     "train": ("metro",1110,"noon",(24,2.45,1.78),(39,0,2.35),24),
     "brick": ("gb-brick",80,"morning",(-18,2.65,1.64),(0,0,4.2),27),
-    "rock": ("no-55",160,"noon",(-10,-.5,1.68),(0,0,3),23),
-    "mexico": ("mexico",80,"noon",(-15,1.65,1.67),(0,0,3.9),27),
+    "rock": ("no-55",160,"noon",(-14,-.5,1.68),(0,0,4),23),
+    "mexico": ("mexico",80,"noon",(-20,1.65,1.67),(0,0,4.7),25),
     "gallery": ("alpine",60,"morning",(-16,-1.8,1.6),(-2,1.2,2.3),23),
-    "duct": ("nl-immersed",3300,"grey",(1631,1.55,1.62),(1650,-1.,2.3),25),
-    "plant": ("nl-immersed",3300,"grey",(1639,-10,11.1),(1650,0,11.8),32),
+    "duct": ("nl-immersed",1600,"grey",(781,1.55,1.62),(800,-1.,2.3),25),
+    "plant": ("nl-immersed",1600,"grey",(789,-10,11.1),(800,0,11.8),32),
     "thirty": ("us-interstate",1200,"noon",(-23,-17,13),(0,0,3.5),33),
     "above": ("de-motorway",1200,"noon",(-15,-23,54),(1,0,2),39),
 }
@@ -79,7 +79,8 @@ def draw(name, folder):
     tags = {"tunnel":"yes","tunnel:section":profile}
     if profile=="standard":
         tags["tunnel:portal"]="bell"
-    out = T.build("invented", [(0,0,0),(length,0,0)], tags, ground, detail="near", seed=17)
+    detail = "normal" if name in ("above", "plant", "thirty") else "near"
+    out = T.build("invented", [(0,0,0),(length,0,0)], tags, ground, detail=detail, seed=17)
     assert not out.reason, out.reason
     for part in out.parts:
         faces = np.split(part.loops, np.cumsum(part.counts)[:-1])
@@ -125,6 +126,18 @@ def draw(name, folder):
                 a = centre + vec*begin + np.outer([y-w/2,y+w/2],side)
                 mesh(mat,np.vstack([a,a+vec*156])+[0,0,z],[[0,1,3,2]],mat)
             ribbon(0,np.linalg.norm(cut[3]-cut[2]),.003,end.surface)
+            if profile in ("rail-double", "nl-tram"):
+                # Continue the same two track beds to the edge of this invented place.
+                from fresing_render.core import tunnel_fittings, tunnel_kinds
+                c = tunnel_kinds.choose(tags,"",None)
+                apron = T.Tunnel("continuation")
+                section = T._Draw(apron, T._Line([(0,0,0),(length,0,0)]), c, "near", {}, 17)
+                distances = (begin+np.arange(0,157,1.))*vec[0]+centre[0]
+                tunnel_fittings.tracks(section, distances, np.zeros_like(distances))
+                section.publish()
+                for part in apron.parts:
+                    faces = np.split(part.loops, np.cumsum(part.counts)[:-1])
+                    add(part.name,maker._mesh(places.tunnel_mesh(part,faces),None))
             if profile not in ("rail-double","metro"):
                 for k in (-1,1):
                     ribbon(k*(end.width/2-.12),.12,.007,"white")
