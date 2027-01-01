@@ -1,5 +1,7 @@
 # 1041g · More to put under a load
 
+23:38 UTC · Main now includes the Windows time fix. Both Windows planning tests passed here. Next is the final local precheck.
+
 23:36 UTC · Supports now travel with the load during playback. Delete one and its neighbour takes the weight. All 34 checks passed. Next is the report.
 
 23:35 UTC · All twelve pictures are ready. The local precheck passed. Next I’ll check load movement.

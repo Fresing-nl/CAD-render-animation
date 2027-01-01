@@ -88,4 +88,3 @@ def view(look, at) -> Matrix:
     m = (Vector(look) - Vector(at)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
     m.translation = Vector(at)
     return m
-
