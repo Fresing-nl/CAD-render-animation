@@ -8,6 +8,9 @@ A **spec** is plain data (metres, radians, machine coordinates: x forward, y lef
 ``sets``    [{``name``, ``parts`` [ids], ``pivot`` [x, y, z], ``from`` "pin" | "middle" | "clicked", ``tilt``, ``side``,
              ``tracks`` [{``name``, ``key`` (a track of 4 Motion > Tracks and belts, or ""), ``parts``, ``y``, ``half``,
              ``shape`` [[x, z] …]}]}]
+A set's ``tens`` (task 0922c; missing = none): its hydraulic track tensioner {``on``, ``stroke`` metres, ``push`` 0 soft … 1 firm,
+``wheels`` / ``rods`` / ``barrels`` [ids]: the end wheel that slides (none: the one that does not drive), what slides with it,
+what stays}.
 """
 from __future__ import annotations
 
@@ -27,6 +30,8 @@ FIXED = "FIXED"                 # task 0922a: no pivots, the tracks are fast in 
 TILT, SIDE = math.radians(15.0), math.radians(5.0)
 STROKE = {PLANE: 0.30, LEVEL: 0.50, FIXED: 0.30}
 MOST_TILT, MOST_SIDE = math.radians(45.0), math.radians(30.0)
+TENS_STROKE, TENS_PUSH, TENS_MOST = 0.10, 0.5, 1.0             # m, 0 … 1, m
+TENS_PARTS = ("wheels", "rods", "barrels")
 FAR = 0.35                      # a pivot further from the middle than this share of the set's length is said
 
 
@@ -202,6 +207,16 @@ def place_words(spots: list) -> list:
     return out
 
 
+def tens_of(s: dict) -> dict:
+    """A set's tensioner with every field, also when it has none (``on`` False)."""
+    return {"on": False, "stroke": TENS_STROKE, "push": TENS_PUSH, **{k: [] for k in TENS_PARTS}, **(s.get("tens") or {})}
+
+
+def has_tens(s: dict) -> bool:
+    t = s.get("tens") or {}
+    return bool(t.get("on")) and float(t.get("stroke", TENS_STROKE)) > 0.0
+
+
 def tidy(spec: dict) -> dict:
     """The sets front to back, left to right, with names from their places where none was typed."""
     ss = spec["sets"]
@@ -236,7 +251,7 @@ def carry(new: dict, old: dict) -> dict:
     for s in new["sets"]:
         o = was.get(frozenset(s["parts"]))
         if o is not None:
-            for k in ("name", "typed", "tilt", "side"):
+            for k in ("name", "typed", "tilt", "side", "tens"):
                 if k in o and (o.get("typed") or k not in ("name", "typed")):
                     s[k] = o[k]
             if o.get("from") == "clicked":
@@ -256,6 +271,11 @@ def _num(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
+def _good_tens(t) -> bool:
+    return t is None or (isinstance(t, dict) and _num(t.get("stroke", 0.0)) and _num(t.get("push", 0.0))
+                         and all(isinstance(t.get(k, []), list) for k in TENS_PARTS))
+
+
 def problems(spec: dict) -> list:
     """What no set-up can be made from (a damaged or half text), in words."""
     out = []
@@ -270,7 +290,7 @@ def problems(spec: dict) -> list:
         name = s.get("name", "A set") if isinstance(s, dict) else "A set"
         good = isinstance(s, dict) and isinstance(s.get("parts"), list) and isinstance(s.get("tracks"), list) \
             and isinstance(s.get("pivot"), list) and len(s["pivot"]) == 3 and all(_num(v) for v in s["pivot"]) \
-            and _num(s.get("tilt", TILT)) and _num(s.get("side", SIDE))
+            and _num(s.get("tilt", TILT)) and _num(s.get("side", SIDE)) and _good_tens(s.get("tens"))
         good = good and all(isinstance(t, dict) and _num(t.get("y")) and _num(t.get("half")) and t["half"] > 0
                             and isinstance(t.get("shape"), list) and len(t["shape"]) > 1
                             and all(isinstance(q, list) and len(q) == 2 and all(_num(v) for v in q) for q in t["shape"])
@@ -405,7 +425,7 @@ def mapped(spec: dict, to) -> dict:
     """A copy with every part id through ``to`` (None = gone: it leaves its list)."""
     out = copy.deepcopy(spec)
     for s in out.get("sets", []):
-        for lst in [s["parts"], *(t["parts"] for t in s["tracks"])]:
+        for lst in [s["parts"], *(t["parts"] for t in s["tracks"]), *((s.get("tens") or {}).get(k, []) for k in TENS_PARTS)]:
             lst[:] = [n for n in (to(k) for k in lst) if n]
     if out.get("held"):
         out["held"] = to(out["held"]) or ""

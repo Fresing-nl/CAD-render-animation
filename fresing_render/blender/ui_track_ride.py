@@ -1,4 +1,4 @@
-"""Set up a tracked machine: the five pages of the Set-up window, and 4 Motion > Machines on track sets (task 0868a). Same
+"""Set up a tracked machine: the six pages of the Set-up window, and 4 Motion > Machines on track sets (task 0868a). Same
 layout rules as ui.py. The buttons: ops_track_ride.py; the work: track_ride.py."""
 
 from __future__ import annotations
@@ -202,6 +202,64 @@ def _tilt(layout, context):
             "Four pivots rarely lie in one plane: the frame lies as flat over them as it can, and each set takes up the rest.")
 
 
+def _tens_done(context) -> str:
+    rig = TR.active(context.scene)
+    if rig is None or not _sets_done(context):
+        return ""
+    n = sum(S.has_tens(s) for s in TR.draft(rig)["sets"])
+    return f"{plural(n, 'set')} with a hydraulic tensioner" if n else "No hydraulic tensioners"
+
+
+TENS_ROWS = (("wheels", "Wheel that slides", "the one that does not drive"), ("rods", "Its fork and rod", "none clicked"),
+             ("barrels", "The barrel (stays)", "none clicked"))
+
+
+def _tens(layout, context):
+    rig = _need_machine(layout, context)
+    if rig is None:
+        return
+    sp = TR.draft(rig)
+    wrap(layout, context, "Has the machine a hydraulic cylinder that keeps its tracks tight? Tick its sets. Over a stone the end wheel "
+                          "that does not drive then gives way inwards, and the cylinder pushes it out again after it.", icon="INFO")
+    col = layout.column(align=True)
+    if sp["sets"]:
+        split = col.split(factor=0.40, align=True)
+        split.label(text="")
+        head = split.row(align=True)
+        head.label(text="Stroke")
+        head.label(text="Soft – firm")
+    for item in rig.sets:
+        split = col.split(factor=0.40, align=True)
+        split.prop(item, "tens", text=item.name, translate=False)
+        row = split.row(align=True)
+        row.enabled = item.tens
+        units_fields.prop(row, item, "tens_stroke", "")
+        row.prop(item, "tens_push", text="", slider=True)
+    if not sp["sets"]:
+        ui.hint(layout, context, "No sets yet: step 2.")
+    if len(rig.sets) > 1:
+        layout.operator("fresing.trackset_tens_same", text=f"All as {rig.sets[0].name}", icon="DUPLICATE")
+    gap(layout)
+    layout.label(text="Its parts: click them for all tracks, then the pipette")
+    col = layout.column(align=True)
+    for what, words, none in TENS_ROWS:
+        keys = [k for s in sp["sets"] for k in S.tens_of(s)[what]]
+        row = col.row(align=True)
+        split = row.split(factor=0.44, align=True)
+        split.label(text=words)
+        split.label(text=f"{plural(len(keys), 'part')} clicked" if keys else none)
+        sub = row.row(align=True)
+        sub.enabled = bool(keys)
+        _show(sub, keys)
+        op = row.operator("fresing.trackset_tens_parts", text="", icon="EYEDROPPER")
+        op.what, op.clear = what, False
+        sub = row.row(align=True)
+        sub.enabled = bool(keys)
+        op = sub.operator("fresing.trackset_tens_parts", text="", icon="X")
+        op.what, op.clear = what, True
+    ui.hint(layout, context, "A track the app made needs no clicks: it draws its own cylinder when you press Set it up.")
+
+
 def _try_done(context) -> str:
     rig = TR.active(context.scene)
     if rig is None or not TR.is_made(rig) or TR.is_stale(rig):
@@ -258,8 +316,9 @@ def _check(layout, context):
 
 
 SETUPS = {KIND: ("Set up a tracked machine", [("The frame", _frame), ("The sets", _sets), ("The pivots", _pivots),
-                                             ("How far they tilt", _tilt), ("Check and try", _check)])}
-CHECKS = {KIND: [_frame_done, _sets_done, _pivots_done, _tilt_done, _try_done]}
+                                             ("How far they tilt", _tilt), ("Track tensioners", _tens),
+                                             ("Check and try", _check)])}
+CHECKS = {KIND: [_frame_done, _sets_done, _pivots_done, _tilt_done, _tens_done, _try_done]}
 KIND_ICONS = {KIND: ICON}
 
 
