@@ -48,18 +48,30 @@ def pallet(b: Bench, L: float, W: float, z: float = 0.0) -> float:
     return z + .144
 
 
-def grid(b: Bench, name, mat, x0, L, W, z0, H, n, gap=.004, r=.006):
+def grid(b: Bench, name, mat, x0, L, W, z0, H, n, gap=.004, r=.006, chamfer=False):
     """A stack of equal boxes n = (along, across, up); plain far off."""
     if not b.v.near:
         b.add(rbox(name, mat, (L, W, H), (x0 + L / 2, 0, z0 + H / 2), 0, 0))
         return
     a, c, h = L / n[0], W / n[1], H / n[2]
+    size = (a - gap, c - gap, h - gap * .5)
+    if chamfer and b.v.close:
+        # Straight arrises on fired bricks. One 24-vertex solid for the
+        # whole stack, with the same gaps and edge setback as the round box.
+        from itertools import product
+        from manifold3d import Manifold
+        from .kit import solid
+        corners = np.array(list(product((-1, 1), repeat=3)))
+        points = np.vstack([corners * (np.asarray(size)/2 - r + axis*r) for axis in np.eye(3)])
+        piece = solid(name, mat, Manifold.hull_points(points))
+    else:
+        piece = rbox(name, mat, size, r=r if b.v.close else 0, seg=1 if b.v.close else 0)
     for i in range(n[0]):
         for j in range(n[1]):
             for k in range(n[2]):
                 if 0 < i < n[0] - 1 and 0 < j < n[1] - 1 and k < n[2] - 1:       # nobody sees those
                     continue
-                b.add(rbox(name, mat, (a - gap, c - gap, h - gap * .5), (x0 + (i + .5) * a, -W / 2 + (j + .5) * c, z0 + (k + .5) * h), r if b.v.close else 0, 1 if b.v.close else 0))
+                b.add(piece.moved(t=(x0 + (i + .5) * a, -W / 2 + (j + .5) * c, z0 + (k + .5) * h)))
 
 
 def strap(b: Bench, x, W, z0, z1, mat="black", wide=.016):
@@ -78,7 +90,7 @@ def cartons(b):
     b.boxes = [((1.2, .8, 1.19), (.6, 0, .597))]
 
 
-def bags(b):
+def bags(b, compact=False):
     z = pallet(b, 1.2, .8)
     n = 7
     if not b.v.near:
@@ -90,13 +102,13 @@ def bags(b):
                 at = [(.2 + .4 * i, q * .20, (.40, .40)) for i in range(3) for q in (1, -1)]
             else:
                 at = [(.30 + .60 * i, q * .265, (.60, .27)) for i in range(2) for q in (1, 0, -1)]
-            b.add(*(rbox("BAG", "bag" if (k + i) % 5 else "paper", (w[0] - .01, w[1] - .01, .115), (x, y, zc), .05, b.v.pick(2, 2, 1)) for i, (x, y, w) in enumerate(at)))
+            b.add(*(rbox("BAG", "bag" if (k + i) % 5 else "paper", (w[0] - .01, w[1] - .01, .115), (x, y, zc), .05, 1 if compact else b.v.pick(2, 2, 1)) for i, (x, y, w) in enumerate(at)))
     b.boxes = [((1.2, .8, .88), (.6, 0, .44))]
 
 
-def bricks(b):
+def bricks(b, compact=False):
     z = pallet(b, 1.0, 1.2)
-    grid(b, "BRICK", "brick", .0, 1.0, 1.18, z, .96, (4, 6, 8), .006, .003)
+    grid(b, "BRICK", "brick", .0, 1.0, 1.18, z, .96, (4, 6, 8), .006, .003, chamfer=compact)
     for x in (.25, .75):
         strap(b, x, 1.18, z, z + .96)
     b.boxes = [((1.0, 1.2, 1.1), (.5, 0, .55))]
@@ -406,10 +418,14 @@ GOODS = {g.id: g for g in (
 )}
 
 
-def make(i: str, v):
+def make(i: str, v, *, compact=False):
     """The load ``i`` as a model at ``v``'s level."""
     b = Bench(v)
-    GOODS[i].draw(b)
+    draw = GOODS[i].draw
+    if compact and draw in (bricks, bags):
+        draw(b, compact=True)
+    else:
+        draw(b)
     return b.done()
 
 

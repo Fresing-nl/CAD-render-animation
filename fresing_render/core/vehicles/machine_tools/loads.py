@@ -3,7 +3,8 @@ from ._kit import Shape, apart, goods                                # noqa: F40
 
 
 def draw(v):
-    return apart(goods.make(v.part, v))
+    # On a forklift the repeated bricks and bags share the machine budget.
+    return apart(goods.make(v.part, v, compact=True))
 
 
 def slings(v):
