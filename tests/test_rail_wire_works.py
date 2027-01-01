@@ -153,3 +153,36 @@ def test_a_net_without_works_has_the_line_it_had():
     n = N.Net("NL", (N.Track("t1", ((0, 0), (900, 0)), use="main"),))
     o = W.Overhead(N.work(n))
     assert not any(f.over == "fixed" or f.foot for f in o.frames)
+
+
+@pytest.mark.parametrize("kind", ("girder", "concrete"))
+def test_detailed_feet_and_wire_with_platform_bridge_and_tunnel(kind):
+    """A low valley floor must never pull a bridge mast off its seat."""
+    from fresing_render.core import rail_side as side
+
+    track = N.Track("t1", ((0, 0), (1500, 0)), use="main", heights=((0., 0.), (1500., 0.)), follow=False)
+    works = (N.Work("w1", kind, "t1", 400., 550.), N.Work("w2", "tunnel", "t1", 850., 1050.))
+    w = N.work(N.Net("NL", (track,), works=works))
+    platform = side.Beside(w, side.Side(longs=(side.Long("p1", "platform", "t1", 100, 230, 1),)))
+    assert platform.flats
+    o = W.Overhead(w, W.Wire(kind="nl_portal"), flats=platform.flats)
+    drawn, _ = WP.overhead(o, low)
+    names = list(BS.PARTS)
+    bases = [(names[k], at) for k, at in zip(drawn.kind, drawn.at) if names[k].startswith("foot_")]
+    feet = np.array([at for _, at in bases])
+    assert not platform.strips[0].covers(feet[:, 0], feet[:, 1], .1).any()
+    bridge = [f for f in o.frames if 400 < f.s < 550]
+    assert bridge and all(f.foot for f in bridge)
+    for f in bridge:
+        for j, (z, _, _) in f.foot.items():
+            at = o.post_at(f, j)
+            assert np.min(np.linalg.norm(feet - [at[0], at[1], z], axis=1)) < .001
+    for name in {name for name, at in bases if 400 < at[0] < 550}:
+        for level in BS.LEVELS:
+            assert np.concatenate(BS.shape(name, level).v)[:, 2].min() >= 0
+    inside = [f for f in o.frames if 860 < f.s < 1040]
+    assert inside and all(f.over == "fixed" and not f.posts for f in inside)
+    assert not np.any((feet[:, 0] > 860) & (feet[:, 0] < 1040))
+    _, height = o.at("t1", np.arange(1., 1499.))
+    assert np.isfinite(height).all() and height.min() > FX.LEAST
+    assert np.abs(np.diff(height)).max() < .01

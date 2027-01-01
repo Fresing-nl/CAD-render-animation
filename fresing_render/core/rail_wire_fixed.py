@@ -23,6 +23,7 @@ RAMP = 300.0
 NEARBY = 7.0                # m a post stands before a wall or a bridge without posts (its wing walls and stairs end before)
 END = 3.2                   # m a post on a bridge stands at least from its end
 SEAT = 0.46                 # m from the rails' tops to a deck's walkway
+RISER = 0.32                # m to the top of the supports spanning the cable duct
 RAIL_UP = 0.10              # m: a stiff rail's upper edge over the wire
 
 
@@ -261,10 +262,17 @@ class Zones:
                 f.posts[j] = b + sg * same * (out - off)
 
     def _place(self, site, off: float) -> tuple:
-        """(m outside the outermost track a post stands on a bridge, "deck" | "bracket", its foot over the rails)."""
+        """(m outside the outermost track a post stands on a bridge, "deck" | "raised" | "bracket", its foot over the rails)."""
         k = site.kind
-        if k.posts == "deck" and site.deck != "timber" and not getattr(site.make, "STEEP", False) and site.beside > off + 0.15:
-            return off, "deck", -SEAT
+        from .rail_works_things import RAILED
+        if k.posts == "deck" and site.deck != "timber" and not getattr(site.make, "STEEP", False):
+            if k.id in RAILED:
+                # Stay inside the railing and the stay ropes, above any cable duct.
+                centre = site.beside - 0.5 * (self.RW.WAY + 0.24)
+                if off <= centre + 0.10:
+                    return centre, "raised", -SEAT + RISER
+            elif site.beside > off + 0.30:
+                return off, "deck", -SEAT
         edge = site.beside + (getattr(site.make, "WIDER", 0.0)) + (0.20 if getattr(site.make, "STEEP", False) else 0.0)
         return max(off, edge + (1.00 if k.posts == "past" else 0.32)), "bracket", -1.05
 
@@ -309,6 +317,16 @@ def rail(lines, C):
     """The stiff rail over the wire along the places ``C``."""
     lines.add(C + Z * 0.035, 0.020, "steel")
     lines.add(C + Z * 0.075, 0.026, "steel")
+
+
+def over_duct(b, f, at, out):
+    """Two crossbars over the duct, bearing on the ballast wall and the outer kerb (rail_bridge_shapes.box_deck)."""
+    for s in (-0.17, 0.17):
+        p = at + f.a * s - Z * 0.04
+        inner, outer = p - out * 0.40, p + out * 0.36
+        b.q.rod("finish", inner, outer, 0.04)
+        b.q.rod("finish", inner, inner - Z * (RISER - 0.04 - 0.16), 0.04)
+        b.q.rod("finish", outer, outer - Z * (RISER - 0.04 - 0.11), 0.04)
 
 
 def bracket(b, f, j, at, out):

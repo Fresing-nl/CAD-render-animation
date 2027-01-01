@@ -37,6 +37,7 @@ RANK = {u: i for i, u in enumerate(("high_speed", "main", "metro", "side", "moun
 PAST = 0.6                  # m a gate may stand past a track's end and still hold its wire
 WISHED = 25.0               # m beside a gate the user moved: the tracks there get none of their own instead
 SAME = 4.1                  # m two gates never stand nearer to each other
+ARM_MOST = 5.6               # m an arm reaches at most from its post; further away a gate goes over
 ONE_POST = 0.8              # m two gates' posts so near are one
 STOP = 2.5                  # m behind a buffer the last post stands
 
@@ -133,7 +134,8 @@ class Frame:
     ends: list = field(default_factory=list)        # [(post, contact end xyz, bearer end xyz, direction the wire comes from)]
     others: list = field(default_factory=list)      # m to the left of every track here
     same: dict = field(default_factory=dict)        # a post of it -> (frame, post) that stands there already
-    foot: dict = field(default_factory=dict)        # a post on a bridge -> (z it stands at, "deck" | "bracket", 1 | -1 the way out along ``n``)
+    foot: dict = field(default_factory=dict)        # a post on a bridge -> (z it stands at, "deck" | "raised" | "bracket", 1 | -1 the way out along ``n``)
+    flats: list = field(default_factory=list)       # platforms here: (from, to) m to the left of ``p``
 
 
 @dataclass
@@ -249,10 +251,11 @@ class Path:
 
 class Overhead:
     """Everything of the overhead line of a net. ``frames``, ``runs``, ``problems``; ``at``, ``kind_of``, ``third`` (tracks
-    with a third rail: ``rail_wire_parts`` lays it). ``rests``: {a bridge's id: where it rests} when that is known (task 0904i)."""
+    with a third rail: ``rail_wire_parts`` lays it). ``flats``: platforms ((track, from, to, side, m beside it to its edge, to its back), …)
+    – no post stands in one (task 0904f2). The rests give the support positions by bridge id (0904i)."""
 
-    def __init__(self, worked: N.Worked, wire: Wire = Wire(), rests=None):
-        self.w, self.wire = worked, wire
+    def __init__(self, worked: N.Worked, wire: Wire = Wire(), flats=(), rests=None):
+        self.w, self.wire, self.flats = worked, wire, tuple(flats)
         self.problems: list = []
         self.frames: list = []
         self.runs: list = []
@@ -526,7 +529,11 @@ class Overhead:
                 self.wished.append(p.at(np.array([s]))["mid"][0, :2])
                 rows.pop(i)
         rows += [(s, s) for (s,) in mine(W.own) if p.closed or p.lo <= s <= p.hi]
-        return sorted(rows, key=lambda q: q[1])
+        one = []                                           # moved onto another post, or past the end where one stands: one post, not two
+        for q in sorted(rows, key=lambda q: (not p.closed and q[0] not in (p.lo, p.hi), q[0] == q[1], q[1])):
+            if all(p.around(q[1], x) > 1.0 for x in (*have, *(r[1] for r in one))):
+                one.append(q)
+        return sorted(one, key=lambda q: q[1])
 
     def _beside(self, p: Path) -> list:
         """The metres of ``p`` beside which the user moved a gate or took one away: no post is put there instead."""
@@ -605,7 +612,8 @@ class Overhead:
         k = f.kind
         if f.over == "fixed":
             return
-        if f.stop and not any(abs(b) < CLEAR for b in f.others if b):
+        f.flats = self._flats(f)
+        if f.stop and not any(abs(b) < CLEAR for b in f.others if b) and not any(a - 0.3 < 0.0 < b + 0.3 for a, b in f.flats):
             f.posts, f.over = [0.0], ""
             return
         f.holds.sort(key=lambda h: -h.b)
@@ -614,12 +622,17 @@ class Overhead:
         room = [k.out + (45.0 * abs(h.k) if abs(h.k) > 1e-6 else 0.0) for h in (f.holds[0], f.holds[-1])]
 
         def free(x, way):
-            for t in sorted(f.others, key=lambda t: t * way):
-                if abs(x - t) < CLEAR - 0.05:
-                    x = t + way * (CLEAR + 0.1)
+            for lo, hi in sorted([(t - CLEAR + 0.05, t + CLEAR + 0.1) for t in f.others] + [(a - 0.30, b + 0.45) for a, b in f.flats],
+                                 key=lambda q: q[0] if way > 0 else -q[1]):
+                if lo < x < hi:
+                    x = hi if way > 0 else lo
             return x
         left, right = free(b[0] + room[0], 1), free(b[-1] - room[1], -1)
-        if groups < k.beam:
+        far = min(left - b[0], b[-1] - right)
+        if groups < k.beam and f.flats and k.bearer and (far > ARM_MOST or groups > 1 and max(left - b[0], b[-1] - right) > ARM_MOST):
+            f.over = k.wide                                 # a platform is in the way of an arm: a gate over it all
+            f.posts = [left, right]
+        elif groups < k.beam:
             f.over = "" if k.hold != "drop" else "half"
             if groups > 1:
                 f.posts = [left, right]
@@ -644,7 +657,8 @@ class Overhead:
                 f.over = "ropes"
             if left - right > BEAM_MOST:                                # room for a post between two tracks: there
                 t = sorted(x for x in f.others if right < x < left)
-                gaps = [(y - x, 0.5 * (x + y)) for x, y in zip(t, t[1:]) if y - x >= 2 * CLEAR - 0.6]
+                gaps = [(y - x, 0.5 * (x + y)) for x, y in zip(t, t[1:]) if y - x >= 2 * CLEAR - 0.6 and
+                        not any(a - 0.3 < 0.5 * (x + y) < b + 0.3 for a, b in f.flats)]                     # (nor on a platform)
                 if gaps:
                     f.posts.append(min(gaps, key=lambda q: abs(q[1] - 0.5 * (left + right)))[1])
             if f.over == "beam" and max(-np.diff(sorted(f.posts, reverse=True))) > 21.0:
@@ -652,6 +666,19 @@ class Overhead:
         f.posts.sort(reverse=True)
         for h in f.holds:
             h.post = min(range(len(f.posts)), key=lambda j: abs(f.posts[j] - h.b))
+
+    def _flats(self, f: Frame) -> list:
+        """The platforms a gate crosses, in metres to the left of its middle."""
+        out = []
+        for t, a, b, sg, near, back in self.flats:
+            m, off, past = (float(v[0]) for v in t.line.locate(f.p[:1], f.p[1:2], far=REACH))
+            if not math.isfinite(off) or past > 1.5 or not (a - 1.0 <= m <= b + 1.0 or t.closed and a - 1.0 <= m + t.length <= b + 1.0):
+                continue
+            d = t.line.at(np.array([m]))[1][0]
+            way = 1.0 if float(d @ f.a[:2]) > 0 else -1.0
+            x = sorted((way * (sg * near - off), way * (sg * back - off)))
+            out.append((float(x[0]), float(x[1])))
+        return out
 
     def _room(self):
         """Posts that would stand too near to a track that comes in at a slant go further out; a post that would stand where
@@ -674,7 +701,8 @@ class Overhead:
                 continue
             ways = (1.0, -1.0) if 0 < j < n - 1 else (1.0,) if j == 0 and (n > 1 or x > 0) else (-1.0,)
             for go in np.arange(0.25, 9.0, 0.25):
-                w = next((w for w in ways if near((f.p + f.n * (x + w * go))[:2]) > CLEAR), None)
+                w = next((w for w in ways if near((f.p + f.n * (x + w * go))[:2]) > CLEAR and
+                          not any(p - 0.3 < x + w * go < q + 0.3 for p, q in f.flats)), None)
                 if w is not None:
                     f.posts[j] = x + w * go
                     break
