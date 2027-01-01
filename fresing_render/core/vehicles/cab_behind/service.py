@@ -1,192 +1,209 @@
-"""Equipment on the scuttle. The washer circuit, wiper drive and electrics stay on
-the cab. The two hinge arms travel with the service flap, about its own pivot.
-"""
-
+"""Cab-side equipment. The header, oil fill and dipstick stay on the frame."""
+from dataclasses import replace
+import numpy as np
 
 from .. import kit
-from ._front import Assembly, finish, groups
+from . import _linkage
+from ._bay import Bay, layout, neck, surround
+from ._front import finish, groups
 
 
-def fluids(a, x, y, z, hand, metal):
-    for sign, name, cap in ((hand, "WASHER", "blue_cap"), (-hand, "COOLANT", "yellow_hose")):
-        b = sign*y
-        a.box(name+" CRADLE", metal, (x+.004, b, z), (.008, .22, .152))
-        a.box(name+" BOTTLE", "milk", (x+.022, b, z), (.028, .174, .132), .013)
-        a.box(name+" MOULD SEAM", "grey", (x+.022, b, z), (.002, .176, .134), .001)
-        for i in range(3):
-            a.box(name+" LEVEL MARK", "grey", (x+.037, b+.046*sign, z-.035+i*.021), (.002, .025, .003), .001)
-        a.boss(name+" NECK", "plastic", (x+.036, b, z+.029), .032, .007)
-        node = name.lower()+"_lid"
-        a.doors[node] = kit.Door((x+.043, b, z+.062), "y", 108)
-        a.boss(name+" FILL CAP", cap, (x+.043, b, z+.029), .032, .009, 24, node)
-        a.box(name+" THUMB TAB", cap, (x+.048, b, z-.006), (.010, .025, .012), .002, node)
-        a.box(name+" CAP HINGE", "steel", (x+.041, b, z+.062), (.007, .027, .008))
-        for i in (-1, 1):
-            a.bolt((x+.008, b+i*.098, z+.048))
-            a.box(name+" RETAINER", "steel", (x+.021, b+i*.089, z-.034), (.028, .005, .045), .001)
-            a.box(name+" RETAINER LIP", "steel", (x+.036, b+i*.083, z-.034), (.003, .016, .045), .001)
-        for i in (-1, 0, 1):
-            a.box(name+" GRIP", cap, (x+.053, b, z+.029+i*.008), (.002, .032, .003), .001, node)
-    b = -hand*y
-    a.boss("COOLANT RETURN UNION", "brass", (x+.036, b, z-.038), .012, .012)
-    a.boss("HEADER BULKHEAD ELBOW", "rubber", (x, b-hand*.13, z+.02), .016, .043)
-    a.line("COOLANT RETURN HOSE", "hose", [(x+.043, b, z-.038), (x+.046, b-hand*.065, z-.05),
-                                         (x+.044, b-hand*.117, z-.037), (x+.038, b-hand*.13, z+.02)], .006)
-    a.boss("PUMP GLAND", "rubber", (x, hand*(y-.13), z-.014), .011, .018)
-    a.line("PUMP CABLE", "cable_blue", [(x+.043, hand*(y-.020), z-.038),
-                                         (x+.043, hand*(y-.09), z-.047),
-                                         (x+.034, hand*(y-.12), z-.042),
-                                         (x+.016, hand*(y-.13), z-.014)], .0035)
-    a.box("WASHER PUMP", "black", (x+.042, hand*y, z-.038), (.012, .05, .025), .005)
-
-
-def wipers(a, x, y, z, pump, hand, metal):
-    """The two cranks have equal throw. The link between them translates."""
-    a.box("WIPER CHANNEL", metal, (x+.005, 0, z), (.010, 2*y+.085, .06))
-    a.box("WIPER MOTOR CAN", "chassis", (x+.019, .070, z), (.018, .11, .049), .008)
-    a.boss("REDUCTION GEAR", "alu", (x+.010, 0, z), .033, .018)
-    throw = .022
-    for i, b in enumerate((-y, 0, y)):
-        node = ("right_spindle", "crank", "left_spindle")[i]
-        a.doors[node] = kit.Door((x+.028, b, z), "x", 76)
-        if b:
-            a.boss("WIPER BUSH", "rubber", (x+.010, b, z), .023, .018)
-        a.box("WIPER CRANK", "steel", (x+.030, b, z-throw/2), (.004, .011, throw+.009), .002, node)
-        a.boss("WIPER SPINDLE", "zinc", (x+.028, b, z), .008, .008, 12, node)
-        a.boss("LINK BALL PIN", "zinc", (x+.032, b, z-throw), .007, .013, 12, node)
-    a.doors["link"] = kit.Door((x+.038, 0, z-throw), "x", -76, "crank")
-    a.line("WIPER TIE ROD", "steel", [(x+.038, -y, z-throw), (x+.038, y, z-throw)], .0045, "link", 0)
-    # From the motor plug back to the dry side of the wall.
-    a.box("WIPER PLUG", "black", (x+.019, .137, z), (.016, .024, .023))
-    a.boss("WIPER FEED GLAND", "rubber", (x+.010, .245, z), .012, .014)
-    a.line("MOTOR CABLE", "hose", [(x+.020, .148, z), (x+.021, .190, z-.01), (x+.021, .245, z)], .004)
-    b, bottom = pump
-    jet_z = z+.039
-    a.box("JET RAIL", metal, (x+.003, 0, jet_z), (.006, 2*y-.038, .020))
-    a.box("TEE CLAMP", "zinc", (x+.007, 0, jet_z), (.006, .033, .018))
-    tee = (x+.013, 0, jet_z)
-    a.box("WASHER TEE", "plastic", tee, (.011, .026, .012))
-    run = hand*(y+.057)
-    a.line("WASHER FEED HOSE", "hose", [(x+.044, hand*b, bottom-.038), (x+.043, run, bottom-.04),
-                                        (x+.030, run, bottom+.07), (x+.030, run, jet_z-.015),
-                                        (x+.030, hand*y, jet_z+.008), (x+.030, hand*.55, jet_z+.008),
-                                        (x+.030, hand*.19, jet_z+.008), (x+.025, hand*.04, jet_z+.006), tee], .003)
-    for offset in (.16, .43):
-        a.box("FEED SADDLE", "zinc", (x+.015, hand*offset, jet_z+.008), (.030, .009, .011))
+def washer(a, x, at, old, metal):
+    y, z = at
+    # Deep moulding behind the pressing. The period tank sits on an inner wing.
+    d, w, h = (.125, .20, .235) if old else (.238, .408, .178)
+    u, b = (x+.28, y) if old else (x+.012, np.sign(y)*(.67 if y > 0 else min(abs(y), .65)))
+    top = z-.012 if old else .206
+    mid = top-h/2
+    a.box("WASHER BOTTLE", "milk", (u-d/2, b, mid), (d, w, h), .021)
+    a.box("WASHER MOULD SEAM", "grey", (u-d/2, b, mid), (d+.004, w+.004, .004), .001)
+    a.box("WASHER CRADLE", metal, (u-d/2, b, mid-h/2-.006), (d+.008, w+.018, .012))
     for sign in (-1, 1):
-        end = (x+.013, sign*(y-.055), jet_z)
-        a.box("WASHER JET", "black", end, (.019, .02, .014))
-        a.boss("JET ORIFICE", "brass", (x+.022, end[1], jet_z), .003, .002, 10)
-        a.line("JET HOSE", "hose", [tee, end], .003, smooth=0)
-        for f in (.25, .65):
-            a.box("HOSE CLIP", "steel", (x+.009, f*end[1], jet_z), (.018, .009, .011))
+        cy = b+sign*w*.35
+        a.box("RUBBER PAD", "rubber", (u-d/2, cy, mid-h/2), (d, .036, .006))
+        a.box("BOTTLE STRAP", "steel", (u+.001, cy, mid), (.005, .022, h+.01))
+        a.box("STRAP RETURN", "steel", (u-d/2, cy, top+.003), (d, .022, .005))
+        a.bolt((u+.003, cy, mid-h/2+.011))
+    cap = (u+.013, y, z)
+    a.run("WASHER FILL TUBE", "milk", [(u-.063, y, top-.026), (u-.055, y, z), (u-.030, y, z)], .021)
+    throat = kit.revolve("FILL THROAT", "rubber", [(.017, -.043), (.022, -.043), (.023, 0), (.017, 0)],
+                         24, "x", closed=True)
+    a.parts.append(throat.moved(t=cap))
+    a.run("TANK VENT", "hose", [(u-.084, y+.051, top-.004), (u-.045, y+.044, z+.016),
+                                 (u+.016, y+.021, z+.009)], .0035)
+    neck(a, "WASHER", cap, .032, "blue_cap", True)
+    p = b-np.sign(b)*w*.36
+    a.boss("PUMP GLAND", "rubber", (u-.005, p, mid-.037), .021, .016)
+    a.box("WASHER PUMP", "black", (u+.018, p, mid-.019), (.030, .030, .070), .009)
+    pump = (u+.022, p, mid+.014)
+    plug = (u+.018, p+.019, mid-.029)
+    a.box("PUMP PLUG", "plastic", plug, (.018, .020, .023))
+    return pump, plug
 
 
-def service(a, x, y, z, hand, grade, metal):
-    b = -hand*y
-    a.box("POLLEN FILTER TRAY", "black", (x+.009, b, z), (.018, .248, .12), .006)
-    a.box("FILTER GASKET", "orange_plate", (x+.019, b, z), (.004, .233, .106))
-    for j in range(37):
-        a.box("FILTER PLEAT", "paper", (x+.024, b+(j-18)*.006, z), (.006, .004, .092), .001)
-    for j in range(grade+4):
-        a.box("INTAKE LOUVRE", "chassis", (x+.031, b, z+(j-(grade+3)/2)*.014), (.008, .238, .005), .002)
+def intake(a, x, at, metal):
+    y, z, w, h = at
+    surround(a, "FRESH AIR PLENUM", "black", (x-.012, y, z), (.068, w, h), .009)
+    surround(a, "FILTER GASKET", "rubber", (x+.023, y, z), (.006, w, h), .008)
+    for b in np.arange(y-w/2+.014, y+w/2-.01, .009):
+        a.box("FILTER PLEAT", "paper", (x+.006, b, z), (.020, .005, h-.018), 0)
+    a.doors["filter"] = kit.Door((x+.026, y, z), "slide", (.17, 0, 0))
+    surround(a, "FILTER COVER", "black", (x+.033, y, z), (.016, w, h), .011, "filter")
+    for dz in np.arange(-h/2+.020, h/2-.009, .017):
+        blade = kit.rbox("INTAKE LOUVRE", "chassis", (.021, w-.022, .006), r=.001, seg=1, node="filter")
+        a.parts.append(blade.moved([[.8, 0, .6], [0, 1, 0], [-.6, 0, .8]], (x+.036, y, z+dz)))
+    a.box("RAIN HOOD", "black", (x+.034, y, z+h/2), (.045, w+.012, .009), .002, "filter")
+    for sign in (-1, 1):
+        a.box("FILTER CLIP", metal, (x+.026, y+sign*w/2, z), (.044, .012, .043))
+    a.box("WATER TRAP", "rubber", (x+.017, y, z-h/2), (.026, w, .014))
+    if y == 0:
+        a.line("PLENUM DRAIN", "hose", [(x+.018, -.13, z-h/2), (x+.012, -.29, z-h/2-.022),
+               (x+.014, -.32, .48), (x+.016, -.38, .29)], .007, smooth=0)
+        return
+    a.line("PLENUM DRAIN", "hose", [(x+.018, y-w/2+.01, z-h/2), (x+.014, -.83, z-h/2-.02),
+            (x+.017, -.838, .099), (x+.016, -.856, .028)], .007, smooth=0)
+
+
+def electrics(a, x, at, metal, old):
+    y, z = at
+    w, h = (.156, .11) if old else (.176, .121)
+    a.box("FUSE BOARD", "black", (x+.005, y, z), (.010, w, h))
+    surround(a, "FUSE TUB", "black", (x+.022, y, z), (.031, w, h), .005)
+    surround(a, "LID GASKET", "seal", (x+.039, y, z), (.003, w, h), .004)
+    for i, mat in enumerate(("case_red", "case_blue", "case_blue", "case_yellow", "case_green",
+                             "case_red", "case_red", "grey")):
+        b = y+(i-3.5)*.016
+        if old:
+            a.line("CERAMIC FUSE", "milk", [(x+.018, b, z), (x+.018, b, z+.034)], .005, smooth=0)
+        else:
+            a.box("BLADE FUSE" if i < 7 else "BLANK", mat, (x+.019, b, z+.022), (.018, .012, .021))
+            a.box("FUSE BRIDGE", "zinc", (x+.029, b, z+.022), (.002, .006, .003), 0)
+    for i in range(3):
+        a.box("RELAY", "grey" if i == 1 else "chassis", (x+.021, y+(i-1)*.037, z-.024), (.023, .033, .031))
+    a.box("FUSE PULLER", "plate_white", (x+.018, y+.062, z-.021), (.008, .009, .038))
+    a.doors["fuses"] = kit.Door((x+.043, y, z+h/2), "y", 102)
+    a.box("FUSE COVER", "chassis", (x+.043, y, z), (.006, w+.003, h+.002), .002, "fuses")
+    a.box("CIRCUIT CARD", "paper", (x+.039, y, z), (.002, .118, .074), 0, "fuses")
+    for i in range(6):
+        a.box("CIRCUIT KEY", "black", (x+.037, y+(i-2.5)*.017, z), (.001, .010, .042), 0, "fuses")
     for s in (-1, 1):
-        a.box("FILTER CLIP", metal, (x+.026, b+s*.118, z), (.018, .010, .104))
-    b = hand*y
-    a.box("FUSE BOARD", "black", (x+.009, b, z), (.018, .21, .111), .006)
-    for row in range(2):
-        for j in range(8+grade):
-            mat = ("case_red", "case_blue", "case_yellow", "case_green")[(row+j) % 4]
-            c = b+(j-4.5)*.017
-            a.box("BLADE FUSE", mat, (x+.026, c, z+row*.026), (.016, .012, .018), .002)
-            a.box("FUSE BRIDGE", "zinc", (x+.035, c, z+row*.026), (.002, .006, .003), .001)
-    for j in range(4):
-        a.box("RELAY", "grey", (x+.026, b+(j-1.5)*.042, z-.032), (.016, .032, .022))
-    a.doors["fuses"] = kit.Door((x+.04, b, z+.055), "y", 96)
-    a.box("FUSE COVER", "smoke", (x+.04, b, z), (.004, .21, .111), .002, "fuses")
-    for s in (-1, 1):
-        a.box("FUSE COVER HINGE", "zinc", (x+.029, b+s*.08, z+.054), (.023, .02, .007))
-    a.box("FUSE CATCH", metal, (x+.038, b, z-.053), (.014, .032, .011), .003, "fuses")
-    plug = b+hand*.119
-    a.box("LOOM CONNECTOR", "plastic", (x+.017, plug, z), (.022, .028, .046))
-    a.boss("WIRING GLAND", "rubber", (x, plug+hand*.048, z+.042), .015, .020)
-    a.line("SUPPLY CABLE", "hose", [(x+.017, plug, z), (x+.024, plug+hand*.043, z-.011),
-                                   (x+.021, plug+hand*.060, z+.011), (x+.017, plug+hand*.048, z+.042)], .006)
+        a.box("FUSE COVER HINGE", "zinc", (x+.029, y+s*.054, z+h/2), (.029, .018, .009))
+    a.box("FUSE CATCH", metal, (x+.043, y, z-h/2), (.016, .031, .011), .002, "fuses")
+    plug = (x+.016, y-w/2-.012, z-.02)
+    a.box("LOOM CONNECTOR", "plastic", plug, (.026, .028, .047))
+    a.box("SECONDARY LOCK", "case_red", (x+.030, plug[1], plug[2]), (.004, .014, .025))
+    a.boss("WIRING GLAND", "rubber", (x-.034, plug[1]-.041, z+.024), .017, .046)
+    a.run("SUPPLY CABLE", "hose", [plug, (x+.021, plug[1]-.041, z-.021), (x+.011, plug[1]-.041, z+.024)], .006)
+    return plug
 
 
 def make(v, grade):
-    a = Assembly()
-    x, metal, h = v.carrier, finish(v, grade), v.high
-    # The short scuttle puts both service boxes between the bottles and the wipers.
-    y = min(.615, v.wide/2 - .195)
-    z = (.130 if h < .6 else .147) if v.outline else .405
-    top = max(.373, min(v.sill_height-.082, h-.10)) if v.outline else h-.174
-    for side in (-1, 1):
-        a.box("SERVICE STILE", metal, (x+.003, side*(y+.151), (top+z)/2), (.006, .017, top-z+.10))
-    fluids(a, x, y, z, v.hand, metal)
-    service(a, x, y, z+.156, v.hand, grade, metal)
-    wipers(a, x, y+(.11 if v.outline else .025), top, (y, z), v.hand, metal)
-    for i in range(1 if grade == 0 else 2):
-        b = (y if i == 0 else -y)*v.hand
-        hz = z+.299 if top-z > .37 else z
-        if hz == z:
-            b = (.855 if i == 0 else -.855)*v.hand
-            hz = z+.025
-        a.box("HORN STRAP", "steel", (x+.004, b, hz), (.008, .021, .090))
-        a.boss("HORN DISH", "black", (x+.008, b, hz), .042, .015, 24)
-        a.boss("HORN DIAPHRAGM", metal, (x+.023, b, hz), .037, .004, 24)
-        a.boss("HORN CENTRE", "zinc", (x+.027, b, hz), .013, .005)
-        a.boss("HORN TERMINAL", "rubber", (x, b+.070, hz), .009, .016)
-        a.line("HORN WIRE", "hose", [(x+.017, b+.034, hz-.02), (x+.016, b+.060, hz-.03), (x+.014, b+.070, hz)], .003)
-    if v.outline:
-        # The extruded sill has a rubber strip and a return at each end.
-        if h > .8 and v.sill_height > .65:
-            a.box("DRAIN SILL", metal, (x+.012, 0, .103), (.024, .946, .016))
-            a.box("DRAIN LIP", "rubber", (x+.024, 0, .106), (.004, .946, .023), .002)
-            for s in (-1, 1):
-                a.box("DRAIN END", "rubber", (x+.012, s*.475, .103), (.024, .006, .021))
-        # A folded rail and its end plates carry the wiring over the cooler.
-        if top > .53:
-            rail = top-.078
-            a.box("LOOM TRAY", "chassis", (x+.008, 0, rail), (.016, 1.12, .046))
-            a.box("TRAY LIP", metal, (x+.021, 0, rail-.02), (.010, 1.12, .006))
-            for s in (-1, 1):
-                a.box("HARNESS SOCKET", "rubber", (x+.024, s*.54, rail), (.029, .040, .026))
-                a.boss("EARTH STUD", "brass", (x, s*.575, rail), .009, .021, 12)
-            for i, mat in enumerate(("hose", "cable_red", "hose")):
-                rise = rail+(i-1)*.009
-                a.line("SERVICE LOOM WIRE", mat, [(x+.025, -.532, rise), (x+.026, -.412, rise+.002),
-                                                 (x+.027, -.205, rise), (x+.027, 0, rise-.006),
-                                                 (x+.027, .205, rise), (x+.026, .412, rise+.002),
-                                                 (x+.025, .532, rise)], .0035)
-            for b in (-.41, -.21, .21, .41):
-                a.box("LOOM BAND", metal, (x+.026, b, rail), (.020, .014, .03))
-                a.bolt((x+.036, b, rail))
-        # The lever sweeps above the bumper even when the cab tips forward.
-        cz = .083 if h < .6 else .067
-        a.boss("RELEASE GROMMET", "rubber", (x, -.425, cz+.009), .012, .023)
-        a.line("RELEASE CABLE", "hose", [(x+.021, -.425, cz+.009), (x+.018, -.399, cz+.001),
-                                          (x+.018, -.268, cz-.002), (x+.018, -.091, cz-.002),
-                                          (x+.016, -.030, cz)], .004)
-        for b in (-.12, -.37):
-            a.box("RELEASE CLIP", "steel", (x+.010, b, cz-.002), (.020, .011, .012))
-        a.box("SILL CATCH PLATE", "chassis", (x+.005, 0, cz), (.010, .12, .032))
-        a.doors["catch"] = kit.Door((x+.015, -.025, cz), "x", -32)
-        a.box("SAFETY CATCH", "zinc", (x+.015, 0, cz), (.010, .068, .014), .003, "catch")
-        a.boss("CATCH PIN", "steel", (x+.020, -.025, cz), .009, .006)
-        a.box("CATCH HOOK", "steel", (x+.025, .03, cz+.009), (.018, .012, .023), .002, "catch")
-        a.doors["flap"] = kit.Door((v.hinge[0], 0, v.hinge[1]), "y", v.swing)
+    a = Bay()
+    x, metal = v.carrier, finish(v, grade)
+    electric, site, old, h, cowl = v.bay
+    fill, _, _, air, box = layout(v.bay, v.hand)
+    pump, motor = washer(a, x, fill, old, metal)
+    plug = electrics(a, x, box, metal, old)
+    intake(a, x, air, metal)
+    rail = min(cowl-.026, h-.107) if not old else .765
+    junction = (x+.021, -.11, rail)
+    a.box("LOOM JUNCTION", "black", junction, (.035, .054, .032))
+    a.run("SERVICE LOOM WIRE", "hose", [plug, (x+.022, plug[1]-.043, rail-.021),
+          (x+.024, .21, rail-.014), junction], .008)
+    # The loom lies in a folded tray. Branches leave below the retaining tabs.
+    right, left = (-.19, .67) if old else (-.34, min(.37, plug[1]+.026))
+    a.box("HARNESS TRAY", "chassis", (x+.007, (left+right)/2, rail-.013), (.013, left-right, .054))
+    a.box("HARNESS LIP", metal, (x+.019, (left+right)/2, rail-.039), (.031, left-right, .006))
+    for j in range(3):
+        dz = rail-.029+.009*j
+        a.line("LOOM", ("hose", "cable_red", "black")[j], [(x+.022, right, dz),
+               (x+.026, right+.12, dz+.004), (x+.025, -.04, dz-.002), (x+.021, left, dz)], .0038, smooth=0)
+    for b in np.arange(right+.015, left, .128):
+        a.box("LOOM SADDLE", "zinc", (x+.033, b, rail-.014), (.005, .014, .049))
+        a.bolt((x+.036, b, rail+.004))
+    for b in (right, left):
+        a.box("CONNECTOR BOOT", "rubber", (x+.023, b, rail-.017), (.036, .029, .045))
+    if not old:
+        # Ribbed centre air box. The solid electric upper fascia takes a splash cover.
+        depth = max(.058, rail-.328)
+        mid = rail-.072-depth/2
+        a.box("AIR DEFLECTOR" if not electric else "SPLASH COVER", "chassis",
+              (x+.009, .012, mid), (.018, .502, depth), .008)
         for side in (-1, 1):
-            b = side*.37
-            a.box("HINGE BRACKET", metal, (x+.009, b, h-.045), (.018, .042, .072))
-            a.bolt((x+.018, b, h-.068))
+            b = .012+side*.252
+            a.box("DUCT ANGLE", "black", (x+.018, b, mid), (.035, .016, depth+.019))
+            for dz in (-1, 1):
+                a.bolt((x+.035, b, mid+dz*depth*.40))
+        for dz in np.arange(-depth/2+.018, depth/2, .032):
+            a.box("MOULDED RIB", "black", (x+.022, .012, mid+dz), (.012, .455, .008))
+        for b in (-.385, .565 if electric else .35):
+            a.box("SERVICE STILE", "chassis", (x+.006, b, rail/2), (.012, .035, rail-.07))
+            for dz in (.069, rail-.094):
+                a.bolt((x+.012, b, dz))
+        for b in (-.862 if site else -.775, .795):
+            a.box("FOLDED RETURN", metal, (x+.009, b, rail/2+.015), (.018, .019, rail-.09))
+            for dz in np.arange(.104, rail-.053, .14):
+                a.bolt((x+.018, b, dz))
+    a.boss("EARTH STUD", "brass", (x, -.18, rail), .009, .026)
+    a.run("EARTH BRAID", "steel", [junction, (x+.025, -.143, rail-.012), (x+.021, -.18, rail)], .004)
+    # Lead up the inboard edge of the bottle, then across inside the loom tray.
+    stile = -.19 if old else .35 if site else -.385
+    lead = [(motor[0], stile, motor[2]+.022), (x+.024, stile, motor[2]+.056),
+            (x+.024, stile, (rail+motor[2])*.5), (x+.024, stile, rail-.021)]
+    if site:
+        lead = [lead[0], lead[1], (x+.038, stile, .26), (x+.039, stile, .37)]
+        end = [plug]
+    else:
+        end = [(x+.024, -.12, rail-.021), junction]
+    a.run("PUMP CABLE", "cable_blue", [motor, *lead, *end], .0035)
+    for _, b, d in lead[1:]:
+        a.box("LOOM CLIP", "rubber", (x+.017, b, d), (.022, .014, .011))
+    _linkage.wipers(a, v, metal, pump, junction)
+    for i in range(1 if grade == 0 else 2):
+        b, hz = ((-.21, .17), (.21, .22))[i] if not old else ((.52, .38), (.53, .26))[i]
+        a.box("HORN STRAP", "steel", (x+.005, b, hz+.034), (.010, .025, .096))
+        a.bolt((x+.010, b, hz+.069))
+        a.boss("HORN DISH", "black", (x+.010, b, hz), .0455, .019, 24)
+        a.boss("HORN DIAPHRAGM", metal, (x+.029, b, hz), .038, .004, 24)
+        a.boss("HORN CENTRE", "zinc", (x+.033, b, hz), .012, .008, 6)
+        for d in (-.007, .007):
+            a.boss("HORN TERMINAL", "rubber", (x+.010, b+.044, hz+d), .005, .015)
+        boot = (x+.023, b+.052, hz)
+        a.box("HORN PLUG", "black", boot, (.013, .024, .027))
+        # A boot over both pins. Break out locally at the closest tray clip.
+        branch = (x+.033, b+.076, rail-.025)
+        a.box("HORN RELAY", "black", branch, (.023, .038, .03))
+        a.run("HORN WIRE", "hose", [boot, (x+.031, b+.081, hz+.029),
+              (x+.033, b+.081, (hz+rail)/2), branch], .003)
+        a.bolt((x+.017, b+.054, rail-.025))
+    if site:
+        y = .725 if v.hand>0 else -.817
+        a.box("CLUTCH RESERVOIR", "milk", (x+.013, y, .405), (.065, .095, .092), .012)
+        a.boss("CLUTCH CAP", "black", (x+.041, y, .432), .022, .011)
+        a.box("CLUTCH BRACKET", metal, (x+.005, y, .354), (.044, .118, .012))
+        a.boss("MASTER CYLINDER", "castiron", (x-.082, y, .292), .02, .093)
+        a.run("CLUTCH FEED HOSE", "hose", [(x+.014, y, .365), (x+.022, y, .322), (x+.006, y, .292)], .005)
+        a.boss("AIR SERVICE UNION", "brass", (x, .70, .125), .015, .045)
+        a.boss("DUST CAP", "rubber", (x+.042, .70, .125), .017, .012)
+        a.run("AIR SERVICE PIPE", "hose", [(x+.01, .70, .125), (x+.014, .772, .104), (x, .782, .068)], .006)
+        a.boss("AIR MANIFOLD", "steel", (x-.03, .782, .068), .014, .042)
+    if old:
+        from ._period import bonnet
+        bonnet(a, v, metal, plug)
+    else:
+        _linkage.lid(a, v, metal)
+        if electric:
             hx, hz = v.hinge
-            a.line("FLAP PIN", "zinc", [(hx, b-.025, hz), (hx, b+.025, hz)], .006, smooth=0)
-            for k in (-1, 1):
-                a.line("FIXED CLEVIS", metal, [(x+.014, b+k*.016, h-.04), (hx, b+k*.016, hz)], .005, smooth=0)
-            a.line("FLAP ARM", "steel", [(hx, b, hz), (hx, b, h-.036)], .006, "flap", 0)
-        a.box("RAIN CHANNEL", "rubber", (x+.006, 0, h-.025), (.012, .69, .014))
+            a.run("LIGHT FEED CABLE", "hose", [plug, (x+.02, .47, .36), (x+.013, .41, h-.034),
+                  (hx-.015, .372, hz-.025), (hx, .37, hz)], .003)
+            a.run("FASCIA CABLE", "hose", [(hx, .37, hz), (x+.06, .37, h-.065), (x+.058, .37, .28)], .003, "flap")
+            a.box("LIGHT SOCKET", "plastic", (x+.061, .37, .28), (.026, .028, .018), .002, "flap")
+    if v._got.get("installed"):
+        # The truck already owns the hinge. Retain the local node so its
+        # fittings follow the same command even when baked separately.
+        a.doors["flap"] = replace(a.doors["flap"], on="hatch", far=0.)
     return a.model()
 
 
-MODULES = groups("behind_hatch", make, ("hinge", "swing", "outline", "carrier", "hand", "sill_height"))
+MODULES = tuple(replace(m, version=2) for m in groups("behind_hatch", make,
+                ("hinge", "swing", "outline", "carrier", "hand", "sill_height", "feet", "bay")))

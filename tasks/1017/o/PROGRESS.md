@@ -1,5 +1,9 @@
 # 1017o – Under the hatch
 
+**1 Jan · 20:19 UTC** Look up under the half-open lid of the site truck. The pump lead now runs along the support, and the badge rises with the lid.
+Both lengths of the old bonnet cleared the cooler check. Next I’ll finish counting the parts on every size and side.
+![The site truck at one metre](../../1017_page/o/site-half-1.jpg)
+
 **1 Jan · 20:08 UTC** Opened the fuse lid to check the relays, fuse puller, clips and seal. The tester compared all three fronts and the bonnet with the photos.
 Next I’ll repeat the short bonnet and cab floor checks and photograph the half-open lids from below.
 ![Under the fuse cover](fuses.jpg)

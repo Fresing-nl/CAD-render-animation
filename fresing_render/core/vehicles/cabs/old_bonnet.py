@@ -163,7 +163,8 @@ def hood(c, length):
     h.upright("GRILLE BAR", "chrome", GRILLE, ys, [(-.042, -.0085), (-.010, -.0100), (.000, -.0060), (.000, .0060), (-.010, .0100), (-.042, .0085)], .012, n=7)
     h.frame("GRILLE FRAME", "chrome", GRILLE, [(-.040, -.004), (.006, -.006), (.016, .002), (.014, .014), (.004, .020), (-.040, .012)])
     h.across("GRILLE BAND", "body", GRILLE, (sum(BAND) / 2,), [(-.030, -.024), (.004, -.024), (.012, -.012), (.012, .012), (.004, .024), (-.030, .024)], .004)
-    h.radiator(GRILLE, .115, 1.60)
+    if not c.full:
+        h.radiator(GRILLE, .115, 1.60)
     h.badge(1.700, .085)
     # a chrome line over the lid, a handle at each side, the moulding along the sides
     if c.close:                                                                       # ribs under the lid
@@ -185,9 +186,10 @@ def hood(c, length):
             side += [dress(h.S, "BONNET LOUVRE", "black", Q[0] + M[0] * .001, M[0], (.018, .120, .006), .003), dress(h.S, "BONNET LOUVRE", "body", Q[0] + M[0] * .005 + [.017, 0, 0], M[0], (.020, .130, .016), .007)]
     c.pair(side)
     # ---- under the lid: the engine, its air filter, the cooler's frame and fan
-    if c.near:
+    if c.near and not c.full:
         c.out += engine(c, -.30, B.nose - .34) + [rbox("COOLER FRAME", "black", (.06, .66, .74), (B.nose - .20, 0, 1.24), .015, 1),
                   revolve("COOLER FAN", "dark", [(.27, .05), (.31, .05), (.31, -.05), (.27, -.05)], 28, "x", closed=True).moved(t=(B.nose - .27, 0, 1.28))]
+    if c.near:
         c.pair([rbox("INNER WING", "dark", (.90, .012, .22), (.02, .585, 1.23), .003, 0)])
 
 

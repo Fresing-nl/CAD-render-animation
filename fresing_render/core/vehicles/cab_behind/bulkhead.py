@@ -4,7 +4,7 @@ from dataclasses import replace
 import numpy as np
 
 from .. import kit
-from ..cab_room import loft
+from ._bay import layout
 from ._front import Assembly, finish, groups
 
 
@@ -43,20 +43,38 @@ def recessed(parts, wall):
         V = p.V.copy()
         V[:, 0] -= fade * np.maximum(a-stop, 0) * .975
         return kit.true_sides(replace(p, V=V)) if not np.array_equal(p.V, V) else p
-    return [inset(p) for p in parts]
+    result = []
+    for p in parts:
+        if p.name == "ENGINE SHIELD" and abs(p.V[:, 1].mean()) < .36:
+            continue  # the light trap around the intake is now the four-sided duct
+        if p.name == "BUMPER BACK":
+            # Keep the backing under the corner lamps but open it across the core.
+            # Cut the solid, including the returns on both cut edges.
+            sheet = kit.manifold(p)
+            sides = sheet.trim_by_plane((0, 1, 0), .33) + sheet.trim_by_plane((0, -1, 0), .33)
+            if sides.is_empty():
+                continue
+            p = kit.solid(p.name, p.mat, sides, node=p.node)
+        result.append(inset(p))
+    return result
 
 
 def make(v, grade):
     a = Assembly()
     x, w, h = v.carrier, v.wide / 2 - .105, v.high
-    # The outer wings return to the shell. The centre carries the hatch equipment.
-    rings = []
-    for z, wall in v.wall:
-        edge = max(-.15, min(wall - .035, x - .008))
-        line = [(edge, -w), (x, -.80), (x, .80), (edge, w)]
-        rings.append([(u-.003, y, min(z, h)) for u, y in line] +
-                     [(u, y, min(z, h)) for u, y in reversed(line)])
-    a.parts.append(loft("BULKHEAD PRESSING", "frame_grey" if grade == 1 and v.finish == "usual" else finish(v, grade), [row[::-1] for row in rings]))
+    electric, site, old, _, _ = v.bay
+    fill, header, oil, (y, z, width, height), _ = layout(v.bay, v.hand)
+    apertures = [kit.rect(y-width/2+.009, z+v.sill-height/2+.009,
+                          y+width/2-.009, z+v.sill+height/2-.009, .012)]
+    if not old:
+        # The bottom of each frame pocket stays open so the cab can tip off it.
+        b = .67 if site else max(-.65, fill[0])
+        apertures.append(kit.rect(b-.205, -.06, b+.205, .213+v.sill, .012))
+        for (b, z), width in [(header, .23), (oil or (.715, .115), .30)]:
+            apertures.append(kit.rect(b-width/2, -.08, b+width/2, z+.091+v.sill, .012))
+    mat = "frame_grey" if v.finish == "usual" else finish(v, grade)
+    a.parts.append(kit.plate("BULKHEAD PRESSING", mat, kit.rect(-w, 0, w, h, .025),
+                             kit.FRONT, x-.003, x, holes=apertures))
     for side in (-1, 1):
         # Boxed outer posts and their returns. The field between them takes
         # the bolt-on items. The back is fluted to stiffen the pressing.
@@ -66,16 +84,16 @@ def make(v, grade):
         for z in np.arange(.08, h-.045, .149):
             a.bolt((x+.0115, side*(post-.034), z))
         for i in range(2 + grade):
-            y = side * (.74 - i * .06)
+            y = side * (.19 - i * .047)
             a.box("PRESSED FLUTE", "chassis", (x-.009, y, h/2), (.012, .032, h-.085), .006)
-        a.box("RETURN FLANGE", "steel", (x-.011, side*.79, h/2), (.018, .006, h-.01))
+        a.box("RETURN FLANGE", "steel", (x-.011, side*.89, h/2), (.018, .006, h-.01))
         for z in np.arange(.04, h-.02, .115):
-            a.boss("SPOT WELD", "steel", (x, side*.786, z), .005, .001, 10)
+            a.boss("SPOT WELD", "steel", (x, side*.886, z), .005, .001, 10)
     # Insulation and stand-offs face aft, clear of the service carrier.
     panel = min(.35, h-.06)
     z = min(h - panel/2 - .02, max(panel/2+.02, v.floor))
-    a.box("HEAT MAT", "bellows", (x-.009, 0, z), (.012, .86, panel), .006)
-    a.box("HEAT SHIELD", "alu", (x-.020, 0, z), (.002, .84, panel-.01))
+    a.box("ACOUSTIC MAT" if electric else "HEAT MAT", "bellows", (x-.009, 0, z), (.012, .86, panel), .006)
+    a.box("SPLASH SHIELD" if electric else "HEAT SHIELD", "chassis" if electric else "alu", (x-.020, 0, z), (.002, .84, panel-.01))
     for y in np.arange(-.36, .37, .09):
         a.box("SHIELD SWAGE", "alu", (x-.023, y, z), (.004, .022, panel-.08), .002)
     for side in (-1, 1):
@@ -87,4 +105,4 @@ def make(v, grade):
     return a.model()
 
 
-MODULES = groups("behind_engine_wall", make, ("wall", "floor", "carrier", "hand"))
+MODULES = tuple(replace(m, version=2) for m in groups("behind_engine_wall", make, ("wall", "floor", "carrier", "hand", "bay", "sill")))
