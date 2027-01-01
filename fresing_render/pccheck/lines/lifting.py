@@ -1021,7 +1021,10 @@ def lifting_ship_own_cranes(ctx):
     cranes = lifting.plan(scene).cranes
     _check(len(cranes) == 2 and all(c.in_ship for c in cranes), "the plan does not have the vessel's two cranes")
     words = []
+    from ...blender import cable_lift
     for c in cranes:
+        hook = cable_lift.crane_reference(scene, c)
+        _check(cable_lift.crane_at(scene, hook) == c, f"Check which crane owns the hook on '{c.name}'")
         ro = lifting.readout(scene, c, None)
         _check(not isinstance(ro, str) and bool(ro.capacity), f"{c.name}: no capacity at its pose")
         words.append(f"{c.name} {ro.capacity / 1000:g} t")

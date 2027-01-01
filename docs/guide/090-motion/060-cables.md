@@ -448,7 +448,7 @@ the machine's own cable and goes into the ground when the machine drives.
 2. In the step's box, press **Cable, rack, hook, quadrant…** and click in the 3D view:
    1. the **cable** on its rack – or the rack itself, there where a cable lies;
    2. the **rack**;
-   3. the crane's **hook** – any part of the crane will do;
+   3. the crane's **hook**. If several cranes share the same STEP, click the hook of the one you want. Its carrier stays separate;
    4. the **quadrant** or wheel the cable is laid over.
 3. Press **Next cable…** and click the next cable on the rack. It goes to the farthest free quadrant.
    The app skips quadrants used by other steps that are switched on in this animation.

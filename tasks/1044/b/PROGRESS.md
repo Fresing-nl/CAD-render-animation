@@ -1,5 +1,7 @@
 # 1044b – Find joints and a built-in crane
 
+1 Jan 23:10 UTC · Both hooks in one STEP now select the right crane in Lift a cable over, also after saving and reopening. The carrier itself stays separate. The two-crane PC check passed.
+
 1 Jan 23:09 UTC · One track on the test machine finds seven matching pairs. The PC check made all eight loops on 16 separate wheels. Selecting two tracks with all their links now counts two, down from 24.
 
 1 Jan 23:06 UTC · An off-centre click on the test crane missed its pin axis by 22.36 mm. Now within 0.001 mm, with hover and click in agreement. All 25 hover tests passed. Next, the hook and wheel picks.

@@ -36,7 +36,7 @@ def said(scene, item, row) -> str:
 
 class FRESING_OT_cable_lift(_Picker, bpy.types.Operator):
     """A crane lifts a cable from a rack over the machine. Click the cable on its rack (or the rack where it lies), then the rack, then
-    the crane's hook, then the quadrant or wheel it is laid over. A cable from the ground must run over that quadrant already"""
+    the crane's hook (also on a crane set up inside the machine), then the quadrant or wheel it is laid over. A cable from the ground must run over that quadrant already"""
 
     bl_idname = "fresing.cable_lift"
     bl_label = "Lift a cable over"
