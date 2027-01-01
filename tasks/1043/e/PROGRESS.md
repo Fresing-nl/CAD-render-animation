@@ -1,5 +1,8 @@
 # 1043e · Green, close by
 
+**23:35 UTC** · [Pictures for review](../../1043_page/e/README.md) and [report](REPORT.md) are ready. The 30 extra close-up map checks passed. Next is the lead’s look.
+![Ordinary ditch in grey weather](../../1043_page/e/bank.jpg)
+
 **23:32 UTC** · The noon view shows the wood edge from the path up through the trees. The extra riverbed crosses eye height on the test ditch. Next I’ll show its plants with the ordinary ditch.
 ![Wood edge](../../1043_page/e/wood.jpg)
 ![January](../../1043_page/e/winter.jpg)
