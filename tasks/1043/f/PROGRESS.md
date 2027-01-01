@@ -1,5 +1,7 @@
 # 1043f · The far land and mountains
 
+**23:31 UTC** · [Ten unmarked views](BLIND.md) missed by over five points at centre. A looser test gives one miss. Roads ending in grass remain a clue. Next are costs and motion.
+![30 m](../../1043_page/f/thirty.jpg)
 **23:29 UTC** · The glacier now passes the original clearance and crevasse test. Next I am comparing the same ice margin from the ground and from above.
 
 **23:28 UTC** · Measured all seven crossovers. Smoothing the road influence removed the worst kinks. The unmarked views are back. A glacier test found ground through the cracked edge.
