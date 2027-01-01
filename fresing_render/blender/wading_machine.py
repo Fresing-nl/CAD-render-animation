@@ -596,6 +596,10 @@ def _sand(scene) -> None:
 def bake(scene, again: bool = False) -> list:
     """For Build (``animation._bake``), and for a setting changed on a built film: the parts that got wet get their numbers,
     the tracks their sand. ``again``: a setting changed – the film is the one read before. -> words."""
+    from . import moving_water
+    if scene.name in moving_water._RT:
+        moving_water.Out.clear(moving_water.runtime(scene))
+        moving_water.soon(scene)
     clear(scene)
     if not again:
         _READ.pop(scene.name, None)

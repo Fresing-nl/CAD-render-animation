@@ -379,6 +379,18 @@ class Bed:
             return None
         return self.patch.b_ref + d.mean(0).astype(F)
 
+    def prints(self, scene, ob, film):
+        """Use the live bed's sand look and follow its ruts, leaving its soil simulation alone."""
+        from . import moving_water_look, soil
+        run = soil.run_of(scene, new=False)
+        active = run is not None and run.sim is not None and soil.wanted(scene)
+        sand = active and soil.settings(scene).kind == "DRY"
+        if bool(ob.data.materials[0].node_tree.nodes.get("Wet sand")) != bool(sand):
+            ob.data.materials.clear()
+            moving_water_look.prints(ob, sand=sand)
+        if active:
+            film.bed = self
+
     def cloud(self, _frame):
         return None                              # (the cloud round a tool: 0861c's and 0862c's work)
 

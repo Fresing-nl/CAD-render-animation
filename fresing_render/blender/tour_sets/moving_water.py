@@ -60,3 +60,28 @@ stop("moving_water_harbour", LOOK, "moving_water_harbour", "A ship moves the riv
      "each picture out, so it plays slowly once.",
      where=places.where("FRESING_PT_moving_water"), animation="Barge moors at the quay", play=True, since="next",
      check=_check_harbour, models=ALL, order=296.96)
+
+
+@tour_set("moving_water_ford", "Wheels and tracks in water", "test_sea_box.step", added="next", order=663)
+def build_moving_water_ford(b: Build):
+    """The van and the tracked test box each have a ford of their own."""
+    from .. import moving_water_ford as ford
+    a, _, _ = ford.set_up(b.scene)
+    ford.camera(b.scene)
+    _update()
+    a.start_shot = _shot(b, "@moving_water_ford").name
+
+
+def _check_ford(scene):
+    from .. import moving_water_ford as ford
+    try:
+        return ford.check(scene)
+    except ValueError as exc:
+        _check(False, str(exc))
+
+
+stop("moving_water_ford", LOOK, "moving_water_ford", "Through a ford on wheels and tracks",
+     "Press Build & play. The van crosses 30 cm of water, then the box on tracks crosses 60 cm. Watch the water "
+     "running off the tracks and the dark prints behind them. Select a wheel to see how high the water comes.",
+     where=places.where("FRESING_PT_moving_water"), animation="Two fords", play=True, since="next",
+     check=_check_ford, models=ALL, order=296.97)

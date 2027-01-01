@@ -5236,3 +5236,25 @@ def scene_car_parks(ctx):
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "car_parks", "Bays on a deck, a car park, a multi-storey (processor, draft)", model_check=False)
     return f"{note}; filled up in {fill:.2f} s; render {info['seconds']} s"
+
+
+@line("scene.moving_water_ford", "Through a ford on wheels and tracks", "next",
+      what="Build the crossing, check the van's four wheels, both tracks and the wet prints. Jump back to check "
+           "that the drops return to the same places.", order=2647)
+def scene_moving_water_ford(ctx):
+    import numpy as np
+    from ...blender import animation, moving_water as MW, moving_water_ford as ford
+    scene = ctx.fresh(os.path.join(DATA, ford.MODEL), quality="draft")
+    a, van, _ = ford.set_up(scene)
+    animation.bake(scene, a)
+    result = ford.check(scene)
+    rt = MW.runtime(scene)
+    k = int(rt.runoff.air[len(rt.runoff.air) // 3, 0])
+    scene.frame_set(rt.first + k)
+    MW.sync(scene)
+    before = rt.runoff.drops(k)[0]
+    scene.frame_set(rt.first + k + 3)
+    scene.frame_set(rt.first + k)
+    _check(len(before) and np.array_equal(before, rt.runoff.drops(k)[0]) and not rt.failed, "Drops changed on a jump")
+    _check(MW.ticked(scene, van) == van, "The van lost its tick")
+    return result

@@ -15,6 +15,10 @@ surroundings and terrain under the water. The sea keeps its own waves too.
 2. Open **5 Scene & Render > Moving water** and click **Moves the water**. The line under it names the water: "Moves River 1".
 3. Drag the part: the water follows while you drag. Or animate the part and press **Build & play**.
 
+**Driving through a ford**. Select any part of a rigged vehicle, even on a trailer. One tick takes the whole combination.
+The panel compares the depth at the deepest wheel with the height of its hub. This is a measurement only. Watch from wheel
+height for spray or from above for the wet tracks. They fade with distance and the ground dries in about a minute.
+
 Click **Moves the water** again to take the tick off. To find the parts you already ticked, click the select icon
 beside the part count.
 

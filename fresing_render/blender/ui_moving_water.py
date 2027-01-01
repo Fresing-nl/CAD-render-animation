@@ -35,7 +35,7 @@ class FRESING_PT_moving_water(_Panel, bpy.types.Panel):
               key="fr_how_moving_water", used=many > 0)
         gap(layout)
         ob = O.active(context)
-        layout.label(text=MW.shown_name(ob) if ob is not None else "No part selected",
+        layout.label(text=MW.Out.title(scene, ob) if ob is not None else "No part selected",
                      icon="OBJECT_DATA" if ob is not None else "RESTRICT_SELECT_ON")
         on = ob is not None and MW.ticked(scene, ob) is not None
         row = layout.row()

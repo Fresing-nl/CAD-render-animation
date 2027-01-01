@@ -43,6 +43,7 @@ from ..core import water as W
 from ..core.words import plural
 from . import build, live_made, logic, maker_terrain, maker_water, wading
 from . import moving_water_hulls as MH
+from . import moving_water_out as Out
 
 NAME = "FR moving water"
 TAG = "fr_moving_water"          # on each drawn mesh: its water's id; on the drops: "spray"; on the wet band: "wet"
@@ -146,6 +147,18 @@ class Part:
         self.size = None              # a hull: ``core.moving_water_plan.Size``
         self.key = ob.session_uid
 
+    @property
+    def moving(self):
+        if self.path is None or len(self.path) < 2:
+            return False
+        m = self.path[np.isfinite(self.path[:, 0, 0])]
+        return len(m) > 1 and np.any(np.ptp(m, axis=0) > 1e-5)
+
+    @property
+    def coat(self):
+        # A plain test mesh without a shader still needs the old visible band.
+        return self.moving and (len(self.ob.material_slots) or len(self.ob.modifiers))
+
     def seat(self, M):
         """The shape's place when the object stands at ``M`` ((4, 4) or (frames, 4, 4))."""
         return M if self.rel is None else M @ self.rel
@@ -163,6 +176,7 @@ class Part:
 
 class Runtime:
     def __init__(self):
+        self.runoff = None
         self.areas: list = []
         self.parts: list = []
         self.first = 1
@@ -253,6 +267,8 @@ def ticked(scene, ob):
     have = {it.part.name for it in settings(scene).parts if it.part is not None}
     up = list(_above(ob))
     got = next((x for x in up if x.name in have), None)
+    if got is None and (lead := Out.vehicle(scene, ob)) is not None:
+        got = next((o for o in Out.members(scene, lead) if o.name in have), None)
     rt = _RT.get(scene.name)
     if got is None and rt is not None and rt.whole_of:       # another part of a vessel that is ticked as one hull
         names = {x.name for x in up}
@@ -286,10 +302,14 @@ def add(scene, obs) -> list:
     got = []
     for ob in obs:
         ob = MH.carrier(scene, ob) if may(ob) else ob
+        lead = Out.vehicle(scene, ob) if may(ob) else None
+        ob = lead or ob
         if may(ob) and ob not in got and ticked(scene, ob) is None and not any(MH.same(scene, ob, x) for x in got):
             it = settings(scene).parts.add()
             it.part = ob
-            if MH.floats(scene, ob):                    # (chosen once, at the tick: the user sees it and may change it)
+            if lead is not None:
+                it.body = "PARTS"
+            elif MH.floats(scene, ob):                    # (chosen once, at the tick: the user sees it and may change it)
                 it.body = "HULL"
             got.append(ob)
     for ob in got:                                  # a part whose sub-assembly was ticked with it needs no tick
@@ -360,6 +380,16 @@ def meshes_of(scene, node, below=None) -> list:
 
 def _shape(ob, dg):
     """(points, triangles) as drawn, in the object's own coordinates: with its modifiers when it is shown."""
+    from . import vehicles
+    solid = vehicles.solid(ob)
+    if solid:
+        points, faces, offset = [], [], 0
+        for part, m in solid:
+            v, t = _raw(part.data)
+            points.append(v @ m[:3, :3].T + m[:3, 3])
+            faces.append(t + offset)
+            offset += len(v)
+        return np.concatenate(points).astype(F), np.concatenate(faces)
     ev = me = None
     if any(m.show_viewport for m in ob.modifiers) and not ob.hide_viewport:
         try:
@@ -389,7 +419,7 @@ def _wheels(scene) -> dict:
             continue
         for ax in VR.spec(rig).get("axles", ()):
             for side in ("L", "R", "M"):
-                w = (ax.get(side) or {}).get("wheel") if isinstance(ax.get(side), dict) else None
+                w = (ax.get("sides", ax).get(side) or {}).get("wheel")
                 for uid in (w or {}).get("parts", ()):
                     out[uid] = (float(w.get("r", 0.0)), w.get("axis"), rig)
     return out
@@ -455,8 +485,10 @@ def _meshes(scene, rt) -> list:
     for node in tops:
         if node.name in rt.whole_of:
             continue
-        got = [o for o in meshes_of(scene, node, below) if o.name not in seen]
-        if len(got) > MOST_READ:
+        lead = Out.vehicle(scene, node)
+        roots = Out.members(scene, lead) if lead else [node]
+        got = [o for top in roots for o in meshes_of(scene, top, below) if o.name not in seen]
+        if len(got) > MOST_READ and not lead:
             size = {o.name: max(o.dimensions) for o in got}
             got = sorted(got, key=lambda o: (-size[o.name], o.name))[:MOST_READ]
             rt.left.append(f"'{shown_name(node)}': its {MOST_READ} largest parts are looked at")
@@ -582,7 +614,8 @@ def _shapes(scene, rt, obs, made, sig: str, may_step: bool) -> None:
             got = rt.shapes.get(ob.session_uid)
             have[ob.session_uid] = got if got is not None and got[0] == key else (key, *_track_shape(whole, dg))
             continue
-        varies = dg is not None and _changes_shape(ob)
+        from . import vehicles
+        varies = dg is not None and not ob.modifiers.get(vehicles.GROUP) and _changes_shape(ob)
         key = (made[ob.session_uid], sig if varies else "")
         got = rt.shapes.get(ob.session_uid)
         if got is not None and got[0] == key:
@@ -1103,10 +1136,12 @@ def _soil(scene, a) -> bool:
 def _skins(a, rt, first) -> None:
     """What is kept for the wet bands, new for a new film; after a change from frame ``first`` on: what still holds.
     **One wet look per part** (task 0862c): what stands in the sea is wetted by ``wading_machine`` ("FR wet"), never here."""
-    if first is None or len(a.wets) != len(a.film.things):
+    if first is None or len(a.wets) != len(a.film.things) or any(
+            (w is None) != bool(rt.parts[k].coat) for w, k in zip(a.wets, a.things)
+            if a.win.body != wading.SEA and rt.parts[k].key not in rt.tracks and not rt.parts[k].thing.wheel and not rt.parts[k].size):
         # (a wheel's tyre is wet all round: not a band; a track is one hull here, its links would stand inside the band)
         a.wets = [None if a.win.body == wading.SEA or t.wheel > 0 or getattr(t, "hull", False)
-                  or rt.parts[k].ob.session_uid in rt.tracks else CL.Wet(t, None)
+                  or rt.parts[k].coat or rt.parts[k].ob.session_uid in rt.tracks else CL.Wet(t, None)
                   for k, t in zip(a.things, a.film.things)]
         return
     for w in a.wets:
@@ -1143,6 +1178,12 @@ def _picture(scene, a) -> dict:
         pic["stir"] = pic["stir"] * a.shore
         pic["cloud"] = pic["cloud"] * (a.shore * F(bool(settings(scene).traces)))
         CH.sink(p, pic, a.win.body != wading.SEA)
+    rt = _RT.get(scene.name)
+    if rt and rt.runoff and rt.mode == "film" and not a.win.size:
+        for i in a.things:
+            key = rt.parts[i].key
+            if key in rt.runoff.treads:
+                rt.runoff.crest(key, scene.frame_current-rt.first, p, pic, a.shore)
     pic = CH.paste(p, pic, a.pic if a.pasted is p else None)
     a.pasted = p
     pic["mud"] = a.mud
@@ -1259,6 +1300,10 @@ def plan(scene, read=None) -> None:
         elif first_changed(a):
             a.at = None
     rt.areas = areas
+    Out.plan(scene, rt, waters, areas)
+    if rt.runoff is not None:
+        for a in areas:
+            a.at = None
     text = json.dumps({"card": bool(card), "rects": [[a.win.body, *(round(v, 6) for v in a.win.rect), round(a.win.dx, 9)]
                                                      for a in areas], "ring": sorted(_ringed(rt))}, separators=(",", ":"))
     if s.laid != text:
@@ -1347,7 +1392,9 @@ def _empty(scene, rt) -> None:
     """No water moves: every river is whole again (the objects stay, empty: a live update never removes one)."""
     from . import wake as sea_wake
     sea_wake.local_water(scene)
+    Out.clear(rt)
     rt.areas, rt.parts, rt.mode, rt.now = [], [], "film", None
+    Out.draw(scene, rt)
     for bid in _drawn(scene, rt):
         _write(scene, rt, bid)
     _write_spray(scene, rt)
@@ -1356,7 +1403,7 @@ def _empty(scene, rt) -> None:
 
 def _drawn(scene, rt) -> set:
     """The waters whose moving mesh shows something – also one an undo brought back, which ``rt.drawn`` does not know."""
-    return set(rt.drawn) | {b for b, ob in objects(scene).items() if b not in ("spray", "wet") and len(ob.data.vertices)}
+    return set(rt.drawn) | {b for b, ob in objects(scene).items() if b not in ("spray", "wet", "prints", "runoff") and len(ob.data.vertices)}
 
 
 def sweep(scene) -> None:
@@ -1583,6 +1630,8 @@ def _write_spray(scene, rt) -> None:
     if ob is None:
         return
     sp = [a.pic["spray"] for a in rt.areas if a.pic is not None and len(a.pic["spray"][2])]
+    if rt.runoff is not None and rt.mode == "film" and len(rt.runoff.air) and settings(scene).foam > 0:
+        sp.append(rt.runoff.drops(scene.frame_current - rt.first))
     n = sum(len(s[2]) for s in sp)
     me = ob.data
     room = len(me.vertices) // 3
@@ -1674,6 +1723,7 @@ def _draw(scene, rt, which=None) -> None:
             _write(scene, rt, bid)
         _write_spray(scene, rt)
         _write_wet(scene, rt)
+        Out.draw(scene, rt)
     TIMES["draw"] = time.perf_counter() - t0
 
 
@@ -2117,6 +2167,8 @@ def save_pre(*_args) -> None:
     for sc in bpy.data.scenes:
         if not hasattr(sc, "fresing"):
             continue
+        if sc.name in _RT:
+            Out.dry(_RT[sc.name])
         for ob in objects(sc).values():
             if len(ob.data.vertices):
                 ob.data.clear_geometry()
@@ -2143,6 +2195,8 @@ def load_post(*_args) -> None:
 
 
 def forget() -> None:
+    for rt in _RT.values():
+        Out.clear(rt)
     _RT.clear()
     _THINGS.clear()
     _SAID.clear()
@@ -2233,6 +2287,13 @@ def words_for(scene, ob) -> tuple:
     hull = rt.whole_of.get(top.name) if rt is not None else None
     if hull is not None:
         return _hull_words(scene, rt, hull)
+    if rt is not None and rt.runoff is not None and Out.vehicle(scene, ob) is not None:
+        k = max(0, scene.frame_current - rt.first)
+        depths = [(d[min(k, len(d)-1)], r) for p in rt.parts if p.key in rt.runoff.depth
+                  and ticked(scene, p.ob) == top for d, r in [rt.runoff.depth[p.key]]]
+        if depths:
+            depth, r = max(depths)
+            return f"In the water: {depth:.2f} m, hub at {r:.2f} m", "INFO", False
     key = (scene.name, ob.name, STATS["plans"], len(rt.areas) if rt is not None else -1, rt is not None and rt.dirty)
     if _SAID.get("moves") != key:                       # (a panel asks at every redraw: a whole model is walked once)
         names = {o.name for o in meshes_of(scene, ob)} if rt is not None else set()
