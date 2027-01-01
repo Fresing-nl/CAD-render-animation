@@ -1,5 +1,8 @@
 # 1043c · Tunnels and underpasses
 
+23:23 UTC · 41 tunnel checks pass. Doors and handrails follow the widened walk. The roof keeps its signed clearance and an explicit section is refused if it won’t fit.
+![Emergency cabinet](../../1043_page/c/station.jpg)
+
 23:20 UTC · The two-metre grid now follows an angled entrance. A check measures the area removed and the land put back. The long-road entrance has lane signals and a raised boom.
 ![Grey sky and lane controls](../../1043_page/c/signal.jpg)
 

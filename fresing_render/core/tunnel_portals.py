@@ -104,7 +104,7 @@ def front(d, x, sg, reach, top, lip):
             slab(.23,y,np.arange(.69, top, .69),.022,.4,.018,"joint",0)
         if top > h+.85:
             for y in d.rng.uniform(-reach+.2,reach-.2,13):
-                length = d.rng.uniform(.25,top-h-.4)
+                length = d.rng.uniform(.18,min(1.34,top-h-.4))
                 p = np.linspace(0,1,7)
                 d.grid(np.stack([np.column_stack((np.full_like(p,x+sg*.225),
-                       y+.016*np.sin(8*p)+k*.055*(1-p*.95),top+.025-p*length)) for k in (-1,1)]),"damp")
+                       y+.026*np.sin(8*p)+k*.073*(1-p*.95)*d.rng.uniform(.46,1.15,len(p)),top+.025-p*length)) for k in (-1,1)]),"runoff")

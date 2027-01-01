@@ -11,7 +11,7 @@ PAINT = dict(asphalt="363438", white="ede7cf", yellow="ffc451", kerb="968f84", s
              mirror="e4ebec", fan="1d2022", symbol="ffffff", exit="008d56", frame="fbd74d",
              door="158673", water="335962", earth="6f5f46", grass="687244", masonry="776355",
              stone0="b0a290", stone1="9a8778", stone2="ad9781", reveal="928f84",
-             brick="905442", panels="d3d4c8", paint="c5cac0", spray="777471", stucco="be533d",
+             brick="905442", brickwork="855442", runoff="5c4535", panels="d3d4c8", paint="c5cac0", spray="777471", stucco="be533d",
              timber="845031", railhead="aaaaa6", railweb="675047", sleeper="736960",
              passage="777777", handrail="a9a8a6", cabinet="e79a28", hydrant="ce281b",
              fire="bd2816", tread="666862", lens="131a20", camera="e7e4da", speaker="9c9b8e",
@@ -58,7 +58,7 @@ def material(name, label):
     bump.inputs["Distance"].default_value = dict(grass=.06, rock=.21, spray=.075, water=.02, asphalt=.006).get(name, .003)
     link(noise(dict(grass=15, rock=3, spray=9, water=4).get(name, 95)), "Fac", bump, "Height")
     link(bump, "Normal", shader, "Normal")
-    if name in ("masonry", "brick", "tile", "panels", "kerb", "wall"):
+    if name in ("masonry", "brick", "brickwork", "tile", "panels", "kerb", "wall"):
         # Floating point attributes follow bends, independent of world heading.
         def metre(axis):
             attr = node("Attribute")
@@ -71,11 +71,11 @@ def material(name, label):
         brick = node("TexBrick")
         link(combine, "Vector", brick, "Vector")
         width, height, joint = {
-            "brick": (.26,.085,.006), "masonry": (.53,.24,.011),
+            "brick": (.26,.085,.006), "brickwork": (.26,.085,.006), "masonry": (.53,.24,.011),
             "tile": (.4,.2,.003), "panels": (2.4,1.2,.009),
             "kerb": (1.,2.,.006), "wall": (2.8,.85,.007)
         }[name]
-        brick.offset = .5 if front else 0
+        brick.offset = .5 if front or name == "brickwork" else 0
         brick.offset_frequency = 2
         for slot, value in (("Color1", (*(.68*col),1)), ("Color2", (*col,1)),
                             ("Mortar", (.065,.062,.055,1)), ("Scale", 1.), ("Mortar Size", joint),

@@ -348,3 +348,25 @@ def test_ground_strip_restores_only_land_outside_oblique_cut():
         restored += area.sum()
     cut = sum(abs(np.linalg.det(p[1:3]-p[0])) for p in plan.cuts)
     assert np.count_nonzero(t.channels["fr_road_openings"])*4-restored == pytest.approx(cut)
+
+
+def test_explicit_section_refused_when_cover_is_too_shallow():
+    t = make(tags={"tunnel:section":"jp-express"},ground=lambda x,y: 5.5)
+    assert t.reason and not t.parts
+
+
+def test_exit_on_widened_walk_and_signed_clearance():
+    t = make(line=[(0,0,0),(2000,0,0)])
+    frame = next(p.local for p in t.parts if p.material=="frame")
+    middle = frame[np.abs(frame[:,0]-1000)<2,1]
+    wall = K.choose({}, "", None).half+K.BAY
+    assert min(middle) < wall < max(middle)
+    for name in ("nl-immersed","us-city"):
+        tags = {"tunnel:section": name}
+        c = K.choose(tags,"",None)
+        t = make(line=[(0,0,0),(1600,0,0)], tags=tags)
+        for part in t.parts:
+            if part.material in ("duct","lamp","housing","fan","tray","drain"):
+                v = part.local
+                overhead = v[(abs(v[:,1]) < c.width/2) & (v[:,2] > 3)]
+                assert not len(overhead) or min(overhead[:,2]) >= c.height-1e-6

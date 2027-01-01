@@ -95,7 +95,7 @@ class Mesh:
 
 def tunnel_mesh(part, faces):
     attrs = {}
-    if part.material in ("masonry", "brick", "tile", "panels", "kerb", "wall"):
+    if part.material in ("masonry", "brick", "brickwork", "tile", "panels", "kerb", "wall"):
         attrs = {"fr_tunnel_"+k: v for k, v in zip("syz", part.local.T)}
     return Mesh(part.name, "tunnel", part.co, faces, part.material, attrs)
 

@@ -152,8 +152,15 @@ def plan(c, tags, length):
 
     long = length > rule.start
     exits = inside(rule.cross if twin else rule.escape) if long else ()
+    # Centre each pair of arrows in its own interval, away from door frames.
+    # This keeps the maximum gap across an exit at or below the sign pitch.
+    signs = []
+    if long or (rail and length > 100):
+        for a,b in zip((0., *exits), (*exits, length)):
+            count = math.ceil((b-a)/rule.signs)
+            signs.extend(a+(np.arange(count)+.5)*(b-a)/count)
     if rail:
-        return Plan(rule.source, exits, signs=inside(rule.signs) if length > 100 else ())
+        return Plan(rule.source, exits, signs=tuple(signs))
     busy = float(tags.get("traffic:per_lane", 3000)) > rule.traffic
     two_way = not twin and tags.get("oneway") not in ("yes", "1", "-1")
     bays = ()
@@ -173,5 +180,5 @@ def plan(c, tags, length):
     if vent not in ("", "jet", "duct"):
         raise ValueError("Choose jet, duct or natural ventilation.")
     return Plan(rule.source, exits, portals(rule.station) if long else (),
-                portals(rule.hydrant) if long else (), inside(rule.signs) if long else (),
+                portals(rule.hydrant) if long else (), tuple(signs),
                 bays, vent, busy and length > rule.control, length > 1000)

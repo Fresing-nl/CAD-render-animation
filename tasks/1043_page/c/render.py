@@ -18,6 +18,7 @@ from fresing_render.core import place_details as places, tunnel_ways as T, view_
 # Section, length, sky, eye, target, lens.
 VIEWS = {
     "approach": ("standard", 620, "morning", (-17,-2.7,1.63),(0,0,3.8),25),
+    "wayout": ("standard",620,"noon",(11,-.4,1.6),(12.4,4.4,1.46),44),
     "inside": ("standard",620,"noon",(15,-1.62,1.6),(33,0,2.4),23),
     "escape": ("de-motorway",1200,"noon",(396,-5.7,1.63),(400,0,1.56),28),
     "station": ("fr-auto",620,"noon",(121,-2.3,1.63),(124,-4.3,1.32),26),
@@ -122,7 +123,7 @@ def draw(name, folder):
             begin = np.linalg.norm(centre[:2]-cut[2:4].mean(0))
             def ribbon(y,w,z,mat):
                 a = centre + vec*begin + np.outer([y-w/2,y+w/2],side)
-                mesh(mat,np.vstack([a,a+vec*96])+[0,0,z],[[0,1,3,2]],mat)
+                mesh(mat,np.vstack([a,a+vec*156])+[0,0,z],[[0,1,3,2]],mat)
             ribbon(0,np.linalg.norm(cut[3]-cut[2]),.003,end.surface)
             if profile not in ("rail-double","metro"):
                 for k in (-1,1):
@@ -133,7 +134,7 @@ def draw(name, folder):
         y = np.arange(-210,211,4)
         for t in (0., .5, 1.):
             x = sign*(82+60*t)+(length if sign>0 else 0)
-            z = (13+4*np.cos(y*.18)+6*np.sin(y*.071))*t**2
+            z = (13+4*np.cos(y*.18)+6*np.sin(y*.071))*t**2*np.clip((abs(y)-9)/32,0,1)
             rows.extend(np.column_stack((np.full_like(y,x), y,z-.04)))
         n = len(y)
         mesh("Ridge",np.array(rows),[(i,i+1,i+n+1,i+n) for i in range(2*n) if i%n!=n-1],"grass")

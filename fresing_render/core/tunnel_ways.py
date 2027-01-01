@@ -112,7 +112,20 @@ class _Draw(Mesh):
         self.offset = 0.
         self.prefix = ""
         self.profile = section.profile({"near": 80, "normal": 20, "far": 10}[detail])
+        # Recess a flush slot into the concrete ceiling, leaving the top
+        # of the shell (and therefore the terrain cover) unchanged.
+        self.recess = section.shape == "box" and result.equipment.vent == "duct"
         self.s = route.samples(8 if self.far else .75 if self.near else 3)
+
+    def widening(self, x, side):
+        if not len(self.bays) or side != self.bay_side:
+            return np.zeros_like(x, dtype=float)
+        i = np.searchsorted(self.bays, x)
+        distance = np.minimum(abs(x-self.bays[i-1]), abs(x-self.bays[i.clip(max=len(self.bays)-1)]))
+        return BAY*np.clip((24-distance)/12, 0, 1)
+
+    def wall(self, x, side, z):
+        return self.c.side(z)*(1+self.widening(x, side)/self.c.half)
 
     def add(self, V, faces, mat, *args, **kw):
         group = self.prefix + mat
@@ -193,7 +206,7 @@ def _lip_offsets(r, c, ground, mouths):
 
 def _check(r, c, ground, crossings, layer, passage):
     radius = c.radius if c.shape == "round" else c.half
-    bay = BAY if c.use == "road" and r.length >= 100 else 0.
+    bay = BAY if c.use == "road" and r.length > 500 else 0.
     extent = radius*(1 + (WALL + bay)/c.half) + max(c.centres)
     width = np.linalg.norm(np.diff(r.normal, axis=0), axis=1) * extent
     if np.any(width >= np.diff(r.s)):
@@ -230,21 +243,22 @@ def _check(r, c, ground, crossings, layer, passage):
 def _rings(d, s, inset=0.):
     """Expand the whole section into a lay-by, with a tapered return."""
     y, z = d.profile.T
-    bay = np.zeros_like(s, dtype=float)
-    if len(d.bays):
-        i = np.searchsorted(d.bays, s)
-        distance = np.minimum(abs(s-d.bays[i-1]), abs(s-d.bays[i.clip(max=len(d.bays)-1)]))
-        bay = np.clip((24-distance)/12, 0, 1)
-    yy = y[None] * (1 - inset / d.c.half) + bay[:, None] * BAY * np.maximum(y/d.c.half, 0)
-    return np.stack(np.broadcast_arrays(s[:, None], yy, z[None]*(1-inset/d.c.crown)), 2)
+    extra = d.widening(s, d.bay_side)
+    yy = y[None]*(1-inset/d.c.half) + d.bay_side*extra[:,None]*np.maximum(y*d.bay_side/d.c.half,0)
+    ceiling = d.c.crown+(.09 if d.recess and inset >= 0 else 0)
+    return np.stack(np.broadcast_arrays(s[:,None], yy, z[None]*((ceiling-inset)/d.c.crown)), 2)
 
 
 def _lining(d):
     c, L = d.c, d.length
+    d.bay_side = -1 if d.offset > 0 else 1
     d.bays = np.asarray(d.out.equipment.bays)
     s = _stations(np.r_[d.s, [x+o for x in d.bays for o in (-24,-12,0,12,24)]])
+    d.lining_stations = s
     inner, outer = _rings(d, s), _rings(d, s, -WALL)
     mat = "tile" if c.use == "path" else "rock" if c.kind == "rock" else c.finish
+    if mat == "brick":
+        mat = "brickwork"
     if mat in ("rock", "spray") and c.shape == "horseshoe":
         # Recess the crown only. Never encroach on the usable width.
         u,v,h = inner.transpose(2,0,1)
@@ -274,11 +288,12 @@ def _lining(d):
             continue
         edge = inner[:, 0 if side < 0 else -1, 1]
         kerb = .15 if c.use != "canal" else .4
-        foot = side*(w+.07) + (edge-side*c.half if side > 0 else 0.)
+        foot = side*(w+.07) + (edge-side*c.half)
         def row(y, z):
             return np.stack(np.broadcast_arrays(s, y, z), 1)
-        d.grid(np.stack((row(foot, 0), row(foot, kerb-.025), row(foot+.025*side, kerb),
-                         row(edge, kerb), row(edge, 0)), 1), "kerb")
+        ramp = np.clip(np.minimum(s,L-s)/1.4,0,1) if c.kind == "city" and c.use == "path" and side > 0 else 1.
+        d.grid(np.stack((row(foot, 0), row(foot, (kerb-.025)*ramp), row(foot+.025*side, kerb*ramp),
+                         row(edge, kerb*ramp), row(edge, 0)), 1), "kerb")
         if c.use == "canal":
             continue
         d.strip(s, side*(w+.018)+(edge-side*c.half), .004, .085, "drain")
@@ -343,7 +358,7 @@ def _equipment(d):
             top = c.height + .48*c.half*math.sqrt(1-(y/c.half)**2)
         elif c.shape == "round":
             top = c.height/2 + math.sqrt(c.radius**2-y**2)
-        if top-.28 < CLEAR[c.use]:
+        if top-.28 < (c.height if c.use == "road" else CLEAR[c.use]):
             # On a low soffit hang the case over the service strip.
             y = sg*(c.half-.16)
         span = .88 if path else 1.68 if c.finish in ("panels", "tile") else 1.35
@@ -364,7 +379,7 @@ def _equipment(d):
         return
     s = d.s
     # Keep the emergency door side clear.
-    y = .11-c.side(2.95)
+    y = (.11-c.side(2.95))*d.bay_side
     d.strip(s, y, 2.95, .22, "tray")
     d.box(np.arange(.4, L, 3), y, 2.91, .05, .26, .08, "steel")
     for i in range(3 if d.near else 1):
@@ -498,10 +513,6 @@ def _mouth(d, end, ground, mouth, setback):
                 posts = row(.14, top+.55)[::4]
                 d.box(posts[:, 0], posts[:, 1], posts[:, 2], .06, .06, 1.1, "steel")
     if path:
-        # The stair landing interrupts the left walk. Close the exposed kerb.
-        f = c.width/2+.07
-        d.add([[x,f,0],[x,w,0],[x,w,.15],[x,f+.025,.15],[x,f,.125]],
-              [np.array([[0,1,2,3]]),np.array([[0,3,4]])], "kerb")
         count = max(1, math.ceil(rise/.16))
         step = rise/count
         d.box(x+sg*.55, w+extra/2, -.06, 1.1, extra, .12, "concrete")
@@ -647,7 +658,7 @@ def build(key, line, tags, ground, *, country="", year=None, detail="normal", se
         try:
             out.cover = _check(r, c, ground, crossings, layer, passage)
         except _TooShallow:
-            if "tunnel:portal" in tags or "tunnel:shape" in tags or c.shape == "box":
+            if any(k in tags for k in ("tunnel:portal", "tunnel:shape", "tunnel:section")) or c.shape == "box":
                 raise
             # Keep the 1015a street level when a shallow slab fits below a hill
             # which would cut through the guessed arch.

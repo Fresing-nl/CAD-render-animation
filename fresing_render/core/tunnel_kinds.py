@@ -14,7 +14,7 @@ from .place_extras import CLEAR
 KINDS = ("rock", "stone", "slab", "bell", "slanted", "gallery", "twin", "city", "canal", "animal")
 PATHS = ("footway", "cycleway", "pedestrian", "path", "steps", "bridleway")
 WALL = .35
-BAY = 1.4
+BAY = 2.8
 OFF = ("", "no", "false", "0")
 
 
@@ -62,8 +62,8 @@ class Section:
         # One bore widens towards the other in the escape bay. Leave both
         # shells and the bulge of a circular wall outside that clear gap.
         radius = self.radius if self.shape == "round" else self.half
-        d = radius * (1 + (WALL + BAY/2)/self.half) + .2
-        return (-d, d)
+        d = radius * (1 + (WALL + (BAY if self.country == "NO" else 0))/self.half) + .2
+        return (-max(d, self.half+.9), max(d, self.half+.9))
 
     @property
     def radius(self):

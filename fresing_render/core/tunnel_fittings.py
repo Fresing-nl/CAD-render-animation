@@ -38,7 +38,7 @@ def _digits(d, values, xs, y, z, size, material="symbol", across=False, directio
     """Raised seven-segment numerals on side signs or the approach board."""
     strokes = ("abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg")
     centres = []
-    for value, x in zip(values, xs):
+    for value, x, y in zip(values, xs, np.broadcast_to(y, (len(xs),))):
         label = str(int(round(value)))
         for i, digit in enumerate(label):
             for letter in strokes[int(digit)]:
@@ -46,7 +46,7 @@ def _digits(d, values, xs, y, z, size, material="symbol", across=False, directio
                                     (-.5, -.5, 0), (-.5, .5, 0), (0, 0, 1))[ord(letter)-97]
                 shift = (u+(2.0 if across else 1.5)*(i-(len(label)-1)/2))*size
                 centres.append((x, y+direction*shift, z+v*size, horizontal) if across else
-                               (x+shift, y, z+v*size, horizontal))
+                               (x+shift*np.sign(y), y, z+v*size, horizontal))
     if not centres:
         return
     a, b, h, horizontal = np.array(centres).T
@@ -59,11 +59,11 @@ def _digits(d, values, xs, y, z, size, material="symbol", across=False, directio
 def _escape(d, side):
     c, plan = d.c, d.out.equipment
     rail = c.use == "rail"
-    wall = c.side(1.45)
     # A flat lined reveal sits tangent to the circular wall at mid height.
     width = 1.54 if rail else 1.35
     for x in plan.exits:
-        y = side*(min(c.side(.15), c.side(2.4))-.03)
+        wall = d.wall(x,side,1.45)
+        y = side*(min(d.wall(x,side,.15), d.wall(x,side,2.4))-.03)
         depth = max(.26, wall-abs(y)+.14)
         d.box(x, y+side*depth/2, 1.37, width+.48, depth, 2.45, "frame", .045)
         d.box(x, y-.028*side, 1.255, width, .055, 2.2, "door", .025)
@@ -76,7 +76,7 @@ def _escape(d, side):
         if d.near:
             d.box(x, y-.061*side, 1.88, .33, .035, .45, "lens", .017)
             d.box(x+.5*width, y-.06*side, [.41, 1.32, 2.11], .07, .08, .22, "steel", .01)
-            d.box(x, side*(c.width/2+.43), .154, width+.5, .69, .008, "tread")
+            d.box(x, side*(c.width/2+.43+d.widening(x,side)), .154, width+.5, .69, .008, "tread")
         if d.offset < 0:
             # One enclosed transverse link, behind the two closed doors.
             extent = abs(d.offset)-abs(y)
@@ -87,20 +87,20 @@ def _escape(d, side):
         return
     ends = np.array([0., *plan.exits, d.length])
     xs = np.asarray(plan.signs)
-    # At a door the sign over the lintel already marks the exit.
-    xs = xs[np.min(abs(xs[:, None]-ends), axis=1) > 1.8]
     right = np.searchsorted(ends, xs)
-    y = side*(wall-.088)
-    d.box(xs, y, 1.46, 1.36, .12, .31, "exit", .016)
+    y = side*(d.wall(xs,side,1.45)-.088)
+    d.box(xs, y, 1.46, 1.94, .12, .36, "exit", .016)
+    if d.near:
+        d.box(xs, y-.067*side, 1.46, .012, .008, .29, "symbol")
     for sg in (-1, 1):
         face = y-.067*side
-        d.box(xs+sg*.50, face, 1.46, .22, .008, .034, "symbol")
+        d.box(xs+sg*.76, face, 1.46, .22, .008, .034, "symbol")
         for k in (-1, 1):
-            d.boxes(np.column_stack((xs+sg*.57, np.full_like(xs, face), np.full_like(xs, 1.46+k*.04))),
+            d.boxes(np.column_stack((xs+sg*.83, np.full_like(xs, face), np.full_like(xs, 1.46+k*.04))),
                     [.055*sg, 0, -.045*k], [0, .006, 0], [.012*sg, 0, .014*k], "symbol")
         if d.near:
             dist = ends[right]-xs if sg > 0 else xs-ends[right-1]
-            _digits(d, dist, xs+sg*.21, face, 1.46, .071)
+            _digits(d, dist, xs+sg*.31, face, 1.46, .093)
 
 
 def services(d):
@@ -137,12 +137,14 @@ def services(d):
                              for u, r in ((.58,.055),(.81,.106),(.94,.19),(.95,.17),(.61,.04))]), "speaker")
     if d.length > 500:
         # Keep a continuous walk on the exit side, stopping the rail at doors.
-        y = side*(c.side(1.04)-.092)
+        stations = d.lining_stations
         for a,b in zip([0., *[x+1.16 for x in plan.exits]], [*[x-1.16 for x in plan.exits], d.length]):
-            s = np.r_[a, d.r.s[(d.r.s>a) & (d.r.s<b)], b]
+            s = np.r_[a, stations[(stations>a) & (stations<b)], b]
+            y = side*(d.wall(s,side,1.04)-.092)
             q = np.column_stack((s, np.full_like(s, y), np.full_like(s, 1.04)))
             d.bars(q[:-1], q[1:], tube(.034), [0,0,1], "handrail")
-            d.box(np.arange(a+.2,b,2.4 if d.near else 5), y+.05*side, 1.02, .041, .154, .054, "steel")
+            posts = np.arange(a+.2,b,2.4 if d.near else 5)
+            d.box(posts, np.interp(posts,s,y)+.05*side, 1.02, .041, .154, .054, "steel")
     low = np.argmin(d.r.p[:, 2])
     if 0 < low < len(d.r.p)-1:
         x, y = d.r.s[low], -side*(c.width/2+.4)
@@ -156,9 +158,9 @@ def ventilation(d, ground):
     if not plan.vent:
         return
     if plan.vent == "duct":
-        z = c.crown
+        z = c.crown+(.09 if d.recess else 0.)
         # Flat boxes have the plenum in the roof, with flush slot diffusers.
-        drop = min(.65, max(.035, z-c.height))
+        drop = min(.65, max(.035, z-c.height-.03))
         d.strip(d.s, 0, z-drop, min(2.8, c.half), "duct")
         for sg in (-1, 1):
             d.grid(np.stack([np.column_stack((d.s, np.full_like(d.s, sg*min(1.4,c.half/2)),
@@ -199,7 +201,8 @@ def controls(d, a, z, sg):
                tube(r, 40), [0,0,1], mat)
     # The clearance in metres with one decimal place.
     face = x+sg*.12
-    _digits(d, [math.floor(c.height*10)], [face], pole, height, .154, "ink", across=True, direction=sg)
+    clearance = min(c.height,c.crown-1.22) if d.out.equipment.vent == "jet" else c.height
+    _digits(d, [math.floor(clearance*10)], [face], pole, height, .154, "ink", across=True, direction=sg)
     d.box(face, pole+sg*.011, height-.13, .009, .059, .053, "ink")
     for k in (-1,1):
         d.plate([[face,pole-.09,height+k*.32],[face,pole+.09,height+k*.32],
