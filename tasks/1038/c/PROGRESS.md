@@ -1,5 +1,9 @@
 # 1038c – Five finished tasks in one
 
+**1 Jan · 15:46** The yard has two buildings, a fence and a road to the workshop door. The quay and field worked too. The train, ship and bus PC checks passed. The longer test groups are running.
+
+![1036f · Generated yard with workshop and access road](yard.jpg)
+
 **1 Jan · 15:35** The ship came within 4 cm of the quay and turned 178°. All 11 ship window checks passed. The compact telehandler is here too. The yard is rendering next.
 
 ![1036d · Compact telehandler with forks](platform.jpg)
