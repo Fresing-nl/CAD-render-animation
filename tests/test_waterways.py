@@ -224,3 +224,19 @@ def test_shallow_ditch_can_take_a_siphon():
     assert not p.notes
     validate(p)
     assert meshes(p)['pipe'].vertices[:, 2].min() < -p.section.depth
+
+
+def test_bank_choice_and_berth_details():
+    assert banks.section({'start_date': '1970'}, 'NL', 'ship').bank == 'asphalt'
+    for bank in ('asphalt', 'brick', 'timber', 'concrete', 'sheet', 'gabion', 'reed', 'stone'):
+        counts = []
+        for setup in (1, 2, 3):
+            p = banks.build('c', [(0, 0), (19, 0)], {'bank': 'reed', 'setup': str(setup)},
+                            country='NL', detail='near', edits={'c': {'bank': bank}})
+            assert p.section.bank == bank
+            validate(p)
+            groups = meshes(p)
+            for part in ('ladder', 'ring', 'bollard', 'fender', 'board', 'grate'):
+                assert 'c/start/left/0/'+part in groups
+            counts.append(sum(len(m.faces) for m in p.pieces))
+        assert len(set(counts)) == 3

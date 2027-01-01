@@ -30,7 +30,7 @@ def material(key, kind):
     if mat:
         return mat
     finish = place_forecourt.FINISH if kind == "drive" else ways_small.FINISH
-    if key in finish:
+    if kind != "canal" and key in finish:
         rgb, rough, _ = finish[key]
         colour = tuple((v/255.)**2.2 for v in bytes.fromhex(rgb))
     else:
@@ -44,6 +44,9 @@ def material(key, kind):
     bs.inputs["Roughness"].default_value = rough
     if key in ("steel","iron","zinc"):
         bs.inputs["Metallic"].default_value = .7
+    if kind == "canal":
+        from . import canal_finish
+        canal_finish.dress(mat, key)
     return mat
 
 

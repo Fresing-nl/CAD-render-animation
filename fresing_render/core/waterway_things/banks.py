@@ -2,6 +2,8 @@
 import math
 import random
 
+from . import quays
+
 
 def _reeds(m, x, y, z, rng, count, h=1.):
     for _ in range(count):
@@ -76,10 +78,13 @@ def _members(m, section, side, a, b, level, rng, fine):
             for (p, u), (q, v) in zip(outline, outline[1:]):
                 def edge(s, t, h):
                     return x+s*step, y+side*(t-.008), level(x+s*step)+h
-                for lo, hi, look in ((-.36, .12, 'wet'), (.12, rise-.11, 'steel' if u == v else 'rust')):
+                tide = .13+.07*quays.wave(x, side)
+                paint = 'rust' if u != v and rng.random() < .18*section.setup else 'steel'
+                for lo, hi, look in ((-.36, tide, 'wet'), (tide, rise-.11, paint)):
                     if hi > lo:
                         m.face(look, edge(p, u, lo), edge(q, v, lo), edge(q, v, hi), edge(p, u, hi))
             if fine:
+                m.box('coping', x, y+side*.11, top-.114, step*.988, .71, .14, bevel=.008)
                 m.rod('iron', (x, y-side*.17, top-.29), (x, y-side*.212, top-.29), .055, 8)
         elif lining in ('timber', 'willow'):
             m.turned('wood', x, y-side*.06, [(z-.35, .074), (top+.045, .066)], 7)
@@ -102,12 +107,23 @@ def _members(m, section, side, a, b, level, rng, fine):
             if lining == 'gabion':
                 for t in ((0, .5, 1.) if j == 0 else (.5, 1.)):
                     m.turned('steel', x+(t-.5)*step, y-side*.19, [(z, .017), (top, .017)], 4)
+                if fine:
+                    for col in range(1, 12):
+                        u = x+step*(col/12-.5)
+                        m.turned('steel', u, y-side*.19, [(z, .006), (top, .006)], 4)
+                    for col in range(7):
+                        for row in range(5):
+                            u = x+step*((col+.5)/7-.5)
+                            m.box(rng.choice(('stone','concrete','coping')), u, y-side*.07,
+                                  z+row*rise/5, step/7*.99, .21, rise*.22,
+                                  rng.uniform(-.17,.17), .06)
                 for k in range(7):
                     m.box('steel', x, y-side*.19, z+k*rise/7, step, .012, .012)
         elif lining in ('brick', 'concrete'):
-            m.box('coping', x, y+side*.17, top-.133, step-.008 if step > .02 else step, .46, .14, bevel=.008)
+            m.box(rng.choice(('coping',)*6+('stone',)), x, side*(w+run+.17), top-.133,
+                  step-.008 if step > .02 else step, .46, .14+rng.uniform(0,.006), bevel=.012)
         if (lining in ('reed', 'willow', 'crumble') or (lining == 'stone' and j % 4 == 1)) and rng.random() < .8:
-            _reeds(m, x, y+side*.12, z-.04, rng, 17 if fine else 5)
+            _reeds(m, x, y+side*.12, z-.04, rng, rng.randint(8, 39) if fine else 5)
 
 
 def reach(make, section, a, b, level, bends, seed, detail, blocked):
@@ -121,18 +137,31 @@ def reach(make, section, a, b, level, bends, seed, detail, blocked):
     for start, end in zip(cuts, cuts[1:]):
         if end-start < 1e-6:
             continue
-        def strip(m, look, y, z, yy, zz):
-            m.face(look, (start, y, level(start)+z), (end, y, level(end)+z),
-                   (end, yy, level(end)+zz), (start, yy, level(start)+zz))
-
-        strip(water, 'water', -w, 0, w, 0)
-        strip(water, 'mud', -w*.72, -section.depth, w*.72, -section.depth)
+        # Keep the map knots. Subdivide only the continuous skin, never the
+        # spacing of piles, trees or fittings. Both bands share each boundary.
+        count = max(1, math.ceil((end-start)/(.22 if fine else 3.))) if detail != 'far' else 1
+        axis = [start+(end-start)*i/count for i in range(count+1)]
+        for u, v in zip(axis, axis[1:]):
+            for d, h, look in ((w, 0, 'water'), (.72*w, -section.depth, 'mud')):
+                water.face(look, (u, -d, level(u)+h), (v, -d, level(v)+h),
+                           (v, d, level(v)+h), (u, d, level(u)+h))
         for side, m in banks.items():
+            def at(x, d, h):
+                wave = quays.wave(x, side) if detail != 'far' else 0
+                taper = min(1., (x-a)*1.5, (b-x)*1.5)
+                if h in (free*.13, free*.27):
+                    h += wave*free*.086*taper
+                    d += wave*run*.086*taper
+                elif run and d in (0., run) and h >= -.09:
+                    d += wave*.085*min(1., run)*taper
+                elif h == free and d > run and lining in ('reed','stone','crumble','willow','asphalt'):
+                    d += wave*.093*taper
+                return (x, side*(w+d), level(x)+h)
+
             def band(look, d, z, dd, zz):
-                if side == 1:
-                    strip(m, look, w+d, z, w+dd, zz)
-                else:
-                    strip(m, look, -w-dd, zz, -w-d, z)
+                for u, v in zip(axis, axis[1:]):
+                    pts = (at(u,d,z), at(v,d,z), at(v,dd,zz), at(u,dd,zz))
+                    m.face(look, *pts[::side])
 
             look = {'timber': 'wood', 'sheet': 'steel', 'willow': 'wood', 'gabion': 'stone',
                     'crumble': 'mud', 'reed': 'grass'}.get(lining, lining)
@@ -169,6 +198,7 @@ def reach(make, section, a, b, level, bends, seed, detail, blocked):
                             for row in range(6):
                                 _reeds(m, x, side*(w+d+1.24+row*.43), level(x)+z+.38, rng, 4, .39)
     for side in (-1, 1):
+        quays.fittings(make, section, side, a, b, level, detail, blocked)
         for x in range(math.ceil(a+4), math.floor(b-3), 9 if section.style == 'french' else 24):
             if any(u-2 <= x <= v+2 for u, v in blocked):
                 continue

@@ -7,6 +7,7 @@ import numpy as np
 
 # Linear RGB, roughness and typical surface detail length (m).
 LOOKS = {
+    'asphalt': ((.067, .066, .057), .74, .022),
     'water': ((.032, .095, .075), .14, .42), 'foam': ((.55, .65, .61), .3, .15),
     'mud': ((.11, .069, .037), .94, .15), 'wet': ((.045, .038, .026), .28, .09),
     'algae': ((.063, .085, .021), .52, .04), 'grass': ((.125, .18, .045), .86, .13),

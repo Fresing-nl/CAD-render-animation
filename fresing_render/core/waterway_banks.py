@@ -37,7 +37,7 @@ CEMT = {
     'VIA': (22.8, 5., 7., 'convoy'), 'VIB': (22.8, 5., 9.1, 'convoy'),
     'VIC': (22.8, 5., 9.1, 'convoy'), 'VII': (34.2, 5., 9.1, 'convoy'),
 }
-BANKS = {row[5] for row in STYLES.values()}
+BANKS = {row[5] for row in STYLES.values()} | {'asphalt'}
 CROSSING = {'lock', 'flood_gate', 'sluice', 'siphon'}
 
 
@@ -64,6 +64,7 @@ class Section:
     size: str
     cemt: str
     guesses: tuple
+    setup: int = 2
 
 
 def section(tags, country='', style=None, year=None):
@@ -114,13 +115,26 @@ def section(tags, country='', style=None, year=None):
             guesses.append(key)
         dims.append(n or default)
     width, depth, height = dims
+    if year and style in ('ship', 'town', 'narrow', 'french', 'ring'):
+        if year < 1900:
+            bank = {'GB': 'timber', 'NL': 'brick', 'IT': 'brick'}.get(code, 'stone')
+        elif style == 'ship' and code == 'NL' and 1950 <= year < 1990:
+            bank = 'asphalt'
+        elif year >= 1950 and style in ('town', 'ship'):
+            bank = 'sheet' if code in ('NL', 'DE', 'BE') else 'concrete'
+        run = free*1.6 if bank == 'asphalt' else 0.
+    if str(tags.get('setup')) in ('1', '2', '3'):
+        setup = int(tags['setup'])
+    else:
+        guesses.append('setup')
+        setup = 1 if year and year < 1900 else 3 if style == 'ship' else 2
     if tags.get('bank') in BANKS:
         bank = tags['bank']
         run = 0 if bank in ('timber', 'brick', 'sheet', 'gabion') else run or free*1.5
     else:
         guesses.append('bank')
     return Section(style, width, depth, free, run, path, bank, height,
-                   min(width, beam*1.4 if beam else width*.68), size, c, tuple(guesses))
+                   min(width, beam*1.4 if beam else width*.68), size, c, tuple(guesses), setup)
 
 
 @dataclass
