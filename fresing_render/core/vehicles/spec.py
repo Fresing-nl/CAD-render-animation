@@ -21,6 +21,7 @@ import copy
 import json
 import math
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Callable, Optional
 
 FORMAT = 1
@@ -57,8 +58,13 @@ class Field:
     group: str = ""                     # its heading on the page
     sort = "one"
 
-    def ids(self) -> tuple:
+    @cached_property
+    def _ids(self) -> tuple:
+        # A frozen field is shared by many candidate layouts. Replacing its options makes a fresh field.
         return tuple(o.id for o in self.options)
+
+    def ids(self) -> tuple:
+        return self._ids
 
     def takes(self, v) -> bool:
         return isinstance(v, str) and v in self.ids()

@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, LOOK, _check, _shot, stop, tour_set
 
 
-@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="next", order=490.5)
+@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="0.2.757", order=490.5)
 def build_road_vehicles(b: Build):
     """Task 0836g: a queue made in one go, one of it changed by hand, and one that was put down alone."""
     from .. import ops_vehicles
@@ -117,4 +117,4 @@ stop("vehicle_bus", LOOK, "road_vehicles", "Vehicles: buses and coaches",
      "Try it: press Add vehicle…, then Buses. Choose under What is it for? a holiday coach, or under Where? the airport, and press Random a few times. Under Signs type what the "
      "destination sign shows – a line and a place, in amber or white; the paints that suit a bus are under Scheme. Ready-made has twelve to start from. The check makes one "
      "for every sort of work on the page's rules, without the scene.",
-     where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Buses > What is it for?", since="next", shot="Vehicles: pick, change, many", check=_check_bus, order=291.85)
+     where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Buses > What is it for?", since="0.2.757", shot="Vehicles: pick, change, many", check=_check_bus, order=291.85)

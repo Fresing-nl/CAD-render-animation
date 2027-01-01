@@ -1105,7 +1105,7 @@ def scene_float_hits(ctx):
     return said
 
 
-@line("scene.ready_manoeuvres", "A ship comes alongside a quay by herself and turns on the spot", "next",
+@line("scene.ready_manoeuvres", "A ship comes alongside a quay by herself and turns on the spot", "0.2.757",
       what="4 Motion > Drive along a path > Ready manoeuvre…: the workboat test model comes alongside a plain quay, lies "
       "there without touching it, goes clear and turns round. Judge a boat close along the quay", order=1441)
 def scene_ready_manoeuvres(ctx):
@@ -5240,7 +5240,7 @@ def scene_vehicles_train(ctx):
     return note
 
 
-@line("scene.vehicles_bus", "Buses: a city bus and a holiday coach with their signs, one at random for every sort of work", "next",
+@line("scene.vehicles_bus", "Buses: a city bus and a holiday coach with their signs, one at random for every sort of work", "0.2.757",
       what="Two of the ready buses put down, with the time of each; the text of the sign changed on the page's rules; a bus at random for every sort of work and every place; "
            "rendered small (processor, draft): judge the lit signs at the front and the side, the windows and the paint", order=2650.8)
 def scene_vehicles_bus(ctx):
@@ -5305,7 +5305,7 @@ def scene_car_parks(ctx):
     return f"{note}; filled up in {fill:.2f} s; render {info['seconds']} s"
 
 
-@line("maker.area", "Surroundings maker: Generate a yard, quay or field round the machine; its pieces changed; a workshop put on a terrain", "next",
+@line("maker.area", "Surroundings maker: Generate a yard, quay or field round the machine; its pieces changed; a workshop put on a terrain", "0.2.757",
       what="Fresing > Surroundings maker…, Outdoor, Generate a yard, quay or field…: each of the three kinds, small, round the test crane, which never "
            "moves; Again and Back; the yard's fence changed to steel pales; a hall put on level ground of its own with a road to its door; "
            "rendered small (processor, draft): judge a fenced yard at work: a hall, a gate on the road, stores, painted lines, vehicles and people, and trees outside",
