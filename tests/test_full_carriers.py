@@ -54,6 +54,8 @@ def test_openings(kind):
     sp = spec(kind)
     m = V.design_of(sp).make(sp, "full", False)
     assert not build_check.check(m.parts, "full")
+    if kind == PORT:
+        assert {"switch0", "switch1", "switch2"} <= m.doors.keys()
     keys = [k for k in m.doors if k in ("access", "service") or k.startswith("switch")]
     # The bearing and its shaft share a surface. Brackets, seals and strikes must clear.
     bearings = {"HINGE PIN", "STAY PIN", "SWITCH PIN"}
@@ -103,3 +105,60 @@ def test_pins_and_stroke():
                 if kind == "steer":
                     fixed, = parts.opened([mark], doors, pose)
                     np.testing.assert_allclose(fixed.V.mean(0), np.add(p.at, rest_eye), atol=.0002)
+
+
+def test_pickup_and_pour():
+    sp = spec(POT, raised=0., quality="full")
+    frame = V.design_of(sp).frame
+    lay = frame.layout(sp)
+    shapes = {p.module.id: modular.spun(modular.model_of(p, "full", False, frame.limits[0]), p)
+              for p in lay.pieces() if p.module.id in ("pot_arms", "pot_frame", "slag_pot_at")}
+    hinges = {p.node: p.hinge for p in lay.pieces() if p.hinge}
+    fixed = surface(p for p in shapes["pot_frame"].parts if p.node == "rear" and p.name != "PIVOT PIN")
+    arms = shapes["pot_arms"].parts
+    pot = shapes["slag_pot_at"].parts
+    for angle in np.linspace(-26, 30, 25):
+        assert not fixed.overlap(surface(parts.opened(arms, hinges, {"arms": angle/30}))), angle
+    # All combinations of lift and pour above the carrying position.
+    # Only the pot's trunnions and their retaining plates belong in the hooks.
+    for angle in np.linspace(0, 30, 25):
+        arm = surface(parts.opened(arms, hinges, {"arms": angle/30}))
+        for tip in np.linspace(0, 115, 25):
+            load = parts.opened(pot, hinges, {"arms": angle/30, "pot": (angle+tip)/145})
+            assert min(p.V[:, 2].min() for p in load) > 0
+            assert not surface(load).overlap(fixed), (angle, tip)
+            bowl = surface(p for p in load if not p.name.startswith("TRUNNION"))
+            assert not bowl.overlap(arm), (angle, tip)
+
+
+def test_portal_steering_and_rope_travel():
+    sp = spec(PORT)
+    frame = V.design_of(sp).frame
+    rest = frame.layout(sp)
+    piece = next(p for p in rest.pieces() if p.module.id == "straddle_frame")
+    steel = modular.model_of(piece, "full", False, frame.limits[0])
+    barrels = [p for p in steel.parts if p.name == "SPRING CYLINDER"]
+    rods = [p for p in steel.parts if p.name == "SPRING PISTON"]
+    assert len(barrels) == len(rods) == 8
+    for rod, barrel in zip(rods, barrels):
+        np.testing.assert_allclose(rod.V[:, :2].mean(0), barrel.V[:, :2].mean(0), atol=.001)
+        for bump in np.linspace(-.05, .05, 25):
+            assert barrel.V[:, 2].min() < rod.V[:, 2].max()+bump < barrel.V[:, 2].max()
+            assert 2*rest.wheel_["r"]+bump < rest.wheel_["ring"]
+    for i in range(25):
+        radius = 5.0 + .5*i
+        for sign, turn in ((1, "left"), (-1, "right")):
+            lay = frame.layout({**sp, "wheels": turn, "radius": radius})
+            assert not lay.clashes
+            assert len(lay.corners) == 8 and sum(c.driven for c in lay.corners) == 4
+            for c in lay.corners:
+                direction = np.radians(c.turn)
+                normal = (lay.middle[0]-c.x, sign*radius-c.y)
+                assert abs(normal @ np.array([np.cos(direction), np.sin(direction)])) < .0002
+        lift = round(6.5*i/24, 1)
+        lay = frame.layout({**sp, "lift": lift})
+        assert not lay.clashes
+        hoist = next(p for p in lay.pieces() if p.module.id == "spreader")
+        rope = next(p for p in lay.pieces() if p.module.id == "ropes")
+        assert rope.at[2]-lay.rope_long == pytest.approx(hoist.at[2]+1.17, abs=.0001)
+        assert lay.rope_long >= .399

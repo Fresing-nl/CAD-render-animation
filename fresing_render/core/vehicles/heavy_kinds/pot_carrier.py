@@ -4,6 +4,7 @@ It backs up round a pot, two arms take it by its trunnions and lift it; a rotary
 from __future__ import annotations
 
 import math
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -22,6 +23,15 @@ JOINT = 2.05
 LO, HI = -26.0, 30.0
 
 
+def _inboard(d, **changes):
+    """Space for the lowered hook between the pot and the inboard axle cap."""
+    return SimpleNamespace(**{**vars(d), **changes})
+
+
+ARM_INSET = .144
+WEB_INSET = .16
+
+
 def pot_size(m3, room):
     """(radius at the rim, height, radius of the round bottom) of a pot that holds so much and fits between the arms."""
     r = min((m3 / 3.05) ** (1 / 3) * 1.06, room)
@@ -31,6 +41,8 @@ def pot_size(m3, room):
 def pot(v, d):
     """The pot, thick and cast: a wide rim, a cone, a round bottom, two trunnions with their plates, ribs, slag in it. Its zero: the trunnions' axis."""
     b = Bench(v)
+    if v.full:
+        d = _inboard(d, out=d.out-ARM_INSET)
     r, h, rb, zt = d.r, d.h, d.rb, d.zt                               # zt = the trunnions above its bottom
     n = v.pick(80, 36, 12)
     t = .11
@@ -70,6 +82,9 @@ def frame(v, d):
     """The U: a neck over the joint, a cross beam, two long legs with the big wheels' axles outside, mudguards, steps. Zero: the ground under the joint."""
     b = Bench(v)
     c = .012 if v.close else 0
+    if v.full:
+        # Keep the outer flange and tyre datum. Narrow the box at its inner web.
+        d = _inboard(d, arm_y=d.arm_y-ARM_INSET, y=d.y+WEB_INSET/2, thick=d.thick-WEB_INSET)
     r, y, zl, h, w = d.r, d.y, d.z, d.deep, d.thick                    # legs: middle ±y, height, depth, width
     xc, xr, xa = d.cross, d.rear, d.axle                              # all behind the joint, negative
     smooth = d.look == "smooth"
@@ -113,6 +128,8 @@ def frame(v, d):
         px, pz = d.pivot
         for q in (-1, 1) if v.near else ():
             b.add(slab("PIVOT PLATE", GREY, rounded([(px - .42, zl + h * .3), (px + .42, zl + h * .3), (px + .20, pz + .24), (px - .20, pz + .24)], [.02, .02, .18, .18], v.pick(5, 2, 1)), SIDE, s * d.arm_y + q * .24 - .03, s * d.arm_y + q * .24 + .03, c))
+        if v.full:
+            b.block("PIVOT SADDLE", GREY, (.55, .86, .115), (px+.12, s*(d.arm_y+.16), zl+h*.30))
         b.add(tube("PIVOT PIN", STEEL, [(px, s * d.arm_y - .32, pz), (px, s * d.arm_y + .32, pz)], .10, n))
         b.lamp("TAIL LAMP", f"tail_{'l' if s > 0 else 'r'}", "tail", (.04, .18, .12), (xr - .02, s * y, zl + h * .10), (-1, 0, 0), .015, "lens_red")
         b.lamp("WORK LAMP", f"work_r{'l' if s > 0 else 'r'}", "work", (.08, .20, .14), (xc - .50, s * (y - .2), zl + h * .75), (-1, 0, -.35), .02, "white_lamp")
@@ -135,6 +152,8 @@ def frame(v, d):
 def arms(v, d):
     """The two arms with their hooks, a tube between them, and the cylinders that lift them (they go along). Zero: the pivots' axis; at rest they lie level to the rear."""
     b = Bench(v)
+    if v.full:
+        d = _inboard(d, y=d.y-ARM_INSET)
     L, c = d.long, .012 if v.close else 0
     t = math.radians(d.angle)
     R = np.array([[math.cos(t), 0, math.sin(t)], [0, 1, 0], [-math.sin(t), 0, math.cos(t)]])                # the turn about y: the rear end goes up
@@ -159,12 +178,12 @@ def arms(v, d):
                               (u-.14, h+.16)], .07, 4), SIDE, yy-.03, yy+.03, c))
             q.append(tube("LIFT PIN", STEEL, [(u, s*y, h) for y in (d.y-.17, d.outer+.12)], .066, 20))
             # The output sleeve engages the projecting trunnion. The case stays with the arm.
-            for name, material, a0, a1, radius in (("TILT DRIVE", GREY, .16, .37, .255),
-                                                      ("DRIVE COVER", BED, .37, .407, .221)):
+            for name, material, a0, a1, radius in (("TILT DRIVE", GREY, .16, .207, .255),
+                                                      ("DRIVE COVER", BED, .207, .232, .221)):
                 q.append(revolve(name, material, [(.156, a0), (radius, a0), (radius, a1), (.156, a1)],
                                  36, closed=True).moved(np.diag([1., s, 1]), (-L, s*d.y, 0)))
             q.append(tube("TILT FEED", "black", [(-.09, s*(d.y+.16), .10), (-.58, s*(d.y+.20), .19),
-                      (-L+.44, s*(d.y+.20), .14), (-L+.21, s*(d.y+.25), .11)], .023, 10))
+                      (-L+.44, s*(d.y+.20), .14), (-L+.21, s*(d.y+.19), .11)], .023, 10))
     b.add(*(p.moved(R) for p in q))
     if v.full:
         return b.done()
