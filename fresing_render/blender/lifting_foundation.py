@@ -1,5 +1,4 @@
 """0858h · Draw a sample foundation lift and put its lead motion on the animation list."""
-from __future__ import annotations
 
 import json
 import math
@@ -113,7 +112,7 @@ def gear_list(move):
 
 
 def report(scene, load):
-    from . import lifting, lifting_deck
+    from . import lifting, lifting_deck, swing
     data = json.loads(load["fr_foundation"])
     move = job(load)
     ob = load.carrier
@@ -133,12 +132,14 @@ def report(scene, load):
     cranes = [lifting.crane_named(scene, n) for n in data["cranes"]]
     if any(c is None or c.root is None for c in cranes):
         return "A crane is gone. Make the foundation move again. Reactions not checked."
+    if any(swing.swings(scene, c) or c.sea_mode != "OFF" for c in cranes):
+        return "Set Load swings to None and Winch at sea to Off. Reactions not checked."
     afloat = any(lifting_deck.on(scene, c).key != lifting_deck.GROUND for c in cranes)
     angle = 90-math.degrees(ob.rotation_euler.y)
     if not -.0001 <= angle <= 90.0001:
         return "Pile outside the upending range. Reactions not checked."
     angle = min(90., max(0., angle))
-    return F.sheet(move.pile, move.gear, angle, tandem=len(cranes)==2, afloat=afloat) + (
+    return F.sheet(move.pile, move.gear, angle, tandem=len(cranes) == 2, afloat=afloat) + (
         f"\nSeabed {move.depth:g} m below the working plane · ring {move.reach:g} m outboard."
         "\nPlumb ropes in the deck frame. Motion relative to the seabed not checked.")
 
@@ -185,7 +186,7 @@ def _paths(scene, move, cranes, origin):
     return rows
 
 
-def create(scene, move, cranes=(), at=(0, 0, 0), heading=0., anim=None):
+def create(scene, move, cranes=(), at=(0, 0, 0), heading=0., anim=None, landed=None):
     """Create one lift, a named lead motion with stops, and a 15 second step."""
     from ..core import lead_motions as LM
     from ..lifting_model import foundation as model
@@ -198,6 +199,12 @@ def create(scene, move, cranes=(), at=(0, 0, 0), heading=0., anim=None):
         raise ValueError("Choose two different cranes.")
     origin = Matrix.Translation(at) @ Matrix.Rotation(heading, 4, "Z")
     rows = _paths(scene, move, cranes, origin)
+    if landed is not None:
+        # A fresh Bake clears the preceding animation. Explicitly hold the pile at its last stop.
+        travel = next((j.name for j in scene.fresing.joints if j.frame and j.frame.parent == landed.parent), None)
+        if not travel or not move.tp:
+            raise ValueError("The landed pile needs its original travel joint.")
+        rows.append(LM.Row(travel, 1., 1., easing="LINEAR"))
     groups = model.build(move)
     if len(cranes) == 2:
         model.crosshead(groups, move)
@@ -216,6 +223,8 @@ def create(scene, move, cranes=(), at=(0, 0, 0), heading=0., anim=None):
         joints.set_limits(j, 0., 1.)
         objects = draw(scene, groups, root, j.motion)
     body = objects["Load"]
+    if landed is not None:
+        _exchange(landed, body, move)
     body[build.PROP_KIND] = "part"
     body[build.PROP_NAME] = "Transition piece" if move.tp else "Monopile"
     load = lifting.new_load(scene, [body])
@@ -257,13 +266,15 @@ def _exchange(pile, piece, move):
                 follow = piece.parent.constraints.new("CHILD_OF")
                 follow.target, follow.inverse_matrix = old.target, old.inverse_matrix
     # The equaliser is plumb in the deck frame and has a separate parent.
-    gear = list(pile.children_recursive)
+    gear = [ob for ob in pile.children_recursive if ob.type == "MESH" and ob.name.startswith("Foundation · ")]
     for child in pile.parent.children:
         if child.name.startswith("Foundation · Equaliser"):
             gear.extend([child, *child.children_recursive])
-    for ob in gear:
-        for prop in ("hide_render", "hide_viewport"):
-            joints._scripted(ob.driver_add(prop), pile, f"a < {-move.depth+.00001}", paths=("location[2]",))
+    next_lift = [ob for ob in piece.parent.children_recursive if ob.type == "MESH"]
+    for objects, comparison in ((gear, "<"), (next_lift, ">=")):
+        for ob in objects:
+            for prop in ("hide_render", "hide_viewport"):
+                joints._scripted(ob.driver_add(prop), pile, f"a {comparison} {-move.depth+.00001}", paths=("location[2]",))
     bpy.context.view_layer.update()
 
 
@@ -276,7 +287,7 @@ def panel(layout, context):
         box = layout.box()
         box.label(text=load.name+" · sample")
         for line in report(context.scene, load).splitlines():
-            if line.startswith(("C9", "Hook ", "Slide", "The load", "OVER", "A crane", "Pile outside")):
+            if line.startswith(("C9", "Hook ", "Slide", "OVER")) or "Reactions not checked" in line:
                 wrap(box, context, line)
         box.operator("fresing.foundation_sheet", icon="TEXT")
 
@@ -286,7 +297,13 @@ class FRESING_OT_foundation_sheet(bpy.types.Operator):
 
     bl_idname = "fresing.foundation_sheet"
     bl_label = "Foundation sheet"
-    fr_form = "popup"  # Read-only, no project settings.
+    fr_form = "window"
+
+    @classmethod
+    def poll(cls, context):
+        from . import lifting
+        return (context.scene is not None and lifting.understood()
+                and job(lifting.active_load(context.scene)) is not None)
 
     def draw(self, context):
         from . import lifting
@@ -299,7 +316,8 @@ class FRESING_OT_foundation_sheet(bpy.types.Operator):
                 row.label(text=line)
 
     def invoke(self, context, event):
-        return context.window_manager.invoke_popup(self, width=740)
+        from . import form_window
+        return form_window.open(self, context, width=830, height=610, confirm=None)
 
     def execute(self, context):
         return {"FINISHED"}
@@ -311,7 +329,12 @@ class FRESING_OT_foundation(bpy.types.Operator):
     bl_idname = "fresing.foundation"
     bl_label = "Foundation tools"
     bl_options = {"UNDO", "INTERNAL"}
-    fr_form = "popup"  # One placement, with a live fit preview.
+    fr_form = "window"
+
+    @classmethod
+    def poll(cls, context):
+        from . import lifting
+        return context.scene is not None and lifting.understood()
 
     kind: bpy.props.EnumProperty(name="Move", items=[
         ("flange", "Upend by flange", "Lock beneath the flange and turn on the heel"),
@@ -356,6 +379,7 @@ class FRESING_OT_foundation(bpy.types.Operator):
         for keys in (("kind", "size"), ("diameter", "wall"), ("length", "taper"), ("flange", "heading"),
                      ("depth", "reach"), ("hooks",)):
             row = col.row()
+            row.enabled = not (self.kind == "yoke" and self.seat and keys[0] in ("diameter", "length", "flange", "depth"))
             for k in keys:
                 row.prop(self, k)
         if self.kind == "yoke":
@@ -384,7 +408,15 @@ class FRESING_OT_foundation(bpy.types.Operator):
             self.depth, self.reach, self.size = previous.depth, previous.reach, previous.gear.size
             self.kind = "yoke" if not previous.tp else "flange"
             self.seat = not previous.tp and _landed(load, previous)
-        return context.window_manager.invoke_props_dialog(self, width=610, confirm_text="Add move")
+            if self.seat:
+                names = json.loads(load["fr_foundation"])["cranes"]
+                active = lifting.active_crane(context.scene)
+                if active and names and names[0] == active.name:
+                    self.hooks = "ONE" if len(names) == 1 else "TWO"
+                    if self.hooks == "TWO":
+                        self.second = names[1]
+        from . import form_window
+        return form_window.open(self, context, width=695, height=500, confirm="Add move")
 
     def execute(self, context):
         from . import lifting
@@ -399,15 +431,16 @@ class FRESING_OT_foundation(bpy.types.Operator):
             if move.tp and self.seat:
                 load = lifting.active_load(scene)
                 prev = job(load)
-                if (prev is None or prev.tp or not _landed(load, prev) or prev.pile != move.pile
-                        or prev.depth != move.depth or prev.reach != move.reach):
+                if (prev is None or prev.tp or not _landed(load, prev)
+                        or not np.allclose([*vars(prev.pile).values(), prev.depth, prev.reach],
+                                           [*vars(move.pile).values(), move.depth, move.reach], rtol=1e-6)):
                     raise ValueError("Select the matching pile at its Seabed stop and keep its dimensions.")
+                # Operator fields are single precision. Use the original dimensions for exact seating.
+                move = F.Move(prev.pile, move.gear, prev.depth, prev.reach)
                 pile = load.carrier
                 origin = pile.parent.matrix_basis
                 at, heading = origin.translation, origin.to_euler().z
-            lm, objects = create(scene, move, cranes, at, heading)
-            if pile is not None:
-                _exchange(pile, objects["Load"], move)
+            lm, _ = create(scene, move, cranes, at, heading, landed=pile)
         except ValueError as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}

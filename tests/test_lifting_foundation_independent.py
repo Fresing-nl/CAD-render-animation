@@ -1,6 +1,6 @@
 """0858h · independent cases. All distances in m, loads in N. Use only the printed sheet for the hand sums."""
 
-SECS = 11      # until a run has recorded it (task 1022)
+SECS = 12      # until a run has recorded it (task 1022)
 
 import math
 from pathlib import Path

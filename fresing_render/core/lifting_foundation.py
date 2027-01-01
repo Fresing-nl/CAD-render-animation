@@ -20,7 +20,7 @@ SAMPLES = {
     "internal": ((300, 11, .75), (1500, 63, 1.5), (3000, 125, 2.4)),
     "cradle": ((220, 14, 0), (1100, 91, 0), (2100, 185, 0)),
     "ring": ((60, 25, 0), (200, 190, 0), (360, 330, 0)),
-    "yoke": ((170, 6, .75), (600, 29, 1.45), (1200, 52, 2.35)),
+    "yoke": ((170, 6, 1.25), (600, 29, 2.5), (1200, 52, 4.1)),
     "guide": ((12, .45, 0), (30, 1.5, 0), (55, 3.2, 0)),
 }
 
@@ -131,6 +131,7 @@ def transition(p):
     level = h - .48*d
     deck = r+.24*d
     band("Platform", level-.016, .016, deck, r)
+    band("Toe board", level, .14, deck, deck-.005*d)
     for z in (level+.55, level+1.1):
         band("Rail", z, .038, deck, deck-.008)
     for i in range(24):
@@ -212,7 +213,8 @@ def sheet(pile, gear, angle, *, tandem=False, afloat=False):
     else:
         row = reaction(p, gear, angle)
         (mass, cg), (own, gc) = row.inputs["items"]
-        lines += [f"Pile {mass:.3f} kg at {cg:.6f} m · tool {own:.3f} kg at {gc:.6f} m from heel",
+        lines += [f"Bail eye {p.top*.66:.4f} m vertically above the pin (sample).",
+                  f"Pile {mass:.3f} kg at {cg:.6f} m · tool {own:.3f} kg at {gc:.6f} m from heel",
                   f"C9 · {angle:.12g}° above deck · vertical rope at {row.inputs['hook_s']:.6f} m from heel",
                   "Hook = 9.80665 × sum(kg × station) / pin station. Hinge = weight less hook.",
                   "Upright or free, hook takes all. Dry load before touchdown.",

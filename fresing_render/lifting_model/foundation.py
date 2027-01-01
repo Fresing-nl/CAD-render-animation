@@ -78,19 +78,19 @@ def _tp(g, p):
     r = p.top/2
     for z in np.arange(2.5, 5.4*r, 2.5):
         g.band(r+.007, r-.004, z-.012, z+.012, EDGE)
-    g.band(1.48*r, 1.47*r, 4.44*r, 4.44*r+.14, DARK)
     for m in F.transition(p):
         a, b = np.array(m.a), np.array(m.b)
-        mat = PIN if m.name in ("Ladder", "Rung", "Flange") else DARK if m.name == "Platform" else PAINT
+        mat = PIN if m.name in ("Ladder", "Rung", "Flange") else DARK if m.name in ("Platform", "Toe board") else PAINT
         if m.a[:2] == m.b[:2] == (0, 0):
             g.band(m.radius, m.radius-m.wall, a[2], b[2], mat)
         else:
             g.rod(a, b, m.radius, mat)
 
 
-def _eye(g, z, d):
+def _eye(g, z, d, base=None):
     r = .083*d
-    shape = [(-r, z-1.6*r), (r, z-1.6*r)] + [(r*math.cos(a), z+r*math.sin(a))
+    bottom = z-1.6*r if base is None else base
+    shape = [(-r, bottom), (r, bottom)] + [(r*math.cos(a), z+r*math.sin(a))
                                               for a in np.linspace(0, math.pi, 33)]
     g.parts.append(K.plate("Padeye", PAINT, shape, K.SIDE, -.036*d, .036*d,
                            holes=[K.circle(0, z, .044*d)]))
@@ -271,7 +271,7 @@ def _yoke(groups, move):
         shoe.box((0, s*.165*d, .129*d), (.22*d, .048*d, .014*d), PIN)
         shoe.rod((0, s*.16*d, .162*d), (0, s*.205*d, .162*d), .025*d, PIN)
         shoe.rod((0, s*.205*d, .162*d), (0, s*.217*d, .162*d), .016*d, DARK,6)
-    _eye(shoe, e, d)
+    _eye(shoe, e, d, base=.204*d)
     yoke.rod((-.5*d, 0, .158*d), (.5*d, 0, .158*d), .029*d, PIN)
 
 

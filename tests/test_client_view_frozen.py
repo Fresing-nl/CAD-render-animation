@@ -89,7 +89,8 @@ FROZEN_WINDOWS = [
     "fresing.crane_arrive",                       # task 0847f
     "fresing.curve_shape",                        # task 0857b
     "fresing.demo_make", "fresing.drum_turns",    # task 0845b
-    "fresing.find_in_all", "fresing.find_joints", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save",
+    "fresing.find_in_all", "fresing.find_joints", "fresing.foundation", "fresing.foundation_sheet",
+    "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save",
     "fresing.ground_style_save",    # task 0869b
     "fresing.group_add",
     "fresing.import_settings", "fresing.instructions", "fresing.job_card", "fresing.lay_window",    # task 0532e
@@ -121,7 +122,6 @@ FROZEN_WINDOWS = [
 FROZEN_POPUPS = [
     "fresing.backup_offer", "fresing.cable_end_off",    # task 0532g: the metres, one number
     "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.extra_change", "fresing.family_toggle",
-    "fresing.foundation", "fresing.foundation_sheet",
     "fresing.gear_leg_length", "fresing.gear_unit_numbers", "fresing.gpu_how", "fresing.gpu_notice", "fresing.library_add_own_kind",
     "fresing.library_add_texture_size", "fresing.library_keep",
     "fresing.lifting_chart_settings",  # task 0946: confirm hook block and wind before importing a CSV

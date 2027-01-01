@@ -1,6 +1,6 @@
 """0858h · Geometry, landed pile and yoke, deck motion, two land cranes and the plan PDF."""
 
-SECS = 26      # until a run has recorded it (task 1022)
+SECS = 36      # until a run has recorded it (task 1022)
 import math
 
 import numpy as np
@@ -78,6 +78,12 @@ def test_seat_at_original_heel_after_cursor_moved():
     lead_motions.apply(sc, sc.fresing.lead_motions[0], 0.)
     bpy.context.view_layer.update()
     assert not head.hide_render and not head.hide_viewport
+    assert ld.carrier.hide_render
+    from fresing_render.blender import animation
+    animation.bake(sc, sc.fresing.animations[-1])
+    sc.frame_set(sc.frame_end)
+    assert head.hide_render and not ld.carrier.hide_render
+    assert (body.matrix_world @ Vector((0, 0, 50))-ld.carrier.matrix_world.translation).length < .001
 
 
 def test_land_pair_and_plan(tmp_path):
@@ -118,3 +124,30 @@ def test_land_pair_and_plan(tmp_path):
 def test_deck_animation():
     from fresing_render.pccheck.lines.lifting import lifting_foundation
     assert "hinge 0.000 N" in lifting_foundation(None)
+    # The tour's typed values go through single-precision operator fields on the way back in.
+    from fresing_render.blender import animation
+    sc = bpy.context.scene
+    animation.clear_keys(sc)
+    lead_motions.apply(sc, sc.fresing.lead_motions[0], 100.)
+    bpy.context.view_layer.update()
+    body = lifting.active_load(sc).carrier
+    assert bpy.ops.fresing.foundation(kind="yoke", hooks="ONE", seat=True, size="S", diameter=1.4, wall=.011,
+                                      length=6, taper=.1, flange=.055, depth=5, reach=4) == {"FINISHED"}
+    lead_motions.apply(sc, sc.fresing.lead_motions[-1], 100.)
+    bpy.context.view_layer.update()
+    piece = lifting.active_load(sc)
+    assert (body.matrix_world @ Vector((0, 0, 6))-piece.carrier.matrix_world.translation).length < .001
+    assert "sea and winch" in B.report(sc, piece)
+
+
+def test_forms_and_planning_notice(monkeypatch):
+    from test_form_window import Rec, seed
+    from fresing_render.blender import form_window
+    fresh()
+    bpy.ops.fresing.foundation()
+    for name in ("fresing.foundation", "fresing.foundation_sheet"):
+        seed(form_window, name)
+        assert form_window.draw_form(Rec(), bpy.context, name)
+    monkeypatch.setattr(lifting, "understood", lambda: False)
+    assert not bpy.ops.fresing.foundation.poll()
+    assert not bpy.ops.fresing.foundation_sheet.poll()
