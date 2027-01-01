@@ -92,8 +92,19 @@ def test_no_foot_is_under_the_ground_beside_a_steep_street():
         return real_place.make(m, TP.LAT, TP.LON, 300.0, step=1.0, ground=60 + 0.10 * y + 14 * np.sin(x / 65) * np.cos(y / 80))
     rd = PF.work_out(go, street="USUAL")
     t = rd.place.terrain
-    off = {th.id: th.at[2] - float(t.height(*th.at[:2])) for th in rd.things if th.shape[0] in ("lamp", "sign", "bollard")}
-    assert len(off) > 20 and min(off.values()) > -1e-6 and max(off.values()) < 0.2
+    from test_planners_fit import ribbon_height
+    # The coarse terrain faces under the ribbon are hidden (roads.hidden_faces).
+    # Read the drawn pavement where it exists and the bare ground elsewhere.
+    feet = [th for th in rd.things if th.shape[0] in ("lamp", "sign", "bollard")]
+    assert len(feet) > 20
+    for th in feet:
+        x, y, z = th.at
+        rid = next(s.id for s in t.stamps if s.KIND == "road" and th.id.startswith(s.id + "/"))
+        support = ribbon_height(rd.ribbons[rid], x, y) if rid in rd.ribbons else None
+        if support is None:
+            assert -1e-6 <= z - float(t.height(x, y)) < .2
+        else:
+            assert abs(z - support) <= .010
     lamp = next(th for th in rd.things if th.shape[0] == "lamp")
     x, y = lamp.at[:2]
     t.h += 0.4                                                             # (the bank slides over the pavement)

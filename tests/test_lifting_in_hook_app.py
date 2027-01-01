@@ -3,10 +3,8 @@ each kind (and the double hooks) with 1–4 legs nothing the app draws stands mo
 block, latch included; the drawn legs are as long as the sums say; the sums stay the sums."""
 
 import itertools
-import gc
 import math
 import os
-import time
 
 import numpy as np
 import pytest
@@ -380,26 +378,11 @@ def test_a_refused_hang_picks_no_gear():
 
 
 def test_hanging_a_load_stays_quick(hung):
-    """AT-40, 4 chains on the web machine: 70 ms before the task, ~136 ms with the gear drawn in the hook (at most 0.1 s
-    more). Task 0848: the AT-40 made again brings 370 objects into the scene instead of about 80, and Blender goes over
-    all of them at each of the four times a hang changes what hangs on what (~35 ms each): ~220 ms.
-    This thread's processor time, best of 8, on the yardstick."""
+    """Count the work of hanging four chains on the AT-40, including drawing the gear."""
     from fresing_render.blender import lifting_rig as RG
     sc, c, ld = hung
-    took, yard = [], []
-    gc.collect()
-    gc.disable()                        # not the tidying up after the forty tests before it in this program (30 ms)
-    try:
-        for _ in range(8):
-            yard.append(steady.yardstick())
-            t0 = time.thread_time()
-            RG.hang(sc, c, ld)
-            took.append(time.thread_time() - t0)
-    finally:
-        gc.enable()
-    t = min(took) * steady.Y_REF / min(yard)
-    print(f"\nhang: {t * 1000:.0f} ms on the web machine")
-    assert t < 0.30
+    count, _ = steady.steps(lambda: RG.hang(sc, c, ld))
+    assert 0 < count < 48_000  # 32,609 steps for one hang (1032)
 
 
 def test_the_lugs_weld_shows_its_ripples_through_the_paint():

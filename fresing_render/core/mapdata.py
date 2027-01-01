@@ -101,6 +101,7 @@ class MapData:
     box: tuple | None = None
     date: str = ""
     credit: str = CREDIT
+    tagged_nodes: list = field(default_factory=list)  # (ref, (lat, lon), tags), including entrances and stops
 
     def of(self, *kinds) -> list:
         return [t for t in self.things if t.kind in kinds]
@@ -820,6 +821,7 @@ def read(*sources) -> MapData:
                        "smaller square.")
     things, missing, holes = _things(raw)
     m = MapData(things, box=raw.box, date=raw.date, incomplete=bool(errors))
+    m.tagged_nodes = [(ref, raw.nodes[ref], tags) for ref, tags in sorted(raw.node_tags.items())]
     if errors:
         m.notes.append("The map service stopped before it was done: a part of this place is missing. Fetch it again.")
     if raw.older_download:

@@ -109,20 +109,6 @@ It asks first when something of yours would be replaced: ground you shaped, or a
 an ordinary piece: change the roads, buildings, plants and car park in their own steps, and move or
 delete a person, a vehicle or a stack like any other. What did not fit is said in the line at the bottom.
 
-<a id="outdoor-surfaces"></a>
-#### Surfaces, quays and fences
-
-Step **11 Surfaces, quays, fences**.
-
-1. **Surface…**: click its corners; the first one again, or **Enter**, closes it. The ground under it is made even.
-2. **Quay…**: click along its edge, press **Enter**, then click on the side of the water. The bed in front of it is dug.
-3. **Fence…**: click its corners; **Enter** ends it, the first corner again closes it. It follows the ground.
-
-**Backspace** takes the last corner back, **Esc** stops. Pick a piece in the list to change it: concrete, asphalt or gravel, its edge and
-height; a quay's wall, its top, the water level and the depth; a fence's kind and height. **Gate…**: click on the picked fence, and a
-gate stands there; click on a gate and it goes. **Move…**, **Turn** and **Remove** work on the picked piece; the ground follows, and
-**Remove** gives it back as you made it.
-
 <a id="car-parks"></a>
 #### Car parks, lorry yards and multi-storeys
 
@@ -166,4 +152,51 @@ The vehicles are simple ones of no make, detailed near the camera and light far 
 Lanes and bays are laid from there, round everything that stands on the surface. They belong to that part: move the
 machine and they go along, also with its joints. It takes the flat piece of **one** part; a deck of several plates is several surfaces.
 After a model update they lie on the new part; when it is gone they stay where they were, and the row at the bottom says so.
+
+<a id="bumps-ruts"></a>
+#### Bumps, potholes and ruts
+
+<img class="wide" src="img/view_bumps_yard.jpg" alt="The test car on a gravel yard with potholes: its front wheel goes down into one">
+
+Potholes and wheel ruts lie in the ground with their real depth, in millimetres. A vehicle [on its wheels](#vehicles-on-wheels) that drives over
+them goes down into each one, and what you see is what it feels.
+
+1. Open **Fresing > Surroundings maker…**, tab **Outdoor**, with a [ground](#outdoor-terrain). Go to step **11 Bumps and ruts**.
+2. Press **Potholes** or **Ruts** and set how deep they are. Then drag over the ground in the window's view.
+3. **Esc** ends the brush. Every stroke is one Ctrl+Z.
+
+- **Potholes**: **Deep** and **Pothole** (its width) are those of the largest one in a stroke; the others are smaller. **How many** says how
+  close together they come, **Brush** how far from the mouse. **[** and **]** change the brush in the view.
+- **Ruts**: **Deep**, **Track wide**, and **Two tracks** with their distance **Apart**; without the tick it is one track. In soft ground the
+  mud stands up beside them.
+- **Fill up**, or **Ctrl** with the other two: the ground is level again where you drag.
+
+They go in the ground, in a drawn road and in a gravel yard. On a paved yard or a building's floor the page says that it cannot.
+
+<img class="wide" src="img/view_bumps_track.jpg" alt="The test truck on a muddy track with two deep ruts, halfway through a shallow pond">
+
+<a id="speed-bumps"></a>
+**Speed bumps and kerbs**
+
+Right click on a road and pick **Speed bump here**: a black and yellow bump of 60 mm lies on every lane, square to the road. **Speed bump**
+and **Kerb stones** (120 mm high) are also with the other [props for scale](#props). They are ordinary props: drag them, copy them, press X.
+Wheels climb over anything that lies there, so a plank or a cable ramp from your own model works the same way.
+
+<img class="wide" src="img/view_bumps_road.jpg" alt="The test car on a street, its front wheels on a black and yellow speed bump">
+
+Press **Build & play** again after a change: the wheels are worked out at Build.
+
+<a id="outdoor-surfaces"></a>
+#### Surfaces, quays and fences
+
+Step **12 Surfaces, quays, fences**.
+
+1. **Surface…**: click its corners; the first one again, or **Enter**, closes it. The ground under it is made even.
+2. **Quay…**: click along its edge, press **Enter**, then click on the side of the water. The bed in front of it is dug.
+3. **Fence…**: click its corners; **Enter** ends it, the first corner again closes it. It follows the ground.
+
+**Backspace** takes the last corner back, **Esc** stops. Pick a piece in the list to change it: concrete, asphalt or gravel, its edge and
+height; a quay's wall, its top, the water level and the depth; a fence's kind and height. **Gate…**: click on the picked fence, and a
+gate stands there; click on a gate and it goes. **Move…**, **Turn** and **Remove** work on the picked piece; the ground follows, and
+**Remove** gives it back as you made it.
 

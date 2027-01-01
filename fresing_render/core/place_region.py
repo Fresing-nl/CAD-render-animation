@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import math
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
@@ -153,3 +154,51 @@ def region_at(lat, lon, country: str | None = None, year: int | None = None) -> 
 def for_place(place, country: str | None = None, year: int | None = None) -> dict:
     """Read only the centre of a real_place.Place."""
     return region_at(place.lat, place.lon, country, year)
+
+
+def rail_defaults(lat, lon, country):
+    """Rail maker id and usual main-line gauge (mm). A blank override means plain."""
+    if country is not None:
+        # Keep the railway maker's strict country ids, including plain ("").
+        if not isinstance(country, str) or country not in _CODES and country not in _BORROW:
+            rail_types.need(rail_types.COUNTRIES, country, "country")
+        row = for_country(country)
+    elif lat is not None and lon is not None:
+        row = region_at(lat, lon)
+    else:
+        row = for_country("")
+    track = rail_types.TYPES[row["rail_kinds"]["main"]]
+    return row["rail_country"], round(track.gauge * 1000)
+
+
+@contextmanager
+def road_defaults(pl, country, notes):
+    """Keep the regional profile separate from the five supported junction looks."""
+    from . import road_look, roads
+
+    row = for_place(pl) if country is None else for_country(country)
+    code = row["country"] or row["profile"]
+    if code == "default":
+        code = ""
+    pl.raw.country = code
+    look = code if code in road_look.COUNTRIES else ""
+    tags = {th.id: th.tags for th in pl.raw.map.of("road")} if pl.raw.map else {}
+    ids = {f.piece: f.thing for f in pl.facts if f.what == "width"}
+    marks = row["markings"]
+    streets = roads.roads(pl.terrain)
+    if code and streets:
+        notes.append(f"Road defaults for {code} (a guess where the map is silent) include "
+                     f"{row['driving_side']}-hand traffic, {marks['centre']} lines and {marks['give_way']} for give way.")
+    for road in streets:
+        tag = tags.get(ids.get(road.id), {})
+        side = tag.get("driving_side")
+        lines = tag.get("markings")
+        if lines not in roads.MARKINGS:
+            lines = {"no": "none", "yes": "centre"}.get(tag.get("lane_markings"))
+        drive = side if side in ("left", "right") else row["driving_side"]
+        road._place_defaults = drive, marks["centre"], lines
+    try:
+        yield look
+    finally:
+        for road in streets:
+            vars(road).pop("_place_defaults", None)

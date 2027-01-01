@@ -78,11 +78,16 @@ def walk(scene, anim) -> list:
                 st.update(before)
                 continue
             t0, length = float(times[i].start), float(times[i].duration)
+            stands = b.kind == "POSE" and t0 <= 0.0 and length <= 0.0        # (task 0847f: the film starts in this pose, as Build
+            if stands:                                                       #  has it: nobody sees the joints go there)
+                before = dict(st)
             for name, keys in k.jkeys.items():
                 vals = [float(q[1]) for q in keys if q[0] >= 2]
+                if stands:
+                    vals = vals[-1:]
                 if not vals or not all(math.isfinite(v) for v in vals):
                     continue
-                if b.kind in ("POSE", "CAD") and abs(vals[-1] - vals[0]) <= SAME:
+                if b.kind in ("POSE", "CAD") and not stands and abs(vals[-1] - vals[0]) <= SAME:
                     continue
                 ends = vals[1:3] if name in k.lines else vals          # (a program: [stands, low, high, end])
                 out.append(Move(i, b.kind, name, t0 + k.late * length, t0 + length, vals[0], vals[-1], min(ends),

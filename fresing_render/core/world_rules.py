@@ -63,6 +63,101 @@ def corners(x: float, y: float, turn: float, w: float, d: float) -> np.ndarray:
     return np.array([(x + c * u - s * v, y + s * u + c * v) for u, v in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))])
 
 
+def footprints(placed):
+    """Metres and degrees from world_edits.Put. Reserve only the accepted placements."""
+    for p in placed:
+        size = THINGS[p.what]
+        yield corners(p.x, p.y, p.turn, size.w, size.d)
+
+
+def rail_space(pl):
+    """Reuse the fitted track samples for both planners and the final check."""
+    space = getattr(getattr(pl, "raw", None), "rail_space", None)
+    if space is not None and space.version == pl.terrain.version:
+        return space
+    return RailSpace(pl)
+
+
+class RailSpace:
+    """Track and crossing clearance shared by the planners, placement rules and inspection.
+
+    Heights are local metres at the rail head. Reserve the bed below and the train
+    space above. A low object can still pass beneath an elevated line.
+    """
+    def __init__(self, pl):
+        from . import real_tables
+
+        self.cells = Cells(12.)
+        self.parts = []
+        self.paths = []
+        self.crossings = []
+        self.version = pl.terrain.version
+        self.terrain = None
+        rails = getattr(pl, "rails", None)
+        worked = getattr(rails, "worked", None)
+        if worked is None:
+            stamp = next((s for s in pl.terrain.stamps if s.KIND == "rails"), None)
+            if stamp is not None:
+                worked = stamp.worked()
+        for crossing in getattr(rails, "level_crossings", ()):
+            box = corners(*crossing.at, 0, 20, 20)
+            self.crossings.append(box)
+            self._add(box, -math.inf, math.inf, "level crossing", crossing.track)
+        raw = getattr(pl, "raw", None)
+        if not self.crossings and getattr(raw, "map", None) is not None:
+            from . import geo
+            loc = geo.Local(pl.lat, pl.lon)
+            for node in raw.map.of("rail_point"):
+                if node.what in ("level_crossing", "crossing", "tram_level_crossing", "tram_crossing") and node.points is not None:
+                    x, y = loc.xy(*node.points[0])
+                    box = corners(float(x), float(y), 0, 20, 20)
+                    self.crossings.append(box)
+                    self._add(box, -math.inf, math.inf, "level crossing", node.id)
+        if worked and worked.tracks:
+            self.terrain = pl.terrain
+            for name, track in worked.tracks.items():
+                s = np.linspace(0, track.length, max(2, math.ceil(track.length / 2) + 1))
+                q = track.at(s)
+                self.paths.append((q.mid[:, :2], 2.6))
+                for a, b in zip(q.mid.tolist(), q.mid[1:].tolist()):
+                    x, y, z = a
+                    u, v, h = b
+                    angle = math.degrees(math.atan2(v-y, u-x))
+                    box = corners((x+u)/2, (y+v)/2, angle, math.hypot(u-x, v-y)+.2, 5.2)
+                    self._add(box, min(z, h)-.6, max(z, h)+real_tables.RAIL_CLEAR["rail"], "rail", name)
+        else:
+            x0, y0, x1, y1 = pl.terrain.rect
+            for path, half in getattr(raw, "rails", ()):
+                rect = x0-half, y0-half, x1+half, y1+half
+                for line, _ in P.clip_line(path, rect):
+                    self.paths.append((line, half))
+                    for (x, y), (u, v) in zip(*P.cut_segments(line[:-1], line[1:], 12.)):
+                        box = corners((x+u)/2, (y+v)/2, math.degrees(math.atan2(v-y, u-x)),
+                                      math.hypot(u-x, v-y)+2*half, 2*half)
+                        self._add(box, -math.inf, math.inf, "rail", "rail bed")
+
+    def _add(self, poly, low, high, reason, name):
+        self.cells.add(len(self.parts), (*poly.min(0), *poly.max(0)))
+        self.parts.append((poly, low, high, reason, name))
+
+    def hit(self, poly, height, z=None):
+        if not self.parts:
+            return None
+        p = np.asarray(poly, float)[:, :2]
+        lo, hi = p.min(0), p.max(0)
+        for i in self.cells.near(*lo, *hi):
+            q, low, high, reason, name = self.parts[i]
+            if (lo > q.max(0)).any() or (hi < q.min(0)).any():
+                continue
+            if z is None:
+                z = float(self.terrain.height(*((lo + hi) / 2))) if self.terrain else 0.
+            if z + height < low or z > high:
+                continue
+            if not P.apart(p, q):
+                return reason, name
+        return None
+
+
 def gap(r: np.ndarray, closed: bool, A: np.ndarray, B: np.ndarray, far: float = 25.0) -> float:
     """The smallest distance between an outline (or a line) and straight pieces; 0 where they cross, inf beyond ``far``."""
     if not len(A) or not len(r):
@@ -130,6 +225,7 @@ class Rules:
 
     def __init__(self, book: Book, gone=(), values=None):
         self.book, self.gone, self.values = book, set(gone), values or (lambda name: (book.pieces[name].values))
+        self.rails = getattr(book, "_rails", None)
         self._ways = None
         self._key = None
         self.things: dict = {}                             # name -> outline
@@ -204,7 +300,7 @@ class Rules:
             return "A place is two numbers in metres"
         _ways = self.ways
         stood = self.book._stood
-        key = (self._key, what, t.w, t.d, x, y, turn)
+        key = (self._key, what, t.w, t.d, t.h, x, y, turn)
         why = stood.get(key)
         if why is None or ignore:
             why = self._stands(t, x, y, turn, ignore)
@@ -238,6 +334,9 @@ class Rules:
         if lo[0] < x0 or lo[1] < y0 or hi[0] > x1 or hi[1] > y1:
             return f"A {t.words} at ({x:.0f}, {y:.0f}) would stand outside the square ({x0:.0f} … {x1:.0f}, {y0:.0f} … {y1:.0f})"
         here = f"A {t.words} at ({x:.1f}, {y:.1f})"
+        blocked = self.rails and self.rails.hit(r, t.h)
+        if blocked:
+            return f"{here} would stand in the {blocked[0]} clearance ({blocked[1]})"
         if any(self.book.is_wet(*p) for p in (*r, (x, y))):
             return f"{here} would stand in water"
         box = (lo[0] - 0.5, lo[1] - 0.5, hi[0] + 0.5, hi[1] + 0.5)
@@ -291,6 +390,12 @@ class Rules:
             i = min(max(int(np.searchsorted(at, s, side="right")) - 1, 0), len(at) - 2)
             if s - w / 2 < at[i] - 1e-6 or s + w / 2 > at[i + 1] + 1e-6:
                 return f"The gate at {s:.1f} m does not fit between two corners of the fence ({at[i]:.1f} … {at[i + 1]:.1f} m)"
+        if self.rails and self.rails.parts:
+            for a, b in zip(*P.cut_segments(q[:-1], q[1:], 2.)):
+                band = corners(*((a+b)/2), math.degrees(math.atan2(*(b-a)[::-1])), math.dist(a, b), .3)
+                blocked = self.rails.hit(band, 2.)
+                if blocked:
+                    return f"The fence would cross the {blocked[0]} clearance ({blocked[1]})"
         A, B = _open_at(q, gates)
         for a, b in zip(*P.cut_segments(q[:-1], q[1:], 1.0)):
             if self.book.is_wet(*((a + b) / 2)):

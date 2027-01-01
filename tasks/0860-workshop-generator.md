@@ -296,7 +296,7 @@ stopped at its 15 minutes on a slow runner, in the middle of an ordinary import;
 - **Generate a yard, quay or field…** at the top: three tiles, a size, a number, "Hold what matters" (hall, store, fence, parking, containers,
   pond, trees), Generate, Again, Back. The machine never moves. Keep my workshop lays the place round the user's own buildings.
 - It ends as ordinary pieces: pads, surfaces, quay, fence and gates, roads, buildings, car park, sea or pond, plants, props.
-- **Step 11 Surfaces, quays, fences:** draw each with clicks, change its look and sizes, Move…, Turn, Remove, Gate….
+- **Step 12 Surfaces, quays, fences:** draw each with clicks, change its look and sizes, Move…, Turn, Remove, Gate….
 - **Put this workshop on my terrain** (step 8): level ground and a road to the main door, round car parks and other buildings; it refuses in words
   when something stands right before the door.
 - The question before Generate, Again and Back names what the user changed or made (terrain, buildings, pieces, things).

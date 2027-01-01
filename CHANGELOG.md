@@ -5,6 +5,41 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.753 – 1 Jan 2027 – Vehicles on the ground and along the road: bumps, potholes, ruts (0847d) · A crane drives in and sets itself up (0847f) · Hydraulic track tensioner (0922c) · Driving on roads and rough ground (1036c)
+
+### Vehicles on the ground and along the road: bumps, potholes, ruts (task 0847d)
+
+- **Drive along this road**: right click on a road and the vehicle drives in its lane, on the side that country drives on. At a crossing or
+  roundabout click the way it goes. Move the road later and the path moves along. It keeps off
+  the red cycle strips.
+- **Potholes and ruts**: a new step **11 Bumps and ruts** in the Surroundings maker (Outdoor). Brush them into the ground, a road or a gravel
+  yard, with their depth in mm; Fill up makes it level again.
+- **Speed bumps and kerbs**: right click on a road > **Speed bump here**, or take them from the props. Wheels climb over them.
+- Mud is rougher than grass, asphalt is flat, and a muddy bend is taken slower. The fine ground is drawn too: no wheel floats or sinks.
+- Through water the wheels stand on the bottom, and Build says how deep it is.
+
+### A crane drives in and sets itself up (task 0847f)
+
+- **8 Lifting plan > Equipment > Drives in and sets up…**: one click makes an all-terrain crane's arrival as an animation – it drives in with its axles steering, stops where you placed it, puts its legs out and its jacks down, lets its hook go from the bumper, and brings its boom up and its hook down. It comes from a side where nothing stands in the way, or along a path you drew.
+- All of it is ordinary steps in **6 Animation** and an ordinary path: make a step longer, drag a dot, add your own steps after it. Made again, your own steps stay.
+- **The hook is tied while a crane drives**: a sling holds it at the towing eye of the front bumper, also after **Ready for the road**. In the arrival it is taken off as a step of its own, before the boom goes up.
+- The **all-terrain cranes** have wheel wells now: their tyres steer to the end without reaching into the frame. A crane that is already in a project keeps its old shape; place it again to get the new one.
+- A crane set to **On site** that goes along a path with its nose held to one side turns all its wheels that way (crab steering); before, they slid.
+- **Build** no longer says now and then that two steps move a joint at the same time when one starts exactly where the other ends.
+
+### Hydraulic track tensioner (task 0922c)
+
+- **4 Motion > Machines on track sets > Set up a tracked machine…** has a new step, **Track tensioners**: tick a set whose tracks are kept
+  tight by a cylinder. Over a stone the end wheel that does not drive gives way inward, the shoes wrap further round the stone, and
+  the cylinder pushes the wheel out again after it. Stroke and "soft – firm" are yours to set.
+- Parts from CAD move along: click the wheel, the fork and rod, and the barrel. A track the app made draws a simple cylinder.
+- Machines set up before play as they did; the tick is off until you set it.
+
+### Driving on roads and rough ground (task 1036c)
+
+- **Speed bump here** puts a bump in every motorway lane and leaves the central reserve and hard shoulders clear.
+- On a drive over uneven ground, **Build** works out the tensioner’s next position only when the ground under the track changes.
+
 ## 0.2.752 – 31 Dec 2026 – Truck engines and gearboxes (0896a) · Hub reduction, all-wheel drive, springs (0896b) · Other parts for the two truck cabs (0903b) · A truck in full detail (1017a) · A truck from the cab down to the road (1019c)
 
 ### Truck engines and gearboxes (task 0896a)

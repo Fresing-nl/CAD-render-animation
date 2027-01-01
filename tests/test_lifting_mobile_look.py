@@ -108,6 +108,12 @@ HELD = (("FRONT BUMPER", "CHASSIS FRAME"), ("MUDGUARD", "CHASSIS FRAME"), ("STEE
         ("BOOM HEAD", "BOOM SECTION"), ("BOOM REST", "CARRIER DECK"))
 
 
+def in_its_pockets(axle, frame) -> bool:
+    """The struts stand IN the frame: a little to any side they meet it (a strut that ends below the frame would not)."""
+    return all(any(g.volume(g.common(g.xform(axle, g.T(dx, dy, 0.0)), t)) > 1.0 for t in frame)
+               for dx, dy in ((14.0, 0.0), (-14.0, 0.0), (0.0, 14.0), (0.0, -14.0)))
+
+
 @pytest.mark.parametrize("name", NAMES)
 def test_nothing_hangs_in_the_air(name):
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
@@ -118,6 +124,8 @@ def test_nothing_hangs_in_the_air(name):
         to = [s for n, s in rows if n.startswith(on)]
         for s in (s for n, s in rows if n == what):
             d = min(BRepExtrema_DistShapeShape(s, t).Value() for t in to)
+            if what == "STEERED AXLE" and d <= 12.1:         # (task 0847f: its struts slide in pockets of the frame, 12 mm free
+                d = 0.0 if in_its_pockets(s, to) else d      # all round, so the axle can go up and down)
             if d > 0.5:
                 loose.append((what, on, round(d, 1)))
     assert loose == []
