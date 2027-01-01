@@ -155,3 +155,34 @@ def test_repeated_local_plots_vary_by_number_but_surveyed_lines_match():
     assert fences(4) == fences(4)
     assert fences(4) != fences(7)
     assert fences(4, (200, 300)) == fences(7, (200, 300))
+
+
+def test_cut_list_is_shared_by_the_panel_and_swing_gate():
+    from fresing_render.core import fence_rules as rules
+    assert sum(k.family == "fence" for k in BK.kinds().values()) >= 30
+    t = terrain.Terrain.new(20, 20, 1)
+    panels, gates = set(), set()
+    for top in rules.TOPS:
+        st = X.Barrier(points=((-3, 0), (3, 0)), style="wood", height=1.5,
+                       gates=((3., 1.2, "swing", 0.),), details={"top": top})
+        q = X.shape(t, st, BK.CLOSE).co
+        for group, mask in ((panels, q[:, 0] < -1), (gates, abs(q[:, 0]) < .5)):
+            group.add(q[mask].tobytes())
+    assert len(panels) == len(gates) == 6
+
+
+def test_flowering_months_and_cut_profiles():
+    from fresing_render.core import fence_rules as rules
+    t = terrain.Terrain.new(20, 20, 1)
+    assert len(rules.PLANTS) >= 15
+    for kind, (winter, months, density) in rules.PLANTS.items():
+        st = X.Barrier(points=((-2, 0), (2, 0)), style=kind, season="scene")
+        looks = X.shape(t, st, month=1).looks
+        assert ("bw_leaf_brown" in looks) == (winter == "brown")
+        if density:
+            assert "bw_bloom" in X.shape(t, st, month=months[0]).looks
+            assert "bw_bloom" not in X.shape(t, st, month=8).looks
+        assert not st.details
+    for cut in ("square", "round", "high", "wild"):
+        st = X.Barrier(points=((0, 0), (4, 0)), style="holly", details={"cut": cut})
+        assert np.isfinite(X.shape(t, st).co).all()

@@ -13,4 +13,4 @@ def draw(run):
 
 
 KIND = Kind("hawthorn", "Hawthorn, in the field", "Uneven and open at the foot, twigs seen through it, bare in winter", "hedge", draw, high=1.9, wide=1.2,
-            post=("bw_green", 0.11), leaf="bars", map=("hawthorn", "crataegus", "blackthorn", "hedgerow", "field", "corylus", "acer"), order=6)
+            post=("bw_green", 0.11), leaf="bars", map=("hawthorn", "crataegus", "hedgerow", "field", "acer"), order=6)

@@ -38,7 +38,20 @@ AGES = ((1918, "stone brick_english iron_low_wall"), (1950, "hedge beech brick")
         (1990, "chain_link wood conifer"), (9999, "boards_lying hornbeam weld_mesh"))
 STOCK = {"pine": (.140, .018, .010), "hardwood": (.145, .016, .006)}
 POSTS = {"wood": ("bw_larch", .10), "concrete": ("bw_precast", .10), "steel": ("bw_grey", .06)}
-CUTS = ("usual", "trimmed", "last", "grown", "broken")
+CUTS = ("usual", "trimmed", "last", "grown", "broken", "square", "round", "high", "wild")
+TOPS = ("flat", "pointed", "rounded", "slanted", "dog_eared", "lattice")
+# Winter, flowering months (north temperate estimates), conspicuous clusters/m².
+# Conifers bear cones. Wind-pollinated trees have no showy petalled flowers.
+PLANTS = {
+    "hedge": ("bare", (6, 7), 12), "box": ("keep", (3, 4), 0),
+    "beech": ("brown", (4, 5), 0), "hornbeam": ("brown", (4, 5), 0),
+    "conifer": ("keep", (), 0), "laurel": ("keep", (4, 5), 11),
+    "hawthorn": ("bare", (5, 6), 24), "ivy": ("keep", (9, 10), 8),
+    "holly": ("keep", (5, 6), 7), "yew": ("keep", (), 0),
+    "blackthorn": ("bare", (4,), 38), "hazel": ("bare", (1, 2, 3), 0),
+    "lilac": ("bare", (5, 6), 32), "dogrose": ("bare", (6, 7), 16),
+    "firethorn": ("keep", (5, 6), 31), "flowering": ("bare", (5, 6, 7), 42),
+}
 LAYOUTS = ("single", "overlap", "both")
 
 
@@ -103,6 +116,8 @@ def choose(country, neighbourhood, side, year, number, street=""):
         width, thickness, gap = rng.choice(list(STOCK.values()))
         details = dict(board=width, thickness=thickness, gap=gap, post=rng.choice(tuple(POSTS)),
                        layout=rng.choice(LAYOUTS))
+        if style == "wood":
+            details["top"] = rng.choice(TOPS)
     elif BK.kinds()[style].family == "hedge":
         details = dict(cut="broken" if worn else "grown" if neighbourhood == "farm" else rng.choice(("trimmed", "last")))
     return dict(style=style, height=min(high, limit), age=round(age, 3), details=details)
@@ -120,7 +135,7 @@ def checked(details):
             if type(value) in (float, int) and lo <= round(value, 6) <= hi:
                 out[key] = round(value, 6)
                 continue
-        elif (key == "wire" and isinstance(value, bool)) or value in {"post": tuple(POSTS), "cut": CUTS, "layout": LAYOUTS}.get(key, ()):
+        elif (key == "wire" and isinstance(value, bool)) or value in {"post": tuple(POSTS), "cut": CUTS, "layout": LAYOUTS, "top": TOPS}.get(key, ()):
             out[key] = value
             continue
         raise ValueError(f"Check the fence setting {key}")

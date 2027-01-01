@@ -132,6 +132,14 @@ __all__ = ["boards_along", "boards_up", "far_boards", "fate", "posts", "rails", 
 def decking(run, B, lo, hi, lying, face, gate=False):
     """Cut the end board to fit. Keep full boards at stock width, even on a gate."""
     d = run.details
+    profile = d.get("top", "flat")
+    if d.get("rails"):
+        rail_fill(run, B, lo, hi)
+        return
+    if profile == "lattice" and not lying:
+        border = hi - min(.32, (hi - lo) * .23)
+        lattice(run, B, border, hi, face)
+        hi = border
     width, thickness, gap = d.get("board", .14), d.get("thickness", .018), d.get("gap", .010)
     layout = d.get("layout", "single")
     # Lap alternate courses over one another. A second face is shifted by half a pitch.
@@ -167,7 +175,22 @@ def decking(run, B, lo, hi, lying, face, gate=False):
                     y = a[j] + (b[j] - a[j]) * v
                     run.plate(B, [i[j]], [(x, bottom[j] - drop), (y, bottom[j] - drop * .6),
                                           (y, bottom[j]), (x, bottom[j])], w0[j], w1[j], "bw_oak", age=1.)
-        if lying:
+        if not lying and profile not in ("flat", "lattice"):
+            cuts = {"pointed": [(1, .61), (.5, 0), (0, .61)],
+                    "slanted": [(1, .45), (0, 0)],
+                    "dog_eared": [(1, .2), (.8, 0), (.2, 0), (0, .2)]}
+            if profile == "rounded":
+                cuts[profile] = [(.5 + .5 * np.cos(q), .5 - .5 * np.sin(q))
+                                 for q in np.linspace(0, np.pi, 13 if run.close else 5)]
+            curve = d.get("curve", 0)
+            if curve:
+                f = ((a + b) / B.L[i] - 1) ** 2
+                top -= min(.17, (hi - lo) * .13) * (f if curve > 0 else 1 - f)
+            shape = [(a, bottom), (b, bottom)]
+            for fraction, drop in cuts[profile]:
+                shape.append((a + (b-a)*fraction, top - np.minimum(b-a, (top-bottom)*.45)*drop))
+            run.plate(B, i, np.array(shape).transpose(2, 0, 1), w0, w1, "bw_larch", age=fresh)
+        elif lying:
             run.box(B, i, 0., B.L[i], lo + a, lo + b, w0, w1, "bw_larch", age=fresh, bottom=True, grain="u")
         else:
             run.box(B, i, a, b, bottom, top, w0, w1, "bw_larch", age=fresh, bottom=True, grain="v")
@@ -184,13 +207,25 @@ def timber(run, lying):
     look, size = POSTS[run.details.get("post", "wood")]
     B = run.bays(1.8 if lying else 2.4, step=True, lean=sunk(run))
     # Leave room for the gate posts, which are drawn separately.
-    posts(run, B, size, .025, look, cap=True, every=slice(int(run.gates[0]), -1 if run.gates[1] else None))
+    use = slice(int(run.gates[0]), -1 if run.gates[1] else None)
+    posts(run, B, size, .025, look, cap=True, every=use)
+    if run.close:
+        idx, pos = run.posts(B)
+        i, x = idx[use], pos[use]
+        k = size / 2 + .009
+        run.box(B, i, x-k, x+k, -.04, .065, -k, k, "bw_precast")
+        if look == "bw_larch":
+            peak = run.h + .047
+            cut = np.array([(x-k, x*0+peak), (x+k, x*0+peak), (x, x*0+peak+.024)])
+            run.plate(B, i, cut.transpose(2, 0, 1), -k, k, look)
     if run.far:
         far_boards(run, B, .04, run.h)
         return
     lo = .04
     if not lying:
         positions = (.18, .82) if run.h < 1.5 else (.18, .5, .82)
+        if run.details.get("top") == "lattice":
+            positions = (.18, .72)
         # House the rail ends in the posts. A second rail supports reverse boards.
         both = run.details.get("layout") == "both"
         depth = min(.037, size / 2) if both else .037
@@ -200,3 +235,47 @@ def timber(run, lying):
     margin = np.minimum(.35, B.L * .32)
     run.climbers(B, B.all, margin, B.L - margin, .05, run.h, size / 2 + .02)
     run.grown(.07)
+
+
+def lattice(run, B, bottom, top, face):
+    """Two layers of battens clipped to the opening, seated in a top and bottom rail."""
+    h = top - bottom
+    rails(run, B, [top-.015, bottom+.015], .03, .038, "bw_oak", off=face+.008, sag=0)
+    for i, length in enumerate(B.L):
+        count = max(1, round((length + h) / .16))
+        offset = (np.arange(count) + .5) * (length + h) / count - h
+        a, b = np.maximum(0, offset), np.minimum(length, offset+h)
+        for turn, w in ((1, face), (-1, face+.012)):
+            x, y = (a, b) if turn == 1 else (length-a, length-b)
+            z, t = bottom+a-offset, bottom+b-offset
+            corners = [(x, z-.012), (y, t-.012), (y, t+.012), (x, z+.012)]
+            run.plate(B, np.full(count, i), np.array(corners[::turn]).transpose(2, 0, 1), w, w+.012, "bw_larch")
+
+
+def rail_fill(run, B, lo, hi):
+    rails(run, B, np.linspace(lo+.14, hi-.055, run.details["rails"]), .087, .038,
+          "bw_larch", off=.069, sag=0)
+    if run.details.get("brace"):
+        for direction in (1, -1):
+            z, t = lo+.14, hi-.055
+            if direction < 0:
+                z, t = t, z
+            x, y = B.L * 0, B.L
+            points = [(x, x+z-.04), (y, x+t-.04), (y, x+t+.04), (x, x+z+.04)]
+            run.plate(B, B.all, np.array(points).transpose(2, 0, 1), .012*direction-.019,
+                      .012*direction+.019, "bw_oak")
+
+
+def rail_bay(run):
+    B = run.bays(1.8)
+    posts(run, B, .1, .02, "bw_oak", every=slice(int(run.gates[0]), -1 if run.gates[1] else None))
+    if run.far:
+        rails(run, B, [.25, run.h-.055], .087, .038, "bw_larch")
+        return
+    rail_fill(run, B, .07, run.h)
+    if run.close:
+        i, x = run.posts(B)
+        for z in np.linspace(.21, run.h-.055, run.details["rails"]):
+            heads = np.column_stack((x, x*0+z, x*0+.088))
+            run.wire(B, i, np.stack((heads, heads+[0, 0, .006]), 1), .008, "bw_zinc", 8, cap=True)
+    run.grown(.08)

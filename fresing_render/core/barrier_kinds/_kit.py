@@ -482,7 +482,7 @@ def gate(run: Run, K, g) -> None:
     how far open)."""
     _m, w, how, far_open = g
     look, thick = K.post
-    if K.id in ("wood", "boards_lying"):
+    if K.id in ("wood", "boards_lying") or K.defaults:
         from ..fence_rules import POSTS
         look, thick = POSTS[run.details.get("post", "wood")]
     B = run.bays(1e6)
@@ -571,7 +571,7 @@ def _leaf(run: Run, G: Bays, K, w: float, h: float) -> None:
         run.box(G, one, w - .103, w - .037, z - .052, z + .052, face, face + .01, "bw_iron", bottom=True)
         run.wire(G, one, [[(w - .07, z, face), (w - .07, z, face + .055), (w - .19, z, face + .055)]], .011, "bw_iron", 8, cap=True)
         run.box(G, one, w - .072, w + .046, z - .025, z - .01, face + .011, face + .025, "bw_iron", bottom=True)
-        decking(run, G, lo, h, K.id == "boards_lying", .025, gate=True)
+        decking(run, G, lo, h, K.id == "boards_lying" or run.details.get("lying"), .025, gate=True)
         return
     if K.leaf in ("frame", "iron", "sheet"):
         look = "bw_iron" if K.leaf == "iron" else "bw_zinc"

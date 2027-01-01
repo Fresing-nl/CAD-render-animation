@@ -13,4 +13,4 @@ def draw(run):
 
 
 KIND = Kind("flowering", "Flowering, loose", "Left to grow as it likes, full of blossom in summer, bare in winter", "hedge", draw, high=1.6, wide=1.1,
-            post=("bw_green", 0.11), leaf="boards", map=("flowering", "rosa", "rose", "syringa", "lilac", "forsythia", "hydrangea", "spiraea", "hibiscus", "nerium", "oleander"), order=7)
+            post=("bw_green", 0.11), leaf="boards", map=("flowering", "forsythia", "hydrangea", "spiraea", "hibiscus", "nerium", "oleander"), order=7)

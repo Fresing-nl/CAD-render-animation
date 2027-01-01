@@ -209,6 +209,8 @@ class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
                        description="Clear space between planks on the same face. Use zero to close the joints")
     width: FloatProperty(name="Overall width", min=0., max=5., default=0., options={"SKIP_SAVE"},
                          description="Width of the hedge or wall. Zero uses the usual width for its kind")
+    top: EnumProperty(name="Board top", options={"SKIP_SAVE"}, description="Cut the board heads on the fence and its gate",
+                      items=[(k, k.replace("_", " ").capitalize(), "Use the same finish on the gate") for k in fence_rules.TOPS])
     layout_face: EnumProperty(name="Boards", options={"SKIP_SAVE"}, description="How planks cover the rails or posts",
                               items=[("single", "One face", "One layer with the gap you choose"),
                                      ("overlap", "Overlapping", "Alternate boards cover the joint by 19 mm"),
@@ -221,7 +223,11 @@ class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
                              ("trimmed", "Just trimmed", "A short, even surface"),
                              ("last", "Last year", "A season of new shoots"),
                              ("grown", "Grown out", "Long shoots and an uneven top"),
-                             ("broken", "Gaps and dead wood", "Leave a gap beside dead stems and expose the wire")])
+                             ("broken", "Gaps and dead wood", "Leave a gap beside dead stems and expose the wire"),
+                             ("square", "Square", "Flat top with tight shoulders"),
+                             ("round", "Round", "Cut a curved crown"),
+                             ("high", "High", "Taper the sides to a narrow top at the chosen height"),
+                             ("wild", "Wild", "Let long shoots spread out")])
     wire: BoolProperty(name="Post and wire inside", options={"SKIP_SAVE"},
                        description="Run three wires through the hedge. Mixed and broken hedges already have them")
     season: EnumProperty(name="Season", default="scene",
@@ -268,6 +274,8 @@ class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
             units_fields.prop(col, self, k)
             if k == "height" and kind:
                 if kind.id in ("wood", "boards_lying"):
+                    if kind.id == "wood":
+                        col.prop(self, "top")
                     for key in ("layout_face", "post", "board", "thickness", "gap"):
                         if key != "gap" or self.layout_face != "overlap":
                             units_fields.prop(col, self, key)
@@ -296,6 +304,8 @@ class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
                 width = getattr(st, "width", 0.) if st.style == style else 0.
                 if style in ("wood", "boards_lying"):
                     details = dict(board=self.board, thickness=self.thickness, gap=self.gap, layout=self.layout_face, post=self.post)
+                    if style == "wood":
+                        details["top"] = self.top
                 elif kind and (kind.family == "hedge" or kind.id in FREE_WALLS):
                     if kind.family == "hedge":
                         details = dict(cut=self.cut, wire=self.wire)

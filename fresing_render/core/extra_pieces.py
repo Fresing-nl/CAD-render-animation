@@ -837,7 +837,7 @@ def levels(t: T.Terrain) -> dict:
 def in_month(st, month):
     """Keep the saved choice separate from the season used to draw an edge."""
     if isinstance(st, (Garden, Barrier)) and st.season == "scene":
-        return replace(st, season=fence_rules.season(month))
+        return replace(st, season=fence_rules.season(month), details={**st.details, "month": int(month)})
     return st
 
 

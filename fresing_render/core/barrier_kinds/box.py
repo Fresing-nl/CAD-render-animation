@@ -13,4 +13,4 @@ def draw(run):
 
 
 KIND = Kind("box", "Box, clipped low", "Tiny leaves, clipped sharp and low, round beds and front gardens", "hedge", draw, high=0.6, wide=0.4,
-            post=("bw_green", 0.11), leaf="boards", map=("box", "buxus", "ilex", "boxwood"), order=2)
+            post=("bw_green", 0.11), leaf="boards", map=("box", "buxus", "boxwood"), order=2)

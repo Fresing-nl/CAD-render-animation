@@ -39,6 +39,7 @@ class Kind:
     leaf: str = "boards"            # the gate's leaf: _kit.LEAVES
     map: tuple = ()                 # what a map calls it: words of fence_type, wall, material, genus
     ground: bool = False            # it makes a step in the ground on its left
+    defaults: tuple = ()            # stock settings shared with its gate
     order: int = 50                 # its place in a list
 
 
@@ -74,6 +75,12 @@ def draw(M, no: dict, t, points, closed: bool, kind: str, high: float, wide: flo
     K = kinds()[kind]
     if level not in LEVELS:
         raise ValueError(f"A level is one of {', '.join(LEVELS)}")
+    details = {**dict(K.defaults), **(details or {})}
+    if K.family == "hedge":
+        from ..fence_rules import PLANTS
+        if kind in PLANTS:
+            winter, months, density = PLANTS[kind]
+            details["growth"] = (winter, density if details.get("month", 6) in months else 0)
     line = _kit.Line(points, closed)
     wide = wide or K.wide
     stops = [(m - w / 2, m + w / 2) for m, w, *_ in gates]

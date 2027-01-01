@@ -13,4 +13,4 @@ def draw(run):
 
 
 KIND = Kind("conifer", "Conifer", "Dense dark sprays, tall, green all year", "hedge", draw, high=2.2, wide=0.8,
-            post=("bw_green", 0.11), leaf="boards", map=("conifer", "thuja", "cupressus", "chamaecyparis", "cupressocyparis", "taxus", "yew", "picea", "juniperus"), order=4)
+            post=("bw_green", 0.11), leaf="boards", map=("conifer", "thuja", "cupressus", "chamaecyparis", "cupressocyparis", "picea", "juniperus"), order=4)

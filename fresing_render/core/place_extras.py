@@ -1107,7 +1107,7 @@ def style_of(what: str, tags: dict, works: bool) -> tuple:
             return style, h or 0.6, 0.45
         return style, h or (4.0 if what == "city_wall" else 1.8), 1.2 if what == "city_wall" else 0.0
     if named := BK.of_map(tags, "fence"):
-        if named in ("bars", "iron_low_wall", "pales", "ranch", "boards_lying", "weld_mesh", "picket") and "railing" not in v:
+        if (BK.kinds()[named].defaults or named in ("bars", "iron_low_wall", "pales", "ranch", "boards_lying", "weld_mesh", "picket")) and "railing" not in v:
             return named, h or BK.kinds()[named].high, 0.0
     if BARS & set(v):
         return "palisade", h or 1.6, 0.0

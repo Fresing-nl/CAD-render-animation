@@ -33,7 +33,7 @@ class Spec:
 
 def _outline(sp: Spec, m: int) -> np.ndarray:
     """(m x 2): across -1 … 1 (left to right over the top) and up 0 … 1 of a hedge's surface, evenly along it."""
-    r = 0.16 + 0.5 * sp.loose
+    r = min(.98, sp.round + .06 + .5 * sp.loose)
     a = np.linspace(0, math.pi / 2, 7)
     x = np.concatenate([[1.0, 1.0 + 0.10 * sp.loose], (1 - r) + r * np.cos(a)])
     y = np.concatenate([[0.0, 0.38], (1 - 0.75 * r) + 0.75 * r * np.sin(a)])
@@ -74,6 +74,8 @@ def _surface(run, sp: Spec, s, m: int, inset: float):
     end = 0.49 + 0.51 * np.sqrt(1 - (1 - np.clip(end, 0, 1)) ** 2)                   # rounded ends
     wild = 0.35 * age + sp.loose
     high = run.h * (1 - 0.19 * (1 - end)) + (sp.top + 0.10 * wild) * _kit.noise(one, 1.6, run.flip) + 0.04 * wild * _kit.noise(one, 0.5, 3)
+    if run.details.get("cut") == "broken":
+        high *= .48 + .52 * np.sin(np.minimum(1, np.minimum(s-run.s0, run.s1-s) / .62) * math.pi / 2)
     hole = np.clip((_kit.noise(one, 0.8, run.flip + 5) - 0.62 + 0.75 * max(0.0, age - 0.3)) * 1.8, 0, 1) if not run.far else np.zeros(n)
     hole = hole * hole * (3 - 2 * hole)
     low = sp.foot * (0.6 + 0.8 * (0.5 + 0.5 * _kit.noise(one, 0.5, 9))) + hole * min(0.34, 0.26 * run.h) * min(1.0, 0.35 + age)
@@ -159,6 +161,12 @@ def _branches(run, sp, brown=False):
         grow(tips[:, -1], 3, h * .56, .65, .021, 2)
         return
     stems = grow(p, 1, h * .43, .14, .027, 4)
+    if run.close and length > .6:
+        # Pleached stems rise diagonally through the next two stools.
+        q = stems[:-2, 1, None] + np.linspace(0, 1, 4)[None, :, None] * (
+            stems[2:, -1, None] - stems[:-2, 1, None])
+        q[:, 1:3, 1] *= -1
+        run.tube(np.concatenate([run.xy(q[..., 0], q[..., 1]), q[..., 2:]], axis=-1), .013, "bw_twig", 5)
     if run.close:
         # Crooked, low side growth intertwines neighbouring stools. Each new
         # shoot starts at an existing node, including at the old cut.
@@ -215,7 +223,16 @@ def draw(run, sp: Spec, mixed=False) -> None:
 
 def _patch(run, sp, cut):
     from dataclasses import replace
-    if cut != "usual":
+    if "growth" in run.details:
+        winter, bloom = run.details["growth"]
+        sp = replace(sp, winter=winter, bloom=bloom)
+    if cut in ("square", "round", "high", "wild"):
+        # Keep a surveyed height. The tall cut has narrow, battered sides.
+        radius, loose, taper = {"square": (.01, .01, .025), "round": (.85, .09, .04),
+                                "high": (.2, .08, .42), "wild": (.32, .91, .21)}[cut]
+        sp = replace(sp, round=radius, loose=loose, taper=taper, top=.01 + loose * .18,
+                     lumps=.015 + loose * .085)
+    elif cut != "usual":
         loose = {"trimmed": .01, "last": .34, "grown": .8, "broken": .85}[cut]
         sp = replace(sp, loose=loose, top=.014 + .15 * loose, lumps=.016 + .09 * loose,
                      foot=min(sp.foot, .15 * run.h), taper=.05 + .15 * loose)
