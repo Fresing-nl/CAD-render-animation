@@ -1,5 +1,8 @@
 # 1043h · Fences, hedges, yards, quays, fields and drives
 
+23:37 UTC · The 33 previous trade choices reproduced their earlier plans. The revised ten views are with a fresh reviewer, without names or a list to choose from.
+![Grain handling](../../1043_page/h/plot06.jpg)
+
 23:35 UTC · The 54 drive checks passed again with lighter bike stands and shared corners. Twenty invented street maps produced 6,726 drive parts. The world check flagged long empty stretches for review.
 ![Sleeping tents](../../1043_page/h/plot09.jpg)
 
