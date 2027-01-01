@@ -385,27 +385,28 @@ def _equipment(d):
     for i in range(3 if d.near else 1):
         q = np.column_stack((s, np.full_like(s, y+.06*(i-1)), np.full_like(s, 2.99)))
         d.bars(q[:-1], q[1:], tube(.036, 8), [0, 0, 1], "cable")
-    if d.out.equipment.vent != "jet" or h < CLEAR["road"] + 1.2 or c.half < 2:
+    scale = c.fan_scale
+    if d.out.equipment.vent != "jet" or h < CLEAR["road"] + 1.22*scale or c.half < 2:
         return
     for x in np.arange(35, L-6, 100):
-        z = h-.78
-        for y in (-.62, .62):
-            d.bars([[x-1.6, y, z]], [[x+1.6, y, z]], tube(.4, 24), [0, 0, 1], "steel")
+        z = h-.78*scale
+        for y in (-.62*scale, .62*scale):
+            d.bars([[x-1.6*scale, y, z]], [[x+1.6*scale, y, z]], tube(.4*scale, 24), [0, 0, 1], "steel")
             for side in (-1, 1):
-                a = x+side*1.6
-                d.bars([[a-.055, y, z]], [[a+.055, y, z]], tube(.428, 24), [0, 0, 1], "rim")
+                a = x+side*1.6*scale
+                d.bars([[a-.055, y, z]], [[a+.055, y, z]], tube(.428*scale, 24), [0, 0, 1], "rim")
                 a += side*.065
-                d.bars([[a-.012, y, z]], [[a+.012, y, z]], tube(.367, 24), [0, 0, 1], "fan")
+                d.bars([[a-.012, y, z]], [[a+.012, y, z]], tube(.367*scale, 24), [0, 0, 1], "fan")
                 if d.near:
                     for theta in np.arange(8)*math.pi/4:
                         v = np.array([0, math.cos(theta), math.sin(theta)])
-                        d.boxes([[a+.02*side, y, z]+.19*v], [.016, 0, 0], v*.16,
+                        d.boxes([[a+.02*side, y, z]+.19*scale*v], [.016, 0, 0], v*(.16*scale),
                                 np.cross([.044, 0, 0], v), "housing")
-                d.box(x+side*.88, y, h-.2, .085, .09, .52, "steel")
+                d.box(x+side*.88*scale, y, h-.2*scale, .085, .09, .52*scale, "steel")
                 if d.near:
-                    d.box(x+side*.88, y, h-.40, .1, .94, .08, "steel", .012)
-                    d.bars([[x+side*.88-.04, y, z]], [[x+side*.88+.04, y, z]],
-                           tube(.426, 24), [0,0,1], "housing")
+                    d.box(x+side*.88*scale, y, h-.40*scale, .1, .94*scale, .08, "steel", .012)
+                    d.bars([[x+side*.88*scale-.04, y, z]], [[x+side*.88*scale+.04, y, z]],
+                           tube(.426*scale, 24), [0,0,1], "housing")
 
 
 def _path(d):

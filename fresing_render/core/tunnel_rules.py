@@ -115,12 +115,15 @@ class Rule(NamedTuple):
     vent: int
     control: int
     traffic: int
+    bay_start: int
+    signal_start: int
+    sign_start: int
 
 
-ROAD = Rule("2004/54/EC I, III", 500, 500, 500, 25, 150, 250, 1000, 1000, 3000, 2000)
-NORWAY = ROAD._replace(source="N500 (2020) B/E + EU", cross=250, station=125, layby=500)
+ROAD = Rule("2004/54/EC I, III", 500, 500, 500, 25, 150, 250, 1000, 1000, 3000, 2000, 1500, 1000, 500)
+NORWAY = ROAD._replace(source="N500 (2020) B/E + EU", cross=250, station=125, layby=500, bay_start=500)
 FRANCE = ROAD._replace(source="FR covered trenches §1.1 + EU", escape=200, cross=200)
-RAIL = Rule("TSI 1303/2014 §4.2.1.5–6", 1000, 1000, 500, 50, 0, 0, 0, 0, 0, 0)
+RAIL = Rule("TSI 1303/2014 §4.2.1.5–6", 1000, 1000, 500, 50, 0, 0, 0, 0, 0, 0, 0, 0, 100)
 
 
 class Plan(NamedTuple):
@@ -155,7 +158,7 @@ def plan(c, tags, length):
     # Centre each pair of arrows in its own interval, away from door frames.
     # This keeps the maximum gap across an exit at or below the sign pitch.
     signs = []
-    if long or (rail and length > 100):
+    if length > rule.sign_start:
         for a,b in zip((0., *exits), (*exits, length)):
             count = math.ceil((b-a)/rule.signs)
             signs.extend(a+(np.arange(count)+.5)*(b-a)/count)
@@ -164,10 +167,10 @@ def plan(c, tags, length):
     busy = float(tags.get("traffic:per_lane", 3000)) > rule.traffic
     two_way = not twin and tags.get("oneway") not in ("yes", "1", "-1")
     bays = ()
-    if long and tags.get("shoulder") not in ("yes", "both"):
+    if length > rule.bay_start and tags.get("shoulder") not in ("yes", "both"):
         if rule is NORWAY:
             bays = tuple(np.arange(250, length-30, rule.layby))
-        elif two_way and length > 1500 and busy:
+        elif two_way and busy:
             bays = inside(rule.layby)
     # A shorter urban bore can still have jets. Long two-way and low
     # boxes get an extraction duct. These are illustrative choices.
@@ -181,4 +184,4 @@ def plan(c, tags, length):
         raise ValueError("Choose jet, duct or natural ventilation.")
     return Plan(rule.source, exits, portals(rule.station) if long else (),
                 portals(rule.hydrant) if long else (), tuple(signs),
-                bays, vent, busy and length > rule.control, length > 1000)
+                bays, vent, busy and length > rule.control, length > rule.signal_start)

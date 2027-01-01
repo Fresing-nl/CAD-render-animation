@@ -386,3 +386,22 @@ def test_mapped_cycle_passage_without_street_mouth():
     assert rd.details.lights and len(rd.details.lights) == len(rd.details.tunnel_watts)
     assert rd.place.terrain.channels["fr_road_openings"].any()
     assert not any("tunnel left open" in note for note in rd.notes)
+
+
+def test_inferred_width_does_not_pick_a_foreign_rule():
+    from fresing_render.core import tunnel_rules as R
+
+    tags = {"lanes": "3"}
+    c = K.choose(tags, "", None)
+    assert c.width == 10.5 and R.plan(c, tags, 1200).source == R.ROAD.source
+    assert R.plan(K.choose(tags, "NO", None), tags, 1200).source == R.NORWAY.source
+    assert R.plan(K.choose({"tunnel:section": "no-13"}, "", None), {}, 1200).source == R.NORWAY.source
+
+
+def test_fan_diameters_follow_section():
+    sizes = []
+    for name in ("no-55", "standard", "jp-three"):
+        t = make(tags={"tunnel:section": name}, line=[(0,0,0), (600,0,0)])
+        fan = next(p for p in t.parts if p.material == "fan")
+        sizes.append(np.ptp(fan.local[:,2]))
+    assert sizes[0] < sizes[1] < sizes[2]

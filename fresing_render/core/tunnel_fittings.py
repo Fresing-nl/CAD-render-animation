@@ -125,7 +125,7 @@ def services(d):
             d.bars([[x, y, .15]], [[x, y, .98]], tube(.079, 12), [1, 0, 0], "hydrant")
             d.bars([[x, y, .72]], [[x, y+.17*side, .72]], tube(.066, 12), [0, 0, 1], "steel")
             d.bars([[x, y, .96]], [[x, y, 1.01]], tube(.135, 16), [1, 0, 0], "fire")
-    if plan.controlled or (plan.stations and d.length > 1000):
+    if plan.controlled or plan.signals:
         for x in np.arange(10., d.length, 120. if plan.controlled else 220.):
             y = -side*(c.side(3.42)-.21)
             d.box(x, y, 3.46, .46, .24, .24, "camera", .042)
@@ -201,7 +201,7 @@ def controls(d, a, z, sg):
                tube(r, 40), [0,0,1], mat)
     # The clearance in metres with one decimal place.
     face = x+sg*.12
-    clearance = min(c.height,c.crown-1.22) if d.out.equipment.vent == "jet" else c.height
+    clearance = min(c.height,c.crown-1.22*c.fan_scale) if d.out.equipment.vent == "jet" else c.height
     _digits(d, [math.floor(clearance*10)], [face], pole, height, .154, "ink", across=True, direction=sg)
     d.box(face, pole+sg*.011, height-.13, .009, .059, .053, "ink")
     for k in (-1,1):

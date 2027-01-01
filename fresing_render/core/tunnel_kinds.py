@@ -76,6 +76,11 @@ class Section:
             return self.height / 2 + self.radius
         return self.height + (self.half * .48 if self.shape == "horseshoe" else 0)
 
+    @property
+    def fan_scale(self):
+        # Scale the casing, support frame and signed clearance together.
+        return .8 if self.width < 5 else 1.2 if self.width >= 10 else 1.
+
     def profile(self, n):
         """Right foot round to left foot. The invert closes this chain."""
         w, h = self.half, self.height
@@ -164,7 +169,7 @@ def choose(tags, country, year):
     surface = dict(canal="water", culvert="water", animal="earth").get(use, "asphalt")
     return Section(kind, shape, use, w, h, tags.get("surface", surface),
                    region["markings"]["centre"], region["country"] in ("NL", "DK") and not old, tuple(guesses),
-                   name or use, mouth, code or (spec.country if spec else ""), lanes,
+                   name or use, mouth, code or (spec.country if "tunnel:section" in tags else ""), lanes,
                    tags.get("tunnel:lining", spec.finish if spec else "lining"),
                    tags.get("tunnel:construction", spec.build if spec else "cut and cover"),
                    name == "nl-tram" or tags.get("railway") == "tram")
