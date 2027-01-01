@@ -416,3 +416,30 @@ def test_no_code_of_a_branch_runs_with_the_records():
     t = _text("test-reach.yml")
     assert "workflow_run.head_repository.full_name == github.repository" in t and "ref:" not in t
     assert re.search(r"permissions:\n  contents: read\n  actions: read\n\n", t) and "secrets." not in t
+
+
+def test_collect_reads_one_job_at_a_time_and_keeps_retries_and_shards(monkeypatch, tmp_path):
+    records = [_part("a", 1, **{"T:x": _u(False, ["x::bad"], part=[1], of=2)}),
+               _part("b", 1, **{"T:x": _u(part=[2], of=2)}),
+               _part("a", 2, **{"T:x": _u(part=[1], of=2)})]
+    arts = [dict(id=i, name=tr.PART + str(i), expired=False) for i in range(len(records))]
+    run = dict(head_repository=dict(full_name=tr.REPO))
+    fetched = []
+    monkeypatch.setattr(tr, "api", lambda url: dict(artifacts=arts) if "/artifacts?" in url else run)
+
+    def download(i):
+        fetched.append(i)
+        return {"part.json.xz": lzma.compress(json.dumps(records[i]).encode())}
+
+    def finish(run, parts, plan, out, root):
+        assert fetched == [0]                # the second download waits for the first to be consumed
+        units, red = tr.merge_parts(parts, compact=True)
+        assert fetched == [0, 1, 2]
+        assert tr.unpacked(units["T:x"]["rec"]) == tr._empty()
+        assert units["T:x"]["ok"] and units["T:x"]["cpu"] == 40
+        assert red == {"T:x": {"checks": ["x::bad"], "again": True}}
+        return 0
+
+    monkeypatch.setattr(tr, "download", download)
+    monkeypatch.setattr(tr, "finish", finish)
+    assert tr.cmd_collect("1", str(tmp_path)) == 0

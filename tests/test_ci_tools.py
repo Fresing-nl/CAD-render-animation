@@ -2403,7 +2403,7 @@ def test_the_precheck_says_how_many_jobs_are_left():
     most = max(n for n in range(100, 400) if not P.layout_too_big(n))
     assert P.room_line(most - 15) == f"a full run has {most - 15} jobs, room for 15 more (at most {most})"
     assert "room for 0 more" in P.room_line(most)
-    assert "too many" in P.room_line(most + 1) and "TARGET_MIN" in P.room_line(most + 1)
+    assert "too many" in P.room_line(most + 1) and "record the times" in P.room_line(most + 1)
 
 
 def test_times_measured_under_xdist_are_recorded_as_one_core_times():

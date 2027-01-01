@@ -613,6 +613,9 @@ def _after(scene, j: Job):
     if j.land is not None:
         from . import place_far
         do("The far land", place_far.put, scene, j.land, j.far[0].far_credits(j.land.photo))
+    # As in Make terrain, settle existing tracks before recording the new ground.
+    from . import maker_rails
+    do("The railway tracks", maker_rails.into_ground, scene)
     j.result = {"notes": list(rd.notes) + list(pl.notes), "warnings": faults + list(pl.warnings), "counts": dict(pl.counts),
                 "words": result_words(pl, rd)}
     scene[MADE] = json.dumps({
