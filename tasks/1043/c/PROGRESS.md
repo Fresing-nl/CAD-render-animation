@@ -1,5 +1,7 @@
 # 1043c · Tunnels and underpasses
 
+23:37 UTC · The [report](REPORT.md) and [pictures](../../1043_page/c/README.md) are ready. The square kilometre took 56.07 seconds to build against 55.61 before. Next is the lead’s review and your look at the pictures.
+
 23:36 UTC · The [picture page](../../1043_page/c/README.md) pairs old and new views. The guide now explains what changes with tunnel length. Next I’ll finish the report and check the links.
 ![Inside the road tunnel](../../1043_page/c/inside.jpg)
 
