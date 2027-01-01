@@ -375,10 +375,8 @@ def truck(lay):
     return result
 
 
-def bundle_start(v):
-    # The rear motor foot sits 540 mm behind the electric drive joint.
-    # Leave space for its casting and the front face of the manifold.
-    return -1.38 if v._got.get("power_source") in ("electric","fuel_cell") else -.95
+# Behind the retarder cooler, rear gearbox and electric motor feet.
+BUNDLE_START = -1.545
 
 
 def backbone(v):
@@ -408,12 +406,12 @@ def backbone(v):
         for i, (name, kind, diameter, mat) in enumerate(circuits):
             y = s*(.271 + .020*i)
             net.connect(name, kind, diameter, .045, "front distribution block", "rear distribution block",
-                        [(bundle_start(v), y, -.248), (-v.length+.16, y, -.248)], "PIPE", mat)
-    x = min(-1.75, v.axles_x[0]+1.62)
+                        [(BUNDLE_START, y, -.248), (-v.length+.16, y, -.248)], "PIPE", mat)
+    x = min(-1.75, v.axles_x[0]+1.62)-.72
     for s, label in ((1,"service"), (-1,"parking")):
         net.connect(label+" reservoir", "brake air", .016, .035, "air tank", "dryer valve",
-                    [(x,s*.178,-.385), (x+.10,s*.178,-.385),
-                     (x+.19,s*.282,-.365), (x+.19,s*.315,-.331)], "AIR PIPE")
+                    [(x,s*.178,-.385), (x-.10,s*.178,-.385),
+                     (x-.19,s*.282,-.365), (x-.19,s*.315,-.331)], "AIR PIPE")
     return net
 
 

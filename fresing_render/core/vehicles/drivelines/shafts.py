@@ -76,11 +76,13 @@ def shafts(v):
         b.add(*S.shaft(a, e, r, n, c, node, socket))
         if held:
             x, z = e[0] + .137, e[2]
-            b.add(S.turned("SHAFT BEARING", "rubber", [(.055, 0), (.095, 0), (.095, .045), (.055, .045)], e + [.16, 0, 0], e, n), rbox("SHAFT BEARING", "chassis", (.06, .82, .045), (x, 0, -.232), .006, 1),
-                  *[rbox("SHAFT BEARING", "chassis", (.055, .016, .09), (x, s * .098, z + .015), .004, 1) for s in (1, -1)], rbox("SHAFT BEARING", "chassis", (.055, .21, .014), (x, 0, z - .10), .004, 1))
+            # Bridge the carrier above the pipe clips. The arms hang
+            # from that bridge and reach right down to the retaining strap.
+            b.add(S.turned("SHAFT BEARING", "rubber", [(.055, 0), (.095, 0), (.095, .045), (.055, .045)], e + [.16, 0, 0], e, n), rbox("SHAFT BEARING", "chassis", (.06, .834, .036), (x, 0, -.171), .006, 1),
+                  *[rbox("SHAFT BEARING", "chassis", (.055, .016, .197), (x, s * .098, z + .0025), .004, 1) for s in (1, -1)], rbox("SHAFT BEARING", "chassis", (.055, .21, .014), (x, 0, z - .10), .004, 1))
             if c:
                 b.add(S.bolts("SHAFT BEARING BOLT", "zinc", [(x, s * .080, z - .107) for s in (1, -1)], (0, 0, -1), .020, .013), S.turned("SHAFT BEARING RING", "steel", [(.095, .004), (.101, .004), (.101, .041), (.095, .041)], e + [.16, 0, 0], e, n))
     return b.done()
 
 
-MODULE = Shape("shafts", "Propeller shafts", shafts, version=2, asks=("shafts_from", "shafts_to", "shaft_front", "condition"))
+MODULE = Shape("shafts", "Propeller shafts", shafts, version=3, asks=("shafts_from", "shafts_to", "shaft_front", "condition"))

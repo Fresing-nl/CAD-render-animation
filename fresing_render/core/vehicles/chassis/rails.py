@@ -104,7 +104,7 @@ def pipes(b, end):
         for s in (1, -1):
             b.add(rbox("PIPES", "black", (a - e, .03, .045), ((a + e) / 2, s * .392, -.085), 0, 0))
         return
-    a = lines.bundle_start(b.v)
+    a = lines.BUNDLE_START
     b.add(*(line.draw(6) for line in lines.backbone(b.v).lines.values()))
     for s in (1, -1):
         for x in (a+.030, e-.030):
@@ -123,8 +123,8 @@ def tanks(b):
         p = [(0, 0), (r * .55, .006), (r * .88, .030), (r, .062), (r, L - .062), (r * .88, L - .030), (r * .55, L - .006), (0, L)]
         b.add(S.turned("AIR TANK", "chassis", p, (a, s * .178, -.385), (a - 1, s * .178, -.385), 20 if b.v.close else 10))
         if b.v.close:
-            b.add(rbox("DRYER VALVE", "alu", (.085, .084, .061), (a+.19, s*.315, -.3005), .009, 1),
-                  S.bolts("VALVE STUD", "steel", [(a+.19, s*.34, -.331)], (0,0,-1), .016, .009))
+            b.add(rbox("DRYER VALVE", "alu", (.085, .084, .061), (a-L-.19, s*.315, -.3005), .009, 1),
+                  S.bolts("VALVE STUD", "steel", [(a-L-.19, s*.34, -.331)], (0,0,-1), .016, .009))
             for q in (.17, L - .17):
                 b.add(S.turned("AIR TANK STRAP", "steel", [(r, 0), (r + .004, 0), (r + .004, .028), (r, .028)], (a - q, s * .178, -.385), (a - q - 1, s * .178, -.385), 20),
                       rbox("AIR TANK HANGER", "chassis", (.05, .105, .020), (a - q - .014, s * .335, -.285), .005, 1))
