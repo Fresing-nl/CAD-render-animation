@@ -1,5 +1,7 @@
 # 1036e – Close-up, wear and light in one
 
+**1 Jan, 12:18 UTC** · Both EEVEE pictures passed off screen. The Client preview keeps the model locked. All 70 independent workspace and permission checks passed, as did the corrected 1038a planner test and full precheck. GitHub gets the rerun.
+
 **1 Jan, 12:01 UTC** · Older queue settings, Client preview and the PNG and JPEG answer passed. The full precheck passed with main and 1038a through 8ca80aeaf. Chromium timed out locally even on a tiny page. GitHub gets the full run.
 
 **1 Jan, 11:54 UTC** · Reproduced the five queue failures and the locked preview. Older settings can now omit both effects. Moved the file instructions back under Image size. Next are the checks with the latest main.

@@ -190,4 +190,12 @@ The mouse now reaches the grommet and the lead below runs to a socket. I also ch
 - Full precheck passed with release access. Left the three tour sets for the lead's stamps. This is the second full run after the first failed. Only the running row went directly to main. No queue or merge into main.
 - Codex GPT-6, exact variant and effort unavailable. The requested High was useful for checking the shared render paths. No subagents.
 
+**1 January follow-up to run 53135586159**
+
+- Suites 60 and 94. Recorded the sole new Client permission by name. Kept the same limit on all other operators. The preview creates temporary shapes that leave before saving or undoing. A new Blender test switches into Client view, checks the lock, shows and removes the shapes, checks the transform and the lock again, then restores the workspace. All 63 independent workspace and seven frozen list tests passed.
+- Suite 25. Reproduced the two unexpected skips from the Close-up tests in the job summary. With no display or configured off-screen context, both use 1032's existing reason for missing GL. The summary now accepts 29 passes and two expected skips. With EGL_PLATFORM=surfaceless both EEVEE image comparisons ran here and passed, including wear on shared copies.
+- Suite 17. Brought in 1038a through e37c46a86. Its corrected check of the message for a full test plan passed here. No conflict. Full precheck passed again.
+- Real app r26. All 15 checks passed but heavy.work took 1.5 seconds against the 0.3 second median. Left that timing check unchanged. The earlier local guide browser timeout did not recur on GitHub.
+- The third full run follows the red one above. The lead handles the queue and merge.
+
 READY FOR THE LEAD: 1036e
