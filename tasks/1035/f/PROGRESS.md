@@ -1,5 +1,8 @@
 # 1035f · Drives and the ground round every building
 
+1 Jan 12:14 UTC · [All 18 plots and the close views](../../1035_page/f/README.md) are ready. Parking now leaves room to unload behind the shop. Next is the final run.
+![Shop from behind](../../1035_page/f/16.jpg) ![Cellar light](../../1035_page/f/wall.jpg)
+
 1 Jan 12:08 UTC · Two comparisons with photos finished. The kerb now joins the street, the channel is set into concrete and the truck marks fade. Next is the full picture page.
 ![Street](../../1035_page/f/eye.jpg) ![Drained edge](../../1035_page/f/detail.jpg)
 ![Truck apron](../../1035_page/f/hall.jpg)
