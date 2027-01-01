@@ -173,11 +173,13 @@ When you frame a close view, you can see the clearance above a van’s front tyr
    With **Keep open** ticked the next one follows: [one after another](#keep-open).
 
 <a id="vehicle-paint"></a>
-**Ready paints, your own name or logo.** A concrete mixer, the refuse trucks, tanks, sweeper, gritter and the like have more under **Paint**:
+**Ready paints, your own name or logo.** A concrete mixer, the refuse trucks, tanks, sweeper, gritter, mobile winch, cable-drum carrier, workshop and the like have more under **Paint**:
 
 - **Ready paints** – cab, frame and body in colours that go together, each shown as a picture of your vehicle. Every colour can be changed after that.
 - Colours of their own for parts of the body: the drum, its second colour, the hopper and chute; the container, its frames, the tail. The mixer's
   **Drum's paint** chooses the look: one colour, two colours, bands, rings, fields, a stripe that winds round, bare steel.
+  A **mobile winch** and a **cable-drum carrier** have the machine in a colour of its own, when
+  **The machine's colour** is **As the truck**.
 - **Your logo or name** – type a name, or press **Logos…** and click the logo of a brand kit. **Stands on** says where: the sides, the doors, the rear, the
   drum (it turns with it), the water tank, the mud flaps. Only places this vehicle has are shown: a water tank that stands upright at the side has none. When a
   change takes the last place away, the logo goes to the drum or the sides, and the line under the picture says so.

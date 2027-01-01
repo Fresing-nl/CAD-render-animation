@@ -20,3 +20,7 @@
 - Put Keep open and random placement on the current truck page. Kept logos, train registration, combination previews and selection, and warmed the current light shape cache. Queued mouse previews remain for single road vehicles. Coupled vehicles and trains use their own placement functions.
 - The shared mouse callback read vehicle data on props and rotation read a missing railway flag. Reproduced both in tests and used each held item’s own box and a non-rail default. All 16 Keep open checks passed.
 - Kept both trolley and placement tour stops and both PC checks, then regenerated the shared lists.
+- Two existing railway placement and editing checks passed with Keep open.
+- 0894g kept the fire and rescue guide alongside the new trucks and kept both 0894d and 0894g reports.
+- The service trucks reused the freight container colour name with a different finish. A registry import test failed with both installed. Kept box_blue on trains and named the trucks’ paint service_blue.
+- All 69 special truck checks passed with both sets of colours loaded.

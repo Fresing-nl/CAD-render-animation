@@ -787,7 +787,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0892h | **Boats at random by use, on the page, sixteen ready ones** (owner 25 Dec) | worker | Opus · Medium | open – after two of 0892c – f | tasks/0892-boats-you-put-together.md |
 | 0893c | **Open and tipping bodies: timber by kind, size and length, settings, more kinds** (owner 25 Dec) | worker | Opus · Medium | **running** since 29 Dec – `claude/quirky-hamilton-7kofhn`; pictures for his OK before it queues | tasks/0893-truck-bodies-you-set-freely.md |
 | 0894c | **The car transporter: decks with hinges, places for cars, any truck length** (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0894-special-trucks-made-again.md |
-| 0894g | **Special trucks: workshop, cable drums, winch, the other new kinds** (owner 25 Dec) | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0894-special-trucks-made-again.md |
 | 0894h | **Concrete pump with its long arm** (owner 28 Dec) – 24 – 60 m, 3 – 6 sections that fold, "Reach there"; clip for his OK | worker | Opus · High | **waits for his OK** (round 2, 29 Dec: hose, boards, nearest foot mended) – `claude/upbeat-volta-y7epkr`; page and clip https://claude.ai/artifact/CEgg5X16NgwvMVnvoKogE8, clip also `0894h/clip.mp4` in the private clips repository; after his OK: merge `main` (0894b is there), `[full run]`, queue | tasks/0894-special-trucks-made-again.md |
 | 0895b | **Load vehicles… in three clicks, way and order by themselves and adjustable** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – 0895a's note is on `main`; waits for 0847g, 0894c on `main` | tasks/0895-drive-on-and-park.md |
 | 0895d | **Cars onto ships: car carrier and ferry, deck by deck** (owner 25 Dec) | worker | Opus · High | later – after 0895b, c and his OK on 0890b | tasks/0895-drive-on-and-park.md |
@@ -1067,6 +1066,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0894g | **Special trucks: workshop, cable drums, winch, the other new kinds** (owner 25 Dec); tasks/0894-special-trucks-made-again.md | train |
 | 0927 | **Keep open: place many things without opening the window again** (owner 28 Dec) – one tick for every window things are placed from; clip for his OK; tasks/0927-keep-the-placing-window-open.md | train |
 | 0639d | **The small workshop** (owner 22 Dec) – a row Size: Crane hall · Small workshop; a close room with a light crane; pictures for his OK; tasks/0639-workshop-with-crane.md | train |
 | 0908b | **The look of excavators, proven on two: 22 t on tracks, then the walking excavator** – pictures for his OK (owner 25 Dec); tasks/0908-excavators-you-put-together.md | train |

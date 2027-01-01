@@ -172,6 +172,32 @@ session grows long, stop after a finished one and name the rest.** Page for his 
 - **Left open:** the cherry picker on a van and a tow truck of 7.5 t want smaller cabs than a truck's · heavy recovery's lockers do not reach down between the axles (the truck's own side lockers hang there) · the cab is not the final one (0883b) · no lesson, tour stop or guide text, as in 0894b.
 - **Shared files touched, for the lead:** `tools/truck_special_sheet.py`. `_works.py` (one line, `chequer`), `truck_uses.py`. New: `looks/recovery.py`; `bodies/_booms.py` with what 0894g and 0894h can use (`tasks/layout/0894f.md`).
 
+### Report 0894g (28 Dec: winch, cable-drum truck, workshop; waits for the owner's answer)
+
+**Page:** https://claude.ai/artifact/9QkzfiLMZRduHRsXk3ZJzj = `tasks/0894_page/g/index.html` (91 pictures; three truck lengths of each, every choice, grey, before and after). **Clip:** `0894g/clip.mp4` in the private repository of clips (round 2, 29 Dec; 29 s, 800 px, for the second AI first).
+
+- **Mobile winch** (`bodies/winch.py`, version 2): 30 – 200 kN, 300 – 1,000 m aboard. The rope is one line from the hook over the sheave and the metre wheel, seven times round two grooved capstans, through a fixed
+  roller to the guide and onto the drum; how full the drum is follows from the metres. Spade or legs, hood or truck's engine, cover that folds up, one or two drums. The operator stands on the ground at the right side.
+- **Cable-drum truck** (`bodies/cable_drums.py`, version 2): drums 2.0 – 2.8 m of crossed boards or steel, 32 / 55 / 95 mm cable turn beside turn; held by two arms, driven rollers, stands with brake, or wedges and chains.
+  The arms take a drum from the ground; reach and angle are worked out from drum and frame height.
+- **Workshop** (`bodies/workshop.py`, version 2): lockers, shutters, flaps with steps, or a room; fitted for repairs, oil and grease, or **tyres and lorry service**; light mast, awning, hoist.
+- **Five ready paints each**; the machine on the winch and the drum truck has a colour of its own in the paint (`works`). All `id`s as before.
+- **Triangles** (limits 80,000 / 9,000 / 900): every pair of choices at the longest body tried near and far (752 drawings), 0 over the limit; close: at most 79,800.
+- **Three rounds.** The last by a subagent that did not build them: ten real faults, all mended since, **not judged by it again**: rear doors and light mast swung through the body; the arms' cylinders had 2 cm of
+  lever with the drum on the ground (now a rocker and link, 17 cm and more over the whole way); rope up to 44° askew at its guide (now at most 27° on the usual length; a bed too short for much thick rope is refused with a
+  sentence); the winch's panel stood where nobody can; hoses through posts; legs through the truck's rails; hoist through a locker; oil guns not on their hoses.
+- **Tests:** `tests/test_truck_service.py` (new, 68) and the three bodies in `test_truck_bodies_special.py` (12), green on the 4-core web machine.
+- **Second AI's four points on the clip (29 Dec), all mended:** the layer being laid now ends at the guide, turn beside turn, and the rope goes on round in the turn it lies in (`winch.py`; seen from above in the clip);
+  the workshop's step chains have one length: slack, then tight when the step is level (`workshop.py`, `hanging` in `_service.py`); the ladder comes after a cut, with the tyre-service fit-out; the soil rises from the teeth's
+  first touch, the words stand at the top. Also: the cable drum on stands, its cable over the guide, the brake stops it. On the **arms** there is no guide: the cable goes straight from the drum to the ground.
+- **Drums of 2.80 m** make the usual truck 4.17 m high: refused above 4.00 m unless "permit" is chosen; the page shows 2.60 m.
+- **Where it stands:** 0894b's finished branch is merged in; 0894b's place 1475 in the function list taken; 80 tests of the three green here, precheck green; **no `[full run]` yet** (one, after the owner's OK, with `main` merged in).
+- **Outside my files:** `_special.py`, the foot of the beacon was inside out on every special body: one word taken out.
+- **Left open:** in the app the cylinders and the rope stand as drawn when a user moves a part by its joint (as on the mixer); in the clip they go along. A shutter slides as one stiff sheet. Five makers' sites (winches, drum
+  trailers) were not reachable from the web session: those sizes come from `REF-special.md` and photos.
+- **Rest of g, not begun:** overhead line and mast truck · drilling rig for wells. Best in a fresh session from this branch.
+- **Model · effort:** Opus · High; right for the arms and the rope, more than the workshop needed.
+
 # 0894h – The concrete pump with its long arm
 
 **Who:** worker · **Model:** Opus · effort High (a folding boom of 3 – 6 parts) · **Status:** open – can start (`BODY-WAY.md` is on `main`; merge `claude/nice-galileo-5cy35a` first, queue after 0894b) · **Started by:** owner, 28 Dec 2026: "And also want a long-arm concrete pump truck."
