@@ -105,3 +105,30 @@ def test_a_road_is_of_asphalt(name):
     """Failed for the viaduct: its narrow kerb took its road for a footpath."""
     d = BB.build(BC.plan(name), "far").parts["fixed"]
     assert (d["mat"] == MATS.index("asphalt")).any()
+
+
+def test_paired_suspension_shoes_reach_the_edge_even_at_low_detail():
+    """A plate whose inside stops 20 mm outside the steel lip cannot carry a hanger."""
+    p = BC.plan("suspension")
+    for level in ("near", "normal", "far"):
+        d = BB.build(p, level).parts["fixed"]
+        x, y, z = d["co"].T
+        foot = float(p.road(p.mid)) - .01 * p.deck.road - .18
+        # The same plate has vertices in the deck and outboard of the cable axis.
+        starts = np.r_[0, d["counts"].cumsum()[:-1]]
+        points = d["loops"]
+        in_shoe = (abs(x) < .55) & (abs(z - foot) < .22) & (y > p.deck.half - .3)
+        face = np.logical_and.reduceat(in_shoe[points], starts)
+        assert np.any(face & (np.minimum.reduceat(y[points], starts) < p.deck.half - .02)
+                      & (np.maximum.reduceat(y[points], starts) > p.deck.half + .4))
+
+
+def test_country_changes_near_rail_even_when_road_paint_matches():
+    from fresing_render.core import bridge_deck, bridge_members
+    def rail(country, fine):
+        w = BB.Work(BC.plan("box", country=country), fine)
+        m = bridge_members.Mesh(3, fine)
+        bridge_deck.railing(w, m, 30, 60, 6, 0, 1)
+        return m.data()["co"]
+    assert np.array_equal(rail("NL", 0), rail("GB", 0))
+    assert not np.array_equal(rail("NL", 2), rail("GB", 2))

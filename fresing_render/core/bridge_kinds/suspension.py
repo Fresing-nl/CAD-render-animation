@@ -95,11 +95,12 @@ def build(w):
     old = p.year < 1962
     x = np.concatenate([C["left"][0][:-1], C["main"][0], C["right"][0][1:]])
     z = np.concatenate([C["left"][1][:-1], C["main"][1], C["right"][1][1:]])
-    zc = lambda q: np.interp(q, x, z)                                                             # noqa: E731
     keep = np.arange(len(x)) if w.fine else np.unique(np.concatenate([np.arange(0, len(x), 4), [40, 136, len(x) - 1]]))
     for sg in (-1.0, 1.0):
         B.cable(m, np.stack([x[keep], np.full(len(keep), sg * yc), z[keep]], 1), r, "cable" if not old else "paint", side=Y)
     # hangers, evenly from the middle of each span
+    # Intersect the actual polyline, including the coarser one in the far view.
+    zc = lambda q: np.interp(q, x[keep], z[keep])                                                # noqa: E731
     H = []
     for f, e in ((xe, a), (a, b), (b, xf)):
         n = max(2, int(round((e - f) / p.v["step"])))
@@ -110,7 +111,10 @@ def build(w):
     ok = zc(H) - r - foot > 1.0
     H, foot = H[ok], foot[ok]
     if w.fine == 0:
-        H, foot = H[::2], foot[::2]
+        # Keep the shortest hanger at the crown as well as a readable rhythm.
+        stride = 3 if len(H) > 90 else 2
+        keep_h = np.arange(len(H)) % stride == np.argmin(abs(H - p.mid)) % stride
+        H, foot = H[keep_h], foot[keep_h]
     zh = zc(H)
     slope = (zc(H + 0.5) - zc(H - 0.5))
     rh = float(np.clip(0.018 + 0.0000011 * C["load"] * p.v["step"] * 8, 0.022, 0.05))
@@ -118,9 +122,11 @@ def build(w):
         pair = (-0.22, 0.22) if w.fine else (0.0,)
         for e in pair:
             B.hangers(m, H + e, sg * yc, zc(H + e) - 0.6 * r, foot, rh if w.fine else 2 * rh, "paint" if old else "strand", fork=w.fine > 1)
+        # The shoe overlaps the edge beam, even in silhouette. Both ropes bear
+        # on it. The outer lip clears the socket rather than ending at its axis.
+        c = np.stack([H, np.full(len(H), sg * (yc - .19)), foot - .05], 1)
+        m.boxes(c, X * .38, Y * .39, Z * .10, "steel" if box else "paint")
         if w.fine:
-            c = np.stack([H, np.full(len(H), sg * (yc - 0.12)), foot - 0.05], 1)
-            m.boxes(c, X * 0.36, Y * 0.30, Z * 0.10, "steel" if box else "paint")
             B.clamps(m, H, zh, sg * yc, slope, r, "cable" if not old else "paint")
             tall = zh - foot > 26.0                        # a spacer keeps the two ropes from beating each other in the wind
             if tall.any():

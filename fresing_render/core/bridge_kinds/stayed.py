@@ -228,7 +228,10 @@ def _stay(w, m, E, T, r, sg):
     if w.fine == 0:
         m.bars([E], [T], tube(1.6 * r, 4), Z, "sheath")
         return
-    B.cable(m, P, r, "sheath", k=6 if w.fine == 1 else 8)
+    # The bundle terminates inside the sealed damper. At the tower the
+    # bearing plate must reach back into even a tapered, leaning leg.
+    B.cable(m, P, r, "sheath", k=6 if w.fine == 1 else 12)
+
     t = unit(P[1] - P[0])
     k = 8 if w.fine == 1 else 12
     m.bars([E - t * 0.5], [E + t * 3.3], tube(1.35 * r + 0.02, k), Z, "zinc", smooth=True)
@@ -236,7 +239,24 @@ def _stay(w, m, E, T, r, sg):
         m.bars([E + t * 3.3, E + t * 0.4], [E + t * 3.55, E + t * 0.62], tube(1.65 * r + 0.035, k), Z, "dark", smooth=True)
         u = unit(P[-1] - P[-2])
         m.bars([T - u * 1.0], [T + u * 0.4], tube(1.5 * r + 0.03, k), Z, "zinc", smooth=True)
-        m.boxes([E - t * 0.1], X * 0.55, (0, 0.18, 0), Z * 0.26, "steel")
+        m.boxes([E - t * 0.1], X * .55, (0, .30, 0), Z * .26, "steel", .025)
+        axis = unit(np.cross(t, Z))
+        up = np.cross(t, axis)
+        # Recessed strands inside the flared boot, between the seal and jacket.
+        theta = np.arange(12) * np.pi / 6
+        spokes = np.cos(theta[:, None]) * axis + np.sin(theta[:, None]) * up
+        core = E + 3.48 * t + spokes * r
+        m.bars(core, core + .24 * t, tube(.16 * r, 6), axis, "strand", smooth=True)
+        B.cable(m, E + np.array([3.67, 3.72, 3.92])[:, None] * t,
+                [1.32 * r, 1.32 * r, r], "sheath", side=axis)
+        flange = E + 3.29 * t
+        m.bars([flange - .045 * t], [flange + .045 * t], tube(1.65 * r + .09, 16), axis, "steel")
+        m.bolts(flange + .045 * t + spokes[::2] * (1.65 * r + .061), t, .018, .024, "zinc")
+        m.boxes([T - sg * X * .36], X * .47, (0, .36, 0), Z * .38, "steel", .03)
         q = E + t * 3.4                                    # the damper's two struts down to the deck
-        m.bars([q, q], [(q[0] - 0.4, E[1] - np.sign(E[1]) * 0.12, E[2] + 0.62), (q[0] + 0.4, E[1] - np.sign(E[1]) * 0.12, E[2] + 0.62)], rect(0.05, 0.05), X, "zinc")
-    del sg
+        feet = q + np.array([-.4, .4])[:, None] * X
+        feet[:, 1] = np.sign(E[1]) * (w.p.deck.half - .06)
+        feet[:, 2] = w.z(feet[:, 0]) - .5 * D.FALL * w.p.deck.road + .22
+        m.bars([q, q], feet, rect(.05, .05), X, "zinc")
+        m.boxes(feet, X * .10, (0, .06, 0), Z * .018, "steel")
+        m.bolts(np.vstack((feet + .07 * X, feet - .07 * X)) + Z * .018, Z, mat="zinc")

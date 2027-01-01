@@ -37,6 +37,7 @@
 | US | Suspension | Stepped plinth and stiffening truss in shade | [Below Golden Gate Bridge.jpeg](https://commons.wikimedia.org/wiki/File:Below_Golden_Gate_Bridge.jpeg) |
 | – | Suspension diagram | Load travels to both anchors | [SuspensionBridge-diagram.svg](https://commons.wikimedia.org/wiki/File:SuspensionBridge-diagram.svg) |
 | – | Stayed diagram | Back stays return to the deck | [CableStayedBridge-diagram.svg](https://commons.wikimedia.org/wiki/File:CableStayedBridge-diagram.svg) |
+| – | Truss diagram | Diagonals meet chords at panel points | [Truss bridge.svg](https://commons.wikimedia.org/wiki/File:Truss_bridge.svg) |
 
 ## Details and sizes
 

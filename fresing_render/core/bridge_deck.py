@@ -21,6 +21,11 @@ def xs(w, a, b, most=None):
 
 def strip(w, m, a, b, prof, mat, x=None, smooth=False, z=None, own=None):
     """A section [(left, up from the road's middle)] carried along from ``a`` to ``b``; one section or one per place ``x``."""
+    if x is None and len(w.p.line) == 2 and b - a > 80 and (z is None or z == w.z):
+        # Keep the original samples wherever the grade changes. On a straight grade
+        # a single sweep gives the identical surface, even on a kilometre of rail.
+        x = xs(w, a, b)
+        x = x[np.r_[True, np.abs(np.diff(w.z(x), 2)) > 1e-8, True]]
     x = xs(w, a, b) if x is None else np.asarray(x, float)
     P = np.column_stack([x, np.zeros(len(x)), (z or w.z)(x)])
     m.sweep(P, np.tile([0.0, 1.0], (len(x), 1)), prof, mat, along=x, smooth=smooth, own=own)
@@ -138,9 +143,16 @@ def railing(w, m, a, b, y, z0, sg, z=None, old=None, high=1.10, mat=None):
     n = max(2, int(round((b - a) / (2.4 if w.fine > 1 else 4.8))) + 1)
     x = np.linspace(a + e, b - e, n)
     _posts(w, m, x, y, z0, high, rect(0.065, 0.042) if not old else rect(0.065, 0.065), mat, z)
-    top = 0.034
-    strip(w, m, a, b, slab(y - top, y + top, z0 + high - 0.02, z0 + high + 0.05), mat, z=z)
-    if w.fine > 1 and b - a < 170.0:                       # upright bars
+    if w.fine > 1:
+        # Rounded hollow cap, with a different section on Nordic and Dutch paths.
+        cycle = w.p.country in ("NL", "DK", "SE", "BE")
+        radius = .042 if cycle else .0365
+        angle = np.arange(10) * math.pi / 5
+        profile = np.column_stack((y + radius * np.cos(angle), z0 + high + .009 + .0365 * np.sin(angle)))
+        strip(w, m, a, b, profile, mat, z=z, smooth=True)
+    else:
+        strip(w, m, a, b, slab(y - .034, y + .034, z0 + high - .02, z0 + high + .05), mat, z=z)
+    if w.fine > 1 and b - a < 170.0 and w.p.L < 500:                       # upright bars
         q = np.arange(a + 0.2, b - 0.1, 0.13)
         P = np.stack([q, np.full(len(q), y), z(q) + z0], 1)
         m.bars(P + Z * 0.12, P + Z * (high - 0.02), rect(0.016, 0.030), X, mat)

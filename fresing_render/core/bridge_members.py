@@ -196,9 +196,15 @@ def hangers(m, x, y, top, foot, r, mat="strand", fork=True):
     m.bars(A, B, tube(r, (4, 6, 8)[m.fine]), X, mat, smooth=True)
     if fork and m.fine:
         e = np.minimum(np.linalg.norm(B - A, axis=1) * 0.3, 0.55)[:, None]
-        m.bars(A - Z * 0.05, A + Z * e, tube(2.1 * r, 8), X, "zinc", smooth=True)
+        m.bars(A, A + Z * e, tube(2.1 * r, 8), X, "zinc", smooth=True)
         if m.fine > 1:
-            m.boxes(A - Z * 0.12, X * 2.2 * r, Y * 0.02, Z * 0.16, "steel")
+            # Through pin in the shoe, two ears welded to its base and a
+            # compression gland where the wire bundle enters the casting.
+            pin = A + Z * (.33 * e)
+            for sg in (-1, 1):
+                m.boxes(pin + Y * sg * 2.05 * r - Z * .10 * e, X * 1.65 * r, Y * .36 * r, Z * .25 * e, "steel")
+            m.bars(pin - Y * 2.9 * r, pin + Y * 2.9 * r, tube(1.05 * r, 6), Z, "zinc")
+            m.bars(A + Z * .91 * e, A + Z * 1.03 * e, tube(2.4 * r, 6), X, "rubber")
 
 
 def saddle(m, x, y, z, slopes, r, mat="steel"):
