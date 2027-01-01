@@ -57,3 +57,22 @@ says what it hangs on. A loop lies where it is pulled: `Bar.facing(pull)`, never
   A new leg shape needs them too, near and far. A plate's edge is `Bar.thin` (0926): a link's width goes by it, its length by `r`.
 - **An object that holds a rope** gets `gear_looks.rope(ob, parts)`, or `rope_look(ob, d)` where the pieces are no longer at hand.
 - **A leg drawn as one mesh** is joined with `GS.whole(parts)`, not `SH.join`: that one loses which triangles are rope, thimble, ferrule.
+
+## Beams, hoists, clamps (task 0825c, `core/gear_beams.py`)
+
+| Piece | Call | Where it lies |
+| --- | --- | --- |
+| Spreader beam or frame | `lifting_shapes.spreader(bottom, wll_t, top, padeye_t, lv, rated)` | every hole at the x, y, z it is given; without z the beam's middle at 0. `rated=False` when nobody gave a WLL: no letters, no plate. `.far` = the light form |
+| How a spreader is made up | `gear_beams.layout(bottom, wll_t, top)` | its beams (`section`, `length`, `stops`) and padeyes |
+| H section | `gear_beams.section_for(moment, push, length, most, wide)`, `h_beam(section, length, lv)` | along x, middle at 0; the smallest rolled HE-B that carries it, else three plates |
+| Hoist | `lifting_shapes.hoist(headroom, wll_t, kind, lv)` | the top hook's bowl on a bar whose top is 0; `points` "out", "hand" + "grip" or "lever" |
+| Beam clamp | `lifting_shapes.beam_clamp(b, t, wll_t, lv)` | the flange's underside at 0, the beam along x; `points["eye"]` = its bar's top: a hoist goes there, turned 90° |
+| Hook block | `lifting_shapes.crane_hook_block(wll_t, sheaves, lv)` | the hook's 0 as `hook`; `points` "seat", "top" |
+
+**Two forms in one object:** a shape with `.far` goes through `gear_looks.mesh` as both levels; then call
+`gear_looks.two_levels(ob, scene, m)` on its object.
+
+**Rules a change of `layout` must keep** (an independent tester broke the first version on them; `tests/test_gear_beams.py` has them all):
+a cross beam is never higher than the side beams it is bolted between; every padeye's foot (`eyes[…][5]` = half its length) lies whole on
+its flange, also when the holes are not quite in a line; cross beams that would touch are one; the stripes stay short and the letters
+clear of them; the beam carries its load where the holes leave room for it. More than about eight padeyes get a simpler form (`plain`).

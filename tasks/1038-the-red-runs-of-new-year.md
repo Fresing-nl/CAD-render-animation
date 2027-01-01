@@ -92,13 +92,13 @@ All five joined in order on `task/1038b-five-in-one`. Main at `1c4dfbdc4` includ
 - **1026d** · No page fell out. Exploded views was a subsection of Poses in a separate source file. Joined it to Poses with identical assembled text and links. Troubleshooting is present. Kept the ship and cab guide screens, both clash windows and the sea update order.
 - **0863h** · Recorded the missing time (22 tests passed). Kept main’s network rows, added the forecast at 16 in both copies and restored the weather stop, PC check and lesson references.
 
-**For the lead.** The following list includes all 23 tasks from the five branches and 1038a, which has its own Done row and change note here.
+**For the lead.** The following list includes all 23 tasks from the five branches. 1038a landed separately in 0.2.754.
 
 ```
---also 1031a,0886,1013f,1013g,1023g,1023i,1031c,1015c,1015d,1015e,1015f,1015g,1028a,1028b,1020l,1026d,1026c,1026e,0890f,0864a,0862e,0838d,0863h,1038a
+--also 1031a,0886,1013f,1013g,1023g,1023i,1031c,1015c,1015d,1015e,1015f,1015g,1028a,1028b,1020l,1026d,1026c,1026e,0890f,0864a,0862e,0838d,0863h
 ```
 
-If 1038a lands separately first, bring that main into the branch, remove its already released note and omit the final `,1038a`. Nothing queued or merged into main here.
+Round 2 is in `tasks/1039-new-year-next.md`.
 
 **Measurements around 1020l.** Compared `deabd4e8a` with `d5d6808b8` on Linux, Python 3.13, four CPUs shared with tests. Times in seconds, peak resident memory in MiB.
 

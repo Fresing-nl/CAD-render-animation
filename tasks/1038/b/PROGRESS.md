@@ -1,5 +1,7 @@
 # 1038b – Five in one
 
+**01 Jan 14:09 UTC** · Round 2 includes main through 0.2.755. Reproduced the credit and both truck failures. The cab gained 1,154 triangles and the wheels lost 4,356. Next are fixes and the crane comparison.
+
 **01 Jan 12:32 UTC** · All 80 changed test files have times. The three older place files need 192, 102 and 174 seconds. The plan now covers every test in 178 jobs. Next is the lead’s review after the full run.
 
 **01 Jan 12:25 UTC** · The completed 1038a is in. All 17 server checks and 11 guide checks passed. The precheck passed with 177 jobs. The report lists the measurements, open questions and all numbers for the lead. Next is the single full run.

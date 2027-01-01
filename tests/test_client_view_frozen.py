@@ -40,7 +40,9 @@ FROZEN_ALLOWED = [
     "fresing.asset_page",                                           # task 0704: the Assets window's pages
     "fresing.asset_use_photo", "fresing.blender_editors",
     "fresing.blender_key", "fresing.camera_activate", "fresing.camera_add", "fresing.click_pick",
-    "fresing.client_locked", "fresing.client_unlock", "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",
+    "fresing.client_locked", "fresing.client_unlock",
+    "fresing.close_up_view",  # 1036e: temporary render shapes, removed before save and undo
+    "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",
     "fresing.ctx_tree", "fresing.ctx_zoom", "fresing.cv_hide_key", "fresing.email_clip", "fresing.find_in_all",
     "fresing.find_in_go", "fresing.gear_window",
     "fresing.gear_window_close", "fresing.gpu_how", "fresing.gpu_notice", "fresing.gpu_use_card",

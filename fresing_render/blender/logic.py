@@ -305,6 +305,8 @@ def _write_plan(scene, plan, scoped: bool = False, count_rules: bool = True, old
     from . import merged
     merged.assign_all(plan["owners"], mats)                  # task 0341: one slot per group on a merged object
     SORT_GEN[0] += 1                                         # task 0476b: the group index is made again
+    from . import condition                                  # task 0921a: new parts in a scene that is worn
+    condition.newcomers(scene, parts if scoped else None)
     out = {"parts": len(parts), "groups": len(set(per_group) | set(per_face_group)),
            "unmatched": plan["unmatched"], "face_sets": sum(per_face_group.values()), "kept_own": kept_own}
     if scoped:

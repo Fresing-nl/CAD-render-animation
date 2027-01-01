@@ -33,6 +33,7 @@ import numpy as np
 
 from . import surroundings as S
 from . import workshop as W
+from . import workshop_things
 
 EXT = ".frsurr"
 FORMAT = 1
@@ -234,7 +235,14 @@ def placed(ws: W.Workshop, to=(0.0, 0.0), turn: float = 0.0, about=None) -> W.Wo
     for name, fn in PLACE_HOOKS.items():
         for item in getattr(out, name, []) or []:
             fn(item, move, turn)
+    for q in _things(out):                               # task 0860d: the loose things ride along
+        workshop_things.move(q, move, turn)
     return out
+
+
+def _things(ws) -> list:
+    got = ws.more.get(workshop_things.KEY) if isinstance(ws.more, dict) else None
+    return got if isinstance(got, list) else []
 
 
 def _door_sides(ws: W.Workshop) -> dict:
@@ -339,6 +347,16 @@ def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) 
                         d["at"] = _at_on(W.Opening("", "", d["at"]), w, add.nodes, out.wall(shared[d["wall"]]), out.nodes)
                     d["wall"] = walls.get(d["wall"]) or shared.get(d["wall"], d["wall"])
             have.append(d)
+    theirs = _things(add)                         # task 0860d: the loose things of both
+    if theirs:
+        mine = _things(out)
+        used = {q.get("id") for q in mine if isinstance(q, dict) and isinstance(q.get("id"), str)}
+        for q in theirs:
+            if isinstance(q, dict) and q.get("id") in used:
+                q["id"] = workshop_things.free_id(used)
+            elif isinstance(q, dict) and isinstance(q.get("id"), str):
+                used.add(q["id"])
+        out.more[workshop_things.KEY] = mine + theirs
     out.sync_rooms()
     now = _door_sides(out)
     for o in out.openings:

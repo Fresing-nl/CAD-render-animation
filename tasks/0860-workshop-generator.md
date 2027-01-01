@@ -191,7 +191,7 @@ Look first at what 0820a already draws; build what is missing.
 # 0860d – Things inside (brief 24 Dec, lead)
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/charming-keller-8yllx6`
-**Area:** new `core/workshop_things.py` (the shapes), new `blender/maker_things.py` (objects from the rows), a hook in `maker_workshop.AFTER`, `workshop_presets.placed` / `merge` and `maker_site.move` (the rows move along), tests, `tasks/0860/THINGS-API.md`. **Not:** the generator's rules (0860e brings version 2), Generate… (0860b)
+**Area:** new `core/workshop_things.py` (the shapes), new `blender/maker_workshop_things.py` (objects from the rows), a hook in `maker_workshop.AFTER`, `workshop_presets.placed` / `merge` and `maker_site.move` (the rows move along), tests, `tasks/0860/THINGS-API.md`. **Not:** the generator's rules (0860e brings version 2), Generate… (0860b)
 
 The generator already writes where things stand (`ws.more["things"]`: kind, place, size), nothing draws them yet.
 1. **A shape for each kind** in `K.THINGS`: racking with pallets and boxes (load 0 … 1), bench with a vice and tools, cabinet, drawer unit, bin, pallet, welding screen, steel rack with bars, gas rack, machine under a cover … Real sizes, near and far version, our own design. Use the detailed props of 0155 and 0639a's contents where they exist.
@@ -201,6 +201,55 @@ The generator already writes where things stand (`ws.more["things"]`: kind, plac
 5. A workshop of 60 things: at most 0.5 s more to make, at most 3 ms a picture in the view beside 11,500 parts.
 
 **Done when:** the seven kinds furnished, from the door at eye height and from above, **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+## Report 0860d (built; waiting for the owner's OK of the pictures: `tasks/0860/img/things_kinds.jpg`, `things_all.jpg`)
+
+**Built:** 18 kinds of things, near and far, each in several looks; the generator places nine of them, the other nine are ready for
+0860e. One ordinary object per thing; what the user moves, turns, copies or deletes counts, also after Again; a thing that now stands
+in a wall, a column, a doorway or outside is named under the page's problems. They ride with the building and go into saved workshops.
+Hand-over: `tasks/0860/THINGS-API.md` (0860b: ask `maker_workshop_things.current` / `maker_workshop.copy`, not the stored rows).
+(Round 1 was built before 0860b's button; since 0.2.671 there is one: this task now raises a version.)
+
+**Measured** (web machine, 4 cores, no graphics card): 54 things made in 0.19 s, a large warehouse's 58 with 4,677 pallets in the racks 0.29 s
+(allowed 0.5). A picture beside 11,500 parts: 0 – 2 ms more while the view or a part moves; **3 – 7 ms more while the scene's camera
+rides** (each thing looks how far the camera is, as every prop does). The machine's own times swing by more than that. Drawing on a
+graphics card was not measured.
+
+**Open, for the lead:**
+- "Out of the clash check until ticked": they are out, like all props; there is no tick yet (no page has one for props).
+- Version 1 puts most sheds' shelves with their front to the wall; the shelf looks the same from both sides for it. Offices upstairs and
+  mezzanines get nothing from version 1. Both for 0860e.
+- The 3D web page takes the things, not the goods on the racks (it says so).
+
+### Round 2 – Close-up forms (owner 26 Dec: "Close-up should look very realistic"), waiting for his OK
+
+**Worn or new** (owner, evening of 26 Dec: "They are not always worn or dusty or rusted in real life"; the rule: `tasks/0921`):
+- Six numbers 0 – 1 (paint worn off, rust, faded, dirt, dust, grease) are read by every look of these things, close up and normal, from
+  **one place**: the node group `FR things wear` (`blender/close_mesh.wear_group`, `set_wear`; the words `WEAR` in `core/workshop_things.py`).
+  No look has wear of its own any more; its last number only says how easily it shows. At 0 brand new, to begin with "Nearly new".
+- **For 0921a / b:** put a thing's own numbers *inside* that group; no look needs a change. Not in it yet: the props' own Normal looks
+  (bottles, tank, trolley from afar: `props*.py`, 0921b). Shape stays as it is at every number (split boards, dents of a drum).
+- Tested: every look reads the group; on brand new paint, plastic, zinc, steel and bench top each layer of dirt, dust, chips and rust is 0.
+
+**Pictures** (`tasks/0860/img/`), New · Used · Worn: `wear_scene_bench.jpg`, `wear_scene_rack.jpg` (a generated workshop through 0918's own
+switch), `wear_1m_a … d.jpg`, `wear_3m_a … d.jpg` (every kind).
+**Built:** all 18 kinds and the 28 pallets of goods in the racks. A bench of glued staves with cuts, burn rings and oil; a vice with
+spindle, guide bars and knurled jaws; drawers with 3 mm gaps, runners and one left open; a perforated board with real holes; tools drawn
+one by one; racking with open slots, hooks, safety pins and load signs; pallets with nail heads, split boards and our own stamps; cartons
+with flaps, tape and labels; bins with bolts in them; 20 looks from very near. The tool trolley's shape is 0918's, in the looks of this task.
+**Same thing at every level:** the close form is drawn from the near form's own choices (tested: size and place within 4.5 cm for every kind).
+One change to today's form: every second set of drawers has one left open, so that Close-up shows the same.
+**Triangles (thousands):** workbench 102 – 140, with its tool board 230 · skip 130 – 151 · steel rack 142 – 188 · racking (2 bays,
+2 levels) 184 · shelf 71 – 110 · welding table 91 · covered machine 87 · gas bottles 58 · desk 54 – 65 · drawers 48 – 56 · drums 35 – 57 · screen 47 ·
+cabinet 13 – 40 · pallet 24 – 47 · tank 36 · trestles 18 · pallet truck 19 · goods 23 – 154. Over the "middle" 120: bench and skip, because each is many things
+in one (vice, tools, drawers, some 800 curls of swarf); both stay in the "large" 250.
+**Time** (web machine): one form 0.2 – 1.2 s; a picture beside a bench 1.7 s, beside a full rack 14.6 s once (19 forms) before the render starts.
+**Real sizes from:** pallet 1,200 x 800 x 144, 78 nails, boards 22 mm: epal-pallets.org, Wikipedia "EUR-pallet", mecalux.com · racking, 50 mm
+slots, hooks, safety pin, foot plate: globalindustrial.com, shelving.com, webstaurantstore.com (Interlake brochure) · vice 125 – 150 mm: uk.rs-online.com,
+stanleytools.co.uk, hoffmann-group.com, sealey.co.uk · spanners: hoffmann-group.com, uk.rs-online.com · drawers and runners:
+workplace-products.co.uk, toolguyd.com, bigdug.co.uk · gas bottles: pwent.eu, au.airliquide.com. From search results, not every page opened. The other kinds (desk, screen,
+trestles, truck, tank, drums) are drawn from general knowledge of their usual sizes. No maker's mark or name anywhere.
+**Waits for:** 0918 on `main` (its branch is merged into this one, at 0d2c63a8d) before this can queue.
 
 ---
 

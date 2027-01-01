@@ -116,6 +116,40 @@ def rebuild(ob) -> None:
     ensure_modifier(ob)
 
 
+_BY_HAND = {"CLOSE": MODES["DETAILED"], "NORMAL": MODES["DETAILED"], "LIGHT": MODES["LIGHT"]}
+
+
+def by_hand(ob, scene) -> str:
+    """The level chosen for this thing (``fresing_detail``), or for the load whose gear it is; "AUTO": none."""
+    got = getattr(ob, "fresing_detail", "AUTO")
+    if got == "AUTO" and "fr_rigging" in ob:
+        from . import close_gear
+        got = close_gear.choice(scene, ob)
+    return got
+
+
+def hold_normal(ob) -> None:
+    """Normal whatever the distance, until ``ensure_modifier`` (task 0918: nothing changes within a shot of a film)."""
+    mod = ob.modifiers.get(MODIFIER)
+    if mod is not None and mod.node_group is not None:
+        _set(mod, mod.node_group, "Mode", MODES["DETAILED"])
+
+
+def heal() -> None:
+    """Whoever still stands on Normal without having to (``hold_normal``: a copy of a held thing, a file saved meanwhile) goes
+    by the distance again."""
+    ng = bpy.data.node_groups.get(GROUP)
+    if ng is None or not ng.users:
+        return
+    who = bpy.data.user_map(subset={ng}, key_types={"NODETREE"}, value_types={"OBJECT"}).get(ng, ())
+    slot = next(i.identifier for i in ng.interface.items_tree if getattr(i, "in_out", "") == "INPUT" and i.name == "Mode")
+    for ob in who:
+        mod = ob.modifiers.get(MODIFIER) if isinstance(ob, bpy.types.Object) and ob.library is None else None
+        if mod is None or mod.node_group is not ng or getattr(mod.properties.inputs, slot).value != MODES["DETAILED"]:
+            continue
+        ensure_modifier(ob, next(iter(ob.users_scene), None))
+
+
 def ensure_modifier(ob, scene=None) -> None:
     mod = ob.modifiers.get(MODIFIER)
     if mod is None:
@@ -125,7 +159,8 @@ def ensure_modifier(ob, scene=None) -> None:
         mod.node_group = ng
     s = (scene or bpy.context.scene).fresing if (scene or bpy.context.scene) is not None else None
     if s is not None:
-        _set(mod, ng, "Mode", MODES.get(s.props_detail, 0))
+        own = _BY_HAND.get(by_hand(ob, s.id_data))                     # task 0918: this thing's own choice
+        _set(mod, ng, "Mode", MODES.get(s.props_detail, 0) if own is None else own)
         _set(mod, ng, "Distance", float(s.props_far))
 
 
@@ -137,6 +172,8 @@ def apply_detail(scene) -> None:
     they carry both detail levels in one mesh, as a prop does)."""
     for ob in sur.props(scene):
         ensure_modifier(ob, scene)
+    from . import maker_workshop_things                           # task 0860d: a workshop's loose things
+    maker_workshop_things.apply_detail(scene)
     for ob in scene.objects:
         if (ob.type == "MESH" and (WRAP_KEY in ob.keys() or "fr_rigging" in ob.keys()     # (0813: every sling, link)
                                       or "fr_multi_gear" in ob.keys())

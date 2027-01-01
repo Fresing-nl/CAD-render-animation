@@ -173,6 +173,8 @@ def _command(folder: str) -> list:
 def write_copy(path: str) -> None:
     """A copy of the open project for the pictures: every scene and what it uses, file paths absolute. No save
     handler runs and nothing of the open project changes (``libraries.write``, not a save)."""
+    from . import close_up
+    close_up.outside_write()                    # task 0918
     bpy.data.libraries.write(path, set(bpy.data.scenes), path_remap="ABSOLUTE", compress=False)
 
 
