@@ -1,5 +1,9 @@
 # 1037i2 – Wear that one believes
 
+2 Jan 00:36 Amsterdam · All eight parts are in, plus the same frame at the water line. Next I’ll check each finish on its own.
+
+![Weld and foot at a metre](../../1037_page/i2/frame.jpg) ![Drips at 30 cm](../../1037_page/i2/panel-near.jpg)
+
 2 Jan 00:35 Amsterdam · Ten area tests passed in Blender 5.2.3, including typed height changes, the two panel views and the UV-free render. Next check the picture pairs.
 
 2 Jan 00:29 Amsterdam · The second comparison is in [the notes](REVIEWS.md). The hook now carries its load on bare metal. Frame timing fell from 1.46× to 1.02× in the small test. Next come the large pictures.
