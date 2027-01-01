@@ -1,5 +1,7 @@
 # 1042a – Trailers
 
+**23:36 UTC** · Carrier bodies joined. Drawbar and small trailers are next.
+
 **23:27 UTC** · Heavy trailers joined. [30 details to fix](FINDINGS.md) from the picture check. Next are vehicle carriers.
 
 **23:21 UTC** · Open bodies joined. Here are the two starting points before Full. Heavy trailers follow.

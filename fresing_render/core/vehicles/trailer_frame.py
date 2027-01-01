@@ -117,6 +117,14 @@ class Chassis(Module):
     pack: Callable = lambda q: 0.0      # how high the timbers under a load are, where its wheels stand up through the bed
     slow: float = 1.0                   # driven only slowly (10 to 25 km/h): its tyres carry that many times what they do on a motorway
     rows: Callable = lambda q: (0.0,)   # modules side by side: the middle of each, the right one first (at most two)
+    beams: float = 0.0                  # a frame that carries a boat by its keel: the top of the beams beside it (boat_fit.py)
+    neck_top: Callable = lambda q: 1.40 # … what a boat's bow may stand out over
+    behind: float = 0.0                 # … and how far its stern may stand out behind the frame
+    rests: Optional[Callable] = None    # rests(q, usual) -> the height of the bed when nobody says it, for the load that is on it
+    states: tuple = ()                  # choices it brings under their own name ("raise"), and what they move: as ``Body``
+    away: dict = field(default_factory=dict)
+    rides: str = ""                     # the part of it that body and load go along with
+    sinks: Callable = lambda q: 0.0     # … and how far down it stands now
     role = "frame"
 
 
@@ -190,6 +198,8 @@ class Body(Module):
     only: dict = field(default_factory=dict)        # {state or own choice: (own choice, (its values))}: shown only then ({"drop": ("boards", ("yes",))})
     side: Callable = lambda v: 0.0      # how far it stands out beside the bed at work, on the side where it is most
     says: Callable = lambda v: ()       # what does not go together in it: ((sentence, choice, …), …)
+    refuses: Callable = lambda v: ()    # what of its own choices does not go together: ((why, choices that can give way …), …)
+    carries: Optional[Callable] = None  # carries(v) -> tonnes that belong to it and are its load (the cars on its decks)
     role = "body"
 
 
@@ -201,6 +211,8 @@ class Load(Module):
     round: bool = False                 # a tube: what holds it is a saddle, not a flat beam
     feet: Callable = None               # feet(v) -> metres from its front where it stands across the trailer; None (or nothing) = on its whole length
     rails: Callable = lambda v: 0.0     # it stands on two skids along the trailer: metres from its middle to one of them
+    reach: Callable = lambda v: 0.0     # metres of its front that touch nothing and may hang over a neck or a step before the bed (the arm of a digger)
+    hull: Optional[Callable] = None     # a boat: hull(own choices) -> its key (id, length, beam) in ``boat_fit.SHAPES``; the pads and blocks fit themselves to it
     places: tuple = ()                  # (nothing said: in the middle)
     states: tuple = ()                  # choices it brings under their own name ("doors")
     away: dict = field(default_factory=dict)        # as ``Body.away``
@@ -235,6 +247,7 @@ FACTS = {
     "head_z": "the front: height of the hose heads", "lamp_z": "… of the lamps", "lamp_y": "… their middle", "bar": "… is there a beam for them", "arm": "where a marker's arm begins (0: none)",
     "gap": "a mudguard: from the tyre", "group": "a mudguard over a group: from its first to its last axle", "side": "1 on the left, -1 on the right (only when the two differ in more than their side)",
     "look": "1 = looks to the front, -1 = to the rear", "bar_long": "a drawbar's length from the eye to the bed", "turns": "metres from the eye to the axle that turns with the drawbar", "weight": "tonnes on it",
+    "boat": "the boat: its key in boat_fit.SHAPES, its bow behind the king pin, its keel above the road; () = none", "beams": "the top of the beams beside a boat's keel",
     "special": "a wide or long load", "trough": "a well in the bed for steel coils: (from, to) behind the bed's front edge, how deep; () = none", "doors": "the body's rear doors: \"closed\" or \"open\"",
     "load_box": "the load: its front and rear behind the king pin, its width, its height; () = none", "body_high": "a load: how high the body's boards or stakes are (0: none)",
     "pulled": "from where to where its frame is pulled apart, behind the bed's front; () = nowhere", "bays": "a load: in how many piles it lies",
@@ -425,7 +438,7 @@ def pose(sp: dict) -> dict:
     out = {n: 1.0 for n, there in _AWAY if sp.get(n) == there}
     for state, ways in picked(sp, "body").poses.items():
         out.update(ways.get(sp.get(state), {}))
-    for m in (picked(sp, "body"), picked(sp, "load")):
+    for m in (picked(sp, "body"), picked(sp, "load"), picked(sp, "frame")):
         for (n, there), parts in (m.away.items() if m else ()):
             if sp.get(n) == there:
                 out.update(parts)
@@ -438,7 +451,7 @@ _AWAY = (("legs", "up"), ("tip", "up"), ("ramps", "down"))
 def rest(sp: dict) -> dict:
     """The choices the shape is made with in parts: everything stands at rest, ``pose`` says how far each part goes."""
     B = picked(sp, "body")
-    still = {f.id: f.options[0].id for m in (picked(sp, "body"), picked(sp, "load")) if m for f in m.states if (f.id, sp.get(f.id)) in m.away}
+    still = {f.id: f.options[0].id for m in (picked(sp, "body"), picked(sp, "load"), picked(sp, "frame")) if m for f in m.states if (f.id, sp.get(f.id)) in m.away}
     return {**sp, **still, **{n: {"up": "down", "down": "up"}[there] for n, there in _AWAY if sp.get(n) == there}, **{f.id: f.options[0].id for f in B.states if f.id in B.poses and f.id in sp}}
 
 

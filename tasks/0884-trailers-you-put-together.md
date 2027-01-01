@@ -276,6 +276,17 @@ Pictures: `tasks/0884/img/0884g-1-low.jpg` … `0884g-7-grey.jpg`, made by `task
 - Tested on the 4-core web machine; not looked at on the owner's PC.
 
 **Model:** Opus · High was right (new shapes, rules that pull at each other). One subagent: the independent tester. **Runs on GitHub:** so far only runs while building; the one `[full run]` comes after the owner's OK.
+### Report (0884h, in progress – waits for the owner's OK on the pictures)
+
+**Built, on `claude/magical-brahmagupta-ktdvtw`:** 12 starts (all `offered=False`): boats – motor, sailing, large yacht that pulls out (semi-trailers), yard, slipway, inflatables; cars – open and closed semi-trailer, open behind a truck; machines – three and five axles; trucks and buses in wheel troughs. Tests `tests/test_trailer_bodies_h.py`, notes `tasks/layout/0884h.md` and TRAILER-API "Since 0884h".
+
+**Design:** one file finds the places on a hull (`boat_fit.py`: under side, keel, pairs of arms, pads square to the skin) and works for any hull given as points and triangles, so 0837c's boats and an imported hull go the same way. The boat stands on keel blocks; pads carry the sides. The yard trailer is a U that sinks on its wheel arms, its cross beams swing out so that it drives under the boat. The car transporters are 0894c's deck kit, handed the trailer as if it were a truck.
+
+**Our own estimates, no maker's sheet found:** the yacht semi-trailer (length, 25 t, arm places), the bed for trucks and buses, how far the yard trailer sinks. Boats, bus and excavator are plain stand-ins until 0837c, 0888 and 0884k bring theirs. The transporter's decks go down by one choice ("loading"), as on 0894c's truck; they have no hinge of their own that 0884j could move. In the closed one the decks stay level (no room under the roof): cars drive in over the gate.
+
+**Pictures:** `tasks/0884/img/0884h-on-a-truck.jpg`, `-alone`, `-grey`, `-open`, `-options`, `-lengths-and-under`.
+
+**Waits for:** the owner's OK; then the full run; the train only after 0884a, 0884f, 0894c and 0895a are on `main` (this branch holds their work).
 
 **For all of e – i (owner, 25 Dec, evening):** doors and other things are placed by 0893a's way (`tasks/0893/PLACES-API.md`, when it is there) · every page shows all options · **e** also makes the **race team's semi-trailer** (two decks, workshop, awning, office, side that slides out; the rigid truck: 0893b) and the **tarpaulin roof and cover that slide together** (0893b's pieces) · **f** takes its timber pile from 0893c · **h** builds its car transporters from 0894c's deck kit (`core/vehicles/car_decks.py`) with its places by `tasks/0895/SLOTS-API.md`; h starts with boats until 0894c is there.
 

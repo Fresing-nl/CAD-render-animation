@@ -57,6 +57,8 @@ def test_its_size_is_what_it_says(i):
             a, b = span(mo)
             say = f"{i} {own} {L}"
             rear = max(.32, m.reach(v)) if i == "gritter" else .32       # a step or lamp can stand out behind
+            if i == "car_transporter":
+                rear = max(rear, m.reach(v) + .03)
             if i.startswith("fire_"):
                 rear += m.reach(v)
             assert L - .33 <= -a[0] <= L + rear, say

@@ -115,6 +115,8 @@ class Layout:
         self.needs()
         self.drive = Drive(self, F.SHELF)
         self.weigh()
+        for text, *names in self.body.refuses(self.body_values()) if not self.tractor else ():
+            self.clash(text, *names)
         self.trailer()
 
     # ------------------------------------------------------------------ small things
@@ -258,7 +260,9 @@ class Layout:
         got = {"@": (F.SHELF, self), "frame_z": self.frame_z, "axle_z": self.axle_z, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": self.one("tread"),
                "springs": self.one("springs") or "air", "guards": self.one("guards"), "hubs": self.one("hubs"), "doors": self.one("doors"), "cab_size": self.one("cab")}
         if hasattr(self, "seam"):
-            got.update(cab_back=self.seam.back, cab_roof=self.seam.roof + self.drop, cab_width=self.seam.width)
+            got.update(cab_back=self.seam.back, cab_front=self.seam.front, cab_roof=self.seam.roof + self.drop, cab_width=self.seam.width)
+        if hasattr(self, "xs") and not self.tractor:
+            got["wheels_at"] = tuple((round(self.body_front - x, 4), r) for x, *_ in self.xs)
         for n in ("gap", "wide", "bed"):
             if hasattr(self, n):
                 got[n] = getattr(self, n)
@@ -463,7 +467,7 @@ class Layout:
             if at - a > .15:
                 out.append((at, a))
             at = min(at, b)
-        if at - rear > .15:
+        if at - rear > .15 and self.body.rails is None:
             out.append((at, rear))
         return out
 
@@ -770,6 +774,8 @@ class Layout:
         for p in self.puts:
             if "drawbar" in p.thing.gives:
                 out["drawbar"] = (round(self.end - .12, 4), 0.0, round(self.frame_z - .10, 4))
+        if not self.tractor:                                           # (a body that carries itself brings its own)
+            out.update({k: (round(self.body_front + x, 4), y, round(self.frame_z + z, 4)) for k, (x, y, z) in self.body.couplings(self.body_values()).items()})
         return out
 
     def body_values(self, length=None):
@@ -875,6 +881,11 @@ class Layout:
         two, one = self.kind[1] and twin, self.kind[2] if twin else w
         return one, round(1.24 - one / 2, 4), two
 
+    def rails_end(self) -> float:
+        if self.tractor or self.body.rails is None:
+            return self.end
+        return round(max(self.end, self.xs[-1][0] - self.body.rails(self.body_values())), 4)
+
     def floors(self) -> list:
         """What one can stand on the truck, in the vehicle's own coordinates: per loading floor its height above the road, from x to x, its width
         and its strongest places (where bearers cross the beams)."""
@@ -893,7 +904,7 @@ class Layout:
         out += self.parts.pieces(P(self.cab, self.cab_values(), (0.0, 0.0, round(self.drop, 4)), kind="cab"))
         z = self.frame_z
         shape = {i: F.module("shape", i) for i in ("rails", "axle", "wheel")}
-        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.nose - .45), 2), length=round(-self.end, 4), axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
+        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.nose - .45), 2), length=round(-self.rails_end(), 4), axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
                      (0.0, 0.0, z), kind="rails"))
         if full or not self.previous:
             out += self.drive.pieces(full)

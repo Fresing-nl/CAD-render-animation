@@ -125,11 +125,12 @@ def boards(v):
 
 
 low = ("frame_z",)
+OWN = (("-own_tail", "This body carries its own lamps, bumper and coupling at the rear"),)
 MODULES = (
-    Thing("lamps", "Lamps, flat", lights("long"), weight=6, where="rear", asks=low, slots=("lamps",), gives=("lamps",), room=lambda v: .13, needs=(("-low_tail", "This body has its rear lamps itself"),)),
-    Thing("lamps_round", "Lamps, round", lights("round"), weight=1, where="rear", asks=low, slots=("lamps",), gives=("lamps",), room=lambda v: .08, needs=(("-low_tail", "This body has its rear lamps itself"),)),
-    Thing("underrun", "Underrun bar", underrun, weight=5, where="rear", asks=low, slots=("low",), mass=.05, needs=(("rigid", "A tractor's rear stays free for the trailer"), ("-low_tail", "This body's tail hangs down behind the frame"))),
-    Thing("drawbar", "Drawbar coupling, high", drawbar(False), weight=2, where="rear", slots=("middle",), gives=("drawbar",), room=lambda v: .31, mass=.15, needs=(("rigid", "A tractor pulls a semi-trailer, not one with a drawbar"), ("-low_tail", "This body's tail hangs down behind the frame"))),
-    Thing("drawbar_low", "Drawbar coupling, low", drawbar(True), weight=1, where="rear", slots=("middle",), gives=("drawbar",), room=lambda v: .31, mass=.20, needs=(("rigid", "A tractor pulls a semi-trailer, not one with a drawbar"), ("-low_tail", "This body's tail hangs down behind the frame"))),
+    Thing("lamps", "Lamps, flat", lights("long"), weight=6, where="rear", asks=low, slots=("lamps",), gives=("lamps",), room=lambda v: .13, needs=(*OWN, ("-low_tail", "This body has its rear lamps itself"),)),
+    Thing("lamps_round", "Lamps, round", lights("round"), weight=1, where="rear", asks=low, slots=("lamps",), gives=("lamps",), room=lambda v: .08, needs=(*OWN, ("-low_tail", "This body has its rear lamps itself"),)),
+    Thing("underrun", "Underrun bar", underrun, weight=5, where="rear", asks=low, slots=("low",), mass=.05, needs=(*OWN, ("rigid", "A tractor's rear stays free for the trailer"), ("-low_tail", "This body's tail hangs down behind the frame"))),
+    Thing("drawbar", "Drawbar coupling, high", drawbar(False), weight=2, where="rear", slots=("middle",), gives=("drawbar",), room=lambda v: .31, mass=.15, needs=(*OWN, ("rigid", "A tractor pulls a semi-trailer, not one with a drawbar"), ("-low_tail", "This body's tail hangs down behind the frame"))),
+    Thing("drawbar_low", "Drawbar coupling, low", drawbar(True), weight=1, where="rear", slots=("middle",), gives=("drawbar",), room=lambda v: .31, mass=.20, needs=(*OWN, ("rigid", "A tractor pulls a semi-trailer, not one with a drawbar"), ("-low_tail", "This body's tail hangs down behind the frame"))),
     Thing("boards_rear", "Marker boards", boards, weight=0, where="rear", slots=("boards",), gives=("marks",), room=lambda v: .15),
 )

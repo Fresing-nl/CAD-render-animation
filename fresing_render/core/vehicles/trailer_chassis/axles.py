@@ -228,7 +228,7 @@ def wheel(v):
     s = Bench(v)
     if v.tyre_w < .2:
         return _small(s, v, v.pick(56, 40, 12))
-    if v.many > 1 and not v.close:
+    if (v.many > 1 and not v.close) or (v.many and not v.near):
         return _crowd(s, v, SimpleNamespace(r=v.tyre_r, rim=v.rim_r, w=v.tyre_w))
     c, near, rim, k, w = s.close, v.near, v.rim_r, v.rim_r / .2858, v.tyre_w
     b, dish, style = w / 2 * .82, bool(v.twin), "alloy" if v.rim == "alu" else "steel"

@@ -206,6 +206,8 @@ class Body(Module):
     short: tuple = ()                   # those short choices ("side_door"): they hold only while ``places`` is not said
     fitted: bool = False                # ``stands`` is what it has: drawn from its places too while ``places`` is not said (box and reefer draw their quick doors themselves)
     says: Callable = lambda v: {}       # what its own automatic numbers come to: {"partition_at": 2.4}
+    rails: Optional[Callable] = None    # the truck's own rails end so many metres behind the last axle, the body carries itself from there; None = as long as the body
+    refuses: Callable = lambda v: ()    # what of its own choices does not fit on this truck: ((sentence, choice that may give way, …), …)
     role = "body"
 
 
@@ -234,9 +236,10 @@ class Shape(Module):
 # more of them in ``bodies/facts.py`` and ``cranes/facts.py``: a new one is a line ``FACTS = {name: Fact(…)}`` in a file of its own
 FACTS = {
     "frame_z": "the frame's upper edge above the road", "axle_z": "the wheels' middle above the road", "tyre_r": "the tyre's outer radius",
-    "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "cab_back": "x of the cab's back wall",
+    "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "cab_back": "x of the cab's back wall", "cab_front": "x of the cab's front",
     "cab_roof": "the cab's height above the road", "cab_width": "the cab's width", "cab_size": "short_day … crew", "bonnet": "short or long, \"\" = none", "doors": "closed or driver",
     "length": "how long to make it (things that fill a side; the rails)", "gap": "metres between the cab's back and the body or the fifth wheel",
+    "wheels_at": "body: pairs of axle distance from the front and tyre radius",
     "free": "a cab: metres free behind its back wall, in steps of 0.1, at most 0.8",
     "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "driven": "axle, wheel: is it driven",
     "to_front": "crane: x of the truck's nose, as the crane sees it", "to_rear": "crane: x of the frame's end", "to_wheel": "crane: the frame's end to the last wheels", "wheels_at": "crane: x of every axle", "to_board": "crane on rails: x of the bed's front wall", "bed_floor": "crane: how high above the frame it stands: on a bed's floor, or raised over a wheel",

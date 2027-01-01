@@ -25,9 +25,12 @@ def states(d):
     return out + [V.new(d.kind, design=d.id, **{name: v}) for v in values]
 
 
+WAITING = ("semi_timber", "semi_upright", "semi_boat", "trailer_boat", "semi_cars", "trailer_cars", "semi_trucks", "trailer_machine")
+
+
 def test_every_kind_has_two_designs_to_choose_from():
-    assert len(KINDS) == 15 and all(len(V.designs_of(k.id, offered=False)) >= 2 for k in KINDS if k.id != "semi_race")
-    assert not V.designs_of("semi_timber") and not V.designs_of("semi_upright")
+    assert len(KINDS) == 18 and all(len(V.designs_of(k.id, offered=False)) >= 2 for k in KINDS if k.id not in ("semi_race", "semi_trucks"))
+    assert len(V.designs_of("semi_trucks", offered=False)) == 1 and not any(V.designs_of(i) for i in WAITING)
     assert all(d.about and d.about.endswith(".") for k in KINDS for d in V.designs_of(k.id))
 
 
