@@ -318,6 +318,20 @@ The lead on m's pictures (31 Dec): the places, the amounts and the rules work, b
 
 ### 1017j – The six cab assemblies together
 
+**1 Jan 2027 · Follow-up to run 52994469123**
+
+Merged main with 1019c’s correction for separate lamp shelves, then 1038a through `8ca80aeaf`. The three heavy transport checks passed, including the 288 m ship with a jacket, and all 41 cargo layouts passed.
+
+Reproduced the missing `low_elbow` in the frame test. Its sample values lacked the ordinary setting. The layout already sends the short elbow to the in-line engine and cooler on stepped floors at Full. The V8 keeps its long elbow. Keeping both port measurements separate matters when switching cabs.
+
+Two water hoses crossed the fan on the ordinary 13 litre truck. The 16 litre six had a clash at the upper hose and the V8 under a stepped floor had one at the return. In Full the hoses now go around the blades and turn back sooner when the pump ends close to the fan. The new test failed on the original route. All eight focused tests passed, including the module list, cooler limits, three stepped floors and both cab layouts with each of those three engines.
+
+On the round and square long cabs I checked all eight combustion engines. The pipe and return hose centres met within 0.08 mm on all 16 builds. The finished meshes cleared the fan at one-degree intervals across one blade spacing (40 positions each). This measures mesh clearance only.
+
+All 12 Normal and Traffic comparisons passed. I stopped an extra run of the whole frame file after 42 cases passed because it had loaded the earlier cooling code. The local precheck passed with 175 jobs. GitHub’s release list and Actions verdict are unavailable here. One new `[full run]` push for these two failures. The lead checks the verdict and handles the queue and merge.
+
+The brief specified GPT-6.3 Astra · High. This continuation ran on Codex GPT-6 without a visible picker label or effort setting. High was appropriate for the geometry checks.
+
 31 Dec 2026 · `task/1017j-one-cab` · [18 pictures and independent comparison](1017_page/j/README.md) · [Measurements and all checker rows](1017/j/CHECK.md) · [Progress](1017/j/PROGRESS.md)
 
 Started at 1019c’s green `0ef96840c`. Brought in b2, b1, b3, b4, c1 and c2 individually, then l and s (including m). I took t's report, handoff to the lead and final run commit `87d2feebb` as its ready signal. The final integration includes 1019c through `84d457f30`. Only the running row went directly to main. Nothing queued or landed.

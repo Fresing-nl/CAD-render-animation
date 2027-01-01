@@ -1,5 +1,7 @@
 # 1017j – The truck cab in one
 
+**1 Jan · 12:04 UTC** All 16 builds cleared the turning fan at 40 angles. The eight focused tests, 12 lower-detail comparisons, 44 ship checks and local precheck passed. [Report for the lead](../../1017-trucks-in-full-detail.md#1017j--the-six-cab-assemblies-together). The GitHub verdict is still to come.
+
 **1 Jan · 11:57 UTC** The 288 m ship passes again. Two hoses crossed the fan on the ordinary cab. The revised hoses meet the pump and clear the blades on eight engines with each floor. Next are the regression tests and precheck.
 
 **31 Dec · 15:53 UTC** The 483 cab tests and local precheck passed. [Report for the lead](../../1017-trucks-in-full-detail.md#1017j--the-six-cab-assemblies-together). The Blender window and Chromium checks need the CI machines. The lead handles the queue and merge.
