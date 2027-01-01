@@ -1,5 +1,9 @@
 # 1017n2 · More types behind
 
+1 Jan, 20:15 UTC · The seven sheets are complete. All 38 cab and steering combinations fit the triangle budgets. The divider now rules out two conflicting upper beds. Next I’ll finish the ten views and repeat the pair checks.
+![Locker constructions](../../1017_page/n2/locker.jpg)
+![Table constructions](../../1017_page/n2/table.jpg)
+
 1 Jan, 20:10 UTC · First complete cab and driver’s view. The open drawer stops before the cooler and the passenger desk folds past the blind. Next I’ll compare the other nine interiors.
 ![First cab](../../1017_page/n2/cab01.jpg)
 ![From the driver’s eye](../../1017_page/n2/eye01.jpg)
