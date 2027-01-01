@@ -507,6 +507,9 @@ def _holes(h: _House, sh, i, crown=None) -> list:
         o.right = max(0.0, min([(r.x0 - o.x1) / 2 for r in row if r.x0 >= o.x1 - 1e-6], default=n - o.x1))
         above = [r.z0 for r in out if r is not o and r.z0 >= o.z1 - .01 and r.x0 < o.x1 and r.x1 > o.x0]
         o.up = max(0.0, min([z - o.z1 for z in above], default=(top if o.q.storey >= 0 else o.z1 + .3) - o.z1))
+    if h.b.more.get("opening_set") == 1 and sh.role[i] == "front" and h.use in ("home", "farm", "shop"):
+        from .building_pieces import windows
+        windows.choose(h, out)
     for o in out:
         if o.q.kind == "door" and h.level >= LIGHT and h.thin < 2:
             _grow(o)
@@ -887,7 +890,8 @@ def _shutters(h, sh, i, o, W, H, scale, head, level, things) -> None:
     x = h.number(o.slot + "/shutter")
     if word == "roller":
         down = 0.0 if x < .7 else (x - .7) * 3.2
-        h.one(sh, i, "shutters/roller", W, H, round(down, 1), x=o.x0, z=o.z0, y=max(.0, float(o.words.get("depth", .1)) - .1), slot=o.slot, scale=scale, level=level)
+        guide = (True,) if level == CLOSE and o.words.get("guided") else ()
+        h.one(sh, i, "shutters/roller", W, H, round(down, 1), *guide, x=o.x0, z=o.z0, y=max(.0, float(o.words.get("depth", .1)) - .1), slot=o.slot, scale=scale, level=level)
         return
     lw = round(W / 2 - .005, 3)
     s = rise(W, H, head)
