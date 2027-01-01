@@ -53,3 +53,13 @@ Opened 1 January. Sizes in metres are guesses for a model unless linked to the [
 * Follow a mapped dome with ribs from its own springing to the crown. Carry the ring on the drum. Keep crosses and crescents within the given overall height. Raked seats bear on continuous tiers with open aisles.
 
 All detail sizes here are guesses. Keep the existing app materials in metre coordinates.
+
+## Drawings opened 1 January
+
+- [Section across Notre-Dame de Paris](https://commons.wikimedia.org/wiki/File:Notre-Dame_de_Paris_transverse_section.svg). The aisle roof masks the lower nave. Keep upper lights above its ridge. Outlying piers carry the arch back to the high wall.
+- [Schematic cathedral plan](https://commons.wikimedia.org/wiki/File:Cathedral_schematic_plan_en_vectorial.svg). Towers flank the entrance. Gable ends belong to the nave and transepts.
+- [Amiens](https://commons.wikimedia.org/wiki/File:Amiens_plan_vert.png) and [Salisbury](https://commons.wikimedia.org/wiki/File:Salisbury_cathedral_plan_vert.jpg). Compare bay spacing with pier positions. A broad crossing and a long projecting transept need different joint masks. Neither plan establishes the size of a guessed site.
+
+## Local choices without a survey
+
+Starting proportions, materials and period associations are guesses. The new families borrow construction from the photo comparisons above and [the regional examples](../../1035/REF-l.md). Finnish boards and a lantern, Polish timber with an onion, Danish limewash and a saddle, Swedish low pitch and lantern, Irish rubble and broach, Scottish stone and needle, Rhenish twin helms, Flemish brick with aisles, a French paired parapet, Bohemian plaster and bulb, Adriatic stone bell wall, Serbian crossing, Ukrainian cupolas, mission bell wall and Québec twin lanterns share church pieces. The Iranian, Andalusi and Levantine halls share the dome and gallery pieces. Chinese, Korean and Thai halls share timber frames on stone shoes. These are possible local forms. A country alone does not establish a religion.

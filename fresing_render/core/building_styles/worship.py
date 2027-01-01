@@ -78,13 +78,70 @@ TYPES = {
 }
 
 
+# Reuse the family construction methods. Local examples vary section, plan, fittings and finishes.
+# Sizes are estimates for unsurveyed sites. See tasks/1043/k/REF.md.
+REGIONAL = {
+    "finnish": ("timber", Type("Finnish plank church", 15, 29, 8, 41, "boards_lying #dfc181", "sheet_seam dark",
+                              "round", "lantern", 26)),
+    "polish": ("alpine", Type("Polish timber parish", 10, 23, 7, 51, "boards_upright brown", "shingles dark",
+                             "round", "onion", 23, apse=True)),
+    "danish": ("brick", Type("Danish white village church", 10, 25, 7, 48, "limewash white", "tiles_pan red",
+                            "round", "saddle", 18)),
+    "swedish": ("steeple", Type("Swedish neoclassical church", 16, 36, 10, 26, "limewash cream", "sheet_seam black",
+                               "round", "lantern", 33)),
+    "irish": ("parish", Type("Irish stone parish", 13, 30, 9, 47, "stone_rubble grey", "slate dark",
+                            "pointed", "broach", 32, apse=True)),
+    "scottish": ("gothic", Type("Scottish kirk", 12, 26, 8, 40, "stone_ashlar #ac9482", "slate grey",
+                               "pointed", "needle", 31)),
+    "rhenish": ("romanesque", Type("Rhenish twin west towers", 21, 44, 13, 42, "stone_ashlar #be8d78",
+                                  "slate dark", "round", "helm", 35, True, True)),
+    "flemish": ("gothic", Type("Flemish brick basilica", 22, 52, 16, 53, "brick red", "slate grey",
+                               "pointed", "needle", 57, True, True)),
+    "french": ("cathedral", Type("French west front", 30, 64, 21, 47, "stone_ashlar #d4c7ad", "slate dark",
+                                 "pointed", "battlement", 39, True, True)),
+    "bohemian": ("baroque", Type("Bohemian parish", 16, 32, 11, 34, "render_smooth #efe0ab", "sheet green",
+                                "round", "onion", 32, apse=True)),
+    "adriatic": ("bell_wall", Type("Adriatic stone chapel", 6, 14, 5, 23, "stone_ashlar cream", "tiles_barrel orange",
+                                  apse=True)),
+    "balkan": ("greek", Type("Serbian cross church", 14, 21, 8, 32, "brick brown", "sheet_seam green", apse=True)),
+    "carpathian": ("russian", Type("Ukrainian cupola church", 16, 22, 10, 0, "render_rough white", "sheet green",
+                                  apse=True)),
+    "mission": ("bell_wall", Type("California mission chapel", 9, 27, 6, 20, "limewash cream", "tiles_barrel red")),
+    "quebec": ("cathedral", Type("Québec twin steeples", 23, 46, 13, 38, "stone_rubble grey", "sheet_seam #a7afb4",
+                                "round", "lantern", 36, True, True)),
+    "persian": ("mosque", Type("Iranian tiled dome", 22, 26, 11, 0, "brick yellow", "sheet #168e9b",
+                              "pointed", "turkish", 35)),
+    "andalusi": ("maghreb", Type("Andalusi prayer hall", 31, 26, 7, 16, "limewash cream", "tiles_barrel red",
+                                "round", "moroccan", 27)),
+    "levant": ("egypt", Type("Levantine prayer hall", 19, 27, 9, 0, "stone_ashlar #d3b88f", "sheet #909489",
+                            "pointed", "egyptian", 29)),
+    "chinese": ("hall", Type("Chinese timber hall", 27, 15, 8, 0, "boards_upright red", "tiles_barrel yellow", "flat")),
+    "korean": ("hall", Type("Korean mountain hall", 18, 12, 5, 0, "boards_lying #955546", "slate dark", "flat")),
+    "thai": ("hall", Type("Thai ordination hall", 12, 24, 7, 0, "render_smooth white", "tiles_flat red", "flat")),
+}
+TYPES.update({key: spec for key, (_, spec) in REGIONAL.items()})
+
+CHURCHES = {
+    "FI": "finnish", "PL": "polish", "DK": "danish", "SE": "swedish", "IE": "irish",
+    "GB": "parish", "US": "steeple", "AT": "alpine", "ES": "bell_wall", "PT": "bell_wall",
+    "DE": "rhenish", "BE": "flemish", "FR": "french", "CZ": "bohemian", "HR": "adriatic",
+    "RS": "balkan", "UA": "carpathian", "CA": "quebec",
+}
+
+
 def choose(tags, country, year):
     """Only for sites already classified as places of worship. Year means construction, not scene date."""
     b, religion = tags.get("building"), tags.get("religion")
+    style = tags.get("building:architecture", tags.get("architecture", "")).lower().replace("-", "_")
+    style = {"neo_gothic": "gothic", "gothic_revival": "gothic", "byzantine": "greek",
+             "ottoman": "mosque", "modernism": "concrete"}.get(style, style)
+    if style in TYPES:
+        return style
     if b == "synagogue" or religion == "jewish":
         return "synagogue"
     if b == "mosque" or religion == "muslim":
-        return {"MA": "maghreb", "TN": "maghreb", "EG": "egypt"}.get(
+        return {"MA": "maghreb", "TN": "maghreb", "EG": "egypt", "IR": "persian",
+                "ES": "andalusi", "SY": "levant", "LB": "levant"}.get(
             country, "cascade" if tags.get("domes") in ("3", "5", "9") else "mosque"
         )
     if religion == "hindu":
@@ -92,14 +149,13 @@ def choose(tags, country, year):
     if b == "pagoda" or tags.get("tower:type") == "pagoda":
         return "pagoda"
     if b == "temple" or religion in ("buddhist", "shinto"):
-        return "hall"
-    style = tags.get("building:architecture", tags.get("architecture", "")).lower()
-    if style in TYPES:
-        return style
+        return {"CN": "chinese", "TW": "chinese", "KR": "korean", "TH": "thai"}.get(country, "hall")
     if b == "chapel":
-        return "chapel"
+        if country == "US" and 0 < year < 1850:
+            return "mission"
+        return "adriatic" if country == "HR" else "chapel"
     if b == "cathedral":
-        return "cathedral"
+        return {"FR": "french", "CA": "quebec"}.get(country, "cathedral")
     if country == "RU" or tags.get("denomination") == "russian_orthodox":
         return "russian"
     if country == "GR" or tags.get("denomination") in ("orthodox", "greek_orthodox"):
@@ -112,4 +168,6 @@ def choose(tags, country, year):
         return "romanesque"
     if 1600 <= year < 1770 and country in ("IT", "ES", "PT"):
         return "baroque"
-    return {"GB": "parish", "US": "steeple", "AT": "alpine", "ES": "bell_wall", "PT": "bell_wall"}.get(country, "brick")
+    if country == "GB" and tags.get("denomination") == "presbyterian":
+        return "scottish"
+    return CHURCHES.get(country, "brick")

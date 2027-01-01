@@ -10,7 +10,7 @@ from .building_pieces import STEP, WHAT, Mesh, buttress, domes, tower_tops
 from .building_pieces import outline as arch
 from .building_pieces.church_windows import GOLD, STONE, WOOD, bay, glaze, rose
 from .building_pieces.looks import choice
-from .building_styles.worship import TYPES, choose
+from .building_styles.worship import REGIONAL, TYPES, choose
 
 MOSQUES = {"mosque", "cascade", "egypt", "maghreb"}
 EAST = {"hall", "pagoda", "hindu"}
@@ -150,7 +150,8 @@ class _Site:
     """A slot survives changes of detail. Edits are applied after placement, in world metres."""
 
     def __init__(self, kind, level, seed):
-        self.kind, self.s, self.level = kind, TYPES[kind], level
+        self.kind, self.s = REGIONAL.get(kind, (kind, TYPES[kind]))
+        self.level = level
         self.rng = random.Random(seed)
         self.wall, self.roof = choice("wall", self.s.wall), choice("roof", self.s.roof)
         self.names, self.said, self.mesh = [], set(), Mesh()
@@ -410,10 +411,11 @@ class _Site:
                         self.mesh.add(m, (x + side * tower * 0.405, -tower * 0.04, 0), (0, -1))
                     e = [(x - tower * 0.32, -tower * 0.04), (x + tower * 0.32, -tower * 0.04)]
                     self.facade(f"tower/{j}/lights", e, 0, z * 0.67, overlay=True)
-                if k == "cathedral":
+                if k == "cathedral" and s.crown != "battlement":
                     for i in range(4):
                         m = self.piece(f"tower/{j}/pinnacle/{i}")
-                        m.lathe([(1, 41), (0.68, 43), (0, 49)], STONE, (0, 0), 4, False)
+                        m.lathe([(tower * .10, s.height * .58), (tower * .068, s.height * .63),
+                                 (0, s.height * .72)], STONE, (0, 0), 4, False)
                         self.mesh.add(m, (x + (-1) ** i * tower * 0.40, tower * (0.46 + (-1) ** (i // 2) * 0.40), 0))
             if k == "cathedral":
                 for i in (-1, 1):
@@ -422,7 +424,7 @@ class _Site:
                 self.facade("gallery", [(-nave * 0.37, 0), (nave * 0.37, 0)], z * 0.8, z, overlay=True)
                 for t in (z * 0.36, z * 0.79):
                     m = self.piece(f"string/{t}", "band")
-                    m.box(-nave * 0.39, nave * 0.39, -0.42, 0, t, t + 0.46, STONE)
+                    m.box(-nave * 0.39, nave * 0.39, -0.42, 0, t, t + 0.46, STONE, skip="b")
                     self.mesh.add(m)
         m = self.piece("front", "gable")
         _front(m, k, nave, z, self.wall, self.roof, l)
@@ -1035,7 +1037,7 @@ def draw(
             site.said.add("Left out a yard with an inset entrance.")
         else:
             body, site.mesh = site.mesh, Mesh()
-            site.yard(local, obstacles, style in MOSQUES or style in EAST or style == "synagogue", mid[0])
+            site.yard(local, obstacles, site.kind in MOSQUES or site.kind in EAST or site.kind == "synagogue", mid[0])
             body.add(site.mesh, d=axis)
             site.mesh = body
     if context and edits:

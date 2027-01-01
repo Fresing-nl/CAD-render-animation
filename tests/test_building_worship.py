@@ -265,3 +265,12 @@ def test_projected_edit_is_not_applied_twice_by_dressing():
     d = W.draw(parts=b, solid=rp.solid, edits=edits, level="far")
     np.testing.assert_allclose(d.mesh.V.min(0), (11, -2, 0))
     np.testing.assert_allclose(d.mesh.V.max(0), (20, 18, 11))
+
+
+def test_regional_buildings_follow_the_map_before_country_guesses():
+    assert len(W.TYPES) >= 40
+    assert len({tuple(t)[1:] for t in W.TYPES.values()}) >= 40
+    assert W.choose({"building": "cathedral", "building:architecture": "romanesque"}, "FR", 1800) == "romanesque"
+    assert W.choose({"building": "church"}, "FI", 1800) != W.choose({"building": "church"}, "PL", 1800)
+    assert W.choose({"building": "temple"}, "CN", 1750) != W.choose({"building": "temple"}, "JP", 1750)
+    assert W.choose({"building": "mosque"}, "IR", 1700) != W.choose({"building": "mosque"}, "TR", 1700)
