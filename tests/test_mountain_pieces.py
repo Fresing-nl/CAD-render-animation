@@ -89,3 +89,15 @@ def test_ice_has_crevasses_and_lies_over_the_lowered_ground():
     low = ice.v[in_, 2] - g.grid(g.z, ice.v[in_, 0], ice.v[in_, 1], "line")
     assert (low > -0.2).mean() > 0.99
     MP.mesh("ice", ice, "high_alps")
+
+
+def test_every_open_edge_of_the_glacier_runs_into_the_bank():
+    y, x = np.mgrid[-10:11, -10:11]
+    sh = MS.Shape(MS.Measured(2700. + y*.5, -300., -300., 30., x < 0), "glacial_valley")
+    sq = sh.square((-160., -160., 160., 160.), 4.)
+    ice = MW.glacier(sh, sq, 3.)
+    pairs = np.concatenate([ice.f[:, [i, (i+1) % 3]] for i in range(3)])
+    edges, count = np.unique(np.sort(pairs, axis=1), return_counts=True, axis=0)
+    lip = ice.v[np.unique(edges[count == 1])]
+    bed = sq.at(sq.h - ice.under, lip[:, 0], lip[:, 1])
+    assert (lip[:, 2] < bed).all()

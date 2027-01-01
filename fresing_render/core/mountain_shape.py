@@ -32,7 +32,7 @@ _KEEP = 1.5                # … what the shape itself allows (the rest: the gri
 FLAT = (7.0, 20.0)          # deg of the measured land: up to the first nothing is added, from the second on all of it
 SCREE_CELL = 15.0           # m: the grid on which stones fall
 LAYERS = ("rock", "scree", "turf", "soil", "snow", "ice")
-_CHUNK = 62_000
+_CHUNK = 32_000
 _THREADS = 4
 
 
@@ -446,7 +446,7 @@ class Shape:
         rim = np.flatnonzero((fraction > 0.) & (fraction < 1.))
         if len(rim):
             u, v = x[rim], y[rim]
-            shift = .29*noise(u, v, 26., self.seed+411, 2) + .11*noise(u, v, 7., self.seed+412)
+            shift = .46*noise(u, v, 31., self.seed+411, 2) + .15*noise(u, v, 9., self.seed+412)
             fraction[rim] += shift * 4*fraction[rim]*(1-fraction[rim])
         return smooth(.38, .62, fraction)
 

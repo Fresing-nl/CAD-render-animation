@@ -1,5 +1,7 @@
 # 1043f · The far land and mountains
 
+**23:39 UTC** · Six glacier and join tests passed including the new check along every open mesh edge. The rock comparison is up. Smaller batches brought the mountain memory below the starting branch.
+![Glacier from the bank](../../1043_page/f/atlas/ice.jpg)
 **23:38 UTC** · [Before and after](../../1043_page/f/README.md) at eye height, 30 m, noon and grey. The hedge and snowline are easiest to compare from above. The walking clip is rendering.
 ![The starting village](../../1043_page/f/old-air.jpg) ![The change](../../1043_page/f/air.jpg)
 **23:35 UTC** · [Drone clip](../../1043_page/f/drone.mp4) checked at 200 frames over 20 seconds. The rows stood out in motion. I varied the roof groups and front gardens after this clip. All 13 district checks pass.

@@ -528,6 +528,13 @@ def stones(shape, square, eyes=(), near: float = 45.0, most: int = 200_000, edit
         deg = square.at(square.slope, x, y)
         foot = MS.smooth(0.25, 1.2, fall) * (1.0 - MS.smooth(34.0, 40.0, deg))
         want = k.blocks / 1000.0 * one * (scree + 0.55 * foot * turf)
+        if shape.m.ice is not None:
+            # Lateral moraine beside the tongue. Use the same clearance,
+            # stable stone ids and budget as the other talus.
+            margin = shape.ice_in(x, y)
+            bank = MS.smooth(-32., -6., margin) * MS.smooth(-1., -6., margin)
+            bank *= MS.smooth(.12, 0., square.at(square.cover["ice"], x, y))
+            want = np.maximum(want, .68 * bank)
         w = r < want
         q = MS._hash(i[w], j[w], 4, seed + 301)
         size = k.stone[1] * (0.7 + 2.6 * q ** 4)
@@ -597,7 +604,9 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
         return None
     ny, nx = square.h.shape
     want = ice > 0.02
-    cell = want[:-1, :-1] & want[1:, :-1] & want[:-1, 1:] & want[1:, 1:]
+    # Include the partially covered cells. Their dry corners give the
+    # last triangles somewhere to run below the bed, even at a narrow tip.
+    cell = want[:-1, :-1] | want[1:, :-1] | want[:-1, 1:] | want[1:, 1:]
     if not cell.any():
         return None
     j, i = np.nonzero(cell)
@@ -659,6 +668,9 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
     v = np.column_stack([p[:, 0], p[:, 1], base + inside * (0.5 + lump + 4.5 * ridge - 5.5 * deep) - 2.0 * (1 - inside)])
     snow = np.clip(at(square.cover["snow"]) + MS.smooth(0.0, 0.5, 0.35 * MS.noise(p[:, 0], p[:, 1], 90.0, shape.seed + 408, 3)
                    + (p[:, 2] + shape.above - _ice_line(shape)) / 350.0), 0, 1)
+    # Sliding rubble and open fractures interrupt even the high snow.
+    debris = dirt * MS.smooth(-.52, .35, MS.noise(X, Y, 18., shape.seed+429, 2))
+    snow *= 1. - MS.smooth(.10, .78, np.maximum(debris, deep))
     # Taper the bed below the fractured sides too. Leave the outside
     # ring untouched so that the lip still runs into solid ground.
     under = 7.0 * MS.smooth(.55, .97, MS._blur(ice, 2)) * MS.smooth(.2, .8, ice)

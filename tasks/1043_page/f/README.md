@@ -26,3 +26,19 @@
 The first pair is a quiet change. The snow on the ridge, shadows in the town and the hedge on the field are easier to compare from above. The same light and sky fall on both sides. The credit printed by the app stays on these test pictures.
 
 [Where a fresh reader drew the edge on ten unmarked pictures](../../1043/f/BLIND.md). The reader put the boundary too far away in every view but usually found the right area.
+
+## The glacier, the Alps and the volcano
+
+- **Meant to reach** — Break up the smooth edge of the ice, show rock through the green high slopes and narrow the blunt summit.
+- **Reached** — Stones and dark trails interrupt the snow. The high slopes show more bare rock and the cone has a smaller, rougher rim.
+- **Not part of it** — These are invented surveys. A measured volcano keeps its measured summit. The glacier still has long stretches of white snow.
+- **Next** — Please judge the dark bands and the shape of the summit before the lead takes this on.
+
+| Before | Now |
+|---|---|
+|![Glacier from the bank](old-ice.jpg)|![Stones at the edge](atlas/ice.jpg)|
+|![Ice from above](old-ice30.jpg)|![Debris trails and splits in the ice](atlas/ice30.jpg)|
+|![Alpine valley from the air](old-high_alps.jpg)|![Exposed high rock](atlas/high_alps.jpg)|
+|![Wide volcanic top](old-volcano.jpg)|![Narrow rim](atlas/volcano.jpg)|
+
+The first two pairs use the same glacier. The volcano pair also changes the invented heights. In a real place, the map takes priority over a regional guess.
