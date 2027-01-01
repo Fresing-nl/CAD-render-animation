@@ -134,6 +134,7 @@ FROZEN_POPUPS = [
     "fresing.server_files",        # 1013f: confirm before sending
     "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
     "fresing.web3d_export", "fresing.welcome", "fresing.whats_new",
+    "fresing.world_wish",         # 1021d: one line for the next request, unavailable in Client view
 ]
 # fmt: on
 

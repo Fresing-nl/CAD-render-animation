@@ -10077,6 +10077,7 @@
    "maker.world_ai",
    "scene.falling_water",
    "scene.road_interchange",
+   "maker.world_handoff",
    "scene.beach_waves",
    "maker.real_place_far",
    "scene.road_shapes",
@@ -10111,8 +10112,7 @@
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
-   "scene.vehicles_train",
-   "maker.world_handoff"
+   "scene.vehicles_train"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -10771,6 +10771,7 @@
     "maker.world_ai",
     "scene.falling_water",
     "scene.road_interchange",
+    "maker.world_handoff",
     "scene.beach_waves",
     "maker.real_place_far",
     "scene.road_shapes",
@@ -10805,8 +10806,7 @@
     "scene.vehicles_own",
     "scene.vehicles_row",
     "scene.vehicles_full",
-    "scene.vehicles_train",
-    "maker.world_handoff"
+    "scene.vehicles_train"
    ],
    "heavy": [
     "heavy.scene",
@@ -11681,6 +11681,7 @@
    "maker.world_ai",
    "scene.falling_water",
    "scene.road_interchange",
+   "maker.world_handoff",
    "scene.beach_waves",
    "maker.real_place_far",
    "scene.road_shapes",
@@ -11715,8 +11716,7 @@
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
-   "scene.vehicles_train",
-   "maker.world_handoff"
+   "scene.vehicles_train"
   ]
  }
 }

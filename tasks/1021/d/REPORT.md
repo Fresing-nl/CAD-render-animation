@@ -46,6 +46,12 @@ One independent tester tried a careless user and a hostile answer in bpy. The te
 - Reproduced the missing second-view check before the fix. All four new tests pass, including the page actions, street selection, a zoom counted once, permission changes and hostile paste. The existing world AI, tool, edit, breaker, form and undo checks passed. The undo audit records two reasons. Paste makes waiting cards only. Batch acceptance uses the existing undo step per card.
 - Both PC lines passed in 55 seconds. Built the Real place tour set and ran both AI stop checks. The saved tour project worked despite a thumbnail cache write warning. Regenerated the function, tour and PC check lists with their split tests. The tooltip report found zero missing descriptions.
 - Guide build, guide search, questions, tour and PC line inventories passed. The MiniSearch comparison passed after fetching its pinned test dependency. The managed browser blocks local file URLs. The same browser test passed with Playwright loading the HTML in memory in headless Chromium.
-- Precheck passed, 176 jobs planned. The train owns the version and tour stamps. One full run requested with the final push. No queue or merge.
+- Precheck passed, 176 jobs planned. The train owns the version and tour stamps. No queue or merge. [Progress and pictures](https://github.com/Fresing-nl/CAD-render-animation/blob/task/1021d-improve-page/tasks/1021/d/PROGRESS.md).
 - I tested the Blender 5.2.3 module, draw calls and operators. The matching graphical Blender download returned HTTP 403. Window layout, system clipboard and file picker clicks, Windows and the owner's external AI connection remain unverified here.
 - Codex, GPT-6 family. The brief specified GPT-6.3 Astra · High. The exact picker label and effort were unavailable to verify. High was appropriate for the consent and stale-card checks.
+
+## Full run follow-up
+
+The [first run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53216234011) failed. I copied the company-use notice into the package, added the wish dialog to the popup inventory outside Client view, and used a whole number for the PC check order so both readers agree. All 33 tests across the four affected test files passed locally, as did precheck. The Windows install jobs passed on GitHub.
+
+The separate heavy.work timing check took 1 second against a 0.3 second median. All 15 checks in that piece passed. I left the timing rule alone. The correction push requests a second full run for these fixes and the timing check.

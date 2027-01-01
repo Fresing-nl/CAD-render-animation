@@ -5269,7 +5269,7 @@ def scene_car_parks(ctx):
 
 @line("maker.world_handoff", "Improve with AI · copy a village and read an answer", "next",
       what="Use Text only on a test village, copy the wish and list, paste a wall colour, then skip the card. "
-           "Check that no picture went into the folder and no change was made. No AI app is needed.", order=2597.5)
+           "Check that no picture went into the folder and no change was made. No AI app is needed.", order=2597)
 def maker_world_handoff(ctx):
     import json
     import tempfile
