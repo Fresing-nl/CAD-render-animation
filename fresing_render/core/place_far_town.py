@@ -524,6 +524,10 @@ def populate(d, most):
         height = 7.5 + (keys//5) % 3
         px = d.pixels(x[ids], y[ids], height) * (.78 + .44*(keys % 997)/997)
         rank = np.minimum(px, 70.) / np.maximum(.008, -np.log(1. - ((keys//997) % 991)/991))**.75
+        # Gardens break the rows. Group roof colours by neighbourhood.
+        # Neither changes the address used for a stable guess.
+        garden = L._noise(x[ids], y[ids], 49., 70) < .23
+        roofs = (L._noise(x[ids], y[ids], 135., 71)*4).astype(int) % 4
         order = np.argsort(-rank, kind="stable")
         for j, row in enumerate(order):
             i = ids[row]
@@ -536,16 +540,21 @@ def populate(d, most):
             level = int(np.searchsorted([-42., -18., -9.], -px[row]))
             # At the two outer scales only groups of roofs and then their
             # coloured outlines remain. No floating roof or facing billboard.
-            if px[row] < 2.4 or (level >= 2 and k % 5 < level - 1):
+            if garden[row] or px[row] < 2.4 or (level >= 2 and k % 5 < level - 1):
                 continue
             m = M.Shape()
-            wall, roof = L.WALLS[(k//8) % 4], L.ROOFS[(k//32) % 4]
+            wall = L.WALLS[(k//8) % 4]
+            roof = L.ROOFS[roofs[row] if k % 7 < 5 else (k//32) % 4]
             pitch = 2.2 + .4*(k % 4) if level < 3 else 0.
             h = height[row] - (pitch or 1.5)
-            m.box(0, 0, -2, 10 + k % 4, 9, h, wall, roof, pitch)
+            # Set the front further back on shallower houses. Fit even the
+            # corners of the back wall within the reserved 7.9 m radius.
+            depth = 7 + (k//16) % 4
+            offset = 5. - depth/2
+            m.box(0, offset, -2, 9 + k % 4, depth, h, wall, roof, pitch)
             if level == 0:
                 m.box(2, 1, h, .8, .8, h+pitch+.8, M.BRICK)
             if level <= 1:
-                m.box(-2, -4.5, .05, 1.25, .22, 2.3, M.SLATE)
+                m.box(-2, offset-depth/2, .05, 1.25, .22, 2.3, M.SLATE)
             town.add(name, "house", (x[i], y[i]), a[i], 7.9, m, level=level)
     return town

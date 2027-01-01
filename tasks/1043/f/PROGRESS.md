@@ -1,5 +1,7 @@
 # 1043f · The far land and mountains
 
+**23:35 UTC** · [Drone clip](../../1043_page/f/drone.mp4) checked at 200 frames over 20 seconds. The rows stood out in motion. I varied the roof groups and front gardens after this clip. All 13 district checks pass.
+
 **23:33 UTC** · A shallow glacier used to lose its mountain setting under 25 m of relief. All three join checks now pass. Next I am following up the close view of the snow.
 
 **23:31 UTC** · [Ten unmarked views](BLIND.md) missed by over five points at centre. A looser test gives one miss. Roads ending in grass remain a clue. Next are costs and motion.
