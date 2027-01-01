@@ -26,7 +26,7 @@ def drawn(make):
     @functools.wraps(make)
     def at(v, *more):
         was = K.DETAIL[0]
-        K.DETAIL[0] = v.level
+        K.DETAIL[0] = "close" if v.full else v.level
         try:
             with K.flats_keep():                                      # a flat face keeps its own shine, the bevel beside it does the turning
                 out = make(v, *more)

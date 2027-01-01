@@ -92,7 +92,10 @@ def axle_frame(b, x0, x1, half, z0, z1, mat="chassis", links=True):
             b.add(*(rbox("FRAME", mat, (x1 - x0, .16, .025), ((x0 + x1) / 2, s * (half - .08), z), 0, 0) for z in (z0 + .0125, z1 - .0125)))
     if X.near():
         n = pick(4, 2, 1)
-        b.add(*(rbox("FRAME TIE", mat, (.10, 2 * half - .06, (z1 - z0) * .7), (x, 0, (z0 + z1) / 2), 0, 0) for x in np.linspace(x0 + .4, x1 - .4, n)))
+        b.add(*(rbox("FRAME TIE", mat, (.10, 2 * half - .06, (z1 - z0) * .7), (x, 0, (z0 + z1) / 2), 0, 0) for x in np.linspace(x0 + .4, x1 - .4, n)[:n-int(links)]))
+        if links:
+            for side in BOTH:
+                b.add(rbox("SHAFT BRIDGE", mat, (.10, 2*half-.06, .09), (x1-.4, 0, (z0+z1)/2+side*.17), 0, 0))
         if not links:
             return
         zm, R = (z0 + z1) / 2, np.diag([1.0, 1.0, 1.0])
@@ -158,8 +161,12 @@ def reach(L):
         yi = v.room[1] / 2 + .30                                      # the deck between: the cab stands in it
         xc = v.seat[0] - v.room[0] / 2 - .10
         M = M - BIG((x1 - xc + 1, 2 * yi, 3)).translate((xc, -yi, zd)) - BIG((x1 - xa + .8, 2 * half - .10, zd - zs - .10)).translate((xa - .4, -half + .05, zs - .05))
+        if v.full:
+            # Through-opening below the deck, and space to swing the door above it.
+            M -= BIG((x1-xa-.68, 2*half+.2, 1.14)).translate((xa+.14, -half-.10, .72))
+            M -= BIG((x1-xc+.5, 2*half+.2, 2)).translate((xc, -half-.1, zd))
         louvre = [(xa + .30, zs + .16), (x1 - .55, zs + .16), (x1 - .55 - L.lean * .62, zd - .16), (xa + .30 - .0, zd - .16)]
-        for s in BOTH if near else ():
+        for s in BOTH if near and not v.full else ():
             a, c = sorted((s * (half - .030), s * (half + .1)))
             if L.slats:
                 M = M - prism(cross(rounded(louvre, .03, 3)), SIDE, *sorted((s * (half - .09), s * (half + .1))))
@@ -174,10 +181,10 @@ def reach(L):
         M = cooler(b, M, x0, half - L.cut * 1.15 - .40, za + .12, zh - L.crown - .06)
         b.add(solid("HOOD", "body", M, 34))
         for s in BOTH:
-            if L.slats:
+            if L.slats and not v.full:
                 q0, q1, z0_, z1_ = louvre[0][0], louvre[1][0], louvre[0][1], louvre[2][1]
                 b.add(*slanted(q0, q1, z0_, z1_, L.lean * .62, s * half, s))
-            elif K.close():
+            elif K.close() and not v.full:
                 skirt_boxes(b, xa + 1.42, x1 - .62, s * half, zs + .16, zs + .80, s, "TANK DOOR", "body")
                 b.add(*X.louvres("LOUVRE", xa + 1.42, x1 - .72, zd - .62, zd - .24, 7, s * half, s), X.turned("FILLER CAP", "plastic", [(0, -.01), (.055, -.01), (.055, .035), (.045, .045), (0, .045)], 28).moved(np.diag([1.0, s, s]), (xa + .55, s * half, zd - .12)))
             b.add(rbox("SILL", L.sill, (x1 - xa - .06, .16, .20), ((x1 + xa) / 2, s * (half - .02), zs - .085), .02 if K.close() else 0, 4))
@@ -489,5 +496,5 @@ def way_up(b, v, cab, half, side, clear):
 
 LIMITS = (43000, 15900, 1600)            # from afar too it is a frame of many large pieces
 BODY_ASKS = (*SIZES, "n", "lifts", "top")
-MODULES = (Body("port_reach", "Of today, plain faces", reach(NOW), weight=5, budget=LIMITS, asks=BODY_ASKS), Body("port_reach_old", "Of the nineties, round hood", reach(OLD), weight=1, budget=LIMITS, asks=BODY_ASKS),
+MODULES = (Body("port_reach", "Of today, plain faces", reach(NOW), full=True, weight=5, budget=LIMITS, asks=BODY_ASKS), Body("port_reach_old", "Of the nineties, round hood", reach(OLD), weight=1, budget=LIMITS, asks=BODY_ASKS),
            Body("port_truck", "Large truck of today, plain faces", truck(NOW_T), weight=5, budget=LIMITS, asks=BODY_ASKS), Body("port_truck_old", "Large truck of the nineties, round hood", truck(OLD_T), weight=2, budget=LIMITS, asks=BODY_ASKS))

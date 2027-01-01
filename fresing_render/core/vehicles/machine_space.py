@@ -237,6 +237,10 @@ class Layout:
         arm = self.has.get("arm")
         if arm is not None:
             rig = rig.add(arm.rig(self.v("arm"), self.base))
+        if "cab_slide" in rig.nodes:
+            for part in rig.puts:
+                if part.kind == "cab":
+                    part.on = "cab_slide"
         self.tool_at = rig.head
         tool, cp = self.has.get("tool"), self.has.get("coupler")
         if rig.head is not None and (arm.head in tool.heads if tool is not None else "tilt" in self.has and arm.head in self.has["tilt"].heads):
@@ -471,6 +475,8 @@ class Layout:
                 continue
             have += got
             if name.startswith("roof"):
+                if "cab_slide" in self.rig.nodes:
+                    node = "cab_slide"
                 self.tallest = max(self.tallest, mt.at[2] + t.high(tv))
             z = np.asarray(mt.look, float)
             x = np.array([1.0, 0, 0]) if abs(z[0]) < .9 else np.array([0, 0, -np.sign(z[0])])      # a thing is drawn with its foot at 0, z = out, x = forward (on a wall: down)

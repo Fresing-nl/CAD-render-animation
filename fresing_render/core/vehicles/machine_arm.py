@@ -78,6 +78,8 @@ class Ram:
     axis: tuple = (0.0, 1.0, 0.0)
     span: Optional[tuple] = None        # (shortest, longest), when it is known
 
+    full_only: bool = False
+
     def part(self, k: int) -> str:
         """The part's name of its tube ``k``, -1 = the rod (never a joint's: a digger's stick has a cylinder "stick")."""
         return f"ram_{self.id}" + ("_rod" if k < 0 else f"_{k + 1}" if k else "")
@@ -370,6 +372,8 @@ class Rig:
                 continue
             put(q.shape, q.v, q.kind, q.on, q.at, q.rot, sides=q.turn)
         for r in self.rams:
+            if r.full_only and not full:
+                continue
             tubes, (lo, hi) = self.tubes(r), self.sizes()[r.id]
             A = np.asarray(r.a[1], float)
             B = state.at(*r.b, base=r.a[0])

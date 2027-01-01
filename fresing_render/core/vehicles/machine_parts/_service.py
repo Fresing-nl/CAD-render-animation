@@ -13,7 +13,9 @@ def driver(at, degrees=0, hip=.51):
     options = {f.id: first(f) for f in seat.fields}
     v = Values(seat, dict(hip_high=hip, back=.32, low_back=.31, foot=.24, hand=1, **options), "full")
     R = turn((0, 0, 1), degrees)
-    return [p.moved(R, at, node="body") for p in seat.make(v).parts]
+    # The short runner's release bail pivots just ahead of the carriage plate.
+    parts = seat.make(v).parts
+    return [p.moved(R, at + R[:, 0] * (.045 if p.node == "release" else 0), node="body") for p in parts]
 
 
 def panel(x, y, z, width, height, side, scale=1, vent=False):

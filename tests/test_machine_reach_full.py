@@ -1,4 +1,6 @@
 """1042d · The two trial machines. Dimensions in tasks/1042/d/REF.md."""
+
+SECS = 31      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import numpy as np
 import pytest
@@ -6,7 +8,7 @@ import pytest
 from fresing_render.core.vehicles import machine_frame as F, modular, spec
 
 
-@pytest.mark.parametrize("kind, node", [("reach_truck", "tray")])
+@pytest.mark.parametrize("kind, node", [("reach_truck", "tray"), ("reach_stacker", "hood_l")])
 def test_service_parts_only_in_full(kind, node):
     sp = next(iter(F.starts(kind).values()))[1]
     assert spec.can_be_full(sp) and not spec.is_full(sp)

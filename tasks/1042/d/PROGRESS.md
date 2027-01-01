@@ -1,5 +1,7 @@
 # 1042d · Forklifts and port machines
 
+**1 Jan, 23:29 UTC** · Reach stacker · Full builds with both covers openable, the cab on rails, the shared seat and boom shoes. The first truck check exposed contact under the seat. The reduction gear now lies below the floor.
+
 **1 Jan, 23:26 UTC** · Reach truck · The battery gate opens before the tray comes out. Full builds and the two new checks pass. Camera views and contact checks are running.
 
 **1 Jan, 23:21 UTC** · The [reference measurements](REF.md) and [independent review](REVIEW.md) are up. The sled runs past both rails and the stacker has solid plates across the sliding sections.

@@ -38,7 +38,12 @@ def chassis(m, v):
     if v.full:
         step.append((rect(-.083, .09, .083, .38, .01, 3), FRONT, X3 - .23, X3 + .1))
     m.add(shell("CHASSIS", "greypaint", [(plan, TOP, u, 2.0), (soft([(X0, u + .03), (X0 + .06, u), (X3, u), (X3, f + .02), (X0, f + .02)], .025), SIDE, -y - .1, y + .1)], .018, holes=step))
-    m.add(turned("DRIVE MOTOR", "castiron", [(0, 2 * v.rear_r - .003), (.075, 2 * v.rear_r - .003), (.110, 2 * v.rear_r + .03), (.110, f + .1), (0, f + .1)], 30 if m.near else 7).moved(L.UP, (-v.wheelbase, 0, 0)))
+    # Flat reduction stage below the floor, vertical motor behind the seat.
+    if v.full:
+        m.add(tube("REDUCTION GEAR", "castiron", [(-v.wheelbase, 0, .357), (-v.wheelbase, 0, .391)], .142, 36),
+              tube("DRIVE MOTOR", "castiron", [(X0+.121, 0, .39), (X0+.121, 0, .747)], .087, 36))
+    else:
+        m.add(turned("DRIVE MOTOR", "castiron", [(0, 2 * v.rear_r - .003), (.075, 2 * v.rear_r - .003), (.110, 2 * v.rear_r + .03), (.110, f + .1), (0, f + .1)], 30 if m.near else 7).moved(L.UP, (-v.wheelbase, 0, 0)))
     if not v.full:
         # ---- the cover over the drive at the back, its top falling to the seat
         tower = soft([(X0, f + .010), (X1 - .002, f + .010), (X1 - .002, D - .03), (X1 - .055, D), (X0 + .10, D + .012), (X0 + .012, D - .10)], [.01, .01, .05, .05, .10, .12])

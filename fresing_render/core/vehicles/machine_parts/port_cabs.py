@@ -143,6 +143,9 @@ def close_(v, f):
         o = rounded([(-wide, z(k.rear) - A[1]), (wide, z(k.rear) - A[1]), (wide, L - k.posts - .05), (-wide, L - k.posts - .05)], .06, pick(10, 9, 1))
         frame = frame - prism(cross(X.less(o, .0004)), where[0], -.12, .12).translate(tuple(where[1]))
         glass.append((out, "REAR", o, where))
+    if v.full:
+        aperture = skylight(f)
+        frame -= prism(cross(aperture), TOP, v.top-.27, v.top+.1)
     out.append(X.true(solid("CAB FRAME", k.frame, frame, 32), curve))
     for leaf, edge, s, yo in leaves:
         door.append(X.true(solid("CAB DOOR", k.frame, leaf, 32), curve))
@@ -154,7 +157,7 @@ def close_(v, f):
     m = Model(out)
     lamps(m, f)
     X.K.flats_keep()
-    inside(m, f)
+    inside(m, f, v.full)
     hinges(m, f, leaves, door, v)
     m.boxes = [((f.L, 2 * w, v.top - v.floor), (x(.5), c, (v.top + v.floor) / 2))]
     return m
@@ -164,8 +167,8 @@ def hinges(m, f, leaves, door, v):
     if not leaves:
         return
     _leaf, edge, s, yo = leaves[0]
-    at = (float(edge[:, 0].min()), yo - s * .012, f.z(.1))
-    turn = math.radians(-115.0 * s if v.doors == "open" else 0.0)
+    at = (float(edge[:, 0].min()), yo + s * .009, f.z(.1))
+    turn = math.radians(50.0 * s if v.doors == "open" and not v.split else 0.0)
     for p in door:
         p.node = "door_fl"
     if turn:
@@ -173,7 +176,7 @@ def hinges(m, f, leaves, door, v):
         Q = np.array([[a, -b, 0], [b, a, 0], [0, 0, 1.0]])
         door = [p.moved(Q, np.array(at) - Q @ np.array(at)) for p in door]
     m.parts += door
-    m.doors["door_fl"] = Door(at, "z", 115.0 * s)
+    m.doors["door_fl"] = Door(at, "z", 50.0 * s)
 
 
 def far(v, f):
@@ -197,12 +200,25 @@ def roof_line(f):
     return f.x(k.back[0][0]) - k.over[1] - .02, f.x(k.front[-1][0]) + k.over[0] + .04
 
 
+def skylight(f):
+    a, b = f.x(.73), f.x(.27)
+    return rounded([(a, -.45), (b, -.45), (b, .45), (a, .45)], .065, 6)
+
+
 def roof(v, f) -> list:
     k, c = f.k, f.c
     (x0, x1), y = roof_line(f), f.w + k.over[2]
     z1 = v.top
     pad = .022 if k.pad and K.close() else 0.0
     o = [(x0, c - y), (x1, c - y), (x1, c + y), (x0, c + y)]
+    if v.full:
+        pane = skylight(f)
+        ring = cross(rounded(o, .09, 8)) - cross(pane)
+        seal = cross(pane) - cross(K.grown(pane, -.021))
+        return [solid("CAB ROOF", k.roof, prism(ring, TOP, z1-k.high, z1), 35),
+                solid("ROOF GASKET", "seal", prism(seal, TOP, z1-k.high-.01, z1+.004), 35),
+                X.slab("ROOF WINDOW", "pane", K.grown(pane, -.019), TOP, z1-.018, z1-.008, .002),
+                *[rbox("ROOF GUARD", "blackpaint", (.024, 1.10, .026), (f.x(a), 0, z1+.013), .006, 2) for a in (.32, .44, .56, .68)]]
     out = [X.pressed("CAB ROOF", k.roof, o, [.10, .12, .12, .10], TOP, z1 - k.high, z1 - pad, (.016, .046), pick(10, 5, 1), pick(6, 3, 1))]
     if pad:                                             # raised fields, as pressed roofs have
         i = [(x0 + .13, c - y + .15), (x1 - .16, c - y + .15), (x1 - .16, c + y - .15), (x0 + .13, c + y - .15)]
@@ -289,12 +305,16 @@ def seat(m, x, y, z, slim=1.0):
     m.parts += few(tube("SEAT BELT", "plastic", [(x - .26, y + .25 * slim, z - .02), (x - .22, y + .262 * slim, z + .09)], .014, 8), rbox("BELT BUCKLE", "plastic", (.028, .02, .09), (x - .16, y - .256 * slim, z + .05), .005, 1), rbox("BELT BUCKLE", "gasred", (.018, .014, .012), (x - .16, y - .256 * slim, z + .099), 0, 0))
 
 
-def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=True, high=.44):
+def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=True, high=.44, full=False):
     """Where one sits and what the hands and feet have: ``z0`` = the floor, ``x`` = the seat's middle; ``console`` = the side it stands on (0 = none)."""
     z = z0 + high
     out = []
-    seat(m, x, y, z, slim)
-    out.append(rbox("SEAT PEDESTAL", "blackpaint", (.38, .36, max(high - .19, .03)), (x - .02, y, z0 + max(high - .19, .03) / 2), 0, 0))
+    if full:
+        from . import _service
+        out.extend(_service.driver((x, y, z0), hip=.48))
+    else:
+        seat(m, x, y, z, slim)
+        out.append(rbox("SEAT PEDESTAL", "blackpaint", (.38, .36, max(high - .19, .03)), (x - .02, y, z0 + max(high - .19, .03) / 2), 0, 0))
     if wheel:
         c, t = np.array([x + .435, y, z + .315]), K.unit(-.52, 0, .854)
         R = np.stack([K.unit(*np.cross([0, 1.0, 0], t)), [0, 1.0, 0], t], 1)
@@ -334,17 +354,17 @@ def screen(m, at, look_):
     m.parts += few([K.laid(X.slab("SCREEN PICTURE", "seal", [(a, b), (a + e, b), (a + e, b + .012), (a, b + .012)], K.FLAT, .0008, .0012, 0), w) for a, b, e in ((-.095, .045, .065), (-.095, .02, .04), (.02, .045, .065), (.02, -.02, .075), (-.095, -.045, .055))])
 
 
-def inside(m, f):
+def inside(m, f, full=False):
     k, x, z, c, w = f.k, f.x, f.z, f.c, f.w
     out = [X.slab("CAB FLOOR", "rubber", rounded([(x(.045), c - w + .05), (x(.965), c - w + .05), (x(.965), c + w - .05), (x(.045), c + w - .05)], .03, 2), TOP, f.z0 - .01, f.z0 + .012, 0)]
     xs = x(k.seat)
-    driver(m, xs, c, f.z0 + .012, k.lever)
+    driver(m, xs, c, f.z0 + .012, k.lever, full=full)
     zt = f.z(.52)
     xf = f.front_at(zt)
     screen(m, (xf - .20, c - w + .17, zt), (-1, .55, .08))
     out.append(tube("SCREEN ARM", "blackpaint", [(xf - .16, c - w + .13, zt), (xf - .07, c - w + .06, zt + .01)], .013, pick(8, 4, 3)))
     zl = f.top + k.high * .55 - k.high - .035
-    for a, b in ((.24, .40), (.62, .92)):
+    for a, b in (((.18, .24), (.76, .92)) if full else ((.24, .40), (.62, .92))):
         out.append(X.slab("ROOF LINING", "headliner", rounded([(x(a), c - w + .09), (x(b), c - w + .09), (x(b), c + w - .09), (x(a), c + w - .09)], .03, pick(3, 1, 1)), TOP, zl, zl + .02, pick(.006, 0, 0)))
     zb = f.z(min(k.rear or .34, .34))
     out.append(X.pressed("REAR SHELF", "plastic", [(x(.86), f.z0 + .02), (x(.87), zb - .02), (x(.965), zb - .02), (x(.965), f.z0 + .02)], [.02, .05, .02, .02], SIDE, c - w + .06, c + w - .06, .018, pick(6, 2, 1), pick(3, 1, 1)))
@@ -363,7 +383,7 @@ def mounts(look):
 
 
 def _place(i, label, look, weight=4):
-    return Place(i, label, cab(look), weight=weight, asks=("floor", "top", "seat", "room", "doors", "n"), mounts=mounts(look), gives=("roof", "door"))
+    return Place(i, label, cab(look), full=i == "port_cab", weight=weight, asks=("floor", "top", "seat", "room", "doors", "n"), mounts=mounts(look), gives=("roof", "door"))
 
 
 MODULES = (_place("port_cab", "Cab, glass from top to toe", NOW, 6), _place("port_cab_old", "Cab of the nineties", OLD, 1))
