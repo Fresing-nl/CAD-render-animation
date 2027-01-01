@@ -1,6 +1,6 @@
 """1042d · The two trial machines. Dimensions in tasks/1042/d/REF.md."""
 
-SECS = 31      # until a run has recorded it (task 1022)
+SECS = 151      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import numpy as np
 import pytest
@@ -26,3 +26,55 @@ def test_drawer_clears_the_post_before_the_cells_leave():
     assert rig.solve({"battery": 20}).M["tray"][1, 3] == 0
     assert rig.solve({"battery": 100}).M["tray"][1, 3] > 1.15
     assert np.isclose(lay.plan.face - lay.plan.rear, 1.293, rtol=.02)
+
+
+def test_stacker_locks_only_turn_empty():
+    sp = F.starts("reach_stacker")
+    for start, expected in (("reach_45t", 0), ("reach_box", 90)):
+        rig = F.FRAME.layout(sp[start][1]).rig
+        for angle in (0, 30, 60, 90):
+            state = rig.solve({"locks": angle})
+            assert [v for k, v in state.value.items() if k.startswith("lock_")] == [expected or angle]*4
+
+
+@pytest.mark.parametrize("kind", ["reach_truck", "reach_stacker"])
+def test_rams_pins_and_clearances_over_pairs(kind):
+    from itertools import combinations, product
+    import math
+    from fresing_render.core.vehicles.machine_arm import length
+
+    lay = F.FRAME.layout(next(iter(F.starts(kind).values()))[1])
+    rig = lay.rig
+    assert not lay.clashes and not rig.impossible()
+    sizes = rig.sizes()
+    for ram in rig.rams:
+        assert rig.rods(ram, *sizes[ram.id]) > 0
+    chains = [q for q in rig.lines if q.shape == "chain"]
+    lengths = [length(q.path(lay.state.at, lay.pose)) for q in chains]
+    if kind == "reach_truck":
+        assert len(chains) == 4
+    grids = {m.id: np.linspace(m.lo, m.hi, 25) for m in rig.moves}
+    for a, b in combinations(grids, 2):
+        for u, v in product(grids[a], grids[b]):
+            s = rig.solve({**lay.pose, a: u, b: v})
+            for ram in rig.rams:
+                lo, hi = sizes[ram.id]
+                d = math.dist(s.at(*ram.a), s.at(*ram.b))
+                assert lo - .0001 <= d <= hi + .0001, (a, u, b, v, ram.id, lo, d, hi)
+            for chain, d in zip(chains, lengths):
+                assert abs(length(chain.path(s.at, s.p)) - d) < .001
+            if kind == "reach_truck":
+                x = s.at("reach", rig.nodes["mast"].at)[0]
+                assert lay.plan.nose - .040 < x-.060 < x+.060 < lay.tyre["tyre_r"]+.017
+                assert s.value["tray"] == 0 or s.value["gate"] == 90
+                assert abs(s.value["reel"]*.087*math.pi/180 + s.p["reach"]) < 1e-8
+                assert abs(s.value["wheel_rl"] + s.p["steer"]) < 1e-6
+                assert min(s.at("mast", rig.nodes["mast"].at)[2] + 2.79 - s.at("mast_2", rig.nodes["mast_2"].at)[2],
+                           s.at("mast_2", rig.nodes["mast_2"].at)[2] + 2.774 - s.at("mast_3", rig.nodes["mast_3"].at)[2]) > .35
+            else:
+                # The head stays plumb. The sliding part keeps the heel shoe
+                # inside the outer box, and the carriage rollers stay on the deck rails.
+                assert abs(s.M["hang"][2, 2] - 1) < 1e-8
+                assert lay.plan.face - lay.plan.arm[0] - .62 - 1.30 - s.p["extend"] > .7
+                assert -.79 < s.value["cab_slide"]-.56 < s.value["cab_slide"]+.56 < 1.33
+                assert abs(s.value["hood_l"] + s.value["hood_r"]) < 1e-8

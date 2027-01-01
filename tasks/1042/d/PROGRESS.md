@@ -1,5 +1,7 @@
 # 1042d · Forklifts and port machines
 
+**1 Jan, 23:34 UTC** · The pair tests passed at 25 positions in each direction. They cover ram lengths, roller travel, chains, tray timing and a level spreader. Suspended containers keep all four locks turned.
+
 **1 Jan, 23:33 UTC** · The checker now finds no contact at rest on either example. More positions are in progress.
 ![Battery out](../../1042_page/d/img/rt_open_left.jpg)
 ![Cab forward and covers up](../../1042_page/d/img/rs_open_quarter.jpg)
