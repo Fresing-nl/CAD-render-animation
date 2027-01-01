@@ -892,7 +892,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0860d | **A generator for workshops and yards: Things inside** | worker | Opus · Medium | **his yes (31 Dec): goes in with 1036e**; his remark: 1036e – `claude/charming-keller-8yllx6` | tasks/0860-workshop-generator.md |
 | 0860e | **A generator for workshops and yards: Cranes, mezzanines and doors in it** | worker | Sonnet · Medium | open – after 0626a, 0860c, 0860d (brief 24 Dec) | tasks/0860-workshop-generator.md |
 | 0860f | **A generator for workshops and yards: The number in saved workshops** | worker | Sonnet · Medium | open – after 0860d is on `main` (it changes the same `workshop_presets.py`, `maker_presets.py`); brief later (lead): tasks/0860/HALLS-API.md | tasks/0860-workshop-generator.md |
-| 0860h | **A generator for workshops and yards: Generated yards, quays and fields** | worker | Opus · Medium | **his yes (31 Dec): goes in with 1036f**; his remark: 1037f – `claude/cool-cray-35l3tm` | tasks/0860-workshop-generator.md |
 | 0861d | **Sand and soil that move: Helper program and single grains** | worker | Opus · High | open – after 0861b, the owner's test; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861e | **Sand and soil that move: Final level (the bucket: 0898a)** | worker | Opus · High | open – after 0861d; brief later (lead). **Owner, 24 Dec: the bucket that scoops, carries and tips soil as a task of its own** – a simple heap may not need 0861d (lead to check) | tasks/0861-sand-that-moves.md |
 | 0862d | **Water that moves round things: Wheels and tracks, wet tyres** | worker | Opus · Medium | open – after 0862e is on `main` (same file); brief 29 Dec | tasks/0862-water-that-moves.md |
@@ -988,7 +987,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1036c | **His yes, joined: driving over bumps, crane onto the site, track tensioner, trailer moves** (0847d, f, 0922c, 0884j) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1036-his-yes-of-31-december.md |
 | 1036d | **His yes, joined: telehandlers and platforms, ship manoeuvres** (0891d, 0843c) | second AI | GPT-6.3 Astra · Medium | **open – can start** (31 Dec) | tasks/1036-his-yes-of-31-december.md |
 | 1036e | **His yes, joined: close-up, wear, edge light, lifting gear, fittings, workshop things** (0918, 0921a, 0825c, 0855b, 0860c, d) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1036-his-yes-of-31-december.md |
-| 1036f | **His yes, joined: workshop background, many buildings, yards** (0639b, 0820c, 0860h) | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/1036-his-yes-of-31-december.md |
 | 1036g | **The houses’ five parts made one** (1018w1 – w5, with 1018x) | second AI | GPT-6.3 Astra · High | waits: his OK on the five parts, 1018x on `main` (31 Dec) | tasks/1036-his-yes-of-31-december.md |
 | 1037a | **The wake when a ship slows down; a faster wake** (owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | waits: 1026d green (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
 | 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
@@ -1096,6 +1094,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1036f | **Workshops and yards in one (0639b, 0820c, 0860h)** · tasks/1036-his-yes-of-31-december.md | train |
+| 0860h | **Generate a yard, quay or field, place a workshop and draw surfaces, quays and fences** · tasks/0860-workshop-generator.md | train |
 | 0820c | **Many buildings on one site and faster lighting in halls** · tasks/0820-more-kinds-of-buildings.md | train |
 | 0639b | **The workshop background seen from outside, welding bays, steel and yard** · tasks/0639-workshop-with-crane.md | train |
 | 1035q | **The map is asked for more: building parts, waterfalls, locks, cliffs, steps** – core; tasks/1035-the-whole-world.md | 0.2.751 |

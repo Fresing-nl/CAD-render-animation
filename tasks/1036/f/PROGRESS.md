@@ -1,5 +1,13 @@
 # 1036f – Workshops and yards in one
 
+**01:28** · 0860h joined. All 79 checks passed, including 1,000 yards, 1,000 quays and 1,000 fields. The tour and PC check passed. Next come the branch checks.
+
+**01:10** · The first yard took 33.6 s with vehicle shapes saved, still twice the original 16.5 s. All eight yards built. Next come the timing checks for the test files.
+
+**01:08** · Reopened the 200-hall project and rendered the site and two interiors. The first yard took 55.7 s with vehicle shapes still to make. Checking a fresh project with those shapes saved.
+![200 halls on one square kilometre](site.jpg)
+![Inside one hall on the same site](hall.jpg)
+
 **01:01** · 1 Jan · 0820c joined. A site with 200 halls took 48 s to make and 0.28–0.65 s per change. The extra lamp now goes away with the hall, and a light you edited stays. Next come the yards.
 
 **18:48** · 0639b joined. All 64 workshop checks passed. The two crane examples matched a fresh build of main here. Next comes the large site.

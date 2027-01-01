@@ -224,6 +224,10 @@ def pad_line(scene) -> tuple:
     """(text, is a problem) for the terrain page's pad line: what is true now."""
     from . import maker_terrain as MT
     if not MT.pad_settings(scene):
+        from . import maker_area                         # task 0860h: a generated yard, quay or field has its own
+        r = maker_area.record(scene)
+        if r is not None and machine_count(scene):
+            return "The machine stands on the level ground of its " + r["kind"], False
         if machine_count(scene) == 0:
             return "No level pad yet – the first machine you import gets one", False
         return "No level pad yet – Fit the pad makes one under the machine", False

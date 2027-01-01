@@ -270,6 +270,27 @@ def frame(win=None) -> None:
     area.tag_redraw()
 
 
+def look_down(lo, hi, win=None) -> None:
+    """Task 0860h: the view straight down with the whole box (x, y) – (x, y) in it."""
+    from mathutils import Vector
+    win = win or window()
+    area = area_of(win)
+    if area is None:
+        return
+    rv = area.spaces.active.region_3d
+    reg = view_region(area)
+    rw, rh = (max(1.0, reg.width), max(1.0, reg.height)) if reg is not None else (1.0, 1.0)
+    w, h = hi[0] - lo[0], hi[1] - lo[1]
+    rv.view_location = Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0.0))
+    rv.view_distance = max(2.0, max(w * max(1.0, rh / rw), h * max(1.0, rw / rh)) * 1.1 / 1.44)
+    try:
+        from . import view_nav
+        view_nav.floor_clip(area.spaces.active, rv)
+    except (AttributeError, ReferenceError, TypeError, ValueError):
+        pass
+    area.tag_redraw()
+
+
 def _frame_workshop(rv, scene, size) -> None:
     """Task 0700 (0664 row 13): with no plan, a workshop is framed whole (the model alone gave a view of its 2 m, and
     a new workshop's roof filled it – no wall to click)."""

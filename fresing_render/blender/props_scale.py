@@ -83,6 +83,16 @@ def make_mesh(kind: str, name: str, settings: dict | None = None, scene=None) ->
     return me
 
 
+def recolour(me, look: str) -> None:
+    """Task 0860h: a container's body in another of its colours (``CONTAINER_LOOKS``); anything else stays as it is."""
+    want = CONTAINER_LOOKS.get(look)
+    if want is None or want == CONTAINER_LOOKS["blue"]:
+        return
+    for i, m in enumerate(me.materials):
+        if m is not None and m.get("fr_env") == CONTAINER_LOOKS["blue"]:
+            me.materials[i] = material(want)
+
+
 def triangles(kind: str, lod: str, settings: dict | None = None) -> int:
     """How many triangles one level of a prop has (for the report and the tests; no Blender data made)."""
     m = sur._Mesh()
@@ -109,6 +119,7 @@ def rebuild(ob) -> None:
     if old is not None and not shared:
         old.name = name + " (old)"               # the new mesh keeps the name
     new = make_mesh(kind, name, settings)
+    recolour(new, ob.get(LOOK_KEY, ""))
     if new is not old:
         ob.data = new
     if old is not None and not shared and old.users == 0:
@@ -265,7 +276,14 @@ _PLASTIC = {"helmet_white": ((0.92, 0.92, 0.9), 0.25), "helmet_yellow": ((0.98, 
             "eye_dark": ((0.04, 0.03, 0.03), 0.15), "lips": ((0.55, 0.32, 0.3), 0.45),
             "casting_hole": ((0.02, 0.02, 0.02), 0.8), "sole_rubber": ((0.03, 0.03, 0.03), 0.8),
             "boots_black": ((0.03, 0.03, 0.035), 0.42), "boots_brown": ((0.2, 0.11, 0.05), 0.45)}
-_PAINT = {"prop_container_blue": ("RAL 5010", 0.5, 0.5), "trolley_red": ("RAL 3020", 0.3, 0.1),
+# task 0860h: a container's other colours (``CONTAINER_LOOKS``; the mesh is the same, its body's material another)
+CONTAINER_LOOKS = {"blue": "prop_container_blue", "red": "prop_container_red", "green": "prop_container_green",
+                   "grey": "prop_container_grey", "white": "prop_container_white", "orange": "prop_container_orange"}
+LOOK_KEY = "fr_prop_look"                # on a container: its colour (none = blue)
+_PAINT = {"prop_container_red": ("RAL 3009", 0.5, 0.5), "prop_container_green": ("RAL 6005", 0.5, 0.5),
+          "prop_container_grey": ("RAL 7037", 0.5, 0.4), "prop_container_white": ("RAL 9002", 0.5, 0.4),
+          "prop_container_orange": ("RAL 2001", 0.5, 0.6),
+          "prop_container_blue": ("RAL 5010", 0.5, 0.5), "trolley_red": ("RAL 3020", 0.3, 0.1),
           "trolley_grey": ("RAL 7016", 0.35, 0.05), "barrier_foot": ("RAL 1023", 0.4, 0.4),
           "bottle_grey": ("RAL 7037", 0.4, 0.25), "shoulder_white": ("RAL 9010", 0.35, 0.1),
           "shoulder_green": ("RAL 6001", 0.35, 0.1), "shoulder_maroon": ("RAL 3009", 0.35, 0.1),
