@@ -58,6 +58,9 @@ def test_openings(kind):
     assert not build_check.check(m.parts, "full")
     if kind == PORT:
         assert {"switch0", "switch1", "switch2"} <= m.doors.keys()
+    if kind == POT:
+        assert m.doors["service"].far == -90.
+        assert {"HEAT LAMELLA", "TYRE HEAT SHIELD", "REVERSE STICK"} <= {p.name for p in m.parts}
     keys = [k for k in m.doors if k in ("access", "service") or k.startswith("switch")]
     # The bearing and its shaft share a surface. Brackets, seals and strikes must clear.
     bearings = {"HINGE PIN", "STAY PIN", "SWITCH PIN"}
@@ -119,6 +122,13 @@ def test_pickup_and_pour():
     fixed = surface(p for p in shapes["pot_frame"].parts if p.node == "rear" and p.name != "PIVOT PIN")
     arms = shapes["pot_arms"].parts
     pot = shapes["slag_pot_at"].parts
+    # Put the missing cap in the plane of the rim. It then contributes zero
+    # to the signed tetrahedral volume of the interior triangle mesh.
+    inner = next(p for p in pot if p.name == "SLAG POT INSIDE")
+    rim = inner.V[inner.V[:, 2].argmax()]
+    a, b, c = (inner.V[inner.T]-rim).transpose(1, 0, 2)
+    assert abs(np.sum(a*np.cross(b, c))/6) == pytest.approx(21., abs=.001)
+    assert inner.V[:, 2].max()-max(p.V[:, 2].max() for p in pot if p.name == "SLAG") == pytest.approx(.30)
     for angle in np.linspace(-26, 30, 25):
         assert not fixed.overlap(surface(parts.opened(arms, hinges, {"arms": angle/30}))), angle
     # All combinations of lift and pour above the carrying position.

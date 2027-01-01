@@ -38,6 +38,28 @@ def pot_size(m3, room):
     return r, max(1.2 * r, m3 / (2.35 * r * r)), .60 * r
 
 
+def section(radius, height, volume):
+    """Estimate a cast pot section from the specified brim volume, with a round heel.
+
+    The drawings give no section thickness. Use a 110 mm wall and a 440 mm
+    inside fillet. Integrate the actual 40-sided rings drawn by kit.revolve.
+    """
+    top = radius-.110
+    arc = np.linspace(0, math.pi/2, 9)
+    factor = 20*math.sin(math.pi/20)/3
+    lo, hi = .55*top, top
+    for _ in range(28):
+        heel = (lo+hi)/2
+        inner = [(0., .15), *((heel-.44+.44*math.sin(a), .59-.44*math.cos(a)) for a in arc), (top, height)]
+        capacity = factor*sum((z1-z0)*(u*u+u*v+v*v) for (u, z0), (v, z1) in zip(inner, inner[1:]))
+        if capacity < volume:
+            lo = heel
+        else:
+            hi = heel
+    outside = [(0., .05), *((heel-.44+.54*math.sin(a), .59-.54*math.cos(a)) for a in arc)]
+    return outside, inner
+
+
 def pot(v, d):
     """The pot, thick and cast: a wide rim, a cone, a round bottom, two trunnions with their plates, ribs, slag in it. Its zero: the trunnions' axis."""
     b = Bench(v)
@@ -46,34 +68,44 @@ def pot(v, d):
     r, h, rb, zt = d.r, d.h, d.rb, d.zt                               # zt = the trunnions above its bottom
     n = v.pick(80, 36, 12)
     t = .11
-    a = np.radians(np.linspace(0, 62, v.pick(9, 5, 3)))
-    k = rb / math.sin(math.radians(62))
-    bowl = [(k * math.sin(q), k * (1 - math.cos(q))) for q in a]
+    if v.full:
+        bowl, inside = section(r, h, d.capacity)
+        rb, wall = bowl[-1][0], r-.021
+        fill_radius = inside[-2][0]+(r-t-inside[-2][0])*(h-.34-.59)/(h-.59)
+    else:
+        a = np.radians(np.linspace(0, 62, v.pick(9, 5, 3)))
+        k = rb / math.sin(math.radians(62))
+        bowl = [(k * math.sin(q), k * (1 - math.cos(q))) for q in a]
+        wall, fill_radius = r-.09, r-t-.04
+        inside = [(r-t-.10, h-.55), (r-t-.04, h-.32), (r-t, h)]
     z = lambda P: [(p, q - zt) for p, q in P]          # noqa: E731
-    out = [*bowl, (r - .09, h - .36), (r + .03, h - .30), (r + .03, h - .02), (r + .01, h), (r - t, h)]
+    out = [*bowl, (wall, h - .36), (r + .03, h - .30), (r + .03, h - .02), (r + .01, h), (r - t, h)]
     b.add(revolve("SLAG POT", "pot_iron", z(out), n, "z", 38))
-    b.add(revolve("SLAG POT INSIDE", "pot_iron", z([(r - t, h), (r - t - .04, h - .32), (r - t - .10, h - .55)]), n, "z", 38))
-    b.add(revolve("SLAG", "slag", z([(r - t - .04, h - .34), (r * .72, h - .30), (r * .34, h - .36), (0, h - .33)]), n, "z", 60))
+    b.add(revolve("SLAG POT INSIDE", "pot_iron", z(inside[::-1]), n, "z", 38))
+    b.add(revolve("SLAG", "slag", z([(fill_radius, h - .34), (r * .72, h - .30), (r * .34, h - .36), (0, h - .33)]), n, "z", 60))
     if v.near:
         m = v.pick(36, 18, 8)
         for z0 in (h * .55, h - .62):                                 # cast rings
-            rr = rb + (r - .09 - rb) * (z0 - bowl[-1][1]) / (h - .36 - bowl[-1][1])
+            rr = rb + (wall - rb) * (z0 - bowl[-1][1]) / (h - .36 - bowl[-1][1])
             b.add(revolve("POT RING", "pot_iron", z([(rr - .03, z0 - .07), (rr + .065, z0 - .05), (rr + .07, z0 + .05), (rr - .02, z0 + .07)]), n, "z", closed=True))
         for s in (1, -1):
-            y0 = r - .30 * (h - zt) / h * .8
-            b.add(slab("TRUNNION PLATE", "pot_iron", rounded([(-.52, -.40), (.52, -.40), (.42, .46), (-.42, .46)], .12, v.pick(5, 2, 1)), SIDE, s * (y0 - .16), s * (y0 + .07), .02 if v.close else 0))
+            y0 = r-.062 if v.full else r - .30 * (h - zt) / h * .8
+            b.add(slab("TRUNNION PLATE", "pot_iron", rounded([(-.52, -.40), (.52, -.40), (.42, .46), (-.42, .46)], .12, v.pick(5, 2, 1)), SIDE, s * (y0 - (.046 if v.full else .16)), s * (y0 + .07), .02 if v.close else 0))
             b.add(revolve("TRUNNION", STEEL, [(0, d.out), (.13, d.out), (.15, d.out - .02), (.15, y0), (0, y0)], m).moved(np.diag([1., s, 1])))
             b.add(revolve("TRUNNION COLLAR", STEEL, [(0, d.out + .05), (.20, d.out + .05), (.20, d.out), (0, d.out)], m).moved(np.diag([1., s, 1])))
         if v.full:
             for a0 in np.arange(12)*math.pi/6 + math.pi/12:
                 ca, sa = math.cos(a0), math.sin(a0)
-                web = [(rb-.03, bowl[-1][1]), (rb+.074, bowl[-1][1]), (r+.016, h-.30), (r-.135, h-.30)]
+                web = [(rb-.03, bowl[-1][1]), (rb+.074, bowl[-1][1]), (r+.016, h-.30), (wall-.034, h-.30)]
                 b.add(slab("CAST WEB", "pot_iron", z(web), SIDE, -.028, .028, .008).moved(
                     np.array([[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]])))
         for k_ in range(3):                                           # the feet it stands on, the lug it is tipped by
             q = math.radians(90 + 120 * k_)
-            b.block("POT FOOT", "pot_iron", (.30, .30, .42 + .28 * rb), (rb * .70 * math.cos(q), rb * .70 * math.sin(q), .21 + .14 * rb - zt), .03 if v.close else 0, 1)
-        b.add(slab("TIPPING LUG", "pot_iron", rounded([(r * .34, .30), (r * .74, .50), (r * .84, .92), (r * .50, 1.0)], .08, 3), SIDE, -.10, .10, .01 if v.close else 0).moved(t=(0, 0, -zt)))
+            shoe = .082 if v.full else .42+.28*rb
+            at = (.55 if v.full else .70)*rb
+            b.block("POT FOOT", "pot_iron", (.30, .30, shoe), (at*math.cos(q), at*math.sin(q), shoe/2-zt), .02 if v.close else 0, 1)
+        if not v.full:  # The Full drive engages the trunnion directly.
+            b.add(slab("TIPPING LUG", "pot_iron", rounded([(r * .34, .30), (r * .74, .50), (r * .84, .92), (r * .50, 1.0)], .08, 3), SIDE, -.10, .10, .01 if v.close else 0).moved(t=(0, 0, -zt)))
     b.boxes = [((1.6 * r, 1.6 * r, h * .5), (0, 0, h * .75 - zt)), ((1.1 * r, 1.1 * r, h * .5), (0, 0, h * .25 - zt))]
     return b.done()
 
@@ -270,7 +302,7 @@ class Layout(Carrier):
             if tip and tz - R < .35:
                 self.clash("To tip it the arms must be raised higher", "tip", "raised")
             self.turns("pot", (tx, 0, tz), "y", -tip - raised, -145.0, 26.0, on="arms")      # it hangs level: turned back by as much as the arms are raised
-            self.put("slag_pot_at", "load", (tx, 0, tz), node="pot", r=round(R, 3), h=round(h, 3), rb=round(rb, 3), zt=zt, out=round(arm_y + .18, 3), tip=tip)
+            self.put("slag_pot_at", "load", (tx, 0, tz), node="pot", capacity=m3, r=round(R, 3), h=round(h, 3), rb=round(rb, 3), zt=zt, out=round(arm_y + .18, 3), tip=tip)
             self.takes(tx - R, tx + R, R, tz + h - zt)
         self.takes(rear - .5, FRONT_, W / 2, H)
 
