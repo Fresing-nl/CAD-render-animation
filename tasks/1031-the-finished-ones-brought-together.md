@@ -59,6 +59,44 @@ Report: what each clash was and how it was settled, one line each; "READY FOR TH
 
 ## Reports
 
+### 1031a · The small finished ones brought together · 31 Dec 2026
+
+All five branches joined in order on `task/1031a-small-ones` from `5d6618620`. The updated brief leaves 1022 to its own chat. Only the running row went to main. No queue or merge into main. [Progress](1031/a/PROGRESS.md).
+
+- **0886** · Kept both `run_panel` and `vehicle_cab_panel` in the picture tool and regenerated the tour list.
+- **1013f** · Kept the file review, resume and receipt rules together in row 13, the AI link in 14 and loopback in 15. Local work names both exceptions. Kept the 0990b report and the other reports once each.
+- **1013g** · Already partly in 1013f. Kept the final receipt wording, including indefinite retention until confirmation and seven days only for unused project files. Checked references and compared both company pages byte for byte.
+- **1023g** · Kept all reports and left the landed 1023d change note out. The cylinder follows the barrel pin frame through slew. Named Y hinges match the maker and explicit axes keep their right-handed turns. No change note for the tool.
+- **1023i** · Kept the cable and landing checks, raised the stored check rules from 3 to 4, kept specific stale reasons and added hook room to the panel and guide. Each tandem hook keeps its own gear and checks its block and rope against its own crane. The event goes to the first overlap found. The shared load still needs a separate check.
+
+**Local results** · Linux, Blender 5.2.3 Python module. 153 cab, truck and tour tests, 47 server and Client view checks, 31 privacy and About checks, 104 checker and rope tests, 39 lift path and tandem tests, and 10 guide source tests passed across runs. Guide built. The backup test needed writable settings and the server app tests needed loopback and an isolated queue.
+
+**Before and after** · The KB-20 cylinder twisted on a 90° slew, the roof lid fell, and an explicit axis raised TypeError. All three tests now pass. With 40.50 kg of chain on West and 3.51 kg of wire on East, the tandem check missed a crossbar on East. It now flags only East and records the slider position. A rules-3 result stayed valid on main and now asks for a new check.
+
+**Repeat checks** · Settle ran after every merge. On the two server merges it flagged local key counts in crane and workshop_crane. Rebuilding both sets on untouched main and the merged code gave identical files. Kept main’s recorded curves. The whole drag step exceeded 10% twice, while the plan’s work stayed under 5%. On the same four cores the branch passed at 9.48 / 10.22 ms without / with the plan (own work 0.224 ms), main failed at 10.04 / 11.91 ms. Thresholds unchanged.
+
+**Handoff** · [Full run on the branch](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1031a-small-ones). The report travels with the full run. No local Windows or GPU check. Codex on GPT-6, requested GPT-6.3 Astra · Medium. The exact picker label and effort are unavailable here. Medium suited the merges. No subagents.
+
+**After [the first full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52975889546)** · Three integration faults. No raised tolerances or added exceptions.
+
+- **Suite 6** · Check and the plan sheet now run the same hook search and show the same event. The two-hook sheet test first missed East at 37.44%. It now agrees, as do all five sea cases and 13 sheet tests. In the quay example at 0% the drawn rope meshes intersect the extensions on both pedestal cranes (66 and 48 overlapping face pairs). The warnings stay.
+- **Suite 65** · The square-front hatch went 8.14 mm into the cowl lip. Moved its hinge forward 30 mm. The sweep and a new triangle test pass. All three Close-up cab sizes cleared the lip at every degree from 0 to 100.
+- **Suite 57** · The new checker found a jet pipe going through a solid clamp and folded faces at the pump unions and girder elbows. Cut a seat for the pipe and gave the bends room. The 14 ship repair tests pass, including the pipe on deck, out and digging.
+- **Windows install** · Timed out at 15 minutes without a self-test report. No change to Windows or CI. The second full run repeats it along with the three corrected suites. All 27 dredger tests also passed locally and the guide rebuilt.
+
+**Evening return · 31 Dec 2026** · Joined main through `39bda1c55` (0.2.752) on the same branch. The newer truck work had landed since the 0.2.750 note.
+
+- **Company use** · Kept 1031b’s real place and photo settings, row 12, the combined server rules in 13, AI link in 14 and loopback in 15. Checked every numbered row and both copies byte for byte.
+- **Client view** · Kept the picture support and plant region dialogs together with server confirmation. The workspace count includes both Real place Cancel and server confirmation.
+- **Truck parts and rig** · Kept the split cab cache key, both axle leaders, fifth wheel, cab and door parents. The loaded outfit test finds all five extra cab parts among 39 tractor parts, plus 18 trailer parts.
+- **Cab assembly** · Kept the room survey, driving side, engine room, slots and Full detail with the moving panels and springs on each cab.
+- **Hoses** · The round cab went 5 mm into the new fan shroud. Routed five lines per cab and attached both clips. Tests now include the ends, supports and 21 positions. A separate 201-point check on six Normal layouts found at least 11.85 mm clear, at most 7.28% length error. Limits unchanged.
+- **Stored tour and reports** · Rebuilt the shared lists with `merge_train.py --settle`, kept both 1031 reports and all six Done rows.
+
+**Evening results** · Linux with Blender 5.2.3. All 43 cab geometry tests and 11 Blender cab, truck and loaded size checks passed with the final supports. The rig, hinge, panel and tour checks passed too. Of 218 workspace, checker, lifting and dredger tests, 217 passed together. The drag ratio reached 1.114 under load against a limit of 1.10. The isolated retry passed at 10.70 / 11.66 ms without / with the plan. Of 107 server and privacy tests, 105 passed together. The render timeout and job takeover both passed on retry. No limits changed.
+
+**Handoff** · Local precheck passed after committing the merge. Before that it read the old base and treated the tour's `next` as a number. The release API was unavailable here, so versions were compared against main. One [full run for this return](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1031a-small-ones). The lead checks the GitHub verdict, queues and merges. Only the running row went directly to main. Codex on GPT-6, requested GPT-6.3 Astra · Medium. The exact model picker and effort are unavailable here. Medium suited the merge, High would suit the extra clearance work. No subagents.
+
 ### 1031b, first half: 0863f with 0863c and 0863d on `main` (31 Dec 2026, Opus · High)
 
 In: 0863c, 0863d, 0863f, on `main` 0.2.746. Queued by itself; the rest of 1031b follows on its own branch.

@@ -50,6 +50,10 @@ class _Part:
     def tree(self):
         return BVHTree.FromPolygons(self.p.V.tolist(), self.p.T.tolist(), all_triangles=True)
 
+    @cached_property
+    def runs(self):
+        return list(_runs(self.p))
+
     def spans(self, start, axis):
         """Enter/leave pairs along a ray. Discard open skins and tangencies."""
         o = start.copy()
@@ -69,12 +73,15 @@ class _Part:
             return ()
         return list(zip(cuts[::2], cuts[1::2]))
 
-    def touches(self, point, margin):
+    def touches(self, point, margin, *, endpoint=False):
         if np.any(point < self.lo - margin) or np.any(point > self.hi + margin):
             return False
         if self.tree.find_nearest(point, margin)[0] is not None:
             return True
-        return all(any(a <= point[k] <= b for a, b in self.spans(point, k)) for k in (0, 2))
+        # A tyre may be open on its inner radius. Two radial chords alone
+        # can then put a brake hose in rubber, well inside the wheel opening.
+        axes = (0, 1, 2) if endpoint else (0, 2)
+        return all(any(a <= point[k] <= b for a, b in self.spans(point, k)) for k in axes)
 
 
 def _pairs(parts, margin):
@@ -108,10 +115,16 @@ _QUALIFIERS = set("CRANE UPPER LOWER LEFT RIGHT MAIN REAR SIDE FRONT AFT".split(
 _OBSTACLES = set("TANK TYRE BOOM FORK DOOR SPUD LADDER CAB DECK HULL PLATFORM LOAD COUNTERWEIGHT".split())
 
 
+_SHEETS = {"SHEET", "PLATE", "FLOOR", "PANEL", "SKIN"}
+_MACHINERY = {"TANK", "MOTOR", "ENGINE", "FAN", "TYRE", "LOAD", "COUNTERWEIGHT"}
+
+
 def _candidate(a, b):
     words = a.words | b.words
     if words & _MATES or (a.words & b.words) - _QUALIFIERS:
         return False
+    if any(p.words & _SHEETS and q.words & _MACHINERY for p, q in ((a, b), (b, a))):
+        return True
     if a.p.node == b.p.node:
         if {"BOOM", "CYLINDER"} <= words and words & {"EYE", "HEAD", "ROD"}:
             return False
@@ -120,11 +133,19 @@ def _candidate(a, b):
     return bool(words & _OBSTACLES) and not ({"AXLE", "TYRE"} <= words or {"LADDER", "CUTTER"} <= words)
 
 
-def _overlap(a, b):
+def _overlap(a, b, detailed=False):
     lo, hi = np.maximum(a.lo, b.lo), np.minimum(a.hi, b.hi)
     size = hi - lo
     k = size.argmin()
     limit = .04 if a.p.node != b.p.node else .06
+    # A thin plate pierced through both faces is different from a shallow
+    # seat. Require material on both sides, even on an open sheet.
+    sheet = next((p for p, q in ((a, b), (b, a))
+                  if (not detailed or p.words & _SHEETS)
+                  and p.size[k] < limit and q.lo[k] + .002 < p.lo[k]
+                  and p.hi[k] < q.hi[k] - .002), None)
+    if sheet is not None:
+        limit = 0.
     if size[k] < limit or "WELD" in a.words | b.words:
         return
     if any(x in u.words and y in v.words for x, y in _FIT for u, v in ((a, b), (b, a))):
@@ -137,6 +158,16 @@ def _overlap(a, b):
     q = lo.copy()
     for x, y in itertools.product((.1, .3, .5, .7, .9), repeat=2):
         q[i], q[j] = lo[i] + size[i] * x, lo[j] + size[j] * y
+        if sheet is not None:
+            solid = a if sheet is b else b
+            q[k] = sheet.lo[k] - .01
+            hit, normal, _, _ = sheet.tree.ray_cast(q, _AXES[k])
+            if hit is None or abs(normal[k]) < .5:
+                continue
+            if any(r + .002 < sheet.lo[k] and sheet.hi[k] < t - .002 for r, t in solid.spans(q, k)):
+                count += 1
+                point = np.array(hit)
+            continue
         spans = a.spans(q, k)
         if not spans:
             continue
@@ -147,6 +178,10 @@ def _overlap(a, b):
         if d > best:
             best, point = d, q.copy()
             point[k] = mid
+    if sheet is not None:
+        if count >= 2:
+            return _fault("overlap", (a, b), point, size[k], area * count, "through sheet")
+        return
     if best >= limit and count >= 2 and all(
             any(r < point[axis] < t for r, t in p.spans(point, axis))
             for p in (a, b) for axis in (i, j)):
@@ -154,32 +189,44 @@ def _overlap(a, b):
 
 
 def tubes(p):
-    """Recover kit.tube centre lines from the two cap fans and intervening
-    rings. Handles mirrored and joined tubes. Never pair caps across tubes."""
-    tri = p.V[p.T]
-    if len(tri) < 12:
+    """Kit tube centre lines and radii, also after mirroring or joining."""
+    for path, radius, _ in _runs(p):
+        yield path, radius
+
+
+def _runs(p):
+    """Use cap fans and paired strips, independent of name or material.
+    Work backwards from each pair of fans so a preceding box in the same
+    part cannot become part of a line. Smoothing may split vertex indices.
+    """
+    if len(p.T) < 12:
         return
-    for flipped, faces in enumerate((tri, tri[:, ::-1])):
+    for faces in (p.T, p.T[:, ::-1]):
         first = faces[:, 0]
-        breaks = np.r_[0, np.flatnonzero(np.diff(p.T[:, -1 if flipped else 0])) + 1, len(first)]
+        breaks = np.r_[0, np.flatnonzero(np.diff(first)) + 1, len(first)]
         sizes = np.diff(breaks)
-        start = 0
+        lower = 0
         for k in np.flatnonzero((sizes[:-1] >= 3) & (sizes[:-1] == sizes[1:])):
             n, end = sizes[k], breaks[k]
-            if end <= start or (end - start) % (2*n):
+            if end - lower < 2*n:
                 continue
-            caps = faces[end:end+2*n].reshape(2, n, 3, 3)
+            caps = p.V[faces[end:end+2*n]].reshape(2, n, 3, 3)
             centres = caps[:, 0, 0]
-            if not np.allclose(caps[:, :, 1].mean(1), centres, atol=1e-6):
+            if not np.allclose(caps[:, :, 1].mean(1), centres, atol=1e-6, rtol=0):
                 continue
-            rings = first[start:end].reshape(-1, 2, n, 3)
-            if not np.allclose(rings[:, 0], rings[:, 1]):
-                continue
-            path = np.vstack((rings[:, 0].mean(1), centres[1]))
-            yield path, float(np.linalg.norm(caps[0, 0, 1] - centres[0]))
-            start = end + 2*n
-        if start:
-            return
+            start = end
+            while start >= lower + 2*n:
+                strip = p.V[first[start-2*n:start]]
+                if not np.array_equal(strip[:n], strip[n:]):
+                    break
+                start -= 2*n
+                if np.array_equal(strip[0], caps[0, 0, 2]):
+                    rings = p.V[first[start:end]].reshape(-1, 2, n, 3)
+                    path = np.vstack((rings[:, 0].mean(1), centres[1]))
+                    if np.allclose(path[0], centres[0], atol=1e-6, rtol=0):
+                        yield path, float(np.linalg.norm(caps[0, 0, 1] - centres[0])), slice(start, end+2*n)
+                        lower = end + 2*n
+                    break
 
 
 class _World:
@@ -221,29 +268,64 @@ def _access(a, world):
     for sign in signs:
         above = point.copy()
         above[k] += sign * (a.size[k] / 2 + .12)
-        above[2] += .7 if cab else .1
-        for b in world.around(above, 1.):
+        above[2] += 1.1 if cab else .1
+        for b in world.around(above, 1.4 if cab else 1.):
             if b is a or np.any(above[:2] < b.lo[:2]) or np.any(above[:2] > b.hi[:2]):
                 continue
-            hit, normal, _, _ = b.tree.ray_cast(above, (0, 0, -1), 1. if cab else .45 if ladder else .4)
+            hit, normal, _, _ = b.tree.ray_cast(above, (0, 0, -1), 1.4 if cab else .45 if ladder else .4)
             if hit is not None and abs(normal.z) > .8:
                 return
     return _fault("short ladder" if ladder else "no floor", (a,), point)
 
 
 def _coiled(path):
-    """Several flat turns on deck, as in boats.boat_kit.coil."""
+    """Stored turns, in any plane. The layers pile up and down repeatedly.
+    A helix advances along its axle instead, even with very little pitch.
+    """
     if len(path) < 20:
         return False
-    size = np.ptp(path, axis=0)
-    if size[2] > .3 * min(size[:2]):
+    chords = np.diff(path, axis=0)
+    axes = np.linalg.svd(chords, full_matrices=False)[-1]
+    x, y, z = (chords @ axes.T).T
+    width, height, depth = np.ptp(path @ axes.T, axis=0)
+    if depth > .40 * min(width, height) or np.abs(z).sum() < 3*depth:
         return False
-    x, y = np.diff(path[:, :2], axis=0).T
     heading = np.unwrap(np.arctan2(y, x))
     return abs(heading[-1] - heading[0]) > 4 * math.pi
 
 
-def _loose(a, world, ground, detailed, opened=()):
+def _wrong_end(a, world, point, radius, target):
+    """A declared destination overrides the generic nearby-face test."""
+    targets = (target,) if isinstance(target, (str, int)) else target
+    contacts = [b for b in world.around(point, radius + .002)
+                if b is not a and b.touches(point, radius + .002, endpoint=True)]
+    if any(b.i in targets or b.p.name in targets for b in contacts):
+        return
+    wanted = " or ".join(map(str, targets))
+    if contacts:
+        actual = ", ".join(f"#{b.i} {b.p.name}" for b in contacts)
+        return _fault("wrong end", (a, contacts[0]), point, detail=f"touches {actual}, expected {wanted}")
+    return _fault("loose end", (a,), point, detail=f"expected {wanted}")
+
+
+def _on_deck(a, path, radius):
+    """A loose hose laid out on deck can have two free ends. Require
+    support along at least half the run, and neither end connected."""
+    if a.name != "HOSE" or len(path) < 5 or a.size[2] > .3:
+        return False
+    if any(b.touches(pt, radius + .025) for b in a.near for pt in path[[0, -1]]):
+        return False
+    lengths = np.linalg.norm(np.diff(path, axis=0), axis=1)
+    for b in a.near:
+        if "DECK" in b.words:
+            supported = [b.tree.ray_cast(pt, (0, 0, -1), radius + .006)[0] is not None
+                         for pt in (path[1:]+path[:-1])/2]
+            if lengths[supported].sum() > lengths.sum()/2:
+                return True
+    return False
+
+
+def _loose(a, world, ground, detailed, opened, ends):
     if (a.name in ("DOOR", "CAB DOOR", "STORE DOOR", "LADDER", "LADDER SIDE", "DOOR LEAF")
             and a.size[2] > .8 and min(a.size[:2]) < .6):
         if "DOOR" in a.words and a.p.node in opened:
@@ -252,18 +334,35 @@ def _loose(a, world, ground, detailed, opened=()):
         if fault:
             yield fault
         return
-    if a.name == "STAIR RAIL" or "EXHAUST" in a.words:
+    declared = any((key, end) in ends for key in (a.i, a.p.name) for end in (0, -1))
+    if not declared and (a.name == "STAIR RAIL" or "EXHAUST" in a.words):
         return  # free returns and an open exhaust outlet
-    if _LINE.search(a.name):
-        lines = list(tubes(a.p))
+    if _LINE.search(a.name) or declared:
+        lines = [(path, r) for path, r, _ in a.runs]
         if lines:
             for path, radius in lines:
-                if np.linalg.norm(path[-1] - path[0]) < radius or (
-                        a.words & {"ROPE", "HOSE"} and _coiled(path)):
-                    continue
-                for pt in path[[0, -1]]:
-                    if pt[2] <= ground + radius:
+                free = (np.linalg.norm(path[-1] - path[0]) < radius or
+                        (a.words & {"ROPE", "HOSE"} and _coiled(path)) or _on_deck(a, path, radius))
+                for end in (0, -1):
+                    pt = path[end]
+                    target = ends.get((a.i, end), ends.get((a.p.name, end)))
+                    if target is not None:
+                        fault = _wrong_end(a, world, pt, radius, target)
+                        if fault:
+                            yield fault
                         continue
+                    if a.name == "FOOT ROD" and pt[2] >= a.hi[2] - 1e-6 and any(
+                            "SLEEVE" in b.words and np.linalg.norm(pt[:2]-b.mid[:2]) < radius
+                            and path[:, 2].min() < b.lo[2] < b.hi[2] < pt[2] for b in a.near):
+                        continue
+                    if free or pt[2] <= ground + radius:
+                        continue
+                    if a.words & _SERVICES:
+                        bad = next((b for b in a.near if (_drive(b) or b.name == "TYRE")
+                                    and b.touches(pt, radius, endpoint=True)), None)
+                        if bad:
+                            yield _fault("wrong end", (a, bad), pt, detail=f"touches #{bad.i} {bad.p.name}")
+                            continue
                     if any(b.touches(pt, radius + .025) for b in a.near):
                         continue
                     # A free handrail can overhang the last post a little.
@@ -286,35 +385,172 @@ def _loose(a, world, ground, detailed, opened=()):
             return
     if a.lo[2] <= ground + .02 or a.size.max() < .15:
         return
+    if "PIN" in a.words and any(b.words & {"LUG", "EYE"} and
+                                any(a.touches(pt, .005) for pt in b.p.V)
+                                for b in a.near):
+        return  # running clearance in a bored lug
     if not a.near or (not detailed or a.words & {"FOOT", "STAND", "LEG", "BASE"}) and not any(
             b.tree.overlap(a.tree) or any(b.touches(pt, .02) for pt in a.p.V[::max(1, len(a.p.V)//32)])
             for b in a.near):
         yield _fault("unsupported", (a,), a.mid)
 
 
-def inspect(parts, *, allowed=None, ground=0., detailed=False, ropes=(), opened=()):
-    """One state. allowed maps an unordered pair of maker names to a reason."""
-    ignore = set()
-    for names, reason in (allowed or {}).items():
-        if len(names) != 2 or not reason.strip():
+def unused(allowed, used):
+    """Report only after the last pose. These rows have no geometry."""
+    for names, reason in allowed.items():
+        if frozenset(names) not in used:
+            yield Fault("unused allowance", (), tuple(names), (), detail=reason, visible=False)
+
+
+def inspect(parts, *, allowed=None, ground=0., detailed=False, ropes=(), opened=(), ends=None, used=None):
+    """One state. Pass a shared used set across travel, then call unused once."""
+    allowed = allowed or {}
+    for names, reason in allowed.items():
+        if (not isinstance(names, tuple) or len(names) != 2 or not all(isinstance(n, str) and n.strip() for n in names)
+                or not isinstance(reason, str) or not reason.strip()):
             raise ValueError("An allowed pair needs two names and a reason")
-        ignore.add(frozenset(names))
+    for (line, end), targets in (ends or {}).items():
+        choices = targets if isinstance(targets, (list, tuple)) else (targets,)
+        if (end not in (0, -1) or not choices or
+                not all(isinstance(q, int) or isinstance(q, str) and q.strip() for q in (line, *choices))):
+            raise ValueError("An end needs a line, 0 or -1 and a destination")
+    ignore = {frozenset(names) for names in allowed}
+    matched = set() if used is None else used
     placed = [_Part(i, p) for i, p in enumerate(parts) if len(p.T)]
-    if not placed:
-        return []
     out = []
-    for a, b in _pairs(placed, .04):
-        if (not detailed or _candidate(a, b)) and frozenset((a.p.name, b.p.name)) not in ignore:
-            f = _overlap(a, b)
-            if f:
-                out.append(f)
-    world = _World(placed)
-    out.extend(_routing(world, ropes))
-    for a in placed:
-        out.extend(_loose(a, world, ground, detailed, opened))
-        a.near.clear()  # release BVHs at the end of this pose, even on a long sweep
-    return sorted((replace(f, visible=world.seen(f)) for f in out
-                   if len(f.names) != 2 or frozenset(f.names) not in ignore), key=Fault.rank)
+    if placed:
+        for a, b in _pairs(placed, .04):
+            if not detailed or _candidate(a, b):
+                f = _overlap(a, b, detailed)
+                if f:
+                    out.append(f)
+        world = _World(placed)
+        out.extend(_routing(world, ropes))
+        for a in placed:
+            out.extend(_loose(a, world, ground, detailed, opened, ends or {}))
+            a.near.clear()  # release BVHs at the end of this pose, even on a long sweep
+    rows = []
+    for f in out:
+        key = frozenset(f.names)
+        if len(f.names) == 2 and key in ignore:
+            matched.add(key)
+        else:
+            rows.append(replace(f, visible=world.seen(f)))
+    if used is None:
+        rows.extend(unused(allowed, matched))
+    return sorted(rows, key=Fault.rank)
+
+
+def detail(level):
+    key = level.lower()
+    key = {"normal": "near", "close-up": "close", "traffic": "light"}.get(key, key)
+    if key not in ("light", "near", "close", "full"):
+        raise ValueError(f"Unknown level {level!r}")
+    return key
+
+
+def _rules(maker, spec):
+    """A model or its maker module may publish maps, or functions of the spec."""
+    rules = {}
+    for key in ("allowed", "ends"):
+        value = getattr(maker, "build_" + key, {})
+        rules[key] = dict(value(spec) if callable(value) else value)
+    return rules
+
+
+def maker_level(sp, level):
+    """1017a adds Full. Older makers have only their usual highest level."""
+    from . import boats
+    from .vehicles import modular
+    level = detail(level)
+    if boats.get(sp["kind"]) is not None:
+        return "close" if level == "full" else level
+    if level == "full" and not hasattr(modular, "FULL"):
+        return "close"
+    return level
+
+
+def prepare(sp, level):
+    """Build a vehicle or boat spec. Return limits, pose function and maker rules."""
+    import sys
+    from . import boats, vehicles
+    from .boats import bake, ship_frame
+    from .vehicles import kit, machine_frame, modular, truck_frame
+    requested = detail(level)
+    level = maker_level(sp, requested)
+    if level != requested:
+        import warnings
+        warnings.warn(f"{sp['design']} has no {requested} in this checkout. Checking {level}.", stacklevel=2)
+    water = boats.get(sp["kind"]) is not None
+    design = (boats if water else vehicles).design_of(sp)
+    if design is None:
+        raise ValueError(f"Unknown design {sp.get('design')}")
+    # Modular designs share the frame's make function. Also read the
+    # specific machine's plan or truck cab so its list can live beside it.
+    makers = [design.make]
+    if design.frame is machine_frame.FRAME:
+        makers.append(machine_frame.machine_of(sp).plan)
+    elif design.frame is truck_frame.FRAME:
+        makers.append(truck_frame.cab_of(sp).make)
+    rules = {"allowed": {}, "ends": {}}
+    for maker in makers:
+        if maker is not None:
+            for key, values in _rules(sys.modules[maker.__module__], sp).items():
+                rules[key].update(values)
+    if design.frame is machine_frame.FRAME:
+        lay = machine_frame.FRAME.layout(sp)
+        limits = {q.id: (q.lo, q.hi) for q in lay.rig.moves}
+        cache = {}
+
+        def machine(values):
+            # Solve all dependent rams and redraw flexible lines at this pose.
+            from copy import copy
+            placed = copy(lay)
+            placed.state = lay.rig.solve({**lay.pose, **values})
+            parts, doors = [], {}
+            for p in placed.pieces():
+                if p.key not in cache:
+                    cache[p.key] = modular.model_of(p, level, True, machine_frame.BUDGET)
+                item = modular.spun(cache[p.key], p)
+                parts.extend(item.parts)
+                doors.update(item.doors)
+            return parts, joints(kit.Model(parts, doors=doors))
+
+        parts, moves = machine({})
+        limits.update({control(k, m): (m.lo, m.hi) for k, m in moves.items()})
+
+        def state(values):
+            ps, hinges = machine(values) if values else (parts, moves)
+            return posed(ps, hinges, values), []
+        return limits, state, rules
+    if water:
+        if design.frame is ship_frame.FRAME:
+            model = ship_frame.joined(design.frame.layout(sp), level, units=True)
+        else:
+            model = bake.model(sp, level)
+    else:
+        with kit.at_level("close" if level == "full" else level):
+            model = design.make(sp, level, True)
+    for key, values in _rules(model, sp).items():
+        rules[key].update(values)
+    moves = joints(model)
+    limits = {control(k, m): (m.lo, m.hi) for k, m in moves.items()}
+    return limits, lambda values: (posed(model.parts, moves, values), []), rules
+
+
+def check(thing, level="normal", **options):
+    """Check a spec at rest, an already made model or a list of placed parts."""
+    if isinstance(thing, dict):
+        _, state, rules = prepare(thing, level)
+        parts, ropes = state({})
+        options.setdefault("ropes", ropes)
+    else:
+        detail(level)
+        parts = getattr(thing, "parts", thing)
+        rules = _rules(thing, None)
+    for key, values in rules.items():
+        options[key] = {**values, **options.get(key, {})}
+    return inspect(parts, detailed=True, **options)
 
 
 def poses(limits):
@@ -328,6 +564,18 @@ def poses(limits):
             yield {a: x, b: y}
 
 
+@dataclass(frozen=True)
+class _Spin:
+    at: tuple
+    axis: tuple
+    turns: float
+    on: str
+    how: str = "spin"
+    lo: float = 0.
+    hi: float = 1.
+    title: str = ""
+
+
 def joints(model, steering=30):
     """Boat Moves and vehicle Doors. One steering control for the steered axles."""
     from .boats.model import Move
@@ -335,14 +583,22 @@ def joints(model, steering=30):
     for name, d in getattr(model, "doors", {}).items():
         if isinstance(d, dict):  # machine nodes are positioned by its Rig
             continue
-        if d.how == "slide":
+        if d.how == "spin":
+            turns, *axis = d.far
+            if len(axis) != 3 or not np.linalg.norm(axis):
+                raise ValueError(f"{name} needs a nonzero spin axis")
+            moves[name] = _Spin(d.pivot, tuple(axis), turns, d.on)
+        elif d.how == "slide":
             moves[name] = Move(d.pivot, d.far, "slide", 0, 1, d.on)
         elif d.how == "spin":
             moves[name] = Move(d.pivot, d.far[1:], "turn", 0, 360 * d.far[0], d.on, free=True)
         elif isinstance(d.how, tuple):
             moves[name] = Move(d.pivot, d.how, "turn", 0, d.far, d.on)
         else:
-            moves[name] = Move(d.pivot, _AXES["xyz".index(d.how)], "turn", 0, d.far, d.on)
+            # Vehicle parts._swung tips +X upwards for the named Y hinge.
+            # Explicit axes and boat moves use ordinary right-handed turns.
+            axis = {"x": _AXES[0], "y": -_AXES[1], "z": _AXES[2]}.get(d.how, d.how)
+            moves[name] = Move(d.pivot, axis, "turn", 0, d.far, d.on)
     for axle in getattr(model, "axles", []):
         if axle.steered:
             for side, name in axle.wheels.items():
@@ -371,6 +627,8 @@ def posed(parts, moves, values):
                 local = np.eye(4)
                 local[:3, 3] = axis * v
             else:
+                if m.how == "spin":
+                    v *= 360 * m.turns
                 local = rotation_about(np.array(m.at), axis / np.linalg.norm(axis), math.radians(v))
             motions[name] = matrix(m.on) @ local
         return motions[name]
@@ -409,6 +667,19 @@ def _unit(v):
     return v / max(np.linalg.norm(v), 1e-12)
 
 
+def _same_groove(a, b):
+    # The luffing and hanging arcs are calculated in different frames.
+    return (abs(a.r - b.r) <= .001 and np.linalg.norm(np.subtract(a.centre, b.centre)) <= .001
+            and abs(np.dot(_unit(np.asarray(a.axis)), _unit(np.asarray(b.axis)))) > .999)
+
+
+def _in_groove(wheel, point, diameter):
+    offset = point - wheel.centre
+    axis = _unit(np.asarray(wheel.axis))
+    across = offset @ axis
+    return abs(across) <= diameter and abs(np.linalg.norm(offset - across*axis) - wheel.r) <= diameter
+
+
 def _rope_checks(rope, parts):
     from .flex_kinds import ROPE_DRUM_RATIO, ROPE_SHEAVE_RATIO
     path, d, contacts = rope.path, rope.diameter, rope.contacts
@@ -429,7 +700,7 @@ def _rope_checks(rope, parts):
     for (a, _, i), (b, j, _) in zip(contacts, contacts[1:]):
         # Two arcs on the same lead wheel (one luffs and one hangs
         # plumb). Their overlap is intentional in lifting_reeve.path.
-        if a.role == "guide" and b.role == "head" and np.allclose(a.centre, b.centre, atol=.001):
+        if a.role == "guide" and b.role == "head" and _same_groove(a, b):
             continue
         if {a.role, b.role} == {"head", "block"} or a.role in ("head", "block") and b.role in ("anchor", "hook"):
             falls += 1
@@ -453,7 +724,7 @@ def _rope_checks(rope, parts):
                     yield error("fleet angle", path[index], q, f"{fleet:.1f}° > {rope.fleet_limit:g}°")
     if falls != rope.falls:
         yield error("fall count", path[-1], detail=f"{falls} drawn, {rope.falls} specified")
-    measured = set()
+    measured = []
     for q, i, j in contacts:
         delta = path[i:j+1] - q.centre
         if not q.r:
@@ -481,10 +752,9 @@ def _rope_checks(rope, parts):
         if len(radial) > 1 and np.any(np.cross(radial[:-1], radial[1:]) @ axis < -1e-8):
             yield error("reverse wrap", path[i], q)
         ratio = ROPE_DRUM_RATIO if q.role == "drum" else ROPE_SHEAVE_RATIO
-        where = tuple(np.round(q.centre, 5))
-        if where in measured:
+        if any(_same_groove(q, other) for other in measured):
             continue
-        measured.add(where)
+        measured.append(q)
         if 2*q.r < ratio*d - 1e-8:
             yield error("small wheel", path[i], q, f"D/d {2*q.r/d:.2f} < {ratio:g} (M5)", ratio*d - 2*q.r)
 
@@ -504,24 +774,144 @@ def _cross(a, b, c, d):
     return np.linalg.norm(p - q), (p + q)/2
 
 
+def _intersection(left, right):
+    """A point on both triangles. Reject coplanar contact and near misses."""
+    from mathutils.geometry import intersect_ray_tri
+    from mathutils import Vector
+    for tri, edges in ((left, right), (right, left)):
+        vertices = tuple(map(Vector, tri))
+        for i in range(3):
+            start = Vector(edges[i-1])
+            delta = Vector(edges[i]) - start
+            pt = intersect_ray_tri(*vertices, delta, start)
+            if pt is not None and 0 < (pt-start).dot(delta) < delta.length_squared:
+                return np.array(pt)
+
+
+def _self_hit(a, path, radius, faces, rigid):
+    """One witness per bad run. Check the actual skin, including a local
+    fold even where two centre-line chords share an end. The kit splits
+    sharp edges for shading, so compare positions, not vertex numbers.
+    """
+    if len(path) < 3:
+        return
+    faces = a.p.T[faces]
+    tri = a.p.V[faces]
+    if len(faces) == len(a.p.T):
+        tree = a.tree
+    else:
+        tree = BVHTree.FromPolygons(tri.reshape(-1, 3).tolist(),
+                                    np.arange(tri.size//3).reshape(-1, 3).tolist(), all_triangles=True)
+    # A pull wire doubles back to form a small terminal eye. Let
+    # adjoining faces turn through its corners and meet at the knot.
+    # A crossing of separate spans elsewhere is still a fault.
+    loops = []
+    for at, points in ((0, path), (len(path)-1, path[::-1])):
+        meet = np.flatnonzero(np.linalg.norm(points[3:] - points[0], axis=1) < 1e-6)
+        if len(meet):
+            other = abs(at - int(meet[0]) - 3)
+            loops.append((min(at, other), max(at, other), path[at]))
+    n = len(faces) // (2*len(path))
+    for i, j in tree.overlap(tree):
+        if i >= j:
+            continue
+        if not set(map(tuple, tri[i])).isdisjoint(map(tuple, tri[j])):
+            continue
+        # At a returning end the caps deliberately meet. Else require
+        # an edge intersecting another face, not just touching boxes.
+        point = _intersection(tri[i], tri[j])
+        if point is None or any(np.linalg.norm(point - end) < 2*radius for _, _, end in loops):
+            continue
+        x, y = sorted((i//(2*n), j//(2*n)))
+        # A forged hook or a bent bar can have a sharp local corner.
+        # Still check distant lengths against each other under any name.
+        if rigid and (y >= len(path)-1 or
+                      np.linalg.norm(np.diff(path[x+1:y+1], axis=0), axis=1).sum() < 3*radius):
+            continue
+        if y < len(path)-1 and y > x+1:
+            distance, _ = _cross(*path[x:x+2], *path[y:y+2])
+            if distance < 2*radius:
+                return _fault("self crossing", (a, a), point, 2*radius-distance,
+                              detail=f"spans {x} and {y}, nominal diameter less centre-line gap")
+        if y <= x+1 and any(lo <= x and y < hi for lo, hi, _ in loops):
+            continue
+        return _fault("self crossing", (a, a), point, detail="folded tube faces")
+
+
+def _piercing(path, radius, b):
+    """A panel crossing, including at a waypoint but away from the terminals."""
+    for start, end in zip(path, path[1:]):
+        length = np.linalg.norm(end-start)
+        if length < 1e-6:
+            continue
+        hit, normal, _, _ = b.tree.ray_cast(start, end-start, length)
+        if hit is None or abs(np.dot(normal, end-start)) < .1*length:
+            continue
+        if min(np.linalg.norm(np.asarray(hit)-pt) for pt in path[[0, -1]]) > 3*radius:
+            return hit
+
+
+def _drive(b):
+    return b.name.endswith(("FAN", "FAN BLADE", "BELT")) and "SEAT" not in b.words
+
+
+def _hazards(a):
+    """Test the hose skin too. It can clip a fan or belt even when its
+    centreline clears. For panels require the centre line to penetrate."""
+    for b in a.near:
+        drive = _drive(b)
+        if not drive and not b.words & _SHEETS:
+            continue
+        if np.any(a.lo > b.hi) or np.any(a.hi < b.lo):
+            continue
+        hits = a.tree.overlap(b.tree) if drive else ()
+        for path, radius, faces in a.runs:
+            point = _piercing(path, radius, b)
+            if drive and point is None:
+                # A short length can be entirely inside a solid belt.
+                point = next((pt for pt in path if b.touches(pt, 0., endpoint=True)), None)
+            if drive and point is None:
+                for i, j in hits:
+                    if faces.start <= i < faces.stop:
+                        point = _intersection(a.p.V[a.p.T[i]], b.p.V[b.p.T[j]])
+                        if point is not None:
+                            break
+            if point is not None:
+                yield _fault("through steel", (a, b), point, 2*radius, detail="line diameter at crossing")
+                break
+
+
+# The kit also draws bolts, welded bars and even figures with tube().
+# Unknown labels are checked by geometry, except known rigid hardware.
+_HARDWARE = _MATES | set("WELD PERSON HOOK CHAIN STUD EYE RING LEVER ARM RAIL CYLINDER ROD POST STAY BAR CRADLE POLE BELL RAM LADDER U-BOLT".split())
+_SERVICES = {"PIPE", "HOSE", "WIRE", "CABLE", "ROPE", "LOOM"}
+
+
 def _routing(world, ropes):
-    """Also check the steel and other ropes for makers with no reeving table."""
+    """Check all tube skins. Only identified ropes enter the line-to-line sweep."""
     by_id = {a.i: a for a in world.parts}
     drawn = {r.part for r in ropes}
-    paths = []
+    paths, wraps = [], {}
     for r in ropes:
         yield from _rope_checks(r, by_id)
         paths.append((by_id[r.part], r.path, r.diameter/2))
-    for a in world.parts:
-        if a.i not in drawn and a.name.endswith(("ROPE", "WIRE", "CABLE")) and "RAIL" not in a.words:
-            paths.extend((a, path, radius) for path, radius in tubes(a.p))
-    stowed = {id(path) for a, path, _ in paths if a.i not in drawn and "ROPE" in a.words and _coiled(path)}
-    spans = []
-    wraps = {}
-    for rope in ropes:
-        for wheel, first, last in rope.contacts:
+        for wheel, first, last in r.contacts:
             for index in range(first-1, last+1):
-                wraps.setdefault((id(rope.path), index), set()).add(tuple(np.round(wheel.centre, 5)))
+                wraps.setdefault((id(r.path), index), []).append(wheel)
+    for a in world.parts:
+        if a.i in drawn or not a.runs:
+            continue
+        rigid = (a.words & _HARDWARE and not a.words & _SERVICES) or {"RAIL", "WIRE"} <= a.words
+        if not rigid:
+            yield from _hazards(a)
+        for path, radius, faces in a.runs:
+            if not _coiled(path):
+                hit = _self_hit(a, path, radius, faces, rigid)
+                if hit:
+                    yield hit
+            if a.name.endswith(("ROPE", "WIRE", "CABLE")) and "RAIL" not in a.words:
+                paths.append((a, path, radius))
+    spans = []
     for a, path, radius in paths:
         for i, (start, end) in enumerate(zip(path, path[1:])):
             length = np.linalg.norm(end - start)
@@ -541,7 +931,7 @@ def _routing(world, ropes):
     for lo, hi, a, i, path, start, end, radius in sorted(spans, key=lambda x: x[0][0]):
         live = [s for s in live if s[1][0] >= lo[0]]
         for lower, upper, b, j, other, c, d, r in live:
-            if path is other and (abs(i-j) <= 1 or id(path) in stowed):
+            if path is other and (abs(i-j) <= 1 or a.i not in drawn):
                 continue
             if np.any(upper < lo) or np.any(hi < lower):
                 continue
@@ -550,9 +940,11 @@ def _routing(world, ropes):
                 u, v = sorted((i, j))
                 if np.linalg.norm(np.diff(path[u+1:v+1], axis=0), axis=1).sum() < 3*radius:
                     continue
-                if wraps.get((id(path), i), set()) & wraps.get((id(path), j), set()):
-                    continue
             dist, pt = _cross(start, end, c, d)
+            if path is other and any(_same_groove(w1, w2) and _in_groove(w1, pt, radius+r)
+                                     for w1 in wraps.get((id(path), i), ())
+                                     for w2 in wraps.get((id(path), j), ())):
+                continue
             # A split line can end and start on the same joint.
             if path is not other and min(np.linalg.norm(x-y) for x in (start, end) for y in (c, d)) < radius+r:
                 continue

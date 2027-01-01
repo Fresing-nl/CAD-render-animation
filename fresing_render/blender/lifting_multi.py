@@ -660,6 +660,16 @@ def _slider_joint(scene, it, batched: bool = False):
 # ---------------------------------------------------------------------------------------------------------------------
 # check, rename, delete
 
+def hook_room(scene):
+    """Geometry callback for Check and the sheets. The shared load is not rigid on either hook."""
+    from . import lifting_room
+
+    def check_crane(name, read, times):
+        return lifting_room.check(scene, _crane(scene, name), None, read, times, slider=True)
+
+    return check_crane
+
+
 def check(scene, it) -> MM.Checked:
     """The lift's check (0609 ``Lift.check``): events (named by the user's names), bands, worst moments. The events
     become the master slider's stops."""
@@ -670,7 +680,7 @@ def check(scene, it) -> MM.Checked:
         raise MM.LiftError("Propose the lift first: there is nothing to check yet.")
     from . import lifting_multi_sea
     lift.sea = lifting_multi_sea.sea_of(scene, it)
-    ck = lift.check()
+    ck = lift.check(hook_room=hook_room(scene))
     have = {e.event: e.name for e in it.events}
     it.events.clear()
     for e in ck.events:

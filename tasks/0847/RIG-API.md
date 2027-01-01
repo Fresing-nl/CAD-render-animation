@@ -121,6 +121,11 @@ thing; a kind of its own calls `vehicle_ride.ride(k, b, item, ob, track, f0)` af
   (`insert(0, …)`), never after. `core/vehicle_roll.rolled(place, plan, key, values, r)` = one wheel's angle per picture from the vehicle frame's places.
   `vehicle_drive.vehicle_of(scene, thing)` = the vehicle a thing *is*; `drive.MEASURES` / `MODELS` make it drive with its own axles.
   `vehicle_rig.AFTER_SET_UP.append(fn)`, `fn(scene, rig, had)` = called when a vehicle was set up.
+- **A cab on springs of its own (0886):** `"cab": {"parts", "links", "kind": AIR | COIL | RUBBER, "at" (middle of its springs), "pivot", "up": [down, up] m, "nod", "lean",
+  "tilt" rad, "hatch": {"parts", "at", "far"}, "mirrors": {"L" | "R": {"parts", "at", "on": <the door's part>}}}`; missing = the cab is part of the body. Joints, all moved by
+  themselves: `cab.up` > `cab.nod` > `cab.lean` > `cab.tilt` (carries the cab) > `cab.hatch`, `cab.mirror.L` / `.R`; the steering wheel rides on `cab.tilt`. `"ride"` gets `cab_firm`
+  and `idle`. `vehicle_cab.bake(k)` keys them after ALL steps, from the thing's final keys, only for a thing in `k.rides`; a step on one of the first three takes the cab over.
+  Ready move: `vehicle_cab.tilt_moves(scene, rig, up)` = [(joint, value, seconds, starts at)], `vehicle_cab.in_the_way(scene, rig)` = names.
 - Ground: every mesh `ground_drag.Ground` sees, props too (a speed bump), and the terrain through `vehicle_terrain.feel` (0847d).
 
 **The terrain** (0847d; `core/terrain_marks.py`, `blender/vehicle_terrain.py`). `terrain_marks.height(t, x, y)` = the terrain + its potholes and

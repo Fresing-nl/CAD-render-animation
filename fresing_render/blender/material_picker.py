@@ -21,6 +21,7 @@ import atexit
 import json
 import math
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -30,6 +31,7 @@ import time
 
 import bpy
 
+from .. import material_picture_runner
 from ..core import finishes as fin_core
 from ..core import material_files as F
 from ..core import materials_lib as ML
@@ -739,6 +741,23 @@ def kill_helpers() -> None:
         except (OSError, ProcessLookupError):
             pass
 
+    for job in list(_S["jobs"]):
+        try:
+            job["proc"].wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            continue
+        _S["jobs"].remove(job)
+        _remove_work(job["dir"])
+
+
+def _remove_work(work: str) -> None:
+    try:
+        shutil.rmtree(work)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        print("Fresing Render: the temporary material picture folder could not be removed")
+
 
 PARENT_ENV = "FRESING_PARENT_PID"
 _HELPERS: set = set()
@@ -749,21 +768,23 @@ def make_picture(e) -> bool:
     """Start making an own material's picture (the app does not wait). False when it cannot be made."""
     if not e.folder or not e.ok:
         return False
-    work = tempfile.mkdtemp(prefix="fr_matpic_")
-    job = os.path.join(work, "job.json")
-    with open(job, "w", encoding="utf-8") as fh:
-        json.dump({"items": [picture_item(e)]}, fh)
-    cmd, env = runner_command(job)
+    work = None
     try:
-        with open(os.path.join(work, "log.txt"), "w", encoding="utf-8") as log:    # the child keeps its own handle
-            proc = _spawn(cmd, log, env, work)
-    except OSError as exc:
-        print("Fresing Render: the material picture was not started:", exc)
+        work = tempfile.mkdtemp(prefix="fr_matpic_")
+        job = os.path.join(work, "job.json")
+        with open(job, "w", encoding="utf-8") as fh:
+            json.dump({"items": [picture_item(e)]}, fh)
+        cmd, env = runner_command(job)
+        proc = _spawn(cmd, subprocess.DEVNULL, env, work)
+    except (OSError, ValueError, TypeError):
+        if work:
+            _remove_work(work)
+        print("Fresing Render: the material picture job could not be started")
         return False
     _S["jobs"].append({"proc": proc, "key": e.key, "folder": e.folder, "dir": work, "name": e.name,
                        "started": time.monotonic()})
     if not bpy.app.timers.is_registered(_watch_jobs):
-        bpy.app.timers.register(_watch_jobs, first_interval=0.5)
+        bpy.app.timers.register(_watch_jobs, first_interval=0.5, persistent=True)
     return True
 
 
@@ -793,15 +814,15 @@ def _watch_jobs():
         if j["proc"].poll() is None:
             continue
         _S["jobs"].remove(j)
+        _HELPERS.discard(j["proc"])
+        _remove_work(j["dir"])
+        if j["proc"].returncode:
+            why = material_picture_runner.REASONS.get(j["proc"].returncode, "the helper stopped unexpectedly")
+            print("Fresing Render: no material picture –", why)
         pic = os.path.join(j["folder"], F.PICTURE_NAME)
         for e in _S["own"]:
             if e.folder == j["folder"]:
                 e.picture = pic if os.path.isfile(pic) else ""
-        if j["proc"].returncode != 0:
-            print(f"Fresing Render: the picture of '{j['name']}' was not made (log: {j['dir']})")
-        else:
-            import shutil
-            shutil.rmtree(j["dir"], ignore_errors=True)
     redraw()
     return 0.5 if _S["jobs"] else None
 
