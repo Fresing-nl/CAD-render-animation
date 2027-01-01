@@ -178,4 +178,16 @@ The mouse now reaches the grommet and the lead below runs to a socket. I also ch
 - Only the running row went directly to main. One final push requests the full run. This environment permits Git access to the repository but cannot read the GitHub Actions verdict or releases. No queue or merge into main.
 - The brief called for GPT-6.3 Astra at High. This session identifies itself as GPT-6 and does not expose the exact variant or effort. High was appropriate for the geometry and shared render paths.
 
+**1 January follow-up to run 53018873518**
+
+- Reproduced all five queue failures. The missing key belongs to the worker's temporary setup. The pacing tests substitute a setup without a Close-up plan. Real jobs build the plan when they start. Frame drawing, the time estimate and both cleanup paths now tolerate its absence. The shared worker passed locally, including Stop.
+- A new test failed on the missing edge switch. With no switch the render now leaves edges alone and the queue stamp matches Off. On still adds its stamp.
+- The PNG and JPEG words survived the join, but the new headings put them outside Image size in the search index. Moved the file instructions up into Image size. The original question passes without a special search row.
+- Client view now permits the temporary From near preview. I switched it on and off in Blender with the lock active and checked the model stayed locked and the object's transform stayed put.
+- Main through bc4c30ad3 brought 1036c. Kept both reports and rebuilt the tour list with both sets of stops. Merged the published 1038a work through 8ca80aeaf without conflicts. Ran the list checks after each merge.
+- The first combined local run tried to register the Blender classes twice. In separate processes all 59 tests passed across render pace, Close-up queue, combined render cleanup, rounded edges and workspaces.
+- 65 guide and search checks passed, including the app and guide question lists. The browser test timed out. Chromium also hung on a one-line local page here. The browser check remains for GitHub.
+- Full precheck passed with release access. Left the three tour sets for the lead's stamps. This is the second full run after the first failed. Only the running row went directly to main. No queue or merge into main.
+- Codex GPT-6, exact variant and effort unavailable. The requested High was useful for checking the shared render paths. No subagents.
+
 READY FOR THE LEAD: 1036e
