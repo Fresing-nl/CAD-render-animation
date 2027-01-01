@@ -1,5 +1,9 @@
 # 1041g · More to put under a load
 
+23:35 UTC · All twelve pictures are ready. The local precheck passed. Next I’ll check load movement.
+![Stack](02_machine_stack.jpg) ![Crib](03_machine_crib.jpg) ![Drum](10_drum_round.jpg)
+![Boat on steel](11_boat_saddle.jpg) ![Boat on timber](12_boat_vee.jpg)
+
 23:32 UTC · The tour and PC check now fit notched beams to a four-metre pipe. All 33 loose support checks passed. Next are final picture checks.
 ![V seats](08_pipe_vee.jpg)
 

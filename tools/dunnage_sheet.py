@@ -11,7 +11,7 @@ import numpy as np
 
 from fresing_render.blender import dunnage, vehicle_supports as SU
 from fresing_render.core.vehicles import dunnage as D
-from fresing_render.core.vehicles.kit import rbox, revolve, tube, FRONT
+from fresing_render.core.vehicles.kit import part, rbox, revolve, tube, FRONT
 from fresing_render.core.vehicles.heavy_parts._kit import slab
 
 OUT = os.path.join(S.ROOT, "tasks", "1041", "g")
@@ -63,16 +63,19 @@ def cylinder(drum):
 def boat():
     arc = [(1.2 * math.sin(a), 1.2 - 1.2 * math.cos(a)) for a in np.linspace(-0.97, 0.97, 65)]
     yield slab("HULL", BLUE, [*arc, (1.05, 0.78), (-1.05, 0.78)], FRONT, -2, 1.7, 0.012, sides=2)
-    for i in range(28):
-        s = 1 - i / 29
-        yield slab(
-            "BOW",
-            BLUE,
-            [(y * s, z * s + 0.78 * (1 - s)) for y, z in [*arc, (1.05, 0.78), (-1.05, 0.78)]],
-            FRONT,
-            1.7 + i * 0.035,
-            1.736 + i * 0.035,
-        )
+    ring = [*arc, (1.05, 0.78), (-1.05, 0.78)]
+    n = len(ring)
+    vertices, triangles = [], []
+    for i in range(25):
+        t = i / 24
+        for y, z in ring:
+            vertices.append((1.69 + t, y * (1 - 0.98 * t * t), z + (0.78 - z) * t * t))
+        if i:
+            for j in range(n):
+                a, b = (i - 1) * n + j, (i - 1) * n + (j + 1) % n
+                triangles.extend(((a, b, b + n), (a, b + n, a + n)))
+    triangles.extend((24 * n, 24 * n + j, 24 * n + j + 1) for j in range(1, n - 1))
+    yield part("BOW", BLUE, np.array(vertices), np.array(triangles))
     yield rbox("DECK", WHITE, (3.74, 2.14, 0.065), (-0.15, 0, 0.79))
     yield rbox("CABIN", WHITE, (1.6, 1.45, 0.82), (-0.1, 0, 1.21), 0.075)
     yield rbox("WINDOWS", "load_inside", (1.62, 1.47, 0.36), (-0.1, 0, 1.34), 0.06)
@@ -89,7 +92,7 @@ def put(scene, name, parts, at):
     ob = bpy.data.objects.new(name, SU.V._mesh(name, *SU.SH.arrays(list(parts)), []))
     scene.collection.objects.link(ob)
     if name in D.TITLES:
-        dunnage.finish(ob.data)
+        dunnage.finish(ob.data, crib=name == "crib")
     ob.location = at
     return ob
 
@@ -115,6 +118,10 @@ def main():
         close = i in (2, 4, 5, 7, 10, 12)
         at = (d + 0.65, -l / 2 - 0.65, height + 0.38) if close else (3.4, -5.7, 2.05)
         target = (d, -l * 0.32, height * 0.69) if close else (0, 0, height * 0.85 + 0.28)
+        if i == 12:
+            at, target = (2.65, -1.85, 0.68), (d, -0.48, 0.3)
+        if i == 10:
+            at, target = (d + 0.32, -l / 2 - 0.38, 0.27), (d, -l / 2, 0.132)
         S.shoot(scene, cam, sun, os.path.join(OUT, f"{i:02}_{model}_{k}.jpg"), at, target, 36 if close or hull else 47, 0.655, 900, turn=-38)
         bpy.data.batch_remove(obs)
 
