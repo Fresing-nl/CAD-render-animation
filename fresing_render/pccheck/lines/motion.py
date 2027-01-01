@@ -4246,3 +4246,31 @@ def film_notes(ctx):
         _check(review_notes.read(sc)[0]["state"] == "closed", "The note is still open")
         bpy.ops.wm.read_homefile(use_empty=True)
     return "Note moved from frame 26 to 51 and closed"
+
+
+@line("motion.film_remarks", "Look through my film", "next", (F,),
+      what="Check a crane film twice and make sure its long pause gets just one note", order=928)
+def film_remarks(ctx):
+    import tempfile
+    import bpy
+    from ...blender import animation, review_notes, review_remarks
+    from ...blender.lessons import crane
+
+    sc = ctx.fresh(CRANE_A)
+    _boom_joint(sc)
+    crane._animation(sc)
+    crane._step(sc)
+    a = animation.active(sc)
+    a.tail = 5
+    animation.bake(sc, a)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "check.blend"))
+        sc = bpy.context.scene
+        sc.frame_set(12)
+        for _ in range(2):
+            list(review_remarks.scan(sc))
+        rows = [n for n in review_notes.read(sc) if n["source"] == "app:pause"]
+        _check(len(rows) == 1 and abs(rows[0]["end"] - rows[0]["start"] - 5) < .05, "Expected one five-second pause")
+        _check(sc.frame_current == 12, "The film did not return to its starting frame")
+        bpy.ops.wm.read_homefile(use_empty=True)
+    return "One pause, one note in two passes"

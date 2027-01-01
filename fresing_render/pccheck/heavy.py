@@ -2627,3 +2627,25 @@ def heavy_slot(ctx):
     _memory(ctx)
     return (f"a picture takes {on:.0f} ms with a slot 10 m deep, {plain:.0f} ms with a furrow 1 m deep, {off:.0f} ms without the ground; "
             f"{n} pictures worked out in {made:.1f} s ({made1:.1f} s without the slot)")
+
+
+@line("heavy.film_remarks", "Big machine: look through the film", "next", (H,), requires=("heavy.import",), expected=60,
+      what="Read the camera and moving parts twice a second on the big machine",
+      shows="Time to check the film and return to the original frame",
+      not_shown="Exposure on rendered pictures, writing notes and running the separate clash check")
+def heavy_film_remarks(ctx):
+    from ..blender import animation, review_remarks
+    from ..core.review_remarks import Report
+    scene = ctx.scene_of("heavy.import")
+    a = _heavy_animation(ctx, scene, "Review", sizes()["seconds"], "preview")
+    animation.bake(scene, a)
+    frame = scene.frame_current
+    start = time.monotonic()
+    report = Report()
+    length = animation.length_seconds(a)
+    cuts = review_remarks._steps(scene, a, report, length, "")
+    seen = list(review_remarks._pictures(scene, a, report, length, cuts, "", []))
+    ctx.metric("look through film", time.monotonic() - start, "s")
+    _check(len(seen) > 1 and scene.frame_current == frame, "Expected several samples and the first frame back")
+    animation.clear_keys(scene)
+    return f"{len(seen)} samples taken"

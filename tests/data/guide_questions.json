@@ -379,6 +379,8 @@
  ["save a library part as step for inventor", ["parts-step"]],
  ["check every joint one by one", ["review-motions"]],
  ["leave a note on the film", ["review-film"]],
+ ["look through my film", ["film-remarks"]],
+ ["check the film before sending", ["film-remarks"]],
  ["why did the mark fall off", ["review-motions"]],
  ["try another limit", ["review-try"]],
  ["my picture was not saved", ["save-picture"]],
