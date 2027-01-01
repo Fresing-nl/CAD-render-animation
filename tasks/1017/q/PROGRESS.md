@@ -1,5 +1,8 @@
 # 1017q – The frame behind the panels
 
+**1 Jan 2027, 20:33 UTC** · The compact cab's rear damper now clears the battery and exhaust. All 19 sizes passed the mounting checks, with no new checker rows. [Final views and sections](../../1017_page/q/README.md) are ready for the lead to show. The triangle count and report come next.
+![Tilt cylinder at rest, halfway and fully extended](../../1017_page/q/stroke.jpg)
+
 **1 Jan 2027, 20:18 UTC** · [Three bare cabs, doors and steps](../../1017_page/q/README.md). Pins stay on their axes through the sweep. The first independent fit pass showed where to move the sill and cylinder. The next check is the complete truck, including its engine.
 ![Round sleeper, first fit in primer](../../1017_page/q/long_round-primer.jpg)
 

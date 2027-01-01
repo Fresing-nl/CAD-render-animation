@@ -28,6 +28,12 @@ From left to right, short cuts out of the round sleeper's sill, latch post and r
 
 ![Hollow sill, post and roof rail](sections.jpg)
 
+## Tilt cylinder
+
+The round sleeper's two stages at rest, half tilt and full tilt. The eye centres are 605, 869 and 1,112 mm apart. Each view is scaled to its own frame. Look inside the barrel to see the two piston shoulders reaching their stops on the right.
+
+![Round sleeper cylinder in section at three positions](stroke.jpg)
+
 ## Photographs for comparison
 
 The [rear of the cab](https://commons.wikimedia.org/wiki/File:2010_09_27_Hannover_163048_%288599699901%29.jpg) shows the spacing of the frame rails and the ribbed back wall.
