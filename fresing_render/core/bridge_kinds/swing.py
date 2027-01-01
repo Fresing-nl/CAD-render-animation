@@ -110,6 +110,16 @@ def build(w):
         A = np.stack([xp + (r - 0.32) * np.cos(q), (r - 0.32) * np.sin(q), np.full(28, zb - 0.42 - 0.26)], 1)
         e = np.stack([np.cos(q), np.sin(q), 0 * q], 1) * 0.24
         m.bars(A - e, A + e, tube(0.24, 14), Z, "rail", smooth=True)
+        if w.fine == 2:
+            # Roller pins and keeper plates on the fixed race. The bolted
+            # cover ring above them belongs to the rotating girder.
+            radial = e / .24
+            m.bars(A - .30 * radial, A + .31 * radial, tube(.068, 10), Z, "steel")
+            m.bolts(A + .31 * radial, radial, .076, .05, "zinc")
+            centres = A + .32 * radial + .47 * Z
+            leaf.boxes(centres, .035 * radial, .25 * np.cross(Z, radial), .18 * Z, "paint")
+            leaf.bolts(np.vstack([centres + .035 * radial + h * Z for h in (-.10, .10)]),
+                       np.vstack([radial, radial]), .038, .034, "zinc")
         P = np.stack([xp + (r + 0.12) * np.cos(np.linspace(0, 2 * np.pi, 73)), (r + 0.12) * np.sin(np.linspace(0, 2 * np.pi, 73)), np.full(73, top + 0.16)], 1)
         m.bars(P[:-1], P[1:], tube(0.10, 6), Z, "zinc")
     B.loft(m, [B.ring(xp, 0, top, r + 0.05, r + 0.05, n), B.ring(xp, 0, top + 0.10, r + 0.05, r + 0.05, n)], "steel")

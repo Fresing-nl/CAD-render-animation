@@ -148,6 +148,24 @@ def build(w):
         B.block(q, (xc - t, -yo + 0.75, zt - cw), (xc + t, yo - 0.75, zt), "red" if old else "concrete", 0.08)
         for y in ys:
             B.block(q, (xc - 0.2, y - 0.3, zt), (xc + 0.2, y + 0.3, zt + 0.18), "steel")
+        if w.fine == 2:
+            # Cast ballast slabs clamped between vertical straps. Keep the
+            # ferrules on the weight, off the stretching part of each rope.
+            for sg in (-1, 1):
+                face = np.array([xc + sg * t, 0, zt])
+                seams = face - np.arange(.38, cw - .12, .38)[:, None] * Z
+                q.boxes(seams, .009 * X, (yo - .85) * Y, .012 * Z, "dark")
+                ties = face + ys[:, None] * Y - .5 * cw * Z
+                q.boxes(ties, .032 * X, .11 * Y, .49 * cw * Z, "steel")
+                q.bolts(np.vstack([ties + Z * v * cw for v in (-.43, 0, .43)]) + .032 * sg * X, sg * X, .041, .03, "zinc")
+                shoe = np.array([xc, sg * (yo - .75), zt])
+                q.boxes([shoe - Z * h for h in (.24, cw - .24)], .24 * X, .086 * Y, .145 * Z, "rail")
+                guide = shoe + sg * .162 * Y
+                m.bars([guide - (cw + up + .2) * Z], [guide + .16 * Z], i_beam(.2, .12, .016, .012), Y, "zinc")
+                for h in (.3, cw + up - .3):
+                    m.boxes([guide - h * Z + sg * .50 * Y], .12 * X, .46 * Y, .065 * Z, "steel")
+            ends = np.array([(xc, y + off, zt + .17) for y in ys for off in np.linspace(-.19, .19, 6)])
+            q.bars(ends, ends + .19 * Z, tube(.037, 8), X, "zinc")
         w.move(name, "SLIDE", (xc, 0, zt), -Z, [(0, 0), (20, 0), (100, up)], words="Counterweight")
         zf = z - k + 1.75                                   # the ropes take the span at its bearings: a lug beside the end's sloping member
         for y in ys:

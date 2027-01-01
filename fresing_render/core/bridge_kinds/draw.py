@@ -166,6 +166,16 @@ def build(w):
             if w.fine:
                 for c in (lo_, hi_):
                     rod.bars([c - Y * 0.15], [c + Y * 0.15], tube(0.07, 12), Z, "steel", smooth=True)
+                    if w.fine == 2:
+                        for side in (-1, 1):
+                            v = side * Y
+                            rod.bars([c + .14 * v], [c + .18 * v], tube(.095, 16), Z, "zinc")
+                            rod.bolts([c + .18 * v], v, .051, .025, "dark")
+                if w.fine == 2:
+                    for side in (-1, 1):
+                        for member, joint in ((leaf, lo_), (bal, hi_)):
+                            member.boxes([joint + side * .124 * Y], X * .147, Y * .018, Z * .116, "steel", .014)
+                            member.bolts([joint + side * .142 * Y + e * .119 * X for e in (-1, 1)], side * Y, .017, .014, "zinc")
         w.move(f"rods {i}", "ROTATE", (xr, 0, zt), Y * way, [(0, 0), (20, 0), (100, th)], on=f"balance {i}", words="Rods")
         # what it stands on
         g = w.bed(x) - 1.0

@@ -7,7 +7,7 @@ import numpy as np
 from .. import bridge_deck as D
 from .. import bridge_members as B
 from .. import bridge_plan as BP
-from ..bridge_members import Y, Z, rect, tube
+from ..bridge_members import X, Y, Z, rect, tube
 from ..bridge_plan import Number
 from .row import Kind
 
@@ -144,6 +144,12 @@ def leaf(w, part, xp, way, long, depth, angle, lead, barrier=20.0):
     for sg in (-1.0, 1.0):
         B.block(m, (xp + way * 0.5, sg * yc - 0.13, zp - 0.75), (c0 - way * 0.3, sg * yc + 0.13, zp - 0.02), "paint")
     m.bars([(xp, -yc - 0.75, zp)], [(xp, yc + 0.75, zp)], tube(0.24, (6, 12, 20)[w.fine]), Z, "steel", smooth=True)
+    if w.fine > 1:
+        for sg in (-1, 1):
+            # Shaft extension into the fixed bearing in the cheek wall.
+            u = sg * Y
+            hub = np.array([xp, 0, zp])
+            m.bars([hub + (yc + .7) * u], [hub + (d.half + .22) * u], tube(.21, 20), Z, "rail", smooth=True)
     w.move(part, "ROTATE", (xp, 0, zp), Y * -way, [(0, 0), (barrier, 0), (100, angle)], words="Leaf")
     del lead, old
     return zp, yc
@@ -168,6 +174,15 @@ def pier(w, xp, way, long, depth, wall=0.8):
     for sg in (-1.0, 1.0):
         B.block(m, (fr, sg * h, g), (bk, sg * o, z + 0.02), "concrete", 0.05)
         B.block(m, (xp - 0.6, sg * h, z + 0.02), (xp + 0.6, sg * o, z + 0.06), "steel")
+        if w.fine == 2:
+            # Removable end cap on the outside of the trunnion bearing.
+            centre = np.array([xp, sg * o, zp])
+            u = sg * Y
+            m.boxes([centre], X * .56, Y * .05, Z * .53, "steel", .025)
+            for start, end, radius, mat in ((.04, .12, .48, "paint"), (.12, .14, .37, "rubber"), (.14, .20, .34, "zinc")):
+                m.bars([centre + start * u], [centre + end * u], tube(radius, 32), Z, mat, smooth=True)
+            a = np.arange(12) * np.pi / 6
+            m.bolts(centre + u * .12 + .425 * (np.cos(a[:, None]) * X + np.sin(a[:, None]) * Z), u, .036, .04, "zinc")
     B.block(m, (xp + way * f, -h, g), (xp - way * b, h, fl), "concrete")
     edge = xp - way * (math.sqrt(C * C + (DROP + 0.26) ** 2) + 0.03)
     q = min(0.40 + 0.03 * d.half, 0.9)

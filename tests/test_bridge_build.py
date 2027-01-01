@@ -74,9 +74,10 @@ def _tree(d, co):
 
 
 @pytest.mark.parametrize("name", MOVES)
-def test_what_moves_hits_nothing_on_its_way(name):
+@pytest.mark.parametrize("detail", ["normal", "near"])
+def test_what_moves_hits_nothing_on_its_way(name, detail):
     """Bearings and axles touch (at rest, or all the time at the axle itself); nothing else may."""
-    b = BB.build(BC.plan(name), "normal")
+    b = BB.build(BC.plan(name), detail)
     go = [q.part for q in b.motions if q.kind != "STRETCH"]
     ropes = {q.part for q in b.motions if q.kind == "STRETCH"}
     axle = {("balance", "rods"), ("leaf", "rods")}
