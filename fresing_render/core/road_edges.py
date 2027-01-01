@@ -109,6 +109,16 @@ def _paving(p, idx, detail):
     else:
         yield "bed", p.surface, _loft([surface(-p.sides[-1].edge[idx]), surface(0.), surface(p.sides[1].edge[idx])])
     if not loose and detail != "far":
+        if p.surface == "asphalt":
+            s = p.s[idx]
+            # Jagged edges of milled and refilled patches follow the actual camber.
+            k = (s+2*np.sin(s*.11)) % 31
+            eligible = (k[:-1] > 6) & (k[:-1] < 9.5)
+            if eligible.any():
+                left = .55+.12*np.sin(s*.7)+.062*np.sin(s*9)
+                right = np.minimum(half-.28,left+.82+.29*np.cos(s*1.6))
+                v, f = _loft([surface(u,.002) for u in (left,right)])
+                yield "patch", "repair", (v, f[eligible])
         for sign in (-1, 1):
             yield "stripe"+str(sign), "white", _loft([surface(sign*(half-.19)+u, .004) for u in (-.06, .06)])
         if p.kind in ("main", "local"):
@@ -142,7 +152,21 @@ def _rail(p, sign, idx, kind, detail):
         return
     if kind == "blocks":
         j = _posts(s, 2.8)
-        yield "blocks", "stone", _members(at(.53, -.06)[j], at(.53, .68)[j], .63, .45, along[j])
+        if detail == "far":
+            yield "blocks", "stone", _members(at(.53, -.06)[j], at(.53, .68)[j], .63, .45, along[j])
+            return
+        # Rough granite markers taper on four sides, with the cap arris knocked off.
+        h = .68+.037*np.sin(s[j]*2.3)
+        u, v = along[j], _unit3(out[j])
+        rings = [np.stack([at(.53,z)[j]+x*u+y*v for x,y in (
+            (-w+d,-r),(w-d,-r),(w,-r+d),(w,r-d),(w-d,r),(-w+d,r),(-w,r-d),(-w,-r+d))],1)
+                 for z,w,r,d in ((-.09,.34,.23,.031),(np.interp(s,s[j],h)-.045,.29,.19,.04),
+                                  (np.interp(s,s[j],h),.25,.15,.046))]
+        points = np.stack(rings,1).reshape(-1,3)
+        side = [[a+k,a+(k+1)%8,a+(k+1)%8+8,a+k+8] for a in (0,8) for k in range(8)]
+        caps = [[16,17,18,19],[16,19,20,23],[20,21,22,23],[3,2,1,0],[7,4,3,0],[7,6,5,4]]
+        faces = (np.arange(len(j))[:,None,None]*24+np.array(side+caps)).reshape(-1,4)
+        yield "blocks", "granite", (points,faces)
         return
     rail = kind in ("steel", "wood")
     if rail:
@@ -181,7 +205,15 @@ def _retaining(p, sign, idx, kind, detail):
     front = _at(p.xy[idx], out, side.verge[idx], side.level[idx])
     back = side.toe[idx]
     if kind == "grass":
-        yield "bank", "grass", _loft([front, back][::sign])
+        rows = [front, back]
+        if detail != "far":
+            rows = []
+            for t in (0., .22, .52, .81, 1.):
+                q = front+t*(back-front)
+                f = t*t*(3-2*t)
+                q[:,2] = front[:,2]+f*(back[:,2]-front[:,2])+t*(1-t)*.22*np.sin(p.s[idx]*1.3+4*t)
+                rows.append(q)
+        yield "bank", "grass", _loft(rows[::sign])
         return
     # Slope the face back into the retained material. At a cut the cap is
     # uphill, at a fill it carries the shoulder. Both share the same toe.
@@ -191,7 +223,16 @@ def _retaining(p, sign, idx, kind, detail):
     toward = _unit3(out)*np.where(dz[:, None] > 0, 1., -1.)
     lip = crest-toward*.42
     material = {"mortared": "stone", "dry": "stone", "anchored": "concrete"}.get(kind, kind)
-    yield "face", material, _loft([front, lip, back][::sign])
+    if kind == "rock" and detail != "far":
+        # Broken ribs, pinched back into the wire at the foot and crown.
+        strata = []
+        for t in np.linspace(0,1,10):
+            q = base+(lip-base)*t
+            relief = np.sin(t*np.pi)*(.072+.063*np.sin(p.s[idx]*2.1+t*9)+.034*np.cos(p.s[idx]*5-t*18))
+            strata.append(q+relief[:,None]*toward)
+        yield "face", material, _loft([*strata, crest][::sign])
+    else:
+        yield "face", material, _loft([front, lip, back][::sign])
     if detail == "far":
         return
     s = p.s[idx]
@@ -214,9 +255,16 @@ def _retaining(p, sign, idx, kind, detail):
         if detail == "near":
             j = _posts(s, 1.)
             yield "drilling", "shadow", _members(face(.12)[j], face(.96)[j], .047, .047)
+    if p.snow and kind in ("rock","anchored") and np.mean(dz) > 1 and len(s) > 5:
+        j = _posts(s, 2.4)
+        pitch = crest-.18*toward
+        yield "snow-posts", "steel", _members(pitch[j]-.14*UP,pitch[j]+1.48*UP,.1,.1)
+        for k in range(6):
+            row = pitch-.065*toward+(.24+.20*k)*UP
+            yield ("slats" if k == 0 else "slats"+str(k)), "timber", _loft([row,row+.114*UP])
     if detail != "near":
         return
-    if kind in ("rock", "gabion"):
+    if kind in ("rock", "gabion", "anchored"):
         # Two directions of wire held just off the face by the plates.
         n = max(2, int(abs(dz).max()/.3))
         for k in range(n):
@@ -231,6 +279,7 @@ def _retaining(p, sign, idx, kind, detail):
         n = max(1, round(float(np.median(abs(dz)))/.32))
         for k in range(n):
             joints = np.arange(s[0]+.38*(k % 2), s[-1], .78)
+            joints[1:] += .115*np.sin(joints[1:]*6.1+3*k)
             if len(joints) < 2:
                 continue
             t = (k+.5)/n
@@ -240,7 +289,7 @@ def _retaining(p, sign, idx, kind, detail):
             q -= d*reveal[:, None]
             h = np.interp(joints[:-1], s, abs(dz))/n
             gap = .015 if kind == "dry" else .025
-            yield "course"+str(k), "ashlar0", _members(q[:-1], .97*q[1:]+.03*q[:-1],
+            yield "course"+str(k), ("ashlar0","stone","granite")[k%3], _members(q[:-1], .97*q[1:]+.03*q[:-1],
                                                                    np.maximum(h-gap,.02), .14, UP)
     else:
         j = _posts(s, 4.)
@@ -289,8 +338,18 @@ def _culvert(p, i):
     b -= .35*direction
     a[2] = min(p.z[i]-1., a[2]-.35)
     b[2] = min(a[2]-.28, b[2]+.35)
-    ring = [np.cos(t)*along+np.sin(t)*UP for t in np.arange(17)*np.pi/8]
+    ring = [np.cos(t)*along+np.sin(t)*UP for t in np.arange(16)*np.pi/8]
     yield "pipe", "concrete", _loft([[a+.49*v,b+.49*v,b+.4*v,a+.4*v] for v in ring], True)
+
+    # Thick square head with an open bore and splayed wings at each mouth.
+    for name, pos, out in (("head",b,-direction),("inlet",a,direction)):
+        def corner(v):
+            return pos+.72*v/np.max(np.abs([v@along,v@UP]))
+        yield name, "concrete", _loft([[pos+.49*v,corner(v),corner(v)-.24*out,
+                                        pos+.49*v-.24*out] for v in ring], True)
+        for sign in (-1,1):
+            seat = pos+sign*.62*along-.16*UP
+            yield name+str(sign), "stone", _members(seat, seat+.83*out+sign*.4*along-.24*UP, .98,.2,UP)
 
 
 _DIGITS = ("abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgecd", "abc", "abcdefg", "abfgcd")
@@ -336,7 +395,16 @@ def _shoulder(p, sign, idx):
         yield "shoulder", "gravel", _loft([at(0,z), at(margin,channel+.03)][::sign])
         yield "swale", "grass", _loft([at(margin,channel+.03),at(.91,channel-.09),at(1.15,channel)][::sign])
         return
-    yield "shoulder", "gravel", _loft([at(0,z), at(.69,channel)][::sign])
+    u = .18+.055*np.sin(p.s[idx]*2.61+sign)
+    yield "shoulder", "gravel", _loft([at(0,z),at(u,z-.016), at(.69,channel)][::sign])
+    if len(idx) > 3:
+        # Drain covers sit across the channel, clear of the wheel path.
+        j = idx[(idx % 48 == 6) & (idx < len(p.s)-2)]
+        if len(j):
+            centres = _at(p.xy[j], sign*p.normal[j],side.edge[j]+.92,side.level[j]-.012)
+            bars = (centres[:,None]+_unit3(p.tangent[j])[:,None]*np.linspace(-.27,.27,10)[None,:,None]).reshape(-1,3)
+            radius = .225*sign*np.repeat(_unit3(p.normal[j]),10,axis=0)
+            yield "grate", "iron", _members(bars-radius,bars+radius,.031,.034,UP)
     yield "drain", "concrete", _loft([at(.69,channel), at(.86,channel-.13),
                                         at(1.,channel-.13), at(1.15,channel)][::sign])
 

@@ -252,3 +252,26 @@ def test_mapped_bend_climb_and_age():
     old = M.fit(dict(id="old",kind="main",a=(0,0),b=(0,600),span=240),
                 lambda x,y: .32*y,year=1910)
     assert max(abs(old.curve)) > max(abs(climb().curve))
+
+
+def test_pass_families_and_water_heads():
+    profiles = set()
+    for country, year in (("IT",1938), ("AT",1955), ("FR",2001), ("JP",2004), ("NO",2018), ("CH",2012)):
+        p = M.fit(dict(id="rib", line=[(0,0),(110,0)], gullies=[22], kind="main"),
+                  lambda x,y: .46*y, country=country, year=year)
+        profiles.add((p.sides[1].systems[20], p.sides[-1].barriers[20]))
+        parts = list(E.pieces(p,"near"))
+        assert {"head", "grate", "patch"} <= {q.kind for q in parts}
+        assert all(np.isfinite(q.vertices).all() for q in parts)
+        if country == "NO":
+            assert {"catch","net","slats"} <= {q.kind for q in parts}
+    assert len(profiles) == 6
+
+
+def test_cut_and_fill_share_their_bottom_and_top():
+    p = M.fit(dict(id="scar", line=[(0,0),(32,0)], wall="concrete"),lambda x,y: .4*y)
+    for part in E.pieces(p, "near"):
+        if part.kind == "face":
+            heights = part.vertices[:3,2]
+            assert min(heights) <= heights[1] <= max(heights)
+            assert abs(heights[0]-heights[1]) > 1

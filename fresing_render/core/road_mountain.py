@@ -265,6 +265,20 @@ def _side(p, sign, edge, ground, year, wall, barrier):
                         [np.where(delta > 0, "rock", "anchored"), "anchored" if year >= 1980 else "mortared",
                          "mortared" if historic or stone else "concrete",
                          "dry" if historic or stone else "gabion"], default="grass")
+    # Local building traditions where neither the map nor an edit specifies a system.
+    country = p.region["country"]
+    custom = {
+        "IT": ("dry", "parapet") if historic else ("mortared","steel"),
+        "AT": ("mortared","blocks") if historic else ("anchored","steel"),
+        "FR": ("dry","blocks") if historic else ("mortared","wood"),
+        "NO": ("rock","steel"), "CH": ("dry","blocks") if historic else ("gabion","steel"),
+        "JP": ("concrete","steel"),
+    }.get(country)
+    if not wall and custom:
+        use = (delta > .65) & (delta < 5.)
+        systems = np.where(use, custom[0], systems)
+    if not wall and p.kind in ("farm","forest"):
+        systems = np.where(h < 1.8, "grass", systems)
     if wall:
         systems = np.full(len(h), wall)
     else:
@@ -283,6 +297,10 @@ def _side(p, sign, edge, ground, year, wall, barrier):
         barrier = np.select([delta < -2., delta < -.55, delta < .15],
                             ["parapet" if historic else rail, "blocks" if historic or stone else rail, "posts"],
                             default="none")
+        if custom:
+            barrier = np.where(delta < -.55, custom[1], barrier)
+        if p.kind in ("farm", "forest"):
+            barrier = np.where(delta > -1.8, "none", barrier)
     return Side(edge, verge, level, toe, systems, np.broadcast_to(barrier, h.shape).copy())
 
 
