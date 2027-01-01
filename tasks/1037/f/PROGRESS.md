@@ -12,7 +12,12 @@
 
 ## Progress (UTC)
 
-**12:17** · Second comparison. The solar park has continuous rows either side of one track, the ferry queues have room to turn, and the tanks have different diameters. Next come three more examples and the last checks.
+**12:21** · Wind tower sections rest on shaped supports. The fishing boat has tubs and pots near its landing. Paths separate the rows of growing tunnels. The lead can show all six examples together.
+![Wind parts yard with tower sections on transport supports](yard_wind.jpg)
+![Fishing quay with pots and blue tubs by the edge](quay_fishing.jpg)
+![Market garden with parallel runs of growing tunnels](field_garden.jpg)
+
+**12:17** · After the second comparison, the solar park has one service track, the ferry queues have room to turn, and the tanks have different diameters. Next come three more examples.
 ![Solar park with a single service track to the shed](field_solar.jpg)
 ![Ferry quay with numbered lanes and a turning lane](quay_ferry.jpg)
 ![Tank storage with pipes, valves and a road tanker](yard_tanks.jpg)
