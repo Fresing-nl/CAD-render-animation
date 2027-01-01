@@ -959,7 +959,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1021d | **… the page "Improve with AI" in the app** | worker | Opus · High | open – after 1021c; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1031a | **The small finished ones brought together: 0886, 1013f, g, 1023g, i** | second AI | GPT-6.3 Astra · Medium | **goes in with 1038b** (1 Jan) – `task/1031a-small-ones` | tasks/1031-the-finished-ones-brought-together.md |
 | 1031c | **Gardens, yards, fences, streets and land in one: 1015c – g, 1028a, b** | second AI | GPT-6.3 Astra · High | **goes in with 1038b** (1 Jan) – `task/1031c-gardens-and-streets` | tasks/1031-the-finished-ones-brought-together.md |
-| 1032 | **Three tests that turn good work red** (suite 45, the full disk, new tour sets) | second AI | GPT-6.3 Astra · Medium | running (second AI) – `task/1032-tests-that-cost-runs` | tasks/1032-three-tests-that-cost-runs.md |
 | 1033a | **Better work for less usage: how we work, where usage goes, skills of our own** (owner 31 Dec; findings, two skills tried) – page to pick from | worker | Opus · Medium | **done – findings; page waits for his picks** (31 Dec): https://claude.ai/artifact/52rUyfNeMLXEa8fS8CrTPt · for the lead: a fault on `main` (railway tracks and "A real place"), part 5 of the findings | tasks/1033-better-work-for-less-usage.md |
 | 1033b | **How things get to look real: way of building, tools, a skill** (owner 31 Dec; findings) | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/1033-better-work-for-less-usage.md |
 | 1034a | **Six things that hold up at 30 cm, built by Claude** (owner 31 Dec) – page beside 1034b's for his pick | worker | Opus · High | **built, waits for his pick beside 1034b's** (31 Dec) – page https://claude.ai/artifact/P7WC7VtrmL5yc54dBgmBpo – `claude/amazing-bell-6r7u8z`, merged by nobody | tasks/1034-things-that-look-real.md |
@@ -1097,6 +1096,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1032 | **Three tests that turn good work red** (suite 45, the full disk, new tour sets); tasks/1032-three-tests-that-cost-runs.md | no version |
 | 1036c | **Driving in one** – roads, crane arrival and track tensioners together. Ready moves waits for two trailer body sets. See tasks/1036-his-yes-of-31-december.md | 0.2.753 |
 | 0922c | **Hydraulic track tensioner** – the end wheel, fork and rod move in over a stone and back out again. Choose the stroke and push per track set. See tasks/0922-tracks-that-give-with-the-ground.md | 0.2.753 |
 | 0847f | **An all-terrain crane drives in and sets up** – the hook travels tied to the bumper and comes off after the jacks go down. The wheels have room to steer on all four cranes. See tasks/0847-vehicles-on-their-wheels.md | 0.2.753 |
