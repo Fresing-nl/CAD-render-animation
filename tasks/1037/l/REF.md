@@ -20,3 +20,11 @@
 - [Chassis rails](https://commons.wikimedia.org/wiki/File:Manipulation_d%27une_benne-conteneur_%284%29.jpg)
 - [Stage overlap](https://commons.wikimedia.org/wiki/File:Oilweltelecyls480.JPG)
 - [Trunnions](https://commons.wikimedia.org/wiki/File:Telescopic_Hydraulic_Cylinder.JPG)
+
+The two rams in the sample have pin centres 648 mm apart when closed. The lower eye sits 1.73 m from the rear origin and 0.60 m up, the upper one at 1.12 and 0.82 m. Both sit 520 mm either side of centre. I chose a 152 mm barrel, three sleeves of 124, 96 and 68 mm, and 46 mm pins. Those are illustrative dimensions. The body settles 48 mm on the loaded truck and comes back 40 mm when tipped.
+
+## Motion references
+
+The network allowed the listing text for [loading sand](https://www.gettyimages.fi/detail/video/closeup-shot-of-excavator-loading-dump-truck-tiedostopankin-materiaali/2050159200), [pit sand](https://www.pixtastock.com/footage/32529502) and [concrete](https://www.pexels.com/video/concrete-mixer-pouring-fresh-cement-at-construction-site-39924269/). I could not play those three here.
+
+In [the Oberlech film](https://commons.wikimedia.org/wiki/File:Excavator_loading_a_dump_truck,_Oberlech_321,_6764_Lech_am_Arlberg,_Austria.webm), the bucket holds the load close, rolls over the bed at about 6–8 seconds and lifts away while dust still hangs. This is rocky earth. In [the quarry film](https://commons.wikimedia.org/wiki/File:2018-05-07_Ein_Muldenkipper_im_Steinbruch_Unterbalbach.webm), the truck creeps forward with the body up. Rocks obscure the actual fall. These give timing and movement cues only.
