@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .. import interior_cargo as gear
 from ..truck_frame import Body, Field, Number, Option
 from . import _places as S, _rooms as R
 from ._closed import FLOOR, OPEN, REAR, SUB, W, Closed, bearing, height
@@ -40,15 +41,13 @@ def shelves(b, v, a, e, deep, n, s):
         if v.cargo != "none":
             b.box("PARCELS", "carton", (a, e), (y - deep, y), (FLOOR + .1, top - .2), 0, both=True, seg=0)
         return
-    for k in range(m + 1):
-        for q in (y - deep + .02, y - .02):
-            b.box("SHELF POST", "alu", (a + w * k - .016, a + w * k + .016), (q - .018, q + .018), (FLOOR, top), .003, both=True)
-    for j in range(n):
-        z = FLOOR + .08 + pitch * j
-        b.box("SHELF", "galv", (a, e), (y - deep, y + .001), (z - .012, z), .002, both=True)
-        b.box("SHELF EDGE", "yellow_hose" if v.edge == "yellow" else "alu", (a, e), (y - deep - .006, y - deep + .008), (z - .028, z + .030), .003, both=True)
+    heights = FLOOR + .08 + pitch * np.arange(n)
+    gear.shelves(b, a, e, y, deep, m, FLOOR, top, heights, "yellow_hose" if v.edge == "yellow" else "alu")
+    for j, z in enumerate(heights):
         if v.cargo == "none":
             continue
+        if b.v.close:
+            gear.shelf_belt(b, a, e, y - deep, z + min(.172, pitch * .48))
         for k in range(m):
             at, end, i = a + w * k + .022, a + w * (k + 1) - .022, j * 5 + k * 4 + (0 if s > 0 else 3)
             while True:
@@ -60,14 +59,12 @@ def shelves(b, v, a, e, deep, n, s):
                     long = end - at - .03
                 if at + long > end or long < .05:
                     break
-                d, h = min(d, deep - .07), min(h * (1.15 if i % 3 else .9), pitch - .075)
-                y0 = y - deep + .030 + .010 * (i % 3)
+                d, h = min(d, deep - .085), min(h * (1.15 if i % 3 else .9), pitch - .075)
+                y0 = y - deep + .040 + .010 * (i % 3)
                 if kind == 6 and b.v.close:
-                    b.box("TOTE", "case_blue", (at, at + long), (y0, y0 + d), (z, z + .18), .010, both=True)
-                    b.box("TOTE", "case_blue", (at - .008, at + long + .008), (y0 - .008, y0 + d + .008), (z + .160, z + .185), .004, both=True)
-                    b.box("TOTE", "dark", (at + .13, at + .25), (y0 - .0095, y0 - .007), (z + .115, z + .145), 0, both=True, seg=0)
+                    gear.mail_tote(b, at, at + long, y0, d, z)
                     for q in range(6):
-                        b.box("MAILER", ("plate_white", "yellow_hose", "case_grey")[(q + i) % 3], (at + .03 + .055 * q, at + .070 + .055 * q), (y0 + .03, y0 + d - .03), (z + .10, z + .215 + .012 * (q % 3)), .004, both=True)
+                        b.box("MAILER", ("plate_white", "yellow_hose", "case_grey")[(q + i) % 3], (at + .03 + .055 * q, at + .070 + .055 * q), (y0 + .03, y0 + d - .03), (z + .006, z + .215 + .012 * (q % 3)), 0, both=True)
                     at, i = at + long + .025, i + 1
                     continue
                 mat = "plate_white" if i % 4 == 1 else "carton" if i % 4 != 3 else "grey"

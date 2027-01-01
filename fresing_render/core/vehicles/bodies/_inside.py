@@ -7,6 +7,8 @@ from __future__ import annotations
 import numpy as np
 
 from .. import body_places as P
+from .. import interior_cargo as gear
+from .. import interior_fittings as fittings
 from ..kit import FRONT, plate, rect
 from ..truck_frame import Field, Number, Option
 from . import _fittings as H
@@ -105,15 +107,20 @@ def says(v, high) -> dict:
     return {"rings": 0, "kick": 0.0, **({"partition_at": split_at(v)} if v.partition != "none" else {}), **({"deck_up": deck_at(v, high)} if v.deck != "none" else {})}
 
 
-def load(b, v, d0, d1, inside=2.40):
+def load(b, v, d0, d1, holes, lining, inside=2.40):
     """Pallets, behind the partition and as high as a second floor leaves room."""
     if v.cargo != "none":
         d0 = max(d0, split_at(v) + .05) if v.partition != "none" else d0
         most = b.top - FLOOR - .45
-        if v.cargo == "cages":
-            cages(b, d0, d1, min(1.70, deck_at(v, b.top - .10) - .10 if v.deck != "none" else 9), inside=inside)
-            return
-        pallets(b, d0, d1, min(1.75, most, deck_at(v, b.top - .10) - .30 if v.deck != "none" else most), inside=inside)
+        # Keep a transverse aisle at each low opening. Leave a full bearing for each bar.
+        doors = [h for side in holes.values() for h in side if h[2] < FLOOR + .25]
+        deck = deck_at(v, b.top - .10) if v.deck != "none" else b.top
+        for a, e in spans(d0, d1, doors, FLOOR, FLOOR + .25):
+            if v.cargo == "cages":
+                if e - a >= .84:
+                    cages(b, a, e, min(1.70, deck - .10), inside=inside, lining=lining)
+            elif e - a >= .82:
+                pallets(b, a, e, min(1.75, most, deck - .30), inside=inside)
 
 
 def heavier(v) -> float:
@@ -172,6 +179,7 @@ def inside(b, v, wall, front, holes, y1, z1, cold=False):
             b.box("INSIDE LAMP", "plate_white", (front + .15, L - .25), (offset - .04, offset + .04), (b.top - .110, b.top - .085), .004)
             for d in (front + .15, L - .25):
                 b.box("INSIDE LAMP", "black", (d - .020, d + .020), (offset - .045, offset + .045), (b.top - .116, b.top - .084), .005)
+            fittings.lamp(b, front + .17, L - .27, offset, b.top - .09, False, .04)
             b.lamp("INSIDE LAMP", f"inside.{q}", "cab", (L - .44 - front, .05, .010), (-(front + L - .10) / 2, offset, b.top - .113), (0, 0, -1), .003, "lens_white")
 
 
@@ -192,9 +200,7 @@ def rail(f, a, c, y, z):
     if not f.close:
         f.flat("LASHING RAIL", "galv", rect(a, z - .055, c, z + .055, 0, 1), y - .016, y - .001)
         return f.heads([(u, y - .016, z) for u in us], .016, "dark", "dot", "LASHING SLOT", "in")
-    f.flat("LASHING RAIL", "galv", rect(a, z - .040, c, z + .040, 0, 1), y - .0155, y - .001)
-    f.heads([(u, y - .0155, z) for u in us[::2]], .013, "dark", "dot", "LASHING SLOT", "in")
-    f.heads([(u, y - .0155, z) for u in us[1::2]], .0095, "dark", "dot", "LASHING SLOT", "in", long=.030)
+    gear.rail(f, a, c, y, z)
     for s in (1, -1):
         f.along("LASHING RAIL", "galv", [(y - .001, z + s * .064), (y - .0055, z + s * .064), (y - .006, z + s * .046), (y - .0155, z + s * .040), (y - .001, z + s * .040)], a, c)
     f.heads([(u, y - .0055, z + s * .055) for u in np.arange(a + .06, c - .03, .25) for s in (1, -1)], .0055, "steel", out="in")
