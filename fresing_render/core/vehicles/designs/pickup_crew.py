@@ -69,7 +69,10 @@ def bed(m, v):
     m.lamps.extend(box.lamps)
     m.boxes.append(((1.65, 1.88, 0.97), (-3.553, 0, 0.884)))
     out = m.parts
-    out.append(kit.rbox("LOAD FLOOR", "black", (1.546, 1.603, 0.044), (-3.535, 0, 0.854), 0.009))
+    # The tubs replace the floor over the tyre crowns at full compression.
+    edge = [(-4.308, 0.802), (-3.653, 0.802), (-3.653, 0.620), (-2.887, 0.620), (-2.887, 0.802), (-2.762, 0.802)]
+    deck = edge + [(x, -y) for x, y in reversed(edge)]
+    out.append(kit.plate("LOAD FLOOR", "black", deck, kit.TOP, 0.832, 0.876, 0.004))
     out.append(kit.rbox("HEADBOARD", "black", (0.044, 1.604, 0.525), (-2.757, 0, 1.125), 0.012))
     out.append(kit.rbox("GATE LINER", "black", (0.044, 1.375, 0.466), (-4.338, 0, 1.161), 0.012, node="gate"))
     out.append(kit.rbox("TAILGATE RELEASE", "black", (0.041, 0.372, 0.099), (-4.393, 0, 1.269), 0.016, node="gate"))

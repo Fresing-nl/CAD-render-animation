@@ -439,9 +439,9 @@ def fittings(m, v, d):
                 (x + 0.013 * math.cos(t), y + 0.001 * t - 0.034, z0 + 0.013 * math.sin(t))
                 for t in np.linspace(0, 22 * math.pi, 145)
             ]
-            spring[0:0] = [(x, y - 0.039, z0), (x + 0.013, y - 0.039, z0)]
-            spring.extend([(x + 0.013, y + 0.039, z0), (x, y + 0.039, z0)])
             out.append(kit.tube("TORSION SPRING", "steel", spring, 0.0022, 6))
+            for end in (spring[0], spring[-1]):
+                out.append(kit.tube("SPRING ANCHOR", "steel", [(x, end[1], z0), end], 0.0022, 6))
             for dy in (-0.054, 0.054):
                 out.append(
                     kit.revolve(

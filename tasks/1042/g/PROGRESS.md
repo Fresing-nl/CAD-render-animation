@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**23:39 UTC** · All four wheels clear on both vehicles through the sampled travel. The bed floor now ends at the tubs. Next is the comparison page.
+![Kade with the gate folded](../../1042_page/g/pickupfullcargo.jpg)
+
 **23:37 UTC** · The steering clears the tyres at full lock. The pickup now has a prop shaft tunnel and the estate has a lined boot. Next are the review views.
 ![Kade in copper](../../1042_page/g/pickupfullhero.jpg)
 
