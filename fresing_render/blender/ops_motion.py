@@ -264,13 +264,13 @@ class FRESING_OT_joint_pick_axis(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         if properties.mode == "EDIT":
-            return ("Gives this joint a new axis: click a hole or shaft (axis through its centre) or a flat face "
+            return ("Gives this joint a new axis: click a hole or shaft, including its flat end (axis through its centre) or a flat face "
                     "(axis at right angles to it). Esc cancels")
         if properties.kind == "SLIDE":
             return ("Adds a joint that slides the selected subassembly. Then click a hole, shaft or flat face that "
                     "points the way it slides. Esc cancels")
         return ("Adds a joint that turns the selected subassembly. Then click its pivot on the model: a hole or "
-                "shaft, or a flat face. Esc cancels")
+                "shaft (also its flat end), or another flat face. Esc cancels")
 
     def invoke(self, context, event):
         if context.area is None or context.area.type != "VIEW_3D":
@@ -295,7 +295,7 @@ class FRESING_OT_joint_pick_axis(bpy.types.Operator):
                 self.report({"WARNING"}, reason)
                 return {"CANCELLED"}
         context.window.cursor_modal_set("EYEDROPPER")
-        hover.start(context, self, "Click a hole or shaft (axis through its centre) or a flat face (axis at right "
+        hover.start(context, self, "Click a hole or shaft, including its flat end (axis through its centre) or a flat face (axis at right "
                                    "angles to it).  Esc / right-click: cancel.  Middle mouse / scroll: move the view")
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}

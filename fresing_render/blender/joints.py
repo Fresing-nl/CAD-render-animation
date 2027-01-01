@@ -3033,6 +3033,42 @@ def reset_all(scene) -> None:
 # picking an axis on the model
 # ---------------------------------------------------------------------------
 
+def _shaft_end(me, index, hit, normal, radii):
+    """Match the entire circular rim of a flat CAD face to the end of a cylinder in mesh space.
+    A hole elsewhere in a plate, or a nearby parallel shaft, must never attract the click.
+    """
+    from . import faces, hover
+    from ..core import axis_radii
+    if faces.PROP_STARTS not in me or not 0 <= index < len(me.polygons):
+        return None
+    _, starts, tris, co = hover._mesh(me)
+    face = int(np.searchsorted(starts, index, side="right") - 1)
+    if starts[face + 1] - starts[face] < 6:
+        return None
+    _, rim = hover.face_shape(me, face)
+    axes, spans = me["fr_axes"], me["fr_axis_faces"]
+    for k in range(0, len(spans), 3):
+        start, count, idx = spans[k:k + 3]
+        a = axes[idx * 7:idx * 7 + 7]
+        d = np.asarray(a[3:6])
+        if abs(d @ normal) < 0.99999:
+            continue
+        r = abs(axis_radii.radius_of(axes, radii, k // 3, idx))
+        tol = max(1e-6, r * 1e-4)
+        centre = a[:3] + d * ((hit - a[:3]) @ d)
+        if r <= tol or np.linalg.norm(hit - centre) > r + tol:
+            continue
+        if not len(rim) or np.any(abs((rim - centre) @ d) > tol) or np.any(abs(np.linalg.norm(rim - centre, axis=1) - r) > tol):
+            continue
+        # A clipped disc can have every vertex on the circle, but has a long chord across it.
+        if np.max(np.linalg.norm(rim[::2] - rim[1::2], axis=1)) > r:
+            continue
+        ends = (co[tris[start:start + count].reshape(-1)] - centre) @ d
+        if len(ends) and min(abs(ends.min()), abs(ends.max())) <= tol:
+            return start
+    return None
+
+
 def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector):
     """Axis under a click: the round face's axis when the click hit a hole/shaft, else the face normal.
 
@@ -3060,6 +3096,12 @@ def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector):
                     (mw.to_3x3() @ u).length + (mw.to_3x3() @ w).length)
                 desc = f"round face Ø{r * 2000:.1f} mm" if r > 0 else "round face"
                 return o, d, desc
+        mw = ob.matrix_world
+        local = mw.inverted_safe() @ Vector(hit)
+        n = (mw.to_3x3().transposed() @ Vector(normal)).normalized()
+        side = _shaft_end(me, polygon_index, np.array(local), np.array(n), own)
+        if side is not None:
+            return axis_from_hit(ob, side, hit, normal)
     return Vector(hit), Vector(normal).normalized(), "flat face (axis at right angles to it)"
 
 
