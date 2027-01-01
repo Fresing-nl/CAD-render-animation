@@ -33,6 +33,7 @@ VERSION = 6
 SEA = "FR Sea"
 GROUP = "FR under water"
 NODE, OUT, OUT_E = "fr_uw", "fr_uw_out", "fr_uw_out_eevee"
+BENT = "FR water out Cycles"                    # a picked water's own output for Cycles (task 1035i, ``water_look``)
 KEY = "fr_uw"                                  # on the sea object: 1 while its look from inside is on
 ROLE = "fr_uw_role"                            # on the objects made here: wall / specks / beams / fog
 WAS = "fr_uw_vol"                              # on the scene while the look is on: Cycles' way through volumes before
@@ -235,7 +236,7 @@ def _net(b, gin, lp):
 
 
 def _own_output(nt):
-    return next((n for n in nt.nodes if n.bl_idname == "ShaderNodeOutputMaterial" and n.name not in (OUT, OUT_E)), None)
+    return next((n for n in nt.nodes if n.bl_idname == "ShaderNodeOutputMaterial" and n.name not in (OUT, OUT_E, BENT)), None)
 
 
 def _foam_socket(princ):
@@ -305,6 +306,10 @@ def _switch(mat, on: bool) -> None:
         if n is not None and n.target != (engine if on else "ALL"):
             n.target = engine if on else "ALL"
             n.is_active_output = False
+    bent = nt.nodes.get(BENT)
+    if bent is not None and bent.target != ("ALL" if on else "CYCLES"):
+        bent.target = "ALL" if on else "CYCLES"
+        bent.is_active_output = False
     if own is not None and not own.is_active_output:
         own.is_active_output = True
 
