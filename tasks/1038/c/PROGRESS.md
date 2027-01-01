@@ -1,5 +1,20 @@
 # 1038c – Five finished tasks in one
 
+**1 Jan · 15:35** The ship came within 4 cm of the quay and turned 178°. All 11 ship window checks passed. The compact telehandler is here too. The yard is rendering next.
+
+![1036d · Compact telehandler with forks](platform.jpg)
+
+**1 Jan · 15:34** All [60 Full trucks](check.py) passed. Five kinds of cab, 22 bodies, 18 loaders. Work, Comfort and Show each got 20 turns.
+
+![1017j · Comfort cab with instruments and switches](cab.jpg)
+![1036b · Fire ladder and its supports](fire.jpg)
+
+**1 Jan · 15:33** Nine train trips passed. The wheels stayed within 1.1 mm of the rails sideways and vertically. The six-axle dual locomotive now fits the same triangle limit with both pantographs.
+
+![1036a · Electric locomotive on the joined track](train.jpg)
+
+**1 Jan · 15:21** All 26 cable checks passed in the older Blender window. Dragging moved INLAND from 50.9 m to 58.9 m. The path stayed put.
+
 **1 Jan · 15:16** All five are together. Six truck checks caught and cleared two conflicting loader warnings. The cable and turnout drags, Heavy clock and tow popup passed their focused tests. Checking all five sets and the six-axle locomotive next.
 
 **1 Jan · 15:05** Started from 0.2.755 with Close-up already in. The five branch tips are here. First up is the Full cab.
