@@ -35,6 +35,7 @@ KINDS = (
     _kind("trailer_machine", "Machine trailer", .4),
     _kind("semi_boat", "Boat semi-trailer", .3, zones=True),
     _kind("trailer_boat", "Boat trailer for the yard and the slipway", .2, zones=True),
+    _kind("semi_wind", "Wind turbine transport", .05),
     _kind("trailer_drawbar", "Drawbar trailer", 1, zones=True),
     _kind("trailer_car", "Trailer behind a car", 1),
     _kind("trailer_site", "Site trailer: power, light, cables, huts", .4),

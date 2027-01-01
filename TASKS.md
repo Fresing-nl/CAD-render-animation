@@ -740,7 +740,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0883f | **Things on the truck: bull bars, lights all round, beacons, boxes, skirts, signs …** (owner 25 Dec) | worker | Opus · Medium | **his OK (29 Dec)**: merge `main`, mend its lines, one `[full run]`, queue – after 0894f – `tasks/answers/2026-12-29.md`, "Tenth part" – `claude/exciting-curie-tksxn4` | tasks/0883-trucks-you-put-together.md |
 | 0884j | **Ready moves for trailers and trucks: doors, ramps, tipping, uncoupling, boat into the water …** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
 | 0884l | **The trailer randomizer, alone and behind a truck that fits** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
-| 0884n | **Wind turbines on the road: three blade carriers, tower adapters, nacelle, hub, the whole convoy** (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
 | 0885 | **Simple and detailed: every vehicle for close-ups, for traffic and for the distance** (owner 25 Dec) – the table of four levels **and the depth rule** hold for all vehicle tasks now | worker | Opus · High | split 25 Dec → 0885a, b | tasks/0885-simple-and-detailed-vehicles.md |
 | 0885a | **Traffic made better, and one more level for further away** (owner 25 Dec) – pictures from 25 to 400 m for his OK | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0885-simple-and-detailed-vehicles.md |
 | 0885b | **The level chosen by itself, by the camera, or by hand** (owner 25 Dec) | worker | Opus · High | open – after 0885a, and 0883b, 0887b on `main` | tasks/0885-simple-and-detailed-vehicles.md |
@@ -1064,6 +1063,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0884n | **Wind turbines on the road: three blade carriers, tower adapters, nacelle, hub, the whole convoy** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |
 | 0884k | **Loads and lashing; "which trailer for my machine?"** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |
 | 0884i | **Drawbar trailers, and small ones behind cars and vans** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |
 | 0884h | **Boat transport, car transporters, machine trailers** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |
