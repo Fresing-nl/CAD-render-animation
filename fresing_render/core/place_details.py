@@ -61,6 +61,8 @@ def available(kept):
             keys.add("canals" if th.what == "canal" else "rivers")
         if th.kind in ("land", "tree", "trees"):
             keys.add("green")
+        if th.what == "glacier":
+            keys.add("mountains")
         if th.what == "quay":
             keys.add("seams")
         if th.kind == "terrain" and th.what in ("cliff", "ridge", "peak"):
@@ -271,7 +273,10 @@ class Drawing:
     def relief(self):
         from . import mountain_shape as MS, mountain_kinds as MK, mountain_walls as MW
         t = self.t
-        if "mountains" not in self.on or np.ptp(t.base) < 25:
+        if "mountains" not in self.on:
+            return
+        level = np.ptp(t.base) < 25
+        if level and not any(th.what == "glacier" for th in self.map.things):
             return
         for st in t.stamps:
             if st.KIND == "road":
@@ -294,7 +299,7 @@ class Drawing:
         # and a low project origin otherwise turn high passes into low hills.
         clues, ice = self._mountain_map(P.Grid((x0, y0), size, z.shape), pad)
         survey = z[pad:-pad, pad:-pad]
-        if min(survey.shape) < 2:
+        if min(survey.shape) < 2 or (level and ice is None):
             return
         kind, _, why = MK.guess(survey + self.pl.zero, size, self.pl.lat, country=self.rd.country,
                                 lon=self.pl.lon, clues=clues, volcano="volcano" in clues)

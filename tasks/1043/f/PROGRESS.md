@@ -1,5 +1,7 @@
 # 1043f · The far land and mountains
 
+**23:33 UTC** · A shallow glacier used to lose its mountain setting under 25 m of relief. All three join checks now pass. Next I am following up the close view of the snow.
+
 **23:31 UTC** · [Ten unmarked views](BLIND.md) missed by over five points at centre. A looser test gives one miss. Roads ending in grass remain a clue. Next are costs and motion.
 ![30 m](../../1043_page/f/thirty.jpg)
 **23:29 UTC** · The glacier now passes the original clearance and crevasse test. Next I am comparing the same ice margin from the ground and from above.

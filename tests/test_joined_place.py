@@ -159,3 +159,18 @@ def test_mountain_glacier_reaches_the_builder_and_uses_each_survey_row():
     # adding the maximum 4 m to nearly the entire north-facing slope.
     rise = d.t.base - make().terrain.base + d.ice.under
     assert np.abs(rise[::30, ::30]).max() <= 2.
+
+
+def test_mapped_glacier_on_a_level_shelf():
+    import test_nasty_maps as N
+    from fresing_render.core import place_store
+
+    def make():
+        return N.make(lambda m: m.area(N.sq(0, 0, 49), natural="glacier"),
+                      lambda x, y: 2800. + .03*y, size=120, lat=46., lon=10.)
+
+    pl = make()
+    kept = place_store.Kept(place_store.Square.of(pl.lat, pl.lon, 120), pl.raw.map, pl.terrain.base)
+    assert "mountains" in D.available(kept)
+    rd = place_fit.work_out(make, details=D.Options(frozenset({"mountains"})))
+    assert rd.details.ice is not None
