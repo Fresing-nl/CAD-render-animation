@@ -148,7 +148,7 @@ def _work_out(v: np.ndarray):
     tea = both[:, 2] > both[:, 1]
     # Strong dissolved colour still leaves an amber band over pale stones.
     # Gradual screen gamut limit so that a tributary never draws a line.
-    limit = 1.45 + 1.40 * np.clip((np.atleast_2d(v)[:, 3] - 5.) / 30., 0., 1.)
+    limit = 1.45 + .78 * np.clip((np.atleast_2d(v)[:, 3] - 5.) / 30., 0., 1.)
     both[:, 1] = np.where(tea, np.minimum(both[:, 1], limit * both[:, 0]), both[:, 1])
     down, up = both * part, both * (1.0 - part)
     clearest = kd.min(axis=1)

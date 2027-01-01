@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**23:17 UTC** · The first bank view shows water splitting round exposed rocks. I’m measuring the edges and checking the animation next.
+![Running brook](../../1043_page/a/brook.jpg)
+
 **23:14 UTC** · Spray reaches the trees and waves spread from the pool. Next I’ll soften the banks and break up the landing line.
 ![First fan](first-fan.jpg) ![First brook](first-peat.jpg)
 

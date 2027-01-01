@@ -57,7 +57,7 @@ def walls(r, d, fwd, normal, wind, seed, edits, reserved, dry):
     theta = np.arctan2(fwd[i, 1], fwd[i, 0])
     for side in (-1, 1):
         blown = np.clip(side*(wind @ normal[i])/5., -1, 1)
-        for k in range(6):
+        for k in range(6+3*int(min(5., height/(size*4)))):
             key = f"{d.id}/abutment/{side}/{k}"
             edit = edits.get(key, {})
             span = size*rng.uniform(.68, 1.35)
@@ -65,6 +65,9 @@ def walls(r, d, fwd, normal, wind, seed, edits, reserved, dry):
             v = .5*width + size*(.43+1.25*(k//3)+rng.uniform(-.17, .18))
             if d.style in ("veil", "plunge", "fan"):
                 v -= size*.33
+            if k >= 6:
+                u += 1.6*np.sin(.85*k)
+                span *= 1.5
             xy = r.xy[i]+fwd[i]*size*u+normal[i]*side*v
             high = height*(1.02+.19*rng.random()-.28*(k % 3))
             radius = span*edit.get("scale", 1.)
@@ -72,8 +75,8 @@ def walls(r, d, fwd, normal, wind, seed, edits, reserved, dry):
             if edit.get("deleted") or radius <= 0 or (reserved and reserved(*at[:2], radius)):
                 continue
             r.pieces.append(dict(id=key, kind="strata", at=tuple(at), radius=radius,
-                                 height=high+.25, angle=theta+rng.uniform(-.51, .51), variant=k+(side+1)*3,
-                                 wet=0. if dry else .61+.35*blown-.21*(k//3),
+                                 height=high+.25, angle=theta+rng.uniform(-.51, .51), variant=k+(side+1)*11,
+                                 wet=0. if dry else max(.21, .71+.35*blown-.14*(k//3)),
                                  source="user" if edit else "guess"))
 
 
@@ -114,12 +117,12 @@ def strata(item, detail):
 def sedge(variant, detail):
     """Blades curled outwards and down over an undercut peat bank."""
     rng = np.random.default_rng(variant)
-    n = 49 if detail == "near" else 13
+    n = 92 if detail == "near" else 20
     t = np.linspace(0, 1, 6 if detail == "near" else 4)[:, None]
     lean = rng.uniform(-1.3, 1.3, n)
     arc = rng.uniform(.32, 1.35, n)
-    x = rng.uniform(-.66, .66, n)+np.sin(lean)*t*.62
-    y = rng.uniform(-.2, .22, n)+np.cos(lean)*t*arc
+    x = rng.uniform(-1.22, 1.22, n)+np.sin(lean)*t*.62
+    y = rng.uniform(-.56, .28, n)+np.cos(lean)*t*arc
     z = t*rng.uniform(.84, 1.6, n)-t*t*arc*1.55
     v = np.stack([x, y, z], axis=2)
     edge = (.026*(1-t)+.001)[:, :, None]*np.stack([np.cos(lean), -np.sin(lean), lean*.2], axis=1)

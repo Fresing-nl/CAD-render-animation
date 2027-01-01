@@ -62,7 +62,11 @@ def scene(name, width, samples):
     sc.render.image_settings.quality = 89
     r, (eye, target, lens), kind = site(view, (1., -6. if "reverse" in name else 6.))
     if "edge" in name:
-        eye, target, lens = (13., -.3, 1.65), (2., .9, .18), 35
+        eye, target, lens = ((17., 3., 1.65), (2., 4.2, .22), 34) if view in old.SITES else (
+            ((20., -16., 1.65), (-12., -14., .12), 29) if view == "gravel" else
+            ((19., 3., 1.65), (-4., -13., .06), 29))
+    if "down" in name:
+        eye, target, lens = (10., 2.8, 1.55), (8., 2.4, -.35), 31
     bpy.ops.object.camera_add(location=eye)
     sc.camera = bpy.context.object
     sc.camera.rotation_euler = (Vector(target)-Vector(eye)).to_track_quat("-Z", "Y").to_euler()

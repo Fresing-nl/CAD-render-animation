@@ -104,7 +104,7 @@ The model over pale sand (linear 0.68, 0.54, 0.33) with 3% sky (0.6, 0.8, 1, gue
 
 Depth | Old | New
 ---|---|---
-20 cm | 197 173 74 | 152 79 49
+20 cm | 197 173 74 | 152 94 49
 1 m | 140 107 49 | 49 43 49
 
-The darkest pool still depends on what is reflected. The new shallow colour is darker than the lit stones in 30. The peat absorption at 440 nm (40 per metre) and screen limit (green loss up to 2.85 times red) are fits for the drawing. The 1 m bed now returns under 2% in every channel. The other eighteen kinds use the same path through water to the bed and back, with their own mixtures.
+The darkest pool still depends on what is reflected. The new shallow colour is darker than the lit stones in 30. The peat absorption at 440 nm (40 per metre) and screen limit (green loss up to 2.23 times red) are fits for the drawing. The 1 m bed now returns under 2% in every channel. The other eighteen kinds use the same path through water to the bed and back, with their own mixtures.
