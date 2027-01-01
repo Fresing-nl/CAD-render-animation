@@ -1095,13 +1095,13 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0922c | **Hydraulic track tensioner** – the end wheel, fork and rod move in over a stone and back out again. Choose the stroke and push per track set. See tasks/0922-tracks-that-give-with-the-ground.md | 0.2.753 |
 | 0847f | **An all-terrain crane drives in and sets up** – the hook travels tied to the bumper and comes off after the jacks go down. The wheels have room to steer on all four cranes. See tasks/0847-vehicles-on-their-wheels.md | 0.2.753 |
 | 1020k | **The planners stand on the finished place** – track and crossing clearances, pavement heights, orchard rows, tree totals and country defaults · tasks/1020-the-generated-world-made-really-well.md | 0.2.753 |
-| 1036e | **Close-up, wear and light in one** · tasks/1036-his-yes-of-31-december.md | train |
-| 0918 | **Close-up quality for things beside a machine** · tasks/0918-close-up-for-what-stands-beside.md | train |
-| 0921a | **Wear and dirt controls for a thing, its group and the scene** · tasks/0921-how-worn-and-how-dirty.md | train |
-| 0825c | **Spreader beams, frames, clamps and hoists** · tasks/0825-lifting-gear-looks-real.md | train |
-| 0860c | **Workshop vents, door lamps, bollards and signs** · tasks/0860-workshop-generator.md | train |
-| 0860d | **Things inside the workshop** · tasks/0860-workshop-generator.md | train |
-| 0855b | **Edges that catch the light** · tasks/0855-looks-with-no-set-up.md | train |
+| 1036e | **Close-up, wear and light in one** · tasks/1036-his-yes-of-31-december.md | 0.2.755 |
+| 0918 | **Close-up quality for things beside a machine** · tasks/0918-close-up-for-what-stands-beside.md | 0.2.755 |
+| 0921a | **Wear and dirt controls for a thing, its group and the scene** · tasks/0921-how-worn-and-how-dirty.md | 0.2.755 |
+| 0825c | **Spreader beams, frames, clamps and hoists** · tasks/0825-lifting-gear-looks-real.md | 0.2.755 |
+| 0860c | **Workshop vents, door lamps, bollards and signs** · tasks/0860-workshop-generator.md | 0.2.755 |
+| 0860d | **Things inside the workshop** · tasks/0860-workshop-generator.md | 0.2.755 |
+| 0855b | **Edges that catch the light** · tasks/0855-looks-with-no-set-up.md | 0.2.755 |
 | 1035q | **The map is asked for more: building parts, waterfalls, locks, cliffs, steps** – core; tasks/1035-the-whole-world.md | 0.2.751 |
 | 1018x | **No two alike beside one another** – street and square planning, with before and after counts · tasks/1018-buildings-of-every-kind.md | 0.2.751 |
 | 1018u | **Fifteen styles and their core in one, older faults mended**; tasks/1018-buildings-of-every-kind.md | 0.2.750 |

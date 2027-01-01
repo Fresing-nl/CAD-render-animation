@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _look, _shot, _surround, stop, tour_set
 
 
-@tour_set("props", "Props for scale and people", "test_crane_a.step", added="0.2.124", changed="0.2.685", order=490)
+@tour_set("props", "Props for scale and people", "test_crane_a.step", added="0.2.124", changed="0.2.755", order=490)
 def build_props(b: Build):
     import bpy
     from mathutils import Vector
@@ -62,4 +62,4 @@ stop("close_up", LOOK, "props", "The tool trolley from near",
      "The red tool trolley from about 1.5 m. The 3D view shows its simple shape. Open From near under Image size & render and press Show in "
      "the view: sheet edges, handles held by screws, labels in their holders, a ribbed mat, castors with nuts and a brake. "
      "Press it again and the simple shape is back. Render image shows the fine shape by itself.",
-     where="5 Scene & Render > Image size & render > From near", since="next", shot="From near", check=_check_close_up, order=292)
+     where="5 Scene & Render > Image size & render > From near", since="0.2.755", shot="From near", check=_check_close_up, order=292)

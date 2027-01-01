@@ -1024,7 +1024,7 @@ def heavy_liquid4(ctx):
             f"minute of program)")
 
 
-@line("heavy.close_up", "A hall with 60 things, 5 from near", "next", (H,), expected=60,
+@line("heavy.close_up", "A hall with 60 things, 5 from near", "0.2.755", (H,), expected=60,
       what="60 props in a row of a big empty floor, five tool trolleys within 3.5 m of the camera (task 0918): the same picture "
            "with the simple shapes and with the fine ones, on the graphics card",
       shows="How much longer a picture takes and how much memory it needs when five things show their fine shape, and how long "

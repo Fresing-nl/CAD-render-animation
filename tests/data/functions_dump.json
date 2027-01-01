@@ -3323,7 +3323,7 @@
 ],
 "lesson": "",
 "since": "0.2.656",
-"changed": "next",
+"changed": "0.2.755",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -9782,7 +9782,7 @@
 "looks.round_edges"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.755",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -9806,7 +9806,7 @@
 "scene.close_up"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.755",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -10485,7 +10485,7 @@
 ],
 "lesson": "",
 "since": "0.2.419",
-"changed": "next",
+"changed": "0.2.755",
 "workspaces": [
 "lifting"
 ],

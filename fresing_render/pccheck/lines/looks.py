@@ -1008,7 +1008,7 @@ def looks_condition(ctx):
     return f"{n} parts worn out in {took:.1f} s, and new again"
 
 
-@line("looks.wear", "How worn, how dirty: the sliders for a part, a group and the scene", "next",
+@line("looks.wear", "How worn, how dirty: the sliders for a part, a group and the scene", "0.2.755",
       what="Two test cranes: the scene is made muddy, one crane used, one of its parts brand new, and each shows the nearest choice; "
            "the scene's rust slider writes nothing on the parts; Show wear and dirt off and on; the way back; the seconds of a slider step",
       order=2632)
@@ -1112,7 +1112,7 @@ def looks_true_colours(ctx):
     return f"the boom is {off[True]:.1f} away from its CAD colour (before: {off[False]:.1f})"
 
 
-@line("looks.round_edges", "Rounded edges: a line of light, and what it costs", "next",
+@line("looks.round_edges", "Rounded edges: a line of light, and what it costs", "0.2.755",
       what="The same Final picture of the test crane's blue cover without and with rounded edges: the time of both on "
            "this PC (at most a quarter more is the aim), and every look is as it was afterwards", order=2640)
 def looks_round_edges(ctx):

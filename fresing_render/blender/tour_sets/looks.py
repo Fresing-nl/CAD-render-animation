@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _camera, _check, _shot, _studio, stop, tour_set
 
 
-@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.730", order=20)
+@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.755", order=20)
 def build_materials(b: Build):
     from .. import logic
     sc, s = b.scene, b.s
@@ -232,4 +232,4 @@ stop("round_edges", LOOK, "looks", "Edges that catch the light",
      "a thin line of light runs along the sharp edges of the yellow boom, the base and the blue cover. Take the tick "
      "off and render again: the edges are knife sharp, as before. The view itself does not change.",
      where="5 Scene & Render > Image size & render > Rounded edges", check=_check_round_edges,
-     shot="Ready-made materials and Wear", since="next", order=60)
+     shot="Ready-made materials and Wear", since="0.2.755", order=60)

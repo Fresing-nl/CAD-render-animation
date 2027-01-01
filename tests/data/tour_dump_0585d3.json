@@ -18,7 +18,7 @@
    ],
    "build": "build_materials",
    "added": "0.2.47",
-   "changed": "0.2.730"
+   "changed": "0.2.755"
   },
   {
    "id": "faces",
@@ -838,7 +838,7 @@
    ],
    "build": "build_props",
    "added": "0.2.124",
-   "changed": "0.2.685"
+   "changed": "0.2.755"
   },
   {
    "id": "road_vehicles",
@@ -1156,7 +1156,7 @@
    ],
    "build": "build_lifting_make",
    "added": "0.2.159",
-   "changed": "0.2.656"
+   "changed": "0.2.755"
   },
   {
    "id": "lifting_wrap",
@@ -1747,7 +1747,7 @@
    "title": "Edges that catch the light",
    "see": "5 Scene & Render > Image size & render: under Quality the tick Rounded edges is on. Render the picture in Final: a thin line of light runs along the sharp edges of the yellow boom, the base and the blue cover. Take the tick off and render again: the edges are knife sharp, as before. The view itself does not change.",
    "where": "5 Scene & Render > Image size & render > Rounded edges",
-   "since": "next",
+   "since": "0.2.755",
    "changed": "",
    "shot": "Ready-made materials and Wear",
    "animation": "",
@@ -2547,7 +2547,7 @@
    "title": "The tool trolley from near",
    "see": "The red tool trolley from about 1.5 m. The 3D view shows its simple shape. Open From near under Image size & render and press Show in the view: sheet edges, handles held by screws, labels in their holders, a ribbed mat, castors with nuts and a brake. Press it again and the simple shape is back. Render image shows the fine shape by itself.",
    "where": "5 Scene & Render > Image size & render > From near",
-   "since": "next",
+   "since": "0.2.755",
    "changed": "",
    "shot": "From near",
    "animation": "",
@@ -6336,7 +6336,7 @@
    "see": "The same crane from closer: old and rusty. Its paint is faded, the wheels and low parts are dirty, bright slide marks run along the boom and outrigger beams, there is rust on the exhaust, the outrigger feet, the frame and the racks, and the hoist rope is greasy. On the deck and along the side it carries its gear: slings and shackles, mats, chests, cones, jerrycans. Open How worn, how dirty in 3 Looks and click the crane: click Used, then drag Rust and Dirt and mud; only this crane changes. Untick Show wear and dirt: all is brand new until you tick it again. Under Scene the same sliders are for everything that has no choice of its own.",
    "where": "3 Looks > How worn, how dirty (the crane's: 8 Lifting plan > Equipment > Condition)",
    "since": "0.2.656",
-   "changed": "next",
+   "changed": "0.2.755",
    "shot": "",
    "animation": "",
    "at": 0.0,
@@ -10084,7 +10084,7 @@
   "looks": {
    "fp": "42bd2af914030c59",
    "added": "0.2.47",
-   "changed": "0.2.730",
+   "changed": "0.2.755",
    "models": [
     "test_crane_a.step"
    ],
@@ -10134,7 +10134,7 @@
     },
     "round_edges": {
      "fp": "f120441cd5c93f2e",
-     "since": "next",
+     "since": "0.2.755",
      "changed": ""
     }
    }
@@ -12025,7 +12025,7 @@
   "props": {
    "fp": "f7ab72fc3148931a",
    "added": "0.2.124",
-   "changed": "0.2.685",
+   "changed": "0.2.755",
    "models": [
     "test_crane_a.step"
    ],
@@ -12041,7 +12041,7 @@
     },
     "close_up": {
      "fp": "dabbea3b6a86f479",
-     "since": "next",
+     "since": "0.2.755",
      "changed": ""
     }
    }
@@ -12940,7 +12940,7 @@
   "lifting_make": {
    "fp": "dc931d21409bd507",
    "added": "0.2.159",
-   "changed": "0.2.656",
+   "changed": "0.2.755",
    "models": [
     "test_loads.step"
    ],
@@ -12958,7 +12958,7 @@
     "condition": {
      "fp": "be99aff511873476",
      "since": "0.2.656",
-     "changed": "next"
+     "changed": "0.2.755"
     }
    }
   },

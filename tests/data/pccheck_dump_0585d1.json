@@ -3908,7 +3908,7 @@
   {
    "id": "scene.close_up",
    "title": "Things beside the machine from near",
-   "since": "next",
+   "since": "0.2.755",
    "modes": [
     "full"
    ],
@@ -7232,7 +7232,7 @@
   {
    "id": "lifting.beams_real",
    "title": "Lifting plan: spreader beams, frames, clamps and hoists as they are built",
-   "since": "next",
+   "since": "0.2.755",
    "modes": [
     "full"
    ],
@@ -7312,7 +7312,7 @@
   {
    "id": "looks.wear",
    "title": "How worn, how dirty: the sliders for a part, a group and the scene",
-   "since": "next",
+   "since": "0.2.755",
    "modes": [
     "full"
    ],
@@ -7344,7 +7344,7 @@
   {
    "id": "looks.round_edges",
    "title": "Rounded edges: a line of light, and what it costs",
-   "since": "next",
+   "since": "0.2.755",
    "modes": [
     "full"
    ],
@@ -7784,7 +7784,7 @@
   {
    "id": "heavy.close_up",
    "title": "A hall with 60 things, 5 from near",
-   "since": "next",
+   "since": "0.2.755",
    "modes": [
     "heavy"
    ],

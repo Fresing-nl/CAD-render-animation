@@ -1416,7 +1416,7 @@ def scene_props(ctx):
     return f"{words}; render {info['seconds']} s"
 
 
-@line("scene.close_up", "Things beside the machine from near", "next",
+@line("scene.close_up", "Things beside the machine from near", "0.2.755",
       what="A tool trolley 1.5 m from the camera (task 0918): the picture shows its fine shape, the 3D view "
            "stays simple, nothing of it stays in the project; made, then rendered small (processor, draft)", order=1470)
 def scene_close_up(ctx):

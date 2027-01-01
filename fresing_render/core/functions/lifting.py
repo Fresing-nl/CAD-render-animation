@@ -93,7 +93,7 @@ fn(id="lifting.a_frame", order=1816, short="A-frame", title="An A-frame: load pe
 fn(id="lifting.gear", order=1820, short="Lifting gear", title="The Lifting gear window: cards, the set as nodes, the "
    "lifting points clicked on the load, Put on the load", family="lifting", panel="FRESING_PT_lifting_rigging",
    button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",),
-   pccheck=("lifting.gear_window", "lifting.gear_fold", "lifting.beams_real"), since="0.2.419", changed="next",
+   pccheck=("lifting.gear_window", "lifting.gear_fold", "lifting.beams_real"), since="0.2.419", changed="0.2.755",
    workspaces=_LIFT)   # task 0546; 0825c: beams and hoists as built; 0548: alike legs folded "× 4"; task 0689: 3 / 4 legs as the plan's C3
 
 fn(id="lifting.heave_unit", order=1821, short="Heave unit", title="A passive heave unit (a gas spring) between the hook "

@@ -472,10 +472,10 @@ fn(id="scene.still", order=1680, task_ws=('essentials', 'sales', 'quick', 'anima
    lesson="basics_render:3", since="0.1.0", changed="0.2.635")                   # task 0822: the window says where it went
 fn(id="scene.close_up", order=1683, short="From near", title="From near: a tool trolley, shackles and other things beside the machine get their fine "
    "shape in pictures and films when the camera comes close", family="scene", panel="FRESING_PT_output", fold="fr_close_up",
-   button="fresing.close_up_view", guide="close-up", tour=("close_up",), pccheck=("scene.close_up",), since="next")   # task 0918
+   button="fresing.close_up_view", guide="close-up", tour=("close_up",), pccheck=("scene.close_up",), since="0.2.755")   # task 0918
 fn(id="scene.round_edges", order=1682, task_ws=('essentials', 'sales', 'animator', 'welding', 'video', 'houses'), short="Rounded edges",
    title="Rounded edges: a line of light along the parts' edges in Final and Best", family="scene", panel="FRESING_PT_output",
-   prop="round_edges", guide="round-edges", tour=("round_edges",), pccheck=("looks.round_edges",), since="next")   # task 0855b
+   prop="round_edges", guide="round-edges", tour=("round_edges",), pccheck=("looks.round_edges",), since="0.2.755")   # task 0855b
 fn(id="scene.save_picture", order=1685, short="Save picture", title="Save picture…: a rendered picture that is in no file yet (the folder refused "
    "it, the render was stopped, or Blender's own render), with its logo, labels and background", family="scene",
    panel="FRESING_PT_output", button="fresing.save_picture", guide="save-picture", pccheck=("render.saved",), since="0.2.635",

@@ -1624,7 +1624,7 @@ def lifting_gear_real(ctx):
     return f"{len(kinds)} kinds, at most {most:,} triangles close by; lugs {up[0] * 1000:.0f} mm high; {said}"
 
 
-@line("lifting.beams_real", "Lifting plan: spreader beams, frames, clamps and hoists as they are built", "next",
+@line("lifting.beams_real", "Lifting plan: spreader beams, frames, clamps and hoists as they are built", "0.2.755",
       what="Task 0825c: every built-in spreader beam and frame, chain and lever hoist, a beam clamp and a hook block made close "
            "and far (closed shapes, few triangles far away); a box load hung from the spreader beam SB-10 on the AT-40, a "
            "shackle in each of its padeyes; a picture of the beam's end", order=2628)
