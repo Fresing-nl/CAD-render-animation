@@ -181,7 +181,7 @@ def test_saved_truck_at_normal(cab):
     # NumPy and its BLAS library dispatch independently. Different matrix
     # kernels change rounding enough to choose different triangles to keep.
     import cab_prints
-    env = {**os.environ, **cab_prints.PLAIN, "OPENBLAS_NUM_THREADS": "1", "OPENBLAS_CORETYPE": "Nehalem",
+    env = {**os.environ, **cab_prints.PLAIN, "OPENBLAS_CORETYPE": "Nehalem",
            "PYTHONPATH": str(Path(__file__).resolve().parents[1])}
     result = subprocess.run([sys.executable, __file__, cab], env=env, capture_output=True, text=True, timeout=900)
     assert result.returncode == 0, (result.stderr or result.stdout)[-2000:]
