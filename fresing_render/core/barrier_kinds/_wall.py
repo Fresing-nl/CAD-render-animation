@@ -181,18 +181,25 @@ def brick_wall(run, bond: str) -> None:
     if run.close:
         body(run, h - c, w - 0.016, "bw_mortar", B=B)
         bricks(run, B, h - c, w, bond)
-        i, u, b = units(run, B, 0.0725, 0.01)                  # bricks on edge along the top
-        stay = ~lost(run, len(i), 0.8)
-        run.box(B, i[stay], u[stay], (u + b)[stay], h - c + 0.004, h + run.rng.normal(0, 0.0015, stay.sum()), -w / 2 - 0.012, w / 2 + 0.012, "bw_brick",
-                bottom=True)
-        run.box(B, B.all, 0.0, B.L, h - c, h - 0.008, -w / 2, w / 2, "bw_mortar")
-        corner(run, B, h - c, c, w / 2 + 0.012, "bw_cope")
+        if bond == "run":
+            coping(run, h - c, w, .054, .038, .45, B=B, ridge=.011)
+        else:
+            _rowlock(run, B, h, w, c)
     else:
         body(run, h - 0.05, w, look, B=B)
         coping(run, h - 0.05, w, 0.05, 0.03, 0.45, B=B)
     piers(run, B, h + 0.06, max(0.34, w + 0.1), look)
     run.climbers(B, B.all, 0.0, B.L, 0.0, h, w / 2)
     run.grown(w / 2)
+
+
+def _rowlock(run, B, h, w, c):
+    i, u, b = units(run, B, 0.0725, 0.01)
+    stay = ~lost(run, len(i), 0.8)
+    run.box(B, i[stay], u[stay], (u + b)[stay], h - c + 0.004, h + run.rng.normal(0, 0.0015, stay.sum()), -w / 2 - 0.012, w / 2 + 0.012, "bw_brick",
+            bottom=True)
+    run.box(B, B.all, 0.0, B.L, h - c, h - 0.008, -w / 2, w / 2, "bw_mortar")
+    corner(run, B, h - c, c, w / 2 + 0.012, "bw_cope")
 
 
 def laid(run, B, h, high, long) -> tuple:

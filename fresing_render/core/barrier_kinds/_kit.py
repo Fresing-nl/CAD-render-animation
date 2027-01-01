@@ -81,7 +81,9 @@ _SIDES = np.array([(4, 5, 6, 7), (1, 0, 3, 2), (5, 1, 2, 6), (0, 4, 7, 3), (7, 6
 
 
 class Run:
-    def __init__(self, M, no, t, line: Line, s0, s1, h, wide, age, season, seed, level, free=(True, True), gates=(False, False)):
+    def __init__(self, M, no, t, line: Line, s0, s1, h, wide, age, season, seed, level, free=(True, True), gates=(False, False), details=None):
+        self.details = details or {}
+        self.seed = seed
         self.M, self.no, self.t, self.line = M, no, t, line
         self.s0, self.s1, self.h, self.wide = float(s0), float(s1), float(h), float(wide)
         self.age, self.season, self.level = float(age), season, level
@@ -372,7 +374,7 @@ class Run:
         sg = np.where(self.rng.random(n) < 0.5, 1.0, -1.0)
         P = self.xy(s, sg * (side_off + 0.05 * self.rng.random(n)))
         P = np.column_stack([P, self.z(P) - 0.02])
-        t = high * (0.35 + a) * self.rng.uniform(0.5, 1.2, n)
+        t = high * (.28 + a) * self.rng.uniform(.18, .98, n) * (.63 + .37 * noise(P, .42, self.flip))
         w = self.rng.uniform(0.0022, 0.0050, n) * (1.0 if self.close else 1.35)
         q = self.rng.uniform(0, 2 * math.pi, n)
         c = np.stack([np.cos(q), np.sin(q)], -1)
@@ -480,6 +482,9 @@ def gate(run: Run, K, g) -> None:
     how far open)."""
     _m, w, how, far_open = g
     look, thick = K.post
+    if K.id in ("wood", "boards_lying"):
+        from ..fence_rules import POSTS
+        look, thick = POSTS[run.details.get("post", "wood")]
     B = run.bays(1e6)
     one = np.zeros(1, int)
     P = run.xy(np.array([run.s0, run.s1]))
@@ -546,6 +551,28 @@ def _leaf(run: Run, G: Bays, K, w: float, h: float) -> None:
     look = K.post[0] if K.family == "fence" and K.leaf != "iron" else "bw_green" if K.leaf == "boards" else "bw_iron"
     lo = 0.07
     one = np.zeros(1, int)
+    if K.leaf in ("boards", "lying") and not run.far:
+        from ._fence import decking
+        look = "bw_larch"
+        for x in (0., w - .065):
+            run.box(G, one, x, x + .065, lo, h, -.025, .025, look, bottom=True)
+        # Pintles share an axis on the post. The strap and the thumb latch sit
+        # on the exposed plank face, clear of the second layer on lapped boards.
+        face = .025 + run.details.get("thickness", .018) * (2 if run.details.get("layout") == "overlap" else 1)
+        for v in (.18, .82):
+            z = lo + (h - lo) * v
+            run.box(G, one, .065, w - .065, z - .04, z + .04, -.025, .025, look, bottom=True)
+            run.plate(G, one, [(-.02, z - .026), (.24, z - .012), (.28, z), (.24, z + .012), (-.02, z + .026)],
+                      face + .001, face + .008, "bw_iron")
+            run.wire(G, one, [[(-.015, z - .05, face), (-.015, z + .05, face)]], .013, "bw_iron", 8, cap=True)
+            for x in (.035, .12, .225):
+                run.wire(G, one, [[(x, z, face), (x, z, face + .013)]], .006, "bw_zinc", 6, cap=True)
+        z = lo + .68 * (h - lo)
+        run.box(G, one, w - .103, w - .037, z - .052, z + .052, face, face + .01, "bw_iron", bottom=True)
+        run.wire(G, one, [[(w - .07, z, face), (w - .07, z, face + .055), (w - .19, z, face + .055)]], .011, "bw_iron", 8, cap=True)
+        run.box(G, one, w - .072, w + .046, z - .025, z - .01, face + .011, face + .025, "bw_iron", bottom=True)
+        decking(run, G, lo, h, K.id == "boards_lying", .025, gate=True)
+        return
     if K.leaf in ("frame", "iron", "sheet"):
         look = "bw_iron" if K.leaf == "iron" else "bw_zinc"
         if K.leaf != "iron" and K.post[0] in ("bw_moss", "bw_grey"):   # coated as its posts
@@ -557,15 +584,17 @@ def _leaf(run: Run, G: Bays, K, w: float, h: float) -> None:
         if K.leaf == "iron":
             n = max(2, round(w / 0.12))
             u = np.linspace(0, w, n + 1)[1:-1]
-            run.wire(G, np.zeros(len(u), int), np.stack([np.column_stack([u, u * 0 + lo, u * 0]), np.column_stack([u, u * 0 + h + 0.08, u * 0])], 1),
+            run.wire(G, np.zeros(len(u), int), np.stack([np.column_stack([u, u * 0 + lo, u * 0]), np.column_stack([u, u * 0 + h + (0. if K.id == "bars" else .08), u * 0])], 1),
                      0.008, look, 4)
+        elif K.id == "chain_link":
+            sheet(run, G, one, .03, w - .03, lo, h, "bw_net_chain")
         elif K.leaf == "sheet":
             run.box(G, one, 0.02, w - 0.02, lo, h, -0.004, 0.004, "bw_sheet", grain="v")
         else:
             mesh_panel(run, G, one, 0.03, w - 0.03, lo, h, 0.05, 0.05, 0.002, look)
         return
     if K.leaf == "bars":                                     # a field gate: five bars, a brace
-        for v in np.linspace(lo + 0.12, h - 0.04, 5):
+        for v in np.linspace(lo + .055, h - .04, min(5, max(2, int((h - lo) / .12)))):
             run.box(G, one, 0, w, v - 0.045, v + 0.045, -0.015, 0.015, look, bottom=True)
         for u in (0.0, w - 0.09):
             run.box(G, one, u, u + 0.09, lo, h + 0.06, -0.035, 0.035, look, bottom=True)

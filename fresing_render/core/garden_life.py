@@ -10,7 +10,7 @@ from pathlib import Path
 
 from manifold3d import CrossSection as Region, FillRule, JoinType, OpType
 
-from . import barrier_kinds as BK
+from . import barrier_kinds as BK, fence_rules
 
 RULES = json.loads(Path(__file__).with_name("garden_life_rules.json").read_text(encoding="utf-8"))
 SIZE = RULES["size"]
@@ -489,14 +489,14 @@ def _shed(plot, ring, door, rng, wealth, openings, inset):
             return
 
 
-def _boundaries(ring, door, frontage, fences, country, season, origin):
+def _boundaries(ring, door, frontage, fences, country, season, origin, neighbourhood, year, street, plot_number):
     """Normalise raw lines, Barrier objects and dictionary records for the same reader."""
     if fences is None:
         front = _near_edge(door, ring)
         edges = _edges(ring)
         back = max(edges, key=lambda e: math.dist(door, _mid(*e)))
         open_edge = front if math.dist(door, _closest(door, front)) < .1 else None
-        fences = [dict(points=edge, place="back" if edge == back else "side")
+        fences = [dict(points=edge, place="street" if edge == front else "back" if edge == back else "side")
                   for edge in edges if edge != open_edge and set(edge) != set(frontage)]
     out = []
     for line in fences:
@@ -510,17 +510,28 @@ def _boundaries(ring, door, frontage, fences, country, season, origin):
         if len(points) < 2:
             continue
         coords = _map_points(points, origin)
-        number = row.get("number", _seed("fence", min(coords, coords[::-1])))
+        # A local outline can recur at every house. With map coordinates a
+        # shared line already has a stable identity from either direction.
+        key = min(coords, coords[::-1])
+        seed = _seed("fence", key, plot_number) if plot_number else _seed("fence", key)
+        number = row.get("number", seed & 0x7fffffff)
         word = row.get("style", row.get("kind"))
         fraction = (number % 2**32) / 2**32
-        style = BK.of_word(word, fraction) if word is not None else BK.pick(country, row.get("place", "side"), fraction)
+        side = row.get("place", "side")
+        defaults = {}
+        if word is None and side in ("front", "street", "side", "between neighbours", "water", "back"):
+            defaults = fence_rules.choose(country, neighbourhood, side, year, number, street)
+            style = defaults["style"]
+        else:
+            style = BK.of_word(word, fraction) if word is not None else BK.pick(country, side, fraction)
         if not style:
             continue
         spec = BK.kinds()[style]
         gates = tuple(sorted(tuple(g) for g in row.get("gates", ())))
-        height = .15 if str(word).lower() == "kerb" else spec.high
+        height = .15 if str(word).lower() == "kerb" else defaults.get("height", spec.high)
         out.append(dict(points=points, closed=row.get("closed", False), style=style, number=number,
-                        age=row.get("age", BK.AGE), season=row.get("season", season), gates=gates,
+                        details=row.get("details", defaults.get("details", {})),
+                        age=row.get("age", defaults.get("age", BK.AGE)), season=row.get("season", season), gates=gates,
                         width=row.get("width") or spec.wide, height=row.get("height", height)))
     return out
 
@@ -587,7 +598,8 @@ def _faces(plot, boundaries, gate):
 def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL", street="", number=0,
            tidy="Usual", amount=1, way=None, buildings=(), frontage=(), blocked=(), paths=(), height=None,
            edits=None, available=None, fences=None, tap=None, collection=False, previous=(), holiday=False,
-           covered=(), downpipe=None, day=None, windows=(), doors=(), season="summer", map_origin=None, household=None, shared=None):
+           covered=(), downpipe=None, day=None, windows=(), doors=(), season="summer", map_origin=None, household=None, shared=None,
+           neighbourhood="new estate", year=0, month=None):
     """Plan a garden. The caller supplies known outlines, access and prior user edits."""
     ring, house, frontage = map(_points, (outline, house, frontage))
     country = country.upper()
@@ -610,7 +622,24 @@ def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL
     rng = random.Random(seed)
     edges = _edges(ring)
     door = tuple(door) if door is not None else _mid(*edges[0])
-    boundaries = _boundaries(ring, door, frontage, fences, country, season, origin)
+    if month is not None:
+        season = fence_rules.season(month)
+    boundaries = _boundaries(ring, door, frontage, fences, country, season, origin, neighbourhood, year, street,
+                             number if map_origin is None else 0)
+    # A boundary needs room on both sides. Check the strip, not just its
+    # centre, before another plot adopts it. Map and user exclusions win.
+    exclusions = _union(_region(p) for p in (house, *blocked))
+    if not exclusions.is_empty():
+        clear = []
+        for record in boundaries:
+            path = record["points"]
+            if record["closed"]:
+                path = [*path, path[0]]
+            if (_line(path, record["width"] + .10) ^ exclusions).is_empty():
+                clear.append(record)
+            else:
+                plot.out["notes"].append("Boundary left out where a building or reserved area crosses it")
+        boundaries = clear
     if shared is not None:
         for i, record in enumerate(boundaries):
             line = tuple(record["points"])
@@ -722,7 +751,7 @@ def from_piece(piece, house, **options):
     options.setdefault("number", getattr(house.thing, "id", 0))
     options.setdefault("home", house.thing.tags.get("building", house.thing.what))
     options.setdefault("fences", [dict(points=edge, style=piece.style, height=piece.height,
-                                       season=piece.season, age=piece.age) for edge in piece.edges])
+                                       season=piece.season, age=piece.age, width=piece.thick, details=piece.details) for edge in piece.edges])
     if piece.shed:
         x, y, angle, w, d = piece.shed
         # The roof overhangs its walls by 15 cm on every side (extra_pieces._shed).
@@ -1012,7 +1041,7 @@ def barrier(record):
     return Barrier(**values, id=f"boundary {record['number']}")
 
 
-def street(plots, yards=(), *, country="NL", street="", map_origin=(0, 0), season="summer", level="near"):
+def street(plots, yards=(), *, country="NL", street="", map_origin=(0, 0), season="summer", level="near", month=None):
     """A row per garden in street order, and optionally work yards. Draw shared edges once.
 
     Each row supplies the arguments to garden or yard. Use matching endpoints for
@@ -1023,7 +1052,7 @@ def street(plots, yards=(), *, country="NL", street="", map_origin=(0, 0), seaso
     detail = {"near": BK.NORMAL, "close": BK.CLOSE, "far": BK.FAR}[level]
     plans, ways, shared, families = [], [], {}, {}
     for row in plots:
-        options = dict(country=country, street=street, season=season, previous=ways[-2:])
+        options = dict(country=country, street=street, season=season, month=month, previous=ways[-2:])
         options.update(row)
         address = options.pop("address", None)
         if address in families:

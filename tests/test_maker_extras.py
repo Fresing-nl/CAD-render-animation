@@ -192,3 +192,29 @@ def test_a_yard_made_among_many_parts_has_none_of_a_halls_looks():
     assert "FR workshop slots" not in bpy.data.meshes
     for me in (wall, slab):
         bpy.data.meshes.remove(me)
+
+
+def test_free_boards_and_scene_month_use_the_changed_objects():
+    sc = scene()
+    MT.make(sc, 60., 60., 1., centre=(0., 0.))
+    MX.add(sc, X.Barrier(points=((-4., 0.), (4., 0.)), id="front", style="wood"))
+    OX.select(sc, "front")
+    assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", style="boards_lying", height=2.4, thickness=.028, board=.07,
+                                        gap=.06, post="steel", layout_face="both") == {"FINISHED"}
+    st = OX.picked(sc)
+    assert st.details == dict(board=.07, thickness=.028, gap=.06, post="steel", layout="both")
+    assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", style="hornbeam", height=1.6, cut="last", wire=True,
+                                        season="scene", width=.8) == {"FINISHED"}
+    st = OX.picked(sc)
+    assert st.thick == pytest.approx(.8) and st.details == {"cut": "last", "wire": True}
+    ob, leafy = faces(sc, "front")
+    sc.fresing.weather.real_month = "1"
+    assert st.season == "scene" and len(ob.data.polygons) != leafy
+    assert any("brown" in m.name.lower() for m in ob.data.materials)
+    sc.fresing.weather.real_month = "7"
+    assert len(ob.data.polygons) == leafy
+    assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", style="brick", height=.4, width=.215) == {"FINISHED"}
+    assert OX.picked(sc).thick == pytest.approx(.215)
+    for style in ("mesh", "palisade"):
+        assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", style=style, height=.4) == {"FINISHED"}
+        assert OX.picked(sc).height == pytest.approx(.4)

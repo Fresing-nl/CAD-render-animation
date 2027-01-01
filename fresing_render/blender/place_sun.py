@@ -59,7 +59,7 @@ class _quiet:
             del self.w["_busy"]
 
 
-def changed(scene) -> None:
+def changed(scene, *, month_changed=False) -> None:
     """The tick, the place, the date or the clock changed."""
     from . import weather
     w = settings(scene)
@@ -68,6 +68,10 @@ def changed(scene) -> None:
         d = date.today()
         with _quiet(w):
             w.real_day, w.real_month, w.real_year = d.day, str(d.month), d.year
+        month_changed = True
+    if month_changed:
+        from . import maker_extras
+        maker_extras.follow_month(scene)
     if core.from_settings(w) is None:
         if not w.real_sun and w.real_took_on:
             w.real_took_on = False
@@ -132,12 +136,16 @@ def put(w, st) -> None:
         if core.from_settings(w) is not None:
             end(w)
         return
+    old_month = w.real_month
     with _quiet(w):
         w.real_known, w.real_lat, w.real_lon = True, real.lat, real.lon
         w.real_year, w.real_month, w.real_day = real.year, str(real.month), real.day
         w.real_zone, w.real_offset = real.zone, real.offset if real.zone == "OTHER" else w.real_offset
         w.real_hour, w.real_north = st.hour, st.north
         w.real_sun = True
+    if w.real_month != old_month:
+        from . import maker_extras
+        maker_extras.follow_month(w.id_data)
 
 
 def set_place(scene, lat: float, lon: float) -> None:

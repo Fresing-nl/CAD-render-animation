@@ -6244,6 +6244,14 @@ from ..core import place_sun as _place_sun
 
 
 @_one_rebake
+def _real_month_changed(self, context):
+    """Only the date can put leaves on a hedge. Leave the meshes alone when dragging the clock."""
+    if not self.get("_busy"):
+        from . import place_sun
+        place_sun.changed(self.id_data, month_changed=True)
+
+
+@_one_rebake
 def _real_sun_changed(self, context):
     """The tick, the date or the clock changed: the sun, the sky and the night follow."""
     if not self.get("_busy"):
@@ -6421,7 +6429,7 @@ class FRWeather(bpy.types.PropertyGroup):
                             description="The place's longitude, degrees east")
     real_day: IntProperty(name="Day", default=21, min=1, max=31, update=_real_sun_changed,
                           description="Day of the month. A day the month does not have counts as its last one")
-    real_month: EnumProperty(name="Month", default="6", update=_real_sun_changed,
+    real_month: EnumProperty(name="Month", default="6", update=_real_month_changed,
                              description="Month: in summer the sun rises earlier and stands higher",
                              items=[(str(i), m, m, i) for i, m in enumerate(_place_sun.MONTHS, start=1)])
     real_year: IntProperty(name="Year", default=2027, min=_place_sun.YEARS[0], max=_place_sun.YEARS[1],

@@ -56,6 +56,7 @@ class Job:
     """One place being made. ``state``: running, waiting, done, failed, stopped."""
 
     def __init__(self, scene, make, square=None, country=None, region=None, on_done=None, credit=(), approved=None):
+        self.month = int(scene.fresing.weather.real_month)
         self.gardens = bool(scene.fresing.maker.place_gardens)             # task 1015a
         self.street, self.land_too = str(scene.fresing.maker.place_street), bool(scene.fresing.maker.place_land)       # task 1031b
         self.scene_uid = scene.session_uid
@@ -107,7 +108,7 @@ class Job:
         end, error = "failed", ""
         try:
             self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop, self.gardens,
-                                     self.street, self.land_too)
+                                     self.street, self.land_too, month=self.month)
             self._far_land()
             end = "ready"
         except PF.Stopped:
@@ -414,7 +415,7 @@ def _put(scene, j: Job):
         yield W2, clock.now
         for st in MX.X.pieces(t):
             if st.id in rd.pieces:
-                MX.new_object(xc, t, st, rd.pieces[st.id])
+                MX.new_object(xc, t, MX.X.in_month(st, j.month), rd.pieces[st.id])
                 yield W5, clock.up("pieces")
     # ---- water
     MA._SYNC[MT._key(tmp, coll)] = rd.water

@@ -13,6 +13,7 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty
 from ..core import area_pieces as A
 from ..core import barrier_kinds as BK
 from ..core import extra_pieces as X
+from ..core import fence_rules
 from ..core import terrain as T
 from ..core.words import plural
 from . import maker_extras as MX
@@ -35,6 +36,7 @@ def _kinds(plain: bool) -> list:
     return out
 
 
+FREE_WALLS = ("brick", "brick_english", "brick_flemish", "rendered", "concrete", "dry_stone", "gabion")
 STYLES = _kinds(True)
 EDGES = [*_kinds(False), ("none", "Open", "No hedge or fence")]
 
@@ -170,11 +172,19 @@ class _Piece(OP._Op):
         return context.scene is not None and picked(context.scene) is not None
 
 
+def _stock(self, context):
+    if self.stock in fence_rules.STOCK:
+        self.board, self.thickness, self.gap = fence_rules.STOCK[self.stock]
+        self.height = 1.8
+    elif self.stock != "free":
+        self.height = float(self.stock)
+
+
 class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
     """Opens a small form with what the picked piece has: a fence's kind and height, a quay's bollards, a bridge's railing, a garden's hedge, path and shed. OK changes it; Ctrl+Z takes it back"""
     bl_idname = "fresing.extra_change"
     bl_label = "Change…"
-    fr_form = "popup"      # two to four choices of one piece (task 1015a)
+    fr_form = "popup"      # choices of one piece
     style: EnumProperty(name="Kind", items=STYLES, options={"SKIP_SAVE"},
                         description="What it is made of. Its line and its gates stay")
     edge: EnumProperty(name="Edge", items=EDGES,
@@ -183,9 +193,41 @@ class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
                                                 description="How high it stands over the ground")
     age: FloatProperty(name="Age", min=0.0, max=1.0, default=BK.AGE, subtype="FACTOR", options={"SKIP_SAVE"},
                        description="0 is new. Higher: grey wood, rust and moss, a leaning post, a board off, a hedge with holes. 1 is neglected")
-    season: EnumProperty(name="Season", items=[("summer", "Summer", "Leaves on every hedge"),
+    stock: EnumProperty(name="Start with", options={"SKIP_SAVE"}, update=_stock, default="free",
+                        description="Fill in a standard size first. You can then change any measurement",
+                        items=[("pine", "140 × 18 mm", "Boards with a 10 mm gap, fence 1.8 m high"),
+                               ("hardwood", "145 × 16 mm", "Boards with a 6 mm gap, fence 1.8 m high"),
+                               ("1.2", "1.2 m high", "Start at a low fence height"),
+                               ("1.5", "1.5 m high", "Start at shoulder height"),
+                               ("1.8", "1.8 m high", "Start at a privacy fence height"),
+                               ("free", "Own sizes", "Keep the measurements shown below")])
+    board: FloatProperty(name="Plank width", min=.070, max=.200, default=.14, options={"SKIP_SAVE"},
+                         description="Width across a single plank. The last plank is cut to fit")
+    thickness: FloatProperty(name="Plank thickness", min=.012, max=.028, default=.018, options={"SKIP_SAVE"},
+                             description="Thickness of each plank, also on the gate")
+    gap: FloatProperty(name="Gap", min=0., max=.06, default=.01, options={"SKIP_SAVE"},
+                       description="Clear space between planks on the same face. Use zero to close the joints")
+    width: FloatProperty(name="Overall width", min=0., max=5., default=0., options={"SKIP_SAVE"},
+                         description="Width of the hedge or wall. Zero uses the usual width for its kind")
+    layout_face: EnumProperty(name="Boards", options={"SKIP_SAVE"}, description="How planks cover the rails or posts",
+                              items=[("single", "One face", "One layer with the gap you choose"),
+                                     ("overlap", "Overlapping", "Alternate boards cover the joint by 19 mm"),
+                                     ("both", "Both sides", "Stagger the planks on the reverse face")])
+    post: EnumProperty(name="Posts", options={"SKIP_SAVE"}, description="What holds up the fence and its gate",
+                       items=[("wood", "Wood", "Sawn timber"), ("concrete", "Concrete", "Precast posts"),
+                              ("steel", "Steel", "Coated square steel posts")])
+    cut: EnumProperty(name="Last cut", options={"SKIP_SAVE"}, description="How far the hedge has grown since trimming",
+                      items=[("usual", "Usual for this hedge", "Follow its kind and age"),
+                             ("trimmed", "Just trimmed", "A short, even surface"),
+                             ("last", "Last year", "A season of new shoots"),
+                             ("grown", "Grown out", "Long shoots and an uneven top"),
+                             ("broken", "Gaps and dead wood", "Leave a gap beside dead stems and expose the wire")])
+    wire: BoolProperty(name="Post and wire inside", options={"SKIP_SAVE"},
+                       description="Run three wires through the hedge. Mixed and broken hedges already have them")
+    season: EnumProperty(name="Season", default="scene",
+                         items=[("scene", "Scene month", "Follow the month in Weather & time"), ("summer", "Summer", "Leaves on every hedge"),
                                                ("winter", "Winter", "Beech turns brown, hawthorn and flowering hedges stand bare")],
-                         options={"SKIP_SAVE"}, description="What its leaves look like")
+                         options={"SKIP_SAVE"}, description="Follow the month under Real sun for this place or keep this hedge in one season")
     railing: BoolProperty(name="Railing", options={"SKIP_SAVE"}, description="A steel railing along both sides")
     depth: FloatProperty(name="Deck depth", min=0.1, max=5.0, default=1.0, subtype="DISTANCE", unit="LENGTH", options={"SKIP_SAVE"},
                                                description="How deep the deck is at least. Over wide spans it is deeper by itself")
@@ -200,6 +242,10 @@ class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
         for k in ("height", "railing", "depth", "age", "season"):
             if hasattr(st, k):
                 setattr(self, k, getattr(st, k))
+        for k, v in getattr(st, "details", {}).items():
+            setattr(self, "layout_face" if k == "layout" else k, v)
+        if isinstance(st, (X.Garden, X.Barrier)):
+            self.width = st.width
         if isinstance(st, X.Garden):
             self.edge, self.path, self.shed = st.style, bool(st.path), bool(st.shed)
         elif isinstance(st, (A.Fence, X.Barrier)):
@@ -213,11 +259,24 @@ class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
         col, st = self.layout.column(), picked(context.scene)
         if st is None:
             return
+        kind = BK.kinds().get(self.edge if isinstance(st, X.Garden) else self.style)
         for k in fields(st):
-            if k in ("height", "depth"):
-                units_fields.prop(col, self, k)
-            else:
-                col.prop(self, k)
+            if k == "season" and (not kind or kind.family != "hedge"):
+                continue
+            if k == "height" and kind and kind.id in ("wood", "boards_lying"):
+                col.prop(self, "stock")
+            units_fields.prop(col, self, k)
+            if k == "height" and kind:
+                if kind.id in ("wood", "boards_lying"):
+                    for key in ("layout_face", "post", "board", "thickness", "gap"):
+                        if key != "gap" or self.layout_face != "overlap":
+                            units_fields.prop(col, self, key)
+                elif kind.family == "hedge" or kind.id in FREE_WALLS:
+                    units_fields.prop(col, self, "width")
+                if kind.family == "hedge":
+                    col.prop(self, "cut")
+                    if self.cut != "broken" and kind.id != "mixed":
+                        col.prop(self, "wire")
 
     def execute(self, context):
         scene = context.scene
@@ -225,10 +284,30 @@ class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
         if st is None:
             return {"CANCELLED"}
         try:
+            if isinstance(st, (A.Fence, X.Barrier, X.Garden)):
+                style = self.edge if isinstance(st, X.Garden) else self.style
+                kind = BK.kinds().get(style)
+                limit = 3.5 if kind and kind.family == "hedge" else 2.4
+                # A surveyed city wall can be higher. Keep its known height when editing another field.
+                if (style != st.style or abs(self.height - st.height) > .00001) and not .4 - 1e-6 <= self.height <= limit + 1e-6:
+                    from ..core import units
+                    raise ValueError(f"Choose a height between {units.show(.4, 'distance')} and {units.show(limit, 'distance')}")
+                details = {}
+                width = getattr(st, "width", 0.) if st.style == style else 0.
+                if style in ("wood", "boards_lying"):
+                    details = dict(board=self.board, thickness=self.thickness, gap=self.gap, layout=self.layout_face, post=self.post)
+                elif kind and (kind.family == "hedge" or kind.id in FREE_WALLS):
+                    if kind.family == "hedge":
+                        details = dict(cut=self.cut, wire=self.wire)
+                    width = self.width
+                    if 0 < width < .10 - 1e-6:
+                        from ..core import units
+                        raise ValueError(f"Use zero for the usual width or at least {units.show(.1, 'distance')}")
+                opts = dict(age=self.age, season=self.season, width=width, details=details)
             if isinstance(st, (A.Fence, X.Barrier)):
-                restyle(scene, st.id, self.style, self.height, age=self.age, season=self.season)
+                restyle(scene, st.id, self.style, self.height, **opts)
             elif isinstance(st, X.Garden):
-                MX.change(scene, st.id, style=self.edge, height=self.height, age=self.age, season=self.season, path=st.path if self.path else (),
+                MX.change(scene, st.id, style=self.edge, height=self.height, **opts, path=st.path if self.path else (),
                           shed=st.shed if self.shed else ())
             elif isinstance(st, A.Quay):
                 far = {"bollards": 20.0, "fenders": 10.0, "ladders": 30.0}
@@ -242,7 +321,8 @@ class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
         return {"FINISHED"}
 
 
-units_fields.twins(FRESING_OT_extra_change, "distance", None, "height", "depth")
+units_fields.twins(FRESING_OT_extra_change, "distance", None, "height", "depth", "width")
+units_fields.twins(FRESING_OT_extra_change, "size", None, "board", "thickness", "gap")
 
 
 def fields(st) -> tuple:

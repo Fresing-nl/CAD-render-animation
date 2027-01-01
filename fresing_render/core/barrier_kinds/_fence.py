@@ -54,15 +54,18 @@ def fate(run, n: int, loose: float = 1.0) -> tuple:
     return there, turn, np.where(fresh, a * 0.12, np.clip(a + run.rng.normal(0, 0.07, n) * a, 0, 1))
 
 
-def rails(run, B, heights, high, deep, look, off: float = 0.0, sag: float = 1.0, tone=None) -> None:
+def rails(run, B, heights, high, deep, look, off: float = 0.0, sag: float = 1.0, tone=None,
+          inset=0., reverse=False) -> None:
     """Level rails from post to post at ``heights`` (their middles)."""
     for v in heights:
         n = B.n
         drop = -0.05 * sag * max(0.0, run.age - 0.5) * run.rng.random((n, 2)) if not run.far else np.zeros((n, 2))
         there, _t, age = fate(run, n, 0.5 * sag)
         i = B.all[there]
-        run.box(B, i, 0.0, B.L[i], v - high / 2, v + high / 2, off - deep / 2, off + deep / 2, look, lift=drop[there], age=age[there], bottom=True,
-                tone=tone)
+        end = np.minimum(B.L[i] * .25, inset)
+        for centre in ((off, -off) if reverse else (off,)):
+            run.box(B, i, end, B.L[i] - end, v - high / 2, v + high / 2, centre - deep / 2, centre + deep / 2,
+                    look, lift=drop[there], age=age[there], bottom=True, tone=tone)
 
 
 def strands(run, B, heights, r, look, sag: float = 0.02, off: float = 0.0, barbs: float = 0.0) -> None:
@@ -124,3 +127,76 @@ def far_boards(run, B, lo, hi, w: float = 0.012, look: str = "bw_boards") -> Non
 
 
 __all__ = ["boards_along", "boards_up", "far_boards", "fate", "posts", "rails", "share", "strands", "sunk"]
+
+
+def decking(run, B, lo, hi, lying, face, gate=False):
+    """Cut the end board to fit. Keep full boards at stock width, even on a gate."""
+    d = run.details
+    width, thickness, gap = d.get("board", .14), d.get("thickness", .018), d.get("gap", .010)
+    layout = d.get("layout", "single")
+    # Lap alternate courses over one another. A second face is shifted by half a pitch.
+    pitch = width - .019 if layout == "overlap" else width + gap
+    length = np.full(B.n, hi - lo) if lying else B.L
+    for side in ((1, -1) if layout == "both" else (1,)):
+        offset = 0 if side == 1 else pitch / 2
+        n = np.ceil((length + offset) / pitch).astype(int)
+        i = np.repeat(B.all, n)
+        k = np.arange(len(i)) - np.repeat(np.cumsum(n) - n, n)
+        start = k * pitch - offset
+        a, b = np.maximum(0., start), np.minimum(length[i], start + width)
+        keep = b - a > .001
+        i, k, a, b = (x[keep] for x in (i, k, a, b))
+        if not len(i):
+            continue
+        lift = (k % 2) * (thickness + .0003) if layout == "overlap" else np.zeros(len(i))
+        inner = side * (face + lift)
+        outer = inner + side * thickness
+        w0, w1 = np.minimum(inner, outer), np.maximum(inner, outer)
+        fresh = np.clip(run.age + run.rng.normal(0, .08, len(i)) * run.age, 0, 1)
+        bottom = np.full(len(i), lo)
+        top = hi - run.rng.uniform(0., .004 + .021 * run.age ** 2, len(i))
+        if run.age > .68 and len(i) > 2 and not gate:
+            repair = run.rng.integers(len(i))
+            fresh[repair] = .055
+            if not lying:
+                # A split, decayed end beside a replacement, cut back to sound timber.
+                j = (repair + 1) % len(i)
+                bottom[j] += min(.11, .26 * (hi - lo))
+                for u, v, drop in ((0., .32, .055), (.35, .58, .015), (.61, 1., .079)):
+                    x = a[j] + (b[j] - a[j]) * u
+                    y = a[j] + (b[j] - a[j]) * v
+                    run.plate(B, [i[j]], [(x, bottom[j] - drop), (y, bottom[j] - drop * .6),
+                                          (y, bottom[j]), (x, bottom[j])], w0[j], w1[j], "bw_oak", age=1.)
+        if lying:
+            run.box(B, i, 0., B.L[i], lo + a, lo + b, w0, w1, "bw_larch", age=fresh, bottom=True, grain="u")
+        else:
+            run.box(B, i, a, b, bottom, top, w0, w1, "bw_larch", age=fresh, bottom=True, grain="v")
+        if run.close:
+            for v in (.18, .82):
+                x = (v < .5) * .023 + (v > .5) * (B.L[i] - .023) if lying else (a + b) / 2
+                z = lo + (a + b) / 2 if lying else a * 0 + lo + (hi - lo) * v
+                heads = np.column_stack([x, z, outer])
+                run.wire(B, i, np.stack([heads, heads + [0, 0, side * .002]], 1), .004, "bw_zinc", 6, cap=True)
+
+
+def timber(run, lying):
+    from ..fence_rules import POSTS
+    look, size = POSTS[run.details.get("post", "wood")]
+    B = run.bays(1.8 if lying else 2.4, step=True, lean=sunk(run))
+    # Leave room for the gate posts, which are drawn separately.
+    posts(run, B, size, .025, look, cap=True, every=slice(int(run.gates[0]), -1 if run.gates[1] else None))
+    if run.far:
+        far_boards(run, B, .04, run.h)
+        return
+    lo = .04
+    if not lying:
+        positions = (.18, .82) if run.h < 1.5 else (.18, .5, .82)
+        # House the rail ends in the posts. A second rail supports reverse boards.
+        both = run.details.get("layout") == "both"
+        depth = min(.037, size / 2) if both else .037
+        rails(run, B, [lo + (run.h - lo) * v for v in positions], .087, depth, "bw_larch",
+              off=(size - depth) / 2, sag=0, inset=size / 2 - .012, reverse=both)
+    decking(run, B, lo, run.h, lying, size / 2)
+    margin = np.minimum(.35, B.L * .32)
+    run.climbers(B, B.all, margin, B.L - margin, .05, run.h, size / 2 + .02)
+    run.grown(.07)
