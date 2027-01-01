@@ -1082,7 +1082,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1017m | **Placement and rules for personal things and name plates in the windscreen** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017s | **Personal things and letters on the name plates** – further work on the shapes in 1034 · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017t | **Nineteen of the 44 cab finishes made fine: woods, pile, felt, grip** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
-| 1040e | **Long test pieces** – Windows install and repair separate from the installed app. See tasks/1040-his-priorities-of-1-january.md | train |
+| 1040e | **Long test pieces** – Windows install and repair separate from the installed app. See tasks/1040-his-priorities-of-1-january.md | no version |
 | 1038a | **What turns good work red** – test planning, cab prints, visible vehicles, crash logs, lifting checks, Test reach, railway tracks and interrupted films. See tasks/1038-the-red-runs-of-new-year.md | 0.2.754 |
 | 1038b | **Five in one** – 1031a, 1031c, 1020l, 1026d and 0863h. tasks/1038-the-red-runs-of-new-year.md | 0.2.756 |
 | 0863h | **Weather of that day** – type a report or check a MET Norway forecast and optional waves, then use the values and change them, also offline · tasks/0863-a-real-place.md | 0.2.756 |
