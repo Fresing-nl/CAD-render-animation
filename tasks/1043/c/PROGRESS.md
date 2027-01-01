@@ -1,5 +1,7 @@
 # 1043c · Tunnels and underpasses
 
+23:13 UTC · Every catalogue section builds at all three distances. The joint test caught old kerb end caps inside the new continuous walk. They’re removed. Next come finishes and pictures.
+
 23:10 UTC · 35 checks pass, including the low-point sump, matching escape doors, tram and rail tracks, and approach signals. Next come the entrance shapes.
 
 23:07 UTC · 33 sections and the equipment distances pass the first 30 checks. Next I’ll draw the fittings at those distances.

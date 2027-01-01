@@ -293,3 +293,27 @@ def test_tracks_at_both_lips(section, count):
     assert np.sum(rail.local[:, 0] == 1256) == 2*count
     if section != "nl-tram":
         assert "door" in materials(t) and "fan" not in materials(t)
+
+
+def test_every_national_section_builds_at_all_distances():
+    from fresing_render.core import tunnel_rules as R
+
+    for name in R.SECTIONS:
+        for detail in ("near", "normal", "far"):
+            t = make(tags={"tunnel:section": name}, detail=detail, ground=lambda x,y: 10.)
+            assert not t.reason, (name,t.reason)
+            for p in t.parts:
+                assert np.isfinite(p.co).all() and p.counts.sum() == len(p.loops)
+                assert p.loops.min() >= 0 and p.loops.max() < len(p.co)
+
+
+def test_no_step_in_lines_or_kerbs_on_both_lips():
+    for shape in ("box", "horseshoe", "round"):
+        t = make(tags={"tunnel:shape": shape, "lanes": "3"}, detail="near",
+                 line=[(0,0,0), (45,0,1), (90,0,0)])
+        for label in ("white", "kerb", "drain"):
+            part = next(p for p in t.parts if p.material == label)
+            for end in (0.,90.):
+                lip = part.local[part.local[:,0] == end]
+                _,count = np.unique(lip, axis=0, return_counts=True)
+                assert len(count) >= 4 and np.min(count) >= 2

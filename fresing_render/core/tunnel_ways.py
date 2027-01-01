@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-from . import rail_tunnel_shapes, real_roads, tunnel_rules, tunnel_fittings as fittings
+from . import rail_tunnel_shapes, real_roads, tunnel_rules, tunnel_fittings as fittings, tunnel_portals
 from .place_extras import CLEAR, DEPTH
 from .rail_work_mesh import Mesh, tube
 from .tunnel_kinds import BAY, WALL, applies, choose
@@ -110,8 +110,8 @@ class _Draw(Mesh):
         self.groups, self.sizes = {}, {}
         self.offset = 0.
         self.prefix = ""
-        self.profile = section.profile({"near": 40, "normal": 20, "far": 10}[detail])
-        self.s = route.samples(8 if self.far else 3)
+        self.profile = section.profile({"near": 80, "normal": 20, "far": 10}[detail])
+        self.s = route.samples(8 if self.far else .75 if self.near else 3)
 
     def add(self, V, faces, mat, *args, **kw):
         group = self.prefix + mat
@@ -242,8 +242,13 @@ def _lining(d):
     d.bays = np.asarray(d.out.equipment.bays)
     s = _stations(np.r_[d.s, [x+o for x in d.bays for o in (-24,-12,0,12,24)]])
     inner, outer = _rings(d, s), _rings(d, s, -WALL)
-    mat = "tile" if c.use == "path" else "rock" if c.kind == "rock" else "lining"
-    if mat == "lining" and c.shape != "round":
+    mat = "tile" if c.use == "path" else "rock" if c.kind == "rock" else c.finish
+    if mat in ("rock", "spray") and c.shape == "horseshoe":
+        # Recess the crown only. Never encroach on the usable width.
+        u,v,h = inner.transpose(2,0,1)
+        relief = (.52+.21*np.sin(3*u+v)+.15*np.sin(6*v-u)+.11*np.sin(8*u-5*v))
+        h += (.22 if mat=="rock" else .06)*relief*np.clip(h-c.height,0,1)*np.clip(np.minimum(u,L-u),0,1)
+    if mat in ("lining", "panels", "tile", "paint") and c.use == "road" and c.shape != "round":
         d.grid(inner[:, :2], mat)
         d.grid(inner[:, 1:-1], "soffit")
         d.grid(inner[:, -2:], mat)
@@ -272,14 +277,9 @@ def _lining(d):
             return np.stack(np.broadcast_arrays(s, y, z), 1)
         d.grid(np.stack((row(foot, 0), row(foot, kerb-.025), row(foot+.025*side, kerb),
                          row(edge, kerb)), 1), "kerb")
-        foot = side*(w+.07)
-        for i in (0, -1):
-            d.add([[s[i], foot, 0], [s[i], edge[i], 0], [s[i], edge[i], kerb],
-                   [s[i], foot+.025*side, kerb], [s[i], foot, kerb-.025]],
-                  [np.array([[0, 1, 2, 3]]), np.array([[0, 3, 4]])], "kerb")
         if c.use == "canal":
             continue
-        d.strip(s, edge-side*(c.half-w-.018), .004, .085, "drain")
+        d.strip(s, side*(w+.018)+(edge-side*c.half), .004, .085, "drain")
         if c.use == "road":
             d.strip(s, side*(w-.12), .006, .12, "white")
             if c.shape != "round":
@@ -416,7 +416,7 @@ def _mouth(d, end, ground, mouth, setback):
     q = d.r.xyz([[x, d.offset, 0]])[0]
     depth = float(np.asarray(ground(q[:1], q[1:2])).ravel()[0])-q[2]
     rise = depth if city else 0.
-    length = max(6., rise/.05)
+    length = max(18. if c.kind == "gallery" else 6., rise/.05)
     if length > 240:
         raise ValueError("There is no room for a ramp at this depth.")
     gap = 0 if city else .45 if c.kind == "twin" else .70
@@ -531,6 +531,10 @@ def _mouth(d, end, ground, mouth, setback):
         d.grid(np.stack(chain), "rock")
         return
     mat = "masonry" if c.kind in ("stone", "canal") else "concrete"
+    if c.mouth == "brick":
+        mat = "brick"
+    elif c.mouth == "scallop":
+        mat = "stucco"
     front = border.copy()
     front[:, 0] += sg*.22
     rim = lip.copy()
@@ -540,20 +544,23 @@ def _mouth(d, end, ground, mouth, setback):
     # Close the returns below the feet of projecting rings.
     for i in (0, -1):
         d.grid(np.stack((np.array([lip[i], border[i]]), np.array([rim[i], front[i]]))), mat)
+    tunnel_portals.front(d, x, sg, reach, top, lip)
     if c.kind == "gallery":
-        d.box(x+sg*3, 0, h+.21, 6, 2*w+.8, .42, "concrete", .04)
+        d.box(x+sg*length/2, 0, h+.21, length, 2*w+.8, .42, "concrete", .04)
+        posts = np.arange(1.25, length, 2.7)
+        d.box(x+sg*posts, 0, h-.12, .39, 2*w+.52, .26, "concrete", .025)
         for side in (-1, 1):
-            d.box(x+sg*np.array([1.25, 3.45, 5.65]), side*(w-.2), h/2, .44, .4, h, "concrete", .035)
+            d.box(x+sg*posts, side*(w-.2), h/2, .44, .4, h, "concrete", .035)
     elif c.kind in ("bell", "slanted", "stone", "canal", "twin"):
         # A flared reveal, battered hood or individual voussoirs.
         inner = _rings(d, np.array([x]))[0]
-        if mat == "masonry":
+        if mat in ("masonry","brick","stucco"):
             for i, (p, b) in enumerate(zip(inner[:-1], inner[1:])):
                 a = np.stack((p, b))
                 outer = lip[i:i+2]
                 face = np.stack((a, outer))
                 face = face*.976 + face.mean(axis=1, keepdims=True)*.024
-                face[:, :, 0] += sg*d.rng.uniform(.285, .34)
+                face[:, :, 0] += sg*d.rng.uniform(.42, .52)
                 d.grid(face, "stone" + str(i%3))
                 d.grid(np.stack((a, face[0])), "masonry")
                 d.grid(np.stack((outer, face[1])), "masonry")
@@ -564,7 +571,7 @@ def _mouth(d, end, ground, mouth, setback):
             for t in np.linspace(0, 1, 9):
                 p = inner.copy()
                 p[:, 0] += sg*t*(.35+2.7*(1-p[:, 2]/h) if c.kind == "slanted" else 1.65)
-                p[:, 1:] *= 1 + (.12*t*t if c.kind == "bell" else 0)
+                p[:, 1:] *= 1 + (.19*t*t if c.kind == "bell" and c.mouth == "bell" else 0)
                 chain.append(p)
             outer = [p.copy() for p in chain[::-1]]
             for p in outer:
