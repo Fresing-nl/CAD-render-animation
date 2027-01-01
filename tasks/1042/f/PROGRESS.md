@@ -1,5 +1,8 @@
 # 1042f – Heavy carriers and straddling machines
 
+**01 Jan 23:46 UTC** · Here is the revised cab landing. The closer view also showed the truck’s sample road speed when parked. I’m checking a parked display on each machine.<br>
+![Portal landing](../../1042_page/f/full/port-landing.jpg)
+
 **01 Jan 23:43 UTC** · Both ladders now pass inside the long roof beam. A new check follows a 36 × 42 cm space up each flight through the deck. Both passed, as did the door and lid checks. Next I’ll update the pictures for your look.
 
 **01 Jan 23:42 UTC** · All seven Full checks passed. Both loaded machines returned zero rows in the geometry checker. A second look at the pictures flagged the last climb to the cab, so I’ll check that route through the roof beams.
