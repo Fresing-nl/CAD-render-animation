@@ -2004,6 +2004,8 @@ def _carry_over(context, st) -> dict:
         lap("records")
         pairs = match(old_recs, new_recs, answers=st.answers, ask=st.ask)
         pairs += _made_root(old_recs, root_node, pairs)
+        from . import update_lanes
+        st.lanes = update_lanes.offers(scene, pairs, new_recs)
         _hangs_on_gone(scene, st, old_recs, pairs, deltas)
         for o, n in pairs:                       # task 0983: could not be read: each keeps its very own old mesh
             if n["ob"].index in st.prep.unread and n["kind"] == "part" and o["ob"].type == "MESH":
@@ -2063,6 +2065,8 @@ def _carry_over(context, st) -> dict:
         lap("records")
         pairs = match(old_recs, new_recs, answers=st.answers, ask=st.ask)
         pairs += _made_root(old_recs, new_root, pairs)
+        from . import update_lanes
+        st.lanes = update_lanes.offers(scene, pairs, new_recs)
         _hangs_on_gone(scene, st, old_recs, pairs, deltas)
     from . import own_place
     renamed = own_place.notes(pairs)                                            # tasks 0117, 1000g
@@ -2297,6 +2301,6 @@ def _carry_over(context, st) -> dict:
         f", {len(unread)} could not be read" if unread else "") + (
         f", {left_total - no_faces} left out by the import settings" if left_total > no_faces else "") + (
         f", {no_faces} without faces left out" if no_faces else "")
-    update_motion.finish(scene, st.motion, notes, s.report_title)
+    update_motion.finish(scene, st.motion, notes, s.report_title, st.lanes)
     return {"kept": kept, "left_out": left_total, "new": len(new_parts), "missing": len(missing),
             "changed": len(changed), "unread": len(unread), "notes": unread_notes + notes, "root": new_root}

@@ -2395,17 +2395,8 @@ def _store_route(item, start: dict, wheels: list, end) -> None:
         item[ROUTE] = json.dumps(data)
 
 
-def relay(scene, item, find_part=None) -> bool:
-    """Lay a drawn cable's route again from its clicks, on the parts as they are now (task 0298: after a model update
-    moved a sheave, the route goes over it where it is now; 0240 kept it as clicked). ``find_part(uid)``: the part of
-    a click (default: by its part ID in the scene). Its tube is drawn anew and read again as at drawing; the cable's
-    settings stay. False when it has no clicks kept (drawn before) or a clicked part is gone. Raises PathError."""
-    raw = item.get(ROUTE)
-    if not raw or not _alive(scene, item.part):
-        return False
-    data = json.loads(raw)
-    find_part = find_part or (lambda uid: next((o for o in scene.objects if o.get(build.PROP_UID) == uid), None))
-
+def route_clicks(data, find_part):
+    """Turn a drawn route's stored clicks back into the picks accepted by draw_cable."""
     def spot(d):
         ob = find_part(d["uid"])
         if ob is None:
@@ -2418,10 +2409,28 @@ def relay(scene, item, find_part=None) -> bool:
     for w in data["wheels"]:
         ob = find_part(w["uid"])
         if ob is None:
-            return False
+            return None
         wheels.append((ob, _route_world(ob, w["hit"]), w["flip"]))
     if start is None or (data.get("end") and end is None):
+        return None
+    return start, wheels, end
+
+
+def relay(scene, item, find_part=None) -> bool:
+    """Lay a drawn cable's route again from its clicks, on the parts as they are now (task 0298: after a model update
+    moved a sheave, the route goes over it where it is now; 0240 kept it as clicked). ``find_part(uid)``: the part of
+    a click (default: by its part ID in the scene). Its tube is drawn anew and read again as at drawing; the cable's
+    settings stay. False when it has no clicks kept (drawn before) or a clicked part is gone. Raises PathError."""
+    raw = item.get(ROUTE)
+    if not raw or not _alive(scene, item.part):
         return False
+    data = json.loads(raw)
+    find_part = find_part or (lambda uid: next((o for o in scene.objects if o.get(build.PROP_UID) == uid), None))
+
+    picked = route_clicks(data, find_part)
+    if not picked:
+        return False
+    start, wheels, end = picked
     from . import drawn
     r = 0.5 * float(item.diameter or DRAWN_DIAMETER)
     path, _rows, _on = _lay(scene, start, wheels, end, r)

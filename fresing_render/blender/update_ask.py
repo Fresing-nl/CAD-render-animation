@@ -293,7 +293,7 @@ class FRESING_OT_update_look(bpy.types.Operator):
         else:
             box.label(text="Nothing of your work is lost with these choices", icon="CHECKMARK")
         from . import update_motion
-        update_motion.draw(layout, context, p.motion)
+        update_motion.draw(layout, context, p.motion, lanes=p.lanes)
         wrap(layout, context, WAY_BACK)
 
     def execute(self, context):

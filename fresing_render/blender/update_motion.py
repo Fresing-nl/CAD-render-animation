@@ -129,7 +129,7 @@ REPORT = "fr_update_motion"
 
 def inventory(scene):
     """Only plain values may cross the dissolution of all the joints."""
-    from . import chain_make, joints, paths
+    from . import chain_make, joints, update_lanes
     s = scene.fresing
 
     def uid(ob):
@@ -145,9 +145,9 @@ def inventory(scene):
         rows.append((kind, t.name, [t.chain_uid] + [w.part_uid for w in t.wheels], t.joint))
     for c in s.cables:
         parts = [c.part_uid, c.a_uid, c.b_uid] + [p.part_uid for p in c.contacts]
-        if c.get(paths.ROUTE):
-            route = json.loads(c[paths.ROUTE])
-            parts += [p["uid"] for p in [route["start"], *route["wheels"], route.get("end")] if p]
+        route = update_lanes.route(c)
+        if route:
+            parts += [p["uid"] for p in update_lanes.clicks(route)]
         rows.append(("Cable", c.name, parts, c.joint))
     for c in s.cylinders:
         rows.append(("Cylinder", c.name, [uid(x.obj) for group in (c.barrel, c.rod, c.stages) for x in group] +
@@ -227,7 +227,7 @@ def assess(rows, old, pairs, specs):
 MAKERS = {"Loop": "track_add", "Track": "track_make", "Digging chain": "digging_chain_make"}
 
 
-def finish(scene, rows, notes, title):
+def finish(scene, rows, notes, title, lanes):
     """Check what was actually rebuilt, including failures which depend on fitting a new loop."""
     s = scene.fresing
     have = {kind: {x.name for x in items} for kind, items in
@@ -240,19 +240,23 @@ def finish(scene, rows, notes, title):
             row[2:] = ["look at this", "a part is missing. Check the parts it uses"]
         elif status != "look at this" and any(f"'{name}'" in n for n in notes):
             row[2:] = ["look at this", "check the update note above"]
-    scene[REPORT] = json.dumps(dict(title=title, rows=rows))
+    scene[REPORT] = json.dumps(dict(title=title, rows=rows, lanes=lanes))
 
 
 def report(scene):
     return json.loads(scene.get(REPORT, "{}"))
 
 
-def draw(layout, context, rows, applied=False):
+def draw(layout, context, rows, applied=False, lanes=()):
     from .ui import wrap
     if not rows:
         return
     box = layout.box()
     box.label(text="Motion", icon="DRIVER")
+    for index, lane in enumerate(lanes):
+        wrap(box, context, f"1 new lane. Give it a route like its neighbour ‘{lane['name']}’?")
+        if applied:
+            box.operator("fresing.route_new_lane", text="Give it the same route").index = index
     for status in ("lost", "look at this", "moved along", "kept"):
         group = [r for r in rows if r[2] == status]
         if not group:

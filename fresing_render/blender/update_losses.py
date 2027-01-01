@@ -40,6 +40,7 @@ class Preview:
     gone: int = 0                # parts of the old model without a new one
     new: int = 0
     motion: list = field(default_factory=list)
+    lanes: list = field(default_factory=list)
 
     @property
     def quiet(self) -> bool:
@@ -468,6 +469,8 @@ def _preview(scene, root, fresh, answers, arrays, top) -> Preview:
     if rows:
         specs = update_motion.preview_specs(scene, old, pairs, root)
         out.motion = update_motion.assess(rows, old, pairs, specs)
+        from . import update_lanes
+        out.lanes = update_lanes.offers(scene, pairs, new)
     if not on:
         return out
     fn = own_place.Family(new)

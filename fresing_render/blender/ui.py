@@ -409,7 +409,7 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
                     continue
                 wrap(box, context, note.text, icon="ERROR", inset=12)
             if last.get("title") == s.report_title and not _client_locked(context):
-                update_motion.draw(box, context, last["rows"], applied=True)
+                update_motion.draw(box, context, last["rows"], applied=True, lanes=last.get("lanes", ()))
         if s.last_message and s.last_message != s.report_title and not (job is not None and not job.done):
             wrap(layout, context, s.last_message, icon="CHECKMARK" if s.last_message.startswith("Imported")
                  else "INFO")
