@@ -107,7 +107,7 @@ class Straddle:
         if i == "ropes":
             self.rope_long = float(d["long"])                      # as drawn: a hoist's movement shortens it
         d = tuple(sorted((k, plain_number(v)) for k, v in d.items()))
-        self.pieces_.append(Turned(m, values(m, {}, {"d": d}), tuple(round(float(c), 4) for c in at), turn, node, kind, spin=math.radians(spin)))
+        self.pieces_.append(Turned(m, values(m, {}, {"d": d}), tuple(round(float(c), 4) for c in at), turn, node, kind, spin=math.radians(spin), hinge=self.nodes_.get(node)))
 
     # ---- the wheels
     def stand(self, got, t: dict, driven=lambda c: True):
