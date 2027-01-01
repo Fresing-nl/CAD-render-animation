@@ -719,3 +719,39 @@ def cut_ground(triangles, cuts):
                 points = inside
         tri = np.concatenate((tri[~near], np.asarray(keep).reshape(-1, 3, 3)))
     return tri
+
+
+def trim_ground(terrain, cuts):
+    """Hide intersected cells and restore their exact uncut triangles.
+
+    Test the whole cell against the two axes of each rectangular cut. Adjacent
+    mouths may touch the same cell. Repair it once, subtracting both cuts.
+    """
+    t = terrain
+    step = t.step
+    hidden = t.channel("fr_road_openings")
+    for p in cuts:
+        win = t.window(*(p.min(0)-step), *(p.max(0)+step))
+        if win is None:
+            continue
+        x,y = t.grid(win)
+        delta = np.stack((x[:-1,:-1], y[:-1,:-1]),axis=2)+step/2-p.mean(0)
+        axes = p[[1,3]]-p[0]
+        extent = np.linalg.norm(axes,axis=1)
+        axes = axes/extent[:,None]
+        radius = (abs(axes).sum(1)*step)/2
+        distance = abs(delta @ axes.T)-extent/2
+        mask = hidden[win][:-1,:-1]
+        touch = (mask == 0) & np.all(distance < radius-1e-8,axis=2)
+        mask[touch] = 1
+        edge = touch & np.any(distance > -radius+1e-8,axis=2)
+        i,j = np.nonzero(edge)
+        if not len(i):
+            continue
+        v = np.stack((x,y,t.h[win]),axis=2)
+        corners = v[i[:,None]+[0,0,1,1],j[:,None]+[0,1,0,1]]
+        tri = cut_ground(corners[:,[[0,1,2],[2,1,3]]].reshape(-1,3,3),cuts)
+        if tri.size:
+            area = np.linalg.det(tri[:,1:,:2]-tri[:,:1,:2])
+            if np.any(area > 1e-10):
+                yield tri[area > 1e-10]

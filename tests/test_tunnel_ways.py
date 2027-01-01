@@ -329,3 +329,22 @@ def test_adaptation_lighting_and_wall_coordinates():
     wall = D.tunnel_mesh(tile, [])
     assert np.array_equal(wall.attrs["fr_tunnel_s"], tile.local[:, 0])
     assert np.array_equal(wall.attrs["fr_tunnel_z"], tile.local[:, 2])
+
+
+def test_ground_strip_restores_only_land_outside_oblique_cut():
+    # A two-metre grid through a portal that is not on a grid line.
+    from fresing_render.core import terrain
+    t = terrain.Terrain.new(100, 100, 2.)
+    x,y = t.grid(t.whole())
+    t.h[:] = .1*x-.08*y+8
+    plan = make(line=[(-12, -6, 0), (12,6,0)])
+    fills = list(T.trim_ground(t,plan.cuts))
+    assert len(fills) == 2
+    restored = 0
+    for tri in fills:
+        assert np.allclose(tri[:,:,2], .1*tri[:,:,0]-.08*tri[:,:,1]+8)
+        area = np.linalg.det(tri[:,1:,:2]-tri[:,:1,:2])/2
+        assert np.all(area > 0)
+        restored += area.sum()
+    cut = sum(abs(np.linalg.det(p[1:3]-p[0])) for p in plan.cuts)
+    assert np.count_nonzero(t.channels["fr_road_openings"])*4-restored == pytest.approx(cut)

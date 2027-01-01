@@ -1,5 +1,8 @@
 # 1043c · Tunnels and underpasses
 
+23:20 UTC · The two-metre grid now follows an angled entrance. A check measures the area removed and the land put back. The long-road entrance has lane signals and a raised boom.
+![Grey sky and lane controls](../../1043_page/c/signal.jpg)
+
 23:18 UTC · The morning view now has an unbroken road, a legible height sign and light on the walls. Next I’ll check the remaining views and ground cuts.
 ![Morning approach](../../1043_page/c/approach.jpg)
 

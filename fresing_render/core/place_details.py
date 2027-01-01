@@ -377,21 +377,17 @@ class Drawing:
                 continue
             self.skip.update(st.id for st in ends if st)
             self.reserve(q, tun.width)
-            # Match the rail and road face hider. The terrain stays editable
-            # and the opening survives a save and a tile refresh.
-            for cut in plan.cuts:
-                win = self.t.window(*(cut.min(0)-self.t.step), *(cut.max(0)+self.t.step))
-                if win is None:
-                    continue
-                x, y = self.t.grid(win)
-                mask = P.inside(cut, x+self.t.step/2, y+self.t.step/2)
-                self.t.channel("fr_road_openings")[win][mask] = 1
-                self.off[win] |= mask
+            for i, triangles in enumerate(tunnel_ways.trim_ground(self.t, plan.cuts)):
+                faces = np.arange(triangles.size//3).reshape(-1,3)
+                self.meshes.append(Mesh(f"{plan.name}/ground/{i}", "tunnel",
+                                        triangles.reshape(-1,3), faces, "grass"))
             self.lights.extend(plan.lights)
             self.tunnel_watts.extend(plan.watts)
             for p in plan.parts:
                 faces = np.split(p.loops, np.cumsum(p.counts)[:-1])
                 self.meshes.append(tunnel_mesh(p, faces))
+        if "fr_road_openings" in self.t.channels:
+            self.off |= self.t.channels["fr_road_openings"] > .5
 
     def under_climb(self, plan):
         # The regular ribbon hider knows only the old road width. The new
