@@ -269,9 +269,11 @@ def _check_lead_bars(scene):
 
 def _proposals_show(scene) -> None:
     """Task 0780: three example cards, opened at the first one."""
+    import bpy
     from .. import panels
     from .. import review_proposals as P
     run = P.example(scene)
+    bpy.ops.fresing.review_changes()
     P.open_card(scene, P.waiting(run)[0]["id"])
     panels.set_open("FRESING_PT_review", True)
 
@@ -1719,11 +1721,38 @@ stop("review", MOTION, HUB_SET, "Review the motions",
      order=462)
 
 stop("proposals", MOTION, HUB_SET, "Proposed changes on cards",
-     "In the left panel open Review and look under the list, at Proposed: three changes wait, and nothing is changed yet. "
+     "In the left panel open Review > Changes and look at Proposed: three changes wait, and nothing is changed yet. "
      "Click 'Hide COVER': the cover lights up and the card over the model says what would change. Press Accept – the "
      "cover goes, and Ctrl+Z brings it and the card back. Skip leaves the crane as it is; Accept all takes the rest one "
-     "by one.", where="Left panel > Review > Proposed; the card over the 3D view", since="0.2.636", shot="Tour view",
+     "by one.", where="Left panel > Review > Changes > Proposed; the card over the 3D view", since="0.2.636", shot="Tour view",
      setup=_proposals_show, check=_check_proposals, order=463)
+
+def _show_changes(scene):
+    import bpy
+    from .. import panels, review_proposals as P, ui_review_changes as tab
+    run = P.example(scene)
+    card = P.waiting(run)[-1]
+    P.accept(scene, card["id"])
+    panels.set_open("FRESING_PT_review", True)
+    bpy.ops.fresing.review_changes()
+    i = next(i for i, group in enumerate(tab.S["groups"]) if group[2][0]["run"] == run)
+    bpy.ops.fresing.review_changes(action="group", key=str(i))
+    bpy.ops.fresing.review_changes(action="detail", key=card["records"][0]["id"])
+
+
+def _check_changes(scene):
+    from .. import ui_review_changes as tab
+    item = tab.S["items"][tab.S["detail"]]
+    _check(item["status"] == "stands" and abs(item["now"] - 1.5) < 1e-6,
+           "The change list did not find the trolley's new limit")
+    return "The trolley's limit is 1500 mm. Two other cards wait"
+
+
+stop("review_changes", MOTION, HUB_SET, "Take back a change",
+     "In Review > Changes the app has set the trolley's limit to 1500 mm. Click Before, then Back to now. "
+     "Press Take back and read what will change. Confirm, then Put back to return to 1500 mm.",
+     where="Left panel > Review > Changes", since="next", shot="Tour view",
+     setup=_show_changes, check=_check_changes, order=464)
 
 stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",
      "'Set up' is a lead motion made of lead motions: it runs 'Boom up', then 'Trolley out', one after another at each "

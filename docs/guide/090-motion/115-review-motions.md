@@ -69,11 +69,35 @@ Something not right? Try it on the card, without changing the project yet.
   press Apply. Another scene that shows the same parts waits for the try too, and says in which scene it is open.
 - One try at a time, on the motion whose card is open.
 
+<a id="review-changes"></a>
+#### Take back a change or put it back
+
+<img class="panel" src="img/panel_review_changes.png" alt="Review showing a change to the furthest position of a trolley">
+
+Open **Review > Changes** in the left panel. **By run** groups the results of Find joints, values you applied
+in Review and requests to a helper. **By thing** puts the changes to one joint or step together.
+
+1. Open a group and click a change. Check who made it, the old and new values, the reason and any checks.
+   **Now** comes from the project. Click the round arrow to read it again after editing elsewhere.
+   A step that starts after another step has a time worked out by the app.
+2. On a motion setting, click **Before** to see the old value on the model. **Back to now** ends the try.
+   Saving during a try keeps the project as it was before the try.
+3. Press **Take back** on one change. For several changes, tick their rows or press **Select group**,
+   then **Take back** below the ticks. Read what else will change before you press **Confirm**.
+   For example, taking back a joint can also remove steps that move it.
+4. **Put back** brings the changes back. For two changes to the same setting, take the newest back first
+   and put the oldest back first. **Ctrl+Z** undoes a confirmed action in one go.
+
+**Chosen by you** means the current value differs from the recorded change. When a helper proposes a
+replacement, open the row and choose **Yours** or **Proposed**. Accept all waits for that choice.
+If the list cannot identify the original part or setting, it leaves it alone. Some older cards lack the
+details needed to put them back. Save the project once to keep its review folder beside it.
+
 <a id="review-proposed"></a>
 #### Proposed changes: accept or skip them
 
 A helper – an AI app you [let work with the project](#ai-apps) – never changes anything by itself. What it
-wants to change waits for you under **Proposed**, below the list in **Review**, grouped by what was asked ("by Claude
+wants to change waits for you under **Review > Changes > Proposed**, grouped by what was asked ("by Claude
 Desktop: …"). The test tour's stop *Proposed changes on cards* shows it with an example.
 
 <img src="img/review_proposed.png" alt="A proposed change on its card over the 3D view, with Accept, Skip and Accept all">

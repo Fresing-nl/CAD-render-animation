@@ -981,7 +981,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | built 1 Jan, waits for his look – `task/1037m-jets` | tasks/1037-his-remarks-of-31-december.md |
 | 1038c | **Five finished tasks in one: 1017j, 1036a, b, d, f, with the last causes mended** | second AI | GPT-6.3 Astra · High | round 2 read: good; **round 3 can start: one test file too long** (tasks/answers/2027-01-01.md) – `task/1038c-five-in-one` | tasks/1039-new-year-next.md |
 | 1040a | **Notes on the film** (0749 RV4): a note at a moment, linked to part, joint and step, each with an answer (owner 16 Dec, 1 Jan) | second AI | GPT-6.3 Astra · High | open – can start – `task/1040a-film-notes` | tasks/1040-his-priorities-of-1-january.md |
-| 1040b | **The change list** (0749 RV7): what he, the app or an AI changed, and taking one of them back (owner 16 Dec, 1 Jan) | second AI | GPT-6.3 Astra · High | open – can start – `task/1040b-change-list` | tasks/1040-his-priorities-of-1-january.md |
 | 1040c | **Build and pictures quicker: 1006g and 1006h onto `main`**, measured again (owner 1 Jan) | second AI | GPT-6.3 Astra · High | open – can start – `task/1040c-quicker-build-and-pictures` | tasks/1040-his-priorities-of-1-january.md |
 | 1040d | **The app's own remarks on a film** (0749 RV6) | second AI | GPT-6.3 Astra · High | waits: 1040a; brief later (lead) | tasks/1040-his-priorities-of-1-january.md |
 | 1040e | **Test pieces that run into their time limit**: Windows install i | second AI | GPT-6.3 Astra · Medium | open – can start – `task/1040e-long-pieces` | tasks/1040-his-priorities-of-1-january.md |
@@ -1070,6 +1069,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1040b | **The change list** – Review by run or thing, try a previous value, take changes back and put them back. tasks/1040-his-priorities-of-1-january.md | train |
 | 1038a | **What turns good work red** – test planning, cab prints, visible vehicles, crash logs, lifting checks, Test reach, railway tracks and interrupted films. See tasks/1038-the-red-runs-of-new-year.md | 0.2.754 |
 | 1038b | **Five in one** – 1031a, 1031c, 1020l, 1026d and 0863h. tasks/1038-the-red-runs-of-new-year.md | 0.2.756 |
 | 0863h | **Weather of that day** – type a report or check a MET Norway forecast and optional waves, then use the values and change them, also offline · tasks/0863-a-real-place.md | 0.2.756 |

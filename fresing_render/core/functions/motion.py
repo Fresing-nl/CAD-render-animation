@@ -132,6 +132,11 @@ fn(id="motion.proposals", order=2327, task_ws=('animator', 'reviewer', 'builder'
    family="motion", panel="FRESING_PT_review", button="fresing.proposal_accept", guide="review-proposed",
    tour=("proposals",), pccheck=("motion.proposals",), since="0.2.636", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 60, "read what was proposed, find the setting, type the value and check it"))
+fn(id="motion.changes", order=2327.5, task_ws=('animator', 'reviewer', 'builder'), short="Change list",
+   title="Review changes by run or by thing, try an earlier value and take changes back together",
+   family="motion", panel="FRESING_PT_review", button="fresing.review_changes", guide="review-changes",
+   tour=("review_changes",), pccheck=("motion.changes",), since="next", workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 60, "find the old value and check what else depends on it"))
 # task 0846c: anything drives along a path over the ground
 fn(id="motion.drive", order=2328, task_ws=('animator', 'builder', 'video'), short="Drive a path", headline=True,
    title="Drive along a path: draw it on the ground, then change it in the view – points, stops, speeds",

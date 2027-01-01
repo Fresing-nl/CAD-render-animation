@@ -13,7 +13,7 @@ from ..core import ui_colours as U
 from ..core.words import plural
 from . import review_marks as M
 from . import review_proposals as P
-from . import ui
+from . import ui, ui_review_changes
 from .ui_left import LeftPanel
 
 ICONS = {C.FINE: "CHECKMARK", C.LOOK: "INFO", C.PROBLEM: "ERROR"}
@@ -58,7 +58,7 @@ class FRESING_PT_review(LeftPanel, bpy.types.Panel):
     def poll(cls, context):
         s = getattr(context.scene, "fresing", None)
         return s is not None and bool(len(s.joints) or len(s.lead_motions) or len(s.cylinders) or len(s.mechanisms)
-                                      or P.S["cards"])
+                                      or P.S["cards"] or bpy.data.filepath)
 
     def draw_header(self, context):
         self.layout.label(icon="CHECKMARK")
@@ -67,11 +67,13 @@ class FRESING_PT_review(LeftPanel, bpy.types.Panel):
         if M.locked(context.scene) or M.S["rows"] is None or M.S["scene"] != context.scene.name:
             return
         done, n = M.tally()
-        wait = len(P.waiting())
+        wait = sum(map(len, waiting.values()))
         ui.header_status(self.layout, f"{wait} proposed" if wait else f"{done} of {n} ✓")
 
     def draw(self, context):
         layout, scene, wm = self.layout, context.scene, context.window_manager
+        if ui_review_changes.draw(layout, context):
+            return
         M.want(scene)
         S = M.S
         lock = M.locked(scene)
@@ -100,7 +102,6 @@ class FRESING_PT_review(LeftPanel, bpy.types.Panel):
                     inset=16)
         if lock:
             return
-        draw_proposed(layout, context)          # under everything the user is working with: nothing above moves
         if r is not None and len(r["checks"]) > 0:
             body = ui.fold(layout, "fr_review_says", "What the checks say", closed=True,
                            state=plural(sum(1 for c in r["checks"] if c["level"] != C.FINE), "remark"))
@@ -138,22 +139,21 @@ class FRESING_PT_review(LeftPanel, bpy.types.Panel):
 MOST_ROWS = 12                    # cards of one request shown in the list; the card bar walks through the rest
 
 
-def draw_proposed(layout, context) -> None:
+def draw_proposed(layout, context, waiting) -> None:
     """What a helper proposed, a request at a time (task 0780): its cards with Accept and Skip, and Accept all."""
-    if not P.S["cards"]:
+    if not waiting:
         return
-    wait = len(P.waiting())
+    wait = sum(map(len, waiting.values()))
     body = ui.fold(layout, "fr_review_proposed", "Proposed", closed=False,
                    state=f"{wait} waiting" if wait else "none waiting")
     if body is None:
         return
-    for run in reversed(list(P.S["runs"].values())):
-        cards = [P.S["cards"][c] for c in P.S["order"] if P.S["cards"][c]["run"] == run["id"]]
-        mine = [c for c in cards if c["state"] == P.WAITING]
+    for rid in reversed(waiting):
+        run, mine = P.S["runs"][rid], waiting[rid]
         box = body.box()
         ui.wrap(box, context, f"by {P.by(run['helper'])}: “{run['ask']}”", inset=16)
         col = box.column(align=True)
-        shown = cards if len(cards) <= MOST_ROWS else (mine or cards)[:MOST_ROWS]
+        shown = mine[:MOST_ROWS]
         for c in shown:
             row = col.split(factor=0.74, align=True)       # the two buttons keep their place beside a long title
             go = row.row(align=True)
@@ -166,8 +166,8 @@ def draw_proposed(layout, context) -> None:
             side.enabled = c["state"] == P.WAITING
             side.operator("fresing.proposal_accept", text="", icon="CHECKMARK").card = c["id"]
             side.operator("fresing.proposal_skip", text="", icon="X").card = c["id"]
-        if len(shown) < len(cards):
-            ui.hint(box, context, f"{len(cards) - len(shown)} more: open a card and go on with ›")
+        if len(shown) < len(mine):
+            ui.hint(box, context, f"{len(mine) - len(shown)} more: open a card and go on with ›")
         row = box.row()
         row.enabled = len(mine) > 1
         row.operator("fresing.proposal_accept_all", text=f"Accept all {len(mine)}" if len(mine) > 1 else "Accept all",
