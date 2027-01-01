@@ -1501,6 +1501,9 @@ def _hangs_on_gone(scene, st, old_recs, pairs, deltas) -> None:
     from . import own_place, update_losses
     st.family = own_place.Family(old_recs)
     st.specs = _axes_along(st.specs, old_recs, pairs, st.family, st.old_root)
+    if st.specs:
+        from . import update_motion
+        st.specs = update_motion.anchors(st.specs, old_recs, pairs, st.old_root)
     did = {id(o) for o, _n in pairs}
     gone = [r for r in old_recs if id(r) not in did]
     if not gone:
@@ -1721,6 +1724,8 @@ def _roll_back(scene, st) -> None:
     """A step failed: take apart what was built on the new model, delete it, rebuild on the old model. Task 0345:
     the objects the update kept get back what it changed on them (``_Kept``); only the objects it made are deleted."""
     for sp in st.specs or []:                         # task 1000g: the axes where they were (``_axes_along``)
+        sp.pop("anchor", None)
+        sp.pop("axis_question", None)
         for k in ("world", "base_local"):
             if k + "_was" in sp:
                 sp[k] = sp.pop(k + "_was")
