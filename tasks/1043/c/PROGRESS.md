@@ -1,5 +1,7 @@
 # 1043c · Tunnels and underpasses
 
+23:28 UTC · A mapped cycle tunnel without street entrances now gets ramps. Its estimated depth is named in the notes. Next I’ll finish the paired views and the cost check.
+
 23:26 UTC · The [edge measurements](EDGES.md) cover all 33 sections. On the steep test bank the longest wall-top segment fell from 1.45 m to 0.29 m. Next I’ll compare the cost of the same square kilometre.
 ![Passage door](../../1043_page/c/escape.jpg) ![Metro walk](../../1043_page/c/train.jpg)
 

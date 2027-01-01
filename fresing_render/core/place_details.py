@@ -362,12 +362,25 @@ class Drawing:
         if "tunnels" not in self.on:
             return
         for tun in self.pl.tunnels:
-            if tun.rail:
-                continue
+            if tun.rail and not tun.source:
+                continue  # The fitted railway already owns this lining and its cut.
             q = np.asarray(tun.points)
             ends = [next((s for s in self.t.stamps if isinstance(s, X.TunnelMouth)
                           and np.linalg.norm(np.asarray(s.points[-1])-p) < 1), None) for p in q[[0,-1]]]
             z = [st.levels[-1] if st else float(self.t.height(*p)) for st,p in zip(ends,q[[0,-1]])]
+            # A mapped foot or cycle tunnel has no fitted street mouth.
+            # Only a ramped passage can bring the path back to the surface.
+            ramp = False
+            tags = {**tun.tags, **self.edits.get(f"tunnel/{tun.source}", {}).get("tags", {})}
+            if not any(ends) and tags.get("highway") in PATHS:
+                try:
+                    choice = tunnel_ways.choose(tags, self.rd.country, None)
+                except ValueError as err:
+                    self.note(tun.source, err)
+                    continue
+                ramp = choice.kind == "city"
+                if ramp:
+                    z = [v-choice.crown-.75 for v in z]
             s = water._arc(q)
             line = np.column_stack((q, np.interp(s, [0,s[-1]], z)))
             plan = tunnel_ways.build(tun.source, line, tun.tags, self.t.height, country=self.rd.country,
@@ -375,6 +388,14 @@ class Drawing:
             if plan.reason:
                 self.note(tun.source, plan.reason)
                 continue
+            if ramp:
+                self.note(tun.source, "Path depth and ramps are a guess.")
+                gaps = self.rd.extras.left.get("tunnel", [])
+                gap = (tun.name or "a tunnel", "a footpath" if tun.width < 3 else "no room for a way down to it")
+                if gap in gaps:
+                    gaps.remove(gap)
+                    if not gaps:
+                        self.rd.extras.left.pop("tunnel")
             self.skip.update(st.id for st in ends if st)
             self.reserve(q, tun.width)
             for i, triangles in enumerate(tunnel_ways.trim_ground(self.t, plan.cuts)):

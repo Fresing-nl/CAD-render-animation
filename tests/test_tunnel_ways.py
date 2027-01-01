@@ -370,3 +370,19 @@ def test_exit_on_widened_walk_and_signed_clearance():
                 v = part.local
                 overhead = v[(abs(v[:,1]) < c.width/2) & (v[:,2] > 3)]
                 assert not len(overhead) or min(overhead[:,2]) >= c.height-1e-6
+
+
+def test_mapped_cycle_passage_without_street_mouth():
+    import test_nasty_maps as nasty
+    from fresing_render.core import place_fit, place_details
+
+    def draw(m):
+        m.way([(-18,0),(18,0)],highway="cycleway",tunnel="yes",layer="-1",width="4.5")
+
+    rd = place_fit.work_out(lambda: nasty.make(draw, size=240),
+                            details=place_details.Options(frozenset({"tunnels"})))
+    parts = rd.details.meshes
+    assert any(p.kind == "tunnel" and p.finishes == "tile" for p in parts), rd.notes
+    assert rd.details.lights and len(rd.details.lights) == len(rd.details.tunnel_watts)
+    assert rd.place.terrain.channels["fr_road_openings"].any()
+    assert not any("tunnel left open" in note for note in rd.notes)
