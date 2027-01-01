@@ -747,6 +747,32 @@ moves otherwise than the hook, the winch waits, and takes up the motion over 4 s
 **Not possible:** a vessel that sails along her line while a crane that does not go along holds the same load, and a crane on something
 that floats by itself. The app says so. On the web 3D page a load between two sides is shown as on a still sea.
 
+<a id="foundation-tools"></a>
+### Foundation tools · upend a monopile through a gripper
+
+1. Put the 3D cursor at the heel on the working plane. Open **8 Lifting plan > Equipment > Foundation tools…**.
+   The pile lies along X. The ring sits out along Y. Turn **Heading** to line them up with the deck edge.
+2. Choose **Upend by flange** or **Upend from inside**. Enter the heel diameter, radial wall, length,
+   reduction in diameter and flange thickness in metres. A plain end needs the internal grip.
+   Pick S, M or L to fit both ends. Set the distance out to the ring and the drop from the working plane to the seabed.
+3. Start with **Tools alone** or pick **Active crane** or **Two cranes**. For a crane set **Load swings** to **None**
+   and **Winch at sea** to **Off**. Two cranes need room to reach both ends of a crosshead from one deck or from land.
+   If a hook cannot follow the move, check the positions, heading and reach.
+4. Choose **Add move**. In **Lead motions** use the stops to lock the head, turn on the hinge, lift free,
+   move outboard, shut the gates and lower between the rollers. For the 15 second film use **6 Animation > Build & play**.
+5. For the second lift leave the pile at **Seabed** with its load active. Open **Foundation tools…** again.
+   Keep **Set transition piece** and **On the landed pile**. This uses the pile's position and dimensions.
+   **Add move** clears the head at touchdown. Play the new move to slide the eye over the combined centre of gravity,
+   bring the piece above the pile and land it. Undo takes the second move away.
+
+<img src="img/foundation.jpg" alt="The flange head, hinge and gripper at six stages of the lift">
+
+**Foundation sheet** shows the dry vertical forces at this angle. While the heel bears, both horizontal lever arms
+shorten together. At vertical the hook takes the whole weight. The last figure is for suspension just before contact.
+The plan uses the whole suspended mass for its crane rows. The sheet counts only the lifting head or yoke as hanging gear.
+The sample sizes and ratings are for planning. Hinge strength, gripper loads, water forces, ovalisation, sideways loads,
+clearance between the two cranes and motion against the seabed need separate checks.
+
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls
 

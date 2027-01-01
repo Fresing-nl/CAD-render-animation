@@ -43,6 +43,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | heave compensation, active heave, AHC, passive heave, PHC, constant tension, hook moves with the waves, load goes up and down | #winch-at-sea |
 | offshore lift check, dynamic amplification factor, DAF, off-lead check, resonance of the load, pendulum period, splash zone, winch too slow for the waves | #ship-crane-checks |
 | two cranes of one ship lift together | #multi-crane-sea |
+| foundation tools, monopile, upend a monopile through a gripper, upending, pile hinge, flange head, transition piece, boat landing | #foundation-tools |
 | A-frame, stern frame, gantry over the stern, tilting frame, launch frame, load per tilt | #a-frame |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
 | bevel, chamfer in the picture, sharp edges, razor sharp edges, edge highlight, line of light, rounding, looks like cg | #round-edges |

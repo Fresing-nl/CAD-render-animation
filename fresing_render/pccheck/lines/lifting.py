@@ -2098,3 +2098,29 @@ def lifting_slings_real(ctx):
     ctx.picture(path, "lifting_slings_real", "Four wire ropes with strands, each round a grooved steel thimble in a link, a bright "
                 "pressed ferrule under it; the set's tag beside the big link")
     return f"8 sizes in 4 materials, at most {most:,} triangles a leg, eyes at most {1000 * max(deep, 0):.1f} mm in their steel"
+
+
+@line("lifting.foundation", "Lifting plan: upend a pile on deck", "next",
+      what="A six metre pile turns on its heel until the hook takes the whole weight. The gates close and the heel "
+           "lands five metres below deck. The sample sheet leaves structural and water checks open.", order=264)
+def lifting_foundation(ctx):
+    import bpy
+    from ...blender import animation, workspaces
+    from ...blender.tour_sets.foundation import check_foundation, example
+
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    _, parts = example(scene)
+    animation.bake(scene, scene.fresing.animations[-1])
+    scene.frame_set(scene.frame_start)
+    first = check_foundation(scene)
+    _check("hinge 0.000 N" not in first, first)
+    gate = parts["Gate 1"]
+    start = gate.rotation_euler.z
+    scene.frame_set(scene.frame_end)
+    last = check_foundation(scene)
+    _check("hinge 0.000 N" in last, last)
+    _check(abs(parts["Load"].location.z + 5.) < .001, "Heel missed the seabed")
+    _check(abs(gate.rotation_euler.z-start) > .1, "The gripper did not close")
+    return first + " to " + last
