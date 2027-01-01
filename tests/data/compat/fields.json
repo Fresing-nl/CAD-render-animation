@@ -27087,6 +27087,12 @@
    ],
    "kind": "derived"
   },
+  "fr_stays": {
+   "files": [
+    "blender/form_window.py"
+   ],
+   "kind": "derived"
+  },
   "fr_step_id": {
    "files": [
     "blender/review_things.py",
@@ -27962,6 +27968,13 @@
    "files": [
     "blender/ops_vehicles.py",
     "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_next_random": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py"
    ],
    "kind": "derived"
   },

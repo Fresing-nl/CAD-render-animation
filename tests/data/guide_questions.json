@@ -505,6 +505,8 @@
  ["my company logo on a truck", ["vehicle-paint"]],
  ["traffic on the road", ["many-vehicles"]],
  ["parking bays with vans", ["many-vehicles"]],
+ ["place several things without opening the window again", ["keep-open"]],
+ ["put down ten bolts one after another", ["keep-open"]],
  ["make waves break on the beach", ["beach-waves"]],
  ["why is the sand wet", ["beach-waves"]],
  ["put a side door in a truck body", ["truck-doors"]],

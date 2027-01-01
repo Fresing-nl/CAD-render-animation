@@ -86,6 +86,9 @@ fn(id="scene.vehicles_paint", order=1475, title="Vehicle paint: ready paints, a 
 fn(id="scene.vehicles_fire", order=1477.25, title="Fire and rescue trucks: fire engine, aerial ladder, rescue truck, tank engine, command vehicle", short="Fire trucks",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="fire-trucks", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.757", workspaces=("offshore", "product", "education", "lifting"))             # task 0894d
+fn(id="scene.keep_open", order=1476, title="Keep open: place one thing after another without opening the window again", short="Keep open",
+   family="scene", panel="FRESING_PT_props", prop="keep_placing", guide="keep-open", tour=("keep_open",), pccheck=("scene.keep_open",),
+   since="next", workspaces=("cnc", "offshore", "product", "education", "lifting"))             # task 0927
 fn(id="scene.props_detail", order=1490, title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

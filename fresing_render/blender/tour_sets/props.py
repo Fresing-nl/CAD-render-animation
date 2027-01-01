@@ -32,6 +32,7 @@ def build_props(b: Build):
     _surround(b, "FACTORY")
     cameras.add_camera(b.scene, "ISO", 50.0, "Tour props", points=props_scale.corners(obs))
     _shot(b, "@props")
+    _shot(b, "@keep_open")
     # task 0918: the tool trolley from near
     from .. import close_props
     close_props.camera_near(b.scene, next(o for o in obs if o.get(sur.PROP_TAG) == "TOOL_TROLLEY"), "Tour from near")
@@ -63,3 +64,14 @@ stop("close_up", LOOK, "props", "The tool trolley from near",
      "the view: sheet edges, handles held by screws, labels in their holders, a ribbed mat, castors with nuts and a brake. "
      "Press it again and the simple shape is back. Render image shows the fine shape by itself.",
      where="5 Scene & Render > Image size & render > From near", since="0.2.755", shot="From near", check=_check_close_up, order=292)
+
+def _check_keep_open(scene):
+    from .. import keep_open
+    return keep_open.test_check(scene)
+
+
+stop("keep_open", LOOK, "props", "Keep open: one after another",
+     "The same row of props. Try it: tick Keep open above the props and click Euro pallet. It hangs on your mouse; click a few places on "
+     "the floor: each click puts one there and the next one follows. Ctrl+Z takes the last one back, Esc stops. The same tick stands in "
+     "the Assets window, on the page of the vehicles, and at people, ready-made screens and stickers: there the window stays open too.",
+     where="5 Scene & Render > Props for scale > Keep open", since="next", check=_check_keep_open, order=290.5)

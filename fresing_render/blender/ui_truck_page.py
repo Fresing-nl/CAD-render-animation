@@ -40,6 +40,12 @@ def draw_page(op, context) -> None:
     draw_vehicle(op, left, p, width)
     left.separator(factor=.4)
     draw_pictures(left, p, width)
+    if not p.change:
+        from . import keep_open
+        keep_open.tick(left)
+        row = left.row()
+        row.active = keep_open.on()
+        row.prop(context.window_manager, "fr_v_next_random")
     draw_groups(right, context, p)
 
 

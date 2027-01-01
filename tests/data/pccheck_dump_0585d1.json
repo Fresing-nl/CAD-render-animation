@@ -7678,6 +7678,22 @@
    "code": "6f7f761e0bfddd77"
   },
   {
+   "id": "scene.keep_open",
+   "title": "Keep open: ten props one after another",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Ten pallets are put down one after another, each at the place given for it, none beside it; every tool that Keep open starts again is there; the time of one. The mouse and the window that stays are tried by hand (Test tour > Keep open)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_keep_open",
+   "code": "8e1efdbcf41f649e"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -9633,6 +9649,7 @@
   "scene_format_fit",
   "scene_hall",
   "scene_hall_floor",
+  "scene_keep_open",
   "scene_looks",
   "scene_moving_water",
   "scene_moving_water_hulls",
@@ -10216,6 +10233,7 @@
    "scene.moving_water",
    "scene.moving_water_hulls",
    "scene.vehicles",
+   "scene.keep_open",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
@@ -10925,6 +10943,7 @@
     "scene.moving_water",
     "scene.moving_water_hulls",
     "scene.vehicles",
+    "scene.keep_open",
     "scene.vehicles_own",
     "scene.vehicles_row",
     "scene.vehicles_full",
@@ -11022,6 +11041,7 @@
     "tour.day_weather",
     "tour.vehicle_lamps",
     "tour.props",
+    "tour.keep_open",
     "tour.under_water",
     "tour.under_water_looks",
     "tour.half_in_water",
@@ -11846,6 +11866,7 @@
    "scene.moving_water",
    "scene.moving_water_hulls",
    "scene.vehicles",
+   "scene.keep_open",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",

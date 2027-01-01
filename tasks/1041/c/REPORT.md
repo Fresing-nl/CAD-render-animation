@@ -16,3 +16,7 @@
 - 0639d combined both size rules with 1036f’s terrain and contents groups. Kept the water edge and new size in saved settings. One Size row, Crane hall by default.
 - The old opening test used a removed cutaway flag. Converted it to the current wall vectors and saw the open wall disappear. Excluded the open end only for Small workshop. All 20 geometry and 31 app and saved-scene tests passed.
 - Regenerated the tour list and kept main’s newer CI planning times.
+- 0927 retained the updated parts, prop and people guide instructions and main’s vehicle page image. The separate Keep open picture shows the workflow. Kept the asset-use AI notice and placement coordinates.
+- Put Keep open and random placement on the current truck page. Kept logos, train registration, combination previews and selection, and warmed the current light shape cache. Queued mouse previews remain for single road vehicles. Coupled vehicles and trains use their own placement functions.
+- The shared mouse callback read vehicle data on props and rotation read a missing railway flag. Reproduced both in tests and used each held item’s own box and a non-rail default. All 16 Keep open checks passed.
+- Kept both trolley and placement tour stops and both PC checks, then regenerated the shared lists.

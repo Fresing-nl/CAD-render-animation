@@ -196,8 +196,9 @@ def placed_windows() -> list:
 def remember(win) -> None:
     """Keep this window's size (every PC) and place (Windows) for the next time it opens."""
     from .. import winplace
+    from . import keep_open
     key = place_key(win)
-    if not key:
+    if not key or keep_open.put_aside(key):              # (task 0927: moved out of the way for a while, not by the user)
         return
     kept = _kept()
     changed = False
