@@ -20,6 +20,8 @@ def _parking(z, what, fleet):
     """The short end of each bay opens onto the aisle. Preserve empty spaces even on busy days."""
     step = {"display": 2.7, "queue": 3.5, "machines": 4.2, "trucks": 3.5}[what]
     n = int(z.L / step)
+    if what == "queue":
+        z.line("white", [(-z.L / 2, -z.B / 2), (z.L / 2, -z.B / 2)], .35)
     for j in range(n + 1):
         x = (j - n / 2) * step
         z.line("white", [(x, -.5 * z.B), (x, .5 * z.B)], .11)
@@ -77,6 +79,13 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
     zones = list(rule.zones)
     if asked and "boxes" in zones:
         zones = ["boxes"] * math.ceil(asked / 2) + [z for z in zones if z != "boxes"]
+    if "queue" in zones:
+        # Keep a transverse lane free in front of every queue, including the outer ranks.
+        west, east = min(x for x, y in polygon), max(x for x, y in polygon)
+        site.g.take(W.quad((west + east) / 2, front + 4.5, east - west, 9))
+        site.strip("yellow", [(west + 1, front + 3), (east - 1, front + 3)], .15)
+        for x in (west + 10, east - 10):
+            W.arrow(site, x, front + 6, 0 if x < 0 else 180, 1.4)
     got = 0
     for j, what in enumerate(zones):
         if what == "boxes" and asked is not None and got >= asked:
@@ -92,9 +101,11 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
             # Keep all tables on the same grid across the two sides of the track.
             left, right = min(x for x, y in polygon) + 2, max(x for x, y in polygon) - 2
             top = max(y for x, y in polygon) - 2
-            for col in range(int((right - left) / 11.4)):
+            pitch = 11.1
+            cols = int((right - left) / pitch)
+            for col in range(cols):
                 for row in range(int((top - front) / 5)):
-                    site.try_put("panels", left + 5.7 + col * 11.4, front + 3 + row * 5, more=.8)
+                    site.try_put("panels", (left + right) / 2 + (col - (cols - 1) / 2) * pitch, front + 3 + row * 5, more=.1)
             continue
         if what == "queue":
             like = waterside

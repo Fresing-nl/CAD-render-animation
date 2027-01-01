@@ -228,7 +228,9 @@ class Shelf:
         self.used[i] = n + 1
         seeds = Y.GOODS[i].seeds
         start = self.worn.setdefault(i, (self.r.below(seeds), self.r.below(len(PAINTS)), self.r.below(2)))
-        look = PAINTS[(start[1] + n * 3) % len(PAINTS)]
+        # A ferry queue can hold sixty cars. Rotate the palette after each set of body shapes.
+        offset = n * 3 + (n // seeds if i == "car" else 0)
+        look = PAINTS[(start[1] + offset) % len(PAINTS)]
         return i, (start[0] + n) % seeds, bool((n // seeds + start[2]) % 2), look
 
 

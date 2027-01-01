@@ -97,7 +97,7 @@ exactly where it stands, on level ground.
 4. Press **Generate**. It takes 10 to 40 seconds, the first one in a project the longest. New kinds of vehicles are made once on your PC
    first: the bar at the bottom shows how far it is, **Esc** stops it.
 
-A truck with its trailer can drive in, go round and drive out again, and the free place for your machine stays empty.
+The way round stays clear for a truck with its trailer. A solar park has a straight service track where a van can reverse out. The space for your machine stays empty.
 
 - **Again** makes another one, **Back** brings the one before. **Number**: the same kind, size and number give the same place on every PC.
 - **Hold what matters** ▸: fix what must be so – what it is **used for**, the kind of hall, a fence or not, a ship or not, how many containers – and leave the rest **As it comes**. For stacks of shipping containers choose **Containers** under **Used for**. Other uses leave those stacks out and tell you how many were left out.

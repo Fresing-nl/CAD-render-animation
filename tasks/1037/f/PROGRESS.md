@@ -1,13 +1,21 @@
 # 1037f – Yards, quays and fields by kind of work
 
-**Meant to reach** · Choose the work and see its storage, traffic and working space.  
-**Reached** · All 33 uses make a place. A tank yard now has groups of three tanks with pipes and a road tanker.  
-**Not part of it** · The thirty close views depend on the choice in 1034.  
-**Next** · Compare the second set of pictures with the references and check the finished places in the app.
+**Meant to reach** · Choose the work and see its storage, traffic and working space.
+
+**Reached** · All 33 uses make a place. The pictures show the new layouts and the space kept for your machine.
+
+**Not part of it** · The thirty objects for views from one metre wait for your choice in 1034. Real place will use the map rules in 1035z.
+
+**Next** · After your OK the lead can bring these choices into Outdoor.
 
 > Looks decent, but for extra realism there should be different categories of industrial yards, quays and fields and place objects in its categories, and objects can have more details.
 
 ## Progress (UTC)
+
+**12:17** · Second comparison. The solar park has continuous rows either side of one track, the ferry queues have room to turn, and the tanks have different diameters. Next come three more examples and the last checks.
+![Solar park with a single service track to the shed](field_solar.jpg)
+![Ferry quay with numbered lanes and a turning lane](quay_ferry.jpg)
+![Tank storage with pipes, valves and a road tanker](yard_tanks.jpg)
 
 **12:10** · After the first comparison, grouped the tanks, joined their outlets and changed the traffic. The orange crane shows the space for your machine.
 ![Tank yard after the first comparison](tanks-work.jpg)

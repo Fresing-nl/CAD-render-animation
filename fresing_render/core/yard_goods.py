@@ -2236,28 +2236,28 @@ def _silo(k):
 
 
 @good("bund", "Storage tank and containment wall", "equipment", (9, 9, 8.6))
-def _bund(k):
+def _bund(k, radius=3.15):
     k.b("concrete", 9, 9, .18)
     for s in (-1, 1):
         k.b("concrete", 9, .18, .8, 0, 4.4 * s, .18)
         k.b("concrete", .18, 8.6, .8, 4.4 * s, 0, .18)
-    k.add(revolve("G", "wall", [(0, .18), (3.15, .18), (3.15, 7), (.38, 7.62), (0, 7.62)], 64, "z"))
+    k.add(revolve("G", "wall", [(0, .18), (radius, .18), (radius, 7), (.38, 7.62), (0, 7.62)], 64, "z"))
     for z in (.2, 1.9, 3.6, 5.3, 7, 7.5, 8):
-        k.cyl("galv", 3.18, .04, z=z, hole=3.12, n=64)
+        k.cyl("galv", radius + .03, .04, z=z, hole=radius - .03, n=64)
     for a in np.arange(16) * math.pi / 8:
-        k.cyl("galv", .025, 1, 3.15 * math.cos(a), 3.15 * math.sin(a), 7)
+        k.cyl("galv", .025, 1, radius * math.cos(a), radius * math.sin(a), 7)
     k.cyl("steel", .22, .58, z=7.61)
     for x in (-.8, .8):
-        k.t("steel", [(x, -2.95, .7), (x, -3.55, .7), (x, -3.6, 1.3), (x, -4.46, 1.3)], .12)
+        k.t("steel", [(x, .24 - radius, .7), (x, -3.55, .7), (x, -3.6, 1.3), (x, -4.46, 1.3)], .12)
         k.cyl("red", .25, .05, x, -3.6, 1.45, hole=.21)
         k.cyl("galv", .04, .2, x, -3.6, 1.3)
 
 
-@good("bank", "Three tanks on a common header", "equipment", (32, 13, 8.6))
+@good("bank", "Three tanks on a common header", "equipment", (32, 13, 8.6), seeds=3)
 def _bank(k):
     for x in (-11, 0, 11):
         first = len(k.out)
-        _bund(k)
+        _bund(k, (3.15, 2.45, 2.8)[k.seed - 1])
         k.out[first:] = [p.moved(t=(x, 1.65, 0)) for p in k.out[first:]]
         for s in (-1, 1):
             y = -3.4 if s < 0 else -4.1

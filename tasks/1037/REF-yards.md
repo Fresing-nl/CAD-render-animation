@@ -51,4 +51,3 @@ The makers' pages and drawing extracts below inform the assembly. Sizes are esti
 - [Side stands](<https://boatstands.com/boatstands2/wp-content/uploads/2024/08/Brownell-User-instructions-2022.pdf>) · hull supported on keel blocks, steel triangular frames, chained pairs and padded heads. A generic small open hull, about 7 m long.
 - [Hoop assembly](<https://northernpolytunnels.co.uk/wp-content/uploads/2025/09/INS442-V2.1.pdf>) · 4 m span, bent steel tube hoops fixed at their feet, longitudinal ridge and tensioned film.
 - Wind sections use rolled shells with end flanges and bolt holes on paired chocks. Fishing pots have bent ribs, mesh and a throat. Festival canopies have four anchored legs, eave rails and a peaked sewn roof. Vehicle stock uses the app's vehicle shapes and a car with pressed panels, glazing and rubber tyres. The ground beneath stored loads stays free of traffic.
-

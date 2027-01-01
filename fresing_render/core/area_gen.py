@@ -89,9 +89,9 @@ WISHES = (
     Wish("hall", "Hall", "choice", KINDS, choices=tuple((k, G.K.table(1)[k]["words"]) for k in G.K.ORDER),
          tip="Which kind of building stands there."),
     Wish("store", "Store", "tick", ("yard",), tip="A second, smaller building."),
-    Wish("fence", "Fence and gate", "tick", ("yard", "quay"), tip="A mesh fence round the ground, a gate where the road comes in."),
+    Wish("fence", "Fence and gate", "tick", ("yard", "quay"), tip="A mesh or palisade fence with a gate where the road comes in."),
     Wish("parking", "Parking", "tick", ("yard",), tip="A gravel car park with cars outside the gate."),
-    Wish("containers", "Containers", "count", ("yard", "quay"), 0, 24, tip="How many 20 ft containers stand there."),
+    Wish("containers", "Containers", "count", ("yard", "quay"), 0, 24, tip="How many 20 ft containers to stack when Used for is Containers."),
     Wish("pond", "Pond", "tick", ("field",), tip="A pond in a hollow."),
     Wish("ship", "Ship", "tick", ("quay",), tip="A ship lies at the quay. Its size goes by the quay's length."),
     Wish("trees", "Trees", "choice", KINDS, choices=(("none", "None"), ("few", "A few"), ("many", "Many")),
@@ -543,7 +543,7 @@ def _yard(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
     # the fence: never a plain rectangle
     if rule:
         # Keep a loading strip outside the swept loop.
-        margin = 20 if use in ("tanks", "wind", "scrap", "containers") else 13
+        margin = 20 if use in ("wind", "scrap", "containers") else 13
         x0, x1 = x0 - margin, x1 + margin
     n0, n1 = north, north + r.stepped(0, 10, 2)
     if r.chance(0.5):
@@ -795,7 +795,8 @@ def _field(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, 
     lx0, xb, C, D = _bones(r, spot, side)
     near = r3(-C - WK.LANE)
     name = "Shed" if kind == "shed" else "Workshop"
-    if r.chance(0.5):                                    # at the end of the lane, or beside the loop with its door to it
+    service = rule and use == "solar"
+    if service or r.chance(0.5):                         # at the end of the lane, or beside the loop with its door to it
         shed = _hall(kind, hs, number, (0, -1), name)
         shed.x, shed.y = r3(lx0 - shed.main[0]), r3(D + r.stepped(5, 8, 0.5) + shed.d / 2)
     else:
@@ -828,6 +829,8 @@ def _field(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, 
     at = _on(road, jx)
     track = [[jx, r3(at)], [r3(jx + (lx0 - jx) * 0.4), r3(at + (y0 - 8 - at) * 0.5)], [lx0, r3(y0 - 6)], [lx0, r3(y0 + 3.0)]]
     loops = [[(lx0, y0 - 4), (lx0, D), (xb, D), (xb, y), (lx0, y), (lx0, y0 - 4)] for y in (near, -C)]
+    if service:  # Straight access to the inverter shed. Vans reverse back out.
+        loops = [[(lx0, y0 - 4), (lx0, D)]]
     inside = grown(G0, -0.8)
     site = _site(p, room, [shed], inside, loops, spot, rect(lx0 - 3.0, y0 - 1, lx0 + 3.0, near), number, "field")
     if use == "site":
@@ -844,6 +847,8 @@ def _field(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, 
     _door_paint(site, [shed], "gravel")
     turn = 180.0 if side > 0 else 0.0
     stands = [(r3(lx0 + side * 13.5), near, turn), (r3(xb - side * 13.5), D, 180.0 - turn)]
+    if service:
+        stands = [(lx0, D - 4, 90), (lx0, near, 90)]
     _filled(p, site, use, size, inside, [shed], room, "gravel", stands, [], fixed, left, number)
     p["halls"] = [{**shed.data(), "level": S.STEP_DOWN}]
     p["pieces"].append(_piece("ground_pad", PADS, outline=_pts(grown(G0, 1.5)), plane=[0.0, 0.0, 0.0], bank=3.0, margin=2.0, slot=-1))
