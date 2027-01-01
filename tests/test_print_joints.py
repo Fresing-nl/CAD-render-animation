@@ -128,3 +128,15 @@ def test_a_small_turn_of_a_table_is_a_turntable():
     made, P, C = pj.make(pj.Link("Table", "TURN", (0, 0, 10), (0, 0, 1), 0, 1, D(-30), D(30)), base, top, pj.Sizes(gap=0.2))
     assert made.style == "TURNTABLE"
     room(P, C, [turned(C, (0, 0, 10), (0, 0, 1), D(a)) for a in np.linspace(-30, 30, 13)])
+
+
+def test_thicker_eye_on_the_print_only():
+    arm = box((-1, -1.4, 9), (50, 1.4, 11))
+    link = boom(style="HINGE")
+    with pytest.raises(pj.TooSmall, match="eye needs"):
+        pj.make(link, BASE, arm, pj.Sizes())
+    link.thicken = True
+    made, p, c = pj.make(link, BASE, arm, pj.Sizes())
+    assert made.eye >= 5 and c.volume() > arm.volume()
+    sound(p, c)
+    assert room(p, c, [turned(c, (0, 0, 10), (0, -1, 0), D(a)) for a in range(0, 81, 4)]) > 0.09

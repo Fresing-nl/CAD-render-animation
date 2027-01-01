@@ -416,7 +416,7 @@ sheet** (PDF) with every piece, every joint, what to buy and how it goes togethe
    line below gives the **assembled size**. A model can be bigger than the bed. Make cuts large pieces and spreads
    the pieces over as many beds as needed.
 5. Pick your **Printer**. The Bambu Lab H2S is ready; pick **Own numbers** to type another printer's build space.
-6. **What moves**: every joint has a tick. Leave **The app picks** as it is, or choose how a joint is made (below).
+6. **What moves** shows a tick for each joint. If a hinge is too small, compare the eye diameter with the space on the smaller side. **Print it fixed** joins the sides. **Thicker on the print only** lets the eye extend beyond that width for this print. Try the joints again to check that the hinge still has enough length and room to turn. The model keeps its original shape. Leave **The app picks** as it is, or choose how a joint is made (below).
    The line under **Own gap** says whether the joints work: a moment after your last change the app **tries them**, with
    the same work as Make – can the two sides be put together by hand, does the screwdriver reach the screw, does the joint
    run its whole way. **Tried: all 4 joints move freely** is what you want to read. On a big machine (more than 400
