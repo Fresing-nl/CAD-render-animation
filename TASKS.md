@@ -941,7 +941,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037a | **The wake when a ship slows down; a faster wake** (owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1037c | **Loaders and dumpers, round 3: engineering and hydraulics, the 20 t loader first** (0891f; owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: engine covers and all round the engine → 1042e** | tasks/1037-his-remarks-of-31-december.md |
-| 1037d | **Fire and rescue trucks: the outside in detail, engineering checked** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/1037-his-remarks-of-31-december.md |
 | 1037e | **Inside the truck bodies: wheels, shelves, tools, lashing** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041b**; more types later: 1045 | tasks/1037-his-remarks-of-31-december.md |
 | 1037f | **Yards, quays and fields by kind of work** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: looks ok, many more types → 1043h** | tasks/1037-his-remarks-of-31-december.md |
 | 1037g | **Fences, walls, hedges: winter, untrimmed, sizes, and which stands where** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: looks ok, many more types → 1043h** | tasks/1037-his-remarks-of-31-december.md |
@@ -1071,6 +1070,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1037d | **Fire and rescue trucks: the outside in detail, engineering checked** · tasks/1037-his-remarks-of-31-december.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |

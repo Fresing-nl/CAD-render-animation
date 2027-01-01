@@ -166,6 +166,10 @@ its boom at work and turned to 0°, then **Stands** to emptying. When the hook h
 - **Shutters**, **Footboards**, **Rear shutter** open on what a real one carries: hoses, breathing sets, a generator, cones, tools, the pump with its panel.
 - **At work:** the ladder's legs come out, the ladder turns, rises and draws out, its last piece bends down; water cannons turn and rise; the light mast goes
   up; the command vehicle has a door with steps and an awning. What cannot be is refused, and the line under the picture says why.
+- To see the pump, open the **Rear shutter** and look in from behind. In Close-up you can follow the red hose through the rollers to its nozzle.
+- On the **Turntable ladder**, choose **At work** to extend the feet. Draw the ladder out until the top joint clears the section below it before bending
+  the tip. If the cage goes too far, draw the ladder in or raise it. These limits are estimates for the picture. They cannot tell you where a real ladder is safe.
+- A full **Tank engine** needs room for its crew and equipment as well as water. A larger tank can change which chassis fits.
 - **Blue lights** – a bar on the cab, two beacons, lamps in the grille, along the roof and at the rear – exist on these trucks only. They light when you set the
   **Working** lamps on, never by themselves.
 - **Ready paints** under **Paint**: German, Dutch and British ways of marking, and plain ones. The word on it (FEUERWEHR, BRANDWEER, FIRE, RESCUE) and the made-up
