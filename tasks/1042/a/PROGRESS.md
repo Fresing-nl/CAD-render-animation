@@ -1,5 +1,8 @@
 # 1042a – Trailers
 
+**23:21 UTC** · Open bodies joined. Here are the two starting points before Full. Heavy trailers follow.
+![Before Full](before.jpg)
+
 **23:15 UTC** · Closed bodies joined. [Real trailers](REF.md) covers 69 photos and the working dimensions. Next are open bodies and tanks.
 
 **23:08 UTC** · Chassis, legs and brakes joined. Next are the curtain and closed bodies.

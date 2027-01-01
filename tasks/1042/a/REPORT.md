@@ -9,3 +9,5 @@ The independent reviewer collects real pictures and drawings in scratch and comp
 - **0884d** Kept the current truck rig, Traffic wheel and variable neck clearance. Combined them with the detailed wheels and painted beams. 29 chassis tests passed. The list writer changed crane key counts in the steps dump on Linux. Neither trailer branch nor chassis touches those cranes. Kept the main dump. Clean dd6826b91 produced the identical local file (Git blob 84a39b373).
 
 - **0884e** Kept current hinge and spin handling, field groups and chassis detail. Used the new closed bodies, lockers, door clearance and conditional choices. Two high-volume tests failed until the thin ladder frame asked for the axle and tyre data used by the detailed beams. All 92 now pass.
+
+- **0884f** Merged body and load poses, arm clearances, the two reports and the design count. Kept the truck container helper and the existing x hinges. The two wells registered as coil have different sections and loads. The 420 mm flatbed well is coil_deep, the adjustable 300 mm curtain well keeps coil. 57 open-body tests and the trailer catalogue count passed.

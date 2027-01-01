@@ -26,7 +26,8 @@ def states(d):
 
 
 def test_every_kind_has_two_designs_to_choose_from():
-    assert len(KINDS) == 13 and all(len(V.designs_of(k.id, offered=False)) >= 2 for k in KINDS if k.id != "semi_race")
+    assert len(KINDS) == 15 and all(len(V.designs_of(k.id, offered=False)) >= 2 for k in KINDS if k.id != "semi_race")
+    assert not V.designs_of("semi_timber") and not V.designs_of("semi_upright")
     assert all(d.about and d.about.endswith(".") for k in KINDS for d in V.designs_of(k.id))
 
 
@@ -125,7 +126,8 @@ def test_in_parts_it_is_the_same_trailer(i):
         m, whole = bake.model(sp, "light", split=True), bake.model(sp, "light")
         nodes = {p.node for p in m.parts}
         legs = {"legs"} if d.kind != "semi_heavy" else set()
-        assert set(m.doors) == MOVING.get(i, set()) | legs and set(m.doors) <= nodes, (V.title(sp), set(m.doors), nodes)
+        box = {"door_rl", "door_rr"} if str(sp.get("load")) in ("c20", "c30", "c40", "c45") else set()      # (a container's own doors: 0884f; test_trailer_bodies_f)
+        assert set(m.doors) == MOVING.get(i, set()) | legs | box and set(m.doors) <= nodes, (V.title(sp), set(m.doors), nodes)
         assert {n for n in nodes if not n.startswith("wheel_")} - {"body"} == set(m.doors) | (nodes & {"legs"})
         assert all(e.on in ("", *m.doors) for e in m.doors.values())
         there = opened(m.parts, m.doors, V.get(d.kind).pose(sp))

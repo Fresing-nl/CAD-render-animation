@@ -258,6 +258,13 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 - **Tested (4-core web machine):** `test_trailer_closed.py` (92, new: every state of every start keeps its size, in parts = the whole, every moving part has a name and moves, coils only in an open well, the platform flat at both decks, the ramp on the ground), `test_trailers.py`, `test_trailer_frame.py`, `test_trailer_note.py`: green.
 - **Open:** doors stand at fixed places. 0893a's note (`tasks/0893/PLACES-API.md`) came to `main` on 25 Dec while this was being built and its code is not on `main` yet: setting doors freely in trailer walls is a follow-up. · Curtains open as another shape, not about a hinge (0884j cannot move them bit by bit yet). · What lies inside does not count as weight by itself. · The high-volume trailer couples at 0.99 m and is about 2.85 m high inside: the lowest tractor has its fifth wheel at 1.11 m (`height` "low", chosen by itself). Real ones couple at 0.95 m and give 3.00 m: that needs a lower tractor (truck lane). · No animals.
 
+### Report (0884f, in progress – waits for the owner's OK on the pictures)
+
+Built and pushed: 20 starts (all `offered=False`), frames, bodies, loads, tests (`tests/test_trailer_bodies_f.py`), notes. Pictures: `tasks/0884/img/0884f-on-a-truck.jpg`, `-alone`, `-grey`, `-open`, `-options`, `-lengths-and-under`.
+Next, after his OK: merge `main`, one `[full run]`, this report in full, queue (0884a must be on `main` first).
+- The timber pile is a simple one of my own: 0893c is not there yet, nor are 0893a's places.
+- The container chassis that pulls out, the side loader and the inloaders differ a little in length from real ones (king pin to rear at most 12.00 m, the swing of the front 2.04 m); the tippers' ram stays short in the split model until 0884j.
+
 # 0884n – Wind turbines on the road
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note · **Area:** `core/vehicles/trailer_bodies/wind_<name>.py`, new `core/vehicles/wind_loads.py`; sizes: `tasks/0884/REF-trailers.md`, "Pole, blade and tower"
