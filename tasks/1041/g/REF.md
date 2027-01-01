@@ -9,3 +9,7 @@ Supplier photos and drawings, consulted before drawing via indexed descriptions 
 * For stacked timber, steel stools, the rolled spreader and lining, keep the proportions and finishes in [the earlier close view](../../0889_page/d/img/hand_close.jpg) and [the pipe seat](../../0889_page/d/img/monopile_saddle.jpg).
 
 Pressure is normal force divided by the estimated projected area in contact. Rib gaps and spaces between blocks carry nothing. A contact strip at a V, deformation, weight distribution and material limits are guesses. Never infer approval from a picture.
+
+## Comparison during the build
+
+I could open the actual [railway crib photo](https://upload.wikimedia.org/wikipedia/en/4/41/Railway-support.jpg) and [cold pipe shoes](https://upload.wikimedia.org/wikipedia/commons/f/f8/Cold_pipe_shoes.jpg). The crib has open gaps and projecting ends between successive courses. The pipe shoes have broad soles under narrow webs. Their enclosing collars are for fixed pipework. The load here must lift straight out.

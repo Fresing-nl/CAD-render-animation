@@ -95,10 +95,14 @@ def _draw() -> None:
 
 
 def register() -> None:
+    from . import dunnage
+    dunnage.watch(True)
     if not _HANDLES and not bpy.app.background:
         _HANDLES.append(bpy.types.SpaceView3D.draw_handler_add(_draw, (), "WINDOW", "POST_PIXEL"))
 
 
 def unregister() -> None:
+    from . import dunnage
+    dunnage.watch(False)
     while _HANDLES:
         bpy.types.SpaceView3D.draw_handler_remove(_HANDLES.pop(), "WINDOW")

@@ -1,5 +1,9 @@
 # 1041g · More to put under a load
 
+23:25 UTC · Resize a pipe and its seats follow. The rope grips and grain show in the close view. The remaining pictures are rendering.
+![Round cut](07_pipe_round.jpg) ![Ribs](04_machine_ribs.jpg) ![Studs](05_machine_studs.jpg)
+![Screw stands](06_machine_stand.jpg) ![Saddles](09_drum_saddle.jpg)
+
 23:25 UTC · All 19 transporter checks passed, including leaving the column on its stands and counting the transformer weight. Next I’ll time them with the renders stopped.
 
 23:20 UTC · Supports only places, edits and copies loose pieces. 32 checks passed. Next I’ll check the pictures and the transporter tests.
