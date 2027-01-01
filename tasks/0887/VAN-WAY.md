@@ -40,6 +40,22 @@ Worked example: `fresing_render/core/vehicles/vans_new/large.py`. Tools: `core/v
 - **A light smudge beside a pressed edge** means there is no row of points on the flat beside it: the step's slope then colours a triangle a metre long. `field` puts one on each side of its edge; a pressing of your own needs the same. `smear` in `decimate` keeps the thinning from doing it again.
 - Look at grey AND at the striped sky, all round, from 1.5 m, every size: each shows faults the other hides.
 
+## Learned from the small van (part 3)
+
+- **No straight front photo? Work the camera out of a corner photo.** Points one knows from the maker's side and top view (wheel middles, sill, roof, lamp corners) give place and lens; then every other point of the photo is a line in the drawing, cut with the plane it lies in (glass, side, front). Heights and widths read so are about 10 mm sure. Use two photos, front and rear corner.
+- **The same camera on ours, one picture above the other**, shows a wrong place at once; a list of numbers does not (the wipers lay on the bonnet with every number right).
+- **A bonnet higher than the windscreen's foot:** rays from the front meet the bonnet first. `Sheet.brow` + the look `"screen"` start behind it: pane, print, sensor and wipers all with that look.
+- **Beside the shelf under the windscreen the wing runs on to the pillar**: `Form(wing=…)` gives the outline another line outside a width; cutting the shelf out of the whole form leaves a hole at the corner.
+- **Two roundings that meet** (bumper's ledge and the rear corner) make a rough patch when they are as large as each other: the ledge's a third of the corner's.
+- **Small round things and handles are never thinned** (`KEEP`), and `fewer` goes back towards the limit after its last step: Normal had 4,000 triangles left over while the handle was a splinter.
+- **`room(low=…)`** lowers the seats, the bulkhead ends under the roof: look through the glass from above as well.
+- **Dashes along a rib or a fold:** its two edges both lie flat, so the slope between them only shows where a point happens to lie half way. Give it a row there (`ribs(rows=(0, .5, 1))`; `fold` has it).
+- **Thin once from the full shape.** A second thinning of what was thinned forgets the error made before and loses 4,000 triangles at one go: `Van.begin` = the first try, just under the limit; `Van.hold` = what gets more or less than its share. A dent at Normal may be in the mesh before thinning: `Sheet(grid=…)` makes that finer.
+- **An odd plate in a wheel arch** was the dashboard: in a low van the wheels stand beside it (`room(low=…)` cuts it off). Ask with a ray what a strange thing is before mending it.
+- **A cab narrows towards the screen while the wings stay full** (`Form(waist=…)`): 4 – 5 cm on each side, seen at once from the front corner, not in any width at one height.
+- **Slots** (0903a, 0903c) last: zero, outline, bow and lean are read from the finished sheet; `slots.check_type` for every length, form, side and rear door.
+- `tools/van_measure_<van>.py` = a van's own numbers and rows (`measure`, `steps`); `tools/van_sheet.py` `SHOTS_OF` = its cameras; `--keep <folder>` keeps made vans, so a look costs 5 s instead of 35.
+
 ## Limits
 
 | | the van itself | whole van | a wheel |
