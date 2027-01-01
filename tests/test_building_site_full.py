@@ -68,15 +68,15 @@ def test_two_controls_at_a_time(kind):
     from itertools import combinations
     rig = F.FRAME.layout(machine(kind)).rig
     spans = rig.sizes()
-    for a,b in combinations(rig.moves,2):
+    for a, b in combinations(rig.moves, 2):
         for i in range(25):
-            for j in (i,24-i):
+            for j in (i, 24-i):
                 state = rig.solve({a.id:a.lo+(a.hi-a.lo)*i/24, b.id:b.lo+(b.hi-b.lo)*j/24})
                 for ram in rig.rams:
                     length = np.linalg.norm(state.at(*ram.b) - state.at(*ram.a))
-                    lo,hi = spans[ram.id]
-                    assert lo <= length <= hi, (a.id,b.id,ram.id,length)
-                    assert rig.rods(ram,lo,hi) in (1,2)
+                    lo, hi = spans[ram.id]
+                    assert lo <= length <= hi, (a.id, b.id, ram.id, length)
+                    assert rig.rods(ram, lo, hi) in (1, 2)
 
 
 def test_as_drawn():
@@ -88,8 +88,8 @@ def test_as_drawn():
     assert moves["raise"].hi == 1.025
     assert moves["angle"].hi == -moves["angle"].lo == 24
     assert 3.25*np.sin(np.deg2rad(moves["tilt"].hi)) == pytest.approx(.435, rel=.02)
-    for z in (-.665,0.,.56):
+    for z in (-.665, 0., .56):
         state = r.solve({"rip":z})
         parts = next(p for p in r.puts if p.shape == "rip_beam")
-        tip = np.array(parts.at) - (0,0,parts.v["drop"])
-        assert state.at("ripper",tip)[2] == pytest.approx(z,abs=.001)
+        tip = np.array(parts.at) - (0, 0, parts.v["drop"])
+        assert state.at("ripper", tip)[2] == pytest.approx(z, abs=.001)

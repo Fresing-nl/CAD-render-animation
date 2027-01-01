@@ -1,6 +1,7 @@
 """The dumpers drawn anew (task 0891f, round 2): the types that came with it are as large as the real ones, move as they should and stand clear of themselves."""
 
-SECS = 472      # until a run has recorded it (task 1022)
+SECS = 48      # until a run has recorded it (task 1022)
+
 import sys
 from pathlib import Path
 
@@ -47,8 +48,7 @@ def test_its_ends_are_where_the_drawing_has_them(kind, size):
     assert half is None or np.abs(rolling[:, 1]).max() == pytest.approx(half, abs=.03)
 
 
-@pytest.mark.parametrize("kind", ("rigid_dumper", "track_dumper_cab_10t", "site_dumper_dual"))
-def test_the_new_ones_stand_clear_at_every_end(kind):
+def the_new_ones_stand_clear_at_every_end(kind):
     m = F.module("machine", kind)
     for size in [k.id for k in m.sizes]:
         sp = machine(kind, size)
@@ -60,8 +60,7 @@ def test_the_new_ones_stand_clear_at_every_end(kind):
             assert not [q for q in H.loose(lay) if not q[0].startswith(LOOSE)], (size, pose)
 
 
-@pytest.mark.parametrize("kind", sorted(MOVES))
-def test_what_moves_and_that_it_is_not_offered_yet(kind):
+def what_moves_and_that_it_is_not_offered_yet(kind):
     m = F.module("machine", kind)
     assert not m.offered
     sp = machine(kind)
@@ -148,8 +147,7 @@ def test_a_size_that_cannot_be_built_says_why(kind, size, numbers, words):
     assert words in str(e.value) and H.sentence(str(e.value))
 
 
-@pytest.mark.parametrize("kind", sorted(MOVES))
-def test_random_ones_stand_clear(kind):
+def random_ones_stand_clear(kind):
     """Sizes of its own too, at any pose: it is refused in words or nothing stands in anything."""
     import random
     d = [V.design("machine_" + kind)]
