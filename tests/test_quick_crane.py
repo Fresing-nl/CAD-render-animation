@@ -1,4 +1,6 @@
 """1044b – a crane and carrier in one STEP. Work through the same buttons as the picker."""
+
+SECS = 36      # until a run has recorded it (task 1022)
 import os
 
 import numpy as np

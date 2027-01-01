@@ -1,4 +1,6 @@
 """What Find joints offers before the user changes a tick (1044b)."""
+
+SECS = 2      # until a run has recorded it (task 1022)
 import pytest
 
 from fresing_render.core import auto_joints as AJ, find_joints as F

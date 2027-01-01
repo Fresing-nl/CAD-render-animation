@@ -49,4 +49,4 @@ The guide and search suite passed 45 checks directly. Chromium blocked the guide
 
 ## Handoff
 
-The final push requests one full run. Its result is pending at the time of this commit. The packaged real-app check in `tools/ui_test_deck_cranes.py` now clicks the crawler's hook block, reads the proposal and presses Enter. The compatible standalone Blender download was unavailable here, so the packaged click and updated panel appearance remain to be verified in that run. No version claimed, queue entry or merge.
+GitHub stopped run 53216996785 at Precheck before the suites started. I ran both new files through the repository timing tool (15 tests passed), added the measured time headers and verified the GitHub timing check directly. The corrected final push requests the full run. Its result is pending at the time of this commit. The packaged real-app check in `tools/ui_test_deck_cranes.py` now clicks the crawler's hook block, reads the proposal and presses Enter. The compatible standalone Blender download was unavailable here, so the packaged click and updated panel appearance remain to be verified in that run. No version claimed, queue entry or merge.
