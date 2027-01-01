@@ -375,3 +375,17 @@ def test_cobbles_follow_the_bedding_on_a_cross_slope():
 def test_bad_bank_height_is_reported():
     out = ways.build([row(highway="path")],ground=lambda x,y: float("nan"))
     assert not out["pieces"] and "height" in out["left_out"][0]["reason"]
+
+
+def test_foot_traffic_cuts_inside_a_bend():
+    def edges(line):
+        p = one(highway="path",surface="earth",line=line,width=1.6)
+        m = p["mesh"]
+        last = max(i for i,v in enumerate(m["margin"]) if v)+1
+        rows = [m["verts"][j:j+13] for j in range(0,last,13)]
+        cross = rows[len(rows)//2]
+        return [math.dist(cross[6][:2],cross[j][:2]) for j in (2,10)]
+    straight = edges([(0,0,0),(10,0,0),(20,0,0)])
+    left = edges([(0,0,0),(10,0,0),(18,6,0)])
+    assert left[0] == pytest.approx(straight[0])
+    assert left[1] > straight[1]+.06

@@ -66,6 +66,22 @@ def earth(m, p, rng, ground, worn):
             ss.update(left+u for u in stations(right-left, .055))
     ss = sorted(ss)
     phase = rng.random()*2*pi
+    # Shortcuts wear a fan on the inside of a pronounced footpath bend.
+    # Work in original station distances so a mapped crossing stays put.
+    shortcuts = np.zeros(len(ss))
+    if worn and not twin:
+        for j in range(1,len(path.s)-1):
+            a,b,c = path.line[j-1:j+2]
+            length = (path.s[j]-path.s[j-1])*(path.s[j+1]-path.s[j])
+            sine = ((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))/length
+            if abs(sine) > .18:
+                s = path.s[j]
+                start = bisect_right(ss,s-1.6)
+                stop = bisect_right(ss,s+1.6)
+                for k in range(start,stop):
+                    fan = sine*(1+cos(pi*(ss[k]-s)/1.6))*.5
+                    if abs(fan) > abs(shortcuts[k]):
+                        shortcuts[k] = fan
     # With a fitted map sample both banks in one batch, never once per stone.
     apron = min(.92, .42+w*.44)
     toes = np.asarray([[path.at(s, sign*(w+apron)) for sign in (-1,1)] for s in ss])
@@ -109,6 +125,7 @@ def earth(m, p, rng, ground, worn):
             wave = sin(1.37*s+phase+side*2)+.32*sin(s*3.1+sign*phase)
             # Width moves continuously, also at the wet/dry boundary.
             edge = w+fade*min(.13,w*.19)*(.56*wave+.66*wet) if worn else w
+            edge += fade*min(.17,w*.24)*max(0.,sign*shortcuts[i])
             track = .54+.068*sin(s*.81+phase+side)+.035*sin(s*2.7)
             profile = ([track-.22,track,track+.19, .9,1.] if twin else [.32,.66,.9,1.]) if worn else [1.]
             for q in profile+[1.32, 2.]:

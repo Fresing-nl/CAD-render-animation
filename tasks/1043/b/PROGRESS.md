@@ -1,5 +1,7 @@
 # 1043b · Paths and mountain roads
 
+23:26 UTC · The six joined place checks passed. The inside of a bend now wears wider. ![Before](../../1043_page/b/old-forest.jpg) ![After](../../1043_page/b/forest.jpg)
+
 23:25 UTC · The two slope checks pass. The six roads show the same bend with no ground across the lanes. ![Swiss baskets](../../1043_page/b/CH.jpg)
 
 23:21 UTC · The guide now explains which tracks change. Morning, noon and grey views are ready. ![Morning](../../1043_page/b/forest-morning.jpg)
