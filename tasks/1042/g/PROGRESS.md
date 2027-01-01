@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**23:58 UTC** · Round 2 · Kade has new cab proportions, arches, lamps, a pressed tailgate and a braced bed bar. Both sets of doors clear the body again. Next are the comparison views.
+![Kade in copper](kade2.jpg)
+
 **23:54 UTC** · Round 2 · Linde in grey. Reworked the roof, side glass, doors, arches, grille and lights from real estate photos. Hinge clearance is next.
 ![Revised estate](linde2.jpg)
 

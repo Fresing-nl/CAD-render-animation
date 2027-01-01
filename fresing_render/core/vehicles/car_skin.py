@@ -47,14 +47,55 @@ def road_wheel(v):
                 (0.05, 0.02),
             )
         ]
+        if r > 0.37:
+            outline = [
+                (x, z * sign)
+                for x, z in (
+                    (0.046, -0.016),
+                    (0.148, -0.006),
+                    (0.207, 0.008),
+                    (0.218, 0.063),
+                    (0.142, 0.039),
+                    (0.047, 0.024),
+                )
+            ]
         p = kit.plate("SPOKE", "gloss", outline, kit.SIDE, b - 0.051, b - 0.011, 0.003 if v.close else 0)
         out.append(wheels.ring_of(p, 6 if r > 0.37 else 5, 0))
         if v.close:
-            face = [(x,sign*z) for x,z in ((.058,-.009),(.12,.001),(.214,.041),(.214,.054),(.114,.018),(.058,.012))]
-            blade=kit.plate("MACHINED FACE","rim",face,kit.SIDE,b-.012,b-.007,.0015)
-            out.append(wheels.ring_of(blade,6 if r>.37 else 5,0))
+            face = [
+                (x, sign * z)
+                for x, z in (
+                    (0.058, -0.009),
+                    (0.12, 0.001),
+                    (0.214, 0.041),
+                    (0.214, 0.054),
+                    (0.114, 0.018),
+                    (0.058, 0.012),
+                )
+            ]
+            if r > 0.37:
+                face = [
+                    (x, z * sign)
+                    for x, z in (
+                        (0.073, 0.003),
+                        (0.145, 0.013),
+                        (0.206, 0.025),
+                        (0.214, 0.056),
+                        (0.139, 0.031),
+                        (0.064, 0.017),
+                    )
+                ]
+            blade = kit.plate("MACHINED FACE", "rim", face, kit.SIDE, b - 0.012, b - 0.007, 0.0015)
+            out.append(wheels.ring_of(blade, 6 if r > 0.37 else 5, 0))
     if v.close:
-        out.append(kit.revolve("DIAMOND CUT LIP","rim",[(.212,b-.009),(.217,b+.001),(.226,b+.002),(.227,b-.005)],n))
+        out.append(
+            kit.revolve(
+                "DIAMOND CUT LIP",
+                "rim",
+                [(0.212, b - 0.009), (0.217, b + 0.001), (0.226, b + 0.002), (0.227, b - 0.005)],
+                n,
+            )
+        )
         out.append(wheels.ring_of(wheels.nut(0.019, 0.011).moved(t=(0, b - 0.015, 0)), 6 if r > 0.37 else 5, 0.046))
         out.append(kit.revolve("CENTRE CAP", "gloss", [(0, b - 0.010), (0.029, b - 0.010), (0.03, b - 0.015)], 24))
     return kit.Model(out)
@@ -78,20 +119,24 @@ def loft(v, d, stations):
     """Each station gives x, crown, belt, half beam and roof half-width.
     At either end pull the corners in plan and tuck the valance under."""
     bottom = 0.365 if d.pickup else 0.177
-    bed = stations[-1][0]<0
+    bed = stations[-1][0] < 0
+
     def press(P):
         # The arches swell out of a narrower waist. The bonnet has a pair of
         # converging folds between the cowl and the inside ends of the lamps.
-        x,y,z=P.T
-        y=np.abs(y)
-        side=np.clip((y-.67)/.17,0,1)
-        radius=np.hypot(np.minimum(abs(x),abs(x+d.wheelbase)),z-d.radius)
-        lip=np.exp(-((radius-d.arch-.039)/.079)**2)
-        raised=(.015 if d.pickup else .009)*side*lip
+        x, y, z = P.T
+        y = np.abs(y)
+        side = np.clip((y - 0.67) / 0.17, 0, 1)
+        radius = np.hypot(np.minimum(abs(x), abs(x + d.wheelbase)), z - d.radius)
+        lip = np.exp(-(((radius - d.arch - 0.039) / 0.079) ** 2))
+        raised = (0.015 if d.pickup else 0.009) * side * lip
         if not bed:
-            bonnet=np.clip((z-(1.031 if d.pickup else .697))/.117,0,1)*np.clip((x+.48)/.16,0,1)
-            crease=y-(.567 if d.pickup else .503)+x*.184
-            raised+=bonnet*(.017*np.exp(-((crease-.032)/.088)**2)-.009*np.exp(-((crease+.02)/.039)**2))
+            bonnet = np.clip((z - (1.031 if d.pickup else 0.697)) / 0.117, 0, 1) * np.clip((x + 0.48) / 0.16, 0, 1)
+            crease = y - (0.567 if d.pickup else 0.503) + x * 0.184
+            raised += bonnet * (
+                0.017 * np.exp(-(((crease - 0.032) / 0.088) ** 2))
+                - 0.009 * np.exp(-(((crease + 0.02) / 0.039) ** 2))
+            )
         return raised
 
     def point(i, j, k):
@@ -100,17 +145,27 @@ def loft(v, d, stations):
         u = h - z
         # A concave lower door pressing below a sharp shoulder. Preserve a
         # narrow highlight on the sill, rising gently towards the rear wheel.
-        sweep = max(0.,min(1.,-x/d.wheelbase)) * (.052 if d.pickup else .079)
-        sill = bottom+.116+sweep
+        sweep = max(0.0, min(1.0, -x / d.wheelbase)) * (0.052 if d.pickup else 0.079)
+        sill = bottom + 0.116 + sweep
         row = [
-            (w-.120,bottom), (w-.057,bottom+.027),
-            (w-.027,sill-.022),(w-.022,sill),
-            (w-.047,sill+.039),(w-.037,max(sill+.054,z-.245)),
-            (w-.011,z-.120),(w+.001,z-.102),
-            (w-.002,z-.082),(w-.022,z-.025),
-            (w-.067,z+.03*u),(top+.042,min(z+.73*u,h-.060)),
-            (top,h-.028),(top-.066,h)]
+            (w - 0.120, bottom),
+            (w - 0.057, bottom + 0.027),
+            (w - 0.027, sill - 0.022),
+            (w - 0.022, sill),
+            (w - 0.037, sill + 0.039),
+            (w - 0.016, max(sill + 0.054, z - 0.245)),
+            (w - 0.011, z - 0.120),
+            (w + 0.001, z - 0.102),
+            (w - 0.002, z - 0.082),
+            (w - 0.022, z - 0.025),
+            (w - 0.067, z + 0.03 * u),
+            (top + 0.042, min(z + 0.73 * u, h - 0.060)),
+            (top, h - 0.028),
+            (top - 0.066, h),
+        ]
         y, height = row[k]
+        if bed and k < 3:
+            height += (0.170, 0.141, 0.032)[k] * np.clip((-x - 3.68) / 0.44, 0, 1)
         tip = min(1.0, max(0.0, 1 - (stations[-1][0] - x) / 0.53))
         tail = min(1.0, max(0.0, 1 - (x - stations[0][0]) / 0.40))
         if d.pickup and stations[-1][0] < 0:
@@ -124,7 +179,9 @@ def loft(v, d, stations):
         return x, (1 if j >= 4 else -1) * t * y, height
 
     V, F, _ = kit.box_cage(len(stations), 9, 14, point)
-    s = Press(V, F, solid=v.pick(3, 2, 2), master=3, tol=v.pick(0.00035, 0.0011, 0.0032), height=press, lips=v.close)
+    s = Press(
+        V, F, solid=v.pick(3, 2, 2), master=3, tol=v.pick(0.00035, 0.0011, 0.0032), height=press, lips=v.close
+    )
     s.full = v.full
     # The loft closes for subdivision. Remove its construction floor so the
     # stamped floor, rails and engine cradle can occupy the opening.
@@ -133,7 +190,7 @@ def loft(v, d, stations):
             kit.rect(stations[0][0] + 0.127, -0.751, stations[-1][0] - 0.135, 0.751, 0.05),
             kit.TOP,
             -0.1,
-            bottom + 0.026,
+            bottom + (0.214 if bed else 0.026),
         )()
     )
     if d.pickup:
@@ -197,7 +254,11 @@ def doors(m, v, d, openings):
         for key, (perimeter, window, hinge, grip) in zip("fr", openings):
             node = "door_" + key + side
             m.doors[node] = kit.Door(
-                (hinge - (0.068 if key == "f" else 0.082), sign * (d.size.width / 2 - 0.067), d.radius + 0.15),
+                (
+                    hinge - (0.111 if key == "f" else 0.114),
+                    sign * (d.size.width / 2 - (0.044 if key == "f" else 0.055)),
+                    d.radius + 0.15,
+                ),
                 "z",
                 -sign * 65.0,
             )
@@ -219,7 +280,7 @@ def doors(m, v, d, openings):
                 depth=0.007,
             )
             if v.near:
-                car_finish.belt(m,v,d,sign,node,key,window)
+                car_finish.belt(m, v, d, sign, node, key, window)
                 p, n = m.skin.on((grip[0], sign * 2, grip[1]), (0, -sign, 0))
                 m.parts.append(
                     kit.rbox("DOOR HANDLE", "body", (0.175, 0.039, 0.037), p + n * 0.018, 0.016, 3, node)
@@ -234,10 +295,24 @@ def doors(m, v, d, openings):
                     )
                     for q in parts.mirror(0.168 if d.pickup else 0.111, 0.186, 0.175, "body", v.close):
                         # Taper the outer corners and split the colour cap from the black base.
-                        q.V[:,0]-=.032*(q.V[:,1]/.186)**2
-                        q.V[:,2]+=.018*(q.V[:,1]/.186)
+                        q.V[:, 0] -= 0.032 * (q.V[:, 1] / 0.186) ** 2
+                        q.V[:, 2] *= 1 - 0.48 * (q.V[:, 1] / 0.186 - 0.40) ** 2
+                        q.V[:, 2] += 0.018 * (q.V[:, 1] / 0.186)
                         m.parts.append(q.moved(np.diag([1, sign, 1]), (x, sign * 0.918, z + 0.096), node=node))
-                    m.parts.append(kit.tube("MIRROR REPEATER","reflector",[(x+.099,sign*.969,z+.096),(x+.089,sign*1.038,z+.102),(x+.070,sign*1.084,z+.105)],.006,8,node))
+                    m.parts.append(
+                        kit.tube(
+                            "MIRROR REPEATER",
+                            "reflector",
+                            [
+                                (x + 0.099, sign * 0.969, z + 0.096),
+                                (x + 0.089, sign * 1.038, z + 0.102),
+                                (x + 0.070, sign * 1.084, z + 0.105),
+                            ],
+                            0.006,
+                            8,
+                            node,
+                        )
+                    )
 
 
 def lamps(m, v, look, outline, centre):
@@ -287,18 +362,41 @@ def lamps(m, v, look, outline, centre):
             tag = "low." + side
             m.parts.extend(parts.bowl("PROJECTOR", tag, c - [0.045 if v.near else -0.006, 0, 0], 0.036, 0.035))
             m.lamps.append(parts.round_lamp(tag, "dipped", c, 0.039))
-            if z<.8:
-                path=[(.442,.664),(.573,.689),(.714,.713),(.793,.726),(.739,.639),(.691,.632)]
+            if z < 0.8:
+                path = [
+                    (0.442, 0.664),
+                    (0.573, 0.689),
+                    (0.714, 0.713),
+                    (0.793, 0.726),
+                    (0.739, 0.639),
+                    (0.691, 0.632),
+                ]
             else:
-                path=[(.487,1.046),(.710,1.046),(.759,1.019),(.725,.831),(.671,.796),(.535,.795)]
-            strip("front_position",parts.resample(path,25 if v.close else 12,False),"white_lamp",.012)
+                path = [
+                    (0.487, 1.046),
+                    (0.710, 1.046),
+                    (0.759, 1.019),
+                    (0.725, 0.831),
+                    (0.671, 0.796),
+                    (0.535, 0.795),
+                ]
+            strip("front_position", parts.resample(path, 25 if v.close else 12, False), "white_lamp", 0.012)
             if v.close:
-                cy,cz=(.692,.661) if z<.8 else (.633,.906)
-                p,_=s.on((2.,sign*cy,cz),(-1,0,0))
-                m.parts.extend(parts.bowl("INNER PROJECTOR",tag,p-[.060,0,0],.033,.023))
+                cy, cz = (0.692, 0.661) if z < 0.8 else (0.633, 0.906)
+                p, _ = s.on((2.0, sign * cy, cz), (-1, 0, 0))
+                m.parts.extend(parts.bowl("INNER PROJECTOR", tag, p - [0.060, 0, 0], 0.033, 0.023))
                 for i in range(3):
-                    a=.468+.023*i
-                    m.parts.append(parts.light_bar(s,"LED CELL",[(sign*a,z-.014),(sign*(a+.01),z+.009)],.006,.017,"reflector"))
+                    a = 0.468 + 0.023 * i
+                    m.parts.append(
+                        parts.light_bar(
+                            s,
+                            "LED CELL",
+                            [(sign * a, z - 0.014), (sign * (a + 0.01), z + 0.009)],
+                            0.006,
+                            0.017,
+                            "reflector",
+                        )
+                    )
 
         elif y > 0.75:
             strip("tail", [(y - 0.042, z - 0.153), (y - 0.042, z + 0.13), (y + 0.029, z + 0.13)], "lens_red", 0.012)
@@ -321,11 +419,13 @@ def nose(m, v, d, grille, inlet, bonnet, pivot):
         node="bonnet",
         depth=0.018,
     )
-    car_finish.face(m,v,d,grille,inlet)
+    car_finish.face(m, v, d, grille, inlet)
     for look, z in ((1, 0.566 if d.pickup else 0.412), (-1, 0.554 if d.pickup else 0.745)):
         p, n = s.on((2 if look > 0 else -5, 0, z), (-look, 0, 0))
         if v.near and (look > 0 or not d.pickup):
-            m.parts.extend(parts.number_plate(p, n) if look>0 else [q.moved(node="gate") for q in parts.number_plate(p,n)])
+            m.parts.extend(
+                parts.number_plate(p, n) if look > 0 else [q.moved(node="gate") for q in parts.number_plate(p, n)]
+            )
     p, n = s.on((2, 0, 0.872 if d.pickup else 0.604), (-1, 0, 0))
     if v.near:
         m.parts.extend(parts.fr_badge(p, n, 0.090, v.close))
@@ -341,22 +441,22 @@ def fittings(m, v, d):
     centre = -1.566 if truck else -1.62
     for hand, side in ((1, "l"), (-1, "r")):
         path = [
-            (centre, hand * 0.790, low - 0.04),
-            (centre, hand * 0.811, z - 0.11),
-            (centre - 0.064, hand * (0.767 if truck else 0.663), z + (0.556 if truck else 0.428)),
+            (centre, hand * 0.727, low - 0.04),
+            (centre, hand * 0.751, z - 0.11),
+            (centre - 0.064, hand * (0.689 if truck else 0.653), z + (0.556 if truck else 0.428)),
         ]
         out.append(
             kit.bar("CENTRE POST", "interior", path, kit.rect(-0.041, -0.028, 0.041, 0.028, 0.012), up=(1, 0, 0))
         )
         if not truck:
-            car_finish.quarter(m,v,hand)
+            car_finish.quarter(m, v, hand)
             xz = [
-                (-3.391, 1.455),
-                (-3.22, 1.475),
-                (-2.885, 1.485),
-                (-2.121, 1.492),
-                (-1.688, 1.486),
-                (-1.437, 1.453),
+                (-3.391, 1.439),
+                (-3.22, 1.453),
+                (-2.885, 1.465),
+                (-2.121, 1.478),
+                (-1.688, 1.465),
+                (-1.437, 1.442),
             ]
             rail = [(x, hand * 0.556, h - 0.012) for x, h in xz]
             out.append(kit.bar("ROOF RAIL", "rim", rail, kit.rect(-0.02, -0.016, 0.02, 0.016, 0.011), up=(0, 0, 1)))
@@ -387,7 +487,7 @@ def fittings(m, v, d):
                     "ARM REST",
                     "black",
                     ((lead - end) * 0.65, 0.083, 0.061),
-                    (mid, y - hand * 0.044, low + h * 0.51),
+                    (mid - 0.067, y - hand * 0.044, low + h * 0.51),
                     0.019,
                     2,
                     name,
@@ -420,7 +520,7 @@ def fittings(m, v, d):
                         "WINDOW KEY",
                         "grey",
                         (0.021, 0.028, 0.009),
-                        (mid + 0.127 + u, y - hand * 0.049, low + h * 0.51 + 0.034),
+                        (mid + 0.060 + u, y - hand * 0.049, low + h * 0.51 + 0.034),
                         0.003,
                         1,
                         name,
@@ -428,7 +528,7 @@ def fittings(m, v, d):
                 )
             # The hinge knuckles straddle the moving leaf. Both are concentric
             # with the stationary pin. The leaf turns between two fixed ears.
-            for height in (low + 0.145, low + h - 0.136):
+            for height in (low + 0.286, low + h - 0.095):
                 x, b, _ = pivot
                 a = np.array([x, b, height])
                 out.append(kit.tube("HINGE PIN", "steel", [a - [0, 0, 0.039], a + [0, 0, 0.039]], 0.004))

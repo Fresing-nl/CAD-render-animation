@@ -22,10 +22,10 @@ def cabin(v):
         out.append(kit.rbox(name, mat, size, at, r, 2))
 
     # From the toe board to the rear seat crossmember.
-    box("FLOOR", "interior", ((rear - 0.435) / 2, 0, h - 0.021), (-rear - 0.435, 1.637, 0.042))
+    box("FLOOR", "interior", ((rear - 0.435) / 2, 0, h - 0.021), (-rear - 0.435, 1.525, 0.042))
     box("BULKHEAD", "dark", (-0.439, 0, h + 0.278), (0.053, 1.582, 0.564))
-    box("FASCIA", "interior", (-0.628, 0, 0.732 + rise), (0.365, 1.574, 0.268), 0.069)
-    box("DASH TOP", "black", (-0.65, 0, 0.852 + rise), (0.385, 1.569, 0.077), 0.033)
+    box("FASCIA", "interior", (-0.628, 0, 0.732 + rise), (0.365, 1.472, 0.268), 0.069)
+    box("DASH TOP", "black", (-0.65, 0, 0.852 + rise), (0.385, 1.478, 0.077), 0.033)
     box("BRIGHT STRIP", "rim", (-0.814, 0, 0.763 + rise), (0.009, 1.436, 0.012), 0.004)
     box("CONSOLE", "black", (-1.186, 0, h + 0.167), (0.784, 0.215, 0.334), 0.043)
     box("ARMREST", "seat", (-1.413, 0, h + 0.37), (0.337, 0.212, 0.077), 0.034)
