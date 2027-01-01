@@ -1,5 +1,8 @@
 # 1043h · Fences, hedges, yards, quays, fields and drives
 
+23:39 UTC · The fresh reviewer recognised eight out of ten. Woven, reed and bamboo gates now use their own filling too. The six cuts below all use the same upright boards.
+![Board tops](../../1043_page/h/profiles.jpg)
+
 23:37 UTC · The 33 previous trade choices reproduced their earlier plans. The revised ten views are with a fresh reviewer, without names or a list to choose from.
 ![Grain handling](../../1043_page/h/plot06.jpg)
 

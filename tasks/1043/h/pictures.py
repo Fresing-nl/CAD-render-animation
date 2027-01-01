@@ -44,7 +44,15 @@ def boundary(key):
     t = pic.land()
     old = key.startswith("old")
     hedge = "hedge" in key
-    if hedge:
+    if key == "profiles":
+        from fresing_render.core.fence_rules import TOPS
+        for j, top in enumerate(TOPS):
+            st = X.Barrier(points=((1.24*j-3.72, 0), (1.24*j-2.53, 0)), style="wood",
+                           height=1.36, details={"top": top, "board": .12, "gap": .022},
+                           age=.16, id=str(j))
+            pic.put(scene, t, st, BK.CLOSE)
+        pic.camera(scene, (-.9, -6.05, 1.58), (0, 0, 1.02), 26)
+    elif hedge:
         kinds = ["beech", "holly", "hazel", "yew", "hawthorn"]
         if old:
             kinds = ["beech", "hedge", "mixed", "conifer", "hawthorn"]
@@ -61,7 +69,7 @@ def boundary(key):
                           gates=((2., 1.16, "swing", .21),) if j == 1 else (), age=.42, id=str(j))
             pic.put(scene, t, b, BK.CLOSE)
         pic.camera(scene, (-3., -3.4, 1.58), (-.45, 0, 1.03), 30)
-    if not hedge:
+    if not hedge and key != "profiles":
         # A garden path through the opening, clear of the moving gate.
         for j in range(12):
             bpy.ops.mesh.primitive_cube_add(size=1, location=(0, (j-5)*.49, .005))
@@ -75,7 +83,7 @@ def boundary(key):
         import numpy as np
         thin = np.clip((y - 3 + np.sin(x * 1.8)) / 6, 0, 1)
         return (np.random.default_rng(42).random(len(y)) < thin) | (
-            (not hedge) & (abs(x) < .48) & (abs(y) < 2.45))
+            (not hedge and key != "profiles") & (abs(x) < .48) & (abs(y) < 2.45))
     pic.ground(scene, t, (-11, -5, 12, 10), 12000, bare=bare)
     finish(scene, key, "grey" if "winter" in key else "morning" if hedge else "noon")
 

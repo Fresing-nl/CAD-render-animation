@@ -553,13 +553,17 @@ def _leaf(run: Run, G: Bays, K, w: float, h: float, slide=False) -> None:
     one = np.zeros(1, int)
     if K.leaf in ("boards", "lying") and not run.far:
         from ._fence import decking
-        look = "bw_larch"
+        natural = K.id in ("woven", "reed", "bamboo")
+        look = K.post[0] if natural else "bw_larch"
         for x in (0., w - .065):
             run.box(G, one, x, x + .065, lo, h, -.025, .025, look, bottom=True)
         # Pintles share an axis on the post. The strap and the thumb latch sit
         # on the exposed plank face, clear of the second layer on lapped boards.
         face = .025 + run.details.get("thickness", .018) * (2 if run.details.get("layout") == "overlap" else 1)
-        if run.details.get("rails"):
+        if natural:
+            face = .025
+            levels = (lo+.07, h-.07)
+        elif run.details.get("rails"):
             face = .063
             levels = (lo+.14, h-.055)
         else:
@@ -576,7 +580,25 @@ def _leaf(run: Run, G: Bays, K, w: float, h: float, slide=False) -> None:
         run.box(G, one, w - .103, w - .037, z - .052, z + .052, face, face + .01, "bw_iron", bottom=True)
         run.wire(G, one, [[(w - .07, z, face), (w - .07, z, face + .055), (w - .19, z, face + .055)]], .011, "bw_iron", 8, cap=True)
         run.box(G, one, w - .072, w + .046, z - .025, z - .01, face + .011, face + .025, "bw_iron", bottom=True)
-        decking(run, G, lo, h, K.id == "boards_lying" or run.details.get("lying"), .025, gate=True)
+        if K.id == "woven":
+            from .woven import panel
+            panel(run, G, h)
+        elif natural:
+            cane = K.id == "bamboo"
+            n = max(2, round((w-.13) / (.024 if cane else .012)))
+            pitch = (w-.13)/n
+            centres = .065 + (np.arange(n)+.5)*pitch
+            base = np.column_stack((centres, np.full(n, lo), np.full(n, .012)))
+            tips = base.copy()
+            tips[:, 1] = h + run.rng.uniform(-.016, .016, n)
+            run.wire(G, np.zeros(n, int), np.stack((base, tips), 1), pitch*.49,
+                     "bw_bamboo" if cane else "bw_reed", 6 if cane and run.close else 4, cap=run.close)
+            for z in levels:
+                run.box(G, one, .064, w-.064, z-.035, z+.035, -.025, 0, look, bottom=True)
+            for z in np.arange(lo+.12, h-.06, .23):
+                run.wire(G, one, [[(.04, z, .025), (w-.04, z, .025)]], .002, "bw_zinc", 4)
+        else:
+            decking(run, G, lo, h, K.id == "boards_lying" or run.details.get("lying"), .025, gate=True)
         return
     if run.close:
         # The catch clamps onto the end stile. A sliding leaf has no pintles.

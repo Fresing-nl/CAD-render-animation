@@ -72,7 +72,8 @@ def checks():
                             "gravel", "gravel_new", "rut", "tyre", "concrete_old", "concrete_new", "asphalt_new", "asphalt_old"):
                         continue
                     for edge in _strip(mark[2], mark[3])[:2]:
-                        measure(kind+" "+mark[1], edge)
+                        label = "rail foundation" if mark[1] == "concrete_new" and len(edge) == 2 else mark[1]
+                        measure(kind+" "+label, edge)
                 total += 1
             assert routes == set(U.ROUTES), (kind, use, routes)
             print(total, kind, use, flush=True)

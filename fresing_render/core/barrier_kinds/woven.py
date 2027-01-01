@@ -14,6 +14,13 @@ def draw(run):
     if run.far:
         F.far_boards(run, B, 0.05, h)
         return
+    panel(run, B, h)
+    run.climbers(B, B.all, 0.1, B.L - 0.1, 0.05, h, 0.03)
+    run.grown(0.05)
+
+
+def panel(run, B, h):
+    """Weave over three ribs in the frame of a fixed panel or moving leaf."""
     i = B.all
     for u0, u1 in ((0.05, 0.085), (B.L - 0.085, B.L - 0.05)):                       # the panel's own frame
         run.box(B, i, u0, u1, 0.05, h - 0.02, -0.022, 0.022, "bw_green")
@@ -42,8 +49,6 @@ def draw(run):
         tone = run.tones(len(j))
         UV = np.stack([q[..., 1] + tone[:, None, None], q[..., 0] + tone[:, None, None] * 9], -1).reshape(len(j), -1, 2)
         run._put(P, UV, "bw_green", tone, age, q[..., 1].reshape(len(j), -1), face if s > 0 else face[:, ::-1])
-    run.climbers(B, i, 0.1, B.L - 0.1, 0.05, h, 0.03)
-    run.grown(0.05)
 
 
 KIND = Kind("woven", "Woven panels", "Panels of thin laths woven over and under, between posts", "fence", draw, high=1.8, wide=0.09,

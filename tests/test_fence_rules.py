@@ -187,3 +187,14 @@ def test_flowering_months_and_cut_profiles():
     for cut in ("square", "round", "high", "wild"):
         st = X.Barrier(points=((0, 0), (4, 0)), style="holly", details={"cut": cut})
         assert np.isfinite(X.shape(t, st).co).all()
+
+
+@pytest.mark.parametrize("kind, filling", [("woven", "bw_green"), ("reed", "bw_reed"), ("bamboo", "bw_bamboo")])
+def test_natural_gate_filling(kind, filling):
+    # The entire length is the gate, so none of the material can come from its neighbours.
+    t = terrain.Terrain.new(12, 12, 1)
+    st = X.Barrier(points=((-1, 0), (1, 0)), style=kind, gates=((1., 2., "swing", .4),))
+    for level in (BK.NORMAL, BK.CLOSE):
+        shape = X.shape(t, st, level)
+        assert filling in shape.looks and "bw_iron" in shape.looks
+        assert "bw_larch" not in shape.looks and np.isfinite(shape.co).all()
