@@ -469,3 +469,24 @@ def test_a_square_out_at_sea_is_sea():
                                                        cover=np.full(t.h.shape, 80)), P.Square.of(54.5, 3.0, side))
     assert scene().fresing.background == "SEA" and any("open water" in n for n in got["notes"])
     assert float(MT.current(scene()).h.max()) < maker_water.sea_level(scene()) - 1.0
+
+
+def test_dense_grass_instances_stay_off_the_walk_drive_and_footway():
+    """1020j: measure actual Geometry Nodes instances, including the last row of paving beyond the road paint."""
+    from test_maker_scatter import _camera, _instances
+
+    m = TP.Map(1020)
+    m.street([(-65, 0), (65, 0)], "residential", sidewalk="both")
+    m.street([(-4, 6), (-4, 36)], "service", service="driveway")
+    m.street([(4, 6), (4, 36)], "footway")
+    data = mapdata.read(json.dumps(m.data()).encode())
+    pl = real_place.make(data, TP.LAT, TP.LON, 120, step=1.0, ground=np.zeros(T.Terrain.new(120, 120, 1.0).shape))
+    sc = scene()
+    MP.make_now(sc, lambda: pl, P.Square.of(TP.LAT, TP.LON, 120), country="NL", region="")
+    _camera(sc, (0, -6, 5), (72, 0, 0))
+    x, y = np.array([(x, y) for _, x, y, _ in _instances(sc)["grass"]]).T
+    assert not (abs(y) < MR.R.roads(pl.terrain)[0].edge).any()
+    along = (y > 6) & (y < 36)
+    assert not (along & (abs(x + 4) < 1.5)).any()
+    assert not (along & (abs(x - 4) < 0.9)).any()
+    assert (along & (abs(x) < 1) & (y < 20)).sum() > 500

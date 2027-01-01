@@ -9,7 +9,9 @@ terrain is made (hills, a hollow dug east of the machine); then with simulated c
 * **Draw a river**: three clicks along its way, Enter ends it – its water never rises downstream;
 * **Fill a lake**: one click in the hollow – a lake under its spill level; Ctrl+Z, Ctrl+Shift+Z;
 * a click on a hill top with Fill a lake is refused in words on the page's message row, nothing made;
-* the picked lake's level typed on the page (its field) moves the lake; Esc ends the tool.
+* the picked lake's level typed on the page (its field) moves the lake; Esc ends the tool;
+* task 0850b: **Make a drop** clicked on the river twice, Ctrl+Z and Ctrl+Shift+Z in the view; a waterfall and a weir put
+  there, undone and back; a click on a drop's mark in the view picks it.
 
 Pictures (the whole 1920 x 1080 screen) go to $UITEST_OUT/img.
 
@@ -21,12 +23,13 @@ Pictures (the whole 1920 x 1080 screen) go to $UITEST_OUT/img.
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "maker_water",
-    "checks": 14,
+    "checks": 22,
     "run": "app",
     "about": ("Real app: the Surroundings maker's Water step (task 0631c) on a 1920 x 1080 screen – a pond drawn with "
               "clicks round its outline (Backspace, Enter), Ctrl+Z / Ctrl+Shift+Z in the view, a river clicked along "
               "its way, a lake filled with one click in a hollow, a refused click on a hill top, the lake's level "
-              "typed on the page (ui_test_maker_water.py)"),
+              "typed on the page; task 0850b: Make a drop clicked on the river, Ctrl+Z / Ctrl+Shift+Z, a waterfall and a "
+              "weir put there, undone and back, a drop picked by its mark in the view (ui_test_maker_water.py)"),
 }
 
 import importlib
@@ -443,6 +446,117 @@ def s_level():
     st = t.stamp("lake 1")
     check("the lake's level typed on the page moves it", st is not None
           and abs(float(st.level) - (S["lake_level"] - 0.3)) < 1e-3, f"{getattr(st, 'level', None)}")
+    return 0.3
+
+
+def OFa():
+    return mod("blender.ops_maker_falls")
+
+
+def drops():
+    return [(round(p.fall.height, 1), p.choice.kind if p.choice else "") for p in OFa().places(bpy.context.scene)]
+
+
+def on_river(s):
+    """The view's pixel over the river's water ``s`` m along it (the ground the click meets)."""
+    import numpy as np
+    r = MT().current(bpy.context.scene).stamp("river 1")
+    L = mod("core.water")._arc(r._P())
+    return view_xy([float(np.interp(s, L, r._P()[:, k])) for k in (0, 1)])
+
+
+@step
+def s_drop():
+    with ov():
+        bpy.ops.fresing.water_pick("EXEC_DEFAULT", True, sid="river 1")
+    S["drops0"] = drops()
+    bpy.context.scene.fresing.maker.fall_height = 2.0
+    with ov("WINDOW"):
+        r = bpy.ops.fresing.fall_drop("INVOKE_DEFAULT")
+    check("Make a drop starts in the window's view", "RUNNING_MODAL" in r, str(r))
+    move(*on_river(35.0))
+    return 0.4
+
+
+@step
+def s_drop2():
+    click(*on_river(35.0))
+    return 1.0
+
+
+@step
+def s_drop3():
+    check("a click on the river makes a drop of 2 m, nothing on it", len(drops()) == len(S["drops0"]) + 1
+          and (2.0, "") in drops(), f"{S['drops0']} -> {drops()} {OWa().SAID['text']}")
+    key("Z", view_xy(S["c"]), ctrl=True)
+    return 1.0
+
+
+@step
+def s_drop_undo():
+    check("Ctrl+Z in the view takes the drop away", drops() == S["drops0"], str(drops()))
+    key("Z", view_xy(S["c"]), ctrl=True, shift=True)
+    return 1.0
+
+
+@step
+def s_drop_redo():
+    check("Ctrl+Shift+Z brings it back", (2.0, "") in drops(), str(drops()))
+    bpy.context.scene.fresing.maker.fall_height = 1.0
+    click(*on_river(65.0))
+    return 1.0
+
+
+@step
+def s_kinds():
+    esc(view_xy(S["c"]))
+    sc = bpy.context.scene
+    hs = [h for h, _k in drops()]
+    S["i"], S["j"] = hs.index(2.0), hs.index(1.0)
+    for n, kind in ((S["j"], "WEIR"), (S["i"], "WATERFALL")):
+        with ov():
+            bpy.ops.fresing.fall_pick("EXEC_DEFAULT", True, n=n)
+            bpy.ops.fresing.fall_kind("EXEC_DEFAULT", True, kind=kind)
+    check("a waterfall and a weir stand at the two drops", drops()[S["i"]] == (2.0, "waterfall")
+          and drops()[S["j"]] == (1.0, "weir") and len(mod("blender.maker_falls").objects(sc)) >= 8, str(drops()))
+    with ov():
+        bpy.ops.ed.undo()
+    return 1.0
+
+
+@step
+def s_kinds_undo():
+    check("one undo takes only the waterfall away", drops()[S["i"]][1] == "" and drops()[S["j"]][1] == "weir", str(drops()))
+    with ov():
+        bpy.ops.ed.redo()
+    return 1.0
+
+
+@step
+def s_mark():
+    check("one redo brings the waterfall back, drawn", drops()[S["i"]][1] == "waterfall" and all(
+        len(ob.data.vertices) for ob in mod("blender.maker_falls").objects(bpy.context.scene).values()), str(drops()))
+    V, a = mod("blender.maker_falls_view"), MW().area_of(mwin())
+    f = OFa().places(bpy.context.scene)[S["j"]].fall
+    q = mod("blender.maker_site_view")._pixel(a, (f.x, f.y, f.top + V.OVER))
+    r = region(a)
+    S["mark"] = (r.x + q.x, r.y + q.y + V.PX * (bpy.context.preferences.system.ui_scale or 1.0))
+    move(*S["mark"])
+    return 0.4
+
+
+@step
+def s_mark2():
+    click(*S["mark"])
+    return 0.8
+
+
+@step
+def s_mark3():
+    p = OFa().picked(bpy.context.scene)
+    check("a click on a drop's mark in the view picks that drop", p is not None and round(p.fall.height, 1) == 1.0,
+          OFa().label(p, 0) if p else "none")
+    crop_window(shot("falls"), "maker_falls")
     return 0.3
 
 

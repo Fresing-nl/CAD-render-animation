@@ -462,14 +462,15 @@ def _is_ground(ob) -> bool:
     if _only_drawn(ob):
         return False
     from . import maker_terrain, world
-    if maker_terrain.is_tile(ob):
+    if maker_terrain.is_tile(ob) or ob.get("fr_ground_fine") is not None:
         return False                                             # read from the terrain's own numbers
     role = ob.get("fr_env")
     if role is not None:
         return role not in NOT_GROUND_ENV
     if ob.get(build.PROP_KIND) in build.MODEL_KINDS:
         return not _soft(ob)
-    if ob.get("fr_prop") or ob.get("fr_ws_part") or ob.get("fr_road") is not None or ob.get("fr_house"):
+    if ob.get("fr_prop") or ob.get("fr_ws_part") or ob.get("fr_road") is not None or ob.get("fr_house") \
+            or str(ob.get("fr_extra", "")).startswith(("bridge", "quay", "jetty", "footbridge")):
         return True
     if ob.name == world.FLOOR_NAME:
         return True
@@ -791,6 +792,8 @@ def ground_name(ob) -> str:
         return "the workshop"
     if ob.get("fr_road") is not None:
         return "the road"
+    if ob.get("fr_extra") is not None:
+        return f"the {str(ob['fr_extra']).rstrip(' 0123456789')}"
     if ob.get("fr_prop"):
         return f"'{ob.name}'"
     if ob.get(build.PROP_KIND) in build.MODEL_KINDS:

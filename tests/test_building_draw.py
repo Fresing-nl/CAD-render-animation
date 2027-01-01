@@ -102,8 +102,11 @@ def test_every_opening_is_drawn_where_it_is():
                         assert ((u > q.u0) & (u < q.u1) & (z > q.z0) & (z < q.z1)).any(), (kind, level, s)
 
 
-def test_a_street_shares_its_pieces():
-    ds = [D.draw(b, "light") for b in R.row(5, "row", "nl_thirties", 8)]
+@pytest.mark.parametrize("count, plan", [(8, False), (12, True)])
+def test_a_street_shares_its_pieces(count, plan):
+    # Keep the original uniform row. Allow a full cycle of the three entrance
+    # shapes in both hands and the two finishes for the planned street.
+    ds = [D.draw(b, "light") for b in R.row(5, "row", "nl_thirties", count, plan=plan)]
     puts = [(p.key, tuple(p.looks)) for d in ds for p in d.puts]
     assert len(ds) > 5 and len(puts) > 4 * len(set(puts))
     alone = sum(p.pack.triangles() for d in ds for p in d.puts)

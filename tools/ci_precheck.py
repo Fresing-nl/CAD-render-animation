@@ -1587,6 +1587,7 @@ def main(argv=None) -> int:
             out += [f"- **Windows after the build:** {late} (task 0956)"]
         if jobs_line:
             out += [f"- **Jobs at once:** {jobs_line}"]
+        out += [f"- {note}" for note in full_p.get("notes", [])]
         if full_p["jobs"]:
             out += [f"- **Room for new tests:** {room_line(ci_layout.summary(full_p)['jobs'])} (task 1004), "
                     f"pieces of {full_p['target']:.1f} min, longer by themselves when more come (up to {ci_layout.MOST_MIN:.0f}; task 1022)"]

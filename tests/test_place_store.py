@@ -151,7 +151,8 @@ def test_the_question_to_the_map_server():
         assert f'way["{key}"];' in q
     points = re.search(r'node\["railway"~"\^\(([a-z_|]+)\)\$"\];', q)[1].split("|")    # task 0906a: turnouts, buffers, signals …
     assert {"switch", "buffer_stop", "level_crossing", "signal", "turntable"} <= set(points) and points == sorted(points)
-    assert "relation[" in q and all('["type"="multipolygon"]' in r for r in q.splitlines() if r.startswith("relation"))
+    relations = [r for r in q.splitlines() if r.startswith("relation")]
+    assert relations and all(r == 'relation["type"="building"];' or '["type"="multipolygon"]' in r for r in relations)
     assert "nature_reserve" in q and "coastline" not in q and "bay" not in q.replace("leisure", "")
     assert q.count("(") == q.count(")") and q.count("[") == q.count("]") and q.count('"') % 2 == 0 and q.isascii()
     big = P.query(P.Square.of(52, 4.5, 12000))
@@ -468,3 +469,22 @@ def test_the_box_holds_the_whole_square_up_to_where_the_maps_end():
             P.Square.of(lat, 0.0, 1000.0)
         with pytest.raises(P.PlaceStoreError, match="Pole"):
             P.Square.from_data({"lat": lat, "lon": 0.0, "width": 1000.0, "depth": 1000.0})
+
+
+def test_more_map_details_and_old_download(tmp_path):
+    sq = P.Square.of(LAT, LON, 1000)
+    q = P.query(sq)
+    assert 'relation["type"="building"];' in q and 'way["building:part"];' in q
+    assert 'relation["type"="multipolygon"]["building:part"];' in q
+    for word in ("waterfall", "rapids", "lock_gate", "sluice_gate", "peak", "earth_bank", "chimney", "artwork"):
+        assert any(word in line for line in q.splitlines() if line.startswith("node"))
+    assert 'relation["historic"]' not in q and "out count;" in q
+    old = dict(generator="Overpass API", elements=[dict(type="node", id=1, lat=LAT, lon=LON, tags={"natural": "tree"})])
+    data = json.dumps(old).encode()
+    folder = str(tmp_path / "old")
+    P.write(folder, sq, [P.map_got(data, mapdata.read(data), "test")])
+    kept = P.load(folder)
+    assert kept.map.of("tree") and any("Get it again" in n for n in kept.make().notes)
+    old["elements"].insert(0, {"type": "count", "id": 0, "tags": {"total": "1"}})
+    fresh = mapdata.read(json.dumps(old).encode())
+    assert fresh.credit == kept.map.credit and not any("Get it again" in n for n in fresh.notes)

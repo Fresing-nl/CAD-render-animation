@@ -88,7 +88,7 @@ def boarded(op, w, h) -> None:
     op.tag("boarded")
     n = max(1, round(h / .9))
     for k in range(n):
-        m.box(-.03, w + .03, -.018 - .002 * (k % 2), 0, h * k / n + .003, h * (k + 1) / n - .003, ("door", "timber oak"), skip="b")
+        m.box(-.03, w + .03, -.047 - .002 * (k % 2), 0, h * k / n + .003, h * (k + 1) / n - .003, ("door", "timber oak"), skip="b")
 
 
 def broken(op, w, h, which) -> None:
@@ -344,10 +344,10 @@ def on_slope(sh, c, t) -> None:
             i = f.edge
             n = sh.n[i]
             w, h = .78, 1.18
-            put = 0
+            placed = []
             for k in range(1, 6):
                 x = n * ((k * .37 + t.number) % 1.0)
-                if x < .5 or x + w > n - .5 or _taken(sh, i, x, x + w):
+                if x < .5 or x + w > n - .5 or _taken(sh, i, x, x + w) or any(abs(x - u) < w + .1 for u in placed):
                     continue
                 a, b = _spot(sh, c, i, x, x + w, 1.1, 1.1 + h, .0), _spot(sh, c, i, x, x + w, 1.1, 1.1 + h, .06)
                 g = _spot(sh, c, i, x + .07, x + w - .07, 1.17, 1.1 + h - .07, .064)
@@ -356,8 +356,8 @@ def on_slope(sh, c, t) -> None:
                     _slab_on(sh, a, b, ("frame", "aluminium dark"), ("frame", "aluminium dark"))
                     q = [(0, 0), (w - .14, 0), (w - .14, h - .14), (0, h - .14)]
                     sh.m.face(g, ("glass", sh.house.use), q, pane=q, window=(w - .14, h - .14, t.number))
-                    put += 1
-                    if put > int(t.number * 10) % 2:
+                    placed.append(x)
+                    if len(placed) > int(t.number * 10) % 2:
                         return
     elif t.what == "antenna":
         top = max((q for f in c.faces for q in f.points), key=lambda q: q[2])
@@ -365,7 +365,7 @@ def on_slope(sh, c, t) -> None:
         far = max(others, key=lambda q: math.dist(q, top))
         for k in (.3 + .4 * t.number, .5, .25, .75, .1, .9):             # beside the chimney, not in it
             x, y = top[0] + (far[0] - top[0]) * k, top[1] + (far[1] - top[1]) * k
-            if S.inside_shape((x, y), sh.p.outline, sh.p.yards) and not any(abs(x - q[0]) < q[2] / 2 + .3 and abs(y - q[1]) < q[3] / 2 + .3 for q in sh.p.roof.chimneys):
+            if S.inside_shape((x, y), sh.p.outline, sh.p.yards) and not any(abs(x - q[0]) < q[2] / 2 + .54 and abs(y - q[1]) < q[3] / 2 + .54 for q in sh.p.roof.chimneys):
                 break
         else:
             return

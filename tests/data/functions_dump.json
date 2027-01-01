@@ -555,6 +555,7 @@
 "machines.track_make",
 "machines.track_sets",
 "machines.track_stones",
+"machines.track_tension",
 "machines.transporters",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
@@ -569,6 +570,7 @@
 "motion.drive_device",
 "motion.drive_live",
 "motion.drive_live_wheels",
+"motion.drive_road",
 "motion.drive_ship",
 "motion.drive_step",
 "motion.drive_takes",
@@ -940,6 +942,7 @@
 "machines.track_make",
 "machines.track_sets",
 "machines.track_stones",
+"machines.track_tension",
 "machines.tracks",
 "machines.transporters",
 "machines.vehicle_presets",
@@ -957,6 +960,7 @@
 "motion.drive_device",
 "motion.drive_live",
 "motion.drive_live_wheels",
+"motion.drive_road",
 "motion.drive_ship",
 "motion.drive_step",
 "motion.drive_takes",
@@ -1117,6 +1121,7 @@
 "motion.drive_device",
 "motion.drive_live",
 "motion.drive_live_wheels",
+"motion.drive_road",
 "motion.drive_ship",
 "motion.drive_step",
 "motion.drive_takes",
@@ -1402,6 +1407,7 @@
 "print-window",
 "real-place-credits",
 "real-place-netherlands",
+"real-place-things",
 "remove",
 "render-problems",
 "renders-folder",
@@ -5006,6 +5012,30 @@
 "short": "Over stones"
 },
 {
+"id": "machines.track_tension",
+"title": "Hydraulic track tensioner: a cylinder that pushes an end wheel outward and keeps the track tight",
+"family": "machines",
+"panel": "FRESING_PT_track_sets",
+"fold": "",
+"button": "fresing.trackset_setup",
+"text": "",
+"prop": "",
+"guide": "track-tension",
+"tour": [
+"track_tension"
+],
+"pccheck": [
+"motion.track_tension"
+],
+"lesson": "",
+"since": "0.2.753",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Track tensioner"
+},
+{
 "id": "machines.track_drive",
 "title": "A track that follows a joint (a motor, a cable)",
 "family": "machines",
@@ -6819,7 +6849,7 @@
 "scene.vehicles_full"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.752",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -8069,6 +8099,40 @@
 "short": "Join roads"
 },
 {
+"id": "scene.plants_region",
+"title": "Plants of the world: Region and From a place… for the plant layers",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.plants_region_place",
+"text": "",
+"prop": "",
+"guide": "plants-region",
+"tour": [
+"outdoor_region"
+],
+"pccheck": [
+"scene.plants_region"
+],
+"lesson": "",
+"since": "0.2.750",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"find which trees grow there, and model or download them for every layer"
+],
+"headline": false,
+"short": "Plant region"
+},
+{
 "id": "scene.roads_pin",
 "title": "Roads: pin the road's height at a point, or let it follow the ground",
 "family": "scene",
@@ -8195,6 +8259,71 @@
 ],
 "headline": false,
 "short": "Road country"
+},
+{
+"id": "scene.bumps_ruts",
+"title": "Potholes and ruts brushed into the ground, with their real depth: wheels sink into them",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.terrain_marks_brush",
+"text": "",
+"prop": "",
+"guide": "bumps-ruts",
+"tour": [
+"vehicle_road_yard",
+"vehicle_road_track"
+],
+"pccheck": [
+"motion.vehicle_road"
+],
+"lesson": "",
+"since": "0.2.753",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+2400,
+"sculpt every hole and track into a fine mesh and measure how deep it is"
+],
+"headline": false,
+"short": "Bumps and ruts"
+},
+{
+"id": "scene.speed_bump",
+"title": "A speed bump on every lane, with a right click on a road; kerb stones: wheels feel them",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_bump",
+"text": "",
+"prop": "",
+"guide": "speed-bumps",
+"tour": [
+"vehicle_road_street"
+],
+"pccheck": [
+"motion.vehicle_road"
+],
+"lesson": "",
+"since": "0.2.753",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Speed bump"
 },
 {
 "id": "scene.water_pond",
@@ -8467,6 +8596,74 @@
 ],
 "headline": false,
 "short": "Fill a lake"
+},
+{
+"id": "scene.falling_water",
+"title": "Falling water: a waterfall, a weir or a rapid where a river drops",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.fall_kind",
+"text": "",
+"prop": "",
+"guide": "water-falls",
+"tour": [
+"falling_water"
+],
+"pccheck": [
+"scene.falling_water"
+],
+"lesson": "",
+"since": "0.2.750",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"model a rock ledge or a weir and simulate the water that falls over it"
+],
+"headline": true,
+"short": "Waterfall, weir"
+},
+{
+"id": "scene.water_drop",
+"title": "Water: make a drop in a river, as high as you like",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.fall_drop",
+"text": "",
+"prop": "",
+"guide": "water-drop",
+"tour": [
+"falling_water"
+],
+"pccheck": [
+"scene.falling_water"
+],
+"lesson": "",
+"since": "0.2.750",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"cut a step into the river's bed and level the water on both sides"
+],
+"headline": false,
+"short": "Make a drop"
 },
 {
 "id": "scene.water_shore",
@@ -8818,11 +9015,12 @@
 "real_place"
 ],
 "pccheck": [
-"maker.real_place"
+"maker.real_place",
+"maker.place_things"
 ],
 "lesson": "",
 "since": "0.2.747",
-"changed": "",
+"changed": "0.2.750",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8871,6 +9069,40 @@
 ],
 "headline": false,
 "short": "The far land"
+},
+{
+"id": "scene.place_pieces",
+"title": "A real place's bridges, tunnels, quays, fences, hedges and gardens, changed one by one",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.extra_change",
+"text": "",
+"prop": "",
+"guide": "real-place-pieces",
+"tour": [
+"real_place_pieces"
+],
+"pccheck": [
+"maker.place_pieces"
+],
+"lesson": "",
+"since": "0.2.750",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"model the bridges, quay walls, fences and gardens of a site and fit them to its ground"
+],
+"headline": false,
+"short": "Place pieces"
 },
 {
 "id": "scene.sea_more",
@@ -9719,13 +9951,39 @@
 ],
 "lesson": "",
 "since": "0.2.682",
-"changed": "",
+"changed": "0.2.753",
 "workspaces": [
 "lifting"
 ],
 "manual_estimate": [],
 "headline": false,
 "short": "Crane on road"
+},
+{
+"id": "lifting.crane_arrive",
+"title": "Drives in and sets up: an all-terrain crane's arrival as one animation",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.crane_arrive",
+"text": "",
+"prop": "",
+"guide": "crane-arrive",
+"tour": [
+"crane_arrival"
+],
+"pccheck": [
+"motion.crane_arrival"
+],
+"lesson": "",
+"since": "0.2.753",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane arrives"
 },
 {
 "id": "lifting.crane_setup",
@@ -12329,6 +12587,34 @@
 ],
 "headline": true,
 "short": "Drive a path"
+},
+{
+"id": "motion.drive_road",
+"title": "Drive along this road: in its lane, on the country's side, the way out of a crossing or roundabout with a click",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_road",
+"text": "",
+"prop": "",
+"guide": "drive-road",
+"tour": [
+"vehicle_road_street"
+],
+"pccheck": [
+"motion.vehicle_road"
+],
+"lesson": "",
+"since": "0.2.753",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+420,
+"click a path point by point in the middle of the lane, round every bend and roundabout"
+],
+"headline": false,
+"short": "Along a road"
 },
 {
 "id": "motion.drive_step",

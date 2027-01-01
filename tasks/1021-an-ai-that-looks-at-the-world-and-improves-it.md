@@ -73,3 +73,63 @@ One `[full run]`, `--no-version`, "READY FOR THE LEAD: 1021e". Lands after 1021a
 ---
 
 ## Reports
+
+### 1021a – the base (30 Dec 2026)
+
+**What there is now.** Pure Python, no button in the app yet (that is 1021b); no version.
+- **Names that last** (`core/world_names.py`): every house, street, wood, fence, yard and tree has a name; where it lies counts more than the map's
+  number, so neighbours that get each other's numbers keep their names.
+- **The layer** (`core/world_edits.py`): one row per change – what, from, to, why, how sure, which run. What the user did always wins. Taken back by run,
+  by kind or one by one; a row that no longer fits is kept aside with its reason.
+- **On the place** (`core/world_draw.py`): what 0863c's plain houses can show is written into them; the rest waits in the layer and is counted (styles, year,
+  care: for 1018c).
+- **Rules** (`core/world_rules.py`) and **21 tools** for an AI (`core/world_tools.py`), limits per run, and the list as a file (`.frworld`), read as if from a
+  stranger.
+- For b: `tasks/1021/WORLD-API.md` (section 7: what it needs in files that were not this task's).
+
+**Measured on the 4-core test machine.**
+- Names: 0863a's six places, 200 small changes of the map each: every house, wood, fence and tree kept its name; of the streets at most 2 may be lost by
+  the test's own limit.
+- 1,000 changes over 1 km² of invented town (1,060 houses left standing, 1,837 things set along the streets): laid in 0.72 s the first time, 0.06 s
+  again. Written into the place in about 3.5 s.
+- Things along all 71 streets, all kinds at once (over 700 rows): 3.4 s; it was 51 s before the limits.
+
+**The independent tester** (a Claude subagent that did not write the code) found 16 faults while all 76 of my own tests passed. The worst: an AI could move or
+take away what the user had put; cards accepted in another order moved the wrong thing; changes went to the neighbour when map numbers were swapped; one
+bad value in a list stopped the tools for good. All 16 are mended, with tests in `tests/test_world_breaker.py`; its own scripts were run again afterwards.
+
+**Left open.**
+- The names 1021p was to give: only its first finding was on `main`, and it is in the note (section 7, 6).
+- "What the world check says" answers that there is none yet, until 1020a.
+- Windows, outlines and new houses the user makes in the tabs have no row; `hand_notes` names them and b must ask before it makes those houses again.
+- A thing of an AI that the user turned or moved stays where the user left it, also inside a house: the user's word stands.
+- Not tried: a file with 10,000 real rows (it is refused above 5,000), anything in Blender.
+
+**Runs.** One `[full run]` (52812797892), green. "Linux - test suite 45 + packaged self-test" was stopped at its 19-minute limit the first time, after all
+its 1,301 tests had passed; run again once, green in 17 minutes. None of this task's tests are in it: `test_train_frame.py` is far longer than planned (task
+1027). Queued when 0863c is on `main`.
+**Model.** Opus · High was right: the names and the order of the layer took most of the thinking.
+
+### 1021e – No edit is lost when the AI improves a place (31 Dec 2026)
+
+**Branch** `task/1021e-edits-hold` · no version. Based on 1021a `ab603d89d`, with 1015a `4519fe790` and 1020a `fd4dd76d1`.
+The brief specified GPT-6.3 Astra · High. High suits the risk of losing work. This Codex session identifies itself as GPT-6 and cannot verify the picker label or effort. No subagents.
+
+**Before** · Six failures in `f61686eec` reproduced 1007l findings 2, 3, 4 and 8. The 30° turn went unseen, the hedge and fence both returned, the Dutch pass dropped both centre lines, and the check failed JSON encoding.
+
+**After** · The real outline is compared from either end and any corner. Changes without a row are marked “kept only by the question”. Unresolved notes block cards and replay when passed to the core. Map ids follow clipped spans, explicit lines survive fitting, and only the finished place can confirm a row. Check results give editable names or “cannot be edited”. The [kind-by-kind table and calling order](1021/WORLD-API.md#what-the-finished-place-keeps-1021e) cover all first-lot fields.
+
+**Local Linux checks** · 489 distinct tests passed. The world suite passed 173, then the focused file passed all 17 including two added cases. Place parts, extras and real place passed 314, including the Dutch garden test rerun with its local server allowed. An early roof verification error was fixed and retested. The offline checks of task rows, counts, groups, functions, compatibility and next-version entries passed. The list tool regenerated unrelated crane animation keys differently locally. Kept the tested 1015a file unchanged.
+
+| Made place after book reload | Findings sent as JSON | Editable references including both ends | Different pieces opened |
+| --- | ---: | ---: | ---: |
+| Village | 11 | 12 | 12 |
+| Port | 13 | 13 | 7 |
+| Industrial | 18 | 18 | 10 |
+| River | 12 | 19 | 14 |
+| Coast | 2 | 2 | 1 |
+| Farmland | 0 | 0 | 0 |
+
+All 64 references in 56 findings opened with `world_piece`. No false hand notes after reloading the six books. Separate tests covered a read-only bollard and two possible owners.
+
+**For the lead** · One final `[full run]` push. GitHub Actions status is unavailable in this Git-only environment. Check the verdict before queueing after the three prerequisites. No queue or merge into main here. 1021b must pass Blender-only warnings such as face colours to `hand_notes`, keep the old place until answered and pass the unresolved list to both entry points. No button or saved-project change here.

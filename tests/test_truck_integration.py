@@ -178,9 +178,11 @@ def test_suction_excavator_keeps_its_body_length():
 
 @pytest.mark.parametrize("cab", CABS)
 def test_saved_truck_at_normal(cab):
-    # As in cab_prints, fix NumPy's CPU dispatch before its first import.
+    # NumPy and its BLAS library dispatch independently. Different matrix
+    # kernels change rounding enough to choose different triangles to keep.
     import cab_prints
-    env = {**os.environ, **cab_prints.PLAIN, "OPENBLAS_NUM_THREADS": "1", "PYTHONPATH": str(Path(__file__).resolve().parents[1])}
+    env = {**os.environ, **cab_prints.PLAIN, "OPENBLAS_NUM_THREADS": "1", "OPENBLAS_CORETYPE": "Nehalem",
+           "PYTHONPATH": str(Path(__file__).resolve().parents[1])}
     result = subprocess.run([sys.executable, __file__, cab], env=env, capture_output=True, text=True, timeout=900)
     assert result.returncode == 0, (result.stderr or result.stdout)[-2000:]
 
@@ -217,8 +219,14 @@ def test_thinned_panel_keeps_its_placed_axis():
         assert 0 < len(thin.T) < len(placed.T)
         assert thin.spin_axis == placed.spin_axis and thin.panel
         assert set(thin.end_rings(thin.V)) == {-1, 1}
-    pair = kit.join([placed, placed.moved(t=(1, 0, 0))])
-    assert pair.panel and pair.spin_axis == placed.spin_axis
+    assert kit.join([placed]).spin_axis == placed.spin_axis
+    # Concentric sleeves share an axis. Two shelves side by side or at
+    # different heights cannot use one pair of end rings for thinning.
+    sleeve = kit.revolve("SLEEVE", "steel", [(0, 0), (.1, 0), (.1, .5), (0, .5)], axis="x")
+    assert kit.join([p, sleeve]).spin_axis == p.spin_axis
+    for offset in ((1, 0, 0), (0, 1, 0)):
+        shelves = kit.join([placed, placed.moved(t=offset)])
+        assert shelves.panel and not shelves.spin_axis
     assert not kit.join([p, placed]).spin_axis
     ring = wheel.turns(placed, 4)
     assert ring.panel and ring.spin_axis == placed.spin_axis

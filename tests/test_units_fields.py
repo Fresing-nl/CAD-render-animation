@@ -143,13 +143,22 @@ def test_labels_follow_the_choice(metric):
     assert F.label("Mass", "mass", "t") == "Mass (lb)"
 
 
+def rna_properties(cls_name):
+    """The registered properties of a class with twins: a group's, or a button's own form (task 1015a)."""
+    import bpy
+    cls = bpy.types.PropertyGroup.bl_rna_get_subclass_py(cls_name)
+    if cls is not None:
+        return cls.bl_rna.properties
+    family, name = cls_name.split("_OT_")
+    return getattr(getattr(bpy.ops, family.lower()), name).get_rna_type().properties
+
+
 def test_every_twin_names_a_float_setting_and_has_a_tooltip(app):
     bpy, F = app
     assert len(F.TWINS) >= 120
     for full, (key, kind, stored) in F.TWINS.items():
         cls_name, twin = full.split(".")
-        cls = bpy.types.PropertyGroup.bl_rna_get_subclass_py(cls_name)
-        props = cls.bl_rna.properties
+        props = rna_properties(cls_name)
         assert props[key].type == "FLOAT", full
         assert props[twin].description, full
         assert "(mm)" not in props[twin].name and "(m)" not in props[twin].name, full

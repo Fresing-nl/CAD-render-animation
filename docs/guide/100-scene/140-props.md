@@ -5,7 +5,7 @@
 
 Things everyone knows the size of, made in detail so they hold up in a close shot: **Person**, **20 ft
 container** (ribbed walls, door bars), **Euro pallet** (two layers of taped boxes), **Safety barrier**, **IBC tank**
-(1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas) and **Tool trolley**. No
+(1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas), **Tool trolley**, **Speed bump** and **Kerb stones** ([wheels feel them](#speed-bumps)). No
 brand names or logos anywhere.
 
 1. Open **5 Scene & Render > Props for scale**. Click a prop button or **More…** to browse the library. When you add

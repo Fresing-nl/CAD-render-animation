@@ -91,6 +91,11 @@
    "changed": "0.2.741",
    "fp": "5b38c3744243d1c5"
   },
+  "crane_arrival": {
+   "added": "0.2.753",
+   "changed": "",
+   "fp": "dc324e602b53a652"
+  },
   "crane_setup": {
    "added": "0.2.161",
    "changed": "0.2.656",
@@ -140,6 +145,11 @@
    "added": "0.2.47",
    "changed": "0.2.463",
    "fp": "159862630851524f"
+  },
+  "falls": {
+   "added": "0.2.750",
+   "changed": "",
+   "fp": "4c49aa2597c78d96"
   },
   "film": {
    "added": "0.2.599",
@@ -398,8 +408,8 @@
   },
   "multi_lift": {
    "added": "0.2.575",
-   "changed": "0.2.656",
-   "fp": "d04b61daac1af47f"
+   "changed": "0.2.750",
+   "fp": "d88bcab59a723064"
   },
   "multi_sea": {
    "added": "0.2.704",
@@ -418,8 +428,8 @@
   },
   "outdoor": {
    "added": "0.2.474",
-   "changed": "0.2.685",
-   "fp": "944194d3a14448d5"
+   "changed": "0.2.750",
+   "fp": "805690643df38f25"
   },
   "outdoor_beach": {
    "added": "0.2.674",
@@ -498,8 +508,8 @@
   },
   "real_place": {
    "added": "0.2.747",
-   "changed": "",
-   "fp": "6cb615ce04df0424"
+   "changed": "0.2.750",
+   "fp": "d232ae2c57efaca8"
   },
   "ring_lift": {
    "added": "0.2.665",
@@ -523,8 +533,8 @@
   },
   "road_vehicles": {
    "added": "0.2.705",
-   "changed": "0.2.742",
-   "fp": "5daf954805e64bf9"
+   "changed": "0.2.752",
+   "fp": "351274d99aa84a08"
   },
   "rotary4": {
    "added": "0.2.52",
@@ -651,6 +661,11 @@
    "changed": "",
    "fp": "20fa3127be5fb5ac"
   },
+  "tracktension": {
+   "added": "0.2.753",
+   "changed": "",
+   "fp": "a8259d37cc029677"
+  },
   "trailers": {
    "added": "0.2.697",
    "changed": "",
@@ -678,13 +693,18 @@
   },
   "vehicle_presets": {
    "added": "0.2.682",
-   "changed": "",
-   "fp": "3c3f2f7dbe6d3873"
+   "changed": "0.2.753",
+   "fp": "5a921b63274261cc"
   },
   "vehicle_ride": {
    "added": "0.2.664",
    "changed": "0.2.691",
    "fp": "c036ceeb4ca71181"
+  },
+  "vehicle_road": {
+   "added": "0.2.753",
+   "changed": "",
+   "fp": "665d950100ccc948"
   },
   "vehicle_tyres": {
    "added": "0.2.691",

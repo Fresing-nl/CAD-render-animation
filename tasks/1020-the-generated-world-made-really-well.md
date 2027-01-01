@@ -45,6 +45,33 @@ A function that goes over a made place and gives a list: **what · where (point)
 4. Each kind has a limit that can be set, a test place that has the fault and one like it that has not. **Few false ones count more than finding all:** on 0863a's six places at most 5 % false, looked at one by one.
 5. 1 km² of town in under 10 s on the 4-core machine, beside 25,000 parts.
 
+## Report 1020a – The world check
+
+**Branch** `task/1020a-world-check`, from 0863c `f3de48ce5` with the brief from main. [How to call it and what each limit means](1020/CHECK-API.md). The lead queues it. No change to the panel, guide, version or task list.
+
+**Built.** The same read-only check takes a Place, a worked-out place or the current Blender scene. It covers 12 physical faults, eight signs of repetition or emptiness and a street comparison. Each finding names the piece and gives a point, severity, view and remedy. Extra pieces can include 1020b/c's planned solids and wires. The 100 seeded street samples give visible counts by kind within 10, 50 and 200 m. The comparison uses the lower ends of [1020p's estimates](https://github.com/Fresing-nl/CAD-render-animation/blob/12efe6261d15c49c5ad376b2a14f862ef6d43f8d/tasks/1020/REF-judged.md), marked as guesses.
+
+**Individual check.** I looked at all 56 findings, one local plan per finding, with the piece data, lengths, finishes and counts. These were the six invented 0863a maps made with 0863c, 600 street samples in total. Numbers below follow `python tests/world_check_places.py` in the test venv.
+
+| Place | Findings checked in order |
+| --- | --- |
+| Village | 1 six matching roofs. 2–11 little street furniture even where there are houses. |
+| Port | 1–6 long clear edges. 7 bare paving at (445, 276). 8–13 no street items in sight. |
+| Industrial | 1–8 clear edges. 9 unmarked parking area. 10 bare paving at (359, 28). 11–18 no street items in sight. |
+| River | 1, 2, 4–6 matching roofs. 3 and 7 matching walls. 8–9 clear edges. 10–12 little street furniture. |
+| Coast | 1 clear edge along Dune Street. 2 no street items in sight. |
+| Farmland | No findings. An unlit country lane can be right. |
+
+I counted port 7 and industrial 10 against the check. Both really are bare, but there may be good reason to keep working space clear. **2 of 56, or 3.6%**, on these examples after tuning. This is a judgement on the six test places. The earlier pass treated bushes around tree trunks as clashes and some farm drives like access to a factory. Both are corrected.
+
+**Tests and time.** 136 local tests passed, including a bad and a near-good case per rule, changed limits, a real Blender edit, and all 110 nasty-map tests with the check also called after each successful make. Local precheck passed. On Linux, Blender 5.2.3 as a Python module, four CPU cores available, `python tests/world_check_places.py --town` gave **2.186 s and 2.043 s** for the check alone, identical results. 1 km², 1,150 buildings, 71 roads, 206 trees, 5,312 bushes and 25,000 additional linked mesh objects, 32,411 objects in all. The added parts all used one cube mesh.
+
+**GitHub.** Two runs. The [first code push](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52802911716) ran broadly with 0863c in the branch. Only the Windows installer job failed, on “Render server on this PC” after 60 s. The [final full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52808041191) on `e82ad7388` passed, including that Windows job. No installer or server changes.
+
+**Limits.** It checks local access, sight lines to representative points, building and object footprints, trunk heights and supplied surfaces. It can miss a way round an obstruction, a crown grazing a roof or detail hidden in a mesh. Suggested eyes can need adjusting. A moved or reshaped footprint changes its geometry key. Incoming plan ids are kept. Real place does not yet make every kind of piece, so paired tests supply the rest.
+
+**Model and effort.** The brief specifies GPT-6.3 Astra · High. This session identifies itself as Codex, GPT-6, without a verifiable picker label or effort setting. High was appropriate for the geometry, timing and false-alarm checks. No subagents.
+
 # 1020b – Along the street
 
 **Who:** second AI · **Branch:** `task/1020b-along-the-street`, from 0863c's finished branch · **Area:** new `core/place_street.py`, `core/place_street_rules.json`, tests, `tasks/1020/STREET-API.md`
@@ -64,7 +91,7 @@ A place on the earth gives: driving side, road markings, sign family, lamp and p
 
 # 1020e – The ground
 
-**Who:** worker · **Model:** Opus · effort High · **Starts:** when j and 1018b are on `main` · **Area:** `core/ground_looks.py`, new `core/ground_wear.py`, `blender/maker_terrain.py`, `blender/maker_scatter.py` after j, tests, page
+**Who:** second AI (31 Dec) · **Model:** GPT-6.3 Astra · High · **Starts:** now · **Area:** `core/ground_looks.py`, new `core/ground_wear.py`, `blender/maker_terrain.py`, `blender/maker_scatter.py` after j, tests, page
 From 1020p's rows E, W, P, N (edges, unworn ground, lost paths, bare waterline): 55 of 120 views.
 1. **An edge is a thing:** grass against paving, gravel against grass, field against ditch, sand against pavement each get their own edge (a raised lip of soil, a frayed line, weeds, grit washed over, a drip line at a wall), by age and care, not a blur between two pictures.
 2. **Wear:** where people cut the corner, at gates, bus stops, benches, under swings; where trucks turn, park and brake; wheel tracks on verges and at site entrances; worked out from streets, doors, gates and swept ways.
@@ -84,18 +111,20 @@ End with "READY FOR THE LEAD: 1020g".
 
 # 1020h – The far land, round 2
 
-**Who:** worker · **Model:** Opus · effort High · **Starts:** 0863d on `main` and his pick of A, B or C (`tasks/1020/REF-far.md`; the lead advises B) · **Branch:** `task/1020h-far-land-2` · **Area:** `core/place_far.py`, new `core/place_far_town.py`, `core/place_far_marks.py`, `blender/outdoor_looks.py`, tests, page
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Starts:** now · **Branch:** `task/1020h-far-land-2` · **Area:** `core/place_far.py`, new `core/place_far_town.py`, `core/place_far_marks.py`, `blender/outdoor_looks.py`, tests, page
 Read `tasks/1020/REF-far.md` ("Brief for h", the twenty objects, the four ways over the edge) and `tasks/layout/0863d.md`.
+**His pick (31 Dec): B now, with C’s haze.** So: B as shown (houses in groups by street and use, room kept for the local outline against the sky, all four ways over the edge), and from C **only the haze**: thicker low down, thinner with height, brighter towards the sun, one calculation together with the weather that is there, no second fog over the whole picture. C’s late-season colours are **not** part of it (1037k, later); leave the month as a number that can be handed in. A clear day stays clear: compare with the photos of the reading.
+**End:** page for his look, one `[full run]`, "READY FOR THE LEAD: 1020h"; the lead queues.
 1. **One list of what crosses the edge,** made first and shared with **i** (`tasks/1020/EDGE-API.md`, early on `main`): roads, tracks, water, rows of trees, field lines, each with its lasting name, middle line, width, height, surface, where its marks stand, and where it ends in truth. i makes the joint, h what goes on behind it. Corridors are kept free before anything is planted or built.
 2. **The district can be read by its horizon:** what the land is used for decides what stands there, not one number of houses for all (port and polder both stop at 2,600 houses today). Real footprints where the map has them; else roofs by street, "guess". Then the objects of the reading in its order: halls, tanks, ships, cranes, church towers, turbines; masts and pylons with wires.
 3. **Woods:** crowns on edges and in gaps, a closed roof of leaves inside. No cards that turn with the camera (the reading measured two ghosts).
-4. **Light and distance:** colour by month, wetness and height as in the square; haze by height only where it helps. Water keeps its mirror.
+4. **Light and distance:** colour by month, wetness and height as in the square; haze as in his pick above. Water keeps its mirror.
 5. **Limits:** 150,000 triangles, 3 MB of heights, at most 5 % more turning time (Heavy); the seam, a known road and what the user moved are never what is cut. Everything stays the same from every side and through a flight.
 6. **Page for his OK:** the two views of the reading and its three worst, before and beside after; a slow flight over the edge both ways. One `[full run]`, queue.
 
 # 1020i – The seams
 
-**Who:** worker · **Model:** Opus · effort High · **Starts:** when 0863d and 1015a are on `main` · **Area:** `core/place_extras.py` (`_end`, `_one_bridge`, quay ends), `core/extra_pieces.py`, `core/place_far.py` (its inner ring), new `core/place_seams.py`, tests, page
+**Who:** second AI (31 Dec) · **Model:** GPT-6.3 Astra · High · **Starts:** now · **Area:** `core/place_extras.py` (`_end`, `_one_bridge`, quay ends), `core/extra_pieces.py`, `core/place_far.py` (its inner ring), new `core/place_seams.py`, tests, page
 1. **Bridge to road:** the road's surface, camber, kerbs, walks, markings and wear run on over the joint without a step in height, width or colour; a movement joint as a real thing; the barrier runs on past the bridge and ends as it does in reality.
 2. **Bridge to ground:** abutment with wing walls, a bank of the right slope with grass, stone pitching or concrete under the deck, stairs or a path where there is one, drain and dry strip under it where nothing grows; the bed below goes on. No straight cut in the terrain, no floating end, no road that sinks into the bank.
 3. **The same for** tunnel mouths, quays (their ends meet the bank with a return wall or stones), jetties, retaining walls, yards against grass.
@@ -162,3 +191,61 @@ does not expose the exact picker or effort. Medium suited the tables. No subagen
 **GitHub.** Two successful runs, no retries. [First working tables](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52802522439)
 on `332b755fc` and the [final full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52806501210)
 on `24821e1b5` (163 passed, 8 skipped). Ready for the lead to queue.
+
+### 1020b – Along the street · core ready for the lead
+
+Built on `task/1020b-along-the-street` from 0863c `f3de48ce5`, bringing in the brief from main. Last code commit `f469757b6`. Pushed only to this branch. No queue or change to the live task list.
+
+- [Street API and wanted list](1020/STREET-API.md). Seeded rows of lamps and trees, bins, cabinets, bollards, signs and approach marks, bays, parked cars, work vans and skips. The planner uses fitted road geometry, local way tags and 1020p's weekday estimates. It reserves access, sight triangles, dropped kerbs, bus stops and supplied 0884b swept paths. Edits and deletions use lasting IDs. The caller retains the edits. No new models or looks.
+- **Map limits.** Use the original map answers for tagged nodes. 0863c's parsed map drops stop and furniture nodes and its online query does not request all of them. A house with no door gets a guessed way out. Missing assets, including bus shelters, bicycle stands, road covers and street-name plates, have sizes and uses in the wanted list. A marked need is never drawn as another object.
+- **Linux, four cores, Python 3.13.** The new test first failed at import. All 16 street tests passed. All 110 tests in `test_nasty_maps.py` passed with a local wrapper also planning each of the 60 places made, checking finite JSON and unique piece IDs. Task list and test group checks passed. In a separate copy with 1015a `eda81465c` and 1020d `332b755fc`, ran the planner after `place_fit.work_out` on all six invented maps. Village 474, port 703, industrial 671, river 194, coast 99 and farmland 17 pieces. Checked the data, no rendered views.
+- **1 km² town.** Three fresh builds of `make_test_places.big("town", 1000)` with 1,150 buildings and 15.19 km of streets. Compared `real_place.make` from parsed data with that same build plus both planners. Street read the original bytes, land used the parsed map. Tested with separate copies of 1020c `bea4f2120` and 1020d `332b755fc`. Median times were 20.32 s for the base, 1.59 s for streets and 1.01 s for land. Combined ratios 1.128, 1.142 and 1.149, under 1.20. The town gave 2,882 street pieces but only one land piece. This measures planning on that town, not Blender or land-heavy scenes. All 16 tests passed again with 1020d present.
+- **Next dependency.** 1015a is still awaiting approval on main at `4f2c449bb`. The maker call, Street things tick and Few · Usual · Many controls, guide, lane check of the app and one `[full run]` remain for that step. No full run requested. GitHub Actions results could not be read here under the Git-only repository connection. No Windows or GPU check.
+- **Model.** Codex, GPT-6. The brief specified GPT-6.3 Astra · High. The session does not expose the exact picker variant or effort. High was appropriate for the geometry and the map exceptions. No subagents.
+
+### 1020c – The land between · 30 Dec 2026
+
+**Core ready for the lead** on `task/1020c-the-land-between`, from 0863c `f3de48ce5` with the brief from main. [Land API](1020/LAND-API.md) covers the two inputs, editable records and missing pieces. Only this branch was pushed. No queue entry.
+
+- The planner reads the original map alongside the made place. It plans seasonal fields and shared boundaries, grazing land, fruit and vine rows, woods, heath, banks, park and play areas, sports grounds, allotments, cemetery plots, parking and school yards. It flags inferred gaps and distinguishes mapped crops and bearings from guesses. Changes and deletions are reapplied by id.
+- Existing assets only. The wanted list gives sizes and uses for troughs, benches, swings, goals, hoops, nets, grave markers, crops and vines. Ground paints stand in for crops and low shrubs for vines. No new shapes, looks or project fields.
+- **284 distinct tests passed locally** across `test_place_land` (29), `test_map_to_pieces` (93), `test_nasty_maps`, `test_make_place` and `test_place_parts` (162 together). The planner ran on all ten nasty maps without changing saved data. Checked edits, slopes, holes, plant and paint ids, fence, marking and parking settings. The six invented places produced 365, 1, 61, 43, 38 and 279 records in village, port, industrial, river, coast and farmland order. Local checks of test groups, functions, compatibility, counts, task list and stamps passed.
+- **1 km² town on four Linux cores** with 1,150 buildings and 71 roads. One `real_place.make` took 35.17 s. Adding the median of three paired runs of 1020b `f469757b6` and 1020c `f5237e7b1` gave 40.54 s, **1.153×** against the 1.2× limit. Used the same parsed map, NL, 1020d `332b755fc` available, other tests running. This town had 2,882 street pieces and just one land mask. The farmland plan alone took 1.26 s. Core timings exclude drawing.
+- **Open for the lead.** 1015a still awaits approval on main (`ffa97c41b`). The shared maker lines, **Land in detail** tick, app checks, guide and What's new follow that dependency. One `[full run]` requested on `f5237e7b1`. Its verdict is unverified here because the Cloud environment permits Git transport only and no workflow reader is available.
+- Second AI, Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. The exact picker label and effort were unavailable to verify. High was appropriate for the geometry and repeatability checks. No subagents.
+
+### 1020k – The planners stand on the finished place
+
+[Progress](1020/k/PROGRESS.md) · `task/1020k-planners-fit` · base `9accc9b8d` · for the lead with `--no-version`. Only the running row went to main. No queue, merge, button or saved-project change.
+
+**All 193 findings in [1007l](1007/l/REVIEW-2nd.md#eight-places-every-check-row) accounted for.** Repeated 12 floating feet, seven buried feet and two orchard overlaps. All 21 gone. The other 172 matched in order by check and both piece names, with no new rows. They are 52 pose, 40 empty, 28 edge, 26 spacing, 14 roof row, eight bare and four colour prompts. All 800 pairs of sample eyes and directions stayed fixed between the two inspections.
+
+| Place | Base findings | With plans, review → fixed | Street / land rows | Base check, s | Planning and solids, s | Second check, s | Whole run, s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Village | 9 | 3 → 2 | 486 / 365 | 1.75 → 2.76 | 1.17 → 1.95 | 2.66 → 1.56 | 51.65 → 51.82 |
+| Port | 13 | 33 → 33 | 699 / 1 | 0.24 → 0.30 | 1.67 → 1.60 | 0.55 → 1.02 | 21.19 → 23.66 |
+| Industrial | 17 | 20 → 20 | 670 / 61 | 0.80 → 0.68 | 1.32 → 1.31 | 1.02 → 0.98 | 35.64 → 31.75 |
+| River | 12 | 9 → 9 | 189 / 55 | 1.48 → 1.56 | 2.50 → 3.21 | 1.73 → 0.92 | 39.73 → 40.08 |
+| Coast | 2 | 1 → 1 | 91 / 38 | 0.63 → 0.24 | 0.58 → 0.32 | 0.71 → 0.30 | 12.33 → 12.16 |
+| Farmland | 0 | 0 → 0 | 19 / 281 | 0.37 → 0.24 | 0.81 → 1.05 | 0.71 → 0.44 | 12.79 → 15.10 |
+| Dock | 13 | 29 → 29 | 678 / 1 | 0.66 → 0.11 | 2.87 → 2.77 | 0.44 → 0.50 | 25.04 → 26.09 |
+| Hill | 10 | 22 → 2 | 486 / 365 | 1.08 → 3.04 | 1.12 → 1.63 | 3.85 → 1.21 | 71.60 → 75.17 |
+| Total | 76 | 117 → 96 | 3,318 / 1,167 | 7.00 → 8.94 | 12.03 → 13.84 | 11.67 → 6.94 | 269.96 → 275.84 |
+
+**How to repeat.** Use the eight invented maps, ground, NL, gardens and rail preparation at 0.15 m from 1007l. Used the review's `place_rails.ready` from `6680103fe` only in the local test, since 0906b is separate. Before, pass bytes to street. After, pass the same Ready and parsed map to both planners. Use street seed 7 at 14 h, land seed 1 in June. Inspect with seed 17 before and after adding `world_check.planned(street + land, terrain)`. Prepare the fixed place once with `world_check.prepare(ready)`. It shares the fitted water, pieces, spatial indices and sample positions. It counts visibility again after adding solids. Prepare again if the place changes.
+
+**Two baselines.** Main already protects the ground beside roads in 0834i. It reproduced five hill height faults and eight hill findings with plans. To reproduce all 22 from the review, repeated the hill with just that protection disabled locally, then repeated the fix on both terrains. The timing columns compare unmodified main with the fix, using one paired run per map in separate Python 3.13 processes on Linux, four cores, one BLAS thread, other tests running. CPU seconds from input generation through the second check, excluding Blender. Total time rose 2.2% in this run. The second check took 41% less.
+
+**What changed and what to pass on**
+
+- **5 · Tracks and edits.** Rules, planners and check use the fitted track footprint and height, with a fallback for map lines. Reserved 2.6 m either side, 0.6 m below and 6.8 m above rail level, and the 20 m crossing square. The two 20 ft containers at (−80, 157) and (300, 163) used to pass both checks. Both are refused now, and forcing them in gives rail findings on t2 and t3. Pass `placed=written.things` from the layer to `place_fit.work_out` or either planner. The accepted tree at (−186.20, 356.22) displaced `City Road/tree/-1/2` and 678 rows became 677. The eight blocked port edits, including turn-only patches, return their ids and “level crossing” in `build()["left"]`. Safe moves and explicit heights survive. The railway index belongs to the live catalogue. Rebuild the catalogue from the place after a reload.
+- **6 · Pavement.** Sample the actual triangles of the supporting ribbon, falling back to terrain outside it. A separate vertical ray through 195 hill feet found a maximum error below 0.001 mm on both terrains, down from 2.541 m in the review. The steep-street test used to measure against hidden ground under a road. It now checks both surfaces where drawn. A deliberate 30 mm miss is detected at a 10 mm limit.
+- **7 · Trees.** The orchard's paint takes ownership of its blurred coarse scatter, including in the preview. Mapped single trees keep their space. With gardens only, reported and standing counts now agree at 769 in village and hill (was 784), and 1,746 at river (was 1,747). With land detail and street things on, each village had 562 scattered and 550 loose trees. Both reported 1,112. The original fruit tree remained. Its old 0.106 m neighbour was gone. The nearest scattered tree to any fruit tree was 4.62 m away.
+- **9 · Country.** On seven 304 m streets I checked driving side, main track type and gauge, and the pattern, side and dimensions of the painted give-way mark. The straight approach now uses the junction maker’s block and double-line dimensions. Dublin left 1,600 mm, Tokyo left 1,067, Madrid and Lisbon right 1,668, London and Sydney left 1,435, Amsterdam right 1,435. A tagged Tokyo street and railway kept right-hand traffic, centre line and 1,435 mm gauge. Guesses appear in the road notes and rail facts.
+- **14 · Read once.** The parsed map retains tagged stops, lamps and entrances. A test fails on a second map load or water calculation, and on rebuilding the fixed pieces. Three small handovers beyond the listed files were needed on combined main. `mapdata.py` retains those nodes, `world_names.py` puts railway space on the live book and 1031b's `place_things.py` passes the orchard mask, pavement and approach marking choices to the drawing step.
+
+**Local checks.** 1,022 distinct tests passed across 22 files on Linux, Python 3.13 and Blender 5.2.3. That includes 16 new tests, 110 nasty maps, 135 nasty rail cases and 33 Blender place-making cases. Counted the successful reruns once. Fixed the steep-street reference surface, the live Blender check with no raw map and validation of lowercase railway country ids. Repeated the eight maps on the final code. Both lists of findings and all 3,318 street and 1,167 land records matched the fixed run exactly. Task list, test grouping, compatibility, counts, function list and next-stamp checks passed. The release fragment reminder is for versioned tasks.
+
+**Hand-off.** One final push requests `[full run]`. GitHub Actions status is unverified here. The workflow reader could not authenticate. No Windows or GPU check. The lead handles review, queue and merge.
+
+**Model and effort.** Second AI, Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. This session does not expose the exact picker variant or effort. High was appropriate for the geometry and edit checks. No subagents.

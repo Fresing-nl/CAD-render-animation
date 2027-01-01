@@ -348,19 +348,23 @@ def test_rings_loops_and_a_street_that_joins_itself():
     assert pl.counts["road_m"] > 700
 
 
-def test_a_bridge_over_a_brook_is_a_street_and_one_over_a_street_is_left_open():
+@pytest.mark.parametrize("mapped", [False, True])
+def test_a_brook_needs_an_explicit_bridge_but_a_street_below_is_enough(mapped):
     def draw(m):
         m.way([(-190, 60), (190, 50)], waterway="stream")
         m.street([(0, -190), (0, -40)], "tertiary", name="Hill")
         m.street([(0, -40), (0, 20)], "tertiary", name="Hill", bridge="yes", layer=1)
         m.street([(0, 20), (0, 45)], "tertiary", name="Hill")
-        m.street([(0, 45), (0, 65)], "tertiary", name="Hill", bridge="yes", layer=1)
+        m.street([(0, 45), (0, 65)], "tertiary", name="Hill", layer=1, **({"bridge": "yes"} if mapped else {}))
         m.street([(0, 65), (0, 190)], "tertiary", name="Hill")
         m.street([(-190, -10), (190, -10)], "secondary", name="Low")
     pl = make(draw)
-    assert [b.over for b in pl.bridges] == ["Low"]
+    assert [b.over for b in pl.bridges] == (["Low", "river 1"] if mapped else ["Low"])
     names = [r for r in map_faults.roads_of(pl) if r.id.startswith("Hill")]
-    assert len(names) == 2 and max(r.line().length for r in names) > 150
+    if mapped:
+        assert len(names) == 3 and max(r.line().length for r in names) < 151
+    else:
+        assert len(names) == 2 and max(r.line().length for r in names) > 150
     assert map_faults.faults(pl, store=False) == []
 
 
@@ -618,3 +622,75 @@ def test_a_terrain_with_a_junction_opens_to_the_same_ground(kind):
         k = st.keep(X, Y, 1.0)
         every = every if k is None else every * k
     assert np.array_equal(t.keep(X, Y, 1.0), every)
+
+
+def test_building_group_and_parts():
+    part = {"building:part": "roof", "height": "12", "min_height": "9", "building:levels": "3",
+            "roof:shape": "dome", "building:colour": "red", "building:material": "brick", "wikidata": "Q0"}
+    elements = [dict(type="node", id=i, lat=x, lon=y) for i, (x, y) in enumerate([(1, 1), (1, 2), (2, 1)], 1)]
+    elements += [dict(type="way", id=i, nodes=[1, 2, 3, 1], tags=t)
+                 for i, t in enumerate([{"building": "yes"}, part, {}], 1)]
+    elements.append(dict(type="relation", id=8, tags={"type": "building"},
+                         members=[dict(type="way", ref=i, role="outline" if i == 1 else "part") for i in (1, 2, 3)]))
+    m = M.read(json.dumps(dict(elements=elements)).encode())
+    group, = m.of("building_relation")
+    assert group.members == (("outline", "way/1"), ("part", "way/2"), ("part", "way/3"))
+    assert len(group.rings) == len(m.of("building")) == 1
+    roof, other = m.of("building_part")
+    assert roof.tags == part and other.id == "way/3" and other.rings
+
+
+def test_more_features_and_tags():
+    examples = {"water_feature": ("waterway", "waterfall rapids weir dam lock_gate sluice_gate"),
+                "terrain": ("natural", "cliff ridge arete peak saddle cave_entrance spring earth_bank"),
+                "structure": ("man_made", "embankment cutting tower chimney lighthouse windmill obelisk water_tower communications_tower"),
+                "landmark": ("tourism", "artwork attraction")}
+    nodes = []
+    for kind, (key, words) in examples.items():
+        for word in words.split():
+            nodes.append(dict(type="node", id=len(nodes)+1, lat=1, lon=2, tags={key: word, "ele": "98"}))
+            assert (kind, word, False) in M.kinds_of({key: word}, False)
+    m = M.read(json.dumps(dict(elements=nodes)).encode())
+    for kind, (_, words) in examples.items():
+        assert [t.what for t in m.of(kind) if t.tags["ele"] == "98" and len(t.points) == 1] == words.split()
+    assert sum(m.counts().values()) == len(nodes)
+    assert ("water_feature", "lock", False) in M.kinds_of({"waterway": "canal", "lock": "yes"}, False)
+    assert M.kinds_of({"whitewater:grade": "3"}, False) == [("water_feature", "whitewater", False)]
+    assert M.kinds_of({"tunnel": "culvert"}, False) == [("passage", "culvert", False)]
+    assert not M.kinds_of({"building:part": "no", "unknown": "yes"}, True)
+
+
+def test_old_kinds_keep_all_attributes_and_ignore_unfamiliar_words():
+    tags = {"highway": "steps", "bridge:structure": "arch", "bridge:movable": "no", "tunnel": "building_passage",
+            "covered": "yes", "segregated": "yes", "foot": "yes", "bicycle": "no", "cycleway:right": "lane",
+            "sidewalk:left:width": "1.5", "incline": "up", "step_count": "16", "handrail": "both", "ramp": "yes",
+            "sac_scale": "hiking", "unfamiliar": "kept"}
+    wood = {"genus": "Quercus", "species": "Quercus robur", "height": "12", "circumference": "2", "leaf_type": "broadleaved"}
+    water = {"waterway": "canal", "lock_name": "Test", "width": "5", "height": "2", "tidal": "yes", "intermittent": "no"}
+
+    def draw(m):
+        m.way([(0, 0), (0, 10)], **tags)
+        m.node((10, 0), natural="tree", **wood)
+        m.area(m.box(20, 20, 10, 10), natural="wood", **wood)
+        m.way([(0, -20), (10, -20)], **water)
+
+    m = M.read(answer(draw))
+    assert m.of("road")[0].tags == tags and not m.of("passage")
+    assert m.of("tree")[0].tags == dict(wood, natural="tree")
+    assert m.of("land")[0].tags == dict(wood, natural="wood")
+    assert m.of("river")[0].tags == m.of("water_feature")[0].tags == water
+
+
+def test_part_multipolygon_in_an_osm_file():
+    m = M.read(b"""<osm version="0.6">
+        <node id="1" lat="1" lon="1"/><node id="2" lat="1" lon="2"/><node id="3" lat="2" lon="1"/>
+        <way id="1"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="1"/>
+          <tag k="building" v="yes"/><tag k="building:part" v="yes"/></way>
+        <relation id="2"><member type="way" ref="1" role="outer"/>
+          <tag k="type" v="multipolygon"/><tag k="building:part" v="yes"/></relation>
+        <relation id="3"><member type="relation" ref="2" role="part"/>
+          <tag k="type" v="building"/></relation></osm>""")
+    assert [t.id for t in m.of("building_part")] == ["relation/2"]
+    assert m.of("building_relation")[0].members == (("part", "relation/2"),)
+    assert m.of("building")[0].id == "way/1"
+    assert not m.notes
