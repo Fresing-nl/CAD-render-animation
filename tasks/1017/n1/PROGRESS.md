@@ -1,5 +1,9 @@
 # 1017n1 · More types in front
 
+1 Jan · 20:17 UTC · Checked the six wheels through a full turn and the view of the speed display. The bonnet cover now clears the power pack. Next come the last mixed pictures and the whole-truck comparison.
+![Dashboards](../../1017_page/n1/dashes.jpg)
+![Door panels](../../1017_page/n1/doors.jpg)
+
 1 Jan · 20:10 UTC · All six seats on the sheet. The selector now rides with the seat, and the parking brake stands ahead of it. Next I am checking the service lids against the engine, tank and hoses.
 ![Seats](../../1017_page/n1/seats.jpg)
 ![Right-hand driving position](../../1017_page/n1/eye2.jpg)
