@@ -113,6 +113,15 @@ def road(which):
     plan,slope = road_data(which)
     for q in road_edges.pieces(plan,"near"):
         put(D.Mesh(q.name,"climb",q.vertices,q.faces,q.material))
+    # The demo pass has no neighbouring map tiles. Put a second, invented
+    # valley beyond its shoulders, below the road at the inner boundary.
+    t = np.linspace(-1.3,1.3,212)
+    rows = []
+    for r in np.linspace(67.,520.,121):
+        h = -45+.25*(r-67)+np.minimum(1.,(r-67)/130)*(
+            22*np.sin(t*7+r*.017)+12*np.cos(t*18-r*.026)+4*np.cos(t*42+r*.13))
+        rows.append(np.column_stack((r*np.cos(t),r*np.sin(t),h)))
+    strip(rows[::-1],"hills")
     for sign,side in plan.sides.items():
         rows = [side.toe]
         for offset in np.geomspace(.15,28,44):
@@ -140,6 +149,7 @@ def render(name):
         eye,target=(15,0,44),(15,0,0)
     cfg = s.fresing
     cfg.floor = "NONE"
+    cfg.env_look = "PLAIN"  # the test square already supplies its own land
     cfg.background = "SKY"
     cfg.sky_weather = "OVERCAST" if name.endswith("-grey") else "SUN"
     cfg.sun_elevation = 22 if name.endswith("-morning") else 58

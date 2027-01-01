@@ -55,7 +55,8 @@ def earth(m, p, rng, ground, worn):
     for e in events:
         ss.update((e["a"], e["at"], e["b"]))
         if e["kind"] == "puddle":
-            ss.update(e["a"]+u for u in stations(e["b"]-e["a"], .09))
+            left,right = max(e["a"],e["at"]-.8), min(e["b"],e["at"]+.8)
+            ss.update(left+u for u in stations(right-left, .055))
     ss = sorted(ss)
     phase = rng.random()*2*pi
     # With a fitted map sample both banks in one batch, never once per stone.
@@ -99,7 +100,7 @@ def earth(m, p, rng, ground, worn):
             wave = sin(1.37*s+phase+side*2)+.32*sin(s*3.1+sign*phase)
             # Width moves continuously, also at the wet/dry boundary.
             edge = w+fade*min(.13,w*.19)*(.56*wave+.66*wet) if worn else w
-            track = .54+.054*sin(s*.81+phase+side)
+            track = .54+.068*sin(s*.81+phase+side)+.035*sin(s*2.7)
             profile = ([track-.22,track,track+.19, .9,1.] if twin else [.32,.66,.9,1.]) if worn else [1.]
             for q in profile+[1.32, 2.]:
                 u = q*edge if q <= 1 else edge+(q-1)*(w+apron-edge)
@@ -131,12 +132,16 @@ def earth(m, p, rng, ground, worn):
         for e in pools:
             u = (s-e["at"])/min(.72, (e["b"]-e["a"])*.46)
             for k,t in enumerate(ts):
-                r = u*u+((t/w+.14)/.62)**2
+                r = u*u+((t/w+.14+.052*sin(6*u))/(.64+.09*cos(8*u)))**2
                 if r < 1:
                     zs[k] -= .032*(1-r)**2
         rows.append((ts,zs))
         gap = i and any(e["kind"] in ("stones","plank") and e["a"] <= ss[i-1] and s <= e["b"] for e in events)
         ids = m.ring(path.at(s,t,h) for t,h in zip(ts,zs))
+        mid = len(ts)//2
+        if twin:
+            for j in range(mid-1,mid+2):
+                mask[j] = .66+.21*sin(s*2.7+j)+.10*cos(s*5.7-j)
         margins.extend(mask)
         if wet:
             for t,h in zip(ts,zs):
@@ -144,7 +149,6 @@ def earth(m, p, rng, ground, worn):
                 damp.append(min(1.,wet*max(0.,.9-9*h+.17*sin(s*4+t*8)-.25*abs(t/w))))
         else:
             damp.extend([0.]*len(ts))
-        mid = len(ts)//2
         if last and not gap:
             for j in range(len(ts)-1):
                 band = int(abs(j+.5-mid))
@@ -154,7 +158,10 @@ def earth(m, p, rng, ground, worn):
                 if band == mid-1:
                     mat = "grass"
                 elif twin:
-                    mat = "grass" if band == 0 else "earth" if band < 3 and mat == "forest" else mat
+                    if band == 0:
+                        mat = "grass"
+                    elif band < 3 and mat == "forest":
+                        mat = "earth"
                 if wet > .78 and band == 0 and mat != "grass" and p["surface"] != "clay":
                     mat = "mud"
                 m.face((last[j],ids[j],ids[j+1],last[j+1]),mat)
@@ -168,8 +175,8 @@ def earth(m, p, rng, ground, worn):
             if any(e["a"] <= s <= e["b"] and e["kind"] in ("plank","stones","ford") for e in events):
                 continue
             t = rng.choice((-1,1))*rng.uniform(.86*w if worn else w+.04, w+apron*.78)
-            if twin and i%3 == 0:
-                t = rng.uniform(-.24,.24)*w
+            if twin and (i%3 == 0 or i%5 == 0):
+                t = rng.uniform(-.32,.32)*w
             if sin(2.2*s+phase+t)+rng.random() > -.25:
                 _tuft(m,s,t,height(s,t),rng)
     return height
@@ -178,11 +185,14 @@ def earth(m, p, rng, ground, worn):
 def puddle(m, e, z, w):
     """A horizontal sheet whose perimeter runs into the rising sides of the hollow."""
     s = e["at"]
-    level = m.path.at(s, 0, z(s,0))[2]+.012
-    radius = min(.72, (e["b"]-e["a"])*.46)
+    level = m.path.at(s, 0, z(s,0))[2]+.016
+    radius = min(.72, (e["b"]-e["a"])*.46,s,m.path.length-s)
+    if radius < .001:
+        return
     outline = []
     for i in range(32):
         a = 2*pi*i/32
-        x, y = s+radius*cos(a), w*.56*sin(a)
+        r = .92+.05*sin(5*a)+.026*cos(11*a)
+        x, y = s+radius*r*cos(a), w*(.57*r*sin(a)-.11)
         outline.append(m.path.at(x,y,level=level))
     m.face(m.ring(outline), "water")

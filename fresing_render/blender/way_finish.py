@@ -59,7 +59,7 @@ def finish(mat, bs, key):
         stop.position = pos
         stop.color = (*[min(1.,v*k) for v in colour],1.)
     result = ramp.outputs[0]
-    if key in ("earth","forest","sand","gravel","clay","chalk","grass","chips","shells","trail","mud"):
+    if key in ("earth","forest","sand","gravel","clay","chalk","chips","shells","trail","mud"):
         attr = node("Attribute",-1050,650)
         attr.attribute_name = "fr_margin"
         mask = maths("ADD",attr.outputs["Fac"],grain,-805,630)
@@ -68,7 +68,12 @@ def finish(mat, bs, key):
         mix = node("MixRGB",-375,310)
         link(mask,mix.inputs[0])
         link(result,mix.inputs[1])
-        link((.133,.158,.044,1.),mix.inputs[2])
+        grass = node("ValToRGB",-747,35)
+        link(ramp.inputs[0].links[0].from_socket,grass.inputs[0])
+        for stop,pos,k in zip(grass.color_ramp.elements,(.25,.78),(.32,1.58)):
+            stop.position = pos
+            stop.color = (*[k*(v/255.)**2.2 for v in bytes.fromhex(FINISH["grass"][0])],1.)
+        link(grass.outputs[0],mix.inputs[2])
         result = mix.outputs[0]
         wet = node("Attribute",-730,-250)
         wet.attribute_name = "fr_wet"

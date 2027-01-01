@@ -43,11 +43,11 @@ FINISH = {
     "gravel": ("a9997c", .93, .035), "shells": ("ded3b6", .8, .024),
     "chips": ("895d38", .95, .06), "forest": ("78563a", .97, .056),
     "trail": ("95826b", .91, .04), "sand": ("d6bf96", .97, .004),
-    "grass": ("909452", .96, .047), "earth": ("72563b", .94, .035),
+    "grass": ("778545", .96, .047), "earth": ("72563b", .94, .035),
     "stone": ("827b6e", .87, .072), "root": ("65442d", .93, .028),
     "wood": ("987557", .76, .13), "oak": ("846347", .82, .1),
     "steel": ("737c82", .34, .015), "grip": ("414347", .51, .013),
-    "rope": ("977f59", .84, .008), "water": ("515b54", .07, .19),
+    "rope": ("977f59", .84, .008), "water": ("28231a", .035, .19),
     "mud": ("574532", .7, .034), "moss": ("69723f", .95, .04),
 }
 ALIASES = {
@@ -711,9 +711,9 @@ def _detail(m, p, z, rng):
                 points = []
                 for j in range(23):
                     u = j/22
-                    t = w*(1.12-u*(1.96-.32*k))
-                    x = min(length, max(0., s+.083*sin(8*u)+k*u*u*.38))
-                    points.append(at(x, t, z(x, t)-.008-.07*(2*u-1)**6))
+                    t = w*(1.21-u*(2.28-.32*k))
+                    x = min(length, max(0., s+.083*sin(8*u+s)+k*u*u*.38))
+                    points.append(at(x, t, z(x, t)-.008-.14*(2*u-1)**4))
                 for i, (start, end) in enumerate(pairwise(points)):
                     m.rod("root", start, end, (.048-i*.0019)*(1-.28*k))
         elif kind == "wet" and "_margin" not in p:

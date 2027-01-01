@@ -135,6 +135,8 @@ def _flags(m, a, b, l, r, level, depth, country, rng):
     m.slab("joint", a, b, l, r, -.018, depth, level=level)
     north = country in ("NO", "SE", "GB")
     cuts = stations(r-l, .88 if north else .58)
+    for j in range(1,len(cuts)-1):
+        cuts[j] += rng.uniform(-.24,.24)*(r-l)/(len(cuts)-1)
     for left, right in pairwise(cuts):
         x, y = l+left+.004, l+right-.004
         d = min(.009, (b-a)*.09, (y-x)*.12)
