@@ -1,6 +1,6 @@
 """1041d · The short site cab has its own floor tie and service routes."""
 
-SECS = 76
+SECS = 68
 
 import pytest
 
@@ -34,3 +34,21 @@ def test_lift_bag_and_driven_front_at_droop():
             options["lift_axle"] = "up"
         sp = V.change(V.new("truck", design="truck_site", seed=3), **options)
         assert not checks.sweep(F.FRAME.layout(sp)), axle
+
+
+@pytest.mark.parametrize("kind,size,hoses", [
+    ("electric", "day", {"CHILLER HOSE", "THERMAL HOSE"}),
+    ("long_round", "sleeper", {"HEADER BLEED HOSE"}),
+])
+def test_service_hoses_clear_the_finished_floor(kind, size, hoses):
+    sp = V.change(V.new("truck", design="truck_" + kind, quality="full", seed=3),
+                  cab=size, cab_set="work", cab_load="few")
+    pieces = F.FRAME.layout(sp).full_pieces()
+    with kit.at_level("close"):
+        truck = modular.joined([p for p in pieces if p.kind in ("inside", "behind", "cooling")],
+                               [], "full", True, F.BUDGET)
+    names = {"FOOT PAN", "FLOOR COVER", "FLOOR INSULATION"} | hoses
+    parts = [p for p in truck.parts if p.name in names]
+    assert {p.name for p in parts} == names
+    rows = build_check.check(parts, "full")
+    assert not [r for r in rows if r.kind in ("through steel", "self crossing")]

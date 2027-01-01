@@ -147,7 +147,10 @@ def make(v, grade):
             # Bend in over the radiator before crossing a floor or suspension leg.
             if s > 0:
                 # Rise before crossing the front floor tie.
-                path = [end, (x-.145, b*.46, level+.076), (xr-.014, -.10, top+.128)]
+                # On the high front, enter the tunnel before rising
+                # through the height of the insulated floor.
+                bend = .29 if not old and v.bay[3] > .8 else .46
+                path = [end, (x-.145, b*bend, level+.076), (xr-.014, -.10, top+.128)]
             else:
                 # A shallow site cab carries the fan ahead of the filler.
                 # Pass outboard of the blades before turning into the tank.
@@ -162,9 +165,12 @@ def make(v, grade):
         a.boss("PORT CAP", "case_blue", (x+.036, .715, .115), .018, .012)
         a.box("PORT SHIELD", metal, (x-.05, .715, .167), (.174, .132, .007))
         a.box("PUMP CRADLE", "rubber", (x-.084, .715, .068), (.108, .106, .017))
-        a.run("THERMAL HOSE", "hose", [(x-.08, y, z-.061), (x-.12, .428, .052), (x-.13, .59, .052), (x-.11, .675, .111)], .013)
+        # Run level from the header to the pump. Bring the return down
+        # through the central opening, clear of the passenger footwell.
+        a.run("THERMAL HOSE", "hose", [(x-.08, y, z-.061), (x-.104, .495, .132),
+              (x-.11, .675, .111)], .013)
         if v.pack:
-            a.run("CHILLER HOSE", "hose", [(x-.139, .715, .115), (x-.165, .62, .046), (x-.165, .366, .046),
+            a.run("CHILLER HOSE", "hose", [(x-.139, .715, .115), (x-.183, .62, .13), (x-.183, .297, .13),
                   (xr+.029, .22, top+.023), (xr-.018, -.165, top+.041), (xr-.174, -.321, top-.018),
                   (outlet[0]-.042, -.343, outlet[2]+.066), outlet], .012)
             a.box("PUMP CONTROLLER", "black", (x-.094, .782, .116), (.098, .046, .069))
