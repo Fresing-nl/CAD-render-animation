@@ -39,7 +39,7 @@ def aisle(v):
         for s in (1, -1):
             b.rail("GRAB BAR", mat, [(0, s * RAIL, z), (-L, s * RAIL, z)], .016, v.pick(12, 5, 0))
             b.rail("GRAB BAR HOLDER", mat, [(-L / 2, s * RAIL, z), (-L / 2, s * RAIL, zc)], .012, v.pick(8, 4, 0))
-            for q in (.2, .7):
+            for q in (() if v.full and v.standing else (.2, .7)):
                 strap(b, v, -L * q, s * RAIL, z)
     return b.done()
 
@@ -152,7 +152,7 @@ def rack(v):
 
 def curtain(v):
     """Drawn open: folds at both ends of a window, on a rail along its top."""
-    b, L, (z0, z1), y = Bench(v), v.length, v.glass, v.half - .098
+    b, L, (z0, z1), y = Bench(v), v.length, v.glass, v.half - (.055 if v.full else .098)
     if not b.near:
         return b.done()
     z1 += .02

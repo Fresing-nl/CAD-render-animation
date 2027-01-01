@@ -51,13 +51,15 @@ def city(v):
         for y in Y:
             piping(b, y, False)
     line = [(-.135, .405), (-.18, .428), (-.36, .418), (-.51, .425), (-.575, .475), (-.605, .60), (-.648, .82), (-.675, .965)]
+    if v.full:
+        line[:2] = [(-.207, .395), (-.24, .425)]
     line = bend(line, 2) if v.close else [line[k] for k in (0, 2, 4, 7)]
     for y in Y:
         k = len(line)
         wide = [.218] * (k - 3) + [.214, .200, .165] if v.close else [.215, .218, .216, .185]
         b.add(pad("SEAT SHELL", "shell_grey", line, wide, .020, v.pick(20, 6, 0), .016, .5, 3.0, y))
         if v.close:
-            b.add(pad("SEAT", cover, bend([(-.17, .448), (-.33, .440), (-.49, .447)], 3), .178, .026, 14, .007, .4, 5, y), pad("SEAT", cover, bend([(-.578, .56), (-.605, .70), (-.640, .885)], 3), [.170] * 5 + [.162, .150], .026, 14, .007, .4, 5, y))
+            b.add(pad("SEAT", cover, bend([(-.217 if v.full else -.17, .444), (-.33, .440), (-.49, .447)], 3), .178, .026, 14, .007, .4, 5, y), pad("SEAT", cover, bend([(-.578, .56), (-.605, .70), (-.640, .885)], 3), [.170] * 5 + [.162, .150], .026, 14, .007, .4, 5, y))
         else:
             b.add(pad("SEAT", cover, [(-.16, .446), (-.49, .446)], .180, .030, 6, 0, 0, 5, y), pad("SEAT", cover, [(-.575, .55), (-.638, .885)], .165, .030, 6, 0, 0, 5, y))
     b.add(tube("SEAT GRIP", "rail_yellow", [(-.672, .345, .80), (-.700, .333, .90), (-.716, .345, .985), (-.722, .40, 1.015), (-.722, .60, 1.015), (-.712, .66, .985), (-.690, .665, .93)] if v.close else [(-.690, .345, .84), (-.720, .345, 1.01), (-.720, .62, 1.01), (-.700, .64, .93)], .0135, v.pick(8, 3, 3), spline=v.pick(2, 0, 0)))
@@ -98,7 +100,7 @@ def coach(v):
         from ._trim import bearers, piping, tray
         from ._full import swing
         bearers(b, v, True)
-    seat = bend([(-.135, .403), (-.24, .410), (-.42, .404), (-.55, .404)], v.pick(3, 1, 1))
+    seat = bend([(-.199 if v.full else -.135, .403), (-.24, .410), (-.42, .404), (-.55, .404)], v.pick(3, 1, 1))
     back = bend([(-.590, .43), (-.615, .60), (-.650, .80), (-.688, 1.00), (-.712, 1.17)], v.pick(3, 1, 1))
     if not v.close:
         seat, back = seat[[0, 3]], back[[0, 2, 4]]
@@ -114,13 +116,17 @@ def coach(v):
         for q in (-.105, .105):                                       # two seams along seat and back
             b.add(tube("SEAT SEAM", "shell_dark", [(-.17, y + q, .449), (-.36, y + q, .450), (-.52, y + q, .449)], .003, 4), tube("SEAT SEAM", "shell_dark", [(-.566, y + q, .58), (-.612, y + q, .82), (-.640, y + q, .97)], .003, 4))
         s = 1 if y < .7 else -1                                       # the belt from the shoulder over the back, its buckle between the seats
-        b.add(tube("SEAT BELT", "black", [(-.655, y - s * .160, 1.06), (-.572, y - s * .125, .82), (-.520, y - s * .165, .56), (-.500, y - s * .200, .47)], .020, 6, flat=.12, spline=3))
+        if v.full:
+            q = y - s * .202
+            b.add(tube("SEAT BELT", "black", [(-.657, q, 1.06), (-.586, q, .82), (-.542, q, .56), (-.50, q, .47)], .019, 8, flat=.12, spline=3))
+        else:
+            b.add(tube("SEAT BELT", "black", [(-.655, y - s * .160, 1.06), (-.572, y - s * .125, .82), (-.520, y - s * .165, .56), (-.500, y - s * .200, .47)], .020, 6, flat=.12, spline=3))
         b.block("BELT BUCKLE", "black", (.030, .024, .075), (-.500, y + s * .196, .485), .006, 1), b.block("BELT BUCKLE", "button_red", (.024, .018, .010), (-.500, y + s * .196, .526), .003, 1)
         if v.full:
             piping(b, y, True)
             tray(b, y, Y.index(y))
             for z, x in ((1.06, -.655), (.47, -.5)):
-                b.block("BELT ANCHOR", "chassis", (.050, .049, .030), (x, y - s * .17, z), .005, 2)
+                b.block("BELT ANCHOR", "chassis", (.050, .049, .030), (x, y - s * .202, z), .005, 2)
             continue
         b.add(plate("TABLE", "shell_grey", rounded([(y - .165, .64), (y + .165, .64), (y + .165, .90), (y - .165, .90)], .03, 3), FRONT, 0, .014).moved(LEAN, (-.602, 0, 0)))
         b.add(rbox("NET", "black", (.018, .30, .13), (-.695, y, .535), .008, 1), tube("NET EDGE", "shell_dark", [(-.708, y - .15, .602), (-.708, y + .15, .602)], .006, 5))

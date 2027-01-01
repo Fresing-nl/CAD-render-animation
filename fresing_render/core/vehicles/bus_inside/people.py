@@ -10,7 +10,7 @@ import numpy as np
 
 from ... import props_detail as P
 from ..bus_frame import Shape
-from ._make import Bench, part, rbox
+from ._make import Bench, part, rbox, tube
 
 SEATED, STANDING, DRIVER = 8, 6, 20      # who 0 – 7 sit, 10 – 15 stand, 20 drives
 # skin, hair, top, legs, shoes, height in metres, long hair
@@ -26,7 +26,7 @@ PHONE = {"l_arm": (20, 7, -10), "r_arm": (30, 4, -22), "l_forearm": 38, "r_forea
 DOES = (LAP, {**PHONE, "head": (22, 0, 0)}, {**LAP, "head": (0, 0, 38)}, {**PHONE, "head": (16, 0, -6)}, {**LAP, "head": (0, 0, -32)}, {**LAP, "head": (4, 6, 14)}, {**PHONE, "head": (20, 3, 4)}, {**LAP, "head": (12, -5, 0)})
 
 
-def bones(who: int):
+def bones(who: int, supported=False):
     """(the pose, how much larger than the figure, where the hips are: x, z)."""
     k = WHO[who][5] / P.REST_HEIGHT
     if who == DRIVER:                                                 # the hands on the wheel, the right foot on a pedal: ``cab.py``
@@ -34,8 +34,16 @@ def bones(who: int):
         up = {"spine": (4, 0, 0), "chest": (2, 0, 0), "neck": (4, 0, 0), "head": (6, 0, 0), "l_arm": (48, 4, 0), "r_arm": (48, 4, 0), "l_forearm": 25, "r_forearm": 25, "l_twist": 20, "r_twist": 20, "l_fingers": .75, "r_fingers": .75}
     elif who < SEATED:
         lean, hip, foot = -13, (-.445, .525), .02 * (who % 3)
+        if supported:
+            # Keep knees above the hard lip and toes behind the next bulkhead.
+            lean, hip = -7, (-.435, .539) if supported != "coach" else (-.458, .539)
+            foot = (-.032 if supported == "box" else -.226) - (hip[0] + .43 * k)
         up = {"spine": (3, 0, 0), "chest": (1, 0, 0), "neck": (4, 0, 0), "l_fingers": .4, "r_fingers": .4, **DOES[who]}
         up["head"] = tuple(a + b for a, b in zip(up.get("head", (0, 0, 0)), (5, 0, 0)))
+        if supported:
+            for side in ("l_arm", "r_arm"):
+                a, _, c = up[side]
+                up[side] = (a, 1, c)
     else:                                                             # one hand up at the rail (it is on his left), the weight on one leg
         turn = (who % 3 - 1) * 14
         a = {"l_arm": (128, 16, 0), "l_forearm": 38, "l_fingers": .85, "r_arm": (4, 8, 0), "r_forearm": 14, "r_fingers": .4}
@@ -45,6 +53,8 @@ def bones(who: int):
     # hips, knee, ankle: the soles on the floor, the shins ``foot`` metres forward of upright
     a = math.asin(min(1.0, foot / (.395 * k)))
     knee = P.ANKLE_H * k + .395 * k * math.cos(a)
+    if supported and who < SEATED:
+        knee = .525
     drop = math.degrees(math.asin(max(-.6, min(.6, (hip[1] - knee) / (.43 * k)))))
     thigh = 90 - drop + lean
     shin = 90 - drop - math.degrees(a)
@@ -62,10 +72,10 @@ class _Few(P._Body):
 TORSO = P._TORSO
 
 
-def figure(who: int, n: int) -> list:
+def figure(who: int, n: int, supported=False) -> list:
     """[(material, rings)] as the app's person, without its vest: long sleeves, collar, belt line."""
     skin, hair, top, legs, shoes, _h, long = WHO[who]
-    pose, k, hip = bones(who)
+    pose, k, hip = bones(who, supported)
     sk = P.skeleton(pose)
     b = _Few(sk, n)
     fine = n > 7
@@ -156,10 +166,35 @@ def solid(mat, rings):
 def person(v):
     b, who = Bench(v), v.who
     if b.near:
-        b.add(*(solid(m, r) for m, r in figure(who, v.pick(10, 5, 0))))
+        support = False
+        if v.full:
+            support = "box" if v.box_row else "coach" if v.touring else "city"
+        shapes = figure(who, v.pick(10, 5, 0), support)
+        b.add(*(solid(m, r) for m, r in shapes))
+        if v.full and 10 <= who < 20:
+            # One webbing loop on the rail directly above the raised hand.
+            h, _, t = P.skeleton(bones(who)[0])["l_hand"]
+            k = WHO[who][5] / P.REST_HEIGHT
+            a, c, z = (.4 * h + .6 * t) * k
+            x, y = -c, .34
+            z += (P.ANKLE_H - P.skeleton(bones(who)[0])["l_foot"][0][2]) * k
+            z = min(z, v.rail - .035)
+            b.block("STRAP CLIP", "black", (.045, .045, .045), (x, y, v.rail), .004, 1)
+            for s in (-1, 1):
+                b.add(tube("STRAP", "black", [(x, y, v.rail), (x + s * .06, a, z)], .010, 6, flat=.26))
+            b.rail("STRAP GRIP", "rail_yellow", [(x - .062, a, z), (x + .062, a, z)], .011, 10)
+        if v.full and who < SEATED:
+            z = min(r[..., 2].min() for m, r in shapes if m.startswith("shoes"))
+            x = .044 if v.box_row else -.132
+            b.block("FOOTREST", "black", (.208, .355, .014), (x, 0, z - .007), .005, 1)
+            for s in (-1, 1):
+                y = s * .166
+                anchor = (-.14, y, z + .02) if v.box_row else (-.39, y, .315)
+                b.rail("FOOTREST ARM", "steel", [anchor, (x - .119, y, z + .016), (x - .09, y, z - .012)], .009, 8)
+
         if v.close and who % 2 and who != DRIVER:                     # what he looks at: a phone in the right hand
-            h, R, _t = P.skeleton(bones(who)[0])["r_hand"]
-            hip, k = bones(who)[2], WHO[who][5] / P.REST_HEIGHT
+            h, R, _t = P.skeleton(bones(who, support)[0])["r_hand"]
+            hip, k = bones(who, support)[2], WHO[who][5] / P.REST_HEIGHT
             c = h - R[:, 2] * .105 + R[:, 0] * .030
             q = np.array([[-R[1, 1], R[0, 1], R[2, 1]], [-R[1, 2], R[0, 2], R[2, 2]], [-R[1, 0], R[0, 0], R[2, 0]]]).T
             if hip:

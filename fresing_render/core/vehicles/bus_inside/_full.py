@@ -37,6 +37,7 @@ def fit(lay, pieces, split):
     out, L = [], lay.level
     coach = lay.bus.id == "coach"
     ceiling = round(min(L.roof - .035, L.floor + L.ceiling) if coach else L.edge - .004, 4)
+    on_box = {(r.x, r.side, r.z) for r in lay.rows if r.stand < 0}
     for i, p in enumerate(pieces):
         if p.kind not in ("seat", "inside", "roof", "floor", "person"):
             out.append(p)
@@ -46,8 +47,15 @@ def fit(lay, pieces, split):
             got["ceiling"] = round(ceiling - got["floor_z"], 4)
         if p.kind == "roof":
             got["lining"] = ceiling
-        if p.kind == "person" and got["who"] < 8 and abs(p.at[1]) > .9:
-            p = replace(p, at=(p.at[0], p.turn[1] * .959, p.at[2]))
+        if p.kind == "person":
+            got["box_row"] = (p.at[0], p.turn[1], p.at[2]) in on_box
+            got["touring"] = coach
+            if coach and got["who"] < 8 and abs(p.at[1]) > .9:
+                p = replace(p, at=(p.at[0], p.turn[1] * .957, p.at[2]))
+            if 10 <= got["who"] < 20:
+                got["rail"] = min(1.95, ceiling - p.at[2] - .20)
+        if m.id == "aisle":
+            got["standing"] = lay.one("people") == "full"
         if p.kind == "person" and got["who"] == 20:
             p = replace(p, at=(*p.at[:2], max(L.driver, lay.floor_at(lay.driver_x))))
         if m.id == "driver":
