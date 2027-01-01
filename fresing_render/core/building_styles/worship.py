@@ -135,11 +135,13 @@ def choose(tags, country, year):
     style = tags.get("building:architecture", tags.get("architecture", "")).lower().replace("-", "_")
     style = {"neo_gothic": "gothic", "gothic_revival": "gothic", "byzantine": "greek",
              "ottoman": "mosque", "modernism": "concrete"}.get(style, style)
-    if style in TYPES:
-        return style
+    # A shared period name must not transfer the symbols of a different faith.
+    family = REGIONAL[style][0] if style in REGIONAL else style
     if b == "synagogue" or religion == "jewish":
         return "synagogue"
     if b == "mosque" or religion == "muslim":
+        if family in ("mosque", "cascade", "egypt", "maghreb"):
+            return style
         return {"MA": "maghreb", "TN": "maghreb", "EG": "egypt", "IR": "persian",
                 "ES": "andalusi", "SY": "levant", "LB": "levant"}.get(
             country, "cascade" if tags.get("domes") in ("3", "5", "9") else "mosque"
@@ -149,7 +151,11 @@ def choose(tags, country, year):
     if b == "pagoda" or tags.get("tower:type") == "pagoda":
         return "pagoda"
     if b == "temple" or religion in ("buddhist", "shinto"):
+        if family in ("hall", "pagoda", "hindu"):
+            return style
         return {"CN": "chinese", "TW": "chinese", "KR": "korean", "TH": "thai"}.get(country, "hall")
+    if style in TYPES:
+        return style
     if b == "chapel":
         if country == "US" and 0 < year < 1850:
             return "mission"

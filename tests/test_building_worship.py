@@ -294,6 +294,10 @@ def test_fittings_on_mapped_parts_share_the_profile_and_obey_detail_edits():
         assert all(d.mesh.V[:, 2].max() == pytest.approx(float(outline["tags"]["height"])) for d in (far, street, close))
         visible = {close.place(t)[0] for t in close.mesh.tag}
         features = {slot.split("/")[-1] for slot in visible}
+        if name == "Cathedral":
+            assert any("/clerestory/" in slot for slot in visible)
+            clocks = [slot.split("/face/")[0] for slot in visible if slot.endswith("/clock")]
+            assert len(clocks) == len(set(clocks)) == 2
         assert wanted <= features
         assert not features & forbidden
         edit = next(k for k in visible if k.endswith("/cross") or k.endswith("/crescent"))
@@ -315,3 +319,19 @@ def test_no_clock_across_joint_and_gable_is_not_metal():
     own = [d.place(t)[0] == "way/2" and d.place(t)[1] == "gable" for t in mesh.tag]
     assert any(own)
     assert all(mesh.looks[j][0] == "wall" for j in mesh.look[own])
+
+
+def test_outline_uses_mapped_roof_rise_and_direction():
+    from fresing_render.core import building_shape as S
+
+    d = W.draw(outline=S.rect(0, 0, 10, 20), level="far",
+               tags={"building": "church", "height": "15", "roof:shape": "gabled",
+                     "roof:height": "2", "roof:direction": "N"})
+    vertices = d.mesh.V
+    np.testing.assert_allclose(np.unique(vertices[:, 2]), [0, 13, 15])
+    np.testing.assert_allclose(vertices[vertices[:, 2] == 15, 1], 10)
+
+
+def test_architectural_period_cannot_change_a_mosque_into_a_church():
+    assert W.choose({"building": "mosque", "architecture": "gothic"}, "IR", 1850) == "persian"
+    assert W.choose({"building": "mosque", "architecture": "ottoman"}, "IR", 1850) == "mosque"

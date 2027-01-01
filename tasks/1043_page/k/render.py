@@ -92,8 +92,20 @@ def sheet(title, rows, old, out):
     top = float(rows[0]["tags"]["height"])
     dist = max(math.hypot(X - x, Y - y), top * 1.44) * 1.35
     # Clearance strip for the samples. The place builder owns the path to the road.
-    paving = (.17, .15, .12) if title in ("Cathedral", "Mosque", "Temple") else (.39, .355, .29)
-    ground = form(plan.offset(3.2).extrude(.24).translate((0, 0, -.25 if old else -.235)), paving)
+    if not old and title in ("Cathedral", "Mosque", "Temple"):
+        court = plan.hull().offset(3.2)
+        # Shallow joints on a single level court, laid in staggered courses.
+        joints = []
+        for i in range(math.ceil((Y-y+8)/.85)):
+            v = y-4+.85*i
+            joints.append(m.CrossSection.square((X-x+8, .016)).translate((x-4, v)))
+            for j in range(math.ceil((X-x+8)/1.4)):
+                joints.append(m.CrossSection.square((.016, .85)).translate((x-4+1.4*j+.7*(i%2), v)))
+        cuts = m.CrossSection.batch_boolean(joints, m.OpType.Add)
+        ground = form(court.extrude(.24).translate((0, 0, -.235))
+                      - cuts.extrude(.025).translate((0, 0, -.012)), (.048, .044, .038))
+    else:
+        ground = form(plan.offset(3.2).extrude(.24).translate((0, 0, -.25 if old else -.235)), (.39, .355, .29))
     light("noon")
     key = title.lower().replace(" ", "-")
     close = {

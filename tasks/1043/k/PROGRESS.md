@@ -1,5 +1,8 @@
 # 1043k · Real outlines and churches combined
 
+**1 Jan, 23:31 UTC** · Two new tests caught a roof rise lost on a single outline and a period name changing a mosque into a church. Both pass now. The drum has stone frames and slender bars. Next measure the joined town again.
+![Windows below the dome](../../1043_page/k/mosque-eye.jpg)
+
 **1 Jan, 23:29 UTC** · The high nave windows now clear the aisle. Each tower carries one dial. All 125 local checks passed. The second look found the temple entrance still too like a church door.
 ![Three stages](../../1043_page/k/cathedral.jpg)
 

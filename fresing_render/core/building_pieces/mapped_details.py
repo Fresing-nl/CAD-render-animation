@@ -2,7 +2,7 @@
 import math
 
 from .. import building_shape as S
-from . import Mesh, STEP, WHAT, buttress, domes, tower_tops
+from . import Mesh, STEP, WHAT, buttress, domes, outline, tower_tops
 from .church_windows import DARK, GOLD, IRON, STONE, WOOD, bay
 from .looks import choice
 
@@ -66,6 +66,26 @@ def edited(site, edits):
     return m.pack()
 
 
+def lattice(m, pitch, width, sill, height, level):
+    """Twin timber leaves with a light screen above the kick panels."""
+    a, b = (pitch-width)/2, (pitch+width)/2
+    top = sill+height
+    m.box(a, b, -.06, 0, sill, top, WOOD)
+    m.box(a-.18, b+.18, -.35, 0, top-.08, top+.08, RED)
+    for x in (a, pitch/2, b):
+        m.box(x-.055, x+.055, -.16, -.06, sill, top, RED)
+    if level == 2:
+        for x in (a, pitch/2):
+            end = x+width/2
+            m.box(x+.055, end-.055, -.078, -.06, sill+.32*height, top-.1, PAPER)
+            for i in range(1, 5):
+                u = x+i*width/10
+                m.box(u-.014, u+.014, -.11, -.078, sill+.32*height, top-.1, RED)
+            for i in range(7):
+                z = sill+.32*height+i*(.68*height-.1)/6
+                m.box(x, end, -.115, -.078, z-.02, z+.02, RED)
+
+
 def entrance(site, name, edge, x, span, door, temple=False):
     """Steps, handrails and wall-mounted fittings. Leave a clear walk between the rails."""
     dx, dy = S.direction(edge)
@@ -79,13 +99,14 @@ def entrance(site, name, edge, x, span, door, temple=False):
     if site.level < 2:
         return
     m = site.piece(name+"/rail", "rail")
+    rail = RED if temple else IRON
     for sign in (-1, 1):
         a = sign*(width-.065)
         for y, h in ((-1.19, .10), (-.59, .30)):
-            m.lathe([(.068, h), (.068, h+.04), (.027, h+.07), (.024, h+.88)], IRON, (a, y), 8)
-        m.tube([(a, -1.27, .88), (a, -1.27, .95), (a, -.59, 1.18), (a, -.18, 1.18)], .034, IRON)
+            m.lathe([(.068, h), (.068, h+.04), (.027, h+.07), (.024, h+.88)], rail, (a, y), 8)
+        m.tube([(a, -1.27, .88), (a, -1.27, .95), (a, -.59, 1.18), (a, -.18, 1.18)], .034, rail)
         for y in (-1.04, -.89, -.74):
-            m.tube([(a, y, .1), (a, y, .98+(y+1.19)/3)], .012, IRON, 6)
+            m.tube([(a, y, .1), (a, y, .98+(y+1.19)/3)], .012, rail, 6)
     site.mesh.add(m, at, (dx, dy))
     reach = min(x, S.length(edge)-x)
     u = max(door*.5+.48, width+.20)
@@ -296,10 +317,16 @@ def drum(site, record, i, edge, wall, minaret):
         m.box(0, u, -.13, 0, low+.28, low+.38, STONE)
         if u > .42 and h > 1.85 and not record.get("blocked", {}).get(str(i)):
             w = min(.55*u, .85, .24*h)
-            bay(m, u, low, z, w, z-min(h*.8, 2.45), min(h*.54, 1.83), "round",
-                wall, 1, overlay=True)
+            sill, height = z-min(h*.8, 2.45), min(h*.54, 1.83)
+            bay(m, u, low, z, w, sill, height, "round", wall, 1, overlay=True)
             if site.level == 2:
-                m.box(.5*(u-w)-.04, .5*(u+w)+.04, -.12, 0, z-min(h*.8, 2.45)-.08, z-min(h*.8, 2.45), STONE)
+                frame = Mesh(m.tag)
+                frame.ring(outline(w, height, "round", -.055, n=6), outline(w, height, "round", n=6),
+                           -.11, 0, STONE, y_in=-.02, out=True)
+                frame.box(w*.5-.014, w*.5+.014, -.065, -.02, 0, height, IRON)
+                frame.box(0, w, -.065, -.02, height-w*.5-.02, height-w*.5+.02, IRON)
+                frame.box(-.07, w+.07, -.15, 0, -.08, 0, STONE)
+                m.add(frame, (.5*(u-w), 0, sill))
     site.mesh.add(m, (*edge[0], 0), S.direction(edge))
 
 

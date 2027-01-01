@@ -753,8 +753,11 @@ def _rows(site, record, i, edge, wall, overlay):
                 continue
             if overlay and mode == "door" and pitch >= 1.3 and high-low > 2.6:
                 q = site.piece(name+"/0", "door")
-                bay(q, pitch, low, high, min(pitch*.48, 2.2), low+.30, min(3.35, (high-low-.30)*.90),
-                    site.s.head, wall, site.level, "door", True)
+                w, h = min(pitch*.48, 2.2), min(3.35, (high-low-.30)*.90)
+                if site.kind in EAST:
+                    mapped_details.lattice(q, pitch, w, low+.30, h, site.level)
+                else:
+                    bay(q, pitch, low, high, w, low+.30, h, site.s.head, wall, site.level, "door", True)
                 site.mesh.add(q, (*e[0], 0), (dx, dy))
                 continue
             site.facade(name, e, low, high, mode, wall, overlay)
@@ -984,7 +987,8 @@ def draw(
             and S.orthogonal(S.rotate(ring, -S.main_angle(ring)), 0.001)
             and not S.self_crossing(ring)
             and min(width, depth) > 1
-            and not tags.get("roof:shape")
+            and not any(tags.get(k) for k in ("roof:shape", "roof:height", "roof:levels", "roof:angle",
+                                              "roof:direction", "roof:orientation", "building:levels"))
         ):
             site.said.add("Guessed the subdivisions inside the outline.")
             site.default()
@@ -999,19 +1003,21 @@ def draw(
                 for a, b, z in site.mesh.V
             ]
         else:
-            shape = tags.get("roof:shape", "gabled" if s.pitch else "flat")
-            rise = min(width * 0.5 * math.tan(math.radians(s.pitch)), s.eaves)
-            ring = _mapped(
-                site,
-                {
-                    "id": "main",
-                    "outline": ring,
-                    "height": height or s.eaves + rise,
-                    "roof": shape,
-                    "wall": wall,
-                    "cover": roof,
-                },
-            )
+            # Pass the whole roof description through the same solver as a mapped part.
+            plan = dict(tags)
+            plan.setdefault("building", "church")
+            if not plan.get("roof:shape"):
+                plan["roof:shape"] = "gabled" if s.pitch or plan.get("roof:height") else "flat"
+                site.said.add("Guessed roof shape from the style.")
+                if s.pitch:
+                    plan.setdefault("roof:angle", str(s.pitch))
+            if not height and not plan.get("building:levels"):
+                rise = min(width * .5 * math.tan(math.radians(s.pitch)), s.eaves)
+                plan["height"] = s.eaves + (rp._number(plan.get("roof:height"), True) or rise)
+            building = rp.make({"id": "main", "tags": plan, "rings": [ring]}, [], country=country, year=year)
+            for part in building.parts:
+                part.looks.update(wall=wall, roof=roof)
+            ring = [p for r in _records(building, rp.solid, level, site) for p in _mapped(site, r)]
     else:
         site.said.add("Guessed the plan and sizes from the style.")
         site.default()
