@@ -1,5 +1,7 @@
 # 1043f · The far land and mountains
 
+**23:38 UTC** · [Before and after](../../1043_page/f/README.md) at eye height, 30 m, noon and grey. The hedge and snowline are easiest to compare from above. The walking clip is rendering.
+![The starting village](../../1043_page/f/old-air.jpg) ![The change](../../1043_page/f/air.jpg)
 **23:35 UTC** · [Drone clip](../../1043_page/f/drone.mp4) checked at 200 frames over 20 seconds. The rows stood out in motion. I varied the roof groups and front gardens after this clip. All 13 district checks pass.
 
 **23:33 UTC** · A shallow glacier used to lose its mountain setting under 25 m of relief. All three join checks now pass. Next I am following up the close view of the snow.
