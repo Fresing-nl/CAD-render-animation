@@ -1,5 +1,8 @@
 # 1019a · Under the truck
 
+1 Jan 16:03 Amsterdam · The pipes clear the gearbox and shaft support. The belt on the tall six runs without crossing itself. The 10,000 trucks passed the connection checks. The [pictures](README.md) and [clip](drive.mp4) are ready for your look.
+![Electric truck with the packs and axle feeds numbered](electric-below.jpg)
+
 1 Jan 15:53 Amsterdam · The [six-second clip](drive.mp4) shows the shaft turning both ways, with the travel of each side below it. The [three trucks](README.md) now have a number for every route. The last checks cover the exhaust and the electric motor feet.
 ![One frame looking up at the drive](drive.jpg)
 

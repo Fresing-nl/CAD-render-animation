@@ -164,3 +164,9 @@ The lead’s [run 52958806783](https://github.com/Fresing-nl/CAD-render-animatio
 **Retest.** I ran the two failed Linux groups locally with `tools/test_reach.py each`. All 36 files in suite 86 passed. In suite 62, 35 files passed, including the ship and the Blender link after allowing its local socket. The two cases in `test_site_thor_loop_5.py` require AngelLM/Thor. Its download returned HTTP 403 here. The local precheck passed. Main through `7374693f3` has the same app, tests, tools and workflows as the base above. Full run requested on the task branch for these fixes. The lead handles the queue and merge.
 
 **Session.** Codex (GPT-6). The brief calls for GPT-6.3 Astra · High. The exact picker label and effort are unavailable here. High was appropriate for the geometry and saved comparisons. The earlier independent 1,000-build check is reported above. No new subagents ran this afternoon.
+
+### 1019a report · 1 January 2027
+
+Second AI, Codex GPT-6, on `task/1019a-lines-two-ends` with 1036b and 1017j. See the [pictures and clip](1019/a/README.md), [engineering report](1019/a/REPORT.md) and [lead's task file](1039-new-year-next.md#1019a-report--1-january-2027).
+
+A missing, swapped, loose or unsuitable registered line now gives a reason. The loader, frame and drive checks passed locally. The 10,000 layouts had 370,291 lines and no reported connection faults. Independent checks found tight and crossing hoses, loose supports and missing picture detail, addressed on this branch. The report lists the remaining services beyond manifolds, the limits of the travel checks and the timings. The owner reviews the pictures and clip before full CI. The lead handles the queue and merge.

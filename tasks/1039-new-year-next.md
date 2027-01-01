@@ -136,3 +136,13 @@ Then one `[full run]`, report, "READY FOR THE LEAD: 1038b".
 ### 1019a design
 
 The builder owns the truck code, tests, page and report. The independent tester works in scratch only. Try moving, replacing and removing installed ends, compare the actual line shapes with the connected parts and inspect the pictures twice against the reference photographs. No repository edits or pushes by the tester. Coordinates are truck metres with outward port directions as in [the joint list](1019/LINES-API.md). The layout supplies the fixed and moving parts. A check must still know which connections are required after a line disappears.
+
+### 1019a report · 1 January 2027
+
+Second AI, Codex GPT-6, on `task/1019a-lines-two-ends`. The brief named GPT-6.3 Astra at High. The actual picker and effort were unavailable. High was appropriate for the geometry and rig. The task branch includes 1036b, 1017j and main through `2ca736a42`. Only the running line and [body connection request](1019/LINES-API.md) went to main.
+
+[Three trucks and the drive clip](1019/a/README.md) · [Engineering report and remaining work](1019/a/REPORT.md) · [Progress](1019/a/PROGRESS.md)
+
+The loader checks, frame and engine fixes, signed drive ratios, suspension and cab tests passed locally. The independent tester made two passes. The connections and drive inputs passed on 10,000 seeded layouts with 370,291 registered lines. A separate mesh check covered four chassis in twelve poses. The 22 new tests include 300 trucks, damaged connections, travel stops and the tall-six belt. The first warm Close-up timing was 1.131×. The longer paired run gave 1.014× across 45 builds. The local precheck passed with release and landing notes recorded in the report.
+
+The pictures trace individual runs to their fittings. Some services still end at a manifold. Full swept clearances of every linkage and every combination remain unproved. The clip drives the application rig directly. The owner sees the pictures and clip first. Every push used `[skip ci]`. No full run, queue entry or merge into main.
