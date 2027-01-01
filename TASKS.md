@@ -882,7 +882,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0847g | **The wheels turn when it drives** – joins 0846c's path and 0847a's wheels | worker | Opus · Medium | done – 0.2.682 (26 Dec; this row was stale) | tasks/0847-vehicles-on-their-wheels.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
 | 0858c | **Cranes on a ship's deck: Invented ship cranes** | worker | Opus · Medium | **running** (26 Dec; branch claude/gallant-albattani-d7305v); pictures for his OK | tasks/0858-cranes-on-ships.md |
-| 0858h | **Cranes on a ship's deck: Foundation tools** | second AI | GPT-6.3 Astra · High | open – can start (1 Jan; brief: 1039) | tasks/1039-new-year-next.md |
+| 0858h | **Cranes on a ship's deck: Foundation tools** | second AI | GPT-6.3 Astra · High | running (second AI) (1 Jan; brief: 1039) | tasks/1039-new-year-next.md |
 | 0860e | **A generator for workshops and yards: Cranes, mezzanines and doors in it** | worker | Sonnet · Medium | open – after 0626a, 0860c, 0860d (brief 24 Dec) | tasks/0860-workshop-generator.md |
 | 0860f | **A generator for workshops and yards: The number in saved workshops** | worker | Sonnet · Medium | open – after 0860d is on `main` (it changes the same `workshop_presets.py`, `maker_presets.py`); brief later (lead): tasks/0860/HALLS-API.md | tasks/0860-workshop-generator.md |
 | 0860h | **A generator for workshops and yards: Generated yards, quays and fields** | worker | Opus · Medium | **his yes (31 Dec): goes in with 1036f**; his remark: 1037f – `claude/cool-cray-35l3tm` | tasks/0860-workshop-generator.md |
