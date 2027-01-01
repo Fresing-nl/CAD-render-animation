@@ -1,5 +1,9 @@
 # 1044c – The cable run says it right
 
+01 Jan 23:21 UTC – The cut stays visible after it closes. Here are the same two views before and after in Sky light. Next is the depth reading.
+![Above before](above-before.jpg) ![Above after](above-after.jpg)
+![Slant before](slant-before.jpg) ![Slant after](slant-after.jpg)
+
 01 Jan 23:17 UTC – The second drive check uses the first answer. Tests caught both a change of ground and a deck edit inside the same bounds. The pictures are ready for the soil check.
 
 01 Jan 23:14 UTC – Five wheels, one guide and one list now work together. All 36 ground cable tests and the new PC check passed. Next are the before and after pictures.
