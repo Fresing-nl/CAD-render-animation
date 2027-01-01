@@ -148,7 +148,7 @@ def plan_suite(items: list[dict], times: dict | None = None) -> list[dict]:
         minutes = round(ci_layout._pytest_minutes([m for _, m in b], workers), 1)
         out.append({"files": " ".join(fs), "shards": json.dumps(shards, sort_keys=True) if shards else "", "selftest": False,
                     "xdist": workers > 1, "workers": workers, "minutes": minutes, "round": "2",
-                    "skips": max(1, len(set(fs) & ci_groups.SKIPS_ON_GITHUB)),
+                    "skips": 0,
                     "timeout": ci_layout.timeout(ci_layout.SETUP["pytest"] + minutes)})
     for n, g in enumerate(out, 1):
         g["name"], g["label"] = f"rest{n}", f"rest {n}"

@@ -16,9 +16,9 @@ water here is five numbers – algae, mud, glacier flour, brown peat water, red 
 | Algae, what they take | 0.06 · chlorophyll^0.65, shape by colour | measured: Prieur & Sathyendranath 1981; shape Ciotti & Cullen 2002 |
 | Algae, what they scatter | 0.416 · chlorophyll^0.766 | measured: Morel & Maritorena 2001 |
 | Blue-green bloom | dip at 622 nm | measured shape: Simis 2005; strength with the amount: guess |
-| Mud | scatters 0.5 m² per g, takes 0.024 m² per g at 443 nm | measured: Babin 2003 gives 0.5 and 0.041 with a wide spread; the pale side of it is a guess that fits the photographs |
+| Mud | scatters 0.5 m² per g, takes 0.019 m² per g at 443 nm, a small part of it at every colour | measured: Babin 2003 gives 0.5 and 0.041 with a wide spread; the pale, grey side of it is a guess that fits the photographs |
 | Thrown back of what mud scatters | 1.9 % | measured: Petzold, harbour water |
-| Peat and leaf water | falls off with 0.016 per nm | usual reports: 0.014–0.018 |
+| Peat and leaf water | falls off with 0.016 per nm | usual reports: 0.014–0.018; for the screen the green is held to 1.45 times the red's loss (guess): the true rest is a red no screen shows |
 | Glacier flour | scatters 0.9 m² per g, takes hardly any | guess: finer than clay and without soil |
 | Red salt life | takes green at 500 and 535 nm | the pigment's two known peaks, from memory, not checked at a source; amount: guess |
 | From below to above the surface | Lee 1998, 2002 | published formula |
@@ -33,23 +33,23 @@ Two numbers in a row "used": what the five numbers give, which must lie in the r
 
 | Water | Used (m) | Range (m) | Where from |
 | --- | --- | --- | --- |
-| Mountain spring | 32 | 25 – 80 | measured: Blue Lake, New Zealand 70 – 80 ([Water clarity](https://en.wikipedia.org/wiki/Water_clarity)); small springs lower: guess |
-| Glacier milk | 0.6 | 0.2 – 3 | guess from photographs; why it is turquoise: [NASA Earth Observatory](https://earthobservatory.nasa.gov/) on glacier flour |
-| Alpine lake | 8.4 | 6 – 18 | measured: Tahoe 16.2 in 2019, Gun Lake 21.8, Waldo Lake 47.9 are the clear end |
+| Mountain spring | 26 | 20 – 80 | measured: Blue Lake, New Zealand 70 – 80 ([Water clarity](https://en.wikipedia.org/wiki/Water_clarity)); small springs lower: guess |
+| Glacier milk | 0.59 | 0.2 – 3 | guess from photographs; why it is turquoise: [NASA Earth Observatory](https://earthobservatory.nasa.gov/) on glacier flour |
+| Alpine lake | 8.9 | 6 – 18 | measured: Tahoe 16.2 in 2019, Gun Lake 21.8, Waldo Lake 47.9 are the clear end |
 | Peat water | 1.4 | 0.6 – 2.5 | measured: Minnesota lakes with this much brown stay under 2 m (Brezonik 2019) |
-| Lowland river | 0.95 | 0.4 – 1.5 | guess inside the usual reports for the Rhine's arms |
-| River in flood | 0.03 | 0.03 – 0.2 | from its mud: 420 g per m³ (guess in the usual hundreds) |
-| Dutch canal | 1.2 | 0.4 – 1.2 | guess, typical polder water |
-| Ditch with duckweed | 1.0 | 0.3 – 1 | guess |
+| Lowland river | 0.93 | 0.4 – 1.5 | guess inside the usual reports for the Rhine's arms |
+| River in flood | 0.04 | 0.03 – 0.2 | from its mud: 420 g per m³ (guess in the usual hundreds) |
+| Dutch canal | 1.3 | 0.4 – 1.3 | guess, typical polder water |
+| Ditch with duckweed | 0.95 | 0.3 – 1 | guess |
 | Algae pond | 0.33 | 0.1 – 0.5 | from 190 mg per m³ of chlorophyll, itself a guess |
 | Harbour | 1.6 | 0.8 – 2.5 | guess |
 | Estuary | 0.22 | 0.1 – 0.6 | measured: Scheldt 1 – 791 g mud per m³; Dutch Wadden Sea under 0.1 – 4.6, nearly all under 1.7 ([study](https://hmr.biomedcentral.com/articles/10.1007/s10152-010-0191-6)) |
-| North Sea | 5.6 | 4 – 10 | guess for open water in the south |
-| Norwegian fjord | 6.7 | 5 – 12 | measured that brown river water rules its colour; the metres: guess |
+| North Sea | 1.6 | 1 – 6 | guess for the southern water off the coast; the open north is clearer: type the metres |
+| Norwegian fjord | 8.9 | 5 – 12 | measured that brown river water rules its colour; the metres: guess |
 | Mediterranean | 23 | 20 – 45 | usual reports |
-| Coral lagoon | 16 | 12 – 30 | guess |
+| Coral lagoon | 17 | 12 – 30 | guess |
 | Open ocean | 38 | 30 – 65 | measured record 80 (Weddell Sea) |
-| Salt lake, pink salt lake | 2.9, 0.9 | 0.5 – 4, 0.1 – 1 | guess |
+| Salt lake, pink salt lake | 2.9, 0.22 | 0.5 – 4, 0.1 – 1 | guess |
 | Swimming pool | 33 | 20 – 80 | guess: tap water, filtered |
 
 ## What the photographs say
@@ -61,6 +61,8 @@ Two numbers in a row "used": what the five numbers give, which must lie in the r
 * Flood water is matt and pale, café au lait to grey, and has no depth at all.
 * Duckweed is matt yellow-green, closed on the lee side, torn into bays with dark water between. It has no sheen of its own.
 * Glacier water is one even, pale colour from bank to bank; the stones vanish a hand under the surface.
+* Two waters that meet lie beside each other in tongues for a long way: a clear front at the outer rim, softer behind, and brown turns
+  green before it is blue.
 
 ## Photographs opened
 
@@ -112,3 +114,29 @@ Two numbers in a row "used": what the five numbers give, which must lie in the r
 - [Wattenmeer-Nordfriesland](https://commons.wikimedia.org/wiki/File:Wattenmeer-Nordfriesland.jpg) – tidal flats from the air: green-blue over sand
 - [Den Haag Scheveningen Pier 32](https://commons.wikimedia.org/wiki/File:Den_Haag_Scheveningen_Pier_32.jpg) – green under the pier's shadow, grey-green outside
 - [Afsluitdijk 1031](https://commons.wikimedia.org/wiki/File:Afsluitdijk_1031.jpg) – grey-brown on one side of a dam, grey-blue on the other
+- [Geirangerfjord ](https://commons.wikimedia.org/wiki/File:Geirangerfjord_.jpg) – dark blue-green between steep walls, all mirror far off
+- [Naerøyfjorden](https://commons.wikimedia.org/wiki/File:Naer%C3%B8yfjorden.jpg) – still, dark: a mirror of the slopes
+- [Fjord in Norway](https://commons.wikimedia.org/wiki/File:Fjord_in_Norway.jpg) – nearly black under the wall
+- [Panorama-Calanque de Sugiton](https://commons.wikimedia.org/wiki/File:Panorama-Calanque_de_Sugiton.jpg) – deep blue, darker with depth right from the rock
+- [En-Vau calanque 4](https://commons.wikimedia.org/wiki/File:En-Vau_calanque_4.jpg) – a narrow bay: bottle green to turquoise under white rock
+- [BalosLagoonCreta](https://commons.wikimedia.org/wiki/File:BalosLagoonCreta.jpg) – white sand: pale turquoise at the edge, blue where the bed falls away
+- [Bora Bora North-East view from Mt Pahia - French Polynesia](https://commons.wikimedia.org/wiki/File:Bora_Bora_North-East_view_from_Mt_Pahia_-_French_Polynesia.jpg) – bright turquoise inside the reef, ink blue outside, a narrow border
+- [Blue ocean wave (Unsplash)](https://commons.wikimedia.org/wiki/File:Blue_ocean_wave_%28Unsplash%29.jpg) – ink blue, black in the trough
+- [Pilatus2006 picture 043](https://commons.wikimedia.org/wiki/File:Pilatus2006_picture_043.jpg) – green-blue, soft, no bed
+
+### Salt lakes and pools
+
+- [Dead Sea beach 00](https://commons.wikimedia.org/wiki/File:Dead_Sea_beach_00.JPG) – green-blue over pale salt, hazy
+- [Great Salt Lake by Sentinel-2](https://commons.wikimedia.org/wiki/File:Great_Salt_Lake_by_Sentinel-2.jpg) – from space: one arm red-brown, one green
+- [Pink Lake (Lake Hillier) on Middle Island off the coast of Esperance Western Australia](https://commons.wikimedia.org/wiki/File:Pink_Lake_%28Lake_Hillier%29_on_Middle_Island_off_the_coast_of_Esperance_Western_Australia.jpg) – matt pink, a white rim of salt
+- [Lake Hillier Shoreline Pink Hue Salt Deposite](https://commons.wikimedia.org/wiki/File:Lake_Hillier_Shoreline_Pink_Hue_Salt_Deposite.jpg) – brick red at one's feet, over a white crust
+- [Picture of Pink Lake](https://commons.wikimedia.org/wiki/File:Picture_of_Pink_Lake.jpg) – pale pink mirror from low down
+- [Backyardpool](https://commons.wikimedia.org/wiki/File:Backyardpool.jpg) – turquoise from the tiles, paler where it is shallow
+- [Olympic Swimming Pool - Fast Lane](https://commons.wikimedia.org/wiki/File:Olympic_Swimming_Pool_-_Fast_Lane.JPG) – light blue lanes, dark lines bent by the ripples
+
+### Two waters that meet, ice
+
+- [Kodor river plume](https://commons.wikimedia.org/wiki/File:Kodor_river_plume.jpg) – a brown river in a grey-blue sea: tongues, sharp front, softer behind
+- [Amazon River mouth on the Atlantic](https://commons.wikimedia.org/wiki/File:Amazon_River_mouth_on_the_Atlantic.jpg) – a yellow-brown fan that turns green before the blue
+- [Encontro das Águas - Manaus](https://commons.wikimedia.org/wiki/File:Encontro_das_%C3%81guas_-_Manaus.jpg) – brown beside black for kilometres
+- [2023-01-19 Plötzliches Glatteis und gefrorene Pfützen in Tauberbischofsheim](https://commons.wikimedia.org/wiki/File:2023-01-19_Pl%C3%B6tzliches_Glatteis_und_gefrorene_Pf%C3%BCtzen_in_Tauberbischofsheim.jpg) – a thin clear crust: dark ground through it, a rough shine

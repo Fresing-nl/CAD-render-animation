@@ -125,3 +125,64 @@ refuses a track "whose wheels move against each other (a tension idler on a join
 **Also (lead):** which end wheel drives is read from the track, never guessed: the sliding one is the other; both picked = one line that says why not. Projects saved
 with 0922a open and play as before (the tick is off): a test. The same clip shows wheel, fork and rod moving, large enough to judge.
 **Done when:** a clip, close by, of one track over a stone with the wheel giving way and coming back, **for the owner's OK** · one green `[full run]`, `changes/0922c.md`, report, queued.
+
+### Design 0922c
+
+- **The rule** (`core/track_chain.py`, no Blender): the wheel that does not drive can stand `u` metres in, 0 … stroke. `tension` works
+  out per frame how much chain the shoes take on the ground as it is there → raw `u`; `eased` makes it one smooth way, the same
+  forward and backward; `solve(…, slide=u)` lays the pins with the wheel there. 1 cm of the wheel = 2 cm of chain (both runs).
+  `Chain.give` (what the ride takes off the ground before the frame is lifted) grows with stroke and softness.
+- **The text**: a set's `"tens"` = {on, stroke, push, wheels, rods, barrels}; not there = off = as 0922a.
+- **Which wheel**: the other one than the one that drives, read from the track (the joint it follows, a made track's sprocket). Nothing
+  says it: the set-up asks for a click. The driving wheel or both ends clicked: one line says why not.
+- **Seen moving**: the wheel's joint, the clicked fork and rod get keys on their *delta* location at Build; no joint is made, nothing is
+  parented anew. A made track draws a fork and a barrel; its node tree moves the idler and the fork.
+- **Files**: `core/track_chain.py`, `core/track_ride.py` (one line), `core/track_sets.py`, `core/chain_make.py`,
+  `blender/chain_make.py`, `blender/track_chain.py`, `blender/track_ride.py`, `ops_track_ride.py`, `ui_track_ride.py`, `props.py`;
+  new: `blender/track_tension.py` (the example), `tools/make_test_tensioner.py`, tour set `tracktension`.
+
+
+## Report 0922c (28 Dec)
+
+**Built.** New step **Track tensioners** in **Set up a tracked machine…**: a tick per set, stroke, soft – firm, and the wheel, fork / rod and
+barrel to click. The wheel that slides is the one that does not drive, read from the track; nothing says it = the app asks for a click.
+Over a stone it gives way, fork and rod with it, the barrel stays, and it comes all the way out again. Tracks the app made draw a simple
+cylinder. New test machine (`test_tensioner.step`, made up), tour stop, PC-check line, function entry, guide section with picture.
+Off = as 0922a (test). Notes: `tasks/layout/0922c.md`.
+
+**Measured on the 4-core test machine** (no graphics card), the example (two tracks, a 26 cm stone), two builds each:
+
+| | tensioner off | on |
+| --- | --- | --- |
+| Build | 1.1 and 1.7 s | 1.4 and 1.5 s |
+| One picture while playing | 6.4 and 5.7 ms | 4.7 and 5.0 ms |
+| Front wheel gives way | 0 | 25 mm at most, 0.000 mm left at the end |
+| Machine lifted | 146 mm | 154 mm |
+| Pins together within | 0.2 mm | 0.2 mm |
+
+The machine is lifted 8 mm **more** with the tensioner on in this example, not less; the cause was not looked for.
+
+**The independent tester** (a subagent that had not written the code, about 250 builds; all my own tests had passed) found five faults, all mended:
+
+| Found | after |
+| --- | --- |
+| Chain torn open by 12 – 53 cm over a pit or a ledge | closed within 0.2 mm in the cases run again; a test |
+| Stroke of 40 cm and more: the chain 44 mm inside the wheel | stroke at most 0.8 of the wheel's round, said in the Check step; a test |
+| Upper run whips, machine bobs between stones | less, not gone: worst case the body moves 21 mm within ± 5 pictures (28 before, 9 without a tensioner), the pins 31 mm a picture (54 before, 15 without) |
+| Any part taken as fork, rod or barrel | wheels and links refused, for a fork or rod also what is longer than half the track; a test |
+| Stop wiped a rod's own delta location | kept; a test |
+
+**Left open:** on tracks the app makes the rollers stand close, the wheel gives way 2 – 9 mm only. Shoes still go 12 – 20 mm into a
+stone's edges, as in 0922a. Not tried: the live ground with a tensioner, Windows by hand (the owner's PC).
+
+**GitHub runs.** 1: red (guide picture missing, a guide question answered by the new section – both mine). 2 (52292276281): red for three
+reasons outside this task: the exploded-views check (mended on `main` by 0656a), the PC check `looks.plain_steel` (below), and Windows p3,
+which hung 27 minutes in the checkout's `git fetch` before any test.
+3, the `[full run]` (52319557038): green on the second attempt; at the first, two of its pieces (real app r1, test suite 57) hung in the same
+`git fetch`, no test failed, only those were run again.
+**Mended on the way:** `looks.plain_steel` read a group of a project it had closed and stopped Blender at random (known since 26 Dec, 0861c).
+A new test (`tests/test_pccheck_dead_items.py`) reads every PC-check line for the same fault; it was the only one.
+**For the lead:** the hang in the checkout is an old one (0884b, 0903a, 0909 …) and nothing limits it yet: a time limit and a second try on that step
+would save a full run each time.
+
+**Model:** Opus · High, right for the solver. One subagent (the tester).

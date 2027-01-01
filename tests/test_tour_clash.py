@@ -35,8 +35,13 @@ SECONDS_OF = {"crane": 190}
 PARTLY = {"Car drives an eight": ((1, 6), (152, 172), (430, 450)), "Truck drives an eight": ((1, 6), (278, 302), (740, 764)),
           # task 0879b: 47 s of film: the first pictures, the tool comes up, the turn on the spot from start to end, the tool goes in, the ends come out, up, the pit
           "Cable run": ((1, 6), (409, 414), (489, 500), (521, 527), (544, 549), (932, 941), (1001, 1005), (1085, 1091)),
+          # task 0847d: the same for the drives on the terrain: the start, the speed bump or the deepest holes, the tightest bend
+          "Car along the street": ((1, 4), (86, 93), (285, 293)), "Car over the yard": ((1, 4), (88, 95), (176, 183)),
+          "Truck on the muddy track": ((1, 4), (169, 185), (204, 212)),
           # task 0857g: every part of a rotor head moves past every other in every picture: the start and both furthest tilts
-          "Collective and cyclic": ((1, 3), (74, 77), (100, 102))}
+          "Collective and cyclic": ((1, 3), (74, 77), (100, 102)),
+          # task 0847f: the crane's way in likewise, then its hook as it is let go, its boom
+          "AT-40 drives in": ((1, 3), (300, 303), (586, 589), (784, 786), (859, 861), (934, 936), (1084, 1086))}
 
 
 def partly(monkeypatch, scene, name: str) -> None:

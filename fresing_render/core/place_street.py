@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from . import area_pieces, car_park_cars, geo, mapdata, real_place, real_shapes, real_tables, real_water
-from . import road_junctions, roads, water, workshop, workshop_kinds
+from . import road_junctions, roads, water, workshop, workshop_kinds, world_rules
 
 RULES = json.loads(Path(__file__).with_name("place_street_rules.json").read_text(encoding="utf-8"))
 
@@ -146,21 +146,76 @@ def _swept(grid, routes):
                 prev = a, b
 
 
+def broken_line(pattern, wide):
+    """Use the junction maker's blocks and double lines on a straight approach too."""
+    from . import road_look
+
+    if pattern == "blocks":
+        length, depth, gap = road_look.COUNTRIES["DE"].mark
+    else:
+        length, depth, gap = road_look.COUNTRIES["GB"].mark
+    rows = (-.25, .25) if pattern == "double" else (0.,)
+    n = max(1, int(wide / (length + gap)))
+    u, v = depth / 2, min(length, wide) / 2
+    return [[(x-u, y-v), (x+u, y-v), (x+u, y+v), (x-u, y+v)]
+            for x in rows for y in ((k - (n-1)/2) * (length+gap) for k in range(n))]
+
+
+class Support:
+    """The actual ribbon under a foot. Cache face bounds only for roads we use."""
+    def __init__(self, terrain, ribbons):
+        self.t, self.ribbons = terrain, ribbons
+        self.version = terrain.version
+        self.bounds = {}
+
+    def level(self, rid, x, y):
+        if self.t.version != self.version:
+            return None
+        mesh = self.ribbons.get(rid)
+        if mesh is None:
+            return None
+        if rid not in self.bounds:
+            xy = mesh["co"][mesh["faces"], :2]
+            self.bounds[rid] = (*xy.min(1).T, *xy.max(1).T)
+        left, bottom, right, top = self.bounds[rid]
+        near = (left <= x) & (bottom <= y) & (right >= x) & (top >= y)
+        best = None
+        for face in mesh["co"][mesh["faces"][near]]:
+            ax, ay, az = face[0]
+            for i in range(1, len(face)-1):
+                bx, by, bz = face[i] - face[0]
+                cx, cy, cz = face[i+1] - face[0]
+                det = bx*cy - by*cx
+                if abs(det) < 1e-12:
+                    continue
+                u = ((x-ax)*cy - (y-ay)*cx) / det
+                v = ((y-ay)*bx - (x-ax)*by) / det
+                if min(u, v, 1-u-v) >= -1e-8:
+                    z = float(az + u*bz + v*cz)
+                    best = z if best is None else max(best, z)
+        return best
+
+    def __call__(self, rid, x, y):
+        x, y = np.atleast_1d(x, y)
+        z = np.asarray(self.t.height(x, y), float)
+        for i, (a, b) in enumerate(zip(x, y)):
+            level = self.level(rid, a, b)
+            if level is not None:
+                z[i] = level
+        return z
+
+
 def _map(pl, source):
-    """Reuse the map reader, keeping tagged nodes that MapData currently drops."""
+    """Use the tagged nodes from the same read as the fitted ways."""
     if source is None:
         return [], []
     loc = geo.Local(pl.lat, pl.lon)
     nodes = []
     if not isinstance(source, mapdata.MapData):
-        raw = mapdata._Raw()
-        for data in source if isinstance(source, (tuple, list)) else (source,):
-            mapdata._load(raw, mapdata._bytes_of(data))
-        source = mapdata.MapData(mapdata._things(raw)[0])
-        if raw.node_tags:
-            refs = sorted(raw.node_tags)
-            x, y = loc.xy(*np.asarray([raw.nodes[k] for k in refs]).T)
-            nodes = [(f"node/{k}", p, raw.node_tags[k]) for k, p in zip(refs, zip(x.tolist(), y.tolist()))]
+        source = mapdata.read(source)
+    if source.tagged_nodes:
+        x, y = loc.xy(*np.asarray([p for _, p, _ in source.tagged_nodes]).T)
+        nodes = [(f"node/{k}", p, tags) for (k, _, tags), p in zip(source.tagged_nodes, zip(x.tolist(), y.tolist()))]
     ways = mapdata.MapData(source.of("road", "rail", "tree", "trees", "fence", "land"))
     xy = real_place._xy_all(ways, loc)
     return [(th, xy[id(th)]) for th in ways.things if xy[id(th)]], nodes
@@ -246,6 +301,9 @@ class _Plan:
         self.factor = RULES["density"][amount.lower()]
         self.pieces, self.left = [], []
         self.edits = edits
+        self.collect = None
+        self.support = getattr(pl.raw, "support", None)
+        self.rails = world_rules.rail_space(pl)
         self.grid = g = _Grid(self.t.rect)
         self.roads = {r.id: r for r in sorted(roads.roads(self.t), key=lambda r: r.id)}
         self.lines = {}
@@ -262,8 +320,6 @@ class _Plan:
             radius = j.geo().core
             g.add(_box(*j.at, 0, 2*radius, 2*radius), "junction")
         _crossings(g, pl, self.roads)
-        for crossing in getattr(pl.rails, "level_crossings", ()):
-            g.add(_box(*crossing.at, 0, 20, 20), "level crossing")
         _houses(g, pl.workshop, self.nearest)
         _swept(g, swept)
         for poly in keep_clear:
@@ -271,8 +327,6 @@ class _Plan:
         raw = getattr(pl, "raw", None)
         for p, width, rail in getattr(raw, "strips", ()):
             g.strip(p, width+0.4, "rail" if rail else "drive or path")
-        for p, half in getattr(raw, "rails", ()):
-            g.strip(p, 2*half, "rail")
         for st in self.t.stamps:
             if isinstance(st, area_pieces.Surface):
                 g.add(st.outline, "yard")
@@ -315,9 +369,13 @@ class _Plan:
         for key, piece in sorted(self.edits.items()):
             if piece is None:
                 continue
-            x, y, _ = piece["place"]
+            x, y, *level = piece["place"]
+            rid = piece.get("road", "")
+            if not level:
+                z = self.support(rid, x, y)[0] if self.support else self.t.height(x, y)
+                piece = piece | {"place": [x, y, float(z)]}
             poly = _box(x, y, piece["turn"], *piece["size"][:2])
-            hit = self.blocked(poly, piece["kind"], piece["road"], key)
+            hit = self.blocked(poly, piece["kind"], rid, key, piece["size"][2], piece["place"][2])
             if hit:
                 self.left.append(dict(id=key, why=str(hit)))
                 continue
@@ -341,7 +399,10 @@ class _Plan:
         near = self.nearest(p, 40)
         self.grid.strip([p, near[1] if near else p], width+0.4, why)
 
-    def blocked(self, poly, kind, rid, key):
+    def blocked(self, poly, kind, rid, key, height, z):
+        rail = self.rails.hit(poly, height, z)
+        if rail:
+            return rail[0]
         on_road = kind in ("car", "van", "skip", "bay", "stop_line", "give_line")
         hit = self.grid.hit(poly, ("road", rid) if on_road else None, ("bay", key+"/bay"))
         if not hit:
@@ -353,19 +414,28 @@ class _Plan:
         return hit
 
     def put(self, key, kind, r, xy, z, angle, size, why, source="guess", **more):
-        if key in self.edits:
+        if self.collect is not None and key not in self.collect:
+            return True
+        if self.collect is None and key in self.edits:
             return False
         x, y = xy
-        length, width, _ = size
+        length, width, height = size
+        if self.support:
+            level = self.support.level(r.id, x, y)
+            z = level if level is not None else self.t.height(x, y)
+        piece = dict(id=key, kind=kind, road=r.id, place=[float(x), float(y), float(z)],
+                     turn=float(angle), size=list(size), why=why, source=source, **more)
+        if self.collect is not None:
+            self.edits[key] = piece | self.collect.pop(key)
+            return True
         poly = _box(x, y, angle, length+0.2, width+0.2)
-        hit = self.blocked(poly, kind, r.id, key)
+        hit = self.blocked(poly, kind, r.id, key, height, z)
         if hit:
             if source == "sure":
                 self.left.append(dict(id=key, why=str(hit)))
             return False
         self.grid.add(poly, ("bay", key) if kind == "bay" else "street piece")
-        self.pieces.append(dict(id=key, kind=kind, road=r.id, place=[float(x), float(y), float(z)],
-                                turn=float(angle), size=list(size), why=why, source=source, **more))
+        self.pieces.append(piece)
         return True
 
     def read(self, pl, source, quarter, country):
@@ -374,7 +444,7 @@ class _Plan:
         self.districts, self.info, self.mapped = {}, {}, {}
         self.requests = []
         self.profiles = {}
-        self.country = country.upper()
+        self.country = (country or getattr(pl.raw, "country", "")).upper()
         for th, paths in ways:
             if th.kind == "road":
                 by_id[th.id] = th, paths[0]
@@ -391,10 +461,10 @@ class _Plan:
                             bounds = min(x,u)-3, min(y,v)-3, max(x,u)+3, max(y,v)+3
                             for cell in self.grid.keys(bounds):
                                 self.segments.setdefault(cell, []).append((x, y, u-x, v-y, th))
-            if th.kind in ("trees", "tree", "fence", "rail"):
+            if th.kind in ("trees", "tree", "fence"):
                 line = paths[0]
                 self.grid.strip(line if len(line) > 1 else [line[0]]*2,
-                                {"tree": 3, "trees": 3, "fence": 0.6, "rail": 5}[th.kind], th.kind)
+                                {"tree": 3, "trees": 3, "fence": 0.6}[th.kind], th.kind)
             if th.kind == "land" and th.what in ("retail", "commercial", "industrial", "residential", "construction"):
                 district = {"retail": "centre", "construction": "industrial"}.get(th.what, th.what)
                 rings = [ring.tolist() for ring in paths]
@@ -408,7 +478,7 @@ class _Plan:
             if th:
                 forward = np.subtract(r.points[-1], r.points[0])
                 tags = _directed(th.tags, (path[-1]-path[0]) @ forward < 0)
-            code = (country or r.country).upper()
+            code = (self.country or r.country).upper()
             if code not in self.profiles:
                 self.profiles[code] = _region(code)
             self.info[r.id] = cls, tags, self.profiles[code], quarter
@@ -433,12 +503,20 @@ class _Plan:
                     self.want(key, kind, r, p)
                     if kind == "stop_flag" and tags.get("shelter") != "no":
                         self.want(key, "shelter", r, p, source="sure" if tags.get("shelter") == "yes" else "guess")
-        self.restore()
+
+    def propose(self, pl):
         for rid, points in self.mapped.items():
             r = self.roads[rid]
             for key, p, tags, kind in points:
                 if kind not in ("stop_flag", "shelter"):
                     self.mapped_piece(key, kind, r, p, tags)
+
+        self.controls(pl)
+        for r in self.roads.values():
+            self.lamps(r)
+        for r in self.roads.values():
+            self.parked(r)
+            self.furniture(r)
 
     def local(self, r, centre, tangent):
         """Class and side tags at a station. Ignore transverse roads and the far carriageway."""
@@ -629,8 +707,9 @@ class _Plan:
         self.put(key+"/sign", kind, r, xy, z, a, [0.12, 0.92, 3.1], "incoming traffic", source)
         xy, z = _at(r, s, hand*r.half/2)
         profile = self.info[r.id][2]
-        self.put(key+"/line", kind+"_line", r, xy, z, a, [0.6, max(0.5, r.half-0.25), 0.004],
-                 "approach marking", pattern="solid" if kind == "stop" else profile.get("markings", {}).get("give_way", "teeth"))
+        pattern = "solid" if kind == "stop" else profile.get("markings", {}).get("give_way", "teeth")
+        self.put(key+"/line", kind+"_line", r, xy, z, a, [0.7 if pattern == "double" else 0.6, max(0.5, r.half-0.25), 0.004],
+                 "approach marking", pattern=pattern)
 
     def controls(self, pl):
         for r in self.roads.values():
@@ -677,8 +756,8 @@ class _Plan:
         stations = np.arange(pitch*rng.uniform(0.35, 0.65), r.line().length-2, pitch)
         xy, tg, _ = r.line().at(stations)
         offset = r.half + (0.45 if r.kerb_h else r.shoulder+0.4)
-        heights = r.section(stations, offset)
-        for i, ((x, y), (tx, ty), z) in enumerate(zip(xy, tg, heights)):
+        heights = {h: r.section(stations, h*offset) for h in (-1, 1)}
+        for i, ((x, y), (tx, ty)) in enumerate(zip(xy, tg)):
             local, here = self.local(r, (x, y), (tx, ty))
             if here.get("lit") in ("no", "disused") or (
                     not _row(local).get("lit", r.kind in ("street", "yard")) and here.get("lit") != "yes"):
@@ -690,13 +769,13 @@ class _Plan:
                 if any(math.dist(p, q) < pitch*0.8 for q in mapped):
                     continue
                 slot = hand if row["side"] == "both" else 0
-                self.put(f"{r.id}/lamp/{slot}/{i}", "lamp", r, p, z if offset <= r.outer else self.t.height(*p),
+                self.put(f"{r.id}/lamp/{slot}/{i}", "lamp", r, p, heights[hand][i] if offset <= r.outer else self.t.height(*p),
                          math.atan2(-hand*tx, hand*ty), [0.2, 0.2, row["height"]], f"{cls}, {pitch} m")
 
 
 def build(pl, *, seed=0, amount="usual", source=None, country="", quarter=None, hour=12,
-          swept=(), keep_clear=(), edits=None, waters=None):
-    """An editable plan in local metres. Source can be MapData or the original map bytes (includes stops).
+          swept=(), keep_clear=(), edits=None, waters=None, placed=()):
+    """An editable plan on Ready or Place in local metres. Both parsed maps and bytes include stops.
 
     Supply the maker's Water as waters to share its calculation. An edit is a whole replacement,
     a patch to a proposed piece, or None to remove it. Only the caller keeps the edits.
@@ -707,27 +786,33 @@ def build(pl, *, seed=0, amount="usual", source=None, country="", quarter=None, 
         raise ValueError("Unknown quarter")
     if amount.lower() not in RULES["density"]:
         raise ValueError("Choose Few, Usual or Many")
-    if edits:
-        patches = {key: p for key, p in edits.items() if p is not None and
-                   not {"kind", "place", "turn", "size"}.issubset(p)}
-        if patches:
-            swept, keep_clear = tuple(swept), tuple(keep_clear)
-            proposed = build(pl, seed=seed, amount=amount, source=source, country=country, quarter=quarter,
-                             hour=hour, swept=swept, keep_clear=keep_clear, waters=waters)
-            edits = {key: p for key, p in edits.items() if key not in patches}
-            for p in proposed["pieces"]:
-                if p["id"] in patches:
-                    edits[p["id"]] = p | patches[p["id"]]
+    if hasattr(pl, "place"):
+        country = country or pl.country
+        waters = waters if waters is not None else pl.water.get("water")
+        pl = pl.place
+    if source is None:
+        source = pl.raw.map
+    changes = dict(edits or {})
+    patches = {key: changes.pop(key) for key, p in list(changes.items()) if p is not None and
+               not {"kind", "place", "turn", "size"}.issubset(p)}
+    if waters is None:
+        waters = getattr(pl.raw, "water", None)
+    reserved = [*keep_clear, *world_rules.footprints(placed or getattr(pl.raw, "placed", ()))]
     with pl.terrain.still():
-        plan = _Plan(pl, seed, amount, swept, keep_clear, edits or {}, waters)
+        plan = _Plan(pl, seed, amount, swept, reserved, changes, waters)
         plan.hour = hour
         plan.read(pl, source, quarter, country)
-        plan.controls(pl)
-        for r in plan.roads.values():
-            plan.lamps(r)
-        for r in plan.roads.values():
-            plan.parked(r)
-            plan.furniture(r)
+        if patches:
+            # Recover a candidate before exclusions. Even a now blocked patch
+            # has a position and can be returned with the actual reason.
+            plan.collect = patches
+            n = len(plan.requests)
+            plan.propose(pl)
+            plan.collect = None
+            del plan.requests[n:]
+            plan.left = [dict(id=key, why="no matching street piece") for key in sorted(patches)]
+        plan.restore()
+        plan.propose(pl)
     return dict(pieces=plan.pieces, left=plan.left, wanted=copy.deepcopy(RULES["wanted"]), requests=plan.requests)
 
 

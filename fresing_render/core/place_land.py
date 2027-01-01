@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import geo, mapdata, real_place, real_roads, real_shapes as P, real_tables, real_water
+from . import geo, mapdata, real_place, real_roads, real_shapes as P, real_tables, real_water, world_rules
 
 RULES = json.loads(Path(__file__).with_name("place_land_rules.json").read_text(encoding="utf-8"))
 USES = {"farmland": "field", "meadow": "meadow", "pasture": "meadow", "orchard": "orchard",
@@ -91,6 +91,17 @@ def mask(t, piece):
     return old[g.cell(X, Y)] & (X >= left) & (X <= right) & (Y >= bottom) & (Y <= top)
 
 
+def tree_count(sc, things):
+    """Count what survived the final exclusions and the loose-object limit."""
+    return (sum(sc.count(ly.id) for ly in sc.layers if ly.kind in ("broadleaf", "conifer")) +
+            sum(th.shape[0] == "plant" and th.shape[1] != "hazel" for th in things))
+
+
+def orchard_mask(t, piece):
+    """The original parcel also owns the coarse growth around a mapped single."""
+    return mask(t, piece | {"runs": piece["orchard"]})
+
+
 def _outlines(th, arrays, rect):
     """Close clipped map ways at the terrain boundary as the maker does."""
     rings = arrays[:len(th.rings)]
@@ -108,7 +119,7 @@ def _outlines(th, arrays, rect):
 
 
 class _Ground:
-    def __init__(self, pl, m, waters):
+    def __init__(self, pl, m, waters, placed):
         self.t = t = pl.terrain
         self.g = g = P.Grid.of(t)
         self.owner = np.zeros(g.shape, np.int32)
@@ -121,7 +132,18 @@ class _Ground:
             for body in waters.bodies:
                 self.wet[body.win] |= body.wet
         busy = np.zeros(g.shape, bool)
+        self.rails = world_rules.rail_space(pl)
+        for poly in [*self.rails.crossings, *world_rules.footprints(placed)]:
+            r, c, k = P.fill(g, [poly])
+            busy[r, c] |= k
         lines, land = {}, []
+        for line, half in self.rails.paths:
+            lines.setdefault((False, half), []).append(line)
+        if pl.scatter.layer("trees") is not None:
+            pts = pl.scatter.layer_points("trees")
+            singles = np.column_stack((pts["x"], pts["y"]))
+            if len(singles):
+                busy |= np.isfinite(P.near(g, singles, singles, 3.0))
         xy = real_place._xy_all(m, geo.Local(pl.lat, pl.lon))
         for th in m.things:
             a = xy[id(th)]
@@ -187,6 +209,17 @@ class _Ground:
                 k = st.keep(X, Y)
                 if k is not None:
                     busy[win] |= k < 0.5
+        self.orchards = {}
+        for i, (_, use, _, _, r, c) in self.plots.items():
+            if use == "orchard":
+                # The coarse density was blurred by one cell, even outside the
+                # field. Never clear a neighbouring parcel or an interior hole.
+                a = slice(max(0, r.start-1), min(g.shape[0], r.stop+1))
+                b = slice(max(0, c.start-1), min(g.shape[1], c.stop+1))
+                own = self.owner[a, b]
+                plot = own == i
+                self.orchards[i] = _patch(plot | ((own == 0) & (P.blur(plot.astype(float), 1, 1) > 0)),
+                                          a.start, b.start)
         self.owner[busy | self.wet] = -1
         self.bank = None
         if self.wet.any():
@@ -194,6 +227,23 @@ class _Ground:
             self.bank = (d > g.step * 0.75) & (d <= 4) & ~busy & eligible
             self.owner[self.bank] = -1
         self._gaps(uses)
+
+    def patch_blocked(self, piece, reserved):
+        """A moved paint or scatter patch can have holes. Check its covered cells."""
+        covered = mask(self.t, piece)
+        for group, reason in ((self.rails.crossings, "level crossing"), (reserved, "reserved")):
+            for poly in group:
+                r, c, k = P.fill(self.g, [poly])
+                if (covered[r, c] & k).any():
+                    return reason
+        lines = {}
+        for line, half in self.rails.paths:
+            lines.setdefault(half, []).append(line)
+        for half, paths in lines.items():
+            near = P.near(self.g, *P.segments_of(paths, False), half + .71 * self.g.step)
+            if np.isfinite(near[covered]).any():
+                return "rail"
+        return ""
 
     def _gaps(self, uses):
         """Fill only modest gaps between two different parcels of similar use.
@@ -595,8 +645,17 @@ class _Plot:
         self.trees("shade_tree", "lime", 14, 11, avoid)
 
 
-def plan(pl, m, *, country="", month=6, seed=1, edits=None, waters=None):
+def plan(pl, m=None, *, country="", month=6, seed=1, edits=None, waters=None, placed=(), left=None):
     """Return JSON-ready records. edits maps stable ids to changed fields or None for deletion."""
+    if hasattr(pl, "place"):
+        country = country or pl.country
+        pl = pl.place
+    if m is None:
+        m = pl.raw.map
+    if waters is None:
+        waters = getattr(pl.raw, "water", None)
+    country = country or getattr(pl.raw, "country", "")
+    placed = tuple(placed or getattr(pl.raw, "placed", ()))
     if month not in range(1, 13):
         raise ValueError("Choose a month from 1 to 12")
     if not isinstance(m, mapdata.MapData):
@@ -607,7 +666,7 @@ def plan(pl, m, *, country="", month=6, seed=1, edits=None, waters=None):
         from . import place_region
         country = place_region.for_country(country)["profile"]
     with pl.terrain.still():
-        ground = _Ground(pl, m, waters)
+        ground = _Ground(pl, m, waters, placed)
     out = []
     for i, (_, use, _, _, r, c) in ground.plots.items():
         if not (ground.owner[r, c] == i).any():
@@ -615,6 +674,8 @@ def plan(pl, m, *, country="", month=6, seed=1, edits=None, waters=None):
         p = _Plot(ground, i, seed)
         if use in ("park", "orchard", "vineyard", "wood", "cemetery", "allotments", "heath", "wetland", "pitch"):
             p.surface("ground", real_tables.LAND[use][0])
+            if use == "orchard":
+                p.pieces[-1]["orchard"] = ground.orchards[i]
         if use == "field":
             p.field(country.upper(), month)
         elif use == "meadow":
@@ -663,6 +724,8 @@ def plan(pl, m, *, country="", month=6, seed=1, edits=None, waters=None):
         for key, change in sorted(changes.items()):
             if change and {"kind", "role", "place", "turn", "size"} <= change.keys():
                 kept.append(change | {"id": key})
+            elif change is not None and left is not None:
+                left.append(dict(id=key, why="no matching land piece"))
         out = kept
     # Match the street planner's x, y, z. An explicit edited z is final.
     on_ground = [p for p in out if len(p["place"]) == 2]
@@ -670,12 +733,36 @@ def plan(pl, m, *, country="", month=6, seed=1, edits=None, waters=None):
         x, y = np.asarray([p["place"] for p in on_ground]).T
         for p, z in zip(on_ground, pl.terrain.height(x, y)):
             p["place"] = [*p["place"], float(z)]
+    if ground.rails.parts or placed:
+        reserved = list(world_rules.footprints(placed))
+        kept = []
+        for p in out:
+            edited = p["id"] in (edits or {})
+            reason = ""
+            if "runs" in p:
+                if edited:
+                    reason = ground.patch_blocked(p, reserved)
+            else:
+                x, y, z = p["place"]
+                poly = world_rules.corners(x, y, math.degrees(p["turn"]), *p["size"][:2])
+                hit = ground.rails.hit(poly, p["size"][2], z)
+                if hit:
+                    reason = hit[0]
+                elif any(not P.apart(poly, q) for q in reserved):
+                    reason = "reserved"
+            if reason:
+                if left is not None and (edited or p.get("source") == "sure"):
+                    left.append(dict(id=p["id"], why=reason))
+            else:
+                kept.append(p)
+        out = kept
     return out
 
 
-def build(pl, *, source, **options):
+def build(pl, *, source=None, **options):
     """Like place_street.build. Requests name absent assets separately, never drawable pieces."""
-    pieces = plan(pl, source, **options)
+    left = []
+    pieces = plan(pl, source, left=left, **options)
     requests = []
     missing = {"path": "bench", "worn_way": "trough", "playground": "swing",
                "field": "crop", "vine_row": "vine", "grave_plot": "headstone"}
@@ -687,4 +774,4 @@ def build(pl, *, source, **options):
             count = 1 if kind == "tennis_net" else 2
         if kind:
             requests.append(dict(kind=kind, piece=p["id"], count=count))
-    return dict(pieces=pieces, wanted=copy.deepcopy(RULES["wanted"]), requests=requests)
+    return dict(pieces=pieces, left=left, wanted=copy.deepcopy(RULES["wanted"]), requests=requests)

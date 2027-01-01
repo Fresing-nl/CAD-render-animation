@@ -14,7 +14,7 @@ Screenshots and ui_test_vehicle.log go to $UITEST_OUT (default ~/fresing_ui_test
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "vehicle",
-    "checks": 25,
+    "checks": 27,
     "run": "app",
     "about": ("Real app: Set up a vehicle – the test car and the test truck from their bare STEP with a click on the body "
               "and the Set-up window's buttons, each page drawn, Try it, a wheel clicked back, Ctrl+Z "
@@ -481,6 +481,43 @@ def c_undo():
         bpy.ops.ed.undo()
         bpy.ops.ed.undo()
     check("crane: Ctrl+Z twice takes it off its wheels", len(scene().fresing.vehicle_rigs) == 0)
+    return 1.0
+
+
+@step
+def a_window():
+    """Task 0847f: Drives in and sets up…, from its button's window."""
+    mod("blender.panels").show_only(("FRESING_PT_lifting", "FRESING_PT_lifting_equipment"))
+    with override():
+        bpy.ops.fresing.crane_arrive("INVOKE_DEFAULT")
+    return 1.0
+
+
+@step
+def a_make():
+    F = mod("blender.form_window")
+    if ui_wait.more("the arrival's window", lambda: F.windows("fresing.crane_arrive")):
+        return "again"
+    if not S.setdefault("drawn", 0):
+        S["drawn"] = 1
+        return "again", 1.5
+    win = F.windows("fresing.crane_arrive")[0]
+    shot(win, "arrive_window")
+    with override(win):
+        bpy.ops.fresing.form_ok("EXEC_DEFAULT", True)
+    return 1.5
+
+
+@step
+def a_made():
+    s = scene().fresing
+    shot(main_window(), "arrive_made")
+    kinds = [b.kind for b in s.animations[0].blocks] if len(s.animations) else []
+    check("arrival: ordinary steps", kinds[:4] == ["POSE", "DRIVE", "JOINT", "JOINT"] and len(s.drives) == 1, " ".join(kinds))
+    with override():
+        bpy.ops.ed.undo()
+    s = scene().fresing
+    check("arrival: Ctrl+Z takes it away", not len(s.animations) and not len(s.drives) and not len(s.vehicle_rigs))
     return 1.0
 
 

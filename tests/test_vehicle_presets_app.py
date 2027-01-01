@@ -11,7 +11,7 @@ bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import animation, build, joints, lifting, vehicle_presets as VP, vehicle_rig as VR, workspaces  # noqa: E402
+from fresing_render.blender import animation, build, hook_tie, joints, lifting, vehicle_presets as VP, vehicle_rig as VR, workspaces  # noqa: E402
 from fresing_render.core import vehicle_presets as P, vehicle_rig as V  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(__file__), "data")
@@ -117,6 +117,7 @@ def test_a_preset_that_does_not_fit_changes_nothing():
     with pytest.raises(RuntimeError, match="does not fit"):
         VP.look(root, brought("Test truck"))
     assert not len(VR.rigs(scene)) and not len(scene.fresing.joints)
+    assert not [ob.name for ob in bpy.data.objects if ob.get(hook_tie.TAG)]
 
 
 def test_the_other_vehicle_is_refused_or_asked():
@@ -139,7 +140,9 @@ def test_the_cranes_go_on_the_road(name, road, axles):
     sp = VR.spec(rig)
     c = lifting.crane_named(scene, c.name)
     assert len(V.stations(sp)) == 2 * axles and V.steered(sp) == list(range(road)) and VP.mode_of(sp) == "ROAD"
-    assert all(abs(v) < 1e-6 for v in lifting.values(scene, c).values()) and c.pose == "Travel"
+    vals = lifting.values(scene, c)
+    assert all(abs(v) < 1e-6 for k, v in vals.items() if k not in ("Hoist", "Hook tie")) and c.pose == "Travel"
+    assert hook_tie.is_tied(scene, c) and vals == pytest.approx({k: 0.0 for k in vals} | hook_tie.values(scene, c), abs=1e-3)
     assert off_the_sums(scene, rig, {"steer": 0.3, "1L.travel": 0.05}) < 2e-4
     assert "crab" not in VR.joints_of(scene, rig) and rig.speed_top == pytest.approx(85, abs=0.1)
     VP.set_mode(scene, rig, "SITE")
@@ -162,6 +165,7 @@ def test_the_cranes_go_on_the_road(name, road, axles):
     assert VP.mode_of(VR.spec(rig)) == "ROAD" and len(scene.fresing.joints) < n
     lifting.remove(scene, lifting.crane_named(scene, c.name))
     assert not len(VR.rigs(scene)) and not len(scene.fresing.joints)
+    assert not [ob.name for ob in bpy.data.objects if ob.get(hook_tie.TAG)]
 
 
 def test_ready_says_why_not():

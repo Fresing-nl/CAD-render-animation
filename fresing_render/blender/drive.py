@@ -472,6 +472,15 @@ class Underfoot(D.Surface):
         return self.walk(np.stack([np.ravel(x), np.ravel(y)], -1)[:, None, :])[:, 0].reshape(np.shape(x))
 
 
+    def grip(self, x, y):
+        """Task 0847d: how well the ground there holds a wheel (a muddy bend is taken slower)."""
+        if self.ground.terrain is None:
+            return super().grip(x, y)
+        from . import vehicle_terrain
+        z = self._way[1] if self._way is not None and self._way[0] == np.size(x) else None
+        return vehicle_terrain.grip(self.ground, x, y, z)
+
+
 def start_height(scene, item, drive=None, ground=None) -> float:
     """The height its path starts at: where it was clicked, else where the thing stands – also when the clicked floor is no
     longer there and the thing stands at the path's start (floor and thing were raised together). A thing that keeps its
@@ -641,10 +650,14 @@ def prepare(scene, anim, b, warnings) -> None:
         warnings.append(f"'{animation.block_label(b)}': {exc}")
         return
     keep_track(item, animation.fps_of(anim), track)
-    _READY[b.as_pointer()] = (item.name, track, G)
+    from . import drive_road
+    road = drive_road.own(read(item))                 # task 0847d: along a road braking for a corner is how one drives: told, no warning
+    told = [t for t in track.notes if road and "bends slow it down" in t]
+    _READY[b.as_pointer()] = (item.name, track, G, [f"'{item.name}': {t}" for t in told])
     b.duration = track.seconds
     for text in [*track.notes, *said]:
-        warnings.append(f"'{item.name}': {text}")
+        if text not in told:
+            warnings.append(f"'{item.name}': {text}")
 
 
 def bake(k, b, f0, _f1) -> None:
@@ -653,7 +666,8 @@ def bake(k, b, f0, _f1) -> None:
     got = _READY.pop(b.as_pointer(), None)
     if got is None:
         return
-    name, track, G = got
+    name, track, G, told = got
+    k.notes += told
     item = get(k.scene, name)
     ob = thing_of(k.scene, item)
     label = animation.block_label(b)
