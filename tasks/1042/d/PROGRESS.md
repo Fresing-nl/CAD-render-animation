@@ -1,5 +1,8 @@
 # 1042d · Forklifts and port machines
 
+**1 Jan, 23:56 UTC** · In the first row the four locks reached 15.06 m. The drawing says 15.71 m. With a longer inner box and more stroke they reach 15.78 m. The boom reaches 18.94 m.
+![Stacker at work](../../1042_page/d/img/rs_work_act.jpg)
+
 **1 Jan, 23:51 UTC** · The Full option now checks the cab, body and boom together. The old stacker keeps its original choices. All nine focused checks passed. The guide now explains how the battery and engine covers open.
 
 **1 Jan, 23:47 UTC** · The reach truck now carries a narrower seat on a raised base. Moved the side-shift lug to the lower bar. Seven tests passed, including the two tie rods at 25 steering angles. Both machines cleared ten detailed checks between them.

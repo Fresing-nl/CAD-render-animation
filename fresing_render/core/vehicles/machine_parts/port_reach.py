@@ -11,6 +11,7 @@ from . import stacker_service as service
 from ._kit import Arm, Bench, Move, Node, Put, Ram, Rig, Shape, hose
 
 EAR = (2.70, 1.05)                      # the lifting cylinder's upper pin, from the boom's
+HEEL = .60                              # inner box starts beyond the pin and doubler at the closed end
 HANG = -.43                             # the hanging head's pin over the boom's
 DROP = .47                              # from there down to the ring the frame turns on
 IN = (.50, 1.20)                        # the inner section's under- and upper side
@@ -21,7 +22,7 @@ def rig(old):
     def at(v, base):
         (x, _y, z), n = v.arm, dict(v.n)
         L, y = round(v.face - x, 3), n["ram_y"]
-        P, tail = x + L, 1.10
+        P, tail = x + L, HEEL
         s = {"part": old, "sizes": (L, n["boom_wide"], y)}
         nodes = [Node("boom", "Boom", base, (x, 0.0, z), "y", lambda p, _a: p["raise"]), Node("boom_2", "Boom, second section", "boom", (x + tail, 0.0, z), "slide", lambda p, _a: p["extend"], (1.0, 0.0, 0.0)),
                  Node("hang", "Head that hangs level", "boom_2", (P, 0.0, z + HANG), "y", lambda p, _a: -p["raise"])]
@@ -114,11 +115,11 @@ def outer(v):
 
 @drawn
 def inner(v):
-    """The section that slides, from 1.1 m behind … to the head."""
+    """The section that slides, from the heel pads to the head."""
     b, (L, W, _y) = Bench(v), v.sizes
     w = W - .16
     z0, z1 = IN
-    x0, x1 = 1.10, L - .60
+    x0, x1 = HEEL, L - .60
     if not X.near():
         b.add(rbox("BOOM", "greypaint", (x1 - x0, w, z1 - z0), ((x0 + x1) / 2, 0, (z0 + z1) / 2), 0, 0))
         return b.done()

@@ -41,13 +41,26 @@ def stacker(lay):
         return rig.solve({"raise": angle, "extend": out}).at("hang", rig.nodes["hang"].at)[0]
 
     base, rest = lay.wheelbase, head(25)
+    out = next(m.hi for m in rig.moves if m.id == "extend")
+    x = 2.50 + lay.tyre["tyre_r"]
+    low, high = 0., 65.
+    for _ in range(24):
+        angle = (low + high)/2
+        if head(angle, out) > x:
+            low = angle
+        else:
+            high = angle
+    pose = rig.solve({"raise": angle, "extend": out})
+    lock = "lock_left_front"
+    print("First row", angle, out, "lock", pose.at(lock, rig.nodes[lock].at)[2],
+          "boom", max(pose.at(*p)[2] for p in rig.marks))
     for angle, load in ((25, 0), (45, 45)):
         x = head(angle)
         print("Stacker", angle, x, reactions(base, 73, 35*base - 13*(x-rest), load, x))
     for d, rating in zip((2.50, 3.815, 6.315), (45, 33, 17)):
         x = d + lay.tyre["tyre_r"]
         out = (x-rest)/math.cos(math.radians(25))
-        assert abs(head(25, out)-x) < 1e-6 and 0 <= out <= 6.9
+        assert abs(head(25, out)-x) < 1e-6 and 0 <= out <= next(m.hi for m in rig.moves if m.id == "extend")
         moment = 35*base - 13*(x-rest)
         print("At 25 degrees", x, out, "balance", moment/x, "at rating", reactions(base, 73, moment, rating, x))
     print("Stock geometry at maximum steering", lay.turns_to(), rig.solve({"steer": lay.turns_to()}).value)
@@ -84,7 +97,7 @@ def main():
             stacker(lay)
             poses = [{}, dict(steer=lay.turns_to()), dict(steer=-lay.turns_to()),
                      dict(cab=50, service=50, door_fl=25), dict(cab=100, service=100, door_fl=50),
-                     {"raise": 65, "extend": 6.9, "long": 11.985}]
+                     {"raise": 65, "extend": 7.50, "long": 11.985}]
         if args.mesh:
             failed += check_positions(sp, poses)
             for level in ("light", "near", "close", "full"):

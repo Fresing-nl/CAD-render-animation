@@ -1,6 +1,6 @@
 """1042d · The two trial machines. Dimensions in tasks/1042/d/REF.md."""
 
-SECS = 118      # until a run has recorded it (task 1022)
+SECS = 129      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import numpy as np
 import pytest
@@ -75,7 +75,8 @@ def test_rams_pins_and_clearances_over_pairs(kind):
                 # The head stays plumb. The sliding part keeps the heel shoe
                 # inside the outer box, and the carriage rollers stay on the deck rails.
                 assert abs(s.M["hang"][2, 2] - 1) < 1e-8
-                assert lay.plan.face - lay.plan.arm[0] - .62 - 1.30 - s.p["extend"] > .7
+                heel = s.at("boom_2", rig.nodes["boom_2"].at, "boom")[0]
+                assert lay.plan.face - .62 - heel - .20 > .7
                 assert -.79 < s.value["cab_slide"]-.56 < s.value["cab_slide"]+.56 < 1.33
                 assert abs(s.value["hood_l"] + s.value["hood_r"]) < 1e-8
 
@@ -117,3 +118,26 @@ def test_seat_hardware_clears_the_two_decks():
     for part in parts:
         if np.max(abs(part.V[:, 0] - x)) >= plan.room[0] / 2:
             assert part.V[:, 2].min() > plan.deck+.016, part.name
+
+
+def test_stacker_reaches_first_row_at_rated_height():
+    import math
+
+    lay = F.FRAME.layout(F.starts("reach_stacker")["reach_45t"][1])
+    rig = lay.rig
+    out = next(m.hi for m in rig.moves if m.id == "extend")
+    x = 2.50 + lay.tyre["tyre_r"]
+    pin = rig.nodes["hang"].at
+    # At full extension find the actual angle which puts the box in row one.
+    low, high = 0., 65.
+    for _ in range(24):
+        angle = (low + high) / 2
+        state = rig.solve({"raise": angle, "extend": out})
+        if state.at("hang", pin)[0] > x:
+            low = angle
+        else:
+            high = angle
+    assert math.isclose(state.at("hang", pin)[0], x, abs_tol=.0001)
+    locks = [state.at(k, n.at) for k, n in rig.nodes.items() if k.startswith("lock_")]
+    assert len(locks) == 4 and all(math.isclose(pt[2], 15.71, rel_tol=.02) for pt in locks)
+    assert math.isclose(max(state.at(*p)[2] for p in rig.marks), 18.90, rel_tol=.02)
