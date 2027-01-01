@@ -13,4 +13,4 @@ def draw(run):
 
 
 KIND = Kind("beech", "Beech", "Broad leaves; in winter they stay on it, brown", "hedge", draw, high=1.8, wide=0.6,
-            post=("bw_green", 0.11), leaf="boards", map=("beech", "fagus", "hornbeam", "carpinus"), order=3)
+            post=("bw_green", 0.11), leaf="boards", map=("beech", "fagus"), order=3)

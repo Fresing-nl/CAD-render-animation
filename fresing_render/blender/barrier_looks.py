@@ -145,7 +145,9 @@ def _wood(T, new, old, coat=None, knots=0.0):
         T.bump(T.op("SUBTRACT", T.op("MULTIPLY", grain, 0.35), bare), 0.35, 0.0015)
     else:
         T.bump(grain, 0.30, 0.0025)
-    T.done(T.green(c, 0.8), rough)
+    damp = T.op("MULTIPLY", T.age, T.part(T.up, .24, .025))
+    stain = T.ramp(T.noise(T.uv, 1., 3., .52, (28., 6., 1.)), (.12, .105, .055), (.50, .46, .32))
+    T.done(T.green(T.mix(damp, c, stain, "MULTIPLY"), .8), rough)
 
 
 def _reed(T, new, old):

@@ -18,7 +18,10 @@ from . import area_pieces as A
 from . import area_shapes as AS
 from . import extra_pieces as X
 from . import place_seams as seams
+from . import barrier_kinds as BK
+from . import fence_rules
 from . import real_shapes as P
+from . import real_tables
 from . import road_junctions as J
 from . import roads as R
 from . import terrain as T
@@ -167,12 +170,13 @@ class _Ground:
                 self.busy |= np.isfinite(P.near(self.g, q[:-1], q[1:], by))
 
 
-def build(t: T.Terrain, pl, gardens: bool = True, stop=None) -> Extras | None:
+def build(t: T.Terrain, pl, gardens: bool = True, stop=None, *, country="") -> Extras | None:
     """Everything this module makes for a place, on its terrain (None: ``stop()`` said so)."""
     out = Extras()
     names = _Names(t)
     water = W.sync(t)
     g = _Ground(t, pl, water)
+    g.country = country or real_tables.country_of(pl.lat, pl.lon)[0]
     new: list = []
     for step in (_tunnels, _bridges, _quays, _jetties, _fences):
         if stop is not None and stop():
@@ -1090,13 +1094,21 @@ def style_of(what: str, tags: dict, works: bool) -> tuple:
     h = PW.metres(tags.get("height"))
     h = None if h is None or not 0.3 <= h <= 8.0 else h
     if what == "hedge":
-        return "hedge", h or 1.4, 0.0
+        chosen = BK.of_map(tags, "hedge") or "hedge"
+        return chosen, h or BK.kinds()[chosen].high, 0.0
+    if what == "wall":
+        chosen = BK.of_map(tags, "wall")
+        if chosen:
+            return chosen, h or BK.kinds()[chosen].high, 0.0
     if what in WALLS:
         style = "stone" if {"stone", "dry_stone", "flint", "rock"} & set(v) else \
             "concrete" if {"concrete", "concrete_block", "gabion", "noise_barrier"} & set(v) else WALLS[what]
         if what == "retaining_wall":
             return style, h or 0.6, 0.45
         return style, h or (4.0 if what == "city_wall" else 1.8), 1.2 if what == "city_wall" else 0.0
+    if named := BK.of_map(tags, "fence"):
+        if named in ("bars", "iron_low_wall", "pales", "ranch", "boards_lying", "weld_mesh", "picket") and "railing" not in v:
+            return named, h or BK.kinds()[named].high, 0.0
     if BARS & set(v):
         return "palisade", h or 1.6, 0.0
     if METAL & set(v) or works:
@@ -1125,12 +1137,28 @@ def _fences(t, pl, g: _Ground, names, out: Extras) -> list:
                 continue
             j, i = g.g.cell(q[:, 0], q[:, 1])
             style, h, wide = style_of(what, tags, bool(raw.works[j, i].mean() > 0.4))
+            number = zlib.crc32(np.round(q, 2).tobytes()) & 0x7fffffff
+            district, year = fence_rules.district(tags)
+            if raw.works[j, i].mean() > .4 and district == "new estate":
+                district = "industry"
+            side = tags.get("side")
+            if side not in ("street", "side", "back", "water"):
+                side = "street" if g.at("street", *q.T).min() < 3. else "back"
+            choice = fence_rules.choose(tags.get("addr:country") or g.country, district, side, year, number,
+                                        tags.get("addr:street", ""))
+            if what == "fence" and not (tags.get("material") or tags.get("fence_type")):
+                if BK.kinds()[choice["style"]].family == "fence" and (g.country or district != "new estate"):
+                    style = choice["style"]
+            if what != "city_wall" and not tags.get("height"):
+                h = choice["height"]
             thick = wide or X.WIDE.get(style, 0.05)
             for part, gates in _open_at(g, q, thick / 2 + 0.25, out):
                 pts = tuple(map(tuple, part.tolist()))
                 word = {"hedge": "hedge", "brick": "wall", "stone": "wall", "concrete": "wall"}.get(style, "fence")
                 st = A.Fence(points=pts, style=style, height=h, gates=gates, id=names(word)) if style in A.FENCES else \
-                    X.Barrier(points=pts, style=style, height=h, width=wide, gates=gates, id=names(word))
+                    X.Barrier(points=pts, style=style, height=h, width=wide, gates=gates, id=names(word),
+                              number=number, season="scene", age=choice["age"],
+                              details=choice["details"] if style == choice["style"] else {})
                 if _made(st, out.fences, new):
                     out.fence_sources[st.id] = mid
                     g.take([part], max(thick, 0.55 + 0.45 * t.step))    # (no point of the grid may miss it)
@@ -1153,6 +1181,12 @@ def _open_at(g: _Ground, q, clear: float, out: Extras):
     way = (g.at("street", x, y) < clear) | (g.at("path", x, y) < clear)
     no = (g.at("rail", x, y) < clear) | g.on("house", x, y) | (g.at("wall", x, y) < max(clear - 0.2, 0.35)) | g.on("wet", x, y) \
         | g.on("busy", x, y)
+    # Reserve both faces, including the foliage on wide hedges.
+    tangent = np.column_stack([np.gradient(x), np.gradient(y)])
+    normal = tangent[:, ::-1] * [-1, 1] / np.maximum(np.linalg.norm(tangent, axis=1, keepdims=True), 1.e-8)
+    for sign in (-1, 1):
+        u, v = (normal * sign * clear).T
+        no |= g.on("house", x + u, y + v) | g.on("wet", x + u, y + v)
     parts: list = []                                           # [s0, s1, [(middle, width)]]
     bad = way | no
     runs = _runs(~bad)
@@ -1199,7 +1233,8 @@ def _leaves(g: _Ground, p, at, m: float, w: float, i: int) -> tuple | None:
     d = (p[i + 1] - p[i]) / (at[i + 1] - at[i])
 
     def blocked(x, y) -> bool:
-        return bool((g.at("street", x, y) < 0.05).any() or (g.at("path", x, y) < 0.05).any() or g.on("house", x, y).any())
+        return bool((g.at("street", x, y) < 0.05).any() or (g.at("path", x, y) < 0.05).any() or g.on("house", x, y).any()
+                    or g.on("wet", x, y).any())
     after, before = at[i + 1] - m - w / 2, m - w / 2 - at[i]
     if max(after, before) >= w + 0.05:                         # (``area_shapes.gate`` pushes it to where the fence is longer)
         v = m + (w if after >= before else -w) + np.linspace(-w / 2 - 0.1, w / 2 + 0.1, max(8, int(w / 0.3))) - at[i]
@@ -1352,17 +1387,27 @@ def _one_garden(t, g: _Ground, h, c, street):
         lines = [[*row, at(-back + 0.6, b)] for row, b in ((rows[0], L_), (rows[1], R_)) if row]
     else:
         lines = [[*rows[0], at(-back, L_), at(-back, R_), *rows[1][::-1]]]
-    style = "hedge" if block[0] < 0.5 else "wood" if block[0] < 0.8 else "none"
-    if pick[1] < 0.2:
-        style = "wood" if style == "hedge" else "hedge"
+    tags = h.thing.tags
+    neighbourhood, year = fence_rules.district(tags)
+    street_id = tags.get("addr:street") or tuple(np.floor(mid / 70.).astype(int))
+    water_side = any(g.on("wet", *(q - f * distance).T).any() for distance in (1., 2., 3.))
+    choice = fence_rules.choose(tags.get("addr:country") or g.country, neighbourhood,
+                                "water" if water_side else "back", year, seed, street_id)
+    style = "none" if block[0] >= .8 and pick[1] >= .2 else choice["style"]
     lines = [part for e in lines for part in _apart(g, e)]
     for e in lines if style != "none" else ():
         e = np.array(e)
-        n = np.linspace(0.0, 1.0, 12)[:, None, None]
-        e = (e[:-1][None] * (1 - n) + e[1:][None] * n).reshape(-1, 2)
-        if (g.at("street", e[:, 0], e[:, 1]) < 0.5).any():
+        n = np.linspace(0.0, 1.0, max(12, int(P.length(e) / .25)))[:, None, None]
+        clear = max(.5, X.WIDE[style] / 2 + .2)
+        normal = np.diff(e, axis=0)[:, ::-1] * [-1., 1.]
+        normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1.e-8)
+        row = e[:-1][None] * (1 - n) + e[1:][None] * n
+        if any(g.on("wet", *(row + normal * sign * clear).reshape(-1, 2).T).any() for sign in (-1, 1)):
             return None
-    high = 1.2 + 0.6 * pick[2] if style == "hedge" else 1.0 + 0.8 * round(pick[2])
+        e = row.reshape(-1, 2)
+        if (g.at("street", *e.T) < clear).any() or (g.at("wall", *e.T) < clear).any() or g.on("wet", *e.T).any():
+            return None
+    high = choice["height"]
     # the path: from the front door straight to the pavement
     off = float((0.0, 0.3, -0.3)[int(pick[3] * 3)]) * hr
     door = (*at(hf, off), float(f[0]), float(f[1]))
@@ -1388,4 +1433,4 @@ def _one_garden(t, g: _Ground, h, c, street):
         b = (R_ - w / 2 - 0.7) if sg > 0 else (L_ + w / 2 + 0.7)
         shed = (*at(-back + dp / 2 + 0.7, b), round(math.degrees(math.atan2(-r[1], -r[0])), 3), round(w, 2), round(dp, 2))
     return X.Garden(outline=ring, edges=tuple(map(tuple, lines)) if style != "none" else (), style=style, height=round(high, 2), path=path,
-                    shed=shed, door=door)
+                    shed=shed, door=door, season="scene", age=choice["age"], details=choice["details"])

@@ -194,7 +194,7 @@ def ribbon(t: T.Terrain, road, rds):
 
 
 def work_out(make, country: str | None = None, region: str | None = None, say=None, stop=None, gardens: bool = True,
-             street: str = "OFF", land: bool = False, placed=(), details=None) -> Ready:
+             street: str = "OFF", land: bool = False, placed=(), details=None, month: int = 6) -> Ready:
     """``make()`` gives the ``Place`` (``place_store.Kept.make``). ``country`` / ``region`` None: the place's own. ``say(key,
     share)`` hears how far it is, ``stop()`` is asked between the parts: True ends it with ``Stopped``. ``gardens``: behind the houses.
     ``street`` (``place_things.AMOUNTS``): lamps, signs, cars and trees along the streets; ``land``: fields, orchards, woods and
@@ -239,7 +239,7 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     if done.words():
         out.notes.append(done.words())
     at("extras", 0.55)
-    out.extras = PX.build(t, pl, gardens, stop)
+    out.extras = PX.build(t, pl, gardens, stop, country=out.country)
     if out.extras is None:
         raise Stopped
     if out.details:
@@ -283,7 +283,7 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
         for st in XP.pieces(t):
             if out.details and st.id in out.details.skip:
                 continue
-            m = XP.shape(t, st, fine.get(st.id, "NORMAL"))
+            m = XP.shape(t, st, fine.get(st.id, "NORMAL"), month=month)
             if m is not None:
                 out.pieces[st.id] = m
     pl.scatter = out.scatter

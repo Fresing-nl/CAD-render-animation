@@ -67,7 +67,7 @@ def looks() -> tuple:
 
 
 def draw(M, no: dict, t, points, closed: bool, kind: str, high: float, wide: float = 0.0, gates=(), age: float = AGE,
-         season: str = "summer", seed: int = 0, level: str = NORMAL) -> None:
+         season: str = "summer", seed: int = 0, level: str = NORMAL, details=None) -> None:
     """A barrier of ``kind`` along ``points`` put into the mesh ``M`` (``road_decks.Mesh``; ``no``: look id -> number in it).
     ``gates`` as ``area_pieces.Fence`` has them."""
     from . import _kit
@@ -81,10 +81,10 @@ def draw(M, no: dict, t, points, closed: bool, kind: str, high: float, wide: flo
     for a, b in [*stops, (line.length, None)]:
         if a - s > 0.05:
             K.draw(_kit.Run(M, no, t, line, s, a, high, wide, age, season, seed, level,
-                            (s > 0 or not closed or bool(gates), b is not None or not closed or bool(gates)), (s > 0, b is not None)))
+                            (s > 0 or not closed or bool(gates), b is not None or not closed or bool(gates)), (s > 0, b is not None), details))
         s = b
     for g in gates:
-        _kit.gate(_kit.Run(M, no, t, line, g[0] - g[1] / 2, g[0] + g[1] / 2, high, wide, age, season, seed, level, (True, True)), K, g)
+        _kit.gate(_kit.Run(M, no, t, line, g[0] - g[1] / 2, g[0] + g[1] / 2, high, wide, age, season, seed, level, (True, True), details=details), K, g)
 
 
 # ------------------------------------------------------------------------------------------------------ which kinds where

@@ -41,14 +41,18 @@ def test_every_piece_is_an_object_with_its_looks_and_can_be_changed_alone():
         me.polygons.foreach_get("material_index", idx)
         assert len(me.polygons) and all(me.materials) and idx.max() < len(me.materials) and not me.validate()
     g = [s for s in st if isinstance(s, X.Garden) and s.style == "hedge"]
-    others = {k: len(o.data.polygons) for k, o in obs.items() if k != g[0].id}
-    top = max(v.co.z for v in obs[g[0].id].data.vertices)
-    MX.change(sc, g[0].id, height=2.4)
-    ob, _n = faces(sc, g[0].id)
+    # A garden mesh can include a roof higher than the hedge. Compare the
+    # same hedge before and after the edit, regardless of the order of plots.
+    target = min((s for s in g if s.edges and not s.shed), key=lambda s: s.height)
+    neighbour = next(s for s in g if s.id != target.id)
+    others = {k: len(o.data.polygons) for k, o in obs.items() if k != target.id}
+    top = max(v.co.z for v in obs[target.id].data.vertices)
+    MX.change(sc, target.id, height=2.4)
+    ob, _n = faces(sc, target.id)
     assert max(v.co.z for v in ob.data.vertices) > top + 0.3
     assert {k: faces(sc, k)[1] for k in others} == others
     assert MP.changes(sc) == ["1 bridge, quay, fence or garden"]
-    MX.remove(sc, g[1].id)
+    MX.remove(sc, neighbour.id)
     assert MP.changes(sc) == ["2 bridges, quays, fences or gardens"]
     n = len([s for s in MX.pieces(sc) if isinstance(s, X.Garden)])
     assert MX.remove_gardens(sc) == n and not [s for s in MX.pieces(sc) if isinstance(s, X.Garden)]
@@ -194,3 +198,29 @@ def test_a_yard_made_among_many_parts_has_none_of_a_halls_looks():
     assert "FR workshop slots" not in bpy.data.meshes
     for me in (wall, slab):
         bpy.data.meshes.remove(me)
+
+
+def test_free_boards_and_scene_month_use_the_changed_objects():
+    sc = scene()
+    MT.make(sc, 60., 60., 1., centre=(0., 0.))
+    MX.add(sc, X.Barrier(points=((-4., 0.), (4., 0.)), id="front", style="wood"))
+    OX.select(sc, "front")
+    assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", style="boards_lying", height=2.4, thickness=.028, board=.07,
+                                        gap=.06, post="steel", layout_face="both") == {"FINISHED"}
+    st = OX.picked(sc)
+    assert st.details == dict(board=.07, thickness=.028, gap=.06, post="steel", layout="both")
+    assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", style="hornbeam", height=1.6, cut="last", wire=True,
+                                        season="scene", width=.8) == {"FINISHED"}
+    st = OX.picked(sc)
+    assert st.thick == pytest.approx(.8) and st.details == {"cut": "last", "wire": True}
+    ob, leafy = faces(sc, "front")
+    sc.fresing.weather.real_month = "1"
+    assert st.season == "scene" and len(ob.data.polygons) != leafy
+    assert any("brown" in m.name.lower() for m in ob.data.materials)
+    sc.fresing.weather.real_month = "7"
+    assert len(ob.data.polygons) == leafy
+    assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", style="brick", height=.4, width=.215) == {"FINISHED"}
+    assert OX.picked(sc).thick == pytest.approx(.215)
+    for style in ("mesh", "palisade"):
+        assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", style=style, height=.4) == {"FINISHED"}
+        assert OX.picked(sc).height == pytest.approx(.4)

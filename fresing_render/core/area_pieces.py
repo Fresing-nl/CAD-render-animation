@@ -669,7 +669,7 @@ class Fence(Piece):
             raise AreaError("A fence is closed or not")
         self.points = _points(self.points, what, 3 if self.closed else 2, self.closed)
         self.style = _choice(self.style, what, FENCES)
-        self.height = _num(self.height, "A fence's height", 0.5, 10.0)
+        self.height = _num(self.height, "A fence's height", 0.4, 10.0)
         self.post = _num(self.post, "The distance between posts", 0.5, 20.0)
         at = along(self.points, self.closed)
         gates = []

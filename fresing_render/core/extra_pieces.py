@@ -9,7 +9,7 @@ own (``road``) for its ribbon: the same asphalt, kerbs and lines as the street i
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -17,6 +17,7 @@ from . import area_pieces as A
 from . import area_shapes as AS
 from . import barrier_kinds as BK
 from . import place_seams as seams
+from . import fence_rules
 from . import road_decks as D
 from . import road_look as RL
 from . import roads as R
@@ -536,6 +537,7 @@ class Barrier(A.Piece):
     season: str = "summer"
     number: int = 0
     id: str = "hedge 1"
+    details: dict = field(default_factory=dict)
     order = 96
     WORDS = "wall or hedge"
 
@@ -591,7 +593,8 @@ class Barrier(A.Piece):
         self.points, self.height, self.gates = fence.points, fence.height, fence.gates
         self.width = A._num(self.width, "How thick it is", 0.0, 5.0)
         self.age = A._num(self.age, "How old it looks", 0.0, 1.0)
-        self.season = A._choice(self.season, "The season", BK.SEASONS)
+        self.season = A._choice(self.season, "The season", (*BK.SEASONS, "scene"))
+        self.details = fence_rules.checked(self.details)
         self.number = int(A._num(self.number, "Its number", 0, 2 ** 31))
 
 
@@ -634,7 +637,7 @@ def _places(line: AS._Line, s: np.ndarray, side: float) -> np.ndarray:
 
 def _barrier(t: T.Terrain, b, level: str = BK.NORMAL) -> Shape | None:
     M = D.Mesh()
-    BK.draw(M, _NO, t, b.points, b.closed, b.style, b.height, b.width, b.gates, b.age, b.season, b.number, level)
+    BK.draw(M, _NO, t, b.points, b.closed, b.style, b.height, b.width, b.gates, b.age, b.season, b.number, level, b.details)
     return _shape(M.arrays())
 
 
@@ -659,12 +662,14 @@ class Garden(A.Piece):
     age: float = BK.AGE
     season: str = "summer"
     id: str = "garden 1"
+    width: float = 0.0
+    details: dict = field(default_factory=dict)
     order = 95
     WORDS = "garden"
 
     @property
     def thick(self) -> float:
-        return WIDE.get(self.style, 0.0)
+        return self.width or WIDE.get(self.style, 0.0)
 
     def _all(self) -> list:
         return [*self.outline, *(p for e in self.edges for p in e), *self.path]
@@ -699,11 +704,13 @@ class Garden(A.Piece):
 
     def check(self):
         self.outline = A._outline(self.outline, "A garden")
+        self.width = A._num(self.width, "How thick it is", 0.0, 5.0)
         self.edges = tuple(_tuples(e, "A garden's hedge", 2, 2) for e in self.edges)
         self.style = A._choice(self.style, "A garden's edge", (*STYLES, "none"))
         self.height = A._num(self.height, "A garden's hedge", 0.3, 5.0)
         self.age = A._num(self.age, "How old it looks", 0.0, 1.0)
-        self.season = A._choice(self.season, "The season", BK.SEASONS)
+        self.season = A._choice(self.season, "The season", (*BK.SEASONS, "scene"))
+        self.details = fence_rules.checked(self.details)
         self.path = _tuples(self.path, "A garden's path", 2, 0)
         if len(self.path) == 1:
             raise A.AreaError("A garden's path needs two points")
@@ -729,7 +736,7 @@ def _garden(t: T.Terrain, g: Garden, level: str = BK.NORMAL) -> Shape | None:
     M = D.Mesh()
     if g.style != "none":
         for e in g.edges:
-            BK.draw(M, _NO, t, e, False, g.style, g.height, g.thick, (), g.age, g.season, level=level)
+            BK.draw(M, _NO, t, e, False, g.style, g.height, g.thick, (), g.age, g.season, level=level, details=g.details)
     if len(g.path) > 1:
         line = AS._Line(g.path, False)
         s = _along(line, 0.0, line.length, 0.5)
@@ -827,7 +834,14 @@ def levels(t: T.Terrain) -> dict:
     return out
 
 
-def shape(t: T.Terrain, st, level: str = BK.NORMAL) -> Shape | None:
+def in_month(st, month):
+    """Keep the saved choice separate from the season used to draw an edge."""
+    if isinstance(st, (Garden, Barrier)) and st.season == "scene":
+        return replace(st, season=fence_rules.season(month))
+    return st
+
+
+def shape(t: T.Terrain, st, level: str = BK.NORMAL, *, month=6) -> Shape | None:
     """What a piece looks like on this ground; None when there is nothing to draw. ``level`` (``barrier_kinds.LEVELS``): how
     finely a fence, a wall, a hedge or a garden's edge is drawn; the rest has one form."""
     if isinstance(st, Bridge):
@@ -835,6 +849,7 @@ def shape(t: T.Terrain, st, level: str = BK.NORMAL) -> Shape | None:
     if isinstance(st, TunnelMouth):
         return _mouth(t, st)
     if isinstance(st, (Barrier, Garden)):
+        st = in_month(st, month)
         m = _barrier(t, st, level) if isinstance(st, Barrier) else _garden(t, st, level)
         if m is not None:
             m.level = level

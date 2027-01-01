@@ -326,6 +326,7 @@ def write(scene, ids=None, new: bool = True) -> int:
         ob = have.get(st.id)
         if ids is not None and st.id not in ids or ob is None and not new:
             continue
+        st = X.in_month(st, scene.fresing.weather.real_month)
         level = fine.get(st.id, "NORMAL")
         key = _key(t, st, level)
         if ob is not None and st.id in fine and ob.get(KEY) != key:       # nothing of its own changed: it stays as fine as it is (a
@@ -358,6 +359,16 @@ def write(scene, ids=None, new: bool = True) -> int:
 # --------------------------------------------------------------------------------------------- the hook, saving, undo
 
 _HOLD: list = []
+
+
+def follow_month(scene):
+    """Refresh only hedges following the date. write skips unchanged meshes."""
+    if collection(scene) is None:
+        return
+    ids = {st.id for st in pieces(scene) if getattr(st, "season", "") == "scene"
+           and st.style in BK.kinds() and BK.kinds()[st.style].family == "hedge"}
+    if ids:
+        write(scene, ids)
 
 
 def on_tiles(scene, ids) -> None:

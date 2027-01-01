@@ -135,7 +135,7 @@ def _as_drawn(scene, ob) -> bool:
     """A bridge, quay, fence or garden wears what its maker gives it now (the ground under it may have changed)."""
     t = maker_terrain.current(scene)
     st = t.stamp(str(ob[maker_extras.TAG])) if t else None
-    s = X.shape(t, st) if isinstance(st, X.DRAWN) else None
+    s = X.shape(t, st, month=scene.fresing.weather.real_month) if isinstance(st, X.DRAWN) else None
     if s is None:
         return False
     looks = [maker_extras._look(k, False) for k in s.looks]
