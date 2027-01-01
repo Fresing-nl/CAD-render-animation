@@ -185,7 +185,7 @@ class FRESING_OT_ground_bundle(bpy.types.Operator):
         s = context.scene.fresing
         kind = "Power" if s.ground_kind == "LAND" else "Data"
         self.sizes = "; ".join([f"{s.ground_thickness * 1000:g} {kind}"] * (len(json.loads(self.picks)) - 2))
-        return context.window_manager.invoke_props_dialog(self, width=490)
+        return context.window_manager.invoke_props_dialog(self, width=490, confirm_text="Lay the cables")
 
     def draw(self, context):
         self.layout.label(text="In wheel order, type or paste the diameter in mm and kind")

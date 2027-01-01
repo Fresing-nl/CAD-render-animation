@@ -682,3 +682,18 @@ def test_one_list_in_wheel_order_and_one_guide():
         assert it.cable_kind == kind and it.diameter == pytest.approx(diameter)
         assert paths._wheels(it)[0].part == EX.wheel(scene, y)
     check_drawn(scene)
+
+
+def test_one_list_opens_with_a_row_per_wheel_and_the_guides_button():
+    from types import SimpleNamespace
+    from fresing_render.blender.ops_paths_ground import FRESING_OT_ground_bundle
+
+    def dialog(op, **options):
+        assert options.get("confirm_text") == "Lay the cables"
+        assert op.sizes == "; ".join(["100 Power"] * 5)
+        return {"RUNNING_MODAL"}
+
+    op = SimpleNamespace(picks=json.dumps([["wheel", [0, 0, 0]]] * 5 + [["guide", [0, 0, 0]]] * 2))
+    context = SimpleNamespace(scene=SimpleNamespace(fresing=SimpleNamespace(ground_thickness=0.1, ground_kind="LAND")),
+                              window_manager=SimpleNamespace(invoke_props_dialog=dialog))
+    assert FRESING_OT_ground_bundle.invoke(op, context, None) == {"RUNNING_MODAL"}
