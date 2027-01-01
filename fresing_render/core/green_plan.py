@@ -461,7 +461,11 @@ def shape(p):
     A change of season leaves the underlying branches and other trees alone.
     The drawer uses the two colour endpoints on foliage materials only.
     """
-    buf = plant_sets.shape(p["plant"], p["variant"], p["lod"])
+    from . import green_close
+    if p["lod"] == "FAR":
+        buf = plant_sets.shape(p["plant"], p["variant"], p["lod"])
+    else:
+        buf = green_close.shape(p)
     if p["role"] in TREES:
         # Extend only the root collar below sloping ground. Keep the assigned foot.
         for v in buf.v:

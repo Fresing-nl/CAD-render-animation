@@ -173,6 +173,10 @@ def choose(what, tags, region, profile, year):
 def season(pid, month):
     """State, optional linear colour endpoints and whether to show terminal flowers."""
     p = plant_sets.plants()[pid]
+    if pid in ("litter", "fallen_limb", "moss_mat"):
+        return "ground", None, False
+    if pid == "heather":
+        return "summer", None, month in (7, 8, 9)
     deciduous = p.bare or p.cycle == "deciduous"
     if deciduous and month in (11, 12, 1, 2):
         return "bare", None, False
