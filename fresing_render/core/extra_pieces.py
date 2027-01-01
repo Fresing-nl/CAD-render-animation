@@ -29,6 +29,7 @@ LOOKS = (
     ("road_walk", "pavement", (0.29, 0.28, 0.265)),
     ("deck", "concrete of a bridge", (0.36, 0.355, 0.34)),
     ("steel", "railing, galvanised steel", (0.45, 0.46, 0.46)),
+    ("stone", "stone pitching under the bridge", (0.33, 0.31, 0.27)),
     ("planks", "planks of a jetty or a footbridge", (0.30, 0.25, 0.20)),
     ("wood", "wooden fence or shed", (0.27, 0.19, 0.12)),
     ("cement", "wall, concrete", (0.42, 0.41, 0.39)),

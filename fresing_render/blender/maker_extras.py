@@ -225,7 +225,7 @@ def _look(kind: str, new: bool = True):
     colour = _COLOURS[kind]
     build = _BUILD.get(kind) or BL.builder(kind)
     if build is None:
-        build = MR._stone(colour, 0.85) if kind in ("coping", "kerb") else _metal(colour, 0.6 if kind != "fender" else 0.9)
+        build = MR._stone(colour, 0.85) if kind in ("coping", "kerb", "stone") else _metal(colour, 0.6 if kind != "fender" else 0.9)
     m = MR._mat(f"FR piece {kind}", build, new)
     if m is not None and any(abs(a - b) > 1e-6 for a, b in zip(m.diffuse_color, colour)):
         m.diffuse_color = (*colour, 0.35 if kind in AS.SEE_THROUGH else 1.0)
