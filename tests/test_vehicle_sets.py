@@ -314,3 +314,26 @@ def test_a_transporter_that_drives_is_changed_and_removed_as_one(scene):
     assert O.remove_selected(bpy.context) == 1
     assert [q.top for q in scene.fresing.transporters] == [left] and B.vehicles(scene) == [left]
     assert len([o for o in bpy.data.objects if TR.TABLE in o]) == 1
+
+
+def test_assets_scroll_moves_visible_vehicles_ahead_of_waiting_pictures(monkeypatch):
+    from types import SimpleNamespace
+    from fresing_render.blender import ui_asset_picker as picker
+
+    # A previous page is still waiting. Scroll by two rows of pictures, names and badges.
+    pending = [("live", {}, "", True, "", None), ("previous", {}, "", False, "", None)]
+    monkeypatch.setitem(VP.S, "todo", pending)
+    monkeypatch.setattr(VP, "_start", lambda: None)
+    monkeypatch.setattr(VP, "folder", lambda: "")
+    monkeypatch.setattr(VP.vehicle_ahead, "folder", lambda: "")
+    monkeypatch.setattr(VP, "_key", lambda sp, *args: sp["id"])
+    from fresing_render.blender import ops_truck_page
+    monkeypatch.setattr(ops_truck_page, "of_code", lambda code: {"id": code})
+    rows = [SimpleNamespace(code=str(i)) for i in range(10)]
+    for row in rows:
+        VP.ask({"id": row.code})
+    region = SimpleNamespace(height=170, view2d=SimpleNamespace(region_to_view=lambda x, y: (0, y - 550)))
+    picker._vehicles_first(rows, region, 2, 5, 1)
+    order = [job[0] for job in VP.S["todo"]]
+    assert order[:3] == ["live", "4", "5"]
+    assert order.index("4") < order.index("previous") and sorted(order) == sorted(["live", "previous", *(r.code for r in rows)])
