@@ -79,7 +79,7 @@ def test_the_whole_line_goes_through_and_ends_in_a_pit(run):
     assert not [f for f in w.run.findings if f.kind == "undug" and f.s > 100.0]        # … and in again: the guide has its slot
 
 
-def test_the_example_goes_inland_in_one_wide_bend_with_the_tool_in_the_ground(run):
+def test_the_example_goes_inland_in_one_wide_bend_with_the_tool_in_the_ground(run, monkeypatch):
     """The owner, 29 Dec 2026: a real one cannot turn sharply. No corner, no gap in the slot, nothing too tight; the bend has a piece from above."""
     from fresing_render.blender import cable_run as R
     from fresing_render.blender import cable_run_example as X
@@ -92,6 +92,7 @@ def test_the_example_goes_inland_in_one_wide_bend_with_the_tool_in_the_ground(ru
     w = R.worked(scene)
     assert w.why == "" and not marks and not w.run.gaps and 280.0 < w.run.length < 300.0
     assert not [f for f in w.run.findings if f.tight or f.fault]
+    assert "Everything goes through" in _drawn(scene, monkeypatch)[0]
     inland = (w.run.s > 100.0) & (w.run.s < w.ends)
     assert 1.0 / np.abs(np.asarray(w.run.bend)[inland]).max() > 70.0
     assert w.run.depth[(w.run.s > 40.0) & (w.run.s < w.ends)].min() > 2.0
@@ -265,7 +266,8 @@ def test_the_panel_draws_and_no_row_comes_or_goes(run, monkeypatch):
     scene, _got = run
     R.worked(scene)
     good, head = _drawn(scene, monkeypatch)
-    assert "Everything goes through" in good and head and "m" in head[0]
+    assert head and "m" in head[0]
+    assert "Everything goes through" not in good and any("uncut from" in text for text in good), good
     assert "Beach" in good and "2.4 m deep" in good
     q = R.read(scene)
     P = q["points"].copy()

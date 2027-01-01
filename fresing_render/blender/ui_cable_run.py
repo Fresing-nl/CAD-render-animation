@@ -58,7 +58,7 @@ class FRESING_PT_cable_run(_Panel, bpy.types.Panel):
                                 "Set the machine on its tracks, give its tool a joint, lay its cables through the guide",
                                 "Select the machine, Draw the line…: click from the sea inland, Enter ends it",
                                 "Click the part that digs, press This part digs",
-                                "Red in the view: check the slot, the bend or the crossing",
+                                "Red in the view: check the slot, the bend, the crossing or the uncut stretch",
                                 "Add to animation, then Build & play"],
               key="fr_how_cable_run", used=R.there(scene))
         gap(layout)
@@ -105,6 +105,13 @@ class FRESING_PT_cable_run(_Panel, bpy.types.Panel):
             q = f or found[0]
             row.label(text=f"At {ut.about(q.s)}: " + (f"bend {ut.about(q.radius)}, needs {ut.about(q.needs)}" if q.tight and q.needs < 1e5 else q.summary)
                       + (f" · {len(found) - 1} more" if len(found) > 1 else ""), icon="ERROR")
+        elif w.run.gaps:
+            missing = next((g for g in w.run.gaps if g.slot > 0), None)
+            if missing is not None:
+                row.alert = True
+                row.label(text=f"{ut.m(missing.slot)} uncut from {ut.m(missing.start)} to {ut.m(missing.end)}", icon="ERROR")
+            else:
+                row.label(text=w.run.gaps[0].words, icon="INFO")
         else:
             row.label(text="Everything goes through", icon="CHECKMARK")
         row = box.row(align=True)

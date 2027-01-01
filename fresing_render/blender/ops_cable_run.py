@@ -186,6 +186,9 @@ class FRESING_OT_run_check(_Do, bpy.types.Operator):
             raise ValueError(w.why)
         if w.run.faults:
             raise ValueError(w.run.faults[0].words)
+        missing = next((g for g in w.run.gaps if g.slot > 0), None)
+        if missing is not None:
+            return missing.words + " Move the lift or cut the red stretch separately."
         return w.run.gaps[0].words if w.run.gaps else "Everything goes through"
 
 

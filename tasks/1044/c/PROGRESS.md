@@ -1,5 +1,7 @@
 # 1044c – The cable run says it right
 
+01 Jan 23:32 UTC – The panel now gives the missing length and both ends of an uncut stretch. All 17 app tests passed. The check before Build took 0.41 s on the 300 m example. Next are the last drawing tests and report.
+
 01 Jan 23:25 UTC – The list opens with one entry per wheel and its button says Lay the cables. Both list tests and all 134 soil checks passed. Next is the final check of the warnings.
 
 01 Jan 23:22 UTC – All seven depth tests passed. At the same ridge the error fell from 57.6 mm to under 0.01 mm. Moving the mark leaves the soil alone. Next are the guide and wider drawing checks.
