@@ -157,14 +157,21 @@ def test_wheel_and_load_on_a_raised_surface(monkeypatch):
     monkeypatch.setattr(lifting_rig, "surface_at", lambda s, xy, z, **kw: (2, "deck"))
     monkeypatch.setattr(lifting, "plan", lambda s: Obj(loads=[load]))
     monkeypatch.setattr(lifting_rig, "ground_gap", lambda s, ld: {"gap": 0.})
+    wheel_data = rv.Wheel(wheel, .5, set())
     for i in range(2):
         wheel.roll = 2 * i
         motion.matrix_world.translation = Vector((i, 0, 2.5))
-        rv._contact(None, report, [(wheel, .5, set())], last, i, 1)
+        rv._contact(None, report, [wheel_data], last, i, 1)
+    assert not report.rows
+    # The centre is above a rut, but the tyre still rests on its shoulders.
+    from mathutils import Matrix
+    wheel_data.top, wheel_data.width = Obj(matrix_world=Matrix.Identity(4)), .3
+    monkeypatch.setattr(lifting_rig, "surface_at", lambda s, xy, z, **kw: (2 if abs(xy[1]) > .1 else 1.8, "deck"))
+    rv._contact(None, report, [wheel_data], last, 1.5, .5)
     assert not report.rows
     motion.matrix_world.translation = Vector((2, 0, 2.8))
     monkeypatch.setattr(lifting_rig, "ground_gap", lambda s, ld: {"gap": .3})
-    rv._contact(None, report, [(wheel, .5, set())], last, 2, 1)
+    rv._contact(None, report, [wheel_data], last, 2, 1)
     assert {r.rule for r in report.rows} == {"load", "wheel", "hang"}
 
 

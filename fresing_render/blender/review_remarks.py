@@ -1,5 +1,6 @@
 """Look through my film. The operator advances scan() on Blender's main thread, one slice at a time."""
 from collections import defaultdict
+from dataclasses import dataclass
 import math
 import os
 
@@ -249,6 +250,16 @@ def _camera(scene, boxes, size, t, gap, report, previous, cut, obstacles):
     return state
 
 
+@dataclass
+class Wheel:
+    joint: object
+    radius: float
+    own: set
+    top: object = None
+    width: float = 0.
+    frame: object = None
+
+
 def _wheels(scene):
     from ..core import vehicle_rig as V
     from . import vehicle_rig
@@ -259,14 +270,46 @@ def _wheels(scene):
             for i, side, data in V.stations(vehicle_rig.spec(rig)):
                 joint = js.get(V.key(i, side, "roll"))
                 if joint and joint.motion:
-                    yield joint, V.radius(data), own
+                    yield Wheel(joint, V.radius(data), own, rig.top, data["wheel"]["w"], vehicle_rig.frame(rig))
 
 
-def _contact(scene, report, wheels, last, t, gap):
+def _tyre_gap(scene, wheel, p, floor, threshold):
+    """Check the shoulders and the arc too when the centre line goes into a rut."""
+    from . import lifting_rig
+
+    def clearance(xy, radius):
+        ground, _ = lifting_rig.surface_at(scene, xy, p.z, ignore=wheel.own, ground=floor)
+        return p.z - radius - ground
+
+    gap = clearance(p.xy, wheel.radius)
+    if gap < threshold or not wheel.top:
+        return gap
+    matrix = wheel.top.matrix_world
+    if wheel.frame is not None:
+        matrix = matrix @ wheel.frame
+    ahead, left = matrix.col[0].xy, matrix.col[1].xy
+    for part in (0., -.25, .25, -.5, .5):
+        distance = part * wheel.radius
+        reach = math.sqrt(wheel.radius ** 2 - distance ** 2)
+        for side in (-.4, .4, 0.):
+            xy = p.xy + ahead * distance + left * (side * wheel.width)
+            gap = min(gap, clearance(xy, reach))
+            if gap < threshold:
+                return gap
+    return gap
+
+
+def _contact(scene, report, wheels, last, t, gap, view=None):
     from . import lifting, lifting_rig, place
     floor = place.floor_z(scene)
-    for j, radius, own in wheels:
+    for wheel in wheels:
+        j, radius = wheel.joint, wheel.radius
         p = j.motion.matrix_world.translation
+        if view is not None:
+            xy, front = callouts.project(view, (1, 1), p)
+            if not front[0] or np.any((xy < 0) | (xy > 1)):
+                last.pop(j.name, None)
+                continue
         angle = joints.get_value(j)
         if j.name in last:
             old, before = last[j.name]
@@ -274,8 +317,10 @@ def _contact(scene, report, wheels, last, t, gap):
             if travel > .05:
                 report.test("wheel", t, abs(travel - roll) * 100 / travel, j.name, subject=j.name, gap=gap)
         last[j.name] = p, angle
-        ground, _ = lifting_rig.surface_at(scene, p.xy, p.z, ignore=own, ground=floor)
-        report.test("hang", t, (p.z - radius - ground) * 1000, j.name, subject=j.name, gap=gap)
+        limit = report.limits["hang"]
+        if limit is not None:
+            clearance = _tyre_gap(scene, wheel, p, floor, limit / 1000)
+            report.test("hang", t, clearance * 1000, j.name, subject=j.name, gap=gap)
     for load in lifting.plan(scene).loads:
         if load.rig_state == "DOWN" or (load.rig_state == "HUNG" and not load.hang):
             g = lifting_rig.ground_gap(scene, load)
@@ -377,7 +422,8 @@ def _pictures(scene, a, report, length, cuts, folder, skipped):
                 if use_camera and scene.camera:
                     previous = _camera(scene, boxes, size, t, gap, report, previous, f in cuts, obstacles)
                     _labels(scene, a, boxes, size, t, gap, report)
-                _contact(scene, report, wheels, positions, t, gap)
+                view = callouts.camera_matrix(scene, size) if wheels and use_camera else None
+                _contact(scene, report, wheels, positions, t, gap, view)
                 _left_behind(groups, t, gap, report)
                 for j in scene.fresing.joints:
                     if j.use_limits:

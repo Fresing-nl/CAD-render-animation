@@ -1,5 +1,7 @@
 # 1040d · Look through my film
 
+23:32 UTC · Check the tyre footprint across ruts and skip off-screen wheels. The raised deck and muddy track now pass. Next come the final checks and report.
+
 23:29 UTC · Match clashes to the right film and ignored moments to the nearest frame. The ten random films gave ten correct notes. Next comes the review of the tour results.
 
 23:26 UTC · Check wheels against the road and cameras against the seabed. Seven tests pass. Next come the final film counts and timings.
