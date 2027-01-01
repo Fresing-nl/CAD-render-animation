@@ -4,7 +4,7 @@
 
 **Reached** • Both buses have fitted seats, controls and route screens. The city ramp and coach fittings open.
 
-**Not part of it** • Double-decker stairs and the other bus interiors follow your review in 1042h. The people are simplified and the route is an example.
+**Not part of it** • Double-decker stairs and the other bus interiors follow your review in 1042h. The people are simplified. The fully loaded city bus still needs a measured axle weight.
 
 **Next** • After your OK, carry these parts over to the remaining buses.
 
@@ -46,6 +46,10 @@ Look along the ceiling at the rail joints, then down at the seat legs and the fo
 | --- | --- |
 | ![Card reader from about 50 cm](../../1042/h/reader.jpg) | ![City seat in grey](img/city-grey.jpg) |
 
+| On the city line | Seat and grab handle |
+| --- | --- |
+| ![On the city line](img/city-people.jpg) | ![Seat and grab handle](img/city-seat.jpg) |
+
 ## Touring coach
 
 The earlier ceiling took its height from the window edge. The new one leaves 1.995 m over the aisle. Look at the space above the window seats and the pockets behind each tray.
@@ -82,9 +86,13 @@ The earlier ceiling took its height from the window edge. The new one leaves 1.9
 | --- | --- |
 | ![Occupied seats](img/coach-people.jpg) | ![Belts and cloth](img/coach-seat.jpg) |
 
+| Under a bin at close range | Coach seats in grey |
+| --- | --- |
+| ![Under a bin at close range](img/jet.jpg) | ![Coach seats in grey](img/coach-grey.jpg) |
+
 ## Outside
 
-The body and wheelbase stay the same. Compare the window line, doorway and underside.
+The body and wheelbase stay the same. A light underneath makes the floor visible. Compare the window line, doorway and underside.
 
 ### City bus exterior
 
