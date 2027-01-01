@@ -1,5 +1,8 @@
 # 1043g – Great bridges close by
 
+23:29 UTC · [All twelve in the same light at three ages](../../1043_page/g/README.md). Checking the views below the road next.
+![Morning on the walkway](../../1043_page/g/arch.jpg)
+
 23:27 UTC · Arch braces now meet the lower rib. The tower door opens onto the landing. The 224 bridge checks and eight focused checks passed.
 ![Door and access from the walkway](../../1043_page/g/tower.jpg)
 
