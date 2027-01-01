@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 
 import bpy
-from bpy.props import BoolProperty, IntProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, IntProperty, StringProperty
 
 from ..core import track_sets as S
 from . import track_ride as TR
@@ -159,6 +159,36 @@ class FRESING_OT_trackset_same(_OnRig, bpy.types.Operator):
     def work(self, context, scene, rig):
         TR.same_for_all(rig, 0)
         return ""
+
+
+class FRESING_OT_trackset_tens_same(_OnRig, bpy.types.Operator):
+    """Gives every set the tensioner of the first one: on or off, its stroke and how hard it pushes"""
+
+    bl_idname = "fresing.trackset_tens_same"
+    bl_label = "The same tensioner for all sets"
+
+    def work(self, context, scene, rig):
+        TR.same_tension(rig, 0)
+        return ""
+
+
+class FRESING_OT_trackset_tens_parts(_OnRig, bpy.types.Operator):
+    """The parts clicked in the main window belong to the hydraulic tensioners: each goes to the track it lies nearest to, and that
+    set's tensioner is ticked. The cross forgets them for all sets"""
+
+    bl_idname = "fresing.trackset_tens_parts"
+    bl_label = "Use clicked for the tensioner"
+
+    what: EnumProperty(items=[("wheels", "Wheel", "The end wheel that slides"), ("rods", "Fork and rod", "What slides with it"),
+                              ("barrels", "Barrel", "What stays where it is")],
+                       default="rods", options={"SKIP_SAVE"}, description="What the clicked parts are")
+    clear: BoolProperty(default=False, options={"SKIP_SAVE"}, description="Forget the clicked ones, for all sets")
+
+    def work(self, context, scene, rig):
+        if self.clear:
+            TR.clear_tension_parts(rig, self.what)
+            return ""
+        return f"Tensioner of {TR.tension_parts(scene, rig, self.what, clicked(context, self.names))}"
 
 
 class FRESING_OT_trackset_show(bpy.types.Operator):
@@ -333,4 +363,5 @@ def test_check(scene, rig, frames=None) -> dict:
 
 CLASSES = (FRESING_OT_trackset_setup, FRESING_OT_trackset_frame, FRESING_OT_trackset_find, FRESING_OT_trackset_add,
            FRESING_OT_trackset_drop, FRESING_OT_trackset_turn, FRESING_OT_trackset_pivot, FRESING_OT_trackset_same,
+           FRESING_OT_trackset_tens_same, FRESING_OT_trackset_tens_parts,
            FRESING_OT_trackset_show, FRESING_OT_trackset_make, FRESING_OT_trackset_remove, FRESING_OT_trackset_start)

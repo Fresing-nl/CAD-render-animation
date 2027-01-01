@@ -36,6 +36,7 @@ the keys puts the model back the way it was.
 
 from __future__ import annotations
 
+import bisect
 import contextlib
 import json
 import math
@@ -135,6 +136,24 @@ def fps_of(anim) -> int:
 
 def frame_of(anim, seconds: float) -> int:
     return 1 + int(round(max(0.0, seconds) * fps_of(anim)))
+
+
+SAME_TIME = 1e-4        # s: a step that starts this close to another's end starts "after" it (stored times are good to a few millionths)
+
+
+def frames_of(anim, times) -> list:
+    """(first, last frame) of each of ``times`` = [(start, length)] of one animation's steps. Task 0847f: a moment half way between two
+    pictures (33.42 s) can be rounded up as the end of one step and down as the start of the next, and the two were said to move their
+    joint at the same time: such a step ends on the picture where the next one starts. Every other step keeps its pictures."""
+    starts = sorted(t for t, _n in times)
+    out = []
+    for t, n in times:
+        f0, f1 = frame_of(anim, t), frame_of(anim, t + n)
+        i = bisect.bisect_left(starts, t + n - SAME_TIME)
+        if n > SAME_TIME and i < len(starts) and starts[i] <= t + n + SAME_TIME:
+            f1 = max(f0, min(f1, frame_of(anim, starts[i])))
+        out.append((f0, f1))
+    return out
 
 
 def is_instant(b) -> bool:
@@ -1395,11 +1414,11 @@ def _step_id(b) -> str:
 def _new_windows(anim) -> dict:
     """{step id: (first, last frame)} of the switched-on steps of ``anim`` with their times now (not written)."""
     out = {}
-    for b, t in zip(anim.blocks, step_times_of(anim)):
+    on = [(b, t) for b, t in zip(anim.blocks, step_times_of(anim)) if b.enabled]
+    for (b, _t), (f0, f1) in zip(on, frames_of(anim, [(t.start, t.duration) for _b, t in on])):
         sid = _step_id(b)
-        if not sid or not b.enabled:
+        if not sid:
             continue
-        f0, f1 = frame_of(anim, t.start), frame_of(anim, t.start + t.duration)
         out[sid] = (f0, max(f1, f0 + 1))
     return out
 
@@ -2473,7 +2492,7 @@ def _weather_note(shot: str, before: str, after: str) -> str:
 
 
 def bake(scene, anim) -> dict:
-    """Turn the blocks of ``anim`` into keyframes. Returns {'frames', 'seconds', 'warnings'}."""
+    """Turn the blocks of ``anim`` into keyframes. Returns {'frames', 'seconds', 'warnings', 'notes'}."""
     from . import review_try
     review_try.gate(scene, "Build")              # task 0777: a tried value never goes into the film's keys
     _BAKING[0] += 1
@@ -2621,7 +2640,7 @@ class Bake:
     ``seq_home``), the keys collected so far (``jkeys`` joints, ``okeys`` parts, ``vkeys`` visibility, ``fkeys`` /
     ``fxray`` fades, ``jumps``), the joints' busy frames (``busy_until``, ``jwin``, ``jsid``, ``cur_step``, ``cur_ramp``), the lists
     keyed after the loop (``cam_blocks``, ``wx_blocks``, ``vw_blocks``, ``lead_pos``), ``last_key`` (a program that ran
-    longer), ``driven`` (task 0846c: what drives when, object name -> [(first, last frame, step, end)]), ``warnings``, and
+    longer), ``notes`` (task 0847d: what Build tells that is no warning), ``driven`` (task 0846c: what drives when, object name -> [(first, last frame, step, end)]), ``warnings``, and
     the moves every kind shares: ``joint_move``, ``object_move``, ``free_joint``,
     ``place_now``, ``differs``, ``merge`` (= ``_merge``). Task 0835f: the joints' part of a step also runs without a Build
     (``film_walk``: the motion check reads where the film takes each joint), so ``joint_move`` and ``free_joint`` stand here."""
@@ -2664,6 +2683,7 @@ class Bake:
 
 def _bake(scene, anim) -> dict:
     s = scene.fresing
+    notes: list[str] = []
     from . import people
     people.keep_moved(scene)             # a built person moved by hand keeps the move (0455 row 12, task 0362)
     # Build reads everything at the animation's first frame, whatever frame is shown (task 0138): let go and the
@@ -2789,14 +2809,14 @@ def _bake(scene, anim) -> dict:
     blocks = sorted((b for b in anim.blocks if b.enabled), key=lambda b: b.start)
     last_key = 0.0
     _step_ids(anim)                          # task 0527: each step its own id (hand keys move along with it)
-    k = Bake(scene=scene, anim=anim, s=s, warnings=warnings, jstate=jstate, ostate=ostate, jkeys=jkeys, okeys=okeys,
+    k = Bake(scene=scene, anim=anim, s=s, warnings=warnings, notes=notes, jstate=jstate, ostate=ostate, jkeys=jkeys, okeys=okeys,
              vkeys=vkeys, fkeys=fkeys, fxray=fxray, tree=tree, uids=uids, ident=ident, busy_until=busy_until,
              jwin=jwin, jsid=jsid, cur_step=cur_step, cur_ramp=cur_ramp, seq_home=seq_home, jumps=jumps, merge=_merge,
              object_move=object_move, place_now=place_now,
              differs=differs, cam_blocks=cam_blocks, wx_blocks=wx_blocks, vw_blocks=vw_blocks, lead_pos=lead_pos,
              last_key=last_key, driven={})
-    for b in sorted(blocks + atc_blocks, key=lambda b: b.start):
-        f0, f1 = frame_of(anim, b.start), frame_of(anim, b.start + b.duration)
+    todo = sorted(blocks + atc_blocks, key=lambda b: b.start)
+    for b, (f0, f1) in zip(todo, frames_of(anim, [(b.start, b.duration) for b in todo])):
         cur_step[0] = _step_id(b)
         cur_ramp[0] = machine_ramp(b) * fps
         kind = steps.get(b.kind)            # task 0585g: each kind bakes itself (blender/steps/<kind>.py)
@@ -3048,7 +3068,7 @@ def _bake(scene, anim) -> dict:
     warnings += soil.after_build(scene)       # task 0861b: the live ground follows this movement (worked out after Build)
     from . import ground_cut
     warnings += ground_cut.after_build(scene)  # task 0869b: the look into the ground: its slot as deep as this movement digs
-    return {"frames": f_end, "seconds": seconds, "warnings": warnings}
+    return {"frames": f_end, "seconds": seconds, "warnings": warnings, "notes": notes}
 
 
 def _last_key(scene) -> float:

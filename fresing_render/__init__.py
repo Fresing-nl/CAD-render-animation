@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.752"
+__version__ = "0.2.753"
 
 _modules = []
 
@@ -336,6 +336,10 @@ def register():
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
     from .blender import maker_extras
     maker_extras.register()                  # task 1015a: bridges, quays, fences, gardens: the same
+    from .blender import vehicle_terrain
+    from .blender import drive_road
+    drive_road.register()                    # task 0847d: a drive along a road moves with it
+    vehicle_terrain.register()               # task 0847d: ruts, potholes and the fine ground under vehicles, after the roads
     from .blender import maker_scatter
     from .blender import ocean_floor
     ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
@@ -572,6 +576,10 @@ def unregister():
     ops_review.unregister()                  # task 0779
     from .blender import review_motions
     review_motions.unregister()              # task 0778
+    from .blender import vehicle_terrain
+    from .blender import drive_road
+    drive_road.unregister()
+    vehicle_terrain.unregister()             # task 0847d
     from .blender import maker_coast
     maker_coast.unregister()
     from .blender import maker_extras

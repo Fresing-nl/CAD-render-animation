@@ -27,6 +27,15 @@ Made 31 December 2026. Links only; no photo is kept here. **read** = the page or
 | 18 | [16_21_2117_monument_valley.jpg](https://commons.wikimedia.org/wiki/File:16_21_2117_monument_valley.jpg) | on its page | Desert: rim upright and rounded, dark streaks, rubble skirt, red sand with grey bushes 2 - 4 m apart |
 | 19 | [Nærøyfjorden_from_Bakkanosi.jpg](https://commons.wikimedia.org/wiki/File:N%C3%A6r%C3%B8yfjorden_from_Bakkanosi.jpg) | on its page | Fjord: green to 45 degrees and more, bare walls between, gullies side by side, flat high land behind |
 | 20 | [Gorges_du_Verdon_from_North_Rim_0251.jpg](https://commons.wikimedia.org/wiki/File:Gorges_du_Verdon_from_North_Rim_0251.jpg) | on its page | Limestone: pale orange upright wall on top, wooded slope with small crags below, river in the bottom |
+| 21 | [Detail_of_Trollveggen_in_Møre_og_Romsdal,_Norway_in_2013_Jun](https://commons.wikimedia.org/wiki/File:Detail_of_Trollveggen_in_M%C3%B8re_og_Romsdal,_Norway_in_2013_June.jpg) | on its page | Norway: long upright streaks, pale and nearly black, hardly a ledge |
+| 22 | [Limestone_deposits_in_the_Verdon_Gorge,_France_(51695227308)](https://commons.wikimedia.org/wiki/File:Limestone_deposits_in_the_Verdon_Gorge,_France_(51695227308).jpg) | on its page | Limestone: beds a hand to half a metre, orange where it broke, a round hole under a roof |
+| 23 | [Buttress_and_gully_on_Tryfan_-_geograph.org.uk_-_3182512.jpg](https://commons.wikimedia.org/wiki/File:Buttress_and_gully_on_Tryfan_-_geograph.org.uk_-_3182512.jpg) | on its page | Wales: upright plates and blocks 1 - 4 m, yellow grass in the clefts |
+| 24 | [Scotland_Glencoe.jpg](https://commons.wikimedia.org/wiki/File:Scotland_Glencoe.jpg) | on its page | Scotland: crag over grass, stone fan out of the gully to the stream, trees only in the clefts |
+| 25 | [Aletsch_Glacier_view.jpg](https://commons.wikimedia.org/wiki/File:Aletsch_Glacier_view.jpg) | on its page | Glacier: dark bands bend together where two streams of ice meet, dirty sides, snow only high up |
+| 26 | [The_Crater_of_Mayon_Volcano.jpg](https://commons.wikimedia.org/wiki/File:The_Crater_of_Mayon_Volcano.jpg) | on its page | Volcano: black and red grooves side by side, pale ash under the crater |
+| 27 | [0_Monument_Valley_2011_Trek.JPG](https://commons.wikimedia.org/wiki/File:0_Monument_Valley_2011_Trek.JPG) | on its page | Desert: red skirt with split blocks, level bands standing out as shelves, bushes as dots on the plain |
+| 28 | [Cloudy_Romsdalen_and_Trolltindene,_Møre_og_Romsdal,_Norway_i](https://commons.wikimedia.org/wiki/File:Cloudy_Romsdalen_and_Trolltindene,_M%C3%B8re_og_Romsdal,_Norway_in_2013_June.jpg) | on its page | Norway: one large fan of scree, half grown over in green, dark wet wall above, snow in its foot |
+| 29 | [Bare_mountain_talus.jpg](https://commons.wikimedia.org/wiki/File:Bare_mountain_talus.jpg) | on its page | Scree close by: flat plates of 5 - 40 cm lying all one way, one angle, wood right to its edge |
 
 ## 2. What makes each kind known
 

@@ -940,11 +940,15 @@ def road_settings(cid: str, road) -> dict:
     lines = road.markings
     if road.cycle and lines == "none":               # (it had none for its cycle lanes only)
         lines = R.KINDS[road.kind].markings
+    usual = COUNTRIES[cid].drive if cid else "right"
+    drive, centre, mapped = getattr(road, "_place_defaults", (usual, "", None))
     if not cid:
-        return {"country": "", "drive": "right", "cycle": False, "markings": lines}
+        # Only a supported id can travel to the road material and the country menu.
+        colour = "US" if centre == "yellow" else ""
+        return {"country": colour, "drive": drive, "cycle": False, "markings": mapped or lines}
     c = COUNTRIES[cid]
     cycle = bool(c.cycle and road.kerb_h > 0 and road.width >= 6.0 and road.surface == "ribbon")
-    out = {"country": cid, "drive": c.drive, "cycle": cycle, "markings": lines}
-    if cycle and lines == "centre" and road.width < 9.0:
+    out = {"country": cid, "drive": drive, "cycle": cycle, "markings": mapped or lines}
+    if not mapped and cycle and lines == "centre" and road.width < 9.0:
         out["markings"] = "none"                     # two cycle lanes leave one lane in the middle: no centre line
     return out
