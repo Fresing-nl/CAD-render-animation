@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+23:38 UTC · The first canal fix replaced editable walls. I reproduced the missing wall, then kept the workshop walls and cut the openings into them. The wall edit passes, as do all 96 workshop checks. Next I’ll repeat the aerial view and timings.
+![From the bank](canal.jpg) ![Looking down the street](houses.jpg)
+
 23:33 UTC · Make grew branches six times for two bushes. It now grows them twice and keeps the same shapes at every distance. All 164 selected plant and joined-place checks passed. Next I’ll repeat the cost comparison.
 
 23:32 UTC · The same older file opened on both versions. All 650 meshes match and both gaps measure 0 m. The first Make took 1.74 times main, so I’m cutting repeated plant work and measuring again.

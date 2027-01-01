@@ -1,6 +1,6 @@
 """1035z – the same invented map with and without the new passes."""
 
-SECS = 70      # until a run has recorded it (task 1022)
+SECS = 55      # until a run has recorded it (task 1022)
 import sys
 import numpy as np
 from pathlib import Path
@@ -196,17 +196,23 @@ def test_narrower_bore_does_not_paint_a_second_pair_on_the_wide_road():
 
 
 def test_canal_houses_have_openings_and_only_one_shell():
-    from fresing_render.core import building_draw
+    from fresing_render.core import workshop
     rd = place_fit.work_out(lambda: views.square("canal", 240), details=D.Options())
     d = rd.details
+    ws = rd.place.workshop
     houses = rd.place.raw.houses
     assert len(houses) >= 8
     for h in houses:
-        pack, z, _ = d.houses[h.thing.id]
-        assert z == h.level and h.id in d.hidden_parts()
-        faces = {building_draw.WHATS[t % building_draw.STEP] for t in pack.tag}
-        assert "glass" in faces and h.thing.id in d.doors
+        assert h.id not in d.hidden_parts() and h.thing.id not in d.houses
+        nodes = ws.room(h.id).nodes
+        walls = [rd.parts["wall " + w.id] for w in ws.walls if w.a in nodes and w.b in nodes]
+        assert {"glass", "frame", "leaf", "reveal"} <= {k for wall in walls for k in wall.K}
+        door, = [wall for wall in walls if "leaf" in wall.K]
+        assert np.mean(door.V, axis=0)[0] < h.ring.mean(0)[0]
         assert d.doors[h.thing.id][0] < h.ring.mean(0)[0]
+    rebuilt = workshop.parts(workshop.from_data(workshop.to_data(ws)), detail="simple")
+    for name in rd.parts:
+        assert rd.parts[name].K == rebuilt[name].K
 
 
 def test_reopening_uses_the_details_at_make_not_the_current_ticks():

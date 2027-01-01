@@ -544,6 +544,29 @@ class Drawing:
         wall.role = "front"
         self.doors[h.thing.id] = point.tolist()
 
+    def home_bays(self, h, building, room, walls):
+        """Use the mapped pattern on the Workshop walls. A move, a redraw
+        and a change of finish must all keep the openings with their wall."""
+        from . import building as B
+        if len(building.parts) != 1 or len(room.nodes) != len(h.ring):
+            return
+        edges = B.wall_edges(building.parts[0])
+        for i, (a, b) in enumerate(edges):
+            # The parts maker can pick a different first corner.
+            j = int(np.argmin(np.linalg.norm(h.ring - a, axis=1)))
+            k = (j + 1) % len(h.ring)
+            if np.linalg.norm(h.ring[j] - a) > .01 or np.linalg.norm(h.ring[k] - b) > .01:
+                continue
+            wall = walls.get((room.nodes[j], room.nodes[k]))
+            if wall is None:
+                continue
+            length = math.dist(a, b)
+            bays = [[(o.u0 + o.u1) / (2 * length), o.u1 - o.u0, o.z0, o.z1, o.kind]
+                    for o in B.openings(building, building.parts[0], i)
+                    if o.kind in ("window", "door") and o.storey >= 0]
+            if bays:
+                wall.more["place_bays"] = bays
+
     def buildings(self):
         from . import real_parts
         from .building_kinds import worship
@@ -558,6 +581,8 @@ class Drawing:
             if th.rings and len(th.rings[0]) >= 3:
                 xy = self.local.xy(*np.mean(th.rings[0], axis=0))
                 bins.setdefault(tuple(np.floor(np.asarray(xy)/50)), []).append((xy,th))
+        rooms = {r.id: r for r in self.pl.workshop.rooms}
+        walls = {(w.a, w.b): w for w in self.pl.workshop.walls}
         for h in self.pl.raw.houses:
             source = h.thing
             if h.fits or h.how == "box":
@@ -577,8 +602,7 @@ class Drawing:
                     building = real_parts.from_map(source, near, self.local, relation=relations.get(source.id),
                                                    country=self.rd.country, edits=self.edits)
                 elif home:
-                    # Keep the fitted footprint, roof and height from the survey.
-                    # Use the same light walls, windows and doors as mapped parts.
+                    # Keep the fitted footprint, roof and editable walls.
                     tags = dict(source.tags)
                     tags.setdefault("height", h.height)
                     tags.setdefault("building:levels", max(1, min(round(h.eaves / 3), int(h.eaves / 2.5))))
@@ -592,6 +616,9 @@ class Drawing:
                     continue
                 if building and building.parts:
                     self.entrance(h, building)
+                    if home and not near:
+                        self.home_bays(h, building, rooms[h.id], walls)
+                        continue
                 if dress:
                     drew = worship.draw(outline=h.ring.tolist(), tags=source.tags, country=self.rd.country,
                                         parts=building or (), solid=real_parts.solid, level="full", edits=self.edits)
