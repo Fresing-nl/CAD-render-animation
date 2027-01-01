@@ -135,7 +135,7 @@ class District:
         z = self.source.height(x, y)
         crest = np.clip((2*z-self.source.height(x-70, y-40)-self.source.height(x+70, y+40))/35., 0., 1.)
         fringe = self.source.kind(x-38, y) != self.source.kind(x+38, y)
-        route = self.blocked(x, y, 65.)
+        route = self.blocked(x, y, 100., fade=True)
         weight = np.clip(1. + .85*roll + .34*drift + .22*fringe + .3*crest + .25*route, .5, 1.8)
         return self.border.focal_px * size * weight / d
 
@@ -153,9 +153,10 @@ class District:
                 out |= mask
         return out
 
-    def blocked(self, x, y, radius=0., trees=False):
-        """Disc against the whole polyline, including both caps, before anything is planted."""
-        out = np.zeros(len(x), bool)
+    def blocked(self, x, y, radius=0., trees=False, *, fade=False):
+        """Disc against the whole polyline including end caps. For the
+        detail bands alone, fade smoothly out to the supplied radius."""
+        out = np.zeros(len(x), np.float32 if fade else bool)
         if not len(x) or not self.segments:
             return out
         lo, hi = np.array([(x-radius).min(), (y-radius).min()]), np.array([(x+radius).max(), (y+radius).max()])
@@ -169,7 +170,11 @@ class District:
             if len(take):
                 u, v = x[take]-a[0], y[take]-a[1]
                 f = np.clip(u*dx + v*dy, 0, length)
-                out[take] |= np.hypot(u - dx*f, v - dy*f) <= np.broadcast_to(w, x.shape)[take]
+                gap = np.hypot(u - dx*f, v - dy*f)
+                if fade:
+                    out[take] = np.maximum(out[take], L._smooth(radius, 0., gap-r.width/2))
+                else:
+                    out[take] |= gap <= np.broadcast_to(w, x.shape)[take]
         return out
 
     def paint(self, pic, rays):
