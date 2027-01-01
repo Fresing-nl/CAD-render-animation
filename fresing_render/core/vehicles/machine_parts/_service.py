@@ -8,6 +8,7 @@ from ..kit import Door, FRONT, SIDE, rbox, revolve, rounded, tube
 from ..spec import Number
 
 COVERS = (Number("covers", "Engine covers open (Full)", 0., 100., 1., "%"),
+          Number("opposite", "Right engine cover override (Full)", 0., 100., 1., "%"),
           Number("fan", "Cooling fan swung out (Full)", 0., 100., 1., "%"))
 
 
@@ -42,6 +43,8 @@ def stay(b, fixed, end, barrel):
 def cover(b, outline, y, vent, top, percent, side, node=None):
     """A pressed cover and an inset bank of angled blades, hinged along the top edge."""
     s = side
+    if node is None and side < 0 and b.v.opposite is not None:
+        percent = b.v.opposite
     x0, x1, z0, z1 = vent
     shape = X.K.grown(outline, -.004)
     hole = rounded([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], .023, 5)
@@ -49,7 +52,7 @@ def cover(b, outline, y, vent, top, percent, side, node=None):
     def skin(name, mat, path, a, d, cut):
         return X.slab(name, mat, path, SIDE, *sorted((s*(y+a), s*(y+d))), 0, holes=[cut])
 
-    parts = [skin("ENGINE COVER", "body", shape, 0, .003, hole),
+    parts = [skin("LOCKER PANEL" if node else "ENGINE COVER", "body", shape, 0, .003, hole),
              skin("FOLDED EDGE", "body", shape, -.021, 0, X.K.grown(shape, -.003)),
              skin("INNER PANEL", "greypaint", X.K.grown(shape, -.004), -.020, -.018, X.K.grown(shape, -.042)),
              skin("VENT SURROUND", "blackpaint", X.K.grown(hole, .014), -.018, .006, X.K.grown(hole, -.006))]
@@ -156,14 +159,25 @@ def diesel(b, x, z, cooler_x, cooler_z, exhaust, tank, battery, wide):
         b.add(tube("FILTER BAND","zinc",[(x+dx,.298,z+.463),(x+dx+.02,.298,z+.463)],.098,24))
         b.block("FILTER FOOT","steel",(.020,.127,.072),(x+dx,.246,z+.368),.003)
     b.add(*X.pipe([(x+.11,.298,z+.463),(x-.023,.298,z+.463),(x-.023,.270,z+.283)],.048,.060,"rubber","INTAKE"))
-    # Filters hang vertically from a common head, with space below to withdraw the bowls.
-    b.block("FILTER HEAD","alu",(.334,.188,.064),(x-.197,.26,z+.176))
-    for dx, name, mat in ((-.28,"FUEL FILTER","greypaint"),(-.122,"OIL FILTER","blackpaint")):
-        xx = x+dx
-        b.add(tube(name,mat,[(xx,.312,z-.052),(xx,.312,z+.144)],.063,24))
-        for dz in (.102,.12):
-            b.add(tube("FILTER RIM","zinc",[(xx,.312,z+dz),(xx,.312,z+dz+.007)],.065,24))
-        b.add(tube("DRAIN","zinc",[(xx,.312,z-.065),(xx,.312,z-.05)],.014,6))
+    # Put both bowls in the clear part of the opening, behind the loader wheel arch.
+    fx = x - (.407 if remote else .547)
+    fy = .284 if remote else .477
+    top = z + (.174 if remote else .231)
+    b.block("FILTER HEAD", "alu", (.315,.146,.060), (fx,fy,top), .008)
+    for side in (-1, 1):
+        xx = fx + side*.076
+        b.block("FILTER HANGER", "steel", (.031,fy-.116,.044), (xx,(fy+.116)/2,top), .005)
+        if side < 0:
+            b.block("FILTER BRACKET", "steel", (x-fx-.227,.053,.085), ((fx+x-.417)/2,.141,top), .005)
+        b.add(*X.screw((xx,fy+.073,top),(0,1,0),.015))
+        name, mat = ("FUEL FILTER","greypaint") if side < 0 else ("OIL FILTER","blackpaint")
+        b.add(revolve(name,mat,[(0,-.213),(.046,-.213),(.061,-.199),(.063,-.187),
+                               (.063,-.044),(.058,-.030),(0,-.030)],32,"z").moved(t=(xx,fy,top)))
+        for dz in (-.175,-.067,-.047):
+            b.add(tube("FILTER RIM","zinc",[(xx,fy,top+dz),(xx,fy,top+dz+.007)],.065,32))
+        b.add(tube("DRAIN","zinc",[(xx,fy,top-.229),(xx,fy,top-.208)],.014,6))
+        b.add(*X.pipe([(xx,fy,top+.023),(xx,fy,top+.074),(xx,.116,top+.074),
+                       (x-.346,.116,top+.074)],.012,.025,"steel","FILTER PIPE"))
     b.add(*X.pipe([(x+.03,.17,z),(x+.03,.346,z),(x+.03,.35,z+.244)],.007,.03,"steel","DIPSTICK",False))
     b.add(tube("DIPSTICK LOOP","body",[(x+.03+.024*math.sin(a),.35,z+.264+.024*math.cos(a)) for a in np.arange(20)*math.pi/10],.005,8,closed=True))
     b.block("TANK TRAY","steel",(.50,.335,.021),(tank[0],tank[1],tank[2]-.20))
@@ -174,8 +188,8 @@ def diesel(b, x, z, cooler_x, cooler_z, exhaust, tank, battery, wide):
     b.add(tube("FILLER","steel",[(a,c,h+.18),(a,c,h+.224)],.037,20),
           tube("FUEL CAP","blackpaint",[(a,c,h+.22),(a,c,h+.249)],.052,16))
     b.add(*X.pipe([(a+.074,c,h+.17),(a+.074,c,h+.204),(a+.074,c+.19,h+.204),
-                   (a+.074,c+.19,1.173),(a+.074,.41,1.173),(x-.295,.41,1.173),
-                   (x-.295,.41,z+.176),(x-.295,.32,z+.176)],.009,.031,"rubber","FUEL FEED"))
+                   (a+.074,c+.19,1.173),(a+.074,.41,1.173),(fx-.186,fy,1.173),
+                   (fx-.186,fy,top),(fx-.144,fy,top)],.009,.031,"rubber","FUEL FEED"))
     a,c,h = battery
     b.block("BATTERY TRAY","steel",(.338,.251,.022),(a,c,h-.117))
     b.block("BATTERY","black",(.30,.206,.209),battery)
@@ -287,10 +301,10 @@ def dozer_front(b, profile, radii, half, floor, back, nose):
         b.block("RIPPER UNION","steel",(.067,.10,.116),(b.v.rear+.009,side*.442,1.304))
         b.block("BLADE UNION","steel",(.056,.067,.095),(.278,side*.353,1.20))
     for x in (-.86,-1.62,-2.36):
-        b.block("BELLY GUARD","chassis",(.723,.75,.023),(x,0,b.v.under-.010),.009)
+        b.block("BELLY GUARD","chassis",(.723,.75,.023),(x,0,b.v.under+.0235),.009)
         for s in (-1,1):
             for d in (-.30,.30):
-                b.add(*X.screw((x+d,s*.33,b.v.under-.021),(0,0,-1),.019))
+                b.add(*X.screw((x+d,s*.33,b.v.under+.012),(0,0,-1),.019))
 
 
 def dozer_rear(b, outline, half, low, top):

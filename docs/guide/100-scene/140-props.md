@@ -139,6 +139,13 @@ On the **20 t wheel loader**, look between the front wheels in **Close-up**. The
 The two beside it lift the arms. As the loader steers, one cylinder below the middle joint extends while the other draws in.
 With the quick coupler fitted, follow the two smaller pipes along the arms to the lock.
 
+Choose **Full detail** on the modern diesel **20 t wheel loader** or **19 t bulldozer**.
+Set **Engine covers open (Full)** anywhere from 0 to 100%. To leave the far side closed, set **Right engine cover override (Full)** to 0%.
+Use **Cooling fan swung out (Full)** to see the cooler behind the rear grille. The loader swings it sideways and the dozer lifts it up.
+On the dozer, **Side lockers open (Full)** reaches the battery on the left and the fuel tank on the right.
+**Left door open (Full)** opens the cab. The dozer also has **Right door open (Full)**.
+
+
 1. **Add vehicle…** opens a page. Pick the **type** on top, then a **design** from the pictures – or one of the **Ready-made** ones.
 2. Set its choices on the right, group by group: cab, front, axles and length, what is on the frame, the body, crane, things, wheels, paint, condition.
    Press the button of a choice and the left side shows **a picture of every option on your vehicle**; click one. The large picture follows. A greyed

@@ -56,7 +56,9 @@ def body(q):
         b.add(*frames(v, DOZER, ((-1.78,-1.34),) if service else ()))
         # ---- the hull between the tracks, its belly plate bent up in front, the beam across that carries the track frames
         hb = min(h - .02, p["inner"] - .10 * s)
-        o = [(xn - .02, v.under + .22 * s), (xn - .30 * s, v.under), (v.rear + .45 * s, v.under), (v.rear + .20 * s, v.under + .18 * s), (v.rear + .20 * s, zc + .10 * s), (xn - .02, zc + .10 * s)]
+        # The quoted clearance is to the underside of the guard fixings.
+        bottom = v.under + (.035 if service else 0)
+        o = [(xn - .02, v.under + .22 * s), (xn - .30 * s, bottom), (v.rear + .45 * s, bottom), (v.rear + .20 * s, v.under + .18 * s), (v.rear + .20 * s, zc + .10 * s), (xn - .02, zc + .10 * s)]
         b.add(X.slab("HULL", "chassis", rounded(o, .04 * s, pick(4, 1, 1)), SIDE, -hb, hb, pick(.006, 0, 0), seg=1))
         yt = (v.width - v.tyre_w) / 2
         for x in (-1.64 * s, -.82 * v.wheelbase):
@@ -340,7 +342,10 @@ def inside(v, base) -> Rig:
     rams += [Ram(f"angle_{t}", f"Turning cylinder, {t}", ("blade_frame", (-.25 * s, q * (yf - .01 * s), zh + .24 * s)), ("blade", (back - .09 * s, q * yt, zb + .17 * s)), .042 * s, (0, 0, 1)) for q, t in ((1, "left"), (-1, "right"))]
     rams.append(Ram("tilt", "Tilting cylinder", ("swivel", (xb + .02 * s, -.24 * s, zb + .60 * s)), ("blade", (back - .10 * s, .60 * s, zb + .60 * s)), .048 * s, (1, 0, 0)))
     lines = [hose(f"blade_hose_{k + 1}", "Hose to the blade", base, (base, (v.nose + .01, (.10 + .07 * k) * s, zh + .42 * s)), (1, 0, .2), ("swivel", (xb - .04 * s, (.05 + .05 * k) * s, zb + .52 * s)), (-1, 0, .5), .012, 1.03) for k in range(2)]
-    moves = [Move("raise", MOVES[0].label, -round(n["down"], 2), round(n["up"], 2), "m", .01, .30), Move("angle", MOVES[1].label, -24.0, 24.0), Move("tilt", MOVES[2].label, -7.5, 7.5, "°", .5)]
+    # 435 mm between the two corners of a 3.25 m blade (D61EX, dimension B).
+    limit = 7.7 if v.lifts == 19 else 7.5
+    moves = [Move("raise", MOVES[0].label, -n["down"], n["up"], "m", .005, .30),
+             Move("angle", MOVES[1].label, -24.0, 24.0), Move("tilt", MOVES[2].label, -limit, limit, "°", .1)]
     marks = [("blade", (x, q * W / 2, z)) for q in BOTH for x, z in ((xe, 0.0), (xe - .02 * h, h))]
     return Rig(moves, nodes, puts, rams, lines + lift_hoses(v, base, rams) + circuits(v, base, rams), ("blade", (xe, 0, .02)), marks)
 
@@ -378,7 +383,7 @@ def outside(v, base) -> Rig:
     return Rig(moves, nodes, puts, rams, lift_hoses(v, base, rams), ("blade", (xe, 0, .02)), marks)
 
 
-MOVES = (Move("raise", "Blade's edge at", -.80, 1.50, "m", .01, .30), Move("angle", "Blade turned", -24.0, 24.0), Move("tilt", "Blade tilted", -7.5, 7.5, "°", .5))
+MOVES = (Move("raise", "Blade's edge at", -.80, 1.50, "m", .005, .30), Move("angle", "Blade turned", -24.0, 24.0), Move("tilt", "Blade tilted", -7.7, 7.7, "°", .1))
 
 
 @drawn
@@ -476,10 +481,10 @@ def ripper(v, base) -> Rig:
             Put("rip_beam", {"wide": round(W, 3), "high": round(up, 3), "drop": round(z, 3), "count": n["shanks"], "r": round(.04 * s, 3), "back": 0}, "ripper", (x - L, 0, z), "arm")]
     puts[-1].v.pop("back")
     rams = [Ram(f"rip_{t}", f"Ripper's cylinder, {t}", (base, (x + .11 * s, q * .33 * s, z + up + .40 * s)), ("ripper", (x - L + .02 * s, q * .33 * s, z - .10 * s)), .048 * s) for q, t in ((1, "left"), (-1, "right"))]
-    return Rig([Move("rip", RIP[0].label, lo, hi, "m", .01, round(.40 * s, 2))], nodes, puts, rams, circuits(v,base,rams), None, [("ripper", (x - L - .30 * s, q * W / 2, z)) for q in BOTH])
+    return Rig([Move("rip", RIP[0].label, lo, hi, "m", .005, round(.40 * s, 2))], nodes, puts, rams, circuits(v,base,rams), None, [("ripper", (x - L - .30 * s, q * W / 2, z)) for q in BOTH])
 
 
-RIP = (Move("rip", "Ripper's teeth at", -.90, .80, "m", .01, .46),)
+RIP = (Move("rip", "Ripper's teeth at", -.90, .80, "m", .005, .46),)
 
 
 @drawn
