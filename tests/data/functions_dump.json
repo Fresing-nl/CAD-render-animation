@@ -6840,6 +6840,35 @@
 "short": "Truck + trailer"
 },
 {
+"id": "scene.vehicles_fire",
+"title": "Fire and rescue trucks: fire engine, aerial ladder, rescue truck, tank engine, command vehicle",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_page",
+"text": "",
+"prop": "",
+"guide": "fire-trucks",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Fire trucks"
+},
+{
 "id": "scene.vehicles_full",
 "title": "A truck in full detail: everything inside the cab, panels with both their sides",
 "family": "scene",
@@ -6896,6 +6925,35 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Trains"
+},
+{
+"id": "scene.vehicles_bus",
+"title": "Buses and coaches: put together, at random by work and place, ready ones, your own destination sign",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_wish",
+"text": "",
+"prop": "",
+"guide": "buses",
+"tour": [
+"vehicle_bus"
+],
+"pccheck": [
+"scene.vehicles_bus"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Buses"
 },
 {
 "id": "animation.people",

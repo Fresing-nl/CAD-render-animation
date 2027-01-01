@@ -1,6 +1,6 @@
 # What a truck is for: the table behind Random (task 0883l)
 
-`fresing_render/core/vehicles/truck_uses.py`. For 0883i (its bodies), 0883m (the page), 0884l (trailers), 0887h (vans), 0888g (buses).
+`fresing_render/core/vehicles/truck_uses.py`. For 0883i (its bodies), 0883m (the page), 0884l (trailers), 0887h (vans).
 
 ## Asking
 
@@ -43,7 +43,10 @@ Only what the table names is ever drawn, with the table's weights – a module's
 new `Use` or `Way`, or `(weight, since)` instead of a weight in a table. Then `~/venv/bin/python tests/test_truck_uses.py --record`.
 The test says when an older version draws other trucks than it did. (Paint is left out of that: `paint.py` has its own rules.)
 
-**Vans, buses:** `Way(…, kind="van")` is meant for them, once their designs have a `frame`. Not tried yet: today every way is a truck, and the count of axles
+**Buses** have a table of their own (0888g): `bus_uses.py`, same words, same rule of versions, `tests/test_bus_uses.py --record`; `tools/bus_line_up.py` shows them. A `Way` there names only types, choices, things and
+what the sign says. **0888c, when the regional and the articulated bus go on offer:** `offered=True` in `buses/<type>.py`, `VERSION = NEXT` in `bus_uses.py` (their rows wait there), then `--record`.
+
+**Vans:** `Way(…, kind="van")` is meant for them, once their designs have a `frame`. Not tried yet: today every way is a truck, and the count of axles
 (`_throw`, `_within`) is asked from the trucks' shelf.
 
 Look at them: `~/venv/bin/python tools/truck_line_up.py --out <folder> --uses sand,heavy --each 2`.

@@ -19,10 +19,12 @@ SCHEMES = {                 # id: (words, how often at random when nothing is sa
     "stripes": ("Stripes, slanting", 3), "company": ("Company colours and logo", 0), "contractor": ("Contractor yellow or orange, hatched rear", 4),
     "broad": ("Broad stripe with fine lines", 4), "fine": ("Fine stripes", 3), "swoosh": ("Swoosh to the rear", 4), "diagonal": ("Diagonal bands", 3),
     "fade": ("One colour fades into another", 2), "letters": ("Large lettering and number", 5), "old": ("Old style: lines and shaded letters", 0),
-    "municipal": ("Municipal orange, red and white", 1), "rescue": ("Rescue: yellow with squares", 0), "utility": ("Utility: a band and warning strips", 1),
+    "municipal": ("Municipal orange, red and white", 1), "rescue": ("Rescue: yellow with squares", 0), "fire_line": ("Fire service: a bright line", 0),
+    "fire_slant": ("Fire service: slanting stripes", 0), "utility": ("Utility: a band and warning strips", 1),
     "heavy": ("Heavy haulage", 1), "rental": ("Rental white, name and number", 5), "primer": ("New body, in primer", 0), "bare": ("New body, bare aluminium", 0),
     "halves": ("Two halves, slanting line", 0), "works": ("Works: one colour, warning strip, worn", 0)}       # (0905b, for trains; they suit a lorry too)
 RAIL = ("one", "cab", "line", "broad", "halves", "swoosh", "diagonal", "fine", "fade", "works", "white", "company")      # what suits a train (0905b)
+BUS = ("white", "one", "line", "broad", "fine", "swoosh", "diagonal", "fade", "halves", "letters", "old", "company")            # what suits a bus (0888g)
 
 # How often each scheme is seen, by what the vehicle is for. Estimates, no counts: only white vans were counted (see ROAD). Most of every row is
 # plain, so a street does not look like a paint box. 0883l's uses name one of these rows.
@@ -38,10 +40,12 @@ USES = {
     "old": {"old": 74, "line": 14, "one": 12},
     "rail": {"one": 30, "cab": 14, "line": 14, "broad": 8, "halves": 8, "swoosh": 5, "fine": 4, "diagonal": 3, "fade": 2, "works": 8, "white": 4},
     "old bus": {"one": 46, "line": 54},                                                               # 0888d: thirty years in one livery, no name of a real operator
+    "city bus": {"one": 32, "line": 14, "broad": 16, "swoosh": 20, "halves": 10, "fade": 6, "white": 2},          # 0888g: a region's own livery
+    "coach": {"letters": 22, "swoosh": 24, "one": 18, "white": 10, "broad": 10, "diagonal": 7, "fine": 4, "fade": 5},
     "new": {"primer": 50, "bare": 30, "white": 20},
     "van": {"white": 52, "one": 32, "letters": 3, "rental": 4, "broad": 2, "fine": 1, "swoosh": 2, "diagonal": 1, "line": 1, "utility": 1, "stripes": 1},
-    "plain": {"white": 40, "one": 26, "line": 8, "cab": 14, "stripes": 6, "contractor": 6}}            # what is no lorry: buses, machines, rolling stock (as before 0883k)
-NAMED = {"motorway": .75, "town": .8, "site": .7, "municipal": .5, "rescue": .8, "utility": .8, "heavy": .9, "rental": 1.0, "old": .9, "old bus": 0.0, "new": 0.0, "rail": 0.0, "van": .45, "plain": 0.0}      # share with a name on it
+    "plain": {"white": 40, "one": 26, "line": 8, "cab": 14, "stripes": 6, "contractor": 6}}            # what is no lorry: machines (as before 0883k)
+NAMED = {"motorway": .75, "town": .8, "site": .7, "municipal": .5, "rescue": .8, "utility": .8, "heavy": .9, "rental": 1.0, "old": .9, "old bus": 0.0, "city bus": .3, "coach": .8, "new": 0.0, "rail": 0.0, "van": .45, "plain": 0.0}      # share with a name on it
 
 # How often a colour is seen, by group. White vans: 57 % in a British count of 2012, silver 11 %
 # (https://www.fleetnews.co.uk/news/2012/11/29/white-still-most-popular-van-colour/45587, as quoted in a search result); the
@@ -77,7 +81,7 @@ WEAR = {                    # id: (words, dirt, mud, salt, age): what one word s
     "washed": ("Washed", .04, 0.0, 0.0, 0.0), "dusty": ("Dusty", .50, 0.0, 0.0, 0.0), "muddy": ("Muddy from the site", .85, 1.0, 0.0, 0.0),
     "salted": ("Salted in winter", .70, 0.0, 1.0, 0.0), "faded": ("Faded and rusty", .45, .25, 0.0, 1.0),
     "worn": ("Worn and chipped", .40, .15, 0.0, .30)}
-HAZARD = {1: ((.80, .80, .78), (.52, .012, .012)), 2: ((.80, .52, .02), (.52, .012, .012)), 3: ((.80, .52, .02), (.012, .012, .013))}        # red-white, red-yellow, black-yellow
+HAZARD = {1: ((.80, .80, .78), (.52, .012, .012)), 2: ((.80, .52, .02), (.52, .012, .012)), 3: ((.80, .52, .02), (.012, .012, .013)), 4: ((.80, .80, .78), (.012, .065, .36))}        # red-white, red-yellow, black-yellow, blue-white
 
 GLYPH = {  # strokes on a 0 … 1 (wide) x 0 … 1 (high) field
     "A": ["0,0 .5,1 1,0", ".2,.38 .8,.38"], "B": ["0,0 0,1 .7,1 .95,.78 .7,.53 0,.53", ".7,.53 1,.28 .7,0 0,0"], "C": ["1,.85 .75,1 .25,1 0,.75 0,.25 .25,0 .75,0 1,.15"],
@@ -136,6 +140,8 @@ def schemes(sp: dict) -> list:
     """The schemes that fit this vehicle."""
     if SP.get(sp["kind"]).group == "rail":
         return [s for s in RAIL if s != "cab" or SP.trait(sp, "zones")]
+    if SP.get(sp["kind"]).group == "bus":
+        return list(BUS)
     behind = SP.trait(sp, "zones") or isinstance(sp.get("trailer"), dict)
     return [s for s in SCHEMES if behind or s not in ("cab", "primer", "bare")]
 
@@ -152,6 +158,8 @@ def use_of(sp: dict) -> str:
         return "rail"
     if k.group == "bus" and old_bus(sp):
         return "old bus"
+    if k.group == "bus":
+        return "coach" if "coach" in str(sp.get("design", "")) else "city bus"
     if k.group not in ("truck", "trailer", "van"):
         return "plain"
     if "old" in str(sp.get("design", "")):
@@ -219,6 +227,10 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None, use: str = "
         out["c2"] = one("rescue", {"RAL 5010": 4, "RAL 3020": 4, "RAL 6024": 2})
     elif scheme == "utility":
         out["c2"] = one("utility", {"RAL 5010": 4, "RAL 6029": 3, "RAL 2004": 2})
+    elif scheme in ("fire_line", "fire_slant"):
+        out["c1"] = one("fire", {"RAL 3000": 6, "RAL 3024": 2})
+        if scheme == "fire_line":
+            out["c2"] = one("fire line", {"RAL 9010": 3, "RAL 1026": 3})
     elif scheme == "rental":
         out["c2"] = one("rental", {"RAL 2004": 3, "RAL 6018": 3, "RAL 5015": 3, "RAL 3020": 3, "RAL 4006": 1})
     elif scheme == "primer":
@@ -229,7 +241,7 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None, use: str = "
         return out
     if roll("named") < (1.0 if scheme in ("letters", "rental", "old") else NAMED[use]):
         out["name"] = lettering.pick_name(seed, use, scheme)
-    if scheme in ("letters", "rental", "municipal", "rescue") or roll("number") < .12 and use not in ("van", "old"):
+    if k.group != "bus" and (scheme in ("letters", "rental", "municipal", "rescue") or roll("number") < .12 and use not in ("van", "old")):                     # (a bus has its fleet number among its choices)
         out["number"] = str(1 + int(roll("which") * 98))
     if out.get("c1") in METALLIC or scheme in ("one", "cab", "swoosh", "fade") and roll("metal") < .16 and light(linear(out["c1"])) < .5:
         out["finish"] = "pearl" if roll("pearl") < .1 else "metallic"
@@ -300,7 +312,7 @@ def name_colour(sp: dict) -> str:
 def numbers(sp: dict, places=()) -> dict:
     """What the paint material reads from the vehicle, three numbers each (a word left out = 0 = as if there were none):
 
-    ``a`` cab · ``b`` body · ``c`` ``d`` the scheme's other two · ``p`` height of the two-colour line, its half width, hatched rear (1 – 3 of ``HAZARD``)
+    ``a`` cab · ``b`` body · ``c`` ``d`` the scheme's other two · ``p`` height of the two-colour line, its half width, hatched rear (1 – 4 of ``HAZARD``)
     · ``q`` slanting stripes: height at the front axle, slope, width · ``r`` dirt, metallic, fine lines' half width · ``cl cf cw ce ct cr`` lower cab,
     frame, wheels, edges, tarpaulin, crane (``said``) · ``g`` height of the lower cab, finish of cab and of body (0 gloss, 1 matt, 2 primer, 3 bare,
     4 metallic) · ``x`` front, 1 / length, pearl · ``s`` a curve over the train: z = s0 + s1 T + s2 T² with T = 0 at the front, 1 at the rear · ``w`` a band on it:
@@ -334,6 +346,12 @@ def numbers(sp: dict, places=()) -> dict:
         p, d = [w * .72, .0, 0.0], c2
     elif s == "contractor":
         p[2] = 1.0
+    elif s in ("broad", "fine") and SP.get(sp["kind"]).group == "bus":  # (its waist is the lower edge of the glass: the stripes run below it)
+        if s == "broad":
+            out["s"], out["w"], out["n"] = (w - .31, 0.0, 0.0), (.24, 0.0, 0.0), (w - .13, .055, 2.0)
+        else:
+            out["n"], half = (w - .42, .085, 5.0), .018
+        d = c2 if s == "fine" else pt.get("c3") or c2
     elif s == "broad":
         out["s"], out["w"], out["n"] = (w + .10, 0.0, 0.0), (.42, 0.0, 0.0), (w + .62, .075, 3.0)
         d = pt.get("c3") or c2
@@ -360,6 +378,10 @@ def numbers(sp: dict, places=()) -> dict:
         a = b = pt.get("c1") or "RAL 1026"
         p[2], out["k"], d = 2.0, (w + .06, .30, 2.0), a
         out["h"] = (0.0, 0.0, 10.0 + 2)
+    elif s == "fire_line":
+        out["n"], half, d = (w + .04, 1.0, 1.0), .035, c2
+    elif s == "fire_slant":
+        out["h"] = (w - .06, .28, 4.0)
     elif s == "utility":
         a = b = pt.get("c1") or "RAL 9016"
         out["s"], out["w"], out["h"], p[2] = (w + .28, 0.0, 0.0), (.34, 0.0, 0.0), (w + .08, .141, 2.0), 2.0

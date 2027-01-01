@@ -1,0 +1,281 @@
+{
+ "label": "Brick crane on rails",
+ "rows": [
+  {
+   "choice": "Where it stands",
+   "options": [
+    {
+     "name": "On rails along the bed",
+     "at": 0,
+     "why": "",
+     "usual": true
+    }
+   ]
+  },
+  {
+   "choice": "Size",
+   "options": [
+    {
+     "name": "18 tm",
+     "at": 1,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "28 tm",
+     "at": 2,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Stands behind the bed's front wall",
+   "options": [
+    {
+     "name": "0",
+     "at": 3,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "4",
+     "at": 4,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "8",
+     "at": null,
+     "why": "At 8.00 m behind the front wall this crane stands beyond the end of the bed: it needs 1.18 m of 6.60 m",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Extensions",
+   "options": [
+    {
+     "name": "2",
+     "at": 5,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "4",
+     "at": 6,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "6",
+     "at": 7,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "On the boom",
+   "options": [
+    {
+     "name": "Brick clamp",
+     "at": 8,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Pallet fork",
+     "at": 9,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Hook",
+     "at": 10,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Worked from",
+   "options": [
+    {
+     "name": "Remote control",
+     "at": 1,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "High seat",
+     "at": 11,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Hoses",
+   "options": [
+    {
+     "name": "Along the booms",
+     "at": 6,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Inside the booms",
+     "at": 12,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Support legs",
+   "options": [
+    {
+     "name": "Under the rear end",
+     "at": 13,
+     "why": "here on three axles",
+     "usual": true
+    },
+    {
+     "name": "Before the bumper",
+     "at": 1,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "None",
+     "at": 14,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Stands",
+   "options": [
+    {
+     "name": "Folded for the road",
+     "at": 1,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Lying over the bed",
+     "at": 6,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "At work",
+     "at": 8,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Support legs",
+   "options": [
+    {
+     "name": "As it stands",
+     "at": 1,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "In, swung up",
+     "at": 1,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Out, above the road",
+     "at": 1,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Down on plates",
+     "at": 15,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: turned from the rear, + to the right (behind the cab up to 105\u00b0)",
+   "options": [
+    {
+     "name": "-180",
+     "at": 16,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "0",
+     "at": 17,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "180",
+     "at": 18,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: reach",
+   "options": [
+    {
+     "name": "2",
+     "at": 19,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "13",
+     "at": 20,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "24",
+     "at": 20,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: hook above the road",
+   "options": [
+    {
+     "name": "0",
+     "at": 21,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "9",
+     "at": 22,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "18",
+     "at": 22,
+     "why": "",
+     "usual": false
+    }
+   ]
+  }
+ ],
+ "count": 23
+}

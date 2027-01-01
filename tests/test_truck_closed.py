@@ -84,7 +84,7 @@ def test_swinging_wall_clears_the_load():
 def test_the_ramp_reaches_the_road():
     for f in (.85, .95, 1.05):
         _, parts, _ = made(F.module("body", "livestock"), {"open": "rear"}, "near", frame_z=f)
-        low = min(p.V[:, 2].min() for p in parts if p.node == "ramp")
+        low = min(p.V[:, 2].min() for p in parts if p.node in ("ramp", "ramp_toe", "toe"))        # (its end folds: a piece of its own)
         assert abs(low + f) < .09, (f, low)
 
 
