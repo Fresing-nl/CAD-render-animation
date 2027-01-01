@@ -63,6 +63,7 @@ class Put:
     kind: str = "arm"
     turn: tuple = (1, 1)
     rot: tuple = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+    full_only: bool = False
 
 
 @dataclass
@@ -352,7 +353,7 @@ class Rig:
         return out
 
     # ---- shapes in their places
-    def pieces(self, state: State, make: Callable, zero: bool = False) -> list:
+    def pieces(self, state: State, make: Callable, zero: bool = False, full=False) -> list:
         """Every shape where it stands now. ``make(shape, v, kind, node, pivot, at, rot, rest_at, turn)`` -> a piece. ``zero``: as they hang on their nodes,
         for a machine in parts (cylinders and hoses as they are now)."""
         out = []
@@ -365,6 +366,8 @@ class Rig:
             piv = piv if piv is not None else self.nodes[node].at if node in self.nodes else (0.0, 0.0, 0.0)
             out.append(make(shape, v, kind, node, tuple(piv), tuple(now.tolist()), tuple(R.ravel().tolist()), tuple(at.tolist()), sides))
         for q in self.puts:
+            if q.full_only and not full:
+                continue
             put(q.shape, q.v, q.kind, q.on, q.at, q.rot, sides=q.turn)
         for r in self.rams:
             tubes, (lo, hi) = self.tubes(r), self.sizes()[r.id]

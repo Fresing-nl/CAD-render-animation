@@ -508,7 +508,7 @@ def prepare(sp, level):
             placed = copy(lay)
             placed.state = lay.rig.solve({**lay.pose, **values})
             parts, doors = [], {}
-            for p in placed.pieces():
+            for p in modular.pieces_at(placed, level):
                 if p.key not in cache:
                     cache[p.key] = modular.model_of(p, level, True, machine_frame.BUDGET)
                 item = modular.spun(cache[p.key], p)

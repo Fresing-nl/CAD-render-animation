@@ -6,18 +6,18 @@ import numpy as np
 
 from ..machine_frame import Arm, Body, Mount, Place, Run, Shape
 from ..machine_arm import Move, Put, Ram
-from . import _lift as L
+from . import _lift as L, _service, reach_service as service
 from ._kit import Number
 from ._lift import FLAT, FRONT, SIDE, TOP, K, ball_box, bolt, circle, drawn, few, pin, rbox, rect, revolve, rounded, shell, slab, soft, tube, turned
 from .lift_mast import GAP, STAGES, Way, height, stand
 
-ASKS = ("wheelbase", "width", "rear", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "face", "lifts", "seat", "room")
+ASKS = ("wheelbase", "width", "rear", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "face", "lifts", "seat", "room", "nose")
 
 
 def lines(v) -> dict:
     """x of its walls: the rear cover's front, the battery's back and front; the half width; the legs' inner side."""
     x1, l, y = v.seat[0], v.room[0], v.width / 2
-    return {"rear": v.rear, "tower": x1 - l / 2, "battery": x1 + l / 2, "front": x1 + l / 2 + .28, "y": y, "leg": y - .175, "nose": v.tyre_r + .05}
+    return {"rear": v.rear, "tower": x1 - l / 2, "battery": x1 + l / 2, "front": v.nose, "y": y, "leg": y - .175, "nose": v.tyre_r + .05}
 
 
 def slide_y(width: float) -> float:
@@ -35,30 +35,33 @@ def chassis(m, v):
     step = [(soft([(X1 + .015, f - .17), (X2 - .015, f - .17), (X2 - .015, f + .5), (X1 + .015, f + .5)], .035), SIDE, y - .13, y + .1, .014), (circle(-v.wheelbase, 0, .205, 32), TOP, -.1, 2 * v.rear_r + .04)]
     c = slide_y(v.width)
     step += [(rect(s * c - .05, .125, s * c + .05, .26, .02, 3), FRONT, min(X1 - .02, X3 - .80), X3 + .1) for s in L.BOTH]              # the cylinders that slide the mast
+    if v.full:
+        step.append((rect(-.083, .09, .083, .38, .01, 3), FRONT, X3 - .23, X3 + .1))
     m.add(shell("CHASSIS", "greypaint", [(plan, TOP, u, 2.0), (soft([(X0, u + .03), (X0 + .06, u), (X3, u), (X3, f + .02), (X0, f + .02)], .025), SIDE, -y - .1, y + .1)], .018, holes=step))
-    m.add(turned("DRIVE MOTOR", "castiron", [(0, 2 * v.rear_r + .004), (.075, 2 * v.rear_r + .004), (.110, 2 * v.rear_r + .03), (.110, f + .1), (0, f + .1)], 30 if m.near else 7).moved(L.UP, (-v.wheelbase, 0, 0)))
-    # ---- the cover over the drive at the back, its top falling to the seat
-    tower = soft([(X0, f + .010), (X1 - .002, f + .010), (X1 - .002, D - .03), (X1 - .055, D), (X0 + .10, D + .012), (X0 + .012, D - .10)], [.01, .01, .05, .05, .10, .12])
-    m.add(shell("REAR COVER", "body", [(plan, TOP, 0, 3), (tower, SIDE, -y - .1, y + .1)], .035,
-                holes=[(rect(-y * .62, f + .20, y * .62, D - .17, .06, 5), FRONT, X0 - .05, X0 + .012, .012)]))
-    if m.near:
-        m.add(L.vents((X0 + .010, 0, (f + D) / 2 + .02), (-1, 0, 0), (0, -1, 0), y * 1.16, .16, 6))
-        m.add(L.seam((X0 + .15, y + .0005, f + .17), (X1 - .02, y + .0005, f + .17), (0, 1, 0)))
-        L.badge(m, (X0 - .001, 0, f + .125), (-1, 0, 0), .052)
-    top = soft([(X0 + .10, -y + .10), (X1 - .05, -y + .06), (X1 - .05, y - .06), (X0 + .10, y - .10)], [.09, .03, .03, .09])
-    m.add(slab("COVER TOP", "plastic", top, TOP, D - .01, D + .022, .008))
-    # ---- the battery between the driver and the mast, on rollers, its cover
-    m.add(shell("BATTERY COVER", "body", [(rect(X2, -y + .004, X3, y - .004, .02, 4), TOP, 0, 3), (soft([(X2, f + .010), (X3, f + .010), (X3, D - .05), (X3 - .04, D), (X2 + .03, D), (X2, D - .03)], [.01, .01, .04, .04, .03, .03]), SIDE, -2, 2)], .022,
-                holes=[(rect(X2 + .05, D - .20, X3 - .05, D - .13, .03, 5), SIDE, y - .02, y + .1, .006)], both_=True))
-    m.add(slab("BATTERY LID", "plastic", rounded([(X2 + .025, -y + .03), (X3 - .035, -y + .03), (X3 - .035, y - .03), (X2 + .025, y - .03)], .03, 4), TOP, D - .008, D + .014, .007))
-    if m.near:
-        for s in L.BOTH:
-            m.add(L.seam((X2 + .03, s * (y - .0035), f + .10), (X3 - .03, s * (y - .0035), f + .10), (0, s, 0)), slab("HANDLE POCKET", "dark", rect(X2 + .055, D - .195, X3 - .055, D - .135, .025, 4), SIDE, *sorted((s * (y - .021), s * (y - .019))), 0))
-        L.signs(m, [("warn", .055, (X2 + .07, y - .003, f + .19), (0, 1, 0)), ("hook", .040, (X3 - .06, y - .003, f + .19), (0, 1, 0)), ("warn", .055, (X2 + .07, -y + .003, f + .19), (0, -1, 0))])
-        n = "FR R%d" % round(v.lifts * 10)
-        m.logo = []
-        for s in L.BOTH:
-            L.signs(m, [(n, .044, ((X2 + X3) / 2, s * (y - .0025), f + .32), (0, s, 0))])
+    m.add(turned("DRIVE MOTOR", "castiron", [(0, 2 * v.rear_r - .003), (.075, 2 * v.rear_r - .003), (.110, 2 * v.rear_r + .03), (.110, f + .1), (0, f + .1)], 30 if m.near else 7).moved(L.UP, (-v.wheelbase, 0, 0)))
+    if not v.full:
+        # ---- the cover over the drive at the back, its top falling to the seat
+        tower = soft([(X0, f + .010), (X1 - .002, f + .010), (X1 - .002, D - .03), (X1 - .055, D), (X0 + .10, D + .012), (X0 + .012, D - .10)], [.01, .01, .05, .05, .10, .12])
+        m.add(shell("REAR COVER", "body", [(plan, TOP, 0, 3), (tower, SIDE, -y - .1, y + .1)], .035,
+                    holes=[(rect(-y * .62, f + .20, y * .62, D - .17, .06, 5), FRONT, X0 - .05, X0 + .012, .012)]))
+        if m.near:
+            m.add(L.vents((X0 + .010, 0, (f + D) / 2 + .02), (-1, 0, 0), (0, -1, 0), y * 1.16, .16, 6))
+            m.add(L.seam((X0 + .15, y + .0005, f + .17), (X1 - .02, y + .0005, f + .17), (0, 1, 0)))
+            L.badge(m, (X0 - .001, 0, f + .125), (-1, 0, 0), .052)
+        top = soft([(X0 + .10, -y + .10), (X1 - .05, -y + .06), (X1 - .05, y - .06), (X0 + .10, y - .10)], [.09, .03, .03, .09])
+        m.add(slab("COVER TOP", "plastic", top, TOP, D - .01, D + .022, .008))
+        # ---- the battery between the driver and the mast, on rollers, its cover
+        m.add(shell("BATTERY COVER", "body", [(rect(X2, -y + .004, X3, y - .004, .02, 4), TOP, 0, 3), (soft([(X2, f + .010), (X3, f + .010), (X3, D - .05), (X3 - .04, D), (X2 + .03, D), (X2, D - .03)], [.01, .01, .04, .04, .03, .03]), SIDE, -2, 2)], .022,
+                    holes=[(rect(X2 + .05, D - .20, X3 - .05, D - .13, .03, 5), SIDE, y - .02, y + .1, .006)], both_=True))
+        m.add(slab("BATTERY LID", "plastic", rounded([(X2 + .025, -y + .03), (X3 - .035, -y + .03), (X3 - .035, y - .03), (X2 + .025, y - .03)], .03, 4), TOP, D - .008, D + .014, .007))
+        if m.near:
+            for s in L.BOTH:
+                m.add(L.seam((X2 + .03, s * (y - .0035), f + .10), (X3 - .03, s * (y - .0035), f + .10), (0, s, 0)), slab("HANDLE POCKET", "dark", rect(X2 + .055, D - .195, X3 - .055, D - .135, .025, 4), SIDE, *sorted((s * (y - .021), s * (y - .019))), 0))
+            L.signs(m, [("warn", .055, (X2 + .07, y - .003, f + .19), (0, 1, 0)), ("hook", .040, (X3 - .06, y - .003, f + .19), (0, 1, 0)), ("warn", .055, (X2 + .07, -y + .003, f + .19), (0, -1, 0))])
+            n = "FR R%d" % round(v.lifts * 10)
+            m.logo = []
+            for s in L.BOTH:
+                L.signs(m, [(n, .044, ((X2 + X3) / 2, s * (y - .0025), f + .32), (0, s, 0))])
     # ---- the wall behind the seat, on the right
     m.add(shell("SIDE PANEL", "body", [(soft([(X1 - .03, f), (X2 + .03, f), (X2 + .03, D - .02), (X2 - .08, D - .09), (X1 + .08, D - .09), (X1 - .03, D - .02)], [.01, .01, .02, .08, .08, .02]), SIDE, -y + .012, -y + .045)], .012))
     m.add(L.mat_of(X1 + .01, X2 - .01, -y + .05, y - .135, f + .012), rbox("STEP MAT", "rubber", (X2 - X1 - .06, .11, .010), ((X1 + X2) / 2, y - .072, f - .167), .003, 1))
@@ -70,8 +73,9 @@ def chassis(m, v):
     m.two(shell("LEG", "greypaint", [(leg, SIDE, i, y - .004)], .014, holes=[hole]))
     if m.near:
         yw = (i + y - .03) / 2
-        m.two(slab("LEG RAIL", "greased", rounded([(X3 - .04, .10), (-v.tyre_r - .05, .10), (-v.tyre_r - .05, .215), (X3 - .04, .215)], .004, 2), SIDE, i - .006, i + .002, .001), rbox("LEG RAIL", "blackpaint", (-v.tyre_r - .01 - X3, .030, .012), ((X3 - v.tyre_r - .09) / 2, i - .014, .094), .002, 1),
-              rbox("LEG RAIL", "blackpaint", (-v.tyre_r - .01 - X3, .030, .012), ((X3 - v.tyre_r - .09) / 2, i - .014, .221), .002, 1),
+        start, stop = X3 - .04, n0 - .033
+        m.two(slab("LEG RAIL", "greased", rect(start, .095, stop, .22, .004, 2), SIDE, i - .006, i + .002, .001),
+              [rbox("LEG RAIL", "blackpaint", (stop-start, .046, .012), ((start+stop)/2, i-.025, z), .002, 1) for z in (.102, .215)],
               turned("AXLE CAP", "zinc", [(0, .012), (.020, .012), (.024, .008), (.024, 0), (0, 0)], 26).moved(t=(0, y - .004, v.tyre_r * .985)), pin((0, i + .01, v.tyre_r * .985), (0, y - .02, v.tyre_r * .985), .018), few(bolt((-.045, y - .004, v.tyre_r * .985 + .045), (0, 1, 0), .009)))
         m.two(rbox("REFLECTOR STRIP", "lens_amber", (.05, .004, .022), (n0 - .13, y - .003, z1 - .055), .002, 1))
         assert yw
@@ -87,7 +91,10 @@ def place(m, v):
     X0, X1, X2, X3, y, f, D = q["rear"], q["tower"], q["battery"], q["front"], q["y"], v.floor, v.deck
     L.guard(m, [(X3 - .045, D + .012), (X3 - .045, v.top - .025)], [(X0 + .16, D + .02), (X0 + .11, v.top - .30), (X0 + .19, v.top - .025)], y - .035, v.top, .055, .050, 11, inset=.05, along=True)
     x, ys = v.seat
-    m.add(L.seat((x, ys, f + .185), 90, .94), rbox("SEAT BOX", "plastic", (.40, .40, .19), (x, ys - .02, f + .10), .02, 4))
+    if v.full:
+        m.add(_service.driver((x, ys, f+.019), 90, .48))
+    else:
+        m.add(L.seat((x, ys, f + .185), 90, .94), rbox("SEAT BOX", "plastic", (.40, .40, .19), (x, ys - .02, f + .10), .02, 4))
     if m.near:
         m.add(L.pedals((x, y - .30, f + .012), 90))
     # ---- the wheel on its cap
@@ -120,14 +127,15 @@ def sled(m, v):
           *[rbox("MAST SLED", "blackpaint", (d - .034, 2 * w - .27, .018), (-d / 2 - .007, 0, z), .004, 1) for z in (.094, .276)])
     m.two(rbox("MAST SLED CHEEK", "blackpaint", (d + .15, .022, .17), (-d / 2 + .075, w - .046, .185), .006, 1))
     if m.near:
-        for x in (-d + .035, .105):
-            m.two(turned("SLED ROLLER", "greased", [(0, -.018), (.046, -.018), (.050, -.013), (.050, .013), (.046, .018), (0, .018)], 30 if m.close else 14).moved(t=(x, w - .010, .158)))
+        for x in (-d + .035, .060):
+            m.two(pin((x, w-.066, .158), (x, w+.002, .158), .012))
+            m.two(turned("SLED ROLLER", "greased", [(0, -.015), (.046, -.015), (.050, -.013), (.050, .013), (.046, .015), (0, .015)], 30 if m.close else 14).moved(t=(x, w - .013, .158)))
     m.box(-d, 0, w, .08, .28)
 
 
 def way(v) -> Way:
     s = .80 + .12 * (v.lifts - 1.4)
-    return Way(3, "full", v.height or 6.2, s, .115 + .015 * (v.lifts - 1.4), .050 + .004 * (v.lifts - 1.4), min(v.arm_wide - .10, .84), min(.72, v.arm_wide - .145), tilt=(), reach=True, nod=True)
+    return Way(3, "full", v.height or 6.2, s, .115 + .015 * (v.lifts - 1.4), .050 + .004 * (v.lifts - 1.4), min(v.arm_wide - .10, .84), min(.746, v.arm_wide - .145), tilt=(), reach=True, nod=True)
 
 
 def work(v):
@@ -141,11 +149,12 @@ def rig(v, base):
     o = way(v)
     r = stand(v, base, o)
     x0 = r.nodes["mast"].at[0]
-    out = .57 + .065 * (v.lifts - 1.4)
+    out = .577 if v.lifts == 1.6 else .57 + .065 * (v.lifts - 1.4)
     r.puts.insert(0, Put("reach_sled", {"wide": round(v.arm_wide, 3), "long": .095, "r": round(o.s, 3)}, "reach", (x0, 0.0, 0.0), "arm"))
     c = slide_y(v.arm_wide + .37)
     r.rams += [Ram(f"reach_{t}", f"Cylinder that slides the mast, {t}", (base, (x0 - .88, q * c, .19)), ("reach", (x0 - .053, q * c, .19)), .026) for q, t in ((1, "left"), (-1, "right"))]
-    r.moves = [Move("lift", "Forks at", 0.0, o.lift, "m", .01, .08), Move("reach", "Mast slid out", 0.0, round(out, 2), "m", .01), MOVES[2], MOVES[3]]
+    r.moves = [Move("lift", "Forks at", 0.0, o.lift, "m", .01, .08), Move("reach", "Mast slid out", 0.0, round(out, 3), "m", .001), MOVES[2], MOVES[3]]
+    service.fit(r, v, base, lines(v))
     return r
 
 
@@ -158,9 +167,9 @@ def wheels(v):
 
 
 MODULES = (
-    Body("reach", "Reach truck", chassis, asks=ASKS), Shape("reach_sled", "Mast's sled", sled, asks=("wide", "long", "r")),
-    Place("reach_seat", "Sitting sideways, a guard over it", place, asks=ASKS, mounts=lambda v: {"roof_rear": Mount((v.rear + .19, 0.0, v.top), half=v.width / 2 - .12), "roof_front": Mount((lines(v)["front"] - .045, 0.0, v.top), half=v.width / 2 - .12)}),
+    Body("reach", "Reach truck", chassis, full=True, asks=ASKS), Shape("reach_sled", "Mast's sled", sled, asks=("wide", "long", "r")),
+    Place("reach_seat", "Sitting sideways, a guard over it", place, full=True, asks=ASKS, mounts=lambda v: {"roof_rear": Mount((v.rear + .19, 0.0, v.top), half=v.width / 2 - .12), "roof_front": Mount((lines(v)["front"] - .045, 0.0, v.top), half=v.width / 2 - .12)}),
     Run("reach_wheels", "One wheel that drives and steers, load wheels in the legs", asks=("wheelbase", "width"), wheels=wheels, steers=("rear",), angle={"rear": 85.0}, wheel="poly_wheel", beam=False),
-    Arm("reach_mast", "Mast that slides out", None, asks=("lifts", "face", "arm_wide", "width", "tyre_r", "nose"), work=work, rig=rig, moves=MOVES, high=lambda v: height(way(v)), wide=.70, gives=("lifts_forks",),
+    Arm("reach_mast", "Mast that slides out", None, asks=(*ASKS, "arm_wide"), work=work, rig=rig, moves=MOVES + service.MOVES, high=lambda v: height(way(v)), wide=.70, gives=("lifts_forks",),
         stands={"half": {"lift": .5, "reach": 1.0}, "up": {"lift": 1.0}, "out": {"reach": 1.0, "lift": .4}}, fields=(Number("height", "Lifts to", 4.5, 10.5, .05),)))
 assert GAP and STAGES and ball_box and circle

@@ -67,7 +67,7 @@ def stand(v, base, o: Way) -> Rig:
         name = "mast" if k == 0 else f"mast_{k + 1}"
         if k:
             nodes.append(Node(name, f"Mast, section {k + 1}", "mast" if k == 1 else f"mast_{k}", (x, 0.0, z0), "slide", lambda p, at: up(p)[0]))
-        puts.append(Put("lm_rails", {"high": round(L_ - .016 * k, 4), "wide": round(w, 4), "long": round(o.deep - GAP * k, 4), "thick": round(o.wall, 4), "part": k, "count": o.n, "r": round(s, 3), "bend": 1.0 if o.middle else 0.0}, name, (x, 0.0, z0), "arm"))
+        puts.append(Put("lm_rails", {"high": round(L_ - .016 * k, 4), "wide": round(w, 4), "long": round(o.deep - GAP * k, 4), "thick": round(o.wall, 4), "part": k, "count": o.n, "r": round(s, 3), "bend": 2.0 if o.reach else 1.0 if o.middle else 0.0}, name, (x, 0.0, z0), "arm"))
         marks.append((name, (x, 0.0, z0 + L_ - .016 * k)))
     last = "mast" if o.n == 1 else f"mast_{o.n}"
     nodes.append(Node("carriage", "Fork carriage", last, (v.face, 0.0, o.foot), "slide", lambda p, at: up(p)[1] if o.n > 1 else p["lift"]))
@@ -80,7 +80,7 @@ def stand(v, base, o: Way) -> Rig:
         head = "side"
     b, look = v.face - back_of(v), {"high": round(.46 * s, 3), "thick": round(.040 * s, 3), "r": round(s, 3)}
     puts += [Put("lm_carriage", {**look, "wide": round(min(o.plate, inner * 1.25), 3), "long": round(o.deep * .72 + .018, 3), "bend": round(inner, 3)}, "carriage", (b, 0.0, .05), "arm"),
-             Put("lm_plate", {**look, "wide": round(o.plate, 3), "bend": round(inner, 3), "drop": 1.0 if o.side else 0.0}, head, (b, 0.0, .05), "arm")]
+             Put("lm_plate", {**look, "wide": round(o.plate, 3), "bend": round(inner, 3), "drop": 1.0 if o.side and not o.reach else 0.0}, head, (b, 0.0, .05), "arm")]
     # ---- cylinders
     r = .026 * s + .004
     if o.n > 1:
@@ -147,7 +147,7 @@ def stand(v, base, o: Way) -> Rig:
         puts.append(Put("lm_wheel", {"r": round(rc, 4), "wide": round(.20 * c, 4), "part": 2}, "free", (xw, 0.0, zw), "arm"))
         zl = o.foot + .004 * (o.n - 1) + .10
         for y_, kind, more, nm in ((.055 * c, "chain", link, "free_chain_l"), (-.055 * c, "chain", link, "free_chain_r"), (.086 * c, "hose", {"r": .008}, "free_hose")):
-            held(last, xw - rc, y_, zl, x0 + GAP * (o.n - 1) + .006, "plate" if kind == "chain" else "hose")
+            held(last, xw - rc, y_, zl, x0 + GAP * (o.n - 1) + .006, kind)
             held("carriage", xw + rc, y_, .05 + .38 * s, bar, kind)
             lines.append(Line(nm, "Chain" if kind == "chain" else "Hose", last, lambda at, p, y_=y_: over((xw - rc, y_, zl), [(tuple(at("free", (xw, y_, zw), last)[[0, 2]]), rc, 1)], tuple(at("carriage", (xw + rc, y_, .05 + .38 * s), last)), 13), kind, more))
     return Rig([], nodes, puts, rams, lines, (head, (v.face, 0.0, 0.0)), marks)
@@ -181,7 +181,21 @@ def rails(m, v):
             q = rounded([(-wi / 2, z0), (wi / 2, z0), (wi / 2, z1), (-wi / 2, z1)], .012, 3)
             m.add(slab("MAST TIE", "blackpaint", q, FRONT, x, x + .009, .002) if m.near else rbox("MAST TIE", "blackpaint", (.009, wi, z1 - z0), (x + .005, 0, (z0 + z1) / 2), 0, 0))
         m.two(slab("MAST GUSSET", "blackpaint", rounded([(.0, h - .16 * s), (.012, h - .16 * s), (d * .6, h - .012), (.0, h - .012)], .006, 3), SIDE, w / 2 - t - .008, w / 2 - t + .001, .001)) if m.near else None
-    if m.near:                                                         # the rollers one sees at a rail's upper end
+    if m.near and v.bend == 2:
+        # Side thrust at the head, running against the following web. The lower
+        # load roller runs between the flanges of the preceding, deeper channel.
+        if k < v.count - 1:
+            radius = (t + .006 - web - .002) / 2
+            y, z = w/2 - web - radius - .001, h - .11*s
+            m.two(tube("SIDE GUIDE", "greased", [(d*.5-.011, y, z), (d*.5+.011, y, z)], radius, v.pick(32, 14, 6)),
+                  pin((d*.25, y, z), (d*.75, y, z), .008),
+                  [rbox("GUIDE EAR", "blackpaint", (.006, .033, .023), (xx, y+.01, z), .002, 1) for xx in (d*.30, d*.70)])
+        if k:
+            x, z = (d - GAP)/2, .073*s
+            radius = (d + GAP)/2 - 1.25*f - .001
+            m.two(tube("MAST ROLLER", "greased", [(x, w/2+.009, z), (x, w/2+.031, z)], radius, v.pick(36, 16, 6)),
+                  pin((x, w/2-web, z), (x, w/2+.036, z), .010))
+    elif m.near:
         rr = min(d * .33, .062 * s)
         if k < v.count - 1:
             m.two(turned("MAST ROLLER", "greased", [(0, -t * .20), (rr * .92, -t * .20), (rr, -t * .12), (rr, t * .12), (rr * .92, t * .20), (0, t * .20)], 30 if m.close else 14).moved(t=(d * .5, w / 2 - web - t * .22, h - .075 * s)))

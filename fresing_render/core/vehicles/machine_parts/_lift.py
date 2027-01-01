@@ -62,7 +62,7 @@ def drawn(kind, most=48, limits=(), *, keep=()):
             m = kept.get(key)
             if m is None:
                 from ..machine_frame import BUDGET
-                was, K.DETAIL[0] = K.DETAIL[0], v.level
+                was, K.DETAIL[0] = K.DETAIL[0], "close" if v.full else v.level
                 old, LEVEL[0] = LEVEL[0], "light" if v.level == "light" else "near"
                 try:
                     with flats_keep():
@@ -70,7 +70,8 @@ def drawn(kind, most=48, limits=(), *, keep=()):
                         fn(m, v)
                         if m.light:                                 # nothing hides the driver's place: ``kit.light_only`` goes by the name
                             m.parts = [replace(p, name=p.name.replace("SEAT", "CHAIR").replace("STEERING WHEEL", "HAND WHEEL")) for p in m.parts if p is not None]
-                        m.parts = K.fewer(m.parts, (limits or BUDGET[kind])[("close", "near", "light").index(v.level)], keep=keep if not m.light else ())
+                        if not v.full:
+                            m.parts = K.fewer(m.parts, (limits or BUDGET[kind])[("close", "near", "light").index(v.level)], keep=keep if not m.light else ())
                 finally:
                     K.DETAIL[0], LEVEL[0] = was, old
                 while len(kept) >= most:

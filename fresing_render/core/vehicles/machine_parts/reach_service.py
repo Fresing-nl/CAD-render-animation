@@ -1,0 +1,133 @@
+"""1042d · Reach truck battery exchange, service access and moving services."""
+from __future__ import annotations
+
+import math
+
+from ..kit import Model, rbox, tube
+from ..machine_arm import Line, Move, Node, Put, Ram, turn
+from ..machine_frame import Shape
+from ._service import panel
+
+MOVES = (Move("battery", "Battery out (Full)", 0, 100, "%"), Move("service", "Rear cover (Full)", 0, 100, "%"))
+
+
+def fit(r, v, base, q):
+    a, b, x, y = q["battery"], q["front"], q["rear"], q["y"]
+    r.moves.extend(MOVES)
+    r.groups.append(("battery", "service"))
+    for n in (Node("gate", "Battery gate", base, (a + .008, y, v.floor), "z", lambda p, at: min(p["battery"] * 4.5, 90)),
+              Node("tray", "Cell tray", base, (a, 0, v.floor), "slide", lambda p, at: max(0, p["battery"] - 20) * (2*y - .03) / 80, (0, 1, 0)),
+              Node("cover", "Motor access", base, (x, .10-y, v.deck), "z", lambda p, at: p["service"] * .98),
+              Node("reel", "Spring return drum", base, (b - .117, 0, .205), "y", lambda p, at: -math.degrees(p["reach"] / .087))):
+        r.nodes[n.id] = n
+    for node in ("gate", "tray", "cover", "reel", base, "reach", "nod", "carriage", "side"):
+        r.puts.append(Put("reach_service", {"part": node, "sizes": (a, b, x, y, v.floor, v.deck, q["tower"], v.face, r.nodes["mast"].at[0])}, node, kind="body", full_only=True))
+    for i, yy in enumerate((-.0225, .0225)):
+        def feed(at, p, y=yy):
+            return [(b-.117, y, .292), at("reach", (r.nodes["mast"].at[0]-.069, y, .292), base)]
+        r.lines.append(Line(f"drum_{i}", "Reach pressure" if i else "Reach return", base, feed, "hose", {"r": .007}, False))
+    u, _, z = r.nodes["nod"].at
+    r.rams += [Ram("shift", "Side shift", ("nod", (u, -.145, .26)), ("side", (u, .155, .26)), .016, (1, 0, 0)),
+               Ram("fork_tilt", "Carriage tilt", ("carriage", (u - .079, .145, z + .045)), ("nod", (u, .145, z + .24)), .014)]
+
+
+def service(v):
+    a, b, x, y, f, d, tower, face, mast = v.sizes
+    z, mid = (f + d) / 2, (a + b) / 2
+    w, h = b - a, d - f
+    out = []
+
+    def box(name, mat, at, size, r=.003):
+        out.append(rbox(name, mat, size, at, r, 2))
+
+    def pipe(name, mat, r, *points):
+        out.append(tube(name, mat, points, r, 16))
+
+    if v.part == "tray":
+        span = y - .086
+        box("BATTERY TRAY", "greypaint", (mid, 0, f + .073), (.174, 2*span, .032))
+        for s in (-1, 1):
+            box("TRAY WALL", "greypaint", (mid + s*.084, 0, z-.019), (.006, 2*span, h-.19))
+            box("TRAY END", "blackpaint", (mid, s*span, z), (.174, .007, h-.164))
+            pipe("LIFT EYE", "zinc", .006, (mid-.046, s*span, d-.09), (mid-.046, s*span, d-.058), (mid+.046, s*span, d-.058), (mid+.046, s*span, d-.09))
+        pitch = 2 * (span-.006) / 12
+        for i in range(24):
+            row, col = divmod(i, 12)
+            cx = mid + (.039 if row else -.039)
+            cy = (col - 5.5) * pitch * (1 if row else -1)
+            box("2 V CELL", "plastic", (cx, cy, z-.019), (.075, pitch-.003, h-.22), .006)
+            box("CELL LID", "blackpaint", (cx, cy, d-.128), (.073, pitch-.005, .012))
+            pipe("FILL CAP", "body", .013, (cx, cy, d-.122), (cx, cy, d-.104))
+            for s in (-1, 1):
+                pipe("POST", "zinc", .007, (cx, cy+s*.028, d-.122), (cx, cy+s*.028, d-.099))
+            if i:
+                pipe("CELL LINK", "rubber", .006, end, (cx, cy + (-.028 if row else .028), d-.101))
+            end = (cx, cy + (.028 if row else -.028), d-.101)
+        box("DISCONNECT", "gasred", (mid, -span+.024, d-.081), (.11, .047, .035))
+    elif v.part == "gate":
+        out.extend(panel(mid, y, z, w-.016, h-.054, 1))
+        pipe("GATE PIN", "zinc", .008, (a+.008, y, f+.08), (a+.008, y, d-.08))
+    elif v.part == "cover":
+        out.extend(p.moved(turn((0, 0, 1), 90), (x, 0, z)) for p in panel(0, 0, 0, 2*y-.20, h-.049, 1, vent=True))
+        pipe("HINGE PIN", "zinc", .009, (x, .10-y, f+.055), (x, .10-y, d-.055))
+    elif v.part == "reel":
+        rx = b - .117
+        for s in (-1, 1):
+            pipe("SPOOL FLANGE", "blackpaint", .101, (rx, s*.049, .205), (rx, s*.055, .205))
+        pipe("HOSE DRUM", "zinc", .080, (rx, -.05, .205), (rx, .05, .205))
+        for k in range(6):
+            def point(i):
+                t = 2*math.pi*i/32
+                return rx+.087*math.sin(t), (k-2.5)*.015, .205+.087*math.cos(t)
+            out.append(tube("WOUND HOSE", "rubber", [point(i) for i in range(32)], .007, 8, closed=True))
+    elif v.part == "reach":
+        box("REACH MANIFOLD", "zinc", (mast-.069, 0, .292), (.05, .104, .04))
+    elif v.part in ("nod", "carriage", "side"):
+        u = face - .084
+        if v.part == "carriage":
+            for s in (-1, 1):
+                pipe("TILT PIN", "zinc", .014, (u, s*.13, .099), (u, s*.20, .099))
+                box("PIN EAR", "blackpaint", (u-.031, s*.18, .099), (.094, .014, .043))
+            box("TILT FOOT", "blackpaint", (u-.079, .145, .144), (.044, .049, .042))
+        elif v.part == "nod":
+            box("TILT CROSSHEAD", "blackpaint", (u, 0, .339), (.026, .382, .034))
+            for s in (-1, 1):
+                box("TILT ARM", "blackpaint", (u, s*.16, .218), (.023, .012, .276))
+            box("SHIFT FOOT", "blackpaint", (u, -.145, .26), (.039, .035, .066))
+        else:
+            box("SHIFT EAR", "greypaint", (u, .155, .297), (.021, .034, .117))
+    else:
+        box("CONTROL DECK", "plastic", (mid, 0, d), (w, 2*y-.01, .032), .011)
+        box("STEERING DECK", "plastic", ((x+tower)/2, 0, d), (tower-x, 2*y-.012, .036), .016)
+        for s in (-1, 1):
+            for xx in (x+.16, b-.024):
+                box("GUARD FOOT", "blackpaint", (xx, s*(y-.035), z), (.051, .05, h+.04))
+            box("BATTERY GUIDE", "greypaint", (mid+s*.094, 0, f+.05), (.012, 2*y-.04, .044))
+            box("BATTERY WALL", "body", (mid+s*(w/2-.006), 0, z), (.012, 2*y-.04, h-.038))
+            box("REAR CORNER", "body", (x+.102, s*(y-.052), z), (.202, .10, h-.045), .038)
+            box("HINGE BLOCK", "blackpaint", (x+.018, .10-y, z+s*.20), (.048, .032, .046))
+            box("GATE STOP", "blackpaint", (a+.008, y-.014, z+s*.20), (.022, .041, .03))
+            box("DRUM SUPPORT", "greypaint", (b-.117, s*.067, .28), (.04, .014, .20))
+        out.extend(panel(mid, -y, z, w-.016, h-.054, -1))
+        for j in range(11):
+            yy = (j-5)*(y-.04)/5
+            pipe("TRAY ROLLER", "greased", .017, (mid-.093, yy, f+.040), (mid+.093, yy, f+.040))
+        pipe("SPOOL AXLE", "zinc", .015, (b-.117, -.077, .205), (b-.117, .077, .205))
+        box("BULKHEAD", "greypaint", (tower-.005, 0, z), (.01, 2*y-.055, h-.025))
+        box("INVERTER", "castiron", (x+.119, .21, z), (.108, .32, .404), .013)
+        for j in range(15):
+            box("COOLING FIN", "zinc", (x+.057, .065+j*.02, z), (.025, .006, .31), .002)
+        pipe("PUMP", "castiron", .065, (x+.115, -.18, f+.067), (x+.115, -.18, d-.112))
+        box("OIL TANK", "blackpaint", (x+.11, -.37, z), (.15, .20, .414), .018)
+        pipe("FILLER", "body", .031, (x+.11, -.37, z+.205), (x+.11, -.37, z+.242))
+        box("CONTACTOR", "plastic", (x+.11, .429, z), (.12, .095, .25))
+        for s in (-1, 1):
+            zz = z + s*.067
+            pipe("SUCTION" if s < 0 else "RETURN", "rubber", .012, (x+.09, -.34, zz), (x+.044, -.262, zz), (x+.089, -.18, zz))
+            pipe("POWER LEAD", "gasred" if s > 0 else "rubber", .009, (x+.11, .425, zz), (x+.043, .392, zz), (x+.078, .35, zz))
+            for yy in (-.26, .392):
+                box("CLIP", "zinc", (x+.048, yy, zz), (.036, .015, .032))
+    return Model(out)
+
+
+MODULES = (Shape("reach_service", "Reach truck service parts", service, asks=("part", "sizes"), full=True),)

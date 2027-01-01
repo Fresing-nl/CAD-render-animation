@@ -13,7 +13,7 @@ from typing import Callable, Optional
 
 from . import kit, spec as SP
 from .machine_arm import MEASURED, Move, Rig
-from .modular import Frame, Module, Shelf, joined
+from .modular import Frame, Module, Shelf, joined, pieces_at
 from .spec import Design, Field, Kind, Number, Option, Several
 
 GROUPS = ("Machine", "Drive and wheels", "Driver", "Arm", "In front", "Legs", "Things", "How it stands", "Condition")
@@ -412,7 +412,7 @@ def _number(q: Move) -> Number:
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
     """The whole machine as one model."""
     lay = FRAME.drawn(sp, split)
-    out = joined(lay.pieces(), lay.axle_list(), level, split, BUDGET)
+    out = joined(pieces_at(lay, level), lay.axle_list(), level, split, BUDGET)
     if split:
         out.doors = {**lay.hinges(), **out.doors}
     return out
@@ -430,6 +430,9 @@ class MachineFrame(Frame):
     size_fields = ()
     lead = ("size", "run", "arm", "tool")
     prefixes = tuple(ROLES)
+
+    def full_for(self, sp):
+        return machine_of(sp).full
 
     def fields(self, sp) -> tuple:
         return fields(sp)
@@ -474,6 +477,9 @@ class _Parts:
 
     def pieces(self):
         return self.lay.pieces(True)
+
+    def full_pieces(self):
+        return self.lay.full_pieces(True)
 
 
 FRAME = MachineFrame()

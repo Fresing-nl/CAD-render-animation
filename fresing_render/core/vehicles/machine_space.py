@@ -684,7 +684,10 @@ class Layout:
     def listed(self, name: str) -> list:
         return list(self.auto.get(name) or [])
 
-    def pieces(self, zero: bool = False) -> list:
+    def full_pieces(self, zero=False):
+        return self.pieces(zero, full=self.m.full)
+
+    def pieces(self, zero: bool = False, full=False) -> list:
         """Every shape in its place; ``zero`` = in parts: with every joint at zero."""
         still = np.eye(3).ravel().tolist()
 
@@ -698,7 +701,7 @@ class Layout:
             if not zero and np.allclose(rot, still, atol=1e-9):
                 return Piece(m, vals, at, turn, node, kind)
             return Posed(m, vals, at, turn, node, kind, rot=rot, rest_at=rest_at, pivot=pivot)
-        return self.rig.pieces(self.state, make, zero)
+        return self.rig.pieces(self.state, make, zero, full)
 
     def axle_list(self) -> list:
         return self.axles
