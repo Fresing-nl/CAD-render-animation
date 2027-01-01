@@ -113,13 +113,15 @@ def place(T, o):
 
 def _docks(T, wall: str | None = None) -> list:
     """The places with a loading dock (of one wall)."""
-    out = []
-    for o in T.openings:
-        if (wall is None or o.wall == wall) and o.kind in GOODS and choice(o, "dock") != "none" and o.sill <= 0.05:
-            P = place(T, o)
-            if P is not None:
-                out.append(P)
-    return out
+    kept = T.__dict__.get("_docks")                   # task 0820c: once per ``_Topo`` – every building of a site asks
+    if kept is None:
+        kept = T.__dict__["_docks"] = []
+        for o in T.openings:
+            if o.kind in GOODS and choice(o, "dock") != "none" and o.sill <= 0.05:
+                P = place(T, o)
+                if P is not None:
+                    kept.append(P)
+    return [P for P in kept if wall is None or P.o.wall == wall]
 
 
 def bays(T, walls=None) -> list:

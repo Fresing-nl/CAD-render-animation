@@ -298,7 +298,7 @@ fn(id="scene.speed_bump", order=1516.98, title="A speed bump on every lane, with
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                               # task 0847d
 fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.site_add", guide="outdoor-buildings",
-   tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",
+   tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", changed="next", short="Buildings",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
 fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made as ground, streets, water, plants and buildings",
@@ -326,6 +326,21 @@ fn(id="scene.slots_here", order=1518.3, title="Slots here: parking bays and lane
    tour=("car_parks",), pccheck=("scene.car_parks",), since="0.2.686", short="Slots here",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "draw bays and lanes on the surface round everything that stands on it"))  # task 0895c
+fn(id="scene.area_generate", order=1518.4, title="Generate a yard, a quay or a field with a road round the machine from one number; Again makes another one",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.area_generate", guide="outdoor-generate",
+   tour=("maker_area",), pccheck=("maker.area",), since="next", short="Generate yard",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "model the ground, a road, a paved yard or a quay with its wall, a hall, a fence and plants round the machine"))   # task 0860h
+fn(id="scene.area_pieces", order=1518.45, title="Surfaces, quays and fences outdoors: drawn with clicks, changed, moved, taken away; gates",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.area_draw", guide="outdoor-surfaces",
+   tour=("maker_area",), pccheck=("maker.area",), since="next", short="Yard surfaces",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 3600, "model a slab with its falls and drains, a quay wall or a fence that follows the ground"))   # task 0860h
+fn(id="scene.area_workshop", order=1518.47, title="Put this workshop on my terrain: level ground under it and a road to its main door",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.area_workshop", guide="outdoor-workshop-down",
+   tour=("maker_area",), pccheck=("maker.area",), since="next", short="Workshop on land",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 1800, "level the ground under the hall and shape a road that meets its door"))   # task 0860h
 fn(id="scene.rail_tracks", order=1518.35, title="Railway tracks: drawn with clicks, 42 kinds, turnouts and crossings that fit, trams in a street",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.rail_draw", guide="railway-tracks",
    tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway tracks",

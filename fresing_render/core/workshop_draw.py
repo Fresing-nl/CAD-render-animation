@@ -184,8 +184,9 @@ def pick(ws: W.Workshop, p, radius: float) -> tuple:
             best = (d, "corner", k)
     if best:
         return best[1:]
+    topo = W._Topo(ws) if ws.openings else None           # task 0820c: once, not at every opening
     for o in ws.openings:
-        spec = W.opening_spec(ws, o.id)
+        spec = W.opening_spec(ws, o.id, topo, o)
         c = spec["centre"]
         ax, ay = spec["along"]
         dx, dy = p[0] - c[0], p[1] - c[1]

@@ -35,7 +35,7 @@ LOCAL_TTL = 30.0                      # seconds a read of the folders is used be
 CODE_LICENCE = "GPL-3.0-or-later (built into the app)"
 PROP_ICONS = {"PERSON": "USER", "CONTAINER": "PACKAGE", "PALLET": "MESH_GRID", "BARRIER": "CON_TRACKTO",
               "IBC": "MESH_CUBE", "GAS_RACK": "MOD_ARRAY", "TOOL_TROLLEY": "TOOL_SETTINGS",
-                 "SPEED_BUMP": "SPHERECURVE", "KERB": "SNAP_EDGE"}
+                 "SPEED_BUMP": "SPHERECURVE", "KERB": "SNAP_EDGE", "LAMP_MAST": "LIGHT_SPOT"}
 STRIP_ENVIRONMENTS = ("FACTORY", "SEA", "QUAY")     # the panel strip's built-ins (hall, sea, quay …)
 
 

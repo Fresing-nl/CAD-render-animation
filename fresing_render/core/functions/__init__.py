@@ -122,6 +122,7 @@ READING = {
     "cutaway",            # task 0220: the old anchor of the Slice section (old links still land)
     "lifting-at-sea",     # task 0833d: what the lift's path check does with the ship's motion (reading)
     "web3d-colours",      # task 0369: why the page's colours are the renders' (reading, no function of its own)
+    "many-buildings",      # task 0820c: buildings nobody stands in are one object (reading, part of scene.maker_buildings)
     "real-place-credits",  # task 0863c: the line the app writes into pictures of a real place by itself (reading)
     "real-place-things",  # task 1031b: street things and land in detail (two settings of Make, part of the real place)
     "real-place-netherlands",  # task 0863f: what a place in the Netherlands has more (reading, part of the real place)

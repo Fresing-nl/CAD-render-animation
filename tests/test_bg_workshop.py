@@ -146,3 +146,43 @@ def test_the_layout_for_its_picture():
     lay = S.build(S.CRANE_HALL, (3.0, 2.0, 2.5), "DETAILED")
     assert set(lay.parts) == {"floor", "shell", "structure", "contents"} and lay.extent > 40
     assert S.CRANE_HALL in S.BUILT and S.CRANE_HALL not in S.HALL_KINDS and S.KIND[S.CRANE_HALL].number == 11
+
+
+def _faces(sh):
+    """The upright and top faces of a straight box or bar: (axis, side, place, box in the other two axes)."""
+    if isinstance(sh, S.Box) and abs(sh.rot) < 1e-9:
+        lo = (sh.x - sh.sx / 2, sh.y - sh.sy / 2, sh.z)
+        hi = (sh.x + sh.sx / 2, sh.y + sh.sy / 2, sh.z + sh.sz)
+    elif isinstance(sh, S.Beam) and sum(abs(a - b) > 1e-9 for a, b in zip(sh.p0, sh.p1)) == 1 and sh.p0[2] == sh.p1[2]:
+        along = 0 if sh.p0[0] != sh.p1[0] else 1
+        half = [sh.w / 2, sh.w / 2, sh.h / 2]
+        half[along] = 0.0
+        lo = tuple(min(a, b) - h for a, b, h in zip(sh.p0, sh.p1, half))
+        hi = tuple(max(a, b) + h for a, b, h in zip(sh.p0, sh.p1, half))
+    else:
+        return
+    for ax in range(3):
+        o = [i for i in range(3) if i != ax]
+        flat = (lo[o[0]], hi[o[0]], lo[o[1]], hi[o[1]])
+        yield ax, 1, hi[ax], flat
+        if ax < 2:
+            yield ax, -1, lo[ax], flat
+
+
+def test_no_two_things_share_a_face_that_is_seen():
+    """Two faces in one plane render black (the rack's column in its foot, two screens' feet at a corner)."""
+    ws = B.plan((-1.0, -1.0, 0.0), (1.0, 1.0, 2.0)).ws
+    sp = B.spot(ws, B.ROOM)
+    both, seen = [], 0
+    faces = [(k, i, f) for k, _most, shapes in B._groups(sp, False) if k not in ("bench", "trolley")
+             for i, sh in enumerate(shapes) for f in _faces(sh)]
+    for n, (ka, ia, a) in enumerate(faces):
+        for kb, ib, b in faces[n + 1:]:
+            if (ka, ia) == (kb, ib) and a[0] == b[0] or a[:2] != b[:2] or abs(a[2] - b[2]) > 2e-4:
+                continue
+            seen += 1
+            w = min(a[3][1], b[3][1]) - max(a[3][0], b[3][0])
+            h = min(a[3][3], b[3][3]) - max(a[3][2], b[3][2])
+            if w > 0.002 and h > 0.002:
+                both.append((ka, kb, a, b))
+    assert seen > 10 and not both, both[:4]

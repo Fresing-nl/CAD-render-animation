@@ -68,7 +68,7 @@ DEFAULT = {
     "floors": 3, "ramp": "straight", "modules": 2, "fill": 0.5, "seed": 1,
     "x": 0.0, "y": 0.0, "z": None, "turn": 0.0,
 }
-SURFACES = ("asphalt", "concrete")
+SURFACES = ("asphalt", "concrete", "gravel")        # gravel (task 0860h): no kerb, no paint
 # a multi-storey
 STOREY = 2.9                      # m from floor to floor
 PLATE, BEAM = 0.25, 0.45          # m: a floor, a beam under it: 2.2 m clear

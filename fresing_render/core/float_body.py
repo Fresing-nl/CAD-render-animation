@@ -239,6 +239,7 @@ PROPS = {
     "BARRIER": Known(35.0, 0.02, -0.2, "steel, about 35 kg"),
     "GAS_RACK": Known(420.0, 0.28, -0.1, "four full steel bottles in their rack"),
     "TOOL_TROLLEY": Known(90.0, 0.08, 0.0, "steel, full of tools; the water runs in"),
+    "LAMP_MAST": Known(650.0, 0.03, -0.2, "a steel pole on a concrete foot"),
 }
 
 
