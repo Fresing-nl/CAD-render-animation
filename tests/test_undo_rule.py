@@ -82,6 +82,8 @@ EXCEPTIONS: dict[str, str] = {
                  "(task 0863d)",
     "copy": "It writes a file outside the project. With a value being tried, the old value stands in the project while "
             "the file is written and the try stands again before it ends: nothing is changed (task 0835h)",
+    "close_up_view": "It shows what a picture's preparation makes: gone before every save and undo (close_up._HANDLERS), nothing "
+                     "of the project itself is changed (task 0918)",
     "copy_key": "It presses Copy: see there (task 0835h)",
     "queue_again": "Retry with waiting jobs calls queue_start for its film checks. Only the queue row changes here (1000h)",
     "queue_start": "It looks at the waiting films first and hands over to fresing.film_check, which has its own step; "

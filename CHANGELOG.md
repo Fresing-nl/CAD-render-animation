@@ -5,6 +5,69 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.755 – 1 Jan 2027 – Spreader beams, frames, clamps and hoists look like the real thing (0825c) · Edges that catch the light (0855b) · Small fittings outside the workshop (0860c) · Things inside a workshop (0860d) · Things beside the machine from near (0918) · How worn, how dirty (0921a) · From near (1036e)
+
+### Spreader beams, frames, clamps and hoists look like the real thing (task 0825c)
+
+- **8 Lifting plan > Rigging** and the **Lifting gear window**: a **spreader beam** is a steel H section as thick as its load
+  and span ask for, with end plates in warning stripes, stiffeners, welded padeyes, its WLL in big letters and a rated-load
+  plate. A **lifting frame** is made of two such beams with bolted cross beams.
+- A beam without a known WLL carries no letters and no plate.
+- **Chain hoists** and **lever hoists** in the gear pictures have their housing, hand wheel or lever, load chain and chain bag;
+  the crane's **hook block** has grooved sheaves, side plates and a trunnion. The pictures are made again by themselves.
+- Holes, weights, lengths and forces stay the same.
+
+### Edges that catch the light (task 0855b)
+
+- **5 Scene & Render > Image size & render > Rounded edges**: pictures and videos in Final and Best show a thin line of
+  light along the edges of the parts, as on real metal and paint. The parts keep their shape.
+- New projects have it on. Your older projects keep the pictures they had; tick it there when you want it.
+- It takes up to about a quarter more render time. Live preview, Draft and Preview stay as quick as they were.
+
+### Small fittings outside the workshop (task 0860c)
+
+Where a workshop has door lamps, vents, bollards or signs, the camera can come right up to them.
+A lamp keeps its switch when its fine housing appears.
+
+### Things inside a workshop (task 0860d)
+
+Generated workshops have benches, cupboards and shelving. You can move, copy and delete them.
+They travel with the building, and the page warns when something stands in the way.
+
+### Things beside the machine from near (task 0918)
+
+- **Pictures and films show more of what stands close to the camera.** The tool trolley and the shackles have a second, much finer
+  shape: screws, sheet edges, letters on the metal, a real thread. The app uses it by itself when the
+  camera comes close (about 4 m for a trolley, 2 m for a shackle at 1920 × 1080; twice as far in 4K), and for the whole shot of a film.
+- The 3D view stays as quick as it was: it shows the simple shapes. **5 Scene & Render > Image size & render > From near >
+  Show in the view** shows the fine ones there when you ask.
+- The same fold has **Up to: Normal** for a slow PC, and for the thing you clicked **Automatic, Close-up, Normal or Light** by hand. A
+  load's slings, shackles and hooks have it as **Detail** under **8 Lifting plan > Rigging**.
+- More things follow with their own updates: other lifting gear, workshop fittings and racks, trees, vehicles.
+
+### How worn, how dirty (task 0921a)
+
+- **3 Looks > How worn, how dirty** is new: six sliders – **Paint worn off, Rust, Faded, Dirt and mud, Dust, Grease** – each with a tick,
+  and ready ones: Brand new, Nearly new, Used, Worn, Old and rusty, Dusty from the store, Muddy from the site.
+- For what you picked, for its machine or a group you make yourself, or for the whole scene. The nearest choice wins; the panel says whose
+  choice you see, with one button back.
+- It works for every machine, crane and piece of lifting gear, your own CAD models too. **Differences** makes things of one kind unlike each
+  other. **Show wear and dirt** switches it all off and on.
+- New cranes, lifting gear and boxes from the library start **nearly new**; imported CAD models start brand new.
+- The old row **Condition** (New, Slightly worn, Worn out) is part of it: Slightly worn is now called **Used**, Worn out **Old and rusty**, with the same
+  picture as before.
+
+### From near (task 1036e)
+
+Close-up pictures and films follow the same wear settings for lifting gear and workshop things.
+A parked pallet truck rests on its steering wheels and fork rollers. The mouse lead reaches the cable outlet.
+
+## 0.2.754 – 1 Jan 2027 – Railway tracks on a real place (task 1038a)
+
+- **Real place…** lays railway tracks you drew earlier into the new ground.
+- **Assets → Vehicles** draws the pictures in view first when you scroll.
+- **Render queue** reports a file that keeps arriving shorter than the server promised. The server keeps the render for another try.
+
 ## 0.2.753 – 1 Jan 2027 – Vehicles on the ground and along the road: bumps, potholes, ruts (0847d) · A crane drives in and sets itself up (0847f) · Hydraulic track tensioner (0922c) · Driving on roads and rough ground (1036c)
 
 ### Vehicles on the ground and along the road: bumps, potholes, ruts (task 0847d)

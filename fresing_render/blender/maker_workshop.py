@@ -136,7 +136,10 @@ def copy(scene) -> W.Workshop:
     if ws is None:
         raise WorkshopError(error(scene) or "There is no workshop in this project yet: draw its walls or make one "
                                             "on the Simple page first.")
-    return W.from_data(W.to_data(ws))
+    out = W.from_data(W.to_data(ws))
+    from . import maker_workshop_things
+    maker_workshop_things.fill(scene, out)                     # task 0860d: the loose things as they stand now
+    return out
 
 
 def forget() -> None:
@@ -474,6 +477,10 @@ def write_mesh(me, part: W.Part) -> None:
     me.polygons.foreach_set("material_index", remap[a["slot"]] if len(a["slot"]) else a["slot"])
     att = me.attributes.new(FACE_KEY, "INT", "FACE")    # clear_geometry took the old one
     att.data.foreach_set("value", np.asarray(a["slot"], np.int32))
+    if hasattr(part, "pieces"):
+        from . import close_up
+        pieces = me.attributes.new(close_up.PIECE, "INT", "FACE")
+        pieces.data.foreach_set("value", np.asarray(part.pieces, np.int32))
     keys = json.dumps([list(km) for km in a["slots"]])
     if me.get(FACE_KEYS) != keys:
         me[FACE_KEYS] = keys

@@ -64,8 +64,8 @@ jerrycans, wheel chocks, air tanks and batteries, a fire extinguisher, and a win
 boom head. The gear is as heavy as the crane: light yellow, grey and red slings and small shackles on 40 t, thick orange slings, 85 t shackles
 and thick mats on 500 t. A small crane carries less. This gear is only for the picture: the sample masses and the load chart leave it out.
 
-**Condition** under the crane makes it **New**, **Slightly worn** or **Worn out** – see
-[New, Slightly worn, Worn out](#condition). A crane that is drawn in a ship's own model wears with the ship, so it has no such line.
+**Condition** under the crane makes it brand new, used, old and rusty or muddy; a new crane starts nearly new – see
+[How worn, how dirty](#condition). A crane that is drawn in a ship's own model wears with the ship, so it has no such line.
 
 You can film the **crawler cranes** (CC) from a few metres: boom and jib in sections pinned at the
 corners, pendant bars that slide between their ropes as the boom goes up and down, an A-frame, a cab you can look into, a
@@ -251,6 +251,12 @@ reach rings, the exclusion zone, the ground footprint and a plan sheet to print:
    classes; your own slings, shackles and spreaders are files like your cranes in your "Lifting
    equipment" folder.
 3. The **rigging mass** (slings, shackles, the spreader) is added to the gross load (Load and Hook & capacity).
+
+**What a spreader looks like.** The built-in beams are drawn as they are made: a steel H section as thick as its WLL and its
+span ask for (three times safe on yield), end plates with black and yellow stripes, a stiffener over every padeye, the padeyes
+welded on, its **WLL** in big letters and a rated-load plate with WLL and span. The frame is two such beams with bolted cross
+beams. A beam whose WLL is not known shows no letters and no plate. The drawing is no proof of strength: the check is C4, with
+the WLL you gave. A piece of your own lifting gear keeps its own model.
 
 <a id="lifting-hang"></a>
 ### Hang on the hook, Set down

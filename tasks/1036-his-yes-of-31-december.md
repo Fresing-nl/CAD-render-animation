@@ -185,3 +185,79 @@ The repeatable saving is in Build. A first single-core test put the stone drive 
 - The brief specified GPT-6.3 Astra · High. This session identifies itself as Codex (GPT-6) and does not expose a more exact model or effort setting. High fits the geometry and timing work. No subagents.
 
 READY FOR THE LEAD: 1036c
+
+### 1036e – Close-up, wear and light in one
+
+All six joined in the requested order. Nothing left out. Branch [task/1036e-close-up-and-wear](https://github.com/Fresing-nl/CAD-render-animation/tree/task/1036e-close-up-and-wear), from a62dacbaf. [Progress and pictures](1036/e/PROGRESS.md).
+
+- 0918, clip_file.py. Kept main's AI level and review scope. Temporary Close-up forms leave before a clipboard copy.
+- 0918, render.py. Kept main's moving water, vehicle blur and write_frame, including its headless path. Kept the camera check and Close-up cleanup on success and failure.
+- 0918, fields.json. Kept the building's object key and the Close-up face number. Both are derived.
+- 0921a, reimport.py. Release old materials as main does, then apply the current wear choice with condition.follow.
+- 0921a, PC check for looks. Kept main's true colours and the new wear check. Close-up materials read the shared numbers, including the scene switch.
+- 0825c, lifting_pictures.py. Took revision 7 over main's 6 so old pictures regenerate.
+- 0825c, lifting_shapes.py. Mesh and moved keep both the recipe for Close-up and the light shape for far away.
+- 0825c, test_lifting_shapes.py. Kept the rope and sling checks alongside the beam, frame and block checks.
+- 0825c, GEAR-KIT.md. Kept the notes about both sets of gear.
+- 0825c, SIZES.md. Kept both sets of dimensions.
+- 0825c, gear drawing. Four shapes now pass recipes through the ordinary drawing path, including arrays of padeye positions. Their paint reads wear from the load's gear. A spreader needs the polish channel even when made of steel.
+- 0860c, workshop_small.py. Main's 0831b cranes keep that name. The incoming module is workshop_wall_fittings.
+- 0860c, test_workshop_small.py. Kept the crane checks and moved the fitting checks to test_workshop_wall_fittings and test_workshop_wall_fittings_large.
+- 0860c and 0860d, close_sheet.py. The outside picture tool is small_close_sheet.py. The inside tool keeps close_sheet.py.
+- 0860c, lamp housings. Only a successful fine form takes the ordinary faces out of the fittings and lamp carrier. Their original meshes stay in place and the real lights keep their switches.
+- 0860d, maker_things.py. Main's 1031b street objects keep their module, collection and tags. Workshop furniture uses maker_workshop_things, FR workshop things and fr_ws_thing / fr_ws_things.
+- 0860d, fields.json. The wood grain's point value has its own attribute beside the Close-up face number.
+- 0860d, workshop_site.py. Moving or removing a building handles both standing cranes and loose furniture. Kept the later 0918 code already on this branch.
+- Wear on the fittings and furniture follows a thing, its group or the scene through 0921a. Used takes the six wear values from each set of samples. Zero removes the marks. There is no global value baked into the look.
+- Detail settings. Main's vehicles and buildings keep their own simple and detailed forms. They are not Close-up sources. A shell has no fittings. A full workshop can supply individual fittings, furniture and goods to 0918. Its own Light shapes and the gear's distant shapes stay available.
+- 0860d, bench and rack picture checks. Kept 0918's fine shapes as realised meshes where they are needed. The tests look for those meshes. Reusing an object for racking used to leave a furniture modifier, which could draw 167,032 loads in place of 321. Changing the mesh now clears the former shape and its modifiers. The regression changes one row both ways.
+- 0855b, 190-image-size.md. The guide now explains both Rounded edges and From near.
+- 0855b, panel_5_output.png. Kept the From near shot. The other branch's original shot appears separately as panel_5_round_edges.png. Neither shows both switches together.
+- 0855b, ops_render_view.py. A finished or interrupted viewport render takes both effects out.
+- 0855b, render.py. Kept main's colour view and frame writer. Final and Best put in the edge light. Both effects leave on a failed setup, a cancelled picture and a finished one.
+- 0855b, queue.py. The stamp keeps the sea, true colours and rounded edges. The local queue and the server use the same film code. Restore the edges after the small time estimate and remove both effects when the job ends.
+- 0855b, clip_file.py. Copies made outside a running render lose both temporary effects before the library write.
+- 0855b, PC check for looks. Kept all of the earlier lines and added the picture comparison for the light on an edge.
+- 0855b, 0855-looks-with-no-set-up.md. Kept both reports.
+- functions_dump.json, 0855b. Rebuilt from the joined function list.
+- pccheck_dump_0585d1.json, 0918, 0921a, 0825c and 0855b. Rebuilt with both sides after each join.
+- tour_dump_0585d3.json, 0918 and 0855b. Rebuilt with both sets of stops.
+
+**Workshop checks**
+
+I checked the side views and dimension tables in the indexed sheets for the [Toyota BT Lifter](https://media.toyota-forklifts.eu/published/24101_Original%20document_toyota%20mh.pdf), [Pramac GS BASIC](https://ecoeleva.com/sec_din/archivos/docs/1535613783GS%20BASIC%2022S2%201150x525-2018-08-30-09-17-22.pdf) and [Linde M25](https://www.linde-mh.com/media/Datasheets/EN_ds_m25_br033_01_en_a_0318_view.pdf). I could read the extracted diagrams and specifications. The original photographs were unavailable. The truck is a parked prop in all three views. The 1,150 mm forks sit at 85 mm with tandem rollers at the tips. The 115 mm stroke gives the 200 mm raised reference. The pump and tiller share the steering end above the wheel pair.
+
+The mouse now reaches the grommet and the lead below runs to a socket. I also checked the grinder and bench lamp leads. I traced support by bounding boxes down to the floor, then checked the pieces that failed. The fixes cover drawer and cabinet bases, shelf brackets and trays, the bench, the welding table, rack loads and signs, the tank and drum tray, deck bearers, stacked crates and printing on sacks. That screen finds gaps over 3 mm. It cannot prove contact between irregular surfaces. I sampled the rack layouts and checked all 28 separate pallet loads.
+
+**Checks and handover**
+
+- Ran `merge_train.py --settle` after every join. The same 11 changes to animation curves in crane and workshop_crane also appeared on untouched a62dacbaf here. Kept the recorded curves. The other warnings at 0860d were the intentional workshop key and file changes above. The old workshop-only fr_thing_mat and fr_thing_mesh are now fr_ws_thing_mat and fr_ws_thing_mesh. The load attributes point to maker_workshop_things. The lead may need `--as-merged` for these renames.
+- The 19 new test files have measured times. Across their successful runs during the joins, 396 tests passed and two EEVEE tests skipped without a display. The wider wear and lifting run had 118 passes and seven skips. The existing lifting shapes had 108 passes. Split the longer tests by subject to fit the machine time.
+- Blender 5.2.3 on the CPU passed all four selected PC checks. The trolley had 117,374 triangles in Close-up and left no fine form behind. The lifting check covered 26 kinds. The wear check chose the nearest setting. The edge check changed 2.6% of the picture. The elapsed times on this shared machine do not measure graphics card speed.
+- The combined test first caught a cancelled still leaving edge nodes in the project. It now covers failure during setup and frame writing, a stopped film job, a time test and a real clipboard write. These checks use the server's shared worker path locally. I did not run a separate server or a graphical Blender session.
+- The compatibility test found a missing stamp for Close-up materials. Regenerated the field list, marked fr_close_mat as a stamp and included the file references for fr_edge, fr_place and fr_wear. The 18 compatibility checks passed on rerun. The guide suite passed 41 checks.
+- Local precheck passed in full mode. The tour sets looks, props and lifting_make await the lead's version stamps. Left the version alone and kept the “next” entries. All seven rows are under Done on this branch.
+- Only the running row went directly to main. One final push requests the full run. This environment permits Git access to the repository but cannot read the GitHub Actions verdict or releases. No queue or merge into main.
+- The brief called for GPT-6.3 Astra at High. This session identifies itself as GPT-6 and does not expose the exact variant or effort. High was appropriate for the geometry and shared render paths.
+
+**1 January follow-up to run 53018873518**
+
+- Reproduced all five queue failures. The missing key belongs to the worker's temporary setup. The pacing tests substitute a setup without a Close-up plan. Real jobs build the plan when they start. Frame drawing, the time estimate and both cleanup paths now tolerate its absence. The shared worker passed locally, including Stop.
+- A new test failed on the missing edge switch. With no switch the render now leaves edges alone and the queue stamp matches Off. On still adds its stamp.
+- The PNG and JPEG words survived the join, but the new headings put them outside Image size in the search index. Moved the file instructions up into Image size. The original question passes without a special search row.
+- Client view now permits the temporary From near preview. I switched it on and off in Blender with the lock active and checked the model stayed locked and the object's transform stayed put.
+- Main through bc4c30ad3 brought 1036c. Kept both reports and rebuilt the tour list with both sets of stops. Merged the published 1038a work through 8ca80aeaf without conflicts. Ran the list checks after each merge.
+- The first combined local run tried to register the Blender classes twice. In separate processes all 59 tests passed across render pace, Close-up queue, combined render cleanup, rounded edges and workspaces.
+- 65 guide and search checks passed, including the app and guide question lists. The browser test timed out. Chromium also hung on a one-line local page here. The browser check remains for GitHub.
+- Full precheck passed with release access. Left the three tour sets for the lead's stamps. This is the second full run after the first failed. Only the running row went directly to main. No queue or merge into main.
+- Codex GPT-6, exact variant and effort unavailable. The requested High was useful for checking the shared render paths. No subagents.
+
+**1 January follow-up to run 53135586159**
+
+- Suites 60 and 94. Recorded the sole new Client permission by name. Kept the same limit on all other operators. The preview creates temporary shapes that leave before saving or undoing. A new Blender test switches into Client view, checks the lock, shows and removes the shapes, checks the transform and the lock again, then restores the workspace. All 63 independent workspace and seven frozen list tests passed.
+- Suite 25. Reproduced the two unexpected skips from the Close-up tests in the job summary. With no display or configured off-screen context, both use 1032's existing reason for missing GL. The summary now accepts 29 passes and two expected skips. With EGL_PLATFORM=surfaceless both EEVEE image comparisons ran here and passed, including wear on shared copies.
+- Suite 17. Brought in 1038a through e37c46a86. Its corrected check of the message for a full test plan passed here. No conflict. Full precheck passed again.
+- Real app r26. All 15 checks passed but heavy.work took 1.5 seconds against the 0.3 second median. Left that timing check unchanged. The earlier local guide browser timeout did not recur on GitHub.
+- The third full run follows the red one above. The lead handles the queue and merge.
+
+READY FOR THE LEAD: 1036e
