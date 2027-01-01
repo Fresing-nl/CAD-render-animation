@@ -98,7 +98,7 @@ class FRESING_OT_trackset_find(_OnRig, bpy.types.Operator):
 
 class FRESING_OT_trackset_add(_OnRig, bpy.types.Operator):
     """Makes one set of the parts clicked in the main window: a sub-assembly, or all parts that tilt together. Tracks of
-    4 Motion > Tracks and belts among them run; without any, each clicked part that reaches the ground stands for a track"""
+    4 Motion > Tracks and belts among them run; without any, each clicked part that reaches the ground stands for a track. A selected assembly counts once even with its parts selected"""
 
     bl_idname = "fresing.trackset_add"
     bl_label = "Add clicked as a set"

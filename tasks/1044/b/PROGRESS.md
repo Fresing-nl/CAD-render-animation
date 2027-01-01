@@ -1,5 +1,7 @@
 # 1044b – Find joints and a built-in crane
 
+1 Jan 23:09 UTC · One track on the test machine finds seven matching pairs. The PC check made all eight loops on 16 separate wheels. Selecting two tracks with all their links now counts two, down from 24.
+
 1 Jan 23:06 UTC · An off-centre click on the test crane missed its pin axis by 22.36 mm. Now within 0.001 mm, with hover and click in agreement. All 25 hover tests passed. Next, the hook and wheel picks.
 
 1 Jan 23:03 UTC · Five fixed frames now get zero automatic ticks instead of 40. Nine test machines keep 78 right ticks and lose the one wrong tick. Seven regressions, 43 app tests and the gantry PC check passed. Next, two hooks in one STEP.

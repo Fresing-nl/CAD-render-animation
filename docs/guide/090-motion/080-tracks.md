@@ -14,6 +14,8 @@ between them (see [A tensioner that grips the cable](#grip)).
 
 <img class="wide" src="img/view_tracks.jpg" alt="The test model: the cable between the bottom track and the top track, which is lifted a little; on the right a belt over three pulleys">
 
+After making a loop on two wheels, select it and press **More wheel pairs like these two…**. Check the list, drive wheel first, then press **Make these loops**. The app copies the settings to unused copies of the wheels with the same spacing. It skips pairs where either wheel has more than one possible partner.
+
 There are three ways to a track. Which one depends on what your model has there:
 
 | In your model | Press |

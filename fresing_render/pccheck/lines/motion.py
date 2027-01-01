@@ -4287,3 +4287,21 @@ def joints_fit(ctx):
         return "3 slides, spindle left unticked"
     finally:
         auto_joints.forget()
+
+
+@line("motion.track_pairs", "More wheel pairs like these two", "next",
+      what="Make one track. Look at the other seven pairs before making them and check that every wheel runs in just one loop.",
+      order=529)
+def motion_track_pairs(ctx):
+    import bpy
+    from ...blender import build, chain_make, tracks
+    scene = ctx.fresh(os.path.join(DATA, "test_tracksets.step"))
+    first = "TEST.TRACKSETS#1/TRACK SET.ASM#1/TRACK.ASM#1/"
+    by = {o.get(build.PROP_UID): o for o in scene.objects}
+    wheels = [by[first + "TRACK " + what + " WHEEL#1"] for what in ("DRIVE", "IDLER")]
+    bpy.ops.fresing.track_make(wheels=";".join(o.name for o in wheels))
+    pairs = chain_make.more_pairs(scene, tracks.active(scene))
+    _check(len(pairs) == 7, "Choose the first track and check the seven free wheel pairs")
+    bpy.ops.fresing.track_more_pairs()
+    _check(len({w.part.name for t in scene.fresing.tracks for w in t.wheels}) == 16, "Check the wheels on the eight loops")
+    return "7 more loops, 16 wheels"

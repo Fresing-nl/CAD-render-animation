@@ -571,5 +571,48 @@ class FRESING_OT_track_read_again(_NeedsItem, bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_track_make, FRESING_OT_digging_chain_make, FRESING_OT_track_read_again, FRESING_OT_track_add, FRESING_OT_track_remove, FRESING_OT_track_select, FRESING_OT_track_motor_step,
+class FRESING_OT_track_more_pairs(_NeedsItem, bpy.types.Operator):
+    """Shows unused copies of this pair of wheels in the same model. Confirm to make a loop with the same settings on each pair"""
+
+    bl_idname = "fresing.track_more_pairs"
+    bl_label = "More wheel pairs like these two…"
+    fr_form = "popup"
+
+    def invoke(self, context, event):
+        item = _item(context)
+        self._pairs = [(a.name, b.name) for a, b in chain_make.more_pairs(context.scene, item)]
+        if not self._pairs:
+            self.report({"WARNING"}, f"No free pair matching '{item.name}'. Choose a loop on two repeated wheels.")
+            return {"CANCELLED"}
+        self._key = tracks.key_of(item)
+        return context.window_manager.invoke_props_dialog(self, width=480, confirm_text="Make these loops")
+
+    def draw(self, context):
+        self.layout.label(text=plural(len(self._pairs), "pair") + " of free wheels, drive first")
+        for a, b in self._pairs:
+            self.layout.label(text=f"{a}  →  {b}")
+
+    def execute(self, context):
+        scene, item = context.scene, _item(context)
+        pairs = chain_make.more_pairs(scene, item)
+        if not pairs or getattr(self, "_key", tracks.key_of(item)) != tracks.key_of(item) or (
+                hasattr(self, "_pairs") and self._pairs != [(a.name, b.name) for a, b in pairs]):
+            self.report({"WARNING"}, "The matching wheels changed. Pick the loop and look again.")
+            return {"CANCELLED"}
+        settings = {k: getattr(item.make, k) for k in chain_make.FIELDS}
+        start, index = len(scene.fresing.tracks), scene.fresing.tracks_index
+        try:
+            for pair in pairs:
+                chain_make.make(scene, settings["what"], pair, settings=settings)
+        except Exception as exc:
+            while len(scene.fresing.tracks) > start:
+                tracks.remove(scene, len(scene.fresing.tracks) - 1)
+            scene.fresing.tracks_index = index
+            self.report({"ERROR"}, f"Could not make a loop on '{pair[0].name}'. Check the wheels. {exc}")
+            return {"CANCELLED"}
+        self.report({"INFO"}, plural(len(pairs), "loop") + " made")
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_track_more_pairs, FRESING_OT_track_make, FRESING_OT_digging_chain_make, FRESING_OT_track_read_again, FRESING_OT_track_add, FRESING_OT_track_remove, FRESING_OT_track_select, FRESING_OT_track_motor_step,
            FRESING_OT_track_follow_cable, FRESING_OT_track_drive_radius)
