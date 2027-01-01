@@ -103,6 +103,7 @@ def add(scene, root, kind, picked=()):
     areas, _ = read(root)
     obs = condition.parts_of(scene, root)
     a = WA.area(kind, *bounds(root, obs))
+    WA.set_age(a, .52)
     if kind == "PARTS":
         selected = set(picked)
         for ob in picked:
@@ -145,7 +146,7 @@ def slots(root):
     return [(sig, a) for i, a in enumerate(read(root)[0]) if (sig := WA.signature(i, a))]
 
 
-def write_part(ob, root, layers, memo, role, choice, ways):
+def write_part(ob, root, layers, memo, role, choice, ways, tree=None):
     """Called from the ordinary condition pass including on a change of look and a model update."""
     values = {}
     if layers:
@@ -154,6 +155,9 @@ def write_part(ob, root, layers, memo, role, choice, ways):
         for sig, a in layers:
             values.update(WA.vectors(sig, a, place, marks.get(a["id"]), role, choice, off))
     if values:
+        if any(sig.endswith("_F") for sig, _ in layers):
+            from . import wear_finish
+            values.update(wear_finish.placement(ob, role, condition._drawn_place(ob, root, memo), ways, tree))
         values[WA.ACTIVE] = (1., 0., 0.)
         if CO.ROLES.get(role, CO.ROLES["STEEL"])[CO.KEYS.index("slide")] and any(a["delta"][0] for _, a in layers):
             values[WA.DIRECTION] = condition._along(ob, 1., ways)
@@ -169,7 +173,8 @@ def _features(layout):
     return (any("0" in s.split("_")[2] for s in layout),
             any("1" in s.split("_")[2] for s in layout),
             any(s.split("_")[1][1] == "U" for s in layout),
-            any(s.endswith("_F") for s in layout))
+            any(s.endswith("_F") for s in layout),
+            any(s.split("_")[2] for s in layout))
 
 
 def sync_nodes():
@@ -196,7 +201,10 @@ def sync_nodes():
     outer = bpy.data.node_groups.get(condition.GROUP)
     if outer is not None and _features(layout) != _features(old):
         outer.nodes.clear()
-        condition._build(outer)
+        simple = (bool(layout) and all(sig.endswith("_F") and not sig.split("_")[2] for sig in layout)
+                  and not any(CO.USED in ob and any(any(ob.get(k, ())) for k in (CO.USED, CO.EDGE, CO.RUST, CO.ALONG))
+                              for ob in bpy.data.objects))
+        condition._build(outer, areas_only=simple)
 
 
 def _split(b, v):

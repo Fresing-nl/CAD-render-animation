@@ -288,3 +288,59 @@ def test_age_vectors_and_water_channels():
     channels = {k: v for j, keys in enumerate(WA.groups(sig))
                 for k, v in zip(keys, vectors[WA.PREFIX + sig + str(j)])}
     assert channels == WA.finish_values(a)
+
+
+def test_more_changes_only_the_chosen_patch(app, tmp_path):
+    """Read the actual colour, bypassing lamps. The cube has no UV map or named faces."""
+    from mathutils import Vector
+    from test_wear_0921a import shot, pick
+    from fresing_render.blender import build, condition, materials, wear_areas as areas
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    bpy.ops.object.empty_add()
+    root = bpy.context.object
+    root[build.PROP_ROOT], root[build.PROP_KIND] = True, "assembly"
+    bpy.ops.mesh.primitive_cube_add(size=.3)
+    ob = bpy.context.object
+    ob[build.PROP_KIND], ob.parent = "part", root
+    ob.data.uv_layers.remove(ob.data.uv_layers[0])
+    bpy.ops.object.camera_add(location=(0, -1, 0), rotation=Vector((0, 1, 0)).to_track_quat("-Z", "Y").to_euler())
+    sc.camera = bpy.context.object
+    sc.camera.data.type, sc.camera.data.ortho_scale = "ORTHO", .28
+    sc.view_settings.view_transform = "Raw"
+    sc.render.dither_intensity = 0.
+    pick(ob)
+    bpy.context.view_layer.update()
+    paint = materials.ensure_material("Sample", "paint_satin", "RAL 5015")
+    ob.data.materials.append(paint)
+    assert bpy.ops.fresing.wear_area(action="LEVEL") == {"FINISHED"}
+    s = sc.fresing
+    s.wear_area_soft = s.wear_area_ragged = s.wear_area_z = 0.
+    s.wear_area_age = 89.
+    assert s.wear_area_pits > 0
+    s.wear_area_age = 0.
+    assert WA.ACTIVE not in ob
+    s.wear_area_oxide = 100.
+    assert sum(WA.finish_values(areas.active(root)).values()) == 1.
+    for mid in ("paint_satin", "steel_raw", "stainless_brushed", "aluminium_machined", "rubber_black"):
+        mat = paint if mid == "paint_satin" else materials.ensure_material(mid, mid)
+        ob.data.materials[0] = mat
+        condition.ensure(mat)
+        nt = mat.node_tree
+        output = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+        surface = output.inputs[0].links[0].from_socket
+        nt.links.new(nt.nodes[condition.NODE].outputs["Colour"], output.inputs[0])
+        condition.show(sc, False)
+        clean = shot(tmp_path, mid + "_clean").reshape(120, 160, 3)
+        condition.show(sc, True)
+        worn = shot(tmp_path, mid).reshape(120, 160, 3)
+        nt.links.new(surface, output.inputs[0])
+        assert np.array_equal(clean[65:], worn[65:])
+        if mid in ("paint_satin", "steel_raw"):
+            assert np.count_nonzero(clean[:55] != worn[:55]) > 200
+        else:
+            assert np.array_equal(clean, worn)
+    s.wear_area_age = 100.
+    assert "finish" not in areas.active(root)
+    assert bpy.ops.fresing.wear_area(action="REMOVE") == {"FINISHED"}
+    assert not any(k.startswith(WA.PREFIX) for k in ob.keys())

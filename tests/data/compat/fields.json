@@ -15446,13 +15446,43 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.wear_area_age": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_area_blisters": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_area_chips": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.wear_area_dirt": {
    "default": 0.0,
    "file": "blender/ui_wear_areas.py",
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRSceneSettings.wear_area_drips": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.wear_area_dust": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_area_earth": {
    "default": 0.0,
    "file": "blender/ui_wear_areas.py",
    "kind": "derived",
@@ -15470,7 +15500,25 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRSceneSettings.wear_area_oil": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_area_oxide": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.wear_area_paint": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_area_pits": {
    "default": 0.0,
    "file": "blender/ui_wear_areas.py",
    "kind": "derived",
@@ -15488,7 +15536,31 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRSceneSettings.wear_area_rub": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.wear_area_rust": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_area_saltline": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_area_scores": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_area_slime": {
    "default": 0.0,
    "file": "blender/ui_wear_areas.py",
    "kind": "derived",
@@ -15513,6 +15585,12 @@
    "type": "FLOAT"
   },
   "FRSceneSettings.wear_area_span_z": {
+   "default": 0.0,
+   "file": "blender/ui_wear_areas.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_area_sun": {
    "default": 0.0,
    "file": "blender/ui_wear_areas.py",
    "kind": "derived",
@@ -28575,9 +28653,16 @@
   "fr_wear_areas": {
    "files": [
     "blender/ui_wear_areas.py",
+    "core/functions/looks.py",
     "core/wear_areas.py"
    ],
    "kind": "choice"
+  },
+  "fr_wear_finishes": {
+   "files": [
+    "blender/ui_wear_areas.py"
+   ],
+   "kind": "name"
   },
   "fr_wear_marks": {
    "files": [

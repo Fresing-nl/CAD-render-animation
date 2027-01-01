@@ -567,7 +567,10 @@ Here the two areas show what repeated dips can look like. The mark is there thro
 - **Below a height** puts a level on the machine. Click **Place in view**, drag the outline to the height you want and release. **Esc** cancels. You can also type **Height**, measured from the machine’s origin.
 - **In a box** and **In a ball** let you place the centre the same way. Type the full sizes of the box or the radius of the ball. Try **Rubbed by a cable** or **Walked on**.
 - **Chosen parts** takes the parts you picked on this machine. Pick an assembly to include its parts.
-- Each area has six sliders. A positive value adds wear to the ordinary choice. A negative value takes it away. At zero that slider leaves the surface alone. Steel can rust, glass cannot.
+- **New to old** sets the age of this area. Try 20% for the first chips and scratches, 50% for a thin film of rust and 90% for blisters and flaking steel. Only **Where the water came** adds salt and growth by age. Zero takes away the area’s finish and leaves the ordinary look underneath.
+- Open **More** to change one of twelve finishes. For just one, move **New to old** to zero first, then raise that finish. **Salt at the water line** follows the boundary of a level, a box or a ball. On chosen whole parts it leaves salt all over. **Growth and slime** covers patches inside.
+- A slide follows its joint or the long side of the part. On a wheel the marks go round. The app estimates contact from the shape and name. Runs start under nearby bolts, rivets and seams that are separate named parts. For a plain plate with no fixings, try **Blistered paint**. Stainless steel, aluminium and rubber do not get orange rust.
+- Moving **New to old** again replaces the separate amounts. The four quick settings and **Less or more than the rest** switch to the six ordinary sliders instead. Positive values add wear and negative ones take it away. Zero leaves that slider alone.
 - **Soft edge** sets the width of the change. **Ragged edge** breaks up the outline. Whole parts need no edge.
 - Click an area in the list to change it. Use the arrows to change the order. The last area that changes a slider wins where areas overlap. **Remove area** leaves the others in place.
 

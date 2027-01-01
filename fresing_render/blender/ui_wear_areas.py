@@ -18,7 +18,7 @@ def _root():
 
 
 def _number(key, label, tip, index=None, low=0.):
-    slider = key == "delta"
+    slider = key in ("delta", "age", "finish")
     cm = key in ("soft", "ragged")
     scale = 100. if slider or cm else 1.
 
@@ -26,26 +26,40 @@ def _number(key, label, tip, index=None, low=0.):
         a = areas.active(_root())
         if not a:
             return 0.
+        if key == "age":
+            return a.get("age", 0.) * scale
+        if key == "finish":
+            return WA.finish_values(a)[index] * scale
         return (a[key] if index is None else a[key][index]) * scale
 
     def change(s, v):
         root = _root()
         rows, i = areas.read(root)
         if rows and not compat.blocked(s.id_data):
-            if index is None:
+            if key == "age":
+                WA.set_age(rows[i], v / scale)
+            elif key == "finish":
+                WA.set_finish(rows[i], index, v / scale)
+            elif index is None:
                 rows[i][key] = v / scale
             else:
+                rows[i].pop("age", None)
+                rows[i].pop("finish", None)
                 rows[i][key][index] = v / scale
             areas.save(s.id_data, root, rows, i)
 
     kw = dict(name=label, description=tip, options={"SKIP_SAVE"}, get=get, set=change)
     if slider:
-        return FloatProperty(**kw, subtype="PERCENTAGE", min=-100., max=100., precision=0)
+        return FloatProperty(**kw, subtype="PERCENTAGE", min=-100. if key == "delta" else 0., max=100., precision=0)
     return UF.shown_in(FloatProperty(**kw, min=low, precision=2 if cm else 3), "size" if cm else "distance",
                        "cm" if cm else "m")
 
 
 SCENE_PROPS = {
+    "wear_area_age": _number("age", "New to old", "Set the age of this area. Moving this replaces its individual settings"),
+    **{"wear_area_" + k: _number("finish", label,
+       f"Set {label.lower()} here. Start at zero age to show just this finish", k)
+       for k, (label, _, _) in WA.FINISHES.items()},
     "wear_area_soft": _number("soft", "Soft edge", "Spread the change across this width. Zero gives a sharp edge"),
     "wear_area_ragged": _number("ragged", "Ragged edge", "Break up the edge by this much. Zero leaves it even"),
     "wear_area_radius": _number("radius", "Radius", "Set the distance from the centre to the edge of the ball", low=.001),
@@ -262,6 +276,12 @@ def draw(layout, context):
                     UF.prop(row, s, "wear_area_span_" + axis)
             if a["kind"] == "BALL":
                 UF.prop(box, s, "wear_area_radius")
+    box.prop(s, "wear_area_age", slider=True)
+    more = fold(box, "fr_wear_finishes", "More")
+    if more is not None:
+        sliders = more.column(align=True)
+        for k in WA.FINISHES:
+            sliders.prop(s, "wear_area_" + k, slider=True)
     grid = box.grid_flow(columns=2, row_major=True, even_columns=True, align=True)
     for k in WA.PRESETS:
         _button(grid, k, depress=a["profile"] == k)

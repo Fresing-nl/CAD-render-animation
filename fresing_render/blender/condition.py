@@ -60,7 +60,8 @@ def _group(name: str, build_):
     if ng is None or ng.bl_idname != "ShaderNodeTree":
         ng = bpy.data.node_groups.new(name, "ShaderNodeTree")
     ng.nodes.clear()
-    ng.interface.clear()
+    if ng.get("fr_version") != 3:  # version 4 keeps the existing sockets and material links
+        ng.interface.clear()
     build_(ng)
     ng["fr_version"] = VERSION
     return ng
@@ -166,7 +167,7 @@ def workshop_numbers(b, used, full) -> dict:
     return out
 
 
-def _build(ng) -> None:
+def _build(ng, areas_only=False) -> None:
     from . import rust as rs
     from .materials import _bump, _Nodes
     if not ng.interface.items_tree:
@@ -223,6 +224,7 @@ def _build(ng) -> None:
     b.put(metres.inputs[0], rope_at.outputs["Vector"])
     metres = metres.outputs[0]
     roped = m("GREATER_THAN", metres, 0.5)
+    surface = b.vmath("ADD", here, b.vmath("SCALE", (17., 31., 23.), scale=info.outputs["Random"]))
     p = b.vmath("ADD", b.vmath("SCALE", here, scale=m("POWER", m("MAXIMUM", size, 1.0), 0.5)),
                 b.vmath("SCALE", (17.0, 31.0, 23.0), scale=info.outputs["Random"]))
     p = b.vmath("ADD", b.vmath("SCALE", p, scale=less(roped)), b.vmath("SCALE", rope_at.outputs["Vector"], scale=roped))
@@ -231,7 +233,7 @@ def _build(ng) -> None:
     height = m("ADD", b.vmath("DOT_PRODUCT", here, up), floor)
     ground = times(height, size)
 
-    def lines(axis, across, length, seed):
+    def lines(axis, across, length, seed, p=p):
         """A noise drawn out along ``axis``: ``across`` / ``length`` features per metre."""
         q = b.vmath("ADD", b.vmath("SCALE", p, scale=across),
                     b.vmath("SCALE", axis, scale=m("MULTIPLY", b.vmath("DOT_PRODUCT", p, axis), length - across)))
@@ -256,10 +258,23 @@ def _build(ng) -> None:
     rounded = b.node("ShaderNodeBevel", -2400, -1650)
     rounded.samples = 2                                 # (radius 0 = no rays: a part without chipped or bright edges)
     sharp = m("MAXIMUM", edge, polish)
+    if "chips" in worn:
+        sharp = m("MAXIMUM", sharp, m("MAXIMUM", worn["chips"], worn["rub"]))
     b.put(rounded.inputs["Radius"], m("DIVIDE", times(m("GREATER_THAN", sharp, 0.0), m("ADD", 0.003, m("MULTIPLY", sharp, 0.006))),
                                       m("MAXIMUM", size, 1.0)))
     geo = b.node("ShaderNodeNewGeometry", -2400, -1850)
     rim = b.map(less(b.vmath("DOT_PRODUCT", rounded.outputs["Normal"], geo.outputs["Normal"])), 0.004, 0.06, 0.0, 1.0)
+    if areas_only:
+        # A new machine needs no second copy of scratches, rust and relief.
+        # Leave the old graph out of Cycles altogether until another choice uses it.
+        from . import wear_finish
+        go.name = "Area finishes only"
+        low = b.map(m("SUBTRACT", height, lowest), .0, .13, .17, .0)
+        base = i["Colour"], i["Metallic"], i["Roughness"], i["Normal"], i["Coat"]
+        result = wear_finish.finish(b, worn, base, surface, up, face, rim, low, ground, big, mid, fine, i, lines)
+        for name, value in zip(("Colour", "Metallic", "Roughness", "Normal", "Coat"), result):
+            ng.links.new(value, go.inputs[name])
+        return
     knocked = times(rim, soft(mid, 0.66, 0.40), m("MULTIPLY", edge, 1.3))
     knocked = m("MAXIMUM", scratches, knocked)
     bare = m("MAXIMUM", marks, m("MINIMUM", knocked, 1.0))
@@ -348,9 +363,12 @@ def _build(ng) -> None:
     b.put(pick.inputs[5], flake)
     dull = m("MAXIMUM", m("MAXIMUM", f, thrown), m("MAXIMUM", rust, film))
     dull.node.use_clamp = True
-    for name, s in (("Colour", col), ("Metallic", met), ("Roughness", rough), ("Normal", pick.outputs[1]),
-                    ("Coat", times(i["Coat"], less(times(dull, 0.9))))):
-        ng.links.new(s, go.inputs[name])
+    result = col, met, rough, pick.outputs[1], times(i["Coat"], less(times(dull, 0.9)))
+    if "chips" in worn:
+        from . import wear_finish
+        result = wear_finish.finish(b, worn, result, surface, up, face, rim, low, ground, big, mid, fine, i, lines)
+    for name, value in zip(("Colour", "Metallic", "Roughness", "Normal", "Coat"), result):
+        ng.links.new(value, go.inputs[name])
 
 
 def wire(mat, spec: dict, rusts: bool) -> bool:
@@ -379,7 +397,8 @@ def wire(mat, spec: dict, rusts: bool) -> bool:
             n.inputs[mine].default_value = s.default_value
         nt.links.new(n.outputs[mine], s)
     clear = bool(spec.get("transmission"))
-    n.inputs["Rusts"].default_value = 1.0 if rusts and not clear else 0.0
+    rod = (mat.get("fr_material") or mat.get("fr_src_material")) == "chrome_rod"
+    n.inputs["Rusts"].default_value = 1.0 if rusts and not clear and not rod else 0.0
     n.inputs["Paint"].default_value = 1.0 if float(spec.get("metallic", 0.0)) < 0.5 and not clear else 0.0
     n.inputs["Clear"].default_value = 1.0 if clear else 0.0
     mat[WIRED] = True
@@ -693,12 +712,18 @@ def _amounts(scene, obs, drawn, chosen, thing: str, seats: dict | None = None, r
     from . import wear_areas
     layers = wear_areas.slots(root)
     memo = {}
+    tree = None
+    if any(sig.endswith("_F") for sig, _ in layers):
+        from . import wear_finish
+        tree = wear_finish.sources(parts_of(scene, root), root, memo)
+    ordinary = False
     much, ways, mats, n = _Much(), {}, set(), 0
     for ob in obs:
         got = chosen(ob)
+        ordinary |= not got[0].new
         local = False
         if layers or WA.ACTIVE in ob:
-            local = wear_areas.write_part(ob, root, layers, memo, _role(ob, drawn), got[0], ways)
+            local = wear_areas.write_part(ob, root, layers, memo, _role(ob, drawn), got[0], ways, tree)
         if not local and (got[0] == CO.NEW if got[1] == "scene" else got[0].new):
             n += _clean(ob)
             continue
@@ -709,7 +734,10 @@ def _amounts(scene, obs, drawn, chosen, thing: str, seats: dict | None = None, r
         mats |= materials_on(ob)
         n += _put(ob, v)
     if mats:
-        node_group()                                         # (a project of an older version: the group made again)
+        outer = node_group()
+        if ordinary and outer.nodes.get("Area finishes only"):
+            outer.nodes.clear()
+            _build(outer)
     for mat in mats:
         ensure(mat)
     return n
