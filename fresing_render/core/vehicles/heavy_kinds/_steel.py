@@ -147,7 +147,7 @@ def walkway(b, x0, x1, y0, y1, z, along="x", mat="galv"):
         b.add(join(V0, "GRATING"))
 
 
-def ladder(b, foot, top_z, look, wide=.44, cage=True, off=.18, mat="yellow_hose"):
+def ladder(b, foot, top_z, look, wide=.44, cage=True, off=.18, mat="yellow_hose", cage_radius=.36):
     """A ladder from ``foot`` up to ``top_z``; who climbs looks along ``look`` (a horizontal direction towards the steel). Above 2.3 m it has a cage."""
     v = b.v
     foot, look = np.asarray(foot, float), np.asarray(look, float)
@@ -167,7 +167,7 @@ def ladder(b, foot, top_z, look, wide=.44, cage=True, off=.18, mat="yellow_hose"
     if cage and H > 3:
         a = np.linspace(0, math.pi, v.pick(9, 5, 3))
         hoops = np.linspace(2.3, H + 1.0, max(2, round((H - 1.3) / .9)))
-        C = [side * math.cos(t) * .36 - look * (math.sin(t) * .62 + .02) for t in a]
+        C = [side * math.cos(t) * cage_radius - look * (math.sin(t) * .62 + .02) for t in a]
         for h in hoops:
             b.add(bar("LADDER CAGE", mat, [foot + c + up * h for c in C], [(-.003, -.025), (.003, -.025), (.003, .025), (-.003, .025)], up=[-c / np.linalg.norm(c) for c in C]))
         for c in C[1::2] if v.close else C[1:-1:2]:

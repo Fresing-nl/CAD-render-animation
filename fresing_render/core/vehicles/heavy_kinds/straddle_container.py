@@ -140,7 +140,8 @@ def frame(v, d):
     if v.near and not v.full:
         railing(b, [(1.0, e + .06, z), (1.0, -e - .06, z)])
         railing(b, [(-8.6, e + .06, z), (-8.6, -e - .06, z)])
-    ladder(b, (legs[1] - .72, -y, zb + .28), z, (1, 0, 0))        # up the rear right leg, from a step on the wheel beam
+    if not v.full:
+        ladder(b, (legs[1] - .72, -y, zb + .28), z, (1, 0, 0))        # up the rear right leg, from a step on the wheel beam
     if v.near:
         b.add(tube("STEP", "yellow_hose", [(legs[1] - .92, -y - .33, zb), (legs[1] - .92, -y - .33, .55), (legs[1] - .52, -y - .33, .55), (legs[1] - .52, -y - .33, zb)], .02, 7))
         for q in (.55, .85, 1.15, 1.45, 1.75):

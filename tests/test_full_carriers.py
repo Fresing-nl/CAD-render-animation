@@ -139,6 +139,14 @@ def test_portal_steering_and_rope_travel():
     rest = frame.layout(sp)
     piece = next(p for p in rest.pieces() if p.module.id == "straddle_frame")
     steel = modular.model_of(piece, "full", False, frame.limits[0])
+    # Both ladder openings must go through the steelwork as well as the grating.
+    # A vertical prism represents the climber between the ladder and its cage.
+    structure = surface(steel.parts)
+    for x, bottom in ((-.202, rest.zt-2.60), (-7.66, 2.60)):
+        top = rest.zt+1.12
+        passage = kit.rbox("CLIMB", "steel", (.36, .42, top-bottom),
+                           (x, -1.52, (bottom+top)/2), 0)
+        assert not structure.overlap(surface([passage])), x
     barrels = [p for p in steel.parts if p.name == "SPRING CYLINDER"]
     rods = [p for p in steel.parts if p.name == "SPRING PISTON"]
     assert len(barrels) == len(rods) == 8

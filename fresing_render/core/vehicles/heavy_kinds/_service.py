@@ -44,33 +44,41 @@ def tractor_access(b, z, y, x0, x1, y0, y1, r):
 
 
 def deck(b, s, y, z):
-    # Keep a way through the grating over each flight.
-    for a, end in (((-8.6, 1.55),) if s > 0 else ((-8.6, -8.13), (-7.36, -.51), (.21, 1.55))):
-        walkway(b, a, end, s*1.99-.345, s*1.99+.345, z)
+    # The long walk lies over the top girder. Both shafts pass on its inside.
+    inner = 1.845 if s < 0 else 1.645
+    walkway(b, -8.6, 1.55, min(s*inner, s*2.335), max(s*inner, s*2.335), z)
     railing(b, [(1.55, s*2.323, z), (-8.60, s*2.323, z)])
     if s > 0:
         for x in (1.55, -8.60):
             railing(b, [(x, 2.323, z), (x, -2.323, z)])
     else:
-        for x in (-8.13, -7.36, -.51, .21):
-            railing(b, [(x, -2.32, z), (x, -1.64, z)], toe=False)
+        for a, end in ((-8.6, -8.135), (-7.36, -.54), (.21, 1.55)):
+            walkway(b, a, end, -1.845, -1.645, z)
+        for a, end in ((-7.36, -6.99), (-.75, -.54)):
+            walkway(b, a, end, -1.645, -1.18, z)
+        for x in (-8.135, .21):
+            railing(b, [(x, -1.845, z), (x, -1.18, z)], toe=False)
         walkway(b, 1.02, 1.55, -1.645, 1.645, z)
 
 
 def portal(b, d, z):
     y, top = d.y, d.zt
     floor = top-2.75
-    walkway(b, -.53, .25, -2.48, -1.36, floor+.01)
+    walkway(b, -.54, .25, -2.48, -1.24, floor+.01)
     b.block("THRESHOLD", "galv", (.23, .72, .045), (.136, -2.098, floor+.038))
     railing(b, [(-.51, -2.44, floor), (.092, -2.44, floor)])
     for x in (.30, 1.50):
         b.block("CAB HANGER", BED, (.09, .85, .61), (x, -1.96, top-.29))
         b.block("ROOF OUTRIGGER", BED, (.125, 4.65, .28), (x, 0, top+.155))
-    ladder(b, (-.482, -1.915, floor+.02), z, (-1, 0, 0), cage=False, off=.06)
-    for x in (-.482, -7.42):
-        for s in (-1, 1):
-            yy = (-1.915 if x > -1 else -y)+s*.22
-            b.add(tube("GRAB RETURN", "yellow_hose", [(x, yy, z+1.05), (x+.26, yy, z+1.05), (x+.26, yy, z)], .025))
+    walkway(b, -7.96, -7.18, -2.405, -1.18, 2.46)
+    for x, direction, bottom in ((-.482, -1, floor+.02), (-7.42, 1, 2.48)):
+        ladder(b, (x, -1.52, bottom), z, (direction, 0, 0), cage=x < -1, off=.14, cage_radius=.31)
+        for side in (-1, 1):
+            yy = -1.52 + side*.22
+            b.add(tube("GRAB RETURN", "yellow_hose", [(x, yy, z+1.05), (x+direction*.22, yy, z+1.05),
+                       (x+direction*.22, yy, z)], .025))
+            b.block("LADDER SUPPORT", GREY, (.048, .052, z-bottom),
+                    (x+direction*.14, yy, (z+bottom)/2))
     for x, yy in ((.92, y), (-8.5, -y)):
         b.block("BEACON BASE", GREY, (.082, .082, 1.16), (x, yy, z+.58))
     for s in (-1, 1):
