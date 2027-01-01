@@ -201,7 +201,11 @@ def wall_trim(site, record, i, edge, wall, temple=False, church=False):
                 m.box(a, b, -.102, 0, base, base+.35, wall)
                 m.box(a, b, -.15, 0, base+.35, base+.42, STONE)
         if church and role in ("tower", "nave", "aisle", "choir") and length > 3 and z-base > 5:
+            # The dial spans the full tower stage even when there are two bell openings.
+            # Only the outer piers can continue through that stage.
             for j in range(len(row)+1):
+                if role == "tower" and 0 < j < len(row):
+                    continue
                 u = margin+j*pitch
                 if "D" in row and abs(u-x) < 1.85:
                     continue

@@ -1,5 +1,8 @@
 # 1043k · Real outlines and churches combined
 
+**1 Jan, 23:44 UTC** · The centre pier was hiding the clock. The towers now keep the corner piers, and the test checks both their count and the exposed side. Next check Tower Lane again.
+![Morning at the cathedral](../../1043_page/k/morning.jpg)
+
 **1 Jan, 23:41 UTC** · The street view exposed a strip of nave wall across a tower. Aligned the projected edges and put the clock on the free side. All 128 tests passed. Next check the repeat picture.
 ![Original joined church](../../1043_page/k/town-old.jpg)
 

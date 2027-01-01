@@ -179,4 +179,8 @@ def test_projected_tower_front_is_exposed_on_the_joined_square():
     from fresing_render.core.building_kinds import worship
     d = worship.draw(parts=b, solid=real_parts.solid)
     clock, = [name for name in d.slots if name.endswith("/clock")]
-    assert clock.split("/")[-2] not in blocked
+    face = clock.split("/")[-2]
+    assert face not in blocked
+    prefix = f'{info[tower.id]["source"]}/edge/{face}/'
+    piers = [slot for slot in d.slots if slot.startswith(prefix) and slot.endswith("/buttress")]
+    assert len(piers) == 2  # Corner piers only. The middle of the stage carries the dial.
