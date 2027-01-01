@@ -280,6 +280,27 @@ def dot(ln, *want):
     return next(d for d in ln.dots if d.id == want)
 
 
+@pytest.mark.parametrize("key,kind,mode", [
+    (("section", 1), "speed", "line"),
+    (("speed", 0, 0), "speed", "line"),
+    (("heading", 0, 0), "heading", "line"),
+    (("turn", 1, 0), "heading", "point"),
+    (("stand", 1, 0), "stop", "point"),
+    (("goal", 1), "stop", "point"),
+    (("node", "fork"), "heading", "line"),
+])
+def test_drag_uses_the_dots_kind_except_for_ship_manoeuvres(monkeypatch, key, kind, mode):
+    from types import SimpleNamespace
+    line = V.Line("path", np.zeros((2, 3)))
+    dot = V.Dot(key, kind, (0., 0., 0.), 0.)
+    src = SimpleNamespace(work=lambda ctx, ln: SimpleNamespace(line=ln))
+    monkeypatch.setattr(V, "look", lambda ctx, event: (src, line, dot, dot.row))
+    monkeypatch.setattr(V, "view", lambda ctx: (None, None, None))
+    op = SimpleNamespace(_start=lambda ctx, hold: hold.mode)
+    event = SimpleNamespace(mouse_x=0, mouse_y=0)
+    assert V.FRESING_OT_path_grab.invoke(op, bpy.context, event) == mode
+
+
 def test_dots_are_moved_added_slid_and_taken_away():
     scene, _ = fresh()
     item = DR.add(scene, trolley(scene), S_CURVE)
