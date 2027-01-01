@@ -22,7 +22,7 @@ water_look.set_sea(scene, p); world.apply(scene, scene.fresing)     # the sea an
 | --- | --- |
 | `kind` | one of 19 names (`K.KINDS`), stored by name; new ones only at the end |
 | `clear` | m a white disc can be seen, 0 = the kind's own, held to 0.03 … 80 |
-| `Cover` foam, duckweed, leaves, pollen, oil, ice | 0 … 1 each; ice up to 0.5 thin and dark, 1 thick and white |
+| `Cover` foam, duckweed, leaves, pollen, oil, scum (algae that float up), ice | 0 … 1 each; ice up to 0.5 thin and dark, 1 thick and white |
 | `stops` | (share of the river's length 0 … 1, kind, clarity or 0) |
 | `guess`: lat, lon, height, slope, ground, month, area, width, temperature | degrees, m over the sea, fall per metre, words of the map, 1 … 12, m², m, °C of that month |
 | bad values | `K.PickError` in plain words; a text of a newer version reads as "as it always was" |
@@ -51,8 +51,12 @@ no dark wet rim on its bank (the rim drew as a white line); a water that was not
   ground of 1035g, `glacier=True` where a mapped glacier drains into it.
 * Give a river the stops where 1035h finds a joining stream or a lake: one stop at the joint, one some tens of metres on.
 * After rivers into the sea change, call `set_sea` again: the brown fan is worked out there.
+* (The page shows a river into a lake for that reason; the brown fan in the sea works, `set_sea` draws it.)
+* A river may only end in a lake or a pond, not in the sea: its bank goes round its end and draws a sand bar across the mouth. Give the
+  river's end the sea's level the way `into` does for a lake (`River.meets`, core/water.py), then the two waters touch.
 * Pass the heights of trees and houses as `stands`; without them only the ground gives shelter.
 * The bed is what lies under it: put sand, gravel or mud there (`BEDS` names) and shallow water takes the right colour.
 * From under the surface (a camera in the water) only the sea and the quay have the app's under-water view; a lake or a river has none.
 * A sea cut open for the under-water picture keeps the picked colours, not the fan of a river.
-* EEVEE draws depth and colour, without the bent look through waves and without the sun's net on a bed in shadow.
+* EEVEE draws depth and colour, without the bent look through waves and without the sun's net on the bed. Its material must stay
+  `BLENDED`: dithered, the bed loses the water's colour.

@@ -22,7 +22,10 @@ dwarf pine / heather above it may stand; `kind.wood`, `kind.dwarf` name plants a
 rock pieces stand; `streams` [{id, line (x, y, z), width m, area m², source "guess"}] running downhill all the way (**for g/water**: drop those beside
 a stream the map has).
 
-**Promise.** At every measured point at most 2 m off (`MS.missed(shape, sq)`; built for 1.85). Flat ground (under 4°) gets nothing.
+**Keep clear.** `sq.keep_clear(off)` (0 … 1 on the square's grid: roads, rails, houses, yards, water with the room they need) before the pieces are made: no wall, no
+boulder, no block field, no wood there; what was painted rock or scree becomes turf. Checked with 1020a's world check.
+
+**Promise.** At every measured point at most 2 m off (`MS.missed(shape, sq)`; built for 1.5). Flat ground (under 4°) gets nothing.
 
 **Anywhere, at any fineness (h):** `shape.height(x, y, spacing)` and `shape.cover(x, y, z, gx, gy)` are functions of the place, not of a grid. `spacing` (one number or one
 per point) lets fade what is too small. `MW.far(shape, sq)` = all measured land round the square as one mesh, 2 m at the edge to about 60 m; it uses
@@ -38,6 +41,13 @@ the square's own points along the edge, so there is no step and no slit. Beyond 
 | `MW.glacier(shape, sq, edge)` | ice with crevasses and dirt bands | `edge` 4 / 2 / 1 m |
 
 `skin(...).under` and `glacier(...).under` (m, on the square's grid): lower the drawn terrain by this, else it shows through. The land's own height stays `sq.h`.
+`skin(..., bare=True)` also takes bare rock that is not a wall, `most=` its limit of triangles (`MS.MountainError` above it: use a coarser `Fine`).
+`MW.settle(stones, skin_mesh, sq)` sets the stones down on the rock that is drawn; without it some hover. Block fields come with `MW.stones` (`kind.field`).
+`shape.ice_in(x, y)`: m from the glacier's margin (> 0 on the ice).
+No piece reaches the square's edge (5 cells stay free), so the lowered ground never leaves a slit against the land outside.
+`skin(..., bare=True)` also takes bare rock that is not a wall, `most=` its limit of triangles (`MS.MountainError` above it: use a coarser `Fine`).
+`MW.settle(stones, skin_mesh, sq)` sets the stones down on the rock that is drawn; without it some hover. Block fields come with `MW.stones` (`kind.field`).
+`shape.ice_in(x, y)`: m from the glacier's margin (> 0 on the ice).
 `MP.mesh(name, mesh, kind)` and `MP.stones(name, stones, kind)` make the objects; `MP.group(kind)` is the look as a ground of the app's terrain (outputs of `ground_looks`).
 
 **Names and changes.** A wall is `wall/<x>/<y>` (its 128 m tile), a boulder `boulder/<i>/<j>`; both come from the place, so they stay when the square, the
@@ -45,11 +55,18 @@ camera or the level changes. `edits` {id: {"delete": True} | {"move": (dx, dy, d
 
 **Guesses:** the kind when nobody chose, everything below 30 m, streams, stones, layers' thickness, snow and tree line by latitude (sources: `REF-a.md`).
 
+**The kinds' numbers j and z may need:** `kind.wood`, `kind.dwarf`, `kind.woods` (share of the slopes with trees), `kind.bush` (m of closed shrub on steep green
+walls, tropics), `kind.crest` (how bare sharp ridges are swept), `kind.field` (block fields), `kind.treads` (sheep steps on grass).
+
+**Cost** (4 cores, no graphics card, 31 Dec). A made-up town of 1 x 1 km (1,150 houses, 15 km of roads) takes 100 s and holds 1.9 GB; its high Alps (560 m height difference) on top:
++ 6 s, + 0.16 GB, 0.33 M triangles. An almost empty square takes only 6 s by itself: there the same 6 s double it.
+2 x 2 km, normal level: high Alps (1,360 m) 20 s, 0.64 GB, 1.7 M triangles; limestone (1,230 m) 34 s, 0.9 GB, 3.7 M. The land round it (`MW.far`) with the square's ground: 15 s more.
+
 ## For z
 1. After the terrain is fitted and before roads, water and houses: `sq.h` in place of the smooth heights **where the kind's slopes are** (add `sq.h - smooth` to the terrain as its own layer; roads and yards
    then cut through it as they do now). Houses, roads and water keep their height: weight the layer down to 0 within 6 m of them.
 2. Ground slots: `rock, scree, snow` from `sq.cover` instead of the 38° rule in `place_fit`; `MP.group(kind)` through one hook in `ground_looks._slot_groups`.
    Attributes `fr_mt_cover`, `fr_mt_white`, `fr_mt_tone` per point.
 3. Hand `sq.wood`, `sq.dwarf`, `shape.tree - above_sea` to j (`treeline`), `sq.streams` to the water, `MW.far` to h in place of its bare grid.
-4. Leave pieces out where a road, building, water or rail lies (`skin(part=…)`, `edits`); run 1020a's world check with them.
+4. Leave pieces out where a road, building, water or rail lies: `sq.keep_clear(off)`; run 1020a's world check with them.
 5. One slider for the month (snow here, leaves in j), one choice for the kind, one for `strength`.
