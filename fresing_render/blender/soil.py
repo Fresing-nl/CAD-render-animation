@@ -1403,13 +1403,18 @@ class Run:
                 slopes = self.slope(q)
                 if q not in self.pool.of:
                     look = self.look.picture(q)
-            if self.pool.put(q, D.numbers(f, q, slopes, self.marked, shapes), look):
-                drawn[q] = tiles.get(q)
-                self.drawn_marks[q] = prints.get(q) if seen else _OLD
-                self.drawn_damp[q] = wet.get(q, 0) if seen else _OLD
+            data = D.numbers(f, q, slopes, self.marked, shapes)
+            if not self.pool.matches(q, data):
+                if not self.pool.put(q, data, look):
+                    continue
                 n += 1
+            # A restored simulation can own new arrays with identical values. Remember them
+            # even if Blender needed no write. Crumbs still need the tool's current footprint.
+            drawn[q] = tiles.get(q)
+            self.drawn_marks[q] = prints.get(q) if seen else _OLD
+            self.drawn_damp[q] = wet.get(q, 0) if seen else _OLD
         show = self.holes if self.holes is not None else self.bed
-        if todo or away:
+        if n or away:
             show.show(self.pool.of)
         TIMES["bits"] = self.crumbs(scene, todo, away, k, shapes)
         if n or away:

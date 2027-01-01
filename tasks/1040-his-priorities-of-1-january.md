@@ -137,3 +137,62 @@ One `[full run]`.
 ---
 
 ## Reports
+
+### 1040c – Quicker Build and pictures · 1 January 2027
+
+`task/1040c-quicker-build-and-pictures` starts at main `be94d122f` (0.2.756). Two commits, no merges. The first takes 1006g's own edits through `3d2109563`, including 0955. The second takes 1006h's through `8a63eda12`. No 0879b branch history or old shared lists. One What's new entry.
+
+#### Can an old check let a clash through?
+
+[Run 52667764339](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52667764339) failed the same PC check on Linux and Windows, the desktop film check and two Python tests (saved answer and edited step). With the speed changes but **without** 1006g's last fix, five local tests failed. An arm that went from half travel to full kept the zero. A 0.999 angle edit after Render anyway started another render without asking. A saved answer survived a different Build, a late answer could be saved and undo kept the wrong fingerprint.
+
+A joint can keep its action number after its keys change. Build now invalidates the remembered comparison even on failure. Undo and redo do the same in Python. The next check reads the keys and shapes again. The timer removes stale rows and markers. The PC check found **one 6.0 mm clash at full travel and none halfway**. The operator test went through Look, edit, cancel, retry and Render anyway. No render started before acceptance.
+
+**Other retained work.** Checked the uses of action numbers and the Clear and Build calls. Hand edits are read before clearing. Only a sole ordinary joint curve can be refilled. Unused curves go away even on interruption. Repeat reads check the parent chain, drivers and key data. Floor height checks the visible parts, transforms and mesh coordinates. The ordinary resets for milling, weather, trails, soil, ship motion and wet parts still run.
+
+**600 matching Builds.** Seed 1040, 200 setups, each built twice and again with changed timing or travel. Compared unmodified main with the Build patch using the same `tests/test_build_many_parts.py` random driver in separate processes. Every frame's world matrices, actions and driver data, cable and flex shape points, floor records and Build results matched byte for byte. This included 144 cable Builds, 249 hose or chain Builds and 57 with a missing-joint warning.
+
+**Where the gain applies.** Kept main's stack of film names during Build. Ships with vessel motion need evaluated places before writing keys. The joint-only shortcut also excludes 1038c's TRAIN step (`280127f75`), which writes vehicle, bogie, wheel and point keys. That branch was inspected separately. Water around moving parts can share a read within one Build when the movement and frame range match. Hull grouping, jets and the sea outline still use main's own calculations. The camera check reuses an identical wave query and still tests the cut box.
+
+#### Seconds on the test machine
+
+Linux AMD EPYC 9V74, 16 GiB, four CPU quota, Blender 5.2.3 LTS as bpy. [Measurement script](1040/c/measure.py). Separate processes pinned to one CPU each, starting each Build and picture together. The host was shared and other checks ran. Sequential trials varied widely, so these are the paired wall times. No GPU or Windows timing. Fixed parts are shared cubes in groups of 100. **Main → 1040c**. First is one Build, repeat the median of the next three.
+
+| Build | 2,000 parts | 10,000 parts | 25,000 parts |
+| --- | ---: | ---: | ---: |
+| Ten joints, first | 0.324 → 0.347 | 1.43 → 1.58 | 4.89 → 6.01 |
+| Ten joints, repeat | 0.427 → 0.131 | 1.84 → 0.922 | 5.80 → 2.14 |
+| Cable over two rollers, first | 1.33 → 0.718 | 5.52 → 3.62 | 19.62 → 10.70 |
+| Cable, repeat | 2.39 → 1.09 | 8.54 → 1.90 | 25.58 → 5.32 |
+
+At 25k the repeat was 2.7× quicker for ten simultaneous one-second rotations and 4.8× for 80 mm of cable carriage travel over 0.24 s. The first joint Build was slower in this sample. It has no curves to reuse and now records floor inputs as well as measuring.
+
+**The three longest waits remaining**, ten-joint 25k project, in order. No changes made to address these timings.
+
+1. Open a saved project, 9.43 → **12.83 s**.
+2. Build, **6.01 s** first, **2.14 s** again.
+3. Save without compression, 1.68 → **1.91 s**.
+
+Selecting one part with the tree following took 454 → 425 ms, playing one frame 138 → 121 ms and dragging a step by two frames 7 → 11 ms. The app defers rebuilding at this size. Medians of three opens, saves and drags and five selections and frames. These are Blender operations without drawing a window. The timings alone do not establish why opening and saving differed.
+
+#### Seconds per picture
+
+Cycles CPU, 96 × 54, one sample, persistent data, denoising off. Used the queue's frame writer, PNG check and rename. Warmed up at frame 14, median of frames 15–19. The live ground test includes dust. The crane has Rain at 1 on Sky or a detailed moving sea. Small test pictures say little about the owner's GPU at full resolution.
+
+| Picture | 2,000 parts | 10,000 parts | 25,000 parts |
+| --- | ---: | ---: | ---: |
+| Preview rain | 0.875 → 0.459 | 1.39 → 0.824 | 2.95 → 2.16 |
+| Detailed sea | 1.53 → 1.59 | 2.07 → 1.87 | 3.10 → 3.14 |
+| Live ground | 19.31 → 19.20 | 18.40 → 18.74 | 21.11 → 21.59 |
+
+At 25k Preview rain saved 0.79 s a picture. The sea and ground show **no consistent gain in total time**. The app skips repeated wave queries and identical tile uploads. Cycles still draws the same sea and dust. Even in the same 25k ground run, frame 18 took about 40 s on both sides.
+
+All 42 full-detail comparisons matched every decoded RGB pixel (18 ground, 18 sea, six Final rain at 2k). Final rain took 1.36 → 1.34 s. All 18 Preview rain pictures changed as intended. Separate tests check the actual tile images and evaluated vertices of two digging examples over 60 frames forward, backward and after a stop.
+
+#### Checks and handover
+
+- 129 distinct local passes across Build, clash, render checks, hand keys, river hulls, ground per picture, trails, weather and underwater. New file times recorded by `ci_status.py --time` (47 and 213 s). The guide built and the new weather text is present. Local precheck passed with 176 jobs planned.
+- The standalone Blender 5.2.3 archive and checksum returned HTTP 403 here. The desktop keyboard test and Windows PC check belong to GitHub. The weather panel picture in the guide still predates the new hint.
+- Additional step-kind suite, seven passed and **one local failure also present on main**. The stored reference expects 48 barrel keys, this machine produces 50. Seven barrel channels and four workshop hoist channels differ in count. Generated the complete 16-set dump with `tools/steps_dump_0585g.py` on unmodified `be94d122f`. Its decoded contents equal the 1040c dump exactly, including those 11 channels. Kept the stored reference.
+- One full Tests run requested for the final commit, using the branch's manual workflow trigger because every push carries `[skip ci]`. See the branch run for the verdict. No queue or merge.
+- GPT-6 Codex. The brief names GPT-6.3 Astra · High. The picker label and actual effort are unavailable here. High was appropriate given the risk of missing a clash. No subagents.

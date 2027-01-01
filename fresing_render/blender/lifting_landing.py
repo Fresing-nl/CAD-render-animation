@@ -906,6 +906,7 @@ def prepare(scene, anim, frames: int) -> list[str]:
     j = next((x for x in scene.fresing.joints if x.motion == mo), None)
     if j is None:
         return []
+    joint_name = j.name
     here = scene.frame_current
     with swing._quiet():
         try:
@@ -948,6 +949,9 @@ def prepare(scene, anim, frames: int) -> list[str]:
         rows = np.array([np.array(Matrix.LocRotScale(Vector(r[4:]), Quaternion(r[:4]), None)) for r in e["poses"]])
         out[k] = {**e, "span": span, "S": S, "dh": h[:, 2] - e["free"], "rows": rows, "drop": np.array(e["drop"])}
     if out:
+        j = joints.find(scene, joint_name)
+        if j is None or j.motion != mo:
+            return [*notes, f"{joint_name} changed during Build – Propose again"]
         _JOB.update(scene=scene.name, crane=crane.name, load=load.name, joint=j.name, M=M, frames=frames, ends=out)
         LAST["seen"] = look_again(scene, crane, load, anim, frames, list(out))       # task 0962
         notes += [x["words"] for x in LAST["seen"]]

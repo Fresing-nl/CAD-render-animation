@@ -953,7 +953,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1040a | **Notes on the film** (0749 RV4): a note at a moment, linked to part, joint and step, each with an answer (owner 16 Dec, 1 Jan) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
 | 1040b | **The change list** (0749 RV7): what he, the app or an AI changed, and taking one of them back (owner 16 Dec, 1 Jan) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
-| 1040c | **Build and pictures quicker: 1006g and 1006h onto `main`**, measured again (owner 1 Jan) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
 | 1040d | **The app's own remarks on a film** (0749 RV6) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) – from `origin/task/1040a-film-notes` | tasks/1040-his-priorities-of-1-january.md |
 | 1040e | **Test pieces that run into their time limit**: Windows install i | second AI | GPT-6.3 Astra · Medium | built and read: good (1 Jan); its run is going, then the lead queues it – `task/1040e-long-pieces` | tasks/1040-his-priorities-of-1-january.md |
 | 1044a | **A changed model keeps its joints, axes, chains and routes, or says what it lost** (dry run of his January job; first of all) | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1044-what-a-dry-run-found.md |
@@ -1019,7 +1018,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0950b | **Large review: speed on a very large project** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/b/REVIEW-2nd.md` → 0951, 0955 | tasks/0950-reviews-that-use-the-whole-app.md |
 | 0950c | **Large review: what waits to land** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/c/REVIEW-2nd.md`, with the landing order | tasks/0950-reviews-that-use-the-whole-app.md |
 | 0954 | **Large review: what landed on 28 and 29 December** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0954/REVIEW-2nd.md`, parts a and b → 0957, 0958, points in 0930b and 0932; part c → 0959 | tasks/0951-what-the-film-from-nothing-found.md |
-| 0955 | **Build measures a machine's height once** (0950b) | worker | Opus · Medium | goes into 1006g (29 Dec); nothing to start | tasks/0951-what-the-film-from-nothing-found.md |
 | 0959 | **Large review: what landed in the night of 29 December** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0959/a` – `d/REVIEW-2nd.md` → 0960 – 0969, points in 0932 and 0952 | tasks/0957-what-the-review-of-28-dec-found.md |
 | 0970 | **Large review: what landed on 29 December** – a lifting a cable over, mixed sets · b update, scale model · c trains (findings only) | second AI | GPT-6.3 Astra · a High, b and c Medium | **done – findings** (29 Dec): faults in all three → 0972, 0973, 0974, 0949a | tasks/0970-what-came-on-29-december.md |
 | 0975 | **Large review: what else landed on 29 December** – a lifting sets, saved lifts · b files and the render server · c coupling, ships, sea, buses (findings only) | second AI | GPT-6.3 Astra · a and b High, c Medium | **done – findings** (29 Dec): a → 0982, b → 0990, c → 0986 | tasks/0972-what-the-review-of-29-dec-found.md |
@@ -1036,8 +1034,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1002c | **Read before it lands: the eight that wait, together** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (29 Dec, may still grow) → 1006a, b, 0986; none of the eight is held back | tasks/1002-read-before-it-lands.md |
 | 1006a | **New vehicle shapes beside old ones** (1002c 2, 7) | second AI | GPT-6.3 Astra · Medium | built, one red of its own; waits for 0888d and 0958 on `main` (0888d mends number 207) – `tasks/answers/2026-12-30.md` – `task/1006a-new-beside-old` | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006f | **Panels, search and clicks on a large model** (0997b, d) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1006-what-the-night-of-29-dec-found.md |
-| 1006g | **Build on a large model** (0997c, 0955) | second AI | GPT-6.3 Astra · High | built, lands by 1040c – `tasks/answers/2026-12-30.md`, "Afternoon" – `task/1006g-build-many-parts` | tasks/1006-what-the-night-of-29-dec-found.md |
-| 1006h | **A picture with live ground, rain or water costs less** (0997f) | second AI | GPT-6.3 Astra · High | built, lands by 1040c – `tasks/answers/2026-12-30.md`, "Afternoon" – `task/1006h-ground-per-picture` | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006k | **Fixed parts as one piece while rendering: prototype and proof** (findings only; never merged) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec): no go, 27 of 288 pictures changed – `tasks/1006/k/DESIGN.md`; nothing is built from it now | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1007a | **Read before it lands: seven finished ones** (findings only) | second AI | GPT-6.3 Astra · High | **findings are in** (30 Dec, may still grow) → 1013a – d | tasks/1007-more-readings-no-test-run.md |
 | 1007b | **The model that moves, from the app to the printer's plate** (findings only; needed by 2 Jan) | second AI | GPT-6.3 Astra · High | **done** (29 Dec): ten findings, ten fixes, a week's plan – `tasks/1007/b/REVIEW-2nd.md`; the fixes are 1010 | tasks/1007-more-readings-no-test-run.md |
@@ -1070,7 +1066,11 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 ## Done
 
 | # | Task | Version |
+| 0955 | **Build measures a machine's height once** (0950b) · tasks/0951-what-the-film-from-nothing-found.md | train |
+| 1006g | **Build on a large model** (0997c, 0955) · tasks/1006-what-the-night-of-29-dec-found.md | train |
+| 1006h | **A picture with live ground, rain or water costs less** (0997f) · tasks/1006-what-the-night-of-29-dec-found.md | train |
 | --- | --- | --- |
+| 1040c | **Quicker repeat Builds and pictures** – 1006g (including 0955) and 1006h on current main. tasks/1040-his-priorities-of-1-january.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |

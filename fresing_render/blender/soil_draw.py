@@ -542,6 +542,7 @@ class Pool:
         self.free: list = []
         self.obs: list = []
         self.pics: list = []
+        self._pixels = np.empty(ROWS * N * 4, np.float32)
         self.looks: list = []
         self.mesh = None
         self.adopt()
@@ -639,6 +640,16 @@ class Pool:
     def nudge(self, i: int) -> None:
         ob = self.obs[i]
         ob.scale.z = 1.0 if ob.scale.z != 1.0 else 1.0 + NUDGE
+
+    def matches(self, tile, data) -> bool:
+        """Compare every band with the image actually in this slot, even after a jump or undo.
+        One scratch buffer for the pool. No copy of a previous frame to invalidate on save or reuse.
+        """
+        i = self.of.get(tile)
+        if i is None:
+            return False
+        self.pics[i].pixels.foreach_get(self._pixels)
+        return np.array_equal(self._pixels.view(np.uint32), data.ravel().view(np.uint32))
 
     def put(self, tile, data, look=None) -> bool:
         """A tile's picture (ROWS x N x 4, rows = y; ``numbers``). False: no object is free."""
