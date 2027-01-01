@@ -9,6 +9,11 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 1032 · task/1032-tests-that-cost-runs · 2b91482a23c650b9f9c38603710f17a532ce1db7 · run 53010803234 · no version · queued 1 Jan 03:41
+
+## On the train
+
+train 0.2.753 · train/0.2.753 · 03f033103596823df60707a48a97dadb52959f5a · tasks 1020k, 1036c · started 1 Jan 03:41 · re-runs 1
 task 1020k · task/1020k-planners-fit · 8d55bd845de4a8bb8a80fe5bc73641af356a4604 · run 53014076800 · no version · queued 1 Jan 03:39
 task 1036c · task/1036c-driving · 4d3c9a0b535d577fedce9b9d74417e03e86e7c71 · run 53020395196 · queued 1 Jan 03:40
 
