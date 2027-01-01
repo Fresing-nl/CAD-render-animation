@@ -20,6 +20,8 @@ In this order; push after each, so that another chat can take it in early. One t
 6. **"Test reach" is red most of the time:** "Records of the run" is stopped by GitHub with a shutdown signal, without an error of its own (runs 53065337058, 53024637092). Most likely it runs out of memory or disk while it reads the run's records: measure `tools/test_reach.py collect` on one run's records (or on made-up ones of that size) and let it read them one after the other. It is a trial: if it cannot be had for little, switch it off and say so.
 7. **A fault on `main`, found by 1033a:** railway tracks drawn before there is a terrain, then "A real place": the tracks are not laid into its ground, as "Make terrain" does. Three lines in `make_place.py` before the last `yield` (`maker_rails.into_ground`), and a test that failed before. This one gets a `changes/1038a.md`.
 
+8. **`test_server_0990b.py::test_100_interrupted_films`, seeds 65 and 83:** not what 1032 mended. Both times the job still says **RUNNING** when the test's time is over: seed 65 "Opening project" with the sender stopped by its time limit (train 0.2.753, run 53077527698, first try, suite 34), seed 83 "The server does not answer since 16:16 – trying again" (run 52993064899, first try). Both were green at the second try. Is the machine only slow, or can a sender wait for ever after the server came back? Waiting for ever is a fault for the user (a render that never ends): then mend it in the app, with a test that makes it happen every time. Only slow: the test gives it time by what has been done, not by the clock.
+
 **Done when:** each point mended or reported with numbers; one `[full run]`.
 
 # 1038b – Five in one
