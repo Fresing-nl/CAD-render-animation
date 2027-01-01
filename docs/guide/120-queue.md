@@ -241,7 +241,8 @@ the key on this PC; everything renders here again.
 - **Before it says "Saved"**, the PC reads back every picture and checks its contents. The server waits for matching
   checksums before it deletes the render, even after either computer restarts. An unconfirmed render stays on the server
   beyond the seven days for unused project files. If the job names a missing picture, check the disk space and access
-  to both folders, then press **Render again**.
+  to both folders, then press **Render again**. If a file arrives shorter than the server promised on all three
+  tries, the job names the damaged file and the server keeps the render.
 - **Earlier files** with the same frame names go into a separate folder inside the film folder. The job tells you where.
   If a folder is a link, pick a folder you can write to directly and press **Render again**.
 - **The server is away** (switched off, no network): the job says since when it does not answer and keeps trying. It goes on by itself.

@@ -38,3 +38,46 @@ Merge `main` at the end (1032 and 1036c must be on it: `python3 tools/merge_trai
 **Report:** one line for each task, what was mended; for the lead's queue line: `--also` with every number that lands (1026d's and 1031a's own joined ones too).
 
 ## Reports
+
+### 1038a – What turns good work red · 1 January 2027
+
+`task/1038a-causes-on-main` starts at `f1f272b2c`, with 1032 and 1036c. [Progress](1038/a/PROGRESS.md) · [Seconds per vehicle picture](1038/a/PICTURE-TIMES.md).
+
+**For the lead.** This workspace can push Git but cannot read the Actions API. Please run `python3 tools/ci_status.py --run <green-full-run-id> --record` once. The figures below use the times already in the repository. The final push requests one full run. Its result and the new times remain open.
+
+1. **Jobs.** Main had 1,702 test files, 174 jobs and an 8.4 min target. I joined 1036b (`6f8a76f4f`) and 1036d (`62e631f13`) locally, keeping main’s task notes, task list and generated tour dump where they clashed. Both named checks failed before the fix. With 1,749 files, 177 jobs fitted the width but a 9.5 min app job exceeded the 9.2 min target. The growth test needed 193 jobs. The planner now divides the work by available Linux slots, allows a fifth for growth and packing, and tries steps of 0.2 min until both width and longest job fit. The existing limit of 178 jobs stands. All five planning checks passed on the joined tree, with no gaps or duplicates.
+
+   | Joined tree | Old jobs / target min | New jobs / target min | Planned elapsed min |
+   | --- | ---: | ---: | ---: |
+   | As joined | 177 / 9.2 | 169 / 9.6 | 10.4 |
+   | 350 extra files, copying every fifth file and its timings | 180 / 10.0 | 176 / 10.2 | 11.0 |
+   | 20% more pytest time | 181 / 10.0 | 178 / 10.2 | 11.0 |
+   | 33% more pytest time, as in the growth test | 193 / 10.0 | 175 / 11.0 | 11.8 |
+
+2. **Cab prints.** Single-threaded Nehalem changed nine part entries in the near long square cab, including the bunk. Haswell changed only the fog lamp rim. I fixed the cab subprocesses to Haswell before Python starts, keeping 1019c’s explicit Nehalem choice for its truck. From unchanged main geometry I recorded only the near high and sleeper rims, both 92 → 108 triangles. All 12 cab checks passed with a Haswell parent and the failing case also passed with a Nehalem parent. The saved long square truck passed too.
+   Two PCs can still keep different triangles in a simplified truck because of rounding. I would not expect anyone to see that at normal viewing size.
+
+3. **Assets.** Main, 1036a and 1036b took 609.7, 850.0 and 867.0 s for 28, 34 and 40 ready pictures (means 21.8, 25.0 and 21.7 s). The twelve buses alone took 363.4 s against the former 300 s timeout. Each UI list has one more saved truck. The test waits for the full list and the actual icon of “Our swoosh”, the row it clicks. Scrolling could leave those pictures behind older requests. The picker now uses the scroll position and estimated row heights to draw visible rows first, after any live preview. The scroll test failed before and passed after. The picture cache test passed too. The table gives each picture’s time and the measurement conditions.
+
+4. **Blender stops.** On each of main and 1036b I ran seed 2 fifty times and seeds 3–22 once each in the same process per checkout. No crash in 140 runs of 350 attempted edits or Undo/Redo steps. All 42 panel and key bar checks passed. Blender reported three unfreed blocks totalling 0.00045 MB on exit. The tests now print and flush the action before it starts, including the real app’s key bar steps. The original stops remain unexplained.
+
+5. **Lifting.** I counted calls and loop turns with `steady.steps`. The Make timer ran against a controlled, still-running child. The drag ran in bpy. Repeating each operation twice in a local probe exceeded every limit. The wide time checks still catch long waits and slow native work.
+
+   | Work | Once | Limit here | Twice |
+   | --- | ---: | ---: | ---: |
+   | Make timer, scaled by windows and areas | 8 | 12 | 16 |
+   | Joint move | 272 | 410 | 544 |
+   | Recalculate the live plan | 4,275 | 6,400 | 6,726 |
+   | Redraw from cache | 55 | 83 | 110 |
+
+6. **Test reach.** Kept the trial. `collect` now reads one job at a time, holds the candidate pieces compressed until retries are settled and numbers repeated keys once. I used local downloads and a synthetic source tree, 160 jobs × 11 tests × 150 modules × 20 line hits. The metadata and coverage bits matched before and after in both runs. With hits spread across 200 modules, peak collector memory fell from 2,491 to 754 MiB (125 to 126 s). With varied hits across 2,000 modules it fell from 2,384 to 434 MiB (127 to 92 s, 4.26 MB compressed input, 1.78 MB output). These are parent-process peaks under shared load. All 55 tests passed. The numbers show a memory saving. They cannot establish why GitHub stopped the job.
+
+7. **Railway tracks.** Making a real place settles tracks drawn earlier, before recording the new terrain. The new village test first found the rail stamp missing. It now finds the same tracks under the terrain, no second settling and no pending edits. All 34 Real place checks passed.
+
+8. **Interrupted films.** Main completed ten repeats each of seed 65 (3.42–4.56 s, temporary read fault on frame 12) and 83 (3.79–5.34 s, persistent read fault on frame 9). Both restart the server. I could not tie either hosted timeout to one cause. The test now allows 75 s without progress, renewed only by a new picture made or received or by server completion.
+
+   I did reproduce an endless wait after restart. Shorten frame 1 by one byte between listing and download. The sender asked for offsets 0, 70, 70, 70 and would keep asking at the new end. A reply declaring too few bytes now counts as a damaged copy. After three tries the job names the file, publishes no partial frame and keeps the render on the server. A broken connection still resumes from the right byte. All 27 server checks passed, including 100 interrupted films and the new regression.
+
+**Local checks.** The full precheck passed (175 jobs, 8.4 min target, 9.8 min planned elapsed). The API also blocked the release listing. All 189 CI tool tests and 28 guide and compatibility checks passed. The guide and What’s new cover the three changes users see. Tests used Linux and bpy 5.2.3. The available desktop Blender was 4.3.2 and downloading the matching application was blocked. The full window tests, Windows and GPU checks remain for CI.
+
+**Model and effort.** Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. The exact picker label and effort setting were unavailable to verify. High was appropriate for the crash investigation and protecting interrupted renders. No subagents.
