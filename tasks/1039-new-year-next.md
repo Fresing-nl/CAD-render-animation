@@ -100,7 +100,7 @@
 # 1038c – Five finished tasks in one, with the last causes mended
 
 **Model:** GPT-6.3 Astra · High · **First of all parts here: it brings his yes of 31 December onto `main`.**
-**Why one branch:** 1017j and 1036a, b, d, f are built and read by the lead: good. Each is red only for something they share. The lead tried to join them: 1017j joins by itself, all together meet in about six files. **1036e is green and rides the train by itself (queued 15:40)**, 1038a landed with 0.2.754. One branch, one run, one place in the train.
+**Why one branch:** 1017j and 1036a, b, d, f are built and read by the lead: good. Each is red only for something they share. The lead tried to join them: 1017j joins by itself, all together meet in about six files. **1036e is green and rides the train by itself (queued 14:40)**, 1038a landed with 0.2.754. One branch, one run, one place in the train.
 
 **Merge in this order,** never push to the old branches, rules 1, 2, 3, 5, 6 of `tasks/1036-his-yes-of-31-december.md` hold:
 `main` (start) → `task/1017j-one-cab` → `task/1036b-bodies-and-cranes` → `task/1036a-railways` → `task/1036d-platforms-and-ships` → `task/1036f-workshops-and-yards`. When 1036e has landed: `main` once more.
@@ -109,7 +109,7 @@
 
 **Mend, each with a test that failed before:**
 1. **Tracks in Japan: mended by 1036a's own chat** (`4d6cbdbb7f`), nothing to do. Look only that its newest commit (`730614f129`) is the one you merge; its run 53140563402 is green but for point 2.
-2. **`heavy.work` turns good work red:** 1.4 to 1.5 s against a median of 0.3 s in 1036a (three runs), 1036f and 1037f, 1.5 s in 1036e. It is red whenever the plan puts it in one piece **after** `heavy.import_into_project` (1.7 GB in memory), and green (0.3 – 0.4 s) without that neighbour; its own steps add up to 0.25 s in both. So the line pays for clearing away what came before. Let that be done before its clock starts, for every Heavy line. Show both orders with their times. A true slow-down must still be found.
+2. **`heavy.work` turns good work red:** 1.4 to 1.5 s against a median of 0.3 s in 1036a (two runs), 1036f and 1037f, 1.5 s in 1036e. It is red whenever the plan puts it in one piece **after** `heavy.import_into_project` (1.7 GB in memory), and green (0.3 – 0.4 s) without that neighbour; its own steps add up to 0.25 s in both. So the line pays for clearing away what came before. Let that be done before its clock starts, for every Heavy line. Show both orders with their times. A true slow-down must still be found.
 3. **The cable run can no longer be dragged (from 1036d, run 53138392770, real app r47, `cablerun`; red in both of its runs).** "INLAND" stays at 51 m when it is dragged along the line. Cause, found by reading: in `blender/drive_view.py` 1036d changed `dot.kind in ("speed", "heading")` into `dot.id[0] in (…)`. A cable run's section has the id `("section", 1)` and a kind of those two, so it is now held as a point. Keep `kind` for everybody else and leave out only 1036d's own new dots (turn, stand). The real-app test is the check; look at the other users of `drive_view` too (trains of 1036a: stops and turnouts).
 4. **1036d's tow line:** `fresing.vessel_tow_line` is in the built list of popups and not in the frozen one (`test_client_view_frozen.py`, suite 59).
 5. `python3 tools/merge_train.py --queued` when you start and before your `[full run]`: what has landed comes from `main`, and its `changes/` file goes from your branch.
