@@ -613,16 +613,16 @@ def test_a_film_only_build_knows_the_end_of(app, tmp_path):
     assert before == [1, 2, 3] and sent(app, tmp_path) == list(range(1, 60))
 
 
-@pytest.mark.parametrize("kind", ["GCODE", "DRIVE", "BED", "CABLE_LIFT", "SHIP"])
+@pytest.mark.parametrize("kind", ["GCODE", "DRIVE", "BED", "CABLE_LIFT", "SHIP", "TRAIN"])
 def test_a_step_that_can_run_on_leaves_the_end_open(app, tmp_path, kind):
     sc = film(app, 2)
-    shown(app, row(app, tmp_path, range(1, 60)), offset=1)
+    shown(app, row(app, tmp_path, [*range(1, 60), 999]), offset=1)
     anim = sc.fresing.animations[0] if len(sc.fresing.animations) else sc.fresing.animations.add()
     step = anim.blocks.add()
     step.kind = "HIDE"
     before = sent(app, tmp_path)
     step.kind = kind
-    assert max(before) < 59 and sent(app, tmp_path) == list(range(1, 60))
+    assert max(before) < 59 and sent(app, tmp_path) == [*range(1, 60), 999]
 
 
 def test_the_steps_that_make_a_film_longer_are_known():
@@ -634,7 +634,7 @@ def test_the_steps_that_make_a_film_longer_are_known():
                 with open(os.path.join(d, n), encoding="utf-8") as fh:
                     if "k.last_key = " in fh.read():
                         found.add(os.path.relpath(os.path.join(d, n), base).replace(os.sep, "/"))
-    assert found == {"cable_lift.py", "drive.py", "ship_moves.py", "transporter.py", "vehicle_combos.py", "steps/gcode.py"}
+    assert found == {"cable_lift.py", "drive.py", "rail_drive.py", "ship_moves.py", "transporter.py", "vehicle_combos.py", "steps/gcode.py"}
 
 
 def test_a_clip_and_a_volume(app, tmp_path):

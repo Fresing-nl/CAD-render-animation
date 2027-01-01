@@ -70,13 +70,16 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | cascade, dam, barrage, sluice, sluice gate, white water, waterfalls, spray, falls | #water-falls |
 | step in the river, river falls, height of the waterfall | #water-drop, #water-falls |
 | moving water, water round a part, splash, spray, bow wave, water follows, water simulation, fluid, foam behind a part, muddy water, wet parts, spray drops | #moving-water |
-| shed, store, office, warehouse, buildings, yard, apron, levelling, move a building, place a building | #outdoor-buildings |
+| draw a yard, shed, store, office, warehouse, buildings, yard, apron, levelling, move a building, place a building | #outdoor-buildings |
 | open the garage door in the animation, garage door | #maker-doors |
 | concrete mixer, mixer truck, cement mixer, truck mixer, refuse collector, garbage truck, bin lorry, dustcart, own logo on a truck, company name on a truck, livery, paint scheme, vuilniswagen, betonmixer, Fahrmischer, Müllwagen | #vehicle-paint |
 | parking, car park, parking lot, parking garage, multi-storey, parking bay, lorry yard, truck parking, carpark, parkeerplaats, parkeergarage, Parkplatz, Parkhaus | #car-parks |
 | railway, railroad, rails, rail track, train track, tram, tramway, light rail, metro, crane rail, narrow gauge, sleepers, ties, ballast, spoor, spoorlijn, rails in de straat, kraanbaan, Gleis, Schiene, Bahn, Straßenbahn | #railway-tracks |
-| turnout, railway switch, points of a track, frog, railway crossing, diamond crossing, wissel, kruising van sporen, Weiche | #railway-turnouts |
+| turnout, American railway, switch stand, British track, Japanese track, desert railway, ore line, railway switch, points of a track, frog, railway crossing, diamond crossing, wissel, kruising van sporen, Weiche | #railway-turnouts |
 | railway yard, shunting yard, marshalling yard, sidings, ladder of tracks, emplacement, rangeerterrein, Rangierbahnhof | #railway-yard |
+| industrial yard, factory yard, random yard, harbour, port, wharf, meadow, countryside, random surroundings, hafen, haven, kade, bedrijfsterrein | #outdoor-generate |
+| concrete slab, paving, asphalt, quay wall, bollard, fender, fence, gate, sheet piles, hek, zaun, kaai | #outdoor-surfaces |
+| foundation, driveway to the hall, access road, level the ground under the hall | #outdoor-workshop-down |
 | parking slots, slots, bays on a deck, parking on my own model, car deck | #slots-here |
 | tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants, #plants-brush |
 | region, climate, country, tropical, palm trees, mediterranean, desert plants, from a place, coordinates, map link, other trees | #plants-region |
@@ -282,6 +285,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | pale paint, paint looks pale, washed out, faded, wrong colour in the render, old colours, agx, khronos, tone mapping, colour view | #true-colours |
 | google maps, openstreetmap, osm, map link, coordinates, latitude, longitude, real location, real site, my town, city, terrain from a map, height data, satellite, village, dutch coast, beach, tide, NAP | #real-place |
 | map credit, copyright line in the picture, line at the top of my picture, contributors | #real-place-credits |
+| many buildings make the project slow | #many-buildings |
 | small line about openstreetmap in my picture | #real-place-credits |
 | parked cars and lamps along the streets of a real place, parked cars, street lamps, traffic signs, ditches, orchards, crops, farm tracks | #real-place-things |
 | keep the cable tight when sheaves move, winch payout over moving sheaves | #moving-cable |
@@ -305,13 +309,18 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
 | spmt, modular transporter, self-propelled, transporter, heavy haul, move a ship section, many wheels, axle lines, load-out, load onto a barge | #heavy-transporters |
 | car, truck, lorry, van, trailer | #add-vehicles |
+| put a truck beside the machine | #add-vehicles |
 | side door, truck door, truck window, serving hatch, awning, market truck, sliding door of a truck | #truck-doors |
 | put a trailer behind my truck, how wide a road does a truck with a trailer need, truck with a trailer, truck and trailer, semi-trailer truck, articulated lorry, artic, tractor unit, change the trailer, hang a trailer on, combination, turning circle of a truck, oplegger, vrachtwagen met oplegger, Sattelzug, Auflieger | #truck-and-trailer |
 | put a train together, make a goods train, add a wagon to a train, random train, container train, ready-made train, put a train on the track, locomotive with wagons, railway wagons in a yard, freight train, passenger train, trein samenstellen, goederentrein, wagons, Zug zusammenstellen, Güterzug, Rangierbahnhof | #trains |
+| train, goods train, locomotive, animate a train, train animation, trein, Zug, bogies turn, set the points, turnout position | #train-drive |
+| gantry crane on rails, portal crane on rails, rail crane, machine on rails, kraan op rails, Kran auf Schienen | #train-own |
 | save my own truck, my own vehicle, keep a vehicle, save as mine, vehicle library, ready-made truck, frvehicle | #own-vehicles |
 | traffic, traffic on the road, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
 | why is the sand wet, wet sand, surf, breaking waves, breakers, swash, wash, waves on the shore, waves run up, branding, nat zand, golven op het strand | #beach-waves |
 | lift cables, hoist a cable, cable rack, cable over the machine, quadrant, crane lays a cable, slings on a cable, cable grip, load the machine | #cable-lift |
+| moor, berth, dock a ship, come alongside, crew transfer, bump and jump, tug and barge, towing, tow rope, station keeping, DP | #ready-manoeuvres |
 | sail a boat, steer a ship, ship along a line, captain, boat driving, manoeuvre | #drive-ship |
 | Claude, Claude Desktop, ChatGPT, artificial intelligence, assistant, chatbot, MCP, AI helper, connect an AI, let AI in | #ai-apps |
 | customer does not want AI, confidential model, privacy, secret model, no AI, AI permission, what does the AI see, NDA | #ai-level |
+| put a bus in the scene | #buses |

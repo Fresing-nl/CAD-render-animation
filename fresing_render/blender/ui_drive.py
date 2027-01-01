@@ -9,7 +9,7 @@ from ..core import drive_models, drive_take
 from ..core.words import plural
 from . import drive as DR
 from . import drive_dots as DD
-from . import drive_sea, ops_test_drive, units_fields, vehicle_drive
+from . import drive_sea, ops_manoeuvres, ops_test_drive, units_fields, vehicle_drive
 from .ui import _Panel, big, gap, header_status, hint, list_rows, split_props, steps, where, wrap
 
 
@@ -63,7 +63,9 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         scene = context.scene
         n = len(DR.items(scene))
         gone = sum(1 for it in DR.items(scene) if DR.thing_of(scene, it) is None)
-        header_status(self.layout, f"{gone} without a thing" if gone else plural(n, "path") if n else "none",
+        t = len(scene.fresing.trains)                      # (task 0905e2: trains on tracks, in the fold below)
+        header_status(self.layout, f"{gone} without a thing" if gone else ", ".join(
+            [plural(k, w) for k, w in ((n, "path"), (t, "train")) if k]) or "none",
                       icon="ERROR" if gone else "NONE", alert=bool(gone))
 
     def draw(self, context):
@@ -82,10 +84,12 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         big(layout, "fresing.drive_live", "Drive it yourself…", "EVENT_UP_ARROW")
         layout.operator("fresing.drive_road", text="Along a road…", icon="CURVE_PATH")
         ops_test_drive.draw_rows(layout, scene)
-        from . import ui_vehicle_combos
+        ops_manoeuvres.draw_menu(layout, context)
+        from . import ui_rail_drive, ui_vehicle_combos
         if not len(s.drives):
             hint(layout, context, "Anything goes along a path: a machine, a vehicle, a pallet. It follows the ground.")
             ui_vehicle_combos.draw(layout, context)
+            ui_rail_drive.draw(layout, context)
             return
         row = layout.row()
         row.template_list("FRESING_UL_drives", "", s, "drives", s, "drives_index", rows=list_rows(len(s.drives), 1, 5))
@@ -93,6 +97,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         item = DR.active(scene)
         if item is None:
             ui_vehicle_combos.draw(layout, context)
+            ui_rail_drive.draw(layout, context)
             return
         ob = DR.thing_of(scene, item)
         if len(item.takes):
@@ -120,6 +125,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         if drive.kind == "spmt":                                       # task 0889c
             from .ui_transporter import draw_program
             draw_program(layout, item, drive)
+        ops_manoeuvres.draw_tow(layout, scene, item)
         col = split_props(layout)
         col.prop(item, "speed_shown", text=f"Speed ({unit})")
         if drive.kind == "glide":
@@ -143,6 +149,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         big(layout, "fresing.drive_add_step", "Add to animation", "RENDER_ANIMATION")
         _state(layout, context, scene, item)
         ui_vehicle_combos.draw(layout, context)
+        ui_rail_drive.draw(layout, context)
 
 
 def _dot(layout, item, drive, unit) -> None:
@@ -154,7 +161,8 @@ def _dot(layout, item, drive, unit) -> None:
     else:
         what, _i, _k = got
         fld, text, title = {"point": ("dot_wait", "Stands here (s)", "Point"), "speed": ("dot_speed", f"Here ({unit})", "Speed dot"),
-                            "heading": ("dot_angle", "Turned (°)", "Turn dot")}[what]
+                            "heading": ("dot_angle", "Turned (°)", "Turn dot"), "turn": ("dot_angle", "Turns (°)", "Turn on the spot"),
+                            "stand": ("dot_wait", "Stands here (s)", "Holds her place")}[what]
         ln = DD._LINES.get(item.name)
         dot = next((d for d in ln["line"].dots if d.id == got), None) if ln and ln["line"] is not None else None
         row.label(text=dot.text if dot is not None else title, icon="DOT")

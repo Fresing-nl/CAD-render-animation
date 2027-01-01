@@ -92,10 +92,11 @@ def _pantograph(v):
         s.boxes.append(((.10, 2 * w, .06), (float(head[0]), 0, float(head[1]) + .05)))
         return s.ready()
     # ---- the frame on four insulators
+    # Match the insulator at Close. Two sets of rounded feet count towards the locomotive limit.
     x0, x1, wy = *SIZES[v.size][4:], .43
     for x in (x0 + .07, x1 - .07):
         for y in (wy, -wy):
-            s.put(insulator((x, y, .012), BASE - .012), M.slab("INSULATOR FOOT", "roofgrey", M.arc(x, y, .085, 0, 360, v.pick(20, 10, 5) + 1)[:-1], TOP, 0, .014, .003))
+            s.put(insulator((x, y, .012), BASE - .012), M.slab("INSULATOR FOOT", "roofgrey", M.arc(x, y, .085, 0, 360, v.pick(16, 10, 5) + 1)[:-1], TOP, 0, .014, .003))
     if v.near:
         for y in (wy, -wy):
             s.put(M.slab("PANTO FRAME", red, [(y - .035, BASE), (y + .035, BASE), (y + .035, BASE + .065), (y - .035, BASE + .065)], FRONT, x0, x1, .007, seg=v.pick(2, 1, 1)))
@@ -233,7 +234,7 @@ def _gear(v):
 
 LONG = Number("long", "Length", .4, 8.0, .1)
 MODULES = (
-    Thing("pantograph", "Pantograph", pantograph, version=2, weight=5, kinds=WIRED, room=lambda v: 2.0, high=lambda v: .70 if v.up == "no" else v.reach_up, most=4, mass=.25, power=25000, gives=("wire",), usual={"reach_up": 1.95},
+    Thing("pantograph", "Pantograph", pantograph, version=3, weight=5, kinds=WIRED, room=lambda v: 2.0, high=lambda v: .70 if v.up == "no" else v.reach_up, most=4, mass=.25, power=25000, gives=("wire",), usual={"reach_up": 1.95},
           asks=("wide",), fields=(Field("arms", "Its arms", (Option("one", "One arm"), Option("four", "Four arms, the old kind", 0))), Field("size", "Size", (Option("small", "Small, within its place"), Option("large", "Large, the knee over the cab's roof"))), Field("up", "Raised", (Option("no", "Down"), Option("yes", "Up", 0))), Field("head_wide", "Head", (Option("1.95", "1950 mm"), Option("1.6", "1600 mm"))), Number("reach_up", "Raised: head above the roof", .6, 3.0, .01))),
     Thing("gear_box", "Main switch and bus bar", gear_box, version=2, weight=3, kinds=WIRED, room=lambda v: v.long, grow="long", likes=2.0, fields=(LONG,), high=lambda v: .46, most=6, mass=.6),
 )

@@ -14,6 +14,7 @@ import bpy
 from ..core import rail_draw as D
 from ..core import rail_net as N
 from ..core import rail_offer as O
+from ..core import rail_regions as RG
 from ..core import rail_types as T
 from ..core import units
 from ..core.words import plural
@@ -97,6 +98,10 @@ def draw_new(col, scene, mk, more: bool) -> None:
     row = c.row(align=True)
     row.label(text="Country")
     row.prop(mk, "rail_country", text="")
+    for line in (textwrap.wrap(RG.says("" if mk.rail_country == "PLAIN" else mk.rail_country) or "Turnouts look as they do there.", 36) + [""] * 2)[:2]:          # (always two rows)
+        r = c.row()
+        r.active = False
+        r.label(text=line)
     row = c.row(align=True)
     row.prop(mk, "rail_new_count", text="Side by side")
     r = row.row(align=True)

@@ -1,0 +1,310 @@
+{
+ "label": "Loader crane, taken off at the rear",
+ "rows": [
+  {
+   "choice": "Where it stands",
+   "options": [
+    {
+     "name": "At the rear",
+     "at": 0,
+     "why": "",
+     "usual": true
+    }
+   ]
+  },
+  {
+   "choice": "Size",
+   "options": [
+    {
+     "name": "6 tm",
+     "at": 1,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "10 tm",
+     "at": 2,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "14 tm",
+     "at": 3,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "On the truck",
+   "options": [
+    {
+     "name": "On its frame",
+     "at": 1,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Taken off, the frame stays",
+     "at": 4,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Extensions",
+   "options": [
+    {
+     "name": "2",
+     "at": 5,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "4",
+     "at": 6,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "6",
+     "at": 7,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Of these pulled out by hand",
+   "options": [
+    {
+     "name": "0",
+     "at": 8,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "2",
+     "at": 9,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "4",
+     "at": 10,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "On the boom",
+   "options": [
+    {
+     "name": "Hook",
+     "at": 11,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Pallet fork",
+     "at": 12,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Brick clamp",
+     "at": 13,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Clamshell",
+     "at": 14,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Rope winch",
+     "at": 15,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Worked from",
+   "options": [
+    {
+     "name": "Remote control",
+     "at": 1,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Levers beside it",
+     "at": 16,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Hoses",
+   "options": [
+    {
+     "name": "Along the booms",
+     "at": 5,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Inside the booms",
+     "at": 17,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Legs for the road",
+   "options": [
+    {
+     "name": "Swing up",
+     "at": 1,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Do not swing up",
+     "at": 18,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Stands",
+   "options": [
+    {
+     "name": "Folded for the road",
+     "at": 1,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Lying over the bed",
+     "at": 5,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "At work",
+     "at": 11,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Support legs",
+   "options": [
+    {
+     "name": "As it stands",
+     "at": 1,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "In, swung up",
+     "at": 1,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Out, above the road",
+     "at": 19,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Down on plates",
+     "at": 20,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: turned from the rear, + to the right (behind the cab up to 105\u00b0)",
+   "options": [
+    {
+     "name": "-180",
+     "at": 21,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "0",
+     "at": 22,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "180",
+     "at": 23,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: reach",
+   "options": [
+    {
+     "name": "2",
+     "at": 24,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "13",
+     "at": 25,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "24",
+     "at": 25,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: hook above the road",
+   "options": [
+    {
+     "name": "0",
+     "at": 26,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "9",
+     "at": 27,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "18",
+     "at": 27,
+     "why": "",
+     "usual": false
+    }
+   ]
+  }
+ ],
+ "count": 28
+}

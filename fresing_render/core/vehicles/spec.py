@@ -21,6 +21,7 @@ import copy
 import json
 import math
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Callable, Optional
 
 FORMAT = 1
@@ -57,8 +58,13 @@ class Field:
     group: str = ""                     # its heading on the page
     sort = "one"
 
-    def ids(self) -> tuple:
+    @cached_property
+    def _ids(self) -> tuple:
+        # A frozen field is shared by many candidate layouts. Replacing its options makes a fresh field.
         return tuple(o.id for o in self.options)
+
+    def ids(self) -> tuple:
+        return self._ids
 
     def takes(self, v) -> bool:
         return isinstance(v, str) and v in self.ids()
@@ -643,6 +649,9 @@ def can_be_full(sp: dict) -> bool:
 
 def usual_quality(sp: dict) -> dict:
     """The vehicle without what was said about its quality: what is kept as a vehicle of one's own, or put down in numbers, begins as any other."""
+    if sp.get("cab_plates"):
+        from . import cab_things
+        sp = cab_things.without_names(sp)
     return {k: v for k, v in sp.items() if k != "quality"}
 
 
@@ -679,6 +688,8 @@ def read(text: str) -> Optional[dict]:
 def shape_key(sp: dict) -> str:
     """What the mesh depends on: equal keys share one shape. The version it was made with is part of it."""
     if _framed(sp) is not None:
+        if sp.get("cab_plates"):                                      # the shape depends on lettering, but cache keys must not carry names
+            sp = {**sp, "cab_plates": hashlib.sha256(json.dumps(sp["cab_plates"], sort_keys=True).encode()).hexdigest()}
         return f"{sp['design']}.{sp.get('made', 1)} " + json.dumps({f.id: sp.get(f.id) for f in fields(sp) if f.shape and not quiet(f.id, sp.get(f.id))}, separators=(",", ":"), sort_keys=True)
     return f"{sp['design']}.{sp.get('made', 1)} " + " ".join(f"{f.id}={sp[f.id]}" for f in fields(sp) if f.shape)
 
@@ -718,11 +729,12 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
     """The vehicle of this number. ``hold`` = what is held, one id or several: ``{"group": "truck"}``, ``{"kind": "van", "scheme":
     "white"}``, ``{"colours": ["RAL 5010", "RAL 3020", "RAL 9016"]}``, ``{"dirt": 0.1}``, ``{"cab": ("day", "sleeper")}``. One design, several, or how often each:
     ``{"design": "van_a"}``, ``("van_a", "van_b")``, ``{"van_a": 3, "van_b": 1}`` (kinds and fields take such numbers too). Only designs on
-    offer are drawn, unless one is held by its id. Trucks start from what they are for: ``use``, ``place`` and more to hold – ``truck_uses.Hold``."""
-    from . import paint, truck_uses
+    offer are drawn, unless one is held by its id. Trucks start from what they are for: ``use``, ``place`` and more to hold – ``truck_uses.Hold``;
+    buses too, from their own table: ``bus_uses``."""
+    from . import bus_uses, paint, truck_uses
     hold = dict(hold or {})
     if {"use", "place"} & set(hold):
-        return truck_uses.random_truck(seed, hold)
+        return bus_uses.random_bus(seed, hold) if bus_uses.meant(hold) else truck_uses.random_truck(seed, hold)
 
     def held(n):
         v = hold.get(n)
@@ -748,6 +760,8 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
         raise ValueError("No vehicle fits what is held")
     if truck_uses.has(kid) and all(d.frame is not None for d in ks[kid]):
         return truck_uses.random_truck(seed, hold, tuple(d.id for d in ks[kid]))
+    if kid == "bus" and (known := tuple(d.id for d in ks[kid] if bus_uses.draws(d.id, int(hold.get("version") or 0)))):
+        return bus_uses.random_bus(seed, hold, known)
     k = get(kid)
     did = pick(seed, "design", [(d.id, weight("design", d.id, d.weight)) for d in ks[kid]]) or ks[kid][0].id
     d = design(did)

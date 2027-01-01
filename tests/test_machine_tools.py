@@ -79,11 +79,6 @@ def a_tool_stands_clear_and_moves_from_end_to_end(machine, tool):
             assert not got, (m.id, end, got)
 
 
-@pytest.mark.parametrize("machine,tool", OTHERS)
-def test_every_choice_of_a_tool_can_be_drawn_and_is_light(machine, tool):
-    every_choice_of_a_tool_can_be_drawn_and_is_light(machine, tool)
-
-
 def every_choice_of_a_tool_can_be_drawn_and_is_light(machine, tool):
     sp = with_tool(machine, tool)
     for what, s in [("as it is", sp), *choices(sp)]:
@@ -172,11 +167,6 @@ def twins(m, level="near") -> dict:
     return out
 
 
-@pytest.mark.parametrize("machine,tool", OTHERS)
-def test_no_two_sheets_lie_in_one_plane(machine, tool):
-    no_two_sheets_lie_in_one_plane(machine, tool)
-
-
 def no_two_sheets_lie_in_one_plane(machine, tool):
     bad = {}
     for what, s in [("as it is", with_tool(machine, tool)), *choices(with_tool(machine, tool))]:
@@ -191,11 +181,6 @@ def no_two_sheets_lie_in_one_plane(machine, tool):
 
 
 FINE = {"BEACON FOOT / BEACON", "MAST CROSS / CHAIN WHEEL", "MAST RAIL / CHAIN WHEEL", "MAST CROSS / CYLINDER PORT"}      # (as in test_machine_frame.py: not of a tool)
-
-
-@pytest.mark.parametrize("machine,tool", OTHERS)
-def test_nothing_of_a_tool_hangs_in_the_air(machine, tool):
-    nothing_of_a_tool_hangs_in_the_air(machine, tool)
 
 
 def nothing_of_a_tool_hangs_in_the_air(machine, tool):

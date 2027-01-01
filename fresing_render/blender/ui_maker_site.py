@@ -99,6 +99,7 @@ def draw(col, context, number, more: bool) -> None:
         row.operator("fresing.yard_draw", icon="MESH_PLANE",
                      depress=OW.running() and OW._TOOL.get("kind") == "YARD")
     ui_maker_generate.outdoors(col, context)             # task 0860b
+    col.operator("fresing.area_workshop", icon="IPO_LINEAR")     # task 0860h: a pad under it and a road to its door
     _hint(col, context, "Drag a building in the view to move it; press R while you drag to turn it. The ground, its "
                         "doors' aprons and the plants follow when you let go.")
     draw_list(col, scene)

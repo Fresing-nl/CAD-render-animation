@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.756"
+__version__ = "0.2.757"
 
 _modules = []
 
@@ -189,12 +189,16 @@ def register():
     vehicle_drive.register()                 # task 0847g: its wheels turn and steer on a drive (after the ride's hook)
     from .blender import vehicle_combos
     vehicle_combos.register()                # task 0884c: what hangs behind it comes along (the last hook of a drive)
+    from .blender import rail_drive
+    rail_drive.register()                    # task 0905e2: a train is no ground, it is carried by a film
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
     from .blender import cable_run
     from .blender import run_dots
     run_dots.register()
     cable_run.register()                     # task 0879b: a cable run's line is a drive, its pit and marks go into the live ground
+    from .blender import rail_drive_view
+    rail_drive_view.register()               # task 0905e2: the ways of trains
     from .blender import ops_vehicles
     ops_vehicles.register()                  # task 0836g: the page's colours and dirt
     from .blender import ops_parts, parts_arrows
@@ -330,6 +334,8 @@ def register():
     surroundings.register()                  # task 0638: the open ground follows the terrain and the workshop
     from .blender import maker_coast
     maker_coast.register()                   # task 0873a: the beach beyond the terrain, its save / load, its hooks
+    from .blender import maker_area
+    maker_area.register()                    # task 0860h: surfaces, quays and fences follow the terrain
     from .blender import shore_maps
     shore_maps.register()                    # task 0842b: the waves on the terrain's own coast, made in the background
     from .blender import maker_roads
@@ -395,6 +401,8 @@ def register():
     ship_moves.register()                    # task 0890f: big ships, their load and their tugs
     from .blender import drive_sea
     drive_sea.register()                     # task 0843b: vessels drive over the sea
+    from .blender import vessel_tow
+    vessel_tow.register()                    # task 0843c: what a vessel tows
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
@@ -561,6 +569,8 @@ def unregister():
     ship_moves.unregister()                  # task 0890f
     from .blender import drive_sea
     drive_sea.unregister()                   # task 0843b
+    from .blender import vessel_tow
+    vessel_tow.unregister()                  # task 0843c
     from .blender import place_fetch
     place_fetch.unregister()                 # task 0863b: a fetch under way ends
     from .blender import vehicle_rig
@@ -584,7 +594,8 @@ def unregister():
     from .blender import drive_road
     drive_road.unregister()
     vehicle_terrain.unregister()             # task 0847d
-    from .blender import maker_coast
+    from .blender import maker_area, maker_coast
+    maker_area.unregister()
     maker_coast.unregister()
     from .blender import maker_extras
     maker_extras.unregister()                # task 1015a
@@ -727,8 +738,12 @@ def unregister():
     from .blender import run_dots
     run_dots.unregister()
     cable_run.unregister()                   # task 0879b
+    from .blender import rail_drive_view
+    rail_drive_view.unregister()             # task 0905e2
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
+    from .blender import rail_drive
+    rail_drive.unregister()                  # task 0905e2
     from .blender import cable_lift
     cable_lift.unregister()                  # task 0870d
     from .blender import vehicle_combos

@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import machine_kit as M
-from ..kit import FRONT, SIDE, revolve, rounded, tube
+from ..kit import FRONT, SIDE, rect, revolve, rounded, tube
 from ..train_frame import Number, Thing
 from ._look import LIMITS, Look, drawn
 
@@ -58,6 +58,34 @@ def _plough(v):
                 t = np.array([.60, .60 * .25, .12])
                 s.close(M.bolt((x(y + q) + lean * (1 - (h - z0) / .265) + .001, y + q, h), tuple(t), .018), both=True)
     s.put(tube("PLOUGH BEAM", "chassis", [(-.30, -1.15, .50), (-.30, 1.15, .50)], .040, v.pick(14, 8, 5)))
+    return s.ready()
+
+
+@drawn
+def blades(v):
+    return _blades(v)
+
+
+def _blades(v):
+    """Two dark sheets, one before each wheel, hollow like a shovel, on an arm and a strut from the headstock; nothing between them."""
+    s = Look(v, LIMITS["thing"])
+    n = v.pick(12, 7, 3)
+    z = np.linspace(.115, .560, n)
+    x = -.10 + .15 * ((.560 - z) / .445) ** 2.2
+    for a, b, d in ((.47, .76, .0), (.76, 1.06, -.045)):          # from the inside out, the outer half led back a little
+        q = [(a_, h) for a_, h in zip(x, z)]
+        p = M.slab("RAIL BLADE", "castiron", [*q, *[(a_ - .010, h) for a_, h in q[::-1]]], SIDE, a, b, 0, angle=40)
+        p.V[:, 0] += np.where(p.V[:, 1] > (a + b) / 2, d, 0.0)
+        s.both(p)
+    s.both(M.slab("BLADE FOOT", "rubber", rect(.49, .075, 1.04, .150, .02, 2), FRONT, .012, .026, 0))
+    if v.near:
+        for y in (.60, .92):
+            s.both(M.slab("BLADE ARM", "chassis", rounded([(-.34, .62), (-.09, .62), (-.075, .30), (-.02, .20), (-.10, .20), (-.20, .46), (-.34, .54)], .02, 2), SIDE, y - .010, y + .010, .003, seg=1))
+            s.close(M.bolt((-.10, y, .50), (1, 0, 0), .018), M.bolt((-.085, y, .36), (1, 0, 0), .018), both=True)
+        s.both(tube("BLADE STRUT", "chassis", [(-.30, .78, .60), (-.08, .78, .26)], .022, v.pick(12, 7, 4)))
+        s.box("BLADE BEAM", "chassis", (-.36, -.28), (-1.05, 1.05), (.56, .64), .006, 1)
+    else:
+        s.box("BLADE ARM", "chassis", (-.34, -.07), (.66, .86), (.40, .66), 0, 0, both=True)
     return s.ready()
 
 
@@ -146,10 +174,46 @@ def pump(s, v, a, b, w, z0, top, mat):
             s.both(*M.hose([(x0, w - .012 - .01 * i, top + .04), (x0 + .02, w + .002, z0 + .30 - d * .3), ((x0 + x1) / 2, w + .004, z0 + .20 - d * .5), (x1 - .02, w + .002, z0 + .28), (x1, w - .015, top + .04)], .012, ends=False))
 
 
+@drawn
+def fuel_tank(v):
+    return _tank(v)
+
+
+def _tank(v):
+    """The fuel tank of a diesel: a wide steel drum pressed flat, its ends domed and welded on, a filler and a glass on each side; it hangs in two saddles."""
+    s, L, top = Look(v, LIMITS["thing"]), v.long, v.floor - .13
+    w, z0 = 1.25, max(.36, top - v.deep)
+    m, h = (top + z0) / 2, (top - z0) / 2
+    ring = rounded([(-w, m - h * .45), (-w + .27, z0), (w - .27, z0), (w, m - h * .45), (w, top - .10), (w - .10, top), (-w + .10, top), (-w, top - .10)], [.16, .14, .14, .16, .08, .06, .06, .08], v.pick(6, 3, 1))
+    if not v.near:
+        s.put(M.slab("FUEL TANK", "chassis", ring, FRONT, -L, 0, 0))
+        return s.ready()
+    s.boxes.append(((L, 2 * w, top - z0), (-L / 2, 0, m)))
+    s.put(M.slab("FUEL TANK", "chassis", ring, FRONT, -L + .03, -.03, .012, seg=v.pick(3, 1, 1)))
+    for a, b in ((-L, -L + .035), (-.035, 0)):                     # the ends stand a little proud, a weld round them
+        s.put(M.slab("TANK END", "chassis", M.grown(ring, .012), FRONT, a, b, .010, seg=v.pick(3, 1, 1)))
+    for x in (-L * .28, -L * .72):
+        s.put(M.slab("TANK STRAP", "chassis", M.grown(ring, .009), FRONT, x - .045, x + .045, .004, seg=1))
+        s.both(M.slab("TANK SADDLE", "chassis", [(x - .09, top - .06), (x + .09, top - .06), (x + .07, top + .14), (x - .07, top + .14)], SIDE, w - .34, w - .10, .004))
+    x = -L * .5
+    q = np.array([[1, 0, 0], [0, .80, -.60], [0, .60, .80]])
+    s.both(*[p.moved(q, (x, w - .02, top - .13)) for p in (M.turned("FUEL FILLER", "castiron", [(0, 0), (.075, 0), (.075, .03), (.060, .035), (.060, .085), (0, .085)], 24), M.turned("FUEL CAP", "tap_red", [(0, .085), (.066, .085), (.070, .092), (.066, .118), (.030, .126), (0, .126)], 24))])
+    s.both(M.slab("FUEL GLASS", "chassis", rect(x + .40, m - .13, x + .47, m + .15, .02, 3), SIDE, w - .006, w + .010, .003), M.slab("FUEL GLASS", "pane", rect(x + .42, m - .10, x + .45, m + .12, .012, 3), SIDE, w + .008, w + .012, 0))
+    if v.close:
+        for g in (1, -1):
+            R = np.stack([np.array([-g, 0, 0.]), np.array([0, 0, 1.]), np.array([0, g, 0.])], 1)
+            s.put([p.moved(R, (x - g * .10 + g * .30, g * (w + .0005), m + .06)) for p in M.letters("DIESEL 6400 L", .040, "white", weight=.15)], [p.moved(R, (x - .42, g * (w + .0005), m + .08)) for p in M.sticker("warn", .100)])
+        s.both(*M.hose([(x + .52, w - .10, top), (x + .56, w + .01, top - .02), (x + .60, w + .015, top + .10), (x + .62, w - .06, top + .22)], .015, ends=False))
+        s.both(M.turned("TANK DRAIN", "brass", [(0, 0), (.022, 0), (.022, .03), (0, .03)], 12).moved(np.array([[1, 0, 0], [0, 0, 1.], [0, -1., 0]]), (x + .3, w - .40, z0 + .001)))
+    return s.ready()
+
+
 LONG = Number("long", "Length", .4, 8.0, .1)
 MODULES = (
+    Thing("rail_blades", "Blades before the wheels", blades, version=1, where="end", weight=1, kinds=("rail_loco", "rail_coach"), mass=.12),
     Thing("plough", "Snow plough", plough, version=2, where="end", weight=1, kinds=("rail_loco", "rail_coach"), mass=.2),
     Thing("battery", "Battery box", boxes("BATTERY BOX", 1.26, .5), version=2, where="below", asks=("floor",), weight=3, kinds=("rail_loco", *SEATED), room=lambda v: v.long, grow="long", likes=1.6, fields=(LONG,), high=lambda v: .5, most=4, mass=1.0),
     Thing("converter", "Converter boxes", boxes("CONVERTER BOX", 1.24, .55, 1.3), where="below", asks=("floor",), weight=3, kinds=("rail_loco", *SEATED), room=lambda v: v.long, grow="long", likes=2.4, fields=(LONG,), high=lambda v: .55, most=4,
           mass=1.6),
+    Thing("fuel_tank", "Fuel tank", fuel_tank, version=2, where="below", asks=("floor",), weight=4, kinds=("rail_loco", "rail_coach"), room=lambda v: v.long, grow="long", likes=3.0, fields=(LONG, Number("deep", "Depth", .40, .90, .01)), usual={"deep": .55}, high=lambda v: v.deep, most=2, mass=1.2),
 )

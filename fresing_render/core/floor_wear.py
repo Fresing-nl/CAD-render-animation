@@ -11,6 +11,7 @@ Metres, in the floor's own coordinates: the machine at the origin, the hall's lo
 from __future__ import annotations
 
 import math
+import zlib
 from dataclasses import dataclass
 
 LANE = 1.3            # half the width of a lane: the yellow line lies 2.6 m outside the machine's area
@@ -235,93 +236,147 @@ def _aisle_clear(machines, ax, ay, bx, by, half) -> bool:
     return True
 
 
-def wear_map(ws, cell: float = MAP_CELL, seed: int = 1, margin: float = MAP_MARGIN, machines=()) -> WearMap | None:
-    """The wear map of a workshop (``core/workshop.Workshop``), or None when it has no corners. The same workshop and
-    seed give the same map, cell for cell. ``machines`` (task 0725): the outlines of what stands on the floor (the
-    machine's footprint, (x, y) points) – a truck lane keeps clear of them: a room's aisle moves beside the machine
-    where the room has space for it, and ends before it where not; a lane from a door fades out before it. None or
-    empty: the map as before 0725, cell for cell."""
-    import numpy as np
-    from . import workshop as WS
+MANY = 8                            # task 0820c: from this many buildings on each room's stains are its own …
+GRID = 16.0                         # … and the map's corner lies on a grid (m), so a building that moves shifts no other's
+DUST_FAR = 5.5                      # metres: no dust worth a number (1/255) beyond this from a wall
+STAIN_FAR = 4.0                     # … and no stain beyond this from its middle
+
+
+def map_box(ws, margin: float = MAP_MARGIN, many: bool = False) -> tuple | None:
+    """(x0, y0, x1, y1) a workshop's wear map covers, None without corners."""
     if not ws.nodes:
         return None
     xs = [p[0] for p in ws.nodes.values()]
     ys = [p[1] for p in ws.nodes.values()]
-    x0, y0 = min(xs) - margin, min(ys) - margin
-    w = max(1, int(math.ceil((max(xs) + margin - x0) / cell)))
-    h = max(1, int(math.ceil((max(ys) + margin - y0) / cell)))
-    gx, gy = np.meshgrid(x0 + (np.arange(w) + 0.5) * cell, y0 + (np.arange(h) + 0.5) * cell)
-    rng = np.random.default_rng(int(seed))
+    box = (min(xs) - margin, min(ys) - margin, max(xs) + margin, max(ys) + margin)
+    if many:
+        box = (math.floor(box[0] / GRID) * GRID, math.floor(box[1] / GRID) * GRID,
+               math.ceil(box[2] / GRID) * GRID, math.ceil(box[3] / GRID) * GRID)
+    return box
+
+
+def wear_map(ws, cell: float = MAP_CELL, seed: int = 1, margin: float = MAP_MARGIN, machines=(), box=None, region=None,
+             many: bool = False) -> WearMap | None:
+    """The wear map of a workshop (``core/workshop.Workshop``), or None when it has no corners. The same workshop and
+    seed give the same map, cell for cell. ``machines`` (task 0725): the outlines of what stands on the floor (the
+    machine's footprint, (x, y) points) – a truck lane keeps clear of them: a room's aisle moves beside the machine
+    where the room has space for it, and ends before it where not; a lane from a door fades out before it. None or
+    empty: the map as before 0725, cell for cell.
+
+    Task 0820c: every lane, wall and stain is worked out where it reaches only (a site of 20 halls took 11 s at every
+    change). ``many`` (a site of ``MANY`` buildings or more): each room's stains come from its own id. ``box``: what the
+    whole map covers (``map_box``), ``region`` = (i0, i1, j0, j1): only these rows and columns of it are worked out – ``ws``
+    then needs the rooms near them only."""
+    import numpy as np
+    from . import workshop as WS
+    box = box or map_box(ws, margin, many)
+    if box is None:
+        return None
+    x0, y0 = box[:2]
+    w = max(1, int(math.ceil((box[2] - x0) / cell)))
+    h = max(1, int(math.ceil((box[3] - y0) / cell)))
+    i0, i1, j0, j1 = region or (0, h, 0, w)
+    w, h = j1 - j0, i1 - i0
+    cx_ = x0 + (np.arange(j0, j1) + 0.5) * cell
+    cy_ = y0 + (np.arange(i0, i1) + 0.5) * cell
+    gx, gy = np.meshgrid(cx_, cy_)
+
+    def window(a, b, c, d) -> tuple:
+        """The cells whose middles lie in the box a … c, b … d."""
+        return (slice(int(np.searchsorted(cy_, b - 1e-9)), int(np.searchsorted(cy_, d + 1e-9))),
+                slice(int(np.searchsorted(cx_, a - 1e-9)), int(np.searchsorted(cx_, c + 1e-9))))
+
+    def empty(at) -> bool:
+        return at[0].start >= at[0].stop or at[1].start >= at[1].stop
     traffic = np.zeros((h, w), np.float64)
     machines = [list(p) for p in (machines or ()) if len(p) >= 3]
-    free = clear_of(machines, gx, gy) if machines else None
     best = np.zeros((h, w), np.float64)            # the truck lane that wins a cell: its traffic …
     across = np.full((h, w), ACROSS, np.float64)   # … and the cell's place across it
+    free = {}
 
-    def lane(value, side, trucks):
-        nonlocal traffic
-        if trucks and free is not None:
-            value = value * free
-        traffic = np.maximum(traffic, value)
+    def lane(at, value, side, trucks):
+        if trucks and machines:
+            key = (at[0].start, at[0].stop, at[1].start, at[1].stop)
+            if key not in free:
+                free[key] = clear_of(machines, gx[at], gy[at])
+            value = value * free[key]
+        traffic[at] = np.maximum(traffic[at], value)
         if trucks:
-            win = (value > best) & (value > 0.05)
-            best[win] = value[win]
-            across[win] = side[win]
+            b, a = best[at], across[at]
+            win = (value > b) & (value > 0.05)
+            b[win] = value[win]
+            a[win] = side[win]
 
     try:
-        rooms = WS.layout(ws)
         topo = WS._Topo(ws)
+        shapes = [sh for sh in topo.shapes if len(sh.poly) >= 3]
     except Exception:                               # settings that cannot be built: no wear (the checks say why)
         return None
-    rooms = [r for r in rooms if len(r.outline) >= 3]
     own = {}                                       # each room's own floor: inside it, not inside a room in it
-    for info in rooms:
-        m = _inside(info.outline, gx, gy)
-        for other in rooms:
-            if other.inside == info.room.id and other is not info:
-                m &= ~_inside(other.outline, gx, gy)
-        own[id(info)] = m
+    for sh in shapes:
+        at = window(*sh.box)
+        if empty(at):
+            continue
+        m = _inside(sh.poly, gx[at], gy[at])
+        for other in shapes:
+            if other.inside is not None and other.inside.r.id == sh.r.id and other is not sh:
+                m &= ~_inside(other.poly, gx[at], gy[at])
+        own[id(sh)] = (at, m)
 
-    def room_at(x, y):
-        hit = [r for r in rooms if own[id(r)][min(max(int((y - y0) / cell), 0), h - 1),
-                                              min(max(int((x - x0) / cell), 0), w - 1)]]
-        return hit[0] if hit else None
+    def in_own(sh, x, y) -> bool:
+        """The floor's cell at (x, y) is the room's own (the cell of the whole map, also outside ``region``)."""
+        a, b, c, d = sh.box
+        if not (a - cell <= x <= c + cell and b - cell <= y <= d + cell):
+            return False
+        cxx = x0 + (min(max(int((x - x0) / cell), 0), whole[1] - 1) + 0.5) * cell
+        cyy = y0 + (min(max(int((y - y0) / cell), 0), whole[0] - 1) + 0.5) * cell
+        px, py = np.array([cxx]), np.array([cyy])
+        return bool(_inside(sh.poly, px, py)[0]) and not any(
+            _inside(o.poly, px, py)[0] for o in shapes if o.inside is not None and o.inside.r.id == sh.r.id and o is not sh)
+    whole = (max(1, int(math.ceil((box[3] - y0) / cell))), max(1, int(math.ceil((box[2] - x0) / cell))))
     busy = set()                                    # the rooms a truck door opens into
     # lanes from the doors, into every room the door opens to
     for op in ws.openings:
-        k = DOOR_TRAFFIC.get(op.kind)
+        k = DOOR_TRAFFIC.get(op.kind) if isinstance(op.kind, str) else None
         if not k:
             continue
         try:
-            s = WS.opening_spec(ws, op.id, topo)
+            s = WS.opening_spec(topo.ws, op.id, topo, op)
         except Exception:
             continue
         cx, cy = s["centre"]
         nx, ny = s["inner"]
         trucks = k >= TRUCKS
+        beside = topo.rooms_at(op.wall)
         for sign in (1.0, -1.0):                    # a door between two rooms: a lane on both sides
-            room = room_at(cx + sign * nx * 0.5, cy + sign * ny * 0.5)
+            px, py = cx + sign * nx * 0.5, cy + sign * ny * 0.5
+            room = next((sh for sh in beside + shapes if in_own(sh, px, py)), None)
             if room is None:
                 continue
+            if trucks:
+                busy.add(id(room))
+            if id(room) not in own:
+                continue
+            at, mine = own[id(room)]
+            X, Y = gx[at], gy[at]
             length = 12.0 * k + 3.0
             ax, ay = cx + sign * nx * 0.05, cy + sign * ny * 0.05
             bx, by = cx + sign * nx * length, cy + sign * ny * length
-            d, t, side = _segment(gx, gy, ax, ay, bx, by)
+            d, t, side = _segment(X, Y, ax, ay, bx, by)
             half = max(min(0.5 * s["width"], LANE), 0.6) if trucks else PERSON_LANE
             half = half * (1.0 + 0.5 * t)                                       # spreads as it goes in
             value = _lane_profile(d, half) * k * (1.0 - 0.45 * t)               # the most just inside the door
             # the door itself (its mouth): worn the most, as wide as the door
-            mouth = np.exp(-((gx - cx) ** 2 + (gy - cy) ** 2) / max(0.5 * s["width"], 0.6) ** 2) * k
-            behind = ((gx - cx) * sign * nx + (gy - cy) * sign * ny) > -0.05
-            lane(np.maximum(value, mouth * behind) * own[id(room)], side, trucks)
-            if trucks:
-                busy.add(id(room))
+            mouth = np.exp(-((X - cx) ** 2 + (Y - cy) ** 2) / max(0.5 * s["width"], 0.6) ** 2) * k
+            behind = ((X - cx) * sign * nx + (Y - cy) * sign * ny) > -0.05
+            lane(at, np.maximum(value, mouth * behind) * mine, side, trucks)
     # an aisle along the long side of each room a truck comes into, through its middle (the halls' long lanes)
-    for info in rooms:
-        if id(info) not in busy:
+    for sh in shapes:
+        if id(sh) not in busy or id(sh) not in own:
             continue
-        ux, uy = info.ridge
-        pts = np.asarray(info.outline, float)
+        at, mine = own[id(sh)]
+        ux, uy = sh.frame.ux, sh.frame.uy
+        pts = np.asarray(sh.poly, float)
         a_ = pts @ np.array([ux, uy])
         c_ = pts @ np.array([-uy, ux])
         long_ = np.ptp(a_)
@@ -344,32 +399,52 @@ def wear_map(ws, cell: float = MAP_CELL, seed: int = 1, margin: float = MAP_MARG
                     break
         ax, ay = s0 * ux - mid_c * uy, s0 * uy + mid_c * ux
         bx, by = s1 * ux - mid_c * uy, s1 * uy + mid_c * ux
-        d, _t, side = _segment(gx, gy, ax, ay, bx, by)
-        lane(_lane_profile(d, half) * AISLE * own[id(info)], side, True)
+        d, _t, side = _segment(gx[at], gy[at], ax, ay, bx, by)
+        lane(at, _lane_profile(d, half) * AISLE * mine, side, True)
     # task 0624a: a walkway painted on the floor (``workshop_marks``) is a people lane – worn along its middle, inside
     # the rooms only
     walks = _walkways(ws)
     if walks:
         floor = np.zeros((h, w), bool)
-        for info in rooms:
-            floor |= own[id(info)]
+        for at, mine in own.values():
+            floor[at] |= mine
         for pts, closed, half in walks:
             segs = list(zip(pts, pts[1:] + pts[:1])) if closed else list(zip(pts[:-1], pts[1:]))
             for (ax, ay), (bx, by) in segs:
-                d, _t, side = _segment(gx, gy, ax, ay, bx, by)
-                lane(_lane_profile(d, half) * WALKWAY * floor, side, False)
+                r = half * EDGE[1] + cell
+                at = window(min(ax, bx) - r, min(ay, by) - r, max(ax, bx) + r, max(ay, by) + r)
+                if empty(at):
+                    continue
+                d, _t, side = _segment(gx[at], gy[at], ax, ay, bx, by)
+                lane(at, _lane_profile(d, half) * WALKWAY * floor[at], side, False)
     # dust along every wall of every room
     near = np.full((h, w), 1e9)
-    for o in (r.outline for r in rooms):
+    for o in (sh.poly for sh in shapes):
         for i in range(len(o)):
-            d, _t, _s = _segment(gx, gy, *o[i - 1], *o[i])
-            near = np.minimum(near, d)
+            (ax, ay), (bx, by) = o[i - 1], o[i]
+            at = window(min(ax, bx) - DUST_FAR, min(ay, by) - DUST_FAR, max(ax, bx) + DUST_FAR, max(ay, by) + DUST_FAR)
+            if empty(at):
+                continue
+            d, _t, _s = _segment(gx[at], gy[at], ax, ay, bx, by)
+            near[at] = np.minimum(near[at], d)
     dust = np.exp(-near / DUST_REACH) * (1.0 - 0.8 * np.clip(traffic, 0, 1))
     # spills: clusters near the walls and round the columns, never in a lane's middle
     spill = np.zeros((h, w))
+    rng = np.random.default_rng(int(seed))
     spots = []
-    for info in rooms:
-        o = np.asarray(info.outline, float)
+
+    def stains(rng) -> None:
+        for p in spots:
+            r = rng.uniform(0.3, 1.1)
+            k = rng.uniform(0.5, 1.0)
+            at = window(p[0] - STAIN_FAR, p[1] - STAIN_FAR, p[0] + STAIN_FAR, p[1] + STAIN_FAR)
+            if not empty(at):
+                spill[at] = np.maximum(spill[at], np.exp(-((gx[at] - p[0]) ** 2 + (gy[at] - p[1]) ** 2) / r ** 2) * k)
+        spots.clear()
+    for sh in shapes:
+        if many:
+            rng = np.random.default_rng([int(seed), zlib.crc32(str(sh.r.id).encode())])
+        o = np.asarray(sh.poly, float)
         centre = o.mean(axis=0)
         per = sum(math.dist(o[i - 1], o[i]) for i in range(len(o)))
         for _ in range(int(per / 9.0)):
@@ -377,13 +452,13 @@ def wear_map(ws, cell: float = MAP_CELL, seed: int = 1, margin: float = MAP_MARG
             p = o[i - 1] + rng.random() * (o[i] - o[i - 1])
             inward = (centre - p) / max(float(np.linalg.norm(centre - p)), 1e-9)
             spots.append(p + inward * rng.uniform(0.8, 3.0))
-        for (x, y, _hgt) in WS.column_points(ws, info.room.id):
+        for (x, y, _hgt) in WS._column_points(topo, sh) + WS._corner_columns(topo, sh):
             if rng.random() < 0.4:
                 spots.append(np.array((x, y)) + rng.normal(0.0, 0.8, 2))
-    for p in spots:
-        r = rng.uniform(0.3, 1.1)
-        spill = np.maximum(spill, np.exp(-((gx - p[0]) ** 2 + (gy - p[1]) ** 2) / r ** 2) * rng.uniform(0.5, 1.0))
+        if many:
+            stains(rng)
+    stains(rng)
     spill *= 1.0 - np.clip(traffic, 0, 1)
     px = np.stack([np.clip(traffic, 0, 1), np.clip(dust, 0, 1), np.clip(spill, 0, 1),
                    np.clip(across / (2.0 * ACROSS) + 0.5, 0, 1)], axis=-1).astype(np.float32)
-    return WearMap(px, float(x0), float(y0), float(cell))
+    return WearMap(px, float(x0 + j0 * cell), float(y0 + i0 * cell), float(cell))

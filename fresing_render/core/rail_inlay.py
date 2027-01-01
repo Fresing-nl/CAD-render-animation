@@ -23,16 +23,19 @@ from . import rail_bed as RB
 from . import rail_net as N
 from . import rail_points_shapes as X
 from . import rail_profiles as P
+from . import rail_region_shapes as XR
+from . import rail_regions as RG
 from . import rail_shapes as S
 from . import rail_strands as ST
 from . import rail_types as RT
 
-VERSION = 1
+VERSION = 2
 PATCH, SEAT, THING, BARE = range(4, 8)            # kinds of points, after ``rail_track``'s own
 GRID = 0.12                 # m of the height map
 STEP = 0.335                # m from square to square of stones (each is ``rail_ballast.PATCH``)
 APART = 3.9                 # m: sleepers of two tracks nearer than this lie in one bed
 RODS = (0.07, 0.34, 0.62)   # where along a blade its cross rods are
+CAST_OUT = 0.075            # m a cast frog's block reaches beyond its wings' running edges
 ROD = 0.018                 # m thick
 ACROSS = 0.95               # what the looks take for "metres from the middle" on a long sleeper: dusty, no oil
 DRIVES = ("machine", "hand", "none")
@@ -63,7 +66,8 @@ def usual(w: N.Worked, i: str) -> Chosen:
     use, old, street = t.use.id, t.type.age == "old", t.type.bed == "street"
     hand = use in ("industry", "mountain", "rack") or (use in ("yard", "port") and old) or RT.RAILS[t.rail.id].mass < 25
     fast = use in ("main", "high_speed", "side", "metro")
-    return Chosen("hand" if hand and not street else "machine", hand and old and not street, fast and t.type.bed == "ballast",
+    r = RG.of(w.net.country)
+    return Chosen("hand" if hand and not street else "machine", hand and old and not street and r.lamp, fast and t.type.bed == "ballast" and r.heater != "none",
                   "block" if street or use == "industry" else "timber" if use == "yard" and old else "frame" if use in ("main", "metro", "high_speed") else
                   "rails", 0)
 
@@ -88,6 +92,7 @@ class _Sleepers:
 class Inlay:
     def __init__(self, w: N.Worked, look_of, chosen=None, level: str = "close"):
         self.w, self.look_of, self.level = w, look_of, level
+        self.region = RG.of(w.net.country)                 # task 0904h: what turnouts look like there
         self.chosen = chosen or (lambda i: usual(w, i))
         self.rails = ST.strands(w, step=0.5 if level == "close" else 0.8)
         self.taken = self.rails.taken
@@ -212,7 +217,7 @@ class Inlay:
             g = self.w.gear(i)
             own = [(s.x, s.y, s.h, 0.5 * s.long) for s in g.sleepers] or self._square(i)
             q += own
-            cast += [g.lie == "concrete"] * len(own)
+            cast += [RG.cast(self.region, self.w.tracks[self.w.nodes[i].track].type, g.lie)] * len(own)
         q = np.array(q, float).reshape(-1, 4)
         cast = np.array(cast, bool)
         if not len(q):
@@ -699,8 +704,10 @@ class Inlay:
                     y = reach[1] if hand > 0 else reach[0]
                     go = ends[0][2]
                     for dx, thick in ((0.0, 1.0), (0.075, 0.55)) if c.drive == "machine" else ((0.0, 1.0),):
-                        parts.bar(here, FF, dx, y - hand * 0.04, hand * 1.36, rail, go, thick)
-                    reach[0 if hand < 0 else 1] = hand * 1.45
+                        parts.bar(here, FF, dx, y - hand * 0.04, hand * XR.bar_to(self.region, c.drive), rail, go, thick)
+                    reach[0 if hand < 0 else 1] = hand * (XR.bar_to(self.region, c.drive) + 0.09)
+                    if c.drive == "machine" and self.region.machine == "hollow":      # it lies there from one side to the other
+                        reach = [min(reach[0], -1.35), max(reach[1], 1.35)]
                 if s is not None:
                     g["pits"].append((here[:2], FF[:2, 1] / np.linalg.norm(FF[:2, 1]), reach[0] - 0.15, reach[1] + 0.15))
             self._stand(i, k, g, s, base, first, hand, way, c, rail, parts, m0, m1)
@@ -727,7 +734,7 @@ class Inlay:
             return
         far = side * 1.36
         parts.bar(at, F, 0.0, min(y) if side < 0 else max(y), far, rail, go, 1.0)
-        self._longer(s, base, m, side, 2.42)
+        self._longer(s, base, m, side, XR.far(self.region, "machine"))
         self._put("machine", g["track"], at, F, side)
         if s is not None:
             lo, hi = min(*y, far), max(*y, far)
@@ -799,21 +806,16 @@ class Inlay:
                 self._put("lid", track, at, F)
             return
         if c.drive != "none":
-            self._longer(s, base, m, side, 2.42)
+            self._longer(s, base, m, side, XR.far(self.region, c.drive))
             self._put("machine" if c.drive == "machine" else "lever", track, at, F, side)
         if c.drive == "hand":
-            pin = X.lever_pin(rail.id)
-            a = X.arm(self.level).arrays()
-            q = -0.5 * X.REACH_LEVER                       # lies on one side, comes over to the other
-            R = np.array([[1, 0, 0], [0, math.cos(q), -math.sin(q)], [0, math.sin(q), math.cos(q)]])
-            FF = F @ flip
-            parts.turned(a["co"] @ R.T @ FF.T + at + FF @ pin, a, at + FF @ pin, FF[:, 0] * X.REACH_LEVER)
-        if c.lantern:
+            self._lever(rail, at, F @ flip, parts, c.lantern)
+        if c.lantern and not (c.drive == "hand" and self.region.lever == "stand"):         # (a stand carries its own)
             m2 = self._crib(base, m + way * 0.9, s) - way * 0.3
             at2, F2 = (q[0] for q in self._frame(base, m2))
             self._longer(s, base, m2, side, 2.30, 0.2)
             self._put("post", track, at2, F2, side)
-            a = X.lantern_head(self.level).arrays()
+            a = XR.sign(self.region, self.level)
             FF = F2 @ flip
             top = at2 + FF @ np.array([0.0, X.POST_AT, X.HIGH_LAMP])
             parts.turned(a["co"] @ FF.T + top, a, top, FF[:, 2] * 0.5 * math.pi)
@@ -825,6 +827,12 @@ class Inlay:
                 mm = h.off(sd, p)[1]
                 mm = np.linspace(float(mm[0]), float(mm[-1]), max(2, int(abs(mm[-1] - mm[0]) / 0.8) + 2))
                 e, out, up = h.edge(sd, mm)
+                if self.region.heater == "blower":         # hot air: a duct along the rail's outer side, on the sleepers
+                    if c.drive != "none" and sd == side and q.stock[0] == base.id:      # it begins past the machine
+                        mm = np.linspace(float(m + way * 0.75), float(mm[-1]), max(2, int(abs(mm[-1] - m) / 0.8) + 2))
+                        e, out, up = h.edge(sd, mm)
+                    self.flats.append((track, _tube(e + out * 0.34 - up * (rail.height + S.PLATE + 0.003), out, up, 0.040, 0.060), "box"))
+                    continue
                 self.flats.append((track, _tube(e - out * 0.030 - up * (rail.height - 0.021), out, up, 0.016, 0.006), "pad"))
             if k == 0:                                     # one cabinet, where there is room
                 cm = m0 - way * 2.4
@@ -834,6 +842,31 @@ class Inlay:
                         at3, F3 = (q[0] for q in self._frame(base, cm))
                         self._put("cabinet", track, at3 + F3[:, 1] * sd * far, F3, 1 if sd > 0 else -1)
                         break
+
+    def _lever(self, rail, at, F, parts, lamp: bool) -> None:
+        """What somebody pulls, where it stands at 0; it comes over with the blades."""
+        a, pin, axis, q, reach = XR.hand(rail.id, self.region, self.level, lamp)
+        c, s = math.cos(q), math.sin(q)
+        R = np.array([[1, 0, 0], [0, c, -s], [0, s, c]]) if axis == 0 else np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+        parts.turned(a["co"] @ R.T @ F.T + at + F @ pin, a, at + F @ pin, F[:, axis] * reach)
+
+    def _castings(self):
+        """(track, mesh) of every frog that is one block of cast steel: what fills the room between its rails, a little wider than their feet."""
+        for q in self.rails.floors if self.region.frog == "cast" else ():
+            t = self.w.tracks[q.track]
+            if t.type.bed != "ballast":
+                continue
+            d = q.right - q.left
+            d /= np.maximum(np.linalg.norm(d, axis=1), 1e-6)[:, None]
+            a, b = q.left - d * CAST_OUT, q.right + d * CAST_OUT
+            hi, lo = q.up * q.deep, q.up * 0.93 * t.rail.height
+            n = len(a)
+            ring = np.stack([a - lo, b - lo, b - hi - d * 0.02, a - hi + d * 0.02], 1)
+            i, j = np.meshgrid(np.arange(n - 1), np.arange(4), indexing="ij")
+            u, v = (i * 4 + j).ravel(), (i * 4 + (j + 1) % 4).ravel()
+            F = np.concatenate([np.stack([u, v, v + 4, u + 4], 1), [[3, 2, 1, 0], [4 * n - 4, 4 * n - 3, 4 * n - 2, 4 * n - 1]]])
+            ahead = (a[-1] - a[0]) @ np.cross(q.up[0], d[0])                # which way round: faces look outwards
+            yield t, ring.reshape(-1, 3), F if ahead < 0 else F[:, ::-1]
 
     # ---- ends, derailers, turntables -----------------------------------------------------------------------------------
     def _stop(self, i, n) -> None:
@@ -864,12 +897,11 @@ class Inlay:
         parts.turned(a["co"] @ FF.T + pin, a, pin, FF[:, 0] * math.radians(168))       # 0: on the rail, 1: folded in between the rails
         c = self.chosen(i)
         if c.drive == "hand":
-            self._put("lever", t, at, F, side)
-            q = -0.5 * X.REACH_LEVER
-            R = np.array([[1, 0, 0], [0, math.cos(q), -math.sin(q)], [0, math.sin(q), math.cos(q)]])
-            b = X.arm(self.level).arrays()
-            pin = at + FF @ X.lever_pin(t.rail.id)
-            parts.turned(b["co"] @ R.T @ FF.T + pin, b, pin, FF[:, 0] * X.REACH_LEVER)
+            stand = self.region.lever == "stand"           # (it turns upright; a lever is laid over along the track here: no long sleepers to stand on)
+            G = FF if stand else FF @ np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+            here = at if stand else at + FF[:, 1] * 1.80 - G[:, 1] * X.LEVER_AT
+            self._put("lever", t, here, G)
+            self._lever(t.rail, here, G, parts, False)
         elif c.drive == "machine":
             self._put("machine", t, at, F, side)
         self.moving[i, 0] = dict(at=at, track=t.id, **parts.arrays())
@@ -912,6 +944,9 @@ class Inlay:
             c.add(a["co"], a["quads"], "rail", True, a["place"])
             if len(a["tris"]):
                 c.add(a["co"], a["tris"], "rail", False, a["place"])
+        for t, co, F in self._castings():
+            place = np.tile([P.OFF, 0.0, 0.0], (len(co), 1))
+            cells(next(by_cell(co.mean(0)[None]))[0], t.type.id, self.look_of(t)).add(co, F, "rail", False, place)
         for g in self.groups:
             t = g["track"]
             look = self.look_of(t)

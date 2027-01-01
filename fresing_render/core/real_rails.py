@@ -841,6 +841,14 @@ class _Graph:
             r.speed, r.speed_from = max(said.items(), key=lambda e: (e[1], e[0]))[0], "map"
         r.type, r.street = most("type")
         r.gauge, r.family = most("gauge"), most("family")
+        # Choose the regional design after the run's use and gauge are known.
+        # Leave specific choices (dual gauge, embedded rails) alone.
+        if r.type == TB.RAIL_GAUGES[r.gauge]:
+            local = RT.COUNTRIES[self.out.country].type_of(r.use)
+            if round(RT.TYPES[local].gauge * 1000) == r.gauge:
+                r.type = ""  # the country's usual track
+            elif not r.type:
+                r.type = "plain"  # standard gauge on a normally narrow line
         r.rank = sum(v * m for v, m in by["rank"].items()) / max(r.length, 1e-9)
         ref, name = most("name")
         r.name = f"Track {ref}" if ref else name

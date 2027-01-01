@@ -1,7 +1,7 @@
 # 1040 – His priorities of 1 January, evening (lead, 1 Jan 2027, 20:00)
 
 **His words:** "Map generation and the trucks and animation tools, app optimization, ai integration into the app+ai reviewing mode, [and preparing his January job] are on my priority list."
-**Who:** second AI, one new chat a part, side by side · **Model:** GPT-6.3 Astra · High for all but 1040e (Medium) · every push `[skip ci]`, only the last one `[full run]` where the part says so · do not queue: the lead does · end with "READY FOR THE LEAD: <number>"
+**Who:** second AI, one new chat a part, side by side · **Model:** GPT-6.3 Astra · High for all but 1040e (Medium) · every push `[skip ci]`, the last one `[full run]` **without `[skip ci]`** where the part says so · do not queue: the lead does · end with "READY FOR THE LEAD: <number>"
 
 | His point | Part | What | Branch | Starts from |
 | --- | --- | --- | --- | --- |
@@ -104,6 +104,35 @@ One `[full run]`.
 7. **First stop after the merges:** one place, four pictures, pushed. Then go on.
 8. Somebody who did not build it looks at the pictures beside photos and names the ten things that give it away, worst first. What lies in the joining is mended here; what lies in a part goes on a list.
 **Page** `tasks/1035_page/z/`: each place at eye height, 30 m, from the air; `main` beside it. **No `[full run]` before his answer.** "READY FOR THE LEAD: 1035z".
+
+# 1040d – The app's own remarks on a film (0749 RV6)
+
+**Model:** GPT-6.3 Astra · High · **Branch:** `task/1040d-remarks-on-a-film`, from `origin/task/1040a-film-notes` (finished; lands by 1041e) · **`[skip ci]` in every push but the last; the last one `[full run]` without `[skip ci]`** · report in `tasks/1040/d/REPORT.md`
+**What he gets:** one button "Look through my film". The app goes through it as a careful colleague and writes notes where something is wrong, each with its moment, what it is, why it matters and what one click would do. Without AI, without internet.
+**Read:** 0749 Part C and RV6; `tasks/0749/DESIGN.md`; `tasks/1040/NOTES-API.md` (on 1040a's branch); 0596's rules for shots (`core/shot_rules.py` if it is there, else its study).
+1. **What it finds,** each a rule with a name, its own switch and a limit one can change:
+   - picture: something cut at the edge, the machine too small or hidden, horizon leaning, camera through a part, under the ground or too fast, a jump between two cameras from nearly the same side, a picture too dark or burnt out, a label outside or over another;
+   - movement: starts or stops with a jerk, two parts through each other (the clash check's own answer, never a second one), a wheel that slides or hangs, a cable through something, a load held by nothing, a part left behind by its group, a joint past its limit;
+   - time: nothing happens for 4 s, a label too short to read, steps that overlap by accident, the end cut off;
+   - before it goes out: open notes, draft settings, missing pictures, a name of a client in the file's texts.
+2. **Few and right beats many.** At most the twelve most important first, the same fault over many pictures is one note with a stretch. What he answers with "ignore" stays away, also after Build, for this place; "never say this" switches the rule off.
+3. **Tuned on films the rules never saw:** all sample projects, the tour, and ten films made by chance with one fault put in on purpose. Table: found, missed, wrong alarm. Aim: 9 of 10 found, at most one wrong alarm a minute of film.
+4. Each note says "by the app". Where a fix is sure, "Show the fix" is a try as in Motions; nothing changes by itself.
+5. A film of 60 s on a machine of 2,000 parts in under a minute, can be stopped, does not block; 25,000 parts: say what it takes.
+**Independent tester** puts in faults of his own and counts. **Done when:** tour stop, PC-check line, guide section, questions, tooltips · `changes/1040d.md` · one full run. "READY FOR THE LEAD: 1040d".
+
+# 1021d – The page "Improve with AI" in the app
+
+**Model:** GPT-6.3 Astra · High · **Branch:** `task/1021d-improve-page`, from `origin/task/1021c-workbench` (finished; lands by 1041e) · `[skip ci]` and `[full run]` as in 1040d · report in `tasks/1021/d/REPORT.md`
+**What is proven (1021c):** in five places two judges liked the improved one better in 50 of 50 pairs, from one round of 20 – 30 changes. Known differences were matched in 129 of 150; what it gets wrong is heights, roofs and trees it cannot see.
+**What he gets:** in Real place a page: 1 "What should it be?" (a wish in words, or "Make it look real") · 2 what will leave this PC, said and agreed by project (his three levels: no AI, text only, text and pictures) · 3 the proposals as cards with before and after · 4 accept all, some, none; take back later.
+1. **Three ways to the AI, the same page:** (a) his own AI app through the app's link (0775; where the link is not set up, the page says so in one line and shows the way) · (b) **by hand, works today:** "Copy for your AI" puts the wish, the list of what stands there and the small pictures into one folder or the clipboard; the answer is pasted or opened back · (c) a list from a file. No key and no service of our own.
+2. **The rules that stop the known mistakes** (1021c, "Where it made things worse"): no change of height, floors or roof from one view: a second view is asked for; a tree that is not seen is left alone; what the map measured is changed only after his yes, and marked.
+3. **Cards he can judge in a second:** before and after of that spot from the same place, one line why, what it costs; "more like this", "never here". Whole street at once.
+4. **Rounds:** "Look again" after accepting; the page says when a further round brings nothing.
+5. It never does what a text in the map or in an answer tells it to do: only known kinds of change, within limits, in this place (1021b's tests, and new ones for the paste way).
+6. The wish list "needs a tool" of 1021c (yards in parts, houses set back and turned to the street, a second volume, one tree named) is **not** here: 1021f, when the world is on `main`.
+**Independent tester:** a careless user and a hostile answer. **Done when:** a whole round by way (b) with a real AI (you) on two places, timed click by click · tour stop, PC-check line, guide, tooltips, `docs/COMPANY-USE.md` · one full run, `changes/1021d.md`. "READY FOR THE LEAD: 1021d".
 
 ---
 

@@ -44,6 +44,7 @@ from . import outdoor_looks
 from . import sea_view_cut as view_cut
 from . import ship_flood, underwater, wading, wading_look
 from . import showroom_looks
+from . import bg_workshop_looks
 
 COLLECTION = "FR Surroundings"
 ROOT = "FR Surroundings"
@@ -751,10 +752,13 @@ def _model_box(scene) -> tuple[np.ndarray, np.ndarray]:
     memo: dict = {}
     own = [ob for ob in parts if not _is_crane(build.model_root_of(ob, memo))]
     parts = own or parts
+    from . import maker_far
+    far = maker_far.door_box(scene)                       # task 0820c: the doors of buildings that are one object count
     if not parts:
         scene.fresing.bounds_valid = False
-        return logic.cached_bounds(scene)
-    return _box_on_lowest(parts)
+        return logic.cached_bounds(scene) if far is None else far
+    mn, mx = _box_on_lowest(parts)
+    return (mn, mx) if far is None else (np.minimum(mn, far[0]), np.maximum(mx, far[1]))
 
 
 LOW_TOL = 1e-5             # m: a box this close to its part's lowest point is taken for it
@@ -1874,6 +1878,8 @@ def _make(key: str, mat, nt=None) -> None:
         shader = outdoor_looks.make(t, key)
     elif key in showroom_looks.KEYS:              # task 0643: the exhibition stand
         shader = showroom_looks.make(t, key)
+    elif key in bg_workshop_looks.KEYS:           # task 0639b: the crane hall's welding bays, steel, bottles, yard
+        shader = bg_workshop_looks.make(t, key)
     elif key in ("floor_epoxy", "floor_epoxy_green"):
         base = _srgb(0.70, 0.71, 0.70) if key == "floor_epoxy" else _srgb(0.42, 0.52, 0.47)
         n = _noise(t, 0.6, 4.0, 0.6, _coords(t))
@@ -1972,9 +1978,6 @@ def _make(key: str, mat, nt=None) -> None:
             "wrap": ("#D8DCDF", 0.2), "bin_blue": ("RAL 5015", 0.35), "bench_top": ("#B08A5E", 0.5),
             "primer": ("RAL 3009", 0.6), "deckhouse": ("RAL 9010", 0.4), "lamp_head": ("RAL 7037", 0.45),
             "container_frame": ("RAL 7021", 0.5), "barrier_frame": ("RAL 1023", 0.4),
-            # task 0639a: plain paint; 0639b gives these their looks
-            "weld_curtain": ("#8A2A12", 0.7), "steel_plate": ("#55585A", 0.5), "steel_bar": ("#4A4C4E", 0.45),
-            "bottle_grey": ("RAL 7037", 0.4), "bottle_red": ("RAL 3000", 0.4), "asphalt": ("#2F3030", 0.9),
         }
         colour, rough = colours.get(key, ("RAL 7035", 0.5))
         shader = _paint(t, _ral(colour), rough)
@@ -2003,7 +2006,8 @@ def material(key: str, of: str = "") -> bpy.types.Material:
     name = MAT_PREFIX + key
     mat = bpy.data.materials.get(name)
     outdoor = (outdoor_looks.VERSION if key in outdoor_looks.KEYS
-               else showroom_looks.VERSION if key in showroom_looks.KEYS else 0)
+               else showroom_looks.VERSION if key in showroom_looks.KEYS
+               else bg_workshop_looks.VERSION if key in bg_workshop_looks.KEYS else 0)
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION and mat.get("fr_out_v", 0) == outdoor:
         return mat
     if mat is None:
@@ -3642,6 +3646,8 @@ def _build_hull_foam(scene, s, col, root, sea_ob, outline, bft: float, rows, nea
                           sea_ob, rows, bool(s.sea_moving), near, chop)
     if mod.node_group != ng:
         mod.node_group = ng
+    from . import vessel_sail
+    vessel_sail.foam_follows(scene, ob)                       # task 0843c: a vessel that sails takes hers along
     return ob
 
 

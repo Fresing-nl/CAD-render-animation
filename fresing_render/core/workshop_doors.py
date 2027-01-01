@@ -447,6 +447,43 @@ def model(spec: dict, d: Door | None = None) -> Model:
     raise W.WorkshopError(f"A {spec['kind']} does not open.")
 
 
+def still(spec: dict, d: Door | None = None, opened: float = 0.0) -> list:
+    """Task 0820c: the door as a picture of itself, for a building nobody stands in – [(piece, its points in the door's
+    frame, n x 3)] with the door ``opened`` (0 … 1, as ``Opening.open``): point for point where the hung door's objects and
+    nodes put them (``blender/maker_doors``)."""
+    import numpy as np
+    m = model(spec, d)
+    at = {}
+    for e in m.empties:
+        at[e.key] = tuple(np.add(at.get(e.on, (0.0, 0.0, 0.0)), e.at))
+    lead = next(j for j in m.joints if not j.follows)
+    value = min(max(opened, 0.0), 1.0) * lead.travel
+    out = []
+    for p in m.pieces:
+        co = np.asarray(p.part.V, float).reshape(-1, 3)
+        j = next((j for j in m.joints if j.moves == p.key), None)
+        if p.travel == "roll" and len(co):
+            c = m.nodes
+            rows, back = np.unique(co[:, 1:], axis=0, return_inverse=True)
+            co[:, 1:] = np.array([curtain_point(z, y, value, c) for y, z in rows])[back.ravel()]
+        elif p.travel == "panels" and len(co):
+            s0 = np.asarray(p.attrs["fr_s0"], float)
+            ends = {s: panel_place(s, value, m.nodes["pitch"], m.nodes["rise"], m.nodes["radius"]) for s in set(s0.tolist())}
+            e = np.array([(*ends[s][0], *ends[s][1]) for s in s0.tolist()])
+            u, w = co[:, 2] - s0, co[:, 1].copy()
+            co[:, 1], co[:, 2] = e[:, 0] + u * e[:, 2] + w * e[:, 3], e[:, 1] + u * e[:, 3] - w * e[:, 2]
+        elif j is not None:
+            v = min(max(value, j.limits[0]), j.limits[1])
+            if j.kind == "SLIDE":
+                co = co + np.asarray(j.direction, float) * v
+            elif v:                                               # about the upright axis at its hinge
+                a = v * j.direction[2]
+                x, y = co[:, 0].copy(), co[:, 1].copy()
+                co[:, 0], co[:, 1] = x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
+        out.append((p, co + np.asarray(at.get(p.on, (0.0, 0.0, 0.0)), float)))
+    return out
+
+
 def words(kind: str) -> str:
     return W.OPENINGS[kind].words
 
@@ -544,6 +581,7 @@ def problems(ws: W.Workshop) -> list:
     """What does not fit for a door that opens: a sectional door's tracks under the wall's top, a sliding gate's
     run beside its opening, a door choice that holds what it should not."""
     out = []
+    topo = None                                                    # task 0820c: worked out once, not at every door
     for o in ws.openings:
         if not opens(o):
             continue
@@ -559,7 +597,8 @@ def problems(ws: W.Workshop) -> list:
             out.append(W.Problem("number", f"{name}: it opens to between 30° and 180°.", ("opening", o.id), {},
                                  False))
         try:
-            spec = W.opening_spec(ws, o.id)
+            topo = topo or W._Topo(ws)
+            spec = W.opening_spec(ws, o.id, topo, o)
         except W.WorkshopError:
             continue                                               # core.workshop.check names it
         d = door_of(o)

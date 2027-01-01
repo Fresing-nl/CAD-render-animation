@@ -102,6 +102,11 @@ def test_in_parts_the_same_objects_stay(scene):
     B.change(scene, root, quality="full")
     now = {o[B.PART]: o.name for o in B._own_objects(root)}
     assert was.items() <= now.items()
+    parts = {o[B.PART]: o for o in B._own_objects(root)}
+    for node in ("door_fl", "door_fr", "in_driver_seat.runner", "behind_roof.vent", "steer"):
+        assert parts[node].parent == parts["cab"], node
+    assert parts["behind_door.lift"].parent == door
+    assert parts["in_driver_seat.lift"].parent == parts["in_driver_seat.runner"]
     assert abs(door.rotation_euler.z - .7) < 1e-6 and door.animation_data.action is not None
     for o in B._own_objects(root):
         if o[B.PART] in at and o != door and o[B.PART] != "steer":               # (the wheel stands where the driver holds it, its hinge with it)
@@ -109,6 +114,7 @@ def test_in_parts_the_same_objects_stay(scene):
     B.rig(root)
     B.change(scene, root, quality=None)
     assert {o[B.PART]: o.name for o in B._own_objects(root)} == was
+    assert door.parent == parts["door_fr"].parent == parts["cab"]
     wheel = next(o for o in B._own_objects(root) if o[B.PART] == "steer")
     assert np.allclose(at["steer"], np.array(wheel.matrix_basis), atol=1e-5)
 
@@ -174,7 +180,7 @@ def test_a_lamp_only_full_has(scene, tmp_path):
         a, b = B.add(scene, town(quality="full"), name="A"), B.add(scene, town(), name="B")
         from fresing_render.blender import lamps as L
         names = [{q.name for q in L.lamps_of(o)} for o in (a, b)]
-        assert {n for n in names[0] - names[1]} and all("cab_lamp" in n for n in names[0] - names[1])
+        assert "cab_lamp" in names[0] and "cab_lamp" not in names[1]
         B.remove(scene, b)
         path = str(tmp_path / "lamp.blend")
         bpy.ops.wm.save_as_mainfile(filepath=path)

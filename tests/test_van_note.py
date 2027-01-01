@@ -51,7 +51,7 @@ def test_the_example_works(n):
 
 
 def test_the_tables_are_the_code_s():
-    for word, kind in (("| the van itself |", "cab"), ("| a wheel |", "wheel"), ("| body |", "body"), ("| a thing |", "thing")):
+    for word, kind in (("| the van itself |", "cab"), ("| a wheel |", "wheel"), ("| body |", "body"), ("| a crane |", "crane"), ("| a thing |", "thing")):
         row = next(r for r in TEXT.splitlines() if r.startswith(word))
         assert [int(c.replace(",", "")) for c in row.split("|")[2:6]] == [*F.BUDGET[kind], F.FAR[kind]]
     for n in F.SHELL:

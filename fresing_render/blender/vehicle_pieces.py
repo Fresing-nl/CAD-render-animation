@@ -112,6 +112,10 @@ def full_library(sp, key: str, split: bool, lib: dict) -> dict:
     for k, ob in out.items():
         if k.startswith("full"):
             ob[CARRY] = json.dumps([n for n in out if n.startswith("carry")])
+            # Keep the lamp carrier with its Full shape on save. The truck itself uses only the carrier's mesh.
+            carrier = k.replace("full", "carry", 1)
+            if carrier in out:
+                ob[CARRY + "_object"] = out[carrier]
     return _named(out, key, w.meta)
 
 

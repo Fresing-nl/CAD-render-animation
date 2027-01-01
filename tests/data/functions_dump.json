@@ -584,6 +584,7 @@
 "motion.ground_marks",
 "motion.lead_motions",
 "motion.proposals",
+"motion.ready_manoeuvres",
 "motion.review",
 "motion.review_try",
 "motion.soil",
@@ -596,6 +597,11 @@
 "motion.trailer_fetch",
 "motion.trailer_room",
 "motion.trailer_steer",
+"motion.train",
+"motion.train_live",
+"motion.train_own",
+"motion.train_put",
+"motion.train_step",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -978,6 +984,7 @@
 "motion.ground_marks",
 "motion.lead_motions",
 "motion.proposals",
+"motion.ready_manoeuvres",
 "motion.review",
 "motion.review_try",
 "motion.soil",
@@ -990,6 +997,11 @@
 "motion.trailer_fetch",
 "motion.trailer_room",
 "motion.trailer_steer",
+"motion.train",
+"motion.train_live",
+"motion.train_own",
+"motion.train_put",
+"motion.train_step",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1138,6 +1150,7 @@
 "motion.ground_layers",
 "motion.ground_marks",
 "motion.lead_motions",
+"motion.ready_manoeuvres",
 "motion.soil",
 "motion.soil_kind",
 "motion.soil_look",
@@ -1148,6 +1161,11 @@
 "motion.trailer_fetch",
 "motion.trailer_room",
 "motion.trailer_steer",
+"motion.train",
+"motion.train_live",
+"motion.train_own",
+"motion.train_put",
+"motion.train_step",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1403,6 +1421,7 @@
 "lifting-at-sea",
 "lifting-equipment",
 "make-a-library",
+"many-buildings",
 "navigate",
 "own-gear-use",
 "panel-gone",
@@ -6926,6 +6945,35 @@
 "short": "Truck + trailer"
 },
 {
+"id": "scene.vehicles_fire",
+"title": "Fire and rescue trucks: fire engine, aerial ladder, rescue truck, tank engine, command vehicle",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_page",
+"text": "",
+"prop": "",
+"guide": "fire-trucks",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "0.2.757",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Fire trucks"
+},
+{
 "id": "scene.vehicles_full",
 "title": "A truck in full detail: everything inside the cab, panels with both their sides",
 "family": "scene",
@@ -6982,6 +7030,35 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Trains"
+},
+{
+"id": "scene.vehicles_bus",
+"title": "Buses and coaches: put together, at random by work and place, ready ones, your own destination sign",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_wish",
+"text": "",
+"prop": "",
+"guide": "buses",
+"tour": [
+"vehicle_bus"
+],
+"pccheck": [
+"scene.vehicles_bus"
+],
+"lesson": "",
+"since": "0.2.757",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Buses"
 },
 {
 "id": "animation.people",
@@ -8806,7 +8883,7 @@
 ],
 "lesson": "",
 "since": "0.2.626",
-"changed": "",
+"changed": "0.2.757",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8892,7 +8969,7 @@
 },
 {
 "id": "scene.rail_tracks",
-"title": "Railway tracks: drawn with clicks, 34 kinds, turnouts and crossings that fit, trams in a street",
+"title": "Railway tracks: drawn with clicks, 42 kinds, turnouts and crossings that fit, trams in a street",
 "family": "scene",
 "panel": "FRESING_PT_maker_window",
 "fold": "",
@@ -8926,7 +9003,7 @@
 },
 {
 "id": "scene.rail_turnouts",
-"title": "Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick",
+"title": "Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick, looking as in the country you choose",
 "family": "scene",
 "panel": "FRESING_PT_maker_window",
 "fold": "",
@@ -8942,7 +9019,7 @@
 ],
 "lesson": "",
 "since": "0.2.737",
-"changed": "0.2.745",
+"changed": "0.2.757",
 "workspaces": [
 "cnc",
 "offshore",
@@ -9059,6 +9136,108 @@
 ],
 "headline": false,
 "short": "Track in a hall"
+},
+{
+"id": "scene.area_generate",
+"title": "Generate a yard, a quay or a field with a road round the machine from one number; Again makes another one",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.area_generate",
+"text": "",
+"prop": "",
+"guide": "outdoor-generate",
+"tour": [
+"maker_area"
+],
+"pccheck": [
+"maker.area"
+],
+"lesson": "",
+"since": "0.2.757",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"model the ground, a road, a paved yard or a quay with its wall, a hall, a fence and plants round the machine"
+],
+"headline": false,
+"short": "Generate yard"
+},
+{
+"id": "scene.area_pieces",
+"title": "Surfaces, quays and fences outdoors: drawn with clicks, changed, moved, taken away; gates",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.area_draw",
+"text": "",
+"prop": "",
+"guide": "outdoor-surfaces",
+"tour": [
+"maker_area"
+],
+"pccheck": [
+"maker.area"
+],
+"lesson": "",
+"since": "0.2.757",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"model a slab with its falls and drains, a quay wall or a fence that follows the ground"
+],
+"headline": false,
+"short": "Yard surfaces"
+},
+{
+"id": "scene.area_workshop",
+"title": "Put this workshop on my terrain: level ground under it and a road to its main door",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.area_workshop",
+"text": "",
+"prop": "",
+"guide": "outdoor-workshop-down",
+"tour": [
+"maker_area"
+],
+"pccheck": [
+"maker.area"
+],
+"lesson": "",
+"since": "0.2.757",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"level the ground under the hall and shape a road that meets its door"
+],
+"headline": false,
+"short": "Workshop on land"
 },
 {
 "id": "scene.moving_water",
@@ -13166,6 +13345,34 @@
 "short": "Drive a ship"
 },
 {
+"id": "motion.ready_manoeuvres",
+"title": "Ready manoeuvres of a ship: come alongside, push on, turn on the spot, tow a barge, hold her place",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.vessel_click",
+"text": "Ready manoeuvre…",
+"prop": "",
+"guide": "ready-manoeuvres",
+"tour": [
+"ready_manoeuvres"
+],
+"pccheck": [
+"scene.ready_manoeuvres"
+],
+"lesson": "",
+"since": "0.2.757",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"work out where she lies against the quay, draw the way there, and key the barge behind the tug by hand"
+],
+"headline": true,
+"short": "Ready manoeuvres"
+},
+{
 "id": "motion.drive_takes",
 "title": "Takes of a drive: keep several, pick one, drive a stretch again from any place on the line",
 "family": "motion",
@@ -13188,6 +13395,131 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive takes"
+},
+{
+"id": "motion.train",
+"title": "A train goes along its tracks in three clicks: it finds the way through the turnouts, its bogies follow the rails, its wheels turn",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_send",
+"text": "",
+"prop": "",
+"guide": "train-send",
+"tour": [
+"train",
+"train_way"
+],
+"pccheck": [
+"motion.train"
+],
+"lesson": "",
+"since": "0.2.757",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"key every wagon and bogie along the rails and turn every wheel by hand"
+],
+"headline": true,
+"short": "Send a train"
+},
+{
+"id": "motion.train_put",
+"title": "Put a train on a track with a click: goods trains, trainsets, a locomotive, with bogies and wheels that turn",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_put",
+"text": "",
+"prop": "",
+"guide": "train-drive",
+"tour": [
+"train"
+],
+"pccheck": [
+"motion.train"
+],
+"lesson": "",
+"since": "0.2.757",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Put a train down"
+},
+{
+"id": "motion.train_live",
+"title": "Drive a train yourself: heavy as it is, with keys or a game controller; left and right set the turnout ahead",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_live",
+"text": "",
+"prop": "",
+"guide": "train-live",
+"tour": [
+"train_live"
+],
+"pccheck": [
+"motion.train"
+],
+"lesson": "",
+"since": "0.2.757",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": true,
+"short": "Drive a train"
+},
+{
+"id": "motion.train_own",
+"title": "Your own crane or machine on rails: its wheels are found and turn with the way",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_send",
+"text": "",
+"prop": "",
+"guide": "train-own",
+"tour": [
+"train_way"
+],
+"pccheck": [
+"motion.train"
+],
+"lesson": "",
+"since": "0.2.757",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Own on rails"
+},
+{
+"id": "motion.train_step",
+"title": "The Train step: a train on its trip in the animation, as long as its way, its speeds and its stops take",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_add_step",
+"text": "",
+"prop": "",
+"guide": "train-step",
+"tour": [
+"train"
+],
+"pccheck": [
+"motion.train"
+],
+"lesson": "",
+"since": "0.2.757",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Train step"
 },
 {
 "id": "motion.soil_look",

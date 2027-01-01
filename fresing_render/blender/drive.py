@@ -612,7 +612,7 @@ def problem(scene, item, name: str = "") -> str:
         return f"what '{item.name}' moved is gone – pick another thing for it"
     try:
         d = read(item)
-        if not any(p.kind == "drive" for p in d.pieces):
+        if not any(p.kind == "drive" for p in d.pieces) and not (d.kind in CARRIED and d.pieces):       # (she turns or holds her place)
             return f"'{item.name}' has no path – draw a new one"
         if d.kind in PROBLEMS:
             return PROBLEMS[d.kind](scene, item)
@@ -854,6 +854,11 @@ def check_thing(scene, ob) -> str:
         return f"'{shown_name(ob)}' is locked in place – select the whole machine, or unlock it"
     if not GD.is_prop(ob) and ob.get(build.PROP_KIND) not in build.MODEL_KINDS:
         return f"'{ob.name}' is no machine and no prop"
+    if len(getattr(scene.fresing, "trains", ())):          # task 0905e2
+        from . import rail_drive
+        it = rail_drive.of_object(scene, ob)
+        if it is not None:
+            return f"'{shown_name(ob)}' is a train on the tracks ('{it.name}'): take it off the list there first"
     return ""
 
 
@@ -883,6 +888,11 @@ def add(scene, ob, points, z: float | None = None, kind: str = "glide", preset: 
     drive = D.drawn(kind, points, preset, closed=closed)
     if kind in NEW:
         NEW[kind](scene, ob, drive)
+    return add_drive(scene, ob, drive, z)
+
+
+def add_drive(scene, ob, drive: D.Drive, z: float | None = None):
+    """A new row for a drive that is whole already (``drawn``, a ready manoeuvre)."""
     if z is not None:
         drive.extra["z"] = round(float(z), 4)
     if _keeper(scene, ob) is not None:
@@ -1128,11 +1138,14 @@ def picked(item) -> tuple | None:
         p = D.piece_of(read(item), got[1])
     except ValueError:
         return None
+    if got[0] in OWN_DOTS:
+        return got if p.kind == OWN_DOTS[got[0]] else None
     n = len(p.points) if got[0] == "point" else len(getattr(p, KEYS[got[0]]) if getattr(p, KEYS[got[0]]) is not None else ())
     return got if 0 <= got[2] < n else None
 
 
 KEYS = {"speed": E.SPEED, "heading": E.HEADING}
+OWN_DOTS = {"turn": "spin", "stand": "wait"}        # task 0843c: the dot of a turn on the spot, of a wait beside no path
 
 
 def pick(item, dot) -> None:
@@ -1145,10 +1158,12 @@ def value_of(item, what: str) -> float:
     if got is None:
         return 0.0
     d = read(item)
+    if got[0] == "turn":
+        return math.degrees(E.turned_by(d.pieces[got[1]])) if what == "angle" else 0.0
     if what == "wait":
-        return float(E.wait_at(d, got[1], got[2]) or 0.0) if got[0] == "point" else 0.0
+        return float(E.wait_at(d, got[1], got[2]) or 0.0) if got[0] == "point" else float(d.pieces[got[1]].seconds) if got[0] == "stand" else 0.0
     k = getattr(d.pieces[got[1]], KEYS.get(got[0], E.SPEED))
-    if k is None or got[0] == "point":
+    if k is None or got[0] not in KEYS:
         return 0.0
     return float(k[got[2], 1]) if what == "speed" else math.degrees(float(k[got[2], 1]))
 
@@ -1162,6 +1177,8 @@ def set_value(scene, item, what: str, value: float) -> None:
     if what == "wait" and got[0] == "point":
         d, i, j = E.stop_at(d, got[1], got[2], value)
         pick(item, ("point", i, j))
+    elif what == "wait" and got[0] == "stand" or what == "angle" and got[0] == "turn":
+        d = E.set_own(d, got[1], value if what == "wait" else math.radians(value))
     elif what == "speed" and got[0] == "speed" or what == "angle" and got[0] == "heading":
         keys = getattr(d.pieces[got[1]], KEYS[got[0]])
         d, k = E.set_key(d, got[1], KEYS[got[0]], keys[got[2], 0], value if what == "speed" else math.radians(value), got[2])

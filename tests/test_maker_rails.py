@@ -167,6 +167,7 @@ def test_the_page_draws_everything(scene, terrain):
     steps = {title: n for n, (title, _) in enumerate(ui_maker_outdoor.LATER, start=5)}
     assert steps[UI.TITLE] == 10 and UI.TITLE in ui_maker_outdoor.NO_TERRAIN
     assert steps["Bumps and ruts"] == 11 and "Bumps and ruts" not in ui_maker_outdoor.NO_TERRAIN
+    assert steps["Surfaces, quays, fences"] == 12 and "Surfaces, quays, fences" not in ui_maker_outdoor.NO_TERRAIN
 
 
 def test_the_fields_change_the_track(scene):

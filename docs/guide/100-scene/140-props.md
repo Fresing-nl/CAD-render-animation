@@ -130,7 +130,7 @@ update's report: press **Place again** and click a flat face of its part.
 
 <img class="panel" src="img/panel_5_vehicles.png" alt="Vehicles">
 
-Vans, trucks and trailers that look real from close by, with lamps that work. The app makes them itself: legal lengths and heights, no badges, and
+Vans, trucks, trailers and buses that look real from close by, with lamps that work. The app makes them itself: legal lengths and heights, no badges, and
 number plates that exist nowhere.
 
 When you frame a close view, you can see the clearance above a van’s front tyres and the gap between a diesel forklift’s front guards and the fork bars. On a container wagon, look behind the wheels for the brake rods and their levers.
@@ -159,6 +159,19 @@ When you frame a close view, you can see the clearance above a van’s front tyr
 their own choices. Two bodies work with the truck's own crane: **Glass and bottle banks** and **Refuse, with crane for underground containers**. Set **Crane** to a loader crane first, with
 its boom at work and turned to 0°, then **Stands** to emptying. When the hook hangs too low or beside the hopper, the line under the picture says which height or reach it needs.
 
+<a id="fire-trucks"></a>
+**Fire and rescue trucks.** Under **Body** stand five of them: **Fire engine**, **Turntable ladder**, **Rescue truck**, **Tank engine for rough ground** and
+**Command vehicle**. The truck under it changes by itself to one that suits (two or three axles).
+
+- **Shutters**, **Footboards**, **Rear shutter** open on what a real one carries: hoses, breathing sets, a generator, cones, tools, the pump with its panel.
+- **At work:** the ladder's legs come out, the ladder turns, rises and draws out, its last piece bends down; water cannons turn and rise; the light mast goes
+  up; the command vehicle has a door with steps and an awning. What cannot be is refused, and the line under the picture says why.
+- **Blue lights** – a bar on the cab, two beacons, lamps in the grille, along the roof and at the rear – exist on these trucks only. They light when you set the
+  **Working** lamps on, never by themselves.
+- **Ready paints** under **Paint**: German, Dutch and British ways of marking, and plain ones. The word on it (FEUERWEHR, BRANDWEER, FIRE, RESCUE) and the made-up
+  place name can be changed.
+- The crane of a rescue truck is the truck's own choice **Crane**.
+
 **The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
 a few minutes. The pictures of a van's choices also take a while the first time. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.
 
@@ -168,6 +181,22 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 **A truck in full detail.** **Quality** on the page is at **Automatic**: each vehicle is drawn as finely as its size in the picture asks for. For the one truck the
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
 behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
+
+**Inside the cab.** Choose **Full detail**. In **Whole cab** pick **Work truck**, **Comfort** or **Show truck**.
+The choice covers the driver's place, seats and belts, floor and roof, sleeping area and the fittings behind the panels.
+To mix them, pick a set for one part. For example, choose **Comfort** for the cab and **Show truck** for the driver's seat,
+then choose its upholstery and belt colour. Choosing another whole set clears these individual changes.
+**Automatic** keeps the choices for the next time you press **Full detail**.
+
+Under **Cab**, **Steering wheel** moves the driver's place to the other side. The accelerator stays to the right of the brake.
+The gauges and second screen show example readings. Try the dipped beam and the position lamps at night.
+In a sleeper, choose the curtains, beds, drawer and cooler. The roof height determines whether there is an upper bed.
+Look behind the service hatch for the pipes and wiring, inside the doors for the window lifts and under the steps for their brackets.
+
+Under **Personal things** choose **A few**, **Lived in** or **Full**. Change **Arrangement number** to try another layout.
+Use **Add accessories** to put individual things where you want them. The page tells you if a place is full.
+Fit up to four **Windscreen name plates**. Choose the lettering and finish for each. The letters shrink to fit long names.
+Typed names stay in the project. Saved presets use invented names. The plates and personal things stay in place when you change **Whole cab**.
 
 **Under the cab.** **Full detail** also shows the whole engine, fan and coolers. Return to **Automatic** to use the setting you kept under **Condition** → **Under the cab**.
 An older truck keeps its shape at Normal until you change how it is built.
@@ -252,6 +281,22 @@ group instead, for example all the paint, or everything. Tick **Each its own, at
 changed; Delete in the view removes it. Drag a vehicle over the ground as you drag a machine; **X** deletes it.
 
 Vehicles in a project stay as they were made. When a newer version of the app has a better shape of that design, the button **Newest shape** appears.
+
+<a id="buses"></a>
+**Buses and coaches.** Pick the type **Buses** on top: city bus, coach, double-deck city bus and coach, and an older city bus and coach.
+
+<img class="shot" src="img/vehicles_bus.jpg" alt="The page with a bus: the picture, its choices, what it is for">
+
+- **What is it for?** – city line, regional line, express line, school, holiday, airport shuttle, crew bus, in place of trains, driving school, sightseeing, mobile library, camper or a restored
+  old one. **Where?** – in town, at a station, a hotel, an airport, a port, a building site, on the road to a wind farm … **Random** then makes only what you would see there, with the paint,
+  the dirt and the sign that go with it.
+- **Signs** – type what the **destination sign** shows, such as `12 Station`, and choose amber or white letters. It shines at the front, the side and the rear. Leave it empty and the sign is dark.
+  Random writes invented lines and places. **Fleet number** is the number on the body.
+- **Scheme** under **Paint** shows what suits a bus: one colour, a line, a broad stripe, a sweep to the rear, two halves, large lettering, or your company's colours and logo. All names are invented.
+- **Ready-made** has twelve buses to start from; **Save as mine…** keeps yours.
+- **Many at once…** knows them too: tick only **Buses** for a coach park or a row at a terminal. Buses in one row share up to 24 builds, each with its own paint, dirt and plate.
+
+A bus this PC has not made yet takes about half a minute. A bus has no people in it yet, and the regional and the articulated bus are still being made.
 
 <a id="many-vehicles"></a>
 #### Many vehicles at once

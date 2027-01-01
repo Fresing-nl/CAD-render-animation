@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1017l · Cab materials</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f3eb;color:#232825;font:16px/1.45 system-ui,sans-serif}
+header{background:#1b2928;color:#f6f3eb;padding:2rem 0;border-bottom:5px solid #ca8159}
+main,header>div{width:min(1360px,93%);margin:auto}
+small,strong{color:#efb086}small{font:600 .85rem ui-monospace,monospace;letter-spacing:.13em}
+h1{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.04em;margin:.2rem 0 1rem}
+.intro{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6rem}
+p{margin:0}strong{display:block;margin-bottom:.3rem}
+button,select{cursor:pointer;font:inherit;border:1px solid #a6a99f;color:inherit;background:#fdfbf6;border-radius:4px;padding:.56em .85em}
+button:hover,select:hover{border-color:#254740}
+button[aria-pressed=true]{color:white;background:#23443d;border-color:#23443d}
+nav,section,.bar,.refs{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+nav{margin:1.4rem 0 1rem}section{margin:.5rem 0 1rem}
+.bar{margin-top:1rem}select{flex:1;min-width:0;max-width:100%}
+[hidden]{display:none}
+figure{margin:0}figcaption{margin-bottom:.8rem}h2{font-size:1.55rem;letter-spacing:-.02em;margin:.45rem 0}
+#frame{display:block;position:relative;overflow:hidden;background:#e8e4da;max-width:100%;margin:auto;cursor:zoom-in}
+img{display:block;width:100%}
+#count{margin-left:auto;font-variant-numeric:tabular-nums}
+a{color:#18534c;text-underline-offset:.18em}
+footer{margin:1.5rem 0 2.5rem;border-top:1px solid #ccc9c1;padding-top:.7rem}
+.refs{gap:.65rem 1.4rem}footer p{margin-top:1.2rem}
+:focus-visible{outline:3px solid #bd582d;outline-offset:3px}
+@media(max-width:950px){.intro{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){header{padding:1.15rem 0}.intro{grid-template-columns:1fr;gap:.6rem}strong{display:inline;margin-right:.4rem}button,select{padding:.49em .6em}#count{margin-left:0}select{flex-basis:100%;order:-1}.bar{justify-content:space-between}#next{order:1}header{font-size:.92rem}nav{margin:1rem 0}}
+</style>
+</head>
+<body>
+<header><div><small>1017L &nbsp; / &nbsp; FULL DETAIL</small><h1>Cab materials</h1><div class="intro"><p><strong>Meant to reach</strong>See the grain, sheen and stitching of cab trim at arm’s length and up close.</p><p><strong>Reached</strong>Compare 44 finishes in daylight and under a warm lamp. Ten seat and wheel sets show how the colours and seams work together.</p><p><strong>Not part of it</strong>These are samples. Metal, wood and clear plastic cover the test seat only to show the same curves. The wheel is a display model. Tasks 1017n and 1017r will fit the materials to the cab.</p><p><strong>Next</strong>The lead will collect your comments on the grain, colours and depth of the sewing before the cab parts use them.</p></div></div></header>
+<main>
+<nav aria-label="Collection"><button>Ten sets</button><button>Wear and dirt</button><button>44 finishes</button></nav>
+<div class="bar"><button id="prev">← Previous</button><select aria-label="Choose a sample" id="pick"></select><button id="next">Next →</button><span id="count"></span></div>
+<section aria-label="View" hidden><button>All views</button><button>Day · 1 m</button><button>Day · 30 cm</button><button>Lamp · 1 m</button><button>Lamp · 30 cm</button></section>
+<figure>
+<figcaption aria-live="polite"><h2 id="name"></h2><p id="detail"></p></figcaption>
+<a id="frame" title="Open the full sheet"><img id="photo" alt=""></a>
+</figure>
+<footer><h2>Reference photos</h2><div class="refs"><a href="https://commons.wikimedia.org/wiki/File:Volvo_FH_003_fahrer.jpg">Blue seat cloth</a><a href="https://commons.wikimedia.org/wiki/File:Iveco_S-Way_Interior.jpg">Perforated centre and smooth sides</a><a href="https://commons.wikimedia.org/wiki/File:Mercedes-Benz_NG_Fahrerplatz.jpg">Seat ribs and wheel grain</a><a href="https://commons.wikimedia.org/wiki/File:Inside_Volvo_FM.jpg">A well-used wheel and mat</a><a href="https://commons.wikimedia.org/wiki/File:Driving_cab_pax_seat_of_Mercedes-Benz_Actros_C_2658_%2820240923122814%29.jpg">Seat and armrest</a><a href="https://commons.wikimedia.org/wiki/File:Interieur_Scania_%289408984594%29_%282%29.jpg">Buttoned roof and cushions</a><a href="https://commons.wikimedia.org/wiki/File:Scania_Nextgen_R530_V8_-_Pennings_Transport_-_Trailer_Trucking_Festival_2025_%282%29.jpg">Claret upholstery</a><a href="https://commons.wikimedia.org/wiki/File:Scania_Nextgen_R650_V8_-_Kleinjan_Transport_-_Trailer_Trucking_Festival_2025_%283%29.jpg">Leather creases and wood rim</a></div>
+<p>The grain sizes are estimates. Old leather has a deliberately distressed grain. Open the picture to see the full sheet.</p>
+</footer>
+</main>
+<script>
+const collections = [
+ [
+  [
+   "slate",
+   "Slate",
+   "Twill with single seam · brushed metal wheel trim · 5 mm stitch"
+  ],
+  [
+   "oat",
+   "Oat",
+   "Herringbone with two rows of stitches · ash wheel trim · 5 mm stitch"
+  ],
+  [
+   "cedar",
+   "Cedar",
+   "Grained leather with quilted diamonds · walnut lacquered wheel trim · 6 mm stitch"
+  ],
+  [
+   "claret",
+   "Claret",
+   "Smooth leather with padded channels · cherry lacquered wheel trim · 5 mm stitch"
+  ],
+  [
+   "linen",
+   "Linen",
+   "Suede with pulled buttons · maple wheel trim"
+  ],
+  [
+   "midnight",
+   "Midnight",
+   "Velour with raised piping · piano lacquer wheel trim"
+  ],
+  [
+   "smoke",
+   "Smoke",
+   "Perforated with two rows of stitches · carbon fibre wheel trim · 4 mm stitch"
+  ],
+  [
+   "forest",
+   "Forest",
+   "Embossed vinyl with quilted diamonds · oak wheel trim · 6 mm stitch"
+  ],
+  [
+   "saddle",
+   "Saddle",
+   "Old leather with padded channels · ebony lacquered wheel trim · 6 mm stitch"
+  ],
+  [
+   "brick",
+   "Brick",
+   "Check with single seam · painted metal wheel trim · 5 mm stitch"
+  ]
+ ],
+ [
+  [
+   "cedar",
+   "Clean",
+   "Fresh hide and tidy stitching"
+  ],
+  [
+   "cedar-worn",
+   "Worn",
+   "Burnished shoulders, cushion and hand grips with the app’s faded finish"
+  ],
+  [
+   "cedar-dirty",
+   "Dirty",
+   "Site dirt catches more in recesses and away from the contact areas"
+  ]
+ ],
+ [
+  [
+   "smooth",
+   "Smooth leather",
+   "Leather"
+  ],
+  [
+   "grained",
+   "Grained leather",
+   "Leather"
+  ],
+  [
+   "perforated",
+   "Perforated",
+   "Leather"
+  ],
+  [
+   "old",
+   "Old leather",
+   "Leather"
+  ],
+  [
+   "vinyl",
+   "Vinyl",
+   "Imitation leather"
+  ],
+  [
+   "embossed",
+   "Embossed vinyl",
+   "Imitation leather"
+  ],
+  [
+   "velour",
+   "Velour",
+   "Velour and plush"
+  ],
+  [
+   "plush",
+   "Plush",
+   "Velour and plush"
+  ],
+  [
+   "plain",
+   "Plain weave",
+   "Woven cloth"
+  ],
+  [
+   "twill",
+   "Twill",
+   "Woven cloth"
+  ],
+  [
+   "herringbone",
+   "Herringbone",
+   "Woven cloth"
+  ],
+  [
+   "basket",
+   "Basket",
+   "Woven cloth"
+  ],
+  [
+   "check",
+   "Check",
+   "Woven cloth"
+  ],
+  [
+   "pinstripe",
+   "Pinstripe",
+   "Woven cloth"
+  ],
+  [
+   "suede",
+   "Suede",
+   "Suede and microfibre"
+  ],
+  [
+   "microfibre",
+   "Microfibre",
+   "Suede and microfibre"
+  ],
+  [
+   "grip",
+   "Grip rubber",
+   "Rubber and sprayed skin"
+  ],
+  [
+   "ribbed",
+   "Ribbed rubber",
+   "Rubber and sprayed skin"
+  ],
+  [
+   "sprayed",
+   "Sprayed skin",
+   "Rubber and sprayed skin"
+  ],
+  [
+   "fine",
+   "Fine grain",
+   "Hard plastic"
+  ],
+  [
+   "pebble",
+   "Pebbled",
+   "Hard plastic"
+  ],
+  [
+   "stipple",
+   "Stipple",
+   "Hard plastic"
+  ],
+  [
+   "lined",
+   "Lined",
+   "Hard plastic"
+  ],
+  [
+   "felt",
+   "Felt",
+   "Felt and carpet"
+  ],
+  [
+   "loop",
+   "Loop carpet",
+   "Felt and carpet"
+  ],
+  [
+   "cut_pile",
+   "Cut pile carpet",
+   "Felt and carpet"
+  ],
+  [
+   "oak",
+   "Oak",
+   "Wood · matt and lacquered"
+  ],
+  [
+   "oak_lacquered",
+   "Oak lacquered",
+   "Wood · matt and lacquered"
+  ],
+  [
+   "ash",
+   "Ash",
+   "Wood · matt and lacquered"
+  ],
+  [
+   "ash_lacquered",
+   "Ash lacquered",
+   "Wood · matt and lacquered"
+  ],
+  [
+   "walnut",
+   "Walnut",
+   "Wood · matt and lacquered"
+  ],
+  [
+   "walnut_lacquered",
+   "Walnut lacquered",
+   "Wood · matt and lacquered"
+  ],
+  [
+   "maple",
+   "Maple",
+   "Wood · matt and lacquered"
+  ],
+  [
+   "maple_lacquered",
+   "Maple lacquered",
+   "Wood · matt and lacquered"
+  ],
+  [
+   "cherry",
+   "Cherry",
+   "Wood · matt and lacquered"
+  ],
+  [
+   "cherry_lacquered",
+   "Cherry lacquered",
+   "Wood · matt and lacquered"
+  ],
+  [
+   "ebony",
+   "Ebony",
+   "Wood · matt and lacquered"
+  ],
+  [
+   "ebony_lacquered",
+   "Ebony lacquered",
+   "Wood · matt and lacquered"
+  ],
+  [
+   "carbon",
+   "Carbon fibre",
+   "Other finishes"
+  ],
+  [
+   "brushed",
+   "Brushed metal",
+   "Other finishes"
+  ],
+  [
+   "polished",
+   "Polished metal",
+   "Other finishes"
+  ],
+  [
+   "painted",
+   "Painted metal",
+   "Other finishes"
+  ],
+  [
+   "piano",
+   "Piano lacquer",
+   "Other finishes"
+  ],
+  [
+   "clear",
+   "Clear plastic",
+   "Other finishes"
+  ]
+ ]
+]
+const el = id => document.getElementById(id)
+const pick = el('pick'), frame = el('frame'), photo = el('photo')
+const tabs = document.querySelectorAll('nav button'), views = document.querySelectorAll('section button')
+let collection = 0, index = 0, view = 0
+function show(i) {
+    const list = collections[collection]
+    index = (i + list.length) % list.length
+    const [file, name, detail] = list[index]
+    pick.selectedIndex = index
+    el('count').textContent = (index + 1) + ' / ' + list.length
+    el('name').textContent = name
+    el('detail').textContent = detail + (collection === 2 && !view ? ' · Day above, lamp below. Left at 1 m, right at 30 cm.' : '')
+    frame.href = photo.src = file + '.jpg'
+    photo.alt = name + ' · ' + detail
+    views.forEach((v,n) => v.setAttribute('aria-pressed', n === view))
+    if (view) {
+        const right = view % 2 === 0, bottom = view > 2
+        const width = right ? 528 : 452
+        frame.style.width = (width * 1.45) + 'px'
+        frame.style.aspectRatio = width + ' / 432'
+        photo.style.width = (988 / width * 100) + '%'
+        photo.style.transform = 'translate(' + (right ? -46000/988 : 0) + '%, ' + (bottom ? -44000/872 : 0) + '%)'
+    } else {
+        frame.removeAttribute('style')
+        photo.removeAttribute('style')
+        frame.style.width = collection === 2 ? '988px' : '100%'
+    }
+}
+function select(n) {
+    collection = n
+    view = 0
+    tabs.forEach((b,j) => b.setAttribute('aria-pressed', j === n))
+    document.querySelector('section').hidden = n !== 2
+    pick.replaceChildren(...collections[n].map(([file,name,detail]) => new Option(n === 2 ? detail+' / '+name : name,file)))
+    show(0)
+}
+tabs.forEach((b,n) => b.onclick = () => select(n))
+views.forEach((b,n) => b.onclick = () => { view = n; show(index) })
+pick.onchange = () => show(pick.selectedIndex)
+el('prev').onclick = () => show(index - 1)
+el('next').onclick = () => show(index + 1)
+document.addEventListener('keydown', e => {
+    if (e.target === pick || e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.key === 'ArrowLeft') show(index - 1)
+    if (e.key === 'ArrowRight') show(index + 1)
+})
+select(0)
+</script>
+</body>
+</html>

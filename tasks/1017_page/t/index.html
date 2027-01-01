@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1017t · Cab finishes up close</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f2eb;color:#172321;font:16px/1.48 system-ui,sans-serif}
+header{background:#17302d;color:#f8f6ea;padding:1.75rem 0 2rem;border-bottom:5px solid #bc6e3d}
+header>div,main{width:min(94%,1350px);margin:auto}
+small,strong{color:#ffbc83;font-size:.95rem;display:block}
+small{font:600 .88rem ui-monospace,monospace;letter-spacing:.14em}
+h1{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.04em;margin:.2rem 0 1rem;line-height:1.2}
+.intro{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem}
+p{margin:0}
+main{padding:1.4rem 0}
+nav,.pick,section{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+select,button{background:#fffaf1;border:1px solid #89785c;border-radius:5px;padding:.65rem .85rem;font:inherit;color:inherit;cursor:pointer}
+select{max-width:100%;font-weight:600;min-width:210px}
+.pick{margin-right:auto}
+button:hover,select:hover{background:#e8dfd1}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #af5825;outline-offset:3px}
+a{color:#15554f;text-underline-offset:.2em}
+section{margin:.85rem 0 1.15rem}
+section p{margin-right:auto}
+img{display:block;width:100%;height:auto}
+figure{margin:0}
+figcaption{margin-top:.7rem;font-size:.94rem;color:#475351}
+#count{min-width:4.5em;text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:850px){.intro{grid-template-columns:1fr 1fr;gap:1rem}header{padding:1rem 0}}
+@media(max-width:560px){body{font-size:.92rem}.intro{grid-template-columns:1fr;gap:.45rem}strong{display:inline;margin-right:.35rem}nav{gap:.5rem}main{padding-top:.8rem}select{width:100%}.pick{width:100%;justify-content:space-between}button{padding:.5rem}.frame{overflow-x:auto}.frame img{min-width:740px}.frame a{display:block;width:max(100%,740px)}}
+</style>
+<header><div>
+<small>1017t &nbsp; / &nbsp; FULL DETAIL</small>
+<h1>Cab finishes up close</h1>
+<div class="intro"><p><strong>Meant to reach</strong>See real grain, fibres and grip when the camera comes within a hand’s breadth.</p>
+<p><strong>Reached</strong>All 19 have matching views at 30 cm and 10 cm. The other 25 keep their approved finish.</p>
+<p><strong>Not part of it</strong>These are rounded samples. Fibres and pores are shaded. Tasks 1017n and 1017r put the choices on the cab parts.</p>
+<p><strong>Next</strong>The lead will check the comparisons with you before the finishes go into the cab.</p></div>
+</div></header>
+<main>
+<nav aria-label="Choose a finish">
+<select aria-label="Finish" id="choice"></select>
+<div class="pick"><button id="prev">← Previous</button><span id="count"></span><button id="next">Next →</button></div>
+<a id="face">Real sample</a><a id="detail">Detail</a>
+</nav>
+<section aria-live="polite"><p id="note"></p><a id="full">Full picture</a></section>
+<figure>
+<div class="frame"><a id="open"><img id="shot" width="1808" height="858" alt=""></a></div>
+<figcaption>Before on the left, after on the right. The top view is at 30 cm, the bottom at 10 cm. Marks are 1 mm apart on the flat face. On a phone, swipe across the picture or open it to zoom.</figcaption>
+</figure>
+</main>
+<script>
+const samples=[
+  [
+    "oak",
+    "Oak · matt",
+    "Look for the broken line of large pores and the lighter ray flecks.",
+    "https://www.wood-database.com/white-oak/",
+    "https://www.delta-intkey.com/wood/en/www/fagqu-wh.htm"
+  ],
+  [
+    "oak_lacquered",
+    "Oak · lacquer",
+    "Look for the broken line of large pores and the lighter ray flecks.",
+    "https://www.wood-database.com/white-oak/",
+    "https://www.delta-intkey.com/wood/en/www/fagqu-wh.htm"
+  ],
+  [
+    "ash",
+    "Ash · matt",
+    "The wide blonde bands have several rows of long, narrow openings.",
+    "https://www.wood-database.com/white-ash/",
+    "https://www.delta-intkey.com/wood/en/www/olefr-as.htm"
+  ],
+  [
+    "ash_lacquered",
+    "Ash · lacquer",
+    "The wide blonde bands have several rows of long, narrow openings.",
+    "https://www.wood-database.com/white-ash/",
+    "https://www.delta-intkey.com/wood/en/www/olefr-as.htm"
+  ],
+  [
+    "walnut",
+    "Walnut · matt",
+    "Dark pores run through the lighter grain between the crowns.",
+    "https://www.wood-database.com/black-walnut/",
+    "https://www.delta-intkey.com/wood/en/www/jugjureg.htm"
+  ],
+  [
+    "walnut_lacquered",
+    "Walnut · lacquer",
+    "Dark pores run through the lighter grain between the crowns.",
+    "https://www.wood-database.com/black-walnut/",
+    "https://www.delta-intkey.com/wood/en/www/jugjureg.htm"
+  ],
+  [
+    "maple",
+    "Maple · matt",
+    "Look for the small rays across the pale, close grain.",
+    "https://www.wood-database.com/hard-maple/",
+    "https://www.delta-intkey.com/wood/en/www/aceac-ma.htm"
+  ],
+  [
+    "maple_lacquered",
+    "Maple · lacquer",
+    "Look for the small rays across the pale, close grain.",
+    "https://www.wood-database.com/hard-maple/",
+    "https://www.delta-intkey.com/wood/en/www/aceac-ma.htm"
+  ],
+  [
+    "cherry",
+    "Cherry · matt",
+    "The red grain has fine borders and a few darker gum streaks.",
+    "https://www.wood-database.com/black-cherry/",
+    "https://www.delta-intkey.com/wood/es/www/rospravi.htm"
+  ],
+  [
+    "cherry_lacquered",
+    "Cherry · lacquer",
+    "The red grain has fine borders and a few darker gum streaks.",
+    "https://www.wood-database.com/black-cherry/",
+    "https://www.delta-intkey.com/wood/es/www/rospravi.htm"
+  ],
+  [
+    "ebony",
+    "Ebony · matt",
+    "Fine brown lines run through an almost black face.",
+    "https://www.wood-database.com/gaboon-ebony/",
+    "https://www.delta-intkey.com/wood/en/www/ebedi-bl.htm"
+  ],
+  [
+    "ebony_lacquered",
+    "Ebony · lacquer",
+    "Fine brown lines run through an almost black face.",
+    "https://www.wood-database.com/gaboon-ebony/",
+    "https://www.delta-intkey.com/wood/en/www/ebedi-bl.htm"
+  ],
+  [
+    "velour",
+    "Velour",
+    "The short pile changes shade where it has been brushed.",
+    "https://silkresource.com/products/7-ev11-scalamandre-showroom-sample-28x13-ocean-blue-velour-per-piece",
+    "https://automobiletrim.com/synthetic-pile-seat-fabric.html"
+  ],
+  [
+    "plush",
+    "Plush",
+    "Longer tufts lie over each other and catch the light at the turn.",
+    "https://fabricwarehouse.com/swift-plush-in-chocolate-upholstery-fabric-quilted-stripes-on-plush-solid-brown-54-wide-heavyweight-by-the-yard",
+    "https://madamsew.com/blogs/sewing-blog/sewing-minky-fabric-with-ease"
+  ],
+  [
+    "suede",
+    "Suede",
+    "Short uneven ends break up the warm patches of nap.",
+    "https://thebagmakingsuppliers.com/products/suede-beige-leather-bundle",
+    "https://www.academia.edu/figures/14093898/figure-4-sem-images-of-calf-suede-external-side-before-and"
+  ],
+  [
+    "microfibre",
+    "Microfibre",
+    "The finest brushed bundles are easier to see at 10 cm.",
+    "https://fabricwarehouse.com/fabric/unisuede-in-custard-solid-butter-yellow-microsuede-upholstery-fabric-heavy-weight-54-wide-by-the-yard",
+    "https://www.ultrasuede.us/about/design_technologies/"
+  ],
+  [
+    "felt",
+    "Felt",
+    "Loose light fibres cross a darker mat.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9105389/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9105389/"
+  ],
+  [
+    "cut_pile",
+    "Cut pile",
+    "Look for separate clipped tufts and shadow between them.",
+    "https://www.target.com/p/carmine-cmn101-hand-tufted-indoor-area-rug-green-8-x10-safavieh/-/A-1011918386",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9105389/"
+  ],
+  [
+    "grip",
+    "Rubber grip",
+    "The diamonds have rounded shoulders and a 1.4 mm pitch.",
+    "https://www.alchemyparts.co.uk/black-diamond-motorbike-hand-grips-22mm-7-8-for-scrambler-brat-bike-cafe-racer/",
+    "https://eyeidea.com/asset/diamond-pattern-rubber-focus-grip-vintage-lens/"
+  ]
+];
+const el=id=>document.getElementById(id);
+const choice=el('choice');
+for(const [id,title] of samples) choice.add(new Option(title,id));
+function show(){
+  const i=Math.max(0,samples.findIndex(row=>row[0]===location.hash.slice(1)));
+  const [id,title,note,face,detail]=samples[i];
+  choice.selectedIndex=i;
+  el('count').textContent=(i+1)+' / '+samples.length;
+  el('face').href=face;
+  el('detail').href=detail;
+  el('shot').alt=title+' at 30 and 10 cm';
+  el('open').href=el('shot').src=el('full').href=id+'.jpg';
+  el('note').textContent=note;
+  document.querySelector('.frame').scrollLeft=0;
+}
+const step=delta=>location.hash=samples[(choice.selectedIndex+delta+samples.length)%samples.length][0];
+el('prev').onclick=()=>step(-1);
+el('next').onclick=()=>step(1);
+choice.onchange=()=>location.hash=choice.value;
+addEventListener('hashchange',show);
+show();
+</script>
+</html>

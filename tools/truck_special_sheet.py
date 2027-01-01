@@ -32,7 +32,9 @@ SUIT = {  # body: the truck it stands on, the paint
     "feed": ("cab=day axles=6x2", (.70, .70, .68)), "tank_gas": ("cab=day axles=4x2", (.70, .71, .71)), "suction_dig": ("cab=day axles=6x4", (.80, .55, .02)),
     "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02)),
     "hot_box": ("cab=day axles=4x2", (.75, .30, .01)), "tar_sprayer": ("cab=day axles=4x2", (.70, .70, .68)), "road_marking": ("cab=day axles=6x2", (.75, .75, .74)),
-    "tow_truck": ("cab=day axles=4x2", (.62, .06, .03))}
+    "tow_truck": ("cab=day axles=4x2", (.62, .06, .03)),
+    "fire_engine": ("cab=day axles=4x4", (.55, .012, .012)), "fire_ladder": ("design=truck_town cab=day axles=4x2", (.55, .012, .012)), "fire_rescue": ("cab=day axles=4x4 crane=loader crane_at=behind_cab", (.55, .012, .012)),
+    "fire_tank": ("cab=day axles=4x4", (.55, .012, .012)), "fire_command": ("design=truck_town cab=day axles=4x2", (.55, .012, .012))}
 
 THING = {"fuel_cabinet": "doors", "side_locker": "doors"}                  # which of its choices a word after ":" is
 
@@ -59,6 +61,8 @@ def spec(text):
             hang[k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
         else:
             own["body_" + k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
+    if truck.get("crane") == "none":
+        truck = {k: x for k, x in truck.items() if not k.startswith("crane_")}          # no crane has no place either
     ids = [d.id for d in V.designs_of("truck", offered=False)]
     design = truck.pop("design", "truck_site" if "truck_site" in ids else ids[0])
     sp = V.new("truck", design=design)
@@ -262,7 +266,7 @@ def main():
     o = a.parse_args()
     os.makedirs(o.out, exist_ok=True)
     if o.jobs > 1 and len(o.texts) > 1:
-        got = [subprocess.Popen([sys.executable, __file__, "--out", o.out, "--width", str(o.width), "--samples", str(o.samples), *o.texts[k::o.jobs]]) for k in range(o.jobs)]
+        got = [subprocess.Popen([sys.executable, __file__, "--out", o.out, "--width", str(o.width), "--samples", str(o.samples), *o.texts[k::o.jobs]]) for k in range(min(o.jobs, len(o.texts)))]
         return max(p.wait() for p in got)
     if len(o.texts) > 1:
         import bpy  # noqa: F401  (brings mathutils)

@@ -54,7 +54,7 @@ class Module:
     mass: object = 0.0                  # tonnes, or mass(v)
     moving: dict = field(default_factory=dict)      # {node: plain name} of what moves in it: {"ramps": "Ramps"}
     spots: Optional[Callable] = None    # spots(v) -> [spots.Spot]: where the user's own logo goes besides the flat sides
-    budget: tuple = ()                  # triangles (close, near, light) when it needs others than its kind's: a large smooth casting; () = its kind's
+    budget: tuple = ()                  # triangles (close, near, light) when it needs others than its kind's: a large smooth casting; or a function of its values (a finished look's own wheel); () = its kind's
     close: bool = True                  # False: it has no Close-up yet, the level above ``light`` is then ``near``
     full: bool = False                  # True: it draws more at "Full" (``if v.full:``); False: its Close-up stands there
     role = "thing"
@@ -244,9 +244,9 @@ def level_of(m: Module, level: str) -> str:
     return "near" if level == "close" and not m.close else level
 
 
-def most_of(m: Module, budget: dict, kind: str, level: str) -> int:
+def most_of(m: Module, budget: dict, kind: str, level: str, values: Values) -> int:
     """The most triangles of a module at a level."""
-    own = (m.budget or budget.get(kind) or (FULL_MOST[kind],))
+    own = (m.budget(values) if callable(m.budget) else m.budget) or budget.get(kind) or (FULL_MOST[kind],)
     return max(FULL_MOST.get(kind, 0), own[0]) if level == FULL else own[LEVELS.index(level)]
 
 
@@ -260,7 +260,7 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
                 q.zone = 3
         for q in m.parts if getattr(p.module, "zone", 0) else ():     # (a train's body has a colour of its own beside its cabs')
             q.zone = q.zone or p.module.zone
-        most = most_of(p.module, budget, p.kind, level)
+        most = most_of(p.module, budget, p.kind, level, p.v)
         if not m.made:
             m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
         if p.share and level != FULL and p.share[LEVELS.index(level)] < 1:
@@ -278,6 +278,9 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
 
 def pieces_at(lay, level: str) -> list:
     """The pieces of a vehicle at a level: at "Full" some kinds have more of them (a truck's cab: what stands in it)."""
+    if level == FULL and getattr(lay, "cab_fittings", None):
+        from . import cab_things
+        return cab_things.pieces(lay, lay.full_pieces())
     return lay.full_pieces() if level == FULL and hasattr(lay, "full_pieces") else lay.pieces()
 
 
@@ -446,6 +449,9 @@ def small(text: str) -> str:
 
 def strange(f, v) -> str:
     """What of a value its field does not know, as the user reads it."""
+    if f.id == "cab_plates":
+        from .cab_things_list import _plates
+        return _plates.problem(v)
     if f.sort == "several" and isinstance(v, (list, tuple)):
         v = ", ".join((o.label + " with a choice of its own" if (o := f.option(e[0])) else e[0]) if (e := entry(x)) else str(x) for x in v if not f.takes([x])) or f"{len(v)} things"
     return str(v)[:60]
@@ -517,13 +523,19 @@ class Frame:
         if got is None:
             if len(self._kept) > 500:
                 self._kept.clear()
-            got = self._kept[key] = self.work_out(copy.deepcopy(sp))
+            got = self.work_out(copy.deepcopy(sp))
+            if self.full and sp.get("kind") == "truck":
+                from . import cab_things
+                cab_things.prepare(got)
+            self._kept[key] = got
         return got
 
     def field(self, sp, name):
         return next((f for f in self.fields(sp) if f.id == name), None)
 
     def value(self, sp, name):
+        if name in ("cab_items", "cab_plates") and self.full and self.field(sp, name):
+            return copy.deepcopy(self.layout(sp).listed(name))
         return copy.deepcopy(self.layout(sp).value(name))             # (the layout is kept for every vehicle that is the same)
 
     def faults(self, sp) -> list:
@@ -887,7 +899,8 @@ def stood_lamps(lamps, p: Posed) -> list:
 def stood(m: kit.Model, p: Posed) -> kit.Model:
     """``placed`` for a piece turned any way."""
     t, flip = np.array(p.at, float), p.turn[0] * p.turn[1] < 0
-    out = replace(m, parts=[], far=[q.moved(p.R, t) for q in m.far], axles=[], logo=[], boxes=[])
+    boxes = [kit.rbox("BOX", "body", size, a, 0, 0) for size, a in m.boxes]                # (a turned box is no box any more: it goes along as a shape)
+    out = replace(m, parts=[], far=[q.moved(p.R, t) for q in [*m.far, *boxes]], axles=[], logo=[], boxes=[])
     for q in m.parts:
         r = q.moved(p.R, t, node=p.node if q.node == "body" else q.node)
         if flip and r.lamp:

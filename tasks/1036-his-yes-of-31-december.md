@@ -71,6 +71,68 @@ In this order: `claude/loving-feynman-r6oiq5` (0918, the rule the others follow)
 
 ## Reports
 
+### 1036a – Railways in one · 31 December
+
+All four approved branches are in `task/1036a-railways`, in order. The two-way yard locomotive, old locomotive and the owner’s new requests in 1037 stay outside this lot. No queue entry or merge to main.
+
+**Clashes and choices**
+
+- 0904h · `TASKS.md` kept the owner's approval from main over the older waiting line.
+- 0904h · The tour snapshot now includes the country change described in the regional track tour. The old snapshot had missed it.
+- 0905c1 · `tasks/0905/REF-looks.md` keeps the references for passenger trains and trams alongside the locomotive sources.
+- 0905c1 · Main's fairing, bogie spacing and size checks stay. The simpler diesel roofs now include the raised covers, cooler or stack where fitted. The low shunter keeps its horns. The newer size checks failed before those repairs.
+- 0905c2 · `TASKS.md` kept main's approval.
+- 0905c2 · `tasks/0905-trains-you-put-together.md` keeps both reports.
+- 0905c2 · `tasks/0905/REF-looks.md` keeps the wagon, locomotive and passenger references together.
+- 0905c2 · `blender/vehicles.py` uses main's shared grid for panel lettering, with the wagon branch's finer fit on curved tanks and darker lettering on yellow.
+- 0905c2 · Ten wagon variants failed main's checks across distances. Corrected tank and silo tops and fittings, coil covers, stakes, covered loads and coal heights. All 19 variants now pass at the original limits.
+- 0905e2 · `TASKS.md` kept main's completed 0904c entry. All four approvals and 1036a now have separate Done rows and change notes.
+- 0905e2 · `blender/rails.py` keeps main's track-change listeners. The driving tool joins them for track changes and removal, leaving scenery updates alone.
+- 0905e2 · `tests/data/compat/fields.json` keeps `fr_train` as a saved choice and adds the train settings and step 23. Both tools use main's train reader. A test showed that Motion used to take a detached wagon 5 m to one side. It now checks the same coupling faces as the vehicle page.
+- 0905e2 · `tests/data/tour_dump_0585d3.json` was rebuilt with the regional track stop and the train ride. The PC check snapshot now includes the branch's two missing lines, `motion.train` and `heavy.train`, and the function list includes the new controls.
+- 0905e2 · `tools/guide_screens.py` keeps both the run and train panels.
+- 0905e2 · `tools/build_guide.py` keeps main's smaller contents lettering. The regional picture exceeded the guide's size limit. Recompressed at the original dimensions, it passes at 244,865 bytes.
+- 0905e2 · The guide search rejected a duplicate `trains` link. Main keeps it for assembling a train and Motion has `train-drive` for sending one. Restored a ground-mark search phrase that had slipped to fourth place in the test with extra chapters.
+- 0905e2 · The yard test first showed straight blades under a turning train. Build now hands all trips together to main's turnout code. Stop restores the earlier position and hand-keyed action.
+- 0905e2 · The app placed the train PC check after the controller, but the CI reader treated its fractional order as missing. It now shares the controller's integer order and follows it in the file. The two lists agree.
+- Shared snapshots · The same 11 crane curves differed on unmodified main on this machine. The railway merge matched that local baseline. The repository's crane data stays unchanged.
+
+**Trips and checks**
+
+The electric, diesel and shunter each hauled an open wagon, hopper, tank, coil wagon and staked flat through a turnout and the tightest yard bend (180 m) in the Netherlands, the US and Sweden. [Repeat the nine trips](1036/a/check.py). Blender 5.2.3 ran the app's Send handlers with a simulated top view, two left clicks and Enter. Build produced no warnings. At 41 frames per trip the worst wheel errors were 1.01 mm sideways and 1.07 mm vertically (limit 3 mm). The largest lengthwise coupling error was 2.08 mm. All five pairs kept positive body clearance through the bend. The turnout matched the route on each pass.
+
+The windowed Blender download returned HTTP 403. The Python runs exercised the evaluated scene, picking and motion. They could not check the window's drawing or event loop. The UI timing command failed here, so the 210 s scheduling allowance is provisional, based on the recorded track-maker and live-driving tests. It needs the first real UI timing from CI.
+
+Local checks passed for the tracks (379), locomotive models (39), wagon models (69), train frames (176), driving and turnouts (139), new driving and key tests (33), and step registration and compatibility (25). The full crane snapshot comparison is excluded from that count for the reason above. The guide passed search and layout checks, including the contents in headless Chromium at 1920 × 1080 over loopback. The app’s train PC check passed, including driving by hand. The scaled heavy check passed with four wagons beside 300 parts.
+
+The ten new pytest files have measured times. Split the long locomotive, app and driving fault checks, keeping their original test selection. Local precheck passed. The version and tour fingerprints are for the lead's merge train. One final push requests the full run. This environment has Git access only, so the remote checks and release list are unverified.
+
+Codex (GPT-6), no subagents. The brief specified High. The exact model variant and effort setting were not visible here. High was appropriate for the geometry comparisons and the two different ways of deciding which wagons belong to a train.
+
+#### 1 January · Follow-up to run 53016724933
+
+All four branches stay in. The second full run follows the three railway failures and the Assets timeout in the first.
+
+- Screen keeps its number 17 and every older step keeps its number. Cable lift is 22 and Train is 23.
+- The selected row now reads “Selected train” with a description in tooltips and Undo History.
+- The server left picture 999 behind when it sent a sequence with pictures 1, 2 and 999. A train can extend the film at Build. The server now sends the whole sequence in that case. The regression checks 1 through 59 and 999 because the train's initial duration already covered the first 59.
+- The task file keeps both the railway and driving reports. The tour test accepts both the train ride and the crane arrival. Rebuilt the shared lists and kept main's single ground-mark search row.
+- Merged main through 6c7cbe66f and 1038a through cd3d935b6. The Assets test waits for the selected picture and the visible vehicles load first. No separate truck changes here.
+
+Blender 5.2.3 on Linux passed all nine trips again. The server's whole-film range from Build matched the scene and the journey including the final hold, from 1,786 to 1,927 frames. The last movement sample was always included. Worst wheel errors were 1.01 mm sideways and 1.07 mm vertically. The largest coupling error was 2.08 mm. Minimum body clearance was 1.06 m.
+
+72 local checks passed, including all 42 render server tests, the screen and product video files, tour completeness and the Assets scrolling test. The local precheck passed. Windowed Blender downloads returned 403. The previous GitHub job containing raildrive passed. The 210 s scheduling allowance remains provisional because its individual log was unavailable. The new windowed checks go to GitHub with this report.
+
+Codex (GPT-6), no subagents. The exact variant and effort are unavailable here. The brief's High setting fits the timing and geometry checks. No queue entry or merge into main.
+
+#### 1 January · Follow-up to run 53136329964
+
+- Both windowed jobs with raildrive and truckpage passed. Suite 81 found two Tokyo faults in the newer planner checks. Before the fix a line without a gauge used generic narrow track and a mapped 1,435 mm line came out at 1,067 mm. The planner now picks the regional design only if its gauge matches. Dual gauge and embedded track keep their own choices. Both tests failed locally before and passed after. All 177 planner, real railway, rail height, place region and regional track checks passed.
+- Suite 17 expected an old warning about test times. Merged the rest of 1038a through dcf055298, including its corrected expectation. The warning, existing rails on new terrain and shortened film checks all passed locally.
+- The heavy PC check passed its 15 checks but took 1.4 s for heavy.work against a 0.3 s median. Its timing limit stays unchanged. The third full run includes this check again.
+
+READY FOR THE LEAD: 1036a
+
 ### 1036c – Driving in one
 
 **0884j stays out.** On main at 01134369e none of 0884e, f, g or h had landed. The existing bodies are from 0884a. Ready moves needs two of the four sets. Its row stays open.
@@ -199,3 +261,164 @@ The mouse now reaches the grommet and the lead below runs to a socket. I also ch
 - The third full run follows the red one above. The lead handles the queue and merge.
 
 READY FOR THE LEAD: 1036e
+
+### 1036b – Truck bodies, fire trucks, truck cranes and buses
+
+- Started at `8bf314264` on main with 1019c (0.2.752). Merged in the order below.
+- **0893b, beverage** – kept the folding wall above the floor and main's cut-outs under the bay posts for lifted tyres.
+- **Curtain** – kept the movable roof, posts and partial opening. Both the curtain hem and the lower rail follow main's tyre height.
+- **Livestock** – the new gates and ramp still ask the frame for its height and raised tyres.
+- **Reefer** – the new rooms, hooks and doors use main's tyre and side-step positions. All four keep the 100 mm clearance setting. The two new test files and the closed-body and tyre checks passed (176).
+- **0894d, page.py** – added the line and stripe controls alongside the train colours.
+- **paint.py** – kept the train schemes and wear, added the fire paints and fourth warning stripe.
+- **PAINT-API.md** – listed all 25 schemes.
+- **0894 task file** – kept the fire report with the later tanker and recovery reports.
+- **truck_special_sheet.py** – kept every newer truck and added the five fire trucks once.
+- **test_truck_bodies_special.py** – kept the newer limits and work positions, counted ladder and cannon reach.
+- **test_truck_frame.py** – kept both sets of 500 trucks. Checked sloping pieces along and across the truck. Both tests detect contact when the sloping pieces are lowered.
+- **Two silent clashes** – importing vehicles failed because two bodies registered the cab's nose. All now use main's measurement. Two functions shared order 1477. Fire trucks now have 1477.25.
+- **Fire function list** – regeneration found the added fire entry in neither old snapshot. Kept the new entry from the joined code.
+- **Water tanker** – the former spray-bar test exposed a real collision on main's replacement tanker. The pump pipes crossed the right battery on a 6×4 sleeper with both kinds of spray. The frame now reserves the rear platform and its beams. Both cases failed first, then passed. Checked the actual triangles at three distances, including the brackets.
+- **Fire checks** – 64 fire tests, 17 special-body tests, 32 function-list checks and four slant and battery tests passed.
+- **0897a, truck_frame.py** – kept 1019c's drive choices and main's callable floor. Added the crane's place on rails, width, reach and support legs. Kept one registration of the crane position.
+- **truck_space.py** – kept main's axles, tyres, body dimensions and room at the sides. The crane asks for the actual floor, wheel centres, front and rear and uses the free stretches.
+- **bodies/plain.py** – left the retired file out. Main's flat bed supplies the floor.
+- **van_frame.py** – kept the slots, choices and part limits. The crane group and its choices follow the body.
+- **van_space.py** – kept the cab parts, their weight and what they require. Van cranes use the current bed height, including the plain van body's floor.
+- **test_truck_frame.py** – kept the wheel and sloping-part checks. A crane's boxes are followed by a check of the actual triangles.
+- **Crane against truck** – the new flat bed's posts and gussets met the rails and carriage. Moved their starts back. The support arms now meet the bumper between the number plate and the intake, clear of the cooler.
+- **Mounts** – cross members, brake pipes, springs, brackets and mudguards met the old mounts. The coupling sits outside the rails, the subframe on top. At axles it takes short studs. The oil tank and stowed feet need room for the arches.
+- **Over the bed** – a boom crossed a container, a hook mast and a skip. It needs an open bed or an empty carrier there. The empty container carrier still takes it.
+- **Glass and refuse** – the glass body tried to read a tool choice missing on the stiff crane. It now takes the loader's hook and counts the raised mount. The 7 m test first measured 6.89 m.
+- **Electric food truck** – 121 in the older 500 had the levelling legs through both batteries. Reserved their space when open. Checked the triangles at Light, Near and Close.
+- **Loads and equipment** – the brick crane's carriage ran through sand and pipes. Its rails now need a clear bed. Kept the boom clear of the road-marking kettles and its cylinder clear of the tall mesh front wall. Checked the three failing examples at Light and Near.
+- **Crane tests** – 65 existing checks passed, 35 internal collision tests, 32 hook and jib tests, 180 trucks and 90 vans with cranes. Split the whole vans out for timing. Both 500-truck sweeps passed. The hook, body and 1019c room checks passed too.
+- **0888g, road_vehicles.py** – kept the tour's new stops on main and the bus stop. The set keeps its original date and takes the change stamp `next`.
+- **lettering.py** – kept the 28 shared names in order, then the three fire names and all six bus companies.
+- **vehicle_letters.json** – matched both measurements of each row to that order. The shared rows and digit height agreed.
+- **vehicle_letters.png** – joined the original rows without redrawing. Zero pixels differed across the common names, digits or either set of added rows.
+- **PC check and tour dumps** – regenerated both from the joined lists. The train entries remain. Kept all 22 earlier ready vehicles and added the twelve buses.
+- **Bus 10231** – green on main, then red on the missing part. The new table draws a high-floor diesel coach with zero gas pipes or valves. The saved low-floor gas city bus still touched all five valves. The test now builds that exact bus by name and choices. Compared its full specification with the one saved on main. The scan and five-contact assertion are unchanged.
+- **Bus checks** – 29 use and random tests, 47 related checks on bus types, saved vehicles, paint and functions, and all 12 wheel and rail checks passed. In Blender 5.2.3 all nine page checks passed, including placing the signed bus and Undo.
+- **TASKS.md** – kept other work and the later reports. All four tasks and 1036b have one Done row apiece for the train. Kept their change notes and stamps.
+- **Animation dumps** – local regeneration produced different keys for the separate crane and workshop crane. Reproduced those differences on untouched main. Left those snapshots alone. The bus merge settled cleanly.
+- **Left out** – no task. The owner's separate requests stay with 1037d and 1037e. The regional and articulated buses still wait for 0888c.
+- **Timing** – recorded all ten new pytest files and the real bus page with `ci_status.py --time`. Several took over five minutes here. Kept their measured times for the planner, which splits long Python files by test.
+
+#### After [run 53064777096](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53064777096) went red
+
+- **Steel truck** – the table test let the last crane overwrite the other cranes’ places and sizes. It now checks each crane the row offers. The rear-only crane keeps its limit. Ten steel trucks matched main for chassis, body, cargo, crane size and place. A new check builds number 7 with its loader behind the cab.
+- **Furniture truck 207** – the extra cranes changed the random edits to a flatbed with a detachable crane. The tyre test now builds the original furniture truck explicitly. Every stored choice matched 207 on main. The door above the second front axle still has no step and the tyres clear the body.
+- **Search** – “turntabel” put the fire ladder first. Changed the function title to “aerial ladder” and regenerated the function list. The unchanged tour stop finds Turntable first. Added the guide test’s exact row for “put a truck beside the machine”, which had fallen to fourth.
+- **Main at `6faf523c9`** – kept both reports and rebuilt the conflicting tour list. All 156 sets and 379 stops from the two sides remain, including the bus. The PC check and function lists were regenerated too. All five Done rows and all eleven test timings remain.
+- **1038a through `cd3d935b6`** – kept its job planning, cab prints and picture priority. The Assets test waits for the selected picture and the list, including the twelve new buses. All 40 ready entries had different keys and read back with the Blender 5.2.3 Python module. The scrolling test and all three planning checks passed.
+- **Panel crash** – 1038a added the last edit to the log. On this branch seed 2 completed all 350 edits, including Undo and Redo. This single repeat cannot rule out an intermittent crash.
+- **Local checks** – all 28 truck-use checks passed, including 2,000 trucks and the saved versions. All 44 app and guide search checks, including the tour stop and the guide questions, passed together. The 60 checks of bodies, tyres, wheels, rails and functions passed, including all five gas valve contacts on the original city bus. In total 137 checks passed.
+- **Handover** – the local precheck passed with 160 jobs out of 178. The train writes the tour version. The first run went red. This push requests one replacement `[full run]`. This environment permits Git but cannot read the Actions result. The installed Blender app is 4.3.2 and the 5.2.3 download returned HTTP 403, so the windowed truck test awaits GitHub.
+- **Branch** – `task/1036b-bodies-and-cranes`. Only the running row went to main. Nothing queued or merged into main. No task left out.
+- **Model** – the brief specifies GPT-6.3 Astra · High. Codex reports GPT-6 without a picker label or effort setting. High suited the frame and geometry checks. No subagents.
+
+READY FOR THE LEAD: 1036b
+
+### d – Platforms and ships · 31 December 2026
+
+Both included on `task/1036d-platforms-and-ships`. First 0891d (`56debfab6`), then 0843c (`2cab72bad`), from main `2222be5e6`. The lead can take 1036d with `--also 0891d,0843c`. No queue or merge to main here.
+
+**Clashes**
+- 0891d · `vehicle_rig.py` lists and checks both main's parts hung on an axle and the machine's steering rack.
+- `machine_parts/places.py` keeps main's version 3 closed cab and adds the telehandler cabin and canopy with their own limits.
+- `modular.py` keeps main's Full level and sharing rules. Its triangle limit now accepts a function of the piece's values too.
+- `test_machine_tools.py` keeps main's forklift group. The two new files call the shared checks on the other machines only. The broom and plough ground check runs once.
+- 0843c · `TASKS.md` keeps main's newer ship and wake rows. The three tasks here each have one Done row.
+- `tour_sets/drive_sea.py` keeps both released stops intact and adds just the manoeuvres set and stop. No 1026d edits.
+- `pccheck/lines/scene.py` keeps the released ship check and adds the manoeuvres check with its own “next”.
+- `compat/fields.json` keeps main's road fields and adds the derived tow-line key.
+- `pccheck_dump_0585d1.json` rebuilt with both ship checks.
+- `tour_dump_0585d3.json` rebuilt with both sets.
+- `steps_0585g/dump.json.gz` keeps main's snapshot. Settlement flagged 11 unrelated crane curves. Rebuilding the two crane sets on the unmodified main code reproduced all 11 local differences exactly.
+
+**Checks** · 1,650 passed across 39 machine files, plus a focused run of 51 rig and fork checks. All 55 ship tests and five tour checks passed. With main's sea and Blender 5.2.3 as a module the workboat came alongside, pushed on a pile, turned, held place and towed a barge. The PC check measured 4.04 cm to the quay and a 178° turn. The guide built with one manoeuvres anchor. Local precheck passed, with releases unavailable.
+
+**Timing and limits** · Ran `ci_status.py --time`. Kept main's recorded times and the 35 new machine times from 0891d. Added both new ship test times. The standalone Blender 5.2.3 download returned 403. For the window test I used Blender 4.3.2 under Xvfb with local registration and property compatibility changes outside the repository. The default cube blocked the path on the first attempt. Starting empty as in the app gave 11/11 in 153 s, used for planning. That older Blender lacks the point shader for the path overlay. The packaged app, overlay and Windows remain for GitHub. One final full run requested. This workspace has no Actions result access.
+
+**Scope** · Nothing left out of either approved branch. The machine library retains its original visibility settings pending the machine page. No 1037 work. No subagents. The brief specified GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and does not expose the effort setting. Medium fits this integration.
+
+#### 1 January 2027 · After red run 53022328484
+
+Both approved tasks stay in. The wider sweep reproduced failures on 11 designs including the site and turning telehandlers, the older boom lift and the trailer lift.
+
+- Light now leaves room inside the booms, collars, risers and sliding legs. The two fork heads leave room for their moving arms. The trailer beam meets the underside of the bracket web. The leg crank and the rotating machine’s bosses clear the pins and housing.
+- The mast or riser carries the boom pin once. The turning machine’s pin ends meet at the shaft ends. The sweep table names only each fitted pin’s own boss or foot eye, checks the pivot and limits depth. Other pieces still fail. A separate solid check requires clearance at the start, halfway and at full extension. Across 25 presets the smallest measured gap between retracted boom or riser sections was 3.4 mm.
+- Light wheels keep a bottom corner through the triangle limit. The road check now includes boom and trailer lifts and checks Close on the three lifting families. The farm tyre’s roughly 9 mm compression at Near and Far is within the existing 13 mm limit.
+- Seeds 10231 and 10232 draw telehandlers. Adding the new designs changed their picks from site and compact to modular heavy and compact. Those draw TYRE BLOCK. The legacy test now holds the original designs and still requires four TYRE LUG parts. The tow popup edits one length on the active tow.
+
+**Merges into this branch**
+- Main `6c7cbe66f` · kept both reports in this file.
+- Tour dump · rebuilt with all 379 stops. No set, stop, PC check or function from either side was lost. Main’s driving edits and the manoeuvre controls both stayed. Each task has one Done row.
+- 1038a `cd3d935b6` · no clashes. The shared lists rebuilt unchanged. No queue or merge into main.
+
+**Local results** · Linux with Blender 5.2.3 as a Python module. Vehicle sweep 131 passed and 28 existing expected failures. All 11 repaired designs passed. Wheels, fittings and forms 70 passed, then all three lifting families passed again with Close included. Another 34 mechanism checks passed. All 55 ship tests passed on the merged sea, including the four manoeuvres and holding place. Precheck passed at 176 of 178 jobs. Existing times retained. No new test file this round.
+
+**Run limits** · One replacement full run for the red one. The Blender 5.2.3 window download returned HTTP 403. The installed 4.3.2 window is older than the app. Cable drag is unchanged and left to GitHub as instructed. This workspace has Git access but cannot read the release list or Actions verdict. The lead needs to check that run, including cablerun, before queuing. No subagents. GPT-6 Codex, effort not exposed. The brief’s GPT-6.3 Astra · Medium was a reasonable fit for the integration.
+
+READY FOR THE LEAD: 1036d
+
+### 1036f – Workshops and yards in one
+
+All three joined on `task/1036f-workshops-and-yards` from `9e85f675c`, in order 0639b, 0820c, 0860h. Nothing left out. No yard tuning or 1037f changes.
+
+- 0639b · `tasks/0639-workshop-with-crane.md` keeps both the outside view and the later 0639c report. The cutaway uses main’s sky and controls.
+- 0820c · `maker_site.py` keeps main’s apron cleanup and road warnings. The site and its neighbour check reuse the same building list.
+- 0820c · `maker_workshop.py` keeps both imports. Whole and partial rebuilds use 0820c’s list of objects to keep or remove and main’s scene-aware removal and ownership checks.
+- 0820c · An untouched background left 53 objects instead of 52 on its branch and here. A second lamp also kept five data blocks alive. Only large sites need the second light. Mark it on creation and release an untouched, unshared pair together. The original two removal checks and the new pair test failed before the fix. The edited pair stays.
+- 0820c · [Run 52796688126](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52796688126/job/163424254787) failed only the 190-node drop in the gear test (155.6 ms, limit 150, 44/45 passed). Kept main’s 1022 fix (`221b07e5b`, `2f12be1ec`). It counts drawing work and keeps a separate time limit. All 42 local gear checks passed.
+- 0860h · Regenerated `functions_dump.json` from both sets of functions.
+- 0860h · Regenerated `pccheck_dump_0585d1.json` with the yard check and main’s lines.
+- 0860h · Regenerated `tour_dump_0585d3.json` with the yard stop and main’s stops.
+- 0860h · Restored the overwritten runs of 0860g, 0860b and 0860h round one in `tasks/0860-workshop-generator.md`. Both rounds stay. Railway tracks remain step 10. Bumps and ruts are step 11 and surfaces, quays and fences are step 12.
+- Guide search · With 20 extra sections, “change the colours of the marks in the ground” fell to fourth place. Added the existing question to `docs/SEARCH-WORDS.md` for the marks section. The same test now passes.
+- Printed contents · The end of the new yard text swallowed the next anchor. Kept the separator before “A real place from the map”. The new contents check failed without it.
+- The first two merges regenerated 11 different crane curves. All 11 matched a fresh build of unchanged main here. Kept main’s references.
+
+**Site measurements** · Blender 5.2.3 Python module, AMD EPYC 9V74, four cores, CPU only. `tasks/0820c/measure.py` at Full on 1 km² with the 3,050-object Heavy test machine. One build and the median of three changes each, in seconds.
+
+| Halls | Build | Eaves | Door | Move | Workshop meshes | File MiB | Peak MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 3.11 | 0.226 | 0.227 | 0.252 | 20 | 192 | 1,027 |
+| 20 | 11.65 | 0.131 | 0.251 | 0.404 | 21 | 244 | 1,272 |
+| 200 | 48.26 | 0.284 | 0.432 | 0.651 | 201 | 412 | 2,119 |
+
+At 200 only one hall was rebuilt. Edits still miss 0.2 s. Reopened the saved project with 3,719 lamps. Cycles at 960 × 540 took 113.8 s [outside](1036/f/site.jpg) at 32 samples and 32.9 and 33.1 s [inside](1036/f/hall.jpg) at 24. No desktop orbit measurement here.
+
+**First yard** · `tasks/0860/area_measure.py yard M 8`, test crane, one project. Yard 1 took 55.7 s including 28.2 s for vehicles. Yards 2–8 took 17.4, 36.8, 15.7, 16.0, 17.8, 17.7 and 17.9 s (mean 19.9 s). Vehicles took 22.0 s on yard 3. In a fresh project with those shapes cached, yard 1 took 33.6 s, including 4.4 s for vehicles and 14.6 s for plants. That is still about twice round one’s 16.5 s, close to round two’s 32.4 s.
+
+**Local checks** · 64 workshop checks, 33 for many buildings, 34 site, 25 opening, 17 removal, 42 gear, 79 yard (1,000 layouts of each kind), 17 railway, 34 guide and guide source, the yard tour and the PC check. The offline guide built. The browser check passed with the generated HTML in memory in Chromium 156 at 1920 × 1080 with a real eight-second wait. Chromium 131 showed the same overflow on main and here for Motion and Scene (1,091 px on both). The newer browser measured 992 px on both.
+
+**Timing and CI** · Split the longer tests and ran `tools/ci_status.py --time` on all 19 new pytest files (longest 211 s). No Blender 5.2.3 desktop executable here, only its Python module. The click script could not start. Its 240 s planning estimate covers a 152 s headless replay including both undos, about 55 s of scripted waits and room for startup and screenshots. The real clicks, including the gear-node rerun, need CI. Local precheck passed. One `[full run]` requested for the joined branch.
+
+**Model** · The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex without a verifiable picker label or effort setting. High was appropriate for the checks on shared and edited objects.
+
+#### 1 January · After 1036c
+
+The lead confirmed [the first full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53063169769) was green. Merged main at `5105243cf` for 1036c and 1032. Included the published work from 1038a through `cd3d935b6`. Nothing left out of 1036f.
+
+- `asset_sources.py` and `ui.py` keep the icons for the light mast, speed bump and kerb.
+- `asset_picker.py` keeps all three short names.
+- `surroundings.py` keeps the two road props in their existing order and adds the light mast after them.
+- `props_detail.py` keeps all three shapes and their detailed and light versions.
+- `ui_maker_outdoor.py` keeps Generate above the steps. Railway tracks stays 10, Bumps and ruts stays 11 and Surfaces, quays, fences becomes 12.
+- `test_maker_rails.py` keeps the checks with and without terrain. Both failed when the road step was missing. A second test reads the three headings drawn in Simple and More.
+- `tour_dump_0585d3.json` keeps both tours. Ran `--settle` for each merge and regenerated the yard instruction for step 12.
+- This file keeps both reports. The shared search list has one row for changing the colours of ground marks.
+- The guide and What’s new say 12. The printed contents test caught the map disappearing again after the road text. Putting step 12 after step 11 with the blank line before the map restored it.
+- The Generate picture shows steps 1–3. The real-app script now saves the bottom of the panel as `0860h_step12`. The desktop here has Blender 4.3.2 and the 5.2.3 download was blocked. The new capture needs CI.
+
+**Checks after the merge** · 326 layout, workshop and site checks passed, including 1,000 layouts each for yards, quays and fields. All 33 railway and yard checks passed, plus the new heading check. The prop, terrain and asset checks passed with a writable cache. Both yard tour checks passed. The Blender 5.2.3 PC check built all three places, put the workshop on level ground with its road and rendered the yard. The planner’s three checks and the visible vehicle picture test passed.
+
+The offline guide built. 55 guide checks passed directly. Chromium’s command to print the page timed out at 180 seconds. The same browser test passed in Chromium 156 with the page in memory and eight seconds of real time. Scene measured 992 px at 1920 × 1080. The contents check passed again.
+
+The final precheck passed with 177 jobs. One new `[full run]` requested for the joined Outdoor steps. GitHub Actions results are unavailable to this Cloud session. The lead can check the verdict and the desktop capture. No queue or merge into main. Only the running row went to main.
+
+GPT-6 Codex, with no picker label or effort setting visible here. The brief’s High setting fits the checks across two merged panels. No subagents.
+
+READY FOR THE LEAD: 1036f
