@@ -130,7 +130,26 @@ def rail(m, ss, t, heights, mat="steel", rope=False):
             m.rod(mat, at(a, t, z, h), at(b, t, z, k), GRIP if z > .5 else .014)
 
 
-def steps(m, width, tags, guesses):
+def _flags(m, a, b, l, r, level, depth, country, rng):
+    """Split stone bedded in a continuous recessed joint, with worn corners."""
+    m.slab("joint", a, b, l, r, -.018, depth, level=level)
+    north = country in ("NO", "SE", "GB")
+    cuts = stations(r-l, .88 if north else .58)
+    for left, right in pairwise(cuts):
+        x, y = l+left+.004, l+right-.004
+        d = min(.009, (b-a)*.09, (y-x)*.12)
+        top = rng.uniform(-.003, .003)
+        chip = rng.uniform(.7,3.8)*d
+        def rim(inset, h):
+            lo, hi = a+d*.4+inset, b-d*.4-inset
+            return [m.path.at(s,t,h,level) for s,t in (
+                (lo+chip,x+inset),(hi-d,x+inset),(hi,x+inset+d),
+                (hi,y-inset-d),(hi-d,y-inset),(lo+d,y-inset),(lo,y-inset-d),(lo,x+inset+chip))]
+        mat = rng.choice(("stone","granite","bluestone" if north else "stone"))
+        m.loft(mat, (rim(0,-depth),rim(0,top-d),rim(d,top)))
+
+
+def steps(m, width, tags, guesses, country="", rng=None):
     path = m.path
     length, side = path.length, width/2
     low, high = path.line[0][2], path.line[-1][2]
@@ -168,8 +187,11 @@ def steps(m, width, tags, guesses):
         else:
             depth = .045 if mat == "steel" else abs(rise)+.14
             tone = "granite" if mat == "stone" and i%5 in (1, 4) else mat
-            m.slab(tone, a, b, edge, side, 0, depth, 0 if i in (0, n) else .008, level)
-            if mat != "steel" and m.detail == "near" and i not in (0, n):
+            if mat == "stone" and m.detail == "near" and i not in (0,n) and b-a > .04 and rng:
+                _flags(m, a, b, edge, side, level, depth, country, rng)
+            else:
+                m.slab(tone, a, b, edge, side, 0, depth, 0 if i in (0, n) else .008, level)
+            if mat == "concrete" and m.detail == "near" and i not in (0, n):
                 x = a if rise > 0 else max(a, b-.032)
                 m.slab(tone, x, min(x+.032, b), edge, side, .003, .015, .003, level)
             if m.detail == "near" and mat == "steel":
@@ -216,6 +238,8 @@ def bridge(m, width, kind, rng, plank=False):
         for a, b in pairwise(ss):
             m.slab("wood" if timber else kind, a, b, -half, half, 0, BOARD if timber else .14)
     if timber and m.detail == "near":
+        for s in (0, max(0,p.length-.29)):
+            m.slab("stone", s, min(s+.29,p.length), -half-.09, half+.09, -depth-BOARD, .34, .015)
         for sign in (-1, 1):
             t = sign*(half-.045)
             for a, b in pairwise(ss):

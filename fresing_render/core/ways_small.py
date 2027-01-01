@@ -516,7 +516,7 @@ def _paving(m, p, rng, z):
                   z, rng.uniform(-.001, .001))
 
 
-def _edge(m, p, z):
+def _edge(m, p, z, region, rng):
     edge, w, path = p["edge"], p["width"]/2, m.path
     if edge in ("none", "frayed") or m.detail == "far":
         return
@@ -526,7 +526,8 @@ def _edge(m, p, z):
     for a, b, _ in p.get("mouths", ()):
         cuts.update((a, b))
     if m.detail == "near":
-        cuts.update(stations(path.length, 1. if edge == "kerb" else 2.5))
+        pitch = {"NL": 1., "GB": .915, "IT": .75, "NO": 1.2}.get(region["country"], .98)
+        cuts.update(stations(path.length, pitch if edge == "kerb" else 2.5))
     for a, b in pairwise(sorted(cuts)):
         if any(e["a"] <= a and b <= e["b"] and e["kind"] in CONTACTS | {"stones", "plank"} for e in p["events"]):
             continue
@@ -539,9 +540,14 @@ def _edge(m, p, z):
             # Keep the kerb inside the strip so neighbouring widths still fit.
             y = t-sign*width*.5
             d = min(.002, (b-a)*.1) if m.detail == "near" else 0.
+            height_here = height
+            if d and edge == "kerb":
+                height_here += rng.uniform(-.003,.003)
+                d = min(.004, (b-a)*.1)
+            chip = rng.uniform(.005,.014) if d and edge == "kerb" else d
             m.loft(mat, [[path.at(s, u, z(s, u)+h) for u, h in (
-                (y-width/2, -.15), (y+width/2, -.15), (y+width/2, height-d),
-                (y+width/2-d, height), (y-width/2+d, height), (y-width/2, height-d))]
+                (y-width/2, -.15), (y+width/2, -.15), (y+width/2, height_here-chip),
+                (y+width/2-chip, height_here), (y-width/2+d, height_here), (y-width/2, height_here-d))]
                 if d else [path.at(s, u, z(s, u)+h) for u, h in
                            ((y-width/2, -.15), (y+width/2, -.15), (y+width/2, height), (y-width/2, height))]
                 for s in (a+d, b-d)])
@@ -701,14 +707,15 @@ def _detail(m, p, z, rng):
                         x, t = a+.03+i*.06, y-r+.03+j*.06
                         m.rod("yellow", at(x, t, .004), at(x, t, .009), .012, 8)
         elif kind == "root" and m.detail != "far":
-            for k in range(2):
+            for k in range(3):
                 points = []
-                for j in range(8):
-                    t = w*(1-j*(.19 if k else .25))
-                    x = s+.065*sin(j*1.6)+k*j*.038
-                    points.append(at(x, t, z(x, t)-(.046 if j in (0, 7) else .006)))
+                for j in range(23):
+                    u = j/22
+                    t = w*(1.12-u*(1.96-.32*k))
+                    x = min(length, max(0., s+.083*sin(8*u)+k*u*u*.38))
+                    points.append(at(x, t, z(x, t)-.008-.07*(2*u-1)**6))
                 for i, (start, end) in enumerate(pairwise(points)):
-                    m.rod("root", start, end, (.04-i*.004)*(1-.32*k))
+                    m.rod("root", start, end, (.048-i*.0019)*(1-.28*k))
         elif kind == "wet" and "_margin" not in p:
             for sign in (-1, 1):
                 prev = None
@@ -748,7 +755,9 @@ def _make(p, detail, region, seed, ground):
     rng = random.Random(f"{seed}/{p['id']}")
     tags = p["tags"]
     if p["kind"] == "steps":
-        p.update(steps(m, p["width"], tags, p["guesses"]))
+        if detail != "far" and (ground is not None or detail == "near"):
+            way_verge.earth(m, p, rng, ground, False)
+        p.update(steps(m, p["width"], tags, p["guesses"], region["country"], rng))
     elif tags.get("bridge", "no") != "no":
         if path.length > 60.000001:
             raise ValueError("span over 60 m to 1035e")
@@ -788,7 +797,7 @@ def _make(p, detail, region, seed, ground):
                 m.slab(rng.choice(("wood", "oak")), a+.003 if a else a, b-.003 if b < path.length else b,
                        -w, w, 0, .04, .002 if a and b < path.length else 0)
         _paving(m, p, rng, z)
-        _edge(m, p, z)
+        _edge(m, p, z, region, rng)
         if p["kind"] in BIKES:
             _markings(m, p, profile, z)
         _detail(m, p, z, rng)

@@ -313,3 +313,14 @@ def test_track_ruts_and_user_surface():
     assert {"grass", "earth", "blade"} <= set(p["mesh"]["materials"])
     assert ways.build([track], edits={"cart": {"tags": {"surface": "chalk"}}})["pieces"][0]["surface"] == "chalk"
     assert not ways.build([track], edits={"cart": {"delete": True}})["pieces"]
+
+
+def test_stonework_follows_country_and_keeps_bank_levels():
+    r = row("steps", "steps", ((0,0,0), (6,0,2)), material="stone", step_count=12)
+    cases = [ways.build([r], country=c, detail="near") for c in ("NO", "IT")]
+    for case in cases:
+        p, = case["pieces"]
+        sound(p)
+        assert [e["level"] for e in case["ends"]] == [0,2]
+        assert "joint" in p["mesh"]["materials"]
+    assert cases[0]["pieces"][0]["mesh"] != cases[1]["pieces"][0]["mesh"]
