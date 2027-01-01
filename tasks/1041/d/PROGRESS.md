@@ -1,5 +1,7 @@
 # 1041d · One truck
 
+23:58 UTC · The [contact table](CONTACTS.md) gives the worst wheel positions and the millimetres for each pair. The 84 supported combinations passed all 672 stop positions. Checking the service carrier against the pillars and the low electric floor.
+
 23:54 UTC · The electric pump return now turns down through the middle opening and the road cab bleed passes inside the floor edge. Both failed checks and the site and lift regressions passed. Next is the final count against main.
 
 23:52 UTC · The [eight views and 15-second film](../../1041_page/d/README.md) are ready. The original film had eleven pairs of parts in contact. The same 108 positions now run clear. Checking the service hoses against the finished floors.

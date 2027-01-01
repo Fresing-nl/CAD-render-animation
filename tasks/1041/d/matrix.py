@@ -119,6 +119,10 @@ if __name__ == '__main__':
             if len(sys.argv)>1 and f"{i}.{j}" not in sys.argv[1:]:
                 continue
             front = F.SPRINGS_FRONT[(j+i)%len(F.SPRINGS_FRONT)][0]
+            # Independent wheels cannot carry a second or driven front
+            # axle. Exercise the same rear combination on steel instead.
+            if front == "independent" and (len(ax.front) > 1 or ax.front_driven):
+                front = "steel"
             options = dict(axles=ax.id,body="flat",springs=spring,springs_front=front,final_drive="hub" if (i+j)%2 else "single")
             if any(row[-1] for row in ax.rear):
                 options["lift_axle"] = "up"
