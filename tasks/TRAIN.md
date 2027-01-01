@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 1040e · task/1040e-long-pieces · ab9066bd97b53c7f2597cd53f256f2fc49d7a95f · run 53208348452 · no version · queued 2 Jan 00:02
 
 ## Left the train
 
