@@ -150,12 +150,24 @@ def arches(m, v, d, centres=None):
             lift=0.006 if d.pickup else 0.002,
         )
         if v.near:
+            # Leave access for the axle and arms, with a higher recess for
+            # the spring and its top mounting.
+            low = 0.320 if d.pickup else 0.188
+            notch = [
+                (x - d.arch, low),
+                (x - 0.290, low),
+                (x - 0.290, d.radius + 0.091),
+                (x - 0.012, d.radius + 0.091),
+                (x - 0.012, d.radius + d.arch - 0.036),
+                (x + 0.182, d.radius + d.arch - 0.056),
+                (x + 0.182, low),
+            ]
             for p in (
                 wheels.fender_liner(x, d.radius, d.arch + 0.004, 0.429, 0.864, 0, 180),
                 kit.plate(
                     "WHEELHOUSE WALL",
                     "dark",
-                    [(x + d.arch, 0.32 if d.pickup else 0.188), *arc, (x - d.arch, 0.32 if d.pickup else 0.188)],
+                    [(x + d.arch, low), *arc, *notch],
                     kit.SIDE,
                     0.420,
                     0.430,

@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**23:46 UTC** · The steering rack and exhaust now clear each other. Updated both underside and engine views. Next is your look.
+![Linde from underneath](../../1042_page/g/carfullbelow.jpg)
+
 **23:42 UTC** · The [review page](../../1042_page/g/README.md) shows the comparison views, both cabins and the open panels. Next is your look.
 ![Linde with all openings raised or swung out](../../1042_page/g/carfullopen.jpg)
 

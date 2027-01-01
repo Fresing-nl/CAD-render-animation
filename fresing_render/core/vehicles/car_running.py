@@ -71,7 +71,7 @@ def running(v):
         for x in (0, -wheelbase):
             rear = x != 0
             hub = (x, sign * (0.81 if truck else 0.783 if rear else 0.790), z)
-            pipe("STUB AXLE", "castiron", [(x, y, z), (x, hub[1] - sign * 0.046, z)], 0.032)
+            pipe("STUB AXLE", "castiron", [(x, sign * 0.673, z), (x, hub[1] - sign * 0.046, z)], 0.032)
             # The carrier steers without spinning. The bridge clears the disc
             # radially, with a pad on either face and room inside the rim.
             carrier = ("rear_" if rear else "") + ("knuckle.L" if sign > 0 else "knuckle.R")
@@ -148,23 +148,25 @@ def running(v):
             0.013,
         )
         pipe("KNUCKLE", "castiron", [(-0.035, sign * 0.694, z), (0, sign * 0.714, z - 0.034)], 0.023)
-        block("ENGINE MOUNT", "chassis", (0.078, sign * 0.334, z + 0.03), (0.198, 0.19, 0.156))
+        block("ENGINE MOUNT", "chassis", (0.078, sign * 0.334, z + 0.121), (0.198, 0.19, 0.156))
         block("COOLER BRACKET", "chassis", (0.562, sign * 0.344, z + 0.021), (0.136, 0.102, 0.164))
-    for x in (0.46, -0.21, -wheelbase + 0.225, -wheelbase - 0.242):
+    for x in (0.46, -0.154, -wheelbase + (0.225 if truck else 0.145), -wheelbase - 0.242):
         block("CROSSMEMBER", "chassis", (x, 0, 0.62 if truck and x < -1 else z - 0.035), (0.089, 0.826, 0.080))
     pipe("STEERING RACK", "castiron", [(-0.349, -0.334, z - 0.128), (-0.349, 0.334, z - 0.128)], 0.045)
     pipe(
         "STEERING COLUMN",
         "steel",
         [
-            (-0.349, 0.297 * v.hand, z - 0.128),
-            (-0.427, 0.305 * v.hand, z + 0.316),
+            (-0.349, 0.255 * v.hand, z - 0.128),
+            (-0.427, 0.260 * v.hand, z + 0.316),
             (-0.779, 0.402 * v.hand, 0.711 if not truck else 1.00),
         ],
         0.018,
     )
-    block("ENGINE", "castiron", (0.035, 0, (z + top) / 2), (0.618, 0.573, top - z), 0.041)
-    block("SUMP", "castiron", (0.064, 0, z - 0.063), (0.412, 0.389, 0.15), 0.041)
+    # The long half shaft on the estate runs behind the oil pan.
+    base = z if truck else z + 0.064
+    block("ENGINE", "castiron", (0.035, 0, (base + top) / 2), (0.618, 0.573, top - base), 0.041)
+    block("SUMP", "castiron", (0.183, 0, base - 0.063), (0.259, 0.389, 0.15), 0.041)
     block("CAM COVER", "black", (0.035, 0, top), (0.499, 0.416, 0.092), 0.038)
     for i in range(4):
         block("COIL PACK", "grey", (0.186 - i * 0.103, 0, top + 0.051), (0.059, 0.217, 0.024))
@@ -175,9 +177,10 @@ def running(v):
         block("DIFFERENTIAL", "castiron", (-wheelbase, 0, z), (0.306, 0.26, 0.293), 0.112)
         pipe("LIVE AXLE", "chassis", [(-wheelbase, -0.761, z), (-wheelbase, 0.761, z)], 0.07)
     else:
-        block("TRANSAXLE", "castiron", (-0.033, -0.327, z + 0.124), (0.408, 0.183, 0.327), 0.047)
-        pipe("DRIVE SHAFT", "steel", [(0, -0.728, z), (0, 0.728, z)], 0.027)
-    # Cooling, intake, battery, brake reservoir and their supported runs.
+        block("TRANSAXLE", "castiron", (-0.033, -0.313, z + 0.084), (0.408, 0.147, 0.261), 0.047)
+        pipe("DRIVE SHAFT", "steel", [(0, -0.361, z), (0, 0.701, z)], 0.021)
+        pipe("DRIVE SHAFT", "steel", [(0, -0.361, z), (0, -0.701, z)], 0.021)
+    # Cooling, intake, battery and their supported runs.
     block("RADIATOR", "castiron", (0.566, 0, top - 0.182), (0.062, 0.771, 0.394))
     for i in range(-13, 14):
         block("COOLER FIN", "steel", (0.598, i * 0.026, top - 0.182), (0.009, 0.004, 0.358), 0.001)
@@ -220,7 +223,7 @@ def running(v):
         "rubber",
         [
             (0.288, 0.49, top - 0.015),
-            (0.058, 0.383, top + 0.028),
+            (0.208, 0.354, top + 0.029),
             (-0.126, 0.348, top + 0.027),
             (-0.126, 0.142, top + 0.021),
         ],
@@ -250,10 +253,10 @@ def running(v):
         "black",
         [
             (tank_x + 0.303, 0.21, rail - 0.103),
-            (-1.55, 0.29, rail - 0.109),
-            (-0.471, 0.29, rail - 0.119),
+            (-1.55, 0.242, rail - 0.109),
+            (-0.471, 0.242, rail - 0.119),
             (-0.351, 0.231, z + 0.036),
-            (-0.213, 0.21, z + 0.053),
+            (-0.213, 0.21, base + 0.053),
         ],
         0.006,
     )
@@ -262,18 +265,19 @@ def running(v):
         "EXHAUST",
         "steel",
         [
-            (-0.256, -0.154, z + 0.057),
-            (-0.342, -0.181, z + 0.034),
-            (-0.400, -0.181, rail - 0.122),
-            (-0.512, -0.22, rail - 0.123),
+            (-0.251, -0.206, base + 0.057),
+            (-0.244, -0.213, z - 0.101),
+            (-0.263, -0.214, z - 0.214),
+            (-0.416, -0.215, z - 0.214),
+            (-0.555, -0.218, rail - 0.123),
             (-1.448, -0.216, rail - 0.123),
-            (-wheelbase + 0.51, -0.22, rail - 0.123),
-            (-wheelbase + 0.115, -0.237, z + 0.127),
-            (-wheelbase - 0.116, -0.237, z + 0.127),
+            (-wheelbase + (0.32 if truck else 0.39), -0.220, rail - 0.123),
+            (-wheelbase + 0.165, -0.237, z + 0.127),
+            (-wheelbase - 0.185, -0.237, z + 0.127),
             (tail + 0.412, -0.248, rail - 0.105),
-            (tail, -0.327, rail - 0.111),
+            (tail, -0.327, 0.311 if truck else 0.126),
         ],
-        0.03,
+        0.024,
     )
     block("SILENCER", "steel", (tail + 0.552, -0.246, rail - 0.063), (0.454, 0.238, 0.137), 0.051)
     return kit.Model(out)

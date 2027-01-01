@@ -33,6 +33,39 @@ class Mesh:
             raise AssertionError((pose, names))
 
 
+def lines(m, truck):
+    """Check selected supply and driveline runs against both ends and nearby obstacles."""
+    obstacles = {
+        "CROSSMEMBER",
+        "STEERING RACK",
+        "FRAME RAIL",
+        "REAR VALANCE",
+        "FLOOR",
+        "CAB SKIN",
+        "BOX SKIN",
+        "GEARBOX",
+        "SUMP",
+        "WHEEL HOUSE",
+    }
+    runs = {
+        "EXHAUST": ("ENGINE", "SILENCER"),
+        "FUEL PIPE": ("ENGINE", "FUEL TANK"),
+        "INTAKE PIPE": ("AIR BOX", "ENGINE"),
+        "COOLANT HOSE": ("ENGINE", "RADIATOR"),
+    }
+    if truck:
+        runs["PROPELLER SHAFT"] = ("GEARBOX", "DIFFERENTIAL")
+    else:
+        runs["DRIVE SHAFT"] = ("TRANSAXLE", "STUB AXLE")
+    for run, ends in runs.items():
+        group = Mesh([p for p in m.parts if p.name == run])
+        for end in ends:
+            other = Mesh([p for p in m.parts if p.name == end])
+            assert group.tree.overlap(other.tree), (run, end)
+        nearby = Mesh([p for p in m.parts if p.name in obstacles.difference(ends)])
+        group.clear(nearby, run)
+
+
 def openings(m):
     fixed = Mesh([p for p in m.parts if p.node not in m.doors])
     moving = {}
@@ -85,6 +118,7 @@ if __name__ == "__main__":
         sp = V.new(key)
         design = V.design_of(sp)
         model = design.make(sp, "full", True)
+        lines(model, key == "pickup")
         openings(model)
         print(key, "all six openings clear", flush=True)
         wheels(model, design.frame.dimensions)
