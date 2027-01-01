@@ -10,6 +10,12 @@
 
 “Looks pretty decent, have ChatGPT check the video out and see if it has something that is wrong.”
 
+“Could we also try, a water sprayer on a farm?” · “all of them?”
+
+### 1 Jan · 14:54 UTC
+The tractor, impact sprinkler and hose reel now run in crop rows. The fans are thinner and the paddle breaks the jet. Next I’ll check the full arcs in motion.
+![First views of the three farm sprayers](farm-first.jpg)
+
 ### 1 Jan · 12:46 UTC
 The last drops now fall below the nozzle. The first mist spreads more evenly. I checked both changes in the finished clip. Next is your look.
 ![Drops at the lip](drops.jpg)
