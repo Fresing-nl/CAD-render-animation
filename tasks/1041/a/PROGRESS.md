@@ -1,5 +1,7 @@
 # 1041a – Water, wake, jets and lifting tools
 
+**1 Jan 23:36 UTC** · [Watch the six-second film](stop.mp4). All 117 jet tests passed. The combined picture took 19.98 seconds against a limit of 22.46. Next is the big crane.
+
 **1 Jan 23:24 UTC** · The ford, tracks and dripping hook passed all 14 checks. The boat is slowing beside the rising hook in the new film. Next are jets and sprays.
 ![Water leaving the hook](lift.jpg)
 

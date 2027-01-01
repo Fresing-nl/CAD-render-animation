@@ -174,3 +174,73 @@ The first film render exposed another fault. Cycles kept the first wetness image
 **Review.** The 12-second side-by-side comparison has six seconds at the previous camera and six closer, 960 × 310 at 12.5 frames/s. The water is sampled at 25 frames/s. It is at `0864a/clip.mp4` on `task/1037b-wet-hull` in the private clips repository. The owner's branch instruction takes priority over that repository's usual main upload. The lead needs to use that branch for the phone review page and get his OK before queueing.
 
 **Model and effort.** The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose a picker label or effort setting. I cannot verify the exact selection. High fits the geometry and the need to distinguish a plausible picture from a correct measurement.
+
+
+### 1037m · Jets and sprays, round 2 · 1 January 2027
+
+Second AI, Codex (GPT-6). The task specifies GPT-6.3 Astra · High. High suits the geometry and timing work. This session does not expose the exact picker model or effort.
+
+[Owner page](1037/m/README.md) · [35-second clip](1037/m/jets.mp4) · [Progress](1037/m/PROGRESS.md) · [References](1037/m/REF.md)
+
+**What was wrong.** The angle in 0898c frames 49–60 left the pass in front of the box ambiguous. I replayed the original example and checked the corner from the side and above. The edit has no saved frame map. The main stream ended at contact, but loose groups on adjacent rays and splash entered the box. In the repeated sweep, 36 of 60 frames had drop group centres inside the box before the change and zero did afterwards (original example frames 121–180). See the same two instants on the owner page. This check is on centres, with the ribs allowed for.
+
+**Changes.**
+
+- Sample the static face around the first hits, including edges and ribs. Limit the loose groups, mist cards and core there. Redirect some of the impact back and across the face. The same channel positions and fall times drive the moving glints and arrivals at the foot. The stain stays. The extra samples replay with the other surface answers. Build older spray films again.
+- At 135–142 the falling end looked pulsed. Stagger releases between strands, overlap neighbouring groups and give the drawing nodes distinct integer drop IDs. The broad throw, flight calculation and wet road remain. At shutoff compare each ring with its own speed at release so the last trickle thins.
+- The bar flight is only about 18 ms. Fill the space between rays of each short fan, reduce upright rebound and use all the landing points for the road. Fade by accumulated coverage near the outer fans. The mesh attribute `fr_bar` is derived. No new setting.
+- The stand in the first film used Cone. The review takes use Mist alone against a dark background with the same camera and light. Weather supplies still air and a 2.4 m/s side wind. Short samples keep the cloud attached to the outlet while it sprays.
+- To make the film, run `python tools/jets_clip.py DIR SHOT` for wall, foot, lip, jet, bar, calm and wind in a fresh directory, then `python tools/jets_clip.py DIR encode jets.mp4`. Public example only. The box is brought closer for the wall views. The broadside shot uses the original 6° lift and full flow. The effective opening follows from flow and speed.
+
+**Eyes and sources.** A separate agent checked the original and two revisions against real examples. First it found isolated bright blobs, an impact hiding too much of the box, distracting objects and a solid lane. I moved the view, cleared the sight lines, reduced the white spray and changed the wet strip. It then found the water stopped shining too soon, a gap at the Mist outlet and little V-shaped jets over a sharp edge. I added travelling highlights, followed rays from the lip, spread the short fans and carried the lighter edge into the material.
+
+The same agent checked all seven shots in motion, with the original film, the real photos and the additional films. It could follow the strike, pool, smoother turning tail and drift. It still saw a forward tail without a downward drip, regular fans and round puffs at startup. I added water detaching from the lower lip once the pressure is gone, gave it the nozzle’s velocity and gravity, held the close view longer and spread the first Mist over more, fainter groups. Each outlet can still be picked out. The [reference note](1037/m/REF.md) distinguishes three additional films sampled directly, photographs and maker descriptions. I could not play the embedded Unifire, ETT and BossTek films. No claim of matching their equipment.
+
+**Time and checks.** Original four-nozzle `test_jets.step` example, `c8c654b89` and `18d0973e2` one after the other, Linux CPU, AMD EPYC 9V74, four CPUs of quota, Blender 5.2.3. No other renders running. These timings precede the final change to the first moments of Mist and the last drips. Neither occurs in this timed sweep.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Build, one run | 1.96 s | 3.74 s |
+| Change frame, including all four sprays | 36.0 ms | 51.4 ms |
+| Monitor picture calculation alone | 8.46 ms | 12.84 ms |
+| CPU Cycles render, including frame change | 4.57 s | 4.50 s |
+
+Frame times are medians of three pass medians over frames 121–180. The extra wall and fan work costs about 15 ms per frame in playback. Cycles used the same close side view, 768 × 432, two samples, persistent data, frame 145 as warm-up then the median of 146, 149, 152, 155 and 158. The difference in render times is within the spread. The review clip adds a 60-pixel caption above the picture. It decodes to 875 frames at 25 fps.
+
+**Local tests.** Four checks failed on the old behaviour, then passed. Separate checks for a swollen dribble and the last drops falling under gravity also failed before their corrections. A save/reopen check caught a change of the tube code while tests were running. With the code fixed in place all 117 tests in `test_jets{,_app,_faults,_independent}.py` passed, including reopening in another process. Guide built. All 32 guide source and search tests, five related user guide checks and 18 compatibility checks passed. No new test file.
+
+**Separate baseline failure.** `tests/test_step_kinds_0585g.py::test_the_dump_equals_the_one_made_on_main_before_the_move` reports a crane difference. A separate dump on untouched main `e1ff30bbb` gives the same 50 keys and hash as this branch for `HYDRAULIC CYLINDER.BARREL:location:0` in the crane’s Steps 0585g, against 48 in the stored reference. Left the crane reference alone.
+
+**Limits and handoff.** The local wall check samples up to six stationary face regions around hits. Very small gaps, thin details and fast moving obstacles remain approximate. Visible trails run up to three metres. This is a visual example. The two-sample close views still show grain. The very last drops are small and individual tufts remain visible in the mist. The branch starts at 0898c `076891601`, with main `e1ff30bbb` merged into it first. Cable lift already had step number 22 there, so the unpublished Spray water step uses 23. Only the running row went to main. Every push used `[skip ci]`. No full run, queue or merge into main. The owner sees the clip first.
+
+#### Farm follow-up · 1 January 2027
+
+“Could we also try, a water sprayer on a farm?” and “all of them?”
+
+[Farm page](1037/m/FARM.md) · [17-second farm film](1037/m/farm.mp4) · [Sources](1037/m/REF.md#farm-follow-up--1-january)
+
+All three in a separate example on the same branch. The first 1037m film, application, presets and installer stay as they were. Generic machines made for the example. All three spray water at normal speed. The boom passes at 6 km/h. The sprinkler advances in steps. The cart returns at 90 m/h, just 15 cm in six seconds, while the drum takes in the hose.
+
+**How it works.** The film uses the jet paths and drawing from 1037m. The example gives the bar 20 outlets on 50 cm centres, sets the hand hose to the small sprinkler’s flow and uses the monitor for the rain gun. Three seconds of earlier motion put water in flight at the first picture. The film adjusts the number, width, brightness and streak length of visible groups. The close view interrupts the core at the paddle and adds a brief spray there. This is a visual approximation. The across-field throw uses the moving direction with continuous flow. It does not model pressure losses, the hydraulic drive or the effect of each strike on the flow. Water lands on a level surface 19 cm above the ground. No individual leaf collisions, damp leaves or soil absorption.
+
+**Two looks against the photos.** An independent reviewer saw clumps under the boom, water apparently crossing a solid paddle, a nearly invisible stand, spray blending into a barn roof and a cropped landing. I made the fans finer, showed the interruption at the paddle, cleared space around the stand, moved the barn clear and widened the views. On the second look the paddle spray looked like sparks and the drum looked too smooth. I shortened the streaks, aimed the splash sideways, added grooves between the outer turns and left more space at the far end of each arc. The scenery is simplified. The two-sample picture still shimmers in the fine leaves and drops.
+
+**Repeat and check.** With Blender 5.2.3 as a Python module, run `python tools/farm_sprayers.py DIR check`. All 425 poses passed locally. The flight starts coincide with the moving tips, the hose stays attached, the drawing arrays are finite and each main ray reaches the crop plane. Horizontal travel of the centre ray from the lip was 11.56–11.65 m for the impact sprinkler and 35.45–36.46 m for the rain gun. These are example results, unsuitable for selecting equipment. In a fresh directory, run `python tools/farm_sprayers.py DIR SHOT` for `boom`, `sprinkler` and `reel`, then `python tools/farm_sprayers.py DIR encode farm.mp4` with FFmpeg and DejaVu Sans installed.
+
+**Delivery.** The 800 × 510 H.264 file decoded without errors, 425 frames at 25 fps. I checked both sides of each cut and all six captions. The Linux encoder uses the fonts in `/usr/share/fonts/truetype/dejavu`. This example adds no application code or test files. The farm follow-up went only to `task/1037m-jets` with `[skip ci]`. No full run, queue or merge into main.
+
+#### Farm correction · Water under the jet · 1 January 2027
+
+“The water need to spread accros the field not only at the end point. Also all over the ground under the main flow.”
+
+[Comparison at the same instant and after the sweep](1037/m/coverage.jpg) · [Revised film and page](1037/m/FARM.md)
+
+**Cause and change.** The first farm film used the hose and monitor streams. Most of the visible fine drops faded in flight. The arm splash appeared only in the close view and the field stayed dry. In the revised example, small groups separate both near the nozzle and at intervals along the moving jet. They inherit part of the stream velocity at the instant they leave it. Drag and gravity bring them down. Each group stays in the picture until it reaches the crop. I reduced the white plume at the far end. The principal trajectories and the flow and pressure settings are unchanged.
+
+**Ground.** The example records the position and time of the landings from both the main rays and the new falling spray. The same ground coordinates drive the darker colour and extra shine on leaves, soil and wheel tracks. The tractor uses its original fan landing points. Each view starts with three seconds of previous motion. An early render held the first wet patch in the same place because Cycles reused the old texture. Exchanging the image each frame fixed that. This supersedes the dry field in the first version. One height still represents the crop. The breakup rate, near spray and material response are estimates. There is no calculation of absorbed water, irrigation depth or individual leaf contacts.
+
+**Review and checks.** An independent reviewer compared the earlier pictures, the photos and two passes of this change. The first pass filled the missing middle but had overly bright groups. I made the small groups finer and showed their landings on the crops and track. The second pass showed wet ground clearly but made the foliage as dark as a shadow. I eased the colour change on the leaves while keeping the soil contrast. Small glints and the two-sample foliage still shimmer.
+
+`python tools/farm_sprayers.py DIR check` passed for all 425 poses. For each arc the check divides the distance along the original aim into ten equal sections. It counts only new rain landings within 12% of the throw either side of that line. All ten sections received water in every interval of both wide shots, eight intervals for the sprinkler and seven for the gun, each about half a second. The check also verifies arrival at crop height, increasing coverage and retention of wet areas. In the rendered sprinkler view I measured the bare track in four sections. All darkened and stayed darker after the sweep. The count of visible groups does not establish uniform watering.
+
+The revised 17-second H.264 file decoded without errors. I checked the six views and the captions around each cut. The farm generator, film, pictures and notes are the only changes for this correction. The application and the 35-second 1037m film remain unchanged. Task branch only, `[skip ci]`, no full run, queue or merge into main.

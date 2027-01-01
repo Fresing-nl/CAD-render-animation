@@ -809,7 +809,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1017g | **A truck for a game: files another program can take** (his BeamNG test) | worker | Opus · High | open – after 1017a's note and the list from his BeamNG chat; brief later (lead) | tasks/1017-trucks-in-full-detail.md |
 | 0897b | **A truck crane lifts something: click the thing, click the place** – clip for his OK (owner 25 Dec) | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0897-truck-cranes-small-to-large.md |
 | 0898b | **Fill, carry, empty in the app, also in the user's own machine** – clip for his OK (owner 25 Dec) | worker | Opus · High | round 2 = 1037l (1 Jan) – `claude/sleepy-carson-atg0kp` | tasks/0898-vehicles-that-work-with-material.md |
-| 0898c | **Jets and sprays of water: fire monitor, hose, spray bar, mist** – clip for his OK (owner 25 Dec) | worker | Opus · High | round 2 = 1037m (1 Jan) – `claude/happy-bardeen-5xfn4a` | tasks/0898-vehicles-that-work-with-material.md |
 | 0898d | **Vehicles at work: tip, pour, dig and load, spread, put out a fire** (owner 25 Dec) | worker | Opus · Medium | later – after 0898b, c, 0884j and the vehicles | tasks/0898-vehicles-that-work-with-material.md |
 | 0899b | **A vehicle on the lift in the app; garages in one click** (owner 25 Dec) | worker | Opus · Medium | open – after 0860d, 0860e (0899a and 0895a's note are done) | tasks/0899-vehicle-lifts.md |
 | 0900a | **Boat lifts, slipways, ship lift, docks** – pictures for his OK (owner 25 Dec) | worker | Opus · Medium | **WAITING FOR HIS OK** – round 3 is on the page (30 Dec), from the reading – `tasks/answers/2026-12-30.md`, "Late evening" – `claude/zen-planck-9rkuq3` | tasks/0900-boat-lifts-and-launching.md |
@@ -946,7 +945,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037j | **A look at two clips: fill, carry, empty; jets and sprays** (owner 31 Dec; findings) | second AI | GPT-6.3 Astra · Medium | **done – findings** (1 Jan): `tasks/1037/CLIPS-2nd.md` → 1037l, 1037m | tasks/1037-his-remarks-of-31-december.md |
 | 1037k | **Seasons for the whole place, the far land with it** (owner 31 Dec) – pictures for his OK | second AI | – | waits: 1020h, 1035j on `main`; brief later (lead) (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
 | 1037l | **Fill, carry, empty, round 2** (0898b; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: not yet** – the lead asked what; round 3 after that | tasks/1037-his-remarks-of-31-december.md |
-| 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1040a | **Notes on the film** (0749 RV4): a note at a moment, linked to part, joint and step, each with an answer (owner 16 Dec, 1 Jan) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
 | 1040b | **The change list** (0749 RV7): what he, the app or an AI changed, and taking one of them back (owner 16 Dec, 1 Jan) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
 | 1040c | **Build and pictures quicker: 1006g and 1006h onto `main`**, measured again (owner 1 Jan) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
@@ -1067,6 +1065,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | train |
+| 0898c | **Jets and sprays of water: fire monitor, hose, spray bar, mist** – clip for his OK (owner 25 Dec) · tasks/0898-vehicles-that-work-with-material.md | train |
 | 0862f | **Water that moves round things: Hook, pipe, cable; dripping** · tasks/1039-new-year-next.md | train |
 | 0862d | **Water that moves round things: Wheels and tracks, wet tyres** · tasks/1039-new-year-next.md | train |
 | 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | train |

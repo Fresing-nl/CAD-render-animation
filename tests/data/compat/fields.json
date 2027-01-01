@@ -387,6 +387,35 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRAnimBlock.jet": {
+   "default": "",
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.jet_do": {
+   "default": "ON",
+   "file": "blender/jets.py",
+   "items": {
+    "OFF": 1,
+    "ON": 0,
+    "SWING": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.jet_rise": {
+   "default": 30.0,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.jet_turn": {
+   "default": 0.0,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRAnimBlock.joint": {
    "default": "",
    "file": "blender/props.py",
@@ -409,6 +438,7 @@
     "GCODE": 8,
     "GROUND": 20,
     "HIDE": 4,
+    "JET": 26,
     "JOINT": 0,
     "LEAD": 15,
     "MECHANISM": 7,
@@ -7264,6 +7294,162 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRJet.bar": {
+   "default": 8.0,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRJet.flow": {
+   "default": 3000.0,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRJet.key": {
+   "default": "",
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJet.kind": {
+   "default": "MONITOR",
+   "file": "blender/jets.py",
+   "items": {
+    "BAR": 5,
+    "BURST": 9,
+    "CONE": 2,
+    "CURTAIN": 4,
+    "DUST": 7,
+    "FOAM": 10,
+    "HOSE": 1,
+    "LANCE": 6,
+    "MIST": 3,
+    "MONITOR": 0,
+    "WASH": 8
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRJet.made_by": {
+   "default": "",
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJet.mount": {
+   "default": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRJet.name": {
+   "default": "",
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJet.nozzle": {
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRJet.on": {
+   "default": true,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRJet.part": {
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRJet.rise": {
+   "default": 30.0,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRJet.roll": {
+   "default": 0.0,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRJet.seed": {
+   "default": 0,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRJet.spread": {
+   "default": 2.4,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRJet.turn": {
+   "default": 0.0,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRJet.uid": {
+   "default": "",
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJet.width": {
+   "default": 2.4,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRJets.index": {
+   "default": 0,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRJets.items": {
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "of": "FRJet",
+   "type": "COLLECTION"
+  },
+  "FRJets.name": {
+   "default": "",
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJets.wet": {
+   "default": true,
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRJoint.base": {
    "file": "blender/props.py",
@@ -14177,6 +14363,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRSceneSettings.jets": {
+   "file": "blender/jets.py",
+   "kind": "choice",
+   "of": "FRJets",
+   "type": "POINTER"
+  },
   "FRSceneSettings.joints": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -20518,6 +20710,13 @@
    ],
    "kind": "derived"
   },
+  "fr_bar": {
+   "files": [
+    "blender/jets.py",
+    "blender/jets_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_barrier": {
    "files": [
     "blender/barrier_looks.py",
@@ -20991,6 +21190,7 @@
   },
   "fr_card": {
    "files": [
+    "blender/jets_look.py",
     "blender/maker_falls_look.py",
     "blender/web3d.py"
    ],
@@ -21920,6 +22120,7 @@
   "fr_fade": {
    "files": [
     "blender/fade.py",
+    "blender/jets_look.py",
     "blender/maker_falls_look.py",
     "blender/shore.py",
     "blender/web3d.py"
@@ -22566,6 +22767,7 @@
   "fr_g": {
    "files": [
     "blender/coolant.py",
+    "blender/jets_look.py",
     "blender/maker_falls_look.py",
     "core/falls.py"
    ],
@@ -23267,6 +23469,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_jets": {
+   "files": [
+    "blender/ui_jets.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_lifting": {
    "files": [
     "blender/ui_lifting.py"
@@ -23557,6 +23765,55 @@
    ],
    "kind": "derived"
   },
+  "fr_jet": {
+   "files": [
+    "core/jets.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_jet_a_": {
+   "files": [
+    "blender/jets.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_jet_draw": {
+   "files": [
+    "blender/hover.py",
+    "blender/jets.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_jet_film": {
+   "files": [
+    "blender/jets.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_jet_nozzle": {
+   "files": [
+    "blender/jets.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_jet_of": {
+   "files": [
+    "blender/jets.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_jets_built": {
+   "files": [
+    "blender/jets.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_jets_ver": {
+   "files": [
+    "blender/jets_look.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_joint": {
    "files": [
     "blender/chain_make.py",
@@ -23625,6 +23882,8 @@
    "files": [
     "blender/assets_scene.py",
     "blender/coolant.py",
+    "blender/jets.py",
+    "blender/jets_look.py",
     "blender/sea_detail.py",
     "blender/shore_maps.py",
     "blender/surroundings.py",
@@ -24810,6 +25069,8 @@
   "fr_p": {
    "files": [
     "blender/float_wet.py",
+    "blender/jets.py",
+    "blender/jets_look.py",
     "blender/maker_falls_look.py"
    ],
    "kind": "derived"
@@ -25187,6 +25448,13 @@
    ],
    "kind": "stamp"
   },
+  "fr_puff": {
+   "files": [
+    "blender/jets.py",
+    "blender/jets_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_pulled": {
    "files": [
     "blender/animation.py",
@@ -25279,6 +25547,7 @@
   },
   "fr_r": {
    "files": [
+    "blender/jets_look.py",
     "blender/maker_falls_look.py",
     "blender/weather_fx.py",
     "core/falls.py"
@@ -25813,6 +26082,7 @@
   },
   "fr_rnd": {
    "files": [
+    "blender/jets_look.py",
     "blender/maker_falls_look.py"
    ],
    "kind": "derived"
@@ -26789,6 +27059,8 @@
    "files": [
     "blender/asset_use.py",
     "blender/coolant.py",
+    "blender/jets.py",
+    "blender/jets_look.py",
     "blender/maker_falls_look.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py"
@@ -27359,6 +27631,9 @@
   },
   "fr_tone": {
    "files": [
+    "blender/jets.py",
+    "blender/jets_example.py",
+    "blender/jets_look.py",
     "blender/plant_close.py",
     "blender/yard_looks.py"
    ],
@@ -28386,8 +28661,16 @@
    ],
    "kind": "derived"
   },
+  "fr_water_out": {
+   "files": [
+    "blender/moving_water_look.py",
+    "blender/moving_water_out.py"
+   ],
+   "kind": "derived"
+  },
   "fr_waterline_z": {
    "files": [
+    "blender/jets_world.py",
     "blender/marine_looks.py",
     "blender/review_proposals.py"
    ],
@@ -28705,6 +28988,9 @@
     "blender/coolant.py",
     "blender/film_stamp.py",
     "blender/ground_looks.py",
+    "blender/jets.py",
+    "blender/jets_example.py",
+    "blender/jets_look.py",
     "blender/maker_falls_look.py",
     "blender/maker_water.py",
     "blender/moving_water.py",

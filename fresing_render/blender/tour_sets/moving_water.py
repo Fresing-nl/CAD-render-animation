@@ -80,7 +80,7 @@ def _check_ford(scene):
         _check(False, str(exc))
 
 
-stop("moving_water_ford", LOOK, "moving_water_ford", "Through a ford on wheels and tracks",
+stop("moving_water_ford", LOOK, "moving_water_ford", "Wheels and tracks through a ford",
      "Press Build & play. The van crosses 30 cm of water, then the box on tracks crosses 60 cm. Watch the water "
      "running off the tracks and the dark prints behind them. Select a wheel to see how high the water comes.",
      where=places.where("FRESING_PT_moving_water"), animation="Two fords", play=True, since="next",

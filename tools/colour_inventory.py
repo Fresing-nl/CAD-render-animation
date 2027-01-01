@@ -327,6 +327,8 @@ PLACES = {
         "colour under the mouse, the new size's edges in it", "on the 3D view", "no", FINE, "Takes its colours from drive_view._c (ui_colours) at every draw."),
     B + "ui_parts.py": row("The box of a library part (task 0859b): one alert line for a part of a newer app", "side panel", "no", FINE,
         "The theme's own red."),
+    B + "ui_jets.py": row("Sprays water (task 0898c): one alert line for a nozzle whose part is gone", "side panel", "no", FINE,
+        "The theme's own red."),
     B + "vehicle_hold.py": row("The vehicle on the mouse (task 0836g): its own paint, its box, the bays' outlines and its words", "on the 3D view", "no", FINE,
         "Lines and words from drive_view (ui_colours) at every draw; the vehicle in its own paint."),
     B + "vehicle_marks.py": row("The words on a vehicle written into a picture in memory (white shape, task 0905b); the own logo in the brand kit's "
@@ -558,6 +560,7 @@ OUT_OF_SCOPE = [
     ("fresing_render/core/vehicles/paint.py", "vehicles' paint and number plates: render colours"),
     ("fresing_render/core/vehicles/looks/cab_materials.py", "cab upholstery and trim: render colours"),
     ("fresing_render/blender/ship_water.py", "first wet frame per deck plate, stored as a data texture for the ship's paint"),
+    ("fresing_render/blender/water_contact.py", "sea height and wet film stored in a data texture for the hull shader"),
     ("fresing_render/blender/vehicles.py", "the pictures of a vehicle's far shape and of the plates' letters: render pictures"),
     ("fresing_render/core/building_pieces/*.py", "drawn buildings' look words as colours (hex): render colours"),
     ("fresing_render/blender/buildings.py", "drawn buildings' cloth, leaves and panels (hex): render colours"),

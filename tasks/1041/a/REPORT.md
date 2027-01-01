@@ -15,3 +15,32 @@ Linux, four CPU cores available, Blender 5.2.3 LTS Python module. The 13 slowing
 The wet-edge check rendered a second band at strength 1.0 on a part that already carried its local wet coat. The shader now checks the same per-part film threshold as the river. A Cycles readback failed before and passed after the change, including the return to the sea band when the coat dries. The new PC check samples the bottom of the dip, so its recorded code changed with it.
 
 - **0862d and 0862f** at `a65bf25fa`. Kept both the generated-yard and ford PC checks and both reports. Regenerated the missing ford tour and PC entries. Split the hook release note out of the ford entry so both have their own. All 14 checks passed. The hook test now compares positions, speeds and sizes of all live spray points with the water and runoff sources. Unused slots do not count.
+
+**0898c and 1037m** at `c9dd011a8`. The registry failed on the duplicate number 23. Kept Ship at 23 and Train at 24, assigned Spray water 26 and updated the saved field list, layout note and test. All six registry checks passed. Kept the other duration tests, both guide screen options and all three 1037 reports. Rebuilt both the PC and tour lists including jets.
+
+## The water together
+
+[Play the film](stop.mp4) · [Still](lift.jpg) · [Repeat the scene](film.py)
+
+The 9 m boat slows from 14 knots to rest. A 32 t hook breaks the surface alongside. This small Cycles scene uses the public 0597 boat, the hook model, wake fields, wet-edge shader, contact surface and the lift and runoff calculations. The sea mesh, course and hoist path are set in the script. It checks that wrapping the material twice still gives one wet group and one contact tile. The independent app tests cover actual spray counts and the wet coat.
+
+The wet hull passed 66 checks in addition to the Cycles regression. The three farm examples passed their motion and flight checks over 425 pictures.
+
+### Seconds per picture
+
+| Source on the same boat and sea | Median seconds |
+| --- | ---: |
+| 1037a slowing wake `7aec18bfa` | 19.096 |
+| 1037b wet hull `77055cf31` | 21.390 |
+| 1037m hose `c9dd011a8` | 9.881 |
+| Together on 1041a | 19.980 |
+
+At 640 × 360 the limit was 22.459 s. The joined median was 6.6% below the most expensive separate picture. These are elapsed times on a shared machine with other jobs running. The joined pictures ranged from 14.02 to 23.83 s, so the difference does not establish a speedup.
+
+Each source ran in a separate process with its own archived `fresing_render` first on the Python path. The joined run used this branch. One fixed CPU thread on core 4, Cycles, three samples and denoising throughout. Time includes updating the scene and rendering. Two warm pictures followed by frames 27–37, without writing the JPEGs. The timing view uses a hose on the boat in place of the film's hook close-up.
+
+All 117 jet tests passed, including saving, reopening, hitting obstacles and spraying after a model update. The field check then caught the missing `fr_water_out` entry. It carries computed runoff on the UV layer and belongs with the derived keys.
+
+I ran `tools/ci_status.py --time` on all four jet test files and the desktop test. The desktop script could not run. The available executable is Blender 4.3.2, the 5.2.3 download returned HTTP 403 and Xvfb is missing. Its **233 s is a planning estimate** using the recorded clickpick and pickundo times. The first real desktop run still needs to confirm the clicks and time.
+
+Two more checks failed and passed after the fixes. Shortened the ford tour title to fit the 32-character panel. Classified the hull contact map as a shader data texture. I rebuilt the two crane sets separately on untouched main `7731cb609` and found all eleven curve hashes from the settlement warnings there too.

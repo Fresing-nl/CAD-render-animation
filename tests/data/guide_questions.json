@@ -320,6 +320,7 @@
  ["render is black", ["render-problems", "graphics-card"]],
  ["vessel at work step", ["vessel-work-step"]],
  ["make a container float", ["let-it-float"]],
+ ["water out of a fire hose", ["sprays-water"]],
  ["why is the wet band missing on a floating part", ["let-it-float"]],
  ["ship bumps into a floating container", ["float-hits"]],
  ["kabel", ["cables", "hoses", "draw-chain"]],

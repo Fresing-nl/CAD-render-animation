@@ -110,6 +110,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   house_panel   5 Scene & Render > House from House Planner (panel_5_house; as "panels", the made-up sample house
       imported and one moment baked, task 0114).
   float_panel         5 Scene & Render > Let it float (panel_5_let_it_float; as "panels", on test_float.step, task 0840b)
+  jets_panel          5 Scene & Render > Sprays water (panel_5_sprays_water; as "panels", on test_jets.step, task 0898c)
    ground_cables_panel / ground_cables   cables from the ground into the ground (task 0870b): the fold with five cables (as
       "panels") and the test machine laying them (as "render").
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
@@ -1595,7 +1596,7 @@ elif MODE == "update":
 
 elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "trains_panel", "trailer_panel", "vehicle_panel", "vehicle_cab_panel", "transporter_panel", "big_ships_panel", "float_panel", "parts_panel", "soil_panel",
+              "second_end_panel", "drive_panel", "trains_panel", "trailer_panel", "vehicle_panel", "vehicle_cab_panel", "transporter_panel", "big_ships_panel", "float_panel", "jets_panel", "parts_panel", "soil_panel",
               "wading_panel", "ground_cut_panel", "run_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
@@ -1625,6 +1626,7 @@ elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel",
                 "run_panel": os.path.join(DATA, "test_run_box.step"),
                 "ground_cut_panel": os.path.join(DATA, "test_ground_cut.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
+                "jets_panel": os.path.join(DATA, "test_jets.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
     step(_start)
@@ -1848,6 +1850,21 @@ elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel",
             return 1.0
         step(_float_setup)
         _grab("panel_5_let_it_float", [("FRESING_PT_floaters", False, True)])
+
+    elif MODE == "jets_panel":
+        # task 0898c: 5 Scene & Render > Sprays water on its example, the monitor picked and open
+        def _jets_setup():
+            sc = bpy.context.scene
+            with override():
+                mod("blender.workspaces").use_all(sc)
+                mod("blender.jets_example").set_up(sc)
+                sc.fresing.jets.index = 0
+                sc.fresing.jets.items[0].on, sc.fresing.jets.items[0].rise = True, 25.0
+            sc.fresing.last_message = ""
+            select_only()
+            return 1.5
+        step(_jets_setup)
+        _grab("panel_5_sprays_water", [("FRESING_PT_jets", False, True)])
 
     elif MODE == "spools_panel":
         # task 0080: 4 Motion > Drums and carousels on the spooling test model, the drum chosen, More open

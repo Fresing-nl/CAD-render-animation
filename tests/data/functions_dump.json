@@ -6887,6 +6887,41 @@
 "short": "Vehicle paint"
 },
 {
+"id": "scene.jets",
+"title": "Sprays water: jets, spray bars, mist, a burst pipe",
+"family": "scene",
+"panel": "FRESING_PT_jets",
+"fold": "",
+"button": "fresing.jet_add",
+"text": "",
+"prop": "",
+"guide": "sprays-water",
+"tour": [
+"jets",
+"jets_film"
+],
+"pccheck": [
+"scene.jets"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"set up a particle system by hand for every nozzle, aim it, stop it at each thing in its way and paint the ground wet where it lands"
+],
+"headline": false,
+"short": "Sprays water"
+},
+{
 "id": "scene.vehicles_own",
 "title": "Save as mine: your own vehicles, for every project, your department or your company",
 "family": "scene",
