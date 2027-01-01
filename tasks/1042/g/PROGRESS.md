@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**23:54 UTC** · Round 2 · Linde in grey. Reworked the roof, side glass, doors, arches, grille and lights from real estate photos. Hinge clearance is next.
+![Revised estate](linde2.jpg)
+
 **23:46 UTC** · The steering rack and exhaust now clear each other. Updated both underside and engine views. Next is your look.
 ![Linde from underneath](../../1042_page/g/carfullbelow.jpg)
 

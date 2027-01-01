@@ -41,9 +41,9 @@ def cabin(v):
         box("LOAD DECK", "interior", (-3.157, 0, 0.587), (1.424, 0.818, 0.076))
         for sign in (-1, 1):
             box("WHEEL BOX", "interior", (-2.885, sign * 0.392, 0.639), (0.957, 0.054, 0.275), 0.011)
-            box("DECK RETURN", "interior", (-3.586, sign * 0.571, 0.635), (0.510, 0.414, 0.254), 0.017)
-            box("BOOT TRIM", "seat", (-3.141, sign * 0.588, 0.812), (1.360, 0.446, 0.142), 0.049)
-        box("REAR CROSS MEMBER", "black", (-3.852, 0, 0.561), (0.17, 1.485, 0.087))
+            box("DECK RETURN", "interior", (-3.548, sign * 0.553, 0.635), (0.433, 0.383, 0.254), 0.017)
+            box("BOOT TRIM", "seat", (-3.116, sign * 0.573, 0.812), (1.312, 0.425, 0.142), 0.049)
+        box("REAR CROSS MEMBER", "black", (-3.796, 0, 0.561), (0.124, 1.314, 0.087))
     else:
         box("BACK WALL", "interior", (-2.586, 0, 0.885), (0.063, 1.62, 0.766))
 
