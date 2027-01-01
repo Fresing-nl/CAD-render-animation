@@ -738,7 +738,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0836h | **Vehicles: line-up, guide, lesson** | worker | Sonnet · Medium | open – after 0836g, 0883l, m and the types so far | tasks/0836-vehicles-build.md |
 | 0883a | **The frame of a truck: put together from modules, and what fits (length, axles, space, legal sizes)** (owner 25 Dec) | worker | Opus · High | built, `[full run]` green (25 Dec), **can queue now: 0836d1 is on `main` (0.2.680)** – `claude/gracious-mccarthy-qlbccp` | tasks/0883-trucks-you-put-together.md |
 | 0883f | **Things on the truck: bull bars, lights all round, beacons, boxes, skirts, signs …** (owner 25 Dec) | worker | Opus · Medium | **his OK (29 Dec)**: merge `main`, mend its lines, one `[full run]`, queue – after 0894f – `tasks/answers/2026-12-29.md`, "Tenth part" – `claude/exciting-curie-tksxn4` | tasks/0883-trucks-you-put-together.md |
-| 0884d | **Under the bed: chassis, axles, legs, hoses, lamps in detail** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
 | 0884e | **Trailer bodies 1: closed** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
 | 0884f | **Trailer bodies 2: flat, containers, tippers, tanks** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
 | 0884g | **Heavy and long: low loaders, extendable, modules, cable drums** – wind turbine parts: 0884n (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
@@ -967,7 +966,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1041f | **The world goes in** (1035z with 1020e, h, i, 1035a – l; rivers, ways and the moor brook off as standard) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1041-his-yes-of-1-january.md |
 | 1041g | **More to put under a load: timber, notched beams, saddles, rubber mats** (his words on 0889d) – pictures for his OK | second AI | GPT-6.3 Astra · Medium | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
 | 1037i2 | **Wear and rust one believes, twelve kinds on eight parts** (1037i, round 2) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
-| 1042a | **Trailers at the trucks’ level: all joined, two done first** (0884d – n, 0894c, 0884j) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
+| 1042a | **Trailers at the trucks’ level: all joined, two done first** (0884d – n, 0894c, 0884j) – pictures for his OK | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1042-built-as-an-engineer-would.md |
 | 1042b | **Vans at the trucks’ level: joined, two first** (0887d – g, i, 0903c) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
 | 1042c | **Boats and work ships: joined and in, then engineering on two** (0892c – f, 0890e1) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
 | 1042d | **Forklifts and port machines: joined, two first** (0891c, e) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
@@ -1071,6 +1070,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0884d | **Under the bed: chassis, axles, legs, hoses, lamps in detail** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
