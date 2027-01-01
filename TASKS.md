@@ -752,7 +752,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0885a | **Traffic made better, and one more level for further away** (owner 25 Dec) – pictures from 25 to 400 m for his OK | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0885-simple-and-detailed-vehicles.md |
 | 0885b | **The level chosen by itself, by the camera, or by hand** (owner 25 Dec) | worker | Opus · High | open – after 0885a, and 0883b, 0887b on `main` | tasks/0885-simple-and-detailed-vehicles.md |
 | 0887b2 | **The small city van, after the Caddy Cargo** (0887b, part 3; a row of its own, as 0887b's goes when the large van lands) – with 0903a's slots, handles and arches as mended on the large van; stops for his OK on the pictures | worker | Opus · High | **his OK (1 Jan): goes in with 1041c** | tasks/0887-vans-you-put-together.md |
-| 0887d | **Vans: large ten years older, old working van** (owner 25 Dec) | worker | Opus · High | **his answer 1 Jan: more detail, more real → 1042b** | tasks/0887-vans-you-put-together.md |
 | 0887e | **Chassis vans and what is built on them** – flat bed, tipper, box, cooling, walk-in parcel van, service body … (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: more detail, more real → 1042b** | tasks/0887-vans-you-put-together.md |
 | 0887f | **Work and delivery vans: racks, fit-outs, parcels, front bars, lights all round, a look per trade** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: more detail, more real → 1042b** | tasks/0887-vans-you-put-together.md |
 | 0887g | **People: minibus, shuttle, crew, wheelchair, ambulance, camper** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: more detail, more real → 1042b** | tasks/0887-vans-you-put-together.md |
@@ -968,7 +967,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1041g | **More to put under a load: timber, notched beams, saddles, rubber mats** (his words on 0889d) – pictures for his OK | second AI | GPT-6.3 Astra · Medium | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
 | 1037i2 | **Wear and rust one believes, twelve kinds on eight parts** (1037i, round 2) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1041-his-yes-of-1-january.md |
 | 1042a | **Trailers at the trucks’ level: all joined, two done first** (0884d – n, 0894c, 0884j) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
-| 1042b | **Vans at the trucks’ level: joined, two first** (0887d – g, i, 0903c) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
+| 1042b | **Vans at the trucks’ level: joined, two first** (0887d – g, i, 0903c) – pictures for his OK | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1042-built-as-an-engineer-would.md |
 | 1042c | **Boats and work ships: joined and in, then engineering on two** (0892c – f, 0890e1) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
 | 1042d | **Forklifts and port machines: joined, two first** (0891c, e) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
 | 1042e | **Loaders, building site, attachments by pins and quick couplers** (1037c round 4, 0891g, 0908e) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (1 Jan, 23:00) | tasks/1042-built-as-an-engineer-would.md |
@@ -1071,6 +1070,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0887d | **Vans: large ten years older, old working van** · tasks/0887-vans-you-put-together.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |

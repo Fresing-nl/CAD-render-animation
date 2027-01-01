@@ -415,7 +415,7 @@ def numbers(sp: dict, places=()) -> dict:
     out.update(a=linear(a), b=linear(b), c=linear(c), d=linear(d), p=tuple(p), q=tuple(q), r=(float(sp.get("dirt", .25)), shiny, half),
                cl=said(part["low"]), cf=said(part["frame"]), cw=said(part["wheels"]), ce=said(part["edges"]), ct=said(part["tarp"]), cr=said(part["crane"]),
                g=(w * .98 if part["low"] and s == "old" else w * .80 if part["low"] else 0.0, *grade), x=(front, 1 / max(length, 1.0), 1.0 if finish == "pearl" else 0.0),
-               e1=tuple(wear[2:]) if wear else NONE, e2=tuple(1.0 + float(pt[f"wear_{n}"]) if f"wear_{n}" in pt else 0.0 for n in ("cab", "body", "frame")))
+               e1=tuple(wear[2:]) if wear else (0., 0., getattr(SP.design_of(sp), "tired", 0.0)), e2=tuple(1.0 + float(pt[f"wear_{n}"]) if f"wear_{n}" in pt else 0.0 for n in ("cab", "body", "frame")))
     out.update(cv=said(part["vessel"]), ck=said(part["works"]), cs=said(part["second"]))
     if not part["second"] and "second" in (getattr(body_of(sp), "painted", None) or ()):                              # stripes on a drum: the cab's colour, or one that shows
         ground = linear(part["vessel"]) if part["vessel"] else out["b"]

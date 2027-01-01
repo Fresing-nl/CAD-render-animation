@@ -264,6 +264,7 @@ class Design:
     fields: Optional[tuple] = None      # its own choices instead of its kind's
     frame: Optional[object] = None      # put together from modules: this answers what there is and what fits (truck_frame.Frame)
     pose: Optional[Callable] = None     # as ``Kind.pose``; None = as its kind says
+    tired: float = 0.0                  # how old its paint looks: 0 = new … 1 = dull and faded all over
 
 
 _KINDS: dict = {}

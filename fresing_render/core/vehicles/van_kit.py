@@ -752,9 +752,9 @@ class Sheet:
         self.out += [p, p.mirrored()] if look in ("pair", "side", "backs") else [p]
         return p
 
-    def girdle(self, name, mat, z, c, half, section, back=False, n=73):
+    def girdle(self, name, mat, z, c, half, section, back=False, n=73, far=9):
         """A bar round the nose (or the rear) at height ``z``: laid where rays from ``c`` = (x, y) inside meet the skin, ``half`` degrees to each side."""
-        a = np.radians(np.linspace(-half, half, n if self.near else 9)) + (math.pi if back else 0)
+        a = np.radians(np.linspace(-half, half, n if self.near else far)) + (math.pi if back else 0)
         d = np.stack([np.cos(a), np.sin(a), 0 * a], 1)
         P, N = self.S.on_many([c[0], c[1], z] + 4 * d, -d)
         N[:, 2] = 0
@@ -1045,7 +1045,7 @@ class Stairs:
         return q
 
 
-def fewer(parts, level="near", limit=0, fine=(), quick=()):
+def fewer(parts, level="near", limit=0, fine=(), quick=(), begin=0.0, own=None):
     """The same van with at most ``limit`` triangles (0 = ``MOST``): small things left out, then every piece thinned until all are the same little bit off,
     twice as much on what is no paint, four times inside or below (but the lining keeps clear of every recess). Outline, lamps and places stay.
     ``fine`` = names that stay as exact as paint (a bus's large panes).
@@ -1062,7 +1062,9 @@ def fewer(parts, level="near", limit=0, fine=(), quick=()):
         if not any(q.like(o) for o in group):
             group.append(q)
     all_ = lambda e: [q.to(e * k) if k else q.p for q, k in zip(steps, ease)]                                   # noqa: E731
-    e = {"close": 2.6e-7, "near": 6.5e-6}.get(level, 1.5e-5)                                        # begins where it is known to be too many still
+    if own:
+        ease = [own.get(p.name, k) for p, k in zip(parts, ease)]
+    e = begin or {"close": 2.6e-7, "near": 6.5e-6}.get(level, 1.5e-5)                                        # begins where it is known to be too many still
     least = 1.06 if level == "light" else 1.15
     if quick and level != "close":
         e, least = quick[0] * (1 if level == "near" else 4), quick[1]
@@ -1193,9 +1195,9 @@ def one_skin(V, T, gap=.006):
 def wheel(v):
     """A left wheel with its middle at 0; ``v`` = level, ``tyre_r``, ``tyre_w``, ``rim_r``, ``rim``, ``twin``. Steel: satin silver, a flat black cap on the hub."""
     r, w, rim, kind, near = v.tyre_r, v.tyre_w, v.rim_r, v.rim, v.near
-    b, steel = w / 2, v.rim in ("steel", "slots")
+    b, steel = w / 2, v.rim in ("steel", "slots", "steel_ovals", "steel_old")
     if not near:                                                       # in traffic: a round tyre, a disc in it, a dark cap on steel
-        deep, mat = b - (.10 if v.twin else .035), "rim_satin" if steel else "rim"
+        deep, mat = b - (.10 if v.twin else .035), "grey" if kind == "steel_old" else "rim_satin" if steel else "rim"
         with at_level("near"):
             return [revolve("TYRE", "rubber", [(rim, -b), (r * .97, -b), (r, -.8 * b), (r, .8 * b), (r * .97, b), (rim, b), (rim, deep)], 24, angle=50),
                     revolve("RIM", mat, [(rim, deep), (.62 * rim, deep - .025), (.55 * rim, deep + .01), (.075, deep + .02)], 20, angle=50),
@@ -1439,7 +1441,7 @@ class Van:
         if split and self.with_:
             out = split_doors(out, self.with_)
         if end is not None:
-            out = [q for q in (ahead(p, end) for p in out) if q is not None]
+            out = [q for q in (p if p.name.startswith("CAB BACK") else ahead(p, end) for p in out) if q is not None]        # (its back wall is the cut itself)
             self.lamps = [q for q in self.lamps if q.at[0] > end]
         if ride:
             out = [p.moved(t=(0, 0, ride)) for p in out]
@@ -1447,4 +1449,9 @@ class Van:
             self.steer = ((*self.steer[0][:2], self.steer[0][2] + ride), self.steer[1]) if self.steer else ()
         skin = s.S if end is None else Ended(s.S, end)
         skin.warp = (lambda P: np.asarray(P, float) + [0, 0, ride]) if ride else None
-        return Model(fewer(out, self.level), skin=skin, lamps=self.lamps, doors=self.doors, steer=self.steer, logo=list(logo), warp=skin.warp)
+        return Model(fewer(out, self.level, begin=getattr(self, "begin", 0.0), own=getattr(self, "own", None)), skin=skin, lamps=self.lamps, doors=self.doors, steer=self.steer, logo=list(logo), warp=skin.warp)
+
+
+# added for the old vans (0887d)
+FINE = (*FINE, "ROUND REFLECTOR")                                                           # small round things of the lamps
+AWAY = (*AWAY, "ROUND REFLECTOR")
