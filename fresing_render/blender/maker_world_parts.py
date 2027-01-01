@@ -171,8 +171,8 @@ def draw(tmp, parent, d):
         _object(col,f"Tunnel lamp {i}",data).location = xyz
     if d.rocks:
         kind, skin, stones = d.rocks
-        for label, fn, part in (("Wall",MP.mesh,skin),("Stones",MP.stones,stones)):
-            if part is None or not len(part.v if label == "Wall" else part):
+        for label, fn, part in (("Wall",MP.mesh,skin),("Glacier",MP.mesh,d.ice),("Stones",MP.stones,stones)):
+            if part is None or not len(part.v if fn is MP.mesh else part):
                 continue
             ob = fn(f"FR {label} {col.session_uid}",part,kind,tmp)
             tmp.collection.objects.unlink(ob)

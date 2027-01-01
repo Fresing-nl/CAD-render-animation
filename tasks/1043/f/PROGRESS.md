@@ -1,5 +1,7 @@
 # 1043f · The far land and mountains
 
+**23:23 UTC** · Real place now builds the mapped glacier and keeps the measured rows aligned. Both checks passed. Next are the edge measurements.
+
 **23:20 UTC** · The second look found lone spires and flat hedges. Both have changed. All 13 district checks pass. The ten unmarked pictures are rendering.
 
 **23:16 UTC** · 24 survey examples passed the first height checks. The map test keeps the middle of each ice cell fixed. Next comes a second look at the village.
@@ -8,5 +10,5 @@
 
 **23:06 UTC** · An independent reader compared ten pairs. [Photos and twenty findings](REF.md) are ready. Next come the distance bands.
 
-**23:04 UTC** · Started from the joined world. The old woods and buildings cast no shadows.  
+**23:04 UTC** · Started from the joined world. The old woods and buildings cast no shadows.
 Next comes a comparison with photographs, before changing the shapes.

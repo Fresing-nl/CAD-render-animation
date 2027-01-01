@@ -136,3 +136,26 @@ def test_seasonal_shape_refills_after_save_and_panel_rows_do_not_move(tmp_path):
         assert len(shape().vertices)==n
     finally:
         fresing_render.unregister()
+
+
+def test_mountain_glacier_reaches_the_builder_and_uses_each_survey_row():
+    import test_nasty_maps as N
+    from fresing_render.core import mountain_kinds
+
+    def draw(m):
+        m.area(N.sq(0, 0, 49), natural="glacier")
+
+    def make():
+        return N.make(draw, lambda x, y: 3100. + .28*y, size=120, lat=46., lon=10.)
+
+    opts = D.Options(frozenset({"mountains"}))
+    result = place_fit.work_out(make, details=opts)
+    d = result.details
+    assert d.rocks[0] == "glacial_valley" and d.ice is not None
+    assert any(mountain_kinds.KINDS[d.rocks[0]].name in s for s in result.notes)
+    assert d.ice.a["white"][:, 1].min() == 1.
+    assert not d.ice.under[[0, -1]].any()
+    # The displacement at survey samples used to be relative to row zero,
+    # adding the maximum 4 m to nearly the entire north-facing slope.
+    rise = d.t.base - make().terrain.base + d.ice.under
+    assert np.abs(rise[::30, ::30]).max() <= 2.

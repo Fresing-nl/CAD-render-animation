@@ -155,6 +155,8 @@ def skin(shape, square, fine: Fine | None = None, near: float = 0.0, part=None, 
     grown = MS._blur(want.astype(float), 1) > 1e-6
     inner = MS._blur(want.astype(float), 1)
     cell = grown[:-1, :-1] & grown[1:, :-1] & grown[:-1, 1:] & grown[1:, 1:]
+    if not cell.any():
+        return None
     j, i = np.nonzero(cell)
     a, b, c, d = j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i
     f = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
@@ -589,11 +591,15 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
     """The ice as a surface of its own, with crevasses across its flow where it bends over a step and along its sides, dirt
     lines down its length; None: no ice here."""
     ice = square.cover["ice"] * _off_the_edge(square.h.shape)
+    if square.off is not None:
+        ice *= 1. - square.off
     if ice.max() < 0.5:
         return None
     ny, nx = square.h.shape
     want = ice > 0.02
     cell = want[:-1, :-1] & want[1:, :-1] & want[:-1, 1:] & want[1:, 1:]
+    if not cell.any():
+        return None
     j, i = np.nonzero(cell)
     a, b, c, d = j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i
     f = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])

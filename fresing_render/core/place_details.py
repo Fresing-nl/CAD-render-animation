@@ -126,7 +126,7 @@ class Drawing:
         self.reaches, self.houses, self.canals, self.doors = {}, {}, {}, {}
         self.skip, self.skip_roads, self.skip_houses = set(), set(), set()
         self.off = np.zeros(self.t.shape, bool)
-        self.sea = self.rocks = self.treeline = None
+        self.sea = self.rocks = self.ice = self.treeline = None
         self.edits = options.edits
         self.t.detail_far = "far" in self.on
         self.t.detail_wear = "wear" in self.on
@@ -312,13 +312,19 @@ class Drawing:
         off = P.grow(off, math.ceil(6/t.step))
         sq.keep_clear(off[sample])
         x, y = sq.xy
-        base = shape.m.grid(z, x[None, :], y[:, None])[0]
+        base = shape.m.grid(z, x[None, :], y[:, None])
         delta = np.clip(sq.h-base, -4., 4.) * (1.-sq.off)
         sq.h[:] = t.base[sample] + delta
         self.treeline = shape.tree-self.pl.zero
-        skin = MW.skin(shape, sq, MW.Fine())
-        stones = MW.settle(MW.stones(shape, sq, most=8000), skin, sq)
-        if skin is not None:
+        skin = MW.skin(shape, sq, MW.Fine(), edits=self.edits)
+        stones = MW.settle(MW.stones(shape, sq, most=8000, edits=self.edits), skin, sq)
+        # Lower only the drawn ground. Where faces meet use the deeper
+        # recess once. Leave the protected corridor and the rim untouched.
+        if ice is not None:
+            self.ice = MW.glacier(shape, sq, edge=max(3., sq.step*2))
+        if self.ice is not None:
+            delta -= np.maximum(self.ice.under, skin.under if skin is not None else 0.)
+        elif skin is not None:
             delta -= skin.under
         white = (sq.cover["snow"]+sq.cover["ice"])*(1-sq.off)
         bare = (sq.cover["rock"] + sq.cover["scree"])*(1-sq.off)
