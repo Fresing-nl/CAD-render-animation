@@ -47,8 +47,8 @@ def draw(out, choice, old):
             cam.data.clip_start = .016
             render("driver", (.87, -2.104, 9.33) if port else (.61, 1.545, 3.39),
                    (.9, -1.32, 8.82) if port else (1.51, 1.51, 2.91), 17, .78)
-            render("detail", (.87, -1.98, 9.085) if port else (1.05, 1.78, 3.33),
-                   (.86, -1.46, 8.986) if port else (1.476, 1.48, 3.12), 37, .75)
+            render("detail", (.86, -1.866, 9.321) if port else (1.024, 1.545, 3.383),
+                   (.86, -1.421, 9.065) if port else (1.475, 1.545, 3.127), 35, .75)
         for tag, view in [("left", (-4, 23, 1.5)), ("right", (-4, -23, 1.5)), ("front", (18, 0, 1.5)),
                           ("rear", (-26, 0, 1.5)), ("roof", (-4, -.01, 30)), ("under", (-4, .01, -19))]:
             bpy.data.objects["yard"].hide_render = tag == "under"
@@ -56,6 +56,8 @@ def draw(out, choice, old):
         bpy.data.objects["yard"].hide_render = False
         if not old:
             if port:
+                render("landing", (-1.36, -4.64, 10.02), (.04, -1.91, 9.40), 28, 1.10)
+                render("flight", (-.06, -1.30, 11.59), (-.47, -1.56, 9.23), 17, 1.05)
                 render("spreader", (-.41, -1.32, 6.37), (-2.96, -.35, 4.92), 26)
             if not port:
                 render("lift", (-8.3, 6.7, 4.31), (-6.35, 2.45, 2.63), 36)

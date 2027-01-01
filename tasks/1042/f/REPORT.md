@@ -28,15 +28,15 @@ One local build per entry with imports warm, in seconds. Same choices before and
 | Portal | Traffic | 2,452 | 2,452 | 0.103 | 0.098 |
 | Portal | Normal | 31,066 | 31,066 | 0.730 | 0.726 |
 | Portal | Close-up | 106,750 | 106,750 | 1.979 | 1.441 |
-| Portal | Full | 106,750 | 319,836 | 3.111 | 6.022 |
+| Portal | Full | 106,750 | 315,919 | 3.111 | 5.406 |
 | Pot | Traffic | 1,276 | 1,276 | 0.045 | 0.043 |
 | Pot | Normal | 16,276 | 16,276 | 0.477 | 0.377 |
 | Pot | Close-up | 40,396 | 40,396 | 0.754 | 0.616 |
-| Pot | Full | 40,396 | 225,514 | 0.800 | 2.520 |
+| Pot | Full | 40,396 | 185,530 | 0.800 | 2.030 |
 
-The empty Full drawings pass the 2% test in all three dimensions with the portal set to 20 ft. The loaded portal spans 10.375 × 4.961 × 12.453 m, the loaded tractor and pot 11.944 × 7.296 × 4.095 m. The pot projects beyond the vehicle envelope. A spreader set for 40 ft also projects past the buffers.
+The empty Full drawings pass the 2% test in all three dimensions. The portal set to 20 ft measures 10.375 × 4.9612 × 12.4528 m. The pot vehicle measures 11.2084 × 7.296 × 3.850 m. The loaded portal spans 10.375 × 4.961 × 12.453 m, the loaded tractor and pot 11.944 × 7.296 × 4.095 m. The pot projects beyond the vehicle envelope. A spreader set for 40 ft also projects past the buffers.
 
-The whole Far budgets stay at 300 and 600 triangles respectively. The old large wheel had no radius for the current baker. The current eight-sided wheel costs 22 triangles, so its individual allowance went from 20 to 22 and its duplicate box went away. Wheel pairs use the corner path. The power head includes the cab and uses the truck cab's 300,000 triangle ceiling only at Full.
+The whole Far budgets stay at 300 and 600 triangles respectively. The portal uses 298 with or without the box. The tractor uses 286 empty and 310 loaded. The old large wheel had no radius for the current baker. The current eight-sided wheel costs 22 triangles, so its individual allowance went from 20 to 22 and its duplicate box went away. Wheel pairs use the corner path. The power head includes the cab and uses the truck cab's 300,000 triangle ceiling only at Full.
 
 ## Checks and boundaries
 
@@ -55,3 +55,8 @@ The independent reviewer checked all 31 initial Full pictures against the earlie
 I found that the grating openings still lay over a roof beam. I moved the flights to the inside of that beam, added through-deck handholds and tested a 360 × 420 mm vertical passage from each landing through the structure. This is a geometry check, not an access safety standard. I also raised the instruments above the dash, removed the sample 80 km/h reading in favour of parked needles, and separated the hoist and lift indications. The glass remains dark from outside. Both use a common truck control layout. The rear heat protection, visible plumbing and drives are still simplified.
 
 Local results on Linux with Blender 5.2.3 were 204 passing tests from the joined branches and seven passing Full checks in `tests/test_full_carriers.py`. The latter took 50.33 seconds on the last timed run. The local precheck passed, including a retry with release lookup after the sandbox blocked that read. Its plan is an estimate. No GitHub run was requested.
+
+
+The final page has 51 pictures including the new landing and through-deck view. All image paths and local links checked. Stop here for the owner before the other machines.
+
+READY FOR THE LEAD: 1042f

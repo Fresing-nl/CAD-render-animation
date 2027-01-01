@@ -24,6 +24,10 @@ The left and right pictures use the same camera. Open any picture for a larger v
 
 ### Open and inside · Ravel 30
 
+| The cab landing | Looking down the last flight |
+| --- | --- |
+| ![Landing](full/port-landing.jpg) | ![Ladder opening](full/port-flight.jpg) |
+
 #### Through the open door
 
 ![Through the open door](full/port-door.jpg)

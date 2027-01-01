@@ -1,5 +1,8 @@
 # 1042f – Heavy carriers and straddling machines
 
+**01 Jan 23:49 UTC** · Stopped at two for your look. [Compare the two carriers](../../1042_page/f/README.md) or read the [report](REPORT.md). The last local checks passed. No queue or full run.<br>
+![From the deck to the cab](../../1042_page/f/full/port-flight.jpg)
+
 **01 Jan 23:47 UTC** · The two machines now show parked instruments for their different jobs. All seven Full checks passed again. Next I’ll verify the final close views and links.
 
 **01 Jan 23:46 UTC** · Here is the revised cab landing. The closer view also showed the truck’s sample road speed when parked. I’m checking a parked display on each machine.<br>
