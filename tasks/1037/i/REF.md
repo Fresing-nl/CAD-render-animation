@@ -9,6 +9,8 @@ On the blue paint of Rio Tagus the seams go first, then streaks go down. On the 
 | Feet | Cut plate welded under each post. The frame rests loose on steel decking | Guess |
 | Coating | Shop primer and blue topcoat, a little sheen left in it. Darker where growth takes hold | Guess from the pictures below |
 
+The [Hybox maker’s section information](https://www.tatasteeluk.com/construction/products/tube/structural-hollow-sections/hybox) also shows the cold formed section and its rounded corners. The sample uses a 1.65 m post height, 260 × 260 × 22 mm feet, a 6 mm weld bead and an outside corner radius of 9.6 mm.
+
 All lengths, plate thicknesses, welds and wear amounts apart from the section above are illustrative guesses. This is a sample of the finish, no particular machine.
 
 ## Photos checked

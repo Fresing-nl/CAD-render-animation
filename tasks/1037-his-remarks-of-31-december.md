@@ -138,3 +138,33 @@ Seen by somebody who did not make it, beside the films named in the findings; sp
 - Worker owns all code, guide and tests. A read-only independent checker compares the pictures twice against the reference photos and tries the resulting behaviour. No shared edits.
 - Keep an ordered list on each machine and chosen membership or the measured plane on each part. A model update carries both through the existing part match. Metres inside, centimetres for the edges. Sample the built animation at whole frames and return to the original frame.
 - Feed the existing ten amounts through local masks in FR wear numbers. Use the same role curves and material exclusions as the six global controls. Leave no area nodes when no area is active. The project carries the shader to the render machine.
+
+### 1037i report
+
+**1 Jan 2027 · second AI · `task/1037i-wear-areas` · code `d3b71e6a8`**
+
+[Pictures for his look](1037/i/PROGRESS.md) · [Steel and corrosion references](1037/i/REF.md) · [Where the code lives](layout/1037i.md)
+
+**What changed**
+
+- Pick a part and open **3 Looks > How worn, how dirty > Wear in one area**. Drag a height, place a box or ball, take the selected parts or click **Where the water came**. Every area has six changes relative to ordinary wear. The last nonzero change to each slider wins in an overlap. Soft and ragged edges are in cm. The four starting finishes are Splash zone, Under water, Rubbed by a cable and Walked on.
+- The water button reads the built film, then restores the frame and subframe. The mark stays with the part throughout the film. Read it again after changing the movement or the sea. This is a chosen finish for repeated exposure. A dip does not age steel during the film.
+- Machine choices, part membership and water planes travel through the ordinary project, machine copy and part match on update. No extra files or render-time script. The masks feed FR wear numbers and FR condition. No area nodes remain with no active areas. Added the fold, tooltips, guide with two pictures, search question, What's new, tour stop and PC checks.
+- 1036e had landed on main before the start. Only the running row went to main. Every push used `[skip ci]`. No full run, queue or merge. The owner sees the pictures first.
+
+**Pictures and independent checks**
+
+The sample is a generic welded frame. The first independent comparison found a cloudy stain. I left islands of paint, dark pits and brighter chips, with less growth. The second found the same orange collar on every upright. I varied and broke the band by part and darkened the pits. Fine runs are subtle. The same read-only checker, `independent`, reproduced a tilted beam whose end dipped while the centre stayed dry. I kept the deepest reach at each box corner as well as at the centre and added a regression. The checker made no edits. There was no code to reconcile.
+
+**Local evidence**
+
+- Linux, Blender 5.2.3 Python module. Seven tests in `test_wear_areas.py`, timed by `tools/ci_status.py --time`. Includes the actual STEP update, an independent copy, save and open, undo, a tipped beam, panel controls and flat-face Cycles pixel checks. Reopening a saved render copy reproduced the same mask pixels. At zero the pixels matched the original. Existing rust kept its original surface relief outside the selected area.
+- 18 existing wear and 16 condition tests passed. Four affected tour checks passed. The function, units, compatibility, module property, undo and colour tests passed after fixing how the new controls were declared. No missing tooltips. The guide built with both pictures in the new section. The 46 guide and search checks passed across reruns, as did 20 in-app search tests. Chromium blocked file URLs here. I passed the generated HTML directly to headless Chromium through Playwright for the browser test. No test assertions changed.
+- PC checks passed for `looks.wear_areas` and the small version of `heavy.wear_areas` with its two prerequisites. The simple sea scan of 300 parts over ten frames took 0.04 s alone and 0.08 s alongside the other tests. The concurrent run flagged longer overall step times. In a separate process with no add-on loaded, both Cycles and EEVEE rendered the overlap and boundaries from a saved copy. This exercised the file, with no job submitted.
+- **Three areas added 3.35%** on the Linux CPU here. `tools/wear_area_pictures.py FOLDER --bench`, AMD EPYC 9V74, Cycles 640 × 480 at 16 samples, three bounces, fixed sampling, Used blue frame. After warm-up, alternate 0, 3, 3, 0, 0, 3, 3, 0. Without areas the four times were 7.938, 7.435, 7.581 and 7.688 s (median 7.634). With overlapping height, box and ball they were 7.923, 7.856, 7.970 and 7.811 s (median 7.890). Earlier versions were over 5%. The final shader keeps masks out of the three bump height evaluations and omits the scene curves when no scene has a wear choice. The timing applies to this scene and hardware.
+
+**Limits and next check**
+
+The scan uses a horizontal plane from the drawn sea at each part centre per whole frame. Long parts spanning several waves, fast motion between frames and complex rotations are approximations. It keeps at most nine planes per part. The picture deck and simple sea are illustrative. I checked the panel via its draw code and operators in background Blender. I could not verify a hand drag in the live 5.2 desktop, a Windows GPU or an actual remote worker. The lead can check placement and render speed there after the owner's look.
+
+**Model and effort** – The brief requested GPT-6.3 Astra · High. The runtime identified itself as Codex based on GPT-6. The exact picker label and effort were unavailable. High was appropriate for the geometry, material isolation and render cost checks.
