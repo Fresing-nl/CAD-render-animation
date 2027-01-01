@@ -1,5 +1,7 @@
 # 1038a – What turns good work red
 
+**01 Jan 12.12 UTC** A track drawn before the village now settles once into its ground and keeps its identity. The regression test failed before and both place checks passed after. Next I’ll finish the sender report and timing tables.
+
 **01 Jan 12.12 UTC** All 55 Test reach tests passed. Peak collector memory fell from 2,491 to 754 MiB on 160 simulated jobs with identical results. Next I’ll push the railway fix.
 
 **01 Jan 12.08 UTC** Doubling the Make timer, joint move, fresh redraw and cached redraw exceeded all four work limits. The ordinary operations passed. Next I’ll compare memory use while collecting test records.

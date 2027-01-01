@@ -32,6 +32,8 @@ the ground afterwards, one by one.
 **An older map** still opens. Press **Get it again** to fetch newer details such as building parts, cliffs and locks.
 The map keeps these details even where the scene does not draw them yet.
 
+If you drew railway tracks before making the place, the tracks settle into the new ground.
+
 **On the ground** the grass stops at paving, walks and drives. A narrow path keeps its surface down the middle
 and blends into the ground at the sides. On a two-lane motorway a dashed line separates the lanes. A single-lane
 slip road has only edge lines.
