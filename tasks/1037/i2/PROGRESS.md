@@ -1,5 +1,9 @@
 # 1037i2 – Wear that one believes
 
+2 Jan 00:40 Amsterdam · [Eight parts and twelve separate finishes](../../1037_page/i2/README.md) at both distances. All 44 tests passed. Next check the age slider on an imported crane.
+
+![One finish on the tooth](../../1037_page/i2/scores-near.jpg) ![Salt alone](../../1037_page/i2/saltline-near.jpg)
+
 2 Jan 00:36 Amsterdam · All eight parts are in, plus the same frame at the water line. Next I’ll check each finish on its own.
 
 ![Weld and foot at a metre](../../1037_page/i2/frame.jpg) ![Drips at 30 cm](../../1037_page/i2/panel-near.jpg)
