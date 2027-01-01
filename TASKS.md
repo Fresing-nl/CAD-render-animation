@@ -987,7 +987,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037c | **Loaders and dumpers, round 3: engineering and hydraulics, the 20 t loader first** (0891f; owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **the first machine waits for his look (Reviews page)** (1 Jan) – `task/1037c-loaders` | tasks/1037-his-remarks-of-31-december.md |
 | 1037d | **Fire and rescue trucks: the outside in detail, engineering checked** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1036b green (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
 | 1037e | **Inside the truck bodies: wheels, shelves, tools, lashing** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1036b green (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
-| 1037f | **Yards, quays and fields by kind of work** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** (1 Jan), from `task/1036f-workshops-and-yards` | tasks/1037-his-remarks-of-31-december.md |
 | 1037g | **Fences, walls, hedges: winter, untrimmed, sizes, and which stands where** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** (1 Jan), from `task/1031c-gardens-and-streets` | tasks/1037-his-remarks-of-31-december.md |
 | 1037h | **Things for quays, ports and yards that hold up close by** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1031c green, his pick 1034a or b (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
 | 1037i | **Wear and rust on a chosen area only, also "where the water came"** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1036e green (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
@@ -1092,6 +1091,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1037f | **Yards, quays and fields by kind of work** · tasks/1037-his-remarks-of-31-december.md | train |
 | 1032 | **Three tests that turn good work red** (suite 45, the full disk, new tour sets); tasks/1032-three-tests-that-cost-runs.md | no version |
 | 1036c | **Driving in one** – roads, crane arrival and track tensioners together. Ready moves waits for two trailer body sets. See tasks/1036-his-yes-of-31-december.md | 0.2.753 |
 | 0922c | **Hydraulic track tensioner** – the end wheel, fork and rod move in over a stone and back out again. Choose the stroke and push per track set. See tasks/0922-tracks-that-give-with-the-ground.md | 0.2.753 |

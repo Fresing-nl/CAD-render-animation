@@ -12,7 +12,8 @@ SPLIT_FROM = "test_maker_area"
 def test_what_was_changed_by_hand_is_asked_about():
     sc = fresh()
     area(sc, "yard", 2)
-    MA.change(sc, G.FENCE, style="palisade")
+    original = MT.current(sc).stamp(G.FENCE).style
+    MA.change(sc, G.FENCE, style="mesh" if original == "palisade" else "palisade")
     assert MA.by_hand(sc) == [MA._WORDS["pieces"]]
     MA._things(sc)[0].location.x += 0.5
     title, text = MA.would_lose(sc)

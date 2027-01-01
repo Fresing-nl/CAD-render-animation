@@ -88,10 +88,14 @@ def from_map(tags, kind=None):
     """Return (kind, use) or None for an unknown/ambiguous plot. Explicit kind wins."""
     harbour = _words(tags.get("harbour"))
     land = _words(tags.get("landuse"))
+    industry = _words(tags.get("industrial"))
+    ports = ("port", "harbour", "harbor", "shipyard")
     if not kind:
-        if harbour not in ("", "no", "false", "0") or land in ("harbour", "port"):
+        if harbour not in ("", "no", "false", "0") or land in ports or industry in ports:
             kind = "quay"
-        elif land in ("industrial", "commercial", "retail") or tags.get("industrial"):
+        elif land in ("farmland", "farmyard", "construction", "quarry", "greenhouse horticulture"):
+            kind = "field"
+        elif land in ("industrial", "commercial", "retail") or industry:
             kind = "yard"
     for field in ("industrial", "harbour", "landuse", "use", "name"):
         value = _words(tags.get(field))

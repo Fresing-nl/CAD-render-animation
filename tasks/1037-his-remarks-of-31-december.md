@@ -132,3 +132,28 @@ Seen by somebody who did not make it, beside the films named in the findings. **
 Seen by somebody who did not make it, beside the films named in the findings; speed of a frame before and after. **Done when:** clip and page for his look, tests green locally, `[skip ci]`; no `[full run]` before his OK. "READY FOR THE LEAD: 1037m".
 
 ## Reports
+
+### 1037f – Yards, quays and fields by kind of work
+
+Second AI, 1 Jan 2027 · `task/1037f-yards-by-use` from `task/1036f-workshops-and-yards`. [Pictures and progress](1037/f/PROGRESS.md) · [References and spacing](1037/REF-yards.md).
+
+**What changed** · Outdoor → Generate a yard, quay or field → Hold what matters → Used for now offers 14 yards, 10 quays and 9 fields. Each has a file in `core/area_gen_uses`. Its working areas, access, surface, goods, traffic and room for storage go together. Rules 2 keep the old menu positions. Rules 1 still rebuild a saved place, including when only the traffic level changes. The guide and What's new describe the choices.
+
+- The table came first. It links three views from above and three at ground level per use, plus construction references. Some hosts supplied only captions or descriptions. Spacings and new dimensions are estimates for pictures.
+- The allowed uses cover all 155 previous goods and 13 additions. The checks read the finished placements, including the entrance, water's edge and hall walls. They also check forbidden combinations and the vehicle types in use.
+- For 1035z, `area_gen_uses.MAP_RULES` contains plain rows of kind, use and terms. `from_map(tags, kind=None)` reads industrial, harbour, landuse, use and name. A supplied kind takes precedence. An unknown or ambiguous match can return None. Connecting Real place belongs to 1035z.
+
+**Picture checks** · The independent visual_check agent compared the tank yard, ferry and solar park with the references twice. First it found isolated tanks, generic traffic, short bays facing inland and sparse solar tables. I grouped tanks on common pipes, added a road tanker, lengthened and numbered the queues, reduced patching and filled out the solar grid. The second look found identical banks, insufficient turning room and a large loop through the panels. The final places vary tank diameters, leave a turning lane behind the quay edge and use one service track to the solar shed. The orange test crane stays in the space reserved for the user's machine. The tower supports follow the taper at each end. I also narrowed the fishing apron, put ranks of tubs by the landing and aligned the growing tunnels. The independent agent only reviewed pictures.
+
+**Local checks** · AMD EPYC 9V45, four cores, Blender 5.2.3 LTS Python module, CPU Cycles, public test_crane_a.step. Six examples at 1000 × 670, Medium, number 5, 55% busy. The six final views took 18–31 seconds each to render here. The desktop click test runs on GitHub.
+
+- Passed 200 numbers per use across S, M and L and three traffic levels (6,600 places), plus 1,000 per kind with the use left open. Rechecked the affected uses after the final picture changes. The 54 generator, layout and goods checks include the 36 original rules 1 hashes and regressions for the ferry lane, tanks and solar access.
+- Passed 18 Blender checks including keeping hand changes, Again, Back, saving and the menu. On taking the final 1036f branch at `1b0985c46`, kept both added tests in `test_maker_area_save.py` and reran its five checks together. The fence test now always switches the style. It had been asking for the same palisade the steel yard already had.
+- Guide, source and compatibility checks passed. The system browser blocked local file URLs and timed out. Ran the guide's browser assertions on the same generated HTML in memory with Playwright and Chromium at 1920 × 1080. The comparison with MiniSearch needed network access.
+- Recorded times with `tools/ci_status.py --time` on all eight new test files (67–158 seconds). Local precheck passed with 178 jobs. One final [full run] push requested. See the [branch runs](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1037f-yards-by-use) for its result.
+
+**Open** · The owner's picture review and the 1034a/b choice are pending. As point 4 directs, the thirty one-metre upgrades wait for that choice. No queue or merge by the second AI.
+
+**Model and effort** · The brief specified GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex without a verifiable picker label or effort setting. High fits the geometry, saved layouts and two picture comparisons.
+
+READY FOR THE LEAD: 1037f

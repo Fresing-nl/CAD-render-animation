@@ -47,7 +47,7 @@ def _parking(z, what, fleet):
 def _block(site, item, count, like, along=False):
     """Place a whole rank first. If it won't fit, shorten it without shrinking the goods."""
     a, b, _ = Y.size(item)
-    gap = {"tower": 4, "panels": 2.75, "hull": 2, "tunnel": 2, "bund": 2, "tent": 3, "vessel": 4}.get(item, .7)
+    gap = {"tower": 4, "hull": 2, "bund": 2, "tent": 3, "vessel": 4}.get(item, .7)
     for n in range(count, 0, -1):
         turns = (0,) if item == "arm" or along else (0, 1)
         z = site.zone(a + 1, n * (b + gap) - gap + 1, like, turns, gap=min(2, gap / 2))
@@ -93,24 +93,25 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
         like = site.by_way
         if what in ("staff", "charging", "walk"):
             like = near
-        elif what in ("waste", "scrap", "bund", "tunnel"):
+        elif what in ("waste", "scrap", "bund"):
             like = site.off(0, 0)
-        elif kind == "quay" and what in ("arm", "pots", "tower", "hopper", "vessel", "shore_power", "spreader"):
+        elif kind == "quay" and what in ("arm", "pots", "fish_boxes", "tower", "hopper", "vessel", "shore_power", "spreader"):
             like = waterside
-        if what == "panels":
-            # Keep all tables on the same grid across the two sides of the track.
+        if what in ("panels", "tunnel"):
+            # Parallel ranks either side of the access. Leave paths between hoop houses.
             left, right = min(x for x, y in polygon) + 2, max(x for x, y in polygon) - 2
             top = max(y for x, y in polygon) - 2
-            pitch = 11.1
-            cols = int((right - left) / pitch)
+            dx, dy = (11.1, 5) if what == "panels" else (12.2, 6.3)
+            cols = int((right - left) / dx)
             for col in range(cols):
-                for row in range(int((top - front) / 5)):
-                    site.try_put("panels", (left + right) / 2 + (col - (cols - 1) / 2) * pitch, front + 3 + row * 5, more=.1)
+                x = (left + right) / 2 + (col - (cols - 1) / 2) * dx
+                for row in range(int((top - front) / dy)):
+                    site.try_put(what, x, front + dy / 2 + .5 + row * dy, more=.1)
             continue
         if what == "queue":
             like = waterside
         if what not in dims:
-            count = {"tower": 2, "tunnel": 3, "hull": 3, "tent": 4, "pots": 5, "reel_l": 5,
+            count = {"tower": 2, "hull": 3, "tent": 4, "pots": 5, "fish_boxes": 8, "reel_l": 5,
                      "pipes_big": 3, "bales_stack": 4, "scrap": 4, "frame": 3, "heap_gravel": 3}.get(what, 1)
             z = _block(site, what, count, like, kind == "quay" and what == "tower")
         else:

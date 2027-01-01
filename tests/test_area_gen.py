@@ -285,6 +285,9 @@ def test_real_place_handoff():
     assert json.loads(json.dumps(U.MAP_RULES))[0]["terms"]
     assert U.from_map({"industrial": "scrap", "name": "Steel Works"}) == ("yard", "scrap")
     assert U.from_map({"harbour": "yes", "industrial": "container"}) == ("quay", "containers")
+    assert U.from_map({"industrial": "shipyard"}) == ("quay", "shipyard")
+    assert U.from_map({"industrial": "port", "name": "North Container Terminal"}) == ("quay", "containers")
+    assert U.from_map({"harbour": "no", "name": "Container"}) is None
     assert U.from_map({"landuse": "farmyard"}) == ("field", "farm")
     assert U.from_map({"harbour": "fishing"}) == ("quay", "fishing")
     assert U.from_map({"landuse": "industrial", "name": "West Machine Hire"}) == ("yard", "hire")
@@ -293,3 +296,20 @@ def test_real_place_handoff():
     assert U.from_map({"name": "Steelton"}) is None
     assert U.from_map({"landuse": "industrial"}) is None
     assert U.from_map({}) is None
+
+
+def test_spacing_after_picture_checks():
+    solar = plan("field", "M", 5, use_field="solar").data
+    assert len(solar["ways"]) == 1
+    assert len({x for x, y in solar["ways"][0]}) == 1
+    tables = [t for t in solar["goods"] if t["good"] == "panels"]
+    assert len(tables) >= 35 and all(t["turn"] == 0 for t in tables)
+    tanks = plan("yard", "M", 5, use_yard="tanks").data
+    assert len({t["seed"] for t in tanks["goods"] if t["good"] == "bank"}) >= 2
+    quay = plan("quay", "M", 5, use_quay="ferry").data
+    edge = next(p["points"] for p in quay["pieces"] if p["kind"] == "quay")
+    stops = [m[2] for m in quay["marks"] if m[:2] == ["strip", "white"] and m[3] == .35]
+    assert len(stops) >= 2
+    a, b = np.array(edge)
+    normal = np.array([a[1] - b[1], b[0] - a[0]]) / math.dist(a, b)
+    assert all(abs((p - a) @ normal) >= 9 for line in stops for p in line)

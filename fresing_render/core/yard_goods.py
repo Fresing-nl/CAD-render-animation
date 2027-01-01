@@ -2209,9 +2209,13 @@ def _tower(k):
             k.cyl("dark", .035, .012, s * 7.04 - .006, (r - .1) * math.cos(a), z + (r - .1) * math.sin(a), "x", 8)
         x = s * 5.2
         k.b("yellow", .7, 4.2, .28, x, r=.035)
+        # A tapered shell needs a higher saddle at its narrow end. Match the
+        # bearing faces to the shell's 64-sided section at each support.
+        radius = 1.945 - .015 * x
         for j in (-1, 1):
-            k.beam("yellow", (x, j * .8, .2), (x, j * 1.74, 1.25), .55, .28)
-            k.b("dark", .54, .38, .32 - .078 * s, x, j * .65, .28)
+            face = [(j * radius * math.sin(a), z - radius * math.cos(a)) for a in np.arange(2, 10) * math.pi / 32]
+            seat = [(face[0][0], .28), (face[-1][0], .28), *reversed(face)]
+            k.section("yellow", seat if j > 0 else seat[::-1], .58, x)
     for x in (-4, -1, 2, 5):
         k.cyl("white", 1.95 - .015 * x, .03, x, 0, z, "x", 64, 1.92 - .015 * x)
 

@@ -679,7 +679,7 @@ def _quay(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
     gx = r3(gs * max(gs * main.x + main.w / 2 + r.stepped(11.5, 15, 0.5), lx / 2 + 8.5))
     xo = r3(-gs * max(lx / 2 + 8.5 + r.stepped(0, 7, 1), 44.5 - gs * gx))
     x0, x1 = min(main.x - main.w / 2, gx - 6, xo - 6) - r.stepped(8, 20, 2), max(main.x + main.w / 2, gx + 6, xo + 6) + r.stepped(8, 20, 2)
-    if rule:
+    if rule and use != "fishing":
         x0, x1 = x0 - 14, x1 + 14
     x0, x1 = r3(max(x0, -half + 30)), r3(min(x1, half - 30))
     north = r3(max(main.y + main.d / 2 + r.stepped(5, 11, 1), far + 14.5))
