@@ -48,7 +48,8 @@ s.cycles.samples = 3
 s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 640, 360, 100
 s.render.filepath = sys.argv[1]
 s.render.image_settings.file_format = 'JPEG'
-start = time.perf_counter()
-bpy.ops.render.render(write_still=True)
-print('PICTURE', time.perf_counter()-start, 'RSS', resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, flush=True)
+for _ in range(3):
+    start = time.perf_counter()
+    bpy.ops.render.render(write_still=True)
+    print('PICTURE', time.perf_counter()-start, 'RSS', resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, flush=True)
 fresing_render.unregister()

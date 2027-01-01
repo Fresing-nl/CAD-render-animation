@@ -24,9 +24,9 @@ def put(part):
     return draw._object(bpy.context.scene.collection,part.name,draw._mesh(part,None))
 
 
-def strip(rows, name="bank"):
+def strip(rows, name="bank", finish="grass"):
     v,f = road_edges._loft(rows)
-    ob = put(D.Mesh(name,"way",v,f,"grass"))
+    ob = put(D.Mesh(name,"way",v,f,finish))
     ob.data.polygons.foreach_set("use_smooth",np.ones(len(f),bool))
 
 
@@ -115,13 +115,12 @@ def road(which):
         put(D.Mesh(q.name,"climb",q.vertices,q.faces,q.material))
     # The demo pass has no neighbouring map tiles. Put a second, invented
     # valley beyond its shoulders, below the road at the inner boundary.
-    t = np.linspace(-1.3,1.3,212)
-    rows = []
-    for r in np.linspace(67.,520.,121):
-        h = -45+.25*(r-67)+np.minimum(1.,(r-67)/130)*(
-            22*np.sin(t*7+r*.017)+12*np.cos(t*18-r*.026)+4*np.cos(t*42+r*.13))
-        rows.append(np.column_stack((r*np.cos(t),r*np.sin(t),h)))
-    strip(rows[::-1],"hills")
+    from fresing_render.core.terrain import fbm
+    t,r = np.meshgrid(np.linspace(-1.3,1.3,375),np.linspace(105.,730.,152))
+    x,y = r*np.cos(t),r*np.sin(t)
+    ridges = 1-abs(fbm(x,y,180,7,311,.64))
+    h = -62+np.clip((r-125)/300,0,1)*(154*ridges+68*fbm(x,y,280,6,109,.62))
+    strip(np.stack((x,y,h),-1)[::-1],"hills","bluestone")
     for sign,side in plan.sides.items():
         rows = [side.toe]
         for offset in np.geomspace(.15,28,44):
@@ -153,7 +152,7 @@ def render(name):
     cfg.background = "SKY"
     cfg.sky_weather = "OVERCAST" if name.endswith("-grey") else "SUN"
     cfg.sun_elevation = 22 if name.endswith("-morning") else 58
-    cfg.light_rotation = 130
+    cfg.light_rotation = 224 if name.endswith("-morning") else 130
     world.apply(s,cfg)
     cam = s.camera = bpy.data.objects.new("Eye",bpy.data.cameras.new("Eye"))
     s.collection.objects.link(cam)

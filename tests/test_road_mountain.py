@@ -275,3 +275,11 @@ def test_cut_and_fill_share_their_bottom_and_top():
             heights = part.vertices[:3,2]
             assert min(heights) <= heights[1] <= max(heights)
             assert abs(heights[0]-heights[1]) > 1
+
+
+def test_basket_fill_and_road_markers():
+    p = straight(wall="gabion",edge="blocks")
+    parts = {q.kind:q for q in E.pieces(p,"near")}
+    assert {"infill","net","blocks"} <= parts.keys()
+    assert len(parts["blocks"].vertices) % 24 == 0
+    assert len(parts["infill"].vertices) > 1000

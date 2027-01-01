@@ -51,7 +51,14 @@ def earth(m, p, rng, ground, worn):
     twin = p["kind"] == "farm"
     events = p["events"]
     ss = set(path.s)
-    ss.update(stations(path.length, .14 if near else 1.65))
+    if near:
+        ss.update(stations(path.length, .14))
+    else:
+        # The map fitter already subdivides to two metres. Only refine
+        # intervals still too long, avoiding two nearly coincident rows.
+        for a,b in zip(path.s,path.s[1:]):
+            if b-a > 2.01:
+                ss.update(a+u for u in stations(b-a,2.)[1:-1])
     for e in events:
         ss.update((e["a"], e["at"], e["b"]))
         if e["kind"] == "puddle":
@@ -139,6 +146,9 @@ def earth(m, p, rng, ground, worn):
         gap = i and any(e["kind"] in ("stones","plank") and e["a"] <= ss[i-1] and s <= e["b"] for e in events)
         ids = m.ring(path.at(s,t,h) for t,h in zip(ts,zs))
         mid = len(ts)//2
+        if worn and not twin and p["surface"] == "grass":
+            for j in range(mid-2,mid+3):
+                mask[j] = .42+.21*abs(j-mid)+.18*sin(s*2.7+j)+.08*cos(4*s)
         if twin:
             for j in range(mid-1,mid+2):
                 mask[j] = .66+.21*sin(s*2.7+j)+.10*cos(s*5.7-j)
@@ -155,6 +165,8 @@ def earth(m, p, rng, ground, worn):
                 if not worn and band == 0:
                     continue
                 mat = p["surface"] if worn else "earth"
+                if worn and not twin and p["surface"] == "grass" and band < 2:
+                    mat = "earth"
                 if band == mid-1:
                     mat = "grass"
                 elif twin:

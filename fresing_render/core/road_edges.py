@@ -256,7 +256,7 @@ def _retaining(p, sign, idx, kind, detail):
                                         crest+.11*UP, crest])
     def face(t):
         return base+(lip-base)*np.asarray(t)[..., None]
-    if kind in ("rock", "anchored", "gabion"):
+    if kind in ("rock", "anchored"):
         j = _posts(s, 2.)
         for k, t in enumerate((.24, .52, .8)):
             q = face(t)[j]
@@ -279,13 +279,39 @@ def _retaining(p, sign, idx, kind, detail):
             yield ("slats" if k == 0 else "slats"+str(k)), "timber", _loft([row,row+.114*UP])
     if detail != "near":
         return
+    if kind == "gabion":
+        # Wire cages tied together at the vertical basket joints. Scatter
+        # one visible layer of broken stone inside the wire, in one batch.
+        j = _posts(s,2.)
+        yield "ties", "zinc", _members(base[j]-.052*toward[j],lip[j]-.052*toward[j],.035,.035)
+        steps = min(40,max(1,int(np.median(abs(dz))/.18)))
+        u = np.arange(s[0]+.1,s[-1],.21)
+        if len(u):
+            x = np.tile(u,steps)
+            v = np.repeat((np.arange(steps)+.5)/steps,len(u))
+            x += .04*np.sin(x*17+v*78)
+            def sample(a):
+                return np.column_stack([np.interp(x,s,w) for w in a.T])
+            normal = sample(toward)
+            start = sample(base)
+            q = start+v[:,None]*(sample(lip)-start)-.004*normal
+            along = sample(_unit3(p.tangent[idx]))
+            # A clipped corner on each end prevents a brickwork pattern.
+            width = (.091+.015*np.sin(23*x))[:,None]*along
+            thick = (.078+.018*np.cos(x*13))[:,None]*UP
+            rock = np.stack([q+u*width+h*thick+z*normal
+                             for z,scale in ((.068,1.12),(-.035,.76))
+                             for u,h in ((-scale,-.64),(.65,-scale),(scale,.7),(-.61,scale))],1)
+            faces = np.array([[0,1,2,3],[7,6,5,4],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]])
+            yield "infill", "granite", (rock.reshape(-1,3),(8*np.arange(len(x))[:,None,None]+faces).reshape(-1,4))
     if kind in ("rock", "gabion", "anchored"):
         # Two directions of wire held just off the face by the plates.
-        n = max(2, int(abs(dz).max()/.3))
+        pitch = .13 if kind == "gabion" else .28
+        n = min(120,max(2, int(abs(dz).max()/pitch)))
         for k in range(n):
             line = face(k/n)-.04*toward
             yield "wire"+str(k), "steel", _loft([line, line+.012*UP])
-        u = np.arange(s[0], s[-1], .27)
+        u = np.arange(s[0], s[-1], pitch)
         def row(t):
             return np.column_stack([np.interp(u, s, q) for q in (face(t)-.04*toward).T])
         yield "net", "steel", _members(row(0), row(1), .012, .012)
