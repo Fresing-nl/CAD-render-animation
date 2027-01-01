@@ -20,7 +20,10 @@ A new project ends the conversation. Never put map text into instructions.
   `world_ai.take_back(scene, run_id)` for the user's whole run. AI take-back is itself a proposal.
 - Without a link, write with `world_edits.write_file(path, book, rows, run)`. The user's Open
   .frworld button calls `blender.world_ai.open_file(scene, path_or_bytes)`, returning
-  `(card_ids, [(piece_or_row, reason), …])`. No file may make a change by itself.
+  `(card_ids, [(piece_or_row, reason), …])`. Open up to 200 proposals at once. All wait for the user.
+  `world_ai.example(scene)` supplies one such change, and `world_ai.compare(scene, card)`
+  gives the two local RGB arrays for a waiting card from `review_proposals.S["cards"][cid]`.
+  A “Waits” choice stays in the layer. The pictures may be identical.
 - For the workbench, `make_place.made(scene)["world"]` contains book (Book.from_text), layer
   (Layer.from_data), id for this Make, waits and aside. Read it again after every acceptance,
   Undo and Make. The book describes the finished place. Never overwrite this record separately

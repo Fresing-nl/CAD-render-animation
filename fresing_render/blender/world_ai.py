@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import uuid
 from dataclasses import replace
 from types import SimpleNamespace
@@ -109,9 +110,11 @@ class Make:
     """Snapshot at the question, work in isolation, publish only after the switch."""
     def __init__(self, scene, now, approved):
         self.before, self.layer, self.notes = None, WE.Layer(), []
+        self.other = {}
         made = MP.made(scene)
         self.old = made.get("world", {}).get("id") if MP.stands(scene) else None
         if self.old:
+            self.other = made["world"].get("other", {})
             try:
                 self.before, self.layer, self.notes = _read(scene, made, now)
             except (ValueError, H.Refused) as exc:
@@ -121,7 +124,25 @@ class Make:
             if approved:
                 self.notes = []  # the user's explicit answer to the matching stamp
 
+    @classmethod
+    def trial(cls, book, layer):
+        out = cls.__new__(cls)
+        out.before, out.layer, out.notes, out.other = book, layer, [], {}
+        return out
+
     def write(self, pl):
+        # A local coordinate or way number can be identical in two unrelated squares.
+        # Keep the changes with their centre, including when returning to the first place.
+        if self.before:
+            def key(lat, lon):
+                return f"{lat:.7f},{lon:.7f}"
+
+            if math.hypot(pl.lat - self.before.lat, (pl.lon - self.before.lon)*math.cos(math.radians(pl.lat))) * 111195 > 1:
+                if self.layer:
+                    self.other[key(self.before.lat, self.before.lon)] = [self.before.to_text(), self.layer.to_data()]
+                old = self.other.pop(key(pl.lat, pl.lon), None)
+                self.before = WE.Book.from_text(old[0]) if old else None
+                self.layer = WE.Layer.from_data(old[1]) if old else WE.Layer()
         self.base = WE.catalogue(pl, pl.raw.map, known=self.before)
         self.laid = WE.lay(self.base, self.layer, unresolved=self.notes)
         ws = pl.workshop
@@ -137,14 +158,13 @@ class Make:
         self.data = {"id": uuid.uuid4().hex, "book": self.book.to_text(), "layer": self.layer.to_data(),
                      "original": self.original, "waits": self.written.reasons,
                      "aside": [f"{r.piece}: {why}" for r, why in self.laid.aside]}
+        if self.other:
+            self.data["other"] = self.other
+            self.data["aside"].append("Changes for another map centre stay with that place.")
         rd.notes.extend(self.data["aside"])
         rd.notes.extend(self.written.reasons.values())
 
     def installed(self, scene, job):
-        self.data.update(gardens=job.gardens, street=job.street, land=job.land_too)
-        made = MP.made(scene)
-        made["world"] = self.data
-        scene[MP.MADE] = json.dumps(made)
         _SOURCE.clear()
         _SOURCE[self.data["id"]] = job.make
         if self.old:
@@ -173,14 +193,14 @@ def call(session, name, args):
         book, layer, notes = _read(scene, made)
     run = getattr(session, "world", None)
     if run is None:
-        level_name = H.STOPS_IN_DOUBT if scene.fresing.world_stop_doubt else session.run.level
-        run = session.world = WT.WorldSession(book, layer, session.sink, replace(session.run, level=level_name), limits=LIMITS)
+        run = session.world = WT.WorldSession(book, layer, session.sink, session.run, limits=LIMITS)
         run.map_id = d["id"]
     elif run.map_id != d["id"]:
         run.map_id = d["id"]
         run.rows_waiting.clear()
         if WT.BY_NAME[name].kind == H.CHANGE and name != "world_take_back":
             raise H.Refused("The place was made again. Read world_summary and look again before proposing a change.")
+    run.run = replace(session.run, level=H.STOPS_IN_DOUBT) if scene.fresing.world_stop_doubt else session.run
     run.book, run.layer, run.unresolved = book, layer, notes
     run.ai_level, run.client_view, run.country = session.ai_level, session.client_view, made["country"]
     run.written = SimpleNamespace(reasons={int(k): v for k, v in d["waits"].items()})
@@ -218,6 +238,7 @@ def prepare(scene, card):
     card["world"] = d["id"]
     card["marks"] = []
     card["doubt"] = ""
+    waits = False
     for rec in card["records"]:
         v = rec["p"]["value"]
         if "numbers" in v:
@@ -231,7 +252,7 @@ def prepare(scene, card):
             if r is None:
                 raise H.Refused("This row is no longer in the place.")
             rec["before"] = WE.value_words(r.field, r.was) if r.was is not None else "not set"
-            if r.by == "hand" or r.base and "map" in r.base:
+            if r.by == "hand" or r.base and r.base[-1] in WE.KNOWN:
                 card["doubt"] = "Check the existing value before replacing it"
             if r.field == "put":
                 pt = r.to["points"][0] if "points" in r.to else (r.to["x"], r.to["y"])
@@ -239,12 +260,14 @@ def prepare(scene, card):
             elif r.at:
                 card["marks"].append((r.piece, *r.at[:2]))
             if _wait(r):
-                card["doubt"] = "Waits in the layer. The app cannot show this choice exactly yet."
+                waits = True
                 rec["p"]["title"] = "Waits · " + rec["p"]["title"]
             elif not card["doubt"] and (r.sure != "sure" or r.field not in ("walls", "roof_look")):
                 card["doubt"] = "Check this choice before accepting it"
     card["marks"] = list(dict.fromkeys(card["marks"]))
     card["title"] = card["records"][0]["p"]["title"]
+    if waits:
+        card["doubt"] = "Waits in the layer. The app cannot show this choice exactly yet."
     if card["doubt"]:
         card["notes"] = [card["doubt"]]
 
@@ -292,14 +315,10 @@ def _houses(scene, d, book, layer, names):
     ids = {rid for n in names for rid in book.pieces[n].refs["rooms"]}
     ws = _subset(full, ids)
     rooms, walls = ws.rooms, ws.walls
-    nodes = set()
-    for r in ws.rooms:
-        if r.id in ids:
-            r.eaves, r.roof, r.pitch, r.roof_material = original["rooms"][r.id]
-            nodes.update(r.nodes)
-    for w in ws.walls:
-        if w.a in nodes:
-            w.material = original["walls"][w.id]
+    for r in rooms:
+        r.eaves, r.roof, r.pitch, r.roof_material = original["rooms"][r.id]
+    for w in walls:
+        w.material = original["walls"][w.id]
     pl = _live(scene, book, ws)
     base = _refresh(book, pl, names)
     subset = WE.Layer([r for r in layer.rows if r.piece in names and r.field not in ("shop", "windows")])
@@ -371,8 +390,7 @@ def _fit(scene, made, book, layer):
         if k is None or k.square.to_data() != made["square"]:
             raise P.No("These changes need the saved map of this square. Get that map first.")
         make = k.make
-    trial = Make.__new__(Make)
-    trial.before, trial.layer, trial.notes = book, layer, []
+    trial = Make.trial(book, layer)
     rd = PF.work_out(make, made["country"], made["region"], gardens=d["gardens"], street=d["street"],
                      land=d["land"], edits=trial.write)
     if rd.place.terrain.rect != book.rect or (rd.place.lat, rd.place.lon) != (book.lat, book.lon):
@@ -386,12 +404,12 @@ def _terrain(scene, t, sc):
     import numpy as np
     from . import maker_extras, maker_roads
     old = MT.current(scene)
-    was, now = ({s.id: s for s in terrain.stamps if s.KIND != "pad"} for terrain in (old, t))
+    was, now = ({s.id: s for s in terrain.stamps if s.KIND not in ("pad", "rails")} for terrain in (old, t))
     changed = {k for k in was.keys() | now.keys()
                if k not in was or k not in now or was[k].to_data() != now[k].to_data()}
     areas = [a for table in (was, now) for k in changed if k in table for a in table[k].areas()]
     old.stamps = [now[s.id] if s.id in changed else s for s in old.stamps if s.id not in changed or s.id in now]
-    old.stamps.extend(s for s in t.stamps if s.id not in was and s.KIND != "pad")
+    old.stamps.extend(s for s in t.stamps if s.id not in was and s.KIND not in ("pad", "rails"))
     if areas:
         old.refresh_areas(areas)
     channels = old.channels.keys() | t.channels.keys()
@@ -399,11 +417,10 @@ def _terrain(scene, t, sc):
         old.channel(key)
     for tid in old.tile_ids():
         win = old.tile_window(*tid)
-        sl = win
         dirty = False
         for a, b in [(old.paint, t.paint), *((old.channels[k], t.channels.get(k)) for k in channels)]:
-            region = a[(..., *sl)]
-            values = b[(..., *sl)] if b is not None else 0
+            region = a[(..., *win)]
+            values = b[(..., *win)] if b is not None else 0
             if np.any(region != values):
                 region[...] = values
                 dirty = True
@@ -428,56 +445,8 @@ def _terrain(scene, t, sc):
             MS.write(scene, ly.id)
 
 
-def _apply(scene, made, book, layer, rows, preview):
-    d = made["world"]
-    names = {r.piece for r in rows}
-    local = all(n in book.pieces and book.pieces[n].kind == "building" for n in names)
-    before = MW.get(scene)
-    previous = None
-    ids = set()
-    if local and all(r.field not in ("gone", "shop", "windows") for r in rows):
-        ws, ids = _houses(scene, d, book, layer, names)
-    elif all(_wait(r) and not (r.field == "put" and "points" in r.to) for r in rows):
-        for r in rows:
-            if r.off:
-                d["waits"].pop(str(r.no), None)
-            else:
-                d["waits"][str(r.no)] = WE.title(r) + " – kept in the layer"
-        ws = before
-    else:
-        trial, rd = _fit(scene, made, book, layer)
-        ws = rd.place.workshop
-        for source in (book, trial.book):
-            for n in names | set(trial.laid.changed):
-                if (p := source.piece(n)) is not None:
-                    ids.update(p.refs.get("rooms", ()))
-        d.update(trial.data, id=d["id"])
-        previous = MT.current(scene).to_data(), MS.live(scene)
-    if preview:
-        from . import world_ai_look
-        return world_ai_look.compare(scene, WE.Book.from_text(MP.made(scene)["world"]["book"]),
-                                     WE.Book.from_text(d["book"]), ws, ids, rd.place.terrain if previous else MT.current(scene),
-                                     rows, preview["marks"])
-    d["layer"] = layer.to_data()
-    try:
-        if previous:
-            _terrain(scene, rd.place.terrain, rd.scatter)
-        parts = _rebuild(scene, ws, ids)
-        if parts and not previous and all(k in made["stamp"]["pieces"] for k in parts):
-            _restamp(scene, made["stamp"], ws, parts)
-        elif ids or previous:
-            made["stamp"] = MP._stamp(scene, fresh=True)
-        scene[MP.MADE] = json.dumps(made)
-    except Exception:
-        if previous:
-            from ..core.terrain import Terrain
-            _terrain(scene, Terrain.from_data(*previous[0]), previous[1] or scatter.Scatter())
-        if before is not None:
-            _rebuild(scene, before, ids)
-        raise
-
-
-def _change(scene, card=None, back=None, *, preview=False):
+def _plan(scene, card, back):
+    """Read and validate again at the moment of acceptance. No writes to Blender."""
     if not available(scene) or MP.busy():
         raise P.No("Wait for a finished place.")
     made = MP.made(scene)
@@ -504,9 +473,60 @@ def _change(scene, card=None, back=None, *, preview=False):
         state = laid.states[row.no]
         if not row.off and state.state != "laid":
             raise P.No(state.words or "The place has changed since this proposal.")
-    pair = _apply(scene, made, book, layer, rows, card if preview else None)
-    if preview:
-        return pair
+    d = made["world"]
+    names = {r.piece for r in rows}
+    local = all(n in book.pieces and book.pieces[n].kind == "building" for n in names)
+    before = MW.get(scene)
+    rd = None
+    ids = set()
+    if local and all(r.field not in ("gone", "shop", "windows") for r in rows):
+        ws, ids = _houses(scene, d, book, layer, names)
+    elif all(_wait(r) and r.field != "number" and not (r.field == "put" and "points" in r.to) for r in rows):
+        for r in rows:
+            if r.off:
+                d["waits"].pop(str(r.no), None)
+            else:
+                d["waits"][str(r.no)] = WE.title(r) + " – kept in the layer"
+        ws = before
+    else:
+        trial, rd = _fit(scene, made, book, layer)
+        ws = rd.place.workshop
+        for source in (book, trial.book):
+            for n in names | set(trial.laid.changed):
+                if (p := source.piece(n)) is not None:
+                    ids.update(p.refs.get("rooms", ()))
+        d.update(trial.data, id=d["id"])
+    d["layer"] = layer.to_data()
+    return made, ws, ids, rd, rows
+
+
+def compare(scene, card):
+    from . import world_ai_look
+    made, ws, ids, rd, rows = _plan(scene, card, None)
+    return world_ai_look.compare(scene, WE.Book.from_text(MP.made(scene)["world"]["book"]),
+                                 WE.Book.from_text(made["world"]["book"]), ws, ids, rd, rows, card["marks"])
+
+
+def _change(scene, card=None, back=None):
+    made, ws, ids, rd, rows = _plan(scene, card, back)
+    previous = (MT.current(scene).to_data(), MS.live(scene)) if rd else None
+    before = MW.get(scene)
+    try:
+        if previous:
+            _terrain(scene, rd.place.terrain, rd.scatter)
+        parts = _rebuild(scene, ws, ids)
+        if parts and not previous and all(k in made["stamp"]["pieces"] for k in parts):
+            _restamp(scene, made["stamp"], ws, parts)
+        elif ids or previous:
+            made["stamp"] = MP._stamp(scene, fresh=True)
+        scene[MP.MADE] = json.dumps(made)
+    except Exception:
+        if previous:
+            from ..core.terrain import Terrain
+            _terrain(scene, Terrain.from_data(*previous[0]), previous[1] or scatter.Scatter())
+        if before is not None:
+            _rebuild(scene, before, ids)
+        raise
     return made["world"]["waits"], rows
 
 

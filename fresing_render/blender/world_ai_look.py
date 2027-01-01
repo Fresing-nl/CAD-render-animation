@@ -9,7 +9,7 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 from ..core import quick_look, world_tools
-from . import maker_extras, maker_roads, maker_terrain, maker_things, maker_water, maker_workshop
+from . import maker_extras, maker_roads, maker_scatter, maker_terrain, maker_things, maker_water, maker_workshop
 
 
 class Geometry:
@@ -44,22 +44,50 @@ class Geometry:
             me.loop_triangles.foreach_get("material_index", slots)
             self.colours.extend((255 * np.clip(palette, 0, 1) ** (1 / 2.2))[slots.clip(0, len(palette)-1)].tolist())
 
-    def edge(self, t, points, height, style):
+    def edge(self, t, points, height, style, name=""):
         for a, b in zip(points, points[1:]):
             i = len(self.vertices)
             for x, y in (a, b):
                 z = float(t.height(x, y))
                 self.vertices.extend([(x,y,z), (x,y,z+height)])
             self.faces.extend([(i,i+2,i+1), (i+1,i+2,i+3)])
-            self.tags.extend([("", "")]*2)
+            self.tags.extend([(name, "")]*2)
             self.colours.extend([(62,101,46) if style == "hedge" else (130,117,95)]*2)
+
+    def plants(self, sc, x, y):
+        """Silhouettes of the actual scatter, near the eye first. Never sample a custom model."""
+        if sc is None:
+            return
+        from ..core import scatter
+        for ly in sc.layers:
+            if ly.kind not in ("broadleaf", "conifer", "bush"):
+                continue
+            p = sc.layer_points(ly.id)
+            ds = (p["x"] - x)**2 + (p["y"] - y)**2
+            near = np.flatnonzero(ds < 350**2)
+            if len(near) > 1600:
+                near = near[np.argpartition(ds[near], 1600)[:1600]]
+            if not len(near):
+                continue
+            h = p["tall"][near] * scatter.KINDS[ly.kind].height
+            origin = np.stack([p[k][near] for k in ("x", "y", "z")], axis=1)
+            r = .22 if ly.kind == "conifer" else .36
+            level = .35 if ly.kind == "conifer" else .58
+            shape = np.array([(0, 0, 0), (r, 0, level), (0, r, level), (-r, 0, level), (0, -r, level), (0, 0, 1)])
+            faces = np.array([(a, b, 5) for a, b in ((1,2), (2,3), (3,4), (4,1))] +
+                             [(b, a, 0) for a, b in ((1,2), (2,3), (3,4), (4,1))])
+            offsets = len(self.vertices) + np.arange(len(near))*6
+            self.faces.extend((offsets[:, None, None] + faces).reshape(-1, 3).tolist())
+            self.vertices.extend((origin[:, None, :] + h[:, None, None]*shape).reshape(-1, 3).tolist())
+            self.tags.extend([("", "")] * (len(near)*8))
+            self.colours.extend([(51, 90, 62) if ly.kind == "conifer" else (80, 121, 55)] * (len(near)*8))
 
     def ground(self, t):
         # A coarser surface keeps a large map affordable. Streets have their own fitted meshes.
         step = max(1, math.ceil(max(t.shape) / 140))
         rows, cols = (np.unique(np.r_[0:n:step, n-1]) for n in t.shape)
         i, j = np.meshgrid(cols, rows)
-        x, y = t.rect[:2]
+        x, y = t.origin
         self.vertices.extend(np.column_stack((x + i.ravel()*t.step, y + j.ravel()*t.step, t.h[j, i].ravel() - .04)).tolist())
         k = np.arange(i.size).reshape(i.shape)[:-1, :-1].ravel()
         w = len(cols)
@@ -69,7 +97,7 @@ class Geometry:
         ground = {"asphalt": (87, 87, 85), "concrete": (155, 151, 141), "gravel": (144, 136, 121),
                   "sand": (211, 191, 147), "mud": (125, 97, 70)}
         palette = np.array([ground.get(slot.kind, (121, 145, 86)) for slot in t.slots])
-        self.colours.extend(palette[t.paint[:, j, i].argmax(0)[:-1, :-1].ravel()].tolist() * 2)
+        self.colours.extend(palette[t.shares[:, j, i].argmax(0)[:-1, :-1].ravel()].tolist() * 2)
 
 
 def _houses(ws, book):
@@ -92,9 +120,10 @@ def _houses(ws, book):
     return tags
 
 
-def _geometry(scene, book, model, preview, t):
+def _geometry(scene, book, model, preview, t, sc, x, y):
     g = Geometry()
     g.ground(t)
+    g.plants(sc, x, y)
     tags = _houses(maker_workshop.get(scene), book)
     for key, ob in maker_workshop.objects(scene).items():
         if key in tags:
@@ -115,16 +144,16 @@ def _geometry(scene, book, model, preview, t):
     for ob in maker_water.objects(scene).values():
         g.mesh(ob, colour=(61, 133, 160))
     extras = {st.id: st for st in t.stamps}
-    for ob in maker_extras.objects(scene):
-        st = extras.get(ob[maker_extras.TAG])
+    have = {ob[maker_extras.TAG]: ob for ob in maker_extras.objects(scene)}
+    for key, st in extras.items():
         if hasattr(st, "edges") and hasattr(st, "height"):
             if st.style != "none":
                 for edge in st.edges:
                     g.edge(t, edge, st.height, st.style)
         elif st and hasattr(st, "style") and hasattr(st, "points") and hasattr(st, "height"):
-            g.edge(t, st.points, st.height, st.style)
-        else:
-            g.mesh(ob)
+            g.edge(t, st.points, st.height, st.style, key if key in book.pieces else "")
+        elif key in have:
+            g.mesh(have[key])
     for ob in maker_things.objects(scene):
         g.mesh(ob)
     if model:
@@ -135,11 +164,12 @@ def _geometry(scene, book, model, preview, t):
     return g
 
 
-def picture(scene, book, x, y, height, direction, angle, width, view="street", *, preview=None, terrain=None):
+def picture(scene, book, x, y, height, direction, angle, width, view="street", *, preview=None, ready=None):
     """Metres above the ground. Above looks straight down, fronts is orthographic."""
-    t = terrain or maker_terrain.current(scene)
+    t = ready.place.terrain if ready else maker_terrain.current(scene)
+    sc = ready.scatter if ready else maker_scatter.live(scene)
     model = not scene.fresing.world_hide_model and preview is None
-    g = _geometry(scene, book, model, preview, t)
+    g = _geometry(scene, book, model, preview, t, sc, x, y)
     tree = BVHTree.FromPolygons(g.vertices, g.faces, all_triangles=True)
     s, c = math.sin(math.radians(direction)), math.cos(math.radians(direction))
     z = float(t.height(x, y)) + height
@@ -187,7 +217,7 @@ def picture(scene, book, x, y, height, direction, angle, width, view="street", *
             "and street surfaces are identified. Do not infer openings from a blank wall."}
 
 
-def compare(scene, before, after, ws, ids, terrain, rows, marks):
+def compare(scene, before, after, ws, ids, ready, rows, marks):
     """Two solid views from one spot. Generate proposed parts in memory, never install them."""
     from . import maker_looks as ML, world_ai
     from ..core import workshop as W
@@ -229,4 +259,4 @@ def compare(scene, before, after, ws, ids, terrain, rows, marks):
 
         replacement[name] = draw
     return (picture(scene, before, *view, preview={}),
-            picture(scene, after, *view, preview=replacement, terrain=terrain))
+            picture(scene, after, *view, preview=replacement, ready=ready))

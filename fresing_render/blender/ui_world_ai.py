@@ -121,7 +121,7 @@ class FRESING_OT_world_compare(bpy.types.Operator):
             clear()
         elif card and card.get("world") and card["state"] == P.WAITING:
             try:
-                pair = WA._change(context.scene, card, preview=True)
+                pair = WA.compare(context.scene, card)
             except (P.No, ValueError, H.Refused) as exc:
                 self.report({"WARNING"}, str(exc))
                 return {"CANCELLED"}
@@ -153,6 +153,8 @@ def clear(*_):
 
 def _draw():
     if not P.S["cards"]:
+        if VIEW["spots"] or VIEW["card"]:
+            clear()
         return
     import blf
     from bpy_extras.view3d_utils import location_3d_to_region_2d
@@ -165,12 +167,14 @@ def _draw():
     VIEW.update(spots={}, region=region.as_pointer())
     cards = [c for c in P.waiting() if "world" in c]
     if not cards:
+        clear()
         return
     t = maker_terrain.current(ctx.scene)
     if t is None:
         return
     colours = ui_review._colours()
     scale = ui_review._scale()
+    left, right, top = ui_review.free(ctx.area, region)
     blf.enable(0, blf.SHADOW)
     blf.shadow(0, 5, *colours["box"].bg)
     blf.shadow_offset(0, 1, -1)
@@ -195,29 +199,31 @@ def _draw():
                 VIEW["spots"][a, b] = c["id"]
                 label(a-8, b-6, "● " + str(c["step"]), over)
                 if over:
-                    label(max(8, min(a, region.width-420)), b+16, c["title"][:60], True)
+                    text = c["title"][:60]
+                    width = ui_review.text_w(text, int(17*scale))
+                    label(max(left+8, min(a, right-width-8)), b+16, text, True)
         if VIEW["pair"] is not None:
             if not any(c["id"] == VIEW["card"] for c in cards):
                 clear()
                 return
-            _pair(region, label)
+            _pair(left, right, top, label)
     finally:
         blf.disable(0, blf.SHADOW)
 
 
-def _pair(region, label):
+def _pair(left, right, top, label):
     import numpy as np
     from gpu_extras.presets import draw_texture_2d
     from types import SimpleNamespace
     from . import ops_real_place
     if not VIEW["textures"]:
         for rgb in VIEW["pair"]:
-            rgba = np.pad(rgb[::-1], ((0, 0), (0, 0), (0, 1)), constant_values=255)
+            rgba = np.pad(rgb, ((0, 0), (0, 0), (0, 1)), constant_values=255)
             VIEW["textures"].append(ops_real_place._texture(SimpleNamespace(pixels=rgba)))
-    w = min(256, (region.width-48)//2, region.height//2)
+    w = min(256, int(right-left-32)//2, int(top)//2)
     if w > 0:
         for i, texture in enumerate(VIEW["textures"]):
-            x = region.width//2 - w - 4 + i*(w+8)
+            x = int(left+right)//2 - w - 4 + i*(w+8)
             draw_texture_2d(texture, (x, 32), w, w)
             label(x, 12, ("Before", "After")[i])
 

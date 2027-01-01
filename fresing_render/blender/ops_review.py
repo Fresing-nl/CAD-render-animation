@@ -810,7 +810,8 @@ def register() -> None:
                ("SAYS", "Remarks", "Only the motions where a check says something"),
                ("ALL", "All", "Every motion of the project, from the base outwards")])
     M.register()
-    from . import part_show
+    from . import part_show, ui_world_ai
+    ui_world_ai.register()
     part_show.ESC_FIRST.append(_esc_is_ours)
     wm = bpy.context.window_manager
     kc = wm.keyconfigs.addon if wm is not None else None
@@ -827,6 +828,8 @@ def register() -> None:
 
 
 def unregister() -> None:
+    from . import ui_world_ai
+    ui_world_ai.unregister()
     for km, kmi in _KEYMAPS:
         try:
             km.keymap_items.remove(kmi)

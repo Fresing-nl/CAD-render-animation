@@ -146,7 +146,7 @@ class Job:
             self._steps = None
         if state != "done":
             clear_builder()
-        self.make = None
+        self.make = self.world = None
         if state == "done":
             self.words, self.share = "Done", 1.0
             _HAD[0] = None
@@ -621,6 +621,7 @@ def _after(scene, j: Job):
     do("The railway tracks", maker_rails.into_ground, scene)
     j.result = {"notes": list(rd.notes) + list(pl.notes), "warnings": faults + list(pl.warnings), "counts": dict(pl.counts),
                 "words": result_words(pl, rd)}
+    j.world.data.update(gardens=j.gardens, street=j.street, land=j.land_too)
     scene[MADE] = json.dumps({
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
         "world": j.world.data, "credit": list(j.credit),
