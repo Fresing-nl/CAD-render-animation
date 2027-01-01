@@ -1,7 +1,7 @@
 """A truck's cab moves on its own springs (task 0886), in Blender without a window: the joints, the springs that follow by nodes, Build, Stop, idling,
 the tilt and what stands in its way; vehicles without such a cab stay as they were. The sums: tests/test_vehicle_cab.py."""
 
-SECS = 248      # until a run has recorded it (task 1022)
+SECS = 169      # until a run has recorded it (task 1022)
 
 import json
 import math
