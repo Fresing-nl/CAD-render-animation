@@ -37,3 +37,7 @@ Maker page descriptions and manual excerpts were accessible. Embedded players we
 - [2023-07-06 19 10 10 A sprinkler watering a lawn along New Jersey State Route 29 (River Road) in the Mountainview section of Ewing Township, Mercer County, New Jersey.jpg](https://commons.wikimedia.org/wiki/File:2023-07-06_19_10_10_A_sprinkler_watering_a_lawn_along_New_Jersey_State_Route_29_%28River_Road%29_in_the_Mountainview_section_of_Ewing_Township%2C_Mercer_County%2C_New_Jersey.jpg)
 
 - [2024 World Rugby Sevens Challenger Montevideo - Sunday sprinklers 01.jpg](https://commons.wikimedia.org/wiki/File:2024_World_Rugby_Sevens_Challenger_Montevideo_-_Sunday_sprinklers_01.jpg)
+
+- [Low bar on a street sprinkler in Minsk](https://commons.wikimedia.org/wiki/File:MAZ_watering_machine_%28street_sprinkler%29_in_Minsk_2.jpg)
+- [Svitzer Albatross, deluge gun](https://commons.wikimedia.org/wiki/File:Svitzer_Albatross_with_deluge_gun_in_operation%2C_December_2020_01.jpg)
+- [Eastbourne Pier, fire streams](https://commons.wikimedia.org/wiki/File:Fire_fighting_at_Eastbourne_Pier_-_geograph.org.uk_-_4096796.jpg)
