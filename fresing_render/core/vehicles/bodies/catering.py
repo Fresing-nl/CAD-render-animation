@@ -7,6 +7,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from .. import interior_cargo as gear
 from ..kit import Door
 from ..truck_frame import Body, Field, Number, Option
 from . import _places as S, _rooms as R
@@ -192,24 +193,24 @@ def restraint(b, a, e, y):
             b.box("BAR LATCH", "red_hose", (d - .016, d + .016), (y - .050, y - .039), (FLOOR + .70, FLOOR + .76), .003, both=True)
 
 
-def trolley(b, d, y, half, k):
+def trolley(b, d, y, half, k, end=False):
     """One, .302 m wide: its shell, the door between its frames, the handle, castors with a pedal, a pocket with its card. ``half`` = the short kind."""
     deep = .405 if half else .805
     a, e, f = d + .010, d + .312, y - .020 - deep
-    b.box("TROLLEY", "alu", (a, e), (f, y - .020), (FLOOR + .125, FLOOR + 1.030), .006, both=True)
-    b.box("TROLLEY TOP", "dark", (a - .002, e + .002), (f - .006, y - .014), (FLOOR + 1.028, FLOOR + 1.045), .004, both=True)
-    b.box("TROLLEY DOOR", "plate_white", (a + .016, e - .016), (f - .008, f + .002), (FLOOR + .150, FLOOR + .975), .004, both=True)
+    b.box("TROLLEY", "alu", (a, e), (f, y - .020), (FLOOR + .125, FLOOR + 1.030), 0, both=True)
+    b.box("TROLLEY TOP", "dark", (a - .002, e + .002), (f - .006, y - .014), (FLOOR + 1.028, FLOOR + 1.045), 0, both=True)
+    b.box("TROLLEY DOOR", "plate_white", (a + .016, e - .016), (f - .008, f + .002), (FLOOR + .150, FLOOR + .975), 0, both=True)
     if not b.v.close:
-        b.box("TROLLEY WHEEL", "dark", (a + .02, e - .02), (f + .04, y - .06), (FLOOR, FLOOR + .101), 0, both=True, seg=0)
+        b.box("TROLLEY WHEEL", "dark", (a + .02, e - .02), (f + .04, y - .06), (FLOOR, FLOOR + .125), 0, both=True, seg=0)
         return
-    b.box("TROLLEY CATCH", ("red_hose", "mark_green", "red_hose")[k % 3], (d + .12, d + .20), (f - .018, f - .006), (FLOOR + .990, FLOOR + 1.015), .003, both=True)
+    b.box("TROLLEY CATCH", ("red_hose", "mark_green", "red_hose")[k % 3], (d + .12, d + .20), (f - .018, f + .002), (FLOOR + .990, FLOOR + 1.015), 0, both=True)
+    gear.trolley_front(b, a, e, f, FLOOR, deep, end)
     b.box("TROLLEY CARD", "plate_white" if k % 4 else "yellow_hose", (d + .09, d + .23), (f - .0105, f - .007), (FLOOR + .80, FLOOR + .90), 0, both=True, seg=0)
-    b.box("TROLLEY PEDAL", "red_hose", (d + .06, d + .13), (f - .030, f + .010), (FLOOR + .105, FLOOR + .120), 0, both=True, seg=0)
-    b.box("TROLLEY PEDAL", "mark_green", (d + .19, d + .26), (f - .030, f + .010), (FLOOR + .105, FLOOR + .120), 0, both=True, seg=0)
+    b.box("TROLLEY PEDAL", "red_hose", (d + .06, d + .13), (f - .030, f + .010), (FLOOR + .105, FLOOR + .127), 0, both=True, seg=0)
+    b.box("TROLLEY PEDAL", "mark_green", (d + .19, d + .26), (f - .030, f + .010), (FLOOR + .105, FLOOR + .127), 0, both=True, seg=0)
     for q in (d + .055, d + .267):
         for u in (f + .075, y - .095):
-            b.rod("TROLLEY WHEEL", "rubber", [(q - .012, u, FLOOR + .050), (q + .012, u, FLOOR + .050)], .050, 10, both=True)
-            b.box("TROLLEY WHEEL", "steel", (q - .016, q + .016), (u - .016, u + .016), (FLOOR + .046, FLOOR + .127), 0, both=True, seg=0)
+            gear.castor(b, q, u, FLOOR, .125, trolley=True)
 
 
 def inside(b, v, holes):
@@ -225,11 +226,12 @@ def inside(b, v, holes):
                     continue
                 for q in range(n):
                     d, k = a + .325 * q, k + 1
+                    end = q == n - 1 or ((q + 1) * 3 + (s > 0)) % 11 == 9
                     if (q * 2 + (s > 0)) % 7 == 5:                            # two short ones behind each other
-                        trolley(b, d, y, True, k)
-                        trolley(b, d, y - .420, True, k + 1)
+                        trolley(b, d, y, True, k, end)
+                        trolley(b, d, y - .420, True, k + 1, end)
                     elif (q * 3 + (s > 0)) % 11 != 9:                         # (one place stays empty)
-                        trolley(b, d, y, False, k)
+                        trolley(b, d, y, False, k, end)
                 restraint(b, a - .01, a + .325 * n + .01, y - .865)
                 b.box("TROLLEY RAIL", "alu", (a, e), (y - .012, y + .002), (FLOOR + .93, FLOOR + .99), .003, both=True)
                 b.box("LIGHT STRIP", "plate_white", (a, e), (y - .030, y + .002), (b.top - .175, b.top - .150), .004, both=True)

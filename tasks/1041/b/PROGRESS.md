@@ -1,5 +1,7 @@
 # 1041b – Rescue trucks, truck interiors and railways
 
+01 Jan 23:06 UTC – 1037e · 48 checks passed for fittings, loading, movement and saved trucks. Next is Train at work.
+
 01 Jan 23:03 UTC – 1037d · All 85 rescue truck tests passed. Next are the shelves, wheels and cargo restraints.
 
 1 Jan 23:00 UTC – Started from main with 1038c on board. First up are the fire and rescue trucks.

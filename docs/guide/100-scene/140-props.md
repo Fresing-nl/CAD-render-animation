@@ -219,6 +219,8 @@ under the picture says why. For things in the rear choose **Closed wall** at **R
 rails, lamps inside, a partition, a second floor and a roof that lets light in. Inside lamps move clear of roof openings.
 With **Sheets between posts**, posts move clear of work lamps. If there is too little room, move a fitting or choose fewer posts.
 
+**Inside a truck.** Choose **Race team truck**, then under **Body** set **Stands** to **Fully set up**. Look in from the rear to see the spare wheels and tool drawers. The jack and fuel can fit beside the rack when there is enough free wall. For a close view of the straps over a car’s tyres, choose **Closed car box** and **Open at the rear**. In a box or refrigerated truck, a side door leaves an aisle through the load. A short stretch of floor beside the door may no longer fit a pallet or roll cage.
+
 **Paint.** The button beside **Scheme** shows your vehicle in every scheme: one colour, stripes, a swoosh to the rear, two colours that fade … Each
 colour can be typed as a RAL number or picked. Give it a **company name** that exists nowhere, or **your logo**: the logo of a brand kit, or a picture file,
 as large as you like. **Parts with a colour of their own** paints the frame, the wheels, the crane or

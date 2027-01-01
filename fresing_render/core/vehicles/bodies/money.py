@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..kit import rect
+from .. import interior_fittings as fittings
 from ..truck_frame import Body, Field, Number, Option
 from . import _places as S, _rooms as R
 from ._closed import FLOOR, REAR, SUB, W, Closed, bearing, height
@@ -98,6 +99,8 @@ def inside(b, v, holes):
                             pitch = .54 * rows / (8 if b.v.close else 4)
                             z = FLOOR + .06 + pitch * q
                             b.box("RACK SHELF", "alu", (d + .010, d + .590), (y - .49, y - .005), (z - (.012 if q else 0), z + (0 if q else .012)), 0, both=True, seg=0)
+                            if b.v.close and q < 8:
+                                fittings.rack_lip(b, d, y, z + (0 if q else .012))
                             if q * pitch > .54 * rows - .1 or (q * 3 + k) % 5 == 4:
                                 continue
                             for j in range(2):
@@ -129,7 +132,7 @@ def portal(b, c):
     if not b.v.close:
         return
     b.box("MAT", "black", (c - .75, c - .12), (-.30, .42), (FLOOR - .001, FLOOR + .010), .004)
-    b.rod("GRAB RAIL", "yellow_hose", [(c - .036, -.52, FLOOR + .80), (c - .085, -.52, FLOOR + .84), (c - .085, -.52, FLOOR + 1.36), (c - .036, -.52, FLOOR + 1.40)], .015, 10)
+    b.rod("GRAB RAIL", "yellow_hose", [(c - .016, -.52, FLOOR + .80), (c - .085, -.52, FLOOR + .84), (c - .085, -.52, FLOOR + 1.36), (c - .016, -.52, FLOOR + 1.40)], .015, 10)
     b.box("LOCK PANEL", "black", (c - .050, c - .034), (-.80, -.62), (FLOOR + 1.20, FLOOR + 1.45), .006)
     b.box("LOCK PANEL", "gloss", (c - .052, c - .049), (-.78, -.64), (FLOOR + 1.34, FLOOR + 1.43), 0, seg=0)
     for k, q in enumerate(("mark_green", "red_hose")):

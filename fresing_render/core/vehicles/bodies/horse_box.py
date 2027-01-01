@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from .. import interior_fittings as fittings
 from ..kit import rect
 from ..truck_frame import Body, Field, Number, Option
 from . import _places as S, _rooms as R, livestock
@@ -104,15 +105,16 @@ def stalls(b, v, c, side):
     """Padded partitions at a slant, a chest and a head bar, hay nets, mangers."""
     n, y = horses(v), b.h - R.IN
     w = 2 * y / math.cos(math.radians(SLANT))
-    lean = 2 * y * math.tan(math.radians(SLANT))
-    first = c + (RAMP + .15 if side else .10)
+    first = c + (RAMP + .22 if side else .10)
     t = math.radians(SLANT)
     for k in range(n + 1):
         d = first + STALL * k
-        if d + lean * .62 > b.L - .12:
+        # Fit the last slanted leaf including the two rear corners of its bolted foot.
+        length, half = fittings.FOOT_HALF
+        long = min(w * .66, (b.L - .12 - d - half * math.cos(t)) / math.sin(t) - length)
+        if long < 1.10:
             break
         at = lambda u, o=0: (d + u * math.sin(t) + o * math.cos(t), -y + .06 + u * math.cos(t) - o * math.sin(t))              # noqa: E731,B023
-        long = w * .66
         o = lambda u0, u1, q: [at(u0, -q), at(u1, -q), at(u1, q), at(u0, q)]                                                     # noqa: E731
         lift = .55
         b.upright("STALL PARTITION", "rubber", o(.0, long, .022), FLOOR + lift, FLOOR + 1.42)
@@ -120,7 +122,7 @@ def stalls(b, v, c, side):
             for z in (FLOOR + lift, FLOOR + 1.42):
                 b.rod("STALL FRAME", "galv", [(*at(0), z), (*at(long), z)], .021, 10)
             for u in (0, long):
-                b.rod("STALL FRAME", "galv", [(*at(u), FLOOR + (.0 if u else lift)), (*at(u), FLOOR + (1.92 if u else 1.42))], .024, 10)
+                b.rod("STALL FRAME", "galv", [(*at(u), FLOOR + (.0 if u else lift)), (*at(u), FLOOR + (1.94 if u else 1.42))], .024, 10)
             b.upright("HEAD GRILLE", "galv", o(.0, .06, .012), FLOOR + 1.40, FLOOR + 1.95)
             for u in np.linspace(.12, .85, 6 if b.v.close else 3):
                 b.rod("HEAD GRILLE", "galv", [(*at(u), FLOOR + 1.41), (*at(u), FLOOR + 1.93)], .008, 6)
@@ -129,6 +131,8 @@ def stalls(b, v, c, side):
                 m = d + STALL * .55
                 b.rod("TIE RING", "stainless", [(m, -y - .012, FLOOR + 1.28), (m, -y + .035, FLOOR + 1.28), (m + .03, -y + .035, FLOOR + 1.23), (m, -y + .02, FLOOR + 1.19)], .006, 6)
                 b.box("MANGER", "black", (m - .22, m + .22), (-y - .002, -y + .24), (FLOOR + .85, FLOOR + 1.08), .05)
+        if b.v.close:
+            fittings.stall(b, at, o, long, FLOOR)
         if b.near and k < n and b.v.close:                                   # a halter on its hook by each stall, a net with hay
             m = d + STALL * .20
             b.rod("HALTER", ("case_red", "case_blue", "case_green")[k % 3], [(m, -y + .020, FLOOR + 1.70), (m - .05, -y + .022, FLOOR + 1.52), (m - .02, -y + .026, FLOOR + 1.36), (m + .03, -y + .026, FLOOR + 1.36), (m + .06, -y + .022, FLOOR + 1.52), (m + .01, -y + .020, FLOOR + 1.70)], .009, 6, spline=4)

@@ -32,8 +32,9 @@ def make(v):
     S.cut_roof(b, things)
     fr = S.rear_of(b, v, things, behind, "alu" if v.frame == "usual" else v.frame, face={"posts": .0015, "ribbed": -.0045}.get(v.look, -.0105), **({"hinges": 5 if b.top > 2.8 else 4} if v.rear != "wall" else {}))
     if S.shows(v):
-        I.inside(b, v, .056 if look == "ribbed" else .047, .051, holes, fr[0], fr[2])
-        I.load(b, v, .15, b.L - .2)
+        lining = .056 if look == "ribbed" else .047
+        I.inside(b, v, lining, .051, holes, fr[0], fr[2])
+        I.load(b, v, .15, b.L - .2, holes, b.h - lining)
     things.draw()
     m = b.finish(logo=-.0115 if v.look != "posts" else .002)
     if v.places is not None:
