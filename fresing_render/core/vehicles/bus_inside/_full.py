@@ -71,6 +71,10 @@ def fit(lay, pieces, split):
             if coach and got["who"] < 8 and abs(p.at[1]) > .9:
                 p = replace(p, at=(p.at[0], p.turn[1] * .957, p.at[2]))
             if 10 <= got["who"] < 20:
+                # Keep shoes and the strap clear of the stowed ramp.
+                if middle and middle.x1 < p.at[0] < middle.x0:
+                    p = replace(p, at=(p.at[0], -.085 * lay.s, p.at[2]))
+                got["grip_y"] = .40 - p.turn[1] * p.at[1]
                 got["rail"] = min(1.95, ceiling - p.at[2] - .20)
         if m.id == "pole":
             got["bar_z"] = min(ceiling - .20, L.floor + 1.95)

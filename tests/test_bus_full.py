@@ -1,4 +1,6 @@
 """The first two Full interiors. Measures refer to the placed geometry in metres."""
+
+SECS = 12      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import numpy as np
 import pytest

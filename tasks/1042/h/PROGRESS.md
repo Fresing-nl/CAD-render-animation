@@ -1,5 +1,8 @@
 # 1042h – Inside a bus
 
+**1 Jan, 23:41 UTC** • All 78 passengers in the paired seats now touch just cloth or seams. Drivers meet the heel mat, seat and wheel. Next I’ll fix mirrored lettering spotted in a close view of the card reader.
+![City aisle](aisle.jpg)
+
 **1 Jan, 23:38 UTC** • Checked 25 positions with 3 new moving parts on the city bus and 56 on the fitted coach. Raised the ramp pivot and left trays off rear-facing dinette seats. Next are passenger checks and matched views.
 ![Washroom and galley](galley.jpg) ![Crew berth](berth.jpg)
 

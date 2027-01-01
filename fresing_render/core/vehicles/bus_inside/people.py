@@ -30,7 +30,7 @@ def bones(who: int, supported=False):
     """(the pose, how much larger than the figure, where the hips are: x, z)."""
     k = WHO[who][5] / P.REST_HEIGHT
     if who == DRIVER:                                                 # the hands on the wheel, the right foot on a pedal: ``cab.py``
-        lean, hip, foot = -16, (-.925, .515), .19
+        lean, hip, foot = (-10, (-.925, .518), .12) if supported else (-16, (-.925, .515), .19)
         up = {"spine": (4, 0, 0), "chest": (2, 0, 0), "neck": (4, 0, 0), "head": (6, 0, 0), "l_arm": (48, 4, 0), "r_arm": (48, 4, 0), "l_forearm": 25, "r_forearm": 25, "l_twist": 20, "r_twist": 20, "l_fingers": .75, "r_fingers": .75}
     elif who < SEATED:
         lean, hip, foot = -13, (-.445, .525), .02 * (who % 3)
@@ -55,6 +55,8 @@ def bones(who: int, supported=False):
     knee = P.ANKLE_H * k + .395 * k * math.cos(a)
     if supported and who < SEATED:
         knee = .525
+    elif supported and who == DRIVER:
+        knee += .006  # ribs on the heel mat
     drop = math.degrees(math.asin(max(-.6, min(.6, (hip[1] - knee) / (.43 * k)))))
     thigh = 90 - drop + lean
     shin = 90 - drop - math.degrees(a)
@@ -90,7 +92,7 @@ def figure(who: int, n: int, supported=False) -> list:
         if fine:
             b.limb(skin, f"{s}_forearm", ((.90, .028, .022), (1.03, .025, .02)), n=8)
             hand(b, sd, s, skin, pose.get(s + "_fingers", .4))
-            shoe(b, s, shoes)
+            shoe(b, s, shoes, .207 if supported else .225)
         else:
             b.limb(skin, f"{s}_hand", ((0, .02, .034), (.8, .014, .036)), n=3, caps=False)
             h, R, _t = sk[f"{s}_foot"]
@@ -121,10 +123,10 @@ def hand(b, sd, side, mat, curl):
     b.shapes.append(P._loft(mat, [P._ellipse(t0 + d * s, np.cross(Y, d), P._unit(np.cross(d, np.cross(Y, d))), r, r, 6) for s, r in ((0, .012), (.035, .0105), (.062, .007))]))
 
 
-def shoe(b, s, mat):
+def shoe(b, s, mat, toe):
     h, R, _t = b.sk[f"{s}_foot"]
     b.shapes.append(P._loft(mat, [P._ellipse(h - R[:, 1] * a + R[:, 2] * (lo + hi) / 2, R[:, 0], R[:, 2], w, (hi - lo) / 2, 8, 3.2)
-                                  for a, w, lo, hi in ((-.068, .032, -.084, -.030), (-.055, .042, -.085, .030), (-.015, .047, -.085, .062), (.040, .050, -.085, .020), (.15, .051, -.085, -.028), (.205, .038, -.084, -.043), (.225, .016, -.078, -.058))]))
+                                  for a, w, lo, hi in ((-.068, .032, -.084, -.030), (-.055, .042, -.085, .030), (-.015, .047, -.085, .062), (.040, .050, -.085, .020), (.15, .051, -.085, -.028), (toe - .020, .038, -.084, -.043), (toe, .016, -.078, -.058))]))
 
 
 def head(b, skin, hair, long, fine):
@@ -176,7 +178,7 @@ def person(v):
             h, _, t = P.skeleton(bones(who)[0])["l_hand"]
             k = WHO[who][5] / P.REST_HEIGHT
             a, c, z = (.4 * h + .6 * t) * k
-            x, y = -c, .34
+            x, y = -c, v.grip_y
             z += (P.ANKLE_H - P.skeleton(bones(who)[0])["l_foot"][0][2]) * k
             z = min(z, v.rail - .035)
             b.block("STRAP CLIP", "black", (.045, .045, .045), (x, y, v.rail), .004, 1)
