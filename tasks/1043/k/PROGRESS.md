@@ -1,5 +1,8 @@
 # 1043k · Real outlines and churches combined
 
+**1 Jan, 23:45 UTC** · The clock is clear on Tower Lane. The build took 41.63 s and the middle picture time was 6.92 s. [All ten buildings](../../1043_page/k/README.md) and [the checks](REPORT.md) are ready for the lead.
+![Clock facing Tower Lane](../../1043_page/k/town.jpg)
+
 **1 Jan, 23:44 UTC** · The centre pier was hiding the clock. The towers now keep the corner piers, and the test checks both their count and the exposed side. Next check Tower Lane again.
 ![Morning at the cathedral](../../1043_page/k/morning.jpg)
 
