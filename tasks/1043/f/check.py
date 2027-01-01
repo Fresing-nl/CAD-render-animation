@@ -1,6 +1,8 @@
-"""1043f measurements. Run in the repository venv from the root with 'edges' or 'maps'."""
+"""1043f measurements. Run in the repository venv from the root with edges, maps, land or stone."""
 from pathlib import Path
+import resource
 import sys
+import time
 
 import numpy as np
 
@@ -72,5 +74,36 @@ def maps():
         print(name, "mountains" if rd.details.rocks else "plain", len(wrong), str(wrong[:1])[:180], flush=True)
 
 
+def cost(kind):
+    """Run separately per revision and case. Peak RSS on Linux is in KiB."""
+    if kind == "land":
+        from fresing_render.core import place_far as L
+        source = L.Invented()
+        j, i = L.around(201, 201)
+        border = L.Border((-500., -500., 500., 500.), np.column_stack([i, j])*5.-500.,
+                          np.zeros(len(i)), np.full((len(i), 3), .1))
+
+        def build():
+            return L.work_out(source, border).triangles
+    else:
+        import mountain_places as places
+        from fresing_render.core import mountain_shape as MS, mountain_walls as MW
+        pl = places.make("high_alps", 1, size=2620.)
+
+        def build():
+            survey = MS.Measured(pl.z, pl.x0, pl.y0, pl.step, pl.ice)
+            sh = MS.Shape(survey, "high_alps", pl.lat, 6.6, 1, sea=pl.sea)
+            q = sh.square((-500., -500., 500., 500.), 2.)
+            return len(MW.ground(sh, q).f)
+    for _ in range(3):
+        start = time.process_time()
+        triangles = build()
+        print(kind, time.process_time()-start, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, triangles, flush=True)
+
+
 if __name__ == "__main__":
-    {"edges": edges, "maps": maps}[sys.argv[1]]()
+    command = sys.argv[1]
+    if command in ("land", "stone"):
+        cost(command)
+    else:
+        {"edges": edges, "maps": maps}[command]()

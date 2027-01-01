@@ -42,3 +42,18 @@ The first pair is a quiet change. The snow on the ridge, shadows in the town and
 |![Wide volcanic top](old-volcano.jpg)|![Narrow rim](atlas/volcano.jpg)|
 
 The first two pairs use the same glacier. The volcano pair also changes the invented heights. In a real place, the map takes priority over a regional guess.
+
+## Motion and the distant town
+
+- **Meant to reach** — Keep the scenery steady all the way through a moving shot.
+- **Reached** — I saw no sudden switches in the two 20 second clips. The camera moves past the same trees and roofs.
+- **Not part of it** — These small clips show the background on its own. There is some shimmer, especially on the little roofs.
+- **Next** — Please look for anything that appears in one jump. The last still shows the changes made after filming.
+
+[Walk across the field](walk.mp4) · [Fly over the houses](drone.mp4)
+
+The flight showed how often the same roofs lined up. The new view gives groups of neighbours similar roofs and leaves gaps for gardens.
+
+| Before | Now |
+|---|---|
+|![Old valley](old-town.jpg)|![Revised roof groups](town.jpg)|
