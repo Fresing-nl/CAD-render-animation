@@ -98,7 +98,7 @@ def jockey(v):
     wheel = wheel if isinstance(wheel, list) else [wheel]
     fork = rbox("LEG INNER", "steel", (.045, .09, .06), (0, .11, .22), .006, 1, "legs")
     stem = rbox("LEG INNER", "steel", (.04, .04, max(.05, z - .27)), (0, .11, (z + .13) / 2 - .02), .006, 1, "legs")
-    _slides(s, v, [*wheel, fork, stem], .20)
+    _slides(s, v, [*wheel, fork, stem], min(.20, z - .26))
     s.tube("LEG CRANK", "steel", [(0, .11, z + .30), (0, .11, z + .34), (.12, .11, z + .34), (.12, .11, z + .39)], .009, 6)
     return s.ready()
 

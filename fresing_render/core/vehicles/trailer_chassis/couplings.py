@@ -153,5 +153,5 @@ MODULES = (
     Coupling("king_pin", "King pin, on a fifth wheel", king_pin, weight=9, asks=("pin", "ahead", "floor", "paint"), how="fifth_wheel", height=(.95, 1.35, 1.15), ahead=(.50, 2.00, 1.60), fold=90.0),
     Coupling("drawbar", "Drawbar that turns the front axle", drawbar, weight=2, asks=("pin", "turns", "floor", "paint"), how="drawbar", height=(.40, 1.05, .82), ahead=(1.00, 4.00, 1.75), turns=True, fold=70.0, needs=(("-light", "A front axle that turns needs a heavier frame than this light bed"),)),
     Coupling("bar", "Stiff drawbar, axles in the middle", stiff, weight=2, asks=("pin", "bar_long", "floor", "paint"), how="drawbar", height=(.35, 1.05, .82), ahead=(1.20, 5.00, 2.20), fold=60.0),
-    Coupling("ball", "Ball coupling, behind a car", ball, weight=.5, asks=("pin", "bar_long", "floor", "wide"), how="ball", wide=(1.2, 2.55), needs=(("light", "Behind a car goes a light bed"),), height=(.35, .50, .42), ahead=(.80, 2.50, 1.30), fold=70.0),
+    Coupling("ball", "Ball coupling, behind a car", ball, weight=.5, asks=("pin", "bar_long", "floor", "wide"), how="ball", wide=(1.0, 2.55), needs=(("light", "Behind a car goes a light bed"),), height=(.35, .50, .42), ahead=(.80, 2.50, 1.30), fold=70.0),
 )

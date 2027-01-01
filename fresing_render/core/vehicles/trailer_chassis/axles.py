@@ -76,7 +76,7 @@ def hanger(s, v, y, low, zp, mat):
     out = v.girder + .075 if v.girder > y + .02 else y + .075
     s.box("HANGER FOOT", mat, (-.66, -.35), (min(y - .075, v.girder - .075), max(out, y + .075)), (low - .010, low + .002), .002, both=True)
     s.add(S.turned("HANGER PIN", "steel", [(0, 0), (.034, 0), (.034, .020), (.020, .024), (.020, .136), (.032, .140), (.032, .164), (0, .164)] if c else [(0, 0), (.032, 0), (.032, .164), (0, .164)], X(-.50, y - .082, zp), X(-.50, 9, zp), 6 if not c else 12), both=True)
-    if low - zp > .085:                                               # (a very low one has no room for it)
+    if low - zp > .085 and v.girder < .70:                                          # (a very low one has no room for it, nor one with a well for coils between beams set wide)
         h = min(.085, low - zp - .03)
         s.add(bar("HANGER TIE", mat, [X(-.50, y - .06, low - .012 - h / 2), X(-.50, -y + .06, low - .012 - h / 2)], [(-h / 2, -.035), (-h / 2 + .007, -.035), (-h / 2 + .007, .028), (h / 2 - .007, .028), (h / 2 - .007, -.035), (h / 2, -.035), (h / 2, .035), (-h / 2, .035)], (0, 0, 1.0)))
 

@@ -738,7 +738,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0836h | **Vehicles: line-up, guide, lesson** | worker | Sonnet · Medium | open – after 0836g, 0883l, m and the types so far | tasks/0836-vehicles-build.md |
 | 0883a | **The frame of a truck: put together from modules, and what fits (length, axles, space, legal sizes)** (owner 25 Dec) | worker | Opus · High | built, `[full run]` green (25 Dec), **can queue now: 0836d1 is on `main` (0.2.680)** – `claude/gracious-mccarthy-qlbccp` | tasks/0883-trucks-you-put-together.md |
 | 0883f | **Things on the truck: bull bars, lights all round, beacons, boxes, skirts, signs …** (owner 25 Dec) | worker | Opus · Medium | **his OK (29 Dec)**: merge `main`, mend its lines, one `[full run]`, queue – after 0894f – `tasks/answers/2026-12-29.md`, "Tenth part" – `claude/exciting-curie-tksxn4` | tasks/0883-trucks-you-put-together.md |
-| 0884i | **Drawbar trailers, and small ones behind cars and vans** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
 | 0884j | **Ready moves for trailers and trucks: doors, ramps, tipping, uncoupling, boat into the water …** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
 | 0884k | **Loads and lashing; "which trailer for my machine?"** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
 | 0884l | **The trailer randomizer, alone and behind a truck that fits** (owner 25 Dec) | worker | Opus · Medium | **his answer 1 Jan: same level as the trucks → 1042a joins them and lifts them** | tasks/0884-trailers-you-put-together.md |
@@ -1066,6 +1065,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0884i | **Drawbar trailers, and small ones behind cars and vans** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |
 | 0884h | **Boat transport, car transporters, machine trailers** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |
 | 0884g | **Heavy and long: low loaders, extendable, modules, cable drums** – wind turbine parts: 0884n (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |
 | 0884f | **Trailer bodies 2: flat, containers, tippers, tanks** (owner 25 Dec); tasks/0884-trailers-you-put-together.md | train |

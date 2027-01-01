@@ -447,7 +447,7 @@ def bridge(v):
         s.box("BRIDGE BEARER", s.frame, (d - .09, d + .09), (-w + .26, w - .26), (f - .28, f - .02), .008)
     if s.near:                                                        # stiffeners outside, a lashing lug in each field
         for d in np.linspace(e0 + 1.35, e1 - 1.35, max(3, round((e1 - e0) / 2.0))):
-            s.box("BRIDGE RIB", s.frame, (d - .010, d + .010), (w - .002, w + .018), (low + .04, f + .19), .001, both=True)
+            s.box("BRIDGE RIB", s.frame, (d - .010, d + .010), (w - .002, w + .013), (low + .04, f + .19), .001, both=True)
             if s.close:
                 s.add(U.tube("LASHING LUG", "steel", [U.X(d + .40, w - .01, f + .10), U.X(d + .41, w + .030, f + .10), U.X(d + .49, w + .030, f + .10), U.X(d + .50, w - .01, f + .10)], .011, 8), both=True)
         U.lines(s, [(e0 + 1.1, w - .32, f - .20), (e1 - 1.1, w - .32, f - .20)])
@@ -603,7 +603,7 @@ MODULES = (
             nose=lambda q: {"head_z": q.pin + .12, "lamp_z": q.pin + .12, "lamp_y": 1.13, "bar": True, "out": .04}, marks=lambda q, d: (1.30, .70) if d < q.neck - .15 else ((q.deck_at(d).z - .10 if q.deck_at(d) and q.deck_at(d).z > 1 else q.floor - .05), 0.0),
             gives=("floor", "bed", "boards", "deep", "walls"), usual={"frame_paint": "body", "body": "open", "stand": "prop", "permit": "yes", "guards": "none", "lamps": "small", "width": 3.0, "ahead": 1.10, "steering": "lines", "axles": 5}),
     Chassis("tray", "Light bed, behind a car", tray, weight=.6, asks=("ahead", "rear", "floor", "wide"), lay=lay_tray, numbers={"length": (1.8, 8.0, .05, 4.0), "floor": (.38, .95, .01, .68)}, fronts=("level",), axle=("torsion", "beside"),
-            tyres=("195/70R14", "155/80R13"), lines=(1, 3), over=.04, legs=lambda q: q.floor - .10, girder=.50, under=lambda q: q.floor - .12, gives=("floor", "light"),
+            tyres=("195/70R14", "155/80R13", "195/55R10"), lines=(1, 3), over=.04, legs=lambda q: q.floor - .10, girder=.50, under=lambda q: q.floor - .12, gives=("floor", "light"),
             usual={"body": "open", "lamps": "small", "guards": "each", "width": 1.8, "stand": "jockey"}),
     Chassis("link", "Bed before the wheels, a second trailer behind it", link, weight=.3, fronts=("straight",), asks=("ahead", "rear", "floor", "wide", "pin", "edge", "axles", "front_lines", "tyre_r", "paint"), low=lambda v, d: U.at(_link_lines(v)[1], d), lay=lay_link,
             numbers={"length": (7.0, 12.5, .01, 9.9), "floor": (1.10, 1.45, .01, 1.27)}, tyres=_BIG, lines=(2, 3), over=.0, gives=("floor", "level", "second"), couplings=lambda q: {"fifth_wheel": (q.over_d + (q.n - 1) * q.pitch / 2, q.pin)},

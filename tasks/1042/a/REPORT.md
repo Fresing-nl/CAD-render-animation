@@ -15,3 +15,5 @@ The independent reviewer collects real pictures and drawings in scratch and comp
 - **0884g** Current assembly already keeps shared pivots. Kept its bake code, wheel detail and spin handling. Added the lighter large groups, longer neck clearances, new support rules and both kinds of load positioning. The independent suite found 22 cases where sizing a rack too early failed. The load now waits for its supports. 85 + 101 passed.
 
 - **0884h** Kept main’s cab, rear lights, low coupling, body reach and hinged parts. The former recovery winch was gone, so the carrier uses the electric winch in _rooms. Cached the truck cargo mesh before paint. Five-axle twin wheels exceeded the Traffic limit by five triangles. They use the existing grouped tyre in Traffic now. 77 carrier tests and 5 truck and catalogue checks passed.
+
+- **0884i** Retained the low lamp bar and added the narrower plate carrier. Wheel openings divert markers without putting them on unsupported sections. The two car_box bodies collided at import. The small open utility body is now small_box. Its own mass counts behind a ball. 138 tests passed.
