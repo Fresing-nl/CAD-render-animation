@@ -1,14 +1,18 @@
-# 1037g · Fences, walls and hedges
+# Six front gardens in July and January
 
-**Meant to reach** · A street with fences that suit each home and hedges that change with the month.
+**Meant to reach** · Give neighbouring homes different fences that fit the street, and let hedges grow out and lose their leaves.
 
-**Reached** · The gate now has hinges and a latch. The winter hedge has branches that cross and spread from the ground.
+**Reached** · All six gardens are shown from the same three spots in both months. Look for copper leaves beside bare twigs, a pale replacement plank and the wires inside the last hedge.
 
-**Not part of it** · Changing the season of the whole landscape belongs to 1037k.
+**Not part of it** · The grass, ivy and houses stay the same here. Seasons for the wider landscape belong to 1037k.
 
-**Next** · Compare the same six gardens in July and January.
+**Next** · The lead will show you the street. After your OK the lead can bring the changes into the app.
 
 > "Looks decent, there should be more types like one without its leaves in winter, not nicely trimmed ones. Different heights and sizes, such as different plank sizes. And the different ones should be placed logically, like for different types of neighbourhood, country and such."
+
+1 Jan, 13:23 Amsterdam · [Walk past the six homes](README.md) in both seasons. The hedge now reaches the grass and leaves room for the pavement. Checking narrow gardens and the wall sizes.
+![The last two gardens in July](east-7.jpg)
+![The same gardens in January](east-1.jpg)
 
 1 Jan, 13:16 Amsterdam · After a second independent look, lowered the summer shoots to the grass and rounded the hedge ends. Checking the finished street.
 
