@@ -1,5 +1,8 @@
 # 1042g · Estate and pickup
 
+**23:17 UTC** · Pedals, instruments, screen and seats fitted. The side posts, trim and running gear come next.
+![First interior fit](cabin.jpg)
+
 **23:15 UTC** · Kade has a separate cab, lined bed and folding gate. Next are the trim, interior and chassis.
 ![Kade in grey](kade.jpg)
 

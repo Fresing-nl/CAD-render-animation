@@ -1,9 +1,9 @@
 """The passenger cell and four instances of a road wheel. See tasks/1042/g/REF.md."""
 from dataclasses import dataclass
 
-from . import cars, kit, modular, spec
+from . import cars, kit, modular, spec, car_detail
 
-BUDGET = {"cab": (160000, 49000, 9950), "wheel": (10000, 2700, 500)}
+BUDGET = {"cab": (143000, 44200, 9950), "wheel": (10000, 2500, 500), "inside": (16500, 5800, 0)}
 FAR = {"cab": 140, "wheel": 22}
 
 
@@ -44,11 +44,17 @@ class Layout:
         frame = spec.design_of(self.sp).frame
         main = modular.Values(frame.shell, {"hand": 1 if self.sp["driving_side"] == "left" else -1})
         out = [modular.Piece(frame.shell, main, (0., 0., 0.), kind="cab")]
+        inside = modular.Values(frame.trim, {"pickup": self.d.pickup, "hand": main.hand})
+        out.append(modular.Piece(frame.trim, inside, (0.,0.,0.),kind="inside"))
         wheel = modular.Values(frame.wheel, {"tyre_r": self.d.radius, "tyre_w": self.d.section})
         for a in self.axle_list():
             for side, s in (("L", 1), ("R", -1)):
                 out.append(modular.Piece(frame.wheel, wheel, (a.x, s * a.y, a.r), (1, s), a.wheels[side], "wheel"))
         return out
+
+
+def cabin_at(v):
+    return car_detail.cabin(v) if v.near else kit.Model([])
 
 
 class CarFrame(modular.Frame):
@@ -61,6 +67,7 @@ class CarFrame(modular.Frame):
         from .car_skin import road_wheel
         self.dimensions = dimensions
         self.shell = modular.Module(key, label, body, full=True, moving=cars.OPENINGS)
+        self.trim = modular.Module(key+"_cabin", "Passenger cell", cabin_at, full=True)
         self.wheel = modular.Module("passenger_alloy", "Alloy wheel", road_wheel, full=True)
 
     def fields(self, sp):
