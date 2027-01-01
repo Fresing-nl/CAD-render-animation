@@ -146,6 +146,7 @@ class Part:
         self.outside = None           # hull in the sea: share drawn by the mapped wake at each picture
         self.size = None              # a hull: ``core.moving_water_plan.Size``
         self.key = ob.session_uid
+        self.line = None
 
     @property
     def moving(self):
@@ -289,7 +290,7 @@ def may(ob) -> bool:
         return False
     if ob.name.startswith("FR ") and not ob.get(build.PROP_KIND):
         return False
-    return ob.type == "MESH" or bool(ob.get(build.PROP_KIND)) or bool(len(ob.children))
+    return ob.type in {"MESH", "CURVE"} or bool(ob.get(build.PROP_KIND)) or bool(len(ob.children))
 
 
 def shown_name(ob) -> str:
@@ -307,9 +308,7 @@ def add(scene, obs) -> list:
         if may(ob) and ob not in got and ticked(scene, ob) is None and not any(MH.same(scene, ob, x) for x in got):
             it = settings(scene).parts.add()
             it.part = ob
-            if lead is not None:
-                it.body = "PARTS"
-            elif MH.floats(scene, ob):                    # (chosen once, at the tick: the user sees it and may change it)
+            if lead is None and MH.floats(scene, ob):                    # (chosen once, at the tick: the user sees it and may change it)
                 it.body = "HULL"
             got.append(ob)
     for ob in got:                                  # a part whose sub-assembly was ticked with it needs no tick
@@ -342,6 +341,8 @@ def remove(scene, obs) -> None:
     """Takes the tick off ``obs``, or off the sub-assembly it was given to."""
     names = {x.name for x in (ticked(scene, ob) for ob in obs) if x is not None}
     _drop(scene, names)
+    if scene.name in _RT and not _on(scene):
+        Out.clear(_RT[scene.name])
     soon(scene)
 
 
@@ -374,7 +375,7 @@ def meshes_of(scene, node, below=None) -> list:
             o = todo.pop()
             obs.append(o)
             todo += below.children(o)
-    return [o for o in obs if o.type == "MESH" and o.data is not None and not o.get(build.PROP_EXCLUDED)
+    return [o for o in obs if o.type in {"MESH", "CURVE"} and o.data is not None and not o.get(build.PROP_EXCLUDED)
             and o.get(decals.PROP_KEY) is None and o.get(TAG) is None]
 
 
@@ -391,12 +392,14 @@ def _shape(ob, dg):
             offset += len(v)
         return np.concatenate(points).astype(F), np.concatenate(faces)
     ev = me = None
-    if any(m.show_viewport for m in ob.modifiers) and not ob.hide_viewport:
+    if ob.type == "CURVE" or (any(m.show_viewport for m in ob.modifiers) and not ob.hide_viewport):
         try:
             ev = ob.evaluated_get(dg)
             me = ev.to_mesh()
         except RuntimeError:
             ev = me = None
+    if me is None and ob.type == "CURVE":
+        return _raw(None)
     if me is None:
         me = ob.data
     try:
@@ -549,6 +552,8 @@ def _track_shape(links, dg) -> tuple:
 
 
 def _raw(me) -> tuple:
+    if not hasattr(me, "vertices"):
+        return np.empty((0, 3), F), np.empty((0, 3), np.int32)
     V, T = np.empty(len(me.vertices) * 3, F), np.empty(len(me.loop_triangles) * 3, np.int32)
     me.vertices.foreach_get("co", V)
     me.loop_triangles.foreach_get("vertices", T)
@@ -559,6 +564,12 @@ def _made_from(ob) -> str:
     """Changes when the part's shape is edited: its own mesh and its modifiers' settings, whatever frame is shown."""
     h = hashlib.blake2b(digest_size=16)
     me = ob.data
+    if ob.type == "CURVE":
+        h.update(repr((me.bevel_depth, me.bevel_resolution, me.resolution_u)).encode())
+        for spline in me.splines:
+            for pt in (*spline.points, *spline.bezier_points):
+                h.update(repr((tuple(pt.co), pt.radius)).encode())
+        return h.hexdigest()
     V = np.empty(len(me.vertices) * 3, F)
     me.vertices.foreach_get("co", V)
     h.update(V.tobytes() + f"{len(me.polygons)}:{len(me.loops)}:{ob.hide_viewport}".encode())
@@ -704,7 +715,10 @@ def _too_thin(p) -> bool:
         return False
     P_ = p.path[np.isfinite(p.path[:, 0, 0])]
     scale = np.linalg.norm(P_[:, :3, :3], axis=1).max(0) if len(P_) else np.abs(np.array(p.ob.matrix_world.to_scale()))
-    return float(np.sort((p.hi - p.lo) * scale)[1]) < SMALLEST
+    sizes = np.sort((p.hi - p.lo) * scale)
+    if sizes[2] > 3*sizes[1] or p.ob.type == "CURVE":
+        p.line = Out.line_axis(p.thing, scale)
+    return sizes[1] < SMALLEST and p.line is None
 
 
 # ---------------------------------------------------------------------------------------------------- where they are
@@ -1081,7 +1095,8 @@ def _film(scene, a, rt, n: int) -> None:
     ps = [rt.parts[k] for k in a.things]
     things = [p.thing for p in ps]
     steps = max((len(p.path) for p in ps), default=1)
-    path = {rt.first + k: [p.at(k) for p in ps] for k in range(steps)}
+    paths = [None if Out.thin(p, a.patch) else p for p in ps]
+    path = {rt.first + k: [p.at(k) if p else None for p in paths] for k in range(steps)}
     if a.win.body == wading.SEA:
         for i, p in enumerate(ps):
             if p.outside is None or not p.outside.any():
@@ -1136,13 +1151,11 @@ def _soil(scene, a) -> bool:
 def _skins(a, rt, first) -> None:
     """What is kept for the wet bands, new for a new film; after a change from frame ``first`` on: what still holds.
     **One wet look per part** (task 0862c): what stands in the sea is wetted by ``wading_machine`` ("FR wet"), never here."""
-    if first is None or len(a.wets) != len(a.film.things) or any(
-            (w is None) != bool(rt.parts[k].coat) for w, k in zip(a.wets, a.things)
-            if a.win.body != wading.SEA and rt.parts[k].key not in rt.tracks and not rt.parts[k].thing.wheel and not rt.parts[k].size):
-        # (a wheel's tyre is wet all round: not a band; a track is one hull here, its links would stand inside the band)
-        a.wets = [None if a.win.body == wading.SEA or t.wheel > 0 or getattr(t, "hull", False)
-                  or rt.parts[k].coat or rt.parts[k].ob.session_uid in rt.tracks else CL.Wet(t, None)
-                  for k, t in zip(a.things, a.film.things)]
+    bands = [a.win.body != wading.SEA and not t.wheel and not getattr(t, "hull", False)
+             and not rt.parts[k].coat and rt.parts[k].key not in rt.tracks and not Out.thin(rt.parts[k], a.patch)
+             for k, t in zip(a.things, a.film.things)]
+    if first is None or bands != [w is not None for w in a.wets]:
+        a.wets = [CL.Wet(t, None) if band else None for band, t in zip(bands, a.film.things)]
         return
     for w in a.wets:
         if w is not None:
@@ -1180,6 +1193,9 @@ def _picture(scene, a) -> dict:
         CH.sink(p, pic, a.win.body != wading.SEA)
     rt = _RT.get(scene.name)
     if rt and rt.runoff and rt.mode == "film" and not a.win.size:
+        lift = getattr(rt.runoff, "lift", None)
+        if lift is not None and len(lift.crowns):
+            lift.holes(scene.frame_current-rt.first, p, pic, a.shore)
         for i in a.things:
             key = rt.parts[i].key
             if key in rt.runoff.treads:
@@ -1847,7 +1863,7 @@ def _live(scene, rt) -> float | None:
         moved = not a.live and (a.film is None or any(not _same([mats[k]], [film[k]]) for k in a.things))
         if not (a.live or moved):
             continue
-        things = [(rt.parts[k].thing, mats[k]) for k in a.things]
+        things = [(rt.parts[k].thing, None if Out.thin(rt.parts[k], a.patch) else mats[k]) for k in a.things]
         if hasattr(a.patch, "hold_time"):
             a.patch.hold_time(wading.seconds(scene))    # (the sea stands still with the picture)
         if not a.live:

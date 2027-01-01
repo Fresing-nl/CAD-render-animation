@@ -128,7 +128,8 @@ class Film:
             side *= 1.25
         rise = mask * head * (bow + .6*side) * (.52+.48*chop)
         # Do not stack a second full crest over an already resolved bow wave.
-        extra = np.maximum(0, pic["z"][here] - (hub[k, 2] - r + depth[k]))
+        base = 0. if hasattr(patch, "drawn") else hub[k, 2] - r + depth[k]
+        extra = np.maximum(0, pic["z"][here] - base)
         pic["z"][here] += np.maximum(0, rise - .8*extra)
         white = (bow + side) * (.42 + .87*chop) * min(1., speed[k]/1.25) * patch.foam_gain
         np.maximum(pic["foam"][here], np.minimum(mask*white, 1), out=pic["foam"][here])

@@ -398,6 +398,10 @@ fn(id="scene.moving_water_hulls", order=1518.6, title="Moves the water: a ship o
    tour=("moving_water_harbour",), pccheck=("scene.moving_water_hulls",), since="next", short="Ships move water",
    workspaces=("offshore", "education", "product"),
    manual_estimate=("use", 7200, "simulate the water round the hull in another program and bring its meshes in"))   # task 0862e
+fn(id="scene.moving_water_ford", order=1518.7, title="Cross a ford or lift a dripping part out of the water",
+   family="scene", panel="FRESING_PT_moving_water", button="fresing.moving_water_tick", guide="moving-water-ford",
+   tour=("moving_water_ford",), pccheck=("scene.moving_water_ford",), since="next", short="Wet tracks and drops",
+   workspaces=("offshore", "education", "product", "lifting"))
 fn(id="scene.sea_more", short="Sea: more", order=1520, title="Sea: fetch, wave groups, crest length, swells, current, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="fetch", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))

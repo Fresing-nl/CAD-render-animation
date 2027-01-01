@@ -15,10 +15,6 @@ surroundings and terrain under the water. The sea keeps its own waves too.
 2. Open **5 Scene & Render > Moving water** and click **Moves the water**. The line under it names the water: "Moves River 1".
 3. Drag the part: the water follows while you drag. Or animate the part and press **Build & play**.
 
-**Driving through a ford**. Select any part of a rigged vehicle, even on a trailer. One tick takes the whole combination.
-The panel compares the depth at the deepest wheel with the height of its hub. This is a measurement only. Watch from wheel
-height for spray or from above for the wet tracks. They fade with distance and the ground dries in about a minute.
-
 Click **Moves the water** again to take the tick off. To find the parts you already ticked, click the select icon
 beside the part count.
 
@@ -96,7 +92,24 @@ behind her, waves that come back from the quay, and water that comes to rest whe
 
 - At a **waterfall** the water stays as it is drawn; the panel says so.
 - The surface has one height at each place: no wave that breaks over itself, no water flowing over a deck, into a tank or
-  out of a bucket. Drops are drawn on top.
+  out of a bucket. A sheet and drops at the lip are drawn on top.
 - **Moves the water** alone leaves the part where it is. To make it bob or drift, use [**Let it float**](#let-it-float).
 - Parts thinner than 2 cm move no water, and one much smaller than the cells only a little.
+
+<a id="moving-water-ford"></a>
+#### Cross a ford or lift a part out of the water
+
+**Driving through a ford**. Select any part of a rigged vehicle, even on a trailer. One tick takes the whole combination.
+The panel compares the depth at the deepest wheel with the height of its hub. This is a measurement only. Watch from wheel
+height for spray or from above for the wet tracks. They fade with distance and the ground dries in about a minute.
+
+**Lifting a tool**. Tick **Moves the water** on the block or pipe. Animate its way down and back up and press
+**Build & play**. Lower it slowly for rings. From about 2.8 m/s downwards you also see a crown and a hollow that closes.
+As it rises, watch the lowest edge or the lip of an open hollow. A short sheet breaks into strings and then single drops.
+A larger wet surface drips longer. Look for ripples on the water and dark spots on a deck below.
+
+**A thin line**. Pick a cable with thickness, such as a bevelled curve. Below two cells across it leaves a ring
+and a small wake in the current. It raises no wave. The size of a cell depends on **More > Fineness**.
+
+These effects help you see the movement. They give no safe wading depth or lifting speed.
 <!-- End the list before the next section’s anchor when the guide is joined. -->

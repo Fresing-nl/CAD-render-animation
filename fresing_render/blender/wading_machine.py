@@ -508,6 +508,18 @@ def wet_places(scene, parts, first: int, n: int) -> tuple:
         bed = np.asarray(ground(x, y), float)
         h = waves.at(x, y, wading.seconds(scene, first + int(k)), bed)[0]
         water[j, near] = np.where(level + h > bed, level + h, np.nan)
+    # Where the same driven part visits a river and the sea, keep just one
+    # local wet line. Include inland water in the keys of the ticked machine.
+    from . import moving_water
+    if moving_water.nodes(scene) and any(moving_water.ticked(scene, o) for o in movers.values()):
+        from ..core import moving_water_plan
+        waters = moving_water_plan.Waters(t, wading.water(scene))
+        x, y = np.moveaxis(np.nan_to_num(tops[..., :2]), -1, 0)
+        moved = np.any(np.abs(P-P[:1]) > 1e-5, axis=(0, 2, 3))
+        for body in waters.bodies:
+            if body.id != wading.SEA:
+                wet, h, bed = waters._at(body, x, y)
+                water = np.where(wet & (h > bed) & np.isfinite(tops[..., 2]) & moved, h, water)
     return first + ks, P, lo, hi, water, every / fps
 
 

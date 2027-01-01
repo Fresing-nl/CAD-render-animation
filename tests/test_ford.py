@@ -1,6 +1,6 @@
 """0862d – a tick on a wheel, a steered tread at a ford, and its prints."""
 
-SECS = 8      # until a run has recorded it (task 1022)
+SECS = 9      # until a run has recorded it (task 1022)
 import json
 from types import SimpleNamespace
 
