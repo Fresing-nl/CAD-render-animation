@@ -1,5 +1,9 @@
 # 1017n1 · More types in front
 
+1 Jan · 20:10 UTC · All six seats on the sheet. The selector now rides with the seat, and the parking brake stands ahead of it. Next I am checking the service lids against the engine, tank and hoses.
+![Seats](../../1017_page/n1/seats.jpg)
+![Right-hand driving position](../../1017_page/n1/eye2.jpg)
+
 1 Jan · 20:01 UTC · First complete mix with the slotted wheel, square boot, separate instruments and floor shift. The inside has 232,508 triangles. Comparing ten orders with the same trucks as supplied.
 ![First mix](../../1017_page/n1/mix1.jpg)
 ![Instruments](../../1017_page/n1/gauges.jpg)
