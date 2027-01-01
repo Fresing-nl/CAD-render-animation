@@ -43,3 +43,30 @@ def test_seeds_cut_turf_and_spent_flowers():
         assert "seed_husk" in plant(name, month=9).m
     assert plant("trodden").verts()[:, 2].max() < plant("mown").verts()[:, 2].max()
     assert "seed_husk" not in plant("mown").m
+
+
+def test_wood_edge_and_near_window():
+    import test_green_plan as garden
+    from fresing_render.core import green_edge, place_land
+
+    pl, m = garden.plot(natural="wood", species="Fagus sylvatica")
+    patches = green.plan(pl, m)
+    t = pl.terrain
+    by_role = {p["role"]: p for p in patches}
+    assert {"wood_edge", "thicket", "saplings", "beech"} <= by_role.keys()
+    assert by_role["saplings"]["layers"][0]["mix"] == {"beech": 1.}
+    focus = (0., -38.)
+    mask = place_land.mask(t, by_role["wood_edge"])
+    lines = list(green_edge.strips(t, mask, focus))
+    assert lines
+    for line in lines:
+        d = np.diff(line, axis=0)
+        assert np.linalg.norm(d, axis=1).max() < .16
+        assert ((d[1:]*d[:-1]).sum(axis=1) > 0).all()
+    rows = green.near_window(t, patches, focus)
+    assert rows and len({p["id"] for p in rows}) == len(rows)
+    assert {p["lod"] for p in rows} == {"DETAILED", "LIGHT"}
+    assert {"fern", "litter", "moss_mat"} <= {p["plant"] for p in rows}
+    keys = [p["id"] for p in rows if "/fringe/" in p["id"]]
+    result = green.near_window(t, patches, focus, {keys[0]: None})
+    assert {p["id"] for p in rows} - {p["id"] for p in result} == {keys[0]}

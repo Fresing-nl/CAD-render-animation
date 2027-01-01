@@ -19,7 +19,10 @@ MAKER_PROPS["place_month"] = IntProperty(name="Month", min=1, max=12, default=6,
 
 
 def options(mk):
-    return D.Options(frozenset(key for key in D.PARTS if getattr(mk, "place_detail_"+key)), mk.place_month)
+    camera = getattr(mk.id_data, "camera", None)
+    focus = tuple(camera.matrix_world.translation[:2]) if camera else (0., 0.)
+    return D.Options(frozenset(key for key in D.PARTS if getattr(mk, "place_detail_"+key)), mk.place_month,
+                     green_focus=focus)
 
 
 def material(key, kind):

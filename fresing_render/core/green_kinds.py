@@ -25,7 +25,8 @@ def trees(*args, **kw):
 
 def wood(canopy, under, floor, young=1.6, dead=.14):
     return (canopy, _layer("young", young, 1.1, 4.2, **canopy["mix"]),
-            _layer("dead", dead, 2.4, 7.5, dead_tree=1), under, floor, herbs(420, .036, .08, litter=1))
+            _layer("dead", dead, 2.4, 7.5, dead_tree=1), under, floor, herbs(420, .036, .08, litter=1),
+            herbs(45, .046, .105, moss_mat=1), herbs(2.5, .15, .26, fallen_limb=1))
 
 
 # First value is ground paint. Use different mixes even for stands with similar silhouettes.
@@ -34,7 +35,7 @@ TURF = {"grass": .94, "mud": .06}
 WET = {"mud": .53, "grass": .47}
 DRY = {"sand": .69, "gravel": .17, "grass": .14}
 STONY = {"rock": .34, "grass": .5, "gravel": .16}
-SHADE = herbs(135, .12, .43, sedge=3, meadow=2)
+SHADE = herbs(135, .12, .43, sedge=3, meadow=2, fern=2)
 FLOWERS = herbs(126, .38, .71, oxeye=7, poppy=1)
 HAY = herbs(930, .29, .67, hay_tuft=8, feather_grass=1)
 SHORT = herbs(480, .055, .14, meadow=1)
@@ -88,15 +89,19 @@ LAND = {
 }
 PARKS = ("english", "french", "town_1900", "estate_1970", "pocket", "japanese", "botanic", "cemetery")
 BEDS = {
-    "lawn": (TURF, SHORT),
+    "lawn": (TURF, herbs(680, .055, .095, mown=1)),
+    "wet_verge": (WET, HAY, REEDS),
+    "worn": (TURF, herbs(720, .026, .06, trodden=4, mown=1)),
     "flowers": (WET, herbs(330, .28, .57, poppy=3, oxeye=5)),
     "hedge": (LITTER, shrubs(390, .78, .81, box_hedge=1)),
     "azaleas": (TURF, shrubs(46, .64, 1.32, azalea=3, cushion=1)),
     "grove": (TURF, trees(1.3, 11, 19, old_oak=4, horse_chestnut=2, lime=1), SHORT),
     "collection": (TURF, trees(1.8, 6, 12, ginkgo=2, camphor=1, japanese_cedar=2), shrubs(11, .5, 1.3, azalea=1)),
     "screen": (TURF, trees(3, 5, 12, black_pine=2, japanese_maple=3), shrubs(13, .6, 1.5, azalea=1)),
-    "moss": (TURF, shrubs(142, .08, .19, cushion=1)),
-    "wood_edge": (TURF, BRUSH, HAY),
+    "moss": (TURF, herbs(315, .064, .14, moss_mat=1)),
+    "wood_edge": (TURF, HAY, herbs(105, .31, .76, fern=3, nettle=1)),
+    "thicket": (TURF, shrubs(39, .55, 1.56, bramble=4, hazel=2, holly=1), SHADE),
+    "saplings": (LITTER, _layer("saplings", 14, 1.9, 4.7, beech=2, elder=3), BRUSH, SHADE),
     "ditch_foot": (WET, herbs(186, .54, 1.33, nettle=7, sedge=3)),
     "wall_foot": (LITTER, herbs(140, .15, .57, meadow=3, poppy=1)),
     "hedge_foot": (TURF, herbs(225, .35, .76, nettle=1, meadow=4), shrubs(5, .38, .9, bramble=1)),
@@ -109,7 +114,7 @@ def layers(name, dominant=None):
     out = []
     for layer in ALL[name][1:]:
         row = dict(layer, mix=layer["mix"].copy(), height=layer["height"][:])
-        if dominant and row["role"] in ("trees", "young"):
+        if dominant and row["role"] in ("trees", "young", "saplings"):
             row["mix"] = {dominant: 1.}
             if row["role"] == "trees":
                 row["height"] = list(plant_sets.plants()[dominant].tall)

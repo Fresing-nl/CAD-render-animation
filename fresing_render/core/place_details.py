@@ -80,6 +80,7 @@ class Options:
     enabled: frozenset = frozenset(PARTS)
     month: int = 6
     edits: dict = field(default_factory=dict)
+    green_focus: tuple = (0., 0.)
 
 
 @dataclass
@@ -678,6 +679,8 @@ class Drawing:
         # Index a patch once. Only expand tiles the patch touches, with the
         # same 11 m halo as _grow. Keep at most a small budget of full masks.
         cells = {}
+        focus = self.options.green_focus
+        nearby = {}
         budget = 32 * 1024**2
         for p in patches:
             if "runs" in p:
@@ -700,6 +703,8 @@ class Drawing:
             for j in range(b,d+1):
                 for i in range(a,c+1):
                     cells.setdefault((j,i),[]).append(p)
+                    if abs(x0+100*i+50-focus[0]) <= 60 and abs(y0+100*j+50-focus[1]) <= 60:
+                        nearby[p["id"]] = p
         place_things._clear(t, rd.scatter, used, False)
         for (j,i), local in sorted(cells.items()):
             x,y = x0+100*i, y0+100*j
@@ -707,5 +712,10 @@ class Drawing:
                 continue
             bounds = (x,y,min(x+100,x1),min(y+100,y1))
             level = "normal" if np.hypot(x+50,y+50)<60 else "far"
-            self.green.extend(green_plan.expand(t, local, bounds=bounds, level=level, edits=self.edits))
+            rows = green_plan.expand(t, local, bounds=bounds, level=level, edits=self.edits)
+            if abs(x+50-focus[0]) <= 60 and abs(y+50-focus[1]) <= 60:
+                rows = [p for p in rows if math.dist(p["place"][:2], focus) >= 10]
+            self.green.extend(rows)
+        if nearby:
+            self.green.extend(green_plan.near_window(t, nearby.values(), focus, self.edits))
         t.refresh_all()

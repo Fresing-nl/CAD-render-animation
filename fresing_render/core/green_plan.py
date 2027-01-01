@@ -129,6 +129,10 @@ def _park(p, style, put, mapped=False):
                 p.tree("maple", i, x, y, "japanese_maple", .86)
     for name, mask in beds:
         put(name, mask)
+    if pool.any():
+        put("wet_verge", P.distance_in(~pool, p.g.step, 4) <= 1.7)
+    if not mapped and path.any():
+        put("worn", P.distance_in(~path, p.g.step, 4) <= 1.12)
     put("lawn", p.free)
 
 
@@ -164,7 +168,7 @@ class _Parcel(land._Plot):
                        replace_scatter=True, **self.options)
             return
         main = name == self.name
-        layers = K.layers(name, self.dominant if main else None)
+        layers = K.layers(name, self.dominant if main or name == "saplings" else None)
         if main:
             height = real_water.metres(self.tags.get("height")) or 0
             for layer in layers:
@@ -193,7 +197,13 @@ class _Parcel(land._Plot):
                 self.put("river_wood" if self.use == "wood" else "moor", hollow > .07)
                 self.put("pine" if self.use == "wood" else "steppe", north > .24)
         if self.use == "wood":
-            self.put("wood_edge", self.clear <= 3.5)
+            wave = .47*np.sin(.8*self.u+.51*self.v)+.26*np.cos(.27*self.u-.94*self.v)
+            self.put("wood_edge", self.clear <= 1.44+wave)
+            if self.name in ("oak", "mixed", "beech", "birch", "spruce", "pine", "river_wood"):
+                self.put("thicket", self.clear <= 3.15+wave)
+                self.put("saplings", self.clear <= 5.68+wave)
+            else:
+                self.put("wood_edge", self.clear <= 3.5+wave)
         self.put(self.name, self.free)
 
 
@@ -352,6 +362,8 @@ def _grow(t, patch, bounds, level):
     order = {"dead": 0, "trees": 1, "young": 2}
     for index, layer in sorted(enumerate(patch["layers"]), key=lambda item: order.get(item[1]["role"], 3)):
         role = layer["role"]
+        if level == "far" and ("moss_mat" in layer["mix"] or "fallen_limb" in layer["mix"]):
+            continue
         seed = zlib.crc32(f"{patch['seed']}/{patch['id']}/{index}".encode())
         if role == "young":
             if not parents:
@@ -406,7 +418,7 @@ def _grow(t, patch, bounds, level):
 def _clear_stems(rows):
     """Where two stems compete, keep the older. Compare to all higher priorities
     (including suppressed ones) so the answer is local to the same 1 m halo."""
-    priority = {"old_tree": 0, "avenue": 0, "maple": 0, "dead": 1, "trees": 2, "young": 3}
+    priority = {"saplings": 4, "old_tree": 0, "avenue": 0, "maple": 0, "dead": 1, "trees": 2, "young": 3}
     grid = {}
     blocked = set()
     stems = (p for p in rows if p["role"] in priority)
@@ -439,12 +451,13 @@ def expand(t, patches, *, bounds, level="normal", edits=None):
             if x0 <= p["place"][0] < x1 and y0 <= p["place"][1] < y1]
 
 
-TREES = ("trees", "old_tree", "young", "dead", "avenue", "maple")
+TREES = ("saplings", "trees", "old_tree", "young", "dead", "avenue", "maple")
 
 
 def shape_key(p):
-    """Plant mesh recipe. An old and a young tree can share the same crown."""
-    family = "trees" if p["role"] in TREES else "low"
+    """Only near bark needs a separate age class."""
+    family = ("young" if p["role"] in ("young", "saplings") and p["lod"] == "DETAILED"
+              else "trees" if p["role"] in TREES else "low")
     return f'green:{p["plant"]}:{p["variant"]}:{p["lod"]}:{family}:{p["month"]}'
 
 
@@ -477,3 +490,38 @@ def shape(p):
         buf._f = [(f, m, u) for f, m, u in buf._f if not m.startswith(("petal_", "flower_"))
                   and (p["season"] != "bare" or m.startswith(("bark", "culm")))]
     return buf
+
+
+def near_window(t, patches, focus, edits=None):
+    """Replace the centre of the coarse tiles once, including across tile seams."""
+    from . import green_edge
+    x, y = focus
+    close = (x-10, y-10, x+10, y+10)
+    local, fringe = [], {}
+    win = P.Grid.of(t).window(*close)
+    for p in patches:
+        if p["kind"] == "plant":
+            local.append(p)
+        elif p["kind"] == "scatter":
+            mask = p.get("_mask")
+            if mask is None:
+                mask = land.mask(t, p)
+            if not mask[win].any():
+                continue
+            local.append(dict(p, _mask=mask))
+            for row in green_edge.fringe(t, mask, p, focus):
+                fringe[row["id"]] = row
+    if not local:
+        return []
+    rows = expand(t, local, bounds=close, level="near", edits=edits)
+    rows.extend(_edited(t, list(fringe.values()), {k:v for k,v in (edits or {}).items() if k in fringe}))
+    out = []
+    for p in rows:
+        a, b = p["place"][:2]
+        distance = math.hypot(a-x, b-y)
+        if distance >= 10:
+            continue
+        if distance > 3 and p["role"] == "herbs" and distance > 6 and zlib.crc32(p["id"].encode())%2:
+            continue
+        out.append(_appearance(p, "near" if distance <= 3 else "normal"))
+    return out
