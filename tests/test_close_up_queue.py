@@ -112,3 +112,23 @@ def test_the_level_hangs_on_the_film_not_on_the_piece(film):
     a.at(1)
     assert len(CU.forms()) == 1 and len(a.plans) == 1
     a.end()
+
+
+def test_missing_edge_setting_keeps_the_old_stamp_and_light(film):
+    from types import SimpleNamespace
+    from fresing_render.blender import round_edges
+
+    sc, _, _ = film
+
+    class OlderSettings:
+        def __getattr__(self, key):
+            if key == "round_edges":
+                raise AttributeError(key)
+            return getattr(sc.fresing, key)
+
+    sc.fresing.round_edges = False
+    old = OlderSettings()
+    assert list(queue._scene_settings(old)) == list(queue._scene_settings(sc.fresing))
+    assert round_edges.for_quality(SimpleNamespace(fresing=old), "final") == 0
+    sc.fresing.round_edges = True
+    assert ("round_edges", True) in queue._scene_settings(sc.fresing)

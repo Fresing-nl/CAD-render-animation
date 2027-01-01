@@ -3255,7 +3255,8 @@ def _render_frame(scene, setup: dict, f: int, final: str, say=None) -> tuple[flo
     """Render frame ``f`` to ``final``. Returns (seconds rendering, seconds saving). ``say(part)``: ``_Watch``."""
     r = scene.render
     t0 = time.time()
-    setup["close"].at(f)
+    if (close := setup.get("close")) is not None:
+        close.at(f)
     scene.frame_set(f)
     from . import vehicle_blur
     vehicle_blur.apply(scene, f)              # task 0847e: motion blur in the frames of a drive that has the tick
@@ -3372,8 +3373,8 @@ def _picture_settings(scene, job, progress):
         round_edges.off()
         if setup is None:
             close_up.drop()
-        else:
-            setup["close"].end()
+        elif (close := setup.get("close")) is not None:
+            close.end()
 
 
 def _film(scene, job: dict, progress, should_stop) -> str:
@@ -3456,7 +3457,8 @@ def _film_frames(scene, job: dict, setup: dict, progress, should_stop) -> str:
                 print(f"frame {f}: rest {rest:.1f} s ({_rest_reason(pacer)})", flush=True)
     if pacer is not None and pacer.summary():
         print(pacer.summary(), flush=True)
-    setup["close"].end()
+    if (close := setup.get("close")) is not None:
+        close.end()
     if share is not None and not share.last(p0, p1, lambda f: os.path.join(folder, f"frame_{f:04d}.png")):
         return None                               # another card has the last frames, or makes the video
     if anim.video == "MP4":
@@ -3596,7 +3598,7 @@ def _scene_settings(s):
         yield "sea", json.dumps(states.sea_data(s), sort_keys=True)
     if s.true_colours:                           # task 0855a (an older project adds nothing)
         yield "colours", (s.true_colours, s.exposure_auto)
-    if s.round_edges:                            # task 0855b (off adds nothing: older jobs keep their stamp)
+    if getattr(s, "round_edges", False):         # task 0855b (off adds nothing: older jobs keep their stamp)
         yield "round_edges", True
     if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
         yield "env_look", s.env_look
@@ -3759,7 +3761,8 @@ def _rough_time(scene, setup: dict, frame: int, n: int, progress) -> tuple[str, 
     from . import estimate
     progress(2, "A tiny picture first, for a rough time")
     size, q = setup["size"], setup["quality"]
-    setup["close"].at(frame)
+    if (close := setup.get("close")) is not None:
+        close.at(frame)
     scene.frame_set(frame)
     t0 = time.time()
     sp = estimate.measure(scene, q, size.width, size.height, video=True)

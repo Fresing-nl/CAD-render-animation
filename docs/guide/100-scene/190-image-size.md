@@ -22,6 +22,15 @@
    once the first samples are done. **Open** and **Show in folder** appear under the button. When a project is not
    saved yet the line says "Saved to Pictures\Fresing Render (the project is not saved yet)".
 
+Open **Files & graphics card** for these settings. Choose PNG under **File** if you need transparency, or JPEG
+for smaller pictures. **Save to** picks an export place from **Fresing Settings > Exports**. **Own folder** takes
+priority when filled in. Turn **Graphics card** off to render on the processor instead.
+
+**Show in folder** opens the folder of your last picture or video with the file selected (nothing saved yet: the place
+where the first one will go). The line above it names the folders: finished files and working files go to
+[two folders](#renders-folder). A file is named after the project, the camera and the size, for example
+`crane_Low_hero_1920x1080.png`; an earlier render is never overwritten (a number is added).
+
 **Stop a picture:** press **Esc** with the mouse over the picture, or click the **✕** beside
 "Rendering… n %" at the bottom of the window. The line then says "Stopped – nothing saved": a stopped picture is never
 saved as if it were done (**Save picture…** saves it as far as it came). The app takes clicks again at once. **Make > Picture** says before you start what you get
@@ -92,13 +101,4 @@ disk that gets full. PDF sheets, parts lists and other lists are written beside 
 is full or the file is open in another program (Excel), the message says so and the older file is as it was. **Also save a
 copy to** (Fresing Settings > Exports): when a copy did not get there, the picture's line, the video's job and the Web 3D
 model's line say "the copy to … failed" with the reason; the file itself is saved.
-
-Open **Files & graphics card** for these settings. Choose PNG under **File** if you need transparency, or JPEG
-for smaller pictures. **Save to** picks an export place from **Fresing Settings > Exports**. **Own folder** takes
-priority when filled in. Turn **Graphics card** off to render on the processor instead.
-
-**Show in folder** opens the folder of your last picture or video with the file selected (nothing saved yet: the place
-where the first one will go). The line above it names the folders: finished files and working files go to
-[two folders](#renders-folder). A file is named after the project, the camera and the size, for example
-`crane_Low_hero_1920x1080.png`; an earlier render is never overwritten (a number is added).
 

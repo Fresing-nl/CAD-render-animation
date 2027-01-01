@@ -71,6 +71,7 @@ class FRESING_OT_close_up_view(bpy.types.Operator):
     bl_idname = "fresing.close_up_view"
     bl_label = "Show Close-up in the view"
     bl_options = {"INTERNAL"}
+    fr_client_view = "previews the temporary render shapes without editing the model"
 
     @classmethod
     def poll(cls, context):

@@ -145,7 +145,7 @@ def take(mat) -> bool:
 def for_quality(scene, quality: str) -> int:
     """Before a picture: in or out, by the project's tick and the quality. Returns how many looks have them."""
     s = getattr(scene, "fresing", None)
-    ON[0] = s is not None and core.wanted(s.round_edges, quality)
+    ON[0] = core.wanted(getattr(s, "round_edges", False), quality)
     if not ON[0]:
         off()
         return 0
