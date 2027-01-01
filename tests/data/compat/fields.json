@@ -9980,6 +9980,96 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRMaker.place_detail_bridges": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_canals": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_climbs": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_drives": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_far": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_green": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_mountains": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_outlines": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_rivers": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_seams": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_tunnels": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_waters": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_ways": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_wear": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_detail_worship": {
+   "default": true,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRMaker.place_far": {
    "default": true,
    "file": "blender/ops_real_place.py",
@@ -10003,6 +10093,12 @@
    "file": "blender/ops_real_place.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRMaker.place_month": {
+   "default": 6,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "INT"
   },
   "FRMaker.place_photo": {
    "default": false,
@@ -20702,6 +20798,72 @@
    "kind": "derived",
    "why": "a library prop's box, measured from its collection when it is put in (task 0508)"
   },
+  "fr_br_lit": {
+   "files": [
+    "blender/bridge_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_br_on": {
+   "files": [
+    "blender/bridge_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_br_open": {
+   "files": [
+    "blender/bridge_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_br_water": {
+   "files": [
+    "blender/bridge_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_bridge": {
+   "files": [
+    "blender/bridge_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_bridge_detail": {
+   "files": [
+    "blender/bridge_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_bridge_kind": {
+   "files": [
+    "blender/bridge_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_bridge_lead": {
+   "files": [
+    "blender/bridge_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_bridge_look": {
+   "files": [
+    "blender/bridge_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_bridge_mat": {
+   "files": [
+    "blender/bridge_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_bridge_part": {
+   "files": [
+    "blender/bridge_pieces.py"
+   ],
+   "kind": "derived"
+  },
   "fr_brochure": {
    "files": [
     "blender/sales.py"
@@ -21658,6 +21820,7 @@
     "blender/moving_water_look.py",
     "blender/water_look.py",
     "core/falls.py",
+    "core/river_shape.py",
     "core/water.py"
    ],
    "kind": "derived"
@@ -24524,6 +24687,12 @@
    ],
    "kind": "derived"
   },
+  "fr_mountain": {
+   "files": [
+    "blender/mountain_pieces.py"
+   ],
+   "kind": "derived"
+  },
   "fr_moving": {
    "files": [
     "blender/surroundings.py",
@@ -24549,6 +24718,24 @@
   "fr_ms": {
    "files": [
     "blender/welds.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_mt_cover": {
+   "files": [
+    "blender/mountain_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_mt_tone": {
+   "files": [
+    "blender/mountain_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_mt_white": {
+   "files": [
+    "blender/mountain_pieces.py"
    ],
    "kind": "derived"
   },
@@ -25002,7 +25189,8 @@
   "fr_piece": {
    "files": [
     "blender/buildings.py",
-    "blender/close_up.py"
+    "blender/close_up.py",
+    "blender/mountain_pieces.py"
    ],
    "kind": "derived"
   },
@@ -25028,6 +25216,12 @@
     "blender/ui_real_place.py"
    ],
    "kind": "name"
+  },
+  "fr_place_details": {
+   "files": [
+    "blender/maker_world_parts.py"
+   ],
+   "kind": "derived"
   },
   "fr_place_frame": {
    "files": [
@@ -25072,6 +25266,12 @@
     "blender/make_place.py"
    ],
    "kind": "choice"
+  },
+  "fr_place_source": {
+   "files": [
+    "blender/maker_world_parts.py"
+   ],
+   "kind": "derived"
   },
   "fr_places": {
    "files": [
@@ -26563,7 +26763,9 @@
   },
   "fr_shape": {
    "files": [
-    "blender/chain_make.py"
+    "blender/chain_make.py",
+    "blender/maker_world_parts.py",
+    "blender/mountain_pieces.py"
    ],
    "kind": "derived"
   },
@@ -26817,7 +27019,9 @@
     "blender/coolant.py",
     "blender/maker_falls_look.py",
     "blender/maker_scatter.py",
-    "blender/maker_scatter_view.py"
+    "blender/maker_scatter_view.py",
+    "blender/maker_world_parts.py",
+    "blender/mountain_pieces.py"
    ],
    "kind": "derived"
   },
@@ -27691,6 +27895,8 @@
   },
   "fr_turn": {
    "files": [
+    "blender/maker_world_parts.py",
+    "blender/mountain_pieces.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"

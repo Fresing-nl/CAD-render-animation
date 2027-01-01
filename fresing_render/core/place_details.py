@@ -1,0 +1,473 @@
+"""Optional passes of Real place. All geometry is in the fitted square's metres.
+The worker owns the result until the temporary scene has been built successfully.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import math
+import numpy as np
+
+from . import extra_pieces as X, geo, place_land, place_things, real_shapes as P, roads, water
+
+PARTS = dict(wear="Wear and wet ground", far="Distant buildings and woods", seams="Detailed joins",
+             green="Trees and undergrowth", rivers="Rivers and falls", canals="Canals and locks",
+             waters="Local water colours", mountains="Mountain rock and snow", climbs="Mountain roads",
+             ways="Footpaths and cycleways", tunnels="Inside tunnels", bridges="Long bridges",
+             drives="Drives and front paths", outlines="Mapped building parts", worship="Places of worship")
+WORSHIP = {"church", "cathedral", "chapel", "mosque", "temple", "synagogue", "shrine", "monastery"}
+PATHS = {"steps", "footway", "cycleway", "path", "pedestrian", "bridleway"}
+
+
+def sacred(tags):
+    return tags.get("building") in WORSHIP or tags.get("amenity") == "place_of_worship"
+
+
+def available(kept):
+    """Only scan a fetched map once. Changing a tick never changes the row layout."""
+    result = getattr(kept, "_details", None)
+    if result is not None:
+        return result
+    keys = {"wear"}
+    if kept.far:
+        keys.update(("far", "seams"))
+    if kept.coast is not None:
+        keys.add("waters")
+    high = kept.heights is not None and np.ptp(kept.heights) > 25
+    road = False
+    for th in kept.map.things:
+        tags = th.tags
+        if th.kind == "road":
+            if th.what in PATHS or any(k.startswith(("sidewalk", "cycleway")) for k in tags):
+                keys.add("ways")
+            if tags.get("bridge", "no") != "no":
+                keys.add("seams")
+                if th.points is not None:
+                    a = np.asarray(th.points)
+                    x, y = geo.Local(kept.square.lat, kept.square.lon).xy(*a.T)
+                    if P.length(np.column_stack([x, y])) >= 90 or "bridge:structure" in tags or "bridge:movable" in tags:
+                        keys.add("bridges")
+            if tags.get("tunnel", "no") != "no" or tags.get("covered") == "yes":
+                keys.update(("tunnels", "seams"))
+            road |= th.what not in PATHS
+        if th.kind == "building":
+            if sacred(tags):
+                keys.add("worship")
+            keys.add("drives")
+        if th.kind == "building_part":
+            keys.add("outlines")
+        if th.kind in ("water", "sea", "coast", "river"):
+            keys.add("waters")
+        if th.kind == "river":
+            keys.add("canals" if th.what == "canal" else "rivers")
+        if th.kind in ("land", "tree", "trees"):
+            keys.add("green")
+        if th.what == "quay":
+            keys.add("seams")
+        if th.kind == "terrain" and th.what in ("cliff", "ridge", "peak"):
+            high = True
+    if high:
+        keys.add("mountains")
+        if road:
+            keys.add("climbs")
+    if not road:
+        keys.discard("drives")
+    kept._details = frozenset(keys)
+    return kept._details
+
+
+@dataclass(frozen=True)
+class Options:
+    enabled: frozenset = frozenset(PARTS)
+    month: int = 6
+    edits: dict = field(default_factory=dict)
+
+
+@dataclass
+class Mesh:
+    name: str
+    kind: str
+    vertices: object
+    faces: object
+    finishes: object
+    attrs: dict = field(default_factory=dict)
+    body: str = ""
+
+
+class Drawing:
+    def __init__(self, rd, options):
+        self.rd, self.options = rd, options
+        self.pl = pl = rd.place
+        self.t = pl.terrain
+        self.g = P.Grid.of(self.t)
+        self.on = options.enabled
+        self.local = geo.Local(pl.lat, pl.lon)
+        self.map = pl.raw.map
+        self.source = {(th.kind, th.id): th for th in self.map.things}
+        self.ids = {f.piece: f.thing for f in pl.facts if f.thing}
+        self.meshes, self.bridges, self.green, self.lights = [], [], [], []
+        self.reaches, self.houses, self.canals = {}, {}, {}
+        self.skip, self.skip_roads, self.skip_houses = set(), set(), set()
+        self.off = np.zeros(self.t.shape, bool)
+        self.sea = self.rocks = self.treeline = None
+        self.edits = options.edits
+        self.t.detail_far = "far" in self.on
+        self.t.detail_wear = "wear" in self.on
+        self.t.detail_seams = "seams" in self.on
+
+    def note(self, name, reason):
+        self.rd.notes.append(f"{name} – {reason}")
+
+    def reserve(self, line, width):
+        q = np.asarray(line)[:, :2]
+        r = width / 2 + self.t.step
+        win = self.t.window(*(q.min(0)-r), *(q.max(0)+r))
+        if win is not None:
+            y, x = win
+            origin = (self.t.origin[0]+x.start*self.t.step, self.t.origin[1]+y.start*self.t.step)
+            grid = P.Grid(origin, self.t.step, self.off[win].shape)
+            self.off[win] |= np.isfinite(P.near(grid, q[:-1], q[1:], r))
+
+    def waters(self):
+        from . import river_data, river_shape, water_kinds as K
+        pl = self.pl
+        def colour(tags, width=0):
+            return K.guess(K.what_of(tags), country=self.rd.country, lat=pl.lat, lon=pl.lon,
+                           month=self.options.month, height=pl.zero, width=width)
+        if pl.sea is not None and "waters" in self.on:
+            self.sea = colour({"natural": "sea"})
+        for st in self.t.stamps:
+            if not isinstance(st, (water.River, water.Lake, water.Pond)):
+                continue
+            river = isinstance(st, water.River)
+            source = self.source.get(("river" if river else "water", self.ids.get(st.id)))
+            tags = source.tags if source else ({"waterway": "river"} if river else {"water": "lake"})
+            if "waters" in self.on and not st.look:
+                pick = colour(tags, getattr(st, "width", 0))
+                st.look = pick.text()
+                self.note(st.id, K.words(pick))
+            if not river:
+                continue
+            canal = tags.get("waterway") == "canal"
+            if ("canals" if canal else "rivers") not in self.on:
+                continue
+            xy = np.asarray(st.points)
+            key = source.id if source else st.id
+            levels = st.water_levels()
+            features = river_data.features_on(xy, self.map.of("water_feature"), self.local)
+            features = [f for f in features if water.nearest(st, *f["xy"])[1] <= st.width/2+1]
+            try:
+                if canal:
+                    self.canal(st, key, xy, levels, features, tags)
+                else:
+                    reach = river_shape.build(key, xy, levels, tags=tags, features=features,
+                                              widths=np.full(len(xy), st.width), lake=st.meets,
+                                              detail="normal", edits=self.edits)
+                    self.reaches[st.id] = reach
+                    for name, buf in reach.meshes.items():
+                        self.meshes.append(Mesh(st.id+"/"+name, "river", buf["V"], buf["F"],
+                                                "mud" if name == "bed" else "water",
+                                                {k:v for k,v in buf.items() if k.startswith("fr_")}, st.id))
+                self.reserve(xy, st.width)
+            except ValueError as ex:
+                self.note(key, ex)
+
+    def canal(self, st, key, xy, levels, features, tags):
+        from . import waterway_banks
+        items, gates = [], []
+        for f in features:
+            what = f["tags"].get("waterway")
+            pos = water.nearest(st, *f["xy"])[0]
+            if what == "lock_gate":
+                gates.append((pos, f["id"]))
+            elif what in ("lock", "weir", "sluice", "pump") or f["tags"].get("lock") == "yes":
+                items.append(dict(id=f["id"], kind=what or "lock", s=pos, tags=f["tags"]))
+        gates.sort()
+        for (a, name), (b, _) in zip(gates[::2], gates[1::2]):
+            items.append(dict(id=name, kind="lock", s=(a+b)/2, length=b-a))
+        plan = waterway_banks.build(key, xy, dict(tags, width=str(st.width)), country=self.rd.country,
+                                    level=float(levels[0]), items=items, edits=self.edits)
+        if plan.pieces:
+            self.canals[st.id] = plan
+            self.rd.notes.extend(plan.notes)
+            for p in plan.pieces:
+                self.meshes.append(Mesh(p.name, "canal", p.vertices, p.faces, p.looks, body=st.id))
+
+    def relief(self):
+        from . import mountain_shape as MS, mountain_kinds as MK, mountain_walls as MW
+        t = self.t
+        if "mountains" not in self.on or np.ptp(t.base) < 25:
+            return
+        for st in t.stamps:
+            if st.KIND == "road":
+                self.reserve(st.points, st.edge*2)
+        for q, w, _ in self.pl.raw.strips:
+            self.reserve(q, w)
+        for h in self.pl.raw.houses:
+            y, x, mask = P.fill(self.g, [h.ring])
+            self.off[y, x] |= mask
+        if self.pl.raw.own is not None:
+            self.off |= self.pl.raw.own > 0
+        # The square has no survey outside its edge. Extend the last samples
+        # for the filter only and taper all displacement to zero at the rim.
+        stride = max(1, round(30/t.step))
+        size = stride*t.step
+        pad = math.ceil(120/size)+1
+        z = np.pad(t.base[::stride, ::stride], pad, mode="edge")
+        x0, y0 = np.asarray(t.origin)-pad*size
+        kind, _, why = MK.guess(z, size, self.pl.lat, country=self.rd.country)
+        shape = MS.Shape(MS.Measured(z, x0, y0, size), kind, self.pl.lat, month=self.options.month,
+                         above_sea=self.pl.zero, sea=self.pl.sea, **self.pl.raw.relief)
+        sq = shape.square(t.rect, t.step)
+        off = self.off.copy()
+        off[[0,-1], :] = off[:, [0,-1]] = True
+        sq.keep_clear(P.grow(off, math.ceil(6/t.step)))
+        x, y = sq.xy
+        base = shape.m.grid(z, x[None, :], y[:, None])[0]
+        delta = np.clip(sq.h-base, -4., 4.) * (1.-sq.off)
+        sq.h[:] = t.base + delta
+        self.treeline = shape.tree-self.pl.zero
+        skin = MW.skin(shape, sq, MW.Fine())
+        stones = MW.settle(MW.stones(shape, sq, most=8000), skin, sq)
+        t.base += delta - skin.under
+        t.refresh_all()
+        self.rocks = (kind, skin, stones)
+        self.note("Mountains", why)
+
+    def crossings(self):
+        from . import bridge_place, tunnel_ways
+        if "bridges" in self.on:
+            for plan in bridge_place.of_place(self.pl, country=self.rd.country, edits=self.edits):
+                if plan.reason:
+                    self.note(plan.key, plan.reason)
+                    continue
+                b = next(b for b in self.pl.bridges if b.id == plan.key)
+                old = [s for s in self.t.stamps if isinstance(s, X.Bridge) and
+                       np.allclose([s.points[0], s.points[-1]], [b.points[0], b.points[-1]], atol=1)]
+                self.skip.update(s.id for s in old)
+                self.bridges.append(plan)
+                self.reserve(b.points, max(b.width, 2 * plan.deck.half) + 6.)
+        if "tunnels" not in self.on:
+            return
+        for tun in self.pl.tunnels:
+            if tun.rail:
+                continue
+            q = np.asarray(tun.points)
+            ends = [next((s for s in self.t.stamps if isinstance(s, X.TunnelMouth)
+                          and np.linalg.norm(np.asarray(s.points[-1])-p) < 1), None) for p in q[[0,-1]]]
+            z = [st.levels[-1] if st else float(self.t.height(*p)) for st,p in zip(ends,q[[0,-1]])]
+            s = water._arc(q)
+            line = np.column_stack((q, np.interp(s, [0,s[-1]], z)))
+            plan = tunnel_ways.build(tun.source, line, tun.tags, self.t.height, country=self.rd.country,
+                                     mouths=ends, edits=self.edits)
+            if plan.reason:
+                self.note(tun.source, plan.reason)
+                continue
+            self.skip.update(st.id for st in ends if st)
+            self.reserve(q, tun.width)
+            # Match the rail and road face hider. The terrain stays editable
+            # and the opening survives a save and a tile refresh.
+            for cut in plan.cuts:
+                win = self.t.window(*(cut.min(0)-self.t.step), *(cut.max(0)+self.t.step))
+                if win is None:
+                    continue
+                x, y = self.t.grid(win)
+                mask = P.inside(cut, x+self.t.step/2, y+self.t.step/2)
+                self.t.channel("bore")[win][mask] = 1
+                self.off[win] |= mask
+            self.lights.extend(plan.lights)
+            for p in plan.parts:
+                faces = np.split(p.loops, np.cumsum(p.counts)[:-1])
+                self.meshes.append(Mesh(p.name, "tunnel", p.co, faces, p.material))
+
+    def roads(self):
+        from . import road_edges, road_mountain, ways_small
+        t = self.t
+        rows = []
+        if "ways" in self.on:
+            for name, q, tags, width in self.pl.raw.walks:
+                # The cut line may have only two vertices over a long, uneven bank.
+                if tags.get("highway") != "steps":
+                    a, b = P.cut_segments(q[:-1], q[1:], 2.)
+                    q = np.vstack([a,b[-1]])
+                z = t.height(*q.T) + .035
+                rows.append(dict(id=name, tags=tags, line=np.column_stack([q,z]).tolist(), width=width))
+        steep = "climbs" in self.on and np.ptp(t.base) > 25
+        for r in roads.roads(t):
+            name = self.ids.get(r.id)
+            source = self.source.get(("road", name))
+            if not source:
+                continue
+            q = np.asarray(r.points)
+            tags = source.tags
+            if steep and not any(r.joins) and not any(np.linalg.norm(q[i]-p) < 1 for i in (0,-1) for tun in self.pl.tunnels for p in (tun.points[0], tun.points[-1])):
+                x, y = q.T
+                span = np.maximum(abs(t.height(x+9,y)-t.height(x-9,y)), abs(t.height(x,y+9)-t.height(x,y-9)))
+                if np.max(span) > 3.6:
+                    try:
+                        plan = road_mountain.fit(dict(id=name, line=q.tolist(), tags=tags, width=r.width),
+                                                 t.height, country=self.rd.country, edits=self.edits)
+                        parts = list(road_edges.pieces(plan, edits=self.edits))
+                    except ValueError as ex:
+                        self.note(name, ex)
+                    else:
+                        if parts:
+                            self.skip_roads.add(r.id)
+                            self.reserve(plan.xy, r.width+4)
+                            for p in parts:
+                                self.meshes.append(Mesh(p.name, "climb", p.vertices, p.faces, p.material))
+                            continue
+            if "ways" in self.on and any(k.startswith(("sidewalk","cycleway")) for k in tags):
+                ln = r.line()
+                rows.append(dict(id=name, tags=tags, width=r.width,
+                                 line=np.column_stack([ln.xy, r.z_centre(ln.s)]).tolist()))
+        if rows:
+            plan = ways_small.build(rows, country=self.rd.country, edits=self.edits)
+            self.paving(plan, "way")
+            for p in plan["pieces"]:
+                self.reserve(p["line"], p["width"])
+
+    def paving(self, plan, kind):
+        for row in plan["left_out"]:
+            self.note(row["id"], row["why"])
+        for p in plan["pieces"]:
+            m = p["mesh"]
+            self.meshes.append(Mesh(p["id"], kind, m["verts"], m["faces"], m["materials"]))
+
+    def buildings(self):
+        from . import real_parts
+        from .building_kinds import worship
+        if not {"outlines","worship"} & self.on:
+            return
+        parts = self.map.of("building_part") if "outlines" in self.on else []
+        relations = {key: th for th in self.map.of("building_relation")
+                     for role,key in th.members if role == "outline"}
+        # Bin the projected centres once, including large plots in each cell they cover.
+        bins = {}
+        for th in parts:
+            if th.rings and len(th.rings[0]) >= 3:
+                xy = self.local.xy(*np.mean(th.rings[0], axis=0))
+                bins.setdefault(tuple(np.floor(np.asarray(xy)/50)), []).append((xy,th))
+        for h in self.pl.raw.houses:
+            source = h.thing
+            if h.fits or h.how == "box":
+                continue
+            dress = "worship" in self.on and sacred(source.tags)
+            if not bins and not dress:
+                continue
+            low, high = h.ring.min(0), h.ring.max(0)
+            a,b = np.floor(low/50).astype(int)
+            c,d = np.floor(high/50).astype(int)
+            near = [p for i in range(a,c+1) for j in range(b,d+1)
+                    for xy,p in bins.get((i,j), ()) if np.all(low <= xy) and np.all(xy <= high)]
+            if not near and not dress:
+                continue
+            try:
+                building = real_parts.from_map(source, near, self.local, relation=relations.get(source.id),
+                                               country=self.rd.country, edits=self.edits) if near else None
+                if dress:
+                    drew = worship.draw(outline=h.ring.tolist(), tags=source.tags, country=self.rd.country,
+                                        parts=building or (), solid=real_parts.solid, level="full", edits=self.edits)
+                elif building and building.parts:
+                    drew = real_parts.draw(building)
+                else:
+                    continue
+                pack = drew.whole()
+                if not len(pack.V) or not np.isfinite(pack.V).all():
+                    continue
+            except ValueError as ex:
+                self.note(source.id, ex)
+                continue
+            self.houses[source.id] = (pack, h.level, drew if dress else None)
+            self.skip_houses.add(h.id)
+            if building:
+                self.rd.notes.extend(building.left_out)
+
+    def hidden_parts(self):
+        ws = self.pl.workshop
+        rooms = set(self.skip_houses)
+        nodes = {n for room in ws.rooms if room.id in rooms for n in room.nodes}
+        walls = {w.id for w in ws.walls if w.a in nodes and w.b in nodes}
+        return rooms | walls
+
+    def drives(self):
+        from . import place_forecourt, ground_wear
+        if "drives" not in self.on:
+            return
+        streets = roads.roads(self.t)
+        if not streets:
+            return
+        # The back garden does not include the strip from door to pavement.
+        # Fit that strip in the street frame, stopping before either neighbour.
+        samples = []
+        for r in streets:
+            ln = r.line()
+            s = np.linspace(0,ln.length,max(2,math.ceil(ln.length/3)+1))
+            centres, tangent, _ = ln.at(s)
+            samples.extend(zip(centres,tangent,r.z_centre(s),[r.edge]*len(s)))
+        points = np.array([a for a,*_ in samples])
+        gardens = [s for s in self.t.stamps if isinstance(s,X.Garden) and s.door]
+        for h in self.pl.raw.houses:
+            q = h.ring
+            centre = q.mean(0)
+            i = np.argmin(np.sum((points-centre)**2,axis=1))
+            origin, u, z, edge = samples[i]
+            v = np.array([-u[1],u[0]])
+            if (centre-origin)@v < 0:
+                v = -v
+            depth = (q-origin)@v
+            gap = depth.min()-edge
+            if not 1.5 < gap < 28:
+                continue
+            left, right = min((q-origin)@u)-1, max((q-origin)@u)+1
+            if right-left > 90:
+                continue
+            base = origin+edge*v
+            front = [base+left*u, base+right*u]
+            back = v*(max(depth)-edge+.3)
+            plot = np.array([*front,front[1]+back,front[0]+back])
+            garden = next((s for s in gardens if np.linalg.norm(np.array(s.door[:2])-centre)<max(5,np.ptp(depth))
+                           and np.dot(s.door[2:],v)<-.5), None)
+            lot = dict(id=h.thing.id, plot=plot.tolist(), street=np.array(front).tolist(), building=q.tolist(),
+                       tags=h.thing.tags, street_z=float(z)+.02, level=h.level)
+            if garden:
+                lot["door"] = garden.door[:2]
+            plan = place_forecourt.build(lot, country=self.rd.country, edits=self.edits, detail="normal")
+            if not plan["ends"]:
+                continue
+            self.paving(plan, "drive")
+            if garden:
+                garden.path = ()
+            for mark in plan["marks"]:
+                line = np.asarray(mark["line"])[:,:2]
+                self.reserve(line, mark["width"])
+                if "wear" in self.on:
+                    ground_wear._stroke(self.t,self.t.channel(ground_wear.TRACE),line,mark["width"],.65)
+
+    def plants(self):
+        from . import green_plan
+        t, rd = self.t, self.rd
+        place_things._clear(t, rd.scatter, self.off, True)
+        if "green" not in self.on or not self.map.of("land"):
+            return
+        patches = green_plan.plan(self.pl, self.map, country=rd.country, region=rd.region or None,
+                                  waters=rd.water.get("water"), treeline=self.treeline, month=self.options.month,
+                                  excluded=self.off, edits=self.edits)
+        if not patches:
+            return
+        used = np.zeros(t.shape,bool)
+        for p in patches:
+            if "runs" in p:
+                mask = place_land.mask(t, p)
+                used |= mask
+                if p.get("shares"):
+                    place_things._paint(t, mask, np.ones(mask.sum()), p["shares"])
+        place_things._clear(t, rd.scatter, used, False)
+        x0,y0,x1,y1 = t.rect
+        for y in np.arange(y0,y1,100):
+            for x in np.arange(x0,x1,100):
+                bounds = (x,y,min(x+100,x1),min(y+100,y1))
+                if not used[t.window(*bounds)].any() and not any(p["kind"]=="plant" for p in patches):
+                    continue
+                level = "normal" if np.hypot(x+50,y+50)<60 else "far"
+                self.green.extend(green_plan.expand(t, patches, bounds=bounds, level=level, edits=self.edits))
+        t.refresh_all()

@@ -211,6 +211,15 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
     col.prop(mk, "place_gardens")
     col.prop(mk, "place_street")
     col.prop(mk, "place_land")
+    if same:
+        from ..core import place_details
+        keys = place_details.available(got)
+        grid = col.grid_flow(columns=2, even_columns=True, align=True)
+        for key in place_details.PARTS:
+            if key in keys:
+                grid.prop(mk, "place_detail_"+key)
+        if {"green", "mountains", "waters"} & keys:
+            col.prop(mk, "place_month", slider=True)
     if same and got.coast is not None:
         row = col.row(align=True)
         row.prop(mk, "place_water", expand=True)

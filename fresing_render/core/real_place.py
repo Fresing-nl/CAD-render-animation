@@ -72,6 +72,8 @@ class Tunnel:
     points: tuple
     width: float
     rail: bool = False
+    source: str = ""
+    tags: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -94,6 +96,8 @@ class Raw:
     level: object = None                           # … that water's level, by number - 1
     removed_fences: set = field(default_factory=set)  # layer removals by map id, before clipping
     map: object = None                             # the map it was made from (``core/place_things.py``, task 1031b)
+    relief: dict = field(default_factory=dict)
+    walks: list = field(default_factory=list)
 
 
 @dataclass
@@ -359,6 +363,10 @@ class _Maker:
                 self.by[th.kind].append((th, a[0]))
             else:
                 self.by[th.kind].append((th, self.rings(th, a[:len(th.rings)], a[len(th.rings):])))
+        features = [(th.what, a) for th,a in self.by["terrain"] if th.points is not None]
+        self.place.raw.relief = dict(cliffs=[(a,None) for k,a in features if k == "cliff"],
+                                     ridges=[a for k,a in features if k == "ridge"],
+                                     peaks=[(*a[0],None) for k,a in features if k == "peak" and len(a)])
         if not any(self.by.values()):
             self.place.notes.append("The map holds nothing in this square.")
 
@@ -740,7 +748,7 @@ class _Maker:
                 if PR.is_tunnel(th.tags) or th.what == "subway" and PR.layer_of(th.tags) < 0:
                     wide = 4.0 if rail else PR.way_of(th, q, keys, False).width
                     self.tunnel_keys.append((keys[0], keys[-1]) if not rail and PR.way_of(th, q, keys, False).row.kind else (None, None))
-                    self.place.tunnels.append(Tunnel(th.tags.get("name", ""), tuple(map(tuple, q.tolist())), wide, rail))
+                    self.place.tunnels.append(Tunnel(th.tags.get("name", ""), tuple(map(tuple, q.tolist())), wide, rail, th.id, th.tags))
                     self.leave("tunnels", 1, P.length(q))
                     continue
                 if rail:
@@ -766,6 +774,8 @@ class _Maker:
                 self.strips.append((th, q, 3.2, "gravel", True))
             elif not way.row.kind:
                 self.strips.append((th, q, way.width, way.slot, False))
+                if th.what in ("path", "steps", "footway", "cycleway", "bridleway", "pedestrian"):
+                    self.place.raw.walks.append((th.id, q, th.tags, way.width))
             else:
                 self.streets.append(way)
         if self.tracks is not None:

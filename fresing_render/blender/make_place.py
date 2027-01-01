@@ -56,6 +56,8 @@ class Job:
     """One place being made. ``state``: running, waiting, done, failed, stopped."""
 
     def __init__(self, scene, make, square=None, country=None, region=None, on_done=None, credit=(), approved=None):
+        from . import maker_world_parts
+        self.details = maker_world_parts.options(scene.fresing.maker)
         self.gardens = bool(scene.fresing.maker.place_gardens)             # task 1015a
         self.street, self.land_too = str(scene.fresing.maker.place_street), bool(scene.fresing.maker.place_land)       # task 1031b
         self.scene_uid = scene.session_uid
@@ -107,7 +109,7 @@ class Job:
         end, error = "failed", ""
         try:
             self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop, self.gardens,
-                                     self.street, self.land_too)
+                                     self.street, self.land_too, details=self.details)
             self._far_land()
             end = "ready"
         except PF.Stopped:
@@ -336,6 +338,8 @@ def clear_builder() -> None:
         _drop_collections(colls)
         bpy.data.scenes.remove(s)
     MS._drop_unused()
+    from . import maker_world_parts
+    maker_world_parts.remove_unused(_drop_collections)
     for c in [c for c in bpy.data.collections if c.get(MS.SHAPES_TAG) is not None and c.library is None and not c.users
               and not c.objects and not c.children]:
         bpy.data.collections.remove(c)
@@ -400,6 +404,8 @@ def _put(scene, j: Job):
         yield W2, clock.now
         with t.still():                                      # (nothing moves it: each crossing's streets are asked once)
             for r in show:
+                if rd.details and r.id in rd.details.skip_roads:
+                    continue
                 ob = MR._new_ribbon(rc, r, mats)
                 if MR._write_one(ob, t, r, rds, rd.ribbons.get(r.id)):
                     ob[MR.KEY] = MR._key(t, r)
@@ -448,10 +454,17 @@ def _put(scene, j: Job):
             for kind in MW.W.KIND_IDS:                       # (a look is 30 … 60 ms of nodes: one a step)
                 MW._kept_look(kind, "")
                 yield W4, clock.now
+            hidden = rd.details.hidden_parts() if rd.details else set()
             for name, part in rd.parts.items():
+                if name.split()[-1] in hidden:
+                    continue
                 ob = MW._new_object(hc, name, part)
                 ML.apply(ob, name, part, ctx, age)
                 yield W4, clock.up("parts")
+    if rd.details:
+        from . import maker_world_parts
+        for _ in maker_world_parts.draw(tmp, coll, rd.details):
+            yield "The details of the place", clock.now
     # ---- lamps, signs, cars, single trees (task 1031b)
     from . import maker_things
     for _ in maker_things.put_steps(tmp, rd.things):
@@ -597,6 +610,9 @@ def _after(scene, j: Job):
     do("The floor", MT.take_the_floor, scene)
     yield words, 0.985
     if pl.sea is not None:
+        if rd.details and rd.details.sea:
+            from . import water_look
+            do("Sea colour", water_look.set_sea, scene, rd.details.sea)
         do("The sea", set_sea, scene, pl)
         yield words, 0.99
         from . import maker_water                             # (only what the real waves wet otherwise than thought)
@@ -649,6 +665,11 @@ def _photo_goes(scene, _put_back) -> None:
 def _things_go(scene, _put_back) -> None:
     """``maker_terrain.BEFORE_REMOVE``: the lamps, cars and single trees go with the ground they stand on (task 1031b)."""
     from . import maker_things
+    from . import maker_world_parts
+    detail = maker_world_parts.collection(scene)
+    if detail:
+        _drop_collections([detail])
+        maker_world_parts.remove_unused(_drop_collections)
     c = maker_things.collection(scene)
     if c is not None:
         _drop_collections([c])
@@ -1067,8 +1088,15 @@ HANDLERS = (("save_pre", place_changes.before_save), ("save_post", place_changes
             ("load_post", _load_post), ("load_post_fail", _load_failed), ("undo_post", _undo_post), ("redo_post", _undo_post), ("render_init", sign))
 
 
+def _open_tunnels(scene, t, tx, ty):
+    if "bore" in t.channels:
+        return t.channels["bore"][t.tile_window(tx, ty)][:-1, :-1] > .5
+
+
 def register():
-    from . import maker_terrain
+    from . import maker_roads, maker_terrain
+    if _open_tunnels not in maker_roads.HIDERS:
+        maker_roads.HIDERS.append(_open_tunnels)
     if _photo_goes not in maker_terrain.BEFORE_REMOVE:
         maker_terrain.BEFORE_REMOVE.append(_photo_goes)
     if _things_go not in maker_terrain.BEFORE_REMOVE:
@@ -1085,7 +1113,9 @@ def register():
 
 
 def unregister():
-    from . import place_far
+    from . import maker_roads, place_far
+    if _open_tunnels in maker_roads.HIDERS:
+        maker_roads.HIDERS.remove(_open_tunnels)
     place_far.unregister()
     cancel()
     from . import maker_terrain

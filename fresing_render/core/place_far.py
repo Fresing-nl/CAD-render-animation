@@ -619,6 +619,7 @@ class Border:
     water: np.ndarray | None = None              # the z of a river or pond that reaches the edge there, else nan
 
     crossings: tuple | None = None
+    detailed: bool = True
     rise: np.ndarray | None = None           # rise across the first strip, from the last cell in the square
 
     @classmethod
@@ -636,7 +637,8 @@ class Border:
             at = at[b.wet[j[at] - r0, i[at] - c0]]
             wet[at] = np.fmax(wet[at], b.surface[j[at] - r0, i[at] - c0])
         return cls(tuple(float(v) for v in t.rect), np.stack([x0 + i * t.step, y0 + j * t.step], 1).astype(np.float64),
-                   t.h[j, i].astype(np.float32), c.astype(np.float32), wet, rise=place_seams.rise(t, j, i))
+                   t.h[j, i].astype(np.float32), c.astype(np.float32), wet, detailed=getattr(t, "detail_far", True),
+                   rise=place_seams.rise(t, j, i) if getattr(t, "detail_seams", True) else None)
 
     @property
     def along(self) -> np.ndarray:
@@ -901,14 +903,17 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
         table[k] = v
     say("picture", 0.4)
     pic = picture(source, rays, photo, zero)
-    district.paint(pic, rays)
+    if border.detailed:
+        district.paint(pic, rays)
     source._check()
     say("woods", 0.85)
     left = TRIANGLES - g.triangles
-    woods, trees = _woods(source, rays, zero, sea, border.rect, min(30000, int(left * 0.55)), district)
+    woods, trees = (None, None)
+    if border.detailed:
+        woods, trees = _woods(source, rays, zero, sea, border.rect, min(30000, int(left * 0.55)), district)
     left -= sum(p.triangles for p in (woods, trees) if p is not None)
     source._check()
-    plan = town_plan.populate(district, left)
+    plan = town_plan.populate(district, left) if border.detailed else town_plan.Town(district, 0)
     town = plan.piece(rays, zero, sea)
     source._check()
     shown = table[kd[face[:, 0]]]

@@ -197,7 +197,8 @@ def build(t: T.Terrain, pl, gardens: bool = True, stop=None) -> Extras | None:
         apart = _meet([st for st in new if isinstance(st, A.Quay)])    # (one that went leaves its neighbour's end open)
         t.refresh_areas([r for st in apart for r in st.areas()])
         _mow(t, pl, new)
-    seams.verge(t, pl.raw.works, g.wet)
+    if getattr(t, "detail_seams", True):
+        seams.verge(t, pl.raw.works, g.wet)
     return out
 
 

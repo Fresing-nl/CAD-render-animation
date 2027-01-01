@@ -237,7 +237,7 @@ def plan(pl, m, *, country="", region=None, year=None, seed=1, month=6, edits=No
     if not kinds:
         return _edited(pl.terrain, [], edits)
     with pl.terrain.still():
-        ground = land._Ground(pl, replace(m, things=things), waters)
+        ground = land._Ground(pl, replace(m, things=things), waters, getattr(pl.raw, "placed", ()))
         if excluded is not None:
             busy = np.asarray(excluded, bool)
             ground.owner[busy] = -1

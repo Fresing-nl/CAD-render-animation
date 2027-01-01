@@ -1,5 +1,7 @@
 """1020e. Measurements on the drawn ground, with no change to the driving surface."""
 
+SECS = 74      # until a run has recorded it (task 1022)
+
 import json
 from types import SimpleNamespace
 

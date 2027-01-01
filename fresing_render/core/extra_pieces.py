@@ -290,7 +290,8 @@ class Bridge(_OnRoad):
 
 def _bridge(t: T.Terrain, b: Bridge) -> Shape:
     r = b.road()
-    ends = seams.approaches(t, r) if b.carries == "road" else {}
+    joins = getattr(t, "detail_seams", True)
+    ends = seams.approaches(t, r) if joins and b.carries == "road" else {}
     M = D.Mesh()
     L = r.line().length
     solid = b.carries == "road"
@@ -352,7 +353,7 @@ def _bridge(t: T.Terrain, b: Bridge) -> Shape:
             if not solid:
                 line[:, 2] = rings[:, 0 if sg < 0 else -1, 2]
             D.railing(M, seams.rail_ends(t, r, line, ends, sg, b.side + side / 2))
-    if b.carries != "jetty":
+    if joins and b.carries != "jetty":
         for i in (0, 1):
             seams.abutment(M, t, b, i, edge[-i] + side, _NO["steel"], _NO["stone"])
     edge = r.edge + b.side

@@ -210,15 +210,16 @@ def _level_arrays(t: T.Terrain, tx: int, ty: int) -> dict:
     kinds = [s.kind for s in t.slots]
     places, noise = _places(t, tx, ty)
     L = G.levels(t.shares, t.tile_window(tx, ty), kinds, t.step, noise=noise)
-    use = GW.marks(t, (tx, ty), L, getattr(t, "_fr_used", ()))
+    wear = getattr(t, "detail_wear", True)
+    use = GW.marks(t, (tx, ty), L, getattr(t, "_fr_used", ())) if wear else np.zeros((*L.shape[1:], 4), np.float32)
     Z = G.bases(L, kinds).reshape(T.SLOTS, -1).T
     wheels = getattr(t, "_wheel_marks", (None, {}))[1].get((tx, ty))
     if wheels is not None:
         np.maximum(use[..., 0], wheels, out=use[..., 0])
     tone = G.tints(L, kinds, places)
     tone[..., :3] *= (1.0 - .18 * use[..., 0:1] - .36 * use[..., 3:4])
-    return {"use": use.reshape(-1, 4), "edge": G.contacts(L, kinds, places).reshape(-1, 4),
-            "pool": GW.pools(t, t.tile_window(tx, ty)).ravel(), "z0": np.ascontiguousarray(Z[:, :4]), "z1": np.ascontiguousarray(Z[:, 4:]),
+    return {"use": use.reshape(-1, 4), "edge": (G.contacts(L, kinds, places) if wear else np.zeros_like(use)).reshape(-1, 4),
+            "pool": GW.pools(t, t.tile_window(tx, ty)).ravel() if wear else np.zeros(len(Z), np.float32), "z0": np.ascontiguousarray(Z[:, :4]), "z1": np.ascontiguousarray(Z[:, 4:]),
             "tt": tone.reshape(-1, 4), "one": G.alone(L).reshape(-1), "vary": places}
 
 

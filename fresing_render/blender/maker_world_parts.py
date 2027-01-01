@@ -1,0 +1,175 @@
+"""Draw the optional Real place passes in the disposable builder scene."""
+from __future__ import annotations
+
+import bpy
+import numpy as np
+from bpy.props import BoolProperty, IntProperty
+
+from ..core import place_details as D
+
+TAG = "fr_place_details"
+KEY = "fr_place_source"
+MAKER_PROPS = {
+    "place_detail_"+key: BoolProperty(name=title, default=True,
+        description=f"{title} on the next Make. Turn off to keep the simpler drawing of this part")
+    for key, title in D.PARTS.items()
+}
+MAKER_PROPS["place_month"] = IntProperty(name="Month", min=1, max=12, default=6,
+    description="Month of the year for snow, leaves and water on the next Make. January is 1")
+
+
+def options(mk):
+    return D.Options(frozenset(key for key in D.PARTS if getattr(mk, "place_detail_"+key)), mk.place_month)
+
+
+def material(key, kind):
+    from ..core import ways_small, place_forecourt
+    from ..core.waterway_things.mesh import LOOKS
+    name = f"FR place {kind} {key}"
+    mat = bpy.data.materials.get(name)
+    if mat:
+        return mat
+    finish = place_forecourt.FINISH if kind == "drive" else ways_small.FINISH
+    if key in finish:
+        rgb, rough, _ = finish[key]
+        colour = tuple((v/255.)**2.2 for v in bytes.fromhex(rgb))
+    else:
+        colour, rough, _ = LOOKS.get(key, LOOKS["concrete"])
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = (*colour,1)
+    mat.roughness = rough
+    mat.use_nodes = True
+    bs = mat.node_tree.nodes.get("Principled BSDF")
+    bs.inputs["Base Color"].default_value = mat.diffuse_color
+    bs.inputs["Roughness"].default_value = rough
+    if key in ("steel","iron","zinc"):
+        bs.inputs["Metallic"].default_value = .7
+    return mat
+
+
+def _mesh(piece, water):
+    me = bpy.data.meshes.new("FR place "+piece.name)
+    co = np.asarray(piece.vertices, np.float32)
+    faces = piece.faces
+    counts = np.fromiter(map(len,faces),np.int32)
+    loops = np.concatenate(faces).astype(np.int32)
+    me.vertices.add(len(co))
+    me.vertices.foreach_set("co", co.ravel())
+    me.loops.add(len(loops))
+    me.loops.foreach_set("vertex_index",loops)
+    me.polygons.add(len(faces))
+    me.polygons.foreach_set("loop_start",(np.cumsum(counts)-counts).astype(np.int32))
+    looks = [piece.finishes] if isinstance(piece.finishes,str) else piece.finishes
+    keys = dict.fromkeys(looks)
+    for i,k in enumerate(keys):
+        keys[k] = i
+        me.materials.append(water if k == "water" and water else material(k,piece.kind))
+    if len(keys) > 1:
+        me.polygons.foreach_set("material_index",np.fromiter((keys[k] for k in looks),np.int32))
+    for k,v in piece.attrs.items():
+        a = np.asarray(v,np.float32)
+        if a.size == len(co):
+            me.attributes.new(k,"FLOAT","POINT").data.foreach_set("value", a.ravel())
+    me.update(calc_edges=True)
+    return me
+
+
+def _object(col, key, data):
+    ob = bpy.data.objects.new("FR place "+key, data)
+    ob[KEY] = key
+    col.objects.link(ob)
+    return ob
+
+
+def _plants(col, rows):
+    """Reuse the rock instancer. One copy of a plant mesh per variant and season."""
+    from . import maker_scatter as MS, mountain_pieces as MP
+    from ..core import green_plan
+    shapes = bpy.data.collections.new("FR place plant shapes")
+    shapes[TAG] = True
+    cache, sizes, indices = {}, [], []
+    for row in rows:
+        key = (row["plant"],row["variant"],row["lod"],row["role"],row["month"])
+        if key not in cache:
+            i = len(cache)
+            name = f"FR green {i:04d} {key[0]}"
+            buf = green_plan.shape(row)
+            vs = buf.arrays()[0]
+            height = float(vs[:,2].max()) if len(vs) else 1.
+            mesh = MS.mesh_from(name,buf)
+            shapes.objects.link(bpy.data.objects.new(name,mesh))
+            cache[key] = i, max(height,.01)
+            yield
+        i,height = cache[key]
+        sizes.append(row["size"][2]/height)
+        indices.append(i)
+    me = bpy.data.meshes.new("FR place green")
+    me.vertices.add(len(rows))
+    me.vertices.foreach_set("co",np.array([p["place"] for p in rows],np.float32).ravel())
+    rotations = np.zeros((len(rows),3),np.float32)
+    rotations[:,2] = [p["turn"] for p in rows]
+    me.attributes.new("fr_turn","FLOAT_VECTOR","POINT").data.foreach_set("vector",rotations.ravel())
+    me.attributes.new("fr_size","FLOAT","POINT").data.foreach_set("value",np.array(sizes,np.float32))
+    me.attributes.new("fr_shape","INT","POINT").data.foreach_set("value",np.array(indices,np.int32))
+    ob = _object(col,"Seasonal plants",me)
+    mod = ob.modifiers.new("Plants","NODES")
+    mod.node_group = MP._stone_group()
+    MS.set_input(mod,"Shapes",shapes)
+
+
+def draw(tmp, parent, d):
+    from . import bridge_pieces, buildings, mountain_pieces as MP, maker_water
+    from ..core.building_kinds import worship
+    col = bpy.data.collections.new("FR Real place details")
+    col[TAG] = True
+    parent.children.link(col)
+    waters = maker_water.objects(tmp)
+    surfaces = {}
+    for key in (*d.reaches,*d.canals):
+        ob = waters.get(key)
+        if ob:
+            surfaces[key] = ob.active_material
+            ob.hide_render = ob.hide_viewport = True
+    for p in d.meshes:
+        if not len(p.faces):
+            continue
+        me = _mesh(p,surfaces.get(p.body))
+        _object(col,p.name,me)
+        yield
+    for key, (pack, z, drawing) in d.houses.items():
+        me = buildings.mesh("FR "+key,pack)
+        if drawing is not None:
+            worship.apply_glass(drawing,me,bpy.data.materials.new)
+        ob = _object(col,key,me)
+        ob.location.z = z
+        yield
+    for plan in d.bridges:
+        root = bridge_pieces.make(tmp,plan,detail="normal",collection=col)
+        root[KEY] = plan.key
+        yield
+    for i,xyz in enumerate(d.lights):
+        data = bpy.data.lights.new("Tunnel lamp","POINT")
+        data.energy = 65
+        _object(col,f"Tunnel lamp {i}",data).location = xyz
+    if d.rocks:
+        kind, skin, stones = d.rocks
+        for label, fn, part in (("Wall",MP.mesh,skin),("Stones",MP.stones,stones)):
+            if not len(part.v if label == "Wall" else part):
+                continue
+            ob = fn(f"FR {label} {col.session_uid}",part,kind,tmp)
+            tmp.collection.objects.unlink(ob)
+            col.objects.link(ob)
+            ob[KEY] = label
+            yield
+    if d.green:
+        yield from _plants(col,d.green)
+
+
+def collection(scene):
+    from . import maker_terrain
+    tc = maker_terrain.collection(scene)
+    return next((c for c in tc.children if c.get(TAG)),None) if tc else None
+
+
+def remove_unused(drop):
+    drop([c for c in bpy.data.collections if c.get(TAG) and not c.users and not c.library])
