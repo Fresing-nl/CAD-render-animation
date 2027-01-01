@@ -204,6 +204,10 @@ def luggage_room(v):
     """Suitcases and bags in rows, another order behind every flap; one in three is half empty."""
     b = Room(v)
     b.add(*nook("LUGGAGE ROOM", "room_grey", v.room, "+y", "dark"))
+    if v.full and v.berth:
+        from ..bus_inside._service import berth
+        berth(b)
+        return b.done()
     rnd = np.random.default_rng(23 + int(v.nth))
     if b.near:                                                         # ribs on the floor, a lamp under the ceiling
         for k in range(v.pick(5, 3, 0)):

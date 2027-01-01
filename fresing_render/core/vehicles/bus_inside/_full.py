@@ -46,7 +46,13 @@ def fit(lay, pieces, split):
         m = Shape("ramp", "Boarding ramp", ramp, full=True)
         v = modular.Values(m, {"floor_z": lay.floor_at(x)})
         pieces.append(modular.Piece(m, v, (x, 0, 0), (1, lay.s), kind="inside"))
+    berth = next((p for p in pieces if coach and p.module.id == "luggage_room"
+                  and p.v.room[1] - p.v.room[0] >= 1.95 and p.v.room[5] - p.v.room[4] >= .78), None)
     for i, p in enumerate(pieces):
+        if p is berth:
+            m = replace(p.module, full=True)
+            out.append(replace(p, module=m, v=modular.Values(m, dict(p.v._got, berth=True))))
+            continue
         if p.module.id == "sill_room" and not coach:
             m = replace(p.module, full=True)
             out.append(replace(p, module=m, v=modular.Values(m, dict(p.v._got, low="low" in L.tags))))

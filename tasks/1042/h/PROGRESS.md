@@ -1,5 +1,7 @@
 # 1042h – Inside a bus
 
+**1 Jan, 23:35 UTC** • The touring coach now has a crew berth, washroom and galley. The doors reveal fittings, water tanks and plumbing. Next I’ll check their movement against nearby parts.
+
 **1 Jan, 23:33 UTC** • The first assembly check found 40 problems on the city bus. After rerouting and moving the fittings, both standard buses now give zero rows. Next I’ll check the open fittings too.
 
 **1 Jan, 23:30 UTC** • The city poles meet the rails. Both buses show line 12. The coach bins have shelves, lids, reading lamps and air outlets. Next are the coach service spaces.

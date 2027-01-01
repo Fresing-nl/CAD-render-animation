@@ -94,7 +94,11 @@ def cabin(v):
     if not b.near:
         b.block("TOILET CABIN", "panel_light", (L - .02, .80, H), (-L / 2, .80, z + H / 2), 0, 0)
         return b.done()
-    b.add(plate("TOILET CABIN", "panel_light", rounded([(-.01, 1.20), (-.01, .40), (-L + .01, .40), (-L + .01, 1.20)], [0, .07, .07, 0], v.pick(8, 2, 1)), TOP, z, z + H))
+    if v.full:
+        from ._service import door, washroom
+        washroom(b, L, z)
+    else:
+        b.add(plate("TOILET CABIN", "panel_light", rounded([(-.01, 1.20), (-.01, .40), (-L + .01, .40), (-L + .01, 1.20)], [0, .07, .07, 0], v.pick(8, 2, 1)), TOP, z, z + H))
     x = -L / 2
     b.add(plate("CABIN DOOR", "headliner", rounded([(x - .30, z + .03), (x + .30, z + .03), (x + .30, z + 1.66), (x - .30, z + 1.66)], .05, v.pick(5, 1, 1)), SIDE, .388, .400))
     if v.close:
@@ -107,6 +111,9 @@ def cabin(v):
             b.add(flat("CABIN SIGN PICTURE", "screen_white", [(x + s * .027 - w / 2, .3832, z + 1.38), (x + s * .027 + w / 2, .3832, z + 1.38), (x + s * .027 + .010, .3832, z + 1.442), (x + s * .027 - .010, .3832, z + 1.442)]))
         b.block("CABIN LIGHT", "button_red", (.05, .006, .014), (x, .386, z + 1.69), .002, 1)
         b.add(tube("GRAB BAR", "alu", [(-.022, .372, z + .70), (-.022, .345, z + .72), (-.022, .345, z + 1.30), (-.022, .372, z + 1.32)], .011, 8))
+    if v.full:
+        names = {"CABIN DOOR", "WC LINER", "CABIN HANDLE", "CABIN LOCK", "CABIN SIGN", "CABIN SIGN PICTURE"}
+        door(b, "wc_door", (x - .302, .382, z), -89, 1.66, names)
     return b.done()
 
 
@@ -116,8 +123,12 @@ def kitchen(v):
     if not b.near:
         b.block("KITCHEN", "panel_light", (L - .02, .62, 1.05), (-L / 2, .88, z + .53), 0, 0)
         return b.done()
-    b.block("KITCHEN", "panel_light", (L - .02, .60, .90), (-L / 2, .89, z + .45), .02, v.pick(2, 1, 0))
-    b.block("KITCHEN TOP", "stainless", (L, .63, .025), (-L / 2, .885, z + .913), .006, v.pick(2, 0, 0))
+    if v.full:
+        from ._service import door, galley
+        galley(b, L, z)
+    else:
+        b.block("KITCHEN", "panel_light", (L - .02, .60, .90), (-L / 2, .89, z + .45), .02, v.pick(2, 1, 0))
+        b.block("KITCHEN TOP", "stainless", (L, .63, .025), (-L / 2, .885, z + .913), .006, v.pick(2, 0, 0))
     b.block("COFFEE MACHINE", "shell_dark", (.24, .30, .19), (-L + .16, 1.00, z + 1.02), .02, v.pick(2, 0, 0))
     b.block("FRIDGE", "shell_grey", (L * .56, .012, .74), (-L * .69 + .01, .586, z + .47), .006, v.pick(1, 0, 0))
     if v.close:
@@ -126,8 +137,16 @@ def kitchen(v):
         b.block("COFFEE MACHINE", "chrome", (.17, .06, .012), (-L + .16, .83, z + .932), .003, 1), b.block("COFFEE MACHINE", "shell_dark", (.18, .09, .055), (-L + .16, .84, z + 1.088), .012, 2)
         b.add(revolve("COFFEE JUG", "smoke", [(0, 0), (.045, 0), (.052, .03), (.045, .075), (.032, .095), (0, .095)], 22, "z").moved(t=(-L + .16, .83, z + .938)))
         b.block("DISPLAY", "screen_blue", (.07, .004, .030), (-L + .16, .794, z + 1.092), .001, 1)
-        b.block("SINK", "dark", (.24, .28, .004), (-.17, .86, z + .9262), .001, 1), b.add(tube("SINK EDGE", "chrome", [(-.17 + p * .12, .86 + q * .14, z + .928) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .005, 6, closed=True))
+        if not v.full:
+            b.block("SINK", "dark", (.24, .28, .004), (-.17, .86, z + .9262), .001, 1)
+        b.add(tube("SINK EDGE", "chrome", [(-.17 + p * .12, .86 + q * .14, z + .928) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .005, 6, closed=True))
         b.add(tube("TAP", "chrome", bend([(-.17, 1.05, z + .925), (-.17, 1.05, z + 1.08), (-.17, 1.02, z + 1.12), (-.17, .95, z + 1.10), (-.17, .93, z + 1.07)], 4), .009, 9))
+    if v.full:
+        # The second pull belongs to the cooler.
+        for p in b.out:
+            if p.name == "CABINET HANDLE" and p.V[:, 0].mean() < -.40 * L:
+                p.name = "FRIDGE HANDLE"
+        door(b, "galley", (-.039 * L, .577, z), 91, .84, {"CABINET DOOR", "CABINET HANDLE", "CABINET LINER", "CABINET CATCH"})
     return b.done()
 
 

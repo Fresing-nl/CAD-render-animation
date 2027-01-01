@@ -67,3 +67,21 @@ def test_gate_entry_and_tip_seat():
     assert {"brake", "accelerator", "cab_gate", "lift"} <= driver.doors.keys()
     assert {"SPEEDOMETER TICK", "TACHOMETER TICK"} <= {p.name for p in driver.parts}
     assert sorted(q.shares().values()) == [.5, .75, 1.]
+
+
+def test_coach_service_and_split_pose():
+    sp = V.change(layout("coach").sp, inside=("toilet", "kitchen", "table"))
+    q = F.FRAME.layout(V.change(sp, bin_lid=85, tray=35, wc_door=80, galley=65))
+    ps = q.full_pieces(True)
+    posed = q.shares()
+    keys = set()
+    for i, fitting, name in (("luggage_room", "MATTRESS", ""), ("rack", "BIN LINER", "bin_lid"),
+                             ("kitchen", "DRAIN PIPE", "galley"), ("toilet", "BOWL", "wc_door"), ("travel", "NET EDGE", "tray")):
+        p = next(p for p in ps if p.module.id == i and p.module.full)
+        m = modular.placed(modular.model_of(p, "full", True, F.BUDGET), p)
+        assert any(a.name == fitting for a in m.parts)
+        if name:
+            assert all(posed[n] == q.sp[name] / 100 for n in m.doors)
+            keys.update(m.doors)
+    assert len(keys) == 5
+    assert len(posed) == sum(2 if p.module.id == "travel" else 1 for p in ps if p.module.id in ("rack", "kitchen", "toilet", "travel"))
