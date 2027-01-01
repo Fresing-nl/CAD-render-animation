@@ -66,4 +66,3 @@ Opened the linked photographs at thumbnail size. Widths below are **guesses in m
 * Bolt cast bollard feet and ladder returns to the cap, hook a hanging ring through an eye, bolt rubber or timber buffers to the wall. Seat the bars in a drain frame. Use 290 mm rung spacing.
 * Seat gates against a sill. Hinge timber leaves with straps and heel pins or guide stiffened steel panels on tracks. Bolt the rack or cylinder to the operating frame. Link the gate and paddle stroke to water level. Carry a walkway and guard on posts. Lift a water-filled tray on guides or draw it up rails. Keep the end doors closed in transit.
 * Support a steel trough on piers. Mount a swing deck on a bearing or suspend a deck between guide towers. Brace landings on driven piles, set shed rafters on posts, fit pump elbows with joint flanges and carry a culvert under a headwall. Sizes outside the class table and all finishes are guesses for scenes.
-

@@ -293,3 +293,24 @@ def test_sheet_fold_at_end_of_aqueduct_approach():
                     items=[dict(id='site', s=45, kind='aqueduct', setup=2)])
     validate(p)
     assert 'site' in meshes(p)
+
+
+def test_persistent_canal_choices_in_joined_place():
+    import sys
+    from pathlib import Path
+    from fresing_render.core import place_details as D, place_fit
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tasks/1035/z'))
+    try:
+        import views
+    finally:
+        sys.path.pop(0)
+    pl = views.square('canal', 240)
+    key = next(t.id for t in pl.raw.map.things if t.what == 'canal')
+    additions = [dict(id='inner', s=95, kind='marina', setup=1)]
+    edits = {key: {'items': additions, 'detail': 'near'}, 'inner': {'setup': 3}}
+    rd = place_fit.work_out(lambda: pl, details=D.Options(frozenset({'canals','seams'}), edits=edits))
+    plan, = rd.details.canals.values()
+    assert 'inner' in meshes(plan)
+    assert any(p.name.endswith('/ladder') for p in plan.pieces)
+    assert np.ptp(meshes(plan)['inner'].vertices[:, 1]) > 33
+    assert np.isfinite(rd.details.t.base).all()

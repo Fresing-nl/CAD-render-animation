@@ -220,7 +220,7 @@ class Drawing:
         s = plan.section
         half = s.width/2
         outer = half+s.run+.46+1.6
-        reach = outer+s.path+3*t.step
+        reach = outer+s.path+3*t.step+max((max(row[3]) for row in plan.pockets), default=0.)
         win = t.window(*(xy.min(0)-reach), *(xy.max(0)+reach))
         if win is None:
             return
@@ -230,7 +230,7 @@ class Drawing:
         path = (side > 0) | (s.style in ("town","venice","french"))
         end = outer+np.where(path,s.path,0.)
         self.off[win] |= dist <= end+t.step
-        if not self.t.detail_seams:
+        if not self.t.detail_seams and not plan.pockets:
             return
         stations = water._arc(xy)
         _, along = P.near(g, xy[:-1], xy[1:], reach, (stations[:-1], stations[1:]))
@@ -238,9 +238,19 @@ class Drawing:
                       [h for a,b,h,k in plan.reaches]+[plan.reaches[-1][3]])
         weight = np.clip(2-(dist-end)/t.step,0,1)
         weight[dist < half+s.run] = 0.
+        if not self.t.detail_seams:
+            weight.fill(0.)
+        grade = z+s.freeboard-.08
+        for start, stop, sign, offsets, surface in plan.pockets:
+            lip = half+np.interp(along, np.linspace(start, stop, len(offsets)), offsets)
+            mask = ((side == sign) & (along >= start) & (along <= stop)
+                    & (dist <= lip+t.step))
+            self.off[win] |= mask
+            weight[mask] = 1.
+            grade[mask] = surface-s.depth
         if self.pl.raw.quay is not None:
             weight[self.pl.raw.quay[win]] = 0.
-        t.base[win] += weight*(z+s.freeboard-.08-t.base[win])
+        t.base[win] += weight*(grade-t.base[win])
         t.refresh_all()
 
     def relief(self):

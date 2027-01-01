@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**1 Jan 23:24 UTC** · A saved list of edits can add a marina and cut its pocket in the bank. Close views round off the map bends. Next are the edge figures and the picture page.
+![Marina](../../1043_page/d/marina.jpg)
+
 **1 Jan 23:22 UTC** · Rounded the lock divider, added fenders and closed gaps round the side ponds. Fixed a sheet ending a fraction past the aqueduct approach. Next are measurements and final tests.
 ![Stone](../../1043_page/d/stone.jpg)
 

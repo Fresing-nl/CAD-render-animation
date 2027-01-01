@@ -45,6 +45,15 @@ def _aqueduct(m, x, a, b, w, top, base, n, detail):
             m.turned('stone', u, v, [(base-9,.91), (base-1.91,.73), (base-1.42,.97)], 12)
 
 
+def pocket(kind, n, t):
+    """Distance beyond the old bank. Shared with the terrain cut."""
+    depth = 5+2*n if kind == 'boathouse' else 7+4*n
+    if kind == 'basin':
+        return depth*math.sin(math.pi*t)**2*(1+.28*(n-2)*math.sin(math.tau*t))
+    f = min(1., min(t,1-t)*5.5)
+    return depth*f*f*(3-2*f)
+
+
 def cut(m, item, sec, z, detail):
     """Replace the entire strip here so a new mouth cannot have a bank across it."""
     kind, x, a, b = (item[k] for k in ('kind', 's', 'start', 'end'))
@@ -66,12 +75,7 @@ def cut(m, item, sec, z, detail):
     for j in range(steps+1):
         t = j/steps
         u = a+(b-a)*t
-        d = depth*math.sin(math.pi*t)**2
-        if kind == 'basin':
-            d *= 1+.28*(n-2)*math.sin(math.tau*t)
-        if kind != 'basin':
-            f = min(1., min(t,1-t)*5.5)
-            d = depth*f*f*(3-2*f)
+        d = pocket(kind, n, t)
         v = side*(w+d)
         if prev:
             r,s = prev

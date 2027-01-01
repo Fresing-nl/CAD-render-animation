@@ -16,3 +16,29 @@ weir and siphon. Give the user override in edits[id]. Unknown dimensions,
 regional defaults and setups are visual guesses. Inspect notes for omissions.
 Plan pieces hold named faces, colours and vertices. Rebuild at each slider value.
 Ends still give level, width, cross fall, direction, line and surface for the world.
+
+## Joining a place
+
+The existing place options take an edit dictionary. Give a canal way an
+`items` list there for additional sites and `detail` for the whole line.
+Mapped gate pairs still supply the length. The earlier node gives the ID.
+The pair carries its tags through. An edit under that ID takes precedence.
+For example, use the following on an invented level canal at least 250 m long.
+
+```python
+edits = {'way/1': {'bank': 'sheet', 'setup': 3, 'detail': 'near',
+                   'items': [{'id': 'branch', 'kind': 'marina', 'side': -1, 's': 50},
+                             {'id': 'flight', 'kind': 'lock', 's': 155, 'length': 24,
+                              'width': 5.3, 'layout': 'staircase', 'drop': 4.5}]},
+         'branch': {'setup': 2}, 'flight': {'slider': 45, 'gear': 'wind'}}
+```
+
+Setup 1 / 2 / 3 spaces moorings at 32 / 24 / 18 m with timber / tyre / rubber
+fenders and one / two / three rings. It gives two / three / four chambers on
+a staircase, two / three / four running stations on an incline, three / four /
+five hoist frames, one / two / three pipes, culvert cells, weir bays or wet
+slips, three / four / five marina berths, and wider decks on crossings.
+A lift or incline uses vertical gates. Ponds replace the bypass. A double
+operates both lanes together. Use a single lock for side ponds. Choose the
+gate and drive separately. Turn the slider backwards for the return trip.
+The weir drop is stationary. A pump's outlet grows with the setting.

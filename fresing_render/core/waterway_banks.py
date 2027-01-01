@@ -145,6 +145,7 @@ class Plan:
     notes: list = field(default_factory=list)
     states: dict = field(default_factory=dict)
     guesses: dict = field(default_factory=dict)
+    pockets: list = field(default_factory=list)  # start, end, side, offsets from bank, water level
     reaches: list = field(default_factory=list)  # start m, end m, start z, end z
 
     def level(self, s):
@@ -178,6 +179,33 @@ def _line(line):
         raise ValueError('Split the waterway where it doubles back on itself.')
     mid /= np.maximum(.5, (mid*left[1:]).sum(axis=1))[:, None]
     return xy, np.r_[0., distance.cumsum()], np.vstack((left[0], mid, left[-1])), along
+
+
+def _rounded(stations, xy, left, chambers):
+    """Round each free corner on both offset lines with the same quadratic blend.
+
+    Keep station numbers, tangents at each end and every chamber joint fixed.
+    The bend itself only moves by a quarter of the tangent difference.
+    """
+    if len(stations) == 2:
+        return stations, xy, left
+    fixed = {w[k] for w in chambers for k in ('start', 'end')}
+    samples = [stations[0]]
+    centres, normals = [xy[0]], [left[0]]
+    for i, s in enumerate(stations[1:-1], 1):
+        radius = min(2., .36*(s-stations[i-1]), .36*(stations[i+1]-s))
+        if s in fixed or radius < .05 or np.allclose(left[i-1:i+2], left[i]):
+            samples.append(s)
+            centres.append(xy[i])
+            normals.append(left[i])
+            continue
+        t = np.linspace(0., 1., 17)[:, None]
+        samples.extend(np.linspace(s-radius, s+radius, len(t)))
+        for values, target in ((xy, centres), (left, normals)):
+            before = (values[i-1]-values[i])*(radius/(s-stations[i-1]))
+            after = (values[i+1]-values[i])*(radius/(stations[i+1]-s))
+            target.extend(values[i]+before*(1-t)**2+after*t**2)
+    return np.r_[samples, stations[-1]], np.vstack([*centres, xy[-1]]), np.vstack([*normals, left[-1]])
 
 
 def _items(plan, items, stations, along, edits):
@@ -266,6 +294,8 @@ def build(name, line, tags, *, country='', year=None, style=None, level=0., fall
     edits = edits or {}
     own = edits.get(name, {})
     tags = {**tags, **own}
+    detail = own.get('detail', detail)
+    items = [*items, *own.get('items', ())]
     plan = Plan(section(tags, country, own.get('style', style), year))
     if own.get('deleted'):
         return plan
@@ -308,6 +338,9 @@ def build(name, line, tags, *, country='', year=None, style=None, level=0., fall
         key = w['id']
         if w['kind'] in structures.CUTS:
             structures.cut(make(key), w, plan.section, z, detail)
+            if w['kind'] in ('basin', 'marina', 'boathouse'):
+                offsets = [structures.pocket(w['kind'], w['setup'], i/128) for i in range(129)]
+                plan.pockets.append((end, w['end'], w['side'], offsets, z))
             level = z-w['drop'] if w['kind'] == 'weir' else z
             if w['kind'] == 'weir':
                 plan.reaches.extend([(end, w['s']-.5, z, z), (w['s']-.5, w['s']+1, z, level),
@@ -326,6 +359,8 @@ def build(name, line, tags, *, country='', year=None, style=None, level=0., fall
             structures.crossing(make(item['id']), item, plan.section, plan.level(item['s']), detail)
         elif item['kind'] != 'lock' and item['kind'] not in structures.CUTS:
             details.draw(make(item['id']), item, plan.section, plan.level(item['s']), detail)
+    if detail == 'near':
+        stations, xy, left = _rounded(stations, xy, left, chambers)
     for m in shapes:
         edit = edits.get(m.name, {})
         if m.faces and not edit.get('deleted'):
