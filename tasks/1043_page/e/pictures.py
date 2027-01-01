@@ -135,6 +135,10 @@ def edge_site(name):
                            60, step=.5, grass=False)
 
 
+def eye(name):
+    return (-3.75, -.4, 1.65) if name == "bank" else (0., 0., 1.62)
+
+
 def edges(name):
     from fresing_render.core import green_edge, place_land
     pl = edge_site(name)
@@ -144,7 +148,7 @@ def edges(name):
             continue
         lengths, turns = [], []
         mask = place_land.mask(pl.terrain, p)
-        for strip in green_edge.strips(pl.terrain, mask, (0., 0.)):
+        for strip in green_edge.strips(pl.terrain, mask, eye(name)[:2]):
             delta = np.diff(strip, axis=0)
             lengths.extend(np.linalg.norm(delta, axis=1))
             turns.extend(abs(np.diff(np.unwrap(np.arctan2(delta[:, 1], delta[:, 0])))))
@@ -154,12 +158,16 @@ def edges(name):
 
 
 def street(sc, name):
-    at = (0., 0., 1.62)
-    target = {"bank": (-1.66, 4., .49), "wood": (1.33, 5., .83), "lawn": (.62, 4., .38)}[name]
+    at = eye(name)
+    target = {"bank": (-1.5, 3., .32), "wood": (2., 3.8, .63), "lawn": (.62, 4., .38)}[name]
     photo.camera(sc, at, target, 32)
+    if name == "bank":
+        # Keep the ordinary ditch. The optional detailed bed crosses the camera on 1035z.
+        sc.fresing.maker.place_detail_rivers = False
+    sc.view_layers[0].update()
     make_place.make_now(sc, lambda: edge_site(name), place_store.Square.of(sample.LAT, sample.LON, 60))
-    photo.sky(sc, "morning" if name == "wood" else "noon")
-    sc.view_settings.exposure = .56
+    photo.sky(sc, "grey" if name == "bank" else "noon")
+    sc.view_settings.exposure = .56 if name == "lawn" else 1.15
     snap(sc, name, at, target, 32)
     if name == "wood":
         snap(sc, "thirty", (0, -23, 19.3), (0, 0, 0), 35)
@@ -171,8 +179,9 @@ def run(name):
     sc.render.image_settings.file_format = "JPEG"
     sc.render.image_settings.quality = 91
     if name in ("wood", "lawn", "bank"):
+        edges(name)
         street(sc, name)
-    elif name != "square":
+    elif name not in ("square", "build"):
         bed(sc, name)
     else:
         at, target = (0, 0, 1.65), (1, 7, .8)
@@ -180,6 +189,8 @@ def run(name):
         start = time.perf_counter()
         make_place.make_now(sc, lambda: square(1000), place_store.Square.of(sample.LAT, sample.LON, 1000))
         stats("build", start)
+        if name == "build":
+            return
         photo.sky(sc, "noon")
         for i in range(3):
             snap(sc, "square", at, target)

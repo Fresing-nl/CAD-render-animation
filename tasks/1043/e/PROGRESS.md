@@ -1,5 +1,9 @@
 # 1043e · Green, close by
 
+**23:32 UTC** · The noon view shows the wood edge from the path up through the trees. The extra riverbed crosses eye height on the test ditch. Next I’ll show its plants with the ordinary ditch.
+![Wood edge](../../1043_page/e/wood.jpg)
+![January](../../1043_page/e/winter.jpg)
+
 **23:30 UTC** · The same square used 3,704 MiB at peak, down from 3,988 on the first pass. The old peak was 3,350. I’m checking the edge pictures and repeating the build times.
 ![The joined world](before.jpg)
 ![The same square now](../../1043_page/e/square.jpg)
