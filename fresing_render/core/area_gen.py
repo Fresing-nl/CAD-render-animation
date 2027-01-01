@@ -469,6 +469,27 @@ def _stand(site: WK.Site, x: float, y: float, turn: float, base: str) -> tuple:
     return (x, y, turn)
 
 
+def _loading(site, corners, base):
+    """Place the front axle on a straight the chosen route actually uses."""
+    gate, end, across, back, near, _ = corners
+    access = site.p["access"]
+    if access == "dock":
+        # Back in, trailer tail one metre short of the end of the lane.
+        sign = 1 if gate[1] > end[1] else -1
+        return [(end[0], end[1] + sign * (1 - WK.LORRY[1]), 90 if sign > 0 else 270)]
+    legs = {
+        "fork": [(near, back)],
+        "elbow": [(end, across)],
+        "hook": [(end, across)],
+    }.get(access, [(back, near), (end, across)])
+    stands = []
+    for a, b in legs:
+        sign = 1 if b[0] > a[0] else -1
+        x = (a[0] + b[0] - sign * sum(WK.LORRY[:2])) / 2
+        stands.append(_stand(site, r3(x), a[1], 0 if sign > 0 else 180, base if not stands else "gravel"))
+    return stands
+
+
 def _more_masts(site: WK.Site, spots, height: float, p: dict, left: list) -> None:
     """Light masts where the raster is free, before anything else is put down."""
     lost = 0
@@ -577,13 +598,14 @@ def _yard(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
     _more_masts(site, masts, rule.mast if rule else 10.0 if size == "S" else 12.0, p, left)
     _door_paint(site, halls, base)
     turn = 180.0 if side > 0 else 0.0
-    stands = [(lx0, front - 15, 270)] if p.get("access") == "dock" else [_stand(site, r3(lx0 + side * 13.5), near, turn, base), (r3(xb - side * 13.5), D, 0.0 if side > 0 else 180.0)]
+    stands = _loading(site, loops[0], base) if "access" in p else [
+        _stand(site, r3(lx0 + side * 13.5), near, turn, base), (r3(xb - side * 13.5), D, 0.0 if side > 0 else 180.0)]
     if base != "gravel":
         w = main.main[3] / 2
         WK.crossing(site, r3(lx0 + side * (w + 3.4)), D, 7.0, True)
         for s in (-1.5, 1.5):
             site.strip("white", [(lx0 + side * (w + 3.4) + s, front - 0.6), (lx0 + side * (w + 3.4) + s, D + 3.7)], 0.1)
-        for x, y, t in (() if p.get("access") not in (None, "ring") else ((lx0, south + 9.0, 90.0), ((lx0 + xb) / 2, -C, turn), ((lx0 * 0.4 + xb * 0.6), D, 180.0 - turn), (xb, 0.0, 270.0))):
+        for x, y, t in (() if p.get("access") not in (None, "ring") else ((lx0, south + 9.0, 90.0), ((lx0 + xb) / 2, near if "access" in p else -C, turn), ((lx0 * 0.4 + xb * 0.6), D, 180.0 - turn), (xb, 0.0, 270.0))):
             WK.arrow(site, x, y, t)
         for g in WK.letters(r.pick(("5", "10", "10", "15"))):
             site.poly("white", [(lx0 + 1.7 + 1.5 * u, south + 5.5 + 2.2 * v) for u, v in g])
@@ -730,9 +752,10 @@ def _quay(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
         L, B, _h = Y.GOODS[g].size
         site.try_put(g, r3(x), r3(yq + (3.6 if crane else 1.8) + B / 2), 180.0 if what != "lifebuoy" else 0.0, seed, look, 0.05)
     turn = 0.0 if gs > 0 else 180.0
-    stands = [_stand(site, r3(gx - gs * 13.5), far, turn, base), (r3(xo + gs * 13.5), -C, 180.0 - turn)]
+    stands = _loading(site, loops[0], base) if "access" in p else [
+        _stand(site, r3(gx - gs * 13.5), far, turn, base), (r3(xo + gs * 13.5), -C, 180.0 - turn)]
     WK.crossing(site, r3(lx0 + side * (main.main[3] / 2 + 3.4)), r3((far + D) / 2), 10.0, True)
-    for x, y, t in (() if p.get("access") not in (None, "ring") else ((gx, north - 9, 270.0), ((gx + xo) / 2, -C, 180.0 - turn), ((gx * 0.35 + xo * 0.65), D, turn), (xo, 0.0, 90.0))):
+    for x, y, t in (() if p.get("access") not in (None, "ring") else ((gx, north - 9, 270.0), ((gx + xo) / 2, -C, 180.0 - turn), ((gx * 0.35 + xo * 0.65), far if "access" in p else D, turn), (xo, 0.0, 90.0))):
         WK.arrow(site, x, y, t)
     top = r.pick((1.8, 2.2, 2.6, 3.0))
     long_ = q1 - q0 - 10.0
@@ -836,7 +859,7 @@ def _field(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, 
     at = _on(road, jx)
     track = [[jx, r3(at)], [r3(jx + (lx0 - jx) * 0.4), r3(at + (y0 - 8 - at) * 0.5)], [lx0, r3(y0 - 6)], [lx0, r3(y0 + 3.0)]]
     loops = [[(lx0, y0 - 4), (lx0, D), (xb, D), (xb, y), (lx0, y), (lx0, y0 - 4)] for y in (near, -C)]
-    if service:  # Straight access to the inverter shed. Vans reverse back out.
+    if service and "access" not in p:  # Straight access to the inverter shed. Vans reverse back out.
         loops = [[(lx0, y0 - 4), (lx0, D)]]
     inside = grown(G0, -0.8)
     site = _site(p, room, [shed], inside, loops, spot, rect(lx0 - 3.0, y0 - 1, lx0 + 3.0, near), number, "field")
@@ -854,7 +877,9 @@ def _field(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, 
     _door_paint(site, [shed], "gravel")
     turn = 180.0 if side > 0 else 0.0
     stands = [(r3(lx0 + side * 13.5), near, turn), (r3(xb - side * 13.5), D, 180.0 - turn)]
-    if service:
+    if "access" in p:
+        stands = _loading(site, loops[0], "gravel")
+    elif service:
         stands = [(lx0, D - 4, 90), (lx0, near, 90)]
     _filled(p, site, use, size, inside, [shed], room, "gravel", stands, [], fixed, left, number)
     p["halls"] = [{**shed.data(), "level": S.STEP_DOWN}]

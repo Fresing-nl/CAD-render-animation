@@ -104,6 +104,10 @@ def _strip(P, w: float):
     closed = len(P) > 3 and np.hypot(*(P[0] - P[-1])) < 1e-6
     d = np.diff(P, axis=0)
     d /= np.hypot(d[:, 0], d[:, 1])[:, None]
+    # A truck that comes back down the entrance lane ends at its starting
+    # point with the opposite heading. Keep both ends at full width.
+    if closed and d[0] @ d[-1] < -.999:
+        closed = False
     a, b = np.vstack([d[-1:] if closed else d[:1], d]), np.vstack([d, d[:1] if closed else d[-1:]])
     n = a + b
     n /= np.maximum(np.hypot(n[:, 0], n[:, 1]), 1e-6)[:, None]

@@ -620,7 +620,11 @@ def ground(site: Site, base: str, spot, loops, polygon):
             q = quad(x, y, L + .1, B + .1, t)
             if not _inside(polygon, q, 1.5):
                 continue
-            site.poly("bitumen", q)
+            if "access" in site.p:
+                joint = quad(x, y, L+.05, B+.05, t)
+                site.strip("bitumen", [*joint, joint[0]], .05)
+            else:
+                site.poly("bitumen", q)
             site.poly("mend_" + r.pick(("asphalt", "asphalt", "concrete")), quad(x, y, L, B, t))
         for _ in range(int((hi[0] - lo[0]) / 9)):                                   # cracks somebody has sealed
             x, y, a = r.between(lo[0] + 4, hi[0] - 4), r.between(lo[1] + 4, hi[1] - 4), r.between(0, 6.28)

@@ -1,5 +1,8 @@
 # 1043h · Fences, hedges, yards, quays, fields and drives
 
+23:34 UTC · Moved loading bays onto the approach the lorry uses and sealed just the edges of road repairs. Open canopies became sleeping tents, and the baler now leaves rolls across the meadow.
+![Timber loading](../../1043_page/h/plot04.jpg)
+
 23:32 UTC · The hedge ends no longer fold back on themselves. The steepest turn measured on the four cuts fell below 34°. Next come the new trade pictures.
 ![May](../../1043_page/h/hedge-spring.jpg)
 

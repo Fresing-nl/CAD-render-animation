@@ -2335,6 +2335,43 @@ def _goal(k):
         k.t("poly", [(-.8, y, .04), (-.26, y, 2), (.7, y, 2)], .009, 4)
 
 
+@good("camp_tent", "Family tent", "equipment", (5.4, 4.4, 2.45), seeds=4)
+def _camp_tent(k):
+    # Three sprung poles, a zip door in the end panel and pegged guy lines.
+    cloth = ("tarp_green", "tarp_blue", "orange", "film_green")[k.seed % 4]
+    arch = [(1.52*math.cos(a), .1+2.18*math.sin(a)) for a in np.linspace(0, math.pi, 17)]
+    k.section(cloth, arch, 3.8)
+    k.b("dark", 3.05, 2.95, .11)
+    for x in (-1.88, 0, 1.88):
+        k.t("alu", [(x, y, z) for y, z in arch], .031)
+    for sign in (-1, 1):
+        for end in (-1, 1):
+            peg = (2.59*end, 2.07*sign, .04)
+            k.t("rope", [(1.88*end, 1.07*sign, 1.64), peg], .016)
+            k.t("galv", [peg, (peg[0], peg[1], .23)], .025)
+    door = [(.94*math.cos(a), .105+1.76*math.sin(a)) for a in np.linspace(0, math.pi, 13)]
+    k.section("dark", door, .02, x=1.91)
+    k.t("bag", [(1.935, y, z) for y, z in door], .034)
+
+
+@good("grain_bin", "Grain bin", "farm", (9.5, 9.5, 14.8))
+def _grain_bin(k):
+    k.cyl("concrete", 4.64, .29, n=48)
+    k.cyl("galv", 4.28, 11.6, z=.29, n=48)
+    k.add(revolve("G", "alu", [(0, 11.89), (4.48, 11.89), (.6, 14.25), (0, 14.25)], 48, "z"))
+    k.cyl("galv", .68, .39, z=14.25)
+    for h in np.arange(.5, 11.89, .78):
+        k.cyl("steel", 4.31, .06, z=h, n=48, hole=4.26)
+    for a in np.linspace(0, math.tau, 24, endpoint=False):
+        x, y = math.cos(a), math.sin(a)
+        k.t("wall", [(4.28*x, 4.28*y, .27), (4.28*x, 4.28*y, 11.89)], .056)
+        k.t("galv", [(4.48*x, 4.48*y, 11.89), (.61*x, .61*y, 14.25)], .036)
+    for x in (-.32, .32):
+        k.t("galv", [(x, -4.54, .31), (x, -4.54, 12.44)], .042)
+    for z in np.arange(.5, 12.1, .32):
+        k.t("steel", [(-.32, -4.54, z), (.32, -4.54, z)], .024)
+
+
 @good("tent", "Festival canopy", "equipment", (4.4, 4.4, 3.8))
 def _tent(k):
     for x in (-1.95, 1.95):

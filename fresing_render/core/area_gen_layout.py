@@ -31,11 +31,11 @@ def _walk(site, doors):
         return
     x, y = site.ways[0][0]
     dx, dy, _ = min(doors, key=lambda door: abs(door[0] - x))
-    step = 1 if dy > y else -1
+    step = -1 if site.p["kind"] == "quay" else 1
     # Stay on the inside of the gatehouse, stop short of the building.
     side = -1 if x > 0 else 1
     u = x + side * 4.65
-    start, stop = y + step * 17, dy - step * 1.7
+    start, stop = y + step * 17, dy - 1.7
     if step * (stop - start) < 3:
         return
     path = [(u, start), (u, stop), (dx, stop)]
@@ -90,7 +90,7 @@ def _parking(z, what, fleet):
 def _block(site, item, count, like, along=False):
     """Place a whole rank first. If it won't fit, shorten it without shrinking the goods."""
     a, b, _ = Y.size(item)
-    gap = {"tower": 4, "hull": 2, "bund": 2, "tent": 3, "vessel": 4}.get(item, .7)
+    gap = {"camp_tent": 3, "grain_bin": .9, "tower": 4, "hull": 2, "bund": 2, "tent": 3, "vessel": 4}.get(item, .7)
     for n in range(count, 0, -1):
         turns = (0,) if item == "arm" or along else (0, 1)
         z = site.zone(a + 1, n * (b + gap) - gap + 1, like, turns, gap=min(2, gap / 2))
@@ -130,6 +130,10 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
             for side in (-1, 1):
                 site.strip("white", [(centre+side*2, front+.5), (centre+side*2, front+9)], .17)
             W.arrow(site, centre, front+4, 270, 1.3)
+        if "log_stack" in zones:
+            zones += ["log_stack"] * (2 + 2*k)
+        if "display" in zones and kind == "quay":
+            zones += ["display"] * (4 + 2*k)
     if asked and "boxes" in zones:
         zones = ["boxes"] * math.ceil(asked / 2) + [z for z in zones if z != "boxes"]
     if "queue" in zones:
@@ -144,7 +148,9 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
         if what == "boxes" and asked is not None and got >= asked:
             continue
         like = site.by_way
-        if what in ("staff", "charging", "walk"):
+        if "access" in site.p and what in ("stock", "log_stack", "pipes_big", "reel_l") and not site.loose:
+            like = near
+        elif what in ("staff", "charging", "walk"):
             like = near
         elif what in ("waste", "scrap", "bund"):
             like = site.off(0, 0)
@@ -164,7 +170,7 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
         if what == "queue":
             like = waterside
         if what not in dims:
-            count = {"tower": 2, "hull": 3, "tent": 4, "pots": 5, "fish_boxes": 8, "reel_l": 5,
+            count = {"grain_bin": 4, "camp_tent": 4, "tower": 2, "hull": 3, "tent": 4, "pots": 5, "fish_boxes": 8, "reel_l": 5,
                      "pipes_big": 3, "bales_stack": 4, "scrap": 4, "frame": 3, "heap_gravel": 3}.get(what, 1)
             z = _block(site, what, count, like, kind == "quay" and what == "tower")
         else:
@@ -194,6 +200,15 @@ def lay_out(site, rule, size, polygon, halls, doors, spot, base, asked, lost):
                  "offices": W.offices, "waste": W.waste}[what](z)
         if z:
             posts.append((*z.at(0, -z.B / 2 - .8), z.q * 90 + 90))
+    if "bale_round" in zones:
+        # Bales left at intervals along the baler's passes, awaiting collection.
+        west, east = min(x for x, y in polygon), max(x for x, y in polygon)
+        top = max(y for x, y in polygon)
+        for j in range(int((top-front)/8)):
+            y = front + 4 + 8*j
+            for i in range(int((east-west)/11)):
+                x = west + 6 + 11*i + r.between(-3, 3)
+                site.try_put("bale_round", x, y+r.between(-.7, .7), 90+r.between(-7, 7), more=1.)
     if asked and got < asked:
         lost.append(("containers", asked - got, asked))
     for h in halls:

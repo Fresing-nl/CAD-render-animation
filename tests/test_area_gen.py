@@ -326,9 +326,22 @@ def test_six_approaches_and_replay(kind):
         assert data["rules"] == 3 and not G.faults(data)
         assert data == G.make(kind, "L", n, fixed=fixed).data
         forms.add(data["access"])
+        for x, y, angle in data["stands"]:
+            assert min(math.dist((x, y), point) for lane in data["ways"] for point in lane) < .26
         assert all((kind, use) in U.BELONGS[g["good"]] for g in data["goods"])
     assert forms == set(U.ROUTES)
     with pytest.raises(G.AreaGenError):
         G.make(kind, "M", 5, fixed=fixed, rules=2)
     old = G.make(kind, "M", 5, rules=2).data
     assert old["use"] in dict(U.choices(kind, 2)) and "access" not in old
+
+
+def test_return_lane_and_patch_edges():
+    from fresing_render.blender.maker_area_use import _strip
+    p = plan("yard", "L", 5, use_yard="lumber").data
+    assert p["access"] == "ring"
+    left, right, _ = _strip(p["ways"][0], 7.4)
+    for i in (0, -1):
+        assert math.dist(left[i], right[i]) == pytest.approx(7.4)
+    assert any(m[1].startswith("mend_") for m in p["marks"])
+    assert all(m[0] == "strip" for m in p["marks"] if m[1] == "bitumen")
