@@ -27,9 +27,11 @@ def eiffel(model):
     for j in range(4):
         m = model.part(f"arch/{j}")
         a = np.linspace(-1,1,(14,32,64)[m.fine])
-        p = line(46*a,-(30+15*a*a),51-27*a*a)
+        p = line(42*a,-(32+14*a*a),50-32*a*a)
         m.truss(p,p+Z*2, .53,"iron",True)
-        m.beam(p,line(32*a,-32,55),.29,"iron")
+        upper = line(32*a,-32,55)
+        m.beam(p,upper,.29,"iron")
+        m.beam(p[1:],upper[:-1],.22,"iron")
         for low,high in [(8,11),(11,13),(13,15)]:
             k = slice(low,high+1)
             w = centre[k]+width[k]/2
@@ -56,7 +58,7 @@ def eiffel(model):
 
 
 def khufu(model):
-    count = (1,50,200)[model.fine]
+    count = (1,200,200)[model.fine]
     if count == 1:
         model.part("body").tower(0,0,[(0,230.33,230.33),(138.5,12.7,12.7)],"stone",.3)
         return
@@ -66,20 +68,17 @@ def khufu(model):
     for i,(lo,hi) in enumerate(zip(levels,levels[1:])):
         m = model.part(f"bed/{i*200//count:03}")
         r = 115.165*(1-lo/146.6)
-        if m.fine == 1:
-            m.box((0,0,(lo+hi)/2),(2*r,2*r,hi-lo),"stone")
-            continue
         m.box((0,0,(lo+hi)/2), (2*r-1.4,2*r-1.4,hi-lo),"ochre")
         for j in range(4):
-            edges = np.linspace(-r+.1,r-.1,max(4,round(2*r/1.85)))
+            edges = np.linspace(-r+.1,r-.1,max(4,round(2*r/(1.85 if m.fine==2 else 4.7))))
             edges[1:-1] += rng.uniform(-.48,.48,len(edges)-2)
             along = (edges[1:]+edges[:-1])/2
             depth = rng.uniform(.72,1.07,len(along))
             depth[0] *= .55
             centres = line(along, r-.86+depth/2, (lo+hi)/2)
             rot = rotation(j*np.pi/2)
-            m.boxes(centres@rot.T, ((np.diff(edges)-.035)[:,None]*X/2)@rot.T,
-                    (depth[:,None]*Y/2)@rot.T,Z*(hi-lo-.024)/2,"stone",.045 if i<12 else 0)
+            m.boxes(centres@rot.T, ((np.diff(edges)-.045)[:,None]*X/2)@rot.T,
+                    (depth[:,None]*Y/2)@rot.T,Z*(hi-lo-.045)/2,"ochre" if rng.random()<.19 else "stone",.045 if i<12 else 0)
     m = model.part("crown")
     m.box(line(rng.uniform(-4,4,27),rng.uniform(-4,4,27),138.05),(1.4,1,.9),"ochre",.12)
     if m.fine == 2:
@@ -123,7 +122,13 @@ def atomium(model):
             m.beam(p+8.6*d,p+9.7*d,3.65,"mirror",round=True)
             if m.fine == 2:
                 m.beam(p+9.35*d,p+9.5*d,3.84,"steel",round=True)
-    model.part("lift").drum(0,0,[(0,5),(30,2.5)],"steel")
+    m = model.part("lift")
+    m.drum(0,0,[(0,6),(4,5.6),(30,2.5)],"glass")
+    a = np.arange(12)*np.pi/6
+    m.beam(line(6*np.cos(a),6*np.sin(a),0),line(2.5*np.cos(a),2.5*np.sin(a),30),.31,"white")
+    for h in (2,4,20,24,28):
+        r = 6.35-h*.115
+        m.drum(0,0,[(h,r),(h+.4,r)],"zinc")
 
 
 def pisa(model):
@@ -134,6 +139,11 @@ def pisa(model):
         if j==7:
             base,h,n,r = 47.9,8.5,12,5.12
         m = model.part(f"gallery/{j}")
+        if j==7:
+            m.drum(0,0,[(base,5.6),(base+1.6,5.6)],"marble")
+            m.drum(0,0,[(base+h-1.25,5.6),(base+h,5.6)],"marble")
+            for t in np.arange(7)*2*np.pi/7:
+                m.drum(3.9*np.cos(t),3.9*np.sin(t),[(51,.85),(52,.53),(52.5,.4),(54,.13)],"copper")
         u = Mesh(j,m.fine)
         half = r*np.sin(np.pi/n)
         u.column(-half,0,base,h-half-.52,.31 if j else .46,"marble")
@@ -157,7 +167,7 @@ def arc(model):
     for side in (-1,1):
         m = model.part(f"pier/{side}")
         x = side*14.61
-        m.box(line(x,[-7.485,7.485],7.23),(14.6,6.53,14.46))
+        m.box(line(x,[-7.485,7.485],19.5),(14.6,6.53,39))
         u = Mesh(1,m.fine)
         u.arch(0,0,14.46,4.22,14.6,top=39)
         m.repeat(u,[(x,0,0)],[np.pi/2])

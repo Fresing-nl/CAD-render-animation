@@ -262,3 +262,49 @@ def replay(scene, tmp, made, square):
         else:
             bpy.data.objects.remove(ob, do_unlink=True)
     return dict(original=original, edits=edits)
+
+
+def landmark_material(key):
+    """Metre-scale grain and slight variation between courses, also on the review stage."""
+    from ..core.landmarks.pieces import LOOKS
+    name = "FR landmark "+key
+    existing = bpy.data.materials.get(name)
+    if existing:
+        return existing
+    rgb, rough, metal = LOOKS[key]
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = (*[(v/255.)**2.2 for v in bytes.fromhex(rgb)],1.)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bs = nt.nodes["Principled BSDF"]
+    bs.inputs["Base Color"].default_value = mat.diffuse_color
+    bs.inputs["Roughness"].default_value = rough
+    bs.inputs["Metallic"].default_value = metal
+    if rough > .35:
+        coord = nt.nodes.new("ShaderNodeTexCoord")
+        noise = nt.nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = 2 if not metal else 8
+        noise.inputs["Detail"].default_value = 5
+        nt.links.new(coord.outputs["Object"], noise.inputs[0])
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        for stop, factor in zip(ramp.color_ramp.elements, (.38,1.52)):
+            stop.color = (*(v*factor for v in mat.diffuse_color[:3]),1.)
+        nt.links.new(noise.outputs["Fac"],ramp.inputs[0])
+        nt.links.new(ramp.outputs[0],bs.inputs["Base Color"])
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Distance"].default_value = .035 if not metal else .001
+        nt.links.new(noise.outputs["Fac"],bump.inputs["Height"])
+        nt.links.new(bump.outputs[0],bs.inputs["Normal"])
+    return mat
+
+
+def draw_landmark(col, source, model):
+    from .rail_works import fill
+    materials = [landmark_material(k) for k in model.materials]
+    for name,p in model.parts.items():
+        key = f"landmark/{source}/{name}"
+        me = bpy.data.meshes.new(key)
+        for mat in materials:
+            me.materials.append(mat)
+        fill(me,p)
+        yield _object(col,key,me)
