@@ -83,3 +83,15 @@ From 30 metres up, the gravel bars split the river into shallow channels.
 | First round | This round |
 |---|---|
 | ![Old gravel bars](../../1035_page/h/gravel.jpg) | ![Branches between bars](gravel.jpg) |
+
+## The outside of a bend
+
+The dark cut bank runs along the left. Across the water the sand slopes up gently.
+
+![Looking along the cut bank](lowland-edge.jpg)
+
+From 136 metres up, the sand changes sides as the river turns.
+
+| First round | This round |
+|---|---|
+| ![Old lowland bends](../../1035_page/h/lowland.jpg) | ![Sand on the inside of each bend](lowland.jpg) |

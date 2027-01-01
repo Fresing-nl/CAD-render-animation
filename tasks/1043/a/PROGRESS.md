@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**23:30 UTC** · The lowland bar slopes into the water again. The page now shows the cut bank and where the sand changes sides. I’ll finish the checks and report.
+![Along the bend](../../1043_page/a/lowland-edge.jpg)
+
 **23:29 UTC** · The same waterfall now shows wind both ways. The square kilometre stayed below the 1.2× limits. Next is the bend seen from the bank.
 ![Wind reversed](../../1043_page/a/fan-reverse.jpg) ![Gravel bar](../../1043_page/a/gravel-edge.jpg)
 
