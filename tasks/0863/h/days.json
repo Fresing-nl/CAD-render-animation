@@ -1,0 +1,232 @@
+{
+  "clear": [
+    {
+      "properties": {
+        "timeseries": [
+          {
+            "time": "2027-06-21T12:00:00Z",
+            "data": {
+              "instant": {
+                "details": {
+                  "cloud_area_fraction": 0,
+                  "fog_area_fraction": 0,
+                  "wind_speed": 1,
+                  "wind_from_direction": 225
+                }
+              },
+              "next_1_hours": {
+                "summary": {
+                  "symbol_code": "clearsky_day"
+                },
+                "details": {
+                  "precipitation_amount": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "properties": {
+        "timeseries": [
+          {
+            "time": "2027-06-21T12:00:00Z",
+            "data": {
+              "instant": {
+                "details": {
+                  "sea_surface_wave_height": 0.2,
+                  "sea_surface_wave_from_direction": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "grey": [
+    {
+      "properties": {
+        "timeseries": [
+          {
+            "time": "2027-06-21T12:00:00Z",
+            "data": {
+              "instant": {
+                "details": {
+                  "cloud_area_fraction": 100,
+                  "fog_area_fraction": 0,
+                  "wind_speed": 7,
+                  "wind_from_direction": 225
+                }
+              },
+              "next_1_hours": {
+                "summary": {
+                  "symbol_code": "cloudy"
+                },
+                "details": {
+                  "precipitation_amount": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "properties": {
+        "timeseries": [
+          {
+            "time": "2027-06-21T12:00:00Z",
+            "data": {
+              "instant": {
+                "details": {
+                  "sea_surface_wave_height": 1.8,
+                  "sea_surface_wave_from_direction": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "fog": [
+    {
+      "properties": {
+        "timeseries": [
+          {
+            "time": "2027-06-21T12:00:00Z",
+            "data": {
+              "instant": {
+                "details": {
+                  "cloud_area_fraction": 90,
+                  "fog_area_fraction": 100,
+                  "wind_speed": 2,
+                  "wind_from_direction": 225
+                }
+              },
+              "next_1_hours": {
+                "summary": {
+                  "symbol_code": "fog"
+                },
+                "details": {
+                  "precipitation_amount": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "properties": {
+        "timeseries": [
+          {
+            "time": "2027-06-21T12:00:00Z",
+            "data": {
+              "instant": {
+                "details": {
+                  "sea_surface_wave_height": 0.5,
+                  "sea_surface_wave_from_direction": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "rain": [
+    {
+      "properties": {
+        "timeseries": [
+          {
+            "time": "2027-06-21T12:00:00Z",
+            "data": {
+              "instant": {
+                "details": {
+                  "cloud_area_fraction": 100,
+                  "fog_area_fraction": 0,
+                  "wind_speed": 18.9,
+                  "wind_from_direction": 225
+                }
+              },
+              "next_1_hours": {
+                "summary": {
+                  "symbol_code": "heavyrain"
+                },
+                "details": {
+                  "precipitation_amount": 20
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "properties": {
+        "timeseries": [
+          {
+            "time": "2027-06-21T12:00:00Z",
+            "data": {
+              "instant": {
+                "details": {
+                  "sea_surface_wave_height": 4,
+                  "sea_surface_wave_from_direction": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "snow": [
+    {
+      "properties": {
+        "timeseries": [
+          {
+            "time": "2027-06-21T12:00:00Z",
+            "data": {
+              "instant": {
+                "details": {
+                  "cloud_area_fraction": 95,
+                  "fog_area_fraction": 0,
+                  "wind_speed": 5,
+                  "wind_from_direction": 225
+                }
+              },
+              "next_1_hours": {
+                "summary": {
+                  "symbol_code": "heavysnow"
+                },
+                "details": {
+                  "precipitation_amount": 6
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "properties": {
+        "timeseries": [
+          {
+            "time": "2027-06-21T12:00:00Z",
+            "data": {
+              "instant": {
+                "details": {
+                  "sea_surface_wave_height": 1,
+                  "sea_surface_wave_from_direction": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

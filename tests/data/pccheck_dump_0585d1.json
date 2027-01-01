@@ -3218,6 +3218,22 @@
    "code": "e08ee21f685aedc2"
   },
   {
+   "id": "weather.report",
+   "title": "Weather of that day",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Type fog and wind for the quay in Rotterdam, use them and change the sight again, all offline",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "weather_report",
+   "code": "c086bda6143c4ee3"
+  },
+  {
    "id": "weather.rain",
    "title": "Weather: rain and the wet look",
    "since": "0.2.88",
@@ -9477,6 +9493,7 @@
   "weather_mist",
   "weather_rain",
   "weather_real_sun",
+  "weather_report",
   "weather_sea",
   "weather_snow",
   "weather_step",
@@ -9709,6 +9726,7 @@
    "scene.ocean_floor",
    "weather.time",
    "weather.real_sun",
+   "weather.report",
    "weather.rain",
    "weather.snow",
    "weather.fog",
@@ -10395,6 +10413,7 @@
     "scene.ocean_floor",
     "weather.time",
     "weather.real_sun",
+    "weather.report",
     "weather.rain",
     "weather.snow",
     "weather.fog",
@@ -10741,6 +10760,7 @@
     "tour.wx_hail",
     "tour.wx_heat",
     "tour.real_sun",
+    "tour.day_weather",
     "tour.vehicle_lamps",
     "tour.props",
     "tour.under_water",
@@ -11292,6 +11312,7 @@
    "scene.ocean_floor",
    "weather.time",
    "weather.real_sun",
+   "weather.report",
    "weather.rain",
    "weather.snow",
    "weather.fog",

@@ -427,6 +427,9 @@ fn(id="scene.ocean_floor", order=1555, title="Detailed ocean floor", family="sce
 fn(id="scene.real_sun", order=1557, title="The real sun for a place and a date", short="Real sun", family="scene",
    panel="FRESING_PT_scene", prop="real_sun", guide="real-sun", tour=("real_sun",), pccheck=("weather.real_sun",),
    since="0.2.666", workspaces=("offshore", "education", "product"))
+fn(id="scene.day_weather", order=1558, title="Weather of that day", short="Day's weather", family="scene",
+   panel="FRESING_PT_scene", button="fresing.day_weather", guide="day-weather", tour=("day_weather",),
+   pccheck=("weather.report",), since="next", lesson="weather:3", workspaces=("offshore", "education", "product"))
 fn(id="scene.weather", order=1560, task_ws=('sales', 'animator', 'video', 'houses'), title="Weather & time", family="scene", panel="FRESING_PT_weather", prop="enabled",
    guide="weather", tour=("weather",),
    pccheck=("weather.time", "weather.rain", "weather.snow", "weather.fog", "weather.sea"), since="0.2.88",
@@ -434,7 +437,7 @@ fn(id="scene.weather", order=1560, task_ws=('sales', 'animator', 'video', 'house
 # task 0299: weather round 2
 fn(id="scene.weather_presets", order=1570, task_ws=('animator', 'video', 'houses'), short="Weather presets", title="Weather presets with pictures", family="scene",
    panel="FRESING_PT_weather", fold="fr_weather_presets", button="fresing.weather_preset", guide="weather-presets",
-   tour=("wx_sunrise", "wx_sunset"), pccheck=("weather.sunrise", "weather.sunset"), lesson="weather:3", since="0.2.228",
+   tour=("wx_sunrise", "wx_sunset"), pccheck=("weather.sunrise", "weather.sunset"), lesson="weather:4", since="0.2.228",
    changed="0.2.330", workspaces=("offshore", "education"))     # task 0452: one name each, the picture clicks
 fn(id="scene.lightning", order=1590, task_ws=('animator', 'video'), title="Thunderstorm and lightning", family="scene", panel="FRESING_PT_weather",
    prop="lightning", guide="weather-lightning", tour=("wx_thunder",), pccheck=("weather.thunderstorm",), since="0.2.228",

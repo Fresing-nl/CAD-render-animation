@@ -35,6 +35,7 @@ import traceback
 import urllib.parse
 import urllib.request
 import uuid
+import zlib
 
 import bpy
 from bpy.app.handlers import persistent
@@ -66,7 +67,7 @@ WAITS = (15.0, 30.0)                    # when it does not say how long
 WAIT_MOST = 180.0                       # longer than this is not waited for: the sentence names the time
 FILES = "or take a downloaded file with From files…"
 
-_NAMES = {"map": "map server", "heights": "server for the heights", "cover": "server for the land cover",
+_NAMES = {"weather": "weather server", "map": "map server", "heights": "server for the heights", "cover": "server for the land cover",
           "coast_land": "server for the Dutch land heights", "coast_bed": "server for the Dutch sea bed",
           "nl_land": "server for the Dutch ground heights", "nl_roofs": "server for the Dutch roofs",
           "nl_photo": "server for the Dutch photo from above",
@@ -144,7 +145,7 @@ def question(sq: Square, want=KEYS) -> dict:
     (``place_store.table``), ``never``, ``expect`` = the size line, ``off`` = the sentence when it may not be fetched."""
     pol = policy()
     known, all_, want = agreed(), want, tuple(dict.fromkeys(ROW.get(k, k) for k in want))
-    return {"ask": pol.use == "ask" and any((k, pol.base(k)) not in known for k in want),
+    return {"ask": any((pol.use == "ask" or k == "weather") and (k, pol.base(k)) not in known for k in want),
             "rows": place_store.table(pol, want), "never": place_store.NEVER_SENT,
             "expect": place_store.expect(sq, all_), "off": _off(pol)}
 
@@ -606,7 +607,8 @@ def _once(job, key, url, body, headers, most, first, total, progress) -> tuple:
         hd = {k.lower(): v for k, v in resp.getheaders()}
         said = hd.get("content-length", "")
         said = int(said) if said.isascii() and said.isdigit() and len(said) < 16 and "transfer-encoding" not in hd else None
-        good = resp.status == (206 if "Range" in headers else 200) and "text/html" not in hd.get("content-type", "").lower()
+        success = resp.status == (206 if "Range" in headers else 200) or (key == "weather" and resp.status == 203)
+        good = success and "text/html" not in hd.get("content-type", "").lower()
         limit = most if good else 1 << 16                        # (of anything else only the start is read: which page it is)
         if good and said is not None and said > limit:
             raise Refused(_too_big(job, key))
@@ -678,7 +680,7 @@ def _asked(job, key, url, **more) -> tuple:
         if until > 0:
             job._sleep(until, f"The {_NAMES[key]} asked to wait: {{n}} s")
         st, hd, data = _request(job, key, url, **more)
-        if st not in BUSY:
+        if key == "weather" or st not in BUSY:
             return st, hd, data
         wait = _said_wait(hd)
         if wait is None and key == "map" and st == 429:
@@ -691,6 +693,90 @@ def _asked(job, key, url, **more) -> tuple:
             wait = max(1.0, wait) if wait is not None else WAITS[min(n, len(WAITS) - 1)]
             job._sleep(wait, f"The {_NAMES[key]} is busy: asked again in {{n}} s ({n + 2} of {TRIES})")
     raise Refused(f"{_server(job, key)} is too busy right now: try again in a few minutes, {FILES}")
+
+
+def forecast(job, product, point, cache):
+    """0863h. One MET product. Share the reply across projects on this PC, including its earliest refresh time."""
+    import gzip
+    import hashlib
+    import io
+
+    from ..core import weather_map as met
+
+    base = job.policy.base("weather")
+    url = f"{base}{product}/2.0/complete?lat={point[0]}&lon={point[1]}"
+    path = cache / (hashlib.sha256(url.encode()).hexdigest() + ".json")
+    old = met.read(path) if path.exists() else {}
+    if old.get("until", 0) > time.time():
+        if old.get("error"):
+            raise Refused(old["error"])
+        return old
+    if _LATER.get(base, 0) > time.time():
+        raise Refused("The weather server is busy, so try later or type the weather.")
+    headers = {"Accept-Encoding": "gzip"}
+    modified = old.get("modified", "")
+    if modified and old.get("answer"):
+        try:
+            if email.utils.parsedate_to_datetime(modified).timestamp() <= time.time() and "\n" not in modified and "\r" not in modified:
+                headers["If-Modified-Since"] = modified
+        except (ValueError, TypeError, OSError, OverflowError):
+            pass
+    minimum = 3 * 3600
+    try:
+        status, hd, raw = _asked(job, "weather", url, headers=headers, first=12, total=30)
+    except Refused as exc:
+        if job._late or "does not answer" in str(exc) or "takes too long" in str(exc):
+            message = "The weather server took too long, so try later or type the weather."
+        else:
+            message = "The weather server could not be reached, so try later or type the weather."
+        if url in job.asked:  # an interrupted answer still counts as a request
+            met.write(path, dict(error=message, until=time.time() + minimum))
+        raise Refused(message) from None
+
+    now = time.time()
+    # Use the longer worldwide minimum everywhere, even at the edge of the Nordic model.
+    until = now + minimum
+    if hd.get("expires"):
+        try:
+            until = max(until, email.utils.parsedate_to_datetime(hd["expires"]).timestamp())
+        except (TypeError, ValueError, OSError, OverflowError):
+            pass
+    if age := re.search(r"max-age=(\d{1,10})", hd.get("cache-control", "")):
+        until = max(until, now + int(age[1]))
+    if status in BUSY:
+        _LATER[base] = now + max(60, _said_wait(hd) or 0)
+    if status == 203:
+        print("Fresing Render: the weather service is changing, check for an update.")
+    try:
+        if status == 304 and old.get("answer"):
+            record = dict(old, until=until)
+        elif status in (200, 203):
+            if hd.get("content-encoding", "").lower() == "gzip":
+                with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+                    raw = stream.read((2 << 20) + 1)
+            if len(raw) > 2 << 20:
+                raise ValueError
+            record = dict(answer=json.loads(raw), modified=hd.get("last-modified", ""), until=until, fetched=now)
+            if not isinstance(record["answer"]["properties"]["timeseries"], list):
+                raise ValueError
+        elif status in (204, 404, 422) and product == "oceanforecast":
+            record = dict(error=met.NO_WAVES, until=until)
+        elif status in BUSY:
+            record = dict(error="The weather server is busy, so try later or type the weather.",
+                          until=max(until, _LATER[base]))
+        else:
+            record = dict(error="The weather server refused the request, so type the weather instead.", until=until)
+    except (ValueError, KeyError, TypeError, RecursionError, EOFError, OSError, zlib.error):
+        record = dict(error=met.BROKEN, until=until)
+    # Even malformed JSON numbers must not cause another request before expiry.
+    try:
+        met.write(path, record)
+    except ValueError:
+        record = dict(error=met.BROKEN, until=until)
+        met.write(path, record)
+    if "error" in record:
+        raise Refused(record["error"])
+    return record
 
 
 def _later_words(job, key, seconds: float) -> str:
@@ -1161,7 +1247,7 @@ def tick():
     j = _JOB[0]
     if j is None:
         return None
-    if j.running and not j._outcome and j.asked and not _online():
+    if j.running and not j._outcome and (j.asked or j.square is None) and not _online():
         j.cancel("Online access was switched off: the fetch was stopped")
     if j.running and j._outcome:
         end, j._outcome = j._outcome, ""
@@ -1185,6 +1271,8 @@ def _done(j: Job) -> bool:
     scene = next((s for s in bpy.data.scenes if s.session_uid == j.scene_uid), None)
     if scene is None:                               # the scene was deleted meanwhile: the folder is there, nothing uses it
         return False
+    if j.square is None:                         # forecast only, never replace the map
+        return True
     _use(scene, j.square, j.folder)
     j.folder = _follow(scene) or j.folder           # saved (under another name) while it was fetched
     if j.kept is not None:

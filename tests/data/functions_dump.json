@@ -9466,6 +9466,34 @@
 "short": "Real sun"
 },
 {
+"id": "scene.day_weather",
+"title": "Weather of that day",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "fresing.day_weather",
+"text": "",
+"prop": "",
+"guide": "day-weather",
+"tour": [
+"day_weather"
+],
+"pccheck": [
+"weather.report"
+],
+"lesson": "weather:3",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Day's weather"
+},
+{
 "id": "scene.weather",
 "title": "Weather & time",
 "family": "scene",
@@ -9514,7 +9542,7 @@
 "weather.sunrise",
 "weather.sunset"
 ],
-"lesson": "weather:3",
+"lesson": "weather:4",
 "since": "0.2.228",
 "changed": "0.2.330",
 "workspaces": [
@@ -9541,7 +9569,7 @@
 "pccheck": [
 "weather.thunderstorm"
 ],
-"lesson": "weather:4",
+"lesson": "weather:5",
 "since": "0.2.228",
 "changed": "0.2.330",
 "workspaces": [

@@ -518,6 +518,7 @@
  ["where does the sun stand at a real place", ["real-sun"]],
  ["paste a google maps link", ["real-sun"]],
  ["turn the north arrow", ["real-sun"]],
+ ["weather forecast for a day", ["day-weather"]],
  ["shadows on a certain date and time", ["real-sun"]],
  ["print the machine with a 3d printer", ["print-model", "print-window"]],
  ["which gap does my printer need", ["print-gap"]],

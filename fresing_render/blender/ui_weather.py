@@ -95,6 +95,8 @@ def _pick_set(self, value: int) -> None:
 
 
 def register_props() -> None:
+    from .day_weather import FRDayWeather
+    bpy.types.WindowManager.fresing_day = bpy.props.PointerProperty(type=FRDayWeather, options={"SKIP_SAVE"})
     bpy.types.WindowManager.fresing_weather_pick = bpy.props.EnumProperty(
         name="Weather", items=_pick_items, get=_pick_get, set=_pick_set,
         description="Click the picture to see every ready-made weather as a picture; click one to use it (every "
@@ -102,6 +104,8 @@ def register_props() -> None:
 
 
 def unregister_props() -> None:
+    if hasattr(bpy.types.WindowManager, "fresing_day"):
+        del bpy.types.WindowManager.fresing_day
     if hasattr(bpy.types.WindowManager, "fresing_weather_pick"):
         del bpy.types.WindowManager.fresing_weather_pick
 
@@ -255,7 +259,9 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
             col.prop(w, "real_hour" if st.real else "hour", text="Time")
             col.prop(w, "real_north" if st.real else "north", text="North")
             if st.real is not None:              # task 0863e
-                hint(layout, context, "The real sun of a place and a date: set them under Background & surroundings.")
+                from . import day_weather
+                hint(layout, context, "Set the real sun's place and date under Background & surroundings.")
+                day_weather.draw(layout, context)
             body = st.real is None and fold(layout, "fr_weather_date", "Date and place", "WORLD")
             if body:
                 col = split_props(body)

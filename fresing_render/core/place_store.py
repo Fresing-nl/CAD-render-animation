@@ -147,6 +147,10 @@ SOURCES = (
            "Land cover and satellite photo: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by "
            "ESA WorldCover consortium", "esa-worldcover.org", "Creative Commons Attribution 4.0 (CC BY 4.0)", "", "2021",
            "Land cover, satellite photo: © ESA WorldCover 2021, modified Copernicus Sentinel data"),
+    Source("weather", "Weather of that day",
+           "latitude and longitude to four decimal places", "the forecast and, if requested, waves",
+           "MET Norway (api.met.no)", "https://api.met.no/weatherapi/",
+           "Based on data from MET Norway", "api.met.no", "CC BY 4.0"),
 )
 COAST = ("coast_land", "coast_bed")
 PHOTO = "nl_photo"
@@ -155,7 +159,7 @@ RAIL_NL = "rail_nl"                     # task 0906c: only when railways are wan
 NL = ("nl_land", ROOFS, PHOTO)
 ROW = {"far_heights": "heights", "far_cover": "cover"}     # task 0863d: more parts of the same servers' files, the same yes
 FAR = (*ROW, "photo")                                     # what the far land is made from (``place_far``)
-ALL_KEYS = tuple(s.key for s in SOURCES if s.key not in FAR)
+ALL_KEYS = tuple(s.key for s in SOURCES if s.key not in FAR and s.key != "weather")
 EVERY = ALL_KEYS + FAR
 KEYS = tuple(k for k in ALL_KEYS if k not in COAST + NL + (RAIL_NL,))    # what every place needs
 MAYBE = COAST + NL + (RAIL_NL,)         # a place can be made without these: one that fails is said, never in the way
@@ -260,7 +264,7 @@ def allowed(url: str, key: str, pol: Policy | None = None) -> bool:
 
 def in_table(url: str, pol: Policy | None = None) -> str:
     """The key of the (first) row an address belongs to, "" when it is in none."""
-    return next((k for k in (*ALL_KEYS, "photo") if allowed(url, k, pol)), "")
+    return next((k for k in (*ALL_KEYS, "photo", "weather") if allowed(url, k, pol)), "")
 
 
 # ----------------------------------------------------------------------------------------------------------- the square
