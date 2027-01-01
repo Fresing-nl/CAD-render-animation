@@ -80,6 +80,7 @@ class Options:
     enabled: frozenset = frozenset(PARTS)
     month: int = 6
     edits: dict = field(default_factory=dict)
+    river_wind: tuple = (0., 0.)
 
 
 @dataclass
@@ -177,7 +178,10 @@ class Drawing:
                 if canal:
                     self.canal(st, key, xy, levels, features, tags)
                 else:
-                    reach = river_shape.build(key, xy, levels, tags=tags, features=features,
+                    look = K.read(st.look)
+                    river_tags = dict(tags, water_colour=look.kind if look else "")
+                    reach = river_shape.build(key, xy, levels, tags=river_tags, features=features,
+                                              wind=self.options.river_wind,
                                               widths=np.full(len(xy), st.width), lake=st.meets,
                                               detail="normal", edits=self.edits)
                     if reach is None:

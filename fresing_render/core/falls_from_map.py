@@ -38,8 +38,8 @@ def breakup(style, a, phase, seed):
     if style == "fork":
         ridge = np.maximum(ridge*.55, np.exp(-(a/.29)**2))
     broken = style in ("strands", "fork")
-    split = (1.38 if broken else .85)*ridge
-    return np.minimum(1.35, (loss*phase**.85*(1.-.56*ridge) + split*np.minimum(1., 9*phase))
+    split = (1.31 if broken else .59)*ridge
+    return np.minimum(1.35, (loss*phase**1.18*(1.-.56*ridge) + split*np.minimum(1., 9*phase))
                       * np.minimum(1., (1-phase)*16))
 
 

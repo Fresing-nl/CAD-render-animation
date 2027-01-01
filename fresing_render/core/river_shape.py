@@ -292,7 +292,7 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
                 offset = envelope*(.09*ropes + .24*relief[sl])*min(2., h*.4)
                 pos[sl] = (r.xy[sl, None] + lateral[sl, :, None]*normal[sl, None]
                            + offset[:, :, None]*fwd[sl, None])
-                foam[sl] = np.clip(.15+.84*phase+.21*ropes+.43*relief[sl], 0, 1)
+                foam[sl] = np.clip(.37+.72*phase+.21*ropes+.43*relief[sl], 0, 1)
                 tear[sl] = steps.breakup(d.style, a, phase, seed)
                 foam[sl] *= .83+.17*np.sin(31*a+seed)
         downstream = (u-d.toe)/max(1., min(15., r.widths[j]))

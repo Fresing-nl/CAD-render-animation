@@ -1,5 +1,7 @@
 # 1043a · Rivers and waterfalls
 
+**23:12 UTC** · Blender now draws the river pieces and keeps a moved trunk on remake. All 32 river and joined-place checks passed. Next I’ll break up the regular walls and brighten the spray.
+
 **23:07 UTC** · The bed now shapes wakes, step pools and branching bars. Reversing the wind swaps the wetter rock face. Next I’ll check the result in Blender.
 
 **23:06 UTC** · Ten fall shapes pass the river checks. The shelf run now leaves room for a pool even below a 300 m drop. Next come the rock faces and wakes.

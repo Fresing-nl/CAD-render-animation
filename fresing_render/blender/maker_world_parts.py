@@ -19,7 +19,13 @@ MAKER_PROPS["place_month"] = IntProperty(name="Month", min=1, max=12, default=6,
 
 
 def options(mk):
-    return D.Options(frozenset(key for key in D.PARTS if getattr(mk, "place_detail_"+key)), mk.place_month)
+    from . import maker_water
+    from ..core import sea
+    force, toward = maker_water.wind(getattr(mk, "id_data", None))
+    angle = np.radians(toward)
+    wind = sea.bft_to_ms(force)*np.array([np.cos(angle), np.sin(angle)])
+    return D.Options(frozenset(key for key in D.PARTS if getattr(mk, "place_detail_"+key)), mk.place_month,
+                     river_wind=tuple(wind))
 
 
 def material(key, kind):
@@ -135,17 +141,24 @@ def draw(tmp, parent, d):
         if not len(p.faces):
             continue
         reach = d.reaches.get(p.body)
-        if reach and reach.drops and p.finishes == "water" and p.body in surfaces:
+        if reach and p.finishes == "mud":
+            from . import river_look
+            ob = _object(col, p.name, bpy.data.meshes.new("FR place "+p.name))
+            river_look.bed(ob, reach)
+            river_look.pieces(reach, lambda key, mesh: _object(col, "river detail/"+key, mesh))
+        elif reach and (reach.drops or reach.sources["grain"] == "boulder") and p.finishes == "water" and p.body in surfaces:
             # 0850 reads both scalar and vector point attributes, including
             # travel time, white water and the torn lower edge of a drop.
             ob = _object(col,p.name,bpy.data.meshes.new("FR place "+p.name))
             maker_falls._write(ob.data, reach.meshes["water"])
+            maker_falls._smooth(ob.data, False)
             maker_falls._look(ob, "water", waters[p.body])
             for key, batches in reach.points.items():
                 for label, buf in batches.items():
                     if not len(buf["V"]):
                         continue
                     points = _object(col, f"{p.body}/{key}/{label}", bpy.data.meshes.new(label))
+                    points.visible_shadow = label != "mist"
                     maker_falls._write(points.data,buf)
                     maker_falls._look(points,"mist" if label == "mist" else "drops",None)
         else:

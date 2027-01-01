@@ -56,6 +56,9 @@ def test_bridge_is_not_a_machine_and_remake_cleans_up():
         assert root not in surroundings_first.machines(scene)
         assert maker_world_parts.collection(scene) is not None
         objects = maker_world_parts._objects(scene)
+        wood = next(k for k in objects if k.startswith("river detail/") and "/wood/" in k)
+        objects[wood].location.x += 1.5
+        moved = objects[wood].location.x
         paths = [k for k in objects if "cycle" in k or k.startswith("way/")]
         assert paths
         key = paths[0]
@@ -66,6 +69,7 @@ def test_bridge_is_not_a_machine_and_remake_cleans_up():
         mk.place_detail_bridges = False
         make_place.make_now(scene,lambda:views.square("bridge",160), square)
         redrawn = maker_world_parts._objects(scene)
+        np.testing.assert_allclose(redrawn[wood].location.x, moved, atol=1e-5)
         assert redrawn[key].location.z == old and water not in redrawn
         assert not bridge_pieces.roots(scene)
         assert len([c for c in bpy.data.collections if c.get(maker_world_parts.TAG)]) == 1

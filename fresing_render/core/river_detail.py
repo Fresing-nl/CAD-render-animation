@@ -62,11 +62,11 @@ def walls(r, d, fwd, normal, wind, seed, edits, reserved, dry):
             edit = edits.get(key, {})
             span = size*rng.uniform(.85, 1.28)
             u = (k % 3)*.95-.64
-            v = .5*width + size*(.22+1.25*(k//3)+rng.uniform(-.17, .18))
+            v = .5*width + size*(.43+1.25*(k//3)+rng.uniform(-.17, .18))
             if d.style in ("veil", "plunge", "fan"):
                 v -= size*.33
             xy = r.xy[i]+fwd[i]*size*u+normal[i]*side*v
-            high = height*(1.02+.13*rng.random()-.14*(k % 3))
+            high = height*(1.02+.19*rng.random()-.28*(k % 3))
             radius = span*edit.get("scale", 1.)
             at = np.r_[xy, r.levels[j]-.25] + edit.get("offset", (0, 0, 0))
             if edit.get("deleted") or radius <= 0 or (reserved and reserved(*at[:2], radius)):
@@ -81,7 +81,7 @@ def strata(item, detail):
     """Offset courses with chipped arrises and horizontal fissures."""
     rng = np.random.default_rng(42+item["variant"])
     height = item["height"]/item["radius"]
-    count = int(np.clip(height*2.7, 5, 28))
+    count = int(np.clip(height*1.35, 4, 22))
     cuts = np.r_[0., rng.uniform(.45, 1.5, count).cumsum()]
     cuts /= cuts[-1]
     n = 16 if detail == "near" else 10
@@ -95,7 +95,7 @@ def strata(item, detail):
         broken = ring*rng.uniform(.72, 1.06, (n, 1))
         for t, f in ((0., .83), (.11, .97), (.84, 1.), (.99, .87)):
             xy = centre+broken*f+rng.normal(0., .023, (n, 2))
-            z = (a+(b-a)*t)*height+.075*xy[:, 0]-.048*xy[:, 1]
+            z = (a+(b-a)*t)*height+.165*xy[:, 0]-.103*xy[:, 1]
             rings.append(np.column_stack([xy, z]))
     rings.extend([rings[-1]*[.35, .35, 1], rings[-1]*[0., 0., 1.]])
     rings[-1][:, 2] = height
