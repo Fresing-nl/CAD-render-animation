@@ -937,7 +937,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1020h | **The far land, round 2** – pictures for his OK | second AI | GPT-6.3 Astra · High | **green at the second try (53016023231), waits for his look (Reviews page)** (1 Jan) – `task/1020h-far-land-2` | tasks/1020-the-generated-world-made-really-well.md |
 | 1020i | **The seams: bridge, road and ground, quay and bank, square and far land** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **green at the second try (53014284167), waits for his look (Reviews page)** (1 Jan) – `task/1020i-seams` | tasks/1020-the-generated-world-made-really-well.md |
 | 1021p | **An AI improves the world: tried by hand first** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running** (second AI, 30 Dec) – `tasks/1021/REF-ai-eye.md` | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
-| 1021b | **… in Blender: the tools on the open place, looking, cards on the map** | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1039-new-year-next.md |
 | 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK | worker | Opus · High | open – after 1021b, 1020a; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021d | **… the page "Improve with AI" in the app** | worker | Opus · High | open – after 1021c; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1033a | **Better work for less usage: how we work, where usage goes, skills of our own** (owner 31 Dec; findings, two skills tried) – page to pick from | worker | Opus · Medium | **done – findings; page waits for his picks** (31 Dec): https://claude.ai/artifact/52rUyfNeMLXEa8fS8CrTPt · for the lead: a fault on `main` (railway tracks and "A real place"), part 5 of the findings | tasks/1033-better-work-for-less-usage.md |
@@ -1065,6 +1064,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1021b | **Improve a made place in Blender** – linked tools, private views, Review cards on the map and undo by run · tasks/1039-new-year-next.md | train |
 | 1038a | **What turns good work red** – test planning, cab prints, visible vehicles, crash logs, lifting checks, Test reach, railway tracks and interrupted films. See tasks/1038-the-red-runs-of-new-year.md | 0.2.754 |
 | 1038b | **Five in one** – 1031a, 1031c, 1020l, 1026d and 0863h. tasks/1038-the-red-runs-of-new-year.md | train |
 | 0863h | **Weather of that day** – type a report or check a MET Norway forecast and optional waves, then use the values and change them, also offline · tasks/0863-a-real-place.md | train |

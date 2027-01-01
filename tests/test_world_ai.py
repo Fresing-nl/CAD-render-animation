@@ -1,4 +1,6 @@
 """1021b. Exercise the app through Make, the linked tools and Review. No network."""
+
+SECS = 62      # until a run has recorded it (task 1022)
 import base64
 import math
 import struct
@@ -82,28 +84,34 @@ def test_permissions_and_pictures(monkeypatch):
     assert not names() and "refused" in helper.call(ses, "world_summary")
 
 
-def test_stand_in_and_offline_cards(tmp_path):
+def test_stand_in_and_offline_cards(tmp_path, monkeypatch):
+    monkeypatch.setattr(WA, "LIMITS", WT.Limits(changes=2))
     ses = village()
     original = book()
     houses = [p for p in original if p.kind == "building" and p.values["walls"] != "brick red"]
     assert len(houses) >= 2
-    for p in houses[:2]:
+    for i, p in enumerate(houses[:2]):
+        scene().fresing.world_stop_doubt = i == 0
         got = offer(ses, p)
+        assert P.S["runs"][ses.run.id]["level"] == (H.STOPS_IN_DOUBT if i == 0 else H.EVERY_STEP)
         P.accept(scene(), got)
         assert book().piece(p.name).values["walls"] == "brick red"
         check = helper.call(ses, "world_check")
         assert "found" in check, check
     assert ses.world.used["rounds"] == 2
+    out = helper.call(ses, "world_change_building", dict(pieces=[p.name], walls="brick yellow", why="Third", source="usual", sure="guess"))
+    assert "refused" in out and "0 changes" in out["refused"] and not P.waiting()
     WA.take_back(scene(), ses.run.id)
     assert [p.values for p in book() if p.name in {q.name for q in houses}] == [p.values for p in houses]
     assert not MP.changes(scene())
 
+    ai_level.write(H.NO_AI, False, "")
     ids, aside = WA.example(scene())
     assert len(ids) == 1 and not aside
     card = P.S["cards"][ids[0]]
     assert card["marks"] and card["state"] == P.WAITING
     saved = scene()[MP.MADE], MW.state(scene()).workshop
-    a, b = WA._change(scene(), card, preview=True)
+    a, b = WA.compare(scene(), card)
     assert not np.array_equal(a, b)
     assert saved == (scene()[MP.MADE], MW.state(scene()).workshop)
     P.skip(scene(), card["id"])
@@ -135,7 +143,9 @@ def test_undo_replacement_and_reopen(tmp_path):
         P.accept(scene(), old)
     assert layer().row(1).piece == q.name
     assert MP.changes(scene())
-    make(side=110, approved=MP._stamp(scene()))
+    with pytest.raises(MP.PlaceRefused, match="open proposals"):
+        make(side=114)
+    make(side=114, approved=MP._stamp(scene()))  # A larger map, same centre.
     assert not P.waiting() and book().piece(q.name).values["walls"] == "brick red"
     saved = layer().to_data()
     path = str(tmp_path / "village.blend")

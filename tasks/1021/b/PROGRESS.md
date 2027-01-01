@@ -1,5 +1,7 @@
 # 1021b · The AI improves the world, in the app
 
+1 Jan 15:58 Amsterdam · The new tests, 131 regression checks, independent retest, PC check and precheck passed. The [report](../../1039-new-year-next.md#1021b--the-ai-improves-the-world-in-the-app--1-january-2027) goes with the full run. The lead handles the queue and merge.
+
 1 Jan 15:50 Amsterdam · I saw the house light up from its card and the card from its mark. Both pictures now fit beside the sidebar. Accept all turned one house yellow and Take back restored red. Next are final checks and the handover.
 
 1 Jan 15:31 Amsterdam · In 301 houses a new wall colour took 0.84 s including Undo. Three views took 0.91–1.60 s each. A machine blocked a house only with Hide my model off. Map marks, the local example and comparison are in. Next are wider tests and the PC check.

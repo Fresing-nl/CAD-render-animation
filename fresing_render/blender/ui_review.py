@@ -155,6 +155,10 @@ def draw_proposed(layout, context) -> None:
         ui.wrap(box, context, f"by {P.by(run['helper'])}: “{run['ask']}”", inset=16)
         col = box.column(align=True)
         shown = cards if len(cards) <= MOST_ROWS else (mine or cards)[:MOST_ROWS]
+        if len(mine) > MOST_ROWS:
+            over = next((c for c in mine if c["id"] == world.VIEW["hover"]), None)
+            if over and over not in shown:
+                shown[-1] = over
         for c in shown:
             row = col.split(factor=0.74, align=True)       # the two buttons keep their place beside a long title
             go = row.row(align=True)

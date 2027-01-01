@@ -5,6 +5,7 @@ import json
 import math
 import uuid
 from dataclasses import replace
+from functools import lru_cache
 from types import SimpleNamespace
 
 import bpy
@@ -30,8 +31,19 @@ LIMITS = WT.Limits()
 _SOURCE = {}
 
 
+@lru_cache(maxsize=1)
+def _has_world(raw):
+    """The link checks privacy on every tick. Read a changed record just once, including after Undo."""
+    try:
+        record = json.loads(raw)
+    except (TypeError, ValueError):
+        return False
+    return isinstance(record, dict) and bool(record.get("world"))
+
+
 def available(scene):
-    return scene is not None and MP.stands(scene) and bool(MP.made(scene).get("world"))
+    coll = MT.collection(scene) if scene is not None else None
+    return coll is not None and coll.get(MP.PART) is not None and _has_world(scene.get(MP.MADE, ""))
 
 
 def _live(scene, book, ws=None):
@@ -109,6 +121,8 @@ def question(scene, now, rows):
 class Make:
     """Snapshot at the question, work in isolation, publish only after the switch."""
     def __init__(self, scene, now, approved):
+        from . import ops_real_place
+        self.water = ops_real_place.water(scene)
         self.before, self.layer, self.notes = None, WE.Layer(), []
         self.other = {}
         made = MP.made(scene)
@@ -119,6 +133,8 @@ class Make:
                 self.before, self.layer, self.notes = _read(scene, made, now)
             except (ValueError, H.Refused) as exc:
                 raise MP.PlaceRefused("Cannot read the changes to this place. Keep the existing place.") from exc
+            if not approved and any(c.get("world") == self.old for c in P.waiting()):
+                raise MP.PlaceRefused("Review the open proposals before making the place again")
             if self.notes and not approved:
                 raise MP.PlaceRefused(self.notes[0][1] + ". Use Make the place to review these changes first")
             if approved:
@@ -198,7 +214,7 @@ def call(session, name, args):
     elif run.map_id != d["id"]:
         run.map_id = d["id"]
         run.rows_waiting.clear()
-        if WT.BY_NAME[name].kind == H.CHANGE and name != "world_take_back":
+        if WT.BY_NAME[name].kind == H.CHANGE:
             raise H.Refused("The place was made again. Read world_summary and look again before proposing a change.")
     run.run = replace(session.run, level=H.STOPS_IN_DOUBT) if scene.fresing.world_stop_doubt else session.run
     run.book, run.layer, run.unresolved = book, layer, notes
@@ -292,7 +308,11 @@ def open_file(scene, source):
         if state.state != "laid":
             data.aside.append((r.piece, state.words))
             continue
-        prop = H.proposal(WE.title(r, laid.piece(r.piece)), r.piece, r.field, {"make": "world_edits", "rows": [r.to_data()]},
+        piece = laid.piece(r.piece)
+        if piece is not None and r.field != "put":
+            # Use this map's position, including for later rows about a prop in the file.
+            r.at = (*piece.at, round(piece.area, 1), *r.at[3:])
+        prop = H.proposal(WE.title(r, piece), r.piece, r.field, {"make": "world_edits", "rows": [r.to_data()]},
                           f"{WE.source_words(r)}: {r.why}")
         cards.append(sink.propose(run, [prop]))
     return cards, data.aside
@@ -389,7 +409,7 @@ def _fit(scene, made, book, layer):
         k = OP.kept(scene)
         if k is None or k.square.to_data() != made["square"]:
             raise P.No("These changes need the saved map of this square. Get that map first.")
-        make = k.make
+        make = (lambda: k.make(d["water"])) if k.coast is not None and "water" in d else k.make
     trial = Make.trial(book, layer)
     rd = PF.work_out(make, made["country"], made["region"], gardens=d["gardens"], street=d["street"],
                      land=d["land"], edits=trial.write)
@@ -404,6 +424,7 @@ def _terrain(scene, t, sc):
     import numpy as np
     from . import maker_extras, maker_roads
     old = MT.current(scene)
+    scatter_before = MS.live(scene)
     was, now = ({s.id: s for s in terrain.stamps if s.KIND not in ("pad", "rails")} for terrain in (old, t))
     changed = {k for k in was.keys() | now.keys()
                if k not in was or k not in now or was[k].to_data() != now[k].to_data()}
@@ -442,6 +463,10 @@ def _terrain(scene, t, sc):
         for ly in sc.layers:
             if ly.id not in have:
                 MS._new_object(scene, group, ly, None, sc)
+            elif scatter_before and scatter_before.layer(ly.id) == ly:
+                a, b = scatter_before.layer_points(ly.id), sc.layer_points(ly.id)
+                if a.keys() == b.keys() and all(np.array_equal(a[k], b[k]) for k in a):
+                    continue
             MS.write(scene, ly.id)
 
 
