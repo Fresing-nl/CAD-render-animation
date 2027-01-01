@@ -132,6 +132,12 @@ def test_the_forms_stand_in_the_things_places(scene):
     assert not CU.in_view() and in_view(sh) == (normal, 0)
 
 
+def _require_context(engine):
+    # A display or an explicitly configured surfaceless EGL context can run the EEVEE comparisons.
+    if engine == "BLENDER_EEVEE" and not os.environ.get("DISPLAY") and os.environ.get("EGL_PLATFORM") != "surfaceless":
+        pytest.skip("EEVEE cannot start here (no GL context)")
+
+
 @pytest.mark.parametrize("engine", ["CYCLES", "BLENDER_EEVEE"])
 def test_both_engines_render_the_same_level(scene, engine, tmp_path):
     """A picture with the form differs from one without it; the 3D view's choice does not matter."""
@@ -153,8 +159,7 @@ def test_both_engines_render_the_same_level(scene, engine, tmp_path):
         bpy.data.images.remove(im)
         return a
 
-    if engine == "BLENDER_EEVEE" and bpy.app.background and not __import__("os").environ.get("DISPLAY"):
-        pytest.skip("EEVEE needs a screen")
+    _require_context(engine)
     plain = shot("a")
     assert CU.still(scene, (1920, 1080)) == 3
     near = shot("b")
@@ -358,7 +363,23 @@ def test_the_pages_level_by_hand(scene):
     assert (W.by_hand(scene, near), W.by_hand(scene, far)) == (2, 1)
 
 
+def test_client_preview_keeps_the_lock(scene):
+    from fresing_render.blender import lock, workspaces
+    before = workspaces.name_of(scene)
+    workspaces.switch(scene, "Client view")
+    try:
+        assert lock.ON[0] and lock.allowed("fresing.close_up_view")
+        _check_button(scene)
+        assert lock.ON[0]
+    finally:
+        workspaces.switch(scene, before)
+
+
 def test_the_button(scene):
+    _check_button(scene)
+
+
+def _check_button(scene):
     from fresing_render.blender import close_up as CU
     assert bpy.ops.fresing.close_up_view() == {"FINISHED"} and CU.in_view()
     assert bpy.ops.fresing.close_up_view() == {"FINISHED"} and not CU.in_view()
@@ -374,8 +395,7 @@ def wear(ob, k):
 @pytest.mark.parametrize("engine", ["CYCLES", "BLENDER_EEVEE"])
 def test_a_things_own_wear_reaches_its_form(scene, engine, tmp_path):
     """Task 0921: two copies share one form, each as worn as its own numbers say; a copy just made has its form at once."""
-    if engine != "CYCLES" and not os.environ.get("DISPLAY"):
-        pytest.skip("EEVEE needs a screen")
+    _require_context(engine)
     from fresing_render.blender import close_up as CU
     for o in ("far", "shackles"):
         bpy.data.objects.remove(scene.objects[o])
