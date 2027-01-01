@@ -3,12 +3,67 @@ import math
 
 from .. import building_shape as S
 from . import Mesh, STEP, WHAT, buttress, domes, tower_tops
-from .church_windows import DARK, GOLD, IRON, STONE, WOOD, bay, pane
+from .church_windows import DARK, GOLD, IRON, STONE, WOOD, bay
 from .looks import choice
 
 ZINC = choice("gutter", "zinc #59656a")
 RED = choice("beam", "timber #963828")
 PAPER = choice("door", "timber #e9dec5")
+
+
+class DetailMesh:
+    """A stable face slot independent of how finely the piece is drawn."""
+
+    def __init__(self, level, names=None):
+        self.level = level
+        self.names = [] if names is None else names
+        self.indices = {name: i for i, name in enumerate(self.names)}
+        self.said, self.mesh = set(), Mesh()
+
+    def piece(self, name, what="wall"):
+        if name not in self.indices:
+            self.indices[name] = len(self.names)
+            self.names.append(name)
+        return Mesh(self.indices[name] * STEP + WHAT[what])
+
+def edited(site, edits):
+    m = site.mesh
+    if edits:
+        out = Mesh()
+        c = 0
+        for i, n in enumerate(m.N):
+            name = site.names[m.tags[i] // STEP]
+            rules = [edit for prefix, edit in edits.items() if name == prefix or name.startswith(prefix + "/")]
+            pts = m.V[c : c + n]
+            uv = m.UV[c : c + n]
+            c += n
+            if any(rule.get("delete") for rule in rules):
+                continue
+            look = m.looks[m.look[i]]
+            for rule in rules:
+                if "move" in rule:
+                    dx, dy, *up = rule["move"]
+                    dz = up[0] if up else 0
+                    pts = [(x + dx, y + dy, z + dz) for x, y, z in pts]
+                if "look" in rule:
+                    look = choice(look[0], rule["look"])
+            out.tag, out.one = m.tags[i], m.own[i]
+            out.face(pts, look, uv, m.top[i], m.smooth[i])
+        m = out
+    # Continuous horizontal courses across bay boundaries. Mesh's generic UV follows
+    # the longest edge, which is upright for a church window or tower.
+    c = 0
+    for i, n in enumerate(m.N):
+        if m.looks[m.look[i]][0] == "wall":
+            pts = m.V[c : c + n]
+            a, b = max(zip(pts, pts[1:] + pts[:1]), key=lambda e: math.dist(e[0][:2], e[1][:2]))
+            if math.dist(a[:2], b[:2]) > 0.01 and max(q[2] for q in pts) - min(q[2] for q in pts) > 0.01:
+                dx, dy = S.direction((a[:2], b[:2]))
+                if dx < 0 or (dx == 0 and dy < 0):
+                    dx, dy = -dx, -dy
+                m.UV[c : c + n] = [(x * dx + y * dy, z) for x, y, z in pts]
+        c += n
+    return m.pack()
 
 
 def entrance(site, name, edge, x, span, door, temple=False):
@@ -99,7 +154,7 @@ def wall_trim(site, record, i, edge, wall, temple=False, church=False):
         return
     axis = S.direction(edge)
     name = f'{record["id"]}/edge/{i}'
-    blocked = record.get("blocked", {}).get(i, ())
+    blocked = record.get("blocked", {}).get(str(i), ())
     clear = max((high for _, _, _, high in blocked), default=base)
     if clear >= z-.4:
         return
@@ -234,8 +289,133 @@ def drum(site, record, i, edge, wall, minaret):
     else:
         m = site.piece(name+"/drum", "band")
         m.box(0, u, -.09, 0, z-.20, z-.045, STONE)
-        if u > .42 and not record.get("blocked", {}).get(i):
+        if u > .42 and not record.get("blocked", {}).get(str(i)):
             w = min(.55*u, .85, .24*h)
             bay(m, u, low, z, w, z-min(h*.8, 2.45), min(h*.54, 1.83), "round",
                 wall, site.level, overlay=True)
     site.mesh.add(m, (*edge[0], 0), S.direction(edge))
+
+
+def seating(site, name, edge, a, b):
+    """Tiers face into a verified empty court. Leave gangways between groups of seats."""
+    m = site.piece(name+"/seats", "chairs")
+    count = min(180, int((b-a)/.54))
+    start = (a+b-count*.54)/2
+    for j in range(6):
+        y, z = -4.8+.8*j, .32*(j+1)
+        m.box(a, b, y, y+.8, 0, z, STONE, skip="d")
+        colour = choice("frame", "steel #355681" if j < 4 else "steel #933d2e")
+        for k in range(count):
+            if k % 16 in (0, 1):
+                continue
+            x = start+.54*(k+.5)
+            if site.level == 2:
+                m.box(x-.08, x+.08, y+.39, y+.52, z, z+.36, IRON)
+                m.box(x-.22, x+.22, y+.18, y+.62, z+.35, z+.42, colour)
+            m.box(x-.22, x+.22, y+.59, y+.66, z+(.39 if site.level == 2 else 0), z+.79, colour)
+    site.mesh.add(m, (*edge[0], 0), S.direction(edge))
+
+
+def stands(site, parts, data):
+    import manifold3d as md
+    from .. import building as B
+
+    occupied = md.CrossSection.batch_boolean([md.CrossSection(B.rings(p), md.FillRule.EvenOdd)
+                                             for p in parts if not p.base], md.OpType.Add)
+    for court in occupied.to_polygons():
+        ring = court.tolist()
+        if S.area(ring) >= 0:
+            continue
+        for p in parts:
+            if p.base:
+                continue
+            for i, edge in enumerate(B.wall_edges(p)):
+                # Project the two ends of the court edge onto the stand. A single stand can
+                # extend past the corner. Keep five metres clear at both ends for the returns.
+                dx, dy = S.direction(edge)
+                x, y = edge[0]
+                for left, right in S.edges(ring):
+                    if any(abs((u-x)*dy-(v-y)*dx) > .005 for u, v in (left, right)):
+                        continue
+                    a, b = [(u-x)*dx+(v-y)*dy for u, v in (left, right)]
+                    a, b = max(0, a)+5, min(S.length(edge), b)-5
+                    if b-a < 4:
+                        continue
+                    corners = [(x+dx*t-dy*s, y+dy*t+dx*s) for t, s in S.rect(a, -4.8, b, 0)]
+                    area = md.CrossSection([corners])
+                    if (area ^ occupied).area() > .001:
+                        continue
+                    seating(site, f'{data[p.id]["source"]}/edge/{i}', edge, a, b)
+                    occupied += area
+
+
+CIVIC = {"townhall", "town_hall", "train_station", "station", "castle", "stadium", "museum",
+         "water_tower", "industrial", "mill"}
+
+
+def civic(b, drawing, edits):
+    """Add attachments to the core drawing. Its doors and windows stay the only ones."""
+    from .. import building as B
+    from .mesh import Pack
+
+    tags = b.more.get("map_context", {}).get("tags", {})
+    use = next((tags.get(k) for k in ("building", "amenity", "historic", "man_made", "tourism", "railway")
+                if tags.get(k) in CIVIC), None)
+    if not use or not drawing.level:
+        return
+    data = b.more["real_parts"]
+    site = DetailMesh(drawing.level, drawing.slots)
+    if use == "stadium":
+        stands(site, b.parts, data)
+    for p in b.parts:
+        info = data[p.id]
+        source, role = info["source"], info["role"]
+        z = B.eaves(p)
+        wall = choice("wall", p.looks["wall"])
+        record = dict(info, id=source, base=p.base, height=z+info["rise"], walls=p.walls,
+                      floors=B.floors(p), ends=p.roof.ends, roof=info["shape"])
+        for i, edge in enumerate(B.wall_edges(p)):
+            face = p.walls[i]
+            if face.role in ("joint", "party"):
+                continue
+            name = f"{source}/edge/{i}"
+            length = S.length(edge)
+            if site.level == 2 and use != "stadium":
+                wall_trim(site, record, i, edge, wall)
+            if info.get("blocked", {}).get(str(i)) or z-p.base < 4:
+                continue
+            m = site.piece(name+"/courses", "band")
+            if role == "chimney" or use == "water_tower" and role == "tower":
+                for t in (z-.24, z-.61, z-1.42):
+                    m.box(0, length, -.14, 0, t-.1, t, STONE)
+                if use == "water_tower":
+                    m.box(-.07, length+.07, -.5, .02, z-4, z-.64, wall)
+                    m.box(-.1, length+.1, -.62, 0, z-4.1, z-3.89, STONE)
+                    m.box(-.08, length+.08, -.57, 0, z-.75, z-.56, STONE)
+            elif role == "tower" and use in ("townhall", "town_hall") and length > 3:
+                tower_tops.clock(m, length/2, z*.55, min(length*.19, z*.10), site.level == 2)
+            elif use == "castle" and length > 1:
+                for j in range(min(48, int(length/1.1))):
+                    u = (j+.5)*length/int(length/1.1)
+                    m.box(u-.17, u+.17, -.27, 0, z-.67, z-.26, wall)
+                m.box(0, length, -.38, 0, z-.31, z-.12, STONE)
+            elif use in ("station", "train_station", "museum") and length > 7 and not p.base:
+                n = max(2, min(32, round(length/4)))
+                high = min(z-.45, 4.5)
+                m.box(0, length, -2.05, 0, high, high+.17, ZINC)
+                for j in range(n+1):
+                    x = .35+(length-.7)*j/n
+                    m.lathe([(.22, 0), (.22, .39), (.14, .49), (.12, high-.3), (.25, high)],
+                            STONE if use == "museum" else IRON, (x, -1.65), 10)
+                    m.tube([(x, -1.65, high-.8), (x, -.72, high)], .065, IRON)
+            site.mesh.add(m, (*edge[0], 0), S.direction(edge))
+        if role in ("tower", "chimney") and site.level == 2 and info["rise"] > 1:
+            # From the eave up to the mapped ridge. The copper conductor stops at the stated top.
+            x, y = p.outline[0]
+            m = site.piece(source+"/lightning-rod", "antenna")
+            m.lathe([(.065, z-.25), (.062, z+.15), (.014, z+min(1.65, info["rise"]))], ZINC, (x, y), 8)
+            site.mesh.add(m)
+    drawing.said.add(f"Guessed {use} fittings from use and wall lengths.")
+    sources = {i["source"] for i in data.values()} | {b.more["map_context"]["outline"]}
+    trim_edits = {k: v for k, v in (edits or {}).items() if k not in sources}
+    drawing.mesh = Pack.join([drawing.mesh, edited(site, trim_edits)])

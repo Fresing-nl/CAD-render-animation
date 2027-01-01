@@ -1,5 +1,8 @@
 # 1043k · Real outlines and churches combined
 
+**1 Jan, 23:24 UTC** · All four stands now have seats facing the pitch. The castle, station and other civic parts keep the existing windows. 52 map checks passed.
+![Station in three stages](../../1043_page/k/station.jpg)
+
 **1 Jan, 23:21 UTC** · Added fittings to the mapped walls, dome ribs and tower signs. The height, record and joint checks passed. Next the seven civic sites.
 ![Cathedral entrance at five metres](../../1043_page/k/cathedral-eye.jpg)
 

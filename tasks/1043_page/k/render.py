@@ -91,7 +91,7 @@ def sheet(title, rows, old, out):
     cx, cy = (x + X) / 2, (y + Y) / 2
     top = float(rows[0]["tags"]["height"])
     dist = max(math.hypot(X - x, Y - y), top * 1.44) * 1.35
-    ground = form(plan.offset(3.2).extrude(.24).translate((0, 0, -.25)), (.39, .355, .29))
+    ground = form(plan.offset(3.2).extrude(.24).translate((0, 0, -.235)), (.39, .355, .29))
     light("noon")
     key = title.lower().replace(" ", "-")
     close = {
@@ -107,7 +107,7 @@ def sheet(title, rows, old, out):
         shoot(*close[title], 24, out / (key + ("-old.jpg" if old else "-eye.jpg")))
         if not old and title == "Cathedral":
             light("morning")
-            shoot((-34, -60, 30), (16, 5, 19), 31, out / "morning.jpg")
+            shoot((-41, -75, 30), (16, 5, 20), 30, out / "morning.jpg")
             light("grey")
             shoot((19, -24, 94), (15, 5, 5), 38, out / "grey.jpg")
             light("noon")

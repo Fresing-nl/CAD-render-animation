@@ -255,7 +255,7 @@ def _walls(b):
                 if v-u > .001:
                     blocked.append((u, v, other.base, B.eaves(other)+data[other.id]["rise"]))
             if blocked:
-                data[p.id].setdefault("blocked", {})[i] = blocked
+                data[p.id].setdefault("blocked", {})[str(i)] = [list(span) for span in blocked]
             w = p.walls[i]
             w.role = "yard" if i >= len(p.outline) else "side"
             bays = min(100, max(0, int((length-.4)/(3.6 if role in ("nave", "choir") else 2.8)+.4)))
@@ -438,14 +438,14 @@ def from_map(outline, parts, local, *, relation=None, **options):
     return b
 
 
-def draw(b, level="normal"):
+def draw(b, level="normal", *, edits=None):
     """1018 Drawn with mapped caps. Keep the existing openings, materials, tags and shared pieces."""
     from dataclasses import replace
 
     import numpy as np
 
     from . import building_draw as D
-    from .building_pieces import looks
+    from .building_pieces import looks, mapped_details
     from .building_pieces.mesh import Mesh, Pack
 
     # Ask for walls up to the eaves only. Remove temporary lids and roof fittings.
@@ -520,4 +520,5 @@ def draw(b, level="normal"):
                                       .1, looks.choice("roof", p.looks["roof"]), n=6, caps=(True, True))
                             break
     d.mesh = Pack.join([pack, Pack.of(caps)])
+    mapped_details.civic(b, d, edits)
     return d

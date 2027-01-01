@@ -304,3 +304,20 @@ def test_open_record_and_edit_precedence():
     assert b.year == 1410 and B.eaves(p) == 11
     assert p.looks["wall"] == "brick #445566"
     assert "building:colour" not in info(b, p)["guesses"]
+
+
+def test_seats_only_on_stands_facing_the_court_and_edits_persist():
+    import numpy as np
+    from real_parts_examples import sites
+    b = rp.make(*dict(sites())["Stadium"])
+    d = rp.draw(b, "near")
+    slots = [d.place(t)[0] for t in d.mesh.tag]
+    seats = {s for s in slots if s.endswith("/seats")}
+    assert len(seats) == 4
+    vertices = d.mesh.V[np.repeat([s in seats for s in slots], d.mesh.N)]
+    assert np.all(vertices[:, :2].min(0) >= (12, 12)) and np.all(vertices[:, :2].max(0) <= (63, 48))
+    assert np.ptp(vertices[:, 2]) > 1
+    assert not any(s.endswith("/seats") for s in rp.draw(b, "far").slots)
+    one = sorted(seats)[0]
+    again = rp.draw(b, "near", edits={one: {"delete": True}})
+    assert seats.intersection(again.place(t)[0] for t in again.mesh.tag) == seats - {one}

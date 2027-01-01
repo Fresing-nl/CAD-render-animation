@@ -574,7 +574,9 @@ class Drawing:
                     drew = worship.draw(outline=h.ring.tolist(), tags=tags, country=self.rd.country,
                                         parts=building or (), solid=real_parts.solid, level="full", edits=self.edits)
                 elif building and building.parts:
-                    drew = real_parts.draw(building)
+                    from .building_pieces.mapped_details import CIVIC
+                    level = "near" if tags.get("building") in CIVIC else "normal"
+                    drew = real_parts.draw(building, level, edits=self.edits)
                 else:
                     continue
                 pack = drew.whole()

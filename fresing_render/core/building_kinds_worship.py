@@ -146,22 +146,14 @@ def _temple(m, kind, w, d, z, wall, roof, level):
             m.lathe([(r, t + 0.43 * i + 0.6), (r * 0.72, t + 0.43 * i + 0.73)], GOLD, (0, d / 2), 12)
 
 
-class _Site:
+class _Site(mapped_details.DetailMesh):
     """A slot survives changes of detail. Edits are applied after placement, in world metres."""
 
     def __init__(self, kind, level, seed):
         self.kind, self.s = REGIONAL.get(kind, (kind, TYPES[kind]))
-        self.level = level
+        super().__init__(level)
         self.rng = random.Random(seed)
         self.wall, self.roof = choice("wall", self.s.wall), choice("roof", self.s.roof)
-        self.names, self.said, self.mesh = [], set(), Mesh()
-        self.indices = {}
-
-    def piece(self, name, what="wall"):
-        if name not in self.indices:
-            self.indices[name] = len(self.names)
-            self.names.append(name)
-        return Mesh(self.indices[name] * STEP + WHAT[what])
 
     def facade(self, name, e, low, top, mode="windows", wall=None, overlay=False, head=None):
         wall = wall or self.wall
@@ -910,45 +902,6 @@ def _mapped(site, record):
     return ring
 
 
-def _edited(site, edits):
-    m = site.mesh
-    if edits:
-        out = Mesh()
-        c = 0
-        for i, n in enumerate(m.N):
-            name = site.names[m.tags[i] // STEP]
-            rules = [edit for prefix, edit in edits.items() if name == prefix or name.startswith(prefix + "/")]
-            pts = m.V[c : c + n]
-            uv = m.UV[c : c + n]
-            c += n
-            if any(rule.get("delete") for rule in rules):
-                continue
-            look = m.looks[m.look[i]]
-            for rule in rules:
-                if "move" in rule:
-                    dx, dy, dz = rule["move"]
-                    pts = [(x + dx, y + dy, z + dz) for x, y, z in pts]
-                if "look" in rule:
-                    look = choice(look[0], rule["look"])
-            out.tag, out.one = m.tags[i], m.own[i]
-            out.face(pts, look, uv, m.top[i], m.smooth[i])
-        m = out
-    # Continuous horizontal courses across bay boundaries. Mesh's generic UV follows
-    # the longest edge, which is upright for a church window or tower.
-    c = 0
-    for i, n in enumerate(m.N):
-        if m.looks[m.look[i]][0] == "wall":
-            pts = m.V[c : c + n]
-            a, b = max(zip(pts, pts[1:] + pts[:1]), key=lambda e: math.dist(e[0][:2], e[1][:2]))
-            if math.dist(a[:2], b[:2]) > 0.01 and max(q[2] for q in pts) - min(q[2] for q in pts) > 0.01:
-                dx, dy = S.direction((a[:2], b[:2]))
-                if dx < 0 or (dx == 0 and dy < 0):
-                    dx, dy = -dx, -dy
-                m.UV[c : c + n] = [(x * dx + y * dy, z) for x, y, z in pts]
-        c += n
-    return m.pack()
-
-
 def draw(
     kind="",
     *,
@@ -1068,7 +1021,7 @@ def draw(
         sources = {i["source"] for i in parts.more["real_parts"].values()} | {context["outline"]}
         edits = {key: ({"look": rule["look"]} if "look" in rule else {}) if key in sources else rule
                  for key, rule in edits.items()}
-    result = Drawn(level, _edited(site, edits or {}), [], site.names, site.said, site.rng.random())
+    result = Drawn(level, mapped_details.edited(site, edits or {}), [], site.names, site.said, site.rng.random())
     result.night = bool(night)
     return result
 
