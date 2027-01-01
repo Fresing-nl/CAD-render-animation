@@ -1,4 +1,6 @@
 """1018w4 · Geometry and placement of numbered shop fronts."""
+
+SECS = 30      # until a run has recorded it (task 1022)
 import json
 
 import numpy as np

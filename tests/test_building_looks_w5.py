@@ -1,4 +1,6 @@
 """1018w5 • exercise the close copy, including the transparent path used by furnished rooms."""
+
+SECS = 25      # until a run has recorded it (task 1022)
 import numpy as np
 import pytest
 

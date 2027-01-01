@@ -1,5 +1,7 @@
 """1018w1. Check what is actually placed, including the transparent and shared halves."""
 
+SECS = 11      # until a run has recorded it (task 1022)
+
 import json
 
 import numpy as np

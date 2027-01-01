@@ -1,4 +1,6 @@
 """1018w3 – a construction choice must survive the round trip, including Again."""
+
+SECS = 39      # until a run has recorded it (task 1022)
 import json
 
 import numpy as np

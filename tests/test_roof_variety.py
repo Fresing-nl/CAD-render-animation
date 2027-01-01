@@ -1,5 +1,7 @@
 """1018w2 – the numbered fittings opt in without redrawing an existing building."""
 
+SECS = 34      # until a run has recorded it (task 1022)
+
 import numpy as np
 import pytest
 
