@@ -102,9 +102,12 @@ def arrange(r, places, want):
         if key == "roof_audio" and roof.deep < 1.1:
             reject("the 900 mm speaker console reaches the windscreen. Choose a deeper cab.")
             continue
-        if key == "curtain_divide" and hip < .90 and "in_bunk_high" in ps:
-            reject("the divider rail crosses the bunk net. Choose the rear blind.")
-            continue
+        if key == "curtain_divide" and "in_bunk_high" in ps:
+            # Measured from the rear bow to the leading edge, plus the rail return.
+            reach = {"upper_fold": .75, "upper_shelf": .87}.get(want.get("in_bunk_high"), .68)
+            if ps["in_curtains"].at[0]-wall.at[0] < reach:
+                reject("the divider rail crosses the upper bunk. Choose side wings.")
+                continue
         if key == "bed_split" and "in_curtains" in want and want["in_curtains"] not in (
                 "curtain_pair", "curtain_wings", "curtain_band", "curtain_scallop"):
             reject("the head section needs the divider space. Choose side wings.")

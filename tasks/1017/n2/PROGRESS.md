@@ -1,5 +1,9 @@
 # 1017n2 · More types behind
 
+1 Jan, 20:21 UTC · [All 38 designs, ten cabs and three driver’s views](../../1017_page/n2/README.md) are ready. The 1,121 fitting pairs passed and the ten trucks added no checker findings. Next is the lead’s picture review.
+![Dinette in a high cab](../../1017_page/n2/cab08.jpg)
+![View past the straight pelmet](../../1017_page/n2/eye07.jpg)
+
 1 Jan, 20:15 UTC · The seven sheets are complete. All 38 cab and steering combinations fit the triangle budgets. The divider now rules out two conflicting upper beds. Next I’ll finish the ten views and repeat the pair checks.
 ![Locker constructions](../../1017_page/n2/locker.jpg)
 ![Table constructions](../../1017_page/n2/table.jpg)
