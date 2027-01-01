@@ -108,3 +108,25 @@ One `[full run]`.
 ---
 
 ## Reports
+
+### 1035z · The world joined · 1 January 2027
+
+[Six comparisons and a mixed square](1035_page/z/) · [Progress](1035/z/PROGRESS.md) · [Who keeps the space](1035/Z-ORDER.md) · [Independent picture review](1035/z/REVIEW.md) · [Checks](1035/z/check/) · [Cost](1035/z/COST.md)
+
+**For the lead.** The branch is `task/1035z-whole-world`, starting at `280127f75` on `origin/task/1038c-five-in-one`. Fifteen separate merge commits, in the order above. The first four pictures are at `a97f0d182`. Main came into the branch again at `f05573fae`. The table and running row stayed on the task branch because this brief holds everything back until the owner's answer. Every push skipped CI. No full run, queue or merge into main.
+
+**What is there.** In Real place, Get the map, then 4 Make. The matching choices start on and stay in the same order as they are ticked. A month supplies the season. The normal fit supplies the survey, crossings and workshop. The added passes take their water, relief, roads, crossings, buildings, approaches and plant reservations from those records. The scene swaps only after the temporary build and the last change check. On the same square the new objects carry moves, deletions and material slot choices over to the next Make. The compatibility inventory includes the choices and generated keys. The three known rows now have the missing colour classifications or test time. The 1020i approach also needed its stone finish.
+
+**What changed on sight.** A reviewer who did not build the scenes opened twenty photos and ranked ten faults. Two rounds included opening the rock across the tunnel, clearing both lines on the pass, meeting the canal shoulder with the ground, removing the old path paint and putting the church door and its approach on the same side. The bridge was first moved to dry land as though it were a machine. It stays put now. Its walks come down to the bank. The park cycleway continues over the walking path.
+
+**Limits.** The six maps are invented. The checker uses fitted records, supports, plant feet and sight lines. It cannot certify every triangle, moving clearance or real location. Eight findings remain, all named in the checks. The outer water edge, ordinary road markings, plain house fronts and repeated mountain cover remain with the parts listed in the review. The extra plants are one editable group. Mesh vertex edits, independent editing of each stem, new controls for individual lock gates or river stages and a live refit of all details after a terrain stroke are outside the tested remake path. Short unmarked bridges and rejected fits keep the ordinary version. Railway tunnels keep the existing rail maker. No new external water source.
+
+**Session.** Codex on GPT-6. The brief specified GPT-6.3 Astra · High. The exact model picker label and effort are unavailable here. High was appropriate for the geometry, scene replacement and cost checks. One independent photo reviewer assisted. Blender 5.2.3 as a Python module on Linux, Cycles on CPU. No Windows, GPU or installed-app click run. The matching desktop Blender download returned HTTP 403 and this machine lacks xvfb-run.
+
+**How to repeat.** The picture script uses both checkouts. The check script and per-place records are in the checks link. All ten 0863a maps and twenty seeded maps went through the joined fit with finite ground and mesh coordinates. That run caught a steep region with no wall mesh. The regression test now covers that empty result. The public page has 38 checked JPEGs under 54 kB. The guide built and the new section is present. The tooltip inventory found no missing descriptions and fourteen existing weak ones. The Make layout test exercises the control list using a stand-in layout. It cannot verify the pixels of a live sidebar.
+
+**Local tests.** The colour inventory, all eight seam tests, the far-land groups including four tests with a loopback server and the wear group passed on final reruns of the affected cases. The new six integration checks and 79 bridge build cases passed together. Another 95 tests passed for Make, cancellation, paths and green, plus the separate village rebuild. These groups overlap. A mixed process had loaded the old planting module before the new save helper, so the five affected Make cases were run in fresh processes. No full-suite result is claimed.
+
+**Cost.** With the other tests stopped, Make took 42.55 s against 29.09 s on main (1.46×). Through Make, peak memory was 1.23×. File size was 1.33× and the picture took 1.08×. All four were under the 1.6× aim in this comparison. The cost page gives the raw numbers and the three longest steps.
+
+**Checks for the lead.** The local precheck passed. The release lookup through the GitHub API was unavailable here. The version and test tour stamps stay with the lead. Wait for the owner's answer before starting a full run.

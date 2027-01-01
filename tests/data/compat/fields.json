@@ -26084,6 +26084,13 @@
    ],
    "kind": "derived"
   },
+  "fr_road_openings": {
+   "files": [
+    "blender/make_place.py",
+    "core/place_details.py"
+   ],
+   "kind": "derived"
+  },
   "fr_road_ring": {
    "files": [
     "blender/maker_roads.py"

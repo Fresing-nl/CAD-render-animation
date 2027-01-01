@@ -1,5 +1,8 @@
 # 1035z – The world joined
 
+**20:26 UTC** · With the other tests stopped, the square kilometre took 42.55 s to make against 29.09 s on main. [All four measures](COST.md) came in under 1.6 times main. Waiting for your answer.
+![Mixed place](../../1035_page/z/joined/whole-0.jpg)
+
 **20:24 UTC** · The independent reviewer checked the last fixes. The railing crosses the end joint, both sides of the ramp are closed and the park crossing is clear. All 30 difficult and seeded maps made it through the fit.
 ![Bridge end](../../1035_page/z/joined/bridge-0.jpg) ![Park from above](../../1035_page/z/joined/park-2.jpg)
 
