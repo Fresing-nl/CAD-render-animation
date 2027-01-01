@@ -296,7 +296,12 @@ Vehicles in a project stay as they were made. When a newer version of the app ha
 - **Ready-made** has twelve buses to start from; **Save as mine…** keeps yours.
 - **Many at once…** knows them too: tick only **Buses** for a coach park or a row at a terminal. Buses in one row share up to 24 builds, each with its own paint, dirt and plate.
 
-A bus this PC has not made yet takes about half a minute. A bus has no people in it yet, and the regional and the articulated bus are still being made.
+Under **Inside**, choose the seats, the distance between rows and how many people ride along. To see the fittings up close on the city bus or touring coach, set **Quality** to **Full detail**. Open **What stands open** and set each fitting from 0% to 100%.
+
+- On the city bus, try the driver’s door. With two leaves at the middle door, opening the wheelchair ramp opens the doors too. Closing the doors stows the ramp. Fold up the seat to clear the wheelchair place.
+- On the coach, try the overhead bins and seat tables. Add **Toilet** and **Small kitchen** under **Inside** for their doors. On a coach with a long enough luggage bay, open the luggage flaps to find the crew bed.
+
+Use **Automatic** for a crowd of buses. Full detail takes more time and space to build.
 
 <a id="many-vehicles"></a>
 #### Many vehicles at once

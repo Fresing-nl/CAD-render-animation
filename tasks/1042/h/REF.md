@@ -16,8 +16,8 @@ All lengths in millimetres. [Citea data sheet](https://www.vdlbuscoach.com/_asse
 | Cushion above platform | 400–500 | 450 | R107, ordinary row |
 | City pole diameter | 30–35 | 33 | Guess from photos |
 | Wheelchair clear area | 750 × 1,300 minimum | 750 × 1,350 reserved | R107, check fittings separately |
-| Ramp | 819 × 1,004 | 819 × 1,004 target | Hübner manual type |
-| Coach ceiling above aisle | 2,010 | 1,756 before correction | Design height, not a measured vehicle |
+| Ramp | 819 × 1,004 | 819 × 1,004 | Hübner manual type |
+| Coach ceiling above aisle | 2,010 | 1,995 after correction | Design height, not a measured vehicle |
 | Wall thicknesses, hinge centres, webbing, clamps and fixings | — | individual pieces | Guesses from nearby parts |
 
 ## How they go together
@@ -58,4 +58,3 @@ Cab, seats and aisle first, followed by exterior angles and open service bays. R
 [25](https://commons.wikimedia.org/wiki/File:Car_Keolis_Avenue_Mar%C3%A9chal_Lattre_Tassigny_-_M%C3%A2con_%28FR71%29_-_2026-03-05_-_3.jpg) · [26](https://commons.wikimedia.org/wiki/File:Car_Keolis_Place_D%C3%A9claration_Droits_Homme_Citoyen_-_M%C3%A2con_%28FR71%29_-_2026-03-05_-_3.jpg) · [27](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E_15_RHD.jpg) · [28](https://commons.wikimedia.org/wiki/File:Busworld_Europe_2025,_Brussels_%2820251003-P1052335%29.jpg) · [29](https://commons.wikimedia.org/wiki/File:ET195DW.jpg) · [30](https://commons.wikimedia.org/wiki/File:MT16BUS.jpg)
 
 [31](https://commons.wikimedia.org/wiki/File:Bloc_mot._Intouro.jpg) · [32](https://commons.wikimedia.org/wiki/File:Van_Hool_Coach_EX_15_H._Free_image_Spielvogel_05.JPG)
-

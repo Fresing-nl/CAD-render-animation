@@ -399,7 +399,12 @@ def draw_quality(layout, p) -> None:
     b = r.row(align=True)
     b.enabled = can
     b.operator("fresing.veh_quality", text="Full detail", depress=now).value = SP.FULL
-    for i, t in enumerate(FULL_COSTS if can else ("Full detail: only trucks have it so far", "")):
+    costs = FULL_COSTS
+    if not can:
+        costs = ("Full detail is unavailable for this vehicle", "")
+    elif p.sp["kind"] == "bus":
+        costs = ("Adds cabin fittings and moving panels.", "Takes more time and space to build.")
+    for i, t in enumerate(costs):
         r = col.row()
         r.active = now
         r.label(text=t, icon="INFO" if i == 0 else "BLANK1")

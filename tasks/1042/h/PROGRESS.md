@@ -1,5 +1,8 @@
 # 1042h – Inside a bus
 
+**1 Jan, 23:43 UTC** • The guide now explains how to open each fitting. The reader shows OK from the entrance. Next I’ll put the old and new views side by side.
+![The validator at the front door](reader.jpg)
+
 **1 Jan, 23:42 UTC** • Both traffic directions passed the reader check. The assembled scene also has a moving part for every new control. Next are the guide and the page for your look.
 
 **1 Jan, 23:41 UTC** • All 78 passengers in the paired seats now touch just cloth or seams. Drivers meet the heel mat, seat and wheel. Next I’ll fix mirrored lettering spotted in a close view of the card reader.
