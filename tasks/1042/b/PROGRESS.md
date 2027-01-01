@@ -1,5 +1,7 @@
 # 1042b – Vans
 
+**01 Jan 23:29 UTC** Work fittings now fit the triangle limits, including the rear lamps in traffic. Passenger fittings are next.
+
 **01 Jan 23:25 UTC** The chassis bodies use the truck drawings. The low lift clears the ground. Next are work fittings.
 ![Tipper before Full](tipper-before.jpg)
 

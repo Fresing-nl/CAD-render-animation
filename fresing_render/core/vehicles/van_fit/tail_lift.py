@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from ..chassis import tail_lift as T
+from ..kit import within
 from ..modular import Values
 from ..van_bodies._kit import lowered
-from ..van_frame import Thing
+from ..van_frame import BUDGET, Thing
 
 WIDE, DEEP = 1.96, 1.45
 
@@ -12,7 +13,10 @@ WIDE, DEEP = 1.96, 1.45
 def lift(kind):
     def make(v):
         want = {**v._got, "kind": kind}
-        return lowered(T.lift(Values(v._module, want, v.level, v.split), WIDE, DEEP, 1.0), -v.frame_z)
+        m = lowered(T.lift(Values(v._module, want, v.level, v.split), WIDE, DEEP, 1.0), -v.frame_z)
+        if v.level == "near":
+            m.parts = within(m.parts, BUDGET["thing"][1], least=40)
+        return m
 
     def room(v):
         lying = v.pose in ("ground", "level") or v.pose == "auto" and kind != "under" and v.rear_open

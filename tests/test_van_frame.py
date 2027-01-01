@@ -13,7 +13,7 @@ from fresing_render.core import vehicles as V  # noqa: E402
 from fresing_render.core.vehicles import kit, modular, spec as S, van_frame as F  # noqa: E402
 
 TYPES = tuple(t.id for t in F.modules("van"))
-LISTS = ("left", "right", "floor", "on_roof", "at_rear", "at_front", "outside")
+LISTS = ("left", "right", "floor", "on_roof", "at_rear", "at_front", "outside", "inside")
 
 
 def van(i="large", **kw):
@@ -216,7 +216,7 @@ def where(role, i):
     if role == "shape":
         return van("large", form="chassis", drive="twin") if i == "rails" else van("large", power="battery" if i == "battery" else "engine")
     base = van("large", form="chassis", body="box") if any(g == "chassis_form" for g, _w in m.needs) else van("large", form="chassis") if any(g == "-van" for g, _w in m.needs) else van("large", form="glazed", length="l4", wall="none") if m.where == "floor" else van("large")
-    list_ = {"wall": "left", "floor": "floor", "roof": "on_roof", "rear": "at_rear", "front": "at_front", "outside": "outside"}[m.where]
+    list_ = {"wall": "left", "floor": "floor", "roof": "on_roof", "rear": "at_rear", "front": "at_front", "outside": "outside", "inside": "inside"}[m.where]
     return V.change(base, **{list_: ["rack", i] if m.on == "rack" else [i]})
 
 

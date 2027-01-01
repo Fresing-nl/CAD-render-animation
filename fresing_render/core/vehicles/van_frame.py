@@ -76,7 +76,10 @@ class VanSeam:
     arch: float = .48                   # half a wheel box's length
     top: tuple = (0.0, 0.0, .70)        # the roof where things may stand: from x, to x, half its width
     dip: float = 0.0                    # how much lower the roof lies there than its highest point (a short cab's roof still rises)
-    mounts: dict = field(default_factory=dict)      # "bumper" -> Mount
+    mounts: dict = field(default_factory=dict)      # "bumper" -> Mount; "grille": when it is not said, over the bumper (``van_space.GRILLE``)
+    panel: float = .07                  # how far ahead of its rear end the rear doors' sheet lies, at the number plate (0887f)
+    free: tuple = ()                    # what a mark on the rear doors leaves free (handle, badge): ((from y, to y, from z, to z), …), left = +y
+    glass: tuple = (.12, .72, 1.40, 2.00)           # a window in the left rear door: from y, to y, from z, to z
 
 
 @dataclass(frozen=True)
@@ -122,8 +125,9 @@ class Van(Module):
 
 @dataclass(frozen=True)
 class Thing(TF.Thing):
-    """Something in or on a van. ``where``: wall | floor | roof | rear | front | outside (the truck's ``room``, ``grow``, ``likes``,
-    ``slots``, ``area``, ``high``, ``most``, ``fills`` mean the same)."""
+    """Something in or on a van. ``where``: wall | floor | roof | rear | front | outside | inside (the truck's ``room``, ``grow``, ``likes``,
+    ``slots``, ``area``, ``high``, ``most``, ``fills`` mean the same). ``inside`` = on the walls, the floor and the ceiling of the load space, over
+    its whole length: it takes no place, but ``thick`` from the room at the walls and under the roof."""
     where: str = "wall"
     mount: str = "middle"               # on the roof: front | middle | rear = what ``area`` counts from
     deep: Callable = lambda v: .35      # on a wall: how far it stands into the van
@@ -131,6 +135,9 @@ class Thing(TF.Thing):
     over: bool = True                   # on a wall: may stand over the wheel box
     on: str = ""                        # on the roof: stands on what gives this tag (a ladder on a "rack")
     people: Callable = lambda v: 0      # seats it brings
+    thick: Callable = lambda v: 0.0     # inside: metres it takes from each wall and from the ceiling
+    beams: Callable = lambda v: 0       # main beams it adds to the van's own two
+    road: Callable = lambda v: ""       # one sentence when it may not be used, or not be fitted, on the public road
 
 
 # what a module may ask for beside its own choices: name -> what it is
@@ -140,7 +147,10 @@ FACTS = {
     "wheelbase": "metres", "rear": "x of its rear end", "front": "x of its nose", "floor_z": "the load floor above the road", "roof_z": "the roof above the road", "van_width": "its width",
     "inside_high": "from the load floor to the roof", "roof_half": "half the width of the roof where things may stand", "form": "closed … platform", "roof": "low … extra_high", "side_door": "right, both, none",
     "rear_doors": "doors, glass, wide, gate", "drive": "front, rear, twin, four", "power": "engine, battery, engine_rear", "door_from": "x where the side door's opening begins", "door_to": "… and ends",
-    "bulkhead": "x of the wall behind the seats", "doors": "which stand open", **SL.FACTS}
+    "bulkhead": "x of the wall behind the seats", "tail": "x of the rear doors' inner side", "half": "from the middle to the wall inside, at the floor", "half_top": "... and under the roof",
+    "box_in": "from the middle to a wheel box", "box_high": "how high a wheel box stands above the load floor", "arch": "half a wheel box's length", "panel": "from its rear end ahead to the rear doors' sheet",
+    "roof_from": "x from where back the roof is flat", "roof_to": "... and to where", "rear_glass": "a window in the left rear door: from y, to y, from z, to z; () = none",
+    "rear_free": "what a mark on the rear doors leaves free", "doors": "which stand open", **SL.FACTS}
 # what a van type always gets, without asking
 SHELL = ("form", "wheelbase", "rear", "roof", "high", "floor_up", "side_door", "rear_doors", "wall", "doors", "power", "twin")
 
@@ -198,7 +208,7 @@ def _fixed(i: str, chassis: bool) -> tuple:
     out += [one("drive", "Drive", DRIVES, t.drives, "Drive", weights={"front": 5, "rear": 4, "twin": 1, "four": .6}), one("power", "Power", POWERS, t.powers, "Drive", weights={"engine": 4, "battery": 1, "engine_rear": 4})]
     if not chassis:
         out += [one("wall", "Wall behind the seats", WALLS, [w for w, _l in WALLS], "Inside", weights={"solid": 6, "window": 3, "none": 1}), some("left", "Along the left wall", "wall", "Inside"),
-                some("right", "Along the right wall", "wall", "Inside"), some("floor", "On the floor", "floor", "Inside")]
+                some("right", "Along the right wall", "wall", "Inside"), some("floor", "On the floor", "floor", "Inside"), some("inside", "Walls, floor and ceiling", "inside", "Inside")]
     out += [some("on_roof", "On the roof", "roof", "On the roof"), some("at_rear", "At the rear", "rear", "Outside"), some("at_front", "At the front", "front", "Outside"), some("outside", "Along the sides", "outside", "Outside")]
     last = [one("rim", "Rims", RIMS, t.rims, "Wheels"), one("doors", "Doors", DOORS, [d for d, _l in DOORS if d == "closed" or d in t.opens], "Condition", weights={d: float(d == "closed") for d, _l in DOORS})]
     return tuple(out), tuple(last)
@@ -318,6 +328,11 @@ class VanFrame(Frame):
         if was is not None and "crane" not in choices and choices.get("form") in van_of(base).forms and (choices["form"] in OPEN) != (form_of(base) in OPEN):
             base = {k: v for k, v in base.items() if k != "crane" and not k.startswith("crane_")}
             gone = [f"{was.label}: gone, a {small(dict(FORMS)[choices['form']])} has no place for it"]
+        if SP._framed(base) is self:                                 # what the page shows ("1.85 m long") goes back as it is written: long by itself, so the next thing still finds room
+            lay = self.layout(base)
+            for n in [n for n, v in choices.items() if isinstance(v, list) and n in {f.id for f in self.fields(base) if f.sort == "several"}]:
+                shown = {json.dumps(entry(a), sort_keys=True): b for a, b in zip(lay.value(n) or (), lay.listed(n))}
+                choices = {**choices, n: [shown.get(json.dumps(entry(e), sort_keys=True), e) if entry(e) is not None else e for e in choices[n]]}
         try:
             out, said = super().change(base, choices)
             said = [*gone, *said]

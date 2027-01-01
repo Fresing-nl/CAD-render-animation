@@ -34,8 +34,8 @@ def make(v):
     for q in (-1, 1):
         b.add(tube("PUSH ARM", "chassis", [(.06, q * .36, ROAD + .36), (.43, q * .10, ROAD + .34)], .032, v.pick(12, 8, 4), n))
     b.add(tube("PLOUGH SHAFT", "steel", [(.06, -.46, ROAD + .36), (.06, .46, ROAD + .36)], .024, v.pick(14, 8, 4)))
-    b.pair([rbox("PLOUGH PLATE", "chassis", (.05, .06, .46), (.030, .42, ROAD + .52), .006, 1 if v.near else 0)])
-    b.add(rbox("PLOUGH PLATE", "chassis", (.04, .90, .10), (.030, 0, ROAD + .72), .006, 1 if v.near else 0))
+    b.pair([rbox("PLOUGH PLATE", "chassis", (.05, .06, .46), (.030, .42, ROAD + .52), .006, 1 if v.close else 0)])
+    b.add(rbox("PLOUGH PLATE", "chassis", (.04, .90, .10), (.030, 0, ROAD + .72), .006, 1 if v.close else 0))
     up = v.pose == "up"
     turn = math.degrees(math.asin(LIFT / .55))
     b.doors[n] = Door((.06, 0.0, ROAD + .36), "y", turn)
