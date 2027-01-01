@@ -983,7 +983,6 @@
   "tests/test_truck_cranes.py": 312.2,
   "tests/test_truck_closed.py": 63.3,
   "tests/test_truck_chassis.py": 70.4,
-  "tests/test_truck_frame.py": 454.0,
   "tests/test_truck_note.py": 2.3,
   "tests/test_truck_pieces.py": 178.3,
   "tests/test_van_break.py": 364.7,
@@ -8478,11 +8477,6 @@
    1.9,
    3.7
   ],
-  "tests/test_truck_frame.py": [
-   402.1,
-   431.5,
-   454.0
-  ],
   "tests/test_web3d_sail.py": [
    0.9,
    1.1,
@@ -11341,7 +11335,6 @@
   "tests/test_truck_chassis.py": 113.2,
   "tests/test_truck_closed.py": 111.2,
   "tests/test_truck_cranes.py": 320.4,
-  "tests/test_truck_frame.py": 583.0,
   "tests/test_truck_mixer.py": 20.5,
   "tests/test_truck_note.py": 2.8,
   "tests/test_truck_pieces.py": 279.0,

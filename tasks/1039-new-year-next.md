@@ -203,6 +203,35 @@ The runner restores a displaced machine or own project before timing each Heavy 
 
 **[Every cab, both ways](1038/c/doors.py)** · Six designs, 19 sizes, left and right drive, 38 configurations. With the cab tilted and the doors keyed open, all 80 doors kept their parent, object, animation and local and world transforms through Full and back, including the rear pair on the crew cab. The first run finished with no other test failures. One replacement `[full run]` requested.
 
+**Round 3 · [second run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53172748373)**
+
+The file ran out of time twice at 156 tests. Merged main through `8dfd5e12f`. The 15-minute stop in Windows install i belongs to 1040e. No extra run for it.
+
+On the four-core Linux host with Blender 5.2.3, the same three tests run together took these seconds. These are single wall times under varying load.
+
+| Test | Main | Five together before the change |
+| --- | ---: | ---: |
+| Site truck whole and in parts | 70.16 | 75.11 |
+| Original choices, 500 trucks | 102.14 | 130.15 |
+| Current choices, 500 trucks | 106.85 | 115.90 |
+
+- The site cab is drawn four times, Near and Light for each assembly. In a separate profile 110 of 122 seconds went into the cab, including 70 in mesh simplification. The site drawing and simplifier are unchanged from main. The small timing difference alone does not establish a regression.
+- The body list grew from 49 to 63. With the same first 65 seeds of the original sweep, changing choices and checking layouts built 5,745 candidate layouts against 2,982 on main. Single-choice fields were asked for their IDs 1,829,370 times against 868,496. Each call rebuilt the tuple. An immutable field now keeps it. The new assertion failed before and checks that replacing the options starts fresh.
+- Repeating just those 65 trucks’ choices and validation on the joined branch, old, new, new, old, took 17.39, 14.84, 14.32 and 20.68 CPU seconds. Saved text, refusals and problems matched for every seed. All 18 selected vehicle core checks passed.
+
+**Coverage and timing** · 210 tests before, 210 after. Compared the sorted names including every parameter value and duplicate. All 210 passed with `python3 tools/ci_status.py --time`, including both sets of 500 seeds. The original file keeps the shared checks. Its 19 companions name it in `SPLIT_FROM`. Removed just the obsolete measurements for the old file and its moved cases so CI reads the new times. Verified that the lane selects all 20 files and the full plan schedules each exactly once. Times include startup and vary with host load.
+
+| Files | Recorded seconds in order |
+| --- | --- |
+| Original file, original choices, current choices | 38, 153, 130 |
+| Whole, cabs, parts | 197, 194, 148 |
+| Bodies 1, 2, 3, 4, 5, 6, 6b, 7, 8, 8b, 9 | 182, 185, 228, 164, 145, 87, 139, 79, 159, 123, 170 |
+| Loaders, cranes, equipment | 142, 121, 53 |
+
+Precheck passed at 175 of 178 jobs. One round 3 full run requested. The lead handles the queue and landing.
+
+**Round 3 model** · Codex reports GPT-6. The brief requested GPT-6.3 Astra · Medium. The picker setting is unavailable here. Medium suited the profiling and split. No subagents.
+
 **For the lead**
 
 ```

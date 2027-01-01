@@ -1,5 +1,9 @@
 # 1038c – Five finished tasks in one
 
+**1 Jan · 21:05** Round 3 passed all 210 truck tests in 20 files, the longest 3 min 48 s. The same 210 cases were collected before and after the split. Precheck passed at 175 of 178 jobs. One full run goes to the lead.
+
+**1 Jan · 20:49** Reused the list of choices when checking candidate truck layouts. The first 65 trucks took 14–15 CPU seconds for choices and validation, down from 17–21. All saved texts and messages matched.
+
 **1 Jan · 18:22** All 38 cab configurations passed in Blender. With the cab tilted, all 80 doors stayed on their hinges through Full and back. [Repeat the check](doors.py). No other test failed in the first run. The replacement run is next.
 
 **1 Jan · 18:08** The first run caught a door coming off the cab when switching to Full. Fixed the mounting points. All 242 affected checks and all 60 trucks passed again. Checking the replacement run next.
