@@ -6,7 +6,7 @@
 
 **Meant to reach** · Let the bed and rock shape the water. Give the wind something to carry, and let the brown brook show the bottom in the shallows.
 
-**Reached** · The stream splits round exposed stones. The falls break into strands and spray, and the brook goes from honey over sand to a dark mirror.
+**Reached** · The stream splits round exposed stones. Ten shapes of fall break into strands and spray, and the brook goes from honey over sand to a dark mirror.
 
 **Not part of it** · The surrounding hills and trees are scenery for these invented places. Some cliffs still look too regular, and the deepest brown can look red where it meets a blue reflection.
 
@@ -26,7 +26,13 @@ The old pictures are on the left. The views on the right use the app's sky. The 
 
 The foot of the fall throws water back up. The smaller drops travel furthest and darken the rock and trees on that side.
 
-![Fan and spray](fan.jpg)
+![At the edge of the pool](fan-edge.jpg)
+
+The same fan with the crosswind reversed. Look at the cloud against the rock on either side of the pool. The breeze downstream stays at 1 m/s.
+
+| Crosswind 6 m/s to the right | Crosswind 6 m/s to the left |
+|---|---|
+| ![Fan and spray](fan.jpg) | ![Spray drifting the other way](fan-reverse.jpg) |
 
 ## On the shelves in grey weather
 
@@ -39,8 +45,10 @@ The foot of the fall throws water back up. The smaller drops travel furthest and
 | Slide along the rock | Separate strands |
 |---|---|
 | ![Slide](slide.jpg) | ![Strands](strands.jpg) |
-| ![Broad block](block.jpg) | ![Plunge into a hollow pool](plunge.jpg) |
+
 | Broad block | Narrow plunge |
+|---|---|
+| ![Broad block](block.jpg) | ![Plunge into a hollow pool](plunge.jpg) |
 
 | Fork | Wide curtain |
 |---|---|
@@ -65,3 +73,13 @@ At this distance individual strands show against the sky. Some still look too st
 Overhanging sedge at the dark edge, with the pale bed just visible on the other side.
 
 ![Sedge and dark pool](peat-down.jpg)
+
+## Where the stream divides
+
+![At the gravel bar](gravel-edge.jpg)
+
+From 30 metres up, the gravel bars split the river into shallow channels.
+
+| First round | This round |
+|---|---|
+| ![Old gravel bars](../../1035_page/h/gravel.jpg) | ![Branches between bars](gravel.jpg) |

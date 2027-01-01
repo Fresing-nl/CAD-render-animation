@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**23:29 UTC** · The same waterfall now shows wind both ways. The square kilometre stayed below the 1.2× limits. Next is the bend seen from the bank.
+![Wind reversed](../../1043_page/a/fan-reverse.jpg) ![Gravel bar](../../1043_page/a/gravel-edge.jpg)
+
 **23:29 UTC** · The test bend now keeps a sand bar below 45 cm where it rose 3.4 m. I’ll check the new bank picture and finish the timings.
 
 **23:26 UTC** · The old island edge jumped 1.34 m at the map line in the test. The new slope meets the water there. All 30 river checks passed.
