@@ -1,5 +1,8 @@
 # 1040b – The change list
 
+21:04 Amsterdam · Take back and Put back passed on the crane, including after saving and reopening. The panel below uses an example trolley in an isolated Blender window. Next, check the guide and the final tests.
+![Example change to a trolley limit](changes.jpg)
+
 20:50 Amsterdam · The crane test caught a card with no lasting joint ID. An independent test also caught a swapped name. Both checks are in place. Next, try taking changes back and putting them back.
 
 20:42 Amsterdam · Branch started from main. Next, check how the app keeps changes and tries.
