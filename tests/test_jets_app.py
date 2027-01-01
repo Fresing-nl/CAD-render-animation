@@ -174,3 +174,38 @@ def test_a_model_update_keeps_the_nozzles():
     assert it.part == X.named(scene, "HAND NOZZLE") and abs(it.rise - 33.0) < 1e-4
     bpy.context.view_layer.update()
     assert np.allclose(at, it.nozzle.matrix_world.translation, atol=1e-4)
+
+
+def test_sweep_past_the_near_corner_and_over_the_roof():
+    scene = _new()
+    o = X.set_up(scene)
+    animation.bake(scene, o["animation"])
+    run = F.runs(scene)[o["nozzles"]["monitor"]]
+    splash = 0
+    for f in range(145, 181):
+        pic = run.picture((f - 1) / 25)
+        for points in (pic.P, pic.puffs[0]):
+            # Well inside the metal, allowing for the recessed ribs and doors.
+            assert not ((points > [42.83, 3.01, .01]) & (points < [45.17, 8.99, 2.58])).all(1).any(), f
+        near = (pic.tone[:, 0] == 2) & (abs(pic.P[:, 0] - 42.78) < .7) & (pic.P[:, 2] > .5)
+        splash += int((near & (pic.V[:, 0] < -1) & (np.abs(pic.V[:, 1]) > 1)).sum())
+    assert splash > 10
+
+
+def test_mist_alone_at_the_lip_and_in_the_wind_after_shutoff():
+    drift = []
+    for shot, wind in (("calm", 0.), ("wind", 2.4)):
+        scene = _new()
+        a, key = X.review(scene, shot)
+        assert not animation.bake(scene, a)["warnings"]
+        run, = F.runs(scene).values()
+        assert run.spec.kind == "MIST" and F.get(scene, key).name == "Mist"
+        assert np.allclose(run.way.wind, [0., wind, 0.])
+        assert not len(run.picture(0.).P)
+        lip = run.way.p[0]
+        cloud = run.picture(1.65).puffs[0]
+        assert np.linalg.norm(cloud - lip, axis=1).min() < .05
+        cloud, cards = run.picture(3.7).puffs
+        assert np.linalg.norm(cloud - lip, axis=1).min() > .5
+        drift.append(np.average(cloud[:, 1], weights=cards[:, 1]))
+    assert drift[1] > drift[0] + 1

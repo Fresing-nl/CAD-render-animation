@@ -150,6 +150,11 @@ def test_a_driving_bar_wets_a_lane_without_gaps():
     v = q.values(5.0)
     lane = (np.abs(q.P[:, 1]) < 1.0) & (q.P[:, 0] > 0.6) & (q.P[:, 0] < 11.0)
     assert (v[lane, 0] > 0.5).mean() > 0.97, "the lane has gaps"
+    # Both wet edges vary along the drive, including after the truck has left.
+    for sign in (-1, 1):
+        across = sign * q.P[:, 1]
+        rim = [across[(v[:, 0] > .45) & (np.abs(q.P[:, 0] - x) < q.size)].max() for x in np.arange(1, 11, .1)]
+        assert np.ptp(rim) > .05
     ahead = q.P[:, 0] > 8.0
     assert q.values(2.0)[ahead, 0].max() < 0.05, "wet before the truck was there"
     a, b = q.values(2.0)[:, 0], q.values(4.0)[:, 0]
@@ -167,3 +172,67 @@ def test_wet_grows_and_stays_within_its_size():
     area = [sum(float((q.values(t)[:, 0] > 0.5).sum()) * q.size ** 2 for q in got) for t in (1, 4, 20)]
     assert area[0] <= area[1] <= area[2] and 0.3 < area[2] < 60
     assert math.isfinite(area[2])
+
+
+def test_strands_share_each_short_interval_of_steady_flow():
+    for kind in ("MONITOR", "BAR"):
+        s = J.preset(kind)
+        p = J.Paths(s, still(s))
+        rate = J.lumps(p)["body"]
+        _, _, _, tau, _, ray = J._sent(p, rate, 2, 1, 1)
+        # With one release per ray per group, no ray waits more than two groups.
+        gaps = [np.diff(tau[ray == r]).max() for r in range(p.R)]
+        assert max(gaps) * rate < 2 * p.R + 1
+
+
+def test_a_short_hit_runs_down_before_it_feeds_the_pool():
+    # A pulse high on a vertical wall. The wall is x=0, floor z=0.
+    def room(body, o, d, far, any_body=False):
+        if d[0] < -0.5:
+            return o[:, 0], np.tile([1., 0, 0], (len(o), 1))
+        return floor(body, o, d, far, any_body)
+    at = np.array([[0., 0., 2.4]])
+    s = W.Spots(np.array([1.]), np.array([.18]), at, np.array([[1., 0, 0]]), np.array([.38]),
+                np.array([95.]), np.array([0]), at)
+    hits = W.run_off(s, room)
+    wall, ground = sorted(W.patches(hits, room), key=lambda p: p.up)
+    first = hits.t0[1:].min()
+    assert not ground.values(first)[:, 0].any()
+    foot = (wall.P[:, 2] > 0) & (wall.P[:, 2] < .15)
+    assert foot.any() and wall.values(first + .04)[foot, 0].max() > .5
+    assert ground.values(first + 1)[:, 1].sum() > ground.values(first + .02)[:, 1].sum()
+    # A running highlight moves after shutoff, then leaves just the stain.
+    sheen = wall.values(first + .04)[foot, 1]
+    assert sheen.max() > .1 and not np.array_equal(sheen, wall.values(first + .12)[foot, 1])
+    drained = wall.values(first + 6)[foot]
+    assert drained[:, 0].max() > .5 and drained[:, 1].max() == 0
+    band = np.abs(wall.P[:, 2] - 1.) < wall.size / 2
+    wet = wall.values(first + 1)[band, 0][np.argsort(wall.P[band, 1])] > .5
+    assert np.count_nonzero(np.diff(wet.astype(int)) == 1) >= 2
+
+
+def test_every_bar_fan_contributes_and_thins_at_the_edges():
+    s = J.preset("BAR")
+    p = J.Paths(s, still(s, -70, .35))
+    p.need(0, 0)
+    h = J.on_plane(p, 0)
+    h.on[:] = 0
+    spots = W.spots(p, h)
+    assert len(spots) == p.R
+    assert np.allclose(np.sort(spots.p[:, 1]), np.sort(h.at[0, :, 1]))
+    road, = W.patches(spots, floor)
+    v = road.values(.2)[:, 0]
+    assert (v[np.abs(road.P[:, 1]) < 1.0] > .8).any()
+    assert ((v > .05) & (v < .85) & (abs(road.P[:, 1]) > 1.2)).sum() > 5
+
+
+def test_a_dribble_never_swells_wider_than_the_full_stream():
+    s = J.preset("MONITOR")
+    p = J.Paths(s, J.Way(still(s, -8., 4.).M, on=[.03]))
+    p.need(0, 0)
+    points, faces, _ = J._tube(p, J.on_plane(p, 0.), 1.)
+    assert faces.size
+    rings = points.reshape(-1, J.SIDES, 3)
+    radii = np.linalg.norm(rings - rings.mean(axis=1, keepdims=True), axis=2)
+    assert radii[0].mean() < .35 * s.opening
+    assert radii[:12].max() < .5 * s.opening

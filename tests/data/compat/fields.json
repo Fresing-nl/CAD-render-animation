@@ -19877,6 +19877,13 @@
    ],
    "kind": "derived"
   },
+  "fr_bar": {
+   "files": [
+    "blender/jets.py",
+    "blender/jets_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bases_ok": {
    "files": [
     "blender/joints.py"

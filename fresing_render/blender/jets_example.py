@@ -133,3 +133,53 @@ def seen(scene, key: str) -> dict:
             size = run.patches[int(ob[jets.DRAW].split(" ")[1]) - 1].size if run is not None and run.patches else 0.0
             out["wet"] += float((v.reshape(-1, 3)[:, 0] > 0.5).sum()) * size ** 2
     return out
+
+
+def review(scene, shot: str):
+    """1037m. One spray at a time on the same STEP. Times in seconds, axes in metres."""
+    from . import jets
+    example = set_up(scene, film=False)
+    keys = example["nozzles"]
+    mist = shot in ("calm", "wind")
+    key = keys["hand" if mist else "bar" if shot == "bar" else "monitor"]
+    jets.remove(scene, [it for it in jets.items(scene) if it.key != key])
+    a = scene.fresing.animations.add()
+    a.name, a.fps = ANIM, "25"
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    box = named(scene, "CONTAINER")
+    for name in ("PIPE", "HAND NOZZLE", "NOZZLE STAND", "CONTAINER", "WATER TRUCK.ASM"):
+        if (name == "PIPE" or (name in ("HAND NOZZLE", "NOZZLE STAND") and not mist)
+                or (name == "CONTAINER" and shot not in ("wall", "foot", "lip"))
+                or (name == "WATER TRUCK.ASM" and mist)):
+            ob = named(scene, name)
+            for part in (ob, *ob.children_recursive):
+                part.hide_render = True
+                part.hide_set(True)
+    if shot == "bar":
+        _block(a, "JOINT", 0., 5., joint=DRIVE, use_from=True, to_dist=10., easing="LINEAR")
+    elif mist:
+        it = jets.get(scene, key)
+        it.kind, it.name = "MIST", "Mist"
+        scene.fresing.background = "SKY"
+        w = scene.fresing.weather
+        w.enabled = True
+        w.north, w.wind_from, w.wind = 0., 90., 2. if shot == "wind" else 0.
+        _block(a, "JET", .2, .1, jet=key, jet_do="ON")
+        _block(a, "JET", 2.4, .1, jet=key, jet_do="OFF")
+        a.tail = 3.
+    else:
+        wall = shot in ("wall", "foot", "lip")
+        if wall:
+            box.matrix_world.translation = (10.4, 5.1, 0)
+        else:
+            box.matrix_world.translation = (44., 22., 0)
+        start, end = (41., 29.) if wall else (0., -19.)
+        _block(a, "JOINT", 0., .24, joint=TIP, use_from=True, to_angle=math.radians(-8. if wall else 6.))
+        _block(a, "JOINT", 0., .24, joint=TURN, use_from=True, to_angle=math.radians(start))
+        _block(a, "JET", .6, .1, jet=key, jet_do="ON")
+        _block(a, "JOINT", 2.35 if wall else 5., 1.1 if wall else 2., joint=TURN,
+               from_angle=math.radians(start), to_angle=math.radians(end), use_from=False)
+        _block(a, "JET", 5. if wall else 8., .1, jet=key, jet_do="OFF")
+        a.tail = 4.5
+    bpy.context.view_layer.update()
+    return a, key

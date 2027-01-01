@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import bpy
 
-VERSION = 8                          # raise it when a tree or a material here changes
+VERSION = 9                          # raise it when a tree or a material here changes
 DROPS, PUFFS = "FR jet drops", "FR jet puffs"
 MATS = {"drops": "FR jet water", "puffs": "FR jet mist", "tube": "FR jet core", "wet": "FR jet wet"}
 VER_KEY = "fr_jets_ver"
@@ -148,7 +148,9 @@ def drops_tree():
     pts = n("GeometryNodeMeshToPoints", gi.outputs[0], None, n("GeometryNodeInputPosition"), 0.01)
     dup = n.node("GeometryNodeDuplicateElements", domain="POINT", ins={"Geometry": pts, "Amount": n.m("MULTIPLY", n.m("MAXIMUM", n.m("ADD", many, 0.5), 1.0), n.m("GREATER_THAN", there, 0.0))})
     geo, idx = dup.outputs[0], dup.outputs[1]
-    own = n.m("ADD", n.m("MULTIPLY", key, 61.0), idx)
+    # A float cannot distinguish consecutive copies of high-numbered splash
+    # groups. Use integer IDs and leave room for every copy of a group.
+    own = n("FunctionNodeIntegerMath", n("FunctionNodeIntegerMath", key, 311, operation="MULTIPLY"), idx, operation="ADD")
     a, b, c = (n.chance(q, own, (-1, -1, -1), (1, 1, 1)) for q in (1, 2, 4))
     ball = n.scale(n.v("ADD", n.v("ADD", a, b), c), 0.55)                   # round, and denser in its middle (two chances make a box)
     way = n.v("NORMALIZE", vel)
@@ -276,7 +278,7 @@ def tube():
 
 def wet():
     """A wet skin over what the water lands on: it darkens what is under it, shines like water where one looks along it, and
-    stands in pools; foam on it is white and lumpy. ``fr_wet`` = (how wet, how much stands there, m of foam)."""
+    stands in pools; foam on it is white and lumpy. ``fr_wet`` = (how wet, pool or running sheen, m of foam)."""
     m, n, out = _material(MATS["wet"])
     if n is None:
         return m
@@ -286,6 +288,9 @@ def wet():
     rag = n.noise(P, 5.0, 5, 0.65)                                  # a ragged rim, not the grid's
     w = n.ramp(n.m("ADD", how, n.m("MULTIPLY", n.m("SUBTRACT", rag, 0.5), 0.9)), 0.30, 0.52)
     w = n.m("MULTIPLY", w, n.ramp(how, 0.0, 0.12))
+    # Keep the gradual fall in coverage across the outer fans. The usual
+    # puddle threshold makes this light fringe look like a hard edge.
+    w = n.m("ADD", w, n.m("MULTIPLY", n.attr("fr_bar"), n.m("SUBTRACT", how, w)))
     # the ground's own unevenness: water stands in its hollows first
     low = n.noise(P, 1.3, 6, 0.6)
     stands = n.ramp(n.m("ADD", pool, n.m("MULTIPLY", n.m("SUBTRACT", low, 0.5), 1.1)), 0.42, 0.56)
@@ -297,6 +302,9 @@ def wet():
     shine = n.m("MULTIPLY", w, n.m("MULTIPLY", f, n.m("ADD", 0.30, n.m("MULTIPLY", stands, 0.70))), clamp=True)
     gloss = n("ShaderNodeBsdfGlossy", (1, 1, 1, 1), n.m("SUBTRACT", 0.30, n.m("MULTIPLY", stands, 0.27)), ins={"Normal": ripple})
     s = n("ShaderNodeMixShader", shine, n("ShaderNodeBsdfTransparent", dark), gloss)
+    # Narrow moving highlights from the film of water still running down.
+    glint = n.m("MULTIPLY", pool, n.ramp(up, .75, .45))
+    s = n("ShaderNodeMixShader", n.m("MULTIPLY", glint, .40), s, _white(n, (.53, .68, .79, 1), .15))
     lump = n.m("ADD", n.m("MULTIPLY", n.noise(P, 9.0, 5, 0.7), 0.7), n.m("MULTIPLY", n.noise(P, 45.0, 3, 0.7), 0.3))
     white = n("ShaderNodeBsdfDiffuse", (0.90, 0.905, 0.90, 1), ins={"Normal": n("ShaderNodeBump", ins={"Height": lump, "Distance": 0.06, "Strength": 0.9})})
     lies = n.ramp(n.m("ADD", n.m("MULTIPLY", foam, 22.0), n.m("MULTIPLY", n.m("SUBTRACT", lump, 0.5), 1.3)), 0.35, 0.55)

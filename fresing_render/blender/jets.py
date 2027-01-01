@@ -523,6 +523,7 @@ def _still_run(scene, it, noz, world=None) -> _Run:
         run.paths.need(0, 0)
         run.hits = world.hits(run.paths, _own(it))
         run.ground = world.ground(run.paths, run.hits)
+        run.hits.walls = J.walls(run.hits, world.cast)
         run.world = world
     else:
         run.patches = []
@@ -599,18 +600,26 @@ def _film_run(scene, it, noz) -> _Run | None:
         run.owner = {int(k): np.array(v).reshape(4, 4) for k, v in d["owner"].items()}
         run.gone = {int(k): v for k, v in d["gone"].items()}
         run.casts = int(d["casts"])
+        run.wall_casts = int(d.get("wall_casts", 0))
+        if run.wall_casts:
+            run.hits.walls = J.walls(run.hits, _notes(run, noz))
         return run
     except (KeyError, ValueError, TypeError, IndexError) as exc:
         print("Fresing Render: a jet's film could not be read again:", exc)
         return None
 
 
+def _notes(run, noz):
+    c = run.casts
+    return _Notes(note=(_load(noz, "cz", (c,), np.float32), _load(noz, "cn", (c, 3), np.int32), _load(noz, "co", (c,), np.int32)))
+
+
 def _film_wet(run: _Run, noz) -> None:
     """The wet skins of a built film, from its note."""
-    c = run.casts
     run.patches = []
     try:
-        cast = _Notes(note=(_load(noz, "cz", (c,), np.float32), _load(noz, "cn", (c, 3), np.int32), _load(noz, "co", (c,), np.int32)))
+        cast = _notes(run, noz)
+        cast.at = run.wall_casts
         s = W.spots(run.paths, run.hits)
         run.patches = W.patches(W.run_off(s, cast), cast, run.spec.k.foam) if len(s) else []
     except (ValueError, IndexError) as exc:
@@ -700,11 +709,13 @@ def _bake_one(scene, it, noz, M, on, world, places, fps, wind) -> _Run:
     h = run.hits
     h.n = np.rint(h.n * 127).astype(np.float32) / 127.0
     way.M[:, 3] = (0, 0, 0, 1)
+    h.walls = J.walls(h, cast)
+    wall_casts = sum(map(len, cast.z))
     s = W.spots(run.paths, h)
     run.patches = W.patches(W.run_off(s, cast), cast, spec.k.foam) if len(s) else []
     cz, cn, co = cast.arrays()
     g = run.ground
-    d = {"E": way.E, "fps": fps, "wind": [float(v) for v in wind], "step": h.step, "casts": len(cz), "down": down,
+    d = {"E": way.E, "fps": fps, "wind": [float(v) for v in wind], "step": h.step, "casts": len(cz), "wall_casts": wall_casts, "down": down,
          "spec": {k: getattr(spec, k) for k in ("kind", "flow", "bar", "spread", "width", "seed")},
          "ground": [g.x0, g.y0, g.cell, g.floor, *g.z.shape],
          "owner": {str(b): [float(v) for v in m.ravel()] for b, m in run.owner.items()}, "gone": {str(b): v for b, v in run.gone.items()}}
@@ -763,7 +774,7 @@ def after_clear(scene) -> None:
 def _build_key(scene) -> str:
     return json.dumps([[it.key, list(map(str, (it.kind, it.on, it.seed))),
                         [round(v, 4) for v in (it.flow, it.bar, it.spread, it.width, it.turn, it.rise, it.roll)]] for it in items(scene)]
-                      + [list(wind_of(scene)), round(_fps(scene), 4)])
+                      + [list(wind_of(scene)), round(_fps(scene), 4), "1037m"])
 
 
 def stale(scene) -> bool:
@@ -899,7 +910,10 @@ def _show_wet(scene, run: _Run, t: float, noz) -> None:
         me = ob.data
         laid = run.laid.get(i)
         if laid != me.session_uid or len(me.vertices) != len(p.P) or len(me.polygons) != len(p.faces):
-            _faces(me, p.P + p.N * W.ABOVE, p.faces, {"fr_wet": ("FLOAT_VECTOR", v)})
+            _faces(me, p.P + p.N * W.ABOVE, p.faces, {
+                "fr_wet": ("FLOAT_VECTOR", v),
+                "fr_bar": ("FLOAT", np.full(len(v), p.fringe is not None, np.float32)),
+            })
             run.laid[i] = me.session_uid                          # (its shape is written once, then only how wet it is)
         else:
             me.attributes["fr_wet"].data.foreach_set("vector", v.ravel())

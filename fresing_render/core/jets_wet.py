@@ -52,12 +52,13 @@ class Spots:
     mm: np.ndarray
     on: np.ndarray
     to: np.ndarray
+    bar: bool = False
 
     def __len__(self):
         return len(self.t0)
 
     def pick(self, q) -> "Spots":
-        return Spots(*(getattr(self, k)[q] for k in PARTS))
+        return Spots(*(getattr(self, k)[q] for k in PARTS), bar=self.bar)
 
 
 PARTS = ("t0", "dur", "p", "n", "r", "mm", "on", "to")
@@ -65,7 +66,7 @@ FAST = 110.0                     # m/s: a landing place that moves faster has ju
 
 
 def _join(parts) -> Spots:
-    return Spots(*(np.concatenate([getattr(p, k) for p in parts]) for k in PARTS))
+    return Spots(*(np.concatenate([getattr(p, k) for p in parts]) for k in PARTS), bar=parts[0].bar)
 
 
 def _next(p, n, on, dt, rows):
@@ -105,15 +106,27 @@ def spots(paths: J.Paths, hits: J.Hits) -> Spots:
         good = good & ~same[:, None]                             # … or each on its own thing
     else:
         got = []
-    skip = 2 if R > 20 else 1                                    # (they lie closer together than one splashes)
+    bar = paths.k.shape == J.BAR
+    skip = 2 if R > 20 and not bar else 1                                    # (they lie closer together than one splashes)
     share = litres / len(range(0, R, skip))
     for c in range(0, R, skip):
         q = np.flatnonzero(good[:, c])
         if len(q):
             r = np.maximum(wide[q, c] * (1.0 if R > 10 else 0.8), 0.17)
+            if bar:
+                # The fan has actual outer hits. A wide minimum splash at each
+                # of those hits makes a square-ended roller mark.
+                r = np.clip(wide[q, c] * 1.65, .13, .45)
+                # The outer half fans scatter a little water beyond the main strip.
+                if c in (0, R - 1):
+                    r = np.minimum(.45, r * 1.7)
             p, n, b = hits.at[q, c], hits.n[q, c], hits.on[q, c]
             got.append(_merge(Spots(t0[q, c], dt[q], p, n, r, share * on[q] / (math.pi * r * r), b, _next(p, n, b, dt[q], q))))
-    return _join(got) if got else Spots(*(np.zeros(0) for _ in range(2)), np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0), np.zeros(0),
+    if got:
+        lane = _join(got)
+        lane.bar = bar
+        return lane
+    return Spots(*(np.zeros(0) for _ in range(2)), np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0), np.zeros(0),
                                         np.zeros(0, np.int64), np.zeros((0, 3)))
 
 
@@ -152,16 +165,32 @@ class Patch:
     rnd: np.ndarray              # (n, 2) noise per place: how low it lies, how lumpy foam lies there
     foam: bool = False
     size: float = 0.1            # m between two places
+    fringe: np.ndarray | None = None  # spray bar coverage per event
+    trails: np.ndarray | None = None  # events carrying a rivulet
 
     def values(self, t: float) -> np.ndarray:
-        """(n, 3): how wet 0 … 1, how much stands there 0 … 1, how high foam lies (m)."""
+        """(n, 3): how wet 0 … 1, pool or running sheen 0 … 1, how high foam lies (m)."""
         k = int(np.searchsorted(self.t0, t))                     # (sorted by t0)
         mm = np.bincount(self.cell[:k], self.mm[:k] * np.minimum(t - self.t0[:k], self.dur[:k]), len(self.P))
         out = np.empty((len(self.P), 3), F)
         out[:, 0] = (1 - np.exp(-mm / WET_MM)) * self.edge
+        if self.fringe is not None:
+            # Add overlapping fans only after they arrive. A later pass may
+            # darken an edge, but must not change an earlier picture.
+            cover = np.bincount(self.cell[:k], self.fringe[:k], len(self.P))
+            out[:, 0] *= 1 - np.exp(-1.6 * cover)
         low = self.rnd[:, 0] if self.up else 1.0
         deep = np.clip((mm - POOL_MM * (0.5 + 5 * low)) / 6.0, 0, 1)
         out[:, 1] = (deep if self.up else 0.0) * self.edge
+        if self.trails is not None:
+            # Glints travel down with the arrival front and drain off.
+            # The stain itself remains when no more water is moving.
+            q = self.trails[:np.searchsorted(self.trails, k)]
+            age = t - self.t0[q]
+            live = age < self.dur[q] + 1.1
+            q, age = q[live], age[live]
+            light = (.15 + .85 * (.5 + .5 * np.cos(age * 19)) ** 4) * (1 - J._smooth(age - self.dur[q], 0, 1.1))
+            out[:, 1] = out[:, 0] * np.minimum(np.bincount(self.cell[q], light, len(self.P)), 1.)
         out[:, 2] = np.minimum(mm * 0.022, 0.30 if self.up else 0.05) * (0.35 + 1.0 * self.rnd[:, 1]) * self.edge if self.foam else 0.0
         return out
 
@@ -175,23 +204,47 @@ def _axes(n, up: bool):
     return np.cross(v, n), v, n
 
 
+# Fraction of the wet radius either side of the impact and terminal speed
+# down the face in m/s. The same paths feed both skins.
+_TRAILS = ((-.69, .74), (-.34, 2.45), (.04, 1.54), (.29, 1.04), (.64, 2.19))
+
+
+def _channel(x):
+    """Nearby splashes collect into the same little channels on a face."""
+    slot = np.rint(x / .176)
+    return slot * .176 + .024 * np.sin(slot * 8.19)
+
+
+def _delay(drop, speed):
+    """Accelerate under gravity, then slide at a limited speed."""
+    t = speed / J.G
+    return np.sqrt(2 * np.minimum(drop, .5 * speed * t) / J.G) + np.maximum(drop / speed - .5 * t, 0)
+
+
 def run_off(s: Spots, cast) -> Spots:
-    """What hits a wall comes down in front of it."""
-    q = np.flatnonzero(s.n[:, 2] < 0.7)
-    q = q[np.linspace(0, len(q) - 1, min(len(q), 400)).astype(int)] if len(q) else q
+    """Trace each rivulet to the first floor below its own foot."""
+    q = np.flatnonzero(np.abs(s.n[:, 2]) < 0.7)
+    if not len(q):
+        return s
+    q = q[np.linspace(0, len(q) - 1, min(len(q), 400)).astype(int)]
     parts = [s]
-    for b in np.unique(s.on[q]) if len(q) else ():
-        i = q[s.on[q] == b]
+    for b in np.unique(s.on[q]):
+        i = np.repeat(q[s.on[q] == b], len(_TRAILS))
+        shift, speed = np.tile(_TRAILS, (len(i) // len(_TRAILS), 1)).T
         out = s.n[i] * [1, 1, 0]
-        out = out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-6)
-        o = s.p[i] + out * 0.12
-        z, n, on = cast(int(b), o, np.array([0, 0, -1.0]), 60.0, any_body=True)
-        ok = np.isfinite(z) & (n[:, 2] > 0.7)
+        out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-6)
+        across = np.cross([0, 0, 1.], out)
+        u = (across * s.p[i]).sum(1)
+        offset = _channel(u + shift * s.r[i]) - u
+        o = s.p[i] + out * .075 + across * offset[:, None]
+        z, n, on = cast(int(b), o, np.array([0, 0, -1.0]), 60., any_body=True)
+        ok = (z >= 0) & (z <= 60.) & (n[:, 2] > 0.7)
         if ok.any():
-            i, o, z, n, on = i[ok], o[ok], z[ok], n[ok], on[ok]
-            r = s.r[i] * 0.7 + 0.15
-            parts.append(Spots(s.t0[i] + np.sqrt(z / 4.9) + 0.2 * z, s.dur[i], o - np.array([0, 0, 1.0]) * z[:, None], n, r,
-                               s.mm[i] * (s.r[i] / r) ** 2 * 0.6, on, o - np.array([0, 0, 1.0]) * z[:, None] + (s.to[i] - s.p[i]) * [1, 1, 0]))
+            i, z = i[ok], z[ok]
+            at = o[ok] - np.array([0, 0, 1.0]) * z[:, None]
+            r = s.r[i] * .50 + .29
+            parts.append(Spots(s.t0[i] + _delay(z, speed[ok]), s.dur[i], at, n[ok], r,
+                               s.mm[i] * (s.r[i] / r) ** 2 * (.6 / len(_TRAILS)), on[ok], at))
     return _join(parts)
 
 
@@ -223,7 +276,11 @@ def patches(s: Spots, cast, foam: bool = False, most: int = MOST_CELLS) -> list:
     fine = float(np.clip(np.median(s.r) / 6.0, 0.025, 0.35))
     size = max(fine, math.sqrt(area / most))
     for u, i in groups:
-        p = _patch(s.pick(i), u, size, cast, foam)
+        part = s.pick(i)
+        # A long sweep across the road must not make wall cells wider than
+        # the rivulets. Give the smaller surfaces their own bounded grid.
+        cell = size if u else min(size, max(.026, math.sqrt(_area(part, False) / (most * .6))))
+        p = _patch(part, u, cell, cast, foam)
         if p is not None:
             out.append(p)
     return out
@@ -252,12 +309,13 @@ def _patch(s: Spots, up: bool, size: float, cast, foam: bool):
     go = np.stack([(s.to - s.p) @ U, (s.to - s.p) @ V], 1)
     far = np.linalg.norm(go, axis=1)
     ev_i, ev_c, ev_t, ev_m, ev_d = [], [], [], [], []
+    ev_weight, ev_trail = [], []
     budget = MOST_EVENTS / max(len(s), 1)
     for k in range(len(s)):
         r0 = float(s.r[k])
         long = float(s.dur[k])
         reach = r0 * (min(1 + SLOW * math.sqrt(long * 2 + 0.6), SPREAD)) * 1.25
-        down = 0.0 if up else min(RUN, 0.5 + 0.8 * long)
+        down = 0.0 if up else RUN
         n = (2 * reach / size + 1) * ((2 * reach + down + far[k]) / size + 1)
         skip = 1
         if n > budget * 4:                                       # (very many big spots: every other place, the ones between follow)
@@ -278,15 +336,37 @@ def _patch(s: Spots, up: bool, size: float, cast, foam: bool):
         late = late + along * long
         m = np.where(d < 1, 1.3 - 0.6 * d * d, 0.7 / np.maximum(d, 1) ** 2) / (1 + 2 * far[k] / (math.pi * r0))
         ok = (d < SPREAD) & (late < long * 3 + 0.6)
+        if up and s.bar:
+            # Thin the deposit continuously to zero at the outer rim of
+            # each fan. Adjacent landings still add up across the middle.
+            edge = d / 1.5
+            m *= np.maximum(0, 1 - edge ** 2) ** 3
+            ok &= edge < 1
         if not up:
-            # threads that run down, each as far and as fast as its own
-            th = noise2(wx / 0.07, wx * 0, 7) * 0.65 + 0.35 * noise2(wx / 0.021, wx * 0, 8)
-            below = (dv < 0) & (np.abs(du) < r0 * (0.55 + 0.6 * th)) & (-dv < r0 + down * np.clip(th * 1.7 - 0.25, 0.05, 1.2))
-            tl = np.maximum(-dv - 0.5 * r0, 0) / (0.35 + 1.1 * th)
-            late = np.where(below, np.minimum(np.where(ok, late, 1e9), tl), late)
-            m = np.where(below, np.maximum(m * ok, 0.5), m)
-            ok |= below
+            # Keep a dry border on either side of a trail so the mesh can
+            # show a stripe even where it is only one cell wide.
+            drop = np.maximum(0, uv[k, 1] - y)
+            band = (drop > 0) & (drop <= RUN) & (np.abs(x - uv[k, 0]) < r0 + .11 + 2 * size)
+            m = np.where(ok, m, 0.)
+            late = np.where(ok, late, np.inf)
+            width = max(1.05 * size, min(.043, r0 * .09))
+            wander = .013 * np.sin(12 * wy + 5 * wx) * np.minimum(drop, 1.)
+            thread = np.zeros(len(x), bool)
+            for shift, speed in _TRAILS:
+                channel = _channel(s.p[k] @ U + shift * r0)
+                side = np.abs(wx - channel + wander) / width
+                line = band & (side < 1)
+                thread |= line & (side < .75) & (drop > .6 * r0)
+                late = np.where(line, np.minimum(late, _delay(drop, speed)), late)
+                m = np.where(line, np.maximum(m, .22 * (1 - side ** 2)), m)
+            ok |= band
+            late = np.where(np.isfinite(late), late, 0.)
         q = np.flatnonzero(ok)
+        if not up:
+            ev_trail.append(thread[q])
+        if s.bar and up:
+            weathering = noise2(wx[q] / .19, wy[q] / .19, 51)
+            ev_weight.append(1 - J._smooth(edge[q] + .76 * (weathering - .5), .08, .93))
         ev_i.append(A[q])
         ev_c.append(B[q])
         ev_t.append(s.t0[k] + late[q])
@@ -337,8 +417,10 @@ def _patch(s: Spots, up: bool, size: float, cast, foam: bool):
     x, y = P[used] @ U, P[used] @ V
     rnd = np.stack([0.65 * noise2(x / 1.7, y / 1.7, 11) + 0.35 * noise2(x / 0.45, y / 0.45, 12),
                     0.5 * noise2(x / 0.55, y / 0.55, 13) + 0.5 * noise2(x / 0.16, y / 0.16, 14)], 1)
+    fringe = np.concatenate(ev_weight)[keep][order].astype(F) if ev_weight else None
+    trails = np.flatnonzero(np.concatenate(ev_trail)[keep][order]) if ev_trail else None
     return Patch(int(s.on[0]), up, P[used].astype(F), nn[used].astype(F), new[f].astype(np.int32), edge.astype(F), cell[order], t0[order],
-                 dur[order], mm[order], rnd.astype(F), foam, size)
+                 dur[order], mm[order], rnd.astype(F), foam, size, fringe, trails)
 
 
 def _nearest(a, b) -> np.ndarray:

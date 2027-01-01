@@ -41,3 +41,11 @@ Maker page descriptions and manual excerpts were accessible. Embedded players we
 - [Low bar on a street sprinkler in Minsk](https://commons.wikimedia.org/wiki/File:MAZ_watering_machine_%28street_sprinkler%29_in_Minsk_2.jpg)
 - [Svitzer Albatross, deluge gun](https://commons.wikimedia.org/wiki/File:Svitzer_Albatross_with_deluge_gun_in_operation%2C_December_2020_01.jpg)
 - [Eastbourne Pier, fire streams](https://commons.wikimedia.org/wiki/File:Fire_fighting_at_Eastbourne_Pier_-_geograph.org.uk_-_4096796.jpg)
+
+## Motion checked against other films
+
+I could sample the following public films directly. The three maker players above were still unavailable.
+
+- [Annecy town hall, 2019](https://commons.wikimedia.org/wiki/File:20191114_-_incendie_Mairie_Annecy.webm), around 61–69 s. The stream from the ladder has a thin bright core. At the roof the spray spreads out and is hard to separate from the smoke.
+- [Brandweerdemonstraties](https://commons.wikimedia.org/wiki/File:Brandweerdemonstraties.webm), around 34–40 s. Against trees, individual arcs open out into a veil. The steady core stays visible in the thinner spray.
+- [Sprinkler in Perunthurai](https://commons.wikimedia.org/wiki/File:Sprinkler-irrigation-in-Perunthurai.ogv), 0–10 s. Fine spray begins at the outlet. Small bright strands move inside the fan. This is a different nozzle, useful only for the appearance.

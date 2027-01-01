@@ -515,6 +515,7 @@ class Hits:
     on: np.ndarray               # (K, R)
     at: np.ndarray | None = None      # (K, R, 3)
     step: int = 1
+    walls: tuple = ()            # local samples of static walls around the first contacts
 
     @classmethod
     def none(cls, E: int, R: int, step: int = 1) -> "Hits":
@@ -539,6 +540,54 @@ class Hits:
         near = np.where(f > 0.5, j, i)
         same = (self.on[i, ray] == self.on[j, ray]) & (np.abs(a - b) < 0.25)
         return np.where(same, a * (1 - f) + b * f, np.where(f > 0.5, b, a)), near
+
+
+def walls(hits: Hits, cast) -> tuple:
+    """Sample the face near a static hit, including its edges and holes. The jet has width:
+    drops sent along a neighbouring ray can reach the same face even when that ray misses.
+    Keep the cost bounded for a long film or a spray over many small parts."""
+    use = (hits.on == 0) & (np.abs(hits.n[..., 2]) < 0.7) & (np.linalg.norm(hits.n, axis=2) > .98)
+    if not use.any():
+        return ()
+    P, normals = hits.at[use].astype(float), hits.n[use].astype(float)
+    out = []
+    todo = np.ones(len(P), bool)
+    for _ in range(6):
+        if not todo.any():
+            break
+        k = np.flatnonzero(todo)[todo.sum() // 2]
+        n = normals[k] / np.linalg.norm(normals[k])
+        a = np.cross([0, 0, 1], n)
+        a /= np.linalg.norm(a)
+        axes = np.stack([a, np.cross(n, a), n], 1)
+        local = (P - P[k]) @ axes
+        near = todo & (normals @ n > .98) & (abs(local[:, 2]) < .12) & (abs(local[:, :2]) < 5).all(1)
+        todo[near] = False
+        # A small height map in the plane of the face. Keep the actual front of ribs.
+        lo = local[near, :2].min(0) - 2.8
+        hi = local[near, :2].max(0) + 2.8
+        pitch = max(.075, float(max(hi - lo)) / 112)
+        u, v = np.mgrid[lo[0]:hi[0]:pitch, lo[1]:hi[1]:pitch]
+        o = P[k] + np.stack([u.ravel(), v.ravel(), np.full(u.size, .18)], 1) @ axes.T
+        z, normal = cast(0, o, -n, .36)
+        face = np.where((z <= .36) & (normal @ n > .7), .18 - z, -np.inf).reshape(u.shape)
+        # One sample of overlap across a rib or the edge of a cell.
+        pad = np.pad(face, 1, constant_values=-np.inf)
+        front = np.maximum.reduce([pad[1:-1, 1:-1], pad[2:, 1:-1], pad[:-2, 1:-1], pad[1:-1, 2:], pad[1:-1, :-2]])
+        out.append((P[k], axes, lo, pitch, front))
+    return tuple(out)
+
+
+def _clearance(walls, P):
+    """Room for a group of drops on the incoming side of each sampled face."""
+    room = np.full(len(P), np.inf)
+    for origin, axes, lo, pitch, front in walls:
+        xyz = (P - origin) @ axes
+        ij = np.rint((xyz[:, :2] - lo) / pitch).astype(int)
+        i, j = ij.T
+        q = np.flatnonzero((xyz[:, 2] > -6) & (i >= 0) & (j >= 0) & (i < front.shape[0]) & (j < front.shape[1]))
+        room[q] = np.minimum(room[q], xyz[q, 2] - front[ij[q, 0], ij[q, 1]])
+    return room
 
 
 def on_plane(paths: Paths, z: float) -> Hits:
@@ -638,10 +687,34 @@ def picture(paths: Paths, hits: Hits, ground, t: float, amount: float = 1.0) -> 
     # (nothing flies longer than the longest way to the ground)
     done = hits.age[(hits.age < NONE / 2)]
     paths.air = min(paths.last, float(done.max()) + 0.05) if len(done) and (hits.age < NONE / 2).all() else paths.last
+    # A truck that has driven round to the back can spray on that side too.
+    faces_in_front = tuple(f for f in hits.walls if (w.p[now] - f[0]) @ f[1][:, 2] >= 0)
+    if faces_in_front:
+        n["splash"] *= 1.8
+    if k.shape == BAR:
+        # At 32 cm above the road a drop flies for only about 18 ms. Give
+        # each outlet several overlapping groups even on that short flight.
+        n["body"] = max(n["body"], min(480 * paths.R, 2400 / paths.air) * amount)
     parts = [_body(paths, hits, ground, t, n["body"]), _fine(paths, hits, ground, t, n["fine"]), _splash(paths, hits, ground, t, n["splash"])]
     P, V, size, tone, key = (np.concatenate([p[c] for p in parts]) for c in range(5))
     puffs = tuple(np.concatenate(p) for p in zip(parts[0][5], _puffs(paths, hits, ground, t, n["puff"])))
-    return Picture(P, V, size, tone, key, puffs, _tube(paths, hits, t) if k.shape == JET else ())
+    tube = _tube(paths, hits, t) if k.shape == JET else ()
+    if faces_in_front:
+        room = _clearance(faces_in_front, P)
+        # Bound the offsets made by the drawing nodes as well as the centres. A random
+        # offset has three components up to 1.65 each. Allow also for the streak.
+        space = (room - .001 * np.linalg.norm(V, axis=1) - 2.5 * size[:, 0]) / 2.86
+        ok = space > 0
+        size[:, 1:] = np.minimum(size[:, 1:], space[:, None])
+        P, V, size, tone, key = (x[ok] for x in (P, V, size, tone, key))
+        centres, cards = puffs
+        room = _clearance(faces_in_front, centres)
+        cards[:, 0] = np.minimum(cards[:, 0], room / 1.05)
+        puffs = centres[room > .02], cards[room > .02]
+        if tube:
+            points, faces, pat = tube
+            tube = points, faces[(_clearance(faces_in_front, points)[faces] >= 0).all(1)], pat
+    return Picture(P, V, size, tone, key, puffs, tube)
 
 
 def _sent(paths, rate, t, last, salt: int):
@@ -654,7 +727,15 @@ def _sent(paths, rate, t, last, salt: int):
     if not (paths.way.still and on[:1].all() and on[:1] >= 1):
         ok = (U[:, 1] < np.sqrt(on) + 0.02) & (on > 0.002)
         i, q, U, tau = i[ok], q[ok], U[ok], tau[ok]
-    ray = np.minimum((U[:, 2] * paths.R).astype(np.int64), paths.R - 1)
+    if paths.k.shape in (JET, BAR):
+        # Give each ray a different slot in every short interval. Rotate the slots
+        # to avoid a regular sweep across the outlets. The time jitter stays attached
+        # to its water, even on a jump backwards.
+        group, slot = np.divmod(i, paths.R)
+        shift = (_U[(group + salt * 37) % _N, 2] * paths.R).astype(np.int64)
+        ray = (slot + shift) % paths.R
+    else:
+        ray = np.minimum((U[:, 2] * paths.R).astype(np.int64), paths.R - 1)
     return i, q, U, tau, t - tau, ray
 
 
@@ -732,6 +813,8 @@ def _body(paths, hits, ground, t, rate):
         long = np.maximum((0.25 + 0.5 * U[:, 6]) * (0.4 + 0.9 * broke) * min(s.opening * 14, 1.0), lump * (1.2 + 1.0 * U[:, 6]))
         long = np.maximum(long, (0.35 + 0.4 * U[:, 6]) * 22 / max(rate, 1) * np.sqrt((V * V).sum(1)))      # (the next lump of its rope begins there)
         long = np.minimum(long, 0.02 + 1.6 * gone)
+        # Neighbours overlap at the falling end even where a rope has thinned.
+        long = long + broke * np.minimum(0.35 * wide, 0.45)
         rad = np.clip(s.opening * 0.085, 0.0012, 0.006) * (0.5 + U[:, 5]) * (1.5 if k.foam else 1.0 - 0.5 * broke)
         there = np.where(keep, 1.0, 0.0) * (0.35 + 0.65 * _smooth(gone, 0, paths.r.opens[ray] * 0.5)) * (1 - 0.6 * broke * U[:, 1])
         fog = np.where(U[:, 0] < 0.22, 0.42 * k.mist * broke * there, 0.0)       # torn water is half fine water
@@ -745,6 +828,16 @@ def _body(paths, hits, ground, t, rate):
         rad = np.clip((k.drop or 1.5) * 0.5e-3, 0.0004, 0.003) * (0.6 + 0.8 * U[:, 5])
         there = np.clip(0.75 + 0.5 * clot, 0.12, 1.0) * _smooth(age, 0, 0.02)
         fog = np.where(U[:, 0] < (0.16 if soft else 0.08), (1.3 if soft else 0.25) * there, 0.0)
+        if k.shape == BAR:
+            across = paths.way.R[at[0], :, 0]
+            # Fill the angle represented by each ray of the flat fan.
+            angle = math.radians(s.spread) / (paths.R // s.outlets)
+            side = (U[:, 7] - .5) * angle
+            P += across * (gone * side)[:, None]
+            V += across * (np.linalg.norm(V, axis=1) * side)[:, None]
+            there = (.43 + .12 * clot) * _smooth(age, 0, .002)
+            long = np.minimum(long, .014 + .45 * gone)
+            fog *= .18
         if soft:                                                 # (mist is fog with a few drops in it)
             there = there * 0.12
             fog = fog * (1 + 1.2 * np.exp(-gone / 1.5))           # (thick where it comes out)
@@ -753,6 +846,19 @@ def _body(paths, hits, ground, t, rate):
     n = int(ok.sum())
     q = np.flatnonzero(ok & (fog > 0.02) & (P[:, 2] > ground(P[:, 0], P[:, 1]) + 0.3 * wide))
     fog = P[q].astype(F), np.stack([wide[q] * 0.75 + 0.03, fog[q] * (1 - _smooth(age[q], 0.6 * paths.air, paths.air)), U[q, 7]], 1).astype(F)
+    if s.kind == "MIST":
+        # The fast first few centimetres get very few of the slow cloud's
+        # samples. Follow a ray from the lip, stopping at its first hit.
+        age0 = np.linspace(.0006, .026, 26)
+        ray0 = np.arange(len(age0)) % paths.R
+        tau0 = t - age0
+        strength = paths.way.open(tau0)
+        live = (strength > .02) & (age0 < _met(paths, hits, tau0, ray0)[0])
+        pos = paths.look(paths.P, ray0, paths.index(tau0, age0))
+        radius = .008 + .29 * _gone(paths, ray0, age0)
+        live &= pos[:, 2] > ground(pos[:, 0], pos[:, 1])
+        cards = np.stack([radius, strength * .7, _U[ray0, 5]], 1)
+        fog = np.vstack([fog[0], pos[live]]).astype(F), np.vstack([fog[1], cards[live]]).astype(F)
     return P[ok].astype(F), V[ok].astype(F), np.stack([np.broadcast_to(rad, ok.shape)[ok], lump[ok], long[ok]], 1).astype(F), \
         np.stack([np.zeros(n), there[ok], U[ok, 7]], 1).astype(F), (i[ok] % (1 << 22)).astype(np.int32), fog
 
@@ -792,6 +898,8 @@ def _fine(paths, hits, ground, t, rate):
     n = int(ok.sum())
     rad = 0.0005 + 0.0014 * small
     lump = (wide * 0.35 + 0.05 + 0.22 * b)
+    if k.shape == JET:
+        lump += 0.24 * wide * broke
     return P[ok].astype(F), V[ok].astype(F), np.stack([rad, lump, lump * 0.7], 1)[ok].astype(F), \
         np.stack([np.ones(n), there[ok], U[ok, 7]], 1).astype(F), (i[ok] % (1 << 22) + (1 << 22)).astype(np.int32)
 
@@ -816,15 +924,30 @@ def _splash(paths, hits, ground, t, rate):
     along = V - N * into[:, None]
     out = _GAUSS[q]
     out = out - N * (out * N).sum(1)[:, None]
-    P = P + out * (wide * 0.75)[:, None] + N * 0.01
+    wall = np.abs(N[:, 2]) < .7
+    # Keep the rebound rooted at the impact. A broad throw must not make
+    # splash appear several metres above the wall.
+    radius = np.where(wall, np.minimum(wide * .35, .19), wide * .75)
+    P = P + out * radius[:, None] + N * 0.01
     lift = 0.12 if k.foam else 0.35 if k.shape == JET else 0.18
     v = along * (0.10 + 0.25 * U[:, 3])[:, None] + out * (np.minimum(fast, 25) * 0.10)[:, None] \
         + N * (np.minimum(np.abs(into) + 0.25 * fast, 30) * lift * U[:, 4] ** 1.7)[:, None]
+    if wall.any():
+        # A sheet fans across the wall, then breaks away towards the nozzle.
+        speed = np.minimum(abs(into[wall]), 28)[:, None]
+        v[wall] = (.23 * along[wall] + speed * (.15 * out[wall] +
+                   N[wall] * (.055 + .23 * U[wall, 4:5] ** 2)))
+    if k.shape == BAR:
+        v *= .56
     slow = 0.25 + 0.5 * U[:, 5]
     b = b.astype(F)
     P2, V2 = _drift(P, v.astype(F), b, slow.astype(F), G, paths.way.wind)
     live = 0.35 + 0.75 * U[:, 6]
     there = 1 - _smooth(b, live * 0.5, live)
+    if k.shape == BAR:
+        there *= .38
+    if wall.any():
+        there[wall] *= .16 * (1 - _smooth(b[wall], .09, .49))
     ok = (there > 0.02) & (((P2 - P) * N).sum(1) > -0.03) & (P2[:, 2] > ground(P2[:, 0], P2[:, 1]) - 0.02)
     n = int(ok.sum())
     rad = (0.0006 + 0.0016 * U[:, 5] ** 2) * min(max((s.flow / 400) ** 0.2, 0.6), 1.5)
@@ -858,6 +981,9 @@ def _puffs(paths, hits, ground, t, rate):
     size = (wide * 0.9 + 0.12 + (0.55 if k.shape == JET else 0.35) * np.sqrt(b)) * (0.7 + 0.6 * U[:, 5]) * min(max((s.flow / 400) ** 0.25, 0.4), 1.8)
     live = (1.2 + 1.8 * U[:, 6]) * (1.3 if k.drop and k.drop < 0.5 else 1.0)
     thick = _smooth(b, 0, 0.25) * (1 - _smooth(b, live * 0.3, live)) * (0.25 + 0.75 * np.where(lands, 0.6, broke)) * (0.4 + 0.6 * U[:, 7])
+    at_wall = lands & (abs(N[:, 2]) < .7)
+    size[at_wall] *= .78
+    thick[at_wall] *= .45
     thick = thick * _smooth(P[:, 2] - ground(P[:, 0], P[:, 1]), 0.0, size * 0.55)        # (a card cut off by the ground is a straight line)
     ok = (thick > 0.02) & (P[:, 2] > ground(P[:, 0], P[:, 1])) & ~_through(paths, hits, tau, ray, P, wide)
     return P[ok].astype(F), np.stack([size, thick, U[:, 7]], 1)[ok].astype(F)
@@ -890,12 +1016,15 @@ def _tube(paths, hits, t):
     gone = _gone(paths, ray, age)
     _d, a, b = _frame(V)
     phi = np.arange(SIDES) * 2 * math.pi / SIDES
-    rough = _smooth(gone, 0, whole * 0.8)
+    # Compare each ring with its own speed at release. Using the full
+    # pressure here makes the last trickle swell as the valve closes.
+    push = np.sqrt(on)
+    rough = _smooth(gone * push, 0, whole * 0.8)
     # each side bulges on its own, more the farther it is
     c = np.arange(SIDES)
     bump = _slow(c * 3 + 1, n[:, None] * 0.55 + c * 7.7) * 0.5 + _slow(c * 5 + 2, n[:, None] * 0.17 + c * 3.1) * 0.5
-    slowed = np.sqrt(v / np.maximum(np.sqrt((V * V).sum(1)), 1.0))
-    rad = s.opening * 0.5 * slowed * (0.35 + 0.65 * np.sqrt(on)) * (1 + 1.5 * rough)
+    slowed = np.sqrt(v * push / np.maximum(np.sqrt((V * V).sum(1)), 1.0))
+    rad = s.opening * 0.5 * slowed * (0.35 + 0.65 * push) * (1 + 1.5 * rough)
     Q = rad[:, None] * (1 + bump * (0.06 + 0.42 * rough[:, None]))
     ring = P[:, None] + a[:, None] * (np.cos(phi)[None] * Q)[..., None] + b[:, None] * (np.sin(phi)[None] * Q)[..., None]
     left = np.where(good, 1 - _smooth(gone, whole * 0.5, whole * 2.3), 0.0)
