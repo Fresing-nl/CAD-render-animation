@@ -5,17 +5,19 @@
 
 | Part | What | Starts | His OK |
 | --- | --- | --- | --- |
-| **a** | The wake when a ship slows down, slowly and quickly; and a faster wake | 1026d is green; from its branch | clip |
+| **a** | The wake when a ship slows down, slowly and quickly; and a faster wake | **now**, from `task/1026d-one-order` (its one red test is a list of the guide, 1038b mends it) | clip |
 | **b** | The wet at the hull, round 3 | **now** | clip |
 | **c** | Loaders and dumpers, round 3: as they are really built, with their hydraulics | **now** | pictures |
 | **d** | Fire and rescue trucks: the outside in detail, checked as an engineer would | 1036b is green | pictures |
 | **e** | Inside the truck bodies: wheels, shelves, tools, lashing | 1036b is green; beside d | pictures |
-| **f** | Yards, quays and fields by kind of work | 1036f is green | pictures |
-| **g** | Fences, walls and hedges: winter, untrimmed, sizes, and which stands where | 1031c is green | pictures |
+| **f** | Yards, quays and fields by kind of work | **now**, from `task/1036f-workshops-and-yards` (green) | pictures |
+| **g** | Fences, walls and hedges: winter, untrimmed, sizes, and which stands where | **now**, from `task/1031c-gardens-and-streets` (one test of the far land is mended in 1038b) | pictures |
 | **h** | Things for quays, ports and yards that hold up close by | 1031c is green, and his pick between 1034a and b | pictures |
 | **i** | Wear and rust on a chosen area only | 1036e is green | pictures |
-| **j** | A look at two clips: fill, carry, empty; jets and sprays | **now** (findings) | – |
+| **j** | A look at two clips: fill, carry, empty; jets and sprays | done: `tasks/1037/CLIPS-2nd.md` | – |
 | **k** | Seasons for the whole place, the far land with it | 1020h and 1035j on `main`; brief later (lead) | pictures |
+| **l** | Fill, carry, empty, round 2 (0898b) | **now**, from `claude/sleepy-carson-atg0kp` | clip |
+| **m** | Jets and sprays, round 2 (0898c) | **now**, from `claude/happy-bardeen-5xfn4a` | clip |
 
 **For all parts:** the page for his look follows `tasks/OWNER-PAGES.md` (Meant to reach, Reached, Not part of it, Next, before the first picture; his remark quoted). **How a thing is built decides how it is drawn** (`tasks/1034-things-that-look-real.md`, points 1 – 4). Photos and makers' drawings are read first, links only, sizes with their source or "guess". Somebody who did not draw it holds the pictures against the photos and names what gives them away; that is mended, twice. New test files get a recorded time (`tools/ci_status.py --time`) before the full run. End with "READY FOR THE LEAD: 1037<part>".
 
@@ -105,5 +107,28 @@ Waits for his pick between 1034a and 1034b: the way that wins is the way these a
 - 0898b most of all: does the material fall, heap at its real angle, slide out and settle like sand, gravel or earth; does the volume stay the same from bucket to truck to heap; dust; does the machine carry the weight; the loop.
 - 0898c: arc against speed and nozzle size, where it breaks into drops, mist and wind, what it does where it lands, runs down and wets.
 - Write `tasks/1037/CLIPS-2nd.md` on `main` (`[skip ci]`) with an order of work for a round 2 of each and which faults are one cause.
+
+# 1037l – Fill, carry, empty, round 2 (0898b)
+
+**His words:** "It is a decent test but far from good. Maybe ChatGPT should take a look at the video."
+**Read first:** `tasks/1037/CLIPS-2nd.md`, the part 0898b: it names what is wrong by picture number, which faults have one cause, and where in the code. · **Branch:** `task/1037l-fill-carry-empty` from `claude/sleepy-carson-atg0kp`, `main` merged in first · **Area:** `core/carried.py`, `blender/carried_draw.py`, `blender/carried_example.py`, tests, guide
+1. **Is it the movement or the drawing?** At pictures 70, 76 and 94 lay the calculated pieces beside the drawn surface. Say which it is before you change anything; gravity is not the knob.
+2. **No strings, no sheets:** neighbours that have moved apart are drawn apart, also when they left together; damp sand breaks into uneven clods, a single piece stays single. The same cause shows at the swing, at the bed and at the mixer: one mend.
+3. **The heap forms:** clods land, roll down the flanks and stop at the material's own slope; the heap keeps the grain and the damp colour of what was dug. Sand, gravel and dry earth each once, dry earth with dust that drifts after the grains stop.
+4. **The load has weight:** the body sinks a little on its springs when it fills and comes up when it empties, tyres on the ground; the tipping cylinder is there.
+5. **The same amount everywhere:** a small table for pictures 0, 54, 76, 104, 145, 180 and the end: bucket, bed, in the air, spilled, on the ground; the sum stays.
+6. **The clip:** slower swing, the truck's rear seen from a rear quarter, the mixer in a shot of its own, held until the last clods stop; starts with an empty bed. Speed: a frame no slower than before, same machine.
+Seen by somebody who did not make it, beside the films named in the findings. **Done when:** the clip and the page for his look (`tasks/OWNER-PAGES.md`), its tests green locally, pushed with `[skip ci]`. No `[full run]` before his OK. "READY FOR THE LEAD: 1037l".
+
+# 1037m – Jets and sprays, round 2 (0898c)
+
+**His words:** "Looks pretty decent, have ChatGPT check the video out and see if it has something that is wrong."
+**Read first:** `tasks/1037/CLIPS-2nd.md`, the part 0898c. The broad arc, the strands and the wet road stay as they are. · **Branch:** `task/1037m-jets` from `claude/happy-bardeen-5xfn4a`, `main` merged in first · **Area:** `core/jets.py`, its drawing and example, tests, guide
+1. **What a wall does to the water:** a closed face stops the jet, spray goes back and to the sides, runs down in narrow trails, and a puddle grows where they arrive. Look from the side first whether water goes through at pictures 49 – 60.
+2. **The bands at the falling end** (pictures 135 – 142): a steady supply may not look pulsed. Release times spread over the strands, fine drops of neighbouring groups overlap. The tufts at the spray bar may have the same cause: look.
+3. **The spray bar's wet strip** comes from where the drops land: thinner and uneven towards its edge.
+4. **Mist:** the nozzle set to Mist and named, in front of something dark, in still air and in a side wind, and after it is shut off.
+5. **The clip:** one complete hit (dry, sweep on, hold, off, two seconds more), a start and a stop with dribble, the mist alone without the roof stream.
+Seen by somebody who did not make it, beside the films named in the findings; speed of a frame before and after. **Done when:** clip and page for his look, tests green locally, `[skip ci]`; no `[full run]` before his OK. "READY FOR THE LEAD: 1037m".
 
 ## Reports

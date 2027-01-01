@@ -90,45 +90,12 @@ def test_pytest_summary_names_the_failing_test(tmp_path, monkeypatch, capsys):
         '</testsuite></testsuites>', encoding="utf-8")
     summary = tmp_path / "summary.md"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
-    assert ci_pytest_summary.main([str(xml)]) == 0          # pytest's own exit code decides failures
+    assert ci_pytest_summary.main([str(xml)]) == 1          # an unlisted skip fails the job
     text = summary.read_text(encoding="utf-8")
     assert "1 passed, 1 failed, 1 skipped, 3 in all" in text
     assert "tests.test_core::test_bad" in text and "assert 1 == 2" in text
     assert "::error title=Failing test tests.test_core::test_bad::" in capsys.readouterr().out
-    # skipped tests (bpy/OCP not importing) must not look green
-    assert ci_pytest_summary.main([str(xml), "--max-skipped", "1"]) == 0
-    assert ci_pytest_summary.main([str(xml), "--max-skipped", "0"]) == 1
-    assert "1 tests were skipped (at most 0 allowed)" in summary.read_text(encoding="utf-8")
-
-
-def test_pytest_summary_does_not_count_skips_this_machine_cannot_help(tmp_path, monkeypatch):
-    """Task 0108: EEVEE (no GL context) and the real-Blender test skip on GitHub's machines; two of them in one of
-    the 8 groups turned it red. They no longer count against --max-skipped; any other skip still does."""
-    xml = tmp_path / "pytest.xml"
-    xml.write_text(
-        '<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" tests="5" '
-        'failures="0" errors="0" skipped="4" time="1.0">'
-        '<testcase classname="tests.test_web3d_lead_blender" name="test_page" time="0.1"><skipped type="pytest.skip" '
-        'message="no browser (GitHub&apos;s Linux runners): the page&apos;s sum is checked above in Python">x</skipped>'
-        '</testcase>'
-        '<testcase classname="tests.test_fade" name="test_eevee" time="0.1"><skipped type="pytest.skip" '
-        'message="EEVEE cannot start here (no GL context)">x</skipped></testcase>'
-        '<testcase classname="tests.test_section" name="test_eevee" time="0.1"><skipped type="pytest.skip" '
-        'message="EEVEE cannot start here (no GL context)">x</skipped></testcase>'
-        '<testcase classname="tests.test_spool_independent" name="test_real" time="0.0"><skipped '
-        'type="pytest.skip" message="no real Blender here">x</skipped></testcase>'
-        '<testcase classname="tests.test_core" name="test_good" time="0.1"/>'
-        '</testsuite></testsuites>', encoding="utf-8")
-    summary = tmp_path / "summary.md"
-    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
-    assert ci_pytest_summary.main([str(xml), "--max-skipped", "0"]) == 0
-    assert "1 passed, 0 failed, 0 skipped (+ 4 that need a GL context, a real Blender or a browser), 5 in all" in \
-        summary.read_text(encoding="utf-8")
-    xml.write_text(xml.read_text(encoding="utf-8").replace(
-        '<testcase classname="tests.test_core" name="test_good" time="0.1"/>',
-        '<testcase classname="tests.test_core" name="test_good" time="0.1"><skipped type="pytest.skip" '
-        'message="could not import \'bpy\'">x</skipped></testcase>'), encoding="utf-8")
-    assert ci_pytest_summary.main([str(xml), "--max-skipped", "0"]) == 1
+    assert "Unexpected skip" in text and "tests.test_core::test_skip" in text
 
 
 @pytest.mark.parametrize("value, expected", [("1", True), ("", False), ("0", False), (None, False)])
@@ -276,7 +243,6 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
     assert s["wall"] <= max(10, p["target"] + 1) and s["jobs"] >= 80 and not _pre().layout_too_big(s["jobs"])        # the rule (task 0792)
     assert sum(g["selftest"] for g in p["pytest"]) == 1
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
-    assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
     for g in p["pytest"]:                       # plain: an XDIST_PLAIN file, a timer, or an item too long for 4 cores
         assert g["xdist"] or g["minutes"] > (p["target"] - L.PYTEST_START) / L.XDIST_SLOWDOWN \
             or any(L.plain_reason(f) for f in g["files"].split()), g
@@ -380,7 +346,13 @@ def test_pc_check_and_tour_pieces_carry_what_their_lines_need():
     p = L.plan()
     req = L.requires()
     pcs = [x for g in p["realapp"] for x in _json.loads(g["pcc"] or "[]")]
+    recorded = L.load()
+    times = L.usual(recorded["pcc_linux"], recorded["_history"]["pcc_linux"])
+    L.fill_missing(times, L.lines("H"), "Heavy", [])
     for x in pcs:
+        if x["pcc"] == "heavy":  # 1012: half the watchdog, including prerequisites and launcher
+            seconds = sum(times[i] for i in x["ids"] + x["with"])
+            assert seconds + 60 * L.PCC_START <= 300, x
         have = set(x["ids"]) | set(x["with"])
         for i in x["ids"]:
             assert set(req.get(i, [])) <= have | ({"tour.build"} if x["pcc"] == "tour" else set()), (i, x["pcc"])
@@ -400,10 +372,89 @@ def test_pc_check_and_tour_pieces_carry_what_their_lines_need():
             assert set(w["own"].split(",")) <= set(only) and w["lines"] == len(only)
 
 
+def test_subsecond_samples_do_not_trigger_a_slowdown(monkeypatch):
+    import ci_slow
+    key = "heavy.explode"
+    monkeypatch.setattr(ci_slow, "read", lambda: {key: dict(enumerate([0.1] * 5))})
+    assert ci_slow.compare({key: 0.8}) == ([], [])
+    assert tuple(map(len, ci_slow.compare({key: 1.0}))) == (1, 1)
+
+
+def test_five_green_measurements_per_key(tmp_path, monkeypatch):
+    import ci_slow
+    path = tmp_path / "times.json"
+    path.write_text("{}")
+    monkeypatch.setattr(ci_slow, "HISTORY", path)
+    key = "heavy.motorway"
+    for run, seconds in [(9, 1), (10, 4), (13, 90), (11, 2)]:
+        ci_slow.record(run, {key: seconds})
+    ci_slow.record(11, {key: 2})
+    assert ci_slow.compare({key: 500}) == ([], [])
+    ci_slow.record(12, {key: 3})
+    ci_slow.record(14, {key: 12})
+    assert set(ci_slow.read()[key]) == {"10", "11", "12", "13", "14"}
+    for seconds, expected in [(5.99, (0, 0)), (6, (1, 0)), (12, (1, 0)), (12.01, (1, 1))]:
+        assert tuple(map(len, ci_slow.compare({key: seconds}))) == expected
+
+
+def test_only_green_full_runs_supply_comparable_seconds(tmp_path, monkeypatch):
+    from tools import ci_slow
+    import ci_status
+
+    for module, name in [(ci_status, "TIMES"), (ci_status, "LAYOUT_TIMES"), (ci_slow, "HISTORY")]:
+        path = tmp_path / name
+        path.write_text("{}")
+        monkeypatch.setattr(module, name, path)
+    jobs = [dict(id=i, name=n, conclusion="success") for i, n in enumerate(
+        ["Precheck", "Linux - test suite 2", "Linux - real app r1", "Windows - install"])]
+    logs = ["MODE: lane", 'TOUR_SET_CPU {"tour_set.free_way": 6.7}',
+            'PCC_LINE_SECS linux {"heavy.demo": 2, "tour.build": 10}', 'PCC_LINE_SECS windows {"heavy.demo": 14}']
+    monkeypatch.setattr(ci_status, "_jobs", lambda *_: jobs)
+    monkeypatch.setattr(ci_status, "_log", logs.__getitem__)
+    run = dict(id=14, conclusion="failure", head_branch="test", head_sha="abcdef0", created_at="2026-12-30")
+    assert ci_status.record(run) == 1
+    run["conclusion"] = "success"
+    assert ci_status.record(run) == 1
+    assert ci_slow.read() == {}
+    logs[0] = "MODE: full"
+    assert ci_status.record(run) == 0
+    assert ci_slow.read() == {"tour_set.free_way": {"14": 6.7}, "heavy.demo": {"14": 2}}
+
+
+def test_tour_history_survives_pytest_capture(tmp_path, monkeypatch, capsys):
+    import ci_slow
+    import ci_status
+    monkeypatch.setattr(ci_slow, "read", lambda: {"tour_set.a": dict(enumerate([2] * 5))})
+    report = tmp_path / "result.xml"
+    report.write_text("""<testsuite tests="1"><testcase classname="test_x"><properties>
+        <property name="tour_estimates" value="Planned new_set at 4 s"/>
+        <property name="tour_set_cpu" value='{"tour_set.a": 3}'/></properties></testcase></testsuite>""")
+    summary = tmp_path / "summary"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    assert ci_pytest_summary.main([str(report)]) == 0
+    assert "tour_set.a" in summary.read_text() and "Planned new_set at 4 s" in summary.read_text()
+    log = capsys.readouterr().out
+    samples = {}
+    ci_status.layout_times_of([dict(id=1, name="Linux - test suite 2", conclusion="success")], lambda _: log, samples)
+    assert samples == {"tour_set.a": 3}
+
+
+def test_heavy_timing_notes_preserve_the_unfinished_lines(monkeypatch, tmp_path, capsys):
+    import ci_slow
+    from test_ci_rest_1022 import PIECE, ROWS, a_real_piece
+
+    monkeypatch.setattr(ci_slow, "read", lambda: {"a.one": dict(enumerate([60] * 5))})
+    plays = {"a.one": (500.0, "RESULT 3/3\n", ROWS.format(secs="30.0"))}
+    code, log, left = a_real_piece(monkeypatch, tmp_path, capsys, plays, pcc=[dict(PIECE, pcc="heavy")])
+    assert code == 0 and left == [{"pcc": "heavy", "ids": ["a.three", "a.four"]}], log
+    assert "a.one took" in (tmp_path / "out" / "summary.md").read_text()
+
+
 def test_real_app_pieces_run_their_lines_only(monkeypatch, tmp_path):
     """Task 0583a: ci_real_app.py --pcc runs each piece like its whole test, with FRESING_PCCHECK_ONLY = its lines and
     the lines they need, FRESING_TOUR_SETS = its sets, and wants exactly that many lines back."""
     import ci_real_app as R
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "github.md"))
     calls = []
 
     monkeypatch.delenv("FR_LEFT_TO", raising=False)                      # no job's clock (task 1022)
@@ -420,14 +471,26 @@ def test_real_app_pieces_run_their_lines_only(monkeypatch, tmp_path):
     monkeypatch.setattr(R, "install", lambda *a, **k: None)
     monkeypatch.setattr(R, "run", fake_run)
     pcc = [{"pcc": "full", "ids": ["a.one", "a.two"], "with": ["import.crane"]},
+           {"pcc": "heavy", "ids": ["heavy.motorway"], "with": []},
            {"pcc": "tour", "ids": ["tour.x"], "with": ["tour.build"], "sets": ["crane"]}]
     import json as _json
     code = R.main(["--blender", "/bin/true", "--wheels", str(tmp_path), "--out", str(tmp_path / "out"),
                    "--only", "", "--pcc", _json.dumps(pcc)])
     assert code == 0
-    assert [c[1]["FRESING_PCCHECK_ONLY"] for c in calls] == ["a.one,a.two,import.crane", "tour.x,tour.build"]
-    assert "FRESING_TOUR_SETS" not in calls[0][1] and calls[1][1]["FRESING_TOUR_SETS"] == "crane"
-    assert calls[0][0][-1] == "full" and calls[1][0][-1] == "tour"
+    assert [c[1]["FRESING_PCCHECK_ONLY"] for c in calls] == [
+        "a.one,a.two,import.crane", "heavy.motorway", "tour.x,tour.build"]
+    assert "FRESING_TOUR_SETS" not in calls[0][1] and calls[2][1]["FRESING_TOUR_SETS"] == "crane"
+    assert [cmd[-1] for cmd, _ in calls] == ["full", "heavy", "tour"]
+    for cmd, _ in calls:
+        scripts = [os.path.basename(cmd[i + 1]) for i, flag in enumerate(cmd) if flag == "--python"]
+        assert scripts == ["launcher.py"]
+    import ci_slow
+    for middle, expected in [(0.5, 0), (0.3, 1)]:
+        monkeypatch.setattr(ci_slow, "read", lambda: {"heavy.motorway": dict(enumerate([middle] * 5))})
+        code = R.main(["--blender", "/bin/true", "--wheels", str(tmp_path), "--out", str(tmp_path / "out"),
+                       "--only", "", "--pcc", _json.dumps([pcc[1]])])
+        assert code == expected
+        assert "heavy.motorway took" in (tmp_path / "out" / "summary.md").read_text()
     ok, _d, _f = R.judge("pccheck", 0, "RESULT 2/2", 15, minimum=3)
     assert not ok                                                        # a piece wants all of its lines back
     assert "pccheck2" not in R.TESTS and "tour2" not in R.TESTS and not hasattr(R, "GROUPS")
@@ -1002,16 +1065,118 @@ def test_workflow_runs_windows_in_parts_and_judges_lane_runs():
         assert f"matrix.part.part == '{part}'" in text
 
 
-def test_files_that_skip_on_github_allow_their_skips():
-    """Task 0248 / 0583a: a file that skips one test on GitHub by design counts one allowed skip in its piece (the
-    piece's "skips", given to ci_pytest_summary.py --max-skipped); a piece without one allows one."""
+def test_only_known_reasons_can_skip(tmp_path):
+    xml = tmp_path / "result.xml"
+    reason = "Blender's meshopt bridge not found"
+    node = "test_filters_match_blenders_meshopt"
+
+    def verdict(name, why):
+        skip = f'<skipped message="{why}"/>' if why else ""
+        xml.write_text(f'<testsuite tests="1"><testcase classname="tests.test_web3d_keys" name="{name}">'
+                       f'{skip}</testcase></testsuite>')
+        return ci_pytest_summary.summarize(xml)
+
+    assert verdict(node, reason)[2] == 0
+    for known in (reason, "no browser (GitHub's Linux runners)", "the Windows window"):
+        assert verdict("test_other", known)[2] == 0
+        assert verdict("test_other", known + " unexpectedly")[2] == 1
+    assert verdict("test_other", "could not import 'bpy'")[2] == 1
+    assert verdict(node, reason + " unexpectedly")[2] == 1
+    assert "Listed skip ran" in verdict(node, None)[0]
+
+    # 1017s piece 58 contained all four files. Its old allowance was one.
+    xml.write_text("""<testsuite tests="4">
+        <testcase classname="tests.test_lifting_with_rest" name="test_hook_past_the_charts_radius_warns"/>
+        <testcase classname="tests.test_web3d_xview_blender" name="test_the_page_plays_a_views_slider">
+            <skipped message="no browser (GitHub's Linux runners): the page's sum is checked above in Python"/>
+        </testcase>
+        <testcase classname="tests.test_print_files" name="test_random_prints_with_independent_reader">
+            <skipped message="could not import 'trimesh': No module named 'trimesh'"/>
+        </testcase>
+        <testcase classname="tests.test_web3d_keys" name="test_filters_match_blenders_meshopt">
+            <skipped message="Blender's meshopt bridge not found"/>
+        </testcase></testsuite>""")
+    assert ci_pytest_summary.main([str(xml)]) == 0
+    assert "Listed skip ran – tests.test_lifting_with_rest" in ci_pytest_summary.summarize(xml)[0]
+    xml.write_text(xml.read_text().replace(reason, "unlisted reason"))
+    assert ci_pytest_summary.main([str(xml)]) == 1
+
+
+def test_optional_imports_and_platform_skips(tmp_path):
+    xml = tmp_path / "piece.xml"
+
+    def check(message, title="piece 58"):
+        xml.write_text(f'<testsuite tests="1"><testcase classname="tests.test_place_0863f_independent" '
+                       f'name="test_a_photo_that_is_not_whole_is_not_taken[the first quarter]">'
+                       f'<skipped message="{message}"/></testcase></testsuite>')
+        return ci_pytest_summary.summarize(xml, title)[2]
+
+    for package in ("OpenImageIO", "lxml", "networkx"):
+        assert check(f"could not import '{package}': No module named '{package}'") == 0
+    assert check("could not import 'OpenImageIO': No module named 'numpy'") == 1
+    for reason in ("node is not installed", "no node", "needs SIGSTOP", "rights that hold for this user"):
+        assert check(reason) == 0
+        assert check(reason + " unexpectedly") == 1
+    # The other photo case always runs. Only report a change for the listed parameter.
+    xml.write_text("""<testsuite tests="2">
+        <testcase classname="tests.test_place_0863f_independent"
+                  name="test_a_photo_that_is_not_whole_is_not_taken[no picture in it]"/>
+        <testcase classname="tests.test_place_0863f_independent"
+                  name="test_a_photo_that_is_not_whole_is_not_taken[the first quarter]"/>
+        </testsuite>""")
+    summary = ci_pytest_summary.summarize(xml)[0]
+    assert "[the first quarter]" in summary and "[no picture in it]" not in summary
+
+    ocp = "could not import 'OCP': No module named 'OCP'"
+    assert check(ocp, "documentation checks") == 0
+    assert check(ocp) == 1
+    for package in ("bpy", "numpy", "manifold3d", "pypdfium2", "unknown"):
+        assert check(f"could not import '{package}': No module named '{package}'") == 1
+
+
+def test_thirty_new_files_do_not_break_the_suite(tmp_path, monkeypatch):
     import ci_groups
+    import ci_rest
+    import xml.etree.ElementTree as ET
+
     L = _layout()
-    for g in L.plan()["pytest"]:
-        n = len(ci_groups.SKIPS_ON_GITHUB.intersection(g["files"].split()))
-        assert g["skips"] == max(1, n), g["name"]
-    text = open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8").read()
-    assert text.count("--max-skipped ${{ matrix.group.skips }}") == 2                  # suite and demo
+    times = ci_groups.load_times()
+    files = ci_groups.test_files()
+    for i in range(30):
+        name = f"tests/test_new_{i}.py"
+        files.append(name)
+        times["pytest_files"][name] = 1 + i * i
+    monkeypatch.setattr(ci_groups, "test_files", lambda root: files)
+    plan = L.plan(times=times)
+    assert not L.cover_problems(plan)
+    assert max(j["minutes"] for j in plan["jobs"] if j["name"].startswith("Linux - test suite")) <= 14
+    xml = tmp_path / "result.xml"
+    seen = set()
+    for group in plan["pytest"] + plan["demo"]:
+        suite = ET.Element("testsuite")
+        for key, reason in ci_pytest_summary.EXPECTED_SKIPS.items():
+            module, name = key.split("::")
+            if module.replace(".", "/") + ".py" in group["files"].split():
+                seen.add(key)
+                case = ET.SubElement(suite, "testcase", classname=module, name=name)
+                ET.SubElement(case, "skipped", message=reason)
+        suite.set("tests", str(len(suite)))
+        ET.ElementTree(suite).write(xml)
+        assert ci_pytest_summary.summarize(xml)[2] == 0
+    assert seen == ci_pytest_summary.EXPECTED_SKIPS.keys()
+    # The suite hands over early enough to run the packaged test after pytest (1022).
+    packaged, = [g for g in plan["pytest"] if g["selftest"]]
+    workflow = open(os.path.join(ROOT, ".github/workflows/tests.yml"), encoding="utf-8").read()
+    assert "matrix.group.selftest && '4'" in workflow and "--max-skipped" not in workflow
+    env = dict(JOB_T0="0", FR_JOB_MIN=packaged["timeout"], FR_LEFT_TO="left", FR_AFTER_MIN="4")
+    assert ci_rest.Clock(env).stop == (packaged["timeout"] - ci_rest.STOP_BEFORE_MIN - 4) * 60
+
+
+def test_new_lines_take_the_middle_of_their_own_group():
+    times = {"heavy.a": 1, "heavy.b": 7, "heavy.c": 100, "other": 40}
+    notes = []
+    _layout().fill_missing(times, ["heavy.a", "heavy.b", "heavy.c", "heavy.new"], "Heavy", notes)
+    assert times["heavy.new"] == 7 and "heavy.new" in notes[0]
 
 
 # ---------------------------------------------------------------------------------------------- task 0356: assets pack
@@ -1772,9 +1937,9 @@ def test_when_a_layout_has_too_many_jobs():
     assert P.beside_two(148) == (148, 0)                 # all three run every job at once (task 0698's 148)
     assert P.beside_two(152) == (141, 11)                # task 0771: all but eleven – one short round more
     most = max(n for n in range(100, 400) if not P.layout_too_big(n))
-    assert most == 178 and P.beside_two(178) == (89, 89)
+    assert most == P.max_jobs() == 178 and P.beside_two(178) == (89, 89)
     assert all(P.layout_too_big(n) for n in range(179, 400))
-    assert "179 jobs" in P.layout_too_big(179) and "TARGET_MIN" in P.layout_too_big(179)
+    assert "179 jobs" in P.layout_too_big(179) and "record the times" in P.layout_too_big(179)
     assert 178 == 2 * (P.SLOTS - P.MERGE_RESERVE) // 5    # n = 2 x (slots - reserve - 2 n): from the two numbers alone
 
 
@@ -1786,11 +1951,25 @@ def test_pieces_grow_by_themselves_when_new_tests_make_a_run_too_wide():
     times = _groups().load_times()
     more = {"pytest_files": {f: v * 1.33 for f, v in L.usual(times["pytest_files"], times["pytest_history"]).items()}}
     p = L.plan(times=more)
-    assert now["target"] < p["target"] <= L.MOST_MIN and L.cover_problems(p) == []
+    assert now["target"] < p["target"] and L.cover_problems(p) == []
     assert not P.layout_too_big(L.summary(p)["jobs"]) and max(j["minutes"] for j in p["jobs"]) <= p["target"] + 0.05
-    assert P.layout_too_big(L.summary(L.plan(round(p["target"] - 0.2, 1), times=more))["jobs"])        # no longer than it must be
-    assert L.fitting(too_big=lambda n: "always")["target"] == L.MOST_MIN                                # it ends
+    prev = L.plan(round(p["target"] - 0.2, 1), times=more)
+    assert P.layout_too_big(L.summary(prev)["jobs"]) or max(j["minutes"] for j in prev["jobs"]) > prev["target"] + 0.05
     assert L.plan(pick={"pytest": ["tests/test_ci_rest_1022.py"], "real": [], "windows": ()})["target"] == L.TARGET_MIN
+
+
+def test_fitting_grows_past_ten_and_stops_even_when_no_width_fits(monkeypatch):
+    L, P = _layout(), _pre()
+
+    def pack(target, *args, **kwargs):
+        # A fifth more work than a full run of nine-minute pieces. One indivisible app test.
+        count = L.math.ceil((P.max_jobs() - 3) * 9 * 1.2 / target)
+        jobs = [{"minutes": target, "kind": "pytest", "name": "suite"}] * (count - 1)
+        return dict(target=target, jobs=jobs + [dict(minutes=11.1, kind="real", name="app")])
+
+    monkeypatch.setattr(L, "plan", pack)
+    assert L.fitting()["target"] == 11.2
+    assert 11.2 < L.fitting(too_big=lambda n: "always")["target"] < 14
 
 
 def test_ten_tasks_building_each_get_a_full_runs_jobs():

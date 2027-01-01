@@ -262,7 +262,8 @@ class _Way:
 
 
 class _Clean:
-    def __init__(self, out: Rails, lines, rect, port, roads, given=None):
+    def __init__(self, out: Rails, lines, rect, port, roads, given=None, gauge=1435):
+        self.gauge = gauge
         self.out, self.rect = out, rect
         self.pieces = given.pieces if given is not None else {}
         self.ways: list = []
@@ -336,7 +337,8 @@ class _Clean:
         w.span = "tunnel" if tunnel else "bridge" if is_bridge(tags) else \
             "embankment" if tags.get("embankment", "no") != "no" else "cutting" if tags.get("cutting", "no") != "no" else ""
         said = sorted({int(v) for v in re.findall(r"\d{3,4}", tags.get("gauge", ""))}, reverse=True)
-        w.gauge = said[0] if said else TB.GAUGE_USUAL.get(th.what, 1435)
+        usual = self.gauge if th.what == "rail" and tags.get("highspeed") != "yes" else 1435
+        w.gauge = said[0] if said else TB.GAUGE_USUAL.get(th.what, usual)
         near = min(TB.RAIL_GAUGES, key=lambda g: (abs(g - w.gauge), g))
         w.type = TB.RAIL_GAUGES[near]
         if abs(near - w.gauge) > TB.GAUGE_NEAR or (abs(near - w.gauge) > 12 and said):
@@ -2353,7 +2355,9 @@ def make(lines, points=(), rect=(-500.0, -500.0, 500.0, 500.0), lat: float | Non
     whether that is harbour land. ``given`` = the lines and turnouts that are known exactly (``real_rails_given.Known``, by the
     things' numbers): taken as they are. Heights: ``real_rail_heights.lay``."""
     out = Rails(N.Net(""))
-    _country(out, lines, lat, lon, country)
+    from . import place_region
+    local, gauge = place_region.rail_defaults(lat, lon, country)
+    _country(out, lines, lat, lon, local if country is not None else None, local)
     out.net = N.Net(out.country)
     x0, y0, x1, y1 = rect
     for th, p in old:
@@ -2363,7 +2367,7 @@ def make(lines, points=(), rect=(-500.0, -500.0, 500.0, 500.0), lat: float | Non
     for th, p in points:
         if not isinstance(p, list) and len(p) == 1 and th.nodes:
             marks[th.nodes[0]] = (th.id, th.tags)
-    clean = _Clean(out, lines, rect, port, roads, given)
+    clean = _Clean(out, lines, rect, port, roads, given, gauge)
     ways, tables = _find_tables(out, clean.ways, points)
     if not ways:
         out.worked = N.work(out.net)
@@ -2428,7 +2432,7 @@ def _without_the_lost(runs: list, joints: list):
         j.branches = keep
 
 
-def _country(out: Rails, lines, lat, lon, country):
+def _country(out: Rails, lines, lat, lon, country, local=""):
     if country is not None:
         RT.need(RT.COUNTRIES, country, "country")
         out.country, out.country_from = country, "map"
@@ -2444,6 +2448,8 @@ def _country(out: Rails, lines, lat, lon, country):
         best = max(sorted(said), key=lambda k: said[k])
         if not sure or not c or best == c:
             c, sure = best, bool(c)                        # (a place without rows of its own: whose railway it is, a guess)
+    elif local and not c:
+        c, sure = local, False
     out.country, out.country_from = c, "map" if sure and c else "guess"
     if not c:
         out.notes.append("This country has no row of its own for its railway: plain tracks and turnouts are drawn (a guess).")

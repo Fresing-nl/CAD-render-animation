@@ -1,5 +1,9 @@
 # 1036f – Workshops and yards in one
 
+**13:03** · Both Simple and More show steps 10, 11 and 12 in order. The printed guide includes the map again. The yard PC check passed and the first combined precheck planned 177 jobs. Testing the remaining layouts.
+
+**1 Jan, 12:57 Amsterdam** · Outdoor now keeps Railway tracks at 10 and Bumps and ruts at 11. Surfaces, quays, fences moves to 12. Both yard tour checks passed. Checking the printed guide and the yard builds.
+
 **01:35** · The old gear failure was a 155.6 ms drop against 150 ms. Main already checks the drawing work as well as time. All 34 guide checks and the branch precheck passed. Sending the full run.
 
 **01:32** · The workshop, site, yard, railway, tour and PC checks passed. Restored the map entry in the printed guide. The desktop click run needs GitHub. Next is the lead’s check.

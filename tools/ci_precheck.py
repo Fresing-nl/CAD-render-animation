@@ -1218,6 +1218,11 @@ def beside_two(n_jobs: int) -> tuple[int, int]:
     return width, n_jobs - width
 
 
+def max_jobs() -> int:
+    """Two other runs plus half of this one must fit in the unreserved slots."""
+    return 2 * (SLOTS - MERGE_RESERVE) // 5
+
+
 def layout_too_big(n_jobs: int) -> str:
     """'' or why a full run has too many jobs (task 0792; before it a number in a test that each new test file raised,
     148 -> 157). A held-back job starts when one of the first ends; every piece is about as long (TARGET_MIN), so as
@@ -1228,7 +1233,7 @@ def layout_too_big(n_jobs: int) -> str:
     if held <= width:
         return ""
     return (f"a full run has {n_jobs} jobs: beside two others {width} run at once and {held} wait, more than one more "
-            f"round, also with pieces of ci_layout.MOST_MIN. Raise it and TARGET_MIN (fewer, longer pieces) or record the times of a green full run "
+            f"round. Check the longest pieces and record the times of a green full run "
             f"(python3 tools/ci_status.py --run <id> --record), see tasks/0792")
 
 
@@ -1587,9 +1592,10 @@ def main(argv=None) -> int:
             out += [f"- **Windows after the build:** {late} (task 0956)"]
         if jobs_line:
             out += [f"- **Jobs at once:** {jobs_line}"]
+        out += [f"- {note}" for note in full_p.get("notes", [])]
         if full_p["jobs"]:
             out += [f"- **Room for new tests:** {room_line(ci_layout.summary(full_p)['jobs'])} (task 1004), "
-                    f"pieces of {full_p['target']:.1f} min, longer by themselves when more come (up to {ci_layout.MOST_MIN:.0f}; task 1022)"]
+                    f"pieces of {full_p['target']:.1f} min, longer by themselves when more come (task 1038a)"]
         out += [f"- **Time:** {clock.summary(gh.calls)}"]
         out += [""]
         if mode == "full":

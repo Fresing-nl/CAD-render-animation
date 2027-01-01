@@ -17,7 +17,7 @@ from hashlib import blake2s
 import numpy as np
 
 from . import real_shapes as shapes
-from . import road_junctions, roads, scatter, water, workshop, workshop_site
+from . import road_junctions, roads, scatter, water, workshop, workshop_site, world_rules
 
 
 @dataclass(frozen=True)
@@ -38,6 +38,7 @@ class Piece:
     holes: tuple = ()
     joins: tuple = ()             # (end index, other road name, carriageway z)
     frame: object = field(default=None, repr=False, compare=False)  # workshop roof profile
+    road: str = ""                # fitted ribbon supporting this foot
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,7 @@ class Finding:
 # Limit in metres unless noted, sentence, suggested action.
 _RULES = {
     "street": (.15, "Something stands in the carriageway", "Move it clear of the driving lanes."),
+    "rail": (0., "Something blocks a railway", "Clear the track and its level crossing."),
     "water": (.15, "The foot stands under water", "Move it onto dry ground."),
     "overlap": (.08, "Two pieces occupy the same space", "Move one piece clear of the other."),
     "floating": (.25, "The foot is above the ground", "Lower it to the ground."),
@@ -222,12 +224,24 @@ def pieces_of(place):
     return items
 
 
+class _Plan(list):
+    """The preview removes exactly the coarse trees its orchard will replace."""
+    orchard = None
+
+
 def planned(rows, terrain=None):
     """Solid pieces of a 1020b/c plan. Keep the planner's ids. Paint, requests and
     scatter masks are not individual solids. Check their effect once the terrain is made.
     """
-    out = []
+    out = _Plan()
     for row in rows:
+        if terrain is not None and "orchard" in row:
+            from . import place_land
+            mask = place_land.orchard_mask(terrain, row)
+            if out.orchard is None:
+                out.orchard = mask
+            else:
+                out.orchard |= mask
         kind, key = row["kind"], row["id"]
         if kind in ("paint", "mark", "scatter", "car_park", "ditch", "bay", "stop_line", "give_line"):
             continue
@@ -265,7 +279,7 @@ def planned(rows, terrain=None):
             allow.append("street")
         out.append(Piece(key, kind, (x, y, z), height, turn=angle, width=width,
                          outline=() if kind == "tree" else box(-length/2, length/2),
-                         model=row.get("model", ""), colour=str(row.get("colour", "")), allow=tuple(allow)))
+                         road=row.get("road", ""), model=row.get("model", ""), colour=str(row.get("colour", "")), allow=tuple(allow)))
     return out
 
 
@@ -286,7 +300,8 @@ def _cells(box, by):
 
 
 class _Index:
-    def __init__(self, items):
+    def __init__(self, items, base=None, omit=()):
+        self.base, self.omit = base, omit
         self.items = list(items)
         self.boxes = list(map(_bounds, self.items))
         self.cells = defaultdict(list)
@@ -294,16 +309,29 @@ class _Index:
             for cell in _cells(box, 0):
                 self.cells[cell].append(i)
 
+        if base:
+            # Cell numbers in this index still refer to the new items only.
+            self.extra = self.items, self.boxes
+            pairs = [(p, box) for p, box in zip(base.items, base.boxes) if p.name not in omit]
+            pairs.extend(zip(self.items, self.boxes))
+            pairs.sort(key=lambda pair: pair[0].name)
+            self.items = [p for p, _ in pairs]
+            self.boxes = [box for _, box in pairs]
+
     def near(self, box, by=0):
+        items, boxes = self.items, self.boxes
+        if self.base:
+            yield from (p for p in self.base.near(box, by) if p.name not in self.omit)
+            items, boxes = self.extra
         a, b, c, d = box
         seen = set()
         for cell in _cells(box, by):
             for i in self.cells.get(cell, ()):
                 if i not in seen:
                     seen.add(i)
-                    x, y, u, v = self.boxes[i]
+                    x, y, u, v = boxes[i]
                     if x <= c + by and y <= d + by and u >= a - by and v >= b - by:
-                        yield self.items[i]
+                        yield items[i]
 
 
 def _edges(poly):
@@ -420,33 +448,65 @@ class _Check:
                 raise ValueError(f"Unknown world check or invalid limit for {k}")
         self.found = []
         self.reported = set()
-        self.t = self.sea = None
+        base = place if isinstance(place, _Check) else None
+        self.t = self.sea = self.rails = self.support = None
         self.wet = []
+        self.eyes = {}
         items = list(pieces)
-        if place is not None:
+        omit = set()
+        if base:
+            self.t, self.sea, self.wet = base.t, base.sea, base.wet
+            self.rails, self.support = base.rails, base.support
+            mask = getattr(pieces, "orchard", None)
+            if mask is not None:
+                coarse = [p for p in base.solids.items if p.name.startswith(("woods/", "conifers/"))]
+                if coarse:
+                    cells = shapes.Grid.of(self.t).cell(*np.asarray([p.at[:2] for p in coarse]).T)
+                    omit = {p.name for p, taken in zip(coarse, mask[cells]) if taken}
+        elif place is not None:
             pl = getattr(place, "place", place)
             self.t, self.sea = pl.terrain, pl.sea
+            self.rails = world_rules.rail_space(pl)
+            raw = getattr(pl, "raw", None)
+            self.support = getattr(raw, "support", None)
             items.extend(pieces_of(place))
-            # water.sync sets the stamps' private keep-out masks. Work on copies.
-            t = copy(self.t)
-            t.stamps = [copy(s) for s in t.stamps]
-            self.wet = water.sync(t).bodies
+            water_map = getattr(place, "water", {}).get("water", getattr(raw, "water", None))
+            if water_map is None:
+                # water.sync sets stamps' private keep-out masks. Work on copies.
+                t = copy(self.t)
+                t.stamps = [copy(s) for s in t.stamps]
+                water_map = water.sync(t)
+            self.wet = water_map.bodies
         items.sort(key=lambda p: p.name)
-        self.by_name = {p.name: p for p in items}
-        if len(self.by_name) != len(items):
-            raise ValueError("Give each world piece a different name.")
+        self.by_name = base.by_name.copy() if base else {}
         groups = defaultdict(list)
         for p in items:
+            if p.name in self.by_name:
+                raise ValueError("Give each world piece a different name.")
+            self.by_name[p.name] = p
             groups[p.kind].append(p)
-        self.roads = groups["road"]
-        self.wires = groups["wire"]
-        self.entries = groups["door"] + groups["gate"]
-        self.woods = groups["wood"]
-        self.pools = groups["water"]
-        self.surfaces = _Index(groups["surface"])
-        self.solids = _Index(p for p in items if p.kind not in
-                             ("road", "wire", "door", "gate", "water", "surface", "wood"))
-        self.blocks = _Index(groups["building"] + groups["wall"])
+
+        def together(key, extra):
+            if not base:
+                return extra
+            old = getattr(base, key)
+            return sorted(old + extra, key=lambda p: p.name) if extra else old
+
+        def index(key, extra, remove=()):
+            old = getattr(base, key) if base else None
+            return old if old and not extra and not remove else _Index(extra, old, remove)
+
+        self.roads = together("roads", groups["road"])
+        if base and self.roads is base.roads:
+            self.eyes = base.eyes
+        self.wires = together("wires", groups["wire"])
+        self.entries = together("entries", groups["door"] + groups["gate"])
+        self.woods = together("woods", groups["wood"])
+        self.pools = together("pools", groups["water"])
+        self.surfaces = index("surfaces", groups["surface"])
+        self.solids = index("solids", [p for p in items if p.kind not in
+                            ("road", "wire", "door", "gate", "water", "surface", "wood")], omit)
+        self.blocks = index("blocks", groups["building"] + groups["wall"])
 
     def ground(self, x, y):
         return float(self.t.height(x, y)) if self.t else 0.
@@ -512,10 +572,19 @@ class _Check:
             delta_z -= self.t.height(xyz[:, 0], xyz[:, 1])
         for p, delta in zip(self.solids.items, delta_z):
             x, y, z = p.at
+            if self.rails and self.rails.parts:
+                outline = p.outline or world_rules.corners(x, y, 0, 2*p.radius, 2*p.radius)
+                hit = self.rails.hit(outline, p.height, z)
+                if hit:
+                    self.add("rail", p, p.at, hit[1], detail=f" ({hit[0]})")
+            if p.road and self.support:
+                level = self.support.level(p.road, x, y)
+                if level is not None:
+                    delta = z - level
             if p.outline and _depth(p, x, y) <= 0:
                 continue   # centre outside an L or in a courtyard
             if delta > self.lim["floating"] or -delta > self.lim["buried"]:
-                gaps = [delta] + [z - self.ground(u, v) for u, v in p.outline]
+                gaps = [delta] if p.road else [delta] + [z - self.ground(u, v) for u, v in p.outline]
                 if min(gaps) > self.lim["floating"]:
                     self.add("floating", p, p.at)
                 if -max(gaps) > self.lim["buried"]:
@@ -910,7 +979,7 @@ class _Views:
         return tuple(seen), tuple(street)
 
 
-def _sample(c, seed, rates):
+def _eyes(c, seed):
     segments, lengths = [], []
     total = 0.
     for road in c.roads:
@@ -923,8 +992,7 @@ def _sample(c, seed, rates):
     if not total:
         return []
     rng = random.Random(seed)
-    views = _Views(c)
-    samples = []
+    eyes = []
     # One draw per equal length of network. Stable street order, no global random state.
     for i in range(100):
         s = (i + rng.random()) * total / 100
@@ -933,6 +1001,19 @@ def _sample(c, seed, rates):
         x, y, z = _mix(a, b, 1 + (s-lengths[k])/length)
         direction = ((b[0]-a[0])/length, (b[1]-a[1])/length, 0.)
         eye = (x, y, z+1.65)
+        eyes.append((road, eye, direction))
+    return eyes
+
+
+def _sample(c, seed, rates):
+    if seed not in c.eyes:
+        c.eyes[seed] = _eyes(c, seed)
+    if not c.eyes[seed]:
+        return []
+    views = _Views(c)
+    samples = []
+    for road, eye, direction in c.eyes[seed]:
+        x, y, z = eye[0], eye[1], eye[2]-1.65
         seen, street = views.counts(eye, direction, road.width)
         kind = road.model or "street"
         rate = rates.get(kind, RATES.get(kind, 0))
@@ -946,8 +1027,15 @@ def _sample(c, seed, rates):
     return samples
 
 
+def prepare(place):
+    """Share one unchanged place across comparisons. Prepare again after a terrain or plant edit."""
+    return _Check(place, (), None)
+
+
 def inspect(place=None, *, pieces=(), limits=None, seed=0, rates=None):
     """Findings for a real_place.Place or place_fit.Ready and any extra Piece records."""
+    if place is not None and not isinstance(place, _Check) and getattr(pieces, "orchard", None) is not None:
+        place = prepare(place)
     c = _Check(place, pieces, limits)
     c.standing()
     c.collisions()

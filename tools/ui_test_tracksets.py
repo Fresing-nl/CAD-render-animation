@@ -239,7 +239,7 @@ def s_pages():
     if k == 1 and "back" not in S:
         return set_back()
     shot(setup_window(), f"page_{k + 1}")
-    if k < 4:
+    if k < 5:
         page("fresing.setup_go", step=k + 1)
         redraw()
         S["k"] = k + 1

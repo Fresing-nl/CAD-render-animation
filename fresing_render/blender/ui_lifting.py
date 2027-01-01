@@ -304,7 +304,9 @@ def _draw_crane(layout, context, scene, c):
     gap(layout)
     from . import vehicle_presets                    # task 0847b
     if vehicle_presets.road_layout(c) is not None:
-        layout.operator("fresing.crane_road", icon="AUTO")
+        col = layout.column(align=True)
+        col.operator("fresing.crane_road", icon="AUTO")
+        col.operator("fresing.crane_arrive", icon="ANIM")          # task 0847f
         gap(layout)
     from . import ops_condition                      # task 0807b: New, Slightly worn, Worn out
     if not c.in_ship:                                 # (a crane of the ship's own model wears with her: 3 Looks)
