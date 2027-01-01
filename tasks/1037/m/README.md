@@ -12,6 +12,8 @@
 
 **[Watch the 35-second clip](https://raw.githubusercontent.com/Fresing-nl/CAD-render-animation/task/1037m-jets/tasks/1037/m/jets.mp4)** · [Open on GitHub](jets.mp4)
 
+[Also on the farm · tractor boom, rotating sprinkler and travelling rain gun](FARM.md)
+
 | Start | Where to look |
 | --- | --- |
 | 0 s | The ground starts dry. The monitor opens, swings onto the blue box and holds. The camera stays put for four seconds after shutoff. |

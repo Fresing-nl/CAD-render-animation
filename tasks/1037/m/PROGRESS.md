@@ -12,6 +12,10 @@
 
 “Could we also try, a water sprayer on a farm?” · “all of them?”
 
+### 1 Jan · 15:05 UTC
+[The 17-second film](FARM.md) shows all three sprayers. I checked the nozzles, hose and six captioned views. Next is your look.
+![Reel feeding the cart and the full throw](farm-reel.jpg)
+
 ### 1 Jan · 15:00 UTC
 The first two sequences are rendered. You can follow the water past the brass arm and see the landing move with each turn. The travelling gun is rendering next.
 ![Tractor and fans](farm-boom.jpg) ![Arm and throw](farm-impact.jpg)
