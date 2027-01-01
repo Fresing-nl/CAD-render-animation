@@ -204,7 +204,15 @@ def person(v):
         return b.done()
     _skin, hair, top, legs, *_ = WHO[who]
     x, z = (-.99, .52) if who == DRIVER else (-.49, .50) if who < SEATED else (0, .85)
-    b.block("PERSON", top, (.24, .42, .60), (x, 0, z + .28), 0, 0), b.block("PERSON", hair, (.19, .15, .24), (x + .02, 0, z + .74), 0, 0)
+    # Traffic sees the outline through glass. Three sides from lap to shoulders
+    # and an octahedron for the head use 14 triangles even in an 81-person coach.
+    waist = [(-.12, -.155), (.12, 0), (-.12, .155)]
+    shoulders = [(-.12, -.21), (.12, 0), (-.12, .21)]
+    body = [(x + a, y, z + h) for h, row in ((-.02, waist), (.58, shoulders)) for a, y in row]
+    faces = [(0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4), (2, 0, 3), (2, 3, 5)]
+    crown = np.vstack((np.eye(3), -np.eye(3))) * [.095, .075, .12] + [x + .02, 0, z + .74]
+    cap = [(i, (i + 1) % 4, 4) for i in range(4)] + [((i + 1) % 4, i, 5) for i in range(4)]
+    b.add(part("PERSON", top, np.array(body), np.array(faces)), part("PERSON", hair, crown[[0, 1, 3, 4, 2, 5]], np.array(cap)))
     if who >= 10 and who != DRIVER:
         b.block("PERSON", legs, (.16, .30, .86), (0, 0, .43), 0, 0)
     return b.done()
