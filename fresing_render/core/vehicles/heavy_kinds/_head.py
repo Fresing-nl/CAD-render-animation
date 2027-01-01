@@ -59,7 +59,7 @@ def head(v, d):
     detailed = v.full and getattr(d, "cab_top", None) is not None
     if detailed:
         from ._operator import station
-        ch = d.cab_top - zf
+        ch = d.cab_top - zf - .085
         station(b, (cx, cy, zf), ch)
     elif smooth:
         low_cab(b, (cx, cy, zf), (cl, cw, ch), 1, 1)

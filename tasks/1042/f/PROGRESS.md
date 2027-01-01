@@ -1,5 +1,7 @@
 # 1042f – Heavy carriers and straddling machines
 
+**01 Jan 23:57 UTC** · The steelworks cab now has a raised splash rim, slatted rear screen and reverse operating panel. The engine lid opens 90°. The first three geometry and motion checks passed. Next I’ll measure what the pot actually holds.
+
 **01 Jan 23:55 UTC** · Round two on the same pair. I preserved the first pictures and checked the [reference discrepancies](REF.md#second-look--differences-from-the-references). The side diagram and current manufacturer data disagree on the inner wheel spacing. I’ll use 3.70 m from the current sheet.
 
 **01 Jan 23:49 UTC** · Stopped at two for your look. [Compare the two carriers](../../1042_page/f/README.md) or read the [report](REPORT.md). The last local checks passed. No queue or full run.<br>

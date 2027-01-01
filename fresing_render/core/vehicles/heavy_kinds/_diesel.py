@@ -90,7 +90,6 @@ def package(b, at, length, width, height, port=False):
     line(q, "SUCTION HOSE", "black", [(-.84, .46, .68), (-.89, .32, .82), (-.89, -.21, .82), (-.89, -.28, .74)], .03)
     # Lid hinges clear of the return. The rotary stay shares the hinge axis.
     hinge = (0, y+.044, h+.036)
-    q.doors["service"] = Door(hinge, "x", -78.)
     for name, mat, inset, d, z in (("SERVICE LID", BED, .005, .012, h+.033),
                                     ("LID LINING", "panel_grey", .04, .006, h+.009)):
         q.add(slab(name, mat, rect(-x+inset, -y+inset, x-inset, y-inset, .042, 5), TOP, z-d/2, z+d/2, .002, node="service"))
@@ -107,4 +106,4 @@ def package(b, at, length, width, height, port=False):
         q.add(tube("LIFT HANDLE", "steel", [(xx+u, -y+.19, h+dh) for u, dh in
                    ((-.11, .036), (-.11, .112), (.11, .112), (.11, .036))], .012, 10, "service"))
     b.add(*(p.moved(t=at) for p in q.out))
-    b.doors["service"] = Door(tuple(np.array(hinge)+at), "x", -78.)
+    b.doors["service"] = Door(tuple(np.array(hinge)+at), "x", -78. if port else -90.)

@@ -124,6 +124,9 @@ def frame(v, d):
                 b.add(bar("MUDGUARD EDGE", BED, P, [(-.10, q - .008), (.012, q - .008), (.012, q + .008), (-.10, q + .008)], up=U, angle=32))
             for e in (.62, -.62):
                 b.add(tube("GUARD ARM", GREY, [(xa + e, s * (y + w * .4), zl + h * .3), (xa + e, s * (d.wheel_y - ww * .4), r + math.sqrt((r + .12) ** 2 - e * e))], .05, v.pick(12, 7, 4)))
+        if v.full:
+            from ._protection import rear_guard
+            rear_guard(b, d, s)
         # the arms' pivots and what lifts them
         px, pz = d.pivot
         for q in (-1, 1) if v.near else ():

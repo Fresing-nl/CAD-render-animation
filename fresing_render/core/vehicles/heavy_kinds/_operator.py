@@ -130,8 +130,8 @@ def station(b, at, height, port=False):
     q.add(tube("WIPER ARM", "black", [(x, -.35, h-.07), (x+.023, -.35, h-.15), (x+.023, .06, h-.66)], .009, 10))
     q.block("WIPER BLADE", "rubber", (.022, .02, .68), (x+.012, .06, h-.66), .006)
     if not port:
-        for i in range(7):
-            q.block("HEAT GUARD", GREY, (.035, .50, .016), (-x-.015, -.418, .35+i*.192), .005)
+        from ._protection import hot_cab
+        hot_cab(q, x, w, h)
     R = axes((0, 1, 0) if port else (1, 0, 0))
     b.add(*(p.moved(R, at) for p in q.out))
     for lamp in q.lamps:
