@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**23:35 UTC** · [Report](REPORT.md) and [pictures](../../1043_page/a/) ready for the lead. All 179 local checks passed across seven files. Waiting for the picture decision. No full run, queue or merge.
+![The brown brook](../../1043_page/a/peat.jpg)
+
 **23:33 UTC** · The rings and peat edge have their own names. Blender read both back. All 31 river checks and the edge table still agree. Next is the final compatibility result.
 
 **23:30 UTC** · The lowland bar slopes into the water again. The page now shows the cut bank and where the sand changes sides. I’ll finish the checks and report.
