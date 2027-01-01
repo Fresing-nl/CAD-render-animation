@@ -188,6 +188,13 @@ To mix them, pick a set for one part. For example, choose **Comfort** for the ca
 then choose its upholstery and belt colour. Choosing another whole set clears these individual changes.
 **Automatic** keeps the choices for the next time you press **Full detail**.
 
+To build up the front one part at a time, try **Slotted metal** under **Steering wheel**, then choose the **Column**.
+Pick a **Dashboard** and **Instruments** separately. Choose **Twin-post head pad** under **Driver's seat** to change the base,
+armrest, cover and stitching. The passenger can have a different seat.
+Under **Levers**, choose **Column selector** to leave the aisle free. Then try **Centre console**, **Engine tunnel** and **Linings**.
+If a choice is grey, read the reason before changing its neighbour. For example, the divided passenger bench needs the space
+taken by a centre console. Choose **Open aisle** first.
+
 Under **Cab**, **Steering wheel** moves the driver's place to the other side. The accelerator stays to the right of the brake.
 The gauges and second screen show example readings. Try the dipped beam and the position lamps at night.
 In a sleeper, choose the curtains, beds, drawer and cooler. The roof height determines whether there is an upper bed.

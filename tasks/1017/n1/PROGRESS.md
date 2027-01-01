@@ -1,5 +1,9 @@
 # 1017n1 · More types in front
 
+1 Jan · 20:24 UTC · [All 25 pictures](../../1017_page/n1/README.md) and [fit by size](FIT.md) are ready. No new checker rows across ten complete trucks. Next comes the lead’s comparison with the revised frame.
+![High square cab](../../1017_page/n1/mix5.jpg)
+![Electric day cab](../../1017_page/n1/mix10.jpg)
+
 1 Jan · 20:17 UTC · Checked the six wheels through a full turn and the view of the speed display. The bonnet cover now clears the power pack. Next come the last mixed pictures and the whole-truck comparison.
 ![Dashboards](../../1017_page/n1/dashes.jpg)
 ![Door panels](../../1017_page/n1/doors.jpg)

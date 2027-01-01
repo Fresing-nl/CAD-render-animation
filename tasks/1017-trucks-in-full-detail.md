@@ -634,3 +634,38 @@ In **Full** detail, open **Inside the cab**. Choose **Lived in** to start with a
 One final `[full run]` push. Git transport is available here, the Actions API is unavailable. The remote verdict is unverified. In particular, see 1017j point 8 on main for 1017m's prior lower-detail comparison and suite 79 timeout. I have not queued or merged anything.
 
 The assignment says GPT-6.3 Astra · High. The runtime identifies itself as Codex on GPT-6 and exposes no more precise model label or effort setting. High was appropriate for the geometry, the private lettering and the loaded cab checks.
+
+### 1017n1 · More types in front · second AI
+
+1 Jan 2027 · `task/1017n1-types-in-front` from `origin/task/1038c-five-in-one` at `280127f75` · [Pictures and references](1017_page/n1/README.md) · [Fit by size](1017/n1/FIT.md) · [Progress](1017/n1/PROGRESS.md)
+
+**What changed.** In Full detail, start with any whole cab and override the front pieces. There are six wheels, three columns, six dashboard shapes, four instrument layouts, six seat shapes, four bases, three armrests, five gear controls, five consoles, six centre decks and four door linings. The six seats count four single seats, a divided passenger bench and the existing four-place crew row. The air base reuses the existing suspension. The two sides share drawings. The new choices have zero random weight. No change to saved truck format, whole sets or the lower levels.
+
+**Fit and finishes.** Each type lives under `cab_inside/`. Choices use 1017l material families and standards. The back insert and padded door trim use its sewing helper. Fittings use the cab measurements, including lid height, sill, driver position, clearance under the bunk and space for the pedal well. `cab_room.py` applies these to the current order, moves the screen with a radio return and puts the card on the actual door. `cab_things.py` reserves accessory clips and pads that disappear. Manual conflicts give a reason and automatic loads try other mounts. A seat selector follows the pan and the parking brake has its own fixing.
+
+**Local checks.** The page test first failed on the unknown slotted wheel. Then 61 cases passed with the project's Blender Python, covering the page, save and read, Automatic, previous whole sets, materials, seams, movement and the seated figure's reach. The local precheck passed with 177 planned jobs. The guide built. The GitHub release lookup was unavailable.
+
+- Tried the orders in the [fit table](1017/n1/FIT.md) on 19 sizes and both driving sides. Checked the room envelopes and followed up the short bonnet seat, tilted instrument hoods, covers and belt fixings. Tested the speed readout sight line, and all six wheels in 15° steps on the high rounded cab. The seat checks included all five stitches on each single seat. The largest of those seats had 33,248 triangles.
+- Checked service lids directly against the engine, gearbox and cooling meshes in the day and sleeper bonnet cabs, site day, electric day and rounded high cab. Narrowed the tall lid between the belt catches, kept the broad hump out of the narrow aisle and raised the forward shoulders over the compressor and water tank. The repeated mesh checks were clear.
+- The independent tester drew none of the fittings. They compared the sheets with the linked photos and exercised the page, doors, seat travel, controls and storage. I corrected the column boot at the pedal, dial direction, panel backing, bench mounting, buckle, selector mounting and console spacing. Their repeat included 54 selector and console positions on both drive sides, with 11 mm between the bridge and cushion. They also checked four cabs at nine door and seat positions each. They found the gear boot and dash return more angular than in the photos.
+
+**Whole trucks.** For the ten orders in picture order, compared 1023g against the same seed, cab, drive and personal load with the stock interior. Counted repeated rows by kind and part names. 268 rows before and 264 after, with no added row. The four missing contacts were between TRACK RELEASE and CARRIAGE PLATE on seats that were replaced. Other existing findings remain. Run `~/venv/bin/python tasks/1017_page/n1/check.py --compare` from the repository root to repeat.
+
+| Picture | Inside | Behind | Whole truck | Stock rows | Fitted rows |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 232,808 | 95,032 | 742,071 | 25 | 24 |
+| 2 | 154,272 | 87,212 | 564,771 | 31 | 31 |
+| 3 | 151,092 | 89,888 | 644,216 | 19 | 19 |
+| 4 | 206,718 | 95,080 | 713,397 | 25 | 24 |
+| 5 | 232,784 | 96,896 | 726,095 | 24 | 24 |
+| 6 | 149,508 | 87,212 | 560,007 | 31 | 31 |
+| 7 | 224,976 | 95,032 | 724,804 | 25 | 24 |
+| 8 | 240,270 | 90,848 | 673,287 | 32 | 32 |
+| 9 | 236,286 | 95,032 | 741,149 | 25 | 25 |
+| 10 | 141,170 | 87,212 | 551,669 | 31 | 30 |
+
+**Starting branch.** 1038c advanced to `4c558af98` while this was in progress. It splits long test jobs and caches field IDs. Three page, catalogue and roof clearance tests passed in a separate copy with that revision of `spec.py`. No merge or queue action. The shared 1017n task row on main was left to the lead.
+
+**For the lead.** The latest frame revision inspected, `2268a360f` on 1017q, adds notes and pictures only. Its application code matches the specified base. Recheck the sill, seat fixings, door clearances and tilt when the changed frame arrives. The tests sample moving combinations. They do not prove every accessory arrangement through every hatch, bunk and cab position. The column shrouds show their driving position. Dimensions without published figures are estimates. Bed geometry and lying poses stay with 1017n2. The lead handles owner review, queue and merge. The final push requests a full run. Its remote verdict was unavailable when writing this report.
+
+**Model and effort.** The assignment specifies GPT-6.3 Astra · High. This runtime identifies itself as Codex on GPT-6 and does not expose a more precise model label or the effort setting. High was appropriate for the geometry and fit checks.
