@@ -149,8 +149,31 @@ def _role(use, tags, shape, w, h, top, main):
     return "wing", .5
 
 
-def _tags(row, edit):
-    return {k: str(v).strip().lower() for k, v in {**row.get("tags", {}), **edit.get("tags", {})}.items()}
+def evidence(*sources):
+    """Plain tags in increasing order of authority. Normalise aliases before merging."""
+    out = {}
+    aliases = {"year": "start_date", "style": "building:architecture", "architecture": "building:architecture",
+               "material": "building:material", "colour": "building:colour", "color": "building:colour",
+               "building:color": "building:colour", "roof:color": "roof:colour"}
+    for source in sources:
+        tags = {k: str(v).strip().lower() for k, v in (source or {}).items() if v is not None}
+        for key, value in tags.items():
+            name = aliases.get(key, key)
+            out[name] = tags.get(name, value)
+    return out
+
+
+def built(tags):
+    date = re.fullmatch(r"(?:c\.? *|~)?(\d{3,4})(?:-\d{2}(?:-\d{2})?)?", tags.get("start_date", ""))
+    return int(date[1]) if date else 0
+
+
+def finishes(tags, wall, roof, guesses):
+    """Fill just the missing fields of an outline from its family."""
+    defaults = {}
+    for key, look in (("building", wall), ("roof", roof)):
+        defaults[key+":material"], defaults[key+":colour"] = look.split()
+    return _looks(tags, defaults, guesses)
 
 
 def _plan(row, edit):
@@ -271,15 +294,18 @@ def _style(country, year):
     return place_region.for_country(country, year)["house_style"]
 
 
-def make(outline, parts, *, country="", year=2000, neighbours=(), edits=None):
+def make(outline, parts, *, country="", year=0, neighbours=(), edits=None, record=None):
     """Input rows have id, closed rings in local metres and q's unaltered string tags."""
     import manifold3d as m
     edits = edits or {}
     name = str(outline["id"])
-    parent = _tags(outline, edits.get(name, {}))
+    parent = evidence(record, outline.get("tags"), edits.get(name, {}).get("tags"))
+    year = year or built(parent)
+    context = {"tags": parent, "country": country, "year": year, "outline": name}
     use = parent.get("building", "yes")
     kind = KINDS.get(use, use if use in building_kinds.KINDS else "detached")
-    b = B.Building(kind, _style(country, year), year=year, more={"real_parts": {}})
+    b = B.Building(kind, _style(country, year or 2000), year=year or 2000,
+                   more={"real_parts": {}, "map_context": context})
     b.openings = {"W": B.Opening(w=1.2), "D": B.Opening("door", 1., 2.2, 0.),
                   "C": B.Opening(w=.9), "H": B.Opening(w=1.25, h=3.5, sill=1.6),
                   "L": B.Opening("louvre", 1.15, 1.85, .45, words={"depth": .22}),
@@ -304,7 +330,7 @@ def make(outline, parts, *, country="", year=2000, neighbours=(), edits=None):
             b.left_out.append(f"{source} repeated or beyond 900 parts.")
             continue
         seen.add(source)
-        tags = _tags(row, edit)
+        tags = evidence(row.get("record"), row.get("tags"), edit.get("tags"))
         guesses = []
         dims = _dimensions(tags, fallback, guesses)
         region = _plan(row, edit)
@@ -375,6 +401,11 @@ def make(outline, parts, *, country="", year=2000, neighbours=(), edits=None):
         if not clipped.is_empty():
             b.left_out.append(f"{source} has an unsupported area at {base:g} m, left out.")
     _walls(b)
+    for info in b.more["real_parts"].values():
+        if info["confidence"] < 1:
+            info["guesses"].append("role " + info["role"])
+        # A known parent material remains a fact on a child without an override.
+        info["guesses"] = [g for g in info["guesses"] if g not in parent or g not in defaults]
     return b
 
 
@@ -398,6 +429,8 @@ def from_map(outline, parts, local, *, relation=None, **options):
         ids = {key for role, key in relation.members if role == "part"}
         parts = [p for p in parts if p.id in ids]
         missing = sorted(ids.difference(p.id for p in parts))
+    if relation is not None:
+        options["record"] = evidence(options.get("record"), getattr(relation, "tags", None))
     b = make(projected(outline), [projected(p) for p in parts], **options)
     b.left_out.extend(f"{key} is missing from the building relation." for key in missing)
     return b

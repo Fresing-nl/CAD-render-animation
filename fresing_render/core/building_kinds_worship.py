@@ -939,21 +939,26 @@ def draw(
     edits=None,
     night=False,
     solid=None,
+    record=None,
 ):
     """Make an invented building or dress a supplied plan. All map coordinates are in one local frame."""
     from .building_draw import Drawn
 
-    tags = tags or {}
-    if not year:
-        date = str(tags.get("start_date", ""))[:4]
-        year = int(date) if date.isdecimal() else 0
+    from . import real_parts as rp
+
+    context = parts.more.get("map_context", {}) if isinstance(parts, B.Building) else {}
+    tags = rp.evidence(record, tags, context.get("tags"))
+    year = year or context.get("year") or rp.built(tags)
+    country = country or context.get("country", "")
     style = kind or choose(tags, country.upper(), year)
     level = {"block": 0, "far": 0, "light": 1, "normal": 1, "full": 2, "near": 2}.get(level, level)
     if level not in (0, 1, 2):
         raise ValueError("Choose block, light or full.")
     site = _Site(style, level, seed)
-    if not kind:
+    if not kind and tags.get("building:architecture") != style:
         site.said.add(f"Guessed {style} from place and use.")
+    if not year:
+        site.said.add("Construction year unknown, period details are guesses.")
     s = site.s
     ring = _ring(outline)
     if (
@@ -970,12 +975,13 @@ def draw(
             ring = [ring[1], ring[0], *reversed(ring[2:])]
         edges = S.edges(ring)
         width, depth = map(S.length, edges[:2])
-        try:
-            height = float(tags["height"])
-            if not math.isfinite(height) or height <= 0:
-                raise ValueError
-        except (KeyError, ValueError, TypeError):
-            height = None
+        guesses = []
+        finishes = rp.finishes(tags, s.wall, s.roof, guesses)
+        site.said.update("Guessed " + g for g in guesses)
+        wall, roof = tags.get("wall", finishes["wall"]), tags.get("cover", finishes["roof"])
+        site.wall, site.roof = choice("wall", wall), choice("roof", roof)
+        height = rp._number(tags.get("height"), True) or None
+        if not height:
             site.said.add("Guessed the height from the style.")
         # With one rectangular outline and no mapped subdivisions, fit the
         # whole composition. An explicit roof or irregular footprint wins.
@@ -987,10 +993,6 @@ def draw(
             and not tags.get("roof:shape")
         ):
             site.said.add("Guessed the subdivisions inside the outline.")
-            if tags.get("wall"):
-                site.wall = choice("wall", tags["wall"])
-            if tags.get("cover"):
-                site.roof = choice("roof", tags["cover"])
             site.default()
             dx, dy = S.direction(edges[0])
             xs, ys, zs = zip(*site.mesh.V)
@@ -1012,8 +1014,8 @@ def draw(
                     "outline": ring,
                     "height": height or s.eaves + rise,
                     "roof": shape,
-                    "wall": tags.get("wall"),
-                    "cover": tags.get("cover"),
+                    "wall": wall,
+                    "cover": roof,
                 },
             )
     else:
@@ -1036,6 +1038,11 @@ def draw(
             site.yard(local, obstacles, style in MOSQUES or style in EAST or style == "synagogue", mid[0])
             body.add(site.mesh, d=axis)
             site.mesh = body
+    if context and edits:
+        # Projected moves were applied before cutting. Keep the 3D edits of named fittings.
+        sources = {i["source"] for i in parts.more["real_parts"].values()} | {context["outline"]}
+        edits = {key: ({"look": rule["look"]} if "look" in rule else {}) if key in sources else rule
+                 for key, rule in edits.items()}
     result = Drawn(level, _edited(site, edits or {}), [], site.names, site.said, site.rng.random())
     result.night = bool(night)
     return result

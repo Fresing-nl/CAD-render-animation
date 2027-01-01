@@ -240,3 +240,28 @@ def test_twin_tower_edit_stays_on_same_side_at_every_distance():
         d = W.draw("cathedral", level=level, edits={"tower/0": {"delete": True}})
         high = d.mesh.V[d.mesh.V[:, 2] > 57]
         assert len(high) and high[:, 0].min() > 0
+
+
+def test_open_record_is_a_fallback_and_mapped_finishes_survive_outline_fitting():
+    from fresing_render.core import building_shape as S
+
+    drawing = W.draw(outline=S.rect(0, 0, 11, 28), country="NO",
+                     record={"height": "40", "building:colour": "#222222", "start_date": "1350"},
+                     tags={"building": "church", "height": "60 ft", "building:material": "stone",
+                           "building:colour": "#abc", "roof:material": "copper", "roof:colour": "#468"})
+    assert "spire" in drawing.slots
+    assert drawing.mesh.V[:, 2].max() == pytest.approx(18.288)
+    assert W.choice("wall", "stone_ashlar #aabbcc") in drawing.mesh.looks
+    assert W.choice("roof", "sheet_seam #446688") in drawing.mesh.looks
+
+
+def test_projected_edit_is_not_applied_twice_by_dressing():
+    from fresing_render.core import real_parts as rp
+    from real_parts_examples import example, piece
+
+    rows = example("church", "#894433", "grey", "brick", piece("nave", (0, 0, 9, 20), 11))
+    edits = {"site": {"move": [11, -2]}, "way/1": {"move": [1, 0]}}
+    b = rp.make(*rows, edits=edits)
+    d = W.draw(parts=b, solid=rp.solid, edits=edits, level="far")
+    np.testing.assert_allclose(d.mesh.V.min(0), (11, -2, 0))
+    np.testing.assert_allclose(d.mesh.V.max(0), (20, 18, 11))

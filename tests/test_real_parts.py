@@ -293,3 +293,14 @@ def test_dome_has_a_closed_ledge_over_square_corners():
     tris = pack.V[np.repeat(roof, pack.N)].reshape(-1, 3, 3)
     normals = np.cross(tris[:, 1]-tris[:, 0], tris[:, 2]-tris[:, 0])
     assert normals[:, 2].sum()/2 == pytest.approx(100.)
+
+
+def test_open_record_and_edit_precedence():
+    b = rp.make(row("outer", box(0, 0, 10, 20), 11, building="church", **{"building:colour": "#aaa"}),
+                [], country="GB", record={"start_date": "1410", "height": "22", "building:colour": "#888",
+                                          "building:material": "brick", "building:architecture": "gothic"},
+                edits={"outer": {"tags": {"building:colour": "#456"}}})
+    p, = b.parts
+    assert b.year == 1410 and B.eaves(p) == 11
+    assert p.looks["wall"] == "brick #445566"
+    assert "building:colour" not in info(b, p)["guesses"]

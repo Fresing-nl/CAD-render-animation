@@ -1,5 +1,8 @@
 # 1043k · Real outlines and churches combined
 
+**1 Jan, 23:12 UTC** · Heights in feet, materials, colours and year now follow the map and supplied records. Moves apply once. 93 checks passed. Next fit the local styles.
+![Original cathedral entrance](../../1043_page/k/cathedral-old.jpg)
+
 **1 Jan, 23:09 UTC** · Original mosque in the app sky. The domes sit on blank walls. Next compare the entrances from five metres.
 ![Before, from the street](../../1043_page/k/mosque-old.jpg)
 
