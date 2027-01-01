@@ -163,3 +163,17 @@ between neighbours. Use the actual fitted choices when comparing openings.
 
 These are private drawing choices, outside the style file vocabulary. Close-only choices stay out of the
 other level keys. A shop display remains a shop display. See the [picture key](../1018_page/w1/README.md).
+
+## Numbered roof fittings (1018w2)
+
+For a **new** number, a caller can choose the first roof catalogue with
+`b = roof_parts.varied(b)` from `core.building_pieces`. It returns a building to use at **all** levels.
+Keep the returned building. The existing extra data dictionary carries `roof_set=1` through a file and
+another number, including the source of a dated building. Never apply this to every house on load.
+Without that choice, the old drawing and course keys remain in use.
+
+`covering(b, kind)` and `trough(b)` follow the row design. `drop(b, wall)`, `terminal(b, slot)`,
+`brow(b, dormer, index)`, `light(b)` and `mount(b)` follow the address. These return a construction
+code from [the study](variety/v1.md) or `None` for the previous fitting. Consider them only where the
+part exists. A dated replacement or removal takes precedence. The main water planes stay with the
+generator. The drawing keeps the original daylight opening even when it changes the dormer cap.
