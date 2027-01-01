@@ -1,5 +1,9 @@
 # 1041d · One truck
 
+23:52 UTC · The [eight views and 15-second film](../../1041_page/d/README.md) are ready. The original film had eleven pairs of parts in contact. The same 108 positions now run clear. Checking the service hoses against the finished floors.
+
+![Lower bunk with separate bedding](../../1041_page/d/cab5.jpg)
+
 23:47 UTC · All 504 seeded trucks passed at full lock. The short site cab now steps over the pipes. Each lift bellows sits beside the load spring. Next are the before-and-after table and pictures.
 
 23:44 UTC · The lead’s Windows test split is in. The joined truck passed the 300-truck line checks and the motion tests. Comparing the complete trucks again, including the short cab’s raised frame tie.

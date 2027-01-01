@@ -17,7 +17,7 @@ FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 BLUE = (31, 56, 70)
 
 
-def photo(ps, target=None, direction=(-1, .45, .36), eye=None, lens=None, size=(480, 350), grey=False):
+def photo(ps, target=None, direction=(-1, .45, .36), eye=None, lens=None, size=(480, 350), grey=False, lights=None):
     ps = [q for q in ps if q.mat not in looks.GLASS]
     if not material.cache_info().currsize:
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -69,7 +69,7 @@ def photo(ps, target=None, direction=(-1, .45, .36), eye=None, lens=None, size=(
         xyz = (V-eye) @ np.asarray(cam.matrix_world)[:3, :3]
         p = xyz[:, :2]/np.maximum(.03, -xyz[:, 2:])
         data.lens = 15.6/np.max(abs(p)*[1, size[0]/size[1]])
-    for offset, power in (((-.58, -.6, .85), 45), ((.4, .48, .8), 68), ((-.48, .26, .25), 15)):
+    for offset, power in lights or (((-.58, -.6, .85), 45), ((.4, .48, .8), 68), ((-.48, .26, .25), 15)):
         light = bpy.data.lights.new("Softbox", "AREA")
         light.energy, light.size = power, .68
         obj = bpy.data.objects.new("Light", light)
