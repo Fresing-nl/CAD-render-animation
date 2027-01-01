@@ -169,6 +169,22 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
 behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
 
+**Inside the cab.** Choose **Full detail**. In **Whole cab** pick **Work truck**, **Comfort** or **Show truck**.
+The choice covers the driver's place, seats and belts, floor and roof, sleeping area and the fittings behind the panels.
+To mix them, pick a set for one part. For example, choose **Comfort** for the cab and **Show truck** for the driver's seat,
+then choose its upholstery and belt colour. Choosing another whole set clears these individual changes.
+**Automatic** keeps the choices for the next time you press **Full detail**.
+
+Under **Cab**, **Steering wheel** moves the driver's place to the other side. The accelerator stays to the right of the brake.
+The gauges and second screen show example readings. Try the dipped beam and the position lamps at night.
+In a sleeper, choose the curtains, beds, drawer and cooler. The roof height determines whether there is an upper bed.
+Look behind the service hatch for the pipes and wiring, inside the doors for the window lifts and under the steps for their brackets.
+
+Under **Personal things** choose **A few**, **Lived in** or **Full**. Change **Arrangement number** to try another layout.
+Use **Add accessories** to put individual things where you want them. The page tells you if a place is full.
+Fit up to four **Windscreen name plates**. Choose the lettering and finish for each. The letters shrink to fit long names.
+Typed names stay in the project. Saved presets use invented names. The plates and personal things stay in place when you change **Whole cab**.
+
 **Under the cab.** **Full detail** also shows the whole engine, fan and coolers. Return to **Automatic** to use the setting you kept under **Condition** → **Under the cab**.
 An older truck keeps its shape at Normal until you change how it is built.
 

@@ -65,12 +65,22 @@ def cooling(v):
               tube("AIR CONDITIONING PIPE", "alu", [(xc + .055, W / 2 - .085, zc + H * .20), (xc + .03, W / 2 - .02, zc + H * .22), (xr - .01, W / 2 + .010, zc + H * .22), (fan[0] + .02, W / 2 + .010, zc + H / 2 - .05)], .008, 8, spline=4),
               S.turned("DRYER", "black", [(0, 0), (.028, 0), (.032, .006), (.032, .17), (.026, .18), (0, .18)], (xc + .055, W / 2 - .062, zc - H * .34), (xc + .055, W / 2 - .062, 9), 16))
     top = zc + H / 2
+    low_elbow = v._got.get("low_elbow", False)
+    around_fan = low_elbow or (v.full and "charge_in" in P)
     b.add(rbox("COOLER FRAME", "chassis", (.11, W - .04, .022), (xr + .02, 0, top - .012), .004, 1), rbox("COOLER FRAME", "chassis", (.13, W - .04, .030), (xr + .03, 0, zc - H / 2 + .012), .005, 1))
     if not v.under:                                                   # the tank with the cooling water above it, half see-through
         b.add(rbox("WATER TANK", "plate_white", (.13, .44, .15), (xr - .02, -.10, top + .095), .035, 3 if c else 1), S.turned("WATER TANK CAP", "black", [(0, 0), (.032, 0), (.034, .004), (.034, .024), (0, .028)], (xr - .02, -.24, top + .165), (xr - .02, -.24, 9), 16))
         if c:
             b.add(rbox("TANK BRACKET", "chassis", (.120, .40, .006), (xr - .02, -.10, top + .019), .002, 1), *[rbox("TANK BRACKET", "chassis", (.100, .035, .024), (xr - .01, y, top + .006), .003, 1) for y in (.05, -.25)], *[S.strap("TANK STRAP", "rubber", rounded([(xr - .087, top + .018), (xr + .047, top + .018), (xr + .047, top + .172), (xr - .087, top + .172)], .036, 5), y, .022, .003, "y") for y in (.03, -.19)])
-            D.pipe(b, "WATER HOSE", "rubber", [(xr - .05, -.27, top + .03), (xr - .09, -.29, top - .02), (xr - .12, -.31, top - .10), tuple(P["water_out"] + [.05, -.06, .02])], .012, 9, 4)
+            if around_fan:
+                # Even the higher tank can send this hose through the blades.
+                # Follow the outer rim, then turn in behind the rotating blades.
+                path = [(xr-.05, -.27, top+.03), (xr-.07, -.345, top+.018),
+                        (xr-.10, -.360, top-.015), (fan[0]-.065, -.356, fan[2]+.19),
+                        tuple(P["water_out"] + [.020, 0, .050])]
+            else:
+                path = [(xr - .05, -.27, top + .03), (xr - .09, -.29, top - .02), (xr - .12, -.31, top - .10), tuple(P["water_out"] + [.05, -.06, .02])]
+            D.pipe(b, "WATER HOSE", "rubber", path, .012, 9, 4)
     # the hoses: water above and below on the right, charge air in silicone sleeves
     n1 = lambda *q: [tuple(float(i) for i in a) for a in q]                                            # noqa: E731
     y1 = W / 2 - .030
@@ -80,10 +90,23 @@ def cooling(v):
             D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.05, -.02, 0], [(a[0] + e[0]) / 2, -.268, a[2] * .6 + z * .4], [e[0] - .06, -.272, z], e), .024, 14, 5, True)
     elif "water_out" in P and not v.under:
         a, e = P["water_out"], np.array([xr - .030, -y1, top - .12])
-        D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.020, 0, .050], [fan[0] - .080, -.24, fan[2] + r - .01], [fan[0] + .03, -.23, fan[2] + r + .065], e + [-.09, .03, .02], e), .030, 14, 5, True)
+        if around_fan:
+            path = n1(a, a + [.020, 0, .050], [fan[0]-.075, -.295, fan[2]+.15],
+                      [fan[0], -.377, fan[2]+.105], [xr-.095, -.378, e[2]+.025],
+                      [xr-.046, -.355, e[2]], e)
+        else:
+            path = n1(a, a + [.020, 0, .050], [fan[0] - .080, -.24, fan[2] + r - .01], [fan[0] + .03, -.23, fan[2] + r + .065], e + [-.09, .03, .02], e)
+        D.pipe(b, "WATER HOSE", "rubber", path, .024, 14, 5, True)
     if "water_in" in P and "charge_in" in P:
         a, e = P["water_in"], np.array([xr - .030, -y1, zc - H / 2 + .13])
-        D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.012, -.010, -.05], [fan[0] - .085, -W / 2 + .035, min(a[2] - .15, fan[2] - r + .02)], [(fan[0] + xr) / 2, -W / 2 + .022, e[2] + .01], e), .030, 14, 5, True)
+        # The longer elbow ends closer to the fan. Turn back at once.
+        # Stay outside both the blade tips and their ring until past the rotor.
+        side = -max(W / 2 + .040, r + .067) if around_fan else None
+        bend = [-.025, -.045, -.05] if around_fan and fan[0] - a[0] < .060 else [.012, -.010, -.05]
+        path = n1(a, a + bend,
+                  [fan[0] - .085, side or -W / 2 + .035, min(a[2] - .15, fan[2] - r + .02)],
+                  [(fan[0] + xr) / 2, side or -W / 2 + .022, e[2] + .01], e)
+        D.pipe(b, "WATER HOSE", "rubber", path, .030, 14, 5, True)
     if not v.under:
         for k, s, z in (("charge_in", 1, .30), ("charge_out", -1, .30)) if "charge_in" in P else ():
             a, e = P[k], np.array([xc - .02, s * (W / 2 - .042), zc + H * z])
@@ -125,4 +148,4 @@ def treatment(v):
     return b.done()
 
 
-MODULES = (Shape("cooling", "Coolers", cooling, asks=("ports", "fan_r", "cooler_w", "cooler_z", "cooler_x", "under", "condition")), Shape("treatment", "Exhaust treatment", treatment, asks=("condition",)))
+MODULES = (Shape("cooling", "Coolers", cooling, full=True, asks=("low_elbow", "ports", "fan_r", "cooler_w", "cooler_z", "cooler_x", "under", "condition")), Shape("treatment", "Exhaust treatment", treatment, asks=("condition",)))

@@ -150,3 +150,107 @@ the app; `docs/SURROUNDINGS.md` only links to where free ones can be found.)
 | 7 | CC BY-SA 4.0 pictures of Thor and the CEB press sit in a GPL repository | CC BY-SA 4.0 stays on them; fine as long as the credit lines stay (they are on the page and in `site/CREDITS.md`) | nothing now; keep the credits when the page changes |
 | 8 | No contact address in `SECURITY.md` and `CONTRIBUTING.md` | none was given in the start line, so GitHub's private report form is the only private route | give an address if you want one |
 | 9 | **Helvetica widths** in `core/pdf.py` (task 0412): checked against ReportLab's copy, not at Adobe's AFM files (not reachable here); Adobe's Core 14 AFM files allow use and copying with their notice | 112 numbers of font metrics, no font file | a later task with network to adobe.com checks the AFM notice and adds it here if it asks for one |
+
+## Cab lettering outlines (1017s)
+
+The six outline sets in `core/vehicles/cab_things_list/_outlines.json` are modified font data distributed under the SIL Open Font License 1.1 below.
+`tools/make_cab_type.py` samples the Latin and extended Latin outlines. The sources and their LICENSE files were checked in the following Fontsource packages (5.2.5), with copyright notices taken from their WOFF files.
+
+- [barlow-semi-condensed](https://www.npmjs.com/package/@fontsource/barlow-semi-condensed/v/5.2.5) · Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+- [caladea](https://www.npmjs.com/package/@fontsource/caladea/v/5.2.5) · Copyright 2012 The Caladea Project Authors (https://github.com/huertatipografica/Caladea)
+- [nunito](https://www.npmjs.com/package/@fontsource/nunito/v/5.2.5) · Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+- [oswald](https://www.npmjs.com/package/@fontsource/oswald/v/5.2.5) · Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
+- [pacifico](https://www.npmjs.com/package/@fontsource/pacifico/v/5.2.5) · Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+- [saira-stencil-one](https://www.npmjs.com/package/@fontsource/saira-stencil-one/v/5.2.5) · Copyright 2019 The Saira Stencil Project Authors (https://github.com/Omnibus-Type/Saira)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.

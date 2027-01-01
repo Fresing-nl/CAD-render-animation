@@ -227,6 +227,7 @@ FACTS = {
     "condition": "drive: clean, used, oily", "colour": "drive: its paint", "pump": "gearbox: a power take-off with a pump", "transfer": "gearbox: a transfer box for the front axle",
     "shafts_from": "propeller shafts: the gearbox' flange", "shafts_to": "… the driven rear axles", "shaft_front": "… transfer output and driven fronts", "ports": "coolers: where the engine's pipes end",
     "run": "exhaust pipe: from where to where",
+    "low_elbow": "route the intake and water hoses below the stepped cab floor",
     "fan_r": "coolers: the fan's radius", "cooler_w": "… their width", "cooler_z": "… from where to where they reach", "cooler_x": "… how far forward they stand at least", "posts": "stands: where it rests", "lift_eyes": "… its lifting eyes", "reach": "… its length and half its width", "eyes": "… rings are screwed in for the hook", "lever": "gearbox: with its lever, not hung in a frame",
     "side": "1 on the left, -1 on the right (only when the two differ in more than their side)", **SL.FACTS}
 
@@ -413,6 +414,11 @@ class TruckFrame(Frame):
 
     def change(self, sp, choices) -> tuple:
         choices = self._motor(choices)
+        if "cab_set" in choices:
+            # Apply the whole set in one edit. Personal things, plates and drive are independent.
+            prefixes = tuple(i + "_" for i in CR.SLOTS)
+            sp = {k: v for k, v in sp.items() if k not in CR.SLOTS and not k.startswith(prefixes)}
+
         short = ["body_" + i for i in body_of({**sp, **choices}).short]
         quick = [i for i in short if choices.get(i) is not None]
         now = choices.get("body_places")
