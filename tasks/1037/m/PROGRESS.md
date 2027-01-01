@@ -12,6 +12,10 @@
 
 “Could we also try, a water sprayer on a farm?” · “all of them?”
 
+### 1 Jan · 15:00 UTC
+The first two sequences are rendered. You can follow the water past the brass arm and see the landing move with each turn. The travelling gun is rendering next.
+![Tractor and fans](farm-boom.jpg) ![Arm and throw](farm-impact.jpg)
+
 ### 1 Jan · 14:54 UTC
 The tractor, impact sprinkler and hose reel now run in crop rows. The fans are thinner and the paddle breaks the jet. Next I’ll check the full arcs in motion.
 ![First views of the three farm sprayers](farm-first.jpg)
