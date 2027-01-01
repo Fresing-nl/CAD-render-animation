@@ -416,3 +416,20 @@ def test_changing_machine_explains_the_typed_speed(capfd):
     assert max(DR.track_of(scene, item).u) <= 1.501
     words = capfd.readouterr().out
     assert "18" in words and "limit" in words
+
+
+def test_deck_resurvey_sees_an_edit_inside_its_old_bounds():
+    from fresing_render.blender import cable_run as R, ground_drag
+    scene, _ = fresh()
+    deck = ground("deck", -5, -5, 5, 5, up=0, slope=0.2)
+
+    def key():
+        bpy.context.view_layer.update()
+        g = ground_drag.Ground(scene, only=[deck.name])
+        assert g.objs
+        return R._ground_key(g)
+    was = key()
+    assert key() == was
+    deck.data.vertices[2].co.z += 0.25
+    deck.data.update()
+    assert key() != was

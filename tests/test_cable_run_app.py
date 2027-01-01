@@ -361,3 +361,17 @@ def test_check_before_build_marks_the_uncut_stretch(run, monkeypatch):
         assert w.run.gaps and not w.run.faults
         line = run_dots.line_of(scene)
         assert line.tight and any("uncut" in text for _, text in line.notes)
+
+
+def test_drive_check_keeps_the_plan_until_the_ground_changes(run, monkeypatch):
+    from fresing_render.blender import cable_run as R, drive as DR, maker_terrain
+    from fresing_render.core import drive_plan
+    scene, got = run
+    item = R.item_of(scene)
+    first = R.film_of(scene, item, 25, DR._ground(scene))
+    with monkeypatch.context() as patch:
+        patch.setattr(drive_plan, "Planner", lambda *args: pytest.fail("the same drive was planned twice"))
+        assert R.film_of(scene, item, 25, DR._ground(scene)) is first
+    t = maker_terrain.current(scene)
+    t.refresh_all()
+    assert R.film_of(scene, item, 25, DR._ground(scene)) is not first

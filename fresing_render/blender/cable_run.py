@@ -999,6 +999,28 @@ class Film:
         return out
 
 
+def _ground_key(ground):
+    """What the drive can stand on, including a deck edited within its old bounding box."""
+    t = ground.terrain
+    key = [ground.floor, (id(t), t.version) if t is not None else None]
+    meshes = {}
+    for ob, instance in ground.objs:
+        if instance is None:
+            ev = ob.evaluated_get(ground.dg)
+            mesh, matrix = ev.data, ob.matrix_world
+        else:
+            mesh, matrix = instance
+        uid = mesh.as_pointer()
+        if uid not in meshes:
+            points = np.empty(3 * len(mesh.vertices), np.float32)
+            mesh.vertices.foreach_get("co", points)
+            faces = np.empty(3 * len(mesh.loop_triangles), np.int32)
+            mesh.loop_triangles.foreach_get("vertices", faces)
+            meshes[uid] = hash(points.tobytes()), hash(faces.tobytes())
+        key.append((ob.name, np.asarray(matrix).tobytes(), meshes[uid]))
+    return tuple(key)
+
+
 def film_of(scene, item, fps: float, ground=None) -> Film:
     """The run's film at this frame rate. ValueError in words when there is none."""
     from ..core import drive_plan
@@ -1007,14 +1029,15 @@ def film_of(scene, item, fps: float, ground=None) -> Film:
     if w is None or w.run is None:
         raise ValueError(w.why if w is not None else "The cable run has no line.")
     ts = takes(scene) or F.takes_of(w.run)
-    key = (w.key, tuple((t.s0, t.s1, t.seconds, t.view) for t in ts), float(fps))
+    ground = ground or DR._ground(scene, item)
+    key = (w.key, tuple((t.s0, t.s1, t.seconds, t.view) for t in ts), float(fps),
+           item.speed, item.ride, DR.start_height(scene, item, ground=ground), _ground_key(ground))
     got = _FILM.get(scene.session_uid)
-    if got is not None and got[0] == key and ground is None:
+    if got is not None and got[0] == key:
         return got[1]
     import time
     t0 = time.perf_counter()
     d = _drive(scene, w, read(scene), DR.read(item).preset or PRESET)
-    ground = ground or DR._ground(scene, item)
     job = drive_plan.Planner(d, DR.model_of(item, d), PLAN, DR.surface_of(scene, item, ground, d), float(item.speed) or None)
     while not job.step(1.0):
         pass
