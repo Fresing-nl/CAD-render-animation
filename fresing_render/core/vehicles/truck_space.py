@@ -33,6 +33,8 @@ BESIDE = .04                            # metres between two things on the frame
 ROUND = .13                             # what a wheel with its mudguard takes beyond the tyre, along the frame
 TAIL = .22                              # the last metres of the frame: lamps and underrun bar
 LIFT = .08                              # a lifted axle stands this much higher
+OVER_WHEEL, ENGINE = .11, -.74           # a crane over a wheel stands on beams so high; x where the engine ends
+RAILS = .20                             # a crane on rails stands at least this far behind the bed's front wall
 FIFTH = .175                            # the fifth wheel's plate above the frame
 CORNER = 1.65                           # … and to its corner where that comes past the air deflectors at the cab's sides (1.18 m out), with a hand's room
 TURN = 2.04                             # metres from the king pin to the farthest point of a trailer's front (Directive 96/53/EC, Annex I 4.4)
@@ -133,6 +135,8 @@ class Layout:
         body = self.body.usual
         got = [entry(e) for src in (self.cab.usual, body(self.own("body", self.body)) if callable(body) else body) for e in src.get(i, ())]
         known = [e for e in got if f.option(e[0])]
+        if "emergency" in self.body.gives:                            # blue lights take the place of a cab's own amber ones
+            known = [e for e in known if e[0] not in ("beacons", "light_bar")]
         return [e for k, e in enumerate(known) if e[0] not in [x[0] for x in known[:k]]], False
 
     def clash(self, text: str, *fields, entry=None) -> None:
@@ -318,7 +322,7 @@ class Layout:
                 continue
             self.behind.append((t, k, own, x if room > 0 else s.back))     # (flat ones stand at the back wall itself)
             x -= room
-        crane, self.crane_x, self.bed_split = self.crane, None, None
+        crane, self.crane_x, self.crane_z, self.bed_split = self.crane, None, 0.0, None
         self.crane_v = values(crane, self.own("crane", crane), self.facts()) if crane else None
         place = self.one("crane_at") if crane else ""
         room = crane.room(self.crane_v) if crane else 0.0
@@ -355,6 +359,8 @@ class Layout:
                 self.clash(f"Behind the last axle of a tractor the frame is at most 1.45 m long, not {m2(ov)}", "overhang", "body")
         else:
             l0, l1, step, usual = self.body.length
+            if self.body.wants is not None:
+                usual = self.body.wants(self.own("body", self.body))
             over = self.body.over
             fixed = front - tail - middle + over                       # (a body that reaches ``over`` metres behind the frame)
 
@@ -398,18 +404,27 @@ class Layout:
                 self.crane_x = front - a - .02
             if place == "rear":
                 self.crane_x = end + tail - .02
+            if place == "rails":
+                self.crane_x = front - RAILS - (self.crane_v.along or 0.0)
+                self.crane_z = self.floor_at
         if not lo - 1e-6 <= wb <= hi + 1e-6:
             self.clash(f"{A.label}: the wheelbase is from {m2(lo)} to {m2(hi)}, not {m2(wb)}", "wheelbase", "axles", "body")
         if crane and self.crane_x is None:
             self.crane_x = end + room
         if self.tractor and crane and place != "behind_cab":
             self.clash("A tractor carries its crane behind the cab", "crane_at", "crane", "body")
+        if crane and place != "rails" and (any(self.crane_x - room - .35 < q < self.crane_x + .35 for q in [*A.front, *(-wb + y[0] for y in A.rear)]) or self.crane_x > ENGINE):
+            self.crane_z = OVER_WHEEL                                  # its beams pass over the mudguards, the engine's end
         self.wb, self.ov, self.end = round(wb, 4), round(ov, 4), round(end, 4)
         self.over = 0.0 if self.tractor else round(max(0.0, self.end + tail - self.body_front + self.bed + middle), 4) if self.body.over else 0.0
         self.xs = [(x, True, d, False, False) for x, d in zip(A.front, A.pulls)] + [(round(-wb + x, 4), st, dr, tw, li) for x, dr, st, tw, li in A.rear]
         low = None if self.tractor else self.body.over_tyres
         if low is not None and max(self.wheel_z(k) for k in range(len(self.xs))) + self.tyre[0] > self.frame_z + low + .02:
             self.clash(f"The {small(self.body.label)} lies just over the tyres: no axle can be lifted under it", "lift_axle", "body")
+        if crane:                                                      # what it sees of the truck it stands on
+            q = self.crane_x
+            self.crane_v = values(crane, self.own("crane", crane), self.facts(frame_z=round(self.frame_z + self.crane_z, 4), to_board=round(front - q, 4), bed_floor=self.crane_z, to_front=round(s.front - q, 4), to_rear=round(self.end - q, 4), to_wheel=round(self.xs[-1][0] - self.tyre[0] - self.end, 4),
+                                                                              wheels_at=tuple(round(x[0] - q, 4) for x in self.xs)))
         self.said.update(wheelbase=round(wb, 2), overhang=round(ov, 2), body_length=self.bed)
 
     def rear_room(self) -> float:
@@ -421,8 +436,15 @@ class Layout:
     def stretches(self) -> list:
         """The free stretches of the frame's sides; a crane has its own piece of the truck to itself, its support legs hang there."""
         free = self.between_wheels()
+        took = []
+        if self.crane and self.one("crane_at") != "rails":
+            took.append((self.crane_x + BESIDE, self.crane_x - self.crane.room(self.crane_v) - BESIDE))
         if self.crane:
-            a, b = self.crane_x + BESIDE, self.crane_x - self.crane.room(self.crane_v) - BESIDE
+            took += [(self.crane_x + a, self.crane_x + b) for a, b in self.crane.hangs(self.crane_v)]
+        for a, b in took:
+            free = [q for x0, x1 in free for q in ((x0, max(x1, min(x0, a))), (min(x0, max(x1, b)), x1)) if q[0] - q[1] > .05]
+        for d0, d1 in () if self.tractor else self.body.beside(dict(self.own("body", self.body), length=self.bed)):
+            a, b = self.body_front - d0 + BESIDE, self.body_front - d1 - BESIDE
             free = [q for x0, x1 in free for q in ((x0, max(x1, min(x0, a))), (min(x0, max(x1, b)), x1)) if q[0] - q[1] > .05]
         return free
 
@@ -619,9 +641,19 @@ class Layout:
         for text, fields in self.body.check(self.body_values(), self):
             self.clash(text, *fields)
         if self.crane:
+            # A carrier with the box off it has the same headroom as an open bed.
+            free = self.tractor or ("open" in self.body.gives and "works" not in self.body.gives) or ("container" in self.body.gives and self.one("body_kind") == "none")
+            if self.one("crane_at") == "rails" and self.one("body_cargo") not in ("", "empty"):
+                self.clash("The crane runs along the floor: leave the bed empty to keep its rails clear", "body_cargo", "crane", "crane_at", "body")
+            if "low_boom" in tags and self.one("crane_at") == "behind_cab" and self.one("crane_pose") == "bed" and self.one("body_head") == "mesh":
+                self.clash("The boom cylinder needs a lower front wall when it lies over the bed", "body_head", "crane_pose", "crane_at", "crane", "body")
+            if not free and self.one("crane_pose") == "bed" and self.one("crane_mount") != "off":
+                self.clash(f"The boom needs an open bed: it would lie through the {small(self.body.label)}", "body", "body_kind", "crane", "crane_pose", "crane_mount")
             n = self.crane.axles(self.crane_v)
             if n > self.axles.count:
                 self.clash(f"This crane needs a truck with at least {n} axles", "axles", "crane", "crane_size")
+            for why, own in self.crane.wrong(self.crane_v):
+                self.clash(why, *(o if o in ("crane_at", "axles", "front", "rear", "body_length") else "crane_" + o for o in own))
 
     # ------------------------------------------------------------------ what it weighs
     def allowed(self) -> float:
@@ -731,7 +763,7 @@ class Layout:
     def body_values(self, length=None):
         L = self.bed if length is None else length
         own = self.own("body", self.body)
-        if getattr(self, "board", None) is not None and own.get("places") is not None:
+        if getattr(self, "board", None) is not None and (own.get("places") is not None or self.body.fitted):
             own["places"] = tuple(i.data() for i in self.board.items)  # every number worked out: equal ones are one shape
         facts = self.facts(load=self.num("load") or 0.0, side=1)
         v = values(self.body, own, {**facts, "bed": L})
@@ -747,8 +779,9 @@ class Layout:
             top, wide = max(top, self.frame_z + self.body.high(v)), max(wide, self.body.width(v))
             rear = min(rear, self.body_front - self.bed - self.body.reach(v))
         if self.crane:
-            top, wide = max(top, self.frame_z + self.crane.high(self.crane_v)), max(wide, self.crane.width(self.crane_v))
-        front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"])
+            top, wide = max(top, self.frame_z + self.crane_z + self.crane.high(self.crane_v)), max(wide, self.crane.width(self.crane_v))
+        front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"] + ([self.crane.ahead(self.crane_v)] if self.crane else []))
+        front = front if self.tractor else max(front, self.body_front + self.body.ahead(v))
         return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, longer=self.cab.longer, special=self.one("permit") == "yes" or self.at_work)
 
     @property
@@ -884,7 +917,7 @@ class Layout:
             v = values(p.thing, p.own, self.facts(length=round(p.length, 3), **({"half": M.half, "deep": M.deep} if M else {})))
             out.append(P(p.thing, v, p.at, (1, p.side), kind="thing"))
         if self.crane:
-            out.append(P(self.crane, self.crane_v, (round(self.crane_x, 4), 0.0, z), kind="crane"))
+            out.append(P(self.crane, self.crane_v, (round(self.crane_x, 4), 0.0, z + self.crane_z), kind="crane"))
         if self.tractor:
             out.append(P(self.body, self.body_values(), (self.fifth_x, 0.0, z), kind="body"))
         elif self.bed_split:

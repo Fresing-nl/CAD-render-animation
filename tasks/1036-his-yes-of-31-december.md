@@ -199,3 +199,60 @@ The mouse now reaches the grommet and the lead below runs to a socket. I also ch
 - The third full run follows the red one above. The lead handles the queue and merge.
 
 READY FOR THE LEAD: 1036e
+### 1036b – Truck bodies, fire trucks, truck cranes and buses
+
+- Started at `8bf314264` on main with 1019c (0.2.752). Merged in the order below.
+- **0893b, beverage** – kept the folding wall above the floor and main's cut-outs under the bay posts for lifted tyres.
+- **Curtain** – kept the movable roof, posts and partial opening. Both the curtain hem and the lower rail follow main's tyre height.
+- **Livestock** – the new gates and ramp still ask the frame for its height and raised tyres.
+- **Reefer** – the new rooms, hooks and doors use main's tyre and side-step positions. All four keep the 100 mm clearance setting. The two new test files and the closed-body and tyre checks passed (176).
+- **0894d, page.py** – added the line and stripe controls alongside the train colours.
+- **paint.py** – kept the train schemes and wear, added the fire paints and fourth warning stripe.
+- **PAINT-API.md** – listed all 25 schemes.
+- **0894 task file** – kept the fire report with the later tanker and recovery reports.
+- **truck_special_sheet.py** – kept every newer truck and added the five fire trucks once.
+- **test_truck_bodies_special.py** – kept the newer limits and work positions, counted ladder and cannon reach.
+- **test_truck_frame.py** – kept both sets of 500 trucks. Checked sloping pieces along and across the truck. Both tests detect contact when the sloping pieces are lowered.
+- **Two silent clashes** – importing vehicles failed because two bodies registered the cab's nose. All now use main's measurement. Two functions shared order 1477. Fire trucks now have 1477.25.
+- **Fire function list** – regeneration found the added fire entry in neither old snapshot. Kept the new entry from the joined code.
+- **Water tanker** – the former spray-bar test exposed a real collision on main's replacement tanker. The pump pipes crossed the right battery on a 6×4 sleeper with both kinds of spray. The frame now reserves the rear platform and its beams. Both cases failed first, then passed. Checked the actual triangles at three distances, including the brackets.
+- **Fire checks** – 64 fire tests, 17 special-body tests, 32 function-list checks and four slant and battery tests passed.
+- **0897a, truck_frame.py** – kept 1019c's drive choices and main's callable floor. Added the crane's place on rails, width, reach and support legs. Kept one registration of the crane position.
+- **truck_space.py** – kept main's axles, tyres, body dimensions and room at the sides. The crane asks for the actual floor, wheel centres, front and rear and uses the free stretches.
+- **bodies/plain.py** – left the retired file out. Main's flat bed supplies the floor.
+- **van_frame.py** – kept the slots, choices and part limits. The crane group and its choices follow the body.
+- **van_space.py** – kept the cab parts, their weight and what they require. Van cranes use the current bed height, including the plain van body's floor.
+- **test_truck_frame.py** – kept the wheel and sloping-part checks. A crane's boxes are followed by a check of the actual triangles.
+- **Crane against truck** – the new flat bed's posts and gussets met the rails and carriage. Moved their starts back. The support arms now meet the bumper between the number plate and the intake, clear of the cooler.
+- **Mounts** – cross members, brake pipes, springs, brackets and mudguards met the old mounts. The coupling sits outside the rails, the subframe on top. At axles it takes short studs. The oil tank and stowed feet need room for the arches.
+- **Over the bed** – a boom crossed a container, a hook mast and a skip. It needs an open bed or an empty carrier there. The empty container carrier still takes it.
+- **Glass and refuse** – the glass body tried to read a tool choice missing on the stiff crane. It now takes the loader's hook and counts the raised mount. The 7 m test first measured 6.89 m.
+- **Electric food truck** – 121 in the older 500 had the levelling legs through both batteries. Reserved their space when open. Checked the triangles at Light, Near and Close.
+- **Loads and equipment** – the brick crane's carriage ran through sand and pipes. Its rails now need a clear bed. Kept the boom clear of the road-marking kettles and its cylinder clear of the tall mesh front wall. Checked the three failing examples at Light and Near.
+- **Crane tests** – 65 existing checks passed, 35 internal collision tests, 32 hook and jib tests, 180 trucks and 90 vans with cranes. Split the whole vans out for timing. Both 500-truck sweeps passed. The hook, body and 1019c room checks passed too.
+- **0888g, road_vehicles.py** – kept the tour's new stops on main and the bus stop. The set keeps its original date and takes the change stamp `next`.
+- **lettering.py** – kept the 28 shared names in order, then the three fire names and all six bus companies.
+- **vehicle_letters.json** – matched both measurements of each row to that order. The shared rows and digit height agreed.
+- **vehicle_letters.png** – joined the original rows without redrawing. Zero pixels differed across the common names, digits or either set of added rows.
+- **PC check and tour dumps** – regenerated both from the joined lists. The train entries remain. Kept all 22 earlier ready vehicles and added the twelve buses.
+- **Bus 10231** – green on main, then red on the missing part. The new table draws a high-floor diesel coach with zero gas pipes or valves. The saved low-floor gas city bus still touched all five valves. The test now builds that exact bus by name and choices. Compared its full specification with the one saved on main. The scan and five-contact assertion are unchanged.
+- **Bus checks** – 29 use and random tests, 47 related checks on bus types, saved vehicles, paint and functions, and all 12 wheel and rail checks passed. In Blender 5.2.3 all nine page checks passed, including placing the signed bus and Undo.
+- **TASKS.md** – kept other work and the later reports. All four tasks and 1036b have one Done row apiece for the train. Kept their change notes and stamps.
+- **Animation dumps** – local regeneration produced different keys for the separate crane and workshop crane. Reproduced those differences on untouched main. Left those snapshots alone. The bus merge settled cleanly.
+- **Left out** – no task. The owner's separate requests stay with 1037d and 1037e. The regional and articulated buses still wait for 0888c.
+- **Timing** – recorded all ten new pytest files and the real bus page with `ci_status.py --time`. Several took over five minutes here. Kept their measured times for the planner, which splits long Python files by test.
+
+#### After [run 53064777096](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53064777096) went red
+
+- **Steel truck** – the table test let the last crane overwrite the other cranes’ places and sizes. It now checks each crane the row offers. The rear-only crane keeps its limit. Ten steel trucks matched main for chassis, body, cargo, crane size and place. A new check builds number 7 with its loader behind the cab.
+- **Furniture truck 207** – the extra cranes changed the random edits to a flatbed with a detachable crane. The tyre test now builds the original furniture truck explicitly. Every stored choice matched 207 on main. The door above the second front axle still has no step and the tyres clear the body.
+- **Search** – “turntabel” put the fire ladder first. Changed the function title to “aerial ladder” and regenerated the function list. The unchanged tour stop finds Turntable first. Added the guide test’s exact row for “put a truck beside the machine”, which had fallen to fourth.
+- **Main at `6faf523c9`** – kept both reports and rebuilt the conflicting tour list. All 156 sets and 379 stops from the two sides remain, including the bus. The PC check and function lists were regenerated too. All five Done rows and all eleven test timings remain.
+- **1038a through `cd3d935b6`** – kept its job planning, cab prints and picture priority. The Assets test waits for the selected picture and the list, including the twelve new buses. All 40 ready entries had different keys and read back with the Blender 5.2.3 Python module. The scrolling test and all three planning checks passed.
+- **Panel crash** – 1038a added the last edit to the log. On this branch seed 2 completed all 350 edits, including Undo and Redo. This single repeat cannot rule out an intermittent crash.
+- **Local checks** – all 28 truck-use checks passed, including 2,000 trucks and the saved versions. All 44 app and guide search checks, including the tour stop and the guide questions, passed together. The 60 checks of bodies, tyres, wheels, rails and functions passed, including all five gas valve contacts on the original city bus. In total 137 checks passed.
+- **Handover** – the local precheck passed with 160 jobs out of 178. The train writes the tour version. The first run went red. This push requests one replacement `[full run]`. This environment permits Git but cannot read the Actions result. The installed Blender app is 4.3.2 and the 5.2.3 download returned HTTP 403, so the windowed truck test awaits GitHub.
+- **Branch** – `task/1036b-bodies-and-cranes`. Only the running row went to main. Nothing queued or merged into main. No task left out.
+- **Model** – the brief specifies GPT-6.3 Astra · High. Codex reports GPT-6 without a picker label or effort setting. High suited the frame and geometry checks. No subagents.
+
+READY FOR THE LEAD: 1036b

@@ -111,7 +111,7 @@ def sentence(text) -> bool:
 @pytest.mark.parametrize("t", TYPES)
 def test_every_type_at_every_length_and_floor(t):
     d = V.design("bus_" + t)
-    assert d.frame is F.FRAME and not d.offered and d.version >= 1
+    assert d.frame is F.FRAME and d.offered == (t not in ("regional", "articulated")) and d.version >= 1        # (those two wait for 0888c)
     sp = bus(t)
     assert V.problems(sp) == [] and V.read(V.write(sp)) == sp and faults(sp) == []
     for f in V.fields(sp):

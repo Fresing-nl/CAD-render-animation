@@ -264,7 +264,7 @@ Seats in four kinds (city shell, regional, coach with belts and headrests, old b
 
 # 0888g – Uses, paint, sign, random, on the page
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883k, 0883l, 0883m on `main`, b, and one of c, d
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (31 Dec 2026)
 **Area:** rows for buses in 0883l's use table, groups on 0883m's page, bus schemes for 0883k, starter set, tour, PC check, guide
 
 - **Destination sign** that shines, front, side and rear: line number and text typed by the user, amber or white; invented lines when random.
@@ -272,6 +272,31 @@ Seats in four kinds (city shell, regional, coach with belts and headrests, old b
 - **Uses as rows** (from p's point 5): types and ages, lengths, doors, inside, people, paint, lamps, how often and where. Places of 0883l get theirs: town, station, port, airport, building site, wind farm road.
 - Random, locks and own set-ups come from 0883l and 0883m. Twelve ready buses.
 - **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one.
+
+### Report 0888g (31 Dec 2026)
+
+**Buses are on the vehicle page.** Add vehicle… has the type **Buses**: city bus, coach, double-deck city bus and coach, older city bus and coach. **His look:** `tasks/0888_page/g/index.html` (52 random buses, tick what is odd, Copy); all on one
+picture: `tasks/0888_page/g/sheet.jpg`.
+
+- **What is it for? / Where?** 13 works (city, region, express, school, holiday, airport shuttle, crew, in place of trains, driving school, sightseeing, library or shop, camper, restored) and 10 places (town, station, country road, motorway, hotel,
+  airport, port, industrial estate, building site, wind farm road). Each work has its own types, lengths, doors, drive, seats, paint, dirt and signs: `core/vehicles/bus_uses.py`. How often each is seen is an estimate from REF-buses.md, no count.
+- **Destination sign:** typed, amber or white, front, side and rear (made by 0888b). At random it gets an invented line and place, or what suits the work ("School bus", "Terminal 2", "Site shuttle").
+- **Paint:** the page shows only schemes that suit a bus. Six invented names (Quarrelby Coaches, MERANVO, Vaarlinde, Zwennemar Reizen, Lijnvaro, Oudermare City Lines). No real livery.
+- **Twelve ready buses** (`tools/make_ready_buses.py`). Random, locks, Save as mine, Assets window and Many at once… take buses too; traffic has them on the outer lane.
+- **Many buses share 24 builds**, each with its own paint, dirt and plate: 120 random buses would need 890 different pieces, 120 trucks need 454.
+- PC check line `scene.vehicles_bus`, tour stop "Vehicles: buses and coaches", guide section "Buses and coaches" with its picture, three guide questions, note `tasks/layout/0888g.md`.
+
+**Proof.** 5,000 random buses: none with a fault, none over the legal sizes (4-core test machine). 52 pictures, looked at one by one. Found and mended on them: the broad and the fine stripes of a city bus lay behind its windows; they
+run below the glass now. On double-deckers Random leaves low stripes out. The 5,000 were drawn on the finished code (about 8 ms each); the regular test draws 600 each time. The first bus of a kind takes about 30 s on that machine, as a truck does.
+
+**Not in it, and why**
+- **The regional and the articulated bus** are not on offer: 0888c is still running. Their rows wait in the table; what 0888c has to do (three small things) stands in `tasks/0883/USES.md`, and a test says so when only half is done.
+- **People and better seats** wait for 0888e, moving doors for 0888f.
+- **The sign by day:** in bright sun, seen at a slant, the sky in the windscreen hides it, as on the line-up. It reads well from the front and at dusk (0888b's pictures).
+
+**Runs:** three pushes with `[full run]`, one run to its end. The first went red at the build (the guide's picture was not in yet), the second was replaced early by a better PC-check picture. The third had one red piece, real app r38 (`ui_test_server.py`, 22 of 25); only that piece was run again: green.
+**For the lead:** `ui_test_server.py` looks for leftovers on the server in the moment the job reads "done", while the app may still be tidying up; then "Remove" is refused too and three checks fail at once. Read from the log and the test, not proved. Letting it wait for the clean-up should mend it.
+**Model:** Opus · Medium: right for it.
 
 ## Smooth surfaces: what 0910 found here (26 Dec 2026)
 

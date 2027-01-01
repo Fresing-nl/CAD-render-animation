@@ -9,16 +9,16 @@ from __future__ import annotations
 import math
 
 from .. import ral
-from . import combination as combo, paint, spec, spots, train_row, train_uses, truck_uses
+from . import bus_uses, combination as combo, paint, spec, spots, train_row, train_uses, truck_uses
 
 ALL = "*"                          # in ``touched``: the whole vehicle, not single choices
 SCHEME_WORDS = {                    # what each colour of a scheme is on the vehicle (``paint.numbers``)
     "white": (), "one": ("Colour",), "contractor": ("Colour",), "cab": ("Cab", "Body"), "line": ("Colour", "Below", "Line"), "stripes": ("Colour", "Wide stripe", "Narrow stripe"),
     "company": ("Colour", "Below"), "broad": ("Colour", "Stripe", "Fine lines"), "fine": ("Colour", "Stripes"), "swoosh": ("Colour", "Below the swoosh", "Swoosh"),
     "diagonal": ("Colour", "Wide band", "Narrow band"), "fade": ("Front", "Rear"), "halves": ("Front half", "Rear half", "Slanting line"), "works": ("Colour",), "letters": ("Colour",), "old": ("Colour", "Lower part", "Lines"), "municipal": ("Colour",),
-    "rescue": ("Colour", "Squares"), "utility": ("Colour", "Band"), "heavy": ("Colour", "Below", "Line"), "rental": ("Colour", "Band"), "primer": ("Cab", "Primer"), "bare": ("Cab",)}
+    "rescue": ("Colour", "Squares"), "fire_line": ("Colour", "Line"), "fire_slant": ("Colour",), "utility": ("Colour", "Band"), "heavy": ("Colour", "Below", "Line"), "rental": ("Colour", "Band"), "primer": ("Cab", "Primer"), "bare": ("Cab",)}
 SCHEME_COLOURS = {s: len(w) for s, w in SCHEME_WORDS.items()}
-USUAL_COLOUR = {("municipal", "c1"): "RAL 2011", ("rescue", "c1"): "RAL 1026", ("utility", "c1"): "RAL 9016", ("rental", "c1"): "RAL 9016", ("primer", "c2"): "RAL 7035", ("old", "c3"): "RAL 1015"}
+USUAL_COLOUR = {("municipal", "c1"): "RAL 2011", ("rescue", "c1"): "RAL 1026", ("fire_line", "c1"): "RAL 3000", ("fire_line", "c2"): "RAL 9010", ("fire_slant", "c1"): "RAL 3000", ("utility", "c1"): "RAL 9016", ("rental", "c1"): "RAL 9016", ("primer", "c2"): "RAL 7035", ("old", "c3"): "RAL 1015"}
 LOGO = ("kit", "logo_at", "logo_size")            # of the paint: the user's own logo, whatever the colours are
 PAINT, DIRT = "Paint", "Condition"  # the page's own headings, beside those of the fields
 BACK = 10                           # so many steps back
@@ -128,9 +128,14 @@ def designs(group: str, also: str = "") -> list:
     return out
 
 
+def table_of(group: str):
+    """The table of what these vehicles are for: ``truck_uses``, ``bus_uses``, ``train_uses``."""
+    return {"rail": train_uses, "bus": bus_uses}.get(group, truck_uses)
+
+
 def has_uses(group: str) -> bool:
-    """Is there a table of what these vehicles are for (``truck_uses``, ``train_uses``)?"""
-    if group == "rail":
+    """Is there a table of what these vehicles are for?"""
+    if group in ("rail", "bus"):
         return True
     return any(spec.get(k) is not None and spec.get(k).group == group for k in truck_uses.kinds_built())
 
@@ -215,8 +220,11 @@ def another(sp: dict, seed: int, locks=(), use: str = "", place: str = "", more:
     k = spec.get(sp["kind"])
     if has_uses(k.group):
         hold.update({n: v for n, v in (("use", use), ("place", place)) if v})
+        if k.group == "bus" and (use or place):                              # (a work and a place belong to its own type)
+            hold["group"] = "bus"
     if "design" in locks:
         hold["design"] = sp["design"]
+        hold.pop("group", None)
     elif "group" in locks:
         hold["group"] = k.group
     if "dirt" in locks:

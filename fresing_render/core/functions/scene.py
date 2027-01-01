@@ -73,9 +73,15 @@ fn(id="scene.vehicles_full", order=1477.5, title="A truck in full detail: everyt
 fn(id="scene.vehicles_train", order=1478, title="Trains: put together, at random by use, ready ones, on the rails in one click; wagons in a yard", short="Trains",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_couple", guide="trains", tour=("vehicle_train",),
    pccheck=("scene.vehicles_train",), since="0.2.742", workspaces=("offshore", "product", "education", "lifting"))   # task 0905g
+fn(id="scene.vehicles_bus", order=1479, title="Buses and coaches: put together, at random by work and place, ready ones, your own destination sign", short="Buses",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_wish", guide="buses", tour=("vehicle_bus",),
+   pccheck=("scene.vehicles_bus",), since="next", workspaces=("offshore", "product", "education", "lifting"))   # task 0888g
 fn(id="scene.vehicles_paint", order=1475, title="Vehicle paint: ready paints, a drum's or a tail's own colour, your logo or name", short="Vehicle paint",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_paint", guide="vehicle-paint", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.711", workspaces=("offshore", "product", "education", "lifting"))             # task 0894b
+fn(id="scene.vehicles_fire", order=1477.25, title="Fire and rescue trucks: fire engine, aerial ladder, rescue truck, tank engine, command vehicle", short="Fire trucks",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="fire-trucks", tour=("road_vehicles",),
+   pccheck=("scene.vehicles",), since="next", workspaces=("offshore", "product", "education", "lifting"))             # task 0894d
 fn(id="scene.props_detail", order=1490, title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

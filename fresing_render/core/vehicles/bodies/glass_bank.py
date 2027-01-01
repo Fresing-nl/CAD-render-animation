@@ -20,13 +20,13 @@ TALL = {"bell": (1.52, .50), "pit": (3.02, .74)}                                
 
 def _hook(lay):
     """Where the crane's hook hangs, as (d, y, z) of the body: only a crane that works with a hook."""
-    if not lay.crane or lay.crane_v.pose != "work" or lay.crane_v.tool not in ("hook", "winch"):
+    if not lay.crane or lay.crane.id != "loader" or lay.crane_v.pose != "work" or lay.crane_v.tool not in ("hook", "winch"):
         return ()
     from ..cranes import _numbers as N
     from ..cranes.loader import axis
     p = N.plan(lay.crane_v)
     x = lay.crane_x - axis(lay.crane_v) + p.tip[0] * math.cos(p.turn)
-    return (lay.body_front - x, p.side + p.tip[0] * math.sin(p.turn), p.tip[1] - N.hang(lay.crane_v))
+    return (lay.body_front - x, p.side + p.tip[0] * math.sin(p.turn), lay.crane_z + p.tip[1] - N.hang(lay.crane_v))
 
 
 FACTS = {"hook": Fact("where the hook of a loader crane at work hangs: metres behind the body's front, to the left, above the frame; () = there is none", _hook, (1.6, .0, 6.6))}
