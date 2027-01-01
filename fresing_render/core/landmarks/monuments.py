@@ -1,0 +1,247 @@
+"""The seven land recipes. Dimensions and guessed details in tasks/1043/n/REF.md."""
+from itertools import product, combinations
+import numpy as np
+
+from .pieces import Mesh, X, Y, Z, B, line, rotation, pitch
+
+
+def eiffel(model):
+    # Centre and breadth of a leg at each joint. Above the second deck the
+    # four lattice boxes converge to a single open shaft.
+    z = np.array([4,16,30,43,57,72,87,101,115,133,154,180,210,239,263,276])
+    centre = np.array([53,46.6,39.8,34,29,24,20,16.9,14,10.8,8,6,4.7,3.8,3.3,3])
+    width = np.array([16,15,14,13,12,11,10,9,8,7,6,5.3,4.5,4,3.5,3])
+    for i,(sx,sy) in enumerate(product((-1,1), repeat=2)):
+        m = model.part(f"leg/{i}")
+        m.tower(sx*53,sy*53,[(0,19,19),(3,18,18),(4,16,16)],"ashlar",.55)
+        corners = [line(sx*centre+x*width/2, sy*centre+y*width/2,z)
+                   for x,y in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+        for j,a in enumerate(corners):
+            b = corners[j-1]
+            for sl,w in [(slice(0,9),1.25),(slice(8,None),.61)]:
+                m.truss(a[sl], b[sl], w, "iron", True)
+            if m.fine:
+                mid = (a[1:]+a[:-1]+b[1:]+b[:-1])*.25
+                m.beam(mid, (a[1:]+b[1:])/2,.25,"iron")
+                m.beam(mid, (a[:-1]+b[:-1])/2,.25,"iron")
+    for j in range(4):
+        m = model.part(f"arch/{j}")
+        a = np.linspace(-1,1,(14,32,64)[m.fine])
+        p = line(46*a,-(30+15*a*a),51-27*a*a)
+        m.truss(p,p+Z*2, .53,"iron",True)
+        m.beam(p,line(32*a,-32,55),.29,"iron")
+        for low,high in [(8,11),(11,13),(13,15)]:
+            k = slice(low,high+1)
+            w = centre[k]+width[k]/2
+            m.truss(line(-w,-w,z[k]),line(w,-w,z[k]),.53,"iron",True)
+        m.V = [v @ rotation(j*np.pi/2).T for v in m.V]
+    for j,(h,w) in enumerate([(57,71),(115,41),(276,18)]):
+        m = model.part(f"floor/{j}")
+        for i in range(4):
+            d = w*.14
+            u = Mesh(j,m.fine)
+            u.box((0,0,h-1.6),(w,d,3.2),"iron")
+            u.box((0,0,h+1.5),(w*.95,d*.84,3),"glass")
+            u.box((0,0,h+3.1),(w,d,.36),"iron")
+            if m.fine:
+                x = np.linspace(-w*.47,w*.47,int(w/1.6))
+                u.box(line(x,-d*.43,h+1.5),(.17,.18,3),"iron")
+                u.rail(line(x,-d*.5,h),"iron")
+            m.repeat(u,[-rotation(i*np.pi/2)@Y*(w-d)/2],[i*np.pi/2])
+    m = model.part("lantern")
+    m.tower(0,0,[(276,12,12),(283,11,11),(287,7,7),(299,5,5)],"iron")
+    m.drum(0,0,[(299,2),(309,1.1),(320,.8),(330,.3)],"white")
+    for h in (290,296,300,304):
+        m.drum(0,0,[(h,4),(h+.8,4)],"iron")
+
+
+def khufu(model):
+    count = (1,50,200)[model.fine]
+    if count == 1:
+        model.part("body").tower(0,0,[(0,230.33,230.33),(138.5,12.7,12.7)],"stone",.3)
+        return
+    rng = np.random.default_rng(model.seed)
+    levels = np.r_[0,np.cumsum(rng.uniform(.52,.92,count))]
+    levels *= 137.625/levels[-1]
+    for i,(lo,hi) in enumerate(zip(levels,levels[1:])):
+        m = model.part(f"bed/{i*200//count:03}")
+        r = 115.165*(1-lo/146.6)
+        if m.fine == 1:
+            m.box((0,0,(lo+hi)/2),(2*r,2*r,hi-lo),"stone")
+            continue
+        m.box((0,0,(lo+hi)/2), (2*r-1.4,2*r-1.4,hi-lo),"ochre")
+        for j in range(4):
+            edges = np.linspace(-r+.1,r-.1,max(4,round(2*r/1.85)))
+            edges[1:-1] += rng.uniform(-.48,.48,len(edges)-2)
+            along = (edges[1:]+edges[:-1])/2
+            depth = rng.uniform(.72,1.07,len(along))
+            depth[0] *= .55
+            centres = line(along, r-.86+depth/2, (lo+hi)/2)
+            rot = rotation(j*np.pi/2)
+            m.boxes(centres@rot.T, ((np.diff(edges)-.035)[:,None]*X/2)@rot.T,
+                    (depth[:,None]*Y/2)@rot.T,Z*(hi-lo-.024)/2,"stone",.045 if i<12 else 0)
+    m = model.part("crown")
+    m.box(line(rng.uniform(-4,4,27),rng.uniform(-4,4,27),138.05),(1.4,1,.9),"ochre",.12)
+    if m.fine == 2:
+        for x in (-65,24,28,32,36):
+            m.tower(x,-114,[(0,4,2.4),(1.48,3.96,.21)],"light",.05)
+
+
+def atomium(model):
+    # Rotate the cube so its (1,1,1) diagonal becomes the lift axis.
+    axes = np.array([[1,-1,0],[1,1,-2],[1,1,1]])/np.sqrt([[2],[6],[3]])
+    corners = np.array(list(product((-1,1),repeat=3)))
+    pts = corners@axes.T*(42/np.sqrt(3))+51*Z
+    pts = np.vstack((pts,51*Z))
+    for i,p in enumerate(pts):
+        m = model.part(f"sphere/{i}")
+        m.dome(p,9,9,"mirror",-np.pi/2)
+        if m.fine:
+            a = np.linspace(0,2*np.pi,25)
+            rows = []
+            for j,t in enumerate(np.linspace(-1.32,1.32,9)):
+                b = a+j*np.pi/24
+                row = line(np.cos(b)*np.cos(t),np.sin(b)*np.cos(t),np.sin(t))*9+p
+                B.cable(m,row,.042,"steel",6,side=Z)
+                if rows:
+                    m.beam(rows[-1],row,.06,"steel")
+                    m.beam(np.roll(rows[-1][:-1],-1,axis=0),row[:-1],.06,"steel")
+                rows.append(row)
+        if abs(p[2]-37)<.1:
+            m = model.part(f"foot/{i}")
+            for s in (-1,1):
+                m.beam(p,p*[1,1,0]+s*4*X,1.9,"white")
+            m.box(p*[1,1,0]+.5*Z,(11,4,1),"ashlar")
+    for i,j in combinations(range(9),2):
+        if j != 8 and np.count_nonzero(corners[i]!=corners[j]) != 1:
+            continue
+        m = model.part(f"tube/{i}/{j}")
+        a,b = pts[[i,j]]
+        v = (b-a)/np.linalg.norm(b-a)
+        m.beam(a,b,3,"zinc",round=True)
+        for p,d in [(a,v),(b,-v)]:
+            m.beam(p+8.6*d,p+9.7*d,3.65,"mirror",round=True)
+            if m.fine == 2:
+                m.beam(p+9.35*d,p+9.5*d,3.84,"steel",round=True)
+    model.part("lift").drum(0,0,[(0,5),(30,2.5)],"steel")
+
+
+def pisa(model):
+    m = model.part("drum")
+    m.drum(0,0,[(-.55,7.742),(.6,7.742),(1,7.15),(11,7.15),(11.3,5.38),(48,5.38)],"marble",72)
+    for j in range(8):
+        base,h,n,r = (0,11,15,7.12) if not j else (11+6.15*(j-1),6.15,30,7.06)
+        if j==7:
+            base,h,n,r = 47.9,8.5,12,5.12
+        m = model.part(f"gallery/{j}")
+        u = Mesh(j,m.fine)
+        half = r*np.sin(np.pi/n)
+        u.column(-half,0,base,h-half-.52,.31 if j else .46,"marble")
+        u.arch(0,0,base+h-half-.52,half,.72,"marble",top=base+h-.25)
+        a = np.arange(n)*2*np.pi/n
+        m.repeat(u,line(r*np.cos(np.pi/n)*np.sin(a),-r*np.cos(np.pi/n)*np.cos(a),0),a)
+        m.drum(0,0,[(base+h-.33,r+.4),(base+h-.16,r+.72),(base+h,r+.72)],"light",72)
+        if m.fine:
+            for z in np.arange(base+.62,base+h-1,1.4):
+                radius = 7.16 if not j else 5.4
+                if j<7:
+                    m.drum(0,0,[(z,radius),(z+.12,radius)],"ashlar",64)
+    for m in model.parts.values():
+        m.V = [v @ pitch(-np.radians(3.97)).T for v in m.V]
+
+
+def arc(model):
+    # Split the piers at the smaller vault. Neither passage has a back wall.
+    m = model.part("vault")
+    m.arch(0,0,21.88,7.31,21.5,top=39)
+    for side in (-1,1):
+        m = model.part(f"pier/{side}")
+        x = side*14.61
+        m.box(line(x,[-7.485,7.485],7.23),(14.6,6.53,14.46))
+        u = Mesh(1,m.fine)
+        u.arch(0,0,14.46,4.22,14.6,top=39)
+        m.repeat(u,[(x,0,0)],[np.pi/2])
+        for s in (-1,1):
+            m.box((x,s*7.5,1.5),(15,6.94,3),"light")
+            m.box((x,s*10.77,30.5),(11,.43,6),"light")
+            m.box((x,s*10.98,30.5),(10,.25,5),"ochre")
+            if m.fine:
+                m.box(line(x+np.linspace(-4.6,4.6,16),s*11,30.5),(.49,.2,4.5),"stone")
+    m = model.part("attic")
+    for z,w,d,h,mat in [(36,44,21.9,.85,"light"),(39,44.82,22.21,1,"light"),
+                        (44,43.2,21,9,"stone"),(48.9,44,21.8,1.28,"light")]:
+        m.box((0,0,z),(w,d,h),mat)
+    for s in (-1,1):
+        m.box(line(np.arange(-20,21,2.5),s*10.54,44),(2.12,.45,5.7),"light")
+        if m.fine:
+            m.box(line(np.arange(-21,21,.65),s*10.89,38.2),(.42,.38,.54),"light")
+            for j in range(5):
+                m.arch(0,s*10.8,21.88,7.31+j*.24,.32,"light",band=.16)
+
+
+def brandenburg(model):
+    for j,x in enumerate((-14,-8.7,-3.3,3.3,8.7,14)):
+        m = model.part(f"passage/{j}")
+        for y in (-4.65,4.65):
+            m.column(x,y,0,14.7,1.04,"stone",True)
+        m.box((x,0,7.35),(1,9.3,14.7))
+    m = model.part("attic")
+    for z,w,d,h in [(16.2,31,12,3),(18,32.4,13,.6),(19.75,28,10,2.9),(21.35,29,11,.3)]:
+        m.box((0,0,z),(w,d,h),"stone")
+    for s in (-1,1):
+        m.box(line(np.arange(-15,16,1.5),6*s,16.2),(.65,.36,2.2),"light")
+        m = model.part(f"hall/{s}")
+        m.box((s*23,2,4.4),(14,7,8.8))
+        for x in np.linspace(16.5,30,6):
+            m.column(x*s,-3,0,8.8,.54)
+        m.tower(23.5*s,0,[(8.8,15.5,11),(9.5,15.5,11),(11.85,.2,11)],"stone",.06)
+    m = model.part("chariot")
+    for x in (-2.4,-.8,.8,2.4):
+        for dx in (-.36,.36):
+            m.beam((x+dx,-1,21.5),(x+dx,-.65,23),.24,"copper",round=True)
+            m.beam((x+dx,1,21.5),(x+dx,.65,23),.26,"copper",round=True)
+        m.beam((x,1,23),(x,-1,23.2),1,"copper",round=True)
+        m.beam((x,-1,23),(x,-1.7,24.5),.67,"copper",round=True)
+    m.beam((0,.5,21.5),(0,.5,26),.64,"copper")
+    m.beam((-1,.5,25.9),(1,.5,25.9),.2,"copper")
+
+
+def colosseum(model):
+    # Equal angle bays. The surviving outer arc reveals the inner ring.
+    a = np.arange(80)*np.pi/40
+    for ring,(rx,ry) in enumerate([(92,75.6),(79,63)]):
+        for j in range(4 if not ring else 3):
+            z = j*11.7
+            m = model.part(f"arcade/{ring}/{j}")
+            for group in range(5):
+                t = a[group::5]
+                if not ring:
+                    t = t[(t<3.45-.18*j)|(t>5.98+.09*j)]
+                if not len(t):
+                    continue
+                centres = line(rx*np.cos(t),ry*np.sin(t),z)
+                angle = np.arctan2(ry*np.cos(t),-rx*np.sin(t))
+                k = np.hypot(rx*np.sin(t),ry*np.cos(t))*np.pi/80
+                # Stretch the same vaulted bay along the tangent only.
+                u = Mesh(1,m.fine)
+                if j<3:
+                    u.box((-2.66,0,3.48),(1.12,3.4,6.96))
+                    u.arch(0,0,6.96,2.1,3.4,top=10.4)
+                    u.box((0,0,11.05),(6.4,3.75,1.3),"light")
+                    if m.fine:
+                        u.column(-2.66,-1.76,0,10.4,.46)
+                else:
+                    u.box((0,0,6),(6.4,3.5,12),"stone")
+                    u.box((0,0,12.44),(6.4,4.3,.92),"light")
+                    u.windows((0,-1.78,5),1.8,3.2)
+                for pos,turn,w in zip(centres,angle,k):
+                    m.repeat(u,[pos],[turn])
+                    m.V[-1] += np.outer(u.data()["co"][:,0]*(w/3.08-1),rotation(turn)@X)
+    m = model.part("seats")
+    for j in range((5,14,32)[m.fine]):
+        n = (5,14,32)[m.fine]
+        x,y = 43.5+34*j/n,27.5+34*j/n
+        h = 4+23*j/n
+        p = line(x*np.cos(a),y*np.sin(a),h)
+        q = line((x+34/n)*np.cos(a),(y+34/n)*np.sin(a),h)
+        B.loft(m,np.stack([p,p-h*Z,q-h*Z,q],1)[list(range(80))+[0]],"ochre",caps=False)
