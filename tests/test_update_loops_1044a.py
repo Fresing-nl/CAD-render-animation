@@ -76,3 +76,17 @@ def test_make_again_asks_and_only_removes_its_own(machine):
     assert bpy.ops.fresing.digging_chain_make(wheels=wheels(), clear_leftovers=True) == {"FINISHED"}
     assert joints.find(sc, "My wheel").motion == mine
     assert len(sc.fresing.tracks) == 1 and len(sc.fresing.joints) == 4
+
+
+def test_confirmed_cleanup_is_undoable_even_if_the_new_loop_fails(machine, monkeypatch):
+    from fresing_render.blender import chain_make
+    sc, _, _ = machine
+    tracks._remove_loop(sc, sc.fresing.tracks[0])
+    sc.fresing.tracks.remove(0)
+
+    def fail(*args):
+        raise tracks.TrackError("The replacement wheels do not fit.")
+
+    monkeypatch.setattr(chain_make, "make", fail)
+    assert bpy.ops.fresing.digging_chain_make(wheels=wheels(), clear_leftovers=True) == {"FINISHED"}
+    assert "Undo to restore" in sc.fresing.last_message

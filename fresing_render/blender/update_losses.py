@@ -302,7 +302,7 @@ def _merged_outline(prep, i: int):
     if not lo:
         return None
     out = build.Outline({"tris": tris, "bbox": [np.min(lo, axis=0), np.max(hi, axis=0)]}, {}, -1)
-    out.members = members
+    out.arrays, out.members = prep.arrays, members
     return out
 
 
@@ -436,7 +436,9 @@ def preview(scene, root, cache_dir: str, answers: dict | None = None) -> Preview
             r.pop("renamed", None)
         more = _preview(scene, other, fresh, answers, arrays, top)
         name = other.get(build.PROP_NAME, other.name)
-        first.motion += more.motion
+        from . import update_motion
+        first.motion = update_motion.combine(first.motion, more.motion)
+        first.lanes += more.lanes
         first.lines += [f"Copy '{name}': {t}" for t in more.lines if t not in first.lines]
         have = {r.uid for r in first.rows}
         first.rows += [r for r in more.rows if r.uid not in have]

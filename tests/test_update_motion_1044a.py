@@ -115,12 +115,20 @@ def test_changed_lifting_point_and_label_are_called_out(scene, tmp_path):
     label = scene.fresing.callouts.add()
     label.part = part(scene)
     label.text = "Pin"
+    measure = scene.fresing_measure.items.add()
+    measure.name = "Diameter"
+    measure.picks.add().part = part(scene)
+    from fresing_render.blender import cameras
+    camera = cameras.add_camera(scene, name="Detail")
+    cameras.set_focus(camera, scene, part(scene), (.25, .05, .13))
+    step = scene.fresing.animations.add().blocks.add()
+    step.aim_uid = part(scene)[build.PROP_UID]
     b = revision(tmp_path / "larger", .7, .07)
     before = update_losses.preview(scene, root, b)
-    for kind in ("Lift point", "Label"):
+    for kind in ("Lift point", "Label", "Measurement", "Camera", "Step"):
         assert any(r[0] == kind and r[2] == "look at this" for r in before.motion)
     reimport.update_model(bpy.context, root, b)
-    for kind in ("Lift point", "Label"):
+    for kind in ("Lift point", "Label", "Measurement", "Camera", "Step"):
         assert any(r[0] == kind and r[2] == "look at this" for r in update_motion.report(scene)["rows"])
 
 
@@ -145,3 +153,23 @@ def test_picked_flat_slide_and_rollback(scene, tmp_path, monkeypatch):
     assert joints.axis_world(j)[0].x == pytest.approx(.8)
     reimport.update_model(bpy.context, root, revision(tmp_path / "wide", .7, .07))
     assert joints.find(scene, "Feed").motion.get(update_motion.CHECK)
+
+
+def test_flipping_preserves_the_pick(scene, tmp_path):
+    from fresing_render.blender import update_motion
+    start(scene, tmp_path)
+    j = joints.find(scene, "Spin")
+    joints.flip(scene, j)
+    assert j.motion.get(update_motion.PICK) == part(scene)[build.PROP_UID]
+
+
+def test_both_copies_report_the_move_once(scene, tmp_path):
+    from fresing_render.blender import copy, update_losses, update_motion
+    root = start(scene, tmp_path)
+    copy.paste(scene, [root])
+    b = revision(tmp_path / "longer", .7)
+    before = update_losses.preview(scene, root, b)
+    reimport.update_model(bpy.context, root, b)
+    for rows in (before.motion, update_motion.report(scene)["rows"]):
+        assert sorted((r[1], r[2]) for r in rows if r[0] == "Joint") == [
+            ("Spin", "moved along"), ("Spin (2)", "moved along")]

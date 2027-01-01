@@ -1430,6 +1430,7 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True, answer
     from . import pattern                        # task 0798: the light copies show the new revision
     pattern.after_update(scene)
     title = scene.fresing.report_title
+    from . import update_motion
     for name in followers:                       # task 0293: the copies of a whole model follow it
         other = bpy.data.objects.get(name)
         if other is None:
@@ -1437,9 +1438,14 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True, answer
         label = other.get(build.PROP_NAME, other.name)
         keep = [(x.text, x.uid) for x in scene.fresing.report_new], [(x.text, x.uid) for x in scene.fresing.report_missing], \
             [(x.text, x.uid) for x in scene.fresing.report_notes]
+        motion = update_motion.report(scene)
         own: list = []                           # task 0983: what the report says of this copy alone (its own
         try:                                     # joints, labels, welds that lost their part; parts only it had)
             update_model(context, other, cache_dir, copies=False, answers=answers)
+            more_motion = update_motion.report(scene)
+            motion["rows"] = update_motion.combine(motion["rows"], more_motion["rows"])
+            motion["lanes"] += more_motion["lanes"]
+            scene[update_motion.REPORT] = json.dumps(motion)
             n = f"The copy '{label}' was updated too"
             said = {text for text, _uid in keep[2]}
             own = [x.text for x in scene.fresing.report_notes if x.text not in said]

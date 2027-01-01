@@ -20495,7 +20495,8 @@
     "blender/tools.py",
     "blender/web3d.py",
     "blender/xviews.py",
-    "core/axis_radii.py"
+    "core/axis_radii.py",
+    "pccheck/lines/importing.py"
    ],
    "kind": "derived"
   },
@@ -20932,6 +20933,7 @@
     "blender/reimport.py",
     "blender/tour_sets/import.py",
     "blender/update_losses.py",
+    "pccheck/lines/importing.py",
     "pccheck/stress.py"
    ],
    "kind": "derived"
@@ -20986,7 +20988,8 @@
     "blender/sheet.py",
     "blender/tour.py",
     "blender/tour_sets/basics.py",
-    "blender/ui.py"
+    "blender/ui.py",
+    "blender/update_motion.py"
    ],
    "kind": "derived"
   },

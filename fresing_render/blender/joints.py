@@ -2851,7 +2851,7 @@ def axis_world(j) -> tuple[Vector, Vector]:
     return m.translation.copy(), (m.to_3x3() @ Vector((0, 0, 1))).normalized()
 
 
-def set_axis(scene, j, origin, direction, ref=None) -> None:
+def set_axis(scene, j, origin, direction, ref=None, *, keep_pick=False) -> None:
     """Move the joint axis (world space, current pose); the moving parts stay where they are."""
     reason = _scale_problem(scene, j.frame.parent, members(j))
     if reason:
@@ -2876,7 +2876,8 @@ def set_axis(scene, j, origin, direction, ref=None) -> None:
         fast = chained()
         _settle(j.frame, new_world)
         _settle(j.motion, new_world)
-    update_motion.remember(j.motion, picked)
+    if not keep_pick:
+        update_motion.remember(j.motion, picked)
     from . import cylinders
     if not fast or _drives(scene):
         _update(scene)
@@ -2952,7 +2953,7 @@ def swap(scene, j) -> None:
 
 def flip(scene, j) -> None:
     o, d = axis_world(j)
-    set_axis(scene, j, o, -d)
+    set_axis(scene, j, o, -d, keep_pick=True)
 
 
 def set_kind(scene, j, kind: str) -> None:

@@ -4,7 +4,7 @@ Update to new revision reads the new file first. When something of the user's wo
 new ones equally well, this window opens before anything changes: what would go (``update_losses.preview``), and for every
 old part with work on it a choice which new part it is now. A choice is worked in at once: the list gets shorter, and what
 hangs on the answer (the other row, everything in it) is found by itself. **Update** goes on with the choices, **Cancel**
-leaves the project as it is. Nothing lost, nothing to ask: no window. A scripted or background update never asks; its
+leaves the project as it is. The window also shows the motion carried along. A scripted or background update never asks; its
 report says what was lost.
 
 ``first(op, context, root, job)`` is called by both import operators when the file is read: True = the window opens, stop
@@ -291,7 +291,7 @@ class FRESING_OT_update_look(bpy.types.Operator):
             if len(p.lines) > LINES:
                 wrap(box, context, f"… and {plural(len(p.lines) - LINES, 'more line')}")
         else:
-            box.label(text="Nothing of your work is lost with these choices", icon="CHECKMARK")
+            box.label(text="No other work on missing parts found", icon="CHECKMARK")
         from . import update_motion
         update_motion.draw(layout, context, p.motion, lanes=p.lanes)
         wrap(layout, context, WAY_BACK)

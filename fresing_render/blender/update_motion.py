@@ -34,6 +34,13 @@ def same(p, d, q, v):
     return d.cross(v).length < .0001 and (p - q).cross(v).length < TOL
 
 
+def _faces(outline):
+    from .update_losses import _Faces
+    if hasattr(outline, "members"):
+        return _Faces.merged(outline.arrays, outline.members)
+    return _Faces(outline.arrays, outline.mid)
+
+
 def fit(local, old, new, picked):
     """Return (new local frame, question). A different line only wins if there was and is just one."""
     p, d = local.translation, (local.to_3x3() @ Z).normalized()
@@ -46,7 +53,8 @@ def fit(local, old, new, picked):
                 return None, "the picked face is gone"
             from mathutils.bvhtree import BVHTree
             if isinstance(new, build.Outline):
-                tree = BVHTree.FromPolygons(new.arrays[f"p{new.mid}"], new.arrays[f"t{new.mid}"])
+                faces = _faces(new)
+                tree = BVHTree.FromPolygons(faces.pos, faces.tri)
             elif hasattr(new, "vertices") and hasattr(new.vertices, "__iter__"):
                 tree = BVHTree.FromPolygons([v.co for v in new.vertices], [f.vertices[:] for f in new.polygons])
             else:
@@ -144,7 +152,7 @@ def inventory(scene):
         kind = ("Digging chain" if t.make.what == "CHAIN" else "Track") if chain_make.is_made(t) else "Loop"
         rows.append((kind, t.name, [t.chain_uid] + [w.part_uid for w in t.wheels], t.joint))
     for c in s.cables:
-        parts = [c.part_uid, c.a_uid, c.b_uid] + [p.part_uid for p in c.contacts]
+        parts = [c.part_uid, c.a_uid, c.b_uid] + [u for p in c.contacts for u in (p.part_uid, p.carrier_uid)]
         route = update_lanes.route(c)
         if route:
             parts += [p["uid"] for p in update_lanes.clicks(route)]
@@ -167,6 +175,9 @@ def inventory(scene):
         rows.append(("Cable guide", lay.name, [lay.guide_uid], ""))
     for drum in s.spools:
         rows.append(("Drum", drum.name, [drum.part_uid, drum.coil_uid], drum.joint))
+    if hasattr(scene, "fresing_measure"):
+        for i, item in enumerate(scene.fresing_measure.items, 1):
+            rows.append(("Measurement", item.name or str(i), [uid(p.part) for p in item.picks], ""))
     for label in s.callouts:
         rows.append(("Label", label.text, [uid(label.part)], ""))
     for trail in s.trails:
@@ -174,7 +185,7 @@ def inventory(scene):
     if s.cnc.zero_mode == "POINT" and s.cnc.workpiece_uid:
         rows.append(("CNC", "Work zero", [s.cnc.workpiece_uid], ""))
     for ob in scene.objects:
-        if ob.type == "CAMERA" and (ob.parent or ob.data.dof.focus_object or ob.constraints):
+        if ob.type == "CAMERA" and (ob.get("fr_camera") or ob.parent or ob.data.dof.focus_object or ob.constraints):
             focus = ob.data.dof.focus_object
             targets = [uid(ob.parent), uid(focus)]
             for owner in (ob, focus):
@@ -203,7 +214,7 @@ def preview_specs(scene, old, pairs, root):
 def different(o, n, memo):
     """Include reshaped faces inside the same bounding box. Read only meshes used by motion."""
     from . import reimport
-    if o.get("changed") or o["shape"] != n["shape"]:
+    if o.get("changed") or o["shape"] != n.get("shape"):
         return True
     a, b = o["ob"].data, n["ob"].data
     if a is b or a is None or b is None:
@@ -211,8 +222,7 @@ def different(o, n, memo):
     key = a.as_pointer(), b.as_pointer()
     if key not in memo:
         if isinstance(b, build.Outline):
-            from .update_losses import _Faces
-            other = _Faces(b.arrays, b.mid)
+            other = _faces(b)
             import numpy as np
             changed = not np.array_equal(reimport._point_set(a), reimport._point_set(other))
         else:
@@ -277,6 +287,11 @@ def finish(scene, rows, notes, title, lanes):
     s = scene.fresing
     have = {kind: {x.name for x in items} for kind, items in
             (("Joint", s.joints), ("Loop", s.tracks), ("Track", s.tracks), ("Digging chain", s.tracks), ("Cable", s.cables), ("Cylinder", s.cylinders))}
+    have["Mechanism"] = {m.name for m in s.mechanisms}
+    have["Closed ring"] = {r.name for r in s.loops}
+    have["Hose"] = have["Drag chain"] = {c.name for c in s.flex}
+    have["Drum"] = {d.name for d in s.spools}
+    have["Cable guide"] = {g.name for g in s.ground_lays}
     for row in rows:
         kind, name, status, why = row
         if kind in have and name not in have[kind]:
@@ -288,8 +303,33 @@ def finish(scene, rows, notes, title, lanes):
     scene[REPORT] = json.dumps(dict(title=title, rows=rows, lanes=lanes))
 
 
+def combine(first, more):
+    """Each copy inventories the whole scene. Keep the strongest outcome for each occurrence."""
+    from collections import defaultdict, deque
+    order = ("kept", "moved along", "look at this", "lost")
+    result = list(first)
+    where = defaultdict(deque)
+    for i, row in enumerate(first):
+        where[tuple(row[:2])].append(i)
+    for row in more:
+        indices = where[tuple(row[:2])]
+        if indices:
+            i = indices.popleft()
+            if order.index(row[2]) > order.index(first[i][2]):
+                result[i] = row
+        else:
+            result.append(row)
+    return result
+
+
 def report(scene):
-    return json.loads(scene.get(REPORT, "{}"))
+    try:
+        data = json.loads(scene.get(REPORT, "{}"))
+        if isinstance(data, dict) and isinstance(data.get("rows"), list):
+            return data
+    except (ValueError, TypeError):
+        pass
+    return {}
 
 
 def draw(layout, context, rows, applied=False, lanes=()):
@@ -307,6 +347,11 @@ def draw(layout, context, rows, applied=False, lanes=()):
         if not group:
             continue
         box.label(text=f"{status.capitalize()} ({len(group)})")
+        if status in ("kept", "moved along") and len(group) > 8:
+            from collections import Counter
+            for kind, count in Counter(r[0] for r in group).items():
+                box.label(text=f"{kind} × {count}")
+            continue
         for kind, name, _, why in group:
             text = f"{kind} ‘{name}’"
             wrap(box, context, f"{text} – {why}" if why else text)

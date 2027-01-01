@@ -522,17 +522,23 @@ class _Maker(_Op):
                 return {"CANCELLED"}
             from . import paths
             paths._remove_joints(scene, old)
+        def failed(message):
+            if old:
+                # The confirmed removal must still be undoable if the new chain does not fit.
+                _say(context, self, f"{message} Undo to restore the old loop's joints.", "WARNING")
+                return {"FINISHED"}
+            _say(context, self, message, "ERROR")
+            return {"CANCELLED"}
+
         try:
             item = chain_make.make(scene, self.WHAT, [bpy.data.objects[n] for n in names],
                                    bpy.data.objects[block] if block else None)
         except tracks.TrackError as exc:
-            _say(context, self, str(exc), "ERROR")
-            return {"CANCELLED"}
+            return failed(str(exc))
         except Exception as exc:                      # noqa: BLE001 - a fault in the app: named, in full on the console
             import traceback
             traceback.print_exc()
-            _say(context, self, f"The {word} could not be made (a fault in the app: {type(exc).__name__}: {exc})", "ERROR")
-            return {"CANCELLED"}
+            return failed(f"The {word} could not be made (a fault in the app: {type(exc).__name__}: {exc})")
         round_ = f"in place of '{tracks._name(item.make.block)}'" if block else \
             f"round {plural(len(item.wheels), 'wheel')}"
         text = f"'{tracks.label(item)}': {plural(item.links, 'link')} of {ut.mm(item.pitch, 0)} {round_}. Change its " \
