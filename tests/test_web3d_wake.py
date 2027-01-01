@@ -47,6 +47,9 @@ def page_block(kind):
         got = P.straight(HULL, 9.0, (2.0, 1.0), 1.0, (0.0, 0.8))
         return got, None, 7.0, W.passages(W.ahead(t, np.full(len(t), 9.0), x=2.0, y=1.0, current=(0.0, 0.8)), HULL)
     t, tr = stop_film() if kind == "stop" else round_film()
+    if kind == "quick":
+        t = np.arange(0., 6., .04)
+        tr = W.ahead(t, np.interp(t, [2., 4.], [36., 0.]))
     got, data = P.of_passages(tr, HULL, t)
     p = W.passages(tr, HULL, texel=got["texel"], always_map=True)
     assert p.map.shape == (got["h"], got["w"])
@@ -177,6 +180,7 @@ def test_the_pages_shader_gives_the_apps_fields_on_a_straight_course(tmp_path):
 @browser_test
 def test_the_pages_shader_gives_the_apps_fields_of_a_film_with_a_stop(tmp_path):
     shader_test(tmp_path, "stop")
+    shader_test(tmp_path, "quick")
 
 
 @browser_test

@@ -24823,6 +24823,18 @@
    ],
    "kind": "stamp"
   },
+  "fr_packet_image": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_packet_version": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
   "fr_pad": {
    "files": [
     "blender/outdoor_looks.py"
@@ -28327,6 +28339,12 @@
    "kind": "derived"
   },
   "fr_wake_node": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wake_packet": {
    "files": [
     "blender/wake.py"
    ],

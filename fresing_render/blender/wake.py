@@ -37,7 +37,7 @@ LESS = "less"                        # 1 - Trail: missing (a project not synced 
 FILM = "fr_wk_film"                  # scene: the built film draws a map; what it was made from (JSON)
 NODE = "fr_wake_node"                # the group node in the water's material
 GROUP = "FR wake"
-VERSION = 6                          # of the trees below: raise it when their nodes change
+VERSION = 7                          # of the trees below: raise it when their nodes change
 CACHE = "wake"
 KEEP = 20                            # maps kept in the cache folder
 
@@ -425,6 +425,10 @@ def map_nodes(b, ins: dict, hull: dict, m: dict) -> tuple:
     x, y = b.math("ADD", ins["X"], channel(b, "sx")), b.math("ADD", ins["Y"], channel(b, "sy"))
     # Both Wake waves and the shader read these keys. Leave the true speed and distance alone.
     hull["outside"] = b.math("SUBTRACT", 1.0, channel(b, "local"))
+    if m.get("groups"):
+        hull["mix"] = _up(b, channel(b, "t"), m["onset"], m["onset"] + W.release.CHANGE)
+    if m.get("until") is not None:
+        hull["waves"] = _down(b, channel(b, "t"), m["until"] - 5., m["until"])
     way, now = channel(b, "way"), channel(b, "t")
     read = _reader(b, m, x, y)
     out = []
@@ -576,10 +580,147 @@ class Grain:
         return self.white(_mul(b, m("MULTIPLY", line, some), b.ramp(much, 0.0, 0.6, 0.0, 1.0), 0.95))
 
 
+def _packet(b, img, slopes, u, age, x, y, hb, outside):
+    """One birth time, shared by every slot in the window."""
+    m, R = b.math, W.release
+    zs, dx, dy, extent = [], [], [], 0.
+
+    def sample(u, v):
+        uv = b.comb(u, v, 0.)
+        if getattr(b, "channels", None) is not None:
+            rgb, alpha = b.picture(img, uv)
+        else:
+            n = b.new("ShaderNodeTexImage", interpolation="Closest", extension="EXTEND")
+            n.image = img
+            b.put(n.inputs["Vector"], uv)
+            rgb, alpha = n.outputs["Color"], n.outputs["Alpha"]
+        col = b.sep(rgb)
+        return col["X"], col["Y"], col["Z"], alpha
+
+    def sq(a):
+        return m("MULTIPLY", a, a)
+
+    x0, y0, co, si = sample(u, 1./6)
+    c, k, amp, inv = sample(u, .5)
+    run = m("MULTIPLY", age, c)
+    rx, ry = m("SUBTRACT", x, x0), m("SUBTRACT", y, y0)
+    along = m("MULTIPLY_ADD", rx, co, m("MULTIPLY", ry, si))
+    v = m("SUBTRACT", m("MULTIPLY", ry, co), m("MULTIPLY", rx, si))
+    side = m("SQRT", m("ADD", sq(v), sq(hb)))
+    speed, tv, kx, high = sample(u, 5./6)
+    apex = m("MULTIPLY", speed, age)
+    centre = m("DIVIDE", m("MULTIPLY", .5, apex), m("ADD", 1., sq(tv)))
+    r = m("SUBTRACT", m("MULTIPLY_ADD", tv, m("ABSOLUTE", v), along), apex)
+    wa, wb = (m("MULTIPLY_ADD", speed, a, hb) for a in (.72, .6))
+    da = m("SUBTRACT", along, centre)
+    q = m("ADD", sq(m("DIVIDE", da, wa)), sq(m("DIVIDE", r, wb)))
+    fade = _mul(b, _up(b, age, 0., R.RISE), _down(b, age, *R.FADE), outside)
+    strength = m("DIVIDE", m("MULTIPLY", high, fade), m("MULTIPLY_ADD", .23, age, 1.))
+    size = m("MULTIPLY", strength, m("EXPONENT", m("MULTIPLY", q, -1.)))
+    phase = m("MULTIPLY", kx, r)
+    z = m("MULTIPLY", size, m("COSINE", phase))
+    zs.append(z)
+    if slopes:
+        dr = m("ADD", _mul(b, -2., z, m("DIVIDE", r, sq(wb))), _mul(b, -1., kx, size, m("SINE", phase)))
+        du = m("ADD", dr, _mul(b, -2., z, m("DIVIDE", da, sq(wa))))
+        dv = _mul(b, dr, tv, m("SIGN", v))
+        dx.append(m("SUBTRACT", m("MULTIPLY", co, du), m("MULTIPLY", si, dv)))
+        dy.append(m("MULTIPLY_ADD", si, du, m("MULTIPLY", co, dv)))
+    else:
+        extent = m("MAXIMUM", extent, _mul(b, m("GREATER_THAN", strength, 0.), m("LESS_THAN", q, 15.)))
+    along = m("MULTIPLY_ADD", m("SUBTRACT", side, hb), R.FAN, along)
+    beam = m("MULTIPLY", hb, 2.)
+    wide = m("MULTIPLY_ADD", run, R.SPREAD, beam)
+    a = m("MULTIPLY_ADD", run, -.5, along)
+    q = m("ADD", sq(m("MULTIPLY", a, inv)), sq(m("DIVIDE", v, wide)))
+    env = _mul(b, amp, fade, m("DIVIDE", beam, wide))
+    size = m("MULTIPLY", env, m("EXPONENT", m("MULTIPLY", q, -1.)))
+    phase = m("MULTIPLY", k, m("SUBTRACT", along, run))
+    z = m("MULTIPLY", size, m("COSINE", phase))
+    zs.append(z)
+    if slopes:
+        du = m("ADD", _mul(b, -2., z, a, sq(inv)), _mul(b, -1., k, size, m("SINE", phase)))
+        dv = m("ADD", _mul(b, du, R.FAN, m("DIVIDE", v, side)), _mul(b, -2., z, m("DIVIDE", v, sq(wide))))
+        dx.append(m("SUBTRACT", m("MULTIPLY", co, du), m("MULTIPLY", si, dv)))
+        dy.append(m("MULTIPLY_ADD", si, du, m("MULTIPLY", co, dv)))
+    else:
+        # At the rim the envelope is below a millionth of the height.
+        extent = m("MAXIMUM", extent, _mul(b, m("GREATER_THAN", env, 0.), m("LESS_THAN", q, 15.)))
+    return _sum(b, zs), [_sum(b, d) for d in (dx, dy)] if slopes else extent
+
+
+def _packet_group(img, slopes):
+    # Reuse one small group. Inserting a thousand links into the main tree on each
+    # Build is very slow in Blender. Both trees use the same persistent image ID.
+    from . import surroundings as S, wake_waves
+    kind = "Shader" if slopes else "Geometry"
+    ng = next((g for g in bpy.data.node_groups if g.library is None and g.get("fr_wake_packet") == kind), None)
+    if ng is None:
+        ng = bpy.data.node_groups.new("FR passing wave " + kind, kind + "NodeTree")
+        ng["fr_wake_packet"] = kind
+        for name in ("Column", "Age", "X", "Y", "Half beam", "Outside"):
+            ng.interface.new_socket(name, in_out="INPUT", socket_type="NodeSocketFloat")
+        for name in (("Height", "Dx", "Dy") if slopes else ("Height", "Extent")):
+            ng.interface.new_socket(name, in_out="OUTPUT", socket_type="NodeSocketFloat")
+    if ng.get("fr_packet_version") != VERSION or ng.get("fr_packet_image") != img:
+        ng.nodes.clear()
+        b = S._NB(ng) if slopes else wake_waves._Geo(ng, {})
+        ins = b.new("NodeGroupInput").outputs
+        out = b.new("NodeGroupOutput").inputs
+        z, ds = _packet(b, img, slopes, *list(ins)[:6])
+        for i, v in enumerate([z] + (ds if slopes else [ds])):
+            b.put(out[i], v)
+        ng["fr_packet_version"] = VERSION
+        ng["fr_packet_image"] = img
+    return ng
+
+
+def following(b, meta, x, y, hull, slopes):
+    """Sample by seconds since the first change. The three texels per slot are independent of position."""
+    m = b.math
+    start, width, img = meta["groups"]
+    t = m("SUBTRACT", channel(b, "t"), start)
+    stamp = m("FLOOR", t)
+    zs, dx, dy, extent = [], [], [], 0.
+    group = _packet_group(img, slopes) if hasattr(b, "nt") else None
+    for lag in range(W.release.LIFE):
+        u = m("DIVIDE", m("ADD", stamp, .5-lag), float(width))
+        age = m("ADD", m("SUBTRACT", t, stamp), float(lag))
+        args = (u, age, x, y, hull["hb"], m("MULTIPLY", hull["outside"], hull.get("mix", 1.)))
+        if group is None:  # numerical node reader
+            z, ds = _packet(b, img, slopes, *args)
+        else:
+            node = b.new("ShaderNodeGroup" if slopes else "GeometryNodeGroup", node_tree=group)
+            for sock, v in zip(node.inputs, args):
+                b.put(sock, v)
+            z = node.outputs[0]
+            ds = [node.outputs[1], node.outputs[2]] if slopes else node.outputs[1]
+        zs.append(z)
+        if slopes:
+            dx.append(ds[0])
+            dy.append(ds[1])
+        else:
+            extent = m("MAXIMUM", extent, ds)
+    return _sum(b, zs), [_sum(b, d) for d in (dx, dy)] if slopes else extent
+
+
+def travel_nodes(b, f, knots, hull, variable):
+    """Crest distance, birth speed and lifetime. Keep the pressure wave at the hull separate."""
+    m = b.math
+    if not variable:
+        return m("ADD", f["xs"], f["lead"]), knots, hull
+    life = _down(b, f["age"], *W.release.OLD)
+    if "mix" in hull:
+        life = m("MULTIPLY", life, m("SUBTRACT", 1., hull["mix"]))
+    travel = _lerp(b, f["xs"], m("MULTIPLY", f["age"], f["U"]), _up(b, f["age"], 0., W.release.DETACH))
+    return (m("ADD", travel, f["lead"]), m("DIVIDE", f["U"], W.KNOT),
+            dict(hull, outside=_mul(b, hull["outside"], life, hull.get("waves", 1.))))
+
+
 def reached(b, layers: list) -> dict:
     """… and of her waves those of the passage she has reached."""
     last = layers[0]
-    w = {k: last[k] for k in ("d", "xs", "s", "U", "lead", "reach", "cx", "cy")}
+    w = {k: last[k] for k in ("d", "xs", "s", "U", "lead", "reach", "cx", "cy", "age")}
     if len(layers) > 1:
         first = layers[1]
         there = b.math("MULTIPLY", b.math("GREATER_THAN", b.math("ADD", last["xs"], last["lead"]), 0.0),
@@ -595,6 +736,7 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
     texture – ``core.fields``' ``foam``, ``bubbles``, ``slick``, ``arms``, ``kelvin``."""
     hull = hull_sockets(b, ins)
     layers, (x, y), knots = straight_nodes(b, ins, hull) if m is None else map_nodes(b, ins, hull, m)
+    variable = m and m.get("variable")
     t = ins["Time"]
     here = b.comb(x, y, 0.0)
     wob = 0.0
@@ -610,6 +752,10 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
         fork = b.math("MULTIPLY", fork, hull["hb"])            # (one of the two tails now thicker, now thinner, now they meet)
     for f in layers:
         f.update(field_nodes(b, f["d"], f["age"], f["xs"], f["U"], f["beam"], f["reach"], hull, wob))
+        if variable:
+            tail = _up(b, f["xs"], 0., b.math("MULTIPLY", hull["hb"], 1.6))
+            for name in ("foam", "bubbles"):
+                f[name] = b.math("MULTIPLY", f[name], tail)
         sail = _down(b, b.math("ABSOLUTE", f["d"]), b.math("MULTIPLY", f["reach"], W.EDGE), f["reach"])
         sail = b.math("MULTIPLY", sail, b.ramp(b.math("DIVIDE", f["lead"], hull["length"]), 0.5, 1.0, 0.0, 1.0))
         if fast or plain:
@@ -629,6 +775,8 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
                 fresh = _mul(b, b.math("EXPONENT", b.math("DIVIDE", aft, b.math("MULTIPLY", hull["hb"], -long))), white, sail,
                              b.math("GREATER_THAN", f["xs"], 0.0), _up(b, b.math("DIVIDE", f["U"], W.KNOT), *kn),
                              _down(b, ad, *(b.math("MULTIPLY", hull["hb"], q) for q in wide)))
+                if variable:
+                    fresh = b.math("MULTIPLY", fresh, _down(b, f["age"], 0., 8.))
                 f["cover"] = b.math("MAXIMUM", b.math("MULTIPLY", f["cover"], FOAM["ship"]), fresh)
             if fast:                               # her propellers' band between the outer two: dark, smooth water beside it
                 mid = middle_nodes(b, dict(f, d=b.math("ADD", f["d"], grown), fork=b.math("ADD", f["d"], b.math("MULTIPLY", fork, away))), hull)
@@ -638,17 +786,33 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
     if len(layers) > 1:                        # two passages: the larger …
         out = {k: b.math("MAXIMUM", v, layers[1][k]) for k, v in out.items()}
     w = reached(b, layers)
-    aft, off, height, crest = kelvin_nodes(b, b.math("ADD", w["xs"], w["lead"]), w["d"], w["U"], hull, w["reach"], knots,
-                                    ins["Distance"], slow=not fast, quick=fast or plain)
-    # the wave at a ship's bow
+    # The bow stays attached. On a second pass the older waves keep travelling too.
     ahead = _mul(b, b.ramp(b.math("DIVIDE", w["lead"], hull["length"]), 0.5, 1.0, 0.0, 1.0), _up(b, knots, *W.KELVIN_NOW))
-    bow = bow_nodes(b, b.math("ADD", w["xs"], w["lead"]), w["d"], w["U"], hull)
-    aft, off = b.math("MULTIPLY_ADD", bow[0], ahead, aft), b.math("MULTIPLY_ADD", bow[1], ahead, off)
-    off = b.math("MULTIPLY", off, b.math("SIGN", w["d"]))          # aft = against her course, off = square to it
-    slope = [b.math("MULTIPLY_ADD", b.math("MULTIPLY", aft, w[p]), -1.0, b.math("MULTIPLY", off, q))
-             for p, q in (("cx", b.math("MULTIPLY", w["cy"], -1.0)), ("cy", w["cx"]))]
+    live = b.math("MULTIPLY", knots, W.KNOT) if variable else w["U"]
+    bow = bow_nodes(b, b.math("ADD", w["xs"], w["lead"]), w["d"], live, hull)
+    slope = [0., 0.]
+    heights = []
+    for i, f in enumerate(layers if variable else [w]):
+        xb, born, h = travel_nodes(b, f, knots, hull, variable)
+        aft, off, height, wave = kelvin_nodes(b, xb, f["d"], f["U"], h, f["reach"], born,
+                                             ins["Distance"], slow=variable or not fast, quick=fast or plain)
+        if plain:
+            heights.append(height())
+        if not i:
+            crest = wave
+        off = b.math("MULTIPLY", off, b.math("SIGN", f["d"]))
+        slope = [b.math("ADD", old, b.math("SUBTRACT", b.math("MULTIPLY", off, q), b.math("MULTIPLY", aft, f[p])))
+                 for old, p, q in zip(slope, ("cx", "cy"), (b.math("MULTIPLY", f["cy"], -1.), f["cx"]))]
+    side = b.math("MULTIPLY", bow[1], b.math("SIGN", w["d"]))
+    slope = [b.math("MULTIPLY_ADD", ahead, b.math("SUBTRACT", b.math("MULTIPLY", side, q),
+                                                b.math("MULTIPLY", bow[0], w[p])), old)
+             for old, p, q in zip(slope, ("cx", "cy"), (b.math("MULTIPLY", w["cy"], -1.), w["cx"]))]
+    if m and m.get("groups"):
+        z, ds = following(b, m, x, y, hull, True)
+        heights.append(z)
+        slope = [b.math("ADD", a, d) for a, d in zip(slope, ds)]
     if plain:
-        return dict(out, kelvin=height(), bow=b.math("MULTIPLY", bow[2], ahead), slope=slope)
+        return dict(out, kelvin=_sum(b, heights), bow=b.math("MULTIPLY", bow[2], ahead), slope=slope)
     patch = b.ramp(_noise(b, here, PATCH[0], 1.0, 0.6), 0.3, 0.7, 1.0 - PATCH[1], 1.0)
     clouds = b.ramp(cells, 0.32, 0.66, 0.25, 1.0, smooth=True)
     # (its edge is eaten into by the same clouds: never a soft straight stripe)
@@ -965,6 +1129,15 @@ def _install(scene, p: W.Passages) -> None:
     h, w = m.shape
     look = {"images": {k: _picture(k, path) for k, path in m.files.items()}, "x0": m.x0, "y0": m.y0,
             "texel": m.texel, "angle": m.angle, "w": w, "h": h, "reach": m.reach, "beam": m.beam, "lead": m.lead}
+    look["variable"] = p.variable
+    if np.isfinite(p.last_motion):
+        look["until"] = p.last_motion + W.release.OLD[1]
+    if p.groups is not None:
+        start, rows = p.groups
+        path = m.files["last"][:-len("last.exr")] + "following.exr"
+        W._swap_in(path, W.exr_bytes(rows))
+        look["onset"] = p.onset
+        look["groups"] = start, rows.shape[1], _picture("following", path)
     _tree("map", look, fast=_is_fast(scene))
     # The map tree is rebuilt in place. A previous film can have fewer inputs.
     for group in bpy.data.node_groups:
@@ -1018,8 +1191,13 @@ def make(scene, end: int, fps: float) -> bool:
     ship = wake_fast._driven(scene)
     if ship is not None:
         f["drive"] = ship.uid
+    if p.groups is not None and np.any(p.groups[1][1, :, 2] > 1e-4):
+        f["ride"] = True
     f["on"] = _stands_on(scene, f)
     scene[FILM] = json.dumps(f)
+    if f.get("ride") and ship is None:
+        from . import vessel_motion
+        vessel_motion.sync(scene)
     return True
 
 
@@ -1103,8 +1281,12 @@ def bake(scene, end: int, fps: float) -> list[str]:
 
 def after_clear(scene) -> None:
     """'Clear keys': the live wake of the panel's speed again."""
+    timed = (film(scene) or {}).get("ride")
     if FILM in scene:
         del scene[FILM]
+    if timed:
+        from . import vessel_motion
+        vessel_motion.sync(scene)
     for name in KEYED:
         if PREFIX + name in scene:
             del scene[PREFIX + name]

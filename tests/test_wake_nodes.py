@@ -98,6 +98,11 @@ def _map_case(tr, hull, tmp, t):
     assert p.kind == "MAP" and m.files
     meta = {"images": m.pictures(), "x0": m.x0, "y0": m.y0, "texel": m.texel, "angle": m.angle, "w": m.shape[1],
             "h": m.shape[0], "reach": m.reach, "beam": m.beam, "lead": m.lead}
+    meta.update(variable=p.variable, until=p.last_motion + W.release.OLD[1] if np.isfinite(p.last_motion) else None)
+    if p.groups is not None:
+        start, rows = p.groups
+        meta["onset"] = p.onset
+        meta["groups"] = start, rows.shape[1], rows
     sx, sy = p.shift_at(t)
     ch = {"way": p.way_at(t), "sx": sx, "sy": sy, "kn": p.knots_at(t), "t": t}
     return p, meta, Num({"fr_wk_" + k: float(v) for k, v in ch.items()} | {"fr_wk_less": 1.0 - hull.trail})

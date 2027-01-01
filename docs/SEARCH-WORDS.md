@@ -304,6 +304,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | how much room does the transport need | #trailer-room |
 | how far can a joint go before it hits something | #joint-limits |
 | cross section of the ground, cutaway of the soil, look under the ground, inside the trench, burial depth, depth of burial, how deep is the cable, how deep the cable lies, show the depth of the cable, cable in the ground, underground, depth line, depth scale | #look-into-the-ground |
+| change the colours of the marks in the ground | #look-into-the-ground-marks |
 | soil layers, strata, ground layers, earth layers, ground water, water table, geology | #look-into-the-ground-layers |
 | change the colours of the marks in the ground, ground mark colours, depth line colour, change ground mark colours, colours of the marks in the ground | #look-into-the-ground-marks |
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |

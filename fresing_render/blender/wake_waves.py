@@ -20,7 +20,7 @@ from ..core import wake as W
 from . import wake
 
 MOD = "Wake waves"
-VERSION = 5
+VERSION = 6
 CUT = 2                              # how often a face is cut in two each way, in a render. In the 3D view none is: the cutting
 #                                      alone took 100 ms a frame while playing, and the shading draws the waves' fine shape
 FACES = 6.0                          # so many faces a wave at least; half as many: no height at all
@@ -78,9 +78,11 @@ def _write(ng, names, m) -> None:
     ins.update({"X": at["X"], "Y": at["Y"], "Time": 0.0, "Distance": 0.0, "Foam fade": 4.0})
     length = b.math("MULTIPLY", ins["Half length"], 2.0)
     hull = {"hb": ins["Half beam"], "length": length, "fr": b.math("INVERSE_SQRT", b.math("MULTIPLY", length, W.G))}
-    layers, _place, knots = wake.straight_nodes(b, ins, hull) if m is None else wake.map_nodes(b, ins, hull, m)
+    layers, place, knots = wake.straight_nodes(b, ins, hull) if m is None else wake.map_nodes(b, ins, hull, m)
     w = wake.reached(b, layers)
-    xb = b.math("ADD", w["xs"], w["lead"])
+    variable = m and m.get("variable")
+    attached = b.math("ADD", w["xs"], w["lead"])
+    xb, born, h = wake.travel_nodes(b, w, knots, hull, variable)
     # how long the waves are that count: the ones at the wedge's rim, of a fast boat those in its narrow V
     U = b.math("MAXIMUM", w["U"], 0.3)
     fr = b.math("MULTIPLY", U, hull["fr"])
@@ -109,7 +111,31 @@ def _write(ng, names, m) -> None:
     near = b.math("LESS_THAN", ad, b.math("MAXIMUM", side, b.math("ADD", more, b.math("MULTIPLY", b.math("MAXIMUM", xb, 0.0), open_))))
     there = wake._mul(b, near, b.math("GREATER_THAN", b.math("ADD", xb, more), 0.0), b.math("LESS_THAN", share, b.math("MULTIPLY", last, 1.1)),
                       b.math("LESS_THAN", ad, w["reach"]), b.math("GREATER_THAN", w["U"], SLOW),
-                      b.math("GREATER_THAN", b.math("ABSOLUTE", knots), W.KELVIN_NOW[0]))
+                      b.math("GREATER_THAN", b.math("ABSOLUTE", born), W.KELVIN_NOW[0]))
+    if variable:
+        # Either pass can still have height. Include the pressure ridge beside the live bow.
+        there = b.math("MULTIPLY", there, b.math("LESS_THAN", w["age"], W.release.OLD[1]))
+        for f in layers:
+            distance, speed, _ = wake.travel_nodes(b, f, knots, hull, True)
+            margin = b.math("MULTIPLY_ADD", distance, .36, more)
+            live = wake._mul(b, b.math("LESS_THAN", b.math("ABSOLUTE", f["d"]), margin),
+                             b.math("GREATER_THAN", speed, W.KELVIN_NOW[0]),
+                             b.math("LESS_THAN", f["age"], W.release.OLD[1]))
+            there = b.math("MAXIMUM", there, live)
+        pressure = wake._mul(b, b.math("GREATER_THAN", attached, b.math("MULTIPLY", more, -1.)),
+                             b.math("LESS_THAN", ad, side), b.math("GREATER_THAN", knots, W.KELVIN_NOW[0]))
+        there = b.math("MAXIMUM", there, pressure)
+        if m.get("groups"):
+            packet, extent = wake.following(b, m, *place, hull, False)
+            initial = b.math("MULTIPLY", there, b.math("LESS_THAN", hull["mix"], 1.))
+            there = b.math("MAXIMUM", initial, b.math("MAXIMUM", pressure, extent))
+        # Keep the subdivision level independent of the passing crest. The release
+        # can cross points where the passage picture has zero speed or ends.
+        can = b.math("MULTIPLY_ADD", view, -.75, 1.)
+        share = b.math("DIVIDE", size, can)
+        last = 1.8
+        carries = b.ramp(share, .9, last, 1., 0., smooth=True)
+        there = b.math("MULTIPLY", there, b.math("LESS_THAN", share, 2.))
     # (how much height a face can carry goes with it to the finer points; none at a point that a face left as it is has too)
     left = b.new("GeometryNodeFieldOnDomain", data_type="FLOAT", domain="FACE")
     b.put(next(k for k in left.inputs if k.enabled), b.math("SUBTRACT", 1.0, there))
@@ -121,9 +147,15 @@ def _write(ng, names, m) -> None:
     part = b.new("GeometryNodeSeparateGeometry", domain="FACE")
     b.put(part.inputs["Geometry"], mark.outputs[0])
     b.put(part.inputs["Selection"], there)
-    _aft, _off, height, _crest = wake.kelvin_nodes(b, xb, w["d"], w["U"], hull, w["reach"], knots, None)
+    heights = []
+    for f in layers if variable else [w]:
+        distance, speed, wh = wake.travel_nodes(b, f, knots, hull, variable)
+        heights.append(wake.kelvin_nodes(b, distance, f["d"], f["U"], wh, f["reach"], speed, None)[2]())
+    if m and m.get("groups"):
+        heights.append(packet)
     ahead = wake._mul(b, b.ramp(b.math("DIVIDE", w["lead"], length), 0.5, 1.0, 0.0, 1.0), wake._up(b, knots, *W.KELVIN_NOW))
-    high = b.math("MULTIPLY_ADD", wake.bow_nodes(b, xb, w["d"], w["U"], hull)[2], ahead, height())
+    live = b.math("MULTIPLY", knots, W.KNOT) if variable else w["U"]
+    high = b.math("MULTIPLY_ADD", wake.bow_nodes(b, attached, w["d"], live, hull)[2], ahead, wake._sum(b, heights))
 
     def named(name):
         n = b.new("GeometryNodeInputNamedAttribute", data_type="FLOAT")
@@ -176,7 +208,14 @@ def _write(ng, names, m) -> None:
     b.put(pick.inputs["Switch"], view)
     b.put(pick.inputs["False"], join.outputs[0])
     b.put(pick.inputs["True"], plain.outputs[0])
-    b.put(o.inputs[0], pick.outputs[0])
+    result = pick.outputs[0]
+    if variable and m.get("until") is not None:
+        off = b.new("GeometryNodeSwitch", input_type="GEOMETRY")
+        b.put(off.inputs["Switch"], b.math("GREATER_THAN", wake.channel(b, "t"), m["until"]))
+        b.put(off.inputs["True"], g[0])
+        b.put(off.inputs["False"], result)
+        result = off.outputs[0]
+    b.put(o.inputs[0], result)
 
 
 def install(m: dict) -> None:

@@ -68,6 +68,9 @@ var FRWake = (function () {
     '        (K_BUB_NEAR.x * exp(-old / (K_BUB_NEAR.y * trail)) + K_BUB_FAR.x * exp(-old / (K_BUB_FAR.y * trail)));',
     '  f.z = K_SLICK_FULL * wkDown(K_SLICK_BAND.x * wide, K_SLICK_BAND.y * wide, at) * exp(-old / (K_SLICK_TAU * trail)) *',
     '        wkDown(K_LIFE.x * trail, K_LIFE.y * trail, p.age) * gate;',
+    '#ifdef FR_WAKE_VARIABLE',
+    '  f.xy *= wkUp(0.0, 1.6 * hb, p.xs);',
+    '#endif',
     '  float fr = wkFr(p.U), xp = max(p.xs, 0.0);',
     '  f.w = p.xs > 0.0 ? wkDown(0.0, K_ARM_WIDTH.x + K_ARM_WIDTH.y * xp, abs(ad - p.beam - xp * wkTan(fr))) *',
     '        exp(-old / (0.7 * tau)) * gate * thin * K_ARM_FOAM * (1.0 + K_FAST_ARMS * wkUp(K_FAST_WHITE.x, K_FAST_WHITE.y, fr)) : 0.0;',
@@ -98,12 +101,16 @@ var FRWake = (function () {
     '}',
     'vec2 wkWaves(FrWk p, float dist) {',
     '  float xb = p.xs + p.lead, y = abs(p.d), U = p.U, L = uWkHull.y;',
+    '  float kn = uWkNow.z, life = 1.0;',
+    '#ifdef FR_WAKE_VARIABLE',
+    '  xb = mix(p.xs, p.age * U, wkUp(0.0, 0.35, p.age)) + p.lead; kn = U / K_KNOT; life = wkDown(55.0, 100.0, p.age) * uWkNow.w;',
+    '#endif',
     '  if (xb <= 0.0 || y >= uWkReach || U <= 0.05) return vec2(0.0);',
     '  float fr = wkFr(U), narrow = wkUp(K_FAST.x, K_FAST.y, fr), px = max(dist * uWkPx, 1e-9);',
     '  float over = max(fr - K_HIGH_SHIP.x, 0.0);',
     '  float ship = mix(K_HIGH_SHIP.y, K_HIGH_SHIP.z, wkUp(K_BLUNT.x, K_BLUNT.y, L)) * over * over * pow(L, 1.0 / 3.0) / K_G;',
     '  float boat = K_HIGH_BOAT.x * pow(U, K_HIGH_BOAT.y) * pow(L, K_HIGH_BOAT.z) * pow(K_DRAUGHT * uWkHull.x, K_HIGH_BOAT.w);',
-    '  float amp = 0.5 * min(U * U * max(ship, K_HIGH_LEAST), boat) * mix(mix(K_NEAR.x, K_NEAR.y, wkUp(K_NEAR_FR.x, K_NEAR_FR.y, fr)), K_NEAR.z, narrow) * wkUp(K_KELVIN_NOW.x, K_KELVIN_NOW.y, uWkNow.z) *',
+    '  float amp = 0.5 * min(U * U * max(ship, K_HIGH_LEAST), boat) * mix(mix(K_NEAR.x, K_NEAR.y, wkUp(K_NEAR_FR.x, K_NEAR_FR.y, fr)), K_NEAR.z, narrow) * wkUp(K_KELVIN_NOW.x, K_KELVIN_NOW.y, kn) * life *',
     '              wkDown(K_EDGE * uWkReach, uWkReach, y);',
     '  vec2 s = wkTrain(xb - narrow * K_FAST_FROM * L, y, U, fr, narrow, px, 1.0);',
     '  if (narrow < 1.0) s += K_STERN.y * (1.0 - narrow) * wkTrain(xb - K_STERN.x * L, y, U, fr, narrow, px, 0.0);',
@@ -158,6 +165,43 @@ var FRWake = (function () {
     '}\n'].join('\n');
   // the larger of two passages; her waves and the streaks of the last one her bow has reached
   var BOTH = [
+    '#ifdef FR_WAKE_PACKETS',
+    'uniform vec4 uWkPacket[30]; uniform vec2 uWkRelease;',
+    '#endif',
+    'vec2 wkSlopes(vec2 at, FrWk p, FrWk o, float dist) {',
+    '#ifdef FR_WAKE_PACKETS',
+    '  vec2 slope = vec2(0.0);',
+    '  float hb = uWkHull.x;',
+    '  for (int i = 0; i < 10; ++i) {',
+    '    vec4 pos = uWkPacket[3*i], s = uWkPacket[3*i+1], w = uWkPacket[3*i+2];',
+    '    if (s.z == 0.0 && w.w == 0.0) continue;',
+    '    vec2 d = at + uWkShift - pos.xy, normal = vec2(-pos.w, pos.z);',
+    '    float age = uWkRelease.x + float(i), u = dot(d, pos.zw), v = dot(d, normal);',
+    '    float fade = wkUp(0.0, 0.65, age) * wkDown(6.0, 10.0, age);',
+    '    float apex = w.x * age, r = u + w.y*abs(v) - apex, a = u - 0.5*apex/(1.0+w.y*w.y);',
+    '    vec2 width = hb + vec2(0.72, 0.6)*w.x, q = vec2(a,r) / width;',
+    '    float size = w.w*fade*exp(-dot(q,q))/(1.0+0.23*age), phase = w.z*r;',
+    '    float dr = -size*(2.0*q.y/width.y*cos(phase) + w.z*sin(phase));',
+    '    vec2 grad = vec2(dr-2.0*size*cos(phase)*q.x/width.x, dr*w.y*sign(v));',
+    '    float run = s.x*age, side = length(vec2(v,hb)), along = u+0.55*(side-hb), wide = 2.0*hb+0.28*run;',
+    '    q = vec2((along-0.5*run)*s.w, v/wide);',
+    '    size = s.z*fade*2.0*hb/wide*exp(-dot(q,q)); phase = s.y*(along-run);',
+    '    float du = -size*(2.0*q.x*s.w*cos(phase)+s.y*sin(phase));',
+    '    grad += vec2(du, du*0.55*v/side - 2.0*size*cos(phase)*q.y/wide);',
+    '    slope += pos.zw*grad.x + normal*grad.y;',
+    '  }',
+    '  if (uWkRelease.y >= 1.0) return slope;',
+    '  vec2 oldWake = wkWaves(p, dist);',
+    '#ifdef FR_WAKE_TWO',
+    '  oldWake += wkWaves(o, dist);',
+    '#endif',
+    '  return mix(oldWake, slope, uWkRelease.y);',
+    '#elif defined(FR_WAKE_VARIABLE) && defined(FR_WAKE_TWO)',
+    '  return wkWaves(p, dist) + wkWaves(o, dist);',
+    '#else',
+    '  return wkWaves(p, dist);',
+    '#endif',
+    '}',
     'bool wkNear(FrWk p) { return abs(p.d) < uWkReach && p.xs + p.lead > 0.0; }',
     'vec4 wkAll(inout FrWk p, FrWk o, float wob, out float late) {',
     '  vec4 f = wkBands(p, wob, late);',
@@ -178,11 +222,11 @@ var FRWake = (function () {
     '  wkWhite = wkTurq = wkCalm = 0.0; wkSlope = vec2(0.0);',
     '  vec2 ax = dFdx(at), ay = dFdy(at);',                             // (before any place leaves)
     '  FrWk p, o; wkFind(at, p, o);',
+    '  wkSlope = wkSlopes(at, p, o, dist);',
     '  if (!wkNear(p) && !wkNear(o)) return;',                       // most of the sea: nothing more to work out
     '  vec2 q = at + uWkWrap;',
     '  float wob = clamp((wkNoise(q * uWkCell, ax * uWkCell, ay * uWkCell) - 0.3) / 0.4, 0.0, 1.0) * 2.0 - 1.0, late;',
     '  vec4 f = wkAll(p, o, wob * uWkHull.x * K_WOBBLE.x, late);',
-    '  wkSlope = wkWaves(p, dist);',
     '  if (f.x + f.y + f.z + f.w <= 0.0) return;',
     '  float lace = 0.5 * wkNoise(q * 0.017 + vec2(0.003, 0.002) * uTime, ax * 0.017, ay * 0.017) +',
     '               0.5 * wkNoise(q * 0.057 - vec2(0.003, 0.005) * uTime, ax * 0.057, ay * 0.057);',
@@ -258,6 +302,12 @@ var FRWake = (function () {
       U.uWkSpan = { value: new T.Vector4(s0, Math.max(s1 - s0, 1e-3), 0, 0) };
       U.uWkTurn = { value: new T.Vector2(Math.cos(W.angle), Math.sin(W.angle)) };
       U.uWkShift = { value: new T.Vector2() };
+      if (W.variable) defs.FR_WAKE_VARIABLE = '';
+      if (W.packets) {
+        defs.FR_WAKE_PACKETS = '';
+        U.uWkRelease = { value: new T.Vector2() };
+        U.uWkPacket = { value: new Float32Array(120) };
+      }
       if (W.layers > 1) defs.FR_WAKE_TWO = '';
     } else {
       U.uWkAt = { value: new T.Vector4(W.at[0], W.at[1], W.course[0], W.course[1]) };
@@ -334,6 +384,15 @@ var FRWake = (function () {
         var v = read(W.now, film);
         U.uWkNow.value.set(v[0], v[0], v[3], 0);
         U.uWkGrid.value.w = Math.min(Math.max(film, W.now[0][0]), W.now[W.now.length - 1][0]);
+        var clock = U.uWkGrid.value.w;
+        var life = W.until == null ? 1 : Math.max(0, Math.min(1, (W.until - clock) / 5));
+        U.uWkNow.value.w = life * life * (3 - 2 * life);
+        if (W.packets) {
+          var phase = clock - W.packets[0], slot = Math.floor(phase), samples = W.packets[1];
+          var amount = Math.max(0, Math.min(1, (clock - W.onset) / 1.5));
+          U.uWkRelease.value.set(phase - slot, amount * amount * (3 - 2 * amount));
+          for (var j = 0; j < 10; j++) U.uWkPacket.value.set(samples[slot - j] || samples[0], 12 * j);
+        }
         U.uWkShift.value.set(v[1], v[2]);
         x = v[1]; y = v[2];
       } else {
@@ -360,8 +419,8 @@ var FRWake = (function () {
         defines: Object.assign({}, defs), depthTest: false, depthWrite: false,
         vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
         fragmentShader: core + 'uniform highp sampler2D uPlaces; uniform float uWhat;\nvoid main() {\n' +
-          '  vec2 at = texelFetch(uPlaces, ivec2(gl_FragCoord.xy), 0).xy; float late; FrWk p, o; wkFind(at, p, o); vec4 f = wkAll(p, o, 0.0, late);\n' +
-          '  gl_FragColor = uWhat < 0.5 ? f : vec4(wkWaves(p, 0.0), 0.0, 0.0);\n}'
+          '  vec2 at = texelFetch(uPlaces, ivec2(gl_FragCoord.xy), 0).xy; float late; FrWk p, o; wkFind(at, p, o); vec2 grad = wkSlopes(at, p, o, 0.0); vec4 f = wkAll(p, o, 0.0, late);\n' +
+          '  gl_FragColor = uWhat < 0.5 ? f : vec4(grad, 0.0, 0.0);\n}'
       });
       var quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat);
       quad.frustumCulled = false;

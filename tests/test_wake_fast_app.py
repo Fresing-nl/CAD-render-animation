@@ -225,3 +225,68 @@ def test_a_boat_on_a_line_lies_the_same_way(scene):
         scene.frame_set(f)
         ups.append(lean(ob, M0)[1])
     assert abs(np.mean(ups) - trim) < 1.5 and (ob.matrix_world @ M0.inverted()).translation.length > 20.0
+
+
+def test_stopping_boat_rides_the_passing_crest_even_at_zero_knots(scene, tmp_path):
+    from fresing_render.blender import animation, wake
+    ob = hull(scene)
+    rest = ob.matrix_world.copy()
+    speed(scene, 26.)
+    a = S.film(scene, 4.)
+    b = a.blocks[0]
+    a.tail, b.start, b.duration, b.vw_mode = 10., 2., 1.5, "STILL"
+    report = animation.bake(scene, a)
+    update()
+    assert not [w for w in report["warnings"] if "wake" in w]
+    film = wake.film(scene)
+    assert film["ride"]
+    assert any(i.get("fr_wake_map") and "following" in i.filepath and i.users for i in bpy.data.images)
+
+    def visit(t):
+        scene.frame_set(round(t*film["fps"]))
+        assert scene["fr_vw_ahead"] == pytest.approx(0., abs=1.e-4)
+        return lean(ob, rest)[1]
+    times = (4.5, 5., 5.5, 6., 7., 8., 10.)
+    first = [visit(t) for t in times]
+    assert np.ptp(first) > .1
+    assert [visit(t) for t in reversed(times)] == pytest.approx(first[::-1], abs=.001)
+
+    # Read the actual three-row EXR in Cycles. Sample in front of the stopped bow too.
+    import test_wake_app as app
+    visit(5.)
+    p = wake._passages(scene, film["end"], film["fps"])
+    img = next(i for i in bpy.data.images if i.get("fr_wake_map") == "following")
+    h = wake._hull(scene, layout(scene), 1.)
+    groups = p.groups[0], p.groups[1].shape[1], img
+    t = scene.frame_current / film["fps"]
+    x, y = np.meshgrid(np.linspace(-10., 15., app.NX), np.linspace(-6., 6., app.NY))
+    x, y = x.ravel() + layout(scene)["mid"][0], y.ravel() + layout(scene)["mid"][1]
+
+    def build(b, xs, ys):
+        a = b.math("ADD", xs, wake.channel(b, "sx"))
+        d = b.math("ADD", ys, wake.channel(b, "sy"))
+        z, slope = wake.following(b, {"groups": groups}, a, d, {"hb": h.hb, "outside": 1.}, True)
+        return [z, *slope]
+
+    # The render helper hides the original scene. Restore it before testing
+    # Clear keys, which measures the visible hull again.
+    visible = [o for o in scene.objects if not o.hide_render]
+    got = app._render(build, x, y, tmp_path, 3)
+    for o in visible:
+        o.hide_render = False
+    update()
+    def height(a, d):
+        return wake.W.fields(p, a, d, t, h)["kelvin"]
+    want = height(x, y)
+    assert np.abs(want).max() > .02
+    np.testing.assert_allclose(got[:, 0], want, atol=.0002)
+    for i, (dx, dy) in enumerate(((.001, 0.), (0., .001)), 1):
+        gradient = (height(x+dx, y+dy)-height(x-dx, y-dy))/.002
+        np.testing.assert_allclose(got[:, i], gradient, atol=.001)
+
+    animation.clear_keys(scene)
+    speed(scene, 6.)
+    assert wake.film(scene) is None
+    assert lean(ob, rest)[1] == pytest.approx(0., abs=.01)
+    speed(scene, 26.)
+    assert lean(ob, rest)[1] > 1.

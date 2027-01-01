@@ -43,11 +43,20 @@ class ShipWaves:
             self._t, self._c, self._s = t[:1], np.ones(1), np.zeros(1)
         self.flow = np.array(flow, float)
         self._kept: dict = {}
-        self.parts = () if self.p.kind == wake.STILL else tuple(_Part(self, i) for i in range(KINDS))
+        n = KINDS * (len(self.p.layers) if self.p.variable else 1)
+        if self.p.groups is not None:
+            n += 2 * wake.release.LIFE
+        self.parts = () if self.p.kind == wake.STILL else tuple(_Part(self, i) for i in range(n))
 
     def _layer(self, r, t, way, now):
         h = self.hull
-        xb = way - r.s + r.lead
+        travel, life = wake.propagation(t - r.T, way - r.s, r.U, self.p.variable)
+        xb = travel + r.lead
+        if self.p.variable:
+            now = wake.kelvin_now(r.U / wake.KNOT) * life
+            end = self.p.last_motion + wake.release.OLD[1]
+            if np.isfinite(end):
+                now *= 1. - wake.smoothstep(end-5., end, t)
         if not ((xb > 0.0) & (r.U > 0.05) & (np.abs(r.d) < self.p.reach)).any() or not np.any(now > 0.0):   # none here
             z = np.zeros(np.shape(xb))
             return [(z, z, z, z)] * KINDS, xb
@@ -76,21 +85,39 @@ class ShipWaves:
             return self._kept[key]
         p = self.p
         ox, oy = p.shift_at(t)
+        if p.groups is not None:
+            mix = p.released(t)
+            def scale(parts, weight):
+                return [(z*weight, u*weight, v*weight, k) for z, u, v, k in parts]
+            got = scale(wake.release.packets(p.groups, x + ox, y + oy, t, self.hull.hb, fixed_slots=True), mix)
+            if np.all(mix == 1.):
+                zero = np.zeros(np.broadcast(x, y, t).shape)
+                got.extend([(zero, zero, zero, zero)] * (len(self.parts)-len(got)))
+            else:
+                got.extend(scale(self._passages(x + ox, y + oy, t), 1.-mix))
+        else:
+            got = self._passages(x + ox, y + oy, t)
+        if len(self._kept) > 15:
+            self._kept.clear()
+        self._kept[key] = got
+        return got
+
+    def _passages(self, x, y, t):
+        p = self.p
         way, now = p.way_at(t), wake.kelvin_now(p.knots_at(t))
-        r = p.read(x + ox, y + oy)
+        r = p.read(x, y)
         got, xb = self._layer(r, t, way, now)
         if len(p.layers) > 1:                                        # she comes back over her own way: as ``wake.fields``
-            r1 = p.read(x + ox, y + oy, "first")
+            r1 = p.read(x, y, "first")
             old, _ = self._layer(r1, t, way, now)
+            if p.variable:
+                return got + old
             # (the picture changes over at once; as a push on the water that would be a jolt: over FADE_S of her way)
             f = np.clip(xb / np.maximum(r.U * FADE_S, 1.0), 0.0, 1.0) * np.clip((p.reach - np.abs(r.d)) / (0.1 * p.reach), 0.0, 1.0)
             f = f * f * (3.0 - 2.0 * f)
             # (the waves' number is no height: that of the one that counts most)
             got = [(*(f * a + (1.0 - f) * b for a, b in zip(g[:3], o[:3])), np.where(f > 0.5, g[3], o[3]))
                    for g, o in zip(got, old)]
-        if len(self._kept) > 15:
-            self._kept.clear()
-        self._kept[key] = got
         return got
 
     def height(self, x, y, t):
