@@ -131,3 +131,7 @@
 Then one `[full run]`, report, "READY FOR THE LEAD: 1038b".
 
 ## Reports
+
+### 1019a design
+
+The builder owns the truck code, tests, page and report. The independent tester works in scratch only. Try moving, replacing and removing installed ends, compare the actual line shapes with the connected parts and inspect the pictures twice against the reference photographs. No repository edits or pushes by the tester. Coordinates are truck metres with outward port directions as in [the joint list](1019/LINES-API.md). The layout supplies the fixed and moving parts. A check must still know which connections are required after a line disappears.
