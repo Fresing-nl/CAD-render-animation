@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-from . import rail_tunnel_shapes, real_roads
+from . import rail_tunnel_shapes, real_roads, roads
 from .place_extras import CLEAR, DEPTH
 from .rail_work_mesh import Mesh, tube
 from .tunnel_kinds import BAY, WALL, applies, choose
@@ -277,7 +277,7 @@ def _lining(d):
             continue
         d.strip(s, side*(w+.018), .004, .085, "drain")
         if c.use == "road":
-            d.strip(s, side*(w-.12), .006, .12, "white")
+            d.strip(s, side*(w-roads.EDGE_LINE_IN), .006, roads.EDGE_LINE_W, "white")
             if c.shape != "round":
                 for z, height, finish in ((.15, .41, "plinth"), (1.03, .065, "band"), (3.15, .025, "joint")):
                     y = edge-side*.014
@@ -440,8 +440,16 @@ def _mouth(d, end, ground, mouth, setback):
                                 tuple(sg*d.r.tangent[-end]), c.surface))
     d.strip(a, 0, z, 2*(w+gap), c.surface)
     if c.use == "road":
-        for side in (-1, 1):
-            d.strip(a, side*(c.width/2-.12), z+.006, .12, "white")
+        # The mapped ribbon already paints its own width up to the join.
+        # A narrower bore must not paint a second line back along that road.
+        if mouth is not None and abs(mouth.road().half - c.width/2) > .001:
+            inside = s < setback
+            a_line, z_line = np.r_[a[inside], x+sg*setback], np.r_[z[inside], 0.]
+        else:
+            a_line, z_line = a, z
+        if len(a_line) > 1:
+            for side in (-1, 1):
+                d.strip(a_line, side*(c.width/2-roads.EDGE_LINE_IN), z_line+.006, roads.EDGE_LINE_W, "white")
     for y, side in ((left, -1), (right, 1)):
         pts = d.r.xyz(np.column_stack((a, np.full_like(a, d.offset+y), z)))
         upper = np.asarray(ground(pts[:, 0], pts[:, 1])) - pts[:, 2] + z

@@ -77,8 +77,8 @@ MAT_NAMES = ("FR road asphalt", "FR road kerb", "FR road pavement")
 MAT_WHITE = "FR road white"      # a junction's fourth slot (``road_junctions.MAT_WHITE``)
 STYLES = {"none": 0, "centre": 1, "edges": 2, "edges_centre": 3}
 TIER_LIFT = 0.001                # m a side road lies above the road it joins, per tier (its mouth is on that road)
-EDGE_LINE_IN = 0.30              # m from the carriageway's edge to the edge line's middle
-EDGE_LINE_W = 0.15               # m
+EDGE_LINE_IN = R.EDGE_LINE_IN
+EDGE_LINE_W = R.EDGE_LINE_W
 CENTRE_LINE_W = 0.12             # m
 DASH, DASH_EVERY = 3.0, 9.0      # m: the centre line's dashes (owner 14 Dec, Q3)
 

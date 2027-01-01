@@ -158,3 +158,37 @@ def test_moor_brook_is_a_separate_choice():
         rivers = [st for st in rd.place.terrain.stamps if isinstance(st, water.River)]
         assert sorted(water_kinds.read(st.look).kind for st in rivers) == expected
         assert not rd.details.reaches
+
+
+def test_tunnel_paint_clears_the_shoulder_to_both_portals():
+    from fresing_render.core import roads
+    rd = place_fit.work_out(lambda: views.square("bore", 240), details=D.Options())
+    t = rd.place.terrain
+    assert len(roads.roads(t)) == 2
+    for road in roads.roads(t):
+        m = rd.ribbons[road.id]
+        # Test both edges over whole metres and the gaps between mesh rows.
+        for side in (-1, 1):
+            edge = m["co"][np.isclose(m["uv"][:, 0], side * road.half)]
+            inner = m["co"][np.isclose(m["uv"][:, 0], side * road.half / 2)]
+            stripe = edge + (inner - edge) * (.30 / (road.half / 2))
+            mid = (stripe[:-1] + stripe[1:]) / 2
+            x, y, z = np.vstack([stripe, mid]).T
+            before = (abs(x) > 43) & (abs(x) < 121)
+            assert before.sum() > 100
+            assert np.min((z - t.height(x, y))[before]) > 0
+    white, = [p for p in rd.details.meshes if p.kind == "tunnel" and p.finishes == "white"]
+    y = abs(white.vertices[:, 1])
+    assert np.allclose(y[y > 1].min(), 3.5 - .30 - .075, atol=.002)
+    assert np.allclose(y.max(), 3.5 - .30 + .075, atol=.002)
+
+
+def test_narrower_bore_does_not_paint_a_second_pair_on_the_wide_road():
+    from fresing_render.core import extra_pieces, tunnel_ways
+    mouth = extra_pieces.TunnelMouth(points=((-20, 0), (0, 0)), levels=(0., 0.), look=(("width", 8.),))
+    plan = tunnel_ways.build("narrow", [(0, 0, 0), (100, 0, 0)],
+                             {"highway": "secondary", "tunnel": "yes", "width": "6"},
+                             lambda x, y: np.zeros_like(x) + 32, mouths=(mouth, None))
+    assert not plan.reason
+    white, = [p for p in plan.parts if p.material == "white"]
+    assert np.min(white.co[:, 0]) >= 0

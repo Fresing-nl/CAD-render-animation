@@ -439,7 +439,12 @@ class TunnelMouth(_OnRoad):
         goes = T.smoothstep(0.0, 6.0, np.where(past, 6.0, s))                       # (the walls begin softly)
         up = np.maximum(H, base)
         inside = (d <= held) & (a <= MOUTH + 1.45 * self._cell)
-        out = np.where(inside, np.where(d <= r.edge, np.where(past & (a > 1e-5), z - .36, H), z), H + (up - H) * goes)
+        # Outside the ribbon the terrain grid straddles the gutter. Extending
+        # the crown here lifts alternate triangles through the painted line.
+        shoulder = z
+        if getattr(self._on(), "detail_seams", True):
+            shoulder = r.section(s, np.copysign(r.edge, o))
+        out = np.where(inside, np.where(d <= r.edge, np.where(past & (a > 1e-5), z - .36, H), shoulder), H + (up - H) * goes)
         return np.where(near, out, H)
 
     def keep(self, X, Y, reach: float = 0.0):

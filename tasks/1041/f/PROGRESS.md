@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+23:11 UTC · The road edges now stay visible up to the tunnel. All 30 tunnel checks passed. Next are the houses.
+![The original tunnel camera](bore.jpg)
+
 23:09 UTC · Rivers and falls, footpaths and cycleways, and the moor brook now start off. The test map gives an ordinary brook until peat water is selected. Next are the tunnel and canal views.
 
 23:08 UTC · A copied terrain could lose the original’s far land. Removing it now leaves other users alone. Five checks passed, including Undo and Redo. Next are the three optional details.

@@ -49,6 +49,8 @@ from . import terrain as T
 
 LEVEL_STEP = 5.0          # m between stored levels (a 500 m road: 101 numbers)
 DENSE = 0.25              # m between the centre line's dense points (chord error on a 15 m bend: 0.5 mm)
+EDGE_LINE_IN = 0.30       # m from the carriageway edge to the centre of its paint
+EDGE_LINE_W = 0.15        # m, also on the tunnel floor
 MESH_STEP = 1.0           # m between the ribbon's cross-sections (sagitta on a 15 m bend: 8 mm)
 FIT_STEP = 1.0            # m between the ground samples of ``fit``
 VERGE = 0.6               # m of level verge behind a pavement before its bank (> one 0.5 m cell)
