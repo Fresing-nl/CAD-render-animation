@@ -824,8 +824,12 @@ def unround_band(verts: np.ndarray, tris: np.ndarray, c, u, nearest=None, tol: f
     nearest = nearest or _nearest_brute(verts, tris)
     bad = np.zeros(len(pts), dtype=bool)
     for phi in ROUND_TURNS:
-        turned = transform(rotation_about(c, u, phi), pts[None])[0]
-        bad |= nearest(turned) > tol + sag
+        # One missed turn marks the point for the whole sweep.
+        left = np.flatnonzero(~bad)
+        if not len(left):
+            break
+        turned = transform(rotation_about(c, u, phi), pts[left])
+        bad[left] = nearest(turned) > tol + sag
     rel = verts - c
     a_all = rel @ u
     r_all = np.linalg.norm(rel - a_all[:, None] * u, axis=1)
@@ -1040,7 +1044,18 @@ def symmetry_order(verts: np.ndarray, c, u, nearest, tol: float = PERIOD_TOL, mo
     more = off[rng.choice(len(off), min(512, len(off)), replace=False)]
     def lands(pts, n):
         return np.mean(~misses(pts, 2 * math.pi / n))
-    for n in range(most - 1, 1, -1):
+    orders = np.arange(most - 1, 1, -1)
+    if share > (len(few) - 1) / len(few) and len(orders):
+        # Even one miss rules the order out. Try two of the same corners
+        # across all angles together before doing the full checks.
+        phi = 2 * math.pi / orders
+        sample = few[:2]
+        rad = np.linalg.norm((sample - c) - ((sample - c) @ u)[:, None] * u, axis=1)
+        turned = transform(rotation_about(c, u, phi), sample)
+        lim = np.minimum(tol, PERIOD_REL * 2.0 * rad * np.sin(phi[:, None] / 2.0))
+        misses_sample = nearest(turned.reshape(-1, 3)).reshape(len(orders), -1) > lim
+        orders = orders[~misses_sample.any(axis=1)]
+    for n in orders.tolist():
         if lands(few, n) >= share and lands(more, n) >= share:
             return n
     return 1

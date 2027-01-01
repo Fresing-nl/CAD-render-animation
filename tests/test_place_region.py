@@ -140,7 +140,7 @@ def test_rail_gauges():
     for code, gauge in (("ES", 1.668), ("PT", 1.668), ("IE", 1.6), ("JP", 1.067)):
         tracks = regions.for_country(code)["rail_kinds"]
         assert rail_types.TYPES[tracks["main"]].gauge == gauge
-        assert tracks["tram"] == "tram_street"
+        assert tracks["tram"] == ("jp_street" if code == "JP" else "tram_street")
 
 
 def test_every_borrower_has_a_real_table():

@@ -231,6 +231,11 @@ fn(id="motion.drive_ship", order=2329.55, task_ws=('animator', 'builder', 'video
    panel="FRESING_PT_drive", button="fresing.drive_kind", text="Drives as", guide="drive-ship",
    tour=("drive_ship", "drive_ship_live"), pccheck=("scene.drive_ship",), since="0.2.737",
    manual_estimate=("use", 5400, "key her way, how she slides through a bend, every propeller and the wake by hand"))
+fn(id="motion.ready_manoeuvres", order=2329.57, task_ws=('animator', 'builder', 'video'), short="Ready manoeuvres", headline=True,
+   title="Ready manoeuvres of a ship: come alongside, push on, turn on the spot, tow a barge, hold her place", family="motion",
+   panel="FRESING_PT_drive", button="fresing.vessel_click", text="Ready manoeuvre…", guide="ready-manoeuvres",
+   tour=("ready_manoeuvres",), pccheck=("scene.ready_manoeuvres",), since="0.2.757",
+   manual_estimate=("use", 3600, "work out where she lies against the quay, draw the way there, and key the barge behind the tug by hand"))
 fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video'), short="Drive takes",
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),
@@ -257,6 +262,25 @@ fn(id="motion.cable_run_film", order=2329.986, task_ws=('animator', 'builder', '
    title="The film of a cable run in short pieces, each with its own camera; time jumps between them", family="motion",
    panel="FRESING_PT_cable_run", button="fresing.run_queue", guide="cable-run-film", tour=("cable_run",),
    pccheck=("motion.cable_run",), since="0.2.741")
+# task 0905e2: trains on tracks
+fn(id="motion.train", order=2329.65, task_ws=("animator", "builder", "video"), short="Send a train", headline=True,
+   title="A train goes along its tracks in three clicks: it finds the way through the turnouts, its bogies follow the rails, its wheels turn",
+   family="motion", panel="FRESING_PT_drive", fold="trains", button="fresing.train_send", guide="train-send", tour=("train", "train_way"),
+   pccheck=("motion.train",), since="0.2.757",
+   manual_estimate=("use", 5400, "key every wagon and bogie along the rails and turn every wheel by hand"))
+fn(id="motion.train_put", order=2329.66, task_ws=('animator', 'builder', 'video'), short="Put a train down",
+   title="Put a train on a track with a click: goods trains, trainsets, a locomotive, with bogies and wheels that turn", family="motion",
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_put", guide="train-drive", tour=("train",), pccheck=("motion.train",), since="0.2.757")
+fn(id="motion.train_live", order=2329.67, task_ws=('animator', 'builder', 'video'), short="Drive a train", headline=True,
+   title="Drive a train yourself: heavy as it is, with keys or a game controller; left and right set the turnout ahead", family="motion",
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_live", guide="train-live", tour=("train_live",), pccheck=("motion.train",),
+   since="0.2.757")
+fn(id="motion.train_own", order=2329.68, task_ws=('animator', 'builder', 'video'), short="Own on rails",
+   title="Your own crane or machine on rails: its wheels are found and turn with the way", family="motion",
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_send", guide="train-own", tour=("train_way",), pccheck=("motion.train",), since="0.2.757")
+fn(id="motion.train_step", order=2329.69, task_ws=('animator', 'builder', 'video'), short="Train step",
+   title="The Train step: a train on its trip in the animation, as long as its way, its speeds and its stops take", family="motion",
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_add_step", guide="train-step", tour=("train",), pccheck=("motion.train",), since="0.2.757")
 fn(id="motion.drive_device", order=2329.8, task_ws=('animator', 'builder', 'video'), short="Drive controller",
    title="Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > "
    "Controllers", family="motion", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="drive-controller",

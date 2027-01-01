@@ -655,6 +655,17 @@ def _ccw(o):
     return P[::-1] if np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]) < 0 else P
 
 
+def _fills(loops, r) -> bool:
+    """Whether the triangles over the outlines moved ``r`` inwards cover no more than the outlines enclose."""
+    Q = [_ring(P, r) if r else P for P in loops]
+    area = lambda P: float(np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1])) / 2                        # noqa: E731
+    t = np.asarray(m3.triangulate(Q), int).reshape(-1, 3)
+    P = np.concatenate(Q)
+    u, v = P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]
+    drawn = np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]).sum() / 2
+    return drawn <= abs(sum(area(P) for P in loops)) * 1.03 + 1e-4 and drawn <= abs(sum(area(P) for P in Q)) * 1.08 + 1e-4
+
+
 def slab(name, mat, outline, frame, w0, w1, r=.003, node="body", holes=(), seg=None, both=True, angle=42):
     """A plate cut to an outline (with holes), every edge round with ``r``; ``both`` False: only at w1."""
     if light():
@@ -663,6 +674,13 @@ def slab(name, mat, outline, frame, w0, w1, r=.003, node="body", holes=(), seg=N
     seg = seg or (3 if close() else 1)
     r = min(r, (w1 - w0) * (.49 if both else .98))
     loops = [_ccw(outline)] + [_ccw(h)[::-1] for h in holes]
+    if r > 0:                                                                          # a thin bent outline folds over itself where its edge is rounded: a smaller round, or none
+        r = next((q for q in (r, r / 2, r / 4) if _fills(loops, q)), 0)
+    if r <= 0 and not _fills(loops, 0):                                                # drawn over itself: only what it encloses
+        q = cross(outline)
+        for h in holes:
+            q = q - cross(h)
+        loops = [np.asarray(o, float) for o in q.simplify(.0002).to_polygons()] or loops
     if r <= 0:
         steps = [(0, w0), (0, w1)]
     else:
@@ -952,7 +970,8 @@ def hinge(at, along, out_, long=.07, r=.008, leaf=.035, mat="blackpaint", node="
     return [p.moved(R, at, node=node) for p in ps]
 
 
-_STROKES = {"0": [[(0, .2), (0, .8), (.2, 1), (.4, 1), (.6, .8), (.6, .2), (.4, 0), (.2, 0), (0, .2)]], "1": [[(.1, .75), (.35, 1), (.35, 0)]],
+_STROKES = {"J": [[(.58, 1), (.58, .2), (.4, 0), (.18, 0), (0, .18)]], "Q": [[(0, .2), (0, .8), (.2, 1), (.4, 1), (.6, .8), (.6, .2), (.4, 0), (.2, 0), (0, .2)], [(.36, .24), (.64, -.02)]], "Z": [[(0, 1), (.6, 1), (0, 0), (.6, 0)]],
+            "0": [[(0, .2), (0, .8), (.2, 1), (.4, 1), (.6, .8), (.6, .2), (.4, 0), (.2, 0), (0, .2)]], "1": [[(.1, .75), (.35, 1), (.35, 0)]],
             "2": [[(0, .8), (.2, 1), (.4, 1), (.6, .8), (.6, .62), (0, 0), (.6, 0)]], "3": [[(0, 1), (.6, 1), (.28, .6), (.42, .6), (.6, .42), (.6, .18), (.42, 0), (.18, 0), (0, .16)]],
             "4": [[(.45, 0), (.45, 1), (0, .3), (.62, .3)]], "5": [[(.58, 1), (.06, 1), (.03, .56), (.4, .58), (.6, .4), (.6, .18), (.42, 0), (.18, 0), (0, .16)]],
             "6": [[(.5, 1), (.12, .6), (0, .3), (.1, .06), (.3, 0), (.5, .06), (.6, .3), (.5, .52), (.3, .58), (.1, .5)]], "7": [[(0, 1), (.6, 1), (.2, 0)]],
@@ -1049,10 +1068,10 @@ def sticker(kind, size, at=(0, 0)):
 
 
 # --------------------------------------------------------------------------------------------- glass in rubber
-def pane_in(name, outline, where=None, thick=.006, band=.022, rubber=.013, deep=.022, node="body", glass="pane", mat="seal", curve=None, out=1.0):
+def pane_in(name, outline, where=None, thick=.006, band=.022, rubber=.013, deep=.022, node="body", glass="pane", mat="seal", curve=None, out=1.0, fine=False):
     """A pane in its rubber, drawn in the plane (u, v), the outside at + ``out``: the rubber's profile stands round the opening's edge ``outline``, holds the
-    glass ``band`` inside it. ``curve(u, v)`` = how far the pane is bent back there (metres)."""
-    o = _ccw(grown(outline, 0))
+    glass ``band`` inside it. ``curve(u, v)`` = how far the pane is bent back there (metres); ``fine`` = the outline's own points, for tight corners."""
+    o = _ccw(outline if fine else grown(outline, 0))
     ps = []
     inner = grown(o, -rubber * .5)
     c = cross(inner)
@@ -1331,16 +1350,17 @@ SKIN = ("COUNTERWEIGHT", "COVER", "GUARD", "DOOR", "FENDER", "HOOD", "SEAT", "MI
 FIRST = ("COUNTERWEIGHT", "COVER", "GUARD", "HOOD", "SILL", "FENDER", "SEAT", "BOOM")                                             # large and near the eye: thinned only when nothing else is left
 
 
-def fewer(parts, limit, floor=0):
+def fewer(parts, limit, floor=0, *, keep=()):
     """Thin what has the most triangles until the whole is within the limit: small and hidden things first, then doors and wheels, the large skins last.
-    What has less than ``floor`` triangles stays as it is (0 = by the limit of a whole machine; a single piece of one says it)."""
+    What has less than ``floor`` triangles stays as it is (0 = by the limit of a whole machine; a single piece of one says it).
+    Parts named in ``keep`` retain their full shape even when larger than the floor."""
     n = triangles(parts)
     floor = floor or (160 if limit > 90000 else 60 if limit > 9000 else 40)
     rank = lambda p: 2 if p.mat == "body" or any(w in p.name for w in FIRST) else 1 if any(w in p.name for w in SKIN) else 0          # noqa: E731
     for most, least in ((0, .60), (0, .60), (1, .60), (1, .60), (1, .60), (2, .60), (2, .60), (2, .60), (2, .30), (2, .30)):
         if n <= limit:
             break
-        can = [p for p in parts if len(p.T) >= floor and not any(w in p.name for w in KEEP) and rank(p) <= most]
+        can = [p for p in parts if len(p.T) >= floor and p.name not in keep and not any(w in p.name for w in KEEP) and rank(p) <= most]
         c = triangles(can)
         f = max(least, 1 - (n - limit) * 1.06 / max(c, 1))
         ids = {id(p) for p in can}

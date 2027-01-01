@@ -361,7 +361,7 @@ def s_listed():
     if ui_wait.more("the vehicle list and Our swoosh’s picture", listed, end=300.0):
         return "again"
     got = [i.name for i in UA.all_items("vehicle")]
-    check("the Assets window lists it first, then the ready ones", got[0] == "Our swoosh" and len(got) == 23 + len(mod("core.vehicles.own").ready("rail")), str(got))
+    check("the Assets window lists it first, then the ready ones", got[0] == "Our swoosh" and len(got) == 35 + len(mod("core.vehicles.own").ready("rail")), str(got))
     return 0.8
 
 

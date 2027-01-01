@@ -324,6 +324,20 @@ steel), `rail_draw` (works come along), `maker_rails`, `maker_roads.holes` (the 
 Owner, 30 Dec, on 0904d: "now or later more variations for different areas of the world to make them fit in." The country on the page (0904c) decides what a turnout looks like: sleepers, rail foot and fastening, blades and their drive (box beside the track, lever with weight, hand wheel, in the sleeper), heating, signs and lamps at the blades, frog, guard rails, the stones, crossing surfaces. **Start:** Netherlands, Germany, France, United Kingdom, Scandinavia, North America, Japan, plus desert and heavy-haul lines; tram and port track where they differ. A country without its own takes its neighbour's and says so. Each row with its source; a guess says so. Angles and lengths of 0904d stay where no source says otherwise.
 **Page for his OK** (`tasks/OWNER-PAGES.md`): the same turnout and the same crossing in all of them side by side, from 2 m and from 15 m. Then "WAITING FOR YOU:".
 
+**Report (31 Dec 2026) – built, waits for the owner's OK on the pictures; no full run yet, not queued.** Page: `tasks/0904_page/h/index.html`. Online: https://claude.ai/artifact/CSskUxCHHzr6oVKZoLpQAu
+
+- **Nine looks**, one row of values each (`core/rail_regions.py`): NL, DE, FR, GB, SE, US, JP, desert, heavy haul. The country decides long sleepers, fastening, machine, lever, sign, heating, cast frog and
+  the check rail's height. Belgium takes NL's, Norway and Denmark Sweden's; the page says so under Country. Nothing new is saved in a project.
+- **Eight new kinds of track** (42 in all), three rails, four sleepers, red stones, dark tarred and synthetic sleepers. Real places in SE, NO, DK and JP use them.
+- **Changed on an approved look:** American wooden sleepers are dark. **Mended, 0904d's:** the hand lever lay 0.7 m from the track's middle and 0.6 m up, in the train's way;
+  now its pin is at 2.20 m and it lies low (a test keeps all of it clear).
+- **Not there:** hand wheel (no source); crossing surfaces are data only (0904e draws them); no frog without guard rails; no drifting sand; desert, GB lever, JP machine and sign are estimates.
+  **Known fault, older than this task:** behind a buffer stop the bed ends in a pit with a dark edge.
+- **Sources:** `REF-track.md` part 8. Two articles opened; the makers' and railways' sheets were refused by the network. Asked once to allow five sites; the environments service rejected the change.
+- **Measured** (4-core web machine, core only): one turnout with its tracks 0.19 – 0.21 s in NL, US, GB, JP and heavy haul alike, 41,000 – 46,000 points. Not measured: beside 25,000 parts.
+- **Tested here:** the rail, place, guide, function and saved-field tests; precheck. The function list's dump and `compat/fields.json` are written again (two titles; new items only). Not run: the page's clicks in the real app, the PC-check line, Windows (the `[full run]` after his OK).
+- Opus · effort Medium was right. No subagents.
+
 # 0904i – Railway bridges and tunnels of many kinds, with what stands on and round them
 
 **Started by:** owner, 30 Dec 2026, on 0904g: "Looks ok, but these should also have a lot of different variations and objects that can spawn and look more realistic."

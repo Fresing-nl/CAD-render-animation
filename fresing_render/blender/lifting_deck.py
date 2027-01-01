@@ -32,7 +32,7 @@ OWN = "OWN"                       # the scene's one vessel, when no list of vess
 GROUND = "GROUND"
 ENV_TAG = "fr_env"                # surroundings.TAG
 # what of the surroundings is never something a boom runs into
-GROUND_ROLES = {"floor", "sea", "seabed", "stones", "soil", "floor_ways", "spray", "hull_foam", "sea_cut", "photo_dome",
+GROUND_ROLES = {"floor", "sea", "seabed", "stones", "soil", "floor_ways", "spray", "fast_spray", "hull_foam", "sea_cut", "photo_dome",
                 "photo_ground", "root", "lights", "sky"}
 
 _ON: dict = {}                    # crane name -> (key, On)

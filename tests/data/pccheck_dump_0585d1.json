@@ -2026,6 +2026,22 @@
    "code": "abc24908d05ce7bf"
   },
   {
+   "id": "motion.big_ships",
+   "title": "A big ship sinks, takes a load that floats in and brings it up",
+   "since": "0.2.756",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A heavy transport ship goes 11 m deeper, four tugs tow a pontoon in over her deck, she rises, the pontoon lands on its timber and stays there; the water runs off her deck, and Stop puts everything back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_big_ships",
+   "code": "035da42e79c1b530"
+  },
+  {
    "id": "motion.track_drive",
    "title": "A belt that follows a motor",
    "since": "0.2.374",
@@ -2040,6 +2056,22 @@
    "limit": 0.0,
    "fn": "motion_track_drive",
    "code": "674cb51bff91829e"
+  },
+  {
+   "id": "motion.vehicle_cab",
+   "title": "A truck's cab on its own springs: a bump, a bend, hard braking, the engine idling, the cab tilted",
+   "since": "0.2.756",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "One of the app's tractors drives over a speed bump, round a bend and brakes hard: its cab must bob, lean and nod, then its front hatch opens and the cab tilts forward with nothing in its way. Stop puts everything back; the cab's share of Build is timed; rendered small (processor, draft): judge the tilted cab, its cylinder and hoses",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicle_cab",
+   "code": "607f05317c4a811a"
   },
   {
    "id": "motion.hose_clash",
@@ -2526,6 +2558,22 @@
    "limit": 0.0,
    "fn": "motion_drive_device",
    "code": "a85c800b43f718b7"
+  },
+  {
+   "id": "motion.train",
+   "title": "Trains on tracks: a goods train into a yard and back out, a stop moved, driven with made keys",
+   "since": "0.2.757",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A made line with a yard of three tracks: a goods train goes over the turnouts into the last one, stands there 2 s and comes out; every wheel is measured against the rails and against the way it rolled; a stop dragged to another track; Stop puts it back; made keys drive it over the turnout to the left; rendered small close at a bogie (processor, draft): judge the wheels on the rails",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_train",
+   "code": "ca87dd4958787503"
   },
   {
    "id": "motion.soil",
@@ -3074,6 +3122,22 @@
    "code": "cdc76a264953481a"
   },
   {
+   "id": "scene.water_edge",
+   "title": "Sea: wet edges and foam round a pile and a crate that dips in",
+   "since": "0.2.756",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0864a: a davit on its pile in a rough sea lowers a crate into the water and lifts it out, built; the pile and the crate get wet, the crate comes out dripping and dries, unticked nothing of it is left; a picture just after it came out (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_water_edge",
+   "code": "0e2fb5bf8fd1ce7d"
+  },
+  {
    "id": "scene.sea_detail",
    "title": "Sea: the fine sea (Medium) made for a shot – its time, size and picture",
    "since": "0.2.397",
@@ -3168,6 +3232,22 @@
    "limit": 0.0,
    "fn": "weather_real_sun",
    "code": "e08ee21f685aedc2"
+  },
+  {
+   "id": "weather.report",
+   "title": "Weather of that day",
+   "since": "0.2.756",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Type fog and wind for the quay in Rotterdam, use them and change the sight again, all offline",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "weather_report",
+   "code": "c086bda6143c4ee3"
   },
   {
    "id": "weather.rain",
@@ -3714,6 +3794,22 @@
    "code": "0b9e17572b316f79"
   },
   {
+   "id": "scene.ready_manoeuvres",
+   "title": "A ship comes alongside a quay by herself and turns on the spot",
+   "since": "0.2.757",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "4 Motion > Drive along a path > Ready manoeuvre…: the workboat test model comes alongside a plain quay, lies there without touching it, goes clear and turns round. Judge a boat close along the quay",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_ready_manoeuvres",
+   "code": "131fdc97d5dbd111"
+  },
+  {
    "id": "scene.float",
    "title": "Let it float: weights, waves, a crate let go",
    "since": "0.2.657",
@@ -3776,6 +3872,22 @@
    "limit": 0.0,
    "fn": "scene_wake",
    "code": "f9f414d6c1e937c6"
+  },
+  {
+   "id": "scene.fast_boat",
+   "title": "A fast boat: bow up, the hollow behind her, 45 knots",
+   "since": "0.2.756",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The workboat (test model) at a quarter of its size, a 10 m boat: at 6 knots she lies as before, at 25 knots she lifts her bow and leaves a hollow, a hump and white water behind her, at 45 knots the panel says that such a hull does not go that fast. One small picture at 25 knots (processor, draft): judge the hollow right behind the boat",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_fast_boat",
+   "code": "b879f27d1b68bd04"
   },
   {
    "id": "scene.hall",
@@ -7029,13 +7141,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses",
+   "what": "The invented village again, 300 x 300 m: its gardens drawn, a hedge made an old dry stone wall and one garden removed (the page must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "maker_place_pieces",
-   "code": "3fa82115fd026ee2"
+   "code": "cc31d24ec7fda6a8"
   },
   {
    "id": "maker.place_things",
@@ -7084,6 +7196,22 @@
    "limit": 0.0,
    "fn": "scene_rail_works",
    "code": "d29fdc86827a845b"
+  },
+  {
+   "id": "maker.area",
+   "title": "Surroundings maker: Generate a yard, quay or field round the machine; its pieces changed; a workshop put on a terrain",
+   "since": "0.2.757",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, Generate a yard, quay or field…: each of the three kinds, small, round the test crane, which never moves; Again and Back; the yard's fence changed to steel pales; a hall put on level ground of its own with a road to its door; rendered small (processor, draft): judge a fenced yard at work: a hall, a gate on the road, stores, painted lines, vehicles and people, and trees outside",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_area_line",
+   "code": "c5a73cb8955dd154"
   },
   {
    "id": "app.client_pin",
@@ -7326,6 +7454,38 @@
    "code": "750ed0ed528703c2"
   },
   {
+   "id": "lifting.hook_room",
+   "title": "Lifting plan: the hook meets its own crane",
+   "since": "0.2.756",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Lower the AT-40 hook through the deck and lift clear again. Check along the path names the steel in the way and Show it goes to the first overlap.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_hook_room",
+   "code": "f9d7df9f7f0ea636"
+  },
+  {
+   "id": "looks.wear_areas",
+   "title": "Wear in one area of a machine",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Put the splash zone halfway up the sample crane, change its soft edge, then set the sliders to zero and remove it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_wear_areas",
+   "code": "b157443f6dbb4ecd"
+  },
+  {
    "id": "looks.true_colours",
    "title": "True colours: a CAD yellow is that yellow in the picture",
    "since": "0.2.730",
@@ -7406,6 +7566,22 @@
    "code": "21853e589e7a9873"
   },
   {
+   "id": "scene.moving_water_hulls",
+   "title": "A barge that moors moves the water",
+   "since": "0.2.756",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A river with a quay and a plain barge that comes up it, turns and moors, built and worked out: her hull as one body, the window that goes along with her, the wave before her bow, how well the water meets the river at its edge, the time per picture; rendered small (processor, draft): judge her wake, and no line round the moving water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_moving_water_hulls",
+   "code": "3a4e759b49fe3060"
+  },
+  {
    "id": "scene.vehicles",
    "title": "Vehicles: a queue in one go, one changed in place, Shuffle, saved and opened",
    "since": "0.2.705",
@@ -7484,6 +7660,22 @@
    "limit": 0.0,
    "fn": "scene_vehicles_train",
    "code": "3af93c436986c043"
+  },
+  {
+   "id": "scene.vehicles_bus",
+   "title": "Buses: a city bus and a holiday coach with their signs, one at random for every sort of work",
+   "since": "0.2.757",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Two of the ready buses put down, with the time of each; the text of the sign changed on the page's rules; a bus at random for every sort of work and every place; rendered small (processor, draft): judge the lit signs at the front and the side, the windows and the paint",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles_bus",
+   "code": "6f7f761e0bfddd77"
   },
   {
    "id": "heavy.scene",
@@ -8140,6 +8332,24 @@
    "code": "b6829c69c29a8784"
   },
   {
+   "id": "heavy.many_buildings",
+   "title": "Big machine: 200 halls on the ground round it",
+   "since": "0.2.757",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "A 1 km ground with hills and 200 made-up halls on it (scaled down 12) round the 3,000-part machine: made, one of them changed (its height, a door, moved) three times each, the project saved, the 3D view turned round with and without the halls in a second Fresing Render with a window, and two pictures: all halls from outside, and one hall from inside",
+   "expected": 240,
+   "shows": "Whether a site of many buildings stays quick on this PC: one change (about 0.15 to 0.3 s on the 4-core test machine), how much slower the view turns with 200 halls (the aim: at most 1.2 times), and – first numbers with a graphics card – what a picture of them costs",
+   "not_shown": "Your own buildings; the pictures are plain test pictures with a fixed number of samples",
+   "limit": 0.0,
+   "fn": "heavy_many_buildings",
+   "code": "612a098a21232015"
+  },
+  {
    "id": "heavy.generate",
    "title": "Big machine: a generated workshop round it, Again ten times",
    "since": "0.2.671",
@@ -8156,6 +8366,24 @@
    "limit": 0.0,
    "fn": "heavy_generate",
    "code": "8255741b8919c8ac"
+  },
+  {
+   "id": "heavy.area",
+   "title": "Big machine: a yard, a quay and a field generated round it",
+   "since": "0.2.757",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "An industrial yard, a quay at the sea and a field with a road, Medium, generated one after the other round the 3,000-part machine, with their halls, things, cars and plants",
+   "expected": 120,
+   "shows": "How long you wait after Generate with a big model in the project, what a step of the time line costs with the yard in it, and whether the machine stays where it stands",
+   "not_shown": "The window's own redraw (what the graphics card draws)",
+   "limit": 0.0,
+   "fn": "heavy_area",
+   "code": "ade9abdd06190df5"
   },
   {
    "id": "heavy.float",
@@ -8282,6 +8510,42 @@
    "limit": 0.0,
    "fn": "heavy_slot",
    "code": "5405588d3b3da56f"
+  },
+  {
+   "id": "heavy.wear_areas",
+   "title": "Big machine: where the water came",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Step through the film of the big machine at sea and find the highest water line on each part",
+   "expected": 60,
+   "shows": "Seconds for one reading of the sea and how many parts were measured",
+   "not_shown": "Render speed or the effect of detailed waves",
+   "limit": 0.0,
+   "fn": "heavy_wear_areas",
+   "code": "9413b8ee9eaf176c"
+  },
+  {
+   "id": "heavy.train",
+   "title": "Big machine: a goods train of 60 wagons goes 5 km beside it",
+   "since": "0.2.757",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Task 0905e2: a curved line of 7 km beside the 3,000-part machine, a goods train of 60 wagons (1 km long) put on it and sent 5 km along; Build, then the film played",
+   "expected": 60,
+   "shows": "How long Build takes for a long train, how many keys it makes and what its 430 moving parts cost in a picture. Build may take at most 60 s",
+   "not_shown": "What the graphics card draws (the check runs without a window)",
+   "limit": 0.0,
+   "fn": "heavy_train",
+   "code": "700174fe167d7df2"
   },
   {
    "id": "stress.model",
@@ -9158,6 +9422,7 @@
   "lifting_hang",
   "lifting_heave_unit",
   "lifting_hook",
+  "lifting_hook_room",
   "lifting_hooks",
   "lifting_in_hook",
   "lifting_load_swings",
@@ -9207,6 +9472,7 @@
   "looks_served_cable",
   "looks_true_colours",
   "looks_wear",
+  "looks_wear_areas",
   "looks_weld_cad",
   "looks_weld_gap",
   "looks_weld_symbols",
@@ -9216,6 +9482,7 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_area_line",
   "maker_beach",
   "maker_buildings",
   "maker_crane",
@@ -9260,6 +9527,7 @@
   "model_update_look",
   "model_update_safe",
   "motion_apart_on_the_way",
+  "motion_big_ships",
   "motion_cable_lift",
   "motion_cable_run",
   "motion_crane_arrival",
@@ -9302,7 +9570,9 @@
   "motion_track_tension",
   "motion_tracks",
   "motion_trailers",
+  "motion_train",
   "motion_transporters",
+  "motion_vehicle_cab",
   "motion_vehicle_drive",
   "motion_vehicle_presets",
   "motion_vehicle_ride",
@@ -9375,6 +9645,7 @@
   "scene_car_parks",
   "scene_close_up",
   "scene_drive_ship",
+  "scene_fast_boat",
   "scene_float",
   "scene_float_hits",
   "scene_format_fit",
@@ -9382,12 +9653,14 @@
   "scene_hall_floor",
   "scene_looks",
   "scene_moving_water",
+  "scene_moving_water_hulls",
   "scene_ocean_floor",
   "scene_ocean_types",
   "scene_outdoor_look",
   "scene_props",
   "scene_rail_tracks",
   "scene_rail_works",
+  "scene_ready_manoeuvres",
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
@@ -9406,6 +9679,7 @@
   "scene_under_water",
   "scene_vehicle_lamps",
   "scene_vehicles",
+  "scene_vehicles_bus",
   "scene_vehicles_full",
   "scene_vehicles_own",
   "scene_vehicles_row",
@@ -9415,6 +9689,7 @@
   "scene_vessel_work",
   "scene_views",
   "scene_wake",
+  "scene_water_edge",
   "screen_step_line",
   "screens_line",
   "screens_pause_line",
@@ -9459,6 +9734,7 @@
   "weather_mist",
   "weather_rain",
   "weather_real_sun",
+  "weather_report",
   "weather_sea",
   "weather_snow",
   "weather_step",
@@ -9617,7 +9893,9 @@
    "motion.transporters",
    "motion.trailers",
    "motion.vehicle_tyres",
+   "motion.big_ships",
    "motion.track_drive",
+   "motion.vehicle_cab",
    "motion.hose_clash",
    "motion.gcode",
    "gcode.round",
@@ -9648,6 +9926,7 @@
    "animation.user_keys",
    "motion.drive_live",
    "motion.drive_device",
+   "motion.train",
    "motion.soil",
    "motion.test_drive",
    "motion.drive_live_wheels",
@@ -9682,12 +9961,14 @@
    "scene.sea_spec",
    "scene.ocean_types",
    "scene.under_water",
+   "scene.water_edge",
    "scene.sea_detail",
    "scene.sea_horizon",
    "scene.sea_ground",
    "scene.ocean_floor",
    "weather.time",
    "weather.real_sun",
+   "weather.report",
    "weather.rain",
    "weather.snow",
    "weather.fog",
@@ -9722,10 +10003,12 @@
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
+   "scene.ready_manoeuvres",
    "scene.float",
    "scene.float_hits",
    "scene.drive_ship",
    "scene.wake",
+   "scene.fast_boat",
    "scene.hall",
    "scene.bg_workshop",
    "scene.hall_floor",
@@ -9926,6 +10209,7 @@
    "maker.place_things",
    "scene.rail_tracks",
    "scene.rail_works",
+   "maker.area",
    "app.client_pin",
    "lifting.sling_table",
    "lifting.steel_table",
@@ -9941,16 +10225,20 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "looks.wear",
+   "lifting.hook_room",
+   "looks.wear_areas",
    "looks.true_colours",
    "looks.round_edges",
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
+   "scene.moving_water_hulls",
    "scene.vehicles",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
-   "scene.vehicles_train"
+   "scene.vehicles_train",
+   "scene.vehicles_bus"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9989,14 +10277,18 @@
    "heavy.welds",
    "heavy.maker_workshop",
    "heavy.move_building",
+   "heavy.many_buildings",
    "heavy.generate",
+   "heavy.area",
    "heavy.float",
    "heavy.maker_crane",
    "heavy.bg_workshop",
    "heavy.crane_drag",
    "heavy.soil",
    "heavy.winch_sea",
-   "heavy.slot"
+   "heavy.slot",
+   "heavy.wear_areas",
+   "heavy.train"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -10149,7 +10441,13 @@
    "heavy.move_building": [
     "heavy.import"
    ],
+   "heavy.many_buildings": [
+    "heavy.import"
+   ],
    "heavy.generate": [
+    "heavy.import"
+   ],
+   "heavy.area": [
     "heavy.import"
    ],
    "heavy.float": [
@@ -10171,6 +10469,12 @@
     "heavy.import"
    ],
    "heavy.slot": [
+    "heavy.import"
+   ],
+   "heavy.wear_areas": [
+    "heavy.import"
+   ],
+   "heavy.train": [
     "heavy.import"
    ]
   },
@@ -10302,7 +10606,9 @@
     "motion.transporters",
     "motion.trailers",
     "motion.vehicle_tyres",
+    "motion.big_ships",
     "motion.track_drive",
+    "motion.vehicle_cab",
     "motion.hose_clash",
     "motion.gcode",
     "gcode.round",
@@ -10333,6 +10639,7 @@
     "animation.user_keys",
     "motion.drive_live",
     "motion.drive_device",
+    "motion.train",
     "motion.soil",
     "motion.test_drive",
     "motion.drive_live_wheels",
@@ -10367,12 +10674,14 @@
     "scene.sea_spec",
     "scene.ocean_types",
     "scene.under_water",
+    "scene.water_edge",
     "scene.sea_detail",
     "scene.sea_horizon",
     "scene.sea_ground",
     "scene.ocean_floor",
     "weather.time",
     "weather.real_sun",
+    "weather.report",
     "weather.rain",
     "weather.snow",
     "weather.fog",
@@ -10407,10 +10716,12 @@
     "web3d.sea",
     "scene.vessel_on_type",
     "scene.vessel_work",
+    "scene.ready_manoeuvres",
     "scene.float",
     "scene.float_hits",
     "scene.drive_ship",
     "scene.wake",
+    "scene.fast_boat",
     "scene.hall",
     "scene.bg_workshop",
     "scene.hall_floor",
@@ -10611,6 +10922,7 @@
     "maker.place_things",
     "scene.rail_tracks",
     "scene.rail_works",
+    "maker.area",
     "app.client_pin",
     "lifting.sling_table",
     "lifting.steel_table",
@@ -10626,16 +10938,20 @@
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
     "looks.wear",
+    "lifting.hook_room",
+    "looks.wear_areas",
     "looks.true_colours",
     "looks.round_edges",
     "structure.parts",
     "structure.parts_own",
     "scene.moving_water",
+    "scene.moving_water_hulls",
     "scene.vehicles",
     "scene.vehicles_own",
     "scene.vehicles_row",
     "scene.vehicles_full",
-    "scene.vehicles_train"
+    "scene.vehicles_train",
+    "scene.vehicles_bus"
    ],
    "heavy": [
     "heavy.scene",
@@ -10674,14 +10990,18 @@
     "heavy.welds",
     "heavy.maker_workshop",
     "heavy.move_building",
+    "heavy.many_buildings",
     "heavy.generate",
+    "heavy.area",
     "heavy.float",
     "heavy.maker_crane",
     "heavy.bg_workshop",
     "heavy.crane_drag",
     "heavy.soil",
     "heavy.winch_sea",
-    "heavy.slot"
+    "heavy.slot",
+    "heavy.wear_areas",
+    "heavy.train"
    ],
    "tour": [
     "tour.build",
@@ -10722,6 +11042,7 @@
     "tour.wx_hail",
     "tour.wx_heat",
     "tour.real_sun",
+    "tour.day_weather",
     "tour.vehicle_lamps",
     "tour.props",
     "tour.under_water",
@@ -10732,6 +11053,7 @@
     "tour.vehicle_row",
     "tour.vehicle_full",
     "tour.vehicle_train",
+    "tour.vehicle_bus",
     "tour.close_up",
     "tour.maker_plan",
     "tour.maker_workshop",
@@ -10752,6 +11074,7 @@
     "tour.outdoor_beach",
     "tour.real_place",
     "tour.road_shapes",
+    "tour.moving_water_harbour",
     "tour.real_place_far",
     "tour.beach_waves",
     "tour.car_parks",
@@ -10767,6 +11090,7 @@
     "tour.bg_workshop",
     "tour.maker_generate",
     "tour.maker_markings",
+    "tour.maker_area",
     "tour.showroom",
     "tour.looks",
     "tour.own_material",
@@ -10856,6 +11180,7 @@
     "tour.vehicle_drive_live",
     "tour.lay_window",
     "tour.lay_touchdown",
+    "tour.vehicle_cab",
     "tour.vehicle_drive_truck",
     "tour.transporter_corner",
     "tour.lay_whole",
@@ -10864,9 +11189,13 @@
     "tour.trailers_dock",
     "tour.transporter_long",
     "tour.trailers_fetch",
+    "tour.ship_float_on",
     "tour.vessel_work",
+    "tour.ship_roll_on",
+    "tour.ship_legs",
     "tour.float_let_go",
     "tour.float_bumps",
+    "tour.sea_edge",
     "tour.moving_cable",
     "tour.sea_bends",
     "tour.swivel",
@@ -10913,6 +11242,7 @@
     "tour.ship_own_cranes",
     "tour.lifting_make",
     "tour.condition",
+    "tour.wear_areas",
     "tour.clash",
     "tour.film_check",
     "tour.sequence",
@@ -10948,8 +11278,12 @@
     "tour.ground_cut",
     "tour.soil_look",
     "tour.test_drive",
+    "tour.train",
+    "tour.train_way",
+    "tour.train_live",
     "tour.drive_ship_live",
     "tour.deep_slot",
+    "tour.ready_manoeuvres",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -11194,7 +11528,9 @@
    "motion.transporters",
    "motion.trailers",
    "motion.vehicle_tyres",
+   "motion.big_ships",
    "motion.track_drive",
+   "motion.vehicle_cab",
    "motion.hose_clash",
    "motion.gcode",
    "gcode.round",
@@ -11225,6 +11561,7 @@
    "animation.user_keys",
    "motion.drive_live",
    "motion.drive_device",
+   "motion.train",
    "motion.soil",
    "motion.test_drive",
    "motion.drive_live_wheels",
@@ -11259,12 +11596,14 @@
    "scene.sea_spec",
    "scene.ocean_types",
    "scene.under_water",
+   "scene.water_edge",
    "scene.sea_detail",
    "scene.sea_horizon",
    "scene.sea_ground",
    "scene.ocean_floor",
    "weather.time",
    "weather.real_sun",
+   "weather.report",
    "weather.rain",
    "weather.snow",
    "weather.fog",
@@ -11299,10 +11638,12 @@
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
+   "scene.ready_manoeuvres",
    "scene.float",
    "scene.float_hits",
    "scene.drive_ship",
    "scene.wake",
+   "scene.fast_boat",
    "scene.hall",
    "scene.bg_workshop",
    "scene.hall_floor",
@@ -11503,6 +11844,7 @@
    "maker.place_things",
    "scene.rail_tracks",
    "scene.rail_works",
+   "maker.area",
    "app.client_pin",
    "lifting.sling_table",
    "lifting.steel_table",
@@ -11518,16 +11860,20 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "looks.wear",
+   "lifting.hook_room",
+   "looks.wear_areas",
    "looks.true_colours",
    "looks.round_edges",
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
+   "scene.moving_water_hulls",
    "scene.vehicles",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_full",
-   "scene.vehicles_train"
+   "scene.vehicles_train",
+   "scene.vehicles_bus"
   ]
  }
 }

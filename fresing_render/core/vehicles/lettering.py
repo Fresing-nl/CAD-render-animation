@@ -49,6 +49,15 @@ COMPANIES = (
     ("Gebr. Wouderloo", "TRANSPORT  ·  EST. 1938", "old", "", ("old",)),
     ("A. Merrowby & Sons", "HAULAGE CONTRACTORS", "old", "", ("old",)),
     ("H. Tolvanger", "GENERAL CARRIER", "old", "", ("old",)),
+    ("FIRE", "OUDERMARE", "heavy", "", ("fire",)),                      # said by a ready paint, never thrown: 0894d
+    ("BRANDWEER", "OUDERMARE", "heavy", "", ("fire",)),
+    ("FEUERWEHR", "OUDERMARE", "heavy", "", ("fire",)),
+    ("Quarrelby Coaches", "DAY TRIPS  ·  HOLIDAYS  ·  01632 960 815", "italicheavy", "", ("coach",)),
+    ("MERANVO", "COACH TRAVEL  ·  01632 960 838", "wide", "chevron", ("coach",)),
+    ("Vaarlinde", "TRAVEL BY COACH  ·  01632 960 861", "serif", "disc", ("coach",)),
+    ("Zwennemar Reizen", "GROUPS  ·  SCHOOLS  ·  CREWS  ·  01632 960 889", "round", "", ("coach",)),
+    ("Lijnvaro", "THE REGION BY BUS  ·  01632 960 904", "round", "disc", ("city bus",)),
+    ("Oudermare City Lines", "TICKETS  ·  01632 960 927", "italic", "", ("city bus",)),
 )
 HIGH = len(COMPANIES) * (NAME + LINE) + NAME
 

@@ -265,6 +265,9 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
     for it in getattr(s, "drives", ()):          # task 0846c
         if it.thing is not None and it.thing.name in names:
             left.append(f"Drive '{it.name}' is not copied: the copy stands still – draw it a path of its own")
+    for it in getattr(s, "trains", ()):          # task 0905e2
+        if any(c.thing is not None and c.thing.name in names for c in it.cars):
+            left.append(f"The trip of '{it.name}' is not copied: the copy stands still – send it along the track too")
     flex = []
     for i, it in enumerate(s.flex):
         parts = [it.part] if (it.kind == "HOSE" or it.made_links) else _refs(it.links)
@@ -859,7 +862,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             _flex(scene, one, copies, uids, by_uid, src, build_now=False)
             _labels(scene, one, copies, src)
             from . import moving_water                       # task 0862b: a copy moves the water as its original does
-            moving_water.add(scene, [copies[o.name] for o in moving_water.names_in(src, copies)])
+            moving_water.add_copies(scene, src, copies)
             one["weld_keys"] = welds.copy_to(scene, one.get("_welds", []), copies, src=src, rebuild_now=False)
             one["copy_root"] = top.name
             one["name"] = name

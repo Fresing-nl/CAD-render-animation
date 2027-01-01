@@ -102,8 +102,10 @@ def names(scene) -> set:
     from . import drive, moving_water
     if getattr(scene.fresing, "background", None) != "SEA" or maker_terrain.collection(scene) is None:
         return set()
-    out = {drive.thing_of(scene, it) for it in drive.items(scene)} | set(moving_water.nodes(scene))
-    return {o.name for o in out if o is not None}
+    ring = moving_water.ringed(scene)                    # task 0862e: a vessel on the open sea keeps her ring, one in a harbour not
+    ticked = [o for o in moving_water.nodes(scene) if o.name not in ring]
+    out = {drive.thing_of(scene, it) for it in drive.items(scene)} | set(ticked)
+    return {o.name for o in out if o is not None} | moving_water.hull_names(scene, ticked)
 
 
 def water(scene):
@@ -135,7 +137,7 @@ def lay(scene, win, first: int, **kw):
 # ---------------------------------------------------------------------------------------------------- what is drawn
 
 def look(scene, carrier) -> None:
-    """The carrier is never drawn; the sea gets its modifier (last) and its foam."""
+    """The carrier is never drawn; the sea gets its modifier before floods and contact foam."""
     if not carrier.hide_render or not carrier.hide_viewport:
         carrier.hide_render = carrier.hide_viewport = True
     ob = sea_object(scene)
@@ -148,8 +150,7 @@ def look(scene, carrier) -> None:
         mod.show_viewport = mod.show_render = False
     if mod.node_group != ng:
         mod.node_group = ng
-    if ob.modifiers[-1] != mod:
-        ob.modifiers.move(ob.modifiers.find(MOD), len(ob.modifiers) - 1)
+    wading_look.sea_order.ensure(ob.modifiers)
     sock = _socks(mod)["Numbers"]
     if sock.value != carrier:
         sock.value = carrier
@@ -167,7 +168,7 @@ def write(scene, rt, carrier, here) -> bool:
     """The windows' pictures for the sea's modifier; ``here`` = the areas that have one."""
     ob = sea_object(scene)
     mod = ob.modifiers.get(MOD) if ob is not None else None
-    if here and (mod is None or mod.node_group is None or ob.modifiers[-1] != mod):
+    if here and (mod is None or mod.node_group is None):
         look(scene, carrier)
         mod = ob.modifiers.get(MOD) if ob is not None else None
     me = carrier.data

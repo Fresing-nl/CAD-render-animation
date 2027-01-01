@@ -242,7 +242,7 @@ In the app's own window on the test machine, which draws without a graphics card
 
 # 0863h – Real weather for a day (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0863e (same panel rows) and 0863c · **Branch:** the session's
+**Who:** second AI · **Assigned:** GPT-6.3 Astra · Medium · **Status:** ready for the lead · **Branch:** `task/0863h-real-weather`
 **Area:** new `core/weather_map.py` (from the study's prototype), `core/place_store.py` (one row in `SOURCES`), `blender/place_fetch.py` (one function through `_asked`), the row in 5 Scene & Render > Weather & time, `docs/COMPANY-USE.md`, tests, guide
 
 1. A tick **"Weather of that day"** under the real sun, off from the start. Now and the next days: MET Norway (forecast worldwide, waves for northern Europe). Read its terms again at the source: the app's name and a contact in every request, no more often than allowed, the credit line. A new row asks every user for a new yes.
@@ -251,3 +251,19 @@ In the app's own window on the test machine, which draws without a graphics card
 4. Kept beside the project, used later without a network, never asked again by itself.
 
 **Done when:** five kinds of day as pictures from saved answers · refused, slow and broken answers each give one plain sentence · `[full run]`, report, queued.
+
+**Report · 31 Dec 2026 · second AI**
+
+[Five pictures and the saved examples](0863/h/PROGRESS.md) · [Where the code lives](layout/0863h.md)
+
+**What changed.** Tick **Weather of that day** below the real sun or its clock in Weather & time. Type a report for any date, or save the project and ask for a forecast. The editable preview shows the local clock's UTC moment, the weather in words and numbers and the changes to the sea. Only **Use this weather** changes the project. Changing the place or clock blocks an old forecast. Applied values stay editable. **Read saved forecast** uses the matching answer in `<project>_weather`. Opening, moving the clock and rendering never ask online.
+
+**What the numbers mean.** [Locationforecast](https://api.met.no/doc/locationforecast/datamodel) gives cloud, wind and precipitation. The app estimates sight from fog and precipitation, and fresh snow from water equivalent. [Oceanforecast](https://api.met.no/doc/oceanforecast/datamodel) supplies combined height and direction in northern European waters. The peak period is the app's usual estimate for that height. These estimates are labelled. Applying waves converts compass direction to degrees from the bow and clears both extra swells. A Custom sea switches to North Sea. Missing waves leave the sea alone.
+
+**Permission.** Checked MET Norway's [terms](https://api.met.no/doc/TermsOfService) and [licence](https://api.met.no/doc/License). Weather needs its own yes per user and server, even with company access on. The app sends four-decimal coordinates with its name, version and GitHub contact. It waits at least three hours per product and point, longer when asked, and revalidates with Last-Modified when available. Credit is in the preview, saved answer and guide. An authorised person must accept the terms. No live forecast was requested.
+
+**Checks on Linux.** The first test failed on the missing weather module. All 22 new tests passed, including a local server, separate consent, refusal, timeout, malformed data, rate limits, offline reopening of `Météo.blend`, and applying waves over two existing swells. Also passed 191 place tests, 127 weather, sun, sea and undo tests, 12 selected tour checks and the new weather PC check (15 s). Five invented answers drove the same test crane and quay in Blender 5.2.3 LTS on CPU. The guide, Show me lesson, search, tour, company notes and What's new were updated.
+
+**Verification and handoff.** All 10 guide source checks and 65 guide and search checks passed. Added search terms to keep the time of day and ground mark colours in the top three. The remaining browser test timed out with Chromium's command-line page dump. The same test passed with Playwright loading that page in headless Chromium at 1920 × 1080. The official Blender desktop download returned HTTP 403, so local checks used Blender as a Python module. The full run includes two new desktop checks for the preview and undo. Local CI precheck passed. One `[full run]` push requested, with GitHub Actions results unavailable from this Git-only connection. No queue or merge.
+
+**Assignment.** GPT-6.3 Astra · Medium in the task list. This session identifies itself as GPT-6 Codex and does not expose a more specific model or effort setting. Medium suited the work. No subagents or merge rework.

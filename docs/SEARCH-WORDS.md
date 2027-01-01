@@ -70,13 +70,16 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | cascade, dam, barrage, sluice, sluice gate, white water, waterfalls, spray, falls | #water-falls |
 | step in the river, river falls, height of the waterfall | #water-drop, #water-falls |
 | moving water, water round a part, splash, spray, bow wave, water follows, water simulation, fluid, foam behind a part, muddy water, wet parts, spray drops | #moving-water |
-| shed, store, office, warehouse, buildings, yard, apron, levelling, move a building, place a building | #outdoor-buildings |
+| draw a yard, shed, store, office, warehouse, buildings, yard, apron, levelling, move a building, place a building | #outdoor-buildings |
 | open the garage door in the animation, garage door | #maker-doors |
 | concrete mixer, mixer truck, cement mixer, truck mixer, refuse collector, garbage truck, bin lorry, dustcart, own logo on a truck, company name on a truck, livery, paint scheme, vuilniswagen, betonmixer, Fahrmischer, Müllwagen | #vehicle-paint |
 | parking, car park, parking lot, parking garage, multi-storey, parking bay, lorry yard, truck parking, carpark, parkeerplaats, parkeergarage, Parkplatz, Parkhaus | #car-parks |
 | railway, railroad, rails, rail track, train track, tram, tramway, light rail, metro, crane rail, narrow gauge, sleepers, ties, ballast, spoor, spoorlijn, rails in de straat, kraanbaan, Gleis, Schiene, Bahn, Straßenbahn | #railway-tracks |
-| turnout, railway switch, points of a track, frog, railway crossing, diamond crossing, wissel, kruising van sporen, Weiche | #railway-turnouts |
+| turnout, American railway, switch stand, British track, Japanese track, desert railway, ore line, railway switch, points of a track, frog, railway crossing, diamond crossing, wissel, kruising van sporen, Weiche | #railway-turnouts |
 | railway yard, shunting yard, marshalling yard, sidings, ladder of tracks, emplacement, rangeerterrein, Rangierbahnhof | #railway-yard |
+| industrial yard, factory yard, random yard, harbour, port, wharf, meadow, countryside, random surroundings, hafen, haven, kade, bedrijfsterrein | #outdoor-generate |
+| concrete slab, paving, asphalt, quay wall, bollard, fender, fence, gate, sheet piles, hek, zaun, kaai | #outdoor-surfaces |
+| foundation, driveway to the hall, access road, level the ground under the hall | #outdoor-workshop-down |
 | parking slots, slots, bays on a deck, parking on my own model, car deck | #slots-here |
 | tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants, #plants-brush |
 | region, climate, country, tropical, palm trees, mediterranean, desert plants, from a place, coordinates, map link, other trees | #plants-region |
@@ -84,6 +87,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | spin, spinning, rotate, 360, all round, turn around, draaitafel, drehteller, rondje, rondgang, spinning video, spinning video of the machine | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |
 | explode, explosion, disassemble, take apart, dismantle | #exploded-views, #poses |
+| How can I slide a bearing out along its axis? | #exploded-views |
 | unscrew, screw out, bolts turn, nuts turn, thread, turning bolts, screwing | #unscrew-fasteners |
 | overnight, batch, later, background | #queue |
 | does render again wait for the queue | #queue-stop |
@@ -113,7 +117,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
 | waves, sea waves, swell, ocean, offshore | #ocean-types, #surroundings |
 | sea waves | #ocean-types |
-| sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
+| sun, sunny, daylight, night, rain, fog, snow, storm, change the time of day in Weather & time | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
 | polyhaven, ambientcg, ambient cg, free sky, free textures, cc0, cc0 textures, credit line | #poly-haven, #ambientcg |
 | pbr, albedo, normal map, roughness map, texture set, diffuse map | #texture-folder |
@@ -199,6 +203,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | company logo on the machine, sticker, our logo, logo on the machine, aufkleber | #how-customer-logo, #decals |
 | vessel at work step, vessel work step, the vessel step, step of the vessel at work | #vessel-work-step |
 | wake, trail, water behind the ship, turquoise water, churned water, calm lane, length of the wake | #vessel-work-trail |
+| speedboat, planing, planes, bow up | #vessel-work-fast |
+| heavy lift ship, semi-submersible ship, float-on, float on float off, ship sinks, load floats in, tugs, car carrier ramp, roll on roll off, ro-ro, jack-up legs, gangway to a platform, hatch covers open | #big-ships |
+| wet hull, waterline, splash, foam round a pile | #sea-edge |
 | second end, other end, last end, end of the lay, cable end over the stern, quadrant, quadrant lowering, second end lay | #second-end |
 | kabel, kabels, slang, slangen, sleepketting, kabelrups, schlauch, schläuche, kette, schleppkette | #cables, #hoses, #draw-chain |
 | render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |
@@ -249,6 +256,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | cam, camshaft, follower, tappet, valve, dwell, Geneva wheel, Maltese cross, indexing, latch, planetary gear, epicyclic, planet carrier, sun gear, ring gear, differential, end stop, two inputs | #follow-curve |
 | a joint that stops at its limit | #follow-curve |
 | sun position, sun path, real sun, coordinates, latitude, longitude, map link, google maps, time zone, summer time, daylight saving, north, compass, shadow study, sunrise time, sunset time | #real-sun |
+| weather of that day, weather forecast, wind report, wave forecast, MET Norway, past weather | #day-weather |
 | underwater, under the sea, below the surface, thrusters from below, hull from below, diving, submerged camera, god rays, sun beams in the water, caustics, murky water, half in half out, split shot, look under water, underwater style, deep blue, turquoise water, clear water, harbour water | #under-water |
 | under water sliders, more sunbeams, water colour greener or bluer, make the water bluer, make the water greener, less murky, brighter water, floating particles, reset the look under water | #under-water-sliders |
 | light theme | #look |
@@ -277,6 +285,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | pale paint, paint looks pale, washed out, faded, wrong colour in the render, old colours, agx, khronos, tone mapping, colour view | #true-colours |
 | google maps, openstreetmap, osm, map link, coordinates, latitude, longitude, real location, real site, my town, city, terrain from a map, height data, satellite, village, dutch coast, beach, tide, NAP | #real-place |
 | map credit, copyright line in the picture, line at the top of my picture, contributors | #real-place-credits |
+| many buildings make the project slow | #many-buildings |
 | small line about openstreetmap in my picture | #real-place-credits |
 | parked cars and lamps along the streets of a real place, parked cars, street lamps, traffic signs, ditches, orchards, crops, farm tracks | #real-place-things |
 | keep the cable tight when sheaves move, winch payout over moving sheaves | #moving-cable |
@@ -296,17 +305,22 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | how far can a joint go before it hits something | #joint-limits |
 | cross section of the ground, cutaway of the soil, look under the ground, inside the trench, burial depth, depth of burial, how deep is the cable, how deep the cable lies, show the depth of the cable, cable in the ground, underground, depth line, depth scale | #look-into-the-ground |
 | soil layers, strata, ground layers, earth layers, ground water, water table, geology | #look-into-the-ground-layers |
-| change the colours of the marks in the ground, ground mark colours, depth line colour | #look-into-the-ground-marks |
+| change the colours of the marks in the ground, ground mark colours, depth line colour, change ground mark colours, colours of the marks in the ground | #look-into-the-ground-marks |
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
 | spmt, modular transporter, self-propelled, transporter, heavy haul, move a ship section, many wheels, axle lines, load-out, load onto a barge | #heavy-transporters |
 | car, truck, lorry, van, trailer | #add-vehicles |
+| put a truck beside the machine | #add-vehicles |
 | side door, truck door, truck window, serving hatch, awning, market truck, sliding door of a truck | #truck-doors |
 | put a trailer behind my truck, how wide a road does a truck with a trailer need, truck with a trailer, truck and trailer, semi-trailer truck, articulated lorry, artic, tractor unit, change the trailer, hang a trailer on, combination, turning circle of a truck, oplegger, vrachtwagen met oplegger, Sattelzug, Auflieger | #truck-and-trailer |
 | put a train together, make a goods train, add a wagon to a train, random train, container train, ready-made train, put a train on the track, locomotive with wagons, railway wagons in a yard, freight train, passenger train, trein samenstellen, goederentrein, wagons, Zug zusammenstellen, Güterzug, Rangierbahnhof | #trains |
+| train, goods train, locomotive, animate a train, train animation, trein, Zug, bogies turn, set the points, turnout position | #train-drive |
+| gantry crane on rails, portal crane on rails, rail crane, machine on rails, kraan op rails, Kran auf Schienen | #train-own |
 | save my own truck, my own vehicle, keep a vehicle, save as mine, vehicle library, ready-made truck, frvehicle | #own-vehicles |
 | traffic, traffic on the road, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
 | why is the sand wet, wet sand, surf, breaking waves, breakers, swash, wash, waves on the shore, waves run up, branding, nat zand, golven op het strand | #beach-waves |
 | lift cables, hoist a cable, cable rack, cable over the machine, quadrant, crane lays a cable, slings on a cable, cable grip, load the machine | #cable-lift |
+| moor, berth, dock a ship, come alongside, crew transfer, bump and jump, tug and barge, towing, tow rope, station keeping, DP | #ready-manoeuvres |
 | sail a boat, steer a ship, ship along a line, captain, boat driving, manoeuvre | #drive-ship |
 | Claude, Claude Desktop, ChatGPT, artificial intelligence, assistant, chatbot, MCP, AI helper, connect an AI, let AI in | #ai-apps |
 | customer does not want AI, confidential model, privacy, secret model, no AI, AI permission, what does the AI see, NDA | #ai-level |
+| put a bus in the scene | #buses |

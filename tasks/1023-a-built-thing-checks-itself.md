@@ -303,3 +303,76 @@ Repeated with the final STEP files on Linux, using the app's rig and draft impor
 **Tests.** All eight new tests passed after the repair. The crane, chart, fit, rope and tangent group passed 168 tests. All 17 KB detail checks passed. Repeated the four extended Blender import tests on the final files, all passed. Built the guide and checked the new paragraph. The local CI precheck passed. All seven local animation clash tests passed too. That makes 200 different local tests.
 
 **Full run.** Both jobs with the new checks passed in [the first run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52878535846). Adding a separate file changed the test groups. In group 45, pytest passed but the verdict counted two skips where it allows one. The packaged self-test then ran out of time. GitHub refused the single-job retry (403). Reproduced the exact skip verdict locally with `test_print_files` (trimesh missing) and `test_web3d_keys` (meshopt bridge missing). Moved all eight checks beside the existing cylinder tests. This restores 1023d's grouping, with those files in groups 60 and 62. No CI changes or exclusions. The combined crane file passed all 109 tests locally. The same eight checks failed again against 1023d. The [corrected full run](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1023h-knuckle) is the second push for tests after that red result.
+
+### 1023g · The checker sees more and cries less · 30 Dec 2026
+
+**960 → 285 rows on ten drawings.** I examined the first 50 of each, or all if fewer. **149 of 156 confirmed (95.5%)** against the placed geometry and the project's rope rules. Every drawing cleared 90%. Seven uncertain rows count against the result. The remaining 129 platform rows are ungraded. No allowances in the comparison. A row is a witness, so several rows can describe one repair.
+
+The first five are the [1023a examples](1023/FOUND-first.md) at the same revisions. For the other five I chose defaults from 1023b covering the two largest sources of noise, cab access, a mast and boom pendants. Both passes used the same Close-up parts at rest. The base is `ccce9b7a8`. The branch is `task/1023g-checker-better`. No app shapes or versions changed.
+
+| Drawing | Before | After | Confirmed / read | Check s |
+| --- | ---: | ---: | ---: | ---: |
+| Truck with M loader | 12 | 16 | 16 / 16 | 1.358 |
+| Compact 6 m telehandler | 3 | 5 | 5 / 5 | 0.555 |
+| Cutter dredger | 23 | 24 | 23 / 24 | 0.590 |
+| AT-40 | 15 | 15 | 15 / 15 | 0.414 |
+| Crane platform | 153 | 179 | 46 / 50 | 8.596 |
+| Long round tractor | 48 | 15 | 14 / 15 | 0.774 |
+| Work boat 2 | 681 | 12 | 11 / 12 | 1.113 |
+| CC-100 | 21 | 12 | 12 / 12 | 0.589 |
+| Diesel cab forklift | 2 | 5 | 5 / 5 | 0.112 |
+| Rope crawler | 2 | 2 | 2 / 2 | 0.071 |
+
+**What the rows showed.** Numbers below are ranks in this run. For tube folds I also joined coincident vertices and counted intersecting face pairs with no shared vertex. For separate pieces I checked the actual faces and the location of the witness.
+
+- **Loader.** 1 is the tank in the slew cylinder. 2, 15 and 16 are the tank and both straps through the 35 mm base plate (104, 76 and 80 triangle pairs). 3–8 and 10–14 are the eleven gaps in the first list. 9 is the charge pipe in the belt (32 pairs).
+- **Compact.** 1–3 are the steering rod ends. 4–5 are the two head hoses folding across spans 2 and 14, with 64 and 65 face pairs.
+- **Cutter.** 1–4 are the boom ends, 5–7 oil pipes, 8–9 and 12–13 hoses, 14–17 stay ears. 10 is the oil pipe through the ladder plate (372 pairs). 11, the simplified lead to the frame head, remains uncertain. 18–19 and 21–24 are falls through the jib and booms. 20 is the floating hook.
+- **AT-40.** 1–3 are rollers at D/d 8, 4–12 and 15 the ten sheaves at 19.49 against 20. 13–14 are the drum and first roller at 12.8° and 28.2° off tangent.
+- **Platform.** 1, 14, 19 and 28 are the four uncertain third-boom stay terminals. 2–9 are the eight wire gaps. 10–13, 15–18 and 20–27 are the sixteen under-pipe ends. 29–39 are eleven bent tank vents in `platform_units.py`, each with 12 intersecting face pairs at a bend. 40–47 and 50 are supply hose gaps. 48–49 are the two wire pairs crossing at the crane frames.
+- **Tractor.** 1–6 and 13–15 are brake, lamp and steering gaps. 7–10 are two air hoses and two trailer cables with 240 face pairs each, one row per run. 11 is the tunnel and rear beam, 76 pairs but possibly a welded fit, counted uncertain. 12 is the charge pipe against the belt. Both door probes now reach the floor at 1.635 m.
+- **Work boat.** 1 is the mast cable above its lamp, 46 mm clear. 2–3 are the stored rope cutting the sloping deck. Its tail reaches 63 mm below the surface. 4 is a cable just entering the roof, possibly a feed, counted uncertain. 5–6 and 11–12 are four folded hoses (9, 6, 25 and 12 pairs). 7–10 are the boom in the ram, rod, ram collar and lever (56, 81, 8 and 14 pairs). All 663 turn-on-turn reports disappeared.
+- **CC-100.** 1–2 are the two rollers at D/d 8 and 3–12 the ten sheaves at 19.48. The shared lead wheel counts once. The auxiliary drum and the pin with running clearance are gone from the list.
+- **Forklift.** 1 and 5 are the 60 mm fender clashes. 2–4 are the three hoses folding at the mast top with two face pairs each. **Crawler.** 1–2 are the two 243 mm pendant gaps.
+
+**Controls.** Replayed the hoist drawings only for the 12 classes and four poses each in 1023b, using its seeds, control order and hook-height limit. Same-line head-wheel crossings **393 → 0**. All five deliberate 80 mm changes in the first list still register. Tested Full on the long round flat truck with 1017a `efa1d9dbf` (1,631 parts), a seeded Normal rope crawler and Close-up on the legacy site telehandler with 1023f `8f2f71596` (229 parts). The older base still has the legacy tyre maker failure at Close-up. A checkout without 1017a warns when Full shares Close-up. I tested the signed spin interface from 0896a separately, without combining the conflicting truck branches.
+
+**For 1023c.** [The note](layout/1023a.md) gives the one-call interface, maker rules and all 36 Normal times. On four Linux cores with Python 3.13.5, checking existing parts took 6.113 → 9.134 s total, 0.016–1.201 s each with the new checks. Making them took another 276 s. Reuse the drawing in each test. Normal rows went from 707 to 256. Those are raw totals, outside the precision sample. The city bus merits a look at the air tanks and straps through its floor and wheelchair plate. Without a declared destination the checker cannot tell similar outlets apart. Tube recovery needs the kit's cap and strip layout. Very small, rotated or simplified sheet cuts can escape the grid.
+
+**Tests and handoff.** The first 14 added cases failed on 1023a. All 39 final checker cases passed. A wider run during development passed 70 tests including the then-current 31 checker cases, flex kinds, reeving and rope way, with Blender deprecation warnings. Local CI precheck passed with the release lookup unavailable. One final `[full run]` push. GitHub Actions status is unavailable under this environment's Git-only access. No queue or merge. Second AI, Codex GPT-6. The brief requested GPT-6.3 Astra · High. The exact picker label and effort are unavailable here. High was appropriate for the geometry and precision checks.
+
+### 1023g · Follow-up with 1023d · 31 Dec 2026
+
+**Combined on `task/1023g-checker-better`.** Brought in main at `dc99838a1` and 1023d at `176853a89`. The checker follows the working layer on the drum and the moving wheels, including the reversed axis where a rope runs underneath. Only `HOIST WINCH DRUM` can carry the hoist. When Blender supplies that drum separately, the CAD index stays empty. Auxiliary and guy hardware are excluded.
+
+**What changed in the checks.** The old CC-100 test expected 12 small wheels. Running the same command on both complete 496-part drawings gave 12 on `f084b8467` with `--source` and zero on the repaired crane. The separate test with an undersized wheel split across two arcs reports it once. A test with a guy sheave placed beside the moving AT-500 line caught the checker selecting it for the hoist. The regression now checks that both lines follow identical paths and contacts with and without meshes, even with other hardware nearby.
+
+**Local results.** 119 passed. These cover 95 checker, tangent and reeving cases, 18 flexible-part cases and the six default rope sweeps against CAD steel. Blender gave deprecation warnings. The repository precheck passed with the release lookup.
+
+**Handoff.** [The full run at `a4e70ffb1` passed](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52875037386). GitHub counted 171 successful jobs including the verdict and eight skipped. Only this report and the [progress log](1023/g/PROGRESS.md) follow that run. No version change, queue entry or push to main for this follow-up. The lead handles landing with `--no-version`.
+
+**Model.** Codex on GPT-6. The picker label and effort are unavailable here. The requested GPT-6.3 Astra · High was appropriate for checking the contact geometry and both drawing paths.
+
+### 1023i · Second AI · 31 Dec 2026 · The lifting plan says where the hook cannot go
+
+**Result.** [Progress](1023/i/PROGRESS.md) · [Measured section through the crate and beam](1023/i/crate.jpg). On 1023d the AT-40 gave no warning at 61.5° luff and 11 m hoist. Now all 141 settings in [the replay](1023/d/obstructed.csv) warn. All twelve cranes stayed quiet at rest and set up. The new PC check, `lifting.hook_room`, lowers the block through the carrier and lifts clear. Show it went to frame 34.29, where Now confirmed 1.0 mm into the deck.
+
+**What changed.** The plan follows the complete block including its sheaves, the falls and the hanging load’s box relative to the moving steel. On the folded loader it also checks the last return span. The hook keeps moving while the load stands on the bed. The load follows its own baked position and rotation. The first overlap found gets one sentence and Show it. Earlier checks need running again. No change to equipment, joint limits, charts or lift settings.
+
+**One new warning.** The 21 tour tests and 46 saved-lift and ground tests passed. Of the checks logged in those runs only `cad_crate_on_timbers` gained a row. At frame 970.79 the box overlaps OUTRIGGER BEAM FL STAGE 2 by 4.4 mm. Independently, at X −4.2473 m and Y 4.5382 m the actual crate bottom is at Z 1.4070 m and the beam top at 1.4125 m. They share 5.5 mm vertically there, 81.3 mm four frames later. The test casts rays along all three axes through both meshes at the frame shown.
+
+**Local tests.** Linux, Blender 5.2.3 Python module. All 18 focused tests passed, including a sheave rim in a fast slew, a fall through a 3 mm plate, bed contact and 25 mm intrusion, a fixed hook and a tandem lift. All 67 function-list and PC-check tests passed after linking the new line to Lift path. The path, clearance, reopening, plan and tandem group passed 134 of 135 on the first run. The whole drag step exceeded its timing limit with other jobs running. All six path app tests passed on a separate run, 10.69 ms without the plan and 11.71 ms with it, the plan’s work 0.361 ms per step. The guide built and all 24 guide checks passed across runs, using Playwright with headless Chromium for the browser test after the command-line browser timed out. Verified the panel’s button binding and ran both operators. No desktop screenshot here. Repeated the eight unchanged-ground lifts after adding baked landing motion. Only the same crate warned.
+
+**Timing.** AT-40, pump skid, set down 3 m farther in X and 5 m back in Y, four CPU cores. Compared the complete Check along the path against the 1023d path module in the same Blender process. Warmed up both, then five rounds in the order before, after, after, before. With the 600 added 100 mm cubes at Y 6–13.6 m the site check counted 619 obstacles. Mean wall time went from 6.809 to 6.897 s (+1.3%), median paired change +0.9%. The search alone averaged 4.958 and 5.077 s (+2.4%). The new check took a median 83 ms.
+
+**Timing variation.** With the cubes at Y 16–35 m, the existing reach filter retained only 145 obstacles. Mean wall time in two runs rose 2.6% and 11.1% respectively. Timing the new check directly within each plan gave a median 2.2% in both. The closer arrangement above keeps all 600 within reach.
+
+**Limits.** This is the still lift. For an irregular load, an empty corner of the box can reach steel. Surface contact within 0.5 mm is ignored. The check subdivides motion near the steel to roughly 5 mm of travel. Very brief or shallower contact can escape it. A measured overlap is not a prescribed hook move.
+
+**Handoff.** `task/1023i-hook-has-room` from finished 1023d at `176853a89`. Only the running line went to main. The local precheck passed in full mode. The final push requests one full run. No queue or merge. Assigned GPT-6.3 Astra · High. The session identifies itself as Codex on GPT-6 without exposing the picker suffix or effort. High suited the moving geometry, independent measurements and timing work. No subagents.
+
+**Full-run correction.** [The first run at a83b7eedb](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52879985248) passed the new tests in Linux group 48. I missed the two list snapshots. Groups 51 and 53 found the new PC check and its link to Lift path. Regenerated `pccheck_dump_0585d1.json` and `functions_dump.json` with the two split tests’ `--write` commands. Only the new line, its registration and the function stamp changed.
+
+Group 45 reported two skips where it allows one. Adding a separate test file had repacked the existing tests. The job summary did not name the two skips. The print, web ride and meshopt tests with optional dependencies had all landed together. Keeping all 18 cases with the six existing lift-path app tests restores 1023d’s grouping, with those three files in groups 60, 58 and 62 respectively. No test removed, no limit or workflow changed.
+
+All 24 path app tests passed together in 130 s, including the drag at 9.77 ms without the plan and 9.63 ms with it. Both snapshot suites passed, five tests in 75 s. The local precheck passed. The first run ended after 82 minutes with 159 jobs green, the three failures above and their verdict red. The correction requests a second full run under the failed-run rule in SECOND-AI.md. It changes tests, snapshots and this report only.

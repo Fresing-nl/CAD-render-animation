@@ -104,6 +104,8 @@ class Block:
     body: object
     fixed: bool
     cuts: list = field(default_factory=list)
+    vent: tuple = (0., 0., 0.)
+    boards: tuple = ()
 
 
 def survey_classes():
@@ -137,6 +139,7 @@ def survey_classes():
         def steps(self, outline, treads, *a, **kw):
             self._cut("STEPS", "side", outline)
             self.note.treads = tuple(treads)
+            self.note.well_depth = kw.get("deep", .26)
 
         def ring(self, outline, look="side", n=64, side=0):
             return super().ring(outline, look, 28, side)
@@ -158,6 +161,13 @@ def survey_classes():
             super().door(s, outline, hinge, degrees, mat)
             self.lines.append(("door_fl", np.asarray(outline, float)))
 
+        def hatch(self, s, x, y=0., size=(.62, .72)):
+            s.note.vent = (x, *size)
+
+        def pair(self, parts, lamps=(), fixed=False):
+            if fixed and any(p.name == "STEP" for p in parts):
+                self.blocks[0].boards = tuple((p.V.min(0), p.V.max(0)) for p in parts if p.name == "STEP")
+
         def inside(self, s, *a, **kw):
             self.given, self.shut = Given(*a, **kw), s
 
@@ -170,7 +180,7 @@ def survey_classes():
                 self.lines.append(("door_rl", o[n:-1]))
             self.under, self.more = under, more
             return self
-    for n in ("mirror_head", "mirrors", "front_mirror", "camera_wing", "visor", "roof_deflector", "hatch", "antenna", "beacons", "deflectors", "back_fields", "back_wall", "usual_mounts", "pair"):
+    for n in ("mirror_head", "mirrors", "front_mirror", "camera_wing", "visor", "roof_deflector", "antenna", "beacons", "deflectors", "back_fields", "back_wall", "usual_mounts"):
         setattr(Survey, n, lambda self, *a, **k: None)
     return Survey
 
@@ -179,11 +189,18 @@ def survey_classes():
 def _reach(field_, at, way, most=4.0) -> np.ndarray:
     """How far one can go from places inside until the field is 0."""
     at, way = np.atleast_2d(np.asarray(at, float)), np.asarray(way, float)
-    a, b = np.zeros(len(at)), np.full(len(at), most)
-    for _ in range(30):
-        m = (a + b) / 2
-        inside = field_(at + way * m[:, None]) < 0
-        a, b = np.where(inside, m, a), np.where(inside, b, m)
+    # Each call to the body field evaluates seven curves. Batch three
+    # bisections at a time, following the same midpoints even on a return.
+    a, step = np.zeros(len(at)), most
+    offsets, row = np.arange(1, 8), np.arange(len(at))
+    for _ in range(10):
+        step /= 8
+        m = a[:, None] + step * offsets
+        inside = (field_(at.repeat(7, axis=0) + way * m.reshape(-1, 1)) < 0).reshape(-1, 7)
+        k = 4 * inside[:, 3]
+        k += 2 * inside[row, k + 1]
+        k += inside[row, k]
+        a += step * k
     return a
 
 
@@ -269,6 +286,16 @@ def _room(got, title, kind, size, drive) -> Room:
                        "front": float(o[:, 0].max()), "rear": float(o[:, 0].min()), "hinge": tuple(d.pivot), "how": d.how, "far": d.far}
     r = Room(kind, size, hand, B, g, got.blocks, got.under, doors, tuple(got.more.get("hatch", ())))
     r.says.update(_numbers(r))
+    # A bent bumper channel has no shell block. Measure its actual section and bow.
+    for part in got.fixed:
+        if part.name == "BUMPER" and len(part.V):
+            pts = part.V
+            nose, half, top = pts.max(0)
+            low = pts[:, 2].min()
+            ys = np.unique(pts[:, 1].round(1))
+            bow = _line((y, pts[abs(pts[:, 1]-y) < .06, 0].max()-nose) for y in ys)
+            r.says["bumper_channel"] = (*_r((nose, half, low, top), 5), bow)
+            break
     return r
 
 
@@ -370,11 +397,17 @@ BEHIND = {"behind_engine_wall": "Engine-side wall", "behind_hatch": "Behind the 
           "behind_door": "Inside the doors", "behind_roof": "Inside the roof", "behind_steps": "Under the steps"}
 SLOTS = {**INSIDE, **BEHIND}
 
+# The continuous INNER SHELL stays behind the fitted trim, including around the door and window reveals.
 # which pieces of today's drawing stand in a slot, and go when a part stands there: names begin so; "@" = only those where ``HALF`` says yes
 DRAWN = {"in_dashboard": ("DASHBOARD",), "in_instruments": ("INSTRUMENTS@own",), "in_screen": ("INSTRUMENTS@beside",), "in_wheel": ("STEERING WHEEL", "STEERING COLUMN"), "in_driver_seat": ("SEAT@driver",), "in_passenger_seat": ("SEAT@passenger",),
-         "in_rear_seats": ("SEAT@second",), "in_floor": ("FLOOR",), "in_tunnel": ("ENGINE TUNNEL@inside",), "in_linings": ("INNER SHELL@low",), "in_roof": ("INNER SHELL@high",),
+         "in_rear_seats": ("SEAT@second",), "in_floor": ("FLOOR",), "in_tunnel": ("ENGINE TUNNEL@inside",), "in_linings": (), "in_roof": (),
          "in_lockers_front": ("ROOF SHELF",), "in_bunk_low": ("BUNK@low", "PILLOW"), "in_bunk_high": ("BUNK@high",), "in_under_bunk": ("BUNK BASE@low",), "in_curtains": ("CURTAIN",),
-         "behind_engine_wall": ("FRONT WALL",)}
+         "behind_engine_wall": ("FRONT WALL",),
+         # The Full power train already supplies the bonnet's engine, cooler and fan.
+         "behind_grille": ("COOLER", "ENGINE BLOCK", "ENGINE HEAD", "ENGINE COVER", "ENGINE NUT",
+                           "ENGINE PUMP", "ENGINE PIPE", "ENGINE EXHAUST", "ENGINE FILTER"),
+         "behind_hatch": ("FILLER NECK", "FILLER CAP", "WIPER ROD", "WIPER MOTOR", "HEATER GRILLE", "HEATER BLADE"),
+         "behind_door": (), "behind_roof": (), "behind_steps": ("STEP LIGHT",)}
 HALF = {"driver": lambda r, c, _p: c[1] * r.hand > .10 and not _second(r, c), "passenger": lambda r, c, _p: c[1] * r.hand <= .10 and not _second(r, c), "second": lambda r, c, _p: _second(r, c),
         "own": lambda r, c, _p: abs(c[1] - r.hip[1]) < .20, "beside": lambda r, c, _p: abs(c[1] - r.hip[1]) >= .20,
         "low": lambda r, c, p: p.mat != "headliner" if p.name == "INNER SHELL" else c[2] < r.says.get("bunk_z", 9) + .30,
@@ -414,10 +447,18 @@ class Place:
 
 
 # what a part can ask for besides ``wide``, ``deep`` and ``high``
-ASKS = {"wide": "the room across, metres", "deep": "the room along the cab", "high": "the room upwards", "hand": "1 = the driver sits on the left, -1 = on the right",
+ASKS = {"transition": "end of the lower cover beneath a sleeper drawer from the back wall", "wide": "the room across, metres", "deep": "the room along the cab", "high": "the room upwards", "hand": "1 = the driver sits on the left, -1 = on the right",
+        "clearance": "vertical room above the underside of the upper bunk", "divider": "drop from rail to mattress, zero in a day cab",
+        "anchor": "lamp centre from roof zero (x, z)", "rise": "clearance housing above the floor", "pan_depth": "floor depth over the tilt arm", "start": "rear edge of the housing from floor zero", "heel_x": "heel position ahead of the back wall", "canopy": "grid of roof heights (x, y, z) from the slot zero",
+        "skid": "a skid plate already protects the bottom", "intake_low": "the air opening above the bumper foot",
+        "sill_height": "base of the fixed windscreen cowl above the hatch foot",
+        "carrier": "the front service mounting plane, x from this part’s zero", "swing": "opening angle of the service hatch in degrees",
+        "door_skin": "x, z and the y of the outer door sheet", "crown": "x, absolute y and the z of the roof lining",
+        "vent": "centre x, length and width of the roof hatch", "treads": "each tread’s height, depth and thickness", "open_steps": "exposed running boards",
         "driver_y": "y of the driver's middle from the zero", "front": "((y, x), …): the inside of the front from the zero, at the slot's height", "floor": "z of the floor from the zero",
         "tunnel_half": "half the engine tunnel's width", "tunnel_high": "its height above the floor", "knee": "how far down a dashboard may come before a knee, from the zero",
         "hip_high": "the hip above the floor", "back": "metres free behind the hip, up to the bunk, the second row or the wall",
+        "low_back": "metres behind the hip to the storage box that can project beyond the bunk",
         "foot": "half the width free on the floor, beside the engine tunnel", "dash": "(x of the dashboard's edge, z of its top, z of its underside) from the zero",
         "skin": "((x, ((z, half the width), …)), …): the walls at several places along the cab, from the zero", "lean": "degrees the wheel leans back from upright", "profile": "((z, half the width), …) of the walls from the zero",
         "roof": "((x, z), …) of the roof's inside from the zero", "fall": "how far the roof falls towards 1 m from its middle", "openings": "outlines (x, z) that stay open: windows, doors",
@@ -447,50 +488,86 @@ def _places(r: Room) -> dict:
     def put(slot, at, wide, deep, high, x=None, z=None, says=None, pair=False, on="cab", y=None):
         wide, deep, high = down(wide), down(deep), down(high)
         out[slot] = Place(slot, _r(at), wide, deep, high, _box(x or (0, deep), y or (-wide / 2, wide / 2), z or (0, high)), says or {}, pair, on)
+    # The low floors wrap the turbo and the charge pipes, then step in below
+    # the cushions. Keep the rear at the common height under the bunk drawer.
+    skirt, crown = {"town": (.465, .30), "site": (.49, .32), "long_square": (.49, .25)}.get(
+        r.kind, (s["tunnel_half"], s["tunnel_top"] - fl))
     # ---- the dashboard: from its edge towards the driver to the screen, down to the knees
     knee = min(hip[2] + DRIVER["thigh"] + .06, top - .20)
     half = around(dash + .02, knee, top) - .01
     ys = np.linspace(-half, half, 13)
     lines = np.min([r.ahead(ys, z, dash - .05) for z in (top, (top + knee) / 2, knee)], 0) - dash
-    put("in_dashboard", (dash, 0, top), 2 * half, float(lines[6]), top - fl, x=(-.03, down(lines[6])), z=(-(top - fl), .18),
-        says={"front": _line(zip(ys, np.maximum(lines, .02))), "driver_y": round(hip[1], 3), "knee": down(top - knee), "tunnel_half": s["tunnel_half"], "tunnel_high": down(s["tunnel_top"] - fl)})
+    column = _r((dash - wheel[0], top - wheel[2], max(knee, top - .30) - wheel[2]), 3)
+    # The front grab handle sits 55 mm inside the 30 mm door return.
+    # Leave space for the hand too where the grip crosses the dashboard end.
+    grip = r.doors["door_fl"]["front"] - .085 - dash
+    wing = half
+    if top - fl > .40 and -.03 < grip < max(.054, lines[-1] - .132) + .04:
+        wing = min(half, max(abs(hip[1]) + .39, half - .11))
+    put("in_dashboard", (dash, 0, top), 2 * wing, float(lines[6]), top - fl, x=(-.03, down(lines[6])), z=(-(top - fl), .18),
+        says={"dash": column, "floor": round(fl - top, 4), "front": _line(zip(ys, np.maximum(lines, .02))), "driver_y": round(hip[1], 3), "knee": down(top - knee), "tunnel_half": s["tunnel_half"], "tunnel_high": down(crown)})
     side = min(half - abs(hip[1]) - .03, .30)
-    put("in_instruments", (dash, hip[1], top), 2 * side, min(.30, float(np.interp(abs(hip[1]) + side, ys, lines)) - .02), .20, x=(-.12, down(min(.30, float(np.interp(abs(hip[1]) + side, ys, lines)) - .02))), z=(-.16, .16))
+    put("in_instruments", (dash, hip[1], top), 2 * side, min(.30, float(np.interp(abs(hip[1]) + side, ys, lines)) - .02), .20, x=(-.12, down(min(.30, float(np.interp(abs(hip[1]) + side, ys, lines)) - .02))), z=(-.16, .24), says={"dash": column})
     put("in_screen", (dash, h * .10, top - .08), .36, .16, .24, x=(-.10, .06), z=(-.14, .10))
     # ---- where the hands and the feet are
-    put("in_wheel", wheel, .50, .30, .50, x=(-.24, down(dash - wheel[0] + .15)), z=(min(-.30, round(max(knee, top - .30) - wheel[2], 2)), .24), says={"lean": 52.0, "floor": round(fl - wheel[2], 3), "dash": _r((dash - wheel[0], top - wheel[2], max(knee, top - .30) - wheel[2]), 3)})
+    put("in_wheel", wheel, .50, .30, .50, x=(-.24, down(dash - wheel[0] + .15)), z=(min(-.30, round(max(knee, top - .30) - wheel[2], 2)), .24), says={"lean": 52.0, "floor": round(fl - wheel[2], 3), "dash": column})
     a = math.radians(52.0)                                                             # along the column, just under the wheel
     put("in_stalks", (wheel[0] + .06 * math.cos(a), wheel[1], wheel[2] - .06 * math.sin(a)), .50, .16, .20, x=(-.10, .10), z=(-.10, .10), says={"lean": 52.0})
-    put("in_levers", (hip[0] + .30, h * (s["tunnel_half"] - .10), s["tunnel_top"]), .16, .30, .40, x=(-.15, .15))
+    # Leave space beside the seat cushion even where the tunnel extends underneath it.
+    put("in_levers", (hip[0] + .20, h * min(s["tunnel_half"] - .10, abs(hip[1]) - .390), fl + crown), .16, .30, .40, x=(-.15, .15))
     foot = min(float(r.ahead(hip[1], fl + .10)), float(r.ahead(hip[1], fl + .30)))
     free = abs(hip[1]) - s["tunnel_half"], around(heel[0] + .15, fl + .05, fl + .35) - abs(hip[1])      # to the tunnel, to the wall
-    put("in_pedals", heel, 2 * min(*(f - .01 for f in free), .24), foot - heel[0], .36, says={"wall": _line((z - fl, x - heel[0]) for z, x in s["front_wall"] if z < fl + .5)})
+    # The front spring head and damper eye sit beside the tunnel (Cab.suspension).
+    # If the floor cannot clear the tilt arm, press a well around it and put the feet outboard.
+    rise = max(0., round(r.under + .204 - fl, 4)) if min(free) > .12 else 0.
+    foot_y = h * max(abs(heel[1]), .732) if rise else heel[1]
+    out["in_dashboard"].says["rise"] = rise
+    put("in_pedals", (heel[0], foot_y, fl), .19 if rise else 2 * min(*(f - .01 for f in free), .24), foot - heel[0], .36, says={"wall": _line((z - fl, x - heel[0]) for z, x in s["front_wall"] if z < fl + .5)})
     # ---- the seats: zero under the hip, on the floor
     wide = 2 * min(around(hip[0], fl + .30, hip[2] + .45) - abs(hip[1]) - .02, abs(hip[1]) - .06)
-    behind = hip[0] - float(np.max(r.behind(hip[1], np.linspace(hip[2], hip[2] + .55, 4)))) - .02
-    rear = float(np.max(r.behind(0.0, np.linspace(fl + .4, fl + 1.1, 4)))) + .02           # of the second row
+    # The rear wall curves in above shoulder level in low cabs. Include the
+    # raised head restraint, both edges, when setting the slide and rake stops.
+    head_y = hip[1] + np.array([-.16, 0., .16])[:, None]
+    behind = hip[0] - float(np.max(r.behind(head_y, np.linspace(hip[2], hip[2] + .79, 10)))) - .02
+    rear = float(np.max(r.behind(0.0, np.linspace(fl + .4, fl + 1.1, 4)))) + .032          # leave room for the wall pocket behind the second row
     bunk = min(.80, max(hip[0] - .25 - s["back"], .46))                                    # how far a bunk comes forward
     behind = min(behind, hip[0] - s["back"] - bunk if s["bunk"] else 9.0, hip[0] - rear - .95 if s["rear_seats"] else 9.0)
+    # The simple under-bunk box can project past the mattress in a short sleeper.
+    base_size, base_at = laid(r.body, r.given)["BUNK BASE"]
+    low_back = hip[0] - base_at[0] - base_size[0] / 2 if s["bunk"] else behind
+    side = [np.asarray(o) for n, look, o in s["windows"] if look == "side"]
+    rail = max(float(o[:, 1].max()) for o in side) + .04
+    # When a raised head restraint reaches the divider rail, stop the seat before its front edge.
+    stop = min(behind, .20) if s["bunk"] and rail < hip[2] + .87 else behind
     for slot, p in (("in_driver_seat", hip), ("in_passenger_seat", pas)):
-        put(slot, (p[0], p[1], fl), wide, behind + .42, float(r.above(p[0] - .1, abs(p[1]))) - fl - .03, x=(-down(behind), .45), says={"hip_high": s["hip_high"], "back": down(behind), "tunnel_half": s["tunnel_half"], "foot": down(min(abs(p[1]) - s["tunnel_half"] - .01, wide / 2))})
+        put(slot, (p[0], p[1], fl), wide, behind + .42, float(r.above(p[0] - .1, abs(p[1]))) - fl - .03, x=(-down(behind), .45), says={"hip_high": s["hip_high"], "back": down(stop), "low_back": down(low_back, .001), "tunnel_half": s["tunnel_half"], "foot": down(min(abs(p[1]) - skirt - .006, wide / 2))})
     if s["rear_seats"]:
         x = rear
         put("in_rear_seats", (x, 0, fl), 2 * min(around(x + k, fl + .3, fl + 1.0) for k in (.0, .45, .95)) - .04, .95, float(r.above(x + .2)) - fl - .03, says={"hip_high": s["hip_high"], "tunnel_half": s["tunnel_half"]})
     # ---- all round
     x0, x1 = s["back"], min(foot, float(r.ahead(0.0, fl + .05)))
-    xs = np.linspace(x0, x1, 9)
-    put("in_floor", (x0, 0, fl), 2 * around((x0 + x1) / 2, fl, fl + .1), x1 - x0, .06, z=(-.05, .06),
-        says={"profile": _line((x - x0, w) for x, w in zip(xs, r.across(xs, fl + .03))), "tunnel_half": s["tunnel_half"], "tunnel_high": down(s["tunnel_top"] - fl)})
-    put("in_tunnel", (x0, 0, fl), 2 * s["tunnel_half"], x1 - x0, s["tunnel_top"] - fl)
+    # Trace both faces of the pan, including the tight return at the toe board.
+    xs = np.linspace(x0 + .005, x1 - .006, 35)
+    pan = np.minimum(r.across(xs, fl - .04), r.across(xs, fl + .01))
+    # Stop at the inboard edge of the riser (cab_kit.doorways), clear of the pocket as the door closes.
+    pan = np.minimum(pan, r.body.wide - .196)
+    transition = round(hip[0] - x0 - .20, 3) if s["bunk"] else 0.
+    put("in_floor", (x0, 0, fl), 2 * around((x0 + x1) / 2, fl, fl + .1), x1 - x0, max(.06, rise), z=(-.05, max(.06, rise)),
+        says={"profile": _line(zip(xs - x0, pan)), "transition": transition, "driver_y": foot_y, "rise": rise, "pan_depth": .012 if skirt > .40 else .038 if rise else round(np.clip(fl - r.under - .19, .012, .038), 4), "start": round(hip[0] + .35 - x0, 4), "heel_x": round(heel[0] - x0, 4), "tunnel_half": skirt, "tunnel_high": down(crown)})
+    put("in_tunnel", (x0, 0, fl), 2 * skirt, x1 - x0, crown, says={"transition": transition, "heel_x": round(heel[0] - x0, 4)})
     high = s["screen_high"] + .02
     zs = np.linspace(fl, float(r.above(s["mid"])) - .15, 11)
     open_ = tuple((n, _line((a - x0, b - fl) for a, b in o)) for n, look, o in s["windows"] if look == "side") + tuple((n, _line((a - x0, b - fl) for a, b in d["outline"])) for n, d in r.doors.items())
     put("in_linings", (x0, 0, fl), 2 * float(r.across(s["mid"], zs).max()), x1 - x0, float(zs[-1]) - fl, says={"profile": _line((z - fl, w) for z, w in zip(zs, r.across(s["mid"], zs))), "openings": open_,
-                                                                                                                              "skin": tuple((round(float(x - x0), 3), _line((z - fl, w) for z, w in zip(zs, r.across(x, zs)))) for x in np.linspace(x0 + .10, s["dash"], 5))})
+                                                                                                                              "skin": tuple((round(float(x - x0), 3), _line((z - fl, w) for z, w in zip(zs, r.across(x, zs)))) for x in np.linspace(x0 + .04, s["dash"], 13))})
     xs = np.linspace(x0 + .12, float(r.ahead(0.0, high)) - .05, 9)
     line = r.above(xs)
+    # A real transverse section for the liner and its lamps, including the high cab's steep brow.
+    xx, yy = np.meshgrid(np.linspace(xs[0], xs[-1] - .07, 23), np.linspace(0, .84, 9), indexing="ij")
+    zz = r.above(xx, yy)
+    canopy = tuple(tuple(_r(point, 4) for point in zip(a - x0, b, c - line.min())) for a, b, c in zip(xx, yy, zz))
     put("in_roof", (x0, 0, float(line.min())), 2 * float(r.across(s["mid"], float(line.min()) - .05)), float(xs[-1]) - x0, float(np.ptp(line)) + .03, z=(-.10, float(np.ptp(line)) + .001),
-        says={"roof": _line((x - x0, z - line.min()) for x, z in zip(xs, line)), "fall": round(float(r.above(s["mid"]) - r.above(s["mid"], .8)) / .64, 3)})
+        says={"canopy": canopy, "roof": _line((x - x0, z - line.min()) for x, z in zip(xs, line)), "fall": round(float(r.above(s["mid"]) - r.above(s["mid"], .8)) / .64, 3)})
     # ---- lockers: over the screen where the roof is high enough, over the bunk
     room_up = float(np.min(r.above(np.linspace(hip[0] + .45, float(r.ahead(0, high + .05)) - .10, 5)))) - high
     if room_up > .16:
@@ -504,25 +581,37 @@ def _places(r: Room) -> dict:
         z, zb = s["bunk_z"], s["bunk_z"] - .15
         half = around(x0 + .35, zb, z + .3) - .02
         put("in_bunk_low", (x0, 0, zb), 2 * half, bunk, .15 + .16, says={"base": round(zb - fl, 3)})
-        put("in_under_bunk", (x0, 0, fl), 2 * half, bunk, zb - fl)
+        put("in_under_bunk", (x0, 0, fl), 2 * half, bunk, zb - fl, z=(0, zb - fl),
+            says={"tunnel_half": s["tunnel_half"], "tunnel_high": s["tunnel_top"] - fl, "base": zb - fl})
         ceiling = float(np.min(r.above(np.linspace(x0 + .15, x0 + .65, 4))))
         if s["bunk_high"]:
             zu = s["bunk_high_z"] - .11
-            put("in_bunk_high", (x0, 0, zu), 2 * around(x0 + .35, zu - .05, zu + .3) - .04, .70, .11 + .14, says={"lower": round(zu - z, 3)})
+            bow = float(r.above(x0 + .58, .92)) - zu
+            put("in_bunk_high", (x0, 0, zu), 2 * around(x0 + .35, zu - .05, zu + .3) - .04, .70, .25, z=(-.06, bow),
+                says={"lower": round(zu - z, 3), "clearance": bow})
         elif ceiling - z > 1.05:
             put("in_lockers_rear", (x0, 0, ceiling - .36), 2 * around(x0 + .2, ceiling - .36, ceiling - .10) - .04, .36, .32)
     zs = np.linspace(fl + .05, float(r.above(x0 + .15)) - .06, 9)
     put("in_back_wall", (x0, 0, fl), 2 * around(x0 + .10, fl + .1, float(zs[-1]) - .1), .08, float(zs[-1]) - fl, x=(-.10, .08),
-        says={"wall": _line((z - fl, x - x0) for z, x in zip(zs, r.behind(0.0, zs, x0 + .3))), "openings": tuple((n, _line((y, z - fl) for y, z in o)) for n, look, o in s["windows"] if look == "back")})
-    side = [np.asarray(o) for n, look, o in s["windows"] if look == "side"]
-    rail = max(float(o[:, 1].max()) for o in side) + .04
+        says={"base": zb - fl if s["bunk"] else 0, "tunnel_high": s["tunnel_top"] - fl,
+              "wall": _line((z - fl, x - x0) for z, x in zip(zs, r.behind(0.0, zs, x0 + .3))),
+              "openings": tuple((n, _line((y, z - fl) for y, z in o)) for n, look, o in s["windows"] if look == "back")})
     if hip[0] - .22 - x0 > .10:
-        put("in_curtains", (hip[0] - .22, 0, rail), 2 * float(r.across(hip[0], rail)) - .06, hip[0] - .22 - x0, rail - s["dash_top"] + .15, x=(-(hip[0] - .22 - x0), float(r.ahead(0, rail)) - hip[0] + .10), z=(-(rail - s["dash_top"] + .15), .05),
-        says={"front": _line(zip(np.linspace(-.9, .9, 9), r.ahead(np.linspace(-.9, .9, 9), rail) - (hip[0] - .22)))})
+        mount = float(r.across(hip[0] - .246, rail - .082))
+        put("in_curtains", (hip[0] - .22, 0, rail), 2 * float(r.across(hip[0], rail)) - .06, hip[0] - .22 - x0, rail - s["dash_top"] + .15,
+            y=(-mount, mount), x=(-(hip[0] - .22 - x0), float(r.ahead(0, rail)) - hip[0] + .22), z=(-(rail - s["dash_top"] + .15), .05),
+            says={"half": mount, "openings": out["in_back_wall"].says["openings"], "divider": rail - s["bunk_z"] if s["bunk"] else 0,
+                  "front": _line(zip(np.linspace(-.9, .9, 9), r.ahead(np.linspace(-.9, .9, 9), rail) - (hip[0] - .22)))})
     put("in_lamps", (hip[0] + .15, 0, float(r.above(hip[0] + .15))), 2 * float(r.across(hip[0], float(r.above(hip[0])) - .10)), .60, .10, x=(-.30, .30), z=(-.10, 0),
-        says={"roof": _line((x, r.above(hip[0] + .15 + x) - r.above(hip[0] + .15)) for x in np.linspace(-.30, .30, 5)), "fall": round(float(r.above(s["mid"]) - r.above(s["mid"], .8)) / .64, 3)})
+        says={"canopy": canopy, "anchor": _r((hip[0] + .15 - x0, float(r.above(hip[0] + .15) - out["in_roof"].at[2]))),
+              "roof": _line((x, r.above(hip[0] + .15 + x) - r.above(hip[0] + .15)) for x in np.linspace(-.30, .30, 5)), "fall": round(float(r.above(s["mid"]) - r.above(s["mid"], .8)) / .64, 3)})
     put("in_things", (dash, 0, top), 2 * around(dash + .1, top - .02, top + .1) - .10, float(lines.min()) if lines.min() > .1 else .10, .25, says={"driver_y": round(hip[1], 3)})
     _behind(r, put)
+    from .cab_behind import _mounts
+    out["behind_door"] = _mounts.door(r, "door_fl")
+    _mounts.roof(r, put)
+    if "behind_steps" not in out and r.blocks[0].boards:
+        _mounts.boards(r.blocks[0], put)
     return out
 
 
@@ -536,7 +625,16 @@ def _behind(r: Room, put) -> None:
     x = max(q for _z, q in line)
     before = [b for b in r.blocks[1:] if not b.fixed]                                  # the block of the hatch, when the cab has one before its wall
     bump = [b for b in r.blocks[1:] if b.fixed]
-    put("behind_engine_wall", (x, 0, low), 2 * float(r.across(s["dash"], (low + high) / 2 if low > s["floor"] else s["floor"] + .1)), .12, high - low, x=(-.12, .0), says={"wall": _line((z - low, q - x) for z, q in line), "floor": round(s["floor"] - low, 3)})
+    # Space for the service carrier in the pressing. The nose of a curved hatch
+    # can lie well ahead of its upper edge. Keep the two side bays behind that edge.
+    carrier = x - .03
+    if before and any(c[0] == "HATCH" for c in before[0].cuts):
+        lid = before[0].body
+        carrier = min(x - .096, float(lid.front_at(.72, lid.top - .105)) - .115)
+        # Run the carrier to the service sill, including a low-entry overhang.
+        low = float(lid.low) + (.065 if lid.top - lid.low < .6 else .038)
+        line = [(z, outer(0., z)) for z in np.linspace(low, high, 9)]
+    put("behind_engine_wall", (x, 0, low), 2 * float(r.across(s["dash"], (low + high) / 2 if low > s["floor"] else s["floor"] + .1)), .16, high - low, x=(-.16, .0), says={"carrier": round(carrier - x, 4), "wall": _line((z - low, q - x) for z, q in line), "floor": round(s["floor"] - low, 3)})
     front = [c for b in before for c in b.cuts if c[0] == "HATCH"]
     if before:
         b = before[0].body
@@ -544,7 +642,10 @@ def _behind(r: Room, put) -> None:
         z0, z1 = float(b.low), float(b.top)
         hinge = r.hatch[0] if r.hatch else (x, 0, z1)
         put("behind_hatch", (x, 0, z0), 2 * float(b.side_at(x, (z0 + z1) / 2)) - .10, max(deep, .03), z1 - z0,
-            says={"outline": _line((y, z - z0) for y, z in front[0][2]) if front else (), "hinge": _r((hinge[0] - x, hinge[2] - z0), 3), "wall": _line((z - z0, outer(0.0, z) - x) for z in np.linspace(z0, z1, 7))})
+            x=(carrier - x - .005, max(deep, .03)), z=(0, max(z1, hinge[2]+.01)-z0),
+            says={"carrier": round(carrier - x, 4), "swing": r.hatch[1] if r.hatch else 0,
+                  "sill_height": round(min((z for c in main.cuts if c[0] == "COWL" for _, z in c[2]), default=z1) - z0, 3),
+                  "outline": _line((y, z - z0) for y, z in front[0][2]) if front else (), "hinge": _r((hinge[0] - x, hinge[2] - z0), 3), "wall": _line((z - z0, outer(0.0, z) - x) for z in np.linspace(z0, z1, 7))})
     for slot, names, blocks, pair in (("behind_grille", ("GRILLE", "SLOT"), r.blocks, False), ("behind_lamps", ("HEAD LAMP",), r.blocks, True), ("behind_steps", ("STEPS",), bump, True)):
         got = [(c, b) for b in blocks for c in b.cuts if c[0].startswith(names) and not c[0].endswith((" MESH", " BAR"))]
         if not got:
@@ -554,29 +655,42 @@ def _behind(r: Room, put) -> None:
         (a0, z0), (a1, z1) = o.min(0), o.max(0)
         if look == "side":                                                             # the steps: seen from the left
             y = float(b.body.side_at((a0 + a1) / 2, (z0 + z1) / 2))
-            put(slot, ((a0 + a1) / 2, y, z0), .40, a1 - a0, z1 - z0, x=((a0 - a1) / 2, (a1 - a0) / 2), y=(-.40, 0), says={"outline": _line((p - (a0 + a1) / 2, q - z0) for p, q in o)}, pair=True, on="frame")
+            put(slot, ((a0 + a1) / 2, y, z0), .40, a1 - a0, z1 - z0, x=((a0 - a1) / 2, (a1 - a0) / 2), y=(-.40, 0), says={"outline": _line((p - (a0 + a1) / 2, q - z0) for p, q in o),
+                "treads": tuple(_r((z - z0, b.well_depth, .028)) for z in b.treads), "open_steps": False}, pair=True, on="frame")
             continue
         yc = (a0 + a1) / 2 if pair else 0.0
         nose = float(b.body.nose_at(max(abs(a0), abs(a1)) if pair else 0.0, (z0 + z1) / 2))
         back = .30 if b.fixed else max(.03, min(.30, nose - .10 - x))
+        if slot == "behind_lamps" and b.fixed:
+            # The outer corner is occupied by the lens wrap. Put the driver
+            # behind the inboard projector, keeping its plug ahead of the shield.
+            yc = a0 + min(.010, (a1-a0)/2)
+            back = min(back, nose - float(b.body.back_at((z0 + z1)/2)) - .10)
+        if slot == "behind_grille":
+            # A shallow cooler is bolted to the wall. A long bonnet has a separate cradle at the nose.
+            at = round(max(carrier - nose, -.25), 4)
+            if front:
+                # A tall carrier has a separate drain over the latch.
+                lid = before[0].body
+                z0 = max(z0, float(lid.low) + (.110 if lid.top - lid.low > .8 else .086))
+            put(slot, (nose, yc, z0), a1 - a0, .032, z1 - z0, x=(at, at + .032),
+                says={"carrier": at, "outline": _line((p, q - z0) for p, q in o), "half": round(float(b.body.wide), 3)})
+            continue
         put(slot, (nose, yc, z0), a1 - a0, back, z1 - z0, x=(-back - .10, -.10), says={"outline": _line((p - yc, q - z0) for p, q in o), "half": round(float(b.body.wide), 3)}, pair=pair, on="frame" if b.fixed else "cab")
     if bump:
         b = max(bump, key=lambda b: float(b.body.nose)).body
         z0, z1 = float(b.low), float(b.top)
         ys = np.linspace(-1.1, 1.1, 9)
         nose = float(b.nose_at(0.0, (z0 + z1) / 2))
-        put("behind_bumper", (nose, 0, z0), 2 * b.wide - .10, .30, z1 - z0, x=(-.36, -.06), says={"front": _line(zip(ys, b.front_at(ys, (z0 + z1) / 2) - nose))}, on="frame")
-    d = r.doors["door_fl"]
-    y, (hx, hy, _z) = float(r.across((d["front"] + d["rear"]) / 2, max(d["low"] + .2, s["floor"]))) + WALL, d["hinge"]
-    zs = np.linspace(d["low"], d["high"], 9)
-    skin = np.min([_reach(main.body.field, np.stack([0 * zs + x, 0 * zs, zs], 1), (0, 1, 0)) for x in np.linspace(d["rear"] + .05, d["front"] - .05, 5)], 0) - y       # at each height where the door is narrowest
-    put("behind_door", (hx, y, d["low"]), WALL - .01, d["front"] - d["rear"], d["high"] - d["low"], x=(d["rear"] - hx, d["front"] - hx), y=(float(skin.min()) - WALL + .005, float(skin.max()) - .025),
-        says={"wall": _line(zip(zs - d["low"], skin)), "outline": _line((a - hx, z - d["low"]) for a, z in d["outline"]), "hinge": _r((0.0, hy - y), 3), "openings": tuple((n, _line((a - hx, z - d["low"]) for a, z in o)) for n, look, o in s["windows"] if n.startswith("DOOR") and look == "side")},
-        pair=True, on="door_fl")
-    xs = np.linspace(s["back"] + .1, s["dash"] - .05, 9)
-    line = r.above(xs)
-    put("behind_roof", (s["back"], 0, float(line.min())), 2 * float(r.across(s["mid"], float(line.min()) - .05)), s["dash"] - s["back"], WALL - .01, z=(0, float(np.ptp(line)) + WALL),
-        says={"roof": _line((a - s["back"], z - line.min()) for a, z in zip(xs, line))})
+        cuts = [c for shell in bump for c in shell.cuts]
+        intake = min((z for name, _, line in cuts if name == "INTAKE" for _, z in line), default=z1)
+        put("behind_bumper", (nose, 0, z0), 2 * b.wide - .10, .30, z1 - z0, x=(-.36, -.06),
+            says={"front": _line(zip(ys, b.front_at(ys, (z0 + z1) / 2) - nose)),
+                  "skid": any(c[0] == "SKID PLATE" for c in cuts), "intake_low": round(intake-z0, 3)}, on="frame")
+    elif "bumper_channel" in s:
+        nose, half, low, top, front = s["bumper_channel"]
+        put("behind_bumper", (nose, 0, low), 2*half, .30, top-low, x=(-.36, -.06),
+            says={"front": front, "skid": False, "intake_low": 0.}, on="frame")
 
 
 def places(r: Room) -> dict:
@@ -623,7 +737,7 @@ def misfit(m: Inner, p: Place) -> str:
 
 def choose(p: Place, choice: str = "") -> tuple:
     """(the part that stands there, "") or (None, why not). ``choice`` = a family; "" = the most common one. Of a family the largest that fits comes."""
-    every = [m for m in SHELF.list("inner") if m.slot == p.slot]
+    every = _modules().get(p.slot, ())
     if not every:
         return None, ""
     choice = choice or every[0].choice
@@ -697,18 +811,29 @@ def repeats(total: float, size: float, least_gap=.0) -> tuple:
     return n, round((total - n * size) / (n + 1), 5) if n else 0.0
 
 
-def misplaced(m: Inner, p: Place, r: Room, v: Optional[Values] = None, slack=.004) -> list:
+def misplaced(m: Inner, p: Place, r: Room, v: Optional[Values] = None, slack=.004, *, model=None) -> list:
     """For tests: does the part keep to its place and to the cab's room? Sentences, [] = yes."""
     v = v or values_at(m, p, r)
-    parts = m.make(v.at("full", False)).parts
+    parts = (model if model is not None else m.make(v.at("full", False))).parts
     P, out = np.concatenate([q.V for q in parts]), []
     for k, word in enumerate(("along", "across", "up")):
         lo, hi = p.box[k]
         if P[:, k].min() < lo - slack or P[:, k].max() > hi + slack:
             out.append(f"{m.label}: {word} it goes from {P[:, k].min():.3f} to {P[:, k].max():.3f}, its place from {lo:.3f} to {hi:.3f}")
     Q = P + p.at
-    if p.slot in BEHIND and p.slot != "behind_engine_wall":                            # (that one stands before the wall, in the open)
+    if p.slot == "behind_bumper" and "bumper_channel" in r.says:
+        ys, xs = zip(*p.says["front"])
+        if (P[:, 0] - np.interp(P[:, 1], ys, xs)).max() > -.020 + slack:
+            out.append(f"{m.label}: it crosses the face of the steel channel")
+    elif p.slot in BEHIND and p.slot != "behind_engine_wall" and not p.says.get("open_steps"):                            # (that one stands before the wall, in the open)
         off = np.min([b.body.field(Q) for b in r.blocks], 0)
+        if p.slot == "behind_hatch" and r.hatch:
+            # The hinge runs in the gap between shells. Count the two pin
+            # barrels as part of the skin, confined to 12 mm about its axis.
+            x, _, z = r.hatch[0]
+            barrel = (np.abs(abs(Q[:, 1]) - .37) <= .028) & (np.hypot(Q[:, 0]-x, Q[:, 2]-z) <= .012)
+            pins = np.repeat([q.name in ("FLAP PIN", "FIXED CLEVIS", "FLAP ARM") for q in parts], [len(q.V) for q in parts])
+            off[barrel & pins] = 0
         if off.max() > slack:
             q = Q[int(off.argmax())]
             out.append(f"{m.label}: it sticks {off.max() * 1000:.0f} mm out of the skin at ({q[0]:.2f}, {q[1]:.2f}, {q[2]:.2f})")
@@ -732,13 +857,16 @@ class Stand:
     v: Values
 
 
+STANDARD = "standard"
+
+
 def wanted(lay) -> dict:
     """{slot: family} of what was chosen by hand."""
     got = {i: lay.one(i) for i in SLOTS if i in lay.f}
     return {i: c for i, c in got.items() if c not in ("", STANDARD)}
 
 
-def filled(r: Room, want: Optional[dict] = None, own: Callable = lambda slot, m: {}) -> tuple:
+def filled(r: Room, want: Optional[dict] = None, own: Callable = lambda slot, m: {}, style: str = STANDARD) -> tuple:
     """([Stand], [(slot, why it does not go there)]) for a cab: in every slot the family chosen in ``want``, else its most common one; a slot without a part, or
     one whose place another part takes, keeps the simple piece. ``own(slot, part)`` = the part's own choices."""
     want, there, out, no = want or {}, places(r), {}, []
@@ -746,7 +874,10 @@ def filled(r: Room, want: Optional[dict] = None, own: Callable = lambda slot, m:
         if i not in there:
             no.append((i, f"{SLOTS[i]}: this cab has no place for it"))
     for i, p in there.items():
-        m, why = choose(p, want.get(i, ""))
+        choice = want.get(i, "")
+        if not choice and style in STYLES:
+            choice = next((m.choice for m in _modules().get(i, ()) if m.label == STYLES[style]), "")
+        m, why = choose(p, choice)
         if why and i in want:
             no.append((i, why))
             m = choose(p)[0]
@@ -757,35 +888,73 @@ def filled(r: Room, want: Optional[dict] = None, own: Callable = lambda slot, m:
             if n in want and n in out:
                 no.append((n, f"{out[n].part.label}: that place is taken ({small(st.part.label)})"))
             out.pop(n, None)
+    # The second pair shares the choice, but has its own opening and hinges.
+    if "behind_door" in out and "door_rl" in r.doors:
+        from .cab_behind import _mounts
+        p = _mounts.door(r, "door_rl")
+        m = out["behind_door"].part
+        out["door_rl"] = Stand(p, m, values_at(m, p, r, own(p.slot, m)))
     return list(out.values()), no
 
 
-STANDARD = "standard"
+FRONT_SLOTS = ("behind_engine_wall", "behind_hatch", "behind_grille", "behind_lamps", "behind_bumper")
+
+
+GROUP = "Inside the cab"
+FAMILIES: dict = {}
+STYLES = {"work": "Work truck", "comfort": "Comfort", "show": "Show truck"}
+WHOLE = Field("cab_set", "Whole cab", (Option(STANDARD, "Standard", 10.0),
+              *(Option(k, label, 0.) for k, label in STYLES.items())), True, GROUP)
+
+
+@functools.lru_cache(None)
+def _modules():
+    out = {}
+    for m in SHELF.list("inner"):
+        out.setdefault(m.slot, []).append(m)
+    return out
+
+
+def _families(shelf):
+    slots = {i: {} for i in SLOTS}
+    for m in shelf.list("inner"):
+        slots[m.slot].setdefault(m.choice, m)
+    for i, fam in slots.items():
+        if len(fam) > 1:
+            options = (Option(STANDARD, "Standard", 10.0), *(Option(k, FAMILIES.get(k, m.label), 0.0) for k, m in fam.items()))
+            own = {k: tuple(replace(f, id=f"{i}_{f.id}", group=GROUP) for f in m.fields) for k, m in fam.items()}
+            yield Field(i, SLOTS[i], options, True, GROUP), own
+
+
+@functools.lru_cache(None)
+def _choices():
+    return tuple(_families(SHELF))
+
+
+SHELF.changed.extend((_choices.cache_clear, _modules.cache_clear))
 
 
 def fields(sp: dict, shelf: Optional[Shelf] = None) -> tuple:
-    """A choice for every slot that has more than one family to choose from, and the chosen one's own."""
-    out = []
-    for i, label in SLOTS.items():
-        fam: dict = {}
-        for m in (shelf or SHELF).list("inner"):
-            if m.slot == i:
-                fam.setdefault(m.choice, m)
-        if len(fam) > 1:
-            out.append(Field(i, label, (Option(STANDARD, "Standard", 10.0), *(Option(k, FAMILIES.get(k, m.label), 0.0) for k, m in fam.items())), True, GROUP))
-            m = fam.get(sp.get(i))
-            out += [replace(f, id=f"{i}_{f.id}", group=GROUP) for f in m.fields] if m else []
-    return tuple(out)
+    """Only Full offers a new interior. Keep saved choices when switching back to Automatic."""
+    from . import cab_things
+    full = not sp.get("design") or sp.get("quality") == "full"
+    out = [WHOLE] if full or "cab_set" in sp else []
+    for field, own in _families(shelf) if shelf else _choices():
+        if not full and field.id not in sp:
+            continue
+        out.append(field)
+        # A saved choice reaches this lookup before the layout validates its type.
+        choice = sp.get(field.id)
+        if isinstance(choice, str):
+            out.extend(own.get(choice, ()))
+    return (*out, *cab_things.fields(sp))
 
 
-GROUP = "Inside the cab"                # (shown at full detail)
-FAMILIES: dict = {}                     # {family: its name in the list}, when that is not its first member's
-AS_USUAL.update(SLOTS)
-AS_USUAL.add("drive")
+AS_USUAL.update((*SLOTS, "cab_set", "drive"))
 DRIVE = Field("drive", "Steering wheel", (Option(STANDARD, "On the left", 1.0), Option("right", "On the right", 0.0)), True, "Cab")
 
 
-def _emptied(core: Piece, r: Room, gone: tuple) -> Piece:
+def _emptied(core: Piece, r: Room, gone: tuple, stands=()) -> Piece:
     """The cab without the simple pieces of these slots."""
     from . import slots as SL
     t = core.module
@@ -794,6 +963,15 @@ def _emptied(core: Piece, r: Room, gone: tuple) -> Piece:
         w = Values(t, v._got, v.level, v.split)
         m = t.make(w) if t.id.endswith("-core") else SL._whole(t, w, v.level)
         parts = [p for p in m.parts if owner(r, p) not in gone]
+        if "behind_engine_wall" in gone:
+            from .cab_behind.bulkhead import recessed
+            parts = recessed(parts, places(r)["behind_engine_wall"])
+        if "behind_door" in gone or "behind_roof" in gone:
+            from .cab_behind import _mounts
+            active = {st.place.slot for st in stands if st.part.moving}
+            parts = list(_mounts.attach(parts, active))
+            if v.split:
+                m = replace(m, doors={**m.doors, **dict(_mounts.shared_joints(stands))})
         return replace(m, parts=parts, seen=m.seen or m.parts, steer=() if "in_wheel" in gone else m.steer)
     mod = replace(t, id=f"{t.id}-without-{'-'.join(sorted(gone))}", make=make)
     return replace(core, module=mod, v=Values(mod, core.v._got))
@@ -822,23 +1000,27 @@ def _on_door(v: Values) -> kit.Model:
 
 def pieces(cab: Piece, r: Room, stands: list, of: str) -> tuple:
     """(the cab's own piece without what is replaced, the pieces of what stands in it). ``cab`` = the piece of its core, where it stands on the truck."""
-    from . import slots as SL
+    from . import cab_move, slots as SL
     gone = {st.place.slot for st in stands if st.place.slot in DRAWN} | {n for st in stands for n in st.part.takes if n in DRAWN}
     out = []
+    # The Full liner also supplies the door hinge. Its parent must still be the cab.
+    mount = cab_move.of_slot(cab.module, "cab", ())
     for st in stands:
         p, m = st.place, st.part
         kind = "inside" if p.slot in INSIDE else "behind"
         for side in (1, -1) if p.pair else (1,):
             called = "" if p.slot == "in_wheel" else p.slot + ("_r." if side < 0 else ".")          # before the names of its own moving parts
+            if p.on == "door_rl":
+                called = "behind_rear_door" + ("_r." if side < 0 else ".")
             at = _r((p.at[0] + cab.at[0], side * p.at[1] + cab.at[1], p.at[2] + cab.at[2]))
             node = p.on if side > 0 else SL.right(p.on)
             if node in ("cab", "frame"):
-                out.append(Piece(m, st.v, at, (1, side), kind=kind, prefix=called, shelf=of))
+                out.append(Piece(m, st.v, at, (1, side), node=mount if node == "cab" else "body", kind=kind, prefix=called, shelf=of))
                 continue
             d = r.doors[p.on]                                          # on a door: as the parts of the outside hang there (``slots._put``)
             hinge = tuple(round(a - b, 5) for a, b in zip((d["hinge"][0], side * d["hinge"][1], d["hinge"][2]), (p.at[0], side * p.at[1], p.at[2])))
             stand = SL.stands(cab.module, cab.v).get(node, 0.0)
             hung = replace(m, id=f"{m.id}-{node}", make=_on_door)
-            out.append(Piece(hung, Values(hung, {**st.v._got, "_part": f"{of}.{m.id}", "_doors": ((node, hinge, d["how"], d["far"] * side, "", float(stand)),), "_right": side < 0, "_called": called}), at, kind=kind, shelf=of))
+            out.append(Piece(hung, Values(hung, {**st.v._got, "_part": f"{of}.{m.id}", "_doors": ((node, hinge, d["how"], d["far"] * side, "", float(stand)),), "_right": side < 0, "_called": called}), at, node=mount, kind=kind, shelf=of))
             SL._HUNG[f"{of}.{m.id}.{m.version}"] = m
-    return (_emptied(cab, r, tuple(sorted(gone))) if gone else cab), out
+    return (_emptied(cab, r, tuple(sorted(gone)), stands) if gone else cab), out

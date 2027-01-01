@@ -35,7 +35,7 @@ CLOSE_TO, NEAR_TO = 3000.0, 40000.0               # m of track in all: rails wit
 SKIN = 0.012                # m the bed's surface lies under the stones' tops
 PAVED = 1.6                 # m from the middle where a paved track's own paving ends
 PAVE_LOW = 0.0035           # m its top lies under the rails' (the ground's: rail_bed.STREET_LOW)
-STONES = ("grey", "basalt", "red", "pale")
+STONES = ("grey", "basalt", "red", "pale", "ochre")
 SURFACES = ("panels", "asphalt")
 WEEDS = 6                   # shapes
 
@@ -73,8 +73,9 @@ def usual_look(t: N.Laid) -> Look:
     yard = not street and use < 0.5
     return Look(age, use, {"NEW": 0.0, "SLIGHT": 0.15, "WORN": 0.6}[age] * (1.0 if yard or street else 0.5),
                 {"nl_yard_timber": "red", "de_side": "basalt", "de_steel": "basalt", "de_main": "basalt", "factory": "red",
-                 "us_main": "red", "us_yard": "basalt", "tram_ballast": "basalt"}.get(k.id, "grey"),
-                "asphalt" if k.id in ("tram_street", "crane") else "panels", 0.45 if age == "WORN" and k.bed == "ballast" else 0.0)
+                 "us_main": "red", "us_yard": "basalt", "tram_ballast": "basalt",
+                 "jp_main": "basalt", "jp_side": "basalt", "desert_main": "pale", "haul_main": "ochre"}.get(k.id, "grey"),
+                "asphalt" if k.id in ("tram_street", "crane", "us_street") else "panels", 0.45 if age == "WORN" and k.bed == "ballast" else 0.0)
 
 
 def look_dict(look: Look) -> dict:

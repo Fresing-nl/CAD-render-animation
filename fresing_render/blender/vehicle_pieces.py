@@ -28,7 +28,7 @@ VERSION = 2
 
 def letters(key: str, split: bool, part: str) -> str:
     """A name of letters only for a shape: Blender sorts the objects of a collection by name, and digits in a way of its own."""
-    h = hashlib.sha256(f"{int(split)}|{part}|{key}".encode()).digest()[:8]
+    h = hashlib.sha256(f"{modular.split_of(key, split)}|{part}|{key}".encode()).digest()[:8]
     return "".join(chr(97 + (b >> 4)) + chr(97 + (b & 15)) for b in h)
 
 
@@ -112,6 +112,10 @@ def full_library(sp, key: str, split: bool, lib: dict) -> dict:
     for k, ob in out.items():
         if k.startswith("full"):
             ob[CARRY] = json.dumps([n for n in out if n.startswith("carry")])
+            # Keep the lamp carrier with its Full shape on save. The truck itself uses only the carrier's mesh.
+            carrier = k.replace("full", "carry", 1)
+            if carrier in out:
+                ob[CARRY + "_object"] = out[carrier]
     return _named(out, key, w.meta)
 
 
@@ -161,7 +165,7 @@ def _piece(have, s, part, level, tag, split):
         me = B._mesh(name, s.data[tag], s.data["meta"]["names"][tag], assembly.lamps_in(s, part), s.data["meta"]["pivots"].get(part) if part not in ("", "body") else None)
         ob = have[key] = bpy.data.objects.new(name, me)
         ob[PIECE], ob[B.PART + "_level"] = key[0], level
-        if part in ("", "body"):
+        if part == ("cab" if s.data["meta"].get("springs") else "body") or not part:
             ob["fr_vehicle_of"] = s.key
     return ob
 

@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _look, _shot, _update, stop, tour_set
 
 
-@tour_set("drive_sea", "Drive a ship", "test_thrusters.step", added="0.2.737", order=618)
+@tour_set("drive_sea", "Drive a ship", "test_thrusters.step", added="0.2.737", changed="0.2.757", order=618)
 def build_drive_sea(b: Build):
     """Task 0843b: the workboat test model sails a line in a bend; her propellers and her wake follow."""
     from mathutils import Matrix, Vector
@@ -54,3 +54,37 @@ stop("drive_ship_live", MOTION, "drive_sea", "Drive a ship yourself",
      "Q and E push her sideways, A and D turn her where she lies, Space stops her and keeps her there. Enter keeps the drive, Esc "
      "throws it away.",
      where=places.where("FRESING_PT_drive"), shot="Tour: drive a ship", since="0.2.737", check=_check_live, order=989.8)
+
+
+@tour_set("manoeuvres", "Ready manoeuvres of a ship", "test_thrusters.step", added="0.2.757", order=618.5)
+def build_manoeuvres(b: Build):
+    """Task 0843c: the workboat test model comes alongside a plain quay, goes clear of it and turns on the spot."""
+    from mathutils import Matrix, Vector
+
+    from .. import build, manoeuvres
+    sc = b.scene
+    _look("PRODUCT")
+    a = manoeuvres.set_up_test(sc, build.model_roots(sc)[0])["animation"]
+    _update()
+    cam = _camera(b, "ISO", "Tour view", lens=28.0)
+    at, look = Vector((175.0, 55.0, 42.0)), Vector((70.0, -15.0, 4.0))
+    cam.matrix_world = Matrix.Translation(at) @ (look - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.data.clip_end = 5000.0
+    a.start_shot = _shot(b, "Tour: ready manoeuvres").name
+    a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
+
+
+def check_alongside(scene) -> str:
+    from .. import manoeuvres
+    r = manoeuvres.test_check(scene)
+    _check(0.0 < r["gap"] < 0.3, f"she lies {r['gap']:.2f} m off the quay")
+    _check(abs(r["turned"] - 180.0) < 5.0, f"she turned {r['turned']:.0f}° instead of 180°")
+    _check(not r["through"], "her line runs through " + ", ".join(r["through"]))
+    return f"{100 * r['gap']:.0f} cm off the quay, then turned {r['turned']:.0f}° in {r['seconds']:.0f} s"
+
+
+stop("ready_manoeuvres", MOTION, "manoeuvres", "Come alongside with one click",
+     "Press Build & play. The workboat comes to the quay, lies along it, goes clear and turns round where she is. Then select her and press "
+     "Ready manoeuvre… > Come alongside…, and click another place on the quay: she goes there next. Her line has points and dots you can drag.",
+     where=places.where("FRESING_PT_drive"), animation="She comes alongside", play=True, since="0.2.757", check=check_alongside, auto="clip",
+     order=989.85)

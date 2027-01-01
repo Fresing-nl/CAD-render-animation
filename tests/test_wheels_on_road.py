@@ -9,7 +9,7 @@ pytest.importorskip("bpy")
 from fresing_render.core import vehicles as V                        # noqa: E402
 from fresing_render.core.vehicles import far, kit, modular           # noqa: E402
 
-KINDS = ("van", "bus", "truck", "semi_curtain", "semi_low", "semi_container", "semi_heavy", "trailer_car", "trailer_drawbar", "wheel_loader", "forklift", "telehandler", "scissor")
+KINDS = ("van", "bus", "truck", "semi_curtain", "semi_low", "semi_container", "semi_heavy", "trailer_car", "trailer_drawbar", "wheel_loader", "forklift", "telehandler", "scissor", "boom_lift")
 SUNK = .013                                                          # a tyre is pressed in by up to 12 mm where it stands: it goes that far into the road
 
 
@@ -29,8 +29,10 @@ def wheels(kind):
 def test_every_wheel_stands_on_the_road(kind):
     got = wheels(kind)
     assert got
+    # Also check the lugged tread and solid tyres as drawn close up on the lifting machines.
+    levels = ("close", "near", "light") if kind in ("telehandler", "scissor", "boom_lift") else ("near", "light")
     for name, p, budget in got:
-        z = {level: min(q.V[:, 2].min() for q in modular.model_of(p, level, False, budget).parts) + p.at[2] for level in ("near", "light")}
+        z = {level: min(q.V[:, 2].min() for q in modular.model_of(p, level, False, budget).parts) + p.at[2] for level in levels}
         z["far"] = far.shell(modular.model_of(p, "near", False, budget), far.LIMIT - 24, p.v.tyre_r)[0][..., 2].min() + p.at[2]
         assert all(-SUNK <= q <= .0005 for q in z.values()), (name, {k: round(1000 * float(q), 1) for k, q in z.items()})
 

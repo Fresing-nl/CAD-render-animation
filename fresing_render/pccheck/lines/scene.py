@@ -504,6 +504,29 @@ def scene_under_water(ctx):
     return f"{words}; 6 looks; rendered in {info['seconds']} s"
 
 
+@line("scene.water_edge", "Sea: wet edges and foam round a pile and a crate that dips in", "0.2.756",
+      what="Task 0864a: a davit on its pile in a rough sea lowers a crate into the water and lifts it out, built; the pile and "
+           "the crate get wet, the crate comes out dripping and dries, unticked nothing of it is left; a picture just "
+           "after it came out (processor, draft)", order=1147)
+def scene_water_edge(ctx):
+    from ...blender import animation, float_example, water_edge, water_edge_example as W
+    scene = ctx.fresh(os.path.join(DATA, "test_float.step"))
+    out = W.set_up(scene)
+    animation.bake(scene, out["animation"])
+    bad = W.test_errors(scene)
+    _check(not bad, "; ".join(bad))
+    float_example.camera(scene, "Wet edge", eye=(5.0, -3.0, 2.2), at=(0.2, 2.6, 1.0), lens=35.0)
+    scene.frame_set(1 + round((W.UP + 1.1) * scene.render.fps))
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "water_edge", "The crate just out of the sea (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    scene.fresing.water_edge = False
+    _update()
+    left = [o.name for o in scene.objects if o.get(water_edge.ON) is not None]
+    _check(not left, f"unticked, still wet: {', '.join(left)}")
+    return f"pile and crate wet, the crate dries; rendered in {info['seconds']} s"
+
+
 @line("scene.sea_detail", "Sea: the fine sea (Medium) made for a shot – its time, size and picture", "0.2.397",
       what="Task 0404: the crane on a North Sea at Quality Medium; Make the fine sea as its button does (30 s of short "
            "waves at 24 fps, into the PC check's own folder), timed, its size on disk; the sea built again with it "
@@ -1082,6 +1105,38 @@ def scene_float_hits(ctx):
     return said
 
 
+@line("scene.ready_manoeuvres", "A ship comes alongside a quay by herself and turns on the spot", "0.2.757",
+      what="4 Motion > Drive along a path > Ready manoeuvre…: the workboat test model comes alongside a plain quay, lies "
+      "there without touching it, goes clear and turns round. Judge a boat close along the quay", order=1441)
+def scene_ready_manoeuvres(ctx):
+    import bpy
+    from mathutils import Matrix, Vector
+
+    from ...blender import animation, build, cameras, manoeuvres
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    root = build.model_roots(scene)[0]
+    _small_output(scene.fresing)
+    t0 = time.time()
+    got = manoeuvres.set_up_test(scene, root)
+    ctx.metric("plan two ready manoeuvres", time.time() - t0, "s")
+    animation.bake(scene, got["animation"])
+    r = manoeuvres.test_check(scene)
+    ctx.metric("she lies off the quay", 100.0 * r["gap"], "cm")
+    _check(0.0 < r["gap"] < 0.3, f"she lies {r['gap']:.2f} m off the quay")
+    _check(abs(r["turned"] - 180.0) < 5.0, f"she turned {r['turned']:.0f}° instead of 180°")
+    _check(not r["through"], "her line runs through " + ", ".join(r["through"]))
+    cam = cameras.add_camera(scene, "ISO", 30.0, name="PC check quay")
+    at, eye = Vector((95.0, -22.0, 6.0)), Vector((160.0, 40.0, 30.0))
+    cam.matrix_world = Matrix.LocRotScale(eye, (at - eye).to_track_quat("-Z", "Y"), None)
+    scene.camera = cam
+    berth = manoeuvres.M.berths(manoeuvres.DR.read(got["drive"]))[0]
+    tr = manoeuvres.DR.track_of(scene, got["drive"], animation.fps_of(got["animation"]))
+    scene.frame_set(int(min(range(len(tr)), key=lambda i: abs(tr.x[i] - berth.x) + abs(tr.y[i] - berth.y))) + 10)
+    bpy.context.view_layer.update()
+    _cpu_still(ctx, scene, "ready_manoeuvres", "A workboat alongside a quay (processor, draft)", model_check=False)
+    return f"{100 * r['gap']:.0f} cm off the quay, turned {r['turned']:.0f}°"
+
+
 @line("scene.drive_ship", "A ship sails the way she is driven, her propellers and wake follow", "0.2.737",
       what="A workboat (test model) sails a line in a bend with a Drive step: Build of the film; she keeps within 0.8 m of the drive, both "
            "stern propellers turn, the wake is made for her speed. Then made keys drive her and everything goes back. One small picture "
@@ -1155,6 +1210,61 @@ def scene_wake(ctx):
     return "live, a stop, Trail and Clear keys all show the right water"
 
 
+@line("scene.fast_boat", "A fast boat: bow up, the hollow behind her, 45 knots", "0.2.756",
+      what="The workboat (test model) at a quarter of its size, a 10 m boat: at 6 knots she lies as before, at 25 knots she "
+           "lifts her bow and leaves a hollow, a hump and white water behind her, at 45 knots the panel says that such a hull "
+           "does not go that fast. One small picture at 25 knots (processor, draft): judge the hollow right behind the boat",
+      order=1446)
+def scene_fast_boat(ctx):
+    import math
+
+    import bpy
+    from mathutils import Matrix, Vector
+
+    from ...blender import build, vessel_motion, vessel_work, wake_fast
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    s = scene.fresing
+    root = build.model_roots(scene)[0]
+    root.matrix_basis = Matrix.Scale(0.25, 4) @ root.matrix_basis
+    bpy.context.view_layer.update()
+    s.water_level, s.background, s.weather.bow = 1.0, "SEA", "POS_X"
+    s.vessel_work.mode, s.weather.vessel_speed = "AHEAD", 6.0
+    _check(wake_fast.boat(scene) is None and vessel_motion.rig("vessel") is None, "at 6 knots she is treated as a fast boat")
+    t0 = time.time()
+    s.weather.vessel_speed = 25.0
+    bpy.context.view_layer.update()
+    ctx.metric("Speed from 6 to 25 knots", time.time() - t0, "s")
+    p = wake_fast.now(scene)
+    up = math.degrees(math.asin(max(min((root.matrix_world.to_3x3().normalized() @ Vector((1.0, 0.0, 0.0))).z, 1.0), -1.0)))
+    _check(up > 1.0 and abs(up - math.degrees(p.trim)) < 0.1, f"the bow is {up:.1f} degrees up, not {math.degrees(p.trim):.1f}")
+    on = wake_fast._sea().modifiers[wake_fast.MOD]
+    times = {}
+    for show in (False, True):
+        on.show_viewport = show
+        t0 = time.time()
+        for f in range(20, 32):
+            scene.frame_set(f)
+        times[show] = (time.time() - t0) / 12 * 1000
+    ctx.metric("the hollow, per frame while playing", max(times[True] - times[False], 0.0), "ms")
+    s.weather.vessel_speed = 45.0
+    _check(any("Faster than" in w for w in wake_fast.words(scene)), "at 45 knots the panel does not say it is fast for her")
+    s.weather.vessel_speed = 25.0
+    lay = vessel_work.stored_layout(scene)
+    o = wake_fast._origin(wake_fast._sea())
+    mid = Vector((o.x + lay["mid"][0], o.y + lay["mid"][1], o.z))
+    cam = bpy.data.objects.new("PC check fast boat", bpy.data.cameras.new("PC check fast boat"))
+    scene.collection.objects.link(cam)
+    at, look = mid + Vector((-27.0, -12.0, 9.0)), mid + Vector((-8.0, 0.0, 0.0))
+    cam.matrix_world = Matrix.Translation(at) @ (look - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.data.lens, cam.data.clip_end = 32.0, 5000.0
+    scene.camera = cam
+    _small_output(s)
+    _cpu_still(ctx, scene, "fast_boat", "A 10 m boat at 25 knots (processor, draft)", model_check=False)
+    s.weather.vessel_speed = 6.0
+    _check(wake_fast._sea().modifiers.get(wake_fast.MOD) is None, "slow again, the hollow stayed")
+    return f"bow up {up:.1f} degrees at 25 knots, a hollow of {p.depth:.1f} m, gone again at 6 knots"
+
+
 @line("scene.moving_water", "Water that moves round parts", "0.2.674",
       what="A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built "
            "and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on "
@@ -1185,6 +1295,36 @@ def scene_moving_water(ctx):
     bpy.context.view_layer.update()
     _small_output(scene.fresing)
     _cpu_still(ctx, scene, "moving_water", "Water round a pile, a rock and a wheel", False)
+    return text
+
+
+@line("scene.moving_water_hulls", "A barge that moors moves the water", "0.2.756",
+      what="A river with a quay and a plain barge that comes up it, turns and moors, built and worked out: her hull as one "
+           "body, the window that goes along with her, the wave before her bow, how well the water meets the river at its edge, the "
+           "time per picture; rendered small (processor, draft): judge her wake, and no line round the moving water", order=2646)
+def scene_moving_water_hulls(ctx):
+    import bpy
+
+    from ...blender import animation, moving_water as MW, moving_water_harbour as MH
+    scene = ctx.fresh(CRANE_A)
+    d = MH.set_up(scene)
+    info = animation.bake(scene, d["anim"])
+    _check(not info["warnings"], "; ".join(info["warnings"]))
+    text = MH.check(scene)
+    a = MW.runtime(scene).areas[0]
+    first = max(a.film.kept)                            # (what is worked out already costs nothing)
+    a.film.work(first)
+    t0 = time.perf_counter()
+    a.film.work(first + 24)
+    ms = (time.perf_counter() - t0) / 24 * 1000
+    ctx.metric("moving_water.hull", ms, "ms")
+    text += f"; {ms:.0f} ms per picture ({'graphics card' if a.patch.CARD else 'processor'})"
+    MH.camera(scene)
+    scene.frame_set(320)
+    MW.sync(scene)
+    bpy.context.view_layer.update()
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "moving_water_hulls", "A barge in a river", False)
     return text
 
 
@@ -3552,7 +3692,7 @@ def maker_real_place_far(ctx):
 
 
 @line("maker.place_pieces", "Bridges, quays, fences and gardens of a real place", "0.2.750",
-      what="The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page "
+      what="The invented village again, 300 x 300 m: its gardens drawn, a hedge made an old dry stone wall and one garden removed (the page "
            "must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered "
            "small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses", order=2599)
 def maker_place_pieces(ctx):
@@ -3569,7 +3709,9 @@ def maker_place_pieces(ctx):
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "maker_place_pieces", "Gardens behind the village's houses (processor, draft)", model_check=False)
     g = [s for s in MX.pieces(scene) if isinstance(s, X.Garden) and s.style == "hedge"]
-    MX.change(scene, g[0].id, style="brick")
+    MX.change(scene, g[0].id, style="dry_stone", age=0.8)
+    ob = next(o for o in MX.objects(scene) if o[MX.TAG] == g[0].id)
+    _check(any("bw_" in m.name for m in ob.data.materials) and "fr_barrier" in ob.data.attributes, "the dry stone wall has not its own look")
     MX.remove(scene, g[1].id)
     _check(MP.changes(scene) == ["2 bridges, quays, fences or gardens"], f"the page would say: {MP.changes(scene)}")
     x, y = O.TEST_MACHINE
@@ -5098,6 +5240,41 @@ def scene_vehicles_train(ctx):
     return note
 
 
+@line("scene.vehicles_bus", "Buses: a city bus and a holiday coach with their signs, one at random for every sort of work", "0.2.757",
+      what="Two of the ready buses put down, with the time of each; the text of the sign changed on the page's rules; a bus at random for every sort of work and every place; "
+           "rendered small (processor, draft): judge the lit signs at the front and the side, the windows and the paint", order=2650.8)
+def scene_vehicles_bus(ctx):
+    import time as _time
+
+    from mathutils import Matrix, Vector
+
+    from ...blender import ops_vehicles as O, vehicle_sets as S
+    from ...core.vehicles import bus_uses as U, own as OW, page as PG, spec as SP
+    scene = ctx.fresh(CRANE_A)
+    ready = {i: sp for i, _n, sp in OW.ready("bus")}
+    _check(len(ready) == 12, f"{len(ready)} ready buses, not twelve")
+    p = PG.Page(ready["bus_town"])
+    _check(p.choose("sign", "7 Harbour") and p.sp["sign"] == "7 Harbour", "the sign does not take another text")
+    for k, u in enumerate(U.uses()):
+        got = PG.another(p.sp, k, (), u.id)
+        _check(got.get("use") == u.id and not SP.problems(got), f"{u.label} at random does not hold together")
+    for k, place in enumerate(U.PLACES):
+        _check(not SP.problems(PG.another(p.sp, 50 + k, (), "", place)), f"a bus for '{U.PLACES[place]}' does not hold together")
+    for name, sp, x, y in (("city", p.sp, 8.0, -40.0), ("coach", ready["bus_holiday"], 13.0, -44.5)):
+        t0 = _time.perf_counter()
+        S.put(scene, {**sp, "state": "DRIVING"}, x, y, 0.0)
+        ctx.metric(f"vehicles.bus_{name}", _time.perf_counter() - t0, "s")
+    _small_output(scene.fresing)
+    _update()
+    cam = O.test_camera(scene, "Buses")
+    eye, to = Vector((34.0, -33.0, 2.4)), Vector((9.5, -42.0, 1.7))      # (from the front, low: the signs are to be read; they stand 40 m beside the test crane)
+    cam.matrix_world = Matrix.Translation(eye) @ (to - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.data.lens = 50.0
+    _update()
+    _cpu_still(ctx, scene, "vehicles_bus", "City bus and coach (processor, draft)", False)
+    return f"two put down, {len(U.uses())} sorts of work and {len(U.PLACES)} places at random"
+
+
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
       what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
            "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "
@@ -5126,3 +5303,52 @@ def scene_car_parks(ctx):
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "car_parks", "Bays on a deck, a car park, a multi-storey (processor, draft)", model_check=False)
     return f"{note}; filled up in {fill:.2f} s; render {info['seconds']} s"
+
+
+@line("maker.area", "Surroundings maker: Generate a yard, quay or field round the machine; its pieces changed; a workshop put on a terrain", "0.2.757",
+      what="Fresing > Surroundings maker…, Outdoor, Generate a yard, quay or field…: each of the three kinds, small, round the test crane, which never "
+           "moves; Again and Back; the yard's fence changed to steel pales; a hall put on level ground of its own with a road to its door; "
+           "rendered small (processor, draft): judge a fenced yard at work: a hall, a gate on the road, stores, painted lines, vehicles and people, and trees outside",
+      order=2599)
+def maker_area_line(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import build, maker_area as M, maker_site, maker_terrain as MT, ops_maker_area as O, ops_maker_generate as OG
+    from ...core import area_gen as G
+    from ..checks import CRANE_A
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "area_generate"), "Generate is missing on the Outdoor tab")
+    root = build.model_roots(scene)[0]
+    stood = root.matrix_world.copy()
+    made = {}
+    O.forget()
+    for kind in G.KINDS:
+        O.FORM.update(kind=kind, size="S")
+        t0 = _time.perf_counter()
+        O.generate(scene, "1")
+        bpy.context.view_layer.update()
+        made[kind] = _time.perf_counter() - t0
+        _check(M.record(scene)["kind"] == kind and M.by_hand(scene) == [], f"Generate did not make a {kind}")
+        ctx.metric(f"maker_area.{kind}", made[kind], "s")
+    O.again(scene)
+    O.back(scene)
+    _check(M.record(scene)["number"] == 1, "Back did not bring the area from before")
+    O.set_up_test(scene)
+    words = O.check_test(scene)
+    _check((root.matrix_world.translation - stood.translation).length < 1e-6, "the crane moved")
+    scene.camera = O.test_camera(scene, "PC check yard")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_area", "A generated yard round the test crane (processor, draft)", model_check=False)
+    M.change(scene, G.FENCE, style="palisade")
+    _check(MT.current(scene).stamp(G.FENCE).style == "palisade" and M.by_hand(scene), "the fence did not change")
+    scene = ctx.fresh(CRANE_A)
+    MT.make(scene, 160.0, 160.0, 1.0, centre=(0.0, 70.0))
+    OG.forget()
+    scene.fresing.maker.tab = "OUTDOOR"
+    OG.FORM["size"] = "S"
+    OG.generate(scene, "2")
+    down = M.workshop_down(scene)
+    _check(bool(maker_site.buildings(scene)), "the hall is gone")
+    return f"{words}; made in {', '.join(f'{k} {v:.1f} s' for k, v in made.items())}; {down}; render {info['seconds']} s"

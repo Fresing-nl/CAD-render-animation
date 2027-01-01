@@ -259,7 +259,7 @@ def d_grabframe(v):
     W = gap + w + .06 * s
     hang(b, s, W, "black")
     for q in BOTH:
-        b.add(rbox("GRAB POST", "black", (.07 * s, .09 * s, zh), (.035 * s, q * gap / 2, zh / 2), .008, 1))
+        b.add(rbox("GRAB POST", "black", (.075 * s, .09 * s, zh), (.0375 * s, q * gap / 2, zh / 2), .008, 1))
         b.add(*(plate("ARM EAR", "black", rounded([(0, zh - .12 * s), (.03 * s, zh - .14 * s), (.10 * s, zh), (.06 * s, zh + .055 * s), (0, zh + .05 * s)], .02 * s, v.pick(4, 2, 1)), SIDE, *sorted((q * gap / 4 + e * .040 * s, q * gap / 4 + e * .055 * s)), 0) for e in BOTH))
         b.add(rbox("RAM FOOT", "black", (.07 * s, .10 * s, .06 * s), (.035 * s, q * gap / 4, .52 * s), .004, 1))
     b.add(*(rbox("GRAB BEAM", "black", (.07 * s, W, .09 * s), (.035 * s, 0, z), .008, 1) for z in (zh - .08 * s, .52 * s)))

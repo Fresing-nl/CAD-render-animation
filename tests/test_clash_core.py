@@ -433,6 +433,33 @@ def _star(teeth=0, r=0.05, depth=0.008, n=240, off=0.0, h=0.02):
 AXIS = (np.zeros(3), np.array([0.0, 0.0, 1.0]))
 
 
+def test_a_miss_is_enough_to_mark_a_point_as_not_round():
+    v, t = _star()
+    counts = []
+
+    def miss(pts):
+        counts.append(len(pts))
+        return np.ones(len(pts))
+
+    band = C.unround_band(v, t, *AXIS, miss)
+    assert band is not None and band[0].any()
+    assert len(counts) == 1
+
+
+def test_a_miss_can_rule_out_a_whole_turn_order():
+    v, _t = _star()
+    counts = []
+
+    def miss(pts):
+        counts.append(len(pts))
+        return np.ones(len(pts))
+
+    assert C.symmetry_order(v, *AXIS, miss) == 1
+    # After finding the sharp corners in both directions, one missed corner
+    # already makes 98% of the 24 impossible, for every candidate order.
+    assert sum(counts[2:]) <= 2 * C.PERIOD_MOST
+
+
 def test_the_symmetry_of_a_turning_part():
     """A 12-tooth wheel repeats after 1/12 turn. A round wheel has nothing
     that is not round (1). A round wheel 2 mm off its centre repeats after no step: turned by a small angle it lands

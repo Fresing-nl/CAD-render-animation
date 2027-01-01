@@ -421,6 +421,7 @@ def test_contents_list_shows_the_sections(page):
     subs = re.findall(r'<li class="toc3"><a href="#([^"]+)">', toc)
     assert len(subs) >= 50
     assert "cylinders" in subs and "light-look" in subs and "product-video" in subs
+    assert "real-place" in subs, "the map section after Outdoor must also appear in the printed contents"
     ids = set(re.findall(r'id="([^"]+)"', page))
     assert set(subs) <= ids
     order = re.findall(r'href="#([^"]+)"', toc)

@@ -71,8 +71,8 @@ def test_picking_an_ocean_keeps_the_beach_s_own_bed(film):
     assert abs(scene.fresing.sea_depth - max(1.0, c.edge_depth + c.sea_level)) < 1e-3
 
 
-def test_the_sea_moves_round_it_and_ends_in_nothing(film):
-    from fresing_render.blender import wading
+def test_the_sea_moves_round_it_and_ends_in_nothing(film, monkeypatch):
+    from fresing_render.blender import moving_water, wading
     scene, _got, _f = film
     rt = ready(scene, scene.frame_end)
     a = next(a for a in rt.areas if a.win.body == wading.SEA)
@@ -81,7 +81,14 @@ def test_the_sea_moves_round_it_and_ends_in_nothing(film):
     rim = np.concatenate([z[0], z[-1], z[:, 0], z[:, -1]])
     assert np.abs(rim).max() < 1e-3                                              # (no step where the window ends)
     sea = wading.sea_object(scene)
-    assert sea.modifiers[-1].name == wading.MOD
+    # 1026d: contact is measured on the displaced points, including the ones added by Moves.
+    assert list(sea.modifiers.keys())[-2:] == [wading.MOD, "Water's edge"]
+    # Writing another picture must not repeat setup just because the edge follows Moves.
+    def unexpected_setup(*args):
+        pytest.fail("Moves already has its carrier and its place before Water's edge")
+
+    monkeypatch.setattr(wading, "look", unexpected_setup)
+    assert wading.write(scene, rt, moving_water.objects(scene)[wading.SEA], [a])
     names = [p.ob.name for p in rt.parts]
     assert sum("TRACK LINK" in n for n in names) <= 2                             # (a track is one body)
 
@@ -131,6 +138,15 @@ def test_a_jump_gives_what_playing_gives(film):
     MW.forget()                                      # looked at first at another picture: the tracks stand elsewhere then
     ready(scene, 40)
     assert np.array_equal(one, picture())
+
+
+def test_a_machine_on_tracks_is_no_ship(film):
+    """Task 0862e: it stands 0.4 m clear of the bed at its start, so the tick took it for a hull that floats."""
+    from fresing_render.blender import moving_water as MW, moving_water_hulls as MH
+    scene, got, _f = film
+    rt = ready(scene, scene.frame_end)
+    assert not MH.floats(scene, got["machine"]) and not rt.hulls
+    assert all(it.body == "AUTO" for it in MW.settings(scene).parts)
 
 
 def test_the_surf_shows_with_a_machine_that_starts_in_the_water(film):

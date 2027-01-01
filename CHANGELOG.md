@@ -5,6 +5,351 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.757 – 1 Jan 2027 – The workshop with overhead crane: cut open from outside (0639b) · Many buildings, quick (0820c) · Ready manoeuvres for ships (0843c) · Generated yards, quays and fields (0860h) · Buses and coaches on the vehicle page (0888g) · Telehandlers and work platforms (0891d) · More truck bodies: car box, race team, stage, horse box and others (0893b) · Fire and rescue trucks (0894d) · More cranes: ten sizes on trucks, small ones on vans (0897a) · Railway tracks as in nine parts of the world (0904h) · Three locomotives in full detail (0905c1) · Goods wagons, behind the scenes (0905c2) · Trains go over the tracks (0905e2) · The driver's place (1017b1) · Cab seats and belts (1017b2) · Beds and storage in the sleeper (1017b3) · Floor, pedals and cab lights (1017b4) · Behind the service hatch (1017c1) · Inside the doors, roof and steps (1017c2) · A truck cab in one click (1017j) · Fabric, leather, wood and stitching (1017l) · Personal things and windscreen name plates in Full detail (1017m) · More detail for the things in a truck cab (1017s) · A closer look at cab materials (1017t) · Railway tracks and trains together (1036a) · Truck bodies, cranes and buses (1036b) · Platforms and ship manoeuvres (1036d) · Workshops and yards in one (1036f) · Dragging cable sections and timing the Heavy PC check (1038c)
+
+### The workshop with overhead crane: cut open from outside (task 0639b)
+
+- **5 Scene & Render > Background > Workshop with overhead crane**: a camera outside the hall now sees a cut model. The walls
+  on its side are left out with their doors and windows; from above the roof is left out too. It works while the camera moves,
+  and the light stays that of the closed hall. Inside, nothing is cut.
+- The welding curtains, steel, plates, gas bottles and the asphalt yard look real, and the hall stands in open country to the
+  horizon (not where the Surroundings maker has a terrain).
+
+### Many buildings, quick (task 0820c)
+
+- **A site with many buildings** (8 or more) stays quick. One change of one hall among 200 took over two minutes, now a fraction of a
+  second; making 200 halls takes about a sixth of the time (measured on the 4-core test machine).
+- **Buildings nobody stands in** are one object each, with their doors drawn in place. Nothing in the picture changes. Put a machine
+  or a crane in one and it is all parts again, its doors on their joints; **Open the doors** does the same for the picked
+  building. **Rebuild all** puts empty ones together again.
+- **Pictures** of a site with 200 halls render about three times faster from outside and about fifteen times faster inside a hall; in a
+  hall that stands alone the same grain takes about half the time.
+- **Inside a hall on a big site it is brighter than before**, by how much depends on the hall (measured with 200 halls: 11 % and 45 %).
+  The old version lost that light among the lamps of all the other halls.
+- **PC check, Heavy**: a new line "200 halls on the ground round it".
+
+### Ready manoeuvres for ships (task 0843c)
+
+- **4 Motion > Drive along a path > Ready manoeuvre…**: come alongside, push on, turn on the spot, tow, hold place. Click a quay and
+  the ship lies along it, close but not touching; click a turbine's foot and a crew boat pushes her bow against it, also in waves.
+- Each is added to her path, so one follows the other, and you change it as any path: drag the points, turn a dot with the wheel.
+- A tug tows any imported model on a line that hangs and pulls tight, and it follows her through the bends.
+- The foam round a ship that sails goes along with her. It used to stay where she started.
+- **Drives as** offers your own vessels too (Locations > Vessels), and Build's note on a ship that ends at speed names the right knots.
+
+### Generated yards, quays and fields (task 0860h)
+
+- **Fresing > Surroundings maker…, Outdoor: Generate a yard, quay or field…** – one button makes a whole place round your machine: a fenced
+  industrial yard, a quay by the sea or a field with a building site, a lay-down area or a farm. Your machine stays where it stands.
+- **Laid out for work**: a gate with a lodge, a way round on which a truck with its trailer can drive in and out, marked bays before the
+  doors, stores with over 100 different things, waste, fuel, bicycles; the ground has old and new patches, drains, puddles, tyre marks and
+  painted lines; a quay has crane rails and a ship alongside.
+- **Quiet to busy**: a slider for how many lorries, forklifts and people are at work.
+- **Again** makes another one, **Back** brings the one before; the same number gives the same place on every PC. It asks before it replaces
+  something of yours, and **Keep my workshop** lays the place round the buildings you have.
+- **New step 12 Surfaces, quays, fences**: draw a paved surface, a quay wall or a fence with clicks; change, move, turn and remove
+  each; put gates in a fence. What Generate made is changed the same way.
+- **8 Buildings: Put this workshop on my terrain** – level ground under it and a road to its main door.
+- New: a light mast in the props, containers in more colours, and gravel car parks.
+
+### Buses and coaches on the vehicle page (task 0888g)
+
+- **Add vehicle…** has a new type **Buses**: city bus, coach, double-deck city bus and coach, and an older city bus and coach – with their lengths, doors, windows, drive, seats, mirrors and more to choose.
+- **What is it for?** and **Where?** work for buses too: city line, regional line, holiday coach, school, airport shuttle, crew bus for a building site or a wind farm, in place of trains, sightseeing, mobile library, camper … **Random** then makes what you would really see there.
+- **Destination sign:** type a line and a place; it shines in amber or white at the front, the side and the rear. Random writes invented lines.
+- Paints that suit a bus: one colour, a line, a broad stripe, a sweep, two halves, large lettering, your company's colours and logo. Six new invented company names.
+- Twelve **Ready-made** buses. **Many at once…** can fill a coach park with buses, and streets now have them among the traffic, on the outer lane.
+
+### Telehandlers and work platforms (task 0891d)
+
+- Six kinds of telehandler and nine kinds of lift now have 31 ready machines, from a compact farm machine to a 40 m boom lift.
+- The arms, legs, steering and hoses move together. These machines stay off the selection page until the machine controls are ready.
+
+### More truck bodies: car box, race team, stage, horse box and others (task 0893b)
+
+- **Truck window, Body**: nine new bodies – closed car box (1 to 3 cars, ramp or lift), race team truck (workshop, office, awning, side that slides out), horse box, food truck and market stall, stage truck, mobile office / clinic / library, parcel body one walks through, money transport, airport catering that lifts its box.
+- **Curtain side**: the roof can slide together, lift for loading, or the whole cover slides away; posts, side boards and how far each opens can be set.
+- **Beverage body**: number and width of the shutters, each one open as far as you say. **Livestock body**: decks, gates, air slats, ramp and a closed front part.
+- **Refrigerated body**: two rooms, each with its own cold, and rails with hooks. Closed bodies can be loaded with **roll cages**.
+- All of these take doors, windows and hatches where you want them.
+- **What stands inside is made like the real thing**: a kitchen with hood, fridge and warm pans; a race workshop with drawers, tools and an air bottle; desks, a clinic, a library; shelves with parcels; safes and money boxes; trolleys, roll cages and crates with their loads.
+- **Airport catering**: the platform comes down only when the box is lifted above the cab; the window says how high that is.
+- **Stage truck**: "Set up so far" opens it in its order: roof, floor, then the leaf. **Livestock and horses**: ramps with an end that folds, no steeper than 20 degrees.
+- **Beverage body**: the side folds up clear of the crates.
+
+### Fire and rescue trucks (task 0894d)
+
+- **Vehicles > Body** has five new ones: **Fire engine**, **Turntable ladder**, **Rescue truck**, **Tank engine for rough ground**, **Command vehicle**.
+  Their shutters open on real contents; ladder, legs, water cannons, light mast, doors, awning and boxes move within their limits.
+- **Blue lights**: a bar or beacons on the cab, lamps in the grille, along the roof and at the rear – on these trucks only, and they never burn by themselves.
+- **Ready paints** in the German, Dutch and British ways, with a bright line, slanting stripes or squares; two new paint schemes, **Fire service: a line** and
+  **slanting stripes**, for every truck and van.
+
+### More cranes: ten sizes on trucks, small ones on vans (task 0897a)
+
+- Trucks put together from parts can carry a loader crane in ten sizes now, from 6 to 150 tm; the largest needs five axles and stands at the rear.
+- Four new kinds: a timber crane folded in a Z with its driver on top, a crane with a stiff telescopic boom, a brick crane that rolls on rails along the bed, and a crane that is taken off at the rear.
+- Vans on a chassis carry small cranes: a folding crane of 1, 2 or 4 tm behind the cab or on a rear corner, and a little column crane with a hand or electric winch on a corner of the bed. A closed van can have one beside its rear or sliding doors. A sentence says what the crane takes from the bed and the load.
+- More to choose: which extensions are pulled out by hand, hoses along or inside the booms, a second pair of legs under the rear end or before the bumper, legs that swing up or not, a high stand or a cabin on the column; and brick clamp, timber and pipe grab, earth auger, basket and magnet on the boom.
+- Whatever you choose, folded, over the bed or at work: no part of a crane goes through another, or through its truck or van.
+- There is no button yet: these cranes come with the vehicle page.
+
+### Railway tracks as in nine parts of the world (task 0904h)
+
+- **Surroundings maker… > Outdoor > 10 Railway tracks**: the **Country** now decides what a turnout looks like – sleepers, how the rails are held, the machine, the hand lever, the sign beside it, the heating and the stones. The Netherlands, Germany, France, the United Kingdom, Sweden, North America, Japan, and two for lines through a **desert** and for **ore and coal**.
+- A country without turnouts of its own takes its neighbour's (Belgium like the Netherlands, Norway and Denmark like Sweden). A small line under **Country** says so.
+- **Eight new kinds of track**: Scandinavian main and side line, Japanese main line, side line and tram, American track in a street, desert line, ore and coal line.
+- American wooden sleepers are dark now, as they are when soaked in tar oil. Tracks you already have change with it.
+- A hand lever beside a turnout stood so close to the track that a train would have hit it; it stands further out and lies low now.
+
+### Three locomotives in full detail (task 0905c1)
+
+- Behind the scenes: a heavy electric locomotive with six axles, a six-axle diesel with two cabs and a three-axle shunter with a hood in full detail. You can choose them once trains are finished.
+
+### Goods wagons, behind the scenes (task 0905c2)
+
+- Behind the scenes: 17 goods wagons in full detail (open, hopper, tank, coil, flat and closed wagons), with goods in and on them. You can choose them once trains are finished.
+
+### Trains go over the tracks (task 0905e2)
+
+- **4 Motion > Drive along a path > Trains on tracks**: pick a ready-made train and click where it stands on your tracks.
+- **Send it along the track…**: click the train, click where it goes, press Enter. It finds the way through the turnouts, starts and brakes as heavy as
+  it is, every bogie follows the rails and every wheel turns.
+- Change it in the view: drag a stop to another track, click the yellow dot at a turnout for another way to the same place, turn the wheel over a stop to let it wait.
+- **Drive it yourself…** with the arrow keys or a game controller: left and right set the turnout ahead.
+- Your own crane or machine on rails goes the same way: its wheels are found and turn.
+- Tracks open 4 Motion and 6 Animation, also when no machine is in the project.
+
+### The driver's place (task 1017b1)
+
+- Choose the dashboard, instruments, second screen, steering wheel and stalks separately in Full detail.
+- The displays show sample readings and light up at dusk with the dipped beams.
+
+### Cab seats and belts (task 1017b2)
+
+- Choose the upholstery, belt colour and armrests for each front seat.
+- The crew cab has four places with lap belts on the rear bench.
+
+### Beds and storage in the sleeper (task 1017b3)
+
+- Choose the beds, cupboards, blinds and divider separately.
+- Open the cupboard doors or lift a bunk to see the hinges and straps.
+
+### Floor, pedals and cab lights (task 1017b4)
+
+- The floor follows the engine cover. The pedals, selector and parking brake follow the driving side.
+- Switch on the position lamps for the night strips or the cab light for the reading lights.
+
+### Behind the service hatch (task 1017c1)
+
+- Open the hatch in Full detail to see the cooler connections, washer feed and wiper linkage.
+- The lamp housings and bumper supports have their own metal finishes.
+
+### Inside the doors, roof and steps (task 1017c2)
+
+- Open a door to see the window lift, lock and check strap travel with it.
+- Look up for the roof bows and vent, or under the steps for the brackets on the frame.
+
+### A truck cab in one click (task 1017j)
+
+- Choose **Full detail**, then **Inside the cab** and **Whole cab**. Pick **Work truck**, **Comfort** or **Show truck**. Then change just the seat, wheel or any other part you like.
+- Seats, belts, controls, beds, storage, floors and lights now fit together. Open a door or the service hatch to see the window lift, wiring, pipes and hinges. Look under the steps for their brackets.
+- Choose **Steering wheel** under **Cab** to put the driver on either side. Your choices stay with the truck when you return to **Automatic**.
+- In **Full detail**, the coolant hoses run around the fan with either the short or the long pump elbow.
+
+### Fabric, leather, wood and stitching (task 1017l)
+
+- Cab finishes include woven cloth, grained plastic and wood in matt and lacquer.
+- Seams, piping and quilting follow the curves of the upholstery.
+
+### Personal things and windscreen name plates in Full detail (task 1017m)
+
+- In **Inside the cab**, choose **Nothing**, **A few**, **Lived in** or **Full**. Change the arrangement number or add any of 43 accessories by hand. The page tells you when something needs more room.
+- Fit up to four windscreen plates. Choose the lettering, colour, size and finish, including neon and backlit boards. Longer names shrink to fit.
+- Typed names stay in the project. Saved vehicle presets and random trucks use invented first names.
+
+### More detail for the things in a truck cab (task 1017s)
+
+- Choose from six kinds of lettering for windscreen plates. Look closely to see the cuts in wood and metal, the tubes and clips of a neon sign or the stitching on a pennant.
+- All 43 personal things have finer details, from the markings on a radio dial to the seams on a bag. The cab's wear setting affects the finish.
+- In Full detail, add a travel mug, food tub, navigation display, charging adapter, cord, reading lamp, twin roof spots, wash bag, towel or pens.
+
+### A closer look at cab materials (task 1017t)
+
+- Wood grain follows the cut of each board. Look closely at the pile on the soft trim and the raised diamonds on the grip.
+- The changes apply to 19 of the cab finishes.
+
+### Railway tracks and trains together (task 1036a)
+
+- Send a locomotive and mixed wagons through a turnout. The blades follow the route, and Stop restores their earlier position.
+- A wagon moved onto a neighbouring track stays there when you send the rest of the train.
+- In a real place, Japanese main lines use the local 1,067 mm track unless the map gives a different gauge. A line marked 1,435 mm keeps that width.
+
+### Truck bodies, cranes and buses (task 1036b)
+
+- The truck and van frames now leave room for crane legs, mounts and rails. A truck tells you when its load or equipment is in the boom's way.
+- The water tanker and the open food truck keep their pipes and levelling legs clear of the batteries.
+
+### Platforms and ship manoeuvres (task 1036d)
+
+- The machine library gains telehandlers and work platforms. In **4 Motion**, a ship can now come alongside, turn and take a barge in tow on one editable path.
+
+### Workshops and yards in one (task 1036f)
+
+- Removing a workshop or switching away from its background also removes unused lights. Lights you edited or still use elsewhere stay in the project.
+
+### Dragging cable sections and timing the Heavy PC check (task 1038c)
+
+- Drag the start of a cable section along its line without moving the path. Ship turns and holds stay at their own points.
+- The Heavy PC check counts time spent reopening the machine in the total and starts timing the next operation when the project is ready.
+
+## 0.2.756 – 1 Jan 2027 – Waves and wakes of boats and ships (0838d) · Ships move the water in rivers and harbours (0862e) · Weather of that day (0863h) · Wet edges and foam in the sea (0864a) · A truck's cab moves on its own springs (0886) · Big ships that do something (0890f) · Check the files before a server render (1013f) · Share the last picture result with support (1013g) · Garden models (1015c) · Things for quays, ports and industrial yards (1015d) · Garden and yard layouts (1015e) · Fences, walls and hedges of many kinds (1015f) · Gardens, yards and fences fit together (1015g) · A quicker town from the map (1020l) · More accurate checks on moving cranes (1023g) · Where the hook runs into the crane (1023i) · Water comes over a ship's deck on every dip (1026c) · The white line follows the hull (1026d) · A bow wave from harbour to sea and back (1026e) · Street furniture (1028a) · Things for the land (1028b) · Clearance on the truck and the hopper dredger, and a checker that follows a turning crane (1023g) (1031a) · Gardens, yards, fences and street things in one place (with 1015c, 1015e, 1028a) (1031c) · Real places, moving trucks and floating objects (1038b)
+
+### Waves and wakes of boats and ships (task 0838d)
+
+- Her waves are **real height in the sea** now, for every vessel that sails: behind a fast boat two smooth ridges run out to both sides as far as one can see on calm water, beside a ship the wave at her bow and the waves that run out from bow and stern. How high they are comes from measured waves of boats and ships. Nothing to switch on: they come with **5 Scene & Render > Vessel at work > Ahead**.
+- **The white of a wake** begins where the spray lands: one band on each side and one in the middle, which tear into lace and drift apart. It lies still on the water. Along a ship thin threads of foam run aft, break and start again.
+- **In a bend** the whole wake follows her, the outer side thicker.
+- Speed goes up to 45 knots (was 20). A small, light boat at speed now planes: she rises, her bow comes up, and the water stands open behind her transom, closes and shoots up into a white hump. How far comes from her own hull and is shown under the buttons.
+- Thin sheets of water fly out beside a planing boat. The wedge of waves gets narrower the faster she goes, without a jump.
+- A boat you **drive** in the video lies, throws water and leaves her hollow at the speed she really sails, also with **Still** picked.
+- Faster than a hull like hers usually goes: a line says so, and she sails at that speed all the same.
+
+### Ships move the water in rivers and harbours (task 0862e)
+
+- **5 Scene & Render > Moving water**: tick **Moves the water** on a ship, barge or boat in a river, canal, harbour or lake.
+  Her whole hull moves the water as one body: a small wave before her bow, a wake behind her, waves that come back from the quay,
+  and water that comes to rest when she lies still. Boxes on her deck and her cranes do not count.
+- On a long trip the moving water goes along with her; no line shows where it ends.
+- **More > Counts as**: By itself, Part by part or One hull.
+- The app's sea moves round a ship that lies or goes slowly in shallow water or near a quay. On the open sea nothing changes.
+- Her propellers push the water of a river or a lake (the vessel of Vessel at work).
+- A new stop in the test tour: a barge comes up a river, turns and moors.
+
+### Weather of that day (task 0863h)
+
+- Under **Real sun for this place**, type a weather report or ask MET Norway for a forecast. Check the wind, cloud, rain or snow, sight and optional waves before you use them. Read the saved forecast again offline.
+
+### Wet edges and foam in the sea (task 0864a)
+
+- **5 Scene & Render > Background & surroundings > Wet edges and foam**: quay walls, piles, hulls and machine legs in the sea
+  are wet where the waves just were, darker up to the highest crest, and dry slowly.
+- A torn lace of foam lies round what goes down through the surface: more in rough weather and on the side the waves come from. Patches let go of it, drift off and break up.
+- The white caps near the camera are torn foam, no smooth white patches any more (with the same tick).
+- A part that is lowered into the sea and lifted out comes up dripping (press Build & play).
+- On when you pick a sea; a project from before keeps its picture until you tick it.
+
+### A truck's cab moves on its own springs (task 0886)
+
+- **4 Motion > Vehicles on their wheels**: the cab of the app's trucks now stands on springs of its own. On a drive it nods when the truck brakes and pulls away, leans a little later than the frame, bobs over a bump and comes to rest. Its springs, dampers, tilt cylinder and hoses go along.
+- **Cab: Soft – Firm** sets the springs under the cab. **Engine idles** lets cab and mirrors shake a little while the truck stands (off at the start).
+- **Tilt the cab** adds the move to your animation: the front hatch opens, then the cab tilts forward. When a door is open or something stands in the way it says which. **Put it back** adds the way back.
+- Trucks already in a project, trucks in **Traffic** or **Far** and all other vehicles stay as they are. To give an older truck the new cab, put a new one down.
+
+### Big ships that do something (task 0890f)
+
+- 4 Motion > **Big ships**: put a ship down, or take one that is there, and press a ready move. Each one adds ordinary steps you can change afterwards.
+- **Float the load on**: she sinks until the sea is over her deck, tugs tow the load in, she rises, the water runs off and the load stands on its timber. The water comes in over her edges, lowest one first, as a front with foam that meets in the middle, and runs off the same way back. The sea round her moves with her. Your own model can be the load. **Float the load off** is the other way round.
+- **Roll on**: a car carrier's ramp unfolds onto the quay, and vehicles, trailers or a heavy transporter drive aboard.
+- **Legs down, hull up**, **Gangway out and back** (its tip stays on the spot while she moves on the waves), **Cranes up**, **Hatches open**, and a dredge pipe over the side for a ship that has one.
+- Hatch covers of heavy-lift ships are now real covers over a hold and can open.
+- It is a picture, not a stability calculation.
+
+### Check the files before a server render (task 1013f)
+
+- **7 Render queue** shows the project copies, outside files and sizes before sending. Choose **Send** or **Cancel**.
+  Only the jobs starting together count. A logo chosen for printing alone stays on this PC.
+- Keep the app open for a delayed server start so you can check the files. If you quit first and keep the start,
+  this PC renders it. A started transfer goes on as before.
+
+### Share the last picture result with support (task 1013g)
+
+- **Help > Last picture for support…** shows the last log entry with names and paths removed. Check it and click **Copy** to paste just those lines into a request for help.
+- A failed material picture leaves a short reason in the console. The app removes the temporary job folder.
+
+### Garden models (task 1015c)
+
+- The drawing library now includes 68 kinds of garden objects, from sheds and greenhouses to bicycles, toys and bins. Each has three levels of detail.
+
+### Things for quays, ports and industrial yards (task 1015d)
+
+- The app can draw about 75 things that make a quay, a port, an offshore base or a yard look used: bollards, mooring ropes, nets, crab pots,
+  anchors, buoys, reels, pipe racks, lifting baskets, tank containers, bulk heaps, conveyors, grabs, racks with steel, coils, scaffold, silos,
+  tanks, site huts, waste skips, pallets, barriers and more – and the oil marks, tyre marks, pools, weeds and straps between them.
+- Every thing has its own colour, number and wear, from brand new to forgotten, and is drawn simpler when it is far away. Thousands of them
+  cost next to nothing. The gardens and yards of a real place will use them.
+
+### Garden and yard layouts (task 1015e)
+
+- The layout tools can vary what goes in each garden and plan storage in a working yard. They use the sizes of the objects to keep routes clear.
+
+### Fences, walls and hedges of many kinds (task 1015f)
+
+- A real place's fences, walls and hedges now come in **38 kinds**: 18 fences (boards, woven panels, pickets, ranch rails, sheep mesh, palisade, site fence …), 12 walls (brick in three bonds, dry stone, gabions, sleepers, a retaining wall that holds the ground …) and 8 hedges (box, privet, beech, conifer, laurel, hawthorn, flowering, ivy on wire).
+- **Age** makes each new or neglected: grey wood, a leaning post, a board off, rust, moss, weeds, a hedge with holes. **Season** on Winter turns beech brown and hawthorn bare.
+- Gates have posts and a leaf that fits their fence. Fences follow a slope or step down it, each in its own way.
+- Click a piece on the page **Real place**, then **Change…** to choose.
+
+### Gardens, yards and fences fit together (task 1015g)
+
+- The layout tools for real places can now plan both sides of a street and a working yard together. Neighbours share one fence. Bikes rest on their tyres, bins vary by household and a guessed shed keeps clear of windows and doors.
+- The layout stays the same when the scene origin moves. These tools are ready for use by the place maker.
+
+### A quicker town from the map (task 1020l)
+
+- **Real place** spends less time making streets and gardens. A new garden paints just its own patch of ground. Trees and bushes grow once, after the crossings and paths are in place.
+
+### More accurate checks on moving cranes (task 1023g)
+
+- The model checker follows the working layer of rope on the drum and the wheels it runs over. It distinguishes the hoist from the other ropes on the crane.
+
+### Where the hook runs into the crane (task 1023i)
+
+- **8 Lifting plan → Lift path & checks** warns when the hook block, hoist rope or load box runs into the crane carrying it. **Show it** takes you to the first overlap found, even if the lift ends clear. The warning leaves the lift as you set it.
+- On a multi-crane lift, **Check** names the crane and the slider position where its block or hoist rope first meets its own steel.
+
+### Water comes over a ship's deck on every dip (task 1026c)
+
+- In **4 Motion > Big ships**, water comes in at the lowest corner, even if only one end or side goes under. The deck can flood again as often as it dips. Plates the water never reaches stay dry.
+- If the sea level changes after Build, **Big ships** warns you. Undo the change or press **Build & play** again before rendering.
+
+### The white line follows the hull (task 1026d)
+
+- **Wet edges and foam** follow a prop when you move it by hand or jump to another frame of a film.
+- Changing a boat's speed or fitting the surroundings again keeps the same order for waves, harbour water and foam.
+- Deleting a floating object takes its foam and wet band with it. **Undo** brings them back.
+
+### A bow wave from harbour to sea and back (task 1026e)
+
+- With **Moves the water** ticked, a short departure no longer takes the harbour water away from a stopped ship. A ship moved by hand or along a sailing line keeps her bow wave even when Drive has no wake to show. When Drive has a wake, it blends in and out along the way.
+
+### Street furniture (task 1028a)
+
+- The drawing library now has 44 kinds of street furniture, including benches, bollards and signs. Models vary by country and by distance from the camera.
+
+### Things for the land (task 1028b)
+
+- Added 53 kinds of field, allotment, playground and sports scenery to the shared drawing library. The seven crops have young, full-grown and cut forms. Automatic placement comes separately.
+
+### Clearance on the truck and the hopper dredger, and a checker that follows a turning crane (1023g) (task 1031a)
+
+- The hoses under a tilting truck cab now pass clear of the engine, fan housing and electric drive.
+- The square-front truck’s hatch clears the lip below the windscreen as it opens.
+- On the hopper dredger the jet pipe sits in shaped supports. The pump hoses and the pipes across the hopper have room to bend.
+
+### Gardens, yards, fences and street things in one place (with 1015c, 1015e, 1028a) (task 1031c)
+
+- On the Real place page, **Street things** now puts bins and cabinets beside the street and an occasional skip in a parking space. You can move or delete each one.
+- The garden and yard layout tools now work alongside the street and land catalogues. Garden lamps keep their small size.
+
+### Real places, moving trucks and floating objects (task 1038b)
+
+- Bins, cabinets and skips keep their planned height on a fitted street. The planner leaves room for the full width of the local model when you move it.
+- Pictures keep every source name when map, height, photo, railway and weather credits appear together.
+- The front mirror tilts with the truck cab. A four-axle site truck keeps more wheel and axle detail when its cab moves.
+- Deleting a floating container hides its foam and wet band even when another object takes its place in the same update.
+- Clash checks spend less time testing repeated turns of the same part.
+
 ## 0.2.755 – 1 Jan 2027 – Spreader beams, frames, clamps and hoists look like the real thing (0825c) · Edges that catch the light (0855b) · Small fittings outside the workshop (0860c) · Things inside a workshop (0860d) · Things beside the machine from near (0918) · How worn, how dirty (0921a) · From near (1036e)
 
 ### Spreader beams, frames, clamps and hoists look like the real thing (task 0825c)

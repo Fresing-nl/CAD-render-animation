@@ -347,6 +347,8 @@ PLACES = {
     B + "ops_drive_live.py": row("Drive it yourself (task 0846d): the keys, speed and words on the hover pick's dark box in white / grey, a pressed key in "
         "the highlight's line colour with dark ink, a refusal amber", "on the 3D view", "no", ASKS,
         "Asks ui_colours.palette() at every draw."),
+    B + "ops_rail_drive.py": row("Send a train along the track (task 0905e2): the way, stops and turnouts in the view; `V.pixels` are screen places, no picture",
+        "on the 3D view", "no", FINE, "drive_view.py draws it and asks ui_colours.palette() at every draw."),
     B + "drive_live.py": row("The stand-in of a big machine that is driven: its parts in their own material's colour, shaded",
         "on the 3D view", "no", FINE, "Task 0846d: the model's colours, not the app's."),
     B + "test_drive.py": row("Test drive (task 0916a): the paint, cones and planks of the drive ground, the far land's plain colours; the "
@@ -452,6 +454,10 @@ PLACES = {
         "without a backing (l.~370-390)", "on the 3D view", "partly", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: The discs have their dark ring; the texts need palette().under."),
     B + "ui_maker_generate.py": row("The kinds' pictures on the Generate… page (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
+    B + "ui_maker_area.py": row("The kinds' pictures on the Outdoor tab's Generate page (preview) + alert", "icon/picture", "no", OUT_,
+        "Task 0860h: pictures of content; the problem line in the theme's own red."),
+    B + "ops_maker_area.py": row("Clicks on the 3D view (a surface, quay, fence, gate): drawn by ops_maker_water's own colours",
+        "on the 3D view", "no", FINE, "Task 0860h: as ops_maker_water.py."),
     B + "ops_maker_presets.py": row("A ready-made hall's picture from above (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "maker_cleanup.py": row("Checks generated image pixels for edits before cleanup", "n/a", "no", OUT_,
         "Task 1006i. Reads image data without drawing anything in the interface."),
@@ -528,8 +534,8 @@ PLACES = {
 ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
-    "ui_locations ui_loops ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_transporter ui_platforms ui_vehicle_combos ui_vehicle_rig ui_video "
-    "ui_drive ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water ui_maker_roads "
+    "ui_locations ui_loops ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_transporter ui_ship_moves ui_platforms ui_vehicle_combos ui_vehicle_rig ui_video "
+    "ui_drive ui_rail_drive ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water ui_maker_roads "
     "steps/cylinder steps/mechanism ops_screen_steps ui_swashplate "
     "ops_lay_window ui_lay_window").split()]   # task 0585g: their step boxes moved out of ui_motion
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
@@ -550,12 +556,24 @@ OUT_OF_SCOPE = [
     ("fresing_render/core/flex_kinds.py", "hose / cable looks (22 hex): render colours"),
     ("fresing_render/core/lamps.py", "the colours of vehicles' and ships' lamps (linear): render colours"),
     ("fresing_render/core/vehicles/paint.py", "vehicles' paint and number plates: render colours"),
+    ("fresing_render/core/vehicles/looks/cab_materials.py", "cab upholstery and trim: render colours"),
+    ("fresing_render/blender/ship_water.py", "first wet frame per deck plate, stored as a data texture for the ship's paint"),
     ("fresing_render/blender/vehicles.py", "the pictures of a vehicle's far shape and of the plates' letters: render pictures"),
     ("fresing_render/core/building_pieces/*.py", "drawn buildings' look words as colours (hex): render colours"),
     ("fresing_render/blender/buildings.py", "drawn buildings' cloth, leaves and panels (hex): render colours"),
     ("fresing_render/core/workshop_looks.py", "the workshop maker's looks (hex): render colours"),
     ("fresing_render/core/building_looks.py", "the looks of houses (hex): render colours"),
     ("fresing_render/core/workshop_sets.py", "the workshop maker's sets of looks (hex): render colours"),
+    ("fresing_render/core/garden_things/base.py", "garden objects' shared material palette"),
+    ("fresing_render/core/garden_things/bikes.py", "bicycle parts and accessories in renders"),
+    ("fresing_render/core/garden_things/buildings.py", "brick, roof and timber colours of garden buildings"),
+    ("fresing_render/core/garden_things/children.py", "toys, nets and play equipment in renders"),
+    ("fresing_render/core/garden_things/living.py", "garden furniture, fabrics and tableware in renders"),
+    ("fresing_render/core/garden_things/mess.py", "bin bodies and lids by country and other garden objects"),
+    ("fresing_render/core/garden_things/work.py", "washing, tools and garden equipment in renders"),
+    ("fresing_render/core/yard_things/base.py", "quay and yard objects' shared material palette"),
+    ("fresing_render/core/yard_things/looks.py", "paint, metal and masonry colours on yard objects"),
+    ("fresing_render/blender/yard_looks.py", "rust, dust and faded paint in rendered yard materials"),
     ("fresing_render/core/screens.py", "the standby picture's colours (linear): a picture shown on a screen in a render"),
     ("fresing_render/core/cad_materials.py", "CAD material colours"),
     ("fresing_render/core/colour_words.py", "colour words -> hex for sorting rules"),
@@ -572,6 +590,8 @@ OUT_OF_SCOPE = [
      "test texture's pictures: render colours"),
     ("fresing_render/core/house_snow.py", "snow colour of a house scene"),
     ("fresing_render/core/world_looks.py", "wall and roof colours of the houses of a real place (task 1021a), as words"),
+    ("fresing_render/core/garden_things/*.py", "garden objects and their paints in renders"),
+    ("fresing_render/core/land_things/*.py", "farm objects and seasonal plant colours in renders"),
     ("fresing_render/core/lifting_sheet.py", "lifting plan sheet colours: a document on white paper (GREEN, GREY, HEAD)"),
     ("fresing_render/core/lifting_multi_sheet.py", "multi-crane plan sheet colours: a document on white paper (the cranes' lines, the band, red above a limit)"),
     ("fresing_render/core/weather_thumbs.py", "weather preset thumbnail pictures (rendered)"),

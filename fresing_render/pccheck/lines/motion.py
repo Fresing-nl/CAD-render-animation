@@ -1854,6 +1854,55 @@ def motion_transporters(ctx):
     return f"the section went {got['went']:.1f} m, level to {got['lean']:.2f}°, wheels roll to {got['slide']:.2f}°"
 
 
+@line("motion.big_ships", "A big ship sinks, takes a load that floats in and brings it up", "0.2.756",
+      what="A heavy transport ship goes 11 m deeper, four tugs tow a pontoon in over her deck, she rises, the pontoon lands on its timber and stays "
+           "there; the water runs off her deck, and Stop puts everything back", order=720)
+def motion_big_ships(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, cameras, render, ship_example, ship_moves, workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    s = scene.fresing
+    t0 = time.time()
+    it, load = ship_example.float_on(bpy.context)
+    ctx.metric("put the ship down and add her steps", time.time() - t0, "s")
+    bpy.context.view_layer.update()
+    root, start = it.top, load.matrix_world.copy()
+    t0 = time.time()
+    info = ship_example.built(bpy.context)
+    ctx.metric("build the film", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    lim, got, times, low = ship_moves.limits(root), ship_moves.STATS[it.name], [], 0.0
+    for f in range(1, scene.frame_end + 1, 25):
+        t0 = time.perf_counter()
+        scene.frame_set(f)
+        times.append(time.perf_counter() - t0)
+        low = min(low, root.matrix_world.translation.z)
+    times.sort()
+    ctx.metric("frame change with ship, tugs and load", 1000.0 * times[len(times) // 2], "ms")
+    _check(-low > lim.deck + 5.0, f"she went {-low:.1f} m deeper, her deck lies {lim.deck:.1f} m over the water")
+    scene.frame_set(scene.frame_end)
+    bpy.context.view_layer.update()
+    rose = load.matrix_world.translation.z - start.translation.z
+    _check(bool(got["rides"][-1]) and abs(rose) < .02, f"the pontoon stands {rose * 100:.0f} cm off its place on the deck")
+    s.background, s.sea_state = "SEA", "CALM"
+    scene.frame_set(int(got["rides_from"]) + 60)
+    scene.camera = cameras.add_camera(scene, "ISO", 35.0, "Ship view", points=np.array([(-100, -40, -5), (60, 40, 30)], float))
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "big_ship.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "big_ships", "A heavy transport ship comes up with a pontoon on her deck, the water runs off (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    back = (load.matrix_world.translation - start.translation).length
+    _check(back < 1e-4 and abs(root.matrix_world.translation.z) < 1e-4, f"Stop leaves the pontoon {back * 1000:.2f} mm off")
+    return f"she went {-low:.1f} m deeper and came up with the pontoon standing on its timber"
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
            "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "
@@ -3529,6 +3578,46 @@ def motion_vehicle_ride(ctx):
     return "; ".join(notes)
 
 
+@line("motion.vehicle_cab", "A truck's cab on its own springs: a bump, a bend, hard braking, the engine idling, the cab tilted", "0.2.756",
+      what="One of the app's tractors drives over a speed bump, round a bend and brakes hard: its cab must bob, lean and nod, then its front hatch "
+           "opens and the cab tilts forward with nothing in its way. Stop puts everything back; the cab's share of Build is timed; rendered small "
+           "(processor, draft): judge the tilted cab, its cylinder and hoses", order=720)
+def motion_vehicle_cab(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, render, vehicle_cab, workspaces
+    from ...blender.tour_sets import vehicle_cab as T
+    from ...blender.tour_sets.vehicle_ride import side_camera
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    s = scene.fresing
+    a, rig = T.set_up(scene)
+    bpy.context.view_layer.update()
+    way = vehicle_cab.in_the_way(scene, rig)
+    _check(not way, f"the cab would go through: {', '.join(way[:3])}")
+    home = {o.name: np.array(o.matrix_world) for o in scene.objects}
+    t0 = time.time()
+    animation.bake(scene, a)
+    ctx.metric("cab on its springs: Build", time.time() - t0, "s")
+    ctx.metric("cab on its springs: of which the cab", vehicle_cab.STATS["seconds"] * 1000.0, "ms")
+    note = T.check_cab(scene)
+    scene.frame_set(scene.frame_end)
+    at = rig.top.matrix_world.translation
+    side_camera(_Scene(scene), "PC check cab", (at.x + 9.0, at.y - 1.5, 3.0), (at.x, at.y + 0.8, 1.7), 35.0)
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "vehicle_cab.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "vehicle_cab", "The tractor with its cab tilted (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    off = max(float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()) for n, m in home.items())
+    _check(off < 1e-5, f"Stop leaves something {off * 1000:.2f} mm off")
+    return note
+
+
 @line("motion.vehicle_tyres", "A truck on soft tyres: a flat under each tyre, motion blur while it drives", "0.2.691",
       what="The test truck drives past on soft tyres and brakes. Every tyre is read back from Blender: it must stand flat on the road and "
            "not in it. One picture is made without and one with the motion blur (processor, draft) and timed; Stop must leave nothing "
@@ -3701,6 +3790,65 @@ def motion_drive_live(ctx):
     item.take = 1
     _check(item.data == first, "picking Take 1 again did not bring it back")
     return f"{words}; {off * 1000.0:.0f} mm beside the drive at most, {ms:.2f} ms a tick"
+
+
+@line("motion.train", "Trains on tracks: a goods train into a yard and back out, a stop moved, driven with made keys", "0.2.757", (F,),
+      what="A made line with a yard of three tracks: a goods train goes over the turnouts into the last one, stands there 2 s and comes out; every "
+           "wheel is measured against the rails and against the way it rolled; a stop dragged to another track; Stop puts it back; made keys drive "
+           "it over the turnout to the left; rendered small close at a bogie (processor, draft): judge the wheels on the rails", order=931)
+def motion_train(ctx):
+    import time as _t
+
+    import bpy
+    import numpy as np
+    from mathutils import Matrix, Vector
+
+    from ...blender import animation, cameras, rail_drive as T, rail_drive_view as TV, rail_live, render
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    t0 = _t.perf_counter()
+    item, a, _b = T.set_up_test(scene)
+    ctx.metric("train.put", _t.perf_counter() - t0, "s")
+    _update()
+    front = T.cars(scene, item)[0]
+    home = np.array(front.matrix_world)
+    t0 = _t.perf_counter()
+    said = animation.bake(scene, a)["warnings"]
+    ctx.metric("train.build", _t.perf_counter() - t0, "s")
+    _check(not said, "Build says: " + "; ".join(said))
+    got = T.test_check(scene, item)
+    _check(got["beside"] < 0.003 and got["over"] < 0.003, f"a wheel stands {1000 * got['beside']:.1f} mm beside and {1000 * got['over']:.1f} mm over its rail")
+    _check(got["rolled"] < 0.02, f"a wheel is turned {got['rolled']:.3f} rad beside the way it rolled")
+    ride, fps = T.ride_of(scene, item), animation.fps_of(a)
+    toe = T.worked(scene).tracks["t1"].at(np.array([105.0])).mid[0]
+    way = np.array([ride.on([t]).body(0)[0][0] for t in np.arange(0.0, 40.0, 0.25)])
+    scene.frame_set(1 + int(0.25 * fps * int(np.linalg.norm(way - toe, axis=1).argmin())))
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    look = Vector(toe) + Vector((5.5, 0.0, 0.7))
+    eye = look + Vector((-2.5, -5.5, 1.0))
+    cam = cameras.add_camera(scene, "FRONT", 35.0, "PC check train")
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    pic = os.path.join(ctx.work, "train.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "train", "The locomotive's bogie on the first turnout (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _update()
+    _check(np.abs(np.array(front.matrix_world) - home).max() < 1e-4, "Stop did not put the train back where it stood")
+    ln = TV.line_of(scene, item, True)
+    w = TV.SOURCE.work(bpy.context, ln)
+    dot = next(d for d in ln.dots if d.id == ("goal", 0))
+    at = T.worked(scene).tracks["t3"].at(np.array([150.0])).mid[0]
+    w.ground(at + (0.0, 0.0, 80.0), np.array([0.0, 0.0, -1.0]))       # (the mouse over the other track)
+    w.move(dot, tuple(float(c) for c in at))
+    w.keep(bpy.context)
+    _check(T.read(item).goals[0].track == "t3", "the stop did not move to the other track")
+    live = rail_live.test_check(scene, item)
+    ctx.metric("train.tick", live["ms"], "ms")
+    _check(live["metres"] > 5.0 and live["branch"] and live["back"] < 1e-5, f"made keys: {live['metres']:.1f} m, turnout {live['branch']}")
+    return (f"{T.summary(scene, item)}; {got['wheels']} wheels, at most {1000 * got['beside']:.1f} mm beside the rail; by hand {live['metres']:.0f} m, "
+            f"{live['ms']:.1f} ms a tick")
 
 
 SOIL = os.path.join(DATA, "test_soil.step")

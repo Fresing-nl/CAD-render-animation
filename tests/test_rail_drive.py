@@ -282,7 +282,7 @@ def test_too_long_for_the_turntable_too_short_a_track_and_other_words(yard):
     for trip, words in ((D.Trip(GOODS, Place("t1", 30.0), (D.Goal("t1", 500.0),)), "m long, from its front there are"),
                         (D.Trip(GOODS, Place("zz", 30.0)), "There is no track"),
                         (D.Trip(GOODS, Place("t1", 200.0), (D.Goal("t1", 170.0),)), "lies under the train"),
-                        (D.Trip(GOODS, Place("t1", 200.0), (D.Goal("t1", 1e6),)), "There is no way for this train to place 1"),
+                        (D.Trip(GOODS, Place("t1", 200.0), (D.Goal("t1", 1e6),)), "There is no way for this train to stop 1"),
                         (D.Trip(GOODS, Place("t1", 200.0), (D.Goal("t1", 600.0, through=True),)), "last place of a trip"),
                         (D.Trip("{}", Place("t1", 200.0)), "This is no train"),
                         (D.Trip(GOODS, Place("t1", 200.0), (D.Goal("t1", float("nan")),)), "needs a metre")):

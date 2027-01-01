@@ -3189,9 +3189,13 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     else:
         device = render.apply_quality(scene, quality, s.use_gpu)
         render.apply_motion_settings(scene)   # animation frames: less time on light bouncing around
+        from . import maker_lamps             # task 0820c: the hall's lamps, for a camera that stays in the hall
+        maker_lamps.sync_for_film(scene, info["frames"])
         r.use_persistent_data = True          # keep the scene on the GPU between frames
     r.resolution_percentage = 100
     world.apply(scene, s)
+    from . import ship_moves
+    ship_moves.check_water(scene)               # Fit can move the sea after Build
     floor = bpy.data.objects.get(world.FLOOR_NAME)
     if quality == "eevee" and floor is not None and s.floor == "SHADOW":
         floor.hide_render = True              # EEVEE has no shadow catcher

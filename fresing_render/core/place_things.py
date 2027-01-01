@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import area_pieces as A
-from . import place_land, place_street, real_water
+from . import place_catalogue, place_land, place_street, real_water
 from . import real_shapes as P
 from . import scatter as S
 from . import terrain as T
@@ -34,7 +34,7 @@ AREAS = {"beech": ("woods", "broadleaf", 1, "Trees", 1.0), "douglas_fir": ("coni
 SIGNS = {"give": 2.3, "stop": 2.4}                     # the middle of the plate, m up
 WORDS = {"hedge": ("bush in a hedge", "bushes in hedges"), "sign": ("sign", "signs"), "line": ("line on a street", "lines on the streets"),
          "bay": ("parking bay", "parking bays"), "street": ("street tree", "street trees")}
-LATER = {"bin": "bin", "cabinet": "cabinet", "skip": "skip", "car_park": "car park", "mark": "line of a sports ground"}
+LATER = {"car_park": "car park", "mark": "line of a sports ground"}
 
 
 @dataclass
@@ -283,7 +283,9 @@ def street(pl, sc, source, amount: str, country: str = "", water=None) -> Done:
             done.later[kind] += 1
             continue
         foot = tuple(p["place"])
-        if kind in ("car", "van"):
+        if kind in place_catalogue.FURNITURE:
+            done.add(kind, Thing(p["id"], ("street", kind, p.get("profile", "default")), foot, p["turn"]))
+        elif kind in ("car", "van"):
             at, up = _wheels(top, p)
             done.add(kind, Thing(p["id"], ("car", p["model"]), at, p["turn"], up, colour=tuple(p["colour"])))
         elif kind == "lamp":

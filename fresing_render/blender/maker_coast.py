@@ -67,9 +67,34 @@ def current(scene) -> C.Coast | None:
         return None
 
 
+def shore(scene):
+    """What gives the coast beyond the terrain: the beach, or the shore a generated quay stands in (task 0860h)."""
+    c = current(scene)
+    d = _data(scene).get("shore") if c is None else None
+    if not d:
+        return c
+    from ..core import area_gen
+    try:
+        return area_gen.Shore(d["data"], tuple(d["at"]))
+    except (KeyError, TypeError):
+        return None
+
+
+def take_shore(scene, c, sea_was=None) -> None:
+    """Task 0860h: the sea round a generated quay (``area_gen.Shore``) – as a beach's: the background is the open sea at its
+    level, the coast goes on beyond the terrain, Remove puts the background back. ``sea_was``: kept from the last one."""
+    MT.collection(scene)[DATA] = json.dumps({"shore": {"data": c.data, "at": list(c.at)}, **({"sea_was": sea_was} if sea_was else {})})
+    _remember_sea(scene, c)
+    _sea(scene, c)
+    _wet_again(scene)
+    refresh(scene, new=True)
+
+
 def _keep(scene, c: C.Coast, **more) -> None:
     coll = MT.collection(scene)
-    d = {**_data(scene), **more, "coast": c.to_data()}
+    d = {**_data(scene), **more}
+    if isinstance(c, C.Coast):
+        d["coast"] = c.to_data()
     text = json.dumps(d)
     if coll.get(DATA) != text:
         coll[DATA] = text
@@ -175,7 +200,7 @@ def _remember_sea(scene, c: C.Coast) -> None:
     if "sea_was" not in _data(scene):
         _keep(scene, c, sea_was={"background": s.background, "water_level": round(float(s.water_level), 4),
                                  "sea_depth": round(float(s.sea_depth), 4),
-                                 "level_set": bool(s.is_property_set("water_level"))})
+                                 "sea_foam": bool(s.sea_foam), "level_set": bool(s.is_property_set("water_level"))})
 
 
 def _sea(scene, c: C.Coast) -> None:
@@ -185,6 +210,8 @@ def _sea(scene, c: C.Coast) -> None:
         values["background"] = "SEA"
         if not s.is_property_set("sea_state"):
             values["sea_state"] = "CALM"
+        if not isinstance(c, C.Coast):               # a harbour's water: no white caps before the quay
+            values["sea_foam"] = False
     _level(scene, c, values)
 
 
@@ -243,7 +270,7 @@ def _put_back(scene, put_back: bool) -> None:
     s = scene.fresing
     if not was or s.background != "SEA":
         return
-    MT._set_world(scene, {k: was[k] for k in ("background", "sea_depth", "water_level") if k in was})
+    MT._set_world(scene, {k: was[k] for k in ("background", "sea_depth", "water_level", "sea_foam") if k in was})
     if not was.get("level_set", True):
         s.property_unset("water_level")
 
@@ -312,7 +339,7 @@ def _drop(scene) -> None:
 def refresh(scene, new: bool = False) -> bool:
     """What lies beyond the terrain written again (``new``: its object may be made – only with a change the user makes)."""
     t0 = time.perf_counter()
-    c, t = current(scene), MT.current(scene)
+    c, t = shore(scene), MT.current(scene)
     if c is None or t is None or not c.beyond:
         if new:
             _drop(scene)
@@ -446,7 +473,7 @@ def on_tiles(scene, ids) -> None:
     ob = beyond_object(scene) if ids else None
     if ob is None or not len(ob.data.vertices):
         return
-    c, t = current(scene), MT.current(scene)
+    c, t = shore(scene), MT.current(scene)
     if c is None or t is None:
         return
     tx0, ty0, tx1, _ty1 = t.tiles

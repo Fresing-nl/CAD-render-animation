@@ -256,6 +256,8 @@ class Rig:
         for i, a in enumerate(names):
             for b in names[i + 1:] or ([a] if len(names) == 1 else []):
                 out += [{**out[0], a: float(x), b: float(y)} for x in own[a][::1 if len(names) < 3 else 2] for y in (own[b][::2] if b != a else own[a][:1])] if b != a else [{**out[0], a: float(x)} for x in np.linspace(own[a][0], own[a][-1], 49)]
+        if len(names) > 2:                                                # each by itself in finer steps: a cylinder can be at its shortest between two of them
+            out += [{**out[0], i: float(x)} for i in names for x in own[i][1::2]]
         rng = np.random.default_rng(1)
         out += [{n: float(own[n][-1 if u else 0]) if n in own else out[0][n] for n, u in zip(out[0], row)} for row in rng.integers(0, 2, (24, len(out[0])))]
         return out + self.tried_apart(out[0])
@@ -328,7 +330,7 @@ class Rig:
         """How many tubes come out of a cylinder that goes from ``lo`` to ``hi``; 0 = there is none."""
         for n in range(1, 7):
             barrel, way = lo - r.r * 1.7 - (n - 1) * .02, (hi - lo) / n
-            if way + max(.10 * barrel, 1.2 * r.r) + .02 <= barrel - r.r * .6:
+            if way + max(.10 * barrel, 1.2 * r.r) + .02 <= barrel - r.r * .6 and (n > 1 or way + 1.2 * r.r <= barrel - 1.32 * r.r):      # (its piston stops before the cap and before the gland)
                 return n
         return 0
 
@@ -346,7 +348,7 @@ class Rig:
             rad = r.r * (1 - .44 * k / n) if n > 1 else r.r * .56
             front = barrel + k * lip if k < n else lo
             long = way + hold + (lip if k < n else eye)
-            out.append((min(long, front - r.r * .5), rad, front, front + k * way))
+            out.append((min(long, front - r.r * 1.32) if k == n == 1 else min(long, front - r.r * .5), rad, front, front + k * way))
         return out
 
     # ---- shapes in their places
@@ -378,7 +380,7 @@ class Rig:
             long, rad = tubes[-1][:2]
             # the rod hangs on the other node: seen from there
             Ab, Bb = state.at(*r.a, base=r.b[0]), np.asarray(r.b[1], float)
-            put("ram_rod", {"long": round(long, 3), "r": round(rad, 4), "eye": round(r.r, 4)}, "ram", r.part(-1), Bb, along(Bb - Ab, tuple(np.linalg.inv(state.M[r.b[0]][:3, :3]) @ state.M[r.a[0]][:3, :3] @ np.asarray(r.axis, float))), tuple(Bb), r.b[0])
+            put("ram_rod", {"long": round(long, 3), "r": round(rad, 4), "eye": round(r.r, 4), "bore": round(max(rad + .001, tubes[-2][1] * .86 - .0005), 4)}, "ram", r.part(-1), Bb, along(Bb - Ab, tuple(np.linalg.inv(state.M[r.b[0]][:3, :3]) @ state.M[r.a[0]][:3, :3] @ np.asarray(r.axis, float))), tuple(Bb), r.b[0])
         self.sizes()
         for q in self.lines:
             P = np.asarray(q.path(state.at, state.p), float)

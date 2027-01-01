@@ -18,9 +18,11 @@ def draw(kind, seed=None, held=False):
     return spec.random_spec(seed, hold)
 
 
-@pytest.mark.parametrize("seed", [None, 10231, 10232, 10233])
-def test_legacy_close_tyres(seed):
-    _, state = maker("vehicle", draw("telehandler", seed))
+@pytest.mark.parametrize("seed,design", [(None, None), (10231, "telehandler_site"), (10232, "telehandler_compact"), (10233, "telehandler_rotating")])
+def test_legacy_close_tyres(seed, design):
+    # Keep the original three designs as the catalogue grows. Frame wheels have TYRE BLOCK instead.
+    sp = spec.new("telehandler") if seed is None else spec.random_spec(seed, {"kind": "telehandler", "design": design})
+    _, state = maker("vehicle", sp)
     parts, _ = state({})
     assert sum(p.name == "TYRE LUG" for p in parts) == 4
 
@@ -48,7 +50,13 @@ def contacts(parts, name, other):
 def test_fits(kind, seed, name):
     from fresing_render.core import build_check
     machine = kind in ("wheel_loader", "rope_crawler")
-    limits, state = maker("machine" if machine else "vehicle", draw(kind, seed, kind == "semi_tank"))
+    if kind == "bus":
+        # The bus table now draws a diesel coach for 10231. Keep the original city bus with bottles on the roof.
+        sp = spec.new("bus", design="bus_city", seed=seed, length="l2", floor="low", doors="front_rear", power="gas", energy_at="roof",
+                      way_out="hammer", mirror="one_each", dirt=.06, paint={"scheme": "line", "c1": "RAL 1021", "c2": "RAL 3020", "c3": "RAL 5010"})
+    else:
+        sp = draw(kind, seed, kind == "semi_tank")
+    limits, state = maker("machine" if machine else "vehicle", sp)
     poses = [{}]
     if machine:
         for end in (0, 1):

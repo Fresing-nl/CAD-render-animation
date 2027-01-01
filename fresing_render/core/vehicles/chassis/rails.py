@@ -134,12 +134,14 @@ def cab_feet(b):
     v, c = b.v, b.v.close
     f, r = v.front - .14, v.cab_back - .04
     for s in (1, -1):
-        y0, y1 = sorted((s * WIDE, s * (WIDE + .030)))
-        o = rounded([(f - .16, -.20), (f + .10, -.20), (f + .11, -.02), (f + .05, .13), (f - .05, .13), (f - .15, -.02)], [.02, .02, .03, .04, .04, .03], 3 if c else 1)
-        b.add(S.bracket("CAB BEARING", "castiron", o, y0, y1, holes=[(f - .02, -.05, .028)] if c else ()))
-        if c:
-            b.add(*S.eye("CAB BEARING EYE", "castiron", (f, s * (WIDE + .045), .10), .042, .075), S.bolts("FRAME BOLT", "chassis", [(f + dx, s * (WIDE + .030), z) for dx in (-.11, .06) for z in (-.16, -.09)], (0, s, 0), .026, .016),
-                  rbox("CAB BEARING RIB", "castiron", (.014, .05, .16), (f - .09, s * (WIDE + .05), -.09), .003, 1))
+        # At Full the cab supplies both brackets at its actual hinge axis.
+        if not v.full:
+            y0, y1 = sorted((s * WIDE, s * (WIDE + .030)))
+            o = rounded([(f - .16, -.20), (f + .10, -.20), (f + .11, -.02), (f + .05, .13), (f - .05, .13), (f - .15, -.02)], [.02, .02, .03, .04, .04, .03], 3 if c else 1)
+            b.add(S.bracket("CAB BEARING", "castiron", o, y0, y1, holes=[(f - .02, -.05, .028)] if c else ()))
+            if c:
+                b.add(*S.eye("CAB BEARING EYE", "castiron", (f, s * (WIDE + .045), .10), .042, .075), S.bolts("FRAME BOLT", "chassis", [(f + dx, s * (WIDE + .030), z) for dx in (-.11, .06) for z in (-.16, -.09)], (0, s, 0), .026, .016),
+                      rbox("CAB BEARING RIB", "castiron", (.014, .05, .16), (f - .09, s * (WIDE + .05), -.09), .003, 1))
         # behind: an arm out from the rail to y = 0.60 and a foot for damper and spring
         o = rounded([(r - .085, -.22), (r + .085, -.22), (r + .085, -.03), (r - .085, -.03)], .02, 2)
         b.add(S.bracket("CAB BEARER FOOT", "castiron", o, *sorted((s * WIDE, s * (WIDE + .014)))),
@@ -192,4 +194,4 @@ def rails(v):
     return b.done()
 
 
-MODULE = Shape("rails", "Frame", rails, asks=("length", "front", "axles_x", "cab_back"))
+MODULE = Shape("rails", "Frame", rails, full=True, asks=("length", "front", "axles_x", "cab_back"))

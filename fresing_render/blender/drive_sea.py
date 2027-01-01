@@ -29,6 +29,7 @@ from mathutils import Matrix, Vector
 
 from ..core import drive as D
 from ..core import drive_vessel as V
+from ..core import manoeuvres as M
 from ..core import vessel_kinds as VK
 from ..core import vessel_track as VT
 from ..core import vessel_work as VW
@@ -57,11 +58,11 @@ def know() -> None:
     try:
         for _key, _name, path, _loc in locations.items("vessels", (VK.EXT,)):
             try:
-                k = VK.load(path)
-            except (OSError, ValueError):
-                continue
-            if V.drivable([k]):
-                OWN[k.name] = k
+                k, _notes = VK.load(path)
+                if V.drivable([k]):
+                    OWN[k.name] = k
+            except Exception as exc:  # noqa: BLE001 - one damaged file hides none of the others
+                print(f"Fresing Render: the vessel {path} could not be read:", exc)
     except Exception as exc:  # noqa: BLE001 - the app's kinds are there without them
         print("Fresing Render: your own kinds of vessel could not be read:", exc)
     V.register(tuple(OWN.values()))
@@ -327,8 +328,9 @@ def steps(scene, sh=None) -> list:
 
 def driven(sh) -> bool:
     """The film drives ``sh``: its Drive steps count, not a line of her own."""
+    from . import vessel_tow
     scene = sh.id_data
-    return bool(len(scene.fresing.drives)) and bool(steps(scene, sh))
+    return bool(len(scene.fresing.drives)) and bool(steps(scene, sh) or vessel_tow.steps(scene, sh))
 
 
 class Part:
@@ -339,6 +341,8 @@ class Part:
         w = V.sailed(model_, track)
         ox, oy = sea
         self.way = replace(w, x=w.x - ox, y=w.y - oy, px=w.px - ox, py=w.py - oy)
+        push = M.pushing(DR.read(item), track)                       # task 0843c: her bow held by what she pushes on
+        self.push = push if push.any() else None
 
     @property
     def f1(self) -> int:
@@ -358,7 +362,7 @@ class Way:
         for p, q in zip(parts, [*parts[1:], None]):
             u = math.hypot(float(p.way.ug[-1]), float(p.way.vg[-1]))
             if u > WAY_ON and (q is None or q.f0 > p.f1 + 1):
-                self.notes.append(f"'{p.name}' ends while she still makes {VT._kn(u / VT.KNOT)}: she stops there at once")
+                self.notes.append(f"'{p.name}' ends while she still makes {VT._kn(u)}: she stops there at once")
 
     @property
     def seconds(self) -> float:
@@ -401,6 +405,18 @@ class Way:
         return VT.Track(t, out["x"], out["y"], out["psi"], out["u"], out["v"], out["r"], out["ug"], out["vg"], out["px"], out["py"],
                         out["s"], np.full(len(t), math.nan), out["off"])
 
+    def pushing(self, times) -> np.ndarray | None:
+        """0 … 1 at every time: how much her bow is held by what she pushes on (None: she never pushes). Past a drive's end she
+        still lies there."""
+        if all(p.push is None for p in self.parts):
+            return None
+        f = np.atleast_1d(np.asarray(times, float)).ravel() * self.fps
+        out = np.zeros(len(f))
+        for p in self.parts:
+            on = f >= p.f0 - 1e-6
+            out[on] = np.interp(f[on] - p.f0, np.arange(len(p.way.x), dtype=float), p.push) if p.push is not None else 0.0
+        return out
+
     def before(self, first: float, seconds: float, step: float = 0.2):
         k = int(math.ceil(max(min(float(seconds), 86400.0), 0.0) / step))
         return self.track(float(first) - step * np.arange(k, 0, -1)) if k else None
@@ -410,7 +426,8 @@ def key(scene, sh) -> str:
     """What her way in the film was made from, as text; "" when the film does not drive her."""
     got = steps(scene, sh)
     if not got:
-        return ""
+        from . import vessel_tow
+        return vessel_tow.key(scene, sh)
     from . import animation
     a = film(scene)
     fps = animation.fps_of(a)
@@ -425,6 +442,9 @@ def trip(scene, sh) -> tuple | None:
     if not k:
         return None
     got = _TRIPS.get(k)
+    if got is None and k.startswith("tow:"):
+        from . import vessel_tow
+        got = _TRIPS[k] = vessel_tow.way(scene, sh)
     if got is None:
         from . import animation
         a = film(scene)
@@ -501,7 +521,10 @@ def frame(scene):
     """For ``vessel_work.layout``: (her middle x, y in the scene, where her bow points, half her length, half her beam), or None."""
     sh, _item = carrier(scene)
     h = VS.hull(scene, sh) if sh is not None else None
-    return (h.mid.x, h.mid.y, h.psi, h.length / 2.0, h.beam / 2.0) if h is not None else None
+    if h is None:
+        return None
+    long, wide = h.box if sh.auto_size else (h.length, h.beam)     # (``h.length``: never below the smallest hull the motion knows)
+    return h.mid.x, h.mid.y, h.psi, long / 2.0, wide / 2.0
 
 
 def own_thrusters(scene) -> list:
@@ -586,6 +609,8 @@ def before_build(scene) -> None:
     """The sea has what a driven vessel needs of it (her wake, her propellers' streams) before the film is keyed."""
     from . import surroundings
     s = scene.fresing
+    from . import vessel_tow
+    vessel_tow.refresh(scene)
     if surroundings.wanted(s) and carrier(scene)[0] is not None:
         surroundings.ensure(scene, s)
 

@@ -271,6 +271,6 @@ SLOTS = (
          lean=((-.9, .026), (-.2, .012), (0, 0), (.3, -.015), (.8, -.06))),
     Slot("markers", (-.235, 1.206, 1.215), corners(-.066, -.021, .066, .021), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T, sized=lambda v: {"at": (min(-.09, SIZES[SIZE[v.cab_size]][0] / 2 - .02), 1.206, 1.215 if v.cab_size == "sleeper" else 1.375)}),
 )
-MODULE = Module("site", "Building site", lambda v: cab_kit.for_slots(cab_kit.as_module("site", v, SIZE[v.cab_size], beacons=False, previous=v._got.get("previous", False))), version=2, asks=("doors",), seam=seam, sizes=("day", "short_day", "sleeper"),
+MODULE = Module("site", "Building site", lambda v: cab_kit.for_slots(cab_kit.as_module("site", v, SIZE[v.cab_size], beacons=False, previous=v._got.get("previous", False))), version=2, moves=("HATCH", "GRILLE", "HATCH BAR"), asks=("doors",), seam=seam, sizes=("day", "short_day", "sleeper"),
                 tyre=(.49, .56), gives=("air_intake",), tonnes=.10, colour="RAL 1021", often=3, waist=lambda v: 1.45, about="Building-site truck, high on its wheels", offered=True, slots=SLOTS, hinges={"door_fl": Door((1.07, 1.19, 0), "z", -79)},
                 usual={"axles": "6x4", "body": "tipper", "tyre": "315/80R22.5", "tread": "site", "rim": "site", "springs": "steel", "left": ("battery", "toolbox"), "right": ("tank",), "behind": ("stack",), "roof": ("beacons",)})

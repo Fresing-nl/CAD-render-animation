@@ -1558,7 +1558,7 @@ class Lift:
             out[k] = found
         return out
 
-    def check(self, exact: bool = True, n: int | None = None) -> Checked:
+    def check(self, exact: bool = True, n: int | None = None, *, hook_room=None) -> Checked:
         """Check the lift: the events, the hand-over bands, each crane's worst moment per check (with the 3-D hang
         when ``exact``) and what is wrong, in words."""
         import time
@@ -1583,8 +1583,31 @@ class Lift:
                     problems.append(w)
         for b in bands:
             notes.append(b.words)
+        self.add_hook_room(hook_room, worst, problems)
         return Checked(events, bands, worst, {k: ordered(f.worst) for k, f in worst.items()}, problems, notes,
                        len(cache), time.perf_counter() - t0)
+
+    def add_hook_room(self, check_crane, worst, problems):
+        """Check each block on the played path. Both Check and the sheet use the same search and stops."""
+        if check_crane is None:
+            return
+        keys = self.keys()
+        for name, found in worst.items():
+            times = keys + [t for t, _ in found.moments]
+            room = check_crane(name, lambda t, key=name: self.joint_values(t)[key], times)
+            if room is None:
+                continue
+            room.words = f"{name} – {room.words}"
+            found.worst[room.id] = room
+            problems.append(room.words)
+            if room.t is not None:
+                found.moments.append((room.t, room.status))
+                found.moments.sort()
+                eid = f"room:{name}"
+                self.events.append(LM.Event(float(room.t), self.names.get(eid, f"{name} hook room"),
+                                            {"id": eid, "crane": name, "text": room.words}))
+        self.events.sort(key=lambda e: e.at)
+        self.seq.events = list(self.events)
 
     def add_sea(self, worst: dict) -> None:
         """Task 0858f: the rows of the sea (``Lift.sea``) go into the worst moments; nothing on land."""

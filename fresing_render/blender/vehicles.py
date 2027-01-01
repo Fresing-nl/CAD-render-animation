@@ -43,7 +43,7 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 7                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
+VERSION = 8                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
 PAINT = paint.NAMES                 # the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
@@ -179,8 +179,8 @@ def _plate(b):
 
 
 def _ink(b):
-    """What one can read on the paint here: white, on a light one near black."""
-    return _mix(b, b.m("GREATER_THAN", b.v("DOT_PRODUCT", _painted(b)["Color"], (.2126, .7152, .0722)), .30), (.80, .80, .79), (.010, .011, .013))
+    """What one can read on the paint here: white, on a light one near black (where both stand out about as much: as ``vehicle_marks.ink`` picks the mark)."""
+    return _mix(b, b.m("GREATER_THAN", b.v("DOT_PRODUCT", _painted(b)["Color"], (.2126, .7152, .0722)), .20), (.80, .80, .79), (.010, .011, .013))
 
 
 def _number(b):
@@ -368,6 +368,8 @@ def _mesh(name, a, names, all_lamps, at=None):
     _attribute(me, "rest", "FLOAT_VECTOR", "POINT", a["rest"])
     _attribute(me, "spray", "FLOAT", "POINT", a["spray"])
     _attribute(me, "zone", "FLOAT", "FACE", a["zone"])
+    for i in range(3) if "tie" in a else ():                     # a cab's springs and hoses: how each point follows it (``vehicle_cab.py``)
+        _attribute(me, f"tie{i}", "FLOAT_VECTOR", "POINT", a["tie"][:, i])
     if np.isin(a["mat"], [looks.KEYS.index("plate"), looks.KEYS.index("number")]).any():
         me.uv_layers.new(name="plate").data.foreach_set("uv", a["uv"][a["T"].ravel()].ravel())
     _dress(me, [names[i - 1] if i else "" for i in a["lamp"].tolist()], all_lamps, at)
@@ -849,14 +851,15 @@ def _fit_parts(root, sp, lib, col, have: dict, was: dict) -> None:
                 added.append(ob)
                 col.objects.link(ob)
             obs[node] = ob
-            rows.append((ob, near, light, light))
+            shown = None if node == "cab_links" else light             # (in traffic nobody looks under a cab)
+            rows.append((ob, near, shown, shown))
         _show_all(rows, level)
     except Exception:
         if added:
             bpy.data.batch_remove(added)
         raise
-    for node, (ob, _near, light, _far) in zip(hung, rows):
-        ob.data = light.data
+    for node, (ob, near, light, _far) in zip(hung, rows):
+        ob.data = (light or near).data
         ob[PART], ob[build.PROP_KIND], ob[build.PROP_UID] = node, "part", f"vehicle {root.name} {node}"
     for node, (on, loc, turn) in hung.items():
         ob, new = obs[node], node not in have
@@ -882,6 +885,10 @@ def _fit_parts(root, sp, lib, col, have: dict, was: dict) -> None:
             ob.rotation_mode = mode
         if build.PROP_REST_BASIS in ob:
             build.set_mat(ob, build.PROP_REST_BASIS, Matrix.Translation(loc) @ Euler(turn).to_matrix().to_4x4())
+    if "cab_links" in obs and "cab" in obs:                            # its springs, dampers and hoses follow the cab (task 0886)
+        from . import vehicle_cab
+        pivots = meta_of(lib)["pivots"]
+        vehicle_cab.tie(obs["cab_links"], obs["cab"], [a - b for a, b in zip(pivots["cab"], pivots["cab_links"])])
 
 
 def _other_parts(scene, root, old: dict, sp: dict, lib) -> None:
@@ -1122,7 +1129,9 @@ def _logo_shapes(sp, lib, kept=None):
             shape, at = pieces.of_key(where[0]), where[1]
         fit = lettering.logo_size(row, aspect, size)
         me = _logo_mesh(shape, img, side, x - (at[0] if side is not None else 0), z - at[2], fit, fit / aspect, y if side is not None else y - at[0])
-        if me is not None:
+        if me is not None and where and str(where[0]).startswith("cab") and "near:cab" in lib:       # letters on a cab that moves go along
+            yield "cab", me, tuple(a - b for a, b in zip(at, meta["pivots"]["cab"]))
+        elif me is not None:
             yield "body", me, at
 
 
@@ -1190,6 +1199,22 @@ def _company_picture(kit_name: str, colour: str):
     return img
 
 
+def over(ys, mx, mz, most=.012):
+    """A grid of ``ys``'s every ``mx``-th / ``mz``-th value, each raised where the skin between the points would stand in front of it."""
+    g = ys[::mz, ::mx].copy()
+    nz, nx = g.shape[0] - 1, g.shape[1] - 1
+    b, a = np.arange(ys.shape[0]) / mz, np.arange(ys.shape[1]) / mx
+    j, i = np.minimum(b.astype(int), nz - 1), np.minimum(a.astype(int), nx - 1)
+    t, u = (b - j)[:, None], (a - i)[None, :]
+    J, K = j[:, None], i[None, :]
+    flat = (g[J, K] * (1 - u) + g[J, K + 1] * u) * (1 - t) + (g[J + 1, K] * (1 - u) + g[J + 1, K + 1] * u) * t
+    more, up = np.clip(ys - flat, 0, most), np.zeros_like(g)
+    J, K = np.broadcast_to(J, ys.shape), np.broadcast_to(K, ys.shape)
+    for q, r in ((0, 0), (0, 1), (1, 0), (1, 1)):
+        np.maximum.at(up, (J + q, K + r), more)
+    return g + up
+
+
 def _logo_mesh(near, img, side, x, z, w, h, y):
     """A grid laid on the vehicle's side, 2 mm off its skin; ``side`` None: a flat one at the rear, its middle at y = ``x``, at x = ``y``. Equal ones are shared."""
     name = f"FR vehicle logo {img.name} {near.get(SHAPE) or near[pieces.PIECE]} {side} {w:.3f}"
@@ -1212,13 +1237,15 @@ def _logo_mesh(near, img, side, x, z, w, h, y):
         me.polygons.foreach_get("material_index", slot)
         T = T.reshape(-1, 3)[np.isin(slot, [me.materials.find("FR vehicle body"), me.materials.find("FR vehicle tarp")])]
         cast = BVHTree.FromPolygons(V.reshape(-1, 3).tolist(), T.tolist()).ray_cast
-        hit = [cast(Vector((p[0], 3.0 * side, p[2])), Vector((0, -side, 0)))[0] for p in P.tolist()]
-        ys = np.array([q.y if q is not None and q.y * side > .5 else np.nan for q in hit])
+        fine = [np.linspace(q.min(), q.max(), n * m + 1) for q, n, m in ((P[:, 0], nx, 2), (P[:, 2], nz, 4))]       # between the grid's points too: an edge of a coarse round barrel must not come through
+        fine[0] = fine[0][::-side]                                       # from left to right as one looks at it, like the picture
+        hit = [cast(Vector((a, 3.0 * side, b)), Vector((0, -side, 0)))[0] for b in fine[1].tolist() for a in fine[0].tolist()]
+        ys = np.array([q.y * side if q is not None and q.y * side > .5 else np.nan for q in hit]).reshape(4 * nz + 1, 2 * nx + 1)
         if np.isfinite(ys).mean() < .5:                                  # its door stands open: there is no side to put it on
             return None
         mid = np.nanmedian(ys)
         ys = np.where(np.isfinite(ys) & (np.abs(ys - mid) < .12), ys, mid)
-        P[:, 1] = ys + .002 * side
+        P[:, 1] = (over(ys, 2, 4) + .002).ravel() * side
     me = _grid_mesh(name, P, u, v, nx, nz, img)
     me[LOGO] = key
     return me
@@ -1283,6 +1310,7 @@ def rig(root) -> dict:
         axles.append({"name": "Front" if i == 0 else "Rear" if len(own) == 2 else f"Axle {i + 1}", "steered": a["steered"], "suspension": "SIMPLE", "sides": sides})
         if more:                                                      # a truck put together from modules: its axles, knuckles, dampers
             truck_rig.onto(axles[-1], more[i])
+    _steering_rods(sp, own, axles, uid)
     out = {"format": 1, "name": root.name, "max_steer": math.radians(40), "axles": axles}
     racks = [p for m in more for p in m.get("rack", [])]
     if racks:                                                         # independent front wheels: the rack slides in its boots
@@ -1292,6 +1320,8 @@ def rig(root) -> dict:
         out["plate"] = plate
     if meta["steer"] and "steer" in uid:
         out["steering_wheel"] = {"parts": [uid["steer"]], "at": list(meta["steer"][0]), "axis": list(meta["steer"][1]), "ratio": 16}
+    if meta.get("springs") and {"cab", "cab_links"} <= set(uid):       # (a truck from before task 0886 has its cab on the frame, and keeps it)
+        out["cab"] = _cab_rig(meta, uid)
     for how, at in SP.trait(sp, "couplings").items():
         out["coupling"] = {"kind": HANGS[how], "at": list(at), "part": uid["body"]}
     hitch = SP.trait(sp, "hitch")
@@ -1299,6 +1329,52 @@ def rig(root) -> dict:
         out["hitch"] = {"at": list(hitch[1]), "part": uid["body"], "kind": HANGS[hitch[0]]}
         _trailer_rig(out, sp, meta, uid)
     return out
+
+
+def _steering_rods(sp, own: list, axles: list, uid: dict) -> None:
+    """A machine's steering (task 0891d): the arm beside each steered wheel (``knuckle_fl`` …) turns with it and does not roll, the rod across the axle and its tie rods go along."""
+    d = SP.design_of(sp)
+    lay = d.frame.layout(sp) if d is not None and d.frame is not None else None
+    rig = getattr(lay, "rig", None)
+    if rig is None:
+        return
+    rods = dict(getattr(lay, "rods", None) or {})
+    if "yoke_l" in rig.nodes and "steer_rod_f" in rig.nodes:          # a scissor or mast lift: its front wheels sit in yokes
+        rods["f"] = {"rack": "steer_rod_f", **{s: _yoke_rod(rig, n) for s, n in (("L", "steer_link_fl"), ("R", "steer_link_fr"))}}
+    for a, axle in zip(own, axles):
+        for s, w in a["wheels"].items():
+            mark = w.partition("_")[2]                                # wheel_fl -> fl
+            hub = next((k for k in (f"knuckle_{mark}", f"yoke_{mark[1:]}" if mark[0] == "f" else "") if k in rig.nodes), "")
+            if hub in uid:
+                axle["sides"][s]["knuckle"] = [uid[hub]]
+            for q in rig.rams if hub else ():                         # a cylinder for this wheel alone
+                if q.b[0] == hub and q.part(0) in uid and q.part(-1) in uid:
+                    axle["sides"][s].update(ram_barrel=[uid[q.part(0)]], ram_rod=[uid[q.part(-1)]])
+                    axle["sides"][s].setdefault("points", {}).update(ram_in=[float(x) for x in q.a[1]], ram_out=[float(x) for x in q.b[1]])
+            r = rods.get(mark[:-1])
+            if r and r[s]["tie_rod"] in uid:
+                axle["sides"][s]["tie_rod"] = [uid[r[s]["tie_rod"]]]
+                axle["sides"][s].setdefault("points", {}).update({k: [float(x) for x in r[s][k]] for k in ("tie_in", "tie_out")})
+                axle["rack"] = {"parts": [uid[r["rack"]]], "linked": True}
+
+
+def _yoke_rod(rig, node: str) -> dict:
+    """The tie rod on ``node`` from the rod across the chassis to the ball on a yoke (``machine_parts/scissor_steer.py``)."""
+    q = next(p for p in rig.puts if p.on == node and p.shape == "scissor_steer_tie")
+    x, y, z = rig.nodes[node].at
+    side = 1 if y > 0 else -1
+    return {"tie_rod": node, "tie_in": (x, y, z), "tie_out": (x + q.v["ahead"], y + side * math.sqrt(q.v["long"] ** 2 - q.v["ahead"] ** 2), z)}
+
+
+def _cab_rig(meta, uid) -> dict:
+    """The cab on its springs, in the rig's text (task 0886): metres and radians."""
+    q, at, doors = meta["springs"], meta["pivots"], meta["doors"]
+    out = {"parts": [uid["cab"]], "links": [uid["cab_links"]], "kind": q["kind"], "at": q["mid"], "pivot": at["cab"], "up": q["up"],
+           **{k: round(math.radians(q[k]), 6) for k in ("nod", "lean", "tilt")}}
+    if "hatch" in uid:
+        out["hatch"] = {"parts": [uid["hatch"]], "at": at["hatch"], "far": round(math.radians(doors["hatch"]["far"]), 6)}
+    mirrors = {s: {"parts": [uid[n]], "at": at[n], "on": uid[doors[n]["on"]]} for s, n in (("L", "mirror_l"), ("R", "mirror_r")) if n in uid}
+    return {**out, **({"mirrors": mirrors} if mirrors else {})}
 
 
 def _trailer_rig(out, sp, meta, uid) -> None:

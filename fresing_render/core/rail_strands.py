@@ -29,6 +29,7 @@ import numpy as np
 from . import rail_net as N
 from . import rail_points as RP
 from . import rail_profiles as P
+from . import rail_regions as RG
 
 NOSE = -2                   # ``Piece.pair`` of a frog's moving point: no rods between its two halves
 THIN = 0.004                # m: a blade's tip
@@ -36,7 +37,6 @@ BLUNT = 0.012               # m: a frog's point is this wide where it begins
 FULL = 0.125                # m from the running edge to the foot's edge and a little more: from there on nothing is cut off
 LEFT = 0.010                # m of web a cut rail keeps
 RAISE = 0.024               # m a blade's foot lies above the stock rail's: it slides over its foot
-CHECK_UP = 0.020            # m a check rail stands above the running rail
 KNEE_UP = 0.030             # … the one inside an obtuse frog
 STEEP = math.radians(26)    # crossings steeper than this have no points: the rails are only cut through
 FLARE = 0.045               # m the end of a wing or check rail bends away
@@ -176,6 +176,7 @@ def _ease(x):
 class _Maker:
     def __init__(self, w: N.Worked, only=None, step: float = 0.5):
         self.w, self.step = w, step
+        self.up = RG.of(w.net.country).check_up            # m a check rail stands above the running rail there
         self.r = Rails()
         self.nodes = []
         self.gone: dict = {}        # (host, side) -> [(from, to)] where that rail is not there
@@ -457,7 +458,7 @@ class _Maker:
             off = -c.groove - FLARE * (_ease(1.0 - s / bend) + _ease((s - (long - bend)) / bend))
             m = m0 + d * (c.a + s)
             p, o, u = h.edge(key[1], m, off)
-            self._add(n, "check", h, m, p, -o, u, refs=(key,), lo=-0.012, up=CHECK_UP)
+            self._add(n, "check", h, m, p, -o, u, refs=(key,), lo=-0.012, up=self.up)
         if steep:
             for name in g.ways:
                 for side in (1, -1):
