@@ -22458,7 +22458,8 @@
   },
   "fr_foam_w": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/vessel_sail.py"
    ],
    "kind": "derived"
   },
@@ -22959,15 +22960,15 @@
    ],
    "kind": "derived"
   },
-  "fr_hi": {
-   "files": [
-    "blender/maker_lamps.py"
-   ],
-   "kind": "derived"
-  },
   "fr_her": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_hi": {
+   "files": [
+    "blender/maker_lamps.py"
    ],
    "kind": "derived"
   },
@@ -25148,6 +25149,7 @@
     "blender/lifting_around.py",
     "blender/lifting_deck.py",
     "blender/maker_area.py",
+    "blender/manoeuvres.py",
     "blender/ops_maker_area.py",
     "blender/props.py",
     "blender/surroundings.py",
@@ -27913,7 +27915,8 @@
     "blender/ops_vehicles.py",
     "blender/ui_truck_page.py",
     "blender/vehicle_combos.py",
-    "blender/vehicles.py"
+    "blender/vehicles.py",
+    "core/vehicles/looks/cab_surface.py"
    ],
    "kind": "derived"
   },
@@ -29196,18 +29199,6 @@
    ],
    "kind": "derived"
   },
-  "fr_yard_good": {
-   "files": [
-    "blender/yard_goods.py"
-   ],
-   "kind": "derived"
-  },
-  "fr_yard_mat": {
-   "files": [
-    "blender/yard_goods.py"
-   ],
-   "kind": "derived"
-  },
   "fr_yard_ask": {
    "files": [
     "blender/yard_things.py"
@@ -29218,6 +29209,12 @@
   "fr_yard_colour": {
    "files": [
     "blender/yard_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_good": {
+   "files": [
+    "blender/yard_goods.py"
    ],
    "kind": "derived"
   },
@@ -29236,6 +29233,12 @@
   "fr_yard_many": {
    "files": [
     "blender/yard_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_mat": {
+   "files": [
+    "blender/yard_goods.py"
    ],
    "kind": "derived"
   },

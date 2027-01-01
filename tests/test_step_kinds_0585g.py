@@ -85,7 +85,7 @@ def test_every_kind_file_is_found_and_imports_only_the_registry_at_its_top():
     app module at its top could come back to a half-loaded ``props``."""
     steps = _registry()
     files = steps.found()
-    assert len(files) == 22 and "_common" not in files          # 15 of 0585g + screen (0579d) + drive (0846c) +
+    assert len(files) == 23 and "_common" not in files          # 15 of 0585g + screen (0579d) + drive (0846c) +
     #                                                              camera_move (0854b) + ground (0869b) + bed (0889c) + cable_lift (0870d) + ship (0890f) + train (0905e2)
     for name in files + ["_common"]:
         with open(os.path.join(STEPS, name + ".py"), encoding="utf-8") as fh:
