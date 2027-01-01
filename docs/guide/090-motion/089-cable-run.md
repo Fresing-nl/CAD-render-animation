@@ -13,14 +13,15 @@ You need three things first:
 
 1. Click the machine, open 4 Motion > **Cable run** and press **Draw the line…**. Click from the sea inland, or the other way.
    Backspace takes the last point back, Enter ends the line, Esc draws nothing.
-2. Click the part that digs and press **This part digs**.
+2. Click the part that digs and press **This part digs**. For a chain pick the arm that carries the wheels.
+   If you pick a wheel the app tells you which one it is and keeps the previous choice.
 3. Look at the line: **Everything goes through** with a tick, or a red place ([too tight](#cable-run-tight)).
 4. Press **Add to animation**, then **Build & play**. A long line takes a few minutes.
 
 <img class="panel" src="img/panel_cable_run.png" alt="Cable run: the machine and what digs, whether everything goes through, the sections, the open pit, the film">
 
 **Sections.** The app reads the ground under the line: in the water, beach, dune gap, inland. Every section has its own **Depth**
-(0 to 10 m), **Speed** and **Walls give** (how far the slot's walls let themselves be pushed aside). Below them stands the smallest bend at that depth. Drag a section's start along the
+(0 to 10 m), **Speed** and **Walls give** (how far the slot's walls let themselves be pushed aside). The section's speed takes priority over Drive's speed, within the machine's limits. Below them stands the smallest bend at that depth. Drag a section's start along the
 line, or type it. **Read again** reads the ground anew: starts and kinds you set yourself go, a depth
 and a speed stay with their kind of ground.
 

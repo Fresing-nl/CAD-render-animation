@@ -405,3 +405,14 @@ def test_the_tours_own_drive():
     c = DR.test_check(scene, item, a, b)
     print(c, got["warnings"], DR.summary(scene, item))
     assert c["end"] < 0.05 and c["lean"] > 2.0 and c["stands"] >= 1.9 and c["step"] < 0.05 and got["warnings"] == []
+
+
+def test_changing_machine_explains_the_typed_speed(capfd):
+    scene, _ = fresh()
+    item = DR.add(scene, trolley(scene), [(0, 0), (50, 0)])
+    item.speed_shown = 18
+    assert bpy.ops.fresing.drive_kind(kind="tracked", preset="Excavator") == {"FINISHED"}
+    assert item.speed_shown == pytest.approx(18)
+    assert max(DR.track_of(scene, item).u) <= 1.501
+    words = capfd.readouterr().out
+    assert "18" in words and "limit" in words

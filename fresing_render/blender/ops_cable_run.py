@@ -158,7 +158,7 @@ class FRESING_OT_run_machine(_Do, bpy.types.Operator):
 
 
 class FRESING_OT_run_digs(_Do, bpy.types.Operator):
-    """The part you clicked digs the slot. It is ticked in 4 Motion > Live ground with Digs a narrow slot, and the machine's tracks with
+    """The part you clicked digs the slot. For a chain pick the arm that carries the wheels. It is ticked in 4 Motion > Live ground with Digs a narrow slot, and the machine's tracks with
     Presses the ground"""
 
     bl_idname = "fresing.run_digs"

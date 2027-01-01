@@ -278,7 +278,9 @@ def tool_joint(scene, top=None):
     rows = digging(scene, top)
     if not rows:
         return None
-    return next((j for j in PG._joints_above(scene, rows[0].part) if j.motion is not None and _below(j.motion, top)), None)
+    wheels = {w.joint for track in scene.fresing.tracks for w in track.wheels}
+    return next((j for j in PG._joints_above(scene, rows[0].part)
+                 if j.name not in wheels and j.motion is not None and _below(j.motion, top)), None)
 
 
 def _points_of(scene, ob, into) -> np.ndarray:
@@ -1385,6 +1387,9 @@ def digs(scene, ob) -> None:
     top = machine_of(scene)
     if top is None or not _below(ob, top):
         raise ValueError("Select a part of the run's own machine")
+    for track in scene.fresing.tracks:
+        if any(w.part is not None and _below(ob, w.part) for w in track.wheels):
+            raise ValueError(f"'{soil.shown_name(ob)}' is a wheel of '{track.name}'. Pick the arm that carries it and press This part digs.")
     rig_parts = _tracks(scene, top)
     if rig_parts:
         ops_soil.tick(scene, rig_parts, press=True)

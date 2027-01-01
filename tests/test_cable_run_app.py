@@ -331,3 +331,16 @@ def test_its_tracks_stand_in_the_live_ground_and_on_it_when_nothing_presses(run,
     on = DR.places(item, track, surface)[0]
     assert np.allclose(on[:, 2, 3] - sunk[:, 2, 3], 0.03, atol=1e-6) and np.allclose(on[:, :2], sunk[:, :2])
     assert DR.PLACES[0] is R._places
+
+
+def test_end_wheel_cannot_replace_the_digging_arm(run):
+    import bpy
+    from fresing_render.blender import cable_run as R
+    scene, got = run
+    wheel = scene.fresing.tracks[0].wheels[-1].part
+    bpy.ops.object.select_all(action="DESELECT")
+    wheel.select_set(True)
+    bpy.context.view_layer.objects.active = wheel
+    assert bpy.ops.fresing.run_digs() == {"CANCELLED"}
+    assert R.tool_joint(scene).name == got["joint"]
+    assert R.worked(scene).why == ""
