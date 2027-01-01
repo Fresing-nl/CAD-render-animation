@@ -2010,6 +2010,22 @@
    "code": "330f0fca493e41fa"
   },
   {
+   "id": "motion.vehicle_loads",
+   "title": "Your own machine on a trailer: three trailers, put on, tied down, taken off",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test truck (8 t) asks which trailer: three that can carry it. It is put on the first: wheels on the bed, straps or chains round it, a truck in front; turned round and taken off it stands where it stood; rendered small (processor, draft): judge how it stands",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicle_loads",
+   "code": "392f2367eb510514"
+  },
+  {
    "id": "motion.vehicle_tyres",
    "title": "A truck on soft tyres: a flat under each tyre, motion blur while it drives",
    "since": "0.2.691",
@@ -9539,6 +9555,7 @@
   "motion_transporters",
   "motion_vehicle_cab",
   "motion_vehicle_drive",
+  "motion_vehicle_loads",
   "motion_vehicle_presets",
   "motion_vehicle_ride",
   "motion_vehicle_road",
@@ -9857,6 +9874,7 @@
    "motion.vehicle_ride",
    "motion.transporters",
    "motion.trailers",
+   "motion.vehicle_loads",
    "motion.vehicle_tyres",
    "motion.big_ships",
    "motion.track_drive",
@@ -10565,6 +10583,7 @@
     "motion.vehicle_ride",
     "motion.transporters",
     "motion.trailers",
+    "motion.vehicle_loads",
     "motion.vehicle_tyres",
     "motion.big_ships",
     "motion.track_drive",
@@ -11002,6 +11021,7 @@
     "tour.real_sun",
     "tour.day_weather",
     "tour.vehicle_lamps",
+    "tour.vehicle_load",
     "tour.props",
     "tour.under_water",
     "tour.under_water_looks",
@@ -11484,6 +11504,7 @@
    "motion.vehicle_ride",
    "motion.transporters",
    "motion.trailers",
+   "motion.vehicle_loads",
    "motion.vehicle_tyres",
    "motion.big_ships",
    "motion.track_drive",

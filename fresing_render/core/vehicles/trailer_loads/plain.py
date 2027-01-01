@@ -1,6 +1,7 @@
 """What it carries, plain (task 0884a; many more: 0884k). x = 0 the load's front, z = 0 what it stands on."""
 from __future__ import annotations
 
+from ..loads import box
 from ..spec import Number
 from ..trailer_chassis._kit import Bench
 from ..trailer_frame import Load
@@ -33,7 +34,7 @@ def pole(v):
 MODULES = (
     Load("none", "None", None, weight=5),
     Load("block", "Crate", block, weight=1, fields=(Number("length", "Length of the load", .5, 30.0, .1), Number("width", "Width of the load", .3, 6.0, .05), Number("height", "Height of the load", .3, 5.0, .05)), size=_size, feet=lambda v: (.12, _size(v)[0] / 2, _size(v)[0] - .12),
-         needs=(("open", "It needs an open bed"), ("-beam", "It needs a bed: this frame has two beams that turn")), mass=lambda v: .35 * _size(v)[0] * _size(v)[1] * _size(v)[2], close=False),
+         needs=(("open", "It needs an open bed"), ("-beam", "It needs a bed: this frame has two beams that turn")), mass=lambda v: .35 * _size(v)[0] * _size(v)[1] * _size(v)[2], blocks=lambda v: (box(0, _size(v)[0], _size(v)[1] / 2, _size(v)[2]),)),
     Load("pole", "Long tube", pole, weight=1, on="ends", round=True, fields=(Number("length", "Length of the load", 8.0, 80.0, .5), Number("thick", "Thickness", .3, 2.0, .05)), size=lambda v: (v.length or 16.0, v.thick or 1.0, v.thick or 1.0),
          needs=(("beam", "A long tube lies on two turning beams"),), mass=lambda v: .25 * (v.length or 16.0) * (v.thick or 1.0), close=False),
 )

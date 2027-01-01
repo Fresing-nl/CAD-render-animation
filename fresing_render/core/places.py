@@ -63,6 +63,7 @@ PLACES = {
     "FRESING_PT_transporters": ("FRESING_PT_motion", "Heavy transporters"),
     "FRESING_PT_big_ships": ("FRESING_PT_motion", "Big ships"),
     "FRESING_PT_track_sets": ("FRESING_PT_motion", "Machines on track sets"),       # task 0868a
+    "FRESING_PT_vehicle_loads": ("FRESING_PT_motion", "On a trailer"),     # task 0884k
     "FRESING_PT_drive": ("FRESING_PT_motion", "Drive along a path"),       # task 0846c
     "FRESING_PT_cable_run": ("FRESING_PT_motion", "Cable run"),            # task 0879b
     "FRESING_PT_soil": ("FRESING_PT_motion", "Live ground"),               # task 0861b

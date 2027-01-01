@@ -135,6 +135,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       (panel_vehicle_cab; as "panels").
   vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c;
       vehicle_presets_panel: with an all-terrain crane on site (panel_vehicle_presets, task 0847b)).
+  vehicle_loads_panel   4 Motion > On a trailer with three trailers proposed (task 0884k; as "panels").
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
   second_end_panel   4 Motion > Cables and paths, the lay's cable with its second end held on the quadrant
@@ -1595,7 +1596,7 @@ elif MODE == "update":
 
 elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "trains_panel", "trailer_panel", "vehicle_panel", "vehicle_cab_panel", "transporter_panel", "big_ships_panel", "float_panel", "parts_panel", "soil_panel",
+              "second_end_panel", "drive_panel", "trains_panel", "trailer_panel", "vehicle_panel", "vehicle_loads_panel", "vehicle_cab_panel", "transporter_panel", "big_ships_panel", "float_panel", "parts_panel", "soil_panel",
               "wading_panel", "ground_cut_panel", "run_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
@@ -1624,6 +1625,7 @@ elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel",
                 "wading_panel": os.path.join(DATA, "test_sea_box.step"),
                 "run_panel": os.path.join(DATA, "test_run_box.step"),
                 "ground_cut_panel": os.path.join(DATA, "test_ground_cut.step"),
+                "vehicle_loads_panel": os.path.join(DATA, "test_truck.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
@@ -2021,6 +2023,19 @@ elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel",
             return 1.0
         step(_trailer_setup)
         _grab("panel_trailer", [("FRESING_PT_drive", False, True)])
+    elif MODE == "vehicle_loads_panel":
+        # task 0884k: 4 Motion > On a trailer, the three trailers proposed for the test truck
+
+        def _loads_setup():
+            sc = bpy.context.scene
+            VL = mod("blender.on_trailer")
+            root = mod("blender.build").model_roots(sc)[0]
+            sc.fresing.vehicle_load.tonnes = VL.TEST_TONNES
+            VL.which(sc, root)
+            sc.fresing.last_message = ""
+            return 2.0
+        step(_loads_setup)
+        _grab("panel_vehicle_loads", [("FRESING_PT_vehicle_loads", False, True)])
 
     elif MODE == "soil_panel":
         # task 0861b: 4 Motion > Live ground on the invented trencher, its film worked out, the share clicked

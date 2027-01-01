@@ -129,6 +129,9 @@ fn(id="machines.track_tension", order=1039.5, short="Track tensioner", task_ws=(
    title="Hydraulic track tensioner: a cylinder that pushes an end wheel outward and keeps the track tight", family="machines",
    panel="FRESING_PT_track_sets", button="fresing.trackset_setup", guide="track-tension", tour=("track_tension",),
    pccheck=("motion.track_tension",), since="0.2.753")     # task 0922c
+fn(id="machines.vehicle_loads", order=1038, short="On a trailer", task_ws=('animator', 'sales'), title="Put your own machine on a trailer: which trailer, stood on its bed, tied down",
+   family="machines", panel="FRESING_PT_vehicle_loads", button="fresing.load_which", guide="on-a-trailer", tour=("vehicle_load",),
+   pccheck=("motion.vehicle_loads",), since="next")
 fn(id="machines.track_drive", order=1040, title="A track that follows a joint (a motor, a cable)", family="machines",
    panel="FRESING_PT_tracks", prop="drive", text="Follows", guide="track-drive", tour=("track_drive",),
    pccheck=("motion.track_drive",), since="0.2.374")

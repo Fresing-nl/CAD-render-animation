@@ -15341,6 +15341,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRSceneSettings.vehicle_load": {
+   "file": "blender/on_trailer.py",
+   "kind": "choice",
+   "of": "FRVehicleLoad",
+   "type": "POINTER"
+  },
   "FRSceneSettings.vehicle_rigs": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -18322,6 +18328,38 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRVehicleLoad.how": {
+   "default": "auto",
+   "file": "blender/on_trailer.py",
+   "items": {
+    "auto": 0,
+    "chains": 2,
+    "cover": 4,
+    "net": 3,
+    "none": 5,
+    "straps": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRVehicleLoad.name": {
+   "default": "",
+   "file": "blender/on_trailer.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRVehicleLoad.tonnes": {
+   "default": 0.0,
+   "file": "blender/on_trailer.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRVehicleLoad.truck": {
+   "default": true,
+   "file": "blender/on_trailer.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRVehicleRig.axles": {
    "file": "blender/props.py",
    "kind": "derived",
@@ -20174,6 +20212,7 @@
     "blender/animation.py",
     "blender/floor_ways.py",
     "blender/logic.py",
+    "blender/on_trailer.py",
     "blender/states.py"
    ],
    "kind": "derived"
@@ -23417,6 +23456,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_vehicle_loads": {
+   "files": [
+    "blender/ui_vehicle_loads.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_vehicles": {
    "files": [
     "blender/ui_vehicle_rig.py",
@@ -24131,6 +24176,24 @@
     "blender/vessel_motion.py"
    ],
    "kind": "derived"
+  },
+  "fr_load_on": {
+   "files": [
+    "blender/on_trailer.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_load_ties": {
+   "files": [
+    "blender/on_trailer.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_load_truck": {
+   "files": [
+    "blender/on_trailer.py"
+   ],
+   "kind": "choice"
   },
   "fr_load_turn": {
    "files": [
@@ -27545,6 +27608,12 @@
     "blender/trails.py"
    ],
    "kind": "derived"
+  },
+  "fr_trailer_load": {
+   "files": [
+    "blender/on_trailer.py"
+   ],
+   "kind": "choice"
   },
   "fr_train": {
    "files": [

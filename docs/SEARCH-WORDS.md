@@ -245,6 +245,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | speed bump, speed hump, sleeping policeman, drempel, kerbstone, curb stone, cable ramp | #speed-bumps |
 | follow the road, stay in lane, traffic, drive on the road, take the roundabout, turn left at the crossing, ford | #drive-road |
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
+| lorry, low loader, lowloader, transport, road transport, permit, wide load, oversize, lashing, straps, chains, tarpaulin, load a machine | #on-a-trailer |
 | drive myself, arrow keys, keyboard, steer it, at the wheel, game, chase camera, drive with the keys, record a drive | #drive-live |
 | game controller, gamepad, joypad, joystick, xbox, stick, trigger, controller settings, dead zone, steering wheel, pedals, stick drift, turns by itself, the stick turns the car while I hold nothing | #drive-controller |
 | test track, drive ground, try a car, try the controller, play, driving game, parking, cones, figure of eight, start driving | #test-drive |
