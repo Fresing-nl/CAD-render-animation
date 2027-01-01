@@ -687,7 +687,8 @@ class Shell:
             self.cut(name, self.by(look, outline, deep), "gloss", gap=gap, r=r, keep=False)
         V, Q, N, T = self.patch(outline, look, way, depth, deep, shrink=shrink, tilt=tilt)
         V = V + N * lift
-        P = [Part(name, floor, Q, T, N)]
+        through = self.cab.full and (name == "INTAKE" or (name == "GRILLE" and isinstance(self.B, Tapered)))
+        P = [] if through else [Part(name, floor, Q, T, N)]
         A, X, n = [], [], 0
         for ring in loops(T):
             a, b = V[ring] - N[ring] * .004, Q[ring]

@@ -196,6 +196,10 @@ In **Full detail**, follow the seat fixings down to the crossmembers and the ste
 On a tilting cab, watch the rear locks release and the cylinder extend in two stages. The springs stay under the pivot.
 The frame is drawn for pictures and animation. Its dimensions do not give load ratings.
 
+**Behind the service hatch.** The blue cap leads to the washer bottle. Follow the small hose up to the two jets beside the wipers.
+The coolant filler and the cooler stay on the frame as the cab tips. The diesel front has an oil filler and dipstick.
+On the electric truck look for the pump and capped cooling connection. Under the old bonnet you can follow the engine down to its sump.
+
 Under **Personal things** choose **A few**, **Lived in** or **Full**. Change **Arrangement number** to try another layout.
 Use **Add accessories** to put individual things where you want them. The page tells you if a place is full.
 Fit up to four **Windscreen name plates**. Choose the lettering and finish for each. The letters shrink to fit long names.

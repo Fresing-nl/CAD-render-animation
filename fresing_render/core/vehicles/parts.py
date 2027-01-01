@@ -281,7 +281,10 @@ def opened(parts, doors, share):
     for p in parts:
         node = p.node
         while node in doors:
-            d, f = doors[node], share.get(node, 0)
+            d = doors[node]
+            driver = getattr(d, "driver", "")
+            key = node.rpartition(".")[0] + "." + driver if driver and "." in node else driver
+            f = share.get(key, share.get(node, 0)) if driver else share.get(node, 0)
             if f:
                 p = _swung(p, d, f)
             node = d.on

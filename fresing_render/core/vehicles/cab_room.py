@@ -106,6 +106,7 @@ class Block:
     cuts: list = field(default_factory=list)
     vent: tuple = (0., 0., 0.)
     boards: tuple = ()
+    feet: tuple = ()
 
 
 def survey_classes():
@@ -138,6 +139,9 @@ def survey_classes():
         def headlamp(self, name, outline, *a, **kw):
             self._cut(name, "pair", outline)
 
+        def wipers(self, z, feet, blade=.66, rise=.09, foot=-.055):
+            self.note.feet = tuple((y, z+foot) for y in feet)
+
         def steps(self, outline, treads, *a, **kw):
             self._cut("STEPS", "side", outline)
             self.note.treads = tuple(treads)
@@ -146,7 +150,7 @@ def survey_classes():
         def ring(self, outline, look="side", n=64, side=0):
             return super().ring(outline, look, 28, side)
     for n in ("over", "seal", "backing", "cut", "patch", "seam", "strip", "frame", "across", "upright", "mesh", "radiator", "marker", "roof_marker", "badge", "plate", "handle", "flare",
-              "rear_arch", "wipers", "arch", "room", "rest"):
+              "rear_arch", "arch", "room", "rest"):
         setattr(BareShell, n, _nothing)
 
     class Survey(K.Cab):
@@ -449,7 +453,9 @@ class Place:
 
 
 # what a part can ask for besides ``wide``, ``deep`` and ``high``
-ASKS = {"transition": "end of the lower cover beneath a sleeper drawer from the back wall", "wide": "the room across, metres", "deep": "the room along the cab", "high": "the room upwards", "hand": "1 = the driver sits on the left, -1 = on the right",
+ASKS = {"bay": "drive equipment and service opening heights", "sill": "height of the service sill",
+        "feet": "wiper output centres on the cowl", "mouth": "nose and bottom and top of the air inlet",
+        "pack": "installed radiator and engine connections", "transition": "end of the lower cover beneath a sleeper drawer from the back wall", "wide": "the room across, metres", "deep": "the room along the cab", "high": "the room upwards", "hand": "1 = the driver sits on the left, -1 = on the right",
         "clearance": "vertical room above the underside of the upper bunk", "divider": "drop from rail to mattress, zero in a day cab",
         "anchor": "lamp centre from roof zero (x, z)", "rise": "clearance housing above the floor", "pan_depth": "floor depth over the tilt arm", "start": "rear edge of the housing from floor zero", "heel_x": "heel position ahead of the back wall", "canopy": "grid of roof heights (x, y, z) from the slot zero",
         "skid": "a skid plate already protects the bottom", "intake_low": "the air opening above the bumper foot",
@@ -619,7 +625,8 @@ def _places(r: Room) -> dict:
               "roof": _line((x, r.above(lamp + x) - r.above(lamp)) for x in np.linspace(-.30, .30, 5)), "fall": round(float(r.above(s["mid"]) - r.above(s["mid"], .8)) / .64, 3)})
     put("in_things", (dash, 0, top), 2 * around(dash + .1, top - .02, top + .1) - .10, float(lines.min()) if lines.min() > .1 else .10, .25, says={"driver_y": round(hip[1], 3)})
     _behind(r, put)
-    from .cab_behind import _mounts
+    from .cab_behind import _bay, _mounts
+    _bay.survey(r, out)
     out["behind_door"] = _mounts.door(r, "door_fl")
     x, length, width = r.blocks[0].vent
     out["in_roof"].says["vent"] = _r((x-x0, length, width))
@@ -862,7 +869,7 @@ def misplaced(m: Inner, p: Place, r: Room, v: Optional[Values] = None, slack=.00
             # barrels as part of the skin, confined to 12 mm about its axis.
             x, _, z = r.hatch[0]
             barrel = (np.abs(abs(Q[:, 1]) - .37) <= .028) & (np.hypot(Q[:, 0]-x, Q[:, 2]-z) <= .012)
-            pins = np.repeat([q.name in ("FLAP PIN", "FIXED CLEVIS", "FLAP ARM") for q in parts], [len(q.V) for q in parts])
+            pins = np.repeat([q.name in ("FLAP PIN", "FIXED CLEVIS", "FLAP ARM", "HINGE SPRING") for q in parts], [len(q.V) for q in parts])
             off[barrel & pins] = 0
         if off.max() > slack:
             q = Q[int(off.argmax())]
@@ -1002,7 +1009,11 @@ def _emptied(core: Piece, r: Room, gone: tuple, stands=()) -> Piece:
             parts = list(_mounts.attach(parts, active, r.doors["door_fl"]["hinge"]))
             if v.split:
                 m = replace(m, doors={**m.doors, **dict(_mounts.shared_joints(stands))})
-        return replace(m, parts=parts, seen=m.seen or m.parts, steer=() if "in_wheel" in gone else m.steer)
+        model = replace(m, parts=parts, seen=m.seen or m.parts, steer=() if "in_wheel" in gone else m.steer)
+        if v.split and "behind_hatch" in gone:
+            from .cab_behind import _linkage
+            model = _linkage.attach(model, places(r)["behind_hatch"], r.blocks[0].body)
+        return model
     mod = replace(t, id=f"{t.id}-without-{'-'.join(sorted(gone))}", make=make)
     return replace(core, module=mod, v=Values(mod, core.v._got))
 
@@ -1059,7 +1070,8 @@ def pieces(cab: Piece, r: Room, stands: list, of: str) -> tuple:
             at = _r((p.at[0] + cab.at[0], side * p.at[1] + cab.at[1], p.at[2] + cab.at[2]))
             node = p.on if side > 0 else SL.right(p.on)
             if node in ("cab", "frame"):
-                out.append(Piece(m, st.v, at, (1, side), node=mount if node == "cab" else "body", kind=kind, prefix=called, shelf=of))
+                local = Values(m, dict(st.v._got, installed=True)) if p.slot == "behind_hatch" else st.v
+                out.append(Piece(m, local, at, (1, side), node=mount if node == "cab" else "body", kind=kind, prefix=called, shelf=of))
                 continue
             d = r.doors[p.on]                                          # on a door: as the parts of the outside hang there (``slots._put``)
             hinge = tuple(round(a - b, 5) for a, b in zip((d["hinge"][0], side * d["hinge"][1], d["hinge"][2]), (p.at[0], side * p.at[1], p.at[2])))

@@ -100,7 +100,11 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
         if isinstance(p, Turned):                                      # a wheel pair that steers: its parts are called after its node
             doors.update({inner_name(p, k): {**d, "pivot": list(on(p, d["pivot"])), "on": inner_on(p, k, d.get("on", ""))} for k, d in m["doors"].items()})
         else:
-            doors.update({p.prefix + k + p.tag: asdict(hung(p, Door(**d), m["doors"])) for k, d in m["doors"].items()})
+            for k, d in m["doors"].items():
+                # Transform the hinge, retaining the module's extra motion data
+                # (e.g. the wiper rack's shared crank) across a cache round trip.
+                hinge = Door(d["pivot"], d["how"], d["far"], d.get("on", ""))
+                doors[p.prefix + k + p.tag] = {**d, **asdict(hung(p, hinge, m["doors"]))}
         if p.hinge is not None:
             doors[p.node] = asdict(p.hinge)
         if p.on:

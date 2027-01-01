@@ -31,8 +31,9 @@ def cooling(v):
     c, P = b.c, {q[0]: np.array(q[1:], float) for q in v.ports}
     fan, r, W = P["fan"], v.fan_r, v.cooler_w
     H, zc = v.cooler_z[1] - v.cooler_z[0], (v.cooler_z[0] + v.cooler_z[1]) / 2
-    xr = max(fan[0] + .185, v.cooler_x)
-    xc = xr + .085
+    compact = v._got.get("compact", False)
+    xr = v.cooler_x if compact else max(fan[0] + .185, v.cooler_x)
+    xc = xr + (.050 if compact else .085)
     if not v.near:
         b.add(rbox("RADIATOR", "black", (.13, W, H), (xr + .03, 0, zc), 0, 0))
         return b.done()
@@ -44,30 +45,38 @@ def cooling(v):
     # the shroud: a ring close round the blades, a hood that widens to the radiator
     ring = S.ring(r + .030, r + .030, 2, n, 0, fan[2])
     box = lambda g: S.ring(W / 2 - .03 - g, H / 2 - .02 - g, 9.0, n, 0, zc)                            # noqa: E731
-    b.add(S.loft("FAN SHROUD", "fan", [(fan[0] - .018, ring), (fan[0] + .076, ring), (fan[0] + .096, ring + (box(.05) - ring) * .45), (xr - .060, box(.02)), (xr - .032, box(0)), (xr - .032, box(.006)), (xr - .056, box(.026)), (fan[0] + .091, ring + (box(.055) - ring) * .42), (fan[0] + .072, ring + (np.array([0, fan[2]]) - ring) * .016), (fan[0] - .018, ring + (np.array([0, fan[2]]) - ring) * .016), (fan[0] - .018, ring)], "x", 40, caps=False))
+    if compact:
+        # Short bonnet. Keep the annular clearance at the blades and turn
+        # out to the radiator flange after the blade tips.
+        b.add(S.loft("FAN SHROUD", "fan", [(fan[0]-.018, ring), (fan[0]+.083, ring),
+                    (xr-.024, box(0)), (xr-.024, box(.006)), (fan[0]+.078, ring*.984+[0, fan[2]*.016]),
+                    (fan[0]-.018, ring*.984+[0, fan[2]*.016]), (fan[0]-.018, ring)], "x", 40, caps=False))
+    else:
+        b.add(S.loft("FAN SHROUD", "fan", [(fan[0] - .018, ring), (fan[0] + .076, ring), (fan[0] + .096, ring + (box(.05) - ring) * .45), (xr - .060, box(.02)), (xr - .032, box(0)), (xr - .032, box(.006)), (xr - .056, box(.026)), (fan[0] + .091, ring + (box(.055) - ring) * .42), (fan[0] + .072, ring + (np.array([0, fan[2]]) - ring) * .016), (fan[0] - .018, ring + (np.array([0, fan[2]]) - ring) * .016), (fan[0] - .018, ring)], "x", 40, caps=False))
     if c:
         b.add(S.turned("FAN SHROUD RING", "chrome", [(r + .028, 0), (r + .036, 0), (r + .036, .012), (r + .028, .012)], (fan[0] - .024, 0, fan[2]), (9, 0, fan[2]), n))
-    core(b, "RADIATOR", "black", xr, W - .10, H - .09, zc, .055, 46)
+    core(b, "RADIATOR", "black", xr, W - .10, H - .09, zc, .040 if compact else .055, 46)
     for s in (1, -1):                                                 # plastic tanks at the sides, crimped on
-        b.add(rbox("RADIATOR TANK", "black", (.075, .055, H - .05), (xr, s * (W / 2 - .030), zc), .014, 2 if c else 0))
-        b.add(rbox("COOLER FRAME", "chassis", (.17, .010, .055), (xr + .045, s * (W / 2 + .003), zc - H / 2 + .10), .002, 1), rbox("COOLER FRAME", "chassis", (.17, .010, .055), (xr + .045, s * (W / 2 + .003), zc + H / 2 - .10), .002, 1))
-        b.add(rbox("CHARGE AIR COOLER TANK", "cast_alu", (.070, .075, H - .16), (xc, s * (W / 2 - .040), zc), .022, 2 if c else 0))
+        b.add(rbox("RADIATOR TANK", "black", (.046 if compact else .075, .055, H - .05), (xr, s * (W / 2 - .030), zc), .014, 2 if c else 0))
+        b.add(rbox("COOLER FRAME", "chassis", (.104 if compact else .17, .010, .055), (xr + (.024 if compact else .045), s * (W / 2 + .003), zc - H / 2 + .10), .002, 1), rbox("COOLER FRAME", "chassis", (.104 if compact else .17, .010, .055), (xr + (.024 if compact else .045), s * (W / 2 + .003), zc + H / 2 - .10), .002, 1))
+        b.add(rbox("CHARGE AIR COOLER TANK", "cast_alu", (.044 if compact else .070, .075, H - .16), (xc, s * (W / 2 - .040), zc), .022, 2 if c else 0))
         if c:
-            b.add(*[rbox("RADIATOR TANK RIB", "black", (.080, .060, .006), (xr, s * (W / 2 - .030), z), 0, 0) for z in np.linspace(zc - H / 2 + .07, zc + H / 2 - .07, 9)],
-                  *[rbox("CHARGE AIR COOLER RIB", "cast_alu", (.076, .080, .006), (xc, s * (W / 2 - .040), z), .002, 1) for z in np.linspace(zc - H / 2 + .16, zc + H / 2 - .16, 5)],
+            b.add(*[rbox("RADIATOR TANK RIB", "black", (.049 if compact else .080, .060, .006), (xr, s * (W / 2 - .030), z), 0, 0) for z in np.linspace(zc - H / 2 + .07, zc + H / 2 - .07, 9)],
+                  *[rbox("CHARGE AIR COOLER RIB", "cast_alu", (.048 if compact else .076, .080, .006), (xc, s * (W / 2 - .040), z), .002, 1) for z in np.linspace(zc - H / 2 + .16, zc + H / 2 - .16, 5)],
                   S.turned("COOLER MOUNT", "rubber", [(0, 0), (.032, 0), (.036, .008), (.036, .026), (.032, .034), (0, .034)], (xr, s * W * .32, zc - H / 2 + .012), (xr, s * W * .32, -9), 14))
     if "charge_in" not in P:                                          # an electric truck: a second radiator for the batteries instead
         xc = xr + .070
-    core(b, "CHARGE AIR COOLER" if "charge_in" in P else "RADIATOR", "alu", xc, W - .15, H - .16, zc, .048, 34)
-    b.add(rbox("CONDENSER", "black", (.018, W - .16, H * .62), (xc + .048, 0, zc - H * .06), .003, 1))
-    if c:
-        b.add(*[tube("CONDENSER TUBE", "alu", [(xc + .058, -W / 2 + .09, z), (xc + .058, W / 2 - .09, z)], .0032, 4) for z in np.linspace(zc - H * .35, zc + H * .23, round(H * .58 / .0115))],
-              tube("AIR CONDITIONING PIPE", "alu", [(xc + .055, W / 2 - .085, zc + H * .20), (xc + .03, W / 2 - .02, zc + H * .22), (xr - .01, W / 2 + .010, zc + H * .22), (fan[0] + .02, W / 2 + .010, zc + H / 2 - .05)], .008, 8, spline=4),
-              S.turned("DRYER", "black", [(0, 0), (.028, 0), (.032, .006), (.032, .17), (.026, .18), (0, .18)], (xc + .055, W / 2 - .062, zc - H * .34), (xc + .055, W / 2 - .062, 9), 16))
+    core(b, "CHARGE AIR COOLER" if "charge_in" in P else "RADIATOR", "alu", xc, W - .15, H - .16, zc, .034 if compact else .048, 34)
+    if not compact:
+        b.add(rbox("CONDENSER", "black", (.018, W - .16, H * .62), (xc + .048, 0, zc - H * .06), .003, 1))
+        if c:
+            b.add(*[tube("CONDENSER TUBE", "alu", [(xc + .058, -W / 2 + .09, z), (xc + .058, W / 2 - .09, z)], .0032, 4) for z in np.linspace(zc - H * .35, zc + H * .23, round(H * .58 / .0115))],
+                  tube("AIR CONDITIONING PIPE", "alu", [(xc + .055, W / 2 - .085, zc + H * .20), (xc + .03, W / 2 - .02, zc + H * .22), (xr - .01, W / 2 + .010, zc + H * .22), (fan[0] + .02, W / 2 + .010, zc + H / 2 - .05)], .008, 8, spline=4),
+                  S.turned("DRYER", "black", [(0, 0), (.028, 0), (.032, .006), (.032, .17), (.026, .18), (0, .18)], (xc + .055, W / 2 - .062, zc - H * .34), (xc + .055, W / 2 - .062, 9), 16))
     top = zc + H / 2
     low_elbow = v._got.get("low_elbow", False)
     around_fan = low_elbow or (v.full and "charge_in" in P)
-    b.add(rbox("COOLER FRAME", "chassis", (.11, W - .04, .022), (xr + .02, 0, top - .012), .004, 1), rbox("COOLER FRAME", "chassis", (.13, W - .04, .030), (xr + .03, 0, zc - H / 2 + .012), .005, 1))
+    b.add(rbox("COOLER FRAME", "chassis", (.11, W - .04, .022), (xr + .02, 0, top - .012), .004, 1), rbox("COOLER FRAME", "chassis", (.10 if compact else .13, W - .04, .030), (xr + (.02 if compact else .03), 0, zc - H / 2 + .012), .005, 1))
     if not v.under:                                                   # the tank with the cooling water above it, half see-through
         b.add(rbox("WATER TANK", "plate_white", (.13, .44, .15), (xr - .02, -.10, top + .095), .035, 3 if c else 1), S.turned("WATER TANK CAP", "black", [(0, 0), (.032, 0), (.034, .004), (.034, .024), (0, .028)], (xr - .02, -.24, top + .165), (xr - .02, -.24, 9), 16))
         if c:
@@ -90,7 +99,10 @@ def cooling(v):
             D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.05, -.02, 0], [(a[0] + e[0]) / 2, -.268, a[2] * .6 + z * .4], [e[0] - .06, -.272, z], e), .024, 14, 5, True)
     elif "water_out" in P and not v.under:
         a, e = P["water_out"], np.array([xr - .030, -y1, top - .12])
-        if around_fan:
+        if compact:
+            path = n1(a, a + [.018, -.090, .016], [fan[0]-.028, -.370, fan[2]+.16],
+                      [xr-.082, -.384, e[2]], e)
+        elif around_fan:
             path = n1(a, a + [.020, 0, .050], [fan[0]-.075, -.295, fan[2]+.15],
                       [fan[0], -.377, fan[2]+.105], [xr-.095, -.378, e[2]+.025],
                       [xr-.046, -.355, e[2]], e)
@@ -106,6 +118,9 @@ def cooling(v):
         path = n1(a, a + bend,
                   [fan[0] - .085, side or -W / 2 + .035, min(a[2] - .15, fan[2] - r + .02)],
                   [(fan[0] + xr) / 2, side or -W / 2 + .022, e[2] + .01], e)
+        if compact:
+            path = n1(a, a + [-.025, -.064, -.061], [fan[0]-.024, side, e[2]+.036],
+                      [fan[0]+.046, side, e[2]], e)
         D.pipe(b, "WATER HOSE", "rubber", path, .030, 14, 5, True)
     if not v.under:
         for k, s, z in (("charge_in", 1, .30), ("charge_out", -1, .30)) if "charge_in" in P else ():
@@ -113,7 +128,11 @@ def cooling(v):
             rr = .044 if v.fan_r < .37 else .048
             y = s * (W / 2 + .050)
             D.pipe(b, "CHARGE AIR HOSE", "mark_blue", n1(a + [-.015, 0, 0], a + [.050, 0, .0]), rr + .003, 14, 0, True)
-            D.pipe(b, "CHARGE AIR PIPE", "cast_alu", n1(a + [.045, 0, 0], a + [.10, (y - a[1]) * .8, 0], [max(a[0] + .15, fan[0] + .02), y, (a[2] + e[2]) / 2 + .02], [xr - .06, y, e[2] + .01], [xc - .055, y, e[2]]), rr, 16, 6)
+            if compact:
+                path = n1(a + [.045, 0, 0], [a[0]+.118, y, (a[2]+e[2])/2], [xc-.055, y, e[2]])
+                D.pipe(b, "CHARGE AIR PIPE", "cast_alu", path, rr, 16, 5)
+            else:
+                D.pipe(b, "CHARGE AIR PIPE", "cast_alu", n1(a + [.045, 0, 0], a + [.10, (y - a[1]) * .8, 0], [max(a[0] + .15, fan[0] + .02), y, (a[2] + e[2]) / 2 + .02], [xr - .06, y, e[2] + .01], [xc - .055, y, e[2]]), rr, 16, 6)
             D.pipe(b, "CHARGE AIR HOSE", "mark_blue", n1([xc - .075, y, e[2]], [xc - .025, y - s * .006, e[2]]), rr + .003, 14, 0, True)
             b.add(rbox("CHARGE AIR COOLER TANK", "cast_alu", (.055, .085, .115), (xc - .012, s * (W / 2 - .010), e[2]), .022, 2 if c else 0))
     return b.done()

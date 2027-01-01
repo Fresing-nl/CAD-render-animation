@@ -300,7 +300,8 @@ class Layout:
                 feet[st.place.slot] = tuple((round(x+a, 5), round(y+b, 5), round(z+d-self.seam.frame, 5))
                                             for a, b, d in station(st.v))
         out[j] = replace(rail, v=Values(rail.module, {**rail.v._got, "cab_feet": feet}))
-        return out + more
+        from .cab_behind.cooling import installed
+        return installed(out + more)
 
     def room_behind(self) -> float:
         """Metres behind the cab's back wall up to the crane, the body or the trailer's coupling, in steps: few different cabs."""
