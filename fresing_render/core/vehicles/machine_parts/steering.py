@@ -28,6 +28,8 @@ class Link:
     rim: float                          # the rim's inner radius
     reach: float                        # how far ahead of the upright pin the arm's ball may stand
     out: float = .006                   # how far inside the tyre's inner side the rim's edge may come to the tie rod
+    offset: float = 0.0                 # from the upright out to the tyre centre plane
+
 
 
 @dataclass(frozen=True)
@@ -87,12 +89,12 @@ def fitted(k: Link, y: float, wide: float, inner_most: float, base: float) -> Li
                 free = 9.0
                 for g, w in ((inner, u), (-o, -u)):                    # the tie rod beside the rim's edge
                     B = np.stack([back * np.cos(g) - arm * np.sin(g), back * np.sin(g) + arm * np.cos(g)])
-                    E = np.stack([k.rim * np.cos(g) + .41 * wide * np.sin(g), k.rim * np.sin(g) - .41 * wide * np.cos(g)])
+                    E = np.stack([k.rim * np.cos(g) + (.41 * wide - k.offset) * np.sin(g), k.rim * np.sin(g) - (.41 * wide - k.offset) * np.cos(g)])
                     t = np.clip((E[1] - B[1]) / (end + w - y - B[1]), 0, 1)
                     free = min(free, float((E[0] - B[0] - (k.rod - B[0]) * t).min()))
                 off, stroke = float(np.abs(o - outer).max()), float(np.abs(u).max())
                 q = Linkage(q.y, q.rod, q.back, q.arm, q.end, q.long, stroke, off)
-                cost = off + max(0.0, k.out + k.r * ROD - free) * 20 + max(0.0, stroke - .25 * end) * 3 + max(0.0, end + stroke + k.r - y + wide / 2) * 3
+                cost = off + max(0.0, k.out + k.r * ROD - free) * 20 + max(0.0, stroke - .25 * end) * 3 + max(0.0, end + stroke + k.r - y + wide / 2 - k.offset) * 3
                 if best is None or cost < best[0]:
                     best = (cost, Linkage(y, k.rod, q.back, q.arm, q.end, q.long, stroke, off))
     return best[1]

@@ -49,7 +49,6 @@ class Cab:
     """Its places on this machine."""
     def __init__(self, v, look):
         self.k = look
-        self.sliding = v.full
         self.L, self.x1 = v.room[0], v.seat[0] + v.room[0] / 2
         self.c, self.w = v.seat[1], v.room[1] / 2
         self.z0, self.top = v.floor, v.top - look.high * .55
@@ -59,7 +58,7 @@ class Cab:
         return self.x1 - f * self.L
 
     def z(self, h):
-        return self.z0 + (max(h, -.008) if self.sliding else h) * self.h
+        return self.z0 + max(h, -.012) * self.h
 
     def P(self, pts):
         return np.array([(self.x(a), self.z(b)) for a, b in pts])

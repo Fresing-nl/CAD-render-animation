@@ -92,7 +92,12 @@ def axle_frame(b, x0, x1, half, z0, z1, mat="chassis", links=True):
             b.add(*(rbox("FRAME", mat, (x1 - x0, .16, .025), ((x0 + x1) / 2, s * (half - .08), z), 0, 0) for z in (z0 + .0125, z1 - .0125)))
     if X.near():
         n = pick(4, 2, 1)
-        b.add(*(rbox("FRAME TIE", mat, (.10, 2 * half - .06, (z1 - z0) * .7), (x, 0, (z0 + z1) / 2), 0, 0) for x in np.linspace(x0 + .4, x1 - .4, n)[:n-int(links)]))
+        for x in np.linspace(x0 + .4, x1 - .4, n)[:n-int(links)]:
+            if links and b.v.full and x > x1 - 2.4:
+                # The engine output slopes down to the transmission between the rails.
+                b.add(rbox("DROPPED TIE", mat, (.10, 2*half-.06, .105), (x, 0, z0+.09), .007, 2))
+            else:
+                b.add(rbox("FRAME TIE", mat, (.10, 2*half-.06, (z1-z0)*.7), (x, 0, (z0+z1)/2), 0, 0))
         if links:
             for side in BOTH:
                 b.add(rbox("SHAFT BRIDGE", mat, (.10, 2*half-.06, .09), (x1-.4, 0, (z0+z1)/2+side*.17), 0, 0))
@@ -216,7 +221,12 @@ def reach(L):
         P = [(x1 - .5, zb - .10), (-R * .9, zb - .10), (-R * .62, zb + .20), (R * .55, zb + .20), (xf, zb + .42), (xf + .03, top - .42), (xf - .16, top), (x1 - .5, top)]
         side = rounded(P, [.03, .2, .1, .1, .06, .06, .05, .02], pick(6, 3, 1))
         Q = K.grown(side, -.03) if near else side
-        b.add(X.slab("FRONT FRAME", "body", Q, SIDE, -hb + .05, hb - .05, pick(.012, 0, 0), seg=pick(4, 1, 1)))
+        if v.full:
+            web = prism(cross(Q), SIDE, -hb+.05, hb-.05)
+            web -= BIG((3.0, .78, 1.24)).translate((-2.5, -.39, 0))
+            b.add(solid("FRONT FRAME", "body", web, 32))
+        else:
+            b.add(X.slab("FRONT FRAME", "body", Q, SIDE, -hb + .05, hb - .05, pick(.012, 0, 0), seg=pick(4, 1, 1)))
         for s in BOTH if near else ():                                # its side plates stand proud, the weld runs round
             b.add(X.slab("FRONT FRAME", "body", side, SIDE, *sorted((s * (hb - .05), s * (hb - .015))), pick(.005, 0, 0), seg=1))
         if near:
@@ -244,7 +254,7 @@ def reach(L):
             lead = [(xs0 + .02, ry, zd - .01), (xs0 + .02, ry, zd + .98), (xs0 - .55, ry, zh + .95), (xa + .35, ry, zh + .95), (xa + .35, ry, zh)]
             b.add(*X.rail(lead, .020, .10, feet=(0, -1)))
             if near:
-                b.add(*X.rail([(xs0 + .02, ry, zd + .52), (xs0 - .55, ry, zh + .48), (xa + .35, ry, zh + .48)], .017, .10), tube("HAND RAIL", "blackpaint", [(xs0 - .55, ry, zh - .01), (xs0 - .55, ry, zh + .94)], .018, pick(10, 5, 3)))
+                b.add(*X.rail([(xs0 + .02, ry, zd + .52), (xs0 - .55, ry, zh + .48), (xa + .35, ry, zh + .48)], .017, .10), tube("HAND RAIL", "blackpaint", [(xs0 - .55, ry, (zd if v.full else zh) - .01), (xs0 - .55, ry, zh + .94)], .018, pick(10, 5, 3)))
                 b.add(*X.rail([(xs1 + .02, s * (W - .42), zt - .01), (xs1 + .02, s * (W - .42), zd + .92), (xs1 + .34, s * (W - .42), zd + .70), (xs1 + .34, s * (W - .42), zt)], .019, .10, feet=(0, -1)))
                 b.add(*X.mirror((.10, s * (W - .16), zt), s, .22, -.62, (.24, .40)))
         # ---- the tower that carries the boom

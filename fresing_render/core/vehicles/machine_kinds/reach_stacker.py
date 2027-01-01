@@ -1,6 +1,9 @@
 """The reach stacker (task 0891e): 45 t in three wheelbases, today's and one of the nineties. Sizes: ``tasks/0891/REF-port.md``."""
 from __future__ import annotations
 
+import math
+
+from ..machine_parts.steering import Link
 from ..machine_frame import Klass, Machine, Mount, Plan
 
 
@@ -9,6 +12,11 @@ def n(wheelbase, top, out, long, raise_):
 
 
 SIZES = (Klass("45s", "45 t, short", 45.0, n(6.0, 3.53, 6.7, 3.62, 62.0), 1), Klass("45", "45 t", 45.0, n(6.2, 3.53, 6.9, 3.62, 65.0), 4), Klass("45l", "45 t, long", 45.0, n(7.0, 3.52, 7.6, 3.70, 65.0), 2))
+
+
+def steering(ahead, y, radius, width):
+    # Cylinder behind the rear axle, tie rods above the yokes.
+    return Link(.08, .206, .044, .315, .105, .14, .352, .225, offset=.245)
 
 
 def plan(g) -> Plan:
@@ -20,7 +28,8 @@ def plan(g) -> Plan:
     rear = -wb - g.tail
     hb = g.width / 2 - 2 * g.w1 - .03 - .085
     mounts = {"back": Mount((rear, 0.0, 2.10), (-1, 0, 0), .5), "hood": Mount((rear + .75, 0.0, g.hood), (0, 0, 1), .75)}
-    return Plan(rear, .80, .30, floor, g.hood, seat, room, (px, 0.0, round(3.35 + max(0.0, g.top - 3.53), 3)), 2 * hb, g.past, mounts=mounts,
+    return Plan(rear, .80, .30, floor, g.hood, seat, room, (px, 0.0, round(3.35 + max(0.0, g.top - 3.53), 3)), 2 * hb, g.past, mounts=mounts, link=steering,
+                angle={"rear": round(math.degrees(math.atan2(wb, g.width / 2 + 1.20)), 2)},
                 solids=((-wb - .82, .86, g.width / 2, 0.0, 1.86, False), (px - .55, px + .60, .58, g.hood, 3.5, False),
                         (px - .90, 3.0, g.boom_wide / 2 + .02, 3.60, 4.60, "boom"), (px + 1.2, 3.85, g.boom_wide / 2 + .02, 3.78, 4.60, "boom_2"), (rear, -1.8, 1.66, .6, g.hood, False), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, room[1] / 2, floor, g.top, False)))
 

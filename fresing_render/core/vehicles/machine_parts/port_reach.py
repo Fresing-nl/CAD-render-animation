@@ -71,9 +71,9 @@ def outer(v):
             b.add(rbox("BOOM COLLAR", mat, (.20, .045 if z == .85 else .018, .018), (m - .13, q * (h + .012), z), 0, 0))
         # 1 mm to the sides and underside, 1.3 mm over the polished tracks.
         for zp in (.62, 1.08):
-            b.add(rbox("WEAR PAD", "plastic", (.12, .049, .16), (m-.093, q*(h-.0545), zp), .003, 1))
+            b.add(rbox("WEAR PAD", "plastic", (.12, .049, .16), (m-.093, q*(h-.0545), zp), .003 if K.close() else 0, 1))
         for zp, thickness in ((1.226, .044), (.4755, .047)):
-            b.add(rbox("WEAR PAD", "plastic", (.12, .16, thickness), (m-.093, q*.22, zp), .003, 1))
+            b.add(rbox("WEAR PAD", "plastic", (.12, .16, thickness), (m-.093, q*.22, zp), .003 if K.close() else 0, 1))
     # ---- the eyes it turns on
     o = rounded([(-.60, .33), (-.21, .04), (-.18, -.21), (.18, -.21), (.21, .04), (.75, .26)], [.02, .16, .17, .17, .16, .02], pick(8, 3, 1))
     for q in BOTH:
@@ -102,7 +102,7 @@ def outer(v):
         b.add(rbox("HOSE TRAY", "blackpaint", (m - 4.2, .13, .012), ((m + 3.7) / 2, h + .075, .60), 0, 0), rbox("HOSE TRAY", "blackpaint", (m - 4.2, .010, .16), ((m + 3.7) / 2, h + .140, .68), 0, 0))
         n = pick(4, 2, 1)
         for end in (3.75, m-.25):
-            b.add(rbox("PIPE UNION", "castiron", (.08, .14, .12), (end, h+.062, .66), .004, 1))
+            b.add(rbox("PIPE UNION", "castiron", (.08, .14, .12), (end, h+.062, .66), .003 if K.close() else 0, 1))
         b.add(*(tube("HOSE", "hose", [(3.75, h + .03 + .025 * k, .625 + .010 * k), (m - .25, h + .03 + .025 * k, .625 + .010 * k)], .012, pick(8, 4, 3)) for k in range(n)))
         b.add(*(rbox("TRAY FOOT", "blackpaint", (.05, .14, .05), (a, h + .06, .575), 0, 0) for a in np.linspace(4.2, m - .5, pick(6, 3, 1))))
     ink = "white" if v.part else "ink"                                # (readable on every paint)
@@ -124,7 +124,7 @@ def inner(v):
         return b.done()
     b.add(*X.flat(X.box("BOOM", [(x0, z1), (x1, z1)], [(x0, z0), (x1, z0)], w, .012, .014, .018, "greypaint", False)))
     for q in BOTH:
-        b.add(rbox("HEEL SHOE", "plastic", (.18, .062, .36), (x0+.11, q*(w/2+.017), .85), .003, 1))
+        b.add(rbox("HEEL SHOE", "plastic", (.18, .062, .36), (x0+.11, q*(w/2+.017), .85), .003 if K.close() else 0, 1))
     b.add(*few(*[rbox("SLIDE TRACK", "worn", (x1 - x0 - .4, .09, .003), ((x0 + x1) / 2, q * .24, z1 + .0012), 0, 0) for q in BOTH]))
     return b.done()
 

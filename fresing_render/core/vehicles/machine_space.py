@@ -124,6 +124,8 @@ class Layout:
         run = self.has["run"]
         g = SimpleNamespace(**{**self.klass.n, **{k: v for k, v in self.facts.items() if k != "n"}, "id": self.klass.id})
         self.plan = p = self.m.plan(g)
+        if p.link and self.steer in p.angle:
+            self.swing()
         self.turns, self.bends = "turns" in self.m.gives, self.steer == "bent" and not run.tracks
         self.under = "raised" if "legs" in self.has and self.has["legs"].raises is not None else "body"      # what it all stands on: the ground, or legs that lift it
         self.upper = "upper" if self.turns else self.under            # what the driver sits on
@@ -342,12 +344,13 @@ class Layout:
             look = {"tyre_r": r, "tyre_w": w, "tyre": f["tyre"], "driven": driven, "look": self.plan.look}
             ahead = 1 if x > mid else -1
             hung = self.plan.link(ahead, y, r, w) if self.plan.link and steer and y and not run.pair else None
+            pivot = y - (hung.offset if hung else 0.0)
             if hung is None or not hung.r:
                 side = lambda s, x=x, y=y: turned(x, s * y)                            # noqa: E731
                 if hung is not None:                                  # its cylinder is out of sight: only what turns beside each wheel
                     pushes += [Node(f"knuckle_{mark}{'l' if s > 0 else 'r'}", f"Steering arm, {'front' if ahead > 0 else 'rear'}, {SIDES[s]}", on, (x, s * y, z), "z", side(s)) for s in (1, -1)]
             else:
-                side, more = self.linkage(hung, mark, on, (x, y, z), w, ahead, abs(x - mid), turned)
+                side, more = self.linkage(hung, mark, on, (x, pivot, z), w, ahead, abs(x - mid), turned)
                 puts += more.puts
                 pushes += more.nodes.values()
             pair = run.pair and k == n - 1
@@ -361,11 +364,13 @@ class Layout:
                 for a in np.radians(np.linspace(0, self.facts["swing"], 13)) if steer else ():        # where the turned tyre comes over the axle
                     end = min(end, y - .015 - min(r, (min(r * .24, .14) + w / 2 * math.sin(a)) / math.cos(a)) * math.sin(a) - w / 2 * math.cos(a))
                 hub = y + .4 * w - (.05 if r < .5 else .10) - .03            # the wheel's disc
+                if pivot != y:
+                    end, hub = pivot - .25, pivot + .06
                 puts.append(Put(run.axle, {"track": round(end, 3), "r": round(min(r * (.19 if self.plan.look else .24), .14), 3), "driven": driven, "steered": steer and run.hubs, "wide": round((hub if run.hubs or not steer else y - .012) - end, 3), "look": self.plan.look}, on, (x, 0.0, z), "axle"))
             for s in (1, -1) if y else (1,):
                 name = f"wheel_{mark}{'l' if s > 0 else 'r'}"
                 at = (x, s * y, z)
-                nodes.append(Node(name, f"{where[:1].upper() + where[1:]} wheel" + (f", {SIDES[s]}" if y else ""), "bogie" if pair else on, at, "z", side(s) if steer and not pair else (lambda q, at: 0.0)))
+                nodes.append(Node(name, f"{where[:1].upper() + where[1:]} wheel" + (f", {SIDES[s]}" if y else ""), "bogie" if pair else on, (x, s * pivot, z), "z", side(s) if steer and not pair else (lambda q, at: 0.0)))
                 puts.append(Put(run.wheel, look, name, at, "wheel", (1, s)))
                 if steer and not pair and run.beam and run.hubs and hung is None:
                     puts.append(Put("spindle", {"long": round(y - end + .03, 3), "wide": round(hub - y, 3), "r": round(min(r * .24, .14) * .6, 3), "look": self.plan.look}, name, at, "axle", (1, s)))

@@ -24,6 +24,8 @@ def fit(r, v, base):
         r.nodes[name] = Node(name, "Engine cover " + side, base, (rear, sign*half, HINGE), "x", lambda p, at, s=sign: s*p["service"]*.96)
         r.rams.append(Ram("stay_" + side, "Cover stay " + side, (base, (rear+.06, sign*(half-.13), .89)),
                           (name, (rear+.06, sign*(half-.045), 1.52)), .016, (1, 0, 0), full_only=True))
+    for node, a, half_bore in (("boom", x+.27, .438), ("boom_2", v.face-.91, .363)):
+        r.puts.append(Put("stacker_service", {"part": node, "sizes": (a, z+.85, half_bore)}, node, kind="body", full_only=True))
     for node in (base, "cab_slide", "hood_l", "hood_r"):
         r.puts.append(Put("stacker_service", {"part": node, "sizes": (rear, front, half, sx, v.floor)}, node, kind="body", full_only=True))
     r.rams += [Ram("cab_travel", "Slide cylinder", (base, (sx-.79, 0, v.floor-.077)), ("cab_slide", (sx+.12, 0, v.floor-.077)), .033, full_only=True),
@@ -31,6 +33,13 @@ def fit(r, v, base):
 
 
 def service(v):
+    if v.part in ("boom", "boom_2"):
+        a, z, half_bore = v.sizes
+        crosshead = [tube("EXTENSION PIN", "steel", [(a, -half_bore, z), (a, half_bore, z)], .046, 32)]
+        for s in (-1, 1):
+            crosshead.append(tube("PIN BUSH", "castiron", [(a, s*.12, z), (a, s*half_bore, z)], .098, 32))
+            crosshead.append(rbox("DOUBLER", "greypaint", (.33, .024, .32), (a, s*(half_bore-.013), z), .008, 2))
+        return Model(crosshead)
     rear, front, y, sx, floor = v.sizes
     mid = (rear + front) / 2
     span = front - rear
@@ -97,7 +106,9 @@ def service(v):
             pipe("FILL CAP", "plastic", .077, (front-.53, s*1.39, 1.741), (front-.53, s*1.39, 1.773))
         for i in range(2):
             cx = ex+.65+i*.23
-            pipe("OIL LINE", "rubber", .026, (cx, .57, 1.32), (cx, .72, 1.42), (cx, .92, 1.42))
+            tx = front-.80+i*.23
+            pipe("OIL LINE", "rubber", .026, (cx, .57, 1.32), (cx, .72, 1.42), (tx, .82, 1.42), (tx, .86, 1.42))
+            pipe("OIL UNION", "zinc", .041, (tx, .81, 1.42), (tx, .86, 1.42))
             box("LINE CLAMP", "zinc", (cx, .724, 1.42), (.083, .032, .086))
         # Cooler and fan immediately behind the louvred door.
         cx = rear+.71
