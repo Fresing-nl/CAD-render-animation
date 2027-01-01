@@ -10016,6 +10016,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRMaker.place_detail_moor": {
+   "default": false,
+   "file": "blender/maker_world_parts.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRMaker.place_detail_mountains": {
    "default": true,
    "file": "blender/maker_world_parts.py",
@@ -10029,7 +10035,7 @@
    "type": "BOOLEAN"
   },
   "FRMaker.place_detail_rivers": {
-   "default": true,
+   "default": false,
    "file": "blender/maker_world_parts.py",
    "kind": "choice",
    "type": "BOOLEAN"
@@ -10053,7 +10059,7 @@
    "type": "BOOLEAN"
   },
   "FRMaker.place_detail_ways": {
-   "default": true,
+   "default": false,
    "file": "blender/maker_world_parts.py",
    "kind": "choice",
    "type": "BOOLEAN"
@@ -20824,7 +20830,8 @@
   },
   "fr_bridge": {
    "files": [
-    "blender/bridge_pieces.py"
+    "blender/bridge_pieces.py",
+    "blender/surroundings_first.py"
    ],
    "kind": "derived"
   },

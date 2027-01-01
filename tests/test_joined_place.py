@@ -13,7 +13,7 @@ from fresing_render.core import place_details as D, place_fit
 def test_replacements_are_independent():
     def make():
         return views.square('bridge', 240)
-    rd = place_fit.work_out(make, details=D.Options())
+    rd = place_fit.work_out(make, details=D.Options(frozenset(D.PARTS)))
     assert rd.details.bridges and rd.details.green and rd.details.reaches
     assert any(p.kind == "way" for p in rd.details.meshes)
     assert not set(rd.extras.bridges).intersection(rd.pieces)
@@ -27,7 +27,7 @@ def test_mixed_map_and_stable_rows():
     from fresing_render.core import place_store
     pl = views.square("whole",1000)
     k = place_store.Kept(place_store.Square.of(pl.lat,pl.lon,1000), pl.raw.map, pl.terrain.base)
-    assert set(D.PARTS)-D.available(k) == {"far"}
+    assert set(D.PARTS)-D.available(k) == {"far", "moor"}
     assert D.available(k) is D.available(k)
     e = views.square("park",240)
     park = place_store.Kept(place_store.Square.of(e.lat,e.lon,240),e.raw.map,e.terrain.base)
@@ -45,7 +45,8 @@ def test_bridge_is_not_a_machine_and_remake_cleans_up():
     try:
         scene = bpy.context.scene
         mk = scene.fresing.maker
-        assert maker_world_parts.options(mk).enabled == frozenset(D.PARTS)
+        assert maker_world_parts.options(mk).enabled == D.DEFAULTS == frozenset(D.PARTS) - {"moor", "ways", "rivers"}
+        mk.place_detail_rivers = mk.place_detail_ways = True
         square = place_store.Square.of(views.sample.LAT, views.sample.LON, 160)
         mk.place_detail_green = False
         mk.place_detail_wear = False
@@ -136,3 +137,24 @@ def test_seasonal_shape_refills_after_save_and_panel_rows_do_not_move(tmp_path):
         assert len(shape().vertices)==n
     finally:
         fresing_render.unregister()
+
+
+def test_moor_brook_is_a_separate_choice():
+    from fresing_render.core import mapdata, place_store, water, water_kinds
+    import json
+    sample = views.sample
+
+    def make():
+        m = sample._new(35)
+        m.way([(0, -100), (0, 100)], waterway="stream", width=4, ground="peat")
+        m.way([(30, -100), (30, 100)], waterway="stream", width=4)
+        return views.real_place.make(mapdata.read(json.dumps(m.data()).encode()), sample.LAT, sample.LON, 160, step=1)
+
+    pl = make()
+    k = place_store.Kept(place_store.Square.of(pl.lat, pl.lon, 160), pl.raw.map, pl.terrain.base)
+    assert {"moor", "rivers", "waters"} <= D.available(k)
+    for enabled, expected in ((D.DEFAULTS, ["RIVER", "RIVER"]), (D.DEFAULTS | {"moor"}, ["PEAT", "RIVER"])):
+        rd = place_fit.work_out(make, details=D.Options(enabled))
+        rivers = [st for st in rd.place.terrain.stamps if isinstance(st, water.River)]
+        assert sorted(water_kinds.read(st.look).kind for st in rivers) == expected
+        assert not rd.details.reaches

@@ -11,9 +11,10 @@ from . import extra_pieces as X, geo, place_land, place_things, real_shapes as P
 
 PARTS = dict(wear="Wear and wet ground", far="Distant buildings and woods", seams="Detailed joins",
              green="Trees and undergrowth", rivers="Rivers and falls", canals="Canals and locks",
-             waters="Local water colours", mountains="Mountain rock and snow", climbs="Mountain roads",
+             waters="Local water colours", moor="Moor brook", mountains="Mountain rock and snow", climbs="Mountain roads",
              ways="Footpaths and cycleways", tunnels="Inside tunnels", bridges="Long bridges",
              drives="Drives and front paths", outlines="Mapped building parts", worship="Places of worship")
+DEFAULTS = frozenset(PARTS) - {"rivers", "ways", "moor"}
 WORSHIP = {"church", "cathedral", "chapel", "mosque", "temple", "synagogue", "shrine", "monastery"}
 PATHS = {"steps", "footway", "cycleway", "path", "pedestrian", "bridleway"}
 
@@ -58,6 +59,8 @@ def available(kept):
         if th.kind in ("water", "sea", "coast", "river"):
             keys.add("waters")
         if th.kind == "river":
+            if th.what == "stream":
+                keys.add("moor")
             keys.add("canals" if th.what == "canal" else "rivers")
         if th.kind in ("land", "tree", "trees"):
             keys.add("green")
@@ -77,7 +80,7 @@ def available(kept):
 
 @dataclass(frozen=True)
 class Options:
-    enabled: frozenset = frozenset(PARTS)
+    enabled: frozenset = DEFAULTS
     month: int = 6
     edits: dict = field(default_factory=dict)
 
@@ -149,7 +152,11 @@ class Drawing:
         from . import river_data, river_shape, water_kinds as K
         pl = self.pl
         def colour(tags, width=0):
-            return K.guess(K.what_of(tags), country=self.rd.country, lat=pl.lat, lon=pl.lon,
+            what = K.what_of(tags)
+            ground = ""
+            if what == "stream" and "moor" in self.on:
+                ground = " ".join(tags.get(key, "") for key in ("ground", "natural", "wetland", "substrate", "surface"))
+            return K.guess(what, country=self.rd.country, lat=pl.lat, lon=pl.lon, ground=ground,
                            month=self.options.month, height=pl.zero, width=width)
         if pl.sea is not None and "waters" in self.on:
             self.sea = colour({"place": "sea"})

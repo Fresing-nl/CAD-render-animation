@@ -86,8 +86,11 @@ count. If the map names a crop, the page keeps the name even when it has to esti
 #### Choosing the details
 
 After **Get the map**, look in **4 Make**. Choices appear for the map you fetched.
-They start on. Clear a tick for the simpler version on the next **Make this place**
-or **Make it again**. Changing a tick leaves the place on screen alone.
+**Rivers and falls**, **Footpaths and cycleways** and **Moor brook** start off.
+The other detail choices start on. With **Local water colours**, tick **Moor brook**
+to use brown peat water for streams marked as boggy. Otherwise they use the ordinary
+brook colour. Opening a saved place keeps its appearance. The ticks take effect
+when you press **Make this place** or **Make it again**.
 
 - **Rivers and falls**, **Canals and locks** and **Local water colours** work separately.
   The water colour and clarity are estimates. A missing lock or waterfall may mean

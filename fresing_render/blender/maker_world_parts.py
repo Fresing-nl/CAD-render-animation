@@ -10,8 +10,10 @@ from ..core import place_details as D
 TAG = "fr_place_details"
 KEY = "fr_place_source"
 MAKER_PROPS = {
-    "place_detail_"+key: BoolProperty(name=title, default=True,
-        description=f"{title} on the next Make. Turn off to keep the simpler drawing of this part")
+    "place_detail_"+key: BoolProperty(name=title, default=key in D.DEFAULTS,
+        description=("Use peat water for streams marked as boggy on the map with Local water colours. "
+                     "Leave off for the ordinary brook on the next Make" if key == "moor" else
+                     f"{title} on the next Make. Turn off to keep the simpler drawing of this part"))
     for key, title in D.PARTS.items()
 }
 MAKER_PROPS["place_month"] = IntProperty(name="Month", min=1, max=12, default=6,
