@@ -14,6 +14,7 @@ from ..machine_arm import Node, Put, Ram, Rig, hose
 from ..machine_frame import Mount, Plan, Shape
 from . import telehandler_inside as I
 from ._kit import math
+from ._tele import light_tube
 from .forklift_35 import named
 
 LOOK = "telehandler_17"
@@ -414,7 +415,7 @@ def _tube(T, v, S, k, n, mat):
     if k == 0:
         s0 = -.10
     if T.light():
-        return [T.slab("BOOM", mat, o, kit.FRONT, s0, s1, 0)]
+        return [light_tube("BOOM", mat, s0, s1, 2 * h, 2 * w, I.WALL, at=(0, mid))]
     bore, cuts = T.soft(box(I.WALL), [max(q - I.WALL, .008) for q in r], 15.0 if T.close() else 22.5), I.slots(S, T.AXIS, k)
     nose, heel = [c for c in cuts if c[1] == s1], [c for c in cuts if c[1] != s1]
     a, b = max([c[1] for c in heel], default=s0), min([c[0] for c in nose], default=s1)

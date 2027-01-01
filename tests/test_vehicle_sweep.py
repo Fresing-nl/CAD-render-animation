@@ -81,6 +81,41 @@ def _contacts():
 CONTACTS = _contacts()
 
 
+# Light draws the bearing bosses and foot eyes without their bores. Only their
+# own stationary through pin may enter them, and only at the hinge axis.
+def _pin_fits():
+    fits = defaultdict(dict)
+    for design, pin, depth in (("boom_lift_bent", "RISER HEAD PIN", 21.81), ("boom_lift_straight", "PIN", 23.70),
+                               ("boom_lift_old", "PIN", 18.69), ("spider", "RISER HEAD PIN", 13.11),
+                               ("trailer_lift", "RISER HEAD PIN", 18.28)):
+        row = fits["machine_" + design]
+        row["boom", pin] = "BOOM BOSS", depth
+        if design in ("spider", "trailer_lift"):
+            row["riser", "RISER FOOT PIN"] = "RISER BOSS", 17.80
+            row["lift_tower", "RISER PIN"] = "RISER HEAD BOSS", 16.00
+            for side in ("fl", "fr", "rl", "rr"):
+                row["leg_" + side, "LEG PIN"] = "LEG BOSS", 19.42
+                row["glide_" + side, "FOOT PIN"] = "FOOT EYE", 12.14
+    return dict(fits)
+
+
+PIN_FITS = _pin_fits()
+
+
+def _slide_clearance(moving, parent, door):
+    """The ordinary 5 mm sweep can miss a solid collar or a sleeve with no running clearance."""
+    from machine_hits import solid
+
+    for p in moving:
+        if p.name not in ("BOOM", "RISER", "LEG", "LEG BEAM"):
+            continue
+        outer = [solid(q) for q in parent if q.name in (p.name, "BOOM COLLAR", "LEG BOX")]
+        assert outer and all(q.num_tri() for q in outer), p.node
+        for step in (0, .5, 1):
+            inner = solid(parts._swung(p, door, step))
+            assert inner.num_tri() and min(q.min_gap(inner, .01) for q in outer) > .0005, (p.node, step)
+
+
 @pytest.mark.parametrize("design", V.designs_of(offered=False), ids=lambda d: d.id)
 def test_all_designs(design, monkeypatch):
     # Check before joined() can silently overwrite a different module's hinge.
@@ -110,11 +145,14 @@ def test_all_designs(design, monkeypatch):
             assert volume >= -1e-12, (p.name, volume)
             fixed[p.node].append(p)
     trees, hits = {}, {}
+    fits = PIN_FITS.get(design.id, {})
     for node, door in m.doors.items():
         d = kit.Door(**door) if isinstance(door, dict) else door
         if not moving[node] or not np.any(d.far):
             continue
         parent = d.on or "body"
+        if d.how == "slide" and node.startswith(("boom_", "riser_", "leg_")) and design.kind in ("telehandler", "boom_lift"):
+            _slide_clearance(moving[node], moving[parent], d)
         piece = kit.join(moving[node])
         for step in range(1, 11):
             vertices = parts._swung(piece, d, step / 10).V
@@ -122,6 +160,14 @@ def test_all_designs(design, monkeypatch):
             for body in fixed[parent]:
                 depth = _depth(vertices, body, trees)
                 if depth > .0050001:
+                    if (node, body.name) in fits:
+                        bearing, limit = fits[node, body.name]
+                        assert d.how == "y" and (body.V.min(0) <= d.pivot).all() and (body.V.max(0) >= d.pivot).all()
+                        assert depth * 1000 <= limit + .01, (node, body.name, depth)
+                        for part in moving[node]:
+                            if part.name != bearing:
+                                assert _depth(parts._swung(part, d, step / 10).V, body, trees) <= .0050001, (node, part.name, body.name)
+                        continue
                     hits[node, body.name] = max(hits.get((node, body.name), 0), round(depth * 1000, 2))
     known = CONTACTS.get(design.id, {})
     for pair, mm in hits.items():

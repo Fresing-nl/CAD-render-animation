@@ -237,6 +237,7 @@ class FRESING_OT_vessel_tow_line(bpy.types.Operator):
 
     bl_idname = "fresing.vessel_tow_line"
     bl_label = "Tow line"
+    fr_form = "popup"  # One length for the active tow, like the length of a selected sling.
     bl_options = {"REGISTER", "UNDO"}
 
     line: FloatProperty(name="Tow line (m)", default=50.0, min=2.0, soft_max=500.0, step=500, precision=1,

@@ -26,13 +26,21 @@ def shape(h, w, form="box", r=None, n=6):
     return rounded([(-y, -z), (y, -z), (y, z), (-y, z)], r, n)
 
 
+def light_tube(name, mat, x0, x1, h, w, t, at=(0.0, 0.0), node="body", frame=FRONT):
+    """Four flat walls and open ends. At 32 triangles even the small arms keep their bore after thinning."""
+    def outline(y, z):
+        return cross(np.array([(-y, -z), (y, -z), (y, z), (-y, z)]) + at)
+    ring = outline(w / 2, h / 2) - outline(w / 2 - t, h / 2 - t)
+    return solid(name, mat, prism(ring, frame, x0, x1), 40, node)
+
+
 def section(m, name, mat, x0, x1, h, w, t=.010, form="box", at=(0.0, 0.0), node="body", r=None, open_=(False, True), deep=.35):
     """One section. ``open_`` = its (rear, front) end hollow, seen ``deep`` metres into; the light run of it stays one flat plate a side."""
-    n = 2 if m.light else 6 if m.close else 4
-    o = shape(h, w, form, r, n) + np.asarray(at, float)
     if m.light:
-        m.add(solid(name, mat, prism(cross(o), FRONT, x0, x1), 40, node))
+        m.add(light_tube(name, mat, x0, x1, h, w, t, at, node))
         return
+    n = 6 if m.close else 4
+    o = shape(h, w, form, r, n) + np.asarray(at, float)
     M = prism(cross(o), FRONT, x0, x1)
     i = cross(shape(h - 2 * t, w - 2 * t, form, max((r if r is not None else min(h, w) * .15) - t, .002), n) + np.asarray(at, float))
     if open_[1]:
@@ -51,13 +59,15 @@ def side_pads(h, w, form) -> tuple:
 
 def collar(m, x, h, w, mat="body", form="box", at=(0.0, 0.0), node="body", long=.09, grow=.012, inner=None, r=None, pads=True):
     """The thick ring round a section's mouth, ending at ``x``; ``inner`` = (h, w) of the next section: wear pads fill what lies between, their screws outside."""
-    n = 2 if m.light else 6 if m.close else 4
+    if m.light:
+        m.add(light_tube("BOOM COLLAR", mat, x - long, x, h + 2 * grow, w + 2 * grow, grow, at, node))
+        return
+    n = 6 if m.close else 4
     o = shape(h + 2 * grow, w + 2 * grow, form, (min(h, w) * .15 if r is None else r) + grow, n) + np.asarray(at, float)
     M = prism(cross(o), FRONT, x - long, x)
-    if not m.light:
-        M = M - prism(cross(shape(h - .004, w - .004, form, r, n) + np.asarray(at, float)), FRONT, x - long - .01, x + .01)
+    M = M - prism(cross(shape(h - .004, w - .004, form, r, n) + np.asarray(at, float)), FRONT, x - long - .01, x + .01)
     m.add(solid("BOOM COLLAR", mat, M, 24, node))
-    if m.light or inner is None or not pads:
+    if inner is None or not pads:
         return
     if m.close:                                                        # the paint is gone from the rim the next section comes out of
         rim = lambda e: cross(shape(h - .004 + e, w - .004 + e, form, r, n) + np.asarray(at, float))                       # noqa: E731

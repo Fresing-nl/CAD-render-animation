@@ -322,7 +322,7 @@ def section(m, v):
     T.section(m, "BOOM", mat, 0, L, h, w, t, form, open_=(True, True), deep=99.0)
     if v.part < 2:                                                    # the collar at its mouth, the pads the next one runs on
         if m.light:
-            m.add(rbox("BOOM COLLAR", mat, (.09, w + .026, h + .026), (L - .045, 0, 0), 0, 0))
+            T.collar(m, L, h, w, mat, grow=.013)
         else:                                                         # (all in, each stands clear ahead of the pads of the one before)
             T.collar(m, L, h + .0015, w + .0015, mat, form, inner=(h - d, w - .9 * d), grow=.012, long=.09 if v.part == 0 else .058)
             for k, p in enumerate(m.parts):                             # (the pads a hair further in: they stood 2 mm in the ring)
@@ -385,7 +385,8 @@ def gooseneck(m, v, mat):
     half = w * .40
     P = np.array((L + B, -D))
     if m.light:
-        m.add(solid("BOOM NOSE", mat, prism(cross(o), SIDE, -half, half), 40))
+        # Leave the space between the cheeks clear for the tip lever and its pin.
+        m.two(solid("BOOM NOSE", mat, prism(cross(o), SIDE, half - .014, half), 40))
         return
     # two cheeks right down; between them a box that stands back a little and leaves the cylinder its way
     gap = rr * 1.12 + .008

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from ..kit import Door
 from ._kit import Body, Drive, Mount, Place, Run, Shape, bent, math, np  # noqa: F401
-from ._lift import (BOTH, FLAT, FRONT, K, SIDE, TOP, Lamp, against, armrest, badge, ball_box, body_of, bolt, both, cast, circle, cross, drawn, ext, few, grown, hit, join, laid, less, letters, many, meet, pane_in, pedals,  # noqa: F401
+from ._lift import (BOTH, FLAT, FRONT, K, SIDE, TOP, Lamp, against, armrest, badge, ball_box, body_of, bolt, both, cast, circle, cross, drawn, light_wheel, ext, few, grown, hit, join, laid, less, letters, many, meet, pane_in, pedals,  # noqa: F401
                     plane, prism, rbox, rect, revolve, rod, rounded, seat, seen, shell, slab, soft, solid, tagged, tube, turned, unit, vents, wheel_column, wide, tyre_gives)
 from .runs import ROWS, four
 from .steering import Link
@@ -567,9 +567,6 @@ def tread(m, R, W, rim, count=20, deep=.036, text="", kind="lug"):
     """A tyre for soft ground: heavy slanted lugs that meet in the middle and run down over the shoulder; ``kind`` "rock" = the large blocks of a loader's tyre."""
     lug = [(.50, 1.01), (.34, .70), (.10, .34), (-.28, -.06), (.10, -.06), (.62, .44), (.90, 1.01)] if kind == "lug" else [(.42, 1.01), (.34, .62), (.12, .40), (.02, .03), (.40, .03), (.62, .30), (.92, .52), (.98, 1.01)]
     other = [(u + .5, -y) for u, y in lug[::-1]]
-    if m.light:
-        m.add(K.tyre(R, W, rim, [], count, crown=.10, n=10))
-        return
     P, b = 2 * math.pi * R / count, W / 2
     if m.close:
         m.add(K.tyre(R, W, rim, [(lug, 0), (other, 0)], count, deep, crown=.10, text=text, n=48))
@@ -595,11 +592,9 @@ def tread(m, R, W, rim, count=20, deep=.036, text="", kind="lug"):
 def dish(m, rim, W, nuts=8, mat="wheelpaint", hub=.34, out=.10, cap="castiron"):
     """A dished steel rim, its disc with ``nuts`` nuts, the hub's round cap ``out`` before the disc."""
     b, r = W / 2, rim
-    n = 48 if m.close else 32 if m.near else 9
+    n = 48 if m.close else 32
     d = b * .50                                                        # the disc's face: so far out that the axle's yoke has room behind it
     m.add(turned("DISC", mat, [(0, d), (r * .60, d), (r * .70, d + .010), (r * .80, d + .012), (r * .86, d - .002), (r * .86, d - .016), (0, d - .016)], n, 18))
-    if m.light:
-        return
     if not m.close:                                                   # few corners from the start: thinned from the fine one the disc gets gaps at the rim
         m.parts.pop()
         h = r * hub
@@ -634,6 +629,9 @@ def wheel(m, v):
     """The left wheel, its middle at 0."""
     q = WHEELS.get(v.look, {})
     r = q.get("rim", v.tyre_r * .56)
+    if m.light:
+        light_wheel(m, v.tyre_r, v.tyre_w, r, "solid_rubber", "body" if q.get("painted") else "wheelpaint")
+        return
     tread(m, v.tyre_r, v.tyre_w, r, q.get("lugs", 20), q.get("deep", .034), "", "rock" if q.get("rock") else "lug")
     dish(m, r, v.tyre_w, q.get("nuts", 8), "body" if q.get("painted") else "wheelpaint", q.get("hub", .40), q.get("out", .07))
     if m.near and not m.close:

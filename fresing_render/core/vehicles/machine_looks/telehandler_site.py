@@ -893,7 +893,8 @@ def head(m, pose):
     N = "boom_4"
     neck = flowing([(1.602, 1.342), (1.085, 1.394), (1.055, 1.062), (1.190, 1.050), (1.300, .790), (1.455, .390), (1.468, .258), (1.545, .215), (1.625, .270), (1.612, .420), (1.606, .900)], [.035, .02, .03, .10, .20, .3, .08, .07, .06, .15, .3], .016)
     if light():
-        ps = [side("HEAD", "blackpaint", neck, -.120, .120, 0, N)]
+        # The inner carriage arms turn between the cheeks (62 to 84 mm off centre).
+        ps = both(side("HEAD", "blackpaint", neck, .094, .120, 0, N))
     else:
         b = ext(neck, SIDE, -.122, .122, .007)
         b = less(b, ball_box((1.00, -.092, -1), (1.492, .092, 1.015), .02), .008)                       # open towards the back: there the ram works

@@ -9,7 +9,7 @@ pytest.importorskip("bpy")
 from fresing_render.core import vehicles as V                        # noqa: E402
 from fresing_render.core.vehicles import far, kit, modular           # noqa: E402
 
-KINDS = ("van", "bus", "truck", "semi_curtain", "semi_low", "semi_container", "semi_heavy", "trailer_car", "trailer_drawbar", "wheel_loader", "forklift", "telehandler", "scissor")
+KINDS = ("van", "bus", "truck", "semi_curtain", "semi_low", "semi_container", "semi_heavy", "trailer_car", "trailer_drawbar", "wheel_loader", "forklift", "telehandler", "scissor", "boom_lift")
 SUNK = .013                                                          # a tyre is pressed in by up to 12 mm where it stands: it goes that far into the road
 
 

@@ -9,7 +9,7 @@ from ..machine_frame import Body, Run, Shape
 from . import fold_lift as F
 from . import lift_services as S
 from . import lift_turntable as T
-from ._lift import BOTH, FRONT, SIDE, TOP, Lamp, K, badge, bent, bolt, circle, cross, drawn, prism, rbox, rect, revolve, rounded, signs, slab, solid, tube, turned, vents
+from ._lift import BOTH, FRONT, SIDE, TOP, Lamp, K, badge, bent, bolt, circle, cross, drawn, light_wheel, prism, rbox, rect, revolve, rounded, signs, slab, solid, tube, turned, vents
 from ._people import lower_controls
 from .lift_bent import hull, pins
 
@@ -44,6 +44,9 @@ def rows(v):
 def wheel(m, v):
     """The left road wheel: a van's tyre on a white steel rim; or, small, the jockey wheel under the drawbar."""
     r, w = v.tyre_r, v.tyre_w
+    if m.light:
+        light_wheel(m, r, w, r * (.62 if r < .22 else .56), "rubber", "galv" if r < .22 else "rim")
+        return
     if r < .22:
         q = r * .62
         m.add(turned("TYRE", "rubber", [(q, -w * .42), (r * .94, -w * .5), (r, -w * .34), (r, w * .34), (r * .94, w * .5), (q, w * .42)], 48), turned("RIM", "galv", [(0, w * .30), (q * .4, w * .34), (q * .5, w * .10), (q + .004, w * .14), (q + .004, -w * .14), (q * .5, -w * .10), (q * .4, -w * .34), (0, -w * .30)], 32))
@@ -168,9 +171,11 @@ def chassis(m, v):
           *(rbox("MUDGUARD FOOT", "body", (.05, .014, top - .57), (ax + q * (r * .62 + .06), half + .004, (top + .50) / 2), .003, 1) for q in BOTH))
     for _i, _n, q, e, (x, yy, z) in F.leg_pins(v)[::2]:                       # what the brackets are welded on
         ca = np.cos(np.radians(g["yaw"][0]))
-        si, c = np.sin(np.radians(g["yaw"][0])), z - .015
+        si = np.sin(np.radians(g["yaw"][0]))
+        # The web is 14 mm thick, centred 52 mm below the pin. Weld the beam to its underside.
+        top = z - .059
         for e in BOTH:                                                       # along each bracket's underside, from the frame out to it
-            m.add(slab("LEG BEAM", "body", np.array([(-.58, -.045), (-.10, -.045), (-.10, .045), (-.58, .045)]) @ np.array([[q * ca, e * si], [-e * si, q * ca]]) + [x, e * yy], TOP, z - .115, z - .047, .004))
+            m.add(slab("LEG BEAM", "body", np.array([(-.58, -.045), (-.10, -.045), (-.10, .045), (-.58, .045)]) @ np.array([[q * ca, e * si], [-e * si, q * ca]]) + [x, e * yy], TOP, z - .115, top, .004))
     if m.light:
         return
     jockey(m, v.tyre_r, v.tyre_w)

@@ -9,7 +9,7 @@ import math
 import numpy as np
 
 from ._lift import BOTH, FRONT, bolt, cross, few, prism, rbox, rounded, slab, solid
-from ._tele import collar, shape
+from ._tele import collar, light_tube, shape
 
 CLEAR = .001                             # metres a pad runs clear of the section that slides over it: service books shim them to less than a millimetre
 LONG, DEEP = .050, .004                  # a pad along the boom, and how far behind the mouth's edge it ends
@@ -106,6 +106,9 @@ def stops(m, x, h, w):
 
 def box(m, name, x0, x1, h, w, t, form="box", front=.05, rear=0.0, r=None, mat="body"):
     """One section from ``x0`` to ``x1`` that is hollow: ``front`` metres deep from its front end, ``rear`` from its rear end; what is left between them is closed."""
+    if m.light and (front or rear):
+        m.add(light_tube(name, mat, x0, x1, h, w, t))
+        return
     n = 2 if m.light else 6 if m.close else 4
     M = prism(cross(shape(h, w, form, r, n)), FRONT, x0, x1)
     if not m.light:

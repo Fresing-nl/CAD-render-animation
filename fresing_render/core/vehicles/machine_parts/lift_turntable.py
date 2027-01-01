@@ -14,7 +14,7 @@ import numpy as np
 
 from ..machine_arm import Move, Node, Put, Ram, Rig
 from ..machine_frame import Body, Run, Shape
-from ._lift import (BOTH, FLAT, FRONT, K, SIDE, TOP, badge, bent, bolt, circle, drawn, few, grown, rbox, rect, revolve, rounded, shell, signs, slab, tube, turned, tyre_gives, vents)
+from ._lift import (BOTH, FLAT, FRONT, K, SIDE, TOP, badge, bent, bolt, circle, drawn, light_wheel, few, grown, rbox, rect, revolve, rounded, shell, signs, slab, tube, turned, tyre_gives, vents)
 from . import lift_basket, lift_services as V, lift_slides
 from ._people import lower_controls
 from ._tele import ears
@@ -104,6 +104,9 @@ def wheel(m, v):
     r, w = v.tyre_r, v.tyre_w
     smooth, big = v.look == "bent_11", r > .5
     q = r * (.62 if smooth else .60 if not big else .615)
+    if m.light:
+        light_wheel(m, r, w, q, "concrete" if smooth else "solid_rubber", "rim")
+        return
     if smooth:
         m.add(turned("TYRE", "concrete", [(q, -w * .46), (r * .93, -w * .5), (r * .985, -w * .44), (r, -w * .30), (r, w * .30), (r * .985, w * .44), (r * .93, w * .5), (q + .02, w * .48), (q, w * .44)], 64))
         m.add(*few(tube("TYRE LINE", "concrete", [((r * .82) * math.cos(a), w * .497, (r * .82) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 41)[:-1]], .004, 5, closed=True)))
@@ -115,12 +118,9 @@ def wheel(m, v):
             m.add(K.tyre(r, w, q, [(lug, 0), (other, 0)], n, .034 * r / .47, crown=.10, n=44))
         else:
             simple = [(.62, 1.0), (-.14, -.04), (.22, -.04), (1.00, 1.0)]
-            m.add(K.tyre(r, w, q, [(simple, 0), ([(u + .5, -y) for u, y in simple[::-1]], 0)] if m.near else [], max(10, n * 3 // 4), .034 * r / .47, crown=.10, n=30 if m.near else 11))
+            m.add(K.tyre(r, w, q, [(simple, 0), ([(u + .5, -y) for u, y in simple[::-1]], 0)], max(10, n * 3 // 4), .034 * r / .47, crown=.10, n=30))
     d, u = root_of(r, w) + .015, .5                                     # the disc, so far out that the axle's yoke has room behind it; how deep its dish is pressed
     e = w * .44
-    if m.light:
-        m.add(turned("RIM", "rim", [(0, e - .05), (q, e - .02), (q, -w * .4), (0, -w * .4)], 12))
-        return
     dish = [(q + .008, e + .010), (q - .004, e + .014), (q - .030, d + .050 * u), (q - .055, d + .018 * u), (q * .62, d + .004 * u), (q * .52, d + .030 * u), (q * .46, d + .034 * u), (q * .30, d + .034 * u), (q * .30, d - .014), (q - .03, d - .014), (q - .018, -w * .40), (q + .006, -w * .42)]
     rs = [0, .004, .010, .012, .03, .02, .006, 0, 0, .004, .004, 0]
     m.add(turned("RIM", "rim", rounded(dish, rs, 10) if m.close else [dish[k] for k in (0, 2, 3, 4, 6, *range(7, len(dish)))], 64 if m.close else 32))
@@ -886,7 +886,7 @@ def boom(m, v):
             m.add(slab("BOOM EAR", mat, o, SIDE, e * (w / 2 - .012) - .008, e * (w / 2 - .012) + .008, .003))
     for e in BOTH:
         m.add(tube("BOOM BOSS", mat, [(b, e * (w / 2 - .02), -d), (b, e * (w / 2 + .010), -d)], r * .95, 26 if m.close else 14))
-    m.add(tube("BOOM PIN", "castiron", [(b, -w / 2 - .016, -d), (b, w / 2 + .016, -d)], boom_pin(s), 18 if m.close else 8))
+    # The mast or riser head already carries the through pin for these two bosses.
     if m.near:                                                               # open behind: a frame round it, the cylinder's ports in it
         a, c = w / 2 - t - .004, h / 2 - t - .004
         m.add(slab("BOOM END", mat, rounded([(-w / 2 - .006, -h / 2 - .006), (w / 2 + .006, -h / 2 - .006), (w / 2 + .006, h / 2 + .006), (-w / 2 - .006, h / 2 + .006)], .16 * w, 4), FRONT, .002, .020, .002, holes=[rounded([(-a, -c), (a, -c), (a, c), (-a, c)], .12 * w, 4)]))

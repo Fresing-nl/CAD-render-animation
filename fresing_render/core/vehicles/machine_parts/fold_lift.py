@@ -603,7 +603,8 @@ def beam(m, v):
     if k == 0:
         c = crank(g)
         y = w / 2 - .007
-        o = hull([(*c, .034), (c[0] - .06, h / 2 - .02, .03), (c[0] + .13, h / 2 - .02, .02)], 16 if m.close else 7)
+        # Keep the crank foot on the beam, above its 24 mm pivot pin.
+        o = hull([(*c, .034), (c[0] - .06, max(h / 2 - .02, .056), .03), (c[0] + .13, h / 2 - .02, .02)], 16 if m.close else 7)
         for q in BOTH:
             m.add(slab("LEG CRANK", "body", o, SIDE, q * y - .007, q * y + .007, .002))
         pins(m, [(*c, .014)], -y, y, "LEG CRANK PIN")

@@ -1,5 +1,7 @@
 # 1036d – Platforms and ship manoeuvres
 
+1 Jan · 12:04 UTC · The 11 affected machines pass the sweep. The smallest measured gap between retracted boom or riser sections across 25 presets was 3.4 mm. Bringing in main and 1038a next.
+
 1 Jan · 11:58 UTC · The road, legacy tyre and tow dialog checks passed. The first sweep now clears all four telehandlers. Checking the lift pins, rear axles and trailer next.
 
 19:04 UTC · All 1,650 machine tests passed. Both tasks are in. The report lists the window test limits. The lead checks the GitHub run before queuing.

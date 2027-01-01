@@ -269,7 +269,7 @@ def wheel(m, v):
     r, w = v.tyre_r, v.tyre_w
     h, q = w / 2, r * .735
     if m.light:
-        m.add(revolve("TYRE", GREY, [(q, -h), (r * .97, -h), (r, -h * .7), (r, h * .7), (r * .97, h), (q, h), (q, h * .5), (0, h * .5)], 12, angle=50))
+        D.light_wheel(m, r, w, q, GREY, RIM)
         return
     m.add(K.turned("TYRE", GREY, [(q, -h * .94), (r * .90, -h), (r * .965, -h * .97), (r * .992, -h * .86), (r, -h * .70), (r, -h * .36), (r * .984, -h * .33), (r * .984, -h * .27), (r, -h * .24), (r, h * .24), (r * .984, h * .27), (r * .984, h * .33), (r, h * .36), (r, h * .70),
                                        (r * .992, h * .86), (r * .965, h * .97), (r * .90, h), (q + .010, h * .97), (q, h * .92)], 64, 36))

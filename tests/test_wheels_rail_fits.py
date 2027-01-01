@@ -18,9 +18,11 @@ def draw(kind, seed=None, held=False):
     return spec.random_spec(seed, hold)
 
 
-@pytest.mark.parametrize("seed", [None, 10231, 10232, 10233])
-def test_legacy_close_tyres(seed):
-    _, state = maker("vehicle", draw("telehandler", seed))
+@pytest.mark.parametrize("seed,design", [(None, None), (10231, "telehandler_site"), (10232, "telehandler_compact"), (10233, "telehandler_rotating")])
+def test_legacy_close_tyres(seed, design):
+    # Keep the original three designs as the catalogue grows. Frame wheels have TYRE BLOCK instead.
+    sp = spec.new("telehandler") if seed is None else spec.random_spec(seed, {"kind": "telehandler", "design": design})
+    _, state = maker("vehicle", sp)
     parts, _ = state({})
     assert sum(p.name == "TYRE LUG" for p in parts) == 4
 

@@ -464,6 +464,13 @@ def plate_(name, mat, pts, frame, a, b, r=.003, node="body", holes=(), round_=.0
     return slab(name, mat, rounded(pts, round_, 4) if round_ else pts, frame, a, b, r, node, holes)
 
 
+def light_wheel(m, r, w, rim, rubber, paint):
+    """Ten sides with a corner on the road. Stay within 100 triangles so thinning cannot lift it."""
+    a, b = .42 * w, .34 * w
+    m.add(revolve("TYRE", rubber, [(rim, -a), (r, -b), (r, b), (rim, a)], 10, angle=50),
+          revolve("DISC", paint, [(0, .25 * w), (rim, .25 * w), (rim, a), (0, a)], 10))
+
+
 def tyre_gives(parts, most):
     """A wheel within ``most`` triangles by its tyre alone: disc, hub and rim have few corners, thinned they get holes."""
     for _k in range(5):

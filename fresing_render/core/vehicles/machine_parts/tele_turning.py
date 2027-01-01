@@ -12,6 +12,7 @@ from ..machine_arm import Node, Put, Ram, Rig, hose  # noqa: F401
 from ..machine_frame import Legs, Mount, Move, Number, Plan, Shape, Body
 from . import telehandler_17 as T17
 from ._kit import math
+from ._tele import light_tube
 from ._lift import FRONT, SIDE, TOP, K, Lamp, badge, bolt, boxy, cover, cross, drawn, few, prism, rect, rounded, seam, signs, solid, tube, turned, vents  # noqa: F401
 
 LOOK = "tele_turning"
@@ -266,7 +267,9 @@ def upper(m, v):
         m.two(*(p for a in (30, 150, 270) for p in few(bolt((px + .060 * math.cos(math.radians(a)), y + .047, pz + .060 * math.sin(math.radians(a))), (0, 1, 0), .012))))
     xr, zr, rr = px + b.get("bfx", 1.6), pz + b.get("bfz", -.73), b.get("br", .085)                 # the lifting cylinder's foot
     ear = rounded([(xr - .16, z1 - .01), (xr + .16, z1 - .01), (xr + .055, zr + .03), (xr, zr + .062), (xr - .055, zr + .03)], [0, 0, .04, .04, .04], n)
-    m.two(slab("CYLINDER EAR", "body", ear, SIDE, rr * 1.30, .150, .004), tube("TOWER PIN", "castiron", [(px, .222, pz), (px, y + .030, pz)], .046, 20 if m.close else 10))
+    # Continue the boom pin from the end of its shaft, which follows the section width.
+    shaft = b["bw"] / 2 + .050
+    m.two(slab("CYLINDER EAR", "body", ear, SIDE, rr * 1.30, .150, .004), tube("TOWER PIN", "castiron", [(px, shaft, pz), (px, y + .030, pz)], .046, 20 if m.close else 10))
     m.add(tube("CYLINDER PIN", "castiron", [(xr, -.168, zr), (xr, .168, zr)], .036, 20 if m.close else 10))
     m.add(rbox("TOWER WEB", "body", (.030, 2 * y + .004, .26), (x0 + .16, 0, z1 + .12), .004, 1))
     # ---- the weight: one casting round the tower's foot
@@ -411,13 +414,16 @@ def leg(m, v):
     co = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], .012, 4 if m.close else 1)          # the collars' own, coarser
     t = .010
     ring = [rounded([(-w / 2 + t, -h / 2 + t), (w / 2 - t, -h / 2 + t), (w / 2 - t, h / 2 - t), (-w / 2 + t, h / 2 - t)], .006, 2)]
-    if v.part == 0 and m.near:                                        # hollow, bored through for its pin
+    if m.light and v.part < 2:
+        m.add(light_tube("LEG BOX" if v.part == 0 else "LEG BEAM", mat, a, b, h, w, t, frame=XZ))
+    elif v.part == 0 and m.near:                                      # hollow, bored through for its pin
         M = prism(cross(o), XZ, a, b) - prism(cross(ring[0]), XZ, a - .01, b + .01)
         m.add(solid("LEG BOX", mat, M - prism(cross(K.circle(0, 0, .041, 32 if m.close else 10)), YZ, -w, w), 24))
     else:
         m.add(slab("LEG BOX" if v.part == 0 else "LEG BEAM", mat, o, XZ, a, b, .003, holes=ring if m.near and v.part < 2 else ()))
     if v.part == 0:
-        lo, hi = (-w / 2 - .012, w / 2 + .001) if v.side > 0 else (-w / 2 - .001, w / 2 + .012)            # (ACROSS turns it round: thick on the cylinder's side, for the frame's plate stands close on the other)
+        # The housing plate leaves only 2.5 mm on the inner pair of legs.
+        lo, hi = -w / 2 - .001, w / 2 + .001
         m.add(turned("LEG BOSS", mat, [(.041, lo), (.041, hi), (.088, hi), (.088, lo), (.041, lo)], 32 if m.close else 10 if m.near else 6).moved(ACROSS))
         if m.near:
             c = slab("LEG COLLAR", mat, K.grown(co, .010), XZ, b - .10, b, .003 if m.close else 0, holes=[K.grown(co, -.002)] if m.close else (), seg=1)
