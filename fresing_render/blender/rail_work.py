@@ -450,7 +450,8 @@ CLASSES = (FRESING_OT_train_work, FRESING_OT_train_shunt)
 def meeting(w, first, second, ride, start, t):
     p = ride.place(t - start)
     return (f"'{first}' and '{second}' are in each other's way at {t:.1f} s. "
-            f"The front of '{first}' is on {w.name(p.track)} at {p.m:.1f} m. Let one wait or choose another track")
+            f"The front of '{first}' is on {w.name(p.track)} at {p.m:.1f} m. "
+            "Trains do not see each other. Let one wait or choose another track")
 
 
 def conflicts(scene, anim, warnings):

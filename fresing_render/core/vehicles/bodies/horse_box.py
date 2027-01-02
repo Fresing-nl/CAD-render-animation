@@ -12,7 +12,7 @@ from .. import interior_fittings as fittings
 from ..kit import rect
 from ..truck_frame import Body, Field, Number, Option
 from . import _places as S, _rooms as R, livestock
-from ._closed import FLOOR, SUB, W, Closed, bearing, height, rear_frame, tape
+from ._closed import FLOOR, SUB, W, Closed, bearing, height, rear_frame, sheet, tape
 from ._inside import MORE
 
 LAMPS = {"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}
@@ -117,8 +117,13 @@ def stalls(b, v, c, side):
         at = lambda u, o=0: (d + u * math.sin(t) + o * math.cos(t), -y + .06 + u * math.cos(t) - o * math.sin(t))              # noqa: E731,B023
         o = lambda u0, u1, q: [at(u0, -q), at(u1, -q), at(u1, q), at(u0, q)]                                                     # noqa: E731
         lift = .55
-        b.upright("STALL PARTITION", "rubber", o(.0, long, .022), FLOOR + lift, FLOOR + 1.42)
-        if b.near:
+        if not b.near:
+            # At Light the padded edge is too small to see. Keep all seven partitions for six stalls.
+            ends = (at(0), at(long))
+            points = np.array([(-x, y, FLOOR + z) for z in (lift, 1.42) for x, y in ends])
+            b.put(sheet("STALL PARTITION", "rubber", points, 2, 2, (-1, 0, 0)))
+        else:
+            b.upright("STALL PARTITION", "rubber", o(.0, long, .022), FLOOR + lift, FLOOR + 1.42)
             for z in (FLOOR + lift, FLOOR + 1.42):
                 b.rod("STALL FRAME", "galv", [(*at(0), z), (*at(long), z)], .021, 10)
             for u in (0, long):

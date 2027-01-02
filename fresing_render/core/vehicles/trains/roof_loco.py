@@ -193,7 +193,8 @@ def _head(s, v, w, head, n):
         flat = min(.62, w - .34)
         horn = [(x + dx * .985, flat + .02, z), (x + dx * .97, flat + .13, z - .012), (x + dx * .93, w - .105, z - .085), (x + dx * .90, w - .020, z - .190), (x + dx * .89, w, z - .255)]
         for k in (1, -1):
-            s.put(tube("PANTO HORN", "blackpaint", [(a, k * b, c) for a, b, c in horn], .0165, n, spline=v.pick(4, 2, 0)))
+            # Three spans per bend keep two collectors on the six-axle dual locomotive within the Close limit.
+            s.put(tube("PANTO HORN", "blackpaint", [(a, k * b, c) for a, b, c in horn], .0165, n, spline=v.pick(3, 2, 0)))
         s.put(M.slab("CONTACT STRIP", "alu", [(x + dx - .032, z - .018), (x + dx + .032, z - .018), (x + dx + .026, z + .002), (x + dx - .026, z + .002)], SIDE, -flat - .03, flat + .03, .003, seg=1))
         s.put(M.slab("CONTACT CARBON", "dark", [(x + dx - .024, z + .002), (x + dx + .024, z + .002), (x + dx + .018, z + .022), (x + dx - .018, z + .022)], SIDE, -flat, flat, .004, seg=1))
     if not v.near:

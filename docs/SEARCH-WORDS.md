@@ -244,7 +244,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | disk full, no room, not enough space, hard drive full, video does not play, video broken, broken video, cut off frame, corrupt video | #queue |
 | pothole, potholes, hole in the road, rut, ruts, wheel tracks, muddy track, rough road, bumpy road, uneven ground, dirt road | #bumps-ruts |
 | speed bump, speed hump, sleeping policeman, drempel, kerbstone, curb stone, cable ramp | #speed-bumps |
-| follow the road, stay in lane, traffic, drive on the road, take the roundabout, turn left at the crossing, ford | #drive-road |
+| follow the road, stay in lane, traffic, drive on the road, take the roundabout, choose which way out of a roundabout, turn left at the crossing, ford | #drive-road |
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
 | drive myself, arrow keys, keyboard, steer it, at the wheel, game, chase camera, drive with the keys, record a drive | #drive-live |
 | game controller, gamepad, joypad, joystick, xbox, stick, trigger, controller settings, dead zone, steering wheel, pedals, stick drift, turns by itself, the stick turns the car while I hold nothing | #drive-controller |

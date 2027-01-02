@@ -133,6 +133,7 @@ READING = {
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
     "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
     "print-window", "print-gap", "print-week", "print-joints", "print-pieces", "print-base",   # task 0871: parts of import.print_model
+    "train-load", "train-doors", "train-pantograph",   # 1041b: uses of the same Add train job button (motion.train_work)
     "setup-assets",       # task 0507: the set-up file's "assets" block (reading, part of settings.locations)
     "setup-units",        # task 0536c: the set-up file's "units" block (reading, part of settings.locations)
     "sea-horizon",        # task 0405: the sea follows the camera, the curved horizon (reading: nothing to set)

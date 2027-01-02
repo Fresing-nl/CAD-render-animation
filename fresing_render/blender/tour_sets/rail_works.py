@@ -33,4 +33,4 @@ stop("rail_work_kinds", LOOK, "rail_works", "Which railway bridge fits here?",
      "Click the concrete bridge in the view and click its picture on the page: pick another kind. One that cannot carry the distance is not taken, and the page "
      "says why. Then try Few, Usual and Many, and the age beside it. Click the tunnel: the two lists beside each other change its two mouths. Ctrl+Z takes every "
      "change back.",
-     where="Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)", since="next", check=_check, models=ALL, order=296.986)
+     where="Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)", since="next", shot="A railway bridge and a tunnel", check=_check, models=ALL, order=296.986)

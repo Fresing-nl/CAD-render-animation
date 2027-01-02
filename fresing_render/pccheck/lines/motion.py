@@ -4274,7 +4274,7 @@ def motion_cable_run(ctx):
 
 
 @line("motion.train_work", "Leave two wagons, draw clear and couple again", "next", (F,),
-      what="Check that the wagons stay put, the locomotive comes back to the buffers and Stop removes the moving parts", order=931.1)
+      what="Check that the wagons stay put, the locomotive comes back to the buffers and Stop removes the moving parts", order=939)
 def motion_train_work(ctx):
     import bpy
     from ...blender import animation, rail_drive, rail_work, rail_work_parts

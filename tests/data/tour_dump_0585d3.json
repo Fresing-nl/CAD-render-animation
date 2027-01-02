@@ -3243,7 +3243,7 @@
    "where": "Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)",
    "since": "next",
    "changed": "",
-   "shot": "",
+   "shot": "A railway bridge and a tunnel",
    "animation": "",
    "at": 0.0,
    "play": false,
@@ -12981,7 +12981,7 @@
    }
   },
   "rail_works": {
-   "fp": "c886fe12c5ba5efd",
+   "fp": "d93e22a8632c0fc4",
    "added": "0.2.741",
    "changed": "",
    "models": [
@@ -12995,7 +12995,7 @@
      "changed": ""
     },
     "rail_work_kinds": {
-     "fp": "c35227a3cb9a8d5a",
+     "fp": "0fa8103edace4c22",
      "since": "next",
      "changed": ""
     }

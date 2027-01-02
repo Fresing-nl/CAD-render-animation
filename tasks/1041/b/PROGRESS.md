@@ -1,5 +1,7 @@
 # 1041b – Rescue trucks, truck interiors and railways
 
+02 Jan 00:56 UTC – Corrected the failed checks in one push. The local precheck passed. The report lists each fix and the local browser limitation. A second full run checks the result.
+
 02 Jan 00:53 UTC – The first full run found problems with the tours, model limits, guide, train warning, PC check and render server. Brought in the latest main. The fixes go together after the run finishes.
 
 01 Jan 23:48 UTC – 1041b · All six tasks are together. The report lists each conflict and the tests. The last push requests the full GitHub run. The lead handles the queue.

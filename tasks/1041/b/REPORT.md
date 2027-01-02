@@ -9,7 +9,7 @@ Started from `2cc14acf6` on main after 1038c landed. Each source branch went int
 ## Conflicts and checks
 
 - **1037d** (`eaf5d7421`) – Kept the newer task list and all the 1036 reports. Rebuilt the tour list with the existing train entries. The five fire and rescue bodies passed 85 tests.
-- **1037e** (`c61b5f5a0`) – Kept the full 1036 report, put both 1037 reports together and rebuilt the tour list. Kept the updated reefer load examples. All 48 selected checks passed, including every new interior test and the saved truck comparison. The older exhaustive choice and length sweeps were left to CI.
+- **1037e** (`c61b5f5a0`) – Kept the full 1036 report, put both 1037 reports together and rebuilt the tour list. Kept the updated reefer load examples. All 48 selected checks passed, including every new interior test and the saved truck comparison. The full file, including the choice and length sweeps, ran during the follow-up below.
 - **0905f** (`e17b27255`) – The registry test failed because Train already used 24. Kept Ship at 23 and Train at 24. Gave Train at work 25 in the registry, saved choices, module notes and tests. Kept all 24 step files and both sets of motion flags.
 - **0905f** – Kept the release dates on existing train stops and added Fetch the wagons with `since="next"`. Rebuilt the tour list and kept the 1039 reports alongside the yard report.
 - **0905f** – All 35 selected yard, screen and step tests passed. The field recorder confirmed 2,862 settings and 1,367 keys and the compatibility check passed.
@@ -36,8 +36,24 @@ The final yard suite passed all 15 tests, including the two new door cases. Afte
 
 The crowded metro and the trams now run separately. The metro is a single case. Reusing the passenger mesh and floor bounds brought it from 307 to 257 seconds here, below five minutes but still above the timing tool's 240-second target. The test still checks every camera position and seat leg.
 
-The merge train will stamp the version and record the tour fingerprints. The three changed tour sets are `road_vehicles`, `rail_works` and `rail_drive`. The branch has one [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1041b-rescue-and-rail) request at handoff. This report is part of that push. It cannot include the outcome of that run.
+The merge train will stamp the version and record the tour fingerprints. The three changed tour sets are `road_vehicles`, `rail_works` and `rail_drive`. The branch has a second [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1041b-rescue-and-rail) request at handoff. This report is part of that push. It cannot include the outcome of that run.
 
 The running and Done rows were kept on the task branch to keep all pushes on the requested branch. No queue entry, merge into main, version claim or release. No new picture review was done here. The approved examples came over with their branches.
 
 The task table asks for GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose a picker variant or effort. High was appropriate for the geometry and animation checks.
+
+## Full run follow-up
+
+The [first full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53218868135) started on `7ad13ba68` and passed precheck. The fixes below go in one corrective push after the failed run. The later main update at `b523f1c4d` changed only train and claim records. The shared lists settled cleanly before applying the fixes.
+
+- **0904i, bridge tour** – Go looked for a saved scene named after the new stop. The project already saves the right view as “A railway bridge and a tunnel”. Made that the explicit scene for both stops and regenerated the tour dump. Both bridge stops, the project path check and all three dump checks passed. Also checked the yard, bus and tram interior stops in Blender.
+- **0905h, six-axle dual locomotive** – Two collectors with the new crank and guide parts took the Close model to 300,430 triangles on GitHub and 300,438 here. Changed the four curved ends on each collector from four spline intervals per bend to three at Close. Kept the contact strips, mechanics, ribbed feet and all original limits. The locomotive and five pantograph checks passed.
+- **1037e, horse box** – At Light the extra stall partition brought the open six-horse body to 908 triangles against 900 allowed. A single sheet represents each padded partition at that distance. All seven partitions are still there and the total is 838. The nearer levels keep the thickness, frames and fittings.
+- **0905f, PC check** – The app sorted the fractional order 931.1 after Train. The source readers accept integer positions and placed it at the end. Moved the line to the free motion position 939, regenerated the PC check dump and passed all five PC check and function list tests.
+- **0905f, two trains** – Restored the explanation that the trains do not see each other alongside the new warning's precise time, track and distance. Passed 27 train view, conflict and yard checks.
+- **Guide, 0905f and 0904i** – The two new rows of search terms put the list over half the number of sections. Gave the loading, door and pantograph instructions their own headings so readers can find each directly. Added the choice of exit to the existing road search words. This also put the roundabout question back in the first three results.
+- **0905f, render server** – Train at work can add keys beyond the planned end of the film. The server had no entry for that step. Adding a RAIL_WORK case to the existing test first showed that frame 999 of an image sequence was missing. Registered the step, recorded its source in the guard test and passed all ten related frame and transfer checks.
+
+All 95 truck body checks, 11 train size checks in the affected file and 48 tour checks in the affected file passed locally with the fixes.
+
+All 20 app search checks and 45 guide checks passed locally, including the comparison with MiniSearch. The one remaining browser test timed out in local Chromium. A diagnostic run showed that this environment blocks the local file URL. The GitHub suite covers it. Registered the three headings as instructions for the existing Add train job button. Rebuilt the function list. The final precheck passed.

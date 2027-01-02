@@ -87,6 +87,9 @@ selected train is used. **Couple** moves its train to the **Other train**. For *
 Use a vehicle in either half for its next **Move**. Keep adding jobs to the same animation. Use a **Train** trip before the first
 change of row. Use **Move** for the changed train. Lamps follow the direction of travel.
 
+<a id="train-load"></a>
+**Load, unload or empty a wagon**
+
 **Load** and **Unload** use three objects. Choose an empty **Container wagon** or **Coil wagon** and leave **Load** empty
 to make a separate box or coil when you add the job. For your own load, put it on the wagon before you build and pick it under
 **Load**. Choose the moving **Tool** (the crane hook, fork carriage or reach stacker's spreader).
@@ -95,10 +98,15 @@ The load must be a separate object. A box drawn as part of the wagon stays on it
 as the weight changes. Use **Empty** on a full hopper or tipping wagon. The gates or tubs move, the material falls and a heap stays
 beside the track. Allow room for it. The amounts and spring travel are for the picture.
 
+<a id="train-doors"></a>
+**Open the doors on the platform side**
+
 For **Open doors** and **Close doors**, choose **Platform** left or right looking towards the train's front. Only that side opens,
 also on a metro, tram or sliding wall wagon. Allow time between opening and closing. In a metro car or tram, use **Vehicles > Camera inside**
 and choose **At the door** to watch the doors open from inside the car.
 
-**Raise pantograph** brings the collector to the
-overhead wire. With no overhead line it rises to the height set on the vehicle. **Lower pantograph** folds it down. If the wire is out of
+<a id="train-pantograph"></a>
+**Raise or lower the pantograph**
+
+**Raise pantograph** brings the collector to the overhead wire. With no overhead line it rises to the height set on the vehicle. **Lower pantograph** folds it down. If the wire is out of
 reach, check the roof and the height of the wire.
