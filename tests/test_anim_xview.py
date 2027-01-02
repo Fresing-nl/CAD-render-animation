@@ -259,8 +259,11 @@ def test_add_return_trip_without_a_jump():
         b = a.blocks[-1]
         assert b.xview == view.name
         assert (b.xview_from, b.xview_to) == ends
+    # The spindle film holds for three seconds before the return.
+    b.start_rule, b.start = "AT", 5.0
     animation.bake(sc, a)
-    assert worst(at(sc, 1 + 2 * int(a.fps)), exploded) < 1e-5
+    for second in (2, 4, 5):
+        assert worst(at(sc, 1 + second * int(a.fps)), exploded) < 1e-5
     assert worst(at(sc, sc.frame_end), cad) < 1e-5
 
 
@@ -277,4 +280,8 @@ def test_continue_a_partial_opening_but_leave_copies_alone():
     assert (a.blocks[-1].xview_from, a.blocks[-1].xview_to) == (45, 100)
     assert bpy.ops.fresing.block_add(kind="CAD") == {"FINISHED"}
     assert bpy.ops.fresing.block_add(kind="XVIEW") == {"FINISHED"}
+    assert (a.blocks[-1].xview_from, a.blocks[-1].xview_to) == (0, 100)
+    other, _ = make_view(sc, "Other stack")
+    assert bpy.ops.fresing.block_add(kind="XVIEW") == {"FINISHED"}
+    assert a.blocks[-1].xview == other.name
     assert (a.blocks[-1].xview_from, a.blocks[-1].xview_to) == (0, 100)
