@@ -216,6 +216,8 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
                 say(key, share)
 
     at("ground", 0.0)
+    pattern_walls = set()
+
     def prepare():
         nonlocal placed
         pl = make()
@@ -223,6 +225,7 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
             written = edits(pl)  # before the scatter copy, dry land and all fitting
             if written is not None:
                 placed = written.things
+                pattern_walls.update(written.pattern_walls)
         return pl
 
     pl, t, out = S.for_fit(prepare, Ready)
@@ -236,7 +239,7 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     if details is not None and pl.raw.map is not None:
         from .place_details import Drawing
         out.country = country or ""
-        out.details = Drawing(out, details)
+        out.details = Drawing(out, details, pattern_walls)
         out.details.waters()
         out.details.relief()
     with place_region.road_defaults(pl, country, out.notes) as look:

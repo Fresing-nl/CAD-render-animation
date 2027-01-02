@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+2 Jan 16:27 UTC · The park and chapel also kept all three changes, with 218 and 240 objects respectively. The new hand-drawn front test failed on six extra openings, then passed with the blank spaces kept. Next I’ll merge main into this branch and repeat the checks.
+![Park street after the second Make](cards-park.jpg) ![Houses by the chapel after the second Make](cards-chapel.jpg)
+
 2 Jan 16:25 UTC · The bridge test now checks the confirmation before Make and the moved path and deleted water afterwards. Removing distant land adds no edit. Both Undo and the second scene passed. Next I’ll check the remaining streets and a hand-drawn front.
 ![Three accepted finishes on the bridge approach after the second Make](cards-bridge.jpg)
 

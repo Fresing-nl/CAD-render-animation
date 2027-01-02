@@ -439,7 +439,8 @@ def _fit(scene, made, book, layer):
         make = (lambda: k.make(d["water"])) if k.coast is not None and "water" in d else k.make
     from ..core.place_details import Options
     trial = Make.trial(book, layer)
-    details = Options(frozenset(made["ground_details"])) if "ground_details" in made else None
+    # As on reopen, use the last Make. The current ticks and month may be pending.
+    details = Options(frozenset(made["ground_details"]), d.get("month", 6)) if "ground_details" in made else None
     rd = PF.work_out(make, made["country"], made["region"], gardens=d["gardens"], street=d["street"],
                      land=d["land"], edits=trial.write, details=details)
     if rd.place.terrain.rect != book.rect or (rd.place.lat, rd.place.lon) != (book.lat, book.lon):

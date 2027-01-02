@@ -38,6 +38,7 @@ class Written:
     _laid: object = field(default=None, repr=False)
     _paint: dict = field(default_factory=dict, repr=False)
     _openings: dict = field(default_factory=dict, repr=False)
+    pattern_walls: set = field(default_factory=set)  # includes the blank bays of an explicit layout
 
     def finish(self, ready) -> Written:
         """Read the actual stamps, workshop and paint after place_fit.work_out, never a second make."""
@@ -307,6 +308,7 @@ def _windows(ws, walls: dict, rooms: list, p: Piece, now: dict, rows: dict, free
             if off < 0.35 and min(u0, u1) > -0.05 and max(u0, u1) < L + 0.05 and abs(u1 - u0) > 0.05 and w.id not in [e[0].id for e in on]:
                 on.append((w, u0, u1))
         mine = {w.id for w, _u0, _u1 in on}
+        out.pattern_walls.update(mine)
         ws.openings = [o for o in ws.openings if o.wall not in mine]
         lines = list(lines) + [lines[-1].translate({ord(c): "W" for c in "DXSG"})] * max(n - len(lines), 0) if len(lines) > 1 or n == 1 else \
             [lines[0]] + [lines[0].translate({ord(c): "W" for c in "DXSG"})] * (n - 1)

@@ -650,7 +650,7 @@ def _after(scene, j: Job):
     do("The railway tracks", maker_rails.into_ground, scene)
     j.result = {"notes": list(rd.notes) + list(pl.notes), "warnings": faults + list(pl.warnings), "counts": dict(pl.counts),
                 "words": result_words(pl, rd)}
-    j.world.data.update(water=j.world.water, gardens=j.gardens, street=j.street, land=j.land_too)
+    j.world.data.update(water=j.world.water, gardens=j.gardens, street=j.street, land=j.land_too, month=j.details.month)
     scene[MADE] = json.dumps({
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
         "world": j.world.data, "credit": list(j.credit), "detail_objects": j.saved_details,

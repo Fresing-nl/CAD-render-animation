@@ -118,7 +118,7 @@ class _Nearby:
 
 
 class Drawing:
-    def __init__(self, rd, options):
+    def __init__(self, rd, options, pattern_walls=()):
         self.rd, self.options = rd, options
         self.pl = pl = rd.place
         self.t = pl.terrain
@@ -130,6 +130,7 @@ class Drawing:
         self.ids = {f.piece: f.thing for f in pl.facts if f.thing}
         self.meshes, self.bridges, self.green, self.lights = [], [], [], []
         self.reaches, self.houses, self.canals, self.doors = {}, {}, {}, {}
+        self.pattern_walls = pattern_walls
         self.wall_finishes = {}  # generated finishes before accepted or hand edits, for Take back
         self.skip, self.skip_roads, self.skip_houses = set(), set(), set()
         self.off = np.zeros(self.t.shape, bool)
@@ -582,7 +583,7 @@ class Drawing:
                     # Map finishes and edits already written for fitting win.
                     if not wall.material:
                         wall.material = finish
-            if bays:
+            if bays and wall.id not in self.pattern_walls:
                 wall.more["place_bays"] = bays
             else:
                 wall.more.pop("place_bays", None)

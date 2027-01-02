@@ -325,3 +325,28 @@ def test_new_mapped_street_uses_numbered_fronts_and_keeps_each_garden_path(monke
     assert lots and len(set(lots)) == len(lots)
     assert any(g.path and not g.edges and not g.shed for g in gardens)
     assert all(g.id in rd.pieces for g in gardens)
+
+
+def test_a_hand_drawn_front_keeps_its_blank_bays_and_finish():
+    from fresing_render.core import world_edits as we
+
+    def make():
+        return views.square("canal", 160)
+
+    pl = make()
+    book = we.catalogue(pl, pl.raw.map)
+    house = next(p for p in book if p.kind == "building" and p.front)
+    layer = we.Layer()
+    layer.add([we.make_row(book, None, house.name, "walls", "brick red")], "ai")
+    layer.hand(book, house.name, "walls", "brick brown")
+    layer.hand(book, house.name, "windows", ["-D-"], house.front[0])
+    laid = we.lay(book, layer)
+    rd = place_fit.work_out(make, details=D.Options(), edits=lambda pl: we.write(laid, pl))
+    ws = rd.place.workshop
+    nodes = set(ws.room(house.refs["rooms"][0]).nodes)
+    walls = [w for w in ws.walls if w.a in nodes and w.b in nodes]
+    assert {w.material for w in walls} == {"brick brown"}
+    edited, = {o.wall for o in ws.openings}
+    assert [o.kind for o in ws.openings] == ["door", "window"]
+    assert not next(w for w in walls if w.id == edited).more.get("place_bays")
+    assert any(w.more.get("place_bays") for w in walls if w.id != edited)
