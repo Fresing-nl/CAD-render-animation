@@ -43,5 +43,4 @@ def town(km=2):
         data = dict(points=line, nodes=ids) if kind == "road" else dict(rings=[line])
         things.append(mapdata.Thing(f"w{n+1}", kind, what, {key: what}, **data))
     side = km * 1000
-    return real_place.make(mapdata.MapData(things), LAT, LON, side, step=1.,
-                           ground=np.zeros((side+1, side+1), np.float32))
+    return real_place.make(mapdata.MapData(things), LAT, LON, side, step=1.)
