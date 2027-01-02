@@ -313,6 +313,38 @@ class Drawing:
         self.rocks = (kind, skin, stones)
         self.note("Mountains", why)
 
+    def bridge_road(self, plan):
+        """Hide complete ground faces under the joint. The road alone stops short by one cell."""
+        t = self.t
+        for end in plan.ends():
+            centre = np.mean(end["line"], axis=0)[:2]
+            tangent = np.asarray(end["direction"])
+            for r in roads.roads(t):
+                if r.surface != "ribbon" or r.id in self.skip_roads:
+                    continue
+                xy = r.line().xy
+                k = 0 if math.dist(xy[0], centre) < .01 else -1
+                if math.dist(xy[k], centre) >= .01:
+                    continue
+                delta = xy[1 if k == 0 else -2] - xy[k]
+                if delta @ tangent < .999 * np.linalg.norm(delta):
+                    continue
+                half = min(r.half, end["width"]/2) - roads.HIDE_IN
+                reach = half + 3*t.step
+                win = t.window(*(centre-reach), *(centre+reach))
+                if win is None:
+                    continue
+                x, y = t.grid(win)
+                u, v = tangent
+                along = (x-centre[0])*u + (y-centre[1])*v
+                across = (y-centre[1])*u - (x-centre[0])*v
+                under = (abs(across) <= half) & (abs(along) <= 2*t.step)
+                under &= (along <= .01) | r.cover(x, y, roads.HIDE_IN)
+                under &= abs(t.h[win] - end["level"]) < .25
+                hide = under[:-1,:-1] & under[1:,:-1] & under[:-1,1:] & under[1:,1:]
+                if hide.any():
+                    t.channel("fr_road_openings")[win][:-1, :-1][hide] = 1
+
     def bridge_paths(self, plan):
         """Taper a raised walk onto dry ground at each end of the deck."""
         deck = plan.deck
@@ -358,8 +390,10 @@ class Drawing:
                        np.allclose([s.points[0], s.points[-1]], [b.points[0], b.points[-1]], atol=1)]
                 self.skip.update(s.id for s in old)
                 self.bridges.append(plan)
-                if self.t.detail_seams and plan.deck.foot and not plan.deck.water:
-                    self.bridge_paths(plan)
+                if self.t.detail_seams and not plan.deck.water:
+                    self.bridge_road(plan)
+                    if plan.deck.foot:
+                        self.bridge_paths(plan)
                 self.reserve(b.points, max(b.width, 2 * plan.deck.half) + 6.)
             self.rd.extras.covered({plan.key for plan in self.bridges})
         if "tunnels" not in self.on:

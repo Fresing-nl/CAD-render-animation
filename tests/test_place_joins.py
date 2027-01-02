@@ -157,10 +157,20 @@ def test_made_truss_is_counted_and_no_longer_reported_as_a_gap():
 
     off = draw([])
     assert any("bridge left open" in note for note in off.notes)
-    rd = draw(["bridges"])
+    rd = draw(["bridges", "seams"])
     assert len(rd.details.bridges) == 1
     assert not any("bridge left open" in note for note in rd.notes)
     assert "1 bridge" in result_words(rd.place, rd)
+    # The road hides only complete grid faces. Cover the last face on
+    # either bank too. Its green top stands 8 cm through the asphalt.
+    ground = rd.place.terrain
+    ix = real_shapes.Grid.of(ground).cell
+    mask = ground.channels["fr_road_openings"]
+    for end in (-125, 125):
+        for x in (end - 1, end):
+            assert mask[ix(x, 2)] and mask[ix(x, -3)]
+            assert not mask[ix(x, 4)]
+    assert not mask[ix(0, 0)]  # keep the river bed
 
 
 def test_a_second_gap_with_the_same_name_and_a_half_built_span_still_count():

@@ -23,3 +23,11 @@ The [yard](rail-1-defaults-drone.jpg) has eight tracks on the map. Real place ma
 ## The crossing that was reported missing
 
 The [river](bridge-1-all-drone.jpg) has a 250 m truss in both runs. Make still said “1 bridge left open” because the simpler deck could not cross it. The summary counted zero. The control builds the same span once without the detailed bridge and once with it. Only the first should warn. A namesake and a second half still missing must keep their warnings.
+
+## Green across both lanes
+
+In the [eye view](bridge-1-defaults-eye.jpg), at the near joint a green band crosses two lanes. The road edge is 8 cm below the level ground. Each surface hid only its own ground, leaving the last cell at the joint. The [repeat](after-bridge-1-defaults-eye.jpg) shows a dark joint and two small green flecks at the ends. The through band is gone. Check only a straight meeting of complete surfaces at grade. Keep the bed below and the side banks.
+
+## At the foot of a path
+
+A footway from (0, −90) ending at (0, 0) in the centre of an east–west residential street has 32 mesh vertices in the carriageway. Its last 4.55 m duplicate existing paving or run into the lanes. Reversing the map line gives the same result. A named crossing and a path continuing beyond the road need to keep their route.

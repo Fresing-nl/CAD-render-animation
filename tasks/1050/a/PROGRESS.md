@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 16:49 UTC** · The green band across both lanes is gone in the repeat. A dark joint and two edge flecks remain. Next, stop a dead-end footpath at the pavement.
+![bridge 1 defaults eye](bridge-1-defaults-eye.jpg) ![after bridge 1 defaults eye](after-bridge-1-defaults-eye.jpg)
+
 **2 Jan · 16:41 UTC** · A truss that Make called a missing bridge now counts correctly. All 17 controls pass, including two equally named gaps. Next, check what the harbour has beside the water.
 ![bridge 1 all drone](bridge-1-all-drone.jpg) ![port 1 defaults drone](port-1-defaults-drone.jpg)
 
