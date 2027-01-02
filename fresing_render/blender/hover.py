@@ -1352,7 +1352,15 @@ def _after_undo(_dummy=None):
 
 @persistent
 def _after_load(_dummy=None):
-    warm()
+    """The first selection can arrive before any timer. Prepare its two lookups
+    now. The ray can use Blender until the boxes are ready."""
+    from . import logic, tree
+    scene = bpy.context.scene
+    if scene is not None and hasattr(scene, "fresing") and scene.fresing.tree:
+        logic.cached_tree(scene)
+        for _ in tree.warm_rows(scene, every=len(scene.fresing.tree)):
+            pass
+    warm(delay=0.0)
 
 
 @persistent

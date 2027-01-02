@@ -76,3 +76,25 @@ def test_save_restores_hedge_without_growing_leaves_again(tmp_path, monkeypatch)
     assert not calls and signature() == wanted
     bpy.ops.wm.open_mainfile(filepath=copy)
     assert calls and signature() == wanted
+
+
+def test_rows_ready_on_return_from_open(tmp_path, monkeypatch):
+    from pathlib import Path
+    from fresing_render.blender import build, logic, ops_import, tree
+    ops_import.use_cache_root(str(tmp_path / "cache"))
+    try:
+        machine = Path(__file__).parent / "data" / "test_machine.step"
+        assert bpy.ops.fresing.import_step(filepath=str(machine), quality="draft") == {"FINISHED"}
+    finally:
+        ops_import.use_cache_root(None)
+    path = str(tmp_path / "machine.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    part = next(iter(build.iter_parts(scene)))
+    assert logic.tree_kept()
+    def cold(*args, **kw):
+        raise AssertionError("Rebuilt the rows at the first click")
+
+    monkeypatch.setattr(tree, "warm_rows", cold)
+    assert tree.row_of(scene, part) is not None

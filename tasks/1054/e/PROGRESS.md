@@ -1,5 +1,8 @@
 # 1054e – Start, open, first click, save
 
+**21:38 UTC** • The part tree and row index are ready before the first selection. Picking tests passed. Next I’ll separate the plants in view from the detail needed for a render.
+![Part tree and rows prepared](click.jpg)
+
 **21:36 UTC** • Save and backup now put back a large hedge without growing the leaves twice. The older farm still uses its own shape. Next I’ll measure all four files again.
 ![Leaf rebuilds during save and backup](save.jpg)
 
