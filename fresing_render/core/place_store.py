@@ -1176,11 +1176,17 @@ def from_files(sq: Square, map_path: str, height_paths=(), cover_paths=(), metre
     """"From files…": a map file (``.osm`` or a saved answer) and GeoTIFF heights / land cover the user downloaded, through
     the same readers. ([Got], Kept). MapError / HeightFileError in words; ``geotiff.HeightUnitUnknown`` = ask, then come
     back with ``metres=True``. ``surface``: the heights hold roofs and tree tops (Copernicus does; a "DTM" does not)."""
-    m = mapdata.read(map_path)
+    if os.fspath(map_path).lower().endswith(".pbf"):
+        from . import map_region
+        data = map_region.from_file(map_path, sq.box())
+        m = mapdata.read(data)
+    else:
+        m = mapdata.read(map_path)
+        with open(map_path, "rb") as fh:
+            data = fh.read()
     if not _touches(m, sq):
         raise PlaceStoreError(f"This map file lies somewhere else: nothing of it is in the square {sq.words()}")
-    with open(map_path, "rb") as fh:
-        gots = [map_got(fh.read(), m, _file_name(map_path), own_file=True)]
+    gots = [map_got(data, m, _file_name(map_path), own_file=True)]
     for key, paths in (("heights", height_paths), ("cover", cover_paths)):
         names, sizes, crs_all, n = {}, {}, set(), 0
         for p in paths:
