@@ -1,4 +1,6 @@
 """Travel, reeving and drum reserve on the joined truck range (1048b)."""
+
+SECS = 61      # until a run has recorded it (task 1022)
 from dataclasses import replace
 import bpy  # noqa: F401 - provides mathutils
 

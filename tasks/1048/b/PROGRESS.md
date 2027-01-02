@@ -1,5 +1,8 @@
 # 1048b – The hook by its rope
 
+**17:03 UTC** · The model’s first two joint moves now use the hoist. The third turns the crane. The loader also moved one pump twice in two film steps. Next I’ll check the finished clip and the test tour.
+![Winch and lead on the STEP example](winch.jpg)
+
 **16:56 UTC** · One pair of clicks adds one winch step, including folding after the last load. Blender refused a short drum before Build, and Stop put the rope back. Next I’ll finish the 15 s film.
 ![The straps tighten before lift-off](attached.jpg)
 

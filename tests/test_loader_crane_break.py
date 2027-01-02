@@ -4,6 +4,8 @@ whether it is right. The yards are the hardest few of a run of 1,000; faults tha
 takes its mark away."""
 from __future__ import annotations
 
+SECS = 89      # until a run has recorded it (task 1022)
+
 import functools
 import math
 import re

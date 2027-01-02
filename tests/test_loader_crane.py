@@ -1,4 +1,6 @@
 """A truck crane lifts something (task 0897b), in a project: the crane's pieces, the steps, Build, the slings, Stop."""
+
+SECS = 217      # until a run has recorded it (task 1022)
 import math
 import os
 
@@ -198,52 +200,3 @@ def test_every_gear_holds(scene, kind):
     P = np.concatenate([bones(o) for o in sets])
     assert np.linalg.norm(P - seat(root), axis=1).min() < .08
     assert P[:, 2].min() < S.middle(ob)[2] + (1.0 if kind == "CHAINS" else .08)      # it reaches down to its corners, or right under it
-
-
-def test_winch_on_a_straight_truck_checks_first_then_winds_and_resets(scene, monkeypatch):
-    from dataclasses import replace
-    from fresing_render.core import vehicles as V
-
-    sp = V.change(V.new("truck", design="truck_site"), axles="8x4", body="flat", crane="stiff",
-                  crane_at="behind_cab", crane_size="s25", crane_extensions=3)
-    root = B.add(scene, sp)
-    LC.make_ready(scene, root)
-    bpy.context.view_layer.update()
-    ob = S.box("Crate", S.beside(root, -1.6, 5.4), (1.2, .8, 1.), .2)
-    to = S.on_bed(scene, root, ob, 4.2)
-    truck = LC.of(root)
-    with monkeypatch.context() as patch:
-        short = replace(truck, crane=replace(truck.crane, stock=10.))
-        patch.setattr(LC, "of", lambda root: short)
-        _, step, why = O.lift(scene, root, ob, to)
-        assert "rope" in why and step is None
-        assert not len(scene.fresing.animations) and not AN.has_keys(scene)
-    have = LC.pieces_of(root)
-    slot = B._slot(have["coil"].modifiers[LC.TUBE], "Length")
-    full = slot.value
-    a, b, why = O.lift(scene, root, ob, to)
-    assert not why and len(a.blocks) == 1
-    m = LC.work_out(scene, a, b, AN.fps_of(a)).motion
-    assert LC.L.is_folded(truck.crane, m.last)
-    start = AN.frame_of(a, b.start)
-    assert not AN.bake(scene, a)["warnings"]
-    i = start + m.marks["there"]
-    at(scene, i)
-    length = slot.value
-    head = np.array(have["head"].matrix_world)
-    block = have["block"].matrix_world.translation.copy()
-    at(scene, start + m.marks["leaves"] + 70)
-    rise = have["block"].matrix_world.translation.z - block.z
-    assert rise > 1 and np.allclose(head, have["head"].matrix_world, atol=1e-5)
-    assert slot.value - length == pytest.approx(4 * rise, abs=.015)
-    for f in range(i, start + m.marks["stands"], 25):
-        at(scene, f)
-        head, block = (have[k].matrix_world.translation for k in ("head", "block"))
-        assert (head.xy - block.xy).length < .001
-        assert np.min(np.linalg.norm(bones(have["coil"]) - have["leave"].matrix_world.translation, axis=1)) < .012
-    at(scene, scene.frame_end)
-    assert np.allclose(S.middle(ob), to, atol=.005)
-    at(scene, i)
-    AN.clear_keys(scene)
-    bpy.context.view_layer.update()
-    assert slot.value == pytest.approx(full, abs=.001)

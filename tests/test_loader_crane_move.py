@@ -1,4 +1,6 @@
 """The way a truck crane lifts something, without a project (task 0897b): ``core/loader_crane_move.py``, the crane's bodies, the slings."""
+
+SECS = 50      # until a run has recorded it (task 1022)
 import math
 import random
 from dataclasses import replace

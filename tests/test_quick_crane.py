@@ -117,6 +117,9 @@ def test_carry_with_the_models_own_hook(tmp_path):
     pick = dict(hook=parts["HOOK"].name, part=part.name, point=point)
     assert bpy.ops.fresing.crane_carry(**pick, place=(9., 6., 0.)) == {"FINISHED"}
     assert LP.path_anim(sc).blocks[0].lift_ground
+    roles = [joints.find(sc, b.joint).role for b in LP.path_anim(sc).blocks]
+    assert roles[:3] == ["hoist", "hoist", "slew"]
+    assert roles[-2:] == ["hoist", "hoist"]
     from fresing_render.blender import animation, lifting_rope
     crane = cable_lift.crane_at(sc, parts["HOOK"])
     assert lifting_rope.is_reeved(crane)
