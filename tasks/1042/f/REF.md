@@ -76,4 +76,10 @@ The drawings are orthogonal projections of the empty Full models. They are a way
 
 The steelworks dimensions differ by +1.89%, +1.33% and 0%. The 8,128 mm wheelbase, arm pivots and guard overhangs remain estimates. An actual dimensioned U-frame side elevation would resolve the wheel and guard positions. The slatted shield and raised lip follow TII’s description, with 40 mm taken from the related platform type. The cab and engine enclosures are working interpretations. The raised lid uses the stated 90° travel.
 
-On the portal, the fenders and boots follow the wheel photograph. The deep end guards and centre boarding ladder follow the diagram. The six equal power links follow the folding arrangement visible on the Sisu, with lengths chosen to avoid a straight toggle even with the spreader down. Clearances and pin locations are design choices. The two drives still differ from the maker examples in steering linkage and tipping mechanism.
+On the portal, the fenders and boots follow the wheel photograph. The deep end guards and centre boarding ladder follow the diagram. The six equal power links follow the folding arrangement visible on the Sisu, with lengths chosen to avoid a straight toggle even with the spreader down. Clearances and pin locations are design choices. The steering linkage on the portal and the tipping mechanism on the U frame differ from the examples.
+
+### How the ropes and controls were interpreted
+
+The model uses paired lower sheaves at four points. Each wire runs from a roof socket down and under a moving sheave and back over a fixed wheel to the winch. This gives two supporting runs per wire. The 24 mm rope diameter, 186 mm lower pitch radius, 149 mm upper pitch radius and 71 mm spacing between grooves are illustrative. No service drawing established the rope construction, drum fleet angle or allowable bend radius.
+
+The working scales on the truck instrument faces now end at 30 km/h in the harbour cab and 12 km/h in the steelworks cab. Those are illustrative scales, not published top speeds. The small speed markings, column, glare and shared dial layout remain visible in the close views.

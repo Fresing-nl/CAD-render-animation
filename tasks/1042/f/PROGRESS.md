@@ -1,5 +1,8 @@
 # 1042f – Heavy carriers and straddling machines
 
+**02 Jan 00:15 UTC** · Checked the steering and folding arm for contact at 25 steps each. The new [guide](GUIDE.md) shows what turns the pot and where to find the working controls. The speed scales are estimates.<br>
+![End of lift arm and tipping unit](../../1042_page/f/full/pot-drive.jpg)
+
 **02 Jan 00:13 UTC** · All 16 straight falls now meet the upper sockets or leads and the lower rope returns. The test measures both ends and checks 25 hoist heights. I changed the road speed scales to illustrative yard scales. The last close-ups are rendering.
 
 **02 Jan 00:11 UTC** · The [second comparison](../../1042_page/f/README.md) includes the first Full views, new views and dimensions. The independent reviewer spotted ropes beside the lower sheaves. I confirmed the offset and will correct their path.<br>

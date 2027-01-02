@@ -127,6 +127,12 @@ The side drawing shows the vehicle empty. The pot projects above the canopy and 
 
 ![Lift cylinder, upper pin and trunnion drive](full/pot-lift.jpg)
 
+#### What turns the pot
+
+The long cylinders raise the arms. At the end of each arm the black hose leads to the circular tipping drive. The orange cover stays with the arm while the centre turns with the pot. This arrangement is an estimate.
+
+![Rotary unit and trunnion](full/pot-drive.jpg)
+
 ### Walk around · Cinder 80
 
 | Original Close-up | Revised Full |
