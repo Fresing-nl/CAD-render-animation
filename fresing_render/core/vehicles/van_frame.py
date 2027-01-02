@@ -318,6 +318,13 @@ class VanFrame(Frame):
     lead = ("form", "body", "crane", "length", "roof", "drive")
     prefixes = ("body", "crane", *SL.SLOTS)
 
+    def full_for(self, sp):
+        """Limit Full to the two builds that have a working interior and opening panels."""
+        if sp.get("design") == "van_classic":
+            return form_of(sp) == "closed" and sp.get("van_face", "split") == "split"
+        return (sp.get("design") == "van_large" and form_of(sp) == "chassis" and sp.get("drive", "front") == "front"
+                and sp.get("power", "engine") == "engine" and sp.get("body") == "tipper" and sp.get("body_ways") == "rear")
+
     def fields(self, sp) -> tuple:
         return fields(sp)
 

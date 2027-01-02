@@ -646,6 +646,8 @@ def is_full(sp: dict) -> bool:
 def can_be_full(sp: dict) -> bool:
     """Has it more to show at "Full" than at the other levels?"""
     d = _framed(sp)
+    if hasattr(d, "full_for"):
+        return d.full_for(sp)
     return d is not None and bool(getattr(d, "full", False))
 
 

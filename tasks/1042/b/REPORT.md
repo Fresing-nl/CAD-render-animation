@@ -23,3 +23,5 @@ Work in progress on the large chassis-cab tipper and the split-screen classic. A
 - **Current main** Refreshed main to 1a0f69da1 on this branch. No vehicle files changed in that update. Both selected CI scheduling tests passed. The local precheck passed on the joined work. No remote run requested.
 
 - **Clearance** Passed seven local Full checks. Tested all five telescoping stages against the frame, both crossmembers and forks at 25 heights. The former one-piece crossmember blocked the cylinder. Split it at the forks and moved the chassis tie. Removed the strip of inner wall between the classic cargo leaves. Tested 24 classic choices through the configurator. The part survey now includes all seven van designs.
+
+- **Wheel travel and quality** Widened the classic cargo entrance and moved its rear hinge, eased the rear edge of each front arch, and made both frame checks permanent. Both assembly tests, eight engineering and choice checks and the existing Full availability test passed. Normal, Traffic and Far were baked separately. Updated the guide and the quality control.

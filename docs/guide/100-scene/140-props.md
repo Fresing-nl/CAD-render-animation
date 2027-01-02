@@ -180,9 +180,14 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 <a id="full-detail"></a>
 **A truck in full detail.** **Quality** on the page is at **Automatic**: each vehicle is drawn as finely as its size in the picture asks for. For the one truck the
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
-behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
+behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
 
-**Inside the cab.** Choose **Full detail**. In **Whole cab** pick **Work truck**, **Comfort** or **Show truck**.
+**A van in full detail.** For a rear tipper, choose the large van, a chassis cab, front-wheel drive and a diesel engine. Pick **Tipper** and **To the rear**.
+Choose **Full detail** to show the engine and cab interior. Set either cab door or the bonnet from 0% to 100%. Choose **Tipped to the rear** to lift the bed.
+Set the lift percentage to stop it partway. At full lift you can put the safety prop in place. The sideboards and tailboard have separate controls.
+On the closed classic with the split windscreen, the cargo doors, fuel flap, rear hatch and engine lid open separately. Return to **Automatic** for traffic.
+
+**Inside the truck cab.** Choose **Full detail**. In **Whole cab** pick **Work truck**, **Comfort** or **Show truck**.
 The choice covers the driver's place, seats and belts, floor and roof, sleeping area and the fittings behind the panels.
 To mix them, pick a set for one part. For example, choose **Comfort** for the cab and **Show truck** for the driver's seat,
 then choose its upholstery and belt colour. Choosing another whole set clears these individual changes.

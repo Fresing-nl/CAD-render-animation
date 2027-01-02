@@ -1,6 +1,6 @@
 """1042b. Road dimensions and rating plates are in tasks/1042/b/REF.md. Distances in m, masses in kg."""
 
-SECS = 26      # until a run has recorded it (task 1022)
+SECS = 15      # until a run has recorded it (task 1022)
 import math
 
 import numpy as np
@@ -123,3 +123,17 @@ def test_classic_equipment_choices():
         one = V.change(sp, **{field: part})
         assert one[field] == part, (field, part, one[field])
         assert V.problems(one) == []
+
+
+def test_full_is_a_choice_for_these_builds():
+    from fresing_render.core.vehicles import spec as settings
+    for classic, field in ((True, "van_engine_lid"), (False, "van_hood")):
+        normal = spec(classic)
+        assert not settings.is_full(normal)
+        full = V.change(normal, quality="full", **{field: 65})
+        assert settings.is_full(full)
+        assert settings.is_full(settings.read(settings.write(full)))
+        cab = van_frame.FRAME.layout(full).shell_values()
+        assert van_full.motion(cab)[field[4:]] == .65
+    assert not settings.can_be_full(V.change(spec(True), van_face="curved"))
+    assert not settings.can_be_full(V.change(spec(False), body_ways="three"))

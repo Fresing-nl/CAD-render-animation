@@ -30,7 +30,7 @@ def hinges(classic):
     x, y, z = (.675, .704, .56) if classic else (-.265, .997, .78)
     doors = {key: Door((x, side * y, z), "z", -side * 68.) for key, side in (("swing_l", 1), ("swing_r", -1))}
     if classic:
-        doors.update(cargo_front=Door((-.425, -.776, .63), "z", 92.), cargo_rear=Door((-1.63, -.776, .63), "z", -92.),
+        doors.update(cargo_front=Door((-.425, -.776, .63), "z", 92.), cargo_rear=Door((-1.697, -.776, .63), "z", -92.),
                      hatch=Door((-3.012, 0., 1.682), "y", -95.), engine_lid=Door((-3.126, 0., .866), "y", -89.),
                      filler=Door((-2.292, -.856, .993), "z", 102.))
     else:

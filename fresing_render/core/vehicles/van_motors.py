@@ -101,9 +101,9 @@ def saloon(d):
     for y in np.linspace(-.68, .68, 11):
         d.disc("RISER BOLT", "steel", (-1.983, y, .89), .007, .01, n=6)
     if "cargo_front" in d.m.doors:
-        d.box("THRESHOLD", "alu", (-1.025, -.789, .465), (1.151, .099, .038), .008)
+        d.box("THRESHOLD", "alu", (-1.060, -.789, .465), (1.218, .099, .038), .008)
         for y in (-.763, -.789, -.815):
-            d.box("STEP GRIP", "rubber", (-1.025, y, .485), (1.12, .009, .005), .001)
+            d.box("STEP GRIP", "rubber", (-1.060, y, .485), (1.19, .009, .005), .001)
         for z in (.611, 1.497):
             d.disc("DROP BOLT", "galv", (-1.064, -.79 if z < 1 else -.71, z), .009, .31, 2, "cargo_rear")
         d.box("MEETING STRIP", "rubber", (-1.033, -.831, .807), (.015, .016, .73), .002, "cargo_rear")

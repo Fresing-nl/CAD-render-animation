@@ -1,5 +1,7 @@
 # 1042b – Vans
 
+**02 Jan 00:07 UTC** The classic now clears its tyres on lock. The Full switch is limited to the two builds. I am assembling the side-by-side views.
+
 **02 Jan 00:03 UTC** The window seal and check straps travel with their doors. The rear ram now has a clear opening in its crossmember. Next I am measuring the last gaps and preparing the page.
 [Cab opening](../../1042_page/b/img/large-open-cab.jpg) · [Cargo opening](../../1042_page/b/img/classic-open-cargo.jpg)
 
