@@ -4,7 +4,7 @@
 
 **Reached:** Thirty fronts on three streets. The colours and window counts make the biggest difference on the quay.
 
-**Not part of it:** These are drawings on assumed blocks. The heights and plots are approximate, Bath is straightened, and the arches, columns and small roof windows are missing. No app change in 1046d.
+**Not part of it:** These are drawings on assumed blocks. The heights and plots are approximate, Bath is straightened, and the arches, columns and one possible balcony are missing. No app change in 1046d.
 
 **Next:** After your OK, try one street with confirmed house boundaries and check it against a different view.
 
@@ -27,3 +27,5 @@ Read each picture downwards. The same ten blocks get the usual windows and mater
 [First eight from left](https://commons.wikimedia.org/wiki/File:Nyhavn%2C_Copenhagen%2C_20220616_1930_6610.jpg) · [Ninth, centre](https://commons.wikimedia.org/wiki/File:Nyhavn_67_%28Copenhagen%29_01.jpg) · [Tenth, centre](https://commons.wikimedia.org/wiki/File:Nyhavn_63_%28Copenhagen%29_01.jpg). The last two are separate examples farther along the street. The first is cut off on the left. Boats hide many doorways.
 
 ![Ten harbour fronts](harbour.jpg)
+
+[What matched and what went wrong](../../1046/d/METHOD.md) · [All thirty readings](../../1046/d/data.csv)
