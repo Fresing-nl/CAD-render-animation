@@ -1,5 +1,8 @@
 # 1048a · The level for far away
 
+17:01 UTC · Compared five more models and kept the old switch on projects without the extra meshes. Found a 5.72 mm gap under the transporter. Next, check the repair.
+![Town truck, flat trailer, bus, box wagon and lift](fleet.jpg)
+
 16:49 UTC · The first 66 designs keep all 266 wheel heights. The boat test keeps an attachment through Build and Clear. Next, finish the other designs and measure playback.
 ![Front tyre at road level on the same van](tyre.jpg)
 

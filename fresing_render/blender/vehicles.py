@@ -867,7 +867,8 @@ def _show_all(rows, level):
                     keys += ("Distant", "Distant to", "Film")
                 previous.append((mod, mod.node_group, {k: _slot(mod, k).value for k in keys}))
             _show(ob, near, light, far, distant)
-            _slot(ob.modifiers[GROUP], "Level").value = level
+            choice = LEVELS["NEAR"] if level == LEVELS["DISTANT"] and not distant else level
+            _slot(ob.modifiers[GROUP], "Level").value = choice
     except Exception:
         for mod, group, slots in previous:
             mod.node_group = group

@@ -12,6 +12,10 @@ Based on `origin/lead/join-c` at a77a7f9c6. Main was 0.2.758. [Progress](PROGRES
 
 **Scope.** The checkout has 160 land and rail designs and 28 boats. It reserves a Cars category but has no passenger car design to measure. A car transporter is a trailer. The table covers default choices and measures changes in the geometry before rendering. It does not sample every option or prove temporal antialiasing on a graphics card.
 
+The same framing within each pair, using the catalogue renderer on the actual placed pieces.
+
+![Near and Distant for five assembled vehicles](fleet.jpg)
+
 ## Checks in progress
 
 The original cache test failed with a missing Distant key. The new one passed on the first version. Three existing Blender checks passed for the live switch, shared paint and working lamps. The film test also checked the actual displayed instances on three frames. The remaining catalogue checks and the second parking scene are running.

@@ -21,7 +21,9 @@ def _groups(scene):
         if B.TEXT in root:
             mods = [o.modifiers.get(B.GROUP) for o in B._own_objects(root)]
             mods = [m for m in mods if m and m.node_group and m.node_group.get("fr_version") == B.DETAIL_VERSION]
-            if mods:
+            # An earlier project can share the upgraded group with a new
+            # vehicle but have no extra meshes. Leave its live settings alone.
+            if mods and any(B._slot(m, "Distant").value or B._slot(m, "Film").value for m in mods):
                 yield root, mods
         elif boats.TEXT in root and root.get(boats.LEVEL) in ("near", "distant"):
             yield root, []

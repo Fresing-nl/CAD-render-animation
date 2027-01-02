@@ -69,6 +69,14 @@ def test_movie_holds_the_closest_level_and_clear_restores_auto():
     distance.clear(scene)
     assert shown(a) == shown(b) == 0 and shown(b, "Level") == 2
     B.set_level(b)
+    # A pre-existing library may have only the three original shapes.
+    B._show(b, near, light, far)
+    distance.bake(scene, 3)
+    assert shown(b) == 0 and shown(b, "Light to") == 120
+    B.set_level(b, "DISTANT")
+    assert shown(b, "Level") == 1
+    B.set_level(b)
+    B._show(b, near, light, far, distant)
     scene.render.resolution_x = 3840
     scene.render.resolution_percentage = 100
     distance.bake(scene, 3)

@@ -67,7 +67,7 @@ def node_group():
 
 
 def library(sp, key: str, split: bool, there=()) -> dict:
-    """What ``vehicles._library`` answers for a vehicle put together: {"near", "light", "far"}, in parts {"near:<part>", "light:<part>", …} – without
+    """What ``vehicles._library`` answers for a vehicle put together: {"near", "light", "distant", "far"}, in parts {"near:<part>", "light:<part>", …} – without
     what is ``there`` already."""
     from . import vehicles as B
     d = SP.design_of(sp)

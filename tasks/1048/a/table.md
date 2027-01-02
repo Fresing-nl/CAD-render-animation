@@ -1,6 +1,6 @@
 # 1048a · Near and Distant by design
 
-66 of 188 default designs measured on Linux, Intel Xeon Platinum 8573C, four CPU cores, Blender 5.2.3. The list includes hidden designs. Cars have a category but no design in this checkout.
+104 of 188 default designs measured on Linux, Intel Xeon Platinum 8573C, four CPU cores, Blender 5.2.3. The list includes hidden designs. Cars have a category but no design in this checkout.
 
 * Near and Distant count triangles, including repeated parts. **mm** rounds up the largest distance a corner moves in the bake. A point between corners moves by at most that much. A face that shrinks to a line or point must still lie on a remaining edge or vertex. The same 3D bound applies from every direction.
 * The five columns give the equivalent size of that bound in **pixels** at the indicated depth, rounded up. The scale is 1,920 pixels across a 36 mm sensor with a 35 mm lens. These are geometric comparisons at five scales. The strip shows the perspective views of one example. Build can keep Near at any distance, depending on the closest approach, picture size and lens.
@@ -63,35 +63,35 @@
 | machine_scissor | 43672 | 35150 | 22.0 | 1.64 | 0.82 | 0.41 | 0.21 | 0.11 | -2.3 | 0 |
 | machine_scissor_old | 37476 | 30968 | 18.8 | 1.4 | 0.7 | 0.35 | 0.18 | 0.09 | -2.5 | 0 |
 | machine_scissor_rough | 50722 | 45111 | 18.3 | 1.36 | 0.68 | 0.34 | 0.17 | 0.09 | -6.15 | 0 |
-| machine_spider | pending | | | | | | | | | |
+| machine_spider | 50580 | 41354 | 22.0 | 1.65 | 0.83 | 0.42 | 0.21 | 0.11 | – | 0 |
 | machine_telehandler | 49045 | 45769 | 19.2 | 1.44 | 0.72 | 0.36 | 0.18 | 0.09 | -9.32 | 1040 |
-| machine_telehandler_compact | pending | | | | | | | | | |
-| machine_telehandler_farm | pending | | | | | | | | | |
-| machine_telehandler_farm_old | pending | | | | | | | | | |
-| machine_telehandler_heavy | pending | | | | | | | | | |
-| machine_telehandler_turning | pending | | | | | | | | | |
-| machine_trailer_lift | pending | | | | | | | | | |
-| machine_walker | pending | | | | | | | | | |
-| machine_wheel_loader | pending | | | | | | | | | |
-| spmt | pending | | | | | | | | | |
-| rail_box_four | pending | | | | | | | | | |
-| rail_box_short | pending | | | | | | | | | |
+| machine_telehandler_compact | 53526 | 47004 | 22.0 | 1.64 | 0.82 | 0.41 | 0.21 | 0.11 | -5.21 | 1202 |
+| machine_telehandler_farm | 54110 | 48637 | 22.6 | 1.69 | 0.85 | 0.43 | 0.22 | 0.11 | -8.78 | 1470 |
+| machine_telehandler_farm_old | 52190 | 46243 | 21.0 | 1.57 | 0.79 | 0.4 | 0.2 | 0.1 | -8.78 | 908 |
+| machine_telehandler_heavy | 54825 | 49407 | 20.9 | 1.56 | 0.78 | 0.39 | 0.2 | 0.1 | -11.07 | 1470 |
+| machine_telehandler_turning | 49904 | 46280 | 20.9 | 1.56 | 0.78 | 0.39 | 0.2 | 0.1 | -8.27 | 396 |
+| machine_trailer_lift | 48731 | 39652 | 22.0 | 1.64 | 0.82 | 0.41 | 0.21 | 0.11 | -5.3 to -2.4 | 0 |
+| machine_walker | 55789 | 52158 | 19.2 | 1.43 | 0.72 | 0.36 | 0.18 | 0.09 | -9.93 | 24 |
+| machine_wheel_loader | 27530 | 23410 | 19.0 | 1.42 | 0.71 | 0.36 | 0.18 | 0.09 | -9 | 904 |
+| spmt | 21052 | 20412 | 16.9 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | 5.72 | 756 |
+| rail_box_four | 23948 | 23458 | 18.0 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 0 |
+| rail_box_short | 19268 | 18628 | 18.0 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 0 |
 | rail_box_two | 19664 | 19081 | 18.1 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 0 |
-| rail_cars_half | pending | | | | | | | | | |
-| rail_coach | pending | | | | | | | | | |
-| rail_coach_cab | pending | | | | | | | | | |
-| rail_coils | pending | | | | | | | | | |
-| rail_container_40 | pending | | | | | | | | | |
-| rail_container_60 | pending | | | | | | | | | |
-| rail_container_80 | pending | | | | | | | | | |
-| rail_container_80_half | pending | | | | | | | | | |
-| rail_container_90_half | pending | | | | | | | | | |
+| rail_cars_half | 13696 | 12598 | 14.5 | 1.08 | 0.54 | 0.27 | 0.14 | 0.07 | – | 0 |
+| rail_coach | 36002 | 35540 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 12 |
+| rail_coach_cab | 42302 | 41073 | 17.3 | 1.29 | 0.65 | 0.33 | 0.17 | 0.09 | – | 862 |
+| rail_coils | 26120 | 25495 | 18.9 | 1.41 | 0.71 | 0.36 | 0.18 | 0.09 | – | 0 |
+| rail_container_40 | 23274 | 22859 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_container_60 | 30716 | 29878 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_container_80 | 34836 | 33602 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_container_80_half | 23676 | 23135 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
+| rail_container_90_half | 23758 | 23233 | 17.1 | 1.27 | 0.64 | 0.32 | 0.16 | 0.08 | – | 0 |
 | rail_diesel_car | pending | | | | | | | | | |
-| rail_diesel_dutch | pending | | | | | | | | | |
-| rail_diesel_fast | pending | | | | | | | | | |
-| rail_diesel_hood | pending | | | | | | | | | |
-| rail_diesel_middle | pending | | | | | | | | | |
-| rail_diesel_six | pending | | | | | | | | | |
+| rail_diesel_dutch | 49334 | 47343 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 4944 |
+| rail_diesel_fast | 51940 | 50103 | 16.8 | 1.26 | 0.63 | 0.32 | 0.16 | 0.08 | – | 232 |
+| rail_diesel_hood | 49334 | 47376 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 4944 |
+| rail_diesel_middle | 49098 | 47804 | 16.1 | 1.2 | 0.6 | 0.3 | 0.15 | 0.08 | – | 4944 |
+| rail_diesel_six | 47730 | 45468 | 18.0 | 1.35 | 0.68 | 0.34 | 0.17 | 0.09 | – | 246 |
 | rail_diesel_two_cabs | pending | | | | | | | | | |
 | rail_double_end | pending | | | | | | | | | |
 | rail_double_mid | pending | | | | | | | | | |
@@ -163,7 +163,7 @@
 | truck_old_bonnet | pending | | | | | | | | | |
 | truck_site | pending | | | | | | | | | |
 | truck_town | 51078 | 48721 | 21.1 | 1.58 | 0.79 | 0.4 | 0.2 | 0.1 | -8.7 to -7.6 | 2344 |
-| van_city | pending | | | | | | | | | |
+| van_city | 57485 | 53337 | 20.0 | 1.49 | 0.75 | 0.38 | 0.19 | 0.1 | -7.2 | 1552 |
 | van_electric | pending | | | | | | | | | |
 | van_large | pending | | | | | | | | | |
 | van_large_old | pending | | | | | | | | | |
@@ -177,16 +177,16 @@
 | crane_ship | 68569 | 67614 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 3332 |
 | ctv_axe_bows | 48967 | 46117 | 19.0 | 1.42 | 0.71 | 0.36 | 0.18 | 0.09 | – | 4409 |
 | ctv_large | 45986 | 44081 | 18.3 | 1.37 | 0.69 | 0.35 | 0.18 | 0.09 | – | 3322 |
-| ctv_long_foredeck | pending | | | | | | | | | |
-| ctv_long_foredeck_2 | pending | | | | | | | | | |
-| ctv_wheelhouse_forward | pending | | | | | | | | | |
-| fast_ferry | pending | | | | | | | | | |
-| gas_carrier | pending | | | | | | | | | |
-| general_cargo | pending | | | | | | | | | |
-| heavy_lift | pending | | | | | | | | | |
-| heavy_transport | pending | | | | | | | | | |
-| heavy_transport_open | pending | | | | | | | | | |
-| hopper_dredger | pending | | | | | | | | | |
+| ctv_long_foredeck | 47249 | 45240 | 18.9 | 1.42 | 0.71 | 0.36 | 0.18 | 0.09 | – | 4177 |
+| ctv_long_foredeck_2 | 74618 | 71304 | 23.5 | 1.76 | 0.88 | 0.44 | 0.22 | 0.11 | – | 914 |
+| ctv_wheelhouse_forward | 44183 | 41920 | 18.9 | 1.42 | 0.71 | 0.36 | 0.18 | 0.09 | – | 3726 |
+| fast_ferry | 48644 | 47292 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 3726 |
+| gas_carrier | 102891 | 99723 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2250 |
+| general_cargo | 47542 | 46537 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2252 |
+| heavy_lift | 59324 | 58252 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 3613 |
+| heavy_transport | 88823 | 87501 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2953 |
+| heavy_transport_open | 100358 | 98840 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2656 |
+| hopper_dredger | 96886 | 95174 | 21.3 | 1.59 | 0.8 | 0.4 | 0.2 | 0.1 | – | 2656 |
 | inland_ship | pending | | | | | | | | | |
 | landing_craft | pending | | | | | | | | | |
 | production_ship | pending | | | | | | | | | |
@@ -195,5 +195,5 @@
 | service_ship | pending | | | | | | | | | |
 | tanker | pending | | | | | | | | | |
 | wind_installer | pending | | | | | | | | | |
-| work_boat | pending | | | | | | | | | |
+| work_boat | 37660 | 35665 | 20.4 | 1.53 | 0.77 | 0.39 | 0.2 | 0.1 | – | 4522 |
 | work_boat_2 | pending | | | | | | | | | |
