@@ -299,7 +299,9 @@ class Layout:
                 x, y, z = st.place.at
                 feet[st.place.slot] = tuple((round(x+a, 5), round(y+b, 5), round(z+d-self.seam.frame, 5))
                                             for a, b, d in station(st.v))
-        out[j] = replace(rail, v=Values(rail.module, {**rail.v._got, "cab_feet": feet}))
+        from .frame_room import installation
+        out[j] = replace(rail, v=Values(rail.module, {**rail.v._got, "cab_feet": feet,
+                                                      "installation": installation(self, out)}))
         from .cab_behind.cooling import installed
         return installed(out + more)
 
