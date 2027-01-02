@@ -3775,7 +3775,7 @@
 ],
 "lesson": "crane:3",
 "since": "0.2.623",
-"changed": "next",
+"changed": "0.2.758",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4912,7 +4912,7 @@
 "motion.track_pairs"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.758",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -10360,7 +10360,7 @@
 "lifting.carry"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.758",
 "changed": "",
 "workspaces": [
 "lifting"
@@ -10386,7 +10386,7 @@
 "lifting.fold"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.758",
 "changed": "",
 "workspaces": [
 "lifting"
@@ -10412,7 +10412,7 @@
 "lifting.carry"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.758",
 "changed": "",
 "workspaces": [
 "lifting"

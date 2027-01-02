@@ -10,7 +10,7 @@ from ..tour import Build, OUT, _animation, _camera, _check, _look, _shot, _updat
 MOVES = (("Boom", (45, 45, 0)), ("Slew", (0, 60, 0)), ("Boom bend", (0, -40, 0)))
 
 
-@tour_set("print_model", "Model for 3D printing", "test_print_crane.step", added="0.2.666", changed="0.2.723", order=95)
+@tour_set("print_model", "Model for 3D printing", "test_print_crane.step", added="0.2.666", changed="0.2.758", order=95)
 def build_print_model(b: Build):
     from .. import print_model
     sc = b.scene
@@ -64,4 +64,4 @@ stop("crawler_hook", OUT, "print_model", "Find the crane from its hook",
      "This crawler has four joints. Choose Crane from hook… and click the orange hook block. Read the names from Slew "
      "to Hook. Esc leaves the model alone. Enter adds the crane to Lifting equipment without a load chart.",
      where="8 Lifting plan > Crane from hook…", shot="Tour: model for 3D printing", check=_check_hook,
-     since="next", order=1546)
+     since="0.2.758", order=1546)

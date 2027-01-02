@@ -848,7 +848,7 @@ def structure_unlock_popup(ctx):
     return "Unlock: the boom only; cancelled: no popup; moved: Lock it again; locked again"
 
 
-@line("model.update_motion", "A moved shaft turns on its new centre", "next",
+@line("model.update_motion", "A moved shaft turns on its new centre", "0.2.758",
       what="Move a picked wheel 500 mm in a new revision, check Motion, turn it and measure its centre", order=1036)
 def model_update_motion(ctx):
     import bpy

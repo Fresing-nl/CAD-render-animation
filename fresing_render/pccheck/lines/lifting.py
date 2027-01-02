@@ -2132,7 +2132,7 @@ def lifting_hook_room(ctx):
     return row.words
 
 
-@line("lifting.fold", "Rig a folding crane on its own machine", "next",
+@line("lifting.fold", "Rig a folding crane on its own machine", "0.2.758",
       what="Pick the house, both booms, hook block and rope. Only the crane answers to its hook.", order=2634)
 def folding_crane(ctx):
     import bpy
@@ -2149,7 +2149,7 @@ def folding_crane(ctx):
     return f"{c.name}, rope drawn, frame stays separate"
 
 
-@line("lifting.carry", "Carry a part with the machine's own hook", "next",
+@line("lifting.carry", "Carry a part with the machine's own hook", "0.2.758",
       what="Use the hook of the test crawler to carry a skid frame. Check for pickup and release poses and both landings.",
       order=2635)
 def carry_part(ctx):

@@ -3,7 +3,7 @@
 from ..tour import MOTION, _camera, _check, _shot, _update, stop, tour_set
 
 
-@tour_set("wheel_pairs", "Matching wheel pairs", "test_tracksets.step", added="next", order=267.5)
+@tour_set("wheel_pairs", "Matching wheel pairs", "test_tracksets.step", added="0.2.758", order=267.5)
 def build_wheel_pairs(b):
     import bpy
     from .. import build
@@ -26,4 +26,4 @@ def _pairs(scene):
 stop("wheel_pairs", MOTION, "wheel_pairs", "Seven more wheel pairs",
      "One track is ready. Choose More wheel pairs like these two… and check the seven pairs in the list. "
      "Make these loops gives all eight tracks the same settings. Undo takes the last seven off together.",
-     where="4 Motion > Tracks and belts", check=_pairs, since="next", order=675.5)
+     where="4 Motion > Tracks and belts", check=_pairs, since="0.2.758", order=675.5)

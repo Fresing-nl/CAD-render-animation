@@ -4276,7 +4276,7 @@ def motion_cable_run(ctx):
             f"{r['ends']} cable ends, {r['turf']} pieces of torn grass")
 
 
-@line("joints.fit", "Find joints on the gantry", "next",
+@line("joints.fit", "Find joints on the gantry", "0.2.758",
       what="The three slides on rails start ticked, the tight spindle mount waits for a decision.", order=526)
 def joints_fit(ctx):
     from ...blender import auto_joints
@@ -4292,7 +4292,7 @@ def joints_fit(ctx):
         auto_joints.forget()
 
 
-@line("motion.track_pairs", "More wheel pairs like these two", "next",
+@line("motion.track_pairs", "More wheel pairs like these two", "0.2.758",
       what="Make one track. Look at the other seven pairs before making them and check that every wheel runs in just one loop.",
       order=529)
 def motion_track_pairs(ctx):

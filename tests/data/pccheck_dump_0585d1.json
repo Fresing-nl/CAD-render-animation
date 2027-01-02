@@ -1164,7 +1164,7 @@
   {
    "id": "joints.fit",
    "title": "Find joints on the gantry",
-   "since": "next",
+   "since": "0.2.758",
    "modes": [
     "full"
    ],
@@ -1212,7 +1212,7 @@
   {
    "id": "motion.track_pairs",
    "title": "More wheel pairs like these two",
-   "since": "next",
+   "since": "0.2.758",
    "modes": [
     "full"
    ],
@@ -2948,7 +2948,7 @@
   {
    "id": "model.update_motion",
    "title": "A moved shaft turns on its new centre",
-   "since": "next",
+   "since": "0.2.758",
    "modes": [
     "full"
    ],
@@ -7520,7 +7520,7 @@
   {
    "id": "lifting.fold",
    "title": "Rig a folding crane on its own machine",
-   "since": "next",
+   "since": "0.2.758",
    "modes": [
     "full"
    ],
@@ -7536,7 +7536,7 @@
   {
    "id": "lifting.carry",
    "title": "Carry a part with the machine's own hook",
-   "since": "next",
+   "since": "0.2.758",
    "modes": [
     "full"
    ],

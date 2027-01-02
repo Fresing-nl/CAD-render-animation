@@ -98,7 +98,7 @@
    ],
    "build": "build_print_model",
    "added": "0.2.666",
-   "changed": "0.2.723"
+   "changed": "0.2.758"
   },
   {
    "id": "mill",
@@ -420,7 +420,7 @@
    ],
    "build": "build_moving",
    "added": "0.2.95",
-   "changed": "0.2.381"
+   "changed": "0.2.758"
   },
   {
    "id": "swivel",
@@ -524,7 +524,7 @@
     "test_tracksets.step"
    ],
    "build": "build_wheel_pairs",
-   "added": "next",
+   "added": "0.2.758",
    "changed": ""
   },
   {
@@ -4832,7 +4832,7 @@
    "title": "Seven more wheel pairs",
    "see": "One track is ready. Choose More wheel pairs like these two… and check the seven pairs in the list. Make these loops gives all eight tracks the same settings. Undo takes the last seven off together.",
    "where": "4 Motion > Tracks and belts",
-   "since": "next",
+   "since": "0.2.758",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -9268,7 +9268,7 @@
    "title": "Find the crane from its hook",
    "see": "This crawler has four joints. Choose Crane from hook… and click the orange hook block. Read the names from Slew to Hook. Esc leaves the model alone. Enter adds the crane to Lifting equipment without a load chart.",
    "where": "8 Lifting plan > Crane from hook…",
-   "since": "next",
+   "since": "0.2.758",
    "changed": "",
    "shot": "Tour: model for 3D printing",
    "animation": "",
@@ -10688,7 +10688,7 @@
   "print_model": {
    "fp": "8e334ee9dd2dad7a",
    "added": "0.2.666",
-   "changed": "0.2.723",
+   "changed": "0.2.758",
    "models": [
     "test_print_crane.step"
    ],
@@ -10704,7 +10704,7 @@
     },
     "crawler_hook": {
      "fp": "72d867d356b5e2b7",
-     "since": "next",
+     "since": "0.2.758",
      "changed": ""
     }
    }
@@ -11429,7 +11429,7 @@
   "moving_cable": {
    "fp": "6be62b42e6cb71f1",
    "added": "0.2.95",
-   "changed": "0.2.381",
+   "changed": "0.2.758",
    "models": [
     "test_moving.step"
    ],
@@ -11660,7 +11660,7 @@
   },
   "wheel_pairs": {
    "fp": "cd14e63a75986001",
-   "added": "next",
+   "added": "0.2.758",
    "changed": "",
    "models": [
     "test_tracksets.step"
@@ -11671,7 +11671,7 @@
    "stops": {
     "wheel_pairs": {
      "fp": "c016eecd97459b3d",
-     "since": "next",
+     "since": "0.2.758",
      "changed": ""
     }
    }

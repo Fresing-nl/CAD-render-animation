@@ -949,7 +949,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1040b | **The change list** (0749 RV7): what he, the app or an AI changed, and taking one of them back (owner 16 Dec, 1 Jan) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
 | 1040c | **Build and pictures quicker: 1006g and 1006h onto `main`**, measured again (owner 1 Jan) | second AI | GPT-6.3 Astra · High | built and read: good (1 Jan); goes in with 1041e | tasks/1040-his-priorities-of-1-january.md |
 | 1040d | **The app's own remarks on a film** (0749 RV6) | second AI | GPT-6.3 Astra · High | built, read: good; red only for a slow test `main` has mended: the lead merges `main` in after 1041e | tasks/1040-his-priorities-of-1-january.md |
-| 1044a | **A changed model keeps its joints, axes, chains and routes, or says what it lost** (dry run of his January job; first of all) | second AI | GPT-6.3 Astra · High | built, read: good; green, queued (2 Jan 02:10) | tasks/1044-what-a-dry-run-found.md |
 | 1044c | **The cable run and the cut: picks, warnings and depths that are right** (dry run) | second AI | GPT-6.3 Astra · High | built, read: good; third run going (2 Jan 02:15) | tasks/1044-what-a-dry-run-found.md |
 | 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) | second AI | GPT-6.3 Astra · High | built, read: good; its run is red in the joints: **round 2 can start** (tasks/answers/2027-01-02.md) | tasks/1041-his-yes-of-1-january.md |
 | 1041b | **His yes, joined: rescue trucks, insides of bodies, railways** (1037d, 1037e, 0905f, 0904i, 0904f2, 0905h) | second AI | GPT-6.3 Astra · High | built, read: good; second run going (2 Jan) | tasks/1041-his-yes-of-1-january.md |
@@ -1073,13 +1072,14 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1044a | **A changed model keeps its joints, axes, chains and routes, or says what it lost** (dry run of his January job; first of all); tasks/1044-what-a-dry-run-found.md | 0.2.758 |
 | 1036g | **The five house catalogues together with street planning** · tasks/1036-his-yes-of-31-december.md | no version |
 | 1018w1 | **Windows and doors** · tasks/1018-buildings-of-every-kind.md | train |
 | 1018w2 | **Roof fittings** · tasks/1018-buildings-of-every-kind.md | train |
 | 1018w3 | **Walls, steps and fences** · tasks/1018-buildings-of-every-kind.md | train |
 | 1018w4 | **Shops, awnings and terraces** · tasks/1018-buildings-of-every-kind.md | train |
 | 1018w5 | **Close finishes** · tasks/1018-buildings-of-every-kind.md | train |
-| 1044b | **Find joints and a built-in crane** · tasks/1044/b/REPORT.md | train |
+| 1044b | **Find joints and a built-in crane** · tasks/1044/b/REPORT.md | 0.2.758 |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |

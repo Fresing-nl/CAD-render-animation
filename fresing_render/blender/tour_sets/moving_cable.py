@@ -10,7 +10,7 @@ from ..tour import Build, MOTION, _camera, _check, _look, _shot, _update, stop, 
 MOVING_ANIM = "Over the stern"
 
 
-@tour_set("moving_cable", "A cable on a moving part", "test_moving.step", added="0.2.95", changed="0.2.381", order=240)
+@tour_set("moving_cable", "A cable on a moving part", "test_moving.step", added="0.2.95", changed="0.2.758", order=240)
 def build_moving(b: Build):
     from .. import paths
     sc = b.scene
