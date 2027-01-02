@@ -1,0 +1,82 @@
+# Twelve places made with Real place
+
+**Meant to reach** · Find what gives a made place away, measure the cost and mend ten small faults.
+
+**Reached** · The survey is in progress. Finished pairs appear below.
+
+**Not part of it** · Real rail heads (1045), occupied yards (0860h) and recognisable shop fronts (1046e) still need work.
+
+**Next** · The lead checks the repairs. The first large gaps to tackle are empty sites and blank walls.
+
+[Photo and drawing comparisons](REF.md) · [Joins](SEAMS.md) · [Speed and counts](MEASURED.md) · [First findings](FINDINGS.md)
+
+Each pair shows the same invented square, 1 km², from the same three cameras. **First row** uses the starting settings. **Second row** turns on every detail, detailed land and Many street things. Select a picture to enlarge it. The first clue comes first in each description. The horizon uses the example hills everywhere. It can put mountains behind a polder. The square ends of roads and rivers show where the supplied lines stop.
+
+Most pictures show the joined world before the small repairs. The town and suburb needed the split-street fix to finish the second row. Direct comparisons follow the bridge and airport.
+
+## Town centre
+
+Compare with [Delft](https://commons.wikimedia.org/wiki/File:Oude_Langendijk_Delft.jpg). The flat shop walls and black roofs look repeated before the street itself gives the place away. The church has arched windows and a readable roof. Dark gaps show between the doorsteps and the walk on the right. Beyond it the paving ends in a rectangle, with very little between the rows. All adds red paths, street lights and trees. There are now twelve continuous sections on the six sides of the three split streets. The Dutch give-way teeth were already there.
+
+| Eye height | Drone | Far |
+|---|---|---|
+| ![Town centre, defaults, eye](town-1-defaults-eye.jpg) | ![Town centre, defaults, drone](town-1-defaults-drone.jpg) | ![Town centre, defaults, far](town-1-defaults-far.jpg) |
+| ![Town centre, all, eye](town-1-all-eye.jpg) | ![Town centre, all, drone](town-1-all-drone.jpg) | ![Town centre, all, far](town-1-all-far.jpg) |
+
+## River and 250 m truss
+
+Compare with [Grave](https://commons.wikimedia.org/wiki/File:Maas_grave.jpg) and the [Parts of a truss bridge](https://commons.wikimedia.org/wiki/File:Parts_of_a_truss_bridge.svg). The river ends squarely in grass. At road level a green band crosses two lanes, and the walks stop at the shoulders. Next come the straight banks and two rectangular woods. The truss portals and piers stand clearly in both. All adds ripples and a darker bank. See the separate joint repair below.
+
+| Eye height | Drone | Far |
+|---|---|---|
+| ![River and 250 m truss, defaults, eye](bridge-1-defaults-eye.jpg) | ![River and 250 m truss, defaults, drone](bridge-1-defaults-drone.jpg) | ![River and 250 m truss, defaults, far](bridge-1-defaults-far.jpg) |
+| ![River and 250 m truss, all, eye](bridge-1-all-eye.jpg) | ![River and 250 m truss, all, drone](bridge-1-all-drone.jpg) | ![River and 250 m truss, all, far](bridge-1-all-far.jpg) |
+
+**Same eye after the repair.** The green stripe between the wheels has gone. A dark joint and small green flecks still interrupt both white edge lines. Make now counts the span.
+
+![Repaired near joint](after-bridge-1-defaults-eye.jpg)
+
+## Rail yard
+
+Compare with [Godorf](https://commons.wikimedia.org/wiki/File:Godorf_Station_at_Dusk%2C_May_2018.jpg). No shine or convergence of rails on the eight lines. Next the crossing has no protection and the road meets a sealed warehouse. Then five identical sheds and a bare yard with grass at its lip. All adds lamps and bins beside the road. The warehouse conflict is in the invented input and the check found it twice.
+
+| Eye height | Drone | Far |
+|---|---|---|
+| ![Rail yard, defaults, eye](rail-1-defaults-eye.jpg) | ![Rail yard, defaults, drone](rail-1-defaults-drone.jpg) | ![Rail yard, defaults, far](rail-1-defaults-far.jpg) |
+| ![Rail yard, all, eye](rail-1-all-eye.jpg) | ![Rail yard, all, drone](rail-1-all-drone.jpg) | ![Rail yard, all, far](rail-1-all-far.jpg) |
+
+## Beach town
+
+Compare with [Noordwijk aan Zee](https://commons.wikimedia.org/wiki/File:Zicht_over_Noordwijk_aan_Zee.jpg). A small ring of blocks stands well back from the beach, with none of the reference town’s stepped skyline. The coast turns a sharp corner at the far edge. The track is lost in the sand on defaults and clearly traceable with all details. The darker edge of shallow water helps.
+
+| Eye height | Drone | Far |
+|---|---|---|
+| ![Beach town, defaults, eye](coast-1-defaults-eye.jpg) | ![Beach town, defaults, drone](coast-1-defaults-drone.jpg) | ![Beach town, defaults, far](coast-1-defaults-far.jpg) |
+| ![Beach town, all, eye](coast-1-all-eye.jpg) | ![Beach town, all, drone](coast-1-all-drone.jpg) | ![Beach town, all, far](coast-1-all-far.jpg) |
+
+## Industrial estate
+
+Compare with [Trier](https://commons.wikimedia.org/wiki/File:Trier_Industriegebiet_ZewenH2.jpg). The continuous empty apron is the first clue, then the blank walls without loading doors and a street with no destinations. All adds lamps, trees, bins and a long line of parked vehicles. The trees come out of hard paving. The sawtooth roof and centre dashes help.
+
+| Eye height | Drone | Far |
+|---|---|---|
+| ![Industrial estate, defaults, eye](industrial-1-defaults-eye.jpg) | ![Industrial estate, defaults, drone](industrial-1-defaults-drone.jpg) | ![Industrial estate, defaults, far](industrial-1-defaults-far.jpg) |
+| ![Industrial estate, all, eye](industrial-1-all-eye.jpg) | ![Industrial estate, all, drone](industrial-1-all-drone.jpg) | ![Industrial estate, all, far](industrial-1-all-far.jpg) |
+
+## Polder
+
+Compare with [Stingsloot](https://commons.wikimedia.org/wiki/File:Netherlands%2C_Kaag_en_Braassem%2C_Stingsloot.JPG). Snowy peaks behind level fields come first. That skyline comes from the test horizon. The canal looks like a slot between two straight bands. A watercourse ends in a field. All adds tree rows and verges, but the brown patches still lack a working direction. The small mapped bridge has its raised deck and handrails.
+
+| Eye height | Drone | Far |
+|---|---|---|
+| ![Polder, defaults, eye](polder-1-defaults-eye.jpg) | ![Polder, defaults, drone](polder-1-defaults-drone.jpg) | ![Polder, defaults, far](polder-1-defaults-far.jpg) |
+| ![Polder, all, eye](polder-1-all-eye.jpg) | ![Polder, all, drone](polder-1-all-drone.jpg) | ![Polder, all, far](polder-1-all-far.jpg) |
+
+## Airport edge
+
+Compare with [Schiphol](https://commons.wikimedia.org/wiki/File:Ams-above-2007.jpg) and the [Runway plan](https://commons.wikimedia.org/wiki/File:Runway_diagram.svg). Three dark disconnected strips lack the distinguishing runway paint. The map has no connectors. Then eleven near-identical hangars and a short walk to a blank face. Grass intrudes on the roadside beside a wooden fence. All changes little here. See the same airfield after repair below.
+
+| Eye height | Drone | Far |
+|---|---|---|
+| ![Airport edge, defaults, eye](airport-1-defaults-eye.jpg) | ![Airport edge, defaults, drone](airport-1-defaults-drone.jpg) | ![Airport edge, defaults, far](airport-1-defaults-far.jpg) |
+| ![Airport edge, all, eye](airport-1-all-eye.jpg) | ![Airport edge, all, drone](airport-1-all-drone.jpg) | ![Airport edge, all, far](airport-1-all-far.jpg) |

@@ -1,5 +1,8 @@
 # 1050a · Twelve places
 
+**2 Jan · 17:05 UTC** · The [picture page](PAGE.md) now compares six places. Town details completed with all twelve pavement pieces. The shop corners are still blank. Next, check the suburban plots.
+![town 1 all eye](town-1-all-eye.jpg) ![town 1 all drone](town-1-all-drone.jpg)
+
 **2 Jan · 17:00 UTC** · The beach track is hard to follow in sand. With details on, it reaches the mapped end. The town has its Dutch junctions. Next, check the split pavements and front plots.
 ![coast 1 defaults drone](coast-1-defaults-drone.jpg) ![coast 1 all drone](coast-1-all-drone.jpg) ![town 1 defaults eye](town-1-defaults-eye.jpg)
 

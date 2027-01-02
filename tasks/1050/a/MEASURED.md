@@ -33,6 +33,7 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 | Place | km² | Details | Make s | Peak MiB | File MiB | Drone s | Steps/s | Two slowest timed stages in seconds |
 |---|---:|---|---:|---:|---:|---:|---:|---|
 | Town | 1 | defaults | 90.6 | 2,053 | 9.9 | 25.2 | 12.66 | Sky, sea and cameras 22.9 · ground 14.1 |
+| Town | 1 | all | 116.0 | 2,229 | 15.9 | 25.8 | 7.53 | Sky, sea and cameras 20.6 · ground 16.1 |
 | Harbour | 1 | defaults | 150.2 | 1,803 | 8.5 | 19.1 | 70.87 | ground 34.5 · Sky, sea and cameras 18.7 |
 | Bridge | 1 | defaults | 88.9 | 2,054 | 7.5 | 27.8 | 44.45 | ground 28.1 · plants 9.4 |
 | Bridge | 1 | all | 69.5 | 1,937 | 8.2 | 51.2 | 24.88 | Sky, sea and cameras 15.4 · plants 9.7 |
@@ -44,6 +45,7 @@ These are fit checks. They cannot clear individual roof triangles, every blade o
 | Estate | 1 | all | 172.8 | 4,190 | 12.3 | 41.1 | 10.57 | Sky, sea and cameras 31.8 · plants 31.6 |
 | Polder | 1 | defaults | 131.3 | 5,148 | 12.5 | 35.2 | 0.91 | Sky, sea and cameras 37.0 · ground 16.4 |
 | Polder | 1 | all | 184.9 | 5,603 | 13.4 | 41.2 | 7.88 | Sky, sea and cameras 37.8 · Fit streets 19.6 |
+| Suburb | 1 | defaults | 115.9 | 2,769 | 9.9 | 27.2 | 3.51 | plants 24.6 · ground 13.4 |
 | Airport | 1 | defaults | 39.0 | 1,951 | 9.0 | 10.6 | 149.07 | ground 9.2 · Sky, sea and cameras 8.3 |
 | Airport | 1 | all | 62.5 | 1,855 | 9.2 | 21.6 | 53.98 | ground 16.8 · Sky, sea and cameras 9.9 |
 
@@ -54,6 +56,7 @@ All warning kinds are in the last column, including the three totals.
 | Series | Place | km² | Details | Solids | Overlap | In air | Buried | Path and drive range m | All flags by kind |
 |---|---|---:|---|---:|---:|---:|---:|---|---|
 | survey | Town | 1 | defaults | 81 | 0 | 0 | 0 | +0.14 to +0.22 | — |
+| survey | Town | 1 | all | 1,463 | 0 | 0 | 0 | -0.32 to +0.22 | street/car+road × 325 · street/road+street × 3 |
 | survey | Harbour | 1 | defaults | 18 | 0 | 0 | 0 | +0.03 to +0.22 | — |
 | survey | Bridge | 1 | defaults | 9,124 | 0 | 0 | 0 | -0.12 to +0.18 | — |
 | survey | Bridge | 1 | all | 9,124 | 0 | 0 | 0 | -0.12 to +0.18 | — |
@@ -65,5 +68,6 @@ All warning kinds are in the last column, including the three totals.
 | survey | Estate | 1 | all | 79,347 | 2 | 0 | 0 | +0.03 to +0.47 | overlap/bush+plant × 2 · street/car+road × 268 · street/road+street × 4 |
 | survey | Polder | 1 | defaults | 161,886 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | survey | Polder | 1 | all | 162,250 | 0 | 0 | 0 | +0.03 to +0.17 | — |
+| survey | Suburb | 1 | defaults | 986 | 0 | 0 | 0 | +0.12 to +0.27 | — |
 | survey | Airport | 1 | defaults | 11 | 0 | 0 | 0 | +0.03 to +0.17 | — |
 | survey | Airport | 1 | all | 54 | 0 | 0 | 0 | +0.03 to +0.17 | — |
