@@ -1,6 +1,6 @@
 """1052c. Blender's shading control and the app's button must start the same preview."""
 
-SECS = 16      # until a run has recorded it (task 1022)
+SECS = 20      # until a run has recorded it (task 1022)
 
 import bpy
 import pytest
@@ -112,3 +112,47 @@ def test_no_film_review_does_not_read_workspaces(monkeypatch):
     monkeypatch.setattr(film.notes, "scene_key", lambda scene: "")
     monkeypatch.setattr(film.notes, "locked", lambda scene: pytest.fail("unnecessary workspace lookup"))
     assert film._tick() > 0
+
+
+def test_child_loads_extension_when_template_has_the_same_name(monkeypatch):
+    import runpy
+    import sys
+    from pathlib import Path
+    from types import SimpleNamespace
+    from fresing_render.pccheck import stress
+
+    # Execute just the child script with a dummy draw handler, without
+    # adding a window or a timer to the current Blender session.
+    view = SimpleNamespace(draw_handler_add=lambda *args: None)
+    stub = SimpleNamespace(app=SimpleNamespace(background=True), types=SimpleNamespace(SpaceView3D=view))
+    monkeypatch.setitem(sys.modules, "bpy", stub)
+    monkeypatch.setattr(sys, "argv", ["orbit_child.py"])
+    monkeypatch.delenv("FRESING_ORBIT_OUT", raising=False)
+    child = runpy.run_path(str(Path(stress.__file__).with_name("orbit_child.py")))
+    template = "bl_app_templates_user.fresing_render"
+    extension = "bl_ext.user_default.fresing_render"
+    monkeypatch.setitem(sys.modules, template, SimpleNamespace())
+    monkeypatch.setitem(sys.modules, extension, SimpleNamespace())
+    check = SimpleNamespace(in_window=lambda orbit: orbit.STATE)
+    monkeypatch.setitem(sys.modules, extension + ".pccheck.view_rest", check)
+    assert child["_rest"]() is child["STATE"]
+
+
+def test_windows_without_opengl_keeps_picture_and_skips_window(monkeypatch):
+    from types import SimpleNamespace
+    from fresing_render.pccheck import core, runner, stress, view_rest
+
+    ctx = SimpleNamespace(has_gpu=False)
+    monkeypatch.setattr(stress, "orbit_program", lambda: "blender")
+    monkeypatch.setattr(view_rest, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setenv(runner.NO_GPU_ENV, "1")
+    with pytest.raises(core.Skipped, match="no graphics card"):
+        view_rest.window_program(ctx)
+    ctx.has_gpu = True
+    assert view_rest.window_program(ctx) == "blender"
+    ctx.has_gpu = False
+    monkeypatch.delenv(runner.NO_GPU_ENV)
+    assert view_rest.window_program(ctx) == "blender"
+    monkeypatch.setenv(runner.NO_GPU_ENV, "1")
+    monkeypatch.setattr(view_rest, "sys", SimpleNamespace(platform="linux"))
+    assert view_rest.window_program(ctx) == "blender"

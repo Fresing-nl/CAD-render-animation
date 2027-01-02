@@ -7230,6 +7230,22 @@
    "code": "f27ab425159036d1"
   },
   {
+   "id": "scene.view_rest",
+   "title": "The view at rest and in motion",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Make a village with the test crane, time eight samples of a small picture, turn a Solid view in another window and leave Live preview alone for a minute. Look for no scene updates and under 2% of one core.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_view_rest",
+   "code": "c75802aff07f7d44"
+  },
+  {
    "id": "maker.world_ai",
    "title": "Improve the place: review one house and take the change back",
    "since": "0.2.759",
@@ -10011,6 +10027,7 @@
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
+  "scene_view_rest",
   "scene_views",
   "scene_wake",
   "scene_water_edge",
@@ -10535,6 +10552,7 @@
    "maker.generate",
    "maker.beach",
    "maker.real_place",
+   "scene.view_rest",
    "maker.world_ai",
    "scene.falling_water",
    "scene.road_interchange",
@@ -11267,6 +11285,7 @@
     "maker.generate",
     "maker.beach",
     "maker.real_place",
+    "scene.view_rest",
     "maker.world_ai",
     "scene.falling_water",
     "scene.road_interchange",
@@ -12226,6 +12245,7 @@
    "maker.generate",
    "maker.beach",
    "maker.real_place",
+   "scene.view_rest",
    "maker.world_ai",
    "scene.falling_water",
    "scene.road_interchange",

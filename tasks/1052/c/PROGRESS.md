@@ -1,5 +1,8 @@
 # 1052c · The view at rest
 
+**21:31 UTC** · The child now finds the installed extension even when the startup template loads first. The window returned its readings and closed cleanly. I refreshed the PC check snapshot and covered Windows servers without graphics. Next comes the corrected run.
+![The installed-name test window](window.jpg)
+
 **20:46 UTC** · The test planner also needed a measured duration for the new file. All five tests passed in 14 seconds. I recorded the planner's 16-second estimate and checked the GitHub timing rule before restarting.
 ![The two entry paths covered by the regression](before.jpg)
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import time
 
 IDLE = 60.0
@@ -92,6 +93,19 @@ def results(ctx, ans):
             "Aim for under 2% and no scene updates in one minute. Card readings cover all programs.")
 
 
+def window_program(ctx):
+    """The village picture works even on a headless Windows host. A window
+    needs OpenGL there and Blender can hang waiting for the missing driver."""
+    from . import runner, stress
+    from .core import Skipped
+    if sys.platform == "win32" and not ctx.has_gpu and runner.no_gpu_expected():
+        raise Skipped("Village rendered. No window here (no graphics card on this Windows test server).")
+    exe = stress.orbit_program()
+    if not exe:
+        raise Skipped("Village rendered. Blender as a Python module has no window to turn or time at rest.")
+    return exe
+
+
 def run(ctx, crane):
     import bpy
 
@@ -110,10 +124,7 @@ def run(ctx, crane):
     if "FINISHED" not in bpy.ops.render.render():
         raise RuntimeError("The village picture stopped")
     ctx.metric("320 × 180 including set-up", round(c.samples / (time.perf_counter() - start), 3), "samples/s")
-    exe = stress.orbit_program()
-    if not exe:
-        from .core import Skipped
-        raise Skipped("Village rendered. Blender as a Python module has no window to turn or time at rest.")
+    exe = window_program(ctx)
     folder = os.path.join(ctx.work, "view_rest")
     os.makedirs(folder, exist_ok=True)
     blend = os.path.join(folder, "Village.blend")

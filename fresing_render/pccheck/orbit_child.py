@@ -13,7 +13,7 @@ picture before the clock stops –, then up to 20 pictures with the overlays off
 holds the numbers, the object and triangle counts, the renderer and the backend, or ``error``. Then Blender closes;
 the PC check closes it itself when it hangs.
 
-No Fresing code is needed here (plain ``bpy`` / ``gpu``), so it works whatever name Blender gave the installed package.
+Stress uses only Blender. Full PC check also uses the installed extension to measure the rendered view at rest.
 """
 
 from __future__ import annotations
@@ -202,7 +202,11 @@ def _rest():
     """Only Full PC check asks for the extra minute. Find the installed extension."""
     import importlib
     from types import SimpleNamespace
-    package = next(n for n in sys.modules if n == "fresing_render" or n.endswith(".fresing_render"))
+    # The startup template also ends with ".fresing_render" and loads first.
+    # Installed extensions live under bl_ext.<repository>. Development
+    # installs can register the package directly.
+    package = next((n for n in sys.modules if n.startswith("bl_ext.") and n.endswith(".fresing_render")),
+                   "fresing_render")
     check = importlib.import_module(package + ".pccheck.view_rest")
     return check.in_window(SimpleNamespace(measure=measure, main_view=main_view, STATE=STATE))
 
