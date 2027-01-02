@@ -950,6 +950,26 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1051c | **Two entries at one place settle themselves** in the merge | second AI | GPT-6.3 Astra · High | open – after 1051a | tasks/1051-shorter-lead-turns.md |
 | 1051d | **One command for the state of everything** – reads only | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (brief complete, 2 Jan; lead review before merge) | tasks/1051-shorter-lead-turns.md |
 | 1051e | **Review rows from the task’s own file** | second AI | GPT-6.3 Astra · Medium | open – after 1051d | tasks/1051-shorter-lead-turns.md |
+| 1052a | **The map in the app: search a place, draw the area** – square, circle, corners, by hand | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
+| 1052b | **Make a place in any shape** | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
+| 1052c | **The graphics card always, a PC at rest, less memory** | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
+| 1052d | **The Fresing and Help menus sorted**, Surroundings in the top bar | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
+| 1052e | **A steep town by the sea: what gives it away** – pictures for his OK | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
+| 1052f | **Everything open before a model is there:** set the scene first, test something, import later | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1052-his-evening-of-2-january.md |
+| 1052g | **The map always comes, also when the server is busy** – a region kept on the PC, a second source | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
+| 1053a | **The map tasks joined:** 1050a, 1021f, 1046e, 1050b, 1050e | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
+| 1053b | **Film, trucks, boats joined:** 1040f, 1040g, 1050d, 1048a, 1048b, 1042c, 1050z | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
+| 1054a | **The speed recorder:** he records, we read | second AI | GPT-6.3 Astra · High | **can start** – first of all (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
+| 1054b | **The view moves smoothly in a real place**, plain and Live | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1054-smooth-in-the-hand.md |
+| 1054c | **Every click and panel at once, in a real place** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
+| 1054d | **What his PC shows:** the overlays cost half of every picture, Show, taking hold, the sea’s failed check | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
+| 1054e | **Start, open, first click, save** | second AI | GPT-6.3 Astra · High | open – after 1053a | tasks/1054-smooth-in-the-hand.md |
+| 1054f | **Pictures and films render quicker** | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1054-smooth-in-the-hand.md |
+| 1054g | **Playing, scrubbing and Build in a real place** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
+| 1054h | **Lighter models:** every truck, house, plant and machine | second AI | GPT-6.3 Astra · High | open – after 1052c | tasks/1054-smooth-in-the-hand.md |
+| 1054i | **No white screen after Make, and a town in a fifth of the time** – first of all | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1054-smooth-in-the-hand.md |
+| 1054m | **Blender 5.3 with DLSS: a trial on his PC** (after 0417; decides on 0443) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1054-smooth-in-the-hand.md |
+| 1054k | **It stays quick:** a budget for every new function | second AI | GPT-6.3 Astra · High | open – after 1054a to c | tasks/1054-smooth-in-the-hand.md |
 | 1048a | **The level for far away, for every vehicle of today** (0885a, left out by 1041c) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1048b | **The truck crane’s hook reeled in and out by its rope** (0897b, left out by 1041c) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1021f | **Tools the AI missed: yards in parts, houses set back, a second volume, one tree named** (1021c) | second AI | GPT-6.3 Astra · High | running (second AI) – `task/1021f-tools-it-missed` | tasks/1050-the-week-to-9-january.md |
@@ -1069,23 +1089,23 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018w4 | **Shops, awnings and terraces** · tasks/1018-buildings-of-every-kind.md | no version |
 | 1018w5 | **Close finishes** · tasks/1018-buildings-of-every-kind.md | no version |
 | 1044b | **Find joints and a built-in crane** · tasks/1044/b/REPORT.md | 0.2.758 |
-| 1041f | **The world goes in** · tasks/1041-his-yes-of-1-january.md | train |
-| 1035z | **All of 1035 in Real place, each part a tick and a merge of its own** · tasks/1040-his-priorities-of-1-january.md | train |
-| 1020e | **The ground: edges, wear, wet and dry** · tasks/1020-the-generated-world-made-really-well.md | train |
-| 1020h | **The far land, round 2** · tasks/1020-the-generated-world-made-really-well.md | train |
-| 1020i | **The seams: bridge, road and ground, quay and bank, square and far land** · tasks/1020-the-generated-world-made-really-well.md | train |
-| 1035a | **Mountains: ridges, cliffs, scree, snow and tree line** · tasks/1035-the-whole-world.md | train |
-| 1035b | **Mountain roads: hairpins, walls, barriers, galleries** · tasks/1035-the-whole-world.md | train |
-| 1035c | **Ways on foot and by bike, steps, trails** · tasks/1035-the-whole-world.md | train |
-| 1035d | **Tunnels and underpasses, inside too** · tasks/1035-the-whole-world.md | train |
-| 1035e | **Great bridges: twelve kinds, 40 to 2,000 m, movable ones move** · tasks/1035-the-whole-world.md | train |
-| 1035f | **Drives and the ground round every building** · tasks/1035-the-whole-world.md | train |
-| 1035g | **Canals and waterways: banks, locks, marks** · tasks/1035-the-whole-world.md | train |
-| 1035h | **Rivers and waterfalls from real data** · tasks/1035-the-whole-world.md | train |
-| 1035i | **Waters that look different: sixteen kinds** · tasks/1035-the-whole-world.md | train |
-| 1035j | **Green of every kind: 30 kinds of land, parks, heights, seasons** · tasks/1035-the-whole-world.md | train |
-| 1035k | **A real building from the map's own parts** · tasks/1035-the-whole-world.md | train |
-| 1035l | **Churches, mosques, temples: sixteen types** · tasks/1035-the-whole-world.md | train |
+| 1041f | **The world goes in** · tasks/1041-his-yes-of-1-january.md | 0.2.760 |
+| 1035z | **All of 1035 in Real place, each part a tick and a merge of its own** · tasks/1040-his-priorities-of-1-january.md | 0.2.760 |
+| 1020e | **The ground: edges, wear, wet and dry** · tasks/1020-the-generated-world-made-really-well.md | 0.2.760 |
+| 1020h | **The far land, round 2** · tasks/1020-the-generated-world-made-really-well.md | 0.2.760 |
+| 1020i | **The seams: bridge, road and ground, quay and bank, square and far land** · tasks/1020-the-generated-world-made-really-well.md | 0.2.760 |
+| 1035a | **Mountains: ridges, cliffs, scree, snow and tree line** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035b | **Mountain roads: hairpins, walls, barriers, galleries** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035c | **Ways on foot and by bike, steps, trails** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035d | **Tunnels and underpasses, inside too** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035e | **Great bridges: twelve kinds, 40 to 2,000 m, movable ones move** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035f | **Drives and the ground round every building** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035g | **Canals and waterways: banks, locks, marks** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035h | **Rivers and waterfalls from real data** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035i | **Waters that look different: sixteen kinds** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035j | **Green of every kind: 30 kinds of land, parks, heights, seasons** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035k | **A real building from the map's own parts** · tasks/1035-the-whole-world.md | 0.2.760 |
+| 1035l | **Churches, mosques, temples: sixteen types** · tasks/1035-the-whole-world.md | 0.2.760 |
 | 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) · tasks/1041-his-yes-of-1-january.md | 0.2.759 |
 | 0858h | **Cranes on a ship's deck: Foundation tools** · tasks/1039-new-year-next.md | 0.2.759 |
 | 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | 0.2.759 |
