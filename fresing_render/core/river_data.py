@@ -61,7 +61,7 @@ def flow(reach=None, area_km2=None, runoff_mm=350, user=None, fallback=1.):
     return Flow(fallback, "class guess")
 
 
-def sections(q, slope, width=None):
+def sections(q, slope, width=None, *, depth_flow_floor=.01):
     """Width, centre depth and speed. Manning approximation on a wide parabola.
     Only the width law and roughness are empirical guesses. Solve Q = A v
     with A = 2/3 width × centre depth, hydraulic radius approximated by A/width.
@@ -70,7 +70,7 @@ def sections(q, slope, width=None):
     roughness = .031 + .025 * np.minimum(1., np.sqrt(grade / .03))
     if width is None:
         width = np.clip(4 * np.maximum(.01, q)**.5 * (grade / .001)**-.12, .5, 2000.)
-    mean = (np.maximum(q, .01) * roughness / (width * np.sqrt(grade)))**.6
+    mean = (np.maximum(q, depth_flow_floor) * roughness / (width * np.sqrt(grade)))**.6
     return width, 1.5 * mean, q / (width * mean)
 
 

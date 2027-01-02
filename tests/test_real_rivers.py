@@ -372,3 +372,10 @@ def test_clear_lip_then_torn_sheet_then_impact():
     assert torn[mid].max() > .8 and torn[mid].min() < .35
     assert white[mid].max() < .45 < white[j].mean()
     assert relief[j].max() == 0
+
+
+def test_shallow_drain_can_carry_less_than_ten_litres_per_second():
+    r = river.build("ditch", [(0, 0), (12, 0)], [0, 0], tags={"waterway": "ditch", "width": "0.4"})
+    assert 0 < r.flow.q < .01
+    np.testing.assert_allclose(r.depths, .10)
+    np.testing.assert_allclose(r.widths*r.depths*r.speeds*2/3, r.discharge)

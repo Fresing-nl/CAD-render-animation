@@ -152,8 +152,16 @@ def build(name, points, ground, *, tags=None, features=(), reach=None, widths=No
                      if v.source == "class guess" and v.q > capacity else v)
                     for at, v in readings]
         flow = readings[0][1]
-    q = np.interp(u, [at for at, _ in readings], [v.q for _, v in readings])
-    w, depth, speed = data.sections(q, grade, None if widths is None else np.interp(u, s, widths))
+    stations = [at for at, _ in readings]
+    q = np.interp(u, stations, [v.q for _, v in readings])
+    # Preserve the bed at zero flow, but let a narrow ditch carry less
+    # than the usual 10 L/s drawing minimum. Blend at sample boundaries.
+    floor = .01
+    if any(v.source == "width guess" and v.q < floor for _, v in readings):
+        floor = np.interp(u, stations, [min(floor, v.q) if v.source == "width guess" else floor
+                                        for _, v in readings])
+    w, depth, speed = data.sections(q, grade, None if widths is None else np.interp(u, s, widths),
+                                    depth_flow_floor=floor)
     tidal = tags.get("tidal") == "yes"
     delta = tags.get("delta") == "yes"
     if widths is None:
