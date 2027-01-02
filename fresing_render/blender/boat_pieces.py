@@ -38,7 +38,9 @@ def wanted(lay, level: str, folder: str = "") -> list:
         got = bake.far_piece(lay)
         return [Want("body", _mesh(f"far|{json.dumps(lay.sp, sort_keys=True)}|{bake.CODE}", "body", got, 0))]
     pieces = lay.pieces()
-    more = F.share(pieces, level, lambda p, q: sum(len(a["T"]) for n, a in bake.piece(p, level, q, folder).items() if n != "meta"), lay.type.whole)
+    # Measure Near to give Distant the very same pieces and whole-ship budget.
+    source = "near" if level == "distant" else level
+    more = F.share(pieces, source, lambda p, q: sum(len(a["T"]) for n, a in bake.piece(p, source, q, folder).items() if n != "meta"), lay.type.whole)
     out, names, many = [], {"body"}, {}
     for p in sorted(pieces, key=lambda q: q.module.role != "hull"):       # the hull first: everything rides on it
         got = bake.piece(p, level, more, folder)

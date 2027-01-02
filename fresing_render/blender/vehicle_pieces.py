@@ -74,7 +74,7 @@ def library(sp, key: str, split: bool, there=()) -> dict:
     lay = d.frame.layout(sp)
     drawn = d.frame.drawn(sp, split)
     w = assembly.put_together(drawn.pieces(), lay.axle_list(), lay.size(), *d.frame.limits, B._folder(), split)
-    out, title = _levels(w, ("near", "light"), split, d.title, there=there), d.title
+    out, title = _levels(w, ("near", "light", "distant"), split, d.title, there=there), d.title
     if not split and "far" not in there:
         out["far"] = bpy.data.objects.new(f"FR {title} far", _far(f"FR {title} far", w))
     if split and hasattr(drawn, "hinges"):                              # the hinges of a machine's moving parts

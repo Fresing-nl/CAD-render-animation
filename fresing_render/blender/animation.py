@@ -2088,6 +2088,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     from . import vessel_work
     vessel_work.after_clear(scene)                 # what the vessel does: the panel's setting again (task 0154)
     from . import vessel_sail
+    from . import vehicle_distance
+    vehicle_distance.clear(scene)
     vessel_sail.after_clear(scene, update)         # vessels lie where they were put again (task 0839b)
     from . import moving_water, wading_machine
     wading_machine.after_clear(scene)              # parts are dry again (task 0874)
@@ -3216,6 +3218,8 @@ def _bake(scene, anim) -> dict:
         bpy.context.view_layer.update()   # the update handlers see the new keys
     scene.frame_set(1)
     from . import floor_ways
+    from . import vehicle_distance
+    vehicle_distance.bake(scene, f_end)
     floor_ways.after_build(scene)         # task 0866c: the ocean floor is free where parts and cables go in this film
     if scene.camera is not None:
         scene[LEFT_CAMERA] = scene.camera     # task 0852b: another one active later is the user's choice

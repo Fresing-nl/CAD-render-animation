@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..vehicles import kit
+from ..vehicles import kit, thin
 from . import looks, spec
 
 NEAR, LIGHT, FAR = 80000, 8000, 400
@@ -43,7 +43,13 @@ def piece(p, level: str, more: float = 1.0, folder: str = "") -> dict:
     import os
     from ..vehicles.bake import _kept
     key = f"{CODE}|{p.key}|{p.turn}|{level}|{more}"
-    return _kept(os.path.join(folder, f"{p.module.id}_{hashlib.sha256(key.encode()).hexdigest()[:16]}.npz") if folder else "", lambda: _piece(p, level, more))
+    path = os.path.join(folder, f"{p.module.id}_{hashlib.sha256(key.encode()).hexdigest()[:16]}.npz") if folder else ""
+    if level == "distant":
+        def distant():
+            near = piece(p, "near", more, folder)
+            return {k: a if k == "meta" else thin.fewer(a) for k, a in near.items()}
+        return _kept(path, distant)
+    return _kept(path, lambda: _piece(p, level, more))
 
 
 def _piece(p, level, more) -> dict:
