@@ -1,5 +1,7 @@
 # 1042c · Boats and work ships
 
+**02 Jan 01:33 UTC** · [Reference sheet](REF.md) with 30 pictures for each boat, open covers, machinery, and the measurements and estimates behind them. The joined commit is 896dc90d5.
+
 **02 Jan 01:33 UTC** · JOINED. All five groups are together. The test schedule passed. This is the one full run for the lead. The two boats for your look follow separately.
 
 **02 Jan 01:30 UTC** · The work ships are aboard. Fixed two folding crane rests and ladder handrails on all three. Their 31 checks passed. Next is the final check against main.

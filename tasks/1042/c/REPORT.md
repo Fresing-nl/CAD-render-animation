@@ -24,3 +24,7 @@ The brief requests GPT-6.3 Astra High. The session identifies itself as GPT-6 an
 Precheck passed with 178 jobs. It could not list releases through the API. The large-ship budget and equipment checks passed again after the rail changes.
 
 READY FOR THE LEAD: 1042c, joined
+
+## The first two for review
+
+Joined head verified at [896dc90d5](https://github.com/Fresing-nl/CAD-render-animation/commit/896dc90d53b9df07eff82aa1803f2d1d12eaf55e). All subsequent work is separate from that head. See [the reference sheet](REF.md) for measurements and 30 photographs of each family, further machinery references and the 30 priorities. Used the project's prior measurements of general arrangements because the original PDF hosts were inaccessible. The open covers are component references, not verified views inside these exact two boats.
