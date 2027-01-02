@@ -1,5 +1,8 @@
 # 1054e – Start, open, first click, save
 
+**21:33 UTC** • The nearer fence appears first. Starting a render fills both. Opening a different file clears the work. Next I’ll tackle plants and saving.
+![Two fences restored in order](open.jpg)
+
 **21:29 UTC** • The tester interrupted a catalogue read. Retrying now works, as does choosing a particular truck on the first request. Next comes the long wait for plants and fences.
 ![Truck catalogue retry](retry.jpg)
 

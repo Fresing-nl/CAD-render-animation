@@ -1561,6 +1561,8 @@ _HANDLERS = (("save_pre", save_pre), ("save_post", save_post), ("load_post", loa
 
 def register():
     from . import ground_pieces
+    from . import place_open
+    place_open.register()
     ground_pieces.register()
     for name, fn in _HANDLERS:
         lst = getattr(bpy.app.handlers, name)
@@ -1570,6 +1572,8 @@ def register():
 
 def unregister():
     from . import ground_pieces
+    from . import place_open
+    place_open.unregister()
     ground_pieces.unregister()
     for name, fn in _HANDLERS:
         lst = getattr(bpy.app.handlers, name)

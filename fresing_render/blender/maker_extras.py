@@ -30,6 +30,7 @@ from ..core import terrain as T
 from . import barrier_looks as BL
 from . import maker_roads as MR
 from . import maker_terrain as MT
+from . import place_open
 
 COLL = "FR pieces"
 COLL_TAG = "fr_extras"
@@ -309,6 +310,37 @@ def new_object(coll, t, st, s: X.Shape):
     return ob
 
 
+def _write_piece(t, st, ob, level, new, coll):
+    fine = level is not None
+    level = level or "NORMAL"
+    key = _key(t, st, level)
+    if ob is not None and fine and ob.get(KEY) != key:       # nothing of its own changed: it stays as fine as it is (a
+        level = next((v for v in BK.LEVELS if ob.get(KEY) == _key(t, st, v)), level)            # neighbour's change is not its)
+        key = _key(t, st, level)
+    if ob is not None and ob.get(KEY) == key and len(ob.data.vertices):
+        return False
+    # A file with the former hedge look has none of the new leaf materials.
+    # Building all the leaves just to refuse them in _fill left the piece
+    # empty, so refill started over. An explicit edit can make new looks.
+    if (not new and isinstance(st, (X.Barrier, X.Garden)) and st.style == "hedge"
+            and "FR piece hedge" in ob.data.materials):
+        s = X.single_look_hedge(t, st)
+    else:
+        s = X.shape(t, st, level)
+    if s is None:
+        if ob is not None:
+            ob.data.clear_geometry()
+        return False
+    if ob is None:
+        new_object(coll, t, st, s)
+    else:
+        if tuple(ob.location) != _origin(st):
+            ob.location = _origin(st)
+        if _fill(ob, s, new):
+            ob[KEY] = key
+    return True
+
+
 def write(scene, ids=None, new: bool = True) -> int:
     """The pieces ``ids`` (None: all whose ground or settings changed) drawn; ``new``: objects are made and taken away."""
     t = MT.current(scene)
@@ -326,33 +358,7 @@ def write(scene, ids=None, new: bool = True) -> int:
         ob = have.get(st.id)
         if ids is not None and st.id not in ids or ob is None and not new:
             continue
-        level = fine.get(st.id, "NORMAL")
-        key = _key(t, st, level)
-        if ob is not None and st.id in fine and ob.get(KEY) != key:       # nothing of its own changed: it stays as fine as it is (a
-            level = next((v for v in BK.LEVELS if ob.get(KEY) == _key(t, st, v)), level)            # neighbour's change is not its)
-            key = _key(t, st, level)
-        if ob is not None and ob.get(KEY) == key and len(ob.data.vertices):
-            continue
-        # A file with the former hedge look has none of the new leaf materials.
-        # Building all the leaves just to refuse them in _fill left the piece
-        # empty, so refill started over. An explicit edit can make new looks.
-        if (not new and isinstance(st, (X.Barrier, X.Garden)) and st.style == "hedge"
-                and "FR piece hedge" in ob.data.materials):
-            s = X.single_look_hedge(t, st)
-        else:
-            s = X.shape(t, st, level)
-        if s is None:
-            if ob is not None:
-                ob.data.clear_geometry()
-            continue
-        if ob is None:
-            new_object(coll, t, st, s)
-        else:
-            if tuple(ob.location) != _origin(st):
-                ob.location = _origin(st)
-            if _fill(ob, s, new):
-                ob[KEY] = key
-        n += 1
+        n += _write_piece(t, st, ob, fine.get(st.id), new, coll)
     if new:
         keep = {st.id for st in show}
         gone = [ob for i, ob in have.items() if i not in keep]
@@ -379,6 +385,8 @@ def on_tiles(scene, ids) -> None:
         return
     if not ids or _HOLD or collection(scene) is None:
         return
+    if place_open.loading():
+        return  # load_post below handles the empty meshes, after the ground
     step = t.step * T.TILE
     tiles = np.array([(int(i[0]), int(i[1])) for i in ids], float) * step
     want = set()
@@ -408,7 +416,30 @@ def refill(*_args) -> None:
             write(sc, empty, new=False)
 
 
-_HANDLERS = (("save_pre", save_pre), ("save_post", refill), ("load_post", refill), ("undo_post", refill), ("redo_post", refill))
+@persistent
+def loaded(*_args):
+    from . import make_place
+    try:
+        if not place_open.loading():
+            refill()
+            return
+        for scene, _coll in MT._terrains():
+            empty = [ob for ob in objects(scene) if ob.data is not None and not len(ob.data.vertices)]
+            if not empty:
+                continue
+            t = MT.current(scene)
+            if t is None:
+                continue
+            if make_place.made(scene).get("colours") or MT._blocked():
+                # Hand-painted faces must exist before place_changes.after_refill.
+                write(scene, {ob[TAG] for ob in empty}, new=False)
+            else:
+                place_open.schedule(scene, empty, X.levels(t))
+    finally:
+        place_open.loaded()
+
+
+_HANDLERS = (("save_pre", save_pre), ("save_post", refill), ("load_post", loaded), ("undo_post", refill), ("redo_post", refill))
 
 
 def register() -> None:

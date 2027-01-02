@@ -256,7 +256,8 @@ def boxes(scene, made, now):
 def before_save(*_args):
     """Roads, ground and water are emptied on save. Carry only changed assignments
     through their refill in the existing place record. Buildings keep their meshes."""
-    from . import compat, make_place
+    from . import compat, make_place, place_open
+    place_open.finish()
     for scene in bpy.data.scenes:
         if make_place.MADE not in scene or compat.blocked(scene):
             continue

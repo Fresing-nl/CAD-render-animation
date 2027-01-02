@@ -61,6 +61,8 @@ def select(scene, pid: str) -> None:
 def pick(scene, origin, way) -> str:
     """The piece a ray meets first ("" = none): what is drawn, else the garden whose lawn it is."""
     from mathutils import Vector
+    from . import place_open
+    place_open.finish()
     t = MT.current(scene)
     if t is None:
         return ""

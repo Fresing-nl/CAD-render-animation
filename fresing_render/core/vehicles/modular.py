@@ -143,9 +143,12 @@ class Shelf:
         self.folders, self.facts, self.once, self._all, self.changed, self.said = folders, facts, once, {}, [], {}
         self._pending = False
         self._lock = RLock()
+        self._building = False
 
     def add(self, m: Module) -> Module:
         """Take a module in; a used id is refused. (Tests add their own.)"""
+        if self.package == __package__ and not self._building:
+            SP._complete()  # a test addition must not become a built-in design
         got = self.all.setdefault(m.role, {})
         if m.id in got:
             raise ValueError(f"{m.role} '{m.id}' is there already")
@@ -159,6 +162,8 @@ class Shelf:
         return m
 
     def drop(self, role: str, i: str) -> None:
+        if self.package == __package__:
+            SP._complete()
         self.all.get(role, {}).pop(i, None)
         self.clear()
 
@@ -201,6 +206,7 @@ class Shelf:
                     # Keep subclass add() rules but invalidate caches just once.
                     staging = copy.copy(self)
                     staging._pending = False
+                    staging._building = True
                     staging.changed = []
                     staging._parts()
                     self._all = staging._all
