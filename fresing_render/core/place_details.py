@@ -130,6 +130,7 @@ class Drawing:
         self.ids = {f.piece: f.thing for f in pl.facts if f.thing}
         self.meshes, self.bridges, self.green, self.lights = [], [], [], []
         self.reaches, self.houses, self.canals, self.doors = {}, {}, {}, {}
+        self.wall_finishes = {}  # generated finishes before accepted or hand edits, for Take back
         self.skip, self.skip_roads, self.skip_houses = set(), set(), set()
         self.off = np.zeros(self.t.shape, bool)
         self.sea = self.rocks = self.treeline = None
@@ -569,11 +570,18 @@ class Drawing:
                 # has no corresponding access on this plot.
                 if building.parts[0].walls[i].role != "front":
                     bays = [bay for bay in bays if bay[-1] != "door"]
-                finish = building.looks["wall"].split()[0]
-                if not wall.material and finish in {"brick", "render_rough", "render_smooth"}:
-                    wall.material = "plaster" if finish != "brick" else {
-                        "brick brown": "brick brown", "brick yellow": "brick yellow",
-                        "brick white": "brick_white"}.get(building.looks["wall"], "brick red")
+                # Keep the neighbourhood's brick colour when the design has
+                # no matching Workshop tone. Do not turn every custom shade red.
+                look = building.looks["wall"]
+                finish = {"brick brown": "brick brown", "brick yellow": "brick yellow",
+                          "brick white": "brick_white", "brick red": "brick red"}.get(look)
+                if look.split()[0] in {"render_rough", "render_smooth"}:
+                    finish = "plaster"
+                if finish:
+                    self.wall_finishes[wall.id] = finish
+                    # Map finishes and edits already written for fitting win.
+                    if not wall.material:
+                        wall.material = finish
             if bays:
                 wall.more["place_bays"] = bays
             else:

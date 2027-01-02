@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+2 Jan 16:25 UTC · Three accepted colours stayed on the canal houses through Make. All 214 objects were accounted for. Taking a card back after reopening now restores the original wall finish. Next I’ll compare the bridge, park and chapel.
+![Two red brick homes and one yellow after the second Make](cards-canal.jpg)
+
 2 Jan 16:21 UTC · Round 3. I removed the middle house and made the canal again. The house, garden and path stayed gone. The village rebuild also passed. Next I’ll check the wall colours after accepting and taking back a card.
 ![Before removing the middle home](canal-before.jpg) ![After making the canal again](canal-remade.jpg)
 

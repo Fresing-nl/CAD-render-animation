@@ -133,7 +133,17 @@ def test_stand_in_and_offline_cards(tmp_path, monkeypatch):
     WE.write_file(path, book(), rows)
     ids, aside = WA.open_file(scene(), str(path))
     assert not aside and book().piece(road.name).values == road.values
+    # A street change refits the place. It must keep the original fronts
+    # even if the user has unticked them for the *next* Make.
+    scene().fresing.maker.place_detail_outlines = False
+    def fronts():
+        return {w.id: (w.material, w.more.get("place_bays")) for w in MW.get(scene()).walls}
+
+    before = fronts()
+    assert any(bays for _, bays in before.values())
     P.accept(scene(), ids[0])
+    assert fronts() == before
+    assert [p.values for p in book() if p.kind == "building"] == [p.values for p in original if p.kind == "building"]
     assert book().piece(road.name).values["surface"] == "concrete"
     WA.take_back(scene(), P.S["cards"][ids[0]]["run"])
     assert book().piece(road.name).values == road.values and not MP.changes(scene())

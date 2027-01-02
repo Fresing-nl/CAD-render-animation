@@ -165,6 +165,13 @@ class Make:
 
     def finish(self, rd):
         pl = rd.place
+        # Take back needs the same unedited front that Make displayed,
+        # even when an edit already covered it during this Make.
+        if rd.details:
+            walls = self.original["walls"]
+            for key, finish in rd.details.wall_finishes.items():
+                if not walls[key]:
+                    walls[key] = finish
         self.written.finish(rd)
         self.book = WE.catalogue(pl, pl.raw.map, known=self.base)
         self.data = {"id": uuid.uuid4().hex, "book": self.book.to_text(), "layer": self.layer.to_data(),
@@ -430,9 +437,11 @@ def _fit(scene, made, book, layer):
         if k is None or k.square.to_data() != made["square"]:
             raise P.No("These changes need the saved map of this square. Get that map first.")
         make = (lambda: k.make(d["water"])) if k.coast is not None and "water" in d else k.make
+    from ..core.place_details import Options
     trial = Make.trial(book, layer)
+    details = Options(frozenset(made["ground_details"])) if "ground_details" in made else None
     rd = PF.work_out(make, made["country"], made["region"], gardens=d["gardens"], street=d["street"],
-                     land=d["land"], edits=trial.write)
+                     land=d["land"], edits=trial.write, details=details)
     if rd.place.terrain.rect != book.rect or (rd.place.lat, rd.place.lon) != (book.lat, book.lon):
         raise P.No("The map is for another place. Make the place again first.")
     trial.finish(rd)

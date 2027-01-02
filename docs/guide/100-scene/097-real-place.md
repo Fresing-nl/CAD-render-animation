@@ -248,6 +248,10 @@ anything, press **Try one house**.
 6. **Look again…** makes a fresh folder with the accepted changes. If the answer adds nothing, stop.
    **Take back this run** removes one request's accepted changes together.
 
+When you use **Make it again** on the same square, a house keeps the wall finish you accepted.
+A finish you put on the house yourself takes priority. **Take back this run** leaves your own
+changes in place and restores the previous finish on the other houses.
+
 Heights, storeys and roofs need two pictures that show the piece from different spots. The app checks its
 own views for this request. It leaves out trees it cannot identify in the picture. A text list alone
 cannot establish what a picture shows. If the request is stale, use **Look again…** and ask with the new files.
