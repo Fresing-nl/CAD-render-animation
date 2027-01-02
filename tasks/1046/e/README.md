@@ -2,7 +2,7 @@
 
 **Meant to reach** · Correct ten houses in ten minutes, working from a drawing, memory or a local picture.<br>
 **Reached** · An independent AI reader used the hand controls in text form. The map matched 38 of 100 details. After entry, all 100 matched the drawing.<br>
-**Not part of it** · No street photos are collected. These are invented houses. The timing includes reading and typing by an AI, so a film maker's ten-minute target still needs a timed mouse-and-keyboard trial.<br>
+**Not part of it** · These invented houses give no timing for a person using the mouse and keys. Shared map problems with remaking a place and taking back wall finishes remain with 1041f.<br>
 **Next** · After the lead's check, try a familiar street on Windows. Check the first doorway and the time it takes to move along the street.
 
 ## The map's guess

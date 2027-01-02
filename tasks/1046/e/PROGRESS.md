@@ -1,5 +1,8 @@
 # 1046e · Check this front
 
+**18:42 UTC** · The [final run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53336755797) passed the import test. The five remaining failures also occur on the starting branch. [Report](REPORT.md) and [street comparison](README.md) are ready for the lead.<br>
+![Ten rebuilt fronts in Blender](built.jpg)
+
 **18:07 UTC** · All 67 edit and finish tests passed locally after the import fix. The five other named failures also occur on the starting branch. One job gave no test name. Next, check the fresh full run.<br>
 ![The rebuilt fronts with their chosen finishes](built.jpg)
 

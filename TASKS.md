@@ -940,7 +940,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1047d | **The farm, far off: cows, sheep, crows** (0806 L3) – clips for his OK | second AI | GPT-6.3 Astra · High | **can start**: 1047b’s core stands (2 Jan) | tasks/1047-nature-that-moves.md |
 | 1050a | **The whole world judged and measured: twelve places** (1020f) | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1050-the-week-to-9-january.md |
 | 1050b | **A town of thousands of houses stays quick** (1018d) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1050-the-week-to-9-january.md |
-| 1046e | **Check this front: a real street, house by house** (1046d’s advice) – page for him | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
+| 1046e | **Check this front: a real street, house by house** (1046d’s advice) – page for him | second AI | GPT-6.3 Astra · High | **ready for the lead** · [report](tasks/1046/e/REPORT.md) · five failures reproduced on join-b | tasks/1050-the-week-to-9-january.md |
 | 1050c | **People who hold up at two metres** – pictures and clips for his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1050d | **An animator’s day: three films made by hand, what hurts, and the small mends** | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1050-the-week-to-9-january.md |
 | 1050e | **The joined app measured against 0.2.750, what got slower mended** | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/1050-the-week-to-9-january.md |

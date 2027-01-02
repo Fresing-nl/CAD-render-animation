@@ -1,5 +1,18 @@
 # 1046e · Check this front
 
+## Result for the lead
+
+The [final full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53336755797) on [c9a9fa9d9](https://github.com/Fresing-nl/CAD-render-animation/commit/c9a9fa9d917e60cae61405385bd24a1b13e8dd32) finished red after 33.5 minutes. Of 193 jobs, 180 passed, 8 skipped and 5 failed, including the overall verdict. The four failing test jobs reported five tests. All five also failed on the untouched starting commit. Suite 53 with the corrected import test passed, as did the previously unnamed failure in rest 2. The brief leaves the shared place failures with 1041f. No task was queued or merged into main.
+
+| Suite | Failure reproduced on 3c7e87b13 |
+| --- | --- |
+| 52 | Handoff had no brown brick house to select. |
+| 56 | Two Take Back tests retained a changed wall finish. |
+| 80 | Remaking a bridge after moving and removing parts refused the two changes. |
+| 81 | A second Make looked up missing room r9. |
+
+[Street comparison](README.md) · [Progress](PROGRESS.md). Human timing on the desktop remains open.
+
 ## Design
 
 The worker owns all files. Use the existing street and oriented wall names, a temporary card per house and one batch of hand edits in the place layer. Draw the card over the maker view. Keep the optional picture out of project data and the link. The linked app can fill the card from information it has separately, only during a permitted run. Changes are read from the layer for Review.
@@ -71,3 +84,5 @@ That first precheck stopped on a missing runtime for the new core test. Ran `~/v
 [Run 53328215912](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53328215912) passed precheck. It found a regression in the 5,000-row file test. Adding two fields that can only be set by hand changed the fixed random sample to 83 usable rows. This reproduced locally. The revised test keeps all 5,000 rows, the original threshold of over 100 usable rows and the same checks after laying them. Its deliberately bad rows can still include hand-only fields. Its potentially valid rows sample only fields an outside file can set. A separate file test verifies rejection of both new fields with the right reason. All three street core tests passed with the timing tool, which revised the estimate to 2 s.
 
 **Other existing failures** · The handoff test `test_page_actions_and_careless_answers` also failed with the same IndexError on [the lead's join-b run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53311730463). I ran the bridge test `test_bridge_is_not_a_machine_and_remake_cleans_up` separately on the unchanged starting point. The same two changed parts block a second Make at line 68 of `test_joined_place.py`.
+
+The handoff failure was also reproduced locally at line 82 on `3c7e87b13`. On that same archive, `test_make_place.py::test_a_place_is_the_outdoor_tabs_own_pieces` failed on room r9. All five named failures outside the import test were thus independently reproduced on the unchanged branch base. The previous run also had a late job, Linux test suite rest 2, exit with no named test after 15.3 minutes. Its annotations gave only exit code 1. The log download was unavailable. The 67 edit and finish tests passed locally after the import fix.
