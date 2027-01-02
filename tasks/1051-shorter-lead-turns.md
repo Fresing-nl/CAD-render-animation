@@ -109,8 +109,31 @@ Four lead turns of 1 and 2 January. Source: the list of every tool call the chat
 
 **Done when**
 - [ ] On the state of 2 January 13:40 UTC it finds every branch, red test and finished report the lead then found by hand (`tasks/answers/2027-01-02.md`): nothing missing, no false green; the comparison stands in the report
-- [ ] Time measured with 1,800 branches; tests with a stand-in for GitHub, also for no answer, half an answer and a branch pushed over
+- [x] Time measured with 1,800 branches; tests with a stand-in for GitHub, also for no answer, half an answer and a branch pushed over
 - [ ] `[full run]` green, report filled in
+
+## Report 1051d
+
+Built on `task/1051d-lead-status`. The command reads remote tips twice. A changed tip loses its result. The train and task-list readers supply the queue, proof rules, failing tests and rows. Only the stage clock writes anything, under `/tmp`. For another checkout the command skips task files and shows each workflow on the tip.
+
+**Replay, 2 January at 13:40 UTC.** I took the public branches named in the afternoon note, walked their first parents to the cutoff and checked GitHub's runs on those commits. I treated runs updated later as still going. The note was written at 15:00 UTC and includes later results. The proxy refused repository activity (403), so these are commit times. I could not reconstruct deleted refs, the time a branch name was created, or changes pushed over since then.
+
+| Public branches checked | What was visible at the cutoff |
+| --- | --- |
+| 1044a, b, c and 1041e | Four proven greens. 1041a was still running (53305114598, finished 14:07). |
+| 1041b, c | Both red on `test_place_far_break.py::test_the_edge_follows_undo_and_a_second_scene_has_its_own`. One more piece on c unknown. |
+| 1040d, 1021d | Both red on the PC check, 1021d also on renderstop. The available annotations did not show the individual PC line. |
+| 1042c, both branches | The joined tip 896dc90 had red run 53230074714 on the original branch. It named test_ship_levels, test_ship_mended, test_ship_moves_joints and test_ship_whole. Some logs unknown. The later two-boat work had no run of its own. |
+| 1041d, f | Both had reports and newer unproven changes. The green truck run in the afternoon note came later. |
+| 1017r, 1046a, b, d, 1047a, b | Reports found for 1017r, 1046d and 1047a, b. 1017r and 1047b still had work in progress. 1046a, b had progress files only at the cutoff. |
+
+19 public tips, 17 separate report files, four proven greens. No green borrowed from a different branch. The later joins, private 1014b, and the superseded failures in the 02:10 note are outside this comparison. I could not prove an exact match to the later note or read every failed job.
+
+**Checks.** 14 status tests passed, including 1,800 refs, a missing or partial response, a moved branch, a lane run and a shared brief. The task-list and train tests also passed (61). No app change. No subagents. The brief requested GPT-6.3 Astra · Medium. The runtime identifies Codex on GPT-6 without exposing the picker variant or effort. Medium seemed appropriate.
+
+**Time.** On this four-core cloud checkout with 1,836 live branches, the example command took 48.6 s for 49 lines, including a second tip check (four moved, shown as unknown). An earlier run took 95.4 s opening old failures. Rows quiet since before the window now get their age without reopening those runs. With activity denied, time depends on how many tip commits the checkout already holds and on GitHub response times.
+
+**Full run.** One requested with the final code push. Check the branch run for the result. No queue or merge.
 
 # 1051e – Review rows from the task's own file
 

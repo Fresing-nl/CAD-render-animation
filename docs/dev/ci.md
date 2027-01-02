@@ -13,6 +13,7 @@ One note: `python3 tools/notes.py <file or word>`. New modules: a file of your o
   ``Expected`` = one merge or a train's; used by merge_train.py, stamps.py --land, ci_precheck.py),
 - **tests/** – pytest suite (pure Python + Blender as a Python module)
 - **.github/workflows/tests.yml** – automatic tests on GitHub (section 5)
+- **tools/lead_status.py** – `python3 tools/lead_status.py --since 2027-01-02T16:05Z` shows branches, reports, proof and the train (commit time when push time is unknown). Add `--repo <folder>` for branches and runs only. Use `--clock <stage>` at each change and `--clock end` for minutes.
 - **tools/task_list.py** (task 0853: `TASKS.md` read as tables of rows – ``merge``, ``lost``, ``landed`` = a
   landed task's one row under Done with its version),
 - **tools/merge_train.py** (task 0584a: the counts merge driver; task 0584d: the merge train – `--queue`,
