@@ -1,5 +1,7 @@
 # 1041b – Rescue trucks, truck interiors and railways
 
+02 Jan 00:53 UTC – The first full run found problems with the tours, model limits, guide, train warning, PC check and render server. Brought in the latest main. The fixes go together after the run finishes.
+
 01 Jan 23:48 UTC – 1041b · All six tasks are together. The report lists each conflict and the tests. The last push requests the full GitHub run. The lead handles the queue.
 
 01 Jan 23:48 UTC – All 15 yard tests and 23 seating and passenger checks passed again. The crowded metro now takes 257 seconds here. Next are the final plan and the report.

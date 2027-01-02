@@ -10,6 +10,11 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
+## On the train
+
+train no version · train/no-version-2-Jan-0148 · c239d07143eee42abbb35988eb895ca081aed6a6 · tasks 1036g · started 2 Jan 01:48
+task 1036g · task/1036g-houses-in-one · d9405746b2674e5de441598f7659131086139f6e · run 53217472882 · no version · queued 2 Jan 01:46
+
 ## Left the train
 
 - 31 Dec 05:46 task 1012 sent back: train 0.2.744 (tasks 1018i, 1018q, 1012, 1013e) red in run 52899763131 (tests/test_rail_net.py::test_ten_kilometres_with_sixty_turnouts_within_two_seconds, tests/test_tour.py::test_the_pieces_take_every_set, tests/test_tour.py::test_the_recorded_seconds_name_real_sets, tests/test_tour_go_1.py, tests/test_tour_go_10.py, 8 more failing tests) – fix, push, wait for green, queue again
