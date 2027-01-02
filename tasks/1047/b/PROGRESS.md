@@ -1,5 +1,8 @@
 # 1047b · Life and birds
 
+**14:00 UTC** · [The report](REPORT.md) and [all four films](../../1047_page/b/README.md) are ready for the lead. The second review passed. The extra copy in the clips repository still needs permission to publish.
+![Gulls over the public ship](ship.jpg)
+
 **13:57 UTC** · The detailed deck gave 99 possible resting places and the quay 108 before checking paths. Birds keep four metres from the camera. [The four films](../../1047_page/b/README.md) are ready for a look.
 ![Four kinds at rest](perch.jpg)
 
