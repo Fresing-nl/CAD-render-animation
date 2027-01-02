@@ -255,3 +255,10 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+## Norwegian coast reference photographs (task 1052e, documentation only)
+
+Resized from Wikimedia Commons. Each JPEG keeps its stated licence.
+
+- [Steinmann Kragerø.JPG](https://commons.wikimedia.org/wiki/File:Steinmann_Krager%C3%B8.JPG), Jkschriwer, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) (kragero.jpg).
+- [Lyngør august 2017 (3).jpg](https://commons.wikimedia.org/wiki/File:Lyng%C3%B8r_august_2017_%283%29.jpg), Peulle, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (lyngor.jpg).

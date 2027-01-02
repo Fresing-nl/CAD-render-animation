@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="340" viewBox="0 0 1040 340">
+<rect width="1040" height="340" fill="#faf8ef"/>
+<g font-family="DejaVu Sans" fill="#18384a" font-size="17">
+<text x="30" y="35" font-weight="bold">01   House across the slope</text>
+<text x="560" y="35" font-weight="bold">02   Road along the hillside</text>
+<g stroke="#32404b" stroke-width="2" stroke-linejoin="round">
+<path fill="#94a078" d="M20 284L151 249L333 190L409 175L505 115V315H20Z"/>
+<path fill="#bcb5a7" d="M158 184H345V207L158 259Z"/>
+<path fill="#fffdf8" d="M158 184V113L251 55L345 113V184Z"/>
+<path fill="none" stroke="#a84935" stroke-width="9" d="M145 118L251 53L357 118"/>
+<path fill="#728895" d="M184 128h29v32h-29Z M292 128h29v32h-29Z M235 123h32v61h-32Z"/>
+<path fill="#ded6c9" d="M71 277v-12h11v-10h11v-10h11v-10h11v-10h11v-10h11v-10h11v-10h10v59Z"/>
+<path fill="#adb1af" d="M395 180v-35h15v35Z"/>
+<path fill="#849868" d="M410 145L505 103v18l-95 61Z"/>
+<path fill="#98a271" d="M540 280L641 233L853 230L884 117L953 99L1020 61V315H540Z"/>
+<path fill="#9c9993" d="M853 230L870 167L884 117L925 109L948 131L919 210Z"/>
+<path fill="#575965" d="M630 230L718 226L806 230V241H630Z"/>
+<path fill="#bcb5a7" d="M806 224H842L854 232H806Z M610 233H630V260H610Z"/>
+<path stroke="#faf8ef" fill="none" d="M575 273L616 259 M880 165L918 147 M883 192L939 168"/>
+</g>
+<text x="27" y="167">Steps</text><text x="179" y="211">Foundation</text>
+<text x="366" y="96">Garden wall</text><path d="M402 103v40" stroke="#18384a"/>
+<text x="570" y="210">Verge</text><text x="675" y="210">Asphalt</text><text x="784" y="210">Kerb</text>
+<text x="775" y="91">Rock cut</text><path d="M840 97l43 42" stroke="#18384a"/>
+</g></svg>
