@@ -396,6 +396,15 @@ def changed(scene, rows, cols, by):
     MT.update(scene)
 
 
+def test_the_far_land_keeps_its_collection_under_the_terrain(sc):
+    """Blender's Undo now and then forgot where a removed collection hung: it stays, empty and unmarked, and is used again."""
+    top, c = MT.collection(sc), PL.collection(sc)
+    assert PL.remove(sc) and PL.collection(sc) is None and not PL.stands(sc) and not far_objects()
+    assert c.name in top.children and not c.objects
+    PL.make_now(sc)
+    assert PL.stands(sc) and PL.collection(sc) == c and sum(k.name.startswith(PL.COLL) for k in top.children) == 1
+
+
 def test_the_edge_follows_undo_and_a_second_scene_has_its_own(sc):
     many = len(far_objects())
     changed(sc, slice(0, 14), slice(60, 74), 40.0)

@@ -714,7 +714,7 @@ def numbers(field, tile, slopes=None, marks=None, shapes: dict | None = None) ->
     if field.slots:
         bottom, _, _, standing, _, _ = field.read_slots(i0, j0, N + 2, N + 2)
         on = standing != 0
-        out[2 * N:, :, 2] = np.where(on[1:-1, 1:-1], 1.0, -np.isfinite(bottom[1:-1, 1:-1]).astype(np.float32))
+        out[2 * N:, :, 2] = np.where(on[1:-1, 1:-1], 1.0, np.where(np.isfinite(bottom[1:-1, 1:-1]), -1.0, 0.0))      # (never -0.0: 1006h compares the bits)
     if walls is None:
         out[:N, :, 1] = (D[1:-1, 2:] - D[1:-1, :-2]) * k
         out[:N, :, 2] = (D[2:, 1:-1] - D[:-2, 1:-1]) * k
