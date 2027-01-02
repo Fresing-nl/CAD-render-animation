@@ -171,6 +171,8 @@ def draw(wall, kind, a, b, *, depth=1., month=7, density=.6, seed=0, across=0.):
     if kind in PIPES:
         pipe(m, kind, route(wall, a, b, PIPES[kind][0]+.108))
     elif kind in ('ivy', 'vine'):
+        if b[1] < .12:
+            raise ValueError("Pick the top of the plant above its roots")
         path = route(wall, (a[0], .095), b, .09)
         if not wall.clear((a[0], 0), path[0], 0):
             raise ValueError("Start this plant on clear ground")

@@ -1,4 +1,4 @@
-"""1046b. Run with the bpy Python and names from VIEWS or 'street' or 'measure'."""
+"""1046b. Run with the bpy Python and names from VIEWS, street styles, 'seasons', 'mill' or 'measure'."""
 import math
 from pathlib import Path
 import sys
@@ -73,7 +73,7 @@ def front(holes):
     put(m, "Workshop")
 
 
-def picture(kind):
+def picture(kind, month=10, prefix=None):
     sc = stage()
     a, b, focus = VIEWS[kind]
     holes = ((1.5, 3, 1.3, 3.1), (4.1, 5.6, 1.3, 3.1))
@@ -86,7 +86,7 @@ def picture(kind):
         put(m, "Load")
     else:
         front(holes)
-    put(W.draw(wall, kind, a, b, density=1, month=10, depth=1.35), kind)
+    put(W.draw(wall, kind, a, b, density=1, month=month, depth=1.35), kind)
     if kind == "gas":
         put(W.draw(wall, "water", (.85, .19), (.85, 5.81)), "Water")
         put(W.draw(wall, "clips", (1.05, .2), (1.05, 5.8)), "Cable")
@@ -102,7 +102,7 @@ def picture(kind):
         target = (x, y, z)
         dx, dz = (.32, -.1) if distance == 1 else (.26, -.13)
         P.camera(sc, (x+dx*distance, y-distance*math.sqrt(1-dx**2-dz**2), z+distance*dz), target, 33)
-        P.render(sc, str(OUT / f'{kind}{distance}.jpg'))
+        P.render(sc, str(OUT / f'{prefix or kind}{distance}.jpg'))
 
 
 def mill():
@@ -176,6 +176,9 @@ if __name__ == '__main__':
     for arg in sys.argv[1:]:
         if arg == "mill":
             mill()
+        elif arg == "seasons":
+            picture("vine", 1, "winter")
+            picture("vine", 7, "summer")
         elif arg == "measure":
             measure()
         elif arg in P.STREETS:

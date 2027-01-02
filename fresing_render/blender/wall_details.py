@@ -210,10 +210,10 @@ def place(scene, kind, first, second, month=7, density=.6):
     a, b = inv @ Vector(start), inv @ Vector(end)
     if kind not in ("span", "washing", "tarp") and (parent != other or abs(b.y) > .015):
         raise ValueError("Pick both points on the same flat wall")
-    if kind in ("span", "washing") and other != parent:
+    if kind in ("span", "washing"):
         if b.y > .015:
             raise ValueError("The other hook lies behind this wall")
-        if abs(b.y) < .015:
+        if other != parent and abs(b.y) < .015:
             # Shift the two sets of holes to one origin, in either pick order.
             end_frame, end_wall, _ = surface(other, second[1])
             point = end_frame.inverted() @ Vector(end)

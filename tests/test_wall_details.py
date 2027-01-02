@@ -27,6 +27,8 @@ def test_growth():
     assert 0 < len(bare.V) < len(thick.V) and len(thin.V) < len(thick.V)
     assert min(p[2] for p in thick.V) == pytest.approx(0, abs=.02)
     assert thick.V == plant(7, 1).V
+    with pytest.raises(ValueError):
+        W.draw(wall, 'vine', (2, .8), (2, .095))
 
 
 @pytest.mark.parametrize("kind", W.KINDS)

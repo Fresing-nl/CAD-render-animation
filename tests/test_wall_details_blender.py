@@ -106,6 +106,8 @@ def test_neighbours_and_amount(sc):
     bpy.context.view_layer.update()
     homes = [left, right]
     assert len(A.street(sc, homes, 1)) == 2
+    with pytest.raises(ValueError, match="behind"):
+        A.place(sc, "span", (left, 0, Vector((1, 0, 5))), (left, 1, Vector((4, 1, 5))))
     for a, b in ((left, right), (right, left)):
         ends = [(p, 0, p.matrix_world @ Vector((1, 0, 5))) for p in (a, b)]
         cable = A.place(sc, "span", *ends)

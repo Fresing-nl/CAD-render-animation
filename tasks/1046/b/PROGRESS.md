@@ -1,5 +1,8 @@
 # 1046b · What hangs on a wall
 
+**13:50 UTC** · The same stems show through the seasons. A top pick at the roots and a cable through the back of a wall now give guidance. Next I’ll check every picture link.
+![winter1](../../1046_page/b/winter1.jpg) ![summer1](../../1046_page/b/summer1.jpg) ![vine1](../../1046_page/b/vine1.jpg)
+
 **13:48 UTC** · Two picks now reach neighbouring houses in either order. Both PC checks passed. Next I’ll put the photos beside the close views and report the 200-house timings.
 ![vine10](../../1046_page/b/vine10.jpg) ![gas1](../../1046_page/b/gas1.jpg) ![banner10](../../1046_page/b/banner10.jpg) ![hoarding10](../../1046_page/b/hoarding10.jpg) ![tarp1](../../1046_page/b/tarp1.jpg) ![sill1](../../1046_page/b/sill1.jpg) ![notice1](../../1046_page/b/notice1.jpg)
 
