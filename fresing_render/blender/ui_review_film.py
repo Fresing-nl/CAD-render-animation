@@ -506,12 +506,14 @@ def _marks():
 
 def _tick():
     scene = bpy.context.scene
-    if not scene or notes.locked(scene):
+    # Before the first review there is no notes file to read. Looking up
+    # the workspace lock here resolves the shared folders twice a second.
+    if not scene or not notes.scene_key(scene) or notes.locked(scene):
         notes.invalidate()
         _clear_preview()
         return .5
     old = notes.cached(scene)
-    if not notes.scene_key(scene) or (old and bpy.context.screen and bpy.context.screen.is_animation_playing):
+    if old and bpy.context.screen and bpy.context.screen.is_animation_playing:
         return .5
     if old and not old.get("dirty") and time.monotonic() - old["read_at"] < 15:
         return .5

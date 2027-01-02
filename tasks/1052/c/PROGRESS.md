@@ -1,5 +1,8 @@
 # 1052c · The view at rest
 
+**20:31 UTC** · The truck stores about 82 MB of mesh data at Full. Changing distance changes which meshes draw. The rest stay available for the next turn. I also removed a repeated folder lookup when there is no film review. Next I’ll finish the one-minute checks.
+![Geometry kept for the Full truck](detail.jpg)
+
 **20:26 UTC** · The Full truck now builds with one helper and releases it as soon as the shapes are saved. The peak fell 82%. The first build took longer here. I’ll check the cost of the timers that still wake up at rest.
 ![Peak memory of the truck helpers](helpers.jpg)
 
