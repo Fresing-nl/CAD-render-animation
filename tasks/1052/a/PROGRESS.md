@@ -1,5 +1,8 @@
 # 1052a · The map in the app
 
+**20:06 UTC** · Drawing, moving, undo, typed sizes and crossing the date line pass in the editor. This is a geometry check on the test picture. Next comes the Blender view.
+![Seven corners around the harbour](outline.jpg)
+
 **20:04 UTC** · The test server answered only after permission. Eight results, cache reuse, damaged pictures and oldest-first removal passed. Here is the invented harbour for the app test.
 ![Port Alder test map](harbour.jpg)
 
