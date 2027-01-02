@@ -967,7 +967,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1051c | **Two entries at one place settle themselves** in the merge | second AI | GPT-6.3 Astra · High | open – after 1051a | tasks/1051-shorter-lead-turns.md |
 | 1051d | **One command for the state of everything** – reads only | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (brief complete, 2 Jan; lead review before merge) | tasks/1051-shorter-lead-turns.md |
 | 1051e | **Review rows from the task’s own file** | second AI | GPT-6.3 Astra · Medium | open – after 1051d | tasks/1051-shorter-lead-turns.md |
-| 1052a | **The map in the app: search a place, draw the area** – square, circle, corners, by hand | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
+| 1052a | **The map in the app: search a place, draw the area** – square, circle, corners, by hand | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
 | 1052b | **Make a place in any shape** | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
 | 1052c | **The graphics card always, a PC at rest, less memory** | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1052-his-evening-of-2-january.md |
 | 1052d | **The Fresing and Help menus sorted**, Surroundings in the top bar | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan) | tasks/1052-his-evening-of-2-january.md |
