@@ -1,5 +1,8 @@
 # 1050e – The joined app measured
 
+2 Jan, 19:24 UTC · Ten turns at 100,000 parts alone. Median exact search fell from 161 ms to 4.6 ms and drawing Structure from 67 ms to 29 ms. Next, ten turns with the farm.
+![100,000 parts with no place](machine100.jpg)
+
 2 Jan, 18:53 UTC · Five complete turns at 100,000 parts. Panel draw took 29 ms and exact search under 5 ms after the repair. Next, finish the other five and check the first click.
 ![First five 100,000-part turns without a place](first100.jpg)
 
