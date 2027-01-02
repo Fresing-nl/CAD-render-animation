@@ -39,9 +39,12 @@ class Work(_shape.Work):
         b(rbox("COUPLING BEAM", "chassis", (DEEP, 1.44, .14), (-DEEP / 2 - .01, 0, .09), .010, v.pick(2, 1, 0)))
         if not v.near:
             return
+        # A raised coupling bears on top of the rails, inside the stays.
+        support = (.385, .08, self.up + .04, .02 - self.up / 2) if self.up else (.47, .09, .36, -.14)
+        y, width, height, z = support
         for s in (1, -1):
             b(rbox("COUPLING POST", "chassis", (.10, .12, .13), (-DEEP / 2 - .01, s * .60, .215), .010, v.pick(2, 1, 0)), rbox("COUPLING HOOK", "steel", (.15, .07, .05), (-DEEP / 2 - .035, s * .60, .275), .010, 1),
-              rbox("COUPLING BEAM", "chassis", (DEEP, .09, .36), (-DEEP / 2 - .01, s * .47, -.14), .008, 1),
+              rbox("COUPLING BEAM", "chassis", (DEEP, width, height), (-DEEP / 2 - .01, s * y, z), .008, 1),
               revolve("COUPLING LOCK", "yellow_hose", [(0, 0), (.035, 0), (.035, .05), (0, .05)], v.pick(20, 8, 6), "x", 30).moved(np.diag([-1.0, 1, -1]), (-DEEP - .01, s * .32, .09)),
               rbox("LOCK HANDLE", "yellow_hose", (.018, .025, .20), (-DEEP - .055, s * .32, .15), .005, 1),
               revolve("OIL COUPLING", "steel", [(0, 0), (.022, 0), (.022, .05), (.014, .05), (.014, .08), (0, .08)], v.pick(16, 8, 5), "x", 30).moved(np.diag([-1.0, 1, -1]), (-DEEP - .01, s * .07, .11)))

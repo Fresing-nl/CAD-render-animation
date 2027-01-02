@@ -367,9 +367,23 @@ def left_low(b, k, cyl, p):
         D.filters(b, "FUEL FILTER", (xf + .115 * q - .03, w(.10) + .098, .150), .185 - .03 * q, .046, "plate_white" if q == 0 else "clear_cup")
     b.add(rbox("FILTER HEAD", "cast_alu", (.24 if two else .12, .110, .036), (xf + (.028 if two else -.03), w(.17) + .068, .172), .010, 1))
     if c:
-        D.pipe(b, "FUEL HOSE", "black", [(xf + .02, w(.17) + .10, .19), (xf + .02, w(.17) + .11, .235), (xf - .06, w(.17) + .09, k.deck - .08), (xf - .08, w(.17) + .07, k.deck + .01)], .008, 7, 4)
-        b.add(S.turned("FUEL PUMP", "cast_alu", [(0, 0), (.055, 0), (.058, .008), (.058, .075), (.048, .085), (.030, .088), (.030, .12), (0, .12)], (.150, w(.2) + .055, k.deck + k.head * .10), (9, w(.2) + .055, k.deck + k.head * .10), 18),
-              tube("FUEL PIPE", "steel", [(.24, w(.2) + .09, k.deck + k.head * .30), (.25, w(.2) + .10, k.deck + k.head * .8), (cyl[-1] - p * .1, wall(k, k.deck) + .046, k.deck + k.head + .03)], .0055, 7, spline=4))
+        under = b.v._got.get("under", False)
+        feed = (xf - .08, w(.17) + .07, k.deck - .045 if under else k.deck + .01)
+        D.pipe(b, "FUEL HOSE", "black", [(xf + .02, w(.17) + .10, .19), (xf + .02, w(.17) + .11, .235), (xf - .06, w(.17) + .09, k.deck - .08), feed], .008, 7, 4)
+        y, z = w(.2) + .055, k.deck + k.head * .10
+        b.add(S.turned("FUEL PUMP", "cast_alu", [(0, 0), (.055, 0), (.058, .008), (.058, .075), (.048, .085), (.030, .088), (.030, .12), (0, .12)], (.150, y, z), (9, y, z), 18))
+        if under:
+            # The closed cab has only the lower engine. Connect the filter
+            # hose to the pump below the manifold, clear of the solid floor.
+            if k.n == 4:  # The shorter block has its filter behind the pump.
+                path = [feed, (.10, y, z), (.15, y, z)]
+            else:
+                # Pass inside the intake rib and over the compressor head.
+                h = max(k.deck - .003, k.deck * .36 + .232 + .005)
+                path = [feed, (.393, y - .010, h), (.306, y - .010, h), (.284, y, h), (.27, y, z)]
+        else:
+            path = [(.24, w(.2) + .09, k.deck + k.head * .30), (.25, w(.2) + .10, k.deck + k.head * .8), (cyl[-1] - p * .1, wall(k, k.deck) + .046, k.deck + k.head + .03)]
+        b.add(tube("FUEL PIPE", "steel", path, .0042 if under else .0055, 7, spline=4))
 
 
 # --------------------------------------------------------------------------------------------- the right side: exhaust

@@ -1,5 +1,7 @@
 # 1041d · One truck
 
+14:19 UTC · Round 2 ready for the lead. All five truck failures, the nine shared test files and the local precheck passed. The [report](REPORT.md) records the repairs and browser setup. Requesting the full run.
+
 13:55 UTC · The six saved trucks, 15 axle sets and 11 cab service cases passed. The closed cab’s fuel line now reaches the pump below the floor. Rechecking the rear crane’s tank holder and the guide.
 
 13:33 UTC · Round 2. Merged main. The old floor, frame and stays are back on saved trucks. Found the low stabiliser arm, the short bonnet’s two cooler elbows and contacts on 24 crane trucks. Checking the repairs on the complete trucks.

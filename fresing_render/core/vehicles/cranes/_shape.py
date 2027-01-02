@@ -330,18 +330,23 @@ class Work:
                 for y in (-1, 1):                                          # gussets
                     b(plate("BASE GUSSET", "body", [(0, 0), (.14 * k, 0), (.02, .16 * k), (0, .16 * k)], SIDE, -.006, .006).moved(np.array([[0, 1, 0], [y, 0, 0], [0, 0, 1.0]]), (0, y0 + y * .24 * k, hz + .02)))
             # held on the truck's frame by long studs through plates under the rail; on a bed bolted through its floor
+            # Raised beams sit on the rail flanges. Leave the outside of
+            # each web clear for the mudguard stays rising alongside it.
+            rail = .385 if self.up else .43
             for x in ((-.02, xf + .02) if k > .6 else (mid,)) if self.under is not None else ():
                 # At an axle the springs and their hangers take the sides of the rails. Bolt into the subframe there.
                 short = any(abs(x - self.ahead - axle) < 1.0 for axle in N.asked(v, "wheels_at") or ())
-                under = -self.up if short else self.under
-                for y in ((.43, -.43) if short else (.49, -.49)):
+                # Blind studs thread into the raised beam and stop above
+                # its bottom face, leaving the chassis flange intact.
+                under = max(-.04, -self.up / 2) if short else self.under
+                for y in ((rail, -rail) if short else (.49, -.49)):
                     b(self.rod("FRAME STUD", "galv", (x, y, under), (x, y, hz + .06), .011 + .003 * k, v.pick(12, 5, 4)))
                     if not short:
                         b(rbox("STUD PLATE", "chassis", (.07, .13, .022), (x, y - .03 * np.sign(y), self.under + .03), .003, 1))
                     if v.close:
                         b([revolve("STUD NUT", "galv", [(0, 0), (.023, 0), (.023, .02), (0, .02)], 6, "z", 30).moved(t=(x, y, z)) for z in ((hz + .012, hz + .034) if short else (hz + .012, hz + .034, under - .005))])
             if self.under is not None:
-                b([rbox("CRANE SUBFRAME", "chassis", (wide + .02, .10, .02 + self.up), (mid, s * .43, .01 - self.up / 2), .004, 1) for s in (1, -1)])
+                b([rbox("CRANE SUBFRAME", "chassis", (wide + .02, .08 if self.up else .10, .02 + self.up), (mid, s * rail, .01 - self.up / 2), .004, 1) for s in (1, -1)])
 
     def stripes(self, x, y0, y1, z, h, look):
         """Red and white across the end of a beam, on its front and its back."""
@@ -467,11 +472,17 @@ class Work:
         self.base(rbox("CRANE OIL TANK", "chassis", (d, w, h), c, .03, v.pick(4, 1, 0)))
         if not v.near:
             return
+        # The folding underrun arm takes the last 240 mm of the rail.
+        # Move the rear strap with its 50 mm holder, leaving 15 mm free.
+        rear, front = c[0] - d * .40, c[0] + d * .40
+        end = N.asked(v, "to_rear")
+        if end is not None and v.crane_at == "rear":
+            rear = max(rear, min(c[0], end + self.ahead + .280))
         y = c[1] - w / 2                                                # its outer side
         self.base(revolve("OIL FILTER", "black", [(0, 0), (.05, 0), (.05, .06), (.036, .08), (0, .08)], v.pick(24, 10, 6), "y", 30).moved(np.diag([1.0, -1, -1]), (c[0] - d * .28, y, c[2] + h * .22)),
                   revolve("OIL CAP", "galv", [(0, 0), (.035, 0), (.035, .03), (0, .03)], v.pick(20, 8, 6), "y", 30).moved(np.diag([1.0, -1, -1]), (c[0] + d * .28, y, c[2] + h * .25)),
-                  [rbox("TANK STRAP", "galv", (.035, w + .006, h + .006), (c[0] + s * d * .40, c[1], c[2]), .03, 2 if v.close else 1) for s in (-1, 1)],
-                  [rbox("TANK HOLDER", "chassis", (.05, .50, .05), (c[0] + s * d * .40, -.60, -.035 - self.up), .004, 1) for s in (-1, 1)])
+                  [rbox("TANK STRAP", "galv", (.035, w + .006, h + .006), (x, c[1], c[2]), .03, 2 if v.close else 1) for x in (rear, front)],
+                  [rbox("TANK HOLDER", "chassis", (.05, .50, .05), (x, -.60, -.035 - self.up), .004, 1) for x in (rear, front)])
         if v.close:
             self.base(rbox("OIL GAUGE", "plate_white", (.025, .004, .14), (c[0] + d * .08, y - .001, c[2]), 0, 0), rbox("OIL LABEL", "yellow_hose", (.10, .003, .07), (c[0] - d * .05, y - .001, c[2] - .08), 0, 0))
 

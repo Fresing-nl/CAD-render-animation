@@ -105,3 +105,12 @@ Merged main `5313e272e` first. No conflicts. The three regenerated lists match m
 - Both charge-air elbows on the short bonnet crossed the grille. The cores, hoses and fittings now use the same compact pack dimensions.
 
 No test, limit or reference drawing changed. The assigned level was **GPT-6.3 Astra · High**. High suited the moving clearances. The runtime identifies itself as Codex on GPT-6 and does not expose the picker variant or effort. No subagents ran.
+
+### Round 2 checks
+
+All five rows from run 53220270561 passed locally, including the reruns after repairs.
+
+- 27 cab checks, 31 truck integration checks and 11 cab service checks passed.
+- The 15 axle sets passed after the clamp repair. The other 33 chassis, steering stop and motion checks passed. The four crane groups covered 180 whole trucks. The 11 line and crane mount checks included 300 random builds.
+- All 124 checks in the nine files named by the lead passed across the runs. I cached the pinned MiniSearch package. Chromium blocked file URLs and its command line timed out. For the browser check I served the generated guide on localhost and used Playwright to return Chromium’s DOM after eight seconds of real time at 1920 × 1080. The test and guide were unchanged. The guide still warns about its 37.5 MB size and some top-three search rankings.
+- The local precheck passed in full mode. The GitHub API was unavailable here, so the precheck compared the version with main. The lead can check the [full run on the task branch](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1041d-one-truck). No queue entry or merge into main.

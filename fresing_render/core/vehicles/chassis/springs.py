@@ -73,6 +73,12 @@ def heights(v) -> dict:
     return out
 
 
+def steady_tip(v, side):
+    """The front arm passes below the track rod. Keep its 21 mm radius clear of the road on small wheels."""
+    z = v.axle_z - (.232 if v.lead else .165 if v.driven else .12)
+    return (-.155, side * .225, max(.166, z))
+
+
 def hung(v) -> dict:
     """{node: {"at": where it is pinned, "to": its point that goes with the axle, "on": "body"; "bends": a spring, stiff here}} – the left ones ("….L"); the right ones are their mirror."""
     z, zf, h = v.axle_z, v.frame_z, heights(v)
@@ -85,7 +91,7 @@ def hung(v) -> dict:
         out[node] = {"at": at, "to": to, "on": on, "bends": bends}
 
     def turns(y, back):                                               # an end of the stabiliser
-        add("steady.L", (-back, .225, z - .215), (-.155, .225, z - (.232 if v.lead else .165 if v.driven else .12)))
+        add("steady.L", (-back, .225, z - .215), steady_tip(v, 1))
     k = v.springs
     if k in ("steel", "leaves", "rubber") and v.partner:
         P, w, yy, pin = v.partner, 1 if v.partner < 0 else -1, .470 if k == "rubber" else PACK, z - (.02 if k != "rubber" else .165)
@@ -143,7 +149,10 @@ def points(v) -> dict:
 
 def tie_height(v):
     """The steering arm on a tag drops below the trailing spring beam."""
-    return v.axle_z - (.09 if v.lead else .198)
+    if v.lead or "to_axle" in v._got:
+        return v.axle_z - .09
+    # The clamp reaches 74 mm below the pin. Shorten the drop on small wheels.
+    return max(.220, v.axle_z - .198)
 
 
 def travel(v) -> tuple:
@@ -185,7 +194,7 @@ def steady(b, z, way, y, c, under, back=.36):
     low = z - .215
     b.add(tube("STABILISER", "chassis", [(x, -.37, low), (x, .37, low)], .021, 10 if c else 5))
     for s, side in ((1, "L"), (-1, "R")):
-        tip = (-.155, s * .225, z - (.232 if b.v.lead else .165 if b.v.driven else .12))
+        tip = steady_tip(b.v, s)
         b.add(tube("STABILISER", "chassis", [(x, s * .225, low), (x + .06, s * .225, low), tip],
                    .021, 10 if c else 5, f"steady.{side}"),
               tube("STABILISER CLEVIS", "chassis", [(-.04, s * .225, z - .04), tip], .023, 8, "beam"))

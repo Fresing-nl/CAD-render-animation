@@ -435,6 +435,19 @@ class Layout:
         low = None if self.tractor else self.body.over_tyres
         if low is not None and max(self.wheel_z(k) for k in range(len(self.xs))) + self.tyre[0] > self.frame_z + low + .02:
             self.clash(f"The {small(self.body.label)} lies just over the tyres: no axle can be lifted under it", "lift_axle", "body")
+        if crane and place != "rails" and not self.previous:
+            # Size the support beams for the actual guards, including the
+            # second steering axle and any raised tag. The first has a cab arch.
+            from .chassis.guards import running_radius
+            axle = F.module("shape", "axle")
+            for k, x, facts in self.axle_stations():
+                if not k:
+                    continue
+                radius = running_radius(values(axle, {}, facts)) + .030  # crown and ribs
+                gap = max(0., x - self.crane_x, self.crane_x - room - x)
+                if gap < radius:
+                    height = facts["axle_z"] + math.sqrt(radius**2 - gap**2)
+                    self.crane_z = max(self.crane_z, round(height - self.frame_z, 4))
         if crane:                                                      # what it sees of the truck it stands on
             q = self.crane_x
             self.crane_v = values(crane, self.own("crane", crane), self.facts(frame_z=round(self.frame_z + self.crane_z, 4), to_board=round(front - q, 4), bed_floor=self.crane_z, to_front=round(s.front - q, 4), to_rear=round(self.end - q, 4), to_wheel=round(self.xs[-1][0] - self.tyre[0] - self.end, 4),
@@ -899,20 +912,8 @@ class Layout:
                         "strong": tuple((round(x0 + x, 4), y) for x in got["strong_x"] for y in got["strong_y"])})
         return out
 
-    def pieces(self, full=False) -> list:
-        """The shapes and their places, the cab first, the body last."""
-        P, out = Piece, []
-        r = self.tyre[0]
-        out += self.parts.pieces(P(self.cab, self.cab_values(), (0.0, 0.0, round(self.drop, 4)), kind="cab"))
-        z = self.frame_z
-        shape = {i: F.module("shape", i) for i in ("rails", "axle", "wheel")}
-        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.nose - .45), 2), length=round(-self.end, 4), axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
-                     (0.0, 0.0, z), kind="rails"))
-        if full or not self.previous:
-            out += self.drive.pieces(full)
-        for p in self.puts:
-            if p.field == "rear":
-                out.append(P(p.thing, values(p.thing, p.own, self.facts()), p.at, kind="thing"))
+    def axle_stations(self):
+        """Share the installed suspension and tyre sizes with the crane supports."""
         fronts = len(self.axles.front)
         drives = [k for k, a in enumerate(self.xs) if a[2] and k >= fronts]
         pulls = [k for k, a in enumerate(self.xs) if a[2] and k < fronts]
@@ -929,6 +930,24 @@ class Layout:
                            partner=round((self.xs[pair][0] - x) / 2, 4) if pair is not None and kind in ("steel", "leaves", "rubber") else 0.0, lifts=lifts, pusher=not lead and not driven and k < drives[0],
                            springs=kind, final="" if not driven else "hub" if lead else final, through=bool(driven and (k + 1 in drives and not lead or k in pulls and k - 1 in pulls)) and final != "electric",
                            lock=driven and (locks == "all" or locks == "rear" and not lead), hub_drive=hub_drive)
+            yield k, x, f
+
+    def pieces(self, full=False) -> list:
+        """The shapes and their places, the cab first, the body last."""
+        P, out = Piece, []
+        r = self.tyre[0]
+        out += self.parts.pieces(P(self.cab, self.cab_values(), (0.0, 0.0, round(self.drop, 4)), kind="cab"))
+        z = self.frame_z
+        shape = {i: F.module("shape", i) for i in ("rails", "axle", "wheel")}
+        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.nose - .45), 2), length=round(-self.end, 4), axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
+                     (0.0, 0.0, z), kind="rails"))
+        if full or not self.previous:
+            out += self.drive.pieces(full)
+        for p in self.puts:
+            if p.field == "rear":
+                out.append(P(p.thing, values(p.thing, p.own, self.facts()), p.at, kind="thing"))
+        for k, x, f in self.axle_stations():
+            lead, driven, y = f["lead"], f["driven"], f["track"]
             out.append(P(shape["axle"], values(shape["axle"], {}, f), (x, 0.0, 0.0), kind="axle", prefix=f"axle{k + 1}."))
             a = self.axle_list()[k]
             fw = {**f, "steered": lead, "driven": driven and not lead, "tyre_r": r}

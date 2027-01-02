@@ -45,15 +45,18 @@ def spots(v) -> list:
     return [Spot("flaps", (-r - .021 - (.02 if v.guards == "metal" else 0.0), s * y, (z0 + z1) / 2), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), 1.7 * w, .85 * (z1 - z0)) for s in (1, -1)]
 
 
+def running_radius(v):
+    """Allow for bump, steering, the return lip and the stay below it."""
+    from .springs import travel
+    return v.tyre_r + travel(v)[1] + (.115 if v.steered else .068)
+
+
 def guard(b, v):
     c, near = b.v.close, b.near
     (w, y, r), z = sizes(v), v.axle_z
     top = max(v.frame_z - z - .025, v.tyre_r + .022)                  # low bodies: flat on top, close over the tyre
     if near and "to_axle" not in v._got:
-        from .springs import travel
-        # The return lip and the stay below it cost another 52 mm.
-        clearance = travel(v)[1] + (.115 if v.steered else .068)
-        r = v.tyre_r + clearance
+        r = running_radius(v)
         top = max(top, r)
     steer = v.steered and not v.twin
     if not near:
@@ -69,8 +72,11 @@ def guard(b, v):
 
 def stays(b, s, y, w, at, z0, c, mat="chassis"):
     """Round bars from the rail out under the guard, with their clamps."""
+    # The earlier axle had shorter stays rising at the inside lip.
+    inner = y - w
+    y0, y1 = (inner - .02, inner + .02) if "to_axle" in b.v._got else (.45, .477)
     for x, z in at:
-        b.add(tube("MUDGUARD STAY", mat, [(x, s * .425, z0), (x, s * .45, z0), (x, s * .477, z), (x, s * (y + w - .05), z)], .017, 8 if c else 5))
+        b.add(tube("MUDGUARD STAY", mat, [(x, s * .425, z0), (x, s * y0, z0), (x, s * y1, z), (x, s * (y + w - .05), z)], .017, 8 if c else 5))
         if c:
             b.add(rbox("MUDGUARD CLAMP", "black", (.05, .035, .030), (x, s * (y - w * .55), z + .010), 0, 0), rbox("MUDGUARD CLAMP", "black", (.05, .035, .030), (x, s * (y + w * .55), z + .010), 0, 0),
                   rbox("MUDGUARD STAY FOOT", "chassis", (.09, .012, .09), (x, s * .431, z0), .004, 1), S.bolts("FRAME BOLT", "chassis", S.pattern(x, z0, .055, .055, s * .437), (0, s, 0), .016, .011))

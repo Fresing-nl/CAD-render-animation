@@ -309,6 +309,14 @@ def lamps(h):
     return net
 
 
+def cooler_centres(v, fan_x):
+    """Radiator and charge core along the engine axis, including the short two-core pack."""
+    if v._got.get("compact"):
+        return v.cooler_x, v.cooler_x + .050
+    xr = max(fan_x + .185, v.cooler_x)
+    return xr, xr + .085
+
+
 def cooling(v):
     """The upper and lower moulded elbows turn behind the blade plane.
     In front of it keep their centres outside the shroud until the side tank.
@@ -316,14 +324,15 @@ def cooling(v):
     n = Network()
     p = {q[0]: q[1:] for q in v.ports}
     x, _, z = p["fan"]
-    xr = max(x+.185, v.cooler_x)
+    xr, xc = cooler_centres(v, x)
+    compact = v._got.get("compact", False)
     low, top = v.cooler_z
     side = v.cooler_w*.5
     electric = "charge_in" not in p
     y = -max(side+.040, v.fan_r+.067)
     for hot, label in ((True, "coolant feed"), (False, "coolant return")):
         a = p["water_out" if hot else "water_in"]
-        e = (xr-.0375, .030-side, top-.12 if hot else low+.13)
+        e = (xr-(.023 if compact else .0375), .030-side, top-.12 if hot else low+.13)
         if hot:
             # 1017j's turn around the right side, with a branch on the water neck.
             way = [a, plus(a, (.020, 0, .050)), (x-.075, -.295, z+.15),
@@ -350,7 +359,9 @@ def cooling(v):
         for s, name in ((1, "charge in"), (-1, "charge out")):
             a = p[name.replace(" ", "_")]
             y1 = s*max(side+.050, v.fan_r+.080)
-            e = (xr+.073, y1, low+.8*(top-low))
+            # On the short bonnet bring the cast elbow back to the rear
+            # face of the tank so its full diameter clears the grille.
+            e = (xc-(.022 if compact else .012), y1, low+.8*(top-low))
             n.connect(name, "charge air", .088 if v.fan_r < .37 else .096, .033,
                       "inlet manifold" if s > 0 else "turbo", "charge cooler",
                       [a, plus(a, (.055, 0, 0)), (a[0]+.106, y1, a[2]-(.04 if s > 0 else 0)),
@@ -360,7 +371,9 @@ def cooling(v):
 
 def truck(lay):
     result = Network()
-    for i, piece in enumerate(lay.pieces(full=True)):
+    # The bonnet grille sets the installed depth of the cooler.
+    pieces = lay.full_pieces() if lay.cab.bonnets else lay.pieces(full=True)
+    for i, piece in enumerate(pieces):
         if piece.kind == "axle":
             result.install(axle_services(piece.v), piece.at, piece.prefix, piece.prefix)
         elif piece.kind == "rails":

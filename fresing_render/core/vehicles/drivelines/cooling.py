@@ -33,8 +33,7 @@ def cooling(v):
     fan, r, W = P["fan"], v.fan_r, v.cooler_w
     H, zc = v.cooler_z[1] - v.cooler_z[0], (v.cooler_z[0] + v.cooler_z[1]) / 2
     compact = v._got.get("compact", False)
-    xr = v.cooler_x if compact else max(fan[0] + .185, v.cooler_x)
-    xc = xr + (.050 if compact else .085)
+    xr, xc = lines.cooler_centres(v, fan[0])
     if not v.near:
         b.add(rbox("RADIATOR", "black", (.13, W, H), (xr + .03, 0, zc), 0, 0))
         return b.done()
