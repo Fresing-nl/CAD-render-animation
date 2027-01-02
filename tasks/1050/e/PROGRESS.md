@@ -1,5 +1,8 @@
 # 1050e – The joined app measured
 
+2 Jan, 20:48 UTC · All 60 large runs are in. On the farm, save went from 9.15 s to 16.26 s to 8.86 s. Next, retest the two smaller sizes in turn with the same repairs.
+![100,000 parts with a place](farm100.jpg)
+
 2 Jan, 20:04 UTC · Halfway through 100,000 parts with a place. Median open took 30.5 s before, 38.3 s joined and 29.8 s mended. Next, finish the other five turns.
 ![First five 100,000-part turns on the farm](firstfarm100.jpg)
 
