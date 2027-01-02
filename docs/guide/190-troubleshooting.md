@@ -4,8 +4,17 @@
 <a id="graphics-card"></a>
 ### Graphics card
 
-Fresing Render always uses the **graphics card** – NVIDIA, AMD Radeon RX / Pro or Intel Arc – and not the small
-graphics built into the processor, for the window (the 3D view, Live preview) and for renders.
+**Live preview** follows **Settings > General > Graphics**. The last sphere, the Z menu and shortcuts all
+use the same limit of 64 samples with noise removal. The top bar names the device selected for Cycles.
+The view shows the current sample and **Rendering Done** when it finishes. Turn on overlays to see the count.
+
+If you see **Processor** and want the card, click **Use graphics card** in the top bar. This selects Automatic
+on this PC and enables the card in the project. If the card runs out of memory, switch to **Solid** and
+reduce detail before trying again. A driver can still fall back to the processor or stop the render.
+
+In **PC check > Full**, **The view at rest and in motion** turns a village and leaves the preview alone for
+one minute. Look for zero scene updates and less than 2% of one processor core. Samples per second come
+from an eight-sample village picture, including setup. Card readings cover all programs on the card.
 
 - **Renders (Cycles)** use only the graphics card when the PC also has built-in graphics. An AMD processor's built-in
   Radeon and an AMD card are both "HIP" devices, and before this the app used both: the built-in one slowed the card

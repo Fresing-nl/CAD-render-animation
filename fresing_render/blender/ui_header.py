@@ -110,7 +110,7 @@ def _sync_views():
         _samples(space)
         if space.shading.type == "RENDERED":
             for region in area.regions:
-                if region.type == "HEADER":
+                if region.type in {"HEADER", "TOOLS"}:
                     region.tag_redraw()
         _VIEWS[space.as_pointer()] = (scene.session_uid, space.shading.type)
     _TEXT_OFF.intersection_update(_VIEWS)
@@ -467,10 +467,12 @@ def _draw_header(self, context):
     space = area.spaces.active
     # A key operator, a script and a new window need not publish an RNA
     # change. Do not write to the scene from a draw, or poll it at rest.
-    if not side_window(context.window) and context.scene:
-        if _VIEWS.get(space.as_pointer()) != (context.scene.session_uid, space.shading.type):
+    shading = getattr(space, "shading", None)
+    if shading and not side_window(context.window) and context.scene:
+        if (_VIEWS.get(space.as_pointer()) != (context.scene.session_uid, shading.type)
+                or (shading.type == "RENDERED" and not space.overlay.show_text)):
             _sync_later()
-    if space.shading.type == "RENDERED" and hasattr(context.scene, "cycles"):
+    if shading and shading.type == "RENDERED" and hasattr(context.scene, "cycles"):
         from . import lock, render
         device, repair = render.preview_device(context.scene)
         self.layout.label(text=f"{device} · {context.scene.cycles.preview_samples} samples")

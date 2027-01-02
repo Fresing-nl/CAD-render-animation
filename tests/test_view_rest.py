@@ -19,6 +19,7 @@ def test_open_then_sphere(monkeypatch):
     scene = bpy.context.scene
     view = next(a.spaces.active for a in bpy.context.screen.areas if a.type == "VIEW_3D")
     scene.render.engine = "CYCLES"  # as set by the importer
+    scene.cycles.samples, scene.render.resolution_percentage = 147, 73
     c = scene.cycles
     c.device, c.preview_samples, c.use_preview_denoising = "CPU", 1024, False
     monkeypatch.setattr(render, "setup_gpu", lambda: "GPU (OPTIX): Test card")
@@ -26,7 +27,12 @@ def test_open_then_sphere(monkeypatch):
     assert view.shading.type == "SOLID"
     view.shading.type = "RENDERED"  # the property of the last sphere
     assert (c.device, c.preview_samples, c.use_preview_denoising) == ("GPU", 64, True)
+    view.overlay.show_text = False
+    ui_header._sync_views()
+    assert view.overlay.show_text
     ui_header.apply_preview(scene, view, False)
+    assert not view.overlay.show_text
+    assert (c.samples, scene.render.resolution_percentage) == (147, 73)
 
 
 def test_full_truck_releases_helpers(monkeypatch, tmp_path):
@@ -80,6 +86,8 @@ def test_driver_once_and_only_live_cards(monkeypatch):
 
     def devices(kind):
         calls.append(kind)
+        if kind == "HIP":
+            raise RuntimeError("no driver")
         return [("NVIDIA GeForce RTX 3090", "OPTIX", "live")] if kind == "OPTIX" else []
 
     card = SimpleNamespace(id="live", use=False)
@@ -95,3 +103,10 @@ def test_driver_once_and_only_live_cards(monkeypatch):
     assert "3090" in render.preview_device(scene)[0]
     scene.cycles.device = "CPU"
     assert render.preview_device(scene) == ("Processor", True)
+
+
+def test_no_film_review_does_not_read_workspaces(monkeypatch):
+    from fresing_render.blender import ui_review_film as film
+    monkeypatch.setattr(film.notes, "scene_key", lambda scene: "")
+    monkeypatch.setattr(film.notes, "locked", lambda scene: pytest.fail("unnecessary workspace lookup"))
+    assert film._tick() > 0

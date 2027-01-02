@@ -479,6 +479,14 @@ def draw_messages(layout, context) -> None:
     message comes or goes; a longer text ends in "…" and is whole in the tooltip of the button beside it."""
     import textwrap
     msgs = messages(context)
+    if not msgs and preview_on(context):
+        from . import lock, render
+        device, repair = render.preview_device(context.scene)
+        if repair and not lock.scene_locked(context):
+            hint = "Click Use graphics card above the view."
+        else:
+            hint = "Low memory? Use Solid and reduce detail."
+        msgs = [("INFO", f"{device} · up to {context.scene.cycles.preview_samples} samples. {hint}")]
     text = "  ".join(t for _i, t in msgs)
     icon = "ERROR" if any(i == "ERROR" for i, _t in msgs) else "INFO"
     width = max(12, ui._chars_per_line(context, 22))

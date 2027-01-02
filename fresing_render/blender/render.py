@@ -52,8 +52,13 @@ def cycles_devices(prefs=None, fresh: bool = False) -> list:
     # cards from earlier starts. Ask once per backend for the live list.
     if hasattr(prefs, "get_device_list"):
         for backend in _DEVICE_ORDER:
+            try:
+                devices = prefs.get_device_list(backend)
+            except (TypeError, RuntimeError) as exc:
+                print(f"Fresing Render: could not read {backend} devices: {exc}")
+                continue
             found.extend(gpu_choice.Device(kind, name, ident)
-                         for name, kind, ident, *_ in prefs.get_device_list(backend) if kind == backend)
+                         for name, kind, ident, *_ in devices if kind == backend)
         _SEEN["devices"] = found
         return list(found)
     for backend in _DEVICE_ORDER:
