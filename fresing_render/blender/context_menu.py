@@ -59,12 +59,13 @@ ON_PART = ("Find in", "Zoom to it",
            "Use this set-up on…",                                 # task 0769 (on a sub-assembly or part, not a model)
            "Pattern…",                                            # task 0798
            "Let it float",                                        # task 0840b ("Take it out of the water" once it floats)
+           "Sprays water…",                                       # task 0898c
            "Remove…")                                             # task 0292
 ON_PROP = ("Let it float", "Drag over the ground", "Zoom to all", "Show all", "Paste")       # task 0840b
 ON_EMPTY = ("Zoom to all", "Show all", "Paste")
 CLIENT_DROPS = ("Fly around this", "Push in to this", "Follow this", "Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
                 "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…", "Pattern…",
-                "Let it float")
+                "Let it float", "Sprays water…")
 
 
 def _quiet() -> bool:
@@ -325,6 +326,7 @@ def _draw(self, context):
             layout.operator("fresing.one_part_again", text="One part again…", icon="MESH_CUBE").part = (
                 part.name if bodies.split_parent(part) is not None else ob.name)
     _draw_float(layout, context, ob)             # task 0840b
+    _draw_jet(layout, context, ref(1, HIT["part"]) if HIT["part"] else ob)       # task 0898c
     if _shows(sc, "structure.remove"):
         layout.separator()
         layout.operator("fresing.remove", text="Remove…", icon="TRASH")
@@ -341,6 +343,15 @@ def _draw_float(layout, context, ob) -> None:
         layout.operator("fresing.float_remove", text="Take it out of the water", icon="MOD_OCEAN").selected = True
     else:
         layout.operator("fresing.float_add", text="Let it float", icon="MOD_OCEAN")
+
+
+def _draw_jet(layout, context, ob) -> None:
+    """Task 0898c: water out of the part that was right-clicked, where it was clicked."""
+    if not _shows(context.scene, "scene.jets"):
+        return
+    layout.operator_context = "INVOKE_DEFAULT"
+    op = layout.operator("fresing.jet_add", text="Sprays water…", icon="MOD_FLUIDSIM")
+    op.here, op.part = True, ob.name
 
 
 def drag_text(context) -> str:

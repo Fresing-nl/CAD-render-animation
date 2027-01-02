@@ -89,7 +89,8 @@ FROZEN_WINDOWS = [
     "fresing.crane_arrive",                       # task 0847f
     "fresing.curve_shape",                        # task 0857b
     "fresing.demo_make", "fresing.drum_turns",    # task 0845b
-    "fresing.find_in_all", "fresing.find_joints", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save",
+    "fresing.find_in_all", "fresing.find_joints", "fresing.foundation", "fresing.foundation_sheet",
+    "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save",
     "fresing.ground_style_save",    # task 0869b
     "fresing.group_add",
     "fresing.import_settings", "fresing.instructions", "fresing.job_card", "fresing.lay_window",    # task 0532e

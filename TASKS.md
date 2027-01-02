@@ -805,7 +805,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1017g | **A truck for a game: files another program can take** (his BeamNG test) | worker | Opus · High | open – after 1017a's note and the list from his BeamNG chat; brief later (lead) | tasks/1017-trucks-in-full-detail.md |
 | 0897b | **A truck crane lifts something: click the thing, click the place** – clip for his OK (owner 25 Dec) | worker | Opus · High | **his OK (1 Jan): left out of 1041c for reeling the hook** | tasks/0897-truck-cranes-small-to-large.md |
 | 0898b | **Fill, carry, empty in the app, also in the user's own machine** – clip for his OK (owner 25 Dec) | worker | Opus · High | round 2 = 1037l (1 Jan) – `claude/sleepy-carson-atg0kp` | tasks/0898-vehicles-that-work-with-material.md |
-| 0898c | **Jets and sprays of water: fire monitor, hose, spray bar, mist** – clip for his OK (owner 25 Dec) | worker | Opus · High | round 2 = 1037m (1 Jan) – `claude/happy-bardeen-5xfn4a` | tasks/0898-vehicles-that-work-with-material.md |
 | 0898d | **Vehicles at work: tip, pour, dig and load, spread, put out a fire** (owner 25 Dec) | worker | Opus · Medium | later – after 0898b, c, 0884j and the vehicles | tasks/0898-vehicles-that-work-with-material.md |
 | 0899b | **A vehicle on the lift in the app; garages in one click** (owner 25 Dec) | worker | Opus · Medium | open – after 0860d, 0860e (0899a and 0895a's note are done) | tasks/0899-vehicle-lifts.md |
 | 0900a | **Boat lifts, slipways, ship lift, docks** – pictures for his OK (owner 25 Dec) | worker | Opus · Medium | **WAITING FOR HIS OK** – round 3 is on the page (30 Dec), from the reading – `tasks/answers/2026-12-30.md`, "Late evening" – `claude/zen-planck-9rkuq3` | tasks/0900-boat-lifts-and-launching.md |
@@ -847,13 +846,10 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0847g | **The wheels turn when it drives** – joins 0846c's path and 0847a's wheels | worker | Opus · Medium | done – 0.2.682 (26 Dec; this row was stale) | tasks/0847-vehicles-on-their-wheels.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
 | 0858c | **Cranes on a ship's deck: Invented ship cranes** | worker | Opus · Medium | **running** (26 Dec; branch claude/gallant-albattani-d7305v); pictures for his OK | tasks/0858-cranes-on-ships.md |
-| 0858h | **Cranes on a ship's deck: Foundation tools** | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1039-new-year-next.md |
 | 0860e | **A generator for workshops and yards: Cranes, mezzanines and doors in it** | worker | Sonnet · Medium | open – after 0626a, 0860c, 0860d (brief 24 Dec) | tasks/0860-workshop-generator.md |
 | 0860f | **A generator for workshops and yards: The number in saved workshops** | worker | Sonnet · Medium | open – after 0860d is on `main` (it changes the same `workshop_presets.py`, `maker_presets.py`); brief later (lead): tasks/0860/HALLS-API.md | tasks/0860-workshop-generator.md |
 | 0861d | **Sand and soil that move: Helper program and single grains** | worker | Opus · High | open – after 0861b, the owner's test; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861e | **Sand and soil that move: Final level (the bucket: 0898a)** | worker | Opus · High | open – after 0861d; brief later (lead). **Owner, 24 Dec: the bucket that scoops, carries and tips soil as a task of its own** – a simple heap may not need 0861d (lead to check) | tasks/0861-sand-that-moves.md |
-| 0862d | **Water that moves round things: Wheels and tracks, wet tyres** | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1039-new-year-next.md |
-| 0862f | **Water that moves round things: Hook, pipe, cable; dripping** | second AI | GPT-6.3 Astra · High | running (second AI) – `task/0862d-wet-things` | tasks/1039-new-year-next.md |
 | 0862g | **Water that moves round things: Real 3D water near the part** | worker | Opus · High | open – after 0861d, the owner's test; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0863c | **A real place from map data: "Real place" in the Outdoor tab** | worker | Opus · High | **his OK, green, queued** (30 Dec) – `claude/exciting-shannon-ssw60e` | tasks/0863-a-real-place.md |
 | 0863g | **A real place from map data: The map page in the browser** | worker | Sonnet · Medium | open – after after the new website is decided; brief later (lead) | tasks/0863-a-real-place.md |
@@ -921,8 +917,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1035m | **Other special buildings: castle, station hall, stadium, museum …** – pictures for his OK | – | – | waits: 1035l, 1018y3; brief later (lead) (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035n | **Landmarks from recipes: the first twelve** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | built, read: good; **waits for his look** (Reviews page, 2 Jan) | tasks/1043-the-world-round-2.md |
 | 1035z | **All of 1035 in Real place, each part a tick and a merge of its own; six places measured** – pictures for his OK | second AI | GPT-6.3 Astra · High | built and read (1 Jan): goes in with 1041f – `task/1035z-whole-world` | tasks/1040-his-priorities-of-1-january.md |
-| 1037a | **The wake when a ship slows down; a faster wake** (owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
-| 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1037c | **Loaders and dumpers, round 3: engineering and hydraulics, the 20 t loader first** (0891f; owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: engine covers and all round the engine → 1042e** | tasks/1037-his-remarks-of-31-december.md |
 | 1037f | **Yards, quays and fields by kind of work** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: looks ok, many more types → 1043h** | tasks/1037-his-remarks-of-31-december.md |
 | 1037g | **Fences, walls, hedges: winter, untrimmed, sizes, and which stands where** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his answer 1 Jan: looks ok, many more types → 1043h** | tasks/1037-his-remarks-of-31-december.md |
@@ -931,9 +925,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1037j | **A look at two clips: fill, carry, empty; jets and sprays** (owner 31 Dec; findings) | second AI | GPT-6.3 Astra · Medium | **done – findings** (1 Jan): `tasks/1037/CLIPS-2nd.md` → 1037l, 1037m | tasks/1037-his-remarks-of-31-december.md |
 | 1037k | **Seasons for the whole place, the far land with it** (owner 31 Dec) – pictures for his OK | second AI | – | waits: 1020h, 1035j on `main`; brief later (lead) (31 Dec) | tasks/1037-his-remarks-of-31-december.md |
 | 1037l | **Fill, carry, empty, round 2** (0898b; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | his answer 1 Jan “not yet” may have been a slip (2 Jan): on the Reviews page again | tasks/1037-his-remarks-of-31-december.md |
-| 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK | second AI | GPT-6.3 Astra · High | **his OK (1 Jan): goes in with 1041a** | tasks/1037-his-remarks-of-31-december.md |
 | 1044c | **The cable run and the cut: picks, warnings and depths that are right** (dry run) | second AI | GPT-6.3 Astra · High | built, read: good; third run going (2 Jan 02:15) | tasks/1044-what-a-dry-run-found.md |
-| 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) | second AI | GPT-6.3 Astra · High | built, read: good; its run is red in the joints: **round 2 can start** (tasks/answers/2027-01-02.md) | tasks/1041-his-yes-of-1-january.md |
 | 1041d | **One truck: 1017q, o, n1, n2 joined, and the suspension that clashes** (1019a; his word 1 Jan) – film and pictures | second AI | GPT-6.3 Astra · High | built, read: good; its run is red in the joints: **round 2 can start** (tasks/answers/2027-01-02.md) | tasks/1041-his-yes-of-1-january.md |
 | 1041f | **The world goes in** (1035z with 1020e, h, i, 1035a – l; rivers, ways and the moor brook off as standard) | second AI | GPT-6.3 Astra · High | built, read: good; its run is red in the joints: **round 2 can start** (tasks/answers/2027-01-02.md) | tasks/1041-his-yes-of-1-january.md |
 | 1041g | **More to put under a load: timber, notched beams, saddles, rubber mats** (his words on 0889d) – pictures for his OK | second AI | GPT-6.3 Astra · Medium | built, read: good; **waits for his look** (Reviews page, 2 Jan) | tasks/1041-his-yes-of-1-january.md |
@@ -1080,6 +1072,14 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018w4 | **Shops, awnings and terraces** · tasks/1018-buildings-of-every-kind.md | train |
 | 1018w5 | **Close finishes** · tasks/1018-buildings-of-every-kind.md | train |
 | 1044b | **Find joints and a built-in crane** · tasks/1044/b/REPORT.md | 0.2.758 |
+| 1041a | **His yes, joined: water, sea, lifting tools** (1037a, 1037b, 1037m, 0862d, 0858h) · tasks/1041-his-yes-of-1-january.md | train |
+| 0858h | **Cranes on a ship's deck: Foundation tools** · tasks/1039-new-year-next.md | train |
+| 1037m | **Jets and sprays, round 2** (0898c; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | train |
+| 0898c | **Jets and sprays of water: fire monitor, hose, spray bar, mist** – clip for his OK (owner 25 Dec) · tasks/0898-vehicles-that-work-with-material.md | train |
+| 0862f | **Water that moves round things: Hook, pipe, cable; dripping** · tasks/1039-new-year-next.md | train |
+| 0862d | **Water that moves round things: Wheels and tracks, wet tyres** · tasks/1039-new-year-next.md | train |
+| 1037b | **The wet at the hull, round 3** (0864a; owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | train |
+| 1037a | **The wake when a ship slows down; a faster wake** (owner 31 Dec) – clip for his OK · tasks/1037-his-remarks-of-31-december.md | train |
 | 1038c | **Five finished tasks in one (1017j, 1036b, 1036a, 1036d, 1036f)** – cable dragging, Heavy timing and towing checks · tasks/1039-new-year-next.md | 0.2.757 |
 | 1017j | **The cab's six parts made one** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** · tasks/1017-trucks-in-full-detail.md | 0.2.757 |

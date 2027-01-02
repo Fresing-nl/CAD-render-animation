@@ -7021,6 +7021,41 @@
 "short": "Vehicle paint"
 },
 {
+"id": "scene.jets",
+"title": "Sprays water: jets, spray bars, mist, a burst pipe",
+"family": "scene",
+"panel": "FRESING_PT_jets",
+"fold": "",
+"button": "fresing.jet_add",
+"text": "",
+"prop": "",
+"guide": "sprays-water",
+"tour": [
+"jets",
+"jets_film"
+],
+"pccheck": [
+"scene.jets"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"set up a particle system by hand for every nozzle, aim it, stop it at each thing in its way and paint the ground wet where it lands"
+],
+"headline": false,
+"short": "Sprays water"
+},
+{
 "id": "scene.vehicles_own",
 "title": "Save as mine: your own vehicles, for every project, your department or your company",
 "family": "scene",
@@ -9533,6 +9568,35 @@
 "short": "Ships move water"
 },
 {
+"id": "scene.moving_water_ford",
+"title": "Cross a ford or lift a dripping part out of the water",
+"family": "scene",
+"panel": "FRESING_PT_moving_water",
+"fold": "",
+"button": "fresing.moving_water_tick",
+"text": "",
+"prop": "",
+"guide": "moving-water-ford",
+"tour": [
+"moving_water_ford"
+],
+"pccheck": [
+"scene.moving_water_ford"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Wet tracks"
+},
+{
 "id": "scene.real_place",
 "title": "Real place: a spot on the map made as ground, streets, water, plants and buildings",
 "family": "scene",
@@ -11398,6 +11462,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Multi-crane lift"
+},
+{
+"id": "lifting.foundation",
+"title": "Upend a monopile through a gripper and set a transition piece",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.foundation",
+"text": "",
+"prop": "",
+"guide": "foundation-tools",
+"tour": [
+"foundation"
+],
+"pccheck": [
+"lifting.foundation"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Foundations"
 },
 {
 "id": "lifting.path",

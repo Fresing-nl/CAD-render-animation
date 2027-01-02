@@ -509,6 +509,9 @@ def gear_of(load):
     """Task 0547: the load's set from the Lifting gear window as the sheet's ``Gear`` (name + list), or None."""
     if load is None:
         return None
+    if hasattr(load, "get") and load.get("fr_foundation"):
+        from . import lifting_foundation as foundation
+        return foundation.gear_list(foundation.job(load))
     from . import gear_window as GW
     if not GW.has_set(load):
         return None
@@ -701,6 +704,14 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     if swing.swings(scene, crane):                      # task 0803b
         notes.insert(1, LS.SWINGS)
     sample = bool(ro.sample)
+    if load is not None and load.get("fr_foundation"):
+        from . import lifting_foundation as foundation
+        from ..core.lifting_path import Row
+        sample = True
+        notes[1:1] = foundation.report(scene, load).splitlines()
+        notes.insert(1, "The crane rows use the full suspended load. C9 below is at the pose shown.")
+        rows = [*rows, *(Row("foundation_"+str(i), name, value="not checked", words=name+" not checked")
+                         for i, name in enumerate(("Hinge structure", "Gripper", "Water on pile", "Ovalisation")))]
     if sample:
         notes.insert(0, core.SAMPLE_MARK)
     proj = _base(scene) if bpy.data.filepath else "not saved yet"

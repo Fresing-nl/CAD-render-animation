@@ -40,11 +40,16 @@ It changes only what changed; call `soon(scene)` after anything that may matter,
   ponds and lakes, never for a track (one hull in the water) or a wheel. A part that comes out of the sea into a river shows no band until
   the sea's film has dried (`wading_machine.wet_from_sea`, read from its keys).
 - **Mud in rivers:** `wading.Bed` lies under every water and gives no cloud (None): then `Stirs` does it, except in the sea.
-- **0862d (wet tyres):** the band turns with the wheel already and dries by `DRIES`; tracks on the ground are not there.
+- **0862d/f:** moving painted parts and wheels use `wet_paths` and the sea’s own shader. A keyed sea coat takes priority. Standing parts keep their river band.
 
 ## 4. Wheels and cars (0862d)
 `_wheels` reads a vehicle's wheels (0847's `spec`), `_turning` a round part on a lying Rotate joint. Both give `Thing(wheel=radius,
-axle=…)`; nothing else is done with a car yet.
+axle=…)`. `moving_water_out.vehicle` finds the powered top, `members` includes the trailers.
+`Runtime.runoff` holds a `core.water_out.Film` on the same zero-based paths as the solver. Its launches and marks
+are time ordered. `prints` and `runoff` are derived quad meshes. As with spray the save handler empties them.
+The optional bed method `prints(scene, ob, film)` selects live sand and follows the height changes.
+`core.water_lift.Lift` adds short ribbons, impact rings and crowns. A slender line below two cells gets
+a None pose in the solver. Its visible contact is sampled on the drawn surface, including the sea displacement.
 
 ## 5. Ground that changes (0861)
 `moving_water.BEDS.append(fn)`: `fn(scene, patch)` → None, or an object with `ground(frame)` (the bed's heights on the patch's cells,

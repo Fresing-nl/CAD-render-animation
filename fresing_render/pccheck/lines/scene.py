@@ -520,6 +520,7 @@ def scene_water_edge(ctx):
     bad = W.test_errors(scene)
     _check(not bad, "; ".join(bad))
     float_example.camera(scene, "Wet edge", eye=(5.0, -3.0, 2.2), at=(0.2, 2.6, 1.0), lens=35.0)
+    scene.frame_set(1 + round(W.UP * scene.render.fps))       # sample the dip before showing the crate lifted out
     scene.frame_set(1 + round((W.UP + 1.1) * scene.render.fps))
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "water_edge", "The crate just out of the sea (processor, draft)", model_check=False)
@@ -1082,6 +1083,67 @@ def scene_float(ctx):
     _check(all(np.allclose(np.array(ob.matrix_basis), m, atol=1e-5) for ob, m in zip(obs, rest)),
            "Stop did not put everything back")
     return f"{said}; {moved}"
+
+
+@line("scene.jets", "Sprays water: a monitor, a spray bar, a cone, a burst pipe", "next",
+      what="A water truck (test model) drives, its spray bar wets the road, the monitor on its tank swings over a container and "
+           "shuts; the same picture comes from playing and from a jump. One small picture in the swing (processor, draft): judge "
+           "a white, ragged arc of water that breaks up into drops and mist, and a dark, wet lane behind the truck", order=1442)
+def scene_jets(ctx):
+    import numpy as np
+
+    from ..checks import JETS
+    from ...blender import animation, jets, jets_example as X
+    from ...blender.tour_sets import jets as tour_jets
+    scene = ctx.fresh(JETS)
+    t0 = time.time()
+    o = X.set_up(scene)
+    _update()
+    ctx.metric("set up", time.time() - t0, "s")
+    said = tour_jets._check_jets(scene)
+    key = o["nozzles"]["monitor"]
+    # one large jet alone, a picture in the view
+    others = [it.key for it in jets.items(scene) if it.key != key]
+    for k in others:
+        jets.get(scene, k).on = False
+    jets.get(scene, key).on = True
+    jets.sync(scene)
+    took = []
+    for f in range(2, 14):
+        scene.frame_set(f)
+        took.append(jets.STATS["draw_ms"])
+    ctx.metric("one large jet, a picture", min(took), "ms")
+    jets.get(scene, key).on = False
+    for k in others:
+        jets.get(scene, k).on = True
+    t0 = time.time()
+    r = animation.bake(scene, o["animation"])
+    ctx.metric("build", time.time() - t0, "s")
+    _check(not r["warnings"], "; ".join(r["warnings"]))
+    film = tour_jets._check_film(scene)
+
+    def places():
+        out = {}
+        for ob in jets._drawn(scene):
+            v = np.empty(3 * len(ob.data.vertices), np.float32)
+            if len(v):
+                ob.data.attributes["position"].data.foreach_get("vector", v)
+            out[ob.name] = v
+        return out
+    for f in range(136, 141):
+        scene.frame_set(f)
+    played = places()
+    scene.frame_set(20)
+    scene.frame_set(140)
+    jumped = places()
+    _check(played.keys() == jumped.keys() and all(np.array_equal(played[k], jumped[k]) for k in played),
+           "a jump gave another picture than playing")
+    X.camera(scene, "PC check water")
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "jets", "Sprays water: a monitor over a container (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _check(not jets.built(scene), "Stop did not take the film of the water off")
+    return f"{said}; {film}"
 
 
 @line("scene.float_hits", "Let it float: a boat bumps into containers and rocks one", "0.2.676",
@@ -5536,3 +5598,25 @@ def maker_world_handoff(ctx):
         P.skip(scene, cards[0])
         _check(scene[MP.MADE] == before, "the list changed the village")
     return "Two text files, one skipped card, no change to the village"
+
+
+@line("scene.moving_water_ford", "Through a ford on wheels and tracks", "next",
+      what="Build the crossing, check the van's four wheels, both tracks and the wet prints. Jump back to check "
+           "that the drops return to the same places.", order=2647)
+def scene_moving_water_ford(ctx):
+    import numpy as np
+    from ...blender import animation, moving_water as MW, moving_water_ford as ford
+    scene = ctx.fresh(os.path.join(DATA, ford.MODEL), quality="draft")
+    a, van, _ = ford.set_up(scene)
+    animation.bake(scene, a)
+    result = ford.check(scene)
+    rt = MW.runtime(scene)
+    k = int(rt.runoff.air[len(rt.runoff.air) // 3, 0])
+    scene.frame_set(rt.first + k)
+    MW.sync(scene)
+    before = rt.runoff.drops(k)[0]
+    scene.frame_set(rt.first + k + 3)
+    scene.frame_set(rt.first + k)
+    _check(len(before) and np.array_equal(before, rt.runoff.drops(k)[0]) and not rt.failed, "Drops changed on a jump")
+    _check(MW.ticked(scene, van) == van, "The van lost its tick")
+    return result

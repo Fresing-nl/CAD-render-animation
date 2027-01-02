@@ -43,7 +43,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from . import vessel_work as VW
+from . import vessel_work as VW, wake_release as release
 
 G = VW.G
 KNOT = VW.KNOT
@@ -513,21 +513,30 @@ class PassageMap:
         cy0, cy1 = np.clip(iy, 0, h - 1), np.clip(iy + 1, 0, h - 1)
         nx, ny = np.clip(np.floor(fx + 0.5).astype(int), 0, w - 1), np.clip(np.floor(fy + 0.5).astype(int), 0, h - 1)
 
-        def smooth(a):
-            return ((a[cy0, cx0] * (1 - ax) + a[cy0, cx1] * ax) * (1 - ay)
-                    + (a[cy1, cx0] * (1 - ax) + a[cy1, cx1] * ax) * ay)
-        val, near = smooth(img), img[ny, nx]
+        # Fetch each corner only once. The same four distances give the bend.
+        corners = (cy0*w+cx0, cy0*w+cx1, cy1*w+cx0, cy1*w+cx1)
+
+        def square(a):
+            flat = a.reshape(-1, 4)
+            return [flat.take(i, axis=0) for i in corners]
+
+        def smooth(q):
+            a, b, c, d = q
+            return ((a * (1 - ax) + b * ax) * (1 - ay) + (c * (1 - ax) + d * ax) * ay)
+
+        q = square(img)
+        val, near = smooth(q), img.reshape(-1, 4).take(ny*w+nx, axis=0)
         meet = (np.abs(val[..., 0] - near[..., 0]) > GUARD * self.texel)[..., None]
         val = np.where(meet, near, val)
         if self.wide is None:
-            beam, lead = np.full(x.shape, self.beam), np.full(x.shape, self.lead)
+            beam, lead = np.broadcast_to(self.beam, x.shape), np.broadcast_to(self.lead, x.shape)
         else:
             k = slice(0, 2) if layer == "last" else slice(2, 4)
-            two = np.where(meet, self.wide[ny, nx][..., k], smooth(self.wide)[..., k])
+            two = np.where(meet, self.wide[ny, nx][..., k], smooth(square(self.wide))[..., k])
             beam, lead = two[..., 0], two[..., 1]
-        s = img[..., 2]
-        gx = (s[cy0, cx1] - s[cy0, cx0]) * (1 - ay[..., 0]) + (s[cy1, cx1] - s[cy1, cx0]) * ay[..., 0]
-        gy = (s[cy1, cx0] - s[cy0, cx0]) * (1 - ax[..., 0]) + (s[cy1, cx1] - s[cy0, cx1]) * ax[..., 0]
+        a, b, c, d = [v[..., 2] for v in q]
+        gx = (b-a) * (1 - ay[..., 0]) + (d-c) * ay[..., 0]
+        gy = (c-a) * (1 - ax[..., 0]) + (d-b) * ax[..., 0]
         bend = np.clip(self.texel / np.maximum(np.hypot(gx, gy), 0.1 * self.texel) - 1.0, *BENT)
         return Reading(val[..., 0], val[..., 1], val[..., 2], val[..., 3], beam, lead, np.where(meet[..., 0], 0.0, bend))
 
@@ -561,10 +570,18 @@ class Passages:
     _U: np.ndarray | None = None
     _o: tuple = ()
     _w: tuple = ()
+    variable: bool = False
+    groups: tuple | None = None
+    onset: float = 0.
+    last_motion: float = math.inf
+    straight: Passages | None = None  # closed form also for a driven boat forced to make pictures
 
     @property
     def layers(self) -> tuple:
         return ("last", "first") if self.map is not None and self.map.first is not None else ("last",)
+
+    def released(self, t):
+        return smoothstep(self.onset, self.onset + release.CHANGE, t) if self.groups is not None else 0.
 
     def way_at(self, t):
         """The way sailed at time ``t`` (m; 0 at the first frame): the ONE new keyed number."""
@@ -620,12 +637,15 @@ def passages(tr: Track, hull: Hull, folder: str | None = None, always_map: bool 
     e, n = math.cos(course), math.sin(course)
     rx, ry = w.x - w.x[0], w.y - w.y[0]
     one_speed = float(np.abs(w.U - Um).max()) <= 0.001 + 0.002 * Um
+    straight = None
     if before > 0.0 and one_speed and np.ptp(w.beam) < 0.01 * hull.hb and np.ptp(w.lead) < 0.01 * hull.hb \
             and np.abs(ry * e - rx * n).max() < 0.01 and np.abs(rx * e + ry * n - Um * (w.t - w.t[0])).max() < 0.01:
         p = Passages(STRAIGHT, reach, float(np.median(w.beam)), float(np.median(w.lead)), float(w.t[0]),
                      float(w.x[0]), float(w.y[0]), course, Um, None, before, **tables)
         if not always_map:
             return p
+        if np.ptp(w.U) < 1e-8 and np.ptp(w.lead) < 1e-8 and np.ptp(w.beam) < 1e-8 and np.abs(ry*e-rx*n).max() < 1e-8:
+            straight = p
     m = None
     key = fingerprint(tr, hull, texel)
     if folder:
@@ -634,7 +654,10 @@ def passages(tr: Track, hull: Hull, folder: str | None = None, always_map: bool 
         m = _make_map(w, seg, way, hull, reach, before, course, texel)
         if folder:
             write_map(m, folder, key)
-    return Passages(MAP, reach, m.beam, m.lead, float(w.t[0]), map=m, lead_s=before, **tables)
+    last = float(w.t[min(np.flatnonzero(shown)[-1]+1, len(w.t)-1)])
+    return Passages(MAP, reach, m.beam, m.lead, float(w.t[0]), map=m, lead_s=before,
+                    variable=not one_speed, onset=release.onset(tr), groups=release.table(tr, hull) if not one_speed else None,
+                    last_motion=last if not shown[-1] else math.inf, straight=straight, **tables)
 
 
 def _first_course(w: _Way, way) -> float:
@@ -1117,7 +1140,7 @@ def tidy(folder: str, keep: int = 20) -> int:
                 pass
     gone = 0
     for n in old[max(int(keep), 0):]:
-        for end in (".json", "_last.exr", "_first.exr", "_wide.exr"):     # (the .json first: never half a map)
+        for end in (".json", "_last.exr", "_first.exr", "_wide.exr", "_following.exr"):     # (the .json first: never half a map)
             try:
                 os.remove(os.path.join(folder, n + end))
             except OSError:
@@ -1388,7 +1411,7 @@ def wave_high(U, hull: Hull):
 
 
 def kelvin_now(knots_now):
-    """Her waves calm down when she slows to a stop (0 … 1)."""
+    """The strength at emission, or now for water still attached to the hull."""
     return smoothstep(KELVIN_NOW[0], KELVIN_NOW[1], knots_now)
 
 
@@ -1403,11 +1426,22 @@ def kelvin(xb, y, U, hull: Hull):
     """Height (m) of the vessel's waves ``xb`` m behind her leading end along the way and ``y`` off it: Kelvin's pattern;
     above Froude number FAST[0] the transverse waves fade and the divergent ones give way to the straight ridges of the
     narrow V (``ridge``)."""
-    out = np.zeros(())
+    xb, y, U = np.broadcast_arrays(xb, y, U)
+    out = np.zeros(xb.shape)
+    # The discriminant of the two Kelvin roots is negative outside this wedge.
+    # The second source lies further aft. Neither train can reach those points.
+    use = (xb > np.sqrt(8.) * np.abs(y)) & (U > .05)
+    if not use.any():
+        return out
+    xb, y, U = xb[use], y[use], U[use]
+    z = 0.
     for k, (at, share) in enumerate(trains(xb, U, hull)):
+        if k and not np.any(share):
+            break
         size, one, two, _tt, _td = kelvin_parts(at, y, U, hull)
         more = ridge(at, y, U, hull)[0] if k == 0 else 0.0
-        out = out + np.where((at > 0.0) & (np.asarray(U, float) > 0.05), share * size * (one + two + more), 0.0)
+        z = z + share * size * (one + two + more)
+    out[use] = z
     return out
 
 
@@ -1517,24 +1551,71 @@ def goes_ahead(lead, hull: Hull):
 FIELDS = ("foam", "late", "bubbles", "slick", "arms", "outer", "rows", "threads", "kelvin", "bow", "churn", "trough", "rooster")
 
 
+def propagation(age, xs, speed, variable):
+    """Travel of a crest from the local passage. Only a source at the hull uses today's speed."""
+    if not variable:
+        return xs, 1.
+    # The map ahead can already contain the *later*, slower passage.
+    # Until the stern passes, measure from the live bow. Back-extrapolating
+    # a future speed creates a false crest out in front before the stop.
+    share = smoothstep(0., release.DETACH, age)
+    return xs + share * (age*speed - xs), 1. - smoothstep(*release.OLD, age)
+
+
 def of_reading(r: Reading, t: float, way: float, knots_now: float, hull: Hull, load=0.0, wob=0.0,
-               reach: float = REACH) -> dict:
+               reach: float = REACH, variable=False, groups=False) -> dict:
     """Every field from one layer's numbers at time ``t``, the way sailed and the speed being ``way`` and ``knots_now``."""
     age, xs = t - r.T, way - r.s
     near, fore, sail = edge(r.d, reach), np.where(age > 0.0, 1.0, 0.0), goes_ahead(r.lead, hull)
-    high, white = trough(r.d, xs, r.U, hull)
+    travel, life = propagation(age, xs, r.U, variable)
+    strength = kelvin_now(r.U / KNOT if variable else knots_now)
+    live = knots_now * KNOT if variable else r.U
+    high, white = trough(r.d, xs, live, hull)
+    tail = smoothstep(0., 1.6*hull.hb, xs) if variable else 1.
     return {"age": age, "xs": xs,
-            "foam": foam(r.d, age, r.U, hull, wob, r.beam, reach), "late": foam_late(age, r.U, hull),
-            "bubbles": bubbles(r.d, age, r.U, hull, wob, r.beam, reach),
+            "foam": tail * foam(r.d, age, r.U, hull, wob, r.beam, reach), "late": foam_late(age, r.U, hull),
+            "bubbles": tail * bubbles(r.d, age, r.U, hull, wob, r.beam, reach),
             "slick": slick(r.d, age, r.U, hull, wob, r.beam, reach),
             "arms": arms(r.d, xs, age, r.U, hull, r.beam, reach) * fast_arms(r.U, hull),
             "outer": outer(r.d, xs, r.lead, age, r.U, hull, r.bend) * near * sail,
             "rows": rows(r.d, xs, r.lead, r.U, hull) * near * sail * kelvin_now(knots_now),
             "threads": threads(r.d, xs, r.lead, r.U, hull) * near * sail * kelvin_now(knots_now),
-            "kelvin": kelvin(xs + r.lead, r.d, r.U, hull) * near * kelvin_now(knots_now),
-            "bow": bow(xs + r.lead, r.d, r.U, hull)[0] * near * sail * kelvin_now(knots_now),
+            "kelvin": 0. if groups else kelvin(travel + r.lead, r.d, r.U, hull) * near * strength * life,
+            "bow": bow(xs + r.lead, r.d, live, hull)[0] * near * sail * kelvin_now(knots_now),
             "churn": churn(r.d, xs, load, hull) * near * fore * sail * speed_on(r.U),
             "trough": high * near * sail, "rooster": white * near * sail}
+
+
+def _patch(r, t, way, kn, h, load, wob, reach, variable, groups):
+    """Cull clear water before doing the expensive trigonometry and foam bands.
+    Keep the passage numbers and the lace threshold even where the water is clear.
+    The bell-shaped outer bands and bow are below exp(-25) beyond these margins.
+    """
+    if r.d.size < 512 or np.ndim(t) or np.ndim(load) or h.props:
+        return of_reading(r, t, way, kn, h, load, wob, reach, variable, groups)
+    age, xs, b = t - r.T, way - r.s, h.hb
+    d = np.abs(r.d)
+    xb = np.maximum(xs+r.lead, 0.)
+    xp = np.maximum(xs, 0.)
+    tp = np.tan(wake_angle(h.froude(r.U)))
+    fan = np.maximum(r.beam+ARM_WIDTH[0]+(tp+ARM_WIDTH[1])*xp, 3.2*b+BOW[3]*xb)
+    fan = np.maximum(fan, 1.8*half_width(age, r.U, h, r.beam) + np.abs(wob))
+    # A bent outside band grows to 1.8 times its normal width.
+    fan = np.maximum(fan, (1.7 + 5*.75*1.8)*b + (.85 + 5*.12*1.8)*tp*xb)
+    wave = (age*r.U + r.lead if variable else xb) * np.tan(KELVIN)
+    active = (d < reach) & (((xb > 0.) & (d < fan)) | (d < wave))
+    if active.sum() > .7 * d.size:
+        return of_reading(r, t, way, kn, h, load, wob, reach, variable, groups)
+    out = {k: np.zeros(d.shape) for k in FIELDS}
+    out.update(age=age, xs=xs, late=foam_late(age, r.U, h))
+    if active.any():
+        def pick(v):
+            return np.broadcast_to(v, d.shape)[active] if np.ndim(v) else v
+        small = Reading(*(pick(v) for v in r))
+        part = of_reading(small, t, way, kn, h, load, pick(wob), reach, variable, groups)
+        for k in FIELDS:
+            out[k][active] = part[k]
+    return out
 
 
 def fields(p: Passages, x, y, t: float, hull: Hull, load=0.0, wob=0.0, water: bool = False) -> dict:
@@ -1545,17 +1626,31 @@ def fields(p: Passages, x, y, t: float, hull: Hull, load=0.0, wob=0.0, water: bo
     if not water:
         ox, oy = p.shift_at(t)
         x, y = x + ox, y + oy
+    if p.kind == STILL or np.all(np.asarray(t) > p.last_motion + max(LIFE[1]*hull.trail, release.OLD[1], 12*BUB_FAR[1]*hull.trail)):
+        return {k: np.zeros(np.broadcast(x, y, t).shape) for k in (*FIELDS, "age", "xs")}
+    if p.straight is not None:
+        p = p.straight
     way, kn = p.way_at(t), p.knots_at(t)
+    end = p.last_motion + release.OLD[1]
+    strength = 1. - smoothstep(end-5., end, t) if np.isfinite(end) else 1.
+    mix = p.released(t)
+    detached = bool(np.all(mix == 1.))
+    strength = strength * (1. - mix)
+    extra = mix * release.height(p.groups, x, y, t, hull.hb) if np.any(mix) else 0.
     r = p.read(x, y)
-    a = of_reading(r, t, way, kn, hull, load, wob, p.reach)
+    a = _patch(r, t, way, kn, hull, load, wob, p.reach, p.variable, detached)
     if len(p.layers) == 1:
+        a["kelvin"] = a["kelvin"] * strength + extra
         return a
     r1 = p.read(x, y, "first")
-    b = of_reading(r1, t, way, kn, hull, load, wob, p.reach)
+    b = _patch(r1, t, way, kn, hull, load, wob, p.reach, p.variable, detached)
     older = b["foam"] > a["foam"]
     late = np.where(older, b["late"], a["late"])
     there = (a["xs"] + r.lead > 0.0) & (np.abs(r.d) < p.reach)
     out = {k: np.maximum(a[k], b[k]) for k in ("foam", "bubbles", "slick", "arms", "outer", "rows", "threads")}
     out.update({k: np.where(there, a[k], b[k]) for k in ("age", "xs", "kelvin", "bow", "churn", "trough", "rooster")})
+    if p.variable:
+        # A return over the old lane cannot erase the earlier travelling waves.
+        out["kelvin"] = (a["kelvin"] + b["kelvin"]) * strength + extra
     out["late"] = late
     return out

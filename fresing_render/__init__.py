@@ -286,9 +286,14 @@ def register():
     ui_pattern.register()                    # task 0798: the outlines while Pattern… is open
     vessel_motion.register()
     from .blender import underwater
+    from .blender import water_contact
+    water_contact.register()
     underwater.register()                    # task 0841: a camera in the water sees the sea from inside
     from .blender import floaters                # task 0840b
     floaters.register()
+    from .blender import jets, jets_view         # task 0898c
+    jets.register()
+    jets_view.register()
     from .blender import flex
     flex.register()                          # hoses and drag chains (task 0058): live shapes, clash hook
     from .blender import paths
@@ -669,10 +674,15 @@ def unregister():
     paths.unregister()
     from .blender import flex
     from .blender import underwater
+    from .blender import water_contact
+    water_contact.unregister()
     underwater.unregister()
     flex.unregister()
     from .blender import vessel_motion
     vessel_motion.unregister()
+    from .blender import jets, jets_view
+    jets_view.unregister()
+    jets.unregister()
     from .blender import floaters
     floaters.unregister()
     from .blender import film_check

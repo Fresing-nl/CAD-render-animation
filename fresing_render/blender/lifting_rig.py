@@ -871,6 +871,9 @@ def _cog_rest(load) -> np.ndarray:
 def rigging_mass(load) -> float:
     """kg: the slings (legs x mass per m + master link), a shackle per lift point, the spreader and its top legs. Task
     0604e: a set with slings round a part counts its slings (and whatever else hangs in it) without lift points."""
+    if hasattr(load, "get") and load.get("fr_foundation"):
+        from . import lifting_foundation
+        return lifting_foundation.job(load).gear.mass
     g = set_of(load)
     if not load.points and not (g is not None and has_wraps(load)):
         return 0.0
@@ -1772,6 +1775,8 @@ def hang(scene, crane, load) -> object:
     slings, shackles and spreader in the scene. Returns the Hang (its problems refuse: ValueError). Task 0490: refused
     in words when the hook is not over the load (a load not on the hook yet) or the load would hang in the ground or
     in a surface. Task 0610: refused for a load in a multi-crane lift (it is lifted there)."""
+    if hasattr(load, "get") and load.get("fr_foundation"):
+        raise ValueError("The foundation head carries this load. Choose the cranes in Foundation tools.")
     from . import lifting_multi
     no = lifting_multi.refusal(scene, load)
     if no:

@@ -201,6 +201,10 @@ def points(m: Moves, stream: Stream, at) -> np.ndarray:
         x = x + _on_at(m, m.sx, tb) - _on_at(m, m.sx, now) + dx * run
         y = y + _on_at(m, m.sy, tb) - _on_at(m, m.sy, now) + dy * run
         w = NOZZLE * stream.dia + SPREAD * run + DIFFUSE * np.sqrt(age)
+        # A forward jet at the stern meets the hull and spreads around both sides.
+        if not stream.side:
+            forward = VW.smoothstep(0., .6, np.cos(_at(m, jet, tb)))
+            w += .27 * run * forward
         up = VW.smoothstep(RISE[1], RISE[2], (0.5 * stream.dia + RISE[0] * run) / max(stream.depth, 0.5 * stream.dia))
         return np.stack([x, y, w, up, dx * w, dy * w], axis=-1)
 
@@ -222,7 +226,10 @@ def points(m: Moves, stream: Stream, at) -> np.ndarray:
     out[:, -1, :2] += p[:, -1, 4:]                                   # (its water lies still by then: a soft end)
     s = _mean_load(m, load, at) ** LOAD * np.exp(-ages / WHITE) * p[..., 3]
     if m.seen is not None:
-        s = s * _at(m, m.seen, born)
+        # A reversing screw still blows forward while the boat planes. Aft wash alone
+        # is already in the fast boat’s centre band. Follow the jet at emission.
+        seen = m.seen if stream.side else np.maximum(m.seen, VW.smoothstep(0., .6, np.cos(jet)))
+        s = s * _at(m, seen, born)
     s[:, -1] = 0.0                                                   # the chain's end: nothing left
     out[..., 3] = np.where(np.isfinite(s), s, 0.0)
     return out

@@ -55,6 +55,11 @@ fn(id="scene.true_colours", order=1461, title="Use the new colours: paint comes 
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
    guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17", changed="0.2.344",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.jets", order=1475.5, title="Sprays water: jets, spray bars, mist, a burst pipe", family="scene", panel="FRESING_PT_jets",
+   short="Sprays water", button="fresing.jet_add", guide="sprays-water", tour=("jets", "jets_film"), pccheck=("scene.jets",),
+   since="next", workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "set up a particle system by hand for every nozzle, aim it, stop it at each thing in its way and "
+                                 "paint the ground wet where it lands"))
 fn(id="scene.vehicles", order=1472, title="Vehicles: vans, trucks and trailers chosen from pictures, or at random", short="Vehicles",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="add-vehicles", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.705", changed="0.2.713", workspaces=("offshore", "product", "education", "lifting"),
@@ -439,6 +444,10 @@ fn(id="scene.moving_water_hulls", order=1518.6, title="Moves the water: a ship o
    tour=("moving_water_harbour",), pccheck=("scene.moving_water_hulls",), since="0.2.756", short="Ships move water",
    workspaces=("offshore", "education", "product"),
    manual_estimate=("use", 7200, "simulate the water round the hull in another program and bring its meshes in"))   # task 0862e
+fn(id="scene.moving_water_ford", order=1518.7, title="Cross a ford or lift a dripping part out of the water",
+   family="scene", panel="FRESING_PT_moving_water", button="fresing.moving_water_tick", guide="moving-water-ford",
+   tour=("moving_water_ford",), pccheck=("scene.moving_water_ford",), since="next", short="Wet tracks",
+   workspaces=("offshore", "education", "product", "lifting"))
 fn(id="scene.sea_more", short="Sea: more", order=1520, title="Sea: fetch, wave groups, crest length, swells, current, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="fetch", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))

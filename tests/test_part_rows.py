@@ -22,7 +22,7 @@ CRANE = os.path.join(HERE, "data", "test_crane_a.step")
 # the tour's sets that hold the lists (task 0476b: one row of every list in the table on the tour's models)
 SETS = ("float", "soil", "welds", "cutaway", "cylinder", "mill", "ring_lift", "hoses", "cables", "spool", "tracks", "atc", "coolant",
         "people",
-        "vessel_work", "lifting", "sequence", "vehicles", "tracksets", "platforms", "swashplate")
+        "vessel_work", "lifting", "sequence", "vehicles", "tracksets", "platforms", "swashplate", "jets")
 # lists none of those sets holds a row of: the test makes one (found, visibility) or the list is checked by the table
 NOT_ON_THE_TOUR = {"found", "visibility", "riders", "still", "trails",
                    "nozzles",           # the coolant set's nozzles are the tool's own (no nozzle row)
@@ -84,8 +84,8 @@ def test_the_table_every_list_once_with_an_index_a_kind_and_a_helper():
     kinds = {k.key for k in P.KINDS}
     for r in part_rows.ROWS:
         assert r.kind in kinds and r.kind != "structure", r.key
-        from fresing_render.blender import props, welds
-        cls = getattr(props, r.owner, None) or getattr(welds, r.owner)
+        cls = bpy.types.PropertyGroup.bl_rna_get_subclass_py(r.owner)
+        assert cls is not None, r.owner
         props = cls.bl_rna.properties
         assert props[r.index].type == "INT", r.key
         assert props[r.coll].type == "COLLECTION", r.key
@@ -117,13 +117,14 @@ def test_a_click_reaches_the_table(crane, monkeypatch):
     s.groups_index = 2
     s.groups_index = 2                     # the same row again: Blender ignores it, so does the table
     s.rules_index = 1
-    assert got == ["groups", "rules"]
+    s.jets.index = 1
+    assert got == ["groups", "rules", "jets"]
     part_rows.ACTIVE[0] = False
     try:
         s.groups_index = 3                 # a background Blender (a build, the queue): nothing runs
     finally:
         part_rows.ACTIVE[0] = True
-    assert got == ["groups", "rules"]
+    assert got == ["groups", "rules", "jets"]
 
 
 # ---------------------------------------------------------------------------

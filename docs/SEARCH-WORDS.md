@@ -44,6 +44,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | heave compensation, active heave, AHC, passive heave, PHC, constant tension, hook moves with the waves, load goes up and down | #winch-at-sea |
 | offshore lift check, dynamic amplification factor, DAF, off-lead check, resonance of the load, pendulum period, splash zone, winch too slow for the waves | #ship-crane-checks |
 | two cranes of one ship lift together | #multi-crane-sea |
+| foundation tools, monopile, upend a monopile through a gripper, upending, pile hinge, flange head, transition piece, boat landing | #foundation-tools |
 | A-frame, stern frame, gantry over the stern, tilting frame, launch frame, load per tilt | #a-frame |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
 | bevel, chamfer in the picture, sharp edges, razor sharp edges, edge highlight, line of light, rounding, looks like cg | #round-edges |
@@ -145,6 +146,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
+| water jet, spray, sprayer, sprinkler, fire hose, fire monitor, water cannon, deluge gun, nozzle water, mist cannon, dust suppression, water truck, wet road, high pressure cleaner, pressure washer, burst pipe, leak, foam jet, waterstraal, spuiten, brandslang, waterkanon, Wasserstrahl, Wasserwerfer, spritzen | #sprays-water |
 | float, floating, buoy, bob, sink, sinks, afloat, buoyancy, thrown overboard, let go in the water, drijven, schwimmen | #let-it-float |
 | bump, bumps, hit, hits, push aside, pushed away, ship hits container, bow wave, wash, rocked, squeezed, float through each other | #float-hits |
 | current, sea current, tide, tidal stream, drift, drifting, lean, leaning cable | #sea-current, #vessel-work-current |
@@ -207,7 +209,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | wake, trail, water behind the ship, turquoise water, churned water, calm lane, length of the wake | #vessel-work-trail |
 | speedboat, planing, planes, bow up | #vessel-work-fast |
 | heavy lift ship, semi-submersible ship, float-on, float on float off, ship sinks, load floats in, tugs, car carrier ramp, roll on roll off, ro-ro, jack-up legs, gangway to a platform, hatch covers open | #big-ships |
-| wet hull, waterline, splash, foam round a pile | #sea-edge |
+| wet hull, waterline, splash, foam round a pile, wet band, quay wall | #sea-edge |
 | second end, other end, last end, end of the lay, cable end over the stern, quadrant, quadrant lowering, second end lay | #second-end |
 | kabel, kabels, slang, slangen, sleepketting, kabelrups, schlauch, schläuche, kette, schleppkette | #cables, #hoses, #draw-chain |
 | render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |
@@ -274,9 +276,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | free hdri | #poly-haven |
 | render the place before the machine is imported | #surroundings-first |
 | make hills | #terrain-brushes |
-| drive into the water | #drive-into-sea |
-| how deep can the machine go | #drive-into-sea |
-| wet tracks | #drive-into-sea |
+| drive into the water, how deep can the machine go, wet tracks | #drive-into-sea |
 | cable run | #cable-run |
 | landfall | #cable-run |
 | open pit | #cable-run |

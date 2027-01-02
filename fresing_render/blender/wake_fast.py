@@ -324,7 +324,7 @@ def put_spray(scene, sea_ob, b: core.Boat, lay: dict, kn) -> None:
         ob.update_tag()
 
 
-def drive(ob, path: str, index: int, scene, kn, vals) -> bool:
+def drive(ob, path: str, index: int, scene, kn, vals, timed=False) -> bool:
     """``ob.path`` = ``vals`` over the live speed ``kn`` (a line between them), plus nothing: BIAS goes on the curve and a
     generator takes it off again. True when it was written."""
     want = np.column_stack([np.asarray(kn, float), np.asarray(vals, float) + BIAS]).astype(np.float32)
@@ -332,7 +332,8 @@ def drive(ob, path: str, index: int, scene, kn, vals) -> bool:
     fc = None
     if ad is not None:
         fc = ad.drivers.find(path, index=index) if index >= 0 else ad.drivers.find(path)
-    src = source(scene)
+    from . import wake
+    src = f'["{wake.PREFIX}t"]' if timed else source(scene)
     if fc is not None and fc.driver.type == "AVERAGE" and len(fc.driver.variables) == 1 \
             and len(fc.keyframe_points) == len(want):
         t = fc.driver.variables[0].targets[0]
@@ -388,6 +389,12 @@ def pose(scene, p) -> dict | None:
         return None
     sign = float(lay["sign"])
     u = (float(p[0]) - _origin(ob).x - float(lay["mid"][0])) * sign
+    from . import wake
+    film = wake.film(scene) or {}
+    if film.get("ride") and not film.get("drive"):
+        frames = np.arange(1, film["end"]+1)
+        lift, trim = lies(scene, u, frames)
+        return {"kn": (frames/film["fps"]).tolist(), "lift": lift.tolist(), "turn": (-sign*trim).tolist(), "timed": True}
     kn = core.speeds(core.TOP, b.length)
     ps = [core.running(b, k) for k in kn]
     return {"kn": [round(float(k), 4) for k in kn], "lift": [round(core.rise_at(b, q, u), 5) for q in ps],
@@ -409,7 +416,19 @@ def lies(scene, ahead: float, frames=None) -> tuple:
     at = [fc.evaluate(float(f)) for f in frames] if fc is not None else [kn] * len(frames)
     kn = core.speeds(core.TOP, b.length)
     ps = [core.running(b, k) for k in kn]
-    return (np.interp(at, kn, [core.rise_at(b, p, ahead) for p in ps]), np.interp(at, kn, [p.trim for p in ps]))
+    lift = np.interp(at, kn, [core.rise_at(b, p, ahead) for p in ps])
+    trim = np.interp(at, kn, [p.trim for p in ps])
+    film = wake.film(scene) or {}
+    if film.get("ride"):
+        from ..core import wake_release
+        tr, _ = wake.track_of(scene, film["end"], film["fps"])
+        lay = vessel_work.stored_layout(scene)
+        if tr is not None and lay:
+            hull = wake._hull(scene, lay, 1.)
+            z, pitch = wake_release.ride(tr, wake_release.table(tr, hull), hull, np.asarray(frames)/film["fps"])
+            lift += z + ahead * np.sin(pitch)
+            trim += pitch
+    return lift, trim
 
 
 def _origin(ob) -> Vector:
