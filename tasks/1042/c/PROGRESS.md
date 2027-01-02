@@ -1,5 +1,9 @@
 # 1042c · Boats and work ships
 
+**02 Jan 16:28 UTC** · The hopper dredger and bulk carrier are back in the connection tests. All 14 passed. Next are the moving parts at Light and the hull edges.
+
+![Hopper dredger and bulk carrier with the checked lines in orange](connections.jpg)
+
 **02 Jan 01:33 UTC** · JOINED. All five groups are together. The test schedule passed. This is the one full run for the lead. The two boats for your look follow separately.
 
 **02 Jan 01:30 UTC** · The work ships are aboard. Fixed two folding crane rests and ladder handrails on all three. Their 31 checks passed. Next is the final check against main.
