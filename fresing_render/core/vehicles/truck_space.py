@@ -564,9 +564,9 @@ class Layout:
             self.brings = {"roof": "beacon", "front": "marks", "rear": "marks"}
         else:
             self.brings = {}
+        taken = self.parts.on_mounts()
         for name in ("roof", "front", "side"):
             got, chosen = self.with_permit(name)
-            taken = self.parts.on_mounts()
             mine = len(self.many(name)[0]) if chosen else 0            # (what a wide load brings comes after them and stays away without a word)
             for k, (i, own) in enumerate(got):
                 t = F.module("thing", i)
@@ -959,6 +959,9 @@ class Layout:
                 continue
             M = self.seam.mounts.get(p.thing.mount)
             v = values(p.thing, p.own, self.facts(length=round(p.length, 3), **({"half": M.half, "deep": M.deep} if M else {})))
+            if M and p.thing.mount in ("roof_front", "roof_rear", "door"):
+                from .extras._mounts import measured
+                v = measured(self, p.thing.mount, v)
             out.append(P(p.thing, v, p.at, (1, p.side), kind="thing", node=cab_move.of_thing(self.cab, p.thing.mount)))
         if self.crane:
             out.append(P(self.crane, self.crane_v, (round(self.crane_x, 4), 0.0, z + self.crane_z), kind="crane"))
