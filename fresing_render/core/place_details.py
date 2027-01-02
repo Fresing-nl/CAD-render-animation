@@ -419,8 +419,18 @@ class Drawing:
         from . import road_edges, road_mountain, ways_small
         t = self.t
         rows = []
+        sections = {}
+
+        def section(name):
+            # One map way can enter the square twice or split at a junction.
+            sections[name] = index = sections.get(name, 0) + 1
+            return name if index == 1 else f"{name}/section/{index}"
+
+        walks = {}
         if "ways" in self.on:
             for name, q, tags, width in self.pl.raw.walks:
+                name = section(name)
+                walks[name] = (q, width)
                 # The cut line may have only two vertices over a long, uneven bank.
                 if tags.get("highway") != "steps":
                     a, b = P.cut_segments(q[:-1], q[1:], 2.)
@@ -460,15 +470,27 @@ class Drawing:
                             continue
             if "ways" in self.on and any(k.startswith(("sidewalk","cycleway")) for k in tags):
                 ln = r.line()
-                rows.append(dict(id=name, tags=tags, width=r.width,
+                rows.append(dict(id=section(name), tags=tags, width=r.width,
                                  line=np.column_stack([ln.xy, r.z_centre(ln.s)]).tolist()))
         if rows:
             plan = ways_small.build(rows, country=self.rd.country, edits=self.edits)
             self.paving(plan, "way")
-            if plan["pieces"] and not plan["left_out"]:
-                # Discard the temporary painted path only where the new tread
-                # owns the strip. Keep the paint on a refused route.
+            made = {p["id"] for p in plan["pieces"]}
+            if made.intersection(walks):
+                # Restore the ground only under successful replacements. A
+                # refused path still needs its paint, also at a crossing.
+                fallback = walks.keys() - made
+                keep = None
+                if fallback:
+                    from . import real_place
+                    keep = np.zeros(t.shape, bool)
+                    for name in fallback:
+                        real_place.mark_walk(t, keep, *walks[name])
                 for cells, shares in self.pl.raw.under_walks:
+                    if keep is not None:
+                        restore = ~keep[cells]
+                        cells = tuple(a[restore] for a in cells)
+                        shares = shares[:, restore]
                     t.paint[:, cells[0], cells[1]] = shares
                 t.refresh_all()
             for p in plan["pieces"]:
@@ -476,7 +498,7 @@ class Drawing:
 
     def paving(self, plan, kind):
         for row in plan["left_out"]:
-            self.note(row["id"], row["why"])
+            self.note(row["id"], row["reason" if kind == "way" else "why"])
         for p in plan["pieces"]:
             m = p["mesh"]
             vertices = np.asarray(m["verts"], float)

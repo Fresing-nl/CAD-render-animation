@@ -1149,11 +1149,17 @@ class _Maker:
         self.code[self.quay] = self.code_of("quay", {"concrete": 1.0})
         tread = None
         before = self.code.copy() if self.place.raw.walks else None
-        for rail, slot, wide, A, B in self._strip_groups():
+        for rail, slot, wide, walk, A, B in self._strip_groups():
             # Even a diagonal path between grid points needs the nearest vertices on its own surface.
             half = max(wide / 2, (0.6 if rail else 0.71) * t.step)
             d = P.near(g, A, B, half)
-            self.code[np.isfinite(d)] = self.code_of(("strip", slot), {slot: 1.0})
+            strip = self.code_of(("strip", slot), {slot: 1.0})
+            on = np.isfinite(d)
+            self.code[on] = strip
+            if before is not None and not walk:
+                # The replacement path lifts its own paint only. Ballast
+                # and painted service drives underneath still belong here.
+                before[on] = strip
             if not rail:
                 if tread is None:
                     tread = np.zeros(g.shape, bool)
@@ -1171,13 +1177,7 @@ class _Maker:
         if before is not None:
             saved = np.zeros(g.shape, bool)
             for _, line, _, width in self.place.raw.walks:
-                radius = max(.71*t.step, width/2)
-                win = t.window(*(line.min(0)-radius), *(line.max(0)+radius))
-                if win is None:
-                    continue
-                y,x = win
-                small = P.Grid((t.origin[0]+x.start*t.step,t.origin[1]+y.start*t.step),t.step,saved[win].shape)
-                saved[win] |= np.isfinite(P.near(small, line[:-1], line[1:], radius))
+                mark_walk(t, saved, line, width)
             cells = np.nonzero(saved & (before != self.code) & (self.w.own == 0))
             self.place.raw.under_walks.append((cells, table[before[cells]].T))
         total = np.zeros(g.shape, np.float32)
@@ -1194,12 +1194,13 @@ class _Maker:
 
     def _strip_groups(self):
         groups: dict = {}
+        walks = {id(q) for _, q, _, _ in self.place.raw.walks}
         for _th, q, wide, slot, rail in self.strips:
-            e = groups.setdefault((rail, slot, round(wide, 1)), [[], []])
+            e = groups.setdefault((rail, slot, round(wide, 1), id(q) in walks), [[], []])
             e[0].append(q[:-1])
             e[1].append(q[1:])
-        for (rail, slot, wide), (A, B) in sorted(groups.items()):
-            yield rail, slot, wide, np.vstack(A), np.vstack(B)
+        for (rail, slot, wide, walk), (A, B) in sorted(groups.items()):
+            yield rail, slot, wide, walk, np.vstack(A), np.vstack(B)
 
     def _paving(self):
         """Unblurred paving and strips, including the vertices that feed the faces along their edges."""
@@ -1404,6 +1405,15 @@ class _Maker:
             pl.notes.append("Some areas are cut off inside the square (the map file ends there): closed straight across.")
         pl.notes = list(dict.fromkeys(self.m.notes + pl.notes))
         return pl
+
+
+def mark_walk(t, mask, line, width):
+    """Mark the strip's grid vertices, including diagonal paths between points."""
+    radius = max(.71 * t.step, width / 2)
+    win = t.window(*(line.min(0) - radius), *(line.max(0) + radius))
+    if win is not None:
+        grid = P.Grid(t.win_rect(win)[:2], t.step, mask[win].shape)
+        mask[win] |= np.isfinite(P.near(grid, line[:-1], line[1:], radius))
 
 
 def _digits(s: str) -> int:
