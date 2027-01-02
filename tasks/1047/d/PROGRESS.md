@@ -1,5 +1,8 @@
 # 1047d · The farm, far off
 
+**16:44 UTC** · The app brought back the same animals after save, reopen and Build. [Sheep on the dike](../../1047_page/d/dike.mp4) is ready for its first movement check. Next is the lorry.
+![Sheep on the slope](dike.jpg)
+
 **16:39 UTC** · Shorter muzzle, rounder knees. Planted feet stay still on a slope at 24, 30 and 60 frames a second. [Walk and rise](walk.jpg) · [Other animals](flock.jpg). Next I’ll check the scene in Blender.
 ![Three cow poses, second drawing](cows.jpg)
 
