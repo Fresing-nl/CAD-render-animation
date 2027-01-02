@@ -39,7 +39,7 @@ Four lead turns of 1 and 2 January. Source: the list of every tool call the chat
 | 4 | **1051c** Two entries at one place settle themselves | joining rounds | after 1051a |
 | 5 | **1051e** Review rows from the task's own file | rows typed by hand | after 1051d |
 
-**Left out on purpose:** several cloud environments (the owner wants one for everything) · a second review system · a change to `AGENTS.md` (the second AI's part as a builder stands in `tasks/SECOND-AI.md`) · a new set of skills beside CLAUDE.md, `notes.py` and the briefs · a page to preview running work.
+**Left out on purpose:** four cloud environments (at most two, and only when 1051b's numbers say so) · a second review system · a change to `AGENTS.md` (the second AI's part as a builder stands in `tasks/SECOND-AI.md`) · a new set of skills beside CLAUDE.md, `notes.py` and the briefs · a page to preview running work.
 
 ---
 
@@ -72,7 +72,8 @@ Four lead turns of 1 and 2 January. Source: the list of every tool call the chat
 2. Else the same way as the game's engine: branch `tools/blender-5.2.3` there, made by one short job started by hand on GitHub from the official file, its sha256 checked against Blender's own list. Blender's licence text lies beside it. Minutes of that private repository are limited: one job, no schedule.
 3. `web_setup.sh` takes the official site first, then that branch, then says plainly that it failed. **Never an older Blender in its place.** Claude's sessions set up as before.
 4. `python3 tools/ready_check.py`: under 2 minutes, prints versions and paths, free memory and disk, starts the real Blender once under xvfb, one small real-app test. Last line "READY" or what is missing.
-5. One cloud environment for everything stays. Nothing in the owner's settings is changed by the task.
+5. Nothing in the owner's settings is changed by the task.
+6. **One cloud environment or two?** (owner, 2 Jan, 17:3x: more than one is fine when it is a real gain in usage and speed.) Measure on your machine, in minutes and GB: what a new task does before its first own work, by repository (fetching, set-up script, Blender, Godot), and what of it a task of the app and a task of the game each really need. Say what a second environment for the game alone would save per start, and what it would lack (game tasks also take machines out of the app). What cannot be measured from inside a task stands there as not measured. The lead and the owner decide; nothing is split by the task.
 
 **Done when**
 - [ ] In a **new** chat of the second AI: READY, and `ci_real_app.py --only pccheck` and one lesson ran there; times in the report
