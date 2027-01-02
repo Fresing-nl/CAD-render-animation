@@ -24,6 +24,13 @@ def example(name):
         eye, aim, lens = (138,-53,18), (100,0,1.3), 34
     if kind == 'running':
         eye, aim, lens = (121,-12,-4), (108,0,-5), 36
+    if swing:
+        site = dict(kind='swing_bridge', id='B', s=100, setup=2, slider=t)
+        eye, aim, lens = (79,-22,13), (103,0,1.3), 34
+        if kind == 'swingarm':
+            eye, aim, lens = (99,-17,3.05), (100,-5,2.4), 35
+        if kind == 'swingring':
+            eye, aim, lens = (96,7.92,1.14), (100,9.72,1.17), 35
     z = 0
     start = time.perf_counter()
     plan = wb.build('reach', [(0,0),(200,0)], {'width':14,'bank':'brick'},
@@ -33,10 +40,12 @@ def example(name):
     land = mesh.Mesh('Outside')
     first, last = plan.reaches[0][1], plan.reaches[-1][0]
     for sign in (-1, 1):
-        for a,b,h,k in (plan.reaches[0], plan.reaches[-1]):
+        for a,b,h,k in (plan.reaches if swing else (plan.reaches[0], plan.reaches[-1])):
             edge = 7+2.06+(1.6 if sign > 0 else 0)
             land.box('grass', (a+b)/2, sign*(edge+160), h-1.56, b-a, 320, 2)
-        for u,v in ((-180,0),(380,-site['drop'])):
+        if swing:
+            continue
+        for u,v in ((-80,0),(280,-site['drop'])):
             land.box('grass', u, 0, v-1.56, 160, 650, 2)
         m = next(p for p in plan.pieces if p.name == 'L/bank')
         for f, look in zip(m.faces, m.looks):
@@ -46,6 +55,9 @@ def example(name):
             if min(p[1]*sign,q[1]*sign) < 14:
                 continue
             land.face('grass', p, q, (q[0],sign*300,q[2]), (p[0],sign*300,p[2]))
+    if swing:
+        for u in (-80,280):
+            land.box('grass', u, 0, -1.56, 160, 650, 2)
     pieces = plan.pieces+[land]
     made = time.perf_counter()
     draw(name, pieces, eye, aim, 'noon', lens)

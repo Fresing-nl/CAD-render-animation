@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import locks, place_region
-from .waterway_things import banks, details, works as structures
+from .waterway_things import banks, details, swing, works as structures
 from .waterway_things.mesh import Mesh
 
 # Surface width, depth, freeboard, horizontal bank run, towpath, bank, air draft.
@@ -355,7 +355,10 @@ def build(name, line, tags, *, country='', year=None, style=None, level=0., fall
         cursor, level = w['end'], state.low
 
     for item in works:
-        if item['kind'] in structures.CROSSINGS:
+        if item['kind'] == 'swing_bridge':
+            swing.draw(lambda part: make(item['id']+('/'+part if part else '')),
+                       item, plan.section, plan.level(item['s']), detail)
+        elif item['kind'] in structures.CROSSINGS:
             structures.crossing(make(item['id']), item, plan.section, plan.level(item['s']), detail)
         elif item['kind'] != 'lock' and item['kind'] not in structures.CUTS:
             details.draw(make(item['id']), item, plan.section, plan.level(item['s']), detail)

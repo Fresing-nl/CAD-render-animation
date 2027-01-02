@@ -42,3 +42,16 @@ A lift or incline uses vertical gates. Ponds replace the bypass. A double
 operates both lanes together. Use a single lock for side ponds. Choose the
 gate and drive separately. Turn the slider backwards for the return trip.
 The weir drop is stationary. A pump's outlet grows with the setting.
+
+## Round two
+
+A swing bridge closes its road arms over 0–15, withdraws the wedges over
+15–25 and turns over 25–100. The reverse sequence reopens the road. Side
+chooses the pivot bank. The bare ID still moves with the deck. Suffixes
+bearing, rollers, wedges, lamps, arms, approaches and fenders name the rest.
+Allow the whole swing on a straight reach and room for the two road ramps.
+
+A lifting trough needs at least 14 m of approach at either end. The fixed
+gates belong to the canal. The other pair travels with the tray. A dry
+station between a gate and an inclined trough has no water level and raises
+ValueError. Use the actual wet intervals in reaches. Work in metres.

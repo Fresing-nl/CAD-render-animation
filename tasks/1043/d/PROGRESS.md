@@ -1,5 +1,8 @@
 # 1043d · Canals and waterways
 
+**2 Jan 16:31 UTC** · The road closes before the shoes slide back. The two curved joints stay clear as the deck turns. Next I’ll fit the paths, trees and ground.
+![swingarm-25](../../1043_page/d/swingarm-25.jpg) ![swing-55](../../1043_page/d/swing-55.jpg)
+
 **2 Jan 16:28 UTC** · Both lifts now carry level water. The weights travel the other way and the track stays dry. The plain field and black horizon in these first views still need work. Next is the bridge.
 ![counter](../../1043_page/d/counter.jpg) ![slope](../../1043_page/d/slope.jpg)
 

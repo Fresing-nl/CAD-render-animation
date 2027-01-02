@@ -378,3 +378,36 @@ def test_dry_incline_and_level_at_both_doors():
                 with pytest.raises(ValueError):
                     p.level((lip+end)/2)
         assert p.level(0) == 8 and p.level(200) == 2
+
+
+def opening(t, side):
+    site = dict(id='B', s=60, kind='swing_bridge', setup=2, slider=t, side=side)
+    plan = banks.build('a', [(0,0), (120,0)], {'width':12}, level=1, items=[site])
+    validate(plan)
+    return meshes(plan)
+
+
+@pytest.mark.parametrize('side', [-1, 1])
+def test_swing_supports_and_interlock(side):
+    shut, stopped, released, turning, clear = [opening(t, side) for t in (0, 15, 25, 55, 100)]
+    for key in ('bearing', 'rollers', 'fenders', 'approaches'):
+        np.testing.assert_array_equal(shut['B/'+key].vertices, clear['B/'+key].vertices)
+    np.testing.assert_array_equal(shut['B'].vertices, released['B'].vertices)
+    np.testing.assert_array_equal(shut['B/wedges'].vertices, stopped['B/wedges'].vertices)
+    assert not np.array_equal(shut['B/wedges'].vertices, released['B/wedges'].vertices)
+    assert not np.array_equal(shut['B/arms'].vertices, stopped['B/arms'].vertices)
+    np.testing.assert_array_equal(stopped['B/arms'].vertices, clear['B/arms'].vertices)
+    assert min(side*clear['B'].vertices[:, 1]) > 6
+    assert np.ptp(turning['B'].vertices[:, 0]) > np.ptp(shut['B'].vertices[:, 0])
+    assert 'go' in shut['B/lamps'].looks and 'stop' in turning['B/lamps'].looks
+
+
+def test_swing_joint_around_both_ends():
+    from fresing_render.core.waterway_things import swing
+    parts = opening(0, 1)
+    _, pivot, heel, nose = swing.dimensions(banks.section({'width': 12}), 2)
+    for name, gap in (('B', 0), ('B/approaches', .06)):
+        points = parts[name].vertices[:, :2]-[60, pivot]
+        radius = np.linalg.norm(points, axis=1)
+        for end in (heel, nose):
+            assert np.count_nonzero(np.isclose(radius, end+gap)) >= 25

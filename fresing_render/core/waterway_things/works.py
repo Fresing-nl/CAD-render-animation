@@ -1,7 +1,7 @@
 """Crossings and side basins in local canal coordinates, metres. See 1043/d/REF."""
 import math
 
-from . import details
+from . import details, swing
 
 # Half lengths, increasing with the number of spans, berths or bays.
 CUTS = {'aqueduct': 12., 'basin': 11., 'marina': 14., 'boathouse': 6., 'weir': 2.}
@@ -10,7 +10,7 @@ CROSSINGS = {'lift_bridge': 4., 'swing_bridge': 4., 'culvert': 4.}
 
 def reserve(kind, setup, section):
     if kind == 'swing_bridge':
-        return section.width+section.run*2+4
+        return swing.dimensions(section, setup)[3]+1
     if kind in CUTS:
         return 2. if kind == 'weir' else CUTS[kind]+setup*2
     return CROSSINGS[kind]+setup
@@ -141,24 +141,16 @@ def crossing(m, item, sec, z, detail):
     half = sec.width/2+sec.run+.74
     width = 1.7*n+1
     deck = top+.86
-    pivot = item['side']*half
-    if kind == 'swing_bridge':
-        m.turned('concrete', x, pivot, [(top-.52,1.04), (deck-.36,.91)], 16)
-        m.turned('iron', x, pivot, [(deck-.36,.82), (deck-.24,.82)], 24)
-        angle = math.pi*.5*open_fraction
-        dz = 0.
-    else:
-        angle = 0.
-        dz = (sec.height+1)*open_fraction
-        for side in (-1, 1):
-            for sign in (-1, 1):
-                u, v = x+sign*(width/2+.24), side*half
-                h = deck+sec.height+3
-                m.box('steel', u, v, top, .38, .68, h-top, bevel=.04)
-                m.rod('iron', (u-.28,v,h), (u+.28,v,h), .31, 16)
-                m.rod('iron', (u-sign*.29,v,deck+dz), (u-sign*.29,v,h), .026)
-                m.box('concrete', u, v+side*.59, h-dz-1.78, .54, .44, 1.5)
-            m.box('steel', x, side*half, h-.44, width+.81, .6, .39)
+    dz = (sec.height+1)*open_fraction
+    for side in (-1, 1):
+        for sign in (-1, 1):
+            u, v = x+sign*(width/2+.24), side*half
+            h = deck+sec.height+3
+            m.box('steel', u, v, top, .38, .68, h-top, bevel=.04)
+            m.rod('iron', (u-.28,v,h), (u+.28,v,h), .31, 16)
+            m.rod('iron', (u-sign*.29,v,deck+dz), (u-sign*.29,v,h), .026)
+            m.box('concrete', u, v+side*.59, h-dz-1.78, .54, .44, 1.5)
+        m.box('steel', x, side*half, h-.44, width+.81, .6, .39)
     start = len(m.vertices)
     m.box('iron', x, 0, deck-.24, width, half*2, .24)
     m.box('asphalt' if n > 1 else 'oak', x, 0, deck, width, half*2, .1)
@@ -172,8 +164,6 @@ def crossing(m, item, sec, z, detail):
             for j in range(4*n+2):
                 v = half*(2*j/(4*n+2)-1)
                 m.rod('steel', (u,v,deck+.1), (u,v+half/(2*n+1),deck+1.17), .026)
-    c, s = math.cos(angle), math.sin(angle)
-    m.vertices[start:] = [(x+c*(u-x)-s*(v-pivot), pivot+s*(u-x)+c*(v-pivot), h+dz)
-                          for u,v,h in m.vertices[start:]]
+    m.vertices[start:] = [(u, v, h+dz) for u, v, h in m.vertices[start:]]
     for sign in (-1, 1):
         m.box('concrete', x, sign*(half+.64), top-.41, width, 1.26, 1.37)
