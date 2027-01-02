@@ -1,5 +1,7 @@
 # 1042c · Boats and work ships
 
+**02 Jan 01:41 UTC** · The crane now lifts and turns with the hoses clear and both rods inside their cylinders. [The other 58 designs](REST.md) are listed in order for later. Next is the picture page.
+
 **02 Jan 01:37 UTC** · Both boats passed the opening and motion checks. Next are matching pictures from all sides and the loading figures.
 
 ![Tug hatch](../../1042_page/c/t-full-open.jpg) ![Crew vessel hatch](../../1042_page/c/c-full-open.jpg)

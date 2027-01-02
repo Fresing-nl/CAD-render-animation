@@ -1,6 +1,6 @@
 """Full, by request only, on the two 1042c designs. Angles in degrees, lengths in metres."""
 
-SECS = 38      # until a run has recorded it (task 1022)
+SECS = 50      # until a run has recorded it (task 1022)
 import bpy  # noqa: F401
 import manifold3d as m3
 import numpy as np
@@ -135,7 +135,7 @@ def test_all_movers_together(vessel):
             else:
                 state[n] = 360*f if a.free else f*(a.lo if a.hi == 0 else a.hi)
         # Move the boom, jib, tackle, pistons and rods together.
-        state.update(crane.to(*((1-f)*np.array(crane.REST)+f*np.array(crane.WORK)), 0))
+        state.update(crane.to(*((1-f)*np.array(crane.REST)+f*np.array(crane.WORK)), -62*f))
         groups = {}
         for p in build_check.posed(moving, model.moves, state):
             groups.setdefault(p.node, []).append(p)
@@ -149,3 +149,17 @@ def test_all_movers_together(vessel):
         if not i:
             rest = touched
         assert not touched-rest, (i, touched-rest)
+
+
+def test_crane_rod_engagement():
+    """Measure from the generated cylinder base through the gland to the moving piston."""
+    crane = boat_kit.Crane((0, 0, 0), detailed=True)
+    parts, moves = crane.build()
+    for i in (1, 2):
+        ram, rod = f"crane_ram{i}", f"crane_rod{i}"
+        axis, base = moves[rod].axis, moves[rod].at
+        gland = max(((p.V-base) @ axis).max() for p in parts if p.node == ram and p.name == "CRANE RAM")
+        piston = min(((p.V-base) @ axis).min() for p in parts if p.node == rod and p.name == "CRANE ROD")
+        for f in np.linspace(0, 1, 25):
+            travel = crane.to(-57+131*f, 123-94*f)[rod]
+            assert .04 < piston+travel < gland-.04, (i, f, gland, piston+travel)

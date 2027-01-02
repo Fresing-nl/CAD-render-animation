@@ -1018,9 +1018,13 @@ class Crane:
             ln = np.linalg.norm(d)
             R = E([[d[0], -d[1]], [d[1], d[0]]]) / ln
             deep = min(share * k, ln - .10 * k)
+            stroke = deep * .92
+            if self.detailed and i == 1:
+                # The pin spacing runs from 1.25 to 2.26 m. Keep the piston inside at both stops.
+                deep, stroke = 1.165*k, 1.155*k
             put([cyl("CRANE RAM", m, (0, 0, 0), (deep, 0, 0), r * k, by(22, 14, 6), bevel=.01), cyl("CRANE RAM", m, (deep - .08 * k, 0, 0), (deep, 0, 0), r * 1.2 * k, by(22, 14, 6), bevel=.008), cyl("CRANE EYE", m, (0, -.060 * k, 0), (0, .060 * k, 0), r * 1.1 * k)]
                 + ([] if light() else [tube("CRANE HOSE", "rubber", [(deep * .1, r * .4 * k, r * k), (deep * .2, r * .4 * k, r * 1.35 * k), (deep * .85, r * .4 * k, r * 1.3 * k), (deep * .93, r * .4 * k, r * k)], .009, 5)]), n + f"_ram{i}", R, a)
-            put([cyl("CRANE ROD", "chrome", (ln - deep * .92, 0, 0), (ln, 0, 0), r * .60 * k), cyl("CRANE EYE", m, (ln, -.045 * k, 0), (ln, .045 * k, 0), r * .98 * k)], n + f"_rod{i}", R, a)
+            put([cyl("CRANE ROD", "chrome", (ln - stroke, 0, 0), (ln, 0, 0), r * .60 * k), cyl("CRANE EYE", m, (ln, -.045 * k, 0), (ln, .045 * k, 0), r * .98 * k)], n + f"_rod{i}", R, a)
             axes.append(d / ln)
         a = math.radians(slew)
         Z = E([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
@@ -1051,7 +1055,15 @@ class Crane:
         if not light():
             out += [box("CRANE VALVES", "red", (.29, .012, .24), c + [-.02, s * .305, 1.25], .006) for s in (-1, 1)] + [box("CRANE VALVES", "steel", (.06, .50, .06), c + [-.12, 0, 1.12], .01)]
             out += [part_ for y in np.linspace(-.22, .22, by(7, 4, 0)) for part_ in (tube("CRANE LEVER", "steel", [c + [-.13, y, 1.12], c + [-.20, y, 1.27]], .006, 5), F.cyl("CRANE LEVER", "black", c + [-.20, y, 1.27], c + [-.215, y, 1.30], .014, 8))]
-            out += [q_ for i in range(by(7, 3, 0)) for q_ in hose([c + [.08, -.18 + .06 * i, .98], c + [.24, -.16 + .055 * i, .60], c + [.38, -.10 + .05 * i, .16 + .02 * i], (-.26 * k, (-.05 + .02 * i) * k, .24 + .03 * i), (-.28 * k, (-.08 + .025 * i) * k, .95 * k)], .013)]
+            # Feed the rotary union below the swivel. No fixed line crosses the slewing head.
+            port_z = .39 if self.detailed else .95
+            if self.detailed:
+                out.append(box("SWIVEL PORTS", "steel", (.10*k, .22*k, .12*k), (-.27*k, 0, port_z*k), .012))
+            for i in range(by(7, 3, 0)):
+                bend = (-.34*k, (-.08+.025*i)*k, .265*k) if self.detailed else (-.26*k, (-.05+.02*i)*k, .24+.03*i)
+                out += hose([c + [.08, -.18 + .06 * i, .98], c + [.24, -.16 + .055 * i, .60],
+                             c + [.38, -.10 + .05 * i, .16 + .02 * i], bend,
+                             (-.28 * k, (-.08 + .025 * i) * k, port_z * k)], .013)
             out += coil((.10 * k, sd * .70 * k, 0), .26 * k, 4, .026, "rubber", 8, tail=False)
         return [q_.moved(t=self.at) for q_ in out]
 
