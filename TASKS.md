@@ -972,6 +972,15 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1054k | **It stays quick:** a budget for every new function | second AI | GPT-6.3 Astra · High | open – after 1054a to c | tasks/1054-smooth-in-the-hand.md |
 | 1055a | **A large STEP file in, and a new revision of it: quicker, less memory** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1055-large-models-and-long-days.md |
 | 1055b | **A whole working day without a fault:** a robot that works as he does, the ten worst mended | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1055-large-models-and-long-days.md |
+| 1056a | **Trucks joined:** 1041d, 1017r, 1017d, 1017f – go in after his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1056-nearly-done-finished.md |
+| 1056b | **The world’s parts joined:** 1037k, 1043a, 1043d, 1045 – go in after his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1056-nearly-done-finished.md |
+| 1056c | **Buildings and life joined:** 1046a – c, 1047a – d – go in after his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1056-nearly-done-finished.md |
+| 1056d | **People close by, round 2** – pictures for his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1056-nearly-done-finished.md |
+| 1056e | **Rock at the falls, and the ship lift** – pictures for his OK | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1056-nearly-done-finished.md |
+| 1056f | **The sea’s open ends:** 0838e, 1013d, 0839e, 0837a | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1056-nearly-done-finished.md |
+| 1056g | **Workshop and lifting, open ends:** 0820d, 0825d, 0860e | second AI | GPT-6.3 Astra · Medium | **can start** (brief complete, 2 Jan) | tasks/1056-nearly-done-finished.md |
+| 1056h | **Vehicles, open ends:** 0940, 0922b, 0836h | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1056-nearly-done-finished.md |
+| 1056i | **What the reports of the last days left open** | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1056-nearly-done-finished.md |
 | 1048a | **The level for far away, for every vehicle of today** (0885a, left out by 1041c) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1048b | **The truck crane’s hook reeled in and out by its rope** (0897b, left out by 1041c) | second AI | GPT-6.3 Astra · High | **can start** (brief complete, 2 Jan) | tasks/1050-the-week-to-9-january.md |
 | 1021f | **Tools the AI missed: yards in parts, houses set back, a second volume, one tree named** (1021c) | second AI | GPT-6.3 Astra · High | running (second AI) – `task/1021f-tools-it-missed` | tasks/1050-the-week-to-9-january.md |
