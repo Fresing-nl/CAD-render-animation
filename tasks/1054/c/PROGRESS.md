@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**21:12 UTC** · The coast maker showed the Outdoor controls. Real place opened and closed. Next I’ll check the last window times and the repeated selections.
+![Coast project with the maker in front](coast-maker.jpg)
+
 **21:04 UTC** · The median time to draw the coast’s section tabs fell from 3.18 to 0.99 ms. Some other panels took longer. Next are undo and the windows.
 ![Coast section tabs at 4K](15.jpg)
 
