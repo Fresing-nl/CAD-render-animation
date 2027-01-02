@@ -67,3 +67,15 @@ def test_season_is_an_overlay(tmp_path):
     del maker_terrain.collection(sc)[seasons.SITE]
     sc.fresing.weather.real_month = "1"
     assert sc[seasons.CROWN][0] > .8
+
+
+def test_make_panel_uses_the_sun_month_even_before_fetch():
+    from unittest.mock import MagicMock
+    from fresing_render.blender import ui_real_place
+
+    sc = bpy.context.scene
+    col = MagicMock()
+    ui_real_place._make(col, bpy.context, MagicMock(), sc.fresing.maker, {"sure": []},
+                        None, False, False, False)
+    months = [(call.args[0], call.args[1]) for call in col.prop.call_args_list if "month" in call.args[1]]
+    assert months == [(sc.fresing.weather, "real_month")]

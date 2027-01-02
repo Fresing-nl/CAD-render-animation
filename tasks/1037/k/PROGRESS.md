@@ -1,5 +1,8 @@
 # 1037k · Seasons for the whole place
 
+**2 Jan · 16:55 UTC** · South of the equator the farm turns gold in January and gets snow in July. [All 27 pictures](LOOK.md) are ready to compare. Next, finish the local checks.
+![January farm](look-2-far-1.jpg) ![July farm](look-2-near-7.jpg)
+
 **2 Jan · 16:51 UTC** · The slope shows a later May and an earlier autumn. The task branch now includes the latest brief from main. Next, check the farm south of the equator.
 ![May on the slope](look-1-near-5.jpg) ![September on the slope](look-1-far-9.jpg)
 
