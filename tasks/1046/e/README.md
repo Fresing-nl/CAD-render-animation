@@ -11,13 +11,19 @@ The map knows all ten plots and the first house's level count. The other heights
 
 ![The ten houses before checking](map.jpg)
 
-## Within the ten-minute trial
+## After hand entry
 
 The reader took 35.84 seconds for ten cards. Look at the blue house in third place and the shops in second, fourth, seventh and last place. The drawings show the card values after making the place again.
 
 ![The ten houses after checking](checked.jpg)
 
 [Compare with the drawing the reader saw](street.jpg) · [Time and score by house](REPORT.md)
+
+## The street made again
+
+![All ten houses from the rebuilt 3D model](built.jpg)
+
+This view uses the real wall and roof meshes with simple colours. The ten houses have 101 openings. Look for the pair of dormers at either end and the low shop windows.
 
 ## What you see in the app
 

@@ -1,5 +1,8 @@
 # 1046e · Check this front
 
+**16:52 UTC** · Blender rebuilt all 101 openings and the coloured roofs in the drawing trial. The street tests pass. Two existing place tests still show the 1041f wall finish problem on Take Back. Next, the full run and report.<br>
+![Ten rebuilt fronts from the drawing trial](built.jpg)
+
 **16:51 UTC** · Replaying the ten answers through the on-screen controls took 6 to 15 actions a house, including Next. All ten matched the entries. The script is [here](buttons.py). Next, check the coloured model.<br>
 ![Peak choice and attic window](peak.jpg)
 

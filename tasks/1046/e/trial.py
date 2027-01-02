@@ -112,6 +112,7 @@ def score():
         print(n, seconds, sum(x == y for x,y in zip(a,key)), sum(x == y for x,y in zip(b,key)))
     print("Layer bytes",len(json.dumps(layer.to_data(), separators=(",",":")).encode()))
     print("Real openings",len(rd.place.workshop.openings))
+    return rd.place.workshop
 
 
 if __name__ == "__main__":

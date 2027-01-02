@@ -9633,40 +9633,6 @@
 "short": "Real place"
 },
 {
-"id": "scene.check_street",
-"title": "Check this street, house by house",
-"family": "scene",
-"panel": "FRESING_PT_maker_window",
-"fold": "",
-"button": "fresing.check_street",
-"text": "",
-"prop": "",
-"guide": "check-street",
-"tour": [
-"check_street"
-],
-"pccheck": [
-"maker.check_street"
-],
-"lesson": "",
-"since": "next",
-"changed": "",
-"workspaces": [
-"cnc",
-"offshore",
-"product",
-"education",
-"lifting"
-],
-"manual_estimate": [
-"use",
-600,
-"check ten fronts against a street drawing and edit their openings individually"
-],
-"headline": false,
-"short": "Check this street"
-},
-{
 "id": "scene.far_land",
 "title": "The far land: real hills, woods, fields, towns and sea behind a real place, to the horizon",
 "family": "scene",
@@ -9699,6 +9665,40 @@
 ],
 "headline": false,
 "short": "The far land"
+},
+{
+"id": "scene.check_street",
+"title": "Check this street, house by house",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.check_street",
+"text": "",
+"prop": "",
+"guide": "check-street",
+"tour": [
+"check_street"
+],
+"pccheck": [
+"maker.check_street"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+600,
+"check ten fronts against a street drawing and edit their openings individually"
+],
+"headline": false,
+"short": "Street check"
 },
 {
 "id": "scene.world_ai",
