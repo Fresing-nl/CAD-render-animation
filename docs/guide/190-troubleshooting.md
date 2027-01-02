@@ -106,6 +106,12 @@ render queue, the time test and the update check. It runs in the background; you
 2. A black window shows the steps as they run. Leave it open; it closes by itself.
 3. At the end "Fresing Render PC check.html" opens in your web browser (it is on the Desktop too).
 
+In **Full**, look for **Where render time goes on the coast**. On a PC with a graphics card it makes one
+4K picture and ten small film frames with eight samples each. The report shows milliseconds per picture for
+preparation, updating the scene, getting it onto the card, sampling, removing noise, writing and finishing.
+The film also shows the wait between pictures. When Blender removes noise during sampling, the sampling
+time includes it. Compare runs on the same PC with the same other programs open.
+
 **Heavy: a real load test (10 to 20 minutes).** **PC check (heavy)** in the app's Tools folder, or
 **Fresing > Tools and checks > PC check…** and pick **Heavy**, makes an invented machine of about
 3,000 parts (it is deleted afterwards), imports it on all cores, works with it (structure list, search,

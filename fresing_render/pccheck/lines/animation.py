@@ -720,6 +720,27 @@ def render_gpu(ctx):
     return f"{info['size'][0]}×{info['size'][1]} in {info['seconds']} s, noise removal on the {denoise}"
 
 
+@line("render.coast", "Where render time goes on the coast", "next",
+      what="A 4K picture and ten 960 × 540 film frames on the graphics card, with a full truck and 108 light copies "
+           "of the test car. Eight samples each. Times per picture in milliseconds.", order=1715)
+def render_coast(ctx):
+    from .. import render_speed
+
+    ctx.need_gpu()
+    scene = ctx.fresh(os.path.join(DATA, "test_car.step"), quality="normal")
+    render_speed.place(scene)
+    folder = os.path.join(ctx.work, "coast_speed")
+    rows = render_speed.measure(scene, folder)
+    for name, group in (("4K", rows[:1]), ("film", rows[1:])):
+        for key in group[0].times:
+            ms = 1000 * sum(row.times[key] for row in group) / len(group)
+            ctx.metric(f"{name} {key}", ms, "ms")
+        ctx.metric(f"{name} mesh copies", sum(row.copies for row in group))
+        ctx.metric(f"{name} object syncs", sum(row.synced for row in group))
+    ctx.picture(os.path.join(folder, "still.png"), "coast_speed", "The truck on the coast at 4K", model_check=False)
+    return "4K and ten film frames. When Blender gives no separate noise removal time it is included in sampling."
+
+
 @line("render.cpu", "Still on the processor (Cycles)", "0.1.0", requires=("import.crane",),
       what="A small Draft picture (480 × 270) on the processor, for comparison", order=1720)
 def render_cpu(ctx):

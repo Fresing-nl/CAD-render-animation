@@ -51,3 +51,30 @@ def test_every_alpha_and_channel_matches_image_save(tmp_path, color):
     assert a.planes == b.planes == 24
     with a.with_buffer() as before, b.with_buffer() as after:
         np.testing.assert_array_equal(np.asarray(before), np.asarray(after))
+
+
+def test_tiled_picture_times_and_cleanup(monkeypatch):
+    from time import perf_counter
+    from bpy.app import handlers as h
+
+    before = [list(lst) for lst in (h.render_stats, h.frame_change_pre, h.frame_change_post, h.render_post, h.render_pre)]
+    clock = iter(range(10))
+    monkeypatch.setattr("time.perf_counter", lambda: next(clock))
+    with pytest.raises(RuntimeError, match="stopped"):
+        with Picture() as row:
+            row.frame()
+            row.ready()
+            row.stats("Mem: 1M | Synchronizing object | private name", None)
+            row.stats("Mem: 1M | Rendered 0/4 Tiles, Sample 0/1", None)
+            row.stats("Mem: 1M | Finished", None)
+            row.stats("Mem: 1M | Reading full buffer from disk", None)
+            row.stats("Mem: 1M | ViewLayer | Denoising", None)
+            row.stats("Mem: 1M | ViewLayer | Finishing", None)
+            row.finish()
+            row.frame()
+            row.ready()
+            raise RuntimeError("stopped")
+    monkeypatch.setattr("time.perf_counter", perf_counter)
+    assert row.times == dict(prepare=1, update=1, scene=1, sample=1, denoise=1, write=3, finish=1)
+    assert row.synced == 1 and "private name" not in repr(vars(row))
+    assert before == [list(lst) for lst in (h.render_stats, h.frame_change_pre, h.frame_change_post, h.render_post, h.render_pre)]
