@@ -93,3 +93,32 @@ def test_swell_follows_scene_time_and_releases_sources(registered):
     life.remove(sc)
     assert not ob.modifiers and not any(o.get("fr_life_swell") for o in sc.objects)
     assert np.allclose(straight, points(24))
+
+
+def test_rope_growth_starts_on_the_strand(registered):
+    from fresing_render.blender import ocean_floor
+    from fresing_render.core import ocean_floor as floor, life_weed
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.frame_end = 12
+    s = sc.fresing
+    s.env_detail, s.sea_depth, s.background = "SIMPLE", 6., "SEA"
+    surroundings.ensure(sc, s)
+    # Force one real 0805 rope. A random bed can have none.
+    mesh = bpy.data.meshes.new("rope")
+    ocean_floor._fill(mesh, floor.rope())
+    mesh["fr_floor_shape"] = "left/" + str(list(floor.LEFT).index("rope"))
+    shapes = bpy.data.collections.new("rope shapes")
+    shapes.objects.link(bpy.data.objects.new("lost rope", mesh))
+    inst = bpy.data.objects.new("floor things", None)
+    sc.collection.objects.link(inst)
+    inst[surroundings.TAG] = "stones"
+    inst.instance_type = "COLLECTION"
+    inst.instance_collection = shapes
+    inst.location = (1., 2., surroundings.waterline(sc)-s.sea_depth)
+    inst.rotation_euler.z = .77
+    w = life.read(sc)
+    sea = w.extra["mackerel"]
+    assert len(sea.ropes) > 1
+    tuft = next(life_weed.paths(w, 10, np.random.default_rng(42)))
+    assert np.allclose(tuft.xyz, inst.matrix_world @ mesh.vertices[0].co)

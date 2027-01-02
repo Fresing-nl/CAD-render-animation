@@ -1,5 +1,8 @@
 # 1047c · Under water
 
+**17:02 UTC** · [Both films](../../1047_page/c/README.md) and [the report](REPORT.md) are ready. The rope, detailed sea floor and undo checks passed. Next come the owner's look and the lead's review.
+![Shoals and pile](pile.jpg) ![Rising plaice and cable](cable.jpg)
+
 **17:00 UTC** · Closed the seam in the starfish. Cod and wrasse now look for rocks near the subject. Updated the guide picture. Next comes the detailed floor check and report.
 ![Revised animal shapes](animals.jpg) ![Life panel](../../../docs/img/panel_5_life.png)
 
