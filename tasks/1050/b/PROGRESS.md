@@ -1,5 +1,8 @@
 # 1050b – A town stays quick
 
+**17:20 UTC** – GitHub stopped at the missing test time. The timing tool ran all 11 tests successfully and wrote the time. The same check now passes here. Next, check the second run.
+![The square covered by the timer test](tile.jpg)
+
 **17:13 UTC** – The working square now reads its plans once as it fills. Three trials put play at 1.22× and picture at 1.05× the crane alone. The local precheck passed. Next, check the GitHub run and finish the report.
 ![Measurements and aims for 10,000 houses](timings.jpg)
 

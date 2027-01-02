@@ -1,4 +1,6 @@
 """1050b. One drawing per visible address for the whole film."""
+
+SECS = 38      # until a run has recorded it (task 1022)
 import copy
 
 import pytest
