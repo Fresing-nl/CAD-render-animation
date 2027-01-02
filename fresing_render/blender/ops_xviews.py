@@ -24,7 +24,8 @@ def _scene_ok(context) -> bool:
     if scene is None or not hasattr(scene, "fresing"):
         return False
     from . import surroundings_first           # (kept per file state: the scene's walk cost 0.1 s per poll at 100k)
-    return surroundings_first.machine_count(scene) > 0      # task 0746: never the workshop's doors / cranes alone
+    from . import samples
+    return bool(surroundings_first.machine_count(scene) or samples.roots(scene))
 
 
 def _new_view(scene, target: str = "", name: str = ""):
@@ -46,10 +47,7 @@ class FRESING_OT_xv_window(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        if not _scene_ok(context):
-            cls.poll_message_set("Import a model first")
-            return False
-        return True
+        return context.scene is not None
 
     def invoke(self, context, event):
         from . import form_window
@@ -68,6 +66,10 @@ class FRESING_OT_xv_window(bpy.types.Operator):
 
     def draw(self, context):
         from . import ui_xviews
+        if not _scene_ok(context):
+            from . import samples
+            samples.help_row(self.layout, "Exploded views move parts apart.")
+            return
         ui_xviews.draw_page(self.layout, context)
 
 

@@ -42,12 +42,12 @@ class FRAddFind(bpy.types.PropertyGroup):
 
 
 def shown(context) -> bool:
-    """A project with a machine, not in the Client view."""
+    """Camera moves and weather steps work without parts."""
     from . import workspaces
     scene = context.scene
     if scene is None or getattr(scene, "fresing", None) is None or workspaces.locked(scene):
         return False
-    return bool(scene.fresing.model_count or len(scene.fresing.animations))
+    return True
 
 
 def _button(row, r, at: float, text: str, icon: str = "NONE", more: str | None = None, held: tuple | None = None):

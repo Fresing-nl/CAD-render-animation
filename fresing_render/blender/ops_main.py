@@ -1404,7 +1404,9 @@ class RenderStill:
         s = scene.fresing
         self._handed_over = False
         if scene.camera is None:
-            self.report({"ERROR"}, "Add a camera first")
+            if not bpy.app.background and not scene.fresing.model_count:
+                return bpy.ops.fresing.render_view("EXEC_DEFAULT")
+            self.report({"WARNING"}, "Add a camera in 5 Scene & Render or use Render this view")
             return {"CANCELLED"}
         quality = s.quality if self.quality == "SETTING" else self.quality
         from . import estimate

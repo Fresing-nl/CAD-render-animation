@@ -11,7 +11,7 @@ import bpy
 from ..core.words import plural
 from . import build, keep_open, screens
 from .ops_screens import picked, set_picked
-from .ui import MEDIUM, _Panel, big, fold, gap, header_status, hint, missing, split_props, steps, wrap
+from .ui import MEDIUM, _Panel, big, fold, gap, header_status, hint, split_props, steps, wrap
 
 LIST_MAX = 60                     # rows drawn in the list; more are named in one line
 
@@ -179,8 +179,8 @@ class FRESING_PT_screens(_Panel, bpy.types.Panel):
         scene = context.scene
         s = scene.fresing_screen
         if scene.fresing.model_count <= 0:
-            missing(layout, context, "No model yet: a screen goes on a flat face of a part. Import a model first "
-                                     "(1 Import).")
+            from . import samples
+            samples.help_row(layout, "A screen goes on a flat face of a part.")
             return
         if s.placing:
             box = layout.box()

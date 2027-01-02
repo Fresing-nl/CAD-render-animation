@@ -180,9 +180,6 @@ class FRESING_OT_queue_weathers(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        if not _has_model(context):
-            cls.poll_message_set("Import a model first")
-            return False
         if context.scene.camera is None:
             cls.poll_message_set("Add a camera first (5 Scene & Render > Cameras)")
             return False

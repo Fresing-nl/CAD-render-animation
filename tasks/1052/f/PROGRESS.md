@@ -1,7 +1,11 @@
 # 1052f · Everything open before a model is there
 
+20:20 UTC · Seven editable samples in 1 Import. One click removed all seven and kept the imported crane. Next is placement after import.
+![Eight sections](tabs.jpg) ![Test menu](menu.jpg)
+Desktop pictures use Blender 4.3 with compatibility adjustments. Tests use Blender 5.2.3 as a Python module.
 
-20:18 UTC · All eight tabs available on a blank file. Rendered sea without a model in Blender 5.2.3. Next come the seven test pieces.
+
+20:16 UTC · All eight tabs available on a blank file. Rendered sea without a model in Blender 5.2.3. Next come the seven test pieces.
 ![Sea before any import](sea.jpg)
 
 20:14 UTC · Found the tab, panel and output checks. Next I’ll test all eight sections with an empty file.

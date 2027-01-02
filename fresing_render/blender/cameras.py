@@ -80,7 +80,8 @@ def machine_parts(scene) -> list:
     """The visible parts of the machine (every part when none is visible): the surroundings' parts left out, unless
     the project has nothing else."""
     parts = [ob for ob in build.iter_parts(scene) if ob.visible_get()] or list(build.iter_parts(scene))
-    own = [ob for ob in parts if not is_surroundings(ob)]
+    from . import samples
+    own = [ob for ob in parts if not is_surroundings(ob) and samples.TAG not in ob]
     return own or parts
 
 

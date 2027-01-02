@@ -194,7 +194,7 @@ def make(scene, mode: str, keep_build: bool = False) -> dict:
     camera and saved scene are made, the model is fitted as it stands; the start of the film needs the Build taken
     off and is refused."""
     s = scene.fresing
-    if s.model_count <= 0:
+    if s.model_count <= 0 and mode != EC.FILM:
         raise RuntimeError("Import a model first")
     if keep_build and mode == EC.FILM:
         raise RuntimeError(LOCKED_FILM)

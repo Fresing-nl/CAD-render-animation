@@ -461,8 +461,9 @@ class FRESING_OT_email_clip(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        if context.scene.fresing.model_count <= 0:
-            cls.poll_message_set("Import a model first")
+        from . import email_clip
+        if not context.scene.fresing.model_count and email_clip.film_of(context.scene) is None:
+            cls.poll_message_set("Make a film or add parts to turn around")
             return False
         return True
 
@@ -483,7 +484,7 @@ class FRESING_OT_email_clip(bpy.types.Operator):
         if email_clip.pending(context.scene):
             self.report({"WARNING"}, CLIP_PENDING)
             return {"CANCELLED"}
-        if self.mode == "ASK" and email_clip.film_of(context.scene) is not None:
+        if self.mode == "ASK" and context.scene.fresing.model_count and email_clip.film_of(context.scene) is not None:
             def draw(menu, _context):                    # one question: turn round, or the start of the film
                 layout = menu.layout
                 layout.operator_context = "INVOKE_DEFAULT"

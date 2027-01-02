@@ -41,7 +41,8 @@ def first_model(scene=None):
     from . import build
     scene = scene if scene is not None else bpy.context.scene
     try:
-        roots = build.model_roots(scene)
+        from . import samples
+        roots = [r for r in build.model_roots(scene) if samples.TAG not in r]
     except Exception:  # noqa: BLE001
         return None
     if not roots:

@@ -235,3 +235,36 @@ def test_ctrl_z_takes_the_model_and_the_pad_away_in_a_real_blender(tmp_path):
     assert len(checks) >= 4, out[-3000:]
     bad = [c for c in checks if c[1] != "ok"]
     assert done.group(1) == "0" and not bad, (bad, out[-3000:])
+
+
+def test_samples_are_parts_but_never_the_first_import(scene):
+    from fresing_render.blender import build, project_name, samples
+    for kind in samples.KINDS:
+        assert bpy.ops.fresing.sample_add(kind=kind) == {"FINISHED"}
+    assert len(samples.roots(scene)) == 7
+    assert len(list(build.iter_parts(scene))) > 7
+    assert project_name.first_model(scene) is None
+    assert _sf().machine_count(scene) == 0
+    assert bpy.ops.fresing.xv_new.poll()
+    _import(scene)
+    machine, = _sf().machines(scene)
+    assert project_name.first_model(scene) == machine
+    parts = {p.name for p in build.iter_parts(scene) if samples.TAG not in p}
+    assert parts
+    assert bpy.ops.fresing.sample_remove() == {"FINISHED"}
+    assert {p.name for p in build.iter_parts(scene)} == parts
+    assert _sf().machines(scene) == [machine] and not samples.roots(scene)
+    assert not bpy.ops.fresing.sample_remove.poll()
+
+
+def test_scene_jobs_before_import(scene):
+    from fresing_render.blender import cameras, ui_add_list
+    assert ui_add_list.shown(bpy.context)
+    assert bpy.ops.fresing.lay_window.poll()
+    cameras.add_camera(scene, "ISO")
+    assert bpy.ops.fresing.queue_weathers.poll()
+    assert bpy.ops.fresing.queue_weathers(w_CLEAR_DAY=True, w_SUNRISE=False, w_GREY_NORTH_SEA=False,
+                                         w_NIGHT_SHIFT=False) == {"FINISHED"}
+    assert len(scene.fresing.queue) == 1
+    assert bpy.ops.fresing.camera_move_add(move="ORBIT") == {"FINISHED"}
+    assert bpy.ops.fresing.email_clip.poll()

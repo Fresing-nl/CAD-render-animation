@@ -329,7 +329,11 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
             layout.operator("fresing.import_mesh", text="Import mesh model…", icon="MESH_DATA")
             layout.operator("fresing.add_from_project", text="Add model from project…", icon="FILE_BLEND")
 
-        roots = panel_cache.model_roots(context.scene)
+            layout.menu("FRESING_MT_samples", icon="MESH_CUBE")
+            layout.operator("fresing.sample_remove", icon="TRASH")
+
+        from . import samples
+        roots = [r for r in panel_cache.model_roots(context.scene) if samples.TAG not in r]
         if roots:
             gap(layout)
         from . import project_name

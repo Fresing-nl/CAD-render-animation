@@ -150,8 +150,7 @@ class FRESING_OT_lay_window(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         scene = context.scene
-        if scene is None or not hasattr(scene, "fresing") or not scene.fresing.model_count:
-            cls.poll_message_set("Import a model first")
+        if scene is None or not hasattr(scene, "fresing"):
             return False
         return True
 
@@ -194,7 +193,7 @@ class _ListButton:
     @classmethod
     def poll(cls, context):
         scene = context.scene
-        if scene is None or not hasattr(scene, "fresing") or not scene.fresing.model_count:
+        if scene is None or not hasattr(scene, "fresing"):
             return False
         if not W.plan(scene).drawn:
             cls.poll_message_set("This cable was read from the CAD file: its path is the CAD cable's")

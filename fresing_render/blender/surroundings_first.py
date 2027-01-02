@@ -15,8 +15,9 @@ NEXT_PLACE = "Next: 1 Import – bring in the machine, or render the place as it
 
 def machines(scene) -> list:
     """The model roots that are machines (the workshop's doors and cranes left out), kept per file state."""
-    from . import maker_workshop, panel_cache
-    return [r for r in panel_cache.model_roots(scene) if "fr_bridge" not in r and not any(t in r for t in maker_workshop.NOT_MACHINE)]
+    from . import maker_workshop, panel_cache, samples
+    return [r for r in panel_cache.model_roots(scene) if samples.TAG not in r and "fr_bridge" not in r
+            and not any(t in r for t in maker_workshop.NOT_MACHINE)]
 
 
 def machine_count(scene) -> int:

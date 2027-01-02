@@ -529,6 +529,10 @@ def _make_draw(cls, body):
                 from . import workspaces
                 if workspaces.panel_title_only(scene, cls.__name__):
                     return None            # shown for the sub-panels under it; its own functions are hidden
+            if scene is not None and not scene.fresing.model_count:
+                from . import samples
+                if samples.need_parts(me.layout, cls.__name__):
+                    return None
             from . import side_look
             start = side_look.start_panel()
             try:
