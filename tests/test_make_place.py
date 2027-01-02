@@ -65,14 +65,17 @@ def test_a_place_is_the_outdoor_tabs_own_pieces():
     # each piece is changed as one made by hand, and that is known
     b = maker_site.buildings(sc)[0]
     maker_site.move(sc, b.id, 3.0, 0.0)
-    maker_site.remove(sc, maker_site.buildings(sc)[-1].id)
+    removed = maker_site.buildings(sc)[-1].id
+    maker_site.remove(sc, removed)
     assert any("building" in x for x in MP.changes(sc))
     # made again: the old one is gone, nothing is left of it
     n = kinds()
     with pytest.raises(MP.PlaceRefused, match="Make the place"):
         make()
     assert kinds() == n
-    make(approved=MP._stamp(sc))
+    again = make(approved=MP._stamp(sc))
+    assert again["counts"]["buildings"] == len(maker_site.buildings(sc)) == got["counts"]["buildings"] - 1
+    assert removed not in {b.id for b in maker_site.buildings(sc)}
     assert MP.changes(sc) == [] and abs(kinds()["objects"] - n["objects"]) <= 12 and kinds()["scenes"] == 1
 
 

@@ -183,6 +183,9 @@ def _buildings(laid, place, out: Written, rects: list) -> None:
         off = {r for n in gone for r in laid.book.pieces[n].refs["rooms"]}
         nodes = {k for r in off if r in rooms for k in rooms[r].nodes}
         lost = {w.id for w in ws.walls if w.a in nodes or w.b in nodes}
+        # Gardens, drives and detailed fronts use these same rooms after fitting.
+        place.raw.houses = [h for h in place.raw.houses if h.id not in off]
+        place.counts["buildings"] = len(place.raw.houses)
         ws.rooms = [r for r in ws.rooms if r.id not in off]
         ws.walls = [w for w in ws.walls if w.id not in lost]
         ws.openings = [o for o in ws.openings if o.wall not in lost]

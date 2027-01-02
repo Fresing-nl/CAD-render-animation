@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+2 Jan 16:21 UTC · Round 3. I removed the middle house and made the canal again. The house, garden and path stayed gone. The village rebuild also passed. Next I’ll check the wall colours after accepting and taking back a card.
+![Before removing the middle home](canal-before.jpg) ![After making the canal again](canal-remade.jpg)
+
 2 Jan 13:40 UTC · The garden edits and village tour passed. Both searches find the Dutch crossing and the precheck passed. The full run will repeat the desktop checks, including the crane window.
 2 Jan 13:33 UTC · All 108 village gardens now have meshes. The drive leaves the garden’s path free. Nine canal homes used the numbered street designs on their editable walls. I’m checking the tour, the guide and the full set of garden edits.
 
