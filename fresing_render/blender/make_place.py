@@ -489,6 +489,8 @@ def _put(scene, j: Job):
     # No yield between the last comparison and unlinking. An answer approves exactly
     # what the question described, even if another edit gives the same count.
     while (now := _stamp(scene)) != j.approved:
+        if now.get("selection") != j.approved.get("selection"):
+            raise PlaceRefused("The outline changed during Make. Make the place again.")
         rows = changes(scene, now) if stands(scene) else own_things(scene)
         j.waiting = rows or place_changes.changed(j.approved, now) or ["changes to the place"]
         j.approved = now
@@ -557,7 +559,12 @@ def _switch(scene, tmp, j: Job) -> None:
     from . import maker_terrain as MT
     from . import maker_workshop as MW
     from . import maker_world_parts
-    j.saved_details = maker_world_parts.replay(scene, tmp, made(scene), j.square)
+    old = made(scene)
+    if j.world.reshaping and j.square:
+        # The map centre still matches. Stable detail names can follow a
+        # resized fetch as well as a change from a rectangle to a circle.
+        old["square"] = j.square.to_data()
+    j.saved_details = maker_world_parts.replay(scene, tmp, old, j.square)
     place_changes.keep_own(scene)
     took = MT._took(MT.collection(scene))
     if MT.collection(scene) is not None:

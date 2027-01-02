@@ -46,3 +46,41 @@ def test_reenter_across_inlet():
     pl = village(INLET)
     assert pl.counts["roads"] == 2
     assert place_fit.dry_spot(pl, type("Dry", (), {"bodies":[]})(), 0, 40, 2)
+
+
+def test_square_tiles_unchanged_and_brush_stops_at_boundary():
+    old, new = village().terrain, village(Shape.square(200)).terrain
+    assert terrain.store_text(old) == terrain.store_text(new)
+    for tile in old.tile_ids():
+        a, b = old.tile_arrays(*tile), new.tile_arrays(*tile)
+        assert a.keys() == b.keys()
+        for key in a:
+            np.testing.assert_array_equal(a[key], b[key])
+    t = village(CIRCLE).terrain
+    x, y = t.grid(t.whole())
+    t.channel_dab("test", 89, 0, 10)
+    assert t.channels["test"].max() > .9
+    assert not t.channels["test"][~t.inside(x,y)].any()
+    assert t.paint[real_place.PR.T_SLOTS["asphalt"]][(x == 100) & (y == 30)].max() > .5
+
+
+def test_brush_replay_and_ai_protection_across_the_inlet():
+    from fresing_render.core import place_outline, world_names
+    t = village(CIRCLE).terrain
+    t.dab("raise", 0,-30,5)
+    t.paint_dab(3, 0,-30,5)
+    t.channel_dab("test", 0,-30,5)
+    snapshot = place_outline.Brush(t, {}, dict(ground=1, paint=1, plants=1))
+    u = terrain.Terrain.new(320,320,1.)
+    u.outline = INLET
+    snapshot.apply(u)
+    for attr in ("base","paint"):
+        def values(g):
+            x,y = g.grid(g.whole())
+            return getattr(g,attr)[..., (x==0) & (y==-30)]
+        np.testing.assert_array_equal(values(t), values(u))
+    assert u.channels["test"].max() == 1
+    book = world_names.Book(rect=t.rect, outline=INLET)
+    again = world_names.Book.from_text(book.to_text())
+    assert again.inside(-70,30) and again.inside(70,30)
+    assert not again.covers(np.array([(-70,30),(70,30)]))

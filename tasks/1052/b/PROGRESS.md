@@ -1,5 +1,8 @@
 # 1052b · Make a place in any shape
 
+**20:28 UTC** · The brush stroke and the open card inside survived Make. The card still worked. A circle took less time, but used 91% of the square’s extra memory for 79% of its area. Next I’ll check the joins again.  
+![Three measurements](cost.jpg)
+
 **20:26 UTC** · All 621 square meshes matched the earlier build. Both sides of the cut now use the same viewport settings. Next I’ll check the water beyond the cut in the close view.  
 ![Shore with the sea cut at the line](shore.jpg)
 

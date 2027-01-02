@@ -83,3 +83,29 @@ def test_ground_users():
         around._dg = None
         around.box = ((65,65,-100), (120,120,100))
         assert not around._object(tile)
+
+
+def test_shape_replacement_keeps_work_inside():
+    from test_place_outline import village
+    from test_world_ai import book, offer, P, workspaces, helper, H, ai_level, review_things
+    sc = scene()
+    workspaces.use_all(sc)
+    review_things._WHO.update(id="w-1052abcd", name="Test")
+    ai_level.write(H.TEXT, False, "")
+    MP.make_now(sc, village, Q)
+    ses = helper.session(sc, H.Run("Village"))
+    houses = sorted([p for p in book() if p.kind == "building"], key=lambda p: np.hypot(*p.at[:2]))
+    kept, removed = offer(ses, houses[0]), offer(ses, houses[-1])
+    t = MT.current(sc)
+    t.dab("raise", 0, 0, 4, amount=2.)
+    MT.update(sc)
+    choose(CIRCLE)
+    with pytest.raises(MP.PlaceRefused, match="outline"):
+        MP.make_now(sc, village, Q)
+    assert len(P.waiting()) == 2
+    MP.make_now(sc, village, Q, approved=MP._stamp(sc))
+    assert MT.current(sc).base[128,128] == pytest.approx(2)
+    assert [c["id"] for c in P.waiting()] == [kept]
+    assert P.S["cards"][removed]["state"] != P.WAITING
+    P.accept(sc, kept)
+    assert book().piece(houses[0].name).values["walls"] == "brick red"

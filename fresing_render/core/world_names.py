@@ -160,6 +160,19 @@ class Book:
     date: str = ""
     question: dict = field(default_factory=dict)  # changes with no editable row
 
+    outline: object = None
+
+    def inside(self, x, y):
+        return (self.rect[0] <= x <= self.rect[2] and self.rect[1] <= y <= self.rect[3]
+                and (self.outline is None or self.outline.inside(x, y)))
+
+    def covers(self, line):
+        """Check the lengths too. Two inside ends can span an inlet."""
+        if self.outline is None:
+            return True
+        parts = self.outline.cut_line(line)
+        return sum(P.length(np.asarray(q)) for q in parts) >= P.length(line) - 1e-6
+
     def __post_init__(self):
         self._cells = None
         self._box: dict = {}
@@ -207,7 +220,7 @@ class Book:
         if not len(k):
             return None
         at = (round(float(got["x"][k[0]]), 2), round(float(got["y"][k[0]]), 2))
-        if not (self.rect[0] <= at[0] <= self.rect[2] and self.rect[1] <= at[1] <= self.rect[3]):
+        if not self.inside(*at):
             return None
         return Piece(name, "tree", kind.words.lower(), at=at, refs={"layer": ly[0]}, values={"plants": ly[1]},
                      sources={"plants": "guess"})
@@ -236,7 +249,7 @@ class Book:
                 x, y = map(float, parts[1:])
             except ValueError:
                 return []
-            if not (self.rect[0] <= x <= self.rect[2] and self.rect[1] <= y <= self.rect[3]):
+            if not self.inside(x, y):
                 return []
             return [n for n, a, b in self.plants_near(x, y, .002)
                     if n.startswith(f"tree/{parts[0]}:") and f"{a:.3f}/{b:.3f}" == "/".join(parts[1:])]
@@ -250,7 +263,7 @@ class Book:
             if kind != "grass":
                 c = S.candidates(S.KINDS[kind], seed, (x - r, y - r, x + r, y + r))
                 out += [(f"tree/{lid}:{i},{j}", float(a), float(b)) for i, j, a, b in zip(c["i"].tolist(), c["j"].tolist(), c["x"], c["y"])
-                        if math.hypot(a - x, b - y) <= r]
+                        if math.hypot(a - x, b - y) <= r and (self.outline is None or self.inside(a, b))]
         return out
 
     @property
@@ -340,6 +353,8 @@ class Book:
         d = {"v": BOOK, "lat": self.lat, "lon": self.lon, "rect": list(self.rect), "date": self.date, "notes": self.notes,
              "renamed": self.renamed, "layers": [list(q) for q in self.layers], "pieces": [_row(p) for p in self.pieces.values()],
              "gone": [_row(p) for p in self.gone.values()], "question": self.question}
+        if self.outline is not None:
+            d["outline"] = self.outline.to_json()
         if self.wet is not None:
             d["wet"] = [*self.wet.shape, base64.b64encode(np.packbits(self.wet).tobytes()).decode()]
         return d
@@ -355,6 +370,9 @@ class Book:
             b = cls(float(d["lat"]), float(d["lon"]), tuple(map(float, d["rect"])), date=str(d.get("date", "")),
                     question=dict(d.get("question", {})), notes=list(d.get("notes", ())),
                     renamed=dict(d.get("renamed", {})), layers=[tuple(q) for q in d.get("layers", ())])
+            if d.get("outline"):
+                from . import place_outline
+                b.outline = place_outline.read(d["outline"])
             b.pieces = {p.name: p for p in map(_piece, d["pieces"])}
             b.gone = {p.name: p for p in map(_piece, d.get("gone", ()))}
             if d.get("wet"):
@@ -812,6 +830,7 @@ def catalogue(place, the_map=None, known: Book | None = None) -> Book:
     rect = tuple(float(v) for v in t.rect)
     b = Book(float(place.lat), float(place.lon), rect, date=place.date,
              layers=[(ly.id, ly.kind, ly.seed) for ly in place.scatter.layers])
+    b.outline = t.outline
     # The book cannot replay individual brush strokes, face colours or built extras.
     # Compare like stages (finished against finished), including across a book reload.
     from . import extra_pieces, world_rules
@@ -832,6 +851,8 @@ def catalogue(place, the_map=None, known: Book | None = None) -> Book:
     if known is not None and math.dist((known.lat * 111_195, known.lon * 111_195 * math.cos(math.radians(b.lat))),
                                        (b.lat * 111_195, b.lon * 111_195 * math.cos(math.radians(b.lat)))) > 1.0:
         known = None                                       # another place: its names say nothing here
+    if b.outline is not None:
+        each = [p for p in each if p.kind != "tree" or b.inside(*p.at[:2])]
     _name(b, each, known)
     _fronts(b)
     if the_map is None:
