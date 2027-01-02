@@ -1,5 +1,8 @@
 # 1054c – Every click and panel at once
 
+**20:48 UTC** · The ship’s section tabs took 2.00 ms at the median. Web 3D was slower in this run. Next are both sets of window times.
+![Section tab times on the ship](13.jpg)
+
 **20:45 UTC** · The car still and both film frames matched pixel for pixel. So did selection and visibility. Next are the before and after times.
 ![Public car comparison](frames.jpg)
 
