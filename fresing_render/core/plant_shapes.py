@@ -73,8 +73,8 @@ class MeshBuf:
         number 0 … 1 per face) – what a Blender mesh takes at once."""
         names = sorted({m for _f, m, _u in self._f})
         return (self.verts(), np.concatenate([f.ravel() for f, _m, _u in self._f]),
-                np.concatenate([np.full(len(f), f.shape[1]) for f, _m, _u in self._f]), names,
-                np.concatenate([np.full(len(f), names.index(m)) for f, m, _u in self._f]),
+                np.concatenate([np.full(len(f), f.shape[1], np.int32) for f, _m, _u in self._f]), names,
+                np.concatenate([np.full(len(f), names.index(m), np.int32) for f, m, _u in self._f]),
                 np.concatenate([u for _f, _m, u in self._f]))
 
     def of(self, *mats) -> list:

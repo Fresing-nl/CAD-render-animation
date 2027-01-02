@@ -104,3 +104,24 @@ def test_saved_window_faces_do_not_change_the_house_detail_cutoff():
     b = pieces.opening("window", 1.36, 1.55, pieces.CLOSE, {"opens": "casement"})[1].body
     assert b.allowance() > b.triangles()
     assert Pack.join([b, b.moved((0, 0, 1))]).allowance() == 2 * b.allowance()
+
+
+def test_plant_face_sizes_and_materials_fit_blender_integers():
+    from fresing_render.core.plant_shapes import MeshBuf
+    b = MeshBuf()
+    b.add(np.eye(3), [[0, 1, 2]], "stem")
+    b.add(np.eye(3), [[0, 1, 2]], "leaf")
+    _, _, sizes, names, ids, _ = b.arrays()
+    assert sizes.dtype == ids.dtype == np.int32
+    assert sizes.tolist() == [3, 3] and [names[k] for k in ids] == ["stem", "leaf"]
+
+
+def test_new_and_reloaded_boats_share_constant_fields(tmp_path):
+    from fresing_render.core.boats import bake as boats
+    a, _ = boats.arrays([kit.rbox("Box", "steel", (2, 1, 1))])
+    path = str(tmp_path / "boat.npz")
+    bake.save(path, {"body": a, "meta": {}})
+    b = bake.load(path)["body"]
+    for key in ("lamp", "mat"):
+        assert a[key].strides == b[key].strides == (0,)
+        assert np.array_equal(a[key], b[key])

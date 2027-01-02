@@ -17,15 +17,16 @@ def model(sp: dict, level: str = "near"):
 
 def arrays(parts) -> tuple:
     """Parts as one mesh -> ({"V", "N", "T", "mat", "lamp"}, the lamps' faces' names)."""
+    from ..vehicles.bake import _share
     n, T = 0, []
     for p in parts:
         T.append(p.T + n)
         n += len(p.V)
     count = [len(p.T) for p in parts]
     names = sorted({p.lamp for p in parts if p.lamp})
-    return {"V": np.concatenate([p.V for p in parts]).astype("f4"), "N": np.concatenate([p.N for p in parts]).astype("f4"), "T": np.concatenate(T).astype("i4"),
+    return _share({"V": np.concatenate([p.V for p in parts]).astype("f4"), "N": np.concatenate([p.N for p in parts]).astype("f4"), "T": np.concatenate(T).astype("i4"),
             "mat": np.repeat([looks.KEYS.index(p.mat) for p in parts], count).astype("i2"),
-            "lamp": np.repeat([names.index(p.lamp) + 1 if p.lamp else 0 for p in parts], count).astype("i2")}, names
+            "lamp": np.repeat([names.index(p.lamp) + 1 if p.lamp else 0 for p in parts], count).astype("i2")}), names
 
 
 def triangles(m) -> int:
