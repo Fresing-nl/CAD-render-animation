@@ -8,7 +8,7 @@ from ..core import units_text as ut
 from . import units_fields as UF
 from ..core import weather as core
 from . import build, weather
-from .ui import _has_model, _Panel, fold, gap, header_status, hint, plural, split_props, steps, wrap
+from .ui import _has_project, _Panel, fold, gap, header_status, hint, plural, split_props, steps, wrap
 
 PLACE_WORDS = {
     "photo": "With a 360° photo the photo keeps its own sun and sky: the time of day and the clouds are not used. Rain, "
@@ -207,7 +207,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="OUTLINER_DATA_LIGHTPROBE")

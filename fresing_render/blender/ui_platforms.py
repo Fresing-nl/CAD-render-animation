@@ -10,7 +10,7 @@ import bpy
 from ..core import platform as P
 from ..core.words import plural
 from . import build, platforms as PL, ui, units_fields
-from .ui import BIG, _has_model, _Panel, big, gap, header_status, list_rows, steps, where, wrap
+from .ui import BIG, _has_project, _Panel, big, gap, header_status, list_rows, steps, where, wrap
 
 ICON = "CON_FOLLOWTRACK"
 KIND = "PLATFORM"
@@ -244,7 +244,7 @@ class FRESING_PT_platforms(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon=ICON)

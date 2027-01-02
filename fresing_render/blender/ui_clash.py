@@ -6,7 +6,7 @@ import bpy
 
 from ..core import clash as core
 from . import clash
-from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status, hint, list_rows, missing, split_props,
+from .ui import (BIG, MEDIUM, _has_project, _Panel, big, fold, gap, header_status, hint, list_rows, missing, split_props,
                  steps, wrap)
 
 
@@ -68,7 +68,7 @@ class FRESING_PT_clash(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="MOD_PHYSICS")

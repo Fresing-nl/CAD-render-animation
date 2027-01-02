@@ -7,7 +7,7 @@ import bpy
 
 from ..core.words import plural
 from . import animation, callouts, video
-from .ui import _has_model, _Panel, big, gap, header_status, hint, list_rows, split_props, wrap
+from .ui import _has_project, _Panel, big, gap, header_status, hint, list_rows, split_props, wrap
 
 
 class FRESING_UL_callouts(bpy.types.UIList):
@@ -36,7 +36,7 @@ class FRESING_PT_labels(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="FONT_DATA")
@@ -91,7 +91,7 @@ class FRESING_PT_cards(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context) and animation.active(context.scene) is not None
+        return _has_project(context) and animation.active(context.scene) is not None
 
     def draw_header(self, context):
         self.layout.label(icon="IMAGE_DATA")
@@ -136,7 +136,7 @@ class FRESING_PT_music(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context) and animation.active(context.scene) is not None
+        return _has_project(context) and animation.active(context.scene) is not None
 
     def draw_header(self, context):
         self.layout.label(icon="SOUND")

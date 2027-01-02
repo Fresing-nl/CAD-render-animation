@@ -48,8 +48,8 @@ class _Panel:
     bl_category = CATEGORY
 
 
-def _has_model(context) -> bool:
-    return context.scene.fresing.model_count > 0
+def _has_project(context) -> bool:
+    return context.scene is not None and hasattr(context.scene, "fresing")
 
 
 # ---------------------------------------------------------------------------
@@ -555,8 +555,7 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        from . import surroundings_first as SF        # task 0746
-        return SF.has(context.scene, SF.MACHINE)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="OUTLINER")
@@ -848,8 +847,7 @@ class FRESING_PT_looks(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        from . import surroundings_first as SF        # task 0746
-        return SF.has(context.scene, SF.MACHINE)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="MATERIAL")
@@ -1193,8 +1191,7 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        from . import surroundings_first as SF        # task 0746
-        return SF.has(context.scene, SF.ANYTHING)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="RENDER_STILL")

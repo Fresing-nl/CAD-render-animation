@@ -9,7 +9,7 @@ import bpy
 from . import units_fields as UF
 from ..core import web3d as core
 from . import animation, ui, vessel_motion, web3d, web3d_around, web3d_env, web3d_film, web3d_sail, web3d_wake
-from .ui import BIG, MEDIUM, _has_model, _Panel, big, big_row, gap, header_status, hint, split_props, wrap
+from .ui import BIG, MEDIUM, _has_project, _Panel, big, big_row, gap, header_status, hint, split_props, wrap
 
 
 def _milling_note(scene) -> str:
@@ -27,7 +27,7 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="WORLD")

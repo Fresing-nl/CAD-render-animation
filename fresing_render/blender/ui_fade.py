@@ -6,7 +6,7 @@ import bpy
 
 from ..core.words import plural
 from . import animation, build, fade, trails
-from .ui import _has_model, _Panel, big, gap, header_status, hint, list_rows, split_props, steps, wrap
+from .ui import _has_project, _Panel, big, gap, header_status, hint, list_rows, split_props, steps, wrap
 
 
 class FRESING_PT_xray(_Panel, bpy.types.Panel):
@@ -64,7 +64,7 @@ class FRESING_PT_trails(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="CURVE_PATH")

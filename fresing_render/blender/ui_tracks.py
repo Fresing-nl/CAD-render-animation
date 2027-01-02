@@ -9,7 +9,7 @@ import bpy
 from ..core import units_text as ut
 from ..core.words import plural
 from . import chain_make, joints, tracks
-from .ui import BIG, _has_model, _Panel, big, gap, header_status, list_rows, split_props, steps, where, wrap
+from .ui import BIG, _has_project, _Panel, big, gap, header_status, list_rows, split_props, steps, where, wrap
 
 ICON = "MOD_ARRAY"
 LEVEL_ICONS = {"OK": "CHECKMARK", "WARN": "ERROR", "ERROR": "ERROR", "OFF": "INFO"}
@@ -115,7 +115,7 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon=ICON)

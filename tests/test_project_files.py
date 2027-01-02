@@ -258,7 +258,7 @@ def test_the_structure_root_row_shows_the_models_name(fresh):
     assert "Crane A" in texts and "TEST.CRANE" not in texts
 
 
-def test_greyed_tabs_say_why(fresh, monkeypatch):
+def test_empty_tabs_have_no_import_warning(fresh, monkeypatch):
     from fresing_render.blender import ui_top
     said = []
     monkeypatch.setattr(ui_top, "hint", lambda layout, context, text, *a, **k: said.append(text))
@@ -267,7 +267,7 @@ def test_greyed_tabs_say_why(fresh, monkeypatch):
         ui_top.FRESING_PT_tabs.draw(type("P", (), dict(layout=_Rec([])))(), bpy.context)
     except Exception:  # noqa: BLE001
         pass
-    assert any(t.startswith("Import a model first – 1 Import") for t in said), said
+    assert not any(t.startswith("Import a model first") for t in said), said
 
 
 def _dirty(fresh, name="a.blend"):

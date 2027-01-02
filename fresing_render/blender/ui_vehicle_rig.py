@@ -9,7 +9,7 @@ from ..core import units_text as ut
 from ..core import vehicle_rig as V
 from ..core.words import plural
 from . import joints, ui, units_fields, vehicle_presets as VP, vehicle_rig as VR
-from .ui import BIG, _has_model, _Panel, big, gap, header_status, list_rows, steps, where, wrap
+from .ui import BIG, _has_project, _Panel, big, gap, header_status, list_rows, steps, where, wrap
 
 ICON = "AUTO"
 KIND = "VEHICLE"
@@ -384,7 +384,7 @@ class FRESING_PT_vehicles(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon=ICON)

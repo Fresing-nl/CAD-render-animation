@@ -13,7 +13,7 @@ from ..core import units_text as ut
 from ..core.words import plural
 from . import joints, ops_drawn, ops_paths, paths, second_end, ui_paths_ground
 from .ops_flex import _name
-from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status, hint, list_rows, split_props,
+from .ui import (BIG, MEDIUM, _has_project, _Panel, big, fold, gap, header_status, hint, list_rows, split_props,
                  steps, where, wrap)
 
 ICON = "CURVE_PATH"
@@ -621,7 +621,7 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon=ICON)

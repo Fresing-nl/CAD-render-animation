@@ -1,17 +1,4 @@
-"""Task 0746: surroundings first, the machine later – ONE answer to "is there something to work with".
-
-A project with only surroundings (a workshop, a terrain, a house, a background with something in it) is not empty.
-Three questions, each asked the same way everywhere:
-
-* ``machine`` – a model the user imported (1 Import counts these): not the workshop's own doors and cranes
-  (``maker_workshop.NOT_MACHINE``). 2 Structure, 3 Looks and 8 Lifting plan need one, and so do the outputs made of
-  the machine (product video, turntable, 3D page, instructions, exploded views).
-* ``model`` – any model root, the doors and the cranes too (they have joints and lead motions): 4 Motion and
-  6 Animation (``scene.fresing.model_count``, which ``tree.rebuild`` / ``tree.count_models`` keep). Railway tracks count
-  too (task 0905e2): a train drives on them with no machine in the project.
-* ``anything`` – a model or a place: 5 Scene & Render, 7 Render queue, Make > Picture, Animation and Queue.
-
-Nothing here is saved in the project; every answer is read from what is there (cheap: kept roots, marks)."""
+"""Scene contents decide which operations can run. All sections open even before import."""
 
 from __future__ import annotations
 
@@ -19,22 +6,10 @@ import numpy as np
 
 MACHINE, MODEL, ANYTHING = "machine", "model", "anything"
 
-# section -> what it needs (a section not named here: 1 Import, always there)
-SECTION_NEEDS = {
-    "FRESING_PT_structure": MACHINE,
-    "FRESING_PT_looks": MACHINE,
-    "FRESING_PT_motion": MODEL,
-    "FRESING_PT_scene": ANYTHING,
-    "FRESING_PT_animation": MODEL,
-    "FRESING_PT_queue": ANYTHING,
-    "FRESING_PT_lifting": MACHINE,
-}
 # Make's outputs (``ui_top.OUTPUTS`` keys) that work on the place alone; every other one needs a machine
 PLACE_OUTPUTS = ("still", "anim", "queue")
 
 NO_MODEL = "Import a model first (1 Import)."
-EMPTY_TABS = "Import a model first – 1 Import. Then tabs 2–8 light up."
-PLACE_TABS = "No machine yet – 1 Import brings it in. 2 Structure, 3 Looks and 8 Lifting plan need one."
 NEXT_PLACE = "Next: 1 Import – bring in the machine, or render the place as it is."
 
 
@@ -107,12 +82,11 @@ def has(scene, need: str) -> bool:
 
 
 def section_ok(scene, sec: str) -> bool:
-    need = SECTION_NEEDS.get(sec)
-    return need is None or has(scene, need)
+    return scene is not None and hasattr(scene, "fresing")
 
 
 def output_ok(scene, key: str) -> bool:
-    return has(scene, ANYTHING if key in PLACE_OUTPUTS else MACHINE)
+    return section_ok(scene, key) if key in PLACE_OUTPUTS else has(scene, MACHINE)
 
 
 def output_why(scene, key: str) -> str:
@@ -125,13 +99,6 @@ def output_why(scene, key: str) -> str:
         return "This one is made of the machine: import a model first (1 Import). Picture and Animation can show " \
                "the place as it is."
     return NO_MODEL
-
-
-def tabs_hint(scene) -> str:
-    """The grey line under the section tabs ('' = none)."""
-    if machine_count(scene) > 0:
-        return ""
-    return PLACE_TABS if has(scene, ANYTHING) else EMPTY_TABS
 
 
 def import_status(scene) -> str:

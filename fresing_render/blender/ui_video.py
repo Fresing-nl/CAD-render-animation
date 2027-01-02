@@ -8,7 +8,7 @@ import bpy
 from ..core import brand
 from ..core.words import plural
 from . import animation, video, video_lift
-from .ui import _has_model, _Panel, big_row, gap, header_status, hint, split_props, where, wrap
+from .ui import _has_project, _Panel, big_row, gap, header_status, hint, split_props, where, wrap
 
 
 def _card_line(layout, context, s) -> None:
@@ -38,7 +38,7 @@ class FRESING_PT_brand(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="BOOKMARKS")
@@ -90,7 +90,7 @@ class FRESING_PT_watermark(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="MOD_MASK")
@@ -134,7 +134,7 @@ class FRESING_PT_finishing(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context) and animation.active(context.scene) is not None
+        return _has_project(context) and animation.active(context.scene) is not None
 
     def draw_header(self, context):
         self.layout.label(icon="SEQUENCE")

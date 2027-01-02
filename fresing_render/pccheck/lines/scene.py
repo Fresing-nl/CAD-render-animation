@@ -3919,8 +3919,8 @@ def maker_without_model(ctx):
            "the workshop made without a model is not round the origin")
     _check(SF.machine_count(scene) == 0 and SF.import_status(scene) == "no model yet",
            f"1 Import says '{SF.import_status(scene)}' with only the workshop – it counts the doors")
-    _check(SF.section_ok(scene, "FRESING_PT_scene") and not SF.section_ok(scene, "FRESING_PT_structure"),
-           "the side panel's sections do not follow the workshop alone (5 should light up, 2 stay grey)")
+    _check(SF.section_ok(scene, "FRESING_PT_scene") and SF.section_ok(scene, "FRESING_PT_structure"),
+           "the side panel's sections do not follow the workshop alone (5 and 2 should both open)")
     _check(SF.output_ok(scene, "still"), "Make > Picture refuses the workshop alone")
     cameras.add_camera(scene, "HIGH", 35.0, "PC check workshop alone")
     _small_output(scene.fresing)

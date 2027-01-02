@@ -101,8 +101,7 @@ def test_workshop_then_import_the_model_stands_inside(scene):
     # the doors are a model, not a machine: 4 Motion, 5, 6, 7 light up, 1 Import says "no model yet"
     assert scene.fresing.model_count >= 1 and SF.machine_count(scene) == 0
     assert SF.import_status(scene) == "no model yet"
-    assert _sections(scene) == ALL - {"FRESING_PT_structure", "FRESING_PT_looks", "FRESING_PT_lifting"}
-    assert SF.tabs_hint(scene) == SF.PLACE_TABS
+    assert _sections(scene) == ALL
     from fresing_render.blender import ui_top
     assert ui_top.next_step(scene)[0] == SF.NEXT_PLACE
     _import(scene)
@@ -111,7 +110,7 @@ def test_workshop_then_import_the_model_stands_inside(scene):
     assert -15.0 < mn[0] and mx[0] < 15.0 and -10.0 < mn[1] and mx[1] < 10.0, (mn, mx)
     assert "stands inside" in scene.fresing.last_message, scene.fresing.last_message
     assert SF.machine_count(scene) == 1 and _sections(scene) == ALL
-    assert SF.tabs_hint(scene) == "" and SF.import_status(scene) not in ("", "no model yet")
+    assert SF.import_status(scene) not in ("", "no model yet")
     assert "models" not in SF.import_status(scene)                # the doors are never counted
 
 
@@ -139,7 +138,7 @@ def test_terrain_with_a_hill_then_import_gets_a_level_pad(scene):
     assert MT.pad_settings(scene) == {} and not MT.pad_off(scene)
     assert SF.pad_line(scene) == ("No level pad yet – the first machine you import gets one", False)
     assert SF.has(scene, SF.ANYTHING) and not SF.has(scene, SF.MODEL)
-    assert _sections(scene) == {"FRESING_PT_import", "FRESING_PT_scene", "FRESING_PT_queue"}
+    assert _sections(scene) == ALL
     _import(scene)
     pad = MT.pad_settings(scene)
     assert pad, scene.fresing.last_message
@@ -176,25 +175,24 @@ def test_doors_and_cranes_never_get_the_pad(scene):
 
 # ------------------------------------------------------------------------------------------------ counts and gates
 
-def test_an_empty_project_keeps_todays_words(scene):
+def test_empty_project_opens_every_section_and_scene_output(scene):
     SF = _sf()
     from fresing_render.blender import ui_top
     assert not SF.has(scene, SF.ANYTHING) and SF.place_kinds(scene) == []
-    assert _sections(scene) == {"FRESING_PT_import"}
-    assert SF.tabs_hint(scene) == SF.EMPTY_TABS and SF.import_status(scene) == ""
+    assert _sections(scene) == ALL
+    assert SF.import_status(scene) == ""
     assert ui_top.next_step(scene)[0].startswith("Start here")
-    for key in ("still", "anim", "queue", "web", "product", "turn"):
+    for key in ("still", "anim", "queue"):
+        assert SF.output_ok(scene, key)
+    for key in ("web", "product", "turn"):
         assert SF.output_why(scene, key) == SF.NO_MODEL
-    assert not ui_top.FRESING_PT_make.poll(bpy.context)
+    assert ui_top.FRESING_PT_make.poll(bpy.context)
 
 
 def test_the_gates_of_point_1(scene):
     """Each section and output: what it needs, with only a place / only doors and cranes / a machine."""
     SF = _sf()
-    assert SF.SECTION_NEEDS == {
-        "FRESING_PT_structure": SF.MACHINE, "FRESING_PT_looks": SF.MACHINE, "FRESING_PT_lifting": SF.MACHINE,
-        "FRESING_PT_motion": SF.MODEL, "FRESING_PT_animation": SF.MODEL,
-        "FRESING_PT_scene": SF.ANYTHING, "FRESING_PT_queue": SF.ANYTHING}
+    assert _sections(scene) == ALL
     scene.fresing.background = "QUAY"                              # a background with something in it
     assert SF.place_kinds(scene) == ["background"]
     from fresing_render.blender import ui_top
@@ -205,9 +203,9 @@ def test_the_gates_of_point_1(scene):
         assert not SF.output_ok(scene, key) and "import a model first" in SF.output_why(scene, key)
     # the section panels' own polls agree with the tabs
     assert ui_top.shows_section(bpy.context, "FRESING_PT_scene")
-    assert not ui_top.shows_section(bpy.context, "FRESING_PT_structure")
+    assert ui_top.shows_section(bpy.context, "FRESING_PT_structure")
     assert bpy.types.FRESING_PT_scene.poll(bpy.context) and bpy.types.FRESING_PT_queue.poll(bpy.context)
-    assert not bpy.types.FRESING_PT_structure.poll(bpy.context) and not bpy.types.FRESING_PT_looks.poll(bpy.context)
+    assert bpy.types.FRESING_PT_structure.poll(bpy.context) and bpy.types.FRESING_PT_looks.poll(bpy.context)
     scene.fresing.background = "COLOR"
     assert not SF.has(scene, SF.ANYTHING)
 

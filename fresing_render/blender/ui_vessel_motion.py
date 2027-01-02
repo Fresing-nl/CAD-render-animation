@@ -10,7 +10,7 @@ import bpy
 from ..core import units, units_text as ut
 from . import units_fields as UF
 from . import vessel_motion, vessel_work
-from .ui import (_has_model, _Panel, fold, gap, header_status, hint, list_rows, missing, split_props, steps, where,
+from .ui import (_has_project, _Panel, fold, gap, header_status, hint, list_rows, missing, split_props, steps, where,
                  wrap)
 
 # the whole body of both panels when the project has no sea (task 0062: one line, not a box of four)
@@ -32,7 +32,7 @@ class FRESING_PT_vessel_motion(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="FORCE_HARMONIC")
@@ -148,7 +148,7 @@ class FRESING_PT_vessel_work(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="MOD_OCEAN")

@@ -18,10 +18,9 @@ from . import render_pace  # task 0567
 from .steps import _common as step_rows  # task 0856e
 from ..core import ball_ends, queue_words, units
 from ..core.words import plural
-from . import surroundings_first  # task 0905e2: tracks and trains open 4 Motion and 6 Animation too
 from . import loops  # task 0857f
 from . import joint_sets, ui_joint_sets  # task 0857c
-from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
+from .ui import (BIG, MEDIUM, _has_project, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
                  primary, split_props, steps, use_button, where, wrap)
 
 # =============================================================================
@@ -276,7 +275,7 @@ class FRESING_PT_motion(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return surroundings_first.has(context.scene, surroundings_first.MODEL)      # (tracks and trains too: task 0905e2)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="CON_ROTLIKE")
@@ -1251,7 +1250,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return surroundings_first.has(context.scene, surroundings_first.MODEL)      # (tracks and trains too: task 0905e2)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="RENDER_ANIMATION")
@@ -1503,8 +1502,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        from . import surroundings_first as SF        # task 0746
-        return SF.has(context.scene, SF.ANYTHING)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="SEQUENCE")

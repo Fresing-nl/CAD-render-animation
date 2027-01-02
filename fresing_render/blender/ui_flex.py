@@ -8,7 +8,7 @@ from ..core import units_text as ut
 from ..core.flex_chain import FILL_TYPES as CH_FILL
 from ..core.words import plural
 from . import flex, ops_flex
-from .ui import MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, split_props, steps, wrap
+from .ui import MEDIUM, _has_project, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, split_props, steps, wrap
 
 ICONS = {"HOSE": "CURVE_BEZCURVE", "CHAIN": "LINKED"}
 ALERT = ("WARN", "ERROR")
@@ -221,7 +221,7 @@ class FRESING_PT_flex(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="CURVE_BEZCURVE")

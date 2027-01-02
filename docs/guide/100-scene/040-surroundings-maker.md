@@ -56,10 +56,7 @@ machine when it is ready.
 - **A terrain without a machine** has no pad yet; the first machine you import gets its level pad by itself
   ([the pad](#outdoor-terrain)).
 - **The side panel agrees with it.** **1 Import** counts machines only ("no model yet" while there is none – what the
-  workshop makes itself is never counted). Its cranes and moving parts have joints, so **4 Motion**
-  and **6 Animation** light up; **5 Scene & Render** and **7 Render queue** light up for any place (a workshop, a
-  terrain, a house, or a background with something in it: 360° photo, sea, deck, quay or a hall). **2 Structure**,
-  **3 Looks** and **8 Lifting plan** stay grey until there is a machine, and the line under the tabs says so.
+  workshop makes itself is never counted). All eight sections open from the start. Try **4 Motion** on a workshop door or **6 Animation** for a camera move.
 - **Make > Picture**, **Animation** and **Queue** work on the place alone; the camera frames the workshop (else the
   ground). The outputs made of the machine – **Product video**, **Turntable**, **3D page**, the assembly instructions
   and exploded views – still say "Import a model first".

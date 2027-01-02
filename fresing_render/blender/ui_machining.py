@@ -10,7 +10,7 @@ from ..core import machining as core
 from ..core.words import plural
 from . import chips, machining
 from .ops_machining import MISSING_LIBRARY, clicked_part
-from .ui import (_has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing, split_props,
+from .ui import (_has_project, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing, split_props,
                  steps, where, wrap)
 
 
@@ -41,7 +41,7 @@ class FRESING_PT_milling(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon="MOD_BOOLEAN")
@@ -173,7 +173,7 @@ class FRESING_PT_milling_chips(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context) and core.available() and machining.is_set_up(context.scene)
+        return _has_project(context) and core.available() and machining.is_set_up(context.scene)
 
     def draw_header(self, context):
         self.layout.label(icon="PARTICLES")
@@ -234,7 +234,7 @@ class FRESING_PT_milling_toolpath(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context) and core.available()
+        return _has_project(context) and core.available()
 
     def draw_header(self, context):
         self.layout.label(icon="IPO_EASE_IN_OUT")

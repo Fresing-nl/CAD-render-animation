@@ -898,8 +898,7 @@ as Edit > Preferences is hidden there (Fresing > Show all of Blender, or in the 
   Auto Save) keeps its own names – a number, not the project's name: Blender does not let an add-on choose it.
 - In the Client view only Save is there (Save As is off).
 - **New project, Open or Quit with changes not saved** asks first: see **Save changes before closing?** below.
-- **A new empty project** greys sections 2–8 in the tab row; a line under the tabs says "Import a model first – 1
-  Import". The top row of 2 Structure shows the model's name as 1 Import names it ("Crane A").
+- **A new empty project** opens all eight sections. Try **5 Scene & Render** for the light and camera, or **1 Import** for a model.
 
 <a id="close-ask"></a>
 ### Save changes before closing?

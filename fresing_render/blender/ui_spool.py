@@ -10,7 +10,7 @@ from ..core import units_text as ut
 from . import units_fields as UF
 from ..core.words import plural
 from . import paths, spool
-from .ui import (MEDIUM, _has_model, _Panel, big_row, fold, gap, header_status, list_rows, missing, split_props,
+from .ui import (MEDIUM, _has_project, _Panel, big_row, fold, gap, header_status, list_rows, missing, split_props,
                  steps, where, wrap)
 
 ICON = "MESH_CYLINDER"
@@ -57,7 +57,7 @@ class FRESING_PT_spools(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        return _has_project(context)
 
     def draw_header(self, context):
         self.layout.label(icon=ICON)

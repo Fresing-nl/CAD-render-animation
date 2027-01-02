@@ -129,8 +129,8 @@ def next_step(scene) -> tuple:
     if SF.machine_count(scene) == 0 and SF.has(scene, SF.ANYTHING):     # task 0746: only the place so far
         return (SF.NEXT_PLACE, "FRESING_PT_import", "Open 1 Import")
     if s.model_count == 0:
-        return ("Start here: open 1 Import and press Import STEP… – or try the app on a test model first "
-                "(Fresing > Open the Learning hub).", "FRESING_PT_import", "Open 1 Import")
+        return ("Start here: set up the scene in 5 Scene & Render, "
+                "or open 1 Import to try a sample or bring in a model.", "FRESING_PT_scene", "Open 5 Scene & Render")
     if s.model_count <= 1 and _house_only(scene):    # task 0459: a house keeps House Planner's looks – no sorting
         return ("Next: 5 Scene & Render > House from House Planner – pick a moment of the day and a camera view, "
                 "then Render image. To show a machine next to the house, open 1 Import and press Import STEP… – "
@@ -279,11 +279,8 @@ def shows_section(context, sec: str) -> bool:
 
 
 def _own_poll(cls, context) -> bool:
-    """Task 0746: what the section needs (``surroundings_first.SECTION_NEEDS``): a machine, any model, or anything."""
     from . import surroundings_first as SF
-    if cls.__name__ == "FRESING_PT_import":
-        return True
-    return SF.has(context.scene, SF.SECTION_NEEDS.get(cls.__name__, SF.MODEL))
+    return SF.section_ok(context.scene, cls.__name__)
 
 
 class FRESING_PT_tabs(_Panel, bpy.types.Panel):
@@ -302,9 +299,6 @@ class FRESING_PT_tabs(_Panel, bpy.types.Panel):
             sub.enabled = shows_section(context, sec)          # greyed out: this project or workspace has no such
             sub.operator("fresing.panel_tab", text=str(i), depress=now == str(i)).tab = str(i)   # section now
         from . import surroundings_first as SF
-        why = SF.tabs_hint(context.scene)              # task 0560 (0550 D): why 2 … 8 are grey (0746: or some)
-        if why:
-            hint(layout, context, why)
         from . import prefs
         p = prefs.get()
         if p is not None and not p.knows_ctrl_click:
@@ -390,8 +384,7 @@ class FRESING_PT_make(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        from . import surroundings_first as SF
-        return SF.has(context.scene, SF.ANYTHING)          # task 0746: Picture and Animation of the place alone
+        return context.scene is not None
 
     def draw(self, context):
         layout = self.layout
@@ -552,9 +545,6 @@ class FRESING_PT_make_header(bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         from . import surroundings_first as SF
-        if not SF.has(context.scene, SF.ANYTHING):
-            layout.label(text="Import a model first (1 Import)", icon="INFO")
-            return
         for _key, text, icon, panel, _fid, op, _optext in _outputs(context.scene):
             row = layout.row(align=True)
             row.scale_y = 1.25
