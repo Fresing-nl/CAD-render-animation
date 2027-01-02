@@ -1,5 +1,8 @@
 # 1046c · My own window in a style
 
+**2 Jan · 16:33 UTC** [All four buildings](../../1046_page/c/README.md) passed the second independent look after changes to the glazing, door and camera positions. Next are a STEP import, map checks and the guide.
+![Blue gate with the lamp beside it](../../1046_page/c/3-near.jpg)
+
 **2 Jan · 16:30 UTC** A saved fitting worked in another project. The window stayed after reopening and a wall pull. A Workshop window survived a rebuild. Next I’ll check the controls and the revised views.
 ![Balconies with returns against the wall](../../1046_page/c/2-near.jpg)
 
