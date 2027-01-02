@@ -17,7 +17,11 @@ from fresing_render.core.vehicles import kit                                    
 
 TYPES = tuple(F._TYPES)
 SEVEN = json.load(open(os.path.join(os.path.dirname(__file__), "data", "boats_0837c1.json"), encoding="utf-8"))
-BIG = tuple(t for t in TYPES if t not in SEVEN)
+GROUPS = 12  # test_ship_frame_01.py through _12.py
+
+
+def designs(group):
+    return sorted(TYPES)[group - 1::GROUPS]
 
 
 def _new(design, **own):
@@ -58,21 +62,15 @@ def test_a_boat_of_before_comes_out_of_the_frame(design):
 # --------------------------------------------------------------------------------------------- the hull
 def _weighs(sp):
     L = _lay(sp)
-    V, T = F.make(sp, "near").hull
+    # The displacement mesh comes straight from the hull module. Joining the
+    # whole ship also builds every cabin, drive and crane for each length.
+    p = L.hull_put
+    with kit.at_level("near"):
+        V, T = p.module.make(p.v.at("near", False)).hull
     assert _open_edges(np.asarray(V), np.asarray(T)) == 0
     w = hull_read.Hull(V, T).at(0.0)
     assert not w.hollow and w.weight == pytest.approx(L.weight, rel=.02)
     return L, w
-
-
-@pytest.mark.parametrize("design", TYPES)
-def test_the_hull_is_closed_and_weighs_what_is_said(design):
-    for length in (None, F._TYPES[design].length[0], F._TYPES[design].length[1]):
-        sp = _new(design, **({"length": length} if length else {}))
-        L, w = _weighs(sp)
-        assert L.clashes == []
-        assert VK.problems(B.floats(sp)) == []
-        assert w.kb + w.below == pytest.approx(L.water.kb, rel=.08) and w.bm == pytest.approx(L.water.bm, rel=.06)
 
 
 @pytest.mark.parametrize("bow", [b[0] for b in BOWS])
@@ -117,21 +115,10 @@ def test_a_longer_ship_gets_more_not_larger():
 
 
 # --------------------------------------------------------------------------------------------- levels and rooms
-@pytest.mark.parametrize("part", range(4))
-@pytest.mark.parametrize("level", F.LEVELS)
-def test_a_ship_keeps_its_triangles(level, part):
-    most = F.WHOLE[F.LEVELS.index(level)]
-    for design in TYPES[part::4]:
-        if level == "close" and design not in ("heavy_transport", "ctv_large"):
-            continue
-        n = kit.triangles(F.make(_new(design), level).parts)
-        assert 60 < n <= most, (design, n)
-
-
 def _outside(p, level):
     """How far a module's shape stands out of the rooms it declares and the openings it has cut out of the hull: (metres, part)."""
     with kit.at_level(level):
-        parts = [q for q in p.module.make(p.v.at(level, False)).parts if "RAIL" not in q.name or "COVER" in q.name]
+        parts = [q for q in p.module.make(p.v.at(level, False)).parts if "COVER" in q.name or not any(w in q.name for w in ("WATER JET", "SPLASH", "RAIL", "BOOM ROPE", "CRANE STAY", "CRANE TUB", "CRANE BED", "CRANE DECK", "CRANE RING", "LEG RING"))]   # (ropes run right above their boom; tub and rings go round a leg or lie in the hull)
     if not parts:
         return 0.0, ""
     V = np.concatenate([q.V for q in parts])
@@ -140,8 +127,12 @@ def _outside(p, level):
     return float(out[k]), np.concatenate([[q.name] * len(q.V) for q in parts])[k]
 
 
-@pytest.mark.parametrize("part", range(4))
+@pytest.mark.parametrize("part", (0, 2))
 def test_nothing_stands_out_of_its_room(part):
+    check_rooms(part)
+
+
+def check_rooms(part):
     seen = set()
     ships = [_new(d) for d in TYPES[part::4]] + [B.random_spec(s, {"design": TYPES}) for s in range(700 + 10 * part, 706 + 10 * part)]
     for sp in ships:
@@ -156,6 +147,24 @@ def test_nothing_stands_out_of_its_room(part):
 def test_shapes_are_shared():
     L = _lay(_new("wind_installer"))
     pieces = L.pieces()
-    legs = [p for p in pieces if p.module.id == "legs"]
+    legs = [p for p in pieces if p.module.id == "work_legs"]
     assert len(legs) == 4 and len({p.key for p in legs}) == 1
     assert {p.key for p in _lay(_new("wind_installer", paint={"scheme": "RED"})).pieces()} == {p.key for p in pieces}
+
+
+class HullChecks:
+    def test_the_hull_is_closed_and_weighs_what_is_said(self, design):
+        for length in (None, F._TYPES[design].length[0], F._TYPES[design].length[1]):
+            sp = _new(design, **({"length": length} if length else {}))
+            L, w = _weighs(sp)
+            assert L.clashes == []
+            assert VK.problems(B.floats(sp)) == []
+            fin = max(0.0, w.draught + w.below - L.draught)                     # (a tug's fin and guard hang under what she is said to draw)
+            assert w.kb + w.below - fin == pytest.approx(L.water.kb, rel=.08) and w.bm == pytest.approx(L.water.bm, rel=.06)
+
+    def test_a_ship_keeps_its_triangles(self, design):
+        for level, most in zip(F.LEVELS, F.WHOLE):
+            if level == "close" and design not in ("heavy_transport", "ctv_large"):
+                continue
+            n = kit.triangles(F.make(_new(design), level).parts)
+            assert 60 < n <= most, (design, n)

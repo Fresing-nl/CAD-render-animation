@@ -1,0 +1,93 @@
+{
+ "c": [
+  [
+   "Length over all",
+   216,
+   216.0
+  ],
+  [
+   "Beam",
+   43,
+   48.8
+  ],
+  [
+   "Depth to the deck",
+   13,
+   16.8
+  ],
+  [
+   "Highest point of the crane, over the water",
+   85,
+   88.1
+  ]
+ ],
+ "w": [
+  [
+   "Length over all",
+   139.4,
+   139.0
+  ],
+  [
+   "Beam",
+   44.5,
+   44.1
+  ],
+  [
+   "Depth to the deck",
+   10.1,
+   9.9
+  ],
+  [
+   "Aft legs, from the stern",
+   36,
+   31.8
+  ],
+  [
+   "Legs at the bow, from the stern",
+   105,
+   92.9
+  ],
+  [
+   "Legs apart, across the ship",
+   29,
+   34.1
+  ],
+  [
+   "Leg tops over the keel, legs up",
+   88,
+   83.1
+  ],
+  [
+   "Leg, across",
+   4.5,
+   4.5
+  ],
+  [
+   "Boom of the crane",
+   145,
+   135.0
+  ]
+ ],
+ "s": [
+  [
+   "Length over all",
+   89,
+   89.0
+  ],
+  [
+   "Beam",
+   19.7,
+   19.7
+  ],
+  [
+   "Depth to the deck",
+   8,
+   8.0
+  ],
+  [
+   "Gangway, run out",
+   30,
+   29.0
+  ]
+ ]
+}

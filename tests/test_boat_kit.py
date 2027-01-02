@@ -185,3 +185,14 @@ def test_a_boats_own_colours_are_not_the_big_ships():
         m = bake.model(C.new("small" if design == "work_boat_2" else "ctv", design=design), "close")
         assert not {p.mat for p in m.parts} & {"lining", "skin", "cloth"}
     assert len(set(looks.KEYS)) == len(looks.KEYS)
+
+
+def test_house_pipes_return_into_the_wall(made):
+    # Four exposed ends on the 25.2 m crew vessel (1023b). Check both sides
+    # of the actual model, including the smaller line next to each door.
+    points = np.concatenate([p.V for p in made["close"].parts if p.name in ("PIPE", "PIPE SOCKET")])
+    for x in (-7.2, -7.05):
+        for side in (-1, 1):
+            top = points[(abs(points[:, 0] - x) < .03) & (points[:, 2] > 3.92)
+                         & (points[:, 2] < 3.98) & (side * points[:, 1] > 4)]
+            assert len(top) and (side * top[:, 1]).min() < 4.17

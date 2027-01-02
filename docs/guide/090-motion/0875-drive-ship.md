@@ -12,6 +12,9 @@ For a still, set the position of the car ramp or suction pipe before building th
 The wires meet the fittings in that position. To move the equipment in a film, set its
 wires to **None**. Fixed lines would stay behind.
 
+When you change a boat to **Light**, its moving parts keep their keys and anything you attached to them.
+At this level the paddlers and their paddles are hidden. Switch back to **Normal** to see the strokes again.
+
 **Along a line**
 
 1. Select the ship. In 4 Motion > **Drive along a path**, press **Draw a path…**, click over the water and press **Enter**.

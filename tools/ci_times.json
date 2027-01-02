@@ -1679,7 +1679,11 @@
   "tests/test_machine_scissors_fit.py": 70.0,
   "tests/test_machine_steering.py": 150.0,
   "tests/test_telehandler_inside.py": 70.0,
-  "tests/test_telehandler_steering.py": 55.0
+  "tests/test_telehandler_steering.py": 55.0,
+  "tests/test_boats_fast.py": 71.0,
+  "tests/test_boats_twin.py": 200.0,
+  "tests/test_boats_rubber.py": 142.0,
+  "tests/test_harbour_boats.py": 124.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -10068,6 +10072,18 @@
   ],
   "tests/test_ai_link_break.py": [
    13.2
+  ],
+  "tests/test_boats_fast.py": [
+   71.0
+  ],
+  "tests/test_boats_twin.py": [
+   200.0
+  ],
+  "tests/test_boats_rubber.py": [
+   142.0
+  ],
+  "tests/test_harbour_boats.py": [
+   124.0
   ]
  },
  "pytest_cpu": {

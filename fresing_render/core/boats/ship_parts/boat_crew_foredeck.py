@@ -315,7 +315,13 @@ def cabin(b, name, parts, moves):
         if not light():
             w = c.wall(0, i)
             for f, h in ((5.55, 3.95), (5.40, 3.95)):
-                c.bits += K.pipe([w.space(E([a(f) if s > 0 else side - a(f), z(v)]), .05) for v in (h, AFT + .03)], .024 if f > 5.5 else .016)
+                u = a(f) if s > 0 else side - a(f)
+                # Elbow into the house above the window, tail through the deck.
+                r = .024 if f > 5.5 else .016
+                elbow = w.space(E([u, z(h)]), .05)
+                c.bits += K.pipe([elbow, w.space(E([u, z(AFT - .03)]), .05)], r)
+                c.bits.append(cyl("PIPE SOCKET", "house", w.space(E([u, z(h)]), -.01),
+                                  elbow + w.n * r, r * 1.18, bevel=.004))
             c.bits += K.bead([w.space(E([.02, z(3.98)]), 0), w.space(E([side - .02, z(3.98)]), 0)], .006)
             g = E([a(5.75) if s > 0 else side - a(5.75), z(2.95)])                                    # a grab rail beside the door
             c.bits += [tube("GRAB RAIL", "railing", F._soft([w.space(g, 0), w.space(g, .07), w.space(g + [0, .75], .07), w.space(g + [0, .75], 0)], .03), .014, by(8, 6, 4))]

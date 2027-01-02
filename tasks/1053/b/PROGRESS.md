@@ -2,6 +2,9 @@
 
 Pictures come from the public examples on each incoming branch. Counts below are from this join.
 
+02 Jan 20:31 UTC · **1042c** 93 boat checks passed. Six extra film checks kept keys, attachments and poses when switching to Distant and back. The two boats awaiting review stay separate. Next come the libraries.
+![Canoe paddles, lifeboat hatch and rescue equipment](../../1042/c/joined.jpg)
+
 02 Jan 20:25 UTC · **1048b** Four loads placed, at least 35 cm above the wall. 180 of 181 tests passed after recording the UI names. The remaining crane curves match the base exactly. Next I’ll check the boats.
 ![Joined PC check of a pallet over the wall](../../1053/b/truck-crane.jpg)
 

@@ -23,10 +23,11 @@ SENSOR = 36.0
 LOOKS = ("day", "dusk", "dry", "grey")
 
 
-def shots(s, design=None):
+def shots(s, shape=.625, design=None):
     """{name: (at, aim, lens, look, {set-up})} for a boat of size ``s``."""
     L, b, a = s.length, s.bow, s.stern
     m = (a + b) / 2
+    tall = max(1.0, (s.height + 1.2) / (.80 * shape * L))                                       # a short boat with a tall mast: further off, and aimed higher
     out = {
         "bow": ((b + L * .62, L * .80, 3.4), (m + 1.2, 0, 2.6), 46, "day", {}),
         "side": ((m, L * 1.95, 4.2), (m, 0, 3.1), 62, "day", {}),
@@ -46,6 +47,11 @@ def shots(s, design=None):
         "grey_house": ((b - 4.2, 7.0, 6.3), (b - 18.2, 0, 5.2), 42, "grey", {}),
         "grey_deck": ((b - 1.4, -2.9, 6.1), (b - 14.5, .7, 3.2), 26, "grey", {}),
     }
+    if tall > 1:
+        for n in ("bow", "side", "stern", "dusk", "dusk_stern", "grey"):
+            at, aim, *rest = out[n]
+            up = max(aim[2], s.height * .5 - .7)
+            out[n] = (tuple(q + (p - q) * tall for p, q in zip(at[:2], aim[:2])) + (at[2] + (tall - 1) * 3,), (*aim[:2], up), *rest)
     out.update(OWN.get(design, lambda *q: {})(a, b, L))
     return out
 
@@ -63,6 +69,85 @@ OWN = {"work_boat_2": lambda a, b, L: {
     "grey_house": ((b - .2, 9.6, 5.6), (b - 6.0, 0, 3.6), 40, "grey", {}),
     "grey_deck": ((a + 7.6, 1.6, 6.6), (a + 1.6, -.2, .8), 24, "grey", {}),
 }}
+
+
+def _offshore(tall, house, fore, craft=None):
+    """Pictures of a ship of 40 to 100 m (task 0892e): ``tall`` = to her bridge roof over the water, ``house`` / ``fore`` = the middle of her house and of her fore deck as shares of her length,
+    ``craft`` = where her rescue craft are."""
+    def pictures(a, b, L):
+        m, h, f, t = (a + b) / 2, a + house * L, a + fore * L, tall
+        return {
+            "bow": ((b + L * .60, L * .82, 6.0), (m + .02 * L, 0, t * .40), 44, "day", {}),
+            "side": ((m, L * 1.50, 7.0), (m, 0, t * .42), 48, "day", {}),
+            "stern": ((a - L * .56, L * .74, t * .80), (m - .02 * L, 0, t * .34), 45, "day", {}),
+            "above": ((a - L * .30, -L * .58, L * .62), (m, 0, 2.0), 45, "day", {}),
+            "dusk": ((b + L * .55, -L * .80, 5.0), (m, 0, t * .42), 43, "dusk", {}),
+            "bridge": ((h + 24, 22, t + 5.0), (h - 1, 0, t - 1.0), 44, "day", {}),
+            "house_aft": ((h - 34, 13, t * .85), (h - 4, 0, t * .48), 36, "day", {}),
+            "deck": ((h - 9.0, -11.0, t + 3.0), (h - 27, 0, 1.5), 28, "day", {}),
+            "craft": ((h - 16, 29, t * .75), (h - 7, 5, t * .30), 36, "day", {}) if craft is None else ((a + craft * L - 13, 17, t * 1.05), (a + craft * L - 1, 1, t * .42), 36, "day", {}),
+            "aft": ((a - 13, 12, t * .62), (a + 8, 0, 2.0), 32, "day", {}),
+            "foredeck": ((f + 13, 15, t + 1.0), (f, 0, t * .48), 34, "day", {}),
+            "grey": ((b + L * .60, L * .82, 6.0), (m + .02 * L, 0, t * .38), 44, "grey", {}),
+            "grey_stern": ((a - L * .56, L * .74, t * .80), (m - .02 * L, 0, t * .34), 45, "grey", {}),
+        }
+    return pictures
+
+
+OWN.update({n: _offshore(*q) for n, q in {"supply_ship": (15.5, .77, .93), "supply_ship_back": (16.0, .74, .84), "supply_ship_flared": (13.0, .66, .88), "anchor_handler": (15.5, .70, .90), "standby_ship": (9.8, .24, .84, .50)}.items()})
+OWN.update({
+"coaster_low": lambda a, b, L: {
+  "side": (((a + b) / 2, L * 1.45, 7.0), ((a + b) / 2, 0, 4.0), 47, "day", {}),
+  "above": ((a - L * .30, -L * .52, L * .52), ((a + b) / 2 - .07 * L, 0, 1.0), 38, "day", {}),
+  "bow": ((b + L * .42, L * .52, 8.0), ((a + b) / 2 + .05 * L, 0, 3.6), 40, "day", {}),
+  "house": ((a + 27, 17, 8.5), (a + 10.5, 0, 4.2), 38, "day", {}),
+  "poop": ((a - 9, 9, 9.0), (a + 8, -.3, 3.6), 32, "day", {}),
+  "hatches": ((b - 26, 14, 11.5), (b - 44, 0, 2.6), 34, "day", {}),
+  "foredeck": ((b - 17, -8.0, 9.0), (b - 5.5, 0, 3.6), 30, "day", {}),
+  "bow_near": ((b + 12, 15, 3.4), (b - 7, 0, 2.6), 40, "day", {}),
+},
+"coaster_box": lambda a, b, L: {
+  "side": (((a + b) / 2, L * 1.45, 7.0), ((a + b) / 2, 0, 4.0), 47, "day", {}),
+  "above": ((a - L * .30, -L * .52, L * .52), ((a + b) / 2 - .07 * L, 0, 1.0), 38, "day", {}),
+  "bow": ((b + L * .42, L * .52, 8.0), ((a + b) / 2 + .05 * L, 0, 3.6), 40, "day", {}),
+  "house": ((a + 30, 20, 9.5), (a + 9.5, 0, 7.0), 36, "day", {}),
+  "poop": ((a - 11, 10, 11.0), (a + 8, -.3, 5.6), 32, "day", {}),
+  "hatches": ((b - 26, 15, 13.0), (b - 44, 0, 2.8), 34, "day", {}),
+  "foredeck": ((b - 19, -8.5, 10.0), (b - 5.5, 0, 4.0), 30, "day", {}),
+  "bow_near": ((b + 12, 16, 3.6), (b - 7, 0, 3.4), 38, "day", {}),
+},
+"coaster_wide": lambda a, b, L: {
+  "side": (((a + b) / 2, L * 1.45, 7.0), ((a + b) / 2, 0, 4.0), 47, "day", {}),
+  "above": ((a - L * .30, -L * .52, L * .52), ((a + b) / 2 - .07 * L, 0, 1.0), 38, "day", {}),
+  "bow": ((b + L * .42, L * .52, 8.0), ((a + b) / 2 + .05 * L, 0, 3.6), 40, "day", {}),
+  "house": ((a + 30, 21, 11.0), (a + 8.5, 0, 7.4), 36, "day", {}),
+  "poop": ((a - 13, 11, 13.0), (a + 8, 0, 6.4), 32, "day", {}),
+  "hatches": ((b - 25, 17, 15.0), (b - 43, 0, 3.4), 34, "day", {}),
+  "foredeck": ((b - 19, -10, 12.0), (b - 6, 0, 4.8), 30, "day", {}),
+  "bow_near": ((b + 13, 18, 4.2), (b - 8, 0, 3.6), 38, "day", {}),
+}
+})
+OWN["flat_barge"] = lambda a, b, L: {"bow": ((b + L * .78, L * 1.02, 5.0), ((a + b) / 2 + .07 * L, 0, 1.6), 46, "day", {}), "stern": ((a - L * .78, L * 1.02, 5.6), ((a + b) / 2 - .07 * L, 0, 1.4), 46, "day", {}), "above": ((b + L * .40, -L * .74, L * .92), ((a + b) / 2, 0, 1.0), 46, "day", {}), "load": ((14, -20, 9), (2, -1, 2), 34, "day", {})}
+OWN["jackup_barge"] = lambda a, b, L: {"work": ((-70, -62, 20), (0, 0, 8), 32, "day", {}), "deck": ((-34, -20, 14), (-6, -2, 4.5), 36, "day", {})}
+OWN["jackup_ship"] = lambda a, b, L: {"work": ((-95, -88, 20), (0, 0, 14), 30, "day", {}), "deck": ((-46, 40, 30), (-6, -2, 6), 34, "day", {})}
+def around(high, middle=None):
+    """The same views for a boat of another shape (task 0892f): ``high`` = how high over the water what one looks at reaches, ``middle`` = where the eye goes (its height)."""
+    def of(a, b, L):
+        m, z = (a + b) / 2, high * .42 if middle is None else middle
+        R = max(L, high * 2.3)                                                                        # a tall mast asks for more room
+        k = max(.6, min(1.0, L / 14))
+        zn = min(z, L * .12 + .6)                                                                      # close by one looks at her deck, not at her mast
+        return {
+            "bow": ((b + R * .62, R * .80, 1.0 + 2.4 * k), (m, 0, z), 46, "day", {}), "side": ((m, R * 1.95, 1.2 + 2.6 * k), (m, 0, z), 62, "day", {}), "stern": ((a - R * .58, R * .72, 1.4 + 3.2 * k), (m, 0, z), 46, "day", {}),
+            "above": ((b + R * .34, -R * .62, R * .78), (m, 0, z * .4), 46, "day", {}), "dusk": ((b + R * .55, -R * .78, .9 + 2.0 * k), (m, 0, z), 44, "dusk", {}), "dusk_stern": ((a - R * .50, -R * .62, 1.2 + 2.6 * k), (m, 0, z), 44, "dusk", {}),
+            "near_bow": ((b + L * .28, L * .42, min(1.0 + 2.6 * k, zn + .26 * L + .3)), (m + L * .12, 0, zn), 38, "day", {}), "near_stern": ((a - L * .30, -L * .44, min(1.4 + 3.0 * k, zn + .34 * L + .35)), (m - L * .14, 0, zn), 38, "day", {}), "down": ((m - L * .30, L * .34, zn + L * .42), (m, 0, zn * .5), 34, "day", {}),
+            "dry_bow": ((b + L * .55, L * .72, .5 * k), (m, 0, zn * .5), 44, "dry", {}), "dry_stern": ((a - L * .42, L * .46, .3), (a + L * .3, 0, zn * .4), 40, "dry", {}), "grey": ((b + R * .62, R * .80, 1.0 + 2.4 * k), (m, 0, z), 44, "grey", {}),
+            "grey_near": ((a - L * .30, -L * .44, min(1.4 + 3.0 * k, zn + .34 * L + .35)), (m - L * .14, 0, zn), 38, "grey", {})}
+    return of
+
+
+OWN.update(beam_trawler=around(12.5, 4.6), fishing_cutter=around(11.5, 3.4), motor_yacht=around(4.8, 1.9), sailing_yacht=around(19.9, 9.0), harbour_launch=around(2.9, 1.1), tour_boat=around(2.9, 1.0), houseboat=around(4.0, 1.6), river_ferry=around(8.5, 2.2),
+           fire_boat=around(11, 3.6), sloop=around(1.6, .7), open_boat=around(1.6, .8), rowing_boat=around(1.0, .45), sailing_dinghy=around(5.9, 2.6), kayak=around(.9, .4), canoe=around(.9, .4), paddle_board=around(1.8, .8), jet_craft=around(1.5, .6))
 
 
 def at_work(d, sp):
@@ -83,7 +168,11 @@ def indoors(d, sp):
     if d.frame is None:
         return getattr(sys.modules[d.make.__module__], "INDOORS", lambda sp: [])(sp)
     h = d.frame.layout(sp).home
-    of = getattr(sys.modules[h.module.make.__module__], "INDOORS", None) if h is not None else None
+    if h is None:
+        return []
+    own = [m for k, m in list(sys.modules.items()) if ".ship_parts." in k and hasattr(m, "INDOORS")                                                       # (the file that names her house)
+           and any(q is h.module for q in (*getattr(m, "MODULES", ()), getattr(m, "MODULE", None)))]
+    of = getattr(own[0] if own else sys.modules[h.module.make.__module__], "INDOORS", None)
     return [(x + h.at[0], y + h.at[1], z + h.at[2], w) for x, y, z, w in of(h.v)] if of else []
 
 
@@ -109,9 +198,9 @@ def sea(scene, hull, wind=5.0, foam=1.0, speed=0.0):
     G = P.reshape(m, m, 3)                                                             # one tile, points in rows, that repeats
     G = G - [G[..., 0].mean(), G[..., 1].mean(), np.median(G[..., 2])]
     V_, F_, n = [], [], 0
-    for a_ in range(-7, 8):
-        for b_ in range(-7, 8):
-            step = (1, 1, 2, 4)[min(max(abs(a_), abs(b_)), 3)] if max(abs(a_), abs(b_)) < 5 else 8
+    for a_ in range(-14, 15):
+        for b_ in range(-14, 15):
+            step = (1, 1, 1, 2, 4, 8, 8, 8)[min(max(abs(a_), abs(b_)), 7)]                  # (a ship of 100 m is looked at from 170 m: no seam before that)
             k = np.unique(np.r_[np.arange(0, m, step), m - 1])
             g = G[np.ix_(k, k)] + [0, 0, -.006 * (step - 1)]
             sx, sy = (G[0, -1] - G[0, 0])[:2], (G[-1, 0] - G[0, 0])[:2]
@@ -122,9 +211,18 @@ def sea(scene, hull, wind=5.0, foam=1.0, speed=0.0):
             V_.append(g.reshape(-1, 3))
             F_.append(np.stack([q, q + 1, q + c + 1, q + c], -1).reshape(-1, 4))
             n += c * c
+            if step > 1:                                                               # a flap under its neighbour: no gap where a coarse tile meets a fine one
+                e = np.r_[k * 0 + np.arange(c), np.arange(1, c) * c + c - 1, (c - 1) * c + np.arange(c - 2, -1, -1), np.arange(c - 2, -1, -1) * c]
+                w = g.reshape(-1, 3)
+                V_.append(w[e] + (w[e] - w.mean(0)) * [.02, .02, 0] - [0, 0, .04])
+                r = np.arange(len(e) - 1)
+                F_.append(np.stack([n - c * c + e[:-1], n - c * c + e[1:], n + r + 1, n + r], -1))
+                n += len(e)
     far = 9000.0
-    V_.append(np.array([(-far, -far, -.16), (far, -far, -.16), (far, far, -.16), (-far, far, -.16)]))
-    F_.append(np.array([(n, n + 1, n + 2, n + 3)]))
+    W = np.concatenate(V_)
+    a_, b_, c_, d_ = W[:, 0].min() + 9, W[:, 0].max() - 9, W[:, 1].min() + 9, W[:, 1].max() - 9                # flat water beyond the waves, open under them (a hold is dry)
+    V_.append(np.array([(x, y, -.16) for x, y in ((-far, -far), (far, -far), (far, far), (-far, far), (a_, c_), (b_, c_), (b_, d_), (a_, d_))]))
+    F_.append(n + np.array([(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]))
     P, F_ = np.concatenate(V_).astype("f4"), np.concatenate(F_)
     n = len(P)
     near = np.exp(-(np.maximum(np.hypot(P[:, 0] / 2.1, P[:, 1]) - 6, 0) / 16) ** 2)
@@ -151,6 +249,9 @@ def sea(scene, hull, wind=5.0, foam=1.0, speed=0.0):
         got = tree.find_nearest(P[i])
         if got[0] is not None:
             d[i] = got[3]
+        side = tree.ray_cast((float(P[i, 0]), 99.0, -.4), (0, -1, 0))[0]
+        if side is not None and abs(P[i, 1]) < side[1] - .6:                                  # inside her: no water in an open hold
+            P[i, 2] = -60.0
     me.vertices.foreach_set("co", P.ravel())
     me.attributes.new("off", "FLOAT", "POINT").data.foreach_set("value", d)
     me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
@@ -188,7 +289,8 @@ def sea(scene, hull, wind=5.0, foam=1.0, speed=0.0):
     b.put(col.inputs[6], (.016, .050, .050))
     b.put(col.inputs[7], (.70, .74, .74))
     b.put(p.inputs["Base Color"], col.outputs[2])
-    b.put(p.inputs["Roughness"], b.m("ADD", .05, b.m("MULTIPLY", f, .75)))
+    away = b.step(b.m("SQRT", b.m("ADD", b.m("MULTIPLY", x, x), b.m("MULTIPLY", y, y))), 120.0, 900.0)              # far waves are too small to draw: a rougher, darker mirror stands for them
+    b.put(p.inputs["Roughness"], b.m("ADD", b.m("ADD", .05, b.m("MULTIPLY", away, .40)), b.m("MULTIPLY", f, .75), clamp=True))
     p.inputs["IOR"].default_value = 1.333
     b.put(p.inputs["Normal"], bp.outputs[0])
     out = b.new("ShaderNodeOutputMaterial")
@@ -272,6 +374,7 @@ def render(a):
     from fresing_render.blender import boats as B
     from fresing_render.core import boats as C
     from fresing_render.core.boats import bake
+    B.FOLDER[0] = ""                                                                   # drawn anew every time: the code may have changed since
     scene = bpy.context.scene
     os.makedirs(a.out, exist_ok=True)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
@@ -292,7 +395,7 @@ def render(a):
     else:
         base.update(json.loads(a.set))
     s = d.size(base)
-    todo = shots(s, a.design)
+    todo = shots(s, a.shape, a.design)
     if a.cam:
         q = json.loads(a.cam)
         todo["fit"] = (q["at"], q["aim"], q["lens"], a.look, {}, q.get("roll", 0))
@@ -322,7 +425,8 @@ def render(a):
                     scene.collection.objects.link(q)
         greyed(root, look == "grey")
         if look in ("day", "dusk") and water is None:
-            water = sea(scene, hull)
+            water = sea(scene, (hull[0] + [0, 0, a.stand], hull[1]))                   # (no foam where her hull is not in it)
+            water.location.z -= a.stand
         if look in ("dry", "grey") and floor is None:
             me = bpy.data.meshes.new("floor")
             me.from_pydata([(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [], [(0, 1, 2, 3)])
@@ -365,6 +469,7 @@ def main(argv=None):
     p.add_argument("--samples", type=int, default=32)
     p.add_argument("--quality", type=int, default=88)
     p.add_argument("--sun", type=float, default=-42, help="degrees the sun stands beside the camera")
+    p.add_argument("--stand", type=float, default=0.0, help="metres she stands above the water on her legs")
     p.add_argument("--exposure", type=float, default=0.0)
     a = p.parse_args(argv)
     if a.cam and not a.look:

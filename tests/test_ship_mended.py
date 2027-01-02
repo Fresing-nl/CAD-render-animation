@@ -7,23 +7,24 @@ from fresing_render.core import boats, build_check as check
 from fresing_render.core.boats import ship_frame as frame
 
 
-def drawing(kind, seed):
-    spec = boats.new(kind) if not seed else boats.random_spec(
-        seed, {"kind": kind, "design": [d.id for d in boats.designs_of(kind, False)]})
+def drawing(kind, design, seed):
+    # A new design can change both the default and the seeded choice within a kind.
+    spec = boats.new(kind, design=design) if not seed else boats.random_spec(
+        seed, {"kind": kind, "design": design})
     return frame.joined(frame.FRAME.layout(spec), "close", units=True)
 
 
-@pytest.mark.parametrize("kind,seed,lines", [
-    ("platform", 0, ("CRANE WIRE",)),
-    ("offshore", 0, ("CRANE HOSE",)),
-    ("offshore", 10231, ("FRAME ROPE", "HOIST ROPE", "FRAME HOSE", "PUMP HOSE", "GIRDER PIPE", "DECK PIPE")),
-    ("cargo", 0, ("CRANE WIRE", "COVER PIPE", "DECK PIPE", "BELL")),
-    ("cargo", 10231, ("DECK PIPE", "BELL")),
-    ("carrier", 0, ("RAMP WIRE", "WHISTLE", "DECK PIPE")),
-    ("heavy", 10232, ("DOOR LEAF", "BELL", "DECK PIPE")),
+@pytest.mark.parametrize("kind,design,seed,lines", [
+    ("platform", "crane_platform", 0, ("CRANE WIRE",)),
+    ("offshore", "service_ship", 0, ("CRANE HOSE",)),
+    ("offshore", "hopper_dredger", 10231, ("FRAME ROPE", "HOIST ROPE", "FRAME HOSE", "PUMP HOSE", "GIRDER PIPE", "DECK PIPE")),
+    ("cargo", "bulk_carrier", 0, ("CRANE WIRE", "COVER PIPE", "DECK PIPE", "BELL")),
+    ("cargo", "tanker", 10231, ("DECK PIPE", "BELL")),
+    ("carrier", "car_carrier", 0, ("RAMP WIRE", "WHISTLE", "DECK PIPE")),
+    ("heavy", "heavy_transport", 10232, ("DOOR LEAF", "BELL", "DECK PIPE")),
 ])
-def test_ship_connections(kind, seed, lines):
-    model = drawing(kind, seed)
+def test_ship_connections(kind, design, seed, lines):
+    model = drawing(kind, design, seed)
     assert set(lines) <= {p.name for p in model.parts}
     faults = check.inspect(model.parts, detailed=True)
     bad = [f for f in faults if f.names[0] in lines or set(f.names) in (

@@ -139,6 +139,94 @@ The way of b with `BOAT-WAY.md`, each type in two or three sizes, its set-ups, e
 | **e** offshore and small cargo | platform supply vessel (3 looks) · anchor handler · standby ship · coaster (3 looks) · flat barge, also with ramp and with walls · jack-up barge and self-propelled jack-up, legs that move |
 | **f** fishing, leisure, inland | beam trawler, cutter, small open boat · motor yacht, sailing yacht with furled and set sails, sloop, launch · canal and tour boat, houseboat, ferry for a river, fire boat · rowing boat, dinghy, paddle and jet craft |
 
+## Report 0892c (26 Dec, crew and fast boats)
+
+**Built:** sixteen new types in the look of the crew vessel, none offered in the app before his OK (`offered=False`). Page: `tasks/0892_page/c/index.html`.
+Crew: wheelhouse forward (15 – 24 m), large with the bridge on top (34 – 74 m), axe bows (24 – 34 m), on two torpedoes (22 – 28 m), landing craft (14 – 37 m).
+Fast: pilot, rescue, patrol, survey boat (14 – 28 m), patrol vessel (30 – 45 m). Rubber: with console, with cabin. Ships' boats: fast rescue boat and
+daughter craft each with a davit that moves, closed lifeboat with davits, free-fall lifeboat on its ramp. New modules: `tasks/layout/0892c.md`.
+
+**Measured in the finished models against the makers' drawings** (`c/measured_*.json`, on the page): the crew boats, pilot, rescue and patrol boats within
+10 cm, except the patrol boat's bow deck (13 cm too high). Larger differences: 6.63 m fast rescue boat 0.46 m too wide; closed lifeboat's
+hooks 0.6 – 1.3 m closer together, her roof 0.34 m low at 12 m; 7.95 m free-fall boat 0.28 m narrow; axe bows' cabin 0.49 m narrow; landing craft's ramp
+0.32 m narrow. Only the overall sizes known (no drawing opened): torpedo boat (one is 0.30 m
+off), cabin RIB, daughter craft. **Not measured:** survey boat.
+
+**Triangles** (close / near / light / far): within the way's limits as shown (page). Over them only in the largest set-ups of the console RIB (12 m,
+three engines and arch: near 48,262 of 45,000, light 5,928 of 5,000) and the cabin RIB (near 45,110).
+**Smooth check** (`tools/smooth_check.py`, close): what is left are ends of fenders (45°, square rubber; `boat_kit.strip`), straps on the collar and shallow
+dents of 3 – 6° at the corners of the stern and in the houses' inside walls; the torpedo boat's leg has a fold of 24° over 20 cm where its sharp edge runs into the bow.
+
+**Helpers:** two subagents drew nine types (rubber and ships' boats; catamarans and landing craft), a third that built nothing compared all of them with
+photos in two rounds; every fault it named was mended, or is on the page as left. The rest is this session's.
+
+**In files of others, additions only:** `boat_kit.letters(cell=)` (bold letters bent round a hull; without it as before). The davits' rooms are
+kept per length: `tests/test_ship_frame.py`'s laden ships 14 – 21 s → under 1 s each.
+
+**Open**
+- The shape cache is keyed by a module's choices, not by its code (0890a): after a change in a module, delete its files in `…/cache/boats/` or old shapes come back.
+- The landing craft's ramp cylinders are two moves of their own (`ramp_ram`, `ramp_rod`): who moves only `beach_ramp` (0892g) must move them along.
+- `C.change` drops a module that finds no place without a word; `Frame.change` says it. 0892g should use the second.
+- `tools/boat_pictures.py`'s standard cameras fit boats of about 25 m; smaller and larger ones have their own in `c/shots_*.json`.
+- **0890a's cargo ships:** the name and port on the stern (100 m general cargo) come out in pieces, half under the plating, in close pictures; their test allows 5 cm. Seen while
+  the free-fall lifeboat was pictured on one; not touched here.
+- The patrol vessel has her boat in a davit from 38.5 m; below that there is no room.
+- `tests/test_ship_frame.py` (0890a) grew past 5 minutes with the new types: its triangle checks moved to `tests/test_ship_frame_triangles.py`.
+- `test_names_lie_on_the_plating` leaves rubber tubes out; `tests/test_boats_rubber.py` looks at those.
+- Decks, houses and masts of the four fast boats share one kit: a new small boat with a house needs mostly numbers (`boat_fast_hull.py`, `boat_fast_house.py`).
+
+**Runs:** one `[full run]` (51903948433, 165 jobs), green after one job was run again: `test_render_server.py::test_both_cards_share_the_film…` (task 0878a's, a matter
+of timing: the slower card got no frame; passes here). Before it one lane run red (`tests/test_ship_frame.py`: the patrol vessel's davit). `TARGET_MIN` 7.0 as in 0908a.
+**Model and effort:** Opus · High, right: hulls and houses from drawings, several at once.
+
+**Waits:** for his OK on the page (also https://claude.ai/artifact/4t4NHuhFGFDFBGFUNb4Zx4, private to him), and to queue for 0890a and 0892b on `main` (its branch holds their commits).
+Then, in a session on `claude/cool-cori-qoqchd`: his picks → `offered=True` in `core/boats/designs/<type>.py` (needs a run again), else as it is: `python3 tools/merge_train.py --queue --task 0892c`.
+
+## Report of 0892d
+
+**Chat / date:** Claude Code on the web, branch `claude/amazing-bohr-n6hhff` (from `claude/focused-volta-1xodbn`), 26 Dec 2026. Opus · High: right for it (new geometry, twelve types).
+
+**What changed**
+- **Twelve boats, each at two or three real sizes, at rest and at work** – wait for his OK on `tasks/0892_page/d/index.html`: harbour tug with two pods, old harbour tug (motor or steam), tractor tug, sea tug, pusher, multicat, mooring
+  boat, line boat, small cutter dredger, work pontoon with spuds, bunker barge, small floating crane. Modules of 0890a's frame, one file per type in `core/boats/ship_parts/`, the types in `designs/`, two new kinds ("tug", "workcraft").
+- **What moves:** screws, rudders, pods, radar, wheelhouses that rise (old tug, pusher), cranes, the dredger's ladder and cutter, spuds, the hose crane, boom + hook of the crane barge, doors. At work: tow rope out, mast laid down, crane up, digging, spuds down.
+- **A kit for harbour boats:** `harbour_kit.py`, `_harbour.py`, `_barge.py` (0892e uses it). How it is laid out: `tasks/layout/0892d.md`.
+- **The steel work boat is not in here:** 0892b, part 2, has made it.
+- **Touched outside the boats' own files:** `tools/boat_pictures.py` (high boats fit in the picture), `looks.py` (planks, rust, concrete, stone), `tests/test_ship_frame.py` (a fin or guard may hang under the draught that is said),
+  `tools/ci_layout.py` (7 minutes of work per job instead of 6.5: `main` stood exactly at the limit of 178 jobs; 163 now, a run lasts as long).
+
+**Tested and measured** (web machine, 4 cores)
+
+| | Lengths (m) | Weight (t) | Triangles, heaviest: Close-up / Normal / Light / Far |
+| --- | --- | --- | --- |
+| Harbour tug, two pods | 18 · 23.15 · 32.7 | 258 · 475 · 927 | 198,377 / 79,240 / 7,978 / 296 |
+| Old harbour tug | 14 · 16 · 25 | 58 · 78 · 202 | 121,173 / 52,784 / 6,908 / 242 |
+| Tractor tug | 24 · 28 · 35 | 526 · 586 · 903 | 193,295 / 77,157 / 7,686 / 250 |
+| Sea tug | 26 · 36 | 327 · 688 | 192,461 / 74,350 / 7,997 / 266 |
+| Pusher | 19.3 · 29.5 · 40 | 224 · 480 · 919 | 143,545 / 63,966 / 7,998 / 252 |
+| Multicat | 10.9 · 19.05 · 27.3 | 32 · 191 · 672 | 181,749 / 75,720 / 7,928 / 288 |
+| Mooring boat | 6.7 · 8.4 · 10.4 | 2 · 3 · 7 | 38,800 / 18,484 / 2,303 / 226 |
+| Line boat | 8.4 · 10.5 · 12.6 | 12 · 22 · 35 | 108,265 / 41,642 / 4,526 / 192 |
+| Cutter dredger | 16.5 · 23.4 · 30 | 68 · 149 · 316 | 102,487 / 48,571 / 6,748 / 274 |
+| Work pontoon | 18 · 30 · 44 | 95 · 348 · 876 | 105,086 / 45,046 / 6,252 / 200 |
+| Bunker barge | 42 · 63.1 · 80 | 572 · 1,455 · 3,051 | 113,936 / 58,813 / 6,200 / 162 |
+| Floating crane | 23 · 30 · 42 | 164 · 379 · 1,000 | 123,024 / 48,612 / 6,246 / 176 |
+| **Limit** | | | 200,000 / 80,000 / 8,000 / 400 |
+
+- `tests/test_harbour_boats.py` (75): every size at rest and at work fits, floats at its weight with a closed hull, nothing hangs in the air, people stay people, lights are there. The frame's own tests with the twelve in them (102): green.
+- **Smooth surfaces** (`tasks/0885/SMOOTH.md`): run from a copy, all twelve at Close-up and at Normal. Repaired: the big rubber logs drawn rounder. Left, with the reason: the hull of the two-pod tug and the bunker barge under water beside a fin, 3 – 4°, ≤ 4 mm; true corners
+  (rubber strips' ends, a chine at the pusher's stern, roof edges and gutters); the inside of the wheelhouses.
+- **Someone who did not build them looked** (one helper, eight points per boat, twelve boats). The five worst: the crane's frame through its driver; the tractor tug's stairs through her winch; lamps inside a roof on six types; doors that could not open on
+  four; the dredger's pipe through a stair and a spud's guide. All repaired and measured again (lights free all round, floor before every door, parts through each other).
+- Subagents: that one helper only.
+- **GitHub:** one `[full run]`, 51886583098: all jobs green but one, "test suite 27", stopped at its 15 minutes in `tests/test_parts_kinds.py` (not a file of this task); that job was run again alone and is green (13 minutes). The run as a whole is green
+
+**Open points**
+- **The pusher is heavier than the real one** of her size (224 t at 19.3 m, the real one 140 t by a search): her hull is a full box to the draught of the 29.5 m boat. The weight is what her hull pushes away.
+- Rubber fenders show flat facets from very close; the tractor tug's long house side is a bit bare; at dusk the house's side away from the sun is dark (lamps inside only).
+- **Not queued:** 0890a and 0892b were not on `main` when this was finished (0883a, which they wait for, was second in the train's list). After them and his OK: merge `main`, one more `[full run]`, queue.
+- `tests/test_parts_kinds.py` has 44.5 s in `tools/ci_times.json` and took 8.4 minutes on the web machine beside other work: its piece can run into the 15 minutes (0903a's branch records the real time).
+
 # 0892g – In the app
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0890a built, and b · **Area:** `blender/boats.py`, one entry where vessels and props are picked, `core/ship_moves.py` beside 0890f, tour, PC check, guide

@@ -12,7 +12,7 @@ bpy = pytest.importorskip("bpy")
 from fresing_render.core import boats as B                                       # noqa: E402
 from fresing_render.core.boats import ship_frame as F, spec as SP                # noqa: E402
 from fresing_render.core.vehicles import kit                                     # noqa: E402
-from test_ship_frame import TYPES, _lay, _new                                    # noqa: E402
+from test_ship_frame import _lay, _new, check_rooms                              # noqa: E402
 
 SPLIT_FROM = "test_ship_frame"  # a lane run that picks that file picks this one too
 
@@ -49,46 +49,6 @@ def test_a_design_drawn_whole_still_works_beside_them():
         SP.unregister_design("whole_boat")
 
 
-@pytest.mark.parametrize("part", range(4))
-def test_a_type_is_whole_at_every_length(part):
-    """Nothing in the way of anything, and all her usual things there, at 21 lengths."""
-    for design in TYPES[part::4]:
-        t = F._TYPES[design]
-        for L in np.linspace(t.length[0], t.length[1], 21):
-            lay = _lay({**_new(design), "length": round(float(L), 1)})
-            assert not lay.clashes, (design, L, lay.clashes[0].text)
-            for n in ("cranes", "stands", "ends", "top"):
-                usual = [F.entry(e)[0] for e in F.usual_things(lay, n)]
-                usual = [i for i in usual if F.module("thing", i).ships[0] <= lay.length <= F.module("thing", i).ships[1]]
-                assert sorted(usual) == sorted(F.entry(e)[0] for e in lay.listed(n)), (design, L, n)
-
-
-@pytest.mark.parametrize("part", range(4))
-def test_names_lie_on_the_plating(part):
-    """No letter is torn over a gap or hangs beside the hull; every ship has her name on both sides or on the stern."""
-    from fresing_render.core.boats import fit
-    for design in TYPES[part::4]:
-        L = _lay(_new(design))
-        p = next(q for q in L.pieces() if q.module.role == "hull")
-        m = F.model_of(p, "near", 9.0)
-        names = [q for q in m.parts if q.name in ("NAME", "DRAUGHT MARKS")]
-        assert names, design
-        tree = fit.tree_of(*m.hull) if m.hull and p.module.family != "tube" else None         # (the rubber tube is no part of it)
-        plate = [q for q in m.parts if q.name in ("BULWARK", "BULWARK HULL")]                 # (a bulwark that stands free is plating too)
-        also = fit.tree_of(np.concatenate([q.V for q in plate]), np.concatenate([q.T + sum(len(r.V) for r in plate[:k]) for k, q in enumerate(plate)])) if plate else None
-        for q in names:
-            e = np.linalg.norm(q.V[q.T] - q.V[q.T[:, (1, 2, 0)]], axis=2)
-            assert e.max() < 2.2, (design, q.name, e.max())
-            for v in q.V[:: max(1, len(q.V) // 40)] if tree else ():
-                off = tree.find_nearest(v)[3]
-                if off >= .05:                                         # (find_nearest is centimetres off on long thin triangles: ask straight at the plate)
-                    hits = [tree.ray_cast([v[0], v[1] + d, v[2]], [0, -d, 0])[0] for d in (-1, 1)]
-                    off = min([abs(h[1] - v[1]) for h in hits if h is not None], default=off)
-                if off >= .05 and also:
-                    off = min(off, also.find_nearest(v)[3])
-                assert off < .05, (design, q.name, v)
-
-
 def _laden(design):
     """As many things on her as she takes."""
     sp = _new(design)
@@ -96,17 +56,10 @@ def _laden(design):
         for o in F.FRAME.field(sp, n).options:
             for _ in range(3):
                 now = F.FRAME.layout(sp).listed(n)
-                if len(now) < 12 and not F.FRAME.why_not(sp, n, o.id):
-                    sp = B.change(sp, **{n: [*now, o.id]})
+                if len(now) >= 12 or F.FRAME.why_not(sp, n, o.id):
+                    break  # Asking again on the same layout gives the same refusal.
+                sp = B.change(sp, **{n: [*now, o.id]})
     return sp
-
-
-@pytest.mark.parametrize("part", range(4))
-def test_a_laden_ship_keeps_its_triangles(part):
-    for design in TYPES[part::4]:
-        lay = _lay(_laden(design))
-        for level, most in (("light", 8000), ("far", 400)):
-            assert kit.triangles(F.joined(lay, level).parts) <= most, (design, level)
 
 
 def test_what_goes_is_said():
@@ -133,12 +86,62 @@ def test_a_lopsided_ship_is_refused():
     assert any(re.match(r"She would lean \d+ degrees to port", t) for t in said), said
 
 
-def test_rails_and_bollards_stand_free():
-    for design in TYPES:
+def test_no_cable_lay_equipment():
+    words = ("cable", "carousel", "tensioner", "chute", "quadrant", "a-frame", "aframe", "pipe-lay", "pipelay", "plough")
+    said = " ".join([f"{m.id} {m.label}" for r in ("hull", "house", "funnel", "deck", "thing", "drive", "load", "unit") for m in F.modules(r)] + [f"{t.id} {t.label} {t.about}" for t in F._TYPES.values()]).lower()
+    assert not [w for w in words if w in said]
+
+
+@pytest.mark.parametrize("part", (1, 3))
+def test_nothing_stands_out_of_its_room(part):
+    check_rooms(part)
+
+
+class OutfitChecks:
+    def test_a_type_is_whole_at_every_length(self, design):
+        """Nothing in the way of anything, and all her usual things there, at 21 lengths."""
+        t = F._TYPES[design]
+        for L in np.linspace(t.length[0], t.length[1], 21):
+            lay = _lay({**_new(design), "length": round(float(L), 1)})
+            assert not lay.clashes, (design, L, lay.clashes[0].text)
+            for n in ("cranes", "stands", "ends", "top"):
+                usual = [F.entry(e)[0] for e in F.usual_things(lay, n)]
+                usual = [i for i in usual if F.module("thing", i).ships[0] <= lay.length <= F.module("thing", i).ships[1]]
+                assert sorted(usual) == sorted(F.entry(e)[0] for e in lay.listed(n)), (design, L, n)
+
+    def test_names_lie_on_the_plating(self, design):
+        """No letter is torn over a gap or hangs beside the hull; every ship has her name on both sides or on the stern."""
+        from fresing_render.core.boats import fit
+        L = _lay(_new(design))
+        p = next(q for q in L.pieces() if q.module.role == "hull")
+        m = F.model_of(p, "near", 9.0)
+        names = [q for q in m.parts if q.name in ("NAME", "DRAUGHT MARKS")]
+        assert names, design
+        tree = fit.tree_of(*m.hull) if m.hull and p.module.family != "tube" else None         # (the rubber tube is no part of it)
+        plate = [q for q in m.parts if q.name in ("BULWARK", "BULWARK HULL")]                 # (a bulwark that stands free is plating too)
+        also = fit.tree_of(np.concatenate([q.V for q in plate]), np.concatenate([q.T + sum(len(r.V) for r in plate[:k]) for k, q in enumerate(plate)])) if plate else None
+        for q in names:
+            e = np.linalg.norm(q.V[q.T] - q.V[q.T[:, (1, 2, 0)]], axis=2)
+            assert e.max() < 2.2, (design, q.name, e.max())
+            for v in q.V[:: max(1, len(q.V) // 40)] if tree else ():
+                off = tree.find_nearest(v)[3]
+                if off >= .05:                                         # (find_nearest is centimetres off on long thin triangles: ask straight at the plate)
+                    hits = [tree.ray_cast([v[0], v[1] + d, v[2]], [0, -d, 0])[0] for d in (-1, 1)]
+                    off = min([abs(h[1] - v[1]) for h in hits if h is not None], default=off)
+                if off >= .05 and also:
+                    off = min(off, also.find_nearest(v)[3])
+                assert off < .05, (design, q.name, v)
+
+    def test_a_laden_ship_keeps_its_triangles(self, design):
+        lay = _lay(_laden(design))
+        for level, most in (("light", 8000), ("far", 400)):
+            assert kit.triangles(F.joined(lay, level).parts) <= most, (design, level)
+
+    def test_rails_and_bollards_stand_free(self, design):
         L = _lay(_new(design))
         p = next(q for q in L.pieces() if q.module.role == "hull")
         if "busy" not in p.module.asks:
-            continue
+            return
         rooms = np.array([b for q in L.puts if q.module.role != "drive" for b in q.boxes])
         for i, own, P in F.model_of(p, "near").many:
             if i not in ("rail", "bitts"):
@@ -146,9 +149,3 @@ def test_rails_and_bollards_stand_free():
             for x, y, z, _a in np.array(P, float).reshape(-1, 4):
                 inside = (rooms[:, 0] < x) & (x < rooms[:, 1]) & (rooms[:, 2] < y) & (y < rooms[:, 3]) & (rooms[:, 4] < z + .6) & (z + .6 < rooms[:, 5])
                 assert not inside.any(), (design, i, x, y)
-
-
-def test_no_cable_lay_equipment():
-    words = ("cable", "carousel", "tensioner", "chute", "quadrant", "a-frame", "aframe", "pipe-lay", "pipelay", "plough")
-    said = " ".join([f"{m.id} {m.label}" for r in ("hull", "house", "funnel", "deck", "thing", "drive", "load", "unit") for m in F.modules(r)] + [f"{t.id} {t.label} {t.about}" for t in F._TYPES.values()]).lower()
-    assert not [w for w in words if w in said]

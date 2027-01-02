@@ -422,10 +422,10 @@ class Control:
 
 CONTROLS = (
     Control("length", "Length", "Simple", "distance", "m", 2.0, 500.0, "Her length over all"),
-    Control("beam", "Beam", "Simple", "distance", "m", 0.8, 100.0, "Her breadth over all"),
-    Control("draught", "Draught", "Simple", "distance", "m", 0.1, 30.0,
+    Control("beam", "Beam", "Simple", "distance", "m", 0.4, 100.0, "Her breadth over all"),
+    Control("draught", "Draught", "Simple", "distance", "m", 0.03, 30.0,
             "How deep her hull lies in the water. A keel or thrusters below it come on top of this"),
-    Control("weight", "Weight", "Simple", "mass", "t", 0.1, 1e6,
+    Control("weight", "Weight", "Simple", "mass", "t", 0.03, 1e6,
             "What she weighs as loaded. It must be the weight of the water her hull pushes away at this draught"),
     Control("cruise", "Speed", "Simple", "sea_speed", "kn", 0.1, 60.0, "Her usual speed under way"),
     Control("top", "Top speed", "More", "sea_speed", "kn", 0.1, 70.0, "The fastest she goes"),
@@ -446,7 +446,7 @@ CONTROLS = (
             "How quickly her rolling dies out: 0.05 for a round hull, 0.1 with a keel or two hulls"),
     Control("below", "Keel or thrusters below the hull", "More", "distance", "m", 0.0, 150.0,
             "How much further down a keel, a skeg, thrusters or a jack-up's legs reach than the hull itself"),
-    Control("depth", "Depth", "More", "distance", "m", 0.2, 60.0, "From the bottom of her hull up to the deck"),
+    Control("depth", "Depth", "More", "distance", "m", 0.05, 60.0, "From the bottom of her hull up to the deck"),
     Control("lwl", "Length on the water", "More", "distance", "m", 1.0, 500.0, "The length of her waterline"),
     Control("bwl", "Beam on the water", "More", "distance", "m", 0.5, 100.0, "The breadth of her waterline"),
     Control("demi", "Beam of one hull", "More", "distance", "m", 0.0, 50.0,
