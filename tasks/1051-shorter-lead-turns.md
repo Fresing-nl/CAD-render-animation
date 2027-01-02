@@ -80,6 +80,63 @@ Four lead turns of 1 and 2 January. Source: the list of every tool call the chat
 - [ ] What still only GitHub or the owner's PC can show stands in the report: Windows, graphics card
 - [ ] `[full run]` green, report filled in
 
+## Report 1051b · 2 Jan 2027 · awaiting manual job and fresh chat
+
+Both GETs to `https://download.blender.org/release/Blender5.2/` (files `blender-5.2.3-linux-x64.tar.xz` and
+`blender-5.2.3.sha256`) returned HTTP/2 403, body `Your request was blocked.` (25 bytes). The host was allowed.
+No redirect or mirror. This machine had desktop 4.3.2 and the Python module 5.2.3.
+
+- Private clips branch `task/1051b-real-blender`, fdc4599. One Linux job, manual only. It checks Blender's own
+  SHA256 list and publishes the pieces, digest, licence folder, README and get.sh on a new branch. Tested the job's
+  shell with a tiny archive and local Git remote, including byte comparison after get.sh. The real job has not run.
+- Lead first needs to land the private workflow on the default branch and run **Store Blender 5.2.3 for Linux** once.
+  GitHub requires that branch for manual dispatch. No merge, queue or settings change here.
+- Public code a1ffee971. Official first, then the private pieces. A missing or damaged file and an older Blender fail.
+  On this Debian 13 machine only Xvfb was missing from the system packages. The configured snapshot host refused
+  access. A user-local copy from Debian's signed trixie index ran under xvfb-run. Claude's normal apt path stays.
+- Four new cases failed before the fix. All 17 setup tests passed in 16.58 s. Registration and changing import quality
+  passed with bpy 5.2.3. The actual ready check took 0.15 s and correctly reported the missing executable. No READY yet.
+- In a fresh chat after the private job, run `bash tools/web_setup.sh`, then `python3 tools/ready_check.py`.
+  Time `~/venv/bin/python tools/ci_real_app.py --blender ~/blender-5.2.3/blender-5.2.3-linux-x64/blender --wheels ~/linux-wheels --out /tmp/pc1051 --only pccheck`
+  and repeat with `--out /tmp/lesson1051 --only lessonb`. Both times are unmeasured. GitHub tests Windows install,
+  update and self-test. Interactive Windows use, graphics card rendering and speed still need the owner's PC.
+
+### Would a separate game environment help?
+
+Four CPU cores, 16 GiB limit. One depth-one clone per repository, including checkout, timed in sequence here.
+Decimal GB on disk including Git. These are repeatable cold operations. The platform had already prepared the
+workspace before commands could run. Its actual per-chat fetch, cache restore, setup times and transfer sizes are unknown.
+
+| Operation | Minutes | GB | Needed for |
+| --- | ---: | ---: | --- |
+| App main | 2.78 | 2.533 | App and game tasks that take machines from the app |
+| Game main | 0.037 | 0.013 | Game |
+| Clips main | 0.165 | 0.190 | Clip work only. Tool branches clone separately |
+| Showcase | unmeasured, 403 | 0.00047 already present | Neither ordinary build |
+| Private equipment | unmeasured | unmeasured | Outside this task's permission |
+| Cached Python environment and Linux wheels | 0.017 and under 0.017 | 2.289 and 0.072 | App tests and relevant exports. Cold install unknown |
+| Xvfb package setup | 0.17 | 0.002 | App window tests |
+| Blender sources, both failed | 0.067 | no install | App window tests. Successful install unmeasured |
+| Godot 4.8 tools branch and verified unpack | 0.209 + 0.123 | 0.215 + 0.285 | Game only. Preinstalled 4.7.2 occupies 0.146 GB |
+
+Setup lanes overlap. The scratch copy of web_setup.sh with cached Python and wheels took 0.18 min including Xvfb,
+0.067 min on repeat, both missing Blender. No merge driver was installed by the scratch copy.
+
+A game-only cold start could skip 2.78 min of app checkout and about 4.89 GB including its Python environment and wheels.
+A cached start may save much less. Keep one environment unless cold game starts are common. A separate game environment
+would still need clips access for Godot and access to app sources and export dependencies for machine work.
+
+Brief requested GPT-6.3 Astra · Medium. The session identifies GPT-6 only, effort unreported. Medium looks sufficient
+for the code. External access limits verification.
+
+### GitHub
+
+Local precheck planned 177 jobs. GitHub precheck passed. One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53327032556)
+on a1ffee971 finished red after 35.4 min. Only [Linux suite 67](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/53327032556/job/165149411821)
+and the verdict failed. In test_place_far_break, test_the_edge_follows_undo_and_a_second_scene_has_its_own found
+no scene objects just after undo. That test passed locally in 69.37 s. The branch changes no scene or undo code.
+GitHub refused the retry (HTTP 403). Lead to rerun failed jobs on that commit. No second code push.
+
 # 1051c – Two entries at one place settle themselves
 
 **Model:** GPT-6.3 Astra · High · **Branch:** `task/1051c-entries-settle` · **Starts after 1051a is on `main`** · **Files:** a new `tools/merge_entries.py`, one call in the merge driver, tests
