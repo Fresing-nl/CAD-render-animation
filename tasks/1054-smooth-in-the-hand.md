@@ -29,11 +29,11 @@
 | **1054a** | The speed recorder: he records, we read | now, first of all | `task/1054a-speed-recorder` |
 | **1054b** | The view moves smoothly in a real place, plain and Live | now | `task/1054b-smooth-view` |
 | **1054c** | Every click and panel at once, in a real place | now | `task/1054c-quick-interface` |
-| **1054d** | What his recordings show, worst first | after 1054a is on his PC and he has sent one | `task/1054d-from-his-pc` |
-| **1054e** | Start, open, first click, save | after 1053a (1050e's work) | `task/1054e-start-and-open` |
+| **1054d** | What his PC shows: a picture costs twice what it should | **now** (his Stress report of 2 January is in) | `task/1054d-from-his-pc` |
+| **1054e** | Start, open, first click, save | **now** | `task/1054e-start-and-open` |
 | **1054f** | Pictures and films render quicker | now | `task/1054f-quicker-render` |
 | **1054g** | Playing, scrubbing and Build in a real place | now | `task/1054g-quick-play` |
-| **1054h** | Lighter models: every truck, house, plant and machine | after 1052c's page on the truck | `task/1054h-lighter-models` |
+| **1054h** | Lighter models: every truck, house, plant and machine | **now** | `task/1054h-lighter-models` |
 | **1054i** | No white screen after Make, and a town in a fifth of the time | **now, before the others** | `task/1054i-quicker-make` |
 | **1054m** | Blender 5.3 with DLSS: a trial on his PC | now | `task/1054m-blender-53-trial` |
 | **1054k** | It stays quick: a budget every new function must meet | after 1054a to c | `task/1054k-stays-quick` |
@@ -75,13 +75,46 @@
 
 **Done when:** the table before and after · nothing of ours over 50 ms at a click in that project, or a row with the reason · the same counts in the PC check's Stress.
 
-## 1054d – What his recordings show, worst first
+## 1054d – What his PC shows, worst first
 
-Brief later (lead), from his files. Nothing is guessed here.
+**His Stress report, 2 January 21:40, 0.2.759, his PC** (11,229 objects, 4.14 million triangles; driver 621.47; OpenGL; 33 good, 1 failed), against 0.2.403 of 7 December:
+
+| What | His PC | Read |
+| --- | --- | --- |
+| Turning the plain view | **32.4 pictures a second**, 30.8 ms, slowest tenth 36 ms (27.3 in December) | in a window of 1,134 × 893 dots; his own view has 5.5 times as many |
+| **The same with the overlays off** | **62.3 pictures a second** | **half of each picture is the overlays.** 0415 expected under 1 ms for them on a card: wrong |
+| A still picture drawn again | 25.9 ms | |
+| Hide 300 parts · Show 300 parts | 154 ms, then 461 ms at rest · **618 ms** | Show is never quick |
+| A click on a big group | 4 ms ours, 39 ms Blender's update, 33 ms drawing, 27 ms undo | |
+| Show a row's parts | 65 to 125 ms at the click | |
+| Take hold of the machine on the ground | **1.74 s** | |
+| Playing, no drawing counted | 14.2 ms a frame | |
+| One joint dragged | 15.9 ms a step, 9.4 with the hidden parts switched off | |
+| Live preview, first picture | 5.0 s | |
+| Model update · import from STEP | 41 s · 39 s | 12 to 17 % quicker than in December |
+| Memory with this model | 1.4 to 3.5 GB, 5.4 in a render | so the 26 GB come from the place, not from a big model: 1052c, 1054i |
+| **Failed:** `stress.sea` | 145 s, "the moving sea updates parts of the model at every frame: BONNET GV-100 …" | the check, or a real fault since 0397? |
+
+Do, in this order:
+1. **The overlays.** Switch each one off by itself (outline of the selection, grid and axes, origins, relationship lines, extras, text, statistics, handles) and our own drawing functions as well: which one costs the 15 ms, and does it grow with the objects or with the dots? It cannot be seen without a card: **make it a check of ten minutes at most that he runs**, with 1054a's recorder when it is there, at 1,134 × 893 and at the size of his view. Until it is known, guess nothing; what the app never needs in its own view is switched off, and the grid, the arrows and the joint marks stay as they look.
+2. **Show as quick as Hide:** the eyes first, the rest when the mouse rests.
+3. **Take hold in under 0.2 s:** what is made in the 1.74 s, and can it be made before, in a quiet moment?
+4. **The sea:** the cause, with a test that failed before. If the check is wrong, mend the check.
+5. Live preview's first 5 s: what is our share?
+
+**Done when:** each point before and after on the web machine, with the check for his PC ready and its steps written down · green full run.
 
 ## 1054e – Start, open, first click, save
 
-Starts from `main` with 1053a. 1050e's table says: 2,164 of our modules are loaded at every start, also without a place, a truck or a boat, and the start took 5 to 10 s on the web machine. Load the catalogues when they are first asked for (saved names, menus and search must not notice) · open a place in pieces: the view first, the rest while one looks · the first click ready · saving beside the work where that is safe, else with a bar. Aims on the web machine: start half, opening the farm half. Full brief after 1053a.
+Starts from `main`; merge `origin/task/1050e-measured` in first (its work on the start and on old farms is not on `main` yet; it does not queue alone any more: this part brings it in, say so in the `--also` list).
+
+1. **Start.** 1050e: 2,164 of our modules are loaded at every start, also without a place, a truck or a boat; 5 to 10 s on the web machine. Load a catalogue when it is first asked for. Saved names, menus, search, tour and PC check must not notice: list who asks for what. **Aim: half the time**, measured from the click on the icon to the first click that answers, in the real app.
+2. **Open a place in pieces:** the view first, near things before far ones, the rest while one looks; a bar says what is missing. The farm of 1050e and 1054b's place. **Aim: something to see in 3 s, half the time to all of it.** A picture or a film waits until all is there.
+3. **The first click** is ready when the picture is.
+4. **Save:** the window does not stand still for more than 0.5 s, whatever the size; half a file never takes the place of a good one (1006e). Backups the same.
+5. Close and quit: no more than 2 s.
+
+**Done when:** the table before and after for an empty project, the 25,000-part ship, the farm and the place · every project of the compat set opens the same · someone who did not build it opens, clicks at once, undoes, saves and closes in every order he can think of.
 
 ## 1054f – Pictures and films render quicker
 
@@ -131,7 +164,19 @@ Findings and a trial, nothing for `main`:
 
 **Done when:** the kit runs on GitHub's Windows machine and its page tells him in six steps what to do · end with "WAITING FOR YOU:" and the steps.
 
-## 1054h, k – later
+## 1054h – Lighter models: every truck, house, plant and machine
 
-- **1054h:** every model of ours in numbers, at each level: triangles, MB, number of parts. The heaviest first: what nobody can see (inside closed things, threads of bolts, round edges too fine), what could be shared between two of a kind. The same picture at 2 m. Full brief from 1052c's findings.
+**From 1052c's report:** a long-distance truck at Full has 710,229 faces; 656,710 of them are 46 close-up shapes. At Light it has 7,319. 74 of its 82 MB are the near level. (His 6 GB came from eight helper programs that built it at once; 1052c uses one now.)
+
+1. **A table of everything we make,** by one tool that stays: every vehicle, machine, boat, train, house, plant, prop, person, crane at each level: triangles, MB, shapes, parts, time to make. The heaviest fifty first.
+2. **For each of these: what nobody can see.** Inside of closed things, threads, bolts under paint, round edges finer than a dot at 2 m, backs of plates, text as shape, seats behind dark glass. Take it out or make it once and share it: left and right wheel, every nut, every lamp, the same cab on two trucks.
+3. **The picture decides.** At 2 m, 5 m and 20 m, 4K, old and new beside each other; somebody who did not build it says which is the lighter one. Told apart at 2 m: not good.
+4. **A budget for each kind and level,** written once in `docs/dev/`, with a test that a new model stands or falls by. Today's good ones set it; nobody is made worse to fit.
+5. A level for the view that 1054b can use where there is none.
+
+**Aim:** the fifty heaviest at half the triangles and half the memory, the picture the same. Joints, points, looks, decals, doors and saved projects stay as they are.
+**Borders:** shapes only (`core/vehicles/`, `core/` of each kind, `lifting_model/`); the view's choice is 1054b's. Cabs: 1017's and 1041d's branches change them now, leave those files out and say so.
+
+## 1054k – later
+
 - **1054k:** the numbers of 1054a's check as a limit in the automatic tests (counts, not clocks): a new function that makes the view, a click or a frame slower in the large place is red. Full brief after 1054a to c.
