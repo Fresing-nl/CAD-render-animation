@@ -305,6 +305,10 @@ fn(id="scene.shape_building", order=1518.15, title="Building from a shape", shor
    family="scene", panel="FRESING_PT_maker_window", button="fresing.shape_building_tool", guide="shape-building",
    tour=("shape_building",), pccheck=("maker.shape_building",), since="next",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.own_opening", order=1518.18, title="My own window or door", short="My own fitting",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.own_opening", guide="own-opening",
+   tour=("own_opening",), pccheck=("maker.own_opening",), since="next",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made as ground, streets, water, plants and buildings",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.place_make", guide="real-place",
    tour=("real_place",), pccheck=("maker.real_place", "maker.place_things"), since="0.2.747", changed="0.2.750", short="Real place",

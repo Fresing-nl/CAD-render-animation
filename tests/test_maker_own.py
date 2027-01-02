@@ -82,3 +82,56 @@ def test_workshop_window(scene):
     ui.apply_part(scene, None, True, True)
     assert mw.get(scene).opening(o.id).width == o.width
     assert not mw.objects(scene)[name].modifiers
+
+
+def test_step_part_through_the_real_importer(scene, tmp_path):
+    pytest.importorskip("OCP")
+    from fresing_render.demo_model import geom
+    from fresing_render.importer import step_reader
+    from fresing_render.blender import build
+    model = geom.Asm("Panel")
+    model.add(geom.Part("Solid door", geom.box(0, 0, 0, 1000, 90, 2100), (.1, .2, .4)))
+    path = str(tmp_path / "door.step")
+    cache = str(tmp_path / "cache")
+    geom.write_step(model, path)
+    step_reader.read_step(path, cache, "draft", workers=0)
+    build.build(cache)
+    bpy.context.view_layer.update()
+    src = next(o for o in scene.objects if o.type == "MESH")
+    mk = scene.fresing.maker
+    mk.fitting_source, mk.fitting_kind = src.name, "door"
+    p = ui.capture(bpy.context)
+    assert p["size"] == pytest.approx((1, .09, 2.1))
+    ob, _ = front(scene)
+    blocks.choose(scene, ob, "0.0.0")
+    mk.fitting_scope = "side"
+    assert bpy.ops.fresing.own_opening(action="fit") == {"FINISHED"}
+    assert blocks.read(ob)["fittings"]["side:0.0"]["door"] == p
+    assert not src.hide_render
+
+
+def test_map_building_with_an_existing_window(scene):
+    from fresing_render.core import workshop_site
+    ws = W.Workshop()
+    workshop_site.add_building(ws, "office", (25, 30), turn=21, level=1.5)
+    o = next(o for o in ws.openings if o.kind == "window")
+    workshop_site.add_building(ws, "office", (80, 60))
+    other = ws.openings[-1]
+    mw.new_from(scene, ws)
+    scene.fresing.maker.pick = "opening "+o.id
+    scene.fresing.maker.fitting_scope = "style"
+    ui.apply_part(scene, own.sample(), True, False)
+    assert mw.get(scene).opening(o.id).more["fittings"]["window"]["size"][0] == pytest.approx(1.36)
+    assert not mw.get(scene).opening(other.id).more.get("fittings")
+    assert len(blocks.site.buildings(scene)) == 2
+
+
+def test_too_wide_leaves_previous_fit_in_place(scene):
+    ob, slot = front(scene)
+    ui.block_fit(scene, own.sample())
+    saved = ob[blocks.BODY]
+    p = own.sample()
+    p["size"][0] = 15
+    with pytest.raises(ValueError, match="too narrow"):
+        ui.block_fit(scene, p)
+    assert ob[blocks.BODY] == saved

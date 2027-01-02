@@ -5358,6 +5358,19 @@ def maker_area_line(ctx):
     return f"{words}; made in {', '.join(f'{k} {v:.1f} s' for k, v in made.items())}; {down}; render {info['seconds']} s"
 
 
+@line("maker.own_opening", "My own window on one storey", "next", order=2581.65,
+      what="Fit a personal window upstairs, rebuild the house and check the frames")
+def my_own_opening(ctx):
+    from ...blender import maker_blocks as blocks
+    from ...blender.tour_sets import own_opening
+    scene = ctx.fresh(CRANE_A)
+    ob = own_opening.example(scene)
+    before = len(ob.data.polygons)
+    blocks.build(scene, blocks.read(ob), ob)
+    _check(len(ob.data.polygons) == before, "The frames changed on rebuilding.")
+    return own_opening.check(scene)
+
+
 @line("maker.shape_building", "Outdoor building from two blocks", "next", order=2581.6,
       what="Fit an office and a lower wing together, pull the front out and check the upper windows and loading gates")
 def shape_building(ctx):

@@ -114,7 +114,27 @@ def render(sc, root, i, data):
     bpy.data.objects.remove(ob, do_unlink=True)
 
 
+def measure():
+    """Warm median, core draw including joining the mesh. No Blender materials or rendering."""
+    for i, data in cases():
+        for label, kwargs in (("original", dict(data, fittings={})), ("mine", data)):
+            for level in ("full", "light"):
+                times = []
+                for _ in range(6):
+                    start = time.perf_counter()
+                    d = bb.draw(**kwargs, level=level)
+                    pack = d.whole()
+                    times.append(1000*(time.perf_counter()-start))
+                print(i, label, level, round(median(times[1:]), 1), pack.triangles())
+    for name, p in examples().items():
+        w, _, h = p["size"]
+        print(name, len(p["t"]), len(own.twin(np.array(p["v"]), np.array(p["t"]))[1]))
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--measure"]:
+        measure()
+        sys.exit()
     root = Path(sys.argv[1])
     root.mkdir(exist_ok=True, parents=True)
     sc = block_pictures.scene()

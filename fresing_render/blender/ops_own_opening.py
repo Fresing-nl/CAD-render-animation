@@ -84,6 +84,10 @@ def block_fit(scene, p, clear=False):
     return " ".join(notes)
 
 
+def _changed(mk, context):
+    mk.fitting_info = ""
+
+
 def _choices(keys):
     return [(k, k.capitalize(), "Use "+k) for k in keys]
 
@@ -91,15 +95,15 @@ def _choices(keys):
 MAKER_PROPS = {
     "fitting_more": BoolProperty(name="My own window or door", description="Show how to copy a fitting to the picked building"),
     "fitting_slot": StringProperty(name="Opening", description="The opening last picked in Outdoor"),
-    "fitting_source": StringProperty(name="Object", description="Choose one upright mesh in the project, including an imported STEP part"),
+    "fitting_source": StringProperty(update=_changed, name="Object", description="Choose one upright mesh in the project, including an imported STEP part"),
     "fitting_file": StringProperty(name="Saved copy", description="Use a fitting kept on this PC"),
     "fitting_name": StringProperty(name="Name", description="Give the copy on this PC a name for your next project"),
-    "fitting_kind": EnumProperty(name="Use as", items=_choices(own.KINDS), description="Tell the building what the picked part is"),
-    "fitting_front": EnumProperty(name="Front", items=_choices(("auto", *own.FRONTS)),
+    "fitting_kind": EnumProperty(update=_changed, name="Use as", items=_choices(own.KINDS), description="Tell the building what the picked part is"),
+    "fitting_front": EnumProperty(update=_changed, name="Front", items=_choices(("auto", *own.FRONTS)),
                                   description="Face this side out of the wall. Auto takes the thinner horizontal direction"),
-    "fitting_grow": EnumProperty(name="Stretch", items=_choices(("fixed", "width", "height", "both")),
+    "fitting_grow": EnumProperty(update=_changed, name="Stretch", items=_choices(("fixed", "width", "height", "both")),
                                  description="Let the middle follow the opening in the chosen directions. Fixed moves the wall instead"),
-    "fitting_edge": FloatProperty(name="Keep edges (mm)", default=75, min=0, max=1000,
+    "fitting_edge": FloatProperty(update=_changed, name="Keep edges (mm)", default=75, min=0, max=1000,
                                  description="Keep this much frame at either end unchanged when stretching the middle"),
     "fitting_scope": EnumProperty(name="Where", description="Choose how much of this building uses this part",
                                 items=[("one", "One opening", "Change only the opening you clicked"),
@@ -210,9 +214,8 @@ def draw(col, context, workshop=False):
         row = box.row(align=True)
         row.prop(mk, "fitting_name", text="")
         row.operator("fresing.own_opening", text="Save as mine").action = "save"
-    row = box.row(align=True)
-    row.operator("fresing.own_opening", text="Read").action = "read"
-    row.label(text=mk.fitting_info or "Check the size and front")
+    box.operator("fresing.own_opening", text="Read size and front").action = "read"
+    box.label(text=mk.fitting_info or "Check the size and front before fitting")
     row = box.row(align=True)
     row.prop(mk, "fitting_scope", text="")
     for action, text in (("fit", "Fit here"), ("clear", "Reset")):

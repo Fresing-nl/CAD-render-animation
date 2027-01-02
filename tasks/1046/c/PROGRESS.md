@@ -1,5 +1,8 @@
 # 1046c · My own window in a style
 
+**2 Jan · 16:38 UTC** The imported STEP door and a turned map site passed. The controls now show the whole measurement. The tour and PC check passed. Next I’ll finish the guide checks and measure repeated parts.
+![Read size and front in Blender](controls.jpg)
+
 **2 Jan · 16:33 UTC** [All four buildings](../../1046_page/c/README.md) passed the second independent look after changes to the glazing, door and camera positions. Next are a STEP import, map checks and the guide.
 ![Blue gate with the lamp beside it](../../1046_page/c/3-near.jpg)
 
