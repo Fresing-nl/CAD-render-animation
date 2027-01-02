@@ -1,5 +1,8 @@
 # 1052g · The map always comes
 
+**21:03 UTC** · From files… now takes a regional map. The offline place and 342 objects survived saving and reopening. Next I’ll add the PC check, tour and guide.  
+![Three steps to get a map by hand](manual.jpg)
+
 **21:02 UTC** · The regional check read just one byte before permission. Offline use and Delete passed, and the saved map survived. Next I’ll connect the controls to Real place.  
 ![A smaller square from the saved test village](offline.jpg)
 
