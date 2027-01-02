@@ -81,7 +81,7 @@ No. | Country | Detail
 [45](https://commons.wikimedia.org/wiki/File:Lower_Tahquamenon_Falls_%2827725012430%29.jpg) | USA | reflection
 [46](https://commons.wikimedia.org/wiki/File:Lower_Tahquamenon_Falls.jpg) | USA | islands
 
-## Moor water in numbers
+## Moor water in numbers · Round 2
 
 Median sRGB in an 11 × 11 patch centred at x,y after sizing each source to 300 × 200. No photo gives calibrated depth, bed or light. Use these as colour checks by appearance only. Foam and sky are separate from the bed.
 
@@ -109,7 +109,7 @@ Depth | Old | New
 
 The darkest pool still depends on what is reflected. The new shallow colour is darker than the lit stones in 30. The peat absorption at 440 nm (40 per metre) and screen limit (green loss up to 2.23 times red) are fits for the drawing. The 1 m bed now returns under 2% in every channel. The other eighteen kinds use the same path through water to the bed and back, with their own mixtures.
 
-## The same depth check for every pick
+## The same depth check for every pick · Round 2
 
 Same sand, sky and units. These are colour calculations. They exclude surface cover, breaking waves and film exposure. The single-water calculation and map field agree to within 0.006 linear bed return per channel at these depths.
 
@@ -158,3 +158,18 @@ These are invented channels at the published heights. Width, flow, shelves, eros
 
 1. The first reader found nearly invisible water at Brandywine, a wet wall at the wide falls and too little mist. Side rock hid the narrower falls. I set the walls back, reduced and offset the divider, gave bubbles more light on the edges of the strands, varied the cliff behind the sheet and spread the impacts.
 2. The same reader checked the second pictures and the fan and brook film frames. The amber roll looked continuous in close-up. The wide view still showed a dark crest and strong yellow foam. Rectangular gaps in the cataract and fan, straight seams across the shelves and narrow impact clouds came first. The reader also saw a greener sunny edge to the brook than the copper in photo 30. The current and dark water read better.
+
+After the second look I kept the faces of the moving sheet whole and used the transparent part of its material to cut the moving holes. I spread the flow across the lower steps, changed the rock edge, lightened the impact foam on peat and spread fewer puffs across the pool. Overlapping puffs had made a dark rectangle at the foot of the fan.
+
+### Round 3 colour check
+
+In the sand calculation above, the new green loss limit for peat is 1.28 times red. With the same 3% sky the 20 cm result is now **152 127 49**, the 40 cm result **109 86 49** and 1 m **49 46 49**. Reflection can still dominate the darkest pool. This calculation excludes the shader’s stain and the scene lighting.
+
+Here are 11 × 11 sRGB medians in the unscaled 640 × 400 pictures. The sunglint and the grassy bank change the reflected colour. These are different views from the photos, with no known match for exposure or depth.
+
+| View | Gravel close to the bank | Further in | Dark water |
+|---|---|---|---|
+| [Sun](tea.jpg) | 112 91 9 at (219,352) | 66 42 9 at (269,357) | 43 21 6 at (367,382) |
+| [Overcast](tea-grey.jpg) | 113 107 23 at (412,365) | 86 75 22 at (445,363) | 35 23 6 at (532,273) |
+
+The bed stays visible at the edge, with brown in deeper water and blue reflected sky upstream. The sunny edge is darker and more yellow than the copper sand in 30.

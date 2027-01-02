@@ -290,7 +290,13 @@ def water_tree():
     foam = n.m("ADD", foam, n.m("MULTIPLY", n.m("MULTIPLY", n.m("SUBTRACT", broad, 0.52), 2.0), n.m("MULTIPLY", n.m("MINIMUM", n.m("MULTIPLY", rope, 8.0), 1.0), n.m("MINIMUM", white, 1.0))))
     geo = n.store(gi.outputs[0], "fr_p", n.vec(c1, along, n.m("MULTIPLY", t, 0.35)), "FLOAT_VECTOR")
     geo = n.store(geo, "fr_fall_a", n.vec(whole, foam, n.m("MINIMUM", n.m("MULTIPLY", rope, 8.0), 1.0)), "FLOAT_VECTOR")
-    left = n("GeometryNodeDeleteGeometry", geo, n.less(n.xyz(n.at("fr_fall_a"))[0], -0.30))        # wholly torn away
+    # On a mapped cataract one quad can span several metres. Deleting it
+    # clips a square out of the jet. Let the moving shader cut the exact
+    # contour there and keep the topology stable for motion blur.
+    mapped = n.node("GeometryNodeInputNamedAttribute", "fr_river_ring", data_type="FLOAT_VECTOR").outputs["Exists"]
+    manual = n("FunctionNodeBooleanMath", mapped, operation="NOT")
+    missing = n.less(n.xyz(n.at("fr_fall_a"))[0], -0.30)
+    left = n("GeometryNodeDeleteGeometry", geo, n.both(manual, missing))
     n.put(go.inputs[0], _own_count(n, n("GeometryNodeSetPosition", left, ins={"Offset": off}), whole=geo))
     return ng
 
@@ -490,7 +496,8 @@ def water(river_mat, key: str, name: str, simple: bool = False, *, mapped=False)
         from ..core import water_kinds
         pick = water_kinds.read(river_mat.get(water_look.TAG, "").partition(" ")[2].rpartition(" ")[0])
         if pick and pick.kind == "PEAT":
-            light = (*water_kinds.KINDS[pick.kind].froth, 1.)
+            # Entrained air dilutes the stain in the impact foam.
+            light = tuple(.45*c+.47 for c in water_kinds.KINDS[pick.kind].froth)+(1.,)
             dark = (.36, .25, .115, 1.)
     for out in [o for o in nt.nodes if o.bl_idname == "ShaderNodeOutputMaterial" and o.inputs["Surface"].links]:
         own = out.inputs["Surface"].links[0].from_socket

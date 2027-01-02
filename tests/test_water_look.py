@@ -271,3 +271,29 @@ def test_mapped_sheet_uses_optical_depth_in_both_engines():
         assert ob.active_material != mat
     finally:
         bpy.data.objects.remove(ob, do_unlink=True)
+
+
+def test_mapped_curtain_tears_without_losing_entire_grid_cells():
+    from fresing_render.blender import maker_falls as player
+    from fresing_render.core import river_shape
+
+    sc = bpy.context.scene
+    r = river_shape.build("wide", [(0, 0), (12, 0), (13, 0), (70, 0)], [44, 44, 0, 0], widths=100,
+                          features=[dict(id="f", xy=(12, 0), tags={"waterway": "waterfall",
+                                                                  "waterfall": "curtain", "height": 44})])
+    ob = player._object(sc.collection, "trial", "water")
+    try:
+        player._write(ob.data, r.meshes["water"])
+        player._look(ob, "water", None)
+        patterns = []
+        for frame in (1, 9, 37):
+            sc.frame_set(frame)
+            me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+            assert len(me.polygons) == len(ob.data.polygons)
+            values = np.empty((len(me.vertices), 3), "f")
+            me.attributes["fr_fall_a"].data.foreach_get("vector", values.ravel())
+            assert values[:, 0].min() < -.3
+            patterns.append(values[:, 0])
+        assert not np.array_equal(patterns[0], patterns[-1])
+    finally:
+        bpy.data.objects.remove(ob, do_unlink=True)

@@ -327,7 +327,9 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
                     recess[sl] = (1-a**6)*np.sin(np.pi*t)*min(run*.19, 3.)*(crag-.52)
                     if stair:
                         offset_front += recess[sl]*.87
-                        scale = np.minimum(1., scale+.24*np.sin(np.pi*t))
+                        # Uneven worn ledges spread each new launch.
+                        scale *= 1.+.085*np.sin(10*t)*np.sin(np.pi*t)
+                        offset_front += min(2., .07*run)*np.sin(np.pi*t)*np.sin(9*a+8*t)
                 lateral[sl] *= scale
                 offset = offset_front + envelope*(.09*ropes + .24*relief[sl])*min(2., h*.4)
                 pos[sl] = (r.xy[sl, None] + lateral[sl, :, None]*normal[sl, None]
@@ -353,7 +355,9 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
                 if d.style in ("veil", "steps", "curtain"):
                     bubbles += .095*(1.-a*a)
                 if stair:
-                    contact = np.maximum(contact, (ledge > 0)*np.clip(1.-6*phase, 0., 1.))
+                    contact = np.maximum(contact, (ledge > 0)*np.clip(1.-3.6*phase, 0., 1.))
+                    # The next lip sits in the boil of the preceding shelf.
+                    contact = np.where((t > .99), 1., contact)
                 foam[sl] = np.maximum(contact, opened*np.clip(bubbles, .04, .44))
                 sheet[[i, j]] = 0.
                 tear[[i, j]] = 0.

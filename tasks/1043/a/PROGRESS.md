@@ -1,10 +1,13 @@
 # 1043a · Rivers and waterfalls
 
+**2 Jan, 16:46 UTC** · The moving fan now keeps the edges of its gaps. The wide fall keeps all 2,112 faces at three different moments. Next I’ll compare the new stills with the trials and check the whole clip.
+![Frame 24 of the fan after changing the holes and the mist](fan-motion.jpg)
+
 **2 Jan, 16:41 UTC** · The [six comparisons](../../1043_page/a/) are up. The second look found square holes in the wide fall and two straight shelves. I’ll replace these trials after checking the new edges.
-![Wide curtain before the edge correction](detti.jpg) ![Three shelves](dynjandi.jpg)
+![Wide curtain before the edge correction](https://raw.githubusercontent.com/Fresing-nl/CAD-render-animation/4e804835d015a799ad056a16e2b1f5154673713c/tasks/1043/a/detti.jpg) ![Three shelves](https://raw.githubusercontent.com/Fresing-nl/CAD-render-animation/4e804835d015a799ad056a16e2b1f5154673713c/tasks/1043/a/dynjandi.jpg)
 
 **2 Jan, 16:36 UTC** · At the lip the sky gives way to light through the sheet. Two Blender outputs passed the depth check. The split fall now has gaps that change as the water drops. Next come the six pairs and the film.
-![Looking over the amber lip](upper-lip.jpg) ![Looking up at the fork](ulaan.jpg)
+![Looking over the amber lip](https://raw.githubusercontent.com/Fresing-nl/CAD-render-animation/4e804835d015a799ad056a16e2b1f5154673713c/tasks/1043/a/upper-lip.jpg) ![Looking up at the fork](https://raw.githubusercontent.com/Fresing-nl/CAD-render-animation/4e804835d015a799ad056a16e2b1f5154673713c/tasks/1043/a/ulaan.jpg)
 
 **2 Jan, 16:33 UTC** · The fork now has a stronger jet on one side. Water thins with speed before it tears, and each shelf starts a new fall. This trial still shows blue at the top. I’ll check the next lip close up.
 ![First comparison after moving the rocks](fork-trial.jpg)

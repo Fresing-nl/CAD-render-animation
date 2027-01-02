@@ -68,7 +68,7 @@ def scene(name, width, samples):
     sc.render.resolution_percentage = 100
     sc.cycles.samples = samples
     sc.cycles.max_bounces = 4
-    sc.cycles.transparent_max_bounces = 18
+    sc.cycles.transparent_max_bounces = 36
     sc.cycles.use_denoising = True
     sc.render.image_settings.file_format = "JPEG"
     sc.render.image_settings.quality = 89

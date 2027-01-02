@@ -25,9 +25,10 @@ def aperture(style, t):
     lip, foot, _, _ = STYLES[style]
     span = lip + (foot-lip)*t
     if style == "steps":
-        span = np.interp(t, [0., .29, .55, .82, 1.], [lip, .49, .87, .54, foot])
+        # Successive benches spread the water out towards the flanks.
+        span = np.interp(t, [0., .22, .33, .54, .67, .91, 1.], [.52, .55, .68, .69, .81, .94, 1.])
     # Narrowest at the lip, then flare into the pool.
-    return 1 - (1-span)*np.minimum(1., np.minimum(28*t, 16*(1-t)))
+    return 1 - (1-span)*np.minimum(1., np.minimum(18*t, 9*(1-t)))
 
 
 def breakup(style, a, phase, seed):
@@ -228,7 +229,7 @@ def spray(drop, start, end, width, wind, rng, detail):
             count = STYLES[drop.style][3]
             side = (np.round(side*count/width)+rng.normal(0., .105, n))*width/count
             if drop.style == "fork":
-                side = np.sign(side)*rng.uniform(.16, .38, n)*width
+                side = (np.sign(side)*rng.uniform(.14, .39, n)+.042)*width
         side *= aperture(drop.style, (shelf+.45)/steps)
     origin = start + shelf[:, None]*(end-start)/steps
     origin[:, 2] = start[2] - height*levels[shelf]
@@ -263,7 +264,8 @@ def spray(drop, start, end, width, wind, rng, detail):
     if drop.height > 1:
         # Limit overlapping transparent cards in narrow gorges. Beyond
         # Cycles' transparent bounce budget a cloud turns into a black box.
-        m = min(n//12, max(36, int(width*12/size)))
+        # Keep coverage roughly constant as each puff grows with height.
+        m = min(n//12, max(18, int(width*5/size)))
         p = impact[:m].copy()
         p[:, 2] += size*.29
         # The rebound starts on the downstream side of the impact.
@@ -275,6 +277,6 @@ def spray(drop, start, end, width, wind, rng, detail):
         v += forward*size*.57
         v[:, 2] += .6*size
         out["mist"] = falls._points(p, v, times[:m], rng.uniform(1., 4., m),
-                                    rng.uniform(.68, 1.57, m)*size, side[:m], flight[:m],
+                                    rng.uniform(.80, 1.85, m)*size, side[:m], flight[:m],
                                     gate[:m], rng, gravity=0., slow=1.)
     return out
