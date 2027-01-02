@@ -1,5 +1,8 @@
 # 1041f – The world goes in
 
+2 Jan 16:35 UTC · All 12 accepted changes survived two Makes on the four maps. The 20 place checks, seven AI checks, two far-land checks and precheck passed. Main still lists 0.2.758. The lead can check the full run and the [report](REPORT.md).
+![Canal](cards-canal.jpg) ![Bridge approach](cards-bridge.jpg) ![Park](cards-park.jpg) ![Chapel](cards-chapel.jpg)
+
 2 Jan 16:29 UTC · Main at 0459f359c merged cleanly here. It still lists 0.2.758. All three generated lists match. The village rebuild and 107 checks passed. Next I’ll finish the combined checks and look for the release again.
 ![Canal after making it twice](cards-canal.jpg)
 

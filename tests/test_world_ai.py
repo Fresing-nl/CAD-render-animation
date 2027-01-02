@@ -86,6 +86,7 @@ def test_permissions_and_pictures(monkeypatch):
 
 def test_stand_in_and_offline_cards(tmp_path, monkeypatch):
     monkeypatch.setattr(WA, "LIMITS", WT.Limits(changes=2))
+    scene().fresing.maker.place_month = 2
     ses = village()
     original = book()
     houses = [p for p in original if p.kind == "building" and p.values["walls"] != "brick red"]
@@ -136,6 +137,17 @@ def test_stand_in_and_offline_cards(tmp_path, monkeypatch):
     # A street change refits the place. It must keep the original fronts
     # even if the user has unticked them for the *next* Make.
     scene().fresing.maker.place_detail_outlines = False
+    scene().fresing.maker.place_month = 9
+    refits = []
+    fit = WA.PF.work_out
+
+    def capture(*args, **kwargs):
+        rd = fit(*args, **kwargs)
+        refits.append(rd.details.options.month)
+        return rd
+
+    monkeypatch.setattr(WA.PF, "work_out", capture)
+
     def fronts():
         return {w.id: (w.material, w.more.get("place_bays")) for w in MW.get(scene()).walls}
 
@@ -147,6 +159,7 @@ def test_stand_in_and_offline_cards(tmp_path, monkeypatch):
     assert book().piece(road.name).values["surface"] == "concrete"
     WA.take_back(scene(), P.S["cards"][ids[0]]["run"])
     assert book().piece(road.name).values == road.values and not MP.changes(scene())
+    assert refits == [2, 2] and fronts() == before
 
 
 def test_undo_replacement_and_reopen(tmp_path):

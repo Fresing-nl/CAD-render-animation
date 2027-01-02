@@ -1,5 +1,39 @@
 # 1041f – The world goes in
 
+## Round 3 · 2 January · The world and the AI layer
+
+I checked all four integration issues on `task/1041f-world-3`, from `origin/lead/join-b` at `3c7e87b13`. Nothing left out. [Pictures and steps](PROGRESS.md).
+
+- **Removed houses.** Make failed on room `r9`. The workshop and terrain had dropped it, but the list for gardens, drives and fronts still had it. Removing the house now updates that list and the count together. [Before](canal-before.jpg) and [after making it again](canal-remade.jpg).
+- **Wall finishes.** Both failures in `test_world_ai` were on Take back. The accepted red was still there after Make. Take back restored the early guess instead of the white front that had been visible. Make now records the original street design even when a card changes its finish. For brick shades outside the Workshop palette, the house keeps the local colour estimate. Brown brick is back in the village.
+- **Order.** Map and fitting still supply the geometry. A specified finish takes priority over a generated one. The layer gives hand edits priority over cards. A hand-drawn door between blank bays still had six generated openings on the same wall in a separate check. An explicit layout now owns that wall, leaving its neighbours alone. Street changes use the detail choices and month of the last Make, including on Take back.
+- **Bridge and far land.** The lead’s material fix stands. The bridge check stopped at the new confirmation for two hand edits. It now checks refusal first, then confirms and verifies the moved path and deleted water. The distant collection, full or held empty for Undo, stays out of the detail lookup and counts. Removing it alone records no edit.
+
+### Four 240 m squares
+
+Run `~/venv/bin/python tasks/1041/f/repeat.py` from the repository root. Each square went through Make, three separate accepted wall cards, then Make again. All twelve choices matched the layer, the catalogue and the Workshop walls. Building, part and detail identities and counts matched. No extra edit was reported.
+
+| Place after the second Make | Buildings | Detail objects | Scene objects before and after |
+| --- | ---: | ---: | ---: |
+| [Canal](cards-canal.jpg) | 9 | 24 | 214 |
+| [Bridge](cards-bridge.jpg) | 12 | 48 | 260 |
+| [Park](cards-park.jpg) | 9 | 28 | 218 |
+| [Chapel](cards-chapel.jpg) | 13 | 30 | 240 |
+
+### Lead handoff
+
+The world lot is unchanged. For 1041f after the lead’s other seven lots land, use the following list.
+
+`--also 1020e,1020h,1020i,1035a,1035b,1035c,1035d,1035e,1035f,1035g,1035h,1035i,1035j,1035k,1035l,1035z`
+
+- **Main.** Merged `0459f359c` and then `921bd858f` into this branch. Both merges were task notes only. The row driver kept 1041f under Done. The three regenerated lists matched. Main was still 0.2.758 at the last fetch, with no 0.2.759 train branch or tag. The lead’s `join-c` at `a77a7f9c6` is already an ancestor here. Allow for that overlap before landing. I did not queue or merge into main.
+- **Other lots already in the base.** For cross-checking only, the lead’s seven lots and their own inputs are 1044c, 1040d, 1021d, 1041a (1037a, 1037b, 0862d, 0862f, 0898c, 1037m, 0858h), 1041b (1037d, 1037e, 0905f, 0904i, 0905h, 0904f2), 1041c (0887b2, 0908b, 0639d, 0927, 0894g, 0889d) and 1041e (1040c, 0955, 1006g, 1006h, 1006f, 1040a, 1040b, 1021b, 1021c).
+- **Local checks.** Linux, Blender Python 5.2.3. Reproduced five failures on the supplied base. After the fixes 20 passed across the village remake, falls and joined places, seven passed in AI and handoff, and two far-land checks passed including Undo across scenes. The separate layer and hand-drawn front run had 107 passes, one overlapping. The guide built. The local precheck passed with the release list unavailable. The full-run timing check found no missing time on a file this branch brings.
+- **CI.** One round 3 full run requested for the integration fixes. This environment supports repository Git operations but blocks the Actions API. I cannot verify the [run or its verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1041f-world-3). Windows and the full desktop suite remain with GitHub.
+- **Model.** Codex GPT-6. The brief names GPT-6.3 Astra · High. I cannot verify the picker label or actual effort here. High suited the interaction between fitting, editing and Undo. No subagents.
+
+## Earlier rounds
+
 All sixteen inputs are included in `task/1041f-world`. I started from 1035z at `9f42aee40` with its fifteen merges. Nothing was dropped for time.
 
 `--also 1020e,1020h,1020i,1035a,1035b,1035c,1035d,1035e,1035f,1035g,1035h,1035i,1035j,1035k,1035l,1035z`
