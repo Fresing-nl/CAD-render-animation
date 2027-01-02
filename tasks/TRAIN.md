@@ -12,12 +12,11 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## On the train
 
-train 0.2.760 · train/0.2.760 · 6df94d0079f9e8216b7f5fc25eeb94618eb12651 · tasks 1041f · started 2 Jan 21:21
-task 1041f · task/1041f-world-3 · 3272e3df35b4b2f1cb578002b534b6e902535b76 · run 53348237730 · queued 2 Jan 21:20
+train 0.2.761 · train/0.2.761 · 89ab4eb815ddc3832748ddfcb0c5068608b1f88b · tasks 1053a · started 2 Jan 22:53
+task 1053a · task/1053a-map-joined · 3df4fce34275c0e2491b238b0dabcac2fad45cd8 · run 53359224792 · queued 2 Jan 22:50
 
 ## Left the train
 
-- 31 Dec 06:10 task 1018m sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 31 Dec 06:10 task 0863f sent back: a conflict with main in fresing_render/core/workshop_site.py – merge main into your branch, push, queue again
 - 31 Dec 06:10 task 0886 sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
 - 31 Dec 06:10 task 1022 sent back: a conflict with main in fresing_render/pccheck/lines/workspaces.py, tests/test_ci_tools.py – merge main into your branch, push, queue again
@@ -47,3 +46,4 @@ task 1041f · task/1041f-world-3 · 3272e3df35b4b2f1cb578002b534b6e902535b76 · 
 - 2 Jan 03:18 train 0.2.758 landed on main: tasks 1044b, 1044a (61315fb)
 - 2 Jan 03:20 task 1041e sent back: a conflict with main in fresing_render/pccheck/lines/motion.py – merge main into your branch, push, queue again
 - 2 Jan 19:02 train 0.2.759 landed on main: tasks 1041e (6aef2a0)
+- 2 Jan 21:43 train 0.2.760 landed on main: tasks 1041f (8f4c10b)
