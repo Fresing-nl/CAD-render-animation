@@ -221,6 +221,28 @@ def _pallet_box(s, v, z0, z1, y, L):
         s.box("PALLET BOX HOLDER", s.frame, (d - .04, d + .04), (y - .13, y - .012), (z1 - .004, z1 + .006), .002, both=True)
         s.box("PALLET BOX HOLDER", s.frame, (d - .03, d - .024), (y - .112, y - .07), (z1 - .002, -.15), .001, both=True)
         U.bolts(s, "BOX BOLT", [(d, y - .112, z) for z in (z1 + .05, -.20) if z1 + .02 < z < -.16], (0, 1, 0), .019, .010, both=True)
+    if v.full:
+        for p in s.m.parts:
+            if p.name in ("PALLET BOX FLAP", "PALLET BOX RIB", "PALLET BOX", "PALLET BOX BOLT", "PALLET BOX GRIP"):
+                p.node = "pallet_left" if p.V[0, 1] > 0 else "pallet_right"
+        for sign, name in ((1, "pallet_left"), (-1, "pallet_right")):
+            s.m.doors[name] = Door((0., sign * (y + .012), a), "x", -sign * 93)
+            for d in (.16, L - .16):
+                s.tube("FLAP PIN", "steel", [(d + r, sign * (y + .012), a) for r in (-.05, .05)], .009, 12)
+                s.box("HINGE LEAF", "galv", (d - .024, d + .024), (sign * (y + .012), sign * (y + .018)), (a, a + .09), .002, node=name)
+        for z in (z0 + .017, z0 + .162):
+            if z + .144 > b:
+                break
+            for k in (-1, 1):
+                q = k * .49
+                for h in (0., .12):
+                    for j in range(5):
+                        u = q + (j - 2) * .16
+                        s.box("PALLET PLANK", "wood", (.08, L - .08), (u - .066, u + .066), (z + h, z + h + .022), .003)
+                for d in (.15, L / 2, L - .15):
+                    for u in (q - .31, q, q + .31):
+                        s.box("PALLET BLOCK", "wood", (d - .07, d + .07), (u - .07, u + .07), (z + .022, z + .12), .002)
+        return s.ready([(0, L, y, z0, z1)], (), {} if v.split else dict(zip(s.m.doors, v.flaps)))
     return s.ready([(0, L, y, z0, z1)])
 
 
@@ -541,7 +563,7 @@ MODULES = (
     Thing("valves", "Valve cabinet", valves, weight=0, asks=("wide", "hang", "girder", "paint"), room=lambda v: 2.10, tall=.58, needs=(("liquid", "Valves are for a tank"),)),
     Thing("hose_tubes", "Tubes for hoses", hose_tubes, weight=0, asks=("wide", "hang", "girder", "ledge", "paint"), fields=(Number("length", "Length", 1.5, 4.5, .05, "m"),), room=lambda v: v.length, grow="length", likes=2.50, tall=.60,
           needs=(("liquid", "Tubes for hoses are for a tank"),)),
-    Thing("pallet_box", "Pallet box", pallet_box, weight=2, where="under", asks=("wide", "hang", "under", "paint"), fields=(Number("length", "Length", .85, 2.5, .05, "m"),), room=lambda v: v.length, grow="length", likes=1.30,
+    Thing("pallet_box", "Pallet box", pallet_box, full=True, weight=2, where="under", asks=("flaps", "wide", "hang", "under", "paint"), fields=(Number("length", "Length", .85, 2.5, .05, "m"),), room=lambda v: v.length, grow="length", likes=1.30,
           lanes=("side", "middle"), tall=.66, behind=True, needs=(("floor", "A pallet box hangs under a bed"), *_NO_BEAM)),
     Thing("spare_wheel", "Spare wheel", spare_wheel, weight=2, where="under", asks=("tyre_r", "tyre_w", "rim_r", "rim", "hang", "girder", "under", "paint"), room=lambda v: 2 * v.tyre_r + .04, lanes=("middle",), tall=.56, needs=(*_NO_BEAM, ("-funnels", "The funnels of a silo leave no room for that"))),
     Thing("air_tanks", "Air tanks", air_tanks, weight=5, where="under", asks=("hang", "girder", "paint"), fields=(Field("number", "Number", (Option("2", "Two", 2), Option("1", "One", 1))),),

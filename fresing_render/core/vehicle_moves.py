@@ -228,7 +228,27 @@ def axes(v: Vehicle) -> list:
                 on = f"{n}.down"
             hi = far * TURNS if kind == ROTATE and far >= math.radians(359.5) else NECK_FAR if k is not None and k.id == "neck" and kind == SLIDE else far
             out.append(Axis(n, kind, (n,), tuple(d["pivot"]), way, 0.0, hi, on, name))
+    if "roof_19" in v.doors:
+        out = _folds(out)
     return out + _rams(v, air) + _arms(v, out)
+
+
+def _folds(axes):
+    # The two leaves of each fold have fixed length. Drive their angle from
+    # carriage travel. Closer samples near the flat position resolve the cusp.
+    from dataclasses import replace
+    by_name = {a.key: a for a in axes}
+    result = []
+    for a in axes:
+        if re.fullmatch(r"(left|right|roof)_\d+_(front|back)", a.key):
+            by = "roof_19" if a.key.startswith("roof") else a.key.split("_")[0] + "_24"
+            if by in by_name:
+                leader = by_name[by]
+                angles = np.linspace(0, a.hi, 65)
+                travel = leader.hi * (1 - np.cos(angles)) / (1 - math.cos(a.hi))
+                a = replace(a, by=by, xs=tuple(travel), ys=tuple(angles))
+        result.append(a)
+    return result
 
 
 def _arms(v: Vehicle, have: list) -> list:
@@ -289,7 +309,7 @@ def moves(v: Vehicle, js: list | None = None) -> list:
     """What it can do, in the order of ``TABLE``, then the parts no row knows, then the vehicle's own (air springs, lifted axles)."""
     js = {a.key: a for a in (axes(v) if js is None else js)}
     parts = [n for n in v.doors if n in js and not js[n].by]
-    out = []
+    out = _trailer_groups(v, js, parts)
     for k in TABLE:
         mine = [n for n in parts if known(n) is k]
         for group in ([[n] for n in mine] if k.each else [mine] if mine else []):
@@ -305,6 +325,47 @@ def moves(v: Vehicle, js: list | None = None) -> list:
         a = js[f"axle{i}.up"]
         out.append(Move(f"axle{i}", "Lifting axle" if len(v.lifts) == 1 else f"Lifting axle {i}", (Row(a.key, 0.0, a.hi),), 3.0, (Stop("On the road", 0.0), Stop("Up", 100.0)), 0.0,
                         "Lifts its wheels off the road, for driving empty"))
+    return out
+
+
+def _trailer_groups(v, js, parts):
+    """One action per mechanism, including the releases. Leave ordinary doors to TABLE."""
+    out = []
+
+    def group(ident, title, intervals, seconds=6.):
+        rows = []
+        rest = 0.
+        for n in parts[:]:
+            if n not in intervals:
+                continue
+            start, end = intervals[n]
+            d = v.doors[n]
+            far = math.dist((0, 0, 0), d["far"]) if d["how"] == "slide" else js[n].hi
+            rows.append(Row(n, 0., far, start, end, "LINEAR"))
+            if v.now.get(n, 0.):
+                rest = max(rest, start + (end - start) * v.now[n])
+            parts.remove(n)
+        if rows:
+            out.append(Move(ident, title, tuple(rows), seconds, (Stop("Closed", 0.), Stop("Open", 100.)), rest, title))
+
+    if "pickup" in parts and "disconnect" in parts:
+        group("neck", "Detach neck and unfold ramps", {"support": (0, 10), "safety": (10, 18), "disconnect": (18, 24),
+              "pickup": (24, 38), "neck": (38, 68), "loading": (68, 100)}, 16.)
+        group("locker", "Neck lockers", {"controls": (0, 100), "toolbox": (0, 100)})
+    if "roof_19" in parts:
+        for side in ("left", "right", "roof"):
+            track = {n: (12.5, 100.) for n in parts if re.fullmatch(side + r"_\d+", n)}
+            track.update({n: (0., 12.5) for n in parts if n.startswith(side + "_") and n.endswith(("_lever", "_hook", "_pole"))})
+            if side == "roof":
+                track["header"] = (0., 12.5)
+            group("slide_" + side, "Sliding roof" if side == "roof" else side.title() + " curtain", track, 10.)
+            posts = {n: (60., 100.) for n in parts if n.startswith(side + "_post_")}
+            posts.update({n: (40., 60.) for n in parts if n.startswith(side + "_row")})
+            posts.update({side + "_laths": (0., 20.), side + "_in": (20., 40.)})
+            group("posts_" + side, side.title() + " boards and posts", posts)
+        rear = {n: (0., 12.5) for n in parts if n.startswith("cam_")}
+        rear.update(door_rl=(12.5, 100.), door_rr=(12.5, 100.))
+        group("rear_doors", "Unlock and open rear doors", rear)
     return out
 
 

@@ -91,7 +91,15 @@ def bellow(s, v, y, edge, seat, low, mat):
     if top < low - .03:                                               # high under the bed: a stool between
         s.box("SPRING STOOL", mat, (.31, .48), (yb - .075, yb + .075), (top + .010, low - .010), .006, both=True)
     s.box("SPRING PLATE", mat, (.275, .515), (min(yb - .10, v.girder - .06), max(yb + .10, v.girder + .06) if abs(yb - v.girder) < .25 else yb + .10), (low - .012, low + .002), .002, both=True)
-    if c:
+    if v.full:
+        # Side port below the spring plate, connected to the axle relay.
+        zf = top - .041
+        s.tube("AIR FITTING", "steel", [(.36, yb - r + .02, zf), (.36, yb - r - .022, zf)], .012, 10, both=True)
+        s.box("AXLE RELAY", "castiron", (-.14, -.06), (.266, .405), (low - .105, low - .045), .004, both=True)
+        s.box("RELAY BRACKET", mat, (-.14, -.06), (.397, v.girder + .018), (low - .086, low - .066), .003, both=True)
+        U.hose(s, "AIR HOSE", "black", [(.36, yb - r - .02, zf), (.27, yb - r - .060, zf - .01),
+               (.12, .287, low - .09), (-.065, .29, low - .068)], .0055, both=True)
+    elif c:
         s.add(S.turned("AIR FITTING", "steel", [(0, 0), (.011, 0), (.011, .018), (0, .018)], X(.31, yb - .06, top - .001), X(.31, yb - .06, 9), 8), both=True)
         U.hose(s, "AIR HOSE", "black", [(.31, yb - .06, top + .012), (.24, yb - .13, top + .0), (.10, y - .16, low - .030), (-.10, y - .15, low - .012)], .0055, both=True)
 
@@ -117,6 +125,9 @@ def disc_brake(s, v, z, y, low, edge, c):
         a = (at[0] - .075, at[1] - .13, z + .02)
         for q in (0, 1):                                              # the hoses hang in a bow: the wheel goes up and down
             U.hose(s, "BRAKE HOSE", "black", [(a[0], a[1] - .09 * q, a[2]), (a[0] - .07, a[1] - .09 * q - .02, a[2] - .045), (a[0] - .13, .36 - .03 * q, z + .02), (-.44, .28 - .03 * q, low - .10), (-.43, .26 - .03 * q, low - .03)], .0065, both=True)
+        if v.full:
+            s.box("ABS SOCKET", "black", (.023, .076), (.228, .276), (low - .085, low - .041), .003, both=True)
+            s.box("SOCKET CARRIER", "steel", (-.084, .075), (.273, .295), (low - .082, low - .070), .002, both=True)
         U.hose(s, "SENSOR CABLE", "black", [(-.05, m - .08, z + .09), (-.02, m - .20, z + .085), (.04, y - .20, z + .078), (.05, .24, low - .06)], .004, 5, both=True)
     del kp
 
@@ -142,6 +153,10 @@ def steering(s, v, z, edge, c):
     k = edge - .070
     n, zr, dr = 16 if c else 8, z - .110, -.31
     s.add(S.turned("KING PIN EYE", "castiron", [(0, 0), (.050, 0), (.056, .006), (.056, .196), (.050, .202), (0, .202)], X(0, k, z - .101), X(0, k, 9), n), both=True)
+    if v.full and v.twin and v.way == "led":
+        from . import _detachable
+        _detachable.steering(s, v, k, z)
+        return
     s.add(tube("STEERING ARM", "castiron", [X(0, k, z - .095), X(-.14, k - .010, zr + .0), X(dr, k - .035, zr)], [.030, .024, .020], 8 if c else 5), both=True)
     s.tube("TRACK ROD", "steel", [(dr, -k + .035, zr), (dr, k - .035, zr)], .021, 12 if c else 6)
     for q in (1, -1):
@@ -266,6 +281,12 @@ def wheel(v):
         else:
             turn, at = np.diag([-1., -1., 1.]), (0, -v.twin_gap, 0)
             out += [p.moved(turn, at) for p in W.tyre(t, False, True)] + [W.barrel(rim, b, mat, 24 if cc else 10).moved(turn, at)]
+    if v.full and v.deflection and dish:
+        angle = math.radians(v.deflection)
+        c, t = math.cos(angle), math.sin(angle)
+        R = np.array(((c, -t, 0), (t, c, 0), (0, 0, 1)))
+        pin = np.array([0, -v.twin_gap - w / 2 - .070, 0])
+        out = [p.moved(R, pin - R @ pin) for p in out]
     s.add(out)
     return s.ready()
 
@@ -404,11 +425,11 @@ def _track(t, w):
 
 _TYRE = ("tyre_r", "tyre_w", "twin")
 MODULES = (
-    Axle("beam", "Air-sprung axles", beam, weight=9, asks=(*_TYRE, "rim_r", "track", "inner", "hang", "many", "paint", "girder", "steered", "way", "lifted"), track=_track),
+    Axle("beam", "Air-sprung axles", beam, full=True, weight=9, asks=(*_TYRE, "deflection", "rim_r", "track", "inner", "hang", "many", "paint", "girder", "steered", "way", "lifted"), track=_track),
     Axle("swing", "Swinging axles of heavy modules", swing, weight=.3, asks=(*_TYRE, "track", "inner", "bogie_z", "paint", "many"), track=lambda t, w: (round(w / 2 - .25, 4), round(w / 2 - .50, 4)), guards=False),
     Axle("torsion", "Rubber-sprung axle under the bed", torsion, weight=.5, asks=(*_TYRE, "rim_r", "track", "floor", "beside"), track=lambda t, w: (round(w / 2 - t.w / 2 - .03, 4), 0.0)),
     Axle("beside", "Rubber-sprung axle, wheels beside the bed", torsion, weight=.5, asks=(*_TYRE, "rim_r", "track", "floor", "beside"), track=lambda t, w: (round(w / 2 + t.w / 2 + .05, 4), 0.0)),
-    Shape("wheel", "Wheel", wheel, asks=(*_TYRE, "rim_r", "rim", "twin_gap", "many")),
+    Shape("wheel", "Wheel", wheel, full=True, asks=(*_TYRE, "deflection", "rim_r", "rim", "twin_gap", "many")),
     Shape("guard", "Mudguard", guard, asks=(*_TYRE, "track", "inner", "gap", "top", "girder", "paint")),
     Shape("guard_wide", "Mudguard over the group", guard_wide, asks=(*_TYRE, "track", "inner", "gap", "top", "group", "girder", "paint")),
     Shape("flap", "Mud flap", flap, asks=(*_TYRE, "track", "inner", "girder", "hang", "paint")),

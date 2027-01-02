@@ -269,7 +269,7 @@ def rear_doors(s, v, L, w, z0, z1, mat="body", frame="alu", bars=2, post=.075, s
     for z in np.linspace(a + .20, b - .20, hinges):
         add("DOOR HINGE", "galv", (f - .001, f + .010), (y1 - .20, y1 + post * .55), (z - .026, z + .026), .003)
         add("DOOR HINGE", "galv", (f + .004, L + PIN[0] + .012), (y1 + post * .45, w / 2 + PIN[1] + .006), (z - .020, z + .020), .005)
-        s.tube("HINGE PIN", "steel", [(L + PIN[0], w / 2 + PIN[1] - .006, z - .055), (L + PIN[0], w / 2 + PIN[1] - .006, z + .055)], .010, 8, both=True)
+        s.tube("HINGE PIN", "steel", [(L + PIN[0], w / 2 + PIN[1], z - .055), (L + PIN[0], w / 2 + PIN[1], z + .055)], .010, 8, both=True)
         for q in (-.042, .042):
             s.box("HINGE LUG", "galv", (L - .030, L + PIN[0] + .010), (w / 2 - .012, w / 2 + .006), (z + q - .012, z + q + .012), .003, both=True)
     ys = [y1 * q for q in ((.17, .66) if bars == 2 else (.34,))]

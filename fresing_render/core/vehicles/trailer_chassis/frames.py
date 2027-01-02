@@ -318,7 +318,9 @@ def pole(v):
 def lay_well(q):
     b0, b1 = q.neck, q.neck + q.bed
     ax = tuple(round(b1 + .90 + max(0, q.tyre.r - .389) + k * q.pitch, 4) for k in range(q.n))
-    rear = round(ax[-1] + .58, 4)
+    # At 45 degrees the outer twin sweeps 661 mm behind the last pin.
+    guard = .80 if q.N.id == "goose_off" and q.sp.get("steering") == "led" else .58
+    rear = round(ax[-1] + guard, 4)
     return Lay((Deck(b0, b1, q.floor, "bed"), Deck(b1 + .53, rear, bogie_deck(q), "bogie")), rear, ax, ())
 
 
@@ -329,25 +331,34 @@ def bogie_deck(q):
 def well(v):
     s = Bench(v)
     b0, b1, w, z, r, deck_z = v.neck, v.neck + v.bed, v.wide / 2, v.floor, v.rear, v.bogie_z
-    s.box("BED BEAM", s.frame, (b0 - .05, b1), (.30, .62), (.125, z - .01), .012, both=True)
+    s.box("BED BEAM", s.frame, (b0 - .05, b1), (.30, .62), (.125, z - (.026 if v.full else .01)), .012, both=True)
     s.box("BED EDGE", s.frame, (b0, b1), (w - .13, w), (.15, z + .012), .012, both=True)
-    s.box("BED FLOOR", "wood", (b0 + .15, b1 - .15), (.64, w - .14), (z - .05, z), .003, 0, both=True)
-    s.box("BED FLOOR", "steel", (b0 + .1, b1 - .1), (.30, .63), (z - .02, z + .003), .002, 0, both=True)
-    s.box("BED FLOOR", "wood", (b0 + .15, b1 - .15), (-.29, .29), (z - .05, z - .01), .003, 0)
-    if s.near:
-        for y in np.linspace(.64, w - .14, 5)[1:-1]:
-            s.box("FLOOR JOINT", "dark", (b0 + .15, b1 - .15), (y - .004, y + .004), (z, z + .0012), 0, 0, both=True)
-        for k, d in enumerate(np.arange(b0 + .5, b1 - .3, .82)):
-            d = float(d)
-            s.box("BED BEARER", s.frame, (d - .04, d + .04), (.6, w - .02), (.16, z - .05), .004, both=True)
-            s.box("BED BEARER", s.frame, (d - .035, d + .035), (-.31, .31), (.15, z - .052), .003)
-            if s.close and k % 2 == 0:                                # lugs to lash to, let into the steel strips; seams under the beams
-                s.box("LASHING CUP", "dark", (d + .30, d + .46), (.40, .52), (z + .003, z + .0042), 0, 0, both=True)
-                s.add(U.tube("LASHING LUG", "steel", [U.X(d + .33, .46, z + .006), U.X(d + .35, .46, z + .022), U.X(d + .41, .46, z + .022), U.X(d + .43, .46, z + .006)], .011, 8), both=True)
-        for q, m in enumerate(("red_hose", "yellow_hose", "black")):  # the pipes and the oil to the bogie, along the left beam
-            s.tube("AIR PIPE" if q < 2 else "OIL PIPE", m, [(b0 + .15, .285 - .030 * q, .165), (b1 - .15, .285 - .030 * q, .165)], .007 if q < 2 else .012, 6 if s.close else 4)
-    s.box("BED END", s.frame, (b0 - .02, b0 + .14), (-w + .131, w - .131), (.13, z + .06), .012)
-    s.box("BED END", s.frame, (b1 - .14, b1 + .03), (-w + .131, w - .131), (.13, z + .06), .012)
+    if v.full:
+        from . import _detachable
+        _detachable.well(s, v)
+    else:
+        s.box("BED FLOOR", "wood", (b0 + .15, b1 - .15), (.64, w - .14), (z - .05, z), .003, 0, both=True)
+        s.box("BED FLOOR", "steel", (b0 + .1, b1 - .1), (.30, .63), (z - .02, z + .003), .002, 0, both=True)
+        s.box("BED FLOOR", "wood", (b0 + .15, b1 - .15), (-.29, .29), (z - .05, z - .01), .003, 0)
+        if s.near:
+            for y in np.linspace(.64, w - .14, 5)[1:-1]:
+                s.box("FLOOR JOINT", "dark", (b0 + .15, b1 - .15), (y - .004, y + .004), (z, z + .0012), 0, 0, both=True)
+            for k, d in enumerate(np.arange(b0 + .5, b1 - .3, .82)):
+                d = float(d)
+                s.box("BED BEARER", s.frame, (d - .04, d + .04), (.6, w - .02), (.16, z - .05), .004, both=True)
+                s.box("BED BEARER", s.frame, (d - .035, d + .035), (-.31, .31), (.15, z - .052), .003)
+                if s.close and k % 2 == 0:                                # lugs to lash to, let into the steel strips; seams under the beams
+                    s.box("LASHING CUP", "dark", (d + .30, d + .46), (.40, .52), (z + .003, z + .0042), 0, 0, both=True)
+                    s.add(U.tube("LASHING LUG", "steel", [U.X(d + .33, .46, z + .006), U.X(d + .35, .46, z + .022), U.X(d + .41, .46, z + .022), U.X(d + .43, .46, z + .006)], .011, 8), both=True)
+            for q, m in enumerate(("red_hose", "yellow_hose", "black")):  # the pipes and the oil to the bogie, along the left beam
+                s.tube("AIR PIPE" if q < 2 else "OIL PIPE", m, [(b0 + .15, .285 - .030 * q, .165), (b1 - .15, .285 - .030 * q, .165)], .007 if q < 2 else .012, 6 if s.close else 4)
+    if v.full:
+        for lo, hi in ((b0, b0 + .14), (b1 - .14, b1)):
+            s.box("BED END", s.frame, (lo, hi), (-w + .131, w - .131), (.13, .235), .006)
+            s.box("END CAP", s.frame, (lo, hi), (-w + .131, w - .131), (.30, z), .005)
+    else:
+        s.box("BED END", s.frame, (b0 - .02, b0 + .14), (-w + .131, w - .131), (.13, z + .06), .012)
+        s.box("BED END", s.frame, (b1 - .14, b1 + .03), (-w + .131, w - .131), (.13, z + .06), .012)
     a = b1 + .03                                                      # the bogie: a slope up, a deck with a trough for a digger's arm
     beam = [(a, .13), (a + .30, .13), (a + .55, .62), (r - .30, .66), (r - .05, .78), (r - .05, deck_z - .02), (a + .52, deck_z - .02), (a, z + .05)]
     s.side_plate("BOGIE BEAM", s.frame, beam, (.42, .60), bevel=.008)
@@ -356,14 +367,20 @@ def well(v):
     s.box("BOGIE GRIP", "alu", (a + .60, r - .1), (.62, w - .12), (deck_z, deck_z + .004), .001, 0, both=True)
     s.box("BOGIE SIDE", s.frame, (a + .50, r), (w - .06, w), (deck_z - .13, deck_z + .004), .010, both=True)
     s.box("BOGIE FLOOR", "chassis", (a + .50, r - .2), (-.42, .42), (.70, .73), .003)
-    if s.near:
+    if v.full:
+        for d in np.arange(a + .66, r - .11, .070):
+            s.box("GRIP RIDGE", "galv", (d, d + .012), (.65, w - .15), (deck_z + .004, deck_z + .010), .002, both=True)
+        for d in np.linspace(a + .75, r - .3, 7):
+            s.box("OUTER BEARER", s.frame, (d - .035, d + .035), (.43, w - .07), (deck_z - .11, deck_z - .031), .003, both=True)
+        s.box("TROUGH WALL", "chassis", (a + .50, r - .2), (.40, .42), (.70, deck_z - .031), .003, both=True)
+    elif s.near:
         for d in np.linspace(a + .75, r - .30, max(3, round((r - a) / .70))):
             U.bearer(s, float(d), deck_z - .031, 2 * w - .14, min(.10, max(.05, deck_z - .032 - 2 * v.tyre_r + .012 - .03)), s.frame) if deck_z - .14 > .73 else None
         U.box_beam(s, a + .60, r - .35, .60, [(a + .55, .62), (r - .30, .66)], deck_z - .70, step=1.36)
     s.box("BOGIE REAR", s.frame, (r - .06, r - .001), (-w + .061, w - .061), (deck_z - .20, deck_z + .004), .010)
     s.box("MUD FLAP", "black", (r - .073, r - .060), (.80, w - .065), (.18, deck_z - .12), .003, both=True)
     far = [plate("w", s.frame, [(-d, h) for d, h in ((a, .13), (a, z + .05), (a + .5, deck_z), (r, deck_z), (r, .75), (a + .5, .62))], SIDE, -w, w)]
-    return s.ready([(b0, b1, w, .13, z)], far)
+    return s.ready([(b0, b1, w, .13, z)], far, _detachable.travel(*v.unhook) if v.full and not v.split else None)
 
 
 HEAVY = 1.175                            # the deck of heavy modules, in the middle of their stroke
@@ -590,7 +607,7 @@ MODULES = (
             tyres=_SMALL, lines=(2, 6), over=.18, pull=(8.0, 7.0, .5), legs=lambda q: q.neck_z - .24, girder=.30, under=lambda q: .52, out=.04, nose=lambda q: {"head_z": q.neck_z - .06, "lamp_z": q.neck_z - .06, "lamp_y": 1.12},
             marks=lambda q, d: ((q.deck_at(d).z - .07 if d > q.neck else q.neck_z - .09), 0.0) if q.deck_at(d) else (.75, .20), gives=("beam", "bogie", "spine", "boards", "pulls"),
             usual={"frame_paint": "body", "body": "bolsters", "permit": "yes", "steering": "bogie", "guards": "none", "lamps": "small", "overhang": 1.03}),
-    Chassis("well", "Deep bed before the wheels", well, weight=1, asks=("neck", "bed", "floor", "wide", "rear", "bogie_z", "axles", "tyre_r", "paint"), low=lambda v, d: U.at([(v.neck + v.bed + .58, .62), (v.rear - .30, .66), (v.rear - .05, .78)], d), lay=lay_well, numbers={"bed": (4.0, 12.0, .05, 7.55), "floor": (.25, .60, .005, .375)}, fronts=("goose", "goose_off"),
+    Chassis("well", "Deep bed before the wheels", well, full=True, weight=1, asks=("unhook", "neck", "bed", "floor", "wide", "rear", "bogie_z", "axles", "tyre_r", "paint"), low=lambda v, d: U.at([(v.neck + v.bed + .58, .62), (v.rear - .30, .66), (v.rear - .05, .78)], d), lay=lay_well, numbers={"bed": (4.0, 12.0, .05, 7.55), "floor": (.25, .60, .005, .375)}, fronts=("goose", "goose_off"),
             tyres=_SMALL, lines=(1, 8), over=.18, widens=.60, legs=lambda q: 1.05, girder=.51, under=lambda q: .13, out=.04, nose=lambda q: {"head_z": q.pin + .12, "lamp_z": q.pin + .12, "lamp_y": 1.13, "bar": True, "out": .04},
             marks=lambda q, d: (q.pin + .12, .50) if d < q.neck else (q.floor - .095, 0.0) if d < q.neck + q.bed else (q.at.decks[-1].z - .06, 0.0), gives=("floor", "bed", "boards", "deep"),
             usual={"frame_paint": "body", "body": "open", "stand": "ram", "permit": "yes", "guards": "none", "lamps": "small", "width": 2.74, "ahead": 1.15, "steering": "led", "axles": 3}),

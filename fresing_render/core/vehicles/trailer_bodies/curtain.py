@@ -49,32 +49,37 @@ def make(v):
             s.box("FRONT RIB", "body", (-.016, .010), (q - .040, q + .040), (.02, H - .16), .008)
     s.box("CORNER POST", "alu", (0, .12), (y - .10, y), (-.13, H - .012), .035, v.pick(4, 3, 1), both=True)
     s.box("FRONT SILL", "alu", (.001, .06), (-y + .10, y - .10), (-.13, .03), .008)
-    # the roof: rails with the curtain's track, bows, cloth
-    s.box("CANT RAIL", "alu", (.02, L - .102), (y - .075, y - .002), (H - .135, H - .002), .022, v.pick(4, 2, 1), both=True, node=on)
-    s.box("CANT RAIL", "alu", (.002, .10), (-y + .03, y - .03), (H - .125, H - .001), .022, v.pick(4, 2, 1), node=on)
-    if s.near:
-        s.box("CURTAIN TRACK", "dark", (.13, L - .11), (y - .040, y - .016), (H - .1365, H - .128), 0, 0, both=True, node=on)
-        s.box("RAIL LIP", "alu", (.02, L - .102), (y - .010, y + .004), (H - .150, H - .100), .004, both=True, node=on)
-    C.cloth_roof(s, v, .08, L - .10, H, w - .14, v.roof != "cloth" and v._got.get("roof_open") == "open" and not up, on)
-    # posts that slide along the rail, laths between them
-    n = max(1, round(L / 3.6))
-    for q in range(1, n + 1):
-        d = L * q / (n + 1)
-        s.box("SIDE POST", "galv", (d - .045, d + .045), (y - .100, y - .050), (.010, H - .13), .006, both=True)
-        s.box("POST FOOT", "galv", (d - .065, d + .065), (y - .104, y - .034), (-.02, .16), .006, both=True)
+    running = v.full and v.roof == "slide" and not boards and v.cloth == "straps"
+    if running:
+        from . import _sliding
+        _sliding.running_gear(s)
+    else:
+        # the roof: rails with the curtain's track, bows, cloth
+        s.box("CANT RAIL", "alu", (.02, L - .102), (y - .075, y - .002), (H - .135, H - .002), .022, v.pick(4, 2, 1), both=True, node=on)
+        s.box("CANT RAIL", "alu", (.002, .10), (-y + .03, y - .03), (H - .125, H - .001), .022, v.pick(4, 2, 1), node=on)
+        if s.near:
+            s.box("CURTAIN TRACK", "dark", (.13, L - .11), (y - .040, y - .016), (H - .1365, H - .128), 0, 0, both=True, node=on)
+            s.box("RAIL LIP", "alu", (.02, L - .102), (y - .010, y + .004), (H - .150, H - .100), .004, both=True, node=on)
+        C.cloth_roof(s, v, .08, L - .10, H, w - .14, v.roof != "cloth" and v._got.get("roof_open") == "open" and not up, on)
+        # posts that slide along the rail, laths between them
+        n = max(1, round(L / 3.6))
+        for q in range(1, n + 1):
+            d = L * q / (n + 1)
+            s.box("SIDE POST", "galv", (d - .045, d + .045), (y - .100, y - .050), (.010, H - .13), .006, both=True)
+            s.box("POST FOOT", "galv", (d - .065, d + .065), (y - .104, y - .034), (-.02, .16), .006, both=True)
+            if up:
+                s.box("POST TUBE", "steel", (d - .034, d + .034), (y - .092, y - .058), (H - .75, H - .12), .004, both=True, node=on)
         if up:
-            s.box("POST TUBE", "steel", (d - .034, d + .034), (y - .092, y - .058), (H - .75, H - .12), .004, both=True, node=on)
-    if up:
-        s.box("POST TUBE", "steel", (.03, .09), (y - .080, y - .030), (H - .75, H - .10), .004, both=True, node=on)
-        s.box("POST TUBE", "steel", (L - .085, L - .035), (y - .070, y - .025), (H - .75, H - .10), .004, both=True, node=on)
-        s.m.doors["roof_up"] = Door((s.x(L / 2), 0.0, H), "slide", (0.0, 0.0, LIFTS))
-    laths = [z for z in (.62, 1.18, 1.74, 2.30) if z < H - .35 and not (boards and z < BOARDS + .1)]
-    for z in laths:
-        s.box("LATH", "alu", (.13, L - .11), (y - .085, y - .064), (z - .055, z + .055), .004, both=True)
-    if boards:
-        _boards(s, v, .06, L - .055, y)
-    foot = BOARDS - .05 if boards else -.115
-    C.curtain(s, v, .115, L - .085, y - (.024 if not boards else .010), foot, H - .115, away, v.cloth, on)
+            s.box("POST TUBE", "steel", (.03, .09), (y - .080, y - .030), (H - .75, H - .10), .004, both=True, node=on)
+            s.box("POST TUBE", "steel", (L - .085, L - .035), (y - .070, y - .025), (H - .75, H - .10), .004, both=True, node=on)
+            s.m.doors["roof_up"] = Door((s.x(L / 2), 0.0, H), "slide", (0.0, 0.0, LIFTS))
+        laths = [z for z in (.62, 1.18, 1.74, 2.30) if z < H - .35 and not (boards and z < BOARDS + .1)]
+        for z in laths:
+            s.box("LATH", "alu", (.13, L - .11), (y - .085, y - .064), (z - .055, z + .055), .004, both=True)
+        if boards:
+            _boards(s, v, .06, L - .055, y)
+        foot = BOARDS - .05 if boards else -.115
+        C.curtain(s, v, .115, L - .085, y - (.024 if not boards else .010), foot, H - .115, away, v.cloth, on)
     if v.load == "rolls":
         C.rolls(s, .12, L - .2, w, H - .22)
     elif v.load == "coils":
@@ -89,6 +94,10 @@ def make(v):
         s.zone = 0
         s.tape(.2, L - .2, -.055, y + .0025, (L + .012, 1.20, -.055))
     C.buffers(s, L, w, -.14, .26)
+    if running:
+        _sliding.finish(s)
+        motion = {} if v.split else _sliding.motion(L, *v.opening)
+        return s.ready([(0, L, y, -.14, H)], (), motion)
     return C.ready(s, v, y, poses=POSES)
 
 
@@ -103,7 +112,7 @@ def _says(v):
 
 ROOF = C.choice("roof", "Roof", ("cloth", "Cloth, fixed", 5), ("slide", "Cloth, slides open", 2), ("lift", "Lifts for loading", 1))
 MODULE = Body(
-    "curtain", "Curtain sides", make, version=2, weight=6, asks=("long", "height", "wide", "trough"), width=None, high=lambda v: v.height + (LIFTS if v.roof == "lift" and v.roof_up == "up" else 0),
+    "curtain", "Curtain sides", make, full=True, version=2, weight=6, asks=("long", "height", "wide", "trough", "opening"), width=None, high=lambda v: v.height + (LIFTS if v.roof == "lift" and v.roof_up == "up" else 0),
     height=(2.0, 3.10, .01, 2.73), dense=1.9, edge="alu", mass=lambda v: 1.9 + (.35 if v.boards == "yes" else 0), needs=C.LEVEL, usual={**C.GUARDED, "under": ("air_tanks",)},
     fields=(C.choice("boards", "Drop boards", ("no", "No", 3), ("yes", "Yes", 1)), C.choice("cloth", "Curtain", ("straps", "With straps", 5), ("clean", "Smooth, one lever at the end", 2), ("old", "Older, many straps with ratchets", 2)), ROOF,
             C.choice("load", "Inside", ("none", "Empty", 2), ("half", "Half full, pallets", 1), ("pallets", "Full, pallets", 2), ("rolls", "Paper rolls", .4), ("coils", "Steel coils", .1), group="Load")),

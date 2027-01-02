@@ -31,3 +31,5 @@ The independent reviewer collects real pictures and drawings in scratch and comp
 - **0884j** JOINED. Kept the current road height, carried objects and wheel blur, and added the sequencing and refusal callbacks. Combined motion settings, tour lists and the earlier curtain and container door tests. Wheel-driven shafts no longer get manual moves. Reduced the protruding flag and hinge ears on the powered truck lift and advanced its shape cache so the plate stops within 23 mm of the road. 44 Blender tests passed. The native timing under concurrent rendering was long. Checking the test groups next.
 
 - **Refresh the branch from main** Integrated origin/main 1a0f69da1 after the joins. The list driver retained all eleven rows and the running 1042a row. The additional settle passed. No edits to the incoming CI tools.
+
+- **Build the two working trailers in Full** Ten geometry and mechanics tests and two Blender rig tests passed. A separate 10,000 Full settings passed their round trips. The lateral steering sweep first found the rear guard at full lock. Moving it back 220 mm cleared both tyre paths at all 25 samples. No new checker exceptions.

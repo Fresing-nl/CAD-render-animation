@@ -274,6 +274,9 @@ FACTS = {
     "pulled": "from where to where its frame is pulled apart, behind the bed's front; () = nowhere", "bays": "a load: in how many piles it lies",
     "laid": "numbers the frame's own ``lay`` worked out for its drawing", "widen": "metres it is made wider, both sides together", "rows": "modules side by side",
     "carried": "what lies on it: (length, width, height, 1 when it is round); () = nothing", "bars": "where the load wants something across under it, metres behind the king pin; () = nothing lies there",
+    "deflection": "steering angle for the parked low loader, degrees",
+    "unhook": "fractions of neck and locker travel",
+    "opening": "fractions of curtain, roof, door and post travel", "flaps": "pallet box flaps, left and right",
     "pack": "how high the timbers under the load are",
     "load_long": "how long a load may be: what is free of the bed", "load_wide": "… how wide: the bed", "load_high": "… how high: up to 4 m above the road",
     "load_tonnes": "… and how heavy", "ties": "how the load is tied down: core/vehicles/loads.lash",
@@ -445,6 +448,15 @@ def fields(sp: dict) -> tuple:
     out += [one("load", "Load", _options("load"), load), *_own("load", L.id, load, d), *([one("lashing", "Tied down with", loads.HOWS_SEEN, load)] if L.blocks or L.unseen else []), Number("weight", "Weight of the load", 0.0, 800.0, .5, "t", False, load)]
     out.append(one("lamps", "Lamps at the rear", _options("lamps"), things))
     out.append(one("legs", "Landing legs", (("down", "Down, parked alone", 1), ("up", "Up, behind a truck", 1)), now))
+    if sp.get("quality") == "full" and d == "semi_curtain_long" and B.id == "curtain":
+        sliding = sp.get("body_roof") == "slide" and sp.get("body_cloth") == "straps" and sp.get("body_boards") == "no"
+        box = "pallet_box" in (sp.get("under") or ())
+        out += [Number(i, label, 0., 100., 1., "%", False, now) for i, label in TRAVEL
+                if (box if i.startswith("pallet_") else sliding)]
+    if sp.get("quality") == "full" and d == "semi_low_deep" and N.id == "goose_off":
+        out += [Number(i, label, 0., 100., 1., "%", False, now) for i, label in (("detach", "Separate neck and unfold ramps"), ("locker", "Neck lockers"))]
+        if sp.get("steering") == "led" and sp.get("axle") == "beam":
+            out.append(Number("lock_angle", "Steering check, wheels", -45., 45., 1., "°", False, now))
     seen = {f.id for f in out}
     return (*out, *(replace(f, group=now) for f in states_of(sp) if f.id not in seen))
 
@@ -460,6 +472,17 @@ def _shown(sp: dict, B: Body, f) -> bool:
     return (v if v is not None and g.takes(v) else g.options[0].id) in values
 
 
+TRAVEL = (("slide_left", "Left curtain"), ("slide_right", "Right curtain"), ("slide_roof", "Roof travel"),
+          ("unlatch", "Open rear doors"), ("swing_posts", "Release middle posts"), ("pallet_left", "Left pallet flap"), ("pallet_right", "Right pallet flap"))
+
+
+def openings(sp):
+    left, right, roof, doors, posts, box_l, box_r = [(sp.get(i) or 0.) / 100 for i, _ in TRAVEL]
+    side = sp.get("curtains")
+    return (1. if side in ("both", "left") else left, 1. if side in ("both", "right") else right,
+            1. if sp.get("roof_open") == "open" else roof, 1. if sp.get("doors") == "open" else doors, posts), (box_l, box_r)
+
+
 def pose(sp: dict) -> dict:
     """Legs up, body tipped, ramps down, doors open = the other end of their ``Door``; at rest a trailer stands on its legs, ready to load."""
     out = {n: 1.0 for n, there in _AWAY if sp.get(n) == there}
@@ -472,6 +495,16 @@ def pose(sp: dict) -> dict:
     B = picked(sp, "body")
     if B is not None and any(sp.get(f"body_{n}") for n, _most in B.angles.values()):
         out.update(shares(B, FRAME.layout(sp).body_v()))
+    if sp.get("quality") == "full" and sp.get("design") == "semi_curtain_long":
+        from .trailer_bodies import _sliding
+        opening, (left, right) = openings(sp)
+        lay = FRAME.layout(sp)
+        if lay.B.id == "curtain" and lay.body_v().roof == "slide" and lay.body_v().boards == "no" and lay.body_v().cloth == "straps":
+            out.update(_sliding.motion(lay.bed_long, *opening))
+        out.update(pallet_left=left, pallet_right=right)
+    if sp.get("quality") == "full" and sp.get("front") == "goose_off" and sp.get("design") == "semi_low_deep":
+        from .trailer_chassis import _detachable
+        out.update(_detachable.travel((sp.get("detach") or 0.) / 100, (sp.get("locker") or 0.) / 100))
     return out
 
 
@@ -489,19 +522,22 @@ def rest(sp: dict) -> dict:
     B = picked(sp, "body")
     still = {f.id: f.options[0].id for m in (picked(sp, "body"), picked(sp, "load"), picked(sp, "frame")) if m for f in m.states if (f.id, sp.get(f.id)) in m.away}
     still.update({f"body_{n}": None for n, _most in B.angles.values() if sp.get(f"body_{n}")})
+    still.update({k: 0. for k in [*(i for i, _ in TRAVEL), "detach", "locker"] if k in sp})
     return {**sp, **still, **{n: {"up": "down", "down": "up"}[there] for n, there in _AWAY if sp.get(n) == there}, **{f.id: f.options[0].id for f in B.states if f.id in B.poses and f.id in sp}}
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
     """The whole trailer as one model."""
     lay = FRAME.drawn(sp, split)
-    m = joined(lay.pieces(), lay.axle_list(), level, split, BUDGET)
+    m = joined(lay.full_pieces() if level == "full" else lay.pieces(), lay.axle_list(), level, split, BUDGET)
     m.boxes += lay.boxes()
     return m
 
 
 # --------------------------------------------------------------------------------------------- what fits
 class TrailerFrame(Frame):
+    full = True
+    full_designs = ("semi_low_deep", "semi_curtain_long")
     headings = GROUPS
     shelf, limits = SHELF, (BUDGET, FAR)
     order = ("edge", "neck_things", "front_things", "rear", "under", "right", "left", "guards", "lift", "weight", "legs_at", "overhang", "steered", "spacing", "rim", "stand", "neck_z", "neck", "ahead",

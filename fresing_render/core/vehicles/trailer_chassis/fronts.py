@@ -65,8 +65,17 @@ def _goose(v, node="body"):
     s = Bench(v)
     n, p, k = v.neck, v.pin + .025, v.neck - 2.60
     out = [(-v.ahead, p), (1.55 + k, p), (2.02 + k, .62), (2.02 + k, .13), (n, .13), (n, .62), (n - .08, p + .105), (2.05 + k, p + .445), (.3, p + .445), (-v.ahead + .1, p + .245)]
+    if v.full:
+        out = [(min(d, n - .075), z) for d, z in out]
     for y in (.62, -.62):
         s.side_plate("NECK ARM", s.frame, out, (y - .15, y + .15), both=False, bevel=.012, node=node)
+    if v.full:
+        for d in (-v.ahead + .45, .70, n - .83):
+            s.box("NECK BEAM", s.frame, (d - .08, d + .08), (-.50, .50), (p + .23, p + .445), .008, node=node)
+        s.box("NECK DECK", "alu", (.64, n - .65), (-.46, .46), (p + .445, p + .465), .002, node=node)
+        for d in (.55, 1.25):
+            s.box("BOX BRACKET", "galv", (d - .04, d + .04), (.76, .86), (p + .10, p + .21), .004, both=True, node=node)
+        return s, []
     for d, z0, z1 in ((-v.ahead + .53, p + .005, p + .185), (.7, p + .125, p + .405), (n - .30, .20, 1.15)):
         s.box("NECK BEAM", s.frame, (d - .16, d + .16), (-.62, .62), (z0, z1), .015, node=node)
     s.tube("NECK RAM", "chrome", [(.3, .0, p + .285), (1.75 + k, .0, p - .095)], .075, 16, node=node)
@@ -88,6 +97,9 @@ def goose(v):
 def goose_off(v):
     """The same, and it comes off: two hooks over a shaft on the bed, two short legs under the arms (node "neck", slides away to the front)."""
     s, far = _goose(v, "neck")
+    if v.full:
+        from . import _detachable
+        return _detachable.neck(v, s)
     n = v.neck
     s.m.doors["neck"] = Door((-n, 0.0, .60), "slide", (4.0, 0.0, 0.0))
     for y in (.62, -.62):
@@ -160,7 +172,7 @@ MODULES = (
     Front("step", "A neck with a deck of its own", step, weight=2, asks=("ahead", "neck", "neck_z", "floor", "pin", "wide", "paint", "slope"), length=(2.30, 4.50, .01, 2.62), deck=(1.25, 1.60, 1.36),
           clear=lambda q: q.neck - .10, legs_to=.33),
     Front("goose", "Goose neck", goose, weight=1, asks=("ahead", "neck", "pin", "paint"), length=(2.50, 3.60, .01, 2.60), clear=lambda q: q.neck - .60, stands=("ram",), legs_to=.92, high=lambda q: q.pin + .59, gives=("goose",)),
-    Front("goose_off", "Goose neck that comes off", goose_off, weight=.6, asks=("ahead", "neck", "pin", "paint"), length=(2.50, 3.60, .01, 2.60), clear=lambda q: q.neck - .60, stands=("ram",), legs_to=.92, high=lambda q: q.pin + .59,
+    Front("goose_off", "Goose neck that comes off", goose_off, full=True, weight=.6, asks=("deflection", "unhook", "floor", "ahead", "neck", "pin", "paint"), length=(2.50, 3.60, .01, 2.60), clear=lambda q: q.neck - .60, stands=("ram",), legs_to=.92, high=lambda q: q.pin + .59,
           gives=("goose", "neck_off")),
     Front("heavy", "Neck with power pack, for heavy modules", heavy, weight=.3, asks=("ahead", "neck", "bogie_z", "paint"), length=(3.35, 4.20, .01, 3.35), clear=lambda q: q.neck - 1.60, stands=("prop",), legs_to=.30, high=lambda q: 2.13,
           gives=("goose",)),

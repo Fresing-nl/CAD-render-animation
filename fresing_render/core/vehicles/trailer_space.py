@@ -791,6 +791,12 @@ class Layout:
         n, one = self.n, self.tyre.carries * len(self.F.rows(self)) * self.F.slow
         neck, truck = 999.0, False
         self.empty = round(self.kerb(n), 2)
+        # K1 and L6 (1042a). Scale only the length-dependent part of the tare.
+        if n == 3:
+            if self.sp["design"] == "semi_low_deep" and self.N.id == "goose_off" and self.A.id == "beam":
+                self.empty = round(16.50 + .45 * (self.bed - 7.60), 2)
+            elif self.sp["design"] == "semi_curtain_long" and self.B.id == "curtain":
+                self.empty = round(5.94 + .28 * (self.bed_long - 13.62), 2)
         for why, *names in self.B.refuses(self.body_v()):
             self.clash(why, *names)
         ax = sum(self.at.axles[self.nf:]) / n
@@ -830,6 +836,8 @@ class Layout:
                 self.clash("Its load lies behind the middle of its axles: the trailer would tip back off the truck", "overhang", "load", "axles_front", "axles", "spacing", "length", "bed", "front")
                 share = 1.0
             pin = PIN_BUILT if self.permit else PIN_ROAD if self.semi else 1.0
+            if self.sp["design"] == "semi_low_deep" and self.F.id == "well" and self.N.id == "goose_off":
+                pin = min(pin, 30.)
             room = [(back - self.empty * own) / share]
             if steady:                                                # its neck and its lines are hydraulic: more than the truck takes goes to the axles
                 neck = NECK
@@ -1044,7 +1052,8 @@ class Layout:
         """What moves, in plain words: [{"node", "name", "pivot" (x, y, z), "how" ("z" | "y" | "slide" | "x"), "far", "carries": (nodes that go along)}]. The names are the same in every length."""
         out = []
         for p in self.pieces():
-            m = p.module.make(p.v.at("light", False)) if p.module.make else None
+            level = "full" if self.sp.get("quality") == "full" and p.module.full else "light"
+            m = p.module.make(p.v.at(level, True)) if p.module.make else None
             for node, door in (m.doors if m else {}).items():
                 if node not in [q["node"] for q in out]:
                     x, y, z = door.pivot
@@ -1095,6 +1104,9 @@ class Layout:
         got.update(zip(("load_long", "load_wide", "load_high", "load_tonnes"), getattr(self, "room_for_load", (0.0,) * 4)))
         if hasattr(self, "weight"):
             got["weight"] = self.weight
+        got["deflection"] = (self.sp.get("lock_angle") or 0.) if not self.sp.get("detach") else 0.
+        got["unhook"] = tuple((self.sp.get(k) or 0.) / 100 for k in ("detach", "locker"))
+        got["opening"], got["flaps"] = F.openings(self.sp)
         got.update(laid=self.at.laid if hasattr(self, "at") else (), widen=getattr(self, "widen", 0.0), carried=self.carried(), rows=len(self.F.rows(self)), bars=self.bars(), pack=self.F.pack(self) if hasattr(self, "at") else 0.0)
         if hasattr(self, "held"):
             own = self.own("body", self.B)
@@ -1107,6 +1119,20 @@ class Layout:
     def boxes(self) -> list:
         """Blocks of the far shape that belong to no module: none so far."""
         return []
+
+    def full_pieces(self):
+        parts = self.pieces()
+        if self.F.id != "well" or self.N.id != "goose_off":
+            return parts
+        # The split model hangs the parts on the neck. For a fixed display
+        # move their origins too, including the lights and the warning boards.
+        from .trailer_chassis import _detachable
+        dx = 4 * _detachable.travel((self.sp.get("detach") or 0.) / 100)["neck"]
+        for i, p in enumerate(parts):
+            forward = p.module.id == "board" and p.v.look == 1 or p.module.id == "marker" and p.at[0] > self.first - self.neck
+            if p.kind in ("legs", "coupling") or p.module.id == "head" or forward:
+                parts[i] = replace(p, node="neck", at=(p.at[0] + dx, *p.at[1:]))
+        return parts
 
     def pieces(self) -> list:
         """The shapes and their places, the frame first."""
@@ -1133,9 +1159,12 @@ class Layout:
             on = "dolly" if self.C.turns and not self.semi and k < self.nf else "body"      # (everything on this line turns with the drawbar)
             for y0 in rows:
                 add(self.A, self.vals(self.A, {}, **f), (X(d), y0, up), node=on, kind="axles" if many else "axle")
-            v = self.vals(shape("wheel"), {}, **{**f, "many": 4 if crowd == 2 and len(self.at.axles) * len(rows) > 20 else crowd})
+            v = self.vals(shape("wheel"), {}, **{**f, "deflection": (self.sp.get("lock_angle") or 0.) if f["steered"] and not self.sp.get("detach") else 0., "many": 4 if crowd == 2 and len(self.at.axles) * len(rows) > 20 else crowd})
             for s, turn, n in ((1, (1, 1), "l"), (-1, (1, -1), "r")):
-                add(shape("wheel"), v, (X(d), s * (y + rows[-1]), t.r - .012 + up), turn, f"wheel_{k + 1}{n}", side)
+                wheel = v
+                if f["steered"] and v.deflection:
+                    wheel = Values(v._module, {**v._got, "deflection": s * v.deflection})
+                add(shape("wheel"), wheel, (X(d), s * (y + rows[-1]), t.r - .012 + up), turn, f"wheel_{k + 1}{n}", side)
             for y0 in rows[1:]:                                       # modules side by side: the wheels between them
                 v = self.vals(shape("wheel"), {}, **{**f, "many": 3 if crowd == 2 else crowd})
                 for s, turn, n in ((1, (1, -1), "l"), (-1, (1, 1), "r")):

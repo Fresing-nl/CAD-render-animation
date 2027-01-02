@@ -1,5 +1,8 @@
 # 1042a – Trailers
 
+**00:38 UTC** · Both trailers open and return in Blender. Checking paired movement and cargo.
+![Curtain open](../../1042_page/a/openreview-curtain-view.jpg) ![Neck off](../../1042_page/a/openreview-low-view.jpg)
+
 **00:38 UTC** · All eleven joins kept their place after the update from main. The new photos and checks follow.
 
 **00:34 UTC** · JOINED. All eleven steps are on this branch. Checking the two Full builds.
