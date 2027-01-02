@@ -8,6 +8,10 @@
 
 **Next** · After your answer the lead can decide what needs another pass before the full tests. I’d work on the stepped rock first.
 
+## [Watch the ten-second clip](https://raw.githubusercontent.com/Fresing-nl/CAD-render-animation/task/1043a-rivers-and-falls/tasks/1043/a/water.mp4)
+
+The 18 m fan opens first. At 3.6 seconds the view changes to the amber fall. At 7 seconds follow the foam along the brook. [Nine frames from the clip](../../1043/a/film-frames.jpg)
+
 ## Across the lip
 
 In close-up the brown water rolls over the edge. In the wide view the crest still looks dark in places and reflects the sky.

@@ -1,5 +1,8 @@
 # 1043a · Rivers and waterfalls
 
+**2 Jan, 17:01 UTC** · [Watch the ten seconds](https://raw.githubusercontent.com/Fresing-nl/CAD-render-animation/task/1043a-rivers-and-falls/tasks/1043/a/water.mp4). All 150 frames read back. Undo, redo, save and reopen passed too. I’ll finish the remaining local tests and write the handoff.
+![Start, middle and end of the fan, amber fall and moor brook](film-frames.jpg)
+
 **2 Jan, 16:59 UTC** · All six new comparisons and the close-up are on the [review page](../../1043_page/a/). The amber lip runs into the fall, with a dark rim in the wide view. I’ll finish the film and check the saved scene.
 ![Amber water rolling over the edge](upper-lip.jpg) ![Narrow 70 m veil](brandy.jpg)
 
