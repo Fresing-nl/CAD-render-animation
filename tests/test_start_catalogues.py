@@ -17,15 +17,33 @@ app.register()
 from fresing_render.core import vehicles, boats
 from fresing_render.core.vehicles import truck_frame
 from fresing_render.core.boats import ship_frame
-assert not ('fresing_render.core.vehicles.bodies.box' in sys.modules)
-assert not ('fresing_render.core.boats.ship_parts.cargo_hull' in sys.modules)
-# A saved name can be the very first request, before any menu or search.
+box = 'fresing_render.core.vehicles.bodies.box'
+hull = 'fresing_render.core.boats.ship_parts.cargo_hull'
+assert box not in sys.modules and hull not in sys.modules
+
+# An interrupted read after the bus designs should not poison every retry.
+import importlib
+from unittest.mock import patch
+real_import = importlib.import_module
+def fail(name, *args, **kwargs):
+    if name == box:
+        raise OSError("interrupted read")
+    return real_import(name, *args, **kwargs)
+with patch.object(importlib, "import_module", fail):
+    try:
+        vehicles.designs_of()
+    except OSError:
+        pass
+    else:
+        raise AssertionError("box was not consulted")
+# The very first success may ask for a particular truck by name.
+assert vehicles.random_spec(2, {"design":"truck_long_round"})["design"] == "truck_long_round"
 sp = vehicles.read('{"kind":"truck","design":"truck_long_round"}')
 assert vehicles.design_of(sp).id == 'truck_long_round'
-assert ('fresing_render.core.vehicles.bodies.box' in sys.modules) and not ('fresing_render.core.boats.ship_parts.cargo_hull' in sys.modules)
+assert box in sys.modules and hull not in sys.modules
 assert truck_frame.modules('body')
 assert ship_frame.modules('hull')
-assert ('fresing_render.core.boats.ship_parts.cargo_hull' in sys.modules)
+assert hull in sys.modules
 for catalogue in (vehicles, boats):
     offered = catalogue.designs_of()
     assert offered and all(catalogue.design(d.id) is d for d in offered)

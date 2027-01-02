@@ -1,5 +1,8 @@
 # 1054e – Start, open, first click, save
 
+**21:29 UTC** • The tester interrupted a catalogue read. Retrying now works, as does choosing a particular truck on the first request. Next comes the long wait for plants and fences.
+![Truck catalogue retry](retry.jpg)
+
 **21:26 UTC** • Vehicle and boat parts load on demand. All 188 design names and saved choices matched. Next I’ll time the four projects.
 ![Modules before and after the change](later.jpg)
 

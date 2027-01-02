@@ -7,9 +7,20 @@ from importlib import import_module
 
 from . import found, spec
 
-for name in found("SHELF"):
-    frame = import_module(f"{__package__}.{name}")
-    for design in getattr(frame, "designs", tuple)():
-        spec.register_design(design)
 
+def _finish():
+    kinds, designs = spec._KINDS.copy(), spec._DESIGNS.copy()
+    try:
+        for name in found("SHELF"):
+            frame = import_module(f"{__package__}.{name}")
+            for design in getattr(frame, "designs", tuple)():
+                spec.register_design(design)
+    except Exception:
+        # Python removes a failed import. Undo its registrations too, so that
+        # a retry sees neither duplicate designs nor half the machine kinds.
+        spec._KINDS, spec._DESIGNS = kinds, designs
+        raise
+
+
+_finish()
 spec._ready = True
