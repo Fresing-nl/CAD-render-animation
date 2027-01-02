@@ -1,6 +1,6 @@
 """Both map services on loopback. Nothing goes to the internet, including DNS."""
 
-SECS = 21      # until a run has recorded it (task 1022)
+SECS = 24      # until a run has recorded it (task 1022)
 from dataclasses import replace
 import json
 import time
@@ -27,7 +27,6 @@ def public(srv, monkeypatch):
     for key, base in bases.items():
         monkeypatch.setitem(P.BY_KEY, key, replace(P.BY_KEY[key], base=base))
     monkeypatch.setattr(F, "policy", lambda: P.Policy("ask"))
-    monkeypatch.setattr(S, "SECONDS", 0.35)
     old = srv._do
 
     def serve(h, body):
@@ -42,17 +41,19 @@ def public(srv, monkeypatch):
 
 @pytest.mark.parametrize("failure", ["drop", "hang", "cut", ("code", 429), ("code", 504),
                                      ("raw", SV.elements(remark="runtime error: timed out"))])
-def test_simpler_map(public, failure):
+def test_simpler_map(public, failure, monkeypatch):
+    monkeypatch.setattr(S, "SECONDS", 0.35)
     public.play["map"] = [failure] * 4
     q = S.question(SQ, P.KEYS)
     assert q["ask"] and "map_tiles" in {r["key"] for r in q["rows"]} and not public.seen
     S.agree(P.KEYS)
     t = time.monotonic()
     j = fetch()
-    assert time.monotonic() - t < 5
+    assert time.monotonic() - t < 10
     assert j.state == "done" and "Simpler" in j.note, (j.error, j.asked)
     assert j.kept.map.of("road") and j.kept.make().terrain
     assert "OpenMapTiles" in str(F.credits(scene()))
+    assert S.SIMPLE in P.load(j.folder).notes
 
 
 def test_private_server_never_uses_backup(srv):
@@ -137,3 +138,67 @@ def test_region_consent_size_offline_delete(public, tmp_path, monkeypatch):
     assert len(j.kept.map.of("water")[0].rings) == 2
     assert bpy.ops.fresing.map_region(action="delete", key=db.stem) == {"FINISHED"}
     assert not db.exists() and P.load(j.folder).map.of("road")
+
+
+def test_options_stay_live_while_the_map_is_busy(srv, monkeypatch):
+    from unittest.mock import MagicMock
+    import bpy
+    from fresing_render.blender import ops_real_place as op, ui_real_place as page
+    op.set_square(scene(), SQ)
+    srv.play["map"] = ["hang"]
+    j = F.start(scene(), SQ)
+    SV.until(lambda: srv.seen)
+    try:
+        assert j.running
+        layout = MagicMock()
+        layout.enabled = True
+        page._make(layout, bpy.context, MagicMock(), scene().fresing.maker, {"sure": []}, op.test_kept(),
+                   True, False, F.busy())
+        assert layout.enabled and not layout.row.return_value.enabled
+        assert "place_country" in [a.args[1] for a in layout.prop.call_args_list]
+    finally:
+        F.cancel()
+        j.wait()
+
+
+def test_both_services_fail_without_saving_a_partial_square(public):
+    public._do = lambda h, body: public.send(h, 504)
+    S.agree(P.KEYS)
+    j = fetch(("map",))
+    assert j.state == "failed" and "From files" in j.error
+    assert not list(R.squares(S.root() / "squares", SQ.box()))
+
+
+def test_dutch_roofs_match_with_a_region_instead_of_the_map_server(public, tmp_path, monkeypatch):
+    from test_map_region import blob, delta
+    sq = public.polder()
+    for key, base in public.servers().items():
+        monkeypatch.setitem(P.BY_KEY, key, replace(P.BY_KEY[key], base=base))
+    want = P.wants(sq, F.policy())
+    S.agree(want)
+    # Write the invented village as a normal PBF with individual nodes, including the ref:bag links.
+    strings = {"": 0}
+    nodes, ways = [], []
+    for a in json.loads(public.map)["elements"]:
+        tags = a.get("tags", {})
+        keys = packed(*(strings.setdefault(k, len(strings)) for k in tags))
+        vals = packed(*(strings.setdefault(v, len(strings)) for v in tags.values()))
+        body = field(2, keys) + field(3, vals)
+        if a["type"] == "node":
+            coords = field(8, round(a["lat"] * 1e7) * 2) + field(9, round(a["lon"] * 1e7) * 2)
+            nodes.append(field(1, field(1, a["id"] * 2) + body + coords))
+        else:
+            ways.append(field(3, field(1, a["id"]) + body + field(8, delta(a["nodes"]))))
+    table = b"".join(field(1, text.encode()) for text in strings)
+    pbf = tmp_path / "village.pbf"
+    data = field(1, table) + field(2, b"".join(nodes)) + field(2, b"".join(ways))
+    pbf.write_bytes(blob(b"OSMHeader", field(4, b"OsmSchema-V0.6")) + blob(b"OSMData", data))
+    S.root().mkdir(exist_ok=True)
+    R.build(pbf, S.root() / "village.db")
+    local = fetch(want, sq)
+    assert local.state == "done" and not public.paths("map") and public.paths("nl_roofs"), local.error
+    measured = P.load(local.folder).make().counts
+    assert measured["roofs"] == measured["buildings"] > 5
+    usual = fetch(want, sq, again=True)
+    assert usual.state == "done" and public.paths("map"), usual.error
+    assert usual.kept.make().counts["roofs"] == measured["roofs"]

@@ -43,7 +43,7 @@ stop("real_place", LOOK, "real_place", "A real place, made from a map",
      where="Fresing > Surroundings maker… (Outdoor > 1 > Real place…)", since="0.2.747", check=_check_place, models=ALL,
      order=296.95)
 
-stop("offline_map", LOOK, "real_place", "Make a place with the map server off",
+stop("offline_map", LOOK, "real_place", "Use a map offline",
      "This village came from a file on the PC. In Real place, open From files… to choose a downloaded map. "
      "Cancel leaves the village alone. For a region you visit often, use Check region size. "
      "You can see the size before you decide. Settings > Files lists the maps you kept.",

@@ -183,7 +183,7 @@ EXCEPTIONS: dict[str, str] = {
 EXCEPTIONS["interchange_fits"] = "It only looks what fits and opens the list; its rows (interchange_put) have the undo step. The path " \
     "found is the ground read again after an undo or an opened file, which every page of the maker does (task 0629f)"
 EXCEPTIONS.update(dict.fromkeys(
-    ("place_files", "place_get", "place_metres"),
+    ("place_files", "place_get", "place_metres", "map_region"),
     "Task 0863f: starts the fetch; when it is done ops_real_place._fetched lays the photo that was missing on the place that stands and pushes "
     "the one step right after it"))
 EXCEPTIONS.update(dict.fromkeys(

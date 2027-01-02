@@ -2,14 +2,21 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
 import os
 from pathlib import Path
+import shutil
 import sqlite3
+import tempfile
 import threading
 import time
 
+import bpy
+from bpy.props import StringProperty
+
+from ..core.settings_pages import Page, Section
 from ..core import map_pbf, map_region as R, mapdata, place_store as P
 from . import place_fetch as F
 
@@ -63,7 +70,7 @@ def _answer(data, origin, simple=False):
     g = P.map_got(data, m, origin)
     if simple:
         source = P.BY_KEY["map_tiles"]
-        g.about.update(credit=source.credit, licence=source.licence, note=SIMPLE + " " + g.about["note"])
+        g.about.update(credit=source.credit, licence=source.licence, note=SIMPLE + " " + g.about["note"], report=SIMPLE)
     return g, m
 
 
@@ -83,7 +90,7 @@ def _cached(folder, box, kind="full"):
             if box != bounds:
                 data = R.subset(data, box)
             return _answer(data, "OpenFreeMap" if kind == "simple" else "Saved map on this PC", kind == "simple")
-        except (OSError, ValueError, TypeError, KeyError, F.Refused):
+        except (OSError, ValueError, TypeError, KeyError, IndexError, F.Refused):
             continue
 
 
@@ -177,9 +184,10 @@ def _tiles(job, box):
                 raise F.Refused("A piece of the simpler map did not arrive.")
             remaining -= len(tile)
             map_pbf.tile(tile, z, x % scale, y, elements)
-    if not elements:
+    got, m = _answer(R.subset(R.encode(elements), box), "OpenFreeMap", True)
+    if not m.things:
         raise F.Refused("No streets, water or buildings on the simpler map.")
-    return _answer(R.subset(R.encode(elements), box), "OpenFreeMap", True)
+    return got, m
 
 
 def _whole(job, share, folder, public, backup):
@@ -253,15 +261,6 @@ def _region(box):
 
 
 # Region downloads run on the same cancellable job as the forecast (no project to replace).
-import hashlib
-import shutil
-import tempfile
-
-import bpy
-from bpy.props import StringProperty
-
-from ..core.settings_pages import Page, Section
-
 _OFFER = {}
 _CHUNK = 8_000_000
 
@@ -426,6 +425,15 @@ def _button(layout, action, text, key="", icon="WORLD"):
     button.action, button.key = action, key
 
 
+def _current(path, offer):
+    try:
+        info = R.metadata(path)
+        key = "etag" if offer["etag"] else "modified"
+        return bool(offer[key] and info.get(key) == offer[key])
+    except (OSError, sqlite3.Error, TypeError, ValueError):
+        return False
+
+
 def draw(col, context, sq):
     from . import ui
     _main()
@@ -436,15 +444,15 @@ def draw(col, context, sq):
             ui.wrap(col, context, j.error or j.note, icon="ERROR" if j.error else "CHECKMARK")
     if pol.servers or not sq or F.busy():
         return
-    if any(R.squares(root() / "squares", sq.box())) or any(root().glob("*.db")):
+    if any(R.squares(root() / "squares", sq.box())) or any(R.covers(p, sq.box()) for p in root().glob("*.db")):
         _button(col, "use", "Use map on this PC · offline", icon="FILE_FOLDER")
     if F._off(pol):
         return
     if offer := _OFFER.get(sq.key):
         size = offer["size"] / 1e6
         path = _file(offer["path"])
-        prefix = "Get a newer" if path.exists() else "Get"
-        if path.exists() and offer["etag"] and R.metadata(path).get("etag") == offer["etag"]:
+        prefix = "Update" if path.exists() else "Get"
+        if path.exists() and _current(path, offer):
             ui.hint(col, context, offer["name"] + " is up to date.")
             return
         _button(col, "get", f"{prefix} {offer['name']} once ({size:.1f} MB)", sq.key, "IMPORT")
@@ -469,8 +477,10 @@ def draw_files(layout, context, prefs):
             row = layout.row()
             row.label(text=f"{name} · {path.stat().st_size/1e6:.1f} MB · {date}")
             _button(row, "delete", "Delete", path.stem, "TRASH")
-        except (OSError, ValueError, KeyError, sqlite3.Error):
-            layout.label(text="A map index cannot be read.", icon="ERROR")
+        except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
+            row = layout.row()
+            row.label(text="A map index cannot be read.", icon="ERROR")
+            _button(row, "delete", "Delete", path.stem, "TRASH")
     layout.label(text="Check the region size in Real place to see if a newer file is available.")
     layout.label(text="Deleting a region leaves saved projects alone.")
 

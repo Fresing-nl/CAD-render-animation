@@ -1039,6 +1039,8 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
     m = known_map or mapdata.read([b for b in by["map"].files.values()])
     k = Kept(sq, m, notes=[], sources=[g.about for g in gots], folder=folder,
              far={g.key: (g.about, g.files) for g in gots if g.key in ("heights", "cover", *FAR)})
+    if by["map"].about.get("report"):
+        k.notes.append(by["map"].about["report"])
     if any(by[c].files for c in COAST if c in by):
         if not (g := by.get("coast_land")) or not g.files:  # (the same heights under their other name: task 0863f)
             by = {**by, "coast_land": by["nl_land"]} if "nl_land" in by and by["nl_land"].files else by
