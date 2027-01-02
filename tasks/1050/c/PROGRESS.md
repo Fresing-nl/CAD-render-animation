@@ -1,9 +1,12 @@
 # 1050c · People close by
 
 **Meant to reach** — Workers who look convincing from two metres and still move with the machine.
-**Reached** — The [picture page](REVIEW.md) puts both distances beside the photos. Both films and the group now use the revised jackets.
+**Reached** — The [picture page and two films](REVIEW.md) are ready. Distant figures now use 848 triangles each, down from 2,040.
 **Not part of it** — These are invented people. The references show real workwear.
-**Next** — Compare the street costs and finish the local checks. The films await your OK.
+**Next** — Finish the repeat run for the moving people and hand over the report.
+
+**17:00 UTC** · Built 500 at the far level in 2.26 seconds, down from 33.34. Camera updates, the picture and peak memory also cost less in this test.
+![Old 500](benchBefore.jpg) ![New 500](benchAfter.jpg)
 
 **16:58 UTC** · Checked 86 walking and panel frames and 61 steering frames by decoding both clips and sampling the results.
 ![Twenty people](group.jpg) ![At the controls](controls.jpg) ![Turning the wheel](driving.jpg)
@@ -23,5 +26,5 @@
 **16:31 UTC** · First pair. The collars, hands and eyes need another look before motion.
 ![First pair](pair.jpg) ![Side and back](pairback.jpg) ![Face detail](pairface.jpg)
 
-**16:28 UTC** · Looked at [photos, drawings and walking footage](REF.md). The old figures have straight sleeves, dot eyes and raised pockets. Next come the two workers.  
+**16:28 UTC** · Looked at [photos, drawings and walking footage](REF.md). The old figures have straight sleeves, dot eyes and raised pockets. Next come the two workers.
 ![Before at two metres](before.jpg) ![Workwear on the quay](quay.jpg) ![Helmet in profile](site.jpg)
