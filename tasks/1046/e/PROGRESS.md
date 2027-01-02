@@ -1,5 +1,8 @@
 # 1046e · Check this front
 
+**17:37 UTC** · The 5,000-row file test passes again locally. A new check also confirms that outside files cannot set the gable direction or dormers. Next, finish the other checks and repeat the full run.<br>
+![The roof direction chosen by hand](peak.jpg)
+
 **16:57 UTC** · The first full run stopped before testing. Both new test files now have measured times and all four street tests passed again. The local timing check clears them. Next, repeat the full run.<br>
 ![The street made again in Blender](built.jpg)
 
