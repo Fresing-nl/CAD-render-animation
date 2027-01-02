@@ -142,3 +142,10 @@ def test_tyre_clears_the_rear_guard_at_lock(angle):
     last = min(p.V[:, 0].min() for p in m.parts if p.name == "TYRE")
     guard = max(p.V[:, 0].max() for p in m.parts if p.name == "UNDERRUN BAR")
     assert last - guard > .035
+
+
+def test_detaching_after_a_steering_check_centres_the_split_wheels():
+    sp = V.change(sample(True), quality="full", lock_angle=45)
+    assert F.rest(sp)["lock_angle"] == 45
+    unhooked = V.change(sp, detach=100)
+    assert not F.rest(unhooked).get("lock_angle")

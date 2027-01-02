@@ -523,6 +523,10 @@ def rest(sp: dict) -> dict:
     still = {f.id: f.options[0].id for m in (picked(sp, "body"), picked(sp, "load"), picked(sp, "frame")) if m for f in m.states if (f.id, sp.get(f.id)) in m.away}
     still.update({f"body_{n}": None for n, _most in B.angles.values() if sp.get(f"body_{n}")})
     still.update({k: 0. for k in [*(i for i, _ in TRAVEL), "detach", "locker"] if k in sp})
+    if sp.get("detach") and sp.get("lock_angle"):
+        # The fixed drawing centres the steering before the lines disconnect.
+        # Keep that wheel position when rebuilding the moving pieces at rest.
+        still["lock_angle"] = 0.
     return {**sp, **still, **{n: {"up": "down", "down": "up"}[there] for n, there in _AWAY if sp.get(n) == there}, **{f.id: f.options[0].id for f in B.states if f.id in B.poses and f.id in sp}}
 
 

@@ -1,5 +1,7 @@
 # 1042a – Trailers
 
+**00:44 UTC** · Detached wheels now match the static view after a steering check. All three groups of Blender motions passed. Running the local precheck.
+
 **00:42 UTC** · [Compare the two builds](../../1042_page/a/README.md) from both sides, above and underneath. Final checks are running.
 ![Curtain buckle](../../1042_page/a/review-curtain-catch.jpg) ![Hydraulic controls](../../1042_page/a/openreview-low-catch.jpg)
 
