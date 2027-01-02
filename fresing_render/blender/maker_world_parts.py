@@ -22,7 +22,7 @@ MAKER_PROPS.update(place_month=IntProperty(
 
 
 def options(mk):
-    return D.Options(frozenset(key for key in D.PARTS if getattr(mk, "place_detail_"+key)), mk.place_month)
+    return D.Options(frozenset(key for key in D.PARTS if getattr(mk, "place_detail_"+key)), int(mk.id_data.fresing.weather.real_month))
 
 
 def material(key, kind):

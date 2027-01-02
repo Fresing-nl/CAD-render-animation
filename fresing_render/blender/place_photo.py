@@ -152,7 +152,7 @@ def _wrap(mat, ng) -> None:
     nt = mat.node_tree
     if nt is None:
         return
-    over = (*WL._outer_groups(), WL.GROUP)
+    over = (*WL._outer_groups(), WL.GROUP, "FR seasonal ground")
     for out in [n for n in nt.nodes if n.bl_idname == "ShaderNodeOutputMaterial"]:
         sock = out.inputs["Surface"]
         while sock.is_linked and any(WL._is(sock.links[0].from_node, g) for g in over):

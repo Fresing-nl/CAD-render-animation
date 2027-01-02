@@ -106,9 +106,16 @@ when you press **Make this place** or **Make it again**.
 - **Mapped building parts** adds doors and windows to small homes and uses separate outlines such as the nave and tower.
   **Places of worship** adds details to the walls. The app estimates missing shapes,
   styles and doors. Check against a photograph if you need to recognise a particular building.
-- **Trees and undergrowth** fills suitable plots and banks. **Month** runs from 1
-  for January to 12 for December. It affects leaves, snow and water. **Distant buildings
+- **Trees and undergrowth** fills suitable plots and banks. **Distant buildings
   and woods** needs the far land.
+- **Month** is the same date as **Real sun for this place**. Change it in either
+  place. For a week between seasons, change **Day** beside the sun. You can
+  leave the sun off. Look in a rendered view or make a picture.
+  On a newly made map the fields, gardens, snow and far land follow the date.
+  Spring comes later farther north and higher up. South of the equator the seasons
+  turn round. Snow cover is an estimate, independent of snow falling in Weather.
+  Paint a patch by hand to keep its own ground. A place saved before this feature
+  keeps its old look until you choose to make it again.
 
 On the same square, a moved or deleted detail keeps that change when you make the
 place again. The new plants move together as one group. For changes to individual

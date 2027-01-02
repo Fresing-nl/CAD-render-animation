@@ -1,5 +1,8 @@
 # 1037k · Seasons for the whole place
 
+**2 Jan · 16:31 UTC** · One date now changes fields, distant ground and snow on roofs and road edges. The green trees in this January view come next.
+![Ground and roofs](ground.jpg) ![October plots](fields.jpg)
+
 **2 Jan · 16:25 UTC** · The date follows latitude and elevation. A hand-painted patch drops out of seasonal shading. Next, connect this to the real sun and the landscape.
 ![Local leaf and snow estimates](calendar.jpg)
 

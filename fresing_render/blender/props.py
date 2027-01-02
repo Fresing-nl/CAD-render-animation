@@ -6425,7 +6425,7 @@ class FRWeather(bpy.types.PropertyGroup):
     real_day: IntProperty(name="Day", default=21, min=1, max=31, update=_real_sun_changed,
                           description="Day of the month. A day the month does not have counts as its last one")
     real_month: EnumProperty(name="Month", default="6", update=_real_sun_changed,
-                             description="Month: in summer the sun rises earlier and stands higher",
+                             description="Set the month for the sun and a freshly made Real place. Its plants, fields and snow follow the date",
                              items=[(str(i), m, m, i) for i, m in enumerate(_place_sun.MONTHS, start=1)])
     real_year: IntProperty(name="Year", default=2027, min=_place_sun.YEARS[0], max=_place_sun.YEARS[1],
                            update=_real_sun_changed,

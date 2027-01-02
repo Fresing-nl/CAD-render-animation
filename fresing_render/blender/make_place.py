@@ -114,6 +114,8 @@ class Job:
             self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop, self.gardens,
                                      self.street, self.land_too, edits=self.world.write, details=self.details)
             self.world.finish(self.ready)
+            from ..core import place_seasons
+            place_seasons.plots(self.ready.place)
             self._far_land()
             end = "ready"
         except PF.Stopped:
@@ -648,6 +650,8 @@ def _after(scene, j: Job):
     # As in Make terrain, settle existing tracks before recording the new ground.
     from . import maker_rails
     do("The railway tracks", maker_rails.into_ground, scene)
+    from . import place_seasons
+    do("Seasons", place_seasons.install, scene, pl)
     j.result = {"notes": list(rd.notes) + list(pl.notes), "warnings": faults + list(pl.warnings), "counts": dict(pl.counts),
                 "words": result_words(pl, rd)}
     j.world.data.update(water=j.world.water, gardens=j.gardens, street=j.street, land=j.land_too)

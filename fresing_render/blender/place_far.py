@@ -270,6 +270,8 @@ def put(scene, land, credit=()) -> None:
     if s.live_update:
         surroundings.ensure(scene, s)                          # (the app's own open ground goes)
     surroundings.fix_clip(scene)
+    from . import place_seasons
+    place_seasons.far(scene)
     _weather(scene)
     TIMES["put"] = round(time.perf_counter() - t0, 2)
 
@@ -383,6 +385,8 @@ def refresh(scene, _ids=None) -> bool:
         z = L.lifted(u[:n], diff, float(d["around"]), *(_get(me, "fr_far_" + k) for k in ("u", "d", "base", "low", "high")))
         if name == "land":
             L.join_edge(z, u, edge, top, _get(me, "fr_far_base"))
+            from . import place_seasons
+            place_seasons.far_edge(me, t, u)
             _put(me, O.FAR_EDGE, "FLOAT_COLOR", "POINT", L.edge_colours(edge, u[:n], u, dist))
         co = _get(me, "position", 3)
         co[:, 2] = z

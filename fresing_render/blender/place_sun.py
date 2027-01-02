@@ -64,10 +64,12 @@ def changed(scene) -> None:
     from . import weather
     w = settings(scene)
     STATE["said"] = ""
-    if w.real_sun and not w.is_property_set("real_year"):      # the first time: today
+    if w.real_sun and not w.is_property_set("real_year") and not w.is_property_set("real_month"):      # the first time: today
         d = date.today()
         with _quiet(w):
             w.real_day, w.real_month, w.real_year = d.day, str(d.month), d.year
+    from . import place_seasons
+    place_seasons.changed(scene)
     if core.from_settings(w) is None:
         if not w.real_sun and w.real_took_on:
             w.real_took_on = False
@@ -138,6 +140,8 @@ def put(w, st) -> None:
         w.real_zone, w.real_offset = real.zone, real.offset if real.zone == "OTHER" else w.real_offset
         w.real_hour, w.real_north = st.hour, st.north
         w.real_sun = True
+    from . import place_seasons
+    place_seasons.changed(w.id_data)
 
 
 def set_place(scene, lat: float, lon: float) -> None:

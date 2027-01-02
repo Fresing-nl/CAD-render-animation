@@ -697,6 +697,9 @@ def material(t: T.Terrain, mat=None, slots: int = T.SLOTS, alone: int | None = N
     mat.diffuse_color = (*_swatch(drawn[alone or 0]), 1.0)
     from . import place_photo
     place_photo.again(mat, like)                # (task 0863f: a real place's photo from above, when it lies there)
+    if "season_plot" in t.channels:
+        from . import place_seasons
+        place_seasons.wrap(mat, "ground")
     _weather(mat)
     if alone is not None:
         maker_cleanup.made(mat, "single")

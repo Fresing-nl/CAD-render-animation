@@ -22866,7 +22866,8 @@
   },
   "fr_far_u": {
    "files": [
-    "blender/place_far.py"
+    "blender/place_far.py",
+    "blender/place_seasons.py"
    ],
    "kind": "derived"
   },
@@ -26876,7 +26877,8 @@
   },
   "fr_road_half": {
    "files": [
-    "blender/maker_roads.py"
+    "blender/maker_roads.py",
+    "blender/place_seasons.py"
    ],
    "kind": "derived"
   },
@@ -27484,6 +27486,48 @@
    "files": [
     "blender/surroundings.py",
     "blender/underwater.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_season_climate": {
+   "files": [
+    "blender/place_seasons.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_season_crown": {
+   "files": [
+    "blender/place_seasons.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_season_date": {
+   "files": [
+    "blender/place_seasons.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_season_edge": {
+   "files": [
+    "blender/place_seasons.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_season_generated": {
+   "files": [
+    "blender/place_seasons.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_season_grain": {
+   "files": [
+    "blender/place_seasons.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_season_site": {
+   "files": [
+    "blender/place_seasons.py"
    ],
    "kind": "derived"
   },
@@ -28319,7 +28363,8 @@
   "fr_tc_": {
    "files": [
     "blender/maker_scatter.py",
-    "blender/maker_terrain.py"
+    "blender/maker_terrain.py",
+    "blender/place_seasons.py"
    ],
    "kind": "derived"
   },

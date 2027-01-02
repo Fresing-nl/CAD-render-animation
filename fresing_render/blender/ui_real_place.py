@@ -221,8 +221,7 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
         for key in place_details.PARTS:
             if key in keys:
                 grid.prop(mk, "place_detail_"+key)
-        if {"green", "mountains", "waters"} & keys:
-            col.prop(mk, "place_month", slider=True)
+    col.prop(scene.fresing.weather, "real_month", text="Month")
     if same and got.coast is not None:
         row = col.row(align=True)
         row.prop(mk, "place_water", expand=True)
