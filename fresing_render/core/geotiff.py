@@ -948,7 +948,9 @@ def _png(data: bytes, *, indexed=False) -> np.ndarray:
             w, h, depth, colour, _, _, laced = struct.unpack(">IIBBBBB", chunk)
             if w != h or not 0 < w <= 1024:
                 raise HeightFileError(f"This is not a height tile: it is {w:,} x {h:,} points")
-            if depth != 8 or (colour not in (2, 6) and not (indexed and colour == 3)) or laced:
+            direct = colour in (2, 6) and depth == 8
+            mapped = indexed and colour == 3 and depth in (1, 2, 4, 8)
+            if not (direct or mapped) or laced:
                 raise HeightFileError("This is not a height tile: its colours are stored in another way")
             ch = {2: 3, 3: 1, 6: 4}[colour]
         elif indexed and kind == b"PLTE" and colour == 3:
@@ -963,7 +965,7 @@ def _png(data: bytes, *, indexed=False) -> np.ndarray:
         at += 12 + n
     if not ended:
         raise HeightFileError(cut)
-    line = w * ch
+    line = (w * ch * depth + 7) // 8
     d = zlib.decompressobj()
     try:
         raw = d.decompress(b"".join(body), w * (line + 1) + 1)
@@ -979,7 +981,7 @@ def _png(data: bytes, *, indexed=False) -> np.ndarray:
         if f == 0:
             before = row
         elif f == 1:
-            before = np.cumsum(row.reshape(w, ch), axis=0, dtype=np.uint8).reshape(-1)
+            before = np.cumsum(row.reshape(-1, ch), axis=0, dtype=np.uint8).reshape(-1)
         elif f == 2:
             before = row + before
         elif f in (3, 4):
@@ -988,6 +990,10 @@ def _png(data: bytes, *, indexed=False) -> np.ndarray:
             raise HeightFileError(cut)
         out[i] = before
     if ch == 1:
+        if depth < 8:
+            # Filters operate on packed bytes. Unpack most significant index first and skip row padding.
+            shifts = np.arange(8 - depth, -1, -depth, dtype=np.int16).astype(np.uint8)
+            out = ((out[:, :, None] >> shifts) & ((1 << depth) - 1)).reshape(w, -1)[:, :w]
         if palette is None or out.max() >= len(palette):
             raise HeightFileError(cut)
         return palette[out]

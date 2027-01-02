@@ -717,3 +717,19 @@ def test_a_file_that_says_its_mark_keeps_using_the_smaller_copy():
     q = ask(area=G.Area((-400, -300, 400, 300), 130.0))
     answer(q, tiff(a, smaller=a[::2, ::2], change={**MIDDLE, 42113: (2, b"-9999\0")}))
     assert q.told()["width"] == 16
+
+
+@pytest.mark.parametrize("depth", [1, 2, 4, 8])
+def test_map_tile_palette_including_packed_pixels(depth):
+    # A stretch of sea with only two colours. Seven pixels leave padding at the right edge.
+    expected = np.indices((7, 7)).sum(axis=0) % 2
+    bits = np.zeros((7, 7, depth), np.uint8)
+    bits[:, :, -1] = expected
+    rows = np.packbits(bits.reshape(7, -1), axis=1)
+    data = png(rows[:, :, None], (0, 1, 2, 3, 4), w=7, depth=depth, colour=3)
+    palette = np.array([[110, 150, 210], [230, 238, 255]], np.uint8)
+    block = b"PLTE" + palette.tobytes()
+    data = data[:33] + struct.pack(">I", 6) + block + struct.pack(">I", zlib.crc32(block)) + data[33:]
+    assert np.array_equal(G._png(data, indexed=True), palette[expected])
+    with pytest.raises(G.HeightFileError):
+        G.png_heights(data)

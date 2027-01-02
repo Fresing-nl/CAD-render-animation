@@ -1,5 +1,8 @@
 # 1052a · The map in the app
 
+**20:32 UTC** · All 145 decoder and interactive server checks passed. The example now includes the three pier tips and waterfront buildings. One run crashed during Blender shutdown after 18 passes. Next, check a clean exit with the test server stopped.
+![Guide](corners.jpg) ![Fetched harbour](check.jpg)
+
 **20:27 UTC** · Dragging a square starts with equal sides in metres. The two sizes can still be changed separately. A 225 m circle survived saving and reopening. Next, check the revised guide example.
 ![Square](square.jpg) ![Typed width](size.jpg)
 
