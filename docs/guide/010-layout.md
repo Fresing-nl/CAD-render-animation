@@ -98,7 +98,7 @@ in their title row. Folded, only the title row shows (Favourites then says **1 q
 you). The app remembers each one for you: closed and opened again, in another project and after an update, they are
 as you left them.
 
-In **Full access** (Fresing > Show all of Blender) Blender's own tool buttons come back at the top of the left panel,
+In **Full access** (Fresing > Show > Show all of Blender) Blender's own tool buttons come back at the top of the left panel,
 the Fresing parts stay under them. Hidden left panel (Blender's View > Toolbar or <kbd>T</kbd>)? Click **Fresing**
 in the view's header to bring both panels back.
 
@@ -226,7 +226,7 @@ For showing a finished project, or handing the PC to someone who should only loo
 - no part can be clicked, moved or deleted – also not with Blender's own keys (<kbd>G</kbd>,
   <kbd>X</kbd>, <kbd>Delete</kbd>, <kbd>Tab</kbd>);
 - Blender's Outliner and Properties editor at the right are hidden, also when you chose to see them
-  (**Fresing > Show Blender's editors** is greyed: "Not in the Client view – Full access brings it back"); any other
+  (**Fresing > Show > Show Blender's editors** is greyed: "Not in the Client view – Full access brings it back"); any other
   Outliner (Blender's list of objects) is replaced, and it stays away: picking it again in an area's
   editor menu, <kbd>Shift</kbd>+<kbd>F9</kbd>, a new window, another of Blender's workspaces
   (<kbd>Ctrl</kbd>+<kbd>Page Up</kbd>) or an area made full-size with <kbd>Ctrl</kbd>+<kbd>Space</kbd> all
@@ -272,7 +272,7 @@ For showing a finished project, or handing the PC to someone who should only loo
 **Add-ons that let others in.** An extra add-on can open a way into the app for any program on the PC (Blender Lab's AI
 server does, without a password), and the Client view's lock cannot stop it. When such an add-on is on, or anything in the
 app listens on a network port, the line under **Live preview** says **Others can reach your project!** with its name (the
-**i** button shows the whole sentence), and picking **Client view** is refused. To turn it off: **Fresing > Show all of
+**i** button shows the whole sentence), and picking **Client view** is refused. To turn it off: **Fresing > Show > Show all of
 Blender**, then **Edit > Preferences > Add-ons**, untick it, and start the app again. The app looks when it starts, when
 you open a project and when you pick the Client view. A project that was saved in the Client view still opens locked, with
 the warning.
@@ -503,7 +503,7 @@ count. For a partial list, select the copies you want as well as the original. T
 | **Count** | How many times the part is placed. The same file + the same name is one row – never only the same shape |
 | **Group** | The paint / material group the part is in (3 Looks); copies in different groups list them all |
 | **Material** | The look of that group, as 3 Looks shows it |
-| **Mass each / Mass total** | In your units (Fresing > Units); empty when the app does not know it |
+| **Mass each / Mass total** | In your units (Fresing > Settings… > Units); empty when the app does not know it |
 | **Mass from** | Where the mass comes from: *estimate (volume x density)* – the part's solid volume times the density of its look (as the Lifting workspace estimates a load); *estimate (look not in the density table: steel assumed)* when the look has no density of its own (the list then counts it as steel, so check such a mass); or *entered*, from a lifting load of just that part. A shape that is not a closed solid has no volume: *unknown (not a closed solid)*, never a guess |
 
 - The first line names the project and the date, the last one the totals: parts, different parts, and for how many
@@ -554,10 +554,12 @@ What a step shows:
 - At most 300 pieces: for a whole machine make a Realistic take-apart per sub-assembly, one PDF each.
 - It only reads the project (it also works in the Client view); the project keeps only the window's choices.
 
-This guide is in the app under **Help > Fresing Render user guide**, and as the shortcut **User guide** in the
-app's Tools folder (**Fresing > Tools and checks > Open the app folder**).
+<img class="wide" src="img/help_menu.png" alt="Help menu and its Something is wrong submenu">
 
-<img class="small" src="img/help_menu.png" alt="Help menu with Fresing Render user guide at the top">
+This guide is in the app under **Help > User guide**, and as the shortcut **User guide** in the
+app's Tools folder (**Help > Something is wrong > Open the app folder**).
+
+
 
 <a id="setup-window"></a>
 ### The Set-up window: one step at a time

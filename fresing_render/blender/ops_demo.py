@@ -1,4 +1,4 @@
-"""Demo project buttons (task 0077): Help > Make demo project…, Cancel, Open demo project. The build is ``demo.py``.
+"""Demo project buttons (task 0077): Fresing > Make demo project…, Cancel, Open demo project. The build is ``demo.py``.
 
 Task 0228: Make demo project… lists the app's own demo (while ``demo.PUBLIC``) and every demo kit the user added
 (``core/demo_kits.py``): **Add a demo kit…** (a .zip) and **Remove** sit under the list; Make / Cancel / Open work for the
@@ -133,7 +133,7 @@ def _read_result(folder: str) -> dict:
 class FRESING_OT_demo_make(bpy.types.Operator):
     """Make the demo project: an invented ship in a wind park with her joints, her deck crane, the open sea, saved
     cameras and a video of what the app can do today – or the demo of a demo kit you added. Made in the background (a
-    few minutes); you can keep working. Then open it with Help > Open demo project"""
+    few minutes); you can keep working. Then open it with Fresing > Make demo project… > Open demo project"""
 
     bl_idname = "fresing.demo_make"
     fr_form = "window"
@@ -303,7 +303,7 @@ def wrap_up(context, report) -> None:
         _ready_popup(context, demo.project_path(folder, version, title))
         from . import queue                          # task 0769: a kit's films wait in this PC's render queue
         n = queue.hand_in(res.get("films") or [])
-        report({"INFO"}, f"Demo project ready ({res.get('seconds', 0):.0f} s): Help > Open demo project"
+        report({"INFO"}, f"Demo project ready ({res.get('seconds', 0):.0f} s): Fresing > Make demo project… > Open demo project"
                          + (f". {queue.qs.films_in_words(n)}" if n else ""))
         return
     path = os.path.join(folder, version)
@@ -356,7 +356,7 @@ def _watch():
 def _busy_text() -> str:
     if _BUILD.get("cancel_at") or _BUILD.get("ended_at"):
         return "The last demo project is still stopping: Make it again in a moment"
-    return "The demo project is being made: wait for it, or Help > Cancel demo project"
+    return "The demo project is being made: wait for it, or Fresing > Cancel beside Make demo project"
 
 
 def end_step(now: float | None = None) -> bool:
@@ -410,7 +410,7 @@ def _ready_popup(context, path: str) -> None:
 
 class FRESING_OT_demo_kit_add(bpy.types.Operator):
     """Add a demo kit: pick its .zip. A kit is a demo project's model and animation made by someone else – Python code
-    that runs in the app, so add only kits you made yourself. Then pick it in Help > Make demo project… and Make it"""
+    that runs in the app, so add only kits you made yourself. Then pick it in Fresing > Make demo project… and Make it"""
 
     bl_idname = "fresing.demo_kit_add"
     bl_label = "Add a demo kit…"
@@ -429,7 +429,7 @@ class FRESING_OT_demo_kit_add(bpy.types.Operator):
         except demo_kits.KitError as exc:
             self.report({"ERROR"}, f"The demo kit was not added: {exc}"[:300])
             return {"CANCELLED"}
-        self.report({"INFO"}, f"Demo kit added: {info.label}. Make it with Help > Make demo project…")
+        self.report({"INFO"}, f"Demo kit added: {info.label}. Make it with Fresing > Make demo project…")
         return {"FINISHED"}
 
 
@@ -449,7 +449,7 @@ class FRESING_OT_demo_kit_remove(bpy.types.Operator):
     def execute(self, context):
         from ..core import demo_kits
         if running() and _BUILD.get("kit") == self.kit:
-            self.report({"WARNING"}, "This kit's demo is being made: cancel it first (Help > Cancel demo project)")
+            self.report({"WARNING"}, "This kit's demo is being made: cancel it first (Fresing > Cancel beside Make demo project)")
             return {"CANCELLED"}
         try:
             gone = demo_kits.remove(demo.kits_dir(), self.kit)
@@ -507,12 +507,12 @@ class FRESING_OT_demo_open(bpy.types.Operator):
         if not self.filepath and not demo.PUBLIC:
             made = [p for p in _made() if p[1]]
             if not made:
-                self.report({"ERROR"}, "No demo project for this version: Help > Make demo project… first")
+                self.report({"ERROR"}, "No demo project for this version: Fresing > Make demo project… first")
                 return {"CANCELLED"}
             self.filepath = made[0][1]
         path = self.filepath or demo.project_path(demo.default_folder(), _version())
         if not os.path.isfile(path) or (not self.filepath and not demo.exists(demo.default_folder(), _version())):
-            self.report({"ERROR"}, "No demo project for this version: Help > Make demo project… first")
+            self.report({"ERROR"}, "No demo project for this version: Fresing > Make demo project… first")
             return {"CANCELLED"}
         bpy.ops.wm.open_mainfile(filepath=path)
         return {"FINISHED"}
@@ -528,7 +528,7 @@ def _call_make():
 
 class FRESING_OT_demo_project(bpy.types.Operator):
     """Open the demo project of this version when it is made; else the window to make it. Make demo project… in
-    the Help menu makes it again"""
+    Fresing > Make demo project… makes it again"""
 
     bl_idname = "fresing.demo_project"
     bl_label = "Demo project"

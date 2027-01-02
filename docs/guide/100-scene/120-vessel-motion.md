@@ -3,7 +3,7 @@
 
 <img class="panel" src="img/panel_5_vessel_motion.png" alt="Vessel motion">
 
-**Learn it:** [The ship at sea](#learn-ship-at-sea) in Fresing > Learn… turns it on, step by step.
+**Learn it:** [The ship at sea](#learn-ship-at-sea) in Help > Learn… turns it on, step by step.
 
 The machine really works on a moving ship: the deck, the machine and the props heave (rise and fall), pitch (bow
 and stern up and down) and roll (side to side) gently with the sea, while the sea, the sky and the camera stay put –

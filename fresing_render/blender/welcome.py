@@ -5,10 +5,10 @@ At the start of the app (never in the background, the tests, the PC check or the
 
 * **setup** (task 0276; the welcome of 0199 before it) – the first starts in a settings folder: the first-start
   set-up in a window of its own (``first_setup.py``), until it is finished or skipped, at most three starts. A
-  company's set-up file with ``"first_setup": "skip"`` skips it (managed PCs). The welcome stays in the Fresing menu.
+  company's set-up file with ``"first_setup": "skip"`` skips it (managed PCs). The welcome stays in the Help menu.
 * **whats_new** – the first start of a newer version: the new functions (``since=`` / ``changed=`` of
   ``core/functions.py``), the new and changed test models (``added=`` / ``changed=`` of the tour sets) and the tour of
-  only those. Later keeps it in the Fresing menu until it is opened once.
+  only those. Later keeps it in the Help menu until it is opened once.
 
 Blender's splash shows at the start: the welcome and What's new then sit at the top of the splash (two windows on top
 of each other were hard to read). Without a splash (a project opened by a double-click, the splash switched off) the
@@ -385,7 +385,7 @@ class FRESING_OT_welcome(bpy.types.Operator):
 
     never: BoolProperty(name="Don't show this again", options={"SKIP_SAVE"},
                         description="Tick it and close with Cancel: the welcome does not show at the start again "
-                                    "(it stays in the Fresing menu)")
+                                    "(it stays in the Help menu)")
     at_start: BoolProperty(options={"HIDDEN", "SKIP_SAVE"})
 
     def invoke(self, context, event):
@@ -400,7 +400,7 @@ class FRESING_OT_welcome(bpy.types.Operator):
         if self.at_start:
             _lines(col, "Cancel = later: asked again at the next start (at most three starts).", 84, icon="TIME")
         col.prop(self, "never")
-        _lines(col, "Find it all again in the Fresing menu at the top (next to Help).", 84, icon="INFO")
+        _lines(col, "Open Help for the Learning hub, lessons and news.", 84, icon="INFO")
 
     def execute(self, context):
         if self.at_start or self.never:
@@ -432,7 +432,7 @@ class FRESING_OT_welcome_answer(bpy.types.Operator):
         return {"TOUR": "Make the Learning hub in the background (or open it when it is there): every function on "
                         "small test models, one stop at a time",
                 "LATER": "Close the welcome; it shows again at the next start (at most three starts)",
-                "NEVER": "Close the welcome for good. It stays in the Fresing menu at the top"}.get(
+                "NEVER": "Close the welcome for good. It stays in the Help menu at the top"}.get(
             getattr(props, "choice", ""), cls.__doc__)
 
     def execute(self, context):
@@ -532,7 +532,7 @@ class FRESING_OT_whats_new(bpy.types.Operator):
             col.label(text="No new or changed lesson models in the Learning hub this time.")
         if self.at_start:
             col.separator()
-            _lines(col, "Cancel = later: What's new stays in the Fresing menu until you open it.", 76, icon="TIME")
+            _lines(col, "Cancel = later: What's new stays in the Help menu until you open it.", 76, icon="TIME")
 
     def execute(self, context):
         save(core.opened_whats_new(load()))

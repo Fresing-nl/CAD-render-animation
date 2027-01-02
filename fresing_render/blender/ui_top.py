@@ -130,7 +130,7 @@ def next_step(scene) -> tuple:
         return (SF.NEXT_PLACE, "FRESING_PT_import", "Open 1 Import")
     if s.model_count == 0:
         return ("Start here: open 1 Import and press Import STEP… – or try the app on a test model first "
-                "(Fresing > Open the Learning hub).", "FRESING_PT_import", "Open 1 Import")
+                "(Help > Open the Learning hub).", "FRESING_PT_import", "Open 1 Import")
     if s.model_count <= 1 and _house_only(scene):    # task 0459: a house keeps House Planner's looks – no sorting
         return ("Next: 5 Scene & Render > House from House Planner – pick a moment of the day and a camera view, "
                 "then Render image. To show a machine next to the house, open 1 Import and press Import STEP… – "

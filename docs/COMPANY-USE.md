@@ -137,7 +137,7 @@ their own settings. The file paths in the last column start in `fresing_render/`
 
 | # | What | When | Where to | In the code |
 | --- | --- | --- | --- | --- |
-| 1 | **Update check**: reads one small file, `index.json` (the newest version's number, size and checksum), and, for a usable newer offer, `changelog.json` | a few seconds after the app starts, if **Fresing > Settings… > Updates > "Check for updates at start-up"** is on (it is by default) and Blender's online access is on; also when the user clicks **Check now** / Help > Check for Fresing Render updates | `https://github.com/Fresing-nl/CAD-render-animation/releases/latest/download/index.json` (GitHub redirects to its download servers), **or** the address in `fresing_update.json`, **or** a network folder (below) | `core/updates.py` 338 (`_open`), 353 (`fetch_json`), 490 (`check`), 543 (`index_url_from`); `blender/updates.py` 142 (`check_now`), 159 (`check_in_background`), 196 (`_startup_check`); `blender/prefs.py` 38 |
+| 1 | **Update check**: reads one small file, `index.json` (the newest version's number, size and checksum), and, for a usable newer offer, `changelog.json` | a few seconds after the app starts, if **Fresing > Settings… > Updates > "Check for updates at start-up"** is on (it is by default) and Blender's online access is on; also when the user clicks **Check now** / Help > Check for updates | `https://github.com/Fresing-nl/CAD-render-animation/releases/latest/download/index.json` (GitHub redirects to its download servers), **or** the address in `fresing_update.json`, **or** a network folder (below) | `core/updates.py` 338 (`_open`), 353 (`fetch_json`), 490 (`check`), 543 (`index_url_from`); `blender/updates.py` 142 (`check_now`), 159 (`check_in_background`), 196 (`_startup_check`); `blender/prefs.py` 38 |
 | 2 | **Update download**: the extension zip of the new version, checked against the size and SHA-256 in `index.json` | only when the user clicks **Update now** and Blender's online access is on – asked at the click, before the first byte, before each redirect and all through the download (switched off meanwhile, it stops); when it fails, the list (row 1) is read once more to say why | the zip that lies beside the list the app read (row 1): with a network folder that folder, with your own web server that server, **not GitHub**; else GitHub's file of that version (GitHub redirects to its download servers). **One other host is possible:** a list on your own web server whose `archive_url` is a full address on another server (one on github.com is not followed: the zip beside the list is taken), or a server of yours that redirects, sends the app to that server – whoever writes the list decides, the app adds no host of its own | `core/updates.py` 132 (`package_url`), 445 (`download`); `blender/updates.py` 136 (`may_ask`), 514 (`_download_worker`), 538 (`start_download`) |
 | 3 | **The same check, once**, inside the self-test and the PC-check line "Update check" | when the user runs them, with Blender's online access on (also when "Check for updates at start-up" is off) | as 1 | `selftest.py` 290 (`_updates`); `pccheck/lines/app.py` 2495–2504 (`updates_check`) |
 | 4 | **Links that open the web browser**. The browser uses its own settings and may send cookies | Click the release page in What's new, free 360° photos, About > Using it in a company, a guide link or Get Blendkit | `github.com/Fresing-nl/CAD-render-animation` (including the company page if missing locally), `fresing-nl.github.io` for a missing local guide, `blendkit.com/get-blendkit` | `blender/updates.py` 1175, `blender/welcome.py` 605, `blender/ui.py` 1242, `blender/about.py` 92, `blender/learning.py` 38–48, `blender/lib_blendkit.py` 381–398 |
@@ -172,7 +172,7 @@ The update request carries only `FresingRender/<version> (update check)` as its 
   Your render server can receive projects and other files (row 13). An AI app on this PC can read project data through
   its link and pass it on (row 14). A map or weather request can identify the chosen site (rows 12 and 16).
 - The picture log in `portable\config\fresing_pictures.log` can include several customers' paths.
-  For support, use **Help > Last picture for support…**, review the two lines and copy only those.
+  For support, use **Help > Something is wrong > Last picture for support…**, review the two lines and copy only those.
 - the **usage counts**: the app counts which functions are used (for "My usage", the favourites bar and "time saved"). They
   stay in `fresing_usage.json` on the PC; the module imports no network library and a test checks that
   (`core/usage.py` line 5, `tests/test_usage.py`). The user can export a profile to a file and hand it on by hand.
@@ -185,7 +185,7 @@ The update request carries only `FresingRender/<version> (update check)` as its 
   a link, and imports or bakes only when the user presses **Import now** / **Bake now**. A house it bakes goes back as a
   file into House Planner's folder there. Like the user's Documents, anything that can write in that folder can offer
   the app a file.
-- **demo kits** (task 0228): Help > Make demo project… > **Add a demo kit…** unpacks a zip the user picks into Blender's
+- **demo kits** (task 0228): Fresing > Make demo project… > **Add a demo kit…** unpacks a zip the user picks into Blender's
   settings folder (`fresing_demo_kits`) and **Make** runs the Python code in it inside the app, like an add-on – it
   can do anything the app can. **A demo kit is Python code that runs in the app: add only kits you made yourself.**
   The app checks the zip's layout and the versions it was made for, not what the code does (`core/demo_kits.py`,
@@ -259,7 +259,7 @@ can listen to its traffic can read it. The server renders a project with Blender
 Preferences > Add-ons > Fresing Render), or switch Blender's online access off (Edit > Preferences > System > Network). They are not the same:
 
 - **"Check for updates at start-up" off** stops only what the app asks by itself at its start (rows 1 and 8). Still asked, each only
-  when the user does it: **Check now** and Help > Check for Fresing Render updates, **Look for a pack update**, **Update now** and
+  when the user does it: **Check now** and Help > Check for updates, **Look for a pack update**, **Update now** and
   **Download** of an offer found that way, the self-test and the PC check (row 3), and the button **Update now** a project from a newer version shows.
 - **Blender's online access off** stops these update requests and interrupts an app download in progress.
   The installer, browser links, shared folders and a separate sender already running have their own connections.

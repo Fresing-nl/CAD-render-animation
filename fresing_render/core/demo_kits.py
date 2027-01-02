@@ -1,6 +1,6 @@
 """Demo kits (task 0228): a demo project that comes from a zip the user adds, not from the app.
 
-Help > Make demo project… lists the app's own demo (while it has one) and every kit added with **Add a demo kit…**.
+Fresing > Make demo project… lists the app's own demo (while it has one) and every kit added with **Add a demo kit…**.
 A kit is Python code that runs in the app: add only kits you made yourself (``docs/COMPANY-USE.md``). No Blender here.
 
 THE ZIP – every file under ONE top folder (any name)::

@@ -1376,7 +1376,7 @@ def own_heavy_video(ctx):
 # ---------------------------------------------------------------------------
 
 @line("heavy.demo", "Demo project: Vessel in a wind park", "0.2.68", (H,), expected=120,
-      what="Makes the demo project as Help > Make demo project does (the invented ship in a wind park: model, 33 "
+      what="Makes the demo project as Fresing > Make demo project does (the invented ship in a wind park: model, 33 "
            "joints, the crane's hoist wire on its drum, sea, park, cameras, the animation 'What it can do today'), "
            "renders the overview and steps through the animation",
       shows="How long the demo takes to make on this PC, the Build time of its animation, the time per frame while "
@@ -1606,7 +1606,7 @@ def make_weld_frame(path: str, cells: int, revision: str = "A") -> dict:
 
 
 @line("heavy.terrain", "Big ground: a 1 km terrain round the machine, shaped and saved", "0.2.474", (H,), expected=60,
-      what="Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m between points (a million points; "
+      what="Top bar > Surroundings, Outdoor: a terrain of 1 x 1 km at 1 m between points (a million points; "
            "scaled down 250 m) made round the test crane, a raise stroke and a paint stroke of 20 mouse points as "
            "the brush tool makes them, the raise stroke also as on a big model (drawn over the view, written at the end), the project saved (how big) and opened again (how long until the ground is back)",
       shows="Whether shaping a large ground stays quick on this PC (ms per mouse point with its tiles), how much it adds to "
@@ -1653,7 +1653,7 @@ def heavy_terrain(ctx):
 
 
 @line("heavy.roads", "Big ground with a long road: add, drag, the view turning", "0.2.570", (H,), expected=90,
-      what="Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m (scaled down 250 m) round the test "
+      what="Top bar > Surroundings, Outdoor: a terrain of 1 x 1 km at 1 m (scaled down 250 m) round the test "
            "crane, a country road of about 1 km across it added and one of its points dragged, the project saved; "
            "then a second Fresing Render with a window opens it and turns the 3D view round the whole ground (the "
            "ground's hole modifier on every tile)",
@@ -1736,7 +1736,7 @@ def heavy_roads(ctx):
 
 
 @line("heavy.motorway", "2 km of motorway with an interchange: put down, moved, opened again", "0.2.729", (H,), expected=90,
-      what="Fresing > Surroundings maker…, Outdoor, 6 Roads: a terrain of 2 x 0.9 km at 1 m (scaled down 1.7 x 0.8 km at 2 m) "
+      what="Top bar > Surroundings, Outdoor, 6 Roads: a terrain of 2 x 0.9 km at 1 m (scaled down 1.7 x 0.8 km at 2 m) "
            "round the test crane, a motorway across all of it, a lane over it on a bridge, a diamond interchange put in the "
            "motorway and moved 20 m along it, the project saved and opened again",
       shows="How long each of these takes on this PC (s), the faces of the roads, the ground faces hidden under them and the "
@@ -1794,7 +1794,7 @@ def heavy_motorway(ctx):
 
 @line("heavy.plants", "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed", "0.2.569", (H,),
       expected=240,
-      what="Fresing > Surroundings maker…, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) "
+      what="Top bar > Surroundings, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) "
            "with a broadleaf and a conifer layer painted: first a patch of about 10,000 trees, then the whole ground "
            "(about 100,000; scaled down about 10,000). Each time: how long the trees take to be worked out, a small "
            "picture from inside the forest (graphics card, draft), the Solid view's picture as the view draws it (with a "

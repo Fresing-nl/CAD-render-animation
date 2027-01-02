@@ -22,7 +22,6 @@ def _check(scene):
 
 stop("rail_tracks", LOOK, "rail_tracks", "Railway tracks, a yard",
      "Two tracks of a main line on concrete sleepers in grey stones, shiny on top. Behind them a yard of four tracks that leave the line one after the "
-     "other. A street with cycle paths comes from both sides and stops at the stones. No grass shows between the sleepers. Open Fresing > "
-     "Surroundings maker…, Outdoor, step 10 Railway tracks. Click a track in the view: its points show. Drag one, then press Draw a track, click on a "
+     "other. A street with cycle paths comes from both sides and stops at the stones. No grass shows between the sleepers. Open Top bar > Surroundings, Outdoor, step 10 Railway tracks. Click a track in the view: its points show. Drag one, then press Draw a track, click on a "
      "track, click twice more beside it and press Enter: a turnout lies where it leaves. Pick another Country, for example the United States: sleepers, machine and stones change. Ctrl+Z takes every change back.",
-     where="Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)", since="0.2.737", check=_check, models=ALL, order=296.98)
+     where="Top bar > Surroundings (Outdoor > 10 Railway tracks)", since="0.2.737", check=_check, models=ALL, order=296.98)

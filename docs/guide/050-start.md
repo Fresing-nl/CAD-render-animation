@@ -2,7 +2,7 @@
 ## Getting started: your first render
 
 <a id="install"></a>
-### Install (once per PC)
+### Install Fresing Render (once per PC)
 
 1. Unzip the installer folder (FresingRender-…-windows.zip) anywhere, for example in Downloads.
 2. Double-click **Install.bat**. If Windows says "Windows protected your PC", click **More info**, then
@@ -24,19 +24,19 @@
    Task Manager also says "Blender" while the **self-test** or a **PC check** runs: those short diagnostic runs
    use Blender's own program in a console window on purpose. With *Smart App Control* on, only a signed app could
    change this; the app is not signed yet.
-4. Once, recommended: in the app **Fresing > Tools and checks > Run the self-test**. After a few minutes
+4. Once, recommended: in the app **Help > Something is wrong > Self-test**. After a few minutes
    "Fresing Render self-test.txt" appears on the Desktop; every line should start with `[ OK ]`
    (see [Troubleshooting](#troubleshooting)).
-5. To test every function on your PC (after each update too): **Fresing > Tools and checks > PC check…**
+5. To test every function on your PC (after each update too): **Help > Something is wrong > PC check…**
    ([The PC check](#pc-check)).
 
 <a id="tools-and-checks"></a>
 #### One shortcut: everything else is in the app and in its Tools folder
 
 The Desktop and the Start menu hold one shortcut only: **Fresing Render**. Everything else is in the app, in the
-**Fresing** menu (top bar, after Help) > **Tools and checks**:
+**Help > Something is wrong** submenu.
 
-- **Run the self-test** – checks the installation in its own window; the report lands on the Desktop.
+- **Self-test** – checks the installation in its own window; the report lands on the Desktop.
 - **PC check…** – tests every function on this PC ([The PC check](#pc-check)).
 - **Open the app folder** – opens the **Tools** folder of the app in Explorer
   (`%LOCALAPPDATA%\FresingRender\Tools`). It holds the same things as shortcuts, all with the Fresing **Fr** icon:
@@ -104,7 +104,7 @@ a newer version. When there is one, **Update available** appears at the top of t
 
 <img class="panel" src="img/panel_update_done.png" alt="Updated to, after the update">
 
-- **Later** hides the notice until the app starts again. **Help > Check for Fresing Render updates**
+- **Later** hides the notice until the app starts again. **Help > Check for updates**
   asks at any time.
 - While the render queue runs or a STEP file is being imported, the update waits until you start it again.
 - **Update now refuses** (it says why in a red line, the button stays) when:

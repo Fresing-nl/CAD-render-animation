@@ -41,7 +41,7 @@ def _left_note(scene, name: str) -> str:
 
 
 def _keep_left(scene, note: str) -> None:
-    """Fresing > Back to the Fresing window goes back to the workspace the list left for Full access."""
+    """Fresing > Show > Back to the Fresing window goes back to the workspace the list left for Full access."""
     from . import quiet
     try:
         scene[quiet.KEEP] = note

@@ -1,4 +1,4 @@
-"""Fresing > Tools and checks (task 0212, ``blender/apptools.py``): the submenu, the self-test started in its own
+"""Help > Something is wrong (task 0212, ``blender/apptools.py``): the submenu, the self-test started in its own
 Blender, the app's Tools folder opened, and the PC-check line ``app.tools`` (its Windows part only runs on Windows)."""
 
 import os

@@ -112,7 +112,7 @@ def draw_units(layout, op) -> None:
     cands = unit_candidates(op.sid)
     col = layout.column(align=True)
     if not cands:
-        col.label(text="No unit presets of your own yet (Fresing > Units > Save as…)")
+        col.label(text="No unit presets of your own yet (Fresing > Settings… > Units > Save as…)")
     for i, (name, _p, from_file) in enumerate(cands):
         col.prop(op, "unit_pick", index=i, text=name + ("  (in this set-up)" if from_file else ""))
     layout.prop(op, "unit_standard")
@@ -369,7 +369,7 @@ class FRESING_OT_loc_setup_save(bpy.types.Operator, ExportHelper):
                                              "and cannot remove them")
     unit_pick: BoolVectorProperty(name="Unit presets", size=UNITS_MAX, default=(False,) * UNITS_MAX,
                                   description="This unit preset goes into the set-up file: everyone who uses it gets "
-                                              "it in Fresing > Units, read-only, with the set-up's badge")
+                                              "it in Fresing > Settings… > Units, read-only, with the set-up's badge")
     unit_standard: EnumProperty(name="Standard units", items=_std_items,
                                 description="The units of everyone who has not chosen his own, and the start of a new "
                                             "project's Units for outputs. Users may still change their own screen")

@@ -17,7 +17,7 @@
 * The app template (``app_template/`` in the repository) ships inside the extension as
   ``app_template_files/``; the helper copies it, and every start copies it again when it differs
   (an update made some other way brings the right template too).
-* Help > Check for Fresing Render updates asks at any time.
+* Help > Check for updates asks at any time.
 """
 
 from __future__ import annotations
@@ -1132,7 +1132,7 @@ class FRESING_OT_update_cancel(bpy.types.Operator):
 
 
 class FRESING_OT_update_later(bpy.types.Operator):
-    """Hide the update notice until Fresing Render starts again. Help > Check for Fresing Render updates
+    """Hide the update notice until Fresing Render starts again. Help > Check for updates
     brings it back"""
 
     bl_idname = "fresing.update_later"
@@ -1146,7 +1146,7 @@ class FRESING_OT_update_later(bpy.types.Operator):
 
 
 class FRESING_OT_update_close_status(bpy.types.Operator):
-    """Hide this message; it is only shown at the first start after an update. Help > Check for Fresing Render
+    """Hide this message; it is only shown at the first start after an update. Help > Check for
     updates looks for newer versions"""
 
     bl_idname = "fresing.update_close_status"

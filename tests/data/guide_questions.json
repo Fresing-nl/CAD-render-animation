@@ -622,6 +622,7 @@
  ["how do I open my learning list", ["learning-list"]],
  ["how do I switch off next to learn", ["next-to-learn"]],
  ["how do I export a side panel profile", ["usage-profiles"]],
+ ["where is PC check", ["pc-check"]],
  ["how do I install Fresing Render", ["install"]],
  ["where is safe start", ["install"]],
  ["how do I uninstall Fresing Render", ["remove"]],

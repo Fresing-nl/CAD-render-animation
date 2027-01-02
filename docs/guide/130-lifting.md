@@ -1269,7 +1269,7 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   **NOTES** (labels, the ground line, the north arrow). The dimensions are lines and text, so they look the same in
   every program. A new export replaces the earlier export's drawings in that folder and nothing else.
 - **Units.** The plan sheet, its drawings, the DXF files and the HTML plan sheet of Clearance & zones are written in
-  the project's **Units for outputs** ([Fresing > Units](#units)): lengths in the Distances unit (m, or ft), masses in t or lb,
+  the project's **Units for outputs** ([Fresing > Settings… > Units](#units)): lengths in the Distances unit (m, or ft), masses in t or lb,
   forces in kN or kip, ground pressure in kPa or psi, with the output's decimal sign. Every page's title block says
   which, in one line ("Lengths in ft · masses in lb · forces in kip · ground pressure in psi"). With *As my units*
   they follow your own units. A project made before outputs had their own units keeps the unit its plan had (mm or m)

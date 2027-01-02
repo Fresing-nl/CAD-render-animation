@@ -157,7 +157,7 @@ class _ViewTool:
         win = maker_window.window_of(context)
         area = maker_window.area_of(win)
         if area is None:
-            self.report({"INFO"}, "Open the Surroundings maker first (Fresing > Surroundings maker…)")
+            self.report({"INFO"}, "Open the Surroundings maker first (Top bar > Surroundings)")
             return {"CANCELLED"}
         if not maker_plan.has_plan(context.scene):
             self.report({"INFO"}, "Load a plan first")

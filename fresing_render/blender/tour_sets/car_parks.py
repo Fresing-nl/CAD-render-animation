@@ -23,7 +23,7 @@ def _check(scene):
 stop("car_parks", LOOK, "car_parks", "Car parks, multi-storey, a deck",
      "In front a dark blue pontoon: bays with white lines on its deck, half of them with a car, none on the grey hatch or under the white "
      "house. Behind it a car park on asphalt with trees, lamp posts and a barrier, half full; behind that a car park of three floors with "
-     "ramps, slats along its sides and cars on its roof. Open Fresing > Surroundings maker…, Outdoor, step 9 Car parks: pick Car park 2 "
+     "ramps, slats along its sides and cars on its roof. Open Top bar > Surroundings, Outdoor, step 9 Car parks: pick Car park 2 "
      "in the list and drag Filled – cars come and go, the others stay where they are; 60° stands the bays slanted. Press Slots here…, "
      "click the grey hatch: it says that the surface is too small. Ctrl+Z takes every change back.",
-     where="Fresing > Surroundings maker… (Outdoor > 9 Car parks)", since="0.2.686", check=_check, models=ALL, order=296.97)
+     where="Top bar > Surroundings (Outdoor > 9 Car parks)", since="0.2.686", check=_check, models=ALL, order=296.97)

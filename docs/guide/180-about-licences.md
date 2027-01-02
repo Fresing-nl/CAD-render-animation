@@ -1,7 +1,7 @@
 <a id="about-licences"></a>
 ## About Fresing Render and the licences
 
-**Fresing > About Fresing Render…** (also in the **Help** menu) shows the version, the Blender it runs on, who makes it
+**Help > About Fresing Render…** (also in the **Help** menu) shows the version, the Blender it runs on, who makes it
 (© 2026 Fresing) and the licence in one plain line: Fresing Render is free software under the **GPL-3.0-or-later**, with
 no warranty. It works **offline** – every file it opens is inside your install. Four buttons:
 

@@ -1,7 +1,7 @@
 <a id="outdoor-buildings"></a>
 ### Surroundings maker, Outdoor: buildings on the ground
 
-In **Fresing > Surroundings maker… > Outdoor**, **8 Buildings** puts sheds, stores, halls and offices on the
+In **Top bar > Surroundings > Outdoor**, **8 Buildings** puts sheds, stores, halls and offices on the
 ground round the machine.
 Each stands on its own flat piece of ground with a strip of gravel along its walls, and has a sloped concrete **apron**
 before every outside door. They are all part of one workshop: walls, roof, doors and windows are changed on the
@@ -161,7 +161,7 @@ After a model update they lie on the new part; when it is gone they stay where t
 Potholes and wheel ruts lie in the ground with their real depth, in millimetres. A vehicle [on its wheels](#vehicles-on-wheels) that drives over
 them goes down into each one, and what you see is what it feels.
 
-1. Open **Fresing > Surroundings maker…**, tab **Outdoor**, with a [ground](#outdoor-terrain). Go to step **11 Bumps and ruts**.
+1. Open **Top bar > Surroundings**, tab **Outdoor**, with a [ground](#outdoor-terrain). Go to step **11 Bumps and ruts**.
 2. Press **Potholes** or **Ruts** and set how deep they are. Then drag over the ground in the window's view.
 3. **Esc** ends the brush. Every stroke is one Ctrl+Z.
 

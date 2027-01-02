@@ -82,7 +82,7 @@ yours, and read-only ends: the red strip and the "Read-only" line go at once). O
 <a id="self-test"></a>
 ### The self-test
 
-**Fresing > Tools and checks > Run the self-test** (or **Self test** in the app's Tools folder) runs for a few minutes in
+**Help > Something is wrong > Self-test** (or **Self test** in the app's Tools folder) runs for a few minutes in
 a window of its own and writes "Fresing Render self-test.txt" on the Desktop. Each line checks one thing: the STEP reader,
 importing on all cores, CAD material names, the app start, the graphics card, a test import, a render
 on the graphics card and one on the processor, joints and animation, the video encoder, the render
@@ -99,15 +99,15 @@ blur, turntable, milling, pictures on the graphics card and on the processor, EE
 render queue, the time test and the update check. It runs in the background; you can keep working.
 
 **Start it**
-1. In the app: **Fresing > Tools and checks > PC check…** (or **Help > Fresing Render PC check…**), pick **Quick**
+1. In the app: **Help > Something is wrong > PC check…**, pick **Quick**
    (about 3 minutes: import, a joint, a picture on the graphics card, a short EEVEE video) or **Full** (about 15
    minutes: everything), then **OK**. Or double-click **PC check (quick)** / **PC check (full)** in the app's Tools
-   folder (**Fresing > Tools and checks > Open the app folder**).
+   folder (**Help > Something is wrong > Open the app folder**).
 2. A black window shows the steps as they run. Leave it open; it closes by itself.
 3. At the end "Fresing Render PC check.html" opens in your web browser (it is on the Desktop too).
 
 **Heavy: a real load test (10 to 20 minutes).** **PC check (heavy)** in the app's Tools folder, or
-**Fresing > Tools and checks > PC check…** and pick **Heavy**, makes an invented machine of about
+**Help > Something is wrong > PC check…** and pick **Heavy**, makes an invented machine of about
 3,000 parts (it is deleted afterwards), imports it on all cores, works with it (structure list, search,
 Show only, explode, save and open), renders Cycles pictures at HD and 4K, EEVEE per frame at HD and 4K,
 and a real 10 second animation (250 frames, EEVEE, 1920 × 1080) plus a 3 second Cycles clip through the
@@ -130,7 +130,7 @@ taller). It says how long finding and making the welds took at the import and at
 worked on it, and that all 300 welds were kept – on the 4-core test machine about 5 s at the import and 8 s at the update,
 so your PC with more cores should be faster.
 
-**To stop a Heavy check** that takes too long: in the app **Help > Cancel Fresing Render PC check**
+**To stop a Heavy check** that takes too long: in the app **Help > Something is wrong > Cancel beside PC check**
 (shown only while a check runs), or press **Ctrl+C** in the black window. A picture that is being
 rendered is finished first. The report then opens with the steps that were done, marked "Cancelled".
 
@@ -144,8 +144,8 @@ model with the mouse), the Live preview's first picture, the joints and
 Build, dragging a joint, what a clicked joint moves, the clash check, save and open, a backup, Undo, Render image at 4K, the web 3D model
 and a model update where about 1 % of the parts changed.
 1. Close other programs; the check uses the whole PC and the graphics card.
-2. In the app: **Fresing > Tools and checks > PC check…**, pick **Stress (10 to 20 minutes)**, then **Start**. Or
-   double-click **PC check (stress)** in the app's Tools folder (**Fresing > Tools and checks > Open the app
+2. In the app: **Help > Something is wrong > PC check…**, pick **Stress (10 to 20 minutes)**, then **Start**. Or
+   double-click **PC check (stress)** in the app's Tools folder (**Help > Something is wrong > Open the app
    folder**). The black window says first how long it will take.
 3. Leave the PC alone until "Fresing Render PC check.html" opens in your web browser. Next to it on the Desktop is
    **Fresing Render stress table.csv** (it opens in Excel). After the import, a second Fresing Render window opens with
@@ -179,7 +179,7 @@ earlier ship runs, and a PC with too little free memory gets one line saying so 
 variable again afterwards (same window, **Delete**) to get the normal Stress check back.
 
 **With your own model (optional).** Drag a STEP file onto **PC check (quick)** in the app's Tools folder,
-or in **Fresing > Tools and checks > PC check…** tick **Also test my own STEP file** and pick it (the
+or in **Help > Something is wrong > PC check…** tick **Also test my own STEP file** and pick it (the
 model of the open project is filled in already). The check then also measures your model: import time,
 parts, unique parts, triangles, the share sorted by the rules, a picture on the graphics card and the
 time per frame for **Preview** and **Fast preview (EEVEE)** at HD.
@@ -237,7 +237,7 @@ and **Settings… > Assets** say "Online access is off" with a button:
 - **On a company PC** whose set-up file switches online sources off ([assets in a set-up file](#setup-assets)) there is
   no button: the line says the online access stays off and which set-up decides – ask whoever gave you that set-up.
 - A Blender started with `--offline-mode` stays off line until it is started normally; the line says so.
-- To switch it off again: **Fresing > Show all of Blender**, then **Edit > Preferences > System > Network > Allow Online
+- To switch it off again: **Fresing > Show > Show all of Blender**, then **Edit > Preferences > System > Network > Allow Online
   Access**.
 
 <a id="updates-not-arriving"></a>
@@ -266,7 +266,7 @@ and **Settings… > Assets** say "Online access is off" with a button:
   pick **Save to**. If **Own folder** has a path, that folder takes priority. See [Exports](#export-places).
 - Videos: an MP4 file (finished: in the customer folder) and a folder with the single frames (in Renders).
 - A picture was rendered but you cannot find it: the picture's window says where it went, or why it was not saved
-  ([Save picture…](#save-picture)). For help, choose **Help > Last picture for support…**. Check the time and
+  ([Save picture…](#save-picture)). For help, choose **Help > Something is wrong > Last picture for support…**. Check the time and
   the message, then click **Copy** and paste those two lines into your request. The app leaves out names and paths.
   Keep the full `fresing_pictures.log` private. It can name other customers. Check any attachments before sending.
 - Quickest: **Show in folder** under Render image, on a finished job in the queue, or in the Web 3D panel.

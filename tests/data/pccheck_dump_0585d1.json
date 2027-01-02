@@ -5141,13 +5141,13 @@
   },
   {
    "id": "app.editors",
-   "title": "Blender's Outliner and Properties hidden, Fresing > Show Blender's editors brings them back, a solid side panel",
+   "title": "Blender's Outliner and Properties hidden, Fresing > Show > Show Blender's editors brings them back, a solid side panel",
    "since": "0.2.179",
    "modes": [
     "full"
    ],
    "requires": [],
-   "what": "Checks that the layout is put right when a project opens, the menu entry Fresing > Show / Hide Blender's editors and its own reason in the Client view, which areas count as Blender's column (only an Outliner or Properties editor right next to the 3D view), the width it comes back at, the choice file in the settings folder, and Region Overlap off once (a user's own on kept)",
+   "what": "Checks that the layout is put right when a project opens, the menu entry Fresing > Show > Show / Hide Blender's editors and its own reason in the Client view, which areas count as Blender's column (only an Outliner or Properties editor right next to the 3D view), the width it comes back at, the choice file in the settings folder, and Region Overlap off once (a user's own on kept)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5241,13 +5241,13 @@
   },
   {
    "id": "app.quiet",
-   "title": "A quiet window: the 3D view header shows View, shading and Make, no Object / Add menus; the splash shows Fresing's lines; Fresing > Show all of Blender brings Blender's menus back, Back to the Fresing window hides them",
+   "title": "A quiet window: the 3D view header shows View, shading and Make, no Object / Add menus; the splash shows Fresing's lines; Fresing > Show > Show all of Blender brings Blender's menus back, Back to the Fresing window hides them",
    "since": "0.2.184",
    "modes": [
     "full"
    ],
    "requires": [],
-   "what": "Checks that the quiet drawings swap only Blender's own part of the 3D view header, the splash and File > New (an add-on's appended items stay, also after switching back and forth), the splash's lines, and Fresing > Show all of Blender / Back to the Fresing window on a project: Full access and back to the workspace it came from, greyed in the Client view. Task 0332: Edit without Rename and Preferences, the rendered picture's header in the app's words, F2 / Ctrl+F2 / Ctrl+, swallowed, no redo panel for the workspace buttons, a Blender workspace to go back to",
+   "what": "Checks that the quiet drawings swap only Blender's own part of the 3D view header, the splash and File > New (an add-on's appended items stay, also after switching back and forth), the splash's lines, and Fresing > Show > Show all of Blender / Back to the Fresing window on a project: Full access and back to the workspace it came from, greyed in the Client view. Task 0332: Edit without Rename and Preferences, the rendered picture's header in the app's words, F2 / Ctrl+F2 / Ctrl+, swallowed, no redo panel for the workspace buttons, a Blender workspace to go back to",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5525,7 +5525,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_start_here",
-   "code": "bbb49a80564f2942"
+   "code": "5f77353decebeb0d"
   },
   {
    "id": "app.first_setup",
@@ -5577,19 +5577,19 @@
   },
   {
    "id": "app.tools",
-   "title": "One shortcut only: Fresing Render on the Desktop and in the Start menu, the extras in the Tools folder and in Fresing > Tools and checks",
+   "title": "One shortcut only: Fresing Render on the Desktop and in the Start menu, the extras in the Tools folder and in Help > Something is wrong",
    "since": "0.2.167",
    "modes": [
     "full"
    ],
    "requires": [],
-   "what": "Checks the menu Fresing > Tools and checks (Run the self-test, PC check, Open the app folder) and, in an installed app on Windows, that the Desktop and the Start menu hold only the Fresing Render shortcut of this install (no PC check or self-test shortcuts there any more, no Start-menu folder) and that the Tools folder of the app holds the self-test, the three PC checks, the safe start and the user guide",
+   "what": "Checks the menu Help > Something is wrong (Run the self-test, PC check, Open the app folder) and, in an installed app on Windows, that the Desktop and the Start menu hold only the Fresing Render shortcut of this install (no PC check or self-test shortcuts there any more, no Start-menu folder) and that the Tools folder of the app holds the self-test, the three PC checks, the safe start and the user guide",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_tools",
-   "code": "de274b27b4ef4bbf"
+   "code": "f71fc88d480769b7"
   },
   {
    "id": "app.licences",
@@ -5599,13 +5599,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Checks that the licence (GPL), the third-party notices, the page for companies and the licence texts of the libraries are inside this install, the About window and its buttons are there (Fresing and Help menu), a copy of a licence opens as a text file, Blender's own licence folder is next to its program, and Blender's own extension repositories do not sync at start",
+   "what": "Checks that the licence (GPL), the third-party notices, the page for companies and the licence texts of the libraries are inside this install, the About window and its buttons are there (Help menu), a copy of a licence opens as a text file, Blender's own licence folder is next to its program, and Blender's own extension repositories do not sync at start",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_licences",
-   "code": "8f513258a2e5908e"
+   "code": "c3140b489e050d52"
   },
   {
    "id": "app.fr_mark",
@@ -5653,17 +5653,17 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "settings_keys",
-   "code": "31f013f717ab824d"
+   "code": "28a26d3fa19213ac"
   },
   {
    "id": "app.units",
-   "title": "Units: Fresing > Units, Settings > Units, Imperial in a file of its own, Blender's fields follow",
+   "title": "Units: Fresing > Settings… > Units, Imperial in a file of its own, Blender's fields follow",
    "since": "0.2.480",
    "modes": [
     "full"
    ],
    "requires": [],
-   "what": "The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, writes 13.5 mm as 0.531 in and 1.61 m as 5′ 3 3/8″, a queued render's units read back, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept; a made-up company set-up file in a temporary folder (task 0536c): its preset is the standard of a new user (0,531 in with its comma), read-only, Copy to mine works, a user's own choice wins, and removed it stays as \"(kept)\" – your own units file, set-ups and screen are never touched",
+   "what": "Fresing has Settings, the Units tab draws; Imperial written to a units file of its own reads back, writes 13.5 mm as 0.531 in and 1.61 m as 5′ 3 3/8″, a queued render's units read back, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept; a made-up company set-up file in a temporary folder (task 0536c): its preset is the standard of a new user (0,531 in with its comma), read-only, Copy to mine works, a user's own choice wins, and removed it stays as \"(kept)\" – your own units file, set-ups and screen are never touched",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5807,13 +5807,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself through all 19 steps, including film notes and Look through my film. Show me points, does steps 2 to 5 itself and waits for Next. A boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Help > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself through all 19 steps, including film notes and Look through my film. Show me points, does steps 2 to 5 itself and waits for Next. A boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "90dcc534fc10c170"
+   "code": "953a2feb79db5897"
   },
   {
    "id": "app.lesson_lay",
@@ -6191,7 +6191,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Adds the made-up test kit (a box on a deck plate) to a kits folder of the check's own, makes its demo the way Help > Make demo project… does (the kit's model maker as a program of its own, its stage, Build), checks that the box's slide joint moves the box and that the saved camera is there, then removes the kit",
+   "what": "Adds the made-up test kit (a box on a deck plate) to a kits folder of the check's own, makes its demo the way Fresing > Make demo project… does (the kit's model maker as a program of its own, its stage, Build), checks that the box's slide joint moves the box and that the saved camera is there, then removes the kit",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6709,7 +6709,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop, Plan: a made-up hall of 40.3 x 22.3 m loaded as a PDF page (the bundled PDF reader) and as a DXF (layers ticked), each scaled by two clicks on its long wall and a typed 40.3 m, put round the test mill and shown in the picture; rendered small from above (processor, draft): judge the hall's thin dark walls, the column grid and the door's arc on the floor round the mill",
+   "what": "Top bar > Surroundings, Workshop, Plan: a made-up hall of 40.3 x 22.3 m loaded as a PDF page (the bundled PDF reader) and as a DXF (layers ticked), each scaled by two clicks on its long wall and a typed 40.3 m, put round the test mill and shown in the picture; rendered small from above (processor, draft): judge the hall's thin dark walls, the column grid and the door's arc on the floor round the mill",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6725,7 +6725,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop, More: the made-up hall's DXF under the test mill, its walls from the layer A-WALL (pitched roof, eaves 7 m), the roller door from A-DOOR, high-bay lamps, Detail Full, the mill placed in the room's middle; a corner moved and back, the room's eaves changed; rendered small from outside and inside (processor, draft): judge four walls with a roof, the door's opening in the front wall, the mill inside under lamps",
+   "what": "Top bar > Surroundings, Workshop, More: the made-up hall's DXF under the test mill, its walls from the layer A-WALL (pitched roof, eaves 7 m), the roller door from A-DOOR, high-bay lamps, Detail Full, the mill placed in the room's middle; a corner moved and back, the room's eaves changed; rendered small from outside and inside (processor, draft): judge four walls with a roof, the door's opening in the front wall, the mill inside under lamps",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6741,7 +6741,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop, More: the made-up hall round the test mill with the standard looks (grey-white sandwich panels RAL 9002 on a concrete plinth, anthracite trapezoid roof RAL 7016, concrete floor); every face wears a look, not a plain colour; one wall's Outside set to Brick and back, the roof's colour to RAL 5010 and back, Weather Old and back – none builds a mesh again; rendered small from the front-left corner with the looks and with plain colours (processor, draft): judge the panels' joints, the corner flashing, the plinth and the roof's edge; the looks may cost at most 1.3 x the plain render",
+   "what": "Top bar > Surroundings, Workshop, More: the made-up hall round the test mill with the standard looks (grey-white sandwich panels RAL 9002 on a concrete plinth, anthracite trapezoid roof RAL 7016, concrete floor); every face wears a look, not a plain colour; one wall's Outside set to Brick and back, the roof's colour to RAL 5010 and back, Weather Old and back – none builds a mesh again; rendered small from the front-left corner with the looks and with plain colours (processor, draft): judge the panels' joints, the corner flashing, the plinth and the roof's edge; the looks may cost at most 1.3 x the plain render",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6757,7 +6757,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop, More, 4 Doors and windows: study 0571's two-room example workshop made round the test mill (two roller doors, a sectional door, a double door, three personnel doors – each an app-made model with one joint); every door opened by its joint to 60 % and every part read back – the roller curtains wound on their rolls, the sectional's panels on their tracks, the leaves turned on their hinges, each within 1 mm of where the joint puts it; Open the doors makes its lead motion; rendered small from outside the front wall (processor, draft): judge the roller curtain rolled up at the top, the personnel door open, the sectional's panels up under the roof",
+   "what": "Top bar > Surroundings, Workshop, More, 4 Doors and windows: study 0571's two-room example workshop made round the test mill (two roller doors, a sectional door, a double door, three personnel doors – each an app-made model with one joint); every door opened by its joint to 60 % and every part read back – the roller curtains wound on their rolls, the sectional's panels on their tracks, the leaves turned on their hinges, each within 1 mm of where the joint puts it; Open the doors makes its lead motion; rendered small from outside the front wall (processor, draft): judge the roller curtain rolled up at the top, the personnel door open, the sectional's panels up under the roof",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6789,7 +6789,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – 10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to 16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay, Lift and move is made again; it goes from the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across the hall on its rails, the hook hanging over the mill, the lamps above the crane",
+   "what": "Top bar > Surroundings, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – 10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to 16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay, Lift and move is made again; it goes from the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across the hall on its rails, the hook hanging over the mill, the lamps above the crane",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6821,7 +6821,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a made-up hall round the test mill with a pillar jib, a wall jib, a gantry and a semi-gantry; each stands clear and has its Lift and move; the pillar jib is moved 1 m, the wall jib along its wall, the gantry's span changed – the same joints stay; rendered small from under the roof (processor, draft): judge four yellow cranes, an arm on a pillar beside the mill, an arm on the wall, a gantry on two floor rails, one with a leg on the back wall's side",
+   "what": "Top bar > Surroundings, Workshop, More, 6 Cranes: a made-up hall round the test mill with a pillar jib, a wall jib, a gantry and a semi-gantry; each stands clear and has its Lift and move; the pillar jib is moved 1 m, the wall jib along its wall, the gantry's span changed – the same joints stay; rendered small from under the roof (processor, draft): judge four yellow cranes, an arm on a pillar beside the mill, an arm on the wall, a gantry on two floor rails, one with a leg on the back wall's side",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6837,7 +6837,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a garage round the test mill, too low for an overhead crane; Add crane hangs a light crane under its roof with its Lift and move; the roof raised 1 m takes it along, the same joints stay; then the single track, both on their own frame and the gantry on castors are put down in turn; the garage rendered small (processor, draft): judge a yellow bridge under the roof between two grey tracks, its hook over the mill",
+   "what": "Top bar > Surroundings, Workshop, More, 6 Cranes: a garage round the test mill, too low for an overhead crane; Add crane hangs a light crane under its roof with its Lift and move; the roof raised 1 m takes it along, the same joints stay; then the single track, both on their own frame and the gantry on castors are put down in turn; the garage rendered small (processor, draft): judge a yellow bridge under the roof between two grey tracks, its hook over the mill",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6853,7 +6853,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke dragged as the brush tool does (each mouse point's time with its tiles), the Map view's picture, saved and opened again; rendered small (processor, draft): judge the crane level on its grey pad among soft green hills with the painted patches",
+   "what": "Top bar > Surroundings, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke dragged as the brush tool does (each mouse point's time with its tiles), the Map view's picture, saved and opened again; rendered small (processor, draft): judge the crane level on its grey pad among soft green hills with the painted patches",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6869,7 +6869,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from A preset); Save as my workshop… into a test folder and used again in the same project (More, step 10): the same rooms and doors; Save as environment… into a test folder: one collection with a light under every lamp, the project left as it was; the hall rendered small from inside (processor, draft): judge a large hall with columns along its walls, the mill in the middle under rows of lamps",
+   "what": "Top bar > Surroundings, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from A preset); Save as my workshop… into a test folder and used again in the same project (More, step 10): the same rooms and doors; Save as environment… into a test folder: one collection with a light under every lamp, the project left as it was; the hall rendered small from inside (processor, draft): judge a large hall with columns along its walls, the mill in the middle under rows of lamps",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6885,7 +6885,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor > 8 Buildings: a hall round the test crane on hilly ground, an office and a store fitted to the hill, an asphalt yard; the store dragged 24 steps as the mouse does (only its light form is worked out), put down and moved back (walls, aprons and ground made once each); every building's floor against the drawn ground, the crane's hall at 0; rendered small (processor, draft): judge the buildings level on the hill, the grass up to their gravel strips, the dark yard with no grass in it",
+   "what": "Top bar > Surroundings, Outdoor > 8 Buildings: a hall round the test crane on hilly ground, an office and a store fitted to the hill, an asphalt yard; the store dragged 24 steps as the mouse does (only its light form is worked out), put down and moved back (walls, aprons and ground made once each); every building's floor against the drawn ground, the crane's hall at 0; rendered small (processor, draft): judge the buildings level on the hill, the grass up to their gravel strips, the dark yard with no grass in it",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6917,7 +6917,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop, More, 3 Rooms: the made-up hall round the test mill with a flat roof on trusses, a pitched and a mono-pitch roof on rafters and a saw-tooth roof on rafters; each rendered small from outside and inside (processor, draft): judge the roof's shape, the saw-tooth's glass and the steel under the roof",
+   "what": "Top bar > Surroundings, Workshop, More, 3 Rooms: the made-up hall round the test mill with a flat roof on trusses, a pitched and a mono-pitch roof on rafters and a saw-tooth roof on rafters; each rendered small from outside and inside (processor, draft): judge the roof's shape, the saw-tooth's glass and the steel under the roof",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6933,7 +6933,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop, More, 7 Mezzanines and 8 Floor markings: in the made-up hall round the test mill Add along a wall makes a mezzanine with its stair, its deck height changed and timed; a walkway, a zone and a hatched area painted on the floor; rendered small (processor, draft): judge the posts, the yellow rails, the stair and the paint",
+   "what": "Top bar > Surroundings, Workshop, More, 7 Mezzanines and 8 Floor markings: in the made-up hall round the test mill Add along a wall makes a mezzanine with its stair, its deck height changed and timed; a walkway, a zone and a hatched area painted on the floor; rendered small (processor, draft): judge the posts, the yellow rails, the stair and the paint",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6949,7 +6949,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor, 3 Ground, More: Look · Pick…. A made-up texture of Mine (colour, roughness and height pictures with grain, 2 m across, written in a test folder – nothing is downloaded) is given to the gravel swatch of the test terrain round the crane: its kind stays Gravel, it takes the texture's name, the ground reads the pictures by world position (no seam where the terrain's pieces meet), the colour picture has its turned twin (no grid of repeats), Metallic stays off, the travel check lists it once, and it comes back after saving and opening with the texture's folder gone. Rendered small (processor, draft) close to the gravel patch, with the app's gravel look and with the photo – the render time of both is measured. Judge the second picture: a brown grain on the patch, no straight seams",
+   "what": "Top bar > Surroundings, Outdoor, 3 Ground, More: Look · Pick…. A made-up texture of Mine (colour, roughness and height pictures with grain, 2 m across, written in a test folder – nothing is downloaded) is given to the gravel swatch of the test terrain round the crane: its kind stays Gravel, it takes the texture's name, the ground reads the pictures by world position (no seam where the terrain's pieces meet), the colour picture has its turned twin (no grid of repeats), Metallic stays off, the travel check lists it once, and it comes back after saving and opening with the texture's folder gone. Rendered small (processor, draft) close to the gravel patch, with the app's gravel look and with the photo – the render time of both is measured. Judge the second picture: a brown grain on the patch, no straight seams",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6965,7 +6965,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor, 3 Ground: on a small (40 m) terrain round the test crane sand, mud, rock and asphalt are painted side by side. Every point keeps a ground (none black), the border is ragged beyond the paint, the paint itself is as painted, and the tufts, stones and lumps near the camera are there in the render and not in a saved project. Rendered small (processor, draft) from a person's height: judge sand between lumps of mud, mud in the rock's cracks, grass ending in tufts – no straight lines, no stair steps",
+   "what": "Top bar > Surroundings, Outdoor, 3 Ground: on a small (40 m) terrain round the test crane sand, mud, rock and asphalt are painted side by side. Every point keeps a ground (none black), the border is ragged beyond the paint, the paint itself is as painted, and the tufts, stones and lumps near the camera are there in the render and not in a saved project. Rendered small (processor, draft) from a person's height: judge sand between lumps of mud, mud in the rock's cracks, grass ending in tufts – no straight lines, no stair steps",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6981,7 +6981,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked out again), the project saved (its plants' points emptied in the file) and opened again (the same plants back, point for point); rendered small (processor, draft) from a low camera: judge green trees and darker conifers on the hills, a row of bushes (branches with leaves, no balls), grey rocks on the gravel and grass near the camera, nothing pink or floating",
+   "what": "Top bar > Surroundings, Outdoor: the test ground round the crane with six plant layers painted where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked out again), the project saved (its plants' points emptied in the file) and opened again (the same plants back, point for point); rendered small (processor, draft) from a low camera: judge green trees and darker conifers on the hills, a row of bushes (branches with leaves, no balls), grey rocks on the gravel and grass near the camera, nothing pink or floating",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7013,7 +7013,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: Add ▾ Bushes and Boulders (the new layer is picked), the Plants brush dragged in a row along the pad as a mouse does it, one point at a time (the time of each mouse move with its plants), Erase over half of it, Density 0.5, Size 1.5, Shuffle, the eye off and on, and the Map's dots of every layer (at most 2,000 a layer); a stroke on the boulders changes no bush",
+   "what": "Top bar > Surroundings, Outdoor, 5 Plants and rocks on the test ground round the crane: Add ▾ Bushes and Boulders (the new layer is picked), the Plants brush dragged in a row along the pad as a mouse does it, one point at a time (the time of each mouse move with its plants), Erase over half of it, Density 0.5, Size 1.5, Shuffle, the eye off and on, and the Map's dots of every layer (at most 2,000 a layer); a stroke on the boulders changes no bush",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7029,7 +7029,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: From a place… with a port in Taiwan (Tropical coast) and then the Region list's Mediterranean, every painted place kept, back to no region gives the plants as before, the region kept after saving and opening; rendered small (processor, draft): judge stone pines, cypresses and olives, nothing pink or floating",
+   "what": "Top bar > Surroundings, Outdoor, 5 Plants and rocks on the test ground round the crane: From a place… with a port in Taiwan (Tropical coast) and then the Region list's Mediterranean, every painted place kept, back to no region gives the plants as before, the region kept after saving and opening; rendered small (processor, draft): judge stone pines, cypresses and olives, nothing pink or floating",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7173,7 +7173,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge on the ground, the pond's level changed, saved and opened again; rendered small (processor, draft): judge water in dug banks and a river that follows the ground, nothing pink, black or floating",
+   "what": "Top bar > Surroundings, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge on the ground, the pond's level changed, saved and opened again; rendered small (processor, draft): judge water in dug banks and a river that follows the ground, nothing pink, black or floating",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7189,7 +7189,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop, Simple, Generate…: each of the seven kinds round the test mill, then a machine shop with number 217, Again five times, Only the looks, Only the things, Back, and 217 typed again: the same workshop, the mill never moved; rendered small from inside (processor, draft): judge a machine shop with the mill on its free floor",
+   "what": "Top bar > Surroundings, Workshop, Simple, Generate…: each of the seven kinds round the test mill, then a machine shop with number 217, Again five times, Only the looks, Only the things, Back, and 217 typed again: the same workshop, the mill never moved; rendered small from inside (processor, draft): judge a machine shop with the mill on its free floor",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7205,7 +7205,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, saved size; rendered small (processor, draft): judge the crane standing in the sea before a wet and a dry beach with grassy dunes, the coast going on at both sides",
+   "what": "Top bar > Surroundings, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, saved size; rendered small (processor, draft): judge the crane standing in the sea before a wet and a dry beach with grassy dunes, the coast going on at both sides",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7221,7 +7221,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor > Real place…: the invented village that ships with the app read from its map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, houses –, stopped halfway first (the project must be as it was), made, the test crane put on the meadow; rendered small (processor, draft): judge the houses along the street, the crane on the grass, the small line that names OpenStreetMap at the top left",
+   "what": "Top bar > Surroundings, Outdoor > Real place…: the invented village that ships with the app read from its map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, houses –, stopped halfway first (the project must be as it was), made, the test crane put on the meadow; rendered small (processor, draft): judge the houses along the street, the crane on the grass, the small line that names OpenStreetMap at the top left",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7253,7 +7253,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor, 7 Water: a stream down a slope behind the test crane, two drops made in it (2 m and 1 m, the function the click calls), a waterfall at the first and a weir with a gate at the second (the time), one setting changed, saved and opened again with the same falls; rendered small (processor, draft): judge white water falling over dark rock with foam below it, a concrete weir further down, no gap in the river",
+   "what": "Top bar > Surroundings, Outdoor, 7 Water: a stream down a slope behind the test crane, two drops made in it (2 m and 1 m, the function the click calls), a waterfall at the first and a weir with a gate at the second (the time), one setting changed, saved and opened again with the same falls; rendered small (processor, draft): judge white water falling over dark rock with foam below it, a concrete weir further down, no gap in the river",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7317,7 +7317,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it (nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last houses, the lake, the town and the mountains in the haze",
+   "what": "Top bar > Surroundings, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it (nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last houses, the lake, the town and the mountains in the haze",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7349,7 +7349,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small (processor, draft): judge the cars between the lines, none on the pontoon's hatch, the slats of the multi-storey",
+   "what": "Top bar > Surroundings, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small (processor, draft): judge the cars between the lines, none on the pontoon's hatch, the slats of the multi-storey",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7397,7 +7397,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor > 10 Railway tracks through its own functions, beside the test crane on its terrain: two tracks of a main line, a yard of four, a street that gives way; a bend put into the line and dragged (the time); saved and opened again; rendered small (processor, draft): judge the rails and turnouts, no ground over the sleepers, the street stopping at the stones",
+   "what": "Top bar > Surroundings, Outdoor > 10 Railway tracks through its own functions, beside the test crane on its terrain: two tracks of a main line, a yard of four, a street that gives way; a bend put into the line and dragged (the time); saved and opened again; rendered small (processor, draft): judge the rails and turnouts, no ground over the sleepers, the street stopping at the stones",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7413,7 +7413,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, Put it on a track through its own functions, beside the test crane on its terrain: a tunnel through a hill, a concrete bridge over a street, a steel one over a hollow; the steel one made a lattice bridge (the time) and back; saved and opened again; rendered small (processor, draft): judge the open tunnel mouth, no ground on the street, the track without a gap on the bridges",
+   "what": "Top bar > Surroundings, Outdoor > 10 Railway tracks, Put it on a track through its own functions, beside the test crane on its terrain: a tunnel through a hill, a concrete bridge over a street, a steel one over a hollow; the steel one made a lattice bridge (the time) and back; saved and opened again; rendered small (processor, draft): judge the open tunnel mouth, no ground on the street, the track without a gap on the bridges",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7429,7 +7429,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor, Generate a yard, quay or field…: each of the three kinds, small, round the test crane, which never moves; Again and Back; the yard's fence changed to steel pales; a hall put on level ground of its own with a road to its door; rendered small (processor, draft): judge a fenced yard at work: a hall, a gate on the road, stores, painted lines, vehicles and people, and trees outside",
+   "what": "Top bar > Surroundings, Outdoor, Generate a yard, quay or field…: each of the three kinds, small, round the test crane, which never moves; Again and Back; the yard's fence changed to steel pales; a hall put on level ground of its own with a road to its door; rendered small (processor, draft): judge a fenced yard at work: a hall, a gate on the road, stores, painted lines, vehicles and people, and trees outside",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -7477,7 +7477,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, on the bridges' example: the bridge over the street taken away and put again with The one that fits; the steel one made every kind that can stand there (the slowest one's time), the others refused with a sentence; the tunnel with all eight mouths; Few and Many; Old; saved and opened again; rendered small (processor, draft): judge the bridge that was proposed and what stands round it",
+   "what": "Top bar > Surroundings, Outdoor > 10 Railway tracks, on the bridges' example: the bridge over the street taken away and put again with The one that fits; the steel one made every kind that can stand there (the slowest one's time), the others refused with a sentence; the tunnel with all eight mouths; Few and Many; Old; saved and opened again; rendered small (processor, draft): judge the bridge that was proposed and what stands round it",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -8463,7 +8463,7 @@
     "heavy"
    ],
    "requires": [],
-   "what": "Makes the demo project as Help > Make demo project does (the invented ship in a wind park: model, 33 joints, the crane's hoist wire on its drum, sea, park, cameras, the animation 'What it can do today'), renders the overview and steps through the animation",
+   "what": "Makes the demo project as Fresing > Make demo project does (the invented ship in a wind park: model, 33 joints, the crane's hoist wire on its drum, sea, park, cameras, the animation 'What it can do today'), renders the overview and steps through the animation",
    "expected": 120,
    "shows": "How long the demo takes to make on this PC, the Build time of its animation, the time per frame while you scrub it (the ship, nine turbines with turning rotors, the crane's wire), and the memory it needs",
    "not_shown": "The demo's video rendered in full (render it from the queue: 7 Render queue)",
@@ -8511,7 +8511,7 @@
     "heavy"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m between points (a million points; scaled down 250 m) made round the test crane, a raise stroke and a paint stroke of 20 mouse points as the brush tool makes them, the raise stroke also as on a big model (drawn over the view, written at the end), the project saved (how big) and opened again (how long until the ground is back)",
+   "what": "Top bar > Surroundings, Outdoor: a terrain of 1 x 1 km at 1 m between points (a million points; scaled down 250 m) made round the test crane, a raise stroke and a paint stroke of 20 mouse points as the brush tool makes them, the raise stroke also as on a big model (drawn over the view, written at the end), the project saved (how big) and opened again (how long until the ground is back)",
    "expected": 60,
    "shows": "Whether shaping a large ground stays quick on this PC (ms per mouse point with its tiles), how much it adds to a project, how long it takes to come back when the project opens; memory",
    "not_shown": "The brush tool's drawing of its ring, a render of the ground",
@@ -8527,7 +8527,7 @@
     "heavy"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m (scaled down 250 m) round the test crane, a country road of about 1 km across it added and one of its points dragged, the project saved; then a second Fresing Render with a window opens it and turns the 3D view round the whole ground (the ground's hole modifier on every tile)",
+   "what": "Top bar > Surroundings, Outdoor: a terrain of 1 x 1 km at 1 m (scaled down 250 m) round the test crane, a country road of about 1 km across it added and one of its points dragged, the project saved; then a second Fresing Render with a window opens it and turns the 3D view round the whole ground (the ground's hole modifier on every tile)",
    "expected": 90,
    "shows": "Whether adding and dragging a long road stays quick on this PC (s), the ribbon's size and the ground faces hidden under it, and how smoothly the 3D view turns with the roads' holes in the ground (pictures a second; judged only with a graphics card)",
    "not_shown": "The road tools of the Surroundings maker (clicking the road's points), a render of the road",
@@ -8543,7 +8543,7 @@
     "heavy"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor, 6 Roads: a terrain of 2 x 0.9 km at 1 m (scaled down 1.7 x 0.8 km at 2 m) round the test crane, a motorway across all of it, a lane over it on a bridge, a diamond interchange put in the motorway and moved 20 m along it, the project saved and opened again",
+   "what": "Top bar > Surroundings, Outdoor, 6 Roads: a terrain of 2 x 0.9 km at 1 m (scaled down 1.7 x 0.8 km at 2 m) round the test crane, a motorway across all of it, a lane over it on a bridge, a diamond interchange put in the motorway and moved 20 m along it, the project saved and opened again",
    "expected": 90,
    "shows": "How long each of these takes on this PC (s), the faces of the roads, the ground faces hidden under them and the project's size",
    "not_shown": "The tools' mouse work (clicking and dragging in the maker's window), a render of the motorway",
@@ -8559,7 +8559,7 @@
     "heavy"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) with a broadleaf and a conifer layer painted: first a patch of about 10,000 trees, then the whole ground (about 100,000; scaled down about 10,000). Each time: how long the trees take to be worked out, a small picture from inside the forest (graphics card, draft), the Solid view's picture as the view draws it (with a graphics card), the work of one camera move (the trees cut to what the camera sees) and the memory",
+   "what": "Top bar > Surroundings, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) with a broadleaf and a conifer layer painted: first a patch of about 10,000 trees, then the whole ground (about 100,000; scaled down about 10,000). Each time: how long the trees take to be worked out, a small picture from inside the forest (graphics card, draft), the Solid view's picture as the view draws it (with a graphics card), the work of one camera move (the trees cut to what the camera sees) and the memory",
    "expected": 240,
    "shows": "Whether a forest of this size stays usable on this PC: render time, how long the view takes to follow a camera move, how much memory the trees take",
    "not_shown": "The 3D view's real frame rate on your screen (the check runs without a window: the Solid picture and a camera move's work stand in for it), grass (it is made near the camera only)",

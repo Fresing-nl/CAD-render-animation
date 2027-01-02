@@ -500,7 +500,7 @@ class _OnPart:
 class FRESING_OT_view_menu(bpy.types.Operator):
     """Right-click in the 3D view: makes the part under the mouse the selected one and opens a short Fresing menu – zoom
     to it, find it in the app's lists (Find in), hide it, show only it, put a label on it or add a joint. On empty space: Zoom to all
-    and Show all. Fresing > Show all of Blender gives you Blender's own right-click menu"""
+    and Show all. Fresing > Show > Show all of Blender gives you Blender's own right-click menu"""
 
     bl_idname = "fresing.view_menu"
     fr_client_view = "the right-click menu's viewing entries (task 0253)"

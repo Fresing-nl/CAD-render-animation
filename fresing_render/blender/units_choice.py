@@ -504,7 +504,7 @@ def ui(context=None):
 
 class FRESING_OT_units_use(bpy.types.Operator):
     """Draws every number in the app in these units: sizes, distances, masses, forces, speeds. Nothing in the project
-    changes. Fresing > Units > Per kind… sets each kind on its own"""
+    changes. Fresing > Settings… > Units sets each kind on its own"""
     bl_idname = "fresing.units_use"
     bl_label = "Use units"
     bl_options = {"INTERNAL"}
@@ -544,7 +544,7 @@ class FRESING_OT_units_save(bpy.types.Operator):
 
 
 class FRESING_OT_units_save_as(bpy.types.Operator):
-    """Keeps the units you use now as a preset of your own, under a name. It shows in Fresing > Units"""
+    """Keeps the units you use now as a preset of your own, under a name. It shows in Fresing > Settings… > Units"""
     bl_idname = "fresing.units_save_as"
     bl_label = "Save units as"
     bl_options = {"INTERNAL"}

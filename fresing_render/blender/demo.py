@@ -1,4 +1,4 @@
-"""Demo project "Vessel in a wind park" (task 0077; task 0247): Help > Make demo project.
+"""Demo project "Vessel in a wind park" (task 0077; task 0247): Fresing > Make demo project.
 
 One click writes the invented ship and the wind park round it (``demo_model/``), imports them and sets them up the way
 the owner would – groups and looks, the name and draft marks, the ship's joints (thrusters, propellers, radars, the deck
@@ -174,7 +174,7 @@ def is_demo(scene) -> bool:
 # demo kits (task 0228): a demo that comes from a zip the user added (core/demo_kits.py)
 # ---------------------------------------------------------------------------
 
-PUBLIC = True                         # the app's own demo is in the list (Help > Make demo project…)
+PUBLIC = True                         # the app's own demo is in the list (Fresing > Make demo project…)
 KIT_TAG = "fr_demo_kit"               # on the scene of a kit's demo project: the kit's id
 KITS = "Kits"                         # <demo folder>/Kits/<kit id>/<version>/: a kit's demo project
 
@@ -1301,7 +1301,7 @@ def build_main(folder: str = "", small: bool = False, kit: str = "") -> int:
     if kit:
         from ..core import demo_kits
         info = demo_kits.get(kits_dir(), kit)
-        why = (f"the demo kit '{kit}' is not added (Help > Make demo project… > Add a demo kit…)" if info is None
+        why = (f"the demo kit '{kit}' is not added (Fresing > Make demo project… > Add a demo kit…)" if info is None
                else demo_kits.version_message(info, __version__))
         if why:
             res = {"version": __version__, "finished": False, "error": why, "kit": kit}

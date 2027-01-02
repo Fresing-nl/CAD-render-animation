@@ -104,6 +104,9 @@ ALWAYS = ("import", "looks", "scene", "help", "panel")
 # Places outside the side panel (a function reached from a menu).
 MENUS = {
     "TOPBAR_MT_help": "Help menu",
+    "TOPBAR_MT_fresing_tools": "Help > Something is wrong",
+    "TOPBAR_MT_fresing_show": "Fresing > Show",
+    "TOPBAR_HT_upper_bar_left": "Top bar > Surroundings",
     "TOPBAR_MT_fresing": "Fresing menu (top bar)",
     "TOPBAR_MT_fresing_mark": "Fr mark (top bar, far left)",
     "TOPBAR_MT_file": "File menu",                  # task 0291: Save / Save As

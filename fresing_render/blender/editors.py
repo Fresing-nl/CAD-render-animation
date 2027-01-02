@@ -4,7 +4,7 @@
   column right of the 3D view. Fresing Render needs neither (the Fresing tab has its own parts tree and every setting
   the app uses), so the app closes them and the 3D view reaches the window's right edge. Only an Outliner or
   Properties area whose left edge touches the main 3D view's right edge is closed; any other layout is left alone.
-  **Fresing > Show Blender's editors** splits the main 3D view at its right side again (Blender's default width,
+  **Fresing > Show > Show Blender's editors** splits the main 3D view at its right side again (Blender's default width,
   Outliner on top, Properties below); the same entry then says **Hide Blender's editors**.
 * **The choice** is the user's, not the project's: one small file in Blender's settings folder
   (``<config>/fresing_layout.json``), default hidden. Every load the app tidies (``ui_header._on_load``) follows it,
@@ -400,7 +400,7 @@ class FRESING_OT_blender_editors(bpy.types.Operator):
         if not apply(want):
             request(want)                    # a window not drawn since the last change: after the next redraw
         self.report({"INFO"}, "Blender's Outliner and Properties shown" if want else
-                    "Blender's Outliner and Properties hidden (Fresing > Show Blender's editors brings them back)")
+                    "Blender's Outliner and Properties hidden (Fresing > Show > Show Blender's editors brings them back)")
         return {"FINISHED"}
 
 

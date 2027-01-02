@@ -380,7 +380,7 @@ def client_view(context) -> bool:
 
 
 QUIET_TEXT = ("Only in Full access: Blender's key settings are in Blender's Preferences, which the app keeps closed outside "
-              "Full access (as Edit > Preferences) – Fresing > Show all of Blender opens them")
+              "Full access (as Edit > Preferences) – Fresing > Show > Show all of Blender opens them")
 
 
 def full_access() -> bool:
@@ -468,7 +468,7 @@ def draw(layout, context) -> None:
         top.prop(wm, "fresing_keys_search", text="", icon="VIEWZOOM")
     top.operator(FRESING_OT_key_sheet.bl_idname, text="Print key sheet", icon="FILE_TEXT")
     ui.hint(layout, context, "Outside Full access – in Full access every key is Blender's own but F12 / Ctrl+F12 "
-                             "and Alt+M (Fresing > Show all of Blender). Click one of Fresing's own keys, then press its new key.")
+                             "and Alt+M (Fresing > Show > Show all of Blender). Click one of Fresing's own keys, then press its new key.")
     shown = core.search(rows(context), getattr(wm, "fresing_keys_search", ""))
     for gkey, gtitle in core.GROUPS:
         mine = [r for r in shown if r.group == gkey]

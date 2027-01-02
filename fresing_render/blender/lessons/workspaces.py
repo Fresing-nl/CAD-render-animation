@@ -147,7 +147,7 @@ lesson(Lesson(
         Step("learn.hub", 'The Learning hub',
              "The left panel's Learning hub: View a finished sample, Show me, or Build it yourself – the same "
              'three ways as the Learn window.',
-             more='Fresing > Learn… lists every lesson; Fresing > My learning list keeps the functions you want '
+             more='Help > Learn… lists every lesson; Help > My learning list keeps the functions you want '
                   'to learn.',
              **read_step("ws_education.look")),
         Step("panel.workspace", "Back to All functions",

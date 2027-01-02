@@ -1,4 +1,4 @@
-"""Write the demo's ship, wind park and quay into a folder (task 0077: the app's Help > Make demo project; task 0247:
+"""Write the demo's ship, wind park and quay into a folder (task 0077: the app's Fresing > Make demo project; task 0247:
 "Vessel in a wind park").
 
     python make.py <out folder> [--cable-d 200] [--only assembly,park,quay] [--progress <file.json>]

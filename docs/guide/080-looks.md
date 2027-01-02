@@ -306,7 +306,7 @@ mean something for that look, and the group's parts change while you move them.
   Materials folder (Fresing Settings > Locations > Materials; when you may write to more than one, you choose). The
   group then uses it, and every project lists it under **Mine**. Its picture is made in the background (a few
   seconds; the app does not wait); **Make the picture again** makes it once more.
-- **From a Blender material…** is for users who build materials in Blender's own shader editor (Fresing > Show all
+- **From a Blender material…** is for users who build materials in Blender's own shader editor (Fresing > Show > Show all
   of Blender): pick a material of the project, give it a name. It is kept as a Blender file in its own folder.
   When a group uses it, it is **copied into the project** (not linked), so the project still renders on a PC
   without that folder. Its colour and wear come from the material itself (the group shows "its own look, made in

@@ -151,7 +151,7 @@ lesson(Lesson(
         Step("settings.keys", "Turn the view",
              "Hold the middle mouse button (the wheel) and drag in the 3D view. On a touchpad: drag with two fingers. "
              "Only your view turns – the model does not move.",
-             more="Every key of the app is listed in Fresing > Keys…. Alt+left mouse turns the view too (Settings > "
+             more="Every key of the app is listed in Fresing > Settings… > Keys. Alt+left mouse turns the view too (Settings > "
                   "Keys: \"Emulate 3 button mouse\" for a mouse without a wheel).",
              ready=view_ref("basics_view.turn"), done=view_moved("basics_view.turn", "turn"),
              do=L.move_view("basics_view.turn", _turn)),

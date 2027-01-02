@@ -1555,7 +1555,7 @@ def _newer_note(path: str, found, by: str) -> str:
     if compat.core.is_newer(found):
         import os
         return (f"{os.path.basename(path)} was made by a newer Fresing Render ({by or 'a newer version'}): Update now "
-                "first (Fresing > Check for updates)")
+                "first (Help > Check for updates)")
     return ""
 
 

@@ -31,4 +31,4 @@ stop("road_junctions", LOOK, "road_junctions", "A crossing and a roundabout",
      "islands and a red cycle path right round, with road signs and lamps. No step or line shows where a road meets them. "
      "Open the Surroundings maker, 6 Roads: under Country pick United Kingdom – everything changes, traffic keeps left, "
      "dashed lines – and back. Click the roundabout in the view, drag its middle: its roads come along.",
-     where="Fresing > Surroundings maker… (Outdoor) > 6 Roads", since="0.2.653", check=_check, order=296.85)
+     where="Top bar > Surroundings (Outdoor) > 6 Roads", since="0.2.653", check=_check, order=296.85)

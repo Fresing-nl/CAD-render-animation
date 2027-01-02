@@ -168,7 +168,7 @@ def contents(data: dict) -> dict:
         return {"title": "Stop making the Learning hub?", "body": [(t, TEXT) for t in _wrap(words.STOP_ASK, 62)],
                 "bar": None, "foot": [], "buttons": [("stop_yes", "Yes, stop", True), ("stop_no", "Keep making it", False)]}
     if mode == "ready":
-        body = [("It is made. Open it now, or later from the Fresing menu > Learning hub.", TEXT)]
+        body = [("It is made. Open it now, or later from the Help > Open the Learning hub.", TEXT)]
         if STATE["note"]:
             body += [(t, RED) for t in _wrap(STATE["note"], 62)]
         return {"title": "The Learning hub is ready", "body": [(t, c) for t, c in body], "bar": None, "foot": [],

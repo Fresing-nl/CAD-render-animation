@@ -18,13 +18,13 @@ Install (once per PC, no admin rights needed)
      When it cannot be had, the app is installed anyway (with its built-in looks) and
      offers the pack in Fresing Settings > Updates.
 3. Start "Fresing Render" from the Desktop.
-4. Optional but recommended: in the app, Fresing > Tools and checks > Run the self-test
+4. Optional but recommended: in the app, Help > Something is wrong > Self-test
    (or "Self test" in the Tools folder). It checks the graphics card, imports a small
    test model, renders it, and writes "Fresing Render self-test.txt" on the Desktop.
-   Fresing > Tools and checks > Open the app folder opens the Tools folder.
+   Help > Something is wrong > Open the app folder opens the Tools folder.
 
 User guide: "User guide.html" in this folder (opens in your web browser, works offline).
-After installing it is also in the app (Help > Fresing Render user guide) and in the
+After installing it is also in the app (Help > User guide) and in the
 Tools folder ("User guide").
 
 Tip: if a PC has no internet access, put blender-5.2.3-windows-x64.zip
@@ -37,7 +37,7 @@ Updates
 - The app looks for a new version on GitHub a few seconds after it starts. When there is
   one, the Fresing tab shows "Update available" with what's new. Click "Update now": the
   app saves your project, closes, installs the update and opens again (about a minute).
-  Help > "Check for Fresing Render updates" asks at any time.
+  Help > Check for updates asks at any time.
 - Versions before 0.2.16 cannot do this yet: run this installer once over the old one.
 - The check needs internet access to github.com (and its download servers). It can be
   switched off: Edit > Preferences > Add-ons > Fresing Render > "Check for updates at
@@ -135,4 +135,4 @@ LICENCE
 Fresing Render is free software under the GPL-3.0-or-later, with no warranty: the file LICENSE next to this one. The
 installer asks for no "I agree". THIRD-PARTY-NOTICES.md lists what others made that comes with it (Blender,
 OpenCascade ...), the folder licenses\third-party has their licence texts, COMPANY-USE.md is for an IT or legal reader.
-Everything is also inside the app: Fresing > About Fresing Render.
+Everything is also inside the app: Help > About Fresing Render.

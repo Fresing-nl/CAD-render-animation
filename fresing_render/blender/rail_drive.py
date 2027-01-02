@@ -313,7 +313,7 @@ def read(item) -> R.Trip:
 def worked(scene):
     w = rails.worked(scene)
     if w is None:
-        raise ValueError("There are no tracks: draw some in Fresing > Surroundings maker… (Outdoor, step 10 Railway tracks)")
+        raise ValueError("There are no tracks: draw some in Top bar > Surroundings (Outdoor, step 10 Railway tracks)")
     return w
 
 

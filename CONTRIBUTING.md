@@ -9,7 +9,7 @@ Fresing Render is made by Fresing. Thank you for looking at it.
 Before you report a bug:
 
 1. Find the **version**: in the app, the Fresing menu at the top shows it ("What's new in 0.2.xxx").
-2. Run the **PC check** (in the app: Fresing > Tools and checks > PC check…, Quick) and say what it found.
+2. Run the **PC check** (in the app: Help > Something is wrong > PC check…, Quick) and say what it found.
 3. Write the **steps** that lead to the problem, what happened and what you expected.
 
 ## Never put confidential things in an issue
@@ -20,7 +20,7 @@ delete it.
 - **No models** of your own or of a client (STEP, mesh, project files), **no part names, no screenshots or renders of
   them.** The form asks you to tick that your report holds none.
 - If the problem only shows with a confidential model, describe it in words, or try to see it with a model of the
-  app's own test set (Help > Make test tour project…).
+  app's own test set (Help > Open the Learning hub…).
 - Company users, and anything that must stay private: use the **private report** link in the issue chooser (it opens
   GitHub's private security report form), not a public issue.
 

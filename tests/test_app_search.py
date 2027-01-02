@@ -321,3 +321,12 @@ def test_the_keys_pick_a_row(addon, monkeypatch, sections):
     assert S._STATE["pick"] == 2
     S.find("render again")                                   # new words: the pick goes back to the first row
     assert S._STATE["pick"] == 0
+
+
+@pytest.mark.parametrize("word,fid", [("Units", "help.units"), ("Look", "settings.look"), ("Keys", "settings.keys")])
+def test_search_finds_the_settings_page(idx, word, fid):
+    row = next(r for r in idx.find(word) if r.fid == fid)
+    assert row.where == "Fresing > Settings… > " + word
+    from fresing_render.blender import ui_settings, usage
+    assert A.SETTINGS_PAGES[fid][1] in ui_settings.KEYS
+    assert usage.open_menu(None, fid) == row.where

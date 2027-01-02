@@ -544,7 +544,7 @@ _KEYS = (("Object Mode", "EMPTY", "DEL", {"any": True}), ("Object Mode", "EMPTY"
 # task 0253: Blender's keys outside Full access (study 0222 package B)
 # ---------------------------------------------------------------------------
 
-KEY_MESSAGE = "That is a Blender key – Fresing > Show all of Blender gives you Blender's keys"
+KEY_MESSAGE = "That is a Blender key – Fresing > Show > Show all of Blender gives you Blender's keys"
 KEPT = [0]                   # task 0253: Blender keys swallowed outside Full access (tests, the PC check)
 LAST_KEY = [""]
 
@@ -776,7 +776,7 @@ class FRESING_OT_client_unlock(bpy.types.Operator):
 
 class FRESING_OT_blender_key(bpy.types.Operator):
     """That is one of Blender's own keys (delete, duplicate, join, parent, apply, add, modes, keyframes, rename,
-    Preferences, Blender's other editors and menus): outside Full access it does nothing, so no part is lost or changed by accident. Fresing > Show all of Blender gives you
+    Preferences, Blender's other editors and menus): outside Full access it does nothing, so no part is lost or changed by accident. Fresing > Show > Show all of Blender gives you
     Blender's keys"""
 
     bl_idname = "fresing.blender_key"

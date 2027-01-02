@@ -3,7 +3,7 @@
 
 <img src="img/maker_generate.jpg" alt="The Generate page of the Surroundings maker: seven kinds of workshops with a picture each, the size, the number, Generate, Again and Back; beside it a machine shop round the test mill">
 
-**Fresing > Surroundings maker…**, tab **Workshop**, **Simple**, button **Generate…**. It makes a complete workshop – walls,
+**Top bar > Surroundings**, tab **Workshop**, **Simple**, button **Generate…**. It makes a complete workshop – walls,
 roof, doors, windows, crane, lamps, looks – round your machine, with its free floor under the machine.
 
 1. Click a **kind**: **Shed**, **Small shop**, **Machine** shop, **Fabrication** hall, **Assembly** hall, **Warehouse** or

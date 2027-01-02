@@ -55,7 +55,7 @@ PULL = 0.2                           # render labels and lines sit at this share
 UNIT_ITEMS = [("MM", "mm", "Millimetres, two decimals", "", 0), ("M", "m", "Metres, four decimals", "", 1),
               ("INCH", "inch", "Inches, three decimals", "", 2),
               ("MINE", "As my units",
-               "Your own units from the Fresing menu > Units: Sizes below 1 m, Distances from 1 m up. Mm, m or inch below "
+               "Your own units from the Fresing > Settings… > Units: Sizes below 1 m, Distances from 1 m up. Mm, m or inch below "
                "overrides this for measurements only", "", 3)]
 KIND_ITEMS = [(k, core.TITLES[k], core.HELP[k]) for k in core.KINDS]
 

@@ -123,7 +123,7 @@ def _text_prop(kind: str, f):
 
     what = (f.tip + ". ") if f.tip else ""
     return StringProperty(name=f.label, get=get, set=set_,
-                          description=f"{what}In your units (Fresing menu > Units): type a number, or a number and its "
+                          description=f"{what}In your units (Fresing > Settings… > Units): type a number, or a number and its "
                                       "unit (12.5 m, 41 ft 6 in). Make refuses what does not fit")
 
 
@@ -258,7 +258,7 @@ def draw_dialog(layout, context, m) -> None:
     layout.prop(m, "start")
     mine = any(in_my_units(f) for f in P.FIELDS[m.kind])
     lines(layout, "Change only the numbers you care about; the rest stay the class's. "
-          + ("Numbers in your units (Fresing menu > Units)." if mine else "Lengths in m, masses in t."), grey=True)
+          + ("Numbers in your units (Fresing > Settings… > Units)." if mine else "Lengths in m, masses in t."), grey=True)
     for fold_name in P.FOLDS[m.kind]:
         header, body = layout.panel(f"fr_crane_make_{m.kind}_{fold_name}", default_closed=fold_name != "Boom")
         header.label(text=fold_name)

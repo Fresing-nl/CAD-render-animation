@@ -73,11 +73,21 @@ class Row:
         return f"{self.kind}:{self.fid or self.guide or self.lesson}:{self.lesson}"
 
 
+SETTINGS_PAGES = {
+    "help.units": ("Units", "units"),
+    "help.units_org": ("Units", "units"),
+    "settings.look": ("Look", "colours"),
+    "settings.keys": ("Keys", "keys"),
+}
+
+
 def place_of(f, menus: dict | None = None) -> str:
     """Where a function sits, in the words the app shows: "Side panel: 4 Motion > Joints" or "Fresing menu (top bar)"."""
     from . import functions as F
     from . import places
     menus = F.MENUS if menus is None else menus
+    if f.id in SETTINGS_PAGES:
+        return "Fresing > Settings… > " + SETTINGS_PAGES[f.id][0]
     if f.panel in menus:
         return menus[f.panel]
     try:

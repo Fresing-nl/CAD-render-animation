@@ -24,7 +24,7 @@ def draw(layout, context) -> None:
     if body is None:
         return
     if not rails.text(scene):
-        hint(body, context, "Draw tracks first: Fresing > Surroundings maker… > Outdoor > Railway tracks. Then put a train on them here.")
+        hint(body, context, "Draw tracks first: Top bar > Surroundings > Outdoor > Railway tracks. Then put a train on them here.")
         return
     col = split_props(body)
     col.prop(s, "train_kind")

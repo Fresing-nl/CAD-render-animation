@@ -192,12 +192,12 @@ stop("vehicle_road_street", MOTION, "vehicle_road", "Along a road, over a speed 
 
 stop("vehicle_road_yard", MOTION, "vehicle_road", "Over a yard full of potholes",
      "The test car crosses a gravel yard with potholes up to 90 mm deep: each wheel goes down into its own holes, none floats and "
-     "none sinks into the ground. In Fresing > Surroundings maker…, Outdoor, step 11 Bumps and ruts, brush more of them.",
-     where="Fresing > Surroundings maker… (Outdoor > 11 Bumps and ruts)", animation=YARD_ANIM, play=True, since="0.2.753", models=("car",),
+     "none sinks into the ground. In Top bar > Surroundings, Outdoor, step 11 Bumps and ruts, brush more of them.",
+     where="Top bar > Surroundings (Outdoor > 11 Bumps and ruts)", animation=YARD_ANIM, play=True, since="0.2.753", models=("car",),
      check=lambda scene: check(scene, "Test car", 0.03), auto="clip", order=679.3)
 
 stop("vehicle_road_track", MOTION, "vehicle_road", "Ruts in the mud, through water",
      "The test truck follows two deep ruts through the mud and drives through a shallow pond: its wheels stand on the bottom. "
      "Build says how deep the water is.",
-     where="Fresing > Surroundings maker… (Outdoor > 11 Bumps and ruts)", animation=TRACK_ANIM, play=True, since="0.2.753",
+     where="Top bar > Surroundings (Outdoor > 11 Bumps and ruts)", animation=TRACK_ANIM, play=True, since="0.2.753",
      models=("truck",), check=lambda scene: check(scene, "Test truck", 0.02) + ", " + check_ford(scene), auto="clip", order=679.6)

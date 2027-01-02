@@ -1,4 +1,4 @@
-"""Help > Fresing Render PC check… in the app (and Fresing > Tools and checks, task 0212).
+"""Help > Something is wrong > PC check… in the app (and Help > Something is wrong, task 0212).
 
 The check runs in a second Blender in the background (``launcher.py``), like the self-test: the app
 stays free, and the report opens in the web browser when it is done.
@@ -117,10 +117,10 @@ class FRESING_OT_pc_check(bpy.types.Operator):
             col.label(text="Makes a fresh Learning hub and renders every stop; your ticks stay.")
         if self.mode == "heavy":
             col.label(text="Heavy uses the whole PC for a while. Stop it any time:")
-            col.label(text="Help > Cancel Fresing Render PC check.")
+            col.label(text="Help > Something is wrong > Cancel beside PC check.")
         if self.mode == "stress":
             col.label(text="This takes long: about 10 to 20 minutes, and the whole PC.", icon="ERROR")
-            col.label(text="Stop it any time: Help > Cancel Fresing Render PC check.")
+            col.label(text="Stop it any time: Help > Something is wrong > Cancel beside PC check.")
             col.label(text="A table of the times goes on the Desktop next to the report.")
         col.label(text="The report opens in your web browser at the end.")
 
@@ -139,7 +139,7 @@ class FRESING_OT_pc_check(bpy.types.Operator):
         from .. import winexe
         exe = winexe.console_exe(bpy.app.binary_path)      # its own console window: blender.exe (task 0177)
         if not exe:
-            self.report({"ERROR"}, "Blender's program was not found: start the PC check from the Tools folder of the app (Fresing > Tools and checks > Open the app folder)")
+            self.report({"ERROR"}, "Blender's program was not found: start the PC check from the Tools folder of the app (Help > Something is wrong > Open the app folder)")
             return {"CANCELLED"}
         cmd = launch_command(exe, runner.desktop_dir(), self.mode, model)
         kwargs = {}

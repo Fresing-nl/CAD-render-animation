@@ -2,7 +2,7 @@
 150 ms, words + the Fr mark).
 
 A two-part pill – **Fr Fresing Render | Blender** – whose filled half shows where you are. A click on the other half
-runs the same switch as Fresing > Show all of Blender / Back to the Fresing window; the fill then slides across in
+runs the same switch as Fresing > Show > Show all of Blender / Back to the Fresing window; the fill then slides across in
 ``SLIDE_MS``. Only for users who want it (owner, 11 Dec 2026): the pill is drawn only while the setting **Show the
 Blender switch** is on (Fresing Settings > Colours, or the first start's tick "I already know Blender"); it is off by
 default and then its draw is not even in the top bar's draw list.
@@ -52,8 +52,7 @@ TIP_FRESING = ("The Fresing window: Blender's menus, tools and tabs hidden again
 TIP_BLENDER = ("All of Blender: its menus (Object, Add, Select), tools, workspace tabs and keys – for users who know "
                "Blender (Workspace Full access). Your model and settings are not changed")
 TIP_SETTING = ("Shows the switch Fresing Render | Blender at the right end of the top bar: one click shows all of "
-               "Blender, one click brings the Fresing window back. For users who already know Blender. Fresing > Show "
-               "all of Blender always works; change it any time in Fresing Settings > Look")
+               "Blender, one click brings the Fresing window back. For users who already know Blender. Fresing > Show > Show all of Blender always works; change it any time in Fresing Settings > Look")
 
 
 # ---------------------------------------------------------------------------
@@ -397,7 +396,7 @@ def _hook(on: bool) -> None:
 # ---------------------------------------------------------------------------
 
 class FRESING_OT_blender_switch(bpy.types.Operator):
-    """Switches between the Fresing window and all of Blender (the same as Fresing > Show all of Blender / Back to
+    """Switches between the Fresing window and all of Blender (the same as Fresing > Show > Show all of Blender / Back to
     the Fresing window). Your model and settings are not changed"""
 
     bl_idname = "fresing.blender_switch"
@@ -470,7 +469,7 @@ def draw_settings(layout, context, p) -> None:
     col = layout.column()
     col.label(text="Top bar", icon="TOPBAR")
     col.prop(context.window_manager, SETTING)
-    ui.hint(col, context, "For users who know Blender. Fresing > Show all of Blender always works")
+    ui.hint(col, context, "For users who know Blender. Fresing > Show > Show all of Blender always works")
 
 
 SETTINGS_SECTIONS = (Section("colours", "blender_switch", 60, draw_settings),)

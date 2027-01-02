@@ -134,25 +134,25 @@ fn(id="scene.screens_ready", task_ws=("sales",), order=1498, title="Ready-made s
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model a monitor or a video wall to size, put it in the scene and map a video on it"))   # task 0579e
 fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
-   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-maker",
+   family="scene", panel="TOPBAR_HT_upper_bar_left", button="fresing.maker", guide="surroundings-maker",
    tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", changed="0.2.537", short="Floor plan",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "draw the hall's walls to scale from a paper plan"))   # task 0619
 fn(id="scene.surroundings_first", order=1500.5, title="Start with the place: a workshop or terrain without a model, the machine later",
-   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-first",
+   family="scene", panel="TOPBAR_HT_upper_bar_left", button="fresing.maker", guide="surroundings-first",
    pccheck=("maker.without_model",), since="0.2.577", short="Place first",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                               # task 0746
 fn(id="scene.maker_walls", order=1501, title="Workshop: walls drawn over your plan, from a layer, or a simple rectangle",
-   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop",
+   family="scene", panel="TOPBAR_HT_upper_bar_left", button="fresing.maker", guide="workshop",
    tour=("maker_workshop",), pccheck=("maker.workshop",), since="0.2.486", changed="0.2.577", short="Workshop walls",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model the machine hall's walls, roof and floor round the machine"))   # task 0620
 fn(id="scene.maker_rooms", order=1502, title="Workshop: rooms, roofs, lamps and columns; Shell or Full",
-   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-rooms",
+   family="scene", panel="TOPBAR_HT_upper_bar_left", button="fresing.maker", guide="workshop-rooms",
    tour=("maker_workshop_inside",), pccheck=("maker.kept",), since="0.2.486", changed="0.2.568", short="Workshop rooms",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.maker_openings", order=1503, title="Workshop: doors and windows, also from the plan's door layer",
-   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-doors",
+   family="scene", panel="TOPBAR_HT_upper_bar_left", button="fresing.maker", guide="workshop-doors",
    tour=("maker_workshop",), since="0.2.486", changed="0.2.568", short="Workshop doors",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.maker_sawtooth", order=1502.2, title="Workshop: a saw-tooth roof with glazed teeth",
@@ -176,7 +176,7 @@ fn(id="scene.maker_markings", order=1503.4, title="Workshop: floor markings – 
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 900, "paint walkways and zones on a hall floor"))                                  # task 0624d
 fn(id="scene.maker_machine", order=1504, title="Workshop: place the machine in the hall",
-   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-machine",
+   family="scene", panel="TOPBAR_HT_upper_bar_left", button="fresing.maker", guide="workshop-machine",
    tour=("maker_workshop",), since="0.2.486", changed="0.2.580", short="Place machine",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",

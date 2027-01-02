@@ -3,7 +3,7 @@
 
 <img src="img/maker_terrain.png" alt="The Surroundings maker's Outdoor tab: the steps on the left – Ground area, Shape, Ground, View – and the test crane on its level pad on the new ground">
 
-The **Outdoor** tab of the **Surroundings maker** (Fresing > **Surroundings maker…**) makes a piece of land round the
+The **Outdoor** tab of the **Surroundings maker** (**Top bar > Surroundings**) makes a piece of land round the
 machine: hills and hollows you shape with brushes, eight ground kinds you paint, and a map of it. The machine always
 stands level on a flat **pad** in the middle.
 
@@ -30,7 +30,7 @@ line above **Fit the pad to the machine** says what is true: "No level pad yet",
 or "The machine has moved off its pad" (or how far it stands over or under it) – then press **Fit the pad to the
 machine**.
 
-**Start with the place** ([more](#surroundings-first)). You can make the ground before there is a machine: **Fresing** > **Surroundings maker…**
+**Start with the place** ([more](#surroundings-first)). You can make the ground before there is a machine: **Top bar > Surroundings**
 works in an empty project. The ground then has no pad ("No level pad yet – the first machine you import gets one").
 Shape it, paint it, render it (Make > **Picture** frames the ground). The first machine you import gets its level pad
 by itself, cut into whatever hill stands there, and the import's message says so; one **Ctrl+Z** takes the machine and

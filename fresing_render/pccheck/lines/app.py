@@ -282,9 +282,9 @@ def app_layout(ctx):
     return None
 
 
-@line("app.editors", "Blender's Outliner and Properties hidden, Fresing > Show Blender's editors brings them back, "
+@line("app.editors", "Blender's Outliner and Properties hidden, Fresing > Show > Show Blender's editors brings them back, "
       "a solid side panel", "0.2.179",
-      what="Checks that the layout is put right when a project opens, the menu entry Fresing > Show / Hide Blender's "
+      what="Checks that the layout is put right when a project opens, the menu entry Fresing > Show > Show / Hide Blender's "
            "editors and its own reason in the Client view, which areas count as "
            "Blender's column (only an Outliner or Properties editor right next to the 3D view), the width it comes "
            "back at, the choice file in the settings folder, and Region Overlap off once (a user's own on kept)", order=1880)
@@ -575,11 +575,11 @@ def backups_after_a_crash(ctx):
 
 
 @line("app.quiet", "A quiet window: the 3D view header shows View, shading and Make, no Object / Add menus; the "
-      "splash shows Fresing's lines; Fresing > Show all of Blender brings Blender's menus back, Back to the Fresing "
+      "splash shows Fresing's lines; Fresing > Show > Show all of Blender brings Blender's menus back, Back to the Fresing "
       "window hides them", "0.2.184",
       what="Checks that the quiet drawings swap only Blender's own part of the 3D view header, the splash and File > "
            "New (an add-on's appended items stay, also after switching back and forth), the splash's lines, and "
-           "Fresing > Show all of Blender / Back to the Fresing window on a project: Full access and back to the "
+           "Fresing > Show > Show all of Blender / Back to the Fresing window on a project: Full access and back to the "
            "workspace it came from, greyed in the Client view. Task 0332: Edit without Rename and Preferences, "
            "the rendered picture's header in the app's words, F2 / Ctrl+F2 / Ctrl+, swallowed, no redo panel for "
            "the workspace buttons, a Blender workspace to go back to", order=1920)
@@ -975,7 +975,7 @@ def app_start_here(ctx):
     _check(ui_topbar._draw_in_editor_menus in bpy.types.TOPBAR_MT_editor_menus._dyn_ui_initialize(),
            "the Fresing menu is not in the top bar")
     for idname in ("fresing.tour_take", "fresing.whats_new", "fresing.welcome", "fresing.show_panel"):
-        _check(ui_topbar._has(idname), f"the Fresing menu's operator {idname} is missing")
+        _check(ui_topbar._has(idname), f"the top bar's operator {idname} is missing")
     path = os.path.join(ctx.work, "Start é", start.FILE_NAME)          # the settings folder's file, with an accent
     state, now = start.load(path), welcome.version()
     shown = []
@@ -1180,7 +1180,7 @@ def app_tools(ctx):
 
 @line("app.licences", "Licence files in this install, About Fresing Render, Blender's extension sync off", "0.2.162",
       what="Checks that the licence (GPL), the third-party notices, the page for companies and the licence texts of the "
-           "libraries are inside this install, the About window and its buttons are there (Fresing and Help menu), a "
+           "libraries are inside this install, the About window and its buttons are there (Help menu), a "
            "copy of a licence opens as a text file, Blender's own licence folder is next to its program, and Blender's "
            "own extension repositories do not sync at start", order=2090)
 def app_licences(ctx):
@@ -1348,9 +1348,9 @@ def settings_keys(ctx):
     return f"{len(rows)} keys in {len(groups)} groups; {len(own)} Fresing keys; a change, a clash and Reset work"
 
 
-@line("app.units", "Units: Fresing > Units, Settings > Units, Imperial in a file of its own, Blender's fields follow",
+@line("app.units", "Units: Fresing > Settings… > Units, Imperial in a file of its own, Blender's fields follow",
       "0.2.480",
-      what="The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, "
+      what="Fresing has Settings, the Units tab draws; Imperial written to a units file of its own reads back, "
            "writes 13.5 mm as 0.531 in and 1.61 m as 5′ 3 3/8″, a queued render's units read back, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of "
            "its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept; a made-up "
            "company set-up file in a temporary folder (task 0536c): its preset is the standard of a new user (0,531 in "
@@ -1875,7 +1875,7 @@ def app_search(ctx):
 
 
 @line("app.lessons", "Lessons: the crane in Build it yourself to the end, Show me's first four steps", "0.2.189",
-      what="Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes "
+      what="Help > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes "
            "on by itself through all 19 steps, including film notes and Look through my film. "
            "Show me points, does steps 2 to 5 itself and waits for Next. A boom joint "
            "that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs "
@@ -2388,7 +2388,7 @@ def assets_use_new(ctx):
 
 @line("demo.kit", "Demo kits: add a kit, make its demo, remove it", "0.2.178",
       what="Adds the made-up test kit (a box on a deck plate) to a kits folder of the check's own, makes its demo the "
-           "way Help > Make demo project… does (the kit's model maker as a program of its own, its stage, Build), "
+           "way Fresing > Make demo project… does (the kit's model maker as a program of its own, its stage, Build), "
            "checks that the box's slide joint moves the box and that the saved camera is there, then removes the kit", order=2360)
 def demo_kit(ctx):
     import bpy

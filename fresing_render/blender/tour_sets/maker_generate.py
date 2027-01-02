@@ -26,9 +26,9 @@ def _check_generated(scene):
 
 stop("maker_generate", LOOK, "maker_generate", "A generated workshop",
      "The test mill stands on the free floor of a machine shop that one button made: walls, roof, doors, windows, crane, "
-     "lamps and looks. Open Fresing > Surroundings maker…, tab Workshop, Simple, and press Generate…: seven kinds with a "
+     "lamps and looks. Open Top bar > Surroundings, tab Workshop, Simple, and press Generate…: seven kinds with a "
      "picture, a size, and the number 217. Press Again a few times: each time another machine shop stands round the mill "
      "and the mill stays where it is; Back brings the one before. Type 217 and press Generate: this workshop is back. "
      "Ctrl+Z takes one step back at a time.",
-     where="Fresing > Surroundings maker… (Workshop, Simple, Generate…)", since="0.2.671", check=_check_generated, models=ALL,
+     where="Top bar > Surroundings (Workshop, Simple, Generate…)", since="0.2.671", check=_check_generated, models=ALL,
      order=298.7)

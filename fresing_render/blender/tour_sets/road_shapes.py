@@ -28,4 +28,4 @@ stop("road_shapes", LOOK, "road_shapes", "A stack on two motorways",
      "Roads, and click Interchange 1 in the list. Press What fits here: a list opens with the shapes that fit, smallest first, with "
      "their length, height and metres of bridge. Pick Cloverleaf: the loops lie where the long decks were. Drag the square dot at the "
      "side to make it larger or smaller; when it gets too small, the line at the bottom says which rule is broken.",
-     where="Fresing > Surroundings maker… (Outdoor) > 6 Roads", since="0.2.745", check=_check, order=296.95)
+     where="Top bar > Surroundings (Outdoor) > 6 Roads", since="0.2.745", check=_check, order=296.95)

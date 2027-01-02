@@ -81,7 +81,7 @@ class _WsTool(_ViewTool):
         win = maker_window.window_of(context) or maker_window.window()
         area = maker_window.area_of(win)
         if area is None:
-            self.report({"INFO"}, "Open the Surroundings maker first (Fresing > Surroundings maker…)")
+            self.report({"INFO"}, "Open the Surroundings maker first (Top bar > Surroundings)")
             return {"CANCELLED"}
         why = maker_workshop.error(context.scene)
         if why:

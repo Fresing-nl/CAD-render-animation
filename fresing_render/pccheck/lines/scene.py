@@ -2835,7 +2835,7 @@ def load_swings(ctx):
 
 
 @line("maker.plan", "Surroundings maker: a floor plan under the floor (PDF and DXF)", "0.2.458",
-      what="Fresing > Surroundings maker…, Workshop, Plan: a made-up hall of 40.3 x 22.3 m loaded as a PDF page (the "
+      what="Top bar > Surroundings, Workshop, Plan: a made-up hall of 40.3 x 22.3 m loaded as a PDF page (the "
            "bundled PDF reader) and as a DXF (layers ticked), each scaled by two clicks on its long wall and a typed "
            "40.3 m, put round the test mill and shown in the picture; rendered small from above (processor, draft): "
            "judge the hall's thin dark walls, the column grid and the door's arc on the floor round the mill", order=2570)
@@ -2869,7 +2869,7 @@ def maker_plan(ctx):
 
 
 @line("maker.workshop", "Surroundings maker: a workshop round the mill, from the plan's layers", "0.2.486",
-      what="Fresing > Surroundings maker…, Workshop, More: the made-up hall's DXF under the test mill, its walls from the "
+      what="Top bar > Surroundings, Workshop, More: the made-up hall's DXF under the test mill, its walls from the "
            "layer A-WALL (pitched roof, eaves 7 m), the roller door from A-DOOR, high-bay lamps, Detail Full, the mill "
            "placed in the room's middle; a corner moved and back, the room's eaves changed; rendered small from outside "
            "and inside (processor, draft): judge four walls with a roof, the door's opening in the front wall, the mill "
@@ -2921,7 +2921,7 @@ def maker_workshop(ctx):
 
 @line("maker.looks", "Surroundings maker: workshop looks that are real – cladding, brick, roofs, floors, weather",
       "0.2.529",
-      what="Fresing > Surroundings maker…, Workshop, More: the made-up hall round the test mill with the standard looks "
+      what="Top bar > Surroundings, Workshop, More: the made-up hall round the test mill with the standard looks "
            "(grey-white sandwich panels RAL 9002 on a concrete plinth, anthracite trapezoid roof RAL 7016, concrete "
            "floor); every face wears a look, not a plain colour; one wall's Outside set to Brick and back, the roof's "
            "colour to RAL 5010 and back, Weather Old and back – none builds a mesh again; rendered small from the "
@@ -2978,7 +2978,7 @@ def maker_looks(ctx):
 
 
 @line("maker.crane", "Surroundings maker: an overhead crane that follows the workshop", "0.2.622",
-      what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – "
+      what="Top bar > Surroundings, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – "
            "10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to "
            "16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay, Lift and "
            "move is made again; it goes from the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across "
@@ -3031,7 +3031,7 @@ def maker_crane(ctx):
 
 
 @line("maker.jibs", "Surroundings maker: jib and gantry cranes in the workshop", "0.2.696",
-      what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a made-up hall round the test mill with a pillar jib, a "
+      what="Top bar > Surroundings, Workshop, More, 6 Cranes: a made-up hall round the test mill with a pillar jib, a "
            "wall jib, a gantry and a semi-gantry; each stands clear and has its Lift and move; the pillar jib is moved 1 m, "
            "the wall jib along its wall, the gantry's span changed – the same joints stay; rendered small from under the roof "
            "(processor, draft): judge four yellow cranes, an arm on a pillar beside the mill, an arm on the wall, a gantry on "
@@ -3084,7 +3084,7 @@ def maker_jibs(ctx):
 
 
 @line("maker.small_cranes", "Surroundings maker: a light crane in a garage, and the other small cranes", "0.2.703",
-      what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a garage round the test mill, too low for an overhead "
+      what="Top bar > Surroundings, Workshop, More, 6 Cranes: a garage round the test mill, too low for an overhead "
            "crane; Add crane hangs a light crane under its roof with its Lift and move; the roof raised 1 m takes it along, "
            "the same joints stay; then the single track, both on their own frame and the gantry on castors are put down in turn; "
            "the garage rendered small (processor, draft): judge a yellow bridge under the roof between two grey tracks, "
@@ -3133,7 +3133,7 @@ def maker_small_cranes(ctx):
 
 
 @line("maker.presets", "Surroundings maker: a ready-made hall, saved, used again and saved as an environment", "0.2.625",
-      what="Fresing > Surroundings maker…, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from "
+      what="Top bar > Surroundings, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from "
            "A preset); Save as my workshop… into a test folder and used again in the same project (More, step 10): the "
            "same rooms and doors; Save as environment… into a test folder: one collection with a light under every lamp, "
            "the project left as it was; the hall rendered small from inside (processor, draft): judge a large hall with "
@@ -3189,7 +3189,7 @@ def maker_presets(ctx):
 
 @line("maker.generate", "Surroundings maker: Generate… makes a workshop of each kind round the mill; Again, Back, a number",
       "0.2.671",
-      what="Fresing > Surroundings maker…, Workshop, Simple, Generate…: each of the seven kinds round the test mill, then a "
+      what="Top bar > Surroundings, Workshop, Simple, Generate…: each of the seven kinds round the test mill, then a "
            "machine shop with number 217, Again five times, Only the looks, Only the things, Back, and 217 typed again: the "
            "same workshop, the mill never moved; rendered small from inside (processor, draft): judge a machine shop with "
            "the mill on its free floor", order=2597)
@@ -3276,7 +3276,7 @@ def _drop_yard_ground(ob) -> None:
 
 @line("maker.roofs", "Surroundings maker: the four roofs – flat, pitched, mono-pitch, saw-tooth – and their roof steel",
       "0.2.633",
-      what="Fresing > Surroundings maker…, Workshop, More, 3 Rooms: the made-up hall round the test mill with a flat "
+      what="Top bar > Surroundings, Workshop, More, 3 Rooms: the made-up hall round the test mill with a flat "
            "roof on trusses, a pitched and a mono-pitch roof on rafters and a saw-tooth roof on rafters; each rendered "
            "small from outside and inside (processor, draft): judge the roof's shape, the saw-tooth's glass and the "
            "steel under the roof", order=2583)
@@ -3315,7 +3315,7 @@ def maker_roofs(ctx):
 
 
 @line("maker.mezzanine", "Surroundings maker: a mezzanine with a stair, and floor markings", "0.2.633",
-      what="Fresing > Surroundings maker…, Workshop, More, 7 Mezzanines and 8 Floor markings: in the made-up hall "
+      what="Top bar > Surroundings, Workshop, More, 7 Mezzanines and 8 Floor markings: in the made-up hall "
            "round the test mill Add along a wall makes a mezzanine with its stair, its deck height changed and timed; "
            "a walkway, a zone and a hatched area painted on the floor; rendered small (processor, draft): judge the "
            "posts, the yellow rails, the stair and the paint", order=2584)
@@ -3380,7 +3380,7 @@ def _plain_looks(scene) -> list:
     return swapped
 
 @line("maker.doors", "Surroundings maker: doors that open – roller, sectional, double and personnel doors", "0.2.499",
-      what="Fresing > Surroundings maker…, Workshop, More, 4 Doors and windows: study 0571's two-room example workshop "
+      what="Top bar > Surroundings, Workshop, More, 4 Doors and windows: study 0571's two-room example workshop "
            "made round the test mill (two roller doors, a sectional door, a double door, three personnel doors – each "
            "an app-made model with one joint); every door opened by its joint to 60 % and every part read back – the "
            "roller curtains wound on their rolls, the sectional's panels on their tracks, the leaves turned on their "
@@ -3516,7 +3516,7 @@ def maker_kept(ctx):
 
 @line("maker.terrain", "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
       "0.2.474",
-      what="Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept "
+      what="Top bar > Surroundings, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept "
            "flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke "
            "dragged as the brush tool does (each mouse point's time with its tiles), the Map view's picture, saved and "
            "opened again; rendered small (processor, draft): judge the crane level on its grey pad among soft green "
@@ -3627,7 +3627,7 @@ def scene_beach_waves(ctx):
 
 
 @line("maker.beach", "Surroundings maker: a beach with dunes and the sea, the crane half in the water", "0.2.674",
-      what="Fresing > Surroundings maker…, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of "
+      what="Top bar > Surroundings, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of "
            "water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, "
            "saved size; rendered small (processor, draft): judge the crane standing in the sea before a wet and a dry beach "
            "with grassy dunes, the coast going on at both sides", order=2597)
@@ -3667,7 +3667,7 @@ def maker_beach(ctx):
 
 
 @line("maker.buildings", "Surroundings maker: buildings and a yard on the ground, one moved", "0.2.626",
-      what="Fresing > Surroundings maker…, Outdoor > 8 Buildings: a hall round the test crane on hilly ground, an "
+      what="Top bar > Surroundings, Outdoor > 8 Buildings: a hall round the test crane on hilly ground, an "
            "office and a store fitted to the hill, an asphalt yard; the store dragged 24 steps as the mouse does (only "
            "its light form is worked out), put down and moved back (walls, aprons and ground made once each); every "
            "building's floor against the drawn ground, the crane's hall at 0; rendered small (processor, draft): judge "
@@ -3726,7 +3726,7 @@ def _move_store(scene, M, V, bid):
 
 
 @line("maker.real_place", "Real place: a village made from a map file, the machine on its meadow", "0.2.747",
-      what="Fresing > Surroundings maker…, Outdoor > Real place…: the invented village that ships with the app read from its "
+      what="Top bar > Surroundings, Outdoor > Real place…: the invented village that ships with the app read from its "
            "map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, "
            "houses –, stopped halfway first (the project must be as it was), made, the test crane put on the meadow; "
            "rendered small (processor, draft): judge the houses along the street, the crane on the grass, the small line "
@@ -3791,7 +3791,7 @@ def maker_world_ai(ctx):
 
 
 @line("maker.real_place_far", "The far land behind a real place: hills, woods, towns and a lake to the horizon", "0.2.747",
-      what="Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it "
+      what="Top bar > Surroundings, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it "
            "(nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), "
            "Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last "
            "houses, the lake, the town and the mountains in the haze", order=2598)
@@ -3951,7 +3951,7 @@ def maker_without_model(ctx):
 
 
 @line("maker.ground_edges", "Surroundings maker: painted grounds run into each other", "0.2.654",
-      what="Fresing > Surroundings maker…, Outdoor, 3 Ground: on a small (40 m) terrain round the test crane sand, mud, rock "
+      what="Top bar > Surroundings, Outdoor, 3 Ground: on a small (40 m) terrain round the test crane sand, mud, rock "
            "and asphalt are painted side by side. Every point keeps a ground (none black), the border is ragged beyond the "
            "paint, the paint itself is as painted, and the tufts, stones and lumps near the camera are there in the "
            "render and not in a saved project. Rendered small (processor, draft) from a person's height: judge sand between "
@@ -3994,7 +3994,7 @@ def maker_ground_edges(ctx):
 
 
 @line("maker.terrain_photo", "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)", "0.2.567",
-      what="Fresing > Surroundings maker…, Outdoor, 3 Ground, More: Look · Pick…. A made-up texture of Mine (colour, "
+      what="Top bar > Surroundings, Outdoor, 3 Ground, More: Look · Pick…. A made-up texture of Mine (colour, "
            "roughness and height pictures with grain, 2 m across, written in a test folder – nothing is downloaded) is "
            "given to the gravel swatch of the test terrain round the crane: its kind stays Gravel, it takes the "
            "texture's name, the ground reads the pictures by world position (no seam where the terrain's pieces "
@@ -4074,7 +4074,7 @@ def maker_terrain_photo(ctx):
 
 
 @line("scene.plants", "Surroundings maker: trees, bushes, rocks and grass painted on the ground", "0.2.569",
-      what="Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted "
+      what="Top bar > Surroundings, Outdoor: the test ground round the crane with six plant layers painted "
            "where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and "
            "stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked "
            "out again), the project saved (its plants' points emptied in the file) and opened again (the same plants "
@@ -4136,7 +4136,7 @@ def maker_plants(ctx):
 
 @line("scene.plants_brush", "Surroundings maker: the Plants and rocks step – add a layer, paint it with the Plants brush",
       "0.2.592",
-      what="Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: Add ▾ Bushes "
+      what="Top bar > Surroundings, Outdoor, 5 Plants and rocks on the test ground round the crane: Add ▾ Bushes "
            "and Boulders (the new layer is picked), the Plants brush dragged in a row along the pad as a mouse does it, "
            "one point at a time (the time of each mouse move with its plants), Erase over half of it, Density 0.5, "
            "Size 1.5, Shuffle, the eye off and on, and the Map's dots of every layer (at most 2,000 a layer); a stroke "
@@ -4195,7 +4195,7 @@ def maker_plants_brush(ctx):
 
 
 @line("scene.plants_region", "Surroundings maker: the plants of another part of the world (Region, From a place…)", "0.2.750",
-      what="Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: From a "
+      what="Top bar > Surroundings, Outdoor, 5 Plants and rocks on the test ground round the crane: From a "
            "place… with a port in Taiwan (Tropical coast) and then the Region list's Mediterranean, every painted "
            "place kept, back to no region gives the plants as before, the region kept after saving and opening; "
            "rendered small (processor, draft): judge stone pines, cypresses and olives, nothing pink or floating",
@@ -4249,7 +4249,7 @@ def maker_plants_region(ctx):
 
 
 @line("scene.water", "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them", "0.2.619",
-      what="Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and "
+      what="Top bar > Surroundings, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and "
            "a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge "
            "on the ground, the pond's level changed, saved and opened again; rendered small (processor, draft): judge "
            "water in dug banks and a river that follows the ground, nothing pink, black or floating", order=2596)
@@ -4296,7 +4296,7 @@ def maker_water_line(ctx):
 
 
 @line("scene.falling_water", "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them", "0.2.750",
-      what="Fresing > Surroundings maker…, Outdoor, 7 Water: a stream down a slope behind the test crane, two drops made in it "
+      what="Top bar > Surroundings, Outdoor, 7 Water: a stream down a slope behind the test crane, two drops made in it "
            "(2 m and 1 m, the function the click calls), a waterfall at the first and a weir with a gate at the second (the "
            "time), one setting changed, saved and opened again with the same falls; rendered small (processor, draft): judge "
            "white water falling over dark rock with foam below it, a concrete weir further down, no gap in the river",
@@ -5223,7 +5223,7 @@ def scene_vehicles(ctx):
 
 
 @line("scene.rail_tracks", "Railway tracks: a main line, a yard, a street across, one more point dragged", "0.2.737",
-      what="Fresing > Surroundings maker…, Outdoor > 10 Railway tracks through its own functions, beside the test crane on its terrain: two tracks of a main "
+      what="Top bar > Surroundings, Outdoor > 10 Railway tracks through its own functions, beside the test crane on its terrain: two tracks of a main "
            "line, a yard of four, a street that gives way; a bend put into the line and dragged (the time); saved and opened again; rendered small (processor, "
            "draft): judge the rails and turnouts, no ground over the sleepers, the street stopping at the stones", order=2599)
 def scene_rail_tracks(ctx):
@@ -5257,7 +5257,7 @@ def scene_rail_tracks(ctx):
 
 
 @line("scene.rail_works", "Railway bridges and tunnels: a tunnel, a bridge over a street, a steel bridge, one changed", "0.2.741",
-      what="Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, Put it on a track through its own functions, beside the test crane on its terrain: a "
+      what="Top bar > Surroundings, Outdoor > 10 Railway tracks, Put it on a track through its own functions, beside the test crane on its terrain: a "
            "tunnel through a hill, a concrete bridge over a street, a steel one over a hollow; the steel one made a lattice bridge (the time) and back; saved "
            "and opened again; rendered small (processor, draft): judge the open tunnel mouth, no ground on the street, the track without a gap on the bridges",
       order=2599)
@@ -5292,7 +5292,7 @@ def scene_rail_works(ctx):
 
 
 @line("scene.rail_work_kinds", "Railway bridges and tunnels: every kind of bridge and tunnel mouth, the one that fits, amount and age", "0.2.759",
-      what="Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, on the bridges' example: the bridge over the street taken away and put again with The one "
+      what="Top bar > Surroundings, Outdoor > 10 Railway tracks, on the bridges' example: the bridge over the street taken away and put again with The one "
            "that fits; the steel one made every kind that can stand there (the slowest one's time), the others refused with a sentence; the tunnel with all eight "
            "mouths; Few and Many; Old; saved and opened again; rendered small (processor, draft): judge the bridge that was proposed and what stands round it",
       order=2600)
@@ -5495,7 +5495,7 @@ def scene_vehicles_inside(ctx):                                          # task 
 
 
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
-      what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
+      what="Top bar > Surroundings, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
            "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "
            "(processor, draft): judge the cars between the lines, none on the pontoon's hatch, the slats of the multi-storey", order=2598)
 def scene_car_parks(ctx):
@@ -5525,7 +5525,7 @@ def scene_car_parks(ctx):
 
 
 @line("maker.area", "Surroundings maker: Generate a yard, quay or field round the machine; its pieces changed; a workshop put on a terrain", "0.2.757",
-      what="Fresing > Surroundings maker…, Outdoor, Generate a yard, quay or field…: each of the three kinds, small, round the test crane, which never "
+      what="Top bar > Surroundings, Outdoor, Generate a yard, quay or field…: each of the three kinds, small, round the test crane, which never "
            "moves; Again and Back; the yard's fence changed to steel pales; a hall put on level ground of its own with a road to its door; "
            "rendered small (processor, draft): judge a fenced yard at work: a hall, a gate on the road, stores, painted lines, vehicles and people, and trees outside",
       order=2599)

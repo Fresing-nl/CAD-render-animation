@@ -14,7 +14,7 @@ opens that group.
 <img class="panel" src="img/panel_tour.png" alt="The Learning hub stops on the left panel: Go and Next, OK, Problem and Change note…, Find stop no., the stops in four groups">
 
 **Make it (once per version)**
-1. **Fresing > Open the Learning hub** (or **Help > Make the Learning hub…**, then **Make it**). A card in the middle
+1. **Help > Open the Learning hub**. A card in the middle
    of the 3D view says **Making the Learning hub**: how far it is ("project 4 of 23 – Crane"), about how long it still
    takes, and that you can keep working.
 
@@ -24,13 +24,13 @@ opens that group.
    progress** brings the card back). **Stop making it** asks once; the projects made so far are kept, and making it
    again finishes the rest.
 2. When it is ready, the card comes up again (also when it was hidden): **Open it now**, or **Later** (then
-   **Fresing > Open the Learning hub**). If it could not be made, the card says what failed, where the log is, and
+   **Help > Open the Learning hub**). If it could not be made, the card says what failed, where the log is, and
    offers **Try again**. Save your own project first: changes that are not saved are lost when another project opens.
 
 <img class="panel" src="img/hub_card_ready.png" alt="The card The Learning hub is ready with Open it now and Later">
 
-(Made from **Help > Test the app – OK / Problem…**, **Open it now** opens the tester's hub – with OK, Problem, Note…
-and Copy results; **Try again** keeps it so. Made from the Fresing menu, Help's Make the Learning hub… or the Learn
+(Made from **Help > Something is wrong > Test the app – OK / Problem…**, **Open it now** opens the tester's hub – with OK, Problem, Note…
+and Copy results; **Try again** keeps it so. Made from Help > Open the Learning hub or the Learn
 window, it opens the learner's hub. While the backup question of a new start is on the screen, the card waits for it.)
 
 **Next** above the list sets the next stop up at once (it opens that stop's project when needed) – no **Go** after it.
@@ -41,9 +41,9 @@ and a folder "Learning hub 0.2.47 files" with the other projects. It is made new
 shows what this version can do.
 
 <a id="tour-test"></a>
-**Test the app – OK / Problem…** (Help menu) is the tester's way in: it opens the Learning hub of this version (and
+**Test the app – OK / Problem…** (Help > Something is wrong) is the tester's way in: it opens the Learning hub of this version (and
 makes it first when it is not made yet) with **OK**, **Problem**, **Note…** and **Copy results**. A learner never sees
-these; Fresing > Open the Learning hub opens the same stops without them.
+these; Help > Open the Learning hub opens the same stops without them.
 
 **Go through the stops**
 1. The **Learning hub stops** are on the left panel, under the Learning hub switch (only in a sample project). The stops are in four
@@ -63,7 +63,7 @@ these; Fresing > Open the Learning hub opens the same stops without them.
    stops make their file when you press Go (5 to 40 seconds) and the bottom line says where it went: the Learning hub's
    folder.
 4. (**OK**, **Problem**, **Note…**, the marks count and **Copy results** show only when the hub was opened from
-   **Help > Test the app – OK / Problem…**, the way a tester does. If you open it from the **Fresing** menu or the
+   **Help > Something is wrong > Test the app – OK / Problem…**, the way a tester does. If you open it from **Help > Open the Learning hub** or the
    Learn window you see **Go** at the top of the list and **Next**.)
    Look. Then click **OK** or **Problem** (click again to take the mark off). With a problem, click
    **Note…** and write in a few words what you saw.
@@ -80,8 +80,7 @@ project of the tour, also when you close the app.
 **Send the results.** Click **Copy results** and paste the text into the lead chat: the version, your PC,
 and every stop with OK / PROBLEM / – and your note. It is also saved as "Learning hub 0.2.47 results.txt".
 
-**Let it run by itself (10 to 15 minutes).** **More > Run every stop by itself** (or **Help > Fresing
-Render PC check…** and pick **Learning hub**) makes a fresh tour in the background, goes through every stop, checks
+**Let it run by itself (10 to 15 minutes).** **More > Run every stop by itself** (or **Help > Something is wrong > PC check…** and pick **Learning hub**) makes a fresh tour in the background, goes through every stop, checks
 what can be checked with numbers (the boom turned, the rod's eye stays on its pin, the platform is at 1.5 m,
 the tools go to their pockets…) and renders a small picture of each stop, or three frames of its motion. At
 the end "Fresing Render test tour.html" opens in your web browser (it is on the Desktop too): a card per stop

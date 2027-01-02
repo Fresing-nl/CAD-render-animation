@@ -41,7 +41,7 @@ def building() -> dict:
 
 
 # task 0447 (B3 row 8): the tester's words (OK / Problem, marks, Note…, Copy results) show only when the hub was
-# opened from Help > Test the app – OK / Problem… (task 0521, P7); a learner who opens it from the Fresing menu or the
+# opened from Help > Something is wrong > Test the app – OK / Problem… (task 0521, P7); a learner who opens it from Help or the
 # Learn window sees View / Next.
 TEST = {"on": False}
 
@@ -65,8 +65,7 @@ def progress_text() -> str:
 
 class FRESING_OT_tour_make(bpy.types.Operator):
     """Make the Learning hub: small projects from the app's own lesson models with every function set up, and a
-    panel to go through them stop by stop. Takes a few minutes in the background; then open it with Fresing > Open
-    the Learning hub"""
+    panel to go through them stop by stop. Takes a few minutes in the background; then open it with Help > Open the Learning hub"""
 
     bl_idname = "fresing.tour_make"
     fr_form = "window"
@@ -195,7 +194,7 @@ class FRESING_OT_tour_make(bpy.types.Operator):
                 if errors else ""
             hp.finish("ready", hub=hub, note=note)
             self.report({"WARNING" if errors else "INFO"},
-                        note or f"Learning hub ready ({data.get('seconds', 0):.0f} s): Fresing > Open the Learning hub")
+                        note or f"Learning hub ready ({data.get('seconds', 0):.0f} s): Help > Open the Learning hub")
             return {"PASS_THROUGH"}
         why = "; ".join(f"{k}: {v}" for k, v in errors.items()) or "it stopped half-way"
         hp.finish("failed", why=why[:300], log=log)
@@ -241,7 +240,7 @@ class FRESING_OT_tour_open(bpy.types.Operator):
     def execute(self, context):
         path = self.filepath or tour.ready_path(tour.default_folder(), _version())
         if not path or not os.path.isfile(path):
-            self.report({"ERROR"}, "No Learning hub for this version: Fresing > Open the Learning hub makes it")
+            self.report({"ERROR"}, "No Learning hub for this version: Help > Open the Learning hub makes it")
             return {"CANCELLED"}
         TEST["on"] = bool(self.test)
         bpy.ops.wm.open_mainfile(filepath=path)
@@ -357,7 +356,7 @@ class FRESING_OT_tour_go(bpy.types.Operator):
         st = tour.find(self.stop)
         folder, version = tour.tour_of_file(context.scene)
         if st is None or not folder:
-            self.report({"ERROR"}, "Open the Learning hub first (Fresing > Open the Learning hub)")
+            self.report({"ERROR"}, "Open the Learning hub first (Help > Open the Learning hub)")
             return {"CANCELLED"}
         path = tour.set_path(folder, version, st.set)
         if os.path.normcase(os.path.abspath(bpy.data.filepath)) != os.path.normcase(path):
@@ -576,7 +575,7 @@ def _redraw(context) -> None:
 
 
 def draw_help(layout) -> None:
-    """Help menu entry under the PC check (pccheck/ops.py draws it): the tester's way in (task 0521, P7)."""
+    """First entry under Something is wrong: the tester's way in (task 0521, P7)."""
     row = layout.row() if progress_text() else layout
     if row is not layout:
         row.enabled = False

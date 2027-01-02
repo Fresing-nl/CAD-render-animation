@@ -2,7 +2,7 @@
 and the joint sheet.
 
 Ships with the extension (task 0077): ``make.py`` runs it as its own program with Blender's Python and the bundled
-OpenCascade (Help > Make demo project, ``blender/demo.py``). No Blender, no imports from the rest of the app. Nothing of
+OpenCascade (Fresing > Make demo project, ``blender/demo.py``). No Blender, no imports from the rest of the app. Nothing of
 it is a real vessel, company or design: generic shapes from general engineering knowledge, sizes from one parameter
 set (``params.ShipParams``).
 

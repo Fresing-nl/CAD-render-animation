@@ -1,7 +1,7 @@
 """The app's own units (task 0536a, study 0536 route B) – no Blender.
 
 One place every panel, message, sheet and the 3D page asks how a quantity is written and read. Nothing here is
-visible yet: the choice (Fresing menu > Units, Settings > Units, ``fresing_units.json``) comes with task 0536b; until
+visible yet: the choice (Fresing > Settings… > Units, ``fresing_units.json``) comes with task 0536b; until
 then only the private ``_mm()`` formatters call ``show`` – with ``PLAIN``, so their text stays exactly as it was.
 
 **Stored values never change.** A project keeps SI (metres, kilograms, newtons, seconds, radians), except the settings

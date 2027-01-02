@@ -33,7 +33,7 @@ m/min), **{laid}** (m on the seabed) or **{hanging}** (m in the water). For exam
 these words stay as typed; a number the cable does not have yet shows "–".
 
 **Labels follow "Units for outputs".** In videos, stills and the 3D page's Film the live numbers are written in the
-project's **Units for outputs** ([Fresing > Units](#units)): with **Imperial** "Load {load} t" reads "Load 27 558 lb" and
+project's **Units for outputs** ([Fresing > Settings… > Units](#units)): with **Imperial** "Load {load} t" reads "Load 27 558 lb" and
 "Layback {layback} m" reads "Layback 105.0 ft" – the unit you typed after the field is replaced by the output's own (a
 cable's {speed} in ft/min). With metric units the label keeps the unit you typed (m/min stays m/min); only the decimal
 sign and the grouping of long numbers follow the choice. The words you type yourself are never changed.

@@ -1,31 +1,33 @@
 <a id="start-here"></a>
-## Start here – the Fresing menu
+## Start here – Fresing and Help
 
-At the top of the window, after **File, Edit, Render, Window, Help**, there is a menu **Fresing**. It holds the app's
-own things in one place, whatever workspace you are in (also in the Client view):
+The top bar has **Help**, **Fresing**, **Lead motions**, **Measure**, **Surroundings** and the AI setting for this
+project. When space is tight, the last four show icons. Hover for their names. The house between Measure and AI
+opens the [Surroundings maker](#surroundings-maker).
 
-- **Open the Learning hub** – opens the [Learning hub](#tour) of this version; when it is not made yet, it is made first
-  (in the background: the bottom line of the window shows how far it is, and the cancel icon beside **Still making it**
-  stops the build).
-- **Learn…** – the sample projects to learn on: View, Show me, Build it yourself ([Learn](#learn)).
-- **Search…** – one search over the app's functions, this guide and the lessons ([below](#app-search)).
-- **Unlock…** – the last row. It is always there so no row moves; it is greyed except in the Client view, where it
-  leaves it (it asks first). Help's **Test the app – OK / Problem…** is the tester's own entry, with OK / Problem marks.
-- **What's new in 0.2.…** – what this version brings (see below). A dot after it means you have not opened it yet.
-- **Show the Fresing panel** – brings the side panel back on the Fresing tab ([If the Fresing panel is gone](#panel-gone)).
-- **Show Blender's editors** / **Hide Blender's editors** – Blender's Outliner and Properties editor at the right
-  ([below](#blender-editors)).
-- **Show all of Blender** / **Back to the Fresing window** – all of Blender's own menus, tools and tabs, and back
-  ([below](#quiet-window)).
-- **Make demo project… / Open demo project** – the [demo project](#demo).
-- **User guide**, **Check for updates** – the same as in the Help menu (the Help menu keeps them).
-- **Tools and checks** – **Run the self-test**, **PC check…** and **Open the app folder** (the Tools folder with the
-  shortcuts that used to be in the Start menu; [One shortcut](#tools-and-checks)).
-- **Restore a backup…** – the automatic backups of the open project, and Restore ([below](#backups)).
-- **My usage…** – what the app counted about your work: Fresing Settings on its tab My usage ([below](#my-usage)).
-- **Settings…** – all of the app's own settings in one window ([below](#settings)).
-- **Set up again…** – the [first-start set-up](#first-start) again: your work, your PC, your folders, the Learning hub.
-- **Welcome screen…** – the welcome below, again.
+**Fresing** holds the tools for your work.
+
+- **Search…** finds [functions, guide pages and lessons](#app-search).
+- **Exploded views…**, **Screens…** and **Use the new Fresing looks…** open their own windows.
+- **Make demo project…** makes or opens a [demo](#demo). **Restore a backup…** lists [earlier copies](#backups).
+- **Show** brings back the [Fresing panel](#panel-gone), toggles [Blender’s editors](#blender-editors)
+  or switches between [Full access and the Fresing window](#quiet-window).
+- **Settings…** includes [Units](#units), [Look](#look) and [Keys](#keys). Search finds each page by name.
+  **Set up again…** repeats the [first set-up](#first-start). **My usage…** shows [your counts](#my-usage).
+- **Unlock…** asks before leaving the Client view. It stays grey in other workspaces.
+
+<img class="wide" src="img/quiet_menus.png" alt="Fresing menu and its Show submenu">
+
+**Help** holds the guide, lessons, news and checks.
+
+- **User guide** opens this guide. **Open the Learning hub** makes the [hub](#tour) first if needed.
+  While it runs, the same row shows progress with Cancel beside it. **Learn…** opens the [lessons](#learn).
+  **My learning list…** shows what you saved to learn later.
+- **What's new** has a dot until you read it. **Check for updates** looks for a newer version.
+- **Something is wrong** holds **Test the app – OK / Problem…**, [PC check…](#pc-check), **Self-test**,
+  **Last picture for support…** and [Open the app folder](#tools-and-checks).
+- **Welcome screen…** shows the introduction again. **About Fresing Render…** lists the version and licences.
+  **Blender** opens Blender's help, also in Full access.
 
 <a id="app-search"></a>
 ### Search the app: functions, the guide and the lessons
@@ -38,7 +40,7 @@ my renders* – and the rows come while you type, in three groups:
 - **Functions** – what the app can do, with where it sits ("Side panel: 5 Scene & Render > Turntable"). **Go there**
   opens that section of the side panel and points at the button for a few seconds. For a function of a menu
   (Settings…, My usage…) it opens that menu and says which line it is ("It is in the File menu › Save") – it never
-  runs the line itself: you click it.
+  runs the line itself. For **Units**, **Look** and **Keys**, **Go there** opens the Settings page directly.
 - **User guide** – sections of this guide that explain no single function ("Where are my renders?"). **Guide** opens
   the guide in your web browser at that section; a function's row has **Guide** too.
 - **Lessons** – steps of the lessons on the sample projects. **Show me** opens the lesson at that step in a new
@@ -130,19 +132,19 @@ Fresing Settings**. Your settings from before stay as they were.
 <a id="units"></a>
 #### Units – metric or imperial on your screen
 
-**Fresing > Units ▸** shows the units in use ("Units: Metric") and switches them in one click: **Metric**, **Imperial**
+**Fresing > Settings… > Units** shows the units in use ("In use: Metric") and switches them in one click: **Metric**, **Imperial**
 or one of your own named sets. The choice is yours, on this PC: every project you open shows your units, and nothing in
 a project changes – a project sent to a colleague opens in the colleague's own units. Blender's own number fields (part
 sizes, places, the camera) follow your unit of sizes (millimetres, or inches with Imperial).
 
 **Imperial** shows sizes below 1 m in inches (0.531 in) and distances in **feet + inches** – a 1.61 m distance reads
 **5′ 3 3/8″** (to the nearest 1/16″; **Feet + inches to** below makes it finer). The older Imperial in plain feet with
-decimals ("5.3 ft") is one choice in **Per kind… > Distances** (ft), and so is plain **in** (63.4 in) – both can be kept
+decimals ("5.3 ft") is one choice in **Per kind > Distances** (ft), and so is plain **in** (63.4 in) – both can be kept
 in your own set. Very small masses, forces, speeds and volumes keep two digits that count ("0.012 kN", not "0.0 kN").
 When you type a mass, "t" is a tonne and "sh tn" a US short ton: a bare "ton" or "tons" is refused with a line that
 asks which one you mean.
 
-**Per kind…** opens Fresing Settings on its tab **Units**:
+On the **Units** tab, expand **Per kind** to change individual units.
 
 - **In use** – the set and where it came from. Change one kind and it reads *Metric (changed)*: **Save** keeps the
   change in your own set of that name, **Save as…** under a new name. Metric and Imperial themselves never change. Your
@@ -174,7 +176,7 @@ Nothing stored changes: switching back shows the same numbers as before. The len
 
 <a id="units-organisation"></a>
 **Your company's units.** A company or department can bring its own unit presets in its [set-up file](#locations)
-(e.g. "US site" – imperial, kip). They show in **Fresing > Units ▸** and on the tab under their badge (**Company** or
+(e.g. "US site" – imperial, kip). They show in **Fresing > Settings… > Units** under their badge (**Company** or
 **Department**) with a lock: use one as it is, or press **Copy to mine** (the copy icon) to get your own "<name> (copy)"
 that you can change and save. The set-up file can also name a **standard**: as long as you have not chosen yourself,
 you use it (a department's standard before the company's), and a new project's **Units for outputs** start on it. Your
@@ -205,7 +207,7 @@ units stay as they were – kept as your own preset "<name> (kept)", and the app
 <a id="look"></a>
 ### Look: Dark, Fresing Light or Follow Windows; the app colour and the highlight colour
 
-**Fresing > Look** or the top of **Fresing > Settings… > Look.** How the whole app looks – kept for you like every
+**Fresing > Settings… > Look.** How the whole app looks – kept for you like every
 setting, never in a project:
 
 - **Dark** – dark grey panels with light text, as Blender looks. Every new user starts here.
@@ -381,9 +383,10 @@ about a newer backup when a project opens – stays a small popup that closes wh
 | Details (of a program) · Go to line … | 4 Motion > CNC machine |
 | Save as my own workspace… · Rename my workspace | Workspace (left panel) |
 | Export profile | Fresing > Settings… > My usage |
-| Make the Learning hub… · Note… | Fresing menu · a stop of the Learning hub |
-| Learn… · My learning list… · Restore a backup… · About Fresing Render | Fresing menu |
-| Make demo project… · Fresing Render PC check… | Help menu |
+| Open the Learning hub · Note… | Help menu · a stop of the Learning hub |
+| Learn… · My learning list… · About Fresing Render | Help menu |
+| Make demo project… · Restore a backup… | Fresing menu |
+| PC check… | Help > Something is wrong |
 
 <a id="locations"></a>
 ### Locations: the folders the app reads from
@@ -665,7 +668,7 @@ The 3D view reaches the right edge of the window: Blender's **Outliner** (its li
 **Properties editor** (below it) are hidden in every project – also in one saved with them. Fresing Render does not
 need them: the Fresing tab has the parts tree and every setting the app uses. They are for users who know Blender.
 
-- **Fresing > Show Blender's editors** brings both back at the right of the 3D view (Outliner on top, Properties
+- **Fresing > Show > Show Blender's editors** brings both back at the right of the 3D view (Outliner on top, Properties
   below, Blender's usual width). The same entry then says **Hide Blender's editors**.
 - Your choice is kept: every project you open, the Learning hub and the demo follow it, also after a restart (it is
   stored in Blender's settings folder, not in the project).
@@ -714,10 +717,10 @@ are hidden, so the window shows only what you need to look at your model and mak
     by itself) is in the sub-menu **Render > Blender** at the bottom.
   - **Window**: **Toggle Window Fullscreen**, **Show Status Bar** and **Save Screenshot…** – no new windows and no Next /
     Previous Workspace.
-  - **Help**: Fresing's lines as before; Blender's own (Manual, Support, User Communities, Release Notes, Report a Bug,
+  - **Help**: the same in Full access. Blender's own (Manual, Support, User Communities, Release Notes, Report a Bug,
     Save System Info …) are in the sub-menu **Blender** at the bottom.
 
-  <img class="wide" src="img/quiet_menus.png" alt="The File, Render, Window and Help menus in the quiet window">
+
 
 - **The side panel** shows only the **Fresing** tab: Blender's tabs Tool, View, Animation, **Item** (also while a part
   is selected) and glTF Variants are hidden. A tab of another add-on you installed still shows.
@@ -733,8 +736,8 @@ are hidden, so the window shows only what you need to look at your model and mak
 
 <img src="img/quiet_splash.png" alt="The start-up screen with the app's own lines">
 
-**To get it all back:** **Fresing > Show all of Blender**. It switches the project to the workspace **Full access**:
-Blender's menus (also its full File, Edit, Render, Window and Help menus), tools, workspace tabs, side-panel tabs, the
+**To get it all back:** **Fresing > Show > Show all of Blender**. It switches the project to the workspace **Full access**:
+Blender's menus (also its full File, Edit and Window menus), tools, workspace tabs, side-panel tabs, the
 Scene and View Layer fields, its start-up screen and File > New list come back at once. Nothing in your project is changed. The entry then says **Back to the Fresing window**: it hides them
 again and puts the project back in the workspace it was in before – and the window back in the app's layout, also
 when you picked one of Blender's own tabs (Animation, Modeling, Shading …) meanwhile, with the app's editors: a
@@ -756,11 +759,11 @@ If you know Blender and switch often, turn on **Fresing Settings > Look > Show t
 already know Blender** in the [first-start set-up](#first-start)). A pill **Fresing Render | Blender** then sits at the
 right end of the top bar, in every workspace and in all of Blender. The green half is where you are:
 
-- Click **Blender**: the green slides across (150 ms) and all of Blender shows – exactly as **Fresing > Show all of
+- Click **Blender**: the green slides across (150 ms) and all of Blender shows – exactly as **Fresing > Show > Show all of
   Blender**.
 - Click **Fresing Render**: the green slides back and the Fresing window returns, in the workspace you were in.
 - In a narrow window (1920 px with Windows' display scaling at 125 %) it reads **Fresing | Blender**.
-- It is not shown in the **Client view**, and it is off by default: then nothing is drawn there. **Fresing > Show all
+- It is not shown in the **Client view**, and it is off by default: then nothing is drawn there. **Fresing > Show > Show all
   of Blender** always works, with the switch or without it. Your choice is kept for you (not in a project).
 - The green follows the [app colour](#colours). The switch costs the same on a model of 11,000 parts as on a small
   one: about 2 ms (measured on the 4-core test machine).
@@ -770,7 +773,7 @@ right end of the top bar, in every workspace and in all of Blender. The green ha
 
 Blender has a key for almost everything, and a few of them delete or change your model in one press. Outside
 **Full access** those keys do nothing to the project; the status bar at the bottom says *"That is a Blender key –
-Fresing > Show all of Blender gives you Blender's keys"*:
+Fresing > Show > Show all of Blender gives you Blender's keys"*:
 
 - **Shift+D**, **Alt+D** (copies), **Ctrl+J** (join), **Ctrl+P**, **Alt+P** (parent),
   **Ctrl+A** (apply), **M**, **Shift+M** (collections), **Shift+A** (add), **Ctrl+H**, **Ctrl+0 … Ctrl+5**, **Tab**,
@@ -844,14 +847,14 @@ every place and a filter box. A list the workspace hides is greyed: its tooltip 
 workspace"*. In the **Client view** Find in lists only what the Client view shows. A part that is in no list says
 **Not in any list**.
 
-**Blender's keys and menu back:** **Fresing > Show all of Blender** (or Workspace > Full access) gives every key but
+**Blender's keys and menu back:** **Fresing > Show > Show all of Blender** (or Workspace > Full access) gives every key but
 F12, Ctrl+F12 and Alt+M and Blender's own right-click menu back at once; **Back to the Fresing window** takes them away again. If you moved one of
 these actions to another key in Blender's Preferences, that key is not swallowed: only the keys above are.
 
 <a id="keys"></a>
 ### All keys in one list – change Fresing's own
 
-**Fresing > Keys…** (also at the end of **Help**) opens Fresing Settings on its tab **Keys**: every key and mouse
+**Fresing > Settings… > Keys** opens Fresing Settings on its tab **Keys**: every key and mouse
 action of the app, in five groups – **Move the view** (turn, pan, zoom with the mouse and a touchpad, the number pad
 views, Home), **Select**, **Fresing's own keys**, **Blender keys that still work** and, greyed, **Blender keys that do
 nothing outside Full access** ("works in Full access"). Each row says what the key does and where it works. Type in the
@@ -876,7 +879,7 @@ browser: print it there or save it as a PDF.
 
 **Blender's own key settings** opens Blender's Preferences > Keymap. That is Blender's list: it changes Blender's keys
 (used in Full access), not Fresing's. It works only in **Full access**: in every other workspace the button is greyed,
-as Edit > Preferences is hidden there (Fresing > Show all of Blender, or in the Client view Workspace > Full access).
+as Edit > Preferences is hidden there (Fresing > Show > Show all of Blender, or in the Client view Workspace > Full access).
 
 <a id="saving"></a>
 ### Saving a project – its name
@@ -1044,7 +1047,7 @@ in **Fresing > Settings…**.
    <img class="panel" src="img/first_setup_company.png" alt="Step 4 Your company and your folders: the set-up file in use and what it sets, your STEP models folder, where renders go">
 
 5. **The Learning hub** – **Make it now** makes it in the background (the card in the main window shows how far it
-   is; go on with Next meanwhile), or later with **Fresing > Open the Learning hub**.
+   is; go on with Next meanwhile), or later with **Help > Open the Learning hub**.
 
    <img class="panel" src="img/first_setup_hub.png" alt="Step 5 Learning hub: Making the Learning hub, project 1 of 54, go on with Next meanwhile">
 
@@ -1068,7 +1071,7 @@ set-up file says to skip it (see `docs/COMPANY-USE.md`).
 <a id="welcome"></a>
 ### The welcome window
 
-**Fresing > Welcome screen…** shows a short welcome: what the app is for, and the Learning hub with how long making
+**Help > Welcome screen…** shows a short welcome: what the app is for, and the Learning hub with how long making
 it takes ("about 12 minutes" – measured on the 4-core test machine; once you have made the tour, the time it took on
 your PC). While it is made, the time left is worked out from the projects made so far. **Open the Learning hub** makes the tour in the background and offers to open it when it is ready. (Before
 0.2.235 this welcome showed at the first starts; the set-up above took its place.)
@@ -1089,7 +1092,7 @@ opens it:
    Learning hub – 1 lesson model changed** (the button names what it makes). When it is
    ready, open it: the Learning hub panel marks the new stops "– New" and the changed ones "– Changed", and says
    which test models are new or changed since the version you had.
-3. **Cancel** = later: What's new stays in the **Fresing** menu (with a dot) until you open it.
+3. **Cancel** = later: What's new stays in the **Help** menu (with a dot) until you open it.
 
 It never shows after going back to an older version or installing the same version again.
 

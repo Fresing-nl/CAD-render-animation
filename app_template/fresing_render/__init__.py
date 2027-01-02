@@ -182,7 +182,7 @@ def _after_load(_dummy=None):
 
 
 # ---------------------------------------------------------------------------
-# Help > Fresing Render user guide
+# Help > User guide
 # ---------------------------------------------------------------------------
 
 GUIDE_FILE = "user_guide.html"

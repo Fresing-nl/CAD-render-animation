@@ -1238,12 +1238,12 @@ if (Test-Path -LiteralPath $PcCheck) {
     MakeShortcut (Join-Path $Tools "PC check (quick).lnk") $BlenderExe "--background --python `"$PcCheck`" -- `"$Desktop`" quick" "Check every main function quickly (about 3 minutes). Drop a STEP file on it to test your own model too"
     MakeShortcut (Join-Path $Tools "PC check (full).lnk") $BlenderExe "--background --python `"$PcCheck`" -- `"$Desktop`" full" "Check every function of the app on this PC (about 15 minutes). Drop a STEP file on it to test your own model too"
     # Heavy (task 0033): a big generated machine, 4K pictures and a 10 s video; 10-20 minutes. Started on purpose.
-    MakeShortcut (Join-Path $Tools "PC check (heavy).lnk") $BlenderExe "--background --python `"$PcCheck`" -- `"$Desktop`" heavy" "Load this PC like real work: a big machine, 4K pictures and a 10 second video (about 10 to 20 minutes). Cancel it in the app: Help > Cancel Fresing Render PC check"
+    MakeShortcut (Join-Path $Tools "PC check (heavy).lnk") $BlenderExe "--background --python `"$PcCheck`" -- `"$Desktop`" heavy" "Load this PC like real work: a big machine, 4K pictures and a 10 second video (about 10 to 20 minutes). Cancel it in the app: Help > Something is wrong > Cancel beside PC check"
     # Stress (task 0315): a made-up 10,000-part model, every heavy action timed; 10-20 minutes. Started on purpose.
-    MakeShortcut (Join-Path $Tools "PC check (stress).lnk") $BlenderExe "--background --python `"$PcCheck`" -- `"$Desktop`" stress" "Stress test with a made-up 10,000-part model: every heavy action timed and compared with the last Stress run (takes long: about 10 to 20 minutes). Cancel it in the app: Help > Cancel Fresing Render PC check"
+    MakeShortcut (Join-Path $Tools "PC check (stress).lnk") $BlenderExe "--background --python `"$PcCheck`" -- `"$Desktop`" stress" "Stress test with a made-up 10,000-part model: every heavy action timed and compared with the last Stress run (takes long: about 10 to 20 minutes). Cancel it in the app: Help > Something is wrong > Cancel beside PC check"
 }
 
-# The user guide lives inside the installed extension (Help > Fresing Render user guide opens the same
+# The user guide lives inside the installed extension (Help > User guide opens the same
 # file), so it always matches the installed version. The shortcut opens it in the web browser.
 $Guide = Join-Path (Split-Path -Parent $Manifest) "guide\user_guide.html"
 $GuideLnk = Join-Path $Tools "User guide.lnk"
@@ -1388,7 +1388,7 @@ Set-Content -LiteralPath (Join-Path $InstallDir "installed.txt") -Value "Fresing
 Write-Host ""
 Write-Host "Done. Start 'Fresing Render' from the Desktop." -ForegroundColor Green
 Write-Host "New versions: the app shows 'Update available' at start-up; one click on Update now installs them."
-Write-Host "Tip: run the self-test once (in the app: Fresing > Tools and checks > Run the self-test); it writes a report on the Desktop."
-Write-Host "After an update: Fresing > Tools and checks > PC check tests every main function on this PC."
+Write-Host "Tip: run the self-test once (in the app: Help > Something is wrong > Self-test); it writes a report on the Desktop."
+Write-Host "After an update: Help > Something is wrong > PC check tests every main function on this PC."
 Write-Host "Self-test, PC checks, safe start and user guide are also shortcuts in $Tools"
 Write-Host "To remove Fresing Render later: Settings > Apps > Installed apps, or 'Uninstall Fresing Render' in $InstallDir"

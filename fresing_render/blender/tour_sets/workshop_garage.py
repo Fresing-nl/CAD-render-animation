@@ -31,8 +31,8 @@ def _check_garage(scene):
 stop("maker_garage", MOTION, "workshop_garage", "A light crane in a garage",
      "The test mill in a garage far too low for an overhead crane. A light crane hangs under the roof instead: two thin "
      "tracks along the walls, a slim bridge across them and a small chain hoist. Playing: the hook goes up and across, "
-     "over the machine's table, its push-button pendant clear of the column. Open Fresing > Surroundings maker…, tab Workshop, More, step 6 Cranes and press Add crane: the app picks the "
+     "over the machine's table, its push-button pendant clear of the column. Open Top bar > Surroundings, tab Workshop, More, step 6 Cranes and press Add crane: the app picks the "
      "crane by the room's size. The list beside it has a single track, both on their own frame, and a gantry on castors "
      "too. The line under the buttons says that the app does not check whether the roof can carry it.",
-     where="Fresing > Surroundings maker… (Workshop, More, 6 Cranes)", since="0.2.703", animation=GARAGE_ANIM, at=0.5,
+     where="Top bar > Surroundings (Workshop, More, 6 Cranes)", since="0.2.703", animation=GARAGE_ANIM, at=0.5,
      play=True, check=_check_garage, auto="clip", models=ALL, order=1045.8)

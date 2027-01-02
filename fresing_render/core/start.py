@@ -144,7 +144,7 @@ def started(state: dict, version: str, shows: str) -> dict:
     """The state after a start of ``version`` that showed ``shows`` (the result of ``decide``).
 
     The welcome keeps ``last_run`` empty until the user answers it (so a user who closes the app at once is welcomed
-    again); What's new remembers the versions and stays in the Fresing menu until it is opened once."""
+    again); What's new remembers the versions and stays in the Help menu until it is opened once."""
     state = json.loads(json.dumps(state))
     if shows in ("setup", "welcome"):     # every start that shows it counts: at most WELCOME_STARTS starts
         w = state["welcome"]
@@ -203,7 +203,7 @@ def opened_whats_new(state: dict) -> dict:
 
 
 def whats_new_pending(state: dict) -> bool:
-    """Is What's new waiting in the Fresing menu (shown at start, not opened yet)?"""
+    """Is What's new waiting in the Help menu (shown at start, not opened yet)?"""
     wn = state.get("whats_new", {})
     return bool(wn.get("to")) and not wn.get("opened", True)
 

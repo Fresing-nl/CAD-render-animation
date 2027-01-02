@@ -94,7 +94,7 @@ your PC.
 - **Update both on the same day.** House Planner and Fresing Render must use the same version of the Toolbox folder
   (today 0.2). When House Planner (or another Toolbox tool) is newer, the panel and the status bar say **The other
   Toolbox tools are newer than this Fresing Render – update Fresing Render to take houses from House Planner again**:
-  update Fresing Render (Fresing > Check for updates, then Update now). A house an older House Planner sent is refused with "written by an
+  update Fresing Render (Help > Check for updates, then Update now). A house an older House Planner sent is refused with "written by an
   older tool": update House Planner and send it again.
 - **In the Client view** no house is taken: the panel says **Leave the Client view to bake the house waiting**. Pick
   another workspace in the **Workspace** row at the top of the side panel, then Bake now.

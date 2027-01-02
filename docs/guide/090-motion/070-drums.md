@@ -8,7 +8,7 @@ rope comes off wrap by wrap and layer by layer in the groove. On a carousel the 
 while the carousel turns, and the loading arm swings along with the turn being paid out. The one cable speed of
 **Cables and paths** drives it all.
 
-**Learn it:** [step by step](#learn-drums) in Fresing > Learn….
+**Learn it:** [step by step](#learn-drums) in Help > Learn….
 
 <img class="panel" src="img/panel_spools.png" alt="Drums and carousels: a drum and a carousel in the list, the drum chosen: how much is on it, the grooves, the level wind that follows the layer, the fold More open">
 

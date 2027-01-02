@@ -11,14 +11,14 @@ general sizes.
 <img class="panel" src="img/demo_crane.jpg" alt="The demo ship's deck crane: pedestal with ladder and platform, the cab, two luffing cylinders under the boom, the ball hook">
 
 **Make it (once per version)**
-1. **Help > Make demo project…**, pick **Vessel in a wind park**, then **Make it**. It is made in the background in a
+1. **Fresing > Make demo project…**, pick **Vessel in a wind park**, then **Make it**. It is made in the background in a
    minute or two; the bottom line of the window shows how far ("Writing the model 1/3", "Importing", "Joints 10/13",
    "Animation"). You can keep working.
-2. To stop it: **Help > Cancel demo project**. The unfinished project is removed. Earlier demos stay. The bottom line says "Stopping the demo
+2. To stop it: **Fresing > Cancel beside Make demo project**. The unfinished project is removed. Earlier demos stay. The bottom line says "Stopping the demo
    project …" until every program the build had started has ended (a few seconds); then **Make it** works again, as
    often as you like. If a model cannot be read, the message names its file, and the folder keeps "Make demo log.txt"
    with what happened, line by line.
-3. When it is ready a small window says so: click **Open demo project**. Later: **Help > Open demo project**, or **Demo project** on the start screen and in your favourites: it opens the demo of this version when it is made (the start screen has **Make again** beside it) and the Make window only when it is not. Save
+3. When it is ready a small window says so: click **Open demo project**. Later: **Fresing > Make demo project… > Open demo project**, or **Demo project** on the start screen and in your favourites: it opens the demo of this version when it is made (the start screen has **Make again** beside it) and the Make window only when it is not. Save
    your own project first: changes that are not saved are lost when another project opens.
 
 Each build gets a new **Build-…** folder under **Documents\Fresing Render\Demo** or the folder you chose.
@@ -84,12 +84,12 @@ picks the newest finished build of this version. Earlier builds and your own fil
 A **demo kit** is a demo project someone made for the app – its own model and animation – in one **.zip** file. The
 app's own demo needs no kit; a kit adds a demo of its own to the list.
 
-1. **Help > Make demo project…** lists the demos: the app's own, then every kit you added (its name and kit version).
+1. **Fresing > Make demo project…** lists the demos: the app's own, then every kit you added (its name and kit version).
 2. **Add a demo kit…** under the list: pick the kit's .zip. The app checks it and keeps a copy in its settings folder;
    the kit is now in the list. Adding a newer zip of the same kit replaces the older one.
 3. Pick the kit in the list and click **Make it**: its demo is made in the background like the app's own (the bottom
-   line shows how far, **Help > Cancel demo project** stops it). It goes to
-   **Documents\Fresing Render\Demo\Kits\<kit>\Build-…\<version>**, next to the app's own demo. **Help > Open <kit name>**
+   line shows how far, **Fresing > Cancel beside Make demo project** stops it). It goes to
+   **Documents\Fresing Render\Demo\Kits\<kit>\Build-…\<version>**, next to the app's own demo. **Fresing > Make demo project… > Open <kit name>**
    opens it. A kit with films puts them in the render queue once ([A demo kit's films](#kit-films)).
 4. **Remove** (next to Add a demo kit…, with the kit picked) takes the kit off the list; a demo already made from it
    stays.

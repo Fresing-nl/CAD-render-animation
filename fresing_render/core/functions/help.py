@@ -18,25 +18,25 @@ fn(id="settings.side_look", order=210, common=True, task_ws=('essentials', 'sale
 fn(id="learn.hub", order=230, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Learning hub", title="Learning hub: View, Show me or Build it yourself in one click", family="help",
    panel="FRESING_PT_hub", button="fresing.hub_mode", guide="learning-hub", pccheck=("panel.two",), lesson="ws_education:2", since="0.2.197", changed="0.2.555")
 fn(id="learn.list", short="Learning list", order=250, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="My learning list: guide, Learning hub and done, ticked by itself after use on 3 days",
-   family="help", panel="TOPBAR_MT_fresing", button="fresing.learn_window", guide="learning-list", tour=("learn",),
+   family="help", panel="TOPBAR_MT_help", button="fresing.learn_window", guide="learning-list", tour=("learn",),
    pccheck=("app.learning",), since="0.2.160", changed="0.2.197")
 
 # ----- learning: lessons on the sample projects (task 0230) -----
 fn(id="learn.window", order=270, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Learn", headline=True, title="Learn: sample projects to View, Show me or Build it yourself", family="help",
-   panel="TOPBAR_MT_fresing", button="fresing.learn_lessons", guide="learn", tour=("lessons",),
+   panel="TOPBAR_MT_help", button="fresing.learn_lessons", guide="learn", tour=("lessons",),
    pccheck=("app.lessons",), since="0.2.189", changed="0.2.197")
 fn(id="learn.practice", order=275, short="Practice path", title="Practice path: the lessons to do in order before you set "
    "up a machine of your own, the minutes each takes and a tick when you finished it in Build it yourself", family="help",
-   panel="TOPBAR_MT_fresing", button="fresing.learn_lessons", guide="learn-practice-path", tour=("lessons",),
+   panel="TOPBAR_MT_help", button="fresing.learn_lessons", guide="learn-practice-path", tour=("lessons",),
    pccheck=("app.lesson_winch_film",), since="0.2.599")
 fn(id="learn.fresing_projects", order=280, short="Fresing projects", title="Fresing projects: learning projects of the Fresing assets pack, opened as a copy",
-   family="help", panel="TOPBAR_MT_fresing", button="fresing.learn_project", text="Open a copy", guide="learn-fresing-projects",
+   family="help", panel="TOPBAR_MT_help", button="fresing.learn_project", text="Open a copy", guide="learn-fresing-projects",
    pccheck=("assets.small",), since="0.2.293")
-fn(id="learn.show_me", order=290, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Show me", title="Show me: the app does each step of a lesson", family="help", panel="TOPBAR_MT_fresing",
+fn(id="learn.show_me", order=290, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Show me", title="Show me: the app does each step of a lesson", family="help", panel="TOPBAR_MT_help",
    button="fresing.learn_start", text="Show me", guide="learn-show-me", tour=("lessons",), pccheck=("app.lessons",),
    since="0.2.189", changed="0.2.317")
 fn(id="learn.build", order=300, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Build it", title="Build it yourself: a lesson that waits until you did each step", family="help",
-   panel="TOPBAR_MT_fresing", button="fresing.learn_start", text="Build it yourself", guide="learn-build",
+   panel="TOPBAR_MT_help", button="fresing.learn_start", text="Build it yourself", guide="learn-build",
    tour=("lessons",), pccheck=("app.lessons",), since="0.2.189", changed="0.2.317")
 
 # task 0537c: one search inside the app (the guide's own rules, task 0537a)
@@ -58,28 +58,28 @@ fn(id="help.allow_online", order=2660, common=True, task_ws=('essentials', 'sale
    "the app off line shows who decides instead", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.allow_online", guide="allow-online", tour=("update_window",), pccheck=("online.allow",),
    workspaces=_WORK + ("lifting",), since="0.2.446")      # not the Client view: it changes no preference there          # task 0520 (P8)
-fn(id="help.pc_check", order=2670, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="PC check", family="help", panel="TOPBAR_MT_help", button="fresing.pc_check",
+fn(id="help.pc_check", order=2670, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="PC check", family="help", panel="TOPBAR_MT_fresing_tools", button="fresing.pc_check",
    guide="pc-check", pccheck=("app.start",), since="0.2.24", changed="0.2.320")
 fn(id="help.tour", order=2680, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Learning hub", family="help", panel="TOPBAR_MT_help", button="fresing.tour_make",
    guide="tour", pccheck=("tour.make_1", "tour.make_2", "tour.make_3", "tour.make_4", "tour.make_5",
                              "tour.make_6"), since="0.2.47", changed="0.2.370")
 fn(id="help.tour_test", order=2690, short="Test the app",
    title="Test the app – OK / Problem…: the Learning hub with OK, Problem and notes; Go shows the look and makes the file, "
-         "Find stop no.", family="help", panel="TOPBAR_MT_help", button="fresing.tour_test", guide="tour-test",
+         "Find stop no.", family="help", panel="TOPBAR_MT_fresing_tools", button="fresing.tour_test", guide="tour-test",
    pccheck=("tour.go_shows",), since="0.2.370")
-fn(id="help.demo", order=2700, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Demo project: Vessel in a wind park", family="help", panel="TOPBAR_MT_help",
+fn(id="help.demo", order=2700, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Demo project: Vessel in a wind park", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.demo_project", guide="demo", tour=("demo",), pccheck=("demo.cancel",), since="0.2.68",
    changed="0.2.685")
 fn(id="help.demo_kits", order=2710, title="Demo kits: add a demo project from a zip, make it, remove it", family="help",
-   panel="TOPBAR_MT_help", button="fresing.demo_kit_add", guide="demo-kits", pccheck=("demo.kit",), since="0.2.178",
+   panel="TOPBAR_MT_fresing", button="fresing.demo_kit_add", guide="demo-kits", pccheck=("demo.kit",), since="0.2.178",
    workspaces=_WORK + ("lifting",))          # not in the Client view: a kit is code that runs in the app
 fn(id="help.demo_kit_films", order=2715, short="Kit films queued", title="Demo kits: the kit's films wait in this PC's render queue after Make",
-   family="help", panel="TOPBAR_MT_help", button="fresing.demo_project", guide="kit-films", pccheck=("demo.kit",),
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.demo_project", guide="kit-films", pccheck=("demo.kit",),
    since="0.2.602", workspaces=_WORK + ("lifting",))     # task 0769: the films a kit's last stage put in the queue
 fn(id="help.start_here", short="Start here", order=2720, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="Fresing menu: Learning hub, What's new, guide, checks in one place", family="help",
-   panel="TOPBAR_MT_fresing", button="fresing.tour_take", guide="start-here", tour=("start_here",),
+   panel="TOPBAR_MT_help", button="fresing.tour_take", guide="start-here", tour=("start_here",),
    pccheck=("app.start_here",), since="0.2.155", changed="0.2.197")
-fn(id="help.welcome", order=2730, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Welcome", title="Welcome for a new user: take the Learning hub", family="help", panel="TOPBAR_MT_fresing",
+fn(id="help.welcome", order=2730, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Welcome", title="Welcome for a new user: take the Learning hub", family="help", panel="TOPBAR_MT_help",
    button="fresing.welcome", guide="welcome", tour=("start_here",), pccheck=("app.start_here",), since="0.2.155")
 fn(id="help.first_setup", order=2740, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Set up again",
    title="First-start set-up: your work, your PC, your company's set-up file and folders, the Learning hub "
@@ -110,19 +110,19 @@ fn(id="help.pick_row", order=2785, short="Pick level", title="What a click picks
    family="help", panel="VIEW3D_HT_header", button="fresing.pick_step", guide="pick-row", tour=("pick_row",),
    pccheck=("app.pick_row",), since="0.2.481", workspaces=("cnc", "offshore", "product", "education", "lifting", "client"))
 fn(id="help.whats_new", order=2790, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="What's new", title="What's new after an update, with an update of the Learning hub's new and changed lesson models",
-   family="help", panel="TOPBAR_MT_fresing", button="fresing.whats_new", guide="whats-new-start",
+   family="help", panel="TOPBAR_MT_help", button="fresing.whats_new", guide="whats-new-start",
    tour=("start_here",), pccheck=("app.start_here",), since="0.2.155")
-fn(id="help.show_panel", order=2800, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Show the panel", title="Show the Fresing panel", family="help", panel="VIEW3D_HT_header",
+fn(id="help.show_panel", order=2800, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Show the panel", title="Show the Fresing panel", family="help", panel="TOPBAR_MT_fresing_show",
    button="fresing.show_panel", guide="panel-gone", tour=("panel_back",), pccheck=("app.layout",), since="0.2.150")
-fn(id="help.blender_editors", order=2810, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Blender editors", title="Blender's Outliner and Properties hidden; Fresing > Show Blender's editors brings "
-   "them back; a solid side panel", family="help", panel="TOPBAR_MT_fresing", button="fresing.blender_editors",
+fn(id="help.blender_editors", order=2810, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Blender editors", title="Blender's Outliner and Properties hidden; Fresing > Show > Show Blender's editors brings "
+   "them back; a solid side panel", family="help", panel="TOPBAR_MT_fresing_show", button="fresing.blender_editors",
    guide="blender-editors", pccheck=("app.editors",), since="0.2.179")
 fn(id="help.quiet_window", order=2820, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Quiet window", title="A quiet window: the 3D view header, top bar, "
-   "start-up screen and File > New without Blender's editing parts", family="help", panel="VIEW3D_HT_header",
+   "start-up screen and File > New without Blender's editing parts", family="help", panel="TOPBAR_MT_fresing_show",
    button="fresing.blender_all", guide="quiet-window", pccheck=("app.quiet",), since="0.2.184", changed="0.2.286",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))     # not the Client view: greyed there
-fn(id="help.blender_all", order=2830, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="All of Blender", title="Fresing > Show all of Blender / Back to the Fresing window", family="help",
-   panel="TOPBAR_MT_fresing", button="fresing.blender_all", guide="quiet-window", pccheck=("app.quiet",),
+fn(id="help.blender_all", order=2830, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="All of Blender", title="Fresing > Show > Show all of Blender / Back to the Fresing window", family="help",
+   panel="TOPBAR_MT_fresing_show", button="fresing.blender_all", guide="quiet-window", pccheck=("app.quiet",),
    since="0.2.184", changed="0.2.286", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0647: the Blender switch (study 0297, owner's picks; only with Settings > Colours > Show the Blender switch on)
 fn(id="help.blender_switch", order=2835, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Blender switch", title="The Blender switch: a pill Fresing Render | Blender at the top "
@@ -134,7 +134,7 @@ fn(id="help.blender_switch", order=2835, common=True, task_ws=('essentials', 'sa
 fn(id="help.quiet_menus", order=2840, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Shorter menus", title="Shorter top-bar menus (File, Render, Window, Help with a "
    "sub-menu Blender) and only the Fresing tab in the side panel outside Full access; the app's Render menu in Full "
    "access too (Blender's under Render > Blender)", family="help",
-   panel="TOPBAR_MT_fresing", button="fresing.blender_all", guide="quiet-menus", pccheck=("app.menus",),
+   panel="TOPBAR_MT_fresing_show", button="fresing.blender_all", guide="quiet-menus", pccheck=("app.menus",),
    since="0.2.270", changed="0.2.286", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 
 # task 0253: Blender's keys outside Full access, F12 / Ctrl+F12, the right-click menu (study 0222 package B)
@@ -154,12 +154,12 @@ fn(id="view.find_in", order=2865, common=True, task_ws=('essentials', 'sales', '
    pccheck=("view.find_in",), since="0.2.484")          # task 0658 (Stress line: stress.find_in)
 fn(id="settings.keys", order=2870, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Keys", title="Keys: every key of the app in one list – moving the view, "
    "selecting, Fresing's own, Blender's –, search, change Fresing's own keys (kept over a restart), a printable key "
-   "sheet; Fresing > Keys…", family="help", panel="TOPBAR_MT_fresing", button="fresing.keys", guide="keys",
+   "sheet; Fresing > Settings… > Keys", family="help", panel="TOPBAR_MT_fresing", button="fresing.keys", guide="keys",
    tour=("keys_tab",), pccheck=("settings.keys",), lesson="basics_view:2", since="0.2.256")          # task 0295
 
 fn(id="help.units", order=2875, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Units", title="Units: Metric or Imperial for "
    "your screen, or your own named set; a unit and decimals per kind of measurement, decimal comma or point, kn or kt; "
-   "a project's Units for outputs; Fresing > Units", family="help", panel="TOPBAR_MT_fresing", button="fresing.units_use",
+   "a project's Units for outputs; Fresing > Settings… > Units", family="help", panel="TOPBAR_MT_fresing", button="fresing.units_use",
    guide="units", tour=("units_tab",), pccheck=("app.units",), since="0.2.480", changed="0.2.582")  # task 0536b, 0705
 
 fn(id="help.units_org", order=2877, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Company units", title="Company units: a company's or "
@@ -178,12 +178,12 @@ fn(id="help.settings", order=2890, common=True, task_ws=('essentials', 'sales', 
    pccheck=("app.settings", "settings.kept"), since="0.2.201", changed="0.2.206")
 fn(id="help.windows", order=2900, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Function windows", title="Function windows: Make a crane, Save as my own "
    "workspace, the PC check and the other forms open in a window of their own that stays open while you work, can go "
-   "onto another screen and opens again where it was", family="help", panel="TOPBAR_MT_fresing",
+   "onto another screen and opens again where it was", family="help", panel="TOPBAR_MT_help",
    button="fresing.learn_lessons", guide="function-windows", tour=("lessons",), pccheck=("app.windows",),
    since="0.2.217")
 fn(id="settings.look", order=2905, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Look", title="Look: Dark, Fresing Light (light grey panels, black "
    "text) or Follow Windows (light or dark as Windows' own apps, looked at every 10 seconds); kept for you, never in a "
-   "project", family="help", panel="TOPBAR_MT_fresing", button="fresing.look_use", guide="look", tour=("look",),
+   "project. Fresing > Settings… > Look", family="help", panel="TOPBAR_MT_fresing", button="fresing.look_use", guide="look", tour=("look",),
    pccheck=("look.modes",), since="0.2.513")                                     # task 0549b
 fn(id="settings.colours", order=2910, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Colours", title="Colours: the app colour – Fresing Green, Blue, Violet, Blender blue "
    "or your own – for the picked rows, ticks, blue buttons and Make's icons, and the highlight colour of what the app "
@@ -271,10 +271,10 @@ fn(id="help.app_layout", order=3160, common=True, task_ws=('essentials', 'sales'
    "splash – after Blender's own crash box's Restart): right after a crash the app opens again by itself, "
    "else the left panel says so and Open Fresing Render starts it; New project opens the Fresing start", family="help", panel="FRESING_PT_app_layout", button="fresing.open_app_layout",
    guide="plain-blender", pccheck=("panel.app_layout",), since="0.2.442", changed="0.2.637")      # task 0563
-fn(id="help.tools", order=3170, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="One shortcut", title="One shortcut only: self-test, PC check and the app's Tools folder in Fresing > Tools and checks",
-   family="help", panel="TOPBAR_MT_fresing", button="fresing.open_app_folder", guide="tools-and-checks",
+fn(id="help.tools", order=3170, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="One shortcut", title="One shortcut only: self-test, PC check and the app's Tools folder in Help > Something is wrong",
+   family="help", panel="TOPBAR_MT_fresing_tools", button="fresing.open_app_folder", guide="tools-and-checks",
    pccheck=("app.tools",), since="0.2.167")
 
 fn(id="help.about", order=3180, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="About", title="About Fresing Render: version, licence, third-party licences, offline", family="help",
-   panel="TOPBAR_MT_fresing", button="fresing.about", guide="about-licences", pccheck=("app.licences",),
+   panel="TOPBAR_MT_help", button="fresing.about", guide="about-licences", pccheck=("app.licences",),
    since="0.2.162")

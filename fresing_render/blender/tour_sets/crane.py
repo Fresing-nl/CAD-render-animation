@@ -2004,7 +2004,7 @@ def _check_demo(scene):
     from .. import demo
     folder = demo.default_folder()
     if not demo.exists(folder, __version__):
-        return "No demo project for this version yet: Help > Make demo project first"
+        return "No demo project for this version yet: Fresing > Make demo project first"
     info = demo.read_summary(folder, __version__)
     _check(info.get("joints", 0) >= demo.MIN_JOINTS,
            f"the demo project has {info.get('joints', 0)} joints, not {demo.MIN_JOINTS}")
@@ -2215,9 +2215,9 @@ stop("parts_list", OUT, HUB_SET, "Parts list (CSV)",
      since="0.2.430", shot="Tour view", check=_check_parts_list, auto=lambda ctx, scene, st: "", order=1550)
 
 stop("demo", OUT, HUB_SET, "Demo: Vessel in a wind park",
-     "Help > Make demo project… opens a small window of its own; Make it there makes the demo 'Vessel in a wind park' "
+     "Fresing > Make demo project… opens a small window of its own; Make it there makes the demo 'Vessel in a wind park' "
      "in the background (a minute or two on your PC; "
-     "the status bar shows how far). Then Help > Open demo project: an invented ship on the open sea in a wind park "
+     "the status bar shows how far). Then Fresing > Make demo project… > Open demo project: an invented ship on the open sea in a wind park "
      "of nine turbines; 4 Motion lists 33 joints (the ship's thrusters, propellers, radars and deck crane, the park's "
      "turbines), 5 Scene & Render has the saved scene 'At the quay' and the saved cameras 'Stern thrusters' (under "
      "water: two azimuth thrusters, their propellers in nozzles), 'Hull side' (the bow with its name, draft marks and "
@@ -2226,7 +2226,7 @@ stop("demo", OUT, HUB_SET, "Demo: Vessel in a wind park",
      "her place, her crane slews and lowers its hook, the rotors turn, night falls. Her crane has a ladder, a cab, a "
      "ball hook and two luffing cylinders: move 'DECK CRANE: Luff' in 4 Motion > Joints and they follow the boom. This "
      "stop only checks that the demo is there.",
-     where="Help menu (Make demo project…, Open demo project)", since="0.2.68", changed="0.2.685", shot="Tour view", check=_check_demo,
+     where="Fresing > Make demo project…", since="0.2.68", changed="0.2.685", shot="Tour view", check=_check_demo,
      auto=lambda ctx, scene, st: "", order=1560)
 
 
@@ -2335,12 +2335,12 @@ def _check_start_here(scene):
 
 
 stop("start_here", OUT, HUB_SET, "Start here: the Fresing menu",
-     "At the top of the window, after Help, there is a menu Fresing: Open the Learning hub, What's new in this version, "
-     "Show the Fresing panel, the demo project, the user guide, the PC check, Check for updates and the Welcome "
+     "Use Fresing for work and settings. Help has the Learning hub, lessons, the user guide, updates and the "
+     "PC check under Something is wrong. Help also has the Welcome "
      "screen. What's new lists the new functions with Show in guide, and the new and changed lesson models and "
      "Update the Learning hub, which makes only those. In the Learning hub stops on the left panel new stops say \"New\" and changed ones \"Changed\" "
      "after an update.",
-     where="The Fresing menu in the top bar (after Help)", since="0.2.155", shot="Tour view",
+     where="Help and Fresing in the top bar", since="0.2.155", shot="Tour view",
      check=_check_start_here, auto=lambda ctx, scene, st: "", order=1590)
 
 
@@ -2362,13 +2362,12 @@ def _check_keys(scene):
 
 stop("keys", OUT, HUB_SET, "Keys and the right-click menu",
      "Click the boom, then press Delete, X, Shift+D or Ctrl+J: nothing happens to the crane, and the status bar at the "
-     "bottom says \"That is a Blender key – Fresing > Show all of Blender gives you Blender's keys\". H still hides the "
+     "bottom says \"That is a Blender key – Fresing > Show > Show all of Blender gives you Blender's keys\". H still hides the "
      "boom, Alt+H shows it again. Right-click on the boom: a short menu – Find in, Zoom to it, Hide, Show only this, Add "
      "a label here, Add joint here… – try Zoom to it and Show only this (Show all brings the crane back). "
-     "Right-click on empty space: Zoom to all, Show all. F12 renders a picture with the app (as Render image). Fresing > "
-     "Show all of Blender: Delete deletes again and the right-click shows Blender's own menu; Back to the Fresing "
+     "Right-click on empty space: Zoom to all, Show all. F12 renders a picture with the app (as Render image). Fresing > Show > Show all of Blender: Delete deletes again and the right-click shows Blender's own menu; Back to the Fresing "
      "window takes them away again.",
-     where="The 3D view (keys and right-click); Fresing > Show all of Blender", since="0.2.202", changed="0.2.484",
+     where="The 3D view (keys and right-click); Fresing > Show > Show all of Blender", since="0.2.202", changed="0.2.484",
      shot="Tour view", check=_check_keys, auto=lambda ctx, scene, st: "", order=1600)
 
 
@@ -2591,7 +2590,7 @@ def _check_usage(scene):
 
 
 stop("usage", OUT, HUB_SET, "Favourites bar and My usage",
-     "Fresing > My usage… (also at the end of Help) opens Fresing Settings on its tab My usage: what the app counted "
+     "Fresing > My usage… opens Fresing Settings on its tab My usage: what the app counted "
      "on this PC – nothing is sent anywhere: your most used functions with a pin each, where your time goes per stage "
      "(bars; only while you use the app – a played animation with nobody at the mouse adds nothing), and the "
      "time saved, marked as an estimate with how it is worked out. Use a button a few times (for example Render image "
@@ -2656,31 +2655,31 @@ def _check_keys_tab(scene):
 
 
 stop("keys_tab", OUT, HUB_SET, "All keys in one list",
-     "Fresing > Keys… opens Fresing Settings on its tab Keys: the keys in groups – Move the view, Select, Fresing's "
+     "Fresing > Settings… > Keys opens Fresing Settings on its tab Keys: the keys in groups – Move the view, Select, Fresing's "
      "own keys, Blender keys that still work and, greyed, Blender keys that do nothing outside Full access. Type "
      "render in the search field: only the render keys stay. Click F12 (Render the picture), press F9: the line under "
      "the title says it is now F9, F9 renders, F12 no longer does; close the app and start it again: still F9. Click "
      "Measure's M and press F9: refused, \"already Fresing's key for: Render the picture\". Reset all puts F12 back. Print key sheet "
      "opens one A4 page in the browser.",
-     where="Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys", since="0.2.256",
+     where="Fresing > Settings… > Keys", since="0.2.256",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "", order=1640)
 
 
 def _check_units_tab(scene):
-    """Task 0536b: Fresing > Units and Settings > Units – on a units file and a scene of their own (a Learning hub
+    """Task 0536b: Fresing > Settings… > Units – on a units file and a scene of their own (a Learning hub
     project draws Metric; the user's own file is never left changed)."""
     from .. import units_choice
     return units_choice.check()
 
 
 stop("units_tab", OUT, HUB_SET, "Units: Metric or Imperial",
-     "The Fresing menu says \"Units: Metric (Learning hub)\" – a Learning hub project always shows Metric. Close the "
-     "Learning hub project (File > New project) and open Fresing > Units ▸ Imperial: the side panel's slide-joint limits read "
-     "in inches, and Blender's own fields too. Fresing > Units > Per kind… opens Fresing Settings on its tab Units: "
+     "A Learning hub project always shows Metric. Close the "
+     "Learning hub project (File > New project) and open Fresing > Settings… > Units > Imperial: the side panel's slide-joint limits read "
+     "in inches, and Blender's own fields too. Fresing > Settings… > Units opens Fresing Settings on its tab Units: "
      "In use: Imperial, Decimal sign, Knot symbol, the 13 kinds in the fold Per kind of measurement. Change Distances to "
      "m: In use: Imperial (changed). Save as… a name: it shows beside Metric and Imperial with a pencil (rename) and × "
-     "(delete). Fresing > Units > Metric puts everything back.",
-     where="Fresing menu > Units ▸; Fresing Settings > Units", since="0.2.480",
+     "(delete). Fresing > Settings… > Units > Metric puts everything back.",
+     where="Fresing > Settings… > Units", since="0.2.480",
      shot="Tour view", check=_check_units_tab, auto=lambda ctx, scene, st: "", order=1645)
 
 
@@ -2789,11 +2788,11 @@ def _check_look(scene):
 
 
 stop("look", OUT, HUB_SET, "Look: Dark and Fresing Light",
-     "Fresing > Look shows three choices with a dot on the one in use. Click Fresing Light: the panels turn light grey "
+     "Fresing > Settings… > Look shows three choices with a dot on the one in use. Click Fresing Light: the panels turn light grey "
      "with black text, Make's icons get dark ink and the Fr mark its colours. Click Dark: everything is as before. "
      "Follow Windows takes Windows' own light / dark setting and looks again every 10 seconds. The same three are on "
      "top of Fresing Settings > Look.",
-     where="Fresing menu > Look; Fresing menu > Settings… > Look", since="0.2.513",
+     where="Fresing > Settings… > Look", since="0.2.513",
      shot="Tour view", check=_check_look, auto=lambda ctx, scene, st: "", order=1665)
 
 
@@ -3172,12 +3171,12 @@ def _check_learn(scene):
 
 stop("learn", OUT, HUB_SET, "Learn as you go",
      "An unused panel's question (after 10 starts) offers Show me in the guide, Show me in the Learning hub and Add to my "
-     "learning list beside Hide it (the Show me buttons leave the question open, with a tick, and do not list the function). Fresing > My learning list… shows the list: Guide, Tour, Done and a cross for each "
+     "learning list beside Hide it (the Show me buttons leave the question open, with a tick, and do not list the function). Help > My learning list… shows the list: Guide, Tour, Done and a cross for each "
      "function, ticked by itself after you used it on 3 days. Right-click a button of any function > Add to my "
      "learning list. After an update, What's new has Add the new functions to my learning list. The What's next card "
      "may have one quiet line \"Next to learn: …\" with Learn and Not interested. My learning list opens in a window "
      "of its own that stays open beside your work; Esc with the mouse over it closes it.",
-     where="Fresing menu > My learning list…; the question and the What's next card on the left panel",
+     where="Help > My learning list…; the question and the What's next card on the left panel",
      since="0.2.160", changed="0.2.232", shot="Tour view", check=_check_learn, auto=lambda ctx, scene, st: "",
      order=1780)
 
@@ -3211,7 +3210,7 @@ def _check_lessons(scene):
 
 
 stop("lessons", OUT, HUB_SET, "Learn: Show me, Build it",
-     "Fresing > Learn… starts with Basics – seven short lessons on the test crane: how the app works, move the view, "
+     "Help > Learn… starts with Basics – seven short lessons on the test crane: how the app works, move the view, "
      "select, move and turn a model, a camera and a saved view, animate the camera, render a picture – then the sample "
      "projects, then Workspaces (one short lesson each). Crane, Milling a slot and Weather have three buttons: View "
      "opens this Learning hub at the set, Show me opens a new project with the plain model and the app does each step "
@@ -3220,6 +3219,6 @@ stop("lessons", OUT, HUB_SET, "Learn: Show me, Build it",
      "lets you do each step: it goes on by itself once the project shows the step done. The other sets say 'Lesson "
      "coming'. Learn… is a window of its own: click in the main window and it stays open, drag it onto another "
      "screen, close it with Close or its X.",
-     where="Fresing menu > Learn…; the Learning hub switch and the Lesson panel on the left panel",
+     where="Help > Learn…; the Learning hub switch and the Lesson panel on the left panel",
      since="0.2.189", changed="0.2.349", shot="Tour view", check=_check_lessons, auto=lambda ctx, scene, st: "",
      order=1790)

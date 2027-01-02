@@ -30,7 +30,7 @@ def _poll(cls, context, need: bool = False) -> bool:
         cls.poll_message_set(lock.MESSAGE)
         return False
     if not rails.text(context.scene):
-        cls.poll_message_set("Draw tracks first: Fresing > Surroundings maker… > Outdoor > Railway tracks")
+        cls.poll_message_set("Draw tracks first: Top bar > Surroundings > Outdoor > Railway tracks")
         return False
     if need and T.active(context.scene) is None:
         cls.poll_message_set("Put a train on the track first")

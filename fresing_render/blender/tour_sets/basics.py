@@ -96,7 +96,7 @@ def _check_basics_flight(scene):
 
 
 stop("basics_place", MOTION, "basics", "Basics: crane moved and turned",
-     "The Basics chapter of Fresing > Learn… made this project, lesson by lesson: the crane was moved 1 m along X and "
+     "The Basics chapter of Help > Learn… made this project, lesson by lesson: the crane was moved 1 m along X and "
      "then turned a quarter turn about its middle (Move and turn a model: 2 Structure > Place shows Turn Z 90 with "
      "Model axes; X and Y show where its origin ended up after the turn) and is locked in place again. 5 Scene & Render > Saved scenes has 'My view'; Cameras has three cameras.",
      where=places.where("FRESING_PT_place"), since="0.2.349", select=("TEST.CRANE",), check=_check_basics_place,

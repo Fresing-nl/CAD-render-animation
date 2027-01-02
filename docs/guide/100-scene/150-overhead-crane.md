@@ -8,14 +8,14 @@ runway length, rail height, capacity (1–50 t), single or double girder – at 
 
 **In your own hall:**
 
-1. Open **Fresing > Surroundings maker…** and choose **Workshop**.
+1. Open **Top bar > Surroundings** and choose **Workshop**.
 2. On **Simple**, tick **Overhead crane**. To choose the room or change the crane, open **More > 6 Cranes**.
 3. Pick **Overhead crane** and the room, then click **Add crane**. If there is no room yet, draw its walls in
    **2 Walls** first. The crane gets a row and the line below its settings says **Fits.** or tells you what is
    in the way. See [the crane in the hall](#maker-cranes) for the runway settings.
 
 An example that stands on its own columns, a 10 t crane over the test mill, is in the [Learning
-hub](#tour): Fresing menu > **Open the Learning hub**, stop **Overhead crane**.
+hub](#tour): Help > **Open the Learning hub**, stop **Overhead crane**.
 
 What you can do with it today:
 

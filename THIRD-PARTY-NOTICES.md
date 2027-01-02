@@ -27,7 +27,7 @@ models below) are Fresing's too: all rights reserved unless the owner says other
 Blender's `license\` folder (the GPL text, `license.md`, `licenses.json`, the licence texts of its libraries) and
 `copyright.txt` come with the Blender zip that the installer unpacks as it is (checked on the Linux build of the same
 version; the Windows zip has the same layout – checked on Windows by the Windows install test since task 0206, and
-linked from the app: Fresing > About Fresing Render).
+linked from the app: Help > About Fresing Render).
 
 ## 2. Inside the extension zip (`fresing_render-<version>.zip`, and so inside the installer zip)
 

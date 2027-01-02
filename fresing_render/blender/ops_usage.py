@@ -93,7 +93,7 @@ class FRESING_OT_usage_declutter(bpy.types.Operator):
                                                  "the workspace as it came shows it again"),
                                 ("later", "Not now", "Keeps the panel; it is not asked about again"),
                                 ("learn", "Add to my learning list", "Puts the function on your learning list "
-                                                                      "(Fresing > My learning list); nothing is hidden"),
+                                                                      "(Help > My learning list); nothing is hidden"),
                                 ("never", "Don't ask again", "No more questions about unused panels")],
                          options={"SKIP_SAVE"})
 
@@ -102,7 +102,7 @@ class FRESING_OT_usage_declutter(bpy.types.Operator):
         return {"hide": "Hides this panel from your side panel (in every workspace but Full access; never while a "
                         "project uses it). Fresing > My usage > Back to the workspace as it came shows it again",
                 "later": "Keeps the panel where it is; it is not asked about again",
-                "learn": "Puts the function on your learning list (Fresing > My learning list…); nothing is hidden",
+                "learn": "Puts the function on your learning list (Help > My learning list…); nothing is hidden",
                 "never": "No more questions about unused panels. Switch them back on in Fresing > Settings > Side panel"
                 }.get(properties.choice, cls.__doc__)
 

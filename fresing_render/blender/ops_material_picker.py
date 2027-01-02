@@ -363,7 +363,7 @@ def _material_items(self, context):
         _MATS.append((m.name, m.name, f"The material '{m.name}' of this project"))
     if not _MATS:
         _MATS.append(("NONE", "No material of your own in this project",
-                      "Make one in Blender's shader editor first (Fresing > Show all of Blender)"))
+                      "Make one in Blender's shader editor first (Fresing > Show > Show all of Blender)"))
     return _MATS
 
 

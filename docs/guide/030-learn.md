@@ -1,7 +1,7 @@
 <a id="learn"></a>
 ## Learn – lessons on the sample projects
 
-**Fresing > Learn…** opens a window with the lessons, in three chapters: **Basics** first, then the **Sample
+**Help > Learn…** opens a window with the lessons, in three chapters: **Basics** first, then the **Sample
 projects** (the projects of the [Learning hub](#tour), each one small model with its own surroundings), then
 **Workspaces**. There are three ways to learn each lesson:
 

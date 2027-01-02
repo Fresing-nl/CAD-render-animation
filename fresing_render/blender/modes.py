@@ -373,7 +373,7 @@ PREFS = {
                ("FOLLOW", "Follow Windows", "Light while Windows' apps are light, dark while they are dark; the app "
                                             "looks again every 10 seconds")],
         description="How the app looks: Dark, Fresing Light, or Follow Windows' own light / dark setting. Fresing "
-                    "Settings > Look or Fresing > Look. Kept for you, never in a project"),
+                    "Fresing > Settings… > Look. Kept for you, never in a project"),
 }
 
 

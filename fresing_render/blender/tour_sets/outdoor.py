@@ -74,9 +74,9 @@ stop("outdoor_terrain", LOOK, "outdoor", "The ground round the crane",
      "Patches of gravel, grass and sand are painted on it with ragged edges, and one mound is raised beside the crane; "
      "trees, bushes and rocks stand on it (the stop \"Trees, bushes, rocks and grass\" shows them close), and the roads "
      "of the stop \"Roads on the ground\" run past it. "
-     "Open Fresing > Surroundings maker…, Outdoor: Ground area says 128 × 128 m · 0.5 m; Raise, Lower, Smooth and "
+     "Open Top bar > Surroundings, Outdoor: Ground area says 128 × 128 m · 0.5 m; Raise, Lower, Smooth and "
      "Flatten shape it where you drag in the window's view; Paint with Gravel paints it; View: Map shows the ground "
-     "kinds in colour with height lines.", where="Fresing > Surroundings maker… (Outdoor)",
+     "kinds in colour with height lines.", where="Top bar > Surroundings (Outdoor)",
      since="0.2.474", changed="0.2.570", check=_check_outdoor, order=296)
 
 
@@ -107,9 +107,8 @@ stop("outdoor_edges", LOOK, "outdoor", "Where two grounds meet",
      "From a person's height at the rim of the sand patch: the grass ends in tufts of different size with real blades "
      "near the camera, the sand runs in between and thins out; no straight line, no stair steps, no black spot (the tall "
      "single blades, also in the sand, belong to the painted grass plants). Render "
-     "image shows it best: the tufts and stones near the camera are made when a render starts. To try it: Fresing > "
-     "Surroundings maker…, Outdoor, 3 Ground: click Mud and drag across the border – the new edge is ragged too.",
-     where="Fresing > Surroundings maker… (Outdoor > 3 Ground)", since="0.2.654", check=_check_edges, order=296.2)
+     "image shows it best: the tufts and stones near the camera are made when a render starts. To try it: Top bar > Surroundings, Outdoor, 3 Ground: click Mud and drag across the border – the new edge is ragged too.",
+     where="Top bar > Surroundings (Outdoor > 3 Ground)", since="0.2.654", check=_check_edges, order=296.2)
 
 
 def _check_photo(scene):
@@ -130,11 +129,10 @@ def _check_photo(scene):
 stop("outdoor_photo", LOOK, "outdoor", "A photo ground on a swatch",
      "Close to the gravel patch beside the crane: the ground there is a photo texture (a made-up brown grain), drawn at "
      "its real size of 2 m, with no grid of repeats and no straight seam where the terrain's tiles meet (the plants' "
-     "boulders and stones lie on it). In Fresing > "
-     "Surroundings maker…, Outdoor, 3 Ground, the swatch is called \"Gravel path 2 m\"; with More, under \"… is Gravel\" "
+     "boulders and stones lie on it). In Top bar > Surroundings, Outdoor, 3 Ground, the swatch is called \"Gravel path 2 m\"; with More, under \"… is Gravel\" "
      "the row Look: Gravel path 2 m · Pick… · App look. Pick… opens the Assets window on Materials with \"Use for … "
      "(ground)\"; App look gives the swatch its gravel look and name back.",
-     where="Fresing > Surroundings maker… (Outdoor > 3 Ground, More)", since="0.2.567", changed="0.2.569", check=_check_photo,
+     where="Top bar > Surroundings (Outdoor > 3 Ground, More)", since="0.2.567", changed="0.2.569", check=_check_photo,
      order=296.5)
 
 
@@ -149,7 +147,7 @@ stop("outdoor_plants", LOOK, "outdoor", "Trees, bushes, rocks and grass",
      "an uneven outline, no two alike –, grey boulders and stones on the gravel patch and grass of different heights "
      "with dry blades round the crane, thinning out further from the camera. Each plant stands on the ground (none floats or sinks), and no two trees "
      "grow into each other. The tour painted these six plant layers itself; the stop \"The Plants and rocks step\" "
-     "shows them in the Outdoor tab.", where="Fresing > Surroundings maker… (Outdoor)",
+     "shows them in the Outdoor tab.", where="Top bar > Surroundings (Outdoor)",
      since="0.2.569", changed="0.2.629", check=_check_plants, order=296.7)
 
 
@@ -166,12 +164,12 @@ def _check_plants_tab(scene):
 
 
 stop("outdoor_plants_tab", LOOK, "outdoor", "The Plants and rocks step",
-     "The same view as \"Trees, bushes, rocks and grass\". Open Fresing > Surroundings maker…, Outdoor: step 5 Plants "
+     "The same view as \"Trees, bushes, rocks and grass\". Open Top bar > Surroundings, Outdoor: step 5 Plants "
      "and rocks lists the six layers – Broadleaf trees, Conifers, Bushes, Boulders, Stones, each with its colour and "
      "its number of plants, and Grass \"near the camera\". Click Bushes, then Paint, and drag over the ground in the "
      "window's view: new bushes stand where you dragged and the count grows; Ctrl+Z takes the stroke back. Shuffle "
      "moves the picked layer's plants to new places in the same painted area. View: Map shows the plants as dots in "
-     "their layer's colour.", where="Fresing > Surroundings maker… (Outdoor > 5 Plants and rocks)",
+     "their layer's colour.", where="Top bar > Surroundings (Outdoor > 5 Plants and rocks)",
      shot="Trees, bushes, rocks and grass", since="0.2.592", check=_check_plants_tab, order=296.75)
 
 
@@ -188,12 +186,12 @@ def _check_region(scene):
 
 
 stop("outdoor_region", LOOK, "outdoor", "Plants of another region",
-     "The same view as \"Trees, bushes, rocks and grass\". Open Fresing > Surroundings maker…, Outdoor, 5 Plants and "
+     "The same view as \"Trees, bushes, rocks and grass\". Open Top bar > Surroundings, Outdoor, 5 Plants and "
      "rocks: the row says \"Region: Dutch plants\". Click it: a list of 15 regions, each with a small "
      "picture. Pick Mediterranean: stone pines, cypresses and olives stand where the trees stood; Ctrl+Z brings the "
      "Dutch ones back. From a place…: type 24.25 N 120.52 E (a port in Taiwan) and click Use its plants: the palms and "
      "mangroves of the tropical coast. With More, the picked layer's plants and their shares show under the list.",
-     where="Fresing > Surroundings maker… (Outdoor > 5 Plants and rocks)", shot="Trees, bushes, rocks and grass",
+     where="Top bar > Surroundings (Outdoor > 5 Plants and rocks)", shot="Trees, bushes, rocks and grass",
      since="0.2.750", check=_check_region, order=296.76)
 
 
@@ -204,4 +202,4 @@ stop("roads", LOOK, "outdoor", "Roads on the ground",
      "where the side street comes in. No green ground shows through either road or between them. Further off a "
      "country road with white edge lines crosses the raised mound. Open the Surroundings maker, 6 Roads: click a road "
      "in the view, drag one of its blue points – its banks follow –, press on its line to add a point.",
-     where="Fresing > Surroundings maker… (Outdoor) > 6 Roads", since="0.2.570", changed="0.2.631", check=_check_roads, order=296.8)
+     where="Top bar > Surroundings (Outdoor) > 6 Roads", since="0.2.570", changed="0.2.631", check=_check_roads, order=296.8)

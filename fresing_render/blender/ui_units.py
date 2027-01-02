@@ -1,4 +1,4 @@
-"""Fresing > Units ▸ and Settings > Units (task 0536b; prototype of prep P0536b).
+"""Fresing > Settings… > Units (task 0536b; prototype of prep P0536b).
 
 The menu (pick 3): Metric · Imperial · Company / Department (task 0536c: the set-up files' presets, read-only, a lock)
 · Mine · Save · Save as… · Per kind…

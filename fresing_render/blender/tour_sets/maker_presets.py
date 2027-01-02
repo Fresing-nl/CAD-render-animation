@@ -46,8 +46,8 @@ def _check_hall(scene):
 stop("maker_hall", LOOK, "maker_presets", "A ready-made hall",
      "The test mill stands in the middle of a large assembly hall: a flat roof 11 m up, a concrete floor, columns "
      "along the walls, rows of lamps, a roller door and a personnel door in the far end wall, high windows in the long "
-     "walls. Open Fresing > Surroundings maker…, tab Workshop, Simple: Start from A preset lists the four ready-made "
+     "walls. Open Top bar > Surroundings, tab Workshop, Simple: Start from A preset lists the four ready-made "
      "halls and every saved workshop; Make the workshop builds the picked one round the machine. On More, step 10 "
      "Building: Save as my workshop… keeps it for other projects, Save as environment… puts it in the Environments "
-     "library.", where="Fresing > Surroundings maker… (Workshop, Simple, Start from A preset)", since="0.2.625",
+     "library.", where="Top bar > Surroundings (Workshop, Simple, Start from A preset)", since="0.2.625",
      check=_check_hall, models=ALL, order=298.5)

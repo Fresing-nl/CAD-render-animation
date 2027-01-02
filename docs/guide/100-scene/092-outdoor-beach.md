@@ -3,7 +3,7 @@
 
 <img src="img/maker_beach.jpg" alt="The test crane standing in the sea before a wide beach with low dunes, a gap through them and a concrete track">
 
-In **Fresing > Surroundings maker… > Outdoor**, **Beach…** in **1 Ground area** makes a typical sandy beach round the machine in one go: flat land with a farm track, dunes,
+In **Top bar > Surroundings > Outdoor**, **Beach…** in **1 Ground area** makes a typical sandy beach round the machine in one go: flat land with a farm track, dunes,
 dry beach, wet beach, sand bars and the sea bed, painted and planted, with the open sea in it. It is an invented beach, not a
 real place. It replaces the ground that is there (**Ctrl+Z** brings that back). Open **Beach: change it…** to see
 the choices of the beach you already made.

@@ -135,7 +135,7 @@ def what(lab: list, ports: set, others: list) -> str:
     return ""
 
 
-HOW_OFF = "Turn it off: Fresing > Show all of Blender, then Edit > Preferences > Add-ons, and start the app again."
+HOW_OFF = "Turn it off: Fresing > Show > Show all of Blender, then Edit > Preferences > Add-ons, and start the app again."
 
 
 def warning(found: str) -> str:

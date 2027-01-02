@@ -81,7 +81,7 @@ list**). Switch the whole thing off with **Offer to teach unused functions** and
 <a id="learning-list"></a>
 ### My learning list
 
-**Fresing > My learning list…** opens the list in a [window of its own](#function-windows).
+**Help > My learning list…** opens the list in a [window of its own](#function-windows).
 
 <img class="panel" src="img/learning_list.png" alt="My learning list: each function with Guide, Hub, Show me and Build, Done and a cross">
  Each line has the function's name and **Guide** (its section in this

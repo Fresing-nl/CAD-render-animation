@@ -8,7 +8,7 @@ and lamps. It is scenery – it never moves and is never part of the clash check
 under step 1 always says how the building stands: **No workshop yet**, **No problems.** or the first problem in words
 (a wall too short for its door, a room too small) with "(and 2 more)"; step 10 lists them all.
 
-Open **Fresing > Surroundings maker…** and choose **Workshop**. On the **Simple** page set **Start from** to
+Open **Top bar > Surroundings** and choose **Workshop**. On the **Simple** page set **Start from** to
 **A rectangle**, type **Width**, **Depth** and **Eaves** (the height of the
 walls), pick the **Roof** (flat, pitched, mono-pitch) and how many **Doors**, tick **Overhead crane** if the hall should have
 one, and press **Make the workshop**; the view shows the whole hall. You get

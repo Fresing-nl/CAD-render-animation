@@ -3,8 +3,7 @@
 
 <img src="img/maker_plan.png" alt="The Surroundings maker window: the Workshop tab's Plan step on the left, a made-up hall's DXF on the floor under the test mill, seen from above">
 
-The **Surroundings maker** builds the place round your machine. Open it from the **Fresing** menu > **Surroundings
-maker…**: a window of its own, with the steps on the left and the floor seen from above on the right. Two tabs along
+The **Surroundings maker** builds the place round your machine. Click **Surroundings** on the top bar, between **Measure** and **AI**: a window of its own, with the steps on the left and the floor seen from above on the right. Two tabs along
 its top: **Outdoor** (the [ground round the machine](#outdoor-terrain)) and
 **Workshop**; **Simple** shows the main settings, **More** all of them. **Close** (beside them) or **Esc** closes the
 window – a click tool that runs takes its own Esc first. The window does not come back with the project when you

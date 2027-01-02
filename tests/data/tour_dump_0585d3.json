@@ -2791,8 +2791,8 @@
    "group": "Look",
    "set": "maker",
    "title": "Your floor plan under the floor",
-   "see": "The test mill stands in a made-up machine hall of 40.3 x 22.3 m: its thin double walls, a column grid, a roller door with its swing arc, drawn as a faded picture on the floor, straight and to scale. Open Fresing > Surroundings maker…: the window shows the plan from above, the Workshop tab's Plan step lists the DXF's layers (untick one and its lines go), Fade makes it lighter, Move and Turn drag it; Set the scale – two clicks on a wall's ends, type 40.3 m – keeps it to scale.",
-   "where": "Fresing > Surroundings maker… (Workshop, Plan)",
+   "see": "The test mill stands in a made-up machine hall of 40.3 x 22.3 m: its thin double walls, a column grid, a roller door with its swing arc, drawn as a faded picture on the floor, straight and to scale. Open Top bar > Surroundings: the window shows the plan from above, the Workshop tab's Plan step lists the DXF's layers (untick one and its lines go), Fade makes it lighter, Move and Turn drag it; Set the scale – two clicks on a wall's ends, type 40.3 m – keeps it to scale.",
+   "where": "Top bar > Surroundings (Workshop, Plan)",
    "since": "0.2.458",
    "changed": "",
    "shot": "",
@@ -2812,8 +2812,8 @@
    "group": "Look",
    "set": "maker",
    "title": "A workshop from the plan",
-   "see": "The made-up hall stands round the test mill: four walls 300 mm thick drawn from the plan's layer A-WALL, a pitched roof with its eaves at 7 m, a roller door 5 m wide in the front wall where the plan's door layer A-DOOR has it, the mill placed in the room's middle. Open Fresing > Surroundings maker…, tab Workshop, More: step 2 Walls has Walls from layer…, step 3 Rooms the room's eaves and roof, step 4 Doors and windows the door, step 9 The machine Place the machine; the line under step 1 says No problems.",
-   "where": "Fresing > Surroundings maker… (Workshop, More)",
+   "see": "The made-up hall stands round the test mill: four walls 300 mm thick drawn from the plan's layer A-WALL, a pitched roof with its eaves at 7 m, a roller door 5 m wide in the front wall where the plan's door layer A-DOOR has it, the mill placed in the room's middle. Open Top bar > Surroundings, tab Workshop, More: step 2 Walls has Walls from layer…, step 3 Rooms the room's eaves and roof, step 4 Doors and windows the door, step 9 The machine Place the machine; the line under step 1 says No problems.",
+   "where": "Top bar > Surroundings (Workshop, More)",
    "since": "0.2.486",
    "changed": "",
    "shot": "",
@@ -2833,8 +2833,8 @@
    "group": "Look",
    "set": "outdoor",
    "title": "The ground round the crane",
-   "see": "The test crane stands level on a grey concrete pad in a green landscape of soft hills, about 120 m across. Patches of gravel, grass and sand are painted on it with ragged edges, and one mound is raised beside the crane; trees, bushes and rocks stand on it (the stop \"Trees, bushes, rocks and grass\" shows them close), and the roads of the stop \"Roads on the ground\" run past it. Open Fresing > Surroundings maker…, Outdoor: Ground area says 128 × 128 m · 0.5 m; Raise, Lower, Smooth and Flatten shape it where you drag in the window's view; Paint with Gravel paints it; View: Map shows the ground kinds in colour with height lines.",
-   "where": "Fresing > Surroundings maker… (Outdoor)",
+   "see": "The test crane stands level on a grey concrete pad in a green landscape of soft hills, about 120 m across. Patches of gravel, grass and sand are painted on it with ragged edges, and one mound is raised beside the crane; trees, bushes and rocks stand on it (the stop \"Trees, bushes, rocks and grass\" shows them close), and the roads of the stop \"Roads on the ground\" run past it. Open Top bar > Surroundings, Outdoor: Ground area says 128 × 128 m · 0.5 m; Raise, Lower, Smooth and Flatten shape it where you drag in the window's view; Paint with Gravel paints it; View: Map shows the ground kinds in colour with height lines.",
+   "where": "Top bar > Surroundings (Outdoor)",
    "since": "0.2.474",
    "changed": "0.2.570",
    "shot": "",
@@ -2854,8 +2854,8 @@
    "group": "Look",
    "set": "outdoor",
    "title": "Where two grounds meet",
-   "see": "From a person's height at the rim of the sand patch: the grass ends in tufts of different size with real blades near the camera, the sand runs in between and thins out; no straight line, no stair steps, no black spot (the tall single blades, also in the sand, belong to the painted grass plants). Render image shows it best: the tufts and stones near the camera are made when a render starts. To try it: Fresing > Surroundings maker…, Outdoor, 3 Ground: click Mud and drag across the border – the new edge is ragged too.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 3 Ground)",
+   "see": "From a person's height at the rim of the sand patch: the grass ends in tufts of different size with real blades near the camera, the sand runs in between and thins out; no straight line, no stair steps, no black spot (the tall single blades, also in the sand, belong to the painted grass plants). Render image shows it best: the tufts and stones near the camera are made when a render starts. To try it: Top bar > Surroundings, Outdoor, 3 Ground: click Mud and drag across the border – the new edge is ragged too.",
+   "where": "Top bar > Surroundings (Outdoor > 3 Ground)",
    "since": "0.2.654",
    "changed": "",
    "shot": "",
@@ -2875,8 +2875,8 @@
    "group": "Look",
    "set": "outdoor",
    "title": "A photo ground on a swatch",
-   "see": "Close to the gravel patch beside the crane: the ground there is a photo texture (a made-up brown grain), drawn at its real size of 2 m, with no grid of repeats and no straight seam where the terrain's tiles meet (the plants' boulders and stones lie on it). In Fresing > Surroundings maker…, Outdoor, 3 Ground, the swatch is called \"Gravel path 2 m\"; with More, under \"… is Gravel\" the row Look: Gravel path 2 m · Pick… · App look. Pick… opens the Assets window on Materials with \"Use for … (ground)\"; App look gives the swatch its gravel look and name back.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 3 Ground, More)",
+   "see": "Close to the gravel patch beside the crane: the ground there is a photo texture (a made-up brown grain), drawn at its real size of 2 m, with no grid of repeats and no straight seam where the terrain's tiles meet (the plants' boulders and stones lie on it). In Top bar > Surroundings, Outdoor, 3 Ground, the swatch is called \"Gravel path 2 m\"; with More, under \"… is Gravel\" the row Look: Gravel path 2 m · Pick… · App look. Pick… opens the Assets window on Materials with \"Use for … (ground)\"; App look gives the swatch its gravel look and name back.",
+   "where": "Top bar > Surroundings (Outdoor > 3 Ground, More)",
    "since": "0.2.567",
    "changed": "0.2.569",
    "shot": "",
@@ -2897,7 +2897,7 @@
    "set": "outdoor",
    "title": "Trees, bushes, rocks and grass",
    "see": "From low beside the pad: broadleaf trees on the hill to the left (oak, birch, alder), darker conifers to the right, a row of bushes along the front of the pad – real ones: branches from the ground, every leaf on a twig, an uneven outline, no two alike –, grey boulders and stones on the gravel patch and grass of different heights with dry blades round the crane, thinning out further from the camera. Each plant stands on the ground (none floats or sinks), and no two trees grow into each other. The tour painted these six plant layers itself; the stop \"The Plants and rocks step\" shows them in the Outdoor tab.",
-   "where": "Fresing > Surroundings maker… (Outdoor)",
+   "where": "Top bar > Surroundings (Outdoor)",
    "since": "0.2.569",
    "changed": "0.2.629",
    "shot": "",
@@ -2917,8 +2917,8 @@
    "group": "Look",
    "set": "outdoor",
    "title": "The Plants and rocks step",
-   "see": "The same view as \"Trees, bushes, rocks and grass\". Open Fresing > Surroundings maker…, Outdoor: step 5 Plants and rocks lists the six layers – Broadleaf trees, Conifers, Bushes, Boulders, Stones, each with its colour and its number of plants, and Grass \"near the camera\". Click Bushes, then Paint, and drag over the ground in the window's view: new bushes stand where you dragged and the count grows; Ctrl+Z takes the stroke back. Shuffle moves the picked layer's plants to new places in the same painted area. View: Map shows the plants as dots in their layer's colour.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 5 Plants and rocks)",
+   "see": "The same view as \"Trees, bushes, rocks and grass\". Open Top bar > Surroundings, Outdoor: step 5 Plants and rocks lists the six layers – Broadleaf trees, Conifers, Bushes, Boulders, Stones, each with its colour and its number of plants, and Grass \"near the camera\". Click Bushes, then Paint, and drag over the ground in the window's view: new bushes stand where you dragged and the count grows; Ctrl+Z takes the stroke back. Shuffle moves the picked layer's plants to new places in the same painted area. View: Map shows the plants as dots in their layer's colour.",
+   "where": "Top bar > Surroundings (Outdoor > 5 Plants and rocks)",
    "since": "0.2.592",
    "changed": "",
    "shot": "Trees, bushes, rocks and grass",
@@ -2938,8 +2938,8 @@
    "group": "Look",
    "set": "outdoor",
    "title": "Plants of another region",
-   "see": "The same view as \"Trees, bushes, rocks and grass\". Open Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks: the row says \"Region: Dutch plants\". Click it: a list of 15 regions, each with a small picture. Pick Mediterranean: stone pines, cypresses and olives stand where the trees stood; Ctrl+Z brings the Dutch ones back. From a place…: type 24.25 N 120.52 E (a port in Taiwan) and click Use its plants: the palms and mangroves of the tropical coast. With More, the picked layer's plants and their shares show under the list.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 5 Plants and rocks)",
+   "see": "The same view as \"Trees, bushes, rocks and grass\". Open Top bar > Surroundings, Outdoor, 5 Plants and rocks: the row says \"Region: Dutch plants\". Click it: a list of 15 regions, each with a small picture. Pick Mediterranean: stone pines, cypresses and olives stand where the trees stood; Ctrl+Z brings the Dutch ones back. From a place…: type 24.25 N 120.52 E (a port in Taiwan) and click Use its plants: the palms and mangroves of the tropical coast. With More, the picked layer's plants and their shares show under the list.",
+   "where": "Top bar > Surroundings (Outdoor > 5 Plants and rocks)",
    "since": "0.2.750",
    "changed": "",
    "shot": "Trees, bushes, rocks and grass",
@@ -2960,7 +2960,7 @@
    "set": "outdoor",
    "title": "Roads on the ground",
    "see": "Seen from above a corner: a grey street with kerbs and light pavements on both sides runs past the crane, a white dashed line down its middle. A side street joins it from the south at a slant – its kerbs and pavements turn onto the street's edge, the street's own carriageway runs on unbroken, its kerb and centre line open only where the side street comes in. No green ground shows through either road or between them. Further off a country road with white edge lines crosses the raised mound. Open the Surroundings maker, 6 Roads: click a road in the view, drag one of its blue points – its banks follow –, press on its line to add a point.",
-   "where": "Fresing > Surroundings maker… (Outdoor) > 6 Roads",
+   "where": "Top bar > Surroundings (Outdoor) > 6 Roads",
    "since": "0.2.570",
    "changed": "0.2.631",
    "shot": "",
@@ -2981,7 +2981,7 @@
    "set": "road_junctions",
    "title": "A crossing and a roundabout",
    "see": "Seen from above, as in the Netherlands: a street with red cycle lanes runs past the crane. On the left a second street crosses it: red cycle paths go round it and across each road, with small green islands at the corners, zebras and white shark teeth. On the right a roundabout: a flower bed, a paved strip for lorries, the ring, four green islands and a red cycle path right round, with road signs and lamps. No step or line shows where a road meets them. Open the Surroundings maker, 6 Roads: under Country pick United Kingdom – everything changes, traffic keeps left, dashed lines – and back. Click the roundabout in the view, drag its middle: its roads come along.",
-   "where": "Fresing > Surroundings maker… (Outdoor) > 6 Roads",
+   "where": "Top bar > Surroundings (Outdoor) > 6 Roads",
    "since": "0.2.653",
    "changed": "",
    "shot": "",
@@ -3001,8 +3001,8 @@
    "group": "Look",
    "set": "water",
    "title": "A lake, a pond and a river",
-   "see": "The test crane on its pad with water round it: a lake in a hollow to the front right, a pond to the front left with banks dug round its outline, and a river crossing behind the crane, its water following the ground. The water has small waves. Open Fresing > Surroundings maker…, Outdoor, step 7 Water: it lists lake 1, pond 1 and river 1; Pond, River and Lake draw new ones, a click on a name shows its level, depth and width, and Ctrl+Z takes a change back. The message row at the bottom of the step warns in red that river 1 climbs a hill: the test river is drawn over one on purpose, so the warning can be seen.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 7 Water)",
+   "see": "The test crane on its pad with water round it: a lake in a hollow to the front right, a pond to the front left with banks dug round its outline, and a river crossing behind the crane, its water following the ground. The water has small waves. Open Top bar > Surroundings, Outdoor, step 7 Water: it lists lake 1, pond 1 and river 1; Pond, River and Lake draw new ones, a click on a name shows its level, depth and width, and Ctrl+Z takes a change back. The message row at the bottom of the step warns in red that river 1 climbs a hill: the test river is drawn over one on purpose, so the warning can be seen.",
+   "where": "Top bar > Surroundings (Outdoor > 7 Water)",
    "since": "0.2.619",
    "changed": "",
    "shot": "",
@@ -3022,8 +3022,8 @@
    "group": "Look",
    "set": "outdoor_buildings",
    "title": "Buildings on the ground",
-   "see": "Seen from high in front: a hall with a dark pitched roof stands level where the machine is (the test crane is inside it), a dark asphalt yard along its front and a concrete apron before each door. A flat-roofed office stands higher on the slope to the right, a small store turned at an angle on the ground behind to the left. Each building has its own flat ground with a gravel strip round its walls, and the grass runs up to it without a step or a gap. Open Fresing > Surroundings maker…, Outdoor: move the mouse over the store in the window's view – it is outlined; press and drag it: a light blue form follows, R turns it, and when you let go the store, its ground and its apron stand there. Ctrl+Z puts it back. Step 8 Buildings lists the three buildings and the yard.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 8 Buildings)",
+   "see": "Seen from high in front: a hall with a dark pitched roof stands level where the machine is (the test crane is inside it), a dark asphalt yard along its front and a concrete apron before each door. A flat-roofed office stands higher on the slope to the right, a small store turned at an angle on the ground behind to the left. Each building has its own flat ground with a gravel strip round its walls, and the grass runs up to it without a step or a gap. Open Top bar > Surroundings, Outdoor: move the mouse over the store in the window's view – it is outlined; press and drag it: a light blue form follows, R turns it, and when you let go the store, its ground and its apron stand there. Ctrl+Z puts it back. Step 8 Buildings lists the three buildings and the yard.",
+   "where": "Top bar > Surroundings (Outdoor > 8 Buildings)",
    "since": "0.2.626",
    "changed": "",
    "shot": "",
@@ -3044,7 +3044,7 @@
    "set": "road_interchange",
    "title": "A motorway with an interchange",
    "see": "A motorway with two lanes each way, hard shoulders and guard rails runs past the crane. A country road passes over it on a concrete bridge with a pier in the middle. On each side of the bridge there is a roundabout, and four slip roads go down to the motorway and up from it. The grass banks rise to the bridge on both sides. No hole or step shows where a road leaves another. Open the Surroundings maker, 6 Roads, and click Interchange 1 in the list: pick another Shape and the whole interchange changes. Drag its middle in the view: its roads come along.",
-   "where": "Fresing > Surroundings maker… (Outdoor) > 6 Roads",
+   "where": "Top bar > Surroundings (Outdoor) > 6 Roads",
    "since": "0.2.729",
    "changed": "",
    "shot": "",
@@ -3065,7 +3065,7 @@
    "set": "water",
    "title": "The water's edge",
    "see": "Close to the pond: the water is dark blue-green in the middle and turns brown where it gets shallow towards the banks, which were dug along the clicked outline, so the edge is straight from corner to corner and not stepped. Just above the water the ground is wet – a narrow, slightly darker and glossier strip. With a sea background that strip runs up the beach as far as the waves wash.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 7 Water)",
+   "where": "Top bar > Surroundings (Outdoor > 7 Water)",
    "since": "0.2.619",
    "changed": "",
    "shot": "",
@@ -3085,8 +3085,8 @@
    "group": "Look",
    "set": "falls",
    "title": "A waterfall and a weir",
-   "see": "A stream that falls 2 m over a ledge of dark, wet rock: the water tears into white ropes and drops on the way down, the foot boils and throws up mist, and the foam drifts off with the stream. Press Space: it all moves, at any frame, with nothing to work out first. Open Fresing > Surroundings maker…, Outdoor, step 7 Water, and pick river 1: its two drops are listed. Click Weir or Rapid instead, or Little and Flood behind Water; each click takes a few seconds, and Ctrl+Z takes it back. In the view a blue mark stands over each drop; a click on it picks that drop. Make a drop puts another one where you click on the stream.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 7 Water)",
+   "see": "A stream that falls 2 m over a ledge of dark, wet rock: the water tears into white ropes and drops on the way down, the foot boils and throws up mist, and the foam drifts off with the stream. Press Space: it all moves, at any frame, with nothing to work out first. Open Top bar > Surroundings, Outdoor, step 7 Water, and pick river 1: its two drops are listed. Click Weir or Rapid instead, or Little and Flood behind Water; each click takes a few seconds, and Ctrl+Z takes it back. In the view a blue mark stands over each drop; a click on it picks that drop. Make a drop puts another one where you click on the stream.",
+   "where": "Top bar > Surroundings (Outdoor > 7 Water)",
    "since": "0.2.750",
    "changed": "",
    "shot": "",
@@ -3127,8 +3127,8 @@
    "group": "Look",
    "set": "outdoor_beach",
    "title": "A beach with the sea in it",
-   "see": "Seen over the water: the crane stands with its foot in the sea, on the sand under it. Behind it the wet beach, darker and shining, then the dry sand and low dunes with a wide gap and a concrete track down to the beach. The coast goes on to the left and the right. Behind the dunes lies flat grass with a farm track. Open Fresing > Surroundings maker…, Outdoor: under 1 Ground area press In the water, Water line, Dry beach and Behind the dunes – the crane goes there and stands on the sand; Water level… puts the sea at low or high tide; Beach: change it… opens the choices, and another number gives another beach. Brushes, paint, roads and plants work on it as on any ground.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 1 Ground area > Beach…)",
+   "see": "Seen over the water: the crane stands with its foot in the sea, on the sand under it. Behind it the wet beach, darker and shining, then the dry sand and low dunes with a wide gap and a concrete track down to the beach. The coast goes on to the left and the right. Behind the dunes lies flat grass with a farm track. Open Top bar > Surroundings, Outdoor: under 1 Ground area press In the water, Water line, Dry beach and Behind the dunes – the crane goes there and stands on the sand; Water level… puts the sea at low or high tide; Beach: change it… opens the choices, and another number gives another beach. Brushes, paint, roads and plants work on it as on any ground.",
+   "where": "Top bar > Surroundings (Outdoor > 1 Ground area > Beach…)",
    "since": "0.2.674",
    "changed": "",
    "shot": "",
@@ -3148,8 +3148,8 @@
    "group": "Look",
    "set": "real_place",
    "title": "A real place, made from a map",
-   "see": "From the end of a meadow: the test crane on the grass, brick houses with tiled roofs along a street behind it, more streets with crossings further on, bushes and trees. The village is invented; it was made from a map file the way Real place makes one from a link. At the top left of the picture a small line names OpenStreetMap: the app writes it into every picture of such a place. Open Fresing > Surroundings maker…, Outdoor, and press Real place… in step 1: Show the map draws the village from above with the green square on it; drag a side of the square. Back to 3D shows the village again. Click where the machine goes puts the crane anywhere on the ground.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 1 > Real place…)",
+   "see": "From the end of a meadow: the test crane on the grass, brick houses with tiled roofs along a street behind it, more streets with crossings further on, bushes and trees. The village is invented; it was made from a map file the way Real place makes one from a link. At the top left of the picture a small line names OpenStreetMap: the app writes it into every picture of such a place. Open Top bar > Surroundings, Outdoor, and press Real place… in step 1: Show the map draws the village from above with the green square on it; drag a side of the square. Back to 3D shows the village again. Click where the machine goes puts the crane anywhere on the ground.",
+   "where": "Top bar > Surroundings (Outdoor > 1 > Real place…)",
    "since": "0.2.747",
    "changed": "",
    "shot": "",
@@ -3170,7 +3170,7 @@
    "set": "road_shapes",
    "title": "A stack on two motorways",
    "see": "Two motorways cross beside the crane. Four slip roads for turning left go over and under them on long concrete decks, four for turning right lie outside. No column stands on a road, and each deck is flat enough for a truck. Open the Surroundings maker, 6 Roads, and click Interchange 1 in the list. Press What fits here: a list opens with the shapes that fit, smallest first, with their length, height and metres of bridge. Pick Cloverleaf: the loops lie where the long decks were. Drag the square dot at the side to make it larger or smaller; when it gets too small, the line at the bottom says which rule is broken.",
-   "where": "Fresing > Surroundings maker… (Outdoor) > 6 Roads",
+   "where": "Top bar > Surroundings (Outdoor) > 6 Roads",
    "since": "0.2.745",
    "changed": "",
    "shot": "",
@@ -3211,8 +3211,8 @@
    "group": "Look",
    "set": "real_place",
    "title": "The far land behind a real place",
-   "see": "From above the village: behind the last houses the land goes on, fields, woods with trees along their borders, a lake to the left, a town and mountains with snow in the haze. No edge and no gap where the square ends. This far land is invented too. Click on a hill: nothing is picked. Open Fresing > Surroundings maker…, Outdoor, Real place…: box 6 The far land has the tick Land to the horizon; take it off and the ground ends at the square (Ctrl+Z brings the far land back).",
-   "where": "Fresing > Surroundings maker… (Outdoor > 1 > Real place… > 6 The far land)",
+   "see": "From above the village: behind the last houses the land goes on, fields, woods with trees along their borders, a lake to the left, a town and mountains with snow in the haze. No edge and no gap where the square ends. This far land is invented too. Click on a hill: nothing is picked. Open Top bar > Surroundings, Outdoor, Real place…: box 6 The far land has the tick Land to the horizon; take it off and the ground ends at the square (Ctrl+Z brings the far land back).",
+   "where": "Top bar > Surroundings (Outdoor > 1 > Real place… > 6 The far land)",
    "since": "0.2.747",
    "changed": "",
    "shot": "",
@@ -3232,8 +3232,8 @@
    "group": "Look",
    "set": "beach_waves",
    "title": "A beach",
-   "see": "Along the water's edge: the waves break, run up the beach and slide back. The sand is dark where the last waves were, shines while the water still stands on it and gets pale higher up, where no wave came. The dark gravel behind it lets the water sink in at once; the rocks stay wet and shine longer. Press Space in the 3D view (Material preview or Rendered) to see it move; with waves the view is slow, a video is not. Then draw with a Raise brush in the water (Fresing > Surroundings maker…, Outdoor, 2 Shape): the view says \"Waves on the shore are being worked out\", and after some seconds the waves go round the new sand. A stroke on the dry land behind the dunes says nothing.",
-   "where": "5 Scene & Render > Background & surroundings (Sea), on Fresing > Surroundings maker… (Outdoor > 1 Ground area > Beach…)",
+   "see": "Along the water's edge: the waves break, run up the beach and slide back. The sand is dark where the last waves were, shines while the water still stands on it and gets pale higher up, where no wave came. The dark gravel behind it lets the water sink in at once; the rocks stay wet and shine longer. Press Space in the 3D view (Material preview or Rendered) to see it move; with waves the view is slow, a video is not. Then draw with a Raise brush in the water (Top bar > Surroundings, Outdoor, 2 Shape): the view says \"Waves on the shore are being worked out\", and after some seconds the waves go round the new sand. A stroke on the dry land behind the dunes says nothing.",
+   "where": "5 Scene & Render > Background & surroundings (Sea), on Top bar > Surroundings (Outdoor > 1 Ground area > Beach…)",
    "since": "0.2.709",
    "changed": "",
    "shot": "",
@@ -3253,8 +3253,8 @@
    "group": "Look",
    "set": "car_parks",
    "title": "Car parks, multi-storey, a deck",
-   "see": "In front a dark blue pontoon: bays with white lines on its deck, half of them with a car, none on the grey hatch or under the white house. Behind it a car park on asphalt with trees, lamp posts and a barrier, half full; behind that a car park of three floors with ramps, slats along its sides and cars on its roof. Open Fresing > Surroundings maker…, Outdoor, step 9 Car parks: pick Car park 2 in the list and drag Filled – cars come and go, the others stay where they are; 60° stands the bays slanted. Press Slots here…, click the grey hatch: it says that the surface is too small. Ctrl+Z takes every change back.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 9 Car parks)",
+   "see": "In front a dark blue pontoon: bays with white lines on its deck, half of them with a car, none on the grey hatch or under the white house. Behind it a car park on asphalt with trees, lamp posts and a barrier, half full; behind that a car park of three floors with ramps, slats along its sides and cars on its roof. Open Top bar > Surroundings, Outdoor, step 9 Car parks: pick Car park 2 in the list and drag Filled – cars come and go, the others stay where they are; 60° stands the bays slanted. Press Slots here…, click the grey hatch: it says that the surface is too small. Ctrl+Z takes every change back.",
+   "where": "Top bar > Surroundings (Outdoor > 9 Car parks)",
    "since": "0.2.686",
    "changed": "",
    "shot": "",
@@ -3296,7 +3296,7 @@
    "set": "real_place",
    "title": "Gardens and fences of the houses",
    "see": "The back of a row of brick houses: lawns with a clipped hedge or a low wooden fence, slab paths to the doors, a small shed here and there. The map does not know gardens: they are a guess and can be switched off. On the page Real place open the fold Bridges, quays, fences, gardens, press Click a piece in the view and click a hedge: its name shows on the page. Change… has 38 kinds of fences, walls and hedges, and Age from new to neglected: make it a dry stone wall at 0.8. Remove takes it away, Ctrl+Z brings it back.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Bridges, quays, fences, gardens)",
+   "where": "Top bar > Surroundings (Outdoor > 1 > Real place… > Bridges, quays, fences, gardens)",
    "since": "0.2.750",
    "changed": "",
    "shot": "",
@@ -3316,8 +3316,8 @@
    "group": "Look",
    "set": "rail_tracks",
    "title": "Railway tracks, a yard",
-   "see": "Two tracks of a main line on concrete sleepers in grey stones, shiny on top. Behind them a yard of four tracks that leave the line one after the other. A street with cycle paths comes from both sides and stops at the stones. No grass shows between the sleepers. Open Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks. Click a track in the view: its points show. Drag one, then press Draw a track, click on a track, click twice more beside it and press Enter: a turnout lies where it leaves. Pick another Country, for example the United States: sleepers, machine and stones change. Ctrl+Z takes every change back.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)",
+   "see": "Two tracks of a main line on concrete sleepers in grey stones, shiny on top. Behind them a yard of four tracks that leave the line one after the other. A street with cycle paths comes from both sides and stops at the stones. No grass shows between the sleepers. Open Top bar > Surroundings, Outdoor, step 10 Railway tracks. Click a track in the view: its points show. Drag one, then press Draw a track, click on a track, click twice more beside it and press Enter: a turnout lies where it leaves. Pick another Country, for example the United States: sleepers, machine and stones change. Ctrl+Z takes every change back.",
+   "where": "Top bar > Surroundings (Outdoor > 10 Railway tracks)",
    "since": "0.2.737",
    "changed": "",
    "shot": "",
@@ -3338,7 +3338,7 @@
    "set": "real_place",
    "title": "Improve a house on the map",
    "see": "On the Real place page under Improve with AI… press Try one house. A number appears on a house in the village. Move the mouse over it to find its card in Review > Changes > Proposed. Click Before and after to see the two wall colours. Accept the change and go back to Improve with AI…. Take back this run brings the old walls back. This example works without an AI app or a network connection.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Improve with AI…)",
+   "where": "Top bar > Surroundings (Outdoor > 1 > Real place… > Improve with AI…)",
    "since": "0.2.759",
    "changed": "",
    "shot": "",
@@ -3358,8 +3358,8 @@
    "group": "Look",
    "set": "rail_works",
    "title": "A railway bridge and a tunnel",
-   "see": "A railway comes out of a hill through a portal, runs on a dam and crosses a street on a concrete bridge; further on two steel beams carry it over a hollow. The street passes under the bridge without a bump, and you can look into the tunnel. Open Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks. Click the bridge in the view: two squares show its ends. Drag one along the track. Then pick another picture under Bridges, tunnels, walls and more, press Put it on a track and click on the track. Ctrl+Z takes every change back.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)",
+   "see": "A railway comes out of a hill through a portal, runs on a dam and crosses a street on a concrete bridge; further on two steel beams carry it over a hollow. The street passes under the bridge without a bump, and you can look into the tunnel. Open Top bar > Surroundings, Outdoor, step 10 Railway tracks. Click the bridge in the view: two squares show its ends. Drag one along the track. Then pick another picture under Bridges, tunnels, walls and more, press Put it on a track and click on the track. Ctrl+Z takes every change back.",
+   "where": "Top bar > Surroundings (Outdoor > 10 Railway tracks)",
    "since": "0.2.741",
    "changed": "",
    "shot": "",
@@ -3379,8 +3379,8 @@
    "group": "Look",
    "set": "rail_works",
    "title": "Which railway bridge fits here?",
-   "see": "There are 17 kinds of bridge and 8 kinds of tunnel mouth. Open Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks. Under Bridges, tunnels, walls and more leave The one that fits, press Put it on a track and click on the track: the app looks at what lies there and says why it chose that bridge. Click the concrete bridge in the view and click its picture on the page: pick another kind. One that cannot carry the distance is not taken, and the page says why. Then try Few, Usual and Many, and the age beside it. Click the tunnel: the two lists beside each other change its two mouths. Ctrl+Z takes every change back.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)",
+   "see": "There are 17 kinds of bridge and 8 kinds of tunnel mouth. Open Top bar > Surroundings, Outdoor, step 10 Railway tracks. Under Bridges, tunnels, walls and more leave The one that fits, press Put it on a track and click on the track: the app looks at what lies there and says why it chose that bridge. Click the concrete bridge in the view and click its picture on the page: pick another kind. One that cannot carry the distance is not taken, and the page says why. Then try Few, Usual and Many, and the age beside it. Click the tunnel: the two lists beside each other change its two mouths. Ctrl+Z takes every change back.",
+   "where": "Top bar > Surroundings (Outdoor > 10 Railway tracks)",
    "since": "0.2.759",
    "changed": "",
    "shot": "A railway bridge and a tunnel",
@@ -3401,7 +3401,7 @@
    "set": "real_place",
    "title": "Improve with AI",
    "see": "In Real place… press Improve with AI… and Write a wish. Choose Text only on this invented village. Press Copy for your AI… and choose a folder. The new folder holds wish.txt and place.json, with no pictures. Try one house shows how an answer comes back. Click More like this and Skip. Look again… puts your example in a fresh folder. You can try all of this without sending anything.",
-   "where": "Fresing > Surroundings maker… (Outdoor > Real place… > Improve with AI…)",
+   "where": "Top bar > Surroundings (Outdoor > Real place… > Improve with AI…)",
    "since": "0.2.759",
    "changed": "",
    "shot": "",
@@ -3422,7 +3422,7 @@
    "set": "maker",
    "title": "Inside the workshop",
    "see": "Inside the hall at eye height from a corner: the mill in the middle of the floor, the walls and the roof over it, rows of lamps under the roof (Detail Full) lighting the hall, the roller door's opening in the front wall. Step 10 Building switches Shell (walls, roofs, floor) and Full (also columns and lamps).",
-   "where": "Fresing > Surroundings maker… (Workshop, More, 10 Building)",
+   "where": "Top bar > Surroundings (Workshop, More, 10 Building)",
    "since": "0.2.486",
    "changed": "",
    "shot": "",
@@ -3442,8 +3442,8 @@
    "group": "Look",
    "set": "maker",
    "title": "The workshop's looks close up",
-   "see": "A corner of the hall from a few metres at eye height: grey-white sandwich panels (RAL 9002) laid flat with a joint every metre and a fine rib, an L-shaped flashing round the corner, a concrete plinth with a drip on top, a little dirt at the foot, the anthracite trapezoid roof's edge (RAL 7016) with its gutter. Pick a wall in Fresing > Surroundings maker…, Workshop, More, 2 Walls: Outside and Inside choose the look and its RAL colour, Same for every wall copies them; 3 Rooms has Roof and Floor, 4 Doors and windows the door's or glass's look, 10 Building the Weather New · Used · Old. A look change rebuilds nothing: only the faces change.",
-   "where": "Fresing > Surroundings maker… (Workshop, More, 2 Walls)",
+   "see": "A corner of the hall from a few metres at eye height: grey-white sandwich panels (RAL 9002) laid flat with a joint every metre and a fine rib, an L-shaped flashing round the corner, a concrete plinth with a drip on top, a little dirt at the foot, the anthracite trapezoid roof's edge (RAL 7016) with its gutter. Pick a wall in Top bar > Surroundings, Workshop, More, 2 Walls: Outside and Inside choose the look and its RAL colour, Same for every wall copies them; 3 Rooms has Roof and Floor, 4 Doors and windows the door's or glass's look, 10 Building the Weather New · Used · Old. A look change rebuilds nothing: only the faces change.",
+   "where": "Top bar > Surroundings (Workshop, More, 2 Walls)",
    "since": "0.2.529",
    "changed": "",
    "shot": "",
@@ -3464,7 +3464,7 @@
    "set": "maker",
    "title": "A saw-tooth roof",
    "see": "Inside the hall, looking up: the roof is a row of teeth, each with a long sloped side of metal and a steep side of clear glass that faces the front, so daylight comes down into the hall; steel rafters carry it. Open Fresing > Surroundings maker…, tab Workshop, More, step 3 Rooms: Roof Saw-tooth, with Teeth, Glass angle and Glass faces the other way.",
-   "where": "Fresing > Surroundings maker… (Workshop, More, 3 Rooms)",
+   "where": "Top bar > Surroundings (Workshop, More, 3 Rooms)",
    "since": "0.2.633",
    "changed": "",
    "shot": "",
@@ -3485,7 +3485,7 @@
    "set": "maker",
    "title": "Steel under the roof",
    "see": "The same hall with a flat roof: white trusses (lattice girders) span it from wall to wall, with purlins across them under the roof. Roof steel is None, Rafters (portal frames) or Trusses; a new workshop starts with rafters under a sloped roof and trusses under a wide flat one. It is drawn in Full detail only.",
-   "where": "Fresing > Surroundings maker… (Workshop, More, 3 Rooms)",
+   "where": "Top bar > Surroundings (Workshop, More, 3 Rooms)",
    "since": "0.2.633",
    "changed": "",
    "shot": "",
@@ -3505,8 +3505,8 @@
    "group": "Look",
    "set": "maker_presets",
    "title": "A ready-made hall",
-   "see": "The test mill stands in the middle of a large assembly hall: a flat roof 11 m up, a concrete floor, columns along the walls, rows of lamps, a roller door and a personnel door in the far end wall, high windows in the long walls. Open Fresing > Surroundings maker…, tab Workshop, Simple: Start from A preset lists the four ready-made halls and every saved workshop; Make the workshop builds the picked one round the machine. On More, step 10 Building: Save as my workshop… keeps it for other projects, Save as environment… puts it in the Environments library.",
-   "where": "Fresing > Surroundings maker… (Workshop, Simple, Start from A preset)",
+   "see": "The test mill stands in the middle of a large assembly hall: a flat roof 11 m up, a concrete floor, columns along the walls, rows of lamps, a roller door and a personnel door in the far end wall, high windows in the long walls. Open Top bar > Surroundings, tab Workshop, Simple: Start from A preset lists the four ready-made halls and every saved workshop; Make the workshop builds the picked one round the machine. On More, step 10 Building: Save as my workshop… keeps it for other projects, Save as environment… puts it in the Environments library.",
+   "where": "Top bar > Surroundings (Workshop, Simple, Start from A preset)",
    "since": "0.2.625",
    "changed": "",
    "shot": "",
@@ -3527,7 +3527,7 @@
    "set": "maker",
    "title": "A mezzanine with a stair",
    "see": "A steel platform along the back wall on posts, its deck of galvanised chequer plate 3.2 m up, yellow guard rails on its open edges and a straight stair down with yellow handrails; the test mill stands in front of it. Step 7 Mezzanines: Draw mezzanine (two clicks on the floor), Add stair, or Add along a wall; pick it to change its size, deck height and rails.",
-   "where": "Fresing > Surroundings maker… (Workshop, More, 7 Mezzanines)",
+   "where": "Top bar > Surroundings (Workshop, More, 7 Mezzanines)",
    "since": "0.2.633",
    "changed": "",
    "shot": "",
@@ -3547,7 +3547,7 @@
    "group": "Look",
    "set": "bg_workshop",
    "title": "Workshop with overhead crane",
-   "see": "The test mill in a 30 x 15 m workshop made round it with one click: a yellow 10 t overhead crane on its way to the mill, red welding curtains at the far end, a rack with steel along the wall, workbenches, gas bottles; behind you the end door stands open to the yard. On the top bar, Lead motions > Lift and move takes the hook from inside the open door to over the mill. Pick another Background and the workshop goes again; change it in Fresing > Surroundings maker… and it stays yours.",
+   "see": "The test mill in a 30 x 15 m workshop made round it with one click: a yellow 10 t overhead crane on its way to the mill, red welding curtains at the far end, a rack with steel along the wall, workbenches, gas bottles; behind you the end door stands open to the yard. On the top bar, Lead motions > Lift and move takes the hook from inside the open door to over the mill. Pick another Background and the workshop goes again; change it in Top bar > Surroundings and it stays yours.",
    "where": "5 Scene & Render > Background & surroundings > Background",
    "since": "0.2.651",
    "changed": "",
@@ -3568,8 +3568,8 @@
    "group": "Look",
    "set": "maker_generate",
    "title": "A generated workshop",
-   "see": "The test mill stands on the free floor of a machine shop that one button made: walls, roof, doors, windows, crane, lamps and looks. Open Fresing > Surroundings maker…, tab Workshop, Simple, and press Generate…: seven kinds with a picture, a size, and the number 217. Press Again a few times: each time another machine shop stands round the mill and the mill stays where it is; Back brings the one before. Type 217 and press Generate: this workshop is back. Ctrl+Z takes one step back at a time.",
-   "where": "Fresing > Surroundings maker… (Workshop, Simple, Generate…)",
+   "see": "The test mill stands on the free floor of a machine shop that one button made: walls, roof, doors, windows, crane, lamps and looks. Open Top bar > Surroundings, tab Workshop, Simple, and press Generate…: seven kinds with a picture, a size, and the number 217. Press Again a few times: each time another machine shop stands round the mill and the mill stays where it is; Back brings the one before. Type 217 and press Generate: this workshop is back. Ctrl+Z takes one step back at a time.",
+   "where": "Top bar > Surroundings (Workshop, Simple, Generate…)",
    "since": "0.2.671",
    "changed": "",
    "shot": "",
@@ -3611,7 +3611,7 @@
    "set": "maker",
    "title": "Floor markings",
    "see": "Yellow paint on the concrete floor: a walkway 1.2 m wide from the roller door towards the mill, a line round the mill's place and a hatched area inside the door (keep clear). Step 8 Floor markings lists them (Kind, widths, yellow or white, Remove); Draw marking in step 7's row of tools draws new ones by clicks on the floor.",
-   "where": "Fresing > Surroundings maker… (Workshop, More, 8 Floor markings)",
+   "where": "Top bar > Surroundings (Workshop, More, 8 Floor markings)",
    "since": "0.2.633",
    "changed": "",
    "shot": "",
@@ -3631,8 +3631,8 @@
    "group": "Look",
    "set": "maker_area",
    "title": "A generated yard",
-   "see": "The orange test crane stands on a fenced yard at work that one button made: a hall, a gate with a lodge on the road, stores, painted lines, a lorry, a forklift and people. Open Fresing > Surroundings maker…, tab Outdoor, and press Generate a yard, quay or field…. Press Again: another yard stands round the crane, and the crane stays where it is; Back brings this one back. Pull Quiet to busy to 0 % and press Generate: the same yard, nobody at work. Click Quay and press Generate: the crane stands on a quay by the sea. In step 12 Surfaces, quays, fences pick the fence and change Mesh to Steel pales. Ctrl+Z takes one step back at a time.",
-   "where": "Fresing > Surroundings maker… (Outdoor, Generate a yard, quay or field…)",
+   "see": "The orange test crane stands on a fenced yard at work that one button made: a hall, a gate with a lodge on the road, stores, painted lines, a lorry, a forklift and people. Open Top bar > Surroundings, tab Outdoor, and press Generate a yard, quay or field…. Press Again: another yard stands round the crane, and the crane stays where it is; Back brings this one back. Pull Quiet to busy to 0 % and press Generate: the same yard, nobody at work. Click Quay and press Generate: the crane stands on a quay by the sea. In step 12 Surfaces, quays, fences pick the fence and change Mesh to Steel pales. Ctrl+Z takes one step back at a time.",
+   "where": "Top bar > Surroundings (Outdoor, Generate a yard, quay or field…)",
    "since": "0.2.757",
    "changed": "",
    "shot": "",
@@ -5384,8 +5384,8 @@
    "group": "Motion",
    "set": "vehicle_road",
    "title": "Over a yard full of potholes",
-   "see": "The test car crosses a gravel yard with potholes up to 90 mm deep: each wheel goes down into its own holes, none floats and none sinks into the ground. In Fresing > Surroundings maker…, Outdoor, step 11 Bumps and ruts, brush more of them.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 11 Bumps and ruts)",
+   "see": "The test car crosses a gravel yard with potholes up to 90 mm deep: each wheel goes down into its own holes, none floats and none sinks into the ground. In Top bar > Surroundings, Outdoor, step 11 Bumps and ruts, brush more of them.",
+   "where": "Top bar > Surroundings (Outdoor > 11 Bumps and ruts)",
    "since": "0.2.753",
    "changed": "",
    "shot": "",
@@ -5427,7 +5427,7 @@
    "set": "vehicle_road",
    "title": "Ruts in the mud, through water",
    "see": "The test truck follows two deep ruts through the mud and drives through a shallow pond: its wheels stand on the bottom. Build says how deep the water is.",
-   "where": "Fresing > Surroundings maker… (Outdoor > 11 Bumps and ruts)",
+   "where": "Top bar > Surroundings (Outdoor > 11 Bumps and ruts)",
    "since": "0.2.753",
    "changed": "",
    "shot": "",
@@ -8031,7 +8031,7 @@
    "group": "Motion",
    "set": "basics",
    "title": "Basics: crane moved and turned",
-   "see": "The Basics chapter of Fresing > Learn… made this project, lesson by lesson: the crane was moved 1 m along X and then turned a quarter turn about its middle (Move and turn a model: 2 Structure > Place shows Turn Z 90 with Model axes; X and Y show where its origin ended up after the turn) and is locked in place again. 5 Scene & Render > Saved scenes has 'My view'; Cameras has three cameras.",
+   "see": "The Basics chapter of Help > Learn… made this project, lesson by lesson: the crane was moved 1 m along X and then turned a quarter turn about its middle (Move and turn a model: 2 Structure > Place shows Turn Z 90 with Model axes; X and Y show where its origin ended up after the turn) and is locked in place again. 5 Scene & Render > Saved scenes has 'My view'; Cameras has three cameras.",
    "where": "2 Structure > Place",
    "since": "0.2.349",
    "changed": "",
@@ -8182,8 +8182,8 @@
    "group": "Motion",
    "set": "maker",
    "title": "Overhead crane in your workshop",
-   "see": "A yellow 10 t overhead crane with two girders runs along the hall on rails that stand on steel brackets on the walls, as wide and as high as the hall lets it be; the lamps hang above it. Playing: the hook goes up at the roller door, the bridge and the trolley take it to the mill, it comes down half a metre over the mill's top. Open Fresing > Surroundings maker…, tab Workshop, More, step 6 Cranes: Add crane puts one in a room; pick it to change its capacity, girders, rail height or colours; Lift and move makes this motion. Change the hall (step 3, the eaves) and the crane follows, Lift and move too.",
-   "where": "Fresing > Surroundings maker… (Workshop, More, 6 Cranes)",
+   "see": "A yellow 10 t overhead crane with two girders runs along the hall on rails that stand on steel brackets on the walls, as wide and as high as the hall lets it be; the lamps hang above it. Playing: the hook goes up at the roller door, the bridge and the trolley take it to the mill, it comes down half a metre over the mill's top. Open Top bar > Surroundings, tab Workshop, More, step 6 Cranes: Add crane puts one in a room; pick it to change its capacity, girders, rail height or colours; Lift and move makes this motion. Change the hall (step 3, the eaves) and the crane follows, Lift and move too.",
+   "where": "Top bar > Surroundings (Workshop, More, 6 Cranes)",
    "since": "0.2.622",
    "changed": "",
    "shot": "",
@@ -8203,8 +8203,8 @@
    "group": "Motion",
    "set": "workshop_jibs",
    "title": "Jib and gantry cranes",
-   "see": "A hall seen from under its roof, with four small cranes: an arm on a pillar beside the test mill, an arm on brackets on the wall to the right, a gantry crane on two floor rails farther on, and a semi-gantry along the back wall – one end on a beam on the wall, the other on a leg. Playing: all four lift at once, their hooks go up, across and down. Open Fresing > Surroundings maker…, tab Workshop, More, step 6 Cranes: pick a kind beside Add crane, press Add crane and click where it goes. With Pick you drag one over the floor or along its wall; the line under the buttons says what is in its way.",
-   "where": "Fresing > Surroundings maker… (Workshop, More, 6 Cranes)",
+   "see": "A hall seen from under its roof, with four small cranes: an arm on a pillar beside the test mill, an arm on brackets on the wall to the right, a gantry crane on two floor rails farther on, and a semi-gantry along the back wall – one end on a beam on the wall, the other on a leg. Playing: all four lift at once, their hooks go up, across and down. Open Top bar > Surroundings, tab Workshop, More, step 6 Cranes: pick a kind beside Add crane, press Add crane and click where it goes. With Pick you drag one over the floor or along its wall; the line under the buttons says what is in its way.",
+   "where": "Top bar > Surroundings (Workshop, More, 6 Cranes)",
    "since": "0.2.696",
    "changed": "",
    "shot": "",
@@ -8224,8 +8224,8 @@
    "group": "Motion",
    "set": "workshop_garage",
    "title": "A light crane in a garage",
-   "see": "The test mill in a garage far too low for an overhead crane. A light crane hangs under the roof instead: two thin tracks along the walls, a slim bridge across them and a small chain hoist. Playing: the hook goes up and across, over the machine's table, its push-button pendant clear of the column. Open Fresing > Surroundings maker…, tab Workshop, More, step 6 Cranes and press Add crane: the app picks the crane by the room's size. The list beside it has a single track, both on their own frame, and a gantry on castors too. The line under the buttons says that the app does not check whether the roof can carry it.",
-   "where": "Fresing > Surroundings maker… (Workshop, More, 6 Cranes)",
+   "see": "The test mill in a garage far too low for an overhead crane. A light crane hangs under the roof instead: two thin tracks along the walls, a slim bridge across them and a small chain hoist. Playing: the hook goes up and across, over the machine's table, its push-button pendant clear of the column. Open Top bar > Surroundings, tab Workshop, More, step 6 Cranes and press Add crane: the app picks the crane by the room's size. The list beside it has a single track, both on their own frame, and a gantry on castors too. The line under the buttons says that the app does not check whether the roof can carry it.",
+   "where": "Top bar > Surroundings (Workshop, More, 6 Cranes)",
    "since": "0.2.703",
    "changed": "",
    "shot": "",
@@ -8245,8 +8245,8 @@
    "group": "Motion",
    "set": "maker_doors",
    "title": "Doors that open",
-   "see": "A two-room workshop stands round the test mill, seen from outside its front wall. Halfway through 'Open the doors' the doors open one after the other: the roller door's curtain winds up onto its roll at the top, the personnel door swings into the hall, the sectional door's panels run up its tracks and lie level under the roof. Playing: every door opens in turn. Open Fresing > Surroundings maker…, tab Workshop, More, step 4 Doors and windows: pick a door and drag Open, change Hinges, Gate, Opens to or Roll; Open the doors makes the lead motion (top bar, Lead motions).",
-   "where": "Fresing > Surroundings maker… (Workshop, More, 4 Doors and windows)",
+   "see": "A two-room workshop stands round the test mill, seen from outside its front wall. Halfway through 'Open the doors' the doors open one after the other: the roller door's curtain winds up onto its roll at the top, the personnel door swings into the hall, the sectional door's panels run up its tracks and lie level under the roof. Playing: every door opens in turn. Open Top bar > Surroundings, tab Workshop, More, step 4 Doors and windows: pick a door and drag Open, change Hinges, Gate, Opens to or Roll; Open the doors makes the lead motion (top bar, Lead motions).",
+   "where": "Top bar > Surroundings (Workshop, More, 4 Doors and windows)",
    "since": "0.2.499",
    "changed": "",
    "shot": "",
@@ -9715,8 +9715,8 @@
    "group": "Output",
    "set": "crane",
    "title": "Demo: Vessel in a wind park",
-   "see": "Help > Make demo project… opens a small window of its own; Make it there makes the demo 'Vessel in a wind park' in the background (a minute or two on your PC; the status bar shows how far). Then Help > Open demo project: an invented ship on the open sea in a wind park of nine turbines; 4 Motion lists 33 joints (the ship's thrusters, propellers, radars and deck crane, the park's turbines), 5 Scene & Render has the saved scene 'At the quay' and the saved cameras 'Stern thrusters' (under water: two azimuth thrusters, their propellers in nozzles), 'Hull side' (the bow with its name, draft marks and the black boot top), 'Deck crane' and 'At the seabed' (the power cable on the seabed, through the cut-away), and 6 Animation > 'What it can do today' plays a video of about a minute (Build & play): the ship sails in and holds her place, her crane slews and lowers its hook, the rotors turn, night falls. Her crane has a ladder, a cab, a ball hook and two luffing cylinders: move 'DECK CRANE: Luff' in 4 Motion > Joints and they follow the boom. This stop only checks that the demo is there.",
-   "where": "Help menu (Make demo project…, Open demo project)",
+   "see": "Fresing > Make demo project… opens a small window of its own; Make it there makes the demo 'Vessel in a wind park' in the background (a minute or two on your PC; the status bar shows how far). Then Fresing > Make demo project… > Open demo project: an invented ship on the open sea in a wind park of nine turbines; 4 Motion lists 33 joints (the ship's thrusters, propellers, radars and deck crane, the park's turbines), 5 Scene & Render has the saved scene 'At the quay' and the saved cameras 'Stern thrusters' (under water: two azimuth thrusters, their propellers in nozzles), 'Hull side' (the bow with its name, draft marks and the black boot top), 'Deck crane' and 'At the seabed' (the power cable on the seabed, through the cut-away), and 6 Animation > 'What it can do today' plays a video of about a minute (Build & play): the ship sails in and holds her place, her crane slews and lowers its hook, the rotors turn, night falls. Her crane has a ladder, a cab, a ball hook and two luffing cylinders: move 'DECK CRANE: Luff' in 4 Motion > Joints and they follow the boom. This stop only checks that the demo is there.",
+   "where": "Fresing > Make demo project…",
    "since": "0.2.68",
    "changed": "0.2.685",
    "shot": "Tour view",
@@ -9799,8 +9799,8 @@
    "group": "Output",
    "set": "crane",
    "title": "Start here: the Fresing menu",
-   "see": "At the top of the window, after Help, there is a menu Fresing: Open the Learning hub, What's new in this version, Show the Fresing panel, the demo project, the user guide, the PC check, Check for updates and the Welcome screen. What's new lists the new functions with Show in guide, and the new and changed lesson models and Update the Learning hub, which makes only those. In the Learning hub stops on the left panel new stops say \"New\" and changed ones \"Changed\" after an update.",
-   "where": "The Fresing menu in the top bar (after Help)",
+   "see": "Use Fresing for work and settings. Help has the Learning hub, lessons, the user guide, updates and the PC check under Something is wrong. Help also has the Welcome screen. What's new lists the new functions with Show in guide, and the new and changed lesson models and Update the Learning hub, which makes only those. In the Learning hub stops on the left panel new stops say \"New\" and changed ones \"Changed\" after an update.",
+   "where": "Help and Fresing in the top bar",
    "since": "0.2.155",
    "changed": "",
    "shot": "Tour view",
@@ -9820,8 +9820,8 @@
    "group": "Output",
    "set": "crane",
    "title": "Keys and the right-click menu",
-   "see": "Click the boom, then press Delete, X, Shift+D or Ctrl+J: nothing happens to the crane, and the status bar at the bottom says \"That is a Blender key – Fresing > Show all of Blender gives you Blender's keys\". H still hides the boom, Alt+H shows it again. Right-click on the boom: a short menu – Find in, Zoom to it, Hide, Show only this, Add a label here, Add joint here… – try Zoom to it and Show only this (Show all brings the crane back). Right-click on empty space: Zoom to all, Show all. F12 renders a picture with the app (as Render image). Fresing > Show all of Blender: Delete deletes again and the right-click shows Blender's own menu; Back to the Fresing window takes them away again.",
-   "where": "The 3D view (keys and right-click); Fresing > Show all of Blender",
+   "see": "Click the boom, then press Delete, X, Shift+D or Ctrl+J: nothing happens to the crane, and the status bar at the bottom says \"That is a Blender key – Fresing > Show > Show all of Blender gives you Blender's keys\". H still hides the boom, Alt+H shows it again. Right-click on the boom: a short menu – Find in, Zoom to it, Hide, Show only this, Add a label here, Add joint here… – try Zoom to it and Show only this (Show all brings the crane back). Right-click on empty space: Zoom to all, Show all. F12 renders a picture with the app (as Render image). Fresing > Show > Show all of Blender: Delete deletes again and the right-click shows Blender's own menu; Back to the Fresing window takes them away again.",
+   "where": "The 3D view (keys and right-click); Fresing > Show > Show all of Blender",
    "since": "0.2.202",
    "changed": "0.2.484",
    "shot": "Tour view",
@@ -9925,7 +9925,7 @@
    "group": "Output",
    "set": "crane",
    "title": "Favourites bar and My usage",
-   "see": "Fresing > My usage… (also at the end of Help) opens Fresing Settings on its tab My usage: what the app counted on this PC – nothing is sent anywhere: your most used functions with a pin each, where your time goes per stage (bars; only while you use the app – a played animation with nobody at the mouse adds nothing), and the time saved, marked as an estimate with how it is worked out. Use a button a few times (for example Render image twice): at the next start of the app it is on the favourites bar on the left panel; a click on it opens its section and points at the button. After 3 starts a panel you never used gets one quiet question at the top: Hide / Not now / Don't ask again. Any time: Workspace (open it) > Hide what I don't use… lists the panels you did not use in your last 3 starts, all ticked – untick what you keep, press Hide.",
+   "see": "Fresing > My usage… opens Fresing Settings on its tab My usage: what the app counted on this PC – nothing is sent anywhere: your most used functions with a pin each, where your time goes per stage (bars; only while you use the app – a played animation with nobody at the mouse adds nothing), and the time saved, marked as an estimate with how it is worked out. Use a button a few times (for example Render image twice): at the next start of the app it is on the favourites bar on the left panel; a click on it opens its section and points at the button. After 3 starts a panel you never used gets one quiet question at the top: Hide / Not now / Don't ask again. Any time: Workspace (open it) > Hide what I don't use… lists the panels you did not use in your last 3 starts, all ticked – untick what you keep, press Hide.",
    "where": "Fresing menu > My usage…; the favourites bar on the left panel; Workspace > Hide what I don't use…",
    "since": "0.2.158",
    "changed": "0.2.368",
@@ -9967,8 +9967,8 @@
    "group": "Output",
    "set": "crane",
    "title": "All keys in one list",
-   "see": "Fresing > Keys… opens Fresing Settings on its tab Keys: the keys in groups – Move the view, Select, Fresing's own keys, Blender keys that still work and, greyed, Blender keys that do nothing outside Full access. Type render in the search field: only the render keys stay. Click F12 (Render the picture), press F9: the line under the title says it is now F9, F9 renders, F12 no longer does; close the app and start it again: still F9. Click Measure's M and press F9: refused, \"already Fresing's key for: Render the picture\". Reset all puts F12 back. Print key sheet opens one A4 page in the browser.",
-   "where": "Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys",
+   "see": "Fresing > Settings… > Keys opens Fresing Settings on its tab Keys: the keys in groups – Move the view, Select, Fresing's own keys, Blender keys that still work and, greyed, Blender keys that do nothing outside Full access. Type render in the search field: only the render keys stay. Click F12 (Render the picture), press F9: the line under the title says it is now F9, F9 renders, F12 no longer does; close the app and start it again: still F9. Click Measure's M and press F9: refused, \"already Fresing's key for: Render the picture\". Reset all puts F12 back. Print key sheet opens one A4 page in the browser.",
+   "where": "Fresing > Settings… > Keys",
    "since": "0.2.256",
    "changed": "",
    "shot": "Tour view",
@@ -9988,8 +9988,8 @@
    "group": "Output",
    "set": "crane",
    "title": "Units: Metric or Imperial",
-   "see": "The Fresing menu says \"Units: Metric (Learning hub)\" – a Learning hub project always shows Metric. Close the Learning hub project (File > New project) and open Fresing > Units ▸ Imperial: the side panel's slide-joint limits read in inches, and Blender's own fields too. Fresing > Units > Per kind… opens Fresing Settings on its tab Units: In use: Imperial, Decimal sign, Knot symbol, the 13 kinds in the fold Per kind of measurement. Change Distances to m: In use: Imperial (changed). Save as… a name: it shows beside Metric and Imperial with a pencil (rename) and × (delete). Fresing > Units > Metric puts everything back.",
-   "where": "Fresing menu > Units ▸; Fresing Settings > Units",
+   "see": "A Learning hub project always shows Metric. Close the Learning hub project (File > New project) and open Fresing > Settings… > Units > Imperial: the side panel's slide-joint limits read in inches, and Blender's own fields too. Fresing > Settings… > Units opens Fresing Settings on its tab Units: In use: Imperial, Decimal sign, Knot symbol, the 13 kinds in the fold Per kind of measurement. Change Distances to m: In use: Imperial (changed). Save as… a name: it shows beside Metric and Imperial with a pencil (rename) and × (delete). Fresing > Settings… > Units > Metric puts everything back.",
+   "where": "Fresing > Settings… > Units",
    "since": "0.2.480",
    "changed": "",
    "shot": "Tour view",
@@ -10051,8 +10051,8 @@
    "group": "Output",
    "set": "crane",
    "title": "Look: Dark and Fresing Light",
-   "see": "Fresing > Look shows three choices with a dot on the one in use. Click Fresing Light: the panels turn light grey with black text, Make's icons get dark ink and the Fr mark its colours. Click Dark: everything is as before. Follow Windows takes Windows' own light / dark setting and looks again every 10 seconds. The same three are on top of Fresing Settings > Look.",
-   "where": "Fresing menu > Look; Fresing menu > Settings… > Look",
+   "see": "Fresing > Settings… > Look shows three choices with a dot on the one in use. Click Fresing Light: the panels turn light grey with black text, Make's icons get dark ink and the Fr mark its colours. Click Dark: everything is as before. Follow Windows takes Windows' own light / dark setting and looks again every 10 seconds. The same three are on top of Fresing Settings > Look.",
+   "where": "Fresing > Settings… > Look",
    "since": "0.2.513",
    "changed": "",
    "shot": "Tour view",
@@ -10303,8 +10303,8 @@
    "group": "Output",
    "set": "crane",
    "title": "Learn as you go",
-   "see": "An unused panel's question (after 10 starts) offers Show me in the guide, Show me in the Learning hub and Add to my learning list beside Hide it (the Show me buttons leave the question open, with a tick, and do not list the function). Fresing > My learning list… shows the list: Guide, Tour, Done and a cross for each function, ticked by itself after you used it on 3 days. Right-click a button of any function > Add to my learning list. After an update, What's new has Add the new functions to my learning list. The What's next card may have one quiet line \"Next to learn: …\" with Learn and Not interested. My learning list opens in a window of its own that stays open beside your work; Esc with the mouse over it closes it.",
-   "where": "Fresing menu > My learning list…; the question and the What's next card on the left panel",
+   "see": "An unused panel's question (after 10 starts) offers Show me in the guide, Show me in the Learning hub and Add to my learning list beside Hide it (the Show me buttons leave the question open, with a tick, and do not list the function). Help > My learning list… shows the list: Guide, Tour, Done and a cross for each function, ticked by itself after you used it on 3 days. Right-click a button of any function > Add to my learning list. After an update, What's new has Add the new functions to my learning list. The What's next card may have one quiet line \"Next to learn: …\" with Learn and Not interested. My learning list opens in a window of its own that stays open beside your work; Esc with the mouse over it closes it.",
+   "where": "Help > My learning list…; the question and the What's next card on the left panel",
    "since": "0.2.160",
    "changed": "0.2.232",
    "shot": "Tour view",
@@ -10324,8 +10324,8 @@
    "group": "Output",
    "set": "crane",
    "title": "Learn: Show me, Build it",
-   "see": "Fresing > Learn… starts with Basics – seven short lessons on the test crane: how the app works, move the view, select, move and turn a model, a camera and a saved view, animate the camera, render a picture – then the sample projects, then Workspaces (one short lesson each). Crane, Milling a slot and Weather have three buttons: View opens this Learning hub at the set, Show me opens a new project with the plain model and the app does each step itself – the button glows, a card beside the part says what happens, Next goes on (or tick Play on) – and Build it yourself lets you do each step: it goes on by itself once the project shows the step done. The other sets say 'Lesson coming'. Learn… is a window of its own: click in the main window and it stays open, drag it onto another screen, close it with Close or its X.",
-   "where": "Fresing menu > Learn…; the Learning hub switch and the Lesson panel on the left panel",
+   "see": "Help > Learn… starts with Basics – seven short lessons on the test crane: how the app works, move the view, select, move and turn a model, a camera and a saved view, animate the camera, render a picture – then the sample projects, then Workspaces (one short lesson each). Crane, Milling a slot and Weather have three buttons: View opens this Learning hub at the set, Show me opens a new project with the plain model and the app does each step itself – the button glows, a card beside the part says what happens, Next goes on (or tick Play on) – and Build it yourself lets you do each step: it goes on by itself once the project shows the step done. The other sets say 'Lesson coming'. Learn… is a window of its own: click in the main window and it stays open, drag it onto another screen, close it with Close or its X.",
+   "where": "Help > Learn…; the Learning hub switch and the Lesson panel on the left panel",
    "since": "0.2.189",
    "changed": "0.2.349",
    "shot": "Tour view",
@@ -10363,7 +10363,7 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "35498b1dd1fa6e7e",
+   "fp": "6fa4af1aacd87691",
    "added": "0.2.47",
    "changed": "0.2.759",
    "models": [
@@ -10745,7 +10745,7 @@
      "changed": ""
     },
     "demo": {
-     "fp": "44a18ad13536509c",
+     "fp": "2e04ae7d75d65d86",
      "since": "0.2.68",
      "changed": "0.2.685"
     },
@@ -10765,12 +10765,12 @@
      "changed": ""
     },
     "start_here": {
-     "fp": "3c857d491d903ec2",
+     "fp": "92db64c54191a7f8",
      "since": "0.2.155",
      "changed": ""
     },
     "keys": {
-     "fp": "216deb471c16a42b",
+     "fp": "8b02dfef1a35db86",
      "since": "0.2.202",
      "changed": "0.2.484"
     },
@@ -10795,7 +10795,7 @@
      "changed": ""
     },
     "usage": {
-     "fp": "47ec27b266c78f2d",
+     "fp": "fe4e96d7c181241c",
      "since": "0.2.158",
      "changed": "0.2.368"
     },
@@ -10805,12 +10805,12 @@
      "changed": "0.2.370"
     },
     "keys_tab": {
-     "fp": "0958178598468cb7",
+     "fp": "cc8b9d58b84912e1",
      "since": "0.2.256",
      "changed": ""
     },
     "units_tab": {
-     "fp": "7c6d38c25826b528",
+     "fp": "b0caea250084612b",
      "since": "0.2.480",
      "changed": ""
     },
@@ -10825,7 +10825,7 @@
      "changed": ""
     },
     "look": {
-     "fp": "f6636fd86acdfb26",
+     "fp": "b809373f2e531a48",
      "since": "0.2.513",
      "changed": ""
     },
@@ -10885,12 +10885,12 @@
      "changed": ""
     },
     "learn": {
-     "fp": "76aeff1057fb6bf5",
+     "fp": "d71002e67172aad8",
      "since": "0.2.160",
      "changed": "0.2.232"
     },
     "lessons": {
-     "fp": "44fa5927bee79f81",
+     "fp": "f317cc2deb4e5129",
      "since": "0.2.189",
      "changed": "0.2.349"
     }
@@ -12060,7 +12060,7 @@
    }
   },
   "vehicle_road": {
-   "fp": "665d950100ccc948",
+   "fp": "a80ecc8e56d6a68b",
    "added": "0.2.753",
    "changed": "",
    "models": [
@@ -12079,12 +12079,12 @@
      "changed": ""
     },
     "vehicle_road_yard": {
-     "fp": "b61c165f78835e04",
+     "fp": "f19b86fbb770606f",
      "since": "0.2.753",
      "changed": ""
     },
     "vehicle_road_track": {
-     "fp": "9cdc024120f3b25f",
+     "fp": "82b6358d6810e95c",
      "since": "0.2.753",
      "changed": ""
     }
@@ -13056,7 +13056,7 @@
    }
   },
   "maker": {
-   "fp": "725eb046529cbd53",
+   "fp": "9a9477232f798005",
    "added": "0.2.458",
    "changed": "0.2.682",
    "models": [
@@ -13079,54 +13079,54 @@
    ],
    "stops": {
     "maker_plan": {
-     "fp": "899cc39c1292bbc5",
+     "fp": "952bdbdd52a9500d",
      "since": "0.2.458",
      "changed": ""
     },
     "maker_workshop": {
-     "fp": "910a910f16c8d2e7",
+     "fp": "8151828544ab987d",
      "since": "0.2.486",
      "changed": ""
     },
     "maker_workshop_inside": {
-     "fp": "37ac73f0b054c3b6",
+     "fp": "777fda9cfcc65fdd",
      "since": "0.2.486",
      "changed": ""
     },
     "maker_workshop_looks": {
-     "fp": "2bea96cc4ff4590d",
+     "fp": "83efc19e9bf82bad",
      "since": "0.2.529",
      "changed": ""
     },
     "maker_sawtooth": {
-     "fp": "3e054a7105d72584",
+     "fp": "5d49fddf06895657",
      "since": "0.2.633",
      "changed": ""
     },
     "maker_steel": {
-     "fp": "4fe5b4aa9a9ec2e6",
+     "fp": "cbd379490eb9a3f4",
      "since": "0.2.633",
      "changed": ""
     },
     "maker_mezzanine": {
-     "fp": "861a8d5610fa0409",
+     "fp": "9a81316534b3a63d",
      "since": "0.2.633",
      "changed": ""
     },
     "maker_markings": {
-     "fp": "187ebc3079ccc04c",
+     "fp": "cfe40868e4b21651",
      "since": "0.2.633",
      "changed": ""
     },
     "maker_crane": {
-     "fp": "399c678fb9f77162",
+     "fp": "f896541d99278a61",
      "since": "0.2.622",
      "changed": ""
     }
    }
   },
   "maker_doors": {
-   "fp": "13bb85c9b352945d",
+   "fp": "598965172a44f82c",
    "added": "0.2.499",
    "changed": "0.2.640",
    "models": [
@@ -13138,7 +13138,7 @@
    ],
    "stops": {
     "maker_doors": {
-     "fp": "ac0dc08ccd176568",
+     "fp": "d496258865a94c6e",
      "since": "0.2.499",
      "changed": ""
     },
@@ -13150,7 +13150,7 @@
    }
   },
   "maker_presets": {
-   "fp": "b4a5c965670238c3",
+   "fp": "236f06a2a83d8c4a",
    "added": "0.2.625",
    "changed": "",
    "models": [
@@ -13161,14 +13161,14 @@
    ],
    "stops": {
     "maker_hall": {
-     "fp": "9818ea949f89babb",
+     "fp": "7b388b90fdbdc075",
      "since": "0.2.625",
      "changed": ""
     }
    }
   },
   "bg_workshop": {
-   "fp": "5b1f70a7a463017e",
+   "fp": "271a0a9d9775b9a1",
    "added": "0.2.651",
    "changed": "",
    "models": [
@@ -13179,14 +13179,14 @@
    ],
    "stops": {
     "bg_workshop": {
-     "fp": "592ca7588ed460b5",
+     "fp": "3a863667d1ee059c",
      "since": "0.2.651",
      "changed": ""
     }
    }
   },
   "maker_generate": {
-   "fp": "464c1b864134a27c",
+   "fp": "d010ed8c6c470cc4",
    "added": "0.2.671",
    "changed": "",
    "models": [
@@ -13197,7 +13197,7 @@
    ],
    "stops": {
     "maker_generate": {
-     "fp": "20252bd5f74896d6",
+     "fp": "c3bc9939f9c171e6",
      "since": "0.2.671",
      "changed": ""
     }
@@ -13222,7 +13222,7 @@
    }
   },
   "outdoor": {
-   "fp": "805690643df38f25",
+   "fp": "6a16e3d8534b6341",
    "added": "0.2.474",
    "changed": "0.2.750",
    "models": [
@@ -13239,44 +13239,44 @@
    ],
    "stops": {
     "outdoor_terrain": {
-     "fp": "8183df8a7b4dd9fe",
+     "fp": "0490c34730bad001",
      "since": "0.2.474",
      "changed": "0.2.570"
     },
     "outdoor_edges": {
-     "fp": "89f3da7c08750962",
+     "fp": "bf6c78dec974f904",
      "since": "0.2.654",
      "changed": ""
     },
     "outdoor_photo": {
-     "fp": "4ace08b625221eed",
+     "fp": "f8b7e78a497023b9",
      "since": "0.2.567",
      "changed": "0.2.569"
     },
     "outdoor_plants": {
-     "fp": "2556b5205bbe9dbf",
+     "fp": "7f7237f3cc3a6194",
      "since": "0.2.569",
      "changed": "0.2.629"
     },
     "outdoor_plants_tab": {
-     "fp": "1db41d0900cd3e5c",
+     "fp": "27fd02a509fbc07e",
      "since": "0.2.592",
      "changed": ""
     },
     "outdoor_region": {
-     "fp": "d2a0f2f3cdf117c5",
+     "fp": "d5cb447f7277e881",
      "since": "0.2.750",
      "changed": ""
     },
     "roads": {
-     "fp": "6a5f5bb2624f406f",
+     "fp": "6ab45a46142d0159",
      "since": "0.2.570",
      "changed": "0.2.631"
     }
    }
   },
   "road_junctions": {
-   "fp": "2003beaec09d9524",
+   "fp": "d43bd5c17736e255",
    "added": "0.2.653",
    "changed": "0.2.685",
    "models": [
@@ -13285,14 +13285,14 @@
    "helpers": [],
    "stops": {
     "road_junctions": {
-     "fp": "1abfa35057956bdb",
+     "fp": "fb08468cad7ec60b",
      "since": "0.2.653",
      "changed": ""
     }
    }
   },
   "water": {
-   "fp": "c6b470e611533749",
+   "fp": "2435c2c908b8a855",
    "added": "0.2.619",
    "changed": "0.2.685",
    "models": [
@@ -13303,19 +13303,19 @@
    ],
    "stops": {
     "water_bodies": {
-     "fp": "64cabad979878d7c",
+     "fp": "decc79f9e35a54a8",
      "since": "0.2.619",
      "changed": ""
     },
     "water_edge": {
-     "fp": "d4ae061df6e6937a",
+     "fp": "15b2a076aaec7d72",
      "since": "0.2.619",
      "changed": ""
     }
    }
   },
   "falls": {
-   "fp": "4c49aa2597c78d96",
+   "fp": "b7a76cd2e81d10bc",
    "added": "0.2.750",
    "changed": "",
    "models": [
@@ -13326,14 +13326,14 @@
    ],
    "stops": {
     "falling_water": {
-     "fp": "7a40f1ffac57c46b",
+     "fp": "67d419baa737e1da",
      "since": "0.2.750",
      "changed": ""
     }
    }
   },
   "road_interchange": {
-   "fp": "b92ed3beee12c12c",
+   "fp": "08468a7c67ed1afb",
    "added": "0.2.729",
    "changed": "",
    "models": [
@@ -13342,14 +13342,14 @@
    "helpers": [],
    "stops": {
     "road_interchange": {
-     "fp": "5963b53283b9f0da",
+     "fp": "727791ba88d849cf",
      "since": "0.2.729",
      "changed": ""
     }
    }
   },
   "road_shapes": {
-   "fp": "f3614af4afef4b23",
+   "fp": "cb512c849e853907",
    "added": "0.2.745",
    "changed": "",
    "models": [
@@ -13358,14 +13358,14 @@
    "helpers": [],
    "stops": {
     "road_shapes": {
-     "fp": "72e81ae33e3714d3",
+     "fp": "81df59da5afe7c9e",
      "since": "0.2.745",
      "changed": ""
     }
    }
   },
   "outdoor_buildings": {
-   "fp": "1c1755136f874e90",
+   "fp": "458c479375d043f6",
    "added": "0.2.626",
    "changed": "0.2.685",
    "models": [
@@ -13376,14 +13376,14 @@
    ],
    "stops": {
     "outdoor_buildings": {
-     "fp": "ab981928f9436210",
+     "fp": "ed64319f96c4f69e",
      "since": "0.2.626",
      "changed": ""
     }
    }
   },
   "outdoor_beach": {
-   "fp": "ce3b171ed782beb8",
+   "fp": "f81ec6d63bdb1b7b",
    "added": "0.2.674",
    "changed": "0.2.685",
    "models": [
@@ -13394,14 +13394,14 @@
    ],
    "stops": {
     "outdoor_beach": {
-     "fp": "a1952439cb694e68",
+     "fp": "f6a82258afe20810",
      "since": "0.2.674",
      "changed": ""
     }
    }
   },
   "real_place": {
-   "fp": "876998f90c566989",
+   "fp": "381e0913c05d316e",
    "added": "0.2.747",
    "changed": "0.2.759",
    "models": [
@@ -13415,34 +13415,34 @@
    ],
    "stops": {
     "real_place": {
-     "fp": "b5d3db116b8f1118",
+     "fp": "d282491c4ed1b100",
      "since": "0.2.747",
      "changed": ""
     },
     "real_place_far": {
-     "fp": "2da33606e7412e06",
+     "fp": "a2190c450743548a",
      "since": "0.2.747",
      "changed": ""
     },
     "real_place_pieces": {
-     "fp": "515cc1f444724a04",
+     "fp": "ed93d69a10376a7c",
      "since": "0.2.750",
      "changed": ""
     },
     "world_ai": {
-     "fp": "9aad79b52ab59b3b",
+     "fp": "25fc1680bb17f316",
      "since": "0.2.759",
      "changed": ""
     },
     "world_handoff": {
-     "fp": "e4fbe5e8b947fb0c",
+     "fp": "ad93108902d7b9c6",
      "since": "0.2.759",
      "changed": ""
     }
    }
   },
   "beach_waves": {
-   "fp": "55591c2293c82d48",
+   "fp": "6bdaaadf161c45a1",
    "added": "0.2.709",
    "changed": "",
    "models": [
@@ -13453,14 +13453,14 @@
    ],
    "stops": {
     "beach_waves": {
-     "fp": "70d3a444a68bff3f",
+     "fp": "81d6e9dd271dd2c4",
      "since": "0.2.709",
      "changed": ""
     }
    }
   },
   "car_parks": {
-   "fp": "40b16cc78f1974c6",
+   "fp": "eb4aa4be10e0ef81",
    "added": "0.2.686",
    "changed": "",
    "models": [
@@ -13469,14 +13469,14 @@
    "helpers": [],
    "stops": {
     "car_parks": {
-     "fp": "da41fd6c3bc91b19",
+     "fp": "9632411ed5386a2a",
      "since": "0.2.686",
      "changed": ""
     }
    }
   },
   "maker_area": {
-   "fp": "937ba502f862f9a0",
+   "fp": "f5eee5d6afdcd8fe",
    "added": "0.2.757",
    "changed": "",
    "models": [
@@ -13485,14 +13485,14 @@
    "helpers": [],
    "stops": {
     "maker_area": {
-     "fp": "ddf7fafdcfc6d502",
+     "fp": "78ac5f29e24271b1",
      "since": "0.2.757",
      "changed": ""
     }
    }
   },
   "rail_tracks": {
-   "fp": "90c47cf0525e24ea",
+   "fp": "dab7923143d53114",
    "added": "0.2.737",
    "changed": "0.2.757",
    "models": [
@@ -13501,14 +13501,14 @@
    "helpers": [],
    "stops": {
     "rail_tracks": {
-     "fp": "95626aeb281f42ab",
+     "fp": "6bcba00b18b8d23a",
      "since": "0.2.737",
      "changed": ""
     }
    }
   },
   "rail_works": {
-   "fp": "d93e22a8632c0fc4",
+   "fp": "130903219c2522b8",
    "added": "0.2.741",
    "changed": "0.2.759",
    "models": [
@@ -13517,12 +13517,12 @@
    "helpers": [],
    "stops": {
     "rail_works": {
-     "fp": "80ae348df2178aa1",
+     "fp": "76efa66146b99854",
      "since": "0.2.741",
      "changed": ""
     },
     "rail_work_kinds": {
-     "fp": "0fa8103edace4c22",
+     "fp": "236d563f2f47cf5e",
      "since": "0.2.759",
      "changed": ""
     }
@@ -14689,7 +14689,7 @@
    }
   },
   "workshop_jibs": {
-   "fp": "d91e380e3c4ba4a7",
+   "fp": "df06a36766a4d095",
    "added": "0.2.696",
    "changed": "",
    "models": [
@@ -14700,14 +14700,14 @@
    ],
    "stops": {
     "maker_jibs": {
-     "fp": "cfac3c350c23c577",
+     "fp": "5bca0b82c206003d",
      "since": "0.2.696",
      "changed": ""
     }
    }
   },
   "workshop_garage": {
-   "fp": "f17a597383d3926e",
+   "fp": "4f92050a3af56615",
    "added": "0.2.703",
    "changed": "",
    "models": [
@@ -14718,14 +14718,14 @@
    ],
    "stops": {
     "maker_garage": {
-     "fp": "e7a69a64a0011ea3",
+     "fp": "e7de023106af7dbd",
      "since": "0.2.703",
      "changed": ""
     }
    }
   },
   "basics": {
-   "fp": "329d45ae07b4746d",
+   "fp": "7dd93e820d767fc4",
    "added": "0.2.349",
    "changed": "0.2.685",
    "models": [
@@ -14737,7 +14737,7 @@
    ],
    "stops": {
     "basics_place": {
-     "fp": "8b52f28facfba120",
+     "fp": "16d56c8be497def5",
      "since": "0.2.349",
      "changed": ""
     },

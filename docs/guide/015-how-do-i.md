@@ -9,7 +9,7 @@ guide with your own words.
 
 The three groups: [Sales](#how-sales) (pictures, videos and pages for a customer), [Engineers](#how-engineers)
 (joints, cylinders, exploded views, checks and lifting) and [Animators](#how-animators) (videos, cameras, labels and
-the render queue). **Learning by doing?** The lessons on the sample projects are in [Learn](#learn): **Fresing >
+the render queue). **Learning by doing?** The lessons on the sample projects are in [Learn](#learn): **Help >
 Learn…**, then **Show me** or **Build it yourself**.
 
 <a id="how-sales"></a>

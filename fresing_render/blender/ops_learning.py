@@ -71,7 +71,7 @@ class FRESING_OT_learn_show(bpy.types.Operator):
 
 
 class FRESING_OT_learn_add(bpy.types.Operator):
-    """Puts this function on your learning list (Fresing > My learning list…): the guide and the Learning hub are one
+    """Puts this function on your learning list (Help > My learning list…): the guide and the Learning hub are one
     click away there, and it is ticked by itself once you use it on a few days"""
 
     bl_idname = "fresing.learn_add"
@@ -85,7 +85,7 @@ class FRESING_OT_learn_add(bpy.types.Operator):
             return {"CANCELLED"}
         if core.add(usage.state(), self.fid):
             learning.save()
-            self.report({"INFO"}, f"'{_title(self.fid)}' is on your learning list (Fresing > My learning list…)")
+            self.report({"INFO"}, f"'{_title(self.fid)}' is on your learning list (Help > My learning list…)")
         _redraw()
         return {"FINISHED"}
 

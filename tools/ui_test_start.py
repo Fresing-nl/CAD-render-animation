@@ -5,7 +5,7 @@ app's own start decides what to show, the splash shows it, then this script play
 (``welcome.at_start(force=True)`` = what the next start of the app does) and drives the real windows with keys:
 
 * a new user (task 0276): the first-start set-up at three starts, then never (its own test: ui_test_first_setup.py);
-  the welcome window of the Fresing menu: Esc (Later) and Don't show this again; Take the test tour (Enter) starts the
+  the welcome window of the Help menu: Esc (Later) and Don't show this again; Take the test tour (Enter) starts the
   tour build, Cancel stops it;
 * an existing user whose last version (written by this test) is older: What's new once with the right functions and
   test models; Make the tour (Enter) makes only the new and changed sets (count and time in the log); the next start
@@ -273,7 +273,7 @@ def s_whats_new_later():
 @step
 def s_whats_new_pending():
     w = mod("blender.welcome")
-    check("Later keeps What's new in the Fresing menu", w.core.whats_new_pending(state()), state())
+    check("Later keeps What's new in the Help menu", w.core.whats_new_pending(state()), state())
     check("a second start shows nothing", w.at_start(force=True) == "")
     with override():
         bpy.ops.fresing.whats_new("INVOKE_DEFAULT", at_start=True)

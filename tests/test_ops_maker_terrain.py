@@ -393,7 +393,7 @@ def test_the_brush_needs_the_window(mt):
     me = SimpleNamespace(brush="SMOOTH", report=lambda kind, text: said.append(text))
     ctx = SimpleNamespace(scene=sc, window=None, window_manager=bpy.context.window_manager)
     assert _ops().FRESING_OT_terrain_brush.invoke(me, ctx, _ev("LEFTMOUSE")) == {"CANCELLED"}
-    assert said == ["Open the Surroundings maker first (Fresing > Surroundings maker…)"]
+    assert said == ["Open the Surroundings maker first (Top bar > Surroundings)"]
     assert sc.fresing.maker.outdoor.brush == "SMOOTH"         # the pick is kept for the next start
     assert not _ops().running()
 

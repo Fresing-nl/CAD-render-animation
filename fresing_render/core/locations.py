@@ -81,7 +81,7 @@ KINDS = (
     Kind("vessels", "Vessels", "Vessels",
          "Vessels you saved: size, weight, speed, turning (task 0839c; the panel that uses them comes in a later update)"),
     Kind("surroundings", "Surroundings", "Surroundings",
-         "Workshops and outdoor areas made in Fresing > Surroundings maker… (task 0619; saved there from a later "
+         "Workshops and outdoor areas made in Top bar > Surroundings (task 0619; saved there from a later "
          "update)"),
     Kind("environments", "Environments", "Environments",
          ".blend files with one collection – a place the machine stands in (task 0507; Blender's Asset Browser sees "

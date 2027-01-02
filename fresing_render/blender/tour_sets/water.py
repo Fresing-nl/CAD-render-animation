@@ -40,10 +40,10 @@ def _check_water(scene):
 stop("water_bodies", LOOK, "water", "A lake, a pond and a river",
      "The test crane on its pad with water round it: a lake in a hollow to the front right, a pond to the front left "
      "with banks dug round its outline, and a river crossing behind the crane, its water following the ground. The "
-     "water has small waves. Open Fresing > Surroundings maker…, Outdoor, step 7 Water: it lists lake 1, pond 1 and "
+     "water has small waves. Open Top bar > Surroundings, Outdoor, step 7 Water: it lists lake 1, pond 1 and "
      "river 1; Pond, River and Lake draw new ones, a click on a name shows its level, depth and width, and Ctrl+Z "
      "takes a change back. The message row at the bottom of the step warns in red that river 1 climbs a hill: the "
-     "test river is drawn over one on purpose, so the warning can be seen.", where="Fresing > Surroundings maker… (Outdoor > 7 Water)", since="0.2.619",
+     "test river is drawn over one on purpose, so the warning can be seen.", where="Top bar > Surroundings (Outdoor > 7 Water)", since="0.2.619",
      check=_check_water, order=296.85)
 
 stop("water_edge", LOOK, "water", "The water's edge",
@@ -51,4 +51,4 @@ stop("water_edge", LOOK, "water", "The water's edge",
      "banks, which were dug along the clicked outline, so the edge is straight from corner to corner and not stepped. "
      "Just above the water the ground is wet – a narrow, slightly darker and glossier strip. With a sea background "
      "that strip runs up the beach as far as the waves wash.",
-     where="Fresing > Surroundings maker… (Outdoor > 7 Water)", since="0.2.619", check=_check_water, order=296.9)
+     where="Top bar > Surroundings (Outdoor > 7 Water)", since="0.2.619", check=_check_water, order=296.9)

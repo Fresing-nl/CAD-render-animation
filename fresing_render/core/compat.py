@@ -161,7 +161,7 @@ def _made_by(saved_by: str) -> str:
 def newer_note(saved_by: str, this_version: str) -> str:
     """The plain message for a project from a newer app (task 0352 step 4; task 0522: Save As is off too)."""
     return (f"{_made_by(saved_by)}, newer than this one ({this_version}). Saving is off – Save As too – so nothing "
-            "in it is lost. Update now to work on it: Fresing > Check for updates.")
+            "in it is lost. Update now to work on it: Help > Check for updates.")
 
 
 def save_as_note(saved_by: str) -> str:

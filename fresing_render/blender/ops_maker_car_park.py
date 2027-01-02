@@ -158,7 +158,7 @@ class FRESING_OT_car_park_draw(OW._WaterTool, bpy.types.Operator):
         win = maker_window.window_of(context) or maker_window.window()
         area = maker_window.area_of(win)
         if area is None or bpy.app.background:
-            self.report({"INFO"}, "Open the Surroundings maker first (Fresing > Surroundings maker…)")
+            self.report({"INFO"}, "Open the Surroundings maker first (Top bar > Surroundings)")
             return {"CANCELLED"}
         if OW.running():
             OW.end_tool()

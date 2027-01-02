@@ -73,7 +73,7 @@ class FRESING_OT_ws_machine(bpy.types.Operator):
         win = maker_window.window_of(context) or maker_window.window()
         area = maker_window.area_of(win)
         if area is None:
-            self.report({"INFO"}, "Open the Surroundings maker first (Fresing > Surroundings maker…)")
+            self.report({"INFO"}, "Open the Surroundings maker first (Top bar > Surroundings)")
             return {"CANCELLED"}
         self._roots, words = MW.place_targets(context.scene)   # task 0700: the selected part, else every model
         if not self._roots:

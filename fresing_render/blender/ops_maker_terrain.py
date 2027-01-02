@@ -676,7 +676,7 @@ class FRESING_OT_terrain_brush(bpy.types.Operator):
         win = maker_window.window_of(context) or maker_window.window()
         area = maker_window.area_of(win)
         if area is None or bpy.app.background:
-            self.report({"INFO"}, "Open the Surroundings maker first (Fresing > Surroundings maker…)")
+            self.report({"INFO"}, "Open the Surroundings maker first (Top bar > Surroundings)")
             return {"CANCELLED"}
         self._area = area
         self._painter = None

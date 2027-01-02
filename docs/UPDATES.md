@@ -63,7 +63,7 @@ The release page also shows the commit, so `CHANGELOG.md` needs no "Commit" line
 | Where | What |
 | --- | --- |
 | `fresing_render/core/updates.py` | versions, `index.json`, `changelog.json`, download with checks; no Blender |
-| `fresing_render/blender/updates.py` | start-up check, the panel, Update now, Help > Check for Fresing Render updates, template refresh |
+| `fresing_render/blender/updates.py` | start-up check, the panel, Update now, Help > Check for updates, template refresh |
 | `fresing_render/update_helper.py` | installs while Blender is closed, starts the app again; plain Python |
 | `fresing_render/blender/prefs.py` | "Check for updates at start-up" and the Updates box in the preferences |
 | `tools/build_release.py` | puts the app template and `changelog.json` inside the extension; writes `dist/update-repo/` |

@@ -31,8 +31,8 @@ def _check_falls(scene):
 stop("falling_water", LOOK, "falls", "A waterfall and a weir",
      "A stream that falls 2 m over a ledge of dark, wet rock: the water tears into white ropes and drops on the way down, "
      "the foot boils and throws up mist, and the foam drifts off with the stream. Press Space: it all moves, at any "
-     "frame, with nothing to work out first. Open Fresing > Surroundings maker…, Outdoor, step 7 Water, and pick river 1: "
+     "frame, with nothing to work out first. Open Top bar > Surroundings, Outdoor, step 7 Water, and pick river 1: "
      "its two drops are listed. Click Weir or Rapid instead, or Little and Flood behind Water; each click takes a few "
      "seconds, and Ctrl+Z takes it back. In the view a blue mark stands over each drop; a click on it picks that drop. "
      "Make a drop puts another one where you click on the stream.",
-     where="Fresing > Surroundings maker… (Outdoor > 7 Water)", since="0.2.750", check=_check_falls, order=296.95)
+     where="Top bar > Surroundings (Outdoor > 7 Water)", since="0.2.750", check=_check_falls, order=296.95)

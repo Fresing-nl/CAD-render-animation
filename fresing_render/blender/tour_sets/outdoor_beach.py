@@ -25,9 +25,9 @@ def _check_beach(scene):
 stop("outdoor_beach", LOOK, "outdoor_beach", "A beach with the sea in it",
      "Seen over the water: the crane stands with its foot in the sea, on the sand under it. Behind it the wet beach, "
      "darker and shining, then the dry sand and low dunes with a wide gap and a concrete track down to the beach. The coast "
-     "goes on to the left and the right. Behind the dunes lies flat grass with a farm track. Open Fresing > Surroundings maker…, Outdoor: under 1 Ground area press In the "
+     "goes on to the left and the right. Behind the dunes lies flat grass with a farm track. Open Top bar > Surroundings, Outdoor: under 1 Ground area press In the "
      "water, Water line, Dry beach and Behind the dunes – the crane goes there and stands on the sand; Water level… puts the sea at low or "
      "high tide; Beach: change it… opens the choices, and another number gives another beach. Brushes, paint, roads and "
      "plants work on it as on any ground.",
-     where="Fresing > Surroundings maker… (Outdoor > 1 Ground area > Beach…)", since="0.2.674", check=_check_beach,
+     where="Top bar > Surroundings (Outdoor > 1 Ground area > Beach…)", since="0.2.674", check=_check_beach,
      models=ALL, order=296.95)

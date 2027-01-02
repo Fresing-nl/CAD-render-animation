@@ -25,8 +25,8 @@ stop("beach_waves", LOOK, "beach_waves", "A beach",
      "were, shines while the water still stands on it and gets pale higher up, where no wave came. The dark gravel "
      "behind it lets the water sink in at once; the rocks stay wet and shine longer. Press Space in the 3D view (Material "
      "preview or Rendered) to see it move; with waves the view is slow, a video is not. Then draw with a "
-     "Raise brush in the water (Fresing > Surroundings maker…, Outdoor, 2 Shape): the view says \"Waves on the shore are "
+     "Raise brush in the water (Top bar > Surroundings, Outdoor, 2 Shape): the view says \"Waves on the shore are "
      "being worked out\", and after some seconds the waves go round the new sand. A stroke on the dry land behind the "
      "dunes says nothing.",
-     where="5 Scene & Render > Background & surroundings (Sea), on Fresing > Surroundings maker… (Outdoor > 1 Ground area > Beach…)",
+     where="5 Scene & Render > Background & surroundings (Sea), on Top bar > Surroundings (Outdoor > 1 Ground area > Beach…)",
      since="0.2.709", check=_check_beach_waves, models=ALL, order=296.97)

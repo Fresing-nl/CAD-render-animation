@@ -1,5 +1,9 @@
 # 1052d · The Fresing and Help menus
 
+21:21 UTC · Search finds the three Settings pages. Updated the guide and in-app directions. The scan went from 336 old paths to zero. Next I’ll bring in main and check the final build.
+![Search destinations](search.jpg)
+
+
 20:14 UTC · Both menus now match the requested order. The top bar test covers three widths and three text sizes. Next I’ll follow the old directions through Search and the guide.
 ![New menus](after.jpg)
 

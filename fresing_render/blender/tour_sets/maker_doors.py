@@ -52,10 +52,10 @@ stop("maker_doors", MOTION, "maker_doors", "Doors that open",
      "A two-room workshop stands round the test mill, seen from outside its front wall. Halfway through "
      "'Open the doors' the doors open one after the other: the roller door's curtain winds up onto its roll at the "
      "top, the personnel door swings into the hall, the sectional door's panels run up its tracks and lie level under "
-     "the roof. Playing: every door opens in turn. Open Fresing > Surroundings maker…, tab Workshop, More, step 4 "
+     "the roof. Playing: every door opens in turn. Open Top bar > Surroundings, tab Workshop, More, step 4 "
      "Doors and windows: pick a door and drag Open, change Hinges, Gate, Opens to or Roll; Open the doors makes the "
      "lead motion (top bar, Lead motions).",
-     where="Fresing > Surroundings maker… (Workshop, More, 4 Doors and windows)", since="0.2.499",
+     where="Top bar > Surroundings (Workshop, More, 4 Doors and windows)", since="0.2.499",
      animation=DOORS_ANIM, at=0.5, play=True, check=_check_maker_doors, auto="clip", models=ALL, order=1046)
 
 

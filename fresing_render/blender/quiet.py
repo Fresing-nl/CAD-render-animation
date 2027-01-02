@@ -36,7 +36,7 @@ model and the app's own buttons:
   access began (else "Layout", the app's own), so Back to the Fresing window never strands the user without tabs.
 
 Everything switches with ``lock.blender_ui`` (the one switch of Blender's own tabs, task 0062): Full access, or
-Fresing > Show all of Blender, brings it all back at once.
+Fresing > Show > Show all of Blender, brings it all back at once.
 
 **Appended draw functions survive.** Blender keeps a class's own ``draw`` and every add-on's appended / prepended
 function in one list (``cls.draw._draw_funcs``). Only Blender's own entry in that list is swapped for the quiet one
@@ -371,7 +371,7 @@ def _help(self, context):
 
 
 def _help_blender_line(self, context):
-    """The last line of the quiet Help menu: Blender's own help in one sub-menu (appended last, see ``apply``)."""
+    """The last line of the Help menu: Blender's own help in one sub-menu (appended last, see ``apply``)."""
     layout = self.layout
     layout.separator()
     layout.menu(HELP_MENU, text="Blender", icon="BLENDER")
@@ -631,7 +631,7 @@ def _splash(self, context):
     col1.operator("wm.open_mainfile", text="Open...", icon="FILE_FOLDER")
     col1.operator(_recover_id(), text="Recover Last Session", icon="RECOVER_LAST")
     col1.separator()
-    if _has("fresing.tour_take"):                    # the same operator as Fresing > Take the test tour
+    if _has("fresing.tour_take"):                    # the same operator as Help > Open the Learning hub
         col1.operator("fresing.tour_take", text="Open the Learning hub", icon="VIEW_CAMERA")
     if _has(ops_demo.FRESING_OT_demo_make.bl_idname):    # task 0454: opens the demo when it is made, Make beside it
         made = bool(ops_demo._made())
@@ -953,13 +953,13 @@ def apply(quiet: bool, toolbar: bool = False) -> bool:
     return changed
 
 
-def _help_line(quiet: bool) -> None:
-    """The "Blender" sub-menu line at the very bottom of Help while quiet (appended again so it stays the last)."""
+def _help_line(enabled: bool) -> None:
+    """The "Blender" sub-menu line at the very bottom of Help in all workspaces (appended again so it stays the last)."""
     cls = getattr(bpy.types, "TOPBAR_MT_help", None)
     if cls is None:
         return
     cls.remove(_help_blender_line)
-    if quiet:
+    if enabled:
         cls.append(_help_blender_line)
 
 
@@ -1110,7 +1110,7 @@ def unregister() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Fresing > Show all of Blender / Back to the Fresing window
+# Fresing > Show > Show all of Blender / Back to the Fresing window
 # ---------------------------------------------------------------------------
 
 def _locked(context) -> bool:
@@ -1202,7 +1202,7 @@ class FRESING_OT_blender_all(bpy.types.Operator):
                 name = W.DEFAULT
             _remember(scene)
             self.report({"INFO"}, f"Back to the Fresing window (workspace {workspaces.name_of(scene)}). "
-                                  "Fresing > Show all of Blender brings Blender's menus back")
+                                  "Fresing > Show > Show all of Blender brings Blender's menus back")
             return {"FINISHED"}
         scene[KEEP] = json.dumps({"name": s.ws_name or workspaces.name_of(scene), "data": s.ws_data,
                                   "ticks": s.ws_ticks})
@@ -1214,7 +1214,7 @@ class FRESING_OT_blender_all(bpy.types.Operator):
             return {"CANCELLED"}
         lock.blender_ui(True, toolbar=True)
         _remember(scene)
-        self.report({"INFO"}, "All of Blender shown (Workspace Full access). Fresing > Back to the Fresing window "
+        self.report({"INFO"}, "All of Blender shown (Workspace Full access). Fresing > Show > Back to the Fresing window "
                               "hides it again")
         return {"FINISHED"}
 

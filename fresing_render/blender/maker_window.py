@@ -1,6 +1,6 @@
 """The Surroundings maker window (task 0619, study 0571 §2 "Window": one window, tabs Outdoor · Workshop).
 
-Fresing > **Surroundings maker…** opens a window of its own (screen mark ``MARK``), made like the app's other windows
+**Top bar > Surroundings** opens a window of its own (screen mark ``MARK``), made like the app's other windows
 (``ops_setup.open_window``), then laid out in timer steps (CLAUDE.md section 8: nothing set on a 3D view before it was
 drawn): ONE 3D view whose **toolbar region is the page** (``ui_maker.FRESING_PT_maker_window``, ``PAGE_W`` wide) and
 whose main region beside it is **the view of the floor from above** – the plan lies there, the two clicks of Set the
@@ -546,7 +546,7 @@ def _on_load(_d=None):
 def _close_brought():
     """Task 0700 (0664 row 11): a project saved with the Surroundings maker open brings the window back when it is
     opened – not laid out, on top of the main window's left panel and its workspace switcher. It closes, as the
-    function windows do (form_window._on_load); Fresing > Surroundings maker… opens it again. One step of its own,
+    function windows do (form_window._on_load); Top bar > Surroundings opens it again. One step of its own,
     once the main window is settled (CLAUDE.md 8: no screen change inside a load)."""
     from . import editors, ops_setup
     W["brought_tries"] = W.get("brought_tries", 0) + 1

@@ -332,6 +332,14 @@ def open_menu(context, fid: str) -> str:
     that says where the line is ("Fresing menu (top bar) › Save"); a header button cannot open, the sentence says
     where to look."""
     f = F.FUNCTIONS[fid]
+    from ..core import app_search
+    if fid in app_search.SETTINGS_PAGES:
+        # Navigate to the page only. Never run the function's button (e.g. change units).
+        if not bpy.app.background:
+            bpy.ops.fresing.settings(tab=app_search.SETTINGS_PAGES[fid][1])
+        return app_search.place_of(f)
+    if f.button == "fresing.maker":
+        return app_search.place_of(f)
     line = f.text
     if not line and "." in f.button:                       # the line's own words (an explanation row's short
         try:                                               # name is not what its menu line says)

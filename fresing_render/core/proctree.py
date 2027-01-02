@@ -1,6 +1,6 @@
 """A program and every program it starts, as one thing that can be stopped for sure (task 0371).
 
-The demo build (Help > Make demo project) is a background Blender that starts the model maker and, per model, the STEP
+The demo build (Fresing > Make demo project) is a background Blender that starts the model maker and, per model, the STEP
 reader, which starts its helpers. Cancel used to stop the Blender's tree once (``taskkill /T`` / the process group) and
 let Make it start a new build as soon as the Blender itself had ended – also when the build had stopped by itself after
 Cancel and nothing was stopped at all, and while the processes it had started were still ending. ``Tree`` keeps the

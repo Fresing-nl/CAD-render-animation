@@ -43,8 +43,8 @@ stop("maker_jibs", MOTION, "workshop_jibs", "Jib and gantry cranes",
      "A hall seen from under its roof, with four small cranes: an arm on a pillar beside the test mill, an arm on brackets "
      "on the wall to the right, a gantry crane on two floor rails farther on, and a semi-gantry along the back wall – one end on a "
      "beam on the wall, the other on a leg. Playing: all four lift at once, their hooks go up, across and down. Open "
-     "Fresing > Surroundings maker…, tab Workshop, More, step 6 Cranes: pick a kind beside Add crane, press Add crane "
+     "Top bar > Surroundings, tab Workshop, More, step 6 Cranes: pick a kind beside Add crane, press Add crane "
      "and click where it goes. With Pick you drag one over the floor or along its wall; the line under the buttons says "
      "what is in its way.",
-     where="Fresing > Surroundings maker… (Workshop, More, 6 Cranes)", since="0.2.696", animation=JIBS_ANIM, at=0.5,
+     where="Top bar > Surroundings (Workshop, More, 6 Cranes)", since="0.2.696", animation=JIBS_ANIM, at=0.5,
      play=True, check=_check_jibs, auto="clip", models=ALL, order=1045.7)

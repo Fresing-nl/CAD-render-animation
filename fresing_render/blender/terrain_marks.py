@@ -109,7 +109,7 @@ class FRESING_OT_terrain_marks_brush(bpy.types.Operator):
             return {"FINISHED"}
         area = maker_window.area_of(maker_window.window_of(context) or maker_window.window())
         if area is None or bpy.app.background:
-            self.report({"INFO"}, "Open the Surroundings maker first (Fresing > Surroundings maker…)")
+            self.report({"INFO"}, "Open the Surroundings maker first (Top bar > Surroundings)")
             return {"CANCELLED"}
         self._others(end=True)                   # one brush at a time
         self._area, self._line, self._fill = area, None, False

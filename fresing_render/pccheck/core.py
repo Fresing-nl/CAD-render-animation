@@ -27,10 +27,9 @@ SHORTCUT_TEXT = {"quick": "Check every main function quickly (about 3 minutes). 
                  "full": "Check every function of the app on this PC (about 15 minutes). Drop a STEP file on it "
                          "to test your own model too",
                  "heavy": "Load this PC like real work: a big machine, 4K pictures and a 10 second video (about "
-                          "10 to 20 minutes). Cancel it in the app: Help > Cancel Fresing Render PC check",
+                          "10 to 20 minutes). Cancel it in the app: Help > Something is wrong > Cancel beside PC check",
                  "stress": "Stress test with a made-up 10,000-part model: every heavy action timed and compared with "
-                           "the last Stress run (takes long: about 10 to 20 minutes). Cancel it in the app: Help > "
-                           "Cancel Fresing Render PC check"}
+                           "the last Stress run (takes long: about 10 to 20 minutes). Cancel it in the app: Help > Something is wrong > Cancel beside PC check"}
 
 
 def shortcut_arguments(launcher: str, desktop: str, mode: str) -> str:
@@ -57,7 +56,7 @@ class Skipped(Exception):
 
 
 class Cancelled(Exception):
-    """The owner stopped the check (Help > Cancel PC check, or Ctrl+C in its window): the lines done so
+    """The owner stopped the check (Help > Something is wrong > Cancel beside PC check, or Ctrl+C in its window): the lines done so
     far stay in the report."""
 
 

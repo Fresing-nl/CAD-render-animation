@@ -1617,7 +1617,7 @@ def open_set(folder: str, version: str, set_id: str) -> bool:
         return False
     if not os.path.isfile(path):
         raise RuntimeError(f"the Learning hub project '{os.path.basename(path)}' is missing: make it again "
-                           "(Help > Test the app – OK / Problem…)")
+                           "(Help > Something is wrong > Test the app – OK / Problem…)")
     bpy.ops.wm.open_mainfile(filepath=path)
     return True
 

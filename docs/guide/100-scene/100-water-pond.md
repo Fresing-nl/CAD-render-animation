@@ -3,7 +3,7 @@
 
 <img src="img/maker_water.png" alt="Step 7 Water: the buttons Pond, River and Lake, the line about the sea, the list with a pond, a river and a lake, the picked lake's level and Remove, and the message row">
 
-In **Fresing > Surroundings maker… > Outdoor**, make ground in **1 Ground area** first. Then open **7 Water**
+In **Top bar > Surroundings > Outdoor**, make ground in **1 Ground area** first. Then open **7 Water**
 to add water on the land.
 
 <img src="img/maker_water_view.jpg" alt="A rendered view of the test ground with a round lake, a pond with straight banks and a river behind the test crane">

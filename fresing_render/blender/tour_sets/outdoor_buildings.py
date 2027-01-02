@@ -29,8 +29,8 @@ stop("outdoor_buildings", LOOK, "outdoor_buildings", "Buildings on the ground",
      "inside it), a dark asphalt yard along its front and a concrete apron before each door. A flat-roofed office stands "
      "higher on the slope to the right, a small store turned at an angle on the ground behind to the left. Each building has its "
      "own flat ground with a gravel strip round its walls, and the grass runs up to it without a step or a gap. Open "
-     "Fresing > Surroundings maker…, Outdoor: move the mouse over the store in the window's view – it is outlined; "
+     "Top bar > Surroundings, Outdoor: move the mouse over the store in the window's view – it is outlined; "
      "press and drag it: a light blue form follows, R turns it, and when you let go the store, its ground and its "
      "apron stand there. Ctrl+Z puts it back. Step 8 Buildings lists the three buildings and the yard.",
-     where="Fresing > Surroundings maker… (Outdoor > 8 Buildings)", since="0.2.626", check=_check_buildings, models=ALL,
+     where="Top bar > Surroundings (Outdoor > 8 Buildings)", since="0.2.626", check=_check_buildings, models=ALL,
      order=296.9)

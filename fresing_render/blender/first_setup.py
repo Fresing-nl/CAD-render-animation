@@ -680,7 +680,7 @@ def draw_pc(layout, context, v) -> None:
     ui.wrap(layout, context, "Suggested: " + s["suggest"], icon="LIGHT")
     if s["slow"]:
         ui.wrap(layout, context, s["slow"], icon="ERROR", alert=True)
-    ui.hint(layout, context, "Live preview is set as suggested. The full PC check (Fresing > Tools and checks) "
+    ui.hint(layout, context, "Live preview is set as suggested. The full PC check (Help > Something is wrong) "
                              "tests every function.")
     layout.operator("fresing.first_setup_pc", text="Check again", icon="FILE_REFRESH")
 
@@ -755,7 +755,7 @@ def draw_hub(layout, context, v) -> None:
         from . import welcome
         ui.big(layout, "fresing.first_setup_hub", "Make it now", icon="VIEW_CAMERA")
         ui.hint(layout, context, f"About {welcome.tour_minutes()} minutes in the background; you can go on. Or later: "
-                                 "Fresing > Open the Learning hub.")
+                                 "Help > Open the Learning hub.")
 
 
 def draw_done(layout, context, v) -> None:

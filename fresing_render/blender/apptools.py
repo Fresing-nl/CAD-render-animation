@@ -1,4 +1,4 @@
-"""Fresing > Tools and checks (task 0212): the self-test, the PC check and the app's Tools folder from inside the app.
+"""Help > Something is wrong (task 0212): the self-test, the PC check and the app's Tools folder from inside the app.
 
 Since 0212 the Desktop and the Start menu hold only "Fresing Render"; the extras (self-test, PC check quick / full /
 heavy, safe start, user guide) are shortcuts in the Tools folder of the install folder (``appicon.TOOLS``). This

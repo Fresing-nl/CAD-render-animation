@@ -1,6 +1,6 @@
 """Runs the PC check inside a background Blender and writes the report.
 
-Started by ``launcher.py`` (Tools-folder shortcuts, Help > Fresing Render PC check…). The report is
+Started by ``launcher.py`` (Tools-folder shortcuts, Help > Something is wrong > PC check…). The report is
 written after every line (a crash still leaves one), and opened in the web browser at the end.
 
 Where things go:
@@ -545,7 +545,7 @@ def run(mode: str = "quick", desktop: str = "", model: str = "", open_report: bo
     if mode == "stress":                               # task 0315: say before it starts that it takes long
         _console(f"Stress run: this takes long - about {stress.minutes_expected()} minutes on a fast PC, more on a "
                  "small one. It makes a 10,000-part model and times every heavy action. Stop it any time: "
-                 "Help > Cancel Fresing Render PC check in the app (or close this window).")
+                 "Help > Something is wrong > Cancel beside PC check in the app (or close this window).")
     t_run = time.time()
     running = os.path.join(hist, "running.json")
     try:
@@ -665,14 +665,14 @@ def run_from_argv(argv: list | None = None) -> core.Run:
     """Entry point of the launcher: arguments after Blender's "--"."""
     argv = sys.argv if argv is None else argv
     extra = argv[argv.index("--") + 1:] if "--" in argv else []
-    if extra and extra[0].strip().lower() == "tourbuild":       # Help > Make test tour project (task 0059)
+    if extra and extra[0].strip().lower() == "tourbuild":       # Help > Open the Learning hub (task 0059)
         from ..blender import tour
         only = next((x.split("=", 1)[1] for x in extra[2:] if x.startswith("only=")), "")   # task 0199
         code = tour.build_main(extra[1] if len(extra) > 1 else "", tuple(k for k in only.split(",") if k))
         if code:
             raise SystemExit(code)
         return None
-    if extra and extra[0].strip().lower() == "demobuild":       # Help > Make demo project (task 0077)
+    if extra and extra[0].strip().lower() == "demobuild":       # Fresing > Make demo project (task 0077)
         from ..blender import demo
         rest = extra[2:]
         kit = rest[rest.index("--kit") + 1] if "--kit" in rest[:-1] else ""        # task 0228: a demo kit's demo

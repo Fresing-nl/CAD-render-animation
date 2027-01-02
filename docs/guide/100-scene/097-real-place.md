@@ -5,7 +5,7 @@
 in your browser. Everything it makes are the **Outdoor** tab's own pieces: you can move a building, change a street or paint
 the ground afterwards, one by one.
 
-1. **Fresing > Surroundings maker…**, tab **Outdoor**. In step **1** press **Real place…**. The page has six boxes, from top
+1. **Top bar > Surroundings**, tab **Outdoor**. In step **1** press **Real place…**. The page has six boxes, from top
    to bottom.
 2. **1 Where.** In your browser: open OpenStreetMap, Google Maps, Bing or Apple Maps, click the spot, copy the page's address and
    press the paste button at the end of the row. Coordinates work too ("53.5373 N 9.918 E"). If the numbers can mean two
