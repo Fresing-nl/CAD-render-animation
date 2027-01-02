@@ -36,7 +36,7 @@ def said(scene, item, row) -> str:
 
 class FRESING_OT_cable_lift(_Picker, bpy.types.Operator):
     """A crane lifts a cable from a rack over the machine. Click the cable on its rack (or the rack where it lies), then the rack, then
-    the crane's hook, then the quadrant or wheel it is laid over. A cable from the ground must run over that quadrant already"""
+    the crane's hook (also on a crane set up inside the machine), then the quadrant or wheel it is laid over. A cable from the ground must run over that quadrant already"""
 
     bl_idname = "fresing.cable_lift"
     bl_label = "Lift a cable over"
@@ -69,11 +69,20 @@ class FRESING_OT_cable_lift(_Picker, bpy.types.Operator):
         return ("Click the cable on its rack", "Click the rack it lies on", "Click the crane's hook, or any part of the crane",
                 "Click the quadrant or wheel the cable is laid over")[min(n, 3)]
 
+    def _take_back(self):
+        if getattr(self, "_pending", None):
+            self._pending = None
+        else:
+            super()._take_back()
+
     def _click(self, context, ob, index, loc, normal):
+        self._pending = None
         n = len(self._clicks)
         try:
             if n == 2 and not self.next:
-                cable_lift.crane_at(context.scene, ob)
+                from . import quick_crane
+                if quick_crane.offer(self, context, ob, index, loc, normal):
+                    return {"RUNNING_MODAL"}
             elif n == 3:
                 cable_lift._check_cable(context.scene, None, ob, loc)
             elif build.model_root_of(ob) is not None and cable_lift.lifting_root(context.scene, ob):
@@ -93,6 +102,10 @@ class FRESING_OT_cable_lift(_Picker, bpy.types.Operator):
         return {"RUNNING_MODAL"}
 
     def _enter(self, context):
+        if len(self._clicks) == 2 and getattr(self, "_pending", None):
+            from . import quick_crane
+            quick_crane.accept(self, context)
+            return {"RUNNING_MODAL"}
         self._status(context, "Not yet: " + self._next_prompt(context)[0].lower() + self._next_prompt(context)[1:])
         return {"RUNNING_MODAL"}
 

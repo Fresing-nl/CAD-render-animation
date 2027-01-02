@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from .. import building_shape as S
 from . import STEP, WHAT, find
 from .life import _leaves
 from .mesh import Mesh
+from .shell import constructions
 
 STONE = ("sill", "stone grey")
 WALL = ("wall", "{wall}")
@@ -30,7 +33,7 @@ def _posts(m, x, y, top, material):
                + [(x, y, top + .039)], material)
 
 
-def _hinges(m, x, y, angle, width, slot, timber):
+def _hinges(m, x, y, angle, width, slot, timber, retract=False):
     """The pintle stays on the post. Both straps turn about its axis with the gate."""
     m.tag = slot + WHAT["hinge"]
     leaf = Mesh(m.tag)
@@ -48,16 +51,19 @@ def _hinges(m, x, y, angle, width, slot, timber):
         _bolt(m, x - .061, y - .054, z)
     leaf.tag = slot + WHAT["gate"]
     leaf.box(width - .085, width - .014, -.053, -.023, .637, .723, IRON)
-    leaf.box(width - .08, width + .037, -.061, -.053, .664, .68, PIN)
-    leaf.tube([(width - .063, -.061, .67), (width - .063, -.07, .67)], .009, IRON, 10, caps=(False, True))
+    # Slide the bolt back clear of the keeper before swinging inward.
+    catch = width - .05 if retract and angle else width
+    leaf.box(catch - .08, catch + .037, -.061, -.053, .664, .68, PIN)
+    leaf.tube([(catch - .063, -.061, .67), (catch - .063, -.07, .67)], .009, IRON, 10, caps=(False, True))
     _bolt(leaf, width - .031, -.053, .70)
     m.add(leaf, (x, y, 0), (math.cos(angle), math.sin(angle)))
 
 
-def _gate(m, h, a, b, y, word, depth):
+def _gate(m, h, a, b, y, word, depth, choices):
     slot = h.slot("plot") * STEP
     y += .091
-    timber = word == "timber"
+    style = choices.get("leaf", "-")
+    timber = style in ("crown", "ledged") or (style == "-" and word == "timber")
     look = _wood(h) if timber else IRON
     # Reserve two jambs in the opening, clear of the last fixed boards.
     for x in (a + .029, b - .029):
@@ -67,7 +73,23 @@ def _gate(m, h, a, b, y, word, depth):
     # The inward arc stays inside the garden and clear of the stoop.
     chance = h.number(f"gate/{a:.3f}")
     angle = min(.65, max(0., (depth - .18) / width), max(0., (chance - .36) * 1.2))
+    if choices:
+        angle = next(a for a in (math.radians(38), math.radians(12), 0.)
+                     if a <= chance and (width + .04) * math.sin(a) + .16 < depth)
     leaf = Mesh(slot + WHAT["gate"])
+    if not h.full:
+        for u in (0, width - .06):
+            leaf.box(u, u + .06, -.023, .023, .075, .969, look)
+        for z in (.22, .79):
+            leaf.box(.06, width - .06, -.023, .023, z - .038, z + .038, look, skip="lr")
+        if timber:
+            top = [(width / 2, 1.074)] if style == "crown" else []
+            leaf.slab([(.06, .08), (width - .06, .08), (width - .06, .952),
+                       *top, (.06, .952)], -.043, -.023, look, back=True)
+        for z in (.22, .79):
+            m.box(x - .026, x + .012, y - .018, y + .018, z - .025, z + .025, IRON)
+        m.add(leaf, (x, y, 0), (math.cos(angle), math.sin(angle)))
+        return
     for u in (.016, width - .058):
         leaf.box(u, u + .058, -.023, .023, .075, .969, look)
     if timber:
@@ -77,11 +99,18 @@ def _gate(m, h, a, b, y, word, depth):
     if timber:
         leaf.slab([(.074, .258), (.14, .258), (width - .058, .695), (width - .058, .752),
                    (width - .12, .752), (.074, .31)], -.001, .023, look, back=True)
-        count = max(2, round((width - .132) / .12))
+        count = max(2, round((width - .132) / (.095 if style == "ledged" else .12)))
         for k in range(count):
             u = .074 + (width - .132) * (k + .5) / count
             top = .93 + .053 * math.sin(math.pi * u / width)
-            leaf.slab([(u - .04, .091), (u + .04, .091), (u + .04, top), (u, top + .043), (u - .04, top)],
+            if style == "ledged":
+                half = (width - .132) / count / 2 - .002
+                leaf.box(u - half, u + half, -.043, -.023, .08, .952, look)
+            elif style == "crown":
+                top = .934 + .14 * math.sin(math.pi * (u - .074) / (width - .132))
+                leaf.box(u - .041, u + .041, -.043, -.023, .09, top, look)
+            else:
+                leaf.slab([(u - .04, .091), (u + .04, .091), (u + .04, top), (u, top + .043), (u - .04, top)],
                       -.043, -.023, look, back=True)
             for z in (.22, .79):
                 if u > .21:
@@ -94,10 +123,17 @@ def _gate(m, h, a, b, y, word, depth):
             u = .074 + (width - .132) * (k + .5) / count
             for z0, z1 in ((.12, .182), (.258, .752), (.828, .939)):
                 leaf.box(u - .008, u + .008, -.008, .008, z0, z1, look, skip="ud")
+        if style == "hoops":
+            n = max(2, round((width - .132) / .12))
+            r = (width - .132) / (2 * n) - .005
+            for j in range(n):
+                c = .074 + (width - .132) * (j + .5) / n
+                leaf.tube([(c + r * math.cos(k * math.pi / 10), 0, .969 + r * math.sin(k * math.pi / 10))
+                           for k in range(11)], .005, IRON, 6)
     m.add(leaf, (x, y, 0), (math.cos(angle), math.sin(angle)))
     m.box(b - .074, b - .025, y - .064, y - .046, .648, .661, IRON)
     m.box(b - .074, b - .025, y - .068, y - .064, .648, .682, IRON)
-    _hinges(m, x, y, angle, width, slot, timber)
+    _hinges(m, x, y, angle, width, slot, timber, retract=bool(choices))
 
 
 def _pier_hardware(m, h, start, end, y, left, right):
@@ -136,11 +172,113 @@ def _wood(h):
     return ("frame", "timber white") if h.number("fence") < .6 else ("beam", "timber oak")
 
 
+def _boundary(m, h, a, b, y, section):
+    """One infill between posts. The shortest return takes a single solid stop."""
+    length = b - a
+    if section in ("piers", "stops"):
+        width = .33 if section == "piers" else .38
+        count = max(1, math.ceil((length - width) / 2.4))
+        if length < 2 * width + .15:
+            width, count = length, 0
+        pitch = (length - width) / max(1, count)
+        for j in range(count + 1):
+            x = a + pitch * j
+            start = len(m.V)
+            m.box(x, x + width, y, y + .33, -.18, .97, WALL, skip="du")
+            # A tall pier must keep the same horizontal beds as its panels.
+            for k in range(start, len(m.V)):
+                u, v, z = m.V[k]
+                m.UV[k] = (u + v, z)
+            _coping(m, x - .012, x + width + .012, y, .97, .33)
+            if j < count:
+                if section == "stops":
+                    hedge(m, h, x + width, x + pitch, y + .045)
+                else:
+                    m.box(x + width, x + pitch, y + .11, y + .22, -.18, .62, WALL, skip="du")
+                    _coping(m, x + width, x + pitch, y + .11, .62, .11)
+        return
+    if section == "bars":
+        m.box(a, b, y, y + .22, -.18, .39, WALL, skip="du")
+        _coping(m, a, b, y, .39, .22)
+        n = max(1, math.ceil(length / 1.65))
+        for j in range(n + 1):
+            x = a + .028 + (length - .056) * j / n
+            m.box(x - .018, x + .018, y + .092, y + .128, .445, 1.074, IRON)
+            if h.close:
+                m.lathe([(.036, .464), (.036, .484), (.023, .494)], PIN, (x, y + .11), 8)
+        m.box(a, b, y + .087, y + .133, 1.074, 1.104, IRON)
+        if h.full:
+            for j in range(n):
+                span = (length - .056) / n
+                k = max(1, math.ceil(span / .11))
+                for r in range(1, k):
+                    x = a + .028 + span * (j + r / k)
+                    m.box(x - .008, x + .008, y + .102, y + .118, .45, 1.074, IRON, skip="du")
+        return
+    wood = _wood(h)
+    if section == "pales":
+        hedge(m, h, a, b, y + .29)
+    count = max(1, math.ceil(length / 1.8))
+    pitch = (length - .10) / count
+    for j in range(count + 1):
+        x = a + .05 + pitch * j
+        if h.full:
+            _posts(m, x, y + .086, 1.035, wood)
+        else:
+            m.box(x - .046, x + .046, y + .04, y + .132, -.20, 1.06, wood)
+        if j == count:
+            break
+        lo, hi = x + .046, x + pitch - .046
+        if not h.full:
+            if section in ("lap", "stagger"):
+                m.box(lo, hi, y + .04, y + .12, .06, 1, wood)
+            else:
+                for z in (.24, .78):
+                    m.box(lo, hi, y + .055, y + .10, z, z + .06, wood)
+            continue
+        wire = section == "chestnut"
+        levels = (.18, .52, .85) if wire else (.24, .78)
+        for z in levels:
+            if wire:
+                for offset in (.059, .105):
+                    m.tube([(lo, y + offset, z), (hi, y + offset, z)], .003, PIN, 5)
+            else:
+                m.box(lo, hi, y + .055, y + .10, z, z + .07, wood, skip="lr")
+        n = max(1, round((hi - lo) / dict(stagger=.077, lap=.10, pales=.12, chestnut=.093)[section]))
+        step = (hi - lo) / n
+        for k in range(n):
+            u = lo + k * step
+            c = u + step / 2
+            if section == "lap":
+                # A tapered board in plan, pitched to lap the next by 25 mm.
+                end = min(hi, u + step + .025)
+                m.plank((u, y + .051), (end, y + .031), -.009, .004, .06, 1, wood)
+                for z in levels:
+                    m.box(u + .01, u + .027, y + .046, y + .055, z + .02, z + .05, wood)
+                face = y + .039
+                c = u + .019
+            elif wire:
+                m.slab([(c - .023, .04), (c + .023, .04), (c + .018, .987),
+                        (c - .016, 1.025)], y + .062, y + .102, wood, back=True)
+            else:
+                side = section == "stagger" and k % 2
+                face = y + (.10 if side else .035)
+                half = min(.0475 if section == "stagger" else .035, c - lo - .001, hi - c - .001)
+                m.slab([(c - half, .06), (c + half, .06), (c + half, .967),
+                        (c, 1.), (c - half, .967)], face, face + .020, wood, back=True)
+            if h.close and not wire and (section != "stagger" or k % 2 == 0):
+                for z in levels:
+                    _bolt(m, c, face, z + .035, .004)
+
+
 def front(house) -> Mesh | None:
     """The strip between the main front and the street, in the building's frame."""
     b = house.b
     deep = float(b.plot.get("front", 0.0) or 0.0)
     word = b.plot.get("fence", "none")
+    choices = constructions(b)
+    boundary = choices.get("boundary", "-") if word in ("timber", "hedge", "low wall", "iron") else "-"
+    gated = word in ("timber", "low wall", "wall", "iron", "mesh") and (house.close or bool(choices))
     p = b.parts[0] if b.parts else None
     if not p or deep < .8 or house.level < 1:
         return None
@@ -148,6 +286,19 @@ def front(house) -> Mesh | None:
     x0, y0, x1, _y1 = S.bbox(p.outline)
     y = y0 - deep + .06
     doors = []
+    feet = {}
+    if choices.get("step", "-") != "-":
+        # Read the actual approach after the door, its side lights and free
+        # returns have been fitted. A narrow jamb may rule out the wider step.
+        for put in house.puts:
+            if put.key[0] != "door":
+                continue
+            pack = put.pack
+            take = np.repeat(pack.tag == WHAT["step"], pack.N)
+            if take.any():
+                v = pack.V[take]
+                feet[house.slots[put.tag // STEP]] = put.at[1] + min(
+                    v[:, 0] * put.scale[0] * put.d[1] + v[:, 1] * put.d[0])
     for i, w in enumerate(p.walls):
         if w.role != "front" or i >= len(p.outline):
             continue
@@ -157,16 +308,16 @@ def front(house) -> Mesh | None:
         for q in house.openings(p, i):
             if q.kind in ("door", "gate") and q.storey == 0:
                 a = p.outline[i]
-                doors.append((a[0] + d[0] * q.u0, a[0] + d[0] * q.u1, a[1], q.kind, q.z0))
+                doors.append((a[0] + d[0] * q.u0, a[0] + d[0] * q.u1, a[1], q.kind, q.z0, q.slot(p.id, i)))
     porch = house.items.get("closed_porch")
     if porch:
         ends = porch["detail"].get("front_door")
         if ends:
             a, c = ends
             part = next(p for p in b.parts if p.id == porch["part"])
-            doors.append((a[0], c[0], (a[1]+c[1])/2, "door", part.base))
+            doors.append((a[0], c[0], (a[1]+c[1])/2, "door", part.base, ""))
     gaps, walks = [], []
-    for a, c, wall, kind, rise in doors:
+    for a, c, wall, kind, rise, slot in doors:
         e = .12 if kind == "door" else .25
         a, c = max(x0 + .1, min(a, c) - e), min(x1 - .1, max(a, c) + e)
         gaps.append((a, c))
@@ -174,10 +325,13 @@ def front(house) -> Mesh | None:
         approach = next((item for key, item in house.items.items() if key in ("door_steps", "ramp")
                          and abs(item["outline"][2][1]-wall) < .01
                          and item["outline"][0][0] <= (a+c)/2 <= item["outline"][1][0]), None)
-        if kind == "door" and (house.close or porch or approach or house.removed("door_steps")):
+        landing = slot in feet and feet[slot] < wall - .38
+        if kind == "door" and (boundary != "-" or gated or landing or house.close or porch or approach or house.removed("door_steps")):
             if house.removed("door_steps") and not porch:
                 rise = 0.
             foot = wall - (.30 * max(1, round(rise / .18)) + .05 if rise >= .03 else .012)
+            if landing:
+                foot = feet[slot] - .005
             if approach:
                 foot = approach["outline"][0][1]
             # A shallow porch may put the step on the boundary itself.
@@ -199,16 +353,19 @@ def front(house) -> Mesh | None:
     for a, c in sorted(gaps) + [(x1, x1)]:
         if a - at > .3:
             start, end = at + (.02 if at > x0 else 0.0), a - (.02 if a < x1 else 0.0)
-            fn(m, house, start, end, y, at > x0, a < x1)
+            if boundary == "-":
+                fn(m, house, start, end, y, at > x0, a < x1)
+            else:
+                _boundary(m, house, start, end, y, boundary)
             if house.close and word == "garden wall":
                 _pier_hardware(m, house, start, end, y, at > x0, a < x1)
         at = max(at, c)
-    if house.close and word in ("timber", "low wall", "wall", "iron", "mesh"):
+    if gated or boundary != "-":
         for a, c, clearance in walks:
             if .93 < c - a < 1.85 and a - x0 > .3 and x1 - c > .3 and not any(
                     u < c + .32 and v > a - .32 and (u, v) != (a, c) for u, v in gaps):
                 m.tag = house.slot("plot") * STEP + WHAT["fence"]
-                _gate(m, house, a, c, y, word, clearance)
+                _gate(m, house, a, c, y, word, clearance, choices)
     return m
 
 

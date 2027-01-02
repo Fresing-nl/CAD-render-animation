@@ -4543,8 +4543,8 @@ class FRCable(bpy.types.PropertyGroup):
     keep_tight: BoolProperty(
         name="Winch keeps it tight", default=False, update=_keep_tight_changed,
         description="On: the cable speed pays out or hauls in just as much cable as the moving sheaves and chutes "
-                    "need, so the free length stays as in the CAD file (a winch that keeps its wire tight). Its "
-                    "drum and sheaves turn with it. Off: the cable speed only moves when an animation step moves it")
+                    "need, so the free length stays as in the CAD file. This also works without a drum. "
+                    "Off: the cable speed only moves when an animation step moves it")
     sea_settle: FloatProperty(
         name="Settles in", default=4.0, min=0.0, soft_max=30.0, precision=1, unit="TIME_ABSOLUTE",
         update=_cable_changed,

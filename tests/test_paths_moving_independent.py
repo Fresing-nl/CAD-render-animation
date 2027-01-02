@@ -877,8 +877,8 @@ def test_the_panel_draws_every_new_setting(moving, monkeypatch):
             paths.find(sc, it.name).contacts_index = k
             texts_all += draw_panel()[0]
     joined = " ".join(texts_all)                       # (long lines are wrapped into several labels)
-    assert "Winch keeps it tight" in joined
-    assert "pays out" in joined
+    assert "Keep it tight" in joined and "Winch keeps it tight" not in joined
+    assert "Length change" in joined
     assert f"stays where it was from frame {LET_GO_FRAME} on" in joined
     bake(sc, moving.anim())
     show(sc, sc.frame_end)

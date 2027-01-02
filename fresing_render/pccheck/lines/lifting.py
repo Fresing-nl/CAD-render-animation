@@ -1021,7 +1021,10 @@ def lifting_ship_own_cranes(ctx):
     cranes = lifting.plan(scene).cranes
     _check(len(cranes) == 2 and all(c.in_ship for c in cranes), "the plan does not have the vessel's two cranes")
     words = []
+    from ...blender import cable_lift
     for c in cranes:
+        hook = cable_lift.crane_reference(scene, c)
+        _check(cable_lift.crane_at(scene, hook) == c, f"Check which crane owns the hook on '{c.name}'")
         ro = lifting.readout(scene, c, None)
         _check(not isinstance(ro, str) and bool(ro.capacity), f"{c.name}: no capacity at its pose")
         words.append(f"{c.name} {ro.capacity / 1000:g} t")
@@ -2127,3 +2130,46 @@ def lifting_hook_room(ctx):
     _check(any(r.id == row.id and r.status == "red" for r in lifting_path.live_rows(scene, force=True)),
            "No overlap at the frame shown")
     return row.words
+
+
+@line("lifting.fold", "Rig a folding crane on its own machine", "0.2.758",
+      what="Pick the house, both booms, hook block and rope. Only the crane answers to its hook.", order=2634)
+def folding_crane(ctx):
+    import bpy
+    from ...blender import build, cable_lift
+    scene = ctx.fresh(os.path.join(DATA, "test_print_crane.step"))
+    parts = {o.get(build.PROP_NAME): o for o in scene.objects}
+    groups = ["HOUSE.ASM", "LOWER BOOM.ASM", "UPPER BOOM.ASM", "HOOK.ASM"]
+    result = bpy.ops.fresing.crane_fold(groups="|".join(parts[n].name for n in groups),
+                                        rope=parts["HOOK ROPE"].name, library=os.path.join(ctx.work, "fold"))
+    _check("FINISHED" in result, "The five picks did not make a crane")
+    c = cable_lift.crane_at(scene, parts["HOOK"])
+    _check(c.in_ship and len(c.rope_objects), "The hook lost its crane or its rope")
+    _check(not cable_lift.lifting_root(scene, parts["CRAWLER FRAME"]), "The frame answers as the crane")
+    return f"{c.name}, rope drawn, frame stays separate"
+
+
+@line("lifting.carry", "Carry a part with the machine's own hook", "0.2.758",
+      what="Use the hook of the test crawler to carry a skid frame. Check for pickup and release poses and both landings.",
+      order=2635)
+def carry_part(ctx):
+    import bpy
+    from ...blender import build, lifting, lifting_path, print_model
+    scene = ctx.fresh(os.path.join(DATA, "test_print_crane.step"))
+    print_model.set_up_test_model(scene)
+    hook = next(o.name for o in build.iter_parts(scene) if o.get(build.PROP_NAME) == "HOOK")
+    res = bpy.ops.fresing.crane_from_hook(hook=hook, library=os.path.join(ctx.work, "pickup"))
+    _check("FINISHED" in res, "The crane did not take its hook")
+    root = lifting.import_model(bpy.context, LOADS, "draft")
+    root.location.x = 11.
+    lifting._update()
+    part = next(o for o in build.iter_parts(scene) if o.get(build.PROP_NAME) == "SKID FRAME")
+    lo, hi = build.world_bounds([part])
+    point = (lo + hi) / 2
+    point[2] = hi[2]
+    n = len(scene.fresing.poses)
+    res = bpy.ops.fresing.crane_carry(hook=hook, part=part.name, point=point, place=(9., 6., 0.))
+    _check("FINISHED" in res and len(scene.fresing.poses) == n + 2, "Pickup or release missing")
+    ends = lifting_path.path_anim(scene).blocks[0].lift_ground
+    _check('"take"' in ends and '"put"' in ends, "The load must stand at both ends of the lift")
+    return "Three picks, two poses, both landings in the animation"

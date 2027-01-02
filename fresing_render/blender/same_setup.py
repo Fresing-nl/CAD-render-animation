@@ -934,6 +934,8 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
             tags = dict(sp.get("tags") or {})
             tags.pop("fr_cable", None)
             tags.pop("fr_track", None)
+            from . import update_motion
+            update_motion.copy_pick(tags, uids)
             sp["tags"] = tags
             all_specs.append(sp)
         joint_sets.new_ids(list(own.values()), uids)

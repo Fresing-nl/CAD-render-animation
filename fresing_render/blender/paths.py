@@ -2395,17 +2395,8 @@ def _store_route(item, start: dict, wheels: list, end) -> None:
         item[ROUTE] = json.dumps(data)
 
 
-def relay(scene, item, find_part=None) -> bool:
-    """Lay a drawn cable's route again from its clicks, on the parts as they are now (task 0298: after a model update
-    moved a sheave, the route goes over it where it is now; 0240 kept it as clicked). ``find_part(uid)``: the part of
-    a click (default: by its part ID in the scene). Its tube is drawn anew and read again as at drawing; the cable's
-    settings stay. False when it has no clicks kept (drawn before) or a clicked part is gone. Raises PathError."""
-    raw = item.get(ROUTE)
-    if not raw or not _alive(scene, item.part):
-        return False
-    data = json.loads(raw)
-    find_part = find_part or (lambda uid: next((o for o in scene.objects if o.get(build.PROP_UID) == uid), None))
-
+def route_clicks(data, find_part):
+    """Turn a drawn route's stored clicks back into the picks accepted by draw_cable."""
     def spot(d):
         ob = find_part(d["uid"])
         if ob is None:
@@ -2418,10 +2409,28 @@ def relay(scene, item, find_part=None) -> bool:
     for w in data["wheels"]:
         ob = find_part(w["uid"])
         if ob is None:
-            return False
+            return None
         wheels.append((ob, _route_world(ob, w["hit"]), w["flip"]))
     if start is None or (data.get("end") and end is None):
+        return None
+    return start, wheels, end
+
+
+def relay(scene, item, find_part=None) -> bool:
+    """Lay a drawn cable's route again from its clicks, on the parts as they are now (task 0298: after a model update
+    moved a sheave, the route goes over it where it is now; 0240 kept it as clicked). ``find_part(uid)``: the part of
+    a click (default: by its part ID in the scene). Its tube is drawn anew and read again as at drawing; the cable's
+    settings stay. False when it has no clicks kept (drawn before) or a clicked part is gone. Raises PathError."""
+    raw = item.get(ROUTE)
+    if not raw or not _alive(scene, item.part):
         return False
+    data = json.loads(raw)
+    find_part = find_part or (lambda uid: next((o for o in scene.objects if o.get(build.PROP_UID) == uid), None))
+
+    picked = route_clicks(data, find_part)
+    if not picked:
+        return False
+    start, wheels, end = picked
     from . import drawn
     r = 0.5 * float(item.diameter or DRAWN_DIAMETER)
     path, _rows, _on = _lay(scene, start, wheels, end, r)
@@ -4149,8 +4158,8 @@ def _tighten(scene, item, rel, slots, first, notes=None) -> tuple:
         say(f"Cable '{label(item)}' cannot be kept tight: {why}")
         return rel, None
     if _keyed(j):
-        say(f"Cable '{label(item)}': an animation step moves its speed '{j.name}', so the winch does not keep it "
-            "tight (take the step out, or switch 'Winch keeps it tight' off)")
+        say(f"Cable '{label(item)}' is not kept tight because an animation step moves its speed '{j.name}'. "
+            f"Remove the step in 6 Animation or switch '{tight_label(scene, item)}' off.")
         return rel, None
     L0 = float(_free_of(scene, item, _cad_rel(item, {}), slots, let_go=False)[0])
     if not np.isfinite(L0):
@@ -4295,6 +4304,22 @@ def _stepped(scene, item) -> str:
         return ""
     a = s.animations[s.animations_index]
     return a.name if any(b.joint == item.joint for b in a.blocks) else ""
+
+
+def tight_label(scene, item) -> str:
+    """A wire from a fixed point over a sheave needs no drum."""
+    from . import spool
+    sp = spool.of_cable(scene, item)
+    if (sp is not None and sp.kind == "DRUM") or (item.a_kind == "WHEEL" and _drum_named(item.a_part)):
+        return "Winch keeps it tight"
+    return "Keep it tight"
+
+
+def tight_words(scene, item) -> str:
+    amount = ut.m(tight_payout(scene, item), 2)
+    if tight_label(scene, item) == "Keep it tight":
+        return f"Length change {amount}"
+    return f"The winch pays out {amount}"
 
 
 def tight_skipped(scene, item) -> str:
@@ -5931,7 +5956,7 @@ def status(scene, item) -> tuple[str, str]:
             return f"cannot be kept tight: {why}", "WARN"
         if _keyed(j):
             return f"is not kept tight: an animation step moves its speed '{j.name}'", "WARN"
-        tight = f", the winch pays out {ut.m(tight_payout(scene, item), 2)}"
+        tight = ", " + tight_words(scene, item).lower()
     n = len(item.contacts)
     return f"{ut.m(item.length, 2)} over {plural(n, 'contact')}" + tight + \
         (", a shape per frame" if item.moving and _baked(scene) else ""), "OK"
@@ -6163,6 +6188,17 @@ def _keep_after_update(scene, name) -> list[str]:
     return notes
 
 
+def remap_routes(scene, mapping):
+    """The next revision must look up each click by its new ID. Only commit this after a successful rebuild."""
+    from . import update_lanes
+    for item in scene.fresing.cables:
+        data = update_lanes.route(item)
+        if data:
+            for p in update_lanes.clicks(data):
+                p["uid"] = mapping.get(p["uid"], p["uid"])
+            item[ROUTE] = json.dumps(data)
+
+
 def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
     """The model was replaced by a new revision: every cable goes to the matching new parts (by their part IDs),
     its joints are found again (they came back through the joints' own rebuild), and the cable is read again from
@@ -6175,6 +6211,10 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
 
     def concerned(it) -> bool:                  # a cable of another model stays as it is
         uids = [it.part_uid, it.a_uid, it.b_uid] + [u for c in it.contacts for u in (c.part_uid, c.carrier_uid)]
+        from . import update_lanes
+        data = update_lanes.route(it)
+        if data:
+            uids.extend(p["uid"] for p in update_lanes.clicks(data))
         return any(u and (u in mapping or u in by_uid) for u in uids)
 
     names = [i for i, it in enumerate(s.cables) if concerned(it)]

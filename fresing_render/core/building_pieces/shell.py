@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 from .. import building as B
 from .. import building_shape as S
@@ -14,6 +15,53 @@ from . import CLOSE, FULL, LIGHT, STEP, WHAT
 from .mesh import Mesh
 
 FOOT = 0.3                                       # m: how far a wall goes into the ground
+
+
+def new_front(b):
+    """Select the second set of construction details for a newly numbered house.
+
+    The plot travels with the house through Again. Never infer this choice
+    from age, number ranges or reading a file. Old plots keep their drawing.
+    """
+    return replace(b, plot={**b.plot, "construction": 1})
+
+
+def constructions(b):
+    """Short, independent draws. A shared design owns the courses, a plot its fittings."""
+    if b.plot.get("construction") != 1:
+        return {}
+    number = B.number_of(b)
+    design = b.made.get("design", number)
+
+    def choose(key, names, shared=False):
+        options = names.split()
+        return options[int(B.place_number(design if shared else number, key) * len(options))]
+
+    brick = b.looks.get("wall", "").startswith("brick")
+    choices = {
+        "wall": choose("wall section", "- - spandrel tiles corbel boards" if brick else
+                       "- - channel grid boards spandrel", True),
+        "foot": choose("skirt", "- - engineering batter tile", True),
+        "courses": choose("beds", "- - rock alternating levelling", True),
+        "angle": choose("return", "- - joint paired chamfer", True),
+        "string": choose("string", "- - double slot headers", True),
+        "head": choose("head", "- - skew soldiers pads spring relief toe", True),
+        "sill": choose("stool", "- - tray ears hook", True),
+        "guard": choose("guard", "- - paired kick neck flats bars"),
+        "support": choose("support", "- - blade cheeks corbels channels", True),
+        "boundary": choose("boundary", "- - piers bars pales stagger lap stops chestnut"),
+        "leaf": choose("gate section", "- - crown ledged hoops"),
+        "step": choose("landing", "- - slab grate wrap"),
+    }
+    # Keep explicit replacements and the approach to a dated entrance.
+    if "plot/fence" in b.edits:
+        choices["boundary"] = choices["leaf"] = "-"
+    if len(b.parts) > 1:
+        # Keep the original bed layout at shared returns between wings.
+        choices["courses"] = "-"
+    if "growth" in b.more or len(b.parts) != 1 or b.plot.get("front", 0) < 1.35:
+        choices["step"] = "-"
+    return choices
 
 
 class Shell:
@@ -46,6 +94,38 @@ class Shell:
             for letter, opening in self.b.openings.items():
                 if opening.kind in ("door", "balcony"):
                     house.words(letter)["_masonry"] = (wear(self.b), int(house.number("stone/" + letter) * 6))
+        self.sections = constructions(self.b) if self.level >= LIGHT else {}
+        if self.sections and self.p is self.b.parts[0]:
+            large = sum(len(row) for part in self.b.parts for wall in part.walls for row in wall.rows) > 85
+            for letter, opening in self.b.openings.items():
+                words = house.words(letter)
+
+                def use(key, part):
+                    if f"openings/{letter}/{part}" not in self.b.edits and self.sections[key] != "-":
+                        words["_" + key] = self.sections[key]
+
+                if opening.kind == "door":
+                    use("step", "step")
+                if opening.kind == "balcony":
+                    from . import balconies
+                    use("support", "balcony")
+                    if words.get("_support") == "corbels" and any(
+                            t.what in ("washing", "dish") for things in house.things.values() for t in things):
+                        words.pop("_support")
+                    if words.get("_support") in ("channels", "corbels") and not balconies.space_below(
+                            house, letter, words["_support"]):
+                        words.pop("_support")
+                    use("guard", "balcony")
+                    if (self.sections["support"] == "-" and words.get("balcony") and
+                            f"openings/{letter}/balcony" not in self.b.edits and not opening.words.get("balcony")):
+                        balconies.layout(house, letter, words)
+                if self.close:
+                    if large and opening.kind in ("window", "balcony"):
+                        words["_repeated"] = True
+                    if words.get("ledge", "none") != "none":
+                        use("sill", "ledge")
+                    if words.get("lintel", "none") != "none":
+                        use("head", "lintel")
         self.near = self.level >= LIGHT
         self.run = []                            # where the wall's pattern starts, so it goes on round the corners
         k = 0
@@ -100,6 +180,26 @@ class Shell:
                 return (u1 - self.long(i, z)) if u1 is not None else self.past(i, True, e, e if right == "mitre" else right)
             return u0 if u0 is not None else self.past(i, False, e, e if left == "mitre" else left)
         n = self.n[i]
+        if self.close and self.sections and self.m.tag % STEP == WHAT["corner"] and len(prof) == 4:
+            style = self.sections["angle"]
+            lo, hi = prof[0][1], prof[-1][1]
+            e = prof[1][0]
+            height = self.eaves - .02 - self.p.base
+            row = round((lo - self.p.base) * max(2, round(height / .30)) / max(.3, height))
+            if style == "paired" and row % 3 == 2:
+                return
+            if style == "joint":
+                # Both lips project 25 mm from the exposed strip of wall.
+                lip = [(0, lo), (.025, lo), (.025, hi - .005), (.022, hi), (0, hi)]
+                if u0 is None:
+                    self.sweep(i, lip, look, .27, .33)
+                    u1 = .24
+                else:
+                    self.sweep(i, lip, look, n - .33, n - .27)
+                    u0 = n - .24
+                prof = lip
+            if style == "chamfer" and hi > lo + .08:
+                prof = [(0, lo), (e * .45, lo), (e, lo + .025), (e, hi - .025), (e * .45, hi), (0, hi)]
         a = [self.on(i, x(e, z, False), -e, z) for e, z in prof]
         b = [self.on(i, x(e, z, True), -e, z, True) for e, z in prof]
         run = uv0
@@ -127,10 +227,27 @@ class Shell:
         if self.close and self.m.tag % STEP == WHAT["band"] and z1 - z0 > .04:
             prof = [(0, z0), (e - .004, z0), (e, z0 + .004), (e, z1 - slope - .004),
                     (e - .004, z1 - slope), (0, z1)]
+        band = self.sections.get("string") if self.close and self.m.tag % STEP == WHAT["band"] else None
+        if band == "slot" and z1 - z0 >= .08:
+            mid = (z0 + z1) / 2
+            prof[3:3] = [(e, mid - .0175), (e - .020, mid - .0175),
+                         (e - .020, mid + .0175), (e, mid + .0175)]
         for a, b in free(0.0, n, gaps):
             if b - a < least:
                 continue
-            self.sweep(i, prof, look, None if a <= 0 else a, None if b >= n else b, left, right)
+            start, end = None if a <= 0 else a, None if b >= n else b
+            if band == "double" and z1 - z0 >= .09:
+                for low, high in ((z0, z0 + .03), (z1 - min(.07, z1 - z0 - .06), z1)):
+                    self.sweep(i, [(0, low), (e, low), (e, high - .006), (0, high)], look,
+                               start, end, left, right)
+            elif band == "headers":
+                count = max(1, round((b - a) / .11))
+                pitch = (b - a) / count
+                for j in range(count):
+                    self.sweep(i, prof, ("sill", "stone #914b38"), a + j * pitch + .004 if j else start,
+                               a + (j + 1) * pitch - .004 if j < count - 1 else end, left, right)
+            else:
+                self.sweep(i, prof, look, start, end, left, right)
 
     def goes_on(self, i, end) -> object:
         """Whether something swept along wall i turns the corner: "mitre", or 0 at a neighbour's or another part's wall."""
@@ -224,14 +341,21 @@ def raise_wall(sh: Shell, i, polys, holes, zones, looks, breaks, top) -> None:
     if detail:
         from . import stone
 
+    # Face the first two floors and return the masonry at street height.
+    # Preserve the continuous brick corners, plinth and pavement all round.
+    limit = sh.p.base + (7.5 if sh.role[i] == "front" else 3.25)
+    limited = detail and sh.sections and sh.eaves - sh.p.base > 8
+
     def put(q, drip=None):
         z = sum(p[1] for p in q) / len(q)
         what, look = looks(z)
-        if detail and sh.house.look(sh.p, look[0]).startswith("stone_"):
+        if detail and (not limited or z < limit) and sh.house.look(sh.p, look[0]).startswith("stone_"):
             look = stone.BED
         sh.tag(what, f"{sh.p.id}/{i}")
         pts = [sh.on(i, x, 0.0, z) for x, z in q] if not tapered else [_flat(sh, i, x, z) for x, z in q]
         m.face(pts, look, [(r + x, z - (sill if look[1] == "{wall}" else 0)) for x, z in q], top=top, smooth=smooth, drip=drip)
+    if limited and top > limit:
+        breaks = sorted(set([*breaks, limit]))
     all_ = list(holes) + [(a, b, z0, z1) for a, b, z0, z1, _w in zones]
     for poly in polys:
         for q in cells(poly, all_, breaks):

@@ -42,6 +42,11 @@ For a simple concept model. The app makes the shoes, links, rollers and sprocket
 
 <img class="wide" src="img/view_made_chains.jpg" alt="A concept machine: tracks with three-bar shoes in place of its plain blocks, a rubber track round two discs, and a digging chain with teeth round the boom">
 
+<a id="wheel-pairs"></a>
+#### More wheel pairs like these two
+
+After making a loop on two wheels, select it and press **More wheel pairs like these two…**. Check the list, drive wheel first, then press **Make these loops**. The app copies the settings to unused copies of the wheels with the same spacing. It skips pairs where either wheel has more than one possible partner.
+
 <a id="make-digging-chain"></a>
 **Make a digging chain**
 

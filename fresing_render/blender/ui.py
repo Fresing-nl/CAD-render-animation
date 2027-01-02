@@ -380,8 +380,13 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
             elif not _client_locked(context):          # the Client view never replaces a model
                 op = box.operator(op_id, text="Update to new revision…", icon="FILE_REFRESH")
                 op.update_root = root.name
+        from . import update_motion
+        last = update_motion.report(context.scene)
+        if not s.report_title and last:
+            layout.operator("fresing.report_clear", text="Last model update", icon="FILE_REFRESH").reopen = True
         if s.report_title:
             box = layout.box()
+            box.label(text="Parts")
             row = box.row()
             wrap(row.column(), context, s.report_title, icon="INFO", inset=40)
             row.operator("fresing.report_clear", text="", icon="X", emboss=False)
@@ -403,6 +408,8 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
                     box.operator("fresing.report_select_changed", icon="RESTRICT_SELECT_OFF")
                     continue
                 wrap(box, context, note.text, icon="ERROR", inset=12)
+            if last.get("title") == s.report_title and not _client_locked(context):
+                update_motion.draw(box, context, last["rows"], applied=True, lanes=last.get("lanes", ()))
         if s.last_message and s.last_message != s.report_title and not (job is not None and not job.done):
             wrap(layout, context, s.last_message, icon="CHECKMARK" if s.last_message.startswith("Imported")
                  else "INFO")

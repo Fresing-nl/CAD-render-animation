@@ -738,14 +738,14 @@ def read_foot(scene, crane) -> None:
         crane.foot.add().obj = ob
 
 
-def adopt(scene, path: str, name: str = ""):
+def adopt(scene, path: str, name: str = "", *, picked=None):
     """"This is a crane of this vessel": the crane just set up in the ship's model (its file at ``path``) goes into the plan with
     the joints it has. Its joints, cylinders and poses get the crane's name in front, as a placed crane's have. The crane item."""
     from . import cylinders, lifting_rig_out, setup_crane as SC
     item = lifting.item_at(path)
     if not item.ok:
         raise RuntimeError(item.problems[0])
-    root = SC.model_root(scene)
+    root = picked[0] if picked else SC.model_root(scene)
     if root is None:
         raise RuntimeError("The ship's model is gone")
     if root.get("fr_lifting"):
@@ -753,7 +753,7 @@ def adopt(scene, path: str, name: str = ""):
     name = lifting.unique_name(scene, name or item.name)
     p = name + lifting.SEP
     data = item.data
-    block = SC.objects_of(scene, (data["rig"].get("hook") or {}).get("assembly", ""), many_ok=True)[0]
+    block = [picked[1]] if picked else SC.objects_of(scene, (data["rig"].get("hook") or {}).get("assembly", ""), many_ok=True)[0]
     with joints.cad_pose(scene):
         lifting._update()
         if block:
@@ -780,8 +780,8 @@ def adopt(scene, path: str, name: str = ""):
     L.crane_index = len(L.cranes) - 1
     read_foot(scene, c)
     rig_payout(scene, c)
-    cs = SC.settings(scene)
-    lifting_rig_out.clear_setup(cs)
+    if not picked:
+        lifting_rig_out.clear_setup(SC.settings(scene))
     lifting.forget()
     forget()
     lifting._update()

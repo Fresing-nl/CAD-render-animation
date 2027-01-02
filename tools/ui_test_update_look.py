@@ -12,7 +12,7 @@ Screenshots and the log go to $UITEST_OUT (default ~/fresing_ui_test_update_look
 
 META = {
     "key": "updatelook",
-    "checks": 14,
+    "checks": 16,
     "run": "app",
     "about": ('Real app: before a model update (task 1000g) – the window says what would be lost, Esc changes nothing, '
               'the picked parts keep their work, Ctrl+Z brings the old model back (ui_test_update_look.py)'),
@@ -171,6 +171,8 @@ def s_looks():
         return "wait"
     UA = mod("blender.update_ask")
     p = UA.STATE["preview"]
+    check("Motion names the lost joint before Update", any(r[:3] == ["Joint", "Clamp stroke", "lost"]
+                                                           for r in p.motion), str(p.motion))
     said = "\n".join(p.lines)
     check("the window names the joint that would go", 'Joint "Clamp stroke" goes' in said, said)
     check("and the group picked by hand", "Material group" in said and "SENSOR" in said, said)
@@ -241,6 +243,8 @@ def s_updated():
     logic, joints = mod("blender.logic"), mod("blender.joints")
     check("Return goes on: every part kept", "12 parts kept, 0 new, 0 missing" in sc.fresing.report_title,
           sc.fresing.report_title)
+    check("Motion records the saved joint after Update", any(r[1] == "Clamp stroke" and r[2] != "lost"
+                                                            for r in mod("blender.update_motion").report(sc)["rows"]))
     j = sc.fresing.joints.get("Clamp stroke")
     at = [mod("blender.build").logical_parent(o).get("fr_name") for o in joints.members(j)] if j else None
     check("the joint moves the clamp that was picked", at == ["CLAMP RIGHT"], str(at))

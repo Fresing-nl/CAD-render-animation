@@ -484,10 +484,136 @@ PIECES = {"life/flower box": flower_box, "life/aircon": aircon, "life/boarded": 
 __all__ = ("PIECES", "on_slope", "on_flat", "on_front", "single")
 
 
+def numbered(building, number):
+    """Return a drawing copy for a new frontage number. Unnumbered recipes keep the 1018u pieces.
+
+    Call after generation or Again. Store the copy like any other building. Only opening
+    words travel with it, so a saved drawing needs neither the street nor a random stream.
+    """
+    from dataclasses import replace
+    from ..building_styles import piece
+    from ..building_grow import things
+    from . import awnings, shops
+
+    if type(number) is not int or number < 0:
+        raise ValueError("A frontage number must be a non-negative integer.")
+    awnings_at = {t.slot for t in things(building) if t.what == "awning"}
+    shaded = {o.letter for p in building.parts for i in range(len(p.walls))
+              for o in B.openings(building, p, i) if o.slot(p.id, i) in awnings_at} if awnings_at else set()
+    openings = {}
+    for letter, opening in building.openings.items():
+        words = dict(opening.words)
+        spec = piece(building, letter)
+
+        def pick(name, choices):
+            return choices[int(B.place_number(number, f"front/{letter}/{name}") * len(choices))]
+
+        if opening.kind in ("shop", "door", "balcony", "window"):
+            words["frontage"] = number+1 if opening.kind == "shop" else True
+        if opening.kind == "shop":
+            closed = B.place_number(number, "front/closed") < .16
+            words["closed"] = closed
+            words["shopfront"] = pick("shop", shops.FRONTS + ("plain",)*3)
+            words["stock"] = pick("wares", shops.STOCK)
+            words["security"] = words["shopfront"] not in ("hatch", "pilasters") and pick("security", (False, True))
+        if letter in shaded or spec.get("over") == "awning":
+            shade = pick("shade", awnings.SHADES)
+            if shade == "wedge" and spec.get("lintel", "none") != "none":
+                shade = "roller" if opening.kind == "window" else "apron"
+            if shade in ("roller", "slot") and opening.kind != "window":
+                shade = "spring" if shade == "slot" and opening.kind == "shop" and opening.h > 2.5 else "cassette"
+            words.update(shade=shade, motor=pick("motor", (True, False)),
+                         straight=pick("hem", (True, False)),
+                         extension=pick("reach", (0, 1/3, 2/3, 1, 1)))
+            if opening.kind == "shop" and not words.get("closed") and float(building.plot.get("front") or 0) >= 4.3:
+                if shade in ("apron", "cassette", "folding"):
+                    words["extension"] = 1
+                    words.setdefault("over_d", 1.8)
+            if words.get("closed"):
+                words["extension"] = 0
+            if spec.get("shutters", "none") != "none":
+                words.update(shade="cassette", extension=0)
+        openings[letter] = replace(opening, words=words)
+    return replace(building, openings=openings)
+
+
+def _fittings(h, sh, i, o, words):
+    # Only add fittings when their carrier will actually be placed by _window_things.
+    if h.thin > 2:
+        return
+    w = round(o.x1-o.x0, 2)
+    for thing in h.things.get(o.slot, ()):
+        kind = thing.what
+        x, y, z, depth, width = o.x0, 0, o.z0, 0, w
+        if kind == "flower box" and w > .4 and o.words.get("rail", "none") == "none":
+            if o.words.get("shutters", "none") != "none":
+                continue
+            z += .1
+        elif kind == "aircon" and not sh.runs:
+            z = o.z0-.85 if o.q.storey > 0 else max(o.z0-.85, .32)
+            if z > o.z0-.58 or any(a < x+.95 and b > x and c < o.z0-.3 and e > z-.3
+                                   for a, b, c, e, *_ in sh.blocked[i]):
+                continue
+            x += .05
+        elif kind in ("dish", "washing") and o.q.kind == "balcony" and o.q.storey > 0:
+            b = words.get("balcony")
+            if not b or b.get("form") == "loggia" or o.z0 <= 1.5:
+                continue
+            e = float(b.get("over", .4))
+            x -= min(e, max(0., o.left-.04))
+            width = round(o.x1+min(e, max(0., o.right-.04))-x, 2)
+            depth = float(b.get("d", 1.2))
+            if width <= .7:
+                continue
+            if kind == "dish":
+                x, y, z = x+.08, .05-depth, z+1
+        elif (kind == "sign" and o.up > 1.1 and w > 1.5 and words.get("over", "none") in ("none", "fanlight")
+              and not sh.runs and not h.look(sh.p, "wall").startswith("half_timber")):
+            z = o.z1+.12+(float(words.get("surround_w", .12)) if words.get("surround", "none") != "none" else 0)
+            h.one(sh, i, "life/trim", w, x=x, z=z, slot=o.slot)
+            continue
+        else:
+            continue
+        h.one(sh, i, "life/service", kind, width, depth, x=x, y=y, z=z, slot=o.slot)
+
+
+def shop_floor(words, z):
+    """The same five-centimetre rounding as the fitted shop piece."""
+    return 0 if words.get("approach") or words.get("landing") else round(math.floor(max(0, z)*20+.990001)/20, 2)
+
+
+def terrace_choice(numbered_front, slot, words):
+    """Fitted terrace, furniture and canopy shared with the street planner."""
+    # The plus one in numbered() keeps zero a valid choice.
+    def pick(name, count):
+        return int(B.place_number(numbered_front-1, slot+"/"+name)*count)
+    plan = 1+pick("terrace", 6)
+    # Keep the counter away from a shutter. Check the resulting plan
+    # against the blind too, so no umbrella can swing into its hem.
+    deep_blind = words.get("over") == "awning" and words.get("over_d", 0) >= 1.8
+    if plan == 2 and words.get("security"):
+        plan = 5
+    if deep_blind and plan in (3, 5, 6):
+        plan = 4
+    if not deep_blind and plan == 4:
+        plan = 3
+    if plan in (1, 4) and words.get("shopfront") == "hatch":
+        plan = 2
+    furniture = pick("seats", 4)
+    canopy = pick("roof", 3)
+    return plan, furniture, canopy
+
+
 def at_opening(h, sh, i, o, words, ground):
     """Close only. Choose before sharing the opening. Place street pieces at true grade, before grid rounding."""
     seed = h.variant(sh.p, o.slot, h.level)["number"]
     age = T.age(h.care)
+    numbered_front = words.pop("frontage", False)
+    if numbered_front:
+        _fittings(h, sh, i, o, words)
+        if words.get("over") != "awning":
+            for key in ("shade", "extension", "motor", "straight"):
+                words.pop(key, None)
     if h.b.style == "nl_thirties" and words.get("over") == "awning" and seed % 3 == 0:
         words.setdefault("shade", "hood")
     if not ground or sh.role[i] != "front" or sh.lean[i]:
@@ -502,18 +628,42 @@ def at_opening(h, sh, i, o, words, ground):
             # doors.door already supplies a bell on a free right pier (rounded down to 5 cm).
             leaf_bell = (o.q.kind == "door" and o.right >= .25-1e-8 and
                          words.get("panel") in ("panelled", "half_glazed", "flush", "boarded"))
-            h.one(sh, i, "life/address", 1+int(h.number("address")*12), wide, age, leaf_bell,
+            extra = ()
+            if numbered_front and wide:
+                fitting = ("meter", "mail", "loop", "pot", "basket", "box")[seed % 6]
+                if fitting == "meter":
+                    if room < .56+trim:
+                        fitting = "box"
+                    else:
+                        x += -.06 if o.left >= o.right else .06
+                extra = (fitting,)
+            h.one(sh, i, "life/address", 1+int(h.number("address")*12), wide, age, leaf_bell, *extra,
                   x=x, z=o.z0, slot=o.slot)
-    if o.q.kind != "shop" or words.get("opens") == "leaf" or sh.p is not h.b.parts[0]:
+    if o.q.kind != "shop" or sh.p is not h.b.parts[0]:
         return
+    from .shops import entry, section
+    floor = shop_floor(words, o.z0)
     width = o.x1-o.x0
+    if entry(words, floor) or section(words, round(width*20)/20, floor) in ("centre", "lobby"):
+        return
     if width >= 2.4 and float(h.b.plot.get("front") or 0) >= 4.3 and sh.out[i][1] < -.95 and len(h.b.parts) == 1:
+        if numbered_front:
+            if h.b.plot.get("fence", "none") != "none" or words.get("stock") == "paper":
+                return
+            if words.get("stock") == "clothes":
+                # A licensed café can trade in baked goods. Keep the hanging
+                # rail for shops without seating.
+                words["stock"] = ("produce", "bread", "pastry")[seed % 3]
+            plan, furniture, canopy = terrace_choice(numbered_front, o.slot, words)
+            h.one(sh, i, "life/terrace", round(width, 2), seed, age == 2, plan, furniture, canopy,
+                  words.get("closed", False), x=o.x0, slot=o.slot)
+            return
         h.one(sh, i, "life/terrace", round(width, 2), (seed*7+3) % 10, age == 2, x=o.x0, slot=o.slot)
     if width > 1.6 and seed % 3 == 1:
         h.one(sh, i, "life/bin", age, x=o.x0+.28, y=-.54, slot=o.slot)
 
 
-def address(op, number, wide, age, leaf_bell=False):
+def address(op, number, wide, age, leaf_bell=False, fitting=None):
     """Enamel plaque with raised digits. Keep the low fittings off narrow piers."""
     from .terrace import BLACK, CAPS
     if not op.close:
@@ -524,14 +674,24 @@ def address(op, number, wide, age, leaf_bell=False):
     plaque(m, number, paint, 0, 0, 1.53)
     if not wide:
         return
-    m.box(-.155, .155, -.112, 0, .66, 1.01, paint, skip="b")
-    m.box(-.149, .149, -.118, -.112, .667, .93, paint)
-    m.box(-.13, .13, -.125, -.112, .942, .984, BLACK)
-    m.tube([(-.134, -.133, .981), (.134, -.133, .981)], .013, GREY, caps=CAPS)
-    m.tube([(0, -.116, .877), (0, -.125, .877)], .012, GREY, caps=CAPS)
+    if fitting and fitting != "box":
+        _pier(m, fitting, paint)
+    else:
+        m.box(-.155, .155, -.112, 0, .66, 1.01, paint, skip="b")
+        m.box(-.149, .149, -.118, -.112, .667, .93, paint)
+        m.box(-.13, .13, -.125, -.112, .942, .984, BLACK)
+        m.tube([(-.134, -.133, .981), (.134, -.133, .981)], .013, GREY, caps=CAPS)
+        m.tube([(0, -.116, .877), (0, -.125, .877)], .012, GREY, caps=CAPS)
     if leaf_bell:
         return
     op.tag("bell")
+    if fitting:
+        for y, back, r, look in ((-.014, 0, .038, GREY), (-.015, -.014, .035, BLACK),
+                                (-.019, -.015, .012, GREY), (-.023, -.019, .009, WHITE)):
+            m.tube([(0, back, 1.205), (0, y, 1.205)], r, look, n=18, caps=CAPS)
+        m.tube([(.036*math.cos(i*math.pi/12), -.02, 1.205+.036*math.sin(i*math.pi/12))
+                for i in range(25)], .005, GREY, n=6)
+        return
     m.box(-.029, .029, -.023, 0, 1.15, 1.26, paint)
     for z, r in ((1.24, .004), (1.17, .004), (1.205, .016)):
         m.tube([(0, -.023, z), (0, -.03, z)], r, GREY, n=12, caps=CAPS)
@@ -671,3 +831,129 @@ def plaque(target, number, paint, centre, y, z, width=.196, depth=.015, height=.
     for x in (-width/2+.010, width/2-.010):
         m.tube([(x, -depth+.001, .067), (x, -depth-.005, .067)], .005, GREY, caps=CAPS)
     target.add(m, (centre, y, z))
+
+
+def _pier(m, fitting, paint):
+    """Fittings on a free entrance pier. A box door seats behind its raised surround."""
+    if fitting == "meter":
+        m.box(-.215, .215, -.036, 0, .49, 1.03, paint)
+        m.box(-.198, .198, -.044, -.036, .505, 1.015, T.BLACK)
+        m.box(-.195, .195, -.046, -.044, .509, 1.011, GREY)
+        for z in (.56, .865):
+            m.tube([(-.192, -.047, z), (-.192, -.047, z+.086)], .009, paint, caps=T.CAPS)
+        m.tube([(.148, -.046, .76), (.148, -.061, .76)], .018, T.BLACK, caps=T.CAPS)
+    elif fitting == "mail":
+        m.box(-.169, .169, -.145, 0, .54, 1.014, paint)
+        for j in range(4):
+            z = .565+j*.108
+            m.box(-.15, .15, -.151, -.145, z, z+.10, GREY)
+            m.box(-.132, .132, -.158, -.151, z+.053, z+.083, T.BLACK)
+            m.box(-.131, .131, -.176, -.157, z+.079, z+.087, paint)
+            m.box(-.09, -.014, -.154, -.151, z+.009, z+.038, WHITE)
+        m.box(-.18, .18, -.204, 0, 1.014, 1.036, paint)
+        m.box(-.18, .18, -.211, -.201, .991, 1.036, paint)
+    elif fitting == "loop":
+        for j in range(2):
+            z = .813+.02*j
+            m.tube([(-.09, -.006, 1.06), (-.09, -.024, 1.042)] +
+                   [(.14*math.cos(i*math.pi/14), -.026-.013*j, z+.14*math.sin(i*math.pi/14))
+                    for i in range(10, 38)]+[(.09, -.016, 1.036), (.09, -.006, 1.04)], .005, T.BLACK, n=6)
+        for x, z in ((-.09, 1.06), (.09, 1.04)):
+            m.tube([(x, 0, z), (x, -.014, z)], .016, GREY, caps=T.CAPS)
+        for x in (-.14, .14):
+            m.box(x-.012, x+.012, -.048, 0, .799, .832, GREY)
+    else:
+        hanging = fitting == "basket"
+        r, y = (.175, -.36) if hanging else (.105, -.145)
+        z = .72
+        if hanging:
+            m.box(-.028, .028, -.025, 0, 1.27, 1.459, paint)
+            m.tube([(0, 0, 1.424), (0, -.418, 1.424), (0, -.45, 1.39), (0, -.44, 1.349),
+                    (0, -.39, 1.346), (0, -.39, 1.378)], .011, T.BLACK)
+            m.tube([(0, -.018, 1.279), (0, -.262, 1.421)], .01, T.BLACK)
+        else:
+            for x in (-.069, .069):
+                m.box(x-.012, x+.012, -.022, 0, z, z+.169, paint)
+                m.tube([(x, -.01, z+.133), (x, y, z+.133)], .012, GREY, caps=T.CAPS)
+        m.lathe([(.56*r, z), (.95*r, z+.132), (1.06*r, z+.142), (1.06*r, z+.168)], CLAY, (0, y), 20, caps=T.CAPS)
+        m.lathe([(.9*r, z+.168), (.91*r, z+.171)], T.BLACK, (0, y), 16)
+        m.tube([(r*math.cos(i*math.pi/12), y+r*math.sin(i*math.pi/12), z+.13) for i in range(25)], .01, paint)
+        if hanging:
+            for i in range(3):
+                a = i*math.tau/3
+                m.tube([(r*math.cos(a), y+r*math.sin(a), z+.13), (0, y, 1.424)], .004, T.BLACK, n=5)
+        T.plant(m, 0, y, z+.168, r*1.14, 3)
+
+
+def _trim(op, width):
+    """A capped fascia, two stop blocks and a blank projecting blade on loose links."""
+    if not op.close:
+        return
+    op.tag("sign")
+    m = op.shared
+    m.box(0, width, -.083, 0, .403, .426, T.OAK)
+    for x in (.035, width-.06):
+        m.box(x, x+.025, -.073, -.05, .34, .403, T.OAK)
+    x = .085
+    m.box(x-.029, x+.029, -.028, 0, .26, .414, T.BLACK)
+    m.tube([(x, 0, .376), (x, -.619, .376), (x, -.65, .343), (x, -.65, .32)], .009, T.BLACK, caps=T.CAPS)
+    m.tube([(x, -.02, .273), (x, -.25, .376)], .007, T.BLACK)
+    for y in (-.248, -.544):
+        for j in range(3):
+            m.tube([(x+(.016*math.cos(a) if j%2 else 0), y+(0 if j%2 else .016*math.cos(a)),
+                     .364-.029*j+.022*math.sin(a)) for a in (i*math.pi/6 for i in range(13))], .004, GREY, n=5)
+    m.box(x-.019, x+.019, -.606, -.186, .066, .296, T.OAK)
+    for s in (-1, 1):
+        m.box(x+s*.021-.003, x+s*.021+.003, -.587, -.205, .085, .277, WHITE)
+
+
+def _service(op, kind, w, d):
+    """Small parts on the existing brackets. Origin and handedness follow the parent piece."""
+    if not op.close:
+        return
+    m = op.shared
+    op.tag(kind if kind != "flower box" else "flowers")
+    if kind == "aircon":
+        for j in range(2):
+            y = -.026-.033*j
+            m.tube([(.87+j*.04, y, .42)] +
+                   [(.718+.16*math.cos(i*math.pi/14), y, .422+.16*math.sin(i*math.pi/14))
+                    for i in range(1, 28)]+[(.89, y, .45)], .013, WHITE, n=7)
+        m.tube([(.888, -.041, .64), (.888, 0, .64)], .041, GREY, caps=T.CAPS)
+        m.tube([(.888, -.049, .64), (.888, -.042, .64)], .034, WHITE, caps=T.CAPS)
+        m.tube([(.787, -.059, -.32), (.787, -.059, -.307), (.787, -.041, -.304), (.787, 0, -.304)], .018, GREY)
+        m.lathe([(.018, -.313), (.039, -.287), (.032, -.287), (.014, -.31)], GREY, (.787, -.059), 12, caps=(False, False))
+    elif kind == "flower box":
+        for x in (.055, w-.055):
+            m.box(x-.009, x+.009, -.285, -.084, -.174, 0, BOARD)
+        for x in (.12, w-.12):
+            m.tube([(x, -.275, -.159), (x, -.312, -.162)], .007, GREY, n=8)
+            m.tube([(x, -.312, -.162), (x, -.313, -.162)], .005, T.BLACK, caps=T.CAPS)
+        for x in (.04+(w-.08)*.15, .04+(w-.08)*.85):
+            m.tube([(x, -.28, -.189), (x, -.054, -.189), (x, -.054, -.095), (x, 0, -.095)], .012, GREY, n=4)
+            m.box(x-.017, x+.017, -.015, 0, -.152, -.089, T.BLACK)
+    elif kind == "dish":
+        for x in (-.039, .039):
+            m.box(x-.003, x+.003, -.235, -.168, .181, .254, GREY)
+        m.tube([(-.05, -.2, .212), (.05, -.2, .212)], .009, T.BLACK, caps=T.CAPS)
+        m.tube([(.055, -.26, -.13), (.057, -.226, -.194), (.054, -.169, -.18), (.052, -.13, -.09)], .005, T.BLACK)
+        m.tube([(.042, -.13, -.09), (.062, -.13, -.09)], .007, GREY, caps=T.CAPS)
+    elif kind == "washing":
+        for x in (.05, w-.05):
+            m.box(x-.014, x+.014, -d-.57, -d+.08, .973, 1.002, GREY)
+            m.tube([(x-.017, -d-.53, 1.028), (x+.017, -d-.53, 1.028)], .039, BOARD, n=16, caps=T.CAPS)
+            m.tube([(x-.022, -d-.53, 1.028), (x+.022, -d-.53, 1.028)], .009, GREY, caps=T.CAPS)
+        for z in (.997, 1.062):
+            m.tube([(.05, -d-.53, z), (w-.05, -d-.53, z)], .003, WHITE, n=6)
+        # One folded tea towel over the travelling line.
+        rows = [[(.10+i*.025, -d-.53+.012*math.sin(i*1.5)+offset,
+                  z-.018*math.sin(i*math.pi/12)) for i in range(13)]
+                for z, offset in ((.632, -.018), (.652, -.021), (1.07, -.009), (1.07, .009), (1.025, .014))]
+        T.skin(m, rows, ("cloth", "blue"), (0, .002, 0))
+        for x in (.134, .363):
+            m.box(x-.008, x+.008, -d-.554, -d-.505, 1.036, 1.105, BOARD)
+            m.tube([(x+.008*math.cos(i*.65), -d-.556+.001*i, 1.074+.008*math.sin(i*.65))
+                    for i in range(31)], .0014, GREY, n=4)
+
+
+PIECES.update({"life/trim": _trim, "life/service": _service})

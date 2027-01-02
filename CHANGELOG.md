@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.758 – 2 Jan 2027 – A changed model keeps its motion (1044a) · Find joints and use a crane on the machine (1044b)
+
+### A changed model keeps its motion (task 1044a)
+
+- **1 Import** follows a picked shaft or hole when it moves. Check **Parts** and **Motion** before and after **Update**. Open **Last model update** to check a doubtful axis, make a lost loop again or give a new lane its neighbour’s cable route.
+
+### Find joints and use a crane on the machine (task 1044b)
+
+- **Find joints…** starts at the base of a folding arm. It leaves doubtful fits and flat gaps without a guide unticked and explains why. Picking the end of a round shaft finds its centre.
+- **8 Lifting plan** can find a crane from its hook or rig a folding crane from three groups, the hook and the rope. Check the proposed joints before pressing Enter. **Lift a cable over** remembers which hook you chose, even on a machine with two cranes.
+- **Carry a part…** makes a lift animation from three picks and saves pickup and release poses. If the hook cannot reach both ends, it explains what to check.
+- **Tracks and belts** shows matching wheel pairs before making the other loops. **Add clicked as a set** counts each track once when its children are selected too.
+- **Model for 3D printing…** shows the eye width needed and the material available. Print the hinge fixed or try a thicker eye on the print only.
+- **Keep it tight** shows the change in rope length when there is no winch.
+
 ## 0.2.757 – 1 Jan 2027 – The workshop with overhead crane: cut open from outside (0639b) · Many buildings, quick (0820c) · Ready manoeuvres for ships (0843c) · Generated yards, quays and fields (0860h) · Buses and coaches on the vehicle page (0888g) · Telehandlers and work platforms (0891d) · More truck bodies: car box, race team, stage, horse box and others (0893b) · Fire and rescue trucks (0894d) · More cranes: ten sizes on trucks, small ones on vans (0897a) · Railway tracks as in nine parts of the world (0904h) · Three locomotives in full detail (0905c1) · Goods wagons, behind the scenes (0905c2) · Trains go over the tracks (0905e2) · The driver's place (1017b1) · Cab seats and belts (1017b2) · Beds and storage in the sleeper (1017b3) · Floor, pedals and cab lights (1017b4) · Behind the service hatch (1017c1) · Inside the doors, roof and steps (1017c2) · A truck cab in one click (1017j) · Fabric, leather, wood and stitching (1017l) · Personal things and windscreen name plates in Full detail (1017m) · More detail for the things in a truck cab (1017s) · A closer look at cab materials (1017t) · Railway tracks and trains together (1036a) · Truck bodies, cranes and buses (1036b) · Platforms and ship manoeuvres (1036d) · Workshops and yards in one (1036f) · Dragging cable sections and timing the Heavy PC check (1038c)
 
 ### The workshop with overhead crane: cut open from outside (task 0639b)

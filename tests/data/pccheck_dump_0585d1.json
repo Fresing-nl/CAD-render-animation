@@ -660,7 +660,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_ship_own_cranes",
-   "code": "e5ac763b5a8c8ba1"
+   "code": "f760840a8203ae37"
   },
   {
    "id": "lifting.winch_sea",
@@ -1162,6 +1162,22 @@
    "code": "108c463b64b7b0f0"
   },
   {
+   "id": "joints.fit",
+   "title": "Find joints on the gantry",
+   "since": "0.2.758",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The three slides on rails start ticked, the tight spindle mount waits for a decision.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_fit",
+   "code": "bd8099331ad3e22d"
+  },
+  {
    "id": "joints.find_left",
    "title": "Find joints: what touches nothing, and how far each one goes",
    "since": "0.2.662",
@@ -1192,6 +1208,22 @@
    "limit": 0.0,
    "fn": "joints_limits",
    "code": "a9b51b4116d902bf"
+  },
+  {
+   "id": "motion.track_pairs",
+   "title": "More wheel pairs like these two",
+   "since": "0.2.758",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Make one track. Look at the other seven pairs before making them and check that every wheel runs in just one loop.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_track_pairs",
+   "code": "c667a87263c7a721"
   },
   {
    "id": "joints.stack",
@@ -1745,13 +1777,13 @@
     "full"
    ],
    "requires": [],
-   "what": "A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the block leaves the stern horn and hangs from the block's sheave, and is let go near the seabed – its start and its turn round the sheave stay behind while the block is lifted away and settle onto the seabed in 2 s (task 0125)",
+   "what": "A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the lift wire stays tight over one sheave and shows the length change, the cable end on the block leaves the stern horn and hangs from the block's sheave, and is let go near the seabed – its start and its turn round the sheave stay behind while the block is lifted away and settle onto the seabed in 2 s (task 0125)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_moving_cable",
-   "code": "3bc78de5bbdbcc84"
+   "code": "dea8ae3612a2ab00"
   },
   {
    "id": "motion.swivel",
@@ -2407,7 +2439,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "view_print_model",
-   "code": "7ea743d851b84b7d"
+   "code": "9f6bd52a16280d12"
   },
   {
    "id": "motion.lead_motion",
@@ -2912,6 +2944,22 @@
    "limit": 0.0,
    "fn": "model_update_look",
    "code": "2985d4e92a6378d4"
+  },
+  {
+   "id": "model.update_motion",
+   "title": "A moved shaft turns on its new centre",
+   "since": "0.2.758",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Move a picked wheel 500 mm in a new revision, check Motion, turn it and measure its centre",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "model_update_motion",
+   "code": "79a52f5ff6092cd5"
   },
   {
    "id": "model.update_safe",
@@ -7470,6 +7518,38 @@
    "code": "f9d7df9f7f0ea636"
   },
   {
+   "id": "lifting.fold",
+   "title": "Rig a folding crane on its own machine",
+   "since": "0.2.758",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Pick the house, both booms, hook block and rope. Only the crane answers to its hook.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "folding_crane",
+   "code": "2c912d4e1e3f7bc7"
+  },
+  {
+   "id": "lifting.carry",
+   "title": "Carry a part with the machine's own hook",
+   "since": "0.2.758",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Use the hook of the test crawler to carry a skid frame. Check for pickup and release poses and both landings.",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "carry_part",
+   "code": "e3a4edc79c206a88"
+  },
+  {
    "id": "looks.true_colours",
    "title": "True colours: a CAD yellow is that yellow in the picture",
    "since": "0.2.730",
@@ -9327,6 +9407,7 @@
   "camera_more_moves_line",
   "camera_moves_line",
   "camera_path",
+  "carry_part",
   "couplings_motor",
   "decals_add",
   "demo_cancel",
@@ -9338,6 +9419,7 @@
   "files_model_name",
   "files_name",
   "find_in",
+  "folding_crane",
   "gcode_acceleration",
   "gcode_round",
   "gpu_device",
@@ -9364,6 +9446,7 @@
   "joints_cylinder",
   "joints_find",
   "joints_find_left",
+  "joints_fit",
   "joints_follow_curve",
   "joints_limits",
   "joints_mechanism",
@@ -9490,6 +9573,7 @@
   "model_update",
   "model_update_keeps",
   "model_update_look",
+  "model_update_motion",
   "model_update_safe",
   "motion_apart_on_the_way",
   "motion_big_ships",
@@ -9530,6 +9614,7 @@
   "motion_test_drive",
   "motion_toolchange",
   "motion_track_drive",
+  "motion_track_pairs",
   "motion_track_sets",
   "motion_track_stones",
   "motion_track_tension",
@@ -9804,8 +9889,10 @@
    "workspace.round3",
    "joints.rotate",
    "joints.find",
+   "joints.fit",
    "joints.find_left",
    "joints.limits",
+   "motion.track_pairs",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -9913,6 +10000,7 @@
    "model.update",
    "model.update_keeps",
    "model.update_look",
+   "model.update_motion",
    "model.update_safe",
    "model.two_copies",
    "project.reopen",
@@ -10191,6 +10279,8 @@
    "lifting.truck_cranes",
    "looks.wear",
    "lifting.hook_room",
+   "lifting.fold",
+   "lifting.carry",
    "looks.true_colours",
    "looks.round_edges",
    "structure.parts",
@@ -10512,8 +10602,10 @@
     "workspace.round3",
     "joints.rotate",
     "joints.find",
+    "joints.fit",
     "joints.find_left",
     "joints.limits",
+    "motion.track_pairs",
     "joints.stack",
     "joints.sits_on",
     "joints.show",
@@ -10621,6 +10713,7 @@
     "model.update",
     "model.update_keeps",
     "model.update_look",
+    "model.update_motion",
     "model.update_safe",
     "model.two_copies",
     "project.reopen",
@@ -10899,6 +10992,8 @@
     "lifting.truck_cranes",
     "looks.wear",
     "lifting.hook_room",
+    "lifting.fold",
+    "lifting.carry",
     "looks.true_colours",
     "looks.round_edges",
     "structure.parts",
@@ -11115,6 +11210,7 @@
     "tour.vehicle_car",
     "tour.vehicle_truck",
     "tour.vehicle_ride_car",
+    "tour.wheel_pairs",
     "tour.track_sets",
     "tour.ground_cables",
     "tour.track_stones",
@@ -11324,6 +11420,7 @@
     "tour.make",
     "tour.render_view",
     "tour.print_model",
+    "tour.crawler_hook",
     "tour.parts_list",
     "tour.demo",
     "tour.panel_back",
@@ -11431,8 +11528,10 @@
    "workspace.round3",
    "joints.rotate",
    "joints.find",
+   "joints.fit",
    "joints.find_left",
    "joints.limits",
+   "motion.track_pairs",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -11540,6 +11639,7 @@
    "model.update",
    "model.update_keeps",
    "model.update_look",
+   "model.update_motion",
    "model.update_safe",
    "model.two_copies",
    "project.reopen",
@@ -11818,6 +11918,8 @@
    "lifting.truck_cranes",
    "looks.wear",
    "lifting.hook_room",
+   "lifting.fold",
+   "lifting.carry",
    "looks.true_colours",
    "looks.round_edges",
    "structure.parts",

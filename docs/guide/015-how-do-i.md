@@ -216,8 +216,8 @@ plan](#lifting), [Equipment](#lifting-place), [Load](#lifting-load), [Plan and d
 2. If the window **What the update would lose** opens: pick which new part each old one is now, then **Update** (or
    **Cancel**: nothing changes).
 3. Wait for the report: only the changed parts are read again.
-4. Your joints, looks, labels, saved scenes and animations stay. The report lists parts that are **New** or
-   **Missing**.
+4. Check **Parts** for new or missing parts. Under **Motion**, check **Lost** and **Look at this** before
+   playing. Use **Pick axis for** to set a doubtful joint again. **Last model update** opens the report again.
 5. **Select new parts** selects the new ones, so you can give them a material.
 
 More: [Update to a new revision](#update-model).
